@@ -87,6 +87,7 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         | Field::Shaders
         | Field::UpscaleMethod
         | Field::Particles
+        | Field::SceneHints
         | Field::GroundCover
         | Field::SneakMode
         | Field::SprintMode
@@ -112,7 +113,6 @@ pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
         Field::BlockPack
         | Field::TextureSize
-        | Field::LocalHost
         | Field::ThreadAuto
         | Field::SimThreads
         | Field::ChunkThreads => Some(EffectBadge::NextWorld),

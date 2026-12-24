@@ -1,15 +1,19 @@
 //! 厂房图纸：放下终端，右键开窗，点图纸看清单，一键搭起整座芯片车间。
 
-use super::{put, Audit};
+use super::Audit;
 use crate::survival::Mode;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::Key;
 use mw_world::{coord, BlockPos, BlockRegistry};
+use std::time::{Duration, Instant};
+
+/// 等服务端把车间搭完最多这么久。
+const BUILD_LIMIT: Duration = Duration::from_secs(600);
 
 pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     a.lines.push("## 厂房图纸".into());
-    a.vui.ui.set_mode(Mode::Creative);
+    a.mode(Mode::Creative)?;
     // 界面头一次排版会关掉开着的窗口，先画一帧。
     a.shot("10-hall-before")?;
     let feet = a.game.player().body.pos;
@@ -17,21 +21,10 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     // 玩家朝南，厂房从终端往南铺开。
     let terminal = BlockPos::new(coord(x), coord(y), coord(z + 2));
     let id = a.game.registry().lookup("base:plant_terminal_wafer");
-    put(&mut a.game, terminal, id.ok_or("缺少厂房终端")?)?;
+    a.put(terminal, id.ok_or("缺少厂房终端")?)?;
     let middle = [terminal.x, terminal.y, terminal.z].map(|v| v as f32 + 0.5);
-    a.aim(Vec3::from(middle));
-    a.idle(30);
-    a.frame(&FrameInput {
-        slot_key: Some(8),
-        ..FrameInput::default()
-    });
-    a.frame(&FrameInput {
-        use_pressed: true,
-        ..FrameInput::default()
-    });
-    a.idle(2);
-    let open = a.vui.ui.ui.site_open();
-    a.check(open, "右键厂房终端打开窗口");
+    open(a, middle)?;
+    a.check(a.vui.ui.ui.site_open(), "右键厂房终端打开窗口");
     a.shot("11-hall-terminal")?;
 
     let button = a.vui.site_button("print_chip_shop");
@@ -44,15 +37,22 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     let said = a.vui.press_site(&mut a.game, 0);
     a.lines
         .push(format!("  - 提示：{}", said.unwrap_or_default()));
+    let notices = a.sync();
     a.press(Key::Escape);
-    // 平时由主循环推进施工队列；摆完还要等厂房认出来。
-    for _ in 0..600 {
-        a.game.megabuild_tick();
-        a.idle(1);
+    if let Some(why) = notices.iter().find(|n| n.starts_with("没有下达")) {
+        let why = format!("一键搭建被服务端拒绝：{why}");
+        a.fail(&why);
+        return Ok(());
     }
-    a.settle();
-    let page = a.game.site_page_at(terminal);
-    let formed = page.is_some_and(|p| !p.actions.iter().any(|x| x.key.starts_with("print_")));
+    // 施工由服务端的工程单位按拍推进，隔一阵开窗看厂房认出来没有。
+    let start = Instant::now();
+    let mut formed = false;
+    while !formed && start.elapsed() < BUILD_LIMIT {
+        a.wait_secs(10.);
+        open(a, middle)?;
+        formed = a.vui.ui.ui.site_open() && a.vui.site_button("print_chip_shop").is_none();
+        a.press(Key::Escape);
+    }
     a.check(formed, "照图纸搭好，厂房成形");
     // 人站在北墙外，沿墙往东看。
     let far = [20, 1, 9].map(|v| v as f32);
@@ -63,14 +63,28 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
 }
 
 /// 在墙上拆掉一格：窗口给出看缺口的按钮，按下去视线正对那一格。
+/// 对着终端右键，等服务端把页面送到。
+fn open(a: &mut Audit, middle: [f32; 3]) -> Result<(), String> {
+    a.aim(Vec3::from(middle));
+    a.frame(&FrameInput {
+        slot_key: Some(8),
+        ..FrameInput::default()
+    });
+    a.frame(&FrameInput {
+        use_pressed: true,
+        ..FrameInput::default()
+    });
+    a.sync();
+    a.wait_secs(0.5);
+    Ok(())
+}
+
 fn gap(a: &mut Audit, terminal: BlockPos) -> Result<(), String> {
     let hole = BlockPos::new(terminal.x + 3, terminal.y + 1, terminal.z - 1);
-    a.game.set_block(hole, mw_world::BlockId(0));
-    a.settle();
-    a.idle(30);
-    let page = a.game.site_page_at(terminal).ok_or("终端没有页面")?;
-    a.vui.show_site(&a.game, terminal, &page, false);
-    a.idle(2);
+    a.put(hole, mw_world::BlockId(0))?;
+    a.wait_secs(2.);
+    let middle = [terminal.x, terminal.y, terminal.z].map(|v| v as f32 + 0.5);
+    open(a, middle)?;
     a.shot("14-hall-gap-window")?;
     let button = a.vui.site_button("gap_look");
     a.check(button.is_some(), "墙上缺一格，窗口里有看缺口的按钮");

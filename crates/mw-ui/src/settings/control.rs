@@ -5,8 +5,8 @@ mod set;
 use super::audio::SoundChannel;
 use super::threads::{thread_fraction, threads_at};
 use super::{
-    sim_distance_bounds, Field, GroundCover, ParticleDensity, Settings, ShaderTier, FPS_CAPS,
-    MAX_THREADS, MAX_VIEW_CHUNKS,
+    sim_distance_bounds, Field, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier,
+    FPS_CAPS, MAX_THREADS, MAX_VIEW_CHUNKS,
 };
 use crate::keybinds::accessibility::HoldMode;
 
@@ -77,7 +77,6 @@ impl Settings {
                 | Field::LookPanel
                 | Field::AdvancedTips
                 | Field::DevTools
-                | Field::LocalHost
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
                 | Field::SpatialAudio
@@ -113,7 +112,6 @@ impl Settings {
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
             Field::DevTools => self.dev_tools = !self.dev_tools,
-            Field::LocalHost => self.solo_server = !self.solo_server,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
             Field::SpatialAudio => self.audio.spatial_mode = self.audio.spatial_mode.next(),
@@ -174,6 +172,7 @@ impl Settings {
             Field::Shaders => self.shaders.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
             Field::Particles => self.particles.fraction(),
+            Field::SceneHints => self.scene_hints.fraction(),
             Field::FpsCap => {
                 let i = FPS_CAPS
                     .iter()
@@ -186,7 +185,6 @@ impl Settings {
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
             Field::DevTools => self.dev_tools as u8 as f32,
-            Field::LocalHost => self.solo_server as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
             Field::SimThreads => thread_fraction(self.sim_threads),
             Field::ChunkThreads => thread_fraction(self.chunk_threads),

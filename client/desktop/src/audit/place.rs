@@ -11,7 +11,7 @@ const LOCKED: &str = "需要先完成研究";
 
 impl Audit {
     /// 背包里某物品的总数。
-    fn held_count(&self) -> u32 {
+    pub(crate) fn held_count(&self) -> u32 {
         let inv = self.vui.ui.player();
         (0..inv.inv.len())
             .filter_map(|i| inv.inv.get(i))
@@ -22,7 +22,7 @@ impl Audit {
     /// 逐个“有对应方块”的物品放置一次，再清掉。
     pub fn placement(&mut self) -> Result<(), String> {
         self.game.set_flying(false);
-        self.vui.ui.set_mode(Mode::Survival);
+        self.mode(Mode::Survival)?;
         let keys: Vec<(String, BlockId)> = self
             .game
             .items()
@@ -42,7 +42,7 @@ impl Audit {
         // 占好几格的整机要一片空地才放得下，先把前面场景留下的东西清掉。
         for (x, z) in (-1..=6).flat_map(|x| (-5..=5).map(move |z| (x, z))) {
             for y in 0..6 {
-                crate::audit::put(&mut self.game, above.offset([x, y, z]), AIR)?;
+                self.put(above.offset([x, y, z]), AIR)?;
             }
         }
         let (mut bad, mut locked, mut total) = (Vec::new(), Vec::new(), 0);
@@ -56,13 +56,10 @@ impl Audit {
                 continue;
             }
             total += 1;
-            // 直接改方块不会带走门的上半扇，要一起清，否则整机没处放。
-            for y in 0..2 {
-                crate::audit::put(&mut self.game, above.offset([0, y, 0]), AIR)?;
-            }
-            self.vui.ui.clear_inventory();
-            if self.vui.ui.give(&key, 1).is_err() {
-                bad.push(format!("{key}（放不进背包）"));
+            self.clear_around(above)?;
+            self.clear()?;
+            if let Err(e) = self.give(&key, 1) {
+                bad.push(format!("{key}（放不进背包：{e}）"));
                 continue;
             }
             self.aim(Vec3::new(
@@ -75,12 +72,13 @@ impl Audit {
                 ..FrameInput::default()
             };
             self.frame(&select);
-            let out = self.frame(&FrameInput {
+            let mut out = self.frame(&FrameInput {
                 use_pressed: true,
                 holds_block: true,
                 ..FrameInput::default()
             });
-            self.idle(2);
+            // 服务端认不认要等回话，拒绝的原因也随回话到。
+            out.notices.extend(self.sync());
             let placed = self.game.block(above).is_some_and(|b| b != AIR);
             let gate = out.notices.iter().find(|n| n.starts_with(LOCKED));
             if let Some(why) = gate.filter(|_| !placed && self.held_count() == 1) {
@@ -91,8 +89,8 @@ impl Audit {
                 bad.push(format!("{key}（放下了但没有消耗）"));
             }
         }
-        crate::audit::put(&mut self.game, above, AIR)?;
-        self.vui.ui.clear_inventory();
+        self.put(above, AIR)?;
+        self.clear()?;
         let ok = bad.is_empty();
         let what = format!("生存模式放置 {total} 种方块物品，失败 {}", bad.len());
         self.check(ok, &what);

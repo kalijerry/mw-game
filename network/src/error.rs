@@ -1,4 +1,7 @@
 //! 请求级的带类型错误。调用方用 `downcast_ref::<RequestError>()` 区分可重试的过载与业务拒绝。
+/// 服务端告诉玩家“存档区域读不出”的提示开头。
+pub const UNREADABLE_NOTICE: &str = "存档区域文件损坏或无法读取";
+
 use std::fmt;
 
 /// 一次请求的失败类别。

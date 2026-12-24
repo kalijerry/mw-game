@@ -168,7 +168,7 @@ pub(in crate::authority) fn run(
     let mut plan_host = PlanTendHost {
         terrain,
         wildlife: &st.wildlife,
-        land: pens.land,
+        land: pens.land.clone(),
         pending_spawn: None,
     };
     let outcome = draft.interact_animal(actor_id, &species, held, world_now, &mut plan_host);

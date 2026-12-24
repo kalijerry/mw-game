@@ -110,14 +110,3 @@ fn legacy_settings_json_defaults_reduced_motion_false_and_dark_look() {
     assert!(enabled.accessibility.reduced_motion);
     assert!(enabled.accessibility.reduces_motion());
 }
-
-/// 换默认之前存过的设置里写着旧字段的“关”，也要一起换到本地服务器；换过之后再关的才算数。
-#[test]
-fn everyone_moves_to_the_local_server_but_can_still_turn_it_off() {
-    assert!(Settings::default().solo_server);
-    let mut s = Settings::from_json(r#"{"local_host":false}"#).unwrap();
-    assert!(s.solo_server);
-    s.solo_server = false;
-    let back = Settings::from_json(&s.to_json()).unwrap();
-    assert!(!back.solo_server);
-}

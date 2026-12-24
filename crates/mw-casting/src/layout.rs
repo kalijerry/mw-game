@@ -131,6 +131,24 @@ pub const LAYOUTS: &[Layout] = &[
             ingot(19, 11),
         ],
     },
+    Layout {
+        key: "blades",
+        copper: 8,
+        pot: 84,
+        good: (80, 140),
+        molds: &[
+            Mold {
+                item: Some("bronze_sword"),
+                at: (6, 1),
+                shape: &["..##..", "..##..", "..##..", "..##..", "######", "..##.."],
+            },
+            Mold {
+                item: Some("bronze_hoe"),
+                at: (14, 2),
+                shape: &["######", "....##", "....##", "....##", "....##"],
+            },
+        ],
+    },
 ];
 
 /// 一块青铜锭的铸模。

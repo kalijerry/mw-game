@@ -1,6 +1,6 @@
 //! 自带动作归哪个场景、跨场景放行和提示条的主要动作。
 
-use super::Action;
+use super::{Action, KeyBinds};
 use mw_keymap::{Keymap, Ride, Scene};
 
 /// 除背包、快捷栏外，这些在任何场景都按得出来，归全局层。
@@ -26,9 +26,20 @@ impl Action {
             | Action::ProbePanel
             | Action::LookPanel => Scene::Global,
             Action::Dash | Action::FlySpeed => Scene::Flight,
+            Action::Debug(_) => Scene::Debug,
+            Action::MapRecenter => Scene::Map,
+            Action::ChatEnter => Scene::Global,
             a if ANYWHERE.contains(&a) => Scene::Global,
             _ => Scene::Play,
         }
+    }
+}
+
+impl KeyBinds {
+    /// 处在 `scene` 时按下 `chord` 触发哪个自带动作。
+    pub fn action_at(&self, chord: &str, scene: &Scene, flying: bool) -> Option<Action> {
+        let def = self.keymap().resolve(chord, scene, flying)?;
+        Action::from_id(&def.id)
     }
 }
 

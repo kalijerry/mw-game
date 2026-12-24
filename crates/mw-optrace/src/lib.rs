@@ -18,15 +18,20 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod breakdown;
 mod codec;
 mod event;
 mod log;
+mod server;
+mod server_text;
 mod summary;
 pub mod text;
 mod timeline;
 
-pub use codec::{decode, encode, Capture, DecodeError, RECORD_BYTES, VERSION};
+pub use breakdown::{breakdown, STEPS};
+pub use codec::{decode, encode, encode_with_server, Capture, DecodeError, RECORD_BYTES, VERSION};
 pub use event::{Action, Event, Kind, Outcome, Reject};
 pub use log::{Button, OpLog, AVAILABLE, DEFAULT_CAPACITY, PRESS_FRESH_US};
+pub use server::{decode_server, encode_server, server_offset, ServerOp, SERVER_RECORD_BYTES};
 pub use summary::{clock_offset, round_trip, summarize, ClockSample, OpSummary};
 pub use timeline::{action_name, report, Query, RULES};

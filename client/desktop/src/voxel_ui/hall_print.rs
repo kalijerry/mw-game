@@ -27,11 +27,7 @@ impl VoxelUi {
         let Some(plan) = game.hall_plan(pos, id, turn) else {
             return;
         };
-        let button = if self.creative() {
-            "desk.vui.structure.build"
-        } else {
-            "desk.vui.structure.haul"
-        };
+        let button = super::structure::plan_button(self.creative());
         // 逐层图太长，厂房只画一张平面图：墙在哪、哪台设备占多大。
         let mut sheet = PlanSheet::new(&plan.cells);
         sheet.cells.clear();

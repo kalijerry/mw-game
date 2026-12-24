@@ -13,7 +13,8 @@ CREATURE_SPECIES = {
     "blinker": "blinker",
 }
 CREATURE_BONES = {"body", "head", "tail", "leg_fl", "leg_fr", "leg_bl", "leg_br", "wing_l", "wing_r", "orbit"}
-CREATURE_SLOTS = {"coat", "under", "trim", "dark", "accent", "eye"}
+CREATURE_SLOT_ORDER = ("coat", "under", "trim", "dark", "accent", "eye")
+CREATURE_SLOTS = set(CREATURE_SLOT_ORDER)
 
 PLAYER_STYLES = {"smith", "ranger", "suit"}
 PLAYER_BONES = {
@@ -81,7 +82,7 @@ def _check_bones(bones, allowed, label, errors):
             cur = parents.get(cur)
 
 
-def _check_part(part, bones, slots, tex_prefix, pack, check_tex, label, errors):
+def _check_part(part, bones, slots, tex_name, pack, check_tex, label, errors):
     if not isinstance(part, dict):
         errors.append(f"{label}: part must be an object")
         return
@@ -139,9 +140,9 @@ def _check_part(part, bones, slots, tex_prefix, pack, check_tex, label, errors):
         errors.append(f"{label} ({name}): not all 6 faces have a texture slot")
     if check_tex:
         for slot in sorted(used):
-            png = pack / "textures" / "item" / f"{tex_prefix}{slot}.png"
-            if not png.is_file():
-                errors.append(f"{label} ({name}): missing texture item/{tex_prefix}{slot}")
+            tile = tex_name(slot)
+            if not (pack / "textures" / "item" / f"{tile}.png").is_file():
+                errors.append(f"{label} ({name}): missing texture item/{tile}")
 
 
 def _check_table(pack, rel, known, bones, slots, prefix, errors):
@@ -166,7 +167,9 @@ def _check_table(pack, rel, known, bones, slots, prefix, errors):
         return
     check_tex = (Path(pack) / "textures" / "item").is_dir()
     for key, spec in models.items():
-        if key not in known:
+        # A model that names its own six tiles is a wild animal from the data table.
+        own = spec.get("tiles") if isinstance(spec, dict) else None
+        if key not in known and own is None:
             errors.append(f"{rel}: unknown model '{key}'")
             continue
         if not isinstance(spec, dict):
@@ -191,9 +194,15 @@ def _check_table(pack, rel, known, bones, slots, prefix, errors):
         if not isinstance(parts, list) or (not parts and "extends" not in spec):
             errors.append(f"{rel}.{key}: parts must be a non-empty list")
             continue
-        tex_prefix = prefix(key)
+        if own is None:
+            tex_name = lambda slot, stem=prefix(key): f"{stem}{slot}"
+        elif isinstance(own, list) and len(own) == len(CREATURE_SLOT_ORDER) and all(isinstance(t, str) for t in own):
+            tex_name = lambda slot, own=own: own[CREATURE_SLOT_ORDER.index(slot)].removeprefix("base:")
+        else:
+            errors.append(f"{rel}.{key}: tiles must be six texture keys")
+            continue
         for idx, part in enumerate(parts):
-            _check_part(part, bones, slots, tex_prefix, Path(pack), check_tex, f"{rel}.{key}.parts[{idx}]", errors)
+            _check_part(part, bones, slots, tex_name, Path(pack), check_tex, f"{rel}.{key}.parts[{idx}]", errors)
 
 
 def check_entity_models(pack, errors):

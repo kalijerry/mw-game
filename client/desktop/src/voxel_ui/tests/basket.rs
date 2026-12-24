@@ -10,8 +10,9 @@ use mw_ui::slots::Region;
 
 #[test]
 fn basket_opens_from_hand_persists_in_player_save_and_translates_online_ops() {
-    let mut g = game();
-    let mut vui = VoxelUi::new(&g).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    let mut vui = VoxelUi::new(&b.game).unwrap();
     let (basket_id, seed_id, bread_id, stone_id) = {
         let items = vui.ui.items();
         (
@@ -34,7 +35,7 @@ fn basket_opens_from_hand_persists_in_player_save_and_translates_online_ops() {
 
     // 右键手持手提篮开窗。
     vui.frame(
-        &mut g,
+        &mut b.game,
         &FrameInput {
             slot_key: Some(0),
             use_pressed: true,
@@ -122,8 +123,9 @@ fn basket_opens_from_hand_persists_in_player_save_and_translates_online_ops() {
 
 #[test]
 fn basket_finish_error_rolls_back_player_inventory_without_losing_items() {
-    let g = game();
-    let mut vui = VoxelUi::new(&g).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let b = bench(dir.path());
+    let mut vui = VoxelUi::new(&b.game).unwrap();
     let (basket_stack, huge_seed) = {
         let items = vui.ui.items();
         let basket = ItemStack::new(items.id(BASKET).unwrap(), 1);

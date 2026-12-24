@@ -1,3 +1,5 @@
+//! 物流部件：箱子、储罐、物品线和流体线。
+//!
 //! Headless logistics parts: chests, tanks, item lines and fluid lines.
 //!
 //! Everything is integer based (items, millilitres, milliseconds) and driven

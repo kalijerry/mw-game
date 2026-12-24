@@ -87,6 +87,7 @@ impl AuthorityState {
         if !entry.published
             || !self.live(id, entry)
             || entry.pose.crouching
+            || entry.pose.prone
             || entry.mode != MotionMode::Active
             || self.creative(id)
             || self.diets.sprint_blocked(id.0)

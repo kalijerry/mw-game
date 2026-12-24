@@ -1,7 +1,9 @@
 //! `/setblock` 的提交：先记交接日志，再改地形和容器。
+use super::super::act_terrain::LocalTerrain;
 use super::super::exec_place::whole_cells;
 use super::super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
-use super::super::{handoff::Ledger, state::AuthorityState, terrain::TERRAIN_ID};
+use super::super::terrain::{TerrainSnapshot, TERRAIN_ID};
+use super::super::{handoff::Ledger, state::AuthorityState};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_runtime::RawCmd;
@@ -28,7 +30,11 @@ pub(super) fn run_setblock(
     // 整机主格连同空着的占位格一起放；被别的东西占着的格子不动。
     let mut fills = whole_cells::parts(st, pos, &block)?;
     fills.retain(|p| p.free && st.claims_allow_edit(who.0, p.at));
+    // 床和门换掉一半时另一半一起清掉。
+    let mut others = other_halves(st, pos, &block)?;
+    others.retain(|&at| st.claims_allow_edit(who.0, at));
     let cells = fills.iter().map(|p| (p.at, p.name.as_str()));
+    let cells = cells.chain(others.iter().map(|&at| (at, "base:air")));
     let payload = whole_cells::payload(cells.chain([(pos, block.as_str())]));
     // 管理命令由独立回执表去重。保留零号写者，避免抬高玩家普通编辑的操作号。
     let world_op = expected_revision
@@ -79,8 +85,8 @@ pub(super) fn run_setblock(
     let chunk = super::super::exec_place::parse_receipt(&world_receipt)?.chunk;
     st.chests.commit(boxes, st.world.now_ms());
     if world_receipt.revision > expected_revision {
-        for part in &fills {
-            st.mark_chunk_dirty(whole_cells::chunk_of(part.at));
+        for at in fills.iter().map(|p| p.at).chain(others.iter().copied()) {
+            st.mark_chunk_dirty(whole_cells::chunk_of(at));
         }
         st.mark_chunk_dirty(chunk);
         st.track_vacuum_block(pos, block == mw_factory_host::VACUUM_BLOCK);
@@ -91,4 +97,28 @@ pub(super) fn run_setblock(
         chunk: Some(chunk),
         message,
     })
+}
+
+/// 把 `pos` 换成 `block` 时，原来那张床或那扇门剩下的另一半在哪些格。
+fn other_halves(st: &AuthorityState, pos: [Coord; 3], block: &str) -> Result<Vec<[Coord; 3]>> {
+    let (_, terrain) = st
+        .world
+        .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+        .context("terrain missing")?;
+    let near = LocalTerrain::gather(
+        terrain,
+        &st.block_table,
+        &st.chunk_revs,
+        pos.map(|v| v.saturating_sub(1)),
+        pos.map(|v| v.saturating_add(1)),
+    );
+    let Some(old) = mw_mod_terrain::TerrainRead::block(&near, pos) else {
+        return Ok(Vec::new());
+    };
+    if st.block_table.id(block) == Some(old) {
+        return Ok(Vec::new());
+    }
+    let others = mw_mod_terrain::partner_clears(&near, pos, old)
+        .map_err(|r| anyhow!("setblock failed: {r:?}"))?;
+    Ok(others.into_iter().map(|(at, _)| at).collect())
 }

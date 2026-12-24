@@ -25,10 +25,9 @@ const FPS: u32 = 60;
 const FORGE: Site = Site {
     controller: "base:star_forge_core_controller",
     core: [0, 111, -50],
-    reach: 85,
-    top: 84,
+    stand_off: 80.,
     energy: energy::star_forge,
-    ready: |g| g.ring_landing().is_some(),
+    ring: true,
 };
 
 pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Result<(), String> {
@@ -42,13 +41,13 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     if let Some(far) = std::env::var_os("MW_FAR") {
         let far = far.to_string_lossy();
         let Stage {
-            game,
+            world,
             gpu,
             reel,
             core,
             ..
         } = &mut stage;
-        return super::afar::run(game, gpu, reel, *core, &far);
+        return super::afar::run(world, gpu, reel, *core, &far);
     }
     if scene.trim() == "behind" {
         return stage.portraits();
@@ -100,12 +99,12 @@ impl Stage {
     /// 沿水平方向走到离炉心轴线 `to` 的地方，每 `every` 帧拍一张。
     fn go(&mut self, to: Vec2, every: u32) -> Result<(), String> {
         for i in 0..600 {
-            let p = self.game.player().body.pos.as_vec3() - self.core;
+            let p = self.world.game.player().body.pos.as_vec3() - self.core;
             let way = to - Vec2::new(p.x, p.z);
-            if way.length() < 0.3 || self.game.on_space().is_some() {
+            if way.length() < 0.3 || self.world.game.on_space().is_some() {
                 break;
             }
-            self.game.player_mut().look.yaw = way.x.atan2(-way.y);
+            self.world.game.player_mut().look.yaw = way.x.atan2(-way.y);
             self.advance(i, every, [1.0, 0.0])?;
         }
         Ok(())
@@ -122,23 +121,28 @@ impl Stage {
         };
         if i.is_multiple_of(every) {
             self.light();
-            self.reel.take(&mut self.game, &mut self.gpu, &ahead)
+            self.take(&ahead)
         } else {
-            self.step(&ahead);
-            Ok(())
+            self.step(&ahead).map(drop)
         }
     }
 
     /// 从楼梯塔顶走上环。
     fn board(&mut self, every: u32) -> Result<(), String> {
         // 楼梯最后一段的起点，再上六级就是塔顶。
-        self.game.teleport(self.core + Vec3::new(3.5, -72.5, 30.0));
-        self.wait("站稳", |g| !g.teleporting() && g.player().body.on_ground)?;
-        self.game.player_mut().look.pitch = 0.05;
+        let foot = self.core + Vec3::new(3.5, -72.5, 30.0);
+        self.world.command("/gamemode survival")?;
+        self.world.travel(foot)?;
+        // 拍远景时是飞着的，上楼梯要落回地上走。
+        let body = &mut self.world.game.player_mut().body;
+        (body.can_fly, body.flying) = (false, false);
+        self.wait("站稳", |w| {
+            !w.game.teleporting() && w.game.player().body.on_ground
+        })?;
         for to in [[3.5, 22.5], [1.0, 20.0], [0.0, 13.2], [0.0, 4.0]] {
             self.go(Vec2::from(to), every)?;
         }
-        if self.game.on_space().is_none() {
+        if self.world.game.on_space().is_none() {
             return Err("没有踏上环".into());
         }
         Ok(())
@@ -150,8 +154,8 @@ impl Stage {
         // 踏上来时面朝步道；走到中线后慢慢转向前进方向，再抬头看炉心。
         let mut turned = 0.0;
         for i in 0..seconds * FPS {
-            let across = self.game.on_space().map_or(0.0, |(_, p)| p.z);
-            let look = &mut self.game.player_mut().look;
+            let across = self.world.game.on_space().map_or(0.0, |(_, p)| p.z);
+            let look = &mut self.world.game.player_mut().look;
             if across < 14.0 && turned < std::f32::consts::FRAC_PI_2 {
                 look.yaw += 0.02;
                 turned += 0.02;
@@ -161,6 +165,7 @@ impl Stage {
             }
             // 面前是护栏就先沿圆边走到没有护栏的一段。
             let bay = self
+                .world
                 .game
                 .on_space()
                 .map_or(0.0, |(_, p)| p.x.rem_euclid(32.0));
@@ -168,7 +173,10 @@ impl Stage {
             let way = if open { [1.0, 0.0] } else { [0.0, 1.0] };
             self.advance(i, every, way)?;
         }
-        eprintln!("走了 {seconds} 秒，在环上：{:?}", self.game.on_space());
+        eprintln!(
+            "走了 {seconds} 秒，在环上：{:?}",
+            self.world.game.on_space()
+        );
         Ok(())
     }
 }

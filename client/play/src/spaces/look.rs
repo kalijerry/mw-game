@@ -170,6 +170,8 @@ impl SpaceHost {
             look.level = detail::level(far, look.level);
             let update = match &mut look.progress {
                 Progress::Ready(mesher) if !hidden => {
+                    let eye = place.turn.inverse() * (self.outlook.eye - place.at);
+                    mesher.focus(shape.to_flat(eye.to_array()).u);
                     mesher.step(look.level, PER_FRAME, &*registry, slot)
                 }
                 _ => Default::default(),

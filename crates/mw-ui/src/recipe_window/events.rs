@@ -2,6 +2,7 @@
 
 use super::actions::{hit_card_actions, CardAction};
 use super::layout::{layout, Layout};
+use super::sources::is_pseudo;
 use super::{Cell, Page, RecipeWindow, Target};
 use crate::draw::Rect;
 use crate::ui_audio::UiSound;
@@ -138,7 +139,7 @@ impl RecipeWindow {
                 if *i != page.category {
                     self.set_category(*i);
                     self.push_sound(UiSound::Tab);
-                } else if let Some(station) = page.categories.get(*i) {
+                } else if let Some(station) = page.categories.get(*i).filter(|s| !is_pseudo(s)) {
                     let target = Target::Station {
                         station: station.clone(),
                     };
@@ -150,7 +151,7 @@ impl RecipeWindow {
             }
             Hit::StationTitle => {
                 let station = page.station();
-                if !station.is_empty() {
+                if !station.is_empty() && !is_pseudo(station) {
                     let target = Target::Station {
                         station: station.to_owned(),
                     };

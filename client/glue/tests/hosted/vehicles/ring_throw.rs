@@ -46,3 +46,29 @@ fn a_thrown_item_leaves_the_hand_and_stays_on_the_ring() {
     let moved = b.game.player().body.pos.distance(from);
     assert!(moved > 50.0, "环在转：{moved}");
 }
+
+/// 拆环时散落在环上的东西掉到外面，不跟着环消失。
+#[test]
+fn clearing_the_ring_drops_what_lies_on_it() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    creative(&mut b);
+    b.hold("dirt", 4).unwrap();
+    b.net.server_command("/ring".into());
+    go(&mut b);
+    let mut s = Survival {
+        inv: &mut b.inv,
+        items: &b.items,
+        mode: b.mode,
+    };
+    assert!(b.game.throw_held(&mut s, false), "丢得出去");
+    stay(&mut b, 15);
+    assert!(apart(&b).is_some());
+    b.net.server_command("/ring clear".into());
+    // 人和东西一起直直往下掉，所以还在身边。
+    stay(&mut b, 10);
+    assert!(b.game.deck_pose().is_none(), "环没了");
+    let off = apart(&b).expect("东西还在");
+    assert!(off < 20.0, "离人 {off}");
+}

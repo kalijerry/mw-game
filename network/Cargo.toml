@@ -59,6 +59,7 @@ mw-maptile = { path = "../crates/mw-maptile" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 mw-session = { path = "../crates/mw-session" }
+mw-optrace = { path = "../crates/mw-optrace" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }
@@ -105,7 +106,7 @@ mw-sculpt = { path = "../crates/mw-sculpt" }
 mw-telemetry = { path = "../crates/mw-telemetry" }
 mw-crashdump = { path = "../crates/mw-crashdump" }
 mw-stack = { path = "../crates/mw-stack" }
+mw-player = { path = "../crates/mw-player" }
 
 [dev-dependencies]
 glam = "0.29"
-mw-player = { path = "../crates/mw-player" }

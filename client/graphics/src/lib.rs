@@ -1,9 +1,12 @@
+//! 渲染器：独占显卡资源，只读借用一份完整场景来画。
+//!
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
 mod capture;
 mod device;
 mod device_select;
 mod diagnostics;
+mod draw;
 mod draw_times;
 pub mod effect;
 pub mod framegen;
@@ -25,6 +28,7 @@ pub mod players;
 mod post;
 pub mod room;
 mod scene;
+
 #[cfg(test)]
 mod shader_catalog_tests;
 pub mod shader_check;
@@ -49,7 +53,7 @@ use mw_scene::scene::Frame;
 use pipeline::Passes;
 pub use pipeline::DEPTH;
 pub use room::layered_bytes;
-pub use shading::DepthBlur;
+pub use shading::{BuiltVoxels, DepthBlur, VoxelBuilder};
 pub use stage::{General, Quality, UpscalerFactory};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -74,6 +78,8 @@ pub struct Renderer {
     hud: egui_wgpu::Renderer,
     hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
+    /// 装着的区块渲染器是用什么建的，见 `reuse_voxels`。
+    voxel_source: Option<u64>,
     /// 高档写线性亮度并走后处理。
     glow: bool,
     /// 最高档的景深。
@@ -149,6 +155,7 @@ impl Renderer {
             hud,
             hud_cache: Default::default(),
             voxel: None,
+            voxel_source: None,
             glow: false,
             depth_blur: DepthBlur::Off,
             culler: None,
@@ -184,96 +191,5 @@ impl Renderer {
     pub fn resize(&mut self, size: [u32; 2]) {
         self.screen.resize(size);
         self.scratch = None;
-    }
-
-    pub fn draw(
-        &mut self,
-        frame: &Frame<'_>,
-        ctx: &egui::Context,
-        out: egui::FullOutput,
-        file: Option<&Path>,
-    ) -> Result<(), String> {
-        self.follow(frame.eye);
-        self.set_egui_textures(&out.textures_delta.set);
-        let t0 = Instant::now();
-        // 装了生成器时窗口画面在呈现线程手里，这里画进一份待送出的贴图。
-        let (clean, queued) = self.begin_generation().unzip();
-        let queued = queued.flatten();
-        let s = &self.screen;
-        let present = s.acquire()?;
-        let window = queued.as_ref().or(present.as_ref().map(|p| &p.texture));
-        let acquired = t0.elapsed();
-        mw_trace::past("draw.acquire", t0, t0 + acquired);
-        // Window frames are copied out once drawn; offscreen tools draw into their own texture.
-        let snapshot = file
-            .filter(|_| window.is_none())
-            .map(|_| capture::texture(&s.device, s.size, s.format));
-        let copy_out = self.shots.window_copy(
-            file,
-            window.is_some(),
-            queued.is_some() || s.can_copy_surface(),
-        );
-        if let Some(texture) = snapshot.as_ref().or(window).or(self.scratch.as_ref()) {
-            let target = texture.create_view(&Default::default());
-            let mut encoder = s.device.create_command_encoder(&Default::default());
-            let t1 = Instant::now();
-            if let Some(t) = &mut self.screen.timer {
-                t.begin(&mut encoder);
-            }
-            let cubes = origin::Cubes::new(self.origin, frame);
-            let local = cubes.frame(self.origin, frame);
-            let mut earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
-            let made = self.generate(&mut encoder, &mut earlier, &local, &target);
-            self.draw_hand(&mut encoder, [Some(&target), made.as_ref()]);
-            let scene = t1.elapsed();
-            mw_trace::past("draw.scene", t1, t1 + scene);
-            let t2 = Instant::now();
-            let (extra, hud_parts) = self.draw_hud(
-                &mut encoder,
-                (&target, made.as_ref()),
-                ctx,
-                out.shapes,
-                out.pixels_per_point,
-            );
-            let hud = t2.elapsed();
-            let s = &self.screen;
-            let window = window.filter(|_| copy_out);
-            let readback =
-                capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
-            if let Some(t) = &mut self.screen.timer {
-                t.end(&mut encoder, "hud");
-            }
-            let turn = self.wait_turn();
-            let s = &self.screen;
-            let t3 = Instant::now();
-            let last = extra.into_iter().chain([encoder.finish()]);
-            let index = s.queue.submit(earlier.into_iter().chain(last));
-            s.backlog.submitted(index);
-            let submit = t3.elapsed();
-            mw_trace::past("draw.submit", t3, t3 + submit);
-            if let Some(t) = &mut self.screen.timer {
-                t.collect(&self.screen.device, &self.screen.queue);
-            }
-            let t4 = Instant::now();
-            if let Some(p) = present {
-                p.present();
-            }
-            self.finish_generation();
-            let present = t4.elapsed();
-            mw_trace::past("draw.present", t4, t4 + present);
-            let s = &self.screen;
-            let prepare = self
-                .voxel
-                .as_ref()
-                .map_or([Duration::ZERO; 4], |v| v.prepare_times());
-            let detail = DrawDetail::of(prepare, hud_parts);
-            self.times = DrawTimes::of([acquired + turn, scene, hud, submit, present], detail);
-            if let (Some(readback), Some(path)) = (readback, file) {
-                let offscreen = snapshot.is_some();
-                self.shots.submitted(&s.device, readback, path, offscreen)?;
-            }
-        }
-        self.free_egui_textures(out.textures_delta.free);
-        Ok(())
     }
 }

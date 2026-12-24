@@ -5,7 +5,7 @@ use crate::draw::Rect;
 
 pub(crate) const SLOT: f32 = 30.0;
 const WIDTH: f32 = 272.0;
-const TAB: f32 = 30.0;
+pub(super) const TAB: f32 = 30.0;
 /// 页签行、标题行、页码行加内边距。
 const HEAD: f32 = 58.0;
 const CARD: f32 = 110.0;
@@ -119,13 +119,15 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
 
 fn place_card(rect: Rect, c: &Card) -> CardPlace {
     let (x, y) = (rect.x + 8.0, rect.y + 7.0);
-    let grid = c.process.is_none();
+    let grid = c.process.is_none() && c.note.is_none();
     let at = |col: usize, row: usize, x: f32, y: f32| {
         Rect::new(x + col as f32 * SLOT, y + row as f32 * SLOT, SLOT, SLOT)
     };
     let mut cells = Vec::new();
     // 投入：合成固定 3×3；加工最多三列，居中偏上。
-    let cols = 3;
+    // 灶台菜的食材加炊具能到八九样，这种来历卡排五列。
+    let wide = c.note.is_some() && c.inputs.len() > 6;
+    let cols = if wide { 5 } else { 3 };
     let rows = if grid {
         3
     } else {
@@ -140,8 +142,9 @@ fn place_card(rect: Rect, c: &Card) -> CardPlace {
     } else {
         top + (rows - 1) as f32 * SLOT / 2.0
     };
-    let arrow = Rect::new(x + 3.0 * SLOT + 8.0, mid + 4.0, 34.0, SLOT - 8.0);
-    let out_x = arrow.right() + 10.0;
+    let (gap, len) = if wide { (6.0, 24.0) } else { (8.0, 34.0) };
+    let arrow = Rect::new(x + cols as f32 * SLOT + gap, mid + 4.0, len, SLOT - 8.0);
+    let out_x = arrow.right() + if wide { 6.0 } else { 10.0 };
     for (i, cell) in c.outputs.iter().enumerate().take(4) {
         let slot = if c.outputs.len() == 1 {
             Rect::new(out_x, mid - 4.0, SLOT + 8.0, SLOT + 8.0)

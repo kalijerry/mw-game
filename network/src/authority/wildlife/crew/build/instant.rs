@@ -101,6 +101,7 @@ impl AuthorityState {
         let left = build.remaining();
         if left == 0 {
             *slot = None;
+            self.free_walled()?;
             self.chat.tell(player, "搭建完成".into())?;
         } else if left < before || loaded > 0 {
             job.idle = 0;
@@ -108,9 +109,18 @@ impl AuthorityState {
             job.wait = RETRY;
             job.idle = job.idle.saturating_add(1);
             if job.idle == STUCK {
+                self.free_walled()?;
                 let text = format!("还有 {left} 格被占住或站着人，让开后自动补上");
                 self.chat.tell(player, text)?;
             }
+        }
+        Ok(())
+    }
+
+    fn free_walled(&mut self) -> Result<()> {
+        for player in self.unwall(&self.people_here()) {
+            self.chat
+                .tell(player, "你被围住了，已挪到旁边的空处".into())?;
         }
         Ok(())
     }

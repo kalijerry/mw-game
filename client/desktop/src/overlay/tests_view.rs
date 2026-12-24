@@ -3,6 +3,7 @@
 use super::tests::rig;
 use super::Overlay;
 use mw_player::ViewMode;
+use mw_ui::keybinds::DebugCombo as D;
 use winit::keyboard::KeyCode as Key;
 
 fn tap(o: &mut super::Overlay, k: Key) {
@@ -37,14 +38,13 @@ fn f3_alone_toggles_on_release() {
 fn f3_combos_do_not_toggle_the_panel() {
     let (mut o, _g, _u) = rig();
     o.key(Key::F3, None, false, true);
-    o.key(Key::KeyG, None, false, true);
-    o.key(Key::KeyB, None, false, true);
-    o.key(Key::KeyM, None, false, true);
-    o.key(Key::F6, None, false, true);
+    for combo in [D::ChunkBorders, D::Hitbox, D::Centers, D::Brief] {
+        o.debug_combo(combo);
+    }
     o.key_up(Key::F3);
     assert!(!o.debug);
     assert!(o.show_chunks && o.show_hitbox && o.show_centers && o.debug_brief);
-    assert!(!o.probe_panel, "F3+F6 不再开探针面板");
+    assert!(!o.probe_panel, "精简开关不碰探针面板");
 }
 
 #[test]
@@ -59,7 +59,7 @@ fn g_and_b_do_nothing_without_f3() {
 fn held_f3_repeat_does_not_restart_the_combo() {
     let (mut o, _g, _u) = rig();
     o.key(Key::F3, None, false, true);
-    o.key(Key::KeyG, None, false, true);
+    o.debug_combo(D::ChunkBorders);
     o.key(Key::F3, None, true, true);
     o.key_up(Key::F3);
     assert!(!o.debug);

@@ -29,9 +29,37 @@ pub fn attach_ops(ops: Option<&Arc<OpLog>>) -> bool {
     changed
 }
 
+/// 当前这一局的操作记录，没连着世界时没有。
+pub fn ops_log() -> Option<Arc<OpLog>> {
+    OPS.lock().ok()?.upgrade()
+}
+
 fn ms(value: f64) -> String {
     format!("{value:.2}ms")
 }
+
+/// 区块收发计数记进量表，读不出的原文记进会话信息。
+pub fn chunk_gauges(hub: &Telemetry, s: &mw_net::ChunkStats) {
+    for (name, n) in [
+        ("chunks.asked", s.asked),
+        ("chunks.received", s.received),
+        ("chunks.unreadable", s.unreadable),
+        ("chunks.rejected", s.rejected),
+        ("chunks.busy", s.busy),
+        ("chunks.failed", s.failed),
+        ("chunks.queued", s.queued),
+        ("chunks.flying", s.flying),
+        ("chunks.cooling", s.cooling),
+    ] {
+        hub.gauge(name, n as f64);
+    }
+    if let Some(secs) = s.since_entry {
+        hub.gauge("chunks.since_entry_s", secs);
+    }
+    hub.set_extra(REASON, s.unreadable_reason.as_deref().unwrap_or_default());
+}
+
+const REASON: &str = "chunk_unreadable";
 
 /// 写出当前这份记录。
 pub fn write(hub: &Telemetry) -> String {
@@ -56,10 +84,11 @@ pub fn write(hub: &Telemetry) -> String {
         start_utc: utc(now.saturating_sub(span_us / 1000)),
         span_us,
     };
-    let ops = OPS.lock().ok().and_then(|o| o.upgrade());
+    let ops = ops_log();
     let capture = ops.map(|log| Capture {
         start_unix_ms: log.start_unix_ms(),
         events: log.events(),
+        server: log.server_records(),
     });
     let mut report = match capture.filter(|c| !c.events.is_empty()) {
         Some(c) => optrace::report(&c, header, &Query::default()),
@@ -74,12 +103,25 @@ pub fn write(hub: &Telemetry) -> String {
     } else {
         add_frames(hub, &frames, &mut report);
     }
+    let reason = extra(REASON);
+    if !reason.is_empty() {
+        report.push("values", Line::new("chunk_error").field("text", reason));
+    }
     report.render(&Limits::default(), &Redactor::local(Vec::new()))
 }
 
 fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
     let s = hub.stats(FRAMES);
     let slow = s.p99_ms > 33.4;
+    // 帧数再好，世界里一个区块都没有也是坏的：排在帧数结论前面。
+    if hub.gauge_value("world.chunks_loaded") == Some(0.0) {
+        report.summary(
+            Line::new("finding")
+                .field("severity", "critical")
+                .field("code", "no_chunks_loaded")
+                .field("basis", "measured"),
+        );
+    }
     report.summary(
         Line::new("finding")
             .field("severity", if slow { "high" } else { "info" })
@@ -142,5 +184,18 @@ mod tests {
         let full = write(&hub);
         assert!(full.contains("span name=update avg=2.00ms"), "{full}");
         assert!(full.lines().count() <= 200 && full.len() <= 16 * 1024);
+        assert!(!full.contains("no_chunks_loaded"), "{full}");
+        hub.gauge("world.chunks_loaded", 0.0);
+        let stats = mw_net::ChunkStats {
+            asked: 7,
+            unreadable_reason: Some("读不出（区域 0.0.0）".into()),
+            ..Default::default()
+        };
+        chunk_gauges(&hub, &stats);
+        let void = write(&hub);
+        let at = |code: &str| void.find(code).unwrap_or(usize::MAX);
+        assert!(at("no_chunks_loaded") < at("frames_ok"), "{void}");
+        assert!(void.contains("chunks.asked"), "{void}");
+        assert!(void.contains("chunk_error"), "{void}");
     }
 }

@@ -3,7 +3,7 @@
 use crate::pack::GameplayPack;
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 use mw_scene::voxel::models::Models;
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 
 /// 按当前编译特性装配物品与配方表。桌面端、工场与界面应共用此入口。
@@ -26,6 +26,27 @@ pub(crate) fn build_catalog(
     packs: &[Box<dyn GameplayPack>],
     order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    catalog_in_order(enable_factory, enable_vault, packs, order, |_| false)
+}
+
+/// 联机局的物品表：自定义包的物品和服务端一样接在全部内置物品之后，创造物品栏按序号取物。
+pub(crate) fn build_remote_catalog(
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let last = crate::remote::custom::is_custom;
+    catalog_in_order(enable_factory, enable_vault, packs, &[], last)
+}
+
+/// `last` 认出的包等内置物品都登记完再追加。
+fn catalog_in_order(
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+    order: &[String],
+    last: fn(&dyn GameplayPack) -> bool,
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     let plan = enable_factory.then(|| factory_plan(enable_factory, enable_vault));
@@ -34,15 +55,17 @@ pub(crate) fn build_catalog(
     mw_packs::builtin().build_catalog(
         plan.as_ref(),
         order,
-        |catalog| fill_base(catalog, enable_factory, enable_vault, packs),
+        |catalog| {
+            let early = packs.iter().map(AsRef::as_ref).filter(|&p| !last(p));
+            fill_base(catalog, enable_factory, enable_vault, early.collect())
+        },
         |catalog| {
             #[cfg(feature = "factory")]
             if enable_factory {
                 mw_voyage::blocks::append_items(catalog)?;
             }
-            #[cfg(not(feature = "factory"))]
-            let _ = catalog;
-            Ok(())
+            let mut late = packs.iter().filter(|p| last(p.as_ref()));
+            late.try_for_each(|p| p.register_items(catalog))
         },
     )
 }
@@ -52,7 +75,7 @@ fn fill_base(
     catalog: &mut Catalog,
     enable_factory: bool,
     enable_vault: bool,
-    packs: &[Box<dyn GameplayPack>],
+    mut declarations: Vec<&dyn GameplayPack>,
 ) -> Result<(), DataError> {
     mw_sandbox::append_items(catalog)?;
     #[cfg(feature = "factory")]
@@ -72,7 +95,6 @@ fn fill_base(
         #[cfg(feature = "combat")]
         crate::packs::COMBAT_PACK_ID,
     ];
-    let mut declarations: Vec<_> = packs.iter().collect();
     declarations.sort_by_key(|p| LEGACY_IDS.iter().position(|&id| id == p.id()));
     for pack in declarations {
         pack.register_items(catalog)?;
@@ -95,6 +117,18 @@ pub(crate) fn build_with(
     enable_vault: bool,
     packs: &[Box<dyn GameplayPack>],
 ) -> Result<(Registry, Palette, u32), String> {
+    let (registry, palette, terrain_end, _) =
+        build_noting(models, enable_factory, enable_vault, packs)?;
+    Ok((registry, palette, terrain_end))
+}
+
+/// 同 [`build_with`]，另给出自定义包登记的方块编号。每个包的登记回调只调一次。
+pub(crate) fn build_noting(
+    models: &Models,
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(Registry, Palette, u32, Vec<BlockId>), String> {
     let mut registry = Registry::new();
     let palette = Palette::register(&mut registry)?;
     let terrain_end = registry.len() as u32;
@@ -140,8 +174,13 @@ pub(crate) fn build_with(
     mw_sandbox::casting_bed::register_casting_blocks(&mut registry)?;
     #[cfg(feature = "factory")]
     packs_reg.register_blocks_at(&plan, mw_packs::BlockStage::Structures, &mut registry)?;
+    let mut custom_blocks = Vec::new();
     for pack in packs {
+        let start = registry.len() as u32;
         pack.register_blocks(&mut registry)?;
+        if crate::remote::custom::is_custom(pack.as_ref()) {
+            custom_blocks.extend((start..registry.len() as u32).map(BlockId));
+        }
     }
     // 工业与电力机器壳接在现有全部方块之后，旧存档的方块编号不变。
     #[cfg(feature = "factory")]
@@ -173,7 +212,7 @@ pub(crate) fn build_with(
     } else {
         palette
     };
-    Ok((registry, palette, terrain_end))
+    Ok((registry, palette, terrain_end, custom_blocks))
 }
 
 /// 按装配计划生成单机与独服共用的冻结物理注册表（底座默认材质 + 计划内包声明）。

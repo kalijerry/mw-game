@@ -32,7 +32,6 @@ pub(super) fn run_continue(job_id: u64, cancel: &AtomicBool, tx: &Sender<WorkerM
                 mw_play::WorldProfile::stable(),
                 None,
                 None,
-                false,
                 cancel,
                 on_phase,
             )

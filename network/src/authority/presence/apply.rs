@@ -208,7 +208,7 @@ impl AuthorityState {
                 let from = self.presence.0[&id].pose.feet;
                 self.adopt(id, step, ms);
                 // 单点上报和逐步上报走的是同一段路，落差要接着算。
-                self.note_fall(id, ticket, from);
+                self.note_fall(id, ticket, from, proposed.lift);
                 self.settle_in(id, now);
             }
             Err(reason) => self.presence.2.record(reason),
@@ -257,7 +257,9 @@ impl AuthorityState {
             aboard: Some(aboard),
             lift: None,
             crouching: legacy.player.crouching,
+            prone: false,
             swinging: false,
+            hand: Default::default(),
         };
         Some((
             pose,

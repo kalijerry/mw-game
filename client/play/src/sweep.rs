@@ -6,6 +6,7 @@
 use crate::game::VoxelGame;
 use crate::game_interact::StepFrameEnv;
 use crate::survival::Survival;
+#[cfg(feature = "farm")]
 use mw_player::CellVec;
 use mw_player::{FrameInput, FrameOutput, UseAction};
 #[cfg(feature = "farm")]

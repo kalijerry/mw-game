@@ -71,6 +71,8 @@ pub(crate) struct Dots {
     pub players: Vec<PlayerDot>,
     /// 设置里开着哪几类。
     pub show: MapMarks,
+    /// 服务器关掉了雷达。
+    pub blocked: bool,
 }
 
 impl Dots {
@@ -109,6 +111,9 @@ impl Dots {
 
     /// 按投影 `view` 画到一张地图上。
     pub fn draw(&self, p: &Painter, view: &MapView) {
+        if self.blocked {
+            return;
+        }
         for m in self.marks.iter().filter(|m| self.show.shows(m.mark)) {
             let c = view.place(m.at[0], m.at[1]);
             if !view.visible(c, HEAD / 2.) {
@@ -177,9 +182,9 @@ fn label(p: &Painter, view: &MapView, at: Pos2, text: &str) {
     p.text(at, Align2::CENTER_TOP, text, font, Color32::WHITE);
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "claims"))]
 mod tests {
-    use super::super::tests_singleplayer::rig;
+    use super::super::tests_rig::rig;
     use super::*;
 
     #[test]
@@ -199,26 +204,40 @@ mod tests {
 
     #[test]
     fn only_explored_creatures_near_the_players_height_are_collected() {
-        let (mut overlay, mut game, _) = rig();
-        let at = game.player().body.pos;
+        let dir = tempfile::tempdir().unwrap();
+        let (mut overlay, mut b, _) = rig(dir.path());
+        let at = b.game.player().body.pos;
         let mm = |dx: f64, dy: f64| [at.x + dx, at.y + dy, at.z].map(|v| (v * 1000.) as Coord);
         // 等周围区块载入、地图读到脚下（地图只读到玩家周围 80 格）。
         let under = |o: &crate::overlay::Overlay| explored(&o.cache, [at.x, at.y, at.z]);
         for _ in 0..2000 {
-            game.frame(&Default::default(), 1. / 60.);
-            overlay.update(&game, 0.05, 0., false);
+            b.frame(mw_player::FrameInput::default());
+            overlay.update(&b.game, 0.05, 0., false);
             if under(&overlay) {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         assert!(under(&overlay));
-        overlay.dots.collect(&game, &overlay.cache);
+        overlay.dots.collect(&b.game, &overlay.cache);
         let before = overlay.dots.marks.len();
+        // 召生物走服务端：近处一只、低处一只、远处一只（方块数，和原先的毫米坐标一致）。
         for (dx, dy) in [(0., 0.), (0., -60.), (500., 0.)] {
-            game.spawn_passive_actor(mm(dx, dy), mw_runtime::Residency::Persistent);
+            let [x, y, z] = mm(dx, dy).map(|v| v as f64 / 1000.);
+            b.net
+                .server_command(format!("/summon base:animal_dairy {x} {y} {z} persistent"));
         }
-        overlay.dots.collect(&game, &overlay.cache);
+        b.settle().unwrap();
+        b.until("召来的生物到齐", |b| {
+            b.game
+                .actor_instances(1.0)
+                .iter()
+                .any(|a| a.kind_name == "base:animal_dairy")
+        })
+        .unwrap();
+        b.beats(20).unwrap();
+        overlay.update(&b.game, 0.05, 0., false);
+        overlay.dots.collect(&b.game, &overlay.cache);
         assert_eq!(overlay.dots.marks.len(), before + 1);
     }
 }

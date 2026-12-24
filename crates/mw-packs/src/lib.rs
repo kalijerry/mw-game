@@ -49,6 +49,7 @@ mod quiet;
 #[cfg(feature = "blocks")]
 pub mod rack;
 mod registry;
+pub mod server;
 mod site_page;
 mod sites;
 #[cfg(feature = "magic")]

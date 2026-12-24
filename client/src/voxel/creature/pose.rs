@@ -56,6 +56,8 @@ pub(super) fn builtin_lie(species: Species) -> f32 {
         Species::Fleece => 11.5,
         Species::Shocker => 11.,
         Species::Blinker => 22.,
+        // 野生动物只走材质包部件表，用不到内置值。
+        Species::Wild(_) => 0.,
     }
 }
 
@@ -68,6 +70,7 @@ pub(super) fn builtin_bones(species: Species) -> [BoneSpec; BONES] {
         Species::Fleece => ([28., -16.], [25., 16.], 16., -9.75, 9.25, 44.),
         Species::Shocker => ([34., -2.], [19., 10.], 15., -7., 7., 44.),
         Species::Blinker => ([47., 0.], [30., 3.], 26., 0., 0., 44.),
+        Species::Wild(_) => ([0., 0.], [0., 0.], 0., 0., 0., 0.),
     };
     let b = |pivot| BoneSpec {
         parent: Some(Bone::Body),
@@ -125,7 +128,8 @@ fn bone_rotations(species: Species, anim: &ActorAnim, down: bool) -> [Quat; BONE
     // 翅膀与手臂：走动时扇或摆。
     for (bone, side) in [(Bone::WingL, -1.), (Bone::WingR, 1.)] {
         rot[bone as usize] = match species {
-            Species::Fowl => Quat::from_rotation_z(side * swing.abs() * 1.2),
+            // 走地鸟和家禽一样扇翅；四足的翅骨上没有部件。
+            Species::Fowl | Species::Wild(_) => Quat::from_rotation_z(side * swing.abs() * 1.2),
             _ => rx(side * swing * 0.8 + (t * 1.7).sin() * 0.06 * side),
         };
     }

@@ -1,24 +1,20 @@
-//! 载入一份存档副本，按给定步长推进，在约定的时刻取各系统的状态。
+//! 载入一份存档副本，用给定线程数在本地服务上逐拍推进，在约定的时刻取各系统的状态。
 
-use mw_play::{PackConfig, VoxelGame, WorldProfile};
-use mw_player::FrameInput;
-use mw_runtime::ThreadBudget;
-use mw_scene::voxel::{models::Models, parts_spec::Templates};
-use mw_showcase::ctx;
-use mw_stream::StreamConfig;
+use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
+use mw_runtime::ThreadMode;
 use mw_trace_model::states::Track;
-use std::collections::BTreeMap;
+use mw_world::ChunkPos;
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
-use std::{fs, thread};
 
-/// 连续这么多帧状态都不变，才算稳定。
-const SETTLE_FRAMES: usize = 100;
+/// 出生区常驻半径的上限（区块）：再大就超过世界强制加载预算。
+const MAX_RADIUS: i32 = 4;
+/// 服务端一拍的毫秒数。
+const BEAT_MS: u64 = 50;
 
-/// 每秒帧数和工业线程数。
+/// 工业线程数。服务端按固定步长走，能变的只有线程。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pace {
-    pub fps: u64,
     pub threads: usize,
 }
 
@@ -46,15 +42,9 @@ impl Options {
         let mut o = Self {
             world: PathBuf::new(),
             seconds: 60,
-            radius: 6,
-            a: Pace {
-                fps: 20,
-                threads: 1,
-            },
-            b: Pace {
-                fps: 60,
-                threads: 4,
-            },
+            radius: 4,
+            a: Pace { threads: 1 },
+            b: Pace { threads: 4 },
             out: None,
         };
         while let Some(flag) = args.next() {
@@ -73,20 +63,16 @@ impl Options {
         if !o.world.join("world.txt").is_file() {
             return Err("--world 需要指定存档目录（里面有 world.txt）".into());
         }
-        if !(1..=86_400).contains(&o.seconds) || !(1..=32).contains(&o.radius) {
-            return Err("--seconds 为 1 到 86400，--radius 为 1 到 32".into());
+        if !(1..=86_400).contains(&o.seconds) || !(1..=MAX_RADIUS).contains(&o.radius) {
+            return Err("--seconds 为 1 到 86400，--radius 为 1 到 4".into());
         }
         Ok(o)
     }
 }
 
 fn pace(text: &str) -> Option<Pace> {
-    let (fps, threads) = text.split_once('x')?;
-    let p = Pace {
-        fps: fps.parse().ok()?,
-        threads: threads.parse().ok()?,
-    };
-    ((1..=1000).contains(&p.fps) && (1..=256).contains(&p.threads)).then_some(p)
+    let threads = text.parse().ok()?;
+    (1..=256).contains(&threads).then_some(Pace { threads })
 }
 
 /// 用完即删的存档副本。
@@ -124,107 +110,46 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-fn models() -> Result<Models, String> {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
-    let read = |f: &str| fs::read_to_string(format!("{dir}{f}")).map_err(|e| e.to_string());
-    let parts = Templates::parse(&read("models/templates.json")?).map_err(|e| format!("{e:?}"))?;
-    Models::from_pack(&parts, &read("blocks.json")?, &mw_play::conduit_group)
-        .map_err(|e| format!("{e:?}"))
-}
-
-/// 时间停住，等周围区块都进来，再等各系统把欠下的步数补完：时间不走、状态也不再变，才算准备好。
-/// 等多少帧取决于机器快慢，少了这一步，两遍的起点就可能不同。
-fn settle(game: &mut VoxelGame) -> Result<(), String> {
-    ctx::revive(game);
-    ctx::hover(game);
-    let start = Instant::now();
-    let mut before = BTreeMap::new();
-    let mut moving = Vec::new();
-    loop {
-        let mut quiet = 0;
-        while quiet < SETTLE_FRAMES {
-            game.frame(&FrameInput::default(), 0.);
-            if game.stream_is_idle() && !game.teleporting() {
-                quiet += 1;
-            } else {
-                quiet = 0;
-                thread::sleep(Duration::from_millis(1));
-            }
-            if start.elapsed() > Duration::from_secs(300) {
-                let who = if moving.is_empty() {
-                    "区块".to_owned()
-                } else {
-                    moving.join("、")
-                };
-                return Err(format!("等了 300 秒，存档还没有稳定下来，还在变的是 {who}"));
-            }
-        }
-        let now = game.state_domains()?;
-        if now == before {
-            return Ok(());
-        }
-        let changed = now
-            .iter()
-            .filter(|(name, bytes)| before.get(*name) != Some(*bytes));
-        moving = changed.map(|(name, _)| name.clone()).collect();
-        before = now;
-    }
-}
-
-/// 走到 `target` 毫秒所需的时长。向上取一个最小单位，下一步补回，累计不差一毫秒。
-fn step(done: &mut Duration, target: u64) -> f32 {
-    let delta = Duration::from_millis(target) - *done;
-    let mut dt = delta.as_secs_f32();
-    if Duration::from_secs_f32(dt) < delta {
-        dt = f32::from_bits(dt.to_bits() + 1);
-    }
-    *done += Duration::from_secs_f32(dt);
-    dt
-}
-
-/// 下一帧停在哪一毫秒：按帧率走，但不越过下一个取状态的时刻。
-fn next(now: u64, pace: Pace, stop: u64) -> u64 {
-    let frame = now * pace.fps / 1000 + 1;
-    (frame * 1000).div_ceil(pace.fps).min(stop)
+/// 开服但不让它自己走拍。出生点周围 `radius` 个区块常驻。
+fn open(
+    dir: &Path,
+    radius: i32,
+    threads: usize,
+) -> Result<std::sync::Arc<AuthorityService>, String> {
+    let origin = [ChunkPos::new(0, 0, 0)].into();
+    let grants = AuthorityGrants::for_owner(&[0; 32], "state_check", origin)
+        .map_err(|e| format!("{e:#}"))?;
+    let mut config = AuthorityConfig::from_saved(dir, grants);
+    config.spawn_load_radius = u8::try_from(radius).map_err(|e| e.to_string())?;
+    config.thread_mode = Some(ThreadMode::Manual {
+        sim: threads,
+        chunks: 2,
+    });
+    AuthorityService::open(config).map_err(|e| format!("打不开存档：{e:#}"))
 }
 
 /// 用 `pace` 跑一遍，返回窗口里每个时刻的状态。
 pub fn track(o: &Options, pace: Pace, window: Window) -> Result<Track, String> {
     let copy = Copy::new(&o.world)?;
-    let stream = StreamConfig {
-        radius_h: o.radius,
-        radius_v: 4,
-        threads: 2,
-        ..Default::default()
-    };
-    let budget = ThreadBudget {
-        sim: pace.threads,
-        chunks: stream.threads,
-        reserved: 1,
-    };
-    let mut game = VoxelGame::open_with_packs_and_budget(
-        &models()?,
-        Some(copy.0.clone()),
-        1,
-        stream,
-        WorldProfile::stable(),
-        PackConfig::default(),
-        budget,
-    )?;
-    game.set_manual_autosave(true);
-    settle(&mut game)?;
-    let start = game.global_time_ms();
-    let (mut now, mut done, mut out) = (0, Duration::ZERO, Track::new());
+    let service = open(&copy.0, o.radius, pace.threads)?;
+    let out = run(&service, window);
+    service.close();
+    out
+}
+
+fn run(service: &AuthorityService, window: Window) -> Result<Track, String> {
+    let (mut now, mut out) = (0, Track::new());
     let mut stop = window.from;
     loop {
-        while now < stop {
-            now = next(now, pace, stop);
-            game.frame(&FrameInput::default(), step(&mut done, now));
-        }
-        if game.global_time_ms() != start + now {
-            return Err(format!("第 {now} 毫秒时，游戏时间和推进的时长对不上"));
-        }
-        out.push((now, game.state_domains()?));
+        let beats = usize::try_from((stop - now) / BEAT_MS).map_err(|e| e.to_string())?;
+        let states = service
+            .stage(move |scene| {
+                scene.beats(beats)?;
+                scene.state_domains()
+            })
+            .map_err(|e| format!("{e:#}"))?;
+        now = stop;
+        out.push((now, states));
         if stop >= window.to {
             return Ok(out);
         }
@@ -237,33 +162,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_pace_lands_on_the_same_checkpoints() {
-        for fps in [7, 20, 59, 60, 144, 1000] {
-            let pace = Pace { fps, threads: 1 };
-            let (mut now, mut done, mut replay) = (0, Duration::ZERO, Duration::ZERO);
-            for stop in (50..=3000).step_by(50) {
-                while now < stop {
-                    let to = next(now, pace, stop);
-                    assert!(to > now);
-                    now = to;
-                    replay += Duration::try_from_secs_f32(step(&mut done, now)).unwrap();
-                }
-                assert_eq!(replay.as_millis(), u128::from(stop));
-            }
-        }
-    }
-
-    #[test]
     fn paces_are_checked() {
-        assert_eq!(
-            pace("60x4"),
-            Some(Pace {
-                fps: 60,
-                threads: 4
-            })
-        );
-        assert!(["60", "0x1", "60x0", "ax1", "2000x1"]
-            .iter()
-            .all(|p| pace(p).is_none()));
+        assert_eq!(pace("4"), Some(Pace { threads: 4 }));
+        assert!(["0", "a", "300", "60x4"].iter().all(|p| pace(p).is_none()));
     }
 }

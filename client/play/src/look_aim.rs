@@ -59,7 +59,7 @@ impl VoxelGame {
     ) -> Option<BlockPos> {
         let [x, y, z] = eye.map(|v| v.floor() as Coord);
         let here = self.block(BlockPos::new(x, y, z))?;
-        if self.registry().fluid(here).is_some() {
+        if self.registry().fluid(here).is_some() && !self.in_dry_hull(eye.into()) {
             return None;
         }
         first_fluid_within(self, eye, dir, reach).map(|(pos, _)| pos)

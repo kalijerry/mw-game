@@ -69,3 +69,15 @@ fn saving_with_module_off_preserves_scatter_and_idempotency() {
     assert_eq!(w.submit(cmd).unwrap(), receipt);
     assert_eq!(w.digest(), before);
 }
+
+/// 重放按修订数切时间段，掉落物可能比现场早一步没了；空场上的步照样算数。
+#[test]
+fn a_replayed_tick_on_an_empty_field_still_advances_the_revision() {
+    let mut modules = ModuleSet::new();
+    modules.add(DropsModule);
+    let mut world = modules.build(WorldConfig::default()).unwrap();
+    let rev = |w: &mw_runtime::World| w.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().0;
+    let before = rev(&world);
+    DropsSystem::replay_physics_tick(&mut world, 0, 50).unwrap();
+    assert_eq!(rev(&world), before + 1);
+}

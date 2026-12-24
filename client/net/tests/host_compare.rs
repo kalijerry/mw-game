@@ -1,6 +1,6 @@
-//! 同一个世界，现在的单机与“本地服务器加客户端”各跑一遍，比每帧耗时、铺满时间和内存。
-//! 默认忽略。每次只跑一种，免得互相影响内存：
-//! `HOST=game|local HOST_VIEW=8 HOST_SECS=30 [HOST_WORLD=存档目录] \
+//! 本地服务器加客户端跑一个世界，量每帧耗时、铺满时间和内存。
+//! 默认忽略：
+//! `HOST_VIEW=8 HOST_SECS=30 [HOST_WORLD=存档目录] \
 //!  cargo test --release -p mw-net --test host_compare -- --ignored --nocapture`
 //!
 //! 给 `HOST_WORLD` 时用那份存档的副本，否则现建一个。不含画面，只算主线程的游戏逻辑。
@@ -9,7 +9,6 @@ mod host_yard;
 use glam::Vec2;
 use host_yard::Host;
 use mw_network::authority::create_world;
-use mw_play::VoxelGame;
 use mw_player::{FrameInput, MoveInput};
 use mw_stream::StreamConfig;
 use std::{
@@ -117,9 +116,8 @@ fn copy_tree(from: &Path, to: &Path) {
 }
 
 #[test]
-#[ignore = "手动对比两种宿主"]
+#[ignore = "手动测量本地服务"]
 fn host_compare() {
-    let kind: String = env("HOST", "game".into());
     let secs: u64 = env("HOST_SECS", 30);
     let view: i32 = env("HOST_VIEW", 8);
     let tmp = tempfile::tempdir().unwrap();
@@ -138,26 +136,9 @@ fn host_compare() {
     let mut peak = base;
     let mut sampled_at = Instant::now();
     let opened = Instant::now();
-    let (mut host, mut game) = if kind == "local" {
-        let (host, game) = Host::open(&dir, cfg);
-        (Some(host), game)
-    } else {
-        let saved = mw_play::read_saved_pack_config(&dir);
-        (
-            None,
-            VoxelGame::open_with_packs(
-                &mw_scene::voxel::models::Models::default(),
-                Some(dir),
-                SEED,
-                cfg,
-                Default::default(),
-                saved,
-            )
-            .unwrap(),
-        )
-    };
+    let (mut host, mut game) = Host::open(&dir, cfg);
     println!(
-        "== {kind} 视距 {view}，打开 {:.0} 毫秒",
+        "== 本地服务 视距 {view}，打开 {:.0} 毫秒",
         opened.elapsed().as_secs_f64() * 1e3
     );
 
@@ -171,9 +152,7 @@ fn host_compare() {
     loop {
         let dt = last.elapsed().as_secs_f32().min(0.1);
         last = Instant::now();
-        if let Some(host) = &mut host {
-            host.before(&mut game);
-        }
+        host.before(&mut game);
         let mut input = FrameInput::default();
         if let Some((since, _)) = walking {
             let t = since.elapsed().as_secs_f32();
@@ -186,15 +165,11 @@ fn host_compare() {
             };
             if t > (dug + 1) as f32 {
                 dug += 1;
-                if let Some(host) = &mut host {
-                    host.dig(&game, dug);
-                }
+                host.dig(&game, dug);
             }
         }
         game.frame(&input, dt);
-        if let Some(host) = &mut host {
-            host.after(&game);
-        }
+        host.after(&game);
         let ms = last.elapsed().as_secs_f64() * 1e3;
         match walking {
             None => {
@@ -239,12 +214,10 @@ fn host_compare() {
         "  结束时 {} 块，内存 {end_rss:.0} MB，{peak_label} {peak_mb:.0} MB",
         game.loaded_chunks().len(),
     );
-    if let Some(host) = &mut host {
-        spread(
-            "服务端每拍",
-            std::mem::take(&mut *host.ticks.lock().unwrap()),
-        );
-        spread("挖一格到确认", std::mem::take(&mut host.acks));
-        println!("  没回的操作 {}", host.sent.len());
-    }
+    spread(
+        "服务端每拍",
+        std::mem::take(&mut *host.ticks.lock().unwrap()),
+    );
+    spread("挖一格到确认", std::mem::take(&mut host.acks));
+    println!("  没回的操作 {}", host.sent.len());
 }

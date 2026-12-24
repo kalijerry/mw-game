@@ -28,13 +28,16 @@ pub use world::{is_hosted, mark_hosted};
 use cheats::Switch;
 use mw_migrate::SaveLock;
 use mw_net::{LocalConfig, NetSession, PackRequirements};
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{
+    AuthorityConfig, AuthorityGrants, AuthorityService, ServerPacks, OWNER,
+};
 use mw_network::authority::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW};
 use mw_world::BlockPos;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 use ticker::Ticker;
+mod dormant_packs;
 
 /// 开一个本地世界要的设置。
 #[derive(Clone, Debug)]
@@ -49,6 +52,8 @@ pub struct HostConfig {
     pub range: Range,
     /// 本机网页控制台的端口（0 由系统选）；`None` 不开。
     pub web_port: Option<u16>,
+    /// 调用方编进去的玩法包，服务端只装这些；`None` 不限。世界要用名单外的包时打不开。
+    pub packs: Option<Vec<String>>,
 }
 
 /// 服务端给本机玩家开放多大范围，单位区块。超出服务端上限的按上限算。
@@ -85,6 +90,7 @@ impl HostConfig {
             autosave: Duration::from_secs(30),
             range: Range::default(),
             web_port: web::port_from_env(),
+            packs: None,
         }
     }
 }
@@ -98,6 +104,8 @@ pub enum Problem {
     Stopped(String),
     /// 退出备份没做成，存档本身已经写好。
     Backup(String),
+    /// 打开世界时放弃了最近一小段进度，坏掉的文件另存在世界目录里。
+    Recovered(String),
 }
 
 /// 退出时的备份：`stamp` 是备份编号，`keep` 是保留份数（0 不裁剪）。
@@ -129,6 +137,11 @@ pub struct LocalHost {
 impl LocalHost {
     /// 锁住存档、开服并开始推进。存档已被占用时报错。
     pub fn open(cfg: HostConfig) -> Result<Self, String> {
+        Self::open_with_packs(cfg, ServerPacks::default())
+    }
+
+    /// 同 [`Self::open`]，本进程的服务端另外装配自定义玩法包。界面侧要能按同一份清单装配。
+    pub fn open_with_packs(cfg: HostConfig, packs: ServerPacks) -> Result<Self, String> {
         let lock = SaveLock::acquire(&cfg.dir).map_err(|e| e.to_string())?;
         // 旧布局没有整批提交，服务端也不往里存玩家，进去玩了会丢。
         if mw_migrate::needs_layout_upgrade(&cfg.dir).map_err(|e| format!("{e:?}"))? {
@@ -150,11 +163,18 @@ impl LocalHost {
         grants.set_host(OWNER, cheats);
         let switch = Switch::new(grants.clone(), cfg.dir.clone(), cheats);
         let mut config = AuthorityConfig::from_saved(&cfg.dir, grants.clone());
+        if let Some(ids) = &cfg.packs {
+            config.packs.retain(|m| ids.iter().any(|id| id == m.id));
+        }
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
+        config.server_packs = packs;
         config.web = web::setup(cfg.web_port, &cfg.dir);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
             .inspect_err(|_| service.close())?;
+        for note in service.recovery_notes() {
+            ticker.report(Problem::Recovered(note.clone()));
+        }
         web::announce(&service);
         lan::watch_online(&guests, &service);
         Ok(Self {
@@ -183,99 +203,5 @@ impl LocalHost {
     /// 世界启用的玩法包，客户端按它装配。
     pub fn requirements(&self) -> &PackRequirements {
         self.service.requirements()
-    }
-
-    /// 存档记过、这次没有启用的玩法包，要告诉玩家。
-    pub fn dormant_packs(&self) -> &[String] {
-        self.service.dormant_packs()
-    }
-
-    /// 房主连进来用的配置，交给 [`NetSession::connect_local`]。
-    pub fn owner_config(&self) -> LocalConfig {
-        LocalConfig {
-            service: Arc::clone(&self.service),
-            ticket: self.ticket,
-            expected_packs: self.requirements().clone(),
-        }
-    }
-
-    /// 改开放范围和模拟距离，立刻生效。会话之后按新范围要区块；调小后多出来的区块
-    /// 在后面收新区块时逐步放掉。第一次交来或视距变了时返回实际开放的水平、上下半径。
-    pub fn set_range(&mut self, session: &NetSession, range: Range) -> Option<[u8; 2]> {
-        let before = self.asked.replace(range);
-        if before != Some(range) {
-            range.apply(&self.grants);
-        }
-        let open = self.grants.view_of(OWNER);
-        session.set_open_range(open, self.grants.sim_distance());
-        before.is_none_or(|b| b.view != range.view).then_some(open)
-    }
-
-    /// 停住或继续。停住时等待正在做的那一拍做完后返回，之后世界不推进、操作不发、在场租约不走。
-    pub fn set_paused(&self, session: &NetSession, paused: bool) {
-        if paused {
-            session.hold(true);
-        }
-        if let Some(ticker) = &self.ticker {
-            ticker.set_paused(paused);
-        }
-        self.service.set_paused(paused);
-        if !paused {
-            session.hold(false);
-        }
-    }
-
-    /// 是否停住。
-    pub fn is_paused(&self) -> bool {
-        self.service.is_paused()
-    }
-
-    /// 立刻存档，写到盘上才返回。暂停时也能用，个别时候会先走一两拍。
-    pub fn save(&self) -> Result<(), Problem> {
-        self.service
-            .save_at_boundary(&self.dir)
-            .map_err(|e| Problem::Save(format!("{e:#}")))
-    }
-
-    /// 取走上次之后推进和自动存档出的问题。
-    pub fn take_problems(&self) -> Vec<Problem> {
-        self.ticker.as_ref().map_or_else(Vec::new, Ticker::problems)
-    }
-
-    /// 按固定顺序退出，返回途中的问题。存档没写成时不做备份。
-    pub fn close(mut self, session: Option<NetSession>, backup: Option<Backup>) -> Vec<Problem> {
-        if let Some(session) = session {
-            session.close();
-        }
-        self.shut(backup)
-    }
-
-    fn shut(&mut self, backup: Option<Backup>) -> Vec<Problem> {
-        let Some(ticker) = self.ticker.take() else {
-            return Vec::new();
-        };
-        // 先让局域网里的人断开，之后的存档里就是他们最后的样子。
-        self.close_lan();
-        let mut problems = ticker.stop();
-        let saved = self.save();
-        self.service.close();
-        match (saved, backup) {
-            (Err(e), _) => problems.push(e),
-            (Ok(()), Some(b)) => {
-                if let Err(e) = mw_save::backup::create_backup(&self.dir, b.stamp, b.keep) {
-                    problems.push(Problem::Backup(e.to_string()));
-                }
-            }
-            (Ok(()), None) => {}
-        }
-        problems
-    }
-}
-
-impl Drop for LocalHost {
-    fn drop(&mut self) {
-        for problem in self.shut(None) {
-            eprintln!("mw-local-host: {problem:?}");
-        }
     }
 }

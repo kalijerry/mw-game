@@ -28,6 +28,10 @@ pub(super) struct AuthorityState {
     pub(super) economy: Option<super::economy::EconomyServer>,
     pub(super) waypoints: Option<super::waypoints::WaypointsServer>,
     pub(super) claims: Option<super::claims::ClaimsServer>,
+    /// 开服时注册的自定义玩法包，各维度共用。
+    pub(super) custom: mw_packs::server::ServerPacks,
+    /// 没装战斗包时，打生物的挥击冷却记在这里：玩家到节拍时刻。
+    pub(super) custom_swings: BTreeMap<u64, u64>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     /// 尚未落块或写入的额外维度延迟装配参数。
@@ -38,6 +42,8 @@ pub(super) struct AuthorityState {
     last_in_window: BTreeMap<ChunkPos, u64>,
     force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
+    /// 调试器用的操作记录，和网络线程共用。
+    pub(super) op_records: Arc<super::service::optrace::OpRecords>,
     pub(super) players: super::players::Players,
     /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
     pub(super) chests: super::chests::ChestHost,
@@ -107,7 +113,7 @@ pub(super) struct AuthorityState {
     last_drops_rev: u64,
     pub(super) next_scene_rev: u64,
     encoded_chunks: u64,
-    drops_enabled: bool,
+    pub(super) drops_enabled: bool,
     pub(super) explicit_items: bool,
     pub(super) started: super::clock::Clock,
     /// 正在后台写盘的存档。

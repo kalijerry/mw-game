@@ -14,6 +14,7 @@ use mw_mod_logistics::site::Containers;
 use mw_save::StateStore;
 use mw_world::{BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, VecDeque};
+mod star_forges;
 
 pub(super) struct FactoryHost {
     state: FactoryState,
@@ -45,6 +46,7 @@ pub(super) struct FactoryHost {
     vault: Option<vault::ServerVault>,
     /// 控制器接着的熔炉。
     furnaces: furnaces::Furnaces,
+    changes: Vec<torn::Change>,
 }
 
 impl FactoryHost {
@@ -58,6 +60,7 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
+        self.note_changes(&events);
         self.vault_events(&events);
         // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
         let dropped =
@@ -109,105 +112,6 @@ impl FactoryHost {
     pub(super) fn furnaces_to_catch_up(&mut self) -> Vec<[Coord; 3]> {
         self.furnaces.begin()
     }
-
-    /// 熔星炉控制器（位置、朝向、是否成形），和结构的变化次数；后者没变时前者也没变。
-    pub(super) fn star_forges(
-        &self,
-    ) -> (
-        u64,
-        impl Iterator<Item = (BlockPos, mw_forge_ring::Facing, bool)> + '_,
-    ) {
-        let structures = &self.state.structures;
-        let list = structures.tracked_of(mw_forge_ring::STAR_FORGE_ID);
-        (structures.changes(), list)
-    }
-
-    /// 镜像里有没有这一格，没有就是所在区块还没载入。
-    pub(super) fn knows(&self, at: BlockPos) -> bool {
-        mw_world::BlockAccess::block(&self.mirror, at).is_some()
-    }
-
-    /// 工厂状态，只读。
-    pub(super) fn state(&self) -> &mw_factory_host::FactoryState {
-        &self.state
-    }
-
-    /// 工厂时钟（游戏毫秒）。
-    pub(super) fn clock_ms(&self) -> u64 {
-        self.last_ms
-    }
-
-    /// 同 [`Self::step`]，物品管借用服务端的箱子：推进前刷新箱子内容，推进后写回变化的格子。
-    /// 返回是否改过服务端箱子；放不下的货物排进落地队列。
-    pub(super) fn step_chests(
-        &mut self,
-        snap: &TerrainSnapshot,
-        revs: &BTreeMap<[Coord; 3], u64>,
-        now_ms: u64,
-        server: &mut mw_mod_containers::Containers,
-    ) -> Result<bool> {
-        self.bind_locks(&server.locks);
-        let returned = self.sync_world_with(snap, revs, server);
-        let dt = now_ms.saturating_sub(self.last_ms);
-        self.last_ms = self.last_ms.max(now_ms);
-        self.state
-            .advance(dt)
-            .map_err(|e| anyhow!("factory advance {e}"))?;
-        self.state.craft_sites(&self.mirror, &mut self.containers);
-        self.furnaces.refresh(server);
-        self.state
-            .tick_controllers(&self.mirror, &mut self.containers);
-        let cooked = self.furnaces.write_back(server);
-        self.tick_vault(dt);
-        let back = self
-            .sync_chests
-            .write_back(&self.containers, &mut chest_source::ServerChests(server));
-        for (pos, item, count) in back.overflow {
-            self.queue_return(pos, item, count);
-        }
-        // 在箱子写回之后搬，免得被工厂的旧内容盖掉。
-        let moved = self.tick_vault_ports(dt, server);
-        Ok(returned || back.touched || cooked || moved)
-    }
-
-    /// 宿主每刻调用：同步地形、喂事件、推进到服务端当前游戏时间。不借箱子，测试用。
-    #[cfg(test)]
-    pub(super) fn step(
-        &mut self,
-        snap: &TerrainSnapshot,
-        revs: &BTreeMap<[Coord; 3], u64>,
-        now_ms: u64,
-    ) -> Result<()> {
-        self.sync_world(snap, revs);
-        let dt = now_ms.saturating_sub(self.last_ms);
-        // 工厂钟只前进：重放后可能领先世界钟，世界追上之前工厂不动。
-        self.last_ms = self.last_ms.max(now_ms);
-        self.state
-            .advance(dt)
-            .map_err(|e| anyhow!("factory advance {e}"))
-    }
-
-    /// 取走下一堆待落地的货物。
-    #[cfg(test)]
-    pub(super) fn next_drop(&mut self) -> Option<([Coord; 3], String, u32)> {
-        self.return_skip = self.return_skip.saturating_sub(1);
-        self.pending.pop_front()
-    }
-
-    /// 写出全部工厂域，返回失败的域与原因。
-    pub(super) fn save(&mut self, store: &mut dyn StateStore) -> Result<()> {
-        let mut failed = self.state.save_domains(store);
-        failed.extend(self.save_vault(store));
-        domain::save_rev(self.rev, store)?;
-        clock::save(self.last_ms, store)?;
-        self.save_chunks(store)?;
-        self.save_returns(store)?;
-        if failed.is_empty() {
-            Ok(())
-        } else {
-            Err(anyhow!("工厂状态没写成：{}", failed.join("、")))
-        }
-    }
 }
 
 mod aboard;
@@ -228,6 +132,7 @@ mod replayed_returns;
 mod rules;
 mod sites;
 mod spilled;
+mod torn;
 mod vacuum;
 pub(super) mod vault;
 pub(super) mod wand;

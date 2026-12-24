@@ -3,9 +3,11 @@
 //! 用 `--probe` 启动（或设环境变量 `MW_PROBE=1`，或设置里的“开发者工具”开着，滚动版和开发版默认开）后，本机回环地址上开放只读探针，
 //! 外置工具 `mw-mcp` 据此动态读取帧率、分段耗时、日志和硬件参数。退出时写出报告。
 
+mod ops_dump;
 mod panel;
 mod switch;
 mod text;
+pub(crate) use ops_dump::save as save_ops;
 
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
@@ -70,12 +72,7 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-pub fn gauges(
-    chunks: usize,
-    meshes: usize,
-    gpu: &Renderer,
-    net: Option<std::sync::Arc<mw_net::Traffic>>,
-) {
+pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer, net: Option<&mw_net::NetSession>) {
     if let Some(d) = get() {
         if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
@@ -91,7 +88,11 @@ pub fn gauges(
         }
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
-        crate::trace::sample(chunks, meshes, gpu, net);
+        if let Some(net) = net {
+            text::chunk_gauges(&d.hub, &net.chunk_stats());
+        }
+        let traffic = net.and_then(mw_net::NetSession::traffic);
+        crate::trace::sample(chunks, meshes, gpu, traffic);
     }
 }
 

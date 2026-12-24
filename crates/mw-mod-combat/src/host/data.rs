@@ -60,6 +60,12 @@ pub const SHOCK_RADIUS: u32 = 4;
 pub const SHOCK_MAX_SHIFT: u32 = 3;
 /// 木剑物品键名。
 pub const WOODEN_SWORD: &str = "wooden_sword";
+/// 石剑物品键名。
+pub const STONE_SWORD: &str = "stone_sword";
+/// 铜剑物品键名。
+pub const COPPER_SWORD: &str = "copper_sword";
+/// 青铜剑物品键名（砂床浇铸，登记在基础沙盒）。
+pub const BRONZE_SWORD: &str = "bronze_sword";
 /// 铁剑物品键名。
 pub const IRON_SWORD: &str = "iron_sword";
 /// 骨头掉落物键名。
@@ -69,6 +75,10 @@ pub const BONE_ITEM: &str = "bone";
 pub const FIST_DAMAGE: u32 = 1;
 /// 木剑伤害。
 pub const WOODEN_SWORD_DAMAGE: u32 = 4;
+/// 石剑伤害。
+pub const STONE_SWORD_DAMAGE: u32 = 5;
+/// 铜剑与青铜剑伤害（青铜更耐用）。
+pub const COPPER_SWORD_DAMAGE: u32 = 6;
 /// 铁剑伤害。
 pub const IRON_SWORD_DAMAGE: u32 = 7;
 /// 普通敌怪的基础生命。
@@ -138,6 +148,8 @@ pub const HOUND_SPEC: ActorSpec = ActorSpec {
 pub const COMBAT_ITEMS_JSON: &str = r#"{
   "items": [
     {"key": "wooden_sword", "name": "木剑", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60},
+    {"key": "stone_sword", "name": "石剑", "category": "tool", "max_stack": 1, "color": 9539988, "durability": 100},
+    {"key": "copper_sword", "name": "铜剑", "category": "tool", "max_stack": 1, "color": 14850658, "durability": 140},
     {"key": "iron_sword", "name": "铁剑", "category": "tool", "max_stack": 1, "color": 12895428, "durability": 250},
     {"key": "bone", "name": "骨头", "category": "material", "max_stack": 64, "color": 15263960}
   ]
@@ -154,6 +166,20 @@ pub const COMBAT_RECIPES_JSON: &str = r#"{
       "output": {"item": "wooden_sword", "count": 1}
     },
     {
+      "id": "stone_sword",
+      "station": "workbench",
+      "shape": ["C", "C", "S"],
+      "key": {"C": "cobble", "S": "stick"},
+      "output": {"item": "stone_sword", "count": 1}
+    },
+    {
+      "id": "copper_sword",
+      "station": "workbench",
+      "shape": ["I", "I", "S"],
+      "key": {"I": "copper_ingot", "S": "stick"},
+      "output": {"item": "copper_sword", "count": 1}
+    },
+    {
       "id": "iron_sword",
       "station": "workbench",
       "shape": ["I", "I", "S"],
@@ -167,9 +193,16 @@ pub const COMBAT_RECIPES_JSON: &str = r#"{
 pub fn weapon_damage(key: Option<&str>) -> u32 {
     match key {
         Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
+        Some(COPPER_SWORD | BRONZE_SWORD) => COPPER_SWORD_DAMAGE,
+        Some(STONE_SWORD) => STONE_SWORD_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
         _ => FIST_DAMAGE,
     }
+}
+
+/// 打中一下，手里的剑磨掉多少耐久；别的手持物不磨。
+pub fn weapon_wear(key: Option<&str>) -> u32 {
+    u32::from(weapon_damage(key) > FIST_DAMAGE)
 }
 
 /// 铁剑击退参数：比木剑略强。

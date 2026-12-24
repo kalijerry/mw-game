@@ -81,7 +81,30 @@ pub(in crate::authority) struct MobHit {
 }
 
 impl AuthorityState {
+    pub(in crate::authority) fn actor_feet(&self, _: u64) -> Option<[f64; 3]> {
+        None
+    }
+
+    pub(in crate::authority) fn attack_cooldown_left(
+        &self,
+        _: mw_session::PlayerId,
+    ) -> Option<u32> {
+        None
+    }
+
+    pub(in crate::authority) fn claim_swing(&mut self, _: mw_session::PlayerId) -> bool {
+        false
+    }
+
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
+        Vec::new()
+    }
+
+    pub(in crate::authority) fn hostiles_near(
+        &self,
+        _feet: [f64; 3],
+        _radius: f64,
+    ) -> Vec<(u64, [i32; 3], f64)> {
         Vec::new()
     }
 

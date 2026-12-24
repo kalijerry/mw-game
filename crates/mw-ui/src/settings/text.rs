@@ -62,6 +62,7 @@ impl Settings {
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
             Field::Particles => crate::i18n::tr(self.particles.label_key()),
+            Field::SceneHints => crate::i18n::tr(self.scene_hints.label_key()),
             Field::BlockPack => crate::i18n::tr(self.block_pack.label_key()),
             Field::TextureSize => format!("{0}×{0}", self.pack_size()),
             Field::ShowFps => on_off(self.show_fps),
@@ -69,7 +70,6 @@ impl Settings {
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
             Field::DevTools => on_off(self.dev_tools),
-            Field::LocalHost => on_off(self.solo_server),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
             } else {

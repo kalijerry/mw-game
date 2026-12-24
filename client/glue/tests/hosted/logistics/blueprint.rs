@@ -168,7 +168,7 @@ fn a_pasted_whole_machine_takes_all_its_cells_and_costs_one_item() {
     let mut w = world(101);
     let b = &mut w.bench;
     let from = b.at(-4, 1, 2);
-    b.set([-4, 1, 2], "base:press_t3").unwrap();
+    b.set([-4, 1, 2], "base:press_t3:east").unwrap();
     b.beats(20).unwrap();
     let cells: Vec<_> = {
         let reg = b.game.registry();
@@ -199,6 +199,7 @@ fn a_pasted_whole_machine_takes_all_its_cells_and_costs_one_item() {
         b.sync(cell).unwrap();
         assert_eq!(b.game.machine_home(cell), to, "粘贴补齐：{cell:?}");
     }
+    assert_eq!(b.game.block(to), b.game.block(from), "朝向和原来一样");
     assert_eq!(b.count("press_t3"), 0, "整机只扣一份");
 }
 

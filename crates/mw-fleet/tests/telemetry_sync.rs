@@ -169,6 +169,9 @@ fn playback_mirrors_server_telemetry_and_warnings() {
         total_drag: 150.0,
         total_thrust: 400.0,
         total_buoyancy: 1800.0,
+        takeoff: Some(27.5),
+        heat: 0.0,
+        buoyant: 0.0,
     };
     let frame = VehicleFrame {
         now_ms: 1000,

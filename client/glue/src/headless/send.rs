@@ -48,6 +48,11 @@ impl Headless {
         self.session.send_server_command(line);
     }
 
+    /// 让服务端给本局玩家留操作记录（调试器用）。
+    pub fn share_op_records(&self) {
+        self.auth.share_op_records(true);
+    }
+
     /// 本局的操作记录，见 [`mw_net::optrace`]。
     pub fn ops(&self) -> &mw_net::optrace::OpLog {
         self.session.ops()

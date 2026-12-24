@@ -1,3 +1,5 @@
+//! 单个权威实例的只追加交接日志（重做日志）。
+//!
 //! Append-only handoff journal (redo log) for one authority instance.
 //!
 //! The crate is storage-agnostic about payloads: a [`Record`] carries header

@@ -123,6 +123,7 @@ fn full_map_claim_edit_toggles_claim_and_unclaim_on_clicked_chunk() {
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
@@ -157,49 +158,4 @@ fn full_map_claim_edit_toggles_claim_and_unclaim_on_clicked_chunk() {
     let second = overlay.toggle_claim_at_hover((1280.0, 800.0), &info);
     assert!(second.is_some());
     assert_eq!(overlay.take_remote_claims(), vec!["/unclaim 0 0"]);
-}
-
-#[cfg(feature = "claims")]
-#[test]
-fn singleplayer_claim_command_updates_map_view_and_persists() {
-    use mw_play::VoxelGame;
-    use mw_stream::StreamConfig;
-    let dir = std::env::temp_dir().join(format!("mw-sp-claims-s11-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let cfg = StreamConfig {
-        radius_h: 1,
-        radius_v: 1,
-        threads: 1,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open(Some(dir.clone()), 7, cfg.clone()).unwrap();
-    let mut overlay = Overlay::new(Some(dir.clone()));
-    assert!(overlay.claims.try_queue("/team north"));
-    assert!(overlay.claims.try_queue("/claim -1 2"));
-    overlay.run_pending_claims(&mut game);
-    assert_eq!(
-        overlay.claims.view().rects,
-        vec![(-16, 32, 16, 16, "north".into())]
-    );
-    assert_eq!(
-        overlay
-            .claims
-            .view()
-            .team
-            .as_ref()
-            .map(|t| (t.name.as_str(), t.used)),
-        Some(("north", 1))
-    );
-    drop(game);
-
-    let mut reopened = VoxelGame::open(Some(dir.clone()), 7, cfg).unwrap();
-    overlay.refresh_claims(&mut reopened);
-    assert_eq!(
-        overlay.claims.view().rects,
-        vec![(-16, 32, 16, 16, "north".into())]
-    );
-    assert!(overlay.claims.try_queue("/unclaim -1 2"));
-    overlay.run_pending_claims(&mut reopened);
-    assert!(overlay.claims.view().rects.is_empty());
-    let _ = std::fs::remove_dir_all(&dir);
 }

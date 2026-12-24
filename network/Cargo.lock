@@ -1175,6 +1175,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fauna"
+version = "0.2.0"
+dependencies = [
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-filter"
 version = "0.2.0"
 
@@ -1554,6 +1563,7 @@ name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
  "mw-crops",
+ "mw-fauna",
  "mw-genome",
  "mw-husbandry",
  "mw-individual",
@@ -1802,6 +1812,7 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-optrace",
  "mw-pack-host",
  "mw-packs",
  "mw-passengers",
@@ -1844,6 +1855,10 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-optrace"
+version = "0.2.0"
 
 [[package]]
 name = "mw-oredist"

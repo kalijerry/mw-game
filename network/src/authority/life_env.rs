@@ -1,6 +1,6 @@
 //! 体征推进用的周围情况：按玩家的权威位置读地形，判断熔岩、水、头卡方块与虚空。
 //!
-//! 判法与单机一致：身体取脚上 0.4 格，头取眼高（站立 1.62 格）；流体种类从方块注册表的 `fluid_class` 读取；
+//! 判法与单机一致：身体取脚上 0.4 格，头取当前姿态的眼高；流体种类从方块注册表的 `fluid_class` 读取；
 //! 头所在格实心且不透明算卡进方块；脚低于 `VOID_Y` 算掉进虚空。
 //! 没有在线位置（没有验证过的位姿）、创造模式或不在当前维度时只给默认值，不判伤害。
 //! 自然回复一项由 `run_life` 按饮食域覆盖，这里不管。
@@ -12,13 +12,12 @@ use mw_coord::Coord;
 use mw_mod_player::Mode;
 use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::Surroundings;
+use mw_player::Posture;
 use mw_session::PlayerId;
 use mw_world::BlockRegistry;
 
 /// 脚低于此高度算掉进虚空，与单机相同。
 pub(super) const VOID_Y: f32 = -32.0;
-/// 站立眼高，与单机玩家配置的默认值相同。
-const EYE: f32 = 1.62;
 
 impl AuthorityState {
     /// `player` 此刻的周围情况。
@@ -44,7 +43,13 @@ impl AuthorityState {
             .is_none_or(|c| c.mode == Mode::Creative);
         let here = self.cur_dim.is_main() && self.dims.current(player).dim.is_main();
         let mut env = match (self.player_feet(player), creative, here) {
-            (Some(feet), false, true) => self.surroundings_at(feet).unwrap_or(calm),
+            (Some(feet), false, true) => {
+                let eye = self.player_pose(player).map_or_else(
+                    || f64::from(Posture::Standing.eye_height()),
+                    |pose| super::presence::motion::eye_height(&pose),
+                );
+                self.surroundings_eyed(feet, eye).unwrap_or(calm)
+            }
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
@@ -55,8 +60,14 @@ impl AuthorityState {
         env
     }
 
-    /// 脚底在 `feet` 的玩家周围的情况。地形或方块参考表不可用时没有结论。
+    /// 按站姿看 `feet` 处的玩家周围的情况。地形或方块参考表不可用时没有结论。
+    #[cfg(test)]
     pub(super) fn surroundings_at(&self, feet: [f64; 3]) -> Option<Surroundings> {
+        self.surroundings_eyed(feet, f64::from(Posture::Standing.eye_height()))
+    }
+
+    /// 脚底在 `feet`、眼睛在脚上 `eye` 格的玩家周围的情况。
+    fn surroundings_eyed(&self, feet: [f64; 3], eye: f64) -> Option<Surroundings> {
         let (snap, reg) = (self.terrain_snapshot().ok()?, reference().ok()?);
         let cell = feet.map(|c| c.floor() as Coord);
         let lo = cell.map(|c| c - 2);
@@ -77,7 +88,7 @@ impl AuthorityState {
             )
         };
         let (lava, water, _) = kind(f64::from(0.4_f32));
-        let (_, head_water, head_solid) = kind(f64::from(EYE));
+        let (_, head_water, head_solid) = kind(eye);
         Some(Surroundings {
             in_lava: lava,
             in_water: water,

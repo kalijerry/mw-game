@@ -13,6 +13,8 @@ use std::time::Instant;
 
 /// [`apply_world`] 处理完一个事件后，宿主还要接着做什么。
 #[derive(Debug)]
+// 每帧就地匹配完就丢，不成堆存放，装箱只会让各处多解一层。
+#[allow(clippy::large_enum_variant)]
 pub enum Applied {
     /// 全做完了。
     Done,
@@ -43,6 +45,7 @@ pub fn apply_world(
     match event {
         SessionEvent::Spawn { feet } => {
             game.set_remote_sim_cap(session.server_sim_distance().map(u32::from));
+            game.set_remote_far(session.far_land().map(|l| (l.seed, l.version, l.flat)));
             game.apply_remote_spawn_with_vel(feet, session.spawn_velocity());
             game.await_vehicles();
             return Applied::Spawned;

@@ -16,16 +16,14 @@ use mw_ui::site_screen::{
 /// 根据 `SitePage.kind` 归类到对应专题布局。
 pub(super) fn classify(kind: &str) -> SiteLayout {
     match kind {
-        "station" | "vault_tower" | "reactor" | "resolver" | "catalyst_forge" | "generator" => {
-            SiteLayout::PowerStation
-        }
+        "station" => SiteLayout::PowerStation,
         "plant" | "piece" | "part" => SiteLayout::Blueprint,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
         | "rain_catcher" | "planter" | "lab" => SiteLayout::BioFarm,
         "altar" | "infusion" | "furnace" | "essence_terminal" | "essence_tank" | "essence_port"
-        | "essence_bench" | "beam" | "charger" | "brew" | "distill" | "life_core" | "lattice"
-        | "research" | "industry_research" => SiteLayout::EssenceResearch,
+        | "essence_bench" | "beam" | "charger" | "brew" | "distill" | "life_core" | "reactor"
+        | "lattice" | "research" | "industry_research" => SiteLayout::EssenceResearch,
         _ => SiteLayout::General,
     }
 }

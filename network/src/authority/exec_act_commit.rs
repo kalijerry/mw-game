@@ -1,7 +1,6 @@
 //! 挖掘、使用、拾取与箱包互转的提交：先落日志，再提交世界里的唯一写者，最后提交玩家表与容器。
 
 use super::command::{AuthorityCommand, CommandReceipt};
-use super::exec_act::Planned;
 use super::handoff::Ledger;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -9,7 +8,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::base::BaseStages;
 use mw_actions::base::BaseViews;
 use mw_actions::enchant::{plan_dig, DigState, DigTuning, DigWorld};
-use mw_actions::{Action, HandoffKind};
+use mw_actions::{Action, HandoffKind, Outcome};
 use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
 use mw_mod_drops::DROPS_ID;
@@ -20,7 +19,14 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, CHUNK_SIZE};
 use std::collections::BTreeSet;
 
-fn chunk_of_cell(pos: [Coord; 3]) -> ChunkPos {
+/// 通过核对、等待提交的操作。
+pub(super) struct Planned {
+    pub(super) outcome: Outcome<BaseStages>,
+    /// 回执里的目标区块。
+    pub(super) chunk: ChunkPos,
+}
+
+pub(super) fn chunk_of_cell(pos: [Coord; 3]) -> ChunkPos {
     let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
     ChunkPos::new(x, y, z)
 }
@@ -46,15 +52,26 @@ pub(super) fn commit(
     cmd: &AuthorityCommand,
     planned: Planned,
 ) -> Result<CommandReceipt> {
-    let (player, op, now, _) = who;
     let Planned { outcome, chunk } = planned;
-    let handoff_kind = outcome.handoff;
+    let parts = (chunk, outcome.stages, outcome.handoff);
+    commit_stages(st, who, cmd, parts, None)
+}
+
+/// 同 [`commit`]，各域差量直接给出；`extra` 是另外要生成掉落的命令行。
+pub(super) fn commit_stages(
+    st: &mut AuthorityState,
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+    (chunk, stages, handoff_kind): (ChunkPos, BaseStages, Option<HandoffKind>),
+    extra: Option<Vec<u8>>,
+) -> Result<CommandReceipt> {
+    let (player, op, now, _) = who;
     let BaseStages {
         player: player_stage,
         terrain,
         containers,
         drops,
-    } = outcome.stages;
+    } = stages;
     let mut world_writes = Vec::new();
     if !terrain.is_empty() {
         let lines = terrain
@@ -69,12 +86,18 @@ pub(super) fn commit(
             .collect::<Result<Vec<_>>>()?;
         world_writes.push((TERRAIN_ID, lines.join("\n").into_bytes()));
     }
-    if !Stage::is_empty(&drops) {
-        world_writes.push((
-            DROPS_ID,
-            super::exec_throw::payload(st, player, cmd, &drops)?,
-        ));
+    let mut fallen = match Stage::is_empty(&drops) {
+        true => None,
+        false => Some(super::exec_throw::payload(st, player, cmd, &drops)?),
+    };
+    if let Some(extra) = extra {
+        let all = fallen.get_or_insert_with(Vec::new);
+        if !all.is_empty() {
+            all.push(b'\n');
+        }
+        all.extend(extra);
     }
+    world_writes.extend(fallen.map(|bytes| (DROPS_ID, bytes)));
     if world_writes.is_empty() && Stage::is_empty(&containers) && Stage::is_empty(&player_stage) {
         bail!("empty outcome");
     }

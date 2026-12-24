@@ -1,3 +1,5 @@
+//! 储能、输电容量和功率读数的整数计算。
+//!
 //! Pure integer storage, transmission capacity and rolling power readouts.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

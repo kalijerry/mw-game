@@ -38,7 +38,7 @@ impl AuthorityState {
         let mut world = ServerPasture {
             terrain: snap,
             wildlife: &mut self.wildlife,
-            land: pens.land,
+            land: pens.land.clone(),
             pending_drops: Vec::new(),
         };
         pens.host

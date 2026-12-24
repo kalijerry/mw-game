@@ -16,14 +16,25 @@ impl Headless {
     /// 向服务端要一次机器内容。
     pub fn query_machine(&mut self, pos: [Coord; 3]) {
         self.machine = None;
+        self.replaced.retain(|(p, _)| *p != pos);
+        self.machine_failed.remove(&pos);
         self.session.query_machine(pos);
     }
 
     /// 向服务端要一次容器内容。
     pub fn query_chest(&mut self, pos: [Coord; 3]) {
         self.chest = None;
-        self.chest_wait += 1;
+        if !self.chest_asked.contains(&pos) {
+            self.chest_asked.push(pos);
+        }
+        self.chest_wait = self.chest_asked.len() as u32;
         self.session.query_chest(pos);
+    }
+
+    /// 会话把排着队的同一格查询并成一次，只回一份，所以按格子销账。
+    pub(super) fn chest_answered(&mut self, pos: [Coord; 3]) {
+        self.chest_asked.retain(|p| *p != pos);
+        self.chest_wait = self.chest_asked.len() as u32;
     }
 
     /// 取走服务端记下的洒出液体（拆掉有液体的储罐或断掉的流体管退不回去的部分）。

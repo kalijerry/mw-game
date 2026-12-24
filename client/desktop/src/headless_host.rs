@@ -45,12 +45,29 @@ impl Drop for TempDir {
     }
 }
 
+/// 本程序编进去的玩法包，单机服务端按这份装配。
+fn local_packs() -> Result<Vec<String>, String> {
+    let plan = mw_play::resolve_pack_plan(&mw_play::PackConfig::default())?;
+    Ok(plan.ordered.iter().map(|m| m.id.to_owned()).collect())
+}
+
+/// 打开本地世界的宿主配置。
+pub(crate) fn host_config(dir: std::path::PathBuf) -> Result<HostConfig, String> {
+    let mut config = HostConfig::new(dir);
+    config.packs = Some(local_packs()?);
+    Ok(config)
+}
+
 impl HeadlessWorld {
     /// 按种子建一个新世界并连上。
     pub(crate) fn create(models: &Models, seed: i64, view: StreamConfig) -> Result<Self, String> {
         let dir = TempDir::new();
-        mw_local_host::create_world(&dir.0, seed).map_err(|e| format!("{e:#}"))?;
-        let host = LocalHost::open(HostConfig::new(dir.0.clone()))?;
+        let spec = mw_local_host::NewWorldSpec {
+            packs: Some(local_packs()?),
+            ..mw_local_host::NewWorldSpec::new(seed)
+        };
+        mw_local_host::create(&dir.0, &spec)?;
+        let host = LocalHost::open(host_config(dir.0.clone())?)?;
         let packs = mw_play::pack_config_from_requirements(host.requirements())?;
         let (source, wanted) = RemoteChunkSource::pair();
         let game = VoxelGame::open_remote(models, source.clone(), glam::Vec3::ZERO, view, packs)?;
@@ -84,6 +101,7 @@ impl HeadlessWorld {
                 feet: player.body.pos.to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 crouching: player.body.crouching,
+                prone: player.body.prone,
                 swinging: false,
                 ..Default::default()
             }));

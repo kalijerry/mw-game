@@ -17,6 +17,10 @@ pub trait PlayerRead {
     fn crouching(&self, _player: u64) -> bool {
         false
     }
+    /// 玩家当前身体是否放平（匍匐或潜游）；默认 `false`，用途同 [`Self::crouching`]。
+    fn prone(&self, _player: u64) -> bool {
+        false
+    }
     /// 合成格用的配方表。不提供就是空表，合成格取不出成品。
     fn recipes(&self) -> &RecipeRegistry {
         static NONE: OnceLock<RecipeRegistry> = OnceLock::new();

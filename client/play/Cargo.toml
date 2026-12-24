@@ -40,6 +40,7 @@ mw-pack-host = { path = "../../apps/mw-pack-host" }
 mw-packs = { path = "../../crates/mw-packs", features = ["waypoints", "area", "claims", "diet", "survey"] }
 mw-casting = { path = "../../crates/mw-casting" }
 mw-circuit = { path = "../../crates/mw-circuit" }
+mw-mod-magic = { path = "../../crates/mw-mod-magic" }
 mw-mod-blocks = { path = "../../crates/mw-mod-blocks" }
 mw-core = { path = "../../crates/mw-core", features = ["client-i18n"] }
 mw-command = { path = "../../crates/mw-command" }
@@ -119,4 +120,3 @@ mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }
 
 [dev-dependencies]
-mw-mod-magic = { path = "../../crates/mw-mod-magic" }

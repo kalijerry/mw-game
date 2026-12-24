@@ -1,7 +1,6 @@
-//! 叠加界面的测试：命令对真实游戏生效，各种状态的画面画得出来。
+//! 叠加界面的测试：各种状态的画面画得出来，按键分流正确。
 use super::{HudInfo, Overlay};
-use crate::{gameui::GameUi, survival::Mode};
-use mw_chat::{parse, Submitted};
+use crate::gameui::GameUi;
 use mw_play::VoxelGame;
 use mw_stream::StreamConfig;
 use mw_ui::Settings;
@@ -55,60 +54,6 @@ pub(super) fn rig() -> (Overlay, VoxelGame, GameUi) {
     (Overlay::new(None), game, ui)
 }
 
-pub(super) fn say(o: &mut Overlay, g: &mut VoxelGame, u: &mut GameUi, line: &str) -> String {
-    let before = o.chat.log.len();
-    let sub = match parse(line) {
-        Ok(c) => Submitted::Command(c),
-        Err(e) => Submitted::Invalid(e),
-    };
-    o.submit(sub, g, u);
-    let all = o.chat.log.recent(100, 0);
-    all[before.min(all.len())..]
-        .iter()
-        .map(|l| l.text.clone())
-        .collect::<Vec<_>>()
-        .join("\n")
-}
-
-#[test]
-fn gamemode_give_clear_and_fly_follow_the_mode() {
-    let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("/cheats on"));
-    assert!(say(&mut o, &mut g, &mut u, "/fly").contains("/cheats on"));
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    assert!(say(&mut o, &mut g, &mut u, "/give stone 2").contains("已给你"));
-    say(&mut o, &mut g, &mut u, "/clear");
-    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
-    assert!(g.player().body.can_fly && g.flying());
-    assert!(say(&mut o, &mut g, &mut u, "/fly off").contains("关闭"));
-    assert!(
-        g.player().body.can_fly && !g.flying(),
-        "/fly off 后应保留飞行权限"
-    );
-    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
-    say(&mut o, &mut g, &mut u, "/cheats off");
-    assert!(!g.player().body.can_fly && !g.flying(), "关作弊回收飞行");
-    assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("/cheats on"));
-    assert_eq!(u.mode(), Mode::Survival, "生存无作弊时不能自己切到创造");
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    assert!(say(&mut o, &mut g, &mut u, "/gamemode creative").contains("创造"));
-    assert_eq!(u.mode(), Mode::Creative);
-    assert!(g.player().body.can_fly);
-    assert!(say(&mut o, &mut g, &mut u, "/fly on").contains("开启"));
-    assert!(g.flying());
-    assert!(say(&mut o, &mut g, &mut u, "/clear").contains("清空"));
-    assert!(u.player().inv.slots().iter().all(Option::is_none));
-    assert!(say(&mut o, &mut g, &mut u, "/give stone 5").contains("5"));
-    let slots = u.player().inv.slots();
-    assert!(slots.iter().flatten().any(|s| s.count == 5));
-    assert!(say(&mut o, &mut g, &mut u, "/give nosuchthing").contains("没有"));
-    say(&mut o, &mut g, &mut u, "/cheats off");
-    assert!(say(&mut o, &mut g, &mut u, "/gm s").contains("生存"));
-    assert!(!g.player().body.can_fly && !g.flying());
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    assert!(g.player().body.can_fly, "作弊开着，生存模式也许飞行");
-}
-
 pub(super) fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
     frame_with(o, ctx, None)
 }
@@ -156,6 +101,7 @@ pub(super) fn hud_for(
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
@@ -198,12 +144,12 @@ pub(super) fn frame_with2(
 
 #[test]
 fn every_overlay_state_draws_something() {
-    let (mut o, mut g, mut u) = rig();
+    let (mut o, _g, _u) = rig();
     let ctx = egui::Context::default();
     assert!(frame(&o, &ctx) > 0, "plain HUD");
     o.debug = true;
     assert!(frame(&o, &ctx) > 0, "debug panel");
-    say(&mut o, &mut g, &mut u, "/pos");
+    o.say(mw_chat::Kind::System, "测试消息");
     o.chat.open("/ti");
     assert!(frame(&o, &ctx) > 0, "chat open with completions");
     o.chat.close();
@@ -255,7 +201,6 @@ fn keys_open_chat_and_swallow_escape() {
         panic!("enter should submit");
     };
     o.submit(sent, &mut g, &mut u);
-    assert_eq!(u.mode(), Mode::Creative);
     assert!(!o.chat.is_open());
     assert!(
         o.take_swallow(),

@@ -54,7 +54,7 @@ fn assert_meshes_exact(a: &MeshPart, b: &MeshPart, label: &str) {
 fn default_pack_creatures_match_builtin_geometry_exactly() {
     let (book, warnings) = CreatureBook::parse(DEFAULT_JSON);
     assert!(warnings.is_empty(), "默认包不应有警告：{warnings:?}");
-    assert_eq!(book.len(), Species::ALL.len());
+    assert!(book.len() > Species::ALL.len(), "默认包应带野生动物");
     let animated = ActorAnim {
         leg: 0.45,
         arm: 0.2,
@@ -214,4 +214,14 @@ fn invalid_entries_fall_back_gracefully_without_dropping_valid_models() {
     let (wrong_unit, uw) = CreatureBook::parse(r#"{"format":1,"unit":16,"models":{}}"#);
     assert!(wrong_unit.is_empty());
     assert!(!uw.is_empty());
+}
+
+#[test]
+fn every_default_wild_animal_has_a_model_and_tiles() {
+    let (book, _) = CreatureBook::parse(DEFAULT_JSON);
+    let species = book.species_of("base:fauna_hare").expect("默认包有野兔");
+    let model = book.get(species).unwrap();
+    assert!(model.tiles.is_some() && !model.parts.is_empty());
+    assert_eq!(book.species_of("base:fauna_nothing"), None);
+    assert_eq!(book.species_of("base:animal_fowl"), Some(Species::Fowl));
 }

@@ -3,7 +3,7 @@
 use crate::actor_glide::STEP_MS;
 use crate::pack_ctx::PackContext;
 use mw_behavior::{graze, sense, Cell, Scare, Wanderer};
-use mw_mod_husbandry::host::{walker, FODDER_ITEM, PEN_FENCE_BLOCK};
+use mw_mod_husbandry::host::{shy_reach, walker, FODDER_ITEM, PEN_FENCE_BLOCK};
 use mw_runtime::local::Interval;
 use mw_runtime::ActorPose;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
@@ -30,14 +30,22 @@ impl Grazing {
             let p = ctx.player_pos;
             [p.x, p.y, p.z].map(|v| (v * 1_000.0) as Coord)
         });
+        let p = ctx.player_pos;
+        let person = [p.x, p.y, p.z].map(|v| (v * 1_000.0) as Coord);
         for step in first..=last {
             let now = step * STEP_MS;
             self.scares.retain(|s| !s.over(now));
-            self.walk(ctx, now, lure);
+            self.walk(ctx, now, lure, person);
         }
     }
 
-    fn walk(&self, ctx: &mut PackContext<'_>, now: u64, lure: Option<[Coord; 3]>) {
+    fn walk(
+        &self,
+        ctx: &mut PackContext<'_>,
+        now: u64,
+        lure: Option<[Coord; 3]>,
+        person: [Coord; 3],
+    ) {
         let (world, registry) = (&*ctx.world, ctx.registry);
         let cells = |p: [Coord; 3]| {
             let b = world.block(BlockPos::new(p[0], p[1], p[2]))?;
@@ -67,7 +75,10 @@ impl Grazing {
                     speed_mm_s,
                     half_width_mm,
                 };
-                let senses = sense(r.pose.pos_mm, now, &self.scares, lure.as_slice());
+                let mut senses = sense(r.pose.pos_mm, now, &self.scares, lure.as_slice());
+                if let Some(reach) = shy_reach(kind) {
+                    senses = senses.shy(r.pose.pos_mm, &[person], reach, now);
+                }
                 let (pos_mm, yaw_mdeg) = graze(
                     who,
                     senses,

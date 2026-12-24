@@ -224,3 +224,29 @@ fn a_rejection_from_before_the_server_moved_is_retried_at_once() {
     q.expire(now);
     assert_eq!(q.next_new(), [fresh]);
 }
+
+#[test]
+fn an_unreadable_chunk_is_asked_again_after_its_cooldown() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let p = ChunkPos::new(1, 0, 0);
+    q.want(p, now);
+    assert_eq!(q.next_new(), [p]);
+    let wait = Duration::from_secs(30);
+    assert!(q.finish(p, Some((wait, CooldownKind::Unreadable)), now));
+    q.expire(now + wait / 2);
+    assert!(q.next_new().is_empty(), "冷却中不重取");
+    q.expire(now + wait);
+    assert_eq!(q.next_new(), [p], "站着不动也要再要一次");
+}
+
+#[test]
+fn an_unreadable_chunk_underfoot_is_asked_again_within_seconds() {
+    let q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let slow = (Duration::from_secs(30), CooldownKind::Unreadable);
+    assert_eq!(
+        q.sooner(ChunkPos::new(1, -1, 1), slow).0,
+        Duration::from_secs(3)
+    );
+    assert_eq!(q.sooner(ChunkPos::new(8, 0, 0), slow).0, slow.0);
+}

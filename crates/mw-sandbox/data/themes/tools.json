@@ -27,6 +27,45 @@
    }
   },
   {
+   "key": "stone_pick",
+   "name": "石镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9539988,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 1,
+    "speed_pct": 275,
+    "max_durability": 100
+   }
+  },
+  {
+   "key": "stone_axe",
+   "name": "石斧",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9539988,
+   "tool": {
+    "kind": "axe",
+    "tier": 1,
+    "speed_pct": 275,
+    "max_durability": 100
+   }
+  },
+  {
+   "key": "stone_shovel",
+   "name": "石铲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9539988,
+   "tool": {
+    "kind": "shovel",
+    "tier": 1,
+    "speed_pct": 275,
+    "max_durability": 100
+   }
+  },
+  {
    "key": "copper_axe",
    "name": "铜斧",
    "category": "tool",
@@ -124,6 +163,57 @@
    },
    "output": {
     "item": "wooden_shovel",
+    "count": 1
+   }
+  },
+  {
+   "id": "stone_pick",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "C": "cobble",
+    "S": "stick"
+   },
+   "output": {
+    "item": "stone_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "stone_axe",
+   "station": "workbench",
+   "shape": [
+    "CC ",
+    "CS ",
+    " S "
+   ],
+   "key": {
+    "C": "cobble",
+    "S": "stick"
+   },
+   "output": {
+    "item": "stone_axe",
+    "count": 1
+   }
+  },
+  {
+   "id": "stone_shovel",
+   "station": "workbench",
+   "shape": [
+    " C ",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "C": "cobble",
+    "S": "stick"
+   },
+   "output": {
+    "item": "stone_shovel",
     "count": 1
    }
   },

@@ -5,13 +5,12 @@
 //! `+ 名称 x y z` 最后才放：名称是载具图纸就摆一辆整车，否则是一台机器的主格，它自己占好其余格子。
 //! 汽车厂区、造船厂区、港口、净水、光伏、面板和飞机厂区还带供料和管道流向，搭好后自己开工，见 [`Flow`]。
 //! [`running_hall`] 里的样板厂房例外：它们通了电、正在运转，不是纯造型。
-//! 存档目录里另放一份 `campus-views.txt`，截图工具按它取景。
+//! 存档经本地服务器生成；目录里另放一份 `campus-views.txt`，截图工具按它取景。
 
 use crate::campus_run::Flow;
 use crate::{ctx, running_hall};
-use mw_play::{PackConfig, VoxelGame, WorldProfile};
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
+use mw_network::authority::Scene;
+use mw_play::VoxelGame;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::collections::{BTreeMap, BTreeSet};
@@ -148,13 +147,18 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
     Ok(count)
 }
 
+fn block(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
+    let found = game.registry().lookup(&format!("base:{name}"));
+    found.ok_or(format!("缺少方块 {name}"))
+}
+
 /// 摆一台机器或一辆整车，返回放下的方块数。
 fn stand(game: &mut VoxelGame, at: BlockPos, what: &str) -> Result<usize, String> {
     ctx::goto(game, at)?;
     let count = match mw_vehicle_plan::plan(what) {
         Some(plan) => ctx::park(game, at, &plan)?,
         None => {
-            let id = crate::plants::block(game, what.trim_start_matches("base:"))?;
+            let id = block(game, what.trim_start_matches("base:"))?;
             ctx::put(game, at, id)?;
             1
         }
@@ -163,94 +167,42 @@ fn stand(game: &mut VoxelGame, at: BlockPos, what: &str) -> Result<usize, String
     Ok(count)
 }
 
-/// 在 `dir` 开一局超平坦的新世界，玩家悬空。
-pub(crate) fn open(dir: &Path) -> Result<VoxelGame, String> {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 2,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open_with_preset(
-        &Models::default(),
-        Some(dir.to_path_buf()),
-        1,
-        cfg,
-        WorldProfile::stable(),
-        PackConfig::default(),
-        FLAT_PRESET,
-    )?;
-    ctx::hover(&mut game);
-    Ok(game)
-}
-
-fn build(text: &str, dir: &Path) -> Result<usize, String> {
-    let mut game = open(dir)?;
-    let plan = parse(text)?;
-    let count = place(&mut game, &plan)?;
-    if let Some(n) = plan.flow.start(&mut game)? {
-        println!("ok 厂区开工，产出 {n} 件（港口是箱）");
+/// 在 `dir` 建超平坦新世界，做完 `work` 后存档并写机位文件。目录已经在就不动它。
+fn generate<R: Send + 'static>(
+    dir: &Path,
+    views: &str,
+    work: impl FnOnce(&mut Scene<'_>) -> anyhow::Result<R> + Send + 'static,
+) -> Result<R, String> {
+    if dir.exists() {
+        return Err(format!("{} 已存在，请换个目录", dir.display()));
     }
-    if let Some(view) = plan.views.first() {
-        let n: Vec<f32> = view.split(' ').filter_map(|v| v.parse().ok()).collect();
-        if let [x, y, z, ..] = n[..] {
-            game.teleport(glam::Vec3::new(x, y + FLAT_SURFACE as f32, z));
-        }
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let out = crate::world::create(dir, FLAT_PRESET, work).map_err(|e| format!("{e:#}"))?;
+    if !views.is_empty() {
+        std::fs::write(dir.join(VIEWS_FILE), views).map_err(|e| e.to_string())?;
     }
-    game.set_time_hours(16.5);
-    game.save()?;
-    std::fs::write(dir.join(VIEWS_FILE), plan.views.join("\n")).map_err(|e| e.to_string())?;
-    Ok(count)
-}
-
-/// 在开着的世界里搭好一座样板厂区，带生产的顺便开工。返回产出多少件成品，只是造型的返回 `None`。
-pub fn raise(game: &mut VoxelGame, slug: &str) -> Result<Option<u32>, String> {
-    let found = ALL.iter().find(|c| c.0 == slug);
-    let (_, text) = found.ok_or_else(|| format!("没有厂区 {slug}"))?;
-    let plan = parse(text)?;
-    place(game, &plan)?;
-    plan.flow.start(game)
-}
-
-/// 正在运转的一座样板厂房。
-fn build_running(sample: &running_hall::Sample, dir: &Path) -> Result<(), String> {
-    let mut game = open(dir)?;
-    let report = sample.build(&mut game)?;
-    if report.failed() {
-        return Err(report.lines.join("；"));
-    }
-    game.save()?;
-    std::fs::write(dir.join(VIEWS_FILE), sample.views).map_err(|e| e.to_string())
-}
-
-/// 正在运转的核电站厂区。占地大、生成慢，不含在 `all` 里。
-fn build_nuclear(dir: &Path) -> Result<(), String> {
-    let mut game = open(dir)?;
-    let report = crate::nuclear::build(&mut game)?;
-    if report.failed() {
-        return Err(report.lines.join("；"));
-    }
-    game.save()
+    println!("ok 厂区 {}", dir.display());
+    Ok(out)
 }
 
 /// 在 `out` 下为每座选中的厂区各建一个存档目录；`which` 是标识或 `all`。
+/// 核电站占地大、生成慢，不含在 `all` 里。
 pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
     if let Some(sample) = running_hall::ALL.iter().find(|s| s.id == which) {
-        return build_running(sample, &out.join(which));
+        return generate(&out.join(which), sample.views, |scene| sample.stage(scene));
     }
     if which == "nuclear" {
-        return build_nuclear(&out.join(which));
+        return generate(&out.join(which), "", crate::nuclear::stage);
     }
     let picked = ALL.iter().filter(|c| which == "all" || c.0 == which);
     let mut any = false;
-    for (slug, text) in picked {
+    for &(slug, text) in picked {
         any = true;
-        let dir = out.join(slug);
-        if dir.exists() {
-            return Err(format!("{} 已存在，请换个目录", dir.display()));
+        let views = parse(text)?.views.join("\n");
+        let made = generate(&out.join(slug), &views, move |scene| stage(scene, slug))?;
+        if let Some(n) = made {
+            println!("ok 厂区开工，产出 {n} 件（港口是箱）");
         }
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        println!("ok 厂区 {}：{} 格", dir.display(), build(text, &dir)?);
     }
     if any {
         return Ok(());

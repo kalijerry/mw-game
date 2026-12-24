@@ -1892,6 +1892,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-items",
+ "mw-local-host",
  "mw-net-glue",
  "mw-play",
  "mw-player",
@@ -2274,6 +2275,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fauna"
+version = "0.2.0"
+dependencies = [
+ "mw-worldgen",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-filter"
 version = "0.2.0"
 
@@ -2507,6 +2517,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-accounts",
+ "mw-journal",
  "mw-migrate",
  "mw-net",
  "mw-network",
@@ -2805,6 +2816,7 @@ name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
  "mw-crops",
+ "mw-fauna",
  "mw-genome",
  "mw-husbandry",
  "mw-individual",
@@ -3020,7 +3032,6 @@ dependencies = [
  "mw-scene",
  "mw-session",
  "mw-stream",
- "mw-ui",
  "mw-world",
  "mw-worldgen",
  "tempfile",
@@ -3105,10 +3116,12 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-optrace",
  "mw-pack-host",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
+ "mw-player",
  "mw-player-store",
  "mw-portmap",
  "mw-rehearsal",
@@ -3568,6 +3581,7 @@ dependencies = [
  "glam 0.29.3",
  "mw-items",
  "mw-network",
+ "mw-packs",
  "mw-play",
  "mw-player",
  "mw-runtime",
@@ -3719,6 +3733,7 @@ version = "0.2.0"
 name = "mw-trace-model"
 version = "0.2.0"
 dependencies = [
+ "mw-optrace",
  "mw-trace",
 ]
 
@@ -3738,12 +3753,14 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "glam 0.29.3",
+ "mw-factory-host",
  "mw-items",
  "mw-net-glue",
  "mw-network",
  "mw-packs",
  "mw-play",
  "mw-player",
+ "mw-save",
  "mw-scene",
  "mw-showcase",
  "mw-stream",

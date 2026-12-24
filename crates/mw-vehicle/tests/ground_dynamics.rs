@@ -256,3 +256,39 @@ fn rolling_resistance_scales_with_normal_load_and_stops_smoothly() {
     let v_end = w.pose(id).unwrap().velocity[2];
     assert!(v_end.abs() < 0.03, "should stop smoothly: v_end={v_end:.4}");
 }
+
+/// 轴距短、货堆得高的车全速急刹，前后都不翻跟头，也还刹得住。
+#[test]
+fn a_short_tall_car_stops_hard_without_flipping() {
+    let land = Land::flat();
+    for v0 in [16.0, -16.0] {
+        let mut w = World::new(DT, Tune::default());
+        let mut g = Grid::new();
+        fill(&mut g, [-1, 1, -2], [1, 1, 2], Cell::block(0.6, 60.0));
+        fill(&mut g, [-1, 2, -1], [1, 4, 1], Cell::block(0.6, 60.0));
+        for x in [-2, 2] {
+            for z in [-2, 2] {
+                g.set([x, 1, z], Cell::block(0.6, 60.0));
+                g.set([x, 0, z], Cell::part(0.5, 60.0, Part::Wheel));
+            }
+        }
+        let id = w.add(g, &at(0.0, 1.4, 0.0)).unwrap();
+        w.control(id, free_drive(0.0, 0.0));
+        run(&mut w, &land, 90);
+        let mut pose = w.pose(id).unwrap();
+        pose.velocity = [0.0, 0.0, -v0];
+        w.set_pose(id, &pose).unwrap();
+        w.control(id, brake_input());
+        let from = pose.at[2];
+        let mut upright = 1.0_f64;
+        for _ in 0..240 {
+            w.step(&land);
+            upright = upright.min(w.pose(id).unwrap().way_out([0.0, 1.0, 0.0])[1]);
+        }
+        let end = w.pose(id).unwrap();
+        assert!(upright > 0.9, "翻了：{upright}");
+        assert!(end.velocity[2].abs() < 0.1, "没停住：{:?}", end.velocity);
+        let ran = (end.at[2] - from).abs();
+        assert!(ran < 25.0, "滑了 {ran} 格才停");
+    }
+}

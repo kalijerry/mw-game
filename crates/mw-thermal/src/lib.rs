@@ -1,3 +1,5 @@
+//! 发电、流体预算和日照的整数计算。
+//!
 //! Integer generation, fluid budgets and daylight integrals for the game.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

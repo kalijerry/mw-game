@@ -1,8 +1,9 @@
 //! 景观里的坡顶小屋。
 
 use super::{Site, Span};
+use anyhow::Result;
 
-impl Site<'_> {
+impl Site<'_, '_> {
     /// 一间坡顶小屋，屋脊沿 `v`；`us`、`vs` 是墙的外沿，`floor` 是地板所在格，`high` 是墙高。
     /// 墙脚一圈石头，四角立柱，墙面用 `wall` 砌，开窗。
     pub(super) fn house(
@@ -11,7 +12,7 @@ impl Site<'_> {
         vs: Span,
         (floor, high): (i64, i64),
         wall: &str,
-    ) -> Result<(), String> {
+    ) -> Result<()> {
         let (u0, u1, v0, v1) = (*us.start(), *us.end(), *vs.start(), *vs.end());
         let top = floor + high;
         self.fill(us.clone(), floor - 3..=floor, vs.clone(), "cobble")?;

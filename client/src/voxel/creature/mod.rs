@@ -5,6 +5,7 @@
 
 mod models;
 pub mod pack;
+mod pack_parse;
 mod pose;
 
 pub use pack::{CreatureBook, CreatureModel, CreaturePart};
@@ -23,7 +24,7 @@ const UNIT: f32 = 1. / 40.;
 /// 一种生物每套贴图的名字后缀，下标即部件表里的颜色位。
 pub const TILE_SLOTS: [&str; 6] = ["coat", "under", "trim", "dark", "accent", "eye"];
 
-/// 有专门造型的种类。
+/// 有专门造型的种类。野生动物不在这里逐个列名：它们的部件和贴图名全在材质包里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Species {
     Hound,
@@ -34,9 +35,12 @@ pub enum Species {
     Fleece,
     Shocker,
     Blinker,
+    /// 材质包里的野生动物，值是它在 [`CreatureBook`] 里的序号。
+    Wild(u16),
 }
 
 impl Species {
+    /// 内置造型的种类。
     pub const ALL: [Self; 7] = [
         Self::Hound,
         Self::Dairy,
@@ -47,12 +51,12 @@ impl Species {
         Self::Blinker,
     ];
 
-    /// 种类在 [`Self::ALL`] 中的固定下标。
-    pub(super) const fn index(self) -> usize {
-        self as usize
+    /// 内置种类在 [`Self::ALL`] 中的固定下标；野生动物返回 `None`。
+    pub(super) fn index(self) -> Option<usize> {
+        Self::ALL.iter().position(|&s| s == self)
     }
 
-    /// 在 `models/creatures.json` 中的键名。
+    /// 内置种类在 `models/creatures.json` 中的键名；野生动物的键在 [`CreatureBook`] 里，这里为空串。
     pub const fn key(self) -> &'static str {
         match self {
             Self::Hound => "hound",
@@ -62,6 +66,7 @@ impl Species {
             Self::Fleece => "fleece",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Wild(_) => "",
         }
     }
 
@@ -79,7 +84,7 @@ impl Species {
         }
     }
 
-    /// 六张贴图在内容包里的键。
+    /// 内置种类六张贴图在内容包里的键；野生动物的见 [`CreatureModel::tiles`]。
     pub fn tile_names(self) -> [String; 6] {
         let set = match self {
             Self::Hound => "hound",
@@ -88,6 +93,7 @@ impl Species {
             Self::Fleece => "fleece",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Wild(_) => "",
         };
         TILE_SLOTS.map(|slot| format!("base:creature_{set}_{slot}"))
     }
@@ -117,6 +123,10 @@ pub(crate) fn push_creature(
     let yaw = anim.yaw.unwrap_or(yaw);
     let root = Affine3A::from_rotation_translation(Quat::from_rotation_y(yaw + PI), feet.into());
     if let Some(model) = skin.model.as_deref() {
+        let anim = &ActorAnim {
+            leg: anim.leg * model.swing,
+            ..*anim
+        };
         let pose = pose::skeleton_with(
             skin.species,
             &model.bones,
