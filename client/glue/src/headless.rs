@@ -5,8 +5,8 @@ use crate::{apply_world, edit_cmd, Applied};
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
-    Aboard, CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
-    SessionEvent, SessionState,
+    Aboard, CommandFailure, LiftDir, LocalConfig, NetSession, PlayerPose, PredictionId,
+    RemoteChunkSource, SessionEvent, SessionState,
 };
 use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
@@ -239,6 +239,11 @@ impl Headless {
                 feet: d.feet,
                 yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: d.pitch,
+            }),
+            // 和桌面端一样报升降台的跨层方向，服务端据此认可跨层位移。
+            lift: game.lift_report().map(|up| match up {
+                true => LiftDir::Up,
+                false => LiftDir::Down,
             }),
             ..Default::default()
         }));
