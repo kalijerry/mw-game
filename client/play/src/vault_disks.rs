@@ -2,7 +2,7 @@
 
 use crate::vault::VaultNet;
 use mw_vault::media::Medium;
-pub use mw_vault_host::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY};
+pub use mw_vault_host::{disk_stack, stack_disk, PortUse, RackUse};
 use mw_world::{BlockAccess, BlockPos};
 
 impl crate::production::Frame<'_> {

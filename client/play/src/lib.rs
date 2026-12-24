@@ -24,7 +24,6 @@ mod actors_view;
 mod admin;
 mod area_tool;
 #[cfg(feature = "factory")]
-#[allow(dead_code)]
 mod arrow_use;
 mod base_state;
 #[cfg(feature = "farm")]
@@ -49,9 +48,7 @@ mod chests_kinds;
 mod chests_stack;
 mod chip;
 mod chunk_cells;
-#[allow(dead_code)]
 mod circuit;
-#[allow(dead_code)]
 mod circuit_sense;
 mod combat_hud;
 mod combat_motion;
@@ -184,7 +181,6 @@ mod production;
 #[allow(dead_code)]
 mod production_api;
 mod production_hooks;
-mod puzzle;
 mod quick_machine;
 mod registry_setup;
 mod remote;
@@ -234,34 +230,24 @@ mod vacuum;
 #[cfg(feature = "factory")]
 mod valve_api;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_api;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_cabinet;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_craft;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_disks;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_drive;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_online;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_pocket;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_region;
 #[cfg(feature = "vault")]
-#[allow(dead_code)]
 mod vault_tools;
 pub mod vehicles;
 mod view_distance;

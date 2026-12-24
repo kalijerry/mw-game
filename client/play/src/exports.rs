@@ -132,9 +132,8 @@ pub use {
 pub use {
     crate::vault::{disk_for, order::*, pattern::*, VaultNet},
     crate::vault_api::{VaultFilter, VaultLine},
-    crate::vault_cabinet::{CabinetPanel, CabinetSlot},
-    crate::vault_craft::{CraftPreview, Pattern},
-    crate::vault_disks::{disk_stack, stack_disk, PortUse, RackUse, DISK_ENTRY},
+    crate::vault_cabinet::CabinetPanel,
+    crate::vault_disks::{disk_stack, RackUse},
     crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
     mw_vault_host::{
