@@ -78,6 +78,8 @@ fn seal_push(
         pose: own,
         players,
         held: None,
+        armor: None,
+        why: None,
     }
     .seal()
     .ok()?;

@@ -2,9 +2,11 @@
 mod autosave_failure;
 mod beds;
 mod break_before_save;
+mod break_before_save_dim;
 mod broken_saves;
 mod chest_sync;
 mod chests;
+mod creative_rules;
 mod dim_unvisited;
 mod expedition;
 mod farm_sweeping;

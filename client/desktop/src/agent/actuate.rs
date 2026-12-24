@@ -1,15 +1,21 @@
 //! 受限操作原语执行器：平滑角增量、有界持续输入、有界拖拽与单机思考暂停状态。
 
+#[cfg(test)]
+mod conventions_tests;
+mod hold;
 mod parse;
 mod runner;
 #[cfg(test)]
 mod tests;
 
 use super::parse_input::MouseReq;
+#[cfg(test)]
+pub use hold::parse_hold;
+pub use hold::{format_hold_action, parse_hold_plan};
 use mw_ui::Action as UiBind;
 pub use parse::{
-    map_drag_button, parse_hold, parse_look_delta, parse_widget_key, resolve_drag,
-    resolve_widget_action, widget_mouse_requests,
+    map_drag_button, parse_look_delta, parse_widget_key, resolve_drag, resolve_widget_action,
+    widget_mouse_requests,
 };
 #[cfg(test)]
 pub use parse::{MAX_LOOK_DELTA_DEG, MAX_LOOK_SPEED_DEG_PER_SEC};
@@ -42,7 +48,7 @@ pub fn check_think_pause_target(
     if screen == "perf" {
         return Err("性能测试模式禁止使用 agent.think_pause".into());
     }
-    if screen != "play" {
+    if screen != "playing" && screen != "play" {
         return Err(format!("当前处于 {screen} 界面，不支持 agent.think_pause"));
     }
     if !has_local_host && has_net_session {
@@ -52,6 +58,26 @@ pub fn check_think_pause_target(
         return Err("仅单机本地宿主模式支持 agent.think_pause".into());
     }
     Ok(())
+}
+
+/// 构造 `agent.think_pause` 应答载荷（附带当前生效/冻结时刻快照）。
+pub fn think_pause_reply(
+    paused: bool,
+    think_paused: bool,
+    sim_tick: u64,
+    day_fraction: f32,
+    clock_text: &str,
+    day_phase: &str,
+) -> Value {
+    serde_json::json!({
+        "ok": true,
+        "paused": paused,
+        "think_paused": think_paused,
+        "sim_tick": sim_tick,
+        "day_fraction": day_fraction,
+        "clock_text": clock_text,
+        "day_phase": day_phase,
+    })
 }
 
 /// 跨帧平滑原语执行槽。
@@ -67,10 +93,10 @@ pub enum ActiveActuate {
         duration: Duration,
         reply: mpsc::Sender<Value>,
     },
-    /// 有界持续绑定输入。
+    /// 有界持续绑定输入（支持单个或并发组合动作）。
     Hold {
-        bind: UiBind,
-        action: String,
+        binds: Vec<UiBind>,
+        actions: Vec<String>,
         started: bool,
         release: bool,
         elapsed: Duration,
@@ -99,9 +125,9 @@ pub enum ActuateStep {
         dpitch_rad: f32,
         done: Option<(mpsc::Sender<Value>, Value)>,
     },
-    /// 按下或松开绑定动作。
-    BindInput {
-        bind: UiBind,
+    /// 按下或松开一个或多个并发绑定动作。
+    BindInputs {
+        binds: Vec<UiBind>,
         down: bool,
         done: Option<(mpsc::Sender<Value>, Value)>,
     },

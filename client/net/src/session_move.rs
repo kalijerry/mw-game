@@ -117,10 +117,14 @@ impl NetSession {
                 settled,
                 own,
                 correction,
+                why,
                 ..
             } => {
                 *correction = state.trail.hear(*settled, *own, Instant::now());
                 if correction.is_some() {
+                    if let Some(why) = *why {
+                        self.note_pull(why, own.feet);
+                    }
                     // 多半是本机那里的方块过时了，马上重取。
                     let [x, y, z] = own.feet.map(|v| v.floor() as Coord);
                     let around = [

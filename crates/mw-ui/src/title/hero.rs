@@ -34,11 +34,13 @@ pub(super) fn draw_frosted_rail(out: &mut DrawList, size: (f32, f32), rail: Rect
         } else {
             Radius::R3.corners()
         };
-        out.fill_rounded(rail, rad, tokens.surface_base.with_alpha(228));
-        if !classic {
-            out.highlight_edge(rail, rad, tokens.border_highlight);
-        }
-        out.frame_rounded(rail, rad, tokens.border_default, 1.5);
+        out.skin("panel_menu", rail, |out| {
+            out.fill_rounded(rail, rad, tokens.surface_base.with_alpha(228));
+            if !classic {
+                out.highlight_edge(rail, rad, tokens.border_highlight);
+            }
+            out.frame_rounded(rail, rad, tokens.border_default, 1.5);
+        });
         return;
     }
 
@@ -52,22 +54,24 @@ pub(super) fn draw_frosted_rail(out: &mut DrawList, size: (f32, f32), rail: Rect
     );
     let top_c = tokens.surface_base.with_alpha(216);
     let bot_c = tokens.surface_hud.with_alpha(206);
-    out.gradient(
-        rail,
-        Radius::R0.corners(),
-        GradientDir::Vertical,
-        top_c,
-        bot_c,
-    );
-    // 右沿 1px 亮边与外框暗线勾勒精密玻璃质感。
-    out.fill(
-        Rect::new(rail.right() - 1.0, rail.y, 1.0, rail.h),
-        tokens.border_highlight,
-    );
-    out.fill(
-        Rect::new(rail.right(), rail.y, 1.0, rail.h),
-        tokens.border_default.with_alpha(180),
-    );
+    out.skin("panel_menu", rail, |out| {
+        out.gradient(
+            rail,
+            Radius::R0.corners(),
+            GradientDir::Vertical,
+            top_c,
+            bot_c,
+        );
+        // 右沿 1px 亮边与外框暗线勾勒精密玻璃质感。
+        out.fill(
+            Rect::new(rail.right() - 1.0, rail.y, 1.0, rail.h),
+            tokens.border_highlight,
+        );
+        out.fill(
+            Rect::new(rail.right(), rail.y, 1.0, rail.h),
+            tokens.border_default.with_alpha(180),
+        );
+    });
 }
 
 /// 绘制「暮锻」风格矢量徽标与标题副标，返回徽标区底部 Y 坐标。
@@ -87,36 +91,38 @@ pub(super) fn draw_hero_emblem(out: &mut DrawList, rail: Rect, compact: bool) ->
         Radius::R2.corners()
     };
 
-    // 徽标底板：冷板岩基底 + 暖铜斜角光带。
-    out.gradient(
-        emblem,
-        rad,
-        GradientDir::Vertical,
-        tokens.surface_elevated,
-        tokens.surface_recessed,
-    );
-    out.frame_rounded(emblem, rad, tokens.accent_primary.fg, 1.5);
-    if out.look != Look::Classic {
-        out.highlight_edge(emblem, rad, tokens.border_highlight);
-    }
-    let cx = emblem.x + emblem.w * 0.5;
-    let cy = emblem.y + emblem.h * 0.5;
-    let r = emblem.w * 0.30;
-    // 内部精密锻造菱形棱线 + 暖铜光弧。
-    out.polyline(
-        vec![[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]],
-        tokens.accent_primary.fg,
-        2.0,
-        true,
-    );
-    out.arc(
-        [cx, cy],
-        r * 0.52,
-        -std::f32::consts::FRAC_PI_4,
-        std::f32::consts::PI,
-        tokens.func_power.fg,
-        1.8,
-    );
+    // 徽标底板：优先渲染像素风图腾 `title_emblem`，无贴图时回落冷板岩+暖铜矢量棱线。
+    out.skin("title_emblem", emblem, |out| {
+        out.gradient(
+            emblem,
+            rad,
+            GradientDir::Vertical,
+            tokens.surface_elevated,
+            tokens.surface_recessed,
+        );
+        out.frame_rounded(emblem, rad, tokens.accent_primary.fg, 1.5);
+        if out.look != Look::Classic {
+            out.highlight_edge(emblem, rad, tokens.border_highlight);
+        }
+        let cx = emblem.x + emblem.w * 0.5;
+        let cy = emblem.y + emblem.h * 0.5;
+        let r = emblem.w * 0.30;
+        // 内部精密锻造菱形棱线 + 暖铜光弧。
+        out.polyline(
+            vec![[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]],
+            tokens.accent_primary.fg,
+            2.0,
+            true,
+        );
+        out.arc(
+            [cx, cy],
+            r * 0.52,
+            -std::f32::consts::FRAC_PI_4,
+            std::f32::consts::PI,
+            tokens.func_power.fg,
+            1.8,
+        );
+    });
 
     let title_x = emblem.right() + 12.0;
     let title_size = if compact { 24.0 } else { FONT_DISPLAY };
@@ -168,8 +174,10 @@ pub(super) fn draw_build_badge(out: &mut DrawList, size: (f32, f32), info: &str)
     } else {
         Radius::R4.corners()
     };
-    out.fill_rounded(r, rad, tokens.surface_hud);
-    out.frame_rounded(r, rad, tokens.border_subtle, 1.0);
+    out.skin("panel_hud", r, |out| {
+        out.fill_rounded(r, rad, tokens.surface_hud);
+        out.frame_rounded(r, rad, tokens.border_subtle, 1.0);
+    });
     out.styled_text(
         r.x + r.w * 0.5,
         r.y + (r.h - FONT_MICRO) * 0.5,
@@ -180,4 +188,5 @@ pub(super) fn draw_build_badge(out: &mut DrawList, size: (f32, f32), info: &str)
         tokens.text_secondary,
         Align::Center,
     );
+    crate::draw::hint_label(out, r, info);
 }

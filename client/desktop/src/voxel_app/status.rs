@@ -53,6 +53,7 @@ pub fn hud_info<'a>(
         frozen_badge: None,
         space_hud: game.space_hud_view(),
         phase_sec: 0.0,
+        skin: ui.skin(),
     }
 }
 

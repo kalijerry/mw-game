@@ -61,7 +61,8 @@ pub fn state_json(game: &VoxelGame, ui: &GameUi, overlay: &Overlay) -> Value {
     let hunger = game.hunger_view();
     let env = game.environment_view();
     let target = raycast_target(game);
-    json!({
+    let weather = game.weather_id();
+    let mut state = json!({
         "ok": true,
         "mode": mode,
         "screen": screen_name(ui, overlay),
@@ -81,8 +82,10 @@ pub fn state_json(game: &VoxelGame, ui: &GameUi, overlay: &Overlay) -> Value {
         "target": target,
         "game_time_ms": super::effective_time_ms(game.global_time_ms()),
         "day_time": env.phase_ms,
-        "weather": game.weather_id(),
-    })
+        "weather": weather,
+    });
+    super::ego_state::decorate_state(&mut state, body.pos, player.camera().eye, &weather);
+    state
 }
 
 fn raycast_target(game: &VoxelGame) -> Value {

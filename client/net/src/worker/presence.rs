@@ -3,11 +3,12 @@
 //! 主循环负责领租约、离场和出错后的恢复；任务只管收发。同一段路会重复出现在几帧里，服务端按
 //! 编号去重，所以回复乱序或丢失都不要紧。
 use super::presence_meta::{send_point, send_trail, StampTracker};
+use super::presence_publish::publish;
 use super::presence_push::{Cadence, LastAck, Mover, PushListener};
-use super::{Duration, Instant, SessionEvent, Worker};
+use super::{Duration, SessionEvent, Worker};
 use crate::trail::Unconfirmed;
 use crate::PlayerPose;
-use mw_network::authority::{LiveClient, PlayerMove, Presence};
+use mw_network::authority::{LiveClient, PlayerMove};
 use mw_network::{Mode, RequestError, Transport};
 use std::sync::{mpsc, Arc};
 use tokio::sync::{mpsc as tokio_mpsc, watch};
@@ -156,21 +157,6 @@ fn passing(error: &anyhow::Error) -> bool {
         RequestError::of(error),
         Some(RequestError::Busy | RequestError::Timeout)
     )
-}
-
-/// 把回复交给主线程，返回服务端承认的脚底位置。
-fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f64; 3] {
-    if let Some(held) = reply.held {
-        let _ = events.send(SessionEvent::Held(held));
-    }
-    let _ = events.send(SessionEvent::Presence {
-        settled: (reply.sequence, reply.turn),
-        own: reply.pose,
-        correction: None,
-        players: reply.players,
-        received: Instant::now(),
-    });
-    reply.pose.feet
 }
 
 impl Worker {

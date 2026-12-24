@@ -1,4 +1,4 @@
-use super::parts::{read, PassCounts};
+use super::parts::{read, valid_span, PassCounts};
 
 #[test]
 fn time_between_marks_goes_to_the_later_name_and_repeats_merge() {
@@ -45,4 +45,44 @@ fn clock_going_backwards_is_zero_and_no_parts_means_total_only() {
     assert_eq!(r.passes[0].ms, 0.);
     let r = read(&["end"], &[], &[0, 4], &[], 1.0e6, false);
     assert_eq!((r.total_ms, r.passes.len()), (4., 0));
+}
+
+#[test]
+fn valid_span_rejects_unresolved_zeroes_backwards_and_bad_periods() {
+    // Metal 同命令缓冲解析未刷新时的典型返回：(0, 0) 与 (t, 0)。
+    assert!(!valid_span(&[0, 0], 1, 1.0));
+    assert!(!valid_span(&[110_666_963_939_458, 0], 1, 1.0));
+    // 乱序/倒退样本与越界下标。
+    assert!(!valid_span(&[200, 100], 1, 1.0));
+    assert!(!valid_span(&[100], 1, 1.0));
+    // 非法周期。
+    assert!(!valid_span(&[100, 200], 1, 0.0));
+    assert!(!valid_span(&[100, 200], 1, -1.0));
+    assert!(!valid_span(&[100, 200], 1, f32::NAN));
+    assert!(!valid_span(&[100, 200], 1, f32::INFINITY));
+    // 正常样本与合法相等样本。
+    assert!(valid_span(&[100, 200], 1, 1.0));
+    assert!(valid_span(&[100, 100], 1, 1.0));
+    assert!(valid_span(&[0, 4], 1, 1.0e6));
+}
+
+#[test]
+fn slot_ring_rotates_skips_busy_and_reads_oldest_first() {
+    use super::slots::{SlotRing, SlotState, SLOTS};
+    let mut ring = SlotRing::default();
+    let s0 = ring.acquire().unwrap();
+    ring.set(s0, SlotState::WaitGpu);
+    let s1 = ring.acquire().unwrap();
+    ring.set(s1, SlotState::Resolving);
+    let s2 = ring.acquire().unwrap();
+    ring.set(s2, SlotState::Mapping);
+    let s3 = ring.acquire().unwrap();
+    ring.set(s3, SlotState::WaitGpu);
+    assert_eq!([s0, s1, s2, s3], [0, 1, 2, 3]);
+    assert_eq!(ring.acquire(), None, "全部占用时应返回 None");
+    ring.set(s1, SlotState::Idle);
+    assert_eq!(ring.acquire(), Some(s1));
+    let order = ring.oldest_order();
+    assert_eq!(order.len(), SLOTS);
+    assert_eq!(order[0], 2);
 }

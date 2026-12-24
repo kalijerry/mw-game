@@ -104,12 +104,6 @@ impl ThermalSite {
         Ok(())
     }
 
-    /// 读档后对照已载入地形核验炉与冷却架；位置上已不是对应方块的残留行立即移除。
-    /// 尚未载入的区块保留在待核验集合中，等区块载入后再校验。
-    pub fn validate_loaded(&mut self, factory: &Factory, world: &dyn BlockAccess) {
-        self.reconcile(factory, world);
-    }
-
     pub(super) fn reconcile(&mut self, factory: &Factory, world: &dyn BlockAccess) {
         let mut checked = Vec::new();
         let mut stale_furnaces = Vec::new();

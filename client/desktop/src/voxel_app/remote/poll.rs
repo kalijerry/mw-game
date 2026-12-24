@@ -12,6 +12,18 @@ impl Play {
         crate::probe::timed("net.events", || self.drain_remote());
     }
 
+    /// 暂停后拉齐已入队的环境事件并同步显示时钟与天空相位。
+    pub(crate) fn sync_paused_clock(&mut self) {
+        if self.vui.ui.active {
+            self.poll_remote();
+        }
+        self.overlay
+            .clock
+            .sync_from_environment(&self.game.environment_view());
+        self.overlay.clock.freeze(self.game.time_frozen());
+        self.gpu.time_of_day = self.overlay.clock.fraction();
+    }
+
     fn drain_remote(&mut self) {
         self.tend_host();
         let Some(session) = self.net.as_ref() else {
@@ -69,6 +81,7 @@ impl Play {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
                 SessionEvent::Held(list) => self.peers.hold(list),
+                SessionEvent::Armor(list) => self.peers.wear(list),
                 SessionEvent::Roster {
                     revision,
                     players,

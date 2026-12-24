@@ -85,6 +85,9 @@ impl Ui {
             look: active_look,
             ..DrawList::default()
         };
+        if out.semantics.is_some() {
+            list.set_collect_semantics(true);
+        }
         self.screen_draw(data, player, machine, &mut list);
         out.set_look(active_look);
         match self.layout_3col() {
@@ -221,7 +224,7 @@ mod tests {
             let mut out = DrawList::default();
             ui.draw_screen(&data, &player, None, &mut out);
             assert_eq!(out.look(), Look::Light);
-            assert!(out.skins.iter().any(|s| s.element == "panel"));
+            assert!(out.skins.iter().any(|s| s.element == "panel_workbench"));
         }
     }
 }

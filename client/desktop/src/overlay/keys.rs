@@ -91,7 +91,13 @@ impl Overlay {
             return Press::Used(None);
         }
         if self.map.open {
-            if !repeat {
+            if self.map_menu_typing() {
+                if k == Key::Escape && !repeat {
+                    self.map_menu_back();
+                }
+            } else if k == Key::Escape && !repeat && self.map_menu_back() {
+                self.swallow = true;
+            } else if !repeat {
                 match k {
                     Key::KeyM | Key::Escape => {
                         self.map.open = false;
@@ -152,6 +158,28 @@ impl Overlay {
             _ => return Press::Pass,
         }
         Press::Used(None)
+    }
+
+    /// 按着 F3 时的调试组合键按物理键认，不受改键影响；不是组合键返回 `None`。
+    pub(crate) fn debug_combo(&self, k: Key) -> Option<Key> {
+        const COMBOS: [Key; 15] = [
+            Key::KeyG,
+            Key::KeyB,
+            Key::KeyM,
+            Key::KeyP,
+            Key::KeyJ,
+            Key::KeyI,
+            Key::KeyV,
+            Key::KeyC,
+            Key::KeyL,
+            Key::KeyK,
+            Key::KeyY,
+            Key::KeyO,
+            Key::KeyH,
+            Key::KeyN,
+            Key::F6,
+        ];
+        (self.f3_down && COMBOS.contains(&k)).then_some(k)
     }
 
     /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表，放大键松开缩回小地图。

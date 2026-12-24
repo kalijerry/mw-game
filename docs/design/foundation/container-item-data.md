@@ -64,7 +64,7 @@
 
 | 单机 | 独立服务端 + 真实客户端 | 纯底座构建（`--no-default-features`） |
 | --- | --- | --- |
-| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/play/tests/life.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/container-migration/src/migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
+| [箱、炉和遗物取回](../../../client/play/tests/container_data.rs)、[多箱](../../../client/glue/tests/hosted/survival/life_death.rs)及[拆除保护](../../../client/play/src/container_edits.rs)通过本地自动化。未做图形窗口人工操作。 | 未验收。需要 #1143、#1140 接线后验证两端争抢、重连重发和服务端重启。 | 无默认特性复跑箱、炉、遗物和旧档用例。[故障注入](../../../client/container-migration/src/migration/recovery.rs)在旧布局每次写入和代文件每个提交操作中断，重开核对两个域同时为旧版或新版。该构建不安装管网。 |
 
 ## 修订记录
 

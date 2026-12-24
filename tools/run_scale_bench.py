@@ -61,7 +61,7 @@ def main(argv=None):
         runs = [
             (ROOT, ["-p", "mw-headless", "--example", "mem_slope"], "mem-root.jsonl"),
             (ROOT / "network", ["--example", "mem_slope"], "mem-network.jsonl"),
-            (ROOT / "client", ["-p", "mw-play", "--example", "mem_slope"], "mem-client.jsonl"),
+            (ROOT / "client", ["-p", "mw-net-glue", "--features", "headless", "--example", "mem_slope"], "mem-client.jsonl"),
         ]
         for workspace, base, name in runs:
             path = out / name
