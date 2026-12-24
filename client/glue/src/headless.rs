@@ -13,7 +13,11 @@ use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
-use std::{collections::BTreeMap, path::Path, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    sync::Arc,
+};
 
 mod query;
 mod send;
@@ -23,6 +27,8 @@ pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
 const TICKET: [u8; 32] = [7; 32];
+/// 失败机器查询记录上限，防止长跑中无界增长。
+const MAX_MACHINE_FAILED: usize = 64;
 
 /// 一条命令的结论：没执行成时带原因。
 pub type Outcome = Result<(), String>;
@@ -42,8 +48,8 @@ pub struct Headless {
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
     /// 同一次收取里被后一份顶掉的机器内容。
     pub replaced: Vec<([Coord; 3], Option<Vec<u8>>)>,
-    /// 失败了的机器查询坐标，调用方取走或下次查询同坐标时清掉。
-    pub machine_failed: Vec<[Coord; 3]>,
+    /// 失败了的机器查询坐标（去重且有上限），成功回话、取走或重查同坐标时清掉。
+    pub machine_failed: BTreeSet<[Coord; 3]>,
     /// 有结论的命令，取走为止。
     pub outcomes: BTreeMap<PredictionId, Outcome>,
     /// 还没处理的死亡。
@@ -113,7 +119,7 @@ impl Headless {
             chest: None,
             machine: None,
             replaced: Vec::new(),
-            machine_failed: Vec::new(),
+            machine_failed: BTreeSet::new(),
             outcomes: BTreeMap::new(),
             died: None,
             lost: None,
@@ -145,6 +151,7 @@ impl Headless {
                     self.chest_wait = self.chest_wait.saturating_sub(1);
                 }
                 SessionEvent::MachineContents { pos, data, .. } => {
+                    self.machine_failed.remove(&pos);
                     let bytes = data.as_deref().unwrap_or_default();
                     if game.apply_remote_casting(pos, bytes) {
                         self.beds += 1;
@@ -154,7 +161,12 @@ impl Headless {
                 }
                 SessionEvent::MachineQueryFailed { pos, .. } => {
                     game.remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
-                    self.machine_failed.push(pos);
+                    if self.machine_failed.len() >= MAX_MACHINE_FAILED
+                        && !self.machine_failed.contains(&pos)
+                    {
+                        self.machine_failed.pop_first();
+                    }
+                    self.machine_failed.insert(pos);
                 }
                 SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),
                 SessionEvent::VaultQueryFailed { error, .. } => self.vault = Some(Err(error)),
@@ -242,6 +254,7 @@ impl Headless {
             Some(key.0)
         });
         for pos in game.take_remote_queries() {
+            self.machine_failed.remove(&pos);
             self.session.query_machine(pos);
         }
         let mut cmds: Vec<RemoteCmd> = game.remote_select_cmd().into_iter().collect();

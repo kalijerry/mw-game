@@ -16,7 +16,8 @@ impl Headless {
     /// 向服务端要一次机器内容。
     pub fn query_machine(&mut self, pos: [Coord; 3]) {
         self.machine = None;
-        self.machine_failed.retain(|p| *p != pos);
+        self.replaced.retain(|(p, _)| *p != pos);
+        self.machine_failed.remove(&pos);
         self.session.query_machine(pos);
     }
 

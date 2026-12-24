@@ -116,25 +116,17 @@ impl Link {
         }
     }
 
-    /// 取出 `pos` 处机器查询的回话（可能在 `machine` 或被顶掉进 `replaced` 里）。
+    /// 取出 `pos` 处最新的机器查询回话，并清掉 `replaced` 里同坐标的旧条目。
     pub(crate) fn take_machine_reply(
         &mut self,
         pos: [mw_world::Coord; 3],
     ) -> Option<Option<Vec<u8>>> {
-        if let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) {
-            return Some(data);
-        }
-        let idx = self.net.replaced.iter().position(|(p, _)| *p == pos)?;
-        Some(self.net.replaced.remove(idx).1)
+        take_latest_reply(&mut self.net.machine, &mut self.net.replaced, pos)
     }
 
     /// 取出 `pos` 处的查询失败记录。
     pub(crate) fn take_machine_failed(&mut self, pos: [mw_world::Coord; 3]) -> bool {
-        let Some(idx) = self.net.machine_failed.iter().position(|p| *p == pos) else {
-            return false;
-        };
-        self.net.machine_failed.remove(idx);
-        true
+        self.net.machine_failed.remove(&pos)
     }
 
     /// 处理到手的容器和机器内容。
@@ -183,5 +175,62 @@ impl Link {
     /// 写盘。
     pub(crate) fn save(&self) -> Result<(), String> {
         self.net.save(&self.dir)
+    }
+}
+
+/// 从 `machine` 或 `replaced` 取出 `pos` 处最新的一份回话，并清掉 `replaced` 中同坐标全部旧条目。
+fn take_latest_reply(
+    machine: &mut Option<([mw_world::Coord; 3], Option<Vec<u8>>)>,
+    replaced: &mut Vec<([mw_world::Coord; 3], Option<Vec<u8>>)>,
+    pos: [mw_world::Coord; 3],
+) -> Option<Option<Vec<u8>>> {
+    if let Some((_, data)) = machine.take_if(|(p, _)| *p == pos) {
+        replaced.retain(|(p, _)| *p != pos);
+        return Some(data);
+    }
+    let idx = replaced.iter().rposition(|(p, _)| *p == pos)?;
+    let data = replaced.remove(idx).1;
+    replaced.retain(|(p, _)| *p != pos);
+    Some(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::take_latest_reply;
+
+    #[test]
+    fn take_latest_reply_returns_newest_replaced_and_purges_stale_same_pos() {
+        let target = [1, 2, 3];
+        let other = [4, 5, 6];
+        let mut machine = Some((other, Some(vec![9])));
+        let mut replaced = vec![
+            (target, Some(vec![1])),
+            (other, Some(vec![8])),
+            (target, Some(vec![2])),
+        ];
+        assert_eq!(
+            take_latest_reply(&mut machine, &mut replaced, target),
+            Some(Some(vec![2]))
+        );
+        assert_eq!(machine, Some((other, Some(vec![9]))));
+        assert_eq!(replaced, vec![(other, Some(vec![8]))]);
+    }
+
+    #[test]
+    fn take_latest_reply_prefers_machine_and_purges_replaced_for_same_pos() {
+        let target = [1, 2, 3];
+        let other = [4, 5, 6];
+        let mut machine = Some((target, Some(vec![3])));
+        let mut replaced = vec![
+            (target, Some(vec![1])),
+            (other, Some(vec![8])),
+            (target, Some(vec![2])),
+        ];
+        assert_eq!(
+            take_latest_reply(&mut machine, &mut replaced, target),
+            Some(Some(vec![3]))
+        );
+        assert!(machine.is_none());
+        assert_eq!(replaced, vec![(other, Some(vec![8]))]);
     }
 }
