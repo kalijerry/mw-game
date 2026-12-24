@@ -69,6 +69,14 @@ fn a_lift_pad_jumps_to_the_next_pad_in_the_column() {
     b.set([0, 7, 0], "base:lift_pad").unwrap();
     tp(b, [0.5, 0.3, 0.5]);
     b.beats(30).unwrap();
+    // 台架的方块没有造型：本机能走进这一格，服务端按薄板把人往上纠正，落地状态会来回跳。
+    // 正式材质包两边造型一致（mw-trials 的 lift 用例），这里等到踩住的那一拍再跳。
+    for _ in 0..100 {
+        if b.game.player().body.on_ground {
+            break;
+        }
+        b.beats(1).unwrap();
+    }
     assert!(b.game.player().body.on_ground, "先站稳在下面那块上");
     let movement = MoveInput {
         jump: true,

@@ -10,6 +10,7 @@ mod chrome;
 mod draw;
 mod essence;
 mod events;
+mod flow;
 mod general;
 pub mod model;
 mod power;
@@ -185,9 +186,7 @@ impl SiteScreen {
                 self.rect = blueprint_layout::panel_rect(self.size, v, self.buttons.len())
             }
             SiteView::Bio(v) => self.rect = bio::panel_rect(self.size, v, self.buttons.len()),
-            SiteView::Essence(v) => {
-                self.rect = essence::panel_rect(self.size, v, self.buttons.len())
-            }
+            SiteView::Essence(v) => self.rect = essence::panel_rect(self.size, v, &self.buttons),
             SiteView::Trade(v) => self.rect = trade::panel_rect(self.size, v),
             SiteView::General(_) => {
                 (self.rect, self.shown) =

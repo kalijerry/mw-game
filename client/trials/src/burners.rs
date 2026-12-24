@@ -27,6 +27,10 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
     scene.put(at(4, 1, Z + 1), "lava")?;
     scene.put(at(6, 1, Z + 1), "water")?;
     scene.put(at(5, 1, Z + 1), "thermal_pile")?;
+    // 熔岩和水另外两面用岩石围住，免得漫得满地。
+    for (x, z) in [(3, Z + 1), (4, Z + 2), (7, Z + 1), (6, Z + 2)] {
+        scene.put(at(x, 1, z), "stone")?;
+    }
     // 耗电的一头：析谐炉，从临时燃料里析原木。
     scene.put(at(7, 1, Z), "essence_furnace")?;
     scene.feed(at(7, 1, Z), "log", 32)?;

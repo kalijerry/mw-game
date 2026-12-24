@@ -77,7 +77,7 @@ pub use charger::{ChargerView, CHARGER_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
 pub use distill::{DistillView, HerbDistillery, DISTILL_ID};
-pub use dye::{DyeView, DYE_COLORS, DYE_ID};
+pub use dye::{dye_item, DyeView, DYE_COLORS, DYE_ID};
 pub use enrich::{EnrichView, ENRICH_ID, ENRICH_ORES};
 pub use furnace::{EssenceFurnace, FurnaceView, FURNACE_ID};
 pub use gates::{required_research, UNLOCKS};
