@@ -7,11 +7,11 @@ pub(super) use crate::coords::chunk_of_mm as chunk;
 
 #[derive(Clone)]
 pub(in crate::authority) struct Query {
-    pub(super) ticket: [u8; 32],
+    pub(in crate::authority) ticket: [u8; 32],
     /// 空表示独立的环境请求。即使查询零个区块，MWA3 请求体也包含名称表长度和区块数。
-    pub(super) body: Vec<u8>,
+    pub(in crate::authority) body: Vec<u8>,
     /// 生物请求（`MWA3`）所属的维度作用域；环境请求（`MWE1`）是全局的，为空。
-    pub(super) scope: Option<crate::dimension::DimScope>,
+    pub(in crate::authority) scope: Option<crate::dimension::DimScope>,
 }
 
 impl Query {
