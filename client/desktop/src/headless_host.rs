@@ -84,6 +84,7 @@ impl HeadlessWorld {
                 feet: player.body.pos.to_array(),
                 yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
                 crouching: player.body.crouching,
+                swinging: false,
                 ..Default::default()
             }));
         if self.synced.elapsed() >= SYNC {

@@ -204,6 +204,7 @@ impl Client {
             }),
             lift: None,
             crouching: player.body.crouching,
+            swinging: false,
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());

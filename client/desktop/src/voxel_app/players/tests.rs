@@ -32,6 +32,28 @@ fn replacement_and_disconnect_remove_old_tracks() {
 }
 
 #[test]
+fn a_swinging_peer_is_drawn_acting() {
+    let mut game = game();
+    game.apply_remote_chunk(mw_world::ChunkPos::new(0, 0, 0), mw_world::Chunk::default());
+    let mut peers = Peers::default();
+    for swinging in [true, false] {
+        let pose = PlayerPose {
+            feet: [2.5, 2.0, 2.5],
+            swinging,
+            ..Default::default()
+        };
+        let user = VisiblePlayer {
+            id: 5,
+            name: "林间".into(),
+            pose,
+        };
+        peers.replace(&game, vec![user], Instant::now());
+        let (people, _) = peers.visible(&game, DVec3::new(2.5, 3.5, 6.5));
+        assert_eq!(people[0].acting, swinging);
+    }
+}
+
+#[test]
 fn worn_armor_list_replaces_and_clears_on_unequip_or_disconnect() {
     let mut peers = Peers::default();
     peers.connection(&SessionState::Connected {

@@ -52,6 +52,8 @@ pub struct PlayerPose {
     pub lift: Option<LiftDir>,
     /// 是否处于潜行状态。服务端据此按 1.5 格体高核对碰撞。
     pub crouching: bool,
+    /// 手正在挥（挖或打）。服务端只转发，让别人看得到动作。
+    pub swinging: bool,
 }
 
 /// 升降台跨层的方向。
@@ -158,13 +160,16 @@ impl PlayerPose {
         let place = Place::of(self.feet)?;
         place.write(base, out);
         Look(self.yaw, self.pitch).write(out)?;
-        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态；其余高位必须为零。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手；其余高位必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
             Some(LiftDir::Down) => 2,
         };
-        let tag = u8::from(self.aboard.is_some()) | (lift << 1) | (u8::from(self.crouching) << 3);
+        let tag = u8::from(self.aboard.is_some())
+            | (lift << 1)
+            | (u8::from(self.crouching) << 3)
+            | (u8::from(self.swinging) << 4);
         out.push(tag);
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
@@ -180,7 +185,7 @@ impl PlayerPose {
         let place = Place::read(base, input)?;
         let Look(yaw, pitch) = Look::read(input)?;
         let tag = input.byte()?;
-        if (tag >> 4) != 0 {
+        if (tag >> 5) != 0 {
             return Err(BadRun);
         }
         let lift = match (tag >> 1) & 0x03 {
@@ -190,6 +195,7 @@ impl PlayerPose {
             _ => return Err(BadRun),
         };
         let crouching = (tag & 0x08) != 0;
+        let swinging = (tag & 0x10) != 0;
         let aboard = match tag & 1 {
             0 => None,
             1 => {
@@ -212,6 +218,7 @@ impl PlayerPose {
             aboard,
             lift,
             crouching,
+            swinging,
         };
         Ok((pose, place))
     }
