@@ -64,6 +64,7 @@ mod relic_clicks_utility;
 mod relic_clicks_vault;
 mod relic_data;
 mod seed_terrain;
+mod setblock_halves;
 mod slabs;
 mod sleep_notice;
 mod slot_switch;
