@@ -5,7 +5,9 @@ use super::*;
 impl VoxelGame {
     /// 生物 `id` 此刻画在哪；要在可能移除它的动作之前取。
     pub(crate) fn seen_actor(&self, id: u64) -> Option<ActorRenderInstance> {
-        self.actor_instances(1.0).into_iter().find(|a| a.id == id)
+        self.actor_instances_where(1.0, |m| m.id == id)
+            .into_iter()
+            .find(|a| a.id == id)
     }
 
     /// 联机本地近战命中预测：立刻变红并记录待抵扣次数（不创建死亡残影）。

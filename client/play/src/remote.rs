@@ -208,6 +208,8 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod aim_tests;
 #[cfg(all(test, feature = "factory"))]
 mod arrow_tests;
 #[cfg(all(test, feature = "factory"))]

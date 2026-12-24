@@ -72,30 +72,32 @@ fn lerp_yaw_radians(prev_mdeg: i32, curr_mdeg: i32, alpha: f32) -> f32 {
 
 /// Interpolate integer actor motions into world-space render instances.
 pub fn interpolate_actors(actors: &[ActorMotion], alpha: f32) -> Vec<ActorRenderInstance> {
-    let t = alpha.clamp(0.0, 1.0);
-    actors
-        .iter()
-        .map(|a| {
-            let pos = std::array::from_fn(|i| {
-                let p0 = a.prev_pos_mm[i] as f64;
-                let p1 = a.curr_pos_mm[i] as f64;
-                (p0 + (p1 - p0) * f64::from(t)) / 1_000.0
-            });
-            ActorRenderInstance {
-                id: a.id,
-                kind_name: a.kind_name.clone(),
-                pos,
-                yaw: lerp_yaw_radians(a.prev_yaw_mdeg, a.curr_yaw_mdeg, t),
-                tilt: if a.kind_name == ARROW_KIND {
-                    [lean_of(a.vel_mm_s), 0.0]
-                } else {
-                    [0.0; 2]
-                },
-                half_width: (a.half_width_mm.max(0) as f32) / 1_000.0,
-                height: (a.height_mm.max(0) as f32) / 1_000.0,
-            }
-        })
-        .collect()
+    actors.iter().map(|a| a.shown(alpha)).collect()
+}
+
+impl ActorMotion {
+    /// Where this actor is drawn at `alpha` between its two poses.
+    pub fn shown(&self, alpha: f32) -> ActorRenderInstance {
+        let t = alpha.clamp(0.0, 1.0);
+        let pos = std::array::from_fn(|i| {
+            let p0 = self.prev_pos_mm[i] as f64;
+            let p1 = self.curr_pos_mm[i] as f64;
+            (p0 + (p1 - p0) * f64::from(t)) / 1_000.0
+        });
+        ActorRenderInstance {
+            id: self.id,
+            kind_name: self.kind_name.clone(),
+            pos,
+            yaw: lerp_yaw_radians(self.prev_yaw_mdeg, self.curr_yaw_mdeg, t),
+            tilt: if self.kind_name == ARROW_KIND {
+                [lean_of(self.vel_mm_s), 0.0]
+            } else {
+                [0.0; 2]
+            },
+            half_width: (self.half_width_mm.max(0) as f32) / 1_000.0,
+            height: (self.height_mm.max(0) as f32) / 1_000.0,
+        }
+    }
 }
 
 impl ActorRenderInstance {

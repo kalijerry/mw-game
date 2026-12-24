@@ -24,7 +24,11 @@ impl ActorsState {
     pub(crate) fn kind_table(&self) -> &NameTable {
         self.domain.names()
     }
-    pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
+    pub(crate) fn instances(
+        &self,
+        alpha: f32,
+        keep: impl Fn(&ActorMotion) -> bool,
+    ) -> Vec<ActorRenderInstance> {
         let names = self.domain.names();
         let specs = self.domain.specs();
         let mut motions = Vec::with_capacity(self.domain.book().len());
@@ -49,6 +53,7 @@ impl ActorsState {
                 height_mm: spec.height_mm,
             });
         }
+        motions.retain(keep);
         interpolate_actors(&motions, alpha)
     }
 }

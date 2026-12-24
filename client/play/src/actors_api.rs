@@ -2,7 +2,7 @@
 
 use crate::game::VoxelGame;
 use mw_runtime::{ActorRecord, NameTable, Residency};
-use mw_scene::voxel::actors::{raycast_actors, ActorHit, ActorRenderInstance};
+use mw_scene::voxel::actors::{raycast_actors, ActorHit, ActorMotion, ActorRenderInstance};
 use mw_world::Coord;
 
 impl VoxelGame {
@@ -21,13 +21,25 @@ impl VoxelGame {
 
     /// 取回用于渲染与拾取的插值生物实例列表。
     pub fn actor_instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
+        self.actor_instances_where(alpha, |_| true)
+    }
+
+    /// 同 [`Self::actor_instances`]，只要 `keep` 留下的，顺序不变。生物多时只看身边几只就用它。
+    ///
+    /// 骑着的和站在会动甲板上的，画面里的位置和 `keep` 看到的不同，所以总会留下，按位置挑的要再核对一遍。
+    pub fn actor_instances_where(
+        &self,
+        alpha: f32,
+        keep: impl Fn(&ActorMotion) -> bool,
+    ) -> Vec<ActorRenderInstance> {
+        let keep = |m: &ActorMotion| keep(m) || Some(m.id) == self.riding() || self.on_deck(m.id);
         if let Some(state) = &self.remote_life {
-            let mut all = state.instances(alpha);
+            let mut all = state.instances(alpha, keep);
             self.stand_on_decks(&mut all);
             self.place_ridden_boat(&mut all);
             return all;
         }
-        let mut all = self.dim.actors.instances(alpha);
+        let mut all = self.dim.actors.instances(alpha, keep);
         self.stand_on_decks(&mut all);
         all
     }
@@ -39,10 +51,16 @@ impl VoxelGame {
         dir: [f32; 3],
         reach: f32,
     ) -> Option<ActorHit> {
-        let mut instances = self.actor_instances(1.0);
+        let eye = eye.map(Into::into);
+        // 先按距离粗筛：身子歪着时哪个方向都伸不出这么远，多留一格防舍入。
+        let mut instances = self.actor_instances_where(1.0, |m| {
+            let body = 2 * i64::from(m.half_width_mm.max(0)) + i64::from(m.height_mm.max(0));
+            let most = f64::from(reach) + body as f64 / 1_000.0 + 1.0;
+            (0..3).all(|i| (m.curr_pos_mm[i] as f64 / 1_000.0 - eye[i]).abs() <= most)
+        });
         // 坐着的那条船不挡自己的准星。
         instances.retain(|a| Some(a.id) != self.riding());
-        raycast_actors(eye.map(Into::into), dir, reach, &instances)
+        raycast_actors(eye, dir, reach, &instances)
     }
 
     /// 查询活跃生物记录。
