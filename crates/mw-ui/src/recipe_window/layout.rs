@@ -5,7 +5,7 @@ use crate::draw::Rect;
 
 pub(crate) const SLOT: f32 = 30.0;
 const WIDTH: f32 = 272.0;
-const TAB: f32 = 30.0;
+pub(super) const TAB: f32 = 30.0;
 /// 页签行、标题行、页码行加内边距。
 const HEAD: f32 = 58.0;
 const CARD: f32 = 110.0;
