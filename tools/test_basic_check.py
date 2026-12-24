@@ -62,7 +62,12 @@ class BasicCheckTest(unittest.TestCase):
             keyword = "mod" if name.endswith("::") else "fn"
             found = [path for path, text in sources.items() if f"{keyword} {parts[-1]}" in text
                      and (keyword == "mod" or parts[0] in Path(path).with_suffix("").parts)]
-            self.assertTrue(found, f"跳过名单里的 {name} 找不到对应测试")
+            if not found:
+                lines = (basic.ROOT / "tools/ci/basic.py").read_text(encoding="utf-8").splitlines()
+                line = next(n for n, text in enumerate(lines, 1) if f'"{name}"' in text)
+                now = [path for path, text in sources.items() if f"{keyword} {parts[-1]}" in text]
+                hint = f"现在在 {'、'.join(now)}，把名字改成新的模块路径" if now else "测试已经没有了就删掉这一项"
+                self.fail(f"请改 tools/ci/basic.py 第 {line} 行：SLOW 里的 {name} 对不上现有测试。{hint}。")
 
     def test_graphics_is_optimized_only_for_desktop_tests(self):
         known = basic.packages()
