@@ -1,5 +1,5 @@
 //! 本机这一帧向服务端报什么姿态。
-use mw_net::{Aboard, LiftDir, PlayerPose};
+use mw_net::{Aboard, HandUse, LiftDir, PlayerPose};
 use mw_play::VoxelGame;
 
 pub(super) fn pose(game: &VoxelGame, swinging: bool) -> PlayerPose {
@@ -21,5 +21,17 @@ pub(super) fn pose(game: &VoxelGame, swinging: bool) -> PlayerPose {
         crouching: player.body.crouching,
         prone: player.body.prone,
         swinging,
+        hand: hand(game),
+    }
+}
+
+/// 拉弓进度只分八档报，免得每帧都发。
+fn hand(game: &VoxelGame) -> HandUse {
+    if game.hunger_view().eating > 0. {
+        return HandUse::Eating;
+    }
+    match (game.bow_draw().clamp(0., 1.) * 8.).ceil() as u8 {
+        0 => HandUse::Idle,
+        n => HandUse::Drawing(n.saturating_mul(32).saturating_sub(1)),
     }
 }

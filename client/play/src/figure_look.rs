@@ -1,6 +1,7 @@
 //! 玩家形象要的贴图槽、光照和手持物。造型与动作在 `mw_scene::voxel::figure`。
 
 use crate::game::VoxelGame;
+use glam::DVec3;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
 use mw_world::BlockPos;
@@ -19,6 +20,10 @@ impl VoxelGame {
             swimming: body.in_liquid && !body.on_ground,
             flying: body.flying,
             crouching: body.crouching,
+            prone: body.prone,
+            climbing: !body.on_ground && !body.flying && self.climbing_at(stance.feet),
+            eating: self.hunger_view().eating > 0.,
+            draw: self.bow_draw(),
             seated: self.riding().is_some(),
             pitch: stance.pitch,
             acting,
@@ -30,6 +35,16 @@ impl VoxelGame {
             }),
             ..Person::standing(0, stance.feet, stance.yaw)
         }
+    }
+
+    /// 站在 `feet` 的人是不是挂在梯子上：贴着能爬的东西，脚下又没踩着地。
+    pub fn climbing_at(&self, feet: DVec3) -> bool {
+        let view = mw_player::WorldView::new(self.dim.streamer.world(), self.registry());
+        let cfg = &self.player().cfg;
+        let body = mw_player::Aabb::from_feet(feet, cfg.radius, cfg.height);
+        let below = mw_player::cell_at(feet - DVec3::Y * 0.1);
+        let ground = mw_player::VoxelView::solid_height(&view, below) > 0.;
+        !ground && mw_player::ladder_at(&view, &body)
     }
 
     /// 本机手里东西的键（如 `base:wooden_pickaxe`），宿主按它取模型。

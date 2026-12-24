@@ -108,6 +108,7 @@ fn run_entry_commands(id: &str, extra: &[&str]) -> (Vec<String>, Vec<String>) {
         crouching: false,
         prone: false,
         swinging: false,
+        hand: Default::default(),
     };
     let start = Instant::now();
     'known: loop {

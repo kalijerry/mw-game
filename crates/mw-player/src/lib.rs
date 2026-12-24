@@ -8,6 +8,7 @@ pub mod body;
 mod body_report;
 pub mod cell;
 mod climb;
+pub use climb::ladder_at;
 pub mod clock;
 pub mod collide;
 pub mod config;
