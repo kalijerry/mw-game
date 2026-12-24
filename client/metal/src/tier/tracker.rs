@@ -64,8 +64,12 @@ impl FrameGenTracker {
 
     pub(crate) fn set_mode(&mut self, mode: GenerationMode) {
         self.mode = mode;
-        if self.enabled && mode == GenerationMode::Paused {
-            self.state = GenerationState::Paused;
+        if self.enabled {
+            if mode == GenerationMode::Paused {
+                self.state = GenerationState::Paused;
+            } else if self.state == GenerationState::Paused {
+                self.state = GenerationState::Starting;
+            }
         }
     }
 

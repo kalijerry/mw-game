@@ -88,7 +88,6 @@ impl MetalFxEngine {
         self.render_size = render_size;
         self.output_size = output_size;
         self.mode = mode;
-        self.interpolate_enabled = interpolate_enabled;
 
         if size_changed || mode_changed {
             self.temporal = None;
@@ -129,9 +128,12 @@ impl MetalFxEngine {
 
         if size_changed || interp_changed {
             self.interpolator = None;
+            // 重建失败时保持 `interpolate_enabled = false`，确保后续同尺寸重试会重新创建。
+            self.interpolate_enabled = false;
             if interpolate_enabled {
                 let interp = NativeFrameInterpolator::new(device, render_size, output_size)?;
                 self.interpolator = Some(interp);
+                self.interpolate_enabled = true;
             }
         }
         Ok(())

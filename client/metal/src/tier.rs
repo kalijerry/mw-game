@@ -2,6 +2,7 @@
 
 mod tracker;
 
+#[cfg(target_os = "macos")]
 pub(crate) use self::tracker::FrameGenTracker;
 
 /// 原生 Metal 光影档位（与桌面端 `HostShaderTier` 一一对应）。

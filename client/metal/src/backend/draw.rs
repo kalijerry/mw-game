@@ -243,8 +243,20 @@ impl Backend {
         let output_size = self.surface.size();
         let render_size = compute_render_size(output_size, self.render_scale, self.upscale_mode);
         if self.targets.render_size != render_size || self.targets.output_size != output_size {
-            self.targets = Targets::new(&self.device.raw, render_size, output_size)?;
-            self.history.reset();
+            match Targets::new(&self.device.raw, render_size, output_size) {
+                Ok(targets) => {
+                    self.targets = targets;
+                    self.history.reset();
+                }
+                Err(err) => {
+                    if self.frame_interpolation {
+                        self.frame_interpolation = false;
+                        self.last_interpolated = false;
+                        self.framegen.set_problem(err.clone());
+                    }
+                    return Err(err);
+                }
+            }
         }
         if let Err(err) = self.metalfx.configure(
             &self.device.raw,
