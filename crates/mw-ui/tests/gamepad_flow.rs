@@ -120,7 +120,7 @@ fn gamepad_only_rebinds_a_pad_button_from_title_and_persists() {
 
     let mut list = DrawList::default();
     title.draw(&mut list);
-    assert!(find_text(&list, "手柄按键 · 常用").is_some());
+    assert!(find_text(&list, "手柄按键 · 走动").is_some());
 
     press_btn(&mut adapter, &mut stick, PadButton::DpadDown, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
