@@ -9,20 +9,20 @@ use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, Target};
 use crate::theme::*;
 use crate::tokens::{Breakpoint, Elevation, Radius, FONT_MICRO};
-use crate::widgets::{draw_button, panel, ButtonOptions, ButtonState, ButtonVariant};
+use crate::widgets::{draw_button, panel_with_skin, ButtonOptions, ButtonState, ButtonVariant};
 
 fn draw_wing_surface(out: &mut DrawList, r: Rect, title: &str) {
     let tokens = out.look.tokens();
     let classic = out.look == Look::Classic;
     if classic {
-        panel(out, r, title);
+        panel_with_skin(out, r, title, "panel_workbench");
         return;
     }
     let rad = Radius::R3.corners();
     if let Some(sh) = Elevation::E2.shadow(rad) {
         out.shadow(r, sh);
     }
-    out.skin("panel", r, |out| {
+    out.skin("panel_workbench", r, |out| {
         out.fill_rounded(r, rad, tokens.surface_base);
         out.highlight_edge(r, rad, tokens.border_highlight);
         out.frame_rounded(r, rad, tokens.border_default, 1.0);
@@ -54,7 +54,12 @@ impl InventoryScreen {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.bg_scrim,
         );
-        panel(out, l.window, &crate::i18n::tr(self.title));
+        panel_with_skin(
+            out,
+            l.window,
+            &crate::i18n::tr(self.title),
+            "panel_workbench",
+        );
         if let Some(r) = l.pack_box {
             if !l.compact_diet {
                 draw_wing_surface(out, r, &crate::i18n::tr("ui.inv.back"));
@@ -73,7 +78,9 @@ impl InventoryScreen {
                     } else {
                         format!("DEF {}", stats.defense)
                     };
-                    out.fill(sum, tokens.surface_recessed);
+                    out.skin("panel_inset", sum, |out| {
+                        out.fill(sum, tokens.surface_recessed);
+                    });
                     out.styled_text(
                         sum.x + sum.w * 0.5,
                         sum.y + 2.5,

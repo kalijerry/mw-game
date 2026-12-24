@@ -162,7 +162,10 @@ mod tests {
         assert_eq!(classify(&keys, "KeyM"), Input::Ignore);
         // 默认键之间不算撞键。
         for (action, ..) in CONSOLE_ACTIONS {
-            assert!(keys.keymap().conflicts(&action.id()).is_empty(), "{action:?}");
+            assert!(
+                keys.keymap().conflicts(&action.id()).is_empty(),
+                "{action:?}"
+            );
         }
     }
 
