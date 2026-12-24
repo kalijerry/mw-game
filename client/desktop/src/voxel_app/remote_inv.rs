@@ -92,6 +92,17 @@ impl RemoteInv {
 }
 
 impl Play {
+    /// 同一帧里换格又挖放时，选格要排在改动前面，不然服务端还按上一格的东西算。
+    pub(super) fn forward_remote_select(&mut self) {
+        let Some(session) = &self.net else { return };
+        let Some(cmd) = self.game.remote_select_cmd() else {
+            return;
+        };
+        if let Some(key) = session.send(mw_net_glue::session_cmd(cmd)) {
+            self.remote_inv.pending.insert(key);
+        }
+    }
+
     /// 每帧在界面处理完输入之后调用。
     pub(super) fn forward_remote_inventory(&mut self, dt: f32) {
         self.vui.set_online(self.net.is_some());

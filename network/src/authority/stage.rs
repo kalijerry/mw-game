@@ -6,6 +6,7 @@
 
 mod craft;
 mod ring;
+mod states;
 
 use super::service::AuthorityService;
 use super::state::{refresh_publications, AuthorityState, SimRequest};

@@ -46,6 +46,10 @@ impl Trial {
             out.push("/time freeze on".into());
             out.push(format!("/weather {}", view.weather));
         }
+        // 这两个场景要试吃东西，进场先饿一截。
+        if matches!(self.id, "crops" | "kitchen") {
+            out.push("/hunger".into());
+        }
         out
     }
 }

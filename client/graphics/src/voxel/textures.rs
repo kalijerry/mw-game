@@ -57,17 +57,38 @@ impl TileSet {
 /// Averages 2×2 blocks. Alpha is averaged too, so cut-out edges soften.
 pub fn downsample(src: &[u8], size: u32) -> Vec<u8> {
     let half = (size / 2).max(1);
-    let at = |x: u32, y: u32, c: usize| {
-        src[((y.min(size - 1) * size + x.min(size - 1)) * 4) as usize + c] as u32
-    };
-    (0..half * half * 4)
-        .map(|k| {
-            let (c, p) = ((k % 4) as usize, k / 4);
-            let (x, y) = (p % half * 2, p / half * 2);
-            ((at(x, y, c) + at(x + 1, y, c) + at(x, y + 1, c) + at(x + 1, y + 1, c) + 2) / 4) as u8
-        })
-        .collect()
+    let row = size as usize * 4;
+    let last = size as usize - 1;
+    let mut out = Vec::with_capacity((half * half * 4) as usize);
+    for y in 0..half as usize {
+        let top = &src[(2 * y).min(last) * row..][..row];
+        let bottom = &src[(2 * y + 1).min(last) * row..][..row];
+        for x in 0..half as usize {
+            let (a, b) = ((2 * x).min(last) * 4, (2 * x + 1).min(last) * 4);
+            out.extend((0..4).map(|c| {
+                let sum = u32::from(top[a + c]) + u32::from(top[b + c]);
+                let sum = sum + u32::from(bottom[a + c]) + u32::from(bottom[b + c]);
+                ((sum + 2) / 4) as u8
+            }));
+        }
+    }
+    out
 }
+
+/// 一张贴图从原图到一个像素的各级。
+fn chain(pixels: &[u8], size: u32) -> Vec<Vec<u8>> {
+    let mut levels = vec![pixels.to_vec()];
+    let mut side = size;
+    for _ in 0..size.ilog2() {
+        let next = downsample(&levels[levels.len() - 1], side);
+        side = (side / 2).max(1);
+        levels.push(next);
+    }
+    levels
+}
+
+/// 一次分头算多少张，再按顺序上传。太大时各级像素一起占的内存多。
+const BATCH: usize = 128;
 
 /// The colour pages and their sampler.
 pub struct TileArray {
@@ -111,38 +132,42 @@ impl TileArray {
             set.is_valid(),
             "tile set layers must be square RGBA of equal size"
         );
-        let mips = set.size.ilog2() + 1;
         let views = pages(&set.layers, per_page).map(|layers| {
             let texture = page(device, "tiles", set.size, layers.len());
-            for (layer, pixels) in layers.iter().enumerate() {
-                let (mut data, mut size) = (pixels.clone(), set.size);
-                for level in 0..mips {
-                    queue.write_texture(
-                        TexelCopyTextureInfo {
-                            texture: &texture,
-                            mip_level: level,
-                            origin: Origin3d {
-                                x: 0,
-                                y: 0,
-                                z: layer as u32,
+            for (n, batch) in layers.chunks(BATCH).enumerate() {
+                let chains = super::par::map(batch, |pixels| chain(pixels, set.size));
+                for (i, levels) in chains.iter().enumerate() {
+                    let layer = n * BATCH + i;
+                    let mut size = set.size;
+                    for (level, data) in levels.iter().enumerate() {
+                        queue.write_texture(
+                            TexelCopyTextureInfo {
+                                texture: &texture,
+                                mip_level: level as u32,
+                                origin: Origin3d {
+                                    x: 0,
+                                    y: 0,
+                                    z: layer as u32,
+                                },
+                                aspect: TextureAspect::All,
                             },
-                            aspect: TextureAspect::All,
-                        },
-                        &data,
-                        TexelCopyBufferLayout {
-                            offset: 0,
-                            bytes_per_row: Some(size * 4),
-                            rows_per_image: Some(size),
-                        },
-                        Extent3d {
-                            width: size,
-                            height: size,
-                            depth_or_array_layers: 1,
-                        },
-                    );
-                    data = downsample(&data, size);
-                    size = (size / 2).max(1);
+                            data,
+                            TexelCopyBufferLayout {
+                                offset: 0,
+                                bytes_per_row: Some(size * 4),
+                                rows_per_image: Some(size),
+                            },
+                            Extent3d {
+                                width: size,
+                                height: size,
+                                depth_or_array_layers: 1,
+                            },
+                        );
+                        size = (size / 2).max(1);
+                    }
                 }
+                // 和材质图一样逐批提交，中转内存不会攒到整个包那么大。
+                queue.submit([]);
             }
             array_view(&texture)
         });

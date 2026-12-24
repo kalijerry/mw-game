@@ -40,6 +40,18 @@
 - 服务端的各包宿主（`FarmServer` 等）继续存在，装配入口改为遍历注册表。两侧共用的世界读写抽象沿用各 `host` 里的 `Grid`、`Env` 一类接口。
 - 工厂线在服务端的接入，沿用服务端已有的“计划 → 模块集”入口：条目增加 `install(&mut ModuleSet)`，把现在单机 `production.rs` 里手写的模块列表挪过来。
 
+### 自定义服务端包（#4049）
+
+接口在 `crates/mw-packs/src/server.rs`：`ServerPack`、`PackWorld`、`Handled`。开服时把 `ServerPacks` 放进 `AuthorityConfig::server_packs`，单机进程内本地服用 `LocalHost::open_with_packs`。接线在 `network/src/authority/pack_wire/{content,view,hooks,actor_hooks}.rs`。
+
+- 内容（单格方块、物品与配方、生物种类）接在全部内置包之后，旧编号不变。生物种类名只能用 `base:` 命名空间（生物台账的限制），不能重名。
+- `on_use_block`（主手右键）和 `on_break_block` 在权限、领地、触达与视线核对之后调用，按清单依赖顺序问到第一个 `Consumed`。掉落、提示和生物移动只在有包答 `Consumed` 时生效；挖掘被接管时不产出默认掉落。
+- `on_attack_actor`（`Attack` 命令）和 `on_use_actor`（`TendAnimal`、`FeedHound` 命令）只在目标够得着、且眼睛到它身上没有方块遮挡时调用。内置生物和自定义生物都问；答 `Ignored` 走默认接线。挥击冷却和打敌怪同一节拍（装了战斗包时共用记录），冷却中直接拒绝，不问包。
+- `step` 每个固定步长、每个维度调一次，世界暂停时不调。各包分开结算：返回 `Err` 只记日志，丢掉这个包这一步记下的改动。步长里没有发起人和操作位置，掉落用 `drop_item_at`，提示用 `tell_player`。
+- 回调返回 `Err` 时整次操作拒绝，世界、背包和生物都不改；包自己的内部状态不回滚。
+- `PackWorld` 读方块、按编号或区块查活跃生物、改位姿（目标区块须已载入）、掉落、提示。第一版不开放生成生物和伤害玩家。
+- 尚未做：客户端没有自定义包的装配入口，不会对自定义生物发打和用的命令；物品也不能放置成包里的方块。
+
 ## 6. 迁移拆分（可并行）
 
 | 块 | 范围 | 依赖 |

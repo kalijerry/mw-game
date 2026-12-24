@@ -162,6 +162,7 @@ impl Play {
     }
 
     pub(super) fn forward_remote_edit(&mut self) {
+        self.forward_remote_select();
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

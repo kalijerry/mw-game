@@ -28,7 +28,9 @@ pub use world::{is_hosted, mark_hosted};
 use cheats::Switch;
 use mw_migrate::SaveLock;
 use mw_net::{LocalConfig, NetSession, PackRequirements};
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService, OWNER};
+use mw_network::authority::{
+    AuthorityConfig, AuthorityGrants, AuthorityService, ServerPacks, OWNER,
+};
 use mw_network::authority::{DEFAULT_SIM_DISTANCE, DEFAULT_VIEW};
 use mw_world::BlockPos;
 use std::path::{Path, PathBuf};
@@ -134,6 +136,11 @@ pub struct LocalHost {
 impl LocalHost {
     /// 锁住存档、开服并开始推进。存档已被占用时报错。
     pub fn open(cfg: HostConfig) -> Result<Self, String> {
+        Self::open_with_packs(cfg, ServerPacks::default())
+    }
+
+    /// 同 [`Self::open`]，本进程的服务端另外装配自定义玩法包。界面侧要能按同一份清单装配。
+    pub fn open_with_packs(cfg: HostConfig, packs: ServerPacks) -> Result<Self, String> {
         let lock = SaveLock::acquire(&cfg.dir).map_err(|e| e.to_string())?;
         // 旧布局没有整批提交，服务端也不往里存玩家，进去玩了会丢。
         if mw_migrate::needs_layout_upgrade(&cfg.dir).map_err(|e| format!("{e:?}"))? {
@@ -159,6 +166,7 @@ impl LocalHost {
             config.packs.retain(|m| ids.iter().any(|id| id == m.id));
         }
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
+        config.server_packs = packs;
         config.web = web::setup(cfg.web_port, &cfg.dir);
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)

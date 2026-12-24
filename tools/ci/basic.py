@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PR 的基本检查：只对改到的包和直接依赖它们的包做格式检查、clippy 和单元测试。
 
-用法：python3 -B tools/ci/basic.py 工作区 lint|test|test-ui [--base 提交] [--list | --all]
+用法：python3 -B tools/ci/basic.py 工作区 lint|test [--base 提交] [--list | --all]
 工作区是 root、client 或 network。--list 只打印要查的包；--all 编译整个工作区（给主干写缓存用）。
 集成测试、玩法、回放和联机整链不在这里，只在版本标签上跑。
 """
@@ -30,9 +30,6 @@ SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", 
 RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/")
 RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
                 "--test", "ingredient_sources", "--test", "magic_recipes"]
-
-# 桌面包的界面测试占它测试时间的大半，单独放一台机器（test-ui），test 那台跑其余的。
-UI = ("voxel_app::", "voxel_ui::")
 
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
@@ -117,9 +114,6 @@ def extra_checks(changed, known, names, workspace, step):
 
 def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
-    if step == "test-ui":
-        skips = [arg for name in SLOW for arg in ("--skip", name)]
-        return [["cargo", "test", "--locked", *HOT, *DESKTOP_HOT, "-p", "mw-desktop", "--lib", "--", *UI, *skips]]
     select = [arg for name in names for arg in ("-p", name)]
     if step == "lint":
         return [["cargo", "fmt", "--all", "--", "--check"],
@@ -132,8 +126,7 @@ def commands(step, names, known, root=ROOT):
         kinds.append("--bins")
     if not kinds:
         return []
-    elsewhere = UI if "mw-desktop" in names else ()
-    skips = [arg for name in (*SLOW, *elsewhere) for arg in ("--skip", name)]
+    skips = [arg for name in SLOW for arg in ("--skip", name)]
     hot = HOT + DESKTOP_HOT if "mw-desktop" in names else HOT
     return [["cargo", "test", "--locked", *hot, *select, *kinds, "--", *skips]]
 
@@ -141,14 +134,14 @@ def commands(step, names, known, root=ROOT):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("workspace", choices=FOLDERS)
-    parser.add_argument("step", choices=("lint", "test", "test-ui"), help="格式与 clippy、单元测试，或桌面界面测试")
+    parser.add_argument("step", choices=("lint", "test"), help="格式与 clippy，或单元测试")
     parser.add_argument("--base", default="HEAD^1", help="和哪个提交比（PR 的合并提交里第一个父提交是主干）")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--all", action="store_true")
     args = parser.parse_args(argv)
     folder = ROOT / FOLDERS[args.workspace]
-    if args.all and args.step != "test-ui":
+    if args.all:
         todo = [["cargo", "clippy", "--locked", "--workspace", "--all-targets"] if args.step == "lint"
                 else ["cargo", "test", "--locked", *HOT, "--workspace", "--lib", "--bins", "--no-run"]]
     else:
@@ -156,8 +149,6 @@ def main(argv=None):
                               capture_output=True, text=True, check=True).stdout.split()
         known = packages()
         names = affected(diff, known, args.workspace)
-        if args.step == "test-ui":
-            names = [name for name in names if name == "mw-desktop"]
         extra = extra_checks(diff, known, names, args.workspace, args.step)
         if args.list:
             print(" ".join(names or [name for name, _ in extra]))

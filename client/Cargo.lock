@@ -3742,6 +3742,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "glam 0.29.3",
+ "mw-factory-host",
  "mw-items",
  "mw-net-glue",
  "mw-network",

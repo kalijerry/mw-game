@@ -21,7 +21,7 @@ impl FactoryHost {
         time: (i64, u64),
         store: &mut DirStore,
     ) -> Result<Option<Self>> {
-        let tables = Tables::build(plan, &[])?;
+        let tables = Tables::build(plan, &[], &Default::default())?;
         Self::for_plan_ordered(plan, registry, time, &tables, store)
     }
 

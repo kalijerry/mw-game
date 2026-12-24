@@ -5,8 +5,8 @@ use crate::{apply_world, edit_cmd, Applied};
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
-    Aboard, CommandFailure, LocalConfig, NetSession, PlayerPose, PredictionId, RemoteChunkSource,
-    SessionEvent, SessionState,
+    Aboard, CommandFailure, LiftDir, LocalConfig, NetSession, PlayerPose, PredictionId,
+    RemoteChunkSource, SessionEvent, SessionState,
 };
 use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
@@ -240,6 +240,11 @@ impl Headless {
                 yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
                 pitch: d.pitch,
             }),
+            // 和桌面端一样报升降台的跨层方向，服务端据此认可跨层位移。
+            lift: game.lift_report().map(|up| match up {
+                true => LiftDir::Up,
+                false => LiftDir::Down,
+            }),
             ..Default::default()
         }));
         self.session.set_loaded_chunks(game.loaded_chunks());
@@ -249,6 +254,10 @@ impl Headless {
         // 机器在不在转由服务端说了算，到时间问一次。
         if let Some(cells) = game.motion_ask(mw_net::MAX_MOTIONS) {
             self.session.ask_motions(cells);
+        }
+        // 同一帧里换格又挖放时，选格要排在前面，不然服务端还按上一格的东西算。
+        if let Some(cmd) = game.remote_select_cmd() {
+            self.command_seen(cmd, None);
         }
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
@@ -261,8 +270,7 @@ impl Headless {
             self.machine_failed.remove(&pos);
             self.session.query_machine(pos);
         }
-        let mut cmds: Vec<RemoteCmd> = game.remote_select_cmd().into_iter().collect();
-        cmds.extend(game.remote_use_cmds());
+        let mut cmds: Vec<RemoteCmd> = game.remote_use_cmds();
         cmds.extend(game.remote_attack_cmd());
         cmds.extend(game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {

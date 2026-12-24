@@ -13,6 +13,8 @@ impl AuthorityState {
         let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
         Self {
+            custom: Default::default(),
+            custom_swings: Default::default(),
             chat: Default::default(),
             bells: Default::default(),
             campfires: Default::default(),

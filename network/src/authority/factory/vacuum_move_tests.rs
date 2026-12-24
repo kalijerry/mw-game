@@ -149,7 +149,7 @@ fn a_gather_wand_pulls_same_kind_drops_into_the_chest_once() {
     let all = PackPlan {
         ordered: mw_packs::builtin().manifests(),
     };
-    let (items, recipes) = pack_wire::catalog(&all, None, &[]).unwrap();
+    let (items, recipes) = pack_wire::catalog(&all, None, &[], &Default::default()).unwrap();
     st.chests = ChestHost::new(items.clone());
     st.players = Players::new(items, recipes);
     let (items, recipes) = pack_wire::build(&all).unwrap();

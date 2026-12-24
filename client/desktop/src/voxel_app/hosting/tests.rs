@@ -86,6 +86,12 @@ fn a_world_without_a_writable_folder_is_an_error() {
 /// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。
 #[cfg(feature = "trials")]
 fn entry_commands_land(id: &str) -> Vec<String> {
+    run_entry_commands(id, &[]).0
+}
+
+/// 进场指令之后再发 `extra`；返回失败的回话和每条成功回话的正文。
+#[cfg(feature = "trials")]
+fn run_entry_commands(id: &str, extra: &[&str]) -> (Vec<String>, Vec<String>) {
     let trial = mw_trials::find(id).unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("trials").join(id);
@@ -113,7 +119,9 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         assert!(start.elapsed() < Duration::from_secs(300), "位置没被确认");
         std::thread::sleep(Duration::from_millis(5));
     }
-    let lines = trial.commands();
+    let mut lines = trial.commands();
+    lines.extend(extra.iter().map(|l| (*l).to_owned()));
+    let mut said = Vec::new();
     for line in &lines {
         session.send_server_command(line.clone());
     }
@@ -124,7 +132,9 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         for event in session.poll_events() {
             match event {
                 SessionEvent::ServerCommandResult { ok, message, .. } => {
-                    if !ok {
+                    if ok {
+                        said.push(message);
+                    } else {
                         bad.push(format!("{}：{message}", lines[replies]));
                     }
                     replies += 1;
@@ -143,7 +153,7 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         std::thread::sleep(Duration::from_millis(5));
     }
     host.close(Some(session), None);
-    bad
+    (bad, said)
 }
 
 #[cfg(feature = "trials")]
@@ -152,5 +162,19 @@ fn trial_entry_commands_land_in_the_local_host() {
     // 一个景观机位（出生点泡在水里，进场还要传送），一个进场给物品的场景。
     for id in ["lantern_pond", "global_light"] {
         assert_eq!(entry_commands_land(id), Vec::<String>::new(), "{id}");
+    }
+}
+
+#[cfg(feature = "trials")]
+#[test]
+fn trials_that_serve_food_start_hungry() {
+    for id in ["crops", "kitchen"] {
+        let (bad, said) = run_entry_commands(id, &["/diet"]);
+        assert_eq!(bad, Vec::<String>::new(), "{id}");
+        // `/diet` 的回话以饱食和饱食上限开头。
+        let diet = said.last().unwrap().strip_prefix("/diet ").unwrap();
+        let mut numbers = diet.split(' ').map(|n| n.parse::<u32>().unwrap());
+        let (bar, max) = (numbers.next().unwrap(), numbers.next().unwrap());
+        assert!(bar < max, "{id} 饱食 {bar}/{max}");
     }
 }

@@ -4,6 +4,7 @@ use mw_items::{BookmarkStore, ItemRegistry};
 
 use super::actions::{draw_card_actions, draw_plus};
 use super::header::{nav_buttons, step_row, tabs};
+use super::layout::TAB;
 use super::layout::{layout, CardPlace};
 use super::names::{fluid_color, station_name};
 use super::{Card, Cell, Page};
@@ -135,6 +136,11 @@ pub(crate) fn draw(
     pointer: (f32, f32),
 ) {
     let l = layout(area, page);
+    // 页签行整行铺底：不铺的话背后窗口的标题会从页签边上露出半截。
+    window_surface(
+        out,
+        Rect::new(l.body.x, l.body.y - TAB, l.body.w, TAB + 4.0),
+    );
     tabs(out, reg, &l, page, pointer);
     window_surface(out, l.body);
     nav_buttons(out, &l, can_forward, pointer);
@@ -143,7 +149,11 @@ pub(crate) fn draw(
         out.text(
             at.x + at.w / 2.0,
             at.y + at.h / 2.0,
-            crate::i18n::tr("ui.recipe.none"),
+            crate::i18n::tr(if page.no_source {
+                "ui.recipe.no_source"
+            } else {
+                "ui.recipe.none"
+            }),
             TEXT_SIZE,
             TEXT,
             Align::Center,
