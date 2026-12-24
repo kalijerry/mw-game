@@ -118,6 +118,11 @@ impl Reel {
         }
     }
 
+    /// 记一帧：画面由调用方推进时用，动画时间照走。
+    pub(super) fn tick(&mut self) {
+        self.frames += 1;
+    }
+
     /// 推进一帧，返回大环有没有送来网格。
     pub(super) fn step(
         &mut self,
