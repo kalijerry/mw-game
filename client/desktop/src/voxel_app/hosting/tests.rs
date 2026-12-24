@@ -160,7 +160,7 @@ fn run_entry_commands(id: &str, extra: &[&str]) -> (Vec<String>, Vec<String>) {
 #[test]
 fn trial_entry_commands_land_in_the_local_host() {
     // 一个景观机位（出生点泡在水里，进场还要传送），一个进场给物品的场景。
-    for id in ["lantern_pond", "global_light"] {
+    for id in ["lantern_pond", "global_light", "wand"] {
         assert_eq!(entry_commands_land(id), Vec::<String>::new(), "{id}");
     }
 }
