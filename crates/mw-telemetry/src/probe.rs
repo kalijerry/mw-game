@@ -23,9 +23,9 @@ fn num(req: &Value, key: &str, default: u64) -> u64 {
     req.get(key).and_then(Value::as_u64).unwrap_or(default)
 }
 
-const BUILTIN_COMMANDS: [&str; 14] = [
+const BUILTIN_COMMANDS: [&str; 15] = [
     "ping", "info", "stats", "frames", "spans", "counters", "logs", "hitches", "threads",
-    "diagnose", "hotspots", "report", "trace", "tools",
+    "diagnose", "hotspots", "report", "trace", "tools", "diag",
 ];
 
 /// 执行一条内置请求，返回应答。纯函数式，便于单元测试。
@@ -106,6 +106,7 @@ pub fn handle_with(hub: &Telemetry, req: &Value, ext: Option<&dyn Extension>) ->
         "hotspots" => hotspots(hub, req),
         "report" => report(hub),
         "trace" => save_trace(&trace_dir(), &hub.system().extra),
+        "diag" => json!({"ok": true, "text": crate::snapshot_text::write(hub)}),
         "tools" => json!({"ok": true, "tools": ext.map_or_else(|| json!([]), Extension::tools)}),
         _ => {
             if let Some(reply) = ext.and_then(|e| e.handle(req)) {

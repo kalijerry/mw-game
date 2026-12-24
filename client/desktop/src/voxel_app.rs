@@ -25,6 +25,7 @@ mod flow;
 mod flow_pad;
 mod framegen;
 mod gamepad;
+mod global_keys;
 mod hand;
 mod hosting;
 mod input;

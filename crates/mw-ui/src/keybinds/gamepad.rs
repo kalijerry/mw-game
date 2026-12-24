@@ -128,6 +128,7 @@ fn action_id(action: Action) -> String {
         Action::HideHud => "hide_hud",
         Action::DebugInfo => "debug_info",
         Action::ProbePanel => "probe_panel",
+        Action::OpenDebugger => "open_debugger",
         Action::LookPanel => "look_panel",
         Action::Slot(n) => return format!("slot_{n}"),
         Action::Chat => "chat",

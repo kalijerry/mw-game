@@ -70,7 +70,7 @@ impl Settings {
                 | Field::BushyLeaves
                 | Field::LookPanel
                 | Field::AdvancedTips
-                | Field::DevProbe
+                | Field::DevTools
                 | Field::LocalHost
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
@@ -105,7 +105,7 @@ impl Settings {
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
-            Field::DevProbe => self.dev_probe = !self.dev_probe,
+            Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::LocalHost => self.solo_server = !self.solo_server,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
@@ -175,7 +175,7 @@ impl Settings {
             Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
-            Field::DevProbe => self.dev_probe as u8 as f32,
+            Field::DevTools => self.dev_tools as u8 as f32,
             Field::LocalHost => self.solo_server as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
             Field::SimThreads => thread_fraction(self.sim_threads),

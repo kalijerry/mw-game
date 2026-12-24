@@ -1,15 +1,16 @@
 //! 窗口与离屏出图。画面由客户端渲染库负责，这里不直接碰图形接口。
 
 use crate::state::State;
-use crate::{font, source, ui};
+use crate::{font, live, source, ui};
 use mw_graphics::{Renderer, UpscaleMethod};
 use mw_scene::scene::Frame;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
 use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowId};
 
 const SIZE: [u32; 2] = [1440, 900];
@@ -43,6 +44,9 @@ pub fn shot(mut state: State, path: &Path) -> Result<(), String> {
         size[1] = 1300;
     }
     let mut gpu = Renderer::offscreen(size, false)?;
+    if let Some(live) = &mut state.live {
+        live.update(live::fetch());
+    }
     let ctx = context();
     // 第一遍量尺寸，第二遍才是最终布局；字形贴图两遍都要交给渲染器。
     for file in [None, Some(path)] {
@@ -146,7 +150,54 @@ impl App {
     }
 }
 
-impl ApplicationHandler for App {
+/// 窗口事件之外的消息。
+enum Message {
+    /// 游戏里又按了一次 F9。
+    Focus,
+    /// 实时数据要到了（或没要到）。
+    Live(Result<String, String>),
+}
+
+/// 游戏经标准输入叫窗口到前台。手工启动时没人写，线程一直等着。
+fn listen(proxy: EventLoopProxy<Message>) {
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lines() {
+            let Ok(line) = line else { return };
+            if line == "focus" && proxy.send_event(Message::Focus).is_err() {
+                return;
+            }
+        }
+    });
+}
+
+/// 每秒要一份实时数据，窗口关了就停。
+fn poll(proxy: EventLoopProxy<Message>) {
+    std::thread::spawn(move || {
+        while proxy.send_event(Message::Live(live::fetch())).is_ok() {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    });
+}
+
+impl ApplicationHandler<Message> for App {
+    fn user_event(&mut self, _: &ActiveEventLoop, message: Message) {
+        let Some(open) = &self.open else { return };
+        match message {
+            Message::Focus => {
+                open.window.set_minimized(false);
+                open.window.focus_window();
+            }
+            Message::Live(got) => {
+                if let Some(live) = &mut self.state.live {
+                    live.update(got);
+                    if self.state.watching {
+                        open.window.request_redraw();
+                    }
+                }
+            }
+        }
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.open.is_none() {
             self.open = self.check(events, Open::new(events));
@@ -163,7 +214,13 @@ impl ApplicationHandler for App {
 
 pub fn window(mut state: State) -> Result<(), String> {
     state.files = source::recent();
-    let events = EventLoop::new().map_err(|e| e.to_string())?;
+    let events = EventLoop::<Message>::with_user_event()
+        .build()
+        .map_err(|e| e.to_string())?;
+    listen(events.create_proxy());
+    if state.live.is_some() {
+        poll(events.create_proxy());
+    }
     let mut app = App {
         state,
         open: None,

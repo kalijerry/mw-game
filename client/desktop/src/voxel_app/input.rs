@@ -61,13 +61,12 @@ impl Play {
             return;
         }
         let keys = &self.vui.ui.ui.settings.keys;
-        // 全屏切换任何时候都认，聊天框开着也一样。
-        if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
-            if down && !repeat {
-                self.toggle_fullscreen();
-            }
+        // 全屏和调试器任何时候都认，聊天框开着也一样。
+        let global = super::binds::translate(keys, raw, &chord, window);
+        if down && global.is_some_and(|k| self.global_key(k, !repeat)) {
             return;
         }
+        let keys = &self.vui.ui.ui.settings.keys;
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
             if !(self.preedit && is_edit_key(raw)) {
@@ -284,6 +283,7 @@ impl Play {
             Key::KeyP => self.open_palette(),
             Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
+            Key::F9 => self.open_debugger(),
             Key::F7 => self.toggle_look_panel(),
             // 在搜索框里打字时 C 只是一个字母。
             Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),

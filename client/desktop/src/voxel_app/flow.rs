@@ -14,13 +14,6 @@ fn mode_line(now: crate::survival::Mode) -> String {
 }
 
 impl Play {
-    /// F11：窗口与无边框全屏互换。
-    pub(super) fn toggle_fullscreen(&mut self) {
-        let full = self.window.fullscreen().is_some();
-        self.window
-            .set_fullscreen((!full).then_some(winit::window::Fullscreen::Borderless(None)));
-    }
-
     pub(super) fn on_focus(&mut self, focused: bool) {
         self.overlay.sfx.set_focused(focused);
         self.cursor_state.note_focus(focused);
