@@ -1,6 +1,6 @@
 //! 打开单个符号文件，按模块内偏移查源码位置。
 
-use object::read::{Object, ObjectSymbol};
+use object::read::{Object, ObjectSegment, ObjectSymbol};
 use pdb_addr2line::pdb::PDB;
 use std::fmt;
 use std::fs::File;
@@ -95,7 +95,7 @@ impl Symbols {
             return Ok(Symbols(Kind::Pdb(path.to_owned())));
         }
         let loader = addr2line::Loader::new(path).map_err(|e| unreadable(e.to_string()))?;
-        let base = loader.relative_address_base();
+        let base = image_base(path).map_err(unreadable)?;
         Ok(Symbols(Kind::Dwarf {
             path: path.to_owned(),
             loader: Box::new(loader),
@@ -136,6 +136,23 @@ impl Symbols {
                 .collect()),
         }
     }
+}
+
+/// 模块偏移 0 在这份文件里对应的地址。Mach-O 没有现成的字段，取 `__TEXT` 段的起点。
+fn image_base(path: &Path) -> Result<u64, String> {
+    let data = std::fs::read(path).map_err(|e| e.to_string())?;
+    let file = object::File::parse(&*data).map_err(|e| e.to_string())?;
+    Ok(base_of(&file))
+}
+
+/// 见 [`image_base`]。
+pub(crate) fn base_of(file: &object::File<'_>) -> u64 {
+    if file.format() != object::BinaryFormat::MachO {
+        return file.relative_address_base();
+    }
+    file.segments()
+        .find(|s| s.name() == Ok(Some("__TEXT")))
+        .map_or(0, |s| s.address())
 }
 
 fn resolve_dwarf(loader: &addr2line::Loader, address: u64) -> Vec<Location> {

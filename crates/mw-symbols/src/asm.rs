@@ -1,6 +1,7 @@
 //! 热点函数的反汇编：每条指令旁标采样占比和对应源码行。只支持 x86-64。
 
 use crate::dir::SymbolDir;
+use crate::file::base_of;
 use crate::hot::{lookup_offset, Hotspots};
 use crate::source::excerpt;
 use crate::text::{short_path, source_lines};
@@ -22,7 +23,7 @@ fn code(binary: &Path, start: u64, end: u64) -> Result<Vec<u8>, String> {
     if file.architecture() != object::Architecture::X86_64 {
         return Err("反汇编目前只支持 x86-64 的程序".into());
     }
-    let address = file.relative_address_base() + start;
+    let address = base_of(&file) + start;
     let size = end.saturating_sub(start).min(MAX_BYTES);
     file.sections()
         .find_map(|s| s.data_range(address, size).ok().flatten())
