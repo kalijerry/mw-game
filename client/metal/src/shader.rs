@@ -20,6 +20,8 @@ use crate::types::CompiledMsl;
 pub(crate) const SCENE_WGSL: &str = include_str!("shaders/scene.wgsl");
 /// WGSL 体素区块着色器源码。
 pub(crate) const VOXEL_WGSL: &str = include_str!("shaders/voxel.wgsl");
+/// WGSL 分层世界体素着色器源码（支持 `TileSet` 2D 纹理数组）。
+pub(crate) const WORLD_VOXEL_WGSL: &str = include_str!("shaders/world_voxel.wgsl");
 /// WGSL `egui` 界面着色器源码。
 pub(crate) const HUD_WGSL: &str = include_str!("shaders/hud.wgsl");
 /// WGSL 全屏解析着色器源码。

@@ -66,12 +66,12 @@ pub(crate) fn readback_rgba(
     for y in 0..height {
         let src_row = &raw[y * row_bytes..y * row_bytes + width * bpp];
         let dst_row = &mut out[y * width * 4..(y + 1) * width * 4];
-        convert_row(format, src_row, dst_row);
+        convert_row_to_rgba(format, src_row, dst_row);
     }
     Ok((width as u32, height as u32, out))
 }
 
-fn convert_row(format: MTLPixelFormat, src: &[u8], dst: &mut [u8]) {
+pub(crate) fn convert_row_to_rgba(format: MTLPixelFormat, src: &[u8], dst: &mut [u8]) {
     match format {
         MTLPixelFormat::BGRA8Unorm => {
             for (s, d) in src.chunks_exact(4).zip(dst.chunks_exact_mut(4)) {
