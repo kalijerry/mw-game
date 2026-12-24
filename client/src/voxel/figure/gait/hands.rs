@@ -31,8 +31,8 @@ impl State {
         }
         // 吃喝：右手送到嘴边，一下一下地动。
         let chew = (t * 17.).sin();
-        blend(&mut q.shoulder[1], 0.95 + 0.08 * chew, self.eat);
-        blend(&mut q.elbow[1], 1.75 + 0.1 * chew, self.eat);
+        blend(&mut q.shoulder[1], 0.55 + 0.08 * chew, self.eat);
+        blend(&mut q.elbow[1], 2.2 + 0.1 * chew, self.eat);
         blend(&mut q.spread[1], -0.32, self.eat);
     }
 }
