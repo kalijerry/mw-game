@@ -106,6 +106,7 @@ impl Overlay {
                             super::wp_ui::WpPending::CreateAtPlayer
                         });
                     }
+                    Key::Semicolon => self.cycle_waypoint_group(shift),
                     _ => {}
                 }
             }
@@ -128,6 +129,7 @@ impl Overlay {
                         self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtMapCenter);
                     }
                     Key::KeyU => self.open_waypoint_list(),
+                    Key::Semicolon => self.cycle_waypoint_group(shift),
                     _ => {}
                 }
             }
@@ -142,6 +144,7 @@ impl Overlay {
             Key::KeyM => self.map.open_at_player(),
             Key::KeyB => self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtPlayer),
             Key::KeyU => self.open_waypoint_list(),
+            Key::Semicolon => self.cycle_waypoint_group(shift),
             Key::KeyZ => self.mini.enlarged = true,
             Key::KeyI => self.mini.zoom(-1),
             Key::KeyO => self.mini.zoom(1),

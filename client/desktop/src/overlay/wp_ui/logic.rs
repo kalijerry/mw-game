@@ -15,11 +15,12 @@ pub(super) fn row_distance(item: &DimMark, current_dim: &str, player: (f64, f64)
     Some(dx.hypot(dz))
 }
 
-/// 按维度筛选、名称搜索与排序方式返回待展示的路标列表。
+/// 按维度筛选、分组筛选、名称搜索与排序方式返回待展示的路标列表。
 pub(super) fn filtered_sorted_marks(
     mut items: Vec<DimMark>,
     current_dim: &str,
     filter: &DimFilter,
+    group_filter: Option<&str>,
     search: &str,
     sort: SortBy,
     player: (f64, f64),
@@ -28,6 +29,9 @@ pub(super) fn filtered_sorted_marks(
         DimFilter::All => {}
         DimFilter::Current => items.retain(|d| d.dim == current_dim),
         DimFilter::Only(target) => items.retain(|d| d.dim == *target),
+    }
+    if let Some(target_group) = group_filter {
+        items.retain(|d| d.mark.group == target_group);
     }
     let q = search.trim().to_lowercase();
     if !q.is_empty() {
@@ -79,7 +83,7 @@ pub(super) fn next_free_name(items: &[DimMark], dim: &str) -> String {
 }
 
 /// 把维度标识转成简短展示标签；未知维度原样显示。
-pub(super) fn dim_label(dim: &str) -> String {
+pub(in crate::overlay) fn dim_label(dim: &str) -> String {
     match dim {
         "base-overworld" | "base:overworld" => tr("desk.wp.dim_overworld"),
         "base-nether" | "base:nether" => tr("desk.wp.dim_nether"),
@@ -104,6 +108,7 @@ mod tests {
                 color,
                 death: false,
                 global: true,
+                group: String::new(),
             },
         }
     }
@@ -120,6 +125,7 @@ mod tests {
                 items.clone(),
                 "base-overworld",
                 &DimFilter::All,
+                None,
                 "",
                 sort,
                 (0.0, 0.0),
@@ -146,6 +152,7 @@ mod tests {
                 items.clone(),
                 "base-overworld",
                 &DimFilter::Current,
+                None,
                 "",
                 SortBy::Id,
                 (0.0, 0.0)
@@ -158,6 +165,7 @@ mod tests {
                 items.clone(),
                 "base-overworld",
                 &DimFilter::Only("base-nether".into()),
+                None,
                 "堡",
                 SortBy::Id,
                 (0.0, 0.0)

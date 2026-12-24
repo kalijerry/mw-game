@@ -20,6 +20,8 @@ pub struct Mark {
     pub death: bool,
     /// 是否全局路标（为真始终可见；为假为局部路标，受渲染距离限制）。
     pub global: bool,
+    /// 所属分组名；空串表示未分组。
+    pub group: String,
 }
 
 /// 带所属维度的路标条目（用于跨维度管理列表）。
@@ -44,6 +46,7 @@ fn to_mark(e: Entry<'_>) -> Mark {
             .map_or(7, |i| i as u8),
         death: e.meta.death,
         global: e.meta.global,
+        group: e.meta.group.clone(),
     }
 }
 
@@ -77,6 +80,20 @@ impl PlayerView {
             .all_entries(self.player)
             .into_iter()
             .map(|e| e.meta.dim.clone())
+            .collect();
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// 全部非空路标分组名，升序去重。
+    pub fn groups(&self) -> Vec<String> {
+        let mut out: Vec<String> = self
+            .snap
+            .all_entries(self.player)
+            .into_iter()
+            .map(|e| e.meta.group.clone())
+            .filter(|g| !g.is_empty())
             .collect();
         out.sort();
         out.dedup();
@@ -194,6 +211,23 @@ impl PlayerView {
             dim,
             format!("global_name {} {}", u8::from(global), norm(name)),
         )
+    }
+
+    /// 设置当前维度指定路标的分组（空串或 `"-"` 表示清除分组）。
+    pub fn set_group(&mut self, name: &str, group: &str) -> Result<(), String> {
+        let dim = self.dim.clone();
+        self.set_group_in(&dim, name, group)
+    }
+
+    /// 在指定维度设置路标分组（空串或 `"-"` 表示清除分组）。
+    pub fn set_group_in(&mut self, dim: &str, name: &str, group: &str) -> Result<(), String> {
+        let trimmed = group.trim();
+        let token = if trimmed.is_empty() || trimmed == "-" {
+            "-"
+        } else {
+            trimmed
+        };
+        self.change_in(dim, format!("group_name {token} {}", norm(name)))
     }
 }
 

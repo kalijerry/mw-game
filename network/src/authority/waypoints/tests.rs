@@ -1,5 +1,6 @@
 use super::*;
 use mw_runtime::MemoryStore;
+use mw_session::PlayerId;
 
 fn server() -> WaypointsServer {
     open(&mut MemoryStore::default()).unwrap().unwrap()
@@ -210,4 +211,45 @@ fn death_history_preference_and_adopt_remote_round_trip() {
         w.record_death(2, MAIN, [i as f32, 64.0, 0.0]);
     }
     assert_eq!(w.state.entries(2, MAIN).len(), 3);
+}
+
+#[test]
+fn group_commands_round_trip_cross_dimension_and_survive_adopt_remote() {
+    use crate::authority::srv_cmd::ServerCommand;
+    use mw_mod_waypoints::PlayerView;
+
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether group_name 探索 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether group_name 探索 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether group_name 探索 堡垒")
+        .unwrap();
+    assert_eq!(w.state.entries(1, "base:nether")[0].meta.group, "探索");
+
+    let book = w.book_of(1, None);
+    let mut view = PlayerView::new(1, "base-overworld", false);
+    view.adopt_remote(&book).unwrap();
+    assert_eq!(view.groups(), ["探索"]);
+    assert_eq!(view.all_marks()[0].mark.group, "探索");
+
+    // 清除分组并同步回服务端。
+    view.set_group_in("base-nether", "堡垒", "").unwrap();
+    let outbox = view.take_outbox();
+    assert_eq!(outbox, ["/waypoint @base-nether group_name - 堡垒"]);
+    w.run((1, MAIN, None), "@base-nether group_name - 堡垒")
+        .unwrap();
+    assert!(w.state.entries(1, "base:nether")[0].meta.group.is_empty());
+
+    // 非法分组被拒绝。
+    assert!(w
+        .run(
+            (1, MAIN, None),
+            &format!("@base-nether group_name {} 堡垒", "组".repeat(17))
+        )
+        .is_err());
+    assert!(ServerCommand::parse("/waypoint group 1 基地").is_ok());
 }

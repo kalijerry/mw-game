@@ -5,13 +5,14 @@ use super::{WpAct, WpView};
 use crate::overlay::map_waypoints::mark_color;
 use crate::overlay::theme_bridge::{mono_font, HudPalette};
 use egui::{Color32, FontId, Sense, Stroke, Ui};
-use mw_mod_waypoints::{DimMark, NAME_MAX};
+use mw_mod_waypoints::{DimMark, GROUP_MAX, NAME_MAX};
 use mw_ui::i18n::tr;
 
 pub(super) fn draw_row(
     ui: &mut Ui,
     st: &mut WpView,
     item: &DimMark,
+    groups: &[String],
     cur_dim: &str,
     player: (f64, f64),
     pal: &HudPalette,
@@ -22,6 +23,10 @@ pub(super) fn draw_row(
     let editing_this = matches!(
         &st.editing,
         Some((d, old, _)) if d == &item.dim && old == &item.mark.name
+    );
+    let group_editing_this = matches!(
+        &st.group_editing,
+        Some((d, name, _)) if d == &item.dim && name == &item.mark.name
     );
     ui.horizontal(|ui| {
         if ui.checkbox(&mut checked, "").changed() {
@@ -108,6 +113,13 @@ pub(super) fn draw_row(
                 global: !item.mark.global,
             });
         }
+        if !item.mark.group.is_empty() {
+            ui.label(
+                egui::RichText::new(format!("#{}", item.mark.group))
+                    .font(FontId::proportional(10.5))
+                    .color(pal.accent),
+            );
+        }
         ui.label(
             egui::RichText::new(format!("[{}]", dim_label(&item.dim)))
                 .font(FontId::proportional(11.0))
@@ -137,6 +149,23 @@ pub(super) fn draw_row(
                     on: !item.mark.enabled,
                 });
             }
+            if ui.small_button(tr("desk.wp.share_btn")).clicked() {
+                acts.push(WpAct::RequestShare {
+                    dim: item.dim.clone(),
+                    name: item.mark.name.clone(),
+                });
+            }
+            if ui.small_button(tr("desk.wp.group_btn")).clicked() {
+                st.group_editing = if group_editing_this {
+                    None
+                } else {
+                    Some((
+                        item.dim.clone(),
+                        item.mark.name.clone(),
+                        item.mark.group.clone(),
+                    ))
+                };
+            }
             if !editing_this && ui.small_button(tr("desk.map.menu_rename")).clicked() {
                 st.editing = Some((
                     item.dim.clone(),
@@ -156,6 +185,53 @@ pub(super) fn draw_row(
             }
         });
     });
+    if group_editing_this {
+        let mut cancel_group = false;
+        if let Some((_, _, draft)) = st.group_editing.as_mut() {
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(24.0);
+                let field = ui.add(
+                    egui::TextEdit::singleline(draft)
+                        .char_limit(GROUP_MAX)
+                        .hint_text(tr("desk.wp.group_hint"))
+                        .desired_width(120.0),
+                );
+                if !field.has_focus() && !field.lost_focus() {
+                    field.request_focus();
+                }
+                let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if ui.small_button(tr("desk.wp.group_apply")).clicked() || enter {
+                    acts.push(WpAct::SetGroup {
+                        dim: item.dim.clone(),
+                        name: item.mark.name.clone(),
+                        group: draft.clone(),
+                    });
+                }
+                if ui.small_button(tr("desk.wp.group_clear")).clicked() {
+                    acts.push(WpAct::SetGroup {
+                        dim: item.dim.clone(),
+                        name: item.mark.name.clone(),
+                        group: String::new(),
+                    });
+                }
+                for g in groups {
+                    if ui.small_button(g).clicked() {
+                        acts.push(WpAct::SetGroup {
+                            dim: item.dim.clone(),
+                            name: item.mark.name.clone(),
+                            group: g.clone(),
+                        });
+                    }
+                }
+                if ui.small_button(tr("desk.wp.cancel")).clicked() {
+                    cancel_group = true;
+                }
+            });
+        }
+        if cancel_group {
+            st.group_editing = None;
+        }
+    }
     if st.color_row.as_ref() == Some(&key) {
         ui.horizontal(|ui| {
             ui.add_space(24.0);

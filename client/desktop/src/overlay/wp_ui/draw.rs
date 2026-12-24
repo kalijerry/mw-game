@@ -1,6 +1,9 @@
 //! 路标管理列表（U 键）的绘制：顶栏、筛选、排序、批量操作栏与滚动列表。单行在 `row.rs`。
 
 use super::logic::{dim_label, filtered_sorted_marks};
+use super::panels::{
+    draw_batch_group_bar, draw_group_filter_bar, draw_share_confirm, draw_shared_inbox,
+};
 use super::row::draw_row;
 use super::{DimFilter, SortBy, WpAct, WpPanel, WpView};
 use crate::overlay::map_waypoints::mark_color;
@@ -29,9 +32,13 @@ impl Overlay {
         let h = LIST_H.min((screen.height() - 40.0).max(240.0));
         let all = self.waypoints.all_marks();
         let dims = self.waypoints.dims();
+        let groups = self.waypoints.groups();
         let cur_dim = self.waypoints.dim().to_owned();
         let total = all.len();
         let visible_total = all.iter().filter(|d| d.mark.enabled).count();
+        let mut group_filter = self.map.group_filter.clone();
+        let shared_inbox = &self.wp_ui.shared_inbox;
+        let privacy = self.privacy;
         let mut acts = Vec::new();
 
         let area = Area::new(Id::new("mw-wp-list"))
@@ -52,6 +59,7 @@ impl Overlay {
                             all,
                             &cur_dim,
                             &st.dim_filter,
+                            group_filter.as_deref(),
                             &st.search,
                             st.sort,
                             player,
@@ -82,6 +90,13 @@ impl Overlay {
                                     }
                                     if ui.button(tr("desk.wp.new_btn")).clicked() {
                                         acts.push(WpAct::OpenCreate);
+                                    }
+                                    let inbox_label = tr_args(
+                                        "desk.wp.shared_inbox_btn",
+                                        &[("n", &shared_inbox.len().to_string())],
+                                    );
+                                    if ui.selectable_label(st.shared_open, inbox_label).clicked() {
+                                        st.shared_open = !st.shared_open;
                                     }
                                     let mut keep_hist = self.keep_death_history;
                                     if ui
@@ -118,6 +133,7 @@ impl Overlay {
                             );
                             st.search_focused = search.has_focus();
                         });
+                        draw_group_filter_bar(ui, &groups, &mut group_filter);
                         ui.horizontal(|ui| {
                             ui.label(
                                 egui::RichText::new(tr("desk.wp.sort_label"))
@@ -167,7 +183,15 @@ impl Overlay {
                             );
                         });
                         if !st.picked.is_empty() {
-                            draw_batch_bar(ui, &mut st, pal, &mut acts);
+                            draw_batch_bar(ui, &mut st, &groups, pal, &mut acts);
+                        } else {
+                            st.batch_group_focused = false;
+                        }
+                        if st.share_confirm.is_some() {
+                            draw_share_confirm(ui, &st, pal, &mut acts);
+                        }
+                        if st.shared_open {
+                            draw_shared_inbox(ui, shared_inbox, privacy, pal, &mut acts);
                         }
                         ui.separator();
                         if items.is_empty() {
@@ -179,20 +203,32 @@ impl Overlay {
                             });
                             return;
                         }
-                        let row_h = (h - 165.0).max(120.0);
+                        let row_h = (h - 190.0).max(120.0);
                         ScrollArea::vertical().max_height(row_h).show(ui, |ui| {
                             for item in &items {
-                                draw_row(ui, &mut st, item, &cur_dim, player, pal, &mut acts);
+                                draw_row(
+                                    ui, &mut st, item, &groups, &cur_dim, player, pal, &mut acts,
+                                );
                             }
                         });
                     });
             });
         self.wp_ui.rect.set(Some(area.response.rect));
         self.wp_ui.acts.borrow_mut().append(&mut acts);
+        if group_filter != self.map.group_filter {
+            // 绘制阶段只借用 `&Overlay`；通过内部动作或直接同步不可行，故用 Cell/待处理队列。
+            *self.wp_ui.pending_group_filter.borrow_mut() = Some(group_filter);
+        }
     }
 }
 
-fn draw_batch_bar(ui: &mut egui::Ui, st: &mut WpView, pal: &HudPalette, acts: &mut Vec<WpAct>) {
+fn draw_batch_bar(
+    ui: &mut egui::Ui,
+    st: &mut WpView,
+    groups: &[String],
+    pal: &HudPalette,
+    acts: &mut Vec<WpAct>,
+) {
     let picked: Vec<(String, String)> = st.picked.iter().cloned().collect();
     ui.horizontal_wrapped(|ui| {
         ui.label(
@@ -214,6 +250,9 @@ fn draw_batch_bar(ui: &mut egui::Ui, st: &mut WpView, pal: &HudPalette, acts: &m
         if ui.button(tr("desk.wp.batch_local")).clicked() {
             acts.push(WpAct::BatchGlobal(picked.clone(), false));
         }
+        if ui.button(tr("desk.wp.batch_group")).clicked() {
+            st.batch_group_open = !st.batch_group_open;
+        }
         if ui.button(tr("desk.wp.batch_color")).clicked() {
             st.batch_color_open = !st.batch_color_open;
         }
@@ -228,7 +267,12 @@ fn draw_batch_bar(ui: &mut egui::Ui, st: &mut WpView, pal: &HudPalette, acts: &m
             }
         }
         if ui.button(tr("desk.map.waypoint_del")).clicked() {
-            acts.push(WpAct::Delete(picked));
+            acts.push(WpAct::Delete(picked.clone()));
         }
     });
+    if st.batch_group_open {
+        draw_batch_group_bar(ui, st, groups, &picked, acts);
+    } else {
+        st.batch_group_focused = false;
+    }
 }

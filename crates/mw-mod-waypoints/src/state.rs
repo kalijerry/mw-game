@@ -4,16 +4,18 @@
 //! 缺省为 [`DEFAULT_DIM`]。同名覆盖、名称重复、死亡点保留个数都按维度分开算。
 //! - `add x y z 名称…`：新增，同维度同名（不分大小写）则覆盖，返回新编号的小端四字节。
 //! - `remove 编号`、`remove_name 名称…`：删除。
-//! - `beam|team|enable|global 编号 0|1`：光柱、队伍可见、启用、全局（0 为局部，受渲染距离限制）。`color 编号 0..7`、`icon 编号 n`。
+//! - `beam|team|enable|global 编号 0|1`：光柱、队伍可见、启用、全局（0 为局部，受渲染距离限制）。`color 编号 0..7`、`icon 编号 n`、`group 编号 分组名|-`。
 //! - `select 编号`：选作指南针目标（0 取消）。
-//! - `color_name 颜色 名称…`、`enable_name 0|1 名称…`、`global_name 0|1 名称…`、`rename_name 旧名词数 旧名… 新名…`：按名字改，
+//! - `color_name 颜色 名称…`、`enable_name 0|1 名称…`、`global_name 0|1 名称…`、`group_name 分组名|- 名称…`、`rename_name 旧名词数 旧名… 新名…`：按名字改，
 //!   联机客户端用（新建的路标在服务端回话前编号可能对不上）。改名不许撞同维度的别的路标。
 //! - `death x y z`：记死亡点，每维度只留最近 [`DEATH_KEEP`] 个；`death_hist x y z 0|1` 先把旧死亡点转普通路标（`1` 保留历史，`0` 仅留最近 [`DEATH_KEEP`] 个）；`clear_deaths` 清掉并返回个数。
 //! - `home x y z`、`home_clear`：个人家的回退存储（个人家归领地域时不用）。
 
 mod named;
 
-use crate::{store, BOOK_MAX, DEATH_KEEP, DEATH_PREFIX, DEFAULT_DIM, DIM_MAX, HOME_MAX, NAME_MAX};
+use crate::{
+    store, BOOK_MAX, DEATH_KEEP, DEATH_PREFIX, DEFAULT_DIM, DIM_MAX, GROUP_MAX, HOME_MAX, NAME_MAX,
+};
 use mw_items::tools_map_waypoints::{Pos, WaypointBook};
 use mw_items::tools_map_waypoints_later::WpColor;
 use std::collections::BTreeMap;
@@ -34,6 +36,8 @@ pub struct Meta {
     pub death: bool,
     /// 是否全局路标（为真始终可见；为假为局部路标，受渲染距离限制）。
     pub global: bool,
+    /// 所属分组名；空串表示未分组。
+    pub group: String,
 }
 
 impl Meta {
@@ -45,6 +49,7 @@ impl Meta {
             icon: 0,
             death,
             global: true,
+            group: String::new(),
         }
     }
 }
@@ -84,6 +89,28 @@ fn clean(words: &[&str]) -> Option<String> {
         .collect();
     let name = name.trim().to_string();
     (!name.is_empty()).then_some(name)
+}
+
+pub(crate) fn dim_ok(dim: &str) -> bool {
+    !dim.is_empty() && dim.chars().count() <= DIM_MAX && !dim.contains(char::is_whitespace)
+}
+
+pub(crate) fn group_ok(group: &str) -> bool {
+    !group.is_empty()
+        && group != "-"
+        && group.chars().count() <= GROUP_MAX
+        && !group.contains(char::is_whitespace)
+        && !group.chars().any(char::is_control)
+}
+
+pub(crate) fn clean_group(raw: &str) -> Result<String, String> {
+    if raw == "-" || raw.is_empty() {
+        return Ok(String::new());
+    }
+    if !group_ok(raw) {
+        return Err("路标分组无效".into());
+    }
+    Ok(raw.to_owned())
 }
 
 pub(crate) fn same(a: &str, b: &str) -> bool {

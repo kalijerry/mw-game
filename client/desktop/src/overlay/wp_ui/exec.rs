@@ -38,7 +38,12 @@ impl Overlay {
             let back = matches!(self.wp_ui.view.get_mut().panel, WpPanel::List);
             self.open_waypoint_create_at(pos, dim, back);
         }
-        let mut out = WpOutcome::default();
+        let mut out = WpOutcome {
+            note: self.wp_ui.pending_note.borrow_mut().take(),
+        };
+        if let Some(filter) = self.wp_ui.pending_group_filter.borrow_mut().take() {
+            self.map.group_filter = filter;
+        }
         let acts = std::mem::take(self.wp_ui.acts.get_mut());
         for act in acts {
             self.exec_wp_act(act, info, &mut out);
@@ -136,6 +141,49 @@ impl Overlay {
                 self.wp_ui.view.get_mut().batch_color_open = false;
                 out.note = Some(tr_args("desk.wp.batch_colored", &[("n", &n.to_string())]));
             }
+            WpAct::SetGroup { dim, name, group } => {
+                match crate::overlay::wp_share::normalize_group_input(&group)
+                    .and_then(|g| self.waypoints.set_group_in(&dim, &name, &g))
+                {
+                    Ok(()) => self.wp_ui.view.get_mut().group_editing = None,
+                    Err(e) => out.note = Some(e),
+                }
+            }
+            WpAct::BatchGroup(items, group) => {
+                match crate::overlay::wp_share::normalize_group_input(&group) {
+                    Ok(g) => {
+                        let n = items
+                            .iter()
+                            .filter(|(d, name)| self.waypoints.set_group_in(d, name, &g).is_ok())
+                            .count();
+                        let v = self.wp_ui.view.get_mut();
+                        v.batch_group_open = false;
+                        v.batch_group_focused = false;
+                        out.note = Some(tr_args("desk.wp.batch_grouped", &[("n", &n.to_string())]));
+                    }
+                    Err(e) => out.note = Some(e),
+                }
+            }
+            WpAct::RequestShare { dim, name } => {
+                out.note = self.request_share_waypoint(&dim, &name);
+            }
+            WpAct::ConfirmShare { dim, name } => {
+                self.wp_ui.view.get_mut().share_confirm = None;
+                out.note = match self.send_share_waypoint(&dim, &name) {
+                    Ok(msg) | Err(msg) => Some(msg),
+                };
+            }
+            WpAct::CancelShare => {
+                self.wp_ui.view.get_mut().share_confirm = None;
+            }
+            WpAct::AcceptShared(idx) => {
+                out.note = match self.accept_shared_waypoint(idx) {
+                    Ok(msg) | Err(msg) => Some(msg),
+                };
+            }
+            WpAct::DismissShared(idx) => {
+                self.dismiss_shared_waypoint(idx);
+            }
             WpAct::Focus { dim, pos } => {
                 if dim == self.waypoints.dim() {
                     self.close_wp_ui();
@@ -156,12 +204,27 @@ impl Overlay {
             self.wp_ui.view.get_mut().panel = WpPanel::Create(draft);
             return;
         }
+        let group = match crate::overlay::wp_share::normalize_group_input(&draft.group) {
+            Ok(g) => g,
+            Err(e) => {
+                draft.error = Some(e);
+                self.wp_ui.view.get_mut().panel = WpPanel::Create(draft);
+                return;
+            }
+        };
         match self
             .waypoints
             .add_with(&draft.dim, &name, draft.pos, draft.color, draft.enabled)
             .and_then(|()| {
                 if !draft.global {
                     self.waypoints.set_global_in(&draft.dim, &name, false)
+                } else {
+                    Ok(())
+                }
+            })
+            .and_then(|()| {
+                if !group.is_empty() {
+                    self.waypoints.set_group_in(&draft.dim, &name, &group)
                 } else {
                     Ok(())
                 }
