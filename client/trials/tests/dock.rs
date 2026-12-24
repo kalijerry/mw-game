@@ -1,10 +1,12 @@
 //! 试玩场景里的卡车：直着开到站台边刹住，两个对接口各送各的。
 
-use mw_play::VoxelGame;
+use mw_factory_host::TankWindow;
+use mw_net_glue::Stepper;
+use mw_network::authority::Scene;
+use mw_play::{LockWindow, RemoteCmd};
 use mw_player::FrameInput;
-use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::{coord, BlockPos, BlockRegistry};
+use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use mw_worldgen::FLAT_SURFACE;
 use std::time::Duration;
 
@@ -18,18 +20,28 @@ fn at([x, y, z]: [i32; 3]) -> BlockPos {
     BlockPos::new(coord(x), coord(FLAT_SURFACE as i32 + y), coord(z))
 }
 
-fn run(game: &mut VoxelGame, keys: &FrameInput, frames: u32) {
-    for _ in 0..frames {
-        game.frame(keys, 1.0 / 60.0);
-        std::thread::sleep(Duration::from_millis(3));
+fn cell(p: BlockPos) -> [Coord; 3] {
+    [p.x, p.y, p.z]
+}
+
+/// 走一拍，过真的 50 毫秒。
+fn beat(b: &mut Stepper, input: &FrameInput) {
+    b.frame(*input);
+    b.net.tick().unwrap();
+    std::thread::sleep(Duration::from_millis(50));
+}
+
+fn run(b: &mut Stepper, input: &FrameInput, beats: u32) {
+    for _ in 0..beats {
+        beat(b, input);
     }
 }
 
-fn count(game: &mut VoxelGame, at: BlockPos, item: &str) -> u32 {
-    let item = game.items().id(item).unwrap().0;
-    let chest = game.chest_at(at).expect("对接口");
-    let n = chest.read().unwrap().count_of(item);
-    n
+/// 服务端对接口里 `item` 的件数。
+fn count(b: &Stepper, at: BlockPos, item: &str) -> u32 {
+    let (p, item) = (cell(at), item.to_owned());
+    let count = move |s: &mut Scene<'_>| s.count(p, &item).unwrap();
+    b.net.stage(count).unwrap()
 }
 
 #[test]
@@ -42,23 +54,33 @@ fn the_truck_trades_cargo_at_the_station() {
         threads: 4,
         ..StreamConfig::default()
     };
-    let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    mw_showcase::ctx::goto(&mut game, at([18, 8, -20])).unwrap();
-    run(&mut game, &FrameInput::default(), 150);
-    let seat = game.block(at(CORE)).and_then(|b| game.registry().def(b));
+    let mut b = Stepper::open(&dir, cfg).unwrap();
+    let [x, y, z] = cell(at([18, 8, -20]));
+    b.command(format!("/tp {x} {y} {z}"), |b| {
+        b.game.block(at([18, 8, -20])).is_some()
+    })
+    .unwrap();
+    run(&mut b, &FrameInput::default(), 150);
+    let seat = b.game.block(at(CORE)).and_then(|id| b.game.registry().def(id));
     assert!(seat.is_some_and(|d| d.name.starts_with("base:vehicle_core")));
-    let key = game.launch_vehicle(at(CORE)).unwrap();
-    let from = game.vehicle_pose(key).unwrap().at;
+
+    let core = cell(at(CORE));
+    let key = b.net.command(RemoteCmd::Vehicle { op: 0, id: 0, pos: core }).unwrap();
+    b.settle().unwrap();
+    b.net.outcomes.remove(&key).expect("有回话").expect("出发");
+    b.until("车出现了", |b| b.game.vehicles().len() == 1).unwrap();
+    let key = b.game.vehicles()[0];
+    let from = b.game.vehicle_pose(key).unwrap().at;
 
     let mut go = FrameInput::default();
     go.movement.forward = 1.0;
     let mut brake = FrameInput::default();
     brake.movement.jump = true;
-    let ahead = |g: &VoxelGame| from[2] - g.vehicle_pose(key).unwrap().at[2];
+    let ahead = |b: &Stepper| from[2] - b.game.vehicle_pose(key).unwrap().at[2];
     // 慢慢开，快到了就刹车，停下还差得远再往前挪。
-    for _ in 0..60 * 40 {
-        let pose = game.vehicle_pose(key).unwrap();
-        let left = 30.0 - ahead(&game);
+    for _ in 0..800 {
+        let pose = b.game.vehicle_pose(key).unwrap();
+        let left = 30.0 - ahead(&b);
         if left < 1.0 && pose.velocity[2].abs() < 0.1 {
             break;
         }
@@ -67,15 +89,17 @@ fn the_truck_trades_cargo_at_the_station() {
         } else {
             &brake
         };
-        run(&mut game, keys, 1);
+        beat(&mut b, keys);
     }
-    let gone = ahead(&game);
+    let gone = ahead(&b);
     assert!((gone - 30.0).abs() < 1.5, "没停在站台边：开了 {gone:.1} 格");
-    run(&mut game, &brake, 60 * 8);
-    assert_eq!(count(&mut game, at(SHED_IN), "cobble"), 256, "没有卸货");
-    assert_eq!(count(&mut game, at(SHED_OUT), "coal"), 0, "没有装车");
-    let tank = game.tank_at(at(SPOUT)).expect("供液口");
-    assert_eq!(tank.read().unwrap().amount(), 0, "没有加水");
-    drop(game);
+    run(&mut b, &brake, 160);
+    assert_eq!(count(&b, at(SHED_IN), "cobble"), 256, "没有卸货");
+    assert_eq!(count(&b, at(SHED_OUT), "coal"), 0, "没有装车");
+    let data = b.machine(at(SPOUT)).unwrap().expect("供液口");
+    let (_, inner) = LockWindow::window(&data).unwrap();
+    let tank = TankWindow::decode(inner).unwrap();
+    assert_eq!(tank.total(), 0, "没有加水");
+    drop(b);
     std::fs::remove_dir_all(&dir).unwrap();
 }
