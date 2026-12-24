@@ -4,21 +4,9 @@
 //! 不触发网格重建、光照重算或方块变更事件；未达阈值计时表仅存会话内存。
 
 use crate::game::VoxelGame;
-use crate::saving::Saving;
 use mw_save::DirStore;
-use mw_world::dwell::{decode_threshold_ms, encode_threshold_ms, RECORD_KEY};
-use mw_world::{BlockPos, ChunkPos, Coord, DEFAULT_DWELL_MS};
-
-/// 从存档元数据读取停留留存阈值（毫秒）；无存档或未设置时返回默认值 [`DEFAULT_DWELL_MS`]。
-pub(crate) fn read_threshold(saving: Option<&Saving>) -> u64 {
-    let Some(saving) = saving else {
-        return DEFAULT_DWELL_MS;
-    };
-    saving
-        .with_store(|s| s.meta().records.get(RECORD_KEY).cloned())
-        .and_then(|raw| decode_threshold_ms(&raw))
-        .unwrap_or(DEFAULT_DWELL_MS)
-}
+use mw_world::dwell::{encode_threshold_ms, RECORD_KEY};
+use mw_world::{BlockPos, ChunkPos, Coord};
 
 /// 在存档批次内按需更新停留阈值记录；与当前元数据一致时不写入。
 pub(crate) fn stage_threshold(store: &mut DirStore, threshold_ms: u64) -> Result<(), String> {

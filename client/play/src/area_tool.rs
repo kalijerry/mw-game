@@ -4,7 +4,6 @@
 //! 联机时只把选区和是否潜行发给服务端，由服务端按同一套规则裁决。
 
 use crate::game::VoxelGame;
-use crate::saving::Saving;
 use crate::survival::{Mode, Survival};
 use mw_items::ItemId;
 use mw_packs::area::{builder_tier, AreaError, AreaJob, AreaStop, AreaTool, AreaWorld};
@@ -15,20 +14,6 @@ use mw_world::body::cells_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
 
 pub(crate) use mw_packs::area::AREA_DOMAIN;
-
-/// 读本维度的建造器账本；读不出时记一行，从空的开始。
-pub(crate) fn open(saving: Option<&Saving>) -> AreaTool {
-    let read = saving.map(|s| s.with_store(|st| st.read_state(AREA_DOMAIN)));
-    let tool = match read {
-        Some(Ok(Some(bytes))) => AreaTool::decode(&bytes),
-        Some(Err(e)) => Err(e.to_string()),
-        _ => Ok(AreaTool::default()),
-    };
-    tool.unwrap_or_else(|e| {
-        eprintln!("存档里的区域建造器记录读不出：{e}，撤销记录清空");
-        AreaTool::default()
-    })
-}
 
 /// 写本维度的建造器账本，什么都没有就删掉这个域。
 pub(crate) fn save(tool: &AreaTool, store: &mut dyn StateStore) -> Result<(), String> {

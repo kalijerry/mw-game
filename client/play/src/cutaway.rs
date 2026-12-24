@@ -1,17 +1,10 @@
 //! 指挥视角的分层切开：高于切面的方块不进网格，露出屋里和地下。
 //!
-//! 只包一层网格器，世界数据、碰撞和模拟都不变。切面以上当作空气、给满天光，
-//! 切出来的顶面才看得清。改切面后要让已载入的区块重建网格。
+//! 只记切面高度，画面侧不再按切面改网格（网格包装已随本地开局移除）。
 
 use crate::game::VoxelGame;
-use mw_world::{
-    coord, BlockAccess, BlockId, BlockPos, BlockRegistry, Chunk, ChunkMesh, ChunkMesher, ChunkPos,
-    Light, LightRows, MeshDetail, AIR, CHUNK_SIZE,
-};
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::Arc;
-
-type Mesher = Arc<dyn ChunkMesher + Send + Sync>;
 
 /// 没有切开。
 const OFF: i32 = i32::MAX;
@@ -29,87 +22,6 @@ impl Default for Cut {
 impl Cut {
     fn level(&self) -> Option<i32> {
         Some(self.0.load(Ordering::Relaxed)).filter(|&y| y != OFF)
-    }
-
-    /// 在 `inner` 外面包上切开。
-    pub(crate) fn wrap(&self, inner: Mesher) -> Mesher {
-        Arc::new(Cutaway {
-            inner,
-            cut: self.clone(),
-        })
-    }
-}
-
-struct Cutaway {
-    inner: Mesher,
-    cut: Cut,
-}
-
-/// 切掉上半部分的世界。
-struct Below<'a> {
-    world: &'a dyn BlockAccess,
-    /// 还看得见的最高一层。
-    top: i32,
-}
-
-impl Below<'_> {
-    fn whole(&self, chunk: ChunkPos) -> bool {
-        (chunk.y + 1) * coord(CHUNK_SIZE) - 1 <= coord(self.top)
-    }
-}
-
-impl BlockAccess for Below<'_> {
-    fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let id = self.world.block(pos)?;
-        Some(if pos.y > coord(self.top) { AIR } else { id })
-    }
-
-    fn light(&self, pos: BlockPos) -> Light {
-        if pos.y > coord(self.top) {
-            Light { sky: 15, block: 0 }
-        } else {
-            self.world.light(pos)
-        }
-    }
-
-    fn cut_faces(&self, pos: BlockPos) -> u8 {
-        self.world.cut_faces(pos)
-    }
-
-    // 只有整块都在切面以下时才走整块拷贝的快路径，否则逐格问。
-    fn chunk_ref(&self, pos: ChunkPos) -> Option<&Chunk> {
-        self.world.chunk_ref(pos).filter(|_| self.whole(pos))
-    }
-
-    fn light_ref(&self, pos: ChunkPos) -> Option<&LightRows> {
-        self.world.light_ref(pos).filter(|_| self.whole(pos))
-    }
-
-    fn is_uniform_air(&self, pos: ChunkPos) -> bool {
-        pos.y * coord(CHUNK_SIZE) > coord(self.top) || self.world.is_uniform_air(pos)
-    }
-}
-
-impl ChunkMesher for Cutaway {
-    fn mesh_detail(
-        &self,
-        world: &dyn BlockAccess,
-        registry: &dyn BlockRegistry,
-        chunk: ChunkPos,
-        detail: MeshDetail,
-    ) -> ChunkMesh {
-        match self.cut.level() {
-            // 上面一层区块也在切面下时，这块的网格和不切时一样。
-            Some(top) if (chunk.y + 2) * coord(CHUNK_SIZE) - 1 > coord(top) => {
-                let below = Below { world, top };
-                self.inner.mesh_detail(&below, registry, chunk, detail)
-            }
-            _ => self.inner.mesh_detail(world, registry, chunk, detail),
-        }
-    }
-
-    fn decorate(&self, chunk: ChunkPos, mesh: &mut ChunkMesh) {
-        self.inner.decorate(chunk, mesh);
     }
 }
 

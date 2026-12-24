@@ -4,7 +4,6 @@
 //! 联机时的接线在 `remote/casting.rs`，料和铸件由服务端办。
 
 use crate::game::VoxelGame;
-use crate::saving::Saving;
 use crate::survival::{Mode, Survival};
 pub use mw_casting as rules;
 use mw_casting::{Bed, Beds, Cell, Pour, COPPER, DOMAIN, MAX_TIN, TIN};
@@ -40,20 +39,6 @@ pub enum CastingBlock {
 
 fn key(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
-}
-
-/// 读本维度的砂床；读不出时记一行，从平的开始。
-pub(crate) fn open(saving: Option<&Saving>) -> Beds {
-    let read = saving.map(|s| s.with_store(|st| st.read_state(DOMAIN)));
-    let beds = match read {
-        Some(Ok(Some(bytes))) => Beds::decode(&bytes),
-        Some(Err(e)) => Err(e.to_string()),
-        _ => Ok(Beds::default()),
-    };
-    beds.unwrap_or_else(|e| {
-        eprintln!("存档里的砂床读不出：{e}，从平的砂床开始");
-        Beds::default()
-    })
 }
 
 /// 写本维度的砂床，什么都没有就删掉这个域。

@@ -6,11 +6,10 @@
 use crate::bucket_use::first_fluid;
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
-use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_items::ItemStack;
 use mw_player::FrameInput;
-use mw_sandbox::fishing::{decode_cast, encode_cast, Line, CATCH_ITEM, ROD_ITEM, SAVE_DOMAIN};
+use mw_sandbox::fishing::{encode_cast, Line, CATCH_ITEM, ROD_ITEM, SAVE_DOMAIN};
 use mw_save::StateStore;
 use mw_world::{BlockPos, BlockRegistry};
 use mw_worldgen::hash::hash3;
@@ -34,25 +33,6 @@ impl Cast {
             line: Line::new(roll, now_ms),
             told: false,
         }
-    }
-}
-
-/// 读取本维度保存的抛竿状态；读不出时记一行日志并忽略。
-pub(crate) fn open(saving: Option<&Saving>) -> Option<Cast> {
-    let read = saving.map(|s| s.with_store(|st| st.read_state(SAVE_DOMAIN)));
-    match read {
-        Some(Ok(Some(bytes))) => match decode_cast(&bytes) {
-            Ok((water, line, told)) => Some(Cast { water, line, told }),
-            Err(e) => {
-                eprintln!("存档里的抛竿状态读不出：{e}，已丢弃");
-                None
-            }
-        },
-        Some(Err(e)) => {
-            eprintln!("存档里的抛竿状态读不出：{e}，已丢弃");
-            None
-        }
-        _ => None,
     }
 }
 

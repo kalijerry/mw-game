@@ -20,8 +20,8 @@ use crate::production::Frame;
 use crate::survival::Mode;
 use crate::VoxelGame;
 use mw_mod_blast::{
-    decode_v1, encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules,
-    CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
+    encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules, CHARGE_BLOCK,
+    CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
@@ -91,21 +91,6 @@ impl Blast {
             state: BlastState::at(now_ms),
             ..Self::default()
         }
-    }
-
-    /// 读本维度的状态。读不出时从空状态开始：没炸完的部分就此停下，不拒绝开档。
-    pub(crate) fn open(bytes: Option<Vec<u8>>, now_ms: u64) -> Self {
-        let mut blast = Self::fresh(now_ms);
-        match bytes.as_deref().map(decode_v1) {
-            Some(Ok(mut state)) => {
-                state.skip_to(now_ms);
-                state.drop_backlog();
-                blast.state = state;
-            }
-            Some(Err(e)) => eprintln!("存档里的爆炸状态读不出，已跳过：{e}"),
-            None => {}
-        }
-        blast
     }
 
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
