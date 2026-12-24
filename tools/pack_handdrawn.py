@@ -2,7 +2,7 @@
 
 生成器照抄这些文件，重新生成默认包不会把它们盖掉。要改画面就直接改 PNG；
 要让某张贴图改回脚本绘制，把它从这里删掉。方块贴图目前是 #1226 的 18 台机器、
-#1540 的多方块部件和 #1539/#2111 的洁净室（均为 Pycnocline），物品图标是铭刻附魔的六张（#2822），
+#1540 的多方块部件和 #1539/#2111 的洁净室（均为 Pycnocline），`pack_handdrawn_blocks*.txt` 里列出的整块方块，物品图标是铭刻附魔的六张（#2822），
 以及 `pack_handdrawn_items*.txt` 里一行一个列出的那些（#3224 起），它们最后写出，不改掉落替身，也不进改画的材质包。"""
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +28,9 @@ PARTS = ("casing", "port_energy", "port_fluid_in", "port_fluid_out", "port_item"
          *(role + state for role in ("controller", "coil", "core", "lattice", "screen") for state in ("", "_ready", "_lit")),
          *("unit_" + unit for unit in ("turbine_hp_casing", "turbine_lp_casing", "turbine_generator", "turbine_exciter",
                                        "pool_rod_drive", "pool_refueler", "basin_cooling_pump", "basin_hoist", "cask_crane")))
+# 整块方块的外来原稿，每批一个 `pack_handdrawn_blocks*.txt`。
+BLOCKS = tuple(name for path in sorted(Path(__file__).parent.glob("pack_handdrawn_blocks*.txt"))
+               for name in path.read_text("utf-8").split())
 # 没有脚本版的原稿：方块还没登记，任何尺寸和材质包都从这 16 像素的图放大。
 NEW = frozenset({"air_shower_active", "air_shower_closed", "air_shower_open", "cleanroom_breach_highlight",
                  "cleanroom_ceiling", "cleanroom_esd_floor", "cleanroom_wall", "exhaust_vent",
@@ -36,7 +39,7 @@ NEW = frozenset({"air_shower_active", "air_shower_closed", "air_shower_open", "c
                  *(f"filter_t{tier}{state}" for tier in (1, 2, 3) for state in ("", "_active"))})
 NAMES = frozenset({f"{m}_{face}" for m in MACHINES for face in FACES}
                   | {f"plant_{part}_{face}" for part in PARTS for face in FACES}
-                  | {"plant_window", "plant_plate", "plant_plate_brick", "solar_panel_t1_side", "solar_panel_t1_top"}) | NEW
+                  | {"plant_window", "plant_plate", "plant_plate_brick", "solar_panel_t1_side", "solar_panel_t1_top", *BLOCKS}) | NEW
 
 
 def load(name):
