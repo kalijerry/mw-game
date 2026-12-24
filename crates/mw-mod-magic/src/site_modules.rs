@@ -6,6 +6,7 @@ use crate::{
     TABLE_ID, TRANSMUTE_ID,
 };
 use mw_runtime::{BuildError, Builder, Module};
+mod module_slow_transmuter_module;
 
 /// 研究台方块的占位站点模块。
 pub struct ResearchSiteModule;
@@ -146,45 +147,12 @@ impl Module for DistillModule {
 
 /// 缓转台站点模块，供站点宿主装入。
 pub struct SlowTransmuterModule;
-impl Module for SlowTransmuterModule {
-    fn id(&self) -> &'static str {
-        TRANSMUTE_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", [TRANSMUTER_BLOCK.to_owned()])?;
-        b.system(mw_runtime::sites::Sites::<SlowTransmuter>::new(b.seed()))
-    }
-}
 
 /// 团队研究模块（研究台方块只是入口），供宿主装入。
 pub struct ResearchDeskModule;
-impl Module for ResearchDeskModule {
-    fn id(&self) -> &'static str {
-        RESEARCH_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", [RESEARCH_BLOCK.to_owned()])?;
-        b.system(TeamResearch::default())
-    }
-}
 
 /// 析谐炉站点模块，供站点宿主装入。
 pub struct FurnaceModule;
-impl Module for FurnaceModule {
-    fn id(&self) -> &'static str {
-        FURNACE_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", [FURNACE_BLOCK.to_owned()])?;
-        b.system(mw_runtime::sites::Sites::<EssenceFurnace>::new(b.seed()))
-    }
-}
 
 /// 一至三级注谐机械臂方块，放置参数依次为 `1`、`2`、`3`。
 pub const ARM_BLOCKS: [&str; 3] = [
@@ -195,19 +163,6 @@ pub const ARM_BLOCKS: [&str; 3] = [
 
 /// 注谐机械臂站点模块，供站点宿主装入。
 pub struct InfusionArmModule;
-impl Module for InfusionArmModule {
-    fn id(&self) -> &'static str {
-        crate::ARM_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", ARM_BLOCKS.map(str::to_owned))?;
-        b.system(mw_runtime::sites::Sites::<crate::InfusionArm>::new(
-            b.seed(),
-        ))
-    }
-}
 
 /// 各小型发生器方块与放置参数。
 pub const GENERATOR_BLOCKS: [(&str, &str); 7] = [
@@ -222,77 +177,27 @@ pub const GENERATOR_BLOCKS: [(&str, &str); 7] = [
 
 /// 小型发生器站点模块，供站点宿主装入。
 pub struct FlowerGeneratorModule;
-impl Module for FlowerGeneratorModule {
-    fn id(&self) -> &'static str {
-        crate::GENERATOR_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", GENERATOR_BLOCKS.map(|(b, _)| b.to_owned()))?;
-        b.system(mw_runtime::sites::Sites::<crate::FlowerGenerator>::new(
-            b.seed(),
-        ))
-    }
-}
 
 /// 充谐台方块。
 pub const CHARGER_BLOCK: &str = "base:essence_charger";
 
 /// 充谐台站点模块，供站点宿主装入。
 pub struct ChargerModule;
-impl Module for ChargerModule {
-    fn id(&self) -> &'static str {
-        crate::CHARGER_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        let reg = b.registry();
-        reg.kind("block");
-        reg.ids("block", std::iter::once(CHARGER_BLOCK.to_owned()))?;
-        b.system(mw_runtime::sites::Sites::<crate::ChargerView>::new(
-            b.seed(),
-        ))
-    }
-}
 
 /// 缝纫台方块。方块本身由魔法分片登记，这里只绑站点。
 pub const SEWING_BLOCK: &str = "base:sewing_table";
 
 /// 缝纫台站点模块，供站点宿主装入。
 pub struct SewingModule;
-impl Module for SewingModule {
-    fn id(&self) -> &'static str {
-        crate::SEWING_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        b.system(mw_runtime::sites::Sites::<crate::SewingView>::new(b.seed()))
-    }
-}
 
 /// 富集台方块。方块本身由魔法分片登记，这里只绑站点。
 pub const ENRICH_BLOCK: &str = "base:enrich_table";
 
 /// 富集台站点模块，供站点宿主装入。
 pub struct EnrichModule;
-impl Module for EnrichModule {
-    fn id(&self) -> &'static str {
-        crate::ENRICH_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        b.system(mw_runtime::sites::Sites::<crate::EnrichView>::new(b.seed()))
-    }
-}
 
 /// 染色缸方块，由魔法分片登记。
 pub const DYE_BLOCK: &str = "base:dye_vat";
 
 /// 染色缸站点模块。
 pub struct DyeModule;
-impl Module for DyeModule {
-    fn id(&self) -> &'static str {
-        crate::DYE_ID
-    }
-    fn build(&self, b: &mut Builder) -> Result<(), BuildError> {
-        b.system(mw_runtime::sites::Sites::<crate::DyeView>::new(b.seed()))
-    }
-}

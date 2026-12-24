@@ -14,6 +14,10 @@ use mw_packs::server::ServerPacks;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
+mod add_drops_ops;
+#[cfg(test)]
+pub(super) use add_drops_ops::add_drops;
+pub(super) use add_drops_ops::add_drops_with_field;
 
 /// 玩家背包用的物品表与合成配方表：显式给定物品表时没有配方（合成一律拒绝，配方编号只对同一次构建的物品表有效）；
 /// 否则在基础沙盒之后按计划追加各包物品与配方，没有任何包就是纯底座。
@@ -192,98 +196,5 @@ pub(super) fn open(
     ))
 }
 
-/// 统一用真实地形与附着空间解析器装配掉落物域；
-/// 无论是否安装玩法包，物理步长、重力场、碰撞面和摩擦算法完全一致。
 #[cfg(test)]
-pub(super) fn add_drops(
-    set: &mut mw_runtime::ModuleSet,
-    plan: Option<&PackPlan>,
-    names: &mw_world::NameTable,
-    legacy: Option<Vec<u8>>,
-) {
-    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
-        && names
-            .names()
-            .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
-    set.add(mw_mod_drops::HostDrops::new(fixed, legacy));
-}
-
-/// 同 [`add_drops`]，并接入实时真实地形场与附着空间解析器（禁止空世界回退到默认平面）。
-pub(super) fn add_drops_with_field(
-    set: &mut mw_runtime::ModuleSet,
-    plan: Option<&PackPlan>,
-    names: &mw_world::NameTable,
-    legacy: Option<Vec<u8>>,
-    field: Arc<dyn mw_mod_drops::Field + Send + Sync>,
-    resolver: Arc<dyn mw_mod_drops::SpaceResolver>,
-    sim_gate: mw_mod_drops::SimGate,
-) {
-    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
-        && names
-            .names()
-            .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
-    set.add(
-        mw_mod_drops::HostDrops::new(fixed, legacy)
-            .with_field(field)
-            .with_space_resolver(resolver)
-            .with_sim_gate(sim_gate),
-    );
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tables_beside_a_given_list_keep_its_ids() {
-        let ordered = mw_packs::builtin().manifests().into_iter().collect();
-        let plan = PackPlan { ordered };
-        // 和装配计划自己的顺序不同、只有一部分物品的表。
-        let sandbox = |order: &[String]| {
-            let mut some = Catalog::default();
-            mw_sandbox::append_items(&mut some).unwrap();
-            some.build_ordered(order).unwrap().0
-        };
-        let items = sandbox(&[]);
-        let keys = items.ids().map(|id| items.get(id).key.clone());
-        let mut order: Vec<String> = keys.collect();
-        order.reverse();
-        let given = sandbox(&order);
-
-        let tables = Tables::matching(&plan, &given, &Default::default()).unwrap();
-        for id in given.ids() {
-            assert_eq!(tables.items.get(id).key, given.get(id).key);
-        }
-        assert!(tables.items.ids().count() > given.ids().count());
-    }
-
-    struct Extra;
-
-    impl mw_packs::server::ServerPack for Extra {
-        fn manifest(&self) -> mw_runtime::PackManifest {
-            mw_packs::builtin().manifests()[0]
-        }
-
-        fn append_items(&self, catalog: &mut Catalog) -> Result<(), mw_items::DataError> {
-            catalog.append(
-                r#"{"items":[{"key":"probe:gem","name":"试件","category":"material","max_stack":1}]}"#,
-                r#"{"recipes":[]}"#,
-            )
-        }
-    }
-
-    #[test]
-    fn custom_items_come_after_every_builtin_one() {
-        let ordered = mw_packs::builtin().manifests();
-        let plan = PackPlan { ordered };
-        let custom = ServerPacks::new(vec![Box::new(Extra)]);
-        let plain = build(&plan).unwrap().0;
-        let with = build_ordered(&plan, &[], &custom).unwrap().0;
-        let keys = |r: &ItemRegistry| r.ids().map(|id| r.get(id).key.clone()).collect::<Vec<_>>();
-        let mut want = keys(&plain);
-        want.push("probe:gem".into());
-        assert_eq!(keys(&with), want);
-    }
-}
+mod tests;
