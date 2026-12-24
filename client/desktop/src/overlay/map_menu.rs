@@ -196,9 +196,9 @@ impl Overlay {
             "desk.map.added",
             &[
                 ("name", &name),
-                ("x", &spot.x.to_string()),
-                ("y", &spot.y.to_string()),
-                ("z", &spot.z.to_string()),
+                ("x", &mw_ui::privacy::mask_axis(self.privacy, spot.x)),
+                ("y", &mw_ui::privacy::mask_axis(self.privacy, spot.y)),
+                ("z", &mw_ui::privacy::mask_axis(self.privacy, spot.z)),
             ],
         )
     }
@@ -222,7 +222,8 @@ impl Overlay {
                 Act::Teleport(at) => out.teleport = Some(at),
                 Act::Copy([x, y, z]) => {
                     let text = format!("{x} {y} {z}");
-                    out.note = Some(tr_args("desk.map.copied", &[("at", &text)]));
+                    let shown = mw_ui::privacy::mask_xyz_space(self.privacy, x, y, z);
+                    out.note = Some(tr_args("desk.map.copied", &[("at", &shown)]));
                     self.clipboard = Some(text);
                 }
                 Act::Rename(old, new) => match self.waypoints.rename(&old, &new) {

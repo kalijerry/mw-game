@@ -131,9 +131,18 @@ impl Overlay {
                 let coords = tr_args(
                     "desk.vitals.death_pos",
                     &[
-                        ("x", &format!("{:.0}", pos.x)),
-                        ("y", &format!("{:.0}", pos.y)),
-                        ("z", &format!("{:.0}", pos.z)),
+                        (
+                            "x",
+                            &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", pos.x)),
+                        ),
+                        (
+                            "y",
+                            &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", pos.y)),
+                        ),
+                        (
+                            "z",
+                            &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", pos.z)),
+                        ),
                     ],
                 );
                 p.text(

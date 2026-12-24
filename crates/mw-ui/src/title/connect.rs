@@ -63,6 +63,7 @@ pub(super) struct ConnectPage {
     pub(super) pointer: (f32, f32),
     /// 局域网里听到的世界。
     pub(super) found: Vec<super::LanEntry>,
+    pub(super) privacy_toggled: bool,
     pub(super) sounds: Vec<UiSound>,
 }
 
@@ -80,6 +81,7 @@ impl ConnectPage {
             size,
             pointer: (0.0, 0.0),
             found: Vec::new(),
+            privacy_toggled: false,
             sounds: Vec::new(),
         }
     }

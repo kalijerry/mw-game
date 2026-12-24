@@ -77,7 +77,7 @@ impl ConnectPage {
         self.submit(false)
     }
 
-    pub(super) fn draw_lan(&self, out: &mut DrawList) {
+    pub(super) fn draw_lan(&self, out: &mut DrawList, privacy: bool) {
         if self.found.is_empty() {
             return;
         }
@@ -133,11 +133,12 @@ impl ConnectPage {
                 tokens.text_primary,
             );
             let addr_color = tokens.text_secondary;
+            let addr_shown = crate::privacy::mask_addr(privacy, &world.addr);
             text(
                 out,
                 r.x + 8.0,
                 r.y + 23.0,
-                &world.addr,
+                &addr_shown,
                 FONT_CAPTION,
                 addr_color,
             );

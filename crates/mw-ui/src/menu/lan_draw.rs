@@ -41,13 +41,8 @@ impl Menu {
         if let Some(address) = &lan.status.address {
             let found = crate::i18n::tr("ui.lan.found");
             line(out, p.y + 44.0, found, FONT_CAPTION, tokens.text_secondary);
-            line(
-                out,
-                p.y + 62.0,
-                address.clone(),
-                FONT_H2,
-                tokens.text_primary,
-            );
+            let shown_addr = crate::privacy::mask_addr(self.settings.privacy_mode, address);
+            line(out, p.y + 62.0, shown_addr, FONT_H2, tokens.text_primary);
             let players = if lan.status.players.is_empty() {
                 crate::i18n::tr("ui.lan.nobody")
             } else {

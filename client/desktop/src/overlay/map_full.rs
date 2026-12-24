@@ -103,9 +103,18 @@ impl Overlay {
         let mut header = tr_args(
             "desk.map.you",
             &[
-                ("x", &format!("{:.0}", info.pos.x)),
-                ("y", &format!("{:.0}", info.pos.y)),
-                ("z", &format!("{:.0}", info.pos.z)),
+                (
+                    "x",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.x)),
+                ),
+                (
+                    "y",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.y)),
+                ),
+                (
+                    "z",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.z)),
+                ),
             ],
         );
         if let Some(world) = self.hover_world(screen.width(), screen.height(), info) {
@@ -113,8 +122,14 @@ impl Overlay {
             header.push_str(&tr_args(
                 "desk.map.pointer",
                 &[
-                    ("x", &format!("{:.0}", world.0)),
-                    ("z", &format!("{:.0}", world.1)),
+                    (
+                        "x",
+                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.0)),
+                    ),
+                    (
+                        "z",
+                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.1)),
+                    ),
                 ],
             ));
         }
@@ -126,13 +141,17 @@ impl Overlay {
             pal.text_primary,
         );
         let scale_txt = tr_args("desk.map.scale", &[("n", &self.map.scale.to_string())]);
-        p.text(
-            Pos2::new(top_bar.right() - 10.0, top_bar.center().y),
-            Align2::RIGHT_CENTER,
-            scale_txt,
-            mono_font(12.0),
+        let scale_g = p.layout_no_wrap(scale_txt, mono_font(12.0), pal.accent);
+        let scale_w = scale_g.size().x;
+        p.galley(
+            Pos2::new(
+                top_bar.right() - 10.0 - scale_w,
+                top_bar.center().y - scale_g.size().y * 0.5,
+            ),
+            scale_g,
             pal.accent,
         );
+        self.draw_map_privacy_button(ctx, p, top_bar, pal, scale_w);
 
         // 底部控制提示条。
         p.text(

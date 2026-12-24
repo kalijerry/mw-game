@@ -62,6 +62,7 @@ fn rings_follow_the_list() {
         received: Instant::now(),
         rings: vec![(5, note)],
         forges: vec![([8, 70, 58], 1), ([0; 3], 9)],
+        towers: vec![[0, 64, 0]],
     };
     let key = SpaceKey(5);
 
@@ -76,6 +77,7 @@ fn rings_follow_the_list() {
     );
     let told = host.told.as_ref().unwrap();
     assert_eq!(told.forges, [(forge.controller, forge.facing)]);
+    assert_eq!(host.towers, [BlockPos::new(0, 64, 0)]);
     host.now_ms = 60_000;
     let turned = host.placed(key).unwrap();
     // 尺寸照服务端给的来：炉环比独立的大环小得多，弄错就踩不到。
@@ -119,8 +121,10 @@ fn rings_follow_the_list() {
     let cells = [(BlockPos::new(0, 0, 0), a)];
     host.spaces.restore(car, &cells, Vec::new());
     decks.rings.clear();
+    decks.towers.clear();
     host.list(&decks).unwrap();
     assert!(host.rings.is_empty() && host.spaces.get(key).is_none());
+    assert!(host.towers.is_empty());
     assert!(host.spaces.get(car).is_some());
     assert!(host.fill(key, b"bad").is_err());
 

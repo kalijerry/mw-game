@@ -7,6 +7,7 @@ mod connect;
 mod connect_draw;
 mod connect_input;
 mod connect_lan;
+mod connect_privacy;
 pub use connect_lan::LanEntry;
 #[cfg(test)]
 mod connect_tests;
@@ -196,8 +197,16 @@ impl Title {
             return actions;
         }
         if self.in_connect {
-            let (actions, close) = self.connect.event(ev);
+            let (mut actions, close) = self.connect.event(ev);
             self.sounds.extend(self.connect.take_sounds());
+            if std::mem::take(&mut self.connect.privacy_toggled) {
+                self.menu.settings.privacy_mode = !self.menu.settings.privacy_mode;
+                self.sounds
+                    .push(UiSound::Toggle(self.menu.settings.privacy_mode));
+                actions.push(TitleAction::SettingsDone(Box::new(
+                    self.menu.settings.clone(),
+                )));
+            }
             if close {
                 self.in_connect = false;
             }

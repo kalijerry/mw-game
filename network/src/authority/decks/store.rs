@@ -8,8 +8,37 @@ use mw_space_walk::{
     decode_ring_state, legacy_ring_recovery_for, ring_shape_of, LegacyRecoveryReason,
     SavedRingPlayer, RING_VACUUM_TAG,
 };
-use mw_world::BlockRegistry;
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// 存档域：每座双塔天桥的建造原点，一行一个 `x y z`（与 `client/play/src/sky_towers.rs` 一致）。
+const SKY_TOWERS_DOMAIN: &str = "sky_towers";
+
+fn open_towers(store: &mut dyn StateStore) -> Result<Vec<BlockPos>> {
+    let read = store.read_state(SKY_TOWERS_DOMAIN)?;
+    let text = String::from_utf8(read.unwrap_or_default())
+        .map_err(|e| anyhow!("{SKY_TOWERS_DOMAIN}: {e}"))?;
+    let origin = |line: &str| {
+        let n: Vec<Coord> = line.split(' ').filter_map(|v| v.parse().ok()).collect();
+        match n[..] {
+            [x, y, z] => Ok(BlockPos::new(x, y, z)),
+            _ => Err(anyhow!("存档里双塔天桥的位置读不出：{line}")),
+        }
+    };
+    text.lines().map(origin).collect()
+}
+
+fn save_towers(towers: &[BlockPos], store: &mut dyn StateStore) -> Result<()> {
+    if towers.is_empty() {
+        return Ok(());
+    }
+    let text: String = towers
+        .iter()
+        .map(|p| format!("{} {} {}\n", p.x, p.y, p.z))
+        .collect();
+    store.write_state(SKY_TOWERS_DOMAIN, text.as_bytes())?;
+    Ok(())
+}
 
 /// 从旧单机环记录迁移的玩家运动状态与脱困提示。
 pub(in crate::authority) struct LegacyPlayer {
@@ -122,6 +151,7 @@ impl Decks {
         };
         let saved_players = crate::authority::presence::load_saved(store)?;
         let fall = super::fall::DeckFall::open(store, blocks, &spaces)?;
+        let towers = open_towers(store)?;
         // 载具和环上的设备要重新报给工厂，内容在工厂自己的存档里停放着。
         let mut running = running::Running::default();
         spaces.iter().for_each(|(key, _)| running.touch(key));
@@ -133,6 +163,7 @@ impl Decks {
             owners,
             vacuum,
             legacy,
+            towers,
             ledger,
             rev,
             stamp: 1,
@@ -159,11 +190,35 @@ impl Decks {
         }
         crate::authority::presence::save_saved(store, &self.saved_players)?;
         self.fall.save(store, blocks, &self.spaces)?;
+        save_towers(&self.towers, store)?;
         Ok(())
     }
 
     /// 那一批没能提交：下次全部重写。
     pub(in crate::authority) fn save_failed(&mut self) {
         self.ledger = SaveLedger::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sky_towers_round_trip_and_deduplicate() {
+        let blocks = crate::save_read::block_registry(["base:air"]).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = mw_save::DirStore::create(dir.path(), &blocks, Default::default()).unwrap();
+        let mut decks = Decks::default();
+        let origin = BlockPos::new(0, 64, 0);
+        let far = BlockPos::new(10_000_000_000, 64, -10_000_000_000);
+        decks.add_tower(origin);
+        decks.add_tower(origin);
+        decks.add_tower(far);
+        assert_eq!(decks.towers(), &[origin, far]);
+        decks.save(&mut store, &blocks).unwrap();
+
+        let reopened = Decks::open(&mut store, &blocks).unwrap();
+        assert_eq!(reopened.towers(), &[origin, far]);
     }
 }

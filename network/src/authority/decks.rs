@@ -72,6 +72,8 @@ pub(super) struct Decks {
     pub(in crate::authority) legacy: store::Legacy,
     /// 成形的熔星炉，按位置排序。
     forges: Vec<Forge>,
+    /// 本维度里建好的双塔天桥，各自的建造原点。
+    towers: Vec<BlockPos>,
     /// 上次核对时工厂结构的变化次数。
     structures_seen: Option<u64>,
     /// 打包好的方块，有人要时才打。
@@ -241,6 +243,18 @@ impl Decks {
     pub(super) fn all(&self, now_ms: u64) -> impl Iterator<Item = (u32, Deck<'_>)> {
         let keys = self.spaces.iter().map(|(key, _)| key);
         keys.filter_map(move |key| Some((key.0, self.at(key.0, now_ms)?)))
+    }
+
+    /// 记下一座双塔天桥的建造原点，重复坐标忽略。
+    pub(in crate::authority) fn add_tower(&mut self, at: BlockPos) {
+        if !self.towers.contains(&at) {
+            self.towers.push(at);
+        }
+    }
+
+    /// 当前维度的全部双塔天桥建造原点。
+    pub(in crate::authority) fn towers(&self) -> &[BlockPos] {
+        &self.towers
     }
 }
 
