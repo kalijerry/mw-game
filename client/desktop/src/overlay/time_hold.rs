@@ -103,9 +103,10 @@ mod tests {
     }
 
     /// 真的世界：停住时游戏时刻不变，走几步就前进几个 50 毫秒。
+    /// 留在旧单机局：远程客户端的 `global_time_ms` 不随服务端的拍子走（测得一直是 0），搬不过去。
     #[test]
     fn a_held_world_keeps_its_clock() {
-        let (_, mut game, _) = super::super::tests_rig::rig();
+        let (_, mut game, _) = super::super::tests_rig::local_rig();
         let input = mw_player::FrameInput::default();
         let mut t = TimeHold::default();
         t.toggle();

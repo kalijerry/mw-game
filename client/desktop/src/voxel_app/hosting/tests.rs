@@ -46,10 +46,8 @@ fn old_worlds_are_refused_and_new_ones_are_created() {
     let dir = tmp.path().join("w");
     assert_eq!(route(&dir), Route::Create(dir.clone()));
 
-    // 旧单机的世界：有世界清单，没有归本地宿主的记号。
-    let mut game = VoxelGame::open(Some(dir.clone()), 5, small()).unwrap();
-    game.save().unwrap();
-    drop(game);
+    // 旧单机的世界：有世界清单，没有归本地宿主的记号。只建清单，不经旧单机，也不记号。
+    mw_network::authority::create_world(&dir, 5).unwrap();
     assert_eq!(route(&dir), Route::Old);
     // 列表里照实标明。
     let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);

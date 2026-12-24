@@ -113,13 +113,13 @@ fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests_rig::rig;
     use super::*;
     use std::time::Duration;
 
     #[test]
     fn places_never_drawn_get_filled_and_known_ones_stay() {
-        let (_, game, _) = rig();
+        // 留在旧单机局：进程内服务的客户端拿不到远处地形的种子（far_terrain 一直为空），补画出不来。
+        let (_, game, _) = super::super::tests_rig::local_rig();
         let (mut aerial, mut cache) = (Aerial::default(), MapCache::default());
         let known = Column {
             height: 7,

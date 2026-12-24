@@ -27,7 +27,7 @@ use mw_stream::StreamConfig;
 use mw_ui::TagChoice;
 use mw_world::Coord;
 
-/// 旧单机局：只剩 `basket`、`enchant` 和 `covers` 里读数件那一项在用。
+/// 旧单机局：只剩 `enchant`（历练只能本机发放）和 `covers` 里读数件那一项在用，联机发不了这两样。
 #[cfg(feature = "factory")]
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
