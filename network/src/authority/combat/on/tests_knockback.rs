@@ -121,6 +121,7 @@ fn server_drops_second_melee_attack_within_400ms_and_applies_knockback() {
     let cmd = AuthorityCommand::Attack {
         actor_id: mob_id,
         seen: None,
+        at_ms: 0,
     };
     let who = (me, OpId(1), 0, Digest(0));
     attack::run(&mut st, &ticket, who, &cmd).expect("第一次攻击应结算");
@@ -253,6 +254,7 @@ fn server_applies_sprint_knockback_bonus_only_while_sprinting() {
     let cmd = AuthorityCommand::Attack {
         actor_id: mob_id,
         seen: None,
+        at_ms: 0,
     };
     let hit = |st: &mut crate::authority::state::AuthorityState, x: f64, op: u64| {
         let pos_mm = [(x * 1_000.0).round() as Coord + 1_500, 5_000, 2_000];

@@ -295,6 +295,10 @@ async fn enter(client: &LiveClient) -> Result<()> {
 
 /// 不报看到位置的一下近战。
 fn swing(actor_id: u64) -> AuthorityCommand {
-    let seen = None;
-    AuthorityCommand::Attack { actor_id, seen }
+    let (seen, at_ms) = (None, 0);
+    AuthorityCommand::Attack {
+        actor_id,
+        seen,
+        at_ms,
+    }
 }
