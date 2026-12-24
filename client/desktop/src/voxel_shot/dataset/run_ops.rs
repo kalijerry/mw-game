@@ -29,7 +29,7 @@ pub fn run(out: &Path, tier: Tier) -> Result<(), String> {
         // 每处一个新世界（世界和种子一一对应），画面缓存也跟着换新的。
         let mut gpu = Renderer::offscreen(display, false)?;
         gpu.set_glow(true)?;
-        let mut world = Stage::open(&models, (seed * 100 + spot) as i64, cfg.clone(), false)?;
+        let mut world = Stage::open(&models, (seed * 100 + spot) as i64, cfg.clone())?;
         let game = world.game();
         game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
         game.set_ground_cover(crate::voxel_app::cover_from_env());

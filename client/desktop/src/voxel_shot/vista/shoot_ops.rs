@@ -2,7 +2,9 @@
 
 use super::*;
 
-/// 在 `world` 里按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
+/// 在 `world` 里按机位 `at` 拍一张到 `path`，区块以机位为中心加载。
+/// `fly` 表示机位不是景观自带的，这种画面不能当验收序列导出。
+#[cfg_attr(not(feature = "reconstruction"), allow(unused_variables))]
 pub fn shoot(
     path: &Path,
     world: World<'_>,
@@ -42,27 +44,14 @@ pub fn shoot(
         return Err(problems.join("\n"));
     }
     problems.iter().for_each(|p| eprintln!("{p}"));
-    // 要世界自己往下走的拍法（录像、导出序列）还开旧单机。
-    // 视距超过本机上限的景观也先走旧单机，否则远处缺区块。
-    let live = std::env::var_os("MW_FILM").is_some()
-        || at.chunks.0 > i32::from(mw_net_glue::MAX_OWNER_VIEW[0]);
-    #[cfg(feature = "reconstruction")]
-    let live = live || export.is_some();
     let mut stage = match world {
-        World::Saved(dir) => Stage::open_saved(&models, dir, cfg, live)?,
-        World::New(seed) => Stage::open(&models, seed, cfg, live)?,
+        World::Saved(dir) => Stage::open_saved(&models, dir, cfg)?,
+        World::New(seed) => Stage::open(&models, seed, cfg)?,
     };
     let game = stage.game();
     game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
     game.set_ground_cover(crate::voxel_app::cover_from_env());
-    if live {
-        // 只读：不让截图把推进过的时刻写回存档。
-        game.set_manual_autosave(true);
-        game.set_time_frozen(true);
-    }
-    if fly || !live {
-        stage.hover(Vec3::from(at.eye))?;
-    }
+    stage.hover(Vec3::from(at.eye))?;
     let game = stage.game();
     let enable = view::enable;
     #[cfg(feature = "reconstruction")]
@@ -115,7 +104,7 @@ pub fn shoot(
             Err(_) => Quality::default(),
         };
         let shot = Shot::new(&mut gpu, size, quality);
-        let parts = (&mut gpu, game, &mut weather);
+        let parts = (&mut gpu, &mut stage, &mut weather);
         return film.shoot(parts, at, shot, path);
     }
     let cubes = carts(game);

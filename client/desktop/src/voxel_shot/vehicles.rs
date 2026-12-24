@@ -48,7 +48,7 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut stage = Stage::open(&models, 2026, cfg, false)?;
+    let mut stage = Stage::open(&models, 2026, cfg)?;
     let game = stage.game();
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
@@ -75,19 +75,14 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier) -> Result<(), Str
             };
             stage.stand(&mut gpu, &spot)?;
             let ground = stage.game().player().body.pos.y.floor() as i32 + 2;
-            let Stage::Hosted(world) = &mut stage else {
-                return Err("载具要在本地服务端里拍".into());
-            };
-            world.stage(move |scene| field(scene, ground, boat))?;
+            stage.world.stage(move |scene| field(scene, ground, boat))?;
             stage.hover(Vec3::new(x, ground as f32, z + AHEAD as f32))?;
             ground
         }
     };
     stage.settle(&mut gpu);
     stage.clock(hours)?;
-    let Stage::Hosted(mut world) = stage else {
-        return Err("载具要在本地服务端里拍".into());
-    };
+    let mut world = stage.world;
     world.command(&format!("/vehicle {kind}"))?;
     world.wait("vehicle", |w| find_core(&w.game, feet).is_some())?;
     let core = find_core(&world.game, feet).ok_or("找不到载具核心")?;
