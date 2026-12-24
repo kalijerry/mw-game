@@ -127,6 +127,13 @@ impl Bot {
         }
     }
 
+    /// 刚开的容器等内容到手再看，不然读到的是“没有这只箱子”。
+    pub(crate) fn await_box(&mut self) {
+        if !self.frames_until(|l| l.net.chest_wait == 0) {
+            self.diary.note("服务端的容器内容一直没到");
+        }
+    }
+
     /// 开着的容器向服务端重新要一次内容，装好才返回。
     pub(crate) fn refresh_box(&mut self) {
         let Some(link) = self.link.as_mut() else {
