@@ -196,7 +196,7 @@ impl AuthorityState {
     ) -> std::result::Result<Accepted, RejectReason> {
         let judge = |st: &Self| {
             let p = &st.presence.0[&id];
-            let m = super::frame_drift::path_mode(p, step);
+            let m = super::frame_drift::path_mode(p);
             st.judge(id, ticket, (p, m), step.pose, when, claimed)
         };
         let p = &self.presence.0[&id];

@@ -253,6 +253,8 @@ mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
 #[cfg(test)]
+mod tests_frame_carry;
+#[cfg(test)]
 mod tests_frame_drift;
 #[cfg(all(test, feature = "combat"))]
 mod tests_knockback;

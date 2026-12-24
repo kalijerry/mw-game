@@ -102,9 +102,10 @@ pub(super) fn passive_drift_placed(
     drift.map(|d| d as f32)
 }
 
-/// 管道化路径核对时，仅在附着空间内延续服务端确认的被动滑移模式，主世界仍按 `Active` 起算。
-pub(super) fn path_mode(p: &super::Entry, step: &mw_wire::PathStep) -> MotionMode {
-    if p.pose.aboard.is_some() && step.pose.aboard.is_some() {
+/// 管道化路径核对时，仅从附着空间出发（含离环切换）延续服务端确认的被动滑移模式；
+/// 主世界起点仍按 `Active` 起算。
+pub(super) fn path_mode(p: &super::Entry) -> MotionMode {
+    if p.pose.aboard.is_some() {
         p.mode
     } else {
         MotionMode::Active
