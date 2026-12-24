@@ -9,6 +9,8 @@
 //! 世界里两边对不上时（爆炸炸掉一角、命令改了主格）由 [`mend`] 收拾。
 
 mod link;
+mod torn;
+pub use torn::{torn, Torn};
 
 use link::{linked, steps};
 use mw_coord::{coord, delta3, Coord};
