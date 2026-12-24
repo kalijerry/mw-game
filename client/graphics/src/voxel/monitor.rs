@@ -80,6 +80,7 @@ impl VoxelRenderer {
             },
         ];
         entries.extend(self.heavens.entries());
+        entries.push(self.dry_hulls.entry());
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("monitor view"),
             layout: &self.layouts.globals,

@@ -56,7 +56,10 @@ fn medium_of(tile: u32) -> u32 {
 
 @fragment fn marks_fs(i: Thick, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     let ahead = ahead_of(i.clip.z);
-    if is_water(i.flags, i.tile) { return vec4(60000., ahead, 0., 0.); }
+    if is_water(i.flags, i.tile) {
+        if in_dry_hull(i.near + g.eye_time.xyz) { discard; }
+        return vec4(60000., ahead, 0., 0.);
+    }
     // 加载范围之外的海不是网格，要等水面通道才补上，这里先认出它的记号（见 water_far.wgsl），冰留到它后面画。
     let at = vec2<i32>(i.clip.xy);
     let sea = select(60000., ahead_of(textureLoad(behind_depth, at, 0)), textureLoad(behind_color, at, 0).a < -0.5);

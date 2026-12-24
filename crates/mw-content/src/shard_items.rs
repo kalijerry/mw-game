@@ -24,7 +24,6 @@ mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
-mod control_recipes;
 mod controller_recipes;
 mod convert;
 mod cooler;
@@ -41,20 +40,19 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
-mod pipe_recipes;
 mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
 mod report;
-mod rotor_recipes;
+mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
-mod storage_recipes;
 mod tool_recipes;
+mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, energy_for_time,
@@ -89,6 +87,7 @@ pub use ore_recipes::{ore_byproducts, ore_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -138,6 +137,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
+                "item" if retired::is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -250,10 +250,7 @@ pub fn append_shard_items(
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(storage_recipes::storage_recipes(&all_known));
-    recipes.extend(pipe_recipes::pipe_recipes(&all_known));
-    recipes.extend(control_recipes::control_recipes(&all_known));
-    recipes.extend(rotor_recipes::rotor_recipes(&all_known));
+    recipes.extend(workbench::workbench_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));

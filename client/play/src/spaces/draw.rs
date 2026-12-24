@@ -73,7 +73,7 @@ impl Painter {
     }
 }
 
-pub(super) fn placement(pose: &Pose) -> Placement {
+pub(in crate::spaces) fn placement(pose: &Pose) -> Placement {
     Placement {
         at: DVec3::from(pose.at),
         turn: DQuat::from_array(pose.turn.0).normalize(),

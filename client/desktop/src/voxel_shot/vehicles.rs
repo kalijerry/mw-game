@@ -4,6 +4,7 @@
 //! 货物是方块名，出发前放在核心正上方的车顶上，例如 `base:crusher`。船会先挖一片水面。最后停车放回世界，再拍一张，看两边接不接得上。
 //!
 //! `MW_ABOARD=高度,时刻`：只给飞艇用，搭在这个高度，镜头站在舱里往前看，用来看云和舱内的关系。
+//! `MW_HOLD=1`：镜头在驾驶座上方低头看舱底，用来看船舱里有没有水。
 
 use super::{view, SIZE};
 use glam::Vec3;
@@ -159,7 +160,9 @@ fn aboard() -> Result<Option<(i32, f32)>, String> {
 impl Lens {
     fn take(&mut self, game: &mut VoxelGame, gpu: &mut Renderer, on: Vec3) -> Result<(), String> {
         gpu.time_of_day = self.hours / 24.;
-        let (eye, aim) = if self.aboard {
+        let (eye, aim) = if std::env::var_os("MW_HOLD").is_some() {
+            (on + Vec3::new(0.3, 2.4, 1.6), on + Vec3::new(0., 0., -0.8))
+        } else if self.aboard {
             let eye = on + Vec3::new(2.2, 2.6, 4.2);
             (eye, on + Vec3::new(-1.5, 2.6, -3.))
         } else {
