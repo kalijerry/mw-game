@@ -75,7 +75,8 @@ fn build_full_hud_stage(w: f32, h: f32) -> Stage {
         row_width(10, VITAL_CELLS),
         row_width(10, VITAL_CELLS - 1.0),
     );
-    let side = 160.0_f32.min(h * 0.3);
+    // 对应 overlay/mod.rs 的 MINI_PX (96) × overlay/map_draw.rs 的 PIXEL (2.0)。
+    let side = 192.0_f32.min(h * 0.3);
     let mini = Rect::new(w - side - 15.0, 9.0, side + 6.0, side + 6.0);
     let clock = Rect::new(w - 122.0, mini.bottom() + 6.0, 110.0, 48.0);
     let r = Rect::new;
