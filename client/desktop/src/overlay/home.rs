@@ -4,6 +4,7 @@
 //! - 关闭 `claims` 特性时，各维度的家都在路标域（`mw-mod-waypoints` 的 `home`）。
 #[cfg(feature = "claims")]
 use mw_ui::i18n::tr_args;
+#[cfg(feature = "claims")]
 use mw_world::Coord;
 
 #[cfg(feature = "claims")]
@@ -45,36 +46,6 @@ pub(super) fn update_with_store(
 pub(super) fn claims_home(game: &mut mw_play::VoxelGame) -> Result<Option<[Coord; 3]>, String> {
     game.with_save_store(|store| update_with_store(store, None))
         .unwrap_or(Ok(None))
-}
-
-/// 把主维度的个人家记进领地域。
-#[cfg(feature = "claims")]
-pub(super) fn set_claims_home(
-    game: &mut mw_play::VoxelGame,
-    [x, y, z]: [Coord; 3],
-) -> Result<(), String> {
-    let at = mw_world::BlockPos::new(x, y, z);
-    if let Some(res) = game.with_save_store(|store| update_with_store(store, Some(at))) {
-        res?;
-    }
-    Ok(())
-}
-
-impl super::Overlay {
-    /// 记当前维度的个人家：主维度（启用 `claims` 时）写领地域，其余写路标域。
-    pub(super) fn set_home(
-        &mut self,
-        game: &mut mw_play::VoxelGame,
-        at: [Coord; 3],
-    ) -> Result<(), String> {
-        #[cfg(feature = "claims")]
-        if super::persist::is_main(&self.dim) {
-            set_claims_home(game, at)?;
-        }
-        #[cfg(not(feature = "claims"))]
-        let _ = game;
-        self.waypoints.set_home(at)
-    }
 }
 
 #[cfg(all(test, feature = "claims"))]

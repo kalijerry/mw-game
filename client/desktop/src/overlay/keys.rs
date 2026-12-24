@@ -57,11 +57,7 @@ impl Overlay {
                     {
                         let line = self.chat.line.take();
                         let line = line.trim().to_owned();
-                        if self.net.is_none() {
-                            self.claims.try_queue(&line);
-                        } else {
-                            self.claims.queue_remote(line);
-                        }
+                        self.claims.queue_remote(line);
                         self.chat.close();
                         self.swallow = true;
                         return Press::Used(None);
