@@ -32,7 +32,11 @@ impl NetSession {
         if self.ops.enabled() {
             self.note_sending(prediction, &cmd, target);
         }
-        self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        let at_ms = std::time::UNIX_EPOCH
+            .elapsed()
+            .map_or(0, |d| d.as_millis() as u64);
+        let msg = WorkerMsg::SendCmd(prediction, cmd, at_ms);
+        self.cmd_tx.send(msg).ok()?;
         self.walk.asked(prediction);
         Some(prediction)
     }

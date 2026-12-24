@@ -213,7 +213,7 @@ impl crate::authority::state::AuthorityState {
         let Some(combat) = self.combat.as_mut() else {
             return false;
         };
-        combat.host.claim_attack_slot(now, player.0);
+        combat.host.claim_attack_slot(now, player.0, 0);
         true
     }
 }

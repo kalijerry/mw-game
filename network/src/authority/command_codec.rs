@@ -77,8 +77,13 @@ impl AuthorityCommand {
                 out.extend_from_slice(&expect_rev.to_le_bytes());
                 Ok(out)
             }
-            Self::Attack { actor_id, seen } => {
+            Self::Attack {
+                actor_id,
+                seen,
+                at_ms,
+            } => {
                 let mut out = actor_cmd(7, *actor_id)?;
+                out.extend_from_slice(&at_ms.to_le_bytes());
                 if let Some(seen) = seen {
                     cells::put(&mut out, *seen);
                 }
