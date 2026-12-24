@@ -74,6 +74,47 @@ pub(super) fn frustum_for_frame(frame: &Frame<'_>, render_size: [u32; 2]) -> Fru
 }
 
 impl MetalHost {
+    pub(super) fn open_window(
+        window: std::sync::Arc<winit::window::Window>,
+        size: [u32; 2],
+        vsync: bool,
+    ) -> Result<Self, String> {
+        let safe_size = [size[0].max(1), size[1].max(1)];
+        let renderer = mw_metal::Renderer::window(&*window, safe_size, vsync)?;
+        Ok(Self {
+            renderer,
+            time_of_day: 0.5,
+            fog_end: 0.0,
+            window_size: safe_size,
+            last_stats: mw_metal::FrameStats::default(),
+            last_draw_times: super::HostDrawTimes::default(),
+            tiles_source: None,
+            pending_textures: egui::TexturesDelta::default(),
+            quality: super::metal_host_quality::MetalQualityState::default(),
+        })
+    }
+
+    pub(super) fn fx_draw(
+        &mut self,
+        frame: &Frame<'_>,
+        ctx: &egui::Context,
+        mut full: egui::FullOutput,
+        screenshot: Option<&std::path::Path>,
+    ) -> Result<(), String> {
+        let started = std::time::Instant::now();
+        full.textures_delta = merge_textures_delta(&mut self.pending_textures, full.textures_delta);
+        if let Some(path) = screenshot {
+            self.renderer.request_screenshot(path.to_path_buf());
+        }
+        let stats = self.renderer.draw(frame, ctx, full, None)?;
+        self.last_stats = stats;
+        self.last_draw_times = super::HostDrawTimes {
+            submit: started.elapsed().as_secs_f32() * 1000.0,
+            ..super::HostDrawTimes::default()
+        };
+        Ok(())
+    }
+
     /// 尝试从当前材质包装载 10 阶段裂纹贴图与洁净室漏风高亮贴图（缺失时安全退回）。
     pub(super) fn install_fx_textures(&mut self) {
         if let Some((size, layers)) = crate::voxel_pack::crack_textures() {

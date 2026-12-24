@@ -2,6 +2,7 @@
 mod draw;
 mod fx_wire;
 mod pass;
+mod status;
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -22,15 +23,16 @@ use crate::metalfx::MetalFxEngine;
 use crate::origin::{Coord, RenderOrigin};
 use crate::particles_fx::ParticlesFxPass;
 use crate::scene::{SceneEnv, ScenePass, SceneUniforms};
-use crate::shadow::{ShadowConfig, ShadowPass, ShadowQuality, ShadowStats};
+use crate::shadow::ShadowPass;
 use crate::shot_queue::{ShotOutcome, ShotQueue};
 use crate::surface::{readback_rgba, write_png, Surface};
 use crate::targets::{CameraHistory, Targets};
+use crate::tier::{FrameGenTracker, GenerationMode, Tier};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 use crate::voxel::VoxelStore;
-use crate::water_fx::{SubmergedState, WaterFxPass};
-use crate::weather::{WeatherPass, WeatherState};
+use crate::water_fx::WaterFxPass;
+use crate::weather::WeatherPass;
 use crate::world_voxel::WorldVoxelStore;
 
 use self::pass::{compute_render_size, copy_texture, make_scene_pass};
@@ -58,7 +60,9 @@ pub(crate) struct Backend {
     shots: ShotQueue,
     render_scale: f32,
     upscale_mode: UpscaleMode,
+    tier: Tier,
     frame_interpolation: bool,
+    framegen: FrameGenTracker,
     wireframe: bool,
     time_of_day: f32,
     sky_override: Option<SkyState>,
@@ -122,7 +126,9 @@ impl Backend {
             shots: ShotQueue::default(),
             render_scale: 1.0,
             upscale_mode: UpscaleMode::Off,
+            tier: Tier::Baseline,
             frame_interpolation: false,
+            framegen: FrameGenTracker::default(),
             wireframe: false,
             time_of_day: 0.5,
             sky_override: None,
@@ -146,13 +152,47 @@ impl Backend {
         let _ = self.rebuild_targets_and_fx();
     }
 
+    pub(crate) fn set_tier(&mut self, tier: Tier) -> Result<(), String> {
+        self.tier = tier;
+        Ok(())
+    }
+
+    pub(crate) fn tier(&self) -> Tier {
+        self.tier
+    }
+
     pub(crate) fn set_frame_interpolation(&mut self, on: bool) -> Result<(), String> {
-        if on && !self.device.report.metalfx_frame_interpolation {
-            return Err("当前系统或 GPU 不支持 MTLFXFrameInterpolator".into());
+        if !on {
+            self.remove_frame_generator();
+            return Ok(());
         }
-        self.frame_interpolation = on;
+        if !self.device.report.metalfx_frame_interpolation {
+            let err = "当前系统或 GPU 不支持 MTLFXFrameInterpolator".to_string();
+            self.frame_interpolation = false;
+            self.last_interpolated = false;
+            self.framegen.set_problem(err.clone());
+            return Err(err);
+        }
+        self.frame_interpolation = true;
         self.last_interpolated = false;
-        self.rebuild_targets_and_fx()
+        self.rebuild_targets_and_fx()?;
+        self.framegen.set_enabled(true);
+        Ok(())
+    }
+
+    pub(crate) fn set_generation_limit(&mut self, limit: Option<u32>) {
+        self.framegen.set_limit(limit);
+    }
+
+    pub(crate) fn set_generation_mode(&mut self, mode: GenerationMode) {
+        self.framegen.set_mode(mode);
+    }
+
+    pub(crate) fn remove_frame_generator(&mut self) {
+        self.frame_interpolation = false;
+        self.last_interpolated = false;
+        self.framegen.remove();
+        let _ = self.rebuild_targets_and_fx();
     }
 
     pub(crate) fn set_time_of_day(&mut self, t: f32) {
@@ -237,37 +277,5 @@ impl Backend {
 
     pub(crate) fn take_shot_outcomes(&mut self) -> Vec<ShotOutcome> {
         self.shots.take_outcomes()
-    }
-
-    pub(crate) fn set_shadow_quality(&mut self, q: ShadowQuality) {
-        self.shadow.set_quality(&self.device.raw, q);
-    }
-
-    pub(crate) fn set_shadow_config(&mut self, config: ShadowConfig) {
-        self.shadow.set_config(&self.device.raw, config);
-    }
-
-    pub(crate) fn shadow_stats(&self) -> ShadowStats {
-        self.shadow.stats()
-    }
-
-    pub(crate) fn set_weather(&mut self, state: WeatherState) {
-        self.weather.set_state(state);
-    }
-
-    pub(crate) fn set_rain_cover(&mut self, heights: &[f32], snow_bits: &[u32]) {
-        self.weather.set_cover(heights, snow_bits);
-    }
-
-    pub(crate) fn set_sky_override(&mut self, sky: Option<SkyState>) {
-        self.sky_override = sky;
-    }
-
-    pub(crate) fn set_submerged(&mut self, state: SubmergedState) {
-        self.water_fx.set_state(state);
-    }
-
-    pub(crate) fn set_clouds_enabled(&mut self, on: bool) {
-        self.weather.set_clouds_enabled(on);
     }
 }

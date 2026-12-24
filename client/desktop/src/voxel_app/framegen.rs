@@ -7,8 +7,6 @@ mod sweep;
 use super::shaders::report;
 use super::Play;
 use crate::render_host::{HostGenerationMode, HostGenerationState, HostPresented};
-use mw_graphics::framegen::{Extrapolator, FrameGenerator, MetalFxInterpolator};
-use mw_graphics::Renderer;
 use mw_ui::settings::{FrameGenLive, UpscaleMethod};
 use screen::Screen;
 use std::time::{Duration, Instant};
@@ -64,27 +62,6 @@ fn wants_metalfx_framegen(val: Option<&str>) -> bool {
     matches!(val.map(str::trim), Some("1" | "true" | "TRUE"))
 }
 
-/// 按开关装上或撤掉插帧。已经装着就不动，免得改别的画质选项时画面断一下。
-fn apply(on: bool, gpu: &mut Renderer) -> Result<(), String> {
-    if !on {
-        gpu.remove_frame_generator();
-        return Ok(());
-    }
-    if gpu.generating() {
-        return Ok(());
-    }
-    let prefer_fx = wants_metalfx_framegen(std::env::var("MW_METALFX_FRAMEGEN").ok().as_deref());
-    gpu.set_frame_generator(|device| -> Box<dyn FrameGenerator> {
-        if prefer_fx {
-            match MetalFxInterpolator::new(device) {
-                Ok(gen) => return Box::new(gen),
-                Err(why) => report(&format!("MetalFX 插帧回退到外推：{why}")),
-            }
-        }
-        Box::new(Extrapolator::new(device))
-    })
-}
-
 impl Play {
     /// 现在要不要插帧：测试时临时改过的优先，否则看设置。
     pub(super) fn wants_generation(&self) -> bool {
@@ -92,13 +69,18 @@ impl Play {
         u.method() != UpscaleMethod::Ai && self.overlay.gen_test.wants(u.generating())
     }
 
-    /// 装上或撤掉插帧。
+    /// 装上或撤掉插帧（经 [`crate::render_host::RenderHost`] 对 `wgpu` 与原生 `Metal` 统一生效）。
     pub(super) fn apply_generation(&mut self) {
-        let wants = self.wants_generation();
-        let Some(gpu) = self.gpu.as_wgpu_mut() else {
+        if !self.wants_generation() {
+            self.gpu.remove_frame_generator();
             return;
-        };
-        if let Err(why) = apply(wants, gpu) {
+        }
+        if self.gpu.generating() {
+            return;
+        }
+        let prefer_fx =
+            wants_metalfx_framegen(std::env::var("MW_METALFX_FRAMEGEN").ok().as_deref());
+        if let Err(why) = self.gpu.install_frame_generator(prefer_fx) {
             self.stop_generating(&why);
         }
     }

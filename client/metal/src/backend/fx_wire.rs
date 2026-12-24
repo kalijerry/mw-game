@@ -152,4 +152,29 @@ impl Backend {
         self.fx.clear_residuals();
         self.attached.clear_residuals();
     }
+
+    pub(crate) fn set_shadow_quality(&mut self, q: crate::shadow::ShadowQuality) {
+        self.shadow.set_quality(&self.device.raw, q);
+    }
+    pub(crate) fn set_shadow_config(&mut self, config: crate::shadow::ShadowConfig) {
+        self.shadow.set_config(&self.device.raw, config);
+    }
+    pub(crate) fn shadow_stats(&self) -> crate::shadow::ShadowStats {
+        self.shadow.stats()
+    }
+    pub(crate) fn set_weather(&mut self, state: crate::weather::WeatherState) {
+        self.weather.set_state(state);
+    }
+    pub(crate) fn set_rain_cover(&mut self, heights: &[f32], snow_bits: &[u32]) {
+        self.weather.set_cover(heights, snow_bits);
+    }
+    pub(crate) fn set_sky_override(&mut self, sky: Option<mw_scene::voxel::sky::SkyState>) {
+        self.sky_override = sky;
+    }
+    pub(crate) fn set_submerged(&mut self, state: crate::water_fx::SubmergedState) {
+        self.water_fx.set_state(state);
+    }
+    pub(crate) fn set_clouds_enabled(&mut self, on: bool) {
+        self.weather.set_clouds_enabled(on);
+    }
 }

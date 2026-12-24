@@ -11,9 +11,12 @@ mod metal_host;
 mod metal_host_env;
 #[cfg(target_os = "macos")]
 mod metal_host_fx;
+#[cfg(target_os = "macos")]
+mod metal_host_quality;
 mod open;
 mod types;
 mod wgpu_host;
+mod wgpu_host_quality;
 mod wgpu_map;
 
 #[cfg(test)]
@@ -22,7 +25,8 @@ mod tests;
 pub(crate) use open::open_backend;
 pub(crate) use types::{
     HostCapabilities, HostDrawDetail, HostDrawTimes, HostGenerationMode, HostGenerationState,
-    HostPassTime, HostPresented, HostShaderTier, HostUpscaleMethod, HostVoxelStats,
+    HostPassTime, HostPresented, HostQuality, HostQualityOutcome, HostShaderTier,
+    HostUpscaleMethod, HostVoxelStats,
 };
 pub(crate) use wgpu_host::WgpuHost;
 
@@ -239,52 +243,52 @@ pub(crate) trait RenderHost {
     /// 应用渲染中间缓冲调试窥视模式（F3+V / F3+C / F3+O）。
     fn apply_peek(&mut self, _peek: &mut crate::overlay::Peeker) {}
 
+    /// 设置着色器档位（不支持多档位切换的后端返回错误）。
+    fn set_shader_tier(&mut self, _tier: HostShaderTier) -> Result<(), String> {
+        Err("当前渲染后端不支持光影档位切换".into())
+    }
+    /// 应用画质、超分与后处理设置。
+    fn apply_quality(&mut self, _quality: HostQuality) -> HostQualityOutcome {
+        HostQualityOutcome::default()
+    }
     /// 当前实际生效的超分算法。
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         None
     }
-
-    /// 请求的超分算法被后端拒绝时的原因。
+    /// 请求的超分算法被后端拒绝或回退时的原因。
     fn upscale_refused(&self) -> Option<&str> {
         None
     }
-
     /// 当前是否装着插帧生成器。
     fn generating(&self) -> bool {
         false
     }
-
-    /// 插帧生成器中途出错被撤掉的原因。
+    /// 插帧生成器出错的原因。
     fn frame_generation_problem(&self) -> Option<&str> {
         None
     }
-
+    /// 装配插帧生成器（`prefer_native` 指示是否优先尝试系统原生插帧）。
+    fn install_frame_generator(&mut self, _prefer_native: bool) -> Result<(), String> {
+        Err("当前渲染后端不支持插帧".into())
+    }
     /// 设置插帧目标刷新率上限（`None` 表示不限）。
     fn set_generation_limit(&mut self, _limit: Option<u32>) {}
-
     /// 设置插帧生成模式。
     fn set_generation_mode(&mut self, _mode: HostGenerationMode) {}
-
     /// 最近一帧插帧运行状态。
     fn generation_state(&self) -> Option<HostGenerationState> {
         None
     }
-
     /// 累计送出的真实帧与生成帧计数。
     fn presented(&self) -> Option<HostPresented> {
         None
     }
-
     /// 真实帧与生成帧之间的平滑间隔（毫秒）。
     fn presented_gaps(&self) -> Option<[f32; 2]> {
         None
     }
-
     /// 卸载插帧生成器。
     fn remove_frame_generator(&mut self) {}
-
-    // ── wgpu 渐进迁移出口（仅限专属模块与诊断采样使用）─────────────────
-
     /// 若底层是 `wgpu` 渲染器，返回其只读引用。
     fn as_wgpu(&self) -> Option<&mw_graphics::Renderer> {
         None

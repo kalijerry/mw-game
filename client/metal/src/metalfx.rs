@@ -55,6 +55,7 @@ pub(crate) struct MetalFxEngine {
     output_size: [u32; 2],
     mode: UpscaleMode,
     interpolate_enabled: bool,
+    upscale_error: Option<String>,
 }
 
 impl MetalFxEngine {
@@ -68,6 +69,7 @@ impl MetalFxEngine {
             output_size,
             mode: UpscaleMode::Off,
             interpolate_enabled: false,
+            upscale_error: None,
         }
     }
 
@@ -86,36 +88,52 @@ impl MetalFxEngine {
         self.render_size = render_size;
         self.output_size = output_size;
         self.mode = mode;
-        self.interpolate_enabled = interpolate_enabled;
 
         if size_changed || mode_changed {
             self.temporal = None;
             self.spatial = None;
+            self.upscale_error = None;
             match mode {
                 UpscaleMode::Off => {}
                 UpscaleMode::MetalFxTemporal => {
                     match NativeTemporalScaler::new(device, render_size, output_size) {
                         Ok(t) => self.temporal = Some(t),
-                        Err(_) => {
-                            // 缩放倍率超出时域允许区间时自动退回到空间超分。
-                            self.spatial =
-                                NativeSpatialScaler::new(device, render_size, output_size, true)
-                                    .ok();
+                        Err(t_err) => {
+                            // 缩放倍率超出时域允许区间或设备不支持时退回到空间超分，并保留可读原因。
+                            match NativeSpatialScaler::new(device, render_size, output_size, true) {
+                                Ok(s) => {
+                                    self.spatial = Some(s);
+                                    self.upscale_error =
+                                        Some(format!("MetalFX 时域超分已回退到空间超分：{t_err}"));
+                                }
+                                Err(s_err) => {
+                                    self.upscale_error = Some(format!(
+                                        "MetalFX 时域超分不可用（{t_err}）；空间超分也失败（{s_err}）"
+                                    ));
+                                }
+                            }
                         }
                     }
                 }
                 UpscaleMode::MetalFxSpatial => {
-                    self.spatial =
-                        NativeSpatialScaler::new(device, render_size, output_size, true).ok();
+                    match NativeSpatialScaler::new(device, render_size, output_size, true) {
+                        Ok(s) => self.spatial = Some(s),
+                        Err(s_err) => {
+                            self.upscale_error = Some(format!("MetalFX 空间超分不可用：{s_err}"));
+                        }
+                    }
                 }
             }
         }
 
         if size_changed || interp_changed {
             self.interpolator = None;
+            // 重建失败时保持 `interpolate_enabled = false`，确保后续同尺寸重试会重新创建。
+            self.interpolate_enabled = false;
             if interpolate_enabled {
                 let interp = NativeFrameInterpolator::new(device, render_size, output_size)?;
                 self.interpolator = Some(interp);
+                self.interpolate_enabled = true;
             }
         }
         Ok(())
@@ -135,6 +153,11 @@ impl MetalFxEngine {
         } else {
             UpscaleMode::Off
         }
+    }
+
+    /// 若请求的超分模式创建失败或发生回退，返回原因说明。
+    pub(crate) fn upscale_error(&self) -> Option<&str> {
+        self.upscale_error.as_deref()
     }
 
     /// 在同一条 `MTLCommandBuffer` 上编码超分；返回 `(是否已超分, 供后续使用的显示分辨率颜色纹理)`。
