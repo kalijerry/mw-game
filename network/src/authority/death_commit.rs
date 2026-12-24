@@ -125,6 +125,7 @@ impl AuthorityState {
             plan.cause,
         );
         let death_at = self.player_feet(who.0);
+        let aboard = self.aboard(who.0);
         for (i, step) in plan.steps.into_iter().enumerate() {
             let done = self.commit_step(step, who, ledger, if i == 0 { receipt } else { &[] });
             match done {
@@ -137,6 +138,7 @@ impl AuthorityState {
                 }
             }
         }
+        self.board_relic(who.0, aboard, notice);
         if hit_landed {
             let kb = if died { [0; 3] } else { impact.knockback_mm_s };
             self.vitals

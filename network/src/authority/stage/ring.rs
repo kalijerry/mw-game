@@ -49,4 +49,14 @@ impl Scene<'_> {
         let space = self.st.decks.ring(SpaceKey(key)).context("没有这座环")?.1;
         Ok(self.st.block_names.get(space.get(at).0 as usize).cloned())
     }
+
+    /// 载具或大环 `key` 上的一格，里面的东西记在哪个坐标。用法同 [`Self::put_on_ring`] 返回的。
+    pub fn aboard(&self, key: u32, cell: [Coord; 3]) -> Result<[Coord; 3]> {
+        let key = SpaceKey(key);
+        let at = BlockPos::new(cell[0], cell[1], cell[2]);
+        let space = self.st.decks.at(key.0, self.st.world.now_ms());
+        let space = space.context("没有这座载具或大环")?.space;
+        let home = pocket(key, space.wrap().map_or(at, |w| w.fold(at)));
+        Ok([home.x, home.y, home.z])
+    }
 }

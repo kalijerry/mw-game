@@ -12,6 +12,7 @@ mod outings;
 mod ride_cycle;
 mod rides;
 mod ring_cargo;
+mod ring_death;
 mod ring_survival;
 mod ring_throw;
 mod ring_wide;
