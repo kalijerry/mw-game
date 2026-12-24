@@ -34,6 +34,7 @@ mod moving_pumps;
 mod moving_sorter;
 mod nuclear_prints;
 mod plate_join;
+mod plate_line;
 mod raise_kit;
 mod readout;
 mod restart_stock;
