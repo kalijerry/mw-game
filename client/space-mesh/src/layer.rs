@@ -18,6 +18,8 @@ pub(crate) struct Layer {
     bent: BTreeMap<ChunkPos, BTreeMap<[i32; 3], Faces>>,
     /// 空间里的每个区块由哪些平地区块的面拼成。
     sources: BTreeMap<[i32; 3], BTreeSet<ChunkPos>>,
+    /// 整座建完过一次。
+    pub complete: bool,
 }
 
 impl Layer {
@@ -28,6 +30,7 @@ impl Layer {
             pending,
             bent: BTreeMap::new(),
             sources: BTreeMap::new(),
+            complete: false,
         }
     }
 
@@ -40,18 +43,20 @@ impl Layer {
         self.urgent.len() + self.pending.len()
     }
 
-    /// 重建刚改过的，另外再重建至多 `limit` 个。返回要重新拼的空间区块。
+    /// 重建刚改过的，另外再重建至多 `limit` 个，沿环离 `focus`（格）近的先做。返回要重新拼的
+    /// 空间区块。
     pub fn step(
         &mut self,
         limit: usize,
         shape: &RingShape,
         mirror: &Mirror,
+        focus: f64,
         registry: &dyn BlockRegistry,
         slot: &dyn Fn(u32) -> u16,
     ) -> BTreeSet<[i32; 3]> {
         let mut touched = BTreeSet::new();
         let mut now = std::mem::take(&mut self.urgent);
-        now.extend((0..limit).map_while(|_| self.pending.pop_first()));
+        now.extend(self.take_nearest(limit, shape, focus));
         for chunk in now {
             let flat = if self.step == 1 {
                 FaceCullMesher.mesh(&mirror.world, registry, chunk)
@@ -77,7 +82,26 @@ impl Layer {
             touched.extend(old.into_keys().chain(bent.keys().copied()));
             self.bent.insert(chunk, bent);
         }
+        self.complete |= self.waiting() == 0;
         touched
+    }
+
+    /// 从等着的里面取走沿环离 `focus` 最近的至多 `limit` 个。
+    fn take_nearest(&mut self, limit: usize, shape: &RingShape, focus: f64) -> Vec<ChunkPos> {
+        let round = f64::from(shape.along());
+        let away = |c: &ChunkPos| {
+            let d = ((c.x * 16 + 8) as f64 - focus).rem_euclid(round);
+            d.min(round - d)
+        };
+        let mut all: Vec<ChunkPos> = self.pending.iter().copied().collect();
+        if limit < all.len() {
+            all.select_nth_unstable_by(limit, |a, b| away(a).total_cmp(&away(b)).then(a.cmp(b)));
+            all.truncate(limit);
+        }
+        all.iter().for_each(|c| {
+            self.pending.remove(c);
+        });
+        all
     }
 
     /// 拼出空间里的一个区块；已经没有面时返回 `None`。

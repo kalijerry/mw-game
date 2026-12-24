@@ -28,6 +28,8 @@ pub struct RingMesher {
     /// 渲染器上是哪一档。
     shown: Option<usize>,
     revision: u64,
+    /// 看的人在沿环哪里，格。
+    focus: f64,
     /// 渲染器丢掉了全部网格，下一次要整座重发。
     resend: bool,
 }
@@ -53,6 +55,7 @@ impl RingMesher {
             shape,
             mirror,
             revision: 0,
+            focus: 0.0,
             resend: false,
         }
     }
@@ -76,6 +79,11 @@ impl RingMesher {
         }
     }
 
+    /// 看的人在沿环 `u` 格处：[`RingMesher::step`] 从这里往两边建，脚下的先出来。
+    pub fn focus(&mut self, u: f64) {
+        self.focus = u;
+    }
+
     /// 渲染器撤下了这座环，例如换了维度。下一次 [`RingMesher::step`] 会给出全部网格，不重算。
     pub fn resend(&mut self) {
         self.resend = true;
@@ -96,7 +104,8 @@ impl RingMesher {
     /// 重建刚改过的区块，另外再重建至多 `limit` 个平地区块。改动当场看得见，远一些的光照
     /// 晚几次跟上。`slot` 把贴图编号换成渲染器的驻留槽位。
     ///
-    /// `level` 是 [`STEPS`] 里的第几档。换档时先把新的一档建完，再一次整座换上，中间不会缺块。
+    /// `level` 是 [`STEPS`] 里的第几档。换档时先把新的一档建完，再一次整座换上，中间不会缺块；
+    /// 原来那档还从没建完过的话就直接换，免得身边一直空着。
     pub fn step(
         &mut self,
         level: usize,
@@ -107,10 +116,11 @@ impl RingMesher {
         let level = level.min(STEPS.len() - 1);
         let shown = *self.shown.get_or_insert(level);
         let layer = &mut self.layers[level];
-        let mut touched = layer.step(limit, &self.shape, &self.mirror, registry, slot);
+        let (shape, mirror) = (&self.shape, &self.mirror);
+        let mut touched = layer.step(limit, shape, mirror, self.focus, registry, slot);
         let mut out = Update::default();
         if shown != level {
-            if layer.waiting() > 0 {
+            if layer.waiting() > 0 && self.layers[shown].complete {
                 return self.resent(shown, out);
             }
             self.shown = Some(level);
