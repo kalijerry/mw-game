@@ -4,6 +4,7 @@ use crate::cell::{Cell3, Part};
 use crate::drive::Controls;
 use crate::grid::{mid, Grid};
 use crate::skin::point;
+use crate::stance::{bed, tip_limit};
 use crate::tune::Tune;
 use rapier3d::prelude::{Ray, RigidBodyHandle, Vector};
 
@@ -143,29 +144,6 @@ pub(crate) fn read(grid: &Grid, old: &[Wheel], travel: f32) -> Vec<Wheel> {
         .collect()
 }
 
-/// 着地的轮子踩出的地面朝哪边，车身坐标。只有一排轮子着地时看不出来。
-///
-/// 台阶一样的坡每一级都是平的，要看几个轮子高低差多少才知道坡度。各轮高低用上一步的。
-fn bed(wheels: &[Wheel]) -> Option<Vector> {
-    let feet: Vec<Vector> = (wheels.iter().filter(|w| w.ground))
-        .map(|w| point(mid(w.cell)) - Vector::Y * w.droop)
-        .collect();
-    let mean = feet.iter().copied().sum::<Vector>() / feet.len().max(1) as f32;
-    let sum = |a: fn(Vector) -> f32, b: fn(Vector) -> f32| {
-        let each = feet.iter().map(|p| a(*p - mean) * b(*p - mean));
-        each.sum::<f32>()
-    };
-    let (xx, xz, zz) = (
-        sum(|d| d.x, |d| d.x),
-        sum(|d| d.x, |d| d.z),
-        sum(|d| d.z, |d| d.z),
-    );
-    let (xy, zy) = (sum(|d| d.x, |d| d.y), sum(|d| d.z, |d| d.y));
-    let det = xx * zz - xz * xz;
-    let slope = Vector::new(zy * xz - xy * zz, det, xy * xz - zy * xx);
-    (det > 0.1).then(|| slope.normalize())
-}
-
 /// 推进所有车轮，返回压在别的载具上的力。
 pub(crate) fn apply(
     wheels: &mut [Wheel],
@@ -188,6 +166,10 @@ pub(crate) fn apply(
     // 地面只能顺着自己的法线推。顺着车身推的话，机头翘着停在平地上会被自己的弹簧往后推走，
     // 急刹扎下去的车会被顶住立在那里。
     let bed = bed(wheels).map(|n| f.turn(n));
+    // 刹车时最靠前的着地轮子是翻倒的支点，按上一步的着地情况找。
+    let feet: Vec<Vector> = (wheels.iter().filter(|w| w.ground))
+        .map(|w| f.out(point(mid(w.cell))) - up * (w.droop + r))
+        .collect();
     for w in wheels {
         let hub = point(mid(w.cell));
         let at = f.out(hub);
@@ -260,7 +242,8 @@ pub(crate) fn apply(
         let (calm_f, calm_s) = (calm(ahead), calm(side));
         let c_rr = CRR_HARD_ROAD + CRR_WATER_EXTRA * water_sub;
         let drive = if braking {
-            -vf * share / dt * 0.5 * calm_f
+            let most = tip_limit(&feet, f.center, ahead * vf.signum(), n) * load;
+            (-vf * share / dt * 0.5 * calm_f).clamp(-most, most)
         } else {
             let fade = (1.0 - vf * c.throttle.signum() / top).clamp(0.0, 1.0);
             push / count * c.throttle * fade + rolling_resistance(load, vf, c_rr)

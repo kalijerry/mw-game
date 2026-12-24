@@ -46,6 +46,7 @@ mod roster;
 mod sampling;
 mod seal;
 mod skin;
+mod stance;
 mod telemetry;
 mod terrain;
 mod tune;
