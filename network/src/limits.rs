@@ -43,7 +43,7 @@ impl Default for Limits {
         Self {
             handshaking: 64,
             connections: 1024,
-            peer_connections: 32,
+            peer_connections: 48,
             peer_requests: 32,
             streams: 32,
             requests: 256,

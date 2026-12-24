@@ -75,6 +75,8 @@ pub struct Ui {
     pub(crate) bookmarks: mw_items::BookmarkStore,
     pub(crate) hud_tracker: crate::hud_tracker::HudTrackerConfig,
     pub(crate) hud_avoid: Vec<crate::draw::Rect>,
+    /// 玩家是否死亡：死亡时 HUD 不画准星（死亡界面盖在上面），由 voxel_app 每帧同步。
+    pub dead: bool,
     pub(crate) col_nav: crate::pad_nav::ThreeColNav,
     pub(crate) overlay_hidden: bool,
     /// 叠在当前界面上的生产流程图。
@@ -142,6 +144,7 @@ impl Ui {
             bookmarks,
             hud_tracker: Default::default(),
             hud_avoid: Vec::new(),
+            dead: false,
             col_nav: Default::default(),
             overlay_hidden: false,
             flow: None,

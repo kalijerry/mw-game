@@ -17,9 +17,12 @@ impl Play {
         let settings = &self.vui.ui.ui.settings;
         mw_ui::tips::set_advanced(settings.advanced_tips);
         // 指挥台俯视时没有准星，F1 藏掉界面时也不出信息面板。
-        let card = (settings.look_panel && self.overlay.shown && !self.command.active())
-            .then(|| self.look_card(out, expand))
-            .flatten();
+        let card = (settings.look_panel
+            && self.overlay.shown
+            && !self.command.active()
+            && self.overlay.death_cause.is_none())
+        .then(|| self.look_card(out, expand))
+        .flatten();
         self.vui.ui.ui.set_look(card);
     }
 

@@ -4,12 +4,11 @@
 
 pub(super) mod continue_flow;
 
-use super::super::open::open_game_with_progress;
 use super::super::shell::fresh_seed;
 use super::state::NewDirGuard;
 use crate::storage;
 use crate::voxel_app::hosting::{self, Hosted, Route};
-use mw_play::{OpenStage, VoxelGame};
+use mw_play::VoxelGame;
 use mw_ui::loading_screen::LoadingPhase;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -165,7 +164,7 @@ fn run_worker(
                 });
             }
             let res = prepare_one(
-                job_id, target, seed, profile, packs, preset, true, &cancel, &mut emit,
+                job_id, target, seed, profile, packs, preset, &cancel, &mut emit,
             );
             finish_single(job_id, &cancel, &tx, Some(guard), res);
         }
@@ -192,7 +191,6 @@ fn run_worker(
                 mw_play::WorldProfile::stable(),
                 None,
                 None,
-                false,
                 &cancel,
                 &mut emit,
             );
@@ -212,7 +210,6 @@ fn run_worker(
                 profile,
                 packs,
                 preset,
-                false,
                 &cancel,
                 &mut emit,
             );
@@ -230,7 +227,6 @@ pub(super) fn prepare_one(
     profile: mw_play::WorldProfile,
     packs: Option<mw_ui::PackSelection>,
     preset: Option<&'static str>,
-    is_create: bool,
     cancel: &AtomicBool,
     on_phase: &mut dyn FnMut(LoadingPhase),
 ) -> Result<Option<PreparedWorld>, String> {
@@ -246,53 +242,19 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
-    let route = hosting::plan(world.as_deref(), is_create)?;
+    let route = hosting::plan(world.as_deref())?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
         hosting::create(dir, seed, profile.clone(), packs, preset)?;
     }
-    let ready = |(game, hosted, notes)| PreparedWorld {
+    let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
+    Ok(Some(PreparedWorld {
         world: None,
-        settings: settings.clone(),
+        settings,
         radius_h,
         game,
         hosted: Some(hosted),
         notes,
-        created_guard: None,
-    };
-    if let Some(opened) = hosting::open_existing(&route, &models, &view_cfg, budget)? {
-        return Ok(Some(ready(opened)));
-    }
-    let mut game = open_game_with_progress(
-        &models,
-        world.clone(),
-        seed,
-        view_cfg.clone(),
-        profile,
-        packs,
-        budget,
-        preset,
-        &mut |stage| {
-            on_phase(match stage {
-                OpenStage::SavePrepare if is_create => LoadingPhase::PrepareDir,
-                OpenStage::SavePrepare => LoadingPhase::ValidateSave,
-                OpenStage::PackRegistry => LoadingPhase::RegisterBlocks,
-                OpenStage::WorldLoad => LoadingPhase::LoadWorld,
-            });
-        },
-    )?;
-    if is_cancelled(cancel) {
-        return Ok(None);
-    }
-    game.set_manual_autosave(true);
-    game.set_background_save()?;
-    Ok(Some(PreparedWorld {
-        world,
-        settings,
-        radius_h,
-        game,
-        hosted: None,
-        notes: Vec::new(),
         created_guard: None,
     }))
 }

@@ -76,6 +76,9 @@ pub(crate) fn run(
         let _records = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
+        let Some(mut swung) = w.swings.rx.take() else {
+            return;
+        };
         loop {
             while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
@@ -122,6 +125,7 @@ pub(crate) fn run(
                     Some(msg) => first = Some(msg),
                     None => closed = true,
                 },
+                Some(done) = swung.recv() => w.land_swing(done).await,
                 arrival = w.next_landed() => {
                     match arrival {
                         polls::Arrival::Poll(done) => w.land(done).await,

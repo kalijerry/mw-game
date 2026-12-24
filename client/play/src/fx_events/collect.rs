@@ -208,10 +208,14 @@ impl VoxelGame {
         if self.remote_life.is_some() && !self.fx.vitals_synced {
             self.fx.remote_hurts.clear();
             self.fx.last_hurt_from = None;
+            self.fx.remote_down = v.dead;
             return;
         }
         let remote_hurts = std::mem::take(&mut self.fx.remote_hurts);
-        if inputs.died {
+        // 联机帧里没有本地结算的死亡，看服务端体征从站着变成倒下。
+        let fell = self.remote_life.is_some() && v.dead && !self.fx.remote_down;
+        self.fx.remote_down = v.dead;
+        if inputs.died || fell {
             self.fx.last_hurt_from = None;
             out.push(FxEvent::Death { at: body_pos });
         } else if v.dead {

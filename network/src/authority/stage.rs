@@ -4,6 +4,7 @@
 //! 联机玩家没有入口。落地走宿主成批写入、容器差量和逐拍推进这几条生产路径，
 //! 只跳过距离、权限和背包消耗。
 
+mod craft;
 mod ring;
 
 use super::service::AuthorityService;

@@ -4,6 +4,7 @@
 mod basket;
 #[cfg(feature = "factory")]
 mod covers;
+#[cfg(feature = "factory")]
 mod enchant;
 #[cfg(feature = "factory")]
 mod frequency;

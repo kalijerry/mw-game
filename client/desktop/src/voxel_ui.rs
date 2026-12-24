@@ -24,6 +24,7 @@ mod furnace;
 mod hall_print;
 #[cfg(feature = "factory")]
 mod label;
+mod left_behind;
 mod locks;
 mod locks_draw;
 #[cfg(feature = "factory")]
@@ -90,6 +91,8 @@ pub struct VoxelUi {
     remote_machine: Option<machine::RemoteMachine>,
     /// 正在显示的箱子窗口对应的位置。
     chest: Option<BlockPos>,
+    /// 当前方块窗口是哪一格、开窗时眼睛在哪。
+    opened_from: Option<(BlockPos, glam::DVec3)>,
     /// 正在显示的手提篮窗口对应的快捷栏格号。
     #[cfg(feature = "farm")]
     basket: Option<usize>,
@@ -167,6 +170,7 @@ impl VoxelUi {
             enchant: None,
             trading: None,
             chest: None,
+            opened_from: None,
             #[cfg(feature = "farm")]
             basket: None,
             furnace: None,

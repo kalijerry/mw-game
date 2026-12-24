@@ -1,3 +1,5 @@
+//! 渲染器：独占显卡资源，只读借用一份完整场景来画。
+//!
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
 mod capture;

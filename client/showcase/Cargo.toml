@@ -23,5 +23,6 @@ mw-items = { path = "../../crates/mw-items" }
 mw-vehicle-plan = { path = "../../crates/mw-vehicle-plan" }
 
 [dev-dependencies]
+mw-packs = { path = "../../crates/mw-packs", features = ["farm"] }
 mw-runtime = { path = "../../crates/mw-runtime" }
 mw-trace-model = { path = "../../crates/mw-trace-model" }

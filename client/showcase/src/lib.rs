@@ -14,7 +14,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
-use mw_world::Coord;
+use mw_world::{coord, BlockPos, Coord};
 
 mod alum_hall;
 mod battery_hall;
@@ -31,23 +31,17 @@ mod copper_hall;
 pub mod ctx;
 mod glass_hall;
 mod glass_shop;
-mod looks;
 pub mod nuclear;
-mod nuclear_aux;
 mod nuclear_desk;
 mod nuclear_fuel;
 mod nuclear_grand;
-pub mod nuclear_loop;
+mod nuclear_loop;
 mod nuclear_store;
-#[cfg(test)]
-mod nuclear_tests;
 mod nuclear_warm;
 mod pack_hall;
 mod pack_shop;
 mod pack_yard;
 mod pcb_hall;
-mod plants;
-mod port_tanks;
 mod refinery_hall;
 pub mod running_hall;
 pub use running_hall::park_named;
@@ -58,6 +52,11 @@ pub mod vista;
 mod works_hall;
 mod works_yard;
 pub mod world;
+
+/// `o` 偏移 `d` 格。
+pub(crate) fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
+    BlockPos::new(o.x + coord(d[0]), o.y + coord(d[1]), o.z + coord(d[2]))
+}
 
 /// 一处样板场景在世界里的位置与验证结果。
 #[derive(Clone, Debug, Default)]

@@ -2,7 +2,7 @@
 use crate::{view, world, World};
 use mw_net_glue::{window_cmd, Stepper, Window};
 use mw_play::{Action, FROM_HELD};
-use mw_ui::slot_ops::{SlotOp, KIND_QUICK};
+use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_QUICK};
 use mw_ui::slots::Region;
 use mw_world::BlockPos;
 
@@ -72,4 +72,33 @@ fn a_partly_emptied_chest_and_thrown_items_survive_reopen() {
     })
     .unwrap();
     assert_eq!(cobble_in_chest(&mut b, at), 1);
+}
+
+#[test]
+fn a_stack_moved_to_another_slot_is_there_once_after_reopen() {
+    let World {
+        bench: mut b,
+        dir,
+        _tmp,
+    } = world(2026);
+    b.hold("dirt", 9).unwrap();
+    let from = b.inv.selected;
+    let dirt = b.inv.inv.get(from).unwrap();
+    let to = (0..36).find(|&i| b.inv.inv.get(i).is_none()).unwrap();
+    for slot in [from, to] {
+        let click = SlotOp {
+            kind: KIND_CLICK,
+            ..quick(Region::Player, slot as u16, 0)
+        };
+        b.slots(Window::Inventory, &[click]).unwrap();
+    }
+    let moved = move |b: &Stepper| {
+        (b.inv.inv.get(from), b.inv.inv.get(to), b.count("dirt")) == (None, Some(dirt), 9)
+    };
+    b.until("挪到新格", |b| moved(b)).unwrap();
+
+    b.close(&dir).unwrap();
+    let mut b = Stepper::open(&dir, view()).unwrap();
+    b.until("读回新格", |b| moved(b)).unwrap();
+    assert_eq!(b.inv.cursor.0, None);
 }

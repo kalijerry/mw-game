@@ -1,3 +1,5 @@
+//! 培养罐、实验室队列和性状预览的规则。
+//!
 //! Integer game-time rules for vats, lab queues, and trait previews.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

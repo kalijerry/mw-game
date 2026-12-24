@@ -1,3 +1,5 @@
+//! 领地权限与回家传送。
+//!
 //! Claim permissions and home travel on caller-supplied game time.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

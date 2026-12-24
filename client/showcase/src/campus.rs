@@ -146,41 +146,24 @@ pub(crate) fn place(game: &mut VoxelGame, plan: &Plan<'_>) -> Result<usize, Stri
     Ok(count)
 }
 
+fn block(game: &VoxelGame, name: &str) -> Result<BlockId, String> {
+    let found = game.registry().lookup(&format!("base:{name}"));
+    found.ok_or(format!("缺少方块 {name}"))
+}
+
 /// 摆一台机器或一辆整车，返回放下的方块数。
 fn stand(game: &mut VoxelGame, at: BlockPos, what: &str) -> Result<usize, String> {
     ctx::goto(game, at)?;
     let count = match mw_vehicle_plan::plan(what) {
         Some(plan) => ctx::park(game, at, &plan)?,
         None => {
-            let id = crate::plants::block(game, what.trim_start_matches("base:"))?;
+            let id = block(game, what.trim_start_matches("base:"))?;
             ctx::put(game, at, id)?;
             1
         }
     };
     ctx::settle(game, 2);
     Ok(count)
-}
-
-/// 在 `dir` 开一局超平坦的旧单机世界，玩家悬空；只剩核电站的旧用例在用。
-#[cfg(test)]
-pub(crate) fn open(dir: &Path) -> Result<VoxelGame, String> {
-    let cfg = mw_stream::StreamConfig {
-        radius_h: 3,
-        radius_v: 2,
-        threads: 2,
-        ..Default::default()
-    };
-    let mut game = VoxelGame::open_with_preset(
-        &mw_scene::voxel::models::Models::default(),
-        Some(dir.to_path_buf()),
-        1,
-        cfg,
-        mw_play::WorldProfile::stable(),
-        mw_play::PackConfig::default(),
-        FLAT_PRESET,
-    )?;
-    ctx::hover(&mut game);
-    Ok(game)
 }
 
 /// 在 `dir` 建超平坦新世界，做完 `work` 后存档并写机位文件。目录已经在就不动它。

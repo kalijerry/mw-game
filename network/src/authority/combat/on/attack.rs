@@ -54,13 +54,13 @@ fn distance(feet: [f64; 3], pos_mm: [Coord; 3]) -> f64 {
 }
 
 /// 够不着时给出脚底到目标现在位置的距离与上限。
-fn too_far(feet: [f64; 3], pos_mm: [Coord; 3]) -> Refusal {
+pub(super) fn too_far(feet: [f64; 3], pos_mm: [Coord; 3]) -> Refusal {
     let limit = f64::from(block_reach() + REACH_SLACK);
     Refusal::reach(distance(feet, pos_mm), limit)
 }
 
 /// 对某个目标的拒绝。
-fn about(rule: RefuseRule, actor_id: u64) -> Refusal {
+pub(super) fn about(rule: RefuseRule, actor_id: u64) -> Refusal {
     Refusal {
         object: actor_id,
         ..Refusal::of(rule)
@@ -95,39 +95,6 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
 }
 
 /// 工作犬不会死，被打只倒下一分钟；不改任何背包，不进日志。
-fn strike_hound(
-    st: &mut AuthorityState,
-    player: PlayerId,
-    feet: [f64; 3],
-    actor_id: u64,
-) -> Result<CommandReceipt> {
-    let hound = st
-        .wildlife
-        .active_of(HOUND_KIND)
-        .into_iter()
-        .find(|&(id, _)| id == actor_id)
-        .map(|(_, pose)| pose)
-        .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
-    let now = st.world.now_ms();
-    let combat = st.combat.as_mut().context("combat")?;
-    if !reached(combat, feet, actor_id, hound.pos_mm) {
-        bail!(too_far(feet, hound.pos_mm));
-    }
-    if !combat.host.hurt_hound(now, actor_id) {
-        bail!("attack had no effect");
-    }
-    st.wildlife.mark_hurt(actor_id);
-    st.wildlife.mark_down(actor_id);
-    let _ = st
-        .chat
-        .tell(player, "工作犬倒下了，一分钟后恢复".to_owned());
-    Ok(CommandReceipt {
-        chunk: ChunkPos::new(0, 0, 0),
-        revision: st.combat.as_ref().context("combat")?.host.view().kills,
-        placements: 0,
-    })
-}
-
 pub(in crate::authority) fn run(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
@@ -154,7 +121,7 @@ pub(in crate::authority) fn run(
         return clear(st, feet, actor_id);
     }
     if st.wildlife.is_kind(actor_id, HOUND_KIND) {
-        return strike_hound(st, player, feet, actor_id);
+        return super::attack_hound::strike_hound(st, player, feet, actor_id);
     }
     let mob = st
         .wildlife
@@ -183,6 +150,11 @@ pub(in crate::authority) fn run(
         });
     }
     draft.player_struck(world_now, player.0);
+    let wear = super::wear::sword(held.as_deref());
+    let last = core.active().held();
+    let broken = wear
+        .as_ref()
+        .and_then(|_| super::wear::breaking(snap.registry(), last));
     let (strike, pushed) = draft.melee_strike_boosted(
         world_now,
         actor_id,
@@ -198,7 +170,7 @@ pub(in crate::authority) fn run(
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
         Strike::Immune => bail!(about(RefuseRule::Invulnerable, actor_id)),
-        Strike::Hit => None,
+        Strike::Hit => wear.and_then(|op| player_stage(&snap, player, vec![op]).ok()),
         Strike::Killed {
             loot,
             powder,
@@ -212,6 +184,7 @@ pub(in crate::authority) fn run(
                 },
                 Op::AwardXp { amount: kill_xp },
             ];
+            gives.splice(0..0, wear);
             if powder > 0 {
                 gives.push(Op::Give {
                     key: ResKey::plain(SHOCK_POWDER_ITEM.to_owned()),
@@ -295,6 +268,9 @@ pub(in crate::authority) fn run(
         if let Some(pose) = pushed {
             st.wildlife.set_pose(actor_id, pose);
         }
+    }
+    if let Some(name) = broken {
+        st.chat.tell(player, format!("{name}用坏了"))?;
     }
     Ok(receipt)
 }

@@ -102,7 +102,9 @@ impl VoxelUi {
             let sheet = mw_play::PlanSheet::decode(data, id)?;
             if open {
                 let drawing = crate::voxel_ui::structure::layers(&sheet.cells, pos);
-                self.show_plan(game, pos, &sheet, drawing, "desk.vui.structure.haul");
+                let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+                let button = crate::voxel_ui::structure::plan_button(creative);
+                self.show_plan(game, pos, &sheet, drawing, button);
             }
             return Ok(());
         }
