@@ -109,12 +109,7 @@ pub(crate) fn run(
                 records_watch = w.watch_op_records();
             }
             // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
-            let _ = (
-                &vehicles_watch,
-                &helm_watch,
-                &motions_watch,
-                &records_watch,
-            );
+            let _ = (&vehicles_watch, &helm_watch, &motions_watch, &records_watch);
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
