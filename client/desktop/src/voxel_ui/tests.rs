@@ -27,23 +27,6 @@ use mw_stream::StreamConfig;
 use mw_ui::TagChoice;
 use mw_world::Coord;
 
-/// 旧单机局：只剩 `basket`、`enchant` 和 `covers` 里读数件那一项在用。
-#[cfg(feature = "factory")]
-fn game() -> VoxelGame {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut g = VoxelGame::open(None, 2026, cfg).unwrap();
-    for _ in 0..300 {
-        g.frame(&FrameInput::default(), 0.016);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    g
-}
-
 /// 进程内服务开一个新世界：只给要看服务端落地结果的用例用。
 #[cfg(feature = "factory")]
 fn bench(dir: &std::path::Path) -> Stepper {
