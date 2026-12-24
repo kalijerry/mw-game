@@ -95,7 +95,7 @@ fn cutting_the_cable_on_the_ring_stops_the_crusher() {
 }
 
 /// 走到环上，低头看身前一格。
-fn aboard() -> World {
+pub(super) fn aboard() -> World {
     let mut w = world(2026);
     let b = &mut w.bench;
     creative(b);
@@ -105,7 +105,7 @@ fn aboard() -> World {
     w
 }
 
-fn look_down(b: &mut Stepper, pitch: f32) {
+pub(super) fn look_down(b: &mut Stepper, pitch: f32) {
     for _ in 0..15 {
         let off = b.game.deck_pose().unwrap().pitch - pitch;
         let look = FrameInput {
@@ -116,7 +116,7 @@ fn look_down(b: &mut Stepper, pitch: f32) {
     }
 }
 
-fn hold() -> FrameInput {
+pub(super) fn hold() -> FrameInput {
     FrameInput {
         attack_held: true,
         ..Default::default()
