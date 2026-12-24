@@ -4299,6 +4299,50 @@
       "texture": "item/heavy_iron_leggings"
     },
     {
+      "key": "base:held_cord",
+      "texture": "item/held_cord"
+    },
+    {
+      "key": "base:held_feather",
+      "texture": "item/held_feather"
+    },
+    {
+      "key": "base:held_head_bronze",
+      "texture": "item/held_head_bronze"
+    },
+    {
+      "key": "base:held_head_copper",
+      "texture": "item/held_head_copper"
+    },
+    {
+      "key": "base:held_head_flint",
+      "texture": "item/held_head_flint"
+    },
+    {
+      "key": "base:held_head_iron",
+      "texture": "item/held_head_iron"
+    },
+    {
+      "key": "base:held_head_steel",
+      "texture": "item/held_head_steel"
+    },
+    {
+      "key": "base:held_head_stone",
+      "texture": "item/held_head_stone"
+    },
+    {
+      "key": "base:held_head_wood",
+      "texture": "item/held_head_wood"
+    },
+    {
+      "key": "base:held_wood",
+      "texture": "item/held_wood"
+    },
+    {
+      "key": "base:held_wrap",
+      "texture": "item/held_wrap"
+    },
+    {
       "key": "base:herb_bundle",
       "texture": "item/parcel"
     },
