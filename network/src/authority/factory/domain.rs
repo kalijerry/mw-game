@@ -100,8 +100,10 @@ impl FactoryHost {
         allowed: impl Fn([Coord; 3]) -> bool,
     ) -> Option<Vec<u8>> {
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-        self.window(pos)
-            .map(|w| w.encode())
+        // 仓库操作台本身也是一台机器（管道靠这个进出货），玩家打开要看的是仓库页面。
+        let bay = self.state.bay_view(at).and_then(|_| self.plant_page(at));
+        bay.map(|page| page.encode())
+            .or_else(|| self.window(pos).map(|w| w.encode()))
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))
             .or_else(|| {
                 self.state
