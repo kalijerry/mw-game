@@ -6,7 +6,7 @@ use serde_json::{json, Map, Value};
 use super::balance::PROVISIONAL_PREFIX;
 
 /// 产物、件数、摆法、摆法里各字母代表的料。
-type Row = (
+pub(super) type Row = (
     &'static str,
     u32,
     &'static [&'static str],
@@ -85,8 +85,13 @@ const ROWS: &[Row] = &[
 
 /// 缺料或缺产物的那一条跳过。
 pub(super) fn set_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+    rows_to_recipes(ROWS, exists)
+}
+
+/// 把一张摆法表转成工作台配方。
+pub(super) fn rows_to_recipes(rows: &[Row], exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let used = |shape: &[&str], letter: &str| shape.iter().any(|line| line.contains(letter));
-    ROWS.iter()
+    rows.iter()
         .filter_map(|&(item, count, shape, letters)| {
             let letters: Vec<_> = letters.iter().filter(|l| used(shape, l.0)).collect();
             if !exists(item) || !letters.iter().all(|l| exists(l.1)) {

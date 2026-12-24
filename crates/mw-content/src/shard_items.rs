@@ -50,6 +50,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod storage_recipes;
 mod tool_recipes;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
@@ -246,6 +247,7 @@ pub fn append_shard_items(
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(set_recipes::set_recipes(&all_known));
+    recipes.extend(storage_recipes::storage_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));
