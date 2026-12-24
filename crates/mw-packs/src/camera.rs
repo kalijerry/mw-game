@@ -41,7 +41,7 @@ pub fn append_item(catalog: &mut Catalog) -> Result<(), DataError> {
         "shape": ["PGP", "PCP"], "key": {"P": "iron_plate", "G": "glass", "C": "circuit"},
         "output": {"item": "camera_probe", "count": 1}},
         {"id": "monitor_screen", "station": "workbench",
-        "shape": ["PGP", "PCP"], "key": {"P": "iron_plate", "G": "glass", "C": "circuit"},
+        "shape": ["GGG", "PCP"], "key": {"P": "iron_plate", "G": "glass", "C": "circuit"},
         "output": {"item": "monitor_screen", "count": 2}}]}"#;
     catalog.append(items, recipes)?;
     // 只装部分内容时没有面板厂的屏幕，这条就不加。

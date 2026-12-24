@@ -44,6 +44,7 @@ mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod set_recipes;
 mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
@@ -244,6 +245,7 @@ pub fn append_shard_items(
     recipes.extend(lab_recipes::lab_recipes(&all_known));
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(building_recipes::building_recipes(&all_known));
+    recipes.extend(set_recipes::set_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));
