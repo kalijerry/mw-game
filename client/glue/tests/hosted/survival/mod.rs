@@ -45,6 +45,7 @@ mod mining_utility;
 mod misc_blast;
 mod misc_blast_big;
 mod misc_blast_kit;
+mod misc_blast_knockback;
 mod misc_cutaway;
 mod misc_flat;
 mod misc_look;
