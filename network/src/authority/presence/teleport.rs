@@ -1,9 +1,15 @@
 //! 玩家传送落地核验：只改变请求者本人的已验证位姿，未挂载或越界的落点一律拒绝。
 
-use super::{motion, AuthorityState};
+use super::motion::{path_clear_with_height, STAND_HEIGHT};
+use super::{motion, way, AuthorityState};
 use crate::authority::life_env::VOID_Y;
+use crate::authority::Aboard;
 use mw_session::PlayerId;
+use mw_space::Hold;
 use mw_wire::MotionMode;
+
+/// 脚下这么近有主世界的方块就算踩着，格。
+const UNDERFOOT: f64 = 0.1;
 
 impl AuthorityState {
     /// 测试用：在场的玩家直接传过去。产品代码走 [`super::arrive`]。
@@ -37,11 +43,14 @@ impl AuthorityState {
         feet: [F; 3],
     ) -> bool {
         let feet = mw_wire::wire_feet(feet.map(Into::into));
+        // 落在大环的重力范围里就直接站到环上，跟着它转。只留在主世界的话，人相对环面
+        // 一秒滑上百格，生存身份的限速不认，会被一直拉回来重新滑。
+        let aboard = self.ring_under(id, feet);
         let Some(player) = self.presence.0.get_mut(&id) else {
             return false;
         };
         player.pose.feet = feet;
-        player.pose.aboard = None;
+        player.pose.aboard = aboard;
         // 落点是服务端定的，不必等客户端再走一步才作数。
         player.published = true;
         player.budget = player.budget.restart(self.world.now_ms());
@@ -54,5 +63,33 @@ impl AuthorityState {
         self.reconcile_residency();
         self.notify_players_changed();
         true
+    }
+
+    /// 主世界的这一点在哪座大环的重力范围里、又站得下身体，给出在环上的位置。
+    /// 脚下踩着主世界方块的不算；载具没有自己的重力，要踩上去才算，也不在此列。
+    fn ring_under(&self, id: PlayerId, feet: [f64; 3]) -> Option<Aboard> {
+        let [x, y, z] = feet;
+        if !motion::clear_for(self, id, [x, y - UNDERFOOT, z]) {
+            return None;
+        }
+        self.decks
+            .all(self.world.now_ms())
+            .find_map(|(space, deck)| {
+                let Hold::Field { enter, .. } = deck.hold else {
+                    return None;
+                };
+                let at = deck.placed.grid.unwind(deck.placed.point_in(feet));
+                let near = (0.0..enter).contains(&at[1]);
+                let fits = || {
+                    let mut solid = |p| Some(way::boxes(self, &deck, p));
+                    path_clear_with_height(&mut solid, at, at, STAND_HEIGHT)
+                };
+                (near && fits()).then(|| Aboard {
+                    space,
+                    feet: at.map(|v| v as f32),
+                    yaw: 0.0,
+                    pitch: 0.0,
+                })
+            })
     }
 }
