@@ -19,6 +19,8 @@
 mod alerts;
 mod alerts_view;
 mod app;
+mod bundle;
+mod bundle_view;
 mod chunks;
 mod chunks_view;
 mod curves;
@@ -87,6 +89,13 @@ fn run() -> Result<(), String> {
                         .map(|f| f.to_string_lossy().into_owned())
                         .collect();
                     chunks::text(&capture, &filters)?
+                }
+                source::Loaded::Bundle(bundle) => {
+                    let filters: Vec<_> = filters
+                        .iter()
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .collect();
+                    bundle::text(&bundle, &filters)?
                 }
                 source::Loaded::Inspect(snapshot) => {
                     let filters: Vec<_> = filters

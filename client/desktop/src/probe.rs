@@ -4,12 +4,17 @@
 //! 外置工具 `mw-mcp` 据此动态读取帧率、分段耗时、日志和硬件参数。退出时写出报告。
 
 mod alerts;
+mod bundle;
 mod inspect;
 mod netsim;
 mod ops_dump;
 mod panel;
 mod switch;
 mod text;
+pub(crate) use bundle::{
+    extension as bundle_extension, note_players as bundle_players, record_key as bundle_key,
+    record_msg_header as bundle_msg, save_bundle, CMD_PREFIX_BUNDLE,
+};
 pub(crate) use netsim::{
     active_control as netsim_control, draw_badge as draw_netsim_badge,
     extension as netsim_extension, CMD_PREFIX_NETSIM,

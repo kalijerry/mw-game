@@ -21,6 +21,9 @@ const OPS: &str = "mwop";
 /// 区块流水线记录的扩展名。
 const CHUNKS: &str = "mwchunks";
 
+/// 现场快照包的扩展名。
+const BUNDLE: &str = "mwbundle";
+
 /// 检查与改动来源快照的扩展名。
 const INSPECT: &str = "mwinspect";
 
@@ -31,6 +34,7 @@ pub enum Loaded {
     Profile(Box<mw_symbols::Profile>),
     Ops(mw_optrace::Capture),
     Chunks(mw_optrace::chunks::ChunkCapture),
+    Bundle(Box<mw_optrace::bundle::SnapshotBundle>),
     Inspect(mw_optrace::history::InspectSnapshot),
 }
 
@@ -50,6 +54,10 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
     if is(path, OPS) {
         let capture = mw_optrace::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
         return Ok(Loaded::Ops(capture));
+    }
+    if is(path, BUNDLE) {
+        let bundle = mw_optrace::bundle::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
+        return Ok(Loaded::Bundle(Box::new(bundle)));
     }
     if is(path, CHUNKS) {
         let capture = mw_optrace::chunks::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
@@ -80,7 +88,7 @@ pub fn recent() -> Vec<PathBuf> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut found: Vec<(SystemTime, PathBuf)> = entries
         .filter(|e| {
-            [CHUNKS, INSPECT, OPS, PROFILE, STATES, "mwtrace"]
+            [BUNDLE, CHUNKS, INSPECT, OPS, PROFILE, STATES, "mwtrace"]
                 .iter()
                 .any(|x| is(&e.path(), x))
         })
@@ -105,6 +113,19 @@ pub fn grab() -> Result<PathBuf, String> {
 /// 让正在运行的游戏把联机操作记录存成文件，返回路径。
 pub fn grab_ops() -> Result<PathBuf, String> {
     let reply = mw_telemetry::client::ask(json!({"cmd": "ops"}))?;
+    match reply["path"].as_str() {
+        Some(p) => Ok(p.into()),
+        None => Err(reply["error"].as_str().unwrap_or("游戏没有回应").to_owned()),
+    }
+}
+
+/// 让正在运行的游戏把最近 60 秒现场打包成 `.mwbundle` 文件，返回路径。
+pub fn grab_bundle(include_save: bool, include_mem: bool) -> Result<PathBuf, String> {
+    let reply = mw_telemetry::client::ask(json!({
+        "cmd": "bundle.save",
+        "include_save": include_save,
+        "include_mem": include_mem,
+    }))?;
     match reply["path"].as_str() {
         Some(p) => Ok(p.into()),
         None => Err(reply["error"].as_str().unwrap_or("游戏没有回应").to_owned()),
