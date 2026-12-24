@@ -29,7 +29,7 @@ impl Play {
     /// F3+P 的显卡报告：每画完一帧推进一步，开始和结束各在聊天栏说一句。
     pub(super) fn export_gpu(&mut self) {
         let (game, settings) = (&self.game, &self.vui.ui.ui.settings);
-        let (time, size) = (self.gpu.time_of_day, self.window.inner_size());
+        let (time, size) = (self.gpu.time_of_day(), self.window.inner_size());
         let scene = || {
             let player = game.player();
             let (at, look) = (player.body.pos, &player.look);
@@ -54,7 +54,10 @@ impl Play {
                 ),
             }
         };
-        let (kind, text) = match self.overlay.gpu_export.after_draw(&mut self.gpu, scene) {
+        let Some(wgpu) = self.gpu.as_wgpu_mut() else {
+            return;
+        };
+        let (kind, text) = match self.overlay.gpu_export.after_draw(wgpu, scene) {
             None => return,
             Some(Event::Started) => (Kind::System, mw_ui::i18n::tr("desk.gpu_export.started")),
             Some(Event::Saved(dir)) => {

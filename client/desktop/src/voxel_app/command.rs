@@ -142,9 +142,7 @@ impl Play {
         });
         self.sync_cursor();
         let radius = self.game.view_distance() as f32 * 16.;
-        if let Some((voxels, _)) = self.gpu.voxels() {
-            voxels.fog = [radius * 0.9 + 40., radius + 120.];
-        }
+        self.gpu.set_fog_range(radius * 0.9 + 40., radius + 120.);
     }
 
     pub(super) fn close_command(&mut self) {
@@ -154,7 +152,7 @@ impl Play {
         }
         self.game.set_cutaway(None);
         self.game.watch_at(None);
-        super::view::fit_fog(&mut self.gpu, self.game.view_distance());
+        self.gpu.fit_fog(self.game.view_distance());
         self.sync_cursor();
     }
 

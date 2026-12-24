@@ -1,7 +1,7 @@
 //! 开局：打开世界，在已有窗口上装配叠层与界面。
 
 use super::{Play, Shell};
-use crate::{overlay::Overlay, voxel_ui::VoxelUi, voxel_view as view};
+use crate::{overlay::Overlay, voxel_ui::VoxelUi};
 use glam::Vec2;
 use mw_play::VoxelGame;
 use std::{
@@ -25,7 +25,7 @@ impl Play {
         radius_h: i32,
         thread_auto: bool,
     ) -> Self {
-        view::fit_fog(&mut shell.gpu, radius_h);
+        shell.gpu.fit_fog(radius_h);
         let (window, gui, gpu, pacer) = shell.into_parts();
         let focused = window.has_focus();
         window.request_redraw();

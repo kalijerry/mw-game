@@ -5,8 +5,6 @@
 use super::shell::{fresh_seed, App, Launch, Scene, Shell};
 #[cfg(feature = "trials")]
 use super::Play;
-#[cfg(feature = "trials")]
-use mw_graphics::voxel::pack::Tier;
 use winit::event_loop::ActiveEventLoop;
 
 /// 标题菜单里按类别列出的场景。
@@ -108,7 +106,7 @@ impl Play {
             self.game.set_vertical_view(chunks);
             self.sync_host_range(self.game.view_distance());
             // 雾按水平视距算，塔顶离得远会融进天色；只把雾推远，水平加载范围不变。
-            crate::voxel_view::fit_fog(&mut self.gpu, chunks);
+            self.gpu.fit_fog(chunks);
         }
         self.game.allow_flight(trial.creative);
         self.game.set_flying(trial.flying);
@@ -118,10 +116,7 @@ impl Play {
         if let Some(view) = trial.view() {
             self.stand_at_view(&view);
         }
-        let top = self
-            .gpu
-            .voxels()
-            .is_some_and(|(v, _)| v.tier() == Tier::Top);
+        let top = self.gpu.active_tier() == crate::render_host::HostShaderTier::Top;
         if trial.top_tier && !top {
             let text = mw_ui::i18n::tr("desk.trial.no_top");
             self.set_notice(text.clone());
@@ -156,6 +151,6 @@ impl Play {
         let radius = (settings.render_distance as i32).max(view.chunks.0);
         let detail = settings.detail_distance as i32;
         self.game.set_view_distance(radius, detail);
-        crate::voxel_view::fit_fog(&mut self.gpu, radius);
+        self.gpu.fit_fog(radius);
     }
 }

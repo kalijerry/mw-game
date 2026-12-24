@@ -52,7 +52,7 @@ impl Peers {
 }
 
 /// 按当前模式把本机与远端玩家的裂纹一并交给渲染器。
-pub(in crate::voxel_app) fn draw_cracks(
+pub(crate) fn draw_cracks(
     gpu: &mut Renderer,
     game: &VoxelGame,
     out: &mw_play::FrameOutput,

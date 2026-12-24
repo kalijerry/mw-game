@@ -199,7 +199,7 @@ pub(super) fn backdrop_for_game(
 }
 
 /// 清空第一人称手及全部局内视觉残留，同时保留已加载的区块网格作为背景世界。
-pub(super) fn clear_world_residuals(gpu: &mut Renderer) {
+pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
     gpu.set_hand(None);
     gpu.set_peek(None);
     if let Some((voxels, device)) = gpu.voxels() {
@@ -222,7 +222,7 @@ impl super::Play {
     /// 回标题：留下窗口和显卡，拍一张背景，世界的东西都放掉。
     pub(super) fn into_shell(mut self) -> super::Shell {
         let backdrop = backdrop_for_game(&self.game, self.overlay.view, self.command.camera());
-        clear_world_residuals(&mut self.gpu);
+        self.gpu.clear_world_residuals();
         // 插帧测试不带出这个世界。
         self.overlay.gen_test.stop();
         self.apply_quality();

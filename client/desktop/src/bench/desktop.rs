@@ -97,7 +97,7 @@ fn execute(
     let host = HostInfo::collect();
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let gpu_rep = shell.gpu.gpu_report().clone();
+    let gpu_rep = shell.gpu.gpu_info();
     let timeout = Duration::from_secs(cfg.timeout_secs.max(5));
     let prep_cfg = stream_config(cfg, mw_play::bench::auto_threads());
     let (master_dir, edited_pos, edited_block) =
