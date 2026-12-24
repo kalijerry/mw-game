@@ -11815,6 +11815,7 @@
       "render": "cutout"
     },
     "base:deco_crystal_block": {
+      "emission": 0.35,
       "faces": {
         "all": "deco_crystal_block"
       },
@@ -11828,6 +11829,7 @@
       "model": "faces"
     },
     "base:deco_crystal_slab": {
+      "emission": 0.35,
       "faces": {
         "all": "deco_crystal_block"
       },
@@ -11990,6 +11992,7 @@
       "model": "faces"
     },
     "base:deco_glyph_floor": {
+      "emission": 0.35,
       "faces": {
         "all": "deco_glyph_floor"
       },
