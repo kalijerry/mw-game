@@ -2,7 +2,9 @@
 
 use crate::ops_view;
 use crate::state::State;
-use crate::{chunks_view, lanes, live, profile_view, source, states, strip, tables, theme};
+use crate::{
+    alerts_view, chunks_view, lanes, live, profile_view, source, states, strip, tables, theme,
+};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -24,6 +26,12 @@ fn files(ui: &mut Ui, state: &mut State) {
     }
     if ui.button("抓区块状态").clicked() {
         state.attempt(State::grab_chunks);
+    }
+    if ui.button("抓自动报警").clicked() {
+        state.attempt(State::grab_alerts);
+    }
+    if ui.button("当前录制报警").clicked() {
+        state.open_alerts();
     }
     if ui.button("刷新列表").clicked() {
         state.files = source::recent();
@@ -85,6 +93,13 @@ pub fn show(root: &mut Ui, state: &mut State) {
         .show_inside(root, |ui| files(ui, state));
     if state.watching {
         CentralPanel::default().show_inside(root, |ui| live::show(ui, state));
+        return;
+    }
+    if state.alerts.is_some() {
+        CentralPanel::default().show_inside(root, |ui| {
+            notice(ui, state);
+            alerts_view::show(ui, state);
+        });
         return;
     }
     if let Some(sampled) = &mut state.sampled {

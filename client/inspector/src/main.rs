@@ -16,6 +16,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 #![warn(missing_docs)]
 
+mod alerts;
+mod alerts_view;
 mod app;
 mod chunks;
 mod chunks_view;

@@ -3,12 +3,14 @@
 //! 用 `--probe` 启动（或设环境变量 `MW_PROBE=1`，或设置里的“开发者工具”开着，滚动版和开发版默认开）后，本机回环地址上开放只读探针，
 //! 外置工具 `mw-mcp` 据此动态读取帧率、分段耗时、日志和硬件参数。退出时写出报告。
 
+mod alerts;
 mod ops_dump;
 mod panel;
 mod switch;
 mod text;
 pub(crate) use ops_dump::save as save_ops;
 
+pub use alerts::alert_line;
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
 
