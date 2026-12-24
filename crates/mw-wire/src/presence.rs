@@ -54,6 +54,8 @@ pub struct PlayerPose {
     pub lift: Option<LiftDir>,
     /// 是否处于潜行状态。服务端据此按 1.5 格体高核对碰撞。
     pub crouching: bool,
+    /// 身体放平（匍匐或潜游）。服务端按 0.6 格体高核对。
+    pub prone: bool,
     /// 手正在挥（挖或打）。服务端只转发，让别人看得到动作。
     pub swinging: bool,
 }
@@ -164,7 +166,7 @@ impl PlayerPose {
         let place = Place::of(self.feet)?;
         place.write(base, out);
         Look(self.yaw, self.pitch).write(out)?;
-        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手；其余高位必须为零。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手，位 5 是放平；其余高位必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
@@ -173,7 +175,8 @@ impl PlayerPose {
         let tag = u8::from(self.aboard.is_some())
             | (lift << 1)
             | (u8::from(self.crouching) << 3)
-            | (u8::from(self.swinging) << 4);
+            | (u8::from(self.swinging) << 4)
+            | (u8::from(self.prone) << 5);
         out.push(tag);
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));

@@ -175,6 +175,13 @@ impl VoxelGame {
         self.player.cruise.enabled = on;
     }
 
+    /// 切换匍匐。
+    pub fn toggle_crawl(&mut self) {
+        let body = &mut self.player.body;
+        // 已经放平时再按一次是起身；放不下就继续趴着。
+        body.crawl = !(body.crawl || body.prone);
+    }
+
     /// 冲刺键是否按着。
     pub fn set_dash(&mut self, held: bool) {
         self.player.cruise.set_dash(held);

@@ -79,6 +79,7 @@ impl SpaceHost {
             player.carry(inner);
             player.body.on_ground = on_ground;
             player.body.crouching = crouching;
+
             return;
         };
         if player.body.pos != shown.pos {

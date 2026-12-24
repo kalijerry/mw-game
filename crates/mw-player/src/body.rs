@@ -4,7 +4,7 @@ pub(crate) use crate::body_report::{toward, toward_f};
 pub use crate::body_report::{Landing, StepReport};
 use crate::cell::cell_at;
 use crate::climb;
-use crate::collide::{any_solid, body_liquid, liquid_at_medium, supported, sweep, Aabb};
+use crate::collide::{body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::inertia::{horizontal, Footing, Walk};
@@ -27,6 +27,10 @@ pub struct Body {
     pub in_lava: bool,
     pub head_in_lava: bool,
     pub crouching: bool,
+    /// 身体放平（匍匐或潜游）。与 `crouching` 不同时为真。
+    pub prone: bool,
+    /// 玩家要匍匐：由宿主按键切换。
+    pub crawl: bool,
     pub sprinting: bool,
     pub eye_height: f32,
     pub fov_boost: f32,
@@ -59,6 +63,8 @@ impl Body {
             in_lava: false,
             head_in_lava: false,
             crouching: false,
+            prone: false,
+            crawl: false,
             sprinting: false,
             eye_height: cfg.eye_height,
             fov_boost: 0.0,
@@ -76,11 +82,7 @@ impl Body {
     }
 
     pub fn aabb(&self, cfg: &PlayerConfig) -> Aabb {
-        let h = if self.crouching {
-            cfg.crouch_height
-        } else {
-            cfg.height
-        };
+        let h = cfg.height_of(self.posture());
         Aabb::from_feet(self.pos, cfg.radius, h)
     }
 

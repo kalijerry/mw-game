@@ -186,7 +186,7 @@ WIRING = {
     }),
     "mw-network": ("network", {
         "anyhow", "mw-accounts", "mw-portmap", "mw-ruins", "mw-sites", "mw-hamlet", "aws-lc-rs", "mw-actions", "mw-camera", "mw-coord", "mw-core", "mw-factory-host", "mw-vault-host", "mw-rehearsal", "mw-items", "mw-journal", "mw-mod-factory", "mw-mod-logistics", "mw-mod-actors", "mw-mod-containers", "mw-mod-diet",
-        "mw-casting", "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
+        "mw-player", "mw-casting", "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-voxel-sim",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
         "mw-behavior", "mw-optrace",

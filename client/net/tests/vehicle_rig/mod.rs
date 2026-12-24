@@ -204,6 +204,7 @@ impl Client {
             }),
             lift: None,
             crouching: player.body.crouching,
+            prone: false,
             swinging: false,
         });
         self.session.set_pose(pose);

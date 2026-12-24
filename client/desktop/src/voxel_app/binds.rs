@@ -29,6 +29,8 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::Jump => KeyCode::Space,
         Action::Sneak => KeyCode::ShiftLeft,
         Action::Sprint => KeyCode::ControlLeft,
+        // 原键取一个键盘上没有的键，不占任何实体键。
+        Action::Crawl => KeyCode::F13,
         Action::Inventory => KeyCode::KeyE,
         Action::Recipes => KeyCode::KeyU,
         Action::SwapHands => KeyCode::KeyF,

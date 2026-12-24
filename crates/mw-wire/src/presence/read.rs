@@ -15,7 +15,7 @@ impl PlayerPose {
         let place = Place::read(base, input)?;
         let Look(yaw, pitch) = Look::read(input)?;
         let tag = input.byte()?;
-        if (tag >> 5) != 0 {
+        if (tag >> 6) != 0 {
             return Err(BadRun);
         }
         let lift = match (tag >> 1) & 0x03 {
@@ -26,6 +26,7 @@ impl PlayerPose {
         };
         let crouching = (tag & 0x08) != 0;
         let swinging = (tag & 0x10) != 0;
+        let prone = (tag & 0x20) != 0;
         let aboard = match tag & 1 {
             0 => None,
             1 => {
@@ -48,6 +49,7 @@ impl PlayerPose {
             aboard,
             lift,
             crouching,
+            prone,
             swinging,
         };
         Ok((pose, place))

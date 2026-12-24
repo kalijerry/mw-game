@@ -3,7 +3,7 @@
 //! 只保存恢复所需的项目自有字段：版本号、维度、采样时刻、轨迹修订、脚底坐标、视角、
 //! 附着空间局部坐标、相对速度与运动约束模式。原空间已移除时绝不把旧局部坐标当主世界坐标。
 use super::aboard;
-use super::motion::clear;
+use super::motion::{clear, clear_with_height, CROUCH_HEIGHT, PRONE_HEIGHT};
 use super::AuthorityState;
 use crate::authority::{Aboard, PlayerPose};
 use anyhow::{anyhow, ensure, Result};
@@ -194,20 +194,30 @@ pub(super) fn resolve_restore(
             aboard: Some(wrapped),
             lift: None,
             crouching: false,
+            prone: false,
             swinging: false,
         };
         return Some((pose, vel, mode, saved.seq_version));
     }
-    if !clear(st, ticket, saved.feet, saved.feet) {
+    // 存档时人可能在矮洞里：从高到低挑第一个放得下的姿态。
+    let low = |h| clear_with_height(st, ticket, saved.feet, saved.feet, h);
+    let (crouching, prone) = if clear(st, ticket, saved.feet, saved.feet) {
+        (false, false)
+    } else if low(CROUCH_HEIGHT) {
+        (true, false)
+    } else if low(PRONE_HEIGHT) {
+        (false, true)
+    } else {
         return None;
-    }
+    };
     let pose = PlayerPose {
         feet: saved.feet,
         yaw: saved.yaw,
         pitch: saved.pitch,
         aboard: None,
         lift: None,
-        crouching: false,
+        crouching,
+        prone,
         swinging: false,
     };
     Some((pose, saved.rel_vel, saved.mode, saved.seq_version))

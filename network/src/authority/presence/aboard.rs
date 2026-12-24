@@ -4,7 +4,7 @@
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
 use super::motion::{
-    chunk, clear_with_height, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT,
+    body_height, chunk, clear_with_height, eye_height, path_clear_with_height, posture, Budget,
 };
 use super::physics;
 use super::way::{boxes, cell, Around, Point};
@@ -12,15 +12,13 @@ use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
 use mw_coord::coord;
+use mw_player::Posture;
 use mw_session::PlayerId;
 use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
 use mw_world::BlockPos;
 
-/// 眼睛离脚底多高。换空间时眼睛的位置不变，所以拿它比较两端。
-const EYE: f64 = 1.62;
 /// 潜行时眼睛离脚底多高。
-const CROUCH_EYE: f64 = 1.27;
 /// 身体中段离脚底多高。和眼睛一起用来查人是否穿进别的坐标系里的方块。
 const WAIST: f64 = 0.9;
 /// 结构留人的范围之外再放宽多少，格。
@@ -126,18 +124,15 @@ pub(super) fn step(
             deck,
             (a, b),
             (budget, prev_vel, prev_mode, dt, &sample, free_float),
-            (ms, creative, proposed.crouching),
+            (ms, creative, posture(&proposed)),
         )?,
         _ => {
-            let height = if proposed.crouching {
-                CROUCH_HEIGHT
-            } else {
-                STAND_HEIGHT
-            };
-            let from_eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
-            let eye_h = if proposed.crouching { CROUCH_EYE } else { EYE };
+            let height = body_height(&proposed);
+            let from_eye_h = eye_height(pose);
+            let eye_h = eye_height(&proposed);
             let eye = height_at(&from, pose.feet, from_eye_h);
-            let [new_eye, new_waist] = [eye_h, WAIST].map(|up| height_at(&to, proposed.feet, up));
+            let [new_eye, new_waist] =
+                [eye_h, WAIST.min(eye_h)].map(|up| height_at(&to, proposed.feet, up));
             let way = std::array::from_fn(|i| (new_eye[i] - eye[i]) as f32);
             let budget = budget.switch(ms, way, creative)?;
             let fits = match &to {
@@ -181,7 +176,7 @@ fn walk(
         &mw_physics::FrameSample,
         bool,
     ),
-    (ms, creative, crouching): (u64, bool, bool),
+    (ms, creative, posture): (u64, bool, Posture),
 ) -> Option<(Budget, [f32; 3], MotionMode)> {
     let grid = &deck.placed.grid;
     let start = wide(a.feet);
@@ -195,16 +190,16 @@ fn walk(
     let down =
         st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
     let first = if down { end } else { start };
-    let height = if crouching {
-        CROUCH_HEIGHT
-    } else {
-        STAND_HEIGHT
+    let pose = PlayerPose {
+        crouching: posture == Posture::Crouching,
+        prone: posture == Posture::Prone,
+        ..Default::default()
     };
-    let eye_h = if crouching { CROUCH_EYE } else { EYE };
+    let (height, eye_h) = (body_height(&pose), eye_height(&pose));
     let clear = path_clear_with_height(&mut |p| Some(boxes(st, deck, p)), first, end, height);
     // 结构旁边的主世界方块也挡人，不能借着结构的坐标穿过去。
     let around = Around::new(st, ticket, ms);
-    let open = [eye_h, WAIST].into_iter().all(|up| {
+    let open = [eye_h, WAIST.min(eye_h)].into_iter().all(|up| {
         let [p, q] = [a, b].map(|a| {
             let [x, y, z] = wide(a.feet);
             deck.placed.point_out([x, y + up, z])
@@ -225,12 +220,12 @@ pub(super) fn beside(
     from: Point,
     to: Point,
     ms: u64,
-    crouching: bool,
+    posture: Posture,
 ) -> bool {
     let around = Around::new(st, ticket, ms);
-    let eye_h = if crouching { CROUCH_EYE } else { EYE };
+    let eye_h = f64::from(posture.eye_height());
     around.decks.is_empty()
-        || [eye_h, WAIST].into_iter().all(|up| {
+        || [eye_h, WAIST.min(eye_h)].into_iter().all(|up| {
             let [p, q] = [from, to].map(|feet| height_at(&None, feet, up));
             around.passes(p, q, None)
         })

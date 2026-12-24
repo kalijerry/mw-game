@@ -1,7 +1,7 @@
 //! 玩家快照整批替换，短距离按稳定编号插值，撤销或断开当帧消失。
 use glam::{DVec3, Quat, Vec3};
 use mw_graphics::players::Avatar;
-use mw_net::{Aboard, LiftDir, NetSession, PlayerPose, SessionState, VisiblePlayer};
+use mw_net::{Aboard, NetSession, PlayerPose, SessionState, VisiblePlayer};
 use mw_play::{Footing, VoxelGame};
 use mw_player::CellVec;
 use mw_player::{Medium, VoxelView};
@@ -12,6 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 mod visible;
+
+mod report;
 
 const LEASE: Duration = Duration::from_millis(3500);
 /// 点一下也要让别人看见：挥手状态至少报这么久，够上报一次。
@@ -98,24 +100,8 @@ impl Peers {
             session.set_pose(None);
             return;
         }
-        let player = game.player();
-        session.set_pose(Some(PlayerPose {
-            feet: player.body.pos.to_array(),
-            yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
-            pitch: player.look.pitch,
-            aboard: game.deck_pose().map(|d| Aboard {
-                space: d.space,
-                feet: d.feet,
-                yaw: d.yaw.rem_euclid(std::f32::consts::TAU),
-                pitch: d.pitch,
-            }),
-            lift: game.lift_report().map(|up| match up {
-                true => LiftDir::Up,
-                false => LiftDir::Down,
-            }),
-            crouching: player.body.crouching,
-            swinging: self.swing_until.is_some_and(|until| Instant::now() < until),
-        }));
+        let swinging = self.swing_until.is_some_and(|until| Instant::now() < until);
+        session.set_pose(Some(report::pose(game, swinging)));
     }
 
     pub(super) fn apply(

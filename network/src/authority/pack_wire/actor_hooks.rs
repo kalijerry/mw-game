@@ -20,8 +20,6 @@ use mw_session::{Digest, OpId, PlayerId};
 /// 触达余量，和内置的打生物、照料牲畜一致。
 const REACH_SLACK: f32 = 1.0;
 /// 眼高，和服务端别处核对视线用的一致。
-const EYE_HEIGHT: f64 = 1.62;
-const CROUCH_EYE_HEIGHT: f64 = 1.27;
 /// 挥击节拍与允许早到的时长，和战斗包一致；装了战斗包时用它的记录。
 const SWING_MS: u64 = 450;
 const SWING_JITTER_MS: u64 = 150;
@@ -105,11 +103,8 @@ fn aimed(st: &AuthorityState, player: PlayerId, actor: u64) -> Result<Option<[Co
     if gap.sqrt() > f64::from(block_reach() + REACH_SLACK) {
         return Ok(None);
     }
-    let height = if snap.crouching(player.0) {
-        CROUCH_EYE_HEIGHT
-    } else {
-        EYE_HEIGHT
-    };
+    let posture = mw_player::Posture::of(snap.crouching(player.0), snap.prone(player.0));
+    let height = f64::from(posture.eye_height());
     let eye = [feet[0], feet[1] + height, feet[2]];
     let cell = |p: [f64; 3]| p.map(|v| v.floor() as Coord);
     let (a, b) = (cell(eye), cell([pos[0], pos[1] + 3.0, pos[2]]));

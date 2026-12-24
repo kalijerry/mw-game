@@ -37,14 +37,11 @@ impl RemoteLink {
                         yaw: p.look.yaw.rem_euclid(std::f32::consts::TAU),
                         pitch: p.look.pitch,
                         crouching: p.body.crouching,
+                        prone: p.body.prone,
                         ..Default::default()
                     }));
-                    let c = BlockPos::new(
-                        feet[0].floor() as Coord,
-                        feet[1].floor() as Coord,
-                        feet[2].floor() as Coord,
-                    )
-                    .chunk();
+                    let [x, y, z] = feet.map(|v| v.floor() as Coord);
+                    let c = BlockPos::new(x, y, z).chunk();
                     let chunks = (-1..=1)
                         .flat_map(|dx| (-1..=1).map(move |dz| c.offset([dx, 0, dz])))
                         .collect();
@@ -170,6 +167,7 @@ impl RemoteLink {
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             crouching: player.body.crouching,
+            prone: player.body.prone,
             aboard: game.deck_pose().map(|d| Aboard {
                 space: d.space,
                 feet: d.feet,

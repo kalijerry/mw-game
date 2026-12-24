@@ -102,6 +102,8 @@ fn substep(
     dt: f32,
 ) -> Option<ContactResult> {
     let cfg = &player.cfg;
+    // 舱内暂不支持匍匐。
+    player.body.stop_crawling();
     if input.sneak {
         player.body.crouching = true;
     } else if player.body.crouching

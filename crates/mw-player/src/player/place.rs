@@ -50,6 +50,7 @@ impl Player {
             (b.on_ground, b.in_liquid, b.head_in_liquid) = (true, false, false);
             (b.in_lava, b.head_in_lava) = (false, false);
             (b.crouching, b.sprinting, b.flying, b.fov_boost) = (false, false, false, 0.0);
+            b.stop_crawling();
         }
     }
 }

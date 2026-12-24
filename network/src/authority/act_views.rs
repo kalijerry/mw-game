@@ -21,6 +21,7 @@ pub(super) struct PlayerSnap {
     core: Option<PlayerCore>,
     rev: u64,
     crouching: bool,
+    prone: bool,
 }
 
 impl PlayerRead for PlayerSnap {
@@ -43,6 +44,9 @@ impl PlayerRead for PlayerSnap {
     fn crouching(&self, player: u64) -> bool {
         player == self.id && self.crouching
     }
+    fn prone(&self, player: u64) -> bool {
+        player == self.id && self.prone
+    }
 
     fn recipes(&self) -> &RecipeRegistry {
         &self.recipes
@@ -52,17 +56,22 @@ impl PlayerRead for PlayerSnap {
 impl Players {
     /// 取玩家副本。`feet` 是在线位置验证给出的脚底位置，给出时以它为权威位姿。
     pub(super) fn snap<F: Into<f64>>(&self, player: PlayerId, feet: Option<[F; 3]>) -> PlayerSnap {
-        self.snap_inner(player, feet.map(|p| p.map(Into::into)), false)
+        self.snap_inner(player, feet.map(|p| p.map(Into::into)), (false, false))
     }
 
     /// 取玩家副本，并带入在线位置验证给出的完整位姿（含潜行状态）。
     pub(super) fn snap_pose(&self, player: PlayerId, pose: Option<PlayerPose>) -> PlayerSnap {
         let feet = pose.map(|p| p.feet);
-        let crouching = pose.is_some_and(|p| p.crouching);
-        self.snap_inner(player, feet, crouching)
+        let posture = pose.map_or((false, false), |p| (p.crouching, p.prone));
+        self.snap_inner(player, feet, posture)
     }
 
-    fn snap_inner(&self, player: PlayerId, feet: Option<[f64; 3]>, crouching: bool) -> PlayerSnap {
+    fn snap_inner(
+        &self,
+        player: PlayerId,
+        feet: Option<[f64; 3]>,
+        (crouching, prone): (bool, bool),
+    ) -> PlayerSnap {
         let mut core = self.state.core(player.0).cloned();
         if let (Some(core), Some(feet)) = (core.as_mut(), feet) {
             core.pose = Pose {
@@ -77,6 +86,7 @@ impl Players {
             rev: self.state.rev(player.0),
             core,
             crouching,
+            prone,
         }
     }
 
@@ -177,6 +187,7 @@ mod tests {
         let pose = PlayerPose {
             feet: [0.5, 5.6, 0.5],
             crouching: true,
+            prone: false,
             ..PlayerPose::default()
         };
         let crouched = players.snap_pose(PlayerId(1), Some(pose));
@@ -187,6 +198,7 @@ mod tests {
             PlayerId(1),
             Some(PlayerPose {
                 crouching: false,
+                prone: false,
                 ..pose
             }),
         );

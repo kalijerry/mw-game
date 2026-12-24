@@ -173,6 +173,7 @@ impl Headless {
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             crouching: player.body.crouching,
+            prone: player.body.prone,
             aboard: game.deck_pose().map(|d| Aboard {
                 space: d.space,
                 feet: d.feet,

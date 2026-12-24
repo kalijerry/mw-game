@@ -3119,6 +3119,7 @@ dependencies = [
  "mw-packs",
  "mw-passengers",
  "mw-physics",
+ "mw-player",
  "mw-player-store",
  "mw-portmap",
  "mw-rehearsal",

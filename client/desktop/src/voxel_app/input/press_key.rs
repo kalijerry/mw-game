@@ -111,8 +111,7 @@ impl Play {
             Key::Digit9,
         ];
         match key {
-            // Esc 交给界面：打开暂停菜单或关闭当前界面。
-            Key::Escape => {}
+            Key::Escape => {} // Esc 交给界面：打开暂停菜单或关闭当前界面。
             Key::ControlLeft => {
                 self.sprint_tap = true;
                 self.keys.insert(key);
@@ -123,6 +122,7 @@ impl Play {
             Key::KeyP => self.open_palette(),
             Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
+            Key::F13 => self.game.toggle_crawl(),
             Key::F9 => self.open_debugger(),
             Key::F7 => self.toggle_look_panel(),
             // 在搜索框里打字时 C 只是一个字母。

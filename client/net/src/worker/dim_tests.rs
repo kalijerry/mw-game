@@ -150,6 +150,7 @@ async fn stale_pose_and_actor_requests_refetch_the_scope_instead_of_reconnecting
         aboard: None,
         lift: None,
         crouching: false,
+        prone: false,
         swinging: false,
     };
     let (_tx, pose_rx) = tokio::sync::watch::channel((w.presence.spawn_serial, Some(pose)));
