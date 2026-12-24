@@ -13,7 +13,7 @@ pub mod gamepad;
 mod label;
 pub mod lookup;
 pub mod pad_adapter;
-pub use actions::{Action, ACTIONS};
+pub use actions::{Action, DebugCombo, ACTIONS};
 pub use console::{ConsoleAction, ConsoleHit, CONSOLE_ACTIONS};
 pub use label::{function_hint, hud_hint, key_label};
 pub use lookup::{LookupAction, LOOKUP_ACTIONS};

@@ -182,6 +182,9 @@ impl PushListener {
         if ack.lease != lease {
             return;
         }
+        if let Some(dig) = pushed.dig {
+            let _ = self.events.send(SessionEvent::Dig(dig));
+        }
         let _ = self.events.send(SessionEvent::Presence {
             settled: ack.settled,
             own: ack.own,

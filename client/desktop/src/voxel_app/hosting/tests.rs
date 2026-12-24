@@ -162,6 +162,7 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         aboard: None,
         lift: None,
         crouching: false,
+        swinging: false,
     };
     let start = Instant::now();
     'known: loop {

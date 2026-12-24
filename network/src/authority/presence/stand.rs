@@ -25,6 +25,8 @@ impl AuthorityState {
             budget: Budget::new(ms),
             told: Default::default(),
             told_armor: Default::default(),
+            told_dig: Default::default(),
+            dig: None,
             walk: Default::default(),
             rel_vel: [0.0; 3],
             last_time_ms: self.world.now_ms(),

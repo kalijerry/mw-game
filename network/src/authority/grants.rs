@@ -50,6 +50,7 @@ pub struct AuthorityGrants {
     open: Option<Arc<open::Open>>,
     /// 为真时进服回复不带世界种子。
     keeps_seed: bool,
+    pub(super) map_rules: super::land::MapRules,
 }
 
 impl AuthorityGrants {

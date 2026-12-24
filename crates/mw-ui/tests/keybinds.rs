@@ -107,9 +107,9 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     // 行文字在行左侧，点击行中间。
     click(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0));
     assert!(ui.listening_key());
-    ui.bind_key("F9");
+    ui.bind_key("F10");
     assert!(!ui.listening_key());
-    assert_eq!(ui.settings.keys.key(Action::ProbePanel), "F9");
+    assert_eq!(ui.settings.keys.key(Action::ProbePanel), "F10");
     assert_eq!(ui.settings.keys.action_of("F6"), None);
     // 等新键时 Esc 只取消，不退出页面。
     click(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0));

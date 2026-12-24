@@ -5,7 +5,9 @@ mod config;
 pub(in crate::authority) mod extra;
 mod lifecycle;
 pub(super) mod loader;
+pub(in crate::authority) mod optrace;
 mod requirements;
+mod salvage;
 pub(super) mod terrain;
 use super::clock::Clock;
 use super::grants::AuthorityGrants;
@@ -50,9 +52,12 @@ pub struct AuthorityService {
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
     packs: PackInfo,
     move_rejects: Arc<super::presence::stats::RejectCounters>,
+    op_records: Arc<optrace::OpRecords>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
     /// 进服回复里带给客户端的远景种子。
     pub(super) land: Option<super::land::FarLand>,
+    /// 开服时为了能打开而放弃了什么，要告诉房主。
+    recovery_notes: Vec<String>,
 }
 
 impl Drop for AuthorityService {
@@ -62,8 +67,7 @@ impl Drop for AuthorityService {
 }
 
 impl AuthorityService {
-    /// 从一致快照存档启动独占模拟线程并构建初始场景发布缓存。
-    pub fn open(cfg: AuthorityConfig) -> Result<Arc<Self>> {
+    fn start(cfg: AuthorityConfig, recovery_notes: Vec<String>) -> Result<Arc<Self>> {
         ensure!(cfg.initial_revision > 0, "invalid initial revision");
         let mut instance = [0; 16];
         aws_lc_rs::rand::fill(&mut instance)
@@ -73,6 +77,8 @@ impl AuthorityService {
         let thread_web = web.clone();
         let move_rejects = Arc::new(super::presence::stats::RejectCounters::default());
         let thread_rejects = Arc::clone(&move_rejects);
+        let op_records = Arc::<optrace::OpRecords>::default();
+        let thread_records = Arc::clone(&op_records);
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
@@ -111,6 +117,7 @@ impl AuthorityService {
                         let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
+                        st.op_records = thread_records;
                         if let Some(maker) = &mut st.maker {
                             maker.publish = Some((thread_extra, budget));
                         }
@@ -151,8 +158,10 @@ impl AuthorityService {
             thread: Mutex::new(Some(thread)),
             packs,
             move_rejects,
+            op_records,
             web,
             land,
+            recovery_notes,
         }))
     }
 

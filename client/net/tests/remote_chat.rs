@@ -196,6 +196,7 @@ fn report_spawn(session: &NetSession, yaw: f32) -> PlayerPose {
         aboard: None,
         lift: None,
         crouching: false,
+        swinging: false,
     };
     assert_eq!(pose.feet, [2.5, 2., 3.5]);
     session.set_pose(Some(pose));

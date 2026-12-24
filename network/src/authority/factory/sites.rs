@@ -126,6 +126,18 @@ impl FactoryHost {
         Some(id.and_then(|id| tank.write().ok()?.fill(id, ml).ok()))
     }
 
+    /// `at` 处独立储罐里有多少毫升 `fluid`；方块不是储罐时返回 `None`。
+    pub(in crate::authority) fn tank_holds(
+        &mut self,
+        at: mw_world::BlockPos,
+        fluid: &str,
+    ) -> Option<u32> {
+        let tank = self.state.tanks.tank_at(&self.mirror, at)?;
+        let id = self.state.industry.shop.fluid_id(fluid);
+        let held = tank.read().ok()?.contents();
+        Some(held.filter(|h| Some(h.0) == id).map_or(0, |h| h.1))
+    }
+
     /// `at` 处控制器外面配套厂房的逐格图；那里不是控制器、或设备没有配套厂房时返回 `None`。
     pub(in crate::authority) fn structure_hall(
         &self,

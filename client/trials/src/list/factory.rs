@@ -51,7 +51,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("vehicle_kit_car", 1), ("vehicle_kit_digger", 1)],
         look: (0., 0.1),
-        scene: Scene::Flat(scenes::car_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::car_campus, -10, 50)),
     },
     Trial {
         id: "ship_campus",
@@ -60,7 +60,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("vehicle_kit_boat", 2)],
         look: (0.7, 0.1),
-        scene: Scene::Flat(scenes::ship_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::ship_campus, 6, 12)),
     },
     Trial {
         id: "port",
@@ -69,7 +69,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (2.2, 0.1),
-        scene: Scene::Flat(scenes::port),
+        scene: Scene::Hosted(Hosted::standing(scenes::port, -44, 12)),
     },
     Trial {
         id: "water",
@@ -78,7 +78,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (-0.7, 0.05),
-        scene: Scene::Flat(scenes::water),
+        scene: Scene::Hosted(Hosted::standing(scenes::water, 26, 1)),
     },
     Trial {
         id: "solar",
@@ -87,7 +87,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (-0.7, 0.05),
-        scene: Scene::Flat(scenes::solar),
+        scene: Scene::Hosted(Hosted::standing(scenes::solar, 26, 1)),
     },
     Trial {
         id: "silicon",
@@ -96,7 +96,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (-0.7, 0.05),
-        scene: Scene::Flat(scenes::silicon),
+        scene: Scene::Hosted(Hosted::standing(scenes::silicon, 0, 1)),
     },
     Trial {
         id: "display",
@@ -105,7 +105,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (-0.7, 0.05),
-        scene: Scene::Flat(scenes::display),
+        scene: Scene::Hosted(Hosted::standing(scenes::display, 26, 1)),
     },
     Trial {
         id: "robot_campus",
@@ -114,7 +114,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("robot_carrier", 4), ("robot_builder", 2), ("brick", 256)],
         look: (0., 0.),
-        scene: Scene::Flat(scenes::robot_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::robot_campus, 12, 15)),
     },
     Trial {
         id: "rocket",
@@ -123,7 +123,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0.86, 0.28),
-        scene: Scene::Flat(scenes::rocket),
+        scene: Scene::Hosted(Hosted::standing(scenes::rocket, 118, 1)),
     },
     Trial {
         id: "air_campus",
@@ -132,7 +132,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("vehicle_kit_plane", 2)],
         look: (-0.7, 0.05),
-        scene: Scene::Flat(scenes::air_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::air_campus, 88, 22)),
     },
     Trial {
         id: "package_campus",
@@ -141,7 +141,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0.15, 0.12),
-        scene: Scene::Flat(scenes::package_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::package_campus, -10, 1)),
     },
     Trial {
         id: "datacenter",
@@ -159,7 +159,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.15),
-        scene: Scene::Flat(scenes::alum_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::alum_campus, 10, 1)),
     },
     Trial {
         id: "alum",
@@ -177,7 +177,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.15),
-        scene: Scene::Flat(scenes::glass_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::glass_campus, 10, 1)),
     },
     Trial {
         id: "glass",
@@ -213,7 +213,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., 0.15),
-        scene: Scene::Flat(scenes::copper_campus),
+        scene: Scene::Hosted(Hosted::standing(scenes::copper_campus, 10, 1)),
     },
     Trial {
         id: "copper",

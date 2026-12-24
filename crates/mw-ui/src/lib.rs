@@ -57,6 +57,7 @@ pub mod recipe_view;
 pub mod recipe_window;
 pub mod route_screen;
 mod scale;
+pub mod scene_hint;
 pub mod settings;
 mod settings_page;
 pub mod site_diagram;

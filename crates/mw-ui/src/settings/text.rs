@@ -62,13 +62,14 @@ impl Settings {
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
             Field::Particles => crate::i18n::tr(self.particles.label_key()),
+            Field::SceneHints => crate::i18n::tr(self.scene_hints.label_key()),
             Field::BlockPack => crate::i18n::tr(self.block_pack.label_key()),
             Field::TextureSize => format!("{0}×{0}", self.pack_size()),
             Field::ShowFps => on_off(self.show_fps),
             Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
-            Field::DevProbe => on_off(self.dev_probe),
+            Field::DevTools => on_off(self.dev_tools),
             Field::LocalHost => on_off(self.solo_server),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
@@ -95,6 +96,9 @@ impl Settings {
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::MapInfo(i) => on_off(self.map_info.on(i)),
+            Field::LightGrid(crate::settings::LightField::On) => on_off(self.light_grid.on),
+            Field::LightGrid(crate::settings::LightField::Min) => self.light_grid.min.to_string(),
+            Field::LightGrid(crate::settings::LightField::Max) => self.light_grid.max.to_string(),
             Field::Minimap(crate::settings::MiniField::Size) => {
                 crate::i18n::tr(self.minimap.size_key())
             }

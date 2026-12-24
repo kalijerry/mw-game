@@ -1,6 +1,6 @@
 //! 远程联机区块来源：异步请求授权场景，权威快照由主线程安装。
 
-use mw_network::authority::FarLand;
+use mw_network::authority::{FarLand, MapRules};
 use mw_world::{Chunk, ChunkPos, ChunkSource, WaterTones};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU16, Ordering};
@@ -18,6 +18,8 @@ pub struct RemoteChunkSource {
     view: AtomicU16,
     /// 服务端给的远景种子。
     land: RwLock<Option<FarLand>>,
+    /// 服主对地图功能的限制。
+    map_rules: RwLock<MapRules>,
 }
 
 impl RemoteChunkSource {
@@ -31,6 +33,7 @@ impl RemoteChunkSource {
                 req_tx,
                 view: AtomicU16::new(0),
                 land: RwLock::new(None),
+                map_rules: RwLock::default(),
             }),
             req_rx,
         )
@@ -55,6 +58,16 @@ impl RemoteChunkSource {
         if let Ok(mut guard) = self.land.write() {
             *guard = land;
         }
+    }
+
+    pub(crate) fn set_map_rules(&self, rules: MapRules) {
+        if let Ok(mut guard) = self.map_rules.write() {
+            *guard = rules;
+        }
+    }
+
+    pub(crate) fn map_rules(&self) -> MapRules {
+        self.map_rules.read().map(|r| r.clone()).unwrap_or_default()
     }
 
     pub(crate) fn land(&self) -> Option<FarLand> {

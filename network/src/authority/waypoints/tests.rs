@@ -1,29 +1,11 @@
 use super::*;
-use mw_runtime::{resolve_packs, MemoryStore, ENGINE_VERSION};
-
-fn plan(with: bool) -> PackPlan {
-    let manifests = if with {
-        vec![mw_mod_waypoints::MANIFEST]
-    } else {
-        Vec::new()
-    };
-    resolve_packs(ENGINE_VERSION, &manifests).unwrap()
-}
+use mw_runtime::MemoryStore;
 
 fn server() -> WaypointsServer {
-    open(&plan(true), &mut MemoryStore::default())
-        .unwrap()
-        .unwrap()
+    open(&mut MemoryStore::default()).unwrap().unwrap()
 }
 
 const MAIN: &str = "base:overworld";
-
-#[test]
-fn only_a_plan_with_the_waypoints_pack_gets_a_host() {
-    let mut store = MemoryStore::default();
-    assert!(open(&plan(false), &mut store).unwrap().is_none());
-    assert!(open(&plan(true), &mut store).unwrap().is_some());
-}
 
 #[test]
 fn add_uses_the_authoritative_position_and_dimension() {
@@ -84,7 +66,7 @@ fn deaths_are_recorded_by_the_server_and_the_state_survives_a_reopen() {
     assert_eq!(w.rev, 4);
     let mut store = MemoryStore::default();
     w.save(&mut store).unwrap();
-    let back = open(&plan(true), &mut store).unwrap().unwrap();
+    let back = open(&mut store).unwrap().unwrap();
     assert_eq!(back.state.entries(3, MAIN)[2].wp.pos, (3, 70, 0));
 }
 
@@ -92,7 +74,7 @@ fn deaths_are_recorded_by_the_server_and_the_state_survives_a_reopen() {
 fn unreadable_state_refuses_to_open_and_long_lists_fit_a_receipt() {
     let mut store = MemoryStore::default();
     store.write_state(STATE_DOMAIN, &[1, 2]).unwrap();
-    assert!(open(&plan(true), &mut store).is_err());
+    assert!(open(&mut store).is_err());
     let lines: Vec<String> = (0..60)
         .map(|i| format!("#{i} 路标名称很长很长 100 64 100"))
         .collect();

@@ -4,6 +4,7 @@ mod refusal;
 mod spawn;
 
 use super::land::FarLand;
+use super::MapRules;
 use super::{
     command::MAX_CMD_LEN,
     state::{AuthorityState, SimRequest},
@@ -48,6 +49,8 @@ pub struct Spawn {
     pub view: [u8; 2],
     /// 画远处地形用的世界种子；开服关掉或这个世界给不出远景时为 `None`。
     pub land: Option<FarLand>,
+    /// 服主对地图功能的限制。
+    pub map_rules: MapRules,
     /// 服务端模拟距离上限（水平半径，区块），恒不大于 `view[0]`。
     pub sim_distance: u8,
     /// 服务端为入场恢复的相对速度（格/秒）；旧服务端缺省为零。
@@ -190,6 +193,7 @@ impl AuthorityService {
             bytes.extend(self.instance);
             bytes.extend(self.grants.view_of(player));
             FarLand::encode(self.land, &mut bytes);
+            self.grants.map_rules().encode(&mut bytes);
             self.dims.current(player).encode_into(&mut bytes);
             bytes.push(self.grants.sim_distance());
             bytes.extend(vel);
@@ -205,7 +209,7 @@ impl LiveClient {
         timeout(
             REQUEST_DEADLINE,
             reply
-                .take(94 + MAX_SCOPE_BYTES as u64)
+                .take(160 + MAX_SCOPE_BYTES as u64)
                 .read_to_end(&mut buf),
         )
         .await
@@ -219,6 +223,7 @@ impl LiveClient {
         let data = self.read_authority(mode, &req).await?;
         ensure!(data.len() > 66, "invalid spawn length");
         let (land, rest) = FarLand::decode(&data[66..])?;
+        let (map_rules, rest) = MapRules::decode(rest)?;
         let (scope, tail) = DimScope::decode_prefix(rest)?;
         let view: [u8; 2] = data[64..66].try_into()?;
         let (sim_distance, vel) = spawn::decode_spawn_tail(tail, view[0])?;
@@ -238,6 +243,7 @@ impl LiveClient {
             instance: data[48..64].try_into()?,
             view,
             land,
+            map_rules,
             sim_distance,
             vel,
         })

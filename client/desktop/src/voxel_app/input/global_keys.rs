@@ -1,0 +1,44 @@
+//! 任何时候都认的键：全屏和打开调试器。开着窗口、聊天框时也一样。
+
+use super::Play;
+use crate::debugger::{self, Fail};
+use winit::keyboard::KeyCode as Key;
+
+impl Play {
+    /// 翻译后的键是全局键就处理掉并返回真。
+    pub(in crate::voxel_app) fn global_key(&mut self, key: Key, first: bool) -> bool {
+        match key {
+            Key::F11 if first => self.toggle_fullscreen(),
+            Key::F9 if first => self.open_debugger(),
+            Key::F11 | Key::F9 => {}
+            _ => return false,
+        }
+        true
+    }
+
+    /// F11：窗口与无边框全屏互换。
+    pub(in crate::voxel_app) fn toggle_fullscreen(&mut self) {
+        let full = self.window.fullscreen().is_some();
+        self.window
+            .set_fullscreen((!full).then_some(winit::window::Fullscreen::Borderless(None)));
+    }
+
+    pub(in crate::voxel_app) fn open_debugger(&mut self) {
+        let enabled = self.vui.ui.ui.settings.dev_tools || crate::agent::HUB.get().is_some();
+        let Err(fail) = debugger::open(enabled) else {
+            return;
+        };
+        let text = match fail {
+            Fail::Off if enabled => mw_ui::i18n::tr("desk.debugger.no_probe"),
+            Fail::Off => mw_ui::i18n::tr("desk.probe.off"),
+            Fail::Missing(path) => mw_ui::i18n::tr_args(
+                "desk.debugger.missing",
+                &[("path", &path.display().to_string())],
+            ),
+            Fail::Spawn(e) => {
+                mw_ui::i18n::tr_args("desk.debugger.failed", &[("error", &e.to_string())])
+            }
+        };
+        self.push_notice(text);
+    }
+}

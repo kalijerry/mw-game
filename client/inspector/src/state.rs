@@ -1,5 +1,7 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::live::Live;
+use crate::ops::Ops;
 use crate::profile::Sampled;
 use crate::source::{self, Loaded};
 use crate::view::View;
@@ -37,9 +39,15 @@ pub struct State {
     pub states: Option<Report>,
     /// 正在看的采样结果；有它时不画时间线。
     pub sampled: Option<Sampled>,
+    /// 正在看的联机操作；有它时不画时间线。
+    pub ops: Option<Ops>,
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
+    /// 连着正在运行的游戏时有它。
+    pub live: Option<Live>,
+    /// 右边画实时数据还是打开的录制。
+    pub watching: bool,
     /// 最近一次操作失败的原因。
     pub notice: Option<String>,
 }
@@ -52,7 +60,10 @@ fn short(path: &Path) -> String {
 impl State {
     /// 打开一份录制并选中最慢的一帧，或打开一份状态比对。
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
-        match source::load(path)? {
+        self.watching = false;
+        let loaded = source::load(path)?;
+        self.ops = None;
+        match loaded {
             Loaded::Trace(time) => {
                 self.states = None;
                 self.sampled = None;
@@ -67,6 +78,12 @@ impl State {
                 self.title = short(path);
                 self.states = None;
                 self.sampled = Some(Sampled::new(*profile));
+            }
+            Loaded::Ops(capture) => {
+                self.title = short(path);
+                self.states = None;
+                self.sampled = None;
+                self.ops = Some(Ops::new(capture));
             }
         }
         Ok(())
@@ -131,6 +148,13 @@ impl State {
     /// 向正在运行的游戏要一份。
     pub fn grab(&mut self) -> Result<(), String> {
         let path = source::grab()?;
+        self.files = source::recent();
+        self.open(&path)
+    }
+
+    /// 向正在运行的游戏要联机操作记录。
+    pub fn grab_ops(&mut self) -> Result<(), String> {
+        let path = source::grab_ops()?;
         self.files = source::recent();
         self.open(&path)
     }

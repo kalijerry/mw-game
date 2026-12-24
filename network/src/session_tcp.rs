@@ -74,6 +74,7 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         || query.starts_with(crate::authority::VEHICLE_REQUEST)
         || query.starts_with(crate::authority::MOTION_REQUEST)
         || query.starts_with(crate::authority::DEATH_REQUEST)
+        || query.starts_with(crate::authority::OPTRACE_REQUEST)
         || query.starts_with(crate::authority::ROSTER_REQUEST);
     if small {
         POLLS

@@ -82,6 +82,7 @@ impl Play {
                 SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
                 SessionEvent::Held(list) => self.peers.hold(list),
                 SessionEvent::Armor(list) => self.peers.wear(list),
+                SessionEvent::Dig(list) => self.peers.set_digs(list),
                 SessionEvent::Roster {
                     revision,
                     players,

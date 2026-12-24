@@ -153,6 +153,8 @@ impl ChunkStreamer {
             if empty {
                 self.serial += 1;
                 self.latest.insert(pos, self.serial);
+                // 没有面可画也算画好了。漏记的话远景会以为这里还空着，一直从这儿起画。
+                self.metrics.on_meshed(pos);
                 batch.done.push((pos, None));
             } else {
                 batch.asked.insert(pos, self.submit_mesh(pos, true));

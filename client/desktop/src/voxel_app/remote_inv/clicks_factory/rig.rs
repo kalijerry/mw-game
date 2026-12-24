@@ -176,6 +176,7 @@ impl Rig {
             yaw: player.look.yaw.rem_euclid(std::f32::consts::TAU),
             pitch: player.look.pitch,
             crouching: player.body.crouching,
+            swinging: false,
             ..Default::default()
         }));
         self.session.set_loaded_chunks(self.game.loaded_chunks());

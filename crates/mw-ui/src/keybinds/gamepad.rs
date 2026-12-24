@@ -128,6 +128,7 @@ fn action_id(action: Action) -> String {
         Action::HideHud => "hide_hud",
         Action::DebugInfo => "debug_info",
         Action::ProbePanel => "probe_panel",
+        Action::OpenDebugger => "open_debugger",
         Action::LookPanel => "look_panel",
         Action::Slot(n) => return format!("slot_{n}"),
         Action::Chat => "chat",
@@ -153,6 +154,8 @@ fn action_id(action: Action) -> String {
         Action::MapZoomIn => "map_zoom_in",
         Action::MapZoomOut => "map_zoom_out",
         Action::MapInfo => "map_info",
+        // 手柄默认表里没有的动作，直接用登记表的名字。
+        other => return other.id().trim_start_matches("mw:").to_string(),
     };
     static_name.to_string()
 }

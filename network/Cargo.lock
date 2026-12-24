@@ -1802,6 +1802,7 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-optrace",
  "mw-pack-host",
  "mw-packs",
  "mw-passengers",
@@ -1844,6 +1845,10 @@ dependencies = [
  "tokio-rustls",
  "webpki-roots",
 ]
+
+[[package]]
+name = "mw-optrace"
+version = "0.2.0"
 
 [[package]]
 name = "mw-oredist"

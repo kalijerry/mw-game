@@ -48,6 +48,7 @@ impl Overlay {
     pub(crate) fn apply_settings(&mut self, s: &mw_ui::Settings) {
         self.dots.show = s.map_marks;
         self.info.show = s.map_info;
+        self.lights.show = s.light_grid;
     }
 
     /// 信息栏现在要写的几行。

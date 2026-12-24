@@ -5,7 +5,7 @@ mod crack;
 mod fit;
 #[cfg(feature = "factory")]
 pub use breach::{gap_cubes, set_breach};
-pub use crack::{clear_crack, set_crack};
+pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
 
 use glam::DVec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};

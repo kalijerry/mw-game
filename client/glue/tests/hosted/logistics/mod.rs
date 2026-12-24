@@ -11,6 +11,7 @@ mod empty_packs;
 mod far_blueprint;
 mod hall_print;
 mod labeler;
+mod machine_torn;
 mod pocket;
 mod region_disk;
 mod space_hud;
