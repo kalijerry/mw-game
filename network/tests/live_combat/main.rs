@@ -10,6 +10,7 @@ mod hurt;
 mod items;
 mod op_records;
 mod rig;
+mod save;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_combat::host::{ActorInfo, ActorLookup, CombatHost, Strike, FIST_DAMAGE};

@@ -25,10 +25,12 @@ fn samples() -> Vec<AuthorityCommand> {
         AuthorityCommand::Attack {
             actor_id: 77,
             seen: None,
+            at_ms: 0,
         },
         AuthorityCommand::Attack {
             actor_id: 77,
             seen: Some([1, -2, 3_000_000_000_000]),
+            at_ms: 0,
         },
         AuthorityCommand::Shoot {
             dir: [1_000, -5, 0],
@@ -62,8 +64,9 @@ fn new_commands_round_trip_with_fixed_little_endian_layout() {
     assert_eq!(u64::from_le_bytes(rest[1..].try_into().unwrap()), 9);
     assert_eq!(samples()[1].encode().unwrap().len(), 11 + BYTES);
     assert_eq!(samples()[2].encode().unwrap().len(), 17);
-    // 攻击：标签 7 加八字节小端生物编号。
-    assert_eq!(samples()[3].encode().unwrap(), [7, 77, 0, 0, 0, 0, 0, 0, 0]);
+    // 攻击：标签 7 加八字节小端生物编号，再加八字节出手时刻。
+    let attack = samples()[3].encode().unwrap();
+    assert_eq!(attack, [7, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 }
 
 #[test]
