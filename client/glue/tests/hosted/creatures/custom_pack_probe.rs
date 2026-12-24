@@ -11,11 +11,16 @@ use std::sync::{Arc, Mutex};
 
 pub(super) const BLOCK: &str = "probe:block";
 pub(super) const GEM: &str = "probe:gem";
+/// 物品和方块同名的一对：物品 `probe_brick` 放下是方块 `base:probe_brick`。
+pub(super) const BRICK: &str = "probe_brick";
+pub(super) const BRICK_BLOCK: &str = "base:probe_brick";
 pub(super) const CRITTER: &str = "base:probe_critter";
 
 #[derive(Default)]
 pub(super) struct Seen {
     pub used: Vec<(BlockPos, u8)>,
+    /// 右键到别的方块时记下格子；一律不接。
+    pub passed: Vec<BlockPos>,
     pub broken: Vec<BlockPos>,
     pub attacked: Vec<u64>,
     pub handled: Vec<u64>,
@@ -52,12 +57,13 @@ fn spec() -> ActorSpec {
 
 fn blocks(registry: &mut Registry) -> Result<(), String> {
     registry.register(BlockDef::solid(BLOCK, 1))?;
+    registry.register(BlockDef::solid(BRICK_BLOCK, 1))?;
     Ok(())
 }
 
 fn items(catalog: &mut Catalog) -> Result<(), DataError> {
     catalog.append(
-        r#"{"items":[{"key":"probe:gem","name":"试件","category":"material","max_stack":64}]}"#,
+        r#"{"items":[{"key":"probe_brick","name":"试砖","category":"material","max_stack":64},{"key":"probe:gem","name":"试件","category":"material","max_stack":64}]}"#,
         r#"{"recipes":[]}"#,
     )
 }
@@ -136,6 +142,7 @@ impl ServerPack for Server {
         face: u8,
     ) -> Result<Handled, String> {
         if world.block(at).as_deref() != Some(BLOCK) {
+            self.0.lock().unwrap().passed.push(at);
             return Ok(Handled::Ignored);
         }
         self.0.lock().unwrap().used.push((at, face));

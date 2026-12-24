@@ -201,6 +201,7 @@ impl VoxelGame {
         if pouch {
             ask.opened = Some(crate::POUCH);
         }
+        self.pick_custom_plain_use(&input, &out, &ask, held.is_none());
         let mut placed = joined;
         if let (Some(UseAction::Place(cell)), Some(block)) = (
             out.action,
