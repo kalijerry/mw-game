@@ -61,10 +61,11 @@ impl Overlay {
         dx.hypot(dz) <= max_blocks
     }
 
-    /// 按图例开关与局部/全局范围，这个路标现在画不画在地图上。
+    /// 按图例开关、分组筛选与局部/全局范围，这个路标现在画不画在地图上。
     fn on_map(&self, m: &Mark, player: (f64, f64)) -> bool {
         !self.limits.no_waypoints
             && m.enabled
+            && self.group_matches(m)
             && self.in_scope_range(m, player)
             && if m.death {
                 self.map.show_deaths
@@ -115,7 +116,11 @@ impl Overlay {
                 (center(m.pos, view, rect), color, m.death, m.global, m.name)
             })
             .collect();
-        if let Some(h) = self.waypoints.home.filter(|_| self.map.show_waypoints) {
+        if let Some(h) = self
+            .waypoints
+            .home
+            .filter(|_| self.map.show_waypoints && self.map.group_filter.is_none())
+        {
             shown.push((
                 center(h, view, rect),
                 pal.fluid,
@@ -171,7 +176,7 @@ impl Overlay {
         let home = self
             .waypoints
             .home
-            .filter(|_| self.map.show_waypoints)
+            .filter(|_| self.map.show_waypoints && self.map.group_filter.is_none())
             .map(|h| (h, pal.fluid, false, true));
         for (at, color, death, global) in marks.chain(home) {
             let c = view.place(at[0] as f64 + 0.5, at[2] as f64 + 0.5);

@@ -13,6 +13,7 @@
 
 mod manifest;
 mod query;
+mod share;
 mod state;
 mod store;
 mod system;
@@ -20,6 +21,7 @@ mod view;
 
 pub use manifest::MANIFEST;
 pub use query::Entry;
+pub use share::{format_share, parse_share, SharedWaypoint, MAX_SHARE_LINE_BYTES, SHARE_PREFIX};
 pub use state::{Meta, WaypointsSnapshot};
 pub use system::WAYPOINTS_ID;
 pub use view::{DimMark, Mark, PlayerView, Point};
@@ -29,6 +31,8 @@ pub const STATE_DOMAIN: &str = "waypoints_state";
 
 /// 名称的最大字数。
 pub const NAME_MAX: usize = 24;
+/// 分组名的最大字数。
+pub const GROUP_MAX: usize = 16;
 /// 每个玩家的路标条数上限（跨维度合计，含死亡点；与服务端同步包上限 `256 KiB` 匹配）。
 pub const BOOK_MAX: usize = 512;
 /// 每个玩家每个维度保留的死亡点个数（待平衡）。

@@ -220,3 +220,66 @@ fn death_hist_demotes_old_deaths_and_respects_keep_flag() {
         ]
     );
 }
+
+#[test]
+fn group_trailer_is_backward_compatible_and_validates_entries() {
+    let mut s = WaypointsSnapshot::default();
+    s.apply(1, "add 10 64 20 铁矿").unwrap();
+    s.apply(1, "add 1 64 2 主城").unwrap();
+    // 未设置任何分组时，保存字节与旧格式完全一致，不含分组尾段。
+    let ungrouped_bytes = s.save();
+    assert!(!ungrouped_bytes.windows(4).any(|w| w == b"WPG1"));
+
+    s.apply(1, "group 1 矿洞").unwrap();
+    s.apply(1, "group_name 基地 主城").unwrap();
+    assert!(s.apply(1, "group 1 太长".to_owned().as_str()).is_ok());
+    assert!(s.apply(1, "group 1 矿洞").is_ok());
+    assert!(s.apply(1, &format!("group 1 {}", "组".repeat(17))).is_err());
+
+    let grouped_bytes = s.save();
+    assert!(grouped_bytes.windows(4).any(|w| w == b"WPG1"));
+    let back = WaypointsSnapshot::open(Some(&grouped_bytes)).unwrap();
+    let rows = back.entries(1, DEFAULT_DIM);
+    assert_eq!(rows[0].meta.group, "矿洞");
+    assert_eq!(rows[1].meta.group, "基地");
+    assert_eq!(back.save(), grouped_bytes);
+
+    // 用 "-" 清除分组后，尾段自动消失并回到旧格式字节。
+    s.apply(1, "group 1 -").unwrap();
+    s.apply(1, "group_name - 主城").unwrap();
+    assert_eq!(s.save(), ungrouped_bytes);
+
+    // 非法尾段会被拒绝。
+    let mut bad = grouped_bytes.clone();
+    bad.push(0);
+    assert!(WaypointsSnapshot::open(Some(&bad)).is_err());
+    let mut bad_magic = ungrouped_bytes.clone();
+    bad_magic.extend_from_slice(b"BAD1");
+    assert!(WaypointsSnapshot::open(Some(&bad_magic)).is_err());
+}
+
+#[test]
+fn worst_case_grouped_full_book_fits_inside_wire_limit() {
+    use mw_mod_waypoints::{DIM_MAX, GROUP_MAX, NAME_MAX};
+    let mut s = WaypointsSnapshot::default();
+    let long_name = "字".repeat(NAME_MAX - 4);
+    let long_dim = "界".repeat(DIM_MAX);
+    let long_group = "组".repeat(GROUP_MAX);
+    for i in 0..BOOK_MAX {
+        s.apply(1, &format!("@{long_dim} add {i} 64 {i} {long_name}{i:04}"))
+            .unwrap();
+        s.apply(1, &format!("group {} {long_group}", i + 1))
+            .unwrap();
+    }
+    for i in 0..HOME_MAX {
+        let hd = format!("{i:02}{}", "家".repeat(DIM_MAX - 2));
+        s.apply(1, &format!("@{hd} home {i} 64 {i}")).unwrap();
+    }
+    let bytes = s.save();
+    assert!(
+        bytes.len() <= 256 * 1024,
+        "worst-case grouped book {} bytes exceeded 256 KiB wire cap",
+        bytes.len()
+    );
+    assert_eq!(WaypointsSnapshot::open(Some(&bytes)).unwrap().save(), bytes);
+}

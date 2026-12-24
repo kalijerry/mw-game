@@ -1,11 +1,14 @@
 //! 路标域的二进制存档：玩家升序，路标按编号升序，家按（玩家，维度）升序，读回时逐项校验。
 
-use crate::state::{Meta, WaypointsSnapshot};
-use crate::{BOOK_MAX, DIM_MAX, HOME_MAX, NAME_MAX};
+use crate::state::{dim_ok, group_ok, Meta, WaypointsSnapshot};
+use crate::{BOOK_MAX, HOME_MAX, NAME_MAX};
 use mw_items::tools_map_waypoints::{Waypoint, WaypointBook};
 use mw_items::tools_map_waypoints_later::WpColor;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
+
+/// 可选分组尾段标记：仅在存在非空分组时写出，保证无分组时与旧格式字节完全一致。
+const GROUP_MAGIC: [u8; 4] = *b"WPG1";
 
 pub(crate) fn save(state: &WaypointsSnapshot) -> Vec<u8> {
     let mut w = Writer::new();
@@ -35,11 +38,24 @@ pub(crate) fn save(state: &WaypointsSnapshot) -> Vec<u8> {
     for ((player, dim), h) in &state.homes {
         w.u64(*player).str(dim).coords([h.0, h.1, h.2]);
     }
+    let mut grouped = Vec::new();
+    for (&player, metas) in &state.meta {
+        for (&id, m) in metas {
+            if !m.group.is_empty() {
+                grouped.push((player, id, m.group.as_str()));
+            }
+        }
+    }
+    if !grouped.is_empty() {
+        for b in GROUP_MAGIC {
+            w.u8(b);
+        }
+        w.u32(grouped.len() as u32);
+        for (player, id, group) in grouped {
+            w.u64(player).u32(id).str(group);
+        }
+    }
     w.finish()
-}
-
-fn dim_ok(dim: &str) -> bool {
-    !dim.is_empty() && dim.chars().count() <= DIM_MAX && !dim.contains(char::is_whitespace)
 }
 
 pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
@@ -87,6 +103,7 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
                     icon,
                     death: flags & 8 != 0,
                     global: flags & 16 == 0,
+                    group: String::new(),
                 },
             );
         }
@@ -121,6 +138,30 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
         .any(|&n| n > HOME_MAX)
     {
         return Err("家条数超限".into());
+    }
+    if !r.is_empty() {
+        let magic = [r.u8()?, r.u8()?, r.u8()?, r.u8()?];
+        if magic != GROUP_MAGIC {
+            return Err("多余的路标数据".into());
+        }
+        let count = r.u32()? as usize;
+        let mut last_key: Option<(u64, u32)> = None;
+        for _ in 0..count {
+            let player = r.u64()?;
+            let id = r.u32()?;
+            let group = r.str()?.to_string();
+            let key = (player, id);
+            if last_key.is_some_and(|k| k >= key) || !group_ok(&group) {
+                return Err("路标分组记录无效".into());
+            }
+            let meta = out
+                .meta
+                .get_mut(&player)
+                .and_then(|m| m.get_mut(&id))
+                .ok_or("路标分组目标不存在")?;
+            meta.group = group;
+            last_key = Some(key);
+        }
     }
     if !r.is_empty() {
         return Err("多余的路标数据".into());

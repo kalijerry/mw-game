@@ -93,6 +93,7 @@ mod vitals_icons;
 mod vitals_layout;
 mod web_console;
 mod web_pairing;
+mod wp_share;
 mod wp_ui;
 
 pub use clock::DayClock;
@@ -252,6 +253,8 @@ mod tests_stage_goal;
 mod tests_theme;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod tests_wp_share;
 #[cfg(test)]
 mod tests_wp_ui;
 #[cfg(test)]
