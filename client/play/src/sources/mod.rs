@@ -2,6 +2,7 @@
 
 mod drops;
 mod given;
+mod kitchen;
 mod loot;
 
 pub use given::GIVEN_SOURCES;
@@ -24,6 +25,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     };
     drops::add(&mut b);
     loot::add(&mut b);
+    kitchen::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。

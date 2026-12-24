@@ -18,6 +18,23 @@ fn sources_come_from_real_tables() {
         .uses("stone")
         .iter()
         .any(|u| u.product == Some("cobble")));
+    let bread = &book.of("dish_bake_wheat")[0];
+    assert_eq!(bread.way, Way::Plant);
+    for need in ["flour_wheat", "stove_hub", "cookware_earth_oven"] {
+        assert!(bread.needs.iter().any(|n| n == need), "烤饼缺 {need}");
+    }
+    assert!(has("flour_wheat", Way::Plant), "灶台上能磨面");
+    assert!(book
+        .uses("cookware_earth_oven")
+        .iter()
+        .any(|u| u.product == Some("dish_bake_wheat")));
+    // 来历卡最多摆十格。
+    for id in items.ids() {
+        for s in book.of(&items.get(id).key) {
+            let kinds: std::collections::BTreeSet<_> = s.needs.iter().collect();
+            assert!(kinds.len() <= 10, "{} 的来历放不下", items.get(id).key);
+        }
+    }
     assert!(book.uses("coal").iter().any(|u| u.product.is_none()));
     let zh = include_str!("../../../assets/packs/default/lang/zh_cn.txt");
     for id in items.ids() {
