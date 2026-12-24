@@ -3,10 +3,10 @@
 use crate::events::EventLog;
 use crate::host::Host;
 use crate::profile::tool_policy;
+use crate::remote_args::{ClockMode, RemoteArgs};
 use crate::replay::ReplayRecorder;
 use crate::window::OpenWindow;
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
-use mw_local_host::NewWorldSpec;
 use mw_play::{FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
 use mw_playtest::{AgentProfile, ToolPolicy};
@@ -39,6 +39,10 @@ pub struct OpenOptions {
     pub profile: AgentProfile,
     /// 可选确定性 JSONL 回放输出路径。
     pub replay_out: Option<PathBuf>,
+    /// 时钟模式（单机默认 `think_pause`，联机强制 `realtime`）。
+    pub clock_mode: ClockMode,
+    /// 可选远端联机连接参数。
+    pub remote: Option<RemoteArgs>,
 }
 
 struct TempDir(Option<PathBuf>);
@@ -81,6 +85,8 @@ pub struct Session {
     pub(crate) replay: Option<ReplayRecorder>,
     /// 置于 `game` 之后，确保游戏局和服务先放开存档再清理临时目录。
     _temp_dir: TempDir,
+    /// 当前会话时钟模式。
+    clock_mode: ClockMode,
 }
 
 impl Session {
@@ -89,29 +95,14 @@ impl Session {
         if opts.profile == AgentProfile::Authentic && opts.creative {
             return Err("authentic 模式下禁止开启创造模式 (--creative)".to_owned());
         }
-        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-        let (save_dir, temp_dir) = Host::prepare_save_dir(opts.dir.as_deref(), seq)?;
         let cfg = StreamConfig {
             radius_h: 3,
             radius_v: 1,
             threads: 2,
             ..StreamConfig::default()
         };
-        let seed = opts.seed.unwrap_or(1);
-        let mut trial_meta = None;
-        if let Some(id) = &opts.trial {
-            let t = mw_trials::find(id).ok_or_else(|| format!("没有试玩场景：{id}"))?;
-            mw_trials::build(id, &save_dir)?;
-            trial_meta = Some(t);
-        }
-        if !save_dir.join("world.txt").exists() {
-            let mut spec = NewWorldSpec::new(seed);
-            if opts.flat {
-                spec.preset = mw_worldgen::FLAT_PRESET.to_owned();
-            }
-            mw_local_host::create(&save_dir, &spec)?;
-        }
-        let (host, game) = Host::open(&save_dir, cfg, opts.profile)?;
+        let (host, game, save_dir, temp_dir, trial_meta, clock_mode) =
+            Self::open_backend(opts, cfg)?;
         let policy = tool_policy(opts.profile);
         let replay = ReplayRecorder::open_opt(opts.replay_out.as_deref())?;
         let (items, recipes) = game.shared_catalog();
@@ -137,7 +128,13 @@ impl Session {
             policy,
             replay,
             _temp_dir: TempDir(temp_dir),
+            clock_mode,
         };
+        if session.is_remote() {
+            session.await_ground();
+            session.sync();
+            return Ok(session);
+        }
         session.enter_host(opts, trial_meta)?;
         session.game.allow_flight(session.mode == Mode::Creative);
         if let Some(t) = trial_meta {
@@ -152,10 +149,23 @@ impl Session {
         Ok(session)
     }
 
+    pub(crate) fn next_temp_seq() -> u64 {
+        TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// 是否处于远端联机客户端模式。
+    pub const fn is_remote(&self) -> bool {
+        self.host.is_remote()
+    }
+
+    /// 当前会话使用的时钟模式。
+    pub const fn clock_mode(&self) -> ClockMode {
+        self.clock_mode
+    }
+
     /// 推进一帧，时间增量为 `dt`（传 `0.0` 时不推进游戏时间，仅处理区块流与待办动作）。
     pub fn raw_frame(&mut self, input: &FrameInput, dt: f32) -> FrameOutput {
         self.host
-            .net
             .receive(&mut self.game, &self.items, &mut self.inv);
         let mut s = Survival {
             inv: &mut self.inv,
@@ -215,7 +225,17 @@ impl Session {
 
     /// 等待脚边区块载入，期间只传 `dt = 0.0`，不推进游戏时间。
     pub fn await_ground(&mut self) {
-        for _ in 0..500 {
+        let (max_iters, pause) = if self.is_remote() {
+            (3000, Duration::from_millis(5))
+        } else {
+            (500, Duration::from_millis(2))
+        };
+        for _ in 0..max_iters {
+            if self.is_remote() && self.host.is_disconnected() {
+                let t_ms = self.clock_ms();
+                self.events.push(t_ms, "notice", "联机已断开，停止等待区块");
+                return;
+            }
             let p = self.game.player().body.pos;
             let c = BlockPos::new(
                 p.x.floor() as Coord,
@@ -225,16 +245,15 @@ impl Session {
             let missing = (-1..=1).any(|x| {
                 (-1..=1).any(|z| self.game.block(c.offset([x * 16, 0, z * 16])).is_none())
             }) || self.game.block(c.offset([0, -1, 0])).is_none();
-            // 还要等服务端放人进场。
             if !missing && self.game.remote_ready() {
                 return;
             }
             let out = self.raw_frame(&FrameInput::default(), 0.0);
             self.last_out = Some(out);
-            if let Err(e) = self.host.net.tick() {
+            if let Err(e) = self.host.tick() {
                 self.note(e);
             }
-            std::thread::sleep(Duration::from_millis(2));
+            std::thread::sleep(pause);
         }
         let t_ms = self.clock_ms();
         self.events.push(t_ms, "notice", "脚边区块等待超时");
@@ -242,7 +261,7 @@ impl Session {
 
     /// 保存当前世界到存档目录。
     pub fn save(&mut self) -> Result<(), String> {
-        self.host.net.save(&self.save_dir)?;
+        self.host.save(&self.save_dir)?;
         let t_ms = self.clock_ms();
         self.events.push(t_ms, "save", "已存档");
         Ok(())

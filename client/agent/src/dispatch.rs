@@ -31,6 +31,9 @@ pub fn is_agent_cmd(cmd: &str) -> bool {
             | "agent.spawn_actor"
             | "agent.set_blocks"
             | "agent.trials"
+            | "agent.disconnect"
+            | "agent.reconnect"
+            | "agent.think_pause"
     )
 }
 
@@ -39,6 +42,9 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
     let Some(cmd) = req.get("cmd").and_then(Value::as_str) else {
         return err("请求缺少 cmd 字符串字段");
     };
+    if cmd == "agent.think_pause" && session.is_remote() {
+        return err("联机模式强制使用 realtime 时钟，禁止 think_pause");
+    }
     if let Err(reason) = crate::profile::check_request(&session.policy, req) {
         return err(&reason);
     }
@@ -67,15 +73,34 @@ pub fn handle(session: &mut Session, req: &Value) -> Value {
             Err(e) => err(&format!("存档失败：{e}")),
         },
         "agent.quit" => {
-            let saved = session.save();
-            session.quit = true;
-            match saved {
-                Ok(()) => json!({"ok": true, "saved": true}),
-                Err(e) => {
-                    json!({"ok": true, "saved": false, "warning": format!("退出前存档失败：{e}")})
+            if session.is_remote() {
+                let _ = session.disconnect_remote();
+                session.quit = true;
+                json!({"ok": true, "saved": false, "disconnected": true})
+            } else {
+                let saved = session.save();
+                session.quit = true;
+                match saved {
+                    Ok(()) => json!({"ok": true, "saved": true}),
+                    Err(e) => {
+                        json!({"ok": true, "saved": false, "warning": format!("退出前存档失败：{e}")})
+                    }
                 }
             }
         }
+        "agent.disconnect" => match session.disconnect_remote() {
+            Ok(()) => {
+                json!({"ok": true, "disconnected": true, "state": crate::query::state_json(session)})
+            }
+            Err(e) => err(&e),
+        },
+        "agent.reconnect" => match session.reconnect_remote() {
+            Ok(()) => {
+                json!({"ok": true, "reconnected": true, "state": crate::query::state_json(session)})
+            }
+            Err(e) => err(&e),
+        },
+        "agent.think_pause" => err("无头代理不支持 agent.think_pause"),
         "agent.world" => switch_world(session, req),
         "agent.goto" => crate::goto::handle(session, req),
         "agent.actors" => crate::scene_tools::actors(session, req),
@@ -130,6 +155,8 @@ fn switch_world(session: &mut Session, req: &Value) -> Value {
         flat,
         profile: session.profile(),
         replay_out: None,
+        clock_mode: session.clock_mode(),
+        remote: None,
     };
     match session.replace_world(&opts) {
         Ok(()) => {

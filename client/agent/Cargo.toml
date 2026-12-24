@@ -18,6 +18,7 @@ glam.workspace = true
 mw-chat = { path = "../chat" }
 mw-items = { path = "../../crates/mw-items" }
 mw-local-host = { path = "../host" }
+mw-net = { path = "../net" }
 mw-net-glue = { path = "../glue", features = ["headless"] }
 mw-play = { path = "../play" }
 mw-player = { path = "../../crates/mw-player" }
