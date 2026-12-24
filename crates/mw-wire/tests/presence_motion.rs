@@ -48,6 +48,7 @@ fn shared_stamp_and_motion_round_trip() {
         pose: mv.pose.unwrap(),
         players: Vec::new(),
         held: None,
+        why: None,
     };
     let snap_frame = snap.seal_with_meta(&meta).unwrap();
     let (decoded_snap, snap_meta) = Presence::open_with_meta(&snap_frame).unwrap();

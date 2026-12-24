@@ -126,6 +126,8 @@ pub enum SessionEvent {
         own: PlayerPose,
         /// 服务端改了本机位置时该怎么走，未发生纠正时为空。
         correction: Option<crate::Correction>,
+        /// 这次纠正是走路被拦下时，服务端给的规则和数值。
+        why: Option<mw_network::authority::Pull>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。

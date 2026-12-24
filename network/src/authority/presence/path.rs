@@ -35,6 +35,8 @@ pub(super) struct Walk {
     settled: u64,
     /// 从什么时候起在等客户端的挖放落定。
     waiting: Option<u64>,
+    /// 当前校正号是走路被拦下加出来的时，拦下的原因。
+    pub(super) why: Option<mw_wire::Pull>,
     pub(super) fall: super::fall::Fall,
 }
 
@@ -48,6 +50,7 @@ impl Walk {
         self.moved_early |= self.turn.is_none();
         self.turn = self.turn.map(|t| t.wrapping_add(1));
         self.waiting = None;
+        self.why = None;
     }
 }
 
@@ -119,6 +122,7 @@ impl AuthorityState {
                 lease: path.lease,
                 sequence: p.walk.settled,
                 turn: p.walk.turn(),
+                why: p.walk.why,
                 pose,
                 held: self.held_news(id, &players),
                 players,
@@ -152,6 +156,7 @@ impl AuthorityState {
             let Some(accepted) = (match accepted {
                 Ok(ok) => Some(ok),
                 Err(reason) => {
+                    let why = self.explain_pull(id, step.pose, (at, creative), reason);
                     let Some(p) = self.presence.0.get_mut(&id) else {
                         return false;
                     };
@@ -159,6 +164,7 @@ impl AuthorityState {
                     if !path.unsettled || now.saturating_sub(since) >= SETTLE_MS {
                         self.presence.2.record(reason);
                         p.walk.turn_away();
+                        p.walk.why = why;
                     }
                     None
                 }
@@ -254,16 +260,7 @@ impl AuthorityState {
         let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
         let passive = physics::passive_drift(&sample, from.map(|v| v as f32), p.rel_vel, mode, dt);
-        let allowance = self.allowance(id);
-        // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
-        let on_foot = !self.wildlife.rides(id.0);
-        let horiz_cap = if !creative && on_foot && self.diets.sprint_blocked(id.0) {
-            self.hungry_cap(id)
-        } else {
-            22.
-        } * allowance.limit_scale();
-        // 开了 `/fly` 的按创造身份的飞行上限算。
-        let creative = creative || allowance.fly;
+        let (horiz_cap, creative) = self.run_limits(id, creative);
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)

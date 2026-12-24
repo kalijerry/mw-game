@@ -24,6 +24,7 @@ impl Presence {
             player.pose.write(here, &mut out)?;
         }
         held::write(&mut out, self.held.as_ref())?;
+        pull::write(&mut out, self.why);
         Ok(out)
     }
 
@@ -52,6 +53,7 @@ impl Presence {
             });
         }
         let held = held::read(input)?;
+        let why = pull::read(input)?;
         Ok(Self {
             lease,
             sequence,
@@ -59,6 +61,7 @@ impl Presence {
             pose,
             players,
             held,
+            why,
         })
     }
 

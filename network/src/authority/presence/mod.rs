@@ -12,6 +12,7 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod pull;
 mod push;
 mod riding;
 #[cfg(test)]

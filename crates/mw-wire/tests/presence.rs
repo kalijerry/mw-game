@@ -3,6 +3,7 @@ use mw_wire::{
     open, seal, wire_feet, Aboard, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer,
     WIRE_VERSION,
 };
+use mw_wire::{Pull, PullRule};
 
 fn bytes(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -32,7 +33,7 @@ fn fixed_frames_and_invalid_moves() {
     body.splice(3..4, [255, 255, 255, 255, 255, 255, 255, 255, 255, 1]);
     assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &body)).is_err());
     let snapshot = bytes(
-        "4d5701000c20020100000000000000000000000000010701410000000000000000000000000028e2bbfe",
+        "4d5701000c21020100000000000000000000000000010701410000000000000000000000000000a3adcbc3",
     );
     let expected = Presence {
         lease: 2,
@@ -45,6 +46,7 @@ fn fixed_frames_and_invalid_moves() {
             pose: PlayerPose::default(),
         }],
         held: None,
+        why: None,
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
@@ -146,6 +148,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         pose,
         players,
         held: None,
+        why: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -167,6 +170,7 @@ fn held_items_ride_along_only_when_told() {
         pose: PlayerPose::default(),
         players: Vec::new(),
         held: None,
+        why: None,
     };
     let quiet = reply.seal().unwrap();
     reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
@@ -201,6 +205,7 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
             pose,
             players: Vec::new(),
             held: None,
+            why: None,
         };
         let alone = seen.seal().unwrap().len();
         seen.players.push(VisiblePlayer {
@@ -213,4 +218,22 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
         // 附近的人只写和自己的差，占多少字节和离原点多远无关。
         assert!(frame.len() - alone <= 3 + 9 + 9, "{}", frame.len() - alone);
     }
+}
+
+#[test]
+fn why_a_walk_was_pulled_back_survives_the_trip() {
+    let pulled = Presence {
+        lease: 2,
+        sequence: 1,
+        turn: 3,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+        why: Some(Pull {
+            rule: PullRule::TooFast,
+            actual_mm: 9_000,
+            limit_mm: 7_700,
+        }),
+    };
+    assert_eq!(Presence::open(&pulled.seal().unwrap()).unwrap(), pulled);
 }
