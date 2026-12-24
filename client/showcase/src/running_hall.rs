@@ -2,7 +2,7 @@
 //!
 //! 供料放在厂外的抽屉柜和水罐里，成品进厂外的抽屉柜。读档后成品继续变多才算通过。
 
-use crate::plants::off;
+use crate::off;
 use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
 

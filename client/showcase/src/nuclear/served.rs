@@ -2,7 +2,7 @@
 //! 装料的位置和数量沿用各分区模块，这里不重复定。
 
 use super::{plan, Plan, CENTER, CORE_POWER, STEAM_IN, STEAM_ML, TURBINE_POWER};
-use crate::plants::off;
+use crate::off;
 use crate::{nuclear_fuel, nuclear_grand, nuclear_loop, nuclear_store, nuclear_warm};
 use anyhow::{anyhow, ensure, Result};
 use mw_network::authority::Scene;
@@ -10,13 +10,13 @@ use mw_world::{BlockPos, Coord};
 use std::collections::BTreeMap;
 
 /// 结构成形、口开容量要走的拍数。
-const FORM_BEATS: usize = 4;
+pub(super) const FORM_BEATS: usize = 4;
 /// 开工后走多久再查（15 秒），蒸汽要先走完最长的一条管。
-const WARM_BEATS: usize = 300;
+pub(super) const WARM_BEATS: usize = 300;
 /// 贮存场里放的凉透燃料棒。
 const SPENT_ROD: &str = "fission_rod_cooled";
 
-fn arr(p: BlockPos) -> [Coord; 3] {
+pub(super) fn arr(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
 }
 
@@ -68,15 +68,20 @@ pub fn stage(scene: &mut Scene<'_>) -> Result<()> {
     Ok(())
 }
 
-/// 先整片载入再摆：大厂房里整块是空气的区块不载入，结构检查会认为有缺口。
-fn lay<'a>(scene: &mut Scene<'_>, plan: &'a Plan) -> Result<BTreeMap<BlockPos, &'a str>> {
-    let blocks: BTreeMap<BlockPos, &str> = plan.chunks.values().flatten().copied().collect();
+/// 把整座厂区的区块载入。
+pub(super) fn load(scene: &mut Scene<'_>, plan: &Plan) -> Result<()> {
     let axis = |f: fn(&BlockPos) -> Coord| {
-        let all = blocks.keys().map(f);
+        let all = plan.chunks.values().flatten().map(|(at, _)| f(at));
         (all.clone().min().unwrap_or(0), all.max().unwrap_or(0))
     };
     let (x, y, z) = (axis(|p| p.x), axis(|p| p.y), axis(|p| p.z));
-    scene.load([x.0, y.0, z.0], [x.1, y.1, z.1])?;
+    scene.load([x.0, y.0, z.0], [x.1, y.1, z.1])
+}
+
+/// 先整片载入再摆：大厂房里整块是空气的区块不载入，结构检查会认为有缺口。
+fn lay<'a>(scene: &mut Scene<'_>, plan: &'a Plan) -> Result<BTreeMap<BlockPos, &'a str>> {
+    let blocks: BTreeMap<BlockPos, &str> = plan.chunks.values().flatten().copied().collect();
+    load(scene, plan)?;
     for (&at, &name) in &blocks {
         scene.put(arr(at), name)?;
     }
