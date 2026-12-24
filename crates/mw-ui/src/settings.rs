@@ -16,6 +16,7 @@ mod minimap;
 mod particles;
 mod scene_hints;
 mod shaders;
+mod sim_distance;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -34,6 +35,9 @@ pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
 pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
+pub use sim_distance::{
+    default_sim_distance, sim_distance_bounds, DEFAULT_SIM_CHUNKS, MIN_SIM_CHUNKS,
+};
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
@@ -53,39 +57,10 @@ fn default_one() -> u32 {
 
 /// 视距和细节距离的上限（区块）。
 pub const MAX_VIEW_CHUNKS: u32 = 64;
-/// 模拟距离在视距允许时的下限（区块）。
-pub const MIN_SIM_CHUNKS: u32 = 4;
-/// 模拟距离的桌面默认值上限（区块）。
-pub const DEFAULT_SIM_CHUNKS: u32 = 8;
 /// 视距超过它时，设置页提示内存和加载代价。
 pub const HEAVY_VIEW_CHUNKS: u32 = 32;
 /// 配置里线程数的上限，只挡住明显写错的值。
 pub const MAX_THREADS: u32 = 1024;
-
-/// 给定渲染距离时，模拟距离的默认推荐值：`min(render_distance, 8)`。
-pub const fn default_sim_distance(render_distance: u32) -> u32 {
-    if render_distance < DEFAULT_SIM_CHUNKS {
-        render_distance
-    } else {
-        DEFAULT_SIM_CHUNKS
-    }
-}
-
-/// 给定渲染距离时，模拟距离的合法闭区间 `[lo, hi]`。
-/// 当渲染距离低于 [`MIN_SIM_CHUNKS`] 时，上下界同时跟随渲染距离收敛。
-pub const fn sim_distance_bounds(render_distance: u32) -> (u32, u32) {
-    let hi = if render_distance < 1 {
-        1
-    } else {
-        render_distance
-    };
-    let lo = if hi < MIN_SIM_CHUNKS {
-        hi
-    } else {
-        MIN_SIM_CHUNKS
-    };
-    (lo, hi)
-}
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
