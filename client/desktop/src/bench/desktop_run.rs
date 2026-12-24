@@ -54,13 +54,18 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         None => ToolWorld::create(rc.models, rc.cfg.seed, rc.scfg.clone())?,
         Some(_) => ToolWorld::open_in(rc.models, run_dir.path(), rc.scfg.clone())?,
     };
+    let gpu = rc
+        .shell
+        .gpu
+        .as_wgpu_mut()
+        .ok_or_else(|| "桌面基准当前仅支持 wgpu 后端".to_string())?;
     let _ = view::enable(
-        &mut rc.shell.gpu,
+        gpu,
         &world.game.tile_blocks(),
         &world.game.tile_names(),
         rc.tier,
     )?;
-    view::fit_fog(&mut rc.shell.gpu, rc.cfg.radius_h);
+    view::fit_fog(gpu, rc.cfg.radius_h);
     let egui_ctx = rc.shell.gui.egui_ctx().clone();
     let far = (rc.cfg.radius_h as f32 * 16.0 * 1.5).max(220.0);
     let aspect = rc.cfg.resolution[0] as f32 / rc.cfg.resolution[1] as f32;
@@ -82,8 +87,10 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
                 non_empty_keys.insert(m.key.map(|v| v as Coord));
             }
         }
-        view::upload(&mut rc.shell.gpu, &mut world.game, &mut out);
-        view::set_environment(&mut rc.shell.gpu, &out.environment);
+        rc.shell.gpu.upload_world_frame(&mut world.game, &mut out);
+        if let Some(gpu) = rc.shell.gpu.as_wgpu_mut() {
+            view::set_environment(gpu, &out.environment);
+        }
         let raw = rc.shell.gui.take_egui_input(&rc.shell.window);
         let full = egui_ctx.run_ui(raw, |_| {});
         let forward = world.game.player().look.direction();
@@ -112,20 +119,21 @@ fn run_one(rc: &mut RunCtx<'_>, extra: &mut DesktopExtra) -> Result<EnterSample,
         let vp = Mat4::perspective_rh(fovy, aspect, 0.035, far)
             * Mat4::look_to_rh(out.camera.eye.as_vec3(), forward, Vec3::Y);
         let frustum = Frustum::from_view_proj(vp);
-        let (uploaded_ok, drawn_ok, uploaded_count) = match rc.shell.gpu.voxels() {
-            Some((v, _)) => {
-                let keys: Vec<[Coord; 3]> = non_empty_keys.iter().copied().collect();
-                (
-                    keys.iter().all(|&k| v.has_uploaded_chunk(k.map(i64::from))),
-                    v.all_drawn_or_culled(
-                        &keys.iter().map(|k| k.map(i64::from)).collect::<Vec<_>>(),
-                        &frustum,
-                    ),
-                    v.uploaded_chunk_count(),
-                )
-            }
-            None => (false, false, 0),
-        };
+        let (uploaded_ok, drawn_ok, uploaded_count) =
+            match rc.shell.gpu.as_wgpu_mut().and_then(|gpu| gpu.voxels()) {
+                Some((v, _)) => {
+                    let keys: Vec<[Coord; 3]> = non_empty_keys.iter().copied().collect();
+                    (
+                        keys.iter().all(|&k| v.has_uploaded_chunk(k.map(i64::from))),
+                        v.all_drawn_or_culled(
+                            &keys.iter().map(|k| k.map(i64::from)).collect::<Vec<_>>(),
+                            &frustum,
+                        ),
+                        v.uploaded_chunk_count(),
+                    )
+                }
+                None => (false, false, 0),
+            };
         extra.uploaded_peak = extra.uploaded_peak.max(uploaded_count);
         if playable_collision_us.is_none() && playable_ready(&world.game) && uploaded_ok {
             playable_collision_us = Some(t0.elapsed().as_micros() as u64);

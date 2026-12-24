@@ -1,4 +1,7 @@
-//! 原生 Metal 体素区块存储与绘制：按 `[i32; 3]` 坐标和单调修订号管理 `MTLBuffer`。
+//! 原生 Metal 体素区块存储与绘制：按 64 位 [`Coord`] 坐标和单调修订号管理 `MTLBuffer`。
+//!
+//! 保留给既有 `VoxelVertex` 调用方的兼容通道；完整 `ChunkMesh` / `TileSet` 基线请使用
+//! [`crate::world_voxel::WorldVoxelStore`]。
 use std::collections::HashMap;
 use std::ptr::NonNull;
 
@@ -6,12 +9,13 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLBuffer, MTLDepthStencilState, MTLDevice, MTLIndexType, MTLPrimitiveType,
-    MTLRenderCommandEncoder, MTLRenderPipelineState, MTLResourceOptions, MTLVertexDescriptor,
-    MTLVertexFormat, MTLVertexStepFunction,
+    MTLRenderCommandEncoder, MTLRenderPipelineState, MTLResourceOptions, MTLTriangleFillMode,
+    MTLVertexDescriptor, MTLVertexFormat, MTLVertexStepFunction,
 };
 
 use crate::armor_overlay::ArmorOverlayPass;
 use crate::device::MetalDevice;
+use crate::origin::Coord;
 use crate::scene::build_mrt_pipeline;
 use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, VOXEL_WGSL};
 use crate::types::VoxelVertex;
@@ -27,7 +31,7 @@ struct ChunkGpu {
 /// 原生体素区块网格仓库与管线。
 pub(crate) struct VoxelStore {
     pso: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
-    chunks: HashMap<[i32; 3], ChunkGpu>,
+    chunks: HashMap<[Coord; 3], ChunkGpu>,
     armor_overlay: ArmorOverlayPass,
 }
 
@@ -65,7 +69,7 @@ impl VoxelStore {
     pub(crate) fn upload_chunk(
         &mut self,
         device: &ProtocolObject<dyn MTLDevice>,
-        key: [i32; 3],
+        key: [Coord; 3],
         revision: u64,
         vertices: &[VoxelVertex],
         indices: &[u32],
@@ -114,7 +118,7 @@ impl VoxelStore {
     }
 
     /// 移除指定坐标的区块显存资源；返回是否原本存在。
-    pub(crate) fn remove_chunk(&mut self, key: [i32; 3]) -> bool {
+    pub(crate) fn remove_chunk(&mut self, key: [Coord; 3]) -> bool {
         self.chunks.remove(&key).is_some()
     }
 
@@ -129,12 +133,18 @@ impl VoxelStore {
         &self,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         depth_state: &ProtocolObject<dyn MTLDepthStencilState>,
+        wireframe: bool,
     ) -> (u32, u32) {
         let mut chunks_drawn = 0u32;
         let mut triangles = 0u32;
         if !self.chunks.is_empty() {
             encoder.setRenderPipelineState(&self.pso);
             encoder.setDepthStencilState(Some(depth_state));
+            encoder.setTriangleFillMode(if wireframe {
+                MTLTriangleFillMode::Lines
+            } else {
+                MTLTriangleFillMode::Fill
+            });
             for chunk in self.chunks.values() {
                 // SAFETY: 缓冲与索引数在上传时经校验一致，均归属当前设备。
                 unsafe {
@@ -151,6 +161,7 @@ impl VoxelStore {
                 chunks_drawn += 1;
                 triangles += (chunk.index_count / 3) as u32;
             }
+            encoder.setTriangleFillMode(MTLTriangleFillMode::Fill);
         }
         triangles += self.armor_overlay.encode(encoder);
         (chunks_drawn, triangles)

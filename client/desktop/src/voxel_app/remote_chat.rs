@@ -35,6 +35,9 @@ impl Play {
         for line in self.overlay.take_remote_claims().into_iter().chain(points) {
             session.send_server_command(line);
         }
+        for line in self.overlay.take_share_outbox() {
+            session.send_chat(line);
+        }
     }
 
     /// 远端模式（`self.net.is_some()`）下处理聊天框提交内容。

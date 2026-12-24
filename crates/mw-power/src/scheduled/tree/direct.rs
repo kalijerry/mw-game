@@ -21,24 +21,58 @@ struct Sum {
     most: i64,
 }
 
+#[derive(Default)]
+pub(super) struct DirectScratch {
+    sums: Vec<Sum>,
+    range: Vec<(i64, i64)>,
+    first_tops: Vec<u32>,
+    first_links: Vec<(u32, u32)>,
+    last_tops: Vec<u32>,
+    last_links: Vec<(u32, u32)>,
+}
+
 /// 扣掉各电源的出力，返回每段电缆的流量，送进子树为正。
 /// `served` 是每个节点已批准的申请之和，必须能同时供上；否则返回 `None`。
-pub(super) fn draw(compact: &Compact, supplies: &mut [Supply], served: &[i64]) -> Option<Vec<i64>> {
+pub(super) fn draw(
+    compact: &Compact,
+    supplies: &mut [Supply],
+    served: &[i64],
+    scratch: &mut DirectScratch,
+) -> Option<Vec<i64>> {
     let branches = compact.branches.as_slice();
-    let mut sums: Vec<Sum> = (served.iter())
-        .map(|&demand| Sum {
-            demand,
-            ..Sum::default()
-        })
-        .collect();
+    scratch.sums.clear();
+    scratch
+        .sums
+        .reserve(served.len().saturating_sub(scratch.sums.capacity()));
+    scratch.sums.extend(served.iter().map(|&demand| Sum {
+        demand,
+        ..Sum::default()
+    }));
     // 每个电源必须出的和最多能出的，按次序排列。
-    let mut range: Vec<(i64, i64)> = Vec::with_capacity(supplies.len());
+    scratch.range.clear();
+    scratch
+        .range
+        .reserve(supplies.len().saturating_sub(scratch.range.capacity()));
     for s in supplies.iter() {
-        range.push((0, s.left as i64));
-        sums[s.node].most += s.left as i64;
+        scratch.range.push((0, s.left as i64));
+        scratch.sums[s.node].most += s.left as i64;
     }
-    let mut first = Heap::new(branches.len(), supplies, false);
-    let mut last = Heap::new(branches.len(), supplies, true);
+    let sums = &mut scratch.sums;
+    let range = &mut scratch.range;
+    let mut first = Heap::reuse(
+        &mut scratch.first_tops,
+        &mut scratch.first_links,
+        branches.len(),
+        supplies,
+        false,
+    );
+    let mut last = Heap::reuse(
+        &mut scratch.last_tops,
+        &mut scratch.last_links,
+        branches.len(),
+        supplies,
+        true,
+    );
     for at in (0..branches.len()).rev() {
         let b = &branches[at];
         if b.parent == NONE {
@@ -72,7 +106,7 @@ pub(super) fn draw(compact: &Compact, supplies: &mut [Supply], served: &[i64]) -
         up.most += sum.most;
     }
     let mut flow = served.to_vec();
-    for (s, (least, most)) in supplies.iter_mut().zip(range) {
+    for (s, &(least, most)) in supplies.iter_mut().zip(range.iter()) {
         let sum = &mut sums[compact.roots[branches[s.node].root as usize] as usize];
         let more = (sum.demand - sum.least).clamp(0, most - least);
         sum.least += more;
@@ -97,22 +131,28 @@ pub(super) fn draw(compact: &Compact, supplies: &mut [Supply], served: &[i64]) -
 /// 每片子树里还有余地的电源，能取出次序最前或最后的一个。
 ///
 /// 用配对堆：两片子树合并只比较一次，出力已经定死的取出后不再回来。
-struct Heap {
+struct Heap<'a> {
     /// 每片子树的堆顶。
-    tops: Vec<u32>,
+    tops: &'a mut Vec<u32>,
     /// 每个电源的第一个下级，和同一上级的下一个。
-    links: Vec<(u32, u32)>,
+    links: &'a mut Vec<(u32, u32)>,
     /// 取次序最后的，而不是最前的。
     last: bool,
 }
 
-impl Heap {
-    fn new(nodes: usize, supplies: &[Supply], last: bool) -> Self {
-        let mut heap = Self {
-            tops: vec![NONE; nodes],
-            links: vec![(NONE, NONE); supplies.len()],
-            last,
-        };
+impl<'a> Heap<'a> {
+    fn reuse(
+        tops: &'a mut Vec<u32>,
+        links: &'a mut Vec<(u32, u32)>,
+        nodes: usize,
+        supplies: &[Supply],
+        last: bool,
+    ) -> Self {
+        tops.clear();
+        tops.resize(nodes, NONE);
+        links.clear();
+        links.resize(supplies.len(), (NONE, NONE));
+        let mut heap = Self { tops, links, last };
         for (rank, s) in (0..).zip(supplies) {
             heap.tops[s.node] = heap.join(heap.tops[s.node], rank);
         }

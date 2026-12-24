@@ -39,7 +39,7 @@ impl Page {
     }
 
     /// 已有独占借用时直接结算攒下的时间，免锁。
-    pub(super) fn settle_mut(&mut self, cells: &[Cell]) {
+    pub(in crate::plant::live) fn settle_mut(&mut self, cells: &[Cell]) {
         let dt = self.take_owed();
         if dt == 0 {
             return;

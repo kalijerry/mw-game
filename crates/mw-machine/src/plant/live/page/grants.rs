@@ -1,6 +1,6 @@
 //! 把一次分配结果落到本页：哪些批次得电、开几批、还要不要排队。
 use super::super::super::turns::{next_turn, shortage};
-use super::super::super::{parallel::Cell, write_lock};
+use super::super::super::{parallel::Cell, read_lock, write_lock};
 use super::Page;
 use mw_power::{Allocation, LoadReq, Wait};
 
@@ -94,6 +94,53 @@ impl Page {
                 bid.turn.waited_ms = bid.waited;
                 m.turn = bid.turn;
             }
+        }
+    }
+
+    /// 无跨页副作用时把提交与期限计算合并到单次加锁内，结果与依次调用 `commit` 和 `limits` 相同。
+    pub fn commit_and_limits(&mut self, cells: &[Cell], now: u64) {
+        if self.commits == 0 {
+            self.limits(cells);
+            return;
+        }
+        self.settle_mut(cells);
+        self.timed = true;
+        self.next = u64::MAX;
+        self.safe = u64::MAX;
+        let mut cursor = 0usize;
+        for (idx, bid) in self.bids.iter_mut().enumerate() {
+            let is_active = self.active.get(cursor) == Some(&idx);
+            if is_active {
+                cursor += 1;
+            }
+            let turned = bid.waited != bid.turn.waited_ms;
+            if bid.count != 0 || bid.wait != bid.previous || turned {
+                let mut m = write_lock(&cells[bid.row]);
+                if bid.count != 0 {
+                    m.gate_clock(now);
+                    m.start(bid.count);
+                    let i = bid.row % super::super::ROWS;
+                    self.full.set(i, m.batches.len() >= m.slots);
+                    self.moved.set(i, true);
+                }
+                m.last_wait = bid.wait;
+                bid.previous = bid.wait;
+                bid.turn.waited_ms = bid.waited;
+                m.turn = bid.turn;
+                if is_active {
+                    let (next, safe) = m.event_limits(&self.on[bid.on.clone()]);
+                    self.next = self.next.min(next);
+                    self.safe = self.safe.min(safe);
+                }
+            } else if is_active {
+                let (next, safe) =
+                    read_lock(&cells[bid.row]).event_limits(&self.on[bid.on.clone()]);
+                self.next = self.next.min(next);
+                self.safe = self.safe.min(safe);
+            }
+        }
+        for &row in self.unbid_cooling.iter().chain(&self.idle_cooling) {
+            self.next = self.next.min(read_lock(&cells[row]).cool_limit());
         }
     }
 }

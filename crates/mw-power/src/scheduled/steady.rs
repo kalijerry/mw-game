@@ -7,7 +7,7 @@
 //! 停电原因例外：完整求解报的是轮到它时的瓶颈，这里报的是名单上的都分完之后的瓶颈，
 //! 才不随先后变。结果不取决于上次算过什么，读档或换推进步长都一样。
 
-use super::tree::{Grants, Tree};
+use super::tree::{GrantsScratch, ServedScratch, Tree};
 use super::ScheduledFlow;
 use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor, Power, TermStatus, Wait};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,10 +26,13 @@ pub struct SteadyFlow {
     source: Weak<()>,
     /// 电网此刻的供给，按端口上限截断：油箱和电池只要还够满功率，存量变化就不算变。
     supply: Vec<(Power, Power)>,
+    supply_scratch: Vec<(Power, Power)>,
     /// 折叠树每个节点上的供给之和。
     offered: Vec<i64>,
     /// 上次没分到电的节点。只用来猜从哪一项起要逐项判定，猜错只会慢，不会错。
     lost: Vec<bool>,
+    scratch: GrantsScratch,
+    served_scratch: ServedScratch,
     last: Option<Last>,
     whole: Option<Whole>,
 }
@@ -80,16 +83,20 @@ impl SteadyFlow {
         loads: &[LoadReq],
         pool: &impl PageExecutor,
     ) -> Allocation {
-        let (layout, supply) = (grid.layout_token(), supply(grid));
+        let layout = grid.layout_token();
+        fill_supply(grid, &mut self.supply_scratch);
         if let Some(last) = &self.whole {
-            if last.layout.ptr_eq(&layout) && last.supply == supply && last.loads == loads {
+            if last.layout.ptr_eq(&layout)
+                && last.supply == self.supply_scratch
+                && last.loads == loads
+            {
                 return last.flows.clone();
             }
         }
         let flows = self.plan.allocate(grid, allocator, loads, pool);
         self.whole = Some(Whole {
             layout,
-            supply,
+            supply: self.supply_scratch.clone(),
             loads: loads.to_vec(),
             flows: flows.clone(),
         });
@@ -108,52 +115,71 @@ impl SteadyFlow {
         stale |= tree.fold(loads, grid.spec().links.len());
         let source = grid.supply_token();
         if stale || !self.source.ptr_eq(&source) {
-            let supply = supply(grid);
-            if stale || supply != self.supply {
+            fill_supply(grid, &mut self.supply_scratch);
+            if stale || self.supply_scratch != self.supply {
                 self.last = None;
                 self.source = Weak::new();
                 self.supply.clear();
                 self.offered = tree.supply(&grid.allocation_input(&[]))?;
-                self.supply = supply;
+                std::mem::swap(&mut self.supply, &mut self.supply_scratch);
             }
             self.source = source;
         }
         let topo = grid.topology();
         let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
         let sure = loads.iter().position(lost).unwrap_or(loads.len());
-        let mut grants = match tree.grants(topo, loads, &self.offered, sure) {
-            None => tree.grants(topo, loads, &self.offered, 0)?,
-            Some(grants) => grants,
-        };
+        let mut granted_loads =
+            match tree.grants(topo, loads, &self.offered, sure, &mut self.scratch) {
+                None => tree.grants(topo, loads, &self.offered, 0, &mut self.scratch)?,
+                Some(loads) => loads,
+            };
         let known = self.last.as_ref().is_some_and(|last| {
             let known = |&i: &usize| last.reasons.contains_key(&loads[i].port.node);
-            last.served == grants.served && grants.short.iter().all(known)
+            last.served == self.scratch.served && self.scratch.short.iter().all(known)
         });
         if !known {
-            self.last = Some(Last::solve(tree, grid, loads, &mut grants)?);
+            let old_served = self.last.take().map(|l| l.served).unwrap_or_default();
+            let solved = Last::solve(
+                tree,
+                grid,
+                loads,
+                &mut self.scratch,
+                &mut self.served_scratch,
+                old_served,
+            )?;
+            self.last = Some(solved);
             self.lost.clear();
             self.lost.resize(grid.spec().nodes, false);
-            for &i in &grants.short {
+            for &i in &self.scratch.short {
                 self.lost[loads[i].port.node] = true;
             }
         }
         let last = self.last.as_ref()?;
-        for &i in &grants.short {
-            grants.loads[i].wait = last.reasons[&loads[i].port.node];
+        for &i in &self.scratch.short {
+            granted_loads[i].wait = last.reasons[&loads[i].port.node];
         }
         Some(Allocation {
-            loads: grants.loads,
+            loads: granted_loads,
             ..last.flows.clone()
         })
     }
 }
 
 impl Last {
-    fn solve(tree: &mut Tree, grid: &Grid, loads: &[LoadReq], grants: &mut Grants) -> Option<Self> {
-        let places: BTreeSet<_> = grants.short.iter().map(|&i| loads[i].port.node).collect();
+    fn solve(
+        tree: &mut Tree,
+        grid: &Grid,
+        loads: &[LoadReq],
+        scratch: &mut GrantsScratch,
+        served_scratch: &mut ServedScratch,
+        old_served: Vec<i64>,
+    ) -> Option<Self> {
+        let places: BTreeSet<_> = scratch.short.iter().map(|&i| loads[i].port.node).collect();
         let asked: Vec<_> = places.into_iter().collect();
-        let served = std::mem::take(&mut grants.served);
-        let (flows, waits) = tree.solve_served(&grid.allocation_input(&[]), &served, &asked)?;
+        // 把上一轮 `last.served` 的底层内存换回 scratch，避免每轮丢弃后重新分配。
+        let served = std::mem::replace(&mut scratch.served, old_served);
+        let (flows, waits) =
+            tree.solve_served(&grid.allocation_input(&[]), &served, &asked, served_scratch)?;
         let reasons = asked.into_iter().zip(waits).collect();
         Some(Self {
             served,
@@ -164,17 +190,18 @@ impl Last {
 }
 
 /// 各电源此刻能出多少；各储能此刻能放多少、还能收多少。
-fn supply(grid: &Grid) -> Vec<(Power, Power)> {
+fn fill_supply(grid: &Grid, out: &mut Vec<(Power, Power)>) {
+    out.clear();
     let spec = grid.spec();
-    let sources = spec.sources.iter().enumerate().map(|(i, s)| {
+    out.reserve((spec.sources.len() + spec.stores.len()).saturating_sub(out.capacity()));
+    for (i, s) in spec.sources.iter().enumerate() {
         let most = s.max_output.min(s.port.capacity());
-        (grid.source_available(i).min(most), 0)
-    });
-    let stores = spec.stores.iter().enumerate().map(|(i, s)| {
+        out.push((grid.source_available(i).min(most), 0));
+    }
+    for (i, s) in spec.stores.iter().enumerate() {
         let (held, most) = (grid.stored(i), s.port.capacity());
-        (held.min(most), (s.capacity - held).min(most))
-    });
-    sources.chain(stores).collect()
+        out.push((held.min(most), (s.capacity - held).min(most)));
+    }
 }
 
 /// 只数还接着的电源和储能：拆掉的只留编号，重开存档后就没有了，不能影响走哪条规则。

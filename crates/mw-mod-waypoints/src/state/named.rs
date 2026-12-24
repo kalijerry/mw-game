@@ -1,6 +1,6 @@
 //! 按名字改路标的命令：换色、显隐、改名。
 
-use super::{clean, flag, num, WaypointsSnapshot};
+use super::{clean, clean_group, flag, num, WaypointsSnapshot};
 use mw_items::tools_map_waypoints_later::WpColor;
 
 impl WaypointsSnapshot {
@@ -31,6 +31,10 @@ impl WaypointsSnapshot {
             "global_name" => {
                 let global = flag(value)?;
                 self.edit(player, id, |m| m.global = global)
+            }
+            "group_name" => {
+                let group = clean_group(value)?;
+                self.edit(player, id, |m| m.group = group)
             }
             _ => {
                 let new = clean(new).ok_or("路标名称不能为空")?;

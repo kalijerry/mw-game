@@ -12,24 +12,36 @@ use super::{Terminal, Tree, NONE};
 use crate::solve::Ports;
 use crate::{AllocInput, LoadReq, LoadResult, Power, TermStatus, Topology, Wait};
 
-/// 判定的结果。
-#[derive(Default)]
-pub(in crate::scheduled) struct Grants {
-    /// 与申请逐项对应。供不上的暂记 [`Wait::SourceShort`]，真正的瓶颈另查。
-    pub loads: Vec<LoadResult>,
-    /// 供不上的是第几项，不含端口或电压不合的。
+/// [`Tree::grants`] 可跨步复用的临时缓冲。
+pub(in crate::scheduled) struct GrantsScratch {
+    spare: Vec<i64>,
+    trail: Vec<(u32, i64)>,
+    ports: Ports,
     pub short: Vec<usize>,
-    /// 折叠树每个节点上已批准的申请之和。
     pub served: Vec<i64>,
+    headroom: Headroom,
+}
+
+impl Default for GrantsScratch {
+    fn default() -> Self {
+        Self {
+            spare: Vec::new(),
+            trail: Vec::new(),
+            ports: Ports::new(0),
+            short: Vec::new(),
+            served: Vec::new(),
+            headroom: Headroom::default(),
+        }
+    }
 }
 
 struct Surplus<'a> {
     branches: &'a [Branch],
     /// 每片子树在不计上游电缆时还能往外送多少，负数是需要送进来的量。
     /// 汇总之前只计本节点。
-    spare: Vec<i64>,
+    spare: &'a mut Vec<i64>,
     /// 本次试批沿途减去的量，供不上时原样加回。
-    trail: Vec<(u32, i64)>,
+    trail: &'a mut Vec<(u32, i64)>,
 }
 
 impl Surplus<'_> {
@@ -59,7 +71,7 @@ impl Surplus<'_> {
             self.spare[at] = after;
             self.trail.push((at as u32, less));
             if after < -b.capacity {
-                for &(at, less) in &self.trail {
+                for &(at, less) in self.trail.iter() {
                     self.spare[at as usize] += less;
                 }
                 return false;
@@ -95,28 +107,41 @@ impl Tree {
         loads: &[LoadReq],
         supply: &[i64],
         sure: usize,
-    ) -> Option<Grants> {
+        scratch: &mut GrantsScratch,
+    ) -> Option<Vec<LoadResult>> {
         let branches = self.compact.branches.as_slice();
-        let mut surplus = Surplus {
-            branches,
-            spare: supply.to_vec(),
-            trail: Vec::new(),
-        };
-        let mut ports = Ports::new(branches.len());
-        let mut out = Grants {
-            loads: Vec::with_capacity(loads.len()),
-            short: Vec::new(),
-            served: vec![0; branches.len()],
-        };
+        let GrantsScratch {
+            spare,
+            trail,
+            ports,
+            short,
+            served,
+            headroom,
+        } = scratch;
+        spare.clear();
+        spare.extend_from_slice(supply);
+        trail.clear();
+        ports.reset(branches.len());
+        short.clear();
+        served.clear();
+        served.resize(branches.len(), 0);
+        let mut results = Vec::with_capacity(loads.len());
         let mut held: Power = 0;
-        let mut headroom = None;
+        let mut use_headroom = false;
         for (i, load) in loads.iter().enumerate() {
             if i == sure {
+                let mut surplus = Surplus {
+                    branches,
+                    spare,
+                    trail,
+                };
                 if !surplus.gather() {
                     return None;
                 }
-                headroom =
-                    (self.deep).then(|| Headroom::new(self.chains(), branches, &surplus.spare));
+                if self.deep {
+                    headroom.reset(self.chains(), branches, spare);
+                    use_headroom = true;
+                }
             }
             let status = topo.load_status(load);
             let wait = if status != TermStatus::Ok {
@@ -129,34 +154,48 @@ impl Tree {
                 } else if load.demand == 0 {
                     Wait::None
                 } else if i >= sure
-                    && !match &mut headroom {
-                        _ if load.demand > MAX_TOTAL => false,
-                        Some(headroom) => headroom.grant(node, load.demand as i64),
-                        None => surplus.grant(node, load.demand),
+                    && !if load.demand > MAX_TOTAL {
+                        false
+                    } else if use_headroom {
+                        headroom.grant(self.chains(), node, load.demand as i64)
+                    } else {
+                        Surplus {
+                            branches,
+                            spare,
+                            trail,
+                        }
+                        .grant(node, load.demand)
                     }
                 {
-                    out.short.push(i);
+                    short.push(i);
                     Wait::SourceShort
                 } else {
                     if i < sure {
                         held = held.checked_add(load.demand).filter(|&h| h <= MAX_TOTAL)?;
-                        surplus.spare[node] -= load.demand as i64;
+                        spare[node] -= load.demand as i64;
                     }
                     *left -= load.demand;
-                    out.served[node] += load.demand as i64;
+                    served[node] += load.demand as i64;
                     Wait::None
                 }
             };
-            out.loads.push(LoadResult {
+            results.push(LoadResult {
                 id: load.id,
                 granted: if wait == Wait::None { load.demand } else { 0 },
                 wait,
             });
         }
-        if sure == loads.len() && !surplus.gather() {
-            return None;
+        if sure == loads.len() {
+            let mut surplus = Surplus {
+                branches,
+                spare,
+                trail,
+            };
+            if !surplus.gather() {
+                return None;
+            }
         }
-        Some(out)
+        Some(results)
     }
 
     /// 接线有分岔。一条直线另有整段推进的窗口，那里报的停电原因按申请先后定。

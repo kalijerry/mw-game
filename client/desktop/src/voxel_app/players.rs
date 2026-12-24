@@ -162,7 +162,7 @@ struct Occlusion<'a>(&'a VoxelGame);
 #[cfg(all(test, feature = "factory"))]
 mod deck_live;
 mod dig;
-pub(in crate::voxel_app) use dig::draw_cracks;
+pub(crate) use dig::draw_cracks;
 mod marks;
 #[cfg(test)]
 mod tests;

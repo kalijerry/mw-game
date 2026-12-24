@@ -56,6 +56,15 @@ impl Path {
     }
 }
 
+/// [`causes`] 可跨步复用的工作缓冲。
+#[derive(Default)]
+pub(super) struct CausesScratch {
+    left: Vec<i64>,
+    inside: Vec<i64>,
+    outside: Vec<i64>,
+    path: Vec<Path>,
+}
+
 struct Scan<'a> {
     branches: &'a [Branch],
     flow: &'a [i64],
@@ -77,6 +86,33 @@ impl<'a> Scan<'a> {
             outside: vec![0; branches.len()],
             path: vec![CLEAR; branches.len()],
         }
+    }
+
+    fn reuse(branches: &'a [Branch], flow: &'a [i64], scratch: &mut CausesScratch) -> Self {
+        let n = branches.len();
+        scratch.left.clear();
+        scratch.left.resize(n, 0);
+        scratch.inside.clear();
+        scratch.inside.resize(n, 0);
+        scratch.outside.clear();
+        scratch.outside.resize(n, 0);
+        scratch.path.clear();
+        scratch.path.resize(n, CLEAR);
+        Self {
+            branches,
+            flow,
+            left: std::mem::take(&mut scratch.left),
+            inside: std::mem::take(&mut scratch.inside),
+            outside: std::mem::take(&mut scratch.outside),
+            path: std::mem::take(&mut scratch.path),
+        }
+    }
+
+    fn return_to(self, scratch: &mut CausesScratch) {
+        scratch.left = self.left;
+        scratch.inside = self.inside;
+        scratch.outside = self.outside;
+        scratch.path = self.path;
     }
 
     fn down(&self, at: usize) -> i64 {
@@ -141,10 +177,11 @@ pub(super) fn causes(
     flow: &[i64],
     supplies: &[Supply],
     asked: &[usize],
+    scratch: &mut CausesScratch,
 ) -> Vec<Option<(usize, u32)>> {
     let branches = compact.branches.as_slice();
     let root = |node: usize| branches[node].root as usize;
-    let mut scan = Scan::new(branches, flow);
+    let mut scan = Scan::reuse(branches, flow, scratch);
     let mut spares = vec![Vec::new(); compact.roots.len()];
     for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
         spares[root(s.node)].push(Spare {
@@ -162,5 +199,6 @@ pub(super) fn causes(
         let end = branches[start as usize].end as usize;
         hunt(&mut scan, start as usize, end, &spares, open, &mut out);
     }
+    scan.return_to(scratch);
     out
 }

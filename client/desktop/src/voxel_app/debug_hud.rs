@@ -10,8 +10,10 @@ impl Play {
         }
         // 超分对比开着时常驻一行算法和耗时。
         #[cfg(feature = "lab")]
-        if let Some(line) = crate::lab::upscale::line(&self.gpu) {
-            return Some(line);
+        if let Some(wgpu) = self.gpu.as_wgpu() {
+            if let Some(line) = crate::lab::upscale::line(wgpu) {
+                return Some(line);
+            }
         }
         let ms = self.game.global_time_ms().to_string();
         let held = self.overlay.time_hold.held();

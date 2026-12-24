@@ -1,7 +1,7 @@
 //! 窗口循环：先是标题主菜单，从菜单进入一局游戏，游戏里可返回标题。
+use crate::render_host::RenderHost;
 use crate::{overlay::Overlay, probe::timed, voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec2;
-use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 pub(crate) use pacing::{cover_from_env, BUSHY_CHUNKS};
@@ -10,7 +10,7 @@ use std::{collections::HashSet, path::PathBuf, sync::Arc, time::Instant};
 use winit::{event_loop::ActiveEventLoop, keyboard::KeyCode as Key, window::Window};
 
 mod auto_scale;
-mod backdrop;
+pub(crate) mod backdrop;
 mod background;
 pub(crate) mod binds;
 mod clipboard;
@@ -41,7 +41,7 @@ mod pacer;
 mod pacing;
 mod perf;
 mod pick;
-mod players;
+pub(crate) mod players;
 mod quick;
 mod remote;
 mod remote_chat;
@@ -66,7 +66,7 @@ pub(crate) mod wire;
 pub(crate) struct Play {
     pub(crate) window: Arc<Window>,
     gui: egui_winit::State,
-    gpu: Renderer,
+    gpu: Box<dyn RenderHost>,
     world: Option<PathBuf>,
     pub(crate) game: VoxelGame,
     pub(crate) vui: VoxelUi,

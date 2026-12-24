@@ -17,6 +17,7 @@ pub(super) enum MapCmd {
     ToggleDocks,
     ToggleDeaths,
     ToggleWaypoints,
+    CycleGroup,
     ToggleClaimsDrawer,
     ToggleClaimEdit,
     ClaimCmd(String),
@@ -35,7 +36,7 @@ impl Overlay {
         let open = self.map.sidebar_open;
         let w = if open { SIDEBAR_W } else { 32.0 };
         let h = if open {
-            (rect.height() - 16.0).min(324.0)
+            (rect.height() - 16.0).min(348.0)
         } else {
             28.0
         };
@@ -161,6 +162,32 @@ impl Overlay {
                     Stroke::new(1.0, pal.border_subtle),
                 );
                 y += 6.0;
+                let grp_r = Rect::from_min_size(
+                    Pos2::new(panel.left() + 8.0, y),
+                    egui::vec2(w - 16.0, 20.0),
+                );
+                let grp_resp = ui.allocate_rect(grp_r, egui::Sense::click());
+                let (bg, ink) = if self.map.group_filter.is_some() {
+                    (pal.surface_elevated, pal.accent)
+                } else {
+                    (pal.surface_recessed, pal.text_secondary)
+                };
+                ui.painter().rect_filled(grp_r, pal.r1, bg);
+                let label = mw_ui::i18n::tr_args(
+                    "desk.wp.sidebar_group",
+                    &[("group", &self.group_filter_label())],
+                );
+                ui.painter().text(
+                    Pos2::new(grp_r.left() + 6.0, grp_r.center().y),
+                    Align2::LEFT_CENTER,
+                    label,
+                    FontId::proportional(11.0),
+                    ink,
+                );
+                if grp_resp.clicked() {
+                    *self.map_sidebar_cmd.borrow_mut() = Some(MapCmd::CycleGroup);
+                }
+                y += 24.0;
                 ui.painter().text(
                     Pos2::new(panel.left() + 10.0, y + 6.0),
                     Align2::LEFT_CENTER,
@@ -169,7 +196,12 @@ impl Overlay {
                     pal.accent,
                 );
                 y += 18.0;
-                let wps = self.waypoints.marks();
+                let wps: Vec<_> = self
+                    .waypoints
+                    .marks()
+                    .into_iter()
+                    .filter(|w| self.group_matches(w))
+                    .collect();
                 if wps.is_empty() {
                     ui.painter().text(
                         Pos2::new(panel.left() + 10.0, y + 8.0),
@@ -245,6 +277,7 @@ impl Overlay {
             MapCmd::ToggleDocks => self.map.show_docks = !self.map.show_docks,
             MapCmd::ToggleDeaths => self.map.show_deaths = !self.map.show_deaths,
             MapCmd::ToggleWaypoints => self.map.show_waypoints = !self.map.show_waypoints,
+            MapCmd::CycleGroup => self.cycle_waypoint_group(false),
             MapCmd::ToggleClaimsDrawer => {
                 self.map.claims_drawer_open = !self.map.claims_drawer_open;
             }

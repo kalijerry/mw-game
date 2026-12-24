@@ -36,6 +36,8 @@ pub struct MapState {
     pub claims_drawer_open: bool,
     /// 是否处于点击大地图区块直接圈地/取消圈地模式。
     pub claim_edit: bool,
+    /// 当前显示的分组筛选：`None` 为全部，`Some("")` 为未分组，`Some(g)` 为指定分组。
+    pub group_filter: Option<String>,
 }
 
 impl Default for MapState {
@@ -53,6 +55,7 @@ impl Default for MapState {
             show_waypoints: true,
             claims_drawer_open: false,
             claim_edit: false,
+            group_filter: None,
         }
     }
 }

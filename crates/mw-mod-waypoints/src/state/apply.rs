@@ -53,6 +53,10 @@ impl WaypointsSnapshot {
                 let global = flag(on)?;
                 self.edit(player, num(id)?, |m| m.global = global)
             }
+            ["group", id, grp] => {
+                let group = clean_group(grp)?;
+                self.edit(player, num(id)?, |m| m.group = group)
+            }
             ["color", id, c] => {
                 let color = WpColor::from_index(num(c)?).ok_or("颜色编号只能是 0 到 7")?;
                 self.edit(player, num(id)?, |m| m.color = color)
@@ -61,7 +65,7 @@ impl WaypointsSnapshot {
                 let icon = num(n)?;
                 self.edit(player, num(id)?, |m| m.icon = icon)
             }
-            [op @ ("color_name" | "enable_name" | "global_name" | "rename_name"), value, words @ ..] => {
+            [op @ ("color_name" | "enable_name" | "global_name" | "group_name" | "rename_name"), value, words @ ..] => {
                 self.by_name(player, &dim, op, value, words)
             }
             ["select", id] => {

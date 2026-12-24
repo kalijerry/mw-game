@@ -19,8 +19,8 @@ pub use alerts::alert_line;
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
 
-use mw_graphics::Renderer;
-use mw_telemetry::{probe::Probe, GpuInfo, Level, Telemetry};
+use crate::render_host::{HostDrawTimes, RenderHost};
+use mw_telemetry::{probe::Probe, Level, Telemetry};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -61,7 +61,7 @@ pub fn frame() {
 }
 
 /// 窗口创建渲染器后调用，记录显卡参数。
-pub fn attach_gpu(gpu: &Renderer) {
+pub fn attach_gpu(gpu: &dyn RenderHost) {
     if let Some(d) = get() {
         d.attach_gpu(gpu);
     }
@@ -79,14 +79,19 @@ pub fn timed<T>(name: &'static str, f: impl FnOnce() -> T) -> T {
     }
 }
 
-pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer, net: Option<&mw_net::NetSession>) {
+pub fn gauges(
+    chunks: usize,
+    meshes: usize,
+    gpu: &dyn RenderHost,
+    net: Option<&mw_net::NetSession>,
+) {
     if let Some(d) = get() {
         if let Some(ms) = gpu.gpu_ms() {
             d.hub.gauge("gpu.frame_ms", f64::from(ms));
         }
         // 名字按绘制顺序存一份给面板，数值同时进量表供外置工具读取。
         let passes = gpu.gpu_passes();
-        for p in passes {
+        for p in &passes {
             d.hub.gauge(&format!("gpu.{}_ms", p.name), f64::from(p.ms));
         }
         if let Ok(mut last) = d.passes.lock() {
@@ -100,7 +105,9 @@ pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer, net: Option<&mw_net:
         }
         netsim::note_session(net);
         let traffic = net.and_then(mw_net::NetSession::traffic);
-        crate::trace::sample(chunks, meshes, gpu, traffic);
+        if let Some(wgpu) = gpu.as_wgpu() {
+            crate::trace::sample(chunks, meshes, wgpu, traffic);
+        }
     }
 }
 
@@ -120,7 +127,7 @@ pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
 }
 
 /// 渲染器 `draw` 各阶段的耗时，帧时间里没有被分段计到的部分多半在这里。
-pub fn draw_times(t: mw_graphics::DrawTimes) {
+pub fn draw_times(t: HostDrawTimes) {
     if let Some(d) = get() {
         for (name, ms) in [
             ("draw.acquire", t.acquire),
@@ -240,18 +247,8 @@ impl Dev {
         }
     }
 
-    fn attach_gpu(&self, gpu: &Renderer) {
-        let r = gpu.gpu_report();
-        self.hub.set_gpu(GpuInfo {
-            name: r.name.clone(),
-            vendor_id: r.vendor_id,
-            device_id: r.device_id,
-            device_type: r.device_type.clone(),
-            backend: r.backend.clone(),
-            driver: r.driver.clone(),
-            driver_info: r.driver_info.clone(),
-            limits: r.details.clone(),
-        });
+    fn attach_gpu(&self, gpu: &dyn RenderHost) {
+        self.hub.set_gpu(gpu.gpu_info());
     }
 }
 

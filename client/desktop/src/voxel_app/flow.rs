@@ -80,8 +80,8 @@ impl Play {
         self.blasts
             .update(&self.game, &out.fx_events, settings, eye, forward, dt);
         self.particles.skip_booms = self.blasts.active();
-        self.particles
-            .update(&mut self.gpu, &self.game, &out.fx_events, dt);
+        self.gpu
+            .update_particles(&mut self.particles, &self.game, &out.fx_events, dt);
         crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
         crate::agent::oracle::advance_play_frame(self.game.global_time_ms());
     }
