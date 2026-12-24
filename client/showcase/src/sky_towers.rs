@@ -3,6 +3,8 @@
 //! 蓝图在 [`mw_play::sky_towers`]，格式同 [`crate::campus`] 的样板厂区。
 
 use crate::campus;
+use anyhow::{anyhow, Result};
+use mw_network::authority::Scene;
 use mw_play::sky_towers::DATA;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
@@ -15,5 +17,13 @@ pub const VIEW_CHUNKS: i32 = 21;
 pub fn build(game: &mut VoxelGame) -> Result<usize, String> {
     let count = campus::place(game, &campus::parse(DATA)?)?;
     game.found_sky_towers(BlockPos::new(0, FLAT_SURFACE as _, 0));
+    Ok(count)
+}
+
+/// 经本地服务器把整座塔摆进超平坦世界，并记下建造原点。返回放下的方块数。
+pub fn stage(scene: &mut Scene<'_>) -> Result<usize> {
+    let plan = campus::parse(DATA).map_err(|e| anyhow!(e))?;
+    let count = campus::put_blocks(scene, &plan)?;
+    scene.found_sky_towers([0, FLAT_SURFACE as _, 0])?;
     Ok(count)
 }

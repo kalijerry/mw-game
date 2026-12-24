@@ -37,6 +37,8 @@ pub struct RemoteDecks {
     pub rings: Vec<(u32, Vec<u8>)>,
     /// 成形熔星炉的控制器，和朝向在 `Facing::ALL` 里的序号。
     pub forges: Vec<([Coord; 3], u8)>,
+    /// 本维度双塔天桥的建造原点。
+    pub towers: Vec<[Coord; 3]>,
 }
 
 impl SpaceHost {
@@ -126,6 +128,11 @@ impl SpaceHost {
                 let facing = *Facing::ALL.get(usize::from(facing))?;
                 Some((BlockPos::new(x, y, z), facing))
             })
+            .collect();
+        self.towers = decks
+            .towers
+            .iter()
+            .map(|&[x, y, z]| BlockPos::new(x, y, z))
             .collect();
         let listed: BTreeSet<SpaceKey> = decks.rings.iter().map(|r| SpaceKey(r.0)).collect();
         for key in self
@@ -220,6 +227,7 @@ impl VoxelGame {
         host.listed_ids()
             .into_iter()
             .for_each(|key| host.remove_ring(key));
+        host.towers.clear();
         host.fall.clear_remote();
         host.told = Some(Told::default());
     }

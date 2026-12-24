@@ -72,6 +72,7 @@ fn remote_space_fall_sync_interpolation_render_and_reconnect() {
         received: Instant::now(),
         rings: vec![(7, encode_ring(&ring, None))],
         forges: Vec::new(),
+        towers: Vec::new(),
     };
     g.apply_remote_deck_blocks(7, &packed).unwrap();
     g.apply_remote_decks(&decks).unwrap();
