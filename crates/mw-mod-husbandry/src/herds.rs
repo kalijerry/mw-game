@@ -53,8 +53,12 @@ fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)>
     found.map(|a| (a.kind.as_str(), a.herd, true))
 }
 
-/// 区块内可站立的地面：脚下合适、上面两格空着（上方区块未装载按空处理）。
-fn grounds(chunk: ChunkPos, host: &dyn PastureHost, count: usize, wild: bool) -> Vec<PenPos> {
+/// 区块内可站立的地面：脚下合适、上面 `clear` 格空着（上方区块未装载按空处理）。
+fn grounds(
+    chunk: ChunkPos,
+    host: &dyn PastureHost,
+    (count, wild, clear): (usize, bool, i32),
+) -> Vec<PenPos> {
     let floor = |p: PenPos| match wild {
         true => host.wild_ground(p),
         false => host.cell(p) == Some(Cell::Grass),
@@ -67,7 +71,7 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost, count: usize, wild: bool) ->
         for z in (1..CHUNK_SIZE).step_by(2) {
             for y in (0..CHUNK_SIZE).rev() {
                 let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
-                if floor(p) && open([p[0], p[1] + 1, p[2]]) && open([p[0], p[1] + 2, p[2]]) {
+                if floor(p) && (1..=clear).all(|up| open([p[0], p[1] + coord(up), p[2]])) {
                     if out.len() == count {
                         return out;
                     }
@@ -85,6 +89,11 @@ fn active_wild(host: &dyn PastureHost) -> usize {
     let strays = host.strays();
     let wild = |s: &&crate::host::Stray| mw_fauna::animal(&s.species).is_some();
     strays.iter().filter(wild).count()
+}
+
+/// 脚下方块上面要空几格：至少两格，高个子按身高向上取整。
+fn headroom(species: &str) -> i32 {
+    mw_fauna::animal(species).map_or(2, |a| ((a.height_mm + 999) / 1_000).max(2))
 }
 
 impl Herds {
@@ -106,7 +115,8 @@ impl Herds {
                 let active = *wild_count.get_or_insert_with(|| active_wild(host));
                 room = MAX_ACTIVE_WILD.saturating_sub(active);
             }
-            for p in grounds(chunk, host, count.min(room), wild) {
+            let want = (count.min(room), wild, headroom(species));
+            for p in grounds(chunk, host, want) {
                 let pos_mm = [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500];
                 if host.spawn(species, pos_mm).is_some() {
                     self.placed.insert(column);
