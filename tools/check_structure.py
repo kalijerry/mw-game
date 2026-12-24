@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tomllib
 
+import code_map
 import foundation_rules as foundation
 import terrain_write_rules as terrain_writes
 from check_workspace_deps import unused_workspace_dep_errors
@@ -179,6 +180,7 @@ def main():
             errors.extend(source_errors(path.relative_to(ROOT), path.read_bytes()))
     errors.extend(workspace_errors(ROOT, manifests))
     errors.extend(unused_workspace_dep_errors(ROOT))
+    errors.extend(code_map.errors(ROOT))
     for lib in sorted((ROOT / "crates").glob("*/src/lib.rs")):
         errors.extend(docs_lint_errors(lib.parent.parent.name, lib.read_text(encoding="utf-8")))
     for workspace in WORKSPACES:

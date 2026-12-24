@@ -56,6 +56,19 @@ async fn commands_till_plant_and_grow_to_the_same_bytes_as_the_shared_host() -> 
 }
 
 #[tokio::test]
+async fn every_hoe_tills_and_wears_by_one() -> Result<()> {
+    for (hoe, max) in [("wooden_hoe", 60), ("stone_hoe", 100), ("iron_hoe", 250)] {
+        let r = rig(true, None).await?;
+        r.give(hoe, 1).await?;
+        r.select(0).await?;
+        r.use_block(FIELD).await?;
+        assert_eq!(r.block((2, 0, 0)).await?, BlockId(3), "{hoe}");
+        assert_eq!(r.durability_left(hoe)?, Some(max - 1), "{hoe}");
+    }
+    Ok(())
+}
+
+#[tokio::test]
 async fn single_player_save_opens_grows_and_keeps_bytes() -> Result<()> {
     // 单机在第 0 毫秒开垦并种下，存下的字节原样交给服务端。
     let mut sp = FarmHost::new();

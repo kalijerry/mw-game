@@ -202,7 +202,8 @@ impl Queue {
                 let stale =
                     unplaced && self.server_center.is_some() && kind == CooldownKind::Rejected;
                 let wait = if stale { Duration::ZERO } else { wait };
-                let retry = is_new && kind != CooldownKind::Unreadable;
+                // 读不出的也要回流：主线程每个中心只要一次，人动不了就永远等不到第二次。
+                let retry = is_new;
                 self.cooling.insert(
                     pos,
                     Cooling {

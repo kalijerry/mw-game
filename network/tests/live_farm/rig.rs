@@ -213,6 +213,28 @@ impl Rig {
         (0..n).try_for_each(|_| self.auth.tick())
     }
 
+    /// 落盘后读出玩家身上这件工具还剩多少耐久；没有这件返回 `None`。
+    pub fn durability_left(&self, key: &str) -> Result<Option<u32>> {
+        self.auth.save_at_boundary(&self.dir)?;
+        let mut store = DirStore::open_readonly(&self.dir, &self.blocks)?;
+        let mut catalog = mw_items::Catalog::default();
+        mw_sandbox::append_items(&mut catalog).unwrap();
+        catalog.append(FARM_ITEMS_JSON, FARM_RECIPES_JSON).unwrap();
+        let (items, _) = catalog.build().unwrap();
+        let state = mw_network::authority::load_saved_player(&mut store, &items, PlayerId(7))
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        Ok(state.and_then(|state| {
+            let held = state
+                .survival
+                .inv
+                .slots()
+                .iter()
+                .flatten()
+                .find(|s| items.get(s.item).key == key)?;
+            items.tool_durability(*held).map(|(left, _)| left)
+        }))
+    }
+
     /// 落盘后读出 `farm_plots` 域字节与玩家持有的某物品件数。
     pub fn saved(&self) -> Result<(Vec<u8>, impl Fn(&str) -> u32)> {
         self.auth.save_at_boundary(&self.dir)?;

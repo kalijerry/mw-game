@@ -1,6 +1,6 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
-use mw_factory_host::{GridHealth, MachineWindow, PowerClass, WindowState};
+use mw_factory_host::{GridHealth, MachineWindow, PowerClass, WindowState, NO_RECIPE_IDLE};
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
 fn paused_text(reason: u8) -> String {
@@ -109,6 +109,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
     }
     if (w.state, w.reason) == (WindowState::Idle, 7) {
         return crate::i18n::tr("play.factory.reactor_unsheltered");
+    }
+    if (w.state, w.reason) == (WindowState::Idle, NO_RECIPE_IDLE) {
+        return crate::i18n::tr("play.factory.idle_plain");
     }
     match w.state {
         WindowState::Running => crate::i18n::tr("play.factory.running"),

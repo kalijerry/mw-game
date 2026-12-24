@@ -1,3 +1,5 @@
+//! 把体素世界换成地图列数据。
+//!
 //! Voxel world to map columns.
 //!
 //! [`WorldColumns`] finds the top solid or liquid block of a column through a

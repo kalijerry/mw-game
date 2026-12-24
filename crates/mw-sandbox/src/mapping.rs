@@ -101,11 +101,11 @@ pub fn is_no_drop(block: &str) -> bool {
 }
 
 /// 能藏着野生麦种的草。
-const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
+pub const SEED_GRASS: [&str; 2] = ["base:grass_tuft", "base:tall_grass"];
 
 /// 草里另外藏着的其他作物种子。
 #[rustfmt::skip]
-const WILD_SEEDS: [&str; 32] = [
+pub const WILD_SEEDS: [&str; 32] = [
     "seed_rye", "seed_rice", "seed_maize", "seed_carrot",
     "seed_cabbage", "seed_potato", "seed_bean", "seed_pumpkin",
     "seed_tomato", "seed_chili", "seed_melon", "seed_berry",
@@ -117,7 +117,7 @@ const WILD_SEEDS: [&str; 32] = [
 ];
 
 /// `(树叶, 能掉的树苗)`。
-const LEAF_SAPLINGS: [(&str, &str); 9] = [
+pub const LEAF_SAPLINGS: [(&str, &str); 9] = [
     ("base:leaves", "sapling_oak"),
     ("base:leaves_violet", "sapling_oak"),
     ("base:leaves_rain", "sapling_oak"),
