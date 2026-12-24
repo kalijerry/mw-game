@@ -144,6 +144,16 @@ def consoles():
         put((cx + k * 2 - 5, y, z - 4), "@bay")
         put((cx + k * 2 - 5, y - 1, z - 4), "@socket")
     put(CONTROLLER, "@controller")
+    carve(CONTROLLER)
+
+
+def carve(at):
+    """大柱脚盖住了整片控制台：掏出两格高的廊子，控制器正面再开一道口，从进场一侧走得进、点得到。"""
+    cx, y, z = at
+    hall = [(dx, dy, dz) for dx in range(-5, 6) for dy in (1, 2) for dz in range(-4, 4)]
+    door = [(dx, 0, dz) for dx in range(-1, 2) for dz in range(1, 4)]
+    for dx, dy, dz in hall + door:
+        cells.pop((cx + dx, y + dy, z + dz), None)
 
 
 def rotor(name, build):
