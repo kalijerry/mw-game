@@ -45,11 +45,6 @@ impl Rig {
         self.focus
     }
 
-    /// 是否处于正俯视。
-    pub fn is_top(&self) -> bool {
-        self.top
-    }
-
     /// 镜头到注视点的距离。
     pub fn distance(&self) -> f32 {
         self.distance

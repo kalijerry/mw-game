@@ -105,11 +105,6 @@ pub fn liquid_at_medium<V: VoxelView + ?Sized>(v: &V, p: DVec3) -> Option<Medium
     (m.is_liquid() && (p.y - c.y as f64) < f64::from(v.fluid_height(c))).then_some(m)
 }
 
-/// 采样点是否位于液体液面以下。
-pub fn liquid_at<V: VoxelView + ?Sized>(v: &V, p: DVec3) -> bool {
-    liquid_at_medium(v, p).is_some()
-}
-
 /// 判断身体处的液体状态：返回 `(游泳介质, 是否踩在浅水中)`。
 /// 液面低于半格的流动水只减速行走，不进入游泳状态。
 pub fn body_liquid<V: VoxelView + ?Sized>(v: &V, feet: DVec3) -> (Option<Medium>, bool) {

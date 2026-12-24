@@ -13,7 +13,7 @@ pub use parse::{parse_hex_color, parse_manifest, GuiElement, GuiIcon, GuiManifes
 pub use resolve::{element_fallback, icon_kind_key};
 
 use crate::image::read_png_rgba;
-use egui::{Color32, ColorImage, TextureHandle, TextureOptions};
+use egui::{ColorImage, TextureHandle, TextureOptions};
 use mw_ui::draw::{Color, IconKind};
 use mw_ui::skin::Look;
 use parse::{default_token_color, load_manifest_file, token_for_color};
@@ -244,29 +244,6 @@ impl GuiSkin {
             return c;
         };
         over.with_alpha(c.3)
-    }
-
-    /// 当材质包覆盖了 `gui.json` 配色时，同步调整原生 `egui::Visuals`。
-    pub fn apply_egui_visuals(&self, ctx: &egui::Context) {
-        if self.color_overrides.is_empty() {
-            return;
-        }
-        let mut visuals = ctx.global_style().visuals.clone();
-        let to_c32 = |c: Color| Color32::from_rgba_unmultiplied(c.0, c.1, c.2, c.3);
-        if let Some(&c) = self.color_overrides.get("panel") {
-            let c32 = to_c32(c);
-            visuals.panel_fill = c32;
-            visuals.window_fill = c32;
-        }
-        if let Some(&c) = self.color_overrides.get("accent") {
-            let c32 = to_c32(c);
-            visuals.selection.bg_fill = c32;
-            visuals.hyperlink_color = c32;
-        }
-        if let Some(&c) = self.color_overrides.get("text") {
-            visuals.widgets.noninteractive.fg_stroke.color = to_c32(c);
-        }
-        ctx.set_visuals(visuals);
     }
 }
 
