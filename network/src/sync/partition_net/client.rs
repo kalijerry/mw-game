@@ -120,6 +120,8 @@ impl PartClient {
             "actor table update leaves a gap"
         );
         super::validate::kind_slots(&reply.chunks, reply.table_len)?;
+        // 离开视野时拿掉的不算走丢。
+        self.mirror.take_lost();
         // 名称表只往后追加：落后的回复带的是已有的前缀，跳过。
         if reply.table.base_len == have && !reply.table.names.is_empty() {
             self.kinds
@@ -189,6 +191,7 @@ impl PartClient {
                 report.more.push(chunk);
             }
         }
+        report.lost = self.mirror.take_lost();
         Ok(report)
     }
 }

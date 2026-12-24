@@ -170,6 +170,8 @@ pub struct PartReport {
     pub deferred: Vec<ChunkPos>,
     /// 无权访问的区块：本地实体已清理。
     pub no_access: Vec<ChunkPos>,
+    /// 这次应用后哪里都没有了的实体，连同它原来的区块。
+    pub lost: Vec<(u64, ChunkPos)>,
 }
 
 /// 一个已生成的请求：请求项、客户端已有的名称表长度和本地序号。

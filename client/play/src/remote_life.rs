@@ -1,5 +1,5 @@
 //! 远端只读投影。生物、掉落分别用独立编号空间，表现插值不改权威位姿。
-use crate::remote::parked;
+use crate::remote::{by_id::ById, parked};
 pub use crate::remote_deaths::RemoteActor;
 pub use crate::remote_drops::RemoteDrop;
 use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
@@ -15,6 +15,7 @@ mod apply_remote_scene_for_box;
 #[derive(Default)]
 pub(crate) struct RemoteLife {
     pub(crate) records: BTreeMap<u64, ActorRecord>,
+    /// 按编号从小到大。
     motions: Vec<ActorMotion>,
     /// 工程单位，只画不参与碰撞和点选。
     pub(crate) crew: crate::remote::crew::Units,
@@ -103,14 +104,21 @@ impl VoxelGame {
         }
         let previous = std::mem::take(&mut state.records);
         let prev_alpha = state.alpha;
-        let prev_motions: BTreeMap<u64, ActorMotion> =
-            state.motions.drain(..).map(|m| (m.id, m)).collect();
+        let prev_motions = std::mem::take(&mut state.motions);
         let prev_hurt = std::mem::take(&mut state.hurt_seqs);
         let prev_down = std::mem::take(&mut state.down_actors);
         state.alpha = 0.;
         let last = (&previous, &prev_hurt, &prev_down);
         state.crew.begin();
-        for mut a in parked::with_ridden(&mut self.vehicles, last, &self.dim.actors, actors) {
+        let mut told = parked::with_ridden(&mut self.vehicles, last, &self.dim.actors, actors);
+        // 新旧两份都按编号排好，并排走一遍就能对上，不用逐只查表。
+        told.sort_by_key(|a| a.id);
+        let mut old_records = ById::new(previous.values(), |r: &&ActorRecord| r.id);
+        let mut old_motions = ById::new(prev_motions.iter(), |m: &&ActorMotion| m.id);
+        let mut records = Vec::with_capacity(told.len());
+        let mut hurt = Vec::with_capacity(told.len());
+        state.motions.reserve(told.len());
+        for mut a in told {
             parked::hold(&mut self.vehicles.parked, &mut a);
             if state.crew.take(&a) {
                 continue;
@@ -121,7 +129,7 @@ impl VoxelGame {
             let Some(spec) = self.dim.actors.spec(kind) else {
                 continue;
             };
-            state.hurt_seqs.insert(a.id, a.hurt_seq);
+            hurt.push((a.id, a.hurt_seq));
             if a.down {
                 state.down_actors.insert(a.id);
             }
@@ -130,20 +138,19 @@ impl VoxelGame {
                 vel_mm_s: a.vel_mm_s,
                 yaw_mdeg: a.yaw_mdeg,
             };
-            let prev_pos_mm = match prev_motions.get(&a.id) {
+            let old = old_records.seek(a.id);
+            let prev_pos_mm = match old_motions.seek(a.id) {
                 Some(m) if prev_alpha < 1.0 => std::array::from_fn(|i| {
                     let from = m.prev_pos_mm[i];
                     let to = m.curr_pos_mm[i];
                     from + ((to - from) as f32 * prev_alpha).round() as i64
                 }),
-                _ => previous
-                    .get(&a.id)
+                _ => old
                     .map_or(pose.pos_mm, |old| old.pose.pos_mm)
                     .map(i64::from),
             };
-            let old_yaw = previous.get(&a.id).map(|old| old.pose.yaw_mdeg);
-            let prev_yaw_mdeg = old_yaw.unwrap_or(pose.yaw_mdeg);
-            state.records.insert(
+            let prev_yaw_mdeg = old.map_or(pose.yaw_mdeg, |old| old.pose.yaw_mdeg);
+            records.push((
                 a.id,
                 ActorRecord {
                     id: a.id,
@@ -152,7 +159,7 @@ impl VoxelGame {
                     residency: spec.residency,
                     next_turn_ms: u64::MAX,
                 },
-            );
+            ));
             state.motions.push(ActorMotion {
                 id: a.id,
                 kind_name: a.kind,
@@ -165,6 +172,8 @@ impl VoxelGame {
                 height_mm: spec.height_mm,
             });
         }
+        state.records = records.into_iter().collect();
+        state.hurt_seqs = hurt.into_iter().collect();
         let next_hurt = &state.hurt_seqs;
         let records = &state.records;
         self.dim

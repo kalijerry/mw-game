@@ -2,6 +2,7 @@
 //! 只管画面表现，按客户端单调时钟走，绝不读取 `simulation.now_ms()`，单机联机同一套。
 
 use crate::game::VoxelGame;
+use crate::remote::by_id::ById;
 use mw_scene::voxel::actor_tip::Tip;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use std::collections::{BTreeMap, VecDeque};
@@ -130,8 +131,9 @@ impl Motions {
     ) {
         let now = Instant::now();
         self.retain_predicted(|id| next.contains_key(id));
+        let mut before = ById::new(prev, |(id, _): &(&u64, &u16)| **id);
         for (&id, &seq) in next {
-            let Some(&old) = prev.get(&id) else {
+            let Some((_, &old)) = before.seek(id) else {
                 continue;
             };
             let delta = seq.wrapping_sub(old);

@@ -45,6 +45,7 @@ mod run;
 mod trace;
 mod vault;
 mod vehicles;
+mod wild_rota;
 mod wildlife;
 mod writes;
 
@@ -150,7 +151,7 @@ struct Worker {
     chunk_update_seq: u64,
     pending_installs: HashMap<ChunkPos, u64>,
     refresh_start: usize,
-    far_start: usize,
+    wild_rota: wild_rota::Rota,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     sim_cap: Arc<std::sync::atomic::AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
@@ -243,7 +244,7 @@ impl Worker {
             chunk_update_seq: 0,
             pending_installs: HashMap::new(),
             refresh_start: 0,
-            far_start: 0,
+            wild_rota: Default::default(),
             sim_cap: Arc::new(std::sync::atomic::AtomicU8::new(0)),
             spawn_vel: Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]),
             scene_op: Default::default(),

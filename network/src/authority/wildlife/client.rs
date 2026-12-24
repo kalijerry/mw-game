@@ -127,6 +127,9 @@ impl WildlifeClient {
             "invalid wildlife interest"
         );
         self.interest.extend(positions);
+        for pos in positions {
+            self.astray.remove(pos);
+        }
         Ok(self.parts.request(positions))
     }
 
@@ -135,11 +138,10 @@ impl WildlifeClient {
         req: &PartRequest,
         raw: &[u8],
     ) -> Result<Vec<ChunkPos>> {
-        let before: Vec<_> = self.homes().collect();
         let report = self.parts.apply(req, raw)?;
-        let mirror = self.parts.mirror();
-        for (id, home) in before {
-            if mirror.get(id).is_none() && !report.no_access.contains(&home) {
+        let homes: BTreeSet<_> = report.lost.iter().map(|&(_, home)| home).collect();
+        for home in homes {
+            if !report.no_access.contains(&home) {
                 self.astray.extend(around(home));
             }
         }
@@ -149,16 +151,20 @@ impl WildlifeClient {
         Ok(report.no_access)
     }
 
-    fn homes(&self) -> impl Iterator<Item = (u64, ChunkPos)> + '_ {
-        self.parts.mirror().iter().map(|(&id, t)| (id, t.chunk))
+    /// 上次问到时这个区块里有没有生物。
+    pub fn occupied(&self, pos: ChunkPos) -> bool {
+        self.parts.mirror().occupied(pos)
     }
 
     /// 生物越过区块边界时，旧区块先划掉它，新区块可能是在它走进来之前问的，或者这一轮没问到。
-    /// 这里给出该马上补问的区块，至多一批；取走即清空。
+    /// 这里给出该马上补问的区块，至多一批；取走的不再给，剩下的留到下一轮。
     pub(super) fn take_astray(&mut self) -> Vec<ChunkPos> {
-        let mut all = std::mem::take(&mut self.astray);
-        all.retain(|p| self.interest.contains(p));
-        all.into_iter().take(LIMIT).collect()
+        self.astray.retain(|p| self.interest.contains(p));
+        let now: Vec<_> = self.astray.iter().take(LIMIT).copied().collect();
+        for pos in &now {
+            self.astray.remove(pos);
+        }
+        now
     }
 
     pub(in crate::authority) fn apply_environment(&mut self, raw: &[u8]) -> Result<()> {

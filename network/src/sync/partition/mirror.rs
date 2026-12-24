@@ -46,7 +46,11 @@ pub struct Tracked {
 /// 下界表有容量上限，满了丢弃序号最小的；被丢弃的实体编号之后不再受保护。
 #[derive(Debug)]
 pub struct Mirror {
-    pub(super) entities: BTreeMap<u64, Tracked>,
+    entities: BTreeMap<u64, Tracked>,
+    /// 每个区块里有哪些实体，与 `entities` 同步增减，没有实体的区块不留条目。
+    homes: BTreeMap<ChunkPos, BTreeSet<u64>>,
+    /// 从某个区块里拿掉过的实体，等 [`Mirror::take_lost`] 取走。
+    lost: Vec<(u64, ChunkPos)>,
     gone: BTreeMap<u64, u64>,
     gone_order: BTreeSet<(u64, u64)>,
     gone_cap: usize,
@@ -70,6 +74,8 @@ impl Mirror {
     pub fn with_gone_cap(cap: usize) -> Self {
         Self {
             entities: BTreeMap::new(),
+            homes: BTreeMap::new(),
+            lost: Vec::new(),
             gone: BTreeMap::new(),
             gone_order: BTreeSet::new(),
             gone_cap: cap,
@@ -104,6 +110,45 @@ impl Mirror {
         }
     }
 
+    /// 放进一个实体，原来在别的区块就搬过来。
+    pub(super) fn put(&mut self, id: u64, t: Tracked) {
+        match self.entities.insert(id, t) {
+            Some(old) if old.chunk == t.chunk => return,
+            Some(old) => self.unhome(id, old.chunk),
+            None => {}
+        }
+        self.homes.entry(t.chunk).or_default().insert(id);
+    }
+
+    fn unhome(&mut self, id: u64, chunk: ChunkPos) {
+        if let Some(set) = self.homes.get_mut(&chunk) {
+            set.remove(&id);
+            if set.is_empty() {
+                self.homes.remove(&chunk);
+            }
+        }
+    }
+
+    /// 去掉这个区块里的全部实体。
+    pub(super) fn clear_chunk(&mut self, chunk: ChunkPos) {
+        for id in self.homes.remove(&chunk).unwrap_or_default() {
+            self.entities.remove(&id);
+            self.lost.push((id, chunk));
+        }
+    }
+
+    /// 取走上次以来从某个区块里拿掉、现在哪里都没有的实体，连同它原来的区块。
+    pub(crate) fn take_lost(&mut self) -> Vec<(u64, ChunkPos)> {
+        let mut lost = std::mem::take(&mut self.lost);
+        lost.retain(|(id, _)| !self.entities.contains_key(id));
+        lost
+    }
+
+    /// 这个区块里有没有实体。
+    pub fn occupied(&self, chunk: ChunkPos) -> bool {
+        self.homes.contains_key(&chunk)
+    }
+
     /// 应用一个事件；返回是否改变了状态。
     pub fn apply(&mut self, e: &Event) -> bool {
         let id = e.id();
@@ -131,7 +176,7 @@ impl Mirror {
                     kind_slot,
                     pose,
                 };
-                self.entities.insert(id, t);
+                self.put(id, t);
                 true
             }
             WireActorDelta::Moved {
@@ -153,7 +198,9 @@ impl Mirror {
             },
             WireActorDelta::Removed { .. } => match self.entities.get(&id) {
                 Some(t) if t.chunk == e.chunk && t.res == e.res => {
+                    self.unhome(id, e.chunk);
                     self.entities.remove(&id);
+                    self.lost.push((id, e.chunk));
                     self.remember_gone(id, e.seq);
                     true
                 }
