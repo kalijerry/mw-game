@@ -80,8 +80,10 @@ mod tests {
     #[test]
     fn privacy_mode_propagates_and_masks_info_debug_and_copy_toast_only() {
         let mut o = Overlay::new(None);
-        let mut s = mw_ui::Settings::default();
-        s.privacy_mode = true;
+        let s = mw_ui::Settings {
+            privacy_mode: true,
+            ..mw_ui::Settings::default()
+        };
         o.apply_settings(&s);
         assert!(o.privacy);
 
