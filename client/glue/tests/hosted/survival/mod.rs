@@ -81,3 +81,4 @@ mod time_set_machines;
 mod tools;
 mod torches;
 mod void_death;
+mod wild_place;
