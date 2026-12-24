@@ -1,4 +1,4 @@
-//! 本机玩家的体征与饮食域状态，以及宿主对它们的直接域操作（重生、回复、创造标记）。
+//! 本机玩家的体征与饮食域状态，以及宿主对它们的直接域操作（重生、回复）。
 
 use crate::actions::LOCAL_PLAYER;
 use mw_diet::Intensity;
@@ -52,14 +52,6 @@ impl LifeDomains {
     /// 本机玩家的饮食状态。
     pub fn player_diet(&self) -> &PlayerDiet {
         self.diet.get(LOCAL_PLAYER).expect("本机玩家饮食常在")
-    }
-
-    /// 创造模式免伤，以及不消耗饮食（没有背包的帧也算）。只在变化时提交。
-    pub fn sync_mode(&mut self, invulnerable: bool, diet_exempt: bool, now_ms: u64) {
-        if self.rec().creative() != invulnerable {
-            let _ = self.vitals_op(VitalsOp::SetCreative(invulnerable), now_ms);
-        }
-        self.diet.set_creative(LOCAL_PLAYER, diet_exempt);
     }
 
     /// 在体征域上走一遍“核对、叠加、提交”，供 `run_life` 没有覆盖的操作使用。

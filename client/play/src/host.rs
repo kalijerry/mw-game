@@ -1,12 +1,7 @@
 //! 界面可读目录和本地模拟的边界。远程局不建立 LocalWorld、阶段调度或可写命令表。
-use crate::{
-    base_state::BaseState,
-    pack::PackConfig,
-    production::{Frame, PlayState},
-};
-use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt, Stage};
+use crate::{base_state::BaseState, pack::PackConfig, production::PlayState};
+use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt};
 use mw_world::Registry;
-use std::time::Duration;
 
 pub(crate) enum Host {
     // 本地模拟已改走远程局，构造路径已移除；本地分支的读写方法暂留，后续一并删。
@@ -81,17 +76,6 @@ impl Host {
         self.local_mut()
             .ok_or("远程局不能停用服务端模块")?
             .disable(id)
-    }
-    /// 同 [`Self::advance`]，只运行 `keep` 选中的回调，供停放维度追赶全局时钟。
-    pub fn advance_where(
-        &mut self,
-        elapsed: Duration,
-        frame: &mut Frame<'_>,
-        keep: impl Fn(&str, Stage) -> bool,
-    ) {
-        if let Some(local) = self.local_mut() {
-            local.advance_where(elapsed, frame, keep);
-        }
     }
     /// 不足一毫秒的时钟余量；远程局没有本地时钟，恒为 0。
     pub fn remainder_ns(&self) -> u32 {

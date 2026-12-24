@@ -12,9 +12,6 @@ impl ActorsState {
     pub(crate) fn active_len(&self) -> usize {
         self.domain.book().len()
     }
-    pub(crate) fn parked_len(&self) -> usize {
-        self.domain.book().parked_len()
-    }
     pub(crate) fn active_iter(&self) -> impl Iterator<Item = &ActorRecord> {
         self.domain.book().active()
     }
