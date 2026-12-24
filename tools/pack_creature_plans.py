@@ -25,7 +25,7 @@ def _ears(kind, w, top, z):
                        (z - 0.4, z + 0.1), "accent")
 
 
-def _horns(kind, w, top, z, muzzle_end, muzzle_y):
+def _horns(kind, w, top, z, muzzle_end, muzzle_y, mw):
     if kind == "none":
         return []
     if kind == "horns":
@@ -39,8 +39,9 @@ def _horns(kind, w, top, z, muzzle_end, muzzle_y):
         return (_one("horn", "head", 1.6, (muzzle_y, muzzle_y + 7), (muzzle_end + 0.5, muzzle_end + 3), "trim")
                 + _one("horn_back", "head", 1.1, (muzzle_y, muzzle_y + 4), (muzzle_end + 4.5, muzzle_end + 6.5), "trim"))
     if kind == "tusks":
-        return _pair("tusk", "head", w * 0.45, w * 0.45 + 1.6, (muzzle_y - 9, muzzle_y - 1),
-                     (muzzle_end + 0.5, muzzle_end + 2.5), "trim")
+        # Beside the muzzle and below it, so they are not buried in it.
+        return _pair("tusk", "head", mw - 0.4, mw + 1.6, (muzzle_y - 14, muzzle_y - 5),
+                     (muzzle_end - 1.5, muzzle_end + 0.5), "trim")
     raise ValueError(f"unknown horns {kind}")
 
 
@@ -83,15 +84,16 @@ def quadruped(s):
     face_z = head_z - hl
     parts += _one("head", "head", hw, (head_y, head_y + hh), (face_z, head_z + 1), "coat")
     end = face_z - ml
-    parts += _one("muzzle", "head", mw, (head_y, head_y + mh), (end, face_z + 0.5), "under")
-    if "trunk" in extras:
-        parts += _one("trunk", "head", mw * 0.55, (max(2, head_y - hh), head_y + mh * 0.6),
-                      (end - 3, end + 0.5), "coat")
+    trunk = "trunk" in extras
+    parts += _one("muzzle", "head", mw, (head_y, head_y + mh), (end, face_z + 0.5), "coat" if trunk else "under")
+    if trunk:
+        parts += _one("trunk", "head", mw * 0.6, (max(2, head_y - hh * 0.9), head_y + mh + 1),
+                      (end - 4, end + 1), "coat")
     else:
         parts += _one("nose", "head", mw * 0.6, (head_y + mh - 2.4, head_y + mh + 0.4), (end - 0.8, end + 0.6), "dark")
     parts += _face(hw, head_y + max(mh, hh * 0.45), face_z)
     parts += _ears(s.get("ears", "round"), hw, head_y + hh, head_z - 2.5)
-    parts += _horns(s.get("horns", "none"), hw, head_y + hh, face_z, end, head_y + mh)
+    parts += _horns(s.get("horns", "none"), hw, head_y + hh, face_z, end, head_y + mh, mw)
     parts += _tail(s.get("tail", "short"), body_top - 2, bl)
     if "mane" in extras:
         parts += _one("mane", "head", hw * 0.35, (head_y - 1, head_y + hh + 2.5), (head_z + 0.8, head_z + 4), "dark")
@@ -104,8 +106,9 @@ def quadruped(s):
                           (bl * at, bl * at + 2.2), "dark")
     if "spots" in extras:
         for k, (y, z) in enumerate(((0.55, -0.55), (0.25, 0.05), (0.6, 0.55))):
-            parts += _pair(f"spot_{k}", "body", bw - 0.2, bw + 0.3, (leg + bh * y, leg + bh * y + 3),
-                           (bl * z - 1.5, bl * z + 1.5), "accent")
+            tall, long = max(3, bh * 0.22), max(1.5, bl * 0.14)
+            parts += _pair(f"spot_{k}", "body", bw - 0.2, bw + 0.3, (leg + bh * y, leg + bh * y + tall),
+                           (bl * z - long, bl * z + long), "accent")
     if "shell" in extras:
         parts += _one("shell", "body", bw + 1.5, (leg + bh * 0.35, body_top + 3), (-bl * 0.95, bl * 0.95), "trim")
         parts += _one("shell_top", "body", bw * 0.6, (body_top + 3, body_top + 6), (-bl * 0.6, bl * 0.6), "dark")
