@@ -7,6 +7,7 @@ mod elite;
 mod hound;
 mod hound_summon;
 mod hurt;
+mod inspect;
 mod items;
 mod op_records;
 mod rig;

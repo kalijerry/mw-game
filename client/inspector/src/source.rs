@@ -21,6 +21,9 @@ const OPS: &str = "mwop";
 /// 区块流水线记录的扩展名。
 const CHUNKS: &str = "mwchunks";
 
+/// 检查与改动来源快照的扩展名。
+const INSPECT: &str = "mwinspect";
+
 /// 打开的是哪一种文件。
 pub enum Loaded {
     Trace(Timeline),
@@ -28,6 +31,7 @@ pub enum Loaded {
     Profile(Box<mw_symbols::Profile>),
     Ops(mw_optrace::Capture),
     Chunks(mw_optrace::chunks::ChunkCapture),
+    Inspect(mw_optrace::history::InspectSnapshot),
 }
 
 fn is(path: &Path, extension: &str) -> bool {
@@ -51,6 +55,11 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
         let capture = mw_optrace::chunks::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
         return Ok(Loaded::Chunks(capture));
     }
+    if is(path, INSPECT) {
+        let snap =
+            mw_optrace::history::decode_snapshot(&bytes).map_err(|e| format!("{name}：{e}"))?;
+        return Ok(Loaded::Inspect(snap));
+    }
     if is(path, PROFILE) {
         let text = String::from_utf8(bytes).map_err(|_| format!("{name} 不是文本"))?;
         let profile = mw_symbols::Profile::parse(&text).ok_or(format!("{name} 不是采样结果"))?;
@@ -71,7 +80,7 @@ pub fn recent() -> Vec<PathBuf> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut found: Vec<(SystemTime, PathBuf)> = entries
         .filter(|e| {
-            [CHUNKS, OPS, PROFILE, STATES, "mwtrace"]
+            [CHUNKS, INSPECT, OPS, PROFILE, STATES, "mwtrace"]
                 .iter()
                 .any(|x| is(&e.path(), x))
         })

@@ -208,6 +208,7 @@ pub(in crate::authority) fn build_state(
         force_loaded: Default::default(),
         presence: Default::default(),
         op_records: Default::default(),
+        inspect_log: Default::default(),
         players: crate::authority::players::Players::new(item_reg, recipes),
         chests,
         vitals,

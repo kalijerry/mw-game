@@ -4,6 +4,7 @@ mod actors;
 mod chunk_diag;
 mod config;
 mod flow;
+mod inspect_feed;
 mod signin;
 mod source;
 mod state;
@@ -13,6 +14,7 @@ mod worker;
 pub use chunk_diag::ChunkDiag;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use flow::ChunkStats;
+pub use inspect_feed::{InspectFeed, InspectView};
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
     HandUse, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
@@ -99,6 +101,7 @@ pub struct NetSession {
     traffic: Arc<OnceLock<Arc<Traffic>>>,
     flow: Arc<flow::ChunkFlow>,
     chunk_diag: Arc<ChunkDiag>,
+    inspect: InspectFeed,
     sim_cap: Arc<AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
     netsim_routed: Arc<std::sync::atomic::AtomicBool>,

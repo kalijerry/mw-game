@@ -1,18 +1,25 @@
-//! F3+I 钉住准星指着的方块：离开视线也一直显示它的全部状态，刚变过的行标黄。
+//! F3+I 钉住准星指着的方块、生物或掉落物：离开视线也一直显示它的全部状态，刚变过的行标黄。
 //! 停住时间（F3+H）再走一步（F3+N），就能看出这一步改了哪几行、原来是什么。
+//! 联机/本机权威服模式下同时查询改动来源与敌怪血量/冷却/目标，并送进调试器 `mw-diag/1`。
+
+mod target;
 
 use super::stage::{from_layout, to_layout};
 use super::theme_bridge::{mono_font, paint_hud_panel, semibold_font, HudPalette};
 use super::Overlay;
 use egui::{Painter, Pos2, Rect, Stroke};
 use mw_hudlayout::{Layer, Shift, Stage};
-use mw_play::VoxelGame;
-use mw_player::CellVec;
-use mw_player::Hit;
+use mw_net::optrace::history::HistoryTarget;
+use mw_play::{AimTarget, VoxelGame};
+use mw_player::{CellVec, Hit};
 use mw_ui::i18n::{tr, tr_args};
 
 /// 变过的行标黄多久，游戏毫秒。时间停住时不会过期，走一步就只剩这一步变的行。
 const FRESH_MS: u64 = 50;
+/// 权威服务端检查快照的刷新间隔，游戏毫秒。
+const INSPECT_EVERY_MS: u64 = 500;
+/// 面板里最多显示最近几条改动来源。
+const SHOW_HISTORY: usize = 5;
 
 /// 一行状态，以及它上一次变化的时刻和变化前的文字。
 #[derive(Clone, Debug, PartialEq)]
@@ -24,34 +31,81 @@ struct Row {
 #[derive(Default)]
 pub struct Pin {
     wanted: bool,
-    cell: Option<CellVec>,
+    target: Option<AimTarget>,
     now_ms: u64,
+    last_ask_ms: Option<u64>,
     rows: Vec<Row>,
 }
 
 impl Pin {
-    /// 下一帧钉住准星指着的方块；已经钉着它，或准星没指着方块，就松开。
+    /// 下一帧钉住准星指着的对象；已经钉着它，或准星什么也没指着，就松开。
     pub fn toggle(&mut self) {
         self.wanted = true;
     }
 
+    /// 若当前钉住的是方块，返回其坐标（供世界线框渲染使用）。
     pub fn cell(&self) -> Option<CellVec> {
-        self.cell
+        match self.target {
+            Some(AimTarget::Block(cell)) => Some(cell),
+            _ => None,
+        }
     }
 
-    fn retarget(&mut self, target: Option<CellVec>) {
-        self.cell = target.filter(|&t| self.cell != Some(t));
+    fn retarget(&mut self, next: Option<AimTarget>) {
+        self.target = next.filter(|&t| self.target != Some(t));
         self.rows.clear();
+        self.last_ask_ms = None;
+        crate::probe::set_inspect(None);
+    }
+
+    /// 兼容旧调用与纯单机测试：不连权威服务端。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn update(&mut self, game: &mut VoxelGame, hit: Option<Hit>) {
+        self.update_with_net(game, hit, None);
     }
 
     /// 每帧刷新一次。没钉东西时什么都不读。
-    pub fn update(&mut self, game: &mut VoxelGame, target: Option<Hit>) {
+    pub fn update_with_net(
+        &mut self,
+        game: &mut VoxelGame,
+        hit: Option<Hit>,
+        net: Option<&mw_net::NetSession>,
+    ) {
         if std::mem::take(&mut self.wanted) {
-            self.retarget(target.map(|h| h.cell));
+            let aim = game.aim_target(hit);
+            self.retarget(aim);
+            if self.target.is_none() {
+                if let Some(net) = net {
+                    net.clear_inspect();
+                }
+            }
         }
-        if let Some(cell) = self.cell {
-            self.observe(game.global_time_ms(), read(game, cell));
+        let Some(tgt) = self.target else {
+            return;
+        };
+        let now_ms = game.global_time_ms();
+        let mut lines = read_local(game, tgt);
+        if let Some(net) = net {
+            let ht = target::to_history_target(tgt);
+            let due = self
+                .last_ask_ms
+                .is_none_or(|last| now_ms.saturating_sub(last) >= INSPECT_EVERY_MS);
+            if due {
+                self.last_ask_ms = Some(now_ms);
+                net.request_inspect(ht);
+            }
+            let view = net.inspect_view();
+            if view.requested == Some(ht) {
+                if let Some(snap) = view.snapshot {
+                    append_authority_lines(&snap, &mut lines);
+                    crate::probe::set_inspect(Some(snap));
+                } else if view.denied {
+                    lines.push(tr("desk.pin.no_auth"));
+                    crate::probe::set_inspect(None);
+                }
+            }
         }
+        self.observe(now_ms, lines);
     }
 
     /// 收下这一刻的各行，和上一次比。行会增减，所以按内容和名目配对，不按位置。
@@ -69,7 +123,6 @@ impl Pin {
                 row.changed
             } else {
                 let before = take(&mut old, |row| name(&row.text) == names[i]).or_else(|| {
-                    // 整行换了说法，例如“空闲”变“运行中”：同一位置的旧行没有别的去处才算它。
                     let row = old.get_mut(i)?;
                     row.take_if(|r| !names.iter().any(|n| n == name(&r.text)))
                 });
@@ -86,54 +139,80 @@ impl Pin {
     }
 }
 
-/// 一行的名目：第一个空格或冒号之前的字，例如“进度 50 / 4000”里的“进度”。
+fn append_authority_lines(
+    snap: &mw_net::optrace::history::InspectSnapshot,
+    lines: &mut Vec<String>,
+) {
+    if let Some(m) = &snap.mob {
+        lines.extend(target::format_mob_lines(m));
+    }
+    if let Some(d) = &snap.drop {
+        lines.extend(target::format_drop_lines(d));
+    }
+    if !snap.history.is_empty() {
+        lines.push(tr("desk.pin.history_head"));
+        for rec in snap.history.iter().take(SHOW_HISTORY) {
+            lines.push(target::format_history_line(rec));
+        }
+    } else if matches!(snap.target, HistoryTarget::Block(_)) {
+        lines.push(tr("desk.pin.history_empty"));
+    }
+}
+
 fn name(text: &str) -> &str {
     text.split([' ', ':', '：']).next().unwrap_or(text)
 }
 
-/// 取走第一条符合的旧行。
 fn take(old: &mut [Option<Row>], fits: impl Fn(&Row) -> bool) -> Option<Row> {
     old.iter_mut().find_map(|row| row.take_if(|r| fits(r)))
 }
 
-/// 方块的全部状态行，和准星面板展开时相同；管道另加这一格里的在途货。
-fn read(game: &mut VoxelGame, cell: CellVec) -> Vec<String> {
-    let hit = Hit {
-        cell,
-        normal: CellVec::Y,
-        distance: 0.,
-    };
-    let Some(info) = game.look_info(Some(hit), true) else {
-        return vec![tr("desk.pin.unloaded")];
-    };
-    #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
-    let mut lines = info.lines;
-    #[cfg(feature = "factory")]
-    for m in game.pipe_cargo() {
-        if m.cell == cell.to_array() {
-            let count = m.count.to_string();
-            let percent = (m.permille / 10).to_string();
-            let args = [("n", count.as_str()), ("at", &percent)];
-            lines.push(tr_args("desk.pin.cargo", &args));
+fn read_local(game: &mut VoxelGame, tgt: AimTarget) -> Vec<String> {
+    match tgt {
+        AimTarget::Block(cell) => {
+            let hit = Hit {
+                cell,
+                normal: CellVec::Y,
+                distance: 0.,
+            };
+            let Some(info) = game.look_info(Some(hit), true) else {
+                return vec![tr("desk.pin.unloaded")];
+            };
+            #[cfg_attr(not(feature = "factory"), allow(unused_mut))]
+            let mut lines = info.lines;
+            #[cfg(feature = "factory")]
+            for m in game.pipe_cargo() {
+                if m.cell == cell.to_array() {
+                    let count = m.count.to_string();
+                    let percent = (m.permille / 10).to_string();
+                    let args = [("n", count.as_str()), ("at", &percent)];
+                    lines.push(tr_args("desk.pin.cargo", &args));
+                }
+            }
+            lines
         }
+        AimTarget::Actor(id) => game
+            .look_actor_by_id(id)
+            .map_or_else(|| vec![tr("desk.pin.gone")], |info| info.lines),
+        AimTarget::Drop(id) => game
+            .look_drop_by_id(id)
+            .map_or_else(|| vec![tr("desk.pin.gone")], |info| info.lines),
     }
-    lines
 }
 
 impl Overlay {
-    /// 开发者面板：F6 探针、中间画面的说明和钉住的方块（全部经 `Stage` 防撞）。
+    /// 开发者面板：F6 探针、中间画面的说明和钉住的目标（全部经 `Stage` 防撞）。
     pub(super) fn draw_tools(&self, p: &Painter, stage: &mut Stage, pal: &HudPalette) {
         self.draw_alert_hint(p, stage, pal);
         if self.probe_panel {
             self.draw_probe(p, stage, pal);
         }
         self.draw_peek(p, stage, pal);
-        let Some(cell) = self.pin.cell else {
+        let Some(tgt) = self.pin.target else {
             return;
         };
         let screen = from_layout(stage.screen());
-        let (x, y, z) = (cell.x.to_string(), cell.y.to_string(), cell.z.to_string());
-        let head = tr_args("desk.pin.head", &[("x", &x), ("y", &y), ("z", &z)]);
+        let head = target::head_text(tgt);
         let mut lines: Vec<(String, bool)> = Vec::with_capacity(self.pin.rows.len());
         for row in &self.pin.rows {
             match self.pin.fresh(row) {

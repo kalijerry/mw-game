@@ -50,7 +50,7 @@ impl AuthorityState {
     pub(super) fn land_block_edits(&mut self, edits: Vec<(BlockPos, mw_world::BlockId)>) -> bool {
         let mut lines = Vec::new();
         let mut chunks = BTreeSet::new();
-        for (pos, id) in edits {
+        for &(pos, id) in &edits {
             let Some(name) = self.block_names.get(id.0 as usize) else {
                 continue;
             };
@@ -93,6 +93,25 @@ impl AuthorityState {
         });
         match sent {
             Ok(_) => {
+                for (pos, id) in edits
+                    .into_iter()
+                    .take(super::service::inspect::MAX_BATCH_RECORD)
+                {
+                    let name = self
+                        .block_names
+                        .get(id.0 as usize)
+                        .map_or("?", String::as_str);
+                    let arr = [pos.x, pos.y, pos.z];
+                    self.inspect_log.record(
+                        now,
+                        mw_optrace::history::HistoryTarget::Block(arr),
+                        mw_optrace::history::ChangeCause::Machine {
+                            pos: arr,
+                            kind: "look".into(),
+                        },
+                        format!("set {name}"),
+                    );
+                }
                 chunks.into_iter().for_each(|c| self.mark_chunk_dirty(c));
                 true
             }

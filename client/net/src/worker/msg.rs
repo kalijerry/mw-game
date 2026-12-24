@@ -39,6 +39,7 @@ impl Worker {
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
             WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
+            WorkerMsg::QueryInspect(target) => self.queued_inspect = Some(target),
             WorkerMsg::EnableActors(max_chunks, local_kinds, chunks, feed) => {
                 self.actors = None;
                 self.actors = Some(super::actors::Actors::new(

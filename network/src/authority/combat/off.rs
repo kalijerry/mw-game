@@ -92,6 +92,14 @@ impl AuthorityState {
         None
     }
 
+    pub(in crate::authority) fn combat_mob_status(
+        &self,
+        _: u64,
+        _: u64,
+    ) -> Option<(u32, u32, u32, Option<String>)> {
+        None
+    }
+
     pub(in crate::authority) fn claim_swing(&mut self, _: mw_session::PlayerId) -> bool {
         false
     }

@@ -15,6 +15,7 @@ mod driver;
 mod ground;
 mod hound;
 mod idle;
+mod inspect;
 mod knockback;
 mod save;
 mod sites;
@@ -63,6 +64,7 @@ pub use ground::{
     line_clear, open_above, sky_penalty, standable_feet, Cell, Ground, NIGHT_SKY_PENALTY,
 };
 pub use hound::{Feed, HoundBark, HoundOutput};
+pub use inspect::MobStatus;
 pub use knockback::Swing;
 pub use mw_combat::projectile::{
     ArrowTier, Launcher, ShotEnd, ShotTarget, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
