@@ -40,19 +40,18 @@ pub(crate) fn build_breach_mesh(
 ) -> (Vec<BreachGpuVertex>, Vec<u32>) {
     let mut verts = Vec::with_capacity(cells.len() * 24);
     let mut indices = Vec::with_capacity(cells.len() * 36);
+    let [ox, oz] = origin.blocks();
     for &cell in cells {
+        let local = [
+            (i128::from(cell[0]) - i128::from(ox)) as f64,
+            cell[1] as f64,
+            (i128::from(cell[2]) - i128::from(oz)) as f64,
+        ];
         for (quad, n) in QUADS.iter().zip(NORMALS) {
             let base = verts.len() as u32;
-            for (corner, uv) in quad.iter().copied().zip(UVS) {
-                let world = glam::DVec3::new(
-                    cell[0] as f64 + corner[0] + n[0] * SURFACE_OFFSET,
-                    cell[1] as f64 + corner[1] + n[1] * SURFACE_OFFSET,
-                    cell[2] as f64 + corner[2] + n[2] * SURFACE_OFFSET,
-                );
-                verts.push(BreachGpuVertex {
-                    pos: origin.local_vec3(world).to_array(),
-                    uv,
-                });
+            for (c, uv) in quad.iter().copied().zip(UVS) {
+                let pos = std::array::from_fn(|i| (local[i] + c[i] + n[i] * SURFACE_OFFSET) as f32);
+                verts.push(BreachGpuVertex { pos, uv });
             }
             indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
         }
