@@ -49,6 +49,7 @@ impl AuthorityState {
         digest: Digest,
         why: Refusal,
     ) -> Result<()> {
+        self.op_records.refused(player, op, why);
         let now = self.world.now_ms();
         if let Some(log) = self.handoff.as_mut() {
             if let Err(e) = log.sealed(player.0, op.0, now, digest) {

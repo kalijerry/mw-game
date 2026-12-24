@@ -28,6 +28,7 @@ mod machines;
 mod machines_tests;
 mod motions;
 mod msg;
+mod op_records;
 mod ops;
 mod polls;
 mod presence;

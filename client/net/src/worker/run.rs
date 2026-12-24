@@ -70,6 +70,7 @@ pub(crate) fn run(
         let _vehicles = w.watch_vehicles(vehicle_rx);
         let _helm = w.send_helm(helm_rx);
         let _motions = w.watch_motions(motion_rx);
+        let _records = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
         loop {
