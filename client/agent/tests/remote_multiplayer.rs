@@ -154,7 +154,16 @@ fn two_authentic_agents_sync_pose_block_edit_and_reconnect() {
             let sb = handle(b, &json!({"cmd": "agent.state"}));
             assert_eq!(sa["multiplayer"], json!(true));
             assert_eq!(sa["clock_mode"], json!("realtime"));
-            assert!(sa.get("player").is_none() && sa.get("target").is_none());
+            assert!(
+                sa.get("player").is_none()
+                    && sa.get("target").is_none()
+                    && sa.get("target_actor").is_none()
+            );
+            let roster_ok = sa["roster"].as_array().is_some_and(|list| {
+                list.iter()
+                    .all(|n| n.as_str().is_some_and(|s| !s.starts_with("player-")))
+            });
+            assert!(roster_ok, "roster 不得泄露内部数字 ID：{sa}");
             peer_named(&sa, "bob").is_some() && peer_named(&sb, "alice").is_some()
         },
     );

@@ -66,7 +66,11 @@ impl RemoteLink {
                         game.adopt_server_selection(inv.selected);
                         self.inventories += 1;
                     }
-                    Err(e) => self.lost = Some(e),
+                    Err(e) => {
+                        self.lost = Some(e.clone());
+                        self.last_disconnect_reason = Some(e.clone());
+                        self.state = SessionState::Disconnected { reason: e };
+                    }
                 }
             }
         }
@@ -92,9 +96,9 @@ impl RemoteLink {
                 self.roster = players
                     .into_iter()
                     .zip(names.into_iter().chain(std::iter::repeat(String::new())))
-                    .map(|(p, n)| {
+                    .map(|(_, n)| {
                         if n.is_empty() {
-                            format!("player-{}", p.id.0)
+                            "anonymous".to_owned()
                         } else {
                             n
                         }

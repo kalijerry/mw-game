@@ -106,6 +106,9 @@ impl Session {
         self.window = None;
         self.last_out = None;
         self.await_ground();
+        if self.host.is_disconnected() || !self.game.remote_ready() {
+            return Err("重连失败：会话断开或未能在超时内完成区块同步".to_owned());
+        }
         self.sync();
         Ok(())
     }
@@ -150,6 +153,9 @@ impl Session {
         for _ in 0..PATIENCE {
             if done(self) {
                 return true;
+            }
+            if self.is_remote() && self.host.is_disconnected() {
+                return false;
             }
             let out = self.raw_frame(&FrameInput::default(), 0.0);
             self.record_output(&out);

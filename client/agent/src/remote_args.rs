@@ -2,6 +2,7 @@
 
 use crate::args::Args;
 use mw_net::Mode;
+use std::fmt;
 use std::net::{SocketAddr, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 
@@ -74,7 +75,7 @@ impl NetTransport {
 }
 
 /// 连接远端或本地 `mw-network` 服务端的参数。
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct RemoteArgs {
     /// 服务端地址（`HOST:PORT` 或仅主机名，省略端口时默认 `28080`）。
     pub connect: String,
@@ -92,6 +93,21 @@ pub struct RemoteArgs {
     pub invite: Option<String>,
     /// 静态票据文件路径（32 字节原始二进制或 64 位十六进制文本）。
     pub ticket_file: Option<PathBuf>,
+}
+
+impl fmt::Debug for RemoteArgs {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RemoteArgs")
+            .field("connect", &self.connect)
+            .field("server_pin", &self.server_pin)
+            .field("mode", &self.mode)
+            .field("user", &self.user)
+            .field("password", &self.password.as_ref().map(|_| "[REDACTED]"))
+            .field("register", &self.register)
+            .field("invite", &self.invite.as_ref().map(|_| "[REDACTED]"))
+            .field("ticket_file", &self.ticket_file)
+            .finish()
+    }
 }
 
 impl RemoteArgs {
