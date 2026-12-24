@@ -113,7 +113,7 @@ pub(crate) fn vehicles(game: &mut VoxelGame) -> Result<(), String> {
 }
 
 /// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
-pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
-    mw_showcase::sky_towers::build(game)?;
-    stand(game, -52, 120)
+pub(crate) fn sky_towers(scene: &mut mw_network::authority::Scene<'_>) -> anyhow::Result<()> {
+    mw_showcase::sky_towers::stage(scene)?;
+    Ok(())
 }

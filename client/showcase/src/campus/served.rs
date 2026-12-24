@@ -44,3 +44,13 @@ fn lay(scene: &mut Scene<'_>, plan: &Plan<'_>) -> Result<()> {
     ensure!(!plan.chunks.is_empty(), "厂区数据是空的");
     Ok(())
 }
+
+/// 只把蓝图里的方块摆进场景，不预先载入整片包围盒里的空气区块。
+pub(crate) fn put_blocks(scene: &mut Scene<'_>, plan: &Plan<'_>) -> Result<usize> {
+    let mut count = 0;
+    for &(at, name) in plan.chunks.values().flatten() {
+        scene.put([at.x, at.y, at.z], name)?;
+        count += 1;
+    }
+    Ok(count)
+}

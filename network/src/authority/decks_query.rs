@@ -4,7 +4,7 @@
 //! 修订，没有为 0）。只回环心所在区块在
 //! 该玩家授权范围内的环。清单带服务端此刻的游戏时间，客户端照它算角度，大家看到的才一样。
 //! 清单：`时间 u64 · 环数 u32 · 每座 [编号 u32 · 修订 u64 · 摆放与转动（长度 u32 + mw_space_walk::encode_ring）] ·
-//! 熔炉数 u32 · 每座 [控制器 3×i32 · 朝向 u8]`。方块的编码见 [`DeckPatch`]。
+//! 熔炉数 u32 · 每座 [控制器 3×Coord · 朝向 u8] · 双塔数 u32 · 每座 [原点 3×Coord]`。方块的编码见 [`DeckPatch`]。
 
 mod patch;
 
@@ -39,7 +39,7 @@ pub struct DeckRing {
     pub note: Vec<u8>,
 }
 
-/// 附近的大环和成形的熔星炉。
+/// 附近的大环、成形的熔星炉和双塔天桥。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DeckList {
     /// 服务端此刻的游戏时间，毫秒。
@@ -48,6 +48,8 @@ pub struct DeckList {
     pub rings: Vec<DeckRing>,
     /// 成形熔星炉的控制器位置，和朝向在 `Facing::ALL` 里的序号。
     pub forges: Vec<([Coord; 3], u8)>,
+    /// 本维度双塔天桥的建造原点，供客户端在区块未载入时照蓝图画轮廓。
+    pub towers: Vec<[Coord; 3]>,
 }
 
 impl DeckList {
@@ -60,6 +62,10 @@ impl DeckList {
         w.u32(self.forges.len() as u32);
         for (at, facing) in &self.forges {
             w.coords(*at).u8(*facing);
+        }
+        w.u32(self.towers.len() as u32);
+        for &at in &self.towers {
+            w.coords(at);
         }
         w.finish()
     }
@@ -88,6 +94,11 @@ impl DeckList {
             let facing = r.u8().map_err(bad)?;
             ensure!(facing < 4, "bad facing");
             out.forges.push((at, facing));
+        }
+        let count = r.u32().map_err(bad)? as usize;
+        ensure!(count <= MAX_DECKS, "too many towers");
+        for _ in 0..count {
+            out.towers.push(r.coords().map_err(bad)?);
         }
         ensure!(r.is_empty(), "trailing deck bytes");
         Ok(out)
@@ -123,6 +134,14 @@ fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
             .collect(),
         forges: forges
             .filter(|(at, _)| allowed(*at))
+            .take(MAX_DECKS)
+            .collect(),
+        // 远景轮廓专门在区块没载入时绘制，不能按当前订阅区块过滤。
+        towers: st
+            .decks
+            .towers()
+            .iter()
+            .map(|p| [p.x, p.y, p.z])
             .take(MAX_DECKS)
             .collect(),
     }
@@ -190,4 +209,23 @@ pub(super) fn request_bytes(ticket: &[u8; 32], key: Option<(u32, u64)>) -> Vec<u
     req.extend_from_slice(&key.to_le_bytes());
     req.extend_from_slice(&since.to_le_bytes());
     req
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deck_list_round_trips_towers_and_rejects_trailing_bytes() {
+        let list = DeckList {
+            now_ms: 1234,
+            rings: Vec::new(),
+            forges: vec![([8, 70, 58], 1)],
+            towers: vec![[0, 64, 0], [10_000_000_000, 64, -10_000_000_000]],
+        };
+        let mut bytes = list.encode();
+        assert_eq!(DeckList::decode(&bytes).unwrap(), list);
+        bytes.push(0);
+        assert!(DeckList::decode(&bytes).is_err());
+    }
 }

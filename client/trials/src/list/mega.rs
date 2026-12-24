@@ -33,6 +33,6 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[("lift_pad", 16), ("torch", 64), ("concrete", 64)],
         look: (0., 0.55),
-        scene: Scene::Flat(scenes::sky_towers),
+        scene: Scene::Hosted(Hosted::standing(scenes::sky_towers, -52, 120)),
     },
 ];

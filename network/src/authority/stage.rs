@@ -192,6 +192,13 @@ impl Scene<'_> {
         Ok(host.spectacles().into_iter().map(|(_, s)| s).collect())
     }
 
+    /// 记下当前维度在 `at` 建好了一座双塔天桥：随存档保存并下发给客户端画远景轮廓。
+    pub fn found_sky_towers(&mut self, at: [Coord; 3]) -> Result<()> {
+        self.land()?;
+        self.st.decks.add_tower(BlockPos::new(at[0], at[1], at[2]));
+        Ok(())
+    }
+
     /// 世界走 `n` 拍。
     pub fn beats(&mut self, n: usize) -> Result<()> {
         self.land()?;

@@ -18,6 +18,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 mod served;
+pub(crate) use served::put_blocks;
 pub use served::stage;
 
 /// 区块边长。
