@@ -4,6 +4,7 @@
 //! 交接日志。所以崩溃、撤销或拆掉工程仓都不用退料，每件材料始终只在一处。
 
 pub(super) mod instant;
+mod unwall;
 
 use super::sources::{Bill, Draw, Sources};
 use super::{Ground, Yard};
