@@ -193,7 +193,8 @@ impl System for DropsSystem {
             if payload.len() == 1 && self.fixed && self.now_ms < now_ms {
                 self.motion(self.now_ms, now_ms);
             } else {
-                if payload.len() != 17 || (!self.dirty && self.drops.is_empty()) {
+                // 重放按修订数切分时间段，掉落物可能比现场早一步消失；空场上的步什么也不动。
+                if payload.len() != 17 {
                     return Err("掉落物物理步非法".into());
                 }
                 let from = u64::from_le_bytes(payload[1..9].try_into().unwrap());
