@@ -75,6 +75,15 @@ class BasicCheckTest(unittest.TestCase):
         self.assertIn(flag, basic.commands("test", ["mw-desktop"], known)[0])
         self.assertNotIn(flag, basic.commands("test", ["mw-play"], known)[0])
 
+    def test_desktop_tests_are_split_without_gaps(self):
+        known = basic.packages()
+        rest = basic.commands("test", ["mw-desktop"], known)[0]
+        ui = basic.commands("test-ui", ["mw-desktop"], known)[0]
+        for part in basic.UI:
+            self.assertEqual(rest[rest.index(part) - 1], "--skip")
+            self.assertNotEqual(ui[ui.index(part) - 1], "--skip")
+        self.assertNotIn(basic.UI[0], basic.commands("test", ["mw-play"], known)[0])
+
     def test_real_manifests_are_readable(self):
         known = basic.packages()
         self.assertIn("mw-play", known)
