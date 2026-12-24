@@ -85,7 +85,7 @@ impl PlayerPath {
         self.seal_with_ext(Some(meta), None)
     }
 
-    /// 编码一段可选携带挖掘进度（`0xA3`）与运动元数据（`0xA1`）的路。
+    /// 编码一段可选携带挖掘进度（`0xA4`）与运动元数据（`0xA1`）的路。
     pub fn seal_with_ext(
         &self,
         meta: Option<&MoveMeta>,
@@ -160,7 +160,7 @@ impl PlayerPath {
         Ok((path, meta))
     }
 
-    /// 解码整帧，允许末尾按序附带可选挖掘进度（`0xA3`）与运动元数据（`0xA1`）。
+    /// 解码整帧，允许末尾按序附带可选挖掘进度（`0xA4`）与运动元数据（`0xA1`）。
     pub fn open_with_ext(frame: &[u8]) -> Result<PathDecoded, WireError> {
         let (_, kind, body) = open(frame)?;
         if kind != Kind::PlayerPath {

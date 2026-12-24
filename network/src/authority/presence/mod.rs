@@ -106,7 +106,7 @@ struct Entry {
     told: held::Told,
     told_armor: armor::Told,
     told_dig: dig::Told,
-    dig: Option<(mw_wire::DigMark, u64)>,
+    dig: Option<dig::DigState>,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
