@@ -72,7 +72,7 @@ impl ActuateRunner {
 
     fn step_hold(&mut self, dt: Duration) -> ActuateStep {
         let Some(ActiveActuate::Hold {
-            bind,
+            binds,
             started,
             elapsed,
             target,
@@ -83,8 +83,8 @@ impl ActuateRunner {
         };
         if !*started {
             *started = true;
-            return ActuateStep::BindInput {
-                bind: *bind,
+            return ActuateStep::BindInputs {
+                binds: binds.clone(),
                 down: true,
                 done: None,
             };
@@ -94,8 +94,8 @@ impl ActuateRunner {
             return ActuateStep::Idle;
         }
         let Some(ActiveActuate::Hold {
-            bind,
-            action,
+            binds,
+            actions,
             release,
             target,
             reply,
@@ -104,14 +104,16 @@ impl ActuateRunner {
         else {
             unreachable!()
         };
-        ActuateStep::BindInput {
-            bind,
+        let action_label = super::format_hold_action(&actions);
+        ActuateStep::BindInputs {
+            binds,
             down: !release,
             done: Some((
                 reply,
                 json!({
                     "ok": true,
-                    "action": action,
+                    "action": action_label,
+                    "actions": actions,
                     "duration_ms": target.as_millis() as u64,
                     "released": release,
                 }),
