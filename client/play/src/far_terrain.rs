@@ -7,6 +7,7 @@ use mw_worldgen::trees::canopy_in;
 use mw_worldgen::versioning::DEFAULT_PRESET;
 use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_PRESET, FLAT_SURFACE};
+mod far_terrain_2;
 
 /// 高于这里不长树。
 const TREE_LINE: i64 = 150;
@@ -199,82 +200,5 @@ impl HamletClearings {
     }
 }
 
-impl VoxelGame {
-    /// 当前世界的远处地表。只有默认或超平坦预设的主世界给得出来，其余返回 `None`；
-    /// 联机时还要服务端给了种子。
-    pub fn far_terrain(&self) -> Option<FarTerrain> {
-        if let Some(edits) = &self.remote_edits {
-            let (seed, version, flat) = edits.far.filter(|_| self.active_dimension().is_main())?;
-            return FarTerrain::new(seed, flat, version);
-        }
-        let (version, preset) = self.generator();
-        let flat = preset == FLAT_PRESET;
-        let usual = (preset == DEFAULT_PRESET || flat) && matches!(version, 1 | 2);
-        if !usual || !self.active_dimension().is_main() {
-            return None;
-        }
-        FarTerrain::new(self.seed(), flat, version)
-    }
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_worldgen::terrain::{HeightSource, LayeredTerrain};
-
-    #[test]
-    fn columns_follow_the_generator() {
-        let far = FarTerrain::new(42, false, 1).unwrap();
-        let far_v2 = FarTerrain::new(42, false, 2).unwrap();
-        for (x, z) in [(0, 0), (900, -1300), (-2000, 700)] {
-            let (y, name) = far.column(x, z);
-            let ground = LayeredTerrain::default().surface(42, x, z);
-            assert_eq!(y, ground.max(SEA_LEVEL), "{name}");
-            assert_eq!(far.column_envelope(x, z), far_v2.column_envelope(x, z));
-        }
-    }
-
-    #[test]
-    fn flat_worlds_stay_flat_far_away() {
-        let far = FarTerrain::new(42, true, 1).unwrap();
-        for (x, z) in [(0, 0), (900, -1300), (-2000, 700)] {
-            assert_eq!(far.column(x, z), (FLAT_SURFACE, "base:grass"));
-            assert_eq!(far.canopy(x, z, 4), None);
-        }
-    }
-
-    #[test]
-    fn some_land_cells_carry_a_canopy_above_the_ground() {
-        let far = FarTerrain::new(42, false, 1).unwrap();
-        let mut found = 0;
-        for x in (-800..800).step_by(64) {
-            for z in (-800..800).step_by(64) {
-                if let Some((top, name)) = far.canopy(x, z, 4) {
-                    assert!(top > far.column(x + 2, z + 2).0, "{name}");
-                    assert!(name.contains("leaves"), "{name}");
-                    found += 1;
-                }
-            }
-        }
-        assert!(found > 0);
-    }
-
-    #[test]
-    fn hamlet_clearings_match_sites_and_suppress_overlap() {
-        let far = FarTerrain::new(2026, false, 1).unwrap();
-        let r = 3 * mw_hamlet::CELL;
-        let sites = mw_hamlet::sites_in(2026, &LayeredTerrain::default(), [-r, -r], [r, r]);
-        assert!(!sites.is_empty());
-        let clearings = far.hamlet_clearings([-r, -r], [r, r]);
-        let s = sites[0];
-        assert_eq!(clearings.ground_at(s.x, s.z), Some(s.y));
-        assert_eq!(clearings.ground_at(s.x + mw_hamlet::RADIUS + 1, s.z), None);
-        assert!(clearings.touches(s.x + mw_hamlet::RADIUS - 1, s.z, 4));
-        assert!(!clearings.touches(s.x + mw_hamlet::RADIUS + 2, s.z, 4));
-        let flat = FarTerrain::new(2026, true, 1).unwrap();
-        assert_eq!(
-            flat.hamlet_clearings([-r, -r], [r, r]).ground_at(s.x, s.z),
-            None
-        );
-    }
-}
+mod tests;
