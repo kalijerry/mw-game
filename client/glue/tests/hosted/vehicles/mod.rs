@@ -3,6 +3,7 @@ mod cabin;
 mod cabin_ice;
 pub(crate) mod carry;
 mod clicks_ring;
+mod deck_fly;
 mod dig_cue;
 mod every_block;
 mod forge_ring;

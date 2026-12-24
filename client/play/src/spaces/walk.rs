@@ -180,20 +180,28 @@ impl VoxelGame {
                     let no_move = FrameInput {
                         movement: MoveInput {
                             sneak: input.movement.sneak,
+                            // 双击跳跃起飞在这里认；起跳本身归下面的附着步。
+                            jump: input.movement.jump,
                             ..MoveInput::default()
                         },
                         ..*input
                     };
-                    let out = self.player.update(&n.view(&*self.registry), &no_move, dt);
+                    let mut out = self.player.update(&n.view(&*self.registry), &no_move, dt);
+                    out.report.jumped = false;
                     let look = self.player.look;
+                    let took_off = self.player.body.flying;
                     self.player.body = saved_body;
+                    if took_off {
+                        self.player.body.flying = true;
+                        self.player.body.vel.y = 0.0;
+                    }
                     self.player.carry(Carried {
                         pos: self.player.body.pos,
                         previous: saved_prev,
                         vel: self.player.body.vel,
                         look,
                     });
-                    (kind, out)
+                    (kind.filter(|_| !took_off), out)
                 }
                 (Some(n), None) => (
                     None,
