@@ -133,6 +133,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod lit_ground;
 mod load_tickets;
 mod look_aim;
 mod look_extra;

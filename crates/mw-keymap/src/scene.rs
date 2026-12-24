@@ -15,6 +15,8 @@ pub enum Scene {
     Vehicle(Ride),
     /// 坐进指挥台俯视施工。
     Console,
+    /// 按着 F3 敲调试组合键。
+    Debug,
     /// 全屏地图开着。
     Map,
     /// 开着背包、机器等窗口。
@@ -35,16 +37,19 @@ pub enum Ride {
 }
 
 impl Scene {
-    /// 两层里的动作绑同一个键时是否互相打架。全局层与所有层重叠，
-    /// 其余只与自己重叠：上层盖住下层是设计内的覆盖，不算冲突。
+    /// 两层里的动作绑同一个键时是否互相打架。全局层与调试层以外的所有层重叠
+    /// （F3 组合本来就盖住全局键），其余只与自己重叠：上层盖住下层是设计内的覆盖，不算冲突。
     pub fn clashes(&self, other: &Scene) -> bool {
-        *self == Scene::Global || *other == Scene::Global || self == other
+        let global = |a: &Scene, b: &Scene| *a == Scene::Global && *b != Scene::Debug;
+        self == other || global(self, other) || global(other, self)
     }
 
     /// 处在本场景时查键的顺序，靠前的先认。`flying` 只影响手持工具落到步行还是飞行。
     pub fn layers(&self, flying: bool) -> Vec<Scene> {
         let below: &[Scene] = match self {
             Scene::Flight => &[Scene::Play],
+            Scene::Debug if flying => &[Scene::Flight, Scene::Play],
+            Scene::Debug => &[Scene::Play],
             Scene::Tool(_) if flying => &[Scene::Flight, Scene::Play],
             Scene::Tool(_) => &[Scene::Play],
             _ => &[],

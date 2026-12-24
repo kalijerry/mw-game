@@ -26,12 +26,26 @@ pub struct Served {
 impl Served {
     /// 搭好场景 `id` 再开服。
     pub fn trial(id: &str) -> Self {
+        Self::around(id, &[])
+    }
+
+    /// 同 [`Self::trial`]，开服时另外挂载 `seen` 里每一格所在的区块，才读得到远处的方块。
+    pub fn around(id: &str, seen: &[BlockPos]) -> Self {
         let dir = std::env::temp_dir().join(format!("mw-trial-{id}-{}", std::process::id()));
         mw_trials::build(id, &dir).unwrap();
-        let origin = [ChunkPos::new(0, 0, 0)].into();
+        let origin = [ChunkPos::new(0, 0, 0)]
+            .into_iter()
+            .chain(seen.iter().map(|p| p.chunk()))
+            .collect();
         let grants = AuthorityGrants::for_owner(&[0; 32], "test", origin).unwrap();
         let service = AuthorityService::open(AuthorityConfig::from_saved(&dir, grants)).unwrap();
         Self { service, dir }
+    }
+
+    /// 出生点脚下地面上方的一格。
+    pub fn spawn(&self) -> [Coord; 3] {
+        let meta = mw_save::read_world_meta(&self.dir).unwrap();
+        meta.spawn.expect("场景有出生点").map(Coord::from)
     }
 
     pub fn stage<R: Send + 'static>(
@@ -44,6 +58,19 @@ impl Served {
     /// 走和 `frames` 个画面帧（每秒 60 帧）一样长的游戏时间。
     pub fn frames(&self, frames: usize) {
         self.stage(move |s| s.beats(frames.div_ceil(3)).unwrap());
+    }
+
+    /// `p` 上的方块名；那里还没挂载时为 `None`。
+    pub fn block(&self, p: BlockPos) -> Option<String> {
+        self.stage(move |s| s.block(arr(p)).unwrap())
+    }
+
+    /// `p` 处机器的状态行，和窗口里看到的一样。
+    pub fn machine_status(&self, p: BlockPos) -> String {
+        self.stage(move |s| {
+            let window = s.factory().unwrap().machine_window(p, 0).expect("机器窗口");
+            mw_play::window_text::status_text(&window, &|key| key.to_owned())
+        })
     }
 
     /// `p` 处站点的页面，和界面上看到的同一套描述。

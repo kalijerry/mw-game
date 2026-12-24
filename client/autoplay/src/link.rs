@@ -2,6 +2,7 @@
 //! 开箱开炉后取内容、右键机器后按内容执行。代玩怎么用它见 `server.rs`。
 
 use crate::path::mid;
+use mw_local_host::NewWorldSpec;
 use mw_net_glue::Headless;
 use mw_play::{FrameOutput, LockWindow, QuickReply, VoxelGame};
 use mw_stream::StreamConfig;
@@ -28,6 +29,8 @@ pub(crate) struct Link {
     pub(crate) since_box: u32,
     /// 右键过、还没回话的机器。
     pub(crate) opening: Option<BlockPos>,
+    /// 发出 `opening` 查询时收过的砂床内容次数。
+    opening_beds: u64,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
     /// 上一帧做完的时刻。
@@ -41,9 +44,10 @@ impl Link {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
-        let mut made = VoxelGame::open(Some(dir.to_owned()), seed, cfg.clone())?;
-        made.save()?;
-        drop(made);
+        // 目录里已有世界就接着玩，没有才建。
+        if !dir.join("world.txt").exists() {
+            mw_local_host::create(dir, &NewWorldSpec::new(seed))?;
+        }
         let (net, game) = Headless::open(dir, cfg, false)?;
         let link = Self {
             net,
@@ -51,6 +55,7 @@ impl Link {
             boxed: None,
             since_box: 0,
             opening: None,
+            opening_beds: 0,
             idle: 0,
             last: Instant::now(),
         };
@@ -70,7 +75,10 @@ impl Link {
             self.since_box = 0;
         }
         if let Some(at) = out.opened {
-            self.opening = Some(at);
+            if let Some(old) = self.opening.replace(at).filter(|&old| old != at) {
+                game.remote_quick_failed(old);
+            }
+            self.opening_beds = self.net.beds;
             self.net.query_machine([at.x, at.y, at.z]);
         }
         self.answer(game)?;
@@ -103,6 +111,26 @@ impl Link {
         self.net.lost.clone().map_or(Ok(()), Err)
     }
 
+    /// 放弃还没回话的机器查询，免得一条丢失的回话一直堵住后面的操作。
+    pub(crate) fn abort_opening(&mut self, game: &mut VoxelGame) {
+        if let Some(at) = self.opening.take() {
+            game.remote_quick_failed(at);
+        }
+    }
+
+    /// 取出 `pos` 处最新的机器查询回话，并清掉 `replaced` 里同坐标的旧条目。
+    pub(crate) fn take_machine_reply(
+        &mut self,
+        pos: [mw_world::Coord; 3],
+    ) -> Option<Option<Vec<u8>>> {
+        take_latest_reply(&mut self.net.machine, &mut self.net.replaced, pos)
+    }
+
+    /// 取出 `pos` 处的查询失败记录。
+    pub(crate) fn take_machine_failed(&mut self, pos: [mw_world::Coord; 3]) -> bool {
+        self.net.machine_failed.remove(&pos)
+    }
+
     /// 处理到手的容器和机器内容。
     fn answer(&mut self, game: &mut VoxelGame) -> Result<(), String> {
         if let Some((pos, data)) = self.net.chest.take() {
@@ -120,7 +148,14 @@ impl Link {
             return Ok(());
         };
         let pos = [at.x, at.y, at.z];
-        let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
+        if self.take_machine_failed(pos)
+            || (self.net.beds != self.opening_beds && game.is_casting_bed(at))
+        {
+            game.remote_quick_failed(at);
+            self.opening = None;
+            return Ok(());
+        }
+        let Some(data) = self.take_machine_reply(pos) else {
             return Ok(());
         };
         self.opening = None;
@@ -142,5 +177,62 @@ impl Link {
     /// 写盘。
     pub(crate) fn save(&self) -> Result<(), String> {
         self.net.save(&self.dir)
+    }
+}
+
+/// 从 `machine` 或 `replaced` 取出 `pos` 处最新的一份回话，并清掉 `replaced` 中同坐标全部旧条目。
+fn take_latest_reply(
+    machine: &mut Option<([mw_world::Coord; 3], Option<Vec<u8>>)>,
+    replaced: &mut Vec<([mw_world::Coord; 3], Option<Vec<u8>>)>,
+    pos: [mw_world::Coord; 3],
+) -> Option<Option<Vec<u8>>> {
+    if let Some((_, data)) = machine.take_if(|(p, _)| *p == pos) {
+        replaced.retain(|(p, _)| *p != pos);
+        return Some(data);
+    }
+    let idx = replaced.iter().rposition(|(p, _)| *p == pos)?;
+    let data = replaced.remove(idx).1;
+    replaced.retain(|(p, _)| *p != pos);
+    Some(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::take_latest_reply;
+
+    #[test]
+    fn take_latest_reply_returns_newest_replaced_and_purges_stale_same_pos() {
+        let target = [1, 2, 3];
+        let other = [4, 5, 6];
+        let mut machine = Some((other, Some(vec![9])));
+        let mut replaced = vec![
+            (target, Some(vec![1])),
+            (other, Some(vec![8])),
+            (target, Some(vec![2])),
+        ];
+        assert_eq!(
+            take_latest_reply(&mut machine, &mut replaced, target),
+            Some(Some(vec![2]))
+        );
+        assert_eq!(machine, Some((other, Some(vec![9]))));
+        assert_eq!(replaced, vec![(other, Some(vec![8]))]);
+    }
+
+    #[test]
+    fn take_latest_reply_prefers_machine_and_purges_replaced_for_same_pos() {
+        let target = [1, 2, 3];
+        let other = [4, 5, 6];
+        let mut machine = Some((target, Some(vec![3])));
+        let mut replaced = vec![
+            (target, Some(vec![1])),
+            (other, Some(vec![8])),
+            (target, Some(vec![2])),
+        ];
+        assert_eq!(
+            take_latest_reply(&mut machine, &mut replaced, target),
+            Some(Some(vec![3]))
+        );
+        assert!(machine.is_none());
+        assert_eq!(replaced, vec![(other, Some(vec![8]))]);
     }
 }

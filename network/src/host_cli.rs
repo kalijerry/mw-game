@@ -4,7 +4,7 @@
 use crate::{live_cli, USAGE};
 use anyhow::{bail, ensure, Context, Result};
 use mw_network::authority::accounts_api::{FileAccounts, Policy};
-use mw_network::authority::{AuthorityGrants, DEFAULT_VIEW, MAX_VIEW};
+use mw_network::authority::{AuthorityGrants, MapRules, DEFAULT_VIEW, MAX_VIEW};
 use mw_network::Mode;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
@@ -29,6 +29,7 @@ pub(super) struct Open {
     view: [u8; 2],
     sim_distance: Option<u8>,
     share_seed: bool,
+    map_rules: MapRules,
     portmap: bool,
 }
 
@@ -70,6 +71,7 @@ impl Open {
             grants.set_sim_distance(sim);
         }
         grants.set_share_seed(self.share_seed);
+        grants.set_map_rules(self.map_rules);
         grants.open_to(Arc::new(accounts), spawn, self.admins)?;
         // 游戏里下的封禁与白名单记在账号文件旁边，重启后照样生效。
         grants.keep_policy_log(&self.accounts)?;
@@ -105,6 +107,7 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
         view: DEFAULT_VIEW,
         sim_distance: None,
         share_seed: true,
+        map_rules: MapRules::default(),
         portmap: true,
     };
     let mut pass = Vec::new();
@@ -135,6 +138,8 @@ pub(super) async fn host(args: &[String]) -> Result<()> {
             }
             "--share-seed" if value == "on" => open.share_seed = true,
             "--share-seed" if value == "off" => open.share_seed = false,
+            "--map-off" => open.map_rules.turn_off(value)?,
+            "--map-item" => open.map_rules.require(value)?,
             "--portmap" if value == "on" => open.portmap = true,
             "--portmap" if value == "off" => open.portmap = false,
             "--stop-file" | "--backup-every" => pass.extend([flag.clone(), value.clone()]),

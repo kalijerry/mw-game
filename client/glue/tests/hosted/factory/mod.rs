@@ -24,6 +24,7 @@ mod look_readonly;
 mod machine_hand;
 mod machine_kit;
 mod machine_open;
+mod machine_query_fail;
 mod megabuild;
 mod moving_belts;
 mod moving_hoppers;

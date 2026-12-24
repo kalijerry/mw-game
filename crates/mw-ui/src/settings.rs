@@ -8,12 +8,15 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod light_grid;
 mod live;
 mod map_info;
 mod map_marks;
 mod minimap;
 mod particles;
+mod scene_hints;
 mod shaders;
+mod sim_distance;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -24,12 +27,17 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use light_grid::{LightField, LightGrid};
 pub use live::FrameGenLive;
 pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
+pub use scene_hints::SceneHintMode;
 pub use shaders::ShaderTier;
+pub use sim_distance::{
+    default_sim_distance, sim_distance_bounds, DEFAULT_SIM_CHUNKS, MIN_SIM_CHUNKS,
+};
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
@@ -49,39 +57,10 @@ fn default_one() -> u32 {
 
 /// 视距和细节距离的上限（区块）。
 pub const MAX_VIEW_CHUNKS: u32 = 64;
-/// 模拟距离在视距允许时的下限（区块）。
-pub const MIN_SIM_CHUNKS: u32 = 4;
-/// 模拟距离的桌面默认值上限（区块）。
-pub const DEFAULT_SIM_CHUNKS: u32 = 8;
 /// 视距超过它时，设置页提示内存和加载代价。
 pub const HEAVY_VIEW_CHUNKS: u32 = 32;
 /// 配置里线程数的上限，只挡住明显写错的值。
 pub const MAX_THREADS: u32 = 1024;
-
-/// 给定渲染距离时，模拟距离的默认推荐值：`min(render_distance, 8)`。
-pub const fn default_sim_distance(render_distance: u32) -> u32 {
-    if render_distance < DEFAULT_SIM_CHUNKS {
-        render_distance
-    } else {
-        DEFAULT_SIM_CHUNKS
-    }
-}
-
-/// 给定渲染距离时，模拟距离的合法闭区间 `[lo, hi]`。
-/// 当渲染距离低于 [`MIN_SIM_CHUNKS`] 时，上下界同时跟随渲染距离收敛。
-pub const fn sim_distance_bounds(render_distance: u32) -> (u32, u32) {
-    let hi = if render_distance < 1 {
-        1
-    } else {
-        render_distance
-    };
-    let lo = if hi < MIN_SIM_CHUNKS {
-        hi
-    } else {
-        MIN_SIM_CHUNKS
-    };
-    (lo, hi)
-}
 
 /// 玩家设置。缺失的字段取默认值，越界的值会被收回范围，旧文件仍可读取。
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -140,13 +119,18 @@ pub struct Settings {
     pub map_marks: MapMarks,
     /// 小地图下方信息栏的项。
     pub map_info: MapInfo,
+    /// 光照叠加。
+    pub light_grid: LightGrid,
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
+    /// 切场景时的按键提示。
+    pub scene_hints: SceneHintMode,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
     pub advanced_tips: bool,
-    /// 开发者探针：开放本机只读诊断接口，下次启动生效。
-    pub dev_probe: bool,
+    /// 开发者工具：开放本机只读诊断接口、录时间线，F9 打开调试器。随开随用。
+    /// 默认值见 [`dev_tools_default`]。换默认时改了字段名，旧的 `dev_probe` 不再读。
+    pub dev_tools: bool,
     /// 单机世界经本地服务器打开（下次进世界生效），默认开，关掉走旧单机。只在对比期留着。
     /// 换默认时改了字段名：旧字段 `local_host` 不再读，存过设置的玩家也一起换过来。
     #[serde(default = "default_true")]
@@ -181,6 +165,12 @@ pub struct Settings {
     pub bookmarks: Vec<String>,
 }
 
+/// 开发者工具默认开不开。`build` 是编译时注入的构建标记：正式版是 `v` 开头的版本标签，
+/// 默认关；滚动版、实验版和本机编的开发版默认开。手机版没有调试器，默认关。
+pub fn dev_tools_default(build: Option<&str>) -> bool {
+    !cfg!(target_os = "android") && !build.is_some_and(|b| b.starts_with('v'))
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -210,9 +200,11 @@ impl Default for Settings {
             look_panel: true,
             map_marks: MapMarks::default(),
             map_info: MapInfo::default(),
+            light_grid: LightGrid::default(),
             minimap: Minimap::default(),
+            scene_hints: SceneHintMode::default(),
             advanced_tips: false,
-            dev_probe: false,
+            dev_tools: dev_tools_default(option_env!("MW_BUILD")),
             solo_server: true,
             thread_auto: true,
             sim_threads: 1,

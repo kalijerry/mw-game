@@ -20,10 +20,11 @@ pub(crate) enum Tab {
     Map,
     Window,
     Tool,
+    Debug,
 }
 
 /// 全部页签，按显示顺序。
-pub(crate) const TABS: [Tab; 11] = [
+pub(crate) const TABS: [Tab; 12] = [
     Tab::All,
     Tab::Global,
     Tab::Play,
@@ -35,6 +36,7 @@ pub(crate) const TABS: [Tab; 11] = [
     Tab::Map,
     Tab::Window,
     Tab::Tool,
+    Tab::Debug,
 ];
 
 impl Tab {
@@ -52,6 +54,7 @@ impl Tab {
             Tab::Map => Scene::Map,
             Tab::Window => Scene::Window,
             Tab::Tool => Scene::Tool(String::new()),
+            Tab::Debug => Scene::Debug,
         })
     }
 
@@ -82,6 +85,7 @@ impl Tab {
             Tab::Map => "key.scene.map",
             Tab::Window => "key.scene.window",
             Tab::Tool => "key.scene.tool",
+            Tab::Debug => "key.scene.debug",
         }
     }
 }

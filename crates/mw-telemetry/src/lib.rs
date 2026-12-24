@@ -19,6 +19,7 @@ mod memory_os;
 pub mod panic_report;
 pub mod probe;
 pub mod recent_crash;
+pub mod snapshot_text;
 pub mod stats;
 pub mod sysinfo;
 pub mod threads;

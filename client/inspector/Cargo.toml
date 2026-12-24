@@ -6,10 +6,12 @@ rust-version = "1.92"
 publish.workspace = true
 
 [dependencies]
+arboard = { version = "3", default-features = false }
 egui.workspace = true
 egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] }
 glam.workspace = true
 mw-graphics = { path = "../graphics" }
+mw-optrace = { path = "../../crates/mw-optrace" }
 mw-scene.workspace = true
 mw-symbols = { path = "../../crates/mw-symbols" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }

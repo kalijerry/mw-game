@@ -1,7 +1,8 @@
 //! 窗口的整体布局。
 
+use crate::ops_view;
 use crate::state::State;
-use crate::{lanes, profile_view, source, states, strip, tables, theme};
+use crate::{lanes, live, profile_view, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -11,9 +12,15 @@ enum Pick {
 }
 
 fn files(ui: &mut Ui, state: &mut State) {
+    if state.live.is_some() && ui.selectable_label(state.watching, "实时").clicked() {
+        state.watching = true;
+    }
     ui.heading("录制");
     if ui.button("从运行中的游戏抓一份").clicked() {
         state.attempt(State::grab);
+    }
+    if ui.button("抓联机操作").clicked() {
+        state.attempt(State::grab_ops);
     }
     if ui.button("刷新列表").clicked() {
         state.files = source::recent();
@@ -73,8 +80,22 @@ pub fn show(root: &mut Ui, state: &mut State) {
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    if state.watching {
+        CentralPanel::default().show_inside(root, |ui| live::show(ui, state));
+        return;
+    }
     if let Some(sampled) = &mut state.sampled {
         profile_view::show(root, sampled);
+        return;
+    }
+    if let Some(ops) = &mut state.ops {
+        CentralPanel::default().show_inside(root, |ui| {
+            ui.strong(&state.title);
+            if let Some(e) = &state.notice {
+                ui.colored_label(theme::DANGER, e);
+            }
+            ops_view::show(ui, ops);
+        });
         return;
     }
     if let Some(report) = &state.states {

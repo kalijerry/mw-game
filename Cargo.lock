@@ -2435,6 +2435,7 @@ version = "0.2.0"
 name = "mw-trace-model"
 version = "0.2.0"
 dependencies = [
+ "mw-optrace",
  "mw-trace",
 ]
 

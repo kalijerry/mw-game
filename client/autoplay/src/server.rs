@@ -68,7 +68,18 @@ impl Bot {
     /// 等在途的命令和右键开窗都有结论。
     pub(crate) fn await_server(&mut self) {
         if !self.frames_until(|l| l.opening.is_none() && l.net.pending.is_empty()) {
-            self.diary.note("服务端的回话一直没到");
+            let detail = if let Some(link) = self.link.as_mut() {
+                let info = format!(
+                    "opening={:?}, pending={}",
+                    link.opening,
+                    link.net.pending.len()
+                );
+                link.abort_opening(&mut self.game);
+                info
+            } else {
+                String::new()
+            };
+            self.diary.note(format!("服务端的回话一直没到（{detail}）"));
         }
     }
 
@@ -113,6 +124,13 @@ impl Bot {
     pub(crate) fn await_bed(&mut self, seen: u64) {
         if !self.frames_until(|l| l.net.beds != seen) {
             self.diary.note("服务端的砂床内容一直没到");
+        }
+    }
+
+    /// 刚开的容器等内容到手再看，不然读到的是“没有这只箱子”。
+    pub(crate) fn await_box(&mut self) {
+        if !self.frames_until(|l| l.net.chest_wait == 0) {
+            self.diary.note("服务端的容器内容一直没到");
         }
     }
 

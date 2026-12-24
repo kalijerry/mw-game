@@ -31,6 +31,7 @@ impl Settings {
             }
             Field::GroundCover => self.ground_cover = GroundCover::at(t),
             Field::Particles => self.particles = ParticleDensity::at(t),
+            Field::SceneHints => self.scene_hints = SceneHintMode::at(t),
             Field::FpsCap => {
                 let i = (t * (FPS_CAPS.len() - 1) as f32).round() as usize;
                 self.fps_cap = FPS_CAPS[i];
@@ -51,7 +52,7 @@ impl Settings {
             | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
-            | Field::DevProbe
+            | Field::DevTools
             | Field::LocalHost
             | Field::ThreadAuto
             | Field::MuteUnfocused
@@ -71,6 +72,7 @@ impl Settings {
             | Field::MapMark(_)
             | Field::MapInfo(_) => {}
             Field::Minimap(m) => self.minimap.set(m, t),
+            Field::LightGrid(l) => self.light_grid.set(l, t),
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks

@@ -17,10 +17,12 @@ const ROCKET_MS: u64 = 1_800_000;
 const GLANCE_MS: u64 = 1_000;
 const CHUNK: Coord = 16;
 
+mod served;
+
 /// 厂区的供料、流向和成品柜。
 #[derive(Default)]
 pub(crate) struct Flow<'a> {
-    arrows: Vec<(BlockPos, BlockPos)>,
+    pub(crate) arrows: Vec<(BlockPos, BlockPos)>,
     goods: Vec<(BlockPos, &'a str, u32)>,
     fluids: Vec<(BlockPos, &'a str, u32)>,
     product: Option<BlockPos>,

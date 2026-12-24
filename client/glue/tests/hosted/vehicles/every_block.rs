@@ -10,19 +10,19 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 载具方块数的上限。
 const MOST: usize = 4096;
 /// 核心放在哪，相对出生点：手够得着，车身和支架都不碰到人。
-const CORE: [i32; 3] = [3, 1, -4];
+pub(super) const CORE: [i32; 3] = [3, 1, -4];
 /// 要试的方块放在哪，相对核心。
-const SPOT: [i32; 3] = [0, 1, -2];
+pub(super) const SPOT: [i32; 3] = [0, 1, -2];
 /// 外伸支架伸多远。最长的整机有二十来格，窄车驮着它会翻，那是对的，这里不测。
 const ARM: i32 = 11;
 
 /// 里面的东西搬不走，规定要先拆下来才能出发的容器（`mw_fleet::PINNED`）。
 const PINNED: [&str; 2] = ["base:drawer_convert", "base:work_depot"];
 
-type Layout = BTreeMap<[i32; 3], &'static str>;
+pub(super) type Layout = BTreeMap<[i32; 3], &'static str>;
 
 /// 五乘五的空甲板，外面一圈支架，四角和四边中间都有轮子。坐标相对核心，两层，没写的是空气。
-fn wide() -> Layout {
+pub(super) fn wide() -> Layout {
     let mut out = Layout::new();
     for x in -ARM..=ARM {
         for z in -ARM..=ARM {
@@ -43,7 +43,7 @@ fn wide() -> Layout {
 /// 把场地恢复成只有这辆车，再把 `name` 放上去，走几拍。返回那一格现在是什么。
 ///
 /// 直接看服务端的方块：客户端要等区块重发，三百多种加起来要好几分钟。
-fn reset(b: &Stepper, car: &Layout, name: &str) -> String {
+pub(super) fn reset(b: &Stepper, car: &Layout, name: &str) -> String {
     let core = b.at(CORE[0], CORE[1], CORE[2]);
     let (car, name) = (car.clone(), name.to_owned());
     let set = move |scene: &mut Scene<'_>| {
@@ -127,14 +127,14 @@ fn vehicle(b: &mut Stepper, op: u8, id: u32, pos: [Coord; 3]) -> Result<(), Stri
 }
 
 /// 出发，等客户端看到它。
-fn launch(b: &mut Stepper) -> Result<(), String> {
+pub(super) fn launch(b: &mut Stepper) -> Result<(), String> {
     let at = b.at(CORE[0], CORE[1], CORE[2]);
     vehicle(b, 0, 0, cell(at))?;
     b.until("车出现了", |b| b.game.vehicles().len() == 1)
 }
 
 /// 停稳了收成地上的方块，返回核心落在哪。
-fn park(b: &mut Stepper, name: &str) -> BlockPos {
+pub(super) fn park(b: &mut Stepper, name: &str) -> BlockPos {
     let key = b.game.vehicles()[0];
     let at = b.at(CORE[0], CORE[1], CORE[2]);
     let mut last = Ok(());

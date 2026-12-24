@@ -1,7 +1,9 @@
 //! 客户端位姿上报的参考系戳记跟踪与带 [`MoveMeta`] 通道分发。
 
 use crate::trail::Unconfirmed;
-use mw_network::authority::{FrameStamp, LiveClient, MotionState, MoveMeta, PlayerMove, Presence};
+use mw_network::authority::{
+    DigMark, FrameStamp, LiveClient, MotionState, MoveMeta, PlayerMove, Presence,
+};
 use mw_network::{Mode, Transport};
 use std::sync::{Arc, Mutex};
 
@@ -63,10 +65,11 @@ pub(super) async fn send_trail(
     lease_id: u64,
     trail: &Unconfirmed,
     stamps: &StampTracker,
+    dig: Option<Option<DigMark>>,
 ) -> anyhow::Result<(Transport, Presence, Option<MoveMeta>)> {
     let meta = trail.move_meta(&stamps.snapshot());
     client
-        .report_path_ext(mode, &trail.path(lease_id), &meta)
+        .report_path_dig(mode, &trail.path(lease_id), &meta, dig)
         .await
 }
 
