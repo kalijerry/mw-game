@@ -12,6 +12,7 @@
 pub(in crate::authority) mod arrows;
 mod arrows_stuck;
 pub(in crate::authority) mod attack;
+mod attack_hound;
 mod blasted;
 mod ground;
 pub(in crate::authority) mod hound;
@@ -30,7 +31,10 @@ mod tests_knockback;
 mod tests_lag;
 #[cfg(test)]
 mod tests_suffocate;
+#[cfg(test)]
+mod tests_wear;
 mod trail;
+mod wear;
 
 use crate::authority::block_table::WalkDefs;
 use crate::authority::wildlife::Wildlife;

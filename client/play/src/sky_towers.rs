@@ -3,9 +3,9 @@
 //! 造型数据由 `tools/gen_sky_towers.py` 生成：`= 方块名` 之后每行是一个长方体的两角
 //! `x y z x y z`，相对建造原点，y=0 是地面那一层。
 
+#[cfg(feature = "factory")]
 use crate::game::VoxelGame;
 use mw_runtime::StateStore;
-#[cfg(feature = "factory")]
 use mw_world::BlockPos;
 
 /// 蓝图原文。
