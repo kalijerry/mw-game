@@ -1,0 +1,247 @@
+//! macOS 原生 `Metal` 渲染宿主适配器：将 [`mw_metal::Renderer`] 接入 [`RenderHost`]。
+//!
+//! 仅实现基线契约（标题/加载/性能页、64 位 `Coord` 世界区块、`TileSet` 纹理数组、
+//! 昼夜天空与距离雾、非阻塞截图队列、`GpuInfo` 与耗时统计）；其余高级视觉特效
+//! 按 #4300 契约走 [`RenderHost`] 默认 no-op 降级并延后到子单 D（#4303）。
+
+use super::{HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats, RenderHost};
+use glam::DVec3;
+use mw_metal::{FogConfig, FrameStats, GpuInfoSnapshot, Renderer, TileSet};
+use mw_scene::{scene::Frame, voxel::ChunkMesh};
+use mw_telemetry::GpuInfo;
+use mw_world::Coord;
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Instant,
+};
+use winit::window::Window;
+
+/// 持有 `mw_metal::Renderer` 的原生 Metal 渲染宿主适配器。
+pub(crate) struct MetalHost {
+    renderer: Renderer,
+    time_of_day: f32,
+    window_size: [u32; 2],
+    last_stats: FrameStats,
+    last_draw_times: HostDrawTimes,
+    tiles_source: Option<u64>,
+    pending_textures: egui::TexturesDelta,
+}
+
+impl MetalHost {
+    /// 打开绑定到原生窗口的 Metal 渲染宿主。
+    pub(crate) fn window(window: Arc<Window>, size: [u32; 2], vsync: bool) -> Result<Self, String> {
+        let safe_size = [size[0].max(1), size[1].max(1)];
+        let renderer = Renderer::window(&*window, safe_size, vsync)?;
+        Ok(Self {
+            renderer,
+            time_of_day: 0.5,
+            window_size: safe_size,
+            last_stats: FrameStats::default(),
+            last_draw_times: HostDrawTimes::default(),
+            tiles_source: None,
+            pending_textures: egui::TexturesDelta::default(),
+        })
+    }
+}
+
+/// 将 `mw_metal::GpuInfoSnapshot` 逐字段转入 `mw_telemetry::GpuInfo`。
+pub(super) fn map_gpu_info(s: GpuInfoSnapshot) -> GpuInfo {
+    GpuInfo {
+        name: s.name,
+        vendor_id: s.vendor_id,
+        device_id: s.device_id,
+        device_type: s.device_type,
+        backend: s.backend,
+        driver: s.driver,
+        driver_info: s.driver_info,
+        limits: s.limits,
+    }
+}
+
+/// 按水平视距（区块）计算默认距离雾起止范围（与 `voxel_view::fit_fog` 基线一致）。
+pub(super) fn fit_fog_range(radius_chunks: i32) -> FogConfig {
+    let reach = radius_chunks.max(1) as f32 * 16.0;
+    FogConfig {
+        start: reach * 0.55,
+        end: reach * 0.9,
+        enabled: true,
+    }
+}
+
+/// 合并暂存的 `egui` 纹理增量，保证旧增量先于新增量应用。
+pub(super) fn merge_textures_delta(
+    pending: &mut egui::TexturesDelta,
+    newer: egui::TexturesDelta,
+) -> egui::TexturesDelta {
+    if pending.is_empty() {
+        return newer;
+    }
+    let mut merged = std::mem::take(pending);
+    merged.append(newer);
+    merged
+}
+
+impl RenderHost for MetalHost {
+    fn backend_name(&self) -> &'static str {
+        "metal"
+    }
+
+    fn resize(&mut self, size: [u32; 2]) {
+        let safe_size = [size[0].max(1), size[1].max(1)];
+        self.window_size = safe_size;
+        self.renderer.resize(safe_size);
+    }
+
+    fn suspend_window(&mut self) {}
+
+    fn resume_window(&mut self, _window: Arc<Window>, size: [u32; 2]) -> Result<(), String> {
+        self.resize(size);
+        Ok(())
+    }
+
+    fn time_of_day(&self) -> f32 {
+        self.time_of_day
+    }
+
+    fn set_time_of_day(&mut self, time: f32) {
+        self.time_of_day = time;
+        self.renderer.set_time_of_day(time);
+    }
+
+    fn fit_fog(&mut self, radius_chunks: i32) {
+        self.renderer.set_fog(fit_fog_range(radius_chunks));
+    }
+
+    fn set_fog_range(&mut self, near: f32, far: f32) {
+        self.renderer.set_fog(FogConfig {
+            start: near,
+            end: far,
+            enabled: true,
+        });
+    }
+
+    fn follow(&mut self, _eye: DVec3) {
+        // `mw_metal::Backend::draw` 每帧自动按 `frame.eye` 更新 64 位相对原点。
+    }
+
+    fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]) {
+        for &key in removed {
+            self.renderer.remove_chunk_mesh(key);
+        }
+        for mesh in meshes {
+            self.renderer.upload_chunk_mesh(mesh);
+        }
+    }
+
+    fn voxels_ready(&self) -> bool {
+        self.tiles_source.is_some()
+    }
+
+    fn wants_world_tiles(&self, source: u64) -> bool {
+        self.tiles_source != Some(source)
+    }
+
+    fn set_world_tiles(
+        &mut self,
+        source: u64,
+        size: u32,
+        layers: Vec<Vec<u8>>,
+    ) -> Result<(), String> {
+        let tiles = TileSet::new(size, layers);
+        self.renderer.set_tiles(&tiles)?;
+        self.tiles_source = Some(source);
+        Ok(())
+    }
+
+    fn apply_egui_textures(&mut self, delta: egui::TexturesDelta) {
+        if !delta.is_empty() {
+            self.pending_textures.append(delta);
+        }
+    }
+
+    fn flush(&mut self) {}
+
+    fn draw(
+        &mut self,
+        frame: &Frame<'_>,
+        ctx: &egui::Context,
+        mut full: egui::FullOutput,
+        screenshot: Option<&Path>,
+    ) -> Result<(), String> {
+        let started = Instant::now();
+        full.textures_delta = merge_textures_delta(&mut self.pending_textures, full.textures_delta);
+        if let Some(path) = screenshot {
+            self.renderer.request_screenshot(path.to_path_buf());
+        }
+        let stats = self.renderer.draw(frame, ctx, full, None)?;
+        let elapsed_ms = started.elapsed().as_secs_f32() * 1000.0;
+        self.last_stats = stats;
+        self.last_draw_times = HostDrawTimes {
+            submit: elapsed_ms,
+            ..HostDrawTimes::default()
+        };
+        Ok(())
+    }
+
+    fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)> {
+        self.renderer
+            .take_shot_outcomes()
+            .into_iter()
+            .map(|out| (out.path, out.result))
+            .collect()
+    }
+
+    fn gpu_info(&self) -> GpuInfo {
+        map_gpu_info(self.renderer.report().to_gpu_info())
+    }
+
+    fn gpu_ms(&self) -> Option<f32> {
+        self.last_stats.gpu_ms
+    }
+
+    fn gpu_passes(&self) -> Vec<HostPassTime> {
+        Vec::new()
+    }
+
+    fn draw_times(&self) -> HostDrawTimes {
+        self.last_draw_times
+    }
+
+    fn voxel_stats(&self) -> Option<HostVoxelStats> {
+        if self.tiles_source.is_none() && self.last_stats.world_chunks_drawn == 0 {
+            return None;
+        }
+        let drawn = self.last_stats.world_chunks_drawn as usize;
+        Some(HostVoxelStats {
+            visible_chunks: self.renderer.world_chunk_count(),
+            drawn_chunks: drawn,
+            truncated_chunks: 0,
+            draw_calls: drawn,
+            arena_pages: self.renderer.tile_count().div_ceil(2048),
+            arena_vertices: self.last_stats.voxel_triangles.saturating_mul(3),
+            shadow_redraws: 0,
+        })
+    }
+
+    fn set_vsync(&mut self, on: bool) -> String {
+        self.renderer.set_vsync(on);
+        if on {
+            "metal-vsync".into()
+        } else {
+            "metal-immediate".into()
+        }
+    }
+
+    fn render_size(&self) -> ([u32; 2], Option<&str>) {
+        (self.renderer.render_size(), None)
+    }
+
+    fn window_pixels(&self) -> u64 {
+        u64::from(self.window_size[0]) * u64::from(self.window_size[1])
+    }
+
+    fn capabilities(&self) -> HostCapabilities {
+        HostCapabilities::baseline()
+    }
+}

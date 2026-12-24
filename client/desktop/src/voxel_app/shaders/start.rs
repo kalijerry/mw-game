@@ -2,6 +2,7 @@
 //! 窗口线程照常收消息、画加载页；建完再回窗口线程装上。
 
 use super::{held, named, report, settle, steps, tier, Shaders};
+use crate::block_colors::BlockColors;
 use crate::render_host::RenderHost;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Renderer};
@@ -9,10 +10,32 @@ use mw_play::VoxelGame;
 use mw_ui::settings::ShaderTier;
 use std::thread::JoinHandle;
 
+struct TilesPrepared {
+    source: u64,
+    size: u32,
+    layers: Vec<Vec<u8>>,
+    colors: BlockColors,
+    log: Vec<String>,
+}
+
+enum BuildTask {
+    Wgpu(JoinHandle<Result<view::Prepared, String>>),
+    Tiles(JoinHandle<Result<TilesPrepared, String>>),
+}
+
+impl BuildTask {
+    fn is_finished(&self) -> bool {
+        match self {
+            Self::Wgpu(h) => h.is_finished(),
+            Self::Tiles(h) => h.is_finished(),
+        }
+    }
+}
+
 /// 正在另一条线程上建的渲染器。丢掉它就是不要结果了，线程自己跑完。
 pub(in crate::voxel_app) struct Starting {
-    /// `None` 是沿用上一个世界的渲染器，没有要建的。
-    thread: Option<JoinHandle<Result<view::Prepared, String>>>,
+    /// `None` 是沿用上一个世界的渲染器或贴图，没有要建的。
+    task: Option<BuildTask>,
     setting: ShaderTier,
     forced: bool,
     want: Tier,
@@ -27,29 +50,47 @@ impl Shaders {
         forced: Tier,
         setting: ShaderTier,
     ) -> Result<Starting, String> {
-        let caps = gpu.capabilities();
-        let Some(gpu) = caps.shader_tiers.then(|| gpu.as_wgpu_mut()).flatten() else {
-            return Ok(Starting {
-                thread: None,
-                setting,
-                forced: forced != Tier::Baseline,
-                want: Tier::Baseline,
-                asked: if forced == Tier::Baseline {
-                    tier(setting)
-                } else {
-                    forced
-                },
-            });
-        };
-        let mut want = if forced == Tier::Baseline {
+        let asked = if forced == Tier::Baseline {
             tier(setting)
         } else {
             forced
         };
-        let asked = want;
+        let caps = gpu.capabilities();
+        let Some(wgpu) = caps.shader_tiers.then(|| gpu.as_wgpu_mut()).flatten() else {
+            let (blocks, names) = (game.tile_blocks(), game.tile_names());
+            let source = view::source(&blocks, &names);
+            let task = if gpu.wants_world_tiles(source) {
+                let thread = std::thread::Builder::new()
+                    .name("load-tiles".into())
+                    .spawn(move || -> Result<TilesPrepared, String> {
+                        let size = crate::voxel_pack::chosen_size();
+                        let (set, log) = crate::voxel_pack::tiles_at(size, &blocks, &names);
+                        let colors = BlockColors::from_tiles(&blocks, &set);
+                        Ok(TilesPrepared {
+                            source,
+                            size: set.size,
+                            layers: set.layers,
+                            colors,
+                            log,
+                        })
+                    })
+                    .map_err(|e| e.to_string())?;
+                Some(BuildTask::Tiles(thread))
+            } else {
+                None
+            };
+            return Ok(Starting {
+                task,
+                setting,
+                forced: forced != Tier::Baseline,
+                want: Tier::Baseline,
+                asked,
+            });
+        };
+        let mut want = asked;
         // 先看显存再建，建到一半才发现不够就来不及退了。
         let room = match want {
-            tier if tier.layered() => gpu.room_for_layered(tier),
+            tier if tier.layered() => wgpu.room_for_layered(tier),
             _ => Ok(()),
         };
         if let Err(e) = room {
@@ -57,18 +98,18 @@ impl Shaders {
             want = Tier::Baseline;
         }
         let (blocks, names) = (game.tile_blocks(), game.tile_names());
-        let thread = if gpu.reuse_voxels(view::source(&blocks, &names)) {
+        let task = if wgpu.reuse_voxels(view::source(&blocks, &names)) {
             None
         } else {
-            let builder = gpu.voxel_builder();
+            let builder = wgpu.voxel_builder();
             let thread = std::thread::Builder::new()
                 .name("load-voxels".into())
                 .spawn(move || view::prepare(&builder, &blocks, &names, want))
                 .map_err(|e| e.to_string())?;
-            Some(thread)
+            Some(BuildTask::Wgpu(thread))
         };
         Ok(Starting {
-            thread,
+            task,
             setting,
             forced: forced != Tier::Baseline,
             want,
@@ -90,7 +131,7 @@ impl Shaders {
 impl Starting {
     /// 建完了没有。建完后 [`finish`](Self::finish) 不会再等。
     pub(in crate::voxel_app) fn ready(&self) -> bool {
-        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
+        self.task.as_ref().is_none_or(BuildTask::is_finished)
     }
 
     /// 在窗口线程上装好建出来的渲染器。
@@ -99,7 +140,17 @@ impl Starting {
         gpu: &mut dyn RenderHost,
         game: &VoxelGame,
     ) -> Result<Shaders, String> {
-        let Some(gpu) = gpu.as_wgpu_mut() else {
+        let Some(wgpu) = gpu.as_wgpu_mut() else {
+            if let Some(BuildTask::Tiles(thread)) = self.task {
+                let made = thread
+                    .join()
+                    .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
+                for line in made.log {
+                    eprintln!("{line}");
+                }
+                crate::block_colors::publish(made.colors);
+                gpu.set_world_tiles(made.source, made.size, made.layers)?;
+            }
             let settled = (self.asked != Tier::Baseline).then_some(ShaderTier::Basic);
             return Ok(Shaders {
                 setting: self.setting,
@@ -112,38 +163,38 @@ impl Starting {
                 unavailable: false,
             });
         };
-        match self.thread {
-            Some(thread) => {
+        match self.task {
+            Some(BuildTask::Wgpu(thread)) => {
                 let made = thread
                     .join()
                     .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
-                for line in view::install(gpu, made)? {
+                for line in view::install(wgpu, made)? {
                     eprintln!("{line}");
                 }
             }
             // 沿用的渲染器停在上次那一档。
-            None => {
-                if gpu.voxels().is_some_and(|(v, _)| v.tier() != self.want) {
-                    if let Err(e) = view::set_shaders(gpu, self.want) {
+            None | Some(BuildTask::Tiles(_)) => {
+                if wgpu.voxels().is_some_and(|(v, _)| v.tier() != self.want) {
+                    if let Err(e) = view::set_shaders(wgpu, self.want) {
                         report(&e);
                     }
                 }
             }
         }
-        if let Some(e) = gpu.voxels().and_then(|(v, _)| v.fallback()) {
+        if let Some(e) = wgpu.voxels().and_then(|(v, _)| v.fallback()) {
             report(e);
         }
-        crate::top_effects::reset(gpu);
+        crate::top_effects::reset(wgpu);
         #[cfg(feature = "lab")]
-        crate::lab::apply(gpu, game);
+        crate::lab::apply(wgpu, game);
         #[cfg(not(feature = "lab"))]
         let _ = game;
-        let mut got = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
+        let mut got = wgpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
         // 渲染器自己只会退到最低档，这里从想用的下一档开始再试。
         if got != self.want {
             let next = steps(named(self.want)).get(1).copied();
             if let Some(next) = next {
-                got = tier(settle(gpu, next, Renderer::room_for_layered));
+                got = tier(settle(wgpu, next, Renderer::room_for_layered));
             }
         }
         let settled = (got != self.asked).then(|| named(got));
@@ -151,7 +202,7 @@ impl Starting {
             setting: self.setting,
             forced: self.forced,
             settled,
-            roomy: held(gpu),
+            roomy: held(wgpu),
             auto: Default::default(),
             warned: false,
             refusal_shown: None,

@@ -19,9 +19,14 @@ struct ChunkPush {
 }
 
 @group(0) @binding(0) var<uniform> u: SceneUniforms;
-@group(0) @binding(1) var tiles: texture_2d_array<f32>;
+@group(0) @binding(1) var tiles0: texture_2d_array<f32>;
 @group(0) @binding(2) var tile_sampler: sampler;
 @group(0) @binding(3) var<uniform> chunk: ChunkPush;
+@group(0) @binding(4) var tiles1: texture_2d_array<f32>;
+@group(0) @binding(5) var tiles2: texture_2d_array<f32>;
+@group(0) @binding(6) var tiles3: texture_2d_array<f32>;
+
+const TILE_PAGE: u32 = 2048u;
 
 struct WorldIn {
     @location(0) position: vec3<f32>,
@@ -114,9 +119,23 @@ fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
 }
 
 fn sample_tile(uv: vec2<f32>, idx: u32) -> vec4<f32> {
-    let layers = max(textureNumLayers(tiles), 1u);
-    let safe_idx = min(idx, layers - 1u);
-    return textureSample(tiles, tile_sampler, uv, i32(safe_idx));
+    let dx = dpdx(uv);
+    let dy = dpdy(uv);
+    let page = idx / TILE_PAGE;
+    let slice = idx % TILE_PAGE;
+    if page == 0u {
+        let safe = min(slice, max(textureNumLayers(tiles0), 1u) - 1u);
+        return textureSampleGrad(tiles0, tile_sampler, uv, i32(safe), dx, dy);
+    } else if page == 1u {
+        let safe = min(slice, max(textureNumLayers(tiles1), 1u) - 1u);
+        return textureSampleGrad(tiles1, tile_sampler, uv, i32(safe), dx, dy);
+    } else if page == 2u {
+        let safe = min(slice, max(textureNumLayers(tiles2), 1u) - 1u);
+        return textureSampleGrad(tiles2, tile_sampler, uv, i32(safe), dx, dy);
+    } else {
+        let safe = min(slice, max(textureNumLayers(tiles3), 1u) - 1u);
+        return textureSampleGrad(tiles3, tile_sampler, uv, i32(safe), dx, dy);
+    }
 }
 
 @fragment

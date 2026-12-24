@@ -23,7 +23,7 @@ use crate::mesh_convert::{convert_raw_part, convert_scene_part, RawWorldVertex, 
 use crate::origin::{Coord, RenderOrigin};
 use crate::scene::build_mrt_pipeline;
 use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, WORLD_VOXEL_WGSL};
-use crate::tiles::{TileArray, TileSet};
+use crate::tiles::{TileArray, TileSet, TILE_PAGES};
 
 struct WorldChunkGpu {
     revision: u64,
@@ -64,6 +64,21 @@ impl WorldVoxelStore {
                 group: 0,
                 binding: 3,
                 slot: BindingSlot::Buffer(2),
+            },
+            ResourceMapEntry {
+                group: 0,
+                binding: 4,
+                slot: BindingSlot::Texture(1),
+            },
+            ResourceMapEntry {
+                group: 0,
+                binding: 5,
+                slot: BindingSlot::Texture(2),
+            },
+            ResourceMapEntry {
+                group: 0,
+                binding: 6,
+                slot: BindingSlot::Texture(3),
             },
         ];
         let lib = compile_library(&device.raw, WORLD_VOXEL_WGSL, &bindings)?;
@@ -178,9 +193,11 @@ impl WorldVoxelStore {
         } else {
             MTLTriangleFillMode::Fill
         });
-        // SAFETY: 纹理与采样器归属当前设备，匹配着色器绑定槽位 0。
+        // SAFETY: 纹理页与采样器归属当前设备，匹配着色器绑定槽位 0..4。
         unsafe {
-            encoder.setFragmentTexture_atIndex(Some(&self.tiles.texture), 0);
+            for page in 0..TILE_PAGES {
+                encoder.setFragmentTexture_atIndex(Some(self.tiles.page(page)), page);
+            }
             encoder.setFragmentSamplerState_atIndex(Some(&self.tiles.sampler), 0);
         }
 

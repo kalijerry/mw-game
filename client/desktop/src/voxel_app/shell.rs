@@ -1,15 +1,17 @@
 //! 窗口外壳：创建窗口和渲染器，在标题界面与游戏局之间切换。
 
+mod open;
+
 pub use super::seed::{fresh_seed, seed_from_input};
 use super::{
     backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
     title::TitleScene, Play,
 };
-use crate::render_host::{open_wgpu, RenderHost};
+use crate::metal_backend::RenderBackend;
+use crate::render_host::RenderHost;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
     application::ApplicationHandler,
-    dpi::LogicalSize,
     event::{DeviceEvent, DeviceId, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop},
     window::{Window, WindowId},
@@ -44,51 +46,6 @@ impl Shell {
         crate::sfx::Sfx,
     ) {
         (self.window, self.gui, self.gpu, self.pacer, self.sfx)
-    }
-
-    pub(crate) fn open_sized(
-        events: &ActiveEventLoop,
-        compat: bool,
-        size: [f64; 2],
-    ) -> Result<Self, String> {
-        let attrs = Window::default_attributes()
-            .with_title(format!("mw-game {}", crate::build_tag()))
-            .with_inner_size(LogicalSize::new(size[0], size[1]))
-            .with_min_inner_size(LogicalSize::new(960., 600.));
-        let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
-        let dark = window.theme() == Some(winit::window::Theme::Dark);
-        crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
-        let settings = crate::storage::load_settings().0;
-        let method = super::shaders::method(&settings);
-        let gpu = open_wgpu(window.clone(), window.inner_size().into(), compat, method)?;
-        crate::probe::attach_gpu(&*gpu);
-        let ctx = egui::Context::default();
-        let skin = crate::storage::init_gui(&ctx);
-        let gui = egui_winit::State::new(
-            ctx,
-            egui::ViewportId::ROOT,
-            &window,
-            Some(window.scale_factor() as f32),
-            window.theme(),
-            None,
-        );
-        let mut sfx = crate::sfx::Sfx::open_with_device(
-            crate::voxel_pack::pack_dir(),
-            settings.output_device.as_deref(),
-        );
-        sfx.apply_settings(&settings);
-        sfx.set_focused(window.has_focus());
-        window.request_redraw();
-        let pacer = Pacer::new();
-        Ok(Self {
-            window,
-            gui,
-            gpu,
-            pacer,
-            sfx,
-            skin,
-            backdrop: None,
-        })
     }
 }
 
@@ -126,6 +83,7 @@ pub(super) struct App {
     pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
+    backend: RenderBackend,
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
@@ -177,7 +135,9 @@ impl App {
 impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.scene.is_none() {
-            match Shell::open_sized(events, self.compat, [1280., 800.]).and_then(TitleScene::new) {
+            match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)
+                .and_then(TitleScene::new)
+            {
                 Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
                 Err(e) => self.fail(events, e),
             }
@@ -257,10 +217,20 @@ pub fn run(
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
 ) -> Result<(), String> {
+    run_with_backend(windows, compat, tier, RenderBackend::Wgpu)
+}
+
+pub(crate) fn run_with_backend(
+    windows: EventLoop<()>,
+    compat: bool,
+    tier: mw_graphics::voxel::pack::Tier,
+    backend: RenderBackend,
+) -> Result<(), String> {
     let mut app = App {
         scene: None,
         error: None,
         compat,
+        backend,
         tier,
         asleep: false,
         agent: Default::default(),

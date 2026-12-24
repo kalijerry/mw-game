@@ -210,3 +210,48 @@ fn wgpu_host_type_mappings_preserve_fields() {
     assert_eq!(mapped_stats.truncated_chunks, 20);
     assert_eq!(mapped_stats.shadow_redraws, 7);
 }
+
+#[test]
+fn world_tiles_default_hooks_are_safe_noops() {
+    let mut host = StubHost::default();
+    assert!(!host.wants_world_tiles(42));
+    assert!(host.set_world_tiles(42, 16, Vec::new()).is_ok());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn metal_host_helpers_map_gpu_info_fog_and_texture_deltas() {
+    use super::metal_host::{fit_fog_range, map_gpu_info, merge_textures_delta};
+
+    let snap = mw_metal::GpuInfoSnapshot {
+        name: "Apple M5 Max".into(),
+        vendor_id: mw_metal::APPLE_VENDOR_ID,
+        device_id: 0,
+        device_type: "integrated".into(),
+        backend: "metal".into(),
+        driver: "Metal4".into(),
+        driver_info: "Apple10".into(),
+        limits: vec![("metalfx_temporal".into(), "true".into())],
+    };
+    let info = map_gpu_info(snap);
+    assert_eq!(info.backend, "metal");
+    assert_eq!(info.vendor_id, mw_metal::APPLE_VENDOR_ID);
+    assert_eq!(info.name, "Apple M5 Max");
+    assert_eq!(info.limits.len(), 1);
+
+    let fog = fit_fog_range(10);
+    assert!(fog.enabled);
+    assert!((fog.start - 88.0).abs() < 1e-4);
+    assert!((fog.end - 144.0).abs() < 1e-4);
+
+    let mut pending = egui::TexturesDelta::default();
+    pending.free.push(egui::TextureId::Managed(1));
+    let mut newer = egui::TexturesDelta::default();
+    newer.free.push(egui::TextureId::Managed(2));
+    let merged = merge_textures_delta(&mut pending, newer);
+    assert!(pending.is_empty());
+    assert_eq!(
+        merged.free,
+        vec![egui::TextureId::Managed(1), egui::TextureId::Managed(2)]
+    );
+}
