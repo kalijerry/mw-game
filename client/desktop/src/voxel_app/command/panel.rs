@@ -51,6 +51,15 @@ fn show_skinned_surface<R>(
 }
 
 /// 可选快照快捷绘制入口。
+/// 左下角工程队卡的 Area ID。
+pub(in crate::voxel_app) const CREW_CARD_ID: &str = "command_crew_card";
+
+/// 工程队卡上一帧的顶边（只读）；卡片还没画过时为 None。
+pub(in crate::voxel_app) fn crew_card_top(ctx: &egui::Context) -> Option<f32> {
+    ctx.memory(|m| m.area_rect(egui::Id::new(CREW_CARD_ID)))
+        .map(|r| r.top())
+}
+
 pub(in crate::voxel_app) fn draw_opt(
     ctx: &egui::Context,
     look: Look,
@@ -176,7 +185,7 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
         });
 
     // 侧边精简工程队状态卡（接入 `panel_hud` 像素底板）
-    egui::Area::new(egui::Id::new("command_crew_card"))
+    egui::Area::new(egui::Id::new(CREW_CARD_ID))
         .anchor(egui::Align2::LEFT_BOTTOM, [14.0, -78.0])
         .interactable(false)
         .show(ctx, |ui| {
