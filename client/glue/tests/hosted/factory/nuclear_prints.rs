@@ -29,6 +29,8 @@ fn open() -> High {
         ..view()
     };
     let mut b = Stepper::open(&dir, cfg).unwrap();
+    // 高处的区块要走几拍才载入，没载入时 `/setblock` 会被拒。
+    b.beats(40).unwrap();
     b.set([0, UP - 1, -3], "base:stone").unwrap();
     let p = b.at(0, UP, -3);
     let line = format!("/tp {} {} {}", p.x as f64 + 0.5, p.y, p.z as f64 + 0.5);
