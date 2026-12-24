@@ -6,6 +6,7 @@ mod armor;
 mod arrive;
 mod budget;
 mod fall;
+mod frame_drift;
 mod held;
 mod lift;
 mod logout;
@@ -274,6 +275,8 @@ mod tests_fall;
 mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
+#[cfg(test)]
+mod tests_frame_drift;
 #[cfg(all(test, feature = "combat"))]
 mod tests_knockback;
 #[cfg(test)]

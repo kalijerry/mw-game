@@ -3,6 +3,7 @@
 //! 客户端报格子坐标，主世界坐标由服务端按结构此刻的姿态算出，所以结构带着人走不占速度预算。
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
+use super::frame_drift;
 use super::motion::{
     chunk, clear_with_height, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT,
 };
@@ -56,7 +57,10 @@ impl AuthorityState {
     pub(in crate::authority) fn let_go_adrift(&mut self) {
         let ms = self.world.now_ms();
         let adrift = |(&id, e): (&PlayerId, &Entry)| {
-            let a = e.pose.aboard.filter(|_| self.live(id, e))?;
+            let a = e
+                .pose
+                .aboard
+                .filter(|_| self.live(id, e) && self.dims.current(id).dim == self.cur_dim)?;
             let deck = self.decks.at(a.space, ms);
             let still = deck.is_some_and(|d| held(self, &d, &a));
             (!still).then(|| (id, self.pose_now(id, e).feet))
@@ -153,7 +157,13 @@ pub(super) fn step(
             if !(fits && open) {
                 return None;
             }
-            let (mode, vel) = physics::infer_motion(false, free_float, way, [0.0; 3], dt);
+            let src = from
+                .as_ref()
+                .map(|(a, f)| (&f.placed, height_at_local(a, from_eye_h)));
+            let dst = to.as_ref().map(|(_, d)| &d.placed);
+            let prev = (prev_vel, prev_mode);
+            let (mode, vel) =
+                frame_drift::switch_motion(src, dst, new_eye, prev, (free_float, way, dt));
             (budget, vel, mode)
         }
     };
@@ -187,7 +197,8 @@ fn walk(
     // 弯曲的格子各处疏密不同，取两端里较长的真实长度。
     let paces = [start, end].map(|p| grid.pace(p, [1.0; 3]));
     let way = std::array::from_fn(|i| ((end[i] - start[i]) / paces[0][i].min(paces[1][i])) as f32);
-    let passive = physics::passive_drift(sample, a.feet, prev_vel, prev_mode, dt);
+    let passive =
+        frame_drift::passive_drift_placed(&deck.placed, sample, a.feet, prev_vel, prev_mode, dt);
     let budget = physics::consume_with_passive(budget, ms, way, passive, creative)?;
     // 从座位下到旁边的甲板要绕过椅子，不走直线，只查落点。
     let down =
@@ -263,6 +274,12 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
             })
         })
     })
+}
+
+/// 脚底往上 `up` 格处在空间内的局部位置。
+fn height_at_local(a: &Aboard, up: f64) -> Point {
+    let [x, y, z] = wide(a.feet);
+    [x, y + up, z]
 }
 
 /// 脚底往上 `up` 格处在主世界的位置。

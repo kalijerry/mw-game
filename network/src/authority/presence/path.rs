@@ -187,10 +187,10 @@ impl AuthorityState {
         when: (u64, bool),
         claimed: Option<&MotionState>,
     ) -> std::result::Result<Accepted, RejectReason> {
-        // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
-            let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(id, ticket, from, step.pose, when, claimed)
+            let p = &st.presence.0[&id];
+            let m = super::frame_drift::path_mode(p, step);
+            st.judge(id, ticket, (p, m), step.pose, when, claimed)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);
