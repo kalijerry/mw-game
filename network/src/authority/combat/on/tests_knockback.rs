@@ -86,6 +86,7 @@ pub(super) fn make_authority() -> (
     let me = PlayerId(42);
     host.player_struck(0, me.0);
     st.combat = Some(CombatServer {
+        trail: Default::default(),
         host,
         last_ms: 0,
         hits: VecDeque::new(),

@@ -70,7 +70,7 @@ pub(super) fn run(
         Cheat::Spawn => {
             let at = super::spawn::find_spawn(st, ticket)?;
             let feet = [at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5];
-            teleport(st, player, ticket, feet, &done)
+            teleport(st, player, feet, &done)
         }
         Cheat::SetHome => {
             set_home(st, player)?;
@@ -79,7 +79,7 @@ pub(super) fn run(
         Cheat::Home => {
             let [x, y, z] = home(st, player).context("no home yet, use /sethome")?;
             let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
-            teleport(st, player, ticket, feet, &done)
+            teleport(st, player, feet, &done)
         }
         Cheat::Cheats(want) => {
             let (host, on) = st.grants.host().context("only the host can use /cheats")?;
@@ -127,21 +127,6 @@ pub(super) fn run(
     }
 }
 
-/// `/tp <路标名>`。
-pub(super) fn to_waypoint(
-    st: &mut AuthorityState,
-    player: PlayerId,
-    ticket: &[u8; 32],
-    name: &str,
-) -> Result<ServerCommandReceipt> {
-    let dim = st.dims.current(player).dim.as_str().to_owned();
-    let w = st.waypoints.as_ref().context("waypoints are not enabled")?;
-    let [x, y, z] = w.named(player.0, &dim, name).context("no such waypoint")?;
-    let feet = [x as f64 + 0.5, y as f64, z as f64 + 0.5];
-    super::presence::arrive(st, player, ticket, feet)?;
-    Ok(message(format!("teleported to {name}")))
-}
-
 fn message(text: String) -> ServerCommandReceipt {
     ServerCommandReceipt {
         outcome: ServerCommandOutcome::Applied,
@@ -162,11 +147,10 @@ fn feet(st: &AuthorityState, player: PlayerId) -> Result<[f64; 3]> {
 fn teleport(
     st: &mut AuthorityState,
     player: PlayerId,
-    ticket: &[u8; 32],
     feet: [f64; 3],
     done: &Done,
 ) -> Result<ServerCommandReceipt> {
-    super::presence::arrive(st, player, ticket, feet)?;
+    super::presence::arrive(st, player, feet)?;
     Ok(reply(done))
 }
 

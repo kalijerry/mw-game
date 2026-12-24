@@ -90,7 +90,7 @@ impl HudPalette {
 
 /// 统一 E1 轻盈透视层面板：`surface.hud` 底、`R1` 微圆角、`border.default` 外框、
 /// 左上 1px `border.highlight` 细受光边，以及可选左侧功能色强调条。
-pub(super) fn paint_hud_panel(
+pub(crate) fn paint_hud_panel(
     p: &Painter,
     outer: Rect,
     pal: &HudPalette,

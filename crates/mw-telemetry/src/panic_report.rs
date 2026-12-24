@@ -26,6 +26,17 @@ pub fn format_panic_location(info: &PanicHookInfo<'_>) -> Option<String> {
         .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
 }
 
+/// 设为 `1` 时宿主启动后故意崩溃一次，用来确认这一版的崩溃报告能还原到源码行。
+pub const CRASH_TEST_ENV: &str = "MW_CRASH_TEST";
+
+/// 宿主装好崩溃钩子后调用；[`CRASH_TEST_ENV`] 没打开时什么也不做。
+#[inline(never)]
+pub fn crash_test_if_requested() {
+    if std::env::var(CRASH_TEST_ENV).is_ok_and(|v| v == "1") {
+        panic!("符号自检：按 MW_CRASH_TEST 的要求故意崩溃");
+    }
+}
+
 /// 返回当前 Unix 秒级时间戳，用于崩溃报告文件名。
 pub fn default_crash_stamp() -> u64 {
     SystemTime::now()

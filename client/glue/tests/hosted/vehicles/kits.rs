@@ -23,7 +23,7 @@ fn place(b: &Stepper) -> [f64; 3] {
 }
 
 /// 站到场上唯一那一辆的驾驶座旁边，对准它右键坐上去。
-fn board(b: &mut Stepper) {
+pub(super) fn board(b: &mut Stepper) {
     let key = b.game.vehicles()[0];
     let near = |b: &Stepper, at| b.game.deck_point(key.0, at).unwrap().as_vec3();
     let [x, y, z] = near(b, [1.5, 0.05, 0.5]).to_array();

@@ -155,6 +155,13 @@ impl AuthorityState {
         self.live(id, entry).then(|| self.pose_now(id, entry).feet)
     }
 
+    /// 在场的玩家，刚入场还没走过一步的也算，按编号升序。
+    pub(super) fn joined_ids(&self) -> Vec<PlayerId> {
+        let all = self.presence.0.iter();
+        all.filter_map(|(&id, e)| self.live(id, e).then_some(id))
+            .collect()
+    }
+
     /// 仅使用通过服务端校验且活跃租约上的相对速度。
     pub(super) fn player_rel_vel(&self, id: PlayerId) -> [f32; 3] {
         self.presence

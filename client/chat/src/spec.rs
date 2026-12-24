@@ -20,14 +20,14 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "gamemode",
         aliases: &["gm"],
-        usage: "/gamemode <survival|creative>",
+        usage: "/gamemode <survival|creative> [player]",
         help: "chat.cmd.gamemode.help",
         privileged: true,
     },
     Spec {
         name: "tp",
         aliases: &["teleport"],
-        usage: "/tp [@s] <x> <y> <z> | spawn | home | <waypoint>",
+        usage: "/tp [player] <x> <y> <z> | <player> | spawn | home | <waypoint>",
         help: "chat.cmd.tp.help",
         privileged: true,
     },
@@ -69,7 +69,7 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "give",
         aliases: &[],
-        usage: "/give [@s] <item> [count]",
+        usage: "/give [player] <item> [count]",
         help: "chat.cmd.give.help",
         privileged: true,
     },
@@ -83,7 +83,7 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "clear",
         aliases: &[],
-        usage: "/clear",
+        usage: "/clear [player]",
         help: "chat.cmd.clear.help",
         privileged: true,
     },
@@ -181,14 +181,14 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "kill",
         aliases: &[],
-        usage: "/kill",
+        usage: "/kill [player]",
         help: "chat.cmd.kill.help",
         privileged: true,
     },
     Spec {
         name: "heal",
         aliases: &[],
-        usage: "/heal [amount]",
+        usage: "/heal [player] [amount]",
         help: "chat.cmd.heal.help",
         privileged: true,
     },
@@ -223,7 +223,7 @@ pub const SPECS: &[Spec] = &[
     Spec {
         name: "spawnpoint",
         aliases: &["setspawn"],
-        usage: "/spawnpoint",
+        usage: "/spawnpoint [player]",
         help: "chat.cmd.spawnpoint.help",
         privileged: true,
     },

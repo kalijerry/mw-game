@@ -51,12 +51,6 @@ impl VoxelRenderer {
         self.armor_overlay.indices.extend_from_slice(&ov.indices);
     }
 
-    /// 返回当前帧待绘制的装甲叠加层索引数量（空列表时为 `0`）。
-    #[must_use]
-    pub fn armor_overlay_index_count(&self) -> usize {
-        self.armor_overlay.indices.len()
-    }
-
     /// 备好装甲叠加层管线与顶点缓冲；空列表时直接早退，零 GPU 资源分配或写入。
     pub(crate) fn prepare_armor_overlay(&mut self, device: &Device, output: Output) {
         if self.armor_overlay.indices.is_empty() {

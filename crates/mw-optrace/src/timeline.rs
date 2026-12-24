@@ -40,6 +40,7 @@ fn result_name(outcome: Outcome) -> &'static str {
         Outcome::NotExecuted => "refused",
         Outcome::NotSent => "not_sent",
         Outcome::Unknown => "unknown",
+        Outcome::Superseded => "superseded",
     }
 }
 
@@ -101,7 +102,10 @@ fn op_line(o: &OpSummary, ev: u64, see: Option<u64>) -> Line {
 }
 
 fn failed(o: &OpSummary) -> bool {
-    !matches!(o.outcome, Outcome::None | Outcome::Applied)
+    !matches!(
+        o.outcome,
+        Outcome::None | Outcome::Applied | Outcome::Superseded
+    )
 }
 
 /// 照 `query` 写一份操作报告。文件头里除起点和时长外由调用方给。

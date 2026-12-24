@@ -51,7 +51,7 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
+        for script in ["native.sh", "symbols.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -112,6 +112,14 @@ class NativeRelease(unittest.TestCase):
         formal, rolling = (self.root / "commands").read_text().splitlines()
         self.assertTrue(rolling.endswith("-p mw-desktop --features trace"))
         self.assertTrue(formal.endswith("-p mw-desktop"))
+
+    def test_symbols_are_split_from_the_shipped_binary(self):
+        self.env["MW_SYMBOLS"] = str(self.root / "symbols")
+        self.script("bin/objcopy", 'if [[ "$1" == --only-keep-debug ]]; then cp "$2" "$3"; else echo stripped >> "$2"; fi')
+        self.execute("native", "server")
+        self.assertTrue((self.root / "symbols/mw-network.debug").is_file())
+        self.assertNotIn("stripped", (self.root / "symbols/mw-network.debug").read_text().splitlines())
+        self.assertIn("stripped", (self.root / "network/target/release/mw-network").read_text().splitlines())
 
     def test_crash_aborts_before_exporting_executable(self):
         self.env["CRASH"] = "1"

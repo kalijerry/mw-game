@@ -82,11 +82,6 @@ impl RecipeWindow {
         self.history.can_go_forward()
     }
 
-    /// 返回 `(后退步数, 前进步数)`。
-    pub fn history_depths(&self) -> (usize, usize) {
-        self.history.depths()
-    }
-
     /// 查一个新目标；原来的记进历史并截断前进分支。
     pub fn open(&mut self, target: Target) {
         if self.target() == Some(&target) {

@@ -19,7 +19,6 @@ fn command_specs_and_errors_localize_for_zh_cn_and_en_us() {
             assert!(!s.help_text().starts_with("chat.cmd."));
         }
         assert!(parse("/nonsense").unwrap_err().contains("未知命令"));
-        assert!(parse("/tp @a 0 0 0").unwrap_err().contains("@s（本人）"));
         assert!(parse("/give stone 0").unwrap_err().contains("数量要在"));
     });
 
@@ -30,9 +29,6 @@ fn command_specs_and_errors_localize_for_zh_cn_and_en_us() {
             assert!(!s.help_text().starts_with("chat.cmd."));
         }
         assert!(parse("/nonsense").unwrap_err().contains("Unknown command"));
-        assert!(parse("/tp @a 0 0 0")
-            .unwrap_err()
-            .contains("Only @s (self) selector"));
         assert!(parse("/give stone 0")
             .unwrap_err()
             .contains("Count must be between"));
