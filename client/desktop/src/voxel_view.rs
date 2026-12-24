@@ -6,7 +6,7 @@ mod enable;
 mod fit;
 #[cfg(feature = "factory")]
 pub use breach::{gap_cubes, set_breach};
-pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
+pub use crack::{build_cracks, clear_crack, local_dig, set_crack, set_cracks};
 pub use enable::{enable, install, prepare, source, Prepared};
 
 use glam::DVec3;

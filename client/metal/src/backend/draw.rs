@@ -55,9 +55,28 @@ impl Backend {
             let (chunks_drawn, legacy_tris) =
                 self.voxels
                     .encode(&encoder, self.scene.depth_write_state(), self.wireframe);
-            let (world_chunks_drawn, opaque_tris, translucent_tris) =
-                self.world_voxels
-                    .encode(&encoder, self.origin, frame.eye, self.wireframe);
+            let (world_chunks_drawn, opaque_tris, translucent_tris) = self.world_voxels.encode(
+                &encoder,
+                self.origin,
+                frame.eye,
+                self.hand_lamp,
+                self.wireframe,
+            );
+            self.attached.encode(
+                &self.device.raw,
+                &encoder,
+                self.world_voxels.tiles(),
+                self.origin,
+                self.wireframe,
+            );
+            self.cracks.encode(&self.device.raw, &encoder, self.origin);
+            self.fx.encode(
+                &self.device.raw,
+                &encoder,
+                self.world_voxels.tiles(),
+                self.origin,
+                frame.eye,
+            );
             encoder.endEncoding();
 
             // 阶段 2：单命令缓冲原生 MetalFX 超分（Temporal 或 Spatial）。
@@ -84,6 +103,15 @@ impl Backend {
             // 阶段 4：解析到最终 BGRA8Unorm 目标（CAMetalDrawable 或离屏纹理）。
             self.scene
                 .encode_blit(&cmd, display_src, &acquired.texture, output_size)?;
+
+            // 阶段 4.5：第一人称手部与手持模型（独立深度，位于超分解析之后、HUD 之前）。
+            self.hand.encode(
+                &self.device.raw,
+                &cmd,
+                &acquired.texture,
+                output_size,
+                &uniforms,
+            )?;
 
             if mark_prev_ready {
                 self.targets.has_prev_display = true;

@@ -1,5 +1,6 @@
 //! macOS 原生 Metal 后端主控：单 `MTLCommandBuffer` 串联 3D、体素、MetalFX 与 `egui`。
 mod draw;
+mod fx_wire;
 mod pass;
 
 use std::path::{Path, PathBuf};
@@ -10,11 +11,15 @@ use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue};
 use raw_window_handle::HasWindowHandle;
 
+use crate::attached::AttachedPass;
+use crate::cracks::CracksPass;
 use crate::device::MetalDevice;
+use crate::hand::HandPass;
 use crate::hud::HudPass;
 use crate::mesh_convert::RawWorldVertex;
 use crate::metalfx::MetalFxEngine;
 use crate::origin::{Coord, RenderOrigin};
+use crate::particles_fx::ParticlesFxPass;
 use crate::scene::{ScenePass, SceneUniforms};
 use crate::shot_queue::{ShotOutcome, ShotQueue};
 use crate::surface::{readback_rgba, write_png, Surface};
@@ -34,6 +39,11 @@ pub(crate) struct Backend {
     scene: ScenePass,
     voxels: VoxelStore,
     world_voxels: WorldVoxelStore,
+    attached: AttachedPass,
+    cracks: CracksPass,
+    fx: ParticlesFxPass,
+    hand: HandPass,
+    hand_lamp: [f64; 4],
     hud: HudPass,
     metalfx: MetalFxEngine,
     history: CameraHistory,
@@ -72,6 +82,10 @@ impl Backend {
         let scene = ScenePass::new(&device)?;
         let voxels = VoxelStore::new(&device)?;
         let world_voxels = WorldVoxelStore::new(&device)?;
+        let attached = AttachedPass::new(&device)?;
+        let cracks = CracksPass::new(&device)?;
+        let fx = ParticlesFxPass::new(&device)?;
+        let hand = HandPass::new(&device)?;
         let hud = HudPass::new(&device)?;
         device.persist_archive_if_configured();
         let metalfx = MetalFxEngine::new(output_size, output_size);
@@ -82,6 +96,11 @@ impl Backend {
             scene,
             voxels,
             world_voxels,
+            attached,
+            cracks,
+            fx,
+            hand,
+            hand_lamp: [0.0; 4],
             hud,
             metalfx,
             history: CameraHistory::default(),

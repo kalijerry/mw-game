@@ -56,31 +56,40 @@ pub fn key_of(held: Option<ItemStack>) -> u64 {
     held.map_or(0, |s| u64::from(s.item.0) + 1)
 }
 
+/// 跨后端复用的单帧手部绘制结果。
+pub(crate) struct HandStep<'a> {
+    pub vertices: &'a [HandVertex],
+    pub key: u64,
+    pub images: &'a [mw_graphics::voxel::compose::Image],
+    pub view_to_world: Mat3,
+    pub light: HandLight,
+}
+
 impl Hand {
-    pub fn update(&mut self, gpu: &mut Renderer, game: &VoxelGame, view: View<'_>) {
+    /// 步进手部动画并拼装本帧网格与手持光源 `[x, y, z, emission]`（不碰具体图形后端）。
+    pub(crate) fn step_hand(
+        &mut self,
+        game: &VoxelGame,
+        view: View<'_>,
+        sun_dir: Option<Vec3>,
+    ) -> ([f64; 4], Option<HandStep<'_>>) {
         let key = key_of(view.held);
         let block = view.held.and_then(|s| game.bindings().block_of(s.item));
         let glow = block.map_or(0., |b| game.held_emission(b));
         let feet_eye = game.player().body.pos + DVec3::Y * f64::from(game.player().body.eye_height);
-        let sun_dir = gpu.voxels().and_then(|(v, _)| {
-            v.hand_lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(glow)];
-            v.sky_override.map(|s| Vec3::from(s.sun_dir))
-        });
+        let lamp = [feet_eye.x, feet_eye.y, feet_eye.z, f64::from(glow)];
         let pose = self.motion.step(&held::Input { key, ..view.input });
         if !view.shown {
-            return gpu.set_hand(None);
+            return (lamp, None);
         }
-        if self.thing.as_ref().is_none_or(|(k, _)| *k != pose.key) {
-            // 收起旧东西时它已经换掉了：这时画的还是上一份网格。
-            if pose.key == key {
-                self.load(game, &view, pose.key);
-            }
+        if self.thing.as_ref().is_none_or(|(k, _)| *k != pose.key) && pose.key == key {
+            self.load(game, &view, pose.key);
         }
         if pose.key == key {
             self.redraw(view.input.draw);
         }
         let Some((_, thing)) = &self.thing else {
-            return gpu.set_hand(None);
+            return (lamp, None);
         };
         let forward = view.forward.normalize_or(Vec3::NEG_Z);
         let right = forward.cross(view.up).normalize_or(Vec3::X);
@@ -109,16 +118,36 @@ impl Hand {
         let open = game.sun_reaches(view.eye, sun);
         self.sun += (open - self.sun) * (1. - (-10. * view.input.dt).exp());
         let [sky, block_light] = game.hand_light_at(view.eye);
-        gpu.set_hand(Some(HandFrame {
-            vertices: &self.vertices,
-            key: pose.key,
-            images: &self.images,
-            view_to_world,
-            light: HandLight {
-                sky,
-                block: block_light.max(glow),
-                sun: self.sun,
-            },
+        (
+            lamp,
+            Some(HandStep {
+                vertices: &self.vertices,
+                key: pose.key,
+                images: &self.images,
+                view_to_world,
+                light: HandLight {
+                    sky,
+                    block: block_light.max(glow),
+                    sun: self.sun,
+                },
+            }),
+        )
+    }
+
+    pub fn update(&mut self, gpu: &mut Renderer, game: &VoxelGame, view: View<'_>) {
+        let sun_dir = gpu
+            .voxels()
+            .and_then(|(v, _)| v.sky_override.map(|s| Vec3::from(s.sun_dir)));
+        let (lamp, step) = self.step_hand(game, view, sun_dir);
+        if let Some((v, _)) = gpu.voxels() {
+            v.hand_lamp = lamp;
+        }
+        gpu.set_hand(step.map(|s| HandFrame {
+            vertices: s.vertices,
+            key: s.key,
+            images: s.images,
+            view_to_world: s.view_to_world,
+            light: s.light,
         }));
     }
 

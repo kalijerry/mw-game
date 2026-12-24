@@ -18,6 +18,10 @@ struct ChunkPush {
     offset: vec4<f32>,
 }
 
+struct HandLampPush {
+    pos_emission: vec4<f32>,
+}
+
 @group(0) @binding(0) var<uniform> u: SceneUniforms;
 @group(0) @binding(1) var tiles0: texture_2d_array<f32>;
 @group(0) @binding(2) var tile_sampler: sampler;
@@ -25,6 +29,7 @@ struct ChunkPush {
 @group(0) @binding(4) var tiles1: texture_2d_array<f32>;
 @group(0) @binding(5) var tiles2: texture_2d_array<f32>;
 @group(0) @binding(6) var tiles3: texture_2d_array<f32>;
+@group(0) @binding(7) var<uniform> hand_lamp: HandLampPush;
 
 const TILE_PAGE: u32 = 2048u;
 
@@ -105,12 +110,15 @@ fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
     let block_level = select(clamp(in.light.y, 0.0, 1.0), 1.0, (in.flags & 4u) != 0u);
     let day = max(u.sun_dir.w, 0.12);
     let level = max(sky_level * day, block_level * 0.92);
-    let lit = mix(0.07, 1.0, pow(level, 1.35));
+    let lamp_power = hand_lamp.pos_emission.w;
+    let lamp_dist = length(in.world - hand_lamp.pos_emission.xyz);
+    let lamp_level = select(0.0, clamp(lamp_power * (1.0 - lamp_dist / 12.0), 0.0, 1.0), lamp_power > 0.01);
+    let lit = mix(0.07, 1.0, pow(max(level, lamp_level * 0.9), 1.35));
     let sun = normalize(u.sun_dir.xyz);
     let sun_boost = max(dot(n, sun), 0.0) * 0.25 * day * sky_level;
     let is_liquid = (in.flags & 2u) != 0u;
     let light_color = select(in.tint * vec3<f32>(1.0, 0.93, 0.82), vec3<f32>(1.0, 0.93, 0.82), is_liquid);
-    let warm_tint = mix(vec3<f32>(1.0), light_color, block_level * 0.65);
+    let warm_tint = mix(vec3<f32>(1.0), light_color, max(block_level, lamp_level) * 0.65);
     let base_rgb = select(tex_rgb, tex_rgb * in.tint, is_liquid);
     let rgb = base_rgb * (lit + sun_boost) * face_shade(n) * in.ao * warm_tint;
     let dist = length(in.world - u.eye_time.xyz);

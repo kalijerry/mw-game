@@ -16,13 +16,13 @@ use objc2_metal::{
 
 use self::pipeline::{
     build_translucent_pipeline, draw_part, make_depth, upload_part, world_vertex_descriptor,
-    GpuPart,
+    GpuPart, WORLD_BINDINGS,
 };
 use crate::device::MetalDevice;
 use crate::mesh_convert::{convert_raw_part, convert_scene_part, RawWorldVertex, WorldVoxelVertex};
 use crate::origin::{Coord, RenderOrigin};
 use crate::scene::build_mrt_pipeline;
-use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, WORLD_VOXEL_WGSL};
+use crate::shader::{compile_library, WORLD_VOXEL_WGSL};
 use crate::tiles::{TileArray, TileSet, TILE_PAGES};
 
 struct WorldChunkGpu {
@@ -44,44 +44,7 @@ pub(crate) struct WorldVoxelStore {
 impl WorldVoxelStore {
     /// 编译世界体素着色器，创建不透明/半透明管线与默认占位 `TileArray`。
     pub(crate) fn new(device: &MetalDevice) -> Result<Self, String> {
-        let bindings = [
-            ResourceMapEntry {
-                group: 0,
-                binding: 0,
-                slot: BindingSlot::Buffer(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 1,
-                slot: BindingSlot::Texture(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 2,
-                slot: BindingSlot::Sampler(0),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 3,
-                slot: BindingSlot::Buffer(2),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 4,
-                slot: BindingSlot::Texture(1),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 5,
-                slot: BindingSlot::Texture(2),
-            },
-            ResourceMapEntry {
-                group: 0,
-                binding: 6,
-                slot: BindingSlot::Texture(3),
-            },
-        ];
-        let lib = compile_library(&device.raw, WORLD_VOXEL_WGSL, &bindings)?;
+        let lib = compile_library(&device.raw, WORLD_VOXEL_WGSL, &WORLD_BINDINGS)?;
         let vd = world_vertex_descriptor();
         let opaque_pso =
             build_mrt_pipeline(device, &lib, "vs_world", "fs_world_opaque", Some(&vd))?;
@@ -114,6 +77,11 @@ impl WorldVoxelStore {
     /// 当前绑定的纹理数组层数。
     pub(crate) fn tile_count(&self) -> usize {
         self.tiles.layer_count
+    }
+
+    /// 供附着空间与粒子通道复用的只读纹理数组引用。
+    pub(crate) fn tiles(&self) -> &TileArray {
+        &self.tiles
     }
 
     /// 上传 `mw_scene::voxel::ChunkMesh`（自动校验修订号与索引合法性）。
@@ -183,10 +151,31 @@ impl WorldVoxelStore {
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         origin: RenderOrigin,
         eye_world: DVec3,
+        hand_lamp_world: [f64; 4],
         wireframe: bool,
     ) -> (u32, u32, u32) {
         if self.chunks.is_empty() {
             return (0, 0, 0);
+        }
+        let lamp_local = origin.local_vec3(DVec3::new(
+            hand_lamp_world[0],
+            hand_lamp_world[1],
+            hand_lamp_world[2],
+        ));
+        let lamp_push: [f32; 4] = [
+            lamp_local.x,
+            lamp_local.y,
+            lamp_local.z,
+            hand_lamp_world[3] as f32,
+        ];
+        let lamp_bytes = bytemuck::bytes_of(&lamp_push);
+        // SAFETY: `lamp_bytes` 有效（16 字节），对应片段缓冲槽 3。
+        unsafe {
+            encoder.setFragmentBytes_length_atIndex(
+                std::ptr::NonNull::new_unchecked(lamp_bytes.as_ptr() as *mut std::ffi::c_void),
+                lamp_bytes.len(),
+                3,
+            );
         }
         encoder.setTriangleFillMode(if wireframe {
             MTLTriangleFillMode::Lines

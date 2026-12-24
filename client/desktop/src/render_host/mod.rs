@@ -7,6 +7,8 @@
 
 #[cfg(target_os = "macos")]
 mod metal_host;
+#[cfg(target_os = "macos")]
+mod metal_host_fx;
 mod open;
 mod types;
 mod wgpu_host;

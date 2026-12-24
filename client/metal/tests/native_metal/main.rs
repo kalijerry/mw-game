@@ -3,6 +3,7 @@
 
 mod baseline;
 mod helpers;
+mod world_fx;
 
 use std::path::Path;
 
