@@ -2,6 +2,7 @@
 //! 所以换着色器包或画面设置都不必重传世界。[`Layouts`] 可以复制到工作线程，在后台编译。
 use super::clear::pipelines::{self as clear_pipelines, ClearPipelines};
 use super::clouds::{cloud_pipeline, PACE, SHADE, SHEET};
+use super::creatures::{CREATURES, JOINTS};
 use super::deferred;
 use super::mirror::FORMAT as MIRROR;
 use super::pack::ShaderPack;
@@ -33,6 +34,8 @@ pub(crate) struct PipelineSet {
     pub light: Option<RenderPipeline>,
     /// 会动的部件，目标与 `opaque` 相同。着色器包没有这个入口时不画。
     pub parts: Option<RenderPipeline>,
+    /// 合批的生物，目标与 `opaque` 相同。只有内置的着色器会画。
+    pub creatures: Option<RenderPipeline>,
     pub translucent: RenderPipeline,
     /// 水面，低档以上才有。它和 `clear` 一起代替 `translucent`。
     pub water: Option<WaterPipelines>,
@@ -45,6 +48,8 @@ pub(crate) struct PipelineSet {
     pub model_shadow: Option<RenderPipeline>,
     /// 往近处阴影图里补画会动的部件。
     pub part_shadow: Option<RenderPipeline>,
+    /// 往近处阴影图里补画合批的生物。
+    pub creature_shadow: Option<RenderPipeline>,
     /// 远处的区块阴影。
     pub far_shadow: Option<RenderPipeline>,
     /// 玻璃的边框当实心的画，目标与 `opaque` 相同。着色器包没有这个入口时不画。

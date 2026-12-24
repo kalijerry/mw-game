@@ -194,11 +194,12 @@ impl VoxelRenderer {
         let (Some(light), Some(shadow)) = (&self.active().light, &self.shadow) else {
             return;
         };
-        let [solid, parts, frames] = &pipelines.planar;
+        let [solid, parts, creatures, frames] = &pipelines.planar;
         for (k, image) in water.planar.used() {
             let more = cubes.map(|draw| move |pass: &mut RenderPass<'_>| draw(pass, k));
             let more = more.as_ref().map(|f| f as &dyn Fn(&mut RenderPass<'_>));
-            image.paint(self, encoder, [solid, parts, frames, light], shadow, more);
+            let pipelines = [solid, parts, creatures, frames, light];
+            image.paint(self, encoder, pipelines, shadow, more);
         }
         if let Some(t) = timer {
             t.mark(encoder, "planar");

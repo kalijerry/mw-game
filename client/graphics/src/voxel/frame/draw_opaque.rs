@@ -9,7 +9,7 @@ impl VoxelRenderer {
         batch::record_plan(pass, &self.arena, &self.selection.opaque, indirect);
     }
 
-    /// 会动的格子，掉落物、生物等动态模型，成批的机器部件，以及玻璃的边框。
+    /// 会动的格子，掉落物、生物等动态模型，成批的机器部件和生物，以及玻璃的边框。
     pub(crate) fn draw_models(&self, pass: &mut RenderPass<'_>) {
         if !self.spaces.all.is_empty() {
             self.bind_solid(pass, &self.active().opaque);
@@ -21,6 +21,7 @@ impl VoxelRenderer {
             self.dynamic.draw(pass);
         }
         self.draw_parts(pass);
+        self.draw_creatures(pass);
         if let Some(frames) = self
             .active()
             .frames

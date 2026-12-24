@@ -1,5 +1,6 @@
 //! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具、玩家，和机器的立体造型。
 
+mod creatures;
 mod held_outline;
 mod keep;
 
@@ -128,6 +129,8 @@ pub struct Moving {
     animator: Animator,
     /// 哪些生物要拼网格。
     keep: keep::Keep,
+    /// 合批画的生物。
+    creatures: creatures::Creatures,
     /// 玩家。
     cast: Cast,
     /// 这一帧的玩家名单，[`Moving::draw`] 之前填。
@@ -152,7 +155,7 @@ impl Moving {
             .replace(now)
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
         let sight = keep::Sight::of(gpu, game, frame);
-        self.drops(game, actors, dt, frame.eye.to_array(), &sight);
+        self.drops(Some(gpu), game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         self.cast.show(gpu, game, &self.people, dt, meshes);
@@ -175,7 +178,7 @@ impl Moving {
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
         // 这个后端只把动态网格画进主画面。
         let sight = keep::Sight::new(frame.eye, frustum, &game.monitors());
-        self.drops(game, actors, dt, frame.eye.to_array(), &sight);
+        self.drops(None, game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others);
@@ -202,9 +205,11 @@ impl Moving {
         Some((crowd.shapes(), &self.parts))
     }
 
-    /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头。
+    /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头，
+    /// 给出 `gpu` 时能合批的直接交过去。
     fn drops(
         &mut self,
+        gpu: Option<&mut Renderer>,
         game: &VoxelGame,
         actors: &[ActorRenderInstance],
         dt: f32,
@@ -219,9 +224,10 @@ impl Moving {
         for (draw, anim) in draws.iter_mut().zip(poses) {
             draw.anim = anim;
         }
+        let creatures = self.creatures.show(gpu, &draws, eye, self.revision);
         let meshes = actor_mesh::merge_dynamic(
             drops::drop_meshes(&game.drop_instances(), self.revision),
-            actor_mesh::actor_meshes(&draws, self.revision),
+            creatures,
         );
         self.meshes = actor_mesh::merge_dynamic(meshes, game.vehicle_pieces(self.revision));
     }

@@ -17,6 +17,7 @@ mod clear;
 mod clouds;
 pub mod compose;
 mod crack;
+pub(crate) mod creatures;
 pub mod cull;
 mod deferred;
 pub mod detail;
@@ -158,6 +159,7 @@ pub struct VoxelRenderer {
     /// 上面两份模型在金属、积水、玻璃这些反光面里的样子。
     movers: movers::Movers,
     parts: parts::Parts,
+    creatures: creatures::Creatures,
     groups: [BindGroup; 3],
     /// 材质图，只有最高档读。
     surfaces: surface_array::Surfaces,

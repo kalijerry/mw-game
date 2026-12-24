@@ -24,6 +24,8 @@ impl VoxelRenderer {
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
         self.pack = pack.clone();
+        // 新的包不一定会合批画生物，等宿主按它重新交。
+        self.creatures.clear();
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
         self.water.live = None;

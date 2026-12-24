@@ -94,15 +94,17 @@ pub mod flags {
     /// Encodes a hurt tint intensity (`0.0..=1.0`) into `(ao, flags)` when
     /// `flags` has neither [`SWAY`] nor [`LIQUID`].
     pub fn apply_hurt(ao: &mut u8, flags: &mut u8, hurt: f32) {
-        if hurt <= 0.0 || *flags & (SWAY | LIQUID) != 0 {
-            return;
-        }
-        let step = (hurt.clamp(0.0, 1.0) * 4.0).round() as u8;
-        if step == 0 {
+        let step = hurt_step(hurt);
+        if step == 0 || *flags & (SWAY | LIQUID) != 0 {
             return;
         }
         *flags |= HURT;
-        *ao = (step - 1).min(3);
+        *ao = step - 1;
+    }
+
+    /// The quantized hurt tint, `1..=4`; `0` when there is nothing to show.
+    pub fn hurt_step(hurt: f32) -> u8 {
+        (hurt.clamp(0.0, 1.0) * 4.0).round() as u8
     }
 }
 

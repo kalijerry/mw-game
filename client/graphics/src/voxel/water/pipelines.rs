@@ -1,5 +1,6 @@
 //! 水面通道的绑定布局和管线。画的先后见 `../water.rs`。
 use crate::pipeline::{Output, DEPTH};
+use crate::voxel::creatures::{CREATURES, JOINTS};
 use crate::voxel::{deferred, parts::INSTANCES, pipeline_set, spaces::PLACE_BINDING};
 use wgpu::*;
 
@@ -16,7 +17,7 @@ pub(crate) struct WaterPipelines {
     /// 镜头在水里时全屏加上水的颜色。
     pub sunk: RenderPipeline,
     /// 平面倒影里的不透明方块和会动的部件，写几何贴图。
-    pub planar: [RenderPipeline; 3],
+    pub planar: [RenderPipeline; 4],
 }
 
 /// 第 2 组：区块原点，加上水要读的贴图。
@@ -122,6 +123,11 @@ pub(in crate::voxel) fn pipelines(
                 "part_solid_vs",
                 "planar_fs",
                 &[pipeline_set::VERTICES, INSTANCES],
+            ),
+            (
+                "creature_solid_vs",
+                "planar_fs",
+                &[pipeline_set::VERTICES, JOINTS, CREATURES],
             ),
             ("solid_vs", "planar_frame_fs", &[pipeline_set::VERTICES]),
         ]

@@ -10,6 +10,7 @@ use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::arrow_mesh::ARROW_KIND;
 use mw_scene::voxel::creature::CreatureSkin;
 use mw_world::{BlockPos, Coord};
+use std::collections::HashMap;
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
@@ -23,6 +24,14 @@ const ARROW_TILES: [&str; 3] = [
 /// 眼睛用的方块贴图：亮色晶体，在任何身体颜色上都醒目。
 const ACTOR_EYE_BLOCK: &str = "base:vault_crystal_block";
 
+/// 一种生物共用的贴图和造型。
+struct Look {
+    tile: u16,
+    skin: Option<ActorSkin>,
+    creature: Option<CreatureSkin>,
+    arrow: Option<[u16; 3]>,
+}
+
 impl VoxelGame {
     /// Interpolated actors (`FrameOutput::actors`) as drawable instances with
     /// the resident tile and the light at their position.
@@ -31,20 +40,35 @@ impl VoxelGame {
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         let default_tile = blocks.get(ACTOR_BLOCK).map_or(0, |t| t[0]);
+        let eye = blocks.get(ACTOR_EYE_BLOCK).map(|t| t[0]);
         let world = self.dim.streamer.world();
-        let standing = actors.iter().map(|a| (a.clone(), self.strike_tip(a.id)));
+        // 一群里同种的很多，贴图和造型每种只查一次。
+        let mut looks: HashMap<&str, Look> = HashMap::new();
+        let falling = self.falling_actors();
+        let standing = actors.iter().map(|a| (a, self.strike_tip(a.id)));
         standing
-            .chain(self.falling_actors())
+            .chain(falling.iter().map(|(a, tip)| (a, *tip)))
             .map(|(a, tip)| {
-                let a = &a;
-                let hurt = self.actor_hurt(a.id);
-                let tile = self
-                    .dim
-                    .actors
-                    .tile_block(&a.kind_name)
-                    .and_then(|name| blocks.get(name))
-                    .map_or(default_tile, |t| t[0]);
-                let eye_tile = blocks.get(ACTOR_EYE_BLOCK).map_or(tile, |t| t[0]);
+                let look = looks.entry(&a.kind_name).or_insert_with(|| {
+                    let tile = self
+                        .dim
+                        .actors
+                        .tile_block(&a.kind_name)
+                        .and_then(|name| blocks.get(name))
+                        .map_or(default_tile, |t| t[0]);
+                    Look {
+                        tile,
+                        skin: self.actor_skin(&a.kind_name),
+                        creature: self.creature_skin(&a.kind_name),
+                        arrow: (a.kind_name == ARROW_KIND).then(|| {
+                            // 和手里那支箭同一套贴图；包里没有时用方块贴图顶上。
+                            std::array::from_fn(|i| match self.icon_slot(ARROW_TILES[i]) {
+                                0 => blocks.get(ARROW_BLOCKS[i]).map_or(default_tile, |t| t[0]),
+                                slot => slot,
+                            })
+                        }),
+                    }
+                });
                 let at = BlockPos::new(
                     a.pos[0].floor() as Coord,
                     (a.pos[1] + f64::from(a.height) * 0.5).floor() as Coord,
@@ -53,30 +77,27 @@ impl VoxelGame {
                 let light = world.light_or_sky(at, self.registry());
                 ActorDraw {
                     actor: a.clone(),
-                    skin: self.actor_skin(&a.kind_name),
+                    skin: look.skin,
                     anim: Default::default(),
-                    creature: self.creature_skin(a),
-                    arrow: (a.kind_name == ARROW_KIND).then(|| {
-                        // 和手里那支箭同一套贴图；包里没有时用方块贴图顶上。
-                        std::array::from_fn(|i| match self.icon_slot(ARROW_TILES[i]) {
-                            0 => blocks.get(ARROW_BLOCKS[i]).map_or(default_tile, |t| t[0]),
-                            slot => slot,
-                        })
+                    creature: look.creature.as_ref().map(|skin| CreatureSkin {
+                        down: self.actor_is_down(a.id),
+                        ..skin.clone()
                     }),
+                    arrow: look.arrow,
                     tip,
-                    tile,
-                    eye_tile,
+                    tile: look.tile,
+                    eye_tile: eye.unwrap_or(look.tile),
                     block_light: light.block * 17,
                     sky_light: light.sky * 17,
-                    hurt,
+                    hurt: self.actor_hurt(a.id),
                 }
             })
             .collect()
     }
 
-    /// 有专门造型的种类；内容包缺贴图时退回盒子。
-    fn creature_skin(&self, a: &ActorRenderInstance) -> Option<CreatureSkin> {
-        let species = self.models.creatures.species_of(&a.kind_name)?;
+    /// 有专门造型的种类，站着的样子；内容包缺贴图时退回盒子。
+    fn creature_skin(&self, kind: &str) -> Option<CreatureSkin> {
+        let species = self.models.creatures.species_of(kind)?;
         let model = self.models.creatures.get(species);
         let names = model.as_ref().and_then(|m| m.tiles.clone());
         let mut tiles = [0; 6];
@@ -89,7 +110,7 @@ impl VoxelGame {
         Some(CreatureSkin {
             species,
             tiles,
-            down: self.actor_is_down(a.id),
+            down: false,
             model,
         })
     }

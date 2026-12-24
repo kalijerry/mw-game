@@ -119,9 +119,14 @@ impl VoxelRenderer {
         self.pipelines.shadow.is_some() && (self.dynamic.has_draw() || self.unseen.has_draw())
     }
 
+    fn casting_creatures(&self) -> bool {
+        self.pipelines.creature_shadow.is_some() && self.creatures.has_draw()
+    }
+
     /// 这一帧有没有会动的东西要投影子：机器部件、生物、掉落物和玩家。
     pub(super) fn casting_movers(&self) -> bool {
-        self.shadow_on && (self.casting_parts() || self.casting_models())
+        self.shadow_on
+            && (self.casting_parts() || self.casting_models() || self.casting_creatures())
     }
 
     /// 第一次有东西要投会动的影子时，把静止的影子分到单独一张图里，并让它重画。
@@ -164,6 +169,10 @@ impl VoxelRenderer {
                 pass.set_bind_group(2, &self.dynamic_origin_group, &[]);
                 self.dynamic.draw(&mut pass);
                 self.unseen.draw(&mut pass);
+            }
+            if let Some(pipeline) = self.pipelines.creature_shadow.as_ref() {
+                pass.set_pipeline(pipeline);
+                self.creatures.draw(&mut pass);
             }
             if let Some(t) = timer {
                 t.close(&mut pass);

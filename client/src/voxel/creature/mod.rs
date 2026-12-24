@@ -3,13 +3,16 @@
 //! 只有纯数据和纯函数。玩法层按种类名取 [`Species`]，按 [`Species::tile_names`] 找好
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
+pub mod herd;
 mod models;
 pub mod pack;
 mod pack_parse;
 mod pose;
+mod shape;
 
 pub use pack::{CreatureBook, CreatureModel, CreaturePart};
 pub use pose::{Bone, BoneSpec, BONES};
+pub use shape::{CreatureShape, ShapeJoint, JOINT_BYTES};
 
 use crate::voxel::actor_anim::ActorAnim;
 use crate::voxel::figure::{push_box, Skin};
@@ -25,7 +28,7 @@ const UNIT: f32 = 1. / 40.;
 pub const TILE_SLOTS: [&str; 6] = ["coat", "under", "trim", "dark", "accent", "eye"];
 
 /// 有专门造型的种类。野生动物不在这里逐个列名：它们的部件和贴图名全在材质包里。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Species {
     Hound,
     Dairy,
@@ -111,6 +114,71 @@ pub struct CreatureSkin {
     pub model: Option<Arc<CreatureModel>>,
 }
 
+/// 一个部件：挂在哪根骨头上，自己的转轴点（没有时用骨头的），中心和半边长，长什么样。
+struct Piece {
+    bone: Bone,
+    pivot: Option<[f32; 3]>,
+    centre: Vec3,
+    half: Vec3,
+    look: Skin,
+}
+
+impl CreatureSkin {
+    /// 逐个给出部件：材质包有这一种就用包里的，没有用内置的。
+    fn each_piece(&self, mut give: impl FnMut(Piece)) {
+        let mut piece = |bone, pivot, lo, hi, look| {
+            let (lo, hi) = (Vec3::from(lo) * UNIT, Vec3::from(hi) * UNIT);
+            let (centre, half) = ((lo + hi) / 2., (hi - lo) / 2.);
+            give(Piece {
+                bone,
+                pivot,
+                centre,
+                half,
+                look,
+            });
+        };
+        if let Some(model) = &self.model {
+            for part in &model.parts {
+                let look = Skin {
+                    tiles: part.faces.map(|slot| self.tiles[slot as usize]),
+                    glow: part.glow,
+                    uv: part.uv,
+                };
+                piece(part.bone, part.pivot, part.lo, part.hi, look);
+            }
+            return;
+        }
+        for part in models::parts(self.species) {
+            let look = Skin {
+                tiles: [self.tiles[part.colour as usize]; 6],
+                glow: part.glow,
+                uv: None,
+            };
+            piece(part.bone, None, part.lo, part.hi, look);
+        }
+    }
+
+    /// 骨骼表。
+    fn bones(&self) -> [BoneSpec; BONES] {
+        let own = self.model.as_ref().map(|m| m.bones);
+        own.unwrap_or_else(|| pose::builtin_bones(self.species))
+    }
+
+    /// 趴下时身子下降多少，1/40 格。
+    fn lie_drop(&self) -> f32 {
+        let own = self.model.as_ref().map(|m| m.lie_drop);
+        own.unwrap_or_else(|| pose::builtin_lie(self.species))
+    }
+
+    /// 这一种实际摆的幅度：长腿的摆得小。
+    fn paced(&self, anim: &ActorAnim) -> ActorAnim {
+        ActorAnim {
+            leg: anim.leg * self.model.as_ref().map_or(1., |m| m.swing),
+            ..*anim
+        }
+    }
+}
+
 /// 在 `feet`（区块内坐标）上画一只。模型正面朝 -Z，`yaw` 为 0 时面向 +Z。
 pub(crate) fn push_creature(
     out: &mut MeshPart,
@@ -122,58 +190,31 @@ pub(crate) fn push_creature(
 ) {
     let yaw = anim.yaw.unwrap_or(yaw);
     let root = Affine3A::from_rotation_translation(Quat::from_rotation_y(yaw + PI), feet.into());
-    if let Some(model) = skin.model.as_deref() {
-        let anim = &ActorAnim {
-            leg: anim.leg * model.swing,
-            ..*anim
-        };
-        let pose = pose::skeleton_with(
-            skin.species,
-            &model.bones,
-            &model.order,
-            model.lie_drop,
-            anim,
-            skin.down,
-        );
-        for part in &model.parts {
-            let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
-            let look = Skin {
-                tiles: part.faces.map(|slot| skin.tiles[slot as usize]),
-                glow: part.glow,
-                uv: part.uv,
-            };
-            let idx = part.bone as usize;
-            let bone_tf = match part.pivot {
-                Some(pivot) => pose.parent[idx] * pose::about(pivot, pose.rot[idx]),
-                None => pose.world[idx],
-            };
-            let at = root * bone_tf * Affine3A::from_translation((lo + hi) / 2.);
-            push_box(out, at, (hi - lo) / 2., &look, light);
-        }
-        return;
-    }
-    let bones = pose::builtin_bones(skin.species);
-    let lie = pose::builtin_lie(skin.species);
+    let order = skin
+        .model
+        .as_ref()
+        .map_or(&pose::DEFAULT_ORDER, |m| &m.order);
     let pose = pose::skeleton_with(
         skin.species,
-        &bones,
-        &pose::DEFAULT_ORDER,
-        lie,
-        anim,
+        &skin.bones(),
+        order,
+        skin.lie_drop(),
+        &skin.paced(anim),
         skin.down,
     );
-    for part in models::parts(skin.species) {
-        let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
-        let look = Skin {
-            tiles: [skin.tiles[part.colour as usize]; 6],
-            glow: part.glow,
-            uv: None,
+    skin.each_piece(|part| {
+        let idx = part.bone as usize;
+        let turned = match part.pivot {
+            Some(pivot) => pose.parent[idx] * pose::about(pivot, pose.rot[idx]),
+            None => pose.world[idx],
         };
-        let at = root * pose.world[part.bone as usize] * Affine3A::from_translation((lo + hi) / 2.);
-        push_box(out, at, (hi - lo) / 2., &look, light);
-    }
+        let at = root * turned * Affine3A::from_translation(part.centre);
+        push_box(out, at, part.half, &part.look, light);
+    });
 }
 
+#[cfg(test)]
+mod herd_tests;
 #[cfg(test)]
 mod pack_tests;
 #[cfg(test)]

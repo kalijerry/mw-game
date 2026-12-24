@@ -175,14 +175,14 @@ impl VoxelRenderer {
     }
 
     /// 只有最高档的反光面会找会动的模型。
-    fn reflect(&mut self, which: Which, meshes: &[ChunkMesh]) {
+    pub(super) fn reflect(&mut self, which: Which, meshes: &[ChunkMesh]) {
         if self.caps().deferred {
             self.movers.take(which, meshes, &self.layers);
         }
     }
 
     /// 把网格挪到渲染原点附近的坐标里。
-    fn near_origin<'m>(&self, meshes: &'m [ChunkMesh]) -> Cow<'m, [ChunkMesh]> {
+    pub(super) fn near_origin<'m>(&self, meshes: &'m [ChunkMesh]) -> Cow<'m, [ChunkMesh]> {
         if self.origin == Default::default() {
             return Cow::Borrowed(meshes);
         }
@@ -203,6 +203,7 @@ impl VoxelRenderer {
         self.unseen.clear();
         self.movers.clear();
         self.parts.clear();
+        self.creatures.clear();
         self.sky_override = None;
         self.shadow_changed(ChunkChange::Cleared);
     }

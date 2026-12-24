@@ -159,6 +159,27 @@ struct Part {
     return moving(p, q, distance(p, q) > LEAP);
 }
 
+// 合批的生物，关节怎么走见 voxel/shaders/creature_pose.wgsl，接在这份后面编译。
+struct Creature {
+    @location(9) pivot: vec3<f32>,
+    @location(10) moves: vec4<i32>,
+    @location(3) feet: vec4<f32>,
+    @location(4) turn: vec4<f32>,
+    @location(5) joints_a: vec4<f32>,
+    @location(6) joints_b: vec4<f32>,
+    @location(7) joints_c: vec3<f32>,
+    @location(11) feet_was: vec4<f32>,
+    @location(12) turn_was: vec4<f32>,
+    @location(13) joints_a_was: vec4<f32>,
+    @location(14) joints_b_was: vec4<f32>,
+    @location(15) joints_c_was: vec3<f32>,
+}
+@vertex fn creature(@location(0) pos: vec3<f32>, m: Creature) -> Moving {
+    let p = creature_place(pos, m.pivot, m.moves, m.feet, m.turn, m.joints_a, m.joints_b, m.joints_c);
+    let q = creature_place(pos, m.pivot, m.moves, m.feet_was, m.turn_was, m.joints_a_was, m.joints_b_was, m.joints_c_was);
+    return moving(p, q, distance(p, q) > LEAP);
+}
+
 // 只在这个表面就是画面上看到的那一层时写：镂空处和被挡住处保留背景的运动。
 @fragment fn shifted(i: Moving) -> Target {
     let d = textureLoad(depths, vec2<i32>(i.clip.xy), 0);

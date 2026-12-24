@@ -4,6 +4,7 @@
 //! 能量光束、远景和界面。镂空像素只数最前面那层实心面之前的，更靠后但画得更早的会漏掉，
 //! 所以树叶处是下限。最高档的冰实际分三遍画，这里只算一遍。开着遮挡剔除时仍按没剔除的数。
 use super::batch;
+use super::creatures::{CREATURES, JOINTS};
 use super::pack::{ShaderPack, Tier};
 use super::parts::INSTANCES;
 use super::pipeline_set::{Layouts, VERTICES};
@@ -21,8 +22,8 @@ pub(crate) struct Counter {
     size: [u32; 2],
     count: TextureView,
     depth: TextureView,
-    /// 先数画上去的，再数镂空掉的；每组依次画区块和部件。
-    solid: [[RenderPipeline; 2]; 2],
+    /// 先数画上去的，再数镂空掉的；每组依次画区块、部件和生物。
+    solid: [[RenderPipeline; 3]; 2],
     clear: RenderPipeline,
 }
 
@@ -44,10 +45,16 @@ struct Way<'a> {
 impl Counter {
     fn new(device: &Device, layouts: &Layouts, pack: &ShaderPack, size: [u32; 2]) -> Self {
         let deferred = pack.caps().deferred;
-        let (varying, vs, part, clear) = if deferred {
-            ("Solid", "solid_vs", "part_solid_vs", "clear_vs")
+        let (varying, vs, part, creature, clear) = if deferred {
+            (
+                "Solid",
+                "solid_vs",
+                "part_solid_vs",
+                "creature_solid_vs",
+                "clear_vs",
+            )
         } else {
-            ("Out", "vs", "part_vs", "vs")
+            ("Out", "vs", "part_vs", "creature_vs", "vs")
         };
         let dual = device.features().contains(Features::DUAL_SOURCE_BLENDING);
         let module = device.create_shader_module(ShaderModuleDescriptor {
@@ -96,7 +103,12 @@ impl Counter {
             })
         };
         let solid = [false, true].map(|holes| {
-            [(vs, &[VERTICES][..]), (part, &[VERTICES, INSTANCES])].map(|(vs, buffers)| {
+            [
+                (vs, &[VERTICES][..]),
+                (part, &[VERTICES, INSTANCES]),
+                (creature, &[VERTICES, JOINTS, CREATURES]),
+            ]
+            .map(|(vs, buffers)| {
                 make(Way {
                     entries: (vs, "count_fs"),
                     buffers,
@@ -187,8 +199,8 @@ impl VoxelRenderer {
             }),
             ..Default::default()
         });
-        for [chunks, parts] in &counter.solid {
-            self.count_solid(&mut pass, chunks, parts);
+        for pipelines in &counter.solid {
+            self.count_solid(&mut pass, pipelines);
         }
         self.bind(&mut pass, &counter.clear);
         batch::record_plan(
@@ -206,8 +218,7 @@ impl VoxelRenderer {
     fn count_solid(
         &self,
         pass: &mut RenderPass<'_>,
-        chunks: &RenderPipeline,
-        parts: &RenderPipeline,
+        [chunks, parts, creatures]: &[RenderPipeline; 3],
     ) {
         self.bind(pass, chunks);
         batch::record_plan(
@@ -225,5 +236,7 @@ impl VoxelRenderer {
             self.bind(pass, parts);
             self.draw_posed(pass);
         }
+        self.bind(pass, creatures);
+        self.creatures.draw(pass);
     }
 }

@@ -156,6 +156,7 @@ impl VoxelRenderer {
         let draw_calls = self.selection.opaque.draw_calls(mdi)
             + usize::from(self.dynamic.has_draw())
             + self.parts.draws()
+            + self.creatures.draws()
             + self.selection.translucent.draw_calls(mdi)
             + moving_calls;
         let (pages, vertices) = self.arena_stats();

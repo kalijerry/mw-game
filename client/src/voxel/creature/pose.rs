@@ -3,6 +3,7 @@
 use super::{Species, UNIT};
 use crate::voxel::actor_anim::ActorAnim;
 use glam::{Affine3A, Quat, Vec3};
+use std::f32::consts::{PI, TAU};
 
 /// 生物骨架的骨头种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +23,20 @@ pub enum Bone {
 
 /// 生物骨架的骨头总数。
 pub const BONES: usize = 10;
+
+/// 全部骨头，下标同 [`Bone`] 的值。
+const EVERY: [Bone; BONES] = [
+    Bone::Body,
+    Bone::Head,
+    Bone::Tail,
+    Bone::LegFL,
+    Bone::LegFR,
+    Bone::LegBL,
+    Bone::LegBR,
+    Bone::WingL,
+    Bone::WingR,
+    Bone::Orbit,
+];
 
 /// 全部骨头名称，下标同 [`Bone`]。
 pub(super) const BONE_NAMES: [&str; BONES] = [
@@ -99,42 +114,106 @@ pub(super) fn about(joint_units: [f32; 3], q: Quat) -> Affine3A {
     Affine3A::from_translation(joint) * Affine3A::from_quat(q) * Affine3A::from_translation(-joint)
 }
 
-fn bone_rotations(species: Species, anim: &ActorAnim, down: bool) -> [Quat; BONES] {
-    let rx = Quat::from_rotation_x;
+/// 一只生物这一帧的全部关节量，角度是弧度，升降是格。
+pub(super) type Joints = [f32; JOINTS];
+/// 关节量有几个，图形后端的 `shaders/creature_pose.wgsl` 按同样的个数收。
+pub(super) const JOINTS: usize = 10;
+
+/// 关节量的编号，从 1 数；[`moves`] 里取负号表示反着转，0 表示不动。
+mod joint {
+    pub const LOOK: i8 = 1;
+    pub const NOD: i8 = 2;
+    pub const WAG: i8 = 3;
+    pub const DROOP: i8 = 4;
+    /// 左前腿和右前腿，后腿取负，见 [`super::moves`]。
+    pub const LEG_A: i8 = 5;
+    pub const LEG_B: i8 = 6;
+    pub const WING: i8 = 7;
+    pub const SPIN: i8 = 8;
+    /// 整个身子的升降，趴下时是负的。
+    pub const SINK: i8 = 9;
+    /// 浮件的升降，已含身子的。
+    pub const HOVER: i8 = 10;
+}
+
+/// 翅骨是左右扇的：走地鸟和家禽。其余种类的翅骨是手臂，前后摆；四足的翅骨上没有部件。
+fn flaps(species: Species) -> bool {
+    matches!(species, Species::Fowl | Species::Wild(_))
+}
+
+/// 这根骨头取哪几个关节量：先绕 Z 再绕 X 再绕 Y 转，最后升降。
+pub(super) fn moves(species: Species, bone: Bone) -> [i8; 4] {
+    use joint::*;
+    let wing = |side: i8| {
+        if flaps(species) {
+            [0, 0, side * WING, SINK]
+        } else {
+            [0, side * WING, 0, SINK]
+        }
+    };
+    match bone {
+        Bone::Body => [0, 0, 0, SINK],
+        Bone::Head => [LOOK, NOD, 0, SINK],
+        Bone::Tail => [WAG, DROOP, 0, SINK],
+        // 站着时对角的两条腿同相；趴下时前腿前伸、后腿后收。两种姿势里后腿都和同侧前腿相反。
+        Bone::LegFL => [0, LEG_A, 0, SINK],
+        Bone::LegFR => [0, LEG_B, 0, SINK],
+        Bone::LegBL => [0, -LEG_A, 0, SINK],
+        Bone::LegBR => [0, -LEG_B, 0, SINK],
+        Bone::WingL => wing(-1),
+        Bone::WingR => wing(1),
+        Bone::Orbit => [SPIN, 0, 0, HOVER],
+    }
+}
+
+/// 同一个方向的 `[-PI, PI)` 以内的角度。显卡上的三角函数只在这一圈里准，钟走久了角度会很大。
+pub(super) fn within_turn(angle: f32) -> f32 {
+    (angle + PI).rem_euclid(TAU) - PI
+}
+
+/// 把动作换成关节量。
+pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bool) -> Joints {
     let (t, swing) = (anim.clock, if down { 0. } else { anim.leg });
-    let mut rot = [Quat::IDENTITY; BONES];
     let (look, nod) = if down {
         (0., -0.35)
     } else {
         (anim.head_yaw, -anim.head_pitch)
     };
-    rot[Bone::Head as usize] = Quat::from_rotation_y(look) * rx(nod);
     // 走动和站着时尾巴都左右摇，走起来摇得快。
     let wag = if down {
         0.
     } else {
         (t * if swing.abs() > 0.05 { 9. } else { 4. }).sin() * 0.4
     };
-    rot[Bone::Tail as usize] = Quat::from_rotation_y(wag) * rx(-0.2);
-    // 对角的两条腿同相；趴下时前腿前伸、后腿后收。
-    for (bone, angle, folded) in [
-        (Bone::LegFL, swing, 1.5),
-        (Bone::LegFR, -swing, 1.5),
-        (Bone::LegBL, -swing, -1.5),
-        (Bone::LegBR, swing, -1.5),
-    ] {
-        rot[bone as usize] = rx(if down { folded } else { angle });
-    }
+    let legs = if down { [1.5; 2] } else { [swing, -swing] };
     // 翅膀与手臂：走动时扇或摆。
-    for (bone, side) in [(Bone::WingL, -1.), (Bone::WingR, 1.)] {
-        rot[bone as usize] = match species {
-            // 走地鸟和家禽一样扇翅；四足的翅骨上没有部件。
-            Species::Fowl | Species::Wild(_) => Quat::from_rotation_z(side * swing.abs() * 1.2),
-            _ => rx(side * swing * 0.8 + (t * 1.7).sin() * 0.06 * side),
-        };
+    let wing = if flaps(species) {
+        swing.abs() * 1.2
+    } else {
+        swing * 0.8 + (t * 1.7).sin() * 0.06
+    };
+    let sink = if down { -lie_drop * UNIT } else { 0. };
+    let bob = (t * 2.).sin() * 2. * UNIT;
+    [
+        look,
+        nod,
+        wag,
+        -0.2,
+        legs[0],
+        legs[1],
+        wing,
+        within_turn(t * 1.4),
+        sink,
+        sink + bob,
+    ]
+}
+
+/// 编号 `code` 对应的关节量，负号反向。
+fn picked(all: &Joints, code: i8) -> f32 {
+    match code.unsigned_abs() {
+        0 => 0.,
+        k => all[usize::from(k) - 1] * f32::from(code.signum()),
     }
-    rot[Bone::Orbit as usize] = Quat::from_rotation_y(t * 1.4);
-    rot
 }
 
 pub(super) fn skeleton_with(
@@ -145,13 +224,14 @@ pub(super) fn skeleton_with(
     anim: &ActorAnim,
     down: bool,
 ) -> PoseFrame {
-    let body = if down {
-        Affine3A::from_translation(Vec3::Y * -lie_drop * UNIT)
-    } else {
-        Affine3A::IDENTITY
-    };
-    let bob = Affine3A::from_translation(Vec3::Y * (anim.clock * 2.).sin() * 2. * UNIT);
-    let rot = bone_rotations(species, anim, down);
+    let all = joints(species, lie_drop, anim, down);
+    let rise = |code| Affine3A::from_translation(Vec3::Y * picked(&all, code));
+    let body = rise(joint::SINK);
+    let bob = rise(joint::HOVER) * body.inverse();
+    let rot = EVERY.map(|bone| {
+        let [y, x, z] = [0, 1, 2].map(|axis| picked(&all, moves(species, bone)[axis]));
+        Quat::from_rotation_y(y) * Quat::from_rotation_x(x) * Quat::from_rotation_z(z)
+    });
     let mut world = [body; BONES];
     let mut parent = [body; BONES];
     for &idx in order {

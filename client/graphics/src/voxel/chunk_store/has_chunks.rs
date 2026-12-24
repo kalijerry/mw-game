@@ -18,7 +18,8 @@ impl VoxelRenderer {
     /// 正在显示体素世界。飞得很高时周围一块网格也没有，天空仍归这里画。
     pub fn has_chunks(&self) -> bool {
         let still = self.chunks.is_empty() && self.spaces.all.is_empty();
-        !still || self.sky_override.is_some() || self.dynamic.has_draw() || self.parts.draws() > 0
+        let moving = self.dynamic.has_draw() || self.creatures.has_draw() || self.parts.draws() > 0;
+        !still || self.sky_override.is_some() || moving
     }
 
     /// Arena pages and vertices in use, for diagnostics.

@@ -9,7 +9,7 @@ fn every_shader_the_renderer_builds_is_valid() {
         ("blit", include_str!("blit.wgsl")),
         ("post", include_str!("post.wgsl")),
         ("post/blur", include_str!("post/blur.wgsl")),
-        ("motion", include_str!("motion.wgsl")),
+        ("motion", crate::motion::SOURCE),
         ("upscale/dilate", include_str!("upscale/dilate.wgsl")),
         (
             "framegen/extrapolate",

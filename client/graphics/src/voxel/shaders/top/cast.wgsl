@@ -22,12 +22,18 @@ struct Caster {
 const GRASS_FOOT = 2u;
 
 fn caster(i: In, inst: u32, include_cards: bool) -> Caster {
+    let own = i.pos + origins[inst].xyz;
+    return caster_at(i, own, settled(own), include_cards);
+}
+
+// `own` 是结构自己的坐标，`at` 是世界里的。
+fn caster_at(i: In, own: vec3<f32>, at: vec3<f32>, include_cards: bool) -> Caster {
     var o: Caster;
     o.flags = i.a.w >> 2u;
     let card = (o.flags & CARD) == CARD;
     let seen = select(!is_flame(o.flags), include_cards, card);
-    o.own = i.pos + origins[inst].xyz;
-    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(settled(o.own), 1.), seen);
+    o.own = own;
+    o.clip = select(vec4(2., 2., 2., 1.), g.light_vp * vec4(at, 1.), seen);
     o.uv = vec2(f32(i.a.y), f32(i.a.z));
     if (o.flags & FINE_UV) != 0u { o.uv /= 32.; }
     o.tile = i.l.x | (i.l.y << 8u);

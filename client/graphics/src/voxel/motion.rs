@@ -37,5 +37,6 @@ impl VoxelRenderer {
         self.spaces.finish_frame();
         let cast = self.casting_movers();
         self.parts.finish_frame(cast);
+        self.creatures.finish_frame();
     }
 }

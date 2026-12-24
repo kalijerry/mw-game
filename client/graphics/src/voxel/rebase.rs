@@ -30,5 +30,7 @@ impl VoxelRenderer {
         }
         // 上一帧的部件姿态按旧原点算，这一帧当作没有。
         self.parts.forget();
+        // 这一帧的生物已按旧原点传上去，等宿主再交；上一帧的按世界坐标留着，仍然接得上。
+        self.creatures.clear();
     }
 }
