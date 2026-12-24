@@ -14,10 +14,13 @@ impl VoxelGame {
         fluid::surface_y(self.dim.streamer.world(), self.registry(), cell)
     }
 
-    /// `eye` 在水里时给出头顶的水；在空气里或岩浆这类不透光的液体里为 `None`。
+    /// `eye` 在水里时给出头顶的水；在空气里、没进水的船舱里或岩浆这类不透光的液体里为 `None`。
     pub fn submerged_at(&self, eye: glam::DVec3) -> Option<Submerged> {
         let world = self.dim.streamer.world();
         let info = clear_liquid(world, self.registry(), eye.to_array())?;
+        if self.in_dry_hull(eye) {
+            return None;
+        }
         let cell = cell_at(eye);
         let mut top = BlockPos::new(cell.x, cell.y, cell.z);
         for _ in 0..REACH {

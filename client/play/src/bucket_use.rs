@@ -51,15 +51,15 @@ pub(crate) fn first_fluid_within(
     reach: f32,
 ) -> Option<(BlockPos, bool)> {
     let reg = game.registry();
+    let hulls = game.dry_hulls();
     let mut last = None;
     let mut t = 0.0;
     while t <= reach {
-        let p = BlockPos::new(
-            (eye[0] + f64::from(dir[0] * t)).floor() as Coord,
-            (eye[1] + f64::from(dir[1] * t)).floor() as Coord,
-            (eye[2] + f64::from(dir[2] * t)).floor() as Coord,
-        );
-        if last != Some(p) {
+        let at = glam::DVec3::from(eye) + glam::Vec3::from(dir).as_dvec3() * f64::from(t);
+        let [x, y, z] = at.floor().to_array().map(|v| v as Coord);
+        let p = BlockPos::new(x, y, z);
+        // 船舱里的水方块其实是船外的水，同一格可能一半在舱里、一半在舱外。
+        if last != Some(p) && !hulls.iter().any(|h| h.contains(at)) {
             last = Some(p);
             let id = game.block(p)?;
             // 水草挡住桶：舀水会把它一起舀没。

@@ -77,6 +77,14 @@ impl Snapshot {
         let chunk = self.0.get(&p.chunk());
         chunk.map_or(AIR, |c| c.get(p.local()))
     }
+
+    /// 两份副本之间方块有没有动过。没动过的区块共用数据，只比指针，很快；
+    /// 改了又改回来也算动过。
+    #[must_use]
+    pub fn same(&self, other: &Self) -> bool {
+        self.0.len() == other.0.len()
+            && (self.0.iter().zip(&other.0)).all(|(a, b)| a.0 == b.0 && Arc::ptr_eq(a.1, b.1))
+    }
 }
 
 /// 一个空间的全部方块和附加数据。
