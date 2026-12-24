@@ -176,6 +176,12 @@ impl CombatHost {
         Some((arrow, pose_of(&shot)))
     }
 
+    /// 离下一次能出手还差多少毫秒；现在就能出手是 `None`。
+    pub fn shot_wait(&self, now_ms: u64, owner: u64) -> Option<u64> {
+        let at = *self.arrows.ready_at.get(&owner)?;
+        (at > now_ms).then(|| at - now_ms)
+    }
+
     /// 记下台账里编号为 `actor_id` 的这支箭。
     pub fn track_arrow(&mut self, actor_id: u64, arrow: Arrow) {
         self.arrows.flying.insert(actor_id, arrow);

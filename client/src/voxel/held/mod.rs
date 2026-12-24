@@ -10,6 +10,7 @@
 //! - [`arm`]：手臂和手套。
 //! - [`gear`]：弓、弩、箭、剑和工具的立体模型。
 //! - [`flames`]：火把之类手里会动的火苗。
+mod aim;
 mod arm;
 mod flame;
 mod gear;

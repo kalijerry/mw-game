@@ -97,8 +97,15 @@ impl Hand {
         let view_to_world = Mat3::from_cols(right, up, -forward);
         self.vertices.clear();
         let mut images = 0;
+        // 弓弩另有一套摆法，手臂跟着握点但不跟器具转。
+        let aimed = self
+            .launcher
+            .as_ref()
+            .and_then(|(k, _)| held::gear_of(k))
+            .and_then(|(kind, _)| self.motion.launcher(kind));
+        let (grip, wrist) = aimed.unwrap_or((pose.hand, pose.hand));
         if let Some(t) = thing {
-            let place = pose.hand * t.local;
+            let place = grip * t.local;
             push(&mut self.vertices, &t.quads, place, 0);
             images = t.images.len() as u32;
             push_flames(
@@ -110,7 +117,7 @@ impl Hand {
                 view.input.dt,
             );
         }
-        let arm = pose.hand * arm_turn(thing.is_none());
+        let arm = wrist * arm_turn(thing.is_none());
         push(&mut self.vertices, &held::arm(), arm, images);
 
         // 月亮当主光时太阳在地下，朝反方向找遮挡。

@@ -11,6 +11,8 @@ const SEGMENT: f32 = 0.125;
 const SEGMENTS: usize = 3;
 /// 握把的半高。
 const GRIP: f32 = 0.06;
+/// 箭搭在握把手的上沿，不穿过手心。
+const SHELF: f32 = 0.045;
 
 /// 尾在 `tail`、朝 +Z 的一支箭。
 fn arrow(out: &mut Vec<Quad>, tail: Vec3) {
@@ -51,7 +53,7 @@ pub(super) fn bow(draw: f32) -> Gear {
     let top = limb(&mut out, 1., draw);
     let bottom = limb(&mut out, -1., draw);
     let rest = (top.z + bottom.z) / 2.;
-    let nock = Vec3::new(0., 0., rest + (-0.44 - rest) * draw);
+    let nock = Vec3::new(0., SHELF, rest + (-0.44 - rest) * draw);
     bar(&mut out, top, nock, 0.008, 0.008, CORD);
     bar(&mut out, nock, bottom, 0.008, 0.008, CORD);
     let loaded = draw > 0.;

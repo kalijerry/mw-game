@@ -2044,6 +2044,7 @@ play.combat.hound_state_wild = Wild, fed {n}/3 times
 play.combat.hound_state_unknown = Wild
 play.combat.hound_fed = The hound eats the fat ({n}/3)
 play.combat.hound_refuses = The hound ignores that and loses trust
+play.combat.bow_short = Hold use to draw the bow, release to shoot
 play.combat.crossbow_loaded = Crossbow loaded
 play.combat.no_arrows = No arrows
 play.combat.target_hit = Target hit, {n} total

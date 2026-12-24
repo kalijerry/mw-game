@@ -110,18 +110,34 @@ impl HandMotion {
     }
 
     fn matrix(&self) -> Mat4 {
-        let pull = smooth(self.draw);
+        let pull = self.pull();
         let mut at = REST.lerp(MOUTH, smooth(self.mouth));
         // 拉弦时举到准星旁、往眼前收。
         at += Vec3::new(-REST.x * 0.45, 0.07, 0.09) * pull;
-        at.x += self.stride.sin() * 0.022 * self.bob + self.lag[0];
-        at.y += -self.stride.cos().abs() * 0.028 * self.bob - self.lag[1];
+        let (shift, yaw, pitch) = self.moves();
+        Mat4::from_translation(at + shift)
+            * Mat4::from_rotation_y(yaw + pull * 0.3)
+            * Mat4::from_rotation_x(pitch)
+    }
+
+    /// 拉开几成，缓入缓出。
+    pub(super) fn pull(&self) -> f32 {
+        smooth(self.draw)
+    }
+
+    /// 走路、转头、收放、吃和挥带来的挪动与转动 `(位移, 偏航, 俯仰)`。
+    pub(super) fn moves(&self) -> (Vec3, f32, f32) {
+        let mut at = Vec3::new(
+            self.stride.sin() * 0.022 * self.bob + self.lag[0],
+            -self.stride.cos().abs() * 0.028 * self.bob - self.lag[1],
+            0.,
+        );
         at.y -= (1. - smooth(self.raised)) * DOWN;
         if self.mouth > 0. {
             at.y += (self.chew * 24.).sin() * 0.022 * self.mouth;
         }
         let mut pitch = -self.mouth * 0.25;
-        let mut yaw = self.mouth * 0.35 + pull * 0.3;
+        let mut yaw = self.mouth * 0.35;
         if let Some(t) = self.swing {
             // 先快后慢地劈下去再收回。
             let s = (t.sqrt() * std::f32::consts::PI).sin();
@@ -138,7 +154,7 @@ impl HandMotion {
             at += Vec3::new(-0.08 * s, -0.04 * s, -0.14 * s);
             pitch -= 0.3 * s;
         }
-        Mat4::from_translation(at) * Mat4::from_rotation_y(yaw) * Mat4::from_rotation_x(pitch)
+        (at, yaw, pitch)
     }
 }
 

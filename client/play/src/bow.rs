@@ -4,13 +4,11 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 use mw_mod_combat::host::{
-    arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
+    arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, BOW_DRAW_MS, BOW_MIN_DRAW_MS,
+    CROSSBOW_LOAD_MS,
 };
 use mw_player::FrameInput;
 use mw_world::Coord;
-
-/// 眼高（格），与服务端一致。
-const EYE_HEIGHT: f64 = 1.62;
 
 /// 一次出手的全部输入。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +44,8 @@ pub(crate) enum Pull {
     Loaded,
     /// 出手。
     Fire(Launcher, u64),
+    /// 弓没拉够就松了手，射不出去。
+    Short,
 }
 
 impl BowHost {
@@ -97,7 +97,11 @@ impl BowHost {
         }
         let drawn = std::mem::take(&mut self.drawn_ms);
         if launcher == Launcher::Bow && drawn > 0 {
-            return Pull::Fire(launcher, drawn);
+            return if drawn < BOW_MIN_DRAW_MS {
+                Pull::Short
+            } else {
+                Pull::Fire(launcher, drawn)
+            };
         }
         Pull::Nothing
     }
@@ -150,6 +154,10 @@ impl VoxelGame {
         }
         match pull {
             Pull::Nothing => None,
+            Pull::Short => {
+                notices.push(crate::i18n::tr("play.combat.bow_short"));
+                None
+            }
             Pull::Loaded => {
                 notices.push(crate::i18n::tr("play.combat.crossbow_loaded"));
                 None
@@ -181,7 +189,8 @@ impl VoxelGame {
 
     /// 从玩家眼睛沿视线射出。
     pub(crate) fn shot_request(&self, order: &Order) -> ShotRequest {
-        let eye = self.player.body.pos + glam::DVec3::Y * EYE_HEIGHT;
+        // 蹲、趴时眼睛低下去，箭也从准星所在的高度出。
+        let eye = self.player.body.eye();
         let dir = self.player.look.direction();
         ShotRequest {
             launcher: order.launcher,
