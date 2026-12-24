@@ -1,8 +1,10 @@
 //! 选装玩法包在服务端的统一装配：物品目录、方块表补登记、生物种类与各包宿主。
 //! 每个包一行，调用方（`state`）不关心有哪些包、哪些特性开着。
 
+pub(super) mod actor_hooks;
 pub(super) mod content;
 pub(super) mod hooks;
+mod view;
 
 use super::block_table::BlockTable;
 use super::{farm, husbandry};

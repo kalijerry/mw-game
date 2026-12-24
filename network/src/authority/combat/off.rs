@@ -92,6 +92,10 @@ impl AuthorityState {
         None
     }
 
+    pub(in crate::authority) fn claim_swing(&mut self, _: mw_session::PlayerId) -> bool {
+        false
+    }
+
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
         Vec::new()
     }

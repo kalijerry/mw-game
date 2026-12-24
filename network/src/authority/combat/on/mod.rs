@@ -206,6 +206,18 @@ impl crate::authority::state::AuthorityState {
     }
 }
 
+impl crate::authority::state::AuthorityState {
+    /// 给玩家记一次挥击，和打敌怪共用节拍；没有战斗宿主时返回 `false`。
+    pub(in crate::authority) fn claim_swing(&mut self, player: PlayerId) -> bool {
+        let now = self.world.now_ms();
+        let Some(combat) = self.combat.as_mut() else {
+            return false;
+        };
+        combat.host.claim_attack_slot(now, player.0);
+        true
+    }
+}
+
 /// 调试器记录要的两个数。
 impl crate::authority::state::AuthorityState {
     /// 敌怪或工作犬此刻的脚底位置。

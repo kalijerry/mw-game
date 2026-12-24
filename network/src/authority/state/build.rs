@@ -197,6 +197,7 @@ pub(in crate::authority) fn build_state(
         waypoints: hosts.waypoints,
         claims: hosts.claims,
         custom,
+        custom_swings: Default::default(),
         factory,
         factory_lazy: None,
         spawn: save.meta.spawn,
