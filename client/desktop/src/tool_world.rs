@@ -139,6 +139,11 @@ impl ToolWorld {
         Ok(out)
     }
 
+    /// 服务端对玩家说过的话，例如工程车队的开工和完工。
+    pub(crate) fn told(&self) -> &[String] {
+        &self.net.told
+    }
+
     /// 像玩家那样发一条命令（上车、停车等），等服务端回话；被拒绝时报错。
     pub(crate) fn send(&mut self, cmd: RemoteCmd) -> Result<(), String> {
         let key = self.net.command(cmd).ok_or("命令发不出去")?;
