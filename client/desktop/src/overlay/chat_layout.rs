@@ -14,6 +14,8 @@ pub(super) const CHAT_SIDE_MARGIN: f32 = 12.;
 pub(super) const CHAT_TOP_MARGIN: f32 = 12.;
 /// 聊天区底边距窗口底部的距离（逻辑像素），留出快捷栏。
 pub(super) const CHAT_BOTTOM_OFFSET: f32 = 92.;
+/// 指挥台打开时聊天往上让开左下角工程队卡的高度（逻辑像素，估算值，待实机核对）。
+pub const COMMAND_CREW_LIFT: f32 = 72.;
 /// 输入框自动换行后的最大可见视觉行数。
 pub(super) const CHAT_MAX_INPUT_LINES: usize = 4;
 /// 聊天框打开时最多显示的视觉行数（按整条消息计，不越过屏幕顶部）。

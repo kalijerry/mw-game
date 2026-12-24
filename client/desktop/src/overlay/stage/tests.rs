@@ -50,6 +50,7 @@ fn base_info() -> HudInfo<'static> {
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_lift: 0.,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,

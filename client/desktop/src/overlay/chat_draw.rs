@@ -28,6 +28,7 @@ impl Overlay {
         p: &Painter,
         stage: &mut Stage,
         pal: &super::theme_bridge::HudPalette,
+        lift: f32,
     ) {
         let screen = super::stage::from_layout(stage.screen());
         let width = chat_width(screen.width());
@@ -37,7 +38,7 @@ impl Overlay {
         let open = self.chat.is_open();
         let x = screen.left() + CHAT_SIDE_MARGIN;
         let top_limit = screen.top() + CHAT_TOP_MARGIN;
-        let mut bottom = screen.bottom() - CHAT_BOTTOM_OFFSET;
+        let mut bottom = screen.bottom() - CHAT_BOTTOM_OFFSET - lift;
         if open {
             let font = FontId::proportional(INPUT_FONT_SIZE);
             let text = self.chat.line.text();
