@@ -80,6 +80,7 @@ mod remote_words;
 pub(crate) use hud::facing;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
+mod sampling;
 mod say;
 mod space_hud;
 mod space_hud_env;
@@ -126,6 +127,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+S 采样开关。
+    pub sampling: sampling::Sampling,
     /// F3+H 停住时间、F3+N 走一步。
     pub time_hold: time_hold::TimeHold,
     /// F3+I 钉住一个方块看状态。

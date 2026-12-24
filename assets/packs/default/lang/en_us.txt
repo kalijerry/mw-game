@@ -1268,6 +1268,9 @@ desk.peek.upscaled = Picture after upscaling, before post-processing
 desk.gpu_export.started = Measuring GPU time here, hold still
 desk.gpu_export.saved = GPU report saved: {path}
 desk.gpu_export.failed = GPU report failed: {error}
+desk.sample.started = Sampling (30 s at most). Press F3+S again to stop and save
+desk.sample.saved = Profile saved: {path}
+desk.sample.failed = Sampling failed: {error}
 desk.shot.saved = Screenshot saved: {path}
 desk.shot.failed = Screenshot failed: {error}
 # --- voxel_app/title.rs ---

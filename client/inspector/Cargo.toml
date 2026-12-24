@@ -11,6 +11,7 @@ egui-winit = { version = "0.34.3", default-features = false, features = ["x11"] 
 glam.workspace = true
 mw-graphics = { path = "../graphics" }
 mw-scene.workspace = true
+mw-symbols = { path = "../../crates/mw-symbols" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-trace-model = { path = "../../crates/mw-trace-model" }
 serde_json.workspace = true
