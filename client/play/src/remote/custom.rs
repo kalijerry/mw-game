@@ -7,7 +7,7 @@ use crate::game_edit::face_of;
 use crate::pack::GameplayPack;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput, UseAction};
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeSet;
 
 /// 自定义包的生物种类与方块。
@@ -26,22 +26,17 @@ pub(crate) fn is_custom(pack: &dyn GameplayPack) -> bool {
 }
 
 impl Custom {
-    pub(super) fn gather(
-        packs: &[Box<dyn GameplayPack>],
-        registry: &Registry,
-    ) -> Result<Self, String> {
-        let mut own = Self::default();
-        let mut declared = Registry::new();
-        for pack in packs.iter().filter(|p| is_custom(p.as_ref())) {
-            own.loaded = true;
-            own.kinds
-                .extend(pack.register_actors().iter().map(|a| a.kind));
-            pack.register_blocks(&mut declared)?;
+    /// `blocks` 是装配方块表时记下的自定义方块。
+    pub(super) fn gather(packs: &[Box<dyn GameplayPack>], blocks: Vec<BlockId>) -> Self {
+        let custom = packs.iter().filter(|p| is_custom(p.as_ref()));
+        Self {
+            loaded: custom.clone().next().is_some(),
+            kinds: custom
+                .flat_map(|p| p.register_actors())
+                .map(|a| a.kind)
+                .collect(),
+            blocks: blocks.into_iter().collect(),
         }
-        own.blocks = (1..declared.len() as u32)
-            .filter_map(|i| registry.lookup(&declared.def(BlockId(i))?.name))
-            .collect();
-        Ok(own)
     }
 }
 
