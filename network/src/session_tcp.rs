@@ -14,7 +14,12 @@ use std::{
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::Instant,
 };
-use tokio::{io::AsyncReadExt, net::TcpStream, sync::{Mutex, MutexGuard}, time::timeout};
+use tokio::{
+    io::AsyncReadExt,
+    net::TcpStream,
+    sync::{Mutex, MutexGuard},
+    time::timeout,
+};
 use tokio_rustls::client::TlsStream;
 
 type Stream = Box<TlsStream<TcpStream>>;
