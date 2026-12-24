@@ -50,6 +50,25 @@ impl AuthorityState {
         entry.pose.aboard
     }
 
+    /// 脚下的那块碎走、挖掉或者整个没了，人就不再算在结构上，留在主世界的那一点。
+    ///
+    /// 不放手的话，这里记的位置自己都通不过留人核对，玩家报什么都会被拉回来，永远下不去。
+    pub(in crate::authority) fn let_go_adrift(&mut self) {
+        let ms = self.world.now_ms();
+        let adrift = |(&id, e): (&PlayerId, &Entry)| {
+            let a = e.pose.aboard.filter(|_| self.live(id, e))?;
+            let deck = self.decks.at(a.space, ms);
+            let still = deck.is_some_and(|d| held(self, &d, &a));
+            (!still).then(|| (id, self.pose_now(id, e).feet))
+        };
+        let gone: Vec<_> = self.presence.0.iter().filter_map(adrift).collect();
+        for (id, feet) in gone {
+            if let Some(entry) = self.presence.0.get_mut(&id) {
+                (entry.pose.aboard, entry.pose.feet) = (None, feet);
+            }
+        }
+    }
+
     /// 站在这个附着空间上的人，坐标是空间自己的。
     pub(in crate::authority) fn riders(&self, space: u32) -> Vec<(PlayerId, [f32; 3])> {
         let all = self.presence.0.keys();
