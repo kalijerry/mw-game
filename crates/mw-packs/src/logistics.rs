@@ -19,7 +19,19 @@ impl PackContent for Logistics {
         catalog.append(
             r#"{"items":[{"key":"freq_chest","name":"同频箱","category":"device","color":3238053}]}"#,
             r#"{"recipes":[]}"#,
-        )
+        )?;
+        // 同频箱到信息时代：钢柜外面包钛板和电路（数量暂定）。只装部分内容时缺料就不加。
+        if !["chest_t3", "plate_titanium", "circuit"]
+            .iter()
+            .all(|key| catalog.has_item(key))
+        {
+            return Ok(());
+        }
+        let recipes = r#"{"recipes":[{"id":"logistics_freq_chest","station":"workbench",
+            "shape":["TCT","TBT","TCT"],
+            "key":{"T":"plate_titanium","C":"circuit","B":"chest_t3"},
+            "output":{"item":"freq_chest","count":1}}]}"#;
+        catalog.append(r#"{"items":[]}"#, recipes)
     }
 
     fn register_blocks_at(&self, stage: BlockStage, registry: &mut Registry) -> Result<(), String> {
