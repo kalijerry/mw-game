@@ -6,7 +6,7 @@ use crate::remote_drops::{replace_chunk_drops, RemoteDropEntry};
 use crate::VoxelGame;
 use mw_mod_drops::ItemDrop;
 use mw_runtime::{ActorPose, ActorRecord};
-use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
+use mw_scene::voxel::actors::{ActorMotion, ActorRenderInstance};
 use mw_world::{environment::Environment, BlockId, BlockPos, Chunk, ChunkPos, Coord, CHUNK_SIZE};
 use std::collections::{BTreeMap, BTreeSet};
 mod apply_remote_scene_for_box;
@@ -55,8 +55,13 @@ pub(crate) struct RemoteLife {
     pub(crate) marks_at: Option<std::time::Instant>,
 }
 impl RemoteLife {
-    pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
-        interpolate_actors(&self.motions, alpha)
+    pub(crate) fn instances(
+        &self,
+        alpha: f32,
+        keep: impl Fn(&ActorMotion) -> bool,
+    ) -> Vec<ActorRenderInstance> {
+        let kept = self.motions.iter().filter(|m| keep(m));
+        kept.map(|m| m.shown(alpha)).collect()
     }
     /// 把一只直接摆到 `pose`，不插值。
     pub(crate) fn put(&mut self, id: u64, pose: ActorPose) {

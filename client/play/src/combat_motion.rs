@@ -190,7 +190,7 @@ impl VoxelGame {
         let me = self.player.body.pos;
         let gap = |a: &ActorRenderInstance| (a.pos[0] - me.x).hypot(a.pos[2] - me.z) as f32;
         let nearest = self
-            .actor_instances(1.0)
+            .actor_instances_where(1.0, |m| m.kind_name.starts_with("base:mob_"))
             .into_iter()
             .filter(|a| a.kind_name.starts_with("base:mob_") && gap(a) < REACH)
             .min_by(|a, b| gap(a).total_cmp(&gap(b)));

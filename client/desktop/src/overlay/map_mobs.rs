@@ -94,7 +94,8 @@ impl Dots {
         }
         let heads = show.shows(MapMark::Heads);
         let names = show.shows(MapMark::Names);
-        for a in game.actor_instances(1.0).iter().filter(|a| near(a.pos)) {
+        let seen = game.actor_instances_where(1.0, |m| near(m.curr_pos_mm.map(|v| v as f64 / 1e3)));
+        for a in seen.iter().filter(|a| near(a.pos)) {
             let mark = kind_of(&a.kind_name);
             if !show.shows(mark) {
                 continue;
