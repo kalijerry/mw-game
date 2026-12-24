@@ -167,6 +167,8 @@ pub struct Overlay {
     cache: MapCache,
     map_feed: map_source::MapFeed,
     cave: map_cave::CaveMap,
+    /// 小地图下方的信息栏。
+    pub info: map_info::InfoBar,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
     /// 服务器关掉了哪些地图功能。
@@ -245,6 +247,7 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
+        self.info.read(game);
         self.update_maps(game);
     }
 }

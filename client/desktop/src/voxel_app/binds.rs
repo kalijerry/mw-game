@@ -56,6 +56,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::MapEnlarge => KeyCode::KeyZ,
         Action::MapZoomIn => KeyCode::KeyI,
         Action::MapZoomOut => KeyCode::KeyO,
+        Action::MapInfo => KeyCode::KeyY,
         Action::FlySpeed => KeyCode::KeyX,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })
@@ -132,10 +133,10 @@ mod tests {
     #[test]
     fn hotbar_chat_map_and_mouse_buttons_follow_their_bindings() {
         let mut b = KeyBinds::default();
-        b.rebind(Action::Slot(0), "KeyY");
+        b.rebind(Action::Slot(0), "KeyK");
         b.rebind(Action::Map, "KeyN");
         b.rebind(Action::Chat, "Enter");
-        assert_eq!(go(&b, KeyCode::KeyY), Some(KeyCode::Digit1));
+        assert_eq!(go(&b, KeyCode::KeyK), Some(KeyCode::Digit1));
         assert_eq!(go(&b, KeyCode::Digit1), None);
         assert_eq!(go(&b, KeyCode::KeyN), Some(KeyCode::KeyM));
         assert_eq!(go(&b, KeyCode::KeyM), None);

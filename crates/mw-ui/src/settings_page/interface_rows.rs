@@ -2,11 +2,18 @@
 
 use super::layout::Cell;
 use super::minimap_rows::MINI;
-use crate::settings::{Field, MapMark};
+use crate::settings::{Field, InfoField, MapMark};
+
+const fn info(f: InfoField) -> Cell {
+    Cell::Field(Field::MapInfo(f))
+}
 
 const fn radar(m: MapMark) -> Cell {
     Cell::Field(Field::MapMark(m))
 }
+
+/// 这一页签的下标。
+pub(super) const TAB: usize = 4;
 
 /// 按页面上的先后。
 pub(super) const INTERFACE: &[Cell] = &[
@@ -16,6 +23,12 @@ pub(super) const INTERFACE: &[Cell] = &[
     Cell::Field(Field::Language),
     Cell::Field(Field::LookPanel),
     Cell::Field(Field::AdvancedTips),
+    info(InfoField::Coords),
+    info(InfoField::Biome),
+    info(InfoField::Light),
+    info(InfoField::Time),
+    info(InfoField::Hour12),
+    info(InfoField::Angle),
     radar(MapMark::Hostile),
     radar(MapMark::Animal),
     radar(MapMark::Villager),
