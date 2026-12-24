@@ -87,11 +87,11 @@ pub(super) fn feet(at: [Coord; 3]) -> [f64; 3] {
 }
 
 impl Overlay {
-    /// 屏幕点 `at` 是否落在大地图的菜单、工具条或领地抽屉上。
+    /// 屏幕点 `at` 是否落在大地图的菜单、工具条、领地抽屉或路标面板上。
     pub fn map_ui_at(&self, at: (f32, f32), size: (u32, u32), scale: f64) -> bool {
         let k = scale as f32;
         let screen = (size.0 as f32 / k, size.1 as f32 / k);
-        self.map_covered(at) || self.point_in_map_ui(at, screen)
+        self.wp_ui.is_open() || self.map_covered(at) || self.point_in_map_ui(at, screen)
     }
 
     /// 屏幕点 `at` 是否落在菜单上。

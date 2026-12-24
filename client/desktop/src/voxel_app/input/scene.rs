@@ -132,7 +132,7 @@ impl Play {
     fn bound_ready(&self, a: Action) -> bool {
         let in_play = self.locked && !self.vui.ui.open() && !self.overlay.captures();
         match a {
-            Action::MapRecenter => self.overlay.map.open,
+            Action::MapRecenter => self.overlay.map.open && !self.overlay.wp_ui.is_open(),
             Action::Debug(_) => in_play,
             Action::ChatEnter => in_play && !self.game.vitals_view().dead,
             Action::SelectClear

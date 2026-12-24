@@ -5,7 +5,7 @@
 //! 交出新字节，由宿主写进存档域。个人家的主维度可以由领地域外部给出（见 [`PlayerView::set_main_home`]）。
 
 mod edit;
-pub use edit::Mark;
+pub use edit::{DimMark, Mark};
 
 use crate::WaypointsSnapshot;
 use mw_runtime::Coord;

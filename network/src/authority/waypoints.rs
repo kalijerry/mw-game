@@ -168,13 +168,22 @@ impl WaypointsServer {
         (player, dim, at): (u64, &str, Option<[f64; 3]>),
         line: &str,
     ) -> Result<(String, bool)> {
-        let args: Vec<&str> = line.split_ascii_whitespace().collect();
+        let mut args: Vec<&str> = line.split_ascii_whitespace().collect();
+        let (target_dim, dim_prefixed) = match args.first().and_then(|s| s.strip_prefix('@')) {
+            Some(raw) => {
+                let parsed = resolve_dim(raw)?;
+                args.remove(0);
+                (parsed, true)
+            }
+            None => (dim.to_owned(), false),
+        };
         let pass = |s: &mut Self, text: String| -> Result<(String, bool)> {
             s.state.apply(player, &text).map_err(|e| anyhow!(e))?;
             Ok(("ok".to_owned(), true))
         };
         match args.as_slice() {
             ["add", name @ ..] => {
+                anyhow::ensure!(!dim_prefixed, "add cannot target another dimension");
                 let raw = at.context("position unknown")?;
                 let [x, y, z] = floor_pos(raw).context("waypoint coordinates out of range")?;
                 let out = self
@@ -188,10 +197,13 @@ impl WaypointsServer {
                 Ok((format!("waypoint #{id} at {x} {y} {z}"), true))
             }
             // 地图上点出来的路标：位置由客户端给，只影响发令人自己的标记。
-            ["at", rest @ ..] => pass(self, format!("@{dim} add {}", rest.join(" "))),
-            ["remove", name @ ..] => pass(self, format!("@{dim} remove_name {}", name.join(" "))),
+            ["at", rest @ ..] => pass(self, format!("@{target_dim} add {}", rest.join(" "))),
+            ["remove", name @ ..] => pass(
+                self,
+                format!("@{target_dim} remove_name {}", name.join(" ")),
+            ),
             ["list"] => {
-                let rows = self.state.entries(player, dim);
+                let rows = self.state.entries(player, &target_dim);
                 let lines = rows
                     .iter()
                     .map(|e| row(e.wp.id, e.wp, e.meta.enabled))
@@ -199,17 +211,29 @@ impl WaypointsServer {
                 Ok((fit(lines), false))
             }
             ["shared"] => {
-                let rows = self.state.team_entries(&mates_of(player), dim);
+                let rows = self.state.team_entries(&mates_of(player), &target_dim);
                 let lines = rows
                     .iter()
                     .map(|(p, e)| format!("player {p} {}", row(e.wp.id, e.wp, e.meta.enabled)))
                     .collect();
                 Ok((fit(lines), false))
             }
-            [op, rest @ ..] => pass(self, format!("@{dim} {op} {}", rest.join(" "))),
+            [op, rest @ ..] => pass(self, format!("@{target_dim} {op} {}", rest.join(" "))),
             [] => Err(anyhow!("empty waypoint command")),
         }
     }
+}
+
+/// 将标准维度标识（`ns:name`）或磁盘名（`ns-name`）规范为标准维度标识。
+fn resolve_dim(raw: &str) -> Result<String> {
+    let text = if raw.contains(':') {
+        raw.to_owned()
+    } else {
+        raw.replacen('-', ":", 1)
+    };
+    DimensionId::parse(&text)
+        .map(|id| id.as_str().to_owned())
+        .map_err(|e| anyhow!(e))
 }
 
 fn floor_pos(at: [f64; 3]) -> Option<[Coord; 3]> {
