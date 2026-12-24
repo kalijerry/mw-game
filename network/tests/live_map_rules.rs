@@ -7,6 +7,7 @@ use mw_network::authority::{
 use mw_network::{identity::Identity, trust::Trust, Mode, Server};
 use mw_session::PlayerId;
 
+#[allow(dead_code)]
 mod support;
 use support::{add_dim_ground, create_dimension_save, DEEP_RECORDS, POS};
 
