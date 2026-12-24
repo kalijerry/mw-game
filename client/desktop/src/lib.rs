@@ -102,6 +102,7 @@ fn run() -> Result<(), String> {
         if has("--smoke") || has("--snapshot") {
             return metal_backend::dispatch(&args, has("--smoke"), snapshot_time());
         }
+        metal_backend::reject_offline_tools(&args)?;
         #[cfg(not(target_os = "macos"))]
         return Err("原生 Metal 后端仅支持 macOS；请使用默认的 wgpu 后端".into());
     }
@@ -167,15 +168,6 @@ fn run() -> Result<(), String> {
         return voxel_shot::run(Path::new(path), has("--compat"), tier, snapshot_time());
         #[cfg(not(feature = "factory"))]
         return Err(format!("--snapshot 需要带工厂内容的构建：{path:?}"));
-    }
-    if is_metal
-        && (has("--gpu-bench")
-            || has("--gpu-compare")
-            || has("--bench")
-            || has("--frame-bench")
-            || has("--audit"))
-    {
-        return Err("离线基准与审计工具当前仅支持默认的 wgpu 后端（对照基准见 #4303）".into());
     }
     {
         let agent_on = agent::enabled(&args);

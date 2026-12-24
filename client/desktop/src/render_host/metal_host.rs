@@ -218,7 +218,7 @@ impl RenderHost for MetalHost {
             drawn_chunks: drawn,
             truncated_chunks: 0,
             draw_calls: drawn,
-            arena_pages: self.renderer.tile_count(),
+            arena_pages: self.renderer.tile_count().div_ceil(2048),
             arena_vertices: self.last_stats.voxel_triangles.saturating_mul(3),
             shadow_redraws: 0,
         })

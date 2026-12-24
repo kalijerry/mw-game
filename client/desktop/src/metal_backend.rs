@@ -64,6 +64,24 @@ fn parse_backend_name(raw: &str) -> Result<RenderBackend, String> {
     }
 }
 
+/// 校验 `--backend=metal` 暂不支持的离线基准与审计参数。
+pub(crate) fn reject_offline_tools(args: &[OsString]) -> Result<(), String> {
+    const WGPU_ONLY: &[&str] = &[
+        "--gpu-bench",
+        "--gpu-compare",
+        "--bench",
+        "--frame-bench",
+        "--audit",
+    ];
+    if args
+        .iter()
+        .any(|v| v.to_str().is_some_and(|s| WGPU_ONLY.contains(&s)))
+    {
+        return Err("离线基准与审计工具当前仅支持默认的 wgpu 后端（对照基准见 #4303）".into());
+    }
+    Ok(())
+}
+
 /// 在 `--backend=metal` / `MW_BACKEND=metal` 时分派离屏冒烟、截图或交互窗口。
 pub(crate) fn dispatch(args: &[OsString], is_smoke: bool, time: f32) -> Result<(), String> {
     #[cfg(not(target_os = "macos"))]
@@ -221,5 +239,29 @@ mod tests {
         assert!(parse_backend(&os(&["--backend=vulkan"]), None).is_err());
         assert!(parse_backend(&os(&["--backend"]), None).is_err());
         assert!(parse_backend(&[], Some("unknown")).is_err());
+    }
+
+    #[test]
+    fn metal_rejects_wgpu_only_offline_tools() {
+        for flag in [
+            "--gpu-bench",
+            "--gpu-compare",
+            "--bench",
+            "--frame-bench",
+            "--audit",
+        ] {
+            assert!(
+                reject_offline_tools(&os(&["--backend=metal", flag])).is_err(),
+                "{flag} should be rejected under metal"
+            );
+        }
+        assert!(reject_offline_tools(&os(&[
+            "--backend=metal",
+            "--playtest",
+            "--playtest-profile=authentic"
+        ]))
+        .is_ok());
+        assert!(reject_offline_tools(&os(&["--backend=metal", "--smoke"])).is_ok());
+        assert!(reject_offline_tools(&os(&["--backend=metal", "--snapshot", "out.png"])).is_ok());
     }
 }
