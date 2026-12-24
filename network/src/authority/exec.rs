@@ -113,7 +113,9 @@ pub(super) fn execute_command(
             super::exec_attack::run_feed(st, ticket, (player, op, digest), cmd, now)
         }
         AuthorityCommand::TendAnimal { .. } => {
-            let done = super::husbandry::tend::run(st, ticket, (player, op, now, digest), cmd);
+            let who = (player, op, now, digest);
+            let done = super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd)
+                .unwrap_or_else(|| super::husbandry::tend::run(st, ticket, who, cmd));
             super::exec_life::settle(st, (player, op, digest), now, done)
         }
         AuthorityCommand::Craft { .. }

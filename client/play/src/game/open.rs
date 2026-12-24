@@ -185,6 +185,8 @@ impl VoxelGame {
                         player.carry(m.carried);
                         player.body.on_ground = m.on_ground;
                         player.body.crouching = m.crouching;
+                        player.body.prone = m.prone;
+                        player.body.crawl = m.prone;
                     }
                     Some(sp) => {
                         let key = mw_space_store::SpaceKey(sp);

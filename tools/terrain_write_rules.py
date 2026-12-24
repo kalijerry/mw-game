@@ -23,7 +23,7 @@ ALLOWED_DIRECT_WRITES = {
     "client/play/src/area_tool.rs": 1,
     "client/play/src/beds.rs": 2,
     "client/play/src/bucket_use/campfire.rs": 1,
-    "client/play/src/circuit.rs": 2,
+    "client/play/src/circuit/show.rs": 2,
     "client/play/src/crew_api.rs": 1,
     "client/play/src/doors.rs": 6,
     "client/play/src/expedition.rs": 1,

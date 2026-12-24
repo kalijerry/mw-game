@@ -2,10 +2,12 @@
 
 mod breach;
 mod crack;
+mod enable;
 mod fit;
 #[cfg(feature = "factory")]
 pub use breach::{gap_cubes, set_breach};
 pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
+pub use enable::{enable, install, prepare, source, Prepared};
 
 use glam::DVec3;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
@@ -19,33 +21,6 @@ use mw_world::{Coord, Precipitation};
 
 /// 每帧重算几行能不能淋到雨；一圈 32 行，八帧轮完。
 const RAIN_ROWS: i32 = 4;
-
-/// 打开体素渲染器。`shader_dir` 为空时用内置基础档。
-pub fn enable(
-    gpu: &mut Renderer,
-    blocks: &[(String, [u16; 6])],
-    named: &[(u16, String)],
-    tier: Tier,
-) -> Result<Vec<String>, String> {
-    let (set, mut log) = fit::fitting_tiles(gpu, blocks, named);
-    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
-    let pack = ShaderPack::load(None, tier);
-    log.push(format!("着色器：{}", gpu.enable_voxels(&set, &pack)?));
-    if let Some((voxels, _)) = gpu.voxels() {
-        voxels.environment = crate::voxel_pack::environment();
-    }
-    if let Some((size, layers)) = crate::voxel_pack::crack_textures() {
-        if let Err(e) = gpu.set_crack_textures(size, &layers) {
-            log.push(format!("裂纹贴图改用内置退路：{e}"));
-        }
-    }
-    if let Some((size, pixels)) = crate::voxel_pack::breach_texture() {
-        if let Err(e) = gpu.set_breach_texture(size, &pixels) {
-            log.push(format!("漏风高亮贴图改用描边退路：{e}"));
-        }
-    }
-    Ok(log)
-}
 
 /// 游戏中换光影档位。失败时画面仍是原来那档。
 pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
@@ -69,6 +44,7 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
     let spaces = game.space_draws(out.camera.eye, sight);
+    let hulls = game.dry_hulls();
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
@@ -81,6 +57,7 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
         for id in spaces.gone {
             voxels.remove_space(id);
         }
+        voxels.set_dry_hulls(&hulls, out.camera.eye);
         for s in spaces.frames {
             s.removed
                 .iter()

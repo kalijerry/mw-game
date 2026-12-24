@@ -1,4 +1,4 @@
-//! 五大物理中心查询与紧凑联机遥测快照（单车含可选标记共 `<= 64` 字节）。
+//! 五大物理中心查询与紧凑联机遥测快照（单车含可选标记 64 字节，飞机多 2 字节）。
 use crate::fleet::{Fleet, State};
 use mw_physics::DEFAULT_WATER_DENSITY;
 use mw_space_store::SpaceKey;
@@ -6,7 +6,8 @@ use mw_vehicle::{ForceCenter, PhysicalCenters, Status, VehicleTelemetry};
 
 /// 联机紧凑遥测快照，由服务端随 [`crate::VehicleView`] 下发给远端客户端。
 ///
-/// 线上编码（含 `Option` 标记字节）固定 64 字节：`1 + 1 + 12×2 + 15×2 + 4×2 = 64`。
+/// 线上编码（含 `Option` 标记字节）64 字节：`1 + 1 + 12×2 + 15×2 + 4×2 = 64`；
+/// 有机翼、算得出起飞速度的再加 2 字节，带气囊的再加 4 字节。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct TelemetryView {
     /// 总质量（量化精度 `0.1`）。
@@ -57,6 +58,12 @@ pub struct TelemetryView {
     pub total_thrust: f32,
     /// 总浮力大小（量化精度 `0.5`）。
     pub total_buoyancy: f32,
+    /// 离地要多快（格/秒，量化精度 `0.01`）；没有机翼时为 `None`。
+    pub takeoff: Option<f32>,
+    /// 气囊热度（`0.0..=1.0`，量化精度 `0.0001`）；不带气囊为 0。
+    pub heat: f32,
+    /// 浮力与重力之比（量化精度 `0.001`）；不带气囊为 0。
+    pub buoyant: f32,
 }
 
 impl TelemetryView {
@@ -90,6 +97,9 @@ impl TelemetryView {
             total_drag: t.total_drag,
             total_thrust: t.total_thrust,
             total_buoyancy: t.total_buoyancy,
+            takeoff: s.takeoff,
+            heat: s.heat,
+            buoyant: s.buoyant,
         }
     }
 
@@ -149,10 +159,10 @@ impl TelemetryView {
         Status {
             mass: self.mass,
             center: self.com,
-            heat: 0.0,
-            buoyant: 0.0,
+            heat: self.heat,
+            buoyant: self.buoyant,
             flood: self.flood_pct,
-            takeoff: None,
+            takeoff: self.takeoff,
             asleep: self.asleep,
             centers,
             telemetry,

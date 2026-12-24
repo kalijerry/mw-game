@@ -2,7 +2,8 @@
 
 use super::can::WATERING_CAN;
 use super::crops::{crop_of_seed, FieldCrop};
-use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK, WOODEN_HOE};
+use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK};
+use super::data::{BRONZE_HOE, COPPER_HOE, IRON_HOE, STONE_HOE, WOODEN_HOE};
 use super::gather::{dig_kind, gather_kind, TRANSPLANT_SPADE};
 use super::probe::SOIL_PROBE;
 use super::sapling::{is_sapling_block, sapling_for_item};
@@ -12,7 +13,7 @@ use super::wild_plant::WildPlantKind;
 /// 手持物与目标方块决定的交互种类。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UseKind {
-    /// 木锄点泥土或草地：开垦成耕地。
+    /// 锄头点泥土或草地：开垦成耕地。
     Till,
     /// 露天作物的种子点耕地：种下，上方须为空气。
     Plant(&'static FieldCrop),
@@ -40,6 +41,24 @@ pub enum UseKind {
     FeedSapling,
     /// 堆肥点自然植物：催熟。
     FeedWild,
+}
+
+impl UseKind {
+    /// 种下去的东西放在被点格上方（`1`）还是下方（`-1`）的那一格；不是种植返回 `None`。
+    /// 那一格不空时不算农活，按普通放置处理。
+    pub fn plant_dy(self) -> Option<i32> {
+        match self {
+            Self::Plant(_) | Self::PlaceStick | Self::PlantSapling(_) => Some(1),
+            Self::PlantWild(WildPlantKind::Vine) => Some(-1),
+            Self::PlantWild(_) => Some(1),
+            _ => None,
+        }
+    }
+}
+
+/// 这个手持物能不能开垦。
+pub fn is_hoe(held: &str) -> bool {
+    [WOODEN_HOE, STONE_HOE, COPPER_HOE, BRONZE_HOE, IRON_HOE].contains(&held)
 }
 
 /// 按目标方块名与手持物键名分类交互，不查农田状态。
@@ -80,7 +99,7 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
             return Some(UseKind::PlantWild(kind));
         }
     }
-    if matches!(block, "base:dirt" | "base:grass") && held == Some(WOODEN_HOE) {
+    if matches!(block, "base:dirt" | "base:grass") && held.is_some_and(is_hoe) {
         Some(UseKind::Till)
     } else if held == Some(CROP_STICK) && block == FARMLAND_BLOCK {
         Some(UseKind::PlaceStick)
@@ -93,5 +112,20 @@ pub fn use_kind(block: &str, held: Option<&str>) -> Option<UseKind> {
         Some(UseKind::Harvest)
     } else {
         None
+    }
+}
+
+#[cfg(test)]
+mod hoe_tests {
+    use super::*;
+
+    #[test]
+    fn every_material_hoe_has_a_recipe_and_tills_soil() {
+        for material in ["wooden", "stone", "copper", "iron"] {
+            let key = format!("{material}_hoe");
+            let recipe = format!(r#""item": "{key}""#);
+            assert!(super::super::FARM_RECIPES_JSON.contains(&recipe), "{key}");
+            assert_eq!(use_kind("base:dirt", Some(&key)), Some(UseKind::Till));
+        }
     }
 }

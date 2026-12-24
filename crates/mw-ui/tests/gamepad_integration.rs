@@ -6,6 +6,7 @@ use mw_ui::keybinds::gamepad::{GridFocus, NavDir, PadBinds, PadButton};
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadState};
 use mw_ui::menu::{Menu, Page};
 use mw_ui::settings::Field;
+use mw_ui::skin::Look;
 use mw_ui::{
     draw_focus_ring, nav_grid, Action, Button, Data, DrawCmd, DrawList, Key, KeyBinds, Rect,
     Settings, Ui, UiAction, UiEvent,
@@ -96,12 +97,12 @@ fn settings_page_accessibility_controls_toggle_slide_and_focus_ring() {
     ui.event(&UiEvent::Key(Key::Down), &d, &mut p, None);
     let mut focused = DrawList::default();
     ui.draw(&d, &p, None, &mut focused);
-    let frames = focused
-        .cmds
-        .iter()
-        .filter(|c| matches!(c, DrawCmd::Frame { .. }))
-        .count();
-    assert!(frames >= 2);
+    // 焦点控件有一圈加粗的焦点色描边。
+    let ring = Look::Dark.tokens().border_focus;
+    let ringed = focused.cmds.iter().any(|c| {
+        matches!(c, DrawCmd::FrameRounded { color, width, .. } if *color == ring && *width >= 2.0)
+    });
+    assert!(ringed, "没画出焦点框");
     ui.event(&UiEvent::Key(Key::Enter), &d, &mut p, None);
     assert!(ui.settings.accessibility.invert_mouse_y);
 

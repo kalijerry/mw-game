@@ -47,10 +47,11 @@ fn b_and_u_open_create_and_list_without_breaking_f3_hitbox() {
     o.key(K::KeyU, None, false, true);
     assert!(!o.wp_ui.is_open());
 
-    // F3+B 仍然切换碰撞盒，不触发新建路标。
+    // F3+B 走场景分发调用 debug_combo，切换碰撞盒且不触发新建路标。
     o.map.open = false;
     o.key(K::F3, None, false, true);
-    o.key(K::KeyB, None, false, true);
+    assert!(o.f3_held());
+    o.debug_combo(mw_ui::keybinds::DebugCombo::Hitbox);
     o.key_up(K::F3);
     assert!(o.show_hitbox && o.wp_ui.pending.is_none());
 }

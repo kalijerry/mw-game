@@ -24,11 +24,7 @@ pub(super) fn redo_world_parts(st: &mut AuthorityState, parts: Vec<WorldRedo>) -
     }
     if parts.len() == 1 {
         let p = parts.into_iter().next().unwrap();
-        let revision = st.in_dim(&p.dim, |st| {
-            redo_world(st, &p.domain, p.writer, p.writer_op, &p.payload)
-        })??;
-        check_revision(&p, revision)?;
-        return Ok(());
+        return redo_one(st, &p);
     }
     let dim = parts[0].dim.clone();
     let writer = parts[0].writer;
@@ -38,10 +34,7 @@ pub(super) fn redo_world_parts(st: &mut AuthorityState, parts: Vec<WorldRedo>) -
         .any(|p| p.dim != dim || p.writer != writer || p.writer_op != writer_op)
     {
         for p in parts {
-            let revision = st.in_dim(&p.dim, |st| {
-                redo_world(st, &p.domain, p.writer, p.writer_op, &p.payload)
-            })??;
-            check_revision(&p, revision)?;
+            redo_one(st, &p)?;
         }
         return Ok(());
     }
@@ -49,9 +42,21 @@ pub(super) fn redo_world_parts(st: &mut AuthorityState, parts: Vec<WorldRedo>) -
     Ok(())
 }
 
-fn check_revision(p: &WorldRedo, revision: u64) -> Result<()> {
-    if revision != p.post_rev && super::handoff_replay::revision_is_reproducible(&p.name)? {
-        bail!("domain {} redone to revision {revision}", p.name);
+fn redo_one(st: &mut AuthorityState, p: &WorldRedo) -> Result<()> {
+    st.in_dim(&p.dim, |st| {
+        let revision = redo_world(st, &p.domain, p.writer, p.writer_op, &p.payload)?;
+        settle_revision(st, p, revision)
+    })?
+}
+
+/// 可复现的域要求修订号一致；地形只抬到记录值（宿主写入拿修订号加一当操作号）。
+fn settle_revision(st: &mut AuthorityState, p: &WorldRedo, revision: u64) -> Result<()> {
+    if super::handoff_replay::revision_is_reproducible(&p.name)? {
+        if revision != p.post_rev {
+            bail!("domain {} redone to revision {revision}", p.name);
+        }
+    } else {
+        st.world.raise_revision(&p.domain, p.post_rev);
     }
     Ok(())
 }
@@ -157,7 +162,7 @@ fn redo_group(
         .map_err(|e| anyhow!("redo submit_group: {e:?}"))?;
     for ((p, receipt), (cells, bulk, returned)) in parts.iter().zip(receipts).zip(prepared) {
         finish_world_part(st, cells, bulk, returned);
-        check_revision(p, receipt.revision)?;
+        settle_revision(st, p, receipt.revision)?;
     }
     Ok(())
 }

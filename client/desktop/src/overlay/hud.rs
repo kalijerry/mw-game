@@ -49,6 +49,8 @@ pub struct HudInfo<'a> {
     /// 四模矢量平视驾驶舱 HUD 视图模型（未驾驶载具时为 `None`）。
     pub vehicle_hud: Option<mw_ui::vehicle_hud::VehicleHudModel>,
     pub in_lava: bool,
+    /// 指挥台打开时左下角工程队卡的顶边（逻辑像素，上一帧的实际位置）；关着时为 None。
+    pub command_card_top: Option<f32>,
     pub hurt_flash: f32,
     pub extra: Vec<String>,
     /// 当前外观主题（默认暗色「暮锻」，与 `mw-ui` 同步切换）。
@@ -243,7 +245,7 @@ impl Overlay {
         if info.vitals.is_some_and(|v| v.dead) {
             self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);
         }
-        self.draw_chat(&p, &mut stage, &pal);
+        self.draw_chat(&p, &mut stage, &pal, info.command_card_top);
         self.draw_net_overlays(ctx, &p, &pal, screen);
         self.draw_waypoint_create(ctx, &pal);
         self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));

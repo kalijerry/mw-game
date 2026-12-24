@@ -36,6 +36,14 @@ pub const SEED_WHEAT: &str = "seed_wheat";
 pub const PRODUCE_WHEAT: &str = "produce_wheat";
 /// 木锄物品键名。
 pub const WOODEN_HOE: &str = "wooden_hoe";
+/// 石锄物品键名。
+pub const STONE_HOE: &str = "stone_hoe";
+/// 铜锄物品键名。
+pub const COPPER_HOE: &str = "copper_hoe";
+/// 青铜锄物品键名（砂床浇铸，登记在基础沙盒）。
+pub const BRONZE_HOE: &str = "bronze_hoe";
+/// 铁锄物品键名。
+pub const IRON_HOE: &str = "iron_hoe";
 /// 堆肥物品键名：给种着作物的耕地补养分。
 pub const COMPOST: &str = "compost";
 
@@ -51,7 +59,10 @@ pub const FARM_ITEMS_JSON: &str = r#"{
     {"key": "sapling_birch", "name": "桦树苗", "category": "material", "max_stack": 64, "color": 7323722},
     {"key": "sapling_pine", "name": "松树苗", "category": "material", "max_stack": 64, "color": 3107386},
     {"key": "sapling_steam", "name": "蒸汽树苗", "category": "material", "max_stack": 64, "color": 10135722},
-    {"key": "wooden_hoe", "name": "木锄", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60}
+    {"key": "wooden_hoe", "name": "木锄", "category": "tool", "max_stack": 1, "color": 10516544, "durability": 60},
+    {"key": "stone_hoe", "name": "石锄", "category": "tool", "max_stack": 1, "color": 9539988, "durability": 100},
+    {"key": "copper_hoe", "name": "铜锄", "category": "tool", "max_stack": 1, "color": 14850658, "durability": 140},
+    {"key": "iron_hoe", "name": "铁锄", "category": "tool", "max_stack": 1, "color": 13817564, "durability": 250}
   ]
 }"#;
 
@@ -64,6 +75,27 @@ pub const FARM_RECIPES_JSON: &str = r#"{
       "shape": ["PP", " S", " S"],
       "key": {"P": "plank", "S": "stick"},
       "output": {"item": "wooden_hoe", "count": 1}
+    },
+    {
+      "id": "stone_hoe",
+      "station": "workbench",
+      "shape": ["CC", " S", " S"],
+      "key": {"C": "cobble", "S": "stick"},
+      "output": {"item": "stone_hoe", "count": 1}
+    },
+    {
+      "id": "copper_hoe",
+      "station": "workbench",
+      "shape": ["II", " S", " S"],
+      "key": {"I": "copper_ingot", "S": "stick"},
+      "output": {"item": "copper_hoe", "count": 1}
+    },
+    {
+      "id": "iron_hoe",
+      "station": "workbench",
+      "shape": ["II", " S", " S"],
+      "key": {"I": "iron_ingot", "S": "stick"},
+      "output": {"item": "iron_hoe", "count": 1}
     },
     {
       "id": "seed_wheat_from_wheat",

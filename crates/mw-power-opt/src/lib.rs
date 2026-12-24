@@ -1,3 +1,5 @@
+//! 电网整数调度，支持分组和电量均衡。
+//!
 //! Integer grid dispatch with optional peer groups and level sharing.
 //! A solve owns all reservations. No grid or previous dispatch is mutated.
 #![forbid(unsafe_code)]

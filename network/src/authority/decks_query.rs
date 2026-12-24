@@ -1,8 +1,8 @@
 //! 会动的结构（`MWY1`）：客户端先取附近大环的清单，再按编号取没见过的那几座的方块。
 //!
 //! 请求为标记、32 字节票据、一个小端 `u32`（全一取清单，其余是环的编号）和一个小端 `u64`（手里那份的
-//! 修订，没有为 0）。只回环心所在区块在
-//! 该玩家授权范围内的环。清单带服务端此刻的游戏时间，客户端照它算角度，大家看到的才一样。
+//! 修订，没有为 0）。大环和熔星炉是远处
+//! 也看得见的东西，回玩家 [`SIGHT`] 格内的全部，不按区块授权范围裁。清单带服务端此刻的游戏时间，客户端照它算角度，大家看到的才一样。
 //! 清单：`时间 u64 · 环数 u32 · 每座 [编号 u32 · 修订 u64 · 摆放与转动（长度 u32 + mw_space_walk::encode_ring）] ·
 //! 熔炉数 u32 · 每座 [控制器 3×i32 · 朝向 u8]`。方块的编码见 [`DeckPatch`]。
 
@@ -26,6 +26,8 @@ pub const MAX_DECK_BYTES: usize = 4 << 20;
 const LIST: u32 = u32::MAX;
 /// 清单里最多几座环、几座熔炉。
 const MAX_DECKS: usize = 256;
+/// 水平多少格以内的环和熔星炉下发给玩家。客户端画到雾满为止，这里要比雾远。
+const SIGHT: f64 = 4096.0;
 
 /// 清单里的一座环。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -98,12 +100,23 @@ fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
     let allowed = |at: [Coord; 3]| st.grants.authorize(ticket, chunk_of_block(&at)).is_some();
     let feet = (st.grants.authorize_any(ticket)).and_then(|(p, _)| st.player_feet(p));
     let block = |at: [f64; 3]| at.map(|v| v.floor() as Coord);
-    let rings = st.decks.rings();
-    // 环心或离玩家最近的那段在范围里就下发。
-    let rings = rings.filter(|(key, at, ..)| {
-        let near = feet.and_then(|f| st.decks.near_rim(*key, f));
-        allowed(block(*at)) || near.is_some_and(|p| allowed(block(p)))
-    });
+    let seen = |at: [f64; 3]| {
+        let far = feet.map(|f| (at[0] - f[0]).hypot(at[2] - f[2]));
+        allowed(block(at)) || far.is_some_and(|d| d <= SIGHT)
+    };
+    // 太多时留离玩家近的。
+    let mut rings: Vec<_> = (st.decks.rings())
+        .filter(|(key, at, ..)| {
+            let near = feet.and_then(|f| st.decks.near_rim(*key, f));
+            seen(*at) || near.is_some_and(|p| allowed(block(p)))
+        })
+        .collect();
+    if let Some(f) = feet.filter(|_| rings.len() > MAX_DECKS) {
+        rings.sort_by(|a, b| {
+            let d = |at: [f64; 3]| (at[0] - f[0]).hypot(at[2] - f[2]);
+            d(a.1).total_cmp(&d(b.1))
+        });
+    }
     let forges = st.decks.forges().iter().filter_map(|f| {
         let facing = mw_forge_ring::Facing::ALL
             .iter()
@@ -113,7 +126,7 @@ fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
     });
     DeckList {
         now_ms: st.world.now_ms(),
-        rings: rings
+        rings: (rings.into_iter())
             .map(|(key, _, revision, note)| DeckRing {
                 key,
                 revision,
@@ -122,7 +135,7 @@ fn list(st: &AuthorityState, ticket: &[u8; 32]) -> DeckList {
             .take(MAX_DECKS)
             .collect(),
         forges: forges
-            .filter(|(at, _)| allowed(*at))
+            .filter(|(at, _)| seen(at.map(|v| v as f64)))
             .take(MAX_DECKS)
             .collect(),
     }

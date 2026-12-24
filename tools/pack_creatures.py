@@ -3,6 +3,7 @@ accent, eye), matched by the part tables of the client's creature models. The
 shapes carry the design, so each tile is a calm colour with sparse patches.
 All colours and figures are original to this pack."""
 from pack_canvas import Canvas
+from pack_fauna import PALETTE
 from pack_palette import h, ramp
 
 _SLOTS = ("coat", "under", "trim", "dark", "accent", "eye")
@@ -46,5 +47,7 @@ def creature_tiles(size):
     for n, (species, colours) in enumerate(_SPECIES.items()):
         for k, (slot, colour) in enumerate(zip(_SLOTS, colours)):
             out[f"creature_{species}_{slot}"] = _tile(colour, 500 + n * 10 + k)(size)
+    for n, (name, colour) in enumerate(PALETTE.items()):
+        out[f"creature_c_{name}"] = _tile(colour, 700 + n)(size)
     out["creature_hurt"] = _tile("#d2483a", 590)(size)
     return out

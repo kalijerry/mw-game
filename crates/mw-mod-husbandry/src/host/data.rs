@@ -34,14 +34,49 @@ pub const SHEARS_ITEM: &str = "shears";
 /// 打猎所得的生肉物品键名。
 pub const RAW_MEAT_ITEM: &str = "raw_meat";
 
-/// 打倒一只该物种掉落的生肉数；不是牲畜返回 `None`。
+/// 打倒一只该物种掉落的生肉数；不是牲畜也不是野生动物返回 `None`。
 pub fn hunt_yield(species: &str) -> Option<u32> {
+    if let Some(wild) = mw_fauna::animal(species) {
+        return Some(wild.meat);
+    }
     match species {
         ANIMAL_DAIRY_KIND => Some(2),
         ANIMAL_FOWL_KIND => Some(1),
         ANIMAL_FLEECE_KIND => Some(2),
         _ => None,
     }
+}
+
+/// 地面方块名称能不能站野生动物。
+pub fn is_natural_ground(block: &str) -> bool {
+    mw_fauna::is_natural_ground(block)
+}
+
+/// `pos` 是否在地表附近（洞里不刷野生动物）。
+pub fn wild_surface(seed: u64, pos: [mw_runtime::Coord; 3]) -> bool {
+    let [x, y, z] = pos;
+    mw_fauna::on_surface(seed, x, y, z)
+}
+
+/// 怕人的动物离人多近就跑开，毫米；不怕人返回 `None`。
+pub fn shy_reach(species: &str) -> Option<i64> {
+    mw_fauna::animal(species)?.shy_mm
+}
+
+/// 野生动物显示名的语言键；不是野生动物返回 `None`。
+pub fn wild_label_key(species: &str) -> Option<&'static str> {
+    mw_fauna::animal(species).map(|a| a.label_key.as_str())
+}
+
+/// 打倒一只掉落的全部物品：生肉在前，野生动物另有皮、角等。
+pub fn hunt_drops(species: &str) -> Vec<(&'static str, u32)> {
+    let Some(meat) = hunt_yield(species) else {
+        return Vec::new();
+    };
+    let extras = mw_fauna::animal(species).map_or(&[][..], |a| a.extras.as_slice());
+    std::iter::once((RAW_MEAT_ITEM, meat))
+        .chain(extras.iter().map(|(item, n)| (item.as_str(), *n)))
+        .collect()
 }
 
 /// 饲槽物品键名，拆除饲槽时掉落。
@@ -70,14 +105,14 @@ pub const RECIPES_JSON: &str = r#"{
     {
       "id": "trough",
       "station": "workbench",
-      "shape": ["P P", "PPP"],
-      "key": {"P": "plank"},
+      "shape": ["PSP", "PPP"],
+      "key": {"P": "plank", "S": "stick"},
       "output": {"item": "trough", "count": 1}
     },
     {
       "id": "pen_fence",
       "station": "workbench",
-      "shape": ["PSP", "PSP"],
+      "shape": ["SPS", "PSP"],
       "key": {"P": "plank", "S": "stick"},
       "output": {"item": "pen_fence", "count": 3}
     },
@@ -147,9 +182,18 @@ pub fn float_draft_mm(kind: &str) -> Option<i32> {
         .or_else(|| others.contains(&kind).then_some(600))
 }
 
-/// 牧场三个物种的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊。
-pub fn actor_specs() -> [(&'static str, ActorSpec); 3] {
-    [
+/// 全部动物的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊，再接 [`mw_fauna::animals`]。
+pub fn actor_specs() -> Vec<(&'static str, ActorSpec)> {
+    let wild = mw_fauna::animals().iter().map(|a| {
+        let spec = ActorSpec {
+            half_width_mm: a.half_width_mm,
+            height_mm: a.height_mm,
+            speed_mm_s: a.speed_mm_s,
+            residency: Residency::Persistent,
+        };
+        (a.kind.as_str(), spec)
+    });
+    let pasture = [
         (
             ANIMAL_DAIRY_KIND,
             ActorSpec {
@@ -177,7 +221,8 @@ pub fn actor_specs() -> [(&'static str, ActorSpec); 3] {
                 residency: Residency::Persistent,
             },
         ),
-    ]
+    ];
+    pasture.into_iter().chain(wild).collect()
 }
 
 /// 两种方块各占自己的贴图槽：共用一个编号时，画面上全是同一张贴图。

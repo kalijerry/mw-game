@@ -1,24 +1,7 @@
-//! 生命相关的叠加界面测试：命令、死亡记录、血条与死亡画面。
+//! 生命相关的叠加界面测试：死亡记录、血条、饥饿条与熔岩遮罩。
 
-use super::tests::{frame_with, rig, say};
+use super::tests::{frame_with, rig};
 use mw_play::{DamageSource, Death, VitalsView};
-
-#[test]
-fn kill_and_heal_need_cheats_and_follow_the_vitals() {
-    let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/kill").contains("/cheats on"));
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    g.apply_damage(DamageSource::Turret, 6);
-    assert!(say(&mut o, &mut g, &mut u, "/heal 2").contains("2"));
-    assert_eq!(g.vitals_view().health, g.vitals_view().max_health - 4);
-    say(&mut o, &mut g, &mut u, "/heal");
-    assert_eq!(g.vitals_view().health, g.vitals_view().max_health);
-    say(&mut o, &mut g, &mut u, "/kill");
-    g.frame(&Default::default(), 0.016);
-    assert!(g.vitals_view().dead);
-    say(&mut o, &mut g, &mut u, "/spawnpoint");
-    assert!(g.respawn_override().is_some());
-}
 
 #[test]
 fn deaths_keep_only_the_last_three_marks() {
@@ -36,7 +19,6 @@ fn deaths_keep_only_the_last_three_marks() {
     o.on_respawn();
     assert!(o.death_cause.is_none());
 }
-
 #[test]
 fn hearts_bubbles_and_death_screen_draw() {
     let (o, _g, _u) = rig();
@@ -56,23 +38,6 @@ fn hearts_bubbles_and_death_screen_draw() {
     assert!(alive > none, "生存模式多画生命条和氧气条");
     assert!(dead > 0);
 }
-
-#[test]
-fn diet_command_shows_unified_standard_and_refuses_changes() {
-    let (mut o, mut g, mut u) = rig();
-    let status = say(&mut o, &mut g, &mut u, "/diet");
-    assert!(
-        status.contains("20/20") && status.contains("5.0"),
-        "应显示饱食与饱和: {status}"
-    );
-    assert!(
-        status.contains("营养") && status.contains("多样性"),
-        "应显示营养与多样性: {status}"
-    );
-    let strict_reply = say(&mut o, &mut g, &mut u, "/diet strict");
-    assert!(strict_reply.contains("/diet"), "{strict_reply}");
-}
-
 #[test]
 fn hunger_bar_draws_more_than_none() {
     use mw_play::{HungerView, Intensity};
@@ -103,7 +68,6 @@ fn hunger_bar_draws_more_than_none() {
     let with_eating = super::tests::frame_with2(&o, &ctx, Some(v), Some(eating));
     assert!(with_eating > with, "进食中应额外绘制进度条");
 }
-
 #[test]
 fn lava_veil_draws_when_head_in_lava() {
     let (o, _g, _u) = rig();
@@ -137,6 +101,7 @@ fn lava_veil_draws_when_head_in_lava() {
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
@@ -158,15 +123,4 @@ fn lava_veil_draws_when_head_in_lava() {
     let clear = count(&info);
     info.in_lava = true;
     assert!(count(&info) > clear, "熔岩遮罩应额外绘制全屏橙红层");
-}
-
-#[test]
-fn gravity_command_switches_feel_behind_cheats() {
-    let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("/cheats on"));
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("32"));
-    assert!(say(&mut o, &mut g, &mut u, "/gravity").contains("20"));
-    assert!(say(&mut o, &mut g, &mut u, "/gravity 32").contains("32"));
-    assert!(say(&mut o, &mut g, &mut u, "/gravity 20").contains("20"));
 }

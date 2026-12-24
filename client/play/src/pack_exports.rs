@@ -10,8 +10,8 @@ pub use crate::pack_manifest::FARM_MANIFEST;
 #[cfg(feature = "husbandry")]
 pub use crate::pack_manifest::HUSBANDRY_MANIFEST;
 pub use crate::pack_manifest::{
-    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
-    read_saved_pack_config, resolve_pack_plan,
+    pack_config_from_requirements, pack_config_from_requirements_with, pack_config_from_saved,
+    pack_manifests_for, read_saved_pack_config, resolve_pack_plan,
 };
 #[cfg(feature = "combat")]
 pub use crate::packs::{
@@ -33,3 +33,6 @@ pub use crate::packs::{
 pub use crate::tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use crate::tanks::{Cell, Tanks, COLUMN_MAX};
+/// 全部动物的种类名和规格；试玩场景按它摆野生动物。
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::host::actor_specs as husbandry_actor_specs;

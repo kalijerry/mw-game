@@ -1,9 +1,10 @@
 //! 联机的坠落伤害：位置由客户端走、服务端逐步核对，落差也在核对通过的步子上算。
 //!
 //! 规则与单机 `mw_player` 的身体一致：离地后记最高点，踩到实地时按落差扣血；进液体、
-//! 攀爬、滑翔、乘坐、弹跳垫和被挪位置都让落差从当前高度重新算。伤害公式来自 `mw_vitals`，
+//! 攀爬、滑翔、乘坐、弹跳垫、升降台和被挪位置都让落差从当前高度重新算。伤害公式来自 `mw_vitals`，
 //! 饰品、菜肴和护甲减免与单机同一份。
 
+use super::lift::lift_hop;
 use super::motion::{clear_with_height, STAND_HEIGHT};
 use super::PlayerPose;
 use crate::authority::act_terrain::LocalTerrain;
@@ -13,6 +14,7 @@ use mw_mod_blocks::utility::BOUNCE_PAD;
 use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::{fall_damage, DamageSource};
 use mw_session::PlayerId;
+use mw_wire::LiftDir;
 use mw_world::BlockId;
 use mw_world::{walk::is_climbable, Aabb, BlockAccess, BlockPos, BlockRegistry, Coord, UNITS};
 
@@ -60,12 +62,23 @@ impl Fall {
 }
 
 impl AuthorityState {
-    /// 采纳了一步之后按落差扣血。
-    pub(super) fn note_fall(&mut self, id: PlayerId, ticket: &[u8; 32], from: [f64; 3]) {
+    /// 采纳了一步之后按落差扣血。`lift` 是这一步报的升降台方向，采纳后的位姿里已经没有它。
+    pub(super) fn note_fall(
+        &mut self,
+        id: PlayerId,
+        ticket: &[u8; 32],
+        from: [f64; 3],
+        lift: Option<LiftDir>,
+    ) {
         let Some(pose) = self.presence.0.get(&id).map(|p| p.pose) else {
             return;
         };
-        let under = self.under(id, ticket, &pose);
+        // 乘升降台换层不是掉下去的，落差从新的一层重新算。
+        let under = if lift_hop(self, from, pose.feet, lift) {
+            Under::Soft
+        } else {
+            self.under(id, ticket, &pose)
+        };
         let Some(p) = self.presence.0.get_mut(&id) else {
             return;
         };

@@ -1,3 +1,5 @@
+//! 整数战斗规则。
+//!
 //! Integer combat rules. The host supplies target classifications, positions,
 //! clocks and deterministic rolls and applies damage to its own entities.
 #![forbid(unsafe_code)]

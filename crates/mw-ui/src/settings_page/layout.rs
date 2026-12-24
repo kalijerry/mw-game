@@ -82,7 +82,6 @@ pub const TABS: [(&str, &[Cell]); 6] = [
         "settings.tab.dev",
         &[
             Cell::Field(Field::DevTools),
-            Cell::Field(Field::LocalHost),
             Cell::Field(Field::ThreadAuto),
             Cell::Field(Field::SimThreads),
             Cell::Field(Field::ChunkThreads),

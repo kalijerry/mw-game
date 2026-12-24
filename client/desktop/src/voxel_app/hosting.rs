@@ -1,14 +1,13 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
-//! 设置里的开关（或环境变量 `MW_LOCAL_HOST`）决定单机世界用不用它，默认用。两种单机的存档不通用：
-//! 开着时旧单机的世界打不开（文件原样留着，关掉开关还能进）；交给过本地宿主的世界不管开关如何都由它打开，
-//! 因为两边各存一份玩家数据，轮流打开会对不上。
+//! 两种单机的存档不通用：旧单机建的世界打不开（文件原样留着）；交给过本地宿主的世界一直由它打开，
+//! 因为两边各存一份玩家数据，轮流打开会对不上。没有可写的存档目录时开不了单人世界。
 
 mod lan;
 pub(super) use lan::LanState;
 
 use super::Play;
-use mw_local_host::{Backup, HostConfig, LocalHost, Problem};
+use mw_local_host::{Backup, LocalHost, Problem};
 use mw_net::{NetSession, RemoteChunkSource};
 use mw_play::VoxelGame;
 use mw_telemetry::Level;
@@ -28,8 +27,6 @@ pub(super) struct Hosted {
 /// 这个存档该怎么开。
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Route {
-    /// 旧单机。
-    Classic,
     /// 服务端建好新世界，直接归本地宿主。
     Create(PathBuf),
     /// 直接用本地宿主开。
@@ -38,23 +35,9 @@ pub(super) enum Route {
     Old,
 }
 
-/// 要不要用本地宿主：看设置，开发用的环境变量 `MW_LOCAL_HOST` 写 1 或 0 时以它为准。
-pub(super) fn wanted(setting: bool) -> bool {
-    match std::env::var("MW_LOCAL_HOST").as_deref() {
-        Ok("1") => true,
-        Ok("0") => false,
-        _ => setting,
-    }
-}
-
-pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
-    let Some(dir) = world else {
-        return Route::Classic;
-    };
+pub(super) fn route(dir: &Path) -> Route {
     if mw_local_host::is_hosted(dir) {
         Route::Hosted(dir.to_owned())
-    } else if !wanted || is_trial(dir) {
-        Route::Classic
     } else if dir.join("world.txt").exists() {
         Route::Old
     } else {
@@ -62,12 +45,11 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     }
 }
 
-/// [`route`]，另外拒绝要用本地宿主新建、却没有可写目录的情况：它离不开存档目录。
-pub(super) fn plan(world: Option<&Path>, wanted: bool, is_create: bool) -> Result<Route, String> {
-    if is_create && wanted && world.is_none() {
-        return Err(tr_args("desk.host.no_dir", &[]));
-    }
-    Ok(route(world, wanted))
+/// [`route`]，另外拒绝没有可写目录的情况：单人世界离不开存档目录。
+pub(super) fn plan(world: Option<&Path>) -> Result<Route, String> {
+    world
+        .map(route)
+        .ok_or_else(|| tr_args("desk.host.no_dir", &[]))
 }
 
 /// 按新建页的选择建一个归本地宿主的世界。没有选择时用默认的玩法包和预设。
@@ -103,11 +85,6 @@ pub(super) fn create(
     mw_local_host::create(dir, &spec)
 }
 
-/// 功能试玩的场景目录。没交给本地宿主的不走本地宿主。
-fn is_trial(dir: &Path) -> bool {
-    dir.parent().and_then(Path::file_name) == Some("trials".as_ref())
-}
-
 /// 现搭好的试玩场景交给本地宿主：进场要用指令给物品、改天气，所以房主开着作弊。
 pub(super) fn hand_over_trial(dir: &Path) -> Result<(), String> {
     mw_local_host::mark_hosted(dir)?;
@@ -117,18 +94,15 @@ pub(super) fn hand_over_trial(dir: &Path) -> Result<(), String> {
 /// 画面这边的世界、宿主和会话，以及要告诉玩家的话。
 pub(super) type Opened = (VoxelGame, Hosted, Vec<String>);
 
-/// 按 `route` 打开本地宿主的世界。走旧单机的返回 `None`。
+/// 按 `route` 打开本地宿主的世界。
 pub(super) fn open_existing(
     route: &Route,
     models: &mw_scene::voxel::models::Models,
     view: &mw_stream::StreamConfig,
     budget: mw_play::ThreadBudget,
-) -> Result<Option<Opened>, String> {
+) -> Result<Opened, String> {
     match route {
-        Route::Classic => Ok(None),
-        Route::Hosted(dir) | Route::Create(dir) => {
-            open(dir.clone(), models, view.clone(), budget).map(Some)
-        }
+        Route::Hosted(dir) | Route::Create(dir) => open(dir.clone(), models, view.clone(), budget),
         Route::Old => Err(mw_ui::i18n::tr("desk.host.old_world")),
     }
 }
@@ -145,7 +119,7 @@ pub(super) fn open(
     view: mw_stream::StreamConfig,
     budget: mw_play::ThreadBudget,
 ) -> Result<Opened, String> {
-    let mut config = HostConfig::new(dir);
+    let mut config = crate::headless_host::host_config(dir)?;
     config.range.view = [view.radius_h, view.radius_v].map(chunks);
     let host = LocalHost::open(config)?;
     let packs = mw_play::pack_config_from_requirements(host.requirements())?;

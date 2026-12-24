@@ -1,7 +1,7 @@
 //! 交接日志：崩溃（未到存档边界就丢掉服务）后按序重放，原操作号重试得到原结果，
 //! 与回执账本的幂等语义一致。覆盖背包、放置、挖掘、拾取与服务端 /give、/setblock。
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use mw_coord::Coord;
 use mw_mod_drops::{DropsModule, DROPS_ID};
 use mw_network::{
@@ -221,5 +221,49 @@ async fn crash_before_boundary_replays_in_order_and_retries_get_original_results
     assert_eq!(r, picked);
     assert_eq!(block(&up, &blocks, 920, (3, 1, 0)).await?, STONE);
     up.handle.abort();
+    Ok(())
+}
+
+/// 日志末尾接一条重放不了的记录，像盘上或代码出了岔子那样。
+fn append_unreplayable(dir: &Path) -> Result<()> {
+    let jdir = dir.join("journal");
+    let instance = u64::from_le_bytes(std::fs::read(jdir.join("instance"))?[..8].try_into()?);
+    let mut journal = mw_journal::Journal::open(dir, instance)?;
+    let last = journal.scan(0).last().context("empty journal")??;
+    journal.append(&mw_journal::Record {
+        pre: vec![("base:no_such_domain".into(), 7)],
+        ..last
+    })?;
+    journal.sync()?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn one_unreplayable_record_keeps_everything_before_it() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let blocks = make_save(&dir)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+
+    let up = start(&dir, &id).await?;
+    give(&up.client, 1, "stone", 3).await?;
+    up.client
+        .submit_server_command(Mode::Tcp, OpId(2), "/setblock 4 1 0 base:sand")
+        .await?;
+    crash(up).await;
+    append_unreplayable(&dir)?;
+
+    let up = start(&dir, &id).await?;
+    assert_eq!(block(&up, &blocks, 910, (4, 1, 0)).await?, SAND);
+    let notes = up.auth.recovery_notes().join("\n");
+    assert!(notes.contains("之前的都在"), "{notes}");
+    up.auth.save_at_boundary(&dir)?;
+    assert_eq!(stored_count(&dir, &blocks, 7, "stone")?, 3);
+    assert!(dir.join("journal.broken-1/instance").exists());
+    crash(up).await;
+
+    let up = start(&dir, &id).await?;
+    assert_eq!(up.auth.recovery_notes(), [] as [String; 0]);
+    assert_eq!(block(&up, &blocks, 911, (4, 1, 0)).await?, SAND);
     Ok(())
 }

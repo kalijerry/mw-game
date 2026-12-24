@@ -9,7 +9,7 @@ use mw_items::tools_utility_blocks_later::{bounce_land, Lift};
 use mw_mod_blocks::utility::FLUID_GAUGE;
 use mw_mod_blocks::utility::{lift_to, pad_under, soak, BOUNCE_PAD, DESK_BELL, LIFT_PAD, SPONGE};
 use mw_player::{Landing, StepReport};
-use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
+use mw_world::{walk::walk_boxes, BlockAccess, BlockPos, BlockRegistry, Coord};
 
 /// 升降台的本机临时状态，不进存档。
 #[derive(Default)]
@@ -37,8 +37,12 @@ pub(crate) struct UtilityState {
 /// 跨层后方向随位姿上报这么久，免得被下一帧盖掉（待平衡）。
 const HOP_REPORT_MS: u64 = 1000;
 
-/// 站稳后脚底比薄板顶高出的距离，格。
-const PAD_TOP: f32 = 0.25;
+/// 落点是台子挡身体的顶面：脚底比台子那一格的底高出几格。没有造型的方块表里它是整格。
+fn pad_top(world: &dyn BlockAccess, registry: &dyn BlockRegistry, pad: BlockPos) -> f64 {
+    let boxes = walk_boxes(world, registry, pad);
+    let top = boxes.and_then(|b| b.iter().map(|b| b.max[1]).max());
+    top.map_or(1.0, |top| f64::from(top) / 32.0)
+}
 
 impl VoxelGame {
     fn feet_cell(&self) -> BlockPos {
@@ -67,7 +71,8 @@ impl VoxelGame {
         };
         if let Some(y) = lift_to(world, &*reg, pad, dir) {
             let at = self.player.body.pos;
-            let to = glam::DVec3::new(at.x, f64::from(y as f32 + PAD_TOP), at.z);
+            let top = pad_top(world, &*reg, BlockPos::new(pad.x, y, pad.z));
+            let to = glam::DVec3::new(at.x, y as f64 + top, at.z);
             // 联机局不走管理传送：位置随下一次上报由服务端按升降台规则核对。
             if self.remote_edits.is_some() {
                 self.utility.hopped = Some((dir, self.dim.simulation.now_ms()));

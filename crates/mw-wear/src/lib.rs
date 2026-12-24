@@ -1,3 +1,5 @@
+//! 工具与装备的耐久磨损。
+//!
 //! Item identifiers, stack limits and the game clock belong to the host.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

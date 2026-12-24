@@ -20,7 +20,7 @@ class Plan(unittest.TestCase):
         self.root = Path(folder.name)
         tests = {f"other_{i}": "fn x() {}" for i in range(12)}
         tests |= {"vacuum_pull": "fn x() {}", "carrying": "use mw_toy::pull_nearby;",
-                  "uses_kit": "mod kit;", "wiring_replay": ""}
+                  "uses_kit": "mod kit;"}
         for name, text in tests.items():
             self.write(f"client/play/tests/{name}.rs", text)
         self.write("client/play/tests/kit/mod.rs", "")
@@ -35,16 +35,16 @@ class Plan(unittest.TestCase):
         found = local.plan(files, set(names), KNOWN, self.root, **kw)
         return {p: t for packages in found.values() for p, t in packages}
 
-    def test_picks_same_module_name_and_smoke_only(self):
+    def test_picks_same_module_name_only(self):
         picked = self.plan(["client/play/src/vacuum.rs"])
-        self.assertEqual(picked["mw-play"], ["vacuum_pull", "wiring_replay"])
+        self.assertEqual(picked["mw-play"], ["vacuum_pull"])
 
     def test_changed_name_reaches_hosts_and_small_package_runs_whole(self):
         picked = self.plan(["crates/mw-toy/src/lib.rs"], ["pull_nearby"])
         self.assertEqual(picked["mw-toy"], ["small"])
         self.assertEqual(picked["mw-play"], ["carrying"])
 
-    def test_changed_tests_and_helpers_run_without_smoke(self):
+    def test_changed_tests_and_helpers_run(self):
         picked = self.plan(["client/play/tests/kit/mod.rs", "client/play/tests/other_3.rs"])
         self.assertEqual(picked["mw-play"], ["other_3", "uses_kit"])
 
@@ -52,7 +52,7 @@ class Plan(unittest.TestCase):
         self.assertEqual(self.plan(["docs/a.png"]), {})
 
     def test_all_runs_every_test_of_changed_package(self):
-        self.assertEqual(len(self.plan(["client/play/src/vacuum.rs"], everything=True)["mw-play"]), 16)
+        self.assertEqual(len(self.plan(["client/play/src/vacuum.rs"], everything=True)["mw-play"]), 15)
 
     def test_prechecks_cover_format(self):
         known = {"mw-coord": ("crates/mw-coord", set()), "mw-toy": ("crates/mw-toy", {"mw-coord"}),

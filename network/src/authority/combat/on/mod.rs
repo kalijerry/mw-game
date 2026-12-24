@@ -12,9 +12,11 @@
 pub(in crate::authority) mod arrows;
 mod arrows_stuck;
 pub(in crate::authority) mod attack;
+mod attack_hound;
 mod blasted;
 mod ground;
 pub(in crate::authority) mod hound;
+mod reach;
 mod sites;
 mod step;
 mod suffocate;
@@ -29,8 +31,15 @@ mod tests_knockback;
 #[cfg(test)]
 mod tests_lag;
 #[cfg(test)]
+mod tests_retaliate;
+#[cfg(test)]
 mod tests_suffocate;
+#[cfg(test)]
+mod tests_summoned;
+#[cfg(test)]
+mod tests_wear;
 mod trail;
+mod wear;
 
 use crate::authority::block_table::WalkDefs;
 use crate::authority::wildlife::Wildlife;
@@ -196,6 +205,18 @@ impl crate::authority::state::AuthorityState {
         if let Some(combat) = self.combat.as_mut() {
             combat.host.track_hound(now, id);
         }
+    }
+}
+
+impl crate::authority::state::AuthorityState {
+    /// 给玩家记一次挥击，和打敌怪共用节拍；没有战斗宿主时返回 `false`。
+    pub(in crate::authority) fn claim_swing(&mut self, player: PlayerId) -> bool {
+        let now = self.world.now_ms();
+        let Some(combat) = self.combat.as_mut() else {
+            return false;
+        };
+        combat.host.claim_attack_slot(now, player.0, 0);
+        true
     }
 }
 

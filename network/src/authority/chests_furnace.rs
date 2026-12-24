@@ -8,8 +8,11 @@
 use super::chests::ChestHost;
 use super::chests_view::ChestSnap;
 use mw_coord::Coord;
+use mw_fleet::pocketed;
 use mw_items::RecipeRegistry;
 use mw_mod_containers::{ContainersStage, Write};
+use mw_space_store::SpaceKey;
+use mw_world::BlockPos;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -83,6 +86,18 @@ impl ChestHost {
             .filter(|(_, c)| c.is_furnace())
             .map(|(p, _)| *p)
             .collect();
+        for pos in all {
+            self.catch_up(pos, now_ms);
+        }
+    }
+
+    /// 空间拆掉前：里面的熔炉补算到 `now_ms`，还给人的是烧到这一刻的东西。
+    pub(super) fn catch_up_in(&mut self, space: SpaceKey, now_ms: u64) {
+        let inside = |[x, y, z]: &[Coord; 3]| {
+            pocketed(BlockPos::new(*x, *y, *z)).is_some_and(|(key, _)| key == space)
+        };
+        let all = self.containers.iter().map(|(p, _)| *p);
+        let all: Vec<_> = all.filter(inside).collect();
         for pos in all {
             self.catch_up(pos, now_ms);
         }

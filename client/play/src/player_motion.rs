@@ -29,6 +29,8 @@ pub struct PlayerMotionSave {
     pub on_ground: bool,
     /// 是否蹲伏。
     pub crouching: bool,
+    /// 是否匍匐。
+    pub prone: bool,
     /// 参考系标识（`"overworld"`、`"ring"` 或 `"vehicle"`）。
     pub frame: String,
     /// 脚下稳定材质标识（如 `"base:ice"`）。
@@ -63,6 +65,7 @@ impl PlayerMotionSave {
             format!("look={},{}", self.carried.look.yaw, self.carried.look.pitch),
             format!("ground={}", u8::from(self.on_ground)),
             format!("crouch={}", u8::from(self.crouching)),
+            format!("prone={}", u8::from(self.prone)),
             format!("frame={}", self.frame),
         ];
         if let Some(space) = self.space {
@@ -117,6 +120,7 @@ impl PlayerMotionSave {
             kv.get("crouch").ok_or("player.motion 缺少 crouch")?,
             "crouch",
         )?;
+        let prone = kv.get("prone").is_some_and(|s| *s == "1");
         let frame = kv
             .get("frame")
             .map_or_else(|| "overworld".to_owned(), |s| (*s).to_owned());
@@ -138,6 +142,7 @@ impl PlayerMotionSave {
             },
             on_ground,
             crouching,
+            prone,
             frame,
             material,
             migrated_from_legacy: false,
@@ -164,6 +169,7 @@ impl PlayerMotionSave {
             },
             on_ground: false,
             crouching: false,
+            prone: false,
             frame: "overworld".to_owned(),
             material: None,
             migrated_from_legacy: true,
@@ -252,6 +258,7 @@ impl crate::VoxelGame {
             },
             on_ground: self.player.body.on_ground,
             crouching: self.player.body.crouching,
+            prone: self.player.body.prone,
             frame: frame_name,
             material: mat_under,
             migrated_from_legacy: false,

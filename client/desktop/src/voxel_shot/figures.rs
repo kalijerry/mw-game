@@ -5,7 +5,6 @@ use glam::Vec3;
 use mw_graphics::players::Avatar;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
-use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::Person;
 use mw_world::{BlockPos, BlockRegistry, Coord, AIR};
 use std::f32::consts::{FRAC_PI_2, PI};
@@ -72,8 +71,7 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
     let front = (me.look.direction() * Vec3::new(1., 0., 1.)).normalize_or_zero();
     let right = front.cross(Vec3::Y);
     let to_me = me.look.yaw + PI;
-    let tool = game.icon_slot("base:tool_pickaxe");
-    let held = Some(DropShape::Sprite { tile: tool });
+    let held = Some(game.held_shape_of("base:iron_pick"));
     // 横向位置、朝向、走的速度、要改的状态。
     type Set = fn(&mut Person);
     let cast: [(f32, f32, f32, Set); 7] = [

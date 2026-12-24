@@ -127,6 +127,7 @@ pub use keybinds::accessibility::{Accessibility, HoldMode, LatchSlot, LatchState
 pub use keybinds::gamepad::{radial_deadzone, GridFocus, NavDir, PadBinds, PadButton};
 pub use keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
 pub use keybinds::{function_hint, hud_hint, key_label, Action, KeyBinds, LookupAction};
+pub use keybinds::{ConsoleAction, ConsoleHit, CONSOLE_ACTIONS};
 pub use keys_page::KeymapRequest;
 pub use label_screen::{TagChoice, TagPalette};
 pub use list_screen::{ListChoice, ListRow};

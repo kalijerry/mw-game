@@ -10,7 +10,8 @@ pub(super) fn keycap_button(
     keycap: &str,
     accent: Color32,
 ) -> bool {
-    let w = (label.chars().count() as f32 * 13.0 + keycap.len() as f32 * 7.0 + 26.0).max(66.0);
+    let keycap = shown(keycap);
+    let w = (label.chars().count() as f32 * 13.0 + cap_width(keycap) + 16.0).max(66.0);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 28.0), egui::Sense::click());
     let hovered = resp.hovered();
     let p = ui.painter();
@@ -29,7 +30,7 @@ pub(super) fn keycap_button(
         Stroke::new(1.0, if hovered { accent } else { pal.border_default }),
         StrokeKind::Inside,
     );
-    let cap_w = (keycap.len() as f32 * 7.0 + 10.0).max(18.0);
+    let cap_w = cap_width(keycap);
     let cap = Rect::from_min_size(
         Pos2::new(rect.right() - cap_w - 4.0, rect.top() + 5.0),
         egui::vec2(cap_w, 18.0),
@@ -58,7 +59,28 @@ pub(super) fn keycap_button(
     resp.clicked()
 }
 
+/// 没绑键的按钮仍能点，键帽画一道横线。
+fn shown(keycap: &str) -> &str {
+    if keycap.is_empty() {
+        "—"
+    } else {
+        keycap
+    }
+}
+
+/// 键帽宽度：汉字键名（如“空格”）比字母宽。
+fn cap_width(keycap: &str) -> f32 {
+    let text: f32 = keycap
+        .chars()
+        .map(|c| if c.is_ascii() { 7.0 } else { 11.0 })
+        .sum();
+    (text + 10.0).max(18.0)
+}
+
+/// `w` 是最小宽度，键名长时按键名加宽。
 pub(super) fn mini_btn(ui: &mut egui::Ui, pal: &HudPalette, text: &str, w: f32) -> bool {
+    let text = shown(text);
+    let w = w.max(cap_width(text));
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, 24.0), egui::Sense::click());
     let p = ui.painter();
     p.rect_filled(

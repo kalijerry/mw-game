@@ -9,6 +9,10 @@ use std::f32::consts::{PI, TAU};
 
 /// 每走一格腿摆过的相位，弧度。
 const STRIDE: f32 = 5.0;
+/// 这么高以内的野生动物按 [`STRIDE`] 倒腾腿；更高的腿长，步子按身高放慢。
+const STRIDE_HEIGHT: f32 = 1.2;
+/// 步子最多放慢到几成。
+const SLOWEST_STRIDE: f32 = 0.4;
 /// 走满步幅的速度，格每秒。
 const FULL_STRIDE_SPEED: f32 = 1.5;
 /// 腿的最大摆角，弧度。
@@ -21,6 +25,14 @@ const LOOK_RANGE: f32 = 8.0;
 const HEAD_TURN: f32 = 1.2;
 /// 头最多抬低多少，弧度。
 const HEAD_TILT: f32 = 0.6;
+
+/// 这只生物每走一格腿摆过的相位。
+fn stride_of(a: &ActorRenderInstance) -> f32 {
+    if !a.kind_name.starts_with("base:fauna_") {
+        return STRIDE;
+    }
+    STRIDE * (STRIDE_HEIGHT / a.height.max(0.01)).clamp(SLOWEST_STRIDE, 1.0)
+}
 
 /// 一只生物这一帧的姿势；默认是直立站好。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -109,7 +121,7 @@ impl Animator {
                 if dt > 0.0 {
                     s.speed += (moved / dt - s.speed) * ease(dt, 0.12);
                 }
-                s.phase = (s.phase + moved * STRIDE).rem_euclid(TAU);
+                s.phase = (s.phase + moved * stride_of(a)).rem_euclid(TAU);
                 s.pos = a.pos;
                 s.yaw += turn(s.yaw, a.yaw) * ease(dt, 0.08);
                 // 每只错开，站成一排时不会齐刷刷地动。
@@ -168,6 +180,17 @@ mod tests {
             last = anim.update(1.0 / 60.0, &[at(119.0 * 0.025)], None)[0];
         }
         assert!(last.leg.abs() < 0.01, "站住后收腿：{}", last.leg);
+    }
+
+    #[test]
+    fn tall_wild_animals_step_slower() {
+        let mut a = at(0.0);
+        assert_eq!(stride_of(&a), STRIDE);
+        a.kind_name = "base:fauna_giraffe".into();
+        a.height = 4.0;
+        assert_eq!(stride_of(&a), STRIDE * SLOWEST_STRIDE);
+        a.height = 0.5;
+        assert_eq!(stride_of(&a), STRIDE);
     }
 
     #[test]

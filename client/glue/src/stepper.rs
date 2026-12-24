@@ -5,11 +5,12 @@
 //! 所以同样的脚本得到同样的结果。会话在后台线程收发，回话什么时候到不固定，
 //! 断言前用 [`Stepper::until`]、[`Stepper::settle`] 或查询等到它。
 
-use crate::Headless;
+use crate::{CustomPacks, Headless};
 use glam::DVec3;
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_play::{Mode, SpaceBlockCue, Survival, VoxelGame};
+use mw_play::{FrameOutput, Mode, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, Hit};
+use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::{
@@ -55,13 +56,51 @@ pub struct Stepper {
 impl Stepper {
     /// 打开 `dir` 里已经建好的世界（允许作弊指令），等出生点周围的区块到齐。
     pub fn open(dir: &Path, view: StreamConfig) -> Result<Self, String> {
+        Self::open_with(&Models::default(), dir, view)
+    }
+
+    /// 同 [`Self::open`]，画面按 `models` 装配；要看机器造型的用。
+    pub fn open_with(models: &Models, dir: &Path, view: StreamConfig) -> Result<Self, String> {
+        Self::connect(models, dir, view, CustomPacks::default())?.arrive()
+    }
+
+    /// 同 [`Self::open`]，服务端和客户端另外装配 `custom` 里的玩法包。
+    pub fn open_packs(dir: &Path, view: StreamConfig, custom: CustomPacks) -> Result<Self, String> {
+        Self::connect(&Models::default(), dir, view, custom)?.arrive()
+    }
+
+    /// 等出生点周围到齐、人落脚。
+    fn arrive(mut self) -> Result<Self, String> {
+        self.until("区块到齐", |b| {
+            (-2..=2).all(|dx| {
+                (-2..=2).all(|dz| (-1..3).all(|dy| b.game.block(b.at(dx, dy, dz)).is_some()))
+            })
+        })?;
+        self.land()?;
+        Ok(self)
+    }
+
+    /// 同 [`Self::open`]，但人上次停在离出生点很远处（比如高空的大环上）：只等人落脚，
+    /// 不等出生点周围。
+    pub fn resume(dir: &Path, view: StreamConfig) -> Result<Self, String> {
+        let mut bench = Self::connect(&Models::default(), dir, view, CustomPacks::default())?;
+        bench.land()?;
+        Ok(bench)
+    }
+
+    fn connect(
+        models: &Models,
+        dir: &Path,
+        view: StreamConfig,
+        custom: CustomPacks,
+    ) -> Result<Self, String> {
         let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
         let floor = meta.spawn.ok_or("world has no spawn point")?;
-        let (net, game) = Headless::open(dir, view, true)?;
+        let (net, game) = Headless::open_packs(models, dir, view, true, custom)?;
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
-        let mut bench = Self {
+        let bench = Self {
             game,
             items,
             inv,
@@ -74,12 +113,6 @@ impl Stepper {
             eye: DVec3::ZERO,
             origin: floor.map(|v| v as Coord),
         };
-        bench.until("区块到齐", |b| {
-            (-2..=2).all(|dx| {
-                (-2..=2).all(|dz| (-1..3).all(|dy| b.game.block(b.at(dx, dy, dz)).is_some()))
-            })
-        })?;
-        bench.land()?;
         Ok(bench)
     }
 
@@ -91,6 +124,11 @@ impl Stepper {
 
     /// 客户端走一帧：收、处理输入、发。服务端不推进。
     pub fn frame(&mut self, input: FrameInput) {
+        self.frame_out(input);
+    }
+
+    /// 同 [`Self::frame`]，交回这一帧的画面输出（音效、特效要看的）。
+    pub fn frame_out(&mut self, input: FrameInput) -> FrameOutput {
         self.net.receive(&mut self.game, &self.items, &mut self.inv);
         let mut survival = Survival {
             inv: &mut self.inv,
@@ -100,11 +138,12 @@ impl Stepper {
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye;
         self.target = out.target;
-        self.notices.extend(out.notices);
-        self.cues.extend(out.space_mining);
+        self.notices.extend(out.notices.iter().cloned());
+        self.cues.extend(out.space_mining.iter().cloned());
         self.opened = out.chest.or(self.opened);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
+        out
     }
 
     /// 服务端走 `n` 拍，每拍前后客户端各照常走一帧。

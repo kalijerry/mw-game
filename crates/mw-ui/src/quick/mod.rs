@@ -90,6 +90,7 @@ pub fn scene_key(scene: &Scene) -> String {
         Scene::Vehicle(Ride::Air) => "air",
         Scene::Console => "console",
         Scene::Map => "map",
+        Scene::Debug => "debug",
         Scene::Window => "window",
         Scene::Tool(name) => return format!("tool:{name}"),
     }

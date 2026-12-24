@@ -1,95 +1,104 @@
-//! 铭刻附魔桌面适配层单机集成测试。
+//! 铭刻附魔界面接本地服务：开窗、铭刻、祛魔都经服务端结算。拒绝原因与整套结算见
+//! `client/glue/tests/hosted/survival/enchant.rs`。
 
 use super::*;
-use mw_items::ItemStack;
 use mw_play::EnchantStation;
 use mw_ui::enchant_screen::EnchantCmd;
-use mw_world::{BlockPos, BlockRegistry, Coord};
+use mw_world::{BlockPos, AIR};
+
+/// 挖天然矿石攒历练，直到至少 `want` 点。
+fn earn(b: &mut Stepper, want: u64) {
+    b.hold("iron_pick", 1).unwrap();
+    let at = b.at(1, -1, 0);
+    for _ in 0..40 {
+        if b.game.player_progress().xp >= want {
+            return;
+        }
+        b.set([1, -1, 0], "base:ore_iron").unwrap();
+        for _ in 0..10 {
+            b.frame(FrameInput::default());
+        }
+        b.aim([1.5, -0.02, 0.5]);
+        for _ in 0..2000 {
+            if b.game.block(at) == Some(AIR) {
+                break;
+            }
+            b.frame(FrameInput {
+                attack_held: true,
+                ..Default::default()
+            });
+        }
+        b.settle().unwrap();
+        b.beats(5).unwrap();
+    }
+    panic!("攒不到 {want} 点历练");
+}
+
+/// 桌面端每帧把服务端背包装进界面；这里照做。
+fn mirror(b: &Stepper, vui: &mut VoxelUi) {
+    vui.ui.player_mut().inv = b.inv.inv.clone();
+}
+
+fn slot_of(b: &Stepper, key: &str) -> usize {
+    let item = b.items.id(key).unwrap();
+    (0..36)
+        .find(|&i| b.inv.inv.get(i).is_some_and(|s| s.item == item))
+        .unwrap()
+}
+
+fn entries(b: &Stepper, slot: usize) -> Vec<String> {
+    let stack = b.inv.inv.get(slot).unwrap();
+    let data = b.items.enchant_data(stack).unwrap();
+    data.map(|e| e.entries.iter().map(|e| e.id.clone()).collect())
+        .unwrap_or_default()
+}
 
 #[test]
-fn enchant_ui_opens_previews_inscribes_cleanses_and_reports_rejections() {
-    let mut game = game();
-    let mut vui = VoxelUi::new(&game).unwrap();
-    let body = game.player().body.pos;
-    let pos = BlockPos::new(
-        body.x.floor() as Coord + 1,
-        body.y.floor() as Coord,
-        body.z.floor() as Coord,
-    );
-    let table = game.registry().lookup("base:inscription_table").unwrap();
-    let basin = game.registry().lookup("base:disenchant_basin").unwrap();
-    assert!(game.set_block(pos, table).is_some());
-    game.award_player_xp(200);
+fn enchant_ui_opens_inscribes_and_cleanses_through_the_server() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    earn(&mut b, 40);
+    for catalyst in ["fiber", "quartz", "coal", "copper_ingot"] {
+        b.hold(catalyst, 8).unwrap();
+    }
+    b.set([2, 0, 0], "base:inscription_table").unwrap();
+    b.beats(10).unwrap();
+    let pos: BlockPos = b.at(2, 0, 0);
+    let pick = slot_of(&b, "iron_pick");
 
-    let pick = vui.ui.items().id("iron_pick").unwrap();
-    let fiber = vui.ui.items().id("fiber").unwrap();
-    let quartz = vui.ui.items().id("quartz").unwrap();
-    let coal = vui.ui.items().id("coal").unwrap();
-    let copper = vui.ui.items().id("copper_ingot").unwrap();
-    vui.ui
-        .player_mut()
-        .inv
-        .set(0, Some(ItemStack::new(pick, 1)));
-    vui.ui
-        .player_mut()
-        .inv
-        .set(1, Some(ItemStack::new(fiber, 8)));
-    vui.ui
-        .player_mut()
-        .inv
-        .set(2, Some(ItemStack::new(quartz, 8)));
-    vui.ui
-        .player_mut()
-        .inv
-        .set(3, Some(ItemStack::new(coal, 8)));
-    vui.ui
-        .player_mut()
-        .inv
-        .set(4, Some(ItemStack::new(copper, 8)));
-    vui.ui.player_mut().select(0);
-
-    vui.open_enchant(&game, pos, EnchantStation::InscriptionTable);
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
+    mirror(&b, &mut vui);
+    vui.ui.player_mut().select(pick);
+    vui.open_enchant(&b.game, pos, EnchantStation::InscriptionTable);
     assert!(vui.ui.ui.enchant_open());
-    let xp_before = game.player_progress().xp;
+    let xp = b.game.player_progress().xp;
 
     vui.apply_enchant(
-        &mut game,
+        &mut b.game,
         EnchantCmd::Inscribe {
-            slot: 0,
+            slot: pick as u16,
             route_index: 0,
         },
     );
-    assert!(game.player_progress().xp < xp_before, "铭刻应原子扣除历练");
-    let stack = vui.ui.player().inv.get(0).unwrap();
-    let ench = vui.ui.items().enchant_data(stack).unwrap().unwrap();
-    assert!(!ench.entries.is_empty(), "装备应写入铭刻词条");
+    b.until("铭刻结算", |b| !entries(b, pick).is_empty())
+        .unwrap();
+    b.until("扣历练", |b| b.game.player_progress().xp < xp)
+        .unwrap();
 
-    // 在铭刻台上调用祛魔应被原子拒绝且展示拒绝原因。
-    let first_id = ench.entries[0].id.clone();
+    // 换成解刻台，净洗掉刚得到的词条。
+    let first = entries(&b, pick)[0].clone();
+    b.set([2, 0, 0], "base:disenchant_basin").unwrap();
+    b.beats(10).unwrap();
+    mirror(&b, &mut vui);
+    vui.open_enchant(&b.game, pos, EnchantStation::DisenchantBasin);
     vui.apply_enchant(
-        &mut game,
+        &mut b.game,
         EnchantCmd::Cleanse {
-            slot: 0,
-            entry_id: first_id.clone(),
+            slot: pick as u16,
+            entry_id: first.clone(),
         },
     );
-    assert!(matches!(
-        vui.enchant.as_ref().and_then(|o| o.feedback.as_ref()),
-        Some((false, _))
-    ));
-
-    // 切换至祛魔解刻台方块后，净洗常规词条应原子返还历练并移除词条。
-    assert!(game.set_block(pos, basin).is_some());
-    vui.open_enchant(&game, pos, EnchantStation::DisenchantBasin);
-    vui.apply_enchant(
-        &mut game,
-        EnchantCmd::Cleanse {
-            slot: 0,
-            entry_id: first_id,
-        },
-    );
-    assert!(matches!(
-        vui.enchant.as_ref().and_then(|o| o.feedback.as_ref()),
-        Some((true, _))
-    ));
+    b.until("祛魔结算", |b| !entries(b, pick).contains(&first))
+        .unwrap();
 }

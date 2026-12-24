@@ -14,6 +14,7 @@ pub(crate) struct Channels {
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
+    pub(crate) flow: Arc<crate::flow::ChunkFlow>,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
     /// 最近一次入场响应携带的相对速度位模式。
@@ -39,6 +40,7 @@ pub(crate) fn run(
         helm_rx,
         motion_rx,
         traffic,
+        flow,
         sim_cap,
         spawn_vel,
         ops,
@@ -55,6 +57,7 @@ pub(crate) fn run(
     rt.block_on(async move {
         let mut w = Worker::over(opened, blocks, source, event_tx);
         w.sim_cap = sim_cap;
+        w.flow = Arc::clone(&flow);
         w.spawn_vel = spawn_vel;
         w.ops = ops;
         let _ = traffic.set(w.client.session().traffic());
@@ -69,6 +72,7 @@ pub(crate) fn run(
             source: w.source.clone(),
             wanted: req_rx,
             pose: pose_rx,
+            flow,
         }));
         let _vehicles = w.watch_vehicles(vehicle_rx);
         let _helm = w.send_helm(helm_rx);
@@ -76,6 +80,9 @@ pub(crate) fn run(
         let _records = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
+        let Some(mut swung) = w.swings.rx.take() else {
+            return;
+        };
         loop {
             while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
@@ -122,6 +129,7 @@ pub(crate) fn run(
                     Some(msg) => first = Some(msg),
                     None => closed = true,
                 },
+                Some(done) = swung.recv() => w.land_swing(done).await,
                 arrival = w.next_landed() => {
                     match arrival {
                         polls::Arrival::Poll(done) => w.land(done).await,

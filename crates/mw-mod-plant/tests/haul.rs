@@ -130,3 +130,18 @@ fn a_full_hall_stops_until_the_outlet_clears() {
     run(&world, &mut site, &mut io, 60_000);
     assert_eq!(site.view(TERM).unwrap().stall, None);
 }
+
+/// 产得慢的货要轮着从两个出料口走：一批一批按整秒出来时，不能总让先发车的那个口拿走。
+#[test]
+fn scarce_goods_take_turns_between_outlets() {
+    let (mut world, mut site) = built();
+    let (first, second) = (p(5, 0, 0), p(5, 0, 4));
+    world.set(&mut site, second, OUT);
+    let mut io = Io {
+        stock: 500,
+        ..Io::default()
+    };
+    run(&world, &mut site, &mut io, 400_000);
+    let [a, b] = [first, second].map(|at| io.by_port.get(&at).copied().unwrap_or(0));
+    assert!(a > 0 && b > 0 && a.min(b) * 4 >= a.max(b), "{a} {b}");
+}

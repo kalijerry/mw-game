@@ -4,7 +4,7 @@ use super::service::AuthorityConfig;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
 use mw_runtime::{
-    resolve_packs, MissingPackPolicy, PackPlan, PackRequirements, SavedPacks, World,
+    resolve_packs, MissingPackPolicy, PackError, PackPlan, PackRequirements, SavedPacks, World,
     ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
 };
 use mw_save::{DirStore, StateStore, WorldMeta};
@@ -57,6 +57,7 @@ impl Resolved {
             .filter(|m| {
                 !cfg.restore_packs || selected.is_some_and(|s| s.version_of(m.id).is_some())
             })
+            .chain(cfg.server_packs.manifests())
             .collect::<Vec<_>>();
         let plan = resolve_packs(ENGINE_VERSION, &manifest)
             .map_err(|e| anyhow!("invalid authority pack plan: {e:?}"))?;
@@ -64,10 +65,16 @@ impl Resolved {
             if let Some(required) = selected {
                 required
                     .verify_against(&plan, cfg.missing_pack_policy)
-                    .map_err(|e| anyhow!("authority pack compatibility error: {e:?}"))?;
+                    .map_err(|e| match e {
+                        PackError::MissingRequiredPack(id, _) => {
+                            anyhow!("这个世界用了本版本没有的玩法包 {id}，请用带它的版本打开")
+                        }
+                        e => anyhow!("authority pack compatibility error: {e:?}"),
+                    })?;
             }
             validate_groups(&plan)?;
         }
+        cfg.server_packs.arrange(&plan);
         let mut history = SavedPacks::default();
         for previous in [saved.as_ref(), active.as_ref(), runtime.as_ref()]
             .into_iter()

@@ -23,7 +23,7 @@ fn the_server_table_agrees_with_the_pack_registrations() {
     pack_wire::prepare_blocks(&plan, &mut save.blocks).unwrap();
     let names = crate::save_read::block_names(&save.blocks);
     let mut saved = DirStore::open_readonly(&dir, &save.blocks).unwrap();
-    let (items, _) = pack_wire::catalog(&plan, None, &[]).unwrap();
+    let (items, _) = pack_wire::catalog(&plan, None, &[], &Default::default()).unwrap();
     let (_, table) =
         pack_wire::open(&plan, &mut saved, &items, (&names, &save.blocks), 7, 0).unwrap();
 

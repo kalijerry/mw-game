@@ -1,10 +1,9 @@
 //! 每个场景都现搭一遍并重新打开，搭不出来就在这里失败。
 
-use mw_play::VoxelGame;
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
-use mw_world::{coord, BlockPos, BlockRegistry};
-use mw_worldgen::FLAT_SURFACE;
+mod served;
+
+use mw_world::{coord, BlockPos};
+use served::{at, Served};
 
 /// 存盘后应当还在的标志方块：场景、相对地面的坐标、方块名。
 const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
@@ -52,27 +51,20 @@ const LANDMARKS: &[(&str, [i32; 3], &str)] = &[
 
 #[test]
 fn every_trial_builds_and_reopens() {
-    let root = std::env::temp_dir().join(format!("mw-trials-{}", std::process::id()));
     for trial in mw_trials::all() {
-        let dir = root.join(trial.id);
         let start = std::time::Instant::now();
-        mw_trials::build(trial.id, &dir).unwrap_or_else(|e| panic!("{}: {e}", trial.id));
+        let landmarks: Vec<(BlockPos, &str)> = LANDMARKS
+            .iter()
+            .filter(|l| l.0 == trial.id)
+            .map(|&(_, [x, y, z], name)| (at(coord(x), coord(y), coord(z)), name))
+            .collect();
+        let seen: Vec<BlockPos> = landmarks.iter().map(|l| l.0).collect();
+        let served = Served::around(trial.id, &seen);
         eprintln!("{} {:.1}s", trial.id, start.elapsed().as_secs_f32());
-        let cfg = StreamConfig {
-            radius_h: 1,
-            radius_v: 1,
-            threads: 2,
-            ..StreamConfig::default()
-        };
-        let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
-        for (_, [x, y, z], name) in LANDMARKS.iter().filter(|l| l.0 == trial.id) {
-            let at = BlockPos::new(coord(*x), coord(FLAT_SURFACE as i32 + y), coord(*z));
-            mw_showcase::ctx::goto(&mut game, at).unwrap();
-            let block = game.block(at).and_then(|b| game.registry().def(b));
-            let found = block.map(|d| d.name.clone());
-            assert_eq!(found.as_deref(), Some(*name), "{}", trial.id);
+        for (p, name) in landmarks {
+            assert_eq!(served.block(p).as_deref(), Some(name), "{}", trial.id);
         }
     }
-    assert!(mw_trials::build("nowhere", &root.join("x")).is_err());
-    std::fs::remove_dir_all(&root).unwrap();
+    let nowhere = std::env::temp_dir().join(format!("mw-trials-none-{}", std::process::id()));
+    assert!(mw_trials::build("nowhere", &nowhere).is_err());
 }

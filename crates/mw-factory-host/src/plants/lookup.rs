@@ -24,3 +24,26 @@ pub(crate) fn halls_for(name: &str) -> impl Iterator<Item = &'static str> + '_ {
     let halls = PLANTS.iter().filter(move |p| p.steps.iter().any(uses));
     halls.map(|p| p.terminal)
 }
+
+/// 一道有物品产出的工序。物品和方块名都不带 `base:`。
+pub struct PlantStep {
+    /// 做这道工序的设备方块。
+    pub block: &'static str,
+    /// 投料与件数。
+    pub inputs: &'static [(&'static str, u32)],
+    /// 产物与件数。
+    pub outputs: &'static [(&'static str, u32)],
+}
+
+/// 全部整厂工序里出物品的那些，供物品来源查询。
+pub fn plant_steps() -> impl Iterator<Item = PlantStep> {
+    PLANTS
+        .iter()
+        .flat_map(|p| p.steps)
+        .filter(|s| !s.outputs.is_empty())
+        .map(|s| PlantStep {
+            block: s.block,
+            inputs: s.inputs,
+            outputs: s.outputs,
+        })
+}

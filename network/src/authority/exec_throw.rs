@@ -86,62 +86,44 @@ pub(super) fn payload_in(
     if stage.remaining().next().is_some() {
         bail!("unsupported drops stage");
     }
-    let mm = |v: [f64; 3]| v.map(|c| (c * 1000.0).round() as i64);
     let mut lines = Vec::with_capacity(spawns.len());
     for spawn in spawns {
         if spawn.scatter {
             bail!("unsupported drops stage");
         }
         let item = table_index(st, &spawn.key).ok_or_else(|| anyhow!("item not in world table"))?;
-        let (pos, vel) = (mm(at.unwrap_or(spawn.pos)), mm(spawn.vel.map(f64::from)));
-        let cur_dim = st.cur_dim.as_str();
-        let line = match loc {
-            Some(l) => match l.space {
-                Some(space) => format!(
-                    "spawn_in {} {} {} {} {} {} {item} {} {} {} 1 {space} {}",
-                    pos[0],
-                    pos[1],
-                    pos[2],
-                    vel[0],
-                    vel[1],
-                    vel[2],
-                    spawn.count,
-                    spawn.delay_ms,
-                    l.dim,
-                    l.frame
-                ),
-                None => format!(
-                    "spawn_in {} {} {} {} {} {} {item} {} {} {} 0 {}",
-                    pos[0],
-                    pos[1],
-                    pos[2],
-                    vel[0],
-                    vel[1],
-                    vel[2],
-                    spawn.count,
-                    spawn.delay_ms,
-                    l.dim,
-                    l.frame
-                ),
-            },
-            None if cur_dim != mw_mod_drops::DEFAULT_DIM => format!(
-                "spawn_in {} {} {} {} {} {} {item} {} {} {cur_dim} 0 {}",
-                pos[0],
-                pos[1],
-                pos[2],
-                vel[0],
-                vel[1],
-                vel[2],
-                spawn.count,
-                spawn.delay_ms,
-                mw_mod_drops::DEFAULT_FRAME
-            ),
-            None => format!(
-                "spawn {} {} {} {} {} {} {item} {} {}",
-                pos[0], pos[1], pos[2], vel[0], vel[1], vel[2], spawn.count, spawn.delay_ms
-            ),
-        };
-        lines.push(line);
+        lines.push(spawn_line(
+            st,
+            loc,
+            (at.unwrap_or(spawn.pos), spawn.vel.map(f64::from)),
+            (item, spawn.count, spawn.delay_ms),
+        ));
     }
     Ok(lines.join("\n").into_bytes())
+}
+
+/// 一条掉落生成命令。位置与速度按米给，命令里取毫米；`item` 是世界物品表里的序号。
+pub(super) fn spawn_line(
+    st: &AuthorityState,
+    loc: Option<&mw_mod_drops::DropLocation>,
+    (pos, vel): ([f64; 3], [f64; 3]),
+    (item, count, delay_ms): (u32, u32, u32),
+) -> String {
+    let mm = |v: [f64; 3]| v.map(|c| (c * 1000.0).round() as i64);
+    let ([x, y, z], [u, v, w]) = (mm(pos), mm(vel));
+    let head = format!("{x} {y} {z} {u} {v} {w} {item} {count} {delay_ms}");
+    let cur_dim = st.cur_dim.as_str();
+    match loc {
+        Some(l) => match l.space {
+            Some(space) => format!("spawn_in {head} {} 1 {space} {}", l.dim, l.frame),
+            None => format!("spawn_in {head} {} 0 {}", l.dim, l.frame),
+        },
+        None if cur_dim != mw_mod_drops::DEFAULT_DIM => {
+            format!(
+                "spawn_in {head} {cur_dim} 0 {}",
+                mw_mod_drops::DEFAULT_FRAME
+            )
+        }
+        None => format!("spawn {head}"),
+    }
 }

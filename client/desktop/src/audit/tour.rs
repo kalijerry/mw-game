@@ -36,8 +36,8 @@ fn places(save: &Path) -> Result<Vec<(String, BlockPos)>, String> {
 }
 
 pub(super) fn all(a: &mut Audit, save: &Path) -> Result<(), String> {
-    a.vui.ui.set_mode(Mode::Survival);
-    a.vui.ui.clear_inventory();
+    a.mode(Mode::Survival)?;
+    a.clear()?;
     a.set_hour(12.);
     a.lines.push("## 自动代玩的存档".into());
     for (key, at) in places(save)? {
@@ -46,15 +46,21 @@ pub(super) fn all(a: &mut Audit, save: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn tp(a: &mut Audit, to: Vec3) -> Result<(), String> {
+    a.command(&format!("/tp {} {} {}", to.x, to.y, to.z))?;
+    a.sync();
+    Ok(())
+}
+
 fn center(p: BlockPos) -> Vec3 {
     Vec3::new(p.x as f32, p.y as f32, p.z as f32) + Vec3::splat(0.5)
 }
 
 fn visit(a: &mut Audit, key: &str, at: BlockPos) -> Result<(), String> {
-    a.game.teleport(center(at) + Vec3::Y);
+    tp(a, center(at) + Vec3::Y)?;
     for _ in 0..600 {
         a.idle(1);
-        if !a.game.teleporting() && a.game.block(at).is_some() {
+        if a.game.block(at).is_some() {
             break;
         }
     }
@@ -63,7 +69,7 @@ fn visit(a: &mut Audit, key: &str, at: BlockPos) -> Result<(), String> {
         a.fail(&format!("{key} 四周没有能站着看见它的地方"));
         return Ok(());
     };
-    a.game.teleport(center(spot) - Vec3::Y * 0.5);
+    tp(a, center(spot) - Vec3::Y * 0.5)?;
     a.settle();
     a.aim(center(at));
     a.idle(5);
@@ -72,7 +78,7 @@ fn visit(a: &mut Audit, key: &str, at: BlockPos) -> Result<(), String> {
         use_pressed: true,
         ..FrameInput::default()
     });
-    a.idle(2);
+    a.sync();
     if !matches!(a.vui.ui.ui.screen, Screen::Hud) {
         a.shot(&format!("tour-{key}-window"))?;
         a.press(Key::Escape);

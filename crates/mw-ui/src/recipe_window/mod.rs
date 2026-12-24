@@ -9,6 +9,7 @@ pub mod history;
 mod layout;
 mod model;
 mod names;
+pub(crate) mod sources;
 mod tip;
 
 use mw_items::{Inventory, ItemId, StationBook};

@@ -2,7 +2,10 @@
 
 mod mount;
 mod select;
-pub use select::{pack_config_from_requirements, pack_config_from_saved, read_saved_pack_config};
+pub use select::{
+    pack_config_from_requirements, pack_config_from_requirements_with, pack_config_from_saved,
+    read_saved_pack_config,
+};
 
 use crate::pack::PackConfig;
 pub(crate) use mount::prepare_pack_config;

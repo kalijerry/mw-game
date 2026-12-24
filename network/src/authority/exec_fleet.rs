@@ -19,9 +19,6 @@ use std::collections::BTreeSet;
 
 /// 触达余量：玩家看到的载具比服务端晚一点，开着的时候差得更多。
 const REACH_SLACK: f32 = 3.0;
-/// 站立与蹲姿时眼睛离脚底多高。
-const EYE: f32 = 1.62;
-const CROUCH_EYE: f32 = 1.27;
 
 pub(super) fn run_fleet(
     st: &mut AuthorityState,
@@ -52,7 +49,7 @@ fn apply(
     st.ensure_player(player, ticket, now)?;
     let pose = st.player_pose(player).context("刚进场，再点一次")?;
     let feet = pose.feet;
-    let eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
+    let eye_h = mw_player::Posture::of(pose.crouching, pose.prone).eye_height();
     let eye = [feet[0], feet[1] + f64::from(eye_h), feet[2]];
     let key = SpaceKey(id);
     let game_now = st.world.now_ms();

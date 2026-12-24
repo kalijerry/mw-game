@@ -186,13 +186,18 @@ impl CombatHost {
 
     /// 把一只没有战斗记录的生物按默认状态（基础生命、无词缀）登记。已有记录则不动。
     pub(super) fn adopt_default(&mut self, now_ms: u64, id: u64, pose: &ActorPose) {
+        self.adopt(now_ms, id, MOB_WANDERER_KIND, pose);
+    }
+
+    /// 同上，但按 `kind` 登记：宿主知道种类时先调用它（召唤出来的敌怪没有生成记录）。
+    pub fn adopt(&mut self, now_ms: u64, id: u64, kind: &str, pose: &ActorPose) {
         if self.view().enemies.contains_key(&id) {
             return;
         }
         let [x, y, z] = pose.pos_mm.map(|v| v.div_euclid(1_000));
         self.send(
             now_ms,
-            &format!("adopt {id} {MOB_WANDERER_KIND} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 -"),
+            &format!("adopt {id} {kind} {x} {y} {z} {BASE_MOB_HP} {BASE_MOB_HP} 0 -"),
         );
     }
 

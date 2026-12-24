@@ -1,11 +1,11 @@
 //! 按显存挑材质精度。
 
 use mw_graphics::voxel::{layers, textures::TileSet};
-use mw_graphics::Renderer;
+use mw_graphics::VoxelBuilder;
 
 /// 按选的精度建贴图；显存放不下就一档一档往下退，最低 64。
 pub(super) fn fitting_tiles(
-    gpu: &Renderer,
+    gpu: &VoxelBuilder,
     blocks: &[(String, [u16; 6])],
     named: &[(u16, String)],
 ) -> (TileSet, Vec<String>) {

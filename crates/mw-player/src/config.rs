@@ -44,8 +44,12 @@ pub struct PlayerConfig {
     pub radius: f32,
     pub height: f32,
     pub crouch_height: f32,
+    /// 匍匐和放平游泳时的身高。
+    pub prone_height: f32,
     pub eye_height: f32,
     pub crouch_eye_height: f32,
+    /// 匍匐和放平游泳时的眼高。
+    pub prone_eye_height: f32,
     pub eye_speed: f32,
     pub step_height: f32,
     /// 全部移动速度的倍率，命令 /speed 改它。
@@ -60,6 +64,8 @@ pub struct PlayerConfig {
     pub walk_speed: f32,
     pub sprint_speed: f32,
     pub crouch_speed: f32,
+    /// 匍匐速度，格每秒。
+    pub crawl_speed: f32,
     pub ground_accel: f32,
     /// 蹬地加速时抓地力的倍率。只管起步和转向，松手滑行不受影响；滑的地面不吃。
     pub drive_grip: f32,
@@ -136,8 +142,10 @@ impl Default for PlayerConfig {
             radius: 0.3,
             height: 1.8,
             crouch_height: 1.5,
+            prone_height: 0.6,
             eye_height: 1.62,
             crouch_eye_height: 1.27,
+            prone_eye_height: 0.4,
             eye_speed: 6.0,
             step_height: 0.6,
             speed_scale: 1.0,
@@ -147,6 +155,7 @@ impl Default for PlayerConfig {
             walk_speed: 4.3,
             sprint_speed: 5.6,
             crouch_speed: 1.4,
+            crawl_speed: 1.0,
             ground_accel: 45.0,
             drive_grip: 2.4,
             ground_friction: 24.0,

@@ -92,7 +92,19 @@ impl AuthorityState {
         None
     }
 
+    pub(in crate::authority) fn claim_swing(&mut self, _: mw_session::PlayerId) -> bool {
+        false
+    }
+
     pub(in crate::authority) fn take_mob_hits(&mut self) -> Vec<MobHit> {
+        Vec::new()
+    }
+
+    pub(in crate::authority) fn hostiles_near(
+        &self,
+        _feet: [f64; 3],
+        _radius: f64,
+    ) -> Vec<(u64, [i32; 3], f64)> {
         Vec::new()
     }
 

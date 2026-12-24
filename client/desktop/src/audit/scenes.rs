@@ -18,8 +18,6 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
         return super::parts::scene(a);
     }
     if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("blocks") {
-        super::casting::scene(a)?;
-        a.placement()?;
         return a.usable_blocks();
     }
     a.lines.push("## 世界与界面".into());
@@ -51,10 +49,10 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     Ok(())
 }
 
-/// 生存背包带物品（看图标和数量）、创造物品栏、快捷栏、生物。
+/// 生存背包带物品（看图标和数量）、创造物品栏、快捷栏。
 fn looks(a: &mut Audit) -> Result<(), String> {
-    a.vui.ui.set_mode(Mode::Survival);
-    a.vui.ui.clear_inventory();
+    a.mode(Mode::Survival)?;
+    a.clear()?;
     for (k, n) in [
         ("stone", 64),
         ("plank", 40),
@@ -66,29 +64,22 @@ fn looks(a: &mut Audit) -> Result<(), String> {
         ("chest", 3),
         ("generator", 1),
     ] {
-        if a.vui.ui.give(k, n).is_err() {
-            a.fail(&format!("给不出物品 {k}"));
+        if let Err(e) = a.give(k, n) {
+            a.fail(&format!("给不出物品 {k}（{e}）"));
         }
     }
     a.shot("03-survival-hotbar")?;
     a.press(Key::Inventory);
     a.shot("04-survival-inventory-items")?;
     a.press(Key::Escape);
-    a.vui.ui.set_mode(Mode::Creative);
+    a.mode(Mode::Creative)?;
     a.press(Key::Inventory);
     a.shot("05-creative-palette")?;
     let open = matches!(a.vui.ui.ui.screen, Screen::Creative(_));
     a.check(open, "创造模式按 E 打开创造物品栏");
     a.press(Key::Escape);
-    a.vui.ui.set_mode(Mode::Survival);
-    let feet = a.game.player().body.pos.as_vec3();
-    for i in 0..4 {
-        a.game
-            .spawn_wanderer_at([feet.x + 3. + i as f32, feet.y, feet.z - 4.]);
-    }
-    a.aim(glam::Vec3::new(feet.x + 4.5, feet.y + 1., feet.z - 4.));
-    a.idle(30);
-    a.shot("06-mobs")?;
+    a.mode(Mode::Survival)?;
+    a.shot("06-hotbar")?;
     Ok(())
 }
 

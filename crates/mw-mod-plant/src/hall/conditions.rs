@@ -1,0 +1,99 @@
+//! 从 `hall` 拆出：`conditions`、`tick`。
+
+use super::*;
+
+impl Hall {
+    pub(super) fn conditions(
+        &self,
+        catalog: &Catalog,
+        checking: bool,
+        power: u64,
+        drained: &BTreeSet<Res>,
+    ) -> Conditions {
+        let mut out = Conditions {
+            power: power.saturating_sub(self.filter_draw()),
+            extra_ms: self.crew.extra_ms(),
+            ..Conditions::default()
+        };
+        let ready = !checking
+            && self.formed.is_some()
+            && self
+                .assessment
+                .as_ref()
+                .is_some_and(|a| a.missing.is_empty());
+        let percent = self.air.percent();
+        if !ready || percent < self.required {
+            return out;
+        }
+        for (id, group) in self.line.groups() {
+            let graded = catalog
+                .devices
+                .iter()
+                .any(|d| d.model == id.model && d.recipe.id == id.recipe && d.graded);
+            let mut outputs = Vec::new();
+            if graded {
+                let Some(chips) = chips_per_batch(self.crew.graded_at(percent)) else {
+                    continue;
+                };
+                outputs = group.nominal_outputs();
+                if let Some(first) = outputs.first_mut() {
+                    first.1 = u64::from(chips);
+                }
+            }
+            let made = group.nominal_outputs();
+            if made.iter().any(|(res, _)| drained.contains(res)) {
+                if outputs.is_empty() {
+                    outputs = made;
+                }
+                outputs.retain(|(res, _)| !drained.contains(res));
+            }
+            out.open.insert(id.clone(), outputs);
+        }
+        out
+    }
+
+    /// 推进一刻。`power` 是本刻实得电力。
+    pub fn tick(&mut self, catalog: &Catalog, checking: bool, power: u64, io: &mut dyn HallIo) {
+        self.power = Some(power);
+        if let (Some(assessment), Some(formed)) = (&self.assessment, &self.formed) {
+            let powered = power >= self.filter_draw() && power > 0;
+            let sealed = self.open_doors.is_empty();
+            let supply = assessment.supply(&formed.interior, sealed, powered);
+            self.air.advance(TICK_MS, supply);
+        }
+        let floor = Floor {
+            catalog,
+            ports: &self.ports,
+            devices: &self.devices,
+            speed: self.crew.cart_speed(),
+            interior: self.formed.as_ref().map(|f| &f.interior),
+        };
+        self.haul
+            .arrive(&floor, &mut self.aisles, &mut self.line, io);
+        // 哪种产物在口外堵住，就只把哪种留在厂内的出库缓冲里，满了才停掉做它的设备。
+        let outlets = floor.ports(PortKind::Out).count() as u64;
+        self.line.output.per_second = outlets * PORT_RATE;
+        let mut drained = catalog.drains.clone();
+        drained.retain(|&res| {
+            self.line.makes(res) && !floor.ports(PortKind::Out).any(|p| io.takes(p, res))
+        });
+        for res in &drained {
+            self.line.ledger.ready.remove(res);
+            self.line.ledger.delivered.remove(res);
+        }
+        let mut conditions = self.conditions(catalog, checking, power, &drained);
+        let delivered = self.line.ledger.delivered.iter();
+        let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
+        conditions.held = stuck.map(|(&r, _)| r).collect();
+        self.line.advance(TICK_MS, &conditions);
+        let floor = Floor {
+            catalog,
+            ports: &self.ports,
+            devices: &self.devices,
+            speed: self.crew.cart_speed(),
+            interior: self.formed.as_ref().map(|f| &f.interior),
+        };
+        self.haul
+            .dispatch(&floor, &mut self.aisles, &mut self.line, io);
+    }
+}

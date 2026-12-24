@@ -30,6 +30,7 @@ pub struct DimensionInstance {
     /// 按列查地区降水种类。
     pub(crate) precipitation: crate::precipitation::Lookup,
     /// 按列查气候带；远程局不建本地模拟，给默认档。
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) bands: crate::precipitation::Bands,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,

@@ -1,4 +1,4 @@
-//! 爆炸对生存玩家的击退推力与护甲击退抗性（对照旧单机 `client/play/tests/armor_combat.rs`，#3910）。
+//! 爆炸对生存玩家的击退推力与护甲击退抗性（#3910）。
 use super::misc_blast_kit::{is, put};
 use super::misc_flat::flat;
 use glam::Vec3;

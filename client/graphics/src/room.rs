@@ -60,10 +60,20 @@ impl Renderer {
     /// 这套方块贴图（边长 `side`、共 `layers` 层）传上去之后，最高档还放不放得下。
     /// 按颜色、材质、细节三份带缩小层级的数组估算。
     pub fn room_for_tiles(&self, side: u32, layers: usize) -> Result<(), String> {
-        let size = self.screen.size.map(|v| v.max(1));
-        let bytes = tile_bytes(side, layers) + layered_bytes(Tier::Top, size) + SPARE;
-        trial(&self.screen.device, size, bytes)
+        tiles_fit(&self.screen.device, self.screen.size, side, layers)
     }
+}
+
+/// [`Renderer::room_for_tiles`] 的本体，窗口线程外建渲染器时也用。
+pub(crate) fn tiles_fit(
+    device: &Device,
+    size: [u32; 2],
+    side: u32,
+    layers: usize,
+) -> Result<(), String> {
+    let size = size.map(|v| v.max(1));
+    let bytes = tile_bytes(side, layers) + layered_bytes(Tier::Top, size) + SPARE;
+    trial(device, size, bytes)
 }
 
 /// 方块贴图三份数组占的显存，字节。

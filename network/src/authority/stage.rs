@@ -4,7 +4,9 @@
 //! 联机玩家没有入口。落地走宿主成批写入、容器差量和逐拍推进这几条生产路径，
 //! 只跳过距离、权限和背包消耗。
 
+mod craft;
 mod ring;
+mod states;
 
 use super::service::AuthorityService;
 use super::state::{refresh_publications, AuthorityState, SimRequest};
@@ -144,6 +146,15 @@ impl Scene<'_> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
         let got = self.factory()?.industry.add_fuel(at, item, count);
         ensure!(got > 0, "{item} 加不进去");
+        Ok(())
+    }
+
+    /// 以房主的名义点着 `pos` 处的炸药，`fuse_ms` 毫秒后起爆。
+    pub fn ignite(&mut self, pos: [Coord; 3], fuse_ms: u64) -> Result<()> {
+        self.land()?;
+        let (player, _) = self.st.grants.host().context("没有房主")?;
+        let lit = self.st.ignite_charges(player, &[pos], fuse_ms)?;
+        ensure!(lit > 0, "{pos:?} 不是能点着的炸药");
         Ok(())
     }
 

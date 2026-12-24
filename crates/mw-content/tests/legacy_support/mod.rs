@@ -89,6 +89,8 @@ pub fn declared_items() -> BTreeSet<String> {
     for groups in [ENDGAME_GROUPS, MAGIC_GROUPS] {
         out.extend(entries(groups, "block"));
     }
+    let retired: BTreeSet<String> = mw_content::retired_keys().collect();
+    out.retain(|k| !retired.contains(k));
     out.retain(|k| {
         // 归玩法包或规则模块登记的不在默认表里。
         !is_pack_owned(k) && !mw_content::shard_extra::DECLARED_BY_MODULE.contains(&k.as_str())

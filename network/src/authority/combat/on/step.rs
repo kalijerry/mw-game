@@ -143,6 +143,12 @@ pub(super) fn advance_in(
 ) -> Vec<SuffocationSpoil> {
     let dt = now.saturating_sub(combat.last_ms);
     combat.last_ms = now;
+    // 召唤出来的敌怪没有生成记录：按它自己的种类登记，不然远程、震荡、瞬移的都当近战怪。
+    for kind in MOB_KINDS {
+        for (id, pose) in wildlife.active_of(kind) {
+            combat.host.adopt(now, id, kind, &pose);
+        }
+    }
     if players.is_empty() {
         combat.host.sync_gone(now, &wildlife.live_ids());
         let ground = ServerGround {

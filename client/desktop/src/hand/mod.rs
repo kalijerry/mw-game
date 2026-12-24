@@ -43,6 +43,8 @@ pub struct Hand {
     assets: Option<Option<Assets>>,
     /// 正在显示的东西：键和它的网格、贴图。
     thing: Option<(u64, Option<Thing>)>,
+    /// 手里是弓弩时：物品键和网格现在对应的拉弓进度。
+    launcher: Option<(String, f32)>,
     images: Vec<mw_graphics::voxel::compose::Image>,
     vertices: Vec<HandVertex>,
     sun: f32,
@@ -73,6 +75,9 @@ impl Hand {
             if pose.key == key {
                 self.load(game, &view, pose.key);
             }
+        }
+        if pose.key == key {
+            self.redraw(view.input.draw);
         }
         let Some((_, thing)) = &self.thing else {
             return gpu.set_hand(None);
@@ -124,19 +129,41 @@ impl Hand {
                 .ok()
         });
         let Some(assets) = assets else { return };
+        self.launcher = None;
         let thing = view.held.and_then(|stack| {
             let def = view.items.get(stack.item);
             let block = game.bindings().block_of(stack.item);
             let name = block
                 .and_then(|b| mw_world::BlockRegistry::def(game.registry(), b))
                 .map(|d| d.name.clone());
+            if held::gear_of(&def.key).is_some_and(|(k, _)| k.draws()) {
+                self.launcher = Some((def.key.clone(), view.input.draw));
+            }
             name.and_then(|n| assets.block(&n))
+                .or_else(|| assets.gear(&def.key, view.input.draw))
                 .or_else(|| assets.item(&def.key, def.icon_name()))
         });
         self.images = thing.as_ref().map_or_else(Vec::new, |t| t.images.clone());
         self.images.extend(assets.arm());
         self.thing = Some((key, thing));
         self.sway = Default::default();
+    }
+
+    /// 拉弓进度变了就重拼弓弩的网格；贴图不变。
+    fn redraw(&mut self, draw: f32) {
+        let Some((key, at)) = &mut self.launcher else {
+            return;
+        };
+        if (*at - draw).abs() < 0.01 && (draw > 0. || *at == 0.) && (draw < 1. || *at >= 1.) {
+            return;
+        }
+        *at = draw;
+        let Some((kind, _)) = held::gear_of(key) else {
+            return;
+        };
+        if let Some((_, Some(thing))) = &mut self.thing {
+            thing.quads = held::gear(kind, draw).quads;
+        }
     }
 }
 

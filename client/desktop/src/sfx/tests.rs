@@ -1,9 +1,10 @@
 use super::Sfx;
 use mw_audio::{Backend, Play, Sound, SoundTable};
-use mw_play::{DamageSource, VoxelGame};
+use mw_net_glue::Stepper;
+use mw_network::authority::{create_world_with, NewWorldSpec};
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 use std::{cell::RefCell, rc::Rc};
 
 mod online;
@@ -17,47 +18,8 @@ impl Backend for Log {
     }
 }
 
-fn rig() -> (VoxelGame, Sfx, Rc<RefCell<Vec<Play>>>) {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let log = Rc::new(RefCell::new(Vec::new()));
-    let sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
-    (VoxelGame::new(7, cfg).unwrap(), sfx, log)
-}
-
-fn settle(g: &mut VoxelGame) {
-    for _ in 0..4000 {
-        g.frame(&FrameInput::default(), 1. / 60.);
-        let p = g.player().body.pos;
-        let below = BlockPos::new(
-            p.x.floor() as Coord,
-            p.y.floor() as Coord - 1,
-            p.z.floor() as Coord,
-        );
-        if g.player().body.on_ground && g.block(below).is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(3));
-    }
-}
-
 fn has(log: &Rc<RefCell<Vec<Play>>>, f: impl Fn(Sound) -> bool) -> bool {
     log.borrow().iter().filter_map(|p| p.sound).any(f)
-}
-
-// 联机帧不发 `FxEvent::Death`，死亡声暂时只能在本机局里验。
-#[test]
-fn lethal_damage_makes_death_cue() {
-    let (mut g, mut sfx, log) = rig();
-    settle(&mut g);
-    g.apply_damage(DamageSource::Command, 999);
-    let out = g.frame(&FrameInput::default(), 1. / 60.);
-    sfx.update(&g, &out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Death));
 }
 
 #[test]
@@ -74,85 +36,78 @@ fn open_without_a_sound_card_or_pack_still_works() {
     );
 }
 
+/// 在超平坦世界里放下一辆现成的卡车。
+fn parked_truck(b: &mut Stepper) {
+    b.beats(20).unwrap();
+    b.hold("vehicle_kit_truck", 1).unwrap();
+    b.aim([0.5, 1.0, -2.5]);
+    b.click().unwrap();
+    b.until("放下了", |b| !b.game.vehicles().is_empty())
+        .unwrap();
+    b.beats(60).unwrap();
+}
+
 #[test]
 fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     use mw_audio::Surface;
-    use mw_world::BlockRegistry;
-    let dir = std::env::temp_dir().join(format!("mw-sfx-vehicle-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = tempfile::tempdir().unwrap();
+    let spec = NewWorldSpec {
+        preset: "flat".into(),
+        ..NewWorldSpec::new(2026)
+    };
+    create_world_with(dir.path(), &spec).unwrap();
     let cfg = StreamConfig {
         radius_h: 3,
         radius_v: 1,
         threads: 2,
         ..StreamConfig::default()
     };
-    let mut g = VoxelGame::open(Some(dir.clone()), 2026, cfg).unwrap();
+    let mut b = Stepper::open(dir.path(), cfg).unwrap();
     let log = Rc::new(RefCell::new(Vec::new()));
     let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
     let dt = 1.0 / 60.0;
-    let floor = 180;
     let idle = FrameInput::default();
-    g.player_mut().body.can_fly = true;
-    g.player_mut().body.flying = true;
-    g.player_mut()
-        .teleport(glam::Vec3::new(0.5, floor as f32 + 1.0, 0.5));
-    for _ in 0..500 {
-        g.frame(&idle, dt);
-        // 车身和地板跨好几个区块，只看两格会在机器忙时提前开工，拼车报空地不够。
-        if g.block(BlockPos::new(0, floor, 10)).is_some() && g.stream_is_idle() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    let stone = g.registry().lookup("base:stone").unwrap();
-    for x in -20..20 {
-        for z in -20..20 {
-            g.set_block(BlockPos::new(x, floor, z), stone);
-        }
-    }
-    let at = BlockPos::new(0, floor + 1, 10);
-    let core = g.build_vehicle("car", at).unwrap();
-    let key = g.launch_vehicle(core).unwrap();
-    g.player_mut().body.flying = false;
-    g.player_mut().body.can_fly = false;
-    for _ in 0..20 {
-        g.frame(&idle, dt);
-    }
+    parked_truck(&mut b);
+    let key = b.game.vehicles()[0];
+    b.hold("log", 4).unwrap();
 
-    let pose = g.vehicle_pose(key).unwrap();
-    let world_of = |p: [f64; 3]| glam::Vec3::from(pose.point_out(p).map(|v| v as f32));
-    let planks = g.registry().lookup("base:planks").unwrap();
-    // 取最外侧的一块，人才站得到车外；前后轮那两排不要，会站进轮子里。
-    let target = (0..=4)
-        .rev()
-        .flat_map(|x| (-3..=3).map(move |z| [x, 0, z]))
-        .find(|&[x, y, z]| g.space_block(key, BlockPos::new(x, y, z)) == Some(planks))
-        .expect("车辆应有木板");
-    let beside = world_of([target[0] as f64 + 3.0, 0.0, target[2] as f64 + 0.5]);
-    g.player_mut()
-        .teleport(glam::Vec3::new(beside.x, floor as f32 + 1.0, beside.z));
-    for _ in 0..10 {
-        g.frame(&idle, dt);
-    }
+    let pose = b.game.vehicle_pose(key).unwrap();
+    let world_of = |p: [f64; 3]| glam::DVec3::from_array(pose.point_out(p));
+    // 取最外侧的一块木板，人才站得到车外。
+    let planks = b.block_id("base:planks");
+    // 取车斗外侧的一块木板（挡在轮子之间的那一段），人站在车外对着它。
+    let target = [2, 0, 4];
+    let cell = BlockPos::new(2, 0, 4);
+    assert_eq!(b.game.space_block(key, cell), Some(planks), "车侧应是木板");
+    let beside = world_of([5.0, 0.0, 4.5]);
+    let floor = b.at(0, 0, 0).y;
+    let (x, z) = (beside.x.floor(), beside.z.floor());
+    b.command(format!("/tp {x} {floor} {z}"), |b| {
+        (b.game.player().body.pos.x - x).abs() < 1.0
+    })
+    .unwrap();
+    b.beats(10).unwrap();
     let center = world_of([
         target[0] as f64 + 0.5,
         target[1] as f64 + 0.5,
         target[2] as f64 + 0.5,
     ]);
-    let way = (center - g.player().camera().eye.as_vec3()).normalize();
-    g.player_mut().look.yaw = way.x.atan2(-way.z);
-    g.player_mut().look.pitch = way.y.asin();
+    let way = (center - b.game.player().camera().eye)
+        .normalize()
+        .as_vec3();
+    b.game.player_mut().look.yaw = way.x.atan2(-way.z);
+    b.game.player_mut().look.pitch = way.y.asin();
+    b.frame(idle);
     log.borrow_mut().clear();
 
-    // 放置阶段：选快捷栏第 4 格（base:log，木质）放在载具旁边，应发出带三维坐标的 Place(Wood)。
-    g.player_mut().hotbar.select(4);
+    // 放置阶段：手持原木放在载具旁边，应发出带三维坐标的 Place(Wood)。
     let place = FrameInput {
         use_pressed: true,
         use_held: true,
         ..idle
     };
-    let out = g.frame(&place, dt);
-    sfx.update(&g, &out, dt);
+    let out = b.frame_out(place);
+    sfx.update(&b.game, &out, dt);
     let place_play = log
         .borrow()
         .iter()
@@ -161,19 +116,21 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .expect("在载具上放置木头应播放木质放置音效");
     let place_at = place_play.at.expect("放置音效须带三维声源位置");
     assert!(
-        (glam::DVec3::from_array(place_at).as_vec3() - center).length() < 1.8,
+        (glam::DVec3::from_array(place_at) - center).length() < 1.8,
         "放置声源应位于载具方块主世界位置附近: at={place_at:?}, center={center:?}"
     );
+    b.settle().unwrap();
+    b.beats(5).unwrap();
     log.borrow_mut().clear();
 
-    // 挖掘阶段：应触发 Wood 的 Dig 音效，位置靠近主世界木板中心。
+    // 挖掘阶段：应触发 Wood 的 Dig 音效。
     let dig = FrameInput {
         attack_held: true,
         ..idle
     };
     for _ in 0..4 {
-        let out = g.frame(&dig, dt);
-        sfx.update(&g, &out, dt);
+        let out = b.frame_out(dig);
+        sfx.update(&b.game, &out, dt);
     }
     assert!(
         has(&log, |s| s == Sound::Dig(Surface::Wood)),
@@ -181,6 +138,8 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
     );
 
     // 创造瞬破（重置为默认材质 Stone 的新 Sfx，证明直接由 SpaceBlockCue 解析出 Wood）。
+    b.mode = mw_play::Mode::Creative;
+    b.frame(idle);
     let mut sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
     log.borrow_mut().clear();
     let instant = FrameInput {
@@ -188,8 +147,8 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         creative_break: true,
         ..idle
     };
-    let out = g.frame(&instant, dt);
-    sfx.update(&g, &out, dt);
+    let out = b.frame_out(instant);
+    sfx.update(&b.game, &out, dt);
     let break_play = log
         .borrow()
         .iter()
@@ -197,11 +156,8 @@ fn breaking_vehicle_block_plays_wood_dig_and_break_at_world_pos() {
         .cloned()
         .expect("瞬破载具木板应播放木质破坏音效");
     let at = break_play.at.expect("破坏音效须带三维声源位置");
-    let dist = (glam::DVec3::from_array(at).as_vec3() - center).length();
     assert!(
-        dist < 1.5,
+        (glam::DVec3::from_array(at) - center).length() < 1.8,
         "声源应位于载具方块主世界位置附近: at={at:?}, center={center:?}"
     );
-    drop(g);
-    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -1,43 +1,11 @@
-//! `MW_DEMO` 的几种现场摆设：掉落物、一排机器、岩浆和火把。
+//! `MW_DEMO` 的几种现场摆设：一排机器、岩浆和火把、水槽等。
 
 use super::running::{beats, offset, put, Cell};
-use glam::Vec3;
 use mw_net_glue::Scene;
 use mw_play::VoxelGame;
-use mw_player::FrameInput;
 use mw_world::coord;
 
-/// `MW_DEMO=1`：在玩家面前落下几件真实物品（方块、平面物品、一摞），看掉落物的绘制。
-pub fn demo_drops(game: &mut VoxelGame) {
-    let (feet, look) = (
-        game.player().body.pos.as_vec3(),
-        game.player().look.direction(),
-    );
-    let fwd = Vec3::new(look.x, 0., look.z).normalize_or_zero();
-    let right = Vec3::new(-fwd.z, 0., fwd.x);
-    let list = [
-        ("stone", 1),
-        ("grass", 1),
-        ("planks", 1),
-        ("charcoal", 1),
-        ("iron_plate", 1),
-        ("sand", 40),
-    ];
-    for (i, (key, count)) in list.iter().enumerate() {
-        let at = feet + fwd * 2.5 + right * (i as f32 - 2.5) * 0.7 + Vec3::Y * 0.5;
-        game.drop_by_key(at.to_array(), key, *count);
-    }
-    for _ in 0..90 {
-        game.frame(&FrameInput::default(), 1. / 60.);
-    }
-    // 掉落物后面站一只被动生物，验证生物也被画出来。
-    let spot = feet + fwd * 5.0;
-    game.spawn_wanderer_at([spot.x, feet.y, spot.z]);
-    // 低头看地面，掉落物才在画面里。
-    game.player_mut().look.pitch = -0.55;
-}
-
-/// `MW_DEMO=1`：在玩家面前的地上摆一排机器和线缆，看三维模型。
+/// `MW_DEMO=row`：在玩家面前的地上摆一排机器和线缆，看三维模型。
 pub fn demo_row(game: &mut VoxelGame) {
     use mw_world::{BlockPos, BlockRegistry};
     let feet = game.player().body.pos.as_vec3();

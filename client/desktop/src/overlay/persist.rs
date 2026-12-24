@@ -1,4 +1,4 @@
-//! 作弊开关的存取：世界目录下的侧车文件。没有世界目录时不存。
+//! 作弊开关的读取与开档时的体征还原：作弊开关是世界目录下的侧车文件，没有世界目录时为关。
 //!
 //! 地图文件见 `map_store`。个人路标在存档的路标域（见 `points_io`），各维度的路标按维度标识分开。
 
@@ -12,12 +12,6 @@ pub(super) fn is_main(slug: &str) -> bool {
 /// 世界的作弊开关，文件格式归本地宿主管。
 pub fn load_cheats(world: Option<&Path>) -> bool {
     world.is_some_and(mw_local_host::load_cheats)
-}
-
-pub fn save_cheats(world: Option<&Path>, on: bool) {
-    if let Some(w) = world {
-        let _ = mw_local_host::save_cheats(w, on);
-    }
 }
 
 /// 旧档首行的个人重生点由 mw-play 开档时处理，桌面端只还原后面的体征。

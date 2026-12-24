@@ -33,6 +33,9 @@ impl Image {
 
     /// Nearest-neighbour resample to a square of `size`, which keeps pixels crisp.
     pub fn resized(&self, size: u32) -> Image {
+        if size == self.width && size == self.height {
+            return self.clone();
+        }
         if size < self.width && self.width.is_multiple_of(size) && self.height == self.width {
             return self.shrunk(self.width / size);
         }
