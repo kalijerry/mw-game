@@ -55,16 +55,10 @@ impl AuthorityState {
             let pose = self.pose_now(id, p);
             if input.sequence == PlayerMove::KEEPALIVE {
                 self.renew_lease(id);
-                let reply = Presence {
-                    lease,
-                    sequence,
-                    turn,
-                    pose,
-                    players: Vec::new(),
-                    held: None,
-                    armor: None,
-                };
-                return Ok((reply, None));
+                return Ok((
+                    super::dig::quiet_presence(lease, sequence, turn, pose),
+                    None,
+                ));
             }
             let out_meta = meta.map(|_| {
                 let sp = pose.aboard.map(|a| a.space);
@@ -73,15 +67,7 @@ impl AuthorityState {
             self.note_logout(id);
             self.leave(id);
             return Ok((
-                Presence {
-                    lease,
-                    sequence,
-                    turn,
-                    pose,
-                    players: Vec::new(),
-                    held: None,
-                    armor: None,
-                },
+                super::dig::quiet_presence(lease, sequence, turn, pose),
                 out_meta,
             ));
         };
@@ -117,6 +103,8 @@ impl AuthorityState {
                 pose,
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
+                dig: self.dig_news(id, ticket, &players),
+                why: self.presence.0[&id].walk.why,
                 players,
             },
             out_meta,
@@ -169,6 +157,8 @@ impl AuthorityState {
                 budget: Budget::new(ms),
                 told: Default::default(),
                 told_armor: Default::default(),
+                told_dig: Default::default(),
+                dig: None,
                 walk: Default::default(),
                 rel_vel,
                 last_time_ms: ms,
@@ -185,18 +175,7 @@ impl AuthorityState {
             let sp = pose.aboard.map(|a| a.space);
             physics::server_meta(self.cur_dim.as_str(), sp, ms, version, mode, rel_vel)
         });
-        Ok((
-            Presence {
-                lease,
-                sequence: 0,
-                turn: 0,
-                pose,
-                players: Vec::new(),
-                held: None,
-                armor: None,
-            },
-            out_meta,
-        ))
+        Ok((super::dig::quiet_presence(lease, 0, 0, pose), out_meta))
     }
 
     fn apply_presence_move(
@@ -278,6 +257,7 @@ impl AuthorityState {
             aboard: Some(aboard),
             lift: None,
             crouching: legacy.player.crouching,
+            swinging: false,
         };
         Some((
             pose,

@@ -107,9 +107,9 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     // 行文字在行左侧，点击行中间。
     click(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0));
     assert!(ui.listening_key());
-    ui.bind_key("F9");
+    ui.bind_key("F10");
     assert!(!ui.listening_key());
-    assert_eq!(ui.settings.keys.key(Action::ProbePanel), "F9");
+    assert_eq!(ui.settings.keys.key(Action::ProbePanel), "F10");
     assert_eq!(ui.settings.keys.action_of("F6"), None);
     // 等新键时 Esc 只取消，不退出页面。
     click(&mut ui, &mut p, (row.0 + 60.0, row.1 + 6.0));
@@ -118,8 +118,8 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     assert!(!ui.listening_key());
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "恢复默认"), "仍在按键页");
-    let at = center(&list, "恢复默认");
+    assert!(list.texts().any(|t| t == "全部默认"), "仍在按键页");
+    let at = center(&list, "全部默认");
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     assert_eq!(ui.settings.keys, KeyBinds::default());
 }
@@ -264,13 +264,14 @@ fn defaults_fit_the_scene_rules() {
     assert_eq!(k.key(Action::Recipes), "KeyK");
     assert_eq!(k.key(Action::Dash), "AltLeft");
     assert_eq!(k.action_in("AltLeft", false), Some(Action::Dash));
-    // 让出来的键空着，小地图拿到自己的三个键。
-    for free in ["KeyB", "KeyU", "KeyY"] {
+    // 让出来的键空着，小地图拿到自己的四个键。
+    for free in ["KeyB", "KeyU"] {
         assert_eq!(k.action_in(free, false), None, "{free}");
     }
     assert_eq!(k.action_in("KeyZ", false), Some(Action::MapEnlarge));
     assert_eq!(k.action_in("KeyI", false), Some(Action::MapZoomIn));
     assert_eq!(k.action_in("KeyO", false), Some(Action::MapZoomOut));
+    assert_eq!(k.action_in("KeyY", false), Some(Action::MapInfo));
     for def in k.keymap().actions() {
         assert!(k.keymap().conflicts(&def.id).is_empty(), "{}", def.id);
     }

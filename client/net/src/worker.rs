@@ -28,11 +28,14 @@ mod machines;
 mod machines_tests;
 mod motions;
 mod msg;
+mod op_records;
 mod ops;
 mod polls;
 mod presence;
+mod presence_dig;
 mod presence_keepalive;
 mod presence_meta;
+mod presence_publish;
 mod presence_push;
 #[cfg(test)]
 mod resync_tests;

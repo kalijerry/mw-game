@@ -42,6 +42,14 @@ impl Scene<'_> {
         Ok(())
     }
 
+    /// `pos` 处的储罐里有多少毫升 `fluid`；那里没有储罐时报错。
+    pub fn tank(&mut self, pos: [Coord; 3], fluid: &str) -> Result<u32> {
+        self.factory()?;
+        let host = self.st.factory.as_mut().context("没开工厂包")?;
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        host.tank_holds(at, fluid).context("这一格没有储罐")
+    }
+
     /// 给管道格 `from` 定流向相邻的 `toward`。
     pub fn arrow(&mut self, from: [Coord; 3], toward: [Coord; 3]) -> Result<()> {
         let [a, b] = [from, toward].map(|p| BlockPos::new(p[0], p[1], p[2]));
@@ -64,5 +72,13 @@ impl Scene<'_> {
         chests.containers.set_slots(pos, chest.slots().to_vec());
         chests.mark_external();
         Ok(())
+    }
+
+    /// `pos` 处容器里一共有多少件。
+    pub fn total(&mut self, pos: [Coord; 3]) -> Result<u32> {
+        self.land()?;
+        let held = self.st.chests.containers.get(pos);
+        let held = held.context("这一格没有容器")?;
+        Ok(held.slots().iter().flatten().map(|s| s.count).sum())
     }
 }

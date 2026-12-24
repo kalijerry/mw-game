@@ -69,7 +69,7 @@ pub(crate) struct Play {
     pub(crate) game: VoxelGame,
     pub(crate) vui: VoxelUi,
     notices: mw_ui::NoticeQueue,
-    keys: HashSet<Key>,
+    pub(crate) keys: HashSet<Key>,
     last: Instant,
     pacer: pacer::Pacer,
     display: snapshot::Display,
@@ -213,18 +213,17 @@ impl Play {
         };
         let mut people = self.people(&out, input.use_pressed);
         let dock = self.command_dock_snapshot();
+        let cmd = self.command.active();
+        let digs = self
+            .peers
+            .sync_dig(&self.game, self.net.as_ref(), cmd, &out);
         let (others, avatars) = self.peers.visible(&self.game, at);
         people.seen.extend(others);
         self.moving.people = people;
         self.moving.debris = self.blasts.meshes(&self.game);
         self.moving
             .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
-        if !self.command.active() {
-            self.gpu.add_turned(&view::space_marks(&self.game));
-            view::set_crack(&mut self.gpu, &out, &self.game);
-        } else {
-            view::clear_crack(&mut self.gpu);
-        }
+        players::draw_cracks(&mut self.gpu, &self.game, &out, cmd, &digs);
         #[cfg(feature = "factory")]
         view::set_breach(&mut self.gpu, self.vui.site_gaps());
         self.overlay.peek.apply(&mut self.gpu);

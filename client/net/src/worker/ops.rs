@@ -148,6 +148,7 @@ impl Worker {
                 }
                 self.source.set_open_view(spawn.view);
                 self.source.set_land(spawn.land);
+                self.source.set_map_rules(spawn.map_rules);
                 // 断线重连前换过维度（换维瞬间在途的位姿会被拒，走到这里），主线程也要知道。
                 if spawn.scope != before {
                     self.emit(SessionEvent::DimensionChanged { scope: spawn.scope });

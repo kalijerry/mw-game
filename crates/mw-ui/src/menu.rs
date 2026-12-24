@@ -119,6 +119,12 @@ impl Menu {
         items
     }
 
+    /// 停在设置页的“界面”页签上。
+    pub(crate) fn show_interface_settings(&mut self) {
+        self.open_page(Page::Settings);
+        self.settings_page.show_interface();
+    }
+
     fn open_page(&mut self, page: Page) {
         self.page = page;
         self.main_focus = None;

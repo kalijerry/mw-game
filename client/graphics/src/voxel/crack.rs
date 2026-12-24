@@ -44,21 +44,31 @@ impl VoxelRenderer {
 
     /// 设置这一帧要绘制的方块裂纹叠加层；传 `None` 清除。
     pub fn set_crack(&mut self, overlay: Option<&CrackOverlay>) {
+        match overlay {
+            Some(ov) => self.set_cracks(std::slice::from_ref(ov)),
+            None => self.set_cracks(&[]),
+        }
+    }
+
+    /// 设置这一帧要同时绘制的一批方块裂纹叠加层（本机与多名远端玩家共用同一管线）。
+    pub fn set_cracks(&mut self, overlays: &[CrackOverlay]) {
         self.crack.vertices.clear();
         self.crack.indices.clear();
-        let Some(ov) = overlay else {
-            return;
-        };
-        let stage = u32::from(ov.stage.min((CRACK_STAGES - 1) as u8));
-        self.crack
-            .vertices
-            .extend(ov.vertices.iter().map(|v| Vertex {
-                pos: self.origin.local(v.pos.into()).to_array(),
-                uv: v.uv,
-                light: v.light,
-                stage,
-            }));
-        self.crack.indices.extend_from_slice(&ov.indices);
+        for ov in overlays {
+            let base = self.crack.vertices.len() as u32;
+            let stage = u32::from(ov.stage.min((CRACK_STAGES - 1) as u8));
+            self.crack
+                .vertices
+                .extend(ov.vertices.iter().map(|v| Vertex {
+                    pos: self.origin.local(v.pos.into()).to_array(),
+                    uv: v.uv,
+                    light: v.light,
+                    stage,
+                }));
+            self.crack
+                .indices
+                .extend(ov.indices.iter().map(|&idx| base + idx));
+        }
     }
 
     /// 备好这一帧的裂纹管线与顶点缓冲，输出格式或采样数变化时自动重建。

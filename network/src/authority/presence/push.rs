@@ -31,6 +31,7 @@ struct PushSub {
     seq: u64,
     tx: PushSender,
     last_players: Vec<VisiblePlayer>,
+    last_dig: mw_wire::DigList,
 }
 
 /// 在线订阅者表；每位玩家同时只保留最新一条推送流。
@@ -70,6 +71,7 @@ fn seal_push(
     lease: u64,
     own: mw_wire::PlayerPose,
     players: Vec<VisiblePlayer>,
+    dig: Option<mw_wire::DigList>,
 ) -> Option<Arc<[u8]>> {
     let frame = Presence {
         lease: lease.max(1),
@@ -79,6 +81,8 @@ fn seal_push(
         players,
         held: None,
         armor: None,
+        why: None,
+        dig,
     }
     .seal()
     .ok()?;
@@ -99,16 +103,18 @@ impl AuthorityState {
             .admit(player, &scope)
             .map_err(|rejection| anyhow::Error::from(rejection.status()))?;
         let dim = scope.dim.clone();
-        let (lease, own, players) = self.in_dim(&dim, |st| {
+        let (lease, own, players, dig) = self.in_dim(&dim, |st| {
             let lease = st.presence.0.get(&player).map_or(1, |e| e.lease.max(1));
             let own = st.player_pose(player).unwrap_or_default();
             let players = st.visible(player, &ticket);
-            (lease, own, players)
+            let dig = st.dig_list(&ticket, &players);
+            (lease, own, players, dig)
         })?;
-        let (initial, seq) = if players.is_empty() {
+        let (initial, seq) = if players.is_empty() && dig.is_empty() {
             (None, 0)
         } else {
-            (seal_push(lease, own, players.clone()), 1)
+            let dig_opt = (!dig.is_empty()).then(|| dig.clone());
+            (seal_push(lease, own, players.clone(), dig_opt), 1)
         };
         let (tx, rx) = watch::channel((seq, initial));
         self.presence.5.insert(
@@ -119,6 +125,7 @@ impl AuthorityState {
                 seq,
                 tx,
                 last_players: players,
+                last_dig: dig,
             },
         );
         Ok(rx)
@@ -150,11 +157,12 @@ impl AuthorityState {
                 stale.push(id);
                 continue;
             }
-            let Ok((lease, own, players)) = self.in_dim(&scope.dim, |st| {
+            let Ok((lease, own, players, dig)) = self.in_dim(&scope.dim, |st| {
                 let lease = st.presence.0.get(&id).map_or(1, |e| e.lease.max(1));
                 let own = st.player_pose(id).unwrap_or_default();
                 let players = st.visible(id, &ticket);
-                (lease, own, players)
+                let dig = st.dig_list(&ticket, &players);
+                (lease, own, players, dig)
             }) else {
                 stale.push(id);
                 continue;
@@ -162,11 +170,14 @@ impl AuthorityState {
             let Some(sub) = self.presence.5 .0.get_mut(&id) else {
                 continue;
             };
-            if sub.last_players == players {
+            let dig_changed = sub.last_dig != dig;
+            if sub.last_players == players && !dig_changed {
                 continue;
             }
-            if let Some(frame) = seal_push(lease, own, players.clone()) {
+            let dig_opt = dig_changed.then(|| dig.clone());
+            if let Some(frame) = seal_push(lease, own, players.clone(), dig_opt) {
                 sub.last_players = players;
+                sub.last_dig = dig;
                 sub.seq = sub.seq.wrapping_add(1);
                 let _ = sub.tx.send((sub.seq, Some(frame)));
             }

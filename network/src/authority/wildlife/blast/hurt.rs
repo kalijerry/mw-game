@@ -7,6 +7,7 @@ use crate::authority::wildlife::Wildlife;
 use anyhow::Result;
 use mw_mod_actors::ActorsRead;
 use mw_mod_blast::{Hit, Pos};
+use mw_mod_player::Mode;
 use mw_mod_vitals::DamageSource;
 use mw_world::{coord, Coord};
 
@@ -77,7 +78,9 @@ impl AuthorityState {
                 });
             }
             if let Some((_, hit)) = combined {
-                if hit.damage > 0 && self.vitals.rec(player.0).is_some_and(|r| !r.is_dead()) {
+                if (hit.damage > 0 || hit.force > 0)
+                    && self.vitals.rec(player.0).is_some_and(|r| !r.is_dead())
+                {
                     hurt.push((player, feet, hit));
                 }
             }
@@ -97,6 +100,26 @@ impl AuthorityState {
                     feet_mm[2].saturating_sub(coord(hit.push[2].saturating_mul(1_000))),
                 ]
             });
+            if hit.damage == 0 {
+                let creative = self
+                    .players
+                    .state
+                    .core(player.0)
+                    .is_some_and(|core| core.mode == Mode::Creative);
+                if !creative && knockback_mm_s != [0; 3] {
+                    self.vitals.record_hurt(
+                        player.0,
+                        DamageSource::Explosion,
+                        0,
+                        knockback_mm_s,
+                        from_mm,
+                    );
+                    let now_ms = self.world.now_ms();
+                    self.presence
+                        .grant_knockback(player, now_ms, knockback_mm_s);
+                }
+                continue;
+            }
             let impact = HurtImpact {
                 knockback_mm_s,
                 from_mm,

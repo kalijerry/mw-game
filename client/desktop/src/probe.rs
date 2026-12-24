@@ -1,40 +1,48 @@
 //! 开发者探针接线：把渲染器的显卡参数和主循环的帧时间交给 `mw-telemetry`。
 //!
-//! 用 `--probe` 启动（或设环境变量 `MW_PROBE=1`，或在设置里打开“开发者探针”）后，本机回环地址上开放只读探针，
+//! 用 `--probe` 启动（或设环境变量 `MW_PROBE=1`，或设置里的“开发者工具”开着，滚动版和开发版默认开）后，本机回环地址上开放只读探针，
 //! 外置工具 `mw-mcp` 据此动态读取帧率、分段耗时、日志和硬件参数。退出时写出报告。
 
+mod ops_dump;
+mod panel;
+mod switch;
+mod text;
+pub(crate) use ops_dump::save as save_ops;
+
+pub use panel::{panel, PanelData};
+pub use switch::{enabled, endpoint, init, set};
+
 use mw_graphics::Renderer;
-use mw_telemetry::{
-    analyze::SpanRow, probe::Probe, threads::ThreadCpu, FrameStats, GpuInfo, Level, Telemetry,
-};
+use mw_telemetry::{probe::Probe, GpuInfo, Level, Telemetry};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 pub struct Dev {
     pub hub: Telemetry,
     probe: Mutex<Option<Probe>>,
+    /// 本进程只读接口的地址和令牌。发现文件会被别的实例覆盖，所以刚开就记下。
+    endpoint: Mutex<Option<(String, String)>>,
     /// 最近一帧各绘制步骤的显卡耗时，毫秒。
     passes: Mutex<Vec<(&'static str, f32)>>,
 }
 
 static DEV: OnceLock<Dev> = OnceLock::new();
 
-pub fn enabled(args: &[std::ffi::OsString]) -> bool {
-    args.iter().any(|a| a == "--probe")
-        || std::env::var_os("MW_PROBE").is_some()
-        || crate::storage::load_settings().0.dev_probe
-}
+/// 现在是否在收集。关掉后各处的接线调用只剩这一次原子读。
+static ON: AtomicBool = AtomicBool::new(false);
 
-/// 启动时调用一次；未开启探针时什么也不做，之后各处的接线调用都是空操作。
-pub fn init(on: bool) {
-    if on {
-        let _ = DEV.set(Dev::start());
-        crate::trace::start();
+fn get() -> Option<&'static Dev> {
+    if ON.load(Ordering::Relaxed) {
+        DEV.get()
+    } else {
+        None
     }
 }
 
-fn get() -> Option<&'static Dev> {
-    DEV.get()
+/// 返回当前启用的遥测中枢句柄（未开启探针时返回 `None`）。
+pub fn telemetry_hub() -> Option<Telemetry> {
+    get().map(|d| d.hub.clone())
 }
 
 /// 每轮完成展示后封存本帧。仅填充快照时不调用，耗时并入下次展示。
@@ -86,6 +94,17 @@ pub fn gauges(
         d.hub.gauge("world.chunks_loaded", chunks as f64);
         d.hub.gauge("world.live_meshes", meshes as f64);
         crate::trace::sample(chunks, meshes, gpu, net);
+    }
+}
+
+/// 每帧调用：换了一局时记下它的操作记录和连的是不是别人的服务器，导出的文本要用。
+pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
+    let Some(d) = get() else { return };
+    if text::attach_ops(net.map(|n| n.ops())) {
+        // 单机的世界也走本机服务端，只有没有自己的宿主才算联机。
+        let remote = net.is_some() && !hosting;
+        d.hub
+            .set_extra("mode", if remote { "remote" } else { "local" });
     }
 }
 
@@ -167,6 +186,26 @@ pub fn finish() -> Option<PathBuf> {
         .map(|_| path)
 }
 
+/// 在本机回环地址上开只读接口。
+fn listen(hub: &Telemetry, endpoint: &Mutex<Option<(String, String)>>) -> Option<Probe> {
+    let port = std::env::var("MW_PROBE_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    let probe =
+        crate::probe_ext::start_probe(hub.clone(), port, &mw_telemetry::probe::default_dir())
+            .map_err(|e| eprintln!("探针启动失败：{e}"))
+            .ok()?;
+    hub.log(Level::Info, "probe", &format!("探针监听 {}", probe.addr));
+    if let (Ok(found), Ok(mut slot)) = (
+        mw_telemetry::client::discover_at(&mw_telemetry::probe::default_dir()),
+        endpoint.lock(),
+    ) {
+        *slot = Some((found.addr, found.token));
+    }
+    Some(probe)
+}
+
 impl Dev {
     fn start() -> Self {
         let hub = Telemetry::new(4096, 2000);
@@ -180,20 +219,12 @@ impl Dev {
                 "release"
             },
         );
-        let port = std::env::var("MW_PROBE_PORT")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0);
-        let probe =
-            crate::probe_ext::start_probe(hub.clone(), port, &mw_telemetry::probe::default_dir())
-                .map_err(|e| eprintln!("探针启动失败：{e}"))
-                .ok();
-        if let Some(p) = &probe {
-            hub.log(Level::Info, "probe", &format!("探针监听 {}", p.addr));
-        }
+        let endpoint = Mutex::default();
+        let probe = listen(&hub, &endpoint);
         Self {
             hub,
             probe: Mutex::new(probe),
+            endpoint,
             passes: Mutex::default(),
         }
     }
@@ -211,72 +242,6 @@ impl Dev {
             limits: r.details.clone(),
         });
     }
-}
-
-/// F6 面板要显示的数据快照。
-#[derive(Clone)]
-pub struct PanelData {
-    pub stats: FrameStats,
-    /// 最近各帧的帧时间，毫秒，旧到新。
-    pub frame_ms: Vec<f32>,
-    pub spans: Vec<SpanRow>,
-    pub threads: Vec<ThreadCpu>,
-    pub gpu_ms: Option<f64>,
-    /// 各绘制步骤的显卡耗时，毫秒，按绘制顺序；显卡不支持时为空。
-    pub gpu_passes: Vec<(&'static str, f32)>,
-    pub hardware: Vec<String>,
-}
-
-static PANEL: Mutex<Option<(std::time::Instant, PanelData)>> = Mutex::new(None);
-
-/// 探针没开时返回 `None`。数据每 0.25 秒重算一次，面板每帧调用也很便宜。
-pub fn panel() -> Option<PanelData> {
-    let d = get()?;
-    let mut cache = PANEL.lock().ok()?;
-    if let Some((at, data)) = cache.as_ref() {
-        if at.elapsed() < std::time::Duration::from_millis(250) {
-            return Some(data.clone());
-        }
-    }
-    let frames = d.hub.recent_frames(240);
-    let data = PanelData {
-        stats: d.hub.stats(240),
-        frame_ms: frames.iter().map(|f| f.dt_us as f32 / 1000.).collect(),
-        spans: mw_telemetry::analyze::breakdown_rows(&frames),
-        threads: d.hub.threads(),
-        gpu_ms: d.hub.gauge_value("gpu.frame_ms"),
-        gpu_passes: d.passes.lock().map(|p| p.clone()).unwrap_or_default(),
-        hardware: hardware_lines(&d.hub),
-    };
-    *cache = Some((std::time::Instant::now(), data.clone()));
-    Some(data)
-}
-
-fn hardware_lines(hub: &Telemetry) -> Vec<String> {
-    let s = hub.system();
-    let cores = s
-        .cpu_physical
-        .map_or(format!("{} 线程", s.cpu_logical), |p| {
-            format!("{p} 核 {} 线程", s.cpu_logical)
-        });
-    let mhz = s
-        .cpu_max_mhz
-        .map_or(String::new(), |m| format!(" · {m} MHz"));
-    let mem = s
-        .mem_total_kb
-        .map_or(String::new(), |k| format!(" · 内存 {} MB", k / 1024));
-    let mut out = vec![
-        format!("CPU {} · {cores}{mhz}{mem}", s.cpu_model),
-        format!("系统 {} {} {}", s.os, s.os_version, s.arch),
-    ];
-    if let Some(g) = &s.gpu {
-        out.push(format!(
-            "GPU {} · {} · {}",
-            g.name, g.backend, g.device_type
-        ));
-        out.push(format!("驱动 {} {}", g.driver, g.driver_info));
-    }
-    out
 }
 
 /// 重叠帧分别记录模拟、暴露的等待和调度交接。update 与 render 存在重叠，不可相加。

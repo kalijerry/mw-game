@@ -20,6 +20,8 @@
 
 ## 使用
 
+**游戏里按 F9**（可改键）直接打开调试器并连上当前这一局。前提是设置开发页的“开发者工具”开着：滚动版和开发版默认开，正式版默认关；开关随改随生效。调试器程序 `mw-inspector` 要和游戏程序在同一个目录。“实时”页每秒更新一份 `mw-diag/1` 文本，“复制给 AI”把它放进剪贴板；命令行用 `mw-inspector [录制文件] --text`，探针命令是 `diag`。调试器开着时游戏失焦不降帧。
+
 ```bash
 # 启动游戏，开放探针（只监听 127.0.0.1，令牌写入仅当前用户可读的发现文件）
 cargo run --release --manifest-path client/Cargo.toml -- --probe
@@ -61,6 +63,29 @@ mw-inspector 文件 --shot 图.png        # 不开窗口，画一张图；加 --
 ### 停住时间，一步一步走
 
 单机里按 **F3+H** 停住游戏时间，世界和玩家都不动，镜头还能转；屏幕下方一直显示停在哪一刻。按 **F3+N** 走 50 毫秒，再按 F3+H 继续。停住时仍可以打开机器和箱子查看、改动。联机时时间由服务端推进，这两个键不起作用。
+
+联机时服务端会给每次操作记下收到、开始和判定完的时刻、双方位置、剩余冷却和拒绝原因，开着操作记录的客户端自动按操作号取回（只能取自己的）。默认只记房主；独立服务端要给其他玩家用，启动时加 `--op-trace shared`。文本里 `slowest_step=` 是这次操作最费时的一段。
+
+看记录：调试器里点“抓联机操作”（游戏要用 `--probe` 启动、带 `trace` 功能），或直接打开 `.mwop` 文件。页面上可按种类、失败、耗时筛选，选中一行看分段时间线和两端位置。给 AI 读时不开窗口，打印 `mw-diag/1` 文本，可再加 `键=值` 筛选：
+
+```sh
+mw-inspector 记录.mwop --text result=refused
+```
+
+### 采样：查一个函数为什么慢
+
+按 **F3+S** 开始采样，再按一次停止（忘了按时 30 秒后自动停止采集）。结果存成 `.mwprof`，和时间线录制放在同一个目录。平时不采样，没有开销。
+
+用调试器窗口打开它，能看到热点函数表、火焰图和选中函数的汇编（每条指令旁是采样占比和源码位置）。符号和程序文件默认在调试器自己所在的目录里找，没有的话把放它们的文件夹拖进窗口：里面要有符号归档（见下面“崩溃报告”一节）和采样时跑的那个程序。
+
+给 AI 读的命令行输出是同样的内容，`mw-diag/1` 文本：
+
+```sh
+mw-symbolize --symbols 目录 采样.mwprof                                  # 热点表、线程占比、主要调用路径
+mw-symbolize --symbols 目录 --disasm 名次或函数名 --binary 程序 采样.mwprof   # 汇编，--source 仓库目录 带源码行
+```
+
+支持 Windows x86-64 和 Linux（glibc）。macOS 上还不能采样，反汇编只支持 x86-64。崩溃处的寄存器和指令现在拿不到，只能还原到函数和行号。
 
 ### 钉住一个方块看状态
 
@@ -167,7 +192,8 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 
 - 共用（无头与桌面）：`agent.state`（含体征/饱食度/饱和度/进食/氧气/游泳/熔岩/疾跑/潜行/准星生物等扩展字段）、`agent.inventory`（含副手、饰品、背部、升级槽与光标）、`agent.look`、`agent.act`（支持 `pick` 中键选取）、`agent.wait`、`agent.blocks`、`agent.find`、`agent.command`（无头补齐 `/kill`、`/diet`、`/gravity`、`/spawnpoint`、`/cheats`；桌面联机走远程命令提交）、`agent.action`、`agent.interact`、`agent.window`、`agent.window_click`、`agent.events`（记录离散 `fx` 表现事件）、`agent.save`、`agent.quit`、`agent.actors`（活跃生物与死亡残影）、`agent.drops`（地面掉落物）、`agent.spawn_actor`（单机生成生物）、`agent.set_blocks`（单机批量放置最多 512 格）、`agent.trials`（列出全部内置试玩场景）。
 - 仅无头：`agent.world`（新建/切换世界，支持 `flat`）、`agent.goto`（沿地面寻路到目标格）。
-- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回）、`agent.ui`、`agent.frames`。
+- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回；加载界面在窗口可见且非零尺寸时同样支持安全截图，隐藏/最小化时无法出帧并由超时兜底释放）、`agent.ui`、`agent.frames`。
+- 加载页状态（`screen == "loading"`）：`agent.state` / `agent.ego_state` 的 `loading` 字段除 `elapsed_ms`、`timeout_ms`、`timed_out`、`cancelled` 外，还提供 `kind`、`step`、`phase`、`phase_label`、`phase_step`（1..=5）、`phase_steps`（5）、`indeterminate`、`progress_percent`（确定阶段 0..=99，不确定阶段为 `null`）、`done`、`total` 与可选 `detail`；在无可靠总量时明确阶段而不编造百分比。
 
 环境变量补充：`MW_SERVER_BIN` 可指定 `mw_launch server` 使用的 `mw-network` 可执行文件路径。
 

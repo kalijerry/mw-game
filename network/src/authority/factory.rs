@@ -45,6 +45,7 @@ pub(super) struct FactoryHost {
     vault: Option<vault::ServerVault>,
     /// 控制器接着的熔炉。
     furnaces: furnaces::Furnaces,
+    changes: Vec<torn::Change>,
 }
 
 impl FactoryHost {
@@ -58,6 +59,7 @@ impl FactoryHost {
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {
         self.sync(snap, revs);
         let events = self.mirror.drain_events();
+        self.note_changes(&events);
         self.vault_events(&events);
         // 服务端同单机一样，箱子由宿主提供，液管直连窗口和存档使用的储罐。
         let dropped =
@@ -120,11 +122,6 @@ impl FactoryHost {
         let structures = &self.state.structures;
         let list = structures.tracked_of(mw_forge_ring::STAR_FORGE_ID);
         (structures.changes(), list)
-    }
-
-    /// 镜像里有没有这一格，没有就是所在区块还没载入。
-    pub(super) fn knows(&self, at: BlockPos) -> bool {
-        mw_world::BlockAccess::block(&self.mirror, at).is_some()
     }
 
     /// 工厂状态，只读。
@@ -228,6 +225,7 @@ mod replayed_returns;
 mod rules;
 mod sites;
 mod spilled;
+mod torn;
 mod vacuum;
 pub(super) mod vault;
 pub(super) mod wand;
@@ -296,3 +294,5 @@ mod vacuum_move_tests;
 mod vacuum_tests;
 #[cfg(test)]
 mod vacuum_use_tests;
+#[cfg(test)]
+mod valve_tests;

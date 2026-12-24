@@ -2,7 +2,7 @@
 
 use super::board::{cap_rect, caps};
 use super::layout::BUTTONS;
-use super::{KeymapRequest, KeysPage};
+use super::{KeymapRequest, KeysPage, Row, Tab, TABS};
 use crate::action::UiAction;
 use crate::input::Button;
 use crate::keybinds::gamepad::NavDir;
@@ -25,7 +25,7 @@ impl KeysPage {
             self.only_conflicts = !self.only_conflicts;
             self.scroll = 0;
         }
-        for (i, tab) in self.tabs(s).into_iter().enumerate() {
+        for (i, tab) in TABS.into_iter().enumerate() {
             if hit(Self::tab_rect(&g, i)) {
                 self.set_tab(tab);
             }
@@ -39,15 +39,20 @@ impl KeysPage {
         let rows = self.rows(s);
         let start = self.scroll.min(rows.len().saturating_sub(g.visible));
         let line = (0..g.visible).find(|&l| hit(Self::row_rects(&g, l)[0]));
-        if let Some((l, id)) = line.and_then(|l| Some((l, rows.get(start + l)?.id.clone()))) {
-            let [_, _, reset, unbind] = Self::row_rects(&g, l);
-            if hit(reset) {
-                s.keys.keymap_mut().reset(&id);
-            } else if hit(unbind) {
-                s.keys.keymap_mut().unbind(&id);
-            } else {
-                self.listening = Some(id);
+        match line.and_then(|l| Some((l, *rows.get(start + l)?))) {
+            Some((l, Row::Action(a))) => {
+                let id = a.id.clone();
+                let [_, _, reset, unbind] = Self::row_rects(&g, l);
+                if hit(reset) {
+                    s.keys.keymap_mut().reset(&id);
+                } else if hit(unbind) {
+                    self.unbind(&id, s);
+                } else {
+                    self.listening = Some(id);
+                }
             }
+            Some((_, Row::Fixed(_))) => self.note = crate::i18n::tr("key.page.fixed.note"),
+            None => {}
         }
         match (0..BUTTONS).find(|&i| hit(g.buttons[i])) {
             Some(i) => self.press_button(i, s),
@@ -57,15 +62,42 @@ impl KeysPage {
 
     fn press_button(&mut self, i: usize, s: &mut Settings) -> bool {
         match i {
-            0 => {
+            0 => self.reset_scene(s),
+            1 => {
                 s.keys.reset();
                 self.note = crate::i18n::tr("key.page.reset_done");
             }
-            1 => self.request = Some(KeymapRequest::Export),
-            2 => self.request = Some(KeymapRequest::Import),
+            2 => self.request = Some(KeymapRequest::Export),
+            3 => self.request = Some(KeymapRequest::Import),
             _ => return true,
         }
         false
+    }
+
+    /// 只把本页场景自己的动作改回默认；继承来的和别的场景不动。
+    fn reset_scene(&mut self, s: &mut Settings) {
+        if self.tab == Tab::All {
+            return;
+        }
+        let own: Vec<String> = self
+            .shown(s)
+            .filter(|a| self.tab.holds(&a.scene))
+            .map(|a| a.id.clone())
+            .collect();
+        for id in own {
+            s.keys.keymap_mut().reset(&id);
+        }
+        let scene = crate::i18n::tr(self.tab.label_key());
+        self.note = crate::i18n::tr_args("key.page.reset_scene_done", &[("scene", &scene)]);
+    }
+
+    fn unbind(&mut self, id: &str, s: &mut Settings) {
+        let map = s.keys.keymap_mut();
+        map.unbind(id);
+        if let Some(a) = map.action(id) {
+            let name = crate::i18n::tr(&a.name);
+            self.note = crate::i18n::tr_args("key.page.unbound", &[("name", &name)]);
+        }
     }
 
     /// 滚轮。
@@ -95,11 +127,10 @@ impl KeysPage {
     }
 
     /// 切换到前一个（`step` 为负）或后一个场景页签。
-    pub fn step_tab(&mut self, step: i32, s: &Settings) {
-        let tabs = self.tabs(s);
-        let cur = tabs.iter().position(|t| *t == self.tab).unwrap_or(0) as i32;
-        let next = (cur + step).rem_euclid(tabs.len() as i32) as usize;
-        self.set_tab(tabs[next]);
+    pub fn step_tab(&mut self, step: i32) {
+        let cur = TABS.iter().position(|t| *t == self.tab).unwrap_or(0) as i32;
+        let next = (cur + step).rem_euclid(TABS.len() as i32) as usize;
+        self.set_tab(TABS[next]);
         self.focus = Some(0);
     }
 
@@ -126,9 +157,13 @@ impl KeysPage {
             return false;
         };
         let rows = self.rows(s);
-        match rows.get(i).map(|a| a.id.clone()) {
-            Some(id) => {
-                self.listening = Some(id);
+        match rows.get(i) {
+            Some(Row::Action(a)) => {
+                self.listening = Some(a.id.clone());
+                false
+            }
+            Some(Row::Fixed(_)) => {
+                self.note = crate::i18n::tr("key.page.fixed.note");
                 false
             }
             None => self.press_button(i - rows.len(), s),
@@ -145,7 +180,7 @@ impl KeysPage {
         self.bind(name, s)
     }
 
-    /// 等新键时收到一个键或组合键。Esc 取消，Delete 和退格解绑。
+    /// 等新键时收到一个键或组合键。Esc 取消，其余（含 Delete、退格）都绑上去。
     pub fn bind(&mut self, chord: &str, s: &mut Settings) -> Vec<UiAction> {
         let Some(id) = self.listening.take() else {
             return vec![];
@@ -157,24 +192,19 @@ impl KeysPage {
         let name = map
             .action(&id)
             .map_or_else(String::new, |a| crate::i18n::tr(&a.name));
-        if matches!(chord, "Delete" | "Backspace") {
-            map.unbind(&id);
-            self.note = crate::i18n::tr_args("key.page.unbound", &[("name", &name)]);
-        } else {
-            map.bind(&id, chord);
-            let key = key_label(chord);
-            self.note = match map.conflicts(&id).first() {
-                Some(o) => {
-                    let other = crate::i18n::tr(&o.name);
-                    let args = [("key", key.as_str()), ("other", other.as_str())];
-                    crate::i18n::tr_args("key.page.bound_clash", &args)
-                }
-                None => {
-                    let args = [("name", name.as_str()), ("key", key.as_str())];
-                    crate::i18n::tr_args("key.page.bound", &args)
-                }
-            };
-        }
+        map.bind(&id, chord);
+        let key = key_label(chord);
+        self.note = match map.conflicts(&id).first() {
+            Some(o) => {
+                let other = crate::i18n::tr(&o.name);
+                let args = [("key", key.as_str()), ("other", other.as_str())];
+                crate::i18n::tr_args("key.page.bound_clash", &args)
+            }
+            None => {
+                let args = [("name", name.as_str()), ("key", key.as_str())];
+                crate::i18n::tr_args("key.page.bound", &args)
+            }
+        };
         vec![UiAction::SettingsChanged(Box::new(s.clone()))]
     }
 }

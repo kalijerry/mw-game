@@ -22,6 +22,8 @@ pub(crate) struct Pacer {
     focused: bool,
     occluded: bool,
     hidden: bool,
+    /// 失焦时也按前台节奏走。
+    awake: bool,
 }
 
 impl Pacer {
@@ -33,6 +35,7 @@ impl Pacer {
             focused: true,
             occluded: false,
             hidden: false,
+            awake: false,
         }
     }
 
@@ -43,6 +46,15 @@ impl Pacer {
             WindowEvent::Occluded(occluded) => self.occluded = occluded,
             _ => {}
         }
+    }
+
+    /// 调试器开着时失焦不降帧。
+    pub(crate) fn stay_awake(&mut self, awake: bool) {
+        self.awake = awake;
+    }
+
+    fn foreground(&self) -> bool {
+        self.focused || self.awake
     }
 
     /// 重新判断窗口是否看不见。刚从看不见变回可见时返回真，调用方要重新申请重绘。
@@ -63,12 +75,12 @@ impl Pacer {
 
     /// 可见时仍需周期检查（失焦时系统未必发尺寸事件）。
     pub(crate) fn background(&self) -> bool {
-        self.hidden || !self.focused
+        self.hidden || !self.foreground()
     }
 
     /// 画完一个真实帧后调用：按帧率上限补足这一帧的时间。`cap` 为 0 表示玩家没有设上限。
     pub(crate) fn wait(&mut self, cap: u32) {
-        let cap = effective_cap(cap, self.focused);
+        let cap = effective_cap(cap, self.foreground());
         if cap == 0 {
             self.next = Instant::now();
             return;
@@ -79,7 +91,7 @@ impl Pacer {
         if !wait {
             return;
         }
-        if !self.focused {
+        if !self.foreground() {
             // 后台不在乎一两毫秒的抖动，整段睡掉。
             std::thread::sleep(next.saturating_duration_since(now));
             return;
@@ -171,6 +183,16 @@ mod tests {
         assert!(p.background() && !p.hidden());
         p.on_event(&WindowEvent::Focused(true));
         assert!(!p.background());
+    }
+
+    #[test]
+    fn an_open_debugger_keeps_the_game_at_full_rate() {
+        let mut p = Pacer::new();
+        p.on_event(&WindowEvent::Focused(false));
+        p.stay_awake(true);
+        assert!(!p.background());
+        p.stay_awake(false);
+        assert!(p.background());
     }
 
     #[test]

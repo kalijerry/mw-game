@@ -50,6 +50,7 @@ pub(super) async fn serve_live(
     let (backups, stripped) = crate::backup_cli::extract(&stripped)?;
     let mut publish = PublishOptions::default();
     let mut thread_auto = false;
+    let mut share_ops = false;
     let mut missing_pack_policy = None;
     let mut sim_threads: Option<usize> = None;
     let mut chunk_threads: Option<usize> = None;
@@ -67,6 +68,10 @@ pub(super) async fn serve_live(
                     "keep-dormant" => mw_runtime::MissingPackPolicy::KeepDormant,
                     _ => bail!("--missing-packs 仅支持 refuse 或 keep-dormant"),
                 });
+                rest = head;
+            }
+            "--op-trace" if value == "shared" => {
+                share_ops = true;
                 rest = head;
             }
             "--threads" if value == "auto" => {
@@ -133,6 +138,7 @@ pub(super) async fn serve_live(
     cfg.wildlife = Default::default();
     cfg.web = web.map(|w| w.setup(world_dir)).transpose()?;
     let authority = AuthorityService::open(cfg)?;
+    authority.share_op_records(share_ops);
     if !authority.dormant_packs().is_empty() {
         eprintln!(
             "存档中的以下玩法包已休眠：{}",

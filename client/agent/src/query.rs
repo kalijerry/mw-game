@@ -55,7 +55,7 @@ pub fn state_json(s: &Session) -> Value {
         Mode::Survival => "survival",
         Mode::Creative => "creative",
     };
-    json!({
+    let mut v = json!({
         "mode": mode,
         "screen": screen,
         "player": {
@@ -89,7 +89,9 @@ pub fn state_json(s: &Session) -> Value {
         "game_time_ms": s.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,
-    })
+    });
+    crate::remote::attach_meta(s, &mut v);
+    v
 }
 
 /// 处理 `agent.state`。

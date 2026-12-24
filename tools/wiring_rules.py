@@ -188,7 +188,7 @@ WIRING = {
         "mw-casting", "mw-voyage", "mw-cheats", "mw-circuit", "mw-command", "mw-construct", "mw-crew", "mw-mod-blast", "mw-mod-blocks", "mw-mod-claims", "mw-mod-combat", "mw-mod-economy", "mw-mod-waypoints",
         "mw-mod-drops", "mw-mod-environment", "mw-mod-farm", "mw-mod-husbandry", "mw-mod-voxel-sim",
         "mw-mod-player", "mw-mod-terrain", "mw-mod-vitals",
-        "mw-behavior",
+        "mw-behavior", "mw-optrace",
         "mw-pack-host", "mw-packs", "mw-physics",
         "mw-fleet", "mw-forge-ring", "mw-vehicle-plan", "mw-motion", "mw-passengers", "mw-ring", "mw-space", "mw-space-fall", "mw-space-store", "mw-space-walk",
         "mw-player-db", "mw-player-store", "mw-runtime", "mw-sandbox", "mw-transport",

@@ -19,7 +19,6 @@ factory = [
     "dep:mw-mod-machine",
     "dep:mw-mod-power",
     "dep:mw-mod-structure",
-    "dep:mw-power",
     "mw-packs/factory",
     "mw-packs/endgame",
     "mw-packs/magic",
@@ -105,7 +104,6 @@ mw-mod-machine = { path = "../../crates/mw-mod-machine", optional = true }
 mw-mod-power = { path = "../../crates/mw-mod-power", optional = true }
 mw-machine = { path = "../../crates/mw-machine", optional = true }
 mw-logistics = { path = "../../crates/mw-logistics", optional = true }
-mw-power = { path = "../../crates/mw-power", optional = true }
 mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
 
 mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }

@@ -14,7 +14,8 @@ pub(super) fn attach_and_recover(
     state.maker = Some(dim_new::Maker::new(save_dir, &host));
     let handles = dim_build::attach(state, dimensions, save_dir, host)?;
     // 先重放交接日志，再开放入场。
-    let replayed = crate::authority::handoff_replay::recover(state, applied_upto)?;
+    let replayed = crate::authority::handoff_replay::recover(state, applied_upto)
+        .map_err(|e| e.context(crate::authority::handoff::JournalUnusable))?;
     if replayed != Default::default() {
         // 重放改了世界与掉落，已构建的发布缓存要跟上，才不会向客户端提供崩溃前的场景。
         refresh_publications(state)?;

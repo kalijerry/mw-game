@@ -46,6 +46,7 @@ mod hud_style;
 mod hurt_draw;
 mod init;
 mod keys;
+mod light_grid;
 mod map_aerial;
 mod map_cave;
 mod map_claims;
@@ -58,6 +59,7 @@ mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;
+pub(crate) use map_limits::MapLimits;
 mod map_menu;
 mod map_menu_draw;
 mod map_menu_widgets;
@@ -80,7 +82,9 @@ mod remote_words;
 pub(crate) use hud::facing;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
+mod sampling;
 mod say;
+mod scene_hint_draw;
 mod space_hud;
 mod space_hud_env;
 mod stage;
@@ -126,6 +130,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+S 采样开关。
+    pub sampling: sampling::Sampling,
     /// F3+H 停住时间、F3+N 走一步。
     pub time_hold: time_hold::TimeHold,
     /// F3+I 钉住一个方块看状态。
@@ -164,6 +170,9 @@ pub struct Overlay {
     cache: MapCache,
     map_feed: map_source::MapFeed,
     cave: map_cave::CaveMap,
+    /// 小地图下方的信息栏。
+    pub info: map_info::InfoBar,
+    lights: light_grid::LightMarks,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
     /// 服务器关掉了哪些地图功能。
@@ -199,6 +208,8 @@ pub struct Overlay {
     pub map_menu: map_menu::MenuState,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
+    /// 切场景时的按键提示。
+    hint: scene_hint_draw::HintView,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -242,6 +253,8 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
+        self.info.read(game);
+        self.lights.read(game);
         self.update_maps(game);
     }
 }

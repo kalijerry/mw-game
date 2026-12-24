@@ -1,7 +1,7 @@
 //! 代文件布局的可写打开、开档后台区域校验巡检与目录级元数据读写辅助。
 
 use crate::error::SaveError;
-use crate::generation::{DirIo, GenStore, PatrolHandle, PatrolState};
+use crate::generation::{is_managed, DirIo, GenStore, PatrolHandle, PatrolState};
 use crate::gens::is_stub;
 use crate::meta::WorldMeta;
 use crate::store::DirStore;
@@ -81,6 +81,43 @@ impl DirStore {
     pub fn pinned_generation(&self) -> Option<u64> {
         self.gens.as_ref().and_then(|g| g.store.pinned_generation())
     }
+}
+
+/// 最新一代读不出时，把它的文件挪进 `broken-save-<代号>/` 留底，之后按上一代接着用。
+/// 不挪的话下一次提交会把它们当孤儿删掉。返回挪走的最新代号；没有坏代或旧布局返回 `None`。
+///
+/// 调用方须持有存档，期间不能有别的写者。
+pub fn set_aside_broken_generation(dir: &Path) -> Result<Option<u64>, SaveError> {
+    if !is_stub(&std::fs::read_to_string(dir.join("world.txt"))?) {
+        return Ok(None);
+    }
+    let store = GenStore::open(DirIo::open_readonly(dir)?)?;
+    if !store.fell_back() {
+        return Ok(None);
+    }
+    // 文件名的倒数第二段是代号。
+    let newer = |name: &str| {
+        let gen: u64 = name.rsplit('.').nth(1)?.parse().ok()?;
+        (is_managed(name) && gen > store.generation()).then_some(gen)
+    };
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir)? {
+        let name = entry?.file_name();
+        if let Some(name) = name.to_str() {
+            files.extend(newer(name).map(|gen| (gen, name.to_owned())));
+        }
+    }
+    let Some(latest) = files.iter().map(|f| f.0).max() else {
+        return Ok(None);
+    };
+    let aside = dir.join(format!("broken-save-{latest}"));
+    std::fs::create_dir_all(&aside)?;
+    // 清单先挪：中途停下时剩下的只是没人引用的文件。
+    files.sort_by_key(|(_, name)| !name.ends_with(".manifest"));
+    for (_, name) in &files {
+        std::fs::rename(dir.join(name), aside.join(name))?;
+    }
+    Ok(Some(latest))
 }
 
 /// 读存档目录的世界元数据：旧布局读 `world.txt`，代文件布局读最新完整一代的元数据。

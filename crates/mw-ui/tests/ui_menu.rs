@@ -169,14 +169,23 @@ fn resizing_keeps_the_menu_but_closes_other_screens() {
 }
 
 #[test]
-fn dev_probe_toggle_persists() {
+fn dev_tools_toggle_persists() {
     use mw_ui::settings::{Field, Settings};
     let mut s = Settings::default();
-    assert!(!s.dev_probe && Settings::is_toggle(Field::DevProbe));
-    s.toggle(Field::DevProbe);
+    // 测试编译不带构建标记，按开发版算：默认开。
+    assert!(s.dev_tools && Settings::is_toggle(Field::DevTools));
+    s.toggle(Field::DevTools);
     let back = Settings::from_json(&s.to_json()).unwrap();
-    assert!(back.dev_probe);
-    assert!(!Settings::from_json("{}").unwrap().dev_probe);
+    assert!(!back.dev_tools);
+    // 旧文件里的 dev_probe 不再读。
+    assert!(
+        Settings::from_json(r#"{"dev_probe":false}"#)
+            .unwrap()
+            .dev_tools
+    );
+    let default = mw_ui::settings::dev_tools_default;
+    assert!(!default(Some("v1.0.0")) && !default(Some("v1.0.0-rc1")));
+    assert!(default(Some("20261223-f5b98e63")) && default(Some("lab-20261223-x")) && default(None));
 }
 
 #[test]

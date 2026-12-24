@@ -173,16 +173,16 @@ fn title_keyboard_rebind_listens_binds_and_round_trips_json() {
     title.event(&UiEvent::Key(Key::Enter));
     assert!(title.listening_key());
 
-    let changed = title.bind_key("F9");
+    let changed = title.bind_key("F10");
     assert!(!title.listening_key());
     assert!(changed
         .iter()
         .any(|a| matches!(a, TitleAction::SettingsChanged(_))));
-    assert_eq!(title.settings().keys.key(Action::ProbePanel), "F9");
+    assert_eq!(title.settings().keys.key(Action::ProbePanel), "F10");
     assert_eq!(title.settings().keys.action_of("F6"), None);
 
     let reloaded = Settings::from_json(&title.settings().to_json()).unwrap();
-    assert_eq!(reloaded.keys.key(Action::ProbePanel), "F9");
+    assert_eq!(reloaded.keys.key(Action::ProbePanel), "F10");
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! 单机护甲的爆炸击退抗性。联机服务端还不推玩家，这一条暂留在旧单机上。
+//! 单机护甲的爆炸击退抗性（联机/新单机对应回归见 `client/glue/tests/hosted/survival/misc_blast_knockback.rs`）。
 
 #[allow(dead_code)]
 mod common;

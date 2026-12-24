@@ -38,6 +38,7 @@ impl NetSession {
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (dig, dig_rx) = tokio::sync::watch::channel(None);
         let (walk, trail_rx) = session_move::Walk::new();
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (helm, helm_rx) = tokio::sync::watch::channel(None);
@@ -62,6 +63,7 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        dig_rx,
                         trail_rx,
                         vehicle_rx,
                         helm_rx,
@@ -77,6 +79,7 @@ impl NetSession {
         Self {
             source,
             pose,
+            dig,
             walk,
             vehicles,
             helm,

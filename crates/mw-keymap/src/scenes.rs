@@ -51,6 +51,13 @@ impl Keymap {
             .collect()
     }
 
+    /// 处在 `scene` 时这个动作算不算可用：本层、放行到本层的、下层。不看绑没绑键。
+    pub fn available(&self, id: &str, scene: &Scene, flying: bool) -> bool {
+        self.action(id).is_some_and(|a| {
+            scene.layers(flying).contains(&a.scene) || self.shared_in(scene).any(|s| s.id == id)
+        })
+    }
+
     /// 提示条该列的动作，至多 `max` 个：指定过就按指定的，否则取本场景自己的。
     pub fn primary(&self, scene: &Scene, flying: bool, max: usize) -> Vec<&ActionDef> {
         let usable = self.actions_in(scene, flying);
