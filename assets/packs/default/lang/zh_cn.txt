@@ -1825,6 +1825,7 @@ play.factory.priority.s2 = 优先级调节器：二档（电源次之，机器�
 play.factory.priority.s3 = 优先级调节器：三档（电源最后出力，机器归后台）
 ui.list.title.filter = 筛管
 play.factory.block.no_recipe = 没有配方：放入原料或选择配方
+play.factory.idle_plain = 空闲
 play.factory.block.forge_hatch = 熔炉的料口：控制器自己取放，进度看控制器
 play.factory.block.tier_low = 机器等级太低
 play.factory.block.missing_input = 缺料：{list}
