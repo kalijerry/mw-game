@@ -4,7 +4,7 @@
 #![forbid(unsafe_code)]
 
 use super::accessibility::Accessibility;
-use super::gamepad::{radial_deadzone, NavDir, PadBinds, PadButton};
+use super::gamepad::{radial_deadzone, NavDir, PadBinds, PadButton, PadConsoleAction, PadScene};
 use super::{key_label, Action, KeyBinds};
 mod hysteresis;
 
@@ -105,17 +105,48 @@ pub struct PadFrame {
 }
 
 impl PadFrame {
-    /// 查询绑定的动作在本帧是否刚按下。
+    /// 查询步行场景绑定的动作在本帧是否刚按下。
     pub fn action_pressed(&self, binds: &PadBinds, action: Action) -> bool {
+        self.action_pressed_in(binds, PadScene::Walk, action)
+    }
+
+    /// 查询指定场景绑定的动作在本帧是否刚按下。
+    pub fn action_pressed_in(&self, binds: &PadBinds, scene: PadScene, action: Action) -> bool {
         binds
-            .button_of(action)
+            .button_of_in(scene, action)
             .is_some_and(|b| self.pressed.contains(&b))
     }
 
-    /// 查询绑定的动作在本帧是否处于按住状态。
+    /// 查询步行场景绑定的动作在本帧是否处于按住状态。
     pub fn action_held(&self, binds: &PadBinds, action: Action) -> bool {
+        self.action_held_in(binds, PadScene::Walk, action)
+    }
+
+    /// 查询指定场景绑定的动作在本帧是否处于按住状态。
+    pub fn action_held_in(&self, binds: &PadBinds, scene: PadScene, action: Action) -> bool {
         binds
-            .button_of(action)
+            .button_of_in(scene, action)
+            .is_some_and(|b| self.held.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否刚按下。
+    pub fn console_pressed(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
+            .is_some_and(|b| self.pressed.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否刚松开。
+    pub fn console_released(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
+            .is_some_and(|b| self.released.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否处于按住状态。
+    pub fn console_held(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
             .is_some_and(|b| self.held.contains(&b))
     }
 
@@ -159,8 +190,10 @@ fn trigger_active(value: f32, prev: bool, threshold: f32, hysteresis: f32) -> bo
 pub struct PadAdapter {
     /// 当前活跃的按键提示模式。
     pub prompt_mode: InputPromptMode,
+    scene: PadScene,
     connected: bool,
     prev_buttons: [bool; 16],
+    suppressed: [bool; 16],
     triggers: [bool; 2],
     hysteresis: f32,
     look_speed: f32,
@@ -177,8 +210,10 @@ impl PadAdapter {
     pub fn new() -> Self {
         Self {
             prompt_mode: InputPromptMode::KeyboardMouse,
+            scene: PadScene::Walk,
             connected: false,
             prev_buttons: [false; 16],
+            suppressed: [false; 16],
             triggers: [false; 2],
             hysteresis: DEFAULT_HYSTERESIS,
             look_speed: DEFAULT_LOOK_SPEED,
