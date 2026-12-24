@@ -86,6 +86,15 @@ pub fn write(hub: &Telemetry) -> String {
 fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
     let s = hub.stats(FRAMES);
     let slow = s.p99_ms > 33.4;
+    // 帧数再好，世界里一个区块都没有也是坏的：排在帧数结论前面。
+    if hub.gauge_value("world.chunks_loaded") == Some(0.0) {
+        report.summary(
+            Line::new("finding")
+                .field("severity", "critical")
+                .field("code", "no_chunks_loaded")
+                .field("basis", "measured"),
+        );
+    }
     report.summary(
         Line::new("finding")
             .field("severity", if slow { "high" } else { "info" })
@@ -148,5 +157,10 @@ mod tests {
         let full = write(&hub);
         assert!(full.contains("span name=update avg=2.00ms"), "{full}");
         assert!(full.lines().count() <= 200 && full.len() <= 16 * 1024);
+        assert!(!full.contains("no_chunks_loaded"), "{full}");
+        hub.gauge("world.chunks_loaded", 0.0);
+        let void = write(&hub);
+        let at = |code: &str| void.find(code).unwrap_or(usize::MAX);
+        assert!(at("no_chunks_loaded") < at("frames_ok"), "{void}");
     }
 }
