@@ -182,7 +182,7 @@ impl Backend {
 
             let gpu_ms = if let Some(path) = snapshot {
                 cmd.waitUntilCompleted();
-                let ms = t0.elapsed().as_secs_f32() * 1000.0;
+                let ms = gpu_elapsed_ms(&cmd, t0);
                 match readback_rgba(&self.device.raw, &self.device.queue, &acquired.texture) {
                     Ok((w, h, rgba)) => {
                         let write_res = write_png(path, w, h, &rgba);
@@ -205,6 +205,9 @@ impl Backend {
                         return Err(err);
                     }
                 }
+            } else if self.measure_gpu {
+                cmd.waitUntilCompleted();
+                Some(gpu_elapsed_ms(&cmd, t0))
             } else {
                 None
             };
@@ -226,5 +229,15 @@ impl Backend {
                 gpu_ms,
             })
         })
+    }
+}
+
+fn gpu_elapsed_ms(cmd: &ProtocolObject<dyn MTLCommandBuffer>, fallback_t0: Instant) -> f32 {
+    let start = cmd.GPUStartTime();
+    let end = cmd.GPUEndTime();
+    if end > start && start > 0.0 {
+        ((end - start) * 1000.0) as f32
+    } else {
+        fallback_t0.elapsed().as_secs_f32() * 1000.0
     }
 }

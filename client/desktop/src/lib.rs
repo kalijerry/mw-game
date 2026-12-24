@@ -16,6 +16,7 @@ mod cart_cubes;
 mod debug_marks;
 mod debugger;
 mod diag;
+mod dual_bench;
 mod extensions;
 mod far_view;
 #[cfg(feature = "factory")]
@@ -98,6 +99,10 @@ fn run() -> Result<(), String> {
     let backend = metal_backend::resolve_backend(&args)?;
     let is_metal = backend == metal_backend::RenderBackend::Metal;
     if is_metal {
+        if let Some(i) = args.iter().position(|v| v == "--dual-bench") {
+            let dir = args.get(i + 1).ok_or("--dual-bench 需要输出目录")?;
+            return dual_bench::run(Path::new(dir), backend, has("--compat"), parse_tier(&args));
+        }
         // 保留离屏冒烟与静态截图快捷路径，其余流程接入完整桌面宿主与探针。
         if has("--smoke") || has("--snapshot") {
             return metal_backend::dispatch(&args, has("--smoke"), snapshot_time());
@@ -116,17 +121,7 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     // 只决定开局的光影档位，不改已保存的设置。
-    let tier = if has("--top") {
-        Tier::Top
-    } else if has("--high") {
-        Tier::High
-    } else if has("--medium") {
-        Tier::Medium
-    } else if has("--low") {
-        Tier::Low
-    } else {
-        Tier::Baseline
-    };
+    let tier = parse_tier(&args);
     if has("--smoke") {
         let res = smoke::run();
         match &res {
@@ -155,6 +150,10 @@ fn run() -> Result<(), String> {
         return frame_bench::run(Path::new(dir), has("--compat"), tier);
         #[cfg(not(feature = "factory"))]
         return Err(format!("--frame-bench 需要带工厂内容的构建：{dir:?}"));
+    }
+    if let Some(i) = args.iter().position(|v| v == "--dual-bench") {
+        let dir = args.get(i + 1).ok_or("--dual-bench 需要输出目录")?;
+        return dual_bench::run(Path::new(dir), backend, has("--compat"), tier);
     }
     if let Some(i) = args.iter().position(|v| v == "--audit") {
         let dir = args.get(i + 1).ok_or("--audit 需要输出目录")?;
@@ -200,6 +199,21 @@ fn snapshot_time() -> f32 {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.45)
+}
+
+fn parse_tier(args: &[std::ffi::OsString]) -> Tier {
+    let has = |key: &str| args.iter().any(|v| v == key);
+    if has("--top") {
+        Tier::Top
+    } else if has("--high") {
+        Tier::High
+    } else if has("--medium") {
+        Tier::Medium
+    } else if has("--low") {
+        Tier::Low
+    } else {
+        Tier::Baseline
+    }
 }
 
 /// 桌面程序的入口：按命令行参数进游戏、跑测试工具或截图。

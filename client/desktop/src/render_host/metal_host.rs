@@ -1,7 +1,8 @@
 //! macOS 原生 `Metal` 渲染宿主适配器：将 [`mw_metal::Renderer`] 接入 [`RenderHost`]。
 //!
-//! 除基线契约外已接入方向光阴影贴图、天气过渡与云雨雪、水体反射/折射近似与水下/熔岩浸没后处理
-//! （环境桥接逻辑见 `metal_host_env.rs`）；其余特效按默认 no-op 降级。
+//! 除基线契约外已接入 D1（方向光阴影贴图、天气过渡与云雨雪、水体/水下/熔岩浸没）、
+//! D2（第一人称手部、裂纹/漏风、粒子/光束/白汽/监控屏、附着空间与移动实体）及
+//! D3（光影档位 `Tier`、MetalFX 超分与帧生成插帧）；当前仅调试窥视 `peek` 未接。
 
 #[cfg(test)]
 pub(super) use super::metal_host_fx::merge_textures_delta;

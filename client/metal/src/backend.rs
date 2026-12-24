@@ -68,6 +68,7 @@ pub(crate) struct Backend {
     sky_override: Option<SkyState>,
     fog: FogConfig,
     last_interpolated: bool,
+    measure_gpu: bool,
 }
 
 impl Backend {
@@ -134,6 +135,7 @@ impl Backend {
             sky_override: None,
             fog: FogConfig::default(),
             last_interpolated: false,
+            measure_gpu: false,
         })
     }
 
@@ -201,6 +203,10 @@ impl Backend {
 
     pub(crate) fn set_fog(&mut self, fog: FogConfig) {
         self.fog = fog;
+    }
+
+    pub(crate) fn set_measure_gpu(&mut self, on: bool) {
+        self.measure_gpu = on;
     }
 
     pub(crate) fn set_wireframe(&mut self, on: bool) {
