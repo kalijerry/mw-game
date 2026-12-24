@@ -1,7 +1,7 @@
 //! 会话里和走路有关的部分：记下走过的路，把服务端的回复变成该怎么纠正。
 use crate::trail::{Trail, Unconfirmed};
 use crate::{NetSession, PlayerPose, PredictionId, SessionEvent, SessionState};
-use mw_network::authority::FarLand;
+use mw_network::authority::{FarLand, MapRules};
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
@@ -46,6 +46,11 @@ impl NetSession {
     /// 画远处地形用的世界种子；服务端没给时为 `None`。
     pub fn far_land(&self) -> Option<FarLand> {
         self.source.land()
+    }
+
+    /// 服主对地图功能的限制；进服前是默认（不限）。
+    pub fn map_rules(&self) -> MapRules {
+        self.source.map_rules()
     }
 
     /// 服务端开放的水平区块半径，视距超过它的部分要不到区块。

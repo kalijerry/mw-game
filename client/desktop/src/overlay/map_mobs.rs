@@ -71,6 +71,8 @@ pub(crate) struct Dots {
     pub players: Vec<PlayerDot>,
     /// 设置里开着哪几类。
     pub show: MapMarks,
+    /// 服务器关掉了雷达。
+    pub blocked: bool,
 }
 
 impl Dots {
@@ -109,6 +111,9 @@ impl Dots {
 
     /// 按投影 `view` 画到一张地图上。
     pub fn draw(&self, p: &Painter, view: &MapView) {
+        if self.blocked {
+            return;
+        }
         for m in self.marks.iter().filter(|m| self.show.shows(m.mark)) {
             let c = view.place(m.at[0], m.at[1]);
             if !view.visible(c, HEAD / 2.) {
