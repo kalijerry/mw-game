@@ -1,7 +1,7 @@
 //! 管线标签选择器：手持打标器右键管线打开，点“应用”时对整张网络打标。
 
 use super::VoxelUi;
-use mw_play::{LabelerAction, TagLook, VoxelGame, NAME_MAX};
+use mw_play::{TagLook, VoxelGame, NAME_MAX};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{TagChoice, UiAction};
 use mw_world::BlockPos;
@@ -40,14 +40,6 @@ impl VoxelUi {
         if game.remote_label(pos, c.tag, &look) {
             return tr_args("desk.vui.tag_sent", &[("tag", &c.tag.to_string())]);
         }
-        match game.label(c.tag, look, &LabelerAction::Network(pos)) {
-            Some(Ok(0)) => tr_args("desk.vui.tag_unchanged", &[("tag", &c.tag.to_string())]),
-            Some(Ok(n)) => tr_args(
-                "desk.vui.tag_applied",
-                &[("n", &n.to_string()), ("tag", &c.tag.to_string())],
-            ),
-            Some(Err(e)) => tr_args("desk.vui.tag_unsaved", &[("err", &format!("{e:?}"))]),
-            None => tr("desk.vui.factory_off"),
-        }
+        tr("desk.vui.factory_off")
     }
 }

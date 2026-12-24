@@ -39,8 +39,6 @@ pub struct VoxelGame {
     pub(crate) remote_sim_cap: Option<u32>,
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
-    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
-    pub(crate) terrain_end: u32,
     /// 单机停留留存会话计时器（仅存内存，切世界重置）。
     pub(crate) dwell: mw_world::DwellTracker,
     /// 世界类型：读档取存档里的，新开取传入的。
@@ -87,7 +85,7 @@ pub struct VoxelGame {
 impl VoxelGame {
     /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
     pub fn enabled_modules(&self) -> Vec<String> {
-        let mut modules = self.dim.simulation.enabled_modules();
+        let mut modules = Vec::new();
         for pack in &self.dim.simulation.state().packs {
             let id = pack.id().to_owned();
             if !modules.contains(&id) {
@@ -110,20 +108,7 @@ impl VoxelGame {
             .streamer
             .world_mut()
             .set_block_with(p, id, &*self.registry)?;
-        if old != id {
-            self.drop_lock(p);
-        }
         Some(old)
-    }
-
-    /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。
-    pub(crate) fn drop_lock(&mut self, p: BlockPos) {
-        let pos = [p.x, p.y, p.z];
-        if self.locks().get(pos).is_some() {
-            if let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) {
-                state.base.locks.set(pos, None);
-            }
-        }
     }
 
     /// 只读访问方块注册表。

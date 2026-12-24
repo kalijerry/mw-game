@@ -99,18 +99,8 @@ pub struct VoxelUi {
     refill: refill::Refill,
     /// 正在显示的底座熔炉窗口对应的位置。
     furnace: Option<BlockPos>,
-    /// 正在显示的库网终端页对应的位置，和当前的查询条件。
-    #[cfg(feature = "vault")]
-    pub(crate) terminal: Option<(BlockPos, mw_play::VaultFilter)>,
     #[cfg(feature = "vault")]
     pub(crate) online_terminal: crate::voxel_vault::OnlineTerminal,
-    /// 正在显示的磁盘驱动器窗口对应的盘架位置。
-    #[cfg(feature = "vault")]
-    pub(crate) drive: Option<BlockPos>,
-    #[cfg(feature = "vault")]
-    pub(crate) cabinet: Option<BlockPos>,
-    #[cfg(feature = "vault")]
-    pub(crate) cards: Option<crate::voxel_pattern::CardWindow>,
     /// 标签选择器对应的管线位置；应用时对这一整张网络打标。
     #[cfg(feature = "factory")]
     label_at: Option<BlockPos>,
@@ -170,15 +160,7 @@ impl VoxelUi {
             basket: None,
             furnace: None,
             #[cfg(feature = "vault")]
-            terminal: None,
-            #[cfg(feature = "vault")]
             online_terminal: Default::default(),
-            #[cfg(feature = "vault")]
-            drive: None,
-            #[cfg(feature = "vault")]
-            cabinet: None,
-            #[cfg(feature = "vault")]
-            cards: None,
             #[cfg(feature = "factory")]
             label_at: None,
             #[cfg(feature = "factory")]

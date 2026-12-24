@@ -142,7 +142,7 @@ fn the_filter_pipe_window_has_one_row_and_takes_nine_items() {
 #[test]
 fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_desk() {
     use mw_ui::{Key, UiEvent};
-    let mut g = crate::test_world::standing();
+    let g = crate::test_world::standing();
     let mut vui = VoxelUi::new(&g).unwrap();
     vui.local.online = true;
     // 绑定的调度台位置，按当前坐标宽度写。
@@ -169,7 +169,7 @@ fn handheld_order_opens_from_inventory_and_sends_only_one_command_to_the_bound_d
     let UiAction::ApplyRoute(choice) = result.remove(0) else {
         panic!("没有下单")
     };
-    vui.apply_route(&mut g, choice);
+    vui.apply_route(choice);
     let cmds = vui.take_machine_cmds();
     assert_eq!(cmds.len(), 1);
     assert_eq!(cmds[0].kind, 6);

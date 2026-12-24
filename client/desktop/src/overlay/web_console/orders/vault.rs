@@ -7,7 +7,7 @@ use mw_net::{VaultOp, MAX_ORDER_QTY};
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
 #[cfg(feature = "factory")]
-use serde_json::{json, Value};
+use serde_json::Value;
 
 /// 指令是发给库网终端的。
 pub(super) fn wants(cmd: &ConsoleCommand) -> bool {
@@ -78,12 +78,7 @@ pub(super) fn action(cmd: &ConsoleCommand) -> Result<Action, &'static str> {
 }
 
 #[cfg(feature = "factory")]
-pub(super) fn execute(game: &mut VoxelGame, term: BlockPos, op: &VaultOp) -> Result<Value, String> {
-    #[cfg(feature = "vault")]
-    if game.order_apply(term, op) {
-        return Ok(json!({"terminal": [term.x, term.y, term.z]}));
-    }
-    #[cfg(not(feature = "vault"))]
-    let _ = (game, term, op);
+pub(super) fn execute(_: &mut VoxelGame, _: BlockPos, _: &VaultOp) -> Result<Value, String> {
+    // 单机库网下单已删，网页下单在这里恒被拒绝。
     Err("refused".to_owned())
 }

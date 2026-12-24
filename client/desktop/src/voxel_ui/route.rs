@@ -107,7 +107,7 @@ impl VoxelUi {
     }
 
     /// 调度节点页点了“应用”：完整设置逐条写进这一格，返回给玩家看的提示。
-    pub fn apply_route(&mut self, game: &mut VoxelGame, choice: RouteChoice) -> String {
+    pub fn apply_route(&mut self, choice: RouteChoice) -> String {
         let Some(pos) = self.route_at.take() else {
             return String::new();
         };
@@ -120,15 +120,12 @@ impl VoxelUi {
                     count: 1,
                 });
             } else {
-                let result = if spec.starts_with("disk:") || spec.starts_with("remote:") {
-                    self.ui
-                        .with_survival(|s| game.configure_held(s, pos, &spec))
-                } else {
-                    game.configure_pipe(pos, &spec)
-                };
-                if let Err(e) = result {
-                    return tr_args("desk.vui.route_failed", &[("err", &e)]);
-                }
+                // 单机设置已删：本机没有可写的管件。
+                let _ = spec;
+                return tr_args(
+                    "desk.vui.route_failed",
+                    &[("err", &tr("desk.vui.factory_off"))],
+                );
             }
         }
         tr(if self.local.online {

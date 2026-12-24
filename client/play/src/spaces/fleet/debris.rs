@@ -1,19 +1,17 @@
 //! 撞碎、撞断以后的收拾：掉落物、撞坏的地形和停稳的残骸。
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
+use crate::survival::Survival;
 use mw_fleet::Outcome;
-use mw_items::ItemStack;
-use mw_world::{can_stand, BlockId, BlockRegistry, AIR};
+use mw_world::{can_stand, BlockRegistry, AIR};
 
 impl VoxelGame {
     /// 撞碎的变成掉落物，撞坏的地形拆掉。
     pub(in crate::spaces) fn settle_outcome(
         &mut self,
         out: Outcome,
-        mut survival: Option<&mut Survival<'_>>,
+        survival: Option<&mut Survival<'_>>,
     ) {
-        self.settle_cargo(&out, survival.as_deref_mut());
-        let survival = survival.as_deref();
+        self.settle_cargo(&out, survival);
         let registry = self.registry.clone();
         for at in out.ground {
             let world = self.dim.streamer.world_mut();
@@ -28,21 +26,7 @@ impl VoxelGame {
             if top != AIR && !can_stand(&*world, &*registry, above, top) {
                 world.set_block_with(above, AIR, &*registry);
             }
-            let at = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
-            self.drop_lost(block, at, survival);
-        }
-        for lost in &out.lost {
-            self.drop_lost(lost.block, lost.at, survival);
         }
         self.tidy_bodies(&out.lost, &out.split);
-    }
-
-    fn drop_lost(&mut self, block: BlockId, at: [f64; 3], survival: Option<&Survival<'_>>) {
-        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            return;
-        };
-        if let Some(item) = self.bindings.drop_of(block) {
-            self.drop_item(at, ItemStack::new(item, 1), s.items.max_stack(item), 0.5);
-        }
     }
 }

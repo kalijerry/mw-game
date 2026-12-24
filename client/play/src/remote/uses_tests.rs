@@ -163,9 +163,6 @@ fn using_a_card_only_asks_the_server_to_toggle_its_vacuum() {
         game.remote_use_cmds(),
         [RemoteCmd::VacuumCard { pos: [2, 3, 3] }]
     );
-    assert!(game
-        .set_vacuum_filter(at, Some(vec!["coal".into()]))
-        .is_err());
     assert!(game.chest_at(at).is_none());
 }
 

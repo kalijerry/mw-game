@@ -1,6 +1,5 @@
 //! 创造模式的破坏规则：左键瞬间破坏，不掉落、不消耗；手持武器不破坏。
 
-use crate::dropped::Dropped;
 use crate::survival::{Mode, Survival};
 use mw_player::FrameInput;
 
@@ -39,16 +38,4 @@ pub(crate) fn prepare(input: &mut FrameInput, survival: Option<&Survival<'_>>) {
     input.creative_break = s.mode == Mode::Creative;
     input.holds_weapon = held.is_some_and(|d| is_weapon(&d.key));
     input.held_tool = held.and_then(|d| d.tool).map(mining_tool);
-}
-
-/// 创造模式拆掉机器不还物品，只留下要洒在地上的流体。
-pub(crate) fn discard_items(drops: Vec<Dropped>) -> Vec<Dropped> {
-    drops
-        .into_iter()
-        .filter_map(|mut d| {
-            d.items.clear();
-            d.data_items.clear();
-            (!d.fluids.is_empty()).then_some(d)
-        })
-        .collect()
 }

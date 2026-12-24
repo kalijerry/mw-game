@@ -82,11 +82,6 @@ fn dropping_the_cursor_outside_the_panel_goes_through_a_throw_action() {
     };
     assert_eq!(vui.local.staged, [throw]);
     assert_eq!(vui.ui.player().cursor.0, Some(stack), "预测被撤销");
-    assert!(
-        vui.swallow_drop(stack.with_count(2)),
-        "随后的 Drop 事件不再直接丢"
-    );
-    assert!(!vui.swallow_drop(stack.with_count(2)), "只销一次");
 }
 
 #[test]
@@ -177,7 +172,6 @@ fn closing_the_window_returns_the_grid_through_grid_clear() {
     vui.stage_window_ops(&mut g);
     // 合成格退回背包是种类 7。
     assert_eq!(vui.local.staged, [inv(7, 0, 0, 0)]);
-    assert!(vui.swallow_drop(stack), "放不下的直接丢出被压下");
     assert_eq!(vui.ui.player().grid.get(1), Some(stack), "预测被撤销");
 }
 

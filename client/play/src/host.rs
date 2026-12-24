@@ -18,9 +18,6 @@ impl Host {
             actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
-            settled: Default::default(),
-            #[cfg(feature = "vault")]
-            vault: None,
             packs: config.packs,
             #[cfg(feature = "factory")]
             models: crate::plates::Models::open_remote(registry),
@@ -34,32 +31,13 @@ impl Host {
     pub(crate) fn state_mut(&mut self) -> &mut PlayState {
         &mut self.0
     }
-    /// 远程局的整体模型登记表；没有整板外观的注册表没有。
-    #[cfg(feature = "factory")]
-    pub(crate) fn remote_models(&mut self) -> Option<&mut crate::plates::Models> {
-        self.0.models.as_mut()
-    }
     /// 远程局没有本地时钟，恒为 0。
     pub fn now_ms(&self) -> u64 {
         0
     }
-    /// 远程局没有可写的本地玩法状态，恒为 `None`；调用方按缺省路径处理。
-    pub fn edit(&mut self, _id: &str) -> Option<&mut PlayState> {
-        None
-    }
-    /// 远程局不记本地修订号。
-    pub fn revision(&self, _id: &str) -> Option<u64> {
-        None
-    }
-    /// 远程局没有本地模块可列，恒为空。
-    pub fn enabled_modules(&self) -> Vec<String> {
-        Vec::new()
-    }
-    /// 远程局没有本地时钟余量，恒为 0。
-    pub fn remainder_ns(&self) -> u32 {
-        0
-    }
-    pub fn set_remainder_ns(&mut self, _ns: u32) -> bool {
-        false
+    /// 远程局的整体模型登记表；没有整板外观的注册表没有。
+    #[cfg(feature = "factory")]
+    pub(crate) fn remote_models(&mut self) -> Option<&mut crate::plates::Models> {
+        self.0.models.as_mut()
     }
 }

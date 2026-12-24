@@ -83,7 +83,7 @@ impl VoxelGame {
         let Some(aim) = aim else { return false };
         self.dim.spaces.note_aim(aim.key, &done);
         if self.remote_life.is_none() {
-            self.edit_space(aim.key, &done, input, held, survival, notices);
+            self.edit_space(aim.key, &done, held, survival, notices);
         } else {
             self.edit_deck(aim.key, &done, input, held, notices);
         }

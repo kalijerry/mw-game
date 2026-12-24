@@ -32,8 +32,8 @@ fn hosted(name: &str) -> (VoxelGame, VoxelUi, BlockPos) {
 }
 
 /// 右键面件并装进服务端现值：`data` 为空表示这一格还什么都没设。
-fn open_face(vui: &mut VoxelUi, g: &mut VoxelGame, target: &CoverTarget, data: Option<&[u8]>) {
-    vui.open_cover(g, target.clone());
+fn open_face(vui: &mut VoxelUi, target: &CoverTarget, data: Option<&[u8]>) {
+    vui.open_cover(target.clone());
     assert_eq!(vui.take_cover_query(), Some(target.pos));
     assert_eq!(vui.cover_arrived(target.pos, data), Ok(true));
 }
@@ -62,13 +62,13 @@ fn sent(vui: &mut VoxelUi, at: BlockPos) -> Vec<String> {
 
 #[test]
 fn the_push_cover_window_sends_its_face_and_can_take_it_off() {
-    let (mut g, mut vui, at) = hosted("base:crusher");
+    let (_, mut vui, at) = hosted("base:crusher");
     let target = CoverTarget {
         pos: at,
         face: 2,
         item: "cover_push_t1".into(),
     };
-    open_face(&mut vui, &mut g, &target, None);
+    open_face(&mut vui, &target, None);
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     let coal = vui.ui.items().id("coal").unwrap();
     let choice = apply(
@@ -79,17 +79,17 @@ fn the_push_cover_window_sends_its_face_and_can_take_it_off() {
             FormValue::Items(vec![coal]),
         ],
     );
-    let note = vui.apply_form(&mut g, choice);
+    let note = vui.apply_form(choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
     assert_eq!(sent(&mut vui, at), ["cover:2:push:pull:1:coal"]);
-    open_face(&mut vui, &mut g, &target, None);
-    vui.apply_form(&mut g, apply(true, Vec::new()));
+    open_face(&mut vui, &target, None);
+    vui.apply_form(apply(true, Vec::new()));
     assert_eq!(sent(&mut vui, at), ["cover:2:off"]);
 }
 
 #[test]
 fn a_meter_needs_an_item_and_online_apply_becomes_a_command() {
-    let (mut g, mut vui, at) = hosted("base:crusher");
+    let (_, mut vui, at) = hosted("base:crusher");
     let target = CoverTarget {
         pos: at,
         face: 0,
@@ -104,19 +104,19 @@ fn a_meter_needs_an_item_and_online_apply_becomes_a_command() {
             FormValue::Items(items),
         ]
     };
-    vui.open_cover(&mut g, target.clone());
+    vui.open_cover(target.clone());
     // 联机先查现值：回来之前不开窗。
     assert!(!matches!(vui.ui.ui.screen, mw_ui::Screen::Form(_)));
     assert_eq!(vui.take_cover_query(), Some(at));
     assert_eq!(vui.take_cover_query(), None);
     assert_eq!(vui.cover_arrived(at, None), Ok(true));
-    let note = vui.apply_form(&mut g, apply(false, values(Vec::new())));
+    let note = vui.apply_form(apply(false, values(Vec::new())));
     assert_eq!(note, mw_ui::i18n::tr("ui.cover.need_item"));
     assert!(vui.take_machine_cmds().is_empty());
-    vui.open_cover(&mut g, target);
+    vui.open_cover(target);
     assert_eq!(vui.take_cover_query(), Some(at));
     assert_eq!(vui.cover_arrived(at, None), Ok(true));
-    vui.apply_form(&mut g, apply(false, values(vec![coal])));
+    vui.apply_form(apply(false, values(vec![coal])));
     let cmds = vui.take_machine_cmds();
     assert_eq!(cmds.len(), 1);
     assert_eq!(cmds[0].item, "cover:0:meter:push:keep:8:coal");
@@ -125,7 +125,7 @@ fn a_meter_needs_an_item_and_online_apply_becomes_a_command() {
 
 #[test]
 fn inline_blocks_open_their_own_window_and_keep_the_setting() {
-    let (mut g, mut vui, at) = hosted("base:inline_regulator");
+    let (g, mut vui, at) = hosted("base:inline_regulator");
     assert_eq!(g.inline_device(at), Some("base:inline_regulator"));
     let reply = |lines: &[&str]| {
         let lines = lines.iter().map(|l| (*l).to_owned()).collect();
@@ -138,7 +138,7 @@ fn inline_blocks_open_their_own_window_and_keep_the_setting() {
         false,
         vec![FormValue::Items(vec![coal]), FormValue::Number(5)],
     );
-    let note = vui.apply_form(&mut g, choice);
+    let note = vui.apply_form(choice);
     assert_eq!(note, mw_ui::i18n::tr("desk.vui.sorter_applied"));
     let want = ["inline:allow:coal", "inline:count:coal:5"];
     assert_eq!(sent(&mut vui, at), want);
@@ -159,15 +159,12 @@ fn inline_blocks_open_their_own_window_and_keep_the_setting() {
 
 #[test]
 fn online_the_window_shows_what_the_server_has_set() {
-    let (mut g, mut vui, at) = hosted("base:crusher");
-    vui.open_cover(
-        &mut g,
-        CoverTarget {
-            pos: at,
-            face: 2,
-            item: "cover_switch".into(),
-        },
-    );
+    let (_, mut vui, at) = hosted("base:crusher");
+    vui.open_cover(CoverTarget {
+        pos: at,
+        face: 2,
+        item: "cover_switch".into(),
+    });
     assert_eq!(vui.take_cover_query(), Some(at));
     // 服务端回复按线格式手写：别人把这一面设成了 9。
     let data = cover_reply("cover:2:switch:9");

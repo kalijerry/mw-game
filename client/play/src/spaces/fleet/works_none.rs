@@ -27,10 +27,6 @@ pub(super) fn boarding(_: &Host, _: &dyn BlockRegistry) -> Boarding {
 }
 
 impl VoxelGame {
-    pub(super) fn settle_works(&mut self) {}
-
-    pub(super) fn haul_works(&mut self, _: &[(BlockPos, BlockPos)], _: u8) {}
-
     pub(in crate::spaces) fn touch_works(&mut self, _: SpaceKey) {}
 
     pub(in crate::spaces) fn works_on_ring(&self, _: BlockId) -> bool {
@@ -54,8 +50,4 @@ impl VoxelGame {
     }
 
     pub(in crate::spaces) fn drop_spilled(&mut self) {}
-
-    pub(super) fn works_at(&self, _: BlockPos) -> bool {
-        false
-    }
 }

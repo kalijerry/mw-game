@@ -60,22 +60,7 @@ impl VoxelGame {
         if let Some(Content::Machine(w)) = self.looked_content(pos) {
             return self.window_lines(w, items);
         }
-        if self
-            .dim
-            .simulation
-            .revision(mw_mod_machine::MACHINE_ID)
-            .is_none()
-        {
-            return Vec::new();
-        }
-        let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
-            return Vec::new();
-        };
-        // 状态、进度、能耗与槽位和联机窗口共用同一份 `MachineWindow`。
-        let Some(w) = factory.machine_window(pos, 0) else {
-            return Vec::new();
-        };
-        self.window_lines(&w, items)
+        Vec::new()
     }
 
     /// 贴了读数件的机器、储罐或箱子：现量、容量与百分比。
@@ -115,29 +100,7 @@ impl VoxelGame {
                 .into_iter()
                 .collect();
         }
-        let Some(tank) = self.tank_at(pos) else {
-            return Vec::new();
-        };
-        let tank = tank.read().unwrap_or_else(|e| e.into_inner());
-        let name = tank.contents().map(|(fluid, _)| self.fluid_text(fluid));
-        let amount = tank.contents().map_or(0, |(_, n)| n.into());
-        vec![tank_line(name, amount, tank.capacity().into())]
-    }
-
-    /// 液体的显示：本地化名加完整 id，没有译名时只显示 id。
-    pub(crate) fn fluid_text(&self, fluid: u32) -> String {
-        let Some(key) = self
-            .dim
-            .simulation
-            .state()
-            .factory
-            .as_ref()
-            .and_then(|f| f.industry.fluid_key(fluid))
-        else {
-            let id_s = fluid.to_string();
-            return crate::i18n::tr_args("play.fluid.unknown", &[("id", &id_s)]);
-        };
-        fluid_label(key)
+        Vec::new()
     }
 }
 
@@ -164,10 +127,6 @@ impl VoxelGame {
         if let Some(Content::Tank(t)) = self.looked_content(pos) {
             let cell = t.cells.get(usize::from(t.at))?;
             return Some((cell.amount, cell.capacity));
-        }
-        if let Some(tank) = self.tank_at(pos) {
-            let tank = tank.read().unwrap_or_else(|e| e.into_inner());
-            return Some((tank.amount(), tank.capacity()));
         }
         crate::factory_state::chest_fill(self.chest_at(pos)?)
     }

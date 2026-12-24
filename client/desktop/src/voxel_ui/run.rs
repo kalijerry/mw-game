@@ -47,9 +47,9 @@ impl VoxelUi {
             extra(c);
         });
         #[cfg(feature = "factory")]
-        self.apply_controller(game);
+        self.apply_controller();
         #[cfg(feature = "factory")]
-        self.apply_script(game);
+        self.apply_script();
         full
     }
 
@@ -77,13 +77,6 @@ impl VoxelUi {
                 self.basket = None;
             }
             self.furnace = None;
-            #[cfg(feature = "vault")]
-            {
-                self.terminal = None;
-                self.drive = None;
-                self.cabinet = None;
-                self.cards = None;
-            }
         }
         actions
     }

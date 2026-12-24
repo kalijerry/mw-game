@@ -21,39 +21,3 @@ pub struct Dropped {
 pub(crate) fn item_def(items: &ItemRegistry, id: u32) -> Option<&ItemDef> {
     ((id as usize) < items.len()).then(|| items.get(ItemId(id)))
 }
-
-/// 按编号安全读取堆叠上限；未知编号退回 `64`。
-pub(crate) fn max_stack_or(items: &ItemRegistry, id: u32) -> u32 {
-    if (id as usize) < items.len() {
-        items.max_stack(ItemId(id))
-    } else {
-        64
-    }
-}
-
-/// 将 `Dropped` 中的普通物品与带 `ItemData` 物品全部无损落入 `DropsSystem`，仅返回未处理的流体。
-pub(crate) fn emit_dropped(
-    drops: &mut mw_mod_drops::DropsSystem,
-    items: &ItemRegistry,
-    dropped: Vec<Dropped>,
-) -> Vec<Dropped> {
-    let mut spilled = Vec::new();
-    for d in dropped {
-        let at = [d.pos.x, d.pos.y, d.pos.z];
-        for &(item, n) in &d.items {
-            drops.broken(at, item, n, max_stack_or(items, item));
-        }
-        for &(item, n, data) in &d.data_items {
-            drops.broken_with(at, item, data, n, max_stack_or(items, item));
-        }
-        if !d.fluids.is_empty() {
-            spilled.push(Dropped {
-                pos: d.pos,
-                items: Vec::new(),
-                data_items: Vec::new(),
-                fluids: d.fluids,
-            });
-        }
-    }
-    spilled
-}

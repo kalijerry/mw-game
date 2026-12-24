@@ -125,14 +125,9 @@ pub struct Chests {
     pub(crate) kinds: Vec<(BlockId, usize, Option<u32>)>,
     buffers: Vec<(BlockId, u8)>,
     pub(crate) hub: Option<BlockId>,
-    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
-    pub(crate) relay: Option<BlockId>,
     /// 换算抽屉的方块编号与可互换的物品对。
     pub(crate) convert_block: Option<BlockId>,
     pub(crate) pairs: crate::chests_convert::Pairs,
-    /// 管线接过的联柜器位置，用来稳定地给出端点身份。
-    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
-    pub(crate) hubs_seen: std::collections::BTreeSet<BlockPos>,
     /// 联柜器端点实时读取的箱子名册，与 `chests` 同步。
     pub(crate) roster: crate::chests_drawer::Roster,
     pub(crate) items: Arc<mw_items::ItemRegistry>,
@@ -152,10 +147,8 @@ impl Chests {
                 })
                 .collect(),
             hub: registry.lookup("base:drawer_hub"),
-            relay: registry.lookup("base:drawer_hub_relay"),
             convert_block: registry.lookup("base:drawer_convert"),
             pairs: Default::default(),
-            hubs_seen: Default::default(),
             roster: Default::default(),
             items,
             chests: BTreeMap::new(),
@@ -269,11 +262,5 @@ impl Chests {
 
     pub(crate) fn entries(&self) -> &BTreeMap<BlockPos, SharedChest> {
         &self.chests
-    }
-
-    pub(crate) fn restore(&mut self, pos: BlockPos, chest: Chest) {
-        let shared = Arc::new(RwLock::new(chest));
-        self.guards.chest(pos, &shared);
-        self.insert_entry(pos, shared);
     }
 }

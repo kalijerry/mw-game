@@ -74,7 +74,7 @@ impl Play {
             UiAction::ApplyLists(_) => {}
             #[cfg(feature = "factory")]
             UiAction::ApplyForm(c) => {
-                let note = self.vui.apply_form(&mut self.game, c);
+                let note = self.vui.apply_form(c);
                 self.push_notice(note);
             }
             #[cfg(not(feature = "factory"))]
@@ -98,7 +98,7 @@ impl Play {
             UiAction::CoverHall => {}
             #[cfg(feature = "factory")]
             UiAction::ApplyRoute(c) => {
-                let note = self.vui.apply_route(&mut self.game, c);
+                let note = self.vui.apply_route(c);
                 self.push_notice(note);
             }
             #[cfg(not(feature = "factory"))]
@@ -158,13 +158,8 @@ impl Play {
             }
             #[cfg(not(feature = "lab"))]
             UiAction::LabBench => {}
-            // 单机里经窗口动作丢出的那一堆已经排了 `Throw` 请求，不再直接丢一次；
-            // 联机时物品在服务端，丢出由 `Throw` 命令完成，本机不生成掉落。
-            UiAction::Drop(stack) => {
-                if self.net.is_none() && !self.vui.swallow_drop(stack) {
-                    self.game.throw_stack(stack)
-                }
-            }
+            // 丢出由服务端的 `Throw` 命令完成，本机不生成掉落。
+            UiAction::Drop(_) => {}
         }
     }
 

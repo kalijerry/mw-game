@@ -25,8 +25,7 @@ const INLINE_FILTER: &str = "base:inline_filter";
 impl VoxelUi {
     /// 右键分拣管：把现有设置摆成行，候选是背包里有的物品种类和已在名单里的物品。
     pub(super) fn open_sorter(&mut self, game: &mut VoxelGame, pos: BlockPos) {
-        let config = game.pipe_config(pos);
-        self.show_sorter(game, pos, &config);
+        self.show_sorter(game, pos, &[]);
     }
 
     /// 摆出名单页：`config` 是这一格现有的设置文本行（单机读本机，联机由服务端给）。
@@ -117,7 +116,7 @@ impl VoxelUi {
 
     /// 名单页点了“应用”：入口过滤和各出口名单逐条写进这一格，返回给玩家看的提示。
     pub fn apply_lists(&mut self, game: &mut VoxelGame, choice: ListChoice) -> String {
-        if let Some(note) = self.apply_cover_rules(game, &choice) {
+        if let Some(note) = self.apply_cover_rules(&choice) {
             return note;
         }
         let Some((pos, exits)) = self.sorter_at.take() else {
@@ -149,8 +148,12 @@ impl VoxelUi {
                     item: spec,
                     count: 1,
                 });
-            } else if let Err(e) = game.configure_pipe(pos, &spec) {
-                return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
+            } else {
+                // 单机设置已删：本机没有可写的管件。
+                return tr_args(
+                    "desk.vui.sorter_failed",
+                    &[("err", &tr("desk.vui.factory_off"))],
+                );
             }
         }
         if let Some(row) = choice.code {

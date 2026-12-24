@@ -4,7 +4,7 @@ use super::enchant_view::{block_matches_station, build_enchant_view, station_tab
 use super::VoxelUi;
 use mw_play::{EnchantOp, EnchantStation, Reject, VoxelGame};
 use mw_ui::enchant_screen::{EnchantCmd, EnchantTab, ReforgeMode};
-use mw_ui::i18n::{tr, tr_args};
+use mw_ui::i18n::tr;
 use mw_ui::UiAction;
 use mw_world::BlockPos;
 
@@ -165,20 +165,10 @@ impl VoxelUi {
             }),
         };
 
-        // 联机时交给服务端结算，窗口随背包与历练更新。
-        if let Some(op) = op.filter(|op| !game.send_enchant_op(op)) {
-            let res = self.ui.with_survival(|s| game.run_enchant_op(&op, s));
-            match res {
-                Ok(outcome) => {
-                    let delta = outcome.xp_delta;
-                    open.feedback = Some((
-                        true,
-                        tr_args("ui.enchant.ok_xp", &[("delta", &delta.to_string())]),
-                    ));
-                }
-                Err(err) => {
-                    open.feedback = Some((false, reject_text(err)));
-                }
+        // 联机时交给服务端结算，窗口随背包与历练更新；本机不铭刻，没送出去就直接报错。
+        if let Some(op) = op {
+            if !game.send_enchant_op(&op) {
+                open.feedback = Some((false, reject_text(Reject::Invalid("远程局不执行本地铭刻"))));
             }
         }
 

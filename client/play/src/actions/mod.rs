@@ -1,32 +1,10 @@
-//! 单机动作接线：把挖掘、放置、拾取、背包点选与箱包互转交给 `mw-actions` 编排。
-//!
-//! 宿主只做三件事（见 `docs/design/foundation/actions-contract.md` 第 3 节、`simulation-hosts.md` 第 3 节）：
-//! 1. 界面与每帧输入把请求放进 `Frame.requests`（到达序即队列序，毫秒取本步 `Interval.to`）；
-//! 2. [`ACTIONS_ID`] 钩子在 `Stage::Commands` 先于其他钩子运行，按到达序逐条取请求，
-//!    从单机状态构造 `BaseViews`，调 `mw_actions::base::run_base`，通过后调各域 `commit`；
-//! 3. 结果写进 `Frame.results`，同一步内完成，即提交点。
-//!
-//! 各域 `View` 默认 `'static`，借用 `PlayState` 的字段做不了视图，所以每条请求前取一份
-//! 以眼位为中心的地形窗口快照（见 [`snapshot`]），玩家与箱子则装进域状态再把结果写回原处
-//! （见 [`bridge`]），掉落直接用 `Loose` 持有的 `DropsSystem`。存档格式不变。
-//!
-//! 本接线不能表达的情形仍走原来的直接写路径，见 `docs/design/foundation/actions-contract.md`
-//! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
+//! 单机动作的残留类型与铭刻运行期状态。联机局的动作由服务端裁决，本机只发送请求。
 
-mod bridge;
 pub(crate) mod enchant;
 pub(crate) mod enchant_break;
 pub(crate) mod enchant_break_plan;
 pub(crate) mod enchant_runtime;
-pub(crate) mod enchant_xp;
-#[cfg(feature = "factory")]
-mod held;
-#[cfg(feature = "factory")]
-mod place_rules;
-mod run;
 
-#[cfg(feature = "factory")]
-pub(crate) use bridge::open_players;
 pub use mw_actions::{
     encode_aim, Action, ContainerOp, HandoffKind, InvOp, BREAK_NO_DROP, BREAK_TO_GROUND,
     FROM_CURSOR, FROM_HELD,
@@ -51,12 +29,9 @@ pub struct ActionResult {
     pub handoff: Option<HandoffKind>,
 }
 
-/// 动作宿主的跨帧状态：操作序号、外部队列、结果、地形域计数与历练账本。
+/// 动作宿主的跨帧状态：历练账本与铭刻运行期状态。
 #[derive(Default)]
 pub(crate) struct ActionHost {
-    #[cfg(feature = "factory")]
-    pub next_op: u64,
-    pub results: Vec<ActionResult>,
     pub progress: mw_items::PlayerProgress,
     pub ench: enchant_runtime::EnchantRuntime,
 }

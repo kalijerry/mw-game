@@ -165,7 +165,6 @@ fn worker_forwards_scene_and_world_state_without_simulating_or_picking_up() {
     let dropped = *game.loose_items().next().unwrap();
     assert_eq!(dropped.count, 5);
     assert_eq!(dropped.item, game.items().id("stone").unwrap().0);
-    assert!(!game.drop_by_key([2., 4., 2.], "stone", 5));
     assert!(game.set_weather("clear").is_err());
     game.frame(&Default::default(), 0.25);
     assert_eq!(game.environment_view(), sky);

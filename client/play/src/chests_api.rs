@@ -1,6 +1,5 @@
 //! 底座箱子接口：无论是否启用工厂或库网玩法包，普通箱子均可读写并持久保存。
 
-use crate::base_state::CHESTS_ID;
 use crate::chests::{Chests, SharedChest};
 use crate::game::VoxelGame;
 use mw_world::BlockPos;
@@ -35,15 +34,7 @@ impl VoxelGame {
             let (at, block, shared) = life.chest.as_ref()?;
             return (*at == pos && self.window_block(pos) == Some(*block)).then(|| shared.clone());
         }
-        if !self.allowed(pos) {
-            return None;
-        }
-        self.dim
-            .simulation
-            .edit(CHESTS_ID)?
-            .base
-            .chests
-            .chest_at(self.dim.streamer.world(), pos)
+        None
     }
 
     /// 给指定位置的抽屉柜装一个加深件，成功返回真（由调用方扣手持物品）。

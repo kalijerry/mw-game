@@ -167,13 +167,6 @@ impl VoxelGame {
             if inside && solid.is_none_or(|b| self.registry.is_solid(b)) {
                 return say("play.area.inside", &[]);
             }
-            #[cfg(feature = "factory")]
-            if let Some(block) = self.bindings.block_of(item).filter(|_| !free) {
-                if let Some(why) = self.place_blocked(block) {
-                    return why.to_owned();
-                }
-            }
-            #[cfg(not(feature = "factory"))]
             let _ = item;
         }
         let now = self.clock_ms();

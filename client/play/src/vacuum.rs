@@ -22,32 +22,4 @@ impl VoxelGame {
         let key = &s.items.get(s.inv.held()?.item).key;
         (is_vacuum_card(key) && self.is_vacuum_chest(pos)).then_some(key)
     }
-
-    /// 给已登记的单机吸物箱设置名单，物品使用本局物品表的稳定名称。
-    pub fn set_vacuum_filter(
-        &mut self,
-        pos: BlockPos,
-        filter: Option<Vec<String>>,
-    ) -> Result<(), String> {
-        if !self.is_vacuum_chest(pos) {
-            return Err("这里没有吸物箱".into());
-        }
-        let state = self
-            .dim
-            .simulation
-            .edit(mw_mod_logistics::LOGISTICS_ID)
-            .ok_or("物流模块未启用")?;
-        if filter
-            .iter()
-            .flatten()
-            .any(|name| state.base.items.id(name).is_none())
-        {
-            return Err("吸物箱名单里有未登记的物品".into());
-        }
-        let site = &mut state.factory.as_mut().ok_or("工厂未启用")?.vacuum;
-        if !site.set_allow([pos.x, pos.y, pos.z], filter) {
-            return Err("吸物箱未登记或名单无效".into());
-        }
-        Ok(())
-    }
 }

@@ -8,8 +8,8 @@ mod view;
 use super::machine::{MachineCmd, KIND_CONFIGURE};
 use super::VoxelUi;
 use mw_items::{ItemId, ItemRegistry};
-use mw_play::{filter_item, list_item, rule_item, select_rule, VoxelGame, SCRIPT_PREFIX};
-use mw_ui::i18n::tr_args;
+use mw_play::{filter_item, list_item, rule_item, select_rule, SCRIPT_PREFIX};
+use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
 
@@ -95,7 +95,7 @@ impl VoxelUi {
     }
 
     /// 发出窗口这一帧排下的设置。
-    pub(super) fn apply_script(&mut self, game: &mut VoxelGame) {
+    pub(super) fn apply_script(&mut self) {
         let (Some((pos, _)), Some(spec)) = (self.script.target, self.script.out.take()) else {
             return;
         };
@@ -106,9 +106,16 @@ impl VoxelUi {
                 item: spec,
                 count: 1,
             });
-        } else if let Err(e) = game.configure_pipe(pos, &spec) {
-            // 保存前已经通过同一份判定，走到这里只会是管子刚被拆掉。
-            eprintln!("{}", tr_args("desk.vui.sorter_failed", &[("err", &e)]));
+        } else {
+            // 单机设置已删：本机没有可写的管件。
+            let _ = spec;
+            eprintln!(
+                "{}",
+                tr_args(
+                    "desk.vui.sorter_failed",
+                    &[("err", &tr("desk.vui.factory_off"))]
+                )
+            );
         }
     }
 }

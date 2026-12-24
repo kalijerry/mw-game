@@ -4,11 +4,9 @@
 
 use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
-use mw_play::{
-    parse_station_core, parse_station_valve, SiteAction, SiteValue, VoxelGame, SCRAM_ALL,
-};
+use mw_play::{parse_station_core, parse_station_valve, SiteAction, SiteValue, SCRAM_ALL};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::{BlockPos, Coord};
+use mw_world::Coord;
 
 /// 按钮文字；不是停堆按钮为 `None`。
 pub(super) fn label(key: &str) -> Option<String> {
@@ -56,7 +54,6 @@ impl VoxelUi {
     /// 停堆或恢复。不是这类按钮返回 `None`，交给别的处理；否则返回失败提示（没有失败为空）。
     pub(super) fn press_station(
         &mut self,
-        game: &mut VoxelGame,
         key: &str,
         page: &[SiteAction],
         remote: bool,
@@ -74,7 +71,9 @@ impl VoxelUi {
                     item: mw_play::valve_item(want),
                     count: 1,
                 });
-            } else if !game.set_turbine_valve(BlockPos::new(pos[0], pos[1], pos[2]), want) {
+            } else {
+                // 单机的阀门设置已删：本机找不到这台设备，记为已不在。
+                let _ = want;
                 failed = Some(tr("desk.vui.station_gone"));
             }
         }

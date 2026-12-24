@@ -2,34 +2,18 @@
 
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
-use mw_world::{BlockId, BlockPos};
 
 impl VoxelGame {
     /// 直接写路径的收尾：生存里按采集门槛落一份掉落到地上，工具磨损一点。
     pub(crate) fn direct_finish(
         &mut self,
-        at: BlockPos,
-        block: Option<BlockId>,
         tool: Option<mw_items::ItemStack>,
         survival: Option<&mut Survival<'_>>,
         notices: &mut Vec<String>,
-        drops: bool,
     ) {
-        let (Some(s), Some(b)) = (survival, block) else {
+        let Some(s) = survival else {
             return;
         };
-        if drops {
-            if let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) {
-                state.base.loose.drop_broken(
-                    self.registry.as_ref(),
-                    s.items,
-                    s.mode,
-                    &self.bindings,
-                    b,
-                    at,
-                );
-            }
-        }
         if s.mode != Mode::Survival {
             return;
         }

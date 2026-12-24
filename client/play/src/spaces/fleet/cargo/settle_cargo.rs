@@ -33,30 +33,11 @@ impl VoxelGame {
         if had.is_empty() {
             return;
         }
-        let mut moves = Vec::new();
-        for &at in &had {
-            let Some((key, cell)) = pocketed(at) else {
-                continue;
-            };
-            let heir = out.split.iter().map(|(_, new)| *new).find(|new| {
-                *new != key
-                    && elders(&out.split, *new).any(|k| k == key)
-                    && self.space_block(*new, cell).is_some_and(|b| b != AIR)
-            });
-            if let Some(new) = heir {
-                moves.push((at, pocket(new, cell)));
-            }
-        }
-        // 先跟着走，再倒出碎掉的：倒出时工厂会把没了方块的机器拆掉。
-        if !moves.is_empty() {
-            self.rehome(&moves);
-            self.haul_works(&moves, 0);
-        }
         for lost in &out.lost {
             let (key, cell) = lost.from;
             let at = elders(&out.split, key).map(|k| pocket(k, cell));
             for at in at.filter(|p| had.contains(p)).collect::<Vec<_>>() {
-                self.spill(at, lost.at, survival.as_deref_mut());
+                self.spill(at, survival.as_deref_mut());
             }
         }
         self.sync_works();
@@ -66,20 +47,8 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
-    pub(in super::super) fn spill(
-        &mut self,
-        at: BlockPos,
-        to: [f64; 3],
-        survival: Option<&mut Survival<'_>>,
-    ) {
+    pub(in super::super) fn spill(&mut self, at: BlockPos, survival: Option<&mut Survival<'_>>) {
         let stacks = self.take_pocket(at);
-        let left = self.hand_out(stacks, (None, to), false, survival);
-        if left.is_empty() {
-            return;
-        }
-        if let Some(state) = self.dim.simulation.edit(CHESTS_ID) {
-            pockets::keep(&mut state.base.chests, at, left);
-            self.dim.spaces.strays = true;
-        }
+        self.hand_out(stacks, false, survival);
     }
 }

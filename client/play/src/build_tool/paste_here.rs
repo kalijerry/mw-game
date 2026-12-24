@@ -44,26 +44,15 @@ impl VoxelGame {
         if blueprint_api::cell_count(a, b) > blueprint_api::MAX_BLUEPRINT_CELLS {
             return note(notes, "play.build.too_big");
         }
-        if self.remote_edits.is_some() {
-            let (choice, faces) = setup;
-            let lines = [
-                mw_factory_host::recipe_item(choice),
-                mw_factory_host::faces_item(faces),
-            ];
-            let count = self.queue_remote_setup(a, b, &lines).to_string();
-            notes.push(crate::i18n::tr_args(
-                "play.build.queued_setup",
-                &[("count", &count)],
-            ));
-            return;
-        }
-        let (done, refused) = self.apply_setup_in(a, b, setup);
+        let (choice, faces) = setup;
+        let lines = [
+            mw_factory_host::recipe_item(choice),
+            mw_factory_host::faces_item(faces),
+        ];
+        let count = self.queue_remote_setup(a, b, &lines).to_string();
         notes.push(crate::i18n::tr_args(
-            "play.build.applied",
-            &[
-                ("done", &done.to_string()),
-                ("refused", &refused.to_string()),
-            ],
+            "play.build.queued_setup",
+            &[("count", &count)],
         ));
     }
 

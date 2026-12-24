@@ -4,7 +4,6 @@ use super::{tier, FormTarget, LIST_CAP};
 use crate::voxel_ui::VoxelUi;
 use mw_items::ItemId;
 use mw_play::sorter_api::cover::{cover_item, CoverTarget, CoverWant};
-use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{FormChoice, FormValue, ListChoice, ListRow, UiAction};
 
@@ -56,11 +55,7 @@ impl VoxelUi {
     }
 
     /// 名单页点了“应用”：正在编推送件规则时写进那一面并返回提示，否则返回 `None`。
-    pub(in crate::voxel_ui) fn apply_cover_rules(
-        &mut self,
-        game: &mut VoxelGame,
-        choice: &ListChoice,
-    ) -> Option<String> {
+    pub(in crate::voxel_ui) fn apply_cover_rules(&mut self, choice: &ListChoice) -> Option<String> {
         let CoverRules { target, pull } = self.local.cover_rules_at.take()?;
         let tier = tier(&target.item);
         let want = match choice.rules.first() {
@@ -74,6 +69,6 @@ impl VoxelUi {
             }
         };
         let spec = cover_item(target.face, Some(&want));
-        Some(self.write_specs(game, target.pos, vec![spec]))
+        Some(self.write_specs(target.pos, vec![spec]))
     }
 }

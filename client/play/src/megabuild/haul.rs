@@ -10,9 +10,7 @@ use crate::crew_api::{put, take};
 use crate::game::VoxelGame;
 use mw_construct::Supply;
 use mw_crew::{Haul, Stall, DEPOT_BLOCK};
-use mw_vault::terminal::{Sort, Tab, Terminal};
 use mw_world::{coord, BlockId, BlockPos, BlockRegistry};
-use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
 /// 工程仓周围找料箱的半径，格。
@@ -24,20 +22,14 @@ const SCAN: usize = 4096;
 
 type Store = Arc<RwLock<Chest>>;
 
-/// 工程仓够得着的料源。
+/// 工程仓够得着的料源：工程仓和周围的箱子，工程仓排第一。
 struct Sources {
-    /// 工程仓和周围的箱子，工程仓排第一。
     chests: Vec<Store>,
-    /// 最近的一个在线库网终端。只用一个，免得同一张网算两遍。
-    terminal: Option<BlockPos>,
 }
 
 struct Stock<'a> {
     chests: &'a [Store],
     bindings: &'a crate::survival::Bindings,
-    /// 库网里各物品的现货，领货时记账，领完再真正取出。
-    net: BTreeMap<u32, u64>,
-    owed: BTreeMap<u32, u32>,
 }
 
 impl Supply for Stock<'_> {
@@ -52,12 +44,6 @@ impl Supply for Stock<'_> {
                 got += 1;
             }
         }
-        if let Some(have) = self.net.get_mut(&item.0) {
-            let more = u64::from(want - got).min(*have) as u32;
-            *have -= u64::from(more);
-            *self.owed.entry(item.0).or_insert(0) += more;
-            got += more;
-        }
         got
     }
 }
@@ -65,7 +51,6 @@ impl Supply for Stock<'_> {
 impl VoxelGame {
     fn sources(&mut self, depot: BlockPos) -> Sources {
         let mut chests: Vec<Store> = self.chest_at(depot).into_iter().collect();
-        let mut terminals = Vec::new();
         let span = -STORE_REACH..=STORE_REACH;
         for dx in span.clone() {
             for dy in span.clone() {
@@ -78,10 +63,7 @@ impl VoxelGame {
                     if at == depot {
                         continue;
                     }
-                    let vault = self.dim.simulation.state().vault.as_ref();
-                    if vault.is_some_and(|v| v.is_terminal(at)) {
-                        terminals.push((dx * dx + dy * dy + dz * dz, [at.x, at.y, at.z]));
-                    } else if let Some(chest) = self.chest_at(at) {
+                    if let Some(chest) = self.chest_at(at) {
                         if !chests.iter().any(|s| Arc::ptr_eq(s, &chest)) {
                             chests.push(chest);
                         }
@@ -89,19 +71,7 @@ impl VoxelGame {
                 }
             }
         }
-        terminals.sort_unstable();
-        let terminal = terminals
-            .into_iter()
-            .map(|(_, [x, y, z])| BlockPos::new(x, y, z))
-            .find(|&t| self.vault_entries(t, &everything()).is_some());
-        Sources { chests, terminal }
-    }
-
-    fn net_stock(&mut self, terminal: Option<BlockPos>) -> BTreeMap<u32, u64> {
-        let Some(entries) = terminal.and_then(|t| self.vault_entries(t, &everything())) else {
-            return BTreeMap::new();
-        };
-        entries.into_iter().map(|e| (e.key, e.count)).collect()
+        Sources { chests }
     }
 
     fn give_back(&mut self, depot: BlockPos, blocks: impl IntoIterator<Item = (BlockId, u32)>) {
@@ -118,9 +88,6 @@ impl VoxelGame {
                 }
             }
             // 料刚从这些地方取出，正常放得回；中途被别的东西填满时多出的部分丢弃。
-            if let Some(t) = sources.terminal.filter(|_| left > 0) {
-                self.vault_put_item(t, item.0, left);
-            }
         }
     }
 
@@ -191,22 +158,14 @@ impl VoxelGame {
             return Ok(Some(haul(batch.id, batch.cells[0].0)));
         }
         let sources = self.sources(depot);
-        let net = self.net_stock(sources.terminal);
         let bindings = self.bindings.clone();
         let mut stock = Stock {
             chests: &sources.chests,
             bindings: &bindings,
-            net,
-            owed: BTreeMap::new(),
         };
         let (batch, report) = mega
             .queue
             .claim(mega.job, &Local(self), &mut stock, SCAN, LOAD);
-        if let Some(t) = sources.terminal {
-            for (item, count) in stock.owed {
-                self.vault_take_item(t, item, count);
-            }
-        }
         mega.missing = match batch {
             Some(_) => Vec::new(),
             None => report.missing.keys().copied().collect(),
@@ -250,16 +209,5 @@ impl VoxelGame {
             self.give_back(BlockPos::new(d[0], d[1], d[2]), held);
             self.dim.works.crew.set_standby(false);
         }
-    }
-}
-
-/// 库网里全部物品的查询条件。
-fn everything() -> Terminal {
-    Terminal {
-        tab: Tab::Items,
-        search: String::new(),
-        sort: Sort::Name,
-        descending: false,
-        craftable_only: false,
     }
 }

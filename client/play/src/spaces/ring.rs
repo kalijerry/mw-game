@@ -139,7 +139,6 @@ impl VoxelGame {
     /// 拆掉当前维度的全部大环，上面的方块一起消失。返回拆了几座。
     pub fn clear_rings(&mut self) -> usize {
         let now_ms = self.dim.simulation.now_ms();
-        let pre = self.space_drop_poses();
         let pre_falls: Vec<_> = self
             .dim
             .spaces
@@ -150,7 +149,6 @@ impl VoxelGame {
             .map(|k| (k, self.dim.spaces.real_placed(k, now_ms)))
             .collect();
         let gone = self.dim.spaces.clear_rings();
-        self.evacuate_missing_drops(&pre);
         for (k, placed) in pre_falls {
             self.evacuate_space_fall(k, placed);
         }

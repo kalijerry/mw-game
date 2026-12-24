@@ -105,7 +105,6 @@ pub use {
         item_color, CartMark, FaceMark, FaceMode, PipeCargo, WorkshopMarks, FACE_STEPS,
     },
     crate::pipes::{FilterError, Pipes},
-    crate::production_api::ProductionSnapshot,
     crate::registry_setup::station_book,
     crate::remote::{QuickCmd, QuickReply},
     crate::site_api::goods_name,
@@ -128,15 +127,13 @@ pub use {
 };
 #[cfg(feature = "vault")]
 pub use {
-    crate::vault::{disk_for, order::*, pattern::*, VaultNet},
+    crate::pattern_preview::PatternDraft,
     crate::vault_api::{VaultFilter, VaultLine},
-    crate::vault_cabinet::CabinetPanel,
     crate::vault_disks::{disk_stack, RackUse},
-    crate::vault_drive::DriveSlot,
     crate::vault_region::REGION_ENTRY,
     mw_vault_host::{
         fluid_bucket_item, max_vault_craft_batches, plan_vault_craft, DiskUse as VaultDiskUse,
-        VaultCraftConfig, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
+        OrderState, OrderView, VaultCraftConfig, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY,
     },
 };
 
