@@ -8,6 +8,10 @@ impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
     pub(super) fn limit_rate(&mut self) {
         let cap = self.pace_generation();
+        // 看调试器时游戏在后面，照常出帧，看到的数据才是真的。只在失焦时查进程。
+        self.pacer
+            .stay_awake(!self.window.has_focus() && crate::debugger::running());
+        crate::probe::session(self.net.as_ref(), self.host.is_some());
         let start = std::time::Instant::now();
         self.pacer.wait(cap);
         crate::trace::waited(start.elapsed());
@@ -67,6 +71,7 @@ impl Play {
         self.apply_shaders();
         self.apply_quality();
         let tier = self.active_tier();
+        crate::probe::set(self.vui.ui.ui.settings.dev_tools, &self.gpu);
         let s = &self.vui.ui.ui.settings;
         let (radius, _) = effective_view(tier, s.render_distance, s.detail_distance);
         // 单机的本地宿主跟着设置走。

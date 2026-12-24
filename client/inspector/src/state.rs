@@ -1,5 +1,6 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::live::Live;
 use crate::profile::Sampled;
 use crate::source::{self, Loaded};
 use crate::view::View;
@@ -40,6 +41,10 @@ pub struct State {
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
+    /// 连着正在运行的游戏时有它。
+    pub live: Option<Live>,
+    /// 右边画实时数据还是打开的录制。
+    pub watching: bool,
     /// 最近一次操作失败的原因。
     pub notice: Option<String>,
 }
@@ -52,6 +57,7 @@ fn short(path: &Path) -> String {
 impl State {
     /// 打开一份录制并选中最慢的一帧，或打开一份状态比对。
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
+        self.watching = false;
         match source::load(path)? {
             Loaded::Trace(time) => {
                 self.states = None;

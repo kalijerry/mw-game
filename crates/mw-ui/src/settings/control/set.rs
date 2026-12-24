@@ -51,7 +51,7 @@ impl Settings {
             | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
-            | Field::DevProbe
+            | Field::DevTools
             | Field::LocalHost
             | Field::ThreadAuto
             | Field::MuteUnfocused
