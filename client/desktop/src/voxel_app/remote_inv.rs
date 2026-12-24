@@ -40,6 +40,11 @@ pub(crate) struct RemoteInv {
 }
 
 impl RemoteInv {
+    /// 打开着的箱子内容过期了，命令落定后重新问。
+    pub(crate) fn stale(&mut self) {
+        self.chest_dirty = true;
+    }
+
     pub(super) fn offer(&mut self, creative: bool, data: Vec<u8>) {
         self.latest = Some((creative, data));
     }
@@ -65,7 +70,7 @@ impl RemoteInv {
     }
 
     /// 没有命令在途。
-    pub(super) fn settled(&self) -> bool {
+    pub(crate) fn settled(&self) -> bool {
         self.pending.is_empty()
     }
 

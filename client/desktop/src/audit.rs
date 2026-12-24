@@ -12,7 +12,7 @@
 use crate::{voxel_ui::VoxelUi, voxel_view as view};
 use glam::Vec3;
 use mw_graphics::Renderer;
-use mw_play::{PackConfig, VoxelGame, WorldProfile};
+use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_stream::StreamConfig;
@@ -22,34 +22,19 @@ mod blocks;
 mod casting;
 #[cfg(feature = "factory")]
 mod hall;
+mod link;
+mod ops;
 mod parts;
 mod place;
 mod scenes;
 mod tour;
-
-/// 等区块可读后再改方块，改动才不会被悄悄丢掉。
-pub(crate) fn put(
-    game: &mut VoxelGame,
-    at: mw_world::BlockPos,
-    id: mw_world::BlockId,
-) -> Result<(), String> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    while game.block(at).is_none() {
-        if std::time::Instant::now() > deadline {
-            return Err(format!("区块迟迟未加载：{},{},{}", at.x, at.y, at.z));
-        }
-        game.frame(&FrameInput::default(), 1. / 60.);
-        std::thread::sleep(std::time::Duration::from_millis(2));
-    }
-    game.set_block(at, id);
-    Ok(())
-}
 
 const SIZE: [u32; 2] = [1280, 800];
 
 /// 驱动游戏、界面和渲染器的一次自查会话。
 pub(crate) struct Audit {
     pub game: VoxelGame,
+    link: link::Link,
     pub vui: VoxelUi,
     pub gpu: Renderer,
     pub dir: PathBuf,
@@ -83,7 +68,11 @@ impl Audit {
 
     /// 推进一帧（含界面逻辑与网格上传）。
     pub fn frame(&mut self, input: &FrameInput) -> mw_play::FrameOutput {
+        let mut notices = self.link.receive(&mut self.game, &mut self.vui);
+        self.vui.set_online(true);
         let mut out = self.vui.frame(&mut self.game, input, 1. / 60.);
+        notices.extend(self.link.send(&mut self.game, &mut self.vui, 1. / 60.));
+        out.notices.extend(notices);
         view::upload(&mut self.gpu, &mut self.game, &mut out);
         view::set_environment(&mut self.gpu, &out.environment);
         out
@@ -98,10 +87,13 @@ impl Audit {
 
     /// 把世界时钟拨到 `hours`（0..24）并冻结，渲染与光照都按游戏里的时刻走。
     pub fn set_hour(&mut self, hours: f32) {
-        self.game.set_time_hours(hours);
-        self.game.set_time_frozen(true);
+        for line in [format!("/time set {hours}"), "/time stop".into()] {
+            if let Err(e) = self.command(&line) {
+                self.fail(&e);
+            }
+        }
         self.time = hours / 24.;
-        self.idle(3);
+        self.sync();
     }
 
     /// 等区块与光照流水线空闲、玩家站稳。
@@ -202,18 +194,8 @@ fn open_audit(
         .unwrap_or(7);
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let game = match tour::save_dir() {
-        Some(save) => VoxelGame::open_with(&models, Some(save), seed, cfg)?,
-        None => VoxelGame::open_with_preset(
-            &models,
-            None,
-            seed,
-            cfg,
-            WorldProfile::stable(),
-            PackConfig::default(),
-            "flat",
-        )?,
-    };
+    let save = tour::save_dir();
+    let (link, game) = link::open(&models, save.as_deref(), seed, cfg)?;
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
@@ -223,6 +205,7 @@ fn open_audit(
     crate::storage::fonts(&ctx);
     Ok(Audit {
         game,
+        link,
         vui,
         gpu,
         dir: dir.to_path_buf(),
@@ -236,6 +219,13 @@ fn open_audit(
 
 pub fn run(dir: &Path, compat: bool, tier: mw_graphics::voxel::pack::Tier) -> Result<(), String> {
     let mut a = open_audit(dir, compat, tier)?;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+    while !a.game.remote_ready() {
+        if std::time::Instant::now() > deadline {
+            return Err("自查世界迟迟进不去".into());
+        }
+        a.idle(1);
+    }
     a.settle();
     match tour::save_dir() {
         Some(save) => tour::all(&mut a, &save)?,

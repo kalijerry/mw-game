@@ -285,7 +285,7 @@ jobs:
     if: ${{ !cancelled() && needs.publish.result == 'success' }}
     name: 试玩自查
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       contents: write
       actions: read
