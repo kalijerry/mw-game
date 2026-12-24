@@ -83,6 +83,7 @@ pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod sampling;
 mod say;
+mod scene_hint_draw;
 mod space_hud;
 mod space_hud_env;
 mod stage;
@@ -206,6 +207,8 @@ pub struct Overlay {
     pub map_menu: map_menu::MenuState,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
+    /// 切场景时的按键提示。
+    hint: scene_hint_draw::HintView,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }

@@ -81,6 +81,7 @@ impl Overlay {
             map_menu: Default::default(),
             claim_team_draft: RefCell::new(String::new()),
             web_pairing_cmd: RefCell::new(None),
+            hint: Default::default(),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();

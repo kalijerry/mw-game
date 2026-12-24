@@ -87,6 +87,7 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         | Field::Shaders
         | Field::UpscaleMethod
         | Field::Particles
+        | Field::SceneHints
         | Field::GroundCover
         | Field::SneakMode
         | Field::SprintMode
