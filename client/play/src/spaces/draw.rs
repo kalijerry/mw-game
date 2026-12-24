@@ -122,6 +122,7 @@ impl SpaceHost {
         };
         let keys: Vec<SpaceKey> = yard.fleet.keys().collect();
         let mut swaps = SWAPS;
+        let mut visible = Vec::new();
         self.painter
             .asleep
             .retain(|k| yard.fleet.pose(*k).is_some());
@@ -172,12 +173,17 @@ impl SpaceHost {
             let swapped = std::mem::replace(&mut drawn.level, level) != level;
             let mut frame = still(key, place, false);
             frame.cut = fresh;
-            let todo: Vec<ChunkPos> = if fresh || dim || swapped {
+            let mut todo: Vec<ChunkPos> = if fresh || dim || swapped {
                 drawn.light = light;
                 chunks(bounds).chain(drawn.chunks.iter().copied()).collect()
             } else {
                 dirty
             };
+            if let Some(st) = yard.fleet.armor_state(key) {
+                let (ad, as_) = (&mut self.armor_draw, Some(st));
+                ad.sync_into(key, as_, space, registry, place, drawn.light, &mut todo);
+            }
+            visible.push(key);
             self.restaged.extend(todo.iter().map(|c| (key, *c)));
             let shell = Shell {
                 space,
@@ -205,22 +211,28 @@ impl SpaceHost {
                 }
                 drawn.chunks.insert(c);
                 self.painter.revision += 1;
-                frame.meshes.push(ChunkMesh {
+                let mut cm = ChunkMesh {
                     key: at.map(i64::from),
                     revision: self.painter.revision,
                     opaque,
                     translucent,
                     lamps: Vec::new(),
-                });
+                };
+                if level == 0 {
+                    self.armor_draw.deform_chunk(key, c, &mut cm);
+                }
+                frame.meshes.push(cm);
             }
             out.frames.push(frame);
         }
+        self.armor_draw.rebuild_combined(self.outlook.eye, &visible);
         self.painter.drawn.retain(|key, d| {
             if yard.fleet.pose(*key).is_some() {
                 return true;
             }
             d.linger = d.linger.saturating_sub(1);
             if d.linger == 0 {
+                self.armor_draw.remove_vehicle(*key);
                 out.gone.push(SpaceId(key.0));
             } else {
                 out.frames.push(still(*key, d.place, false));

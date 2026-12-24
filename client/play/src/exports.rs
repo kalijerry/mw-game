@@ -59,10 +59,11 @@ pub use crate::saving_meta::SaveNotice;
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceHudView};
 pub use crate::spaces::{
-    vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint,
-    Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FleetEntryView, Gauge,
-    RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue, Stance,
-    VehicleCenterMarks,
+    vehicle_blueprints, ArmorFxCue, ArmorFxKind, ArmorLinkKind, ArmorPlacementPreview,
+    ArmorStripDir, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint, Craft,
+    Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FieldRepairKind, FieldRepairPlan,
+    FleetEntryView, Gauge, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
+    Stance, VehicleCenterMarks,
 };
 pub use crate::survey_client::SurveyClientState;
 pub use crate::survival::{Bindings, Hand, Mode, Survival};
