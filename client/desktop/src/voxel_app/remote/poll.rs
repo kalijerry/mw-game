@@ -69,6 +69,7 @@ impl Play {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
                 SessionEvent::Held(list) => self.peers.hold(list),
+                SessionEvent::Armor(list) => self.peers.wear(list),
                 SessionEvent::Roster {
                     revision,
                     players,
