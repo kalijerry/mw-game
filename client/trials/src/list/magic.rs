@@ -52,7 +52,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("plate_bronze", 4),
             ("control_board_t1", 2),
             ("wand_shaft_iron", 1),
-            ("cobblestone", 32),
+            ("cobble", 32),
         ],
         look: (0., -0.4),
         scene: Scene::Hosted(Hosted::standing(wand::build, 0, -1)),

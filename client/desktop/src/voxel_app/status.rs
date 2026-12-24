@@ -41,6 +41,7 @@ pub fn hud_info<'a>(
         vehicle_hud: None,
         in_lava: game.head_in_lava(player.camera().eye),
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: ui.ui.settings.look(),
         reduced_motion: ui.ui.settings.accessibility.reduced_motion,

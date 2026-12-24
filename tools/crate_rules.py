@@ -47,6 +47,7 @@ CRATES = {
     "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-filter": ("crates/mw-filter", set()),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
+    "mw-fauna": ("crates/mw-fauna", {"mw-worldgen"}),
     "mw-gates": ("crates/mw-gates", set()),
     "mw-forge-ring": ("crates/mw-forge-ring", {"mw-motion", "mw-physics", "mw-ring", "mw-space-store", "mw-space-walk", "mw-structure", "mw-world"}),
     "mw-gear": ("crates/mw-gear", {"mw-coord", "serde", "serde_json"}),

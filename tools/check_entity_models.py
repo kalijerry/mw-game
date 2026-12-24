@@ -9,6 +9,10 @@ CREATURE_SPECIES = {
     "mount": "dairy",
     "fowl": "fowl",
     "fleece": "fleece",
+    "snow_elk": "snow_elk",
+    "hare": "hare",
+    "boar": "boar",
+    "marsh_cavy": "marsh_cavy",
     "shocker": "shocker",
     "blinker": "blinker",
 }

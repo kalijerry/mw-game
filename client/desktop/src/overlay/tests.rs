@@ -101,6 +101,7 @@ pub(super) fn hud_for(
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,

@@ -56,9 +56,16 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     if !built {
         return Err("大环的网格一直没建好".into());
     }
-    // 网格分几十帧送完。
-    for _ in 0..FPS * 2 {
-        step(&mut world, &mut reel, &mut gpu, &idle)?;
+    // 整座环分几百帧送完：连着半秒没有新网格才算齐。
+    let mut quiet = 0;
+    for _ in 0..PATIENCE {
+        quiet = match step(&mut world, &mut reel, &mut gpu, &idle)?.0 {
+            true => 0,
+            false => quiet + 1,
+        };
+        if quiet >= FPS / 2 {
+            break;
+        }
     }
     take(&mut world, &mut reel, &mut gpu, &idle)?;
 
