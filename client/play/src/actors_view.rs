@@ -2,7 +2,7 @@
 
 use crate::actors::{ActorsState, WANDERER_KIND};
 use mw_mod_actors::ActorsRead;
-use mw_runtime::{ActorRecord, ActorSpec, ChunkPos, Handle, NameTable};
+use mw_runtime::{ActorRecord, ActorSpec, Handle, NameTable};
 use mw_scene::voxel::actors::{interpolate_actors, ActorMotion, ActorRenderInstance};
 
 impl ActorsState {
@@ -15,12 +15,6 @@ impl ActorsState {
     pub(crate) fn active_iter(&self) -> impl Iterator<Item = &ActorRecord> {
         self.domain.book().active()
     }
-    pub(crate) fn parked_iter(&self) -> impl Iterator<Item = &ActorRecord> {
-        self.domain.book().parked()
-    }
-    pub(crate) fn in_chunk(&self, chunk: ChunkPos) -> Vec<&ActorRecord> {
-        self.domain.book().in_chunk(chunk)
-    }
     pub(crate) fn spec(&self, kind: Handle) -> Option<ActorSpec> {
         self.domain.specs().get(&kind).copied()
     }
@@ -29,9 +23,6 @@ impl ActorsState {
     }
     pub(crate) fn kind_table(&self) -> &NameTable {
         self.domain.names()
-    }
-    pub(crate) fn sim_ms(&self) -> u64 {
-        self.domain.clock_ms()
     }
     pub(crate) fn instances(&self, alpha: f32) -> Vec<ActorRenderInstance> {
         let names = self.domain.names();

@@ -8,7 +8,7 @@ use super::look::ring_sight;
 use super::SpaceHost;
 use crate::game::VoxelGame;
 use glam::DVec3;
-use mw_forge_ring::{pave_shape, GardenRing};
+use mw_forge_ring::pave_shape;
 use mw_landmark::detail;
 use mw_motion::{Act, Drive, Quat, Seat};
 use mw_ring::{PlaceCheck, RingShape};
@@ -127,24 +127,6 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
-    /// 在玩家北边放下现成的大环，铺好路、种上树，返回编号。
-    pub fn spawn_garden_ring(&mut self) -> Result<SpaceKey, String> {
-        let feet = self.player.body.pos.to_array();
-        let ahead = GardenRing::ahead(feet, &*self.registry)?;
-        let key = self.spawn_ring(&RingPlan {
-            center: ahead.center,
-            heading: ahead.heading,
-            lap_seconds: ahead.lap_seconds,
-            skin: ahead.skin,
-        })?;
-        if let Some(space) = self.dim.spaces.spaces.get_mut(key) {
-            mw_forge_ring::decorate(space, &*self.registry);
-            // 画面从头抄一遍，不用逐格补。
-            space.take_changes();
-        }
-        Ok(key)
-    }
-
     /// 在当前维度放下一座能走能挖的大环，返回编号。联机时不支持。
     pub fn spawn_ring(&mut self, plan: &RingPlan) -> Result<SpaceKey, String> {
         if self.remote_life.is_some() {

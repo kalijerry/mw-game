@@ -5,10 +5,7 @@
 
 use crate::dimension::DimensionInstance;
 use crate::game::VoxelGame;
-use mw_world::{
-    BlockPos, ChunkPos, Coord, LoadTicket, LoadTickets, TicketBudget, TicketSource,
-    DEFAULT_TICKET_VERTICAL_RADIUS,
-};
+use mw_world::{LoadTickets, TicketBudget};
 
 /// 单机默认本地玩家所有者编号。
 pub const LOCAL_TICKET_OWNER: u64 = 1;
@@ -17,14 +14,12 @@ pub const LOCAL_TICKET_OWNER: u64 = 1;
 #[derive(Clone, Debug)]
 pub(crate) struct PlayTickets {
     pub(crate) inner: LoadTickets,
-    needs_spawn_init: bool,
 }
 
 impl Default for PlayTickets {
     fn default() -> Self {
         Self {
             inner: LoadTickets::new(TicketBudget::default()),
-            needs_spawn_init: true,
         }
     }
 }
@@ -49,114 +44,6 @@ impl DimensionInstance {
 }
 
 impl VoxelGame {
-    /// 设置当前维度出生区强制加载的水平半径（`0` 表示关闭；垂直半径默认 `1`）。
-    pub fn set_spawn_load_radius(&mut self, radius_h: u8) -> Result<Option<u64>, String> {
-        let center = BlockPos::new(
-            self.admin.spawn.x.floor() as Coord,
-            self.admin.spawn.y.floor() as Coord,
-            self.admin.spawn.z.floor() as Coord,
-        )
-        .chunk();
-        self.dim.tickets.needs_spawn_init = false;
-        let out = self
-            .dim
-            .tickets
-            .inner
-            .set_spawn(center, radius_h, DEFAULT_TICKET_VERTICAL_RADIUS)
-            .map_err(|e| e.to_string())?;
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        Ok(out)
-    }
-
-    /// 新增一条加载票（可用于指令或内部临时票接口）；超出预算时原子拒绝。
-    pub fn add_load_ticket(
-        &mut self,
-        source: TicketSource,
-        owner: u64,
-        center: ChunkPos,
-        radius_h: u8,
-        radius_v: u8,
-        expires_at_ms: Option<u64>,
-    ) -> Result<LoadTicket, String> {
-        let now = self.dim.simulation.now_ms();
-        let ticket = self
-            .dim
-            .tickets
-            .inner
-            .add(
-                source,
-                owner,
-                center,
-                radius_h,
-                radius_v,
-                expires_at_ms,
-                now,
-            )
-            .map_err(|e| e.to_string())?;
-        self.sync_load_tickets(now);
-        Ok(ticket)
-    }
-
-    /// 指令接口：仅允许撤销 `TicketSource::Command` 票，拒绝删除出生区或内部票。
-    pub fn remove_command_ticket(&mut self, id: u64) -> Result<LoadTicket, String> {
-        let Some(t) = self.dim.tickets.inner.get(id) else {
-            return Err(format!("找不到加载票 #{id}"));
-        };
-        if t.source != TicketSource::Command {
-            return Err(format!(
-                "加载票 #{id} 来源为 {}，指令不能移除非指令票",
-                t.source.as_str()
-            ));
-        }
-        let removed = self.dim.tickets.inner.remove(id).expect("刚已查到");
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        Ok(removed)
-    }
-
-    /// 撤销中心位于 `center` 的全部指令加载票。
-    pub fn remove_load_tickets_at(&mut self, center: ChunkPos) -> Vec<LoadTicket> {
-        let out = self
-            .dim
-            .tickets
-            .inner
-            .remove_matching(|t| t.source == TicketSource::Command && t.center == center);
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        out
-    }
-
-    /// 撤销当前维度所有由指令创建的加载票。
-    pub fn remove_all_command_tickets(&mut self) -> Vec<LoadTicket> {
-        let out = self
-            .dim
-            .tickets
-            .inner
-            .remove_matching(|t| t.source == TicketSource::Command);
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
-        out
-    }
-
-    /// 列出当前维度的所有加载票（按编号升序）。
-    pub fn list_load_tickets(&self) -> Vec<LoadTicket> {
-        self.dim.tickets.inner.list()
-    }
-
-    /// 查询覆盖 `pos` 的所有加载票。
-    pub fn query_load_tickets(&self, pos: ChunkPos) -> Vec<LoadTicket> {
-        self.dim.tickets.inner.tickets_covering(pos)
-    }
-
-    /// 返回当前维度 `(已用去重强制区块数, 世界预算上限)`。
-    pub fn load_ticket_usage(&self) -> (usize, usize) {
-        (
-            self.dim.tickets.inner.world_chunk_count(),
-            self.dim.tickets.inner.budget().world_limit,
-        )
-    }
-
     /// 当前维度的整数游戏毫秒时钟（供调用方计算临时票到期时刻）。
     pub fn sim_now_ms(&self) -> u64 {
         self.dim.simulation.now_ms()

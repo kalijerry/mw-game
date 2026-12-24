@@ -6,7 +6,6 @@
 //! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。联机的大环见 `remote`。
 
 mod aim;
-mod armor_build;
 mod armor_draw;
 mod bodies;
 mod draw;
@@ -30,12 +29,8 @@ mod stance;
 mod walk;
 
 pub use aim::SpaceAim;
-pub use armor_build::{
-    ArmorLinkKind, ArmorPlacementPreview, ArmorStripDir, FieldRepairKind, FieldRepairPlan,
-};
 pub use armor_draw::{ArmorFxCue, ArmorFxKind};
 pub use draw::{SpaceDraws, SpaceFrame};
-pub(crate) use fleet::DeckFeet;
 pub use fleet::{
     preset::PRESETS, vehicle_blueprints, BlueprintKind, BlueprintPartView, BlueprintView,
     CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
@@ -97,8 +92,6 @@ pub(crate) struct SpaceHost {
     dim_gravity: Option<mw_physics::UniformGravity>,
     /// 未识别的大环附加行，原样保留以保护未加载玩法包域数据。
     extensions: BTreeMap<SpaceKey, Vec<String>>,
-    /// 读档恢复或旧档安全脱困产生的提示。
-    notices: Vec<String>,
     /// 控制器拆掉了、还没收走的大环。
     orphans: mw_forge_ring::Orphans,
     /// 服务端说有的东西，只有远程局才有。
@@ -143,8 +136,6 @@ pub(crate) struct SpaceHost {
     riders: passengers::Told,
     /// 各向异性装甲叠加层、脏区块斜置变形与爆裂粒子线索宿主。
     armor_draw: armor_draw::ArmorDrawHost,
-    /// 建造阶段装甲条带朝向预览与战地应急维修状态。
-    armor_build: armor_build::ArmorBuildState,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
     /// 自己的身体怎么站，第三人称、影子和倒影用。
@@ -259,10 +250,5 @@ impl VoxelGame {
     pub fn on_space_motion(&self) -> Option<(SpaceKey, Carried)> {
         let host = &self.dim.spaces;
         Some((host.rider.current()?, host.stash?.inner))
-    }
-
-    /// 取走附着空间读档或旧档脱困保护生成的提示。
-    pub fn take_space_notices(&mut self) -> Vec<String> {
-        self.dim.spaces.take_notices()
     }
 }

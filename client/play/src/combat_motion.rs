@@ -90,11 +90,6 @@ impl Motions {
         self.event_count = self.event_count.wrapping_add(1);
     }
 
-    /// 单机玩法包结算伤害的便捷入口。
-    pub(crate) fn hurt(&mut self, id: u64, pos: Option<[f64; 3]>) {
-        self.record_hurt(id, pos, false, Instant::now());
-    }
-
     /// 处理服务端下发的 `hurt_seq` 增量：先抵扣本地预测次数，仍有剩余才触发红闪与事件。
     pub(crate) fn on_remote_hurt_delta(
         &mut self,

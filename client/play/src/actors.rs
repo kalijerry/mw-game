@@ -108,36 +108,12 @@ impl ActorsState {
         Some(rec)
     }
 
-    pub(crate) fn kill_actor(&mut self, id: u64) -> Option<ActorRecord> {
-        let rec = self.record(id)?;
-        let kind_name = self.kind_name(rec.kind).map(str::to_owned);
-        let spec = self.spec(rec.kind);
-        if let (Some(kind_name), Some(spec)) = (kind_name, spec) {
-            let seen = crate::combat_motion::death::render_instance(&rec, kind_name, &spec);
-            self.motions.mark_dying(id, seen, std::time::Instant::now());
-        }
-        self.apply(Op::Despawn { id }).ok()?;
-        Some(rec)
-    }
-
     pub(crate) fn set_actor_pose(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
         let events = self.apply(Op::SetPose { id, pose }).ok()?;
         events
             .iter()
             .any(|e| matches!(e, ActorEvent::Moved { .. }))
             .then_some(ActorDelta::Moved { id, pose })
-    }
-
-    /// 按固定步长走的生物用这个：台账立刻到位，画面在到下一步之前慢慢跟上。
-    pub(crate) fn glide_actor(&mut self, id: u64, pose: ActorPose) -> Option<ActorDelta> {
-        let from = self.record(id)?.pose;
-        let delta = self.set_actor_pose(id, pose)?;
-        self.glides.start(id, from, pose, self.domain.clock_ms());
-        Some(delta)
-    }
-
-    pub(crate) fn set_actor_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
-        self.apply(Op::SetNextTurn { id, next_turn_ms }).is_ok()
     }
 
     fn track_lifecycle(&mut self, deltas: &[ActorDelta]) {

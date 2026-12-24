@@ -63,8 +63,9 @@ impl VoxelGame {
         self.drop_stowed();
         self.drop_spilled();
     }
+}
 
-    /// 倒出一个口袋。背包装不下的附加数据物品留在口袋里，以后再给。
+impl VoxelGame {
     pub(in super::super) fn spill(
         &mut self,
         at: BlockPos,

@@ -1,7 +1,7 @@
 //! 玩家挖放：先尽量变成动作请求，由 `base:actions` 钩子经 `mw-actions` 提交；
 //! 基础接线表达不了的情形仍走原来的直接写路径（见 `actions` 模块说明）。
 
-use crate::actions::{Action, ActionResult, Req, Tag, ACTIONS_ID};
+use crate::actions::{Action, ActionResult, ACTIONS_ID};
 use crate::game::VoxelGame;
 use mw_player::CellVec;
 
@@ -19,15 +19,8 @@ pub(crate) fn face_of(n: CellVec) -> Option<u8> {
 }
 
 impl VoxelGame {
-    /// 把一条请求放进队列，下一步由 `base:actions` 钩子按到达序执行。结果见 [`Self::take_action_results`]。
-    pub fn queue_action(&mut self, action: Action) {
-        if let Some(state) = self.dim.simulation.edit(ACTIONS_ID) {
-            state.actions.pending.push(Req {
-                action,
-                tag: Tag::External,
-            });
-        }
-    }
+    /// 联机局不在本机排队动作：请求由服务端裁决，这里不入队。结果见 [`Self::take_action_results`]。
+    pub fn queue_action(&mut self, _action: Action) {}
 
     /// 取走已执行的外部请求的结果，按执行序。
     pub fn take_action_results(&mut self) -> Vec<ActionResult> {

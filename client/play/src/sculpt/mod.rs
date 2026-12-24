@@ -152,17 +152,6 @@ impl VoxelGame {
         Some(([r.min.x, r.min.y, r.min.z], [r.max.x, r.max.y, r.max.z]))
     }
 
-    /// 执行一条体素雕刻请求，返回本地化的提示或错误消息。
-    pub fn run_sculpt(&mut self, req: SculptRequest) -> Result<String, String> {
-        if self.remote_edits.is_some() {
-            return Err(tr("play.sculpt.remote_unsupported"));
-        }
-        if !self.sculpt_allowed {
-            return Err(tr("play.sculpt.denied"));
-        }
-        self.run_sculpt_inner(req)
-    }
-
     pub(crate) fn sculpt_player_cell(&self) -> BlockPos {
         let p = self.player.body.pos;
         BlockPos::new(

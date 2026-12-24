@@ -8,25 +8,6 @@ impl VoxelGame {
         self.actor_instances(1.0).into_iter().find(|a| a.id == id)
     }
 
-    /// 记录受击表现（不创建死亡残影；死亡残影须经 `mark_dying` 明确标记）。
-    pub(crate) fn hit_feedback_with_flag(
-        &mut self,
-        id: u64,
-        seen: Option<ActorRenderInstance>,
-        trigger_hurt: bool,
-    ) {
-        let now = Instant::now();
-        let pos = seen.as_ref().map(|a| a.pos);
-        if trigger_hurt {
-            self.dim.actors.motions.record_hurt(id, pos, false, now);
-        }
-    }
-
-    /// 生物 `id` 挨了打（仅红闪与火花）。
-    pub(crate) fn hit_feedback(&mut self, id: u64, seen: Option<ActorRenderInstance>) {
-        self.hit_feedback_with_flag(id, seen, true);
-    }
-
     /// 联机本地近战命中预测：立刻变红并记录待抵扣次数（不创建死亡残影）。
     pub(crate) fn predict_hurt_actor(&mut self, id: u64) {
         let now = Instant::now();
@@ -50,11 +31,6 @@ impl VoxelGame {
     /// 取走自上次以来产生的全部生物受击表现事件（供命中火花等消费）。
     pub fn drain_hurt_events(&mut self) -> Vec<ActorHurtEvent> {
         self.dim.actors.motions.hurt_events.drain(..).collect()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn actor_is_flashing(&self, id: u64) -> bool {
-        self.actor_hurt(id) > 0.0
     }
 
     /// 出手前扑的幅度。

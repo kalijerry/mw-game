@@ -1,45 +1,28 @@
-//! 农耕玩法包的单机适配器：耕地开垦、种植、收割与存档。
-//! 成长、土壤和存档规则全部在 `mw-mod-farm`；这里只持有世界侧的读数与方块同步。
+//! 农耕玩法包的准星读模型：注册方块与物品，准星看着作物或野生植物时给出只读说明。
+//! 成长、土壤与存档规则在 `mw-mod-farm`，联机局由服务端裁决。
 
-use super::farm_hive::scoop;
-use super::farm_probe::probe;
 use crate::look_extra::LookLine;
 use crate::pack::GameplayPack;
-use crate::pack_ctx::{InteractionOutcome, PackContext};
-use crate::packs::farm_data::{FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN};
-use crate::packs::farm_ops::{
-    crop_stage_of, format_look, grow_with_wand, harvest_cell, refresh_cell, step_frame,
-};
-use crate::packs::farm_plants::{
-    handle_feed_sapling, handle_feed_wild, handle_plant_sapling, handle_plant_wild, look_plant,
-    on_break_plant,
-};
-use crate::packs::farm_wild::{dig, gather, wild_hint};
+use crate::packs::farm_data::FARMLAND_BLOCK;
+use crate::packs::farm_ops::{crop_stage_of, format_look};
+use crate::packs::farm_plants::look_plant;
+use crate::packs::farm_wild::wild_hint;
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_farm::host::{
-    broken_yield, crop_of_block, dig_kind, seed_traits, use_kind, FarmHost, UseKind, CROP_STICK,
-    CROP_STICK_BLOCK, TRAITS_KEY,
-};
-use mw_player::CellVec;
-use mw_runtime::local::Interval;
-use mw_runtime::StateStore;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent, AIR};
+use mw_mod_farm::host::{FarmHost, CROP_STICK_BLOCK};
+use mw_world::{BlockPos, Registry, World};
 
-#[cfg(test)]
-pub(crate) use mw_mod_farm::host::empty_farm;
-mod registered_ops;
 pub use registered_ops::farm_pack;
 use registered_ops::registered;
+mod registered_ops;
 
-/// 可选农耕玩法包：以 `mw-mod-farm` 为唯一状态持有者，并同步作物的阶段方块。
-/// 规则在 `mw-farm-host`，这里只把它们落到单机世界、背包与掉落上。
+/// 可选农耕玩法包：以 `mw-mod-farm` 为唯一状态持有者。
 pub struct FarmPack {
     host: FarmHost,
 }
 
 impl GameplayPack for FarmPack {
     fn id(&self) -> &'static str {
-        FARM_PACK_ID
+        mw_mod_farm::host::FARM_PACK_ID
     }
 
     fn manifest(&self) -> Option<mw_runtime::PackManifest> {
@@ -52,194 +35,6 @@ impl GameplayPack for FarmPack {
 
     fn register_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
         registered().append_items(catalog)
-    }
-
-    fn load(&mut self, _now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
-        let bytes = store
-            .read_state(FARM_PLOTS_DOMAIN)
-            .map_err(|e| e.to_string())?;
-        self.host.load(bytes.as_deref())
-    }
-
-    fn save(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        match store.write_state(FARM_PLOTS_DOMAIN, &self.host.save()) {
-            Ok(()) => Vec::new(),
-            Err(e) => vec![format!("{FARM_PLOTS_DOMAIN}：{e}")],
-        }
-    }
-
-    fn step_ctx(
-        &mut self,
-        ctx: &mut PackContext<'_>,
-        events: &[WorldEvent],
-        time: Interval,
-    ) -> bool {
-        for &([x, y, z], seed) in ctx.planted {
-            self.host.adopt(BlockPos::new(x, y, z), seed, ctx.now_ms);
-        }
-        step_frame(&mut self.host, ctx, events, time)
-    }
-
-    fn on_use_block(
-        &mut self,
-        pos: BlockPos,
-        _normal: CellVec,
-        ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        let Some(name) = ctx
-            .world
-            .block(pos)
-            .and_then(|b| ctx.registry.def(b).map(|d| d.name.clone()))
-        else {
-            return InteractionOutcome::Ignored;
-        };
-        match use_kind(&name, ctx.held_key()) {
-            Some(UseKind::Till) => {
-                let Some(farmland) = ctx.registry.lookup(FARMLAND_BLOCK) else {
-                    return InteractionOutcome::Ignored;
-                };
-                if !ctx.commit_block(pos, farmland) {
-                    return InteractionOutcome::Ignored;
-                }
-                self.host.till(pos, ctx.now_ms);
-                InteractionOutcome::Consumed
-            }
-            Some(UseKind::Plant(crop)) => {
-                let above = pos.offset([0, 1, 0]);
-                // 扣掉种子前先读它带的性状。
-                let data = ctx.held_item().and_then(|s| ctx.items.entry(s, TRAITS_KEY));
-                let traits = seed_traits(data.as_deref());
-                if ctx.world.block(above) != Some(AIR)
-                    || !ctx.world.may_edit(above)
-                    || !ctx.consume_held(1)
-                {
-                    return InteractionOutcome::Ignored;
-                }
-                if let Some(s1) = ctx.registry.lookup(crop.blocks[0]) {
-                    ctx.commit_block(above, s1);
-                }
-                self.host.plant_traited(pos, crop, traits, ctx.now_ms);
-                refresh_cell(&mut self.host, ctx, pos);
-                InteractionOutcome::Consumed
-            }
-            Some(UseKind::PlaceStick) => {
-                let above = pos.offset([0, 1, 0]);
-                let Some(stick) = ctx.registry.lookup(CROP_STICK_BLOCK) else {
-                    return InteractionOutcome::Ignored;
-                };
-                if ctx.world.block(above) != Some(AIR)
-                    || !ctx.world.may_edit(above)
-                    || !ctx.consume_held(1)
-                {
-                    return InteractionOutcome::Ignored;
-                }
-                ctx.commit_block(above, stick);
-                self.host.place_stick(pos, ctx.now_ms);
-                refresh_cell(&mut self.host, ctx, pos);
-                InteractionOutcome::Consumed
-            }
-            Some(UseKind::Gather(kind)) => gather(&mut self.host, kind, pos, ctx),
-            Some(UseKind::Dig(kind)) => dig(&mut self.host, kind, pos, ctx),
-            Some(UseKind::Harvest) => {
-                let farm_pos = pos.offset([0, -1, 0]);
-                if self.host.cell(farm_pos).is_some_and(|c| c.state.is_some())
-                    && harvest_cell(&mut self.host, ctx, farm_pos)
-                {
-                    return InteractionOutcome::Consumed;
-                }
-                InteractionOutcome::Ignored
-            }
-            Some(UseKind::PlantSapling(sapling)) => {
-                handle_plant_sapling(&mut self.host, pos, sapling, ctx)
-            }
-            Some(UseKind::PlantWild(kind)) => handle_plant_wild(&mut self.host, kind, pos, ctx),
-            Some(UseKind::Feed) => {
-                let farm_pos = match crop_stage_of(&name) {
-                    Some(_) => pos.offset([0, -1, 0]),
-                    None => pos,
-                };
-                refresh_cell(&mut self.host, ctx, farm_pos);
-                let (used, _) = self.host.feed_seeded(farm_pos, ctx.now_ms, ctx.seed);
-                if !used {
-                    return InteractionOutcome::Ignored;
-                }
-                ctx.consume_held(1);
-                refresh_cell(&mut self.host, ctx, farm_pos);
-                InteractionOutcome::Consumed
-            }
-            Some(UseKind::Water) => {
-                let farm_pos = match crop_stage_of(&name) {
-                    Some(_) => pos.offset([0, -1, 0]),
-                    None => pos,
-                };
-                refresh_cell(&mut self.host, ctx, farm_pos);
-                if !self.host.water_around(farm_pos, ctx.now_ms) {
-                    return InteractionOutcome::Ignored;
-                }
-                refresh_cell(&mut self.host, ctx, farm_pos);
-                InteractionOutcome::Consumed
-            }
-            Some(UseKind::Probe) => {
-                let down = i32::from(crop_stage_of(&name).is_some());
-                probe(&mut self.host, pos.offset([0, -down, 0]), ctx)
-            }
-            Some(UseKind::Scoop) => scoop(&mut self.host, pos, ctx),
-            Some(UseKind::FeedSapling) => handle_feed_sapling(&mut self.host, pos, ctx),
-            Some(UseKind::FeedWild) => handle_feed_wild(&mut self.host, pos, ctx),
-            None => grow_with_wand(&mut self.host, pos, &name, ctx),
-        }
-    }
-
-    fn on_break_block(
-        &mut self,
-        pos: BlockPos,
-        block: BlockId,
-        ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        let Some(name) = ctx.registry.def(block).map(|d| d.name.clone()) else {
-            return InteractionOutcome::Ignored;
-        };
-        if let Some((crop, stage)) = crop_of_block(&name) {
-            let drops = self.host.break_crop(pos, stage, ctx.now_ms);
-            let _ = ctx.drop_by_key(pos, crop.produce, drops.produce);
-            let _ = ctx.drop_by_key(pos, crop.seed, drops.seeds);
-            return InteractionOutcome::Consumed;
-        }
-        if dig_kind(&name).is_some() {
-            // 不用移栽铲就只是打掉，结着的东西照样掉。
-            self.host.remove_wild(pos);
-            if let Some((item, n)) = broken_yield(&name) {
-                let _ = ctx.drop_by_key(pos, item, n);
-            }
-            return InteractionOutcome::Consumed;
-        }
-        if name == CROP_STICK_BLOCK {
-            self.host.remove_stick(pos.offset([0, -1, 0]), ctx.now_ms);
-            let _ = ctx.drop_by_key(pos, CROP_STICK, 1);
-            return InteractionOutcome::Consumed;
-        }
-        if name == FARMLAND_BLOCK {
-            if let Some(had_plant) = self.host.break_farmland(pos, ctx.now_ms) {
-                let above = pos.offset([0, 1, 0]);
-                let crop = ctx
-                    .world
-                    .block(above)
-                    .and_then(|id| ctx.registry.def(id))
-                    .and_then(|def| crop_of_block(&def.name));
-                let is_stick = ctx.world.block(above) == ctx.registry.lookup(CROP_STICK_BLOCK);
-                if is_stick {
-                    ctx.commit_block(above, AIR);
-                    let _ = ctx.drop_by_key(above, CROP_STICK, 1);
-                }
-                if let Some((crop, _)) = crop.filter(|_| had_plant) {
-                    ctx.commit_block(above, AIR);
-                    let _ = ctx.drop_by_key(above, crop.seed, 1);
-                }
-            }
-            let _ = ctx.drop_by_key(pos, "dirt", 1);
-            return InteractionOutcome::Consumed;
-        }
-        on_break_plant(&mut self.host, pos, &name)
     }
 
     fn look_block(

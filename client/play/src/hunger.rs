@@ -146,17 +146,6 @@ impl VoxelGame {
             variety: true,
         })
     }
-
-    /// 原有两列文本可读，额外记录营养、进食历史及不足衰减周期的余量。
-    pub fn hunger_text(&self) -> String {
-        self.life.dom.player_diet().text()
-    }
-    /// 损坏的饮食存档不得部分覆盖本局数据。
-    pub fn restore_hunger(&mut self, text: &str) {
-        if self.life.dom.restore_diet(text) {
-            self.life.hunger.reset_eating();
-        }
-    }
 }
 
 #[cfg(test)]

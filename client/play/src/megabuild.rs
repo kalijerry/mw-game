@@ -124,15 +124,6 @@ impl VoxelGame {
         count
     }
 
-    /// 还没放的格数。
-    pub fn megabuild_remaining(&self) -> usize {
-        self.dim.works.mega.as_ref().map_or(0, |m| {
-            m.queue
-                .status(m.job)
-                .map_or(0, |s| s.total.saturating_sub(s.done))
-        })
-    }
-
     /// 每帧铺一批。
     pub fn megabuild_tick(&mut self) -> Option<MegaNotice> {
         let mut mega = self.dim.works.mega.take()?;

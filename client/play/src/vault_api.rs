@@ -21,7 +21,6 @@ impl VoxelGame {
             base: &mut p.base,
             world: self.dim.streamer.world(),
             registry: &*self.registry,
-            at_ms: 0,
         };
         let near = vault.external_boxes(term, &mut boxes);
         let extra = box_stock(&mut boxes, &near, &items);
@@ -64,7 +63,6 @@ impl VoxelGame {
             base: &mut p.base,
             world: self.dim.streamer.world(),
             registry: &*self.registry,
-            at_ms: 0,
         };
         let near = vault.external_boxes(term, &mut boxes);
         let boxed = box_put(&mut boxes, &near, key, n - stored, &items);
@@ -100,7 +98,6 @@ impl VoxelGame {
             base: &mut p.base,
             world: self.dim.streamer.world(),
             registry: &*self.registry,
-            at_ms: 0,
         };
         let near = vault.external_boxes(term, &mut boxes);
         let boxed = box_take(&mut boxes, &near, key, want - got, &items);
@@ -163,31 +160,6 @@ impl VoxelGame {
         Some(lines)
     }
 
-    /// 能下单做的物品打上记号；网络里还没有的排在最后，数量记 0。
-    fn add_craftables(&mut self, term: BlockPos, search: &str, lines: &mut Vec<VaultLine>) {
-        let needle = search.to_lowercase();
-        for key in self.order_craftables(term) {
-            if let Some(l) = lines.iter_mut().find(|l| !l.fluid && l.key == key) {
-                l.craftable = true;
-                continue;
-            }
-            if key as usize >= self.items().len() {
-                continue;
-            }
-            let def = self.items().get(mw_items::ItemId(key));
-            let name = crate::i18n::item_def_name(def);
-            if name.to_lowercase().contains(&needle) || def.key.contains(&needle) {
-                lines.push(VaultLine {
-                    key,
-                    fluid: false,
-                    name,
-                    count: 0,
-                    craftable: true,
-                });
-            }
-        }
-    }
-
     /// 取出物品，返回实际取出的件数。网络不在线或没有时为 0。
     pub fn vault_take_item(&mut self, term: BlockPos, key: Key, n: u32) -> u32 {
         match self.vault_take(term, Medium::Item, key, u64::from(n), u64::from(n)) {
@@ -230,6 +202,32 @@ impl VoxelGame {
                 0
             }
             _ => 0,
+        }
+    }
+}
+
+impl VoxelGame {
+    fn add_craftables(&mut self, term: BlockPos, search: &str, lines: &mut Vec<VaultLine>) {
+        let needle = search.to_lowercase();
+        for key in self.order_craftables(term) {
+            if let Some(l) = lines.iter_mut().find(|l| !l.fluid && l.key == key) {
+                l.craftable = true;
+                continue;
+            }
+            if key as usize >= self.items().len() {
+                continue;
+            }
+            let def = self.items().get(mw_items::ItemId(key));
+            let name = crate::i18n::item_def_name(def);
+            if name.to_lowercase().contains(&needle) || def.key.contains(&needle) {
+                lines.push(VaultLine {
+                    key,
+                    fluid: false,
+                    name,
+                    count: 0,
+                    craftable: true,
+                });
+            }
         }
     }
 }

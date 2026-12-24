@@ -1,4 +1,4 @@
-//! 从 `farm` 拆出：`registered`、`farm_pack`、`default_farm_pack` 等。
+//! 从 `farm` 拆出：共享注册表里的内容声明与默认实例构造。
 
 use super::*;
 
@@ -19,7 +19,7 @@ impl Default for FarmPack {
 }
 
 impl FarmPack {
-    /// 创建空的农耕玩法包，加载内置小麦品种表。
+    /// 创建空的农耕玩法包。
     pub fn new() -> Self {
         Self {
             host: FarmHost::new(),

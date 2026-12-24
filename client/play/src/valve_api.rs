@@ -6,17 +6,6 @@ use crate::game::VoxelGame;
 use mw_world::BlockPos;
 
 impl VoxelGame {
-    /// 池式大堆芯在不在合格的反应堆厂房里（不在就只能开到四分之一）；不是大堆芯为 `None`。
-    pub fn reactor_shelter(&mut self, p: BlockPos) -> Option<bool> {
-        self.dim
-            .simulation
-            .edit(mw_mod_machine::MACHINE_ID)?
-            .factory
-            .as_ref()?
-            .powerplants
-            .shelter(p)
-    }
-
     /// 汽轮机进汽阀的有效值、默认值与上限（毫升/秒）；没装叶轮、小堆芯或不是汽轮机为 `None`。
     pub fn turbine_valve(&mut self, p: BlockPos) -> Option<(u64, u64, u64)> {
         self.dim

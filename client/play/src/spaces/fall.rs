@@ -18,7 +18,7 @@ use mw_scene::voxel::SpaceId;
 use mw_space::Placed;
 use mw_space_fall::{ExitedBody, FallingBody, SpaceFall};
 use mw_space_store::{Space, SpaceKey, Spaces};
-use mw_world::{BlockId, BlockPos, Registry, AIR};
+use mw_world::{BlockPos, Registry};
 use std::collections::BTreeMap;
 
 /// 参考系状态签名：用于检测停转真空环启转、载具加速突变或维度重力切换，自动唤醒休眠方块。
@@ -105,31 +105,6 @@ impl SpaceHost {
 }
 
 impl VoxelGame {
-    /// 修改指定附着空间中的一格方块，并通知空间重力方块物理（载具同步重算质量与外形）。
-    pub fn set_space_block(
-        &mut self,
-        key: SpaceKey,
-        at: BlockPos,
-        block: BlockId,
-    ) -> Option<BlockId> {
-        let old = self.dim.spaces.spaces.get_mut(key)?.set(at, block)?;
-        if old != block {
-            if !self.reweigh(key, at, old, None) {
-                return None;
-            }
-            self.dim.spaces.notify_fall_cell(key, at);
-            if block == AIR {
-                self.dim.spaces.notify_fall_cell(key, at.offset([0, 1, 0]));
-            }
-        }
-        Some(old)
-    }
-
-    /// 显式通知指定附着空间的重力方块物理重查某格及邻域。
-    pub fn notify_space_changed(&mut self, key: SpaceKey, at: BlockPos) {
-        self.dim.spaces.notify_fall_cell(key, at);
-    }
-
     /// 查询指定附着空间当前活动中的重力下落体快照（按编号升序，单机与联机均可用）。
     #[must_use]
     pub fn space_falling_bodies(&self, key: SpaceKey) -> Vec<FallingBody> {

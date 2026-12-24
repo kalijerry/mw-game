@@ -1,11 +1,9 @@
-//! 畜牧玩法包的常量与物品/配方声明来自 `mw-mod-husbandry` 的共享宿主，
-//! 这里只保留单机独有的生物登记形式与显示名。
+//! 畜牧玩法包的常量与生物登记形式。物品与配方声明来自 `mw-mod-husbandry` 的共享宿主。
 
 use crate::pack::ActorTypeReg;
-pub(crate) use mw_mod_husbandry::host::LEGACY_PENS_DOMAIN;
 pub use mw_mod_husbandry::host::{
-    ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FLEECE_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND, FODDER_ITEM, HUSBANDRY_PACK_ID,
+    PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 
 /// 缺专门造型时各物种借用的贴图方块，按登记顺序轮着取。

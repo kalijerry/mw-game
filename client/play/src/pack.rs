@@ -1,12 +1,9 @@
 //! 玩法包扩展入口：允许宿主在纯沙盒之上装配空包或自定义包，并在运行期卸载。
 
 use crate::look_extra::LookLine;
-use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_player::CellVec;
-use mw_runtime::local::Interval;
-use mw_runtime::{ActorSpec, Stage, StateStore};
-use mw_world::{BlockId, BlockPos, Registry, World, WorldEvent};
+use mw_runtime::ActorSpec;
+use mw_world::{BlockPos, Registry, World};
 mod enabled_ids;
 
 /// 自定义玩法包模块在本地调度中的标识。
@@ -24,6 +21,8 @@ pub struct ActorTypeReg {
 }
 
 /// 宿主可挂载到 [`crate::VoxelGame`] 的通用玩法包接口。所有钩子默认无副作用。
+///
+/// 联机局只用到注册与读模型：登记方块、物品与生物种类，声明物理，以及准星与生物的只读信息。
 pub trait GameplayPack: Send + 'static {
     /// 包的稳定唯一标识，用于卸载与日志区分。
     fn id(&self) -> &'static str;
@@ -51,79 +50,6 @@ pub trait GameplayPack: Send + 'static {
     /// 可选：声明本包新增的物理材质、方块材质绑定与配对覆盖。
     fn physics(&self) -> mw_packs::PackPhysics {
         mw_packs::PackPhysics::default()
-    }
-
-    /// 读档或时钟对齐时恢复本包自有域。
-    fn load(&mut self, _now_ms: u64, _store: &mut dyn StateStore) -> Result<(), String> {
-        Ok(())
-    }
-
-    /// 在指定调度阶段推进一帧，返回是否使状态视图失效。
-    fn step(
-        &mut self,
-        _stage: Stage,
-        _world: &mut World,
-        _events: &[WorldEvent],
-        _time: Interval,
-    ) -> bool {
-        false
-    }
-
-    /// 使用宿主上下文推进一帧，可读写生物台账、掉落、提示与玩家伤害队列。
-    fn step_ctx(
-        &mut self,
-        _ctx: &mut PackContext<'_>,
-        _events: &[WorldEvent],
-        _time: Interval,
-    ) -> bool {
-        false
-    }
-
-    /// 收到其他包经 [`PackContext::emit`] 发出的通知；默认忽略。
-    fn on_event(&mut self, _event: &PackEvent, _ctx: &mut PackContext<'_>) {}
-
-    /// 玩家右键使用方块时的回退钩子。
-    fn on_use_block(
-        &mut self,
-        _pos: BlockPos,
-        _normal: CellVec,
-        _ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        InteractionOutcome::Ignored
-    }
-
-    /// 玩家破坏方块后的回退钩子；返回已处理时跳过默认方块掉落。
-    fn on_break_block(
-        &mut self,
-        _pos: BlockPos,
-        _block: BlockId,
-        _ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        InteractionOutcome::Ignored
-    }
-
-    /// 玩家左键命中生物（且生物比方块更近）时的钩子。
-    fn on_attack_actor(
-        &mut self,
-        _actor_id: u64,
-        _ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        InteractionOutcome::Ignored
-    }
-
-    /// 玩家用弓弩出手；返回已处理表示射出去了。
-    #[cfg(feature = "combat")]
-    fn on_shoot(
-        &mut self,
-        _shot: &crate::bow::ShotRequest,
-        _ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        InteractionOutcome::Ignored
-    }
-
-    /// 玩家右键命中生物（且生物比方块更近）时的钩子。
-    fn on_use_actor(&mut self, _actor_id: u64, _ctx: &mut PackContext<'_>) -> InteractionOutcome {
-        InteractionOutcome::Ignored
     }
 
     /// 准星看着方块时的只读附加信息行。
@@ -154,10 +80,6 @@ pub trait GameplayPack: Send + 'static {
         _k: &str,
     ) -> Option<crate::combat_hud::EliteTargetView> {
         None
-    }
-    /// 存档时写入本包自有域，返回失败的域和原因。
-    fn save(&mut self, _store: &mut dyn StateStore) -> Vec<String> {
-        Vec::new()
     }
 }
 

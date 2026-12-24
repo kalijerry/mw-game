@@ -4,7 +4,9 @@
 //! 伤害、击杀与掉落都以服务端回来的生物与掉落同步为准。
 
 use super::RemoteCmd;
-use crate::pack_dispatch::MELEE_COOLDOWN_MS;
+
+/// 近战两次挥击的冷却（毫秒）。
+pub(crate) const MELEE_COOLDOWN_MS: u64 = 400;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 

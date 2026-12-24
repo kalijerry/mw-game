@@ -6,12 +6,11 @@
 use crate::game::VoxelGame;
 use glam::{DVec3, Vec3};
 use motion::{advance, Motion, Rails};
-use mw_player::CellVec;
 use mw_player::{FrameInput, WorldView};
 use mw_runtime::{ActorPose, ActorSpec, Residency};
 use mw_transport::{
-    flip_yaw, item_of, Boat, Cart, Mount, Wagon, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM,
-    CART_HALF_WIDTH_MM, CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
+    flip_yaw, item_of, Boat, Mount, Wagon, BOAT_HALF_WIDTH_MM, BOAT_HEIGHT_MM, CART_HALF_WIDTH_MM,
+    CART_HEIGHT_MM, MOUNT_HALF_WIDTH_MM, MOUNT_HEIGHT_MM,
 };
 use mw_world::Coord;
 use std::collections::BTreeMap;
@@ -83,31 +82,6 @@ impl VoxelGame {
     /// 正在乘坐的载具实体编号。
     pub fn riding(&self) -> Option<u64> {
         self.vehicles.riding
-    }
-
-    /// 在 `feet` 放一条船（`yaw` 按玩家朝向），返回实体编号。联机时返回 `None`。
-    pub fn spawn_boat(&mut self, feet: impl Into<DVec3>, yaw: f32) -> Option<u64> {
-        self.spawn_vehicle(BOAT_KIND, Motion::Boat(Boat::new(feet, yaw)))
-    }
-
-    /// 在 `cell` 这段铁轨上放一辆矿车；那里不是铁轨或在联机时返回 `None`。
-    pub fn spawn_cart(&mut self, cell: CellVec, yaw: f32) -> Option<u64> {
-        let at = cell.as_dvec3() + DVec3::new(0.5, f64::from(mw_transport::RAIL_TOP), 0.5);
-        let cart = Cart::at(&Rails(self), at, yaw)?;
-        self.spawn_vehicle(CART_KIND, Motion::Cart(Wagon::Railed(cart)))
-    }
-
-    /// 在 `feet` 放一只上好鞍的坐骑（`yaw` 按玩家朝向）。联机时返回 `None`。
-    pub fn spawn_mount(&mut self, feet: impl Into<DVec3>, yaw: f32) -> Option<u64> {
-        self.spawn_vehicle(MOUNT_KIND, Motion::Mount(Mount::new(feet, yaw)))
-    }
-
-    fn spawn_vehicle(&mut self, kind: &str, m: Motion) -> Option<u64> {
-        let id = self.spawn_actor_kind(kind, pose(&m).pos_mm, None)?;
-        self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
-        self.dim.actors.set_actor_pose(id, pose(&m));
-        self.vehicles.motions.insert(id, m);
-        Some(id)
     }
 
     /// 坐上 `id` 号载具。

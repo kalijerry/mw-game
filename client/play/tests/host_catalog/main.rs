@@ -127,7 +127,6 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
             plan.get("combat").unwrap().domains,
             mw_mod_combat::MANIFEST.domains
         );
-        assert_eq!(mw_play::COMBAT_STATE_DOMAIN, "combat_state");
     }
     #[cfg(feature = "farm")]
     {
@@ -135,7 +134,6 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
             plan.get("farm").unwrap().domains,
             mw_mod_farm::MANIFEST.domains
         );
-        assert_eq!(mw_play::FARM_PLOTS_DOMAIN, "farm_plots");
     }
     #[cfg(feature = "husbandry")]
     {
@@ -143,7 +141,6 @@ fn manifests_come_from_the_modules_and_disk_domains_keep_their_names() {
             plan.get("husbandry").unwrap().domains,
             mw_mod_husbandry::MANIFEST.domains
         );
-        assert_eq!(mw_play::HUSBANDRY_DOMAIN, "husbandry_state");
     }
 }
 

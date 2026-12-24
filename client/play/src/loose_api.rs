@@ -7,11 +7,6 @@ use mw_items::ItemStack;
 use mw_mod_drops::{DropLocation, ItemDrop, DEFAULT_DIM};
 
 impl VoxelGame {
-    fn throw_origin(&self) -> (DVec3, Vec3) {
-        let cam = self.player().camera();
-        (cam.eye, self.player().look.direction())
-    }
-
     /// 按 Q：丢出手持格的一件，`whole` 为真（Ctrl+Q）丢出整组。返回是否丢出了东西。
     /// 创造模式里手持格不减少，丢出的是凭空多出来的一份。
     /// 掉落物模块停用时返回 `false`，不扣除手持物品。
@@ -42,21 +37,6 @@ impl VoxelGame {
             return false;
         };
         self.throw_stack(stack);
-        true
-    }
-
-    /// 联机的 [`Self::throw_held`]：命令随本帧的使用类命令一起发出。手里空着返回 `false`。
-    fn send_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
-        let Some(held) = s.inv.held() else {
-            return false;
-        };
-        let aim = self.throw_aim();
-        let count = if whole { held.count } else { 1 };
-        self.push_remote_use(crate::RemoteCmd::Throw {
-            from: crate::FROM_HELD,
-            count,
-            aim,
-        });
         true
     }
 
@@ -158,20 +138,6 @@ impl VoxelGame {
         }
     }
 
-    /// 查询掉落物所属的维度、附着空间与参考系标识。
-    pub fn drop_location(&self, id: u64) -> DropLocation {
-        self.dim.simulation.state().base.loose.all().location_of(id)
-    }
-
-    /// 仅迭代属于指定空间/参考系的本地掉落物。
-    pub fn loose_items_in<'a>(
-        &'a self,
-        loc: &'a DropLocation,
-    ) -> impl Iterator<Item = &'a ItemDrop> {
-        let drops = self.dim.simulation.state().base.loose.all();
-        drops.iter().filter(move |d| drops.is_in(d.id, loc))
-    }
-
     /// 世界里全部的掉落物，渲染每帧读一次。
     pub fn loose_items(&self) -> impl Iterator<Item = &ItemDrop> {
         let local = self.dim.simulation.state().base.loose.all().iter();
@@ -180,5 +146,28 @@ impl VoxelGame {
             .iter()
             .flat_map(|s| s.drops.values().map(|(_, _, drop)| drop));
         local.chain(remote)
+    }
+}
+
+impl VoxelGame {
+    fn send_throw_held(&mut self, s: &Survival<'_>, whole: bool) -> bool {
+        let Some(held) = s.inv.held() else {
+            return false;
+        };
+        let aim = self.throw_aim();
+        let count = if whole { held.count } else { 1 };
+        self.push_remote_use(crate::RemoteCmd::Throw {
+            from: crate::FROM_HELD,
+            count,
+            aim,
+        });
+        true
+    }
+}
+
+impl VoxelGame {
+    fn throw_origin(&self) -> (DVec3, Vec3) {
+        let cam = self.player().camera();
+        (cam.eye, self.player().look.direction())
     }
 }

@@ -12,15 +12,12 @@ use mw_items::enchant::{
 };
 use mw_items::enchant_stats::{durability_permille, tool_enchant_state, CombinedArmorEnchant};
 use mw_vitals::DamageSource;
-use mw_world::BlockPos;
 
 /// 挂在 `ActionHost` 上的轻量铭刻运行期状态。
 #[derive(Clone, Debug, Default)]
 pub(crate) struct EnchantRuntime {
     pub tool: ToolRuntimeState,
     pub armor: ArmorRuntimeState,
-    /// 本批次 `settle_xp` 实际发放的天然方块基础历练（防刷，防止 `curse_greed` 绕过）。
-    pub last_natural_xp: std::collections::BTreeMap<BlockPos, u64>,
 }
 
 impl VoxelGame {

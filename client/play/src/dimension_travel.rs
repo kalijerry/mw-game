@@ -72,7 +72,6 @@ pub struct Arrival {
 /// 换维相关的宿主状态：登记表、各维度的上次位置、落点搜索与待移除的网格。
 #[derive(Default)]
 pub(crate) struct Travel {
-    pub registry: DimensionRegistry,
     /// 玩家上次离开各维度时的脚底位置。
     pub last: BTreeMap<DimensionId, [f64; 3]>,
     pub search: Option<Search>,
@@ -93,41 +92,9 @@ pub fn parse_dimension_name(text: &str) -> Result<DimensionId, String> {
 }
 
 impl VoxelGame {
-    /// 登记一个维度定义，供之后 [`Self::travel`] 创建。只是登记，不创建实例。
-    pub fn register_dimension(&mut self, def: DimensionDef) -> Result<(), String> {
-        if self.dims.contains(&def.id) {
-            return Err(format!("维度已存在：{}", def.id.as_str()));
-        }
-        self.dims.travel.registry.register(def)
-    }
-
-    /// 可去的维度：已建的加已登记尚未建的，主维度在前。
-    pub fn known_dimensions(&self) -> Vec<DimensionId> {
-        let mut ids = self.dimension_ids();
-        ids.extend(
-            self.dims
-                .travel
-                .registry
-                .ids()
-                .filter(|id| !self.dims.contains(id))
-                .cloned(),
-        );
-        ids.sort_by_key(|id| (!id.is_main(), id.clone()));
-        ids
-    }
-
     /// 玩家上次离开 `id` 时的脚底位置。
     pub fn last_position(&self, id: &DimensionId) -> Option<DVec3> {
         self.dims.travel.last.get(id).map(|p| DVec3::from(*p))
-    }
-
-    /// 管理员命令 `/dim <名>`：按名换维，没有就先创建。
-    pub fn dim_command(&mut self, name: &str) -> Result<Arrival, String> {
-        let target = parse_dimension_name(name)?;
-        self.travel(DimensionTransfer {
-            target,
-            landing: Landing::Remembered,
-        })
     }
 
     /// 玩家换到 `t.target`，必要时先按登记或默认定义创建。失败时玩家留在原维度。

@@ -1,14 +1,10 @@
-//! 界面可读目录和本地模拟的边界。远程局不建立 LocalWorld、阶段调度或可写命令表。
+//! 界面可读目录与联机局玩法状态的边界。远程局不建立本地模拟（LocalWorld）、阶段调度或可写命令表，状态由服务端同步。
 use crate::{base_state::BaseState, pack::PackConfig, production::PlayState};
-use mw_runtime::{local::LocalWorld, CommandError, RawCmd, Receipt};
 use mw_world::Registry;
 
-pub(crate) enum Host {
-    // 本地模拟已改走远程局，构造路径已移除；本地分支的读写方法暂留，后续一并删。
-    #[allow(dead_code)]
-    Local(Box<LocalWorld<PlayState>>),
-    Remote(Box<PlayState>),
-}
+/// 远程局的玩法状态容器：只放目录和可读状态，本机不推进。
+pub(crate) struct Host(Box<PlayState>);
+
 impl Host {
     pub(crate) fn remote(registry: &Registry, config: PackConfig) -> Result<Self, String> {
         let (items, recipes) = crate::registry_setup::build_remote_catalog(
@@ -17,80 +13,53 @@ impl Host {
             &config.packs,
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
-        Ok(Self::Remote(Box::new(PlayState {
+        Ok(Self(Box::new(PlayState {
             base: BaseState::open(registry, items, recipes),
             actions: Default::default(),
             #[cfg(feature = "factory")]
             factory: None,
-            #[cfg(feature = "factory")]
-            beat: Default::default(),
             settled: Default::default(),
             #[cfg(feature = "vault")]
             vault: None,
             packs: config.packs,
-            unreadable: Default::default(),
             #[cfg(feature = "factory")]
             models: crate::plates::Models::open_remote(registry),
         })))
     }
-    fn local(&self) -> Option<&LocalWorld<PlayState>> {
-        match self {
-            Self::Local(local) => Some(local),
-            Self::Remote(_) => None,
-        }
-    }
-    fn local_mut(&mut self) -> Option<&mut LocalWorld<PlayState>> {
-        match self {
-            Self::Local(local) => Some(local),
-            Self::Remote(_) => None,
-        }
-    }
     pub fn state(&self) -> &PlayState {
-        match self {
-            Self::Local(local) => local.state(),
-            Self::Remote(catalog) => catalog,
-        }
+        &self.0
     }
-    /// 远程局的整体模型登记表；单机和没有整板外观的注册表没有。
+    /// 测试用：直接取远程局的玩法状态。
+    #[cfg(test)]
+    pub(crate) fn state_mut(&mut self) -> &mut PlayState {
+        &mut self.0
+    }
+    /// 远程局的整体模型登记表；没有整板外观的注册表没有。
     #[cfg(feature = "factory")]
     pub(crate) fn remote_models(&mut self) -> Option<&mut crate::plates::Models> {
-        match self {
-            Self::Remote(state) => state.models.as_mut(),
-            Self::Local(_) => None,
-        }
+        self.0.models.as_mut()
     }
-    pub fn edit(&mut self, id: &str) -> Option<&mut PlayState> {
-        self.local_mut()?.edit(id)
-    }
+    /// 远程局没有本地时钟，恒为 0。
     pub fn now_ms(&self) -> u64 {
-        self.local().map_or(0, LocalWorld::now_ms)
+        0
     }
-    pub fn revision(&self, id: &str) -> Option<u64> {
-        self.local()?.revision(id)
+    /// 远程局没有可写的本地玩法状态，恒为 `None`；调用方按缺省路径处理。
+    pub fn edit(&mut self, _id: &str) -> Option<&mut PlayState> {
+        None
     }
+    /// 远程局不记本地修订号。
+    pub fn revision(&self, _id: &str) -> Option<u64> {
+        None
+    }
+    /// 远程局没有本地模块可列，恒为空。
     pub fn enabled_modules(&self) -> Vec<String> {
-        self.local()
-            .map_or_else(Vec::new, LocalWorld::enabled_modules)
+        Vec::new()
     }
-    pub fn disable(&mut self, id: &str) -> Result<(), String> {
-        self.local_mut()
-            .ok_or("远程局不能停用服务端模块")?
-            .disable(id)
-    }
-    /// 不足一毫秒的时钟余量；远程局没有本地时钟，恒为 0。
+    /// 远程局没有本地时钟余量，恒为 0。
     pub fn remainder_ns(&self) -> u32 {
-        self.local().map_or(0, LocalWorld::remainder_ns)
+        0
     }
-    pub fn set_remainder_ns(&mut self, ns: u32) -> bool {
-        self.local_mut().is_some_and(|w| w.set_remainder_ns(ns))
-    }
-    pub fn submit(&mut self, cmd: RawCmd) -> Result<Receipt, CommandError> {
-        self.local_mut()
-            .ok_or_else(|| CommandError::Rejected("远程局不执行本地命令".into()))?
-            .submit(cmd)
-    }
-    #[cfg(feature = "factory")]
-    pub fn snapshot(&self) -> crate::production_api::ProductionSnapshot {
-        self.state().snapshot(self.now_ms())
+    pub fn set_remainder_ns(&mut self, _ns: u32) -> bool {
+        false
     }
 }

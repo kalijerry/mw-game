@@ -75,29 +75,12 @@ impl TerrainRead for ResonanceSnap {
     }
 }
 
-fn station_of(op: &EnchantOp) -> ArrPos {
-    match op {
-        EnchantOp::Inscribe { table_pos, .. } | EnchantOp::Retune { table_pos } => *table_pos,
-        EnchantOp::Transfer { forge_pos, .. }
-        | EnchantOp::Upgrade { forge_pos, .. }
-        | EnchantOp::Imprint { forge_pos, .. } => *forge_pos,
-        EnchantOp::Cleanse { basin_pos, .. } | EnchantOp::Extract { basin_pos, .. } => *basin_pos,
-    }
-}
-
 impl VoxelGame {
     /// 读取本人当前的历练与铭刻候选池推进序号；联机时是服务端发来的那份。
     pub fn player_progress(&self) -> PlayerProgress {
         match self.remote_enchant() {
             Some(ench) => ench.progress,
             None => self.dim.simulation.state().actions.progress,
-        }
-    }
-
-    /// 发放单机玩家历练点数（饱和加法）。
-    pub fn award_player_xp(&mut self, amount: u64) {
-        if let Some(state) = self.dim.simulation.edit(super::ACTIONS_ID) {
-            state.actions.progress.award_xp(amount);
         }
     }
 
@@ -165,5 +148,15 @@ impl VoxelGame {
             p.actions.progress = core.progress;
         }
         Ok(outcome)
+    }
+}
+
+fn station_of(op: &EnchantOp) -> ArrPos {
+    match op {
+        EnchantOp::Inscribe { table_pos, .. } | EnchantOp::Retune { table_pos } => *table_pos,
+        EnchantOp::Transfer { forge_pos, .. }
+        | EnchantOp::Upgrade { forge_pos, .. }
+        | EnchantOp::Imprint { forge_pos, .. } => *forge_pos,
+        EnchantOp::Cleanse { basin_pos, .. } | EnchantOp::Extract { basin_pos, .. } => *basin_pos,
     }
 }

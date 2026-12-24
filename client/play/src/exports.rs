@@ -4,7 +4,6 @@ pub use crate::actions::{
     encode_aim, Action, ActionResult, ContainerOp, HandoffKind, InvOp, Reject, ACTIONS_ID,
     BREAK_NO_DROP, BREAK_TO_GROUND, FROM_CURSOR, FROM_HELD, LOCAL_PLAYER,
 };
-pub use crate::actor_host::ActorHost;
 pub use crate::actors::{WANDERER_KIND, WANDERER_SPEC, WANDERER_TILE_BLOCK};
 pub use crate::actors_save::{
     decode_actor_names, encode_actor_names, ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN,
@@ -56,9 +55,8 @@ pub use crate::remote_life::{RemoteActor, RemoteDrop};
 pub use crate::sculpt::{RemoteSculpt, SculptBrushRequest, SculptRequest};
 pub use crate::space_hud::{LaunchHudChip, SpaceDockBearing, SpaceHudMode, SpaceHudView};
 pub use crate::spaces::{
-    vehicle_blueprints, ArmorFxCue, ArmorFxKind, ArmorLinkKind, ArmorPlacementPreview,
-    ArmorStripDir, BlueprintKind, BlueprintPartView, BlueprintView, CenterKind, CenterPoint, Craft,
-    Dash, DashAttitude, DashHint, DashTelemetry, DeckPose, FieldRepairKind, FieldRepairPlan,
+    vehicle_blueprints, ArmorFxCue, ArmorFxKind, BlueprintKind, BlueprintPartView, BlueprintView,
+    CenterKind, CenterPoint, Craft, Dash, DashAttitude, DashHint, DashTelemetry, DeckPose,
     FleetEntryView, Gauge, RemoteDecks, RingPlan, RingSpinMode, SpaceBlockAction, SpaceBlockCue,
     Stance, VehicleCenterMarks,
 };

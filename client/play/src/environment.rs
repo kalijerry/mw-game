@@ -87,11 +87,6 @@ impl VoxelGame {
         view
     }
 
-    /// 只读访问当前天气注册表。
-    pub fn weather_registry(&self) -> &WeatherRegistry {
-        &self.env.weather
-    }
-
     /// 按昼夜预设设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
     pub fn set_time_of_day(&mut self, time: TimeOfDay) {
         if self.remote_life.is_some() {
@@ -99,14 +94,6 @@ impl VoxelGame {
         }
         let day_len = self.environment_view().day_length_ms;
         self.env.set_phase(time.phase_ms(day_len));
-    }
-
-    /// 按毫秒相位设置视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
-    pub fn set_time_phase_ms(&mut self, phase_ms: u64) {
-        if self.remote_life.is_some() {
-            return;
-        }
-        self.env.set_phase(phase_ms);
     }
 
     /// 按 24 小时制设置视觉时刻（`0.0..24.0` 回绕）；只改 `solar_offset_ms`，绝不改 `sim_ms`。
@@ -117,16 +104,6 @@ impl VoxelGame {
         let frac = (hours as f64 / 24.0).rem_euclid(1.0);
         let day_len = self.environment_view().day_length_ms as f64;
         self.env.set_phase((frac * day_len).round() as u64);
-    }
-
-    /// 按小时增量拨动视觉时刻；只改 `solar_offset_ms`，绝不改 `sim_ms`。
-    pub fn add_time_hours(&mut self, delta_hours: f32) {
-        if self.remote_life.is_some() {
-            return;
-        }
-        let view = self.environment_view();
-        let current = (view.phase_ms as f64 / view.day_length_ms.max(1) as f64) * 24.0;
-        self.set_time_hours((current + delta_hours as f64) as f32);
     }
 
     /// 冻结或恢复视觉昼夜流逝（权威 `sim_ms` 继续推进）。

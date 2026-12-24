@@ -1,7 +1,7 @@
 //! 联机的载具：放、上、下、收只发命令，由服务端裁决；驾驶在本机算，服务端按乘坐者位置挪动。
 
 use super::{RemoteCmd, Tell};
-use crate::pack_dispatch::MELEE_COOLDOWN_MS;
+use crate::remote::attack::MELEE_COOLDOWN_MS;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput as PlayerOutput};

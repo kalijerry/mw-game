@@ -1,19 +1,13 @@
-//! 畜牧玩法包：饲槽喂养、生物绑定、离区时间戳追赶产出、繁殖出生新生物与存档。
+//! 畜牧玩法包的准星读模型：注册方块、物品与牲畜种类，准星看着饲槽、栅栏或牲畜时给出只读说明。
+//! 喂养、繁殖与产出规则在 `mw-mod-husbandry`，联机局由服务端裁决。
 
-use super::husbandry_graze::Grazing;
 use crate::look_extra::LookLine;
 use crate::pack::{ActorTypeReg, GameplayPack};
-use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
-use crate::packs::husbandry_data::{
-    actor_regs, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, LEGACY_PENS_DOMAIN, TROUGH_BLOCK,
-};
-use crate::packs::husbandry_host::{format_look_actor, format_look_block, CtxHost};
+use crate::packs::husbandry_data::{actor_regs, HUSBANDRY_PACK_ID};
+use crate::packs::husbandry_host::{format_look_actor, format_look_block};
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_husbandry::host::{hunt_drops, HusbandryHost, TroughUse};
-use mw_player::CellVec;
-use mw_runtime::local::Interval;
-use mw_runtime::StateStore;
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, WorldEvent};
+use mw_mod_husbandry::host::HusbandryHost;
+use mw_world::{BlockPos, Registry, World};
 
 /// 畜牧包在共享注册表里的内容声明，与服务端同一份。
 fn registered() -> &'static dyn mw_packs::PackContent {
@@ -25,11 +19,9 @@ pub fn husbandry_pack() -> Box<dyn GameplayPack> {
     Box::new(HusbandryPack::new())
 }
 
-/// 可选畜牧玩法包：玩法状态与规则都在 `mw-mod-husbandry` 的共享宿主，这里只做方块、物品与输入接线。
+/// 可选畜牧玩法包的读模型。联机局的牧场状态不在本机推进，宿主保持为空，时钟停在 0。
 pub struct HusbandryPack {
     host: HusbandryHost,
-    graze: Grazing,
-    last_now_ms: u64,
 }
 
 impl Default for HusbandryPack {
@@ -43,8 +35,6 @@ impl HusbandryPack {
     pub fn new() -> Self {
         Self {
             host: HusbandryHost::new(),
-            graze: Grazing::default(),
-            last_now_ms: 0,
         }
     }
 }
@@ -70,137 +60,6 @@ impl GameplayPack for HusbandryPack {
         actor_regs()
     }
 
-    fn load(&mut self, now_ms: u64, store: &mut dyn StateStore) -> Result<(), String> {
-        let state = store
-            .read_state(HUSBANDRY_DOMAIN)
-            .map_err(|e| e.to_string())?;
-        let legacy = if state.is_none() {
-            store
-                .read_state(LEGACY_PENS_DOMAIN)
-                .map_err(|e| e.to_string())?
-        } else {
-            None
-        };
-        self.host.load(state.as_deref(), legacy.as_deref())?;
-        self.last_now_ms = now_ms;
-        Ok(())
-    }
-
-    fn save(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        if let Err(e) = store.write_state(HUSBANDRY_DOMAIN, &self.host.save()) {
-            return vec![format!("{HUSBANDRY_DOMAIN}：{e}")];
-        }
-        let _ = store.remove_state(LEGACY_PENS_DOMAIN);
-        Vec::new()
-    }
-
-    fn step_ctx(
-        &mut self,
-        ctx: &mut PackContext<'_>,
-        events: &[WorldEvent],
-        time: Interval,
-    ) -> bool {
-        let now = ctx.now_ms;
-        self.last_now_ms = now;
-        self.graze.step(ctx, time);
-        let sim = ctx.sim_range.cloned();
-        self.host
-            .step_in(now, events, time, &mut CtxHost(ctx), sim.as_ref())
-    }
-
-    fn on_use_block(
-        &mut self,
-        pos: BlockPos,
-        _normal: CellVec,
-        ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        let Some(name) = ctx
-            .world
-            .block(pos)
-            .and_then(|b| ctx.registry.def(b).map(|d| d.name.as_str()))
-        else {
-            return InteractionOutcome::Ignored;
-        };
-        if name != TROUGH_BLOCK {
-            return super::husbandry_hive::take_hive(pos, ctx);
-        }
-        let key = [pos.x, pos.y, pos.z];
-        let now = ctx.now_ms;
-        self.last_now_ms = now;
-        let used = if ctx.held_key() == Some(FODDER_ITEM) && ctx.consume_held(1) {
-            self.host.feed(key, now, &mut CtxHost(&mut *ctx))
-        } else {
-            self.host.use_idle(key, now)
-        };
-        match used {
-            TroughUse::Fed => InteractionOutcome::Consumed,
-            TroughUse::Bred => {
-                ctx.notice(crate::i18n::tr("play.husbandry.breed_started"));
-                InteractionOutcome::Consumed
-            }
-            TroughUse::Took(items) => {
-                for (item, n) in items {
-                    let _ = ctx.drop_by_key(pos.offset([0, 1, 0]), &item, n);
-                }
-                InteractionOutcome::Consumed
-            }
-            TroughUse::Idle => InteractionOutcome::Handled,
-        }
-    }
-
-    fn on_attack_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
-        let Some(rec) = ctx.actors.record(actor_id) else {
-            return InteractionOutcome::Ignored;
-        };
-        let drops = ctx
-            .actors
-            .kind_name(rec.kind)
-            .map_or_else(Vec::new, hunt_drops);
-        if drops.is_empty() || self.host.penned(actor_id) {
-            return InteractionOutcome::Ignored;
-        }
-        let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
-        let at = BlockPos::new(x, y, z);
-        let mut dropped = false;
-        for (item, count) in drops {
-            dropped |= ctx.drop_by_key(at, item, count);
-        }
-        if dropped {
-            ctx.actors.remove(actor_id);
-            self.host.on_actor_removed(actor_id);
-            self.graze.scare(rec.pose.pos_mm, ctx.now_ms);
-        }
-        InteractionOutcome::Consumed
-    }
-
-    fn on_event(&mut self, event: &PackEvent, ctx: &mut PackContext<'_>) {
-        // 中箭按打猎处理。
-        if let PackEvent::Shot { actor_id } = *event {
-            self.on_attack_actor(actor_id, ctx);
-        }
-    }
-
-    fn on_use_actor(&mut self, actor_id: u64, ctx: &mut PackContext<'_>) -> InteractionOutcome {
-        self.last_now_ms = ctx.now_ms;
-        super::husbandry_tend::use_actor(&mut self.host, actor_id, ctx)
-    }
-
-    fn on_break_block(
-        &mut self,
-        pos: BlockPos,
-        block: BlockId,
-        ctx: &mut PackContext<'_>,
-    ) -> InteractionOutcome {
-        if ctx.registry.def(block).map(|d| d.name.as_str()) != Some(TROUGH_BLOCK) {
-            return InteractionOutcome::Ignored;
-        }
-        for (item, n) in self.host.break_trough([pos.x, pos.y, pos.z]) {
-            let _ = ctx.drop_by_key(pos, &item, n);
-        }
-        let _ = ctx.drop_by_key(pos, "trough", 1);
-        InteractionOutcome::Consumed
-    }
-
     fn look_block(
         &self,
         pos: BlockPos,
@@ -219,6 +78,6 @@ impl GameplayPack for HusbandryPack {
         _world: &World,
         _items: &ItemRegistry,
     ) -> Vec<LookLine> {
-        format_look_actor(&self.host, actor_id, kind_name, self.last_now_ms)
+        format_look_actor(&self.host, actor_id, kind_name, 0)
     }
 }
