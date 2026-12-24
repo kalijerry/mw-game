@@ -250,6 +250,10 @@ impl Headless {
         if let Some(cells) = game.motion_ask(mw_net::MAX_MOTIONS) {
             self.session.ask_motions(cells);
         }
+        // 同一帧里换格又挖放时，选格要排在前面，不然服务端还按上一格的东西算。
+        if let Some(cmd) = game.remote_select_cmd() {
+            self.command_seen(cmd, None);
+        }
         let (session, pending) = (&self.session, &mut self.pending);
         game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];
@@ -261,8 +265,7 @@ impl Headless {
             self.machine_failed.remove(&pos);
             self.session.query_machine(pos);
         }
-        let mut cmds: Vec<RemoteCmd> = game.remote_select_cmd().into_iter().collect();
-        cmds.extend(game.remote_use_cmds());
+        let mut cmds: Vec<RemoteCmd> = game.remote_use_cmds();
         cmds.extend(game.remote_attack_cmd());
         cmds.extend(game.remote_pickups((dt * 1000.) as u32));
         for cmd in cmds {
