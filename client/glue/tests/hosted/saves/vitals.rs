@@ -1,13 +1,13 @@
 //! 体征按游戏时间推进，和客户端帧率无关；生命与饱腹存盘重开后还在。
-use super::hunger::{catch_up, make_hungry};
+use super::hunger::{bury, catch_up, dig_out, make_hungry};
 use crate::{view, world, World};
 use mw_net_glue::Stepper;
 
-/// 头埋进石头走 4 秒游戏时间，每拍另加 `frames` 帧客户端画面，返回 (生命, 氧气)。
+/// 埋进石头走 4 秒游戏时间，每拍另加 `frames` 帧客户端画面，返回 (生命, 氧气)。
 fn suffocate(frames: usize) -> (u32, u32) {
     let mut w = world(2026);
     let b = &mut w.bench;
-    b.set([0, 1, 0], "base:stone").unwrap();
+    bury(b);
     for _ in 0..80 {
         for _ in 0..frames {
             b.frame(Default::default());
@@ -35,9 +35,9 @@ fn health_and_hunger_survive_a_reopen() {
         _tmp,
     } = world(2026);
     make_hungry(&mut b);
-    b.set([0, 1, 0], "base:stone").unwrap();
+    bury(&mut b);
     b.beats(60).unwrap();
-    b.set([0, 1, 0], "base:air").unwrap();
+    dig_out(&mut b);
     catch_up(&mut b);
     let read = |b: &Stepper| {
         let v = b.game.vitals_view();
