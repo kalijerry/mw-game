@@ -113,7 +113,12 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let both = mv.seal().unwrap();
     assert_eq!(open(&both).unwrap().2[22], 0x0b);
     assert_eq!(PlayerMove::open(&both).unwrap(), mv);
-    for invalid_tag in [0x0f, 0x10] {
+    // 位 4 是挥手。
+    mv.pose.as_mut().unwrap().swinging = true;
+    let swung = mv.seal().unwrap();
+    assert_eq!(open(&swung).unwrap().2[22], 0x1b);
+    assert_eq!(PlayerMove::open(&swung).unwrap(), mv);
+    for invalid_tag in [0x0f, 0x20] {
         let mut bad = body.clone();
         bad[22] = invalid_tag;
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());

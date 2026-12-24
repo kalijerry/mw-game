@@ -13,6 +13,8 @@ use std::{
 };
 
 const LEASE: Duration = Duration::from_millis(3500);
+/// 点一下也要让别人看见：挥手状态至少报这么久，够上报一次。
+const SWING: Duration = Duration::from_millis(400);
 
 #[derive(Default)]
 pub(super) struct Peers {
@@ -20,6 +22,8 @@ pub(super) struct Peers {
     visible: BTreeMap<u64, Track>,
     /// 谁手里拿着什么，物品键带 `base:`。
     held: BTreeMap<u64, String>,
+    /// 本机最近一次挥手持续到什么时候。
+    swing_until: Option<Instant>,
 }
 
 struct Track {
@@ -65,6 +69,11 @@ impl Peers {
         self.forget();
     }
 
+    /// 本机这一帧在挖或打。
+    pub(super) fn swing(&mut self) {
+        self.swing_until = Some(Instant::now() + SWING);
+    }
+
     pub(super) fn send(&mut self, game: &VoxelGame, session: Option<&NetSession>) {
         let Some(session) = session else {
             return;
@@ -90,6 +99,7 @@ impl Peers {
                 false => LiftDir::Down,
             }),
             crouching: player.body.crouching,
+            swinging: self.swing_until.is_some_and(|until| Instant::now() < until),
         }));
     }
 
@@ -172,6 +182,7 @@ impl Peers {
                     held: self.held.get(&id).map(|key| game.held_shape_of(key)),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
+                    acting: t.current.swinging,
                     ..Person::standing(id, feet, yaw)
                 };
                 let label = show.then_some(t.name.as_str());
