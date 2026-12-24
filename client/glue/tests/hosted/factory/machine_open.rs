@@ -2,7 +2,7 @@
 use super::machine_kit::{click, contents, order, place, window, CHOOSE, CONFIGURE, FUEL};
 use crate::{creative, world};
 use mw_play::{CellState, PlanSheet};
-use mw_world::AIR;
+use mw_world::{BlockRegistry, AIR};
 
 /// 手里拿着机器，对着已放下的机器右键：打开窗口，不是再放一个。
 #[test]
@@ -96,7 +96,9 @@ fn an_unfinished_controller_opens_its_missing_list() {
     let at = place(b, [1, 0, -1], "base:kiln_ctrl");
     b.aim([1.5, 0.99, -0.5]);
     assert_eq!(click(b, false), Some(at));
-    let plan = PlanSheet::decode(&contents(b, at)).expect("控制器被跟踪");
+    let data = contents(b, at);
+    let id = |name: &str| b.game.registry().lookup(name);
+    let plan = PlanSheet::decode(&data, id).expect("控制器被跟踪");
     assert!(plan.cells.contains(&(at, CellState::Present)));
     let missing = plan.cells.iter().filter(|c| c.1 != CellState::Present);
     assert_eq!(missing.count(), 16);

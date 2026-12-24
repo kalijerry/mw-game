@@ -1,6 +1,6 @@
 //! 键盘图：每个键的位置、键名和颜色状态。横向以一个字母键宽为单位。
 
-use mw_keymap::split_chord;
+use mw_keymap::{split_chord, ActionDef, Scene};
 
 use super::KeysPage;
 use crate::draw::Rect;
@@ -93,33 +93,51 @@ pub(super) fn cap_rect(area: Rect, unit: f32, c: Cap) -> Rect {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum State {
     Free,
+    /// 本场景的动作占着（“全部”页下指任何动作）。
     Used,
+    /// 下层场景的动作占着，在本场景照样生效。
+    Inherited,
+    /// 全局动作占着。
+    Global,
     Conflict,
     /// 不能改的键。
     Fixed,
 }
 
 impl KeysPage {
-    /// 绑在这个物理键上的动作（含组合键）以及它的状态。
+    /// 绑在这个物理键上的动作（含组合键）以及它在当前页签下的状态。
     pub(super) fn key_state(&self, s: &Settings, code: &str) -> (State, Vec<String>) {
         let map = s.keys.keymap();
         if code == "Escape" {
             return (State::Fixed, vec![crate::i18n::tr("key.page.fixed_escape")]);
         }
+        let on_key = |a: &&ActionDef| split_chord(map.binding(&a.id)).3 == code;
+        let label = |a: &ActionDef| {
+            let key = crate::keybinds::key_label(map.binding(&a.id));
+            format!("{key}  {}", crate::i18n::tr(&a.name))
+        };
         let mut state = State::Free;
         let mut names = Vec::new();
-        for a in self.shown(s) {
-            let chord = map.binding(&a.id);
-            if split_chord(chord).3 != code {
-                continue;
-            }
+        for a in self
+            .shown(s)
+            .filter(|a| self.tab.holds(&a.scene))
+            .filter(on_key)
+        {
             if !map.conflicts(&a.id).is_empty() {
                 state = State::Conflict;
             } else if state == State::Free {
                 state = State::Used;
             }
-            let name = crate::i18n::tr(&a.name);
-            names.push(format!("{}  {name}", crate::keybinds::key_label(chord)));
+            names.push(label(a));
+        }
+        for a in self.inherited(s).into_iter().filter(on_key) {
+            if state == State::Free || state == State::Global {
+                state = match a.scene {
+                    Scene::Global => State::Global,
+                    _ => State::Inherited,
+                };
+            }
+            names.push(label(a));
         }
         (state, names)
     }

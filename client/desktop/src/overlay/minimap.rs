@@ -191,7 +191,7 @@ impl Overlay {
             return 12.;
         }
         let below = Pos2::new(rect.center().x, rect.bottom() + 8.);
-        let bottom = self.draw_map_info(p, pal, info, below) + 4.;
+        let bottom = self.draw_map_info(p, stage, pal, info, below) + 4.;
         let up_right = rect.center().x > screen.center().x && rect.top() < screen.center().y;
         if up_right {
             bottom

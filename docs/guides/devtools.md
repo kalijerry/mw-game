@@ -62,6 +62,21 @@ mw-inspector 文件 --shot 图.png        # 不开窗口，画一张图；加 --
 
 单机里按 **F3+H** 停住游戏时间，世界和玩家都不动，镜头还能转；屏幕下方一直显示停在哪一刻。按 **F3+N** 走 50 毫秒，再按 F3+H 继续。停住时仍可以打开机器和箱子查看、改动。联机时时间由服务端推进，这两个键不起作用。
 
+### 采样：查一个函数为什么慢
+
+按 **F3+S** 开始采样，再按一次停止（忘了按时 30 秒后自动停止采集）。结果存成 `.mwprof`，和时间线录制放在同一个目录。平时不采样，没有开销。
+
+用调试器窗口打开它，能看到热点函数表、火焰图和选中函数的汇编（每条指令旁是采样占比和源码位置）。符号和程序文件默认在调试器自己所在的目录里找，没有的话把放它们的文件夹拖进窗口：里面要有符号归档（见下面“崩溃报告”一节）和采样时跑的那个程序。
+
+给 AI 读的命令行输出是同样的内容，`mw-diag/1` 文本：
+
+```sh
+mw-symbolize --symbols 目录 采样.mwprof                                  # 热点表、线程占比、主要调用路径
+mw-symbolize --symbols 目录 --disasm 名次或函数名 --binary 程序 采样.mwprof   # 汇编，--source 仓库目录 带源码行
+```
+
+支持 Windows x86-64 和 Linux（glibc）。macOS 上还不能采样，反汇编只支持 x86-64。崩溃处的寄存器和指令现在拿不到，只能还原到函数和行号。
+
 ### 钉住一个方块看状态
 
 准星指着方块按 **F3+I** 钉住它：屏幕左侧一直显示它的全部状态行，世界里有线框，转开镜头或走远（区块仍加载着）也看得到。机器、发电机、储罐、箱子的内容和准星面板按住 Shift 展开时相同，管道另外列出这一格里的在途货。对着它再按一次，或对着空处按，就松开；对着别的方块按就换过去。
@@ -167,7 +182,8 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 
 - 共用（无头与桌面）：`agent.state`（含体征/饱食度/饱和度/进食/氧气/游泳/熔岩/疾跑/潜行/准星生物等扩展字段）、`agent.inventory`（含副手、饰品、背部、升级槽与光标）、`agent.look`、`agent.act`（支持 `pick` 中键选取）、`agent.wait`、`agent.blocks`、`agent.find`、`agent.command`（无头补齐 `/kill`、`/diet`、`/gravity`、`/spawnpoint`、`/cheats`；桌面联机走远程命令提交）、`agent.action`、`agent.interact`、`agent.window`、`agent.window_click`、`agent.events`（记录离散 `fx` 表现事件）、`agent.save`、`agent.quit`、`agent.actors`（活跃生物与死亡残影）、`agent.drops`（地面掉落物）、`agent.spawn_actor`（单机生成生物）、`agent.set_blocks`（单机批量放置最多 512 格）、`agent.trials`（列出全部内置试玩场景）。
 - 仅无头：`agent.world`（新建/切换世界，支持 `flat`）、`agent.goto`（沿地面寻路到目标格）。
-- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回）、`agent.ui`、`agent.frames`。
+- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回；加载界面在窗口可见且非零尺寸时同样支持安全截图，隐藏/最小化时无法出帧并由超时兜底释放）、`agent.ui`、`agent.frames`。
+- 加载页状态（`screen == "loading"`）：`agent.state` / `agent.ego_state` 的 `loading` 字段除 `elapsed_ms`、`timeout_ms`、`timed_out`、`cancelled` 外，还提供 `kind`、`step`、`phase`、`phase_label`、`phase_step`（1..=5）、`phase_steps`（5）、`indeterminate`、`progress_percent`（确定阶段 0..=99，不确定阶段为 `null`）、`done`、`total` 与可选 `detail`；在无可靠总量时明确阶段而不编造百分比。
 
 环境变量补充：`MW_SERVER_BIN` 可指定 `mw_launch server` 使用的 `mw-network` 可执行文件路径。
 

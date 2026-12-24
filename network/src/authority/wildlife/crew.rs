@@ -233,7 +233,7 @@ impl AuthorityState {
             return Ok(());
         };
         // 工程仓所在区块没加载就原地等。
-        let Some(now) = self.block_at(depot) else {
+        let Some(now) = self.crew_block(player, depot) else {
             return Ok(());
         };
         if Some(now) != depot_block || !self.may_use_depot(player, depot) {

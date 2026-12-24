@@ -9,6 +9,7 @@ mod control;
 mod cover;
 mod fields;
 mod live;
+mod map_info;
 mod map_marks;
 mod minimap;
 mod particles;
@@ -24,6 +25,7 @@ pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use live::FrameGenLive;
+pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
@@ -31,6 +33,7 @@ pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
@@ -135,6 +138,8 @@ pub struct Settings {
     pub look_panel: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
+    /// 小地图下方信息栏的项。
+    pub map_info: MapInfo,
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
@@ -157,9 +162,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
-    /// 轮盘各格的动作 id，空串为空格。
-    #[serde(default = "crate::quick::default_wheel")]
-    pub wheel: Vec<String>,
+    /// 各场景改过的轮盘摆法，键见 [`crate::quick::scene_key`]。
+    #[serde(default)]
+    pub wheels: BTreeMap<String, Vec<String>>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -204,6 +209,7 @@ impl Default for Settings {
             show_fps: false,
             look_panel: true,
             map_marks: MapMarks::default(),
+            map_info: MapInfo::default(),
             minimap: Minimap::default(),
             advanced_tips: false,
             dev_probe: false,
@@ -212,7 +218,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
-            wheel: crate::quick::default_wheel(),
+            wheels: BTreeMap::new(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),

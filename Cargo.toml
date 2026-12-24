@@ -138,6 +138,9 @@ sha2 = "0.10"
 
 # 世界生成的测试在未优化构建下很慢（几十秒），只给生成相关的包开 opt-level=1；
 # 浮点结果不受优化等级影响，确定性测试不变。
+# 地址还原的测试拿自己当样本，要带行号；本机检查会把调试信息整体关掉。
+[profile.dev.package.mw-symbols]
+debug = "line-tables-only"
 [profile.dev.package.mw-worldgen]
 opt-level = 1
 [profile.dev.package.mw-world]

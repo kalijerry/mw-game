@@ -169,7 +169,7 @@ impl Overlay {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
-                self.draw_map_dash(&p, &mut stage, &pal, y, info, show_mini);
+                self.draw_net_badge(&p, &mut stage, &pal, screen, y);
                 super::space_hud::draw_space_hud(
                     &p,
                     &mut stage,
