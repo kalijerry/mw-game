@@ -13,7 +13,9 @@ use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 5;
+const VERSION: u8 = 6;
+/// 还没记出料口轮次的旧版本，读得回来，轮次从零算。
+const NO_TURNS: u8 = 5;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -51,7 +53,7 @@ impl Reader<'_> {
         take_pos(&mut self.0).ok()
     }
 
-    fn saved(&mut self) -> Option<Saved> {
+    fn saved(&mut self, version: u8) -> Option<Saved> {
         let air = self.u64()?;
         let formed = match self.take()? {
             [0] => None,
@@ -81,7 +83,7 @@ impl Reader<'_> {
             air,
             formed,
             line,
-            haul: self.haul()?,
+            haul: self.haul(version)?,
             crew: Crew::from_byte(self.take::<1>()?[0])?,
             off: (0..self.u32()?)
                 .map(|_| self.pos())
@@ -89,12 +91,17 @@ impl Reader<'_> {
         })
     }
 
-    fn haul(&mut self) -> Option<Haul> {
+    fn haul(&mut self, version: u8) -> Option<Haul> {
         let mut out = Haul {
             clock: self.u64()?,
             sent: self.u64()?,
             ..Haul::default()
         };
+        if version != NO_TURNS {
+            for _ in 0..self.u32()? {
+                out.turns.insert(self.u32()?, self.u64()?);
+            }
+        }
         for _ in 0..self.u32()? {
             // 只有固体货上车。
             let (item, n) = (self.u32()?, self.u64()?);
@@ -152,6 +159,11 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
     let carts: Vec<_> = carts.collect();
     out.extend(haul.clock.to_le_bytes());
     out.extend(haul.sent.to_le_bytes());
+    out.extend((haul.turns.len() as u32).to_le_bytes());
+    for (item, n) in &haul.turns {
+        out.extend(item.to_le_bytes());
+        out.extend(n.to_le_bytes());
+    }
     out.extend((carts.len() as u32).to_le_bytes());
     for (item, t) in carts {
         out.extend(item.to_le_bytes());
@@ -209,13 +221,14 @@ impl PlantSite {
     pub fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
         let read = || {
             let mut r = Reader(bytes);
-            if r.take()? != [VERSION] {
+            let [version] = r.take()?;
+            if version != VERSION && version != NO_TURNS {
                 return None;
             }
             let mut pending = BTreeMap::new();
             for _ in 0..r.u32()? {
                 let pos = r.pos()?;
-                pending.insert(pos, r.saved()?);
+                pending.insert(pos, r.saved(version)?);
             }
             r.0.is_empty().then_some(pending)
         };

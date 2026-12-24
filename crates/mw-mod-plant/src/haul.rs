@@ -59,6 +59,8 @@ pub(crate) struct Haul {
     pub clock: u64,
     /// 发过的车数，用来轮流分给各台设备。
     pub sent: u64,
+    /// 每种货已经轮过几次出料口。
+    pub turns: BTreeMap<u32, u64>,
 }
 
 /// 厂里的口与设备。
@@ -234,16 +236,21 @@ impl Haul {
                 .iter()
                 .map(|(&r, &n)| (r, n))
                 .collect();
-            let queued = self.trips.iter().any(|t| t.to == port && t.left_ms == 0);
-            let mut idle = !queued && self.due(port);
+            let mut idle = !self.queued(port) && self.due(port);
             for (res, n) in ready {
                 if matches!(res, Res::Fluid(_)) {
                     let put = io.push(port, res, n);
                     line.collect(res, put);
-                } else if idle && io.takes(port, res) {
+                } else if idle
+                    && io.takes(port, res)
+                    && (n >= LOAD || self.takes_turn(floor, io, res, port))
+                {
                     idle = false;
                     let mut left = n.min(LOAD);
                     line.collect(res, left);
+                    if let Res::Item(item) = res {
+                        *self.turns.entry(item).or_default() += 1;
+                    }
                     while left > 0 {
                         let n = left.min(CART);
                         left -= n;
