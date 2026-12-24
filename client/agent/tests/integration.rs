@@ -16,6 +16,7 @@ fn open_flat() -> Session {
         flat: true,
         profile: AgentProfile::Dev,
         replay_out: None,
+        ..OpenOptions::default()
     };
     Session::open(&opts).expect("应能无窗口打开超平坦世界")
 }
