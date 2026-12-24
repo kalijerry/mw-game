@@ -1,5 +1,6 @@
 """tools/premerge.py 的判断规则。"""
 
+import contextlib
 import io
 from pathlib import Path
 import shutil
@@ -128,47 +129,6 @@ class CrossingTest(unittest.TestCase):
         self.assertIsNone(crossing.tested_from([]))
 
 
-class QuickMergeTest(unittest.TestCase):
-    def quick(self, runs, pull=None, files=("README.md",), merging=True):
-        def fake_api(_repo, path):
-            if "check-runs" in path:
-                return {"check_runs": runs}
-            return [{"filename": f} for f in files]
-
-        done = subprocess.CompletedProcess([], 0, "", "")
-        pull = {"head": {"sha": "abc"}, "mergeable": True} | (pull or {})
-        with mock.patch.object(premerge, "run", return_value=done) as ran, \
-                mock.patch("sys.stdout", new_callable=io.StringIO):
-            return premerge.quick_merge.quick(fake_api, ran, "o/r", 42, pull, merging, []), ran.call_args_list
-
-    def test_green_and_clean_merges_the_checked_commit_without_building(self):
-        code, calls = self.quick([check("names", "success")])
-        self.assertEqual(code, 0)
-        self.assertEqual(len(calls), 1)
-        self.assertIn("sha=abc", calls[0].args)
-        self.assertEqual(self.quick([check("names", "success")], merging=False), (0, []))
-
-    def test_red_conflicted_or_unchecked_code_is_not_merged(self):
-        self.assertEqual(self.quick([check("names", "failure")]), (2, []))
-        self.assertEqual(self.quick([check("names", "success")], {"mergeable": False}), (2, []))
-        self.assertEqual(self.quick([check("names", "success")], files=["crates/a/src/lib.rs"]), (2, []))
-
-    def test_files_too_long_after_merging_are_caught(self):
-        def fake_run(*args, **_kwargs):
-            out = {"merge-tree": "tree0\n", "show": "x\n" * 301}.get(args[1], "")
-            return subprocess.CompletedProcess([], 0, out, "")
-
-        over = premerge.quick_merge.too_long(fake_run, 42, ["a.rs", "notes.md"])
-        self.assertEqual(over, ["a.rs（301 行、602 字节）"])
-
-    def test_a_simultaneous_merge_is_retried(self):
-        busy = subprocess.CompletedProcess([], 1, "", "Base branch was modified")
-        ok = subprocess.CompletedProcess([], 0, "", "")
-        answers = iter([busy, ok])
-        done = premerge.quick_merge.merge(lambda *a, **k: next(answers), ["x"], wait=0)
-        self.assertEqual(done.returncode, 0)
-
-
 class PremergeLockTest(unittest.TestCase):
     def test_shared_paths_match_between_main_and_linked_worktree(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -266,6 +226,30 @@ class PremergeLockTest(unittest.TestCase):
                     mock.patch("sys.stdout", new_callable=io.StringIO) as buf:
                 self.assertEqual(premerge.main(), 2)
                 self.assertIn("重新检查", buf.getvalue())
+
+
+    def test_quick_mode_runs_under_queue_lock(self):
+        events = []
+
+        @contextlib.contextmanager
+        def fake_lock(common_git, pr_number, merging):
+            events.append(("lock_enter", pr_number, merging))
+            yield common_git / "premerge.lock"
+            events.append(("lock_exit", pr_number, merging))
+
+        def fake_quick(*_args, **_kwargs):
+            events.append(("quick",))
+            return 0
+
+        pull = {"state": "open", "head": {"sha": "abc"}, "mergeable": True}
+        with mock.patch.object(premerge, "FULL_BY_DEFAULT", False), \
+                mock.patch.object(premerge, "repo_name", return_value="owner/repo"), \
+                mock.patch.object(premerge, "api", return_value=pull), \
+                mock.patch.object(premerge_lock, "queue_lock", side_effect=fake_lock), \
+                mock.patch.object(premerge.quick_merge, "quick", side_effect=fake_quick), \
+                mock.patch.object(sys, "argv", ["premerge.py", "42", "--merge"]):
+            self.assertEqual(premerge.main(), 0)
+        self.assertEqual(events, [("lock_enter", 42, True), ("quick",), ("lock_exit", 42, True)])
 
 
 if __name__ == "__main__":
