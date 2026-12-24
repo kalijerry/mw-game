@@ -44,7 +44,7 @@ pub fn tool_schemas_for(profile: AgentProfile) -> Value {
 
 /// 返回全部无头代理命令的工具定义数组（等同于 `tool_schemas_for(AgentProfile::Dev)`）。
 pub fn tool_schemas() -> Value {
-    json!([
+    let mut list = vec![
         tool("agent.state", "读取状态", "返回当前模式、界面窗口、玩家位姿与体征、手持物品、准星目标、游戏时间与天气。", json!({"type": "object", "properties": {}}), true),
         tool("agent.inventory", "读取背包", "返回快捷栏下标、光标物品、非空背包、副手、饰品、背部与升级槽。", json!({"type": "object", "properties": {}}), true),
         tool("agent.look", "调整视角", "按偏航/俯仰角（弧度）或目标世界坐标 [x,y,z] 调整视角。", json!({"type": "object", "properties": {"yaw": {"type": "number"}, "pitch": {"type": "number"}, "at": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}), false),
@@ -268,8 +268,10 @@ pub fn tool_schemas() -> Value {
             "列出全部内置功能试玩场景及分类、模式与初始物品。",
             json!({"type": "object", "properties": {}}),
             true
-        )
-    ])
+        ),
+    ];
+    list.extend(crate::remote::remote_tool_schemas());
+    Value::Array(list)
 }
 
 fn tool(name: &str, title: &str, desc: &str, schema: Value, read_only: bool) -> Value {

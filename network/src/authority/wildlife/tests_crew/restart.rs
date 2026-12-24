@@ -112,6 +112,12 @@ fn a_site_with_work_left_keeps_its_chunks() {
     send(&mut st, P, 2, Order::Cancel).unwrap();
     run(&mut st, 20);
     assert_eq!(st.crew_held_count(), 0);
+    // 做完后不再占着内存。
+    let order = Order::Work(vec![(far, Job::Dig(1))]);
+    send(&mut st, P, 3, order).unwrap();
+    run_out(&mut st, P, 400);
+    run(&mut st, 100);
+    assert_eq!(st.crew_held_count(), 0);
 }
 
 #[test]

@@ -59,14 +59,16 @@ pub fn authentic_state_json(s: &Session) -> Value {
         Mode::Creative => "creative",
     };
     let screen = ego.active_screen.as_deref().unwrap_or("playing").to_owned();
-    json!({
+    let mut v = json!({
         "mode": mode,
         "screen": screen,
         "egocentric": ego,
         "game_time_ms": s.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,
-    })
+    });
+    crate::remote::attach_meta(s, &mut v);
+    v
 }
 
 fn crosshair_target(s: &Session) -> Option<CrosshairTarget> {

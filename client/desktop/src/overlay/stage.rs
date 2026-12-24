@@ -174,6 +174,7 @@ mod tests {
             frozen_badge: None,
             space_hud: None,
             phase_sec: 0.0,
+            skin: None,
         }
     }
 
@@ -243,7 +244,8 @@ mod tests {
                     stage.reserve("fps", Layer::Hud, to_layout(fps));
                     let pal = super::super::theme_bridge::HudPalette::for_look(info.look);
                     let (title_r, body_r) =
-                        draw_goal_card(&p, &mut stage, &pal, ids, title, body, max_w).unwrap();
+                        draw_goal_card(&p, &mut stage, &pal, None, ids, title, body, max_w)
+                            .unwrap();
                     let hint = info.prompt_hint.as_deref().unwrap();
                     let _ = placed(
                         &p,

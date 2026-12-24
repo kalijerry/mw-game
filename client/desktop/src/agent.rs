@@ -198,6 +198,11 @@ pub fn next_event_seq() -> u64 {
     hub.inner.lock().map(|s| s.events.next_seq()).unwrap_or(0)
 }
 
+/// 返回当前命令邮箱中未超时的排队条数。
+pub fn mailbox_pending() -> usize {
+    HUB.get().map_or(0, |h| h.mailbox.pending())
+}
+
 /// 构造失败 JSON 应答。
 pub fn err_json(msg: impl Into<String>) -> Value {
     json!({

@@ -102,11 +102,13 @@ pub fn draw_with_state(
     let (first, last) = (rects[0], rects[rects.len() - 1]);
     let row = Rect::new(first.x, first.y, last.right() - first.x, first.h);
     let frame = row.inset(-ART);
-    out.fill_rounded(frame, bar_r, tokens.surface_hud);
-    if !classic {
-        out.highlight_edge(frame, bar_r, tokens.border_highlight);
-    }
-    out.frame_rounded(frame, bar_r, tokens.border_default, 1.0);
+    out.skin("hotbar_tray", frame, |out| {
+        out.fill_rounded(frame, bar_r, tokens.surface_hud);
+        if !classic {
+            out.highlight_edge(frame, bar_r, tokens.border_highlight);
+        }
+        out.frame_rounded(frame, bar_r, tokens.border_default, 1.0);
+    });
     for (i, r) in rects.iter().enumerate() {
         well(out, tokens, classic, *r, i);
     }
@@ -168,21 +170,21 @@ fn well(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect, index:
     } else {
         Radius::R1.corners()
     };
+    let inner = r.inset(1.0);
     out.skin("slot", r, |out| {
-        let inner = r.inset(1.0);
         out.fill_rounded(inner, slot_r, tokens.surface_recessed.with_alpha(210));
         out.frame_rounded(inner, slot_r, tokens.border_subtle, 1.0);
-        out.styled_text(
-            inner.x + 2.5,
-            inner.y + 1.5,
-            (index + 1).to_string(),
-            FONT_MICRO.min(9.0),
-            FontStyle::MonoNumeric,
-            None,
-            tokens.text_disabled,
-            Align::Left,
-        );
     });
+    out.styled_text(
+        inner.x + 2.5,
+        inner.y + 1.5,
+        (index + 1).to_string(),
+        FONT_MICRO.min(9.0),
+        FontStyle::MonoNumeric,
+        None,
+        tokens.text_disabled,
+        Align::Left,
+    );
 }
 
 fn selection(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect) {
@@ -192,7 +194,7 @@ fn selection(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect) {
     } else {
         Radius::R1.corners()
     };
-    out.skin("slot_selected", outer, |out| {
+    out.skin("hotbar_selected", outer, |out| {
         out.frame_rounded(outer, radius, tokens.border_default, 1.0);
         out.frame_rounded(outer.inset(1.0), radius, tokens.border_focus, 2.0);
     });
@@ -262,16 +264,17 @@ fn xp_groove(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect, r
     } else {
         Radius::R1.corners()
     };
-    out.fill_rounded(r, radius, tokens.surface_recessed);
-    out.frame_rounded(r, radius, tokens.border_default, 1.0);
+    out.skin("bar_xp_bg", r, |out| {
+        out.fill_rounded(r, radius, tokens.surface_recessed);
+        out.frame_rounded(r, radius, tokens.border_default, 1.0);
+    });
     let inner = r.inset(1.5);
     let filled_w = (inner.w * ratio.clamp(0.0, 1.0)).floor();
     if filled_w > 0.0 {
-        out.fill_rounded(
-            Rect::new(inner.x, inner.y, filled_w, inner.h),
-            radius,
-            tokens.func_logistics.fg,
-        );
+        let fill_r = Rect::new(inner.x, inner.y, filled_w, inner.h);
+        out.skin("bar_xp_fill", fill_r, |out| {
+            out.fill_rounded(fill_r, radius, tokens.func_logistics.fg);
+        });
     }
     for i in 1..XP_SEGMENTS {
         let x = (inner.w * i as f32 / XP_SEGMENTS as f32).round();

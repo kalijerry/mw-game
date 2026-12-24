@@ -118,8 +118,8 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     assert!(!ui.listening_key());
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "恢复默认"), "仍在按键页");
-    let at = center(&list, "恢复默认");
+    assert!(list.texts().any(|t| t == "全部默认"), "仍在按键页");
+    let at = center(&list, "全部默认");
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     assert_eq!(ui.settings.keys, KeyBinds::default());
 }

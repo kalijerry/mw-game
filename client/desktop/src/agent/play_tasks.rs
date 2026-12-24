@@ -57,9 +57,11 @@ impl Play {
                     let _ = reply.send(resp);
                 }
             }
-            ActuateStep::BindInput { bind, down, done } => {
+            ActuateStep::BindInputs { binds, down, done } => {
                 self.ensure_play_focus();
-                self.inject_bind(bind, down);
+                for bind in binds {
+                    self.inject_bind(bind, down);
+                }
                 self.immediate = true;
                 if let Some((reply, resp)) = done {
                     let _ = reply.send(resp);
@@ -109,15 +111,15 @@ impl Play {
                 ),
                 Err(e) => item.send(agent::err_json(e)),
             },
-            "agent.hold" => match actuate::parse_hold(&item.req) {
-                Ok((h, bind)) => actuate.start(
+            "agent.hold" => match actuate::parse_hold_plan(&item.req) {
+                Ok(plan) => actuate.start(
                     ActiveActuate::Hold {
-                        bind,
-                        action: h.action,
+                        binds: plan.binds,
+                        actions: plan.actions,
                         started: false,
-                        release: h.release,
+                        release: plan.release,
                         elapsed: Duration::ZERO,
-                        target: Duration::from_millis(u64::from(h.duration_ms)),
+                        target: Duration::from_millis(u64::from(plan.duration_ms)),
                         reply: item.reply,
                     },
                     now,

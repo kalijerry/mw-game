@@ -168,6 +168,7 @@ pub(super) fn hud_for(
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     }
 }
 

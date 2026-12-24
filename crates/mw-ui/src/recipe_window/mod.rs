@@ -129,14 +129,6 @@ impl RecipeWindow {
         self.set_category(0);
     }
 
-    /// 打开指定加工工位的全部配方分页列表。
-    pub fn open_station(&mut self, station: impl Into<String>) {
-        let station = station.into();
-        if !station.is_empty() {
-            self.open(Target::Station { station });
-        }
-    }
-
     /// 回到上一步；没有上一步就关掉窗口。
     pub fn go_back(&mut self) {
         self.plus_menu = None;

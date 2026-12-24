@@ -220,8 +220,10 @@ async fn an_unfinished_controller_answers_with_its_build_list() -> Result<()> {
     up.client.fetch_spawn(Mode::Tcp).await?;
     settle(&up);
     let (_, snap) = up.client.fetch_machine(Mode::Tcp, KILN).await?;
-    let sheet = mw_factory_host::PlanSheet::decode(&snap.data.expect("控制器有清单"))
-        .map_err(|e| anyhow::anyhow!(e))?;
+    let sheet = mw_factory_host::PlanSheet::decode(&snap.data.expect("控制器有清单"), |_| {
+        Some(mw_world::AIR)
+    })
+    .map_err(|e| anyhow::anyhow!(e))?;
     assert!(sheet.need.iter().any(|&(_, n)| n > 0), "还缺方块");
     assert!(sheet
         .cells

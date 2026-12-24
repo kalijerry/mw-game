@@ -4,13 +4,6 @@ use crate::machine_window::WindowState;
 use mw_mod_powerplant::{PlantStatus, PowerPlantSite, Stall};
 use mw_world::BlockPos;
 
-/// 汽轮机或大堆芯的进汽阀/功率范围；小堆芯（开关停堆）不显示百分比阀门按钮。
-pub(crate) fn valve_range(site: &PowerPlantSite, pos: BlockPos) -> Option<(u64, u64, u64)> {
-    (site.kind_at(pos) != Some(mw_mod_powerplant::Kind::Fission))
-        .then(|| site.valve_range(pos))
-        .flatten()
-}
-
 /// 缺部件时机器窗口里跟着写的内容：部件方块名与该装在哪一格。
 pub(crate) fn missing_part(site: &PowerPlantSite, pos: BlockPos) -> Option<String> {
     let (part, at) = site.missing_part(pos)?;

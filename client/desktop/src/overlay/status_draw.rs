@@ -2,7 +2,7 @@
 
 use super::hud::HudInfo;
 use super::stage::{from_layout, to_layout};
-use super::theme_bridge::{mono_font, paint_hud_panel, semibold_font, HudPalette};
+use super::theme_bridge::{mono_font, paint_hud_skin, semibold_font, HudPalette};
 use super::Overlay;
 use egui::{Color32, FontId, Painter, Pos2, Rect, Stroke};
 use mw_hudlayout::{Layer, Shift, Stage};
@@ -62,7 +62,15 @@ impl Overlay {
             h += gb.size().y + 2.0;
         }
         let outer = Rect::from_min_size(Pos2::new(screen.right() - 12.0 - w, y), egui::vec2(w, h));
-        paint_hud_panel(p, outer, pal, pal.r1, None);
+        paint_hud_skin(
+            p,
+            outer,
+            pal,
+            info.skin.as_deref(),
+            "panel_hud",
+            pal.r1,
+            None,
+        );
 
         let mut cy = outer.top() + pad_y;
         if let Some(gc) = g_coords {
@@ -203,7 +211,15 @@ impl Overlay {
         for (g, c) in galleys {
             let pw = g.size().x + pad_x * 2.0;
             let pill = Rect::from_min_size(Pos2::new(x, placed.top()), egui::vec2(pw, h));
-            paint_hud_panel(p, pill, pal, pal.r1, None);
+            paint_hud_skin(
+                p,
+                pill,
+                pal,
+                info.skin.as_deref(),
+                "panel_hud",
+                pal.r1,
+                None,
+            );
             p.rect_stroke(
                 pill,
                 pal.r1,

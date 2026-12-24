@@ -8,8 +8,53 @@ use super::{profile::AgentProfile, world};
 use crate::{gameui::GameUi, overlay::Overlay, survival::Mode};
 use mw_play::VoxelGame;
 use mw_playtest::{CrosshairTarget, EgocentricState};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use serde_json::{json, Value};
+
+/// 将内部天气标识（如 `base:clear`）转为面向玩家的可读名称。
+pub fn weather_name(weather_id: &str) -> String {
+    match weather_id {
+        "" => String::new(),
+        "base:clear" => "晴朗".to_string(),
+        "base:rain" => "降雨".to_string(),
+        "base:thunder" => "雷暴".to_string(),
+        other => other
+            .split_once(':')
+            .map_or(other, |(_, path)| path)
+            .replace('_', " "),
+    }
+}
+
+/// 区分眼高格、脚底格与小地图/HUD 四舍六入五成双显示坐标。
+///
+/// 返回 `(eye_block_pos, feet_block_pos, display_pos)`。
+pub fn player_coord_triplet(
+    feet: glam::DVec3,
+    eye: glam::DVec3,
+) -> ([Coord; 3], [Coord; 3], [i64; 3]) {
+    let head = mw_player::cell_at(eye);
+    let foot = mw_player::cell_at(feet);
+    // 与 overlay/status_draw.rs 的 `format!("{:.0}", ...)` 一致采用 round_ties_even。
+    let display = [
+        feet.x.round_ties_even() as i64,
+        feet.y.round_ties_even() as i64,
+        feet.z.round_ties_even() as i64,
+    ];
+    ([head.x, head.y, head.z], [foot.x, foot.y, foot.z], display)
+}
+
+/// 为 `agent.state` 应答补充统一的眼高/脚底/显示坐标与可读天气名字段。
+pub fn decorate_state(state: &mut Value, feet: glam::DVec3, eye: glam::DVec3, weather_id: &str) {
+    let (eye_cell, feet_cell, display_pos) = player_coord_triplet(feet, eye);
+    if let Some(player) = state.get_mut("player").and_then(Value::as_object_mut) {
+        player.insert("eye_block_pos".into(), json!(eye_cell));
+        player.insert("feet_block_pos".into(), json!(feet_cell));
+        player.insert("display_pos".into(), json!(display_pos));
+    }
+    if let Some(obj) = state.as_object_mut() {
+        obj.insert("weather_name".into(), json!(weather_name(weather_id)));
+    }
+}
 
 /// 当前界面上玩家是否能看见全局坐标（F3 调试面板、开启中的小地图或全屏地图）。
 pub fn coords_visible(overlay: &Overlay) -> bool {
@@ -93,7 +138,11 @@ pub fn ego_state_json(
     let include_entity_id = profile == AgentProfile::Dev;
     let p = game.player();
     let body = &p.body;
-    let head = mw_player::cell_at(p.camera().eye);
+    let eye = p.camera().eye;
+    let head = mw_player::cell_at(eye);
+    let (eye_block_pos, feet_block_pos, display_pos) = player_coord_triplet(body.pos, eye);
+    let weather_id = game.weather_id();
+    let weather_label = weather_name(&weather_id);
     let vitals = game.vitals_view();
     let hunger = game.hunger_view();
     let inv = ui.player();
@@ -152,7 +201,10 @@ pub fn ego_state_json(
     let mut player_obj = serde_json::Map::new();
     if show_coords {
         player_obj.insert("pos".into(), json!([body.pos.x, body.pos.y, body.pos.z]));
-        player_obj.insert("block_pos".into(), json!([head.x, head.y, head.z]));
+        player_obj.insert("block_pos".into(), json!(eye_block_pos));
+        player_obj.insert("eye_block_pos".into(), json!(eye_block_pos));
+        player_obj.insert("feet_block_pos".into(), json!(feet_block_pos));
+        player_obj.insert("display_pos".into(), json!(display_pos));
     }
     player_obj.insert("yaw_deg".into(), json!(state.yaw_deg));
     player_obj.insert("pitch_deg".into(), json!(state.pitch_deg));
@@ -188,7 +240,8 @@ pub fn ego_state_json(
         },
         "crosshair": crosshair_json.unwrap_or(Value::Null),
         "light": light,
-        "weather": game.weather_id(),
+        "weather": weather_id,
+        "weather_name": weather_label,
         "day_phase": if overlay.clock.is_day() { "day" } else { "night" },
         "clock_text": overlay.clock.text(),
         "day_fraction": overlay.clock.fraction(),
@@ -206,5 +259,24 @@ mod tests {
         assert!(coords_visible_flags(true, false, false));
         assert!(coords_visible_flags(false, true, false));
         assert!(coords_visible_flags(false, false, true));
+    }
+
+    #[test]
+    fn weather_name_maps_builtins_and_custom_ids() {
+        assert_eq!(weather_name(""), "");
+        assert_eq!(weather_name("base:clear"), "晴朗");
+        assert_eq!(weather_name("base:rain"), "降雨");
+        assert_eq!(weather_name("base:thunder"), "雷暴");
+        assert_eq!(weather_name("custom:sand_storm"), "sand storm");
+    }
+
+    #[test]
+    fn coord_triplet_distinguishes_eye_feet_and_display_rounding() {
+        let feet = glam::DVec3::new(-246.3, 77.6, -247.6);
+        let eye = feet + glam::DVec3::Y * 1.62;
+        let (eye_cell, feet_cell, display) = player_coord_triplet(feet, eye);
+        assert_eq!(eye_cell, [-247, 79, -248]);
+        assert_eq!(feet_cell, [-247, 77, -248]);
+        assert_eq!(display, [-246, 78, -248]);
     }
 }
