@@ -90,6 +90,7 @@ impl super::VoxelRenderer {
         if !pack.caps().deferred {
             return Ok(());
         }
+        mw_trace::zone!("load.surfaces");
         let layout = &self.layouts.surfaced;
         let movers = self.movers.buffer();
         self.surfaces.load(device, &self.queue, layout, movers)

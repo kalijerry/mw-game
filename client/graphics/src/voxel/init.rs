@@ -28,7 +28,10 @@ impl VoxelRenderer {
     ) -> Result<Self, String> {
         let per_page = (device.limits().max_texture_array_layers as usize).min(layers::PAGE);
         let limit = per_page * layers::PAGES;
-        let layers = layers::dedupe(tiles, limit);
+        let layers = {
+            mw_trace::zone!("load.dedupe");
+            layers::dedupe(tiles, limit)
+        };
         if layers.dropped > 0 {
             eprintln!(
                 "贴图超过显卡能装的 {limit} 层：{} 张不同的图画成缺失贴图",

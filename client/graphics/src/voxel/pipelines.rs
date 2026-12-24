@@ -85,7 +85,10 @@ pub(super) fn build(
         let origin_group =
             |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
         let dynamic_origin_group = origin_group(&dynamic_origin);
-        let array = TileArray::new(device, queue, tiles, per_page);
+        let array = {
+            mw_trace::zone!("load.color-upload");
+            TileArray::new(device, queue, tiles, per_page)
+        };
         let heavens = Heavens::new(device);
         let mut first = vec![
             BindGroupEntry {
@@ -118,7 +121,10 @@ pub(super) fn build(
             &origin_layout,
             shadow::layout(device),
         );
-        let pipelines = layouts.build(device, pack, output);
+        let pipelines = {
+            mw_trace::zone!("load.pipelines");
+            layouts.build(device, pack, output)
+        };
         let shadow = layouts.shadow_map(device, queue, pack);
         Ok(Built {
             layouts,
