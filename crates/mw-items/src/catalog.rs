@@ -75,6 +75,11 @@ impl Catalog {
         self.item_keys.contains(key)
     }
 
+    /// 目前已收的物品键，按声明顺序。
+    pub fn item_keys(&self) -> impl Iterator<Item = &str> {
+        self.items.iter().map(|d| d.key.as_str())
+    }
+
     /// 登记别名：`alias` 之后在注册表里解析为 `target` 的编号，不占新编号。
     ///
     /// 用于合并两套命名的同一物品；旧存档和配方里的别名键因此继续有效。

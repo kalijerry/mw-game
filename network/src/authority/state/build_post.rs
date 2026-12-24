@@ -1,8 +1,10 @@
 //! 开服装配收尾：挂载额外维度、重放交接日志、刷新发布缓存并启用重力下落刚体。
 
 use super::{dim_build, dim_new, refresh_publications, AuthorityState, DimHandle};
-use anyhow::Result;
-use std::collections::BTreeMap;
+use crate::authority::service::AuthorityConfig;
+use anyhow::{bail, Context, Result};
+use mw_world::{Chunk, ChunkPos};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn attach_and_recover(
     state: &mut AuthorityState,
@@ -29,4 +31,28 @@ pub(super) fn attach_and_recover(
         state.in_dim(&dim, AuthorityState::enable_loose_bodies)??;
     }
     Ok(handles)
+}
+
+/// 开服要驻留的区块：取存档里的；账号开服时出生点周围没存过的现生成。
+pub(super) fn initial_chunks(
+    cfg: &AuthorityConfig,
+    positions: &BTreeSet<ChunkPos>,
+    saved: &mut BTreeMap<ChunkPos, Chunk>,
+) -> Result<BTreeMap<ChunkPos, Chunk>> {
+    let mut out = BTreeMap::new();
+    let mut generator = None;
+    for pos in positions {
+        let chunk = match saved.remove(pos) {
+            Some(chunk) => chunk,
+            // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
+            None if cfg.grants.directory().is_some() => {
+                dim_build::loader(&mut generator, &cfg.save_dir)?
+                    .load(*pos)
+                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
+            }
+            None => bail!("chunk {pos:?} is not saved"),
+        };
+        out.insert(*pos, chunk);
+    }
+    Ok(out)
 }

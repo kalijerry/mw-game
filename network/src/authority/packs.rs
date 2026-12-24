@@ -57,6 +57,7 @@ impl Resolved {
             .filter(|m| {
                 !cfg.restore_packs || selected.is_some_and(|s| s.version_of(m.id).is_some())
             })
+            .chain(cfg.server_packs.manifests())
             .collect::<Vec<_>>();
         let plan = resolve_packs(ENGINE_VERSION, &manifest)
             .map_err(|e| anyhow!("invalid authority pack plan: {e:?}"))?;
@@ -68,6 +69,7 @@ impl Resolved {
             }
             validate_groups(&plan)?;
         }
+        cfg.server_packs.arrange(&plan);
         let mut history = SavedPacks::default();
         for previous in [saved.as_ref(), active.as_ref(), runtime.as_ref()]
             .into_iter()

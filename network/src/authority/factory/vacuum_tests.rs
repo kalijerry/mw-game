@@ -75,7 +75,7 @@ pub(super) fn server(positions: &[[Coord; 3]], tick_ms: u32, threads: usize) -> 
         Arc::new(std::sync::RwLock::new(published)),
         grouped,
     );
-    let (items, recipes) = pack_wire::catalog(&plan(), None, &[]).unwrap();
+    let (items, recipes) = pack_wire::catalog(&plan(), None, &[], &Default::default()).unwrap();
     st.block_table = pack_wire::open(
         &plan(),
         &mut MemoryStore::default(),
