@@ -65,7 +65,7 @@ pub fn write(hub: &Telemetry) -> String {
     let capture = ops.map(|log| Capture {
         start_unix_ms: log.start_unix_ms(),
         events: log.events(),
-        server: Vec::new(),
+        server: log.server_records(),
     });
     let mut report = match capture.filter(|c| !c.events.is_empty()) {
         Some(c) => optrace::report(&c, header, &Query::default()),
