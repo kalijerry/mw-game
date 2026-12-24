@@ -11,8 +11,6 @@
 //! `MW_GI=0` 关掉全局光照，`MW_GI=射线数:步数:缩小倍数` 换细致程度；
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
-//! `MW_LIFTOFF=4` 先让世界运转到有火箭离台升空了这么多秒（最多五分钟）。
-//! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 //! 启用 `reconstruction` 后，`MW_VISTA_PAIRS=目录` 改为导出验收序列，要求高档、光晕和至少两帧。
 
@@ -22,7 +20,6 @@ use mw_graphics::grid::Tracing;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer};
 use mw_play::{Vista, VistaView, VoxelGame};
-use mw_player::FrameInput;
 use mw_radiance::Detail;
 use mw_scene::scene::Cube;
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
@@ -34,8 +31,6 @@ pub use take::tagged;
 use take::{camera, take};
 
 mod film;
-#[cfg(feature = "factory")]
-mod liftoff;
 mod myself;
 #[cfg(feature = "reconstruction")]
 mod pairs;
@@ -54,8 +49,6 @@ pub use shoot_ops::shoot;
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
 /// 连续这么多帧没有新网格才算加载完。
 const CALM: u32 = 30;
-/// 一辆搬运车画成几块。
-const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 

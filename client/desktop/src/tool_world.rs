@@ -1,14 +1,14 @@
 //! 出图和测速工具的临时世界：本进程里开服务端但不让它走拍，世界停在开局那一刻，
 //! 画面这边走和联机一样的路径收区块。收发用 `mw_net_glue::Headless`。
 //!
-//! 静态布景可以直接改画面这边的方块（[`VoxelGame::set_block`]），服务端不知道；要世界
-//! 走拍的布景走 [`ToolWorld::stage`]。传送、模式这类要服务端认可的事走 [`ToolWorld::command`]。
+//! 静态布景可以直接改画面这边的方块（[`VoxelGame::set_block`]），服务端不知道；要服务端
+//! 认得的布景走 [`ToolWorld::stage`]，要连拍会动的东西用 [`ToolWorld::live_frame`] 让世界走拍。传送、模式这类要服务端认可的事走 [`ToolWorld::command`]。
 
 use crate::headless_host::TempDir;
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net_glue::{Headless, Scene};
-use mw_play::{FrameOutput, VoxelGame};
+use mw_play::{FrameOutput, RemoteCmd, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::mesh::ChunkMesh;
 use mw_scene::voxel::models::Models;
@@ -25,6 +25,8 @@ const PATIENCE: Duration = Duration::from_secs(60);
 const ARRIVAL: Duration = Duration::from_millis(1500);
 /// 一段传送依次试的步长：落点要在服务端已经装好的范围里。
 const STEPS: [f32; 6] = [32., 40., 48., 24., 16., 8.];
+/// 服务端一拍的游戏秒数。
+const BEAT: f32 = 0.05;
 /// 横着挪时至少这么高，避开地形。
 const CRUISE: f32 = 120.;
 
@@ -35,6 +37,8 @@ pub(crate) struct ToolWorld {
     items: Arc<ItemRegistry>,
     inv: PlayerInv,
     backlog: Backlog,
+    /// [`ToolWorld::live_frame`] 攒下还没走的游戏秒数。
+    owed: f32,
     /// 自己建的临时目录随世界一起删；调用方给的目录不归这里管。
     _dir: Option<TempDir>,
 }
@@ -79,6 +83,7 @@ impl ToolWorld {
             items,
             inv,
             backlog: Backlog::default(),
+            owed: 0.,
             _dir: owned,
         };
         world.wait("spawn", |w| w.game.remote_ready())?;
@@ -91,10 +96,15 @@ impl ToolWorld {
         // 相机在哪由调用方定：服务端觉得走得太快发来的校正不能挪动它。
         let mut out = self.step(input, dt, true);
         self.backlog.absorb(&mut out);
+        self.flush(&mut out);
+        out
+    }
+
+    /// 把攒下的网格增量交给这一帧。
+    fn flush(&mut self, out: &mut FrameOutput) {
         let held = std::mem::take(&mut self.backlog);
         out.removed = held.removed.into_values().collect();
         out.meshes = held.meshes.into_values().collect();
-        out
     }
 
     fn step(&mut self, input: &FrameInput, dt: f32, hold: bool) -> FrameOutput {
@@ -106,6 +116,37 @@ impl ToolWorld {
         let out = self.game.frame(input, dt);
         self.net.send(&mut self.game, dt);
         out
+    }
+
+    /// 让世界往前走的一帧：服务端按游戏时间每 50 毫秒走一拍，整帧不快于实际时间
+    /// （服务端按墙钟判移动，画面这边按墙钟估大环转到哪了）。
+    pub(crate) fn live_frame(
+        &mut self,
+        input: &FrameInput,
+        dt: f32,
+    ) -> Result<FrameOutput, String> {
+        let started = Instant::now();
+        // 这里要听服务端的：传送和校正照收，不像 [`Self::frame`] 把人钉在原地。
+        let mut out = self.step(input, dt, false);
+        self.backlog.absorb(&mut out);
+        self.flush(&mut out);
+        self.owed += dt;
+        while self.owed >= BEAT {
+            self.owed -= BEAT;
+            self.net.tick()?;
+        }
+        std::thread::sleep(Duration::from_secs_f32(dt).saturating_sub(started.elapsed()));
+        Ok(out)
+    }
+
+    /// 像玩家那样发一条命令（上车、停车等），等服务端回话；被拒绝时报错。
+    pub(crate) fn send(&mut self, cmd: RemoteCmd) -> Result<(), String> {
+        let key = self.net.command(cmd).ok_or("命令发不出去")?;
+        self.wait("command", |w| w.net.outcomes.contains_key(&key))?;
+        match self.net.outcomes.remove(&key) {
+            Some(done) => done.map(drop),
+            None => Ok(()),
+        }
     }
 
     /// 发一行斜杠指令，等服务端回话；被拒绝时报错。
