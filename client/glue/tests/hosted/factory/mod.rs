@@ -30,4 +30,5 @@ mod moving_pumps;
 mod moving_sorter;
 mod plate_join;
 mod readout;
+mod restart_stock;
 mod tank_spill;
