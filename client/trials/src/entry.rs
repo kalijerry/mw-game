@@ -15,7 +15,8 @@ impl Trial {
                 let at = crate::hosted::hall(id).ok()?.origin.offset(spot);
                 Some([at.x as f32 + 0.5, at.y as f32 + 0.05, at.z as f32 + 0.5])
             }
-            Scene::Flat(_) | Scene::Vista(_) => None,
+            Scene::Flat(_, [x, z]) => Some(crate::scenes::standing_feet(x, z)),
+            Scene::Vista(_) => None,
         }
     }
 
