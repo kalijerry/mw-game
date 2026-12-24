@@ -30,6 +30,8 @@ mod tests_knockback;
 #[cfg(test)]
 mod tests_lag;
 #[cfg(test)]
+mod tests_retaliate;
+#[cfg(test)]
 mod tests_suffocate;
 #[cfg(test)]
 mod tests_wear;
