@@ -1,118 +1,15 @@
-//! 左下角状态微胶囊与右上角整合仪表胶囊：统一 `HudPalette` 令牌与等宽数字。
+//! 左下角状态微胶囊：统一 `HudPalette` 令牌与等宽数字。右上角的信息栏见 `map_info`。
 
 use super::hud::HudInfo;
 use super::stage::{from_layout, to_layout};
-use super::theme_bridge::{mono_font, paint_hud_skin, semibold_font, HudPalette};
+use super::theme_bridge::{paint_hud_skin, semibold_font, HudPalette};
 use super::Overlay;
-use egui::{Color32, FontId, Painter, Pos2, Rect, Stroke};
+use egui::{Color32, Painter, Pos2, Rect, Stroke};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_player::CruiseLimit;
 use mw_ui::i18n::{tr, tr_args};
 
 impl Overlay {
-    /// 右上角小地图下方的整合仪表胶囊（等宽 XYZ + 群系 + 昼夜时钟），取代多块零散条。
-    pub(super) fn draw_map_dash(
-        &self,
-        p: &Painter,
-        stage: &mut Stage,
-        pal: &HudPalette,
-        y: f32,
-        info: &HudInfo,
-        include_coords: bool,
-    ) -> f32 {
-        let screen = from_layout(stage.screen());
-        let phase = if self.clock.is_day() {
-            "desk.hud.day"
-        } else {
-            "desk.hud.night"
-        };
-        let clock_raw = format!("{} {}", self.clock.text(), tr(phase));
-        let clock_txt = if self.clock.frozen() {
-            tr_args("desk.hud.clock_frozen", &[("clock", &clock_raw)])
-        } else {
-            clock_raw
-        };
-        let coords_txt = format!("{:.0}  {:.0}  {:.0}", info.pos.x, info.pos.y, info.pos.z);
-        let pad_x = 8.0;
-        let pad_y = 4.0;
-        let g_coords =
-            include_coords.then(|| p.layout_no_wrap(coords_txt, mono_font(12.5), pal.text_primary));
-        let g_biome = (include_coords && !info.biome.is_empty()).then(|| {
-            p.layout_no_wrap(
-                info.biome.to_owned(),
-                FontId::proportional(11.5),
-                pal.text_secondary,
-            )
-        });
-        let g_clock = p.layout_no_wrap(clock_txt, mono_font(12.0), pal.text_primary);
-
-        let mut w = g_clock.size().x + 14.0;
-        if let Some(gc) = &g_coords {
-            w = w.max(gc.size().x);
-        }
-        if let Some(gb) = &g_biome {
-            w = w.max(gb.size().x);
-        }
-        let w = w + pad_x * 2.0;
-        let mut h = pad_y * 2.0 + g_clock.size().y;
-        if let Some(gc) = &g_coords {
-            h += gc.size().y + 2.0;
-        }
-        if let Some(gb) = &g_biome {
-            h += gb.size().y + 2.0;
-        }
-        let outer = Rect::from_min_size(Pos2::new(screen.right() - 12.0 - w, y), egui::vec2(w, h));
-        paint_hud_skin(
-            p,
-            outer,
-            pal,
-            info.skin.as_deref(),
-            "panel_hud",
-            pal.r1,
-            None,
-        );
-
-        let mut cy = outer.top() + pad_y;
-        if let Some(gc) = g_coords {
-            let h_c = gc.size().y;
-            p.galley(
-                Pos2::new(outer.right() - pad_x - gc.size().x, cy),
-                gc,
-                pal.text_primary,
-            );
-            cy += h_c + 2.0;
-        }
-        if let Some(gb) = g_biome {
-            let h_b = gb.size().y;
-            p.galley(
-                Pos2::new(outer.right() - pad_x - gb.size().x, cy),
-                gb,
-                pal.text_secondary,
-            );
-            cy += h_b + 2.0;
-        }
-        let day_dot = if self.clock.is_day() {
-            pal.power
-        } else {
-            pal.vault
-        };
-        let clock_cy = cy + g_clock.size().y * 0.5;
-        p.circle_filled(
-            Pos2::new(outer.right() - pad_x - g_clock.size().x - 8.0, clock_cy),
-            3.0,
-            day_dot,
-        );
-        p.galley(
-            Pos2::new(outer.right() - pad_x - g_clock.size().x, cy),
-            g_clock,
-            pal.text_primary,
-        );
-
-        stage.reserve("clock", Layer::Hud, to_layout(outer));
-        let next_y = outer.bottom() + 5.0;
-        self.draw_net_badge(p, stage, pal, screen, next_y)
-    }
-
     /// 左下角语义微胶囊状态组（模式/飞行/疾跑/饥饿告警/速度倍率/巡航限速）。
     pub(super) fn draw_status(
         &self,

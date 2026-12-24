@@ -9,6 +9,7 @@ mod control;
 mod cover;
 mod fields;
 mod live;
+mod map_info;
 mod map_marks;
 mod minimap;
 mod particles;
@@ -24,6 +25,7 @@ pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
 pub use live::FrameGenLive;
+pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
@@ -135,6 +137,8 @@ pub struct Settings {
     pub look_panel: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
+    /// 小地图下方信息栏的项。
+    pub map_info: MapInfo,
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
@@ -204,6 +208,7 @@ impl Default for Settings {
             show_fps: false,
             look_panel: true,
             map_marks: MapMarks::default(),
+            map_info: MapInfo::default(),
             minimap: Minimap::default(),
             advanced_tips: false,
             dev_probe: false,

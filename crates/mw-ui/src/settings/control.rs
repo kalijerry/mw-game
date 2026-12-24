@@ -91,6 +91,7 @@ impl Settings {
                 | Field::ToggleAttack
                 | Field::ToggleUse
                 | Field::MapMark(_)
+                | Field::MapInfo(_)
         )
     }
 
@@ -133,6 +134,7 @@ impl Settings {
             | Field::ToggleUse => self.flip_access(f),
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
+            Field::MapInfo(i) => self.map_info.flip(i),
             _ => {}
         }
     }
@@ -198,6 +200,7 @@ impl Settings {
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),
+            Field::MapInfo(i) => self.map_info.on(i) as u8 as f32,
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)

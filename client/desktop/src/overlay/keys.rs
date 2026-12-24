@@ -142,6 +142,7 @@ impl Overlay {
             Key::KeyZ => self.mini.enlarged = true,
             Key::KeyI => self.mini.zoom(-1),
             Key::KeyO => self.mini.zoom(1),
+            Key::KeyY => self.info.wants_settings = true,
             Key::F1 => self.shown = !self.shown,
             Key::F3 => {
                 self.f3_down = true;
