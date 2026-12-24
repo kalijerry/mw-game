@@ -38,7 +38,10 @@ fn a_hit_wears_the_sword_and_deals_its_damage() {
     PlayerDomain::apply(&snap, &mut stage, &checked.plan).unwrap();
     st.players.commit_stage(stage, 0);
 
-    let cmd = AuthorityCommand::Attack { actor_id: mob };
+    let cmd = AuthorityCommand::Attack {
+        actor_id: mob,
+        seen: None,
+    };
     attack::run(&mut st, &ticket, (me, OpId(1), 0, Digest(0)), &cmd).expect("打得中");
 
     let snap = st.players.snap(me, st.player_feet(me));

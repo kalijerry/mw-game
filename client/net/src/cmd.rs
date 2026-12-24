@@ -132,6 +132,8 @@ pub enum SessionCmd {
     Attack {
         /// 目标生物编号。
         actor_id: u64,
+        /// 出手时画面里它脚底的位置（毫米），服务端核对后才认。
+        seen: Option<[mw_world::Coord; 3]>,
     },
     /// 死后重生：服务端复原体征并把玩家放回床边或出生点，确认后客户端按新位置重新入场。映射见 `cmd_life`。
     Respawn,
@@ -224,7 +226,7 @@ impl SessionCmd {
                 drop_id,
                 expect_drop_rev: 0,
             },
-            Self::Attack { actor_id } => AuthorityCommand::Attack { actor_id },
+            Self::Attack { actor_id, seen } => AuthorityCommand::Attack { actor_id, seen },
             Self::Shoot { dir, held_ms } => AuthorityCommand::Shoot { dir, held_ms },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },

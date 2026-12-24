@@ -47,7 +47,10 @@ const NEWS: usize = 5;
 const HELM: usize = 6;
 /// 命令的备用连接：连续挥击不等上一下回来，前一条占着时才建。
 const SPARE_EDITS: [usize; 2] = [7, 8];
-const LANES: usize = 9;
+/// 生物同步：一轮几个请求，排在区块大回复后面会让画面里的生物晚好几秒。
+const ACTORS: usize = 9;
+const SPARE_ACTORS: [usize; 1] = [10];
+const LANES: usize = 11;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
@@ -62,6 +65,11 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
         || query.starts_with(crate::authority::QUERY_REQUEST)
     {
         return EDITS;
+    }
+    if query.starts_with(crate::authority::WILDLIFE_REQUEST)
+        || query.starts_with(crate::sync::PARTITION_REQUEST)
+    {
+        return ACTORS;
     }
     if query.starts_with(crate::authority::news::NEWS_REQUEST) {
         return NEWS;
@@ -125,14 +133,17 @@ impl Lanes {
         self.hint[lane].store(false, Ordering::Relaxed);
     }
 
-    /// 取一条通道。命令通道占着时换空着的备用连接，都占着就排在原通道后面。
+    /// 取一条通道。命令和生物通道占着时换空着的备用连接，都占着就排在原通道后面。
     /// 命令的先后由发送方保证：只有挥击会同时发多条。
     async fn claim(&self, lane: usize) -> (usize, MutexGuard<'_, Option<Conn>>) {
-        if lane == EDITS {
-            for lane in [EDITS].into_iter().chain(SPARE_EDITS) {
-                if let Ok(guard) = self.conns[lane].try_lock() {
-                    return (lane, guard);
-                }
+        let spares: &[usize] = match lane {
+            EDITS => &SPARE_EDITS,
+            ACTORS => &SPARE_ACTORS,
+            _ => &[],
+        };
+        for &free in std::iter::once(&lane).chain(spares) {
+            if let Ok(guard) = self.conns[free].try_lock() {
+                return (free, guard);
             }
         }
         (lane, self.conns[lane].lock().await)

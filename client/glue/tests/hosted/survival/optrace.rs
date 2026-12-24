@@ -25,8 +25,13 @@ fn an_attack_and_a_placement_leave_complete_timelines() {
     // 打一个不存在的目标：走完整条路，服务端拒绝。
     b.net.ops().pressed(Button::Primary);
     let target = Some([1., 2., 3.]);
-    b.net
-        .command_seen(RemoteCmd::Attack { actor_id: 999_999 }, target);
+    b.net.command_seen(
+        RemoteCmd::Attack {
+            actor_id: 999_999,
+            seen: None,
+        },
+        target,
+    );
     b.settle().unwrap();
     b.beats(5).unwrap();
     // 记录每秒取一次。

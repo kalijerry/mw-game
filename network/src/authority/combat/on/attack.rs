@@ -3,14 +3,13 @@
 //! 伤害取服务端权威手持物，与单机同一张武器表；击倒后移除生物并把骨头直接放进攻击者的背包。
 //! 命中本身只改战斗状态与生物台账，不进交接日志，状态随安全边界落盘；有骨头入包时按玩家域差量落日志。
 
-use super::CombatServer;
+use super::reach::{reached, too_far};
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use crate::authority::{Refusal, RefuseRule};
 use anyhow::{anyhow, bail, Context, Result};
-use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
     Strike, ATTACK_JITTER_MS, BONE_ITEM, HOUND_KIND, MOB_KINDS, PLAYER_ATTACK_COOLDOWN_MS,
@@ -21,9 +20,6 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{ChunkPos, Coord};
-
-/// 触达余量：攻击者位姿与生物位姿各有一刻的滞后，比方块触达多放宽一格。
-const REACH_SLACK: f32 = 1.0;
 
 fn player_stage(
     snap: &(dyn PlayerRead + 'static),
@@ -43,22 +39,6 @@ fn player_stage(
     Ok(stage)
 }
 
-/// 脚底到脚底的距离：身高相近，免得依赖眼高常量。
-pub(super) fn within_reach(feet: [f64; 3], pos_mm: [Coord; 3]) -> bool {
-    distance(feet, pos_mm) <= f64::from(block_reach() + REACH_SLACK)
-}
-
-fn distance(feet: [f64; 3], pos_mm: [Coord; 3]) -> f64 {
-    let gap = |k: usize| pos_mm[k] as f64 / 1_000.0 - feet[k];
-    (0..3).map(|k| gap(k).powi(2)).sum::<f64>().sqrt()
-}
-
-/// 够不着时给出脚底到目标现在位置的距离与上限。
-pub(super) fn too_far(feet: [f64; 3], pos_mm: [Coord; 3]) -> Refusal {
-    let limit = f64::from(block_reach() + REACH_SLACK);
-    Refusal::reach(distance(feet, pos_mm), limit)
-}
-
 /// 对某个目标的拒绝。
 pub(super) fn about(rule: RefuseRule, actor_id: u64) -> Refusal {
     Refusal {
@@ -67,13 +47,13 @@ pub(super) fn about(rule: RefuseRule, actor_id: u64) -> Refusal {
     }
 }
 
-/// 现在够得着，或刚才（玩家画面里看到它的时候）够得着。
-pub(super) fn reached(combat: &CombatServer, feet: [f64; 3], id: u64, now_at: [Coord; 3]) -> bool {
-    within_reach(feet, now_at) || combat.trail.recent(id).any(|p| within_reach(feet, p))
-}
-
 /// 创造模式清除敌怪或工作犬；战斗状态在下一步按台账自行清掉。
-fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<CommandReceipt> {
+fn clear(
+    st: &mut AuthorityState,
+    feet: [f64; 3],
+    actor_id: u64,
+    seen: Option<[Coord; 3]>,
+) -> Result<CommandReceipt> {
     let pose = st
         .wildlife
         .active_of_any(&[&MOB_KINDS[..], &[HOUND_KIND]].concat())
@@ -82,7 +62,7 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
         .map(|(_, pose)| pose)
         .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
     let combat = st.combat.as_ref().context("combat")?;
-    if !reached(combat, feet, actor_id, pose.pos_mm) {
+    if !reached(combat, feet, actor_id, pose.pos_mm, seen) {
         bail!(too_far(feet, pose.pos_mm));
     }
     st.wildlife.kill(actor_id);
@@ -102,7 +82,7 @@ pub(in crate::authority) fn run(
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
-    let AuthorityCommand::Attack { actor_id } = *cmd else {
+    let AuthorityCommand::Attack { actor_id, seen } = *cmd else {
         bail!("not an attack command");
     };
     if st.combat.is_none() {
@@ -118,10 +98,10 @@ pub(in crate::authority) fn run(
         .map(|s| snap.registry().get(s.item).key.clone());
     // 创造模式一下清除，不结算伤害和掉落。
     if core.mode == Mode::Creative {
-        return clear(st, feet, actor_id);
+        return clear(st, feet, actor_id, seen);
     }
     if st.wildlife.is_kind(actor_id, HOUND_KIND) {
-        return super::attack_hound::strike_hound(st, player, feet, actor_id);
+        return super::attack_hound::strike_hound(st, player, feet, actor_id, seen);
     }
     let mob = st
         .wildlife
@@ -131,7 +111,7 @@ pub(in crate::authority) fn run(
         .map(|(_, pose)| pose)
         .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
     let combat = st.combat.as_ref().context("combat")?;
-    if !reached(combat, feet, actor_id, mob.pos_mm) {
+    if !reached(combat, feet, actor_id, mob.pos_mm, seen) {
         bail!(too_far(feet, mob.pos_mm));
     }
     let chunk = crate::coords::chunk_of_mm(mob.pos_mm);

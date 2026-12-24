@@ -25,7 +25,7 @@ pub(in crate::authority) fn run(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Option<Result<CommandReceipt>> {
-    let AuthorityCommand::Attack { actor_id } = *cmd else {
+    let AuthorityCommand::Attack { actor_id, .. } = *cmd else {
         return None;
     };
     let husbandry = st.husbandry.as_ref()?;

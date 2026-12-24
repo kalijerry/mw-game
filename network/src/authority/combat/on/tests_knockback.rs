@@ -118,7 +118,10 @@ pub(super) fn make_authority() -> (
 #[test]
 fn server_drops_second_melee_attack_within_400ms_and_applies_knockback() {
     let (mut st, me, ticket, mob_id, _) = make_authority();
-    let cmd = AuthorityCommand::Attack { actor_id: mob_id };
+    let cmd = AuthorityCommand::Attack {
+        actor_id: mob_id,
+        seen: None,
+    };
     let who = (me, OpId(1), 0, Digest(0));
     attack::run(&mut st, &ticket, who, &cmd).expect("第一次攻击应结算");
     let after_first = st.wildlife.actor_record(mob_id).unwrap().pose;
@@ -247,7 +250,10 @@ fn server_applies_sprint_knockback_bonus_only_while_sprinting() {
         steps: Vec::new(),
     };
     st.follow_path(&ticket, &scope, &sync).unwrap();
-    let cmd = AuthorityCommand::Attack { actor_id: mob_id };
+    let cmd = AuthorityCommand::Attack {
+        actor_id: mob_id,
+        seen: None,
+    };
     let hit = |st: &mut crate::authority::state::AuthorityState, x: f64, op: u64| {
         let pos_mm = [(x * 1_000.0).round() as Coord + 1_500, 5_000, 2_000];
         st.wildlife.set_pose(

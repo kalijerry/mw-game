@@ -102,7 +102,7 @@ pub(in crate::authority) fn begin(
     }
     use AuthorityCommand as C;
     let (action, target) = match cmd {
-        C::Attack { actor_id } => (Action::Attack, st.actor_feet(*actor_id)),
+        C::Attack { actor_id, .. } => (Action::Attack, st.actor_feet(*actor_id)),
         C::Shoot { .. } => (Action::Shoot, None),
         C::Break { pos, .. } => (Action::Break, Some(pos.map(|v| v as f64))),
         C::PlaceBlock { pos, .. } => (Action::Place, Some(pos.map(|v| v as f64))),

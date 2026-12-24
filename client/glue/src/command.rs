@@ -15,7 +15,7 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
         RemoteCmd::Enchant(op) => {
             SessionCmd::Enchant(mw_network::authority::EnchantCmd::from_op(&op))
         }
-        RemoteCmd::Attack { actor_id } => SessionCmd::Attack { actor_id },
+        RemoteCmd::Attack { actor_id, seen } => SessionCmd::Attack { actor_id, seen },
         RemoteCmd::Boat { op, id, pos_mm } => SessionCmd::Boat { op, id, pos_mm },
         RemoteCmd::Vehicle { op, id, pos } => SessionCmd::Vehicle { op, id, pos },
         RemoteCmd::Deck(edit) => SessionCmd::Deck(edit),
