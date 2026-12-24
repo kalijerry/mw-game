@@ -45,6 +45,21 @@ fn records_survive_encoding() {
 }
 
 #[test]
+fn a_swing_replaced_before_sending_shows_up_in_the_summary() {
+    let events = [
+        event(Kind::Queued, 0, Outcome::None),
+        event(Kind::Reply, 5, Outcome::Superseded),
+    ];
+    let file = decode(&encode(0, &events)).unwrap();
+    let text = report(&file, Header::default(), &Query::default())
+        .render(&Limits::default(), &Default::default());
+    assert!(
+        text.contains("code=attack_never_sent count=1 total=1"),
+        "{text}"
+    );
+}
+
+#[test]
 fn text_says_where_the_time_went_and_why_it_missed() {
     let events = [
         event(Kind::Queued, 0, Outcome::None),
