@@ -10,13 +10,7 @@ impl State {
     pub fn grab_inspect(&mut self) -> Result<(), String> {
         let text = crate::live::fetch()?;
         let inspect = Inspect::from_diag_text(&text)?;
-        self.watching = false;
-        self.show_netsim = false;
-        self.states = None;
-        self.sampled = None;
-        self.ops = None;
-        self.chunks = None;
-        self.alerts = None;
+        self.clear_views();
         self.title = "实时状态与改动来源".into();
         self.inspect = Some(inspect);
         Ok(())

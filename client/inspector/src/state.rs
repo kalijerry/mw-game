@@ -194,7 +194,7 @@ impl State {
         Ok(())
     }
 
-    fn clear_views(&mut self) {
+    pub(crate) fn clear_views(&mut self) {
         self.watching = false;
         self.show_netsim = false;
         self.alerts = None;
