@@ -2,6 +2,8 @@
 
 use mw_runtime::{ActorSpec, Residency};
 use mw_world::{BlockDef, BlockRegistry, Registry, TextureLayout};
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 /// 畜牧玩法包的稳定唯一标识。
 pub const HUSBANDRY_PACK_ID: &str = "base:pack_husbandry";
@@ -162,10 +164,14 @@ pub const FLEECE_RECIPES_JSON: &str = r#"{
 
 /// 牲畜自己走动时的半身宽与平时步速（毫米每秒）；不是牲畜返回 `None`。
 pub fn walker(species: &str) -> Option<(i32, i64)> {
-    actor_specs()
-        .into_iter()
-        .find(|(name, _)| *name == species)
-        .map(|(_, s)| (s.half_width_mm, i64::from(s.speed_mm_s)))
+    static GAITS: OnceLock<HashMap<&'static str, (i32, i64)>> = OnceLock::new();
+    let gaits = GAITS.get_or_init(|| {
+        let gait = |s: ActorSpec| (s.half_width_mm, i64::from(s.speed_mm_s));
+        // 同名时先登记的为准。
+        let all = actor_specs().into_iter().rev();
+        all.map(|(name, s)| (name, gait(s))).collect()
+    });
+    gaits.get(species).copied()
 }
 
 /// 掉进水里时脚在水面下多深（毫米）：牲畜按体型，村民、坐骑、工作犬和游荡者取中间值；

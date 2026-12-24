@@ -12,6 +12,7 @@ mod down;
 mod fall;
 mod feet;
 mod fetch;
+mod ground;
 #[cfg(feature = "combat")]
 mod hostile;
 mod hurt;

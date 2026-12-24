@@ -2,7 +2,7 @@
 
 use mw_worldgen::biome::Biome;
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
 
 /// 按类分的数据文件。同类的新动物只改对应文件。
@@ -111,7 +111,12 @@ pub fn animals() -> &'static [Animal] {
 
 /// 按生物种类名称查；不是野生动物返回 `None`。
 pub fn animal(kind: &str) -> Option<&'static Animal> {
-    animals().iter().find(|a| a.kind == kind)
+    static BY_KIND: LazyLock<HashMap<&'static str, &'static Animal>> = LazyLock::new(|| {
+        // 倒着收，同名时留下先登记的。
+        let all = animals().iter().rev();
+        all.map(|a| (a.kind.as_str(), a)).collect()
+    });
+    BY_KIND.get(kind).copied()
 }
 
 #[cfg(test)]

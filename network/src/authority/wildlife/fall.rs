@@ -1,10 +1,9 @@
 //! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
 //! 工程单位和被骑着的载具不掉；空船和空矿车交给 `adrift`。
 
+use super::ground::Ground;
 use super::Wildlife;
-use crate::authority::block_table::reference;
 use crate::authority::husbandry::{Round, FENCE, FODDER};
-use crate::authority::presence::TerrainView;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{Context, Result};
@@ -15,7 +14,7 @@ use mw_mod_husbandry::host::float_draft_mm;
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
 use mw_transport::{BOAT_KIND, CART_KIND};
-use mw_world::{coord, BlockPos, BlockRegistry, ChunkPos, Coord, AIR, CHUNK_SIZE};
+use mw_world::{ChunkPos, Coord};
 
 pub(super) fn is_rail(name: &str) -> bool {
     name == RAIL_BLOCK || name == BOOSTER_BLOCK
@@ -32,33 +31,16 @@ impl AuthorityState {
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
-        let reference = reference()?;
-        let names = &self.block_names;
-        let (table, view) = (&self.block_table, TerrainView(&terrain.chunks));
-        let cells = |p: [Coord; 3]| {
-            let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
-            let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
-            let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
-            let found = names.get(id.0 as usize).and_then(|n| reference.lookup(n));
-            // 参考表里没有的名称按实心处理，与敌怪的地面读数一致。
-            let whole = || {
-                Cell::whole(
-                    id != AIR && found.is_none_or(|b| reference.is_solid(b)),
-                    found.is_some_and(|b| reference.is_liquid(b)),
-                )
-            };
-            let top = table.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
-            Some(top.map_or_else(whole, Cell::up_to))
-        };
+        let ground = Ground::new(&terrain.chunks, &self.block_table);
+        let cells = |p: [Coord; 3]| ground.block(p).map(|id| ground.cell(p, id));
         if let Some(husbandry) = self.husbandry.as_mut() {
+            let fence = self.block_table.id(FENCE);
             let fenced = |p: [Coord; 3]| {
-                let [x, y, z] = p.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
-                let chunk = terrain.chunks.get(&ChunkPos::new(x, y, z))?;
-                let id = chunk.get(BlockPos::new(p[0], p[1], p[2]).local());
-                if names.get(id.0 as usize).is_some_and(|n| n == FENCE) {
+                let id = ground.block(p)?;
+                if Some(id) == fence {
                     return Some(Cell::whole(true, true));
                 }
-                cells(p)
+                Some(ground.cell(p, id))
             };
             let round = Round {
                 lures: &lures,
