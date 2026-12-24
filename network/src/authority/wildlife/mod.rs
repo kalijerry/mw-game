@@ -75,7 +75,7 @@ const WANDERER_SPEC: ActorSpec = ActorSpec {
 };
 
 /// 环境、被动生物与物理的服务端宿主。三者的状态分别由各自的域包独占，
-/// 这里只做接线：每次变更都经域的 `check`、`apply`、`commit`。
+/// 这里只做接线：环境域经 `check`、`apply`、`commit`，生物域经 `execute` 原地执行。
 pub(super) struct Wildlife {
     actors: ActorsState,
     env: EnvironmentState,

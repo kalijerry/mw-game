@@ -4,6 +4,7 @@ mod codec;
 mod far;
 mod flow;
 mod host_ops;
+mod in_place;
 
 use crate::*;
 use mw_runtime::action::Stage;
