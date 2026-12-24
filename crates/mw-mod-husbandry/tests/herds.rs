@@ -86,7 +86,7 @@ fn wild_herds_follow_the_biome_and_are_placed_once() {
     let mut kinds = std::collections::BTreeSet::new();
     let (mut host, mut world) = (HusbandryHost::new(), Meadow::default());
     // 生态成片很大，取样要跨得开，稀有生态里的每一种才抽得到。
-    let mut columns = (0..300).flat_map(|x| (0..100).map(move |z| (x * 17, z * 23)));
+    let mut columns = (0..600).flat_map(|x| (0..100).map(move |z| (x * 17, z * 23)));
     for (x, z) in columns.by_ref() {
         if herd_species(7, x, z).is_some() {
             continue;
