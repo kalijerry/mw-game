@@ -118,16 +118,18 @@ mod gpu {
 
     /// Metal 2D 纹理数组单个资源最大允许层数（与苹果 GPU 上限一致）。
     const MAX_ARRAY_LAYERS: usize = 2048;
+    /// 最多绑定的纹理数组页数（4 × 2048 = 8192 层，覆盖完整资源包）。
+    pub(crate) const TILE_PAGES: usize = 4;
 
-    /// 原生 Metal 方块纹理数组与采样器。
+    /// 原生 Metal 分页方块纹理数组与采样器。
     pub(crate) struct TileArray {
-        pub(crate) texture: Retained<ProtocolObject<dyn MTLTexture>>,
+        pub(crate) pages: Vec<Retained<ProtocolObject<dyn MTLTexture>>>,
         pub(crate) sampler: Retained<ProtocolObject<dyn MTLSamplerState>>,
         pub(crate) layer_count: usize,
     }
 
     impl TileArray {
-        /// 上传 CPU 侧 [`TileSet`] 到 `MTLTextureType::Type2DArray` 并构建 mipmap。
+        /// 上传 CPU 侧 [`TileSet`] 到多页 `MTLTextureType::Type2DArray` 并构建 mipmap。
         pub(crate) fn upload(
             device: &ProtocolObject<dyn MTLDevice>,
             set: &TileSet,
@@ -135,62 +137,29 @@ mod gpu {
             if !set.is_valid() {
                 return Err("TileSet 无效：边长须大于 0，层数非空且每层字节长度一致".into());
             }
-            if set.layers.len() > MAX_ARRAY_LAYERS {
+            let max_total = MAX_ARRAY_LAYERS * TILE_PAGES;
+            if set.layers.len() > max_total {
                 return Err(format!(
-                    "TileSet 层数 {} 超过 Metal 单数组上限 {MAX_ARRAY_LAYERS}",
+                    "TileSet 层数 {} 超过 Metal 分页上限 {max_total}",
                     set.layers.len()
                 ));
             }
             let mip_levels = (set.size.ilog2() + 1) as usize;
-            let desc = MTLTextureDescriptor::new();
-            desc.setTextureType(MTLTextureType::Type2DArray);
-            desc.setPixelFormat(MTLPixelFormat::RGBA8Unorm);
-            // SAFETY: 已校验 size > 0、1 <= layer_count <= 2048、mip_levels >= 1。
-            unsafe {
-                desc.setWidth(set.size as usize);
-                desc.setHeight(set.size as usize);
-                desc.setArrayLength(set.layers.len());
-                desc.setMipmapLevelCount(mip_levels);
+            let mut pages = Vec::with_capacity(set.layers.len().div_ceil(MAX_ARRAY_LAYERS));
+            for chunk in set.layers.chunks(MAX_ARRAY_LAYERS) {
+                pages.push(upload_page(device, set.size, mip_levels, chunk)?);
             }
-            desc.setStorageMode(MTLStorageMode::Shared);
-            desc.setUsage(MTLTextureUsage::ShaderRead);
-            let texture = device
-                .newTextureWithDescriptor(&desc)
-                .ok_or_else(|| "创建 TileSet 2DArray MTLTexture 失败".to_string())?;
-
-            for (layer_idx, pixels) in set.layers.iter().enumerate() {
-                let chain = build_mip_chain(pixels, set.size);
-                for (level_idx, (side, data)) in chain.iter().enumerate() {
-                    let row_bytes = (*side as usize) * 4;
-                    let region = MTLRegion {
-                        origin: MTLOrigin { x: 0, y: 0, z: 0 },
-                        size: MTLSize {
-                            width: *side as usize,
-                            height: *side as usize,
-                            depth: 1,
-                        },
-                    };
-                    // SAFETY: `data` 长度精确等于 `side * side * 4`，切片与 mip 级均在有效范围内。
-                    unsafe {
-                        texture
-                            .replaceRegion_mipmapLevel_slice_withBytes_bytesPerRow_bytesPerImage(
-                                region,
-                                level_idx,
-                                layer_idx,
-                                NonNull::new_unchecked(data.as_ptr() as *mut std::ffi::c_void),
-                                row_bytes,
-                                data.len(),
-                            );
-                    }
-                }
-            }
-
             let sampler = make_tile_sampler(device)?;
             Ok(Self {
-                texture,
+                pages,
                 sampler,
                 layer_count: set.layers.len(),
             })
+        }
+
+        /// 返回指定页纹理；超出已上传页数时回退到第 0 页以保持绑定合法。
+        pub(crate) fn page(&self, index: usize) -> &ProtocolObject<dyn MTLTexture> {
+            self.pages.get(index).unwrap_or(&self.pages[0]).as_ref()
         }
 
         /// 创建默认 1×1 白色单层纹理数组，确保未上传资源包前着色器始终有合法绑定。
@@ -200,6 +169,55 @@ mod gpu {
             let set = TileSet::new(1, vec![vec![255, 255, 255, 255]]);
             Self::upload(device, &set)
         }
+    }
+
+    fn upload_page(
+        device: &ProtocolObject<dyn MTLDevice>,
+        size: u32,
+        mip_levels: usize,
+        layers: &[Vec<u8>],
+    ) -> Result<Retained<ProtocolObject<dyn MTLTexture>>, String> {
+        let desc = MTLTextureDescriptor::new();
+        desc.setTextureType(MTLTextureType::Type2DArray);
+        desc.setPixelFormat(MTLPixelFormat::RGBA8Unorm);
+        // SAFETY: 已校验 size > 0、1 <= layers.len() <= 2048、mip_levels >= 1。
+        unsafe {
+            desc.setWidth(size as usize);
+            desc.setHeight(size as usize);
+            desc.setArrayLength(layers.len());
+            desc.setMipmapLevelCount(mip_levels);
+        }
+        desc.setStorageMode(MTLStorageMode::Shared);
+        desc.setUsage(MTLTextureUsage::ShaderRead);
+        let texture = device
+            .newTextureWithDescriptor(&desc)
+            .ok_or_else(|| "创建 TileSet 2DArray MTLTexture 失败".to_string())?;
+        for (layer_idx, pixels) in layers.iter().enumerate() {
+            let chain = build_mip_chain(pixels, size);
+            for (level_idx, (side, data)) in chain.iter().enumerate() {
+                let row_bytes = (*side as usize) * 4;
+                let region = MTLRegion {
+                    origin: MTLOrigin { x: 0, y: 0, z: 0 },
+                    size: MTLSize {
+                        width: *side as usize,
+                        height: *side as usize,
+                        depth: 1,
+                    },
+                };
+                // SAFETY: `data` 长度精确等于 `side * side * 4`，切片与 mip 级均在有效范围内。
+                unsafe {
+                    texture.replaceRegion_mipmapLevel_slice_withBytes_bytesPerRow_bytesPerImage(
+                        region,
+                        level_idx,
+                        layer_idx,
+                        NonNull::new_unchecked(data.as_ptr() as *mut std::ffi::c_void),
+                        row_bytes,
+                        data.len(),
+                    );
+                }
+            }
+        }
+        Ok(texture)
     }
 
     fn make_tile_sampler(
@@ -218,7 +236,7 @@ mod gpu {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) use self::gpu::TileArray;
+pub(crate) use self::gpu::{TileArray, TILE_PAGES};
 
 #[cfg(test)]
 mod tests {

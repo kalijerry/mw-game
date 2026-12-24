@@ -1,16 +1,13 @@
 //! 桌面端渲染宿主抽象边界（遵循决策 0003 原则 3 与原则 5）。
 //!
-//! 场景外壳（`Shell`、`TitleScene`、`LoadingScene`、`PerfScene`）与游玩局（`Play`）
-//! 通过 [`RenderHost`] 驱动图形后端，不再直接持有具体类型 `mw_graphics::Renderer`。
-//!
-//! - **基线契约**（必须实现）：后端名、帧绘制与 `flush`、视口调整、窗口挂起/恢复、
-//!   昼夜时间与雾距、区块上传/移除、截图回报、`GpuInfo` 与耗时统计、垂直同步。
-//! - **降级钩子**（默认空操作）：分层光影档位、雨雪云、水体折射、阴影/远景/爆炸/全局光照、
-//!   第一人称手部、裂纹/漏风贴图、粒子 GPU 上传、监控屏、附着空间、超分与 `framegen`、
-//!   渲染中间缓冲窥视（`peek`）。
-//! - **wgpu 渐进迁移出口**：[`RenderHost::as_wgpu`] / [`RenderHost::as_wgpu_mut`] 仅供
-//!   `wgpu` 专属的着色器管线装卸、实时显卡报告与时间线显存采样使用。
+//! `Shell`、`TitleScene`、`LoadingScene`、`PerfScene` 与 `Play` 通过 [`RenderHost`]
+//! 驱动图形后端；分层光影、天气、阴影、手部、裂纹、粒子、监控屏、附着空间、超分、
+//! 插帧与调试窥视等高级能力提供默认空操作降级钩子。[`RenderHost::as_wgpu`] /
+//! [`RenderHost::as_wgpu_mut`] 仅供 `wgpu` 专属管线装卸与诊断采样使用。
 
+#[cfg(target_os = "macos")]
+mod metal_host;
+mod open;
 mod types;
 mod wgpu_host;
 mod wgpu_map;
@@ -18,6 +15,7 @@ mod wgpu_map;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use open::open_backend;
 pub(crate) use types::{
     HostCapabilities, HostDrawDetail, HostDrawTimes, HostGenerationMode, HostGenerationState,
     HostPassTime, HostPresented, HostShaderTier, HostUpscaleMethod, HostVoxelStats,
@@ -76,6 +74,21 @@ pub(crate) trait RenderHost {
     /// 体素渲染基线（贴图数组与着色器）是否已就绪（供 #4302 替代后端查询）。
     #[allow(dead_code)]
     fn voxels_ready(&self) -> bool;
+
+    /// 是否需要为来源哈希 `source` 重新上传世界方块纹理数组（供非 `wgpu` 后端使用）。
+    fn wants_world_tiles(&self, _source: u64) -> bool {
+        false
+    }
+
+    /// 安装世界方块纹理数组并记录来源哈希 `source`（供非 `wgpu` 后端使用）。
+    fn set_world_tiles(
+        &mut self,
+        _source: u64,
+        _size: u32,
+        _layers: Vec<Vec<u8>>,
+    ) -> Result<(), String> {
+        Ok(())
+    }
 
     /// 在未实际提交画面（例如取消或快照失效）时消化 `egui` 纹理增量。
     fn apply_egui_textures(&mut self, delta: egui::TexturesDelta);
@@ -272,20 +285,8 @@ pub(crate) trait RenderHost {
     fn as_wgpu(&self) -> Option<&mw_graphics::Renderer> {
         None
     }
-
     /// 若底层是 `wgpu` 渲染器，返回其可变引用。
     fn as_wgpu_mut(&mut self) -> Option<&mut mw_graphics::Renderer> {
         None
     }
-}
-
-/// 打开默认的 `wgpu` 渲染宿主并装箱为 [`RenderHost`]。
-pub(crate) fn open_wgpu(
-    window: Arc<Window>,
-    size: [u32; 2],
-    compat: bool,
-    method: mw_graphics::UpscaleMethod,
-) -> Result<Box<dyn RenderHost>, String> {
-    let gpu = mw_graphics::Renderer::window(window, size, compat, method)?;
-    Ok(Box::new(WgpuHost::new(gpu)))
 }

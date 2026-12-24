@@ -95,8 +95,15 @@ fn run() -> Result<(), String> {
     );
     let args: Vec<_> = env::args_os().skip(1).collect();
     let has = |key: &str| args.iter().any(|v| v == key);
-    if metal_backend::resolve_backend(&args)? == metal_backend::RenderBackend::Metal {
-        return metal_backend::dispatch(&args, has("--smoke"), snapshot_time());
+    let backend = metal_backend::resolve_backend(&args)?;
+    let is_metal = backend == metal_backend::RenderBackend::Metal;
+    if is_metal {
+        // 保留离屏冒烟与静态截图快捷路径，其余流程接入完整桌面宿主与探针。
+        if has("--smoke") || has("--snapshot") {
+            return metal_backend::dispatch(&args, has("--smoke"), snapshot_time());
+        }
+        #[cfg(not(target_os = "macos"))]
+        return Err("原生 Metal 后端仅支持 macOS；请使用默认的 wgpu 后端".into());
     }
     // 要在实验状态布防之前分流：它自己只派子进程。
     #[cfg(feature = "lab")]
@@ -161,12 +168,21 @@ fn run() -> Result<(), String> {
         #[cfg(not(feature = "factory"))]
         return Err(format!("--snapshot 需要带工厂内容的构建：{path:?}"));
     }
+    if is_metal
+        && (has("--gpu-bench")
+            || has("--gpu-compare")
+            || has("--bench")
+            || has("--frame-bench")
+            || has("--audit"))
+    {
+        return Err("离线基准与审计工具当前仅支持默认的 wgpu 后端（对照基准见 #4303）".into());
+    }
     {
         let agent_on = agent::enabled(&args);
         agent::init(agent_on);
         probe::init(agent_on || probe::enabled(&args));
         let windows = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?;
-        voxel_app::run(windows, has("--compat"), tier)
+        voxel_app::run_with_backend(windows, has("--compat"), tier, backend)
     }
 }
 
