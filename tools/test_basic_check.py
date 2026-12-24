@@ -52,6 +52,38 @@ class BasicCheckTest(unittest.TestCase):
         self.assertEqual(basic.extra_checks(data, KNOWN, [], "client", "lint"), [])
         self.assertEqual(basic.extra_checks(["crates/core/src/lib.rs"], KNOWN, [], "client", "test"), [])
 
+    def test_every_skipped_slow_test_still_exists(self):
+        """测试改名后跳过名单会悄悄失效，PR 上就多跑几分钟（改了名要同步改 SLOW）。"""
+        listed = basic.subprocess.run(["git", "ls-files", "*.rs"], cwd=basic.ROOT,
+                                      capture_output=True, text=True, check=True).stdout.split()
+        sources = {path: (basic.ROOT / path).read_text(encoding="utf-8") for path in listed}
+        for name in basic.SLOW:
+            parts = name.removesuffix("::").split("::")
+            keyword = "mod" if name.endswith("::") else "fn"
+            found = [path for path, text in sources.items() if f"{keyword} {parts[-1]}" in text
+                     and (keyword == "mod" or parts[0] in Path(path).with_suffix("").parts)]
+            if not found:
+                lines = (basic.ROOT / "tools/ci/basic.py").read_text(encoding="utf-8").splitlines()
+                line = next(n for n, text in enumerate(lines, 1) if f'"{name}"' in text)
+                now = [path for path, text in sources.items() if f"{keyword} {parts[-1]}" in text]
+                hint = f"现在在 {'、'.join(now)}，把名字改成新的模块路径" if now else "测试已经没有了就删掉这一项"
+                self.fail(f"请改 tools/ci/basic.py 第 {line} 行：SLOW 里的 {name} 对不上现有测试。{hint}。")
+
+    def test_graphics_is_optimized_only_for_desktop_tests(self):
+        known = basic.packages()
+        flag = basic.DESKTOP_HOT[1]
+        self.assertIn(flag, basic.commands("test", ["mw-desktop"], known)[0])
+        self.assertNotIn(flag, basic.commands("test", ["mw-play"], known)[0])
+
+    def test_desktop_tests_are_split_without_gaps(self):
+        known = basic.packages()
+        rest = basic.commands("test", ["mw-desktop"], known)[0]
+        ui = basic.commands("test-ui", ["mw-desktop"], known)[0]
+        for part in basic.UI:
+            self.assertEqual(rest[rest.index(part) - 1], "--skip")
+            self.assertNotEqual(ui[ui.index(part) - 1], "--skip")
+        self.assertNotIn(basic.UI[0], basic.commands("test", ["mw-play"], known)[0])
+
     def test_real_manifests_are_readable(self):
         known = basic.packages()
         self.assertIn("mw-play", known)

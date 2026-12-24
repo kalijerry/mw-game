@@ -100,7 +100,14 @@ fn round(
     let first = Instant::now();
     let mut sent = Vec::new();
     for actor_id in targets {
-        sent.push(session.send(SessionCmd::Attack { actor_id }).unwrap());
+        sent.push(
+            session
+                .send(SessionCmd::Attack {
+                    actor_id,
+                    seen: None,
+                })
+                .unwrap(),
+        );
         std::thread::sleep(Duration::from_millis(400));
     }
     sent.push(session.send(SessionCmd::Respawn).unwrap());

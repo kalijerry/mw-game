@@ -24,6 +24,9 @@ jobs:
       matrix:
         workspace: [root, client, network]
         step: [lint, test]
+        # 桌面界面测试单独一台，复用 test 的依赖缓存。
+        include:
+          - {workspace: client, step: test-ui, cache: test}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -39,7 +42,8 @@ jobs:
           KIND: ${{ github.event_name }}
         run: |
           if [ "$KIND" = push ]; then
-            echo "names=all" >> "$GITHUB_OUTPUT"
+            # 主干上只写缓存，test-ui 用的是 test 那份。
+            if [ "$STEP" != test-ui ]; then echo "names=all" >> "$GITHUB_OUTPUT"; fi
           else
             echo "names=$(python3 -B tools/ci/basic.py "$WORKSPACE" "$STEP" --list)" >> "$GITHUB_OUTPUT"
           fi
@@ -65,8 +69,8 @@ jobs:
             target/debug
             client/target/debug
             network/target/debug
-          key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
-          restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-
+          key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.cache || matrix.step }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
+          restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.cache || matrix.step }}-
       - name: 格式与 clippy，或单元测试
         if: ${{ steps.plan.outputs.names != '' }}
         env:

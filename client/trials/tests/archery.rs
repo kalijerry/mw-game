@@ -46,13 +46,16 @@ fn a_bow_shot_lights_the_lamp_over_a_target() {
         seen |= on(&bench);
     }
     assert!(seen, "灯没有亮");
-    // 箭插在靶面上不走。
-    let arrows: Vec<_> = bench
-        .game
-        .actor_instances(1.0)
-        .into_iter()
-        .filter(|a| a.kind_name == "base:shot_arrow")
-        .collect();
+    // 箭插在靶面上不走。生物画面按墙钟轮询，比拍子晚到，等它送到。
+    let arrows = |b: &Stepper| {
+        let mut all = b.game.actor_instances(1.0);
+        all.retain(|a| a.kind_name == "base:shot_arrow");
+        all
+    };
+    bench
+        .until("箭出现在画面上", |b| !arrows(b).is_empty())
+        .unwrap();
+    let arrows = arrows(&bench);
     assert_eq!(arrows.len(), 1, "{arrows:?}");
     let [_, y, z] = arrows[0].pos;
     assert!((z + 7.0).abs() < 0.2 && y > 65.5, "箭没插住：{arrows:?}");

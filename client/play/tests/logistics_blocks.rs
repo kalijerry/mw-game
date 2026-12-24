@@ -103,8 +103,9 @@ fn sealed_and_wide_pipes_are_registered_after_the_old_blocks_with_items() {
         ids.len(),
         3 + 2 + 8 + 24 + 7 + 2 + 1 + 5 + 44 + 50 + 91 + 54 + 91 + 2 // 50 含窗口数独板与液位显示板，末尾 2 是控制器与控制线缆
     );
-    // 四种直插方块是六向状态族，各多占 5 个朝向变体；`ids` 只记每族首个。
-    assert_eq!(reg.len(), old + ids.len() + 4 * 5);
+    // 四种直插方块是六向状态族，各多占 5 个朝向变体；六台有立体造型的机器各多占 3 个水平朝向。
+    // `ids` 只记每族首个。
+    assert_eq!(reg.len(), old + ids.len() + 4 * 5 + 6 * 3);
     assert!(register_logistics_blocks(&mut reg).unwrap().is_empty());
     let (items, _) = mw_content::default_items().unwrap();
     for key in [

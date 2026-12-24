@@ -1,0 +1,36 @@
+//! 物品来源表：抽查几类来历，并保证说明都有语言条目。
+
+use mw_items::source::Way;
+
+#[test]
+fn sources_come_from_real_tables() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    let has = |item: &str, way: Way| book.of(item).iter().any(|s| s.way == way);
+    assert!(has("cobble", Way::Mine), "挖石头得圆石");
+    assert!(has("log", Way::World));
+    assert!(has("berry", Way::Farm));
+    assert!(has("seed_wheat", Way::Mine));
+    assert!(has("iron_pick", Way::Structure));
+    assert!(has("bone", Way::Mob));
+    assert!(has("raw_fish", Way::Interact));
+    assert!(book
+        .uses("stone")
+        .iter()
+        .any(|u| u.product == Some("cobble")));
+    assert!(book.uses("coal").iter().any(|u| u.product.is_none()));
+    let zh = include_str!("../../../assets/packs/default/lang/zh_cn.txt");
+    for id in items.ids() {
+        for s in book.of(&items.get(id).key) {
+            let line = format!("\n{} = ", s.note);
+            assert!(zh.contains(&line), "缺语言条目 {}", s.note);
+        }
+    }
+    let none: Vec<&str> = items
+        .ids()
+        .filter(|&id| recipes.makers(id).is_empty() && book.of(&items.get(id).key).is_empty())
+        .map(|id| items.get(id).key.as_str())
+        .collect();
+    println!("没有任何来源：{} / {}", none.len(), items.ids().count());
+    println!("{none:?}");
+}

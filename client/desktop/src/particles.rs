@@ -153,7 +153,7 @@ impl ParticleHost {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests {
     use super::*;
 

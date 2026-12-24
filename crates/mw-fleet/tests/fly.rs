@@ -108,3 +108,26 @@ fn it_flies_level_turns_and_lands_whole() {
     assert!((p.at[1] - ground).abs() < 1.5, "落地：{}", p.at[1] - ground);
     assert_eq!(y.spaces.get(plane).unwrap().cells().len(), whole);
 }
+
+/// 没人按键的飞机机头翘着停在平地上，自己不会倒退。
+#[test]
+fn an_idle_plane_stays_where_it_is() {
+    for manned in [true, false] {
+        let mut y = runway();
+        let plane = deploy(&mut y, -5);
+        let idle = Controls {
+            throttle: 0.0,
+            steer: 0.0,
+            lift: 0.0,
+            brake: false,
+            manned,
+        };
+        y.fleet.control(plane, idle);
+        let from = y.fleet.pose(plane).unwrap().at;
+        y.run(20.0);
+        let p = y.fleet.pose(plane).unwrap();
+        let off = (p.at[0] - from[0]).hypot(p.at[2] - from[2]);
+        assert!(off < 1.0, "滑开了 {off}");
+        assert!(speed(&p) < 0.05, "还在动：{}", speed(&p));
+    }
+}

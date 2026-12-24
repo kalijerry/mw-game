@@ -1,4 +1,5 @@
 //! 选着色器包，以及随之而来的场景写法：线性亮度还是显示颜色，多重采样还是单采样。
+use crate::pipeline::Output;
 use crate::stage::Mode;
 use crate::voxel::pack::{Caps, ShaderPack};
 use crate::voxel::{textures::TileSet, VoxelRenderer};
@@ -9,6 +10,59 @@ fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,
         single: caps.deferred,
+    }
+}
+
+/// 建区块渲染器的另一半：读贴图之后的上传和管线编译要几秒，不能占着窗口线程。
+/// 设备和队列可以跨线程用，建好的 [`BuiltVoxels`] 拿回窗口线程装上。
+pub struct VoxelBuilder {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    mdi: bool,
+    glow: bool,
+    size: [u32; 2],
+    /// 单采样线性亮度的场景写法，和直接写窗口的写法。
+    linear: Output,
+    window: Output,
+}
+
+/// 建好还没装上的区块渲染器。
+pub struct BuiltVoxels {
+    v: Box<VoxelRenderer>,
+    glow: bool,
+}
+
+impl VoxelBuilder {
+    fn output(&self, mode: Mode) -> Output {
+        Output {
+            format: if mode.linear {
+                self.linear.format
+            } else {
+                self.window.format
+            },
+            samples: if mode.single { 1 } else { self.window.samples },
+        }
+    }
+
+    /// 上传贴图并编译管线。
+    pub fn build(&self, tiles: &TileSet, pack: &ShaderPack) -> Result<BuiltVoxels, String> {
+        let wanted = mode(pack.caps(), self.glow);
+        let output = self.output(wanted);
+        let mut v = VoxelRenderer::new(&self.device, &self.queue, output, self.mdi, tiles, pack)?;
+        let kept = mode(v.caps(), self.glow);
+        if kept != wanted {
+            // 想用的档位不可用，退回了基础档：它只会直接输出显示颜色。
+            v.set_output(&self.device, self.output(kept))?;
+        }
+        Ok(BuiltVoxels {
+            v: Box::new(v),
+            glow: self.glow,
+        })
+    }
+
+    /// 同 [`Renderer::room_for_tiles`]。
+    pub fn room_for_tiles(&self, side: u32, layers: usize) -> Result<(), String> {
+        crate::room::tiles_fit(&self.device, self.size, side, layers)
     }
 }
 
@@ -27,20 +81,44 @@ impl Renderer {
     /// Turns on the chunk renderer. `pack` selects the shader set; unusable
     /// packs fall back to the built-in baseline. Returns the pack in use.
     pub fn enable_voxels(&mut self, tiles: &TileSet, pack: &ShaderPack) -> Result<String, String> {
+        let built = self.voxel_builder().build(tiles, pack)?;
+        self.install_voxels(built)
+    }
+
+    /// 取走建区块渲染器要用的东西，可以带到别的线程上建，见 [`VoxelBuilder`]。
+    pub fn voxel_builder(&self) -> VoxelBuilder {
         let s = &self.screen;
-        let wanted = mode(pack.caps(), self.glow);
-        let output = self.stage.base_output(wanted);
-        let mut v = VoxelRenderer::new(&s.device, &s.queue, output, s.mdi, tiles, pack)?;
+        VoxelBuilder {
+            device: s.device.clone(),
+            queue: s.queue.clone(),
+            mdi: s.mdi,
+            glow: self.glow,
+            size: s.size,
+            linear: self.stage.base_output(Mode {
+                linear: true,
+                single: true,
+            }),
+            window: self.stage.base_output(Mode {
+                linear: false,
+                single: false,
+            }),
+        }
+    }
+
+    /// 换上 [`VoxelBuilder::build`] 建好的区块渲染器。返回用上的着色器包。
+    pub fn install_voxels(&mut self, built: BuiltVoxels) -> Result<String, String> {
+        let BuiltVoxels { mut v, glow } = built;
+        let s = &self.screen;
+        // 建的时候到现在设置可能改过，按现在的写法对一次。
         let kept = mode(v.caps(), self.glow);
-        if kept != wanted {
-            // 想用的档位不可用，退回了基础档：它只会直接输出显示颜色。
+        if kept != mode(v.caps(), glow) {
             v.set_output(&s.device, self.stage.base_output(kept))?;
         }
         let passes = &self.pipelines.layouts;
         self.stage.set_mode(&s.device, &s.queue, kept, passes)?;
         let origin = v.pack_origin.clone();
         v.rebase(self.origin);
-        self.voxel = Some(v);
+        self.voxel = Some(*v);
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
         self.stage.restart();

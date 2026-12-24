@@ -27,7 +27,7 @@ pub(in crate::authority) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-    clock: crate::authority::clock::Clock,
+    (clock, replay_before): (crate::authority::clock::Clock, u64),
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
@@ -287,7 +287,7 @@ pub(in crate::authority) fn build_state(
             spawn_load_radius: cfg.spawn_load_radius,
             tables: &tables,
         },
-        applied_upto,
+        (applied_upto, replay_before),
     )?;
     Ok((state, budget, packs.info, handles))
 }

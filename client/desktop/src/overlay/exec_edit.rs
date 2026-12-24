@@ -1,32 +1,9 @@
-//! `//` 与 `/edit` 体素雕刻命令执行：权限同步与 `mw_chat::EditCmd` -> `mw_play::SculptRequest` 翻译。
+//! `//` 与 `/edit` 雕刻命令的翻译：`mw_chat::EditCmd` -> `mw_play::SculptRequest`。
+//! 远端联机的雕刻入口（`voxel_app/remote_chat.rs`）在用，本机不再执行。
 
-use super::Overlay;
-use crate::{gameui::GameUi, survival::Mode};
 use mw_chat::{EditBrushCmd, EditCmd};
-use mw_play::{SculptBrushRequest, SculptRequest, VoxelGame};
-use mw_ui::i18n::tr;
+use mw_play::{SculptBrushRequest, SculptRequest};
 use mw_world::Coord;
-
-impl Overlay {
-    pub(super) fn edit_command(&mut self, cmd: EditCmd, game: &mut VoxelGame, ui: &mut GameUi) {
-        let allowed = self.may_cheat(ui.mode() == Mode::Creative);
-        game.set_sculpt_allowed(allowed);
-        if !allowed {
-            return self.say_fail(tr("play.sculpt.denied"));
-        }
-        let here = game.player().body.pos;
-        let origin = [
-            here.x.floor() as Coord,
-            here.y.floor() as Coord,
-            here.z.floor() as Coord,
-        ];
-        let req = sculpt_request(cmd, origin);
-        match game.run_sculpt(req) {
-            Ok(msg) => self.say_ok(msg),
-            Err(err) => self.say_fail(err),
-        }
-    }
-}
 
 fn resolve_coords(at: [mw_chat::Coord; 3], origin: [Coord; 3]) -> [Coord; 3] {
     [

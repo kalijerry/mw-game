@@ -51,10 +51,13 @@ fn attack_targets_mob_on_the_view_ray_with_cooldown() {
         [actor(7, MOB, near)],
     );
     let _ = game.frame(&swing(), 0.05);
-    assert_eq!(
+    assert!(matches!(
         game.remote_attack_cmd(),
-        Some(RemoteCmd::Attack { actor_id: 7 })
-    );
+        Some(RemoteCmd::Attack {
+            actor_id: 7,
+            seen: Some(_)
+        })
+    ));
     assert_eq!(game.remote_attack_cmd(), None, "取走后不重复");
     let _ = game.frame(&swing(), 0.05);
     assert_eq!(game.remote_attack_cmd(), None, "冷却内不再挥击");

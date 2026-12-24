@@ -137,12 +137,20 @@ impl LoadingScene {
             }
             LoadStep::PrepareShaders => {
                 if let Some(p) = self.prepared.as_ref() {
-                    let s = shaders::Shaders::start(
-                        &mut self.shell.gpu,
-                        &p.game,
-                        self.tier,
-                        p.settings.shaders,
-                    )?;
+                    let Some(building) = self.building.take() else {
+                        self.building = Some(shaders::Shaders::begin(
+                            &mut self.shell.gpu,
+                            &p.game,
+                            self.tier,
+                            p.settings.shaders,
+                        )?);
+                        return Ok(None);
+                    };
+                    if !building.ready() {
+                        self.building = Some(building);
+                        return Ok(None);
+                    }
+                    let s = building.finish(&mut self.shell.gpu, &p.game)?;
                     crate::voxel_view::fit_fog(&mut self.shell.gpu, p.radius_h);
                     self.shaders = Some(s);
                     self.coord

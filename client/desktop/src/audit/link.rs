@@ -5,7 +5,7 @@
 use crate::headless_host::TempDir;
 use crate::voxel_app::wire::{Handled, RemoteInv, Wire};
 use crate::voxel_ui::VoxelUi;
-use mw_local_host::{HostConfig, LocalHost, NewWorldSpec};
+use mw_local_host::{LocalHost, NewWorldSpec};
 use mw_net::{NetSession, PlayerPose, RemoteChunkSource, SessionEvent};
 use mw_net_glue::{apply_world, Applied};
 use mw_play::VoxelGame;
@@ -52,7 +52,7 @@ pub(crate) fn open(
         (None, None) => return Err("自查没有可开的世界".into()),
     };
     mw_local_host::save_cheats(&dir, true).map_err(|e| e.to_string())?;
-    let host = LocalHost::open(HostConfig::new(dir))?;
+    let host = LocalHost::open(crate::headless_host::host_config(dir)?)?;
     let packs = mw_play::pack_config_from_requirements(host.requirements())?;
     let (source, wanted) = RemoteChunkSource::pair();
     let game = VoxelGame::open_remote(models, source.clone(), glam::Vec3::ZERO, view, packs)?;

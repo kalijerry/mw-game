@@ -119,7 +119,7 @@ pub(crate) fn layout(area: Rect, page: &Page) -> Layout {
 
 fn place_card(rect: Rect, c: &Card) -> CardPlace {
     let (x, y) = (rect.x + 8.0, rect.y + 7.0);
-    let grid = c.process.is_none();
+    let grid = c.process.is_none() && c.note.is_none();
     let at = |col: usize, row: usize, x: f32, y: f32| {
         Rect::new(x + col as f32 * SLOT, y + row as f32 * SLOT, SLOT, SLOT)
     };

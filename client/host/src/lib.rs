@@ -51,6 +51,8 @@ pub struct HostConfig {
     pub range: Range,
     /// 本机网页控制台的端口（0 由系统选）；`None` 不开。
     pub web_port: Option<u16>,
+    /// 调用方编进去的玩法包，服务端只装这些；`None` 不限。世界要用名单外的包时打不开。
+    pub packs: Option<Vec<String>>,
 }
 
 /// 服务端给本机玩家开放多大范围，单位区块。超出服务端上限的按上限算。
@@ -87,6 +89,7 @@ impl HostConfig {
             autosave: Duration::from_secs(30),
             range: Range::default(),
             web_port: web::port_from_env(),
+            packs: None,
         }
     }
 }
@@ -159,6 +162,9 @@ impl LocalHost {
         grants.set_host(OWNER, cheats);
         let switch = Switch::new(grants.clone(), cfg.dir.clone(), cheats);
         let mut config = AuthorityConfig::from_saved(&cfg.dir, grants.clone());
+        if let Some(ids) = &cfg.packs {
+            config.packs.retain(|m| ids.iter().any(|id| id == m.id));
+        }
         config.thread_mode = Some(mw_runtime::ThreadMode::Auto);
         config.server_packs = packs;
         config.web = web::setup(cfg.web_port, &cfg.dir);

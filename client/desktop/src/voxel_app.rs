@@ -272,8 +272,8 @@ impl Play {
             crate::agent::after_shot_draw(&path, &pre, &Ok(()));
         }
         crate::agent::poll_shot_timeout();
-        let traffic = self.net.as_ref().and_then(mw_net::NetSession::traffic);
-        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, traffic);
+        let net = self.net.as_ref();
+        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, net);
         let priming = deferred && !displayed;
         if self
             .display
@@ -296,4 +296,5 @@ impl Play {
     }
 }
 pub use shell::run;
+#[cfg(feature = "factory")]
 pub(crate) use status::hud_info;

@@ -290,7 +290,9 @@ impl AuthorityState {
         }
         let now = self.world.now_ms();
         let who = (player, OpId(0), now, Digest(0));
-        self.commit_hurt_with(plan, who, Ledger::Server, &[], impact)
-            .map_err(|e| anyhow!("hurt failed: {e}"))
+        let done = self.commit_hurt_with(plan, who, Ledger::Server, &[], impact);
+        let done = done.map_err(|e| anyhow!("hurt failed: {e}"))?;
+        self.armor_retaliate(player, amount, cause);
+        Ok(done)
     }
 }

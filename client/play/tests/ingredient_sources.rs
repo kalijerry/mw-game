@@ -1,6 +1,6 @@
 //! 配方链不断：任何配方要的料和工位，生存里都拿得到。
 //!
-//! 从挖得到的原料出发推到不动点。世界和站点规则给出、配方表里没有的东西列在 [`GIVEN`]；
+//! 从挖得到的原料出发推到不动点。世界和站点规则给出、配方表里没有的东西列在 `mw_play::GIVEN_SOURCES`；
 //! 目前确实没有来源的列在 [`MISSING`]。新加配方引入的断点会让这里失败；补上来源后把那一行删掉。
 
 use mw_mod_magic::ENRICH_ORES;
@@ -11,81 +11,7 @@ use mw_content::shard_items::{
     ore_grade_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, ItemStack, Kind, Recipe, RecipeRegistry};
-
-/// 配方表之外的来源：`(物品, 怎么来)`。
-const GIVEN: &[(&str, &str)] = &[
-    ("ice", "世界里生成"),
-    ("pack_ice", "世界里生成"),
-    ("blue_ice", "世界里生成"),
-    ("wet_sponge", "海绵吸水"),
-    ("ingot_steel", "钢铁厂工序"),
-    ("bloom_pink", "世界里生成"),
-    ("lavender", "世界里生成"),
-    ("flower_violet", "世界里生成"),
-    ("log_birch", "世界里生成"),
-    ("log_pine", "世界里生成"),
-    ("log_redwood", "世界里生成"),
-    ("log_steam", "世界里生成"),
-    ("limestone", "世界里生成"),
-    ("ore_chromium", "世界里生成"),
-    ("ore_uranium", "世界里生成"),
-    ("ore_chunk_iron", "采掘平台产出"),
-    ("ore_chunk_copper", "采掘平台产出"),
-    ("ore_chunk_tin", "采掘平台产出"),
-    ("ore_chunk_zinc", "采掘平台产出"),
-    ("cooled_basalt", "世界里生成"),
-    ("specialty_red_crystal", "世界里生成"),
-    ("specialty_resin_vine", "世界里生成"),
-    ("comb_amber", "蜂场与离心"),
-    ("comb_bone", "蜂场与离心"),
-    ("comb_compost", "蜂场与离心"),
-    ("comb_deep", "蜂场与离心"),
-    ("comb_dye_blue", "蜂场与离心"),
-    ("comb_dye_red", "蜂场与离心"),
-    ("comb_dye_yellow", "蜂场与离心"),
-    ("comb_ferment", "蜂场与离心"),
-    ("comb_field", "蜂场与离心"),
-    ("comb_frost", "蜂场与离心"),
-    ("comb_fruit", "蜂场与离心"),
-    ("comb_marsh", "蜂场与离心"),
-    ("comb_milk", "蜂场与离心"),
-    ("comb_oil", "蜂场与离心"),
-    ("comb_seed", "蜂场与离心"),
-    ("comb_silk", "蜂场与离心"),
-    ("comb_sugar", "蜂场与离心"),
-    ("comb_wax", "蜂场与离心"),
-    ("pollen_cluster", "蜂场与离心"),
-    ("produce_chili", "种出来"),
-    ("produce_cotton", "种出来"),
-    ("produce_herb", "种出来"),
-    ("produce_wheat", "种出来"),
-    ("produce_barley", "种出来"),
-    ("produce_rye", "种出来"),
-    ("produce_rice", "种出来"),
-    ("produce_maize", "种出来"),
-    ("produce_coffee", "种出来"),
-    ("produce_cocoa", "种出来"),
-    ("egg", "养殖与钓鱼"),
-    ("fleece", "养殖与钓鱼"),
-    ("raw_fish", "养殖与钓鱼"),
-    ("raw_meat", "养殖与钓鱼"),
-    ("herb_extract", "蒸馏台"),
-    ("sulfur", "铜厂工序"),
-    ("plate_plastic", "炼化厂工序"),
-    ("cement", "水泥厂工序"),
-    ("display_panel", "面板厂工序"),
-    ("display_panel_fine", "面板厂工序"),
-    ("ic_g2", "封装厂工序"),
-    ("ic_g3", "封装厂工序"),
-    ("ic_g4", "封装厂工序"),
-    ("battery_pack_t2", "电池厂工序"),
-    ("cell_t2_empty", "电池放空"),
-    ("cell_t3_empty", "电池放空"),
-    ("fission_rod_aged", "反应堆"),
-    ("fission_rod_cooled", "冷却池"),
-    ("stellar_particle", "微粒收集器"),
-    ("catalyst_alloy_ingot", "催化熔炉"),
-];
+use mw_play::GIVEN_SOURCES;
 
 /// 还没有来源的料：`(物品, 归谁补)`。
 const MISSING: &[(&str, &str)] = &[];
@@ -151,7 +77,7 @@ fn enriched(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
 }
 
 fn given(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
-    for (i, &(key, _)) in GIVEN.iter().enumerate() {
+    for (i, &(key, ..)) in GIVEN_SOURCES.iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
         let out = ItemStack::new(id, 1);
         add(recipes, format!("given_{i}"), "hand", vec![], out);

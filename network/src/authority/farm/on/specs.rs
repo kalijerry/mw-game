@@ -5,6 +5,7 @@ use mw_mod_farm::host::{
     broken_yield, sapling_blocks, BERRY_BUSH, BERRY_BUSH_PICKED, CROP_STICK, CROP_STICK_BLOCK,
     FARMLAND_BLOCK, FIBER_GRASS, FIBER_GRASS_CUT, FIELD_CROPS,
 };
+use mw_mod_player::Op;
 use mw_mod_terrain::BreakSpec;
 
 /// 清单里的农耕包标识，对应 `mw_mod_farm::MANIFEST`。
@@ -52,6 +53,15 @@ pub(in crate::authority) fn apply_specs(table: &mut BlockTable) {
     for name in sapling_blocks() {
         let item = name.strip_prefix("base:").unwrap_or(name);
         table.override_block(name, spec(name, 0, &[(item, 1)]), false);
+    }
+}
+
+/// 开垦一格锄头磨掉 1 点耐久；创造模式不磨。
+pub(super) fn hoe_wear(creative: bool) -> Vec<Op> {
+    if creative {
+        Vec::new()
+    } else {
+        vec![Op::WearHeld { amount: 1 }]
     }
 }
 

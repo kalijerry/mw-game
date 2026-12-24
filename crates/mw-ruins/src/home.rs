@@ -194,6 +194,11 @@ const LOOT: [Table; 4] = [
     ],
 ];
 
+/// 四层遗迹箱子里可能出现的物品，给物品来源查询用。
+pub fn home_loot_items() -> impl Iterator<Item = &'static str> {
+    LOOT.iter().flat_map(|t| t.iter().map(|&(item, ..)| item))
+}
+
 fn layer_loot(r: &dyn Rolls, [x, y, z]: [i64; 3], layer: u8) -> Vec<LootStack> {
     let Some(table) = usize::from(layer).checked_sub(1).and_then(|i| LOOT.get(i)) else {
         return Vec::new();
