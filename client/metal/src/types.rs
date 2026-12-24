@@ -112,7 +112,7 @@ pub struct FrameStats {
     pub moving_cubes_drawn: u32,
     /// 本帧绘制的旧版体素区块数。
     pub chunks_drawn: u32,
-    /// 本帧绘制的旧版体素三角形数。
+    /// 本帧绘制的体素总三角形数（含旧版通道与分层世界不透明/半透明通道）。
     pub voxel_triangles: u32,
     /// 本帧绘制的世界分层 `ChunkMesh` 区块数。
     pub world_chunks_drawn: u32,

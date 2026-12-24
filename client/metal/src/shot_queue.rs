@@ -4,6 +4,7 @@
 //! - 调用 `request_screenshot(path)` 时在同一命令缓冲内追加拷贝到共享暂存缓冲，
 //!   随后在后续帧或 `poll_shots()` 时通过 `MTLCommandBuffer::status()` 非阻塞轮询完成并写出 PNG。
 
+#[cfg(any(target_os = "macos", test))]
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
@@ -21,12 +22,14 @@ pub struct ShotOutcome {
 }
 
 /// 跨平台截图请求队列与回报缓冲。
+#[cfg(any(target_os = "macos", test))]
 #[derive(Default)]
 pub(crate) struct ShotQueueState {
     requested: VecDeque<PathBuf>,
     outcomes: VecDeque<ShotOutcome>,
 }
 
+#[cfg(any(target_os = "macos", test))]
 impl ShotQueueState {
     /// 登记一张待异步捕获的截图路径。
     pub(crate) fn request(&mut self, path: PathBuf) {

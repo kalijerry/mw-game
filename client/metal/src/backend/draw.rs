@@ -119,21 +119,27 @@ impl Backend {
             let gpu_ms = if let Some(path) = snapshot {
                 cmd.waitUntilCompleted();
                 let ms = t0.elapsed().as_secs_f32() * 1000.0;
-                let (w, h, rgba) =
-                    readback_rgba(&self.device.raw, &self.device.queue, &acquired.texture)?;
-                let write_res = write_png(path, w, h, &rgba);
-                let ok = write_res.is_ok();
-                self.shots.record_outcome(ShotOutcome {
-                    path: path.to_path_buf(),
-                    width: w,
-                    height: h,
-                    result: write_res.clone(),
-                });
-                write_res?;
-                if ok {
-                    Some(ms)
-                } else {
-                    None
+                match readback_rgba(&self.device.raw, &self.device.queue, &acquired.texture) {
+                    Ok((w, h, rgba)) => {
+                        let write_res = write_png(path, w, h, &rgba);
+                        self.shots.record_outcome(ShotOutcome {
+                            path: path.to_path_buf(),
+                            width: w,
+                            height: h,
+                            result: write_res.clone(),
+                        });
+                        write_res?;
+                        Some(ms)
+                    }
+                    Err(err) => {
+                        self.shots.record_outcome(ShotOutcome {
+                            path: path.to_path_buf(),
+                            width: output_size[0],
+                            height: output_size[1],
+                            result: Err(err.clone()),
+                        });
+                        return Err(err);
+                    }
                 }
             } else {
                 None

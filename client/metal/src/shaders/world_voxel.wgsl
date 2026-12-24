@@ -103,8 +103,9 @@ fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
     let lit = mix(0.07, 1.0, pow(level, 1.35));
     let sun = normalize(u.sun_dir.xyz);
     let sun_boost = max(dot(n, sun), 0.0) * 0.25 * day * sky_level;
-    let warm_tint = mix(vec3<f32>(1.0), in.tint * vec3<f32>(1.0, 0.93, 0.82), block_level * 0.65);
     let is_liquid = (in.flags & 2u) != 0u;
+    let light_color = select(in.tint * vec3<f32>(1.0, 0.93, 0.82), vec3<f32>(1.0, 0.93, 0.82), is_liquid);
+    let warm_tint = mix(vec3<f32>(1.0), light_color, block_level * 0.65);
     let base_rgb = select(tex_rgb, tex_rgb * in.tint, is_liquid);
     let rgb = base_rgb * (lit + sun_boost) * face_shade(n) * in.ao * warm_tint;
     let dist = length(in.world - u.eye_time.xyz);
