@@ -1,3 +1,5 @@
+//! 浏览器里的种子预览：编成 WebAssembly，按世界种子返回俯视地图瓦片。
+//!
 //! Seed previewer for the browser. Compiles to WebAssembly (`wasm32-unknown-unknown`)
 //! and returns top-down map tiles for a world seed, in the same byte format the
 //! gateway serves (`mw-maptile`), so the page decodes both with one code path.

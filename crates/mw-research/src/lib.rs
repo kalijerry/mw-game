@@ -1,3 +1,5 @@
+//! 研究解锁：首次物品可达性和整数产出条件。
+//!
 //! Save-scoped research, first-item reachability and integer production conditions.
 #![forbid(unsafe_code)]
 

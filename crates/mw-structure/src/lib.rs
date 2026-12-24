@@ -1,3 +1,5 @@
+//! 多方块结构：按蓝图认出搭好的结构。
+//!
 //! Multiblock structures: recognise a built structure from a blueprint.
 //!
 //! This crate only answers "is it formed, what is missing, where are the ports".

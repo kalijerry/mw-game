@@ -10,6 +10,7 @@ mw-game 是第一人称体素沙盒底座，丰富的内容以模组（玩法包
 
 | 文件 | 内容 |
 | --- | --- |
+| [../code-map.md](../code-map.md) | 全部包按领域的总表：做什么、入口文件、负责人（脚本生成） |
 | 本页 | 总览、分层图、依赖方向、阅读指引 |
 | [modules-world.md](modules-world.md) | 世界、生成、存档与运行时底座层的包 |
 | [modules-industry.md](modules-industry.md) | 电力、机器、物流、库网、终局、魔法与产线验证包 |

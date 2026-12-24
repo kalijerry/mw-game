@@ -1,6 +1,6 @@
 # mw-game 项目约定
 
-- 开工先读 CONTRIBUTING.md、README.md 和相关设计。若已有 VISION.md、ROADMAP.md、ARCHITECTURE.md 和 docs/decisions/，先定位当前阶段与玩家验收目标。待确认提案不自动变成正式约束。
+- 开工先读 CONTRIBUTING.md、README.md 和相关设计。找代码先查[代码地图](docs/code-map.md)或运行 `python3 -B tools/code_map.py 关键词`。若已有 VISION.md、ROADMAP.md、ARCHITECTURE.md 和 docs/decisions/，先定位当前阶段与玩家验收目标。待确认提案不自动变成正式约束。
 - 项目独立开发。文案、素材、示例、测试、提交、任务、评审、日志和发布内容使用自有名称或通用描述。不要引入第三方游戏、品牌、标志或外部项目链接，不暗示隶属、授权、合作或背书。协作消息和提交说明可保留标准工具署名、真实作者与共同作者信息，无需手动清理。游戏、仓库文件和发布内容仍执行独立命名，必要的技术标识与许可署名留在专用位置。唯一例外是致谢名单 `CREDITS.md`：可写第三方名称和链接，游戏的致谢页直接读取它；新增条目须有仓库文档或 Issue 作依据，作者名须查证。
 - 关联 Issue，检查已有 PR 和当前分支。按约定范围编辑，保留他人改动。交接用实现方、评审方和提交 SHA，见 docs/guides/collaboration.md。维护者决定合并。同目标的多步改动归入同一个父 Issue（贴 `overview` 标签）并用原生 Sub-issue 管理，拆分子单时明确写入边界、尽量互不阻塞以支持并行，详见 `CONTRIBUTING.md` 第 1 节。
 - 单人游戏在进程内运行本地模拟，远程联机只连接远端。独立服务端不依赖客户端、图形设备或桌面环境。两种模式共用生产规则。

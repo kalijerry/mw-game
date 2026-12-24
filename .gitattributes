@@ -4,3 +4,5 @@ assets/packs/default/lang/*.txt merge=union
 docs/design/industry-core/content-plants.md merge=union
 crates/mw-factory-host/src/plants/list.rs merge=union
 crates/mw-factory-host/src/hall_print/list.rs merge=union
+# 代码地图的行按包名排，两边都加时都留下。
+docs/code-map.md merge=union

@@ -1,3 +1,5 @@
+//! 性状、环境门槛和整件产量的共用规则。
+//!
 //! Shared rules for game traits, environmental gates and whole-item yields.
 //! The caller owns the clock, input sequence, world and inventory transactions.
 #![forbid(unsafe_code)]
