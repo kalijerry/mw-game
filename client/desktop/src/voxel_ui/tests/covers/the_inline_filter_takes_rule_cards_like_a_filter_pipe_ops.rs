@@ -76,37 +76,59 @@ fn a_push_cover_can_filter_by_rule_cards() {
     ));
 }
 
-/// 联机的准星信息还不给读数件这一行（只读本机工厂），这一项暂留旧单机局。
 #[test]
 fn a_readout_cover_shows_the_count_where_the_player_looks() {
-    let mut g = game();
-    let at = place(&mut g, "base:chest");
-    let coal = g.items().id("coal").unwrap();
-    let chest = g.chest_at(at).unwrap();
-    chest
-        .write()
-        .unwrap()
-        .give(mw_play::ChestStack::new(coal, 40));
-    let mut vui = VoxelUi::new(&g).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut b = bench(dir.path());
+    let at = b.at(2, 0, 0);
+    b.set([2, 0, 0], "base:chest").unwrap();
+    b.hold("coal", 40).unwrap();
+    let coal = b.items.id("coal").unwrap();
+    let slot = (0..9)
+        .find(|&i| b.inv.inv.get(i).is_some_and(|s| s.item == coal))
+        .unwrap();
+    let window = mw_net_glue::Window::Container([at.x, at.y, at.z]);
+    let quick = mw_ui::slot_ops::SlotOp {
+        region: mw_ui::slots::Region::Player,
+        kind: mw_ui::slot_ops::KIND_QUICK,
+        slot: slot as u16,
+        slot2: 0,
+        button: 0,
+        count: 40,
+    };
+    b.slots(window, &[quick]).unwrap();
+    b.until("放进箱子", |b| b.count("coal") == 0).unwrap();
     let hit = mw_player::Hit {
         cell: mw_player::CellVec::new(at.x, at.y, at.z),
         normal: mw_player::CellVec::Y,
         distance: 1.0,
     };
-    let shows = |g: &mut VoxelGame| {
-        let info = g.look_info(Some(hit), false).unwrap();
+    // 桌面端每帧按准星问服务端；台架没有界面层，这里问回来装给游戏。
+    let shows = |b: &mut Stepper| {
+        let chest = b.chest(at).unwrap().expect("那里应是箱子");
+        b.game.install_looked_box(at, &chest);
+        let data = b.machine(at).unwrap();
+        b.game.install_looked_machine(at, data.as_deref());
+        let info = b.game.look_info(Some(hit), false).unwrap();
         info.lines.iter().any(|l| l.starts_with("读数：40 / "))
     };
-    assert!(!shows(&mut g));
+    assert!(!shows(&mut b));
+    b.hold("cover_readout", 1).unwrap();
+    let mut vui = VoxelUi::new(&b.game).unwrap();
+    vui.local.online = true;
     vui.ui.give("cover_readout", 1).unwrap();
     vui.open_cover(
-        &mut g,
+        &mut b.game,
         CoverTarget {
             pos: at,
             face: 2,
             item: "cover_readout".into(),
         },
     );
-    vui.apply_form(&mut g, apply(false, Vec::new()));
-    assert!(shows(&mut g));
+    let data = b.machine(at).unwrap();
+    assert_eq!(vui.take_cover_query(), Some(at));
+    assert!(vui.cover_arrived(at, data.as_deref()).unwrap());
+    vui.apply_form(&mut b.game, apply(false, Vec::new()));
+    send(&mut b, &mut vui);
+    assert!(shows(&mut b));
 }

@@ -113,13 +113,20 @@ fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests_rig::rig;
     use super::*;
     use std::time::Duration;
 
     #[test]
     fn places_never_drawn_get_filled_and_known_ones_stay() {
-        let (_, game, _) = rig();
+        let dir = tempfile::tempdir().unwrap();
+        let (_, mut b, _) = super::super::tests_rig::rig(dir.path());
+        for _ in 0..2000 {
+            if b.game.far_terrain().is_some() {
+                break;
+            }
+            b.frame(mw_player::FrameInput::default());
+            std::thread::sleep(Duration::from_millis(5));
+        }
         let (mut aerial, mut cache) = (Aerial::default(), MapCache::default());
         let known = Column {
             height: 7,
@@ -128,13 +135,13 @@ mod tests {
         };
         cache.insert(0, 0, known);
         let gaps: Vec<_> = (0..40).map(|x| (x * 50, 0)).collect();
-        let mut filled = aerial.fill(&game, &mut cache, gaps, &Arc::default());
+        let mut filled = aerial.fill(&b.game, &mut cache, gaps, &Arc::default());
         for _ in 0..2000 {
             if filled.len() == 39 {
                 break;
             }
             std::thread::sleep(Duration::from_millis(5));
-            filled.extend(aerial.fill(&game, &mut cache, Vec::new(), &Arc::default()));
+            filled.extend(aerial.fill(&b.game, &mut cache, Vec::new(), &Arc::default()));
         }
         assert_eq!(filled.len(), 39);
         assert_eq!(cache.get(0, 0), Some(known));
