@@ -2,7 +2,8 @@
 
 use super::{outline, Play};
 use mw_command::Area;
-use mw_ui::{Action, ConsoleAction as Do, ConsoleHit, KeyBinds};
+use mw_ui::keybinds::gamepad::{PadBinds, PadConsoleAction};
+use mw_ui::{Action, ConsoleAction as Do, ConsoleHit, KeyBinds, PadFrame};
 use winit::{event::MouseButton, keyboard::KeyCode as Key};
 
 /// 这些全局动作在指挥视角里照常走原来的处理；其余全局动作会关掉指挥视角，不放行。
@@ -73,6 +74,67 @@ impl Play {
             self.console_press(name, action);
         }
         true
+    }
+
+    /// 清空手柄平移输入（离开指挥台或界面打开时调用）。
+    pub(in crate::voxel_app) fn clear_command_pad(&mut self) {
+        self.command.pad_pan = (0.0, 0.0);
+    }
+
+    /// 指挥视角里的手柄输入：左摇杆平移，肩键转视角，下键标记，左键挖，上键填，右键离开。
+    pub(in crate::voxel_app) fn command_pad(&mut self, pad: &PadFrame, binds: &PadBinds) {
+        if self.command.view.is_none() {
+            self.command.pad_pan = (0.0, 0.0);
+            return;
+        }
+        self.command.pad_pan = pad.move_axis;
+        if pad.console_pressed(binds, PadConsoleAction::Leave) {
+            self.close_command();
+            return;
+        }
+        let focus_cell = |v: &super::View| {
+            let f = v.rig.focus();
+            [
+                f.x.floor() as mw_world::Coord,
+                f.y.floor() as mw_world::Coord,
+                f.z.floor() as mw_world::Coord,
+            ]
+        };
+        if pad.console_pressed(binds, PadConsoleAction::TurnLeft) {
+            if let Some(v) = &mut self.command.view {
+                v.rig.rotate(-std::f32::consts::FRAC_PI_8);
+            }
+        }
+        if pad.console_pressed(binds, PadConsoleAction::TurnRight) {
+            if let Some(v) = &mut self.command.view {
+                v.rig.rotate(std::f32::consts::FRAC_PI_8);
+            }
+        }
+        if pad.console_pressed(binds, PadConsoleAction::Select) {
+            if let Some(v) = &mut self.command.view {
+                v.drag = v.hover.or_else(|| Some(focus_cell(v)));
+            }
+        }
+        if pad.console_released(binds, PadConsoleAction::Select) {
+            if let Some(v) = &mut self.command.view {
+                if let Some(from) = v.drag.take() {
+                    let to = v.hover.unwrap_or_else(|| focus_cell(v));
+                    let area = Area::drag([from[0], from[2]], [to[0], to[2]]);
+                    let ground = outline(&self.game, area, v.rig.focus().y);
+                    if self.command.marks.add(area) {
+                        self.command.ground.push((from[1], ground));
+                    } else {
+                        self.push_notice(mw_ui::i18n::tr("desk.command.marks_full"));
+                    }
+                }
+            }
+        }
+        if pad.console_pressed(binds, PadConsoleAction::Dig) {
+            self.command_order(Do::Dig);
+        }
+        if pad.console_pressed(binds, PadConsoleAction::Fill) {
+            self.command_order(Do::Fill);
+        }
     }
 
     fn console_press(&mut self, name: String, action: Do) {

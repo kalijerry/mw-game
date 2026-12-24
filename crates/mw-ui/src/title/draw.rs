@@ -16,7 +16,8 @@ impl Title {
         if self.in_create {
             self.create.draw(out, reduced);
         } else if self.in_connect {
-            self.connect.draw_with_motion(out, reduced);
+            self.connect
+                .draw_with_privacy(out, reduced, self.settings().privacy_mode);
         } else if self.in_settings {
             self.menu.draw(out);
         } else if self.in_credits {

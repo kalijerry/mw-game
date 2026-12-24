@@ -13,9 +13,30 @@ impl PadAdapter {
         self.prompt_mode = InputPromptMode::KeyboardMouse;
     }
 
+    /// 返回当前手柄场景。
+    pub fn scene(&self) -> PadScene {
+        self.scene
+    }
+
+    /// 切换手柄场景；场景变化时抑制当前仍按住的按键与扳机直到松开，避免残留或误触发。
+    pub fn set_scene(&mut self, scene: PadScene) -> bool {
+        if self.scene == scene {
+            return false;
+        }
+        self.scene = scene;
+        for (s, prev) in self.suppressed.iter_mut().zip(self.prev_buttons.iter_mut()) {
+            if *prev {
+                *s = true;
+                *prev = false;
+            }
+        }
+        true
+    }
+
     /// 清空按住与扳机滞回状态，用于断开、暂停或窗口失焦。
     pub fn reset(&mut self) {
         self.prev_buttons = [false; 16];
+        self.suppressed = [false; 16];
         self.triggers = [false; 2];
     }
 
@@ -69,7 +90,15 @@ impl PadAdapter {
         };
         for &button in &ALL_BUTTONS {
             let idx = button_index(button);
-            let now = curr[idx];
+            let raw_now = curr[idx];
+            if self.suppressed[idx] {
+                if !raw_now {
+                    self.suppressed[idx] = false;
+                }
+                self.prev_buttons[idx] = false;
+                continue;
+            }
+            let now = raw_now;
             let was = self.prev_buttons[idx];
             if now {
                 frame.held.push(button);
@@ -79,8 +108,8 @@ impl PadAdapter {
             } else if !now && was {
                 frame.released.push(button);
             }
+            self.prev_buttons[idx] = now;
         }
-        self.prev_buttons = curr;
 
         if !frame.held.is_empty() || move_axis != (0.0, 0.0) || look_raw != (0.0, 0.0) {
             self.prompt_mode = InputPromptMode::Gamepad;

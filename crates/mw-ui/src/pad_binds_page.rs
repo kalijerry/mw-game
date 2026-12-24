@@ -1,22 +1,29 @@
-//! 设置里的“手柄按键”页：分组动作列表 + 右侧标准化矢量手柄示意图 + 完整焦点闭环。
+//! 设置里的“手柄按键”页：按场景分页的动作列表 + 右侧标准化矢量手柄示意图 + 完整焦点闭环。
 #![forbid(unsafe_code)]
 
 mod diagram;
 mod draw;
+mod entries;
 mod layout;
 
 use crate::action::UiAction;
-use crate::keybinds::gamepad::{NavDir, PadButton};
-use crate::keybinds::{Action, ACTIONS};
+use crate::keybinds::gamepad::{NavDir, PadButton, PadScene};
+use crate::keybinds::Action;
 use crate::settings::Settings;
 use crate::ui_audio::UiSound;
 use crate::widgets::segment_rects;
+use entries::{rebind_row, rows_for, PadRow};
 use layout::{PadGeo, ROW_GAP, ROW_H};
 
-/// 手柄改键页分组名称。
-pub const PAD_GROUPS: [&str; 2] = ["ui.pad.group.common", "ui.pad.group.ui"];
+/// 手柄改键页场景分页名称（与 [`PadScene::ALL`] 对应）。
+pub const PAD_GROUPS: [&str; 4] = [
+    "key.scene.play",
+    "key.scene.flight",
+    "key.scene.vehicle",
+    "key.scene.console",
+];
 
-/// 支持在手柄改键页中重新绑定的动作列表：`(动作, 分组下标)`。
+/// 步行场景可重绑的动作列表（保留兼容导出）。
 pub const PAD_ACTIONS: [(Action, usize); 17] = [
     (Action::Jump, 0),
     (Action::Sneak, 0),
@@ -27,33 +34,26 @@ pub const PAD_ACTIONS: [(Action, usize); 17] = [
     (Action::SwapHands, 0),
     (Action::Drop, 0),
     (Action::ToggleMode, 0),
-    (Action::Inventory, 1),
-    (Action::Recipes, 1),
-    (Action::Chat, 1),
-    (Action::Command, 1),
-    (Action::Map, 1),
-    (Action::HideHud, 1),
-    (Action::DebugInfo, 1),
-    (Action::Screenshot, 1),
+    (Action::Inventory, 0),
+    (Action::Recipes, 0),
+    (Action::Chat, 0),
+    (Action::Command, 0),
+    (Action::Map, 0),
+    (Action::HideHud, 0),
+    (Action::DebugInfo, 0),
+    (Action::Screenshot, 0),
 ];
-
-pub(super) fn action_name(action: Action) -> String {
-    ACTIONS
-        .iter()
-        .find(|entry| entry.0 == action)
-        .map_or_else(String::new, |entry| crate::i18n::tr(entry.1))
-}
 
 /// 手柄按键设置页状态。
 #[derive(Debug, Default)]
 pub struct PadBindsPage {
-    /// 当前显示的分组下标（对应 [`PAD_GROUPS`]）。
+    /// 当前显示的场景页下标（对应 [`PAD_GROUPS`] 与 [`PadScene::ALL`]）。
     pub group: usize,
-    /// 正在等待手柄按键的动作下标（对应 [`PAD_ACTIONS`]）。
+    /// 正在等待手柄按键的行下标（相对于当前场景列表）。
     pub listening: Option<usize>,
-    /// 最近一次改键结果的中文提示。
+    /// 最近一次改键结果的提示文字。
     pub note: String,
-    /// 当前焦点行下标（`0..members.len()` 为动作，`n` 为分组切换，`n+1` 为恢复默认，`n+2` 为返回）。
+    /// 当前焦点行下标（`0..rows.len()` 为动作，`n` 为场景切换，`n+1` 为恢复默认，`n+2` 为返回）。
     pub focus: Option<usize>,
     /// 动作列表垂直滚动像素偏移。
     pub(super) scroll_px: f32,
@@ -61,15 +61,21 @@ pub struct PadBindsPage {
 }
 
 impl PadBindsPage {
+    /// 当前选中的手柄场景。
+    pub fn scene(&self) -> PadScene {
+        PadScene::ALL
+            .get(self.group)
+            .copied()
+            .unwrap_or(PadScene::Walk)
+    }
+
     /// 取出并清空待播放的手柄按键页音效事件队列。
     pub fn take_sounds(&mut self) -> Vec<UiSound> {
         std::mem::take(&mut self.sounds)
     }
 
-    pub(super) fn members(&self) -> Vec<usize> {
-        (0..PAD_ACTIONS.len())
-            .filter(|&i| PAD_ACTIONS[i].1 == self.group)
-            .collect()
+    fn rows(&self) -> &'static [PadRow] {
+        rows_for(self.scene())
     }
 
     /// 取消当前等待绑定的状态。
@@ -80,7 +86,7 @@ impl PadBindsPage {
     /// 滚动动作列表。
     pub fn scroll_by(&mut self, size: (f32, f32), delta: i32) {
         let g = PadGeo::compute(size);
-        let content_h = self.members().len() as f32 * (ROW_H + ROW_GAP);
+        let content_h = self.rows().len() as f32 * (ROW_H + ROW_GAP);
         let max_scroll = (content_h - g.list.h).max(0.0);
         self.scroll_px = (self.scroll_px + delta as f32 * (ROW_H + ROW_GAP)).clamp(0.0, max_scroll);
     }
@@ -95,7 +101,7 @@ impl PadBindsPage {
             return Some(true);
         }
         if g.reset_btn.contains(at.0, at.1) {
-            s.pad_binds.reset();
+            s.pad_binds.reset_scene(self.scene());
             self.listening = None;
             self.note = crate::i18n::tr("ui.pad.reset_done");
             self.sounds.push(UiSound::Click);
@@ -116,14 +122,12 @@ impl PadBindsPage {
             return Some(false);
         }
         if g.list.contains(at.0, at.1) {
-            let members = self.members();
-            let content_h = members.len() as f32 * (ROW_H + ROW_GAP);
+            let count = self.rows().len();
+            let content_h = count as f32 * (ROW_H + ROW_GAP);
             let scroll = self.scroll_px.clamp(0.0, (content_h - g.list.h).max(0.0));
-            if let Some(row) =
-                (0..members.len()).find(|&r| g.row_rect(r, scroll).contains(at.0, at.1))
-            {
+            if let Some(row) = (0..count).find(|&r| g.row_rect(r, scroll).contains(at.0, at.1)) {
                 self.note.clear();
-                self.listening = Some(members[row]);
+                self.listening = Some(row);
                 self.sounds.push(UiSound::Click);
                 return Some(false);
             }
@@ -133,16 +137,15 @@ impl PadBindsPage {
 
     fn activate(&mut self, hit: usize, s: &mut Settings) -> Option<bool> {
         self.note.clear();
-        let members = self.members();
-        let n = members.len();
+        let n = self.rows().len();
         match hit {
             i if i < n => {
-                self.listening = Some(members[i]);
+                self.listening = Some(i);
                 self.sounds.push(UiSound::Click);
             }
             i if i == n => self.next_group(),
             i if i == n + 1 => {
-                s.pad_binds.reset();
+                s.pad_binds.reset_scene(self.scene());
                 self.listening = None;
                 self.note = crate::i18n::tr("ui.pad.reset_done");
                 self.sounds.push(UiSound::Click);
@@ -157,7 +160,7 @@ impl PadBindsPage {
         Some(false)
     }
 
-    /// 切换到上一分组。
+    /// 切换到上一场景页。
     pub fn prev_group(&mut self) {
         self.group = (self.group + PAD_GROUPS.len() - 1) % PAD_GROUPS.len();
         self.listening = None;
@@ -166,7 +169,7 @@ impl PadBindsPage {
         self.sounds.push(UiSound::Tab);
     }
 
-    /// 切换到下一分组。
+    /// 切换到下一场景页。
     pub fn next_group(&mut self) {
         self.group = (self.group + 1) % PAD_GROUPS.len();
         self.listening = None;
@@ -177,7 +180,7 @@ impl PadBindsPage {
 
     /// 用方向键或手柄移动行焦点。
     pub fn nav(&mut self, dir: NavDir) {
-        let total = self.members().len() + 3;
+        let total = self.rows().len() + 3;
         if total == 0 {
             self.focus = None;
             return;
@@ -195,7 +198,7 @@ impl PadBindsPage {
         let Some(i) = self.focus else {
             return (false, vec![]);
         };
-        let n = self.members().len();
+        let n = self.rows().len();
         match self.activate(i, s) {
             Some(true) => (true, vec![]),
             Some(false) if i == n + 1 => {
@@ -205,17 +208,20 @@ impl PadBindsPage {
         }
     }
 
-    /// 等待新按键时绑定手柄按键；冲突动作自动互换。
+    /// 等待新按键时绑定手柄按键；仅在当前场景内互换冲突动作。
     pub fn bind(&mut self, button: PadButton, s: &mut Settings) -> Vec<UiAction> {
         let Some(i) = self.listening.take() else {
             return vec![];
         };
-        let action = PAD_ACTIONS[i].0;
-        let name = action_name(action);
-        self.note = match s.pad_binds.rebind(action, button) {
+        let scene = self.scene();
+        let Some(&row) = self.rows().get(i) else {
+            return vec![];
+        };
+        let name = row.label();
+        self.note = match rebind_row(&mut s.pad_binds, scene, row, button) {
             Some(other) => crate::i18n::tr_args(
                 "ui.pad.swapped",
-                &[("button", &button.label()), ("action", &action_name(other))],
+                &[("button", &button.label()), ("action", &other)],
             ),
             None => crate::i18n::tr_args(
                 "ui.pad.rebound",

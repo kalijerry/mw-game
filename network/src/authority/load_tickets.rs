@@ -19,6 +19,7 @@ pub(in crate::authority) struct TicketHost {
     /// 旧式授权文件（无世界 `spawn` 元数据）传入的单块出生保护集合；
     /// `spawn_radius == 0` 时为空，确保设 `0` 可完全关闭出生区强制加载。
     extra_spawn: BTreeSet<ChunkPos>,
+    extra_rev: u64,
     spawn_radius: u8,
 }
 
@@ -27,6 +28,7 @@ impl Default for TicketHost {
         Self {
             tickets: LoadTickets::new(TicketBudget::default()),
             extra_spawn: BTreeSet::new(),
+            extra_rev: 0,
             spawn_radius: DEFAULT_SPAWN_LOAD_RADIUS,
         }
     }
@@ -66,6 +68,7 @@ impl TicketHost {
         Ok(Self {
             tickets,
             extra_spawn,
+            extra_rev: 0,
             spawn_radius,
         })
     }
@@ -96,7 +99,10 @@ impl TicketHost {
     ) -> Result<Option<u64>> {
         self.spawn_radius = radius_h;
         if radius_h == 0 {
-            self.extra_spawn.clear();
+            if !self.extra_spawn.is_empty() {
+                self.extra_spawn.clear();
+                self.extra_rev = self.extra_rev.wrapping_add(1);
+            }
             return Ok(self.tickets.set_spawn(
                 ChunkPos::new(0, 0, 0),
                 0,
@@ -114,8 +120,8 @@ impl TicketHost {
     /// 登记单块兼容出生保护（测试与无 `spawn` 元数据场景使用）。
     #[cfg(test)]
     pub(in crate::authority) fn protect_spawn_chunk(&mut self, pos: ChunkPos) {
-        if self.spawn_radius > 0 {
-            self.extra_spawn.insert(pos);
+        if self.spawn_radius > 0 && self.extra_spawn.insert(pos) {
+            self.extra_rev = self.extra_rev.wrapping_add(1);
         }
     }
 
@@ -214,6 +220,11 @@ impl TicketHost {
     /// 修订号（供命令回执使用）。
     pub(in crate::authority) fn rev(&self) -> u64 {
         self.tickets.rev()
+    }
+
+    /// 完整保护状态修订号（含兼容出生块集合），供驻留对账跳过重复全扫。
+    pub(in crate::authority) fn state_rev(&self) -> (u64, u64) {
+        (self.tickets.rev(), self.extra_rev)
     }
 
     /// 当前受票据覆盖的所有区块（仅 `LoadTickets` 内的票据）。

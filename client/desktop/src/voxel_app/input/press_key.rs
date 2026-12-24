@@ -89,7 +89,8 @@ impl Play {
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown && !self.command.active();
         self.vui.ui.ui.dead = self.overlay.death_cause.is_some();
-        let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
+        let typing =
+            self.vui.ui.typing() || self.overlay.map_menu_typing() || self.overlay.wp_ui_typing();
         let ime = self.overlay.chat.is_open() || typing;
         if ime != self.ime {
             self.ime = ime;
@@ -120,7 +121,7 @@ impl Play {
             Key::KeyR => self.open_interact(),
             Key::KeyV => self.open_wheel(),
             Key::KeyP => self.open_palette(),
-            Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
+            Key::KeyN | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
             Key::F13 => self.game.toggle_crawl(),
             Key::F9 => self.open_debugger(),

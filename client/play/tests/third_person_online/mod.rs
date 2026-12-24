@@ -113,6 +113,7 @@ impl Online {
             received: self.base + Duration::from_millis(self.now_ms),
             rings,
             forges: Vec::new(),
+            towers: Vec::new(),
         };
         self.game.apply_remote_decks(&decks).unwrap();
     }

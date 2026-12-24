@@ -63,6 +63,7 @@ pub(super) fn section_header_before(
             Some("settings.group.audio_devices")
         }
         (4, Entry::Cell(Cell::Field(Field::GuiScale))) => Some("settings.group.ui_look"),
+        (4, Entry::Cell(Cell::Field(Field::PrivacyMode))) => Some("settings.group.privacy"),
         (4, Entry::Cell(Cell::Field(Field::MapMark(_))))
             if !matches!(prev, Some(Entry::Cell(Cell::Field(Field::MapMark(_))))) =>
         {
@@ -139,6 +140,7 @@ pub(super) fn describe_entry(
             }
             let key = match *f {
                 Field::ReducedMotion => "settings.desc.reduced_motion",
+                Field::PrivacyMode => "settings.desc.privacy_mode",
                 Field::RenderDistance
                 | Field::DetailDistance
                 | Field::SimulationDistance

@@ -138,6 +138,7 @@ impl Client {
                         received,
                         rings: list.rings.into_iter().map(|r| (r.key, r.note)).collect(),
                         forges: list.forges,
+                        towers: list.towers,
                     };
                     self.game.apply_remote_decks(&decks).unwrap()
                 }

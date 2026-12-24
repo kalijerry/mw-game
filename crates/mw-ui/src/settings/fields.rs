@@ -120,6 +120,8 @@ pub enum Field {
     MapInfo(InfoField),
     /// 光照叠加的一项。
     LightGrid(LightField),
+    /// 隐私模式：隐藏界面上的路标/地图坐标与服务器地址。
+    PrivacyMode,
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -268,4 +270,5 @@ pub const FIELDS: &[(Field, &str)] = &[
         Field::LightGrid(LightField::Max),
         "settings.field.light_max",
     ),
+    (Field::PrivacyMode, "settings.field.privacy_mode"),
 ];

@@ -199,9 +199,25 @@ const WAYPOINT_OPS: &[&str] = &[
 ];
 
 pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {
+    let (dim_prefixed, op) = match args {
+        [dim, op, ..] if dim.starts_with('@') => {
+            let raw = &dim[1..];
+            ensure!(
+                !raw.is_empty()
+                    && raw.len() <= 48
+                    && raw.bytes().all(|b| b.is_ascii_lowercase()
+                        || b.is_ascii_digit()
+                        || matches!(b, b'_' | b':' | b'-')),
+                "invalid waypoint dimension"
+            );
+            (true, Some(*op))
+        }
+        [op, ..] => (false, Some(*op)),
+        [] => (false, None),
+    };
     ensure!(
-        args.first().is_some_and(|op| WAYPOINT_OPS.contains(op)),
-        "usage: /waypoint <add name|remove name|list|shared|beam|team|enable|color|icon|select ...>"
+        op.is_some_and(|op| WAYPOINT_OPS.contains(&op) && !(dim_prefixed && op == "add")),
+        "usage: /waypoint [@dim] <add name|remove name|list|shared|beam|team|enable|color|icon|select ...>"
     );
     let line = args.join(" ");
     ensure!(line.len() <= 200, "waypoint command too long");

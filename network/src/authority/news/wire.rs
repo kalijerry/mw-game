@@ -4,8 +4,8 @@ use mw_world::{ChunkPos, Coord};
 use tokio::io::{AsyncRead, AsyncReadExt};
 
 const SEEN_LEN: usize = 57;
-/// 一份路标最多这么大；每人条数和名字长度都有限，正常远小于它。
-const MAX_BOOK: usize = 32 * 1024;
+/// 一份路标最多这么大；覆盖 `BOOK_MAX = 512` 条满长 UTF-8 名称/维度及 `HOME_MAX = 16` 个家的最坏情况（约 174 KiB）。
+pub(super) const MAX_BOOK: usize = 256 * 1024;
 const HEAD: usize = 9;
 /// 三个坐标加修订。
 const CHUNK: usize = 32;

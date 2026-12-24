@@ -203,6 +203,7 @@ pub(in crate::authority) fn build_state(
         spawn: save.meta.spawn,
         resident: Default::default(),
         evictable: Default::default(),
+        residency: Default::default(),
         last_in_window: Default::default(),
         force_loaded: Default::default(),
         presence: Default::default(),

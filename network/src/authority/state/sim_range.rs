@@ -123,15 +123,19 @@ impl AuthorityState {
     pub(in crate::authority) fn sync_drop_sim_gate(&self) {
         let (active_chunks, active_spaces) = match self.sim_range() {
             Some(range) => {
-                let loaded = self
+                let active = self
                     .world
                     .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                    .map(|(_, snap)| snap.chunks.keys().copied().collect::<Vec<_>>())
-                    .unwrap_or_default();
-                (
-                    Some(range.active_pos_set(loaded)),
-                    Some(self.active_drop_spaces(&range)),
-                )
+                    .map(|(_, snap)| {
+                        range
+                            .pick(|span| snap.chunks.range(span).map(|(&c, _)| c))
+                            .into_iter()
+                            .chain(range.forced().iter().copied())
+                            .map(|c| [c.x, c.y, c.z])
+                            .collect()
+                    })
+                    .unwrap_or_else(|| range.active_pos_set([]));
+                (Some(active), Some(self.active_drop_spaces(&range)))
             }
             None => (None, None),
         };

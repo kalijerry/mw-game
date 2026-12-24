@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
+pub(in crate::authority) use window::ActiveWindowKey;
 
 use crate::sync::{PartAccess, PartSubscriptions as Subscriptions};
 

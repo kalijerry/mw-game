@@ -76,6 +76,7 @@ impl Overlay {
             || self
                 .claims_drawer_rect(rect)
                 .is_some_and(|r| r.contains(pt))
+            || self.privacy_rect.get().is_some_and(|r| r.contains(pt))
     }
 
     /// 在全屏大地图区块网格之上绘制已同步的领地区块边界与队名标牌。

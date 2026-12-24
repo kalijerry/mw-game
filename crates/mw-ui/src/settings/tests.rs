@@ -110,3 +110,19 @@ fn legacy_settings_json_defaults_reduced_motion_false_and_dark_look() {
     assert!(enabled.accessibility.reduced_motion);
     assert!(enabled.accessibility.reduces_motion());
 }
+#[test]
+fn privacy_mode_defaults_false_toggles_and_round_trips() {
+    let mut s = Settings::from_json("{}").unwrap();
+    assert!(!s.privacy_mode);
+    assert!(Settings::is_toggle(Field::PrivacyMode));
+    assert_eq!(s.fraction(Field::PrivacyMode), 0.0);
+    s.toggle(Field::PrivacyMode);
+    assert!(s.privacy_mode);
+    assert_eq!(s.fraction(Field::PrivacyMode), 1.0);
+    assert_eq!(
+        s.value_text(Field::PrivacyMode),
+        crate::i18n::tr("settings.val.on")
+    );
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert!(back.privacy_mode);
+}

@@ -8,6 +8,7 @@
 mod real;
 
 use mw_ui::keybinds::accessibility::{Accessibility, LatchSlot, LatchState};
+use mw_ui::keybinds::gamepad::PadScene;
 use mw_ui::keybinds::pad_adapter::{InputPromptMode, PadAdapter, PadFrame, PadState};
 use mw_ui::pad_nav::{route_pad_frame, PadRoute, StickNav};
 
@@ -66,6 +67,27 @@ impl GamepadInput {
             stick: StickNav::default(),
             prev_raw: [false; 4],
         }
+    }
+
+    /// 返回当前手柄场景。
+    #[allow(dead_code)] // 供场景测试与后续扩展读取
+    pub fn scene(&self) -> PadScene {
+        self.adapter.scene()
+    }
+
+    /// 切换手柄场景；场景变化时抑制当前按住的按键/扳机并清空锁存状态。
+    pub fn set_scene(&mut self, scene: PadScene) -> bool {
+        let changed = self.adapter.set_scene(scene);
+        if changed {
+            self.reset_latch();
+        }
+        changed
+    }
+
+    /// 按指定场景轮询手柄并推进适配器状态机；切场景或断连时清空锁存状态。
+    pub fn poll_in(&mut self, scene: PadScene, cfg: &Accessibility, dt: f32) -> PadFrame {
+        self.set_scene(scene);
+        self.poll(cfg, dt)
     }
 
     /// 轮询手柄并推进适配器状态机；若发生断连则同步清空锁存状态。

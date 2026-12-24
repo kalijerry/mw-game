@@ -47,8 +47,11 @@ fn off_and_hidden_show_nothing_and_hidden_does_not_count() {
 #[test]
 fn a_scene_without_its_own_keys_stays_quiet() {
     let mut h = SceneHint::default();
-    let car = Scene::Vehicle(Ride::Ground);
-    assert!(!shown(&mut h, &car, SceneHintMode::Every));
+    let tool = Scene::Tool("base:empty".into());
+    assert!(!shown(&mut h, &tool, SceneHintMode::Every));
+    for ride in [Ride::Ground, Ride::Water, Ride::Air] {
+        assert!(shown(&mut h, &Scene::Vehicle(ride), SceneHintMode::Every));
+    }
 }
 
 #[test]
