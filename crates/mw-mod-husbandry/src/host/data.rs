@@ -70,14 +70,14 @@ pub const RECIPES_JSON: &str = r#"{
     {
       "id": "trough",
       "station": "workbench",
-      "shape": ["P P", "PPP"],
-      "key": {"P": "plank"},
+      "shape": ["PSP", "PPP"],
+      "key": {"P": "plank", "S": "stick"},
       "output": {"item": "trough", "count": 1}
     },
     {
       "id": "pen_fence",
       "station": "workbench",
-      "shape": ["PSP", "PSP"],
+      "shape": ["SPS", "PSP"],
       "key": {"P": "plank", "S": "stick"},
       "output": {"item": "pen_fence", "count": 3}
     },
