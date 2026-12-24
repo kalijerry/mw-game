@@ -74,13 +74,15 @@ pub fn draw_with_tracker(
 
 /// 兼容入口：默认无历练进度（隐藏空经验槽）、手持物品名完全可见。
 pub fn draw(data: &Data, player: &PlayerInv, size: (f32, f32), survival: bool, out: &mut DrawList) {
-    draw_with_state(data, player, size, survival, None, 1.0, out);
+    draw_with_state(data, player, size, survival, None, 1.0, false, out);
 }
 
 /// 绘制常驻 HUD。
 ///
 /// - `xp_ratio`: `Some(0.0..=1.0)` 时渲染精工历练条；`None` 时隐藏空槽以回收垂直空间。
 /// - `held_alpha`: 手持物品名不透明度（`0.0..=1.0`），由 [`HeldFade`] 驱动。
+/// - `dead`: 玩家已死亡时不画准星（死亡界面盖在上面）。
+#[allow(clippy::too_many_arguments)]
 pub fn draw_with_state(
     data: &Data,
     player: &PlayerInv,
@@ -88,6 +90,7 @@ pub fn draw_with_state(
     survival: bool,
     xp_ratio: Option<f32>,
     held_alpha: f32,
+    dead: bool,
     out: &mut DrawList,
 ) {
     let tokens = out.look.tokens();
@@ -97,7 +100,9 @@ pub fn draw_with_state(
     } else {
         Radius::R1.corners()
     };
-    crosshair(size, tokens, out);
+    if !dead {
+        crosshair(size, tokens, out);
+    }
     let rects = hotbar_rects(size);
     let (first, last) = (rects[0], rects[rects.len() - 1]);
     let row = Rect::new(first.x, first.y, last.right() - first.x, first.h);
