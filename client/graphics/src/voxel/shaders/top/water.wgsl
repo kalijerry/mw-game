@@ -117,7 +117,10 @@ struct WaterSeen {
     @location(1) light: vec4<f32>, // 几何贴图的受光那一层，雾要用
 }
 
-@fragment fn water_fs(i: Water) -> WaterSeen { return water_seen(i, sea_at(i.world), vec4(0.)); }
+@fragment fn water_fs(i: Water) -> WaterSeen {
+    if in_dry_hull(i.world) { discard; }
+    return water_seen(i, sea_at(i.world), vec4(0.));
+}
 
 // `sea` 是有几成像海。`below` 的 a 不为 0 时，透过水面看见的就是它，不再去查水底；远海用。
 fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {

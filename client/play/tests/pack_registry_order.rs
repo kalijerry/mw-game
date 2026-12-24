@@ -63,6 +63,8 @@ fn item_order_matches_direct_calls() {
             include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
         )
         .unwrap();
+    let rows = mw_content::shard_items::late_magic_recipes(|key| direct.has_item(key));
+    direct.append(r#"{"items":[]}"#, &rows).unwrap();
 
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
@@ -84,11 +86,11 @@ fn item_order_matches_direct_calls() {
         .append_late_items(&plan, &mut via, &known)
         .unwrap();
 
-    // 同频箱在所有历史分片之后追加，不为其增加配方。
+    // 同频箱和它的工作台配方在所有历史分片之后追加。
     direct
         .append(
             r#"{"items":[{"key":"freq_chest","name":"同频箱","category":"device","color":3238053}]}"#,
-            r#"{"recipes":[]}"#,
+            r#"{"recipes":[{"id":"logistics_freq_chest","station":"workbench","shape":["TCT","TBT","TCT"],"key":{"T":"plate_titanium","C":"circuit","B":"chest_t3"},"output":{"item":"freq_chest","count":1}}]}"#,
         )
         .unwrap();
     let (a, ar) = direct.build().unwrap();

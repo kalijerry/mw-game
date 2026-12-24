@@ -82,7 +82,12 @@ pub(in crate::authority) fn run(
     cmd: &AuthorityCommand,
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
-    let AuthorityCommand::Attack { actor_id, seen } = *cmd else {
+    let AuthorityCommand::Attack {
+        actor_id,
+        seen,
+        at_ms,
+    } = *cmd
+    else {
         bail!("not an attack command");
     };
     if st.combat.is_none() {
@@ -121,14 +126,14 @@ pub(in crate::authority) fn run(
     let sprinting = st.player_sprinting(player);
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
-    if !draft.claim_attack_slot(world_now, player.0) {
+    let Some(early) = draft.claim_attack_slot(world_now, player.0, at_ms) else {
         let since = combat.host.since_player_attack(world_now, player.0);
         bail!(Refusal {
             actual: since.unwrap_or(0) as i64,
             limit: (PLAYER_ATTACK_COOLDOWN_MS - ATTACK_JITTER_MS) as i64,
             ..Refusal::of(RefuseRule::Cooldown)
         });
-    }
+    };
     draft.player_struck(world_now, player.0);
     let wear = super::wear::sword(held.as_deref());
     let last = core.active().held();
@@ -141,7 +146,7 @@ pub(in crate::authority) fn run(
         &mob,
         held.as_deref(),
         attacker_pos_mm,
-        mw_mod_combat::host::Swing::new(sprinting, bonus).early(ATTACK_JITTER_MS),
+        mw_mod_combat::host::Swing::new(sprinting, bonus).early(early),
     );
     let kills = draft.view().kills;
     // 战利品放不下就落在怪倒下的地方，不让满包的玩家打不死怪。

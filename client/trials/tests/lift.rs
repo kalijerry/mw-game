@@ -1,37 +1,38 @@
 //! 双塔天桥的升降台：从地面一层层跳到顶层台面，再潜行回到地面。
 
-use glam::DVec3;
-use mw_play::VoxelGame;
+use mw_net_glue::Stepper;
 use mw_player::FrameInput;
-use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use mw_world::Coord;
+use mw_world::{coord, BlockPos};
 use mw_worldgen::FLAT_SURFACE;
+use std::time::Duration;
 
-/// 左塔的塔心。
-const X: f32 = -51.5;
-const Z: f32 = 0.5;
+/// 左塔塔心那一格。
+const X: i32 = -52;
+const Z: i32 = 0;
 
-fn run(game: &mut VoxelGame, input: &FrameInput, frames: u32) {
-    for _ in 0..frames {
-        game.frame(input, 1. / 60.);
-        std::thread::sleep(std::time::Duration::from_millis(2));
+/// 走 `beats` 拍，每拍过真的 50 毫秒。
+fn run(b: &mut Stepper, input: FrameInput, beats: u32) {
+    for _ in 0..beats {
+        b.frame(input);
+        b.net.tick().unwrap();
+        std::thread::sleep(Duration::from_millis(50));
     }
 }
 
 /// 脚底相对地面的高度。
-fn height(game: &mut VoxelGame) -> f32 {
-    (game.player_mut().body.pos.y - FLAT_SURFACE as f64) as f32
+fn height(b: &Stepper) -> f64 {
+    b.game.player().body.pos.y - FLAT_SURFACE as f64
 }
 
 /// 按一次再松开，直到高度不再变化；返回每次到达的高度。
-fn ride(game: &mut VoxelGame, key: FrameInput) -> Vec<f32> {
+fn ride(b: &mut Stepper, key: FrameInput) -> Vec<f64> {
     let mut stops = Vec::new();
     for _ in 0..16 {
-        let before = height(game);
-        run(game, &key, 2);
-        run(game, &FrameInput::default(), 90);
-        let after = height(game);
+        let before = height(b);
+        run(b, key, 2);
+        run(b, FrameInput::default(), 30);
+        let after = height(b);
         if (after - before).abs() < 2. {
             break;
         }
@@ -50,25 +51,29 @@ fn pads_reach_the_top_deck_and_come_back() {
         threads: 2,
         ..StreamConfig::default()
     };
-    let mut game = VoxelGame::open_with(&Models::default(), Some(dir.clone()), 1, cfg).unwrap();
-    let start = DVec3::new(f64::from(X), FLAT_SURFACE as f64 + 1.5, f64::from(Z));
-    mw_showcase::ctx::goto(
-        &mut game,
-        mw_world::BlockPos::new(-52, FLAT_SURFACE as Coord + 1, 0),
-    )
-    .unwrap();
-    game.teleport(start);
-    run(&mut game, &FrameInput::default(), 90);
+    let mut b = Stepper::open(&dir, cfg).unwrap();
+    let ground = FLAT_SURFACE as i32;
+    let pad = BlockPos::new(coord(X), coord(ground + 1), coord(Z));
+    let line = format!("/tp {X} {} {Z}", ground + 2);
+    b.command(line, |b| b.game.block(pad).is_some()).unwrap();
+    run(&mut b, FrameInput::default(), 40);
+    // 站在台子上面，不是穿过去。
+    assert!(
+        (height(&b) - 2.).abs() < 0.1,
+        "没站在台子上：{}",
+        height(&b)
+    );
     let mut jump = FrameInput::default();
     jump.movement.jump = true;
-    let up = ride(&mut game, jump);
+    let up = ride(&mut b, jump);
     eprintln!("上行 {up:?}");
     let last = *up.last().expect("一层都没上去");
     assert!((last - 274.).abs() < 0.5, "没到顶层台面：{up:?}");
     let mut sneak = FrameInput::default();
     sneak.movement.sneak = true;
-    let down = ride(&mut game, sneak);
+    let down = ride(&mut b, sneak);
     eprintln!("下行 {down:?}");
-    assert!((height(&mut game) - 2.).abs() < 0.5, "没回到地面：{down:?}");
+    assert!((height(&b) - 2.).abs() < 0.5, "没回到地面：{down:?}");
+    b.close(&dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
 }

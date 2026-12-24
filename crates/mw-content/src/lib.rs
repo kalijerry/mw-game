@@ -43,6 +43,8 @@ pub mod shard_blocks;
 pub mod shard_extra;
 mod shard_extra_textile;
 pub mod shard_items;
+// 设计清单的验收用。
+pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;
 mod steelworks_items;

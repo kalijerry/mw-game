@@ -170,6 +170,7 @@ async fn hunting_cleans_livestock_record() -> Result<()> {
     r.cmd(AuthorityCommand::Attack {
         actor_id: ids[0],
         seen: None,
+        at_ms: 0,
     })
     .await?;
     let (after, alive, count) = r.saved()?;

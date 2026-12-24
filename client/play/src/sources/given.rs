@@ -21,6 +21,14 @@ given! {
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";
     "specialty_red_crystal" World "world"; "specialty_resin_vine" World "world";
+    "ruin_brick" World "world"; "ruin_brick_cracked" World "world"; "ruin_floor" World "world";
+    "ruin_pillar" World "world"; "ruin_stair" World "world";
+    "clump_rock" World "world"; "clump_crust" World "world";
+    "reef_crystal_rock" World "world"; "reef_slag_rock" World "world"; "reef_tundra_soil" World "world";
+    "leaves_nut" World "world"; "leaves_citrus" World "world"; "leaves_maple" World "world";
+    "leaves_giant" World "world"; "log_maple" World "world";
+    "vault_wall_cracked" World "world"; "vault_ceiling_cracked" World "world";
+    "vault_floor_cracked" World "world"; "vault_lamp_broken" World "world";
     "comb_amber" Farm "apiary"; "comb_bone" Farm "apiary"; "comb_compost" Farm "apiary";
     "comb_deep" Farm "apiary"; "comb_dye_blue" Farm "apiary"; "comb_dye_red" Farm "apiary";
     "comb_dye_yellow" Farm "apiary"; "comb_ferment" Farm "apiary"; "comb_field" Farm "apiary";

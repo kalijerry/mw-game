@@ -17,6 +17,7 @@ pub mod creature;
 pub mod cross;
 pub mod daylight;
 pub mod drops;
+pub mod dry_hull;
 pub mod energy;
 pub mod environment;
 pub mod figure;
@@ -51,6 +52,7 @@ pub mod vehicle_mesh;
 pub mod vertex;
 pub mod world_mesh;
 
+pub use dry_hull::{DryHull, PlacedHull};
 pub use frustum::Frustum;
 pub use mesh::{ChunkMesh, MeshPart};
 pub use space::{Bounds, Placement, RingBend, SpaceId};

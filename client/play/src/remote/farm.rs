@@ -6,7 +6,7 @@ use super::RemoteCmd;
 use crate::survival::Survival;
 use crate::VoxelGame;
 use mw_player::{FrameInput, FrameOutput, UseAction};
-use mw_world::{BlockPos, BlockRegistry};
+use mw_world::{BlockPos, BlockRegistry, AIR};
 
 impl VoxelGame {
     /// 本帧右键（或按住扫到新的一格）是不是农活。做了返回 `true`，并拿掉本帧的放置。
@@ -35,9 +35,12 @@ impl VoxelGame {
                     .block(cell)
                     .and_then(|b| self.registry.def(b))
                     .is_some_and(|d| {
-                        mw_mod_farm::host::use_kind(&d.name, held.as_deref()).is_some()
-                            || (mw_mod_farm::host::crop_stage_of(&d.name).is_some()
-                                && held.as_deref().is_some_and(mw_sandbox::wand::is_wand_item))
+                        mw_mod_farm::host::use_kind(&d.name, held.as_deref()).is_some_and(|k| {
+                            // 种不下去（那一格被占）就留给放置，好放在点中面的旁边。
+                            k.plant_dy()
+                                .is_none_or(|dy| self.block(cell.offset([0, dy, 0])) == Some(AIR))
+                        }) || (mw_mod_farm::host::crop_stage_of(&d.name).is_some()
+                            && held.as_deref().is_some_and(mw_sandbox::wand::is_wand_item))
                     });
                 if !works {
                     continue;

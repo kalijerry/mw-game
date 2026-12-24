@@ -28,6 +28,7 @@ pub(super) struct KnockbackState {
     pub invuln_until: BTreeMap<u64, u64>,
     pub knocked: BTreeMap<u64, KnockbackTrack>,
     pub player_attack_at: BTreeMap<u64, u64>,
+    pub swing_pace: BTreeMap<u64, super::cadence::Pace>,
 }
 
 /// 一次挥击的附带条件。

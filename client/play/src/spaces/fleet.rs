@@ -12,6 +12,7 @@ mod debris;
 mod docks;
 mod drive;
 mod helm;
+mod hulls;
 mod hushed;
 mod kits;
 mod landing;
@@ -73,6 +74,7 @@ pub(super) struct Yard {
     driving: Option<SpaceKey>,
     online: online::Online,
     outside: outside::Outside,
+    hulls: hulls::Hulls,
     lean: lean::Lean,
     craft: dash::Kind,
     meter: dash::Meter,
@@ -104,6 +106,7 @@ impl Yard {
             driving: None,
             online: Default::default(),
             outside: Default::default(),
+            hulls: Default::default(),
             lean: Default::default(),
             craft: Default::default(),
             meter: Default::default(),

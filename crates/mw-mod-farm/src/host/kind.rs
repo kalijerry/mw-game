@@ -43,6 +43,19 @@ pub enum UseKind {
     FeedWild,
 }
 
+impl UseKind {
+    /// 种下去的东西放在被点格上方（`1`）还是下方（`-1`）的那一格；不是种植返回 `None`。
+    /// 那一格不空时不算农活，按普通放置处理。
+    pub fn plant_dy(self) -> Option<i32> {
+        match self {
+            Self::Plant(_) | Self::PlaceStick | Self::PlantSapling(_) => Some(1),
+            Self::PlantWild(WildPlantKind::Vine) => Some(-1),
+            Self::PlantWild(_) => Some(1),
+            _ => None,
+        }
+    }
+}
+
 /// 这个手持物能不能开垦。
 pub fn is_hoe(held: &str) -> bool {
     [WOODEN_HOE, STONE_HOE, COPPER_HOE, BRONZE_HOE, IRON_HOE].contains(&held)

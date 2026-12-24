@@ -118,7 +118,9 @@ impl Overlay {
             Cheat::Vehicle(kind) => tr_args("desk.exec.vehicle_built", &[("kind", kind)]),
             Cheat::Ring(RingCmd::Build) => tr("desk.exec.ring_built"),
             // 这几条的回执另有格式。
-            Cheat::Seed | Cheat::Diet | Cheat::Ring(RingCmd::Clear) => String::new(),
+            Cheat::Seed | Cheat::Diet | Cheat::Hunger | Cheat::Ring(RingCmd::Clear) => {
+                String::new()
+            }
         }
     }
 }

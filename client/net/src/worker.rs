@@ -63,7 +63,8 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
 
 pub(crate) enum WorkerMsg {
-    SendCmd(PredictionId, SessionCmd),
+    /// 末项是主线程发出时的时刻（毫秒）。
+    SendCmd(PredictionId, SessionCmd, u64),
     SendChat {
         serial: u64,
         kind: ChatKind,

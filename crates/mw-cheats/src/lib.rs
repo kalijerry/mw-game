@@ -78,6 +78,8 @@ pub enum Cheat {
     Seed,
     /// 查看饮食状态。
     Diet,
+    /// 先饿一截，带的饭菜马上能吃（试玩场景进场用）。
+    Hunger,
     /// 在北边放一辆现成的载具，值是 `mw_vehicle_plan::PLANS` 里的编号。
     Vehicle(&'static str),
     /// 放或拆现成的大环。
@@ -103,6 +105,7 @@ impl Cheat {
             Self::Cheats(_) => "cheats",
             Self::Seed => "seed",
             Self::Diet => "diet",
+            Self::Hunger => "hunger",
             Self::Vehicle(_) => "vehicle",
             Self::Ring(_) => "ring",
         }
