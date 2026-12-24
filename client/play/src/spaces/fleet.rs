@@ -242,6 +242,13 @@ impl VoxelGame {
         Ok(key)
     }
 
+    /// 世界里这一点是不是 `key` 这辆车的驾驶座。
+    pub(crate) fn at_wheel(&self, key: u32, feet: DVec3) -> bool {
+        let yard = self.dim.spaces.yard.as_ref();
+        let seat = yard.and_then(|y| y.seat(SpaceKey(key)));
+        seat.is_some_and(|(at, _)| at.distance(feet) < 0.6)
+    }
+
     /// 坐上一辆载具的驾驶位。
     pub fn drive_vehicle(&mut self, key: SpaceKey) -> bool {
         let Some(yard) = self.dim.spaces.yard.as_mut() else {

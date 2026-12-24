@@ -197,6 +197,7 @@ mod saving;
 mod saving_meta;
 mod saving_packs;
 mod sculpt;
+mod seated;
 mod session_save;
 mod set_block;
 #[cfg(feature = "factory")]

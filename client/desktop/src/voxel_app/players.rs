@@ -188,6 +188,7 @@ impl Peers {
                     }),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
+                    seated: game.seated_at(step.deck, feet),
                     ..Person::standing(id, feet, yaw)
                 };
                 let label = show.then_some(t.name.as_str());
