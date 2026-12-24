@@ -4,7 +4,7 @@ use super::gait::Pose;
 use super::pack::FigureModel;
 use super::style::{builtin_bones, Bone, BoneSpec, Style, DEFAULT_ORDER, TILE_NAMES, UNIT};
 use super::Person;
-use crate::voxel::drops::{DropShape, FACES};
+use crate::voxel::drops::{push_quads, DropShape, FACES};
 use crate::voxel::held::{self, Quad};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vertex::{flags, turned_normal, ChunkVertex, FINE_UV_STEPS};
@@ -144,33 +144,17 @@ fn push_held(out: &mut MeshPart, forearm: Affine3A, d: &FigureDraw, light: [u8; 
     let (tiles, quads) = match shape {
         DropShape::Cube { tiles } => (tiles, held::cube()),
         DropShape::Sprite { tile } => ([tile; 6], d.held_outline.clone()),
+        DropShape::Gear { kind, tiles } => {
+            let [a, b, c, d, e] = tiles;
+            ([a, b, c, d, e, e], held::gear(kind, 0.).quads)
+        }
     };
     // 手坐标系朝 +Z，人朝 -Z，转半圈接在右前臂末端。
     let grip = Affine3A::from_rotation_translation(
         Quat::from_rotation_y(PI),
         Vec3::new(11.8, 29.5, -2.) * UNIT,
     );
-    let at = forearm * grip;
-    for q in &quads {
-        let normal = turned_normal(at.transform_vector3(Vec3::from(q.normal)));
-        let base = out.vertices.len() as u32;
-        for (pos, uv) in q.pos.iter().zip(q.uv) {
-            let [u, v] = uv.map(|t| (t * FINE_UV_STEPS).round() as u8);
-            out.vertices.push(ChunkVertex {
-                pos: at.transform_point3(Vec3::from(*pos)).to_array(),
-                normal,
-                u,
-                v,
-                tile: tiles[usize::from(q.image).min(5)],
-                block_light: light[0],
-                sky_light: light[1],
-                ao: 0,
-                flags: flags::FINE_UV,
-            });
-        }
-        out.indices
-            .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
-    }
+    push_quads(out, forearm * grip, &quads, &tiles, light);
 }
 
 fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {

@@ -15,6 +15,11 @@ use mw_world::{BlockPos, Coord};
 const ACTOR_BLOCK: &str = "base:clay";
 /// 箭杆、箭镞、尾羽用的方块贴图。
 const ARROW_BLOCKS: [&str; 3] = ["base:planks", "base:cobble", "base:cloth_white"];
+const ARROW_TILES: [&str; 3] = [
+    "base:held_wood",
+    "base:held_head_flint",
+    "base:held_feather",
+];
 /// 眼睛用的方块贴图：亮色晶体，在任何身体颜色上都醒目。
 const ACTOR_EYE_BLOCK: &str = "base:vault_crystal_block";
 
@@ -52,7 +57,11 @@ impl VoxelGame {
                     anim: Default::default(),
                     creature: self.creature_skin(a),
                     arrow: (a.kind_name == ARROW_KIND).then(|| {
-                        ARROW_BLOCKS.map(|b| blocks.get(b).map_or(default_tile, |t| t[0]))
+                        // 和手里那支箭同一套贴图；包里没有时用方块贴图顶上。
+                        std::array::from_fn(|i| match self.icon_slot(ARROW_TILES[i]) {
+                            0 => blocks.get(ARROW_BLOCKS[i]).map_or(default_tile, |t| t[0]),
+                            slot => slot,
+                        })
                     }),
                     tip,
                     tile,
