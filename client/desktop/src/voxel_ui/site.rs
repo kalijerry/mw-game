@@ -32,12 +32,7 @@ pub(super) struct OpenSite {
     pub(super) gaps: Vec<BlockPos>,
     /// 玩家收起了缺口描边。
     pub(super) hidden: bool,
-    /// 单机重读页面的倒计时（秒）。
-    refresh: f32,
 }
-
-/// 单机页面每隔这么多秒重读一次，与联机的查询间隔一致。
-const REFRESH: f32 = 1.;
 
 /// 搭建清单上一键搭建按钮的键。
 pub(super) const ONE_CLICK: &str = "megabuild";
@@ -58,20 +53,11 @@ impl OpenSite {
             remote: false,
             gaps: Vec::new(),
             hidden: false,
-            refresh: f32::INFINITY,
         }
     }
 }
 
 impl VoxelUi {
-    /// 单机右键站点方块：读页面并打开。那里没有站点时什么也不开。
-    pub(super) fn open_site(&mut self, game: &VoxelGame, pos: BlockPos) {
-        if let Some(page) = game.site_page_at(pos) {
-            self.show_site(game, pos, &page, false);
-            self.ui.notify(UiAction::Opened);
-        }
-    }
-
     /// 联机：服务端回来的站点页。窗口之外的刷新不开页。
     pub(super) fn adopt_site(
         &mut self,
@@ -95,27 +81,6 @@ impl VoxelUi {
     pub(super) fn open_site_pos(&self) -> Option<BlockPos> {
         let site = self.site_at.as_ref().filter(|s| s.remote)?;
         (self.ui.ui.site_open() || !site.gaps.is_empty()).then_some(site.pos)
-    }
-
-    /// 单机：开着页面，或还有缺口在高亮时，定时重读。终端拆掉后不再高亮。
-    pub(super) fn tick_site(&mut self, game: &VoxelGame, dt: f32) {
-        let open = self.ui.ui.site_open();
-        let Some(site) = self.site_at.as_mut().filter(|s| !s.remote) else {
-            return;
-        };
-        if !open && site.gaps.is_empty() {
-            return;
-        }
-        site.refresh -= dt;
-        if site.refresh > 0. {
-            return;
-        }
-        site.refresh = REFRESH;
-        let pos = site.pos;
-        match game.site_page_at(pos) {
-            Some(page) if open => self.show_site(game, pos, &page, false),
-            page => site.gaps = page.as_ref().map(gaps).unwrap_or_default(),
-        }
     }
 
     pub(crate) fn show_site(
@@ -169,7 +134,6 @@ impl VoxelUi {
             remote,
             gaps,
             hidden,
-            refresh: REFRESH,
         });
         // 厂房设备的每一块用自己的名字，别的站点用这类页面的名字。
         let title = match &*page.kind {

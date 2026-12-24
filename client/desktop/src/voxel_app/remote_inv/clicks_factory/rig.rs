@@ -135,11 +135,11 @@ impl Rig {
                 self.notices.push(note);
             }
             UiAction::ApplyForm(c) => {
-                let note = self.vui.apply_form(&mut self.game, c);
+                let note = self.vui.apply_form(c);
                 self.notices.push(note);
             }
             UiAction::ApplyRoute(c) => {
-                let note = self.vui.apply_route(&mut self.game, c);
+                let note = self.vui.apply_route(c);
                 self.notices.push(note);
             }
             UiAction::Frequency { pos, spec } => {

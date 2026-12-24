@@ -6,9 +6,6 @@ use mw_runtime::ActorSpec;
 use mw_world::{BlockPos, Registry, World};
 mod enabled_ids;
 
-/// 自定义玩法包模块在本地调度中的标识。
-pub const PACKS_ID: &str = "base:packs";
-
 /// 玩法包向底座登记的生物种类描述（不含 GPU 类型）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActorTypeReg {

@@ -10,13 +10,11 @@ default = ["factory", "vault", "farm", "husbandry", "combat"]
 factory = [
     "dep:mw-content",
     "dep:mw-factory-host",
-    "dep:mw-rehearsal",
     "dep:mw-fluidfield",
     "dep:mw-logistics",
     "dep:mw-machine",
     "dep:mw-mod-fluidfield",
     "dep:mw-mod-logistics",
-    "dep:mw-mod-machine",
     "dep:mw-mod-structure",
     "mw-packs/factory",
     "mw-packs/endgame",
@@ -26,12 +24,12 @@ factory = [
     "mw-packs/research",
 ]
 # 库网配方依赖工厂材料与设备（见 docs/guides/content-registration.md）。
-vault = ["factory", "dep:mw-mod-vault", "dep:mw-vault", "dep:mw-vault-site", "dep:mw-vault-host", "mw-packs/vault"]
+vault = ["factory", "dep:mw-vault", "dep:mw-vault-host", "mw-packs/vault"]
 farm = ["dep:mw-crops", "dep:mw-mod-farm", "mw-packs/farm"]
 husbandry = ["dep:mw-mod-husbandry", "mw-packs/husbandry"]
 # 时间线录制，含运行内核每个系统的耗时。
 trace = ["mw-trace/record", "mw-runtime/telemetry"]
-combat = ["dep:mw-combat", "dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
+combat = ["dep:mw-mod-combat", "dep:mw-mod-economy", "mw-packs/combat", "mw-packs/economy"]
 
 [dependencies]
 mw-behavior = { path = "../../crates/mw-behavior" }
@@ -94,23 +92,18 @@ glam.workspace = true
 
 mw-content = { path = "../../crates/mw-content", optional = true }
 mw-factory-host = { path = "../../crates/mw-factory-host", optional = true }
-mw-rehearsal = { path = "../../crates/mw-rehearsal", optional = true }
 mw-mod-structure = { path = "../../crates/mw-mod-structure", optional = true }
 mw-mod-fluidfield = { path = "../../crates/mw-mod-fluidfield", optional = true }
 mw-mod-logistics = { path = "../../crates/mw-mod-logistics", optional = true }
-mw-mod-machine = { path = "../../crates/mw-mod-machine", optional = true }
 mw-machine = { path = "../../crates/mw-machine", optional = true }
 mw-logistics = { path = "../../crates/mw-logistics", optional = true }
 mw-fluidfield = { path = "../../crates/mw-fluidfield", optional = true }
 
-mw-mod-vault = { path = "../../crates/mw-mod-vault", optional = true }
 mw-vault = { path = "../../crates/mw-vault", optional = true }
-mw-vault-site = { path = "../../crates/mw-vault-site", optional = true }
 mw-vault-host = { path = "../../crates/mw-vault-host", optional = true }
 mw-crops = { path = "../../crates/mw-crops", optional = true }
 mw-mod-farm = { path = "../../crates/mw-mod-farm", optional = true }
 mw-mod-husbandry = { path = "../../crates/mw-mod-husbandry", optional = true }
-mw-combat = { path = "../../crates/mw-combat", optional = true }
 mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }
 

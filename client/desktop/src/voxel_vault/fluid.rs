@@ -2,15 +2,13 @@
 
 use crate::voxel_ui::VoxelUi;
 use mw_items::{ItemId, ItemRegistry, ItemStack, PlayerInv};
-use mw_play::{fluid_bucket_item, VoxelGame, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY};
-use mw_world::BlockPos;
+use mw_play::{fluid_bucket_item, EMPTY_BUCKET, FLUID_BUCKET_ML, MAX_MOVE_QTY};
 
 /// 已计划好的整桶取液方案：空桶格、液体登记键、桶数、满桶后的背包状态。
 pub(super) struct FluidTakePlan {
     pub(super) slot: usize,
     pub(super) fluid: String,
     pub(super) buckets: u32,
-    pub(super) next: PlayerInv,
 }
 
 /// 优先选当前手持格里的空桶，其次选背包里第一格空桶（不收带附加数据的）。
@@ -35,7 +33,7 @@ fn fit_filled_buckets(
     slot: usize,
     filled_id: ItemId,
     max_buckets: u32,
-) -> Option<(u32, PlayerInv)> {
+) -> Option<u32> {
     let max_stack = items.max_stack(filled_id).max(1);
     for count in (1..=max_buckets).rev() {
         let mut next = inv.clone();
@@ -57,7 +55,7 @@ fn fit_filled_buckets(
             left -= take;
         }
         if !overflow {
-            return Some((count, next));
+            return Some(count);
         }
     }
     None
@@ -87,14 +85,13 @@ pub(super) fn plan_fluid_take(
         return Err("play.vault.fluid_no_bucket");
     };
     let max_buckets = want.min(empty_count);
-    let Some((buckets, next)) = fit_filled_buckets(inv, items, slot, filled_id, max_buckets) else {
+    let Some(buckets) = fit_filled_buckets(inv, items, slot, filled_id, max_buckets) else {
         return Err("play.vault.fluid_bag_full");
     };
     Ok(FluidTakePlan {
         slot,
         fluid: fluid.to_owned(),
         buckets,
-        next,
     })
 }
 
@@ -113,31 +110,6 @@ pub(super) fn remote_fluid_keys(
 }
 
 impl VoxelUi {
-    /// 单机终端取出液体到手里的空桶，整批原子交换以保证数量守恒。
-    pub(super) fn take_fluid_local(
-        &mut self,
-        game: &mut VoxelGame,
-        pos: BlockPos,
-        key: u32,
-        amount_ml: u64,
-    ) {
-        let fluid_key = game.vault_fluid_key(key);
-        let plan = self
-            .ui
-            .with_survival(|s| plan_fluid_take(s.inv, s.items, fluid_key.as_deref(), amount_ml));
-        let plan = match plan {
-            Ok(plan) => plan,
-            Err(notice_key) => {
-                self.online_terminal.set_notice(mw_ui::i18n::tr(notice_key));
-                return;
-            }
-        };
-        let ml = u64::from(plan.buckets) * u64::from(FLUID_BUCKET_ML);
-        if game.vault_take_fluid_exact(pos, key, ml) == ml {
-            self.ui.with_survival(|s| *s.inv = plan.next);
-        }
-    }
-
     /// 联机终端规划整桶取液命令；条件不满足时记下本地提示并返回 `None`。
     pub(super) fn plan_online_fluid_take(
         &mut self,

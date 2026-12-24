@@ -134,7 +134,7 @@ impl Local<'_, '_> {
         if id == AIR || !def.solid || def.usable || def.break_ms == UNBREAKABLE {
             return Outcome::Skip;
         }
-        if at == self.depot || self.is_occupied_machine(at) {
+        if at == self.depot {
             return Outcome::Skip;
         }
         if self.survival.mode == Mode::Survival {
@@ -185,18 +185,6 @@ impl Local<'_, '_> {
         }
         self.game.dim.streamer.mark_interactive(at);
         Outcome::Done
-    }
-
-    #[cfg(feature = "factory")]
-    fn is_occupied_machine(&mut self, at: BlockPos) -> bool {
-        self.game
-            .industry()
-            .is_some_and(|i| i.read_machine(at, |_| ()).is_some())
-    }
-
-    #[cfg(not(feature = "factory"))]
-    fn is_occupied_machine(&mut self, _at: BlockPos) -> bool {
-        false
     }
 }
 

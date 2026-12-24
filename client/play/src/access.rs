@@ -33,20 +33,6 @@ impl VoxelGame {
         &self.bindings
     }
 
-    /// 世界里的机器。工厂包未启用或已停用时返回 `None`。
-    #[cfg(feature = "factory")]
-    pub fn industry(&mut self) -> Option<&mut crate::Industry> {
-        Some(
-            &mut self
-                .dim
-                .simulation
-                .edit(mw_mod_machine::MACHINE_ID)?
-                .factory
-                .as_mut()?
-                .industry,
-        )
-    }
-
     /// 网页监控的探头清单。工厂包未启用或当前不在主维度时为空。
     #[cfg(feature = "factory")]
     pub fn cameras(&self) -> Vec<(mw_world::BlockPos, crate::CameraView)> {
@@ -58,16 +44,6 @@ impl VoxelGame {
     pub fn camera_scene(&self, volume: &crate::CameraVolume) -> crate::CameraScene {
         self.camera_factory()
             .map_or_else(Default::default, |f| f.camera_scene(volume))
-    }
-
-    /// 世界里的库网。库网包未启用或已停用时返回 `None`。
-    #[cfg(feature = "vault")]
-    pub fn vault(&mut self) -> Option<&mut crate::vault::VaultNet> {
-        self.dim
-            .simulation
-            .edit(mw_mod_vault::VAULT_ID)?
-            .vault
-            .as_mut()
     }
 
     /// 只读访问玩家状态。

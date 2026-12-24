@@ -73,7 +73,6 @@ impl SculptWorld for GameSculptWorld<'_> {
         }
         if changed > 0 {
             for pos in changed_positions {
-                self.game.drop_lock(pos);
                 self.game.dim.streamer.mark_interactive(pos);
             }
         }

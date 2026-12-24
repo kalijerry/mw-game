@@ -56,7 +56,6 @@ impl VoxelGame {
         self.life.dom.light(&items, action, now).ok()?;
         if hit.is_some() && !source.bypasses_armor() && self.life.armor.defense > 0 {
             self.life.pending_armor_wear.push(raw_amount);
-            self.on_armor_enchant_hit(source, raw_amount);
         }
         hit
     }

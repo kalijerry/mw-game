@@ -8,8 +8,6 @@ use mw_console_gateway::{CommandSink, ConsoleCommand, Envelope, Refusal, RiskCtx
 use mw_net::VaultOp;
 use mw_play::VoxelGame;
 use mw_world::BlockPos;
-#[cfg(feature = "factory")]
-use serde_json::json;
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,13 +34,8 @@ struct Job {
 enum Action {
     Order {
         desk: BlockPos,
-        item: String,
-        qty: u32,
     },
-    Recipe {
-        at: BlockPos,
-        recipe: Option<u32>,
-    },
+    Recipe,
     Target {
         node: BlockPos,
         item: String,
@@ -67,7 +60,7 @@ pub(super) struct Orders {
 impl Orders {
     /// 游戏线程每帧调用：执行排队的订单并回复等待的网关线程。
     pub(super) fn run(&self, game: &mut VoxelGame) {
-        self.run_snapshots(game);
+        self.run_snapshots();
         let jobs: Vec<Job> = match self.queue.lock() {
             Ok(mut q) => q.drain(..).collect(),
             Err(_) => return,
@@ -97,19 +90,14 @@ impl Orders {
             .unwrap_or_else(|_| Err("timeout".to_owned()))
     }
 
-    fn run_snapshots(&self, game: &mut VoxelGame) {
+    fn run_snapshots(&self) {
         let waiting = match self.snapshots.lock() {
             Ok(mut q) => std::mem::take(&mut *q),
             Err(_) => return,
         };
         for reply in waiting {
-            #[cfg(feature = "factory")]
-            let result = game.rehearsal_snapshot();
-            #[cfg(not(feature = "factory"))]
-            let result = {
-                let _ = &game;
-                Err("not_supported".to_owned())
-            };
+            // 试产快照依赖的单机工厂已删，恒报不支持。
+            let result: Result<Vec<u8>, String> = Err("not_supported".to_owned());
             let _ = reply.send(result);
         }
     }
@@ -119,20 +107,14 @@ impl Orders {
 #[cfg(feature = "factory")]
 fn execute(game: &mut VoxelGame, job: &Job) -> Result<Value, String> {
     match &job.action {
-        Action::Order { desk, item, qty } => {
+        Action::Order { desk } => {
             if !game.is_route_desk(*desk) {
                 return Err("not_a_desk".to_owned());
             }
-            let spec = format!("route:order:{item}:{qty}");
-            game.configure_pipe(*desk, &spec)
-                .map(|()| json!({"desk": [desk.x, desk.y, desk.z], "item": item, "qty": qty}))
+            // 单机的管件设置已删，本机恒报工厂包未启用。
+            Err("工厂包未启用".to_owned())
         }
-        Action::Recipe { at, recipe } => game
-            .industry()
-            .ok_or_else(|| "not_supported".to_owned())?
-            .set_machine_recipe(*at, *recipe)
-            .map(|()| json!({"at": [at.x, at.y, at.z], "recipe": recipe}))
-            .map_err(|_| "recipe_refused".to_owned()),
+        Action::Recipe => Err("not_supported".to_owned()),
         Action::Target { node, item, keep } => set_target(game, *node, item, *keep),
         Action::Vault { term, op } => vault::execute(game, *term, op),
     }
@@ -149,25 +131,9 @@ fn set_target(
     if !game.is_route_node(node) {
         return Err("not_a_route_node".to_owned());
     }
-    let prefix = format!("route:add:maintain:{item}:");
-    let lines = game.pipe_config(node);
-    let adds: Vec<&String> = lines
-        .iter()
-        .filter(|l| l.starts_with("route:add:"))
-        .collect();
-    let old = adds.iter().position(|l| l.starts_with(&prefix));
-    let old_line = old.map(|i| adds[i].clone());
-    if let Some(i) = old {
-        game.configure_pipe(node, &format!("route:del:{i}"))?;
-    }
-    let spec = format!("{prefix}{keep}");
-    if let Err(e) = game.configure_pipe(node, &spec) {
-        if let Some(line) = old_line {
-            let _ = game.configure_pipe(node, &line);
-        }
-        return Err(e);
-    }
-    Ok(json!({"node": [node.x, node.y, node.z], "item": item, "keep_at_least": keep}))
+    // 单机的管件设置已删：没有现存的维持行可换，写入恒报工厂包未启用。
+    let _ = (item, keep);
+    Err("工厂包未启用".to_owned())
 }
 
 #[cfg(not(feature = "factory"))]
@@ -202,9 +168,7 @@ impl CommandSink for OrderSink {
         let refuse = |r: &str| Refusal { reason: r.into() };
         let action = match &e.cmd {
             cmd if vault::wants(cmd) => vault::action(cmd).map_err(refuse)?,
-            ConsoleCommand::PlaceOrder {
-                recipe, qty, desk, ..
-            } => {
+            ConsoleCommand::PlaceOrder { recipe, desk, .. } => {
                 let Some([x, y, z]) = *desk else {
                     return Err(refuse("desk_required"));
                 };
@@ -213,17 +177,9 @@ impl CommandSink for OrderSink {
                 }
                 Action::Order {
                     desk: BlockPos::new(x, y, z),
-                    item: recipe.clone(),
-                    qty: *qty,
                 }
             }
-            ConsoleCommand::SetRecipe {
-                at: [x, y, z],
-                recipe,
-            } => Action::Recipe {
-                at: BlockPos::new(*x, *y, *z),
-                recipe: *recipe,
-            },
+            ConsoleCommand::SetRecipe { .. } => Action::Recipe,
             ConsoleCommand::SetTarget {
                 item,
                 keep_at_least,

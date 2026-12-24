@@ -52,11 +52,6 @@ impl BaseState {
         chests.pairs = crate::chests_convert::pairs(&recipes);
         let mut furnaces = Furnaces::new(registry);
         furnaces.guards = chests.guards.clone();
-        #[cfg(feature = "factory")]
-        {
-            let rules = mw_mod_containers::FurnaceRules::new(&items, &recipes);
-            furnaces.device_rules = Some((items.clone(), Arc::new(rules)));
-        }
         Self {
             loose: Loose::open(items.clone()),
             items,

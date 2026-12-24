@@ -189,7 +189,7 @@ impl VoxelUi {
     }
 
     /// 发出窗口这一帧排下的设置。
-    pub(super) fn apply_controller(&mut self, game: &mut VoxelGame) {
+    pub(super) fn apply_controller(&mut self) {
         let Some(pos) = self.controller.pos else {
             return;
         };
@@ -201,8 +201,10 @@ impl VoxelUi {
                     item: spec,
                     count: 1,
                 });
-            } else if let Err(e) = game.configure_pipe(pos, &spec) {
-                self.controller.message = Some(e);
+            } else {
+                // 单机设置已删：本机没有可写的管件。
+                let _ = spec;
+                self.controller.message = Some(tr("desk.vui.factory_off"));
             }
         }
     }

@@ -9,7 +9,6 @@ mod rules;
 
 use mw_items::ItemId;
 use mw_play::sorter_api::cover::{parse_cover, parse_inline, CoverTarget, CoverWant, InlineWant};
-use mw_play::VoxelGame;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::{FormChoice, FormField, UiAction};
 use mw_world::BlockPos;
@@ -56,12 +55,11 @@ fn tier(item: &str) -> u8 {
 
 impl VoxelUi {
     /// 手持面件右键了一个面：单机按现有设置摆表单；联机先向服务端查现值，到了再开窗。
-    pub(super) fn open_cover(&mut self, game: &mut VoxelGame, target: CoverTarget) {
+    pub(super) fn open_cover(&mut self, target: CoverTarget) {
         if self.local.online {
             self.local.cover_query = Some((target, false));
         } else {
-            let lines = game.pipe_config(target.pos);
-            self.show_cover(target, &lines);
+            self.show_cover(target, &[]);
         }
     }
 
@@ -236,7 +234,7 @@ impl VoxelUi {
     }
 
     /// 表单点了应用或取下：换成设置文本写进去，返回给玩家看的提示。
-    pub fn apply_form(&mut self, game: &mut VoxelGame, form: FormChoice) -> String {
+    pub fn apply_form(&mut self, form: FormChoice) -> String {
         let Some(target) = self.form_at.take() else {
             return String::new();
         };
@@ -247,11 +245,11 @@ impl VoxelUi {
             Ok(specs) => specs,
             Err(note) => return note,
         };
-        self.write_specs(game, pos, specs)
+        self.write_specs(pos, specs)
     }
 
     /// 把设置文本写进那一格：单机面件走背包核对，其余直接写；联机交给宿主发命令。
-    fn write_specs(&mut self, game: &mut VoxelGame, pos: BlockPos, specs: Vec<String>) -> String {
+    fn write_specs(&mut self, pos: BlockPos, specs: Vec<String>) -> String {
         for spec in specs {
             if self.local.online {
                 self.local.machine_cmds.push(super::machine::MachineCmd {
@@ -261,15 +259,12 @@ impl VoxelUi {
                     count: 1,
                 });
             } else {
-                let result = if spec.starts_with(mw_play::sorter_api::cover::COVER_PREFIX) {
-                    self.ui
-                        .with_survival(|s| game.configure_held(s, pos, &spec))
-                } else {
-                    game.configure_pipe(pos, &spec)
-                };
-                if let Err(e) = result {
-                    return tr_args("desk.vui.sorter_failed", &[("err", &e)]);
-                }
+                // 单机设置已删：本机没有可写的管件。
+                let _ = spec;
+                return tr_args(
+                    "desk.vui.sorter_failed",
+                    &[("err", &tr("desk.vui.factory_off"))],
+                );
             }
         }
         tr("desk.vui.sorter_applied")

@@ -39,14 +39,8 @@ fn remote_game() -> VoxelGame {
 
 #[cfg(feature = "factory")]
 #[test]
-fn look_info_does_not_panic_when_machine_module_is_disabled() {
+fn look_info_does_not_panic_in_remote_game() {
     let mut g = remote_game();
-    // 远程局本地没有机器模块在跑，和停用后走同一条分支。
-    assert!(g
-        .dim
-        .simulation
-        .revision(mw_mod_machine::MACHINE_ID)
-        .is_none());
     let f = mw_player::cell_at(g.player().body.pos);
     let at = BlockPos::new(f.x, f.y, f.z);
     let mut chunk = mw_world::Chunk::default();

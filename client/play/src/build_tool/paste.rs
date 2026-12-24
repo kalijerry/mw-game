@@ -147,22 +147,17 @@ impl VoxelGame {
                 .or_default()
                 .push((at.local(), id));
             count += 1;
-            placed.push((at, index as u32));
+            placed.push(at);
         }
         let world = self.dim.streamer.world_mut();
         for ((x, y, z), cells) in edits {
             world.edit_chunk(ChunkPos::new(x, y, z), &cells, &*self.registry);
         }
         let urgent = job.bp.cells.len() <= URGENT_CELLS;
-        for (at, index) in placed {
+        for at in placed {
             job.report.placed += 1;
-            self.drop_lock(at);
             if urgent {
                 self.dim.streamer.mark_interactive(at);
-            }
-            if let Some(text) = job.bp.configs.get(&index) {
-                let lines = text.lines().map(|l| (at, l.to_string(), 0));
-                self.build.pending.extend(lines);
             }
         }
     }

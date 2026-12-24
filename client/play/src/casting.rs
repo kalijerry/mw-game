@@ -144,11 +144,7 @@ impl VoxelGame {
         }
         for item in bed.layout().molds.iter().filter_map(|m| m.item) {
             let Some(id) = s.items.id(item) else { continue };
-            if let Some(left) = s.inv.give(s.items, ItemStack::new(id, 1)) {
-                let p = self.player.body.pos;
-                let max = s.items.max_stack(left.item);
-                self.drop_item((p + glam::DVec3::Y * 0.5).to_array(), left, max, 0.5);
-            }
+            s.inv.give(s.items, ItemStack::new(id, 1));
         }
         Ok(out)
     }

@@ -8,7 +8,6 @@ use mw_world::BlockPos;
 impl VoxelGame {
     /// 把停稳的载具放回世界。
     pub fn park_vehicle(&mut self, key: SpaceKey) -> Result<BlockPos, String> {
-        self.settle_works();
         let registry = self.registry.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
             return Err(crate::i18n::tr("play.vehicle.offline"));
@@ -20,7 +19,6 @@ impl VoxelGame {
             .fleet
             .park(world, spaces, &yard.catalog, key, &|b| free(&*registry, b))
             .map_err(|e| e.to_string())?;
-        self.evacuate_space_drops(key, pre_pose);
         self.evacuate_space_fall(
             key,
             pre_pose.map(|pose| mw_space::Placed {
@@ -28,7 +26,6 @@ impl VoxelGame {
                 pose,
             }),
         );
-        self.move_cargo(&parked.moved, parked.turn, &[]);
         self.touch_works(key);
         self.lift_out();
         Ok(parked.core)

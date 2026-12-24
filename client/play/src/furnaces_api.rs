@@ -1,6 +1,5 @@
 //! 底座熔炉接口：无论是否启用工厂或库网玩法包，熔炉均可读写并持久保存。
 
-use crate::base_state::FURNACES_ID;
 use crate::furnaces::{Furnaces, SharedFurnace};
 use crate::game::VoxelGame;
 use mw_world::BlockPos;
@@ -17,11 +16,6 @@ impl VoxelGame {
             let (at, shared) = life.furnace.as_ref()?;
             return (*at == pos && self.is_furnace_block(pos)).then(|| shared.clone());
         }
-        self.dim
-            .simulation
-            .edit(FURNACES_ID)?
-            .base
-            .furnaces
-            .furnace_at(self.dim.streamer.world(), pos)
+        None
     }
 }

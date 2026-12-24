@@ -60,13 +60,11 @@ impl VoxelUi {
             return true;
         }
         let p = BlockPos::new(pos[0], pos[1], pos[2]);
-        let ok = self
-            .ui
-            .with_survival(|s| game.configure_held(s, p, &spec))
-            .is_ok();
+        // 单机设置已删：本机没有可写的管件。
+        let _ = spec;
         if self.frequency_pos() == Some(p) {
             self.local_frequency(game, p, false);
         }
-        ok
+        false
     }
 }

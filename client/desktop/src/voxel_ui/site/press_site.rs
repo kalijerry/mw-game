@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// 单机的站点操作已删：联机站点的设置由服务端执行，本机只给这句。
+const LOCAL_SETTING_REFUSED: &str = "联机设置需由服务端执行";
+
 impl VoxelUi {
     /// 站点页按钮：发命令并刷新页面，失败时返回给玩家看的提示。
     pub fn press_site(&mut self, game: &mut VoxelGame, index: usize) -> Option<String> {
@@ -25,13 +28,9 @@ impl VoxelUi {
         if let Some(said) = self.press_raise(game, pos, &action.key) {
             return said;
         }
-        let handled = self.press_rig(game, pos, &action.key, remote);
-        let handled = handled.or_else(|| self.press_station(game, &action.key, &actions, remote));
+        let handled = self.press_rig(pos, &action.key, remote);
+        let handled = handled.or_else(|| self.press_station(&action.key, &actions, remote));
         if let Some(failed) = handled {
-            // 联机页面每秒重新查询；单机这里直接重读。
-            if let Some(page) = (!remote).then(|| game.site_page_at(pos)).flatten() {
-                self.show_site(game, pos, &page, false);
-            }
             return failed;
         }
         if action.key.starts_with("specimen_") {
@@ -44,25 +43,13 @@ impl VoxelUi {
                 });
                 return None;
             }
-            let failed = self
-                .ui
-                .with_survival(|s| game.move_specimen(s, pos, &action.key))
-                .err()
-                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
-            if let Some(page) = game.site_page_at(pos) {
-                self.show_site(game, pos, &page, false);
-            }
-            return failed;
+            return Some(tr_args(
+                "desk.vui.site_failed",
+                &[("err", LOCAL_SETTING_REFUSED)],
+            ));
         }
         if action.key == "register" || action.key.starts_with("unlock:") {
-            let failed = self.press_research(game, &action.key);
-            // 联机页面每秒重新查询；单机这里直接重读。
-            if !remote {
-                if let Some(page) = game.site_page_at(pos) {
-                    self.show_site(game, pos, &page, false);
-                }
-            }
-            return failed;
+            return self.press_research(game, &action.key);
         }
         if let Some((_, item, n)) = transfer(&action.key) {
             let put = mw_play::parse_put(&action.key).is_some();
@@ -75,18 +62,10 @@ impl VoxelUi {
                 });
                 return None;
             }
-            let failed = self
-                .ui
-                .with_survival(|s| match put {
-                    true => game.put_input(s, pos, item, n),
-                    false => game.take_output(s, pos, item, n),
-                })
-                .err()
-                .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
-            if let Some(page) = game.site_page_at(pos) {
-                self.show_site(game, pos, &page, false);
-            }
-            return failed;
+            return Some(tr_args(
+                "desk.vui.site_failed",
+                &[("err", LOCAL_SETTING_REFUSED)],
+            ));
         }
         if remote {
             // 页面等服务端落定后重新查询再刷新。
@@ -98,13 +77,9 @@ impl VoxelUi {
             });
             return None;
         }
-        let failed = game
-            .site_press(pos, action)
-            .err()
-            .map(|e| tr_args("desk.vui.site_failed", &[("err", &e)]));
-        if let Some(page) = game.site_page_at(pos) {
-            self.show_site(game, pos, &page, false);
-        }
-        failed
+        Some(tr_args(
+            "desk.vui.site_failed",
+            &[("err", "工厂模块已停用")],
+        ))
     }
 }

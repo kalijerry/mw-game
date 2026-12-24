@@ -7,11 +7,7 @@ impl WebConsole {
     pub fn run_orders(&self, game: &mut VoxelGame) {
         self.orders.run(game);
         for account in self.board.wanted() {
-            #[cfg(feature = "vault")]
-            let terminals = game.order_web_views();
-            #[cfg(not(feature = "vault"))]
-            let terminals = Vec::new();
-            self.board.publish(account, terminals);
+            self.board.publish(account, Vec::new());
         }
     }
 

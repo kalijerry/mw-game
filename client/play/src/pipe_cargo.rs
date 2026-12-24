@@ -10,8 +10,6 @@ pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
 use mw_world::Coord;
 
-/// 单机只画这么远（格）以内机器的进出面。
-const FACE_RADIUS: i32 = 24;
 /// 单机只画这么远（格）以内的搬运车，与服务端回给联机玩家的范围相同。
 const CART_RADIUS: i32 = 48;
 /// 单机只画水平这么远（格）以内的货船，与服务端相同。
@@ -21,15 +19,10 @@ impl VoxelGame {
     /// 现在管里所有在途货。联机时是最近一次服务端回来的位置；没有工厂线时为空。
     pub fn pipe_cargo(&mut self) -> Vec<PipeCargo> {
         let ms = self.since_marks();
-        if let Some(life) = &self.remote_life {
-            return life.marks.cargo.iter().map(|m| advance(*m, ms)).collect();
-        }
-        self.industry()
-            .map(|i| i.pipe_cargo_marks())
-            .unwrap_or_default()
-            .into_iter()
-            .map(|m| advance(m, ms))
-            .collect()
+        let Some(life) = &self.remote_life else {
+            return Vec::new();
+        };
+        life.marks.cargo.iter().map(|m| advance(*m, ms)).collect()
     }
 
     /// 附近厂房里的搬运车。单机读本机工厂，联机是最近一次服务端回来的。
@@ -102,13 +95,10 @@ impl VoxelGame {
 
     /// 附近改过进出面的机器：单机读本机工厂线，联机用服务端回的。
     pub fn face_marks(&mut self) -> Vec<FaceMark> {
-        if let Some(life) = &self.remote_life {
-            return life.marks.faces.clone();
+        match &self.remote_life {
+            Some(life) => life.marks.faces.clone(),
+            None => Vec::new(),
         }
-        let at = cell_at(self.player().body.pos);
-        self.industry()
-            .map(|i| i.face_marks([at.x, at.y, at.z], FACE_RADIUS))
-            .unwrap_or_default()
     }
 }
 

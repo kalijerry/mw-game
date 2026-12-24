@@ -87,12 +87,13 @@ impl VoxelGame {
     ) -> Result<Self, String> {
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
-        let (registry, _palette, terrain_end, custom_blocks) = crate::registry_setup::build_noting(
-            models,
-            effective.enable_factory,
-            effective.enable_vault,
-            &effective.packs,
-        )?;
+        let (registry, _palette, _terrain_end, custom_blocks) =
+            crate::registry_setup::build_noting(
+                models,
+                effective.enable_factory,
+                effective.enable_vault,
+                &effective.packs,
+            )?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
         let env = crate::environment::EnvState::open();
@@ -143,7 +144,6 @@ impl VoxelGame {
             remote_sim_cap: None,
             look: Default::default(),
             bindings,
-            terrain_end,
             dwell: mw_world::DwellTracker::new(0),
             profile,
             #[cfg(feature = "factory")]

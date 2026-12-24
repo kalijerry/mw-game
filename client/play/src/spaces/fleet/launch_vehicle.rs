@@ -8,7 +8,6 @@ impl VoxelGame {
         if self.remote_life.is_some() {
             return Err(crate::i18n::tr("play.vehicle.offline"));
         }
-        self.settle_works();
         let registry = self.registry.clone();
         let guards = self.dim.simulation.state().base.chests.guards.clone();
         let Some(yard) = self.dim.spaces.yard.as_mut() else {
@@ -38,9 +37,8 @@ impl VoxelGame {
             )
             .map_err(|e| e.to_string());
         guards.carrying(false);
-        let (key, moved) = lifted?;
+        let (key, _moved) = lifted?;
         let idle = idle.into_inner();
-        self.move_cargo(&moved, 0, &idle);
         self.note_idle(&idle);
         self.touch_works(key);
         self.drive_vehicle(key);

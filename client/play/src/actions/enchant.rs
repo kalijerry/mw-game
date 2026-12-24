@@ -1,13 +1,9 @@
 //! 单机铭刻附魔事务执行接线，复用 `mw-actions::enchant` 规则。
 
-use super::bridge::{close_players, open_players};
 use super::LOCAL_PLAYER;
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
-use glam::DVec3;
-use mw_actions::enchant::{
-    preview_at, run_enchant, EnchantOp, EnchantOutcome, ResonanceSummary, RouteOffer,
-};
+use crate::survival::Mode;
+use mw_actions::enchant::{preview_at, ResonanceSummary, RouteOffer};
 use mw_items::{PlayerInv, PlayerProgress};
 use mw_mod_player::{Mode as DomainMode, PlayerCore, PlayersState, Pose};
 use mw_mod_terrain::{BlockPos as ArrPos, BreakSpec, TerrainRead};
@@ -118,45 +114,5 @@ impl VoxelGame {
         players.insert(player, core, 0);
         let snap = ResonanceSnap::capture(self.dim.streamer.world(), &self.registry, table_pos);
         preview_at(&players, player, &snap, table_pos, slot, seed)
-    }
-
-    /// 在单机世界原子执行一次铭刻附魔事务（与服务端共用 `mw-actions::enchant::run_enchant`）。
-    pub fn run_enchant_op(
-        &mut self,
-        op: &EnchantOp,
-        survival: &mut Survival<'_>,
-    ) -> Result<EnchantOutcome, Reject> {
-        let station = station_of(op);
-        let snap = ResonanceSnap::capture(self.dim.streamer.world(), &self.registry, station);
-        let now_ms = self.dim.simulation.now_ms();
-        let Some(p) = self.dim.simulation.edit(super::ACTIONS_ID) else {
-            return Err(Reject::Invalid("远程局不执行本地铭刻"));
-        };
-        let items = p.base.items.clone();
-        let mut players =
-            open_players(survival, &items, DVec3::ZERO).ok_or(Reject::Invalid("物品表不一致"))?;
-        if let Some(mut core) = players.core(LOCAL_PLAYER).cloned() {
-            core.progress = p.actions.progress;
-            players.insert(LOCAL_PLAYER, core, now_ms);
-        }
-        let outcome = run_enchant(&players, LOCAL_PLAYER, &snap, op, None)?;
-        mw_mod_player::commit(&mut players, outcome.stage.clone(), now_ms);
-        if !close_players(&players, &items, survival) {
-            return Err(Reject::Invalid("背包写回失败"));
-        }
-        if let Some(core) = players.core(LOCAL_PLAYER) {
-            p.actions.progress = core.progress;
-        }
-        Ok(outcome)
-    }
-}
-
-fn station_of(op: &EnchantOp) -> ArrPos {
-    match op {
-        EnchantOp::Inscribe { table_pos, .. } | EnchantOp::Retune { table_pos } => *table_pos,
-        EnchantOp::Transfer { forge_pos, .. }
-        | EnchantOp::Upgrade { forge_pos, .. }
-        | EnchantOp::Imprint { forge_pos, .. } => *forge_pos,
-        EnchantOp::Cleanse { basin_pos, .. } | EnchantOp::Extract { basin_pos, .. } => *basin_pos,
     }
 }

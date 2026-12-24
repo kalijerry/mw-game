@@ -134,8 +134,6 @@ pub struct Furnaces {
     active: Vec<SharedFurnace>,
     /// 上一步看到的堆叠倍数。它变了，被输出槽卡住的熔炉可能又放得下。
     stack_factor: u32,
-    #[cfg(feature = "factory")]
-    pub(crate) device_rules: crate::furnace_device::DeviceRules,
 }
 
 impl Furnaces {
@@ -147,8 +145,6 @@ impl Furnaces {
             wakes: WakeList::default(),
             active: Vec::new(),
             stack_factor: 0,
-            #[cfg(feature = "factory")]
-            device_rules: None,
             guards: Default::default(),
         }
     }
@@ -250,14 +246,5 @@ impl Furnaces {
             }
         }
         drops
-    }
-
-    pub(crate) fn restore(&mut self, pos: BlockPos, furnace: Furnace) {
-        let shared = FurnaceCell::new(furnace, &self.wakes);
-        shared.rouse();
-        self.guards.furnace(pos, &shared);
-        if let Some(old) = self.entries.insert(pos, shared) {
-            old.retire();
-        }
     }
 }

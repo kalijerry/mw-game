@@ -59,25 +59,4 @@ impl VoxelGame {
     pub fn icon_slot(&self, key: &str) -> u16 {
         self.models.icon_id(key).map_or(0, |id| self.slots.slot(id))
     }
-
-    /// Drops `count` of the item with the given key (such as `stone`) at `pos`.
-    /// False when the item table has no such key. For tools and demos.
-    pub fn drop_by_key<P: Into<f64>>(&mut self, pos: [P; 3], key: &str, count: u32) -> bool {
-        let (id, max) = {
-            let items = &self.dim.simulation.state().base.items;
-            let Some(id) = items.id(key) else {
-                return false;
-            };
-            (id, items.max_stack(id))
-        };
-        let Some(state) = self.dim.simulation.edit(mw_mod_drops::DROPS_ID) else {
-            return false;
-        };
-        state
-            .base
-            .loose
-            .drops_mut()
-            .scatter(pos.map(Into::into), id.0, count, max, 0.);
-        true
-    }
 }

@@ -17,9 +17,6 @@ use paste::PasteJob;
 pub use paste::PasteReport;
 mod paste_here;
 
-/// 设置最多重试几帧；过了还认不出就放弃。
-const MAX_TRIES: u8 = 120;
-
 /// 玩家按键发出的一条操作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildCommand {
@@ -51,8 +48,6 @@ pub(crate) struct BuildTool {
     place_at: Option<BlockPos>,
     /// 单机里正在分帧放的那一份。
     pasting: Option<PasteJob>,
-    /// 还没套上的设置：格、文字、已试帧数。
-    pub(crate) pending: Vec<(BlockPos, String, u8)>,
 }
 
 #[cfg(test)]
@@ -111,11 +106,6 @@ impl VoxelGame {
         mut survival: Option<&mut Survival<'_>>,
         notes: &mut Vec<String>,
     ) {
-        for (at, line, tries) in std::mem::take(&mut self.build.pending) {
-            if !self.apply_setting(at, &line) && tries < MAX_TRIES {
-                self.build.pending.push((at, line, tries + 1));
-            }
-        }
         let cell = out
             .target
             .map(|h| BlockPos::new(h.cell.x, h.cell.y, h.cell.z));

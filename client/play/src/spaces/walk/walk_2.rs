@@ -124,7 +124,7 @@ impl VoxelGame {
             }
             if self.remote_life.is_none() {
                 let own = survival.as_deref_mut();
-                self.edit_space(key, &out, input, held, own, notices);
+                self.edit_space(key, &out, held, own, notices);
             } else {
                 self.edit_deck(key, &out, input, held, notices);
             }

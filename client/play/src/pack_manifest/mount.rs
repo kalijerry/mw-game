@@ -2,7 +2,7 @@
 
 use super::resolve_pack_plan;
 use crate::pack::PackConfig;
-use mw_runtime::{resolve_packs, PackPlan, PackRequirements, ENGINE_VERSION};
+use mw_runtime::{PackPlan, PackRequirements, ENGINE_VERSION};
 use std::collections::BTreeSet;
 
 /// 运行期标识可能与清单标识不同，无清单的扩展同样不能重复挂载。
@@ -50,37 +50,4 @@ pub(crate) fn prepare_pack_config(
     Ok((cfg, plan, requirements))
 }
 
-impl crate::game::VoxelGame {
-    /// 按运行期标识卸载额外包。仍有包依赖它时拒绝，成功后保留其历史版本。
-    pub fn unload_pack(&mut self, id: &str) -> bool {
-        let Some(pack) = self
-            .dim
-            .simulation
-            .state()
-            .packs
-            .iter()
-            .find(|p| p.id() == id)
-        else {
-            return false;
-        };
-        let mut manifests = self.pack_plan.ordered.clone();
-        if let Some(removed) = pack.manifest() {
-            manifests.retain(|m| m.id != removed.id);
-        }
-        let Ok(plan) = resolve_packs(ENGINE_VERSION, &manifests) else {
-            return false;
-        };
-        if !self
-            .dim
-            .simulation
-            .edit(crate::pack::PACKS_ID)
-            .is_some_and(|s| s.unload_pack(id))
-        {
-            return false;
-        }
-        self.pack_requirements = PackRequirements::from_plan(ENGINE_VERSION, &plan);
-        self.profile.packs = mw_pack_host::profile_packs(&plan);
-        self.pack_plan = plan;
-        true
-    }
-}
+impl crate::game::VoxelGame {}

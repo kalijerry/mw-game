@@ -64,10 +64,6 @@ impl Play {
         let game = &mut self.game;
         if self.net.is_some() {
             self.vui.ui.with_survival(|s| game.throw_held(s, whole));
-        } else {
-            self.vui
-                .ui
-                .with_survival(|s| game.queue_throw_held(s, whole));
         }
     }
 

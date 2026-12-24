@@ -124,10 +124,7 @@ impl VoxelGame {
                 while left > 0 {
                     let n = left.min(max);
                     left -= n;
-                    if let Some(over) = s.inv.give(s.items, ItemStack::new(item, n)) {
-                        let p = self.player.body.pos;
-                        self.drop_item((p + glam::DVec3::Y * 0.5).to_array(), over, max, 0.5);
-                    }
+                    s.inv.give(s.items, ItemStack::new(item, n));
                 }
             }
         }

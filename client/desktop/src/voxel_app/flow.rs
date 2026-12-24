@@ -141,8 +141,6 @@ impl Play {
         marks.extend(cargo);
         marks.extend(self.drone_cubes());
         #[cfg(feature = "factory")]
-        marks.extend(super::view::stall_cubes(&self.game.stall_marks()));
-        #[cfg(feature = "factory")]
         if !self.gpu.has_breach_texture() {
             marks.extend(super::view::gap_cubes(self.vui.site_gaps()));
         }

@@ -1,7 +1,6 @@
 //! 附着空间重力方块结算：载具质量重算、`Broken` 转空间掉落物、`Exited` 与撤出移交 `Fleet::spawn_loose`。
 
 use crate::game::VoxelGame;
-use mw_items::ItemStack;
 use mw_space::Placed;
 use mw_space_fall::ExitedBody;
 use mw_space_store::SpaceKey;
@@ -21,31 +20,14 @@ impl VoxelGame {
                     )
                 })
                 .collect();
-            let spawned = self.dim.spaces.yard.as_mut().is_some_and(|yard| {
-                yard.fleet
-                    .spawn_loose(
-                        &mut self.dim.spaces.spaces,
-                        &yard.catalog,
-                        &cells,
-                        &body.pose,
-                    )
-                    .is_ok()
-            });
-            if !spawned {
-                // 车队配额满或方块不可搬运时退化为外层掉落物，确保不静默丢方块。
-                for c in &body.cells {
-                    let Some(item) = self.bindings.drop_of(c.block) else {
-                        continue;
-                    };
-                    let max_stack = self.dim.simulation.state().base.items.max_stack(item);
-                    let local = [
-                        f64::from(c.offset[0]) + 0.5,
-                        f64::from(c.offset[1]) + 0.5,
-                        f64::from(c.offset[2]) + 0.5,
-                    ];
-                    let world_at = body.pose.point_out(local);
-                    self.drop_item(world_at, ItemStack::new(item, 1), max_stack, 0.4);
-                }
+            if let Some(yard) = self.dim.spaces.yard.as_mut() {
+                // 车队配额满或方块不可搬运时这一批不上车，掉落物已删除，不再退化为外层掉落。
+                let _ = yard.fleet.spawn_loose(
+                    &mut self.dim.spaces.spaces,
+                    &yard.catalog,
+                    &cells,
+                    &body.pose,
+                );
             }
         }
     }

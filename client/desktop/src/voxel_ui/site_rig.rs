@@ -4,7 +4,7 @@ use super::machine::KIND_CONFIGURE;
 use super::{MachineCmd, VoxelUi};
 use mw_items::ItemRegistry;
 use mw_play::{SiteAction, SiteValue};
-use mw_play::{VoxelGame, SWITCH_OFF, SWITCH_ON};
+use mw_play::{SWITCH_OFF, SWITCH_ON};
 use mw_ui::i18n::{item_def_name, tr, tr_args};
 use mw_world::BlockPos;
 
@@ -122,7 +122,6 @@ impl VoxelUi {
     /// 启动、停机或换航线。不是这类按钮返回 `None`，交给别的处理；否则返回失败提示（没有失败为空）。
     pub(super) fn press_rig(
         &mut self,
-        game: &mut VoxelGame,
         pos: BlockPos,
         key: &str,
         remote: bool,
@@ -142,12 +141,7 @@ impl VoxelUi {
             });
             return Some(None);
         }
-        let done = match order {
-            Order::Switch(on) => game.set_plant_switch(pos, on),
-            Order::Lane(n) => game.set_dock_route(pos, n),
-            Order::Ship(spec) => game.set_bay_order(pos, &spec),
-            Order::Launch(spec) => game.order_launch(pos, &spec),
-        };
-        Some((!done).then(|| tr("desk.vui.station_gone")))
+        // 单机的站点设置已删：本机找不到这台设备，记为已不在。
+        Some(Some(tr("desk.vui.station_gone")))
     }
 }

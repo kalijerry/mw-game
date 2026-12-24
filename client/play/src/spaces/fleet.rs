@@ -10,8 +10,6 @@ mod launch_vehicle;
 #[cfg(test)]
 mod dash_tests;
 mod debris;
-#[cfg(feature = "factory")]
-mod docks;
 mod drive;
 mod helm;
 mod hulls;

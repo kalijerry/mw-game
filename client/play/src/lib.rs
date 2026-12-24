@@ -47,8 +47,6 @@ mod container_edits;
 #[cfg(feature = "factory")]
 mod containers;
 #[cfg(feature = "factory")]
-mod containers_api;
-#[cfg(feature = "factory")]
 mod core_sample;
 mod creative;
 pub mod crew_api;
@@ -78,8 +76,6 @@ pub mod first_line;
 mod fluid_pipes;
 #[cfg(feature = "factory")]
 mod frequency;
-#[cfg(feature = "factory")]
-mod furnace_device;
 mod furnaces;
 mod furnaces_api;
 mod furnaces_sim;
@@ -95,7 +91,6 @@ mod gravity;
 mod hall_print;
 mod hamlets;
 mod hand_light;
-mod hopper;
 /// 合成器窗口的格数：3×3 合成格加一个成品格。
 pub use mw_mod_containers::crafter::CRAFTER_SLOTS;
 mod dwell;
@@ -103,8 +98,6 @@ mod dwell;
 mod dwell_tests;
 mod horn;
 mod host;
-#[cfg(feature = "factory")]
-mod hub_store;
 mod hunger;
 pub mod i18n;
 mod keep_loaded;
@@ -142,6 +135,8 @@ mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
 pub mod packs;
+#[cfg(feature = "vault")]
+mod pattern_preview;
 mod physics_api;
 mod physics_forces;
 mod physics_host;
@@ -168,7 +163,6 @@ mod remote_drops;
 mod remote_life;
 mod remote_step;
 mod rig_stands;
-mod save_settle;
 mod sculpt;
 mod seated;
 mod set_block;
@@ -206,20 +200,10 @@ mod trinket_effects;
 mod utility;
 #[cfg(feature = "factory")]
 mod vacuum;
-#[cfg(feature = "factory")]
-mod valve_api;
-#[cfg(feature = "vault")]
-mod vault;
 #[cfg(feature = "vault")]
 mod vault_api;
 #[cfg(feature = "vault")]
-mod vault_cabinet;
-#[cfg(feature = "vault")]
-mod vault_craft;
-#[cfg(feature = "vault")]
 mod vault_disks;
-#[cfg(feature = "vault")]
-mod vault_drive;
 #[cfg(feature = "vault")]
 mod vault_online;
 #[cfg(feature = "vault")]

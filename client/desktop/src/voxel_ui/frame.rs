@@ -30,8 +30,6 @@ impl VoxelUi {
         self.open_requested_casting(game);
         self.open_requested_trade(game);
         #[cfg(feature = "factory")]
-        self.tick_site(game, dt);
-        #[cfg(feature = "factory")]
         if input.use_pressed
             && out.target.is_none()
             && !out.vitals.dead
@@ -71,7 +69,7 @@ impl VoxelUi {
         }
         #[cfg(feature = "factory")]
         if let Some(target) = out.cover.take() {
-            self.open_cover(game, target);
+            self.open_cover(target);
         }
         #[cfg(feature = "factory")]
         if let Some(pos) = out.sorter.take() {

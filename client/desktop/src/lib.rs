@@ -54,18 +54,12 @@ mod tool_world;
 mod top_effects;
 mod trace;
 mod voxel_app;
-#[cfg(feature = "vault")]
-mod voxel_cabinet;
 #[cfg(all(feature = "vault", test))]
 mod voxel_craft_tests;
-#[cfg(feature = "vault")]
-mod voxel_drive;
 mod voxel_grid;
 #[cfg(feature = "vault")]
 mod voxel_order;
 mod voxel_pack;
-#[cfg(feature = "vault")]
-mod voxel_pattern;
 #[cfg(feature = "factory")]
 mod voxel_shot;
 mod voxel_ui;

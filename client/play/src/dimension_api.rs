@@ -31,7 +31,6 @@ impl VoxelGame {
 
     /// 把活动维度切到 `id`：地形流、玩法状态、流体、下落与生物整体交换，
     /// 原活动维度原样停放。玩家、背包、注册表、时钟与存档目录不动。
-    /// 不足一毫秒的余量随活动实例交接，切换不改变时间。
     pub fn switch_dimension(&mut self, id: &DimensionId) -> Result<(), String> {
         if id == self.dims.active() {
             return Ok(());
@@ -39,7 +38,6 @@ impl VoxelGame {
         if !self.dims.contains(id) {
             return Err(format!("没有这个维度：{}", id.as_str()));
         }
-        let remainder = self.dim.simulation.remainder_ns();
         // 旧实例在渲染器上的网格撤下，新实例的区块重新出网格；未完成的传送与落点搜索作废。
         let stale = self.dim.streamer.withdraw_meshes();
         let spaces = self.dim.spaces.withdraw();
@@ -57,10 +55,6 @@ impl VoxelGame {
         self.admin.pending = None;
         self.drop_selection();
         self.dims.travel.search = None;
-        self.dim.simulation.set_remainder_ns(remainder);
-        for (_, parked) in self.dims.parked_mut() {
-            parked.simulation.set_remainder_ns(0);
-        }
         Ok(())
     }
 }

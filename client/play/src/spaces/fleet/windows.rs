@@ -1,5 +1,4 @@
 //! 右键载具和大环上的箱子、熔炉、工作台和机器：打开哪个窗口，窗口坐标上是什么方块。
-use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::game::{FrameOutput, VoxelGame};
 use crate::pockets::pocketed;
 use mw_space_store::SpaceKey;
@@ -34,19 +33,13 @@ impl VoxelGame {
             // 联机时内容到了再装，见 `install_remote_furnace`。
             Some(Opened::Furnace(at))
         } else if cargo.furnace == Some(block) {
-            let state = self.dim.simulation.edit(FURNACES_ID);
-            state
-                .and_then(|s| s.base.furnaces.pocket_furnace(at))
-                .map(|_| Opened::Furnace(at))
+            None
         } else if cargo.chests.contains(&block) && self.remote_life.is_some() {
             // 联机时内容到了再装，见 `install_remote_chest`。
             Some(Opened::Chest(at))
         } else if cargo.chests.contains(&block) {
-            let state = self.dim.simulation.edit(CHESTS_ID);
-            state
-                .and_then(|s| s.base.chests.pocket_chest(at, block))
-                .map(|_| Opened::Chest(at))
-        } else if self.machine_opens(key, cell, at) {
+            None
+        } else if self.machine_opens(key, cell) {
             // 联机时先开口问服务端，不能在车上打开的由它说。
             Some(Opened::Machine(at))
         } else {
@@ -87,12 +80,12 @@ impl VoxelGame {
 }
 
 impl VoxelGame {
-    fn machine_opens(&self, key: SpaceKey, cell: BlockPos, at: BlockPos) -> bool {
+    fn machine_opens(&self, key: SpaceKey, cell: BlockPos) -> bool {
         let block = self.space_block(key, cell);
         let usable = block.is_some_and(|b| self.registry.is_usable(b));
         let core = yard_core(self, key) == Some(cell);
         let asks = self.remote_life.is_some() && !core;
-        usable && (self.works_at(at) || asks)
+        usable && asks
     }
 }
 

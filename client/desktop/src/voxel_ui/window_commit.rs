@@ -25,10 +25,6 @@ pub(super) struct Local {
     pub(super) staged: Vec<mw_play::Action>,
     /// 联机局等宿主发给服务端的补货动作。
     pub(super) refill: Vec<mw_play::Action>,
-    /// 已经排成 `Throw` 请求的窗口外丢出，界面随后发出的同一堆 `Drop` 不再直接丢。
-    thrown: Vec<ItemStack>,
-    /// 关窗退回已排成 `GridClear`：界面算出的放不下的那几堆 `Drop` 一律不直接丢，物品留在格里。
-    swallow_drops: bool,
     /// 联机局：右键箱子不直接开窗，先记下坐标等宿主向服务端查询内容。
     pub(super) online: bool,
     /// 服务端就在本进程里、只有自己一人，暂停菜单能停住时间。
@@ -73,7 +69,6 @@ impl VoxelUi {
     /// 画界面前调用：窗口开着就记下快照。
     pub(super) fn snapshot_window(&mut self, game: &mut VoxelGame) {
         self.local.pre = None;
-        self.local.swallow_drops = false;
         if !self.ui.window_open() {
             return;
         }
@@ -141,38 +136,14 @@ impl VoxelUi {
                 }
             }
         }
-        // 丢出的方向取提交这一刻的视线；记下界面随后会发出的同一堆 `Drop`。
+        // 丢出的方向取提交这一刻的视线。
         let aim = game.throw_aim();
-        let cursor = pre.inv.cursor.0;
         for action in &mut actions {
-            if let mw_play::Action::Throw { count, aim: a, .. } = action {
+            if let mw_play::Action::Throw { aim: a, .. } = action {
                 *a = aim;
-                if let Some(c) = cursor {
-                    self.local.thrown.push(c.with_count(*count));
-                }
             }
-        }
-        if actions
-            .iter()
-            .any(|a| matches!(a, mw_play::Action::Inv(i) if i.kind == 7))
-        {
-            self.local.swallow_drops = true;
         }
         self.local.staged.extend(actions);
-    }
-
-    /// 界面发出的窗口外丢出若已排成请求，返回真并销掉这条记录，调用方不应再直接丢。
-    pub(crate) fn swallow_drop(&mut self, stack: ItemStack) -> bool {
-        if self.local.swallow_drops {
-            return true;
-        }
-        match self.local.thrown.iter().position(|t| *t == stack) {
-            Some(i) => {
-                self.local.thrown.remove(i);
-                true
-            }
-            None => false,
-        }
     }
 
     /// 排队一条原子配方填料动作：单机走本地 `mw-actions` 提交，联机经 `refill` 发往服务端。
@@ -224,17 +195,8 @@ impl VoxelUi {
         for action in self.local.staged.drain(..) {
             game.queue_action(action);
         }
-        let results = game.take_action_results();
-        crate::agent::record_action_results(game.global_time_ms(), &results);
-        for res in results {
-            if let Err(e) = res.outcome {
-                crate::diag::log(
-                    mw_telemetry::Level::Info,
-                    "voxel_ui",
-                    &format!("窗口动作被拒绝：{:?} {e:?}", res.action),
-                );
-            }
-        }
+        // 动作结果不回到本机（`queue_action` 不执行），这里只推进代理的时间线。
+        crate::agent::record_action_results(game.global_time_ms(), &[]);
     }
 }
 

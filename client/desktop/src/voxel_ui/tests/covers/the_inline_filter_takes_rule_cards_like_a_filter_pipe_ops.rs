@@ -48,13 +48,13 @@ fn a_push_cover_can_filter_by_rule_cards() {
         face: 2,
         item: "cover_push_t1".into(),
     };
-    open_face(&mut vui, &mut g, &target, None);
+    open_face(&mut vui, &target, None);
     let form = vec![
         FormValue::Choice(0),
         FormValue::Choice(1),
         FormValue::Items(Vec::new()),
     ];
-    vui.apply_form(&mut g, apply(false, form));
+    vui.apply_form(apply(false, form));
     assert!(matches!(vui.ui.ui.screen, mw_ui::Screen::List(_)));
     let rule = "white;all;name=锭".to_owned();
     let choice = mw_ui::ListChoice {
@@ -66,7 +66,7 @@ fn a_push_cover_can_filter_by_rule_cards() {
     let want = format!("cover:2:push:push:1:rule={rule}");
     assert_eq!(sent(&mut vui, at), std::slice::from_ref(&want));
     // 再打开时表单记得是按规则筛的。
-    open_face(&mut vui, &mut g, &target, Some(&cover_reply(&want)));
+    open_face(&mut vui, &target, Some(&cover_reply(&want)));
     let mw_ui::Screen::Form(form) = &vui.ui.ui.screen else {
         panic!("没有开窗");
     };
@@ -117,18 +117,15 @@ fn a_readout_cover_shows_the_count_where_the_player_looks() {
     let mut vui = VoxelUi::new(&b.game).unwrap();
     vui.local.online = true;
     vui.ui.give("cover_readout", 1).unwrap();
-    vui.open_cover(
-        &mut b.game,
-        CoverTarget {
-            pos: at,
-            face: 2,
-            item: "cover_readout".into(),
-        },
-    );
+    vui.open_cover(CoverTarget {
+        pos: at,
+        face: 2,
+        item: "cover_readout".into(),
+    });
     let data = b.machine(at).unwrap();
     assert_eq!(vui.take_cover_query(), Some(at));
     assert!(vui.cover_arrived(at, data.as_deref()).unwrap());
-    vui.apply_form(&mut b.game, apply(false, Vec::new()));
+    vui.apply_form(apply(false, Vec::new()));
     send(&mut b, &mut vui);
     assert!(shows(&mut b));
 }

@@ -1,6 +1,6 @@
 //! 玩法包相关的对外名称，由包根统一转出，外部仍按 `mw_play::名称` 使用。
 
-pub use crate::pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
+pub use crate::pack::{ActorTypeReg, GameplayPack, PackConfig};
 pub use crate::pack_factory::{PackCtorFn, PackFactory};
 #[cfg(feature = "combat")]
 pub use crate::pack_manifest::COMBAT_MANIFEST;
