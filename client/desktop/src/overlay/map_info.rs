@@ -49,14 +49,20 @@ impl Overlay {
         self.dots.show = s.map_marks;
         self.info.show = s.map_info;
         self.lights.show = s.light_grid;
+        self.privacy = s.privacy_mode;
     }
 
     /// 信息栏现在要写的几行。
     pub(super) fn info_lines(&self, info: &HudInfo, show: MapInfo) -> Vec<String> {
         let mut lines = Vec::new();
         if show.coords {
-            let at = [info.pos.x, info.pos.y, info.pos.z].map(|v| v.floor());
-            lines.push(format!("{}, {}, {}", at[0], at[1], at[2]));
+            let at = [info.pos.x, info.pos.y, info.pos.z].map(|v| v.floor() as i64);
+            lines.push(mw_ui::privacy::mask_xyz_comma(
+                self.privacy,
+                at[0],
+                at[1],
+                at[2],
+            ));
         }
         if show.biome && !info.biome.is_empty() {
             lines.push(info.biome.to_owned());

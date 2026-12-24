@@ -3,9 +3,12 @@
 //! 仅描述设备无关的通用布局与纯逻辑，不依赖窗口库或手柄后端。
 
 use super::{Action, ACTIONS};
+use mw_keymap::Scene;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 mod default_binds;
+mod scenes;
+pub use scenes::{PadConsoleAction, PadScene};
 
 /// 通用手柄按键标识，使用方位与功能命名，不绑定特定品牌。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -112,6 +115,26 @@ const DEFAULT_BINDS: [(Action, PadButton); 13] = [
     (Action::Map, PadButton::Select),
 ];
 
+/// 飞行场景默认覆盖绑定：其余同步行，右摇杆按下冲刺。
+const DEFAULT_FLIGHT_BINDS: [(Action, PadButton); 1] = [(Action::Dash, PadButton::RightStick)];
+
+/// 驾驶场景默认绑定：下键刹车/上升，左摇杆按下下降，右键下车。
+const DEFAULT_VEHICLE_BINDS: [(Action, PadButton); 3] = [
+    (Action::Jump, PadButton::South),
+    (Action::Sprint, PadButton::LeftStick),
+    (Action::Sneak, PadButton::East),
+];
+
+/// 指挥台场景默认绑定：肩键转视角，下键标记，左键挖，上键填，右键离开。
+const DEFAULT_CONSOLE_BINDS: [(PadConsoleAction, PadButton); 6] = [
+    (PadConsoleAction::TurnLeft, PadButton::LeftBumper),
+    (PadConsoleAction::TurnRight, PadButton::RightBumper),
+    (PadConsoleAction::Select, PadButton::South),
+    (PadConsoleAction::Dig, PadButton::West),
+    (PadConsoleAction::Fill, PadButton::North),
+    (PadConsoleAction::Leave, PadButton::East),
+];
+
 fn action_id(action: Action) -> String {
     let static_name = match action {
         Action::Forward => "forward",
@@ -162,12 +185,14 @@ fn action_id(action: Action) -> String {
     static_name.to_string()
 }
 
-/// 手柄按键绑定表，按稳定的动作标识存储，缺省字段反序列化时回落为默认绑定。
+/// 手柄按键绑定表，按场景与稳定的动作标识存储，缺省字段反序列化时回落为默认绑定。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PadBinds {
-    /// 动作标识到通用手柄按键的映射。
+    /// 步行（及通用回落）场景：动作标识到通用手柄按键的映射。
     bindings: BTreeMap<String, PadButton>,
+    /// 其他场景（飞行覆盖 / 驾驶 / 指挥台）的独立映射。
+    scenes: BTreeMap<PadScene, BTreeMap<String, PadButton>>,
 }
 
 impl Default for PadBinds {

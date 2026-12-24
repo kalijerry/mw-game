@@ -179,17 +179,22 @@ impl Keymap {
     }
 
     /// 这个动作用的是默认键，而玩家把同一个键绑给了会撞上它的动作：它应当让开。
+    /// 只是被放行到别的场景的动作，不在自己原本的场景里让开。
     pub fn yields(&self, id: &str) -> bool {
+        let Some(me) = self.action(id) else {
+            return false;
+        };
         !self.overrides.contains_key(id)
             && self
                 .conflicts(id)
                 .iter()
-                .any(|a| self.overrides.contains_key(&a.id))
+                .any(|a| a.scene.clashes(&me.scene) && self.overrides.contains_key(&a.id))
     }
 
     /// 与这个动作抢同一个键的其他动作。
     ///
     /// 场景层的默认键盖住全局默认键是设计内的覆盖，不算；有一方是玩家绑的才报。
+    /// 放行进本场景的动作（例如开车时仍能切视角）也算撞键，避免载具键悄悄盖掉它。
     pub fn conflicts(&self, id: &str) -> Vec<&ActionDef> {
         let Some(me) = self.action(id) else {
             return Vec::new();
@@ -199,6 +204,8 @@ impl Keymap {
             .filter(|a| a.id != id && !key.is_empty() && self.binding(&a.id) == key)
             .filter(|a| {
                 a.scene == me.scene
+                    || self.is_shared_in(&a.id, &me.scene)
+                    || self.is_shared_in(&me.id, &a.scene)
                     || (a.scene.clashes(&me.scene)
                         && (self.overrides.contains_key(id) || self.overrides.contains_key(&a.id)))
             })

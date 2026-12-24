@@ -110,3 +110,29 @@ fn web_marks_are_each_players_enabled_main_world_waypoints() {
     assert_eq!(marks[&1], [("甲".to_owned(), 1, 3)]);
     assert_eq!(marks[&2], [("乙".to_owned(), 7, 9)]);
 }
+
+#[test]
+fn cross_dimension_commands_accept_slug_and_reject_add_spoofing() {
+    use crate::authority::srv_cmd::ServerCommand;
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether enable_name 0 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether enable_name 0 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether enable_name 0 堡垒")
+        .unwrap();
+    assert!(!w.state.entries(1, "base:nether")[0].meta.enabled);
+    w.run((1, MAIN, None), "@base-nether color_name 3 堡垒")
+        .unwrap();
+    assert_eq!(w.state.entries(1, "base:nether")[0].meta.color.index(), 3);
+    assert!(ServerCommand::parse("/waypoint @base-nether add 假").is_err());
+    assert!(w
+        .run((1, MAIN, Some([0.0, 64.0, 0.0])), "@base-nether add 假")
+        .is_err());
+    assert!(ServerCommand::parse("/waypoint @BAD/DIM enable_name 0 x").is_err());
+    w.run((1, MAIN, None), "@base-nether remove 堡垒").unwrap();
+    assert!(w.state.entries(1, "base:nether").is_empty());
+}

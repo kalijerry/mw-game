@@ -41,6 +41,8 @@ pub(super) struct Command {
     ground: Vec<(Coord, Vec<[Coord; 3]>)>,
     /// 下挖、加高的层数减一。
     extra_layers: i32,
+    /// 手柄左摇杆平移输入 `(right, ahead)`。
+    pad_pan: (f32, f32),
 }
 
 struct View {
@@ -146,6 +148,7 @@ impl Play {
     }
 
     pub(super) fn close_command(&mut self) {
+        self.command.pad_pan = (0.0, 0.0);
         if self.command.view.take().is_none() {
             return;
         }
@@ -179,7 +182,10 @@ impl Play {
         let axis = |plus, minus| held(plus) - held(minus);
         let step = v.rig.distance() * PAN_PER_DISTANCE * dt;
         use ConsoleAction::{Back, Forward, Left, Right};
-        let (right, ahead) = (axis(Right, Left), axis(Forward, Back));
+        let (right, ahead) = (
+            (axis(Right, Left) + self.command.pad_pan.0).clamp(-1.0, 1.0),
+            (axis(Forward, Back) + self.command.pad_pan.1).clamp(-1.0, 1.0),
+        );
         let before = v.rig;
         v.rig.pan(right * step, ahead * step);
         let top = v.rig.focus().y.floor() as Coord + coord(ABOVE);

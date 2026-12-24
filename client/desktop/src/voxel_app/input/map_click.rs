@@ -27,7 +27,7 @@ impl Play {
                 return;
             }
         }
-        if !(down && self.overlay.map.open) {
+        if !(down && self.overlay.map.open) || self.overlay.wp_ui.is_open() {
             return;
         }
         let size = self.window.inner_size();
@@ -120,6 +120,14 @@ impl Play {
                 Some(session) => session.send_server_command(format!("/tp {x} {y} {z}")),
                 None => self.game.teleport(glam::DVec3::new(x, y, z)),
             }
+        }
+        let size = self.window.inner_size();
+        let k = self.window.scale_factor() as f32;
+        let screen = (size.width as f32 / k, size.height as f32 / k);
+        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
+        let wp_out = self.overlay.apply_wp_ui(screen, &info);
+        if let Some(note) = wp_out.note {
+            self.push_notice(note);
         }
         self.forward_remote_claims();
     }

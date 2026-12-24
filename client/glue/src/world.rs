@@ -121,6 +121,7 @@ pub fn apply_world(
                 received,
                 rings: list.rings.into_iter().map(|r| (r.key, r.note)).collect(),
                 forges: list.forges,
+                towers: list.towers,
             };
             if let Err(e) = game.apply_remote_decks(&decks) {
                 eprintln!("附近的环放不上：{e}");

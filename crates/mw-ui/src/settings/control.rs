@@ -92,6 +92,7 @@ impl Settings {
                 | Field::InvertPadY
                 | Field::ToggleAttack
                 | Field::ToggleUse
+                | Field::PrivacyMode
                 | Field::MapMark(_)
                 | Field::MapInfo(_)
         )
@@ -133,6 +134,7 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => self.flip_access(f),
+            Field::PrivacyMode => self.privacy_mode = !self.privacy_mode,
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
             Field::MapInfo(i) => self.map_info.flip(i),
@@ -200,6 +202,7 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
+            Field::PrivacyMode => self.privacy_mode as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),
             Field::MapInfo(i) => self.map_info.on(i) as u8 as f32,

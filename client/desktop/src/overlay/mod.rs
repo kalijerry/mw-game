@@ -57,6 +57,7 @@ mod map_menu;
 mod map_menu_draw;
 mod map_menu_widgets;
 mod map_mobs;
+mod map_privacy;
 mod map_sidebar;
 mod map_source;
 mod map_store;
@@ -90,6 +91,7 @@ mod vitals_icons;
 mod vitals_layout;
 mod web_console;
 mod web_pairing;
+mod wp_ui;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
@@ -200,6 +202,12 @@ pub struct Overlay {
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
     /// 大地图的右键菜单。
     pub map_menu: map_menu::MenuState,
+    /// B 键新建路标弹窗与 U 键路标管理列表。
+    pub wp_ui: wp_ui::WpUiState,
+    /// 隐私模式：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
+    pub privacy: bool,
+    privacy_toggle: std::cell::Cell<bool>,
+    privacy_rect: std::cell::Cell<Option<egui::Rect>>,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
     /// 切场景时的按键提示。
@@ -238,5 +246,7 @@ mod tests_stage_goal;
 mod tests_theme;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod tests_wp_ui;
 #[cfg(test)]
 mod vitals_draw_tests;

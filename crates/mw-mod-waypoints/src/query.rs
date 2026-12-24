@@ -30,6 +30,30 @@ impl WaypointsSnapshot {
             .collect()
     }
 
+    /// 玩家在全部维度的路标，按（维度, 编号）升序。
+    pub fn all_entries(&self, player: u64) -> Vec<Entry<'_>> {
+        let (Some(book), Some(metas)) = (self.books.get(&player), self.meta.get(&player)) else {
+            return Vec::new();
+        };
+        let mut out: Vec<Entry<'_>> = book
+            .all()
+            .iter()
+            .filter_map(|wp| {
+                Some(Entry {
+                    wp,
+                    meta: metas.get(&wp.id)?,
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            a.meta
+                .dim
+                .cmp(&b.meta.dim)
+                .then_with(|| a.wp.id.cmp(&b.wp.id))
+        });
+        out
+    }
+
     /// 按名称（不分大小写）在某维度找路标。
     pub fn find(&self, player: u64, dim: &str, name: &str) -> Option<Entry<'_>> {
         self.entries(player, dim)

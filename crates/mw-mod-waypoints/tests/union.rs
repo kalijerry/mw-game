@@ -139,3 +139,26 @@ fn death_marks_count_against_the_cap_and_the_state_round_trips() {
     assert!(WaypointsSnapshot::open(Some(&extra)).is_err());
     assert!(WaypointsSnapshot::open(None).unwrap().books.is_empty());
 }
+
+#[test]
+fn worst_case_full_book_fits_inside_wire_limit() {
+    use mw_mod_waypoints::{DIM_MAX, NAME_MAX};
+    let mut s = WaypointsSnapshot::default();
+    let long_name = "字".repeat(NAME_MAX - 4);
+    let long_dim = "界".repeat(DIM_MAX);
+    for i in 0..BOOK_MAX {
+        s.apply(1, &format!("@{long_dim} add {i} 64 {i} {long_name}{i:04}"))
+            .unwrap();
+    }
+    for i in 0..HOME_MAX {
+        let hd = format!("{i:02}{}", "家".repeat(DIM_MAX - 2));
+        s.apply(1, &format!("@{hd} home {i} 64 {i}")).unwrap();
+    }
+    let bytes = s.save();
+    assert!(
+        bytes.len() <= 256 * 1024,
+        "worst-case book {} bytes exceeded 256 KiB wire cap",
+        bytes.len()
+    );
+    assert_eq!(WaypointsSnapshot::open(Some(&bytes)).unwrap().save(), bytes);
+}

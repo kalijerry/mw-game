@@ -32,7 +32,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         // 原键取一个键盘上没有的键，不占任何实体键。
         Action::Crawl => KeyCode::F13,
         Action::Inventory => KeyCode::KeyE,
-        Action::Recipes => KeyCode::KeyU,
+        Action::Recipes => KeyCode::KeyK,
         Action::SwapHands => KeyCode::KeyF,
         Action::Drop => KeyCode::KeyQ,
         Action::ToggleMode => KeyCode::KeyC,
@@ -52,7 +52,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::Interact => KeyCode::KeyR,
         Action::Wheel => KeyCode::KeyV,
         Action::Palette => KeyCode::KeyP,
-        Action::SelectCorner => KeyCode::KeyB,
+        Action::SelectCorner => KeyCode::KeyN,
         Action::BlueprintCopy => KeyCode::KeyG,
         Action::BlueprintPaste => KeyCode::KeyH,
         Action::ApplyRecipe => KeyCode::KeyJ,
