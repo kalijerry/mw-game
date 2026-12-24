@@ -11,12 +11,12 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLCompareFunction, MTLDepthStencilState, MTLDevice, MTLRenderCommandEncoder,
-    MTLRenderPipelineState, MTLTriangleFillMode,
+    MTLRenderPipelineState, MTLTexture, MTLTriangleFillMode,
 };
 
+pub(crate) use self::pipeline::world_vertex_descriptor;
 use self::pipeline::{
-    build_translucent_pipeline, draw_part, make_depth, upload_part, world_vertex_descriptor,
-    GpuPart,
+    build_translucent_pipeline, draw_part, draw_shadow_part, make_depth, upload_part, GpuPart,
 };
 use crate::device::MetalDevice;
 use crate::mesh_convert::{convert_raw_part, convert_scene_part, RawWorldVertex, WorldVoxelVertex};
@@ -79,6 +79,11 @@ impl WorldVoxelStore {
                 group: 0,
                 binding: 6,
                 slot: BindingSlot::Texture(3),
+            },
+            ResourceMapEntry {
+                group: 0,
+                binding: 7,
+                slot: BindingSlot::Texture(4),
             },
         ];
         let lib = compile_library(&device.raw, WORLD_VOXEL_WGSL, &bindings)?;
@@ -176,6 +181,23 @@ impl WorldVoxelStore {
         self.chunks.len()
     }
 
+    /// 在阴影深度编码器内绘制所有不透明世界体素区块。
+    pub(crate) fn encode_shadow(
+        &self,
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        origin: RenderOrigin,
+        light_vp: &[f32; 16],
+    ) {
+        for (&key, chunk) in &self.chunks {
+            let Some(offset) = origin.chunk_local_offset(key) else {
+                continue;
+            };
+            if let Some(op) = &chunk.opaque {
+                draw_shadow_part(encoder, op, light_vp, offset);
+            }
+        }
+    }
+
     /// 在活跃的场景编码器内先画不透明、再由远到近画半透明。
     /// 返回 `(drawn_chunks, opaque_triangles, translucent_triangles)`。
     pub(crate) fn encode(
@@ -183,6 +205,7 @@ impl WorldVoxelStore {
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         origin: RenderOrigin,
         eye_world: DVec3,
+        shadow_tex: &ProtocolObject<dyn MTLTexture>,
         wireframe: bool,
     ) -> (u32, u32, u32) {
         if self.chunks.is_empty() {
@@ -193,11 +216,12 @@ impl WorldVoxelStore {
         } else {
             MTLTriangleFillMode::Fill
         });
-        // SAFETY: 纹理页与采样器归属当前设备，匹配着色器绑定槽位 0..4。
+        // SAFETY: 纹理页、阴影纹理与采样器归属当前设备，匹配着色器绑定槽位 0..=4。
         unsafe {
             for page in 0..TILE_PAGES {
                 encoder.setFragmentTexture_atIndex(Some(self.tiles.page(page)), page);
             }
+            encoder.setFragmentTexture_atIndex(Some(shadow_tex), TILE_PAGES);
             encoder.setFragmentSamplerState_atIndex(Some(&self.tiles.sampler), 0);
         }
 

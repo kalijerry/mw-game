@@ -1,10 +1,12 @@
 //! macOS 原生 `Metal` 渲染宿主适配器：将 [`mw_metal::Renderer`] 接入 [`RenderHost`]。
 //!
-//! 仅实现基线契约（标题/加载/性能页、64 位 `Coord` 世界区块、`TileSet` 纹理数组、
-//! 昼夜天空与距离雾、非阻塞截图队列、`GpuInfo` 与耗时统计）；其余高级视觉特效
-//! 按 #4300 契约走 [`RenderHost`] 默认 no-op 降级并延后到子单 D（#4303）。
+//! 除基线契约外已接入方向光阴影贴图、天气过渡与云雨雪、水体反射/折射近似与水下/熔岩浸没后处理
+//! （环境桥接逻辑见 `metal_host_env.rs`）；其余特效按默认 no-op 降级。
 
-use super::{HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats, RenderHost};
+use super::{
+    metal_host_env as env, HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats,
+    RenderHost,
+};
 use glam::DVec3;
 use mw_metal::{FogConfig, FrameStats, GpuInfoSnapshot, Renderer, TileSet};
 use mw_scene::{scene::Frame, voxel::ChunkMesh};
@@ -220,7 +222,7 @@ impl RenderHost for MetalHost {
             draw_calls: drawn,
             arena_pages: self.renderer.tile_count().div_ceil(2048),
             arena_vertices: self.last_stats.voxel_triangles.saturating_mul(3),
-            shadow_redraws: 0,
+            shadow_redraws: self.renderer.shadow_stats().redraws,
         })
     }
 
@@ -242,6 +244,29 @@ impl RenderHost for MetalHost {
     }
 
     fn capabilities(&self) -> HostCapabilities {
-        HostCapabilities::baseline()
+        HostCapabilities {
+            weather: true,
+            water_refraction: true,
+            shadows: true,
+            ..HostCapabilities::baseline()
+        }
+    }
+
+    fn clear_world_residuals(&mut self) {
+        env::clear_env(&mut self.renderer);
+    }
+
+    fn update_weather(
+        &mut self,
+        weather: &mut crate::voxel_view::WeatherView,
+        game: &mw_play::VoxelGame,
+        eye: DVec3,
+        dt: f32,
+    ) {
+        env::update_weather(&mut self.renderer, weather, game, eye, dt);
+    }
+
+    fn set_submerged(&mut self, game: &mw_play::VoxelGame, eye: DVec3) {
+        env::set_submerged(&mut self.renderer, game, eye);
     }
 }

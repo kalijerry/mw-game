@@ -25,7 +25,11 @@ impl Backend {
                 output_size,
                 self.metalfx.uses_temporal_jitter(),
             );
-            let uniforms = SceneUniforms::build(&step, frame.seconds, self.time_of_day, self.fog);
+            let sky = SceneUniforms::resolve_sky(self.time_of_day, self.sky_override);
+            let sun_dir = glam::Vec3::from(sky.sun_dir).normalize_or_zero();
+            let cubes = self
+                .scene
+                .prepare_cubes(&self.device.raw, frame, self.origin)?;
 
             self.hud
                 .apply_textures(&self.device.raw, &out.textures_delta)?;
@@ -38,27 +42,70 @@ impl Backend {
                 .commandBuffer()
                 .ok_or_else(|| "创建帧 MTLCommandBuffer 失败".to_string())?;
 
-            // 阶段 1：3D 场景（天空 + 立方体）+ 旧体素通道 + 分层世界体素通道。
+            // 阶段 0：方向光阴影深度通道（关闭或太阳位于地平线下时自动跳过）。
+            let (unit_vb, unit_ib) = self.scene.unit_buffers();
+            let shadow_cubes = cubes
+                .as_ref()
+                .map(|(count, ibuf)| (unit_vb, unit_ib, ibuf.as_ref(), *count));
+            self.shadow.encode(
+                &self.device.raw,
+                &cmd,
+                step.eye,
+                sun_dir,
+                self.origin,
+                &self.world_voxels,
+                shadow_cubes,
+            )?;
+
+            let weather_params = self.weather.weather_params();
+            let env = SceneEnv {
+                light_vp: self.shadow.light_vp(),
+                shadow_params: self.shadow.uniform_params(sun_dir.y, weather_params[0]),
+                weather_params,
+                water_params: self.water_fx.state().to_scene_params(),
+                cloud_params: self.weather.cloud_params(sky.daylight),
+            };
+            let uniforms = SceneUniforms::build(&step, frame.seconds, sky, self.fog, &env);
+
+            // 阶段 1：3D 场景（天空 + 云层 + 立方体）+ 旧体素通道 + 分层世界体素 + 雨雪粒子。
             let scene_pass = make_scene_pass(&self.targets);
             let encoder = cmd
                 .renderCommandEncoderWithDescriptor(&scene_pass)
                 .ok_or_else(|| "创建场景 RenderCommandEncoder 失败".to_string())?;
-            let (cubes_drawn, moving_cubes_drawn) = self.scene.encode_scene(
-                &self.device.raw,
+            self.scene.encode_sky(&encoder, &uniforms, render_size);
+            self.weather.encode_clouds(&encoder, &uniforms);
+            let (cubes_drawn, moving_cubes_drawn) = self.scene.encode_cubes(
                 &encoder,
                 &uniforms,
-                frame,
-                self.origin,
-                render_size,
+                self.shadow.texture(),
+                cubes.as_ref(),
+                frame.moving.len(),
                 self.wireframe,
-            )?;
+            );
             let (chunks_drawn, legacy_tris) =
                 self.voxels
                     .encode(&encoder, self.scene.depth_write_state(), self.wireframe);
-            let (world_chunks_drawn, opaque_tris, translucent_tris) =
-                self.world_voxels
-                    .encode(&encoder, self.origin, frame.eye, self.wireframe);
+            let (world_chunks_drawn, opaque_tris, translucent_tris) = self.world_voxels.encode(
+                &encoder,
+                self.origin,
+                frame.eye,
+                self.shadow.texture(),
+                self.wireframe,
+            );
+            self.weather.encode_rain(&encoder, &uniforms);
             encoder.endEncoding();
+
+            // 阶段 1.5：水下/熔岩浸没屏幕后处理（未浸没时零拷贝零绘制）。
+            self.water_fx.encode(
+                &self.device.raw,
+                &cmd,
+                &self.targets,
+                frame.seconds,
+                frame.eye.y as f32,
+                step.far,
+                step.aspect,
+                sky.daylight,
+            )?;
 
             // 阶段 2：单命令缓冲原生 MetalFX 超分（Temporal 或 Spatial）。
             let (upscaled, display_src) = self.metalfx.encode_upscale(&cmd, &self.targets, &step);
@@ -158,6 +205,7 @@ impl Backend {
                 upscale_mode: self.metalfx.active_mode(),
                 upscaled,
                 frame_interpolated: interpolated,
+                shadow_redraws: self.shadow.stats().redraws,
                 gpu_ms,
             })
         })
