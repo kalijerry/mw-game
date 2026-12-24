@@ -7,7 +7,7 @@ use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
-use super::recovery::Refusal;
+use super::recovery::{Refusal, RefuseRule};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 
@@ -65,19 +65,24 @@ fn check(
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .and_then(|(_, t)| t.chunks.get(&target))
-        .is_some_and(|chunk| {
+        .map(|chunk| {
             let cell = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
             let old = chunk.get(cell.local());
             Some(old) != st.block_table.id(block)
                 && Some(old) != st.block_table.id(mw_factory_host::VACUUM_BLOCK)
                 && (block != mw_factory_host::VACUUM_BLOCK || old == mw_world::AIR)
         });
-    if !st.block_names.contains(block)
-        || st.grants.can_edit(ticket, target).is_none()
-        || !st.claims_allow_edit(player, *pos)
-        || !loaded
-    {
-        return Err(anyhow!("place not allowed"));
+    let refuse = |rule| anyhow::Error::from(Refusal::of(rule));
+    if !st.block_names.contains(block) {
+        return Err(refuse(RefuseRule::NotPlaceable));
+    }
+    if st.grants.can_edit(ticket, target).is_none() || !st.claims_allow_edit(player, *pos) {
+        return Err(refuse(RefuseRule::NoAccess));
+    }
+    match loaded {
+        None => return Err(refuse(RefuseRule::NotLoaded)),
+        Some(false) => return Err(refuse(RefuseRule::SameBlock)),
+        Some(true) => {}
     }
     // 整机：其余各格都得空着、能改，否则整台不放。
     let parts = whole_cells::parts(st, *pos, block)?;
@@ -90,22 +95,22 @@ fn check(
             && st.claims_allow_edit(player, p.at)
     };
     if !parts.iter().all(open) {
-        return Err(anyhow!("放不下整台机器"));
+        return Err(refuse(RefuseRule::NoRoom));
     }
     if let Some(id) = st.block_table.id(block) {
         st.gate_charges(player, &[(*pos, id)])?;
     }
     if st.chests.containers.locks.get(*pos).is_some() || st.chests.containers.get(*pos).is_some() {
-        return Err(anyhow!("container occupied"));
+        return Err(refuse(RefuseRule::Occupied));
     }
     st.ensure_player(player, ticket, now)?;
     if st.chests.containers.disposals.get(*pos).is_some() {
-        return Err(anyhow!("先拆除原弃置点"));
+        return Err(refuse(RefuseRule::Occupied));
     }
     let snap = st.players.snap_pose(player, st.player_pose(player));
     // 放置需要的物品：方块名对应的物品，物品表里没有（例如空气）则不可放。
     let item = mw_sandbox::mapping::item_for_block(st.players.registry(), block)
-        .context("block has no item")?;
+        .ok_or_else(|| refuse(RefuseRule::NotPlaceable))?;
     let empty = LocalTerrain::gather(
         st.world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -134,7 +139,7 @@ fn check(
     let locked = PlaceGate::blocked(&st.place_rules().as_ref(), player.0, &item);
     if let Some(why) = locked.filter(|_| !creative) {
         st.notice_blocked(why);
-        return Err(anyhow!("rejected: {why}"));
+        return Err(refuse(RefuseRule::Locked));
     }
     let intent = Intent {
         player: player.0,

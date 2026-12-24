@@ -6,6 +6,8 @@ use mw_coord::Coord;
 use mw_runtime::action::Reject;
 use std::fmt;
 
+mod reasons;
+
 /// 账本里“未执行”结论的开头，后面可以接一条编码后的 [`Refusal`]。
 /// 只存入会话账本，与 28 字节的成功回执无歧义。
 pub(in crate::authority) const NOT_EXECUTED: &[u8] = b"refused-v1";
@@ -49,9 +51,25 @@ pub enum RefuseRule {
     Missing,
     /// 里面还有东西，不能拆。
     Occupied,
+    /// 要放的那一格已经有方块。
+    TargetOccupied,
+    /// 那一格已经是这种方块。
+    SameBlock,
+    /// 手里的东西放不成方块。
+    NotPlaceable,
+    /// 只能放在水里。
+    NeedsWater,
+    /// 这个朝向放不了。
+    BadFacing,
+    /// 前置条件还没达成（研究、团队进度）。
+    Locked,
+    /// 占好几格的东西，旁边放不下。
+    NoRoom,
+    /// 服务端那里的区块还没载入。
+    NotLoaded,
 }
 
-const RULES: [RefuseRule; 12] = [
+const RULES: [RefuseRule; 20] = [
     RefuseRule::Unknown,
     RefuseRule::OutOfReach,
     RefuseRule::Cooldown,
@@ -64,6 +82,14 @@ const RULES: [RefuseRule; 12] = [
     RefuseRule::NoSpace,
     RefuseRule::Missing,
     RefuseRule::Occupied,
+    RefuseRule::TargetOccupied,
+    RefuseRule::SameBlock,
+    RefuseRule::NotPlaceable,
+    RefuseRule::NeedsWater,
+    RefuseRule::BadFacing,
+    RefuseRule::Locked,
+    RefuseRule::NoRoom,
+    RefuseRule::NotLoaded,
 ];
 
 /// 一次拒绝的原因。没有数值的规则把 `actual`、`limit` 填零。
@@ -92,7 +118,7 @@ impl Refusal {
 
     /// 给 AI 读的记录字段（总单 mw-diag/1），数值带单位。
     pub fn fields(&self) -> String {
-        const NAMES: [&str; 12] = [
+        const NAMES: [&str; 20] = [
             "unknown",
             "out_of_reach",
             "cooldown",
@@ -105,6 +131,14 @@ impl Refusal {
             "no_space",
             "missing",
             "occupied",
+            "target_occupied",
+            "same_block",
+            "not_placeable",
+            "needs_water",
+            "bad_facing",
+            "locked",
+            "no_room",
+            "not_loaded",
         ];
         let rule = NAMES[self.rule as usize];
         let (actual, limit) = (self.actual, self.limit);
@@ -114,7 +148,9 @@ impl Refusal {
                 actual as f64 / 1_000.0,
                 limit as f64 / 1_000.0
             ),
-            RefuseRule::Cooldown => format!("rule={rule} actual={actual}ms limit={limit}ms"),
+            RefuseRule::Cooldown if limit > 0 => {
+                format!("rule={rule} actual={actual}ms limit={limit}ms")
+            }
             RefuseRule::Stale => format!("rule={rule} actual={actual} limit={limit}"),
             RefuseRule::NoSpace => format!("rule={rule} short={actual}"),
             _ => format!("rule={rule}"),
@@ -162,39 +198,6 @@ impl Refusal {
         }
     }
 
-    /// 从命令执行的错误里取原因：直接带着的、基础规则的 [`Reject`]，其余记为未归类。
-    pub(in crate::authority) fn from_error(error: &anyhow::Error) -> Self {
-        if let Some(found) = error.downcast_ref::<Self>() {
-            return *found;
-        }
-        let Some(reject) = error.downcast_ref::<Reject>() else {
-            eprintln!("mw-network: command refused: {error:#}");
-            return Self::default();
-        };
-        match reject {
-            Reject::Stale {
-                expected, actual, ..
-            } => Self {
-                actual: *actual as i64,
-                limit: *expected as i64,
-                ..Self::of(RefuseRule::Stale)
-            },
-            Reject::OutOfReach => Self::of(RefuseRule::OutOfReach),
-            Reject::NoLineOfSight => Self::of(RefuseRule::NoSight),
-            Reject::WrongTool => Self::of(RefuseRule::WrongTool),
-            Reject::NoSpace { short, .. } => Self {
-                actual: i64::from(*short),
-                ..Self::of(RefuseRule::NoSpace)
-            },
-            Reject::Denied => Self::of(RefuseRule::NoAccess),
-            Reject::Missing => Self::of(RefuseRule::Missing),
-            other => {
-                eprintln!("mw-network: command refused: {other}");
-                Self::default()
-            }
-        }
-    }
-
     /// 账本里的完整内容：[`NOT_EXECUTED`] 加本条原因。
     pub(in crate::authority) fn sealed(self) -> Vec<u8> {
         let mut out = NOT_EXECUTED.to_vec();
@@ -236,11 +239,12 @@ impl fmt::Display for Refusal {
                 metres(self.limit)
             ),
             RefuseRule::OutOfReach => f.write_str("超出触达"),
-            RefuseRule::Cooldown => write!(
+            RefuseRule::Cooldown if self.limit > 0 => write!(
                 f,
                 "还在冷却：距上次 {} 毫秒，要求 {} 毫秒",
                 self.actual, self.limit
             ),
+            RefuseRule::Cooldown => f.write_str("还在冷却"),
             RefuseRule::TargetGone => f.write_str("目标已经不在"),
             RefuseRule::Invulnerable => f.write_str("目标处于无敌时间"),
             RefuseRule::NoAccess => f.write_str("没有权限"),
@@ -255,6 +259,14 @@ impl fmt::Display for Refusal {
             RefuseRule::NoSpace => f.write_str("放不下"),
             RefuseRule::Missing => f.write_str("要操作的东西不存在"),
             RefuseRule::Occupied => f.write_str("里面还有东西"),
+            RefuseRule::TargetOccupied => f.write_str("那一格已经被占了"),
+            RefuseRule::SameBlock => f.write_str("那一格已经是这种方块"),
+            RefuseRule::NotPlaceable => f.write_str("这件东西放不成方块"),
+            RefuseRule::NeedsWater => f.write_str("只能放在水里"),
+            RefuseRule::BadFacing => f.write_str("这个朝向放不了"),
+            RefuseRule::Locked => f.write_str("还没解锁"),
+            RefuseRule::NoRoom => f.write_str("旁边地方不够，整件放不下"),
+            RefuseRule::NotLoaded => f.write_str("那里还没载入好"),
         }
     }
 }
@@ -262,35 +274,4 @@ impl fmt::Display for Refusal {
 impl std::error::Error for Refusal {}
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sealed_form_round_trips_every_rule() {
-        for (i, &rule) in RULES.iter().enumerate() {
-            assert_eq!(rule as usize, i);
-            let why = Refusal {
-                rule,
-                actual: -7,
-                limit: 9,
-                object: 11,
-            };
-            let sealed = why.sealed();
-            assert_eq!(Refusal::decode(&sealed[NOT_EXECUTED.len()..]), why);
-        }
-        assert_eq!(Refusal::decode(&[]), Refusal::default());
-    }
-
-    #[test]
-    fn base_rules_keep_their_meaning_through_anyhow() {
-        let out = Refusal::from_error(&Reject::OutOfReach.into());
-        assert_eq!(out.rule, RefuseRule::OutOfReach);
-        let direct = Refusal::reach(4.7, 4.0);
-        assert_eq!(Refusal::from_error(&direct.into()), direct);
-        assert_eq!(direct.to_string(), "超出触达：距离 4.7，上限 4.0");
-        assert_eq!(
-            direct.fields(),
-            "rule=out_of_reach actual=4.70m limit=4.00m"
-        );
-    }
-}
+mod tests;

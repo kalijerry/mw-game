@@ -6,7 +6,7 @@ use crate::{round_trip, summarize, Action, Capture, Event, OpSummary, Outcome, R
 use std::collections::BTreeMap;
 
 /// 拒绝规则名，[`Reject::rule`] 是这里的下标。
-pub const RULES: [&str; 14] = [
+pub const RULES: [&str; 22] = [
     "unknown",
     "out_of_reach",
     "cooldown",
@@ -19,6 +19,14 @@ pub const RULES: [&str; 14] = [
     "no_space",
     "missing",
     "occupied",
+    "target_occupied",
+    "same_block",
+    "not_placeable",
+    "needs_water",
+    "bad_facing",
+    "locked",
+    "no_room",
+    "not_loaded",
     "too_fast",
     "blocked",
 ];
