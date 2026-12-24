@@ -60,7 +60,10 @@ impl ChunkStreamer {
             };
             handled += 1;
             match msg {
-                Msg::Generated(pos, Some(chunk)) => self.arrived.push_back((pos, chunk)),
+                Msg::Generated(pos, Some(chunk)) => {
+                    self.diag.mark(pos, StreamChunkStage::Received);
+                    self.arrived.push_back((pos, chunk));
+                }
                 Msg::Generated(pos, None) => {
                     self.generating.remove(&pos);
                 }

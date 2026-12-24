@@ -34,6 +34,7 @@ impl Worker {
     pub(super) fn reject_chunk(&mut self, pos: ChunkPos, err: &dyn std::fmt::Display) {
         self.client.session().traffic().rejected("chunks");
         let why = format!("{err:#}");
+        self.chunk_diag.mark_failed(pos, &why);
         if self.rejected.as_deref() != Some(why.as_str()) {
             eprintln!("区块 {pos:?} 装不上，会隔几秒重试：{why}");
             self.rejected = Some(why);

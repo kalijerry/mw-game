@@ -32,6 +32,8 @@ impl Worker {
                 }
                 if RequestError::of(&err).is_none() {
                     self.reject_chunk(pos, &err);
+                } else {
+                    self.chunk_diag.mark_failed(pos, &format!("{err:#}"));
                 }
                 self.invalidate_scene(pos);
                 self.record_chunk_cooldown(pos, RequestError::of(&err));

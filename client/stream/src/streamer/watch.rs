@@ -143,6 +143,7 @@ impl ChunkStreamer {
             self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
             self.metrics.on_unloaded(pos);
+            self.diag.remove(pos);
             if self.live.remove(&pos) {
                 out.removed.push([pos.x, pos.y, pos.z]);
             }

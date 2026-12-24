@@ -63,9 +63,11 @@ impl ChunkStreamer {
         match mesh {
             Some(mesh) => {
                 self.live.insert(pos);
+                self.diag.mark(pos, StreamChunkStage::WaitUpload);
                 out.meshes.push(mesh);
             }
             None => {
+                self.diag.mark(pos, StreamChunkStage::Shown);
                 if self.live.remove(&pos) {
                     out.removed.push([pos.x, pos.y, pos.z]);
                 }

@@ -17,6 +17,8 @@
 #![warn(missing_docs)]
 
 mod app;
+mod chunks;
+mod chunks_view;
 mod curves;
 mod export;
 mod font;
@@ -73,6 +75,13 @@ fn run() -> Result<(), String> {
                         .map(|f| f.to_string_lossy().into_owned())
                         .collect();
                     ops::text(&capture, &filters)?
+                }
+                source::Loaded::Chunks(capture) => {
+                    let filters: Vec<_> = filters
+                        .iter()
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .collect();
+                    chunks::text(&capture, &filters)?
                 }
                 source::Loaded::Trace(time) => export::trace(&time),
                 source::Loaded::States(_) => return Err("状态比对暂时不能导出文本".into()),

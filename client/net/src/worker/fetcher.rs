@@ -67,6 +67,7 @@ pub(super) struct Inputs {
     pub(super) wanted: mpsc::UnboundedReceiver<ChunkPos>,
     pub(super) pose: watch::Receiver<(u64, Option<crate::PlayerPose>)>,
     pub(super) flow: Arc<crate::flow::ChunkFlow>,
+    pub(super) diag: Arc<crate::ChunkDiag>,
 }
 
 impl Fetcher {
@@ -188,6 +189,9 @@ async fn run(
         let first = queue.next_urgent();
         if !first.is_empty() {
             inputs.flow.asked(first.len());
+            inputs
+                .diag
+                .mark_batch(&first, mw_optrace::chunks::ChunkStage::Requested);
             urgent.spawn(job(first.into_iter().map(|p| (p, None)).collect()).run());
         }
         while jobs.len() < BATCHES {
@@ -196,6 +200,9 @@ async fn run(
                 break;
             }
             inputs.flow.asked(batch.len());
+            inputs
+                .diag
+                .mark_batch(&batch, mw_optrace::chunks::ChunkStage::Requested);
             jobs.spawn(job(batch.into_iter().map(|p| (p, None)).collect()).run());
         }
         let again = queue.next_refresh();
@@ -220,18 +227,18 @@ async fn run(
                 }
             }
             Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow)) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
                     return;
                 }
             }
             Some(finished) = urgent.join_next(), if !urgent.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow)) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
                     return;
                 }
             }
             Some(finished) = refresh.join_next(), if !refresh.is_empty() => {
                 queue.refresh_done();
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, None) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, None, None) {
                     return;
                 }
             }
@@ -249,12 +256,19 @@ fn hand_over(
     batch: Vec<Done>,
     done: &mpsc::UnboundedSender<Done>,
     flow: Option<&crate::flow::ChunkFlow>,
+    diag: Option<&crate::ChunkDiag>,
 ) -> bool {
     let now = Instant::now();
     batch.into_iter().all(|finished| {
         let error = finished.result.as_ref().err();
         if let Some(flow) = flow {
             flow.answered(error.map(RequestError::of));
+        }
+        if let Some(diag) = diag {
+            match error {
+                None => diag.mark(finished.pos, mw_optrace::chunks::ChunkStage::Received),
+                Some(err) => diag.mark_failed(finished.pos, &format!("{err:#}")),
+            }
         }
         let failed = error.map(backoff).map(|f| queue.sooner(finished.pos, f));
         !queue.finish(finished.pos, failed, now) || done.send(finished).is_ok()

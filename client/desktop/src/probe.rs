@@ -98,13 +98,17 @@ pub fn gauges(chunks: usize, meshes: usize, gpu: &Renderer, net: Option<&mw_net:
 
 /// 每帧调用：换了一局时记下它的操作记录和连的是不是别人的服务器，导出的文本要用。
 pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
-    let Some(d) = get() else { return };
+    let Some(d) = get() else {
+        text::attach_chunks(None);
+        return;
+    };
     if text::attach_ops(net.map(|n| n.ops())) {
         // 单机的世界也走本机服务端，只有没有自己的宿主才算联机。
         let remote = net.is_some() && !hosting;
         d.hub
             .set_extra("mode", if remote { "remote" } else { "local" });
     }
+    text::attach_chunks(net.map(mw_net::NetSession::chunk_diag));
 }
 
 /// 渲染器 `draw` 各阶段的耗时，帧时间里没有被分段计到的部分多半在这里。

@@ -17,6 +17,29 @@ const ROWS: usize = 40;
 
 /// 当前这一局的操作记录。
 static OPS: Mutex<Weak<OpLog>> = Mutex::new(Weak::new());
+/// 当前这一局的区块流水线记录。
+static CHUNKS: Mutex<Weak<mw_net::ChunkDiag>> = Mutex::new(Weak::new());
+
+/// 换了一局时登记它的区块流水线记录并开启采集。
+pub fn attach_chunks(diag: Option<&Arc<mw_net::ChunkDiag>>) {
+    let Ok(mut held) = CHUNKS.lock() else {
+        return;
+    };
+    let next = diag.map_or_else(Weak::new, Arc::downgrade);
+    if !Weak::ptr_eq(&held, &next) {
+        if let Some(old) = held.upgrade() {
+            old.set_enabled(false);
+        }
+        if let Some(d) = diag {
+            d.set_enabled(true);
+        }
+        *held = next;
+    }
+}
+
+fn chunk_diag() -> Option<Arc<mw_net::ChunkDiag>> {
+    CHUNKS.lock().ok()?.upgrade()
+}
 
 /// 换了一局时登记它的操作记录；返回是不是换了。
 pub fn attach_ops(ops: Option<&Arc<OpLog>>) -> bool {
@@ -107,7 +130,54 @@ pub fn write(hub: &Telemetry) -> String {
     if !reason.is_empty() {
         report.push("values", Line::new("chunk_error").field("text", reason));
     }
+    if let Some(diag) = chunk_diag() {
+        let cap = diag.snapshot(diag.center(), 8, 2);
+        if !cap.chunks.is_empty() {
+            append_chunks(hub, &cap, &mut report);
+        }
+    }
     report.render(&Limits::default(), &Redactor::local(Vec::new()))
+}
+
+fn append_chunks(
+    hub: &Telemetry,
+    cap: &mw_net::optrace::chunks::ChunkCapture,
+    report: &mut Report,
+) {
+    use mw_net::optrace::chunks::ChunkStage;
+    let gauge = |name: &str| hub.gauge_value(name).unwrap_or(0.0) as u64;
+    report.summary(
+        Line::new("stat")
+            .field(
+                "center",
+                format!("({},{},{})", cap.center[0], cap.center[1], cap.center[2]),
+            )
+            .field("radius_h", cap.radius_h)
+            .field("radius_v", cap.radius_v)
+            .field("asked", gauge("chunks.asked"))
+            .field("received", gauge("chunks.received"))
+            .field("unreadable", gauge("chunks.unreadable"))
+            .field("rejected", gauge("chunks.rejected"))
+            .field("busy", gauge("chunks.busy"))
+            .field("failed", gauge("chunks.failed"))
+            .field("queued", gauge("chunks.queued"))
+            .field("flying", gauge("chunks.flying"))
+            .field("cooling", gauge("chunks.cooling"))
+            .field("basis", "measured"),
+    );
+    for c in &cap.chunks {
+        let mut line = Line::new("chunk")
+            .field("pos", format!("({},{},{})", c.pos[0], c.pos[1], c.pos[2]))
+            .field("stage", c.stage.code())
+            .field("stuck", format!("{:.2}ms", c.stuck_us as f64 / 1000.0))
+            .field("total", format!("{:.2}ms", c.total_us as f64 / 1000.0))
+            .maybe("reason", (!c.reason.is_empty()).then_some(&c.reason))
+            .field("basis", "measured");
+        if c.stage == ChunkStage::Failed || c.is_stalled() {
+            line = line.important();
+        }
+        report.push("chunks", line);
+    }
 }
 
 fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
