@@ -163,6 +163,9 @@ fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f64; 3] {
     if let Some(held) = reply.held {
         let _ = events.send(SessionEvent::Held(held));
     }
+    if let Some(armor) = reply.armor {
+        let _ = events.send(SessionEvent::Armor(armor));
+    }
     let _ = events.send(SessionEvent::Presence {
         settled: (reply.sequence, reply.turn),
         own: reply.pose,

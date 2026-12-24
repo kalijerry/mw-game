@@ -2,11 +2,12 @@
 //!
 //! 仅在代理启用或测试显式注入 [`TapHandle`] 时分配缓冲并记录；未启用代理时零分配直通。
 
-pub use super::backend::DEFAULT_ANOMALY_CAPACITY;
-use super::backend::{self, AnomalyState};
-pub use super::backend::{azimuth_deg_from_space, distance_band_from_space, map_channel};
+use super::anomaly::AnomalyState;
+pub use super::anomaly::{AudioContext, DEFAULT_ANOMALY_CAPACITY};
 #[cfg(test)]
-pub use super::backend::{DROP_BURST_THRESHOLD, REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS};
+pub use super::anomaly::{DROP_BURST_THRESHOLD, REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS};
+use super::backend;
+pub use super::backend::{azimuth_deg_from_space, distance_band_from_space, map_channel};
 use mw_audio::{Backend, Channel, Cue, Mixer, Play};
 use mw_playtest::AudioCue;
 use serde_json::Value;
@@ -89,6 +90,11 @@ impl TapBuffer {
         });
     }
 
+    /// 更新当前音频上下文，仅在活跃期待播上下文中累计持续静音。
+    pub fn set_context(&mut self, context: AudioContext) {
+        self.anomalies.set_context(context);
+    }
+
     /// 推进采样时间并检测持续静音异常。
     pub fn advance_ms(&mut self, dt_ms: u32, mixer_muted: bool) {
         self.sim_tick += 1;
@@ -148,6 +154,13 @@ impl TapHandle {
         let muted = mixer.effective_gain(cue.sound.channel()) <= 0.001;
         if let Ok(mut b) = self.0.lock() {
             b.record_dropped(cue, mixer.listener(), muted);
+        }
+    }
+
+    /// 更新当前音频上下文，区分标题、加载、静立待机与活跃期待播。
+    pub fn set_context(&self, context: AudioContext) {
+        if let Ok(mut b) = self.0.lock() {
+            b.set_context(context);
         }
     }
 

@@ -9,6 +9,7 @@ mod actor_legs;
 pub mod actor_mesh;
 pub mod actor_tip;
 pub mod actors;
+pub mod armor_deform;
 pub mod arrow_mesh;
 pub mod atmosphere;
 pub mod convert;

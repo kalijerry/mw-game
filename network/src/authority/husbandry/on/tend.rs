@@ -7,6 +7,7 @@ use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::wildlife::Wildlife;
+use crate::authority::Refusal;
 use anyhow::{anyhow, bail, ensure, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
@@ -149,7 +150,7 @@ pub(in crate::authority) fn run(
         .sqrt();
     ensure!(
         dist <= f64::from(block_reach() + REACH_SLACK),
-        "out of reach"
+        Refusal::reach(dist, f64::from(block_reach() + REACH_SLACK))
     );
     let held = core
         .active()

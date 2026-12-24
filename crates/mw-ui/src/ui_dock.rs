@@ -85,6 +85,9 @@ impl Ui {
             look: active_look,
             ..DrawList::default()
         };
+        if out.semantics.is_some() {
+            list.set_collect_semantics(true);
+        }
         self.screen_draw(data, player, machine, &mut list);
         out.set_look(active_look);
         match self.layout_3col() {

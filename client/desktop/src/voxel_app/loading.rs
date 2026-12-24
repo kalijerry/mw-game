@@ -219,7 +219,9 @@ impl LoadingScene {
             .as_secs_f32()
             .min(MAX_ANIM_DT_SECS);
         self.last_anim = now;
-        self.shell.sfx.tick_ui((dt * 1000.0) as u32);
+        self.shell
+            .sfx
+            .tick_ctx((dt * 1000.0) as u32, crate::sfx::tap::AudioContext::Loading);
         self.coord.ui.advance(dt);
         let first_frame = self.coord.step == LoadStep::WaitingFirstFrame;
         if !first_frame {

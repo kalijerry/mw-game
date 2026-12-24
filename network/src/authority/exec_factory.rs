@@ -7,6 +7,7 @@
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -33,7 +34,7 @@ pub(super) fn run_factory_cmd(
     let (player, op, digest) = who;
     let outcome = match plan(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
-        Err(_) => return reject(st, who, now),
+        Err(e) => return reject(st, who, now, &e),
     };
     // 换档还要改世界里的方块，提交顺序不同。
     let commit = match super::exec_upgrade::is_upgrade(cmd) {
@@ -50,7 +51,7 @@ pub(super) fn run_factory_cmd(
             saved?;
             Ok(receipt)
         }
-        Err(_) => reject(st, who, now),
+        Err(e) => reject(st, who, now, &e),
     }
 }
 
@@ -58,8 +59,9 @@ fn reject(
     st: &mut AuthorityState,
     (player, op, digest): (PlayerId, OpId, Digest),
     now: u64,
+    why: &anyhow::Error,
 ) -> Result<CommandReceipt> {
-    let saved = st.seal_not_executed(player, op, digest, now);
+    let saved = st.seal_not_executed(player, op, digest, Refusal::from_error(why));
     st.sessions.disconnected(player, now);
     saved?;
     Err(crate::RequestError::Rejected.into())

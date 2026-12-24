@@ -86,6 +86,7 @@ impl Worker {
                 op: None,
                 failure: crate::CommandFailure::NotSent,
                 error: reason.clone(),
+                refusal: None,
             });
         }
         self.emit(SessionEvent::HandshakeRejected { mismatch, server });

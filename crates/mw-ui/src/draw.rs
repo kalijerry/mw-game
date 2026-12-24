@@ -4,15 +4,17 @@ mod list;
 mod merge;
 mod primitives;
 mod semantics;
+mod semantics_hints;
 #[cfg(test)]
 mod tests;
 
 pub use list::DrawList;
 pub use primitives::{Corners, FontStyle, GradientDir, IconKind, Shadow};
-pub(crate) use semantics::{
-    hint_button, hint_slider, hint_slot, hint_tab, hint_text_input, hint_toggle, hint_tooltip,
-};
 pub use semantics::{semantics_enabled, set_semantics_enabled, UiNodeHint, UiRole};
+pub(crate) use semantics_hints::{
+    hint_button, hint_label, hint_slider, hint_slot, hint_tab, hint_text_input, hint_toggle,
+    hint_toggle_labeled, hint_tooltip, label_last_hint,
+};
 
 use mw_items::ItemId;
 use serde::{Deserialize, Serialize};

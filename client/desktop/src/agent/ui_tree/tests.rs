@@ -130,3 +130,52 @@ fn accesskit_tap_plugin_captures_real_egui_button() {
         .iter()
         .any(|n| n.role == UiRole::Button && n.label == "发送消息"));
 }
+
+#[test]
+fn maps_labeled_tab_toggle_label_and_slot_hints_without_empty_labels() {
+    let mut list = DrawList::default();
+    list.set_collect_semantics(true);
+    list.hint(|| {
+        let mut h = UiNodeHint::new(
+            HintRole::Tab,
+            "稳定（单线程）",
+            Rect::new(0.0, 0.0, 120.0, 28.0),
+        );
+        h.checked = Some(true);
+        h.actions.push("click".to_string());
+        h
+    });
+    list.hint(|| {
+        let mut h = UiNodeHint::new(HintRole::Toggle, "工厂", Rect::new(0.0, 36.0, 100.0, 30.0));
+        h.checked = Some(true);
+        h.value = Some("启用".to_string());
+        h
+    });
+    list.hint(|| {
+        UiNodeHint::new(
+            HintRole::Label,
+            "v0.1 · wgpu",
+            Rect::new(200.0, 0.0, 90.0, 20.0),
+        )
+    });
+    list.hint(|| {
+        let mut h = UiNodeHint::new(
+            HintRole::Slot,
+            "快捷栏 1：原木",
+            Rect::new(0.0, 80.0, 36.0, 36.0),
+        );
+        h.value = Some("7".to_string());
+        h
+    });
+
+    let nodes = nodes_from_draw_list(&list, 1.0);
+    assert_eq!(nodes.len(), 4);
+    assert!(nodes.iter().all(|n| !n.label.is_empty()));
+    assert_eq!(nodes[0].role, UiRole::Tab);
+    assert_eq!(nodes[0].checked, Some(true));
+    assert_eq!(nodes[1].role, UiRole::Toggle);
+    assert_eq!(nodes[1].value.as_deref(), Some("启用"));
+    assert_eq!(nodes[2].role, UiRole::Label);
+    assert_eq!(nodes[3].role, UiRole::Slot);
+    assert_eq!(nodes[3].value.as_deref(), Some("7"));
+}

@@ -16,6 +16,7 @@ mod crash_banner_draw;
 mod crash_banner_tests;
 mod create;
 mod create_draw;
+mod create_packs;
 mod credits;
 mod draw;
 mod hero;
