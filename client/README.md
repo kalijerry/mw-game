@@ -30,7 +30,7 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 
 常用命令：`/help`、`/gamemode creative`、`/tp ~ ~10 ~`、`/tp spawn`、`/sethome`、`/home`、`/time set noon`、`/give 物品 数量`、`/fly`、`/speed 2`、`/pos`、`/waypoint add 名字`、`/map`、`/cheats on`（生存模式也能用 /give、/clear 和飞行）。区域体素雕刻（需创造模式或开启作弊）：`//` 或 `/edit`（别名 `/e`），如 `//pos1`、`//pos2`、`//set`、`//replace`、`//walls`、`//copy`、`//rotate`、`//paste`、`//sphere`、`//cyl`、`//pyramid`、`//smooth`、`//drain`、`//undo`、`//redo`、`//wand`、`//brush`（`//help` 查看全部子命令）。`/help` 列出全部。
 
-存档默认在用户数据目录的 `mw-game/voxel-world`，`MW_SAVE_DIR` 可改目录，设了 `MW_NO_SAVE` 则不存档。材质包默认读 `assets/packs/default`，`MW_PACK` 可指向别的材质包。`MW_SEED` 指定世界种子。
+存档默认在用户数据目录的 `mw-game/worlds/`（每个世界一个目录，旧版的 `voxel-world` 也会列出），`MW_SAVE_DIR` 可改目录，设了 `MW_NO_SAVE` 则不存档。材质包默认读 `assets/packs/default`，`MW_PACK` 可指向别的材质包。`MW_SEED` 指定世界种子。
 
 ## 功能试玩
 
@@ -52,7 +52,7 @@ cargo run --release --locked -p mw-desktop --bin mw-game
 
 图形设备支持时按页间接多绘。设置环境变量 `MW_NO_MDI=1` 后重启可退回逐条绘制，详见[画面对照](../docs/reports/indirect-draws-1103.md)。
 
-单人世界由本进程里的权威服务运行，本机客户端连上去玩，和联机是同一套规则。旧单机建的世界不再兼容，列表里标明打不开，存档文件不会改动。交给过本地服务器的世界一直由它打开。作弊开关关着时用 `/cheats on` 打开，会记在世界里。
+单人世界由本进程里的权威服务运行，本机客户端连上去玩，和联机是同一套规则。旧单机建的世界不再兼容，列表里标明打不开，存档文件不会改动。交给过本地宿主的世界一直由它打开。作弊开关关着时用 `/cheats on` 打开，会记在世界里。
 
 合并前在仓库根目录跑 `python3 -B tools/ci/local.py`（只测和改动有关的关键部分），见[协作约定](../CONTRIBUTING.md)。改到启动流程时再跑下面这条，不需要图形设备：
 

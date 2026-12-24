@@ -199,7 +199,7 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-gear` | `mw-runtime`、`mw-gear`、`mw-wear` |
 | `mw-mod-containers` | `mw-runtime`、`mw-items`、`mw-logistics`（手动弃置与容器锁规则） |
 | `mw-mod-vitals` | `mw-runtime`、`mw-vitals` |
-| `mw-mod-economy` | `mw-runtime`、`mw-economy`；`host` 模块给单机与服务端共用精英奖励袋账本（无新依赖） |
+| `mw-mod-economy` | `mw-runtime`、`mw-economy`；`host` 模块给本地宿主与服务端共用精英奖励袋账本（无新依赖） |
 | `mw-mod-terrain` | `mw-runtime`、`mw-sandbox`、`mw-world` |
 | `mw-mod-blast` | `mw-runtime`、`mw-world` |
 | `mw-mod-voxel-sim` | `mw-runtime`、`mw-world` |
@@ -219,9 +219,9 @@ python3 -B -m unittest discover -s tools
 | `mw-mod-worldext` | `mw-oredist`、`mw-ruins`、`mw-runtime`、`mw-world`、`mw-worldgen`、`mw-machine`、`mw-vault` |
 | `mw-headless` | `mw-bench`、`mw-content`、`mw-fluidfield`、`mw-machine`、`mw-migrate`、`mw-packs`、`mw-mod-automation`、`mw-mod-chronicle`、`mw-mod-claims`、`mw-mod-combat`、`mw-mod-culture`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-endgame`、`mw-mod-farm`、`mw-mod-fluidfield`、`mw-mod-gates`、`mw-mod-gear`、`mw-mod-gridstore`、`mw-mod-husbandry`、`mw-mod-logistics`、`mw-mod-machine`、`mw-mod-magic`、`mw-mod-power`、`mw-mod-reactor`、`mw-mod-research`、`mw-mod-settle`、`mw-mod-structure`、`mw-mod-survey`、`mw-mod-thermal`、`mw-mod-vault`、`mw-mod-waypoints`、`mw-mod-worldext`、`mw-power`、`mw-runtime`、`mw-save`、`mw-survey`、`mw-telemetry`、`mw-crashdump`、`mw-world`、`mw-worldgen`、`rayon`、`serde_json` |
 | `mw-relayd` | `mw-relay` |
-| `mw-pack-host` | `mw-runtime`，位于 `apps/`，供单机和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
+| `mw-pack-host` | `mw-runtime`，位于 `apps/`，供本地宿主和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-portmap`、`mw-actions`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-claims`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-voxel-sim`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-packs`、`mw-physics`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-sculpt`、`mw-session`、`mw-space-fall`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`quinn-proto`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
-| `mw-transport` | `mw-coord`、`glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，单机与服务端共用 |
+| `mw-transport` | `mw-coord`、`glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，本地宿主与服务端共用 |
 | `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-physics`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
@@ -281,16 +281,14 @@ python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 
 实现方在原分支追加修复，评审方复核最新提交。维护者确认验收和阻塞项后决定是否合并，默认压缩为一次提交。未获明确授权时，自动化工具不合并、不清理远程分支。合入后核对关联 Issue，未完成的工作继续跟踪。
 
-暂时（单机联机统一 #2823 做完前）：检查全绿、PR 页面没有冲突的直接合，不在本机预检；做完后把 `tools/premerge.py` 的 `FULL_BY_DEFAULT` 改回 `True` 恢复默认预检。已获授权合并的运行 `python3 -B tools/premerge.py PR号 --merge`：它只核对检查结果和冲突状态，几秒完成，合的就是查过的那个提交。落后主干不用同步，有冲突才同步。两个各自通过的 PR 合起来编不过的情况，由合入后的“主干编译”发现（每次合入把主干整体编一遍，含 64 位）：它指出从哪个提交起不过，在那个 PR 上留言并开 Issue，发现后马上修或回退。
-
-想在合之前确认合起来能编过（例如改了被很多包用到的公开接口），加 `--full`：它把 PR 合到此刻的主干上，跑结构检查和受影响工作区的编译检查，不占 CI。首次要编译依赖。报 ``expected `i64`, found `i32` `` 的，照[世界坐标写法](docs/guides/world-coords.md)改。
+已获授权合并的运行 `python3 -B tools/premerge.py PR号 --merge`。它先预检：把 PR 合到此刻的主干上，跑结构检查和受影响工作区的编译检查，不占 CI，过了才合。首次要编译依赖。落后主干不用另外同步，有冲突才同步。报 ``expected `i64`, found `i32` `` 的，照[世界坐标写法](docs/guides/world-coords.md)改。不经预检直接合入、合起来编不过的情况，由合入后的“主干编译”发现（每次合入把主干整体编一遍，含 64 位）：它指出从哪个提交起不过，在那个 PR 上留言并开 Issue，发现后马上修或回退。
 
 | 退出码 | 含义 | 怎么办 |
 | ---: | --- | --- |
 | 0 | 可以合 | 合入 |
-| 1 | `--full`：合到最新主干上编译不过或结构超限 | 同步主干，修好再合 |
+| 1 | 合到最新主干上编译不过或结构超限 | 同步主干，修好再合 |
 | 2 | 有冲突、检查没全绿或 PR 已关 | 先处理这些 |
-| 3 | `--full`：主干自己就不过 | 等主干修好，修主干的 PR 不受影响 |
+| 3 | 主干自己就不过 | 等主干修好，修主干的 PR 不受影响 |
 
 分支保护、必需检查和审批人数由仓库设置另行管理。
 

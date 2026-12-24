@@ -8,7 +8,7 @@
 flowchart TB
   desktop[mw-desktop 窗口与入口] --> play[mw-play 一局游戏]
   desktop --> net[mw-net 联机会话门面]
-  desktop -. 开发开关 .-> lhost[mw-local-host 本地宿主] --> net & network
+  desktop --> lhost[mw-local-host 单人世界的本地宿主] --> net & network
   desktop --> gfx[mw-graphics wgpu 渲染]
   desktop --> uip[mw-uipaint egui 绘制]
   desktop --> hud[mw-hudlayout 界面层叠]
@@ -64,11 +64,11 @@ flowchart TB
 
 ## mw-play　一局游戏（`client/play`）
 
-- **做什么**：把出生点、流式加载、玩家、生命状态、方块编辑、环境昼夜天气、底座燃料熔炉、木门、床铺（跳夜与重生点持久化）、生物台账、可选玩法包与存档串成**每帧一次**的调用，是所有“游戏逻辑”的汇合处。不含窗口、输入设备和 GPU。
+- **做什么**：远端区块与权威更新、玩家输入与位置预测、方块预测、界面可读的玩法状态串成**每帧一次**的调用（远端局）。不开本地模拟，不存档、不生成地形，权威规则在服务端。不含窗口、输入设备和 GPU。
 - **编译期特性（底座解耦）**：默认特性 `default = ["factory", "vault", "farm", "husbandry", "combat"]`；关闭后可作为纯底座运行。`factory` 引入 `mw-content`、`mw-machine`、`mw-logistics`、`mw-power`、`mw-fluidfield` 与对应 `mw-mod-*`；`vault` 依赖 `factory` 并引入库网；`farm`、`husbandry`、`combat` 分别接入农耕、畜牧与战斗玩法包。
-- **主要模块**：除核心 `game`/`game_step`/`saving` 外，包含底座燃料熔炉（`furnaces*`）、木门（`doors.rs`）、床铺与重生（`life.rs`/`hunger.rs`/`base_state.rs`）、环境与天气（`environment.rs`）、生物台账与插值（`actors*`）、扩展钩子与玩法包调度（`pack.rs`/`pack_ctx.rs`/`pack_dispatch.rs`/`packs/`）、联机远程区块适配（`remote.rs`），以及无图形加载基线运行器（`bench/`，#1038）。
-- **公开接口要点**：`VoxelGame::open(存档目录, …)`、`frame` / `frame_with`（输入 `FrameInput`，输出 `FrameOutput`）、`save`；`Survival` 实现生存规则；`admin.rs` 放传送、出生点、种子、飞行许可。
-- **依赖 / 被依赖**：核心依赖 `mw-world`、`mw-worldgen`、`mw-save`、`mw-migrate`、`mw-runtime`、`mw-sandbox`、`mw-items`、`mw-diet`、`mw-mod-diet`、`mw-mod-drops`、`mw-stream`、`mw-player`、`mw-vitals`、`mw-scene` 等；被 `mw-desktop` 使用。
+- **主要模块**：除核心 `game`/`game_step` 外，包含远端区块与会话适配（`remote/`、`remote.rs`、`remote_step.rs`）、远端局的生命与掉落显示（`remote_life`、`remote_drops.rs`）、界面用的玩法目录（`host.rs`、`player_host.rs`）、木门与床铺等的显示与输入（`doors.rs`、`life.rs`、`hunger.rs`）、空间与载具的画面侧（`spaces/`、`vehicles.rs`）、玩法包清单与装配（`pack*.rs`、`packs/`），以及无图形加载基线运行器（`bench/`，#1038）。
+- **公开接口要点**：`VoxelGame::open_remote` / `open_remote_with_budget`（区块源、出生点、视距、玩法包）、`frame` / `frame_with`（输入 `FrameInput`，输出 `FrameOutput`）；`Survival` 实现生存规则；`admin.rs` 放传送、出生点、种子、飞行许可。
+- **依赖 / 被依赖**：核心依赖 `mw-world`、`mw-runtime`、`mw-stream`、`mw-player`、`mw-vitals`、`mw-save`、`mw-worldgen`（只读区块与生成规则）等，完整列表见 `client/play/Cargo.toml`；被 `mw-desktop`、`mw-net-glue` 使用。
 - **负责方**：本方。**完成度与缺口**：G0–G4 基线已合入并通过验收测试。加载优化与存档崩溃加固在途（#1020、#1045）。
 
 ## mw-hudlayout　界面层叠与遮挡框架（`client/hudlayout`）
