@@ -1,13 +1,13 @@
 //! 出图和测速工具的临时世界：本进程里开服务端但不让它走拍，世界停在开局那一刻，
 //! 画面这边走和联机一样的路径收区块。收发用 `mw_net_glue::Headless`。
 //!
-//! 现搭布景直接改画面这边的方块（[`VoxelGame::set_block`]），服务端不知道；区块重新
-//! 下发后要重搭。传送、模式这类要服务端认可的事走 [`ToolWorld::command`]。
+//! 静态布景可以直接改画面这边的方块（[`VoxelGame::set_block`]），服务端不知道；要世界
+//! 走拍的布景走 [`ToolWorld::stage`]。传送、模式这类要服务端认可的事走 [`ToolWorld::command`]。
 
 use crate::headless_host::TempDir;
 use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_net_glue::Headless;
+use mw_net_glue::{Headless, Scene};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::mesh::ChunkMesh;
@@ -21,6 +21,8 @@ use std::time::{Duration, Instant};
 
 /// 等指令回话最多这么久（墙钟）。
 const PATIENCE: Duration = Duration::from_secs(60);
+/// 布景后至少收这么久：改动靠通知下发，到之前画面看着是闲着的。
+const ARRIVAL: Duration = Duration::from_millis(1500);
 /// 一段传送依次试的步长：落点要在服务端已经装好的范围里。
 const STEPS: [f32; 6] = [32., 40., 48., 24., 16., 8.];
 /// 横着挪时至少这么高，避开地形。
@@ -115,6 +117,16 @@ impl ToolWorld {
             Some((false, why)) => Err(format!("{line}: {why}")),
             _ => Ok(()),
         }
+    }
+
+    /// 在服务端布景，再收一阵，让改动到画面这边。
+    pub(crate) fn stage(
+        &mut self,
+        work: impl FnOnce(&mut Scene<'_>) + Send + 'static,
+    ) -> Result<(), String> {
+        self.net.stage(work)?;
+        let until = Instant::now() + ARRIVAL;
+        self.wait("stage", |_| Instant::now() >= until)
     }
 
     /// 在服务端把 `feet` 处站人的两格挖空，之后才传得进地下。
