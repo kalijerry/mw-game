@@ -16,11 +16,6 @@ use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use std::{env, path::Path};
 
-/// 还要在旧单机里搭的布景：掉落物和整座厂房的铺设，本地服务还没有对应的布景接口。
-pub(super) fn needs_ticks(demo: &str) -> bool {
-    ["1", "drops", "halls"].contains(&demo)
-}
-
 pub(super) enum Stage {
     Hosted(Box<ToolWorld>),
     Local(Box<VoxelGame>),

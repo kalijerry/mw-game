@@ -8,14 +8,14 @@ pub use mw_mod_husbandry::host::{
     HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 
-/// 乳牛、家禽与绒羊的贴图方块：物种在世界里按此方块的纹理渲染。
+/// 缺专门造型时各物种借用的贴图方块，按登记顺序轮着取。
 const TILE_BLOCKS: [&str; 3] = ["base:clay", "base:sand", "base:snow"];
 
 pub(crate) fn actor_regs() -> Vec<ActorTypeReg> {
     crate::packs::registered::content(mw_mod_husbandry::MANIFEST.id)
         .actor_kinds()
         .into_iter()
-        .zip(TILE_BLOCKS)
+        .zip(TILE_BLOCKS.into_iter().cycle())
         .map(|(k, tile_block)| ActorTypeReg {
             kind: k.kind,
             spec: k.spec,
@@ -29,7 +29,7 @@ pub(crate) fn display_name(kind: &str) -> Option<String> {
         ANIMAL_DAIRY_KIND => "play.husbandry.dairy",
         ANIMAL_FOWL_KIND => "play.husbandry.fowl",
         ANIMAL_FLEECE_KIND => "play.husbandry.fleece",
-        _ => return None,
+        _ => mw_mod_husbandry::host::wild_label_key(kind)?,
     };
     Some(crate::i18n::tr(key))
 }

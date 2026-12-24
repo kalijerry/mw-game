@@ -1171,6 +1171,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-fauna"
+version = "0.2.0"
+dependencies = [
+ "mw-worldgen",
+]
+
+[[package]]
 name = "mw-filter"
 version = "0.2.0"
 
@@ -1682,6 +1689,7 @@ name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
  "mw-crops",
+ "mw-fauna",
  "mw-genome",
  "mw-husbandry",
  "mw-individual",

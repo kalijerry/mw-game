@@ -239,7 +239,7 @@ impl Rig {
                 .append(FLEECE_ITEM_JSON, r#"{"recipes":[]}"#)
                 .unwrap();
         }
-        for key in ["bee_queen", "bee_drone"] {
+        for key in ["bee_queen", "bee_drone", "hide", "fat"] {
             if !catalog.has_item(key) {
                 let item = format!(
                     r#"{{"items":[{{"key":"{key}","name":"{key}","category":"material","max_stack":1,"color":0}}]}}"#

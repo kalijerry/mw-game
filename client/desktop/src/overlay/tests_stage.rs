@@ -12,6 +12,7 @@ use mw_ui::skin::Look;
 
 pub(super) fn empty_info(look: Look) -> HudInfo<'static> {
     HudInfo {
+        command_card_top: None,
         pos: glam::DVec3::new(12.0, 64.0, -8.0),
         biome: "平原",
         yaw: 0.0,

@@ -42,11 +42,9 @@ pub fn shoot(
         return Err(problems.join("\n"));
     }
     problems.iter().for_each(|p| eprintln!("{p}"));
-    // 要世界自己往下走的拍法（录像、等火箭和搬运车、导出序列）还开旧单机。
+    // 要世界自己往下走的拍法（录像、导出序列）还开旧单机。
     // 视距超过本机上限的景观也先走旧单机，否则远处缺区块。
-    let live = ["MW_FILM", "MW_CARTS", "MW_LIFTOFF"]
-        .iter()
-        .any(|k| std::env::var_os(k).is_some())
+    let live = std::env::var_os("MW_FILM").is_some()
         || at.chunks.0 > i32::from(mw_net_glue::MAX_OWNER_VIEW[0]);
     #[cfg(feature = "reconstruction")]
     let live = live || export.is_some();
@@ -111,17 +109,6 @@ pub fn shoot(
             voxels.set_rain(0., &RainCover::default(), 0.);
         }
     }
-    let wanted = std::env::var("MW_CARTS").ok();
-    let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
-    for _ in 0..3_600 {
-        if carts(game).len() >= wanted * PER_CART {
-            break;
-        }
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(&mut gpu, game, &mut out);
-    }
-    #[cfg(feature = "factory")]
-    liftoff::wait(game, &mut gpu);
     if let Some(film) = film::Film::from_env(game)? {
         let quality = match std::env::var("MW_UPSCALE") {
             Ok(text) => quality(&text)?,

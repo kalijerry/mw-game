@@ -74,7 +74,16 @@ fn pads_reach_the_top_deck_and_come_back() {
     );
     let mut jump = FrameInput::default();
     jump.movement.jump = true;
-    let up = ride(&mut b, jump);
+    // 换层那一帧就站在台面上，不是先停在半空再落下去。
+    b.frame(jump);
+    let landed = height(&b);
+    assert!(
+        landed > 10. && (landed - landed.floor() - 0.25).abs() < 0.05,
+        "落点不在台面上：{landed}"
+    );
+    run(&mut b, FrameInput::default(), 30);
+    let mut up = vec![height(&b)];
+    up.extend(ride(&mut b, jump));
     eprintln!("上行 {up:?}");
     let last = *up.last().expect("一层都没上去");
     assert!((last - 273.25).abs() < 0.1, "没到顶层台面：{up:?}");

@@ -237,3 +237,25 @@ async fn free_range_fowl_lays_egg_drop_after_interval() -> Result<()> {
     assert_eq!(snap.drops[0].count, 1);
     Ok(())
 }
+
+#[tokio::test]
+async fn hunting_a_wild_boar_gives_meat_hide_and_fat() -> Result<()> {
+    let (group, ids) = actors_of("base:fauna_boar", 1, [1_500, 1_000, 500]);
+    let saved = Saved {
+        actors: group,
+        // 借蜂巢场景装齐内置包：皮和油脂是别的包登记的物品。
+        hive: true,
+        ..Saved::default()
+    };
+    let r = crate::rig::rig_with(saved, false, true).await?;
+    r.cmd(AuthorityCommand::Attack {
+        actor_id: ids[0],
+        seen: None,
+        at_ms: 0,
+    })
+    .await?;
+    let (_, alive, count) = r.saved()?;
+    assert_eq!((alive, count("raw_meat")), (0, 3));
+    assert_eq!((count("hide"), count("fat")), (1, 1));
+    Ok(())
+}

@@ -25,6 +25,7 @@ impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
         let lures = self.fodder_holders();
+        let people = self.people_feet();
         let sim = self.sim_range();
         let now_ms = self.world.now_ms();
         let (_, terrain) = self
@@ -61,6 +62,7 @@ impl AuthorityState {
             };
             let round = Round {
                 lures: &lures,
+                people: &people,
                 now_ms,
                 dt_ms: u64::from(self.world.tick_ms()),
                 sim: sim.as_ref(),
@@ -71,6 +73,18 @@ impl AuthorityState {
         self.wildlife.tend_villagers(&cells, tick_ms, sim.as_ref());
         self.wildlife.fall(&cells, tick_ms, sim.as_ref());
         self.step_adrift()
+    }
+
+    /// 主维度在线玩家的脚位，毫米。
+    fn people_feet(&self) -> Vec<[Coord; 3]> {
+        if !self.cur_dim.is_main() {
+            return Vec::new();
+        }
+        self.online_feet()
+            .into_iter()
+            .filter(|(id, _)| self.dims.current(*id).dim.is_main())
+            .map(|(_, feet)| feet.map(|v| (v * 1_000.0) as Coord))
+            .collect()
     }
 
     /// 手里拿着饲料的在线玩家脚位，毫米。牲畜只在主维度认饲料。

@@ -4,6 +4,7 @@
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
 mod models;
+mod models_wild;
 pub mod pack;
 mod pose;
 
@@ -32,17 +33,25 @@ pub enum Species {
     Mount,
     Fowl,
     Fleece,
+    SnowElk,
+    Hare,
+    Boar,
+    Cavy,
     Shocker,
     Blinker,
 }
 
 impl Species {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 11] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
         Self::Fowl,
         Self::Fleece,
+        Self::SnowElk,
+        Self::Hare,
+        Self::Boar,
+        Self::Cavy,
         Self::Shocker,
         Self::Blinker,
     ];
@@ -60,6 +69,10 @@ impl Species {
             Self::Mount => "mount",
             Self::Fowl => "fowl",
             Self::Fleece => "fleece",
+            Self::SnowElk => "snow_elk",
+            Self::Hare => "hare",
+            Self::Boar => "boar",
+            Self::Cavy => "marsh_cavy",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
         }
@@ -73,6 +86,10 @@ impl Species {
             "base:mount" => Some(Self::Mount),
             "base:animal_fowl" => Some(Self::Fowl),
             "base:animal_fleece" => Some(Self::Fleece),
+            "base:fauna_snow_elk" => Some(Self::SnowElk),
+            "base:fauna_hare" => Some(Self::Hare),
+            "base:fauna_boar" => Some(Self::Boar),
+            "base:fauna_marsh_cavy" => Some(Self::Cavy),
             "base:mob_shocker" => Some(Self::Shocker),
             "base:mob_blinker" => Some(Self::Blinker),
             _ => None,
@@ -86,6 +103,10 @@ impl Species {
             Self::Dairy | Self::Mount => "dairy",
             Self::Fowl => "fowl",
             Self::Fleece => "fleece",
+            Self::SnowElk => "snow_elk",
+            Self::Hare => "hare",
+            Self::Boar => "boar",
+            Self::Cavy => "marsh_cavy",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
         };
