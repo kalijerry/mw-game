@@ -20,6 +20,7 @@ impl Overlay {
         let mut out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
+            sampling: Default::default(),
             pin: Default::default(),
             peek: Default::default(),
             gen_test: Default::default(),

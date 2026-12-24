@@ -1216,6 +1216,9 @@ desk.peek.upscaled = 放大之后、后处理之前的画面
 desk.gpu_export.started = 正在测这个位置的显卡耗时，请先别动
 desk.gpu_export.saved = 显卡报告已保存：{path}
 desk.gpu_export.failed = 显卡报告没有存下来：{error}
+desk.sample.started = 开始采样（最长 30 秒），再按 F3+S 停止并保存
+desk.sample.saved = 采样已保存：{path}
+desk.sample.failed = 采样没有成功：{error}
 desk.shot.saved = 截图已保存：{path}
 desk.shot.failed = 截图失败：{error}
 # --- voxel_app/title.rs ---

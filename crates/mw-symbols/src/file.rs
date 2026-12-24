@@ -1,5 +1,6 @@
 //! 打开单个符号文件，按模块内偏移查源码位置。
 
+use object::read::{Object, ObjectSymbol};
 use pdb_addr2line::pdb::PDB;
 use std::fmt;
 use std::fs::File;
@@ -57,6 +58,7 @@ pub struct Symbols(Kind);
 enum Kind {
     Pdb(PathBuf),
     Dwarf {
+        path: PathBuf,
         loader: Box<addr2line::Loader>,
         base: u64,
     },
@@ -95,16 +97,40 @@ impl Symbols {
         let loader = addr2line::Loader::new(path).map_err(|e| unreadable(e.to_string()))?;
         let base = loader.relative_address_base();
         Ok(Symbols(Kind::Dwarf {
+            path: path.to_owned(),
             loader: Box::new(loader),
             base,
         }))
+    }
+
+    /// 含这个偏移的那个函数（不算内联）占的范围 `[开始, 结束)`，单位是模块内偏移。
+    pub fn function_range(&self, offset: u64) -> Result<Option<(u64, u64)>, Error> {
+        match &self.0 {
+            Kind::Pdb(path) => with_pdb(path, |context| {
+                let found = u32::try_from(offset)
+                    .ok()
+                    .and_then(|rva| context.find_frames(rva).ok().flatten());
+                Ok(found.and_then(|f| Some((u64::from(f.start_rva), u64::from(f.end_rva?)))))
+            }),
+            Kind::Dwarf { path, base, .. } => {
+                let fail = |why: String| Error::Unreadable(path.clone(), why);
+                let data = std::fs::read(path).map_err(|e| fail(e.to_string()))?;
+                let file = object::File::parse(&*data).map_err(|e| fail(e.to_string()))?;
+                let address = base.wrapping_add(offset);
+                Ok(file
+                    .symbols()
+                    .filter(|s| s.size() > 0)
+                    .find(|s| (s.address()..s.address() + s.size()).contains(&address))
+                    .map(|s| (s.address() - base, s.address() + s.size() - base)))
+            }
+        }
     }
 
     /// 查一批模块内偏移，每个给出从最内层内联到所在函数的各层位置；查不到时是空表。
     pub fn resolve(&self, offsets: &[u64]) -> Result<Vec<Vec<Location>>, Error> {
         match &self.0 {
             Kind::Pdb(path) => resolve_pdb(path, offsets),
-            Kind::Dwarf { loader, base } => Ok(offsets
+            Kind::Dwarf { loader, base, .. } => Ok(offsets
                 .iter()
                 .map(|offset| resolve_dwarf(loader, base.wrapping_add(*offset)))
                 .collect()),
@@ -125,40 +151,59 @@ fn resolve_dwarf(loader: &addr2line::Loader, address: u64) -> Vec<Location> {
             });
         }
     }
-    if out.is_empty() {
-        if let Some(name) = loader.find_symbol(address) {
-            out.push(Location {
-                function: Some(addr2line::demangle_auto(name.into(), None).into_owned()),
-                file: None,
-                line: None,
-            });
-        }
+    // 只带行号的符号里，没有内联过别人的函数不记名字，从符号表补。
+    let symbol = || {
+        let name = loader.find_symbol(address)?;
+        Some(addr2line::demangle_auto(name.into(), None).into_owned())
+    };
+    match out.last_mut() {
+        Some(outer) if outer.function.is_none() => outer.function = symbol(),
+        Some(_) => {}
+        None => out.extend(symbol().map(|name| Location {
+            function: Some(name),
+            file: None,
+            line: None,
+        })),
     }
     out
 }
 
-fn resolve_pdb(path: &Path, offsets: &[u64]) -> Result<Vec<Vec<Location>>, Error> {
+type PdbContext<'a, 's> = pdb_addr2line::Context<'a, 's>;
+
+fn with_pdb<T>(
+    path: &Path,
+    run: impl FnOnce(&PdbContext<'_, '_>) -> Result<T, Error>,
+) -> Result<T, Error> {
     let fail = |why: String| Error::Unreadable(path.to_owned(), why);
     let file = File::open(path).map_err(|e| fail(e.to_string()))?;
     let pdb = PDB::open(BufReader::new(file)).map_err(|e| fail(e.to_string()))?;
     let data = pdb_addr2line::ContextPdbData::try_from_pdb(pdb).map_err(|e| fail(e.to_string()))?;
     let context = data.make_context().map_err(|e| fail(e.to_string()))?;
-    let mut out = Vec::with_capacity(offsets.len());
-    for offset in offsets {
-        let found = u32::try_from(*offset)
-            .ok()
-            .and_then(|rva| context.find_frames(rva).ok().flatten());
-        out.push(found.map_or_else(Vec::new, |function| {
-            function
-                .frames
-                .into_iter()
-                .map(|f| Location {
-                    function: f.function,
-                    file: f.file.map(|p| p.into_owned()),
-                    line: f.line,
-                })
-                .collect()
-        }));
-    }
-    Ok(out)
+    run(&context)
+}
+
+fn resolve_pdb(path: &Path, offsets: &[u64]) -> Result<Vec<Vec<Location>>, Error> {
+    with_pdb(path, |context| {
+        Ok(offsets
+            .iter()
+            .map(|offset| pdb_places(context, *offset))
+            .collect())
+    })
+}
+
+fn pdb_places(context: &PdbContext<'_, '_>, offset: u64) -> Vec<Location> {
+    let found = u32::try_from(offset)
+        .ok()
+        .and_then(|rva| context.find_frames(rva).ok().flatten());
+    found.map_or_else(Vec::new, |function| {
+        function
+            .frames
+            .into_iter()
+            .map(|f| Location {
+                function: f.function,
+                file: f.file.map(|p| p.into_owned()),
+                line: f.line,
+            })
+            .collect()
+    })
 }
