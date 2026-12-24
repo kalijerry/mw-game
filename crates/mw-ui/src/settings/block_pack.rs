@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", from = "String")]
 pub enum BlockPack {
-    /// 像素颗粒感，默认 32 像素，配经典浅灰界面。
+    /// 像素颗粒感，默认 16 像素，配经典浅灰界面。
     #[default]
     Classic,
     /// 32 像素平滑明亮，配现代扁平界面。
@@ -36,7 +36,7 @@ impl BlockPack {
     /// 没选过精度，或选的值不归这套包时用哪一档。
     pub fn default_size(self) -> u32 {
         match self {
-            Self::Classic => 32,
+            Self::Classic => 16,
             Self::Modern | Self::Relief => 256,
         }
     }
@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(Settings::from_json(&s.to_json()).unwrap().pack_size(), 128);
         // 128 不归像素版，回到它的默认档；三档都选得到。
         s.block_pack = BlockPack::Classic;
-        assert_eq!(s.pack_size(), 32);
+        assert_eq!(s.pack_size(), 16);
         for (at, size) in [(0.0, 16), (0.5, 32), (1.0, 64)] {
             s.set_fraction(Field::TextureSize, at);
             assert_eq!(s.pack_size(), size);
