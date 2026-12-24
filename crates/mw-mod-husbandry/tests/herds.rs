@@ -85,7 +85,7 @@ fn wild_herds_follow_the_biome_and_are_placed_once() {
     // 别的列也能挑中野生动物：种类由那一列的生态决定。
     let mut kinds = std::collections::BTreeSet::new();
     let (mut host, mut world) = (HusbandryHost::new(), Meadow::default());
-    let mut columns = (0..200).flat_map(|x| (0..60).map(move |z| (x * 3, z * 7)));
+    let mut columns = (0..600).flat_map(|x| (0..60).map(move |z| (x * 3, z * 7)));
     for (x, z) in columns.by_ref() {
         if herd_species(7, x, z).is_some() {
             continue;
