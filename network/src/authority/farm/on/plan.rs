@@ -186,7 +186,7 @@ pub(in crate::authority) fn plan_use(
         UseKind::Plant(crop) => {
             let above = [pos[0], pos[1] + 1, pos[2]];
             if views.terrain.block(above) != Some(AIR) {
-                bail!("target not free");
+                return Ok(None);
             }
             let traits = held_data.iter().find(|(k, _)| k == TRAITS_KEY);
             let traits = seed_traits(traits.map(|(_, v)| v.as_slice()));
@@ -213,7 +213,7 @@ pub(in crate::authority) fn plan_use(
         UseKind::PlaceStick => {
             let above = [pos[0], pos[1] + 1, pos[2]];
             if views.terrain.block(above) != Some(AIR) {
-                bail!("target not free");
+                return Ok(None);
             }
             let ops = if creative {
                 Vec::new()
