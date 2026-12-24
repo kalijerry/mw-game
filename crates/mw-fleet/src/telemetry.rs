@@ -7,7 +7,7 @@ use mw_vehicle::{ForceCenter, PhysicalCenters, Status, VehicleTelemetry};
 /// 联机紧凑遥测快照，由服务端随 [`crate::VehicleView`] 下发给远端客户端。
 ///
 /// 线上编码（含 `Option` 标记字节）64 字节：`1 + 1 + 12×2 + 15×2 + 4×2 = 64`；
-/// 有机翼、算得出起飞速度的再加 2 字节。
+/// 有机翼、算得出起飞速度的再加 2 字节，带气囊的再加 4 字节。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct TelemetryView {
     /// 总质量（量化精度 `0.1`）。
@@ -60,6 +60,10 @@ pub struct TelemetryView {
     pub total_buoyancy: f32,
     /// 离地要多快（格/秒，量化精度 `0.01`）；没有机翼时为 `None`。
     pub takeoff: Option<f32>,
+    /// 气囊热度（`0.0..=1.0`，量化精度 `0.0001`）；不带气囊为 0。
+    pub heat: f32,
+    /// 浮力与重力之比（量化精度 `0.001`）；不带气囊为 0。
+    pub buoyant: f32,
 }
 
 impl TelemetryView {
@@ -94,6 +98,8 @@ impl TelemetryView {
             total_thrust: t.total_thrust,
             total_buoyancy: t.total_buoyancy,
             takeoff: s.takeoff,
+            heat: s.heat,
+            buoyant: s.buoyant,
         }
     }
 
@@ -153,8 +159,8 @@ impl TelemetryView {
         Status {
             mass: self.mass,
             center: self.com,
-            heat: 0.0,
-            buoyant: 0.0,
+            heat: self.heat,
+            buoyant: self.buoyant,
             flood: self.flood_pct,
             takeoff: self.takeoff,
             asleep: self.asleep,
