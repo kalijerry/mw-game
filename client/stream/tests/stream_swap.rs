@@ -114,7 +114,10 @@ fn empty_chunks_taken_by_a_batch_still_count_as_drawn() {
         if !fresh.is_empty() {
             break fresh;
         }
-        assert!(start.elapsed() < Duration::from_secs(60), "没等到还没建网格的空区块");
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "没等到还没建网格的空区块"
+        );
     };
     for &pos in &fresh {
         let chunk = s.world().chunk(pos).cloned().expect("刚查到的区块");
