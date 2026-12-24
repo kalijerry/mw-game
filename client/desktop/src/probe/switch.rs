@@ -51,6 +51,7 @@ pub fn set(on: bool, gpu: &Renderer) {
         return;
     }
     ON.store(false, Ordering::Relaxed);
+    super::netsim::disable();
     crate::trace::stop();
     if let Some(dev) = DEV.get() {
         // 放掉就停止监听。

@@ -93,8 +93,14 @@ pub(super) fn list_row(
         ui.painter().rect_filled(check.shrink(3.), 0., c32(INK));
     }
     let dot = Pos2::new(r.left() + 28., r.center().y);
-    ui.painter()
-        .circle_filled(dot, 4., mark_color(m.color, m.death, pal));
+    let fill = mark_color(m.color, m.death, pal);
+    if m.death {
+        super::map_draw::death_marker(ui.painter(), dot, fill);
+    } else if !m.global {
+        super::map_draw::local_marker(ui.painter(), dot, fill);
+    } else {
+        ui.painter().circle_filled(dot, 4., fill);
+    }
     let ink = if m.enabled { INK } else { SUNKEN.light };
     let at = Pos2::new(r.left() + 38., r.center().y);
     text(ui, at, Align2::LEFT_CENTER, &m.name, c32(ink));

@@ -25,6 +25,7 @@ const MESSAGE_MAX: usize = 480;
 pub(in crate::authority) struct WaypointsServer {
     state: WaypointsSnapshot,
     rev: u64,
+    keep_death_history: BTreeMap<u64, bool>,
 }
 
 /// 装配路标宿主。路标随地图一起是底座功能，和旧单机一样不看世界选了哪些玩法包
@@ -34,7 +35,11 @@ pub(in crate::authority) fn open(store: &mut dyn StateStore) -> Result<Option<Wa
     let bytes = store.read_state(STATE_DOMAIN)?;
     let state =
         WaypointsSnapshot::open(bytes.as_deref()).map_err(|e| anyhow!("{STATE_DOMAIN}: {e}"))?;
-    Ok(Some(WaypointsServer { state, rev: 0 }))
+    Ok(Some(WaypointsServer {
+        state,
+        rev: 0,
+        keep_death_history: BTreeMap::new(),
+    }))
 }
 
 /// 玩家的队友（含自己），升序。暂时没有队伍域，只有自己。
@@ -97,7 +102,8 @@ impl WaypointsServer {
         book.save()
     }
 
-    /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满或位置越界等失败不影响死亡本身。
+    /// 玩家死亡：在服务端权威位置记死亡点并把既有死亡点转为普通路标；按本人偏好决定是否保留历史。
+    /// 路标已满或位置越界等失败不影响死亡本身。
     pub(in crate::authority) fn record_death<F: Into<f64>>(
         &mut self,
         player: u64,
@@ -107,11 +113,13 @@ impl WaypointsServer {
         let Some([x, y, z]) = floor_pos(at.map(Into::into)) else {
             return;
         };
-        if self
-            .state
-            .apply(player, &format!("@{dim} death {x} {y} {z}"))
-            .is_ok()
-        {
+        let keep = self
+            .keep_death_history
+            .get(&player)
+            .copied()
+            .unwrap_or(false);
+        let cmd = format!("@{dim} death_hist {x} {y} {z} {}", u8::from(keep));
+        if self.state.apply(player, &cmd).is_ok() {
             self.rev += 1;
         }
     }
@@ -217,6 +225,16 @@ impl WaypointsServer {
                     .map(|(p, e)| format!("player {p} {}", row(e.wp.id, e.wp, e.meta.enabled)))
                     .collect();
                 Ok((fit(lines), false))
+            }
+            ["death_history", on] => {
+                anyhow::ensure!(!dim_prefixed, "death_history is per player");
+                let keep = match *on {
+                    "0" => false,
+                    "1" => true,
+                    _ => anyhow::bail!("death_history expects 0 or 1"),
+                };
+                self.keep_death_history.insert(player, keep);
+                Ok(("ok".to_owned(), false))
             }
             [op, rest @ ..] => pass(self, format!("@{target_dim} {op} {}", rest.join(" "))),
             [] => Err(anyhow!("empty waypoint command")),

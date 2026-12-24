@@ -28,6 +28,10 @@ impl WaypointsSnapshot {
                 let on = flag(value)?;
                 self.edit(player, id, |m| m.enabled = on)
             }
+            "global_name" => {
+                let global = flag(value)?;
+                self.edit(player, id, |m| m.global = global)
+            }
             _ => {
                 let new = clean(new).ok_or("路标名称不能为空")?;
                 if self.find(player, dim, &new).is_some_and(|e| e.wp.id != id) {

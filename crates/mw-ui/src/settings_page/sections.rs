@@ -141,6 +141,7 @@ pub(super) fn describe_entry(
             let key = match *f {
                 Field::ReducedMotion => "settings.desc.reduced_motion",
                 Field::PrivacyMode => "settings.desc.privacy_mode",
+                Field::KeepDeathHistory => "settings.desc.keep_death_history",
                 Field::RenderDistance
                 | Field::DetailDistance
                 | Field::SimulationDistance

@@ -104,6 +104,7 @@ impl Play {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
                 overlay.draw(c, &hud);
+                crate::probe::draw_netsim_badge(c);
                 paused_card.then(|| overlay.draw_web_pairing_card(c, look));
                 dock_act.set(command::panel::draw_opt(c, look, dock.as_ref()));
                 touch.inspect(|t| t.draw(c, look));

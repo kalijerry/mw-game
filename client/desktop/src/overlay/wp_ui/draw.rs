@@ -83,6 +83,13 @@ impl Overlay {
                                     if ui.button(tr("desk.wp.new_btn")).clicked() {
                                         acts.push(WpAct::OpenCreate);
                                     }
+                                    let mut keep_hist = self.keep_death_history;
+                                    if ui
+                                        .checkbox(&mut keep_hist, tr("desk.wp.keep_death_history"))
+                                        .changed()
+                                    {
+                                        self.wp_ui.death_history_toggle.set(true);
+                                    }
                                 },
                             );
                         });
@@ -200,6 +207,12 @@ fn draw_batch_bar(ui: &mut egui::Ui, st: &mut WpView, pal: &HudPalette, acts: &m
         }
         if ui.button(tr("desk.wp.batch_hide")).clicked() {
             acts.push(WpAct::BatchEnable(picked.clone(), false));
+        }
+        if ui.button(tr("desk.wp.batch_global")).clicked() {
+            acts.push(WpAct::BatchGlobal(picked.clone(), true));
+        }
+        if ui.button(tr("desk.wp.batch_local")).clicked() {
+            acts.push(WpAct::BatchGlobal(picked.clone(), false));
         }
         if ui.button(tr("desk.wp.batch_color")).clicked() {
             st.batch_color_open = !st.batch_color_open;

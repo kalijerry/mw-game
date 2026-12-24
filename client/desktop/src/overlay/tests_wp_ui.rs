@@ -72,6 +72,7 @@ fn create_batch_edit_cross_dim_and_draw_work_end_to_end() {
         dim: main.clone(),
         color: 3,
         enabled: false,
+        global: true,
         error: None,
     }));
     o.apply_wp_ui(SCREEN, &info);
@@ -145,4 +146,114 @@ fn create_batch_edit_cross_dim_and_draw_work_end_to_end() {
         .push(WpAct::Delete(vec![("base-nether".into(), "要塞".into())]));
     o.apply_wp_ui(SCREEN, &info);
     assert_eq!(o.waypoints.all_marks().len(), 1);
+}
+
+#[test]
+fn local_and_global_scope_culling_and_batch_toggle_work() {
+    let mut o = Overlay::new(None);
+    let info = hud_for(glam::DVec3::new(0.0, 64.0, 0.0), None, None);
+    let main = o.waypoints.dim().to_owned();
+    // 设置视距为 4 区块（64 格）。
+    o.apply_settings(&mw_ui::Settings {
+        render_distance: 4,
+        ..mw_ui::Settings::default()
+    });
+    assert_eq!(o.render_distance_chunks, 4);
+
+    // 100 格外的局部路标应被裁剪，全局路标始终可见。
+    o.waypoints.add("远局部", [100, 64, 0]).unwrap();
+    o.waypoints.add("近局部", [30, 64, 0]).unwrap();
+    o.waypoints.add("远全局", [500, 64, 0]).unwrap();
+    o.wp_ui.acts.borrow_mut().push(WpAct::BatchGlobal(
+        vec![
+            (main.clone(), "远局部".into()),
+            (main.clone(), "近局部".into()),
+        ],
+        false,
+    ));
+    o.apply_wp_ui(SCREEN, &info);
+
+    let marks = o.waypoints.marks();
+    let by_name = |n: &str| marks.iter().find(|m| m.name == n).unwrap();
+    assert!(!o.in_scope_range(by_name("远局部"), (0.0, 0.0)));
+    assert!(o.in_scope_range(by_name("近局部"), (0.0, 0.0)));
+    assert!(o.in_scope_range(by_name("远全局"), (0.0, 0.0)));
+
+    // 切回全局后立即重新可见。
+    o.wp_ui.acts.borrow_mut().push(WpAct::ToggleGlobal {
+        dim: main,
+        name: "远局部".into(),
+        global: true,
+    });
+    o.apply_wp_ui(SCREEN, &info);
+    let marks = o.waypoints.marks();
+    assert!(o.in_scope_range(
+        marks.iter().find(|m| m.name == "远局部").unwrap(),
+        (0.0, 0.0)
+    ));
+
+    // 死亡历史开关请求只消费一次。
+    o.wp_ui.death_history_toggle.set(true);
+    assert!(o.take_death_history_toggle());
+    assert!(!o.take_death_history_toggle());
+}
+
+#[test]
+fn death_style_and_history_setting_convert_old_deaths_to_normal_marks() {
+    use mw_play::{DamageSource, Death};
+    let mut o = Overlay::new(None);
+    o.apply_settings(&mw_ui::Settings {
+        keep_death_history: true,
+        ..mw_ui::Settings::default()
+    });
+    assert!(o.keep_death_history);
+    for i in 0..4 {
+        o.on_death(&Death {
+            at: glam::DVec3::new(f64::from(i * 10), 64.0, 0.0),
+            source: DamageSource::Fall,
+            relic: None,
+        });
+    }
+    let marks = o.waypoints.marks();
+    assert_eq!(marks.len(), 4);
+    assert!(marks[..3].iter().all(|m| !m.death));
+    assert!(marks[3].death && marks[3].global);
+
+    // 死亡点与普通路标在地图上均能无头绘制（含专用死亡标记）。
+    let ctx = egui::Context::default();
+    o.map.open_at_player();
+    assert!(frame(&o, &ctx) > 0);
+}
+
+#[test]
+fn remote_mode_syncs_death_history_and_skips_local_death_mutation() {
+    use mw_mod_waypoints::WaypointsSnapshot;
+    use mw_play::{DamageSource, Death};
+
+    let mut o = Overlay::new(None);
+    let snap = WaypointsSnapshot::default().save();
+    o.adopt_points(&snap);
+    assert!(o.waypoints.is_remote());
+
+    // 首次同步与切换开关都会排队指令，未变化时不重复发送。
+    o.waypoints.queue_death_history(false);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 0"]);
+    o.waypoints.queue_death_history(false);
+    assert!(o.waypoints.take_outbox().is_empty());
+    o.waypoints.queue_death_history(true);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
+
+    // 重连重置后再次同步。
+    o.waypoints.reset_death_history_sync();
+    o.waypoints.queue_death_history(true);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
+
+    // 远端模式下客户端死亡不直接改写本地路标快照，等待服务端下发权威快照。
+    o.on_death(&Death {
+        at: glam::DVec3::new(10.0, 64.0, 20.0),
+        source: DamageSource::Fall,
+        relic: None,
+    });
+    assert!(o.waypoints.marks().is_empty());
+    assert!(o.death_cause.is_some());
 }

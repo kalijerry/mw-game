@@ -50,6 +50,8 @@ impl Overlay {
         self.info.show = s.map_info;
         self.lights.show = s.light_grid;
         self.privacy = s.privacy_mode;
+        self.keep_death_history = s.keep_death_history;
+        self.render_distance_chunks = s.render_distance;
     }
 
     /// 信息栏现在要写的几行。

@@ -10,19 +10,12 @@ use mw_telemetry::Telemetry;
 use std::path::Path;
 use std::sync::Arc;
 
-/// 组合可选的 `agent.*`、`audio.*`、`oracle.*` 三套独立前缀扩展。
-///
-/// 若三者皆为空，返回 `Ok(None)`（保持纯只读探针边界）；任意前缀重叠或工具越界
-/// 会由 [`CompositeExtension::register`] 显式报错。
-pub fn build_composite(
+fn register_control(
+    composite: &mut CompositeExtension,
     agent: Option<Arc<dyn Extension>>,
     audio: Option<Arc<dyn Extension>>,
     oracle: Option<Arc<dyn Extension>>,
-) -> Result<Option<Arc<dyn Extension>>, String> {
-    if agent.is_none() && audio.is_none() && oracle.is_none() {
-        return Ok(None);
-    }
-    let mut composite = CompositeExtension::new();
+) -> Result<(), String> {
     if let Some(ext) = agent {
         composite.register(CMD_PREFIX_AGENT, ext)?;
     }
@@ -32,23 +25,49 @@ pub fn build_composite(
     if let Some(ext) = oracle {
         composite.register(CMD_PREFIX_ORACLE, ext)?;
     }
+    Ok(())
+}
+
+/// 组合可选的 `agent.*`、`audio.*`、`oracle.*` 三套独立前缀扩展。
+///
+/// 若三者皆为空，返回 `Ok(None)`（保持纯只读探针边界）；任意前缀重叠或工具越界
+/// 会由 [`CompositeExtension::register`] 显式报错。
+#[cfg(test)]
+pub fn build_composite(
+    agent: Option<Arc<dyn Extension>>,
+    audio: Option<Arc<dyn Extension>>,
+    oracle: Option<Arc<dyn Extension>>,
+) -> Result<Option<Arc<dyn Extension>>, String> {
+    if agent.is_none() && audio.is_none() && oracle.is_none() {
+        return Ok(None);
+    }
+    let mut composite = CompositeExtension::new();
+    register_control(&mut composite, agent, audio, oracle)?;
     Ok(Some(Arc::new(composite)))
 }
 
-/// 启动桌面探针并在启用代理模式时挂载三套扩展与写入 `endpoint.json` 的 `profile` 字段。
+/// 启动桌面探针：挂载 `netsim.*` 弱网模拟控制，启用代理模式时另挂载三套扩展与 `profile` 字段。
 pub fn start_probe(hub: Telemetry, port: u16, dir: &Path) -> std::io::Result<Probe> {
     let agent_ext = crate::agent::extension();
     let control = agent_ext.is_some();
-    let (ext, profile) = if control {
+    let mut composite = CompositeExtension::new();
+    composite
+        .register(
+            crate::probe::CMD_PREFIX_NETSIM,
+            crate::probe::netsim_extension(),
+        )
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    let profile = if control {
         let active = crate::agent::profile::active_profile();
         let audio_ext = crate::agent::audio_feed::AudioFeedExt::extension();
         let oracle_ext = crate::agent::oracle::extension();
-        let merged = build_composite(agent_ext, Some(audio_ext), Some(oracle_ext))
+        register_control(&mut composite, agent_ext, Some(audio_ext), Some(oracle_ext))
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
-        (merged, Some(active.as_str()))
+        Some(active.as_str())
     } else {
-        (None, None)
+        None
     };
+    let ext = Some(Arc::new(composite) as Arc<dyn Extension>);
     let probe = Probe::start_with_profile(hub, port, dir, ext, "desktop", control, profile)?;
     if control {
         register_endpoint_token(dir);

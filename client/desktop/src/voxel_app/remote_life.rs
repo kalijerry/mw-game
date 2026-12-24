@@ -37,6 +37,7 @@ impl Play {
                     None,
                     false,
                 );
+                self.overlay.waypoints.reset_death_history_sync();
                 self.sync_cursor();
             }
             SessionState::Reconnecting {

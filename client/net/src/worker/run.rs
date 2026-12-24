@@ -22,6 +22,10 @@ pub(crate) struct Channels {
     pub(crate) spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
     /// 操作追踪记录。
     pub(crate) ops: Arc<mw_optrace::OpLog>,
+    /// 可选的弱网模拟控制句柄。
+    pub(crate) netsim: Option<mw_network::netsim::Control>,
+    /// 当前会话是否已经接入本机弱网模拟转发代理。
+    pub(crate) netsim_routed: Arc<std::sync::atomic::AtomicBool>,
 }
 
 pub(crate) fn run(
@@ -46,6 +50,8 @@ pub(crate) fn run(
         sim_cap,
         spawn_vel,
         ops,
+        netsim,
+        netsim_routed,
     } = channels;
     let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -63,6 +69,9 @@ pub(crate) fn run(
         w.chunk_diag = Arc::clone(&chunk_diag);
         w.spawn_vel = spawn_vel;
         w.ops = ops;
+        w.netsim = netsim;
+        w.netsim_routed = netsim_routed;
+        w.sync_netsim_initial().await;
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.presence.dig = Some(dig_rx);
@@ -78,10 +87,10 @@ pub(crate) fn run(
             flow,
             diag: chunk_diag,
         }));
-        let _vehicles = w.watch_vehicles(vehicle_rx);
-        let _helm = w.send_helm(helm_rx);
-        let _motions = w.watch_motions(motion_rx);
-        let _records = w.watch_op_records();
+        let mut vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+        let mut helm_watch = w.send_helm(helm_rx.clone());
+        let mut motions_watch = w.watch_motions(motion_rx.clone());
+        let mut records_watch = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
         let Some(mut swung) = w.swings.rx.take() else {
@@ -97,6 +106,14 @@ pub(crate) fn run(
                     return;
                 }
             }
+            if w.sync_netsim(true).await {
+                vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+                helm_watch = w.send_helm(helm_rx.clone());
+                motions_watch = w.watch_motions(motion_rx.clone());
+                records_watch = w.watch_op_records();
+            }
+            // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
+            let _ = (&vehicles_watch, &helm_watch, &motions_watch, &records_watch);
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {

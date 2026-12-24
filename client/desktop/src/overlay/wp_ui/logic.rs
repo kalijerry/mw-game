@@ -103,6 +103,7 @@ mod tests {
                 enabled: true,
                 color,
                 death: false,
+                global: true,
             },
         }
     }

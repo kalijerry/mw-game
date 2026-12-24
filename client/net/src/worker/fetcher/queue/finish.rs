@@ -112,6 +112,7 @@ impl Queue {
                 *self = Queue::default();
                 return true;
             }
+            Ask::ReplaceClient(_) => {}
         }
         false
     }

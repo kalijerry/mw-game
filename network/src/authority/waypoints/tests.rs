@@ -136,3 +136,78 @@ fn cross_dimension_commands_accept_slug_and_reject_add_spoofing() {
     w.run((1, MAIN, None), "@base-nether remove 堡垒").unwrap();
     assert!(w.state.entries(1, "base:nether").is_empty());
 }
+
+#[test]
+fn global_scope_commands_round_trip_cross_dimension() {
+    use crate::authority::srv_cmd::ServerCommand;
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether global_name 0 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether global_name 0 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether global_name 0 堡垒")
+        .unwrap();
+    assert!(!w.state.entries(1, "base:nether")[0].meta.global);
+    let book = w.book_of(1, None);
+    let back = WaypointsSnapshot::open(Some(&book)).unwrap();
+    assert!(!back.entries(1, "base-nether")[0].meta.global);
+    w.run((1, MAIN, None), "@base-nether global_name 1 堡垒")
+        .unwrap();
+    assert!(w.state.entries(1, "base:nether")[0].meta.global);
+}
+
+#[test]
+fn death_history_preference_and_adopt_remote_round_trip() {
+    use crate::authority::srv_cmd::ServerCommand;
+    use mw_mod_waypoints::PlayerView;
+
+    let mut w = server();
+    // 默认关闭保留历史：4 次死亡保留 3 条，旧死亡点转为普通路标，最新一条为死亡点。
+    for i in 0..4 {
+        w.record_death(1, MAIN, [i as f32, 64.0, 0.0]);
+    }
+    let book = w.book_of(1, None);
+    let mut view = PlayerView::new(1, "base-overworld", false);
+    view.adopt_remote(&book).unwrap();
+    let marks = view.marks();
+    let summary: Vec<_> = marks.iter().map(|m| (m.name.as_str(), m.death)).collect();
+    assert_eq!(
+        summary,
+        [("死亡点 2", false), ("死亡点 3", false), ("死亡点 4", true)]
+    );
+
+    // 校验命令行解析与隔离性（非法参数/跨维度均拒绝，不影响其他玩家）。
+    assert_eq!(
+        ServerCommand::parse("/waypoint death_history 1").unwrap(),
+        ServerCommand::Waypoint("death_history 1".into())
+    );
+    assert!(w
+        .run((1, MAIN, None), "@base-nether death_history 1")
+        .is_err());
+    assert!(w.run((1, MAIN, None), "death_history 2").is_err());
+    let (_, changed) = w.run((1, MAIN, None), "death_history 1").unwrap();
+    assert!(!changed);
+
+    // 开启保留历史后：旧死亡点全部转为普通路标并保留；玩家 2 仍保持默认裁剪。
+    w.record_death(1, MAIN, [9.0, 64.0, 0.0]);
+    let book = w.book_of(1, None);
+    view.adopt_remote(&book).unwrap();
+    let marks = view.marks();
+    let summary: Vec<_> = marks.iter().map(|m| (m.name.as_str(), m.death)).collect();
+    assert_eq!(
+        summary,
+        [
+            ("死亡点 2", false),
+            ("死亡点 3", false),
+            ("死亡点 4", false),
+            ("死亡点 5", true),
+        ]
+    );
+    for i in 0..4 {
+        w.record_death(2, MAIN, [i as f32, 64.0, 0.0]);
+    }
+    assert_eq!(w.state.entries(2, MAIN).len(), 3);
+}

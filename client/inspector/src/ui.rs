@@ -3,7 +3,8 @@
 use crate::ops_view;
 use crate::state::State;
 use crate::{
-    alerts_view, chunks_view, lanes, live, profile_view, source, states, strip, tables, theme,
+    alerts_view, chunks_view, lanes, live, netsim, profile_view, source, states, strip, tables,
+    theme,
 };
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
@@ -14,8 +15,19 @@ enum Pick {
 }
 
 fn files(ui: &mut Ui, state: &mut State) {
-    if state.live.is_some() && ui.selectable_label(state.watching, "实时").clicked() {
-        state.watching = true;
+    if state.live.is_some() {
+        if ui
+            .selectable_label(state.watching && !state.show_netsim, "实时")
+            .clicked()
+        {
+            state.watching = true;
+            state.show_netsim = false;
+        }
+        if ui.selectable_label(state.show_netsim, "弱网模拟").clicked() {
+            state.watching = false;
+            state.show_netsim = true;
+            state.netsim.refresh();
+        }
     }
     ui.heading("录制");
     if ui.button("从运行中的游戏抓一份").clicked() {
@@ -91,6 +103,10 @@ pub fn show(root: &mut Ui, state: &mut State) {
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    if state.show_netsim {
+        CentralPanel::default().show_inside(root, |ui| netsim::show(ui, state));
+        return;
+    }
     if state.watching {
         CentralPanel::default().show_inside(root, |ui| live::show(ui, state));
         return;
