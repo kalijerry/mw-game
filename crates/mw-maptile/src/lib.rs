@@ -1,3 +1,5 @@
+//! 网页地图用的列数据瓦片。
+//!
 //! Column-data map tiles for the web map.
 //!
 //! A tile is 64 x 64 cells. Every cell is two bytes: a palette index and a

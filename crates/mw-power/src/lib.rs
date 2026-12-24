@@ -1,3 +1,5 @@
+//! 确定性电网：拓扑、分配和结算。
+//!
 //! Deterministic power grid: topology, allocation and settlement layers.
 //!
 //! Power is whole units per second and energy is milliunits, so one millisecond at

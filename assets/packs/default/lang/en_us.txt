@@ -1828,6 +1828,7 @@ play.factory.priority.s2 = Priority controller: level 2 (sources supply second, 
 play.factory.priority.s3 = Priority controller: level 3 (sources supply last, machines background)
 ui.list.title.filter = Filter pipe
 play.factory.block.no_recipe = No recipe: add ingredients or pick one
+play.factory.idle_plain = Idle
 play.factory.block.forge_hatch = Forge hatch: the controller moves the goods; check it for progress
 play.factory.block.tier_low = Machine tier too low
 play.factory.block.missing_input = Missing: {list}

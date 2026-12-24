@@ -1,0 +1,22 @@
+"""代码地图的领域划分。按包名归类：去掉 `mw-`、`mw-mod-` 后先认整名，再认第一段。
+
+新包的名字认不出时，在对应领域里加一个词。
+"""
+
+DOMAINS = {
+    "入口与宿主": "desktop android headless simulator agent autoplay local factory-host pack-host packs runtime actions play local-host",
+    "联机": "net network transport session journal relay relayd portmap wire accounts claims gates optrace net-glue player-db player-store",
+    "世界与生成": "world worldgen coord ruins sites expedition hamlet village oredist survey map maptile terrain environment worldext fluidfield blocks chronicle zone",
+    "存档": "save migrate container settle",
+    "画面": "graphics metal scene stream horizon radiance landmark blastfx space-mesh lab",
+    "界面与输入": "ui uipaint hudlayout keymap chat audio audio-out camera cheats inspector",
+    "玩家、生物与战斗": "player vitals diet combat behavior individual actors creatures armor gear wear enchant voyage waypoints",
+    "物品、建造与内容": "items content sandbox payload construct sculpt casting economy board research drops containers showcase trials wiki structure enclosure",
+    "工业与机器": "factory core machine machine-ui industry plant plant-hall plant-line plant-parts thermal reactor powerplant rack rack-site datacenter launch high-bay highbay seaport sea-lane endgame endgame-grid endgame-site",
+    "电力": "power power-opt gridstore storage",
+    "物流、库网与自动化": "logistics vault vault-host vault-site pathfind signal circuit controller program script filter steward automation command crew bridge",
+    "农牧与魔法": "crops farm husbandry genome culture magic rites",
+    "物理与载具": "physics motion ring space space-fall space-walk space-store vehicle vehicle-plan fleet forge-ring passengers voxel blast",
+    "性能与诊断": "bench telemetry trace trace-model crashdump sampler stack symbols symbolize mcp playtest rehearsal rehearsal-web seed-preview",
+    "网页控制台": "console",
+}
