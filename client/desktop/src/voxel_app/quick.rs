@@ -37,8 +37,15 @@ impl Play {
         self.sync_cursor();
     }
 
+    /// 轮盘和动作搜索按当前场景列内容。
+    fn share_key_scene(&mut self) {
+        let (scene, flying) = self.key_scene();
+        self.vui.ui.ui.set_key_scene(scene, flying);
+    }
+
     pub(super) fn open_wheel(&mut self) {
         if self.may_pop() {
+            self.share_key_scene();
             self.vui.ui.ui.open_wheel();
             self.sync_cursor();
         }
@@ -46,6 +53,7 @@ impl Play {
 
     pub(super) fn open_palette(&mut self) {
         if self.may_pop() {
+            self.share_key_scene();
             self.vui.ui.ui.open_palette();
             self.popped();
         }

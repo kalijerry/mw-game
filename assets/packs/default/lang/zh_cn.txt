@@ -501,6 +501,7 @@ key.scene.water = 水上
 key.scene.air = 空中
 key.scene.console = 指挥台
 key.scene.map = 地图
+key.scene.debug = 调试（按住 F3）
 key.page.title = 按键
 key.page.listen = 按下新键…
 key.page.search = 搜索动作

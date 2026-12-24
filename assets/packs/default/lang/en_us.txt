@@ -501,6 +501,7 @@ key.scene.water = Boat
 key.scene.air = Aircraft
 key.scene.console = Console
 key.scene.map = Map
+key.scene.debug = Debug (hold F3)
 key.page.title = Keybinds
 key.page.listen = Press a key...
 key.page.search = Search actions
