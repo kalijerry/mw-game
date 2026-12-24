@@ -5,7 +5,7 @@ use super::{
     backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
     title::TitleScene, Play,
 };
-use mw_graphics::Renderer;
+use crate::render_host::{open_wgpu, RenderHost};
 use std::{path::PathBuf, sync::Arc};
 use winit::{
     application::ApplicationHandler,
@@ -19,7 +19,7 @@ use winit::{
 pub struct Shell {
     pub window: Arc<Window>,
     pub gui: egui_winit::State,
-    pub gpu: Renderer,
+    pub gpu: Box<dyn RenderHost>,
     pub(super) pacer: Pacer,
     /// 共享音效宿主，让标题、加载、性能页与游玩局共用同一音频会话。
     pub(super) sfx: crate::sfx::Sfx,
@@ -30,7 +30,7 @@ pub struct Shell {
 }
 
 impl Shell {
-    pub(super) fn into_parts(self) -> (Arc<Window>, egui_winit::State, Renderer, Pacer) {
+    pub(super) fn into_parts(self) -> (Arc<Window>, egui_winit::State, Box<dyn RenderHost>, Pacer) {
         (self.window, self.gui, self.gpu, self.pacer)
     }
 
@@ -39,7 +39,7 @@ impl Shell {
     ) -> (
         Arc<Window>,
         egui_winit::State,
-        Renderer,
+        Box<dyn RenderHost>,
         Pacer,
         crate::sfx::Sfx,
     ) {
@@ -60,8 +60,8 @@ impl Shell {
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
         let settings = crate::storage::load_settings().0;
         let method = super::shaders::method(&settings);
-        let gpu = Renderer::window(window.clone(), window.inner_size().into(), compat, method)?;
-        crate::probe::attach_gpu(&gpu);
+        let gpu = open_wgpu(window.clone(), window.inner_size().into(), compat, method)?;
+        crate::probe::attach_gpu(&*gpu);
         let ctx = egui::Context::default();
         let skin = crate::storage::init_gui(&ctx);
         let gui = egui_winit::State::new(

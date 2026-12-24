@@ -21,7 +21,7 @@ impl Play {
             .clock
             .sync_from_environment(&self.game.environment_view());
         self.overlay.clock.freeze(self.game.time_frozen());
-        self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.gpu.set_time_of_day(self.overlay.clock.fraction());
     }
 
     fn drain_remote(&mut self) {

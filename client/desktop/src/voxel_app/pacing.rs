@@ -1,7 +1,7 @@
 //! 体素局里跟出帧有关的设置：帧率上限、垂直同步、视距和线程。
 
 use super::Play;
-use crate::{overlay::HudInfo, voxel_view as view};
+use crate::overlay::HudInfo;
 use mw_stream::{rings_for, StreamConfig};
 
 impl Play {
@@ -53,7 +53,7 @@ impl Play {
             return;
         }
         self.game.set_view_distance(now, detail.min(now));
-        view::fit_fog(&mut self.gpu, now);
+        self.gpu.fit_fog(now);
         if wanted > open && self.host.is_none() {
             let n = open.to_string();
             self.push_notice(mw_ui::i18n::tr_args("desk.net.view_limited", &[("n", &n)]));
@@ -61,9 +61,14 @@ impl Play {
     }
 
     fn active_tier(&mut self) -> mw_graphics::voxel::pack::Tier {
-        self.gpu
-            .voxels()
-            .map_or(mw_graphics::voxel::pack::Tier::Baseline, |(v, _)| v.tier())
+        use crate::render_host::HostShaderTier;
+        match self.gpu.active_tier() {
+            HostShaderTier::Baseline => mw_graphics::voxel::pack::Tier::Baseline,
+            HostShaderTier::Low => mw_graphics::voxel::pack::Tier::Low,
+            HostShaderTier::Medium => mw_graphics::voxel::pack::Tier::Medium,
+            HostShaderTier::High => mw_graphics::voxel::pack::Tier::High,
+            HostShaderTier::Top => mw_graphics::voxel::pack::Tier::Top,
+        }
     }
 
     /// 把设置里的垂直同步、光影、视距和音频选项应用到显示与音效后端。
@@ -71,7 +76,7 @@ impl Play {
         self.apply_shaders();
         self.apply_quality();
         let tier = self.active_tier();
-        crate::probe::set(self.vui.ui.ui.settings.dev_tools, &self.gpu);
+        crate::probe::set(self.vui.ui.ui.settings.dev_tools, self.gpu.as_ref());
         let s = &self.vui.ui.ui.settings;
         let (radius, _) = effective_view(tier, s.render_distance, s.detail_distance);
         // 单机的本地宿主跟着设置走。
@@ -103,7 +108,7 @@ impl Play {
         self.game.set_ground_carpet(carpet);
         self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);
-        view::fit_fog(&mut self.gpu, radius);
+        self.gpu.fit_fog(radius);
         self.overlay.sfx.apply_settings(s);
         crate::storage::sync_locale(&s.locale);
         if self.overlay.sfx.current_device() != wanted_device.as_deref() {

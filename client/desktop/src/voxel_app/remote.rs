@@ -10,7 +10,7 @@ pub(crate) use room::DirectTunnel;
 
 use super::{gamepad, pacing, shell::Shell, wire::Wire, Play};
 use crate::overlay::{NetAction, NetHudState, Overlay};
-use crate::{voxel_ui::VoxelUi, voxel_view as view};
+use crate::voxel_ui::VoxelUi;
 use glam::{Vec2, Vec3};
 use mw_net::{negotiate_server_packs, NetSession, RemoteChunkSource, RemoteConfig};
 use mw_play::{pack_config_from_requirements, VoxelGame};
@@ -62,7 +62,7 @@ impl Play {
             overlay.net = Some(NetHudState::connecting());
             let vui = VoxelUi::in_world(&game)?;
             let shaders =
-                super::shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
+                super::shaders::Shaders::start(shell.gpu.as_mut(), &game, tier, settings.shaders)?;
             let session = NetSession::connect_with_source_and_netsim(
                 cfg,
                 game.registry_arc(),
@@ -76,7 +76,7 @@ impl Play {
             Ok(ready) => ready,
             Err(e) => return Err((shell, e)),
         };
-        view::fit_fog(&mut shell.gpu, radius_h);
+        shell.gpu.fit_fog(radius_h);
         let (window, gui, gpu, pacer, _shell_sfx) = shell.into_parts_with_sfx();
         overlay.sfx.apply_settings(&settings);
         let focused = window.has_focus();

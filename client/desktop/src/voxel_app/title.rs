@@ -53,7 +53,7 @@ impl TitleScene {
     }
 
     pub fn new_with_notice(mut shell: Shell, extra: Option<String>) -> Result<Self, String> {
-        super::backdrop::clear_world_residuals(&mut shell.gpu);
+        shell.gpu.clear_world_residuals();
         let (settings, problem) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
@@ -70,7 +70,11 @@ impl TitleScene {
             .with_worlds(worlds)
             .with_available_packs(packs::AVAILABLE)
             .with_trials(super::trial::groups());
-        title.set_build_info(format!("{} · wgpu", crate::build_tag()));
+        title.set_build_info(format!(
+            "{} · {}",
+            crate::build_tag(),
+            shell.gpu.backend_name()
+        ));
         title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
         for msg in extra.into_iter().chain(problem) {
             title.push_toast(msg, NoticeLevel::Error);

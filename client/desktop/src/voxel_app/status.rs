@@ -59,7 +59,7 @@ pub fn hud_info<'a>(
 }
 
 /// 组装 F3 面板的体素渲染统计行。
-pub fn render_stats_line(stats: mw_graphics::VoxelStats) -> String {
+pub fn render_stats_line(stats: crate::render_host::HostVoxelStats) -> String {
     mw_ui::i18n::tr_args(
         "desk.flow.render_line",
         &[

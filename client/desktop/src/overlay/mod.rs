@@ -74,6 +74,7 @@ mod points_io;
 mod remote_done;
 mod remote_words;
 pub(crate) use hud::facing;
+pub(crate) use peek::Peeker;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod sampling;

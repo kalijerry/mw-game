@@ -1,6 +1,7 @@
 //! 每帧检查超分是否生效，提示回退并给 F3 显示实际使用的算法。
 
 use super::{method, Play, UpscaleMethod};
+use crate::render_host::HostUpscaleMethod;
 
 impl Play {
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
@@ -25,7 +26,7 @@ impl Play {
         let used = self.gpu.upscale_method();
         let refused = settings.upscale.temporal() && self.gpu.upscale_refused().is_some();
         let notice = match (requested, used) {
-            (UpscaleMethod::Ai, Some(UpscaleMethod::Own)) if refused => {
+            (UpscaleMethod::Ai, Some(HostUpscaleMethod::Own)) if refused => {
                 Some("desk.upscale.ai_unavailable")
             }
             (UpscaleMethod::XessSr, _) if refused => Some("desk.upscale.xess_unavailable"),
@@ -51,13 +52,15 @@ impl Play {
         let ([w, h], problem) = self.gpu.render_size();
         let u = &self.vui.ui.ui.settings.upscale;
         let state = match self.gpu.upscale_method() {
-            Some(UpscaleMethod::Ai) => "ai",
-            Some(UpscaleMethod::XessSr) => "xess",
-            Some(UpscaleMethod::Own) if u.ai_active() && self.gpu.upscale_refused().is_some() => {
+            Some(HostUpscaleMethod::Ai) => "ai",
+            Some(HostUpscaleMethod::XessSr) => "xess",
+            Some(HostUpscaleMethod::Own)
+                if u.ai_active() && self.gpu.upscale_refused().is_some() =>
+            {
                 "ai_fallback"
             }
-            Some(UpscaleMethod::Own) => "own",
-            Some(UpscaleMethod::General) => "on",
+            Some(HostUpscaleMethod::Own) => "own",
+            Some(HostUpscaleMethod::General) => "on",
             None if problem.is_some() => "failed",
             None if u.temporal() => "waiting",
             None => "off",

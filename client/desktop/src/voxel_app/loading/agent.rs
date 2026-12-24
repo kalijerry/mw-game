@@ -107,7 +107,7 @@ impl LoadingScene {
             fov: 0.,
             far: 0.,
         };
-        self.shell.gpu.time_of_day = 0.255;
+        self.shell.gpu.set_time_of_day(0.255);
         let shot = crate::agent::take_shot_for_draw();
         let pre = shot.as_deref().map(crate::agent::stamp_shot);
         let draw_res = self.shell.gpu.draw(&frame, ctx, full, shot.as_deref());

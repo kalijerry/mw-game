@@ -6,9 +6,8 @@ mod sweep;
 
 use super::shaders::report;
 use super::Play;
-use mw_graphics::framegen::{
-    Extrapolator, FrameGenerator, MetalFxInterpolator, Mode, Presented, State,
-};
+use crate::render_host::{HostGenerationMode, HostGenerationState, HostPresented};
+use mw_graphics::framegen::{Extrapolator, FrameGenerator, MetalFxInterpolator};
 use mw_graphics::Renderer;
 use mw_ui::settings::{FrameGenLive, UpscaleMethod};
 use screen::Screen;
@@ -21,13 +20,13 @@ const WINDOW: Duration = Duration::from_millis(500);
 /// 一段时间里的计数差，换算成每秒几帧。
 #[derive(Default)]
 struct Rate {
-    from: Option<(Instant, Presented)>,
+    from: Option<(Instant, HostPresented)>,
     shown: Option<[f32; 2]>,
 }
 
 impl Rate {
     /// 记下当前计数，返回每秒的真实帧和送出帧；还没攒够时间时沿用上一次的。
-    fn sample(&mut self, now: Instant, count: Presented) -> Option<[f32; 2]> {
+    fn sample(&mut self, now: Instant, count: HostPresented) -> Option<[f32; 2]> {
         match self.from {
             // 计数变小说明重新装过。
             Some((at, was)) if count.real >= was.real => {
@@ -95,7 +94,11 @@ impl Play {
 
     /// 装上或撤掉插帧。
     pub(super) fn apply_generation(&mut self) {
-        if let Err(why) = apply(self.wants_generation(), &mut self.gpu) {
+        let wants = self.wants_generation();
+        let Some(gpu) = self.gpu.as_wgpu_mut() else {
+            return;
+        };
+        if let Err(why) = apply(wants, gpu) {
             self.stop_generating(&why);
         }
     }
@@ -124,8 +127,8 @@ impl Play {
         let limit = self.generation.hz.filter(|_| vsync);
         self.gpu.set_generation_limit(limit);
         self.gpu.set_generation_mode(match lock {
-            Some(_) => Mode::Always,
-            None => Mode::Auto,
+            Some(_) => HostGenerationMode::Always,
+            None => HostGenerationMode::Auto,
         });
         self.show_live(self.judge(user));
         lock.unwrap_or(user)
@@ -134,13 +137,13 @@ impl Play {
     fn judge(&self, user: u32) -> Option<FrameGenLive> {
         let hz = self.generation.hz.unwrap_or(0);
         Some(match self.gpu.generation_state()? {
-            State::Running => FrameGenLive::Sending { real: 0, sent: 0 },
-            State::Full => FrameGenLive::CaughtUp(hz.min(u32::from(u16::MAX)) as u16),
-            State::Slow if (1..56).contains(&user) => FrameGenLive::Capped,
-            State::Slow => FrameGenLive::Slow,
-            State::Struggling => FrameGenLive::Struggling,
-            State::NoMotion => FrameGenLive::NoMotion,
-            State::Starting | State::Paused => FrameGenLive::Starting,
+            HostGenerationState::Running => FrameGenLive::Sending { real: 0, sent: 0 },
+            HostGenerationState::Full => FrameGenLive::CaughtUp(hz.min(u32::from(u16::MAX)) as u16),
+            HostGenerationState::Slow if (1..56).contains(&user) => FrameGenLive::Capped,
+            HostGenerationState::Slow => FrameGenLive::Slow,
+            HostGenerationState::Struggling => FrameGenLive::Struggling,
+            HostGenerationState::NoMotion => FrameGenLive::NoMotion,
+            HostGenerationState::Starting | HostGenerationState::Paused => FrameGenLive::Starting,
         })
     }
 
@@ -246,7 +249,7 @@ mod tests {
     fn rates_come_from_the_difference_and_restart_with_the_counter() {
         let start = Instant::now();
         let at = |ms| start + Duration::from_millis(ms);
-        let count = |real, generated| Presented { real, generated };
+        let count = |real, generated| HostPresented { real, generated };
         let mut r = Rate::default();
         assert_eq!(r.sample(at(0), count(100, 40)), None);
         assert_eq!(r.sample(at(100), count(106, 46)), None);

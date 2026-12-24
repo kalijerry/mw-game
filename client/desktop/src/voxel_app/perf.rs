@@ -34,7 +34,7 @@ pub struct PerfScene {
 
 impl PerfScene {
     pub fn new(mut shell: Shell, compat: bool) -> Self {
-        super::backdrop::clear_world_residuals(&mut shell.gpu);
+        shell.gpu.clear_world_residuals();
         let (settings, _) = storage::load_settings();
         storage::apply_locale(&settings.locale);
         shell.sfx.apply_settings(&settings);
@@ -198,7 +198,7 @@ impl PerfScene {
             fov: 0.,
             far: 0.,
         };
-        self.shell.gpu.time_of_day = 0.45;
+        self.shell.gpu.set_time_of_day(0.45);
         let shot = crate::agent::take_shot_for_draw();
         let pre = shot.as_deref().map(crate::agent::stamp_shot);
         let draw_res = self.shell.gpu.draw(&frame, &ctx, full, shot.as_deref());

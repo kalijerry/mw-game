@@ -178,7 +178,7 @@ impl super::TitleScene {
         let moving;
         let frame = match bg_mode {
             TitleBackgroundMode::WorldBackdrop(backdrop) => {
-                self.shell.gpu.time_of_day = 0.3 + seconds / DAY_SECONDS;
+                self.shell.gpu.set_time_of_day(0.3 + seconds / DAY_SECONDS);
                 mw_scene::scene::Frame {
                     eye: backdrop.eye,
                     forward: backdrop.forward_at(seconds),
@@ -193,7 +193,9 @@ impl super::TitleScene {
                 }
             }
             TitleBackgroundMode::LiveCruise3D => {
-                self.shell.gpu.time_of_day = CRUISE_TIME_OF_DAY + (seconds * 0.02).sin() * 0.015;
+                self.shell
+                    .gpu
+                    .set_time_of_day(CRUISE_TIME_OF_DAY + (seconds * 0.02).sin() * 0.015);
                 let (eye, forward) = self.cruise.camera_at(seconds);
                 moving = self.cruise.moving_at(seconds);
                 mw_scene::scene::Frame {
@@ -210,7 +212,7 @@ impl super::TitleScene {
                 }
             }
             TitleBackgroundMode::StaticFallback => {
-                self.shell.gpu.time_of_day = CRUISE_TIME_OF_DAY;
+                self.shell.gpu.set_time_of_day(CRUISE_TIME_OF_DAY);
                 mw_scene::scene::Frame {
                     eye: super::super::backdrop::DEFAULT_EYE,
                     forward: Vec3::new(0., super::super::backdrop::DEFAULT_PITCH, 1.),
