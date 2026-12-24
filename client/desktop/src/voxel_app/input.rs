@@ -50,7 +50,14 @@ impl Play {
         down: bool,
     ) {
         self.pad.notify_keyboard_mouse();
-        crate::probe::bundle_key(&format!("{raw:?}"), down, repeat);
+        let typing = self.overlay.chat.is_open()
+            || self.vui.ui.typing()
+            || self.overlay.map_menu_typing()
+            || self.overlay.wp_ui_typing()
+            || self.vui.ui.ui.keys_typing();
+        if !typing {
+            crate::probe::bundle_key(&format!("{raw:?}"), down, repeat);
+        }
         self.input.track(raw, down);
         if self.command_key(raw, down, repeat) {
             return;

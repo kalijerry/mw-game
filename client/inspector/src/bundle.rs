@@ -85,6 +85,26 @@ impl BundleData {
     }
 }
 
+/// 让运行中的游戏把最近 60 秒打包成 `.mwbundle` 并打开。
+pub fn grab(state: &mut crate::state::State) -> Result<(), String> {
+    let path = crate::source::grab_bundle(state.bundle_include_save, state.bundle_include_mem)?;
+    state.files = crate::source::recent();
+    state.open(&path)
+}
+
+/// 从当前打开的快照包切换到完整时间线泳道视图。
+pub fn open_timeline(state: &mut crate::state::State) {
+    let Some(bundle) = state.bundle.take() else {
+        return;
+    };
+    if let Some(time) = bundle.timeline {
+        let title = format!("{}（时间线）", state.title);
+        state.show_timeline(title, time);
+    } else {
+        state.bundle = Some(bundle);
+    }
+}
+
 /// 生成供 `--text` 和“复制给 AI”使用的 `mw-diag/1` 文本。
 pub fn text(bundle: &SnapshotBundle, filters: &[String]) -> Result<String, String> {
     let mut query = Query::default();

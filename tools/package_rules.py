@@ -68,6 +68,7 @@ APPS = {
         "mw-scene",
         "mw-stream",
         "mw-telemetry",
+        "mw-trace-model",
         "mw-trials",
         "mw-ui",
         "mw-uipaint",

@@ -103,6 +103,7 @@ impl Play {
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
                     names.retain(|n| !n.is_empty());
+                    crate::probe::bundle_players(&names);
                     self.overlay.chat.names.players = names;
                 }
                 SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),

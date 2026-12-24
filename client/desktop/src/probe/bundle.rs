@@ -14,16 +14,49 @@ use mw_net::optrace::text::Redactor;
 use mw_telemetry::control::Extension;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// 现场打包探针命令前缀。
 pub const CMD_PREFIX_BUNDLE: &str = "bundle.";
 
 static RINGS: OnceLock<InputNetRings> = OnceLock::new();
+static PLAYERS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+static SAVE_SEQ: AtomicU64 = AtomicU64::new(1);
 
 fn rings() -> &'static InputNetRings {
     RINGS.get_or_init(InputNetRings::default)
+}
+
+/// 登记当前会话里出现过的玩家名，打包时交给 `Redactor` 脱敏为 `p1`/`p2`。
+pub(crate) fn note_players(names: &[String]) {
+    if super::get().is_none() {
+        return;
+    }
+    let store = PLAYERS.get_or_init(Mutex::default);
+    if let Ok(mut list) = store.lock() {
+        for name in names {
+            if !name.is_empty() && !list.iter().any(|p| p == name) {
+                if list.len() >= 128 {
+                    list.remove(0);
+                }
+                list.push(name.clone());
+            }
+        }
+    }
+}
+
+fn known_players() -> Vec<String> {
+    PLAYERS
+        .get()
+        .and_then(|m| m.lock().ok())
+        .map_or_else(Vec::new, |l| l.clone())
+}
+
+fn clean(redactor: &Redactor, text: &str) -> String {
+    let first = mw_telemetry::crash::redact_user_paths(text);
+    sanitize_text(redactor, &first)
 }
 
 fn now_us() -> u64 {
@@ -49,23 +82,23 @@ pub(crate) fn record_msg_header(dir: MsgDir, kind: &str, bytes: u32, ok: bool) {
 fn safe_settings() -> Vec<(String, String)> {
     let s = crate::storage::load_settings().0;
     vec![
-        ("locale".into(), s.locale),
-        ("render_distance".into(), s.render_distance.to_string()),
-        ("detail_distance".into(), s.detail_distance.to_string()),
-        (
-            "simulation_distance".into(),
-            s.simulation_distance.to_string(),
-        ),
-        ("fov".into(), format!("{:.1}", s.fov)),
-        ("gui_scale".into(), format!("{:.2}", s.gui_scale)),
-        ("master_volume".into(), format!("{:.2}", s.master_volume)),
-        ("vsync".into(), s.vsync.to_string()),
-        ("shaders".into(), format!("{:?}", s.shaders)),
-        ("block_pack".into(), format!("{:?}", s.block_pack)),
-        ("texture_size".into(), s.texture_size.to_string()),
-        ("bushy_leaves".into(), s.bushy_leaves.to_string()),
-        ("dev_tools".into(), s.dev_tools.to_string()),
+        ("locale", s.locale),
+        ("render_distance", s.render_distance.to_string()),
+        ("detail_distance", s.detail_distance.to_string()),
+        ("simulation_distance", s.simulation_distance.to_string()),
+        ("fov", format!("{:.1}", s.fov)),
+        ("gui_scale", format!("{:.2}", s.gui_scale)),
+        ("master_volume", format!("{:.2}", s.master_volume)),
+        ("vsync", s.vsync.to_string()),
+        ("shaders", format!("{:?}", s.shaders)),
+        ("block_pack", format!("{:?}", s.block_pack)),
+        ("texture_size", s.texture_size.to_string()),
+        ("bushy_leaves", s.bushy_leaves.to_string()),
+        ("dev_tools", s.dev_tools.to_string()),
     ]
+    .into_iter()
+    .map(|(k, v)| (k.into(), v))
+    .collect()
 }
 
 fn capture_trace_redacted(redactor: &Redactor) -> Vec<u8> {
@@ -75,15 +108,15 @@ fn capture_trace_redacted(redactor: &Redactor) -> Vec<u8> {
     let mut cap = mw_telemetry::trace::capture();
     cap.meta.retain(|(k, _)| !bundle::is_sensitive_key(k));
     for (k, v) in &mut cap.meta {
-        *k = sanitize_text(redactor, k);
-        *v = sanitize_text(redactor, v);
+        *k = clean(redactor, k);
+        *v = clean(redactor, v);
     }
     for s in &mut cap.sites {
-        s.name = sanitize_text(redactor, &s.name);
-        s.file = sanitize_text(redactor, &s.file);
+        s.name = clean(redactor, &s.name);
+        s.file = clean(redactor, &s.file);
     }
     for t in &mut cap.threads {
-        t.name = sanitize_text(redactor, &t.name);
+        t.name = clean(redactor, &t.name);
     }
     cap.encode()
 }
@@ -113,7 +146,7 @@ fn capture_chunks_redacted(redactor: &Redactor) -> Vec<u8> {
     }
     for c in &mut cap.chunks {
         if !c.reason.is_empty() {
-            c.reason = sanitize_text(redactor, &c.reason);
+            c.reason = clean(redactor, &c.reason);
         }
     }
     op_chunks::encode(&cap)
@@ -121,7 +154,7 @@ fn capture_chunks_redacted(redactor: &Redactor) -> Vec<u8> {
 
 /// 构建最近 60 秒的脱敏现场快照包。`include_save` 与 `include_mem` 默认关闭。
 pub(crate) fn build_bundle(include_save: bool, include_mem: bool) -> SnapshotBundle {
-    let redactor = Redactor::local(Vec::new());
+    let redactor = Redactor::local(known_players());
     let now_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64);
@@ -174,22 +207,15 @@ pub(crate) fn build_bundle(include_save: bool, include_mem: bool) -> SnapshotBun
     };
 
     let save_slice = include_save.then(|| {
-        json!({
-            "kind": "save_slice_meta",
-            "note": "仅含脱敏元数据标记，不包含世界种子与存档明文"
-        })
-        .to_string()
-        .into_bytes()
+        json!({"kind": "save_slice_meta", "note": "仅含脱敏元数据标记，不含世界种子与存档明文"})
+            .to_string()
+            .into_bytes()
     });
     let mem_dump = include_mem.then(|| {
         let rss = mw_telemetry::process_memory();
-        json!({
-            "kind": "mem_summary",
-            "process_bytes": rss,
-            "note": "仅含进程内存统计摘要，不含堆明文"
-        })
-        .to_string()
-        .into_bytes()
+        json!({"kind": "mem_summary", "process_bytes": rss, "note": "仅含进程内存统计摘要"})
+            .to_string()
+            .into_bytes()
     });
 
     let mut snap = SnapshotBundle {
@@ -206,6 +232,10 @@ pub(crate) fn build_bundle(include_save: bool, include_mem: bool) -> SnapshotBun
         redacted: false,
     };
     snap.redact(&redactor);
+    for l in &mut snap.logs {
+        l.target = mw_telemetry::crash::redact_user_paths(&l.target);
+        l.message = mw_telemetry::crash::redact_user_paths(&l.message);
+    }
     snap
 }
 
@@ -219,11 +249,13 @@ fn save_bundle_to(dir: &Path, include_save: bool, include_mem: bool) -> Result<P
     let snap = build_bundle(include_save, include_mem);
     let bytes = encode(&snap);
     std::fs::create_dir_all(dir).map_err(|e| format!("建不了目录：{e}"))?;
-    let stamp = SystemTime::now()
+    let stamp_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    let path = dir.join(format!("snapshot-{stamp}.mwbundle"));
-    let part = dir.join("snapshot.part");
+        .map_or(0, |d| d.as_millis() as u64);
+    let pid = std::process::id();
+    let seq = SAVE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = dir.join(format!("snapshot-{stamp_ms}-{pid}-{seq}.mwbundle"));
+    let part = dir.join(format!("snapshot-{pid}-{seq}.part"));
     std::fs::write(&part, &bytes).map_err(|e| format!("写不了快照包：{e}"))?;
     std::fs::rename(&part, &path).map_err(|e| format!("落盘快照包失败：{e}"))?;
     Ok(path)
@@ -233,37 +265,27 @@ struct BundleExt;
 
 impl Extension for BundleExt {
     fn tools(&self) -> Value {
-        json!([
-            {
-                "name": "bundle.save",
-                "title": "打包最近 60 秒现场",
-                "description": "将最近 60 秒时间线、操作、按键、消息头、日志与设置打包为脱敏的 .mwbundle 文件。",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "include_save": {"type": "boolean"},
-                        "include_mem": {"type": "boolean"}
-                    }
-                },
-                "readOnly": true
-            }
-        ])
+        json!([{
+            "name": "bundle.save",
+            "title": "打包最近 60 秒现场",
+            "description": "将最近 60 秒时间线、操作、按键、消息头、日志与设置打包为脱敏的 .mwbundle 文件。",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "include_save": {"type": "boolean"},
+                    "include_mem": {"type": "boolean"}
+                }
+            },
+            "readOnly": false
+        }])
     }
 
     fn handle(&self, req: &Value) -> Option<Value> {
-        let cmd = req.get("cmd").and_then(Value::as_str)?;
-        if cmd != "bundle.save" {
+        if req.get("cmd").and_then(Value::as_str)? != "bundle.save" {
             return None;
         }
-        let include_save = req
-            .get("include_save")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let include_mem = req
-            .get("include_mem")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        match save_bundle(include_save, include_mem) {
+        let flag = |k| req.get(k).and_then(Value::as_bool).unwrap_or(false);
+        match save_bundle(flag("include_save"), flag("include_mem")) {
             Ok(path) => Some(json!({"ok": true, "path": path})),
             Err(e) => Some(json!({"ok": false, "error": e})),
         }

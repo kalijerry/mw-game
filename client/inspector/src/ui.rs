@@ -3,8 +3,8 @@
 use crate::ops_view;
 use crate::state::State;
 use crate::{
-    bundle_view, chunks_view, lanes, live, netsim, profile_view, source, states, strip, tables,
-    theme,
+    alerts_view, bundle, bundle_view, chunks_view, lanes, live, netsim, profile_view, source,
+    states, strip, tables, theme,
 };
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
@@ -40,10 +40,16 @@ fn files(ui: &mut Ui, state: &mut State) {
         state.attempt(State::grab_chunks);
     }
     if ui.button("打包现场 (60s)").clicked() {
-        state.attempt(State::grab_bundle);
+        state.attempt(bundle::grab);
     }
     ui.checkbox(&mut state.bundle_include_save, "含存档切片（可选）");
     ui.checkbox(&mut state.bundle_include_mem, "含内存转储（可选）");
+    if ui.button("抓自动报警").clicked() {
+        state.attempt(State::grab_alerts);
+    }
+    if ui.button("当前录制报警").clicked() {
+        state.open_alerts();
+    }
     if ui.button("刷新列表").clicked() {
         state.files = source::recent();
     }
@@ -110,6 +116,13 @@ pub fn show(root: &mut Ui, state: &mut State) {
         CentralPanel::default().show_inside(root, |ui| live::show(ui, state));
         return;
     }
+    if state.alerts.is_some() {
+        CentralPanel::default().show_inside(root, |ui| {
+            notice(ui, state);
+            alerts_view::show(ui, state);
+        });
+        return;
+    }
     if let Some(sampled) = &mut state.sampled {
         profile_view::show(root, sampled);
         return;
@@ -125,7 +138,7 @@ pub fn show(root: &mut Ui, state: &mut State) {
             open_timeline = std::mem::take(&mut bundle.want_open_timeline);
         });
         if open_timeline {
-            state.open_bundle_timeline();
+            bundle::open_timeline(state);
         }
         return;
     }

@@ -10,7 +10,17 @@ impl Play {
         match key {
             Key::F11 if first => self.toggle_fullscreen(),
             Key::F9 if first => self.open_debugger(),
-            Key::F10 if first => self.pack_snapshot_bundle(),
+            Key::F10 if first => {
+                let typing = self.overlay.chat.is_open()
+                    || self.vui.ui.typing()
+                    || self.overlay.map_menu_typing()
+                    || self.overlay.wp_ui_typing()
+                    || self.vui.ui.ui.keys_typing();
+                if typing {
+                    return false;
+                }
+                self.pack_snapshot_bundle();
+            }
             Key::F11 | Key::F9 | Key::F10 => {}
             _ => return false,
         }

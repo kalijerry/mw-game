@@ -7,11 +7,13 @@
 
 mod codec;
 mod decode;
+mod redact;
 mod ring;
 mod text;
 
 pub use codec::{encode, BundleError, VERSION};
 pub use decode::decode;
+pub use redact::{is_chat_log, is_sensitive_key, sanitize_text};
 pub use ring::InputNetRings;
 pub use text::report;
 
@@ -202,79 +204,4 @@ pub(crate) fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
         end -= 1;
     }
     &s[..end]
-}
-
-/// 判断设置键名是否敏感（种子、令牌、地址、账号、路径、聊天等一律不导出）。
-pub fn is_sensitive_key(key: &str) -> bool {
-    let lower = key.to_ascii_lowercase();
-    [
-        "seed", "token", "ticket", "password", "passwd", "secret", "auth", "cookie", "session",
-        "account", "player", "user", "name", "addr", "host", "ip", "server", "endpoint", "home",
-        "dir", "path", "chat", "email", "key",
-    ]
-    .iter()
-    .any(|word| lower.contains(word))
-}
-
-/// 判断日志是否可能包含聊天内容。
-pub fn is_chat_log(target: &str, message: &str) -> bool {
-    let t = target.to_ascii_lowercase();
-    let m = message.to_ascii_lowercase();
-    t.contains("chat")
-        || t.contains("say")
-        || t.contains("whisper")
-        || m.contains("<chat>")
-        || m.contains("chat:")
-        || m.contains("聊天:")
-        || m.contains("聊天：")
-}
-
-/// 在 [`Redactor::apply`] 基础上，额外掩码 `token=`、`ticket=`、`seed=`、`Bearer ...` 等敏感片段。
-pub fn sanitize_text(redactor: &Redactor, input: &str) -> String {
-    let base = redactor.apply(input);
-    let mut out = Vec::new();
-    let mut hide_next_bearer = false;
-    for tok in base.split_whitespace() {
-        if hide_next_bearer {
-            out.push("<secret>".to_owned());
-            hide_next_bearer = false;
-            continue;
-        }
-        let lower = tok.to_ascii_lowercase();
-        if lower == "bearer" {
-            out.push("bearer".to_owned());
-            hide_next_bearer = true;
-            continue;
-        }
-        if let Some((k, _)) = tok.split_once('=') {
-            let kl = k.to_ascii_lowercase();
-            if [
-                "token", "ticket", "password", "passwd", "secret", "seed", "auth", "cookie", "key",
-            ]
-            .iter()
-            .any(|s| kl == *s || kl.ends_with(&format!("_{s}")) || kl.ends_with(&format!(".{s}")))
-            {
-                out.push(format!("{k}=<secret>"));
-                continue;
-            }
-        }
-        if let Some((k, _)) = tok.split_once(':') {
-            let kl = k.to_ascii_lowercase();
-            if [
-                "token", "ticket", "password", "passwd", "secret", "seed", "auth", "cookie",
-            ]
-            .iter()
-            .any(|s| kl == *s)
-            {
-                out.push(format!("{k}:<secret>"));
-                continue;
-            }
-        }
-        if tok.starts_with("eyJ") && tok.len() >= 20 && tok.contains('.') {
-            out.push("<secret>".to_owned());
-            continue;
-        }
-        out.push(tok.to_owned());
-    }
-    out.join(" ")
 }

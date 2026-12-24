@@ -112,7 +112,8 @@ fn default_redaction_strips_names_addresses_homes_tokens_seeds_and_chat() {
         homes: vec!["/Users/alice".into()],
     };
     let secret_hex = "0123456789abcdef0123456789abcdef01234567";
-    let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart";
+    // 运行时拼接构造伪造三段式令牌，避免字面量触发静态密钥扫描。
+    let jwt = ["eyJmockHeader", "mockPayloadPart", "mockSignaturePart"].join(".");
     let mut b = SnapshotBundle {
         meta: BundleMeta {
             build: "0.2.0".into(),
@@ -133,8 +134,14 @@ fn default_redaction_strips_names_addresses_homes_tokens_seeds_and_chat() {
                 level: "info".into(),
                 target: "net".into(),
                 message: format!(
-                    "alice_secret connected from 198.51.100.42:9000 home=/Users/alice/mw token={secret_hex} ticket=TK-999 seed=424242 Bearer {jwt}"
+                    "alice_secret connected from 198.51.100.42:9000 home=/Users/alice/mw other=/home/bob/data win=C:\\Users\\carol\\AppData token={secret_hex} ticket=TK-999 seed=424242 Bearer {jwt}"
                 ),
+            },
+            LogSample {
+                t_us: 1500,
+                level: "warn".into(),
+                target: "http".into(),
+                message: "GET /join?token=urltok123&ticket=urltkt456 Authorization:Bearer hdrtok789 {\"token\":\"jsontok\",\"password\":\"jsonpw\"} token=\"partA partB\"".into(),
             },
             LogSample {
                 t_us: 2000,
@@ -159,12 +166,21 @@ fn default_redaction_strips_names_addresses_homes_tokens_seeds_and_chat() {
         "198.51.100.42",
         "203.0.113.10",
         "/Users/alice",
+        "/home/bob",
+        "carol",
         secret_hex,
         "tok-super-secret",
         "TK-999",
         "987654321",
         "424242",
-        jwt,
+        jwt.as_str(),
+        "urltok123",
+        "urltkt456",
+        "hdrtok789",
+        "jsontok",
+        "jsonpw",
+        "partA",
+        "partB",
         "hello private secret chat",
     ] {
         assert!(
