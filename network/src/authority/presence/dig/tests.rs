@@ -95,6 +95,7 @@ fn authority_relays_dig_stages_throttles_pushes_and_rejects_bad_targets() -> Res
     assert_eq!(rx.borrow().0, seq0 + 2);
 
     // 过远、空气、未知附着空间均被拒收并立即触发清除推送。
+    let mut t = now + 200;
     for bad in [
         DigMark {
             cell: [500, 1, 0],
@@ -109,18 +110,17 @@ fn authority_relays_dig_stages_throttles_pushes_and_rejects_bad_targets() -> Res
             ..deeper
         },
     ] {
+        st.record_dig(PlayerId(2), Some(Some(deeper)), t);
         let seq_before = rx.borrow().0;
-        st.record_dig(PlayerId(2), Some(Some(deeper)), now + 200);
-        st.record_dig(PlayerId(2), Some(Some(bad)), now + 205);
-        assert!(rx.borrow().0 >= seq_before + 1, "停挖/拒收立即推送");
-        assert!(st.dig_list_at(&a, &seen, now + 205).is_empty());
+        st.record_dig(PlayerId(2), Some(Some(bad)), t + 5);
+        assert!(rx.borrow().0 > seq_before, "停挖/拒收立即推送");
+        assert!(st.dig_list_at(&a, &seen, t + 5).is_empty());
+        t += 100;
     }
 
     // 超时自动失效。
-    st.record_dig(PlayerId(2), Some(Some(deeper)), now + 350);
-    assert_eq!(st.dig_list_at(&a, &seen, now + 350), vec![(2, deeper)]);
-    assert!(st
-        .dig_list_at(&a, &seen, now + 350 + DIG_STALE_MS)
-        .is_empty());
+    st.record_dig(PlayerId(2), Some(Some(deeper)), t);
+    assert_eq!(st.dig_list_at(&a, &seen, t), vec![(2, deeper)]);
+    assert!(st.dig_list_at(&a, &seen, t + DIG_STALE_MS).is_empty());
     Ok(())
 }
