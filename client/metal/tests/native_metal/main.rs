@@ -2,6 +2,7 @@
 #![cfg(target_os = "macos")]
 
 mod baseline;
+mod env_fx;
 mod helpers;
 
 use std::path::Path;

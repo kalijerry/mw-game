@@ -126,6 +126,8 @@ pub struct FrameStats {
     pub upscaled: bool,
     /// 本帧是否生成了 MetalFX 插帧画面。
     pub frame_interpolated: bool,
+    /// 累计方向光阴影贴图重绘次数。
+    pub shadow_redraws: u64,
     /// 本帧提交至完成的 GPU 耗时（仅等待完成时有值，毫秒）。
     pub gpu_ms: Option<f32>,
 }

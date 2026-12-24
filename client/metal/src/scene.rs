@@ -1,12 +1,10 @@
-//! 原生 Metal 场景管线：天空、光照立方体、深度缓冲、运动矢量与全屏解析。
+//! 原生 Metal 场景管线：天空、光照立方体、阴影采样、深度缓冲、运动矢量与全屏解析。
 mod setup;
+mod uniforms;
 
 use std::ptr::NonNull;
 
-use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
 use mw_scene::scene::{Cube, Frame};
-use mw_scene::voxel::sky::DayCycle;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
@@ -19,55 +17,14 @@ use objc2_metal::{
 use crate::device::MetalDevice;
 use crate::origin::RenderOrigin;
 use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, BLIT_WGSL, SCENE_WGSL};
-use crate::targets::CameraStep;
-use crate::types::FogConfig;
 
-pub(crate) use self::setup::build_mrt_pipeline;
 use self::setup::{
-    build_blit_pipeline, build_unit_cube, cube_vertex_descriptor, make_depth_state,
-    make_linear_sampler, CubeInstance,
+    build_blit_pipeline, build_unit_cube, make_depth_state, make_linear_sampler, CubeInstance,
 };
+pub(crate) use self::setup::{build_mrt_pipeline, cube_vertex_descriptor};
+pub(crate) use self::uniforms::{SceneEnv, SceneUniforms};
 
-/// 场景与体素着色器共用的每帧统一缓冲布局。
-#[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
-pub(crate) struct SceneUniforms {
-    pub(crate) view_proj: [f32; 16],
-    pub(crate) unjittered_vp: [f32; 16],
-    pub(crate) prev_unjittered_vp: [f32; 16],
-    pub(crate) inv_vp: [f32; 16],
-    pub(crate) prev_sky_vp: [f32; 16],
-    pub(crate) eye_time: [f32; 4],
-    pub(crate) sun_dir: [f32; 4],
-    pub(crate) sky_zenith: [f32; 4],
-    pub(crate) sky_horizon: [f32; 4],
-    pub(crate) fog_color: [f32; 4],
-    pub(crate) fog_params: [f32; 4],
-}
-
-impl SceneUniforms {
-    /// 按相机步进、昼夜时间 `time_of_day` (`0.0..=1.0`, `0.5` 为正午) 与雾效生成统一数据。
-    pub(crate) fn build(step: &CameraStep, seconds: f32, time_of_day: f32, fog: FogConfig) -> Self {
-        let sky = DayCycle::new(time_of_day).state();
-        let sun = Vec3::from(sky.sun_dir).normalize_or_zero();
-        let [fog_start, fog_end, fog_on] = fog.resolve(step.far);
-        Self {
-            view_proj: step.eye_proj_jittered.to_cols_array(),
-            unjittered_vp: step.unjittered_vp.to_cols_array(),
-            prev_unjittered_vp: step.prev_unjittered_vp.to_cols_array(),
-            inv_vp: step.inv_eye_proj.to_cols_array(),
-            prev_sky_vp: step.prev_sky_vp.to_cols_array(),
-            eye_time: [step.eye.x, step.eye.y, step.eye.z, seconds],
-            sun_dir: [sun.x, sun.y, sun.z, sky.daylight],
-            sky_zenith: [sky.zenith[0], sky.zenith[1], sky.zenith[2], 1.0],
-            sky_horizon: [sky.horizon[0], sky.horizon[1], sky.horizon[2], 1.0],
-            fog_color: [sky.fog[0], sky.fog[1], sky.fog[2], sky.dusk],
-            fog_params: [fog_start, fog_end, fog_on, 0.0],
-        }
-    }
-}
-
-type CubeBatch = (usize, Retained<ProtocolObject<dyn MTLBuffer>>);
+pub(crate) type CubeBatch = (usize, Retained<ProtocolObject<dyn MTLBuffer>>);
 
 /// 场景渲染器：持有天空、立方体、深度状态和全屏解析管线。
 pub(crate) struct ScenePass {
@@ -84,11 +41,18 @@ pub(crate) struct ScenePass {
 impl ScenePass {
     /// 编译场景与全屏解析着色器，构建原生 Metal 管线与单位立方体网格。
     pub(crate) fn new(device: &MetalDevice) -> Result<Self, String> {
-        let scene_bindings = [ResourceMapEntry {
-            group: 0,
-            binding: 0,
-            slot: BindingSlot::Buffer(0),
-        }];
+        let scene_bindings = [
+            ResourceMapEntry {
+                group: 0,
+                binding: 0,
+                slot: BindingSlot::Buffer(0),
+            },
+            ResourceMapEntry {
+                group: 0,
+                binding: 1,
+                slot: BindingSlot::Texture(0),
+            },
+        ];
         let scene_lib = compile_library(&device.raw, SCENE_WGSL, &scene_bindings)?;
         let sky_pso = build_mrt_pipeline(device, &scene_lib, "vs_sky", "fs_sky", None)?;
         let cube_vd = cube_vertex_descriptor();
@@ -132,18 +96,33 @@ impl ScenePass {
         &self.depth_write
     }
 
-    /// 收集当前帧全部立方体实例（相对 `origin` 局部空间），返回 `(总立方体数, moving 立方体数)`。
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn encode_scene(
-        &mut self,
+    /// 供阴影通道复用的单位立方体缓冲对 `(vb, ib)`。
+    pub(crate) fn unit_buffers(
+        &self,
+    ) -> (
+        &ProtocolObject<dyn MTLBuffer>,
+        &ProtocolObject<dyn MTLBuffer>,
+    ) {
+        (&self.unit_vb, &self.unit_ib)
+    }
+
+    /// 收集当前帧全部立方体实例（相对 `origin` 局部空间）供阴影与主场景复用。
+    pub(crate) fn prepare_cubes(
+        &self,
         device: &ProtocolObject<dyn MTLDevice>,
-        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
-        uniforms: &SceneUniforms,
         frame: &Frame<'_>,
         origin: RenderOrigin,
+    ) -> Result<Option<CubeBatch>, String> {
+        self.upload_cubes(device, frame, origin)
+    }
+
+    /// 绘制天空背景（先于云层与几何体绘制）。
+    pub(crate) fn encode_sky(
+        &self,
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        uniforms: &SceneUniforms,
         render_size: [u32; 2],
-        wireframe: bool,
-    ) -> Result<(u32, u32), String> {
+    ) {
         encoder.setViewport(MTLViewport {
             originX: 0.0,
             originY: 0.0,
@@ -169,10 +148,22 @@ impl ScenePass {
         unsafe {
             encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
         }
+    }
 
-        let Some((count, ibuf)) = self.upload_cubes(device, frame, origin)? else {
-            return Ok((0, 0));
+    /// 绘制已准备好的立方体实例并绑定方向光阴影贴图，返回 `(总立方体数, moving 立方体数)`。
+    pub(crate) fn encode_cubes(
+        &self,
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        uniforms: &SceneUniforms,
+        shadow_tex: &ProtocolObject<dyn MTLTexture>,
+        cubes: Option<&CubeBatch>,
+        moving_count: usize,
+        wireframe: bool,
+    ) -> (u32, u32) {
+        let Some((count, ibuf)) = cubes else {
+            return (0, 0);
         };
+        let u_bytes = bytemuck::bytes_of(uniforms);
         encoder.setRenderPipelineState(&self.cube_pso);
         encoder.setDepthStencilState(Some(&self.depth_write));
         encoder.setTriangleFillMode(if wireframe {
@@ -180,21 +171,25 @@ impl ScenePass {
         } else {
             MTLTriangleFillMode::Fill
         });
-        // SAFETY: 顶点/每帧独立实例/索引缓冲均归属同一设备且长度匹配，由命令缓冲持有至执行完毕。
+        // SAFETY: 顶点/每帧独立实例/索引缓冲及阴影纹理均归属同一设备且长度匹配。
         unsafe {
+            let ptr = NonNull::new_unchecked(u_bytes.as_ptr() as *mut std::ffi::c_void);
+            encoder.setVertexBytes_length_atIndex(ptr, u_bytes.len(), 0);
+            encoder.setFragmentBytes_length_atIndex(ptr, u_bytes.len(), 0);
+            encoder.setFragmentTexture_atIndex(Some(shadow_tex), 0);
             encoder.setVertexBuffer_offset_atIndex(Some(&self.unit_vb), 0, 1);
-            encoder.setVertexBuffer_offset_atIndex(Some(&ibuf), 0, 2);
+            encoder.setVertexBuffer_offset_atIndex(Some(ibuf), 0, 2);
             encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset_instanceCount(
                 MTLPrimitiveType::Triangle,
                 36,
                 MTLIndexType::UInt32,
                 &self.unit_ib,
                 0,
-                count,
+                *count,
             );
         }
         encoder.setTriangleFillMode(MTLTriangleFillMode::Fill);
-        Ok((count as u32, frame.moving.len() as u32))
+        (*count as u32, moving_count as u32)
     }
 
     /// 把场景或超分结果（`RGBA16Float`）解析写入最终输出目标（`BGRA8Unorm`）。

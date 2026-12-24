@@ -87,6 +87,42 @@ pub(super) fn draw_part(
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct ShadowPush {
+    light_vp: [f32; 16],
+    offset: [f32; 4],
+}
+
+pub(super) fn draw_shadow_part(
+    encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+    part: &GpuPart,
+    light_vp: &[f32; 16],
+    offset: [f32; 3],
+) {
+    let push = ShadowPush {
+        light_vp: *light_vp,
+        offset: [offset[0], offset[1], offset[2], 0.0],
+    };
+    let bytes = bytemuck::bytes_of(&push);
+    // SAFETY: `bytes` 有效（80 字节），缓冲槽 0/1 与 `shadow.wgsl` 匹配。
+    unsafe {
+        encoder.setVertexBytes_length_atIndex(
+            NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void),
+            bytes.len(),
+            0,
+        );
+        encoder.setVertexBuffer_offset_atIndex(Some(&part.vertex_buf), 0, 1);
+        encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
+            MTLPrimitiveType::Triangle,
+            part.index_count,
+            MTLIndexType::UInt32,
+            &part.index_buf,
+            0,
+        );
+    }
+}
+
 pub(super) fn build_translucent_pipeline(
     device: &MetalDevice,
     lib: &CompiledLibrary,
@@ -131,7 +167,7 @@ pub(super) fn make_depth(
         .ok_or_else(|| "创建世界体素 MTLDepthStencilState 失败".to_string())
 }
 
-pub(super) fn world_vertex_descriptor() -> Retained<MTLVertexDescriptor> {
+pub(crate) fn world_vertex_descriptor() -> Retained<MTLVertexDescriptor> {
     let vd = MTLVertexDescriptor::new();
     // SAFETY: 属性索引 0..8 与缓冲槽 1 精确匹配 64 字节 `WorldVoxelVertex`。
     unsafe {
