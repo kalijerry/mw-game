@@ -95,3 +95,43 @@ fn edits_that_never_stop_still_reach_the_screen() {
     settle(&mut s, START, &mut shown);
     assert!(!s.swap_pending());
 }
+
+#[test]
+fn empty_chunks_taken_by_a_batch_still_count_as_drawn() {
+    let mut s = streamer(9, 2, 3, 3);
+    let mut shown = Shown::default();
+    // 刚进世界时，服务端发来的区块盖掉本地刚生成、还没建网格的那份，再整批换上。
+    let start = Instant::now();
+    let fresh = loop {
+        let u = s.update(START);
+        shown.apply(u);
+        let fresh: Vec<_> = s
+            .world()
+            .loaded()
+            .filter(|&c| !s.is_chunk_meshed(c))
+            .filter(|&c| s.world().chunk(c).is_some_and(|c| c.is_empty()))
+            .collect();
+        if !fresh.is_empty() {
+            break fresh;
+        }
+        assert!(start.elapsed() < Duration::from_secs(60), "没等到还没建网格的空区块");
+    };
+    for &pos in &fresh {
+        let chunk = s.world().chunk(pos).cloned().expect("刚查到的区块");
+        s.world_mut().insert_chunk(pos, chunk);
+    }
+    s.swap_together();
+    assert!(s.swap_pending(), "空区块要进这一批");
+    // 整批一换上就查：之后的光照结果可能顺带把它重建一次，掩盖漏记。
+    while s.swap_pending() {
+        shown.apply(s.update(START));
+        assert!(start.elapsed() < Duration::from_secs(60), "一直没换上");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    for &pos in &fresh {
+        assert!(s.is_chunk_meshed(pos), "{pos:?} 一直不算画好");
+    }
+    settle(&mut s, START, &mut shown);
+    // 全画好时返回视距少一圈；有区块不算画好，远景会从它那里起画，盖住真方块。
+    assert_eq!(s.drawn_reach([8.5, 8.5], 3..=6), 32.0);
+}
