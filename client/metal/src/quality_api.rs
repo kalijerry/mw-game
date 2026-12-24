@@ -64,4 +64,14 @@ impl Renderer {
     pub fn remove_frame_generator(&mut self) {
         self.inner.remove_frame_generator();
     }
+
+    /// 开关同步 GPU 时间戳采样（供双后端对照基准测量 `GPUStartTime..GPUEndTime`）。
+    pub fn set_measure_gpu(&mut self, on: bool) {
+        self.inner.set_measure_gpu(on);
+    }
+
+    /// 返回当前 `MTLDevice` 已分配的 GPU 资源字节数（非 macOS 返回 `None`）。
+    pub fn allocated_bytes(&self) -> Option<u64> {
+        self.inner.allocated_bytes()
+    }
 }

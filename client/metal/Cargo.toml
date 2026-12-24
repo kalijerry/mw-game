@@ -51,6 +51,7 @@ objc2-metal = { version = "0.3.2", default-features = false, features = [
     "MTLTexture",
     "MTLTypes",
     "MTLVertexDescriptor",
+    "objc2-core-foundation",
 ] }
 objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
     "std",

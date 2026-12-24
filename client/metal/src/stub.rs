@@ -77,6 +77,10 @@ impl Backend {
         match *self {}
     }
 
+    pub(crate) fn set_measure_gpu(&mut self, _on: bool) {
+        match *self {}
+    }
+
     pub(crate) fn set_wireframe(&mut self, _on: bool) {
         match *self {}
     }
@@ -211,6 +215,10 @@ impl Backend {
     }
 
     pub(crate) fn chunk_count(&self) -> usize {
+        match *self {}
+    }
+
+    pub(crate) fn allocated_bytes(&self) -> Option<u64> {
         match *self {}
     }
 

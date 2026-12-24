@@ -1,6 +1,7 @@
 //! 从 `backend/draw.rs` 拆出的状态查询、归档保存、插帧回读与目标重建逻辑。
 
 use super::*;
+use objc2_metal::MTLDevice;
 
 impl Backend {
     pub(crate) fn report(&self) -> &MetalReport {
@@ -54,6 +55,10 @@ impl Backend {
 
     pub(crate) fn chunk_count(&self) -> usize {
         self.voxels.chunk_count()
+    }
+
+    pub(crate) fn allocated_bytes(&self) -> Option<u64> {
+        Some(self.device.raw.currentAllocatedSize() as u64)
     }
 
     pub(crate) fn save_pipeline_archive(&self, path: &Path) -> Result<(), String> {
