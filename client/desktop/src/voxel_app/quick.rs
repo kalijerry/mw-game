@@ -123,7 +123,11 @@ impl Play {
                     self.press_key(k, None, false, true);
                     self.press_key(k, None, false, false);
                 }
-                None => self.push_notice(tr("key.run.unavailable")),
+                None => {
+                    if !self.run_bound(action) {
+                        self.push_notice(tr("key.run.unavailable"));
+                    }
+                }
             },
         }
     }

@@ -3,6 +3,7 @@
 use super::Play;
 use crate::overlay::Press;
 mod map_click;
+mod scene;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},
@@ -51,7 +52,7 @@ impl Play {
             return;
         }
         let chord = self.input.chord(raw);
-        let window = self.vui.ui.open();
+        let at = self.key_scene();
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
         if self.vui.ui.ui.listening_key() && raw != Key::Escape {
             if let Some(name) = self.input.capture(raw, down).filter(|_| !repeat) {
@@ -62,7 +63,7 @@ impl Play {
         }
         let keys = &self.vui.ui.ui.settings.keys;
         // 全屏切换任何时候都认，聊天框开着也一样。
-        if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
+        if super::binds::translate(keys, raw, &chord, &at) == Some(Key::F11) {
             if down && !repeat {
                 self.toggle_fullscreen();
             }
@@ -79,7 +80,7 @@ impl Play {
         if self.vui.ui.ui.keys_typing() {
             return;
         }
-        if let Some(a) = super::binds::pointer_action(keys, &chord, window) {
+        if let Some(a) = super::binds::pointer_action(keys, &chord, &at) {
             if !repeat {
                 self.pointer_button(a, down);
             }
@@ -88,10 +89,12 @@ impl Play {
         if !repeat && self.extension_key(&chord, down) {
             return;
         }
+        if down && self.bound_key(&chord, &at, repeat) {
+            return;
+        }
         let released = if down { None } else { self.input.release(raw) };
         let keys = &self.vui.ui.ui.settings.keys;
-        let held = released.or_else(|| self.overlay.debug_combo(raw));
-        let Some(k) = held.or_else(|| super::binds::translate(keys, raw, &chord, window)) else {
+        let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, &at)) else {
             return;
         };
         if down {
@@ -124,7 +127,7 @@ impl Play {
             return;
         }
         let name = super::binds::mouse_name(button);
-        let window = self.vui.ui.open();
+        let at = self.key_scene();
         // 设置里等新键时，侧键等界面认不出的鼠标键直接拿来绑。
         let plain = matches!(
             button,
@@ -145,13 +148,15 @@ impl Play {
             self.sync_cursor();
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
-            match keys.action_in(&name, window) {
+            match super::binds::action_for(keys, &name, &at) {
                 Some(
                     a @ (mw_ui::Action::Attack | mw_ui::Action::Use | mw_ui::Action::PickBlock),
                 ) => self.pointer_button(a, down),
-                Some(_) => {
-                    if let Some(k) = super::binds::mapped_key(keys, &name, window) {
+                Some(a) => {
+                    if let Some(k) = super::binds::mapped_key(keys, &name, &at) {
                         self.press_key(k, None, false, down);
+                    } else if down {
+                        self.run_bound(a);
                     }
                 }
                 None => {}

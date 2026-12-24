@@ -2,6 +2,7 @@
 
 use super::Overlay;
 use mw_chat::{ChatKey, Submitted};
+use mw_ui::keybinds::DebugCombo;
 use winit::keyboard::KeyCode as Key;
 
 /// 一次按键的去向。
@@ -97,7 +98,6 @@ impl Overlay {
                         self.map.open = false;
                         self.swallow = true;
                     }
-                    Key::Space => self.map.recenter(),
                     _ => {}
                 }
             }
@@ -106,31 +106,8 @@ impl Overlay {
         if !in_play || repeat {
             return Press::Pass;
         }
-        if self.f3_down {
-            match k {
-                Key::KeyG => self.show_chunks = !self.show_chunks,
-                Key::KeyB => self.show_hitbox = !self.show_hitbox,
-                Key::KeyM => self.show_centers = !self.show_centers,
-                Key::KeyP => self.gpu_export.request(),
-                Key::KeyJ => crate::global_light::flip(),
-                Key::KeyI => self.pin.toggle(),
-                Key::KeyV => self.peek.step(1),
-                Key::KeyC => self.peek.step(-1),
-                Key::KeyL => self.gen_test.next_lock(),
-                Key::KeyK => self.gen_test.flip(),
-                Key::KeyY => self.upscale_next = true,
-                Key::KeyO => self.peek.overdraw(),
-                // 联机进别人的服时时间停不住；本机宿主跟着停。
-                Key::KeyH if self.net.is_none() || self.time_hold.hosted => self.time_hold.toggle(),
-                Key::KeyN if self.net.is_none() || self.time_hold.hosted => self.time_hold.step(),
-                Key::F6 => self.debug_brief = !self.debug_brief,
-                _ => return Press::Pass,
-            }
-            self.f3_combo = true;
-            return Press::Used(None);
-        }
         match k {
-            Key::KeyT | Key::Enter | Key::NumpadEnter => self.chat.open(""),
+            Key::KeyT => self.chat.open(""),
             Key::Slash | Key::NumpadDivide => self.chat.open("/"),
             Key::KeyM => self.map.open_at_player(),
             Key::KeyZ => self.mini.enlarged = true,
@@ -150,26 +127,35 @@ impl Overlay {
         Press::Used(None)
     }
 
-    /// 按着 F3 时的调试组合键按物理键认，不受改键影响；不是组合键返回 `None`。
-    pub(crate) fn debug_combo(&self, k: Key) -> Option<Key> {
-        const COMBOS: [Key; 15] = [
-            Key::KeyG,
-            Key::KeyB,
-            Key::KeyM,
-            Key::KeyP,
-            Key::KeyJ,
-            Key::KeyI,
-            Key::KeyV,
-            Key::KeyC,
-            Key::KeyL,
-            Key::KeyK,
-            Key::KeyY,
-            Key::KeyO,
-            Key::KeyH,
-            Key::KeyN,
-            Key::F6,
-        ];
-        (self.f3_down && COMBOS.contains(&k)).then_some(k)
+    /// F3 是否正按着。
+    pub(crate) fn f3_held(&self) -> bool {
+        self.f3_down
+    }
+
+    /// 执行一个 F3 组合；用过组合后松开 F3 不再开关调试面板。
+    pub(crate) fn debug_combo(&mut self, combo: DebugCombo) {
+        use DebugCombo as D;
+        // 联机进别人的服时时间停不住；本机宿主跟着停。
+        let can_hold = self.net.is_none() || self.time_hold.hosted;
+        match combo {
+            D::ChunkBorders => self.show_chunks = !self.show_chunks,
+            D::Hitbox => self.show_hitbox = !self.show_hitbox,
+            D::Centers => self.show_centers = !self.show_centers,
+            D::GpuExport => self.gpu_export.request(),
+            D::GlobalLight => crate::global_light::flip(),
+            D::Pin => self.pin.toggle(),
+            D::PeekNext => self.peek.step(1),
+            D::PeekPrev => self.peek.step(-1),
+            D::GenLock => self.gen_test.next_lock(),
+            D::GenFlip => self.gen_test.flip(),
+            D::Upscale => self.upscale_next = true,
+            D::Overdraw => self.peek.overdraw(),
+            D::TimeHold if can_hold => self.time_hold.toggle(),
+            D::TimeStep if can_hold => self.time_hold.step(),
+            D::TimeHold | D::TimeStep => return,
+            D::Brief => self.debug_brief = !self.debug_brief,
+        }
+        self.f3_combo = true;
     }
 
     /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表，放大键松开缩回小地图。
