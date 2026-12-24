@@ -1,13 +1,8 @@
-//! 从 `connect_draw` 拆出：`draw_with_motion`。
+//! 从 `connect_draw` 拆出：`draw_with_privacy`。
 
 use super::*;
 
 impl ConnectPage {
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub(in super::super) fn draw_with_motion(&self, out: &mut DrawList, reduced: bool) {
-        self.draw_with_privacy(out, reduced, false);
-    }
-
     pub(in super::super) fn draw_with_privacy(
         &self,
         out: &mut DrawList,
