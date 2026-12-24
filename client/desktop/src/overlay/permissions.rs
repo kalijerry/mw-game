@@ -1,13 +1,8 @@
 //! 能不能用作弊类命令和飞行。
 
-use super::{persist, Overlay};
+use super::Overlay;
 
 impl Overlay {
-    pub(crate) fn set_cheats(&mut self, on: bool) {
-        self.cheats = on;
-        persist::save_cheats(self.world.as_deref(), on);
-    }
-
     /// 当前是否允许作弊类命令和飞行：创造模式，或作弊开关打开。
     pub fn may_cheat(&self, creative: bool) -> bool {
         creative || self.cheats

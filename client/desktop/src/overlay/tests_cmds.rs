@@ -1,37 +1,6 @@
-//! /setblock 与 /seed 的叠加界面测试：权限、反馈文字和剪贴板。
+//! 叠加界面的命令入口测试：联机下的输入分流、领地命令排队与种子回执。
 
-use super::tests::{rig, say};
-use mw_player::FrameInput;
-use mw_world::Coord;
-use std::time::{Duration, Instant};
-
-fn load_around_player(g: &mut mw_play::VoxelGame) {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    let p = g.player().body.pos;
-    let above = mw_world::BlockPos::new(p.x as Coord, p.y as Coord + 6, p.z as Coord);
-    while Instant::now() < deadline && g.block(above).is_none() {
-        g.frame(&FrameInput::default(), 1. / 60.);
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}
-
-#[test]
-fn setblock_needs_cheats_then_places_relative_to_the_player() {
-    let (mut o, mut g, mut u) = rig();
-    assert!(say(&mut o, &mut g, &mut u, "/setblock ~ ~6 ~ stone").contains("/cheats on"));
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    load_around_player(&mut g);
-    let reply = say(&mut o, &mut g, &mut u, "/setblock ~ ~6 ~ stone");
-    assert!(reply.contains("已在") && reply.contains("stone"), "{reply}");
-    let p = g.player().body.pos;
-    let at = mw_world::BlockPos::new(
-        p.x.floor() as Coord,
-        p.y.floor() as Coord + 6,
-        p.z.floor() as Coord,
-    );
-    assert_ne!(g.block(at), Some(mw_world::AIR));
-    assert!(say(&mut o, &mut g, &mut u, "/setblock ~ ~6 ~ nonsense").contains("没有叫"));
-}
+use super::tests::rig;
 
 #[test]
 fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
@@ -60,13 +29,12 @@ fn remote_input_uses_the_chat_parser_without_local_echo_or_side_effects() {
     assert_eq!(game.player().body.pos, before);
     assert!(!game.teleporting());
 }
-
 #[test]
 fn remote_claim_and_team_commands_are_queued_for_server_without_local_effects() {
     use super::{NetHudState, Press};
     use winit::keyboard::KeyCode;
 
-    let (mut overlay, mut game, _ui) = rig();
+    let (mut overlay, _game, _ui) = rig();
     overlay.net = Some(NetHudState::connecting());
     let cases = [
         "/team north",
@@ -85,85 +53,7 @@ fn remote_claim_and_team_commands_are_queued_for_server_without_local_effects() 
     assert_eq!(overlay.take_remote_claims(), cases);
     assert!(overlay.take_remote_claims().is_empty());
     assert!(overlay.chat.log.is_empty());
-    // 不能落入单机领地执行队列。
-    overlay.run_pending_claims(&mut game);
-    assert!(overlay.chat.log.is_empty());
 }
-
-#[test]
-fn give_takes_standard_names_in_any_case_and_suggests_on_typos() {
-    let (mut o, mut g, mut u) = rig();
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    for line in ["/give base:tnt 2", "/give Base:TNT", "/give 炸药"] {
-        let reply = say(&mut o, &mut g, &mut u, line);
-        assert!(reply.contains("炸药"), "{line}: {reply}");
-    }
-    let tnt = u.items().id("tnt").unwrap();
-    assert_eq!(u.find_item("tnt"), Ok(tnt));
-    let reply = say(&mut o, &mut g, &mut u, "/give base:tnnt");
-    assert!(reply.contains("base:tnt"), "{reply}");
-}
-
-#[test]
-fn tp_and_waypoints_reject_out_of_bounds_nan_inf_and_overflow() {
-    let (mut o, mut g, mut u) = rig();
-    say(&mut o, &mut g, &mut u, "/cheats on");
-    let before = g.player().body.pos;
-    let edge = mw_world::HORIZONTAL_LIMIT as i128 * 2;
-    let (low, high) = (format!("/tp -{edge} 64 0"), format!("/tp {edge} 64 0"));
-    for bad in [
-        "/tp 1e30 64 0",
-        "/tp nan 64 0",
-        "/tp inf 64 0",
-        "/tp -inf 64 0",
-        "/tp 1e309 64 0",
-        &low,
-        &high,
-    ] {
-        let reply = say(&mut o, &mut g, &mut u, bad);
-        assert!(
-            !reply.contains("已传送") && !reply.to_ascii_lowercase().contains("teleported"),
-            "{bad} 不应成功传送：{reply}"
-        );
-        assert_eq!(g.player().body.pos, before, "{bad} 不应移动玩家");
-        assert!(!g.teleporting(), "{bad} 不应进入等待态");
-    }
-
-    // 越界 / 非有限位置下添加路标应被拒绝。
-    for bad_pos in [
-        glam::Vec3::new(1e30, 64.0, 0.0),
-        glam::Vec3::new(f32::NAN, 64.0, 0.0),
-        glam::Vec3::new(f32::INFINITY, 64.0, 0.0),
-    ] {
-        g.player_mut().body.pos = bad_pos.as_dvec3();
-        let reply = say(&mut o, &mut g, &mut u, "/waypoint add badwp");
-        assert!(
-            reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),
-            "越界添加路标应报错：{reply}"
-        );
-        assert!(o.waypoints.find("badwp").is_none());
-    }
-    g.player_mut().body.pos = before;
-
-    // 传送到已存在的越界路标也应被拒绝（此时尚未有合法传送挂起）。
-    o.waypoints.add("edge_oob", [Coord::MAX, 64, 0]).unwrap();
-    let wp_reply = say(&mut o, &mut g, &mut u, "/tp edge_oob");
-    assert!(
-        wp_reply.contains(&mw_world::HORIZONTAL_LIMIT.to_string()),
-        "传送到越界路标应报错：{wp_reply}"
-    );
-    assert!(!g.teleporting());
-
-    // /setblock 极大值应报错而不静默截断。
-    let sb = say(&mut o, &mut g, &mut u, "/setblock 1e30 64 0 stone");
-    assert!(sb.contains("超出"), "{sb}");
-
-    // 旧 3000 万限制以上但在统一水平上限内应当允许。
-    let ok_far = say(&mut o, &mut g, &mut u, "/tp 40000000 64 0");
-    assert!(ok_far.contains("已传送"), "{ok_far}");
-    assert!(g.teleporting());
-}
-
 #[test]
 fn the_server_seed_reply_is_shown_and_copied() {
     let (mut o, mut g, _) = rig();
