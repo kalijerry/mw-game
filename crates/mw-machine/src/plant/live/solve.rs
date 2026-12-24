@@ -224,11 +224,10 @@ impl Schedule {
                 p.commits = 0;
                 p.turned = false;
             } else {
-                p.settle(cells);
+                p.settle_mut(cells);
                 p.grants(&granted);
                 if local {
-                    p.commit(cells, now);
-                    p.limits(cells);
+                    p.commit_and_limits(cells, now);
                 }
             }
         };

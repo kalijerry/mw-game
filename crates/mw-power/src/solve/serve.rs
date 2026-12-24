@@ -20,6 +20,15 @@ impl Ports {
         }
     }
 
+    /// Reuses existing capacity for a new batch covering `slots` nodes.
+    pub(crate) fn reset(&mut self, slots: usize) {
+        if self.first.len() < slots {
+            self.first.resize(slots, None);
+        }
+        self.first[..slots].fill(None);
+        self.other.clear();
+    }
+
     /// What `port` on the node numbered `slot` can still take.
     pub(crate) fn left(&mut self, slot: usize, port: Port) -> &mut Power {
         if let Some(first) = self.first.get_mut(slot) {
