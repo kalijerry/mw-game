@@ -27,9 +27,7 @@ pub(super) fn redo_world_parts(st: &mut AuthorityState, parts: Vec<WorldRedo>) -
         let revision = st.in_dim(&p.dim, |st| {
             redo_world(st, &p.domain, p.writer, p.writer_op, &p.payload)
         })??;
-        if revision != p.post_rev {
-            bail!("domain {} redone to revision {revision}", p.name);
-        }
+        check_revision(&p, revision)?;
         return Ok(());
     }
     let dim = parts[0].dim.clone();
@@ -43,13 +41,18 @@ pub(super) fn redo_world_parts(st: &mut AuthorityState, parts: Vec<WorldRedo>) -
             let revision = st.in_dim(&p.dim, |st| {
                 redo_world(st, &p.domain, p.writer, p.writer_op, &p.payload)
             })??;
-            if revision != p.post_rev {
-                bail!("domain {} redone to revision {revision}", p.name);
-            }
+            check_revision(&p, revision)?;
         }
         return Ok(());
     }
     st.in_dim(&dim, |st| redo_group(st, writer, writer_op, &parts))??;
+    Ok(())
+}
+
+fn check_revision(p: &WorldRedo, revision: u64) -> Result<()> {
+    if revision != p.post_rev && super::handoff_replay::revision_is_reproducible(&p.name)? {
+        bail!("domain {} redone to revision {revision}", p.name);
+    }
     Ok(())
 }
 
@@ -154,9 +157,7 @@ fn redo_group(
         .map_err(|e| anyhow!("redo submit_group: {e:?}"))?;
     for ((p, receipt), (cells, bulk, returned)) in parts.iter().zip(receipts).zip(prepared) {
         finish_world_part(st, cells, bulk, returned);
-        if receipt.revision != p.post_rev {
-            bail!("domain {} redone to revision {}", p.name, receipt.revision);
-        }
+        check_revision(p, receipt.revision)?;
     }
     Ok(())
 }

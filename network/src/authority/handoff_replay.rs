@@ -89,6 +89,12 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
     Ok(out)
 }
 
+/// 地形修订随区块装卸增长，装卸不进日志，重开后和记录时对不上，不能拿来核对。
+/// 地形和“已应用到”的序号在同一代里提交，序号之后的记录一定还没进存档。
+pub(super) fn revision_is_reproducible(name: &str) -> Result<bool> {
+    Ok(split_qualified(name)?.0 != super::terrain::TERRAIN_ID)
+}
+
 fn read_all(log: &HandoffLog, after: u64) -> Result<Vec<Record>> {
     log.journal()
         .scan(after)
@@ -109,6 +115,9 @@ fn redo(
             .iter()
             .find(|d| &d.name == name)
             .map_or(*pre, |d| d.post_rev);
+        if !revision_is_reproducible(name)? {
+            continue;
+        }
         super::drop_replay::before(st, rec, name, *pre, clocks)?;
         let now = current_rev(st, rec, name)?;
         if now == *pre && post != *pre {
@@ -122,7 +131,8 @@ fn redo(
     if before != 0 && after != 0 {
         bail!("domains disagree about whether the record is included");
     }
-    if after != 0 || before == 0 {
+    // 没有可核对的域（只改了地形）时按序号算：`applied_upto` 之后的记录不在存档里。
+    if after != 0 {
         return Ok(Status::Included);
     }
     let mut world_parts = Vec::new();
