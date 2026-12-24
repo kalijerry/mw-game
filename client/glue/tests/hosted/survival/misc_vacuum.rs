@@ -1,9 +1,11 @@
-//! 吸物箱经真实右键、丢出和挖掘走服务端。节拍、存档与争抢见服务端 `factory::vacuum_tests`。
+//! 吸物箱经真实右键、名单卡、丢出和挖掘走服务端。节拍、存档与争抢见服务端 `factory::vacuum_tests`。
 use super::misc_blast_kit::put;
 use super::misc_flat::flat;
 use super::misc_window_kit::{stash, stored, take};
 use super::throws::throw;
+use crate::right_click;
 use mw_net_glue::Stepper;
+use mw_play::FROM_HELD;
 use mw_world::BlockPos;
 
 /// 吸物箱的位置：脚边地面上，身侧三格。
@@ -18,8 +20,7 @@ fn place(b: &mut Stepper) -> BlockPos {
 fn toss(b: &mut Stepper, key: &str, count: u32) {
     b.hold(key, count).unwrap();
     b.aim([2.5, 2.5, 0.5]);
-    let slot = b.inv.selected as u8;
-    throw(b, slot, count).unwrap();
+    throw(b, FROM_HELD, count).unwrap();
 }
 
 /// 地上各堆的编号、物品和件数。
@@ -83,4 +84,29 @@ fn a_broken_vacuum_chest_spills_its_contents_and_stops_collecting() {
     assert!(b.chest(at).unwrap().is_none());
     b.beats(20).unwrap();
     assert_eq!(around(b), 7);
+}
+
+/// 空箱时点名单卡得到空名单：什么都不吸；再点一次清掉名单才吸。
+#[test]
+fn an_empty_filter_blocks_absorption_until_it_is_cleared() {
+    let mut w = flat(2026);
+    let b = &mut w.bench;
+    let at = place(b);
+    let click_card = |b: &mut Stepper| {
+        b.hold("filter_card", 1).unwrap();
+        b.aim([0.5, 2.0, 3.5]);
+        right_click(b, at);
+    };
+    click_card(b);
+    toss(b, "stone", 3);
+    b.beats(40).unwrap();
+    assert_eq!(stored(b, at, "stone"), 0);
+    let stone = b.items.id("stone").unwrap().0;
+    let left: Vec<_> = piles(b).iter().map(|p| (p.1, p.2)).collect();
+    assert_eq!(left, [(stone, 3)]);
+    click_card(b);
+    b.beats_until("清掉名单后吸走", 100, |b| {
+        piles(b).is_empty() && stored(b, at, "stone") == 3
+    })
+    .unwrap();
 }

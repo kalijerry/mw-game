@@ -276,7 +276,7 @@ python3 -B tools/check_names.py       # 只查改到的文件，--all 查全仓�
 python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 ```
 
-`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。它先查格式（范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
+`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个）。它先查格式（范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
 
 ## 4. 合并与收尾
 
