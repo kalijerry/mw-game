@@ -48,6 +48,22 @@ fn walking_makes_footsteps_and_damage_makes_hurt() {
 }
 
 #[test]
+fn dying_on_the_server_makes_one_death_cue() {
+    let (mut g, mut sfx, log) = ground();
+    g.apply_remote_status("20 15000\nstandard 20");
+    let out = g.frame(&FrameInput::default(), 1. / 60.);
+    sfx.update(&g, &out, 1. / 60.);
+    g.remote_death(None, mw_play::DamageSource::Command);
+    for _ in 0..30 {
+        let out = g.frame(&FrameInput::default(), 1. / 60.);
+        sfx.update(&g, &out, 1. / 60.);
+    }
+    let deaths = log.borrow();
+    let deaths = deaths.iter().filter(|p| p.sound == Some(Sound::Death));
+    assert_eq!(deaths.count(), 1);
+}
+
+#[test]
 fn standing_still_is_silent() {
     let (mut g, mut sfx, log) = ground();
     for _ in 0..240 {

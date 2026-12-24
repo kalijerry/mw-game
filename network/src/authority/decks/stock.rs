@@ -169,6 +169,7 @@ impl AuthorityState {
             .collect();
         for (key, placed) in doomed {
             self.chests.catch_up_in(key, now_ms);
+            self.drop_off_ring(key, placed.as_ref())?;
             let _ = self.evacuate_space_fall(key, placed);
             self.decks.forget_ring(key);
             self.decks.pending.push(Delta::Remove(key));

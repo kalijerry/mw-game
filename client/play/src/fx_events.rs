@@ -128,6 +128,8 @@ pub(crate) struct FxState {
     pub(crate) last_hurt_from: Option<[f64; 3]>,
     /// 联机首份体征快照是否已同步；未同步前抑制初始低血量误报。
     pub(crate) vitals_synced: bool,
+    /// 联机上一帧的服务端体征是否已倒下，用来认出刚倒下的那一帧。
+    pub(crate) remote_down: bool,
     /// 联机已消费的最新服务端受击序号。
     pub(crate) remote_hurt_seq: u64,
     /// 联机新收到的待发射受击表现 `(扣血量, 可选来源坐标)`。

@@ -1,9 +1,9 @@
 use super::Sfx;
 use mw_audio::{Backend, Play, Sound, SoundTable};
-use mw_play::{DamageSource, VoxelGame};
+use mw_play::VoxelGame;
 use mw_player::FrameInput;
 use mw_stream::StreamConfig;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 use std::{cell::RefCell, rc::Rc};
 
 mod online;
@@ -17,47 +17,8 @@ impl Backend for Log {
     }
 }
 
-fn rig() -> (VoxelGame, Sfx, Rc<RefCell<Vec<Play>>>) {
-    let cfg = StreamConfig {
-        radius_h: 2,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let log = Rc::new(RefCell::new(Vec::new()));
-    let sfx = Sfx::new(SoundTable::default(), Box::new(Log(log.clone())));
-    (VoxelGame::new(7, cfg).unwrap(), sfx, log)
-}
-
-fn settle(g: &mut VoxelGame) {
-    for _ in 0..4000 {
-        g.frame(&FrameInput::default(), 1. / 60.);
-        let p = g.player().body.pos;
-        let below = BlockPos::new(
-            p.x.floor() as Coord,
-            p.y.floor() as Coord - 1,
-            p.z.floor() as Coord,
-        );
-        if g.player().body.on_ground && g.block(below).is_some() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(3));
-    }
-}
-
 fn has(log: &Rc<RefCell<Vec<Play>>>, f: impl Fn(Sound) -> bool) -> bool {
     log.borrow().iter().filter_map(|p| p.sound).any(f)
-}
-
-// 联机帧不发 `FxEvent::Death`，死亡声暂时只能在本机局里验。
-#[test]
-fn lethal_damage_makes_death_cue() {
-    let (mut g, mut sfx, log) = rig();
-    settle(&mut g);
-    g.apply_damage(DamageSource::Command, 999);
-    let out = g.frame(&FrameInput::default(), 1. / 60.);
-    sfx.update(&g, &out, 1. / 60.);
-    assert!(has(&log, |s| s == Sound::Death));
 }
 
 #[test]
