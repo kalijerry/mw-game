@@ -204,9 +204,19 @@ pub struct WeatherView {
     cover: RainCover,
 }
 
+/// 单帧天气过渡后的通用输出快照（供 `wgpu` 与原生 `Metal` 双后端复用）。
+pub(crate) struct WeatherStep {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    pub(crate) now: Weather,
+    pub(crate) sky: SkyState,
+    pub(crate) rain: f32,
+    pub(crate) cloud_clock: f64,
+    pub(crate) fresh: bool,
+}
+
 impl WeatherView {
-    /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
-    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) {
+    /// 推进天气过渡并按需刷新 `RainCover`（不依赖具体图形后端）。
+    pub(crate) fn step(&mut self, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) -> WeatherStep {
         let env = game.environment_view();
         let mut goal = Weather::of(&env);
         // 镜头所在处下雪或什么都不下时，地面不打湿。
@@ -231,11 +241,29 @@ impl WeatherView {
         } else {
             self.cover.clear();
         }
+        let rain = if self.dry { 0. } else { now.rain };
+        WeatherStep {
+            now,
+            sky: SkyState::with_weather(&env, now),
+            rain,
+            cloud_clock: env.sim_ms as f64 / 1000.,
+            fresh,
+        }
+    }
+
+    /// 只读访问当前相机周围的 `RainCover` 高度与雪位图。
+    #[cfg(target_os = "macos")]
+    pub(crate) fn cover(&self) -> &RainCover {
+        &self.cover
+    }
+
+    /// 每帧调用。第一帧直接用当前天气，之后按 `dt` 秒过渡。
+    pub fn update(&mut self, gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3, dt: f32) {
+        let step = self.step(game, eye, dt);
         if let Some((voxels, _)) = gpu.voxels() {
-            voxels.sky_override = Some(SkyState::with_weather(&env, now));
-            voxels.set_cloud_clock(env.sim_ms as f64 / 1000., fresh);
-            let rain = if self.dry { 0. } else { now.rain };
-            voxels.set_rain(rain, &self.cover, eye.y as f32);
+            voxels.sky_override = Some(step.sky);
+            voxels.set_cloud_clock(step.cloud_clock, step.fresh);
+            voxels.set_rain(step.rain, &self.cover, eye.y as f32);
         }
     }
 }

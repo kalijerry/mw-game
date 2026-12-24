@@ -5,11 +5,10 @@
 
 use crate::dimension::DimensionInstance;
 use crate::game::VoxelGame;
-use crate::saving::Saving;
 use mw_save::StateStore;
 use mw_world::{
     BlockPos, ChunkPos, Coord, LoadTicket, LoadTickets, TicketBudget, TicketSource,
-    DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, LOAD_TICKETS_DOMAIN,
+    DEFAULT_TICKET_VERTICAL_RADIUS, LOAD_TICKETS_DOMAIN,
 };
 
 /// 单机默认本地玩家所有者编号。
@@ -31,23 +30,6 @@ impl Default for PlayTickets {
     }
 }
 
-/// 读取当前维度的加载票存档；损坏或未知版本拒绝静默覆盖。
-pub(crate) fn open(saving: Option<&Saving>) -> Result<PlayTickets, String> {
-    let Some(s) = saving else {
-        return Ok(PlayTickets::default());
-    };
-    let raw = s
-        .with_store(|st| st.read_state(LOAD_TICKETS_DOMAIN))
-        .map_err(|e| format!("读取加载票存档失败：{e}"))?;
-    match raw {
-        Some(bytes) => Ok(PlayTickets {
-            inner: LoadTickets::decode(&bytes).map_err(|e| format!("加载票存档无效：{e}"))?,
-            needs_spawn_init: false,
-        }),
-        None => Ok(PlayTickets::default()),
-    }
-}
-
 /// 将当前维度的加载票写入状态域。
 pub(crate) fn save(tickets: &PlayTickets, store: &mut dyn StateStore) -> Result<(), String> {
     store
@@ -56,18 +38,6 @@ pub(crate) fn save(tickets: &PlayTickets, store: &mut dyn StateStore) -> Result<
 }
 
 impl DimensionInstance {
-    /// 仅在新建世界（无既有 `load_tickets` 存档域）时按默认半径初始化出生区票。
-    pub(crate) fn init_spawn_ticket(&mut self, spawn: BlockPos, radius_h: u8) {
-        if !self.tickets.needs_spawn_init {
-            return;
-        }
-        self.tickets.needs_spawn_init = false;
-        let _ =
-            self.tickets
-                .inner
-                .set_spawn(spawn.chunk(), radius_h, DEFAULT_TICKET_VERTICAL_RADIUS);
-    }
-
     /// 把当前维度的加载票区块并集同步到流式加载器与有效强制模拟集合（保留外部叠加项）。
     pub(crate) fn sync_ticket_sets(&mut self) {
         let forced = self.tickets.inner.forced_chunks();
@@ -204,17 +174,5 @@ impl VoxelGame {
     pub(crate) fn sync_load_tickets(&mut self, now_ms: u64) {
         let _ = self.dim.tickets.inner.expire(now_ms);
         self.dim.sync_ticket_sets();
-    }
-
-    /// 当前是否按默认半径初始化出生区加载票（`DEFAULT_SPAWN_LOAD_RADIUS`）。
-    pub(crate) fn apply_default_spawn_ticket(&mut self) {
-        let spawn = BlockPos::new(
-            self.admin.spawn.x.floor() as Coord,
-            self.admin.spawn.y.floor() as Coord,
-            self.admin.spawn.z.floor() as Coord,
-        );
-        self.dim.init_spawn_ticket(spawn, DEFAULT_SPAWN_LOAD_RADIUS);
-        let now = self.dim.simulation.now_ms();
-        self.sync_load_tickets(now);
     }
 }

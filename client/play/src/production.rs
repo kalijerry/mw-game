@@ -1,6 +1,5 @@
 //! 单机世界装配表：底座持有物品、箱子与掉落物，工厂、库网与自定义玩法包按需挂载。
 mod frame;
-mod open;
 
 pub(crate) use frame::Frame;
 

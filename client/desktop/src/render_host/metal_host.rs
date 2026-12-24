@@ -1,12 +1,14 @@
 //! macOS 原生 `Metal` 渲染宿主适配器：将 [`mw_metal::Renderer`] 接入 [`RenderHost`]。
 //!
-//! 仅实现基线契约（标题/加载/性能页、64 位 `Coord` 世界区块、`TileSet` 纹理数组、
-//! 昼夜天空与距离雾、非阻塞截图队列、`GpuInfo` 与耗时统计）；其余高级视觉特效
-//! 按 #4300 契约走 [`RenderHost`] 默认 no-op 降级并延后到子单 D（#4303）。
+//! 除基线契约外已接入方向光阴影贴图、天气过渡与云雨雪、水体反射/折射近似与水下/熔岩浸没后处理
+//! （环境桥接逻辑见 `metal_host_env.rs`）；其余特效按默认 no-op 降级。
 
 pub(super) use super::metal_host_fx::{fit_fog_range, map_gpu_info, merge_textures_delta};
 
-use super::{HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats, RenderHost};
+use super::{
+    metal_host_env as env, HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats,
+    RenderHost,
+};
 use glam::DVec3;
 use mw_metal::{FogConfig, FrameStats, Renderer, TileSet};
 use mw_net::DigMark;
@@ -196,7 +198,7 @@ impl RenderHost for MetalHost {
             draw_calls: drawn,
             arena_pages: self.renderer.tile_count().div_ceil(2048),
             arena_vertices: self.last_stats.voxel_triangles.saturating_mul(3),
-            shadow_redraws: 0,
+            shadow_redraws: self.renderer.shadow_stats().redraws,
         })
     }
 
@@ -219,6 +221,9 @@ impl RenderHost for MetalHost {
 
     fn capabilities(&self) -> HostCapabilities {
         HostCapabilities {
+            weather: true,
+            water_refraction: true,
+            shadows: true,
             first_person_hand: true,
             cracks: true,
             breach_texture: self.renderer.has_breach_texture(),
@@ -230,13 +235,26 @@ impl RenderHost for MetalHost {
     }
 
     fn clear_world_residuals(&mut self) {
+        env::clear_env(&mut self.renderer);
         self.fx_clear_world_residuals();
+    }
+    fn update_weather(
+        &mut self,
+        w: &mut crate::voxel_view::WeatherView,
+        g: &VoxelGame,
+        eye: DVec3,
+        dt: f32,
+    ) {
+        env::update_weather(&mut self.renderer, w, g, eye, dt);
+    }
+    fn set_submerged(&mut self, g: &VoxelGame, eye: DVec3) {
+        env::set_submerged(&mut self.renderer, g, eye);
     }
     fn has_breach_texture(&self) -> bool {
         self.renderer.has_breach_texture()
     }
-    fn upload_world_frame(&mut self, game: &mut VoxelGame, out: &mut FrameOutput) -> bool {
-        self.fx_upload_world_frame(game, out)
+    fn upload_world_frame(&mut self, g: &mut VoxelGame, o: &mut FrameOutput) -> bool {
+        self.fx_upload_world_frame(g, o)
     }
     fn update_particles(
         &mut self,

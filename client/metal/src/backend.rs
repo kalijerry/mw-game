@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use mw_scene::scene::Frame;
+use mw_scene::voxel::sky::SkyState;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue};
 use raw_window_handle::HasWindowHandle;
@@ -20,13 +21,16 @@ use crate::mesh_convert::RawWorldVertex;
 use crate::metalfx::MetalFxEngine;
 use crate::origin::{Coord, RenderOrigin};
 use crate::particles_fx::ParticlesFxPass;
-use crate::scene::{ScenePass, SceneUniforms};
+use crate::scene::{SceneEnv, ScenePass, SceneUniforms};
+use crate::shadow::{ShadowConfig, ShadowPass, ShadowQuality, ShadowStats};
 use crate::shot_queue::{ShotOutcome, ShotQueue};
 use crate::surface::{readback_rgba, write_png, Surface};
 use crate::targets::{CameraHistory, Targets};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 use crate::voxel::VoxelStore;
+use crate::water_fx::{SubmergedState, WaterFxPass};
+use crate::weather::{WeatherPass, WeatherState};
 use crate::world_voxel::WorldVoxelStore;
 
 use self::pass::{compute_render_size, copy_texture, make_scene_pass};
@@ -44,6 +48,9 @@ pub(crate) struct Backend {
     fx: ParticlesFxPass,
     hand: HandPass,
     hand_lamp: [f64; 4],
+    shadow: ShadowPass,
+    weather: WeatherPass,
+    water_fx: WaterFxPass,
     hud: HudPass,
     metalfx: MetalFxEngine,
     history: CameraHistory,
@@ -54,6 +61,7 @@ pub(crate) struct Backend {
     frame_interpolation: bool,
     wireframe: bool,
     time_of_day: f32,
+    sky_override: Option<SkyState>,
     fog: FogConfig,
     last_interpolated: bool,
 }
@@ -86,6 +94,9 @@ impl Backend {
         let cracks = CracksPass::new(&device)?;
         let fx = ParticlesFxPass::new(&device)?;
         let hand = HandPass::new(&device)?;
+        let shadow = ShadowPass::new(&device)?;
+        let weather = WeatherPass::new(&device)?;
+        let water_fx = WaterFxPass::new(&device)?;
         let hud = HudPass::new(&device)?;
         device.persist_archive_if_configured();
         let metalfx = MetalFxEngine::new(output_size, output_size);
@@ -101,6 +112,9 @@ impl Backend {
             fx,
             hand,
             hand_lamp: [0.0; 4],
+            shadow,
+            weather,
+            water_fx,
             hud,
             metalfx,
             history: CameraHistory::default(),
@@ -111,6 +125,7 @@ impl Backend {
             frame_interpolation: false,
             wireframe: false,
             time_of_day: 0.5,
+            sky_override: None,
             fog: FogConfig::default(),
             last_interpolated: false,
         })
@@ -222,5 +237,37 @@ impl Backend {
 
     pub(crate) fn take_shot_outcomes(&mut self) -> Vec<ShotOutcome> {
         self.shots.take_outcomes()
+    }
+
+    pub(crate) fn set_shadow_quality(&mut self, q: ShadowQuality) {
+        self.shadow.set_quality(&self.device.raw, q);
+    }
+
+    pub(crate) fn set_shadow_config(&mut self, config: ShadowConfig) {
+        self.shadow.set_config(&self.device.raw, config);
+    }
+
+    pub(crate) fn shadow_stats(&self) -> ShadowStats {
+        self.shadow.stats()
+    }
+
+    pub(crate) fn set_weather(&mut self, state: WeatherState) {
+        self.weather.set_state(state);
+    }
+
+    pub(crate) fn set_rain_cover(&mut self, heights: &[f32], snow_bits: &[u32]) {
+        self.weather.set_cover(heights, snow_bits);
+    }
+
+    pub(crate) fn set_sky_override(&mut self, sky: Option<SkyState>) {
+        self.sky_override = sky;
+    }
+
+    pub(crate) fn set_submerged(&mut self, state: SubmergedState) {
+        self.water_fx.set_state(state);
+    }
+
+    pub(crate) fn set_clouds_enabled(&mut self, on: bool) {
+        self.weather.set_clouds_enabled(on);
     }
 }

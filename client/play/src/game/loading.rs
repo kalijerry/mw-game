@@ -1,34 +1,8 @@
-//! 世界打开阶段回报、不推进游戏时间的区块预热与可操作就绪判定。
+//! 不推进游戏时间的区块预热与可操作就绪判定。
 
 use super::VoxelGame;
-use crate::pack::PackConfig;
-use mw_scene::voxel::models::Models;
-use mw_stream::{StreamConfig, StreamUpdate};
+use mw_stream::StreamUpdate;
 use mw_world::{fluid, BlockPos, ChunkPos, Coord};
-use std::path::PathBuf;
-
-/// 开局装配期间对外报告的阶段。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OpenStage {
-    /// 校验或准备存档路径与玩法包选择。
-    SavePrepare,
-    /// 解析玩法包并登记方块与材质槽位。
-    PackRegistry,
-    /// 打开或生成世界、维度与玩家状态。
-    WorldLoad,
-}
-
-/// 带阶段回调的开局请求参数。
-pub struct OpenRequest<'a> {
-    pub models: &'a Models,
-    pub save_dir: Option<PathBuf>,
-    pub seed: i64,
-    pub cfg: StreamConfig,
-    pub profile: mw_runtime::profile::WorldProfile,
-    pub packs: Option<(PackConfig, mw_runtime::MissingPackPolicy)>,
-    pub budget: mw_runtime::ThreadBudget,
-    pub preset: Option<&'a str>,
-}
 
 /// 出生点或读档位置周围一圈区块的就绪统计。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,27 +18,6 @@ pub struct LoadingReadiness {
 }
 
 impl VoxelGame {
-    /// 按给定请求打开世界，并在进入各阶段时调用 `on_stage`。
-    pub fn open_with_progress(
-        req: OpenRequest<'_>,
-        mut on_stage: impl FnMut(OpenStage),
-    ) -> Result<Self, String> {
-        let preset = req
-            .preset
-            .unwrap_or(mw_worldgen::versioning::DEFAULT_PRESET);
-        Self::open_configured_with_progress(
-            req.models,
-            req.save_dir,
-            req.seed,
-            req.cfg,
-            req.profile,
-            req.packs,
-            req.budget,
-            preset,
-            &mut on_stage,
-        )
-    }
-
     /// 仅推进区块流一步，不推进角色物理、时钟或工业模拟，避免把加载耗时算作游戏时间。
     pub fn loading_stream_step(&mut self) -> StreamUpdate {
         let camera = self.player.camera();

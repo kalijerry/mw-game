@@ -13,6 +13,7 @@ pub mod cracks;
 #[cfg(target_os = "macos")]
 mod device;
 mod diag;
+mod env_api;
 pub mod hand;
 #[cfg(target_os = "macos")]
 mod hud;
@@ -25,9 +26,12 @@ pub mod particles_fx;
 mod scene;
 #[cfg(target_os = "macos")]
 mod shader;
+pub mod shadow;
 mod shot_queue;
 #[cfg(not(target_os = "macos"))]
 mod stub;
+#[cfg(not(target_os = "macos"))]
+mod stub_fx;
 #[cfg(target_os = "macos")]
 mod surface;
 #[cfg(target_os = "macos")]
@@ -36,6 +40,8 @@ mod tiles;
 mod types;
 #[cfg(target_os = "macos")]
 mod voxel;
+pub mod water_fx;
+pub mod weather;
 mod world_api;
 #[cfg(target_os = "macos")]
 mod world_voxel;
@@ -56,9 +62,12 @@ pub use self::mesh_convert::{
     decode_normal, RawWorldVertex, WorldVoxelVertex,
 };
 pub use self::origin::{Coord, RenderOrigin, CHUNK_EDGE, ORIGIN_KEEP, ORIGIN_UNIT};
+pub use self::shadow::{ShadowConfig, ShadowQuality, ShadowStats};
 pub use self::shot_queue::ShotOutcome;
 pub use self::tiles::{build_mip_chain, downsample_2x2, TileSet};
 pub use self::types::{CompiledMsl, FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
+pub use self::water_fx::SubmergedState;
+pub use self::weather::WeatherState;
 
 /// 将 WGSL 源码通过 `naga` 编译为 MSL 源码（非 macOS 平台返回不支持错误）。
 pub fn compile_wgsl_to_msl(source: &str) -> Result<CompiledMsl, String> {

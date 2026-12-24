@@ -123,6 +123,28 @@ impl Backend {
     pub(crate) fn turned_count(&self) -> usize {
         self.attached.turned_count()
     }
+    pub(crate) fn encode_world_fx(
+        &self,
+        encoder: &objc2::runtime::ProtocolObject<dyn objc2_metal::MTLRenderCommandEncoder>,
+        eye_world: glam::DVec3,
+    ) {
+        self.attached.encode(
+            &self.device.raw,
+            encoder,
+            self.world_voxels.tiles(),
+            self.origin,
+            self.wireframe,
+        );
+        self.cracks.encode(&self.device.raw, encoder, self.origin);
+        self.fx.encode(
+            &self.device.raw,
+            encoder,
+            self.world_voxels.tiles(),
+            self.origin,
+            eye_world,
+        );
+    }
+
     pub(crate) fn clear_world_residuals(&mut self) {
         self.hand.set_hand(&self.device.raw, None);
         self.hand_lamp = [0.0; 4];

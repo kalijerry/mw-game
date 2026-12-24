@@ -27,6 +27,8 @@ pub(super) fn write(meta: &mut WorldMeta, point: Option<DVec3>, bed: Option<Bloc
     }
 }
 
+// 旧桌面体征文件补缺：开档路径已移除，暂留。
+#[allow(dead_code)]
 pub(super) fn read(
     meta: &WorldMeta,
     dir: &Path,

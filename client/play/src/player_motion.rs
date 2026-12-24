@@ -5,7 +5,6 @@
 use glam::{DVec3, Vec3};
 use mw_player::cell_at;
 use mw_player::{Carried, Look};
-use std::collections::BTreeMap;
 
 /// 元数据记录键。
 pub const PLAYER_MOTION_KEY: &str = "player.motion";
@@ -36,6 +35,7 @@ pub struct PlayerMotionSave {
     /// 脚下稳定材质标识（如 `"base:ice"`）。
     pub material: Option<String>,
     /// 本次读取是否来自旧 `records["player"]` 迁移。
+    #[allow(dead_code)]
     pub migrated_from_legacy: bool,
     /// 旧档迁移时无法恢复、已置缺省值的字段名。
     #[allow(dead_code)]
@@ -79,78 +79,9 @@ impl PlayerMotionSave {
         parts.join(" ")
     }
 
-    /// 严格解码 `player.motion`；未知版本、非有限数、缺失必填字段均显式报错。
-    pub fn decode(text: &str) -> Result<Self, String> {
-        let mut kv: BTreeMap<&str, &str> = BTreeMap::new();
-        for token in text.split_whitespace() {
-            let (k, v) = token
-                .split_once('=')
-                .ok_or_else(|| format!("player.motion 字段格式非法：{token}"))?;
-            kv.insert(k, v);
-        }
-        let version: u32 = kv
-            .get("v")
-            .ok_or("player.motion 缺少版本号 v")?
-            .parse()
-            .map_err(|_| "player.motion 版本号非法")?;
-        if version != PLAYER_MOTION_VERSION {
-            return Err(format!("不支持的 player.motion 版本 {version}"));
-        }
-        let dim = (*kv.get("dim").ok_or("player.motion 缺少 dim")?).to_owned();
-        if dim.is_empty() {
-            return Err("player.motion dim 不能为空".into());
-        }
-        let time_ms: u64 = kv
-            .get("t")
-            .ok_or("player.motion 缺少 t")?
-            .parse()
-            .map_err(|_| "player.motion 时间戳非法")?;
-        let pos = parse_vec3(kv.get("pos").ok_or("player.motion 缺少 pos")?, "pos")?;
-        let previous = match kv.get("prev") {
-            Some(s) => parse_vec3(s, "prev")?,
-            None => pos,
-        };
-        let vel = parse_vec3(kv.get("vel").ok_or("player.motion 缺少 vel")?, "vel")?.as_vec3();
-        let [yaw, pitch] = parse_pair(kv.get("look").ok_or("player.motion 缺少 look")?, "look")?;
-        let on_ground = parse_flag(
-            kv.get("ground").ok_or("player.motion 缺少 ground")?,
-            "ground",
-        )?;
-        let crouching = parse_flag(
-            kv.get("crouch").ok_or("player.motion 缺少 crouch")?,
-            "crouch",
-        )?;
-        let prone = kv.get("prone").is_some_and(|s| *s == "1");
-        let frame = kv
-            .get("frame")
-            .map_or_else(|| "overworld".to_owned(), |s| (*s).to_owned());
-        let space = match kv.get("space") {
-            Some(s) => Some(s.parse().map_err(|_| "player.motion space 编号非法")?),
-            None => None,
-        };
-        let material = kv.get("mat").map(|s| (*s).to_owned());
-        Ok(Self {
-            version,
-            dim,
-            space,
-            time_ms,
-            carried: Carried {
-                pos,
-                previous,
-                vel,
-                look: Look { yaw, pitch },
-            },
-            on_ground,
-            crouching,
-            prone,
-            frame,
-            material,
-            migrated_from_legacy: false,
-            unrecovered_fields: Vec::new(),
-        })
-    }
-
     /// 由旧存档只有 `records["player"]` 位置时迁入统一结构（幂等）。
+    // 旧档兼容：开档路径已移除，迁移代码暂留。
+    #[allow(dead_code)]
     #[must_use]
     pub fn from_legacy_feet(dim: &str, feet: DVec3) -> Self {
         Self {
@@ -175,51 +106,6 @@ impl PlayerMotionSave {
             migrated_from_legacy: true,
             unrecovered_fields: vec!["vel".into(), "look".into(), "contact".into()],
         }
-    }
-}
-
-/// 位置按双精度读，速度读出后再收成单精度。
-fn parse_vec3(raw: &str, field: &str) -> Result<DVec3, String> {
-    let mut it = raw.split(',');
-    let mut next = || -> Result<f64, String> {
-        let v: f64 = it
-            .next()
-            .ok_or_else(|| format!("player.motion {field} 缺少分量"))?
-            .parse()
-            .map_err(|_| format!("player.motion {field} 数值非法"))?;
-        if !v.is_finite() {
-            return Err(format!("player.motion {field} 含非有限数"));
-        }
-        Ok(v)
-    };
-    let v = DVec3::new(next()?, next()?, next()?);
-    if it.next().is_some() {
-        return Err(format!("player.motion {field} 分量过多"));
-    }
-    Ok(v)
-}
-
-fn parse_pair(raw: &str, field: &str) -> Result<[f32; 2], String> {
-    let (a, b) = raw
-        .split_once(',')
-        .ok_or_else(|| format!("player.motion {field} 缺少分量"))?;
-    let x: f32 = a
-        .parse()
-        .map_err(|_| format!("player.motion {field} 数值非法"))?;
-    let y: f32 = b
-        .parse()
-        .map_err(|_| format!("player.motion {field} 数值非法"))?;
-    if !x.is_finite() || !y.is_finite() {
-        return Err(format!("player.motion {field} 含非有限数"));
-    }
-    Ok([x, y])
-}
-
-fn parse_flag(raw: &str, field: &str) -> Result<bool, String> {
-    match raw {
-        "0" => Ok(false),
-        "1" => Ok(true),
-        _ => Err(format!("player.motion {field} 布尔标记非法")),
     }
 }
 

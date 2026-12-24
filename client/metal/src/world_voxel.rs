@@ -11,12 +11,13 @@ use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLCompareFunction, MTLDepthStencilState, MTLDevice, MTLRenderCommandEncoder,
-    MTLRenderPipelineState, MTLTriangleFillMode,
+    MTLRenderPipelineState, MTLTexture, MTLTriangleFillMode,
 };
 
+pub(crate) use self::pipeline::world_vertex_descriptor;
 use self::pipeline::{
-    build_translucent_pipeline, draw_part, make_depth, upload_part, world_vertex_descriptor,
-    GpuPart, WORLD_BINDINGS,
+    bind_hand_lamp, build_translucent_pipeline, draw_part, draw_shadow_part, make_depth,
+    upload_part, GpuPart, WORLD_BINDINGS,
 };
 use crate::device::MetalDevice;
 use crate::mesh_convert::{convert_raw_part, convert_scene_part, RawWorldVertex, WorldVoxelVertex};
@@ -144,49 +145,50 @@ impl WorldVoxelStore {
         self.chunks.len()
     }
 
+    /// 在阴影深度编码器内绘制所有不透明世界体素区块。
+    pub(crate) fn encode_shadow(
+        &self,
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        origin: RenderOrigin,
+        light_vp: &[f32; 16],
+    ) {
+        for (&key, chunk) in &self.chunks {
+            let Some(offset) = origin.chunk_local_offset(key) else {
+                continue;
+            };
+            if let Some(op) = &chunk.opaque {
+                draw_shadow_part(encoder, op, light_vp, offset);
+            }
+        }
+    }
+
     /// 在活跃的场景编码器内先画不透明、再由远到近画半透明。
     /// 返回 `(drawn_chunks, opaque_triangles, translucent_triangles)`。
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode(
         &self,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         origin: RenderOrigin,
         eye_world: DVec3,
         hand_lamp_world: [f64; 4],
+        shadow_tex: &ProtocolObject<dyn MTLTexture>,
         wireframe: bool,
     ) -> (u32, u32, u32) {
         if self.chunks.is_empty() {
             return (0, 0, 0);
         }
-        let lamp_local = origin.local_vec3(DVec3::new(
-            hand_lamp_world[0],
-            hand_lamp_world[1],
-            hand_lamp_world[2],
-        ));
-        let lamp_push: [f32; 4] = [
-            lamp_local.x,
-            lamp_local.y,
-            lamp_local.z,
-            hand_lamp_world[3] as f32,
-        ];
-        let lamp_bytes = bytemuck::bytes_of(&lamp_push);
-        // SAFETY: `lamp_bytes` 有效（16 字节），对应片段缓冲槽 3。
-        unsafe {
-            encoder.setFragmentBytes_length_atIndex(
-                std::ptr::NonNull::new_unchecked(lamp_bytes.as_ptr() as *mut std::ffi::c_void),
-                lamp_bytes.len(),
-                3,
-            );
-        }
+        bind_hand_lamp(encoder, origin, hand_lamp_world);
         encoder.setTriangleFillMode(if wireframe {
             MTLTriangleFillMode::Lines
         } else {
             MTLTriangleFillMode::Fill
         });
-        // SAFETY: 纹理页与采样器归属当前设备，匹配着色器绑定槽位 0..4。
+        // SAFETY: 纹理页、阴影纹理与采样器归属当前设备，匹配着色器绑定槽位 0..=4。
         unsafe {
             for page in 0..TILE_PAGES {
                 encoder.setFragmentTexture_atIndex(Some(self.tiles.page(page)), page);
             }
+            encoder.setFragmentTexture_atIndex(Some(shadow_tex), TILE_PAGES);
             encoder.setFragmentSamplerState_atIndex(Some(&self.tiles.sampler), 0);
         }
 

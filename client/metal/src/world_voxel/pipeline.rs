@@ -15,7 +15,7 @@ use crate::device::MetalDevice;
 use crate::mesh_convert::WorldVoxelVertex;
 use crate::shader::{BindingSlot, CompiledLibrary, ResourceMapEntry};
 
-pub(super) const WORLD_BINDINGS: [ResourceMapEntry; 8] = [
+pub(super) const WORLD_BINDINGS: [ResourceMapEntry; 9] = [
     ResourceMapEntry {
         group: 0,
         binding: 0,
@@ -54,9 +54,41 @@ pub(super) const WORLD_BINDINGS: [ResourceMapEntry; 8] = [
     ResourceMapEntry {
         group: 0,
         binding: 7,
+        slot: BindingSlot::Texture(4),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 8,
         slot: BindingSlot::Buffer(3),
     },
 ];
+
+pub(super) fn bind_hand_lamp(
+    encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+    origin: crate::origin::RenderOrigin,
+    hand_lamp_world: [f64; 4],
+) {
+    let lamp_local = origin.local_vec3(glam::DVec3::new(
+        hand_lamp_world[0],
+        hand_lamp_world[1],
+        hand_lamp_world[2],
+    ));
+    let push: [f32; 4] = [
+        lamp_local.x,
+        lamp_local.y,
+        lamp_local.z,
+        hand_lamp_world[3] as f32,
+    ];
+    let bytes = bytemuck::bytes_of(&push);
+    // SAFETY: `bytes` 有效（16 字节），对应片段缓冲槽 3。
+    unsafe {
+        encoder.setFragmentBytes_length_atIndex(
+            NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void),
+            bytes.len(),
+            3,
+        );
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -130,6 +162,42 @@ pub(super) fn draw_part(
     }
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct ShadowPush {
+    light_vp: [f32; 16],
+    offset: [f32; 4],
+}
+
+pub(super) fn draw_shadow_part(
+    encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+    part: &GpuPart,
+    light_vp: &[f32; 16],
+    offset: [f32; 3],
+) {
+    let push = ShadowPush {
+        light_vp: *light_vp,
+        offset: [offset[0], offset[1], offset[2], 0.0],
+    };
+    let bytes = bytemuck::bytes_of(&push);
+    // SAFETY: `bytes` 有效（80 字节），缓冲槽 0/1 与 `shadow.wgsl` 匹配。
+    unsafe {
+        encoder.setVertexBytes_length_atIndex(
+            NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void),
+            bytes.len(),
+            0,
+        );
+        encoder.setVertexBuffer_offset_atIndex(Some(&part.vertex_buf), 0, 1);
+        encoder.drawIndexedPrimitives_indexCount_indexType_indexBuffer_indexBufferOffset(
+            MTLPrimitiveType::Triangle,
+            part.index_count,
+            MTLIndexType::UInt32,
+            &part.index_buf,
+            0,
+        );
+    }
+}
+
 pub(super) fn build_translucent_pipeline(
     device: &MetalDevice,
     lib: &CompiledLibrary,
@@ -174,7 +242,7 @@ pub(super) fn make_depth(
         .ok_or_else(|| "创建世界体素 MTLDepthStencilState 失败".to_string())
 }
 
-pub(super) fn world_vertex_descriptor() -> Retained<MTLVertexDescriptor> {
+pub(crate) fn world_vertex_descriptor() -> Retained<MTLVertexDescriptor> {
     let vd = MTLVertexDescriptor::new();
     // SAFETY: 属性索引 0..8 与缓冲槽 1 精确匹配 64 字节 `WorldVoxelVertex`。
     unsafe {

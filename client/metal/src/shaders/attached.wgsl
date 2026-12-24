@@ -5,12 +5,17 @@ struct SceneUniforms {
     prev_unjittered_vp: mat4x4<f32>,
     inv_vp: mat4x4<f32>,
     prev_sky_vp: mat4x4<f32>,
+    light_vp: mat4x4<f32>,
     eye_time: vec4<f32>,
     sun_dir: vec4<f32>,
     sky_zenith: vec4<f32>,
     sky_horizon: vec4<f32>,
     fog_color: vec4<f32>,
     fog_params: vec4<f32>,
+    shadow_params: vec4<f32>,
+    weather_params: vec4<f32>,
+    water_params: vec4<f32>,
+    cloud_params: vec4<f32>,
 }
 
 struct SpaceUniform {

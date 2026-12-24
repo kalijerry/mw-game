@@ -11,9 +11,8 @@ use crate::dimension::DimensionInstance;
 use crate::dimension::DimensionTable;
 use crate::dimension_records::PlayerDims;
 use crate::game::VoxelGame;
-use crate::saving_meta::SaveNotice;
 use mw_save::{ChunkStore, DirStore, StateStore};
-use mw_worldgen::dimension::{read_table, write_table, DimensionDef, DimensionId};
+use mw_worldgen::dimension::{write_table, DimensionDef, DimensionId};
 use mw_worldgen::versioning::GeneratorPin;
 
 /// 玩家所在维度的元数据记录键。
@@ -190,51 +189,5 @@ impl VoxelGame {
         let result = self.save_main_view(durable, Some(&active));
         let back = self.dims.switch_to(&active, &mut self.dim);
         result.and(back)
-    }
-
-    /// 读档后恢复存档里的额外维度，见 [`Self::restore_dimensions`]。
-    pub(crate) fn with_dimensions(mut self) -> Result<Self, String> {
-        self.restore_dimensions()?;
-        Ok(self)
-    }
-
-    /// 全部停放，追平全局时钟，再切到玩家离开时所在的维度。
-    fn restore_dimensions(&mut self) -> Result<(), String> {
-        let Some(saving) = self.saving.as_ref() else {
-            return Ok(());
-        };
-        let meta = saving.with_store(|s| s.meta().clone());
-        let mut table = read_table(&meta.records, meta.spawn)?;
-        table.remove(0);
-        if table.is_empty() {
-            return Ok(());
-        }
-        let maker = self.dims.maker().ok_or("没有造维度的材料")?;
-        let mut built = Vec::new();
-        for def in table {
-            let inst = maker
-                .build(&self.registry, self.saving.as_ref(), &def)
-                .map_err(|e| format!("读取维度 {} 失败：{e}", def.id.as_str()))?;
-            built.push((def, inst));
-        }
-        for (def, inst) in built {
-            self.dims.register(def, inst)?;
-        }
-        self.catch_up_parked(None);
-        self.restore_player_dims(&meta);
-        let Some(text) = meta.records.get(PLAYER_DIMENSION) else {
-            return Ok(());
-        };
-        match DimensionId::parse(text) {
-            Ok(id) if self.dims.contains(&id) => self.switch_dimension(&id),
-            _ => {
-                // 记录指向的维度不存在：回到主维度，并告知玩家。
-                let note = format!("records.{PLAYER_DIMENSION} = {text:?}");
-                if let Some(s) = self.saving.as_mut() {
-                    s.pending.push(SaveNotice::ReadProblem(note));
-                }
-                Ok(())
-            }
-        }
     }
 }

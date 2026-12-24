@@ -112,6 +112,8 @@ impl PlayerRecord {
 }
 
 /// 开档时读取：先看状态域，没有再导入旧文件。域里的内容坏了就整次拒开，不当作首次。
+// 旧档导入：开档路径已移除，导入逻辑暂留。
+#[allow(dead_code)]
 pub(crate) fn load(store: &mut mw_save::DirStore, dir: &Path) -> Result<PlayerRecordLoad, String> {
     if let Some(bytes) = store.read_state(PLAYER_DOMAIN).map_err(|e| e.to_string())? {
         let record = PlayerRecord::decode(&bytes)
@@ -167,13 +169,6 @@ pub(crate) struct PlayerSlot {
 }
 
 impl PlayerSlot {
-    pub(crate) fn new(loaded: PlayerRecordLoad) -> Self {
-        Self {
-            loaded,
-            staged: None,
-        }
-    }
-
     /// 随下一次存档写入状态域的内容；没有暂存时不碰状态域。
     pub(crate) fn write(&self, store: &mut dyn StateStore) -> Result<(), String> {
         self.staged.as_deref().map_or(Ok(()), |b| write(store, b))

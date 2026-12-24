@@ -7,7 +7,6 @@ use mw_world::{
     water_tone_at, BlockAccess, BlockRegistry, ChunkMesh, ChunkMesher, ChunkPos, ChunkSource,
     MeshDetail, WaterTones, WATER_TONE_SHIFT,
 };
-use mw_worldgen::water_tone::chunk_water_tones;
 use std::sync::Arc;
 
 type Mesher = Arc<dyn ChunkMesher + Send + Sync>;
@@ -60,15 +59,6 @@ fn wrap_with(inner: Mesher, registry: &dyn BlockRegistry, tones: Tones) -> Meshe
         }),
         None => inner,
     }
-}
-
-/// 单机：按世界种子现算。注册表里没有水时原样返回。
-pub(crate) fn wrap(inner: Mesher, registry: &dyn BlockRegistry, seed: i64) -> Mesher {
-    wrap_with(
-        inner,
-        registry,
-        Box::new(move |c| chunk_water_tones(seed, c)),
-    )
 }
 
 /// 联机：读区块来源里服务端给的表。
