@@ -198,3 +198,27 @@ impl crate::authority::state::AuthorityState {
         }
     }
 }
+
+/// 调试器记录要的两个数。
+impl crate::authority::state::AuthorityState {
+    /// 敌怪或工作犬此刻的脚底位置。
+    pub(in crate::authority) fn actor_feet(&self, id: u64) -> Option<[f64; 3]> {
+        use mw_mod_combat::host::{HOUND_KIND, MOB_KINDS};
+        let kinds = [&MOB_KINDS[..], &[HOUND_KIND]].concat();
+        let pose = self.wildlife.active_of_any(&kinds).into_iter();
+        let (_, pose) = pose.into_iter().find(|&(found, _)| found == id)?;
+        Some(pose.pos_mm.map(|v| v as f64 / 1_000.0))
+    }
+
+    /// 离下次能出手还差多少毫秒，没打过或已经够了是 0。
+    pub(in crate::authority) fn attack_cooldown_left(&self, player: PlayerId) -> Option<u32> {
+        use mw_mod_combat::host::{ATTACK_JITTER_MS, PLAYER_ATTACK_COOLDOWN_MS};
+        let since = self
+            .combat
+            .as_ref()?
+            .host
+            .since_player_attack(self.world.now_ms(), player.0);
+        let need = PLAYER_ATTACK_COOLDOWN_MS - ATTACK_JITTER_MS;
+        Some(since.map_or(0, |s| need.saturating_sub(s)) as u32)
+    }
+}

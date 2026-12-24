@@ -3105,6 +3105,7 @@ dependencies = [
  "mw-mod-voxel-sim",
  "mw-mod-waypoints",
  "mw-motion",
+ "mw-optrace",
  "mw-pack-host",
  "mw-packs",
  "mw-passengers",

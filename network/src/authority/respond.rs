@@ -56,6 +56,7 @@ impl AuthorityService {
             .authorize_cmd(&ticket, &cmd)
             .context("command access denied")?;
         self.check_rate(player, RateKind::Command)?;
+        self.note_received(player, op);
         let (reply, rx) = oneshot::channel();
         self.queue.request(SimRequest::Command {
             ticket,

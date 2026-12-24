@@ -6,6 +6,7 @@ use super::dim_route::{command_dim, issuer_dim};
 use super::exec::execute_command;
 use super::exec_srv::execute_server_command;
 use super::roster::{roster_snapshot, RosterSnapshot};
+use super::service::optrace;
 use super::srv_cmd::{ServerCommand, ServerCommandReceipt};
 use super::state::{refresh_publications, AuthorityState};
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
@@ -136,8 +137,10 @@ fn respond(st: &mut AuthorityState, req: SimRequest) {
         } => {
             let res = super::exec_respawn::then_home(st, &ticket, &cmd, |st| {
                 st.in_dim(&scope.dim, |st| {
-                    execute_command(st, &ticket, op, &scope, &raw, &cmd, target)
-                        .and_then(|r| refresh_publications(st).map(|_| r))
+                    let watched = optrace::begin(st, &ticket, op, &cmd);
+                    let done = execute_command(st, &ticket, op, &scope, &raw, &cmd, target);
+                    optrace::finish(st, watched, op, &done);
+                    done.and_then(|r| refresh_publications(st).map(|_| r))
                 })
                 .and_then(|r| r)
             });
