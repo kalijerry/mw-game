@@ -22,6 +22,8 @@ pub(super) struct Peers {
     held: BTreeMap<u64, String>,
     /// 谁身上穿着什么盔甲，物品键带 `base:`。
     armor: BTreeMap<u64, [Option<String>; 4]>,
+    /// 谁正在挖掘哪个方块及裂纹阶段。
+    digs: BTreeMap<u64, mw_net::DigMark>,
 }
 
 struct Track {
@@ -48,6 +50,7 @@ impl Peers {
         self.visible.clear();
         self.held.clear();
         self.armor.clear();
+        self.digs.clear();
     }
 
     /// 服务端发来的手持名单，整份替换。
@@ -278,6 +281,8 @@ impl VoxelView for Occlusion<'_> {
 
 #[cfg(all(test, feature = "factory"))]
 mod deck_live;
+mod dig;
+pub(in crate::voxel_app) use dig::draw_cracks;
 mod marks;
 #[cfg(test)]
 mod tests;

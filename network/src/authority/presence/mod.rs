@@ -5,6 +5,7 @@ mod apply;
 mod armor;
 mod arrive;
 mod budget;
+mod dig;
 mod fall;
 mod held;
 mod lift;
@@ -61,25 +62,23 @@ pub(super) struct Query {
 
 impl Query {
     pub(super) fn respond(self, st: &mut AuthorityState) {
-        let res = st
-            .in_dim(&self.scope.dim.clone(), |st| match self.input {
-                Report::Point(input, meta) => {
-                    st.update_presence_ext(&self.ticket, &self.scope, input, meta.as_ref())
-                }
-                Report::Path(path, meta) => {
-                    st.follow_path_ext(&self.ticket, &self.scope, &path, meta.as_ref())
-                }
-            })
-            .and_then(|r| r);
-        let _ = self.reply.send(res);
+        let res = st.in_dim(&self.scope.dim.clone(), |st| match self.input {
+            Report::Point(i, m) => st.update_presence_ext(&self.ticket, &self.scope, i, m.as_ref()),
+            Report::Path(p, m, d) => {
+                st.follow_path_with_dig(&self.ticket, &self.scope, &p, m.as_ref(), d)
+            }
+        });
+        let _ = self.reply.send(res.and_then(|r| r));
     }
 }
-
 /// 客户端报上来的位置：只有一个点，或上次确认以来走过的整段路。
 pub(super) enum Report {
-    /// 入场、离开，或只报此刻在哪，可附运动元数据。
     Point(PlayerMove, Option<MoveMeta>),
-    Path(PlayerPath, Option<MoveMeta>),
+    Path(
+        PlayerPath,
+        Option<MoveMeta>,
+        Option<Option<mw_wire::DigMark>>,
+    ),
 }
 
 #[derive(Default)]
@@ -106,6 +105,8 @@ struct Entry {
     budget: Budget,
     told: held::Told,
     told_armor: armor::Told,
+    told_dig: dig::Told,
+    dig: Option<(mw_wire::DigMark, u64)>,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,

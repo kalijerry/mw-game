@@ -86,13 +86,13 @@ where
                 SessionEvent::StateChanged(s) => format!("{s:?}"),
                 SessionEvent::ChunkUpdated { pos, .. } => format!("ChunkUpdated({pos:?})"),
                 SessionEvent::Presence { players, .. } => format!("Presence({})", players.len()),
-                SessionEvent::Wildlife(_) => "Wildlife".into(),
-                SessionEvent::ActorDeaths(_) => "ActorDeaths".into(),
+                SessionEvent::Held(_) | SessionEvent::Armor(_) | SessionEvent::Dig(_) => {
+                    "Peer".into()
+                }
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
                 SessionEvent::Waypoints(_) => "Waypoints".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
-                SessionEvent::Held(l) => format!("Held({})", l.len()),
-                SessionEvent::Armor(l) => format!("Armor({})", l.len()),
+                SessionEvent::Wildlife(_) | SessionEvent::ActorDeaths(_) => "Wildlife".into(),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),

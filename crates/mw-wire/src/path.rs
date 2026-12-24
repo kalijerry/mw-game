@@ -4,7 +4,7 @@
 use crate::presence::Place;
 use crate::{
     codec::{put, Input},
-    open, try_seal, Kind, MoveMeta, PlayerPose, WireError,
+    dig, open, try_seal, DigMark, Kind, MoveMeta, PlayerPose, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -37,6 +37,9 @@ pub struct PlayerPath {
     /// 由旧到新，至少一步。
     pub steps: Vec<PathStep>,
 }
+
+/// 携带可选扩展段的路径解码结果：`(path, meta, dig)`。
+pub type PathDecoded = (PlayerPath, Option<MoveMeta>, Option<Option<DigMark>>);
 
 impl PlayerPath {
     fn check(&self) -> Result<(), WireError> {
@@ -79,8 +82,20 @@ impl PlayerPath {
 
     /// 编码一段携带版本化 [`MoveMeta`] 扩展段的路。
     pub fn seal_with_meta(&self, meta: &MoveMeta) -> Result<Vec<u8>, WireError> {
+        self.seal_with_ext(Some(meta), None)
+    }
+
+    /// 编码一段可选携带挖掘进度（`0xA3`）与运动元数据（`0xA1`）的路。
+    pub fn seal_with_ext(
+        &self,
+        meta: Option<&MoveMeta>,
+        dig: Option<Option<DigMark>>,
+    ) -> Result<Vec<u8>, WireError> {
         let mut out = self.encode_body()?;
-        meta.write(&mut out)?;
+        dig::write_update(&mut out, dig)?;
+        if let Some(meta) = meta {
+            meta.write(&mut out)?;
+        }
         try_seal(WIRE_VERSION, Kind::PlayerPath, &out)
     }
 
@@ -143,5 +158,19 @@ impl PlayerPath {
         let meta = MoveMeta::read_optional(&mut input)?;
         input.end()?;
         Ok((path, meta))
+    }
+
+    /// 解码整帧，允许末尾按序附带可选挖掘进度（`0xA3`）与运动元数据（`0xA1`）。
+    pub fn open_with_ext(frame: &[u8]) -> Result<PathDecoded, WireError> {
+        let (_, kind, body) = open(frame)?;
+        if kind != Kind::PlayerPath {
+            return Err(WireError::BadKind(kind.tag()));
+        }
+        let mut input = Input::new(body)?;
+        let path = Self::read_body(&mut input)?;
+        let dig = dig::read_update_optional(&mut input)?;
+        let meta = MoveMeta::read_optional(&mut input)?;
+        input.end()?;
+        Ok((path, meta, dig))
     }
 }

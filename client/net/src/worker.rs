@@ -31,6 +31,7 @@ mod msg;
 mod ops;
 mod polls;
 mod presence;
+mod presence_dig;
 mod presence_keepalive;
 mod presence_meta;
 mod presence_publish;
