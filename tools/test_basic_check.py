@@ -84,6 +84,14 @@ class BasicCheckTest(unittest.TestCase):
             self.assertNotEqual(ui[ui.index(part) - 1], "--skip")
         self.assertNotIn(basic.UI[0], basic.commands("test", ["mw-play"], known)[0])
 
+    def test_jobs_with_nothing_to_check_leave_the_cache_alone(self):
+        """没要查的包就没装工具链、没恢复缓存，写缓存的步骤跟着跑会在主干上报错。"""
+        workflow = (basic.ROOT / ".github/workflows/basic.yml").read_text(encoding="utf-8")
+        guards = [line for line in workflow.splitlines() if "cache-hit != 'true'" in line]
+        self.assertEqual(len(guards), 2)
+        for line in guards:
+            self.assertIn("steps.plan.outputs.names != ''", line)
+
     def test_real_manifests_are_readable(self):
         known = basic.packages()
         self.assertIn("mw-play", known)
