@@ -109,12 +109,15 @@ pub fn draw_with_state(
     out.frame_rounded(frame, bar_r, tokens.border_default, 1.0);
     for (i, r) in rects.iter().enumerate() {
         well(out, tokens, classic, *r, i);
+    }
+    // 选中框要先于图标画：材质包的框中心可以不透明。
+    if let Some(r) = rects.get(player.selected) {
+        selection(out, tokens, classic, *r);
+    }
+    for (i, r) in rects.iter().enumerate() {
         if let Some(s) = player.inv.get(i) {
             stack(out, tokens, data.items, *r, s);
         }
-    }
-    if let Some(r) = rects.get(player.selected) {
-        selection(out, tokens, classic, *r);
     }
     let show_xp = survival && xp_ratio.is_some();
     if let Some(ratio) = xp_ratio.filter(|_| survival) {
