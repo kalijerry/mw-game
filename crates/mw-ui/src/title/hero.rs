@@ -180,4 +180,5 @@ pub(super) fn draw_build_badge(out: &mut DrawList, size: (f32, f32), info: &str)
         tokens.text_secondary,
         Align::Center,
     );
+    crate::draw::hint_label(out, r, info);
 }

@@ -5,7 +5,7 @@ use mw_items::{BookmarkStore, GroupMode, Inventory};
 use super::badge::group_display_name;
 use super::layout::{self, RailHit, RailLayout, COMPACT_W};
 use super::{BookmarkRail, UNDO_DURATION_SECS};
-use crate::draw::{Align, DrawList, IconKind, Rect};
+use crate::draw::{Align, DrawList, IconKind, Rect, UiRole};
 use crate::layout_3col::RailMode;
 use crate::theme::*;
 use crate::ui::Data;
@@ -115,6 +115,7 @@ impl BookmarkRail {
     fn draw_toggle(&self, toggle: Rect, store: &BookmarkStore, out: &mut DrawList) {
         let hover = toggle.contains(self.pointer.0, self.pointer.1);
         small_btn(out, toggle, "", hover, self.drawer_open);
+        crate::draw::label_last_hint(out, UiRole::Button, || crate::i18n::tr("ui.bookmark.title"));
         let icon_r = Rect::new(
             toggle.x + 5.0,
             toggle.y + (toggle.h - 14.0) * 0.5,

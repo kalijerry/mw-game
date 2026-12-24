@@ -4,7 +4,6 @@
 //! and pack isolation.
 
 mod mock;
-mod physics;
 mod physics_wiring;
 
 use mock::{

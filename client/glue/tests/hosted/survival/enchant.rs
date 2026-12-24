@@ -10,7 +10,7 @@ const AT: [i32; 3] = [1, -1, 0];
 const TABLE: [i32; 3] = [2, 0, 0];
 
 /// 挖天然矿石攒历练，直到至少 `want` 点。
-fn earn(b: &mut Stepper, want: u64) {
+pub(crate) fn earn(b: &mut Stepper, want: u64) {
     b.hold("iron_pick", 1).unwrap();
     for _ in 0..40 {
         if b.game.player_progress().xp >= want {

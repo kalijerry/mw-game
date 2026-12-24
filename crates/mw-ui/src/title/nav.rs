@@ -117,7 +117,9 @@ impl Title {
     fn draw_pill(&self, out: &mut DrawList, item: usize, r: Rect, icon: IconKind, key: &str) {
         let tokens = out.look.tokens();
         let focused = self.focus == Some(item);
-        let hover = focused || r.contains(self.pointer.0, self.pointer.1);
+        let ptr_hover = r.contains(self.pointer.0, self.pointer.1);
+        let hover = focused || ptr_hover;
+        let label = crate::i18n::tr(key);
         let rad = if out.look == Look::Classic {
             Radius::R0.corners()
         } else {
@@ -154,7 +156,7 @@ impl Title {
         out.styled_text(
             r.x + 24.0,
             r.y + (r.h - FONT_CAPTION) * 0.5,
-            crate::i18n::tr(key),
+            &label,
             FONT_CAPTION,
             FontStyle::Semibold,
             Some((r.w - 30.0).max(20.0)),
@@ -168,6 +170,7 @@ impl Title {
         if focused {
             draw_focus_ring(out, r);
         }
+        crate::draw::hint_button(out, r, &label, true, focused, ptr_hover, false);
     }
 
     pub(super) fn activate(&mut self, item: Option<usize>) -> Vec<TitleAction> {

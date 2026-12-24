@@ -109,7 +109,7 @@ fn gamemode_give_clear_and_fly_follow_the_mode() {
     assert!(g.player().body.can_fly, "作弊开着，生存模式也许飞行");
 }
 
-fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
+pub(super) fn frame(o: &Overlay, ctx: &egui::Context) -> usize {
     frame_with(o, ctx, None)
 }
 
@@ -122,7 +122,7 @@ pub(super) fn frame_with(
     frame_with2(o, ctx, vitals, None)
 }
 
-fn hud_for(
+pub(super) fn hud_for(
     pos: glam::DVec3,
     vitals: Option<mw_play::VitalsView>,
     hunger: Option<mw_play::HungerView>,
@@ -215,7 +215,7 @@ fn every_overlay_state_draws_something() {
 }
 
 #[test]
-fn update_explores_the_map_and_right_click_adds_a_waypoint() {
+fn update_explores_the_map_and_right_click_opens_a_menu() {
     let (mut o, mut g, _u) = rig();
     let mut explored = false;
     for _ in 0..600 {
@@ -231,10 +231,8 @@ fn update_explores_the_map_and_right_click_adds_a_waypoint() {
     o.map.open_at_player();
     let info = hud_for(g.player().body.pos, None, None);
     o.map.hover = Some((640., 400.));
-    let note = o.waypoint_at_hover((1280., 800.), &info).expect("added");
-    assert!(note.contains("路标1"));
-    o.map.hover = Some((1.0, 1.0));
-    assert!(o.waypoint_at_hover((1280., 800.), &info).is_none());
+    o.open_map_menu((1280., 800.), &info);
+    assert!(o.waypoints.marks().is_empty(), "右键只出菜单，不直接加");
 }
 
 #[test]

@@ -2,7 +2,7 @@
 
 use crate::agent::{
     self,
-    actuate::ActuateRunner,
+    actuate::{self, ActuateRunner},
     command_wait, ego_state,
     parse::{self, LookReq},
     parse_input, profile,
@@ -12,7 +12,7 @@ use crate::agent::{
 use crate::voxel_app::Play;
 use mw_ui::Action as UiBind;
 use serde_json::{json, Value};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use winit::event::Ime;
 use winit::event_loop::ActiveEventLoop;
 
@@ -242,21 +242,38 @@ impl Play {
         (resp, false)
     }
 
-    fn agent_window_click(&mut self, req: &Value) -> Value {
-        let click = match parse::parse_window_click(req) {
-            Ok(c) => c,
-            Err(e) => return agent::err_json(e),
+    fn agent_think_pause(&mut self, req: &Value) -> Value {
+        if let Err(e) =
+            actuate::check_think_pause_target("play", self.host.is_some(), self.net.is_some())
+        {
+            return agent::err_json(e);
+        }
+        let paused = req.get("paused").and_then(Value::as_bool).unwrap_or(true);
+        let (Some(host), Some(session)) = (&self.host, &self.net) else {
+            return agent::err_json("仅单机本地宿主模式支持 agent.think_pause");
         };
-        let Some(slot) = click.slot else {
-            return agent::err_json("桌面端 window_click 需要指定 slot");
-        };
-        self.game.queue_action(mw_play::Action::Inv(mw_play::InvOp {
-            kind: if click.shift { 2 } else { 0 },
-            slot,
-            slot2: slot,
-            button: click.button,
-        }));
+        actuate::set_think_paused(paused);
+        let keep_paused = paused || self.vui.ui.ui.pauses_game();
+        host.set_paused(session, keep_paused);
+        if keep_paused {
+            let _ = session
+                .sync_wildlife_now()
+                .recv_timeout(Duration::from_millis(200));
+            self.sync_paused_clock();
+        }
         self.immediate = true;
-        json!({"ok": true, "queued": true, "slot": slot})
+        let phase = if self.overlay.clock.is_day() {
+            "day"
+        } else {
+            "night"
+        };
+        actuate::think_pause_reply(
+            keep_paused,
+            paused,
+            agent::effective_time_ms(self.game.global_time_ms()) / 50,
+            self.overlay.clock.fraction(),
+            &self.overlay.clock.text(),
+            phase,
+        )
     }
 }

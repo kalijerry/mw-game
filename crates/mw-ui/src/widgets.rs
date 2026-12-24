@@ -160,7 +160,19 @@ pub fn slot(
         durability_bar(out, reg, rect, s);
         count_label(out, rect, s.count);
     }
-    crate::draw::hint_slot(out, rect, stack.map(|s| (s.item.0, s.count)), hover, mark);
+    let item_label = if out.wants_semantics() {
+        stack.map(|s| crate::i18n::item_def_name(reg.get(s.item)))
+    } else {
+        None
+    };
+    crate::draw::hint_slot(
+        out,
+        rect,
+        stack.map(|s| (s.item.0, s.count)),
+        item_label.as_deref(),
+        hover,
+        mark,
+    );
 }
 
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。

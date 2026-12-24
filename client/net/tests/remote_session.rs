@@ -9,8 +9,7 @@ use mw_net::{
     SessionEvent, SessionState, Trust,
 };
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
-use mw_network::identity::Identity;
-use mw_network::Server;
+use mw_network::{identity::Identity, Server};
 use mw_play::{PackConfig, VoxelGame};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
@@ -92,7 +91,8 @@ where
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
                 SessionEvent::Waypoints(_) => "Waypoints".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
-                SessionEvent::Held(list) => format!("Held({})", list.len()),
+                SessionEvent::Held(l) => format!("Held({})", l.len()),
+                SessionEvent::Armor(l) => format!("Armor({})", l.len()),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),

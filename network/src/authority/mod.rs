@@ -184,9 +184,9 @@ mod pool;
 mod presence;
 mod publish;
 pub use mw_wire::{
-    wire_feet, Aboard, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta, PathStep,
-    PlayerMove, PlayerPath, PlayerPose, Presence, Pull, PullRule, VisiblePlayer, MAX_PATH_STEPS,
-    MAX_REL_SPEED, MAX_STEP_AGE_MS,
+    wire_feet, Aboard, ArmorList, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta,
+    PathStep, PlayerMove, PlayerPath, PlayerPose, Presence, Pull, PullRule, VisiblePlayer,
+    MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
 };
 pub use presence::MoveRejectCounts;
 pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST};

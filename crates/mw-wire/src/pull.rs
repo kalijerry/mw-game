@@ -1,9 +1,13 @@
-//! 玩家走的路被拦下时服务端给的原因。位置一直没被拦过、或被传送改过时为空。
+//! 玩家走的路被拦下时服务端给的原因。以可选尾随扩展段（`0xA3`）随在场回执下发；
+//! 位置没被拦过、或被传送改过时不写任何字节。
 use crate::{
     codec::{put, Input},
     WireError,
     WireError::BadRun,
 };
+
+/// 原因扩展段的前导标记。
+const PULL_EXT_TAG: u8 = 0xA3;
 
 /// 哪条规则拦下了这一步。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,16 +32,19 @@ pub struct Pull {
 }
 
 pub(crate) fn write(out: &mut Vec<u8>, pull: Option<Pull>) {
-    out.push(pull.map_or(0, |p| p.rule as u8));
-    if let Some(p) = pull {
-        put(out, p.actual_mm);
-        put(out, p.limit_mm);
-    }
+    let Some(p) = pull else { return };
+    out.push(PULL_EXT_TAG);
+    out.push(p.rule as u8);
+    put(out, p.actual_mm);
+    put(out, p.limit_mm);
 }
 
-pub(crate) fn read(input: &mut Input<'_>) -> Result<Option<Pull>, WireError> {
+pub(crate) fn read_optional(input: &mut Input<'_>) -> Result<Option<Pull>, WireError> {
+    if input.0.first().copied() != Some(PULL_EXT_TAG) {
+        return Ok(None);
+    }
+    let _ = input.byte()?;
     let rule = match input.byte()? {
-        0 => return Ok(None),
         1 => PullRule::TooFast,
         2 => PullRule::Blocked,
         3 => PullRule::Invalid,

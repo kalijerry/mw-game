@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod armor;
 mod arrive;
 mod budget;
 mod fall;
@@ -104,6 +105,7 @@ struct Entry {
     published: bool,
     budget: Budget,
     told: held::Told,
+    told_armor: armor::Told,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
