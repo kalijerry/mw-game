@@ -48,6 +48,7 @@ impl Bot {
             }
             self.mind_night();
             self.await_ground();
+            self.unbury();
             // 停下来看路也要时间；也免得原地反复找路，时钟却不走。
             self.wait(0.1);
             let Some(path) = self.route(aim, there) else {
@@ -85,6 +86,25 @@ impl Bot {
             }
         }
         Ok(())
+    }
+
+    /// 塌下来的沙子、沙砾埋住了自己：先挖头上那格再挖脚下那格，挖完又落下来就接着挖。
+    fn unbury(&mut self) {
+        for _ in 0..16 {
+            let me = self.cell();
+            let buried = [me.offset([0, 1, 0]), me]
+                .into_iter()
+                .find(|&p| self.is_solid(p));
+            let Some(p) = buried else {
+                return;
+            };
+            self.diary
+                .note(format!("被 {} 埋住了，先挖开", self.name(p)));
+            if self.break_cell(p).is_err() {
+                return;
+            }
+            self.wait(0.8);
+        }
     }
 
     /// 一步都走不了时，把自己和身边的方块记下来。带 `*` 的是自己摆的。

@@ -280,7 +280,9 @@ impl AuthorityState {
             return try_lift().ok_or(RejectReason::Speed);
         };
         if !(clear_with_height(self, ticket, from, to, height)
-            || stuck::climbs_out(self, ticket, from, to, height))
+            || stuck::climbs_out(self, ticket, from, to, height)
+            // 被埋住的人原地不动什么也没要，不算撞墙。
+            || (from == to && tall <= height))
             || (tall > height && !clear_with_height(self, ticket, to, to, tall))
             || !aboard::beside(self, ticket, from, to, ms, posture(&proposed))
         {
