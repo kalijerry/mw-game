@@ -64,6 +64,8 @@ pub const WOODEN_SWORD: &str = "wooden_sword";
 pub const STONE_SWORD: &str = "stone_sword";
 /// 铜剑物品键名。
 pub const COPPER_SWORD: &str = "copper_sword";
+/// 青铜剑物品键名（砂床浇铸，登记在基础沙盒）。
+pub const BRONZE_SWORD: &str = "bronze_sword";
 /// 铁剑物品键名。
 pub const IRON_SWORD: &str = "iron_sword";
 /// 骨头掉落物键名。
@@ -75,7 +77,7 @@ pub const FIST_DAMAGE: u32 = 1;
 pub const WOODEN_SWORD_DAMAGE: u32 = 4;
 /// 石剑伤害。
 pub const STONE_SWORD_DAMAGE: u32 = 5;
-/// 铜剑伤害。
+/// 铜剑与青铜剑伤害（青铜更耐用）。
 pub const COPPER_SWORD_DAMAGE: u32 = 6;
 /// 铁剑伤害。
 pub const IRON_SWORD_DAMAGE: u32 = 7;
@@ -191,7 +193,7 @@ pub const COMBAT_RECIPES_JSON: &str = r#"{
 pub fn weapon_damage(key: Option<&str>) -> u32 {
     match key {
         Some(IRON_SWORD) => IRON_SWORD_DAMAGE,
-        Some(COPPER_SWORD) => COPPER_SWORD_DAMAGE,
+        Some(COPPER_SWORD | BRONZE_SWORD) => COPPER_SWORD_DAMAGE,
         Some(STONE_SWORD) => STONE_SWORD_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
         _ => FIST_DAMAGE,

@@ -41,9 +41,18 @@ fn ingots() -> Bed {
     bed
 }
 
+fn blades() -> Bed {
+    let mut bed = Bed::default();
+    assert!(bed.select(3));
+    line(&mut bed, (1, 8), (18, 8));
+    line(&mut bed, (8, 7), (8, 7));
+    line(&mut bed, (18, 7), (18, 7));
+    bed
+}
+
 #[test]
 fn every_layout_can_be_cast_in_one_pour() {
-    let beds = [tools(), bell(), ingots()];
+    let beds = [tools(), bell(), ingots(), blades()];
     assert_eq!(beds.len(), LAYOUTS.len());
     for bed in beds {
         let p = bed.pour();

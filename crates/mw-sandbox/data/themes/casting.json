@@ -47,6 +47,22 @@
    }
   },
   {
+   "key": "bronze_sword",
+   "name": "青铜剑",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13536592,
+   "durability": 220
+  },
+  {
+   "key": "bronze_hoe",
+   "name": "青铜锄",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13536592,
+   "durability": 220
+  },
+  {
    "key": "bronze_bell",
    "name": "青铜钟",
    "category": "block",
@@ -76,6 +92,8 @@
   "bronze_pick": "砂床浇铸",
   "bronze_axe": "砂床浇铸",
   "bronze_shovel": "砂床浇铸",
+  "bronze_sword": "砂床浇铸",
+  "bronze_hoe": "砂床浇铸",
   "bronze_bell": "砂床浇铸"
  }
 }
