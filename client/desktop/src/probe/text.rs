@@ -29,6 +29,11 @@ pub fn attach_ops(ops: Option<&Arc<OpLog>>) -> bool {
     changed
 }
 
+/// 当前这一局的操作记录，没连着世界时没有。
+pub fn ops_log() -> Option<Arc<OpLog>> {
+    OPS.lock().ok()?.upgrade()
+}
+
 fn ms(value: f64) -> String {
     format!("{value:.2}ms")
 }
@@ -56,7 +61,7 @@ pub fn write(hub: &Telemetry) -> String {
         start_utc: utc(now.saturating_sub(span_us / 1000)),
         span_us,
     };
-    let ops = OPS.lock().ok().and_then(|o| o.upgrade());
+    let ops = ops_log();
     let capture = ops.map(|log| Capture {
         start_unix_ms: log.start_unix_ms(),
         events: log.events(),
