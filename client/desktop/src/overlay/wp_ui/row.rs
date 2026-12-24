@@ -8,16 +8,26 @@ use egui::{Color32, FontId, Sense, Stroke, Ui};
 use mw_mod_waypoints::{DimMark, GROUP_MAX, NAME_MAX};
 use mw_ui::i18n::tr;
 
+pub(super) struct RowCtx<'a> {
+    pub groups: &'a [String],
+    pub cur_dim: &'a str,
+    pub player: (f64, f64),
+    pub pal: &'a HudPalette,
+}
+
 pub(super) fn draw_row(
     ui: &mut Ui,
     st: &mut WpView,
     item: &DimMark,
-    groups: &[String],
-    cur_dim: &str,
-    player: (f64, f64),
-    pal: &HudPalette,
+    ctx: &RowCtx<'_>,
     acts: &mut Vec<WpAct>,
 ) {
+    let RowCtx {
+        groups,
+        cur_dim,
+        player,
+        pal,
+    } = *ctx;
     let key = (item.dim.clone(), item.mark.name.clone());
     let mut checked = st.picked.contains(&key);
     let editing_this = matches!(

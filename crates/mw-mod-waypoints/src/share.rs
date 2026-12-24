@@ -66,7 +66,10 @@ pub fn format_share(dim: &str, pos: [Coord; 3], name: &str, group: &str) -> Resu
     if !share_dim_ok(dim) {
         return Err("维度标识无效".into());
     }
-    if pos.iter().any(|v| v.abs() > SHARE_COORD_LIMIT) {
+    if pos
+        .iter()
+        .any(|v| v.unsigned_abs() > SHARE_COORD_LIMIT as u64)
+    {
         return Err("路标坐标超出允许范围".into());
     }
     let name = sanitize_name(name)?;
@@ -109,7 +112,10 @@ pub fn parse_share(text: &str) -> Option<SharedWaypoint> {
         return None;
     };
     let pos: [Coord; 3] = [xs.parse().ok()?, ys.parse().ok()?, zs.parse().ok()?];
-    if pos.iter().any(|v| v.abs() > SHARE_COORD_LIMIT) {
+    if pos
+        .iter()
+        .any(|v| v.unsigned_abs() > SHARE_COORD_LIMIT as u64)
+    {
         return None;
     }
     let trimmed_name = raw_name.trim();
@@ -162,6 +168,15 @@ mod tests {
         assert_eq!(parse_share("[WP] BAD/DIM | 1 2 3 | ok"), None);
         assert_eq!(parse_share("[WP] base-overworld | 1 2 | ok"), None);
         assert_eq!(parse_share("[WP] base-overworld | 99999999 2 3 | ok"), None);
+        assert_eq!(
+            parse_share(&format!("[WP] base-overworld | {} 0 0 | ok", i64::MIN)),
+            None
+        );
+        assert_eq!(
+            parse_share(&format!("[WP] base-overworld | {} 0 0 | ok", i64::MAX)),
+            None
+        );
+        assert!(format_share("base-overworld", [i64::MIN, 0, 0], "bad", "").is_err());
         assert_eq!(parse_share("[WP] base-overworld | 1 2 3 | # | ok"), None);
         assert_eq!(parse_share("[WP] base-overworld | 1 2 3 | #- | ok"), None);
         assert_eq!(parse_share("[WP] base-overworld | 1 2 3 | #a b | ok"), None);

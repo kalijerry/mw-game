@@ -208,6 +208,8 @@ impl Overlay {
         let wp = entry.wp;
         let dim = if self.waypoints.dim().contains('-') {
             wp.dim.replace(':', "-")
+        } else if wp.dim.contains(':') {
+            wp.dim
         } else {
             wp.dim.replacen('-', ":", 1)
         };

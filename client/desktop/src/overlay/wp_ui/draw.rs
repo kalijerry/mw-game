@@ -4,7 +4,7 @@ use super::logic::{dim_label, filtered_sorted_marks};
 use super::panels::{
     draw_batch_group_bar, draw_group_filter_bar, draw_share_confirm, draw_shared_inbox,
 };
-use super::row::draw_row;
+use super::row::{draw_row, RowCtx};
 use super::{DimFilter, SortBy, WpAct, WpPanel, WpView};
 use crate::overlay::map_waypoints::mark_color;
 use crate::overlay::theme_bridge::{mono_font, semibold_font, HudPalette};
@@ -204,11 +204,15 @@ impl Overlay {
                             return;
                         }
                         let row_h = (h - 190.0).max(120.0);
+                        let row_ctx = RowCtx {
+                            groups: &groups,
+                            cur_dim: &cur_dim,
+                            player,
+                            pal,
+                        };
                         ScrollArea::vertical().max_height(row_h).show(ui, |ui| {
                             for item in &items {
-                                draw_row(
-                                    ui, &mut st, item, &groups, &cur_dim, player, pal, &mut acts,
-                                );
+                                draw_row(ui, &mut st, item, &row_ctx, &mut acts);
                             }
                         });
                     });
