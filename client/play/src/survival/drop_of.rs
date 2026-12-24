@@ -28,15 +28,6 @@ impl Bindings {
 }
 
 impl Survival<'_> {
-    /// 重借本帧背包，复用物品表且不克隆库存。
-    pub(crate) fn borrow_frame(&mut self) -> Survival<'_> {
-        Survival {
-            inv: self.inv,
-            items: self.items,
-            mode: self.mode,
-        }
-    }
-
     /// 右键放置用的方块和手：主手能放就用主手，否则在主手未持有专用右键物品时试副手。
     pub fn placing(&self, bindings: &Bindings) -> Option<(BlockId, Hand)> {
         if let Some(b) = self.held_block(bindings) {

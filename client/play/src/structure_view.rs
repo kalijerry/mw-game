@@ -44,18 +44,4 @@ impl VoxelGame {
         });
         site.as_ref().is_some_and(|s| s.is_controller(id))
     }
-
-    /// 本帧晚些时候才定的开窗目标：手持入口优先；空手点没搭完的控制器开缺料清单。
-    pub(crate) fn late_window(
-        &self,
-        pouch: bool,
-        bare_click: bool,
-        aimed: Option<BlockPos>,
-        opened: Option<BlockPos>,
-    ) -> Option<BlockPos> {
-        if pouch {
-            return Some(crate::POUCH);
-        }
-        opened.or_else(|| aimed.filter(|&p| bare_click && self.structure_plan(p).is_some()))
-    }
 }

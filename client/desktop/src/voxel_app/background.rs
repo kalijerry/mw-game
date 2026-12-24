@@ -168,8 +168,7 @@ impl Play {
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
         self.overlay.sync_permissions(&mut self.game, creative);
         self.overlay.run_web_orders(&mut self.game);
-        self.immediate = true;
-        let (mut out, ..) = self.update_frame(&input, dt)?;
+        let mut out = self.update_frame(&input, dt);
         self.forward_remote_edit();
         self.forward_remote_claims();
         self.gpu.upload_world_frame(&mut self.game, &mut out);

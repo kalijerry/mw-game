@@ -3,35 +3,6 @@
 use super::*;
 
 impl VoxelGame {
-    /// 在册的，以及进了某个空间范围的。
-    pub(super) fn walkers(&self, decks: &[Deck<'_>]) -> Vec<Walker> {
-        let actors = &self.dim.actors;
-        let sim = self.sim_range();
-        let riding = self.riding();
-        let near = |r: &&ActorRecord| {
-            let c = r.pose.chunk();
-            let at = r.pose.pos_mm.map(|v| (v as f64) / 1_000.0);
-            let keep_riding =
-                Some(r.id) != riding || actors.kind_name(r.kind).is_some_and(rideable_on_deck);
-            keep_riding
-                && sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z))
-                && (actors.crew.holds(r.id) || decks.iter().any(|d| d.covers(at)))
-        };
-        let all = actors.active_iter().filter(near);
-        all.filter_map(|r| {
-            let spec = actors.spec(r.kind)?;
-            let kind = actors.kind_name(r.kind)?;
-            let at = DVec3::from(r.pose.pos_mm.map(|v| (v as f64) / 1_000.0));
-            if kind == CART_KIND && mw_transport::Cart::at(&Rails(self), at, 0.0).is_some() {
-                return None;
-            }
-            let (p, size) = (&r.pose, [spec.half_width_mm, spec.height_mm]);
-            let place = Place::from_mm(p.pos_mm, p.vel_mm_s, p.yaw_mdeg);
-            Walker::of(r.id, kind, size, spec.speed_mm_s, place)
-        })
-        .collect()
-    }
-
     /// 这只由会动的甲板带着走。
     pub(crate) fn on_deck(&self, id: u64) -> bool {
         self.dim.actors.crew.holds(id) || self.dim.spaces.riders.0.contains_key(&id)

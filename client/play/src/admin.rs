@@ -9,7 +9,6 @@
 
 use crate::game::VoxelGame;
 use glam::DVec3;
-use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 mod set_speed_scale;
 
 /// 一局的固定信息和进行中的传送。
@@ -33,8 +32,6 @@ impl Admin {
     }
 }
 
-/// 传送落点最多向上找多少格。
-const LIFT_MAX: i32 = 96;
 /// 水平边界提示的最短间隔（游戏时间，毫秒）。
 const BOUNDARY_HINT_COOLDOWN_MS: u64 = 3_000;
 

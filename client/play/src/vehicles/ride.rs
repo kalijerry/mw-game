@@ -82,30 +82,4 @@ impl VoxelGame {
         let m = self.vehicles.motions.get(&id)?;
         Some((id, m.pos().to_array(), flip_yaw(m.yaw())))
     }
-
-    /// 左键收回载具：回到背包（装不下就掉在脚边）。
-    pub(crate) fn take_vehicle(&mut self, id: u64, survival: Option<&mut Survival<'_>>) {
-        let Some(rec) = self.actor_record(id) else {
-            return;
-        };
-        let Some(key) = self.dim.actors.kind_name(rec.kind).and_then(item_of) else {
-            return;
-        };
-        self.dim.actors.remove_actor(id);
-        self.vehicles.motions.remove(&id);
-        // 取下鞍，牲畜还在原处。没装畜牧包时这个种类不存在，什么也不生成。
-        if item_of(MOUNT_KIND) == Some(key) {
-            self.spawn_actor_kind(MOUNT_HOST_KIND, rec.pose.pos_mm, None);
-        }
-        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            return;
-        };
-        let Some(item) = s.items.id(key) else {
-            return;
-        };
-        if let Some(left) = s.inv.give(s.items, ItemStack::new(item, 1)) {
-            let at = Vec3::from(rec.pose.pos_mm.map(|v| v as f32 / 1000.0)) + Vec3::Y * 0.5;
-            self.drop_item(at.to_array(), left, s.items.max_stack(left.item), 0.5);
-        }
-    }
 }

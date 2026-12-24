@@ -91,7 +91,6 @@ impl Play {
             }
             TickStep::PressInteract => {
                 self.inject_bind(UiBind::Use, true);
-                self.immediate = true;
             }
             TickStep::FinishInteract { reply } => {
                 self.inject_bind(UiBind::Use, false);

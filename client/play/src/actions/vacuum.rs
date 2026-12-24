@@ -12,14 +12,6 @@ use mw_runtime::local::Interval;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, World};
 use std::sync::Arc;
 
-/// 与箱子或物流模块一起停用，避免越过宿主的模块开关。
-pub(crate) fn enabled(host: &crate::host::Host) -> bool {
-    host.state().factory.is_some()
-        && host.revision(crate::base_state::CHESTS_ID).is_some()
-        && host.revision(mw_mod_logistics::LOGISTICS_ID).is_some()
-        && host.revision(mw_mod_machine::MACHINE_ID).is_some()
-}
-
 // 一拍正好 32 步，1/64 秒可精确表示。用绝对刻度差保留跨帧、跨存档的不足一步时间。
 fn tick(ms: u64) -> u64 {
     (u128::from(ms) * 64 / 1000) as u64

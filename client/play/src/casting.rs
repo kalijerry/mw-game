@@ -6,11 +6,11 @@
 use crate::game::VoxelGame;
 use crate::survival::{Mode, Survival};
 pub use mw_casting as rules;
-use mw_casting::{Bed, Beds, Cell, Pour, COPPER, MAX_TIN, TIN};
+use mw_casting::{Bed, Cell, Pour, COPPER, MAX_TIN, TIN};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_sandbox::campfire::is_campfire;
 use mw_sandbox::casting_bed::CASTING_BED;
-use mw_world::{BlockPos, BlockRegistry, Coord, Registry, WorldEvent};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 玩家在砂床窗口里做的一件事。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,21 +38,6 @@ pub enum CastingBlock {
 
 fn key(p: BlockPos) -> [Coord; 3] {
     [p.x, p.y, p.z]
-}
-
-/// 砂床被拆掉，挖好的槽跟着没了。
-pub(crate) fn on_events(beds: &mut Beds, registry: &Registry, events: &[WorldEvent]) {
-    if beds.is_empty() {
-        return;
-    }
-    let bed = registry.lookup(CASTING_BED);
-    for e in events {
-        if let WorldEvent::BlockChanged { pos, old, new } = *e {
-            if Some(old) == bed && old != new {
-                beds.remove(key(pos));
-            }
-        }
-    }
 }
 
 /// 背包里能给一炉用的铜和锡，各几份。

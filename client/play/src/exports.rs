@@ -45,7 +45,6 @@ pub use crate::look_info::LookInfo;
 pub use crate::look_remote::is_storage_card;
 pub use crate::models::conduit_group;
 pub use crate::ore_audio_cue::{resolve_ore_audio_key, select_ore_audio_cue, OreAudioCue};
-pub use crate::overlap::FrameTiming;
 pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};

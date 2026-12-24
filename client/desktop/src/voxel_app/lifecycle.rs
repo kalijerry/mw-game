@@ -15,7 +15,6 @@ impl App {
                 play.on_focus(false);
                 play.save();
                 play.halt_host();
-                play.invalidate_snapshot();
                 play.gpu.suspend_window();
             }
             Some(Scene::Title(title)) => title.shell_mut().gpu.suspend_window(),

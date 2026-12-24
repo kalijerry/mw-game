@@ -2,7 +2,6 @@
 //! 这里只管本机的操作和弹药，箭怎么飞由战斗宿主决定。
 
 use crate::game::VoxelGame;
-use crate::game_interact::StepFrameEnv;
 use crate::survival::{Mode, Survival};
 use mw_mod_combat::host::{
     arrow_of, launcher_of, ArrowTier, Launcher, ARROW_ITEMS, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
@@ -118,27 +117,11 @@ fn best_arrow(s: &Survival<'_>) -> Option<(usize, ArrowTier)> {
     })
 }
 
-/// 射一次，手里的弓弩磨损一点，用完就坏掉。
-fn wear_launcher(s: &mut Survival<'_>, notices: &mut Vec<String>) {
-    let Some(held) = s.inv.held().filter(|_| s.mode == Mode::Survival) else {
-        return;
-    };
-    match s.items.damage_tool(held, 1) {
-        Some(worn) => s.inv.inv.set(s.inv.selected, Some(worn)),
-        None => {
-            s.inv.inv.set(s.inv.selected, None);
-            let name = crate::i18n::item_def_name(s.items.get(held.item));
-            notices.push(crate::i18n::tr_args("play.tool.broken", &[("name", &name)]));
-        }
-    }
-}
-
 /// 一次出手和要扣的箭；创造模式不扣。
 pub(crate) struct Order {
     pub(crate) launcher: Launcher,
     pub(crate) held_ms: u64,
     pub(crate) tier: ArrowTier,
-    pub(crate) ammo: Option<usize>,
 }
 
 impl VoxelGame {
@@ -183,29 +166,8 @@ impl VoxelGame {
                     launcher,
                     held_ms,
                     tier: found.map_or(ArrowTier::Flint, |f| f.1),
-                    ammo: found.filter(|_| !creative).map(|f| f.0),
                 })
             }
-        }
-    }
-
-    /// 单机：交给战斗包，射出去了才扣箭。
-    pub(crate) fn shoot_local(
-        &mut self,
-        order: Order,
-        mut survival: Option<&mut Survival<'_>>,
-        fx: &mut StepFrameEnv<'_>,
-    ) {
-        let request = self.shot_request(&order);
-        let mut io = fx.io(survival.as_deref_mut());
-        if !self.dispatch_shoot(&request, &mut io) {
-            return;
-        }
-        if let Some(s) = survival {
-            if let Some(slot) = order.ammo {
-                s.inv.inv.take_from(slot, 1);
-            }
-            wear_launcher(s, fx.notices);
         }
     }
 

@@ -55,7 +55,7 @@ use mw_motion::Pose;
 use mw_scene::voxel::rig::craft::Pieces;
 use mw_space_store::SpaceKey;
 use mw_space_walk::Rider;
-use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry, WorldEvent};
+use mw_world::{fluid, BlockId, BlockPos, BlockRegistry, Registry};
 use mw_worldgen::Palette;
 use std::{cell::RefCell, sync::OnceLock};
 
@@ -158,18 +158,6 @@ fn free(registry: &dyn BlockRegistry, id: BlockId) -> bool {
 }
 
 impl SpaceHost {
-    /// 主世界的方块变化告诉车队，车轮下面的地形才会更新。
-    pub(crate) fn on_world_events(&mut self, events: &[WorldEvent]) {
-        let Some(yard) = self.yard.as_mut().filter(|y| !y.fleet.is_empty()) else {
-            return;
-        };
-        for e in events {
-            if let WorldEvent::BlockChanged { pos, .. } = e {
-                yard.fleet.ground_changed(*pos);
-            }
-        }
-    }
-
     fn step_out(&mut self) {
         self.rider = Rider::default();
         self.stash = None;

@@ -22,34 +22,6 @@ pub struct LabelRequest {
     pub existing: bool,
 }
 
-/// 本帧右键且手持打标器，指着一根管线时给出请求。
-pub(crate) fn label_request(
-    game: &VoxelGame,
-    input: &FrameInput,
-    survival: &Survival<'_>,
-    target: Option<Hit>,
-) -> Option<LabelRequest> {
-    let held = survival.inv.held()?;
-    if !input.use_pressed || survival.items.get(held.item).key != LABELER_ITEM {
-        return None;
-    }
-    let c = target?.cell;
-    let pos = BlockPos::new(c.x, c.y, c.z);
-    let tag = game.pick_tag(pos)?;
-    if tag != 0 {
-        return Some(LabelRequest {
-            pos,
-            tag,
-            existing: true,
-        });
-    }
-    Some(LabelRequest {
-        pos,
-        tag: game.conduits().map_or(1, |c| c.free_tag()),
-        existing: false,
-    })
-}
-
 impl VoxelGame {
     /// 联机：按服务端下发的标签给出选择器请求。指着的不是管线或还没拿到数据时不开。
     pub(crate) fn remote_label_request(

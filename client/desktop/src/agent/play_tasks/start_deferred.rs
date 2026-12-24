@@ -70,7 +70,6 @@ impl Play {
             },
             "agent.screenshot" => {
                 let path = parse_input::parse_screenshot_path(&item.req);
-                self.immediate = true;
                 agent::request_screenshot(path, item.reply);
             }
             "agent.frames" => match parse_input::parse_frames(&item.req) {
@@ -118,7 +117,6 @@ impl Play {
                 Ok(action) => {
                     let _ = agent::take_action_results();
                     self.game.queue_action(action);
-                    self.immediate = true;
                     runner.start(
                         ActiveTask::ActionWait {
                             sent_frames: 0,
@@ -187,7 +185,6 @@ impl Play {
         if !remote || !lines.is_empty() || silent_local {
             return item.send(command_wait::command_reply_json(lines, remote));
         }
-        self.immediate = true;
         runner.start(
             ActiveTask::CommandWait {
                 before,
@@ -213,7 +210,6 @@ impl Play {
             slot2: slot,
             button: click.button,
         }));
-        self.immediate = true;
         json!({"ok": true, "queued": true, "slot": slot})
     }
 }

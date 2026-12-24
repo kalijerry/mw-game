@@ -6,12 +6,10 @@
 //! （严格强度还不能疾跑）。创造模式不消耗。任何强度下都不扣生命值。
 
 use crate::game::VoxelGame;
-use crate::survival::{Mode, Survival};
 use mw_diet::{DietRules, Intensity, Preset};
 use mw_items::ItemId;
+use mw_mod_diet::Nutrition;
 pub use mw_mod_diet::{level_key, level_of};
-use mw_mod_diet::{Nutrition, Op as DietOp};
-use mw_player::FrameInput;
 
 /// 默认吃一件食物要按住右键的毫秒数。
 pub const EAT_MS: u32 = 1600;
@@ -111,104 +109,6 @@ impl VoxelGame {
         self.life.hunger.last_warn_tier = tier;
         if sprint && self.life.dom.limits().sprint_blocked {
             notices.push(crate::i18n::tr("play.hunger.low_no_sprint"));
-        }
-    }
-
-    /// 每帧一次，在玩家移动之前：处理进食、按饱腹限制疾跑。饱腹随时间下降在 `tick_life` 里推进。
-    pub(crate) fn tick_hunger(
-        &mut self,
-        input: &mut FrameInput,
-        survival: Option<&mut Survival<'_>>,
-        ms: u32,
-        notices: &mut Vec<String>,
-    ) {
-        let now = self.dim.simulation.now_ms();
-        let preset = self.preset();
-        let Some(s) = survival.filter(|s| s.mode == Mode::Survival) else {
-            self.life.hunger.reset_eating();
-            self.life.hunger.last_warn_tier = 0;
-            self.life
-                .dom
-                .diet
-                .set_creative(crate::actions::LOCAL_PLAYER, true);
-            let bar = self.life.dom.player_diet().bar();
-            if preset.bar_max.is_some_and(|m| bar < m) {
-                let _ = self.life.dom.diet_op(DietOp::Refill, now);
-            }
-            return;
-        };
-        self.life
-            .dom
-            .diet
-            .set_creative(crate::actions::LOCAL_PLAYER, false);
-        if self.life.dom.rec().is_dead() {
-            self.life.hunger.reset_eating();
-            self.life.hunger.last_warn_tier = 0;
-            return;
-        }
-        #[cfg(feature = "factory")]
-        self.tick_nourish(s, ms);
-        self.warn_hunger(true, input.sprint_pressed, notices);
-        let bar = self.life.dom.player_diet().bar();
-        if self.life.dom.limits().sprint_blocked {
-            input.movement.sprint = false;
-            input.sprint_pressed = false;
-        }
-        let food = s.inv.held().and_then(|h| {
-            s.items
-                .get(h.item)
-                .food
-                .as_ref()
-                .map(|f| (h.item, f.eat_duration_ms(), f.always_edible))
-        });
-        let can_eat =
-            food.is_some_and(|(_, _, always)| always || preset.bar_max.is_some_and(|m| bar < m));
-        let (Some((item, eat_ms, _)), true, true) = (food, can_eat, input.use_held) else {
-            self.life.hunger.reset_eating();
-            return;
-        };
-        let host = &mut self.life.hunger;
-        if host.eating_item != Some(item) {
-            host.reset_eating();
-            host.eating_item = Some(item);
-        }
-        host.eating_goal_ms = eat_ms.max(1);
-        // 吃的时候右键不再触发放置或打开方块，同时禁用疾跑。
-        input.use_pressed = false;
-        input.use_held = false;
-        input.movement.sprint = false;
-        input.sprint_pressed = false;
-        host.eating_ms = host.eating_ms.saturating_add(ms);
-        if host.eating_ms >= host.eating_goal_ms {
-            self.life_eat(s);
-            self.life.hunger.reset_eating();
-        }
-    }
-
-    /// 滋养护符：饿过半时替玩家吃背包里第一样吃得下的东西。联机的进食由服务端结算，
-    /// 本机拿不到饱腹值，这里只管单机。
-    #[cfg(feature = "factory")]
-    fn tick_nourish(&mut self, s: &mut Survival<'_>, ms: u32) {
-        let (Some(max), bar) = (self.preset().bar_max, self.life.dom.player_diet().bar()) else {
-            return;
-        };
-        let Some(charm) = self.life.nourish.as_mut() else {
-            return;
-        };
-        if self.remote_life.is_some() || !charm.due(u64::from(ms), u32::from(bar), u32::from(max)) {
-            return;
-        }
-        let food: Vec<usize> = (0..s.inv.inv.len())
-            .filter(|&i| {
-                let item = s.inv.inv.get(i).map(|h| h.item);
-                // 药剂不顶饱（饱足 0），护符不替玩家喝。
-                item.is_some_and(|id| s.items.get(id).food.as_ref().is_some_and(|f| f.satiety > 0))
-            })
-            .collect();
-        for slot in food {
-            if self.life_eat_slot(s, slot) {
-                break;
-            }
         }
     }
 

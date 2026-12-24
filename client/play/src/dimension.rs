@@ -20,9 +20,6 @@ pub struct DimensionInstance {
     pub(crate) streamer: ChunkStreamer,
     /// 按列查地区降水种类。
     pub(crate) precipitation: crate::precipitation::Lookup,
-    /// 按列查气候带；远程局不建本地模拟，给默认档。
-    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
-    pub(crate) bands: crate::precipitation::Bands,
     /// 单机为本地模拟；远程局只保留界面可读的目录，不建本地模拟循环。
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
@@ -31,11 +28,7 @@ pub struct DimensionInstance {
     pub(crate) area: mw_packs::area::AreaTool,
     /// 砂床与手艺簿，远程局为空。
     pub(crate) casting: mw_casting::Beds,
-    /// 单机抛出去还没收回的鱼竿，随本维度存档。
-    pub(crate) cast: Option<crate::bucket_use::fishing::Cast>,
     pub(crate) village: mw_village::VillageState,
-    /// 远行舱在本维度这一端的位置，远程局为空。
-    pub(crate) voyage: mw_voyage::station::Station,
     /// 信号电路，远程局为空。
     pub(crate) circuit: crate::circuit::Circuits,
     /// 附着空间（大环等），远程局为空。
@@ -80,11 +73,6 @@ impl DimensionTable {
     /// 额外维度的定义，按创建顺序。
     pub fn defs(&self) -> &[DimensionDef] {
         &self.defs
-    }
-
-    /// 是否有停放实例。
-    pub(crate) fn has_parked(&self) -> bool {
-        !self.parked.is_empty()
     }
 
     /// 全部停放实例，按标识排序。

@@ -1,6 +1,5 @@
 //! 在附着空间里挖和放。大环上还认箱子、熔炉、工作台和能离开地面运转的机器。
 mod drops;
-mod drops_range;
 
 use super::SpaceHost;
 use crate::game::VoxelGame;

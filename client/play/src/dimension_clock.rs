@@ -14,9 +14,6 @@ use std::time::Duration;
 
 /// 单片追赶的最长游戏时长，毫秒。
 pub(crate) const CATCH_UP_SLICE_MS: u64 = 60_000;
-/// 每帧每个停放维度最多推进的片数。
-pub(crate) const CATCH_UP_SLICES_PER_FRAME: u32 = 8;
-
 /// 停放维度只运行这些回调：与区块可见性和玩家无关的生产结算。
 fn runs_when_parked(id: &str, stage: Stage) -> bool {
     use crate::base_state::FURNACES_ID;
@@ -96,13 +93,6 @@ impl VoxelGame {
                     runs_when_parked,
                 );
             });
-        }
-    }
-
-    /// 每帧结算末尾调用：停放维度按预算追赶全局时钟。
-    pub(crate) fn advance_parked(&mut self) {
-        if self.dims.has_parked() {
-            self.catch_up_parked(Some(CATCH_UP_SLICES_PER_FRAME));
         }
     }
 }

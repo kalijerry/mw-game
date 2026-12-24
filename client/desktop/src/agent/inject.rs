@@ -81,7 +81,6 @@ impl Play {
         let look = &mut self.game.player_mut().look;
         look.yaw = yaw;
         look.pitch = pitch;
-        self.immediate = true;
         (yaw, pitch)
     }
 
@@ -89,7 +88,6 @@ impl Play {
         let look = &mut self.game.player_mut().look;
         look.yaw += dyaw_rad;
         look.pitch = (look.pitch + dpitch_rad).clamp(-1.55, 1.55);
-        self.immediate = true;
     }
 
     pub(crate) fn inject_widget_act(&mut self, req: &serde_json::Value) -> serde_json::Value {
@@ -106,7 +104,6 @@ impl Play {
                 if let Some(t) = action.text {
                     self.ime_event(winit::event::Ime::Commit(t.clone()));
                     agent::push_egui_event(egui::Event::Text(t));
-                    self.immediate = true;
                 }
             }
             mw_playtest::WidgetActionKind::KeyPress => {
@@ -129,7 +126,6 @@ impl Play {
     }
 
     pub(crate) fn inject_key(&mut self, kr: &KeyReq) {
-        self.immediate = true;
         push_egui_key(&kr.key, kr.action);
         let text = kr.key.text.as_deref();
         match kr.action {
@@ -143,7 +139,6 @@ impl Play {
     }
 
     pub(crate) fn inject_mouse(&mut self, mr: &MouseReq) {
-        self.immediate = true;
         push_egui_mouse(mr);
         let k = self.window.scale_factor();
         self.cursor_moved(PhysicalPosition::new(
@@ -182,7 +177,6 @@ impl Play {
 
     pub(crate) fn start_act_inputs(&mut self, req: &ActReq) {
         self.ensure_play_focus();
-        self.immediate = true;
         if let Some(slot) = req.slot {
             self.inject_bind(UiBind::Slot(slot as u8), true);
             self.inject_bind(UiBind::Slot(slot as u8), false);

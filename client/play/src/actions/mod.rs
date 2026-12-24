@@ -42,9 +42,8 @@ pub(crate) use run::run_hook;
 pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap};
 pub(crate) use writer::{commit_terrain_checked, WorldWriter};
 
-use mw_items::ItemStack;
 use mw_mod_terrain::TerrainState;
-use mw_world::{BlockId, BlockPos};
+
 use std::sync::Arc;
 
 /// 动作钩子在本地调度里的标识。
@@ -57,20 +56,6 @@ pub const LOCAL_PLAYER: u64 = 1;
 pub(crate) enum Tag {
     /// 界面或外部调用方放进队列的请求。
     External,
-    /// 玩家挖掘：目标格、原方块和挖掘前的手持物（工具磨损耗尽时提示用）。
-    Break {
-        at: BlockPos,
-        block: BlockId,
-        tool: Option<ItemStack>,
-        /// 请求的挖掘方式（`Action::Break.face`）：0 照常，`BREAK_NO_DROP`、`BREAK_TO_GROUND`。
-        face: u8,
-    },
-    /// 玩家放置：目标格、放什么、是否木门。
-    Place {
-        at: BlockPos,
-        block: BlockId,
-        door: bool,
-    },
     /// 靠近的掉落自动拾取。
     Auto,
 }
@@ -93,9 +78,6 @@ pub struct ActionResult {
     pub outcome: Result<Vec<u8>, Reject>,
     /// 交接类别，单机不落日志，只供对照。
     pub handoff: Option<HandoffKind>,
-    pub(crate) tag: Tag,
-    /// 本条请求改写过的方块坐标，提交顺序。
-    pub(crate) changed: Vec<BlockPos>,
 }
 
 /// 动作宿主的跨帧状态：操作序号、外部队列、结果、地形域计数与历练账本。

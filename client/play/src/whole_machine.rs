@@ -63,14 +63,4 @@ impl VoxelGame {
         let boxes = std::iter::once(home).chain(cells).map(from);
         Some(vec![boxes.map(|lo| (lo, lo.map(|v| v + 1.))).collect()])
     }
-
-    /// 在 `at` 放下 `block` 时，它要占的格子里有没有哪格碰到玩家。
-    pub(crate) fn body_hits(
-        &self,
-        at: BlockPos,
-        block: BlockId,
-        overlap: impl Fn(BlockPos) -> bool,
-    ) -> bool {
-        cells_of(&*self.registry, at, block).any(overlap)
-    }
 }

@@ -23,32 +23,6 @@ impl VoxelGame {
         (is_vacuum_card(key) && self.is_vacuum_chest(pos)).then_some(key)
     }
 
-    /// 把 `pos` 处箱子里已有种类的掉落物排进一次吸取；那里没有装着东西的箱子返回 `false`。
-    pub(crate) fn gather_into(&mut self, pos: BlockPos, items: &mw_items::ItemRegistry) -> bool {
-        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
-            return false;
-        };
-        let Some(factory) = state.factory.as_mut() else {
-            return false;
-        };
-        let Some(chest) = state.base.chests.chest_at(self.dim.streamer.world(), pos) else {
-            return false;
-        };
-        let chest = chest.read().unwrap_or_else(|e| e.into_inner());
-        let names: Vec<String> = chest
-            .slots()
-            .iter()
-            .flatten()
-            .map(|s| items.get(s.item).key.clone())
-            .collect();
-        let queued = !names.is_empty();
-        let at = [pos.x, pos.y, pos.z];
-        factory
-            .vacuum
-            .burst(at, mw_sandbox::wand::GATHER_RANGE, names);
-        queued
-    }
-
     /// 给已登记的单机吸物箱设置名单，物品使用本局物品表的稳定名称。
     pub fn set_vacuum_filter(
         &mut self,
@@ -75,55 +49,5 @@ impl VoxelGame {
             return Err("吸物箱未登记或名单无效".into());
         }
         Ok(())
-    }
-
-    pub(crate) fn use_vacuum_card(
-        &mut self,
-        pos: BlockPos,
-        survival: Option<&Survival<'_>>,
-        notices: &mut Vec<String>,
-    ) -> bool {
-        let Some(card) = self.vacuum_card_at(pos, survival) else {
-            return false;
-        };
-        if !crate::actions::vacuum::enabled(&self.dim.simulation) {
-            return false;
-        }
-        let now = self.dim.simulation.now_ms();
-        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
-            return false;
-        };
-        let Some(factory) = state.factory.as_mut() else {
-            return false;
-        };
-        let at = [pos.x, pos.y, pos.z];
-        let samples = if factory.vacuum.allow(at).is_some() {
-            Vec::new()
-        } else {
-            let Some(chest) = state.base.chests.chest_at(self.dim.streamer.world(), pos) else {
-                return false;
-            };
-            let chest = chest.read().unwrap_or_else(|e| e.into_inner());
-            let names = chest
-                .slots()
-                .iter()
-                .flatten()
-                .map(|s| state.base.items.get(s.item).key.clone());
-            mw_factory_host::vacuum_samples(card, names)
-        };
-        // 首次加载区块后，右键可早于本帧的方块事件。
-        factory.vacuum.place(at, now);
-        if !factory.vacuum.toggle_card(at, samples) {
-            return false;
-        }
-        notices.push(match factory.vacuum.allow(at) {
-            None => crate::i18n::tr("play.vacuum.cleared"),
-            Some([]) => crate::i18n::tr("play.vacuum.empty"),
-            Some(items) => crate::i18n::tr_args(
-                "play.vacuum.enabled",
-                &[("count", &items.len().to_string())],
-            ),
-        });
-        true
     }
 }

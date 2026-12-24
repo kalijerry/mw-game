@@ -62,17 +62,6 @@ impl VoxelGame {
             .is_some_and(|id| self.block(p) == Some(id))
     }
 
-    pub(crate) fn opens_pipe_settings(&self, p: BlockPos) -> bool {
-        self.is_route_node(p)
-            || self.is_controller(p)
-            || self.is_filter_pipe(p)
-            || self.inline_device(p).is_some()
-            || self
-                .registry()
-                .lookup("base:pipe_sorter")
-                .is_some_and(|id| self.block(p) == Some(id))
-    }
-
     /// 调度节点不含扩位件的模块位数。
     pub fn route_slots(&self) -> usize {
         mw_mod_logistics::site::BASE_SLOTS

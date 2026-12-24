@@ -87,8 +87,6 @@ impl Play {
             last_loaded_sync: now,
             remote_inv: Default::default(),
             thread_auto,
-            ready: None,
-            immediate: true,
             command: Default::default(),
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());

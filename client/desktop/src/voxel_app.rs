@@ -129,8 +129,6 @@ pub(crate) struct Play {
     remote_inv: remote_inv::RemoteInv,
     last_loaded_sync: Instant,
     thread_auto: bool,
-    ready: Option<snapshot::Snapshot>,
-    pub(crate) immediate: bool,
     /// 指挥台俯视视角。
     command: command::Command,
 }
