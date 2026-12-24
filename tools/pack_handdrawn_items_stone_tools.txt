@@ -1,0 +1,3 @@
+stone_axe
+stone_pick
+stone_shovel

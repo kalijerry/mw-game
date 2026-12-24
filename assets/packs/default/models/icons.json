@@ -8007,8 +8007,20 @@
       "texture": "item/stone"
     },
     {
+      "key": "base:stone_axe",
+      "texture": "item/stone_axe"
+    },
+    {
+      "key": "base:stone_pick",
+      "texture": "item/stone_pick"
+    },
+    {
       "key": "base:stone_powder",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:stone_shovel",
+      "texture": "item/stone_shovel"
     },
     {
       "key": "base:stone_slab",
