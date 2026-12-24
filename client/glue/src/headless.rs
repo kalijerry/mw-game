@@ -42,6 +42,8 @@ pub struct Headless {
     pub machine: Option<([Coord; 3], Option<Vec<u8>>)>,
     /// 同一次收取里被后一份顶掉的机器内容。
     pub replaced: Vec<([Coord; 3], Option<Vec<u8>>)>,
+    /// 失败了的机器查询坐标，调用方取走或下次查询同坐标时清掉。
+    pub machine_failed: Vec<[Coord; 3]>,
     /// 有结论的命令，取走为止。
     pub outcomes: BTreeMap<PredictionId, Outcome>,
     /// 还没处理的死亡。
@@ -111,6 +113,7 @@ impl Headless {
             chest: None,
             machine: None,
             replaced: Vec::new(),
+            machine_failed: Vec::new(),
             outcomes: BTreeMap::new(),
             died: None,
             lost: None,
@@ -148,6 +151,10 @@ impl Headless {
                     } else {
                         self.replaced.extend(self.machine.replace((pos, data)));
                     }
+                }
+                SessionEvent::MachineQueryFailed { pos, .. } => {
+                    game.remote_quick_failed(BlockPos::new(pos[0], pos[1], pos[2]));
+                    self.machine_failed.push(pos);
                 }
                 SessionEvent::VaultContents { view, .. } => self.vault = Some(Ok(view)),
                 SessionEvent::VaultQueryFailed { error, .. } => self.vault = Some(Err(error)),

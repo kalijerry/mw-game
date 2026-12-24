@@ -68,7 +68,18 @@ impl Bot {
     /// 等在途的命令和右键开窗都有结论。
     pub(crate) fn await_server(&mut self) {
         if !self.frames_until(|l| l.opening.is_none() && l.net.pending.is_empty()) {
-            self.diary.note("服务端的回话一直没到");
+            let detail = if let Some(link) = self.link.as_mut() {
+                let info = format!(
+                    "opening={:?}, pending={}",
+                    link.opening,
+                    link.net.pending.len()
+                );
+                link.abort_opening(&mut self.game);
+                info
+            } else {
+                String::new()
+            };
+            self.diary.note(format!("服务端的回话一直没到（{detail}）"));
         }
     }
 

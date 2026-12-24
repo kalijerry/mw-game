@@ -28,6 +28,8 @@ pub(crate) struct Link {
     pub(crate) since_box: u32,
     /// 右键过、还没回话的机器。
     pub(crate) opening: Option<BlockPos>,
+    /// 发出 `opening` 查询时收过的砂床内容次数。
+    opening_beds: u64,
     /// 还没推进服务端世界的空帧数。
     idle: u32,
     /// 上一帧做完的时刻。
@@ -51,6 +53,7 @@ impl Link {
             boxed: None,
             since_box: 0,
             opening: None,
+            opening_beds: 0,
             idle: 0,
             last: Instant::now(),
         };
@@ -70,7 +73,10 @@ impl Link {
             self.since_box = 0;
         }
         if let Some(at) = out.opened {
-            self.opening = Some(at);
+            if let Some(old) = self.opening.replace(at).filter(|&old| old != at) {
+                game.remote_quick_failed(old);
+            }
+            self.opening_beds = self.net.beds;
             self.net.query_machine([at.x, at.y, at.z]);
         }
         self.answer(game)?;
@@ -103,6 +109,34 @@ impl Link {
         self.net.lost.clone().map_or(Ok(()), Err)
     }
 
+    /// 放弃还没回话的机器查询，免得一条丢失的回话一直堵住后面的操作。
+    pub(crate) fn abort_opening(&mut self, game: &mut VoxelGame) {
+        if let Some(at) = self.opening.take() {
+            game.remote_quick_failed(at);
+        }
+    }
+
+    /// 取出 `pos` 处机器查询的回话（可能在 `machine` 或被顶掉进 `replaced` 里）。
+    pub(crate) fn take_machine_reply(
+        &mut self,
+        pos: [mw_world::Coord; 3],
+    ) -> Option<Option<Vec<u8>>> {
+        if let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) {
+            return Some(data);
+        }
+        let idx = self.net.replaced.iter().position(|(p, _)| *p == pos)?;
+        Some(self.net.replaced.remove(idx).1)
+    }
+
+    /// 取出 `pos` 处的查询失败记录。
+    pub(crate) fn take_machine_failed(&mut self, pos: [mw_world::Coord; 3]) -> bool {
+        let Some(idx) = self.net.machine_failed.iter().position(|p| *p == pos) else {
+            return false;
+        };
+        self.net.machine_failed.remove(idx);
+        true
+    }
+
     /// 处理到手的容器和机器内容。
     fn answer(&mut self, game: &mut VoxelGame) -> Result<(), String> {
         if let Some((pos, data)) = self.net.chest.take() {
@@ -120,7 +154,14 @@ impl Link {
             return Ok(());
         };
         let pos = [at.x, at.y, at.z];
-        let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
+        if self.take_machine_failed(pos)
+            || (self.net.beds != self.opening_beds && game.is_casting_bed(at))
+        {
+            game.remote_quick_failed(at);
+            self.opening = None;
+            return Ok(());
+        }
+        let Some(data) = self.take_machine_reply(pos) else {
             return Ok(());
         };
         self.opening = None;
