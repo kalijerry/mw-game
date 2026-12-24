@@ -2,7 +2,7 @@
 
 use crate::ops_view;
 use crate::state::State;
-use crate::{lanes, live, profile_view, source, states, strip, tables, theme};
+use crate::{chunks_view, lanes, live, profile_view, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -21,6 +21,9 @@ fn files(ui: &mut Ui, state: &mut State) {
     }
     if ui.button("抓联机操作").clicked() {
         state.attempt(State::grab_ops);
+    }
+    if ui.button("抓区块状态").clicked() {
+        state.attempt(State::grab_chunks);
     }
     if ui.button("刷新列表").clicked() {
         state.files = source::recent();
@@ -86,6 +89,16 @@ pub fn show(root: &mut Ui, state: &mut State) {
     }
     if let Some(sampled) = &mut state.sampled {
         profile_view::show(root, sampled);
+        return;
+    }
+    if let Some(chunks) = &mut state.chunks {
+        CentralPanel::default().show_inside(root, |ui| {
+            ui.strong(&state.title);
+            if let Some(e) = &state.notice {
+                ui.colored_label(theme::DANGER, e);
+            }
+            chunks_view::show(ui, chunks);
+        });
         return;
     }
     if let Some(ops) = &mut state.ops {

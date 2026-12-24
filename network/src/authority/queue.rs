@@ -4,6 +4,7 @@
 use super::state::SimRequest;
 use crate::RequestError;
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex, MutexGuard};
 
 /// 玩家请求队列容量。超过时请求以 [`RequestError::Busy`] 返回，由客户端退避重试。
@@ -41,6 +42,9 @@ pub(super) struct Queue {
     inner: Mutex<Inner>,
     ready: Condvar,
     capacity: usize,
+    terrain_queued: AtomicU64,
+    terrain_popped: AtomicU64,
+    pub(in crate::authority) chunk_diag: crate::authority::terrain::diag::ServerChunkDiag,
 }
 
 impl Queue {
@@ -49,6 +53,9 @@ impl Queue {
             inner: Mutex::default(),
             ready: Condvar::new(),
             capacity,
+            terrain_queued: AtomicU64::new(0),
+            terrain_popped: AtomicU64::new(0),
+            chunk_diag: Default::default(),
         }
     }
 
@@ -64,7 +71,20 @@ impl Queue {
     /// 入队一块载入好的地形。不限容量，数量由待加载的上限约束，完成通知不会丢。
     /// 已关闭时返回 `false`。
     pub(super) fn terrain(&self, request: SimRequest) -> bool {
-        self.push(|inner| &mut inner.terrain, request)
+        let ok = self.push(|inner| &mut inner.terrain, request);
+        if ok {
+            self.terrain_queued.fetch_add(1, Ordering::Relaxed);
+        }
+        ok
+    }
+
+    /// 累计已入队和已出队的地形挂载消息数（只读诊断）。
+    #[allow(dead_code)]
+    pub(super) fn terrain_counts(&self) -> (u64, u64) {
+        (
+            self.terrain_queued.load(Ordering::Relaxed),
+            self.terrain_popped.load(Ordering::Relaxed),
+        )
     }
 
     fn push(&self, lane: fn(&mut Inner) -> &mut VecDeque<SimRequest>, request: SimRequest) -> bool {
@@ -96,6 +116,9 @@ impl Queue {
         let mut inner = self.lock();
         loop {
             if let Some(r) = inner.pop() {
+                if matches!(r, SimRequest::Mount(_)) {
+                    self.terrain_popped.fetch_add(1, Ordering::Relaxed);
+                }
                 return Some(r);
             }
             if inner.closed {

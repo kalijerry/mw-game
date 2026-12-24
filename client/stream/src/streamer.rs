@@ -3,6 +3,7 @@
 
 pub use crate::config::StreamConfig;
 use crate::pool::Pool;
+pub use diag::{ChunkStageInfo, StreamChunkStage};
 use mw_coord::Coord;
 use mw_scene::voxel::{lamps::Lamp, ChunkMesh, MeshPart};
 use mw_world::{
@@ -87,6 +88,7 @@ pub struct ChunkStreamer {
     timings: StreamTimings,
     metrics: metrics::StreamMetrics,
     worker_ns: Arc<[AtomicU64; 6]>,
+    diag: diag::ChunkTracker,
     pub(crate) clean_cache: crate::clean_cache::CacheSlot,
 }
 
@@ -148,6 +150,7 @@ impl ChunkStreamer {
             timings: StreamTimings::default(),
             metrics: metrics::StreamMetrics::default(),
             worker_ns: Arc::default(),
+            diag: diag::ChunkTracker::default(),
             clean_cache,
         }
     }
@@ -186,6 +189,7 @@ impl ChunkStreamer {
 mod budget;
 mod cover;
 mod depth;
+mod diag;
 mod finishes;
 mod group;
 mod jobs;

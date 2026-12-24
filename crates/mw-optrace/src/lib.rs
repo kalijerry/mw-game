@@ -19,6 +19,9 @@
 #![warn(missing_docs)]
 
 mod breakdown;
+pub mod chunks;
+mod chunks_codec;
+mod chunks_text;
 mod codec;
 mod event;
 mod log;

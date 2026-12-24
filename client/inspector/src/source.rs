@@ -18,12 +18,16 @@ const PROFILE: &str = "mwprof";
 /// 联机操作记录的扩展名。
 const OPS: &str = "mwop";
 
+/// 区块流水线记录的扩展名。
+const CHUNKS: &str = "mwchunks";
+
 /// 打开的是哪一种文件。
 pub enum Loaded {
     Trace(Timeline),
     States(Report),
     Profile(Box<mw_symbols::Profile>),
     Ops(mw_optrace::Capture),
+    Chunks(mw_optrace::chunks::ChunkCapture),
 }
 
 fn is(path: &Path, extension: &str) -> bool {
@@ -42,6 +46,10 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
     if is(path, OPS) {
         let capture = mw_optrace::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
         return Ok(Loaded::Ops(capture));
+    }
+    if is(path, CHUNKS) {
+        let capture = mw_optrace::chunks::decode(&bytes).map_err(|e| format!("{name}：{e}"))?;
+        return Ok(Loaded::Chunks(capture));
     }
     if is(path, PROFILE) {
         let text = String::from_utf8(bytes).map_err(|_| format!("{name} 不是文本"))?;
@@ -63,7 +71,7 @@ pub fn recent() -> Vec<PathBuf> {
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut found: Vec<(SystemTime, PathBuf)> = entries
         .filter(|e| {
-            [OPS, PROFILE, STATES, "mwtrace"]
+            [CHUNKS, OPS, PROFILE, STATES, "mwtrace"]
                 .iter()
                 .any(|x| is(&e.path(), x))
         })

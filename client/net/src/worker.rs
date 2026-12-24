@@ -167,6 +167,7 @@ struct Worker {
     held: bool,
     ops: Arc<mw_optrace::OpLog>,
     flow: Arc<crate::flow::ChunkFlow>,
+    chunk_diag: Arc<crate::ChunkDiag>,
 }
 
 impl Worker {
@@ -247,6 +248,7 @@ impl Worker {
             held: false,
             ops: Default::default(),
             flow: Default::default(),
+            chunk_diag: Default::default(),
         }
     }
 

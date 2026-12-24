@@ -69,10 +69,17 @@ impl AuthorityService {
         let mut items = Vec::with_capacity(wanted.len());
         for ((pos, base), load) in wanted.into_iter().zip(loads) {
             let item = match load {
-                Ok(()) => sync
-                    .snapshot(&ticket, pos, base.unwrap_or_default())
-                    .ok_or(RequestError::Rejected),
-                Err(e) => Err(e),
+                Ok(()) => {
+                    self.queue
+                        .chunk_diag
+                        .record(pos, mw_optrace::chunks::ChunkStage::Sending);
+                    sync.snapshot(&ticket, pos, base.unwrap_or_default())
+                        .ok_or(RequestError::Rejected)
+                }
+                Err(e) => {
+                    self.queue.chunk_diag.record_failed(pos, &e.to_string());
+                    Err(e)
+                }
             };
             items.push(item);
         }

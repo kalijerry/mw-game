@@ -21,6 +21,6 @@ pub use clean_cache::{
 pub use convert::part as mesh_part;
 pub use lod::{cover_reach, cover_rings, rings_for, CoverRings, LodRing};
 pub use streamer::{
-    ChunkStreamer, QueuePeaks, SlotMap, StreamConfig, StreamStats, StreamTimings, StreamUpdate,
-    WaitStats,
+    ChunkStageInfo, ChunkStreamer, QueuePeaks, SlotMap, StreamChunkStage, StreamConfig,
+    StreamStats, StreamTimings, StreamUpdate, WaitStats,
 };

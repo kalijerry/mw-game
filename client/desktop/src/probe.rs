@@ -105,6 +105,7 @@ pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
         d.hub
             .set_extra("mode", if remote { "remote" } else { "local" });
     }
+    text::attach_chunks(net.map(mw_net::NetSession::chunk_diag));
 }
 
 /// 渲染器 `draw` 各阶段的耗时，帧时间里没有被分段计到的部分多半在这里。

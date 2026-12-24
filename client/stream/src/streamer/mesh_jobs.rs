@@ -125,6 +125,7 @@ impl ChunkStreamer {
                 self.serial += 1;
                 self.latest.insert(pos, self.serial);
                 self.metrics.on_meshed(pos);
+                self.diag.mark(pos, StreamChunkStage::Shown);
                 if self.live.remove(&pos) {
                     let key = [pos.x, pos.y, pos.z];
                     let key64 = key.map(i64::from);
@@ -179,6 +180,7 @@ impl ChunkStreamer {
         let serial = self.serial;
         self.latest.insert(pos, serial);
         self.meshing += 1;
+        self.diag.mark(pos, StreamChunkStage::WaitMesh);
         let mut shared = self.world.share_around(pos, 1);
         let edited = self.estimate_stale(&mut shared);
         let above = self.unlit_cover(pos, &shared);
