@@ -49,6 +49,11 @@ class FaunaData(unittest.TestCase):
         wing = next(p for p in models["quail"]["parts"] if p["name"] == "wing_r")
         self.assertEqual(models["quail"]["bones"]["wing_r"]["pivot"][0], wing["from"][0])
 
+    def test_dark_ears(self):
+        shape = {"plan": "quadruped", **SAMPLES["quadruped"], "ears": "round"}
+        plain, dark = (build(dict(shape, extras=e))[-1] for e in ([], ["dark_ears"]))
+        self.assertNotEqual(plain, dark)
+
     def test_extra_tails_lay_out_boxes(self):
         for tail in ("none", "short", "long", "bushy", "ringed", "flat"):
             well_formed(self, build({"plan": "quadruped", **SAMPLES["quadruped"], "tail": tail})[-1])

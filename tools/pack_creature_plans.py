@@ -15,14 +15,14 @@ def _face(w, y, z):
                     (z - 0.8, z - 0.4), "under"))
 
 
-def _ears(kind, w, top, z):
+def _ears(kind, w, top, z, color="coat"):
     if kind == "none":
         return []
     wide, tall = {"round": (0.45, 0.4), "pointed": (0.35, 0.7), "long": (0.3, 1.9), "flap": (0.5, 0.8)}[kind]
     ew, eh = max(1.5, w * wide), max(2.0, w * tall)
     if kind == "flap":  # hangs outwards from the head, elephant style
-        return _pair("ear", "head", w, w + ew * 2, (top - eh * 1.5, top), (z, z + 2), "coat")
-    out = _pair("ear", "head", w - ew, w, (top, top + eh), (z, z + 2.4), "coat")
+        return _pair("ear", "head", w, w + ew * 2, (top - eh * 1.5, top), (z, z + 2), color)
+    out = _pair("ear", "head", w - ew, w, (top, top + eh), (z, z + 2.4), color)
     return out + _pair("ear_in", "head", w - ew + 0.6, w - 0.6, (top + 0.8, top + eh - 0.8),
                        (z - 0.4, z + 0.1), "accent")
 
@@ -103,7 +103,8 @@ def quadruped(s):
     else:
         parts += _one("nose", "head", mw * 0.6, (head_y + mh - 2.4, head_y + mh + 0.4), (end - 0.8, end + 0.6), "dark")
     parts += _face(hw, head_y + max(mh, hh * 0.45), face_z)
-    parts += _ears(s.get("ears", "round"), hw, head_y + hh, head_z - 2.5)
+    parts += _ears(s.get("ears", "round"), hw, head_y + hh, head_z - 2.5,
+                   "dark" if "dark_ears" in extras else "coat")
     parts += _horns(s.get("horns", "none"), hw, head_y + hh, face_z, end, head_y + mh, mw)
     parts += _tail(s.get("tail", "short"), body_top - 2, bl)
     if "mane" in extras:
