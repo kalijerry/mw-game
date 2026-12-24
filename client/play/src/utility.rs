@@ -37,8 +37,8 @@ pub(crate) struct UtilityState {
 /// 跨层后方向随位姿上报这么久，免得被下一帧盖掉（待平衡）。
 const HOP_REPORT_MS: u64 = 1000;
 
-/// 站稳后脚底比薄板顶高出的距离，格。
-const PAD_TOP: f32 = 0.25;
+/// 升降台按整格挡人，落点是它的顶面：脚底比台子那一格的底高出的距离，格。
+const PAD_TOP: f32 = 1.0;
 
 impl VoxelGame {
     fn feet_cell(&self) -> BlockPos {
