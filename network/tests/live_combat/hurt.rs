@@ -14,7 +14,7 @@ fn blast_chunks() -> Vec<ChunkPos> {
         .collect()
 }
 
-async fn blast_rig() -> Result<Rig> {
+pub(super) async fn blast_rig() -> Result<Rig> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let mut blocks = Registry::new();

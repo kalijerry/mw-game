@@ -26,6 +26,8 @@ mod chunks_view;
 mod curves;
 mod export;
 mod font;
+mod inspect;
+mod inspect_view;
 mod lanes;
 mod live;
 mod netsim;
@@ -94,6 +96,13 @@ fn run() -> Result<(), String> {
                         .map(|f| f.to_string_lossy().into_owned())
                         .collect();
                     bundle::text(&bundle, &filters)?
+                }
+                source::Loaded::Inspect(snapshot) => {
+                    let filters: Vec<_> = filters
+                        .iter()
+                        .map(|f| f.to_string_lossy().into_owned())
+                        .collect();
+                    inspect::text(&snapshot, &filters)?
                 }
                 source::Loaded::Trace(time) => export::trace(&time),
                 source::Loaded::States(_) => return Err("状态比对暂时不能导出文本".into()),

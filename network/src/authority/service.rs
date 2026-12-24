@@ -3,6 +3,7 @@
 mod batch;
 mod config;
 pub(in crate::authority) mod extra;
+pub(in crate::authority) mod inspect;
 mod lifecycle;
 pub(super) mod loader;
 pub(in crate::authority) mod optrace;
@@ -54,6 +55,7 @@ pub struct AuthorityService {
     packs: PackInfo,
     move_rejects: Arc<super::presence::stats::RejectCounters>,
     op_records: Arc<optrace::OpRecords>,
+    inspect_log: Arc<inspect::HistoryLog>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
     /// 进服回复里带给客户端的远景种子。
     pub(super) land: Option<super::land::FarLand>,
@@ -84,6 +86,8 @@ impl AuthorityService {
         let thread_rejects = Arc::clone(&move_rejects);
         let op_records = Arc::<optrace::OpRecords>::default();
         let thread_records = Arc::clone(&op_records);
+        let inspect_log = Arc::<inspect::HistoryLog>::default();
+        let thread_inspect = Arc::clone(&inspect_log);
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
@@ -123,6 +127,7 @@ impl AuthorityService {
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
                         st.op_records = thread_records;
+                        st.inspect_log = thread_inspect;
                         if let Some(maker) = &mut st.maker {
                             maker.publish = Some((thread_extra, budget));
                         }
@@ -164,6 +169,7 @@ impl AuthorityService {
             packs,
             move_rejects,
             op_records,
+            inspect_log,
             web,
             land,
             recovery_notes,

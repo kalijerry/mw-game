@@ -5,6 +5,7 @@
 
 mod alerts;
 mod bundle;
+mod inspect;
 mod netsim;
 mod ops_dump;
 mod panel;
@@ -21,6 +22,7 @@ pub(crate) use netsim::{
 pub(crate) use ops_dump::save as save_ops;
 
 pub use alerts::alert_line;
+pub use inspect::set_inspect;
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
 

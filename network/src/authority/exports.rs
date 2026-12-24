@@ -2,6 +2,8 @@
 
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
+pub(crate) use super::service::inspect::INSPECT_REQUEST;
+pub use super::service::inspect::MAX_INSPECT_HISTORY;
 pub use super::service::optrace::MAX_OP_RECORDS;
 pub(crate) use super::service::optrace::OPTRACE_REQUEST;
 pub use super::vault_query::VaultSnapshot;

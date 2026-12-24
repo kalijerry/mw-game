@@ -36,6 +36,10 @@ impl OpRecords {
         is_host || self.shared.load(Ordering::Relaxed)
     }
 
+    pub(in crate::authority) fn is_shared(&self) -> bool {
+        self.shared.load(Ordering::Relaxed)
+    }
+
     /// 收到请求。同号重发保留第一次的记录。
     fn received(&self, player: PlayerId, op: OpId, at_us: u64) {
         let mut held = self.lock();

@@ -54,17 +54,49 @@ fn rows_are_paired_by_name_when_lines_come_and_go() {
 
 #[test]
 fn toggling_the_same_block_or_nothing_lets_go() {
-    let (a, b) = (CellVec::X, CellVec::Y);
+    let (a, b) = (AimTarget::Block(CellVec::X), AimTarget::Block(CellVec::Y));
     let mut p = Pin::default();
     p.retarget(Some(a));
-    assert_eq!(p.cell(), Some(a));
+    assert_eq!(p.cell(), Some(CellVec::X));
     p.retarget(Some(b));
-    assert_eq!(p.cell(), Some(b), "指着别的方块就换过去");
+    assert_eq!(p.cell(), Some(CellVec::Y), "指着别的方块就换过去");
     p.retarget(Some(b));
     assert_eq!(p.cell(), None);
     p.retarget(Some(a));
     p.retarget(None);
     assert_eq!(p.cell(), None);
+}
+
+#[test]
+fn mob_and_history_lines_format_for_pin_overlay() {
+    use mw_net::optrace::history::{ChangeCause, ChangeRecord, HistoryTarget, MobInspect};
+    let mob = MobInspect {
+        id: 7,
+        kind: "base:mob_wanderer".into(),
+        pos_mm: [0, 0, 0],
+        vel_mm_s: [0, 0, 0],
+        hp: Some(8),
+        max_hp: Some(10),
+        cooldown_left_ms: Some(450),
+        target: Some("p1".into()),
+        down: false,
+        hurt_seq: 2,
+        extra: Vec::new(),
+    };
+    let lines = target::format_mob_lines(&mob);
+    assert!(lines.iter().any(|l| l.contains("8") && l.contains("10")));
+    assert!(lines.iter().any(|l| l.contains("450")));
+    assert!(lines.iter().any(|l| l.contains("p1")));
+
+    let rec = ChangeRecord {
+        seq: 1,
+        game_ms: 900,
+        target: HistoryTarget::Block([1, 2, 3]),
+        cause: ChangeCause::Blast { owner: 1 },
+        detail: "blast -> air".into(),
+    };
+    let row = target::format_history_line(&rec);
+    assert!(row.contains("900") && row.contains("blast -> air"));
 }
 
 /// 真的世界：钉住的方块换成别的，状态行跟着变。

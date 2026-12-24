@@ -21,6 +21,7 @@ mod dim_tests;
 mod dims;
 mod fetcher;
 mod helm;
+mod inspect;
 mod install;
 mod inv;
 mod machines;
@@ -83,6 +84,7 @@ pub(crate) enum WorkerMsg {
     QueryChest([Coord; 3]),
     QueryMachine([Coord; 3]),
     QueryVault([Coord; 3], Option<PlanAsk>),
+    QueryInspect(mw_optrace::history::HistoryTarget),
     EnableActors(
         usize,
         ActorNameTable,
@@ -135,6 +137,7 @@ struct Worker {
     queued_machines: VecDeque<[Coord; 3]>,
     vehicles: vehicles::State,
     queued_vault: Option<([Coord; 3], Option<crate::PlanAsk>)>,
+    queued_inspect: Option<mw_optrace::history::HistoryTarget>,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,
@@ -178,6 +181,7 @@ struct Worker {
     netsim_routed: Arc<std::sync::atomic::AtomicBool>,
     last_netsim: mw_network::netsim::Config,
     chunk_diag: Arc<crate::ChunkDiag>,
+    inspect: crate::InspectFeed,
 }
 
 impl Worker {
@@ -222,6 +226,7 @@ impl Worker {
             queued_machines: VecDeque::new(),
             vehicles: Default::default(),
             queued_vault: None,
+            queued_inspect: None,
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。
             next_chat_id: std::time::SystemTime::now()
@@ -265,6 +270,7 @@ impl Worker {
             netsim_routed: Default::default(),
             last_netsim: mw_network::netsim::Config::default(),
             chunk_diag: Default::default(),
+            inspect: Default::default(),
         }
     }
 

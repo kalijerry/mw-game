@@ -3,6 +3,7 @@
 use crate::alerts::Alerts;
 use crate::bundle::BundleData;
 use crate::chunks::Chunks;
+use crate::inspect::Inspect;
 use crate::live::Live;
 use crate::netsim::NetSim;
 use crate::ops::Ops;
@@ -54,6 +55,8 @@ pub struct State {
     /// 打包现场时的可选附件开关（默认关闭）。
     pub bundle_include_save: bool,
     pub bundle_include_mem: bool,
+    /// 正在看的状态检查与改动来源；有它时不画时间线。
+    pub inspect: Option<Inspect>,
     /// 正在看的自动报警列表；不清空已打开的录制以便一键跳回。
     pub alerts: Option<Alerts>,
     /// 鼠标在“数值”曲线上指着的时刻。
@@ -102,6 +105,10 @@ impl State {
             Loaded::Bundle(bundle) => {
                 self.title = short(path);
                 self.bundle = Some(BundleData::from_bundle(*bundle));
+            }
+            Loaded::Inspect(snapshot) => {
+                self.title = short(path);
+                self.inspect = Some(Inspect::new(snapshot));
             }
         }
         Ok(())
@@ -181,12 +188,7 @@ impl State {
     pub fn grab_chunks(&mut self) -> Result<(), String> {
         let text = crate::live::fetch()?;
         let chunks = Chunks::from_diag_text(&text)?;
-        self.watching = false;
-        self.states = None;
-        self.sampled = None;
-        self.ops = None;
-        self.bundle = None;
-        self.alerts = None;
+        self.clear_views();
         self.title = "实时区块流水线".into();
         self.chunks = Some(chunks);
         Ok(())
@@ -201,6 +203,7 @@ impl State {
         self.ops = None;
         self.chunks = None;
         self.bundle = None;
+        self.inspect = None;
     }
 
     /// 供 `bundle::open_timeline` 调用：切换并展示内嵌时间线。
@@ -230,6 +233,7 @@ impl State {
         self.watching = false;
         self.show_netsim = false;
         self.bundle = None;
+        self.inspect = None;
         match target {
             AlertTarget::Op { trace, .. } => {
                 let ops = self
