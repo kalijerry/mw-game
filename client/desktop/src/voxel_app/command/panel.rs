@@ -9,7 +9,7 @@ use egui::{FontId, Rect, Stroke};
 use mw_crew::MAX_LAYERS;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::skin::Look;
-use winit::keyboard::KeyCode as Key;
+use mw_ui::ConsoleAction as Do;
 
 /// 可选快照快捷绘制入口。
 pub(in crate::voxel_app) fn draw_opt(
@@ -42,17 +42,21 @@ pub(in crate::voxel_app) fn draw_command_dock(
             let res = frame.show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = egui::vec2(6.0, 4.0);
-                    if keycap_button(ui, &pal, &tr("desk.cmd.dig"), "X", pal.danger) {
-                        out = Some(CommandDockAction::Order(Key::KeyX));
+                    let cap = snap.keycap(Do::Dig);
+                    if keycap_button(ui, &pal, &tr("desk.cmd.dig"), cap, pal.danger) {
+                        out = Some(CommandDockAction::Order(Do::Dig));
                     }
-                    if keycap_button(ui, &pal, &tr("desk.cmd.fill"), "F", pal.logistics) {
-                        out = Some(CommandDockAction::Order(Key::KeyF));
+                    let cap = snap.keycap(Do::Fill);
+                    if keycap_button(ui, &pal, &tr("desk.cmd.fill"), cap, pal.logistics) {
+                        out = Some(CommandDockAction::Order(Do::Fill));
                     }
-                    if keycap_button(ui, &pal, &tr("desk.cmd.level"), "G", pal.process) {
-                        out = Some(CommandDockAction::Order(Key::KeyG));
+                    let cap = snap.keycap(Do::Level);
+                    if keycap_button(ui, &pal, &tr("desk.cmd.level"), cap, pal.process) {
+                        out = Some(CommandDockAction::Order(Do::Level));
                     }
-                    if keycap_button(ui, &pal, &tr("desk.cmd.cancel"), "C", pal.power) {
-                        out = Some(CommandDockAction::Order(Key::KeyC));
+                    let cap = snap.keycap(Do::CancelOrder);
+                    if keycap_button(ui, &pal, &tr("desk.cmd.cancel"), cap, pal.power) {
+                        out = Some(CommandDockAction::Order(Do::CancelOrder));
                     }
                     ui.add_space(6.0);
                     ui.label(
@@ -77,8 +81,8 @@ pub(in crate::voxel_app) fn draw_command_dock(
                             .color(pal.text_secondary)
                             .size(11.5),
                     );
-                    if mini_btn(ui, &pal, "[", 22.0) {
-                        out = Some(CommandDockAction::StepCut(-1));
+                    if mini_btn(ui, &pal, snap.keycap(Do::CutDown), 22.0) {
+                        out = Some(CommandDockAction::Order(Do::CutDown));
                     }
                     let cut_txt = snap
                         .cut
@@ -88,11 +92,11 @@ pub(in crate::voxel_app) fn draw_command_dock(
                             .font(mono_font(12.0))
                             .color(pal.fluid),
                     );
-                    if mini_btn(ui, &pal, "]", 22.0) {
-                        out = Some(CommandDockAction::StepCut(1));
+                    if mini_btn(ui, &pal, snap.keycap(Do::CutUp), 22.0) {
+                        out = Some(CommandDockAction::Order(Do::CutUp));
                     }
-                    if mini_btn(ui, &pal, "\\", 22.0) {
-                        out = Some(CommandDockAction::ResetCut);
+                    if mini_btn(ui, &pal, snap.keycap(Do::CutReset), 22.0) {
+                        out = Some(CommandDockAction::Order(Do::CutReset));
                     }
                     ui.add_space(6.0);
                     ui.label(
@@ -101,10 +105,10 @@ pub(in crate::voxel_app) fn draw_command_dock(
                             .size(11.5),
                     );
                     if keep_toggle(ui, &pal, snap.keeps) {
-                        out = Some(CommandDockAction::ToggleKeepSites);
+                        out = Some(CommandDockAction::Order(Do::KeepSite));
                     }
                     ui.add_space(6.0);
-                    if mini_btn(ui, &pal, "V", 24.0) {
+                    if mini_btn(ui, &pal, snap.keycap(Do::TopView), 24.0) {
                         out = Some(CommandDockAction::ToggleTop);
                     }
                     if mini_btn(ui, &pal, "Esc", 34.0) {
@@ -195,6 +199,7 @@ impl Play {
             self.game.cutaway(),
             self.game.keeps_sites(),
             self.game.crew_status(),
+            &self.vui.ui.ui.settings.keys,
         )
     }
 }
@@ -218,6 +223,7 @@ mod tests {
                 remaining: 45,
                 missing: vec![("木板".into(), 12)],
             },
+            keys: crate::voxel_app::command::dock::keycaps(&Default::default()),
         };
         for look in [Look::Dark, Look::Light, Look::Classic] {
             let raw = egui::RawInput {

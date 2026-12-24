@@ -84,6 +84,8 @@ pub fn runnable_entries(s: &Settings) -> Vec<QuickEntry> {
     let mut out: Vec<QuickEntry> = map
         .actions()
         .filter(|a| Action::from_id(&a.id).is_none_or(|a| RUNNABLE.contains(&a)))
+        // 指挥台动作只在指挥视角里有意义。
+        .filter(|a| a.scene != mw_keymap::Scene::Console)
         .map(|a| QuickEntry {
             id: a.id.clone(),
             label: crate::i18n::tr(&a.name),
