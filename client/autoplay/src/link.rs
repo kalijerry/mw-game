@@ -2,6 +2,7 @@
 //! 开箱开炉后取内容、右键机器后按内容执行。代玩怎么用它见 `server.rs`。
 
 use crate::path::mid;
+use mw_local_host::NewWorldSpec;
 use mw_net_glue::Headless;
 use mw_play::{FrameOutput, LockWindow, QuickReply, VoxelGame};
 use mw_stream::StreamConfig;
@@ -43,9 +44,10 @@ impl Link {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
-        let mut made = VoxelGame::open(Some(dir.to_owned()), seed, cfg.clone())?;
-        made.save()?;
-        drop(made);
+        // 目录里已有世界就接着玩，没有才建。
+        if !dir.join("world.txt").exists() {
+            mw_local_host::create(dir, &NewWorldSpec::new(seed))?;
+        }
         let (net, game) = Headless::open(dir, cfg, false)?;
         let link = Self {
             net,

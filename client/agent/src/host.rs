@@ -159,7 +159,8 @@ impl Host {
             net.query_chest([at.x, at.y, at.z]);
         }
         if let Some(at) = out.opened {
-            *opening = Some(at);
+            // 砂床的回话走砂床内容，不会有机器内容，不能挂着等。
+            *opening = (!game.is_casting_bed(at)).then_some(at);
             net.query_machine([at.x, at.y, at.z]);
         }
         if let Some((pos, data)) = net.chest.take() {

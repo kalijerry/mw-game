@@ -3,13 +3,14 @@
 //! 场景文件写明造型文件、搭景的方块、机器摆放和镜头；坐标都相对搭景的西北角地面。
 //! 静止的机身并进区块网格，会动的部件合批画，和游戏里的分工一致。
 
+use super::spots::Spot;
+use super::stage::Stage;
 use super::view;
 use glam::{Mat4, Vec3};
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_player::CellVec;
-use mw_player::FrameInput;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::figure::Person;
 use mw_scene::voxel::rig::{
@@ -42,7 +43,8 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
+    let mut stage = Stage::open(&models, 2026, cfg, false)?;
+    let game = stage.game();
     let (blocks, mut names) = (game.tile_blocks(), game.tile_names());
     let used = blocks.iter().flat_map(|b| b.1);
     let first = used.chain(names.iter().map(|n| n.0)).max().unwrap_or(0) + 1;
@@ -66,16 +68,22 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, 7);
-    let player = game.player_mut();
-    player.body.pos = glam::DVec3::new(BASE.x as f64, 200., BASE.z as f64);
-    player.body.vel = Vec3::ZERO;
+    let spot = Spot {
+        x: BASE.x as f32,
+        y: 200.,
+        z: BASE.z as f32,
+        yaw: 0.,
+        pitch: 0.,
+    };
+    stage.stand(&mut gpu, &spot)?;
     let mut meshes = BTreeMap::new();
-    settle(&mut game, &mut gpu, &mut meshes);
-    let ground = game.player().body.pos.y.floor() as i32;
+    settle(&mut stage, &mut gpu, &mut meshes);
+    let ground = stage.game().player().body.pos.y.floor() as i32;
     let base = BASE.with_y(coord(ground + scene.lift));
-    build(&mut game, base, &scene.fills);
-    settle(&mut game, &mut gpu, &mut meshes);
-    game.set_time_hours(scene.hours);
+    build(stage.game(), base, &scene.fills);
+    settle(&mut stage, &mut gpu, &mut meshes);
+    stage.clock(scene.hours)?;
+    let game = stage.game();
     let placed = |m: &Machine, t: f32| {
         let at = base + CellVec::from(coord3(m.at));
         let light = game.light_at(at + CellVec::new(0, coord(rigs[&m.rig].size[1] as i32), 0));
@@ -119,7 +127,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
         voxels.upload(device, &meshes.values().cloned().collect::<Vec<_>>());
         voxels.set_part_shapes(device, crowd.shapes());
     }
-    view::WeatherView::default().update(&mut gpu, &game, base.as_dvec3(), 0.);
+    view::WeatherView::default().update(&mut gpu, game, base.as_dvec3(), 0.);
     let mut parts = PartFrame::default();
     let mut cast = crate::moving::Cast::default();
     for shot in &scene.shots {
@@ -162,7 +170,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
                 seen: people(&scene, base.as_vec3(), t - shot.from),
                 unseen: None,
             };
-            cast.show(&mut gpu, &game, &walking, 1. / shot.fps, Vec::new());
+            cast.show(&mut gpu, game, &walking, 1. / shot.fps, Vec::new());
             let name = if shot.frames == 1 {
                 format!("{}.png", shot.name)
             } else {
@@ -257,11 +265,12 @@ fn build(game: &mut VoxelGame, base: CellVec, fills: &[(String, [i32; 3], [i32; 
 }
 
 /// 推进到没有新网格为止，并留一份最新的区块网格。
-fn settle(game: &mut VoxelGame, gpu: &mut Renderer, keep: &mut BTreeMap<[Coord; 3], ChunkMesh>) {
+fn settle(stage: &mut Stage, gpu: &mut Renderer, keep: &mut BTreeMap<[Coord; 3], ChunkMesh>) {
     let deadline = Instant::now() + Duration::from_secs(120);
     let mut calm = 0;
     while calm < 30 && Instant::now() < deadline {
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
+        let mut out = stage.frame(1. / 60.);
+        let game = stage.game();
         out.removed.iter().for_each(|k| drop(keep.remove(k)));
         keep.extend(
             out.meshes
