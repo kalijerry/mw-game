@@ -594,7 +594,7 @@ settings.tab.interface = 界面
 settings.tab.dev = 开发者
 
 settings.field.render_distance = 视距
-settings.view.heavy = 单人世界最多加载 32 区块，更远处只有远景
+settings.view.heavy = 视距超过 32 区块时内存占用和加载时间明显增加（最多 64 区块）
 settings.view.ai = A模型固定以 50% 渲染，暂不支持锐化和插帧
 settings.view.blurry = 渲染比例低于 100% 且没开超分，画面会发糊
 settings.field.detail_distance = 细节距离

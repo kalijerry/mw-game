@@ -32,9 +32,7 @@ pub const DEFAULT_SIM_DISTANCE: u8 = 8;
 /// 开服者能设到的最大范围。
 pub const MAX_VIEW: [u8; 2] = [24, 8];
 /// 本机房主自己能看到的最大范围。地形只在本机内存里过一手，不走网络，可以比联机远。
-///
-/// 每拍有几处要把驻留区块全扫一遍，再远一拍就会超过 50 毫秒，世界跟着变慢。
-pub const MAX_OWNER_VIEW: [u8; 2] = [32, 8];
+pub const MAX_OWNER_VIEW: [u8; 2] = [64, 8];
 
 impl Regions {
     pub(super) fn reach(&self) -> Reach {

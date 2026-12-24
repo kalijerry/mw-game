@@ -5,7 +5,42 @@ use mw_session::PlayerId;
 use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 
+/// 活跃窗口查询的轻量摘要；摘要未变且强制加载/票据未变时，既有驻留区块的活跃集不变。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::authority) enum ActiveWindowKey {
+    NonRegional(BTreeSet<PlayerId>),
+    Regional(Vec<(PlayerId, ChunkPos, [u8; 2])>),
+}
+
 impl AuthorityGrants {
+    /// 生成当前维度活跃窗口摘要（仅扫描在线窗口表与访问策略，不触碰区块表）。
+    pub(in crate::authority) fn active_window_key(
+        &self,
+        mut in_dim: impl FnMut(PlayerId) -> bool,
+    ) -> ActiveWindowKey {
+        if !self.regional() {
+            let active_players: BTreeSet<PlayerId> = self
+                .visible
+                .iter()
+                .map(|&(id, _)| id)
+                .filter(|&id| in_dim(id) && self.policy.check_allowed(id).is_ok())
+                .collect();
+            return ActiveWindowKey::NonRegional(active_players);
+        }
+        let Ok(guard) = self.regions.centers.read() else {
+            return ActiveWindowKey::Regional(Vec::new());
+        };
+        let active = guard
+            .iter()
+            .filter_map(|(&id, w)| {
+                let center = w.center?;
+                (in_dim(id) && self.policy.check_allowed(id).is_ok())
+                    .then_some((id, center, w.radius))
+            })
+            .collect();
+        ActiveWindowKey::Regional(active)
+    }
+
     /// 处于 `in_dim` 返回真的玩家当前的视野中心区块列表（确定性升序）。
     pub(in crate::authority) fn active_centers_in(
         &self,

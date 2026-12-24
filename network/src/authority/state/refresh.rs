@@ -174,14 +174,20 @@ where
 
     // 短写锁整体替换已编码好的发布对象。
     let count = staged.len();
+    let mut added = Vec::new();
     {
         let mut guard = st
             .publications
             .write()
             .map_err(|_| anyhow!("publications unavailable"))?;
         for (pos, pub_) in staged {
-            guard.insert(pos, pub_);
+            if guard.insert(pos, pub_).is_none() {
+                added.push(pos);
+            }
         }
+    }
+    for pos in added {
+        st.residency.note_added(pos);
     }
 
     st.next_scene_rev = next_scene_rev;
