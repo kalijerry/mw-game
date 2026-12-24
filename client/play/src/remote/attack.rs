@@ -20,10 +20,14 @@ const LIVESTOCK_KINDS: [&str; 3] = [
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
 
 /// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
-const TARGET_KINDS: [&str; 7] = [
+const TARGET_KINDS: [&str; 11] = [
     "base:animal_dairy",
     "base:animal_fowl",
     "base:animal_fleece",
+    "base:fauna_snow_elk",
+    "base:fauna_hare",
+    "base:fauna_boar",
+    "base:fauna_marsh_cavy",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",
     "base:mob_shocker",

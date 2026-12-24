@@ -1,5 +1,6 @@
 //! 各种类的部件表。单位 1/40 格：脚底在原点，+X 是右侧，正面朝 -Z。
 
+use super::models_wild::{BOAR, CAVY, ELK, HARE};
 use super::pose::Bone::{self, Body, Head, LegBL, LegBR, LegFL, LegFR, Orbit, Tail, WingL, WingR};
 use super::Species;
 
@@ -25,7 +26,7 @@ pub(super) struct Part {
     pub glow: bool,
 }
 
-const fn p(bone: Bone, lo: [f32; 3], hi: [f32; 3], colour: Colour) -> Part {
+pub(super) const fn p(bone: Bone, lo: [f32; 3], hi: [f32; 3], colour: Colour) -> Part {
     Part {
         bone,
         lo,
@@ -225,6 +226,10 @@ pub(super) fn parts(species: Species) -> impl Iterator<Item = &'static Part> {
         Species::Mount => (DAIRY, SADDLE),
         Species::Fowl => (FOWL, &[]),
         Species::Fleece => (FLEECE, &[]),
+        Species::SnowElk => (ELK, &[]),
+        Species::Hare => (HARE, &[]),
+        Species::Boar => (BOAR, &[]),
+        Species::Cavy => (CAVY, &[]),
         Species::Shocker => (SHOCKER, &[]),
         Species::Blinker => (BLINKER, &[]),
     };

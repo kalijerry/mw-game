@@ -2,12 +2,14 @@
 
 use crate::authority::wildlife::Wildlife;
 use mw_behavior::{graze, sense, Cell, Scare, Wanderer};
-use mw_mod_husbandry::host::walker;
+use mw_mod_husbandry::host::{shy_reach, walker};
 use mw_world::Coord;
 
 /// 这一步的读数：谁拿着饲料、现在几点、走多长。
 pub(in crate::authority) struct Round<'a> {
     pub lures: &'a [[Coord; 3]],
+    /// 在场的全部玩家脚位，怕人的动物躲着他们。
+    pub people: &'a [[Coord; 3]],
     pub now_ms: u64,
     pub dt_ms: u64,
     pub sim: Option<&'a mw_world::sim_range::SimRange>,
@@ -40,7 +42,10 @@ impl super::HusbandryServer {
                 speed_mm_s,
                 half_width_mm,
             };
-            let senses = sense(pos_mm, round.now_ms, &self.scares, round.lures);
+            let mut senses = sense(pos_mm, round.now_ms, &self.scares, round.lures);
+            if let Some(reach) = shy_reach(kind) {
+                senses = senses.shy(pos_mm, round.people, reach, round.now_ms);
+            }
             Some(graze(
                 who,
                 senses,

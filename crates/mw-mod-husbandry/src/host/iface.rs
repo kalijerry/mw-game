@@ -35,6 +35,10 @@ pub trait PastureHost {
     fn seed(&self) -> u64;
     /// `pos` 处的方块类别；区块未装载返回 `None`。
     fn cell(&self, pos: PenPos) -> Option<Cell>;
+    /// `pos` 这块能不能在上面放野生动物。默认只认草地；认得天然地表的宿主放宽到雪地、沙地等。
+    fn wild_ground(&self, pos: PenPos) -> bool {
+        self.cell(pos) == Some(Cell::Grass)
+    }
     /// 当前活动的、未被牧场之外归属的生物。已绑定的编号由牧场自行排除。
     fn strays(&self) -> Vec<Stray>;
     /// 生成一只新生物，成功返回编号。

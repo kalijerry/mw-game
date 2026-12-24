@@ -7,7 +7,7 @@ use mw_play::MOB_WANDERER_KIND;
 use mw_play::{ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND};
 
 /// 放出的生物：种类和相对出生点的 `(x, z)`。
-const CAST: [(&str, i32, i32); 10] = [
+const CAST: [(&str, i32, i32); 14] = [
     ("base:fauna_work_hound", 2, -5),
     ("base:mount", -7, -7),
     (MOB_WANDERER_KIND, -3, -8),
@@ -18,6 +18,10 @@ const CAST: [(&str, i32, i32); 10] = [
     (ANIMAL_DAIRY_KIND, -11, -7),
     (ANIMAL_FOWL_KIND, 11, -7),
     (ANIMAL_FLEECE_KIND, -11, -11),
+    ("base:fauna_snow_elk", 8, -6),
+    ("base:fauna_hare", 6, -3),
+    ("base:fauna_boar", -5, -4),
+    ("base:fauna_marsh_cavy", -9, -3),
 ];
 
 pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
