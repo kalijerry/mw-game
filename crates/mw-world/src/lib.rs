@@ -139,7 +139,7 @@ pub use mesh::{
 pub use mount::support_face;
 pub use names::{IdRemap, NameTable};
 pub use parts::{connection_mask, parts_boxes, rotate_arm, Arms, PartBox, PartsShape};
-pub use placement_code::{placed_variant, LOOK_NONE};
+pub use placement_code::{placed_variant, LOOK_NONE, LOOK_USE_ONLY};
 pub use precipitation::{Precipitation, PrecipitationAt, SNOW_LINE_Y};
 pub use selection::{hull_sight, outline_groups, selection_boxes, sight_boxes};
 pub use sim_range::SimRange;

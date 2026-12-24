@@ -52,7 +52,7 @@ pub use codec::{decode_chunk, encode_chunk};
 pub use environment::{EnvironmentSave, ENVIRONMENT_DOMAIN};
 pub use error::SaveError;
 pub use gens::{is_stub as is_generational_stub, STUB as GENERATIONAL_STUB};
-pub use gens_ops::read_world_meta;
+pub use gens_ops::{read_world_meta, set_aside_broken_generation};
 pub use meta::{WorldMeta, FORMAT_VERSION};
 pub use region::{
     decode as decode_region, decode_chain as decode_region_chain, encode as encode_region_v1,

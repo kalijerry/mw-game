@@ -9,15 +9,19 @@ publish.workspace = true
 name = "load_bench"
 required-features = ["headless"]
 
+[[example]]
+name = "mem_slope"
+required-features = ["headless"]
+
 [features]
 # 游戏层带工厂时，机器动静和管线货物也要装。
 factory = ["mw-play/factory"]
 # 不开窗口接进程内服务（对照测试、自动代玩）。
-headless = ["factory", "dep:glam", "dep:mw-items", "dep:mw-player", "dep:mw-save", "dep:mw-scene", "dep:mw-stream"]
+headless = ["factory", "dep:glam", "dep:mw-player", "dep:mw-save", "dep:mw-scene", "dep:mw-stream"]
 
 [dependencies]
 glam = { workspace = true, optional = true }
-mw-items = { path = "../../crates/mw-items", optional = true }
+mw-items = { path = "../../crates/mw-items" }
 mw-player = { path = "../../crates/mw-player", optional = true }
 mw-save = { path = "../../crates/mw-save", optional = true }
 mw-scene = { workspace = true, optional = true }

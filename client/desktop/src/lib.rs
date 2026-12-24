@@ -2,6 +2,8 @@
 //!
 //! 各平台的入口包只负责启动它。桌面入口（`main.rs`）调 [`main`]，由命令行参数选功能；
 //! 手机入口自己建好窗口循环，准备好资源和存档目录后调 [`play`]。
+// 纯底座构建里离屏工具整组不编，留下只给它们用的公共件是正常的。
+#![cfg_attr(not(feature = "factory"), allow(dead_code, unused_imports))]
 
 mod agent;
 mod audit;
@@ -12,6 +14,7 @@ mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;
 mod debug_marks;
+mod debugger;
 mod diag;
 mod extensions;
 mod far_view;
@@ -44,6 +47,7 @@ mod tag_plates;
 mod test_game;
 #[cfg(test)]
 mod test_world;
+#[cfg(feature = "factory")]
 mod tool_world;
 mod top_effects;
 mod trace;
@@ -60,6 +64,7 @@ mod voxel_order;
 mod voxel_pack;
 #[cfg(feature = "vault")]
 mod voxel_pattern;
+#[cfg(feature = "factory")]
 mod voxel_shot;
 mod voxel_ui;
 #[cfg(feature = "vault")]
@@ -150,7 +155,10 @@ fn run() -> Result<(), String> {
         let path = args
             .get(i + 1)
             .ok_or_else(|| mw_ui::i18n::tr("desk.main.snapshot_path_missing"))?;
+        #[cfg(feature = "factory")]
         return voxel_shot::run(Path::new(path), has("--compat"), tier, snapshot_time());
+        #[cfg(not(feature = "factory"))]
+        return Err(format!("--snapshot 需要带工厂内容的构建：{path:?}"));
     }
     {
         let agent_on = agent::enabled(&args);

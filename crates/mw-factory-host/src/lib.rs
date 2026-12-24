@@ -112,6 +112,7 @@ mod tank_window;
 mod tool_use;
 mod use_block;
 mod vacuum;
+mod valve;
 mod window;
 mod window_codec;
 mod world_pump;
@@ -133,7 +134,7 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_RECIPE_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
@@ -160,7 +161,7 @@ pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
-pub use plants::is_plant_piece;
+pub use plants::{is_plant_piece, plant_steps, PlantStep};
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};

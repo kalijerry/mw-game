@@ -14,13 +14,6 @@ fn mode_line(now: crate::survival::Mode) -> String {
 }
 
 impl Play {
-    /// F11：窗口与无边框全屏互换。
-    pub(super) fn toggle_fullscreen(&mut self) {
-        let full = self.window.fullscreen().is_some();
-        self.window
-            .set_fullscreen((!full).then_some(winit::window::Fullscreen::Borderless(None)));
-    }
-
     pub(super) fn on_focus(&mut self, focused: bool) {
         self.overlay.sfx.set_focused(focused);
         self.cursor_state.note_focus(focused);
@@ -90,6 +83,7 @@ impl Play {
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
         crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
+        crate::agent::oracle::advance_play_frame(self.game.global_time_ms());
     }
 
     /// 画面用的镜头：在 [`Self::camera_view`] 上叠加爆炸震动和受击镜头偏转。
@@ -113,9 +107,9 @@ impl Play {
 
     /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
     pub(super) fn people(&self, out: &mw_play::FrameOutput, used: bool) -> crate::moving::People {
-        let me = self
-            .game
-            .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
+        let me = self.game.own_person(
+            used || self.peers.swinging() || !matches!(out.mining, mw_player::MiningEvent::Idle),
+        );
         let mut people = crate::moving::People {
             seen: Vec::new(),
             unseen: None,
@@ -156,6 +150,7 @@ impl Play {
             marks.extend(super::view::outline_cubes(min, max));
         }
         marks.extend(self.pinned_cubes());
+        marks.extend(self.overlay.light_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {
@@ -172,7 +167,7 @@ impl Play {
         marks
     }
 
-    /// B 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方；潜行时 G 转蓝图、H 翻面、J 列材料。
+    /// N 记角（潜行时清除）、G 复制、H 粘贴、J 批量套配方；潜行时 G 转蓝图、H 翻面、J 列材料。
     /// 开着窗口时不认。
     pub(super) fn build_key(&mut self, key: Key) {
         use mw_play::build_tool::BuildCommand as C;
@@ -181,8 +176,8 @@ impl Play {
         }
         let sneak = self.keys.contains(&Key::ShiftLeft);
         let command = match key {
-            Key::KeyB if sneak => C::Clear,
-            Key::KeyB => C::Corner,
+            Key::KeyN if sneak => C::Clear,
+            Key::KeyN => C::Corner,
             Key::KeyG if sneak => C::Rotate,
             Key::KeyH if sneak => C::Mirror,
             Key::KeyJ if sneak => C::Materials,

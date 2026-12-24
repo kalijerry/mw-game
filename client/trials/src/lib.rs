@@ -35,7 +35,6 @@ mod wand;
 pub use list::{all, Group, GROUPS};
 pub use stage::build;
 
-use mw_play::VoxelGame;
 use mw_worldgen::{vista::View, Vista};
 
 /// 一个试玩场景。
@@ -57,8 +56,6 @@ pub struct Trial {
 
 #[derive(Clone, Copy)]
 enum Scene {
-    /// 在超平坦地面上搭。
-    Flat(fn(&mut VoxelGame) -> Result<(), String>),
     /// 经本地服务器搭一座会运转的样板厂房；进场站在相对厂房西北下角的这一格。
     Hall(&'static str, [i32; 3]),
     /// 经本地服务器在超平坦地面上搭。
@@ -77,7 +74,7 @@ impl Trial {
     pub fn view(&self) -> Option<View> {
         match self.scene {
             Scene::Vista(vista) => Some(vista.view()),
-            Scene::Flat(_) | Scene::Hosted(_) | Scene::Hall(..) => None,
+            Scene::Hosted(_) | Scene::Hall(..) => None,
         }
     }
 

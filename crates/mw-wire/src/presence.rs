@@ -13,11 +13,13 @@ pub(crate) use place::Place;
 use crate::{
     armor,
     codec::{bytes, put, Input},
-    held, open, try_seal, ArmorList, HeldList, Kind, WireError,
+    dig, held, open, pull, try_seal, ArmorList, DigList, HeldList, Kind, Pull, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
 use std::f32::consts::{FRAC_PI_2, TAU};
+mod read;
+pub(super) use read::payload;
 
 /// 限制单个可见集合的解码和绘制开销。
 pub const MAX_VISIBLE_PLAYERS: usize = 256;
@@ -52,6 +54,24 @@ pub struct PlayerPose {
     pub lift: Option<LiftDir>,
     /// 是否处于潜行状态。服务端据此按 1.5 格体高核对碰撞。
     pub crouching: bool,
+    /// 身体放平（匍匐或潜游）。服务端按 0.6 格体高核对。
+    pub prone: bool,
+    /// 手正在挥（挖或打）。服务端只转发，让别人看得到动作。
+    pub swinging: bool,
+    /// 手上持续着的动作。服务端只转发，让别人看得到。
+    pub hand: HandUse,
+}
+
+/// 手上持续着的动作；挥一下另记在 [`PlayerPose::swinging`]。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HandUse {
+    /// 没在做什么。
+    #[default]
+    Idle,
+    /// 正在吃喝。
+    Eating,
+    /// 弓弩拉开或上弦中，1 到 255（满）。
+    Drawing(u8),
 }
 
 /// 升降台跨层的方向。
@@ -104,6 +124,10 @@ pub struct Presence {
     pub held: Option<HeldList>,
     /// 他们身上穿戴的盔甲；没变化时为空（可选尾随扩展段 `0xA2`）。
     pub armor: Option<ArmorList>,
+    /// 最近一次走路被拦下的原因；`turn` 是被它加上去的才有。
+    pub why: Option<Pull>,
+    /// 他们正在挖掘的方块与裂纹阶段；没变化时为空（可选尾随扩展段 `0xA4`）。
+    pub dig: Option<DigList>,
 }
 
 /// 允许短的可打印姓名，拒绝空白、控制字符和双向文本覆盖。
@@ -156,14 +180,25 @@ impl PlayerPose {
         let place = Place::of(self.feet)?;
         place.write(base, out);
         Look(self.yaw, self.pitch).write(out)?;
-        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态；其余高位必须为零。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手，位 5 是放平，
+        // 位 6 表示后面跟一字节手上动作（0 吃喝，其余是拉开的进度）；位 7 必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
             Some(LiftDir::Down) => 2,
         };
-        let tag = u8::from(self.aboard.is_some()) | (lift << 1) | (u8::from(self.crouching) << 3);
+        let tag = u8::from(self.aboard.is_some())
+            | (lift << 1)
+            | (u8::from(self.crouching) << 3)
+            | (u8::from(self.swinging) << 4)
+            | (u8::from(self.prone) << 5)
+            | (u8::from(self.hand != HandUse::Idle) << 6);
         out.push(tag);
+        match self.hand {
+            HandUse::Idle => {}
+            HandUse::Eating => out.push(0),
+            HandUse::Drawing(n) => out.push(n.max(1)),
+        }
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
             for v in local(a.feet)? {
@@ -173,99 +208,9 @@ impl PlayerPose {
         }
         Ok(place)
     }
-
-    pub(crate) fn read(base: Place, input: &mut Input<'_>) -> Result<(Self, Place), WireError> {
-        let place = Place::read(base, input)?;
-        let Look(yaw, pitch) = Look::read(input)?;
-        let tag = input.byte()?;
-        if (tag >> 4) != 0 {
-            return Err(BadRun);
-        }
-        let lift = match (tag >> 1) & 0x03 {
-            0 => None,
-            1 => Some(LiftDir::Up),
-            2 => Some(LiftDir::Down),
-            _ => return Err(BadRun),
-        };
-        let crouching = (tag & 0x08) != 0;
-        let aboard = match tag & 1 {
-            0 => None,
-            1 => {
-                let space = u32::try_from(input.num()?).map_err(|_| BadRun)?;
-                let feet = local([float(input)?, float(input)?, float(input)?])?;
-                let Look(yaw, pitch) = Look::read(input)?;
-                Some(Aboard {
-                    space,
-                    feet,
-                    yaw,
-                    pitch,
-                })
-            }
-            _ => return Err(BadRun),
-        };
-        let pose = Self {
-            feet: place.feet(),
-            yaw,
-            pitch,
-            aboard,
-            lift,
-            crouching,
-        };
-        Ok((pose, place))
-    }
-}
-
-pub(super) fn payload(frame: &[u8], expected: Kind) -> Result<Input<'_>, WireError> {
-    let (_, kind, body) = open(frame)?;
-    if kind != expected {
-        return Err(WireError::BadKind(kind.tag()));
-    }
-    Input::new(body)
 }
 
 impl PlayerMove {
     /// 续租约用的序号：客户端没有位置可报时（地形还没装上）表明自己还在。
     pub const KEEPALIVE: u64 = u64::MAX;
-
-    /// 只续租约、不动也不离开的请求。
-    pub fn keepalive(lease: u64) -> Self {
-        Self {
-            lease,
-            sequence: Self::KEEPALIVE,
-            pose: None,
-        }
-    }
-
-    pub(super) fn check(self) -> Result<Self, WireError> {
-        if self == Self::default() || (self.lease != 0 && self.sequence != 0) {
-            Ok(self)
-        } else {
-            Err(BadRun)
-        }
-    }
-
-    pub(super) fn encode_body(self) -> Result<Vec<u8>, WireError> {
-        self.check()?;
-        let mut out = Vec::new();
-        put(&mut out, self.lease);
-        put(&mut out, self.sequence);
-        out.push(u8::from(self.pose.is_some()));
-        if let Some(pose) = self.pose {
-            pose.write(Place::default(), &mut out)?;
-        }
-        Ok(out)
-    }
-
-    /// 编码一帧入场、移动或离开请求。
-    pub fn seal(self) -> Result<Vec<u8>, WireError> {
-        try_seal(WIRE_VERSION, Kind::PlayerMove, &self.encode_body()?)
-    }
-
-    /// 解码完整移动帧，拒绝非有限坐标、无效租约与多余字节。
-    pub fn open(frame: &[u8]) -> Result<Self, WireError> {
-        let mut input = payload(frame, Kind::PlayerMove)?;
-        let mv = Self::read_body(&mut input)?;
-        input.end()?;
-        Ok(mv)
-    }
 }

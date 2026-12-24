@@ -6,7 +6,7 @@
 
 ## 1　桌面工场
 
-迁移前取主干 `84a45a3` 独立构建，仅移入[兼容回放](../../client/play/tests/wiring_replay.rs)的公共导入和 `repeat_sandbox_operations`。迁移前后得到相同摘要。
+迁移前取主干 `84a45a3` 独立构建，仅移入兼容回放的公共导入和 `repeat_sandbox_operations`（原用例随旧单机宿主删除）。迁移前后得到相同摘要。
 
 ```text
 seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
@@ -17,11 +17,11 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 序号 | 任务 | 实际操作和判据 |
 | ---: | --- | --- |
 | 1 | 电网 #838 | [主机断线与复接](../../apps/mw-headless/src/wiring/tests.rs)在 400 毫秒处停工，断电期间不烧燃料。跨档复接再用 600 毫秒完成，总耗能 20,000。第 49 毫秒才接线时首步只用 20。另测[电池和拆机](../../crates/mw-mod-power/tests/block_grid.rs)。 |
-| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | [桌面窑体](../../client/play/tests/desktop_runtime/mod.rs)验证成形、受电、断电降温、重接、热态和架位重载及重试。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证 10 种内建机器与扩展档位无论先后登记都得到同一份 11 项句柄表，且重复分片和跨类冲突报错。 |
-| 3 | 物流 #840 | [桌面拆管](../../client/play/tests/desktop_runtime/mod.rs)保留在途 4 件，重载后仅退一次。[流体回放](../../client/play/tests/desktop_runtime/restore.rs)验证 82 毫秒落盘、99 与 100 毫秒边界和拆管退液。[物流接口](../../crates/mw-mod-logistics/tests)另测标签、箱罐、限速和传送带。 |
-| 4 | 库网 #842 | [盘架与访问](../../crates/mw-mod-vault/tests)及[满包退盘](../../client/play/tests/desktop_runtime/restore.rs)核对旧域、断网、跨重启拾取和盘内 321 件。 |
-| 5 | 流体田 #843 | [水井](../../crates/mw-mod-fluidfield/tests/wells.rs)和[桌面重载](../../client/play/tests/desktop_runtime/restore.rs)核对种子、余量、抽取、冷却、回灌与工厂同钟。 |
-| 6 | 掉落物 #844 | [实体回归](../../crates/mw-mod-drops/tests)验证重力、合并、拾取、停用和旧域字节。[桌面操作](../../client/play/tests/desktop_runtime/mod.rs)实际推进到拾取，拆管后合计 8 件。 |
+| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | 桌面窑体验证成形、受电、断电降温、重接、热态和架位重载及重试（原用例已删，热态重载现见[窑炉重开](../../crates/mw-factory-host/tests/smelter_furnace_shape.rs)和[跨区块窑体](../../crates/mw-factory-host/tests/kiln_chunks.rs)）。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证 10 种内建机器与扩展档位无论先后登记都得到同一份 11 项句柄表，且重复分片和跨类冲突报错。 |
+| 3 | 物流 #840 | [拆管重开](../../client/glue/tests/hosted/factory/restart_stock.rs)验证在途货物重载后只退一次、总数不变。桌面流体回放验证过 82 毫秒落盘、99 与 100 毫秒边界和拆管退液（原用例已删，管内流体存档现见[管道卸料](../../crates/mw-factory-host/tests/pipe_unload_flow.rs)）。[物流接口](../../crates/mw-mod-logistics/tests)另测标签、箱罐、限速和传送带。 |
+| 4 | 库网 #842 | [盘架与访问](../../crates/mw-mod-vault/tests)及桌面满包退盘核对过旧域、断网、跨重启拾取和盘内 321 件（原用例已删；本地宿主不许拆装着盘的盘架）。 |
+| 5 | 流体田 #843 | [水井](../../crates/mw-mod-fluidfield/tests/wells.rs)和[井泵重开](../../crates/mw-factory-host/tests/well_pump_steps.rs)核对种子、余量、抽取、冷却、回灌与工厂同钟。 |
+| 6 | 掉落物 #844 | [实体回归](../../crates/mw-mod-drops/tests)验证重力、合并、拾取、停用和旧域字节。[拆管重开](../../client/glue/tests/hosted/factory/restart_stock.rs)核对拆管后散货、箱内与背包合计不变。 |
 
 ## 2　首版玩法
 
@@ -57,7 +57,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | ---: | --- | --- |
 | 25 | [存档迁移 #874](../../crates/mw-runtime/tests/persistence.rs) | 正式读档路径执行版本转换，拒读未来版本，缺域不部分提交，停用期间保留原数据，再启用时钟不倒退。 |
 | 26 | [离线追帧 #816](../../apps/mw-headless/tests/offline_line.rs) | 固定单线在 25,500 毫秒时实存原料 68、产出 25、在制 1、进度 500 毫秒、交期 60,000 毫秒、耗能 510,000。另验停电、预留边界、[有限预算与重启](../../apps/mw-headless/tests/offline_cli.rs)。 |
-| 27 | [联机 #875](../../network/tests/scene_cli.rs) | 两种传输分别启动正式进程，校验票据、区块、可见掉落物、跨协议重试、越权和坏档。命令行只读发布启动时的授权存档，实时差量另由[会话测试](../../network/tests/player_scene.rs)核对。 |
+| 27 | [联机 #875](../../network/tests/scene_cli/main.rs) | 两种传输分别启动正式进程，校验票据、区块、可见掉落物、跨协议重试、越权和坏档。命令行只读发布启动时的授权存档，实时差量另由[会话测试](../../network/tests/player_scene/main.rs)核对。 |
 | 28 | [回放与基准 #876](../../apps/mw-headless/src/wiring/matrix.rs) | 28 个注册场景分别对照四档线程摘要。独立生产与地形混合测量分开，见[性能记录](bench-792.md)。 |
 | 29 | [年表与通道 #877](../../apps/mw-headless/tests/bridge.rs) | 目录投递先落盘后确认，故障重启续发，同号异内容拒绝覆盖。浏览器按授权读取库存 42，未授权基地隐藏。网页只读，受控命令另走[年表命令入口](../../crates/mw-mod-chronicle/tests)。 |
 
@@ -79,7 +79,6 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 
 ```sh
 cargo test --locked -p 'mw-mod-*' -p mw-runtime -p mw-headless
-cargo test --manifest-path client/Cargo.toml --locked -p mw-play --test wiring_replay -- --nocapture
 cargo test --manifest-path client/Cargo.toml --locked -p mw-desktop overlay
 bash network/check.sh
 ```

@@ -1,4 +1,4 @@
-//! 开关与存档标记怎样决定用哪种单机，以及新建、重开的整条路。
+//! 存档标记怎样决定用哪种单机，以及新建、重开的整条路。
 use super::*;
 use mw_net::{SessionEvent, SessionState};
 use mw_stream::StreamConfig;
@@ -15,22 +15,6 @@ fn small() -> StreamConfig {
 
 fn budget() -> mw_play::ThreadBudget {
     super::super::pacing::requested_view(&Default::default()).0
-}
-
-/// 旧单机新建一个世界，没有存过盘。
-fn classic(dir: &Path) -> VoxelGame {
-    super::super::open::open_game_with_progress(
-        &Default::default(),
-        Some(dir.to_owned()),
-        5,
-        small(),
-        mw_play::WorldProfile::stable(),
-        None,
-        budget(),
-        None,
-        &mut |_| {},
-    )
-    .unwrap()
 }
 
 fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
@@ -57,28 +41,18 @@ fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
 }
 
 #[test]
-fn the_switch_is_for_new_worlds_and_old_ones_are_refused() {
+fn old_worlds_are_refused_and_new_ones_are_created() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    assert_eq!(route(None, true), Route::Classic);
-    // 没交给本地宿主的试玩场景走旧单机。
-    let trial = Path::new("data").join("trials").join("sky");
-    assert_eq!(route(Some(&trial), true), Route::Classic);
-    assert_eq!(route(Some(&dir), false), Route::Classic);
-    assert_eq!(route(Some(&dir), true), Route::Create(dir.clone()));
+    assert_eq!(route(&dir), Route::Create(dir.clone()));
 
-    let mut game = classic(&dir);
-    game.save().unwrap();
-    drop(game);
-    assert_eq!(route(Some(&dir), false), Route::Classic);
-    assert_eq!(route(Some(&dir), true), Route::Old);
-    // 列表里照实标明；开关关着时照常。
-    let badge = |local_host| {
-        let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
-        crate::storage::to_world_entry(tmp.path(), summary, local_host).health
-    };
-    assert_eq!(badge(true), mw_ui::WorldHealthBadge::OldSinglePlayer);
-    assert_eq!(badge(false), mw_ui::WorldHealthBadge::Healthy);
+    // 旧单机的世界：有世界清单，没有归本地宿主的记号。只建清单，不经旧单机，也不记号。
+    mw_network::authority::create_world(&dir, 5).unwrap();
+    assert_eq!(route(&dir), Route::Old);
+    // 列表里照实标明。
+    let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
+    let health = crate::storage::to_world_entry(tmp.path(), summary).health;
+    assert_eq!(health, mw_ui::WorldHealthBadge::OldSinglePlayer);
     // 打不开就是打不开，旁边不多出东西，原来的文件不动。
     let before = std::fs::read(dir.join("world.txt")).unwrap();
     let refused = open_existing(&Route::Old, &Default::default(), &small(), budget());
@@ -92,7 +66,7 @@ fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
     create(&dir, 5, mw_play::WorldProfile::stable(), None, None).unwrap();
-    assert_eq!(route(Some(&dir), false), Route::Hosted(dir.clone()));
+    assert_eq!(route(&dir), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
         let backup = Some(Backup { stamp, keep: KEEP });
@@ -101,53 +75,21 @@ fn a_new_world_opens_in_the_local_host_twice() {
     }
 }
 
-/// 新建页的玩法包选择写进存档的清单，和旧单机新建的一样。
+/// 没有可写目录时明说。
 #[test]
-fn new_world_choices_match_the_old_flow() {
-    let tmp = tempfile::tempdir().unwrap();
-    let saved = |dir: &Path| {
-        let meta = mw_save::read_world_meta(dir).unwrap();
-        ["profile", "packs"].map(|k| meta.records.get(k).cloned())
-    };
-    let selections = [
-        None,
-        Some(mw_ui::PackSelection::default()),
-        Some(mw_ui::PackSelection::sandbox_only()),
-    ];
-    for (n, packs) in selections.into_iter().enumerate() {
-        let old = tmp.path().join(format!("old-{n}"));
-        let new = tmp.path().join(format!("new-{n}"));
-        let mut game = super::super::open::open_game_with_progress(
-            &Default::default(),
-            Some(old.clone()),
-            5,
-            small(),
-            mw_play::WorldProfile::test(),
-            packs,
-            budget(),
-            None,
-            &mut |_| {},
-        )
-        .unwrap();
-        game.save().unwrap();
-        drop(game);
-        create(&new, 5, mw_play::WorldProfile::test(), packs, None).unwrap();
-        assert_eq!(saved(&new), saved(&old), "{packs:?}");
-        assert_eq!(route(Some(&new), false), Route::Hosted(new.clone()));
-    }
-}
-
-/// 要用本地宿主新建却没有可写目录时明说，不悄悄退回旧单机。
-#[test]
-fn a_new_world_without_a_writable_folder_is_an_error() {
-    assert!(plan(None, true, true).is_err());
-    assert_eq!(plan(None, false, true), Ok(Route::Classic));
-    assert_eq!(plan(None, true, false), Ok(Route::Classic));
+fn a_world_without_a_writable_folder_is_an_error() {
+    assert!(plan(None).is_err());
 }
 
 /// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。
 #[cfg(feature = "trials")]
 fn entry_commands_land(id: &str) -> Vec<String> {
+    run_entry_commands(id, &[]).0
+}
+
+/// 进场指令之后再发 `extra`；返回失败的回话和每条成功回话的正文。
+#[cfg(feature = "trials")]
+fn run_entry_commands(id: &str, extra: &[&str]) -> (Vec<String>, Vec<String>) {
     let trial = mw_trials::find(id).unwrap();
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("trials").join(id);
@@ -162,6 +104,9 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         aboard: None,
         lift: None,
         crouching: false,
+        prone: false,
+        swinging: false,
+        hand: Default::default(),
     };
     let start = Instant::now();
     'known: loop {
@@ -174,7 +119,9 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         assert!(start.elapsed() < Duration::from_secs(300), "位置没被确认");
         std::thread::sleep(Duration::from_millis(5));
     }
-    let lines = trial.commands();
+    let mut lines = trial.commands();
+    lines.extend(extra.iter().map(|l| (*l).to_owned()));
+    let mut said = Vec::new();
     for line in &lines {
         session.send_server_command(line.clone());
     }
@@ -185,7 +132,9 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         for event in session.poll_events() {
             match event {
                 SessionEvent::ServerCommandResult { ok, message, .. } => {
-                    if !ok {
+                    if ok {
+                        said.push(message);
+                    } else {
                         bad.push(format!("{}：{message}", lines[replies]));
                     }
                     replies += 1;
@@ -204,14 +153,28 @@ fn entry_commands_land(id: &str) -> Vec<String> {
         std::thread::sleep(Duration::from_millis(5));
     }
     host.close(Some(session), None);
-    bad
+    (bad, said)
 }
 
 #[cfg(feature = "trials")]
 #[test]
 fn trial_entry_commands_land_in_the_local_host() {
     // 一个景观机位（出生点泡在水里，进场还要传送），一个进场给物品的场景。
-    for id in ["lantern_pond", "global_light"] {
+    for id in ["lantern_pond", "global_light", "wand"] {
         assert_eq!(entry_commands_land(id), Vec::<String>::new(), "{id}");
+    }
+}
+
+#[cfg(feature = "trials")]
+#[test]
+fn trials_that_serve_food_start_hungry() {
+    for id in ["crops", "kitchen"] {
+        let (bad, said) = run_entry_commands(id, &["/diet"]);
+        assert_eq!(bad, Vec::<String>::new(), "{id}");
+        // `/diet` 的回话以饱食和饱食上限开头。
+        let diet = said.last().unwrap().strip_prefix("/diet ").unwrap();
+        let mut numbers = diet.split(' ').map(|n| n.parse::<u32>().unwrap());
+        let (bar, max) = (numbers.next().unwrap(), numbers.next().unwrap());
+        assert!(bar < max, "{id} 饱食 {bar}/{max}");
     }
 }

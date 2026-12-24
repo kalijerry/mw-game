@@ -1,18 +1,21 @@
 //! 客户端联机会话门面：在独立后台线程运行异步网络协议，对外暴露非阻塞轮询接口。
 
 mod actors;
+mod chunk_diag;
 mod config;
+mod flow;
 mod signin;
 mod source;
 mod state;
 mod trail;
 mod worker;
 
+pub use chunk_diag::ChunkDiag;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
-pub use mw_network::authority::WildlifeView;
+pub use flow::ChunkStats;
 pub use mw_network::authority::{
-    Aboard, ArmorList, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode,
-    MotionState, MoveMeta, PlayerPose, VisiblePlayer,
+    Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
+    HandUse, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -20,7 +23,9 @@ pub use mw_network::authority::{
     LOOK_NONE,
 };
 pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
+pub use mw_network::authority::{MapRules, WildlifeView};
 pub use mw_network::dimension::DimScope;
+pub use mw_network::netsim;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
@@ -78,6 +83,7 @@ pub(crate) use worker::WorkerMsg;
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    dig: tokio::sync::watch::Sender<Option<DigMark>>,
     walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     helm: tokio::sync::watch::Sender<Option<HelmAsk>>,
@@ -91,8 +97,11 @@ pub struct NetSession {
     prediction: AtomicU64,
     ops: Arc<optrace::OpLog>,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
+    flow: Arc<flow::ChunkFlow>,
+    chunk_diag: Arc<ChunkDiag>,
     sim_cap: Arc<AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
+    netsim_routed: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl NetSession {
@@ -104,6 +113,43 @@ impl NetSession {
     /// 收发统计，供开发者工具取用。后台线程还没建好会话时为 `None`。
     pub fn traffic(&self) -> Option<Arc<Traffic>> {
         self.traffic.get().cloned()
+    }
+
+    /// 区块收发计数，供开发者工具取用。
+    pub fn chunk_stats(&self) -> ChunkStats {
+        self.flow.snapshot()
+    }
+
+    /// 当前会话是否已经接入本机弱网模拟转发代理。
+    pub fn netsim_routed(&self) -> bool {
+        self.netsim_routed.load(Ordering::Relaxed)
+    }
+
+    /// 通知后台工作线程弱网模拟开关或参数已变化（必要时接入代理并立即重测延迟）。
+    pub fn notify_netsim_changed(&self) {
+        let _ = self.cmd_tx.send(WorkerMsg::NetsimChanged);
+    }
+
+    /// 获取客户端区块流水线诊断句柄。
+    pub fn chunk_diag(&self) -> &Arc<ChunkDiag> {
+        &self.chunk_diag
+    }
+
+    /// 开关客户端区块流水线诊断记录（默认关闭）。
+    pub fn set_chunk_diag_enabled(&self, on: bool) {
+        self.chunk_diag.set_enabled(on);
+    }
+
+    /// 导出客户端网络侧的区块流水线快照（附带 `ChunkFlow` 与 `Traffic` 计数）。
+    pub fn chunk_diag_snapshot(
+        &self,
+        center: ChunkPos,
+        radius_h: u32,
+        radius_v: u32,
+    ) -> optrace::chunks::ChunkCapture {
+        let traffic = self.traffic.get().map(Arc::as_ref);
+        self.chunk_diag
+            .snapshot_with(center, radius_h, radius_v, &self.flow, traffic)
     }
 
     /// 进服握手同步的服务端模拟距离上限（水平半径，区块）；未收到握手前为 `None`。
@@ -119,6 +165,12 @@ impl NetSession {
             f32::from_bits(self.spawn_vel[1].load(Ordering::Relaxed)),
             f32::from_bits(self.spawn_vel[2].load(Ordering::Relaxed)),
         ]
+    }
+
+    /// 设置本机当前正在挖掘的方块与裂纹阶段；停挖或挖完时传 `None`。
+    pub fn set_dig(&self, dig: Option<DigMark>) {
+        self.dig
+            .send_if_modified(|now| std::mem::replace(now, dig) != dig);
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。

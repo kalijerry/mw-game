@@ -15,6 +15,7 @@ use crate::aisle::Aisles;
 use crate::catalog::Catalog;
 use crate::site::PlantSite;
 use crate::view::{HallIo, PortKind};
+mod arrive;
 
 /// 一个口一秒的通过量，按件算（暂定）。
 pub(crate) const LOAD: u64 = 64;
@@ -59,6 +60,8 @@ pub(crate) struct Haul {
     pub clock: u64,
     /// 发过的车数，用来轮流分给各台设备。
     pub sent: u64,
+    /// 每种货已经轮过几次出料口。
+    pub turns: BTreeMap<u32, u64>,
 }
 
 /// 厂里的口与设备。
@@ -172,120 +175,5 @@ impl Haul {
             outbound,
             route,
         });
-    }
-
-    /// 走一刻，到站的卸货；成形时进料口再发车。
-    pub fn arrive(
-        &mut self,
-        floor: &Floor,
-        aisles: &mut Aisles,
-        line: &mut Line,
-        io: &mut dyn HallIo,
-    ) {
-        self.clock += 1;
-        for trip in &mut self.trips {
-            trip.left_ms = trip.left_ms.saturating_sub(TICK_MS);
-            if trip.left_ms > 0 {
-                continue;
-            }
-            if !trip.outbound {
-                line.offer(trip.res, std::mem::take(&mut trip.n));
-            } else if floor.ports.get(&trip.to) == Some(&PortKind::Out) {
-                trip.n -= io.push(trip.to, trip.res, trip.n).min(trip.n);
-            } else {
-                // 口拆了：货退回待发，改走别的口。
-                *line.ledger.delivered.entry(trip.res).or_default() += std::mem::take(&mut trip.n);
-            }
-        }
-        self.trips.retain(|t| t.n > 0);
-        if floor.interior.is_none() {
-            return;
-        }
-        for port in floor.ports(PortKind::In) {
-            if !self.due(port) {
-                continue;
-            }
-            let room = |res| floor.room(res, &self.trips, &line.ledger);
-            for (res, mut left) in io.pull(port, LOAD, &room) {
-                while left > 0 {
-                    let n = left.min(CART);
-                    left -= n;
-                    match floor.device(res, false, self.sent) {
-                        Some(to) => self.send(floor, aisles, (res, n), (port, to), false),
-                        None => line.offer(res, n),
-                    }
-                }
-            }
-        }
-    }
-
-    /// 把产出的货装车发往出料口；流体直接进口。
-    pub fn dispatch(
-        &mut self,
-        floor: &Floor,
-        aisles: &mut Aisles,
-        line: &mut Line,
-        io: &mut dyn HallIo,
-    ) {
-        for port in floor.ports(PortKind::Out) {
-            let ready: Vec<(Res, u64)> = line
-                .ledger
-                .delivered
-                .iter()
-                .map(|(&r, &n)| (r, n))
-                .collect();
-            let queued = self.trips.iter().any(|t| t.to == port && t.left_ms == 0);
-            let mut idle = !queued && self.due(port);
-            for (res, n) in ready {
-                if matches!(res, Res::Fluid(_)) {
-                    let put = io.push(port, res, n);
-                    line.collect(res, put);
-                } else if idle && io.takes(port, res) {
-                    idle = false;
-                    let mut left = n.min(LOAD);
-                    line.collect(res, left);
-                    while left > 0 {
-                        let n = left.min(CART);
-                        left -= n;
-                        let from = floor.device(res, true, self.sent).unwrap_or(port);
-                        self.send(floor, aisles, (res, n), (from, port), true);
-                    }
-                }
-            }
-        }
-    }
-
-    /// 路上的全部货。
-    pub fn goods(&self) -> Stock {
-        let mut out = Stock::new();
-        for t in &self.trips {
-            *out.entry(t.res).or_default() += t.n;
-        }
-        out
-    }
-}
-
-impl PlantSite {
-    /// 某间厂房里正在路上的货，按发车先后；没有这个终端时为空。
-    pub fn trips(&self, terminal: BlockPos) -> &[Trip] {
-        let hall = self.halls.get(&terminal);
-        hall.map_or(&[], |h| h.haul.trips.as_slice())
-    }
-
-    /// 全部在途货，连同车平走的高度：贴着顶棚，但不高出两头太多。
-    pub fn carts(&self) -> impl Iterator<Item = (&Trip, Coord)> + '_ {
-        self.halls.values().flat_map(|hall| {
-            hall.haul.trips.iter().map(|trip| {
-                let high = trip.from.y.max(trip.to.y);
-                let device = if trip.outbound { trip.from } else { trip.to };
-                let column = hall.formed.as_ref();
-                let column = column.map_or(&[][..], |f| f.interior.column(device.x, device.z));
-                let run = column
-                    .iter()
-                    .find(|&&(lo, hi)| (lo..=hi).contains(&device.y));
-                let roof = run.map_or(high, |&(_, hi)| hi);
-                (trip, roof.min(high + coord(RISE)).max(high))
-            })
-        })
     }
 }

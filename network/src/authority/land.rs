@@ -3,6 +3,9 @@
 //! 只有主世界钉选默认或超平坦预设时给得出来。种子能推算矿和遗迹的位置，开服可以关掉
 //! （[`super::AuthorityGrants::set_share_seed`]）。
 
+mod map_rules;
+pub use map_rules::MapRules;
+
 use anyhow::{bail, ensure, Result};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::path::Path;

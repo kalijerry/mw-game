@@ -1,0 +1,144 @@
+//! 从 `system` 拆出：`apply`、`system_husbandry_system`。
+
+use super::*;
+
+impl System for HusbandrySystem {
+    type Snapshot = HusbandrySnapshot;
+    fn name(&self) -> &'static str {
+        HUSBANDRY_ID
+    }
+    fn writes(&self) -> &[&'static str] {
+        &["base:husbandry_storage"]
+    }
+    fn first_wake(&self) -> Wake {
+        Wake::Idle
+    }
+    fn wake_after_command(&self, _: u64) -> Option<Wake> {
+        Some(self.wake())
+    }
+    fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
+        for event in self.settle(ctx.now_ms()) {
+            ctx.emit(event);
+        }
+        ctx.changed();
+        self.wake()
+    }
+    fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
+        let line = std::str::from_utf8(bytes).map_err(|_| "养殖命令不是 UTF-8")?;
+        let mut next = self.clone();
+        next.settle(now);
+        let args: Vec<_> = line.split_ascii_whitespace().collect();
+        let mut out = vec![];
+        if let Some(bytes) = next.apply_bees(&args)? {
+            out = bytes;
+        } else if !next.site.apply(&args)?
+            && !next.apply_apiary(&args)?
+            && !next.apply_frame(&args)?
+        {
+            next.apply(&args)?;
+        }
+        next.settle(now);
+        *self = next;
+        Ok(out)
+    }
+    fn snapshot(&self) -> HusbandrySnapshot {
+        self.readout()
+    }
+    fn version(&self) -> u32 {
+        7
+    }
+    fn save(&self) -> Vec<u8> {
+        self.encode()
+    }
+    fn restore(&self, v: u32, b: &[u8]) -> Result<Self, String> {
+        match v {
+            1..=7 => self.decode(b, v),
+            _ => Err("未知养殖版本".into()),
+        }
+    }
+}
+
+impl HusbandrySystem {
+    pub(super) fn apply(&mut self, args: &[&str]) -> Result<(), String> {
+        match args {
+            ["queen", a, b] => {
+                self.house.insert_queen(
+                    Queen {
+                        genome: self.parent(a)?,
+                        mate: self.parent(b)?,
+                    },
+                    &self.rules.bees,
+                )?;
+                self.fit_life(self.now);
+                self.hive_stalled = false;
+            }
+            ["breed"] if self.offspring.len() >= 2 && self.house.life_left() == 0 => {
+                self.house.insert_queen(
+                    Queen {
+                        genome: self
+                            .offspring
+                            .remove(self.offspring.iter().position(|p| p.0).ok_or("没有母蜂")?)
+                            .1,
+                        mate: self
+                            .offspring
+                            .remove(self.offspring.iter().position(|p| !p.0).ok_or("没有雄蜂")?)
+                            .1,
+                    },
+                    &self.rules.bees,
+                )?;
+                self.free += 2;
+                self.fit_life(self.now);
+                self.hive_stalled = false;
+            }
+            ["adult", kind] => {
+                let name = format!("base:animal_{kind}");
+                let i = self
+                    .rules
+                    .animals
+                    .iter()
+                    .position(|a| a.id == name)
+                    .ok_or("未知动物")?;
+                self.pen
+                    .add_adult(i as u16, self.now)
+                    .map_err(|_| "栏已满")?;
+                self.adult = Some(i);
+            }
+            ["feed", n] => {
+                let def = &self.rules.animals[self.adult.ok_or("请先入栏")?];
+                let bin = self.trough.0.entry(def.feed_item.clone()).or_default();
+                *bin = bin.checked_add(num(n)?).ok_or("饲料过多")?;
+            }
+            ["pod", power, medium] => {
+                self.pod.set_archive(Some(self.rules.archive.id.clone()));
+                self.power = num(power)?;
+                self.medium = self.medium.checked_add(num(medium)?).ok_or("培养基过多")?;
+                self.pod_stalled = self.power < self.rules.pod.power_w;
+            }
+            ["take", id, n] => {
+                let bin = self.outputs.get_mut(*id).ok_or("没有该产物")?;
+                let n = num(n)?;
+                if n == 0 || n > *bin {
+                    return Err("取货数量错误".into());
+                }
+                *bin -= n;
+                self.free += n;
+                if *bin == 0 {
+                    self.outputs.remove(*id);
+                }
+                self.hive_stalled = false;
+                self.pod_stalled = false;
+            }
+            ["capacity", n] => {
+                let cap = num(n)?;
+                self.free = cap
+                    .checked_sub(self.capacity - self.free)
+                    .ok_or("容量低于已占用与预留")?;
+                self.capacity = cap;
+                self.hive_stalled = false;
+                self.pod_stalled = false;
+            }
+            _ => return Err("未知养殖命令或亲本不足".into()),
+        }
+        Ok(())
+    }
+}

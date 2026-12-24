@@ -41,8 +41,8 @@ pub(super) fn go(b: &mut Stepper) {
     run(b, FrameInput::default(), "上环", |b| {
         b.game.deck_pose().is_some()
     });
-    // 头几秒靠摩擦跟上环。
-    stay(b, 110);
+    // 落到环面上站稳。环越往上转，主世界的重力越往旁边拉，丢下的东西会滑，所以不多等。
+    stay(b, 40);
 }
 
 fn on_ring(b: &Stepper) -> [f32; 3] {
@@ -218,6 +218,8 @@ fn a_stack_thrown_on_the_ring_stays_beside_the_player_as_the_ring_turns() {
     let dirt = b.items.id("dirt").unwrap().0;
     let slot = b.inv.selected as u8;
     crate::survival::throws::throw(&mut b, slot, 1).unwrap();
+    // 服务端答应以后过几拍才看得到地上的东西。
+    stay(&mut b, 40);
     // 记在主世界里的话，这几十帧里环早就转走上百格，东西也掉下去了。
     let me = b.game.player().body.pos;
     let off: Vec<_> = b

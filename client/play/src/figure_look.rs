@@ -1,8 +1,10 @@
 //! 玩家形象要的贴图槽、光照和手持物。造型与动作在 `mw_scene::voxel::figure`。
 
 use crate::game::VoxelGame;
+use glam::DVec3;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
+use mw_scene::voxel::held;
 use mw_world::BlockPos;
 
 impl VoxelGame {
@@ -19,6 +21,10 @@ impl VoxelGame {
             swimming: body.in_liquid && !body.on_ground,
             flying: body.flying,
             crouching: body.crouching,
+            prone: body.prone,
+            climbing: !body.on_ground && !body.flying && self.climbing_at(stance.feet),
+            eating: self.hunger_view().eating > 0.,
+            draw: self.bow_draw(),
             seated: self.riding().is_some(),
             pitch: stance.pitch,
             acting,
@@ -32,21 +38,41 @@ impl VoxelGame {
         }
     }
 
+    /// 站在 `feet` 的人是不是挂在梯子上：贴着能爬的东西，脚下又没踩着地。
+    pub fn climbing_at(&self, feet: DVec3) -> bool {
+        let view = mw_player::WorldView::new(self.dim.streamer.world(), self.registry());
+        let cfg = &self.player().cfg;
+        let body = mw_player::Aabb::from_feet(feet, cfg.radius, cfg.height);
+        let below = mw_player::cell_at(feet - DVec3::Y * 0.1);
+        let ground = mw_player::VoxelView::solid_height(&view, below) > 0.;
+        !ground && mw_player::ladder_at(&view, &body)
+    }
+
     /// 本机手里东西的键（如 `base:wooden_pickaxe`），宿主按它取模型。
     pub fn holding(&self) -> Option<&str> {
         self.in_hand.as_deref()
     }
 
-    /// 物品 `key`（带 `base:`）拿在手里画什么：方块是小方块，别的是图标薄片。
+    /// 物品 `key` 有立体模型且材质包带齐贴图时的样子。
+    pub(crate) fn gear_shape(&self, key: &str) -> Option<DropShape> {
+        let (kind, metal) = held::gear_of(key)?;
+        let tiles = held::GEAR_IMAGES.map(|part| match part {
+            "head" => self.icon_slot(&format!("base:held_head_{}", metal.name())),
+            other => self.icon_slot(&format!("base:held_{other}")),
+        });
+        (!tiles.contains(&0)).then_some(DropShape::Gear { kind, tiles })
+    }
+
+    /// 物品 `key`（带 `base:`）拿在手里画什么：方块是小方块，器具是立体模型，别的是图标薄片。
     pub fn held_shape_of(&self, key: &str) -> DropShape {
         let blocks = self
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         match blocks.get(key) {
             Some(tiles) => DropShape::Cube { tiles: *tiles },
-            None => DropShape::Sprite {
+            None => self.gear_shape(key).unwrap_or_else(|| DropShape::Sprite {
                 tile: self.icon_slot(key),
-            },
+            }),
         }
     }
 

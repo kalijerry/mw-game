@@ -27,36 +27,14 @@ use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry, World, W
 
 #[cfg(test)]
 pub(crate) use mw_mod_farm::host::empty_farm;
-
-/// 农耕包在共享注册表里的内容声明，与服务端同一份。
-fn registered() -> &'static dyn mw_packs::PackContent {
-    crate::packs::registered::content(mw_mod_farm::MANIFEST.id)
-}
-
-/// 构建一个默认的农耕玩法包实例。
-pub fn farm_pack() -> Box<dyn GameplayPack> {
-    Box::new(FarmPack::new())
-}
+mod registered_ops;
+pub use registered_ops::farm_pack;
+use registered_ops::registered;
 
 /// 可选农耕玩法包：以 `mw-mod-farm` 为唯一状态持有者，并同步作物的阶段方块。
 /// 规则在 `mw-farm-host`，这里只把它们落到单机世界、背包与掉落上。
 pub struct FarmPack {
     host: FarmHost,
-}
-
-impl Default for FarmPack {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl FarmPack {
-    /// 创建空的农耕玩法包，加载内置小麦品种表。
-    pub fn new() -> Self {
-        Self {
-            host: FarmHost::new(),
-        }
-    }
 }
 
 impl GameplayPack for FarmPack {

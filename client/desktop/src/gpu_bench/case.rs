@@ -3,6 +3,7 @@
 use crate::voxel_view as view;
 use mw_graphics::voxel::{effects::Effects, pack::Tier};
 use mw_graphics::{PassTime, Quality, Renderer, UpscaleMethod};
+mod problem;
 
 /// 关掉一项再测，和全开相减就是这一项的开销。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -196,86 +197,7 @@ impl Case {
         }
         None
     }
-
-    pub fn problem(&self, gpu: &Renderer) -> Option<String> {
-        let (size, failed) = gpu.render_size();
-        if size != self.render_size() {
-            return Some(format!("实际绘制尺寸不符：{}×{}", size[0], size[1]));
-        }
-        if gpu.external_upscaling() {
-            return Some("已被实验超分替换".into());
-        }
-        if let Some(what) = self.mismatch(gpu.upscale_method()) {
-            let why = failed.or_else(|| gpu.upscale_refused());
-            return Some(why.map_or_else(|| what.to_owned(), |e| format!("{what}（{e}）")));
-        }
-        self.missing_effect(gpu.gpu_passes()).map(str::to_owned)
-    }
-
-    /// 从 `now` 切到这份配置，只改不同的部分。返回渲染器用不了时的说明。
-    pub fn apply(&self, gpu: &mut Renderer, now: Option<&Case>) -> Result<(), String> {
-        let msaa = |c: &Case| c.off != Some(Toggle::Msaa);
-        if now.is_none_or(|n| n.tier != self.tier) {
-            view::set_shaders(gpu, self.tier)?;
-        }
-        if now.is_none_or(|n| n.glow != self.glow) {
-            gpu.set_glow(self.glow)?;
-        }
-        if now.is_none_or(|n| msaa(n) != msaa(self)) {
-            gpu.set_multisample(msaa(self))?;
-        }
-        if now.is_none_or(|n| n.size != self.size) {
-            gpu.resize(self.size);
-            gpu.keep_offscreen_target();
-        }
-        gpu.set_quality(self.quality());
-        let (voxels, _) = gpu.voxels().ok_or("体素渲染器未启用")?;
-        if voxels.tier() != self.tier {
-            return Err("实际光影档位与请求不符".into());
-        }
-        voxels.effects = self.off.map_or(Effects::ALL, Toggle::effects);
-        Ok(())
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn missing_top_effects_are_distinct_from_missing_pass_timers() {
-        let case = Case::new([1920, 1080], Tier::Top, 0.67, true);
-        assert_eq!(case.render_size(), [1286, 724]);
-        let pass = |name| PassTime {
-            name,
-            ms: 0.,
-            counts: None,
-        };
-        let light = pass(mw_radiance::ID);
-        let far = pass(mw_horizon::ID);
-        assert!(case.missing_effect(&[light]).is_some());
-        assert!(case.missing_effect(&[far]).is_some());
-        assert!(case.missing_effect(&[far, light]).is_none());
-        assert!(case.missing_effect(&[]).is_none());
-    }
-
-    #[test]
-    fn top_native_temporal_uses_the_game_settings_and_rejects_fallbacks() {
-        let plain = Case::new([1920, 1080], Tier::Top, 1., true);
-        assert!(!plain.quality().temporal);
-        assert!(plain.mismatch(None).is_none());
-        let aa = plain.own_upscale();
-        let q = aa.quality();
-        assert!(q.temporal);
-        assert_eq!(
-            (q.scale, q.sharpness, q.method),
-            (1., 0.3, UpscaleMethod::Own)
-        );
-        assert!(aa.mismatch(None).is_some());
-        assert!(aa.mismatch(Some(UpscaleMethod::General)).is_some());
-        assert!(aa.mismatch(Some(UpscaleMethod::Own)).is_none());
-        let scaled = Case::new(plain.size, Tier::Top, 0.67, true);
-        assert!(scaled.mismatch(Some(UpscaleMethod::Own)).is_some());
-        assert!(scaled.mismatch(Some(UpscaleMethod::General)).is_none());
-    }
-}
+mod tests;

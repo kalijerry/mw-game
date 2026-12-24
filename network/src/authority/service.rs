@@ -5,7 +5,9 @@ mod config;
 pub(in crate::authority) mod extra;
 mod lifecycle;
 pub(super) mod loader;
+pub(in crate::authority) mod optrace;
 mod requirements;
+mod salvage;
 pub(super) mod terrain;
 use super::clock::Clock;
 use super::grants::AuthorityGrants;
@@ -24,6 +26,7 @@ use std::collections::BTreeMap;
 use std::sync::{mpsc, Arc, Mutex, RwLock};
 use std::time::Duration;
 use tokio::sync::oneshot;
+mod spawn_ticker;
 
 type Ready = (
     ThreadBudget,
@@ -50,9 +53,12 @@ pub struct AuthorityService {
     thread: Mutex<Option<std::thread::JoinHandle<()>>>,
     packs: PackInfo,
     move_rejects: Arc<super::presence::stats::RejectCounters>,
+    op_records: Arc<optrace::OpRecords>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
     /// 进服回复里带给客户端的远景种子。
     pub(super) land: Option<super::land::FarLand>,
+    /// 开服时为了能打开而放弃了什么，要告诉房主。
+    recovery_notes: Vec<String>,
 }
 
 impl Drop for AuthorityService {
@@ -62,8 +68,11 @@ impl Drop for AuthorityService {
 }
 
 impl AuthorityService {
-    /// 从一致快照存档启动独占模拟线程并构建初始场景发布缓存。
-    pub fn open(cfg: AuthorityConfig) -> Result<Arc<Self>> {
+    fn start(
+        cfg: AuthorityConfig,
+        recovery_notes: Vec<String>,
+        replay_before: u64,
+    ) -> Result<Arc<Self>> {
         ensure!(cfg.initial_revision > 0, "invalid initial revision");
         let mut instance = [0; 16];
         aws_lc_rs::rand::fill(&mut instance)
@@ -73,6 +82,8 @@ impl AuthorityService {
         let thread_web = web.clone();
         let move_rejects = Arc::new(super::presence::stats::RejectCounters::default());
         let thread_rejects = Arc::clone(&move_rejects);
+        let op_records = Arc::<optrace::OpRecords>::default();
+        let thread_records = Arc::clone(&op_records);
         let positions = cfg.grants.positions();
         ensure!(!positions.is_empty(), "access list is empty");
         let grants = cfg.grants.clone();
@@ -105,12 +116,13 @@ impl AuthorityService {
                     pubs_for_thread,
                     thread_ledger,
                     thread_dims,
-                    thread_clock,
+                    (thread_clock, replay_before),
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
                         let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
+                        st.op_records = thread_records;
                         if let Some(maker) = &mut st.maker {
                             maker.publish = Some((thread_extra, budget));
                         }
@@ -151,8 +163,10 @@ impl AuthorityService {
             thread: Mutex::new(Some(thread)),
             packs,
             move_rejects,
+            op_records,
             web,
             land,
+            recovery_notes,
         }))
     }
 
@@ -189,82 +203,5 @@ impl AuthorityService {
         let (reply, rx) = mpsc::channel();
         self.control(SimRequest::Tick(reply))?;
         rx.recv().context("authority stopped")?
-    }
-
-    /// 启动按固定间隔驱动 [`Self::tick`] 的后台推进任务。
-    ///
-    /// 推进在阻塞线程池里等待模拟线程，不占用异步工作线程；落后时延后下一次而不是补帧。
-    pub fn spawn_ticker(self: &Arc<Self>, interval: Duration) -> tokio::task::JoinHandle<()> {
-        let service = Arc::clone(self);
-        tokio::spawn(async move {
-            let mut ticker = tokio::time::interval(interval);
-            ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-            loop {
-                ticker.tick().await;
-                let worker = Arc::clone(&service);
-                match tokio::task::spawn_blocking(move || worker.tick()).await {
-                    Ok(Ok(())) => {}
-                    _ => break,
-                }
-            }
-        })
-    }
-
-    /// 读取权威地形当前累计的放置次数。
-    pub fn placements(&self) -> Result<u64> {
-        let (reply, rx) = mpsc::channel();
-        self.control(SimRequest::Placements(reply))?;
-        rx.recv().context("authority stopped")?
-    }
-
-    /// 读取累计的移动核对拒绝原因计数（限速 / 碰撞 / 其他）。
-    pub fn move_reject_counts(&self) -> super::presence::MoveRejectCounts {
-        self.move_rejects.snapshot()
-    }
-
-    /// 读取当前活跃玩家列表与最新已发布的场景修订号。
-    pub fn roster(&self) -> Result<RosterSnapshot> {
-        let (reply, rx) = mpsc::channel();
-        self.control(SimRequest::Roster(reply))?;
-        rx.recv().context("authority stopped")?
-    }
-
-    /// 读取已授权且仍处于订阅中的最新区块发布句柄，供进程内会话直接共享。
-    pub(crate) fn publication(&self, ticket: &[u8; 32], pos: ChunkPos) -> Option<Arc<Publication>> {
-        let (player, _) = self.grants.authorize(ticket, pos)?;
-        self.grants.subscription(player, pos)?;
-        let dim = self.dims.current(player).dim;
-        let source = if dim.is_main() {
-            Arc::clone(&self.publications)
-        } else {
-            Arc::clone(&self.extra.get(&dim)?.0)
-        };
-        let held = source.read().ok()?;
-        held.get(&pos).filter(|p| p.pos() == pos).cloned()
-    }
-
-    /// 构造共享同一授权表与实时发布缓存的只读场景同步服务。
-    pub fn sync_service(self: &Arc<Self>) -> SyncService {
-        let grants = self.grants.clone();
-        let subscriptions = self.grants.clone();
-        let pubs = Arc::clone(&self.publications);
-        let extra = Arc::clone(&self.extra);
-        let dims = Arc::clone(&self.dims);
-        SyncService::with_ledger(
-            move |ticket, pos| grants.authorize(ticket, pos),
-            move |player, pos| {
-                let dim = dims.current(player).dim;
-                let source = if dim.is_main() {
-                    Arc::clone(&pubs)
-                } else {
-                    Arc::clone(&extra.get(&dim)?.0)
-                };
-                let held = source.read().ok()?;
-                held.get(&pos).map(|p| (**p).clone())
-            },
-            Arc::clone(&self.ledger),
-        )
-        .with_gate(Arc::clone(&self.dims))
-        .with_subscription(move |player, pos| subscriptions.subscription(player, pos))
     }
 }

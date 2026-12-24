@@ -26,6 +26,8 @@ pub(in crate::authority) struct ArmorHost {
     suspended: BTreeMap<u64, [bool; 4]>,
     /// 各维度里等着还原的临时方块。
     temp: Vec<(DimensionId, TempBlockTracker)>,
+    /// 反震护盾和荆棘甲壳的冷却。
+    pub(super) runtime: BTreeMap<u64, mw_items::enchant::ArmorRuntimeState>,
 }
 
 impl AuthorityState {

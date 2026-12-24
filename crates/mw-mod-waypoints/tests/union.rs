@@ -139,3 +139,84 @@ fn death_marks_count_against_the_cap_and_the_state_round_trips() {
     assert!(WaypointsSnapshot::open(Some(&extra)).is_err());
     assert!(WaypointsSnapshot::open(None).unwrap().books.is_empty());
 }
+
+#[test]
+fn worst_case_full_book_fits_inside_wire_limit() {
+    use mw_mod_waypoints::{DIM_MAX, NAME_MAX};
+    let mut s = WaypointsSnapshot::default();
+    let long_name = "字".repeat(NAME_MAX - 4);
+    let long_dim = "界".repeat(DIM_MAX);
+    for i in 0..BOOK_MAX {
+        s.apply(1, &format!("@{long_dim} add {i} 64 {i} {long_name}{i:04}"))
+            .unwrap();
+    }
+    for i in 0..HOME_MAX {
+        let hd = format!("{i:02}{}", "家".repeat(DIM_MAX - 2));
+        s.apply(1, &format!("@{hd} home {i} 64 {i}")).unwrap();
+    }
+    let bytes = s.save();
+    assert!(
+        bytes.len() <= 256 * 1024,
+        "worst-case book {} bytes exceeded 256 KiB wire cap",
+        bytes.len()
+    );
+    assert_eq!(WaypointsSnapshot::open(Some(&bytes)).unwrap().save(), bytes);
+}
+
+#[test]
+fn global_scope_round_trips_and_old_flags_default_to_global() {
+    let mut s = WaypointsSnapshot::default();
+    s.apply(1, "add 10 64 20 远点").unwrap();
+    s.apply(1, "add 1 64 2 近点").unwrap();
+    // 旧格式（flags 无 bit 4）默认全局，且重新保存字节不变。
+    let old_bytes = s.save();
+    let old_loaded = WaypointsSnapshot::open(Some(&old_bytes)).unwrap();
+    assert!(old_loaded
+        .entries(1, DEFAULT_DIM)
+        .iter()
+        .all(|e| e.meta.global));
+    assert_eq!(old_loaded.save(), old_bytes);
+
+    s.apply(1, "global 2 0").unwrap();
+    s.apply(1, "global_name 0 远点").unwrap();
+    assert!(s.entries(1, DEFAULT_DIM).iter().all(|e| !e.meta.global));
+    s.apply(1, "global_name 1 远点").unwrap();
+    let back = WaypointsSnapshot::open(Some(&s.save())).unwrap();
+    let rows = back.entries(1, DEFAULT_DIM);
+    assert!(rows[0].meta.global);
+    assert!(!rows[1].meta.global);
+}
+
+#[test]
+fn death_hist_demotes_old_deaths_and_respects_keep_flag() {
+    let mut s = WaypointsSnapshot::default();
+    s.apply(1, "add 0 64 0 家").unwrap();
+    for i in 1..=4 {
+        s.apply(1, &format!("death_hist {i} 64 {i} 1")).unwrap();
+    }
+    let rows = s.entries(1, DEFAULT_DIM);
+    assert_eq!(rows.len(), 5);
+    assert!(!rows[1].meta.death && rows[1].wp.name == "死亡点 1");
+    assert!(!rows[2].meta.death && rows[2].wp.name == "死亡点 2");
+    assert!(!rows[3].meta.death && rows[3].wp.name == "死亡点 3");
+    assert!(rows[4].meta.death && rows[4].wp.name == "死亡点 4");
+
+    // 改名后的旧死亡点已成为普通路标，关闭历史保留后不会被清理。
+    s.apply(1, "rename_name 2 死亡点 1 旧战利品").unwrap();
+    s.apply(1, "death_hist 9 64 9 0").unwrap();
+    let names: Vec<_> = s
+        .entries(1, DEFAULT_DIM)
+        .iter()
+        .map(|e| (e.wp.name.clone(), e.meta.death))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("家".to_owned(), false),
+            ("旧战利品".to_owned(), false),
+            ("死亡点 3".to_owned(), false),
+            ("死亡点 4".to_owned(), false),
+            ("死亡点 5".to_owned(), true),
+        ]
+    );
+}

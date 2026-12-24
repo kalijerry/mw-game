@@ -95,3 +95,16 @@ fn old_chunk_changes_are_dropped_from_the_front() {
     assert_eq!(host.log[0].1.pos, ChunkPos::new(5, 0, 0));
     assert_eq!(host.cursor(), LOG as u64 + 6);
 }
+
+#[test]
+fn waypoint_book_wire_limit_allows_max_book_and_rejects_oversized() {
+    let at_cap = News {
+        waypoints: Some((9, vec![0xab; wire::MAX_BOOK])),
+        ..News::default()
+    };
+    assert_eq!(News::decode(&at_cap.encode()).unwrap(), at_cap);
+    let mut too_big = vec![8, 0, 0, 0, 0, 0, 0, 0, 0];
+    too_big.extend(9u64.to_le_bytes());
+    too_big.extend(((wire::MAX_BOOK + 1) as u32).to_le_bytes());
+    assert!(News::decode(&too_big).is_err());
+}

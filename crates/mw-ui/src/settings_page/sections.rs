@@ -20,8 +20,6 @@ pub(super) enum ControlKind {
 pub(super) enum EffectBadge {
     /// 下次进入世界时生效。
     NextWorld,
-    /// 重启客户端后生效。
-    Restart,
 }
 
 impl EffectBadge {
@@ -29,7 +27,6 @@ impl EffectBadge {
     pub(super) const fn label_key(self) -> &'static str {
         match self {
             Self::NextWorld => "settings.badge.next_world",
-            Self::Restart => "settings.badge.restart",
         }
     }
 }
@@ -66,15 +63,19 @@ pub(super) fn section_header_before(
             Some("settings.group.audio_devices")
         }
         (4, Entry::Cell(Cell::Field(Field::GuiScale))) => Some("settings.group.ui_look"),
+        (4, Entry::Cell(Cell::Field(Field::PrivacyMode))) => Some("settings.group.privacy"),
         (4, Entry::Cell(Cell::Field(Field::MapMark(_))))
             if !matches!(prev, Some(Entry::Cell(Cell::Field(Field::MapMark(_))))) =>
         {
             Some("settings.group.map_marks")
         }
+        (4, Entry::Cell(Cell::Field(Field::MapInfo(crate::settings::InfoField::Coords)))) => {
+            Some("settings.group.map_info")
+        }
         (4, Entry::Cell(Cell::Field(Field::Minimap(crate::settings::MiniField::Round)))) => {
             Some("settings.group.minimap")
         }
-        (5, Entry::Cell(Cell::Field(Field::DevProbe))) => Some("settings.group.dev_tools"),
+        (5, Entry::Cell(Cell::Field(Field::DevTools))) => Some("settings.group.dev_tools"),
         _ => None,
     }
 }
@@ -87,6 +88,7 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         | Field::Shaders
         | Field::UpscaleMethod
         | Field::Particles
+        | Field::SceneHints
         | Field::GroundCover
         | Field::SneakMode
         | Field::SprintMode
@@ -112,11 +114,9 @@ pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
         Field::BlockPack
         | Field::TextureSize
-        | Field::LocalHost
         | Field::ThreadAuto
         | Field::SimThreads
         | Field::ChunkThreads => Some(EffectBadge::NextWorld),
-        Field::DevProbe => Some(EffectBadge::Restart),
         _ => None,
     }
 }
@@ -140,6 +140,8 @@ pub(super) fn describe_entry(
             }
             let key = match *f {
                 Field::ReducedMotion => "settings.desc.reduced_motion",
+                Field::PrivacyMode => "settings.desc.privacy_mode",
+                Field::KeepDeathHistory => "settings.desc.keep_death_history",
                 Field::RenderDistance
                 | Field::DetailDistance
                 | Field::SimulationDistance

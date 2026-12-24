@@ -2,6 +2,7 @@
 
 use super::{Worker, WorkerMsg, INITIAL_BACKOFF_MS};
 use crate::{SessionEvent, SessionState};
+use mw_network::authority::AuthorityCommand;
 use std::time::Instant;
 
 impl Worker {
@@ -54,8 +55,15 @@ impl Worker {
             }
             WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::Hold(held) => self.held = held,
+            WorkerMsg::NetsimChanged => self.polls.trigger_latency(),
             WorkerMsg::SyncWildlife(reply) => self.request_wildlife_sync(reply),
-            WorkerMsg::SendCmd(prediction, cmd) => self.queue_cmd(prediction, cmd.into_authority()),
+            WorkerMsg::SendCmd(prediction, cmd, sent) => {
+                let mut cmd = cmd.into_authority();
+                if let AuthorityCommand::Attack { at_ms, .. } = &mut cmd {
+                    *at_ms = sent;
+                }
+                self.queue_cmd(prediction, cmd);
+            }
             WorkerMsg::SendChat { serial, .. } | WorkerMsg::SendServerCmd { serial, .. }
                 if serial < self.min_server_serial =>
             {

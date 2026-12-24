@@ -134,7 +134,10 @@ impl Trail {
             let still = last.pose.feet == pose.feet && last.pose.aboard == pose.aboard;
             let gap = if still { TURN } else { STEP };
             let hop = pose.lift.is_some() && last.pose.lift.is_none();
-            let toggle = pose.crouching != last.pose.crouching;
+            let toggle = pose.crouching != last.pose.crouching
+                || pose.prone != last.pose.prone
+                || pose.swinging != last.pose.swinging
+                || pose.hand != last.pose.hand;
             let mode_changed = motion.map(|m| m.mode) != last.motion.map(|m| m.mode);
             if (last.pose == pose && !mode_changed)
                 || (now.duration_since(last.at) < gap && !hop && !toggle && !mode_changed)

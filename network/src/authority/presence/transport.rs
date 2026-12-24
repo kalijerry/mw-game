@@ -40,8 +40,8 @@ impl AuthorityService {
         let invalid = |e| anyhow!("invalid movement frame: {e:?}");
         let input = match mw_wire::open(&bytes).map_err(invalid)?.1 {
             Kind::PlayerPath => {
-                let (path, meta) = PlayerPath::open_with_meta(&bytes).map_err(invalid)?;
-                Report::Path(path, meta)
+                let (path, meta, dig) = PlayerPath::open_with_ext(&bytes).map_err(invalid)?;
+                Report::Path(path, meta, dig)
             }
             _ => {
                 let (input, meta) = PlayerMove::open_with_meta(&bytes).map_err(invalid)?;
@@ -106,20 +106,6 @@ impl LiveClient {
         Ok(reply)
     }
 
-    /// 报上走过的一段路。回复里的 `sequence` 是最后采纳的那一步，可能早于这段路的末尾。
-    pub async fn report_path(
-        &self,
-        mode: Mode,
-        path: &PlayerPath,
-    ) -> Result<(Transport, Presence)> {
-        let frame = path
-            .seal()
-            .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
-        let (transport, snapshot, _) = self.exchange_presence(mode, &frame).await?;
-        ensure!(snapshot.lease == path.lease, "stale presence");
-        Ok((transport, snapshot))
-    }
-
     /// 携带版本化 [`MoveMeta`] 的路径上报；回复同时带回服务端权威运动元数据。
     pub async fn report_path_ext(
         &self,
@@ -127,8 +113,19 @@ impl LiveClient {
         path: &PlayerPath,
         meta: &MoveMeta,
     ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
+        self.report_path_dig(mode, path, meta, None).await
+    }
+
+    /// 携带版本化 [`MoveMeta`] 与可选挖掘进度（`0xA4`）的路径上报。
+    pub async fn report_path_dig(
+        &self,
+        mode: Mode,
+        path: &PlayerPath,
+        meta: &MoveMeta,
+        dig: Option<Option<mw_wire::DigMark>>,
+    ) -> Result<(Transport, Presence, Option<MoveMeta>)> {
         let frame = path
-            .seal_with_meta(meta)
+            .seal_with_ext(Some(meta), dig)
             .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
         let reply = self.exchange_presence(mode, &frame).await?;
         ensure!(reply.1.lease == path.lease, "stale presence");

@@ -4,6 +4,7 @@ use crate::authority::service::terrain::Work;
 use crate::authority::OWNER;
 use crate::RequestError;
 use mw_world::Chunk;
+mod ensure_resident_many;
 
 const BASE_RESIDENT: usize = 4096;
 const MAX_RESIDENT_HARD: usize = 65_536;
@@ -108,13 +109,26 @@ impl AuthorityState {
         let dim_key = dim.as_str().to_owned();
         let msg = if dim.is_main() {
             format!(
-                "存档区域文件损坏或无法读取（区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
-                region[0], region[1], region[2], pos.x, pos.y, pos.z
+                "{}（区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
+                crate::UNREADABLE_NOTICE,
+                region[0],
+                region[1],
+                region[2],
+                pos.x,
+                pos.y,
+                pos.z
             )
         } else {
             format!(
-                "存档区域文件损坏或无法读取（维度 {} 区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
-                dim_key, region[0], region[1], region[2], pos.x, pos.y, pos.z
+                "{}（维度 {} 区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
+                crate::UNREADABLE_NOTICE,
+                dim_key,
+                region[0],
+                region[1],
+                region[2],
+                pos.x,
+                pos.y,
+                pos.z
             )
         };
         if self.unreadable.logged.insert((dim_key.clone(), region)) {
@@ -163,121 +177,5 @@ impl AuthorityState {
     /// 区块此刻是否常驻。
     pub(in crate::authority) fn is_resident(&self, pos: ChunkPos) -> bool {
         self.publications.read().unwrap().contains_key(&pos)
-    }
-
-    /// 同 [`Self::ensure_resident`]，一批区块共用一次存档打开。返回成功登记的个数，
-    /// 读不出的区块只记一行，不挡其余的。
-    pub(in crate::authority) fn ensure_resident_many(
-        &mut self,
-        list: &[ChunkPos],
-        mut progress: impl FnMut(&mut Self, usize),
-    ) -> Result<usize> {
-        let loader =
-            self.loaders.get(&self.cur_dim).cloned().ok_or_else(|| {
-                anyhow!("no chunk source for dimension {}", self.cur_dim.as_str())
-            })?;
-        let mut store = loader.open_store()?;
-        let mut loaded = 0;
-        for (i, pos) in list.iter().enumerate() {
-            if self.publications.read().unwrap().contains_key(pos) {
-                loaded += 1;
-                continue;
-            }
-            match loader
-                .load_in(&mut store, *pos)
-                .and_then(|chunk| self.install(*pos, chunk))
-            {
-                Ok(()) => loaded += 1,
-                Err(e) if e.downcast_ref::<mw_save::SaveError>().is_some() => {
-                    let dim = self.cur_dim.clone();
-                    self.report_unreadable_chunk(&dim, *pos, &format!("{e:#}"), &[]);
-                }
-                Err(e) => eprintln!("mw-network: 区块 {pos:?} 没能登记为常驻：{e}"),
-            }
-            progress(self, i + 1);
-        }
-        Ok(loaded)
-    }
-
-    #[cfg(test)]
-    pub(super) fn resident_limit_for_test(&self, centers: &[ChunkPos]) -> usize {
-        self.resident_limit(centers)
-    }
-
-    fn resident_limit(&self, centers: &[ChunkPos]) -> usize {
-        let active = centers.len().max(self.presence.len());
-        // 每人一整个开放范围：少于这个数时范围内的块全在用，走满后远处只会回“忙”。
-        let window = |view: [u8; 2]| {
-            let [h, v] = view.map(|r| 2 * usize::from(r) + 1);
-            h * h * v
-        };
-        let held = self.load_tickets.world_chunk_count() + self.crew_held_count();
-        // 本机房主可以看得比别人远，硬上限至少装得下他一个人的范围。
-        let owner = window(self.grants.view_of(OWNER));
-        let others = window(self.grants.view_radius()).saturating_mul(active.saturating_sub(1));
-        BASE_RESIDENT
-            .max(owner.saturating_add(others).saturating_add(held))
-            .min(MAX_RESIDENT_HARD.max(owner + held))
-    }
-
-    fn install(&mut self, pos: ChunkPos, chunk: Chunk) -> Result<()> {
-        let centers = self.active_centers();
-        let limit = self.resident_limit(&centers);
-        self.install_with_limit(pos, chunk, limit, &centers)
-    }
-
-    pub(in crate::authority) fn install_with_limit(
-        &mut self,
-        pos: ChunkPos,
-        chunk: Chunk,
-        limit: usize,
-        centers: &[ChunkPos],
-    ) -> Result<()> {
-        if self.publications.read().unwrap().contains_key(&pos) {
-            if self.is_chunk_active(pos) {
-                self.last_in_window.insert(pos, self.world.now_ms());
-                self.wildlife.load(pos);
-            }
-            return Ok(());
-        }
-        if self.resident.len() >= limit {
-            let old = self
-                .evict_candidate(centers, pos)
-                .ok_or(RequestError::Busy)?;
-            self.evict(old)?;
-        }
-        // 视距调小后超出的部分分摊到后面几次收块里收掉，不在一拍里全收。
-        for _ in 0..SHRINK_STEP {
-            if self.resident.len() < limit {
-                break;
-            }
-            match self.evict_candidate(centers, pos) {
-                Some(old) if !self.is_chunk_active(old) => self.evict(old)?,
-                _ => break,
-            }
-        }
-        self.update_resident(pos, Some(chunk))?;
-        self.resident.insert(pos);
-        self.publish_dirty.insert(pos);
-        // 新驻留块中的静止掉落也必须首帧出现。
-        self.last_drops_rev = self.world.revision(DROPS_ID).unwrap_or(0).wrapping_sub(1);
-        if let Err(e) = refresh_publications(self) {
-            self.update_resident(pos, None)?;
-            self.resident.remove(&pos);
-            self.publish_dirty.remove(&pos);
-            return Err(e);
-        }
-        if self.is_chunk_active(pos) {
-            self.last_in_window.insert(pos, self.world.now_ms());
-            self.wildlife.load(pos);
-        }
-        Ok(())
-    }
-    pub(super) fn update_resident(&mut self, p: ChunkPos, chunk: Option<Chunk>) -> Result<()> {
-        let payload = crate::authority::terrain::mount::encode(p, chunk.as_ref());
-        self.world
-            .install_host_result(TERRAIN_ID, payload)
-            .map_err(|e| anyhow!("terrain mount: {e:?}"))?;
-        Ok(())
     }
 }

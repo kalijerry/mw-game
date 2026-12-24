@@ -28,11 +28,15 @@ mod machines;
 mod machines_tests;
 mod motions;
 mod msg;
+mod netsim;
+mod op_records;
 mod ops;
 mod polls;
 mod presence;
+mod presence_dig;
 mod presence_keepalive;
 mod presence_meta;
+mod presence_publish;
 mod presence_push;
 #[cfg(test)]
 mod resync_tests;
@@ -60,7 +64,8 @@ use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
 
 pub(crate) enum WorkerMsg {
-    SendCmd(PredictionId, SessionCmd),
+    /// 末项是主线程发出时的时刻（毫秒）。
+    SendCmd(PredictionId, SessionCmd, u64),
     SendChat {
         serial: u64,
         kind: ChatKind,
@@ -91,6 +96,8 @@ pub(crate) enum WorkerMsg {
     SyncWildlife(mpsc::Sender<()>),
     /// 先把已经交来的操作发完再断开。
     Finish,
+    /// 弱网模拟开关或参数已变化。
+    NetsimChanged,
     Reconnect,
     Disconnect,
 }
@@ -118,6 +125,7 @@ struct Worker {
     outbox: Outbox,
     queued_cmds: VecDeque<(crate::PredictionId, AuthorityCommand)>,
     in_flight: Option<writes::Pending>,
+    swings: attacks::Swings,
     instance: Option<[u8; 16]>,
     collision: BTreeSet<ChunkPos>,
     srv_outbox: Outbox,
@@ -161,6 +169,15 @@ struct Worker {
     /// 宿主暂停了：操作先留着不发，在场上报和区块同步照常。
     held: bool,
     ops: Arc<mw_optrace::OpLog>,
+    flow: Arc<crate::flow::ChunkFlow>,
+    /// 真实服务端地址（启用弱网代理时 `cfg.addr` 会改指本机回环代理）。
+    real_addr: std::net::SocketAddr,
+    /// 弱网模拟控制句柄。
+    netsim: Option<mw_network::netsim::Control>,
+    relay: Option<mw_network::netsim::Relay>,
+    netsim_routed: Arc<std::sync::atomic::AtomicBool>,
+    last_netsim: mw_network::netsim::Config,
+    chunk_diag: Arc<crate::ChunkDiag>,
 }
 
 impl Worker {
@@ -181,6 +198,7 @@ impl Worker {
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
         let past = Instant::now() - Duration::from_secs(10);
+        let real_addr = cfg.addr;
         Self {
             cfg,
             client: Arc::new(client),
@@ -196,6 +214,7 @@ impl Worker {
             min_server_serial: 0,
             queued_cmds: VecDeque::new(),
             in_flight: None,
+            swings: Default::default(),
             instance: None,
             collision: BTreeSet::new(),
             queued_srv_cmds: VecDeque::new(),
@@ -239,6 +258,13 @@ impl Worker {
             rejected: None,
             held: false,
             ops: Default::default(),
+            flow: Default::default(),
+            real_addr,
+            netsim: None,
+            relay: None,
+            netsim_routed: Default::default(),
+            last_netsim: mw_network::netsim::Config::default(),
+            chunk_diag: Default::default(),
         }
     }
 

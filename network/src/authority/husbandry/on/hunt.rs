@@ -1,4 +1,4 @@
-//! 打野生牲畜：核对触达与目标，生肉直接入攻击者背包，提交成功后移除生物。
+//! 打野生牲畜和野生动物：核对触达与目标，掉落直接入攻击者背包，提交成功后移除生物。
 //! 已归属畜栏的牲畜不能打。背包放不下则整条拒绝。
 
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
@@ -9,7 +9,7 @@ use crate::authority::Refusal;
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
-use mw_mod_husbandry::host::{hunt_yield, RAW_MEAT_ITEM};
+use mw_mod_husbandry::host::hunt_drops;
 use mw_mod_player::{Intent, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, ResKey};
 use mw_session::{Digest, OpId, PlayerId};
@@ -25,7 +25,7 @@ pub(in crate::authority) fn run(
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
 ) -> Option<Result<CommandReceipt>> {
-    let AuthorityCommand::Attack { actor_id } = *cmd else {
+    let AuthorityCommand::Attack { actor_id, .. } = *cmd else {
         return None;
     };
     let husbandry = st.husbandry.as_ref()?;
@@ -34,18 +34,21 @@ pub(in crate::authority) fn run(
         .active_actors()
         .into_iter()
         .find(|(id, _, _)| *id == actor_id)?;
-    let meat = hunt_yield(&species)?;
+    let drops = hunt_drops(&species);
+    if drops.is_empty() {
+        return None;
+    }
     if husbandry.host.penned(actor_id) {
         return Some(Err(anyhow!("animal cannot be hunted")));
     }
-    Some(hunt(st, ticket, who, (actor_id, pos_mm, meat)))
+    Some(hunt(st, ticket, who, (actor_id, pos_mm, drops)))
 }
 
 fn hunt(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
-    (actor_id, pos_mm, meat): (u64, [Coord; 3], u32),
+    (actor_id, pos_mm, drops): (u64, [Coord; 3], Vec<(&str, u32)>),
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
     st.ensure_player(player, ticket, now)?;
@@ -61,17 +64,24 @@ fn hunt(
     if dist > f64::from(block_reach() + REACH_SLACK) {
         bail!(Refusal::reach(dist, f64::from(block_reach() + REACH_SLACK)));
     }
-    let intent = Intent {
-        player: player.0,
-        expect_rev: None,
-        op: Op::Give {
-            key: ResKey::plain(RAW_MEAT_ITEM.to_owned()),
-            count: meat,
-        },
-    };
-    let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow!("{r:?}"))?;
     let mut stage = PlayerStage::default();
-    PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
+    // 皮、角这些随别的内容包登记；没装的包里没有，就只给登记过的。
+    let drops: Vec<_> = drops
+        .into_iter()
+        .filter(|(item, _)| table_index(st, &ResKey::plain((*item).to_owned())).is_some())
+        .collect();
+    for (item, count) in drops {
+        let intent = Intent {
+            player: player.0,
+            expect_rev: None,
+            op: Op::Give {
+                key: ResKey::plain(item.to_owned()),
+                count,
+            },
+        };
+        let checked = PlayerDomain::check(&snap, &intent).map_err(|r| anyhow!("{r:?}"))?;
+        PlayerDomain::apply(&snap, &mut stage, &checked.plan).map_err(|r| anyhow!("{r:?}"))?;
+    }
     let receipt = CommandReceipt {
         chunk: crate::coords::chunk_of_mm(pos_mm),
         revision: 0,
@@ -101,7 +111,7 @@ fn hunt(
 }
 
 impl AuthorityState {
-    /// 箭射中野生牲畜：生肉掉在原地。归属畜栏的不受伤。
+    /// 箭射中野生牲畜或动物：掉落落在原地。归属畜栏的不受伤。
     pub(in crate::authority) fn arrow_hunt(
         &mut self,
         actor_id: u64,
@@ -110,18 +120,19 @@ impl AuthorityState {
         let Some(husbandry) = self.husbandry.as_ref() else {
             return Ok(());
         };
-        let meat = self
+        let drops = self
             .wildlife
             .active_actors()
             .into_iter()
             .find(|(id, _, _)| *id == actor_id)
-            .and_then(|(_, species, _)| hunt_yield(&species));
-        let (Some(meat), false) = (meat, husbandry.host.penned(actor_id)) else {
+            .map_or_else(Vec::new, |(_, species, _)| hunt_drops(&species));
+        if drops.is_empty() || husbandry.host.penned(actor_id) {
             return Ok(());
-        };
-        let item = table_index(self, &ResKey::plain(RAW_MEAT_ITEM.to_owned()));
-        if let Some(item) = item {
-            self.land_spoil(pos_mm.map(|v| v.div_euclid(1_000)), item, meat)?;
+        }
+        for (item, count) in drops {
+            if let Some(item) = table_index(self, &ResKey::plain(item.to_owned())) {
+                self.land_spoil(pos_mm.map(|v| v.div_euclid(1_000)), item, count)?;
+            }
         }
         let now = self.world.now_ms();
         self.wildlife.despawn(actor_id);

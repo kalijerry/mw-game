@@ -6,6 +6,8 @@ use crate::VoxelGame;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_world::Coord;
 use std::collections::BTreeMap;
+mod decode_server_inventory_ops;
+pub use decode_server_inventory_ops::decode_server_inventory;
 
 /// 一次拾取请求在多久内不重复发出。
 const ASK_AGAIN_MS: u32 = 1_000;
@@ -18,14 +20,12 @@ pub enum RemoteCmd {
     /// 铭刻附魔，规则与结算在服务端。
     Enchant(mw_actions::enchant::EnchantOp),
     /// 拾取地面掉落堆。
-    Pickup {
-        /// 掉落编号。
-        drop_id: u64,
-    },
+    Pickup { drop_id: u64 },
     /// 近战攻击一个敌怪，伤害与击杀结算在服务端。
     Attack {
-        /// 目标生物编号。
         actor_id: u64,
+        /// 出手时画面里它脚底的位置（毫米）。
+        seen: Option<[Coord; 3]>,
     },
     /// 用手持物喂工作犬，结果由服务端用聊天栏告知。
     FeedHound {
@@ -195,6 +195,8 @@ pub enum RemoteCmd {
         /// 命中面，编号见 `mw_actions::base`。
         face: u8,
     },
+    /// 主手对自定义包方块的 `face` 面使用。
+    UseBlock { pos: [Coord; 3], face: u8 },
     /// 死后重生。
     Respawn,
     /// 玩家意图（研究登记、解锁之类），结论由服务端用聊天栏告知。
@@ -233,67 +235,4 @@ pub(crate) struct Sync {
     pub(super) queries: Vec<[Coord; 3]>,
     /// 服务端通知过的死亡与重生请求的进度。
     pub(super) death: super::respawn::Death,
-}
-
-/// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。
-pub fn decode_server_inventory(items: &ItemRegistry, data: &[u8]) -> Result<PlayerInv, String> {
-    mw_player_store::decode_inv(items, data).map_err(|e| e.to_string())
-}
-
-impl VoxelGame {
-    /// 收到服务端背包后调用：手持格以服务端为准，之后只在本机改选时才发选格命令。
-    pub fn adopt_server_selection(&mut self, selected: usize) {
-        self.player.hotbar.select(selected);
-        if let Some(edits) = &mut self.remote_edits {
-            edits.sync.selected = Some(selected);
-        }
-    }
-
-    /// 本机手持格与服务端不一致时给出选格命令。服务端背包未到之前不发。
-    pub fn remote_select_cmd(&mut self) -> Option<RemoteCmd> {
-        let now = self.player.hotbar.selected();
-        let sync = &mut self.remote_edits.as_mut()?.sync;
-        if sync.selected? == now {
-            return None;
-        }
-        sync.selected = Some(now);
-        Some(RemoteCmd::Inv {
-            kind: 3,
-            slot: u16::try_from(now).ok()?,
-            slot2: 0,
-            button: 0,
-        })
-    }
-
-    /// 取走本帧攒下的使用类命令，按发生先后。
-    pub fn remote_use_cmds(&mut self) -> Vec<RemoteCmd> {
-        self.remote_edits
-            .as_mut()
-            .map(|e| std::mem::take(&mut e.sync.uses))
-            .unwrap_or_default()
-    }
-
-    /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
-    pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
-        let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
-        let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
-            return Vec::new();
-        };
-        let asked = &mut edits.sync.asked;
-        asked.retain(|id, left| {
-            *left = left.saturating_sub(dt_ms);
-            *left > 0 && life.drops.contains_key(id)
-        });
-        let mut out = Vec::new();
-        for (id, (_, _, drop)) in &life.drops {
-            let at = glam::DVec3::from_array(drop.pos);
-            if at.distance(center) <= f64::from(NEAR_M.max(edits.sync.magnet))
-                && !asked.contains_key(id)
-            {
-                asked.insert(*id, ASK_AGAIN_MS);
-                out.push(RemoteCmd::Pickup { drop_id: *id });
-            }
-        }
-        out
-    }
 }

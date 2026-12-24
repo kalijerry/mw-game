@@ -9,6 +9,7 @@ mod upgrade;
 use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_player::{FrameInput, FrameOutput};
+#[cfg(feature = "factory")]
 use mw_world::{delta3, BlockPos};
 
 #[cfg(feature = "factory")]

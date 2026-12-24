@@ -4,8 +4,9 @@
 #![forbid(unsafe_code)]
 
 use super::accessibility::Accessibility;
-use super::gamepad::{radial_deadzone, NavDir, PadBinds, PadButton};
+use super::gamepad::{radial_deadzone, NavDir, PadBinds, PadButton, PadConsoleAction, PadScene};
 use super::{key_label, Action, KeyBinds};
+mod hysteresis;
 
 /// 全部通用手柄按键的固定顺序，与 [`PadState::buttons`] 一一对应。
 pub const ALL_BUTTONS: [PadButton; 16] = [
@@ -104,17 +105,48 @@ pub struct PadFrame {
 }
 
 impl PadFrame {
-    /// 查询绑定的动作在本帧是否刚按下。
+    /// 查询步行场景绑定的动作在本帧是否刚按下。
     pub fn action_pressed(&self, binds: &PadBinds, action: Action) -> bool {
+        self.action_pressed_in(binds, PadScene::Walk, action)
+    }
+
+    /// 查询指定场景绑定的动作在本帧是否刚按下。
+    pub fn action_pressed_in(&self, binds: &PadBinds, scene: PadScene, action: Action) -> bool {
         binds
-            .button_of(action)
+            .button_of_in(scene, action)
             .is_some_and(|b| self.pressed.contains(&b))
     }
 
-    /// 查询绑定的动作在本帧是否处于按住状态。
+    /// 查询步行场景绑定的动作在本帧是否处于按住状态。
     pub fn action_held(&self, binds: &PadBinds, action: Action) -> bool {
+        self.action_held_in(binds, PadScene::Walk, action)
+    }
+
+    /// 查询指定场景绑定的动作在本帧是否处于按住状态。
+    pub fn action_held_in(&self, binds: &PadBinds, scene: PadScene, action: Action) -> bool {
         binds
-            .button_of(action)
+            .button_of_in(scene, action)
+            .is_some_and(|b| self.held.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否刚按下。
+    pub fn console_pressed(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
+            .is_some_and(|b| self.pressed.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否刚松开。
+    pub fn console_released(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
+            .is_some_and(|b| self.released.contains(&b))
+    }
+
+    /// 查询指挥台动作绑定的手柄按键在本帧是否处于按住状态。
+    pub fn console_held(&self, binds: &PadBinds, action: PadConsoleAction) -> bool {
+        binds
+            .console_button(action)
             .is_some_and(|b| self.held.contains(&b))
     }
 
@@ -158,8 +190,10 @@ fn trigger_active(value: f32, prev: bool, threshold: f32, hysteresis: f32) -> bo
 pub struct PadAdapter {
     /// 当前活跃的按键提示模式。
     pub prompt_mode: InputPromptMode,
+    scene: PadScene,
     connected: bool,
     prev_buttons: [bool; 16],
+    suppressed: [bool; 16],
     triggers: [bool; 2],
     hysteresis: f32,
     look_speed: f32,
@@ -176,8 +210,10 @@ impl PadAdapter {
     pub fn new() -> Self {
         Self {
             prompt_mode: InputPromptMode::KeyboardMouse,
+            scene: PadScene::Walk,
             connected: false,
             prev_buttons: [false; 16],
+            suppressed: [false; 16],
             triggers: [false; 2],
             hysteresis: DEFAULT_HYSTERESIS,
             look_speed: DEFAULT_LOOK_SPEED,
@@ -203,94 +239,5 @@ impl PadAdapter {
     /// 当前是否有手柄处于连接状态。
     pub fn is_connected(&self) -> bool {
         self.connected
-    }
-
-    /// 返回当前扳机滞回宽度。
-    pub fn hysteresis(&self) -> f32 {
-        self.hysteresis
-    }
-
-    /// 收到键鼠输入事件时调用，将提示模式切回键鼠。
-    pub fn notify_keyboard_mouse(&mut self) {
-        self.prompt_mode = InputPromptMode::KeyboardMouse;
-    }
-
-    /// 清空按住与扳机滞回状态，用于断开、暂停或窗口失焦。
-    pub fn reset(&mut self) {
-        self.prev_buttons = [false; 16];
-        self.triggers = [false; 2];
-    }
-
-    /// 根据本帧手柄快照与可达性配置推进状态机并返回整形输入。
-    pub fn update(&mut self, state: &PadState, cfg: &Accessibility, dt: f32) -> PadFrame {
-        if !state.connected {
-            let disconnected = self.connected;
-            if disconnected {
-                self.connected = false;
-                self.reset();
-            }
-            return PadFrame {
-                disconnected,
-                ..PadFrame::default()
-            };
-        }
-        self.connected = true;
-        let cfg = cfg.clone().clamped();
-        let dt = finite_clamp(dt, 0.0, f32::MAX, 0.0);
-        let move_axis = radial_deadzone(state.left_stick.0, state.left_stick.1, cfg.stick_deadzone);
-        let look_raw =
-            radial_deadzone(state.right_stick.0, state.right_stick.1, cfg.stick_deadzone);
-        let look_y = if cfg.invert_pad_y {
-            -look_raw.1
-        } else {
-            look_raw.1
-        };
-        let look_delta = (
-            look_raw.0 * self.look_speed * dt,
-            look_y * self.look_speed * dt,
-        );
-        let mut curr = state.buttons;
-        let raw_triggers = [
-            (state.left_trigger, PadButton::LeftTrigger),
-            (state.right_trigger, PadButton::RightTrigger),
-        ];
-        for (i, (val, btn)) in raw_triggers.into_iter().enumerate() {
-            self.triggers[i] = trigger_active(
-                val,
-                self.triggers[i],
-                cfg.trigger_threshold,
-                self.hysteresis,
-            );
-            curr[button_index(btn)] |= self.triggers[i];
-        }
-
-        let mut frame = PadFrame {
-            move_axis,
-            look_delta,
-            ..PadFrame::default()
-        };
-        for &button in &ALL_BUTTONS {
-            let idx = button_index(button);
-            let now = curr[idx];
-            let was = self.prev_buttons[idx];
-            if now {
-                frame.held.push(button);
-            }
-            if now && !was {
-                frame.pressed.push(button);
-            } else if !now && was {
-                frame.released.push(button);
-            }
-        }
-        self.prev_buttons = curr;
-
-        if !frame.held.is_empty() || move_axis != (0.0, 0.0) || look_raw != (0.0, 0.0) {
-            self.prompt_mode = InputPromptMode::Gamepad;
-        }
-        let prev_slot = i32::from(frame.pressed.contains(&PadButton::LeftBumper));
-        let next_slot = i32::from(frame.pressed.contains(&PadButton::RightBumper));
-        frame.hotbar_step = next_slot - prev_slot;
-        frame.pause_pressed = frame.pressed.contains(&PadButton::Start);
-        frame
     }
 }

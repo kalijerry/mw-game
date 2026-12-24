@@ -3,9 +3,9 @@
 //! 展示 L1/R1/L2/R2、十字键、ABXY、摇杆按下与 Start/Select 映射，
 //! 并随左侧悬停或选中动作实时高亮对应按键。
 
-use super::{action_name, PAD_ACTIONS};
+use super::entries::PadRow;
 use crate::draw::{Align, DrawList, FontStyle, Rect};
-use crate::keybinds::gamepad::PadButton;
+use crate::keybinds::gamepad::{PadButton, PadScene};
 use crate::measure::FallbackMeasure;
 use crate::settings::Settings;
 use crate::skin::Look;
@@ -32,10 +32,12 @@ const BUTTON_SPOTS: [(PadButton, f32, f32); 16] = [
     (PadButton::RightStick, 0.64, 0.76),
 ];
 
-/// 在 `area` 内绘制标准化手柄示意图与选中动作高亮。
+/// 在 `area` 内绘制标准化手柄示意图与当前场景的选中动作高亮。
 pub(super) fn draw_diagram(
     out: &mut DrawList,
     area: Rect,
+    scene: PadScene,
+    rows: &[PadRow],
     s: &Settings,
     highlighted: Option<PadButton>,
     selected_label: Option<&str>,
@@ -102,9 +104,9 @@ pub(super) fn draw_diagram(
         let cx = body.x + body.w * nx;
         let cy = body.y + body.h * ny;
         let is_hi = highlighted == Some(btn);
-        let bound_count = PAD_ACTIONS
+        let bound_count = rows
             .iter()
-            .filter(|(a, _)| s.pad_binds.button_of(*a) == Some(btn))
+            .filter(|r| r.button(&s.pad_binds, scene) == Some(btn))
             .count();
         let bx = (cx - 12.0).clamp(body.x, body.right() - 26.0);
         let by = (cy - 10.0).clamp(body.y, body.bottom() - 20.0);
@@ -134,10 +136,10 @@ pub(super) fn draw_diagram(
     let summary = match (highlighted, selected_label) {
         (Some(btn), Some(act)) => format!("{}  →  {}", btn.label(), act),
         (Some(btn), None) => {
-            let mapped = PAD_ACTIONS
+            let mapped = rows
                 .iter()
-                .find(|(a, _)| s.pad_binds.button_of(*a) == Some(btn))
-                .map(|(a, _)| action_name(*a))
+                .find(|r| r.button(&s.pad_binds, scene) == Some(btn))
+                .map(|r| r.label())
                 .unwrap_or_else(|| crate::i18n::tr("ui.pad.unbound"));
             format!("{}  →  {}", btn.label(), mapped)
         }

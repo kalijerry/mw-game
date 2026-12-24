@@ -2,12 +2,16 @@
 
 use super::Play;
 use crate::overlay::Press;
+mod global_keys;
 mod map_click;
+mod scene;
+mod scene_hint;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},
     keyboard::{KeyCode as Key, PhysicalKey},
 };
+mod press_key;
 
 /// 输入法组字时归输入法处理的编辑键。
 fn is_edit_key(k: Key) -> bool {
@@ -51,7 +55,7 @@ impl Play {
             return;
         }
         let chord = self.input.chord(raw);
-        let window = self.vui.ui.open();
+        let at = self.key_scene();
         // 按键设置页等新键时，这个键只用来改键（Esc 留给界面取消）。
         if self.vui.ui.ui.listening_key() && raw != Key::Escape {
             if let Some(name) = self.input.capture(raw, down).filter(|_| !repeat) {
@@ -61,13 +65,12 @@ impl Play {
             return;
         }
         let keys = &self.vui.ui.ui.settings.keys;
-        // 全屏切换任何时候都认，聊天框开着也一样。
-        if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
-            if down && !repeat {
-                self.toggle_fullscreen();
-            }
+        // 全屏和调试器任何时候都认，聊天框开着也一样。
+        let global = super::binds::translate(keys, raw, &chord, &at);
+        if down && global.is_some_and(|k| self.global_key(k, !repeat)) {
             return;
         }
+        let keys = &self.vui.ui.ui.settings.keys;
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
             if !(self.preedit && is_edit_key(raw)) {
@@ -79,7 +82,7 @@ impl Play {
         if self.vui.ui.ui.keys_typing() {
             return;
         }
-        if let Some(a) = super::binds::pointer_action(keys, &chord, window) {
+        if let Some(a) = super::binds::pointer_action(keys, &chord, &at) {
             if !repeat {
                 self.pointer_button(a, down);
             }
@@ -88,10 +91,11 @@ impl Play {
         if !repeat && self.extension_key(&chord, down) {
             return;
         }
+        if down && self.bound_key(&chord, &at, repeat) {
+            return;
+        }
         let released = if down { None } else { self.input.release(raw) };
-        let keys = &self.vui.ui.ui.settings.keys;
-        let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, window))
-        else {
+        let Some(k) = released.or_else(|| self.translate_key(raw, &chord, &at)) else {
             return;
         };
         if down {
@@ -124,7 +128,7 @@ impl Play {
             return;
         }
         let name = super::binds::mouse_name(button);
-        let window = self.vui.ui.open();
+        let at = self.key_scene();
         // 设置里等新键时，侧键等界面认不出的鼠标键直接拿来绑。
         let plain = matches!(
             button,
@@ -145,141 +149,18 @@ impl Play {
             self.sync_cursor();
         } else {
             let keys = &self.vui.ui.ui.settings.keys;
-            match keys.action_in(&name, window) {
+            match super::binds::action_for(keys, &name, &at) {
                 Some(
                     a @ (mw_ui::Action::Attack | mw_ui::Action::Use | mw_ui::Action::PickBlock),
                 ) => self.pointer_button(a, down),
-                Some(_) => {
-                    if let Some(k) = super::binds::mapped_key(keys, &name, window) {
+                Some(a) => {
+                    if let Some(k) = super::binds::mapped_key(keys, &name, &at) {
                         self.press_key(k, None, false, down);
+                    } else if down {
+                        self.run_bound(a);
                     }
                 }
                 None => {}
-            }
-        }
-    }
-
-    /// 一个已翻成功能原键的按下或松开。
-    pub(super) fn press_key(
-        &mut self,
-        k: winit::keyboard::KeyCode,
-        text: Option<&str>,
-        repeat: bool,
-        down: bool,
-    ) {
-        if !down {
-            if k == winit::keyboard::KeyCode::KeyV {
-                self.vui.ui.release_wheel();
-            }
-            self.keys.remove(&k);
-            self.overlay.key_up(k);
-            return;
-        }
-        if self.respawn_key(k, repeat) {
-            return;
-        }
-        let in_play = self.locked && !self.vui.ui.open();
-        let chat_was_open = self.overlay.chat.is_open();
-        let press = self
-            .overlay
-            .key_with_shift(k, text, repeat, in_play, self.input.shift());
-        if !chat_was_open && self.overlay.chat.is_open() {
-            self.load_chat_names();
-        }
-        match press {
-            Press::Used(Some(sent)) => {
-                if self.net.is_some() {
-                    self.submit_remote(sent);
-                } else {
-                    self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
-                }
-            }
-            Press::Used(None) => self.forward_remote_claims(),
-            Press::Pass if !repeat => self.key_down(k),
-            Press::Pass => {}
-        }
-    }
-
-    /// Q 丢出手里一件，Ctrl+Q 丢出整组。界面打开或鼠标没抓住时不丢。
-    pub(super) fn throw_key(&mut self) {
-        if !self.locked || self.vui.ui.open() {
-            return;
-        }
-        let whole = self.input.ctrl();
-        let game = &mut self.game;
-        if self.net.is_some() {
-            self.vui.ui.with_survival(|s| game.throw_held(s, whole));
-        } else {
-            self.vui
-                .ui
-                .with_survival(|s| game.queue_throw_held(s, whole));
-        }
-    }
-
-    pub(crate) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {
-        let k = self.window.scale_factor() as f32;
-        let now = (pos.x as f32 / k, pos.y as f32 / k);
-        let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
-        self.cursor = now;
-        if self.overlay.map.open {
-            self.overlay.map.hover = Some(now);
-            let sz = self.window.inner_size();
-            let screen = (sz.width as f32 / k, sz.height as f32 / k);
-            if self.left_down && !self.overlay.point_in_map_ui(now, screen) {
-                self.overlay.map.drag(dx, dy);
-            }
-        }
-    }
-
-    /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
-    pub(super) fn sync_overlay(&mut self) {
-        self.refresh_docks();
-        self.sync_cursor();
-        if let Some(text) = self.overlay.clipboard.take() {
-            self.gui.egui_ctx().copy_text(text);
-        }
-        // F1 同时隐藏物品栏、准星和手持名等界面元素。
-        self.vui.ui.hud = self.overlay.shown && !self.command.active();
-        let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
-        if ime != self.ime {
-            self.ime = ime;
-            self.window.set_ime_allowed(ime);
-        }
-    }
-
-    pub(super) fn key_down(&mut self, key: Key) {
-        const DIGITS: [Key; 9] = [
-            Key::Digit1,
-            Key::Digit2,
-            Key::Digit3,
-            Key::Digit4,
-            Key::Digit5,
-            Key::Digit6,
-            Key::Digit7,
-            Key::Digit8,
-            Key::Digit9,
-        ];
-        match key {
-            // Esc 交给界面：打开暂停菜单或关闭当前界面。
-            Key::Escape => {}
-            Key::ControlLeft => {
-                self.sprint_tap = true;
-                self.keys.insert(key);
-            }
-            Key::KeyQ => self.throw_key(),
-            Key::KeyR => self.open_interact(),
-            Key::KeyV => self.open_wheel(),
-            Key::KeyP => self.open_palette(),
-            Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
-            Key::F2 => self.shot = true,
-            Key::F7 => self.toggle_look_panel(),
-            // 在搜索框里打字时 C 只是一个字母。
-            Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),
-            k => {
-                self.keys.insert(k);
-                if !self.vui.ui.open() {
-                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
-                }
             }
         }
     }

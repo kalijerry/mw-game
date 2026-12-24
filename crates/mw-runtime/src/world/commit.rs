@@ -37,6 +37,19 @@ impl World {
         })
     }
 
+    /// 修订号只进不退：重放交接日志后抬到记录过的值，以免之后的操作号撞上重放过的。
+    pub fn raise_revision(&mut self, system: &str, at_least: u64) {
+        let node = self
+            .batches
+            .iter_mut()
+            .flat_map(|b| b.nodes.iter_mut())
+            .find(|n| n.name == system && n.revision < at_least);
+        if let Some(node) = node {
+            node.revision = at_least;
+            node.publish(&mut self.views);
+        }
+    }
+
     /// 已置毒的世界拒绝提交。
     pub(super) fn refuse_if_poisoned(&self) -> Result<(), CommandError> {
         match &self.poisoned {

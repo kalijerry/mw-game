@@ -1,17 +1,18 @@
 //! 设置里的“按键”页：上面一张键盘图，下面是动作列表。
 //!
-//! 键盘图用颜色区分空闲、已用、冲突和固定键，点一个键只看绑在它上面的动作；
-//! 列表可按场景、搜索词、只看冲突筛选。点键位后按下新键，Esc 取消，Delete 解绑。
+//! 页签按场景分。键盘图按所选场景上色：本场景、继承自下层、全局保留、冲突；
+//! 点一个键只看绑在它上面的动作。列表可按搜索词、只看冲突筛选。
+//! 点键位后按下新键（Delete、退格也能绑），Esc 取消，解绑用行尾按钮。
 
 mod board;
 mod board_draw;
 mod draw;
+mod draw_list;
 mod events;
 mod layout;
+mod tabs;
 
-use mw_keymap::{ActionDef, Scene};
-
-use crate::settings::Settings;
+use tabs::{Row, Tab, TABS};
 
 /// 页面请宿主做的事：方案文件由客户端读写，界面不碰磁盘。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,42 +21,6 @@ pub enum KeymapRequest {
     Export,
     /// 从文件读入方案。
     Import,
-}
-
-/// 场景页签。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum Tab {
-    #[default]
-    All,
-    Global,
-    Play,
-    Window,
-    Vehicle,
-    Tool,
-}
-
-impl Tab {
-    fn holds(self, scene: &Scene) -> bool {
-        match self {
-            Tab::All => true,
-            Tab::Global => *scene == Scene::Global,
-            Tab::Play => *scene == Scene::Play,
-            Tab::Window => *scene == Scene::Window,
-            Tab::Vehicle => *scene == Scene::Vehicle,
-            Tab::Tool => matches!(scene, Scene::Tool(_)),
-        }
-    }
-
-    fn label_key(self) -> &'static str {
-        match self {
-            Tab::All => "key.scene.all",
-            Tab::Global => "key.scene.global",
-            Tab::Play => "key.scene.play",
-            Tab::Window => "key.scene.window",
-            Tab::Vehicle => "key.scene.vehicle",
-            Tab::Tool => "key.scene.tool",
-        }
-    }
 }
 
 /// 按键页的状态。
@@ -80,47 +45,6 @@ pub struct KeysPage {
 }
 
 impl KeysPage {
-    /// 页签与搜索框没有排除掉的动作。
-    pub(crate) fn rows<'a>(&self, s: &'a Settings) -> Vec<&'a ActionDef> {
-        let map = s.keys.keymap();
-        let want = self.search.to_lowercase();
-        self.shown(s)
-            .filter(|a| self.tab.holds(&a.scene))
-            .filter(|a| !self.only_conflicts || !map.conflicts(&a.id).is_empty())
-            .filter(|a| {
-                self.key_filter
-                    .is_none_or(|k| mw_keymap::split_chord(map.binding(&a.id)).3 == k)
-            })
-            .filter(|a| {
-                want.is_empty()
-                    || crate::i18n::tr(&a.name).to_lowercase().contains(&want)
-                    || crate::keybinds::key_label(map.binding(&a.id))
-                        .to_lowercase()
-                        .contains(&want)
-            })
-            .collect()
-    }
-
-    /// 本局可见的全部动作。
-    pub(crate) fn shown<'a>(&self, s: &'a Settings) -> impl Iterator<Item = &'a ActionDef> {
-        let hide_recipes = !self.show_recipes;
-        let recipes_id = hide_recipes.then(|| crate::keybinds::Action::Recipes.id());
-        s.keys.keymap().actions().filter(move |a| {
-            !hide_recipes
-                || (Some(&a.id) != recipes_id.as_ref()
-                    && crate::keybinds::LookupAction::from_id(&a.id).is_none())
-        })
-    }
-
-    /// 有动作的页签。
-    pub(crate) fn tabs(&self, s: &Settings) -> Vec<Tab> {
-        use Tab::*;
-        [All, Global, Play, Window, Vehicle, Tool]
-            .into_iter()
-            .filter(|t| *t == All || self.shown(s).any(|a| t.holds(&a.scene)))
-            .collect()
-    }
-
     pub(crate) fn set_tab(&mut self, tab: Tab) {
         self.tab = tab;
         self.scroll = 0;

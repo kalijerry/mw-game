@@ -63,7 +63,13 @@ impl Play {
             let vui = VoxelUi::in_world(&game)?;
             let shaders =
                 super::shaders::Shaders::start(&mut shell.gpu, &game, tier, settings.shaders)?;
-            let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, req_rx);
+            let session = NetSession::connect_with_source_and_netsim(
+                cfg,
+                game.registry_arc(),
+                source,
+                req_rx,
+                crate::probe::netsim_control(),
+            );
             Ok((game, overlay, vui, shaders, session))
         })();
         let (game, mut overlay, vui, shaders, session) = match setup {
@@ -162,6 +168,7 @@ impl Play {
     }
 
     pub(super) fn forward_remote_edit(&mut self) {
+        self.forward_remote_select();
         let Some(session) = &self.net else { return };
         self.game.send_remote_edits(|pos, block, click| {
             let pos = [pos.x, pos.y, pos.z];

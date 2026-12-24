@@ -9,6 +9,7 @@ pub mod history;
 mod layout;
 mod model;
 mod names;
+pub(crate) mod sources;
 mod tip;
 
 use mw_items::{Inventory, ItemId, StationBook};
@@ -127,14 +128,6 @@ impl RecipeWindow {
             }
         }
         self.set_category(0);
-    }
-
-    /// 打开指定加工工位的全部配方分页列表。
-    pub fn open_station(&mut self, station: impl Into<String>) {
-        let station = station.into();
-        if !station.is_empty() {
-            self.open(Target::Station { station });
-        }
     }
 
     /// 回到上一步；没有上一步就关掉窗口。

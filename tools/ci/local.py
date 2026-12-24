@@ -5,7 +5,7 @@
 
 clippy 和单元测试由 PR 的“基本检查”跑，这里不重复。格式只要几秒，先查，
 范围和 PR 检查一样。测试的挑法：
-改到的测试文件；改到的包里和改动同名、或引用了改动名字的测试；改到游戏接线或服务端时的几项冒烟。
+改到的测试文件；改到的包里和改动同名、或引用了改动名字的测试。
 每个包最多挑 LIMIT 个。全部集成测试由主干每天的完整测试覆盖，--all 只在排查它变红时用。
 """
 
@@ -18,13 +18,11 @@ from pathlib import Path
 import basic
 
 ROOT = basic.ROOT
-LIMIT = 8  # 每个包按相关程度最多挑几个（改到的测试文件和冒烟不占名额）。
+LIMIT = 8  # 每个包按相关程度最多挑几个（改到的测试文件不占名额）。
 SMALL = 6  # 包里总共就这么几个测试时全跑。
 RARE = 10  # 出现在超过这么多个测试里的名字太常见，说明不了相关。
 # 改动会经由这两个包进到游戏和服务端，别的包改了公开名字时也到这里找测试。
 HOSTS = ("mw-play", "mw-network")
-# 改到这个包时总跑：秒级，盖住“工厂接线重放”这条最常被带坏的链。
-SMOKE = {"mw-play": ("wiring_replay",)}
 PUBLIC = re.compile(r"^[+-]\s*pub(?:\([^)]*\))?\s+(?:const\s+|async\s+|unsafe\s+)*(?:fn|struct|enum|trait|const|static|type)\s+(\w+)")
 
 
@@ -117,8 +115,6 @@ def plan(files, names, known, root=ROOT, everything=False):
                 picked |= set(texts)
             elif source or not mine:
                 picked |= set(related(texts, modules, names)[:LIMIT])
-            if source:
-                picked |= set(SMOKE.get(package, ())) & set(texts)
         if picked:
             result.setdefault(basic.workspace_of(folder), []).append((package, sorted(picked)))
     return result

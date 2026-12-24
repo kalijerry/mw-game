@@ -137,6 +137,28 @@ impl Assets {
         })
     }
 
+    /// 弓弩、剑和工具的立体模型；`draw` 是拉弓进度。不是器具时返回 `None`。
+    pub fn gear(&self, key: &str, draw: f32) -> Option<Thing> {
+        let (kind, metal) = held::gear_of(key)?;
+        let images = held::GEAR_IMAGES
+            .iter()
+            .map(|part| {
+                let name = match *part {
+                    "head" => format!("base:held_head_{}", metal.name()),
+                    other => format!("base:held_{other}"),
+                };
+                let tile = self.icons.get(&name)?;
+                self.stack.texture(tile).map(Image::first_frame)
+            })
+            .collect::<Option<Vec<_>>>()?;
+        Some(Thing {
+            quads: held::gear(kind, draw).quads,
+            images,
+            local: rest_of(kind),
+            flames: Vec::new(),
+        })
+    }
+
     /// 物品 `key` 的图标挤出厚度；`icon` 是物品表里写的贴图名。
     pub fn item(&self, key: &str, icon: &str) -> Option<Thing> {
         // 图标清单里很多物品还是通用包裹，物品栏另按物品表的名字取图，这里同样优先。
@@ -147,6 +169,18 @@ impl Assets {
             .or_else(|| self.stack.texture(&format!("item/{icon}")))
             .or_else(|| self.stack.texture("item/parcel"))?;
         Some(flat_thing(image.first_frame()))
+    }
+}
+
+/// 器具在第一人称里平时的朝向：弓弩侧过一点好看清弓臂，工具和图标薄片同向。
+fn rest_of(kind: held::GearKind) -> Mat4 {
+    use std::f32::consts::PI;
+    match kind {
+        held::GearKind::Bow => Mat4::from_rotation_y(PI - 1.0) * Mat4::from_rotation_z(-0.2),
+        held::GearKind::Crossbow => {
+            Mat4::from_translation(Vec3::new(-0.06, -0.02, 0.)) * Mat4::from_rotation_y(PI - 0.12)
+        }
+        _ => Mat4::from_rotation_y(PI + 0.62) * Mat4::from_rotation_x(-0.12),
     }
 }
 

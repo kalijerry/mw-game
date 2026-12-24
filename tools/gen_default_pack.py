@@ -41,6 +41,7 @@ from pack_petals import petal_tiles
 from pack_grass import grass_card_tiles
 from pack_lantern import lantern_tiles
 from pack_food import food_icons
+from pack_gear import gear_tiles
 from pack_fluids import lava_frames
 from pack_extra import extra_tiles, tube_tiles
 from pack_font import build as build_font
@@ -211,7 +212,7 @@ def generate(out, size=16, repaint=None):
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
     drawn.update(fallback_icons(registered_items(), hand_drawn, size))
-    skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles]  # they ride the icon table, so the client finds them by key
+    skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
     if size > TILE and not repaint:
         small = {name: img for name, img in drawn.items() if img.width == TILE} | rack_icons(icon_tiles, TILE)

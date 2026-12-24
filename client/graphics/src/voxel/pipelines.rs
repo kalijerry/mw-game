@@ -1,5 +1,6 @@
 //! 区块渲染的长期资源：布局、全局量、贴图数组和原点缓冲，换着色器包或输出格式时都保留。
 //! 随包和输出格式变化的管线在 [`super::pipeline_set`]。
+use super::dry_hulls::{self, DryHulls};
 use super::heavens::{self, Heavens};
 use super::pack::ShaderPack;
 use super::pipeline_set::{Layouts, PipelineSet};
@@ -16,6 +17,7 @@ pub(super) struct Built {
     pub globals: Buffer,
     pub lens: Buffer,
     pub heavens: Heavens,
+    pub dry_hulls: DryHulls,
     pub origins: Buffer,
     pub origin_layout: BindGroupLayout,
     pub dynamic_origin_group: BindGroup,
@@ -53,6 +55,7 @@ pub(super) fn build(
         };
         let mut first = vec![uniform(0, false, both), uniform(1, false, both)];
         first.extend(heavens::layout_entries());
+        first.push(dry_hulls::layout_entry());
         let globals_layout = layout_of(&first);
         let tiles_layout = layout_of(&surface_array::tile_entries());
         let origin_layout = origin_layout(device);
@@ -85,7 +88,10 @@ pub(super) fn build(
         let origin_group =
             |origins| super::gpu_buf::origin_bind_group(device, &origin_layout, origins, &rest);
         let dynamic_origin_group = origin_group(&dynamic_origin);
-        let array = TileArray::new(device, queue, tiles, per_page);
+        let array = {
+            mw_trace::zone!("load.color-upload");
+            TileArray::new(device, queue, tiles, per_page)
+        };
         let heavens = Heavens::new(device);
         let mut first = vec![
             BindGroupEntry {
@@ -98,6 +104,8 @@ pub(super) fn build(
             },
         ];
         first.extend(heavens.entries());
+        let dry_hulls = DryHulls::new(device);
+        first.push(dry_hulls.entry());
         let groups = [
             device.create_bind_group(&BindGroupDescriptor {
                 label: None,
@@ -118,7 +126,10 @@ pub(super) fn build(
             &origin_layout,
             shadow::layout(device),
         );
-        let pipelines = layouts.build(device, pack, output);
+        let pipelines = {
+            mw_trace::zone!("load.pipelines");
+            layouts.build(device, pack, output)
+        };
         let shadow = layouts.shadow_map(device, queue, pack);
         Ok(Built {
             layouts,
@@ -126,6 +137,7 @@ pub(super) fn build(
             globals,
             lens,
             heavens,
+            dry_hulls,
             origins,
             origin_layout,
             dynamic_origin_group,

@@ -3,15 +3,14 @@
 //! 首帧先画出加载界面，再启动后台线程执行候选扫描、校验与世界装配；
 //! 窗口线程仅分帧执行音频、着色器与附近区块预热，绝不同步阻塞等待后台任务。
 
+mod agent;
 mod poll;
 mod state;
 mod worker;
 
 use super::{pacer::Pacer, shaders, shell::Shell, Play};
 use crate::storage;
-use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
-use mw_scene::scene::Frame;
 use mw_ui::{
     loading_screen::{LoadingAction, LoadingKind, LoadingPhase, LoadingScreen},
     DrawList, Settings,
@@ -19,13 +18,16 @@ use mw_ui::{
 use mw_uipaint::{FlatIcons, Translator};
 use state::{LoadStep, LoadingCoordinator};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Receiver;
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    mpsc::Receiver,
+    Arc, Mutex,
+};
 use std::time::Instant;
 use winit::{event::WindowEvent, event_loop::ActiveEventLoop};
 pub(super) use worker::WorkerJob;
 use worker::{spawn_worker, PreparedWorld, WorkerMsg};
+mod start_worker_if_waiting;
 
 /// 加载页前台动画帧率上限（失焦时由 `Pacer` 自动压到后台帧率）。
 const LOADING_FPS: u32 = 60;
@@ -63,6 +65,8 @@ pub struct LoadingScene {
     overlay: Option<crate::overlay::Overlay>,
     vui: Option<crate::voxel_ui::VoxelUi>,
     shaders: Option<shaders::Shaders>,
+    /// 另一条线程上还没建完的渲染器。
+    building: Option<shaders::Starting>,
     tier: Tier,
     last_anim: Instant,
     aborted: bool,
@@ -106,6 +110,7 @@ impl LoadingScene {
             overlay: None,
             vui: None,
             shaders: None,
+            building: None,
             tier: req.tier,
             last_anim: Instant::now(),
             aborted: false,
@@ -133,6 +138,7 @@ impl LoadingScene {
         self.aborted = true;
         self.cancel.store(true, Ordering::Release);
         (self.pending_job, self.overlay, self.vui, self.shaders) = (None, None, None, None);
+        self.building = None;
         // 取消时释放已到达窗口线程或通道中的 `NewDirGuard`，自动清理新建目录。
         let _ = (self.rx.take(), self.prepared.take(), self.coord.abort());
     }
@@ -192,107 +198,6 @@ impl LoadingScene {
             play.enter_trial(trial);
         }
         play
-    }
-
-    fn start_worker_if_waiting(&mut self) {
-        if !self.coord.mark_first_frame_drawn() {
-            return;
-        }
-        if let Some(job) = self.pending_job.take() {
-            self.rx = Some(spawn_worker(
-                self.job_id,
-                job,
-                self.cancel.clone(),
-                self.created_slot.clone(),
-            ));
-        }
-    }
-
-    fn draw(&mut self) -> Result<Option<LoadingOutcome>, String> {
-        let size = self.shell.window.inner_size();
-        if self.shell.pacer.hidden() || size.width == 0 || size.height == 0 {
-            return Ok(self.poll_background());
-        }
-        let now = Instant::now();
-        let dt = now
-            .saturating_duration_since(self.last_anim)
-            .as_secs_f32()
-            .min(MAX_ANIM_DT_SECS);
-        self.last_anim = now;
-        self.shell
-            .sfx
-            .tick_ctx((dt * 1000.0) as u32, crate::sfx::tap::AudioContext::Loading);
-        self.coord.ui.advance(dt);
-        let first_frame = self.coord.step == LoadStep::WaitingFirstFrame;
-        if !first_frame {
-            if let Some(outcome) = self.poll_background() {
-                return Ok(Some(outcome));
-            }
-        }
-        self.screen.state = self.coord.ui.clone();
-        let ctx = self.shell.gui.egui_ctx().clone();
-        let raw = self.shell.gui.take_egui_input(&self.shell.window);
-        let (mut cancel, mut list, mut scale) = (false, DrawList::default(), self.scale);
-        let full = ctx.run_ui(raw, |root| {
-            let c = root.ctx();
-            let rect = c.content_rect();
-            let points = (rect.width(), rect.height());
-            scale = mw_ui::effective_scale(self.settings.gui_scale, points);
-            if points != self.points || scale != self.scale {
-                (self.points, self.scale) = (points, scale);
-                self.translator.set_scale(scale);
-            }
-            let view = (points.0 / scale, points.1 / scale);
-            let (input, time) = c.input(|i| (i.events.clone(), i.time));
-            let tick = mw_ui::UiEvent::Tick {
-                dt: mw_ui::clamp_dt(dt),
-            };
-            cancel |= self.screen.event(view, &tick) == Some(LoadingAction::Cancel);
-            for ev in self.translator.translate(&input, time, false) {
-                cancel |= self.screen.event(view, &ev) == Some(LoadingAction::Cancel);
-            }
-            self.shell.sfx.play_ui_sounds(self.screen.take_sounds());
-            self.screen.draw(view, &self.settings, &mut list);
-            let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-loading"));
-            crate::agent::ui_tree::paint_loading(
-                &c.layer_painter(layer),
-                &list,
-                scale,
-                egui::Vec2::ZERO,
-                &FlatIcons,
-                Some(&self.shell.skin),
-            );
-        });
-        if cancel {
-            self.shell.gpu.apply_egui_textures(full.textures_delta);
-            self.cancel();
-            return Ok(Some(LoadingOutcome::Cancelled));
-        }
-        let (eye, forward) = self.shell.backdrop.map_or(
-            (glam::DVec3::new(0., 10_000., 0.), Vec3::new(0., 0.9, 0.436)),
-            |b| (b.eye, b.forward_at(self.coord.ui.anim_secs())),
-        );
-        let frame = Frame {
-            eye,
-            forward,
-            up: Vec3::Y,
-            seconds: self.coord.ui.anim_secs(),
-            landscape: &[],
-            structures: &[],
-            revision: 1,
-            moving: &[],
-            fov: 0.,
-            far: 0.,
-        };
-        self.shell.gpu.time_of_day = 0.255;
-        self.shell.gpu.draw(&frame, &ctx, full, None)?;
-        if first_frame {
-            self.start_worker_if_waiting();
-        } else {
-            self.shell.pacer.wait(LOADING_FPS);
-        }
-        self.shell.window.request_redraw();
-        Ok(None)
     }
 }
 

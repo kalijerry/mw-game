@@ -1,4 +1,4 @@
-//! 进程内的服务加一个客户端，按桌面端每帧的收发方式驱动；给两种宿主的对比用。
+//! 进程内的服务加一个客户端，按桌面端每帧的收发方式驱动；给 host_compare 测量用。
 use glam::Vec3;
 use mw_net::{LocalConfig, NetSession, PlayerPose, RemoteChunkSource, SessionCmd, SessionEvent};
 use mw_network::authority::{

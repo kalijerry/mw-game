@@ -963,12 +963,20 @@
       "texture": "item/bronze_bell"
     },
     {
+      "key": "base:bronze_hoe",
+      "texture": "item/bronze_hoe"
+    },
+    {
       "key": "base:bronze_pick",
       "texture": "item/bronze_pick"
     },
     {
       "key": "base:bronze_shovel",
       "texture": "item/bronze_shovel"
+    },
+    {
+      "key": "base:bronze_sword",
+      "texture": "item/bronze_sword"
     },
     {
       "key": "base:brush_paint",
@@ -1811,6 +1819,10 @@
       "texture": "item/copper_helmet"
     },
     {
+      "key": "base:copper_hoe",
+      "texture": "item/copper_hoe"
+    },
+    {
       "key": "base:copper_ingot",
       "texture": "item/copper_ingot"
     },
@@ -1841,6 +1853,10 @@
     {
       "key": "base:copper_shovel",
       "texture": "item/copper_shovel"
+    },
+    {
+      "key": "base:copper_sword",
+      "texture": "item/copper_sword"
     },
     {
       "key": "base:core_drill_t1",
@@ -1961,6 +1977,134 @@
     {
       "key": "base:creature_blinker_under",
       "texture": "item/creature_blinker_under"
+    },
+    {
+      "key": "base:creature_c_antler_bone",
+      "texture": "item/creature_c_antler_bone"
+    },
+    {
+      "key": "base:creature_c_bark",
+      "texture": "item/creature_c_bark"
+    },
+    {
+      "key": "base:creature_c_black",
+      "texture": "item/creature_c_black"
+    },
+    {
+      "key": "base:creature_c_boar_brown",
+      "texture": "item/creature_c_boar_brown"
+    },
+    {
+      "key": "base:creature_c_boar_dark",
+      "texture": "item/creature_c_boar_dark"
+    },
+    {
+      "key": "base:creature_c_boar_tan",
+      "texture": "item/creature_c_boar_tan"
+    },
+    {
+      "key": "base:creature_c_cream",
+      "texture": "item/creature_c_cream"
+    },
+    {
+      "key": "base:creature_c_elk_grey",
+      "texture": "item/creature_c_elk_grey"
+    },
+    {
+      "key": "base:creature_c_frost_blue",
+      "texture": "item/creature_c_frost_blue"
+    },
+    {
+      "key": "base:creature_c_frost_white",
+      "texture": "item/creature_c_frost_white"
+    },
+    {
+      "key": "base:creature_c_gold",
+      "texture": "item/creature_c_gold"
+    },
+    {
+      "key": "base:creature_c_grey",
+      "texture": "item/creature_c_grey"
+    },
+    {
+      "key": "base:creature_c_ink",
+      "texture": "item/creature_c_ink"
+    },
+    {
+      "key": "base:creature_c_leaf",
+      "texture": "item/creature_c_leaf"
+    },
+    {
+      "key": "base:creature_c_olive",
+      "texture": "item/creature_c_olive"
+    },
+    {
+      "key": "base:creature_c_orange",
+      "texture": "item/creature_c_orange"
+    },
+    {
+      "key": "base:creature_c_pink",
+      "texture": "item/creature_c_pink"
+    },
+    {
+      "key": "base:creature_c_red",
+      "texture": "item/creature_c_red"
+    },
+    {
+      "key": "base:creature_c_rose",
+      "texture": "item/creature_c_rose"
+    },
+    {
+      "key": "base:creature_c_russet",
+      "texture": "item/creature_c_russet"
+    },
+    {
+      "key": "base:creature_c_russet_deep",
+      "texture": "item/creature_c_russet_deep"
+    },
+    {
+      "key": "base:creature_c_rust",
+      "texture": "item/creature_c_rust"
+    },
+    {
+      "key": "base:creature_c_sand",
+      "texture": "item/creature_c_sand"
+    },
+    {
+      "key": "base:creature_c_sand_dark",
+      "texture": "item/creature_c_sand_dark"
+    },
+    {
+      "key": "base:creature_c_slate",
+      "texture": "item/creature_c_slate"
+    },
+    {
+      "key": "base:creature_c_snout_pink",
+      "texture": "item/creature_c_snout_pink"
+    },
+    {
+      "key": "base:creature_c_straw",
+      "texture": "item/creature_c_straw"
+    },
+    {
+      "key": "base:creature_c_tawny",
+      "texture": "item/creature_c_tawny"
+    },
+    {
+      "key": "base:creature_c_teal",
+      "texture": "item/creature_c_teal"
+    },
+    {
+      "key": "base:creature_c_tusk",
+      "texture": "item/creature_c_tusk"
+    },
+    {
+      "key": "base:creature_c_umber",
+      "texture": "item/creature_c_umber"
+    },
+    {
+      "key": "base:creature_c_white",
+      "texture": "item/creature_c_white"
     },
     {
       "key": "base:creature_dairy_accent",
@@ -4283,6 +4427,50 @@
       "texture": "item/heavy_iron_leggings"
     },
     {
+      "key": "base:held_cord",
+      "texture": "item/held_cord"
+    },
+    {
+      "key": "base:held_feather",
+      "texture": "item/held_feather"
+    },
+    {
+      "key": "base:held_head_bronze",
+      "texture": "item/held_head_bronze"
+    },
+    {
+      "key": "base:held_head_copper",
+      "texture": "item/held_head_copper"
+    },
+    {
+      "key": "base:held_head_flint",
+      "texture": "item/held_head_flint"
+    },
+    {
+      "key": "base:held_head_iron",
+      "texture": "item/held_head_iron"
+    },
+    {
+      "key": "base:held_head_steel",
+      "texture": "item/held_head_steel"
+    },
+    {
+      "key": "base:held_head_stone",
+      "texture": "item/held_head_stone"
+    },
+    {
+      "key": "base:held_head_wood",
+      "texture": "item/held_head_wood"
+    },
+    {
+      "key": "base:held_wood",
+      "texture": "item/held_wood"
+    },
+    {
+      "key": "base:held_wrap",
+      "texture": "item/held_wrap"
+    },
+    {
       "key": "base:herb_bundle",
       "texture": "item/parcel"
     },
@@ -4569,6 +4757,10 @@
     {
       "key": "base:iron_helmet",
       "texture": "item/iron_helmet"
+    },
+    {
+      "key": "base:iron_hoe",
+      "texture": "item/iron_hoe"
     },
     {
       "key": "base:iron_ingot",
@@ -8007,8 +8199,24 @@
       "texture": "item/stone"
     },
     {
+      "key": "base:stone_axe",
+      "texture": "item/stone_axe"
+    },
+    {
+      "key": "base:stone_hoe",
+      "texture": "item/stone_hoe"
+    },
+    {
+      "key": "base:stone_pick",
+      "texture": "item/stone_pick"
+    },
+    {
       "key": "base:stone_powder",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:stone_shovel",
+      "texture": "item/stone_shovel"
     },
     {
       "key": "base:stone_slab",
@@ -8017,6 +8225,10 @@
     {
       "key": "base:stone_stairs",
       "texture": "item/stone_stairs"
+    },
+    {
+      "key": "base:stone_sword",
+      "texture": "item/stone_sword"
     },
     {
       "key": "base:stool",

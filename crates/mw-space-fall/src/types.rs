@@ -6,6 +6,7 @@ use mw_space::{Mover, Placed};
 use mw_space_store::SpaceKey;
 use mw_world::{BlockId, BlockPos};
 use std::fmt;
+mod world_pose;
 
 /// 触发重力方块脱离的最小有效局部加速度（格/秒²）；低于此值视为失重悬停。
 pub const MIN_TRIGGER_ACCEL: f64 = 0.05;
@@ -112,30 +113,6 @@ impl FallingBody {
             [0, 1, 2].map(|i| self.pos[i] + f64::from(hi[i] + 1)),
         )
     }
-
-    /// 换算到外层世界的姿态（用于渲染绘制与越界离舱交接）。
-    ///
-    /// 经 [`mw_physics::leave_frame`] 叠加且只叠加一次 `Pose::surface_velocity`。
-    #[must_use]
-    pub fn world_pose(&self, placed: &Placed) -> Pose {
-        let local_com = self.local_com_offset();
-        let com = add(self.pos, local_com);
-        let outer = leave_frame(
-            placed,
-            Mover {
-                at: com,
-                velocity: self.vel,
-            },
-        );
-        let turn = placed.turn_at(com);
-        let at = sub(outer.at, turn.apply(local_com));
-        Pose {
-            at,
-            turn,
-            velocity: outer.velocity,
-            spin: [0.0; 3],
-        }
-    }
 }
 
 /// 推进单个附着空间时由宿主提供的实时参考系与环境参数。
@@ -155,36 +132,6 @@ pub struct SpaceEnv<'a> {
     pub surface_material: MaterialDef,
     /// 可选的冻结物理材质注册表，用于按方块名称解析冰面/石面等真实摩擦配对。
     pub physics: Option<&'a PhysicsRegistry>,
-}
-
-impl<'a> SpaceEnv<'a> {
-    /// 以默认材质参数构造空间环境。
-    #[must_use]
-    pub const fn new(placed: Placed, sample: FrameSample) -> Self {
-        Self {
-            placed,
-            sample,
-            bounds: None,
-            exit_margin: 1.5,
-            block_material: DEFAULT_FALLING_MATERIAL,
-            surface_material: DEFAULT_SURFACE_MATERIAL,
-            physics: None,
-        }
-    }
-
-    /// 附加直格空间的包围盒（超出后触发离舱交接）。
-    #[must_use]
-    pub const fn with_bounds(mut self, min: [i32; 3], max: [i32; 3]) -> Self {
-        self.bounds = Some((min, max));
-        self
-    }
-
-    /// 附加冻结物理材质表。
-    #[must_use]
-    pub const fn with_physics(mut self, physics: &'a PhysicsRegistry) -> Self {
-        self.physics = Some(physics);
-        self
-    }
 }
 
 /// 下落体停稳并原子写回宿主空间的结果。
@@ -239,27 +186,6 @@ pub struct StepOutcome {
     pub exited: Vec<ExitedBody>,
 }
 
-impl StepOutcome {
-    /// 将另一轮结果合并到本汇总中。
-    pub(crate) fn extend(&mut self, other: Self) {
-        self.spawned.extend(other.spawned);
-        self.removed_cells.extend(other.removed_cells);
-        self.settled.extend(other.settled);
-        self.broken.extend(other.broken);
-        self.exited.extend(other.exited);
-    }
-
-    /// 没有任何状态变化。
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.spawned.is_empty()
-            && self.removed_cells.is_empty()
-            && self.settled.is_empty()
-            && self.broken.is_empty()
-            && self.exited.is_empty()
-    }
-}
-
 /// 存档编解码错误。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CodecError {
@@ -274,17 +200,3 @@ pub enum CodecError {
     /// 方块表缺少对应方块编号或名称。
     UnknownBlock(String),
 }
-
-impl fmt::Display for CodecError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::BadHeader => f.write_str("空间下落体存档头无效"),
-            Self::UnsupportedVersion(v) => write!(f, "不支持的空间下落体存档版本 {v}"),
-            Self::Truncated => f.write_str("空间下落体存档字节截断或长度不符"),
-            Self::InvalidData(msg) => write!(f, "空间下落体存档数据非法：{msg}"),
-            Self::UnknownBlock(name) => write!(f, "方块表缺少方块：{name}"),
-        }
-    }
-}
-
-impl std::error::Error for CodecError {}

@@ -184,9 +184,9 @@ mod pool;
 mod presence;
 mod publish;
 pub use mw_wire::{
-    wire_feet, Aboard, ArmorList, FrameStamp, HeldList, LiftDir, MotionMode, MotionState, MoveMeta,
-    PathStep, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer, MAX_PATH_STEPS,
-    MAX_REL_SPEED, MAX_STEP_AGE_MS,
+    wire_feet, Aboard, ArmorList, DigList, DigMark, FrameStamp, HandUse, HeldList, LiftDir,
+    MotionMode, MotionState, MoveMeta, PathStep, PlayerMove, PlayerPath, PlayerPose, Presence,
+    Pull, PullRule, VisiblePlayer, MAX_PATH_STEPS, MAX_REL_SPEED, MAX_STEP_AGE_MS,
 };
 pub use presence::MoveRejectCounts;
 pub(crate) use presence::{PushReceiver, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST, PRESENCE_REQUEST};
@@ -256,7 +256,7 @@ pub use handshake::HandshakeReply;
 pub(crate) use handshake::REQUIREMENTS_REQUEST;
 pub(crate) use inv_query::INV_REQUEST;
 pub use inv_query::{EnchantProgress, InvSnapshot};
-pub use land::FarLand;
+pub use land::{FarLand, MapRules};
 pub use motion_query::MAX_MOTIONS;
 pub(crate) use motion_query::MOTION_REQUEST;
 pub use mw_accounts::{self as accounts_api};

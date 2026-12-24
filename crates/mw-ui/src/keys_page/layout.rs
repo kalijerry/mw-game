@@ -8,8 +8,8 @@ const WIDTH: f32 = 620.0;
 const HEIGHT: f32 = 440.0;
 pub(super) const ROW: f32 = 20.0;
 const FOOTER: f32 = 46.0;
-/// 底部按钮：恢复默认、导出、导入、返回。
-pub(super) const BUTTONS: usize = 4;
+/// 底部按钮：本场景默认、全部默认、导出、导入、返回。
+pub(super) const BUTTONS: usize = 5;
 
 pub(super) struct Geometry {
     pub panel: Rect,
@@ -50,7 +50,7 @@ impl KeysPage {
         let top = board.map_or(tabs_y + 24.0, |(r, _)| r.bottom() + 6.0);
         let visible = ((panel.bottom() - FOOTER - top) / ROW).floor().max(1.0) as usize;
         let list = Rect::new(panel.x + PAD, top, inner, visible as f32 * ROW);
-        let bw = (inner - 3.0 * 6.0) / BUTTONS as f32;
+        let bw = (inner - (BUTTONS - 1) as f32 * 6.0) / BUTTONS as f32;
         let buttons = std::array::from_fn(|i| {
             Rect::new(
                 panel.x + PAD + i as f32 * (bw + 6.0),
@@ -72,7 +72,13 @@ impl KeysPage {
     }
 
     pub(super) fn tab_rect(g: &Geometry, i: usize) -> Rect {
-        Rect::new(g.panel.x + PAD + i as f32 * 58.0, g.tabs_y, 54.0, 20.0)
+        let step = ((g.panel.w - 2.0 * PAD + 4.0) / super::TABS.len() as f32).min(58.0);
+        Rect::new(
+            g.panel.x + PAD + i as f32 * step,
+            g.tabs_y,
+            step - 4.0,
+            20.0,
+        )
     }
 
     /// 列表第 `row` 行（屏幕上的行号）：整行、键位、恢复默认、解绑。

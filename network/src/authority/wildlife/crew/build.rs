@@ -4,6 +4,7 @@
 //! 交接日志。所以崩溃、撤销或拆掉工程仓都不用退料，每件材料始终只在一处。
 
 pub(super) mod instant;
+mod unwall;
 
 use super::sources::{Bill, Draw, Sources};
 use super::{Ground, Yard};
@@ -19,6 +20,7 @@ use mw_session::PlayerId;
 use mw_world::body::{cells_of, fill_block, Body, Cell};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 use std::sync::Arc;
+mod load;
 
 /// 一趟运多少格；创造模式不扣料，一趟多铺些。
 const LOAD: usize = 64;
@@ -151,7 +153,7 @@ fn fills(
 
 impl Site for View<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let now = self.st.block_at([pos.x, pos.y, pos.z])?;
+        let now = self.st.crew_block(self.player, [pos.x, pos.y, pos.z])?;
         self.open(pos).then_some(now)
     }
 
@@ -204,93 +206,5 @@ impl Yard<'_> {
             player: self.player,
             people: self.st.people_here(),
         }
-    }
-
-    /// 给一架空闲飞行机派货：先接手没人运的批次，没有再领新的。
-    pub(super) fn load(
-        &mut self,
-        build: &mut Build,
-        carried: &[u64],
-    ) -> Result<Option<Haul>, Stall> {
-        let haul = |id, at: BlockPos| Haul {
-            id,
-            at: [at.x, at.y, at.z],
-        };
-        let batches = build.queue.batches(build.job);
-        if let Some(b) = batches.iter().find(|b| !carried.contains(&b.id)) {
-            return Ok(Some(haul(b.id, b.cells[0].0)));
-        }
-        let left = (!self.stock.free).then(|| {
-            let mut left = Sources::find(self.st, self.player, self.stock.depot).stock();
-            let held = batches.iter().flat_map(|b| &b.cells);
-            for (item, n) in bill(self.st, held).unwrap_or_default() {
-                left.entry(item)
-                    .and_modify(|have| *have = have.saturating_sub(n));
-            }
-            left
-        });
-        let load = if self.stock.free { FREE_LOAD } else { LOAD };
-        let mut reserve = Reserve { st: self.st, left };
-        let view = self.view();
-        let (batch, report) = build
-            .queue
-            .claim(build.job, &view, &mut reserve, SCAN, load);
-        build.missing = match batch {
-            Some(_) => Vec::new(),
-            None => report.missing.keys().copied().collect(),
-        };
-        match batch {
-            Some(b) => Ok(Some(haul(b.id, b.cells[0].0))),
-            None if !build.missing.is_empty() => Err(Stall::NoMaterial),
-            None => Ok(None),
-        }
-    }
-
-    /// 一批运到现场：扣料和放下一起提交。料被人拿走了就一格也不放，整批回到队里。
-    pub(super) fn unload(&mut self, build: &mut Build, id: u64) {
-        let batches = build.queue.batches(build.job);
-        let Some(batch) = batches.iter().find(|b| b.id == id) else {
-            return;
-        };
-        let view = self.view();
-        let ready: Vec<_> = { batch.cells.iter() }
-            .filter(|(at, want)| {
-                let now = view.block(*at);
-                now.is_some_and(|now| now != *want && view.replaceable(now))
-                    && view.body_fits(*at, *want)
-            })
-            .copied()
-            .collect();
-        if let Err(e) = self.land(&ready) {
-            self.error = Some(e);
-        }
-        let mut settled = Settled(self.view());
-        build.queue.finish(build.job, id, &mut settled);
-    }
-
-    fn land(&mut self, cells: &[(BlockPos, BlockId)]) -> Result<()> {
-        if cells.is_empty() {
-            return Ok(());
-        }
-        let mut drawn = Draw::default();
-        if !self.stock.free {
-            let sources = Sources::find(self.st, self.player, self.stock.depot);
-            let taken = bill(self.st, cells).and_then(|want| sources.draw(self.st, &want));
-            let Some(taken) = taken else {
-                return Ok(());
-            };
-            drawn = taken;
-        }
-        let blocks = &*self.ground.blocks;
-        let parts = cells.iter().flat_map(|&(p, b)| fills(blocks, p, b));
-        let all = parts.chain(cells.iter().copied());
-        let set: Vec<_> = all.map(|(p, b)| ([p.x, p.y, p.z], b)).collect();
-        // 放下的是箱子就同时建好空容器。
-        self.st
-            .chests
-            .create_placed(&self.st.block_table, &set, &mut drawn.boxes)?;
-        let (edits, net) = (group(&set), drawn.net.as_ref());
-        self.st.land_bulk_drawing(&edits, drawn.boxes, net)?;
-        Ok(())
     }
 }

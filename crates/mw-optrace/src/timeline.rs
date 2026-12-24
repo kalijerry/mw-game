@@ -1,11 +1,12 @@
 //! 把操作事件写成 `mw-diag/1` 的 `== ops ==` 分节和摘要结论。
 
+use crate::server_text::ServerView;
 use crate::text::{meters, ms, pos, secs, utc, Header, Line, Report};
 use crate::{round_trip, summarize, Action, Capture, Event, OpSummary, Outcome, Reject};
 use std::collections::BTreeMap;
 
 /// 拒绝规则名，[`Reject::rule`] 是这里的下标。
-pub const RULES: [&str; 12] = [
+pub const RULES: [&str; 22] = [
     "unknown",
     "out_of_reach",
     "cooldown",
@@ -18,6 +19,16 @@ pub const RULES: [&str; 12] = [
     "no_space",
     "missing",
     "occupied",
+    "target_occupied",
+    "same_block",
+    "not_placeable",
+    "needs_water",
+    "bad_facing",
+    "locked",
+    "no_room",
+    "not_loaded",
+    "too_fast",
+    "blocked",
 ];
 
 /// 操作种类在文本里的名字。
@@ -30,6 +41,7 @@ pub fn action_name(action: Action) -> &'static str {
         Action::Place => "place",
         Action::Use => "use",
         Action::Inventory => "inventory",
+        Action::Move => "move",
     }
 }
 
@@ -61,7 +73,7 @@ fn reject_fields(line: Line, reject: Option<Reject>) -> Line {
     };
     let rule = RULES.get(usize::from(r.rule)).copied().unwrap_or("unknown");
     let amount = |v: f64| match rule {
-        "out_of_reach" | "no_sight" => meters(v / 1000.),
+        "out_of_reach" | "no_sight" | "too_fast" | "blocked" => meters(v / 1000.),
         "cooldown" | "invulnerable" => ms((v.max(0.) * 1000.) as u64),
         _ => format!("{v}"),
     };
@@ -70,7 +82,7 @@ fn reject_fields(line: Line, reject: Option<Reject>) -> Line {
         .field("limit", amount(r.limit))
 }
 
-fn op_line(o: &OpSummary, ev: u64, see: Option<u64>) -> Line {
+fn op_line(o: &OpSummary, ev: u64, see: Option<u64>, server: &ServerView) -> Line {
     let gap = |from: Option<u64>, to: Option<u64>| Some(ms(to?.checked_sub(from?)?));
     let start = o.press.or(o.queued).or(o.sent).or(o.reply).or(o.delivered);
     let dist = o.own.zip(o.target).map(|(a, b)| {
@@ -93,7 +105,9 @@ fn op_line(o: &OpSummary, ev: u64, see: Option<u64>) -> Line {
         .maybe("own", o.own.map(pos))
         .maybe("target", o.target.map(pos))
         .maybe("feet_dist", dist);
-    let line = reject_fields(line, o.reject).maybe("see", see.map(|e| format!("ev:{e}")));
+    let line = server.annotate(line, o);
+    let reject = o.reject.or_else(|| server.reject(o));
+    let line = reject_fields(line, reject).maybe("see", see.map(|e| format!("ev:{e}")));
     if failed(o) {
         line.important()
     } else {
@@ -115,6 +129,7 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
     header.span_us = events.iter().map(|e| e.t_us).max().unwrap_or(0);
     let mut out = Report::new(header);
     let ops = summarize(events);
+    let server = ServerView::new(&ops, &capture.server);
     // 每次操作的首个事件和给出结论的事件。
     let mut marks: BTreeMap<u64, (u64, Option<u64>)> = BTreeMap::new();
     for Event {
@@ -133,21 +148,30 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
     let mut found: BTreeMap<(&str, &str, &str), (u64, u64)> = BTreeMap::new();
     let mut totals: BTreeMap<&str, u64> = BTreeMap::new();
     let mut kept = Vec::new();
+    // 没发出去就被后一次顶掉的操作：不算被拒，但玩家那一下同样没有效果。
+    let mut dropped: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
     for o in ops.iter().filter(|o| inside(o)) {
         let (ev, see) = marks.get(&o.trace).copied().unwrap_or_default();
-        let line = op_line(o, ev, see);
+        let line = op_line(o, ev, see, &server);
         if query.filters.iter().any(|(k, v)| line.get(k) != Some(v)) {
             continue;
         }
         *totals.entry(action_name(o.action)).or_default() += 1;
         if failed(o) {
-            let rule = o.reject.and_then(|r| RULES.get(usize::from(r.rule)));
+            let rule = o
+                .reject
+                .or_else(|| server.reject(o))
+                .and_then(|r| RULES.get(usize::from(r.rule)));
             let key = (
                 action_name(o.action),
                 result_name(o.outcome),
                 rule.copied().unwrap_or("unknown"),
             );
             let entry = found.entry(key).or_insert((0, see.unwrap_or(ev)));
+            entry.0 += 1;
+        }
+        if o.outcome == Outcome::Superseded {
+            let entry = dropped.entry(action_name(o.action)).or_insert((0, ev));
             entry.0 += 1;
         }
         kept.push(*o);
@@ -163,6 +187,18 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
                 .field("count", count)
                 .field("total", totals.get(cmd).copied().unwrap_or(count))
                 .field("rule", rule)
+                .field("basis", "measured")
+                .field("see", format!("ev:{see}")),
+        );
+    }
+    for (cmd, (count, see)) in dropped {
+        out.summary(
+            Line::new("finding")
+                .field("severity", "high")
+                .field("code", format!("{cmd}_never_sent"))
+                .field("count", count)
+                .field("total", totals.get(cmd).copied().unwrap_or(count))
+                .field("rule", "replaced_while_waiting")
                 .field("basis", "measured")
                 .field("see", format!("ev:{see}")),
         );

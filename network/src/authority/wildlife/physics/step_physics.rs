@@ -1,0 +1,132 @@
+//! 从 `physics` 拆出：`step_physics`、`seed`、`set_fall_mode` 等。
+
+use super::*;
+
+impl AuthorityState {
+    /// 把物理推进到世界时钟，拟议的格子变化经地形命令提交。
+    pub(in crate::authority) fn step_physics(&mut self) -> Result<()> {
+        let now = self.world.now_ms();
+        let sim = self.sim_range();
+        let blocks = self.physics_blocks()?;
+        let weather = mw_world::environment::WeatherRegistry::new();
+        let snowing = self.wildlife.environment().view(&weather).precipitation > 0;
+        let outdoors = self.cur_dim.is_main();
+        let gravity = self.cur_dim_gravity_accel();
+        let seed = self.wildlife.env.seed();
+        let host = &mut self.wildlife.physics;
+        let steps = snow_steps(host.state.now_ms(), now);
+        let proposed = {
+            let (_, terrain) = self
+                .world
+                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+                .context("missing terrain snapshot")?;
+            let view = Cells {
+                terrain,
+                blocks: &blocks,
+            };
+            host.observe(&view, &self.chunk_revs);
+            let picked = sim
+                .as_ref()
+                .map(|range| range.pick(|span| terrain.chunks.range(span).map(|(&c, _)| c)));
+            let active_chunks = sim.as_ref().zip(picked.as_deref()).map(|(range, loaded)| {
+                loaded
+                    .iter()
+                    .copied()
+                    .chain(range.forced().iter().copied())
+                    .map(at)
+                    .collect()
+            });
+            let mut proposed =
+                host.state
+                    .advance_with_gravity(&view, now, active_chunks.as_ref(), gravity);
+            if outdoors {
+                let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x, z);
+                let fallen: BTreeMap<Pos, BlockId> = steps
+                    .flat_map(|step| match picked.as_deref() {
+                        Some(list) if snowing => {
+                            snowfall(&view, &*blocks, seed, step, list.iter().copied(), kind)
+                        }
+                        Some(list) => snowmelt(&view, &*blocks, seed, step, list.iter().copied()),
+                        None if snowing => snowfall(
+                            &view,
+                            &*blocks,
+                            seed,
+                            step,
+                            terrain.chunks.keys().copied(),
+                            kind,
+                        ),
+                        None => {
+                            snowmelt(&view, &*blocks, seed, step, terrain.chunks.keys().copied())
+                        }
+                    })
+                    .map(|(p, b)| ([p.x, p.y, p.z], b))
+                    .collect();
+                proposed.sets.extend(fallen);
+            }
+            proposed
+        };
+        let mut proposed = proposed;
+        self.clear_partners(&mut proposed.broke, &mut proposed.sets)?;
+        if proposed.sets.is_empty() && proposed.loose.is_empty() {
+            return Ok(());
+        }
+        if !proposed.sets.is_empty() {
+            let edits = group(&proposed.sets);
+            // 与单机一致：地形拒绝写入（区块恰在此刻被淘汰）时丢弃这一批，队列由后续区块事件重建。
+            if !self.land_bulk(&edits)? {
+                let back: Vec<Pos> = proposed.loose.iter().flatten().map(|&(p, _)| p).collect();
+                self.wildlife.defer_loose(&back);
+                return Ok(());
+            }
+            for (pos, cells) in edits {
+                let key = at(pos);
+                let rev = self.chunk_revs.get(&key).copied().unwrap_or(0);
+                self.wildlife.physics.revs.insert(key, rev);
+                if let Some(seen) = self.wildlife.physics.seen.get_mut(&pos) {
+                    cells.into_iter().for_each(|(p, id)| {
+                        seen.set(p, id);
+                    });
+                }
+            }
+            self.spawn_leaf_decay_drops(&proposed.decayed, &proposed.broke)?;
+        }
+        self.launch_loose(proposed.loose)
+    }
+}
+
+impl super::super::Wildlife {
+    /// 世界种子，查地区降水用。
+    pub(in crate::authority) fn seed(&self) -> u64 {
+        self.env.seed()
+    }
+
+    /// 设置重力方块下落模式，见 [`PhysicsState::set_fall_mode`]。
+    pub(in crate::authority) fn set_fall_mode(&mut self, mode: FallMode) {
+        self.physics.state.set_fall_mode(mode);
+    }
+
+    /// 设置体素物理宿主的运行期重力加速度向量（格/秒²）。
+    pub(in crate::authority) fn set_gravity(&mut self, gravity: [f64; 3]) {
+        self.physics.state.set_gravity(gravity);
+    }
+
+    /// 读取体素物理宿主当前的运行期重力加速度向量（格/秒²）。
+    #[cfg(test)]
+    pub(in crate::authority) fn gravity(&self) -> [f64; 3] {
+        self.physics.state.gravity()
+    }
+
+    /// 将这些重力方块退回逐格下落兜底。
+    pub(in crate::authority) fn fall_in_grid(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.fall_in_grid(positions);
+        }
+    }
+
+    /// 瞬态失败时将这些重力方块放回待查队列，下步重试刚体移交。
+    pub(in crate::authority) fn defer_loose(&mut self, positions: &[Pos]) {
+        if !positions.is_empty() {
+            self.physics.state.defer_loose(positions);
+        }
+    }
+}

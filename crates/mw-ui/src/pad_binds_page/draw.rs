@@ -2,7 +2,7 @@
 
 use super::diagram::draw_diagram;
 use super::layout::{PadGeo, ROW_GAP, ROW_H};
-use super::{action_name, PadBindsPage, PAD_ACTIONS, PAD_GROUPS};
+use super::{PadBindsPage, PAD_GROUPS};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::measure::FallbackMeasure;
 use crate::settings::Settings;
@@ -49,8 +49,9 @@ impl PadBindsPage {
             Align::Left,
         );
 
-        let members = self.members();
-        let n = members.len();
+        let scene = self.scene();
+        let rows = self.rows();
+        let n = rows.len();
         let group_labels: Vec<String> = PAD_GROUPS.iter().map(|k| crate::i18n::tr(k)).collect();
         let group_refs: Vec<&str> = group_labels.iter().map(String::as_str).collect();
         let mut seg_state = SegmentedState::new(self.group);
@@ -72,18 +73,17 @@ impl PadBindsPage {
         let mut highlight_name = None;
 
         out.with_clip(g.list, |out| {
-            for (row, &i) in members.iter().enumerate() {
-                let r = g.row_rect(row, scroll);
+            for (row_idx, &entry) in rows.iter().enumerate() {
+                let r = g.row_rect(row_idx, scroll);
                 if r.bottom() < g.list.y || r.y > g.list.bottom() {
                     continue;
                 }
-                let action = PAD_ACTIONS[i].0;
-                let listening = self.listening == Some(i);
+                let listening = self.listening == Some(row_idx);
                 let hover =
                     g.list.contains(pointer.0, pointer.1) && r.contains(pointer.0, pointer.1);
-                let focused = self.focus == Some(row);
-                let bound = s.pad_binds.button_of(action);
-                let name = action_name(action);
+                let focused = self.focus == Some(row_idx);
+                let bound = entry.button(&s.pad_binds, scene);
+                let name = entry.label();
 
                 if listening || hover || focused {
                     highlight_btn = bound;
@@ -168,7 +168,15 @@ impl PadBindsPage {
         }
 
         if let Some(area) = g.diagram {
-            draw_diagram(out, area, s, highlight_btn, highlight_name.as_deref());
+            draw_diagram(
+                out,
+                area,
+                scene,
+                rows,
+                s,
+                highlight_btn,
+                highlight_name.as_deref(),
+            );
         }
 
         let reset_opts = ButtonOptions {

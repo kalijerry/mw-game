@@ -15,7 +15,18 @@ impl NetSession {
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
     ) -> Self {
-        Self::start(cfg.open(), blocks, source, req_rx)
+        Self::start(cfg.open(), blocks, source, req_rx, None)
+    }
+
+    /// 使用外部预创建的 [`RemoteChunkSource`] 与可选的弱网模拟控制句柄启动后台联机线程。
+    pub fn connect_with_source_and_netsim(
+        cfg: RemoteConfig,
+        blocks: Arc<dyn BlockRegistry + Send + Sync>,
+        source: Arc<RemoteChunkSource>,
+        req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
+        netsim: Option<netsim::Control>,
+    ) -> Self {
+        Self::start(cfg.open(), blocks, source, req_rx, netsim)
     }
 
     /// 连本进程里的权威服务，其余与 [`Self::connect_with_source`] 完全一样。
@@ -25,7 +36,7 @@ impl NetSession {
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
     ) -> Self {
-        Self::start(cfg.open(), blocks, source, req_rx)
+        Self::start(cfg.open(), blocks, source, req_rx, None)
     }
 
     fn start(
@@ -33,23 +44,31 @@ impl NetSession {
         blocks: Arc<dyn BlockRegistry + Send + Sync>,
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
+        netsim: Option<netsim::Control>,
     ) -> Self {
         let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
+        let (dig, dig_rx) = tokio::sync::watch::channel(None);
         let (walk, trail_rx) = session_move::Walk::new();
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (helm, helm_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
         let shared = Arc::clone(&traffic);
+        let flow = Arc::<crate::flow::ChunkFlow>::default();
+        let worker_flow = Arc::clone(&flow);
+        let chunk_diag = Arc::<ChunkDiag>::default();
+        let worker_diag = Arc::clone(&chunk_diag);
         let sim_cap = Arc::new(AtomicU8::new(0));
         let worker_sim_cap = Arc::clone(&sim_cap);
         let spawn_vel = Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]);
         let worker_spawn_vel = Arc::clone(&spawn_vel);
         let ops = Arc::<mw_optrace::OpLog>::default();
         let worker_ops = Arc::clone(&ops);
+        let netsim_routed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let worker_netsim_routed = Arc::clone(&netsim_routed);
         let worker = std::thread::Builder::new()
             .name("mw-net".into())
             .spawn(move || {
@@ -62,14 +81,19 @@ impl NetSession {
                         cmd_rx,
                         event_tx,
                         pose_rx,
+                        dig_rx,
                         trail_rx,
                         vehicle_rx,
                         helm_rx,
                         motion_rx,
                         traffic: shared,
+                        flow: worker_flow,
+                        chunk_diag: worker_diag,
                         sim_cap: worker_sim_cap,
                         spawn_vel: worker_spawn_vel,
                         ops: worker_ops,
+                        netsim,
+                        netsim_routed: worker_netsim_routed,
                     },
                 )
             })
@@ -77,6 +101,7 @@ impl NetSession {
         Self {
             source,
             pose,
+            dig,
             walk,
             vehicles,
             helm,
@@ -90,8 +115,11 @@ impl NetSession {
             prediction: AtomicU64::new(0),
             ops,
             traffic,
+            flow,
+            chunk_diag,
             sim_cap,
             spawn_vel,
+            netsim_routed,
         }
     }
 }

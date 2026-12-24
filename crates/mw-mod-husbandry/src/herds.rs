@@ -1,4 +1,5 @@
-//! 野外牲畜群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群牛或禽。
+//! 野外动物群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群。
+//! 牲畜只站草地；野生动物按列中心的生态挑种类（规则在 `mw_fauna`）。
 //! 放过的区块列记进养殖状态，重新装载不会再放。
 
 use crate::coords;
@@ -13,6 +14,8 @@ use std::collections::BTreeSet;
 const HERD_ONE_IN: u64 = 48;
 /// 一群的只数，够直接配对繁殖。
 const HERD_SIZE: usize = 2;
+/// 正在模拟的野生动物到这个数就不再放新群，种类再多也不拖慢推进。
+pub const MAX_ACTIVE_WILD: usize = 64;
 
 /// 已经放过牲畜群的区块列。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -37,8 +40,29 @@ pub fn herd_species(seed: u64, x: Coord, z: Coord) -> Option<&'static str> {
     (h % HERD_ONE_IN == 0).then(|| PASTURE_SPECIES[(h >> 32) as usize % PASTURE_SPECIES.len()])
 }
 
-/// 区块内可站立的草地：脚下是草、上面两格空着（上方区块未装载按空处理）。
-fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
+/// 这一列的群：物种、只数，和是不是野生动物。
+fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)> {
+    if let Some(species) = herd_species(seed, x, z) {
+        return Some((species, HERD_SIZE, false));
+    }
+    if !mw_fauna::roll(mix(seed, x, z)) {
+        return None;
+    }
+    let mid = |c: Coord| c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2);
+    let found = mw_fauna::herd_at(seed, mid(x), mid(z), mix(seed, x, z));
+    found.map(|a| (a.kind.as_str(), a.herd, true))
+}
+
+/// 区块内可站立的地面：脚下合适、上面 `clear` 格空着（上方区块未装载按空处理）。
+fn grounds(
+    chunk: ChunkPos,
+    host: &dyn PastureHost,
+    (count, wild, clear): (usize, bool, i32),
+) -> Vec<PenPos> {
+    let floor = |p: PenPos| match wild {
+        true => host.wild_ground(p),
+        false => host.cell(p) == Some(Cell::Grass),
+    };
     let base = [chunk.x, chunk.y, chunk.z].map(|c| c * coord(CHUNK_SIZE));
     let open = |p: PenPos| host.cell(p).is_none_or(|c| c == Cell::Open);
     let mut out = Vec::new();
@@ -47,14 +71,11 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
         for z in (1..CHUNK_SIZE).step_by(2) {
             for y in (0..CHUNK_SIZE).rev() {
                 let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
-                if host.cell(p) == Some(Cell::Grass)
-                    && open([p[0], p[1] + 1, p[2]])
-                    && open([p[0], p[1] + 2, p[2]])
-                {
-                    out.push(p);
-                    if out.len() == HERD_SIZE {
+                if floor(p) && (1..=clear).all(|up| open([p[0], p[1] + coord(up), p[2]])) {
+                    if out.len() == count {
                         return out;
                     }
+                    out.push(p);
                     break;
                 }
             }
@@ -63,22 +84,45 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
     out
 }
 
+/// 现在正在模拟的野生动物数。
+fn active_wild(host: &dyn PastureHost) -> usize {
+    let strays = host.strays();
+    let wild = |s: &&crate::host::Stray| mw_fauna::animal(&s.species).is_some();
+    strays.iter().filter(wild).count()
+}
+
+/// 脚下方块上面要空几格：至少两格，高个子按身高向上取整。
+fn headroom(species: &str) -> i32 {
+    mw_fauna::animal(species).map_or(2, |a| ((a.height_mm + 999) / 1_000).max(2))
+}
+
 impl Herds {
     /// 检查刚装载的区块，该有牲畜群且还没放过就放。
     pub fn populate(&mut self, chunks: &BTreeSet<ChunkPos>, host: &mut dyn PastureHost) {
         let seed = host.seed();
+        let mut wild_count = None;
         for &chunk in chunks {
             let column = (chunk.x, chunk.z);
-            let Some(species) = herd_species(seed, chunk.x, chunk.z) else {
+            let Some((species, count, wild)) = herd_of(seed, chunk.x, chunk.z) else {
                 continue;
             };
             if self.placed.contains(&column) {
                 continue;
             }
-            for p in grounds(chunk, host) {
+            // 到上限的列不记为放过，下次装载时再试。
+            let mut room = usize::MAX;
+            if wild {
+                let active = *wild_count.get_or_insert_with(|| active_wild(host));
+                room = MAX_ACTIVE_WILD.saturating_sub(active);
+            }
+            let want = (count.min(room), wild, headroom(species));
+            for p in grounds(chunk, host, want) {
                 let pos_mm = [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500];
                 if host.spawn(species, pos_mm).is_some() {
                     self.placed.insert(column);
+                    if let Some(n) = wild_count.as_mut().filter(|_| wild) {
+                        *n += 1;
+                    }
                 }
             }
         }

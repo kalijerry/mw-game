@@ -5,7 +5,7 @@
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
 use super::frame_drift;
 use super::motion::{
-    chunk, clear_with_height, path_clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT,
+    body_height, chunk, clear_with_height, eye_height, path_clear_with_height, posture, Budget,
 };
 use super::physics;
 use super::way::{boxes, cell, Around, Point};
@@ -13,15 +13,12 @@ use super::{AuthorityState, Entry};
 use crate::authority::decks::Deck;
 use crate::authority::{Aboard, PlayerPose};
 use mw_coord::coord;
+use mw_player::Posture;
 use mw_session::PlayerId;
 use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
 use mw_world::BlockPos;
 
-/// 眼睛离脚底多高。换空间时眼睛的位置不变，所以拿它比较两端。
-const EYE: f64 = 1.62;
-/// 潜行时眼睛离脚底多高。
-const CROUCH_EYE: f64 = 1.27;
 /// 身体中段离脚底多高。和眼睛一起用来查人是否穿进别的坐标系里的方块。
 const WAIST: f64 = 0.9;
 /// 结构留人的范围之外再放宽多少，格。
@@ -57,18 +54,22 @@ impl AuthorityState {
     pub(in crate::authority) fn let_go_adrift(&mut self) {
         let ms = self.world.now_ms();
         let adrift = |(&id, e): (&PlayerId, &Entry)| {
-            let a = e
-                .pose
-                .aboard
-                .filter(|_| self.live(id, e) && self.dims.current(id).dim == self.cur_dim)?;
+            // 编号只在所在维度里有意义，别的维度推进时查不到这座结构，不能当它没了。
+            let here = self.dims.current(id).dim == self.cur_dim;
+            let a = e.pose.aboard.filter(|_| here && self.live(id, e))?;
             let deck = self.decks.at(a.space, ms);
             let still = deck.is_some_and(|d| held(self, &d, &a));
-            (!still).then(|| (id, self.pose_now(id, e).feet))
+            (!still).then(|| {
+                let vel = deck
+                    .map(|d| frame_drift::leave_vel(&d.placed, wide(a.feet), e.rel_vel, e.mode));
+                (id, self.pose_now(id, e).feet, vel)
+            })
         };
         let gone: Vec<_> = self.presence.0.iter().filter_map(adrift).collect();
-        for (id, feet) in gone {
+        for (id, feet, vel) in gone {
+            let (cap, _) = self.run_limits(id, self.creative(id));
             if let Some(entry) = self.presence.0.get_mut(&id) {
-                (entry.pose.aboard, entry.pose.feet) = (None, feet);
+                frame_drift::apply_detach(entry, feet, vel, cap);
             }
         }
     }
@@ -108,11 +109,10 @@ pub(super) fn step(
         None => proposed.feet,
     };
     st.grants.authorize(ticket, chunk(feet))?;
-    let is_seated = to.as_ref().is_some_and(|(a, _)| {
-        st.grants
-            .authorize_any(ticket)
-            .is_some_and(|(player, _)| st.decks.seated(player, a.space, a.feet))
-    });
+    let player_id = st.grants.authorize_any(ticket).map(|(p, _)| p);
+    let is_seated = to
+        .as_ref()
+        .is_some_and(|(a, _)| player_id.is_some_and(|p| st.decks.seated(p, a.space, a.feet)));
     let sample = physics::sample_frame(st, to.as_ref().map(|(a, _)| a.space), ms);
     let free_float = to.as_ref().is_some_and(|(a, deck)| {
         !is_seated && !stands(st, deck, wide(a.feet)) && matches!(deck.hold, Hold::Touch { .. })
@@ -128,18 +128,15 @@ pub(super) fn step(
             deck,
             (a, b),
             (budget, prev_vel, prev_mode, dt, &sample, free_float),
-            (ms, creative, proposed.crouching),
+            (ms, creative, posture(&proposed)),
         )?,
         _ => {
-            let height = if proposed.crouching {
-                CROUCH_HEIGHT
-            } else {
-                STAND_HEIGHT
-            };
-            let from_eye_h = if pose.crouching { CROUCH_EYE } else { EYE };
-            let eye_h = if proposed.crouching { CROUCH_EYE } else { EYE };
+            let height = body_height(&proposed);
+            let from_eye_h = eye_height(pose);
+            let eye_h = eye_height(&proposed);
             let eye = height_at(&from, pose.feet, from_eye_h);
-            let [new_eye, new_waist] = [eye_h, WAIST].map(|up| height_at(&to, proposed.feet, up));
+            let [new_eye, new_waist] =
+                [eye_h, WAIST.min(eye_h)].map(|up| height_at(&to, proposed.feet, up));
             let way = std::array::from_fn(|i| (new_eye[i] - eye[i]) as f32);
             let budget = budget.switch(ms, way, creative)?;
             let fits = match &to {
@@ -157,13 +154,22 @@ pub(super) fn step(
             if !(fits && open) {
                 return None;
             }
-            let src = from
-                .as_ref()
-                .map(|(a, f)| (&f.placed, height_at_local(a, from_eye_h)));
+            let mut budget = budget;
+            let src = from.as_ref().map(|(a, f)| {
+                let p = wide(a.feet);
+                (&f.placed, [p[0], p[1] + from_eye_h, p[2]])
+            });
             let dst = to.as_ref().map(|(_, d)| &d.placed);
-            let prev = (prev_vel, prev_mode);
-            let (mode, vel) =
-                frame_drift::switch_motion(src, dst, new_eye, prev, (free_float, way, dt));
+            let cap = player_id.map_or(22., |id| st.run_limits(id, creative).0);
+            let (mode, vel) = frame_drift::switch_with_budget(
+                &mut budget,
+                src,
+                dst,
+                new_eye,
+                (prev_vel, prev_mode),
+                (free_float, way, dt),
+                cap,
+            );
             (budget, vel, mode)
         }
     };
@@ -189,7 +195,7 @@ fn walk(
         &mw_physics::FrameSample,
         bool,
     ),
-    (ms, creative, crouching): (u64, bool, bool),
+    (ms, creative, posture): (u64, bool, Posture),
 ) -> Option<(Budget, [f32; 3], MotionMode)> {
     let grid = &deck.placed.grid;
     let start = wide(a.feet);
@@ -204,16 +210,16 @@ fn walk(
     let down =
         st.decks.beside_seat(a.space, a.feet, 0.1) && st.decks.beside_seat(a.space, b.feet, 1.2);
     let first = if down { end } else { start };
-    let height = if crouching {
-        CROUCH_HEIGHT
-    } else {
-        STAND_HEIGHT
+    let pose = PlayerPose {
+        crouching: posture == Posture::Crouching,
+        prone: posture == Posture::Prone,
+        ..Default::default()
     };
-    let eye_h = if crouching { CROUCH_EYE } else { EYE };
+    let (height, eye_h) = (body_height(&pose), eye_height(&pose));
     let clear = path_clear_with_height(&mut |p| Some(boxes(st, deck, p)), first, end, height);
     // 结构旁边的主世界方块也挡人，不能借着结构的坐标穿过去。
     let around = Around::new(st, ticket, ms);
-    let open = [eye_h, WAIST].into_iter().all(|up| {
+    let open = [eye_h, WAIST.min(eye_h)].into_iter().all(|up| {
         let [p, q] = [a, b].map(|a| {
             let [x, y, z] = wide(a.feet);
             deck.placed.point_out([x, y + up, z])
@@ -234,12 +240,12 @@ pub(super) fn beside(
     from: Point,
     to: Point,
     ms: u64,
-    crouching: bool,
+    posture: Posture,
 ) -> bool {
     let around = Around::new(st, ticket, ms);
-    let eye_h = if crouching { CROUCH_EYE } else { EYE };
+    let eye_h = f64::from(posture.eye_height());
     around.decks.is_empty()
-        || [eye_h, WAIST].into_iter().all(|up| {
+        || [eye_h, WAIST.min(eye_h)].into_iter().all(|up| {
             let [p, q] = [from, to].map(|feet| height_at(&None, feet, up));
             around.passes(p, q, None)
         })
@@ -274,12 +280,6 @@ fn stands(st: &AuthorityState, deck: &Deck<'_>, feet: Point) -> bool {
             })
         })
     })
-}
-
-/// 脚底往上 `up` 格处在空间内的局部位置。
-fn height_at_local(a: &Aboard, up: f64) -> Point {
-    let [x, y, z] = wide(a.feet);
-    [x, y + up, z]
 }
 
 /// 脚底往上 `up` 格处在主世界的位置。

@@ -8,12 +8,14 @@ use mw_ui::casting::{flow_seconds, CastCell, CastingCmd, CastingView};
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::UiAction;
 use mw_world::BlockPos;
+use std::time::Instant;
 
 /// 开着的砂床窗口。
 pub(super) struct Open {
     at: BlockPos,
     /// 刚浇的一炉与它开始的游戏时刻。
-    poured: Option<(Pour, u64)>,
+    /// 浇下去的那一炉和开浇的时刻。流动只是画面，按墙钟走：联机时本机没有游戏钟。
+    poured: Option<(Pour, Instant)>,
 }
 
 fn index((x, y): rules::Cell) -> u16 {
@@ -61,7 +63,7 @@ impl VoxelUi {
             CastingCmd::Smooth => CastingEdit::Smooth,
             CastingCmd::Recall => CastingEdit::Recall,
             CastingCmd::Pour => {
-                let now = game.clock_ms();
+                let now = Instant::now();
                 let out = self.ui.with_survival(|s| game.pour_casting(at, s));
                 if let (Ok(p), Some(open)) = (out, self.casting.as_mut()) {
                     open.poured = Some((p, now));
@@ -91,7 +93,7 @@ impl VoxelUi {
             return;
         }
         let seconds = open.poured.as_ref().map(|(p, from)| {
-            let passed = game.clock_ms().saturating_sub(*from) as f32 / 1000.0;
+            let passed = from.elapsed().as_secs_f32();
             (p, passed)
         });
         let view = self.casting_view(game, open.at, seconds);

@@ -3,7 +3,7 @@
 //! 客户端每帧重发全部没确认的步子，这里按编号跳过已采纳的，其余一步一步查限速和碰撞。
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
-use super::motion::{clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
+use super::motion::{body_height, clear_with_height, posture, Budget};
 use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
 use super::{stats::RejectReason, stuck};
 use crate::authority::state::AuthorityState;
@@ -34,6 +34,8 @@ pub(super) struct Walk {
     settled: u64,
     /// 从什么时候起在等客户端的挖放落定。
     waiting: Option<u64>,
+    /// 当前校正号是走路被拦下加出来的时，拦下的原因。
+    pub(super) why: Option<mw_wire::Pull>,
     pub(super) fall: super::fall::Fall,
 }
 
@@ -47,6 +49,7 @@ impl Walk {
         self.moved_early |= self.turn.is_none();
         self.turn = self.turn.map(|t| t.wrapping_add(1));
         self.waiting = None;
+        self.why = None;
     }
 }
 
@@ -118,9 +121,11 @@ impl AuthorityState {
                 lease: path.lease,
                 sequence: p.walk.settled,
                 turn: p.walk.turn(),
+                why: p.walk.why,
                 pose,
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
+                dig: self.dig_news(id, ticket, &players),
                 players,
             },
             out_meta,
@@ -152,6 +157,7 @@ impl AuthorityState {
             let Some(accepted) = (match accepted {
                 Ok(ok) => Some(ok),
                 Err(reason) => {
+                    let why = self.explain_pull(id, step.pose, (at, creative), reason);
                     let Some(p) = self.presence.0.get_mut(&id) else {
                         return false;
                     };
@@ -159,6 +165,7 @@ impl AuthorityState {
                     if !path.unsettled || now.saturating_sub(since) >= SETTLE_MS {
                         self.presence.2.record(reason);
                         p.walk.turn_away();
+                        p.walk.why = why;
                     }
                     None
                 }
@@ -172,7 +179,7 @@ impl AuthorityState {
             p.walk.waiting = None;
             let from = self.presence.0[&id].pose.feet;
             self.adopt(id, accepted, at);
-            self.note_fall(id, ticket, from);
+            self.note_fall(id, ticket, from, step.pose.lift);
             moved = true;
         }
         moved
@@ -245,29 +252,18 @@ impl AuthorityState {
             });
         }
         let (from, to) = (p.pose.feet, proposed.feet);
-        let height = if proposed.crouching {
-            CROUCH_HEIGHT
-        } else {
-            STAND_HEIGHT
-        };
+        // 换姿态的这一段按两头里矮的核对，落点另按新姿态查：起身不能起在放不下的地方。
+        let tall = body_height(&proposed);
+        let height = body_height(&p.pose).min(tall);
         let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
         let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
-        let passive = physics::passive_drift(&sample, from.map(|v| v as f32), p.rel_vel, mode, dt);
-        let allowance = self.allowance(id);
-        // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
-        let on_foot = !self.wildlife.rides(id.0);
-        let horiz_cap = if !creative && on_foot && self.diets.sprint_blocked(id.0) {
-            self.hungry_cap(id)
-        } else {
-            22.
-        } * allowance.limit_scale();
-        // 开了 `/fly` 的按创造身份的飞行上限算。
-        let creative = creative || allowance.fly;
+        let passive = super::frame_drift::overworld_passive(p, &sample, from, mode, dt);
+        let (horiz_cap, creative) = self.run_limits(id, creative);
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)
-                && clear_with_height(self, ticket, to, to, STAND_HEIGHT);
+                && clear_with_height(self, ticket, to, to, tall);
             hop.then(|| Accepted {
                 pose: proposed,
                 budget: p.budget.restart(ms),
@@ -284,15 +280,18 @@ impl AuthorityState {
             return try_lift().ok_or(RejectReason::Speed);
         };
         if !(clear_with_height(self, ticket, from, to, height)
-            || stuck::climbs_out(self, ticket, from, to, height))
-            || !aboard::beside(self, ticket, from, to, ms, proposed.crouching)
+            || stuck::climbs_out(self, ticket, from, to, height)
+            // 被埋住的人原地不动什么也没要，不算撞墙。
+            || (from == to && tall <= height))
+            || (tall > height && !clear_with_height(self, ticket, to, to, tall))
+            || !aboard::beside(self, ticket, from, to, ms, posture(&proposed))
         {
             return try_lift().ok_or(RejectReason::Collision);
         }
         let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
         Ok(Accepted {
             pose: proposed,
-            budget,
+            budget: budget.shrink_carry(way, dt, horiz_cap),
             rel_vel,
             mode,
         })

@@ -10,7 +10,7 @@ pub(super) const TRIALS: &[Trial] = &[
         top_tier: false,
         items: &[],
         look: (0., -0.1),
-        scene: Scene::Flat(scenes::vehicles),
+        scene: Scene::Hosted(Hosted::standing(scenes::vehicles, -2, 0)),
     },
     Trial {
         id: "voyage",

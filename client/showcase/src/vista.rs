@@ -2,11 +2,9 @@
 //!
 //! 坐标用景观的本地坐标：`u` 向右，`v` 向前，原点是机位。
 
-use crate::ctx;
-use mw_play::{PackConfig, VoxelGame, WorldProfile};
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
-use mw_world::{BlockPos, BlockRegistry, Coord};
+use anyhow::Result;
+use mw_network::authority::Scene;
+use mw_world::Coord;
 use mw_worldgen::{vista::VISTA_SEA, Vista};
 use std::ops::RangeInclusive;
 use std::path::Path;
@@ -15,39 +13,18 @@ mod house;
 
 type Span = RangeInclusive<i64>;
 
-/// 玩家离要放的方块超过这么多格就先走过去，免得等不到区块。
-const NEAR: Coord = 20;
-/// 竖直方向只加载上下各一个区块，人又站得比落点高，留得更紧。
-const NEAR_UP: Coord = 8;
-
-struct Site<'a> {
+struct Site<'a, 's> {
     vista: Vista,
-    game: &'a mut VoxelGame,
-    here: BlockPos,
+    scene: &'a mut Scene<'s>,
 }
 
-impl Site<'_> {
-    fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<(), String> {
+impl Site<'_, '_> {
+    fn put(&mut self, u: i64, y: i64, v: i64, name: &str) -> Result<()> {
         let (x, z) = self.vista.to_world(u, v);
-        self.put_world(BlockPos::new(x as Coord, y as Coord, z as Coord), name)
+        self.scene.put([x as Coord, y as Coord, z as Coord], name)
     }
 
-    fn put_world(&mut self, at: BlockPos, name: &str) -> Result<(), String> {
-        let far = |a: Coord, b: Coord, most: Coord| (a - b).abs() > most;
-        let h = self.here;
-        if far(at.x, h.x, NEAR) || far(at.y, h.y, NEAR_UP) || far(at.z, h.z, NEAR) {
-            ctx::goto(self.game, at)?;
-            self.here = at;
-        }
-        let id = self
-            .game
-            .registry()
-            .lookup(&format!("base:{name}"))
-            .ok_or_else(|| format!("没有方块 base:{name}"))?;
-        ctx::put(self.game, at, id)
-    }
-
-    fn fill(&mut self, us: Span, ys: Span, vs: Span, name: &str) -> Result<(), String> {
+    fn fill(&mut self, us: Span, ys: Span, vs: Span, name: &str) -> Result<()> {
         for v in vs {
             for u in us.clone() {
                 for y in ys.clone() {
@@ -58,7 +35,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn lamp_room(&mut self) -> Result<(), String> {
+    fn lamp_room(&mut self) -> Result<()> {
         let floor = self.vista.ground(0, 0);
         self.fill(-7..=6, floor..=floor, -6..=10, "planks")?;
         self.fill(-7..=6, floor + 1..=floor + 1, 7..=10, "air")?;
@@ -76,7 +53,7 @@ impl Site<'_> {
         self.put(-2, floor + 2, 8, "torch_south")
     }
 
-    fn lantern_pond(&mut self) -> Result<(), String> {
+    fn lantern_pond(&mut self) -> Result<()> {
         let shore = VISTA_SEA + 2;
         // 一条贴着水面的窄土台，灯在靠镜头的一边；前面整片水空着，映得出灯和花。
         self.fill(-8..=3, shore - 1..=shore - 1, 13..=14, "grass")?;
@@ -95,7 +72,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn golden_village(&mut self) -> Result<(), String> {
+    fn golden_village(&mut self) -> Result<()> {
         let ground = self.vista.ground(0, 0);
         // 土黄色的砂岩墙，哑光：低太阳直照也不会反光烧白。
         self.house(-15..=-6, 5..=14, (ground, 5), "sandstone")?;
@@ -123,7 +100,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn rain_valley(&mut self) -> Result<(), String> {
+    fn rain_valley(&mut self) -> Result<()> {
         for (u, v) in [
             (1, 2),
             (2, 2),
@@ -140,7 +117,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn dawn_meadow(&mut self) -> Result<(), String> {
+    fn dawn_meadow(&mut self) -> Result<()> {
         // 正对太阳的亮带空着，床摆在两边。床尾朝着镜头，枕头那头迎着太阳，被面上有一道掠过的亮光。
         for (u, v) in [(-1, 3), (4, 2)] {
             for (v, name) in [(v, "bed:east"), (v + 1, "bed_head:east")] {
@@ -151,7 +128,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn misty_river(&mut self) -> Result<(), String> {
+    fn misty_river(&mut self) -> Result<()> {
         for (us, vs, high) in [
             (16..=23, 20..=28, 5),
             (29..=35, 20..=27, 4),
@@ -163,7 +140,7 @@ impl Site<'_> {
         Ok(())
     }
 
-    fn furnish(&mut self) -> Result<(), String> {
+    fn furnish(&mut self) -> Result<()> {
         match self.vista {
             Vista::LampRoom => self.lamp_room(),
             Vista::LanternPond => self.lantern_pond(),
@@ -176,38 +153,10 @@ impl Site<'_> {
     }
 }
 
-/// 在 `dir` 里生成一处景观的存档，时刻和天气已拨好，玩家站在机位上。
+/// 在 `dir` 里生成一处景观的存档。机位、时刻和天气由打开的一方按 [`Vista::view`] 拨。
 pub fn build(vista: Vista, dir: &Path) -> Result<(), String> {
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 1,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open_with_preset(
-        &Models::default(),
-        Some(dir.to_path_buf()),
-        1,
-        cfg,
-        WorldProfile::stable(),
-        PackConfig::default(),
-        &vista.preset(),
-    )?;
-    ctx::hover(&mut game);
-    let view = vista.view();
-    let start = BlockPos::new(0, view.eye[1] as Coord, 0);
-    ctx::goto(&mut game, start)?;
-    let mut site = Site {
-        vista,
-        game: &mut game,
-        here: start,
-    };
-    site.furnish()?;
-    ctx::goto(&mut game, start)?;
-    game.teleport(glam::Vec3::new(0.5, vista.ground(0, 0) as f32 + 1.05, 0.5));
-    game.set_time_hours(view.hours);
-    game.set_weather(view.weather)?;
-    game.save()
+    let work = move |scene: &mut Scene<'_>| Site { vista, scene }.furnish();
+    crate::world::create(dir, &vista.preset(), work).map_err(|e| format!("{e:#}"))
 }
 
 /// 在 `out` 下为每处选中的景观各建一个存档目录；`which` 是标识或 `all`，`campus-` 开头的交给 [`crate::campus`]。
@@ -236,30 +185,4 @@ pub fn build_named(which: &str, out: &Path) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// 每处景观都摆得出来，重新打开后预设认得、机位那一格没被挡住。
-    #[test]
-    fn every_vista_builds_and_reopens() {
-        let root = std::env::temp_dir().join(format!("mw-vista-{}", std::process::id()));
-        build_named("all", &root).unwrap();
-        for v in Vista::ALL {
-            let dir = root.join(v.slug());
-            let cfg = StreamConfig {
-                radius_h: 1,
-                radius_v: 1,
-                threads: 2,
-                ..StreamConfig::default()
-            };
-            let mut game = VoxelGame::open_with(&Models::default(), Some(dir), 1, cfg).unwrap();
-            let [x, y, z] = v.view().eye.map(|c| c.floor() as Coord);
-            let eye = BlockPos::new(x, y, z);
-            ctx::wait_loaded(&mut game, eye).unwrap();
-            assert_eq!(game.block(eye), Some(mw_world::AIR), "{}", v.slug());
-        }
-        assert!(build_named("nowhere", &root).is_err());
-        assert!(build_named("all", &root).is_err(), "不能盖掉已有存档");
-        std::fs::remove_dir_all(&root).unwrap();
-    }
-}
+mod tests;

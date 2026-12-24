@@ -1,13 +1,22 @@
 //! 根据权威 [`PackRequirements`] 或存档 [`SavedPacks`] 构造本机 [`PackConfig`]。
 
 use super::resolve_pack_plan;
-use crate::pack::PackConfig;
+use crate::pack::{GameplayPack, PackConfig};
 use mw_runtime::{PackRequirements, SavedPacks, ENGINE_VERSION};
 
 /// 根据服务端下发的权威 [`PackRequirements`] 构造客户端 [`PackConfig`]。
 ///
 /// 校验底座版本、摘要以及必需包是否全部在本地已编译支持；空列表构造纯底座配置。
 pub fn pack_config_from_requirements(req: &PackRequirements) -> Result<PackConfig, String> {
+    pack_config_from_requirements_with(req, Vec::new())
+}
+
+/// 同 [`pack_config_from_requirements`]，另外挂载调用方自带的包。`own` 的清单要和服务端装的
+/// 逐项对上：多一个、少一个或版本不同都报错。
+pub fn pack_config_from_requirements_with(
+    req: &PackRequirements,
+    own: Vec<Box<dyn GameplayPack>>,
+) -> Result<PackConfig, String> {
     if req.engine_version != ENGINE_VERSION {
         return Err(format!(
             "底座版本不匹配：服务端 {}，本地 {}",
@@ -17,7 +26,14 @@ pub fn pack_config_from_requirements(req: &PackRequirements) -> Result<PackConfi
     if !req.verify_digest() {
         return Err("服务端必需玩法包清单摘要校验失败".into());
     }
-    let cfg = select_required_packs(&req.required)?;
+    let ids: Vec<_> = own
+        .iter()
+        .filter_map(|p| p.manifest().map(|m| m.id))
+        .collect();
+    let mut builtin = req.required.clone();
+    builtin.retain(|e| !ids.contains(&e.id.as_str()));
+    let mut cfg = select_required_packs(&builtin)?;
+    cfg.packs = own;
     let local_plan = resolve_pack_plan(&cfg)?;
     let local_req = PackRequirements::from_plan(ENGINE_VERSION, &local_plan);
     req.verify_client(&local_req)

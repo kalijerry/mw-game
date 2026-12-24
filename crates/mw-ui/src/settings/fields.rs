@@ -1,6 +1,6 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
-use super::{MapMark, MiniField};
+use super::{InfoField, LightField, MapMark, MiniField};
 
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,12 +72,12 @@ pub enum Field {
     LookPanel,
     UiStyle,
     UiBrightness,
+    /// 切场景按键提示的档位。
+    SceneHints,
     /// 物品高级提示。
     AdvancedTips,
-    /// 开发者探针（重启生效）。
-    DevProbe,
-    /// 单机用本地服务器（下次进世界生效）。
-    LocalHost,
+    /// 开发者工具与 F9 调试器。
+    DevTools,
     /// 线程预算自动分配。
     ThreadAuto,
     /// 手动模拟线程数。
@@ -116,6 +116,14 @@ pub enum Field {
     MapMark(MapMark),
     /// 小地图的一项。
     Minimap(MiniField),
+    /// 信息栏的一项。
+    MapInfo(InfoField),
+    /// 光照叠加的一项。
+    LightGrid(LightField),
+    /// 隐私模式：隐藏界面上的路标/地图坐标与服务器地址。
+    PrivacyMode,
+    /// 保留死亡点历史（旧死亡点转普通路标后不自动清理）。
+    KeepDeathHistory,
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -159,11 +167,11 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
-    (Field::DevProbe, "settings.field.dev_probe"),
-    (Field::LocalHost, "settings.field.local_host"),
+    (Field::DevTools, "settings.field.dev_tools"),
     (Field::ThreadAuto, "settings.field.thread_auto"),
     (Field::SimThreads, "settings.field.sim_threads"),
     (Field::ChunkThreads, "settings.field.chunk_threads"),
@@ -191,6 +199,10 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.map_villager",
     ),
     (Field::MapMark(MapMark::Player), "settings.field.map_player"),
+    (Field::MapMark(MapMark::Item), "settings.field.map_item"),
+    (Field::MapMark(MapMark::Other), "settings.field.map_other"),
+    (Field::MapMark(MapMark::Heads), "settings.field.map_heads"),
+    (Field::MapMark(MapMark::Names), "settings.field.map_names"),
     (
         Field::Minimap(MiniField::Round),
         "settings.field.minimap_round",
@@ -227,4 +239,39 @@ pub const FIELDS: &[(Field, &str)] = &[
         Field::Minimap(MiniField::Cave),
         "settings.field.minimap_cave",
     ),
+    (
+        Field::MapInfo(InfoField::Coords),
+        "settings.field.info_coords",
+    ),
+    (
+        Field::MapInfo(InfoField::Biome),
+        "settings.field.info_biome",
+    ),
+    (
+        Field::MapInfo(InfoField::Light),
+        "settings.field.info_light",
+    ),
+    (Field::MapInfo(InfoField::Time), "settings.field.info_time"),
+    (
+        Field::MapInfo(InfoField::Hour12),
+        "settings.field.info_hour12",
+    ),
+    (
+        Field::MapInfo(InfoField::Angle),
+        "settings.field.info_angle",
+    ),
+    (
+        Field::LightGrid(LightField::On),
+        "settings.field.light_grid",
+    ),
+    (
+        Field::LightGrid(LightField::Min),
+        "settings.field.light_min",
+    ),
+    (
+        Field::LightGrid(LightField::Max),
+        "settings.field.light_max",
+    ),
+    (Field::PrivacyMode, "settings.field.privacy_mode"),
+    (Field::KeepDeathHistory, "settings.field.keep_death_history"),
 ];

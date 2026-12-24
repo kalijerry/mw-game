@@ -22,15 +22,15 @@ pub use manifest::MANIFEST;
 pub use query::Entry;
 pub use state::{Meta, WaypointsSnapshot};
 pub use system::WAYPOINTS_ID;
-pub use view::{PlayerView, Point};
+pub use view::{DimMark, Mark, PlayerView, Point};
 
 /// 单机与服务端把路标状态写进存档时用的域名（存档域名不许带冒号，所以不用 [`WAYPOINTS_ID`]）。
 pub const STATE_DOMAIN: &str = "waypoints_state";
 
 /// 名称的最大字数。
 pub const NAME_MAX: usize = 24;
-/// 每个玩家的路标条数上限（含死亡点，待平衡）。
-pub const BOOK_MAX: usize = 64;
+/// 每个玩家的路标条数上限（跨维度合计，含死亡点；与服务端同步包上限 `256 KiB` 匹配）。
+pub const BOOK_MAX: usize = 512;
 /// 每个玩家每个维度保留的死亡点个数（待平衡）。
 pub const DEATH_KEEP: usize = 3;
 /// 死亡点的名称前缀，后面接序号。

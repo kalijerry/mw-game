@@ -22,6 +22,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) world: World,
     pub(super) resident: BTreeSet<ChunkPos>,
     pub(super) evictable: super::evict::Evictable,
+    pub(super) residency: super::residency::ResidencyCache,
     pub(super) last_in_window: BTreeMap<ChunkPos, u64>,
     pub(super) force_loaded: BTreeSet<ChunkPos>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,
@@ -86,6 +87,7 @@ impl DimSlot {
             world,
             resident: BTreeSet::new(),
             evictable: Default::default(),
+            residency: Default::default(),
             last_in_window: BTreeMap::new(),
             force_loaded: BTreeSet::new(),
             dirty_chunks: BTreeSet::new(),
@@ -119,6 +121,7 @@ impl AuthorityState {
         swap(&mut self.world, &mut slot.world);
         swap(&mut self.resident, &mut slot.resident);
         swap(&mut self.evictable, &mut slot.evictable);
+        swap(&mut self.residency, &mut slot.residency);
         swap(&mut self.last_in_window, &mut slot.last_in_window);
         swap(&mut self.force_loaded, &mut slot.force_loaded);
         swap(&mut self.dirty_chunks, &mut slot.dirty_chunks);

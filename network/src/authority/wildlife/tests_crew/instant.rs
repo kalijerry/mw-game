@@ -85,3 +85,22 @@ fn blocked_cells_wait_and_can_be_cancelled() {
     run(&mut st, 50);
     assert_eq!(st.block_at([8, 16, 8]), Some(AIR));
 }
+
+/// 站在一格里被整座围住（#4061）：挪到走得开的地方，原来占着的格子补上。
+#[test]
+fn a_walled_in_player_is_moved_out_and_the_cells_are_filled() {
+    let mut st = host(2);
+    creative(&mut st, P);
+    st.stand_for_test(P, [8.5, 16.0, 8.5]);
+    // 脚下这一格四周三层高、头顶封死，人占的两格也在清单里。
+    let cells = (16..19).flat_map(|y| {
+        (7..10).flat_map(move |x| (7..10).map(move |z| (BlockPos::new(x, y, z), STONE)))
+    });
+    let plan = BuildPlan::new(cells);
+    st.crew_instant(P, POST_AT, plan.clone()).unwrap();
+    run(&mut st, 100);
+    assert_eq!(right(&st, &plan), plan.cells().len());
+    let feet = st.player_feet(P).unwrap();
+    assert!((feet[0] - 8.5).hypot(feet[2] - 8.5) > 1.0, "{feet:?}");
+    assert!(told(&st, P).contains("已挪到旁边"));
+}

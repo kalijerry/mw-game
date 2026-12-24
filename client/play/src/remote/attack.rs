@@ -19,7 +19,7 @@ const LIVESTOCK_KINDS: [&str; 3] = [
 ];
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
 
-/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
+/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜；野生动物与工作犬按 `base:fauna_` 前缀认。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
 const TARGET_KINDS: [&str; 7] = [
     "base:animal_dairy",
     "base:animal_fowl",
@@ -38,8 +38,10 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let Some(id) = self.aimed_actor(out, |k| TARGET_KINDS.contains(&k) || k == HOUND_KIND)
-        else {
+        let wanted = |k: &str| {
+            TARGET_KINDS.contains(&k) || k.starts_with("base:fauna_") || self.custom_kind(k)
+        };
+        let Some(id) = self.aimed_actor(out, wanted) else {
             return;
         };
         let Some(edits) = self.remote_edits.as_mut() else {
@@ -65,19 +67,24 @@ impl VoxelGame {
         wanted(kind).then_some(hit.id)
     }
 
-    /// 手里拿着东西对工作犬、或手持桶/剪刀/饲料对牲畜按使用键：排一条对应命令。返回这次按键是否已有去处。
+    /// 对自定义生物、手里拿着东西对工作犬、或手持桶/剪刀/饲料对牲畜按使用键：排一条对应命令。返回这次按键是否已有去处。
     pub(crate) fn pick_remote_feed(
         &mut self,
         input: &FrameInput,
         out: &PlayerOutput,
         held_key: Option<&str>,
     ) -> bool {
-        let Some(key) = held_key else {
-            return false;
-        };
         if !input.use_pressed {
             return false;
         }
+        // 自定义生物不看手里拿什么；照料命令在服务端先问包。
+        if let Some(actor_id) = self.aimed_actor(out, |k| self.custom_kind(k)) {
+            self.push_remote_use(RemoteCmd::TendAnimal { actor_id });
+            return true;
+        }
+        let Some(key) = held_key else {
+            return false;
+        };
         if let Some(actor_id) = self.aimed_actor(out, |k| k == HOUND_KIND) {
             self.push_remote_use(RemoteCmd::FeedHound { actor_id });
             return true;
@@ -93,7 +100,7 @@ impl VoxelGame {
 
     /// 命令指向生物时，本机此刻看到它的脚底位置（操作追踪用）。
     pub fn seen_target(&self, cmd: &RemoteCmd) -> Option<[f64; 3]> {
-        let (RemoteCmd::Attack { actor_id }
+        let (RemoteCmd::Attack { actor_id, .. }
         | RemoteCmd::FeedHound { actor_id }
         | RemoteCmd::TendAnimal { actor_id }) = cmd
         else {
@@ -105,7 +112,10 @@ impl VoxelGame {
     /// 取走本帧选中的攻击目标；没有则不发命令。
     pub fn remote_attack_cmd(&mut self) -> Option<RemoteCmd> {
         let id = self.remote_edits.as_mut()?.sync.attack.take()?;
-        Some(RemoteCmd::Attack { actor_id: id })
+        let seen = self
+            .seen_actor(id)
+            .map(|a| a.pos.map(|v| (v * 1_000.0) as mw_world::Coord));
+        Some(RemoteCmd::Attack { actor_id: id, seen })
     }
 }
 

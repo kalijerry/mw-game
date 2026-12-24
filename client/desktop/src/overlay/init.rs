@@ -20,6 +20,7 @@ impl Overlay {
         let mut out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
+            sampling: Default::default(),
             pin: Default::default(),
             peek: Default::default(),
             gen_test: Default::default(),
@@ -58,6 +59,8 @@ impl Overlay {
             cave: Default::default(),
             dots: Default::default(),
             limits: Default::default(),
+            info: Default::default(),
+            lights: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,
@@ -75,8 +78,16 @@ impl Overlay {
             net_action: RefCell::new(None),
             net_focus: std::cell::Cell::new(false),
             map_sidebar_cmd: RefCell::new(None),
+            map_menu: Default::default(),
+            wp_ui: Default::default(),
+            privacy: false,
+            keep_death_history: false,
+            render_distance_chunks: 12,
+            privacy_toggle: std::cell::Cell::new(false),
+            privacy_rect: std::cell::Cell::new(None),
             claim_team_draft: RefCell::new(String::new()),
             web_pairing_cmd: RefCell::new(None),
+            hint: Default::default(),
             sfx: crate::sfx::Sfx::default(),
         };
         out.waypoints_ready = out.world.is_none();
@@ -97,12 +108,15 @@ impl Overlay {
         }
     }
 
-    /// 聊天框、全屏地图、联机断线弹窗或死亡画面打开着：鼠标要释放，按键归它们。
+    /// 聊天框、全屏地图、路标面板、联机断线弹窗或死亡画面打开着：鼠标要释放，按键归它们。
     pub fn captures(&self) -> bool {
-        self.chat.is_open() || self.map.open || self.net.as_ref().is_some_and(|n| n.show_modal)
+        self.chat.is_open()
+            || self.map.open
+            || self.wp_ui.is_open()
+            || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
-    /// 输入归属：聊天、全屏地图、联机弹窗和物品界面（`panel_open`）里最上面的一层。
+    /// 输入归属：聊天、全屏地图、路标面板、联机弹窗和物品界面（`panel_open`）里最上面的一层。
     pub fn focus(&self, panel_open: bool) -> mw_hudlayout::Focus {
         use mw_hudlayout::Layer;
         let modal = self.net.as_ref().is_some_and(|n| n.show_modal);
@@ -110,6 +124,7 @@ impl Overlay {
             .with(self.chat.is_open(), Layer::Chat, "chat")
             .with(self.map.open, Layer::Panel, "map")
             .with(panel_open, Layer::Panel, "ui")
+            .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
             .with(modal, Layer::Modal, "net")
     }
 

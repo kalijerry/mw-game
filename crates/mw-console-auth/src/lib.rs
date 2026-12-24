@@ -1,3 +1,5 @@
+//! 网页控制台的配对与设备状态。
+//!
 //! Pairing and device state. The caller supplies both time and fresh random inputs.
 //! Persist a successful exchange before delivering its token. Never log the input bytes.
 #![forbid(unsafe_code)]

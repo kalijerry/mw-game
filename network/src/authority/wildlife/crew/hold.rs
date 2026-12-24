@@ -3,7 +3,7 @@
 use crate::authority::state::AuthorityState;
 use mw_crew::{depot_cells, pick_held};
 use mw_session::PlayerId;
-use mw_world::{BlockPos, ChunkPos, Coord};
+use mw_world::{BlockId, BlockPos, ChunkPos, Coord};
 use std::collections::HashSet;
 
 /// 多久重新挑一次，毫秒游戏时间。
@@ -26,6 +26,14 @@ impl AuthorityState {
     /// 为工地留住的区块数。
     pub(in crate::authority) fn crew_held_count(&self) -> usize {
         self.wildlife.crews.held.chunks.len()
+    }
+
+    /// 工地眼里的一格：没加载为 `None`。关掉了“走开后继续施工”的玩家，走出视野的工地也算没加载，
+    /// 服务端的区块要到驻留满了才丢，不能只看还在不在内存里。
+    pub(super) fn crew_block(&self, player: PlayerId, pos: [Coord; 3]) -> Option<BlockId> {
+        let chunk = BlockPos::new(pos[0], pos[1], pos[2]).chunk();
+        let left = self.wildlife.crews.let_go.contains(&player) && !self.is_chunk_active(chunk);
+        self.block_at(pos).filter(|_| !left)
     }
 
     /// 开关这名玩家的“走开后继续施工”，下一步就重挑。返回开关后的状态。

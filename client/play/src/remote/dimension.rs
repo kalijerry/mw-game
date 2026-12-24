@@ -22,6 +22,11 @@ impl VoxelGame {
         }
         self.forget_remote_decks();
         self.clear_remote_fuses();
+        let before = self.active_gravity();
         self.dims.relabel_active(dim.clone());
+        // 两边重力不一样才重设，免得换维度顺手盖掉玩家选的重力手感。
+        if self.active_gravity() != before {
+            self.sync_active_gravity();
+        }
     }
 }

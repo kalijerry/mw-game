@@ -15,7 +15,7 @@ impl Trial {
                 let at = crate::hosted::hall(id).ok()?.origin.offset(spot);
                 Some([at.x as f32 + 0.5, at.y as f32 + 0.05, at.z as f32 + 0.5])
             }
-            Scene::Flat(_) | Scene::Vista(_) => None,
+            Scene::Vista(_) => None,
         }
     }
 
@@ -45,6 +45,10 @@ impl Trial {
             out.push(format!("/time set {}", view.hours));
             out.push("/time freeze on".into());
             out.push(format!("/weather {}", view.weather));
+        }
+        // 这两个场景要试吃东西，进场先饿一截。
+        if matches!(self.id, "crops" | "kitchen") {
+            out.push("/hunger".into());
         }
         out
     }

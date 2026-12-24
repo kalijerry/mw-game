@@ -41,7 +41,7 @@ impl LoadingScreen {
                 out.shadow(p, sh);
             }
         }
-        out.skin("panel", p, |out| {
+        out.skin("panel_menu", p, |out| {
             out.fill_rounded(p, panel_r, tokens.surface_base.with_alpha(242));
             if !classic {
                 out.highlight_edge(p, panel_r, tokens.border_highlight);
@@ -196,7 +196,10 @@ fn draw_loading_bar(
     } else {
         Radius::R2.corners()
     };
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
+    out.skin("bar_bg", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    });
     match frac {
         Some(f) => {
             let fill_w = (rect.w * f.clamp(0.0, MAX_LOADING_FRACTION)).max(0.0);
@@ -233,5 +236,4 @@ fn draw_loading_bar(
             );
         }
     }
-    out.frame_rounded(rect, rad, tokens.border_default, 1.0);
 }

@@ -32,8 +32,13 @@ impl Overlay {
             ),
             self.now,
         );
-        if let Err(e) = self.waypoints.record_death(at) {
-            self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)]));
+        if !self.waypoints.is_remote() {
+            if let Err(e) = self
+                .waypoints
+                .record_death_with_history(at, self.keep_death_history)
+            {
+                self.say_fail(tr_args("desk.overlay.waypoints_failed", &[("err", &e)]));
+            }
         }
     }
 

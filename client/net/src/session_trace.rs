@@ -3,7 +3,8 @@
 use crate::worker::{attacks::SUPERSEDED, WorkerMsg};
 use crate::{CommandFailure, NetSession, PredictionId, SessionCmd, SessionEvent};
 use mw_network::authority::AuthorityCommand;
-use mw_optrace::{Action, Button, Event, Kind, OpLog, Outcome, Reject};
+use mw_network::authority::{Pull, PullRule};
+use mw_optrace::{Action, Button, Event, Kind, OpLog, Outcome, Reject, RULES};
 use mw_world::Coord;
 use std::num::NonZeroU64;
 use std::sync::atomic::Ordering;
@@ -31,7 +32,11 @@ impl NetSession {
         if self.ops.enabled() {
             self.note_sending(prediction, &cmd, target);
         }
-        self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
+        let at_ms = std::time::UNIX_EPOCH
+            .elapsed()
+            .map_or(0, |d| d.as_millis() as u64);
+        let msg = WorkerMsg::SendCmd(prediction, cmd, at_ms);
+        self.cmd_tx.send(msg).ok()?;
         self.walk.asked(prediction);
         Some(prediction)
     }
@@ -49,6 +54,19 @@ impl NetSession {
         self.ops.record(event);
     }
 
+    /// 走路被服务端拉回：记一条带规则和数值的事件，`own` 是拉回到的位置。
+    pub(crate) fn note_pull(&self, why: Pull, own: [f64; 3]) {
+        if !self.ops.enabled() {
+            return;
+        }
+        let bump = |n: u64| n.checked_add(1);
+        let order = Ordering::Relaxed;
+        let Ok(last) = self.prediction.fetch_update(order, order, bump) else {
+            return;
+        };
+        self.ops.record(pulled(last + 1, why, own));
+    }
+
     /// 结论到了主线程。
     pub(crate) fn note_delivered(&self, ev: &SessionEvent) {
         if self.ops.enabled() {
@@ -57,6 +75,25 @@ impl NetSession {
             }
         }
     }
+}
+
+fn pulled(trace: u64, why: Pull, own: [f64; 3]) -> Event {
+    // 下标对应 `mw_optrace::RULES`。
+    let rule = match why.rule {
+        PullRule::TooFast => "too_fast",
+        PullRule::Blocked => "blocked",
+        PullRule::Invalid => "unknown",
+    };
+    let mut event = Event::new(Kind::Reply, trace, Action::Move);
+    event.outcome = Outcome::NotExecuted;
+    event.own = Some(own);
+    event.reject = Some(Reject {
+        rule: RULES.iter().position(|r| *r == rule).unwrap_or(0) as u16,
+        actual: why.actual_mm as f64,
+        limit: why.limit_mm as f64,
+        object: 0,
+    });
+    event
 }
 
 /// 把命令结论事件变成一条追踪事件；其他事件没有。
@@ -136,5 +173,24 @@ fn describe(cmd: &SessionCmd) -> (Action, Option<Button>, Option<[Coord; 3]>) {
         | C::Vault { .. }
         | C::Enchant(_) => (Action::Inventory, None, None),
         _ => (Action::Other, None, None),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_pulled_walk_is_recorded_with_its_rule_and_numbers() {
+        let why = Pull {
+            rule: PullRule::TooFast,
+            actual_mm: 9_000,
+            limit_mm: 7_700,
+        };
+        let event = pulled(3, why, [1.0, 2.0, 3.0]);
+        let reject = event.reject.expect("带原因");
+        assert_eq!(RULES[usize::from(reject.rule)], "too_fast");
+        assert_eq!((reject.actual, reject.limit), (9_000.0, 7_700.0));
+        assert_eq!(event.action, Action::Move);
     }
 }

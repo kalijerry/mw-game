@@ -30,6 +30,7 @@ impl Worker {
         let next = feet_chunk(feet);
         if self.server_chunk_center != Some(next) {
             self.server_chunk_center = Some(next);
+            self.chunk_diag.set_center(next);
             self.clear_rejected_cooldowns();
             if let Some(fetcher) = &self.fetcher {
                 let _ = fetcher.ask.send(super::fetcher::Ask::ServerCenter(next));

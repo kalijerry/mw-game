@@ -3,8 +3,12 @@
 //! 仅描述设备无关的通用布局与纯逻辑，不依赖窗口库或手柄后端。
 
 use super::{Action, ACTIONS};
+use mw_keymap::Scene;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+mod default_binds;
+mod scenes;
+pub use scenes::{PadConsoleAction, PadScene};
 
 /// 通用手柄按键标识，使用方位与功能命名，不绑定特定品牌。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -111,6 +115,26 @@ const DEFAULT_BINDS: [(Action, PadButton); 13] = [
     (Action::Map, PadButton::Select),
 ];
 
+/// 飞行场景默认覆盖绑定：其余同步行，右摇杆按下冲刺。
+const DEFAULT_FLIGHT_BINDS: [(Action, PadButton); 1] = [(Action::Dash, PadButton::RightStick)];
+
+/// 驾驶场景默认绑定：下键刹车/上升，左摇杆按下下降，右键下车。
+const DEFAULT_VEHICLE_BINDS: [(Action, PadButton); 3] = [
+    (Action::Jump, PadButton::South),
+    (Action::Sprint, PadButton::LeftStick),
+    (Action::Sneak, PadButton::East),
+];
+
+/// 指挥台场景默认绑定：肩键转视角，下键标记，左键挖，上键填，右键离开。
+const DEFAULT_CONSOLE_BINDS: [(PadConsoleAction, PadButton); 6] = [
+    (PadConsoleAction::TurnLeft, PadButton::LeftBumper),
+    (PadConsoleAction::TurnRight, PadButton::RightBumper),
+    (PadConsoleAction::Select, PadButton::South),
+    (PadConsoleAction::Dig, PadButton::West),
+    (PadConsoleAction::Fill, PadButton::North),
+    (PadConsoleAction::Leave, PadButton::East),
+];
+
 fn action_id(action: Action) -> String {
     let static_name = match action {
         Action::Forward => "forward",
@@ -120,6 +144,7 @@ fn action_id(action: Action) -> String {
         Action::Jump => "jump",
         Action::Sneak => "sneak",
         Action::Sprint => "sprint",
+        Action::Crawl => "crawl",
         Action::Inventory => "inventory",
         Action::Recipes => "recipes",
         Action::SwapHands => "swap_hands",
@@ -128,6 +153,7 @@ fn action_id(action: Action) -> String {
         Action::HideHud => "hide_hud",
         Action::DebugInfo => "debug_info",
         Action::ProbePanel => "probe_panel",
+        Action::OpenDebugger => "open_debugger",
         Action::LookPanel => "look_panel",
         Action::Slot(n) => return format!("slot_{n}"),
         Action::Chat => "chat",
@@ -152,67 +178,26 @@ fn action_id(action: Action) -> String {
         Action::MapEnlarge => "map_enlarge",
         Action::MapZoomIn => "map_zoom_in",
         Action::MapZoomOut => "map_zoom_out",
+        Action::MapInfo => "map_info",
+        // 手柄默认表里没有的动作，直接用登记表的名字。
+        other => return other.id().trim_start_matches("mw:").to_string(),
     };
     static_name.to_string()
 }
 
-/// 手柄按键绑定表，按稳定的动作标识存储，缺省字段反序列化时回落为默认绑定。
+/// 手柄按键绑定表，按场景与稳定的动作标识存储，缺省字段反序列化时回落为默认绑定。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PadBinds {
-    /// 动作标识到通用手柄按键的映射。
+    /// 步行（及通用回落）场景：动作标识到通用手柄按键的映射。
     bindings: BTreeMap<String, PadButton>,
+    /// 其他场景（飞行覆盖 / 驾驶 / 指挥台）的独立映射。
+    scenes: BTreeMap<PadScene, BTreeMap<String, PadButton>>,
 }
 
 impl Default for PadBinds {
     fn default() -> Self {
         Self::default_binds()
-    }
-}
-
-impl PadBinds {
-    /// 构造默认手柄绑定表，各默认按键互不冲突。
-    pub fn default_binds() -> Self {
-        let mut bindings = BTreeMap::new();
-        for &(action, button) in &DEFAULT_BINDS {
-            bindings.insert(action_id(action), button);
-        }
-        Self { bindings }
-    }
-
-    /// 查询动作当前绑定的手柄按键。
-    pub fn button_of(&self, action: Action) -> Option<PadButton> {
-        self.bindings.get(&action_id(action)).copied()
-    }
-
-    /// 查询手柄按键当前绑定的动作。
-    pub fn action_of(&self, button: PadButton) -> Option<Action> {
-        ACTIONS
-            .iter()
-            .map(|entry| entry.0)
-            .find(|&action| self.button_of(action) == Some(button))
-    }
-
-    /// 把手柄按键绑给指定动作；若按键已被其他动作占用则互换并返回被换走的动作。
-    pub fn rebind(&mut self, action: Action, button: PadButton) -> Option<Action> {
-        let key = action_id(action);
-        let old = self.bindings.get(&key).copied();
-        let other = self.action_of(button).filter(|&a| a != action);
-        if let Some(other_action) = other {
-            let other_key = action_id(other_action);
-            if let Some(prev) = old {
-                self.bindings.insert(other_key, prev);
-            } else {
-                self.bindings.remove(&other_key);
-            }
-        }
-        self.bindings.insert(key, button);
-        other
-    }
-
-    /// 恢复为默认手柄绑定。
-    pub fn reset(&mut self) {
-        *self = Self::default();
     }
 }
 
@@ -240,41 +225,4 @@ pub struct GridFocus {
     pub len: usize,
     /// 是否在边界处循环跳转。
     pub wrap: bool,
-}
-
-impl GridFocus {
-    /// 创建从下标 `0` 开始的网格焦点。
-    pub fn new(cols: usize, len: usize, wrap: bool) -> Self {
-        Self {
-            index: 0,
-            cols,
-            len,
-            wrap,
-        }
-    }
-
-    /// 按方向移动焦点并返回新下标。列数或格数为 `0` 时安全返回 `0`。
-    pub fn move_dir(&mut self, dir: NavDir) -> usize {
-        if self.len == 0 || self.cols == 0 {
-            self.index = 0;
-            return 0;
-        }
-        self.index = self.index.min(self.len - 1);
-        let (row, col) = (self.index / self.cols, self.index % self.cols);
-        let rows = self.len.div_ceil(self.cols);
-        let row_end = ((row + 1) * self.cols).min(self.len) - 1;
-        let last = self.len - 1;
-        self.index = match dir {
-            NavDir::Left if col > 0 => self.index - 1,
-            NavDir::Left if self.wrap => row_end,
-            NavDir::Right if self.index < row_end => self.index + 1,
-            NavDir::Right if self.wrap => row * self.cols,
-            NavDir::Up if row > 0 => self.index - self.cols,
-            NavDir::Up if self.wrap => ((rows - 1) * self.cols + col).min(last),
-            NavDir::Down if row + 1 < rows => (self.index + self.cols).min(last),
-            NavDir::Down if self.wrap => col.min(last),
-            _ => self.index,
-        };
-        self.index
-    }
 }

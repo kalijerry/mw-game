@@ -10,6 +10,7 @@ use mw_ui::machine::MachineModel;
 use mw_ui::{Data, DrawList, Screen, Settings, Ui, UiAction, UiEvent};
 use mw_uipaint::{FlatIcons, GuiSkin, IconSource, PackIcons, PaintCache, Translator};
 use std::sync::Arc;
+mod run_with;
 
 pub struct GameUi {
     items: Arc<ItemRegistry>,
@@ -26,8 +27,8 @@ pub struct GameUi {
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<PackIcons>,
-    /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`）。
-    skin: Option<GuiSkin>,
+    /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`），以 `Arc` 共享给 HUD 浮层避免帧内借用冲突。
+    skin: Option<Arc<GuiSkin>>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
     bridge: tick::UiBridge,
@@ -69,7 +70,7 @@ impl GameUi {
         ui.allow_all_stations();
         #[cfg(feature = "factory")]
         match mw_play::station_book() {
-            Ok(book) => ui.set_station_book(book),
+            Ok(book) => ui.set_station_book(mw_play::with_sources(book, &items, &recipes)),
             Err(e) => eprintln!("配方查询缺少机器资料：{e}"),
         }
         Self {
@@ -127,7 +128,7 @@ impl GameUi {
 
     /// 取走已加载的材质包界面皮肤（返回标题界面时移交复用）。
     pub fn take_skin(&mut self) -> Option<GuiSkin> {
-        self.skin.take()
+        self.skin.take().and_then(Arc::into_inner)
     }
 
     pub fn paused(&self) -> bool {
@@ -176,116 +177,6 @@ impl GameUi {
     pub fn run(&mut self, ctx: &egui::Context) {
         self.run_with(ctx, None);
     }
-
-    /// 同 [`run`](Self::run)，机器界面打开时用 `machine` 提供格子内容。
-    pub fn run_with(&mut self, ctx: &egui::Context, machine: Option<&mut dyn MachineModel>) {
-        let mut machine = machine;
-        let rect = ctx.content_rect();
-        let points = (rect.width(), rect.height());
-        // 自动档取放得下的最大整数倍；手动值放不下时降档。
-        let scale = mw_ui::effective_scale(self.ui.settings.gui_scale, points);
-        let data = Data {
-            items: &self.items,
-            recipes: &self.recipes,
-        };
-        if !self.active {
-            // 别的面板接管后，关掉还开着的界面。
-            self.ui.close();
-            return;
-        }
-        if points != self.points || scale != self.scale {
-            (self.points, self.scale) = (points, scale);
-            self.translator.set_scale(scale);
-            self.ui.set_scale(scale);
-            self.ui.resize((points.0 / scale, points.1 / scale));
-        }
-        let (events, time) = ctx.input(|i| (i.events.clone(), i.time));
-        self.ui.set_creative(self.host.mode() == Mode::Creative);
-        let typing = self.typing();
-        self.translator.keys =
-            mw_uipaint::KeyMap::from_binds(&self.ui.settings.keys, self.ui.recipes_enabled());
-        let hud_only = !self.ui.wants_pointer();
-        self.translator.window_open = !hud_only;
-        let extra = std::mem::take(&mut self.extra_events);
-        for ev in self
-            .bridge
-            .events(&mut self.translator, &events, time, typing, extra)
-        {
-            // 没有界面打开时，只认 Esc、E、U、F 与纯视觉 Tick，其余输入留给游戏。
-            if hud_only && !tick::allowed_in_hud(&ev) {
-                continue;
-            }
-            let got = match machine.as_mut() {
-                Some(m) => self
-                    .ui
-                    .event(&ev, &data, self.host.inv_mut(), Some(&mut **m)),
-                None => self.ui.event(&ev, &data, self.host.inv_mut(), None),
-            };
-            if got.contains(&UiAction::BookmarksChanged) {
-                if let Err(e) = crate::storage::save_bookmarks(self.ui.bookmarks()) {
-                    eprintln!("{e}");
-                }
-            }
-            self.actions.extend(got);
-        }
-        if self.icons.is_none() {
-            let mut icons = PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
-            match crate::block_icons::BlockIcons::load() {
-                // 画图用的整套方块贴图随图标来源留到退出世界（默认包约 6 MB，叠高清包约 28 MB）。
-                Ok(blocks) => icons.fill(move |name| {
-                    let icon = blocks.draw(&format!("base:{name}"))?;
-                    Some((icon.width as usize, icon.px))
-                }),
-                Err(e) => eprintln!("方块图标：{e}"),
-            }
-            self.icons = Some(icons);
-        }
-        if self.skin.is_none() {
-            self.skin = Some(crate::storage::gui_skin(ctx));
-        }
-        self.bridge
-            .sync(ctx, self.ui.settings.look(), self.skin.as_ref());
-        let icons: &dyn IconSource = match &self.icons {
-            Some(icons) => {
-                for problem in icons.take_problems() {
-                    eprintln!("材质包图标：{problem}");
-                }
-                icons
-            }
-            None => &FlatIcons,
-        };
-        self.sounds.extend(self.ui.take_sounds());
-        self.list.clear();
-        crate::agent::ui_tree::prepare_frame(ctx, &mut self.list);
-        let shown = machine.as_deref();
-        self.ui
-            .draw_screen(&data, self.host.inv(), shown, &mut self.list);
-        let dt = ctx.input(|i| i.unstable_dt).clamp(0.0, 0.25);
-        if self.hud && matches!(self.ui.screen, Screen::Hud) {
-            let size = (points.0 / scale, points.1 / scale);
-            let survival = self.host.mode() != Mode::Creative;
-            let inv = self.host.inv();
-            let alpha = self.held_fade.step(
-                inv.selected,
-                inv.held().map(|s| s.item),
-                dt,
-                self.ui.settings.accessibility.reduced_motion,
-            );
-            self.ui
-                .draw_hud_with_state(&data, inv, size, survival, None, alpha, &mut self.list);
-        }
-        crate::agent::set_ui_snapshot(&self.list, scale);
-        crate::agent::ui_tree::record_draw_list(&self.list, scale);
-        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("mw-ui"));
-        self.painted.paint_with_skin(
-            &ctx.layer_painter(layer),
-            &mut self.list,
-            scale,
-            egui::Vec2::ZERO,
-            icons,
-            self.skin.as_ref(),
-        );
-    }
 }
 
 mod cmds;
@@ -295,3 +186,4 @@ mod tests;
 #[cfg(test)]
 mod tests_window;
 mod tick;
+pub(crate) use tick::ACTIVE_GUI_SKIN_ID;

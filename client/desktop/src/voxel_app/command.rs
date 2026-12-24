@@ -7,6 +7,7 @@ use super::Play;
 use mw_world::{coord, Coord};
 
 mod dock;
+mod keys;
 mod orders;
 pub(in crate::voxel_app) mod panel;
 mod panel_widgets;
@@ -14,11 +15,8 @@ use glam::{DVec3, Vec2, Vec3};
 use mw_command::{Area, Marks, Rig};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_scene::scene::Cube;
-use std::collections::HashSet;
-use winit::{
-    event::{MouseButton, MouseScrollDelta},
-    keyboard::KeyCode as Key,
-};
+use mw_ui::ConsoleAction;
+use winit::event::MouseScrollDelta;
 
 /// 指挥范围：注视点离指挥台的最远水平距离，格。超出视距的地方由区块流另外加载。
 const RANGE: f32 = 512.;
@@ -43,13 +41,16 @@ pub(super) struct Command {
     ground: Vec<(Coord, Vec<[Coord; 3]>)>,
     /// 下挖、加高的层数减一。
     extra_layers: i32,
+    /// 手柄左摇杆平移输入 `(right, ahead)`。
+    pad_pan: (f32, f32),
 }
 
 struct View {
     rig: Rig,
     seat: [Coord; 3],
     health: u32,
-    held: HashSet<Key>,
+    /// 按着的物理键（或鼠标键）和按下时认成的动作：中途改修饰键也能原样松开。
+    held: Vec<(String, ConsoleAction)>,
     hover: Option<[Coord; 3]>,
     drag: Option<[Coord; 3]>,
 }
@@ -135,7 +136,7 @@ impl Play {
             rig: Rig::new(at, dir.x.atan2(-dir.z), RANGE),
             seat,
             health: out.vitals.health,
-            held: HashSet::new(),
+            held: Vec::new(),
             hover: None,
             drag: None,
         });
@@ -147,6 +148,7 @@ impl Play {
     }
 
     pub(super) fn close_command(&mut self) {
+        self.command.pad_pan = (0.0, 0.0);
         if self.command.view.take().is_none() {
             return;
         }
@@ -176,12 +178,14 @@ impl Play {
             self.close_command();
             return;
         }
-        let axis = |plus: Key, minus: Key| {
-            f32::from(u8::from(v.held.contains(&plus)))
-                - f32::from(u8::from(v.held.contains(&minus)))
-        };
+        let held = |a| f32::from(u8::from(v.held.iter().any(|h| h.1 == a)));
+        let axis = |plus, minus| held(plus) - held(minus);
         let step = v.rig.distance() * PAN_PER_DISTANCE * dt;
-        let (right, ahead) = (axis(Key::KeyD, Key::KeyA), axis(Key::KeyW, Key::KeyS));
+        use ConsoleAction::{Back, Forward, Left, Right};
+        let (right, ahead) = (
+            (axis(Right, Left) + self.command.pad_pan.0).clamp(-1.0, 1.0),
+            (axis(Forward, Back) + self.command.pad_pan.1).clamp(-1.0, 1.0),
+        );
         let before = v.rig;
         v.rig.pan(right * step, ahead * step);
         let top = v.rig.focus().y.floor() as Coord + coord(ABOVE);
@@ -208,62 +212,6 @@ impl Play {
         v.hover = self
             .game
             .pick_far(v.rig.eye(), v.rig.ray(cursor, size), reach);
-    }
-
-    /// 指挥视角里的键盘。返回 `true` 表示这个键已经用掉。
-    pub(super) fn command_key(&mut self, key: Key, down: bool, repeat: bool) -> bool {
-        let Some(v) = &mut self.command.view else {
-            return false;
-        };
-        // 全屏和截图照常走原来的处理。
-        if matches!(key, Key::F11 | Key::F2) {
-            return false;
-        }
-        self.command.swallow = true;
-        if !down {
-            v.held.remove(&key);
-            return true;
-        }
-        v.held.insert(key);
-        if repeat {
-            return true;
-        }
-        match key {
-            Key::Escape => self.close_command(),
-            Key::KeyQ => v.rig.rotate(-std::f32::consts::FRAC_PI_8),
-            Key::KeyE => v.rig.rotate(std::f32::consts::FRAC_PI_8),
-            Key::KeyV => v.rig.toggle_top(),
-            Key::Backspace | Key::Delete => {
-                self.command.marks.pop();
-                self.command.ground.pop();
-            }
-            other => self.command_order(other),
-        }
-        true
-    }
-
-    /// 指挥视角里的鼠标键：左键拖框，右键取消正在拖的框。
-    pub(super) fn command_mouse(&mut self, button: MouseButton, down: bool) -> bool {
-        let Some(v) = &mut self.command.view else {
-            return false;
-        };
-        match (button, down) {
-            (MouseButton::Left, true) => v.drag = v.hover,
-            (MouseButton::Left, false) => {
-                if let (Some(from), Some(to)) = (v.drag.take(), v.hover) {
-                    let area = Area::drag([from[0], from[2]], [to[0], to[2]]);
-                    let ground = outline(&self.game, area, v.rig.focus().y);
-                    if self.command.marks.add(area) {
-                        self.command.ground.push((from[1], ground));
-                    } else {
-                        self.push_notice(mw_ui::i18n::tr("desk.command.marks_full"));
-                    }
-                }
-            }
-            (MouseButton::Right, true) => v.drag = None,
-            _ => {}
-        }
-        true
     }
 
     /// 指挥视角里的滚轮缩放。

@@ -95,7 +95,7 @@ fn cutting_the_cable_on_the_ring_stops_the_crusher() {
 }
 
 /// 走到环上，低头看身前一格。
-fn aboard() -> World {
+pub(super) fn aboard() -> World {
     let mut w = world(2026);
     let b = &mut w.bench;
     creative(b);
@@ -105,7 +105,7 @@ fn aboard() -> World {
     w
 }
 
-fn look_down(b: &mut Stepper, pitch: f32) {
+pub(super) fn look_down(b: &mut Stepper, pitch: f32) {
     for _ in 0..15 {
         let off = b.game.deck_pose().unwrap().pitch - pitch;
         let look = FrameInput {
@@ -116,7 +116,7 @@ fn look_down(b: &mut Stepper, pitch: f32) {
     }
 }
 
-fn hold() -> FrameInput {
+pub(super) fn hold() -> FrameInput {
     FrameInput {
         attack_held: true,
         ..Default::default()
@@ -157,7 +157,9 @@ fn a_furnace_on_the_ring_keeps_cooking() {
 
 /// 把背包每一格都塞满石头。
 fn stuff_bag(b: &mut Stepper) {
-    b.net.server_command("/gamemode survival".into());
+    let n = b.net.replies.len();
+    b.command("/gamemode survival".into(), |b| b.net.replies.len() > n)
+        .unwrap();
     b.mode = mw_play::Mode::Survival;
     while b.inv.inv.slots().iter().any(Option::is_none) {
         let had = b.count("stone");
@@ -170,8 +172,13 @@ fn stuff_bag(b: &mut Stepper) {
 fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
     let World {
         bench: mut b, _tmp, ..
-    } = aboard();
+    } = world(2026);
+    // 先塞满再上环：人随环转到顶上会掉下去，机器慢的时候在环上塞就来不及挖了。
+    creative(&mut b);
     stuff_bag(&mut b);
+    b.net.server_command("/ring".into());
+    go(&mut b);
+    look_down(&mut b, -1.0);
     let key = b.game.on_space().unwrap().0;
     let (home, _) = swap(&mut b, "crusher");
     b.net
@@ -185,8 +192,38 @@ fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
         b.game.space_block(key, cell) == Some(AIR)
     });
     assert!(gone, "没有挖掉");
-    stay(&mut b, 20);
+    // 退出循环时只看到了客户端预测，等服务端确认且掉落同步后再断言。
+    let settled = (0..100).any(|_| {
+        if b.net.pending.is_empty() && b.net.chest_wait == 0 {
+            return true;
+        }
+        step(&mut b, FrameInput::default());
+        false
+    });
+    assert!(settled, "挖掘命令没回话：{:?}", b.net.told);
+    b.settle().unwrap();
+    assert_eq!(
+        b.game.space_block(key, cell),
+        Some(AIR),
+        "服务端没认挖掉：{:?}",
+        b.net.told
+    );
     let coal = b.items.id("coal").unwrap().0;
+    let coal_sum = |b: &Stepper| {
+        b.game
+            .loose_items()
+            .filter(|d| d.item == coal)
+            .map(|d| d.count)
+            .sum::<u32>()
+    };
+    let arrived = (0..100).any(|_| {
+        if coal_sum(&b) >= COAL {
+            return true;
+        }
+        step(&mut b, FrameInput::default());
+        false
+    });
+    assert!(arrived, "没等到煤掉出来：{:?}", b.net.told);
     let lying = |b: &Stepper| {
         let all: Vec<_> = b.game.loose_items().filter(|d| d.item == coal).collect();
         assert_eq!(all.iter().map(|d| d.count).sum::<u32>(), COAL, "{all:?}");
@@ -202,4 +239,29 @@ fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
     assert!(first.distance(me.as_vec3()) < 20.0, "{first} {me}");
     assert!(first.distance(later) > 1.0, "没跟着环转：{first} {later}");
     assert!(later.distance(moved.as_vec3()) < 20.0, "{later} {moved}");
+}
+
+/// 没存过盘就拆环，烧到一半的熔炉里的东西也照当下的样子还来。
+#[test]
+fn clearing_the_ring_gives_back_what_the_furnace_has_cooked() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    creative(&mut b);
+    let ring = raise(&b);
+    b.net
+        .stage(move |s: &mut Scene<'_>| {
+            let home = s.put_on_ring(ring, [6, 0, 20], "furnace").unwrap();
+            s.fill(home, 0, "cobble", 3).unwrap();
+            s.fill(home, 2, "plank", 10).unwrap();
+        })
+        .unwrap();
+    b.beats(700).unwrap();
+    let had = ["stone", "cobble", "plank"].map(|k| b.count(k));
+    b.net.server_command("/ring clear".into());
+    b.beats(200).unwrap();
+    let now = ["stone", "cobble", "plank"].map(|k| b.count(k));
+    let got: [u32; 3] = std::array::from_fn(|i| now[i] - had[i]);
+    assert_eq!((got[0], got[1]), (3, 0), "[石头, 圆石, 木板] {got:?}");
+    assert!((1..10).contains(&got[2]), "{got:?}");
 }

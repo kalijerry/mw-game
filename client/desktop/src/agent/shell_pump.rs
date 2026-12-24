@@ -1,14 +1,21 @@
 //! 应用外壳级代理泵：统一驱动标题、加载、性能场景，并管理加载页只读进度/超时/取消。
 
+mod loading_info;
+pub use loading_info::LoadingSnapshot;
+
 use crate::agent::{
     self,
     actuate::{self, ActuateRunner},
     dispatch, parse, parse_input, profile,
-    queue::{ActiveTask, TaskRunner, TickStep},
+    queue::{TaskRunner, TickStep},
 };
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 use winit::event_loop::ActiveEventLoop;
+mod handle_loading_cmd_ops;
+#[cfg(test)]
+pub use handle_loading_cmd_ops::handle_loading_cmd;
+pub use handle_loading_cmd_ops::pump_loading;
 
 /// 加载页默认代理超时阈值（秒）。
 pub const DEFAULT_LOADING_TIMEOUT_SECS: u64 = 90;
@@ -60,6 +67,7 @@ pub struct LoadingAgentState {
     timeout: Duration,
     cancelled: bool,
     timed_out: bool,
+    snapshot: Option<LoadingSnapshot>,
 }
 
 impl Default for LoadingAgentState {
@@ -70,6 +78,7 @@ impl Default for LoadingAgentState {
             timeout: Duration::from_secs(DEFAULT_LOADING_TIMEOUT_SECS),
             cancelled: false,
             timed_out: false,
+            snapshot: None,
         }
     }
 }
@@ -84,14 +93,20 @@ impl LoadingAgentState {
         }
     }
 
-    /// 观察当前处于加载场景，首次进入时记录起点与任务号。
+    /// 观察当前处于加载场景，首次进入或任务切换时记录起点并重置快照。
     pub fn observe(&mut self, now: Instant, job_id: u64) {
         if self.started_at.is_none() || self.job_id != job_id {
             self.started_at = Some(now);
             self.job_id = job_id;
             self.cancelled = false;
             self.timed_out = false;
+            self.snapshot = None;
         }
+    }
+
+    /// 更新当前加载阶段与进度快照。
+    pub fn set_snapshot(&mut self, snapshot: LoadingSnapshot) {
+        self.snapshot = Some(snapshot);
     }
 
     /// 离开加载场景时复位。
@@ -99,6 +114,31 @@ impl LoadingAgentState {
         self.started_at = None;
         self.cancelled = false;
         self.timed_out = false;
+        self.snapshot = None;
+    }
+
+    pub(super) fn is_active(&self) -> bool {
+        !self.cancelled && !self.timed_out
+    }
+
+    pub(super) fn job_id(&self) -> u64 {
+        self.job_id
+    }
+
+    pub(super) fn timeout_ms(&self) -> u64 {
+        self.timeout.as_millis() as u64
+    }
+
+    pub(super) fn is_timed_out(&self) -> bool {
+        self.timed_out
+    }
+
+    pub(super) fn is_cancelled(&self) -> bool {
+        self.cancelled
+    }
+
+    pub(super) fn snapshot(&self) -> Option<&LoadingSnapshot> {
+        self.snapshot.as_ref()
     }
 
     /// 已加载耗时（毫秒）。
@@ -129,25 +169,7 @@ impl LoadingAgentState {
 
     /// 输出只读加载进度 JSON。
     pub fn progress_json(&self, now: Instant) -> Value {
-        json!({
-            "ok": true,
-            "profile": profile::active_profile().as_str(),
-            "mode": "survival",
-            "screen": "loading",
-            "active_screen": "loading",
-            "coords_visible": false,
-            "loading": {
-                "active": !self.cancelled && !self.timed_out,
-                "job_id": self.job_id,
-                "elapsed_ms": self.elapsed_ms(now),
-                "timeout_ms": self.timeout.as_millis() as u64,
-                "timed_out": self.timed_out,
-                "cancelled": self.cancelled,
-            },
-            "player": Value::Null,
-            "held": Value::Null,
-            "target": Value::Null,
-        })
+        loading_info::loading_state_json(self, now)
     }
 }
 
@@ -162,134 +184,6 @@ pub enum LoadingPumpExit {
     Timeout(String),
     /// 代理请求退出应用。
     Quit,
-}
-
-/// 在加载页执行一条立即命令（纯分派逻辑，便于单元测试）。
-pub fn handle_loading_cmd(
-    state: &mut LoadingAgentState,
-    req: &Value,
-    now: Instant,
-) -> (Value, LoadingPumpExit) {
-    if let Err(e) = profile::check_request(profile::active_profile(), req) {
-        return (agent::err_json(e), LoadingPumpExit::Stay);
-    }
-    let cmd = req.get("cmd").and_then(Value::as_str).unwrap_or("");
-    match cmd {
-        "agent.state" | "agent.ego_state" => (state.progress_json(now), LoadingPumpExit::Stay),
-        "agent.ui" => (
-            json!({"ok": true, "screen": "loading", "elements": agent::ui_snapshot()}),
-            LoadingPumpExit::Stay,
-        ),
-        "agent.events" => {
-            let events = profile::sanitize_events(
-                agent::events_since(parse::parse_events(req)),
-                profile::active_profile(),
-                false,
-            );
-            (json!({"ok": true, "events": events}), LoadingPumpExit::Stay)
-        }
-        "agent.think_pause" => (
-            agent::err_json("加载页不支持 agent.think_pause"),
-            LoadingPumpExit::Stay,
-        ),
-        "agent.key" => match parse_input::parse_key_req(req) {
-            Ok(kr) if kr.key.code == winit::keyboard::KeyCode::Escape => {
-                state.mark_cancelled();
-                (
-                    json!({"ok": true, "screen": "loading", "cancelled": true}),
-                    LoadingPumpExit::Cancel,
-                )
-            }
-            Ok(_) => (
-                agent::err_json("加载页仅支持只读查询或按 Escape 取消"),
-                LoadingPumpExit::Stay,
-            ),
-            Err(e) => (agent::err_json(e), LoadingPumpExit::Stay),
-        },
-        "agent.quit" => {
-            state.mark_cancelled();
-            (json!({"ok": true, "quitting": true}), LoadingPumpExit::Quit)
-        }
-        other => (
-            agent::err_json(format!("当前处于 loading 界面，不支持命令 {other}")),
-            LoadingPumpExit::Stay,
-        ),
-    }
-}
-
-/// 驱动加载页的代理邮箱、跨帧等待与超时/取消判定。
-pub fn pump_loading(
-    window: &winit::window::Window,
-    runner: &mut TaskRunner,
-    loading: &mut LoadingAgentState,
-    job_id: u64,
-) -> LoadingPumpExit {
-    actuate::set_think_paused(false);
-    let now = Instant::now();
-    loading.observe(now, job_id);
-    let size = window.inner_size();
-    agent::set_window_size(size.width, size.height);
-    agent::poll_shot_timeout();
-
-    let mut exit = LoadingPumpExit::Stay;
-    agent::drain_mailbox(|req| {
-        let (resp, next) = handle_loading_cmd(loading, req, now);
-        if next != LoadingPumpExit::Stay {
-            exit = next;
-        }
-        resp
-    });
-    if exit != LoadingPumpExit::Stay {
-        loading.reset();
-        return exit;
-    }
-    if loading.check_timeout(now) {
-        let elapsed = loading.elapsed_ms(now);
-        agent::record_event(elapsed, "notice", "loading timed out");
-        loading.reset();
-        return LoadingPumpExit::Timeout("世界加载超时".into());
-    }
-    if let TickStep::FinishWait { events_from, reply } = runner.tick(now) {
-        let evs = profile::sanitize_events(
-            agent::events_since(events_from),
-            profile::active_profile(),
-            false,
-        );
-        let _ = reply.send(json!({
-            "ok": true,
-            "screen": "loading",
-            "loading": loading.progress_json(now)["loading"],
-            "events": evs,
-        }));
-    }
-    if !runner.busy() {
-        if let Some(item) = agent::pop_deferred() {
-            let cmd = item
-                .req
-                .get("cmd")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            match cmd.as_str() {
-                "agent.wait" => match parse::parse_wait(&item.req) {
-                    Ok(secs) => runner.start(
-                        ActiveTask::Wait {
-                            elapsed: Duration::ZERO,
-                            target: Duration::from_secs_f32(secs),
-                            events_from: agent::next_event_seq(),
-                            reply: item.reply,
-                        },
-                        now,
-                    ),
-                    Err(e) => item.send(agent::err_json(e)),
-                },
-                other => item.send(agent::err_json(format!(
-                    "当前处于 loading 界面，不支持命令 {other}"
-                ))),
-            }
-        }
-    }
-    LoadingPumpExit::Stay
 }
 
 #[cfg(test)]

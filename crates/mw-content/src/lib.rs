@@ -1,3 +1,5 @@
+//! 基础内容数据：哪些方块是电缆、机器、发电和储能设备，以及它们的数值。
+//!
 //! First-tier content: which blocks are cables, machines, generators and storage,
 //! with their numbers, read from `data/tier1.json`. Machine recipes come from the
 //! shared recipe table (`Process` recipes), so one recipe is written once.
@@ -41,6 +43,8 @@ pub mod shard_blocks;
 pub mod shard_extra;
 mod shard_extra_textile;
 pub mod shard_items;
+// 设计清单的验收用。
+pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;
 mod steelworks_items;

@@ -75,6 +75,34 @@ pub struct Senses {
     pub lure: Option<[Coord; 3]>,
 }
 
+/// 怕人时背着人跑的力道按"惊吓刚过一半"算，每步重判也能保持全速。
+const SHY_MS: u64 = SCARE_MS / 2;
+
+impl Senses {
+    /// 怕人的动物：`people` 里有人走进 `reach_mm` 就背着最近的那个跑。已经受惊时不改。
+    pub fn shy(
+        mut self,
+        feet_mm: [Coord; 3],
+        people: &[[Coord; 3]],
+        reach_mm: i64,
+        now_ms: u64,
+    ) -> Self {
+        if self.scare.is_some() {
+            return self;
+        }
+        let near = people
+            .iter()
+            .filter_map(|&p| flat_sq(p, feet_mm).map(|d| (d, p)))
+            .filter(|&(d, _)| d <= reach_mm * reach_mm)
+            .min_by_key(|&(d, _)| d);
+        if let Some((_, p)) = near {
+            self.scare = Some(p);
+            self.scare_until_ms = now_ms.saturating_add(SHY_MS);
+        }
+        self
+    }
+}
+
 /// 走到游戏时刻 `now_ms` 这一步后的脚位和朝向。受惊压过饲料，饲料压过闲逛。
 pub fn graze(
     w: Wanderer,
@@ -175,6 +203,19 @@ mod tests {
             .is_none());
         let lures = [[9_000, 5_000, 0], [4_000, 5_000, 0], [30_000, 5_000, 0]];
         assert_eq!(sense(near, 0, &[], &lures).lure, Some([4_000, 5_000, 0]));
+    }
+
+    #[test]
+    fn a_shy_one_backs_off_from_people_at_full_pace() {
+        let person = [2_500, 5_000, 5_500];
+        let mut at = ([5_500, 5_000, 5_500], 0);
+        for n in 1..=10 {
+            let senses = Senses::default().shy(at.0, &[person], 5_000, n * 50);
+            at = graze(W, senses, n * 50, 50, at.0, at.1, &yard);
+        }
+        assert!(at.0[0] >= 6_500, "半秒跑出一格多：{at:?}");
+        let calm = Senses::default().shy([30_000, 5_000, 0], &[person], 5_000, 0);
+        assert!(calm.scare.is_none());
     }
 
     #[test]

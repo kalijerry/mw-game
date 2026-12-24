@@ -111,6 +111,80 @@ pub(super) fn path_mode(p: &super::Entry, step: &mw_wire::PathStep) -> MotionMod
     }
 }
 
+/// 主世界单步被动滑移位移：优先使用服务端 `Placed::leave` 算出的离舱惯性额度，不叠加放大。
+pub(super) fn overworld_passive(
+    p: &super::Entry,
+    sample: &FrameSample,
+    from: [f64; 3],
+    mode: MotionMode,
+    dt: f32,
+) -> [f32; 3] {
+    let carry = p.budget.carry_passive(dt);
+    if carry != [0.0; 3] {
+        carry
+    } else {
+        physics::passive_drift(sample, from.map(|v| v as f32), p.rel_vel, mode, dt)
+    }
+}
+
+/// 跨空间脱离（`let_go_adrift`）时把服务端 `Placed::leave` 速度同步写入位姿与惯性额度。
+pub(super) fn apply_detach(
+    entry: &mut super::Entry,
+    feet: [f64; 3],
+    vel: Option<[f32; 3]>,
+    cap: f32,
+) {
+    (entry.pose.aboard, entry.pose.feet) = (None, feet);
+    if let Some(v) = vel {
+        entry.budget.set_carry([v[0], v[2]], cap);
+        (entry.rel_vel, entry.mode) = (v, MotionMode::Passive);
+        entry.version = entry.version.saturating_add(1);
+    }
+}
+
+/// 离开附着空间时由服务端 `Placed::leave` 推导外层世界速度。
+///
+/// 仅继承服务端已确认的 `Passive` / `FreeFloat` 速度（主动行走速度不滚雪球），
+/// 不采信客户端自报速度。
+pub(super) fn leave_vel(
+    from: &Placed,
+    from_local_at: [f64; 3],
+    prev_vel: [f32; 3],
+    prev_mode: MotionMode,
+) -> [f32; 3] {
+    let keep = if matches!(prev_mode, MotionMode::Passive | MotionMode::FreeFloat) {
+        prev_vel.map(f64::from)
+    } else {
+        [0.0; 3]
+    };
+    from.leave(Mover {
+        at: from_local_at,
+        velocity: keep,
+    })
+    .velocity
+    .map(|v| (v as f32).clamp(-MAX_REL_SPEED, MAX_REL_SPEED))
+}
+
+/// 核对上下附着空间或跨空间切换时的权威运动模式与局部相对速度，并同步离舱惯性额度。
+pub(super) fn switch_with_budget(
+    budget: &mut super::motion::Budget,
+    from: Option<(&Placed, [f64; 3])>,
+    to: Option<&Placed>,
+    new_eye: [f64; 3],
+    prev: ([f32; 3], MotionMode),
+    step: (bool, [f32; 3], f32),
+    normal_cap: f32,
+) -> (MotionMode, [f32; 3]) {
+    let (mode, vel) = switch_motion(from, to, new_eye, prev, step);
+    let left_to_world = from.is_some() && to.is_none();
+    if left_to_world && matches!(mode, MotionMode::Passive | MotionMode::FreeFloat) {
+        budget.set_carry([vel[0], vel[2]], normal_cap);
+    } else {
+        budget.clear_carry();
+    }
+    (mode, vel)
+}
+
 /// 核对上下附着空间或跨空间切换时的权威运动模式与局部相对速度。
 pub(super) fn switch_motion(
     from: Option<(&Placed, [f64; 3])>,
@@ -120,6 +194,15 @@ pub(super) fn switch_motion(
     (free_float, way, dt): (bool, [f32; 3], f32),
 ) -> (MotionMode, [f32; 3]) {
     let Some(to_placed) = to else {
+        if let Some((from_placed, from_local_eye)) = from {
+            let vel = leave_vel(from_placed, from_local_eye, prev.0, prev.1);
+            let mode = if free_float {
+                MotionMode::FreeFloat
+            } else {
+                MotionMode::Passive
+            };
+            return (mode, vel);
+        }
         return physics::infer_motion(false, free_float, way, [0.0; 3], dt);
     };
     entry_motion(

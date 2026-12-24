@@ -10,7 +10,7 @@ use mw_items::{Inventory, ItemId, ItemRegistry};
 use mw_machine_ui::{totals, IN_SLOTS, OUT_SLOTS};
 use mw_play::{MachineWindow, VoxelGame};
 use mw_ui::UiAction;
-use mw_world::{BlockPos, Coord};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 
 /// 工厂窗口命令的种类编码，与线上命令（标签 18）一致：放入、加燃料、取走。
 pub const KIND_INSERT: u8 = 0;
@@ -98,10 +98,13 @@ impl VoxelUi {
         let (access, data) = mw_play::LockWindow::window(data)?;
         if mw_play::PlanSheet::matches(data) {
             // 搭建清单只在开窗时画一次，和单机一样不跟着刷新。
-            let sheet = mw_play::PlanSheet::decode(data)?;
+            let id = |name: &str| game.registry().lookup(name);
+            let sheet = mw_play::PlanSheet::decode(data, id)?;
             if open {
                 let drawing = crate::voxel_ui::structure::layers(&sheet.cells, pos);
-                self.show_plan(game, pos, &sheet, drawing, "desk.vui.structure.haul");
+                let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
+                let button = crate::voxel_ui::structure::plan_button(creative);
+                self.show_plan(game, pos, &sheet, drawing, button);
             }
             return Ok(());
         }

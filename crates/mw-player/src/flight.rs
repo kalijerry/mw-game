@@ -22,6 +22,7 @@ impl Body {
     ) -> StepReport {
         let rep = StepReport::default();
         self.crouching = false;
+        self.stop_crawling();
         let body_med = liquid_at_medium(v, self.pos + DVec3::Y * 0.4);
         let head_med = liquid_at_medium(v, self.eye());
         self.in_liquid = body_med.is_some();

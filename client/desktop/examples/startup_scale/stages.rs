@@ -9,11 +9,33 @@ use mw_graphics::voxel::{
     textures::TileSet,
 };
 use mw_items::{Catalog, PlayerInv};
-use mw_play::{PackConfig, ThreadBudget, VoxelGame, WorldProfile};
+use mw_play::{PackConfig, ThreadBudget, VoxelGame};
 use mw_scene::voxel::{models::Models, parts_spec::Templates, slots::TextureSlots, world_mesh};
 use mw_ui::{Data, DrawList, Key, Settings, Ui, UiEvent};
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource, Registry};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// 不给任何地形：这里只量画面这边的内容装配。
+struct NoLand;
+
+impl ChunkSource for NoLand {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        Chunk::default()
+    }
+}
+
+/// 和进一个单机或联机世界时一样，装出画面这边的游戏。
+fn open(models: &Models, packs: PackConfig) -> Result<VoxelGame, String> {
+    VoxelGame::open_remote_with_budget(
+        models,
+        Arc::new(NoLand),
+        Default::default(),
+        Default::default(),
+        packs,
+        ThreadBudget::auto(4),
+    )
+}
 
 fn read_models(dir: &Path) -> Result<Models, String> {
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
@@ -27,15 +49,7 @@ pub fn run(mult: usize) -> Result<(), String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let default_pack = root.join("assets/packs/default");
     let (items, recipes) = mw_play::default_items().map_err(|e| e.to_string())?;
-    let probe = VoxelGame::open_with_packs_and_budget(
-        &read_models(&default_pack)?,
-        None,
-        1,
-        Default::default(),
-        WorldProfile::default(),
-        PackConfig::default(),
-        ThreadBudget::auto(4),
-    )?;
+    let probe = open(&read_models(&default_pack)?, PackConfig::default())?;
     let base = Base {
         items: items.len(),
         recipes: recipes.all().len(),
@@ -61,18 +75,8 @@ pub fn run(mult: usize) -> Result<(), String> {
         ..Default::default()
     };
     let opened = stage(
-        "进世界装配（内容表、方块表、存档域）",
-        || {
-            VoxelGame::open_with_packs_and_budget(
-                &models,
-                None,
-                1,
-                Default::default(),
-                WorldProfile::default(),
-                config,
-                ThreadBudget::auto(4),
-            )
-        },
+        "进世界装配（内容表、方块表、物理）",
+        || open(&models, config),
     );
     let game = match opened {
         Ok(game) => game,

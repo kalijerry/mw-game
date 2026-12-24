@@ -120,7 +120,7 @@ fn gamepad_only_rebinds_a_pad_button_from_title_and_persists() {
 
     let mut list = DrawList::default();
     title.draw(&mut list);
-    assert!(find_text(&list, "手柄按键 · 常用").is_some());
+    assert!(find_text(&list, "手柄按键 · 走动").is_some());
 
     press_btn(&mut adapter, &mut stick, PadButton::DpadDown, &mut title);
     press_btn(&mut adapter, &mut stick, PadButton::South, &mut title);
@@ -166,23 +166,23 @@ fn title_keyboard_rebind_listens_binds_and_round_trips_json() {
     title.event(&UiEvent::Key(Key::NextPage));
     title.event(&UiEvent::Key(Key::Right));
     title.event(&UiEvent::Key(Key::Enter));
-    // 按键页按登记顺序列出动作；标题里不列配方查询，探针面板排第 14。
-    for _ in 0..14 {
+    // 按键页按登记顺序列出动作；标题里不列配方查询，探针面板排第 15。
+    for _ in 0..15 {
         title.event(&UiEvent::Key(Key::Down));
     }
     title.event(&UiEvent::Key(Key::Enter));
     assert!(title.listening_key());
 
-    let changed = title.bind_key("F9");
+    let changed = title.bind_key("F10");
     assert!(!title.listening_key());
     assert!(changed
         .iter()
         .any(|a| matches!(a, TitleAction::SettingsChanged(_))));
-    assert_eq!(title.settings().keys.key(Action::ProbePanel), "F9");
+    assert_eq!(title.settings().keys.key(Action::ProbePanel), "F10");
     assert_eq!(title.settings().keys.action_of("F6"), None);
 
     let reloaded = Settings::from_json(&title.settings().to_json()).unwrap();
-    assert_eq!(reloaded.keys.key(Action::ProbePanel), "F9");
+    assert_eq!(reloaded.keys.key(Action::ProbePanel), "F10");
 }
 
 #[test]

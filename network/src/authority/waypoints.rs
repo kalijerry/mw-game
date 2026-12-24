@@ -13,13 +13,11 @@ use crate::web::Mark;
 use anyhow::{anyhow, Context, Result};
 use mw_coord::Coord;
 use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
-use mw_runtime::{PackPlan, StateStore};
+use mw_runtime::StateStore;
 use mw_session::PlayerId;
 use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
 
-/// 清单里的路标包标识，对应 `mw_mod_waypoints::MANIFEST`。
-const WAYPOINTS_PACK: &str = mw_mod_waypoints::MANIFEST.id;
 /// 回执消息的字节上限（回执编码上限是 512）。
 const MESSAGE_MAX: usize = 480;
 
@@ -27,21 +25,21 @@ const MESSAGE_MAX: usize = 480;
 pub(in crate::authority) struct WaypointsServer {
     state: WaypointsSnapshot,
     rev: u64,
+    keep_death_history: BTreeMap<u64, bool>,
 }
 
-/// 装配路标宿主。计划里没有路标包时不接线，`waypoints_state` 域原样保留。
+/// 装配路标宿主。路标随地图一起是底座功能，和旧单机一样不看世界选了哪些玩法包
+/// （新建世界的清单里只有可选玩法包，按清单接线会让路标指令全被拒、重开就丢）。
 /// 存档读不出时拒绝开服，与其他玩法包一致。
-pub(in crate::authority) fn open(
-    plan: &PackPlan,
-    store: &mut dyn StateStore,
-) -> Result<Option<WaypointsServer>> {
-    if !plan.contains(WAYPOINTS_PACK) {
-        return Ok(None);
-    }
+pub(in crate::authority) fn open(store: &mut dyn StateStore) -> Result<Option<WaypointsServer>> {
     let bytes = store.read_state(STATE_DOMAIN)?;
     let state =
         WaypointsSnapshot::open(bytes.as_deref()).map_err(|e| anyhow!("{STATE_DOMAIN}: {e}"))?;
-    Ok(Some(WaypointsServer { state, rev: 0 }))
+    Ok(Some(WaypointsServer {
+        state,
+        rev: 0,
+        keep_death_history: BTreeMap::new(),
+    }))
 }
 
 /// 玩家的队友（含自己），升序。暂时没有队伍域，只有自己。
@@ -104,7 +102,8 @@ impl WaypointsServer {
         book.save()
     }
 
-    /// 玩家死亡：在服务端权威位置记一个死亡点。路标已满或位置越界等失败不影响死亡本身。
+    /// 玩家死亡：在服务端权威位置记死亡点并把既有死亡点转为普通路标；按本人偏好决定是否保留历史。
+    /// 路标已满或位置越界等失败不影响死亡本身。
     pub(in crate::authority) fn record_death<F: Into<f64>>(
         &mut self,
         player: u64,
@@ -114,11 +113,13 @@ impl WaypointsServer {
         let Some([x, y, z]) = floor_pos(at.map(Into::into)) else {
             return;
         };
-        if self
-            .state
-            .apply(player, &format!("@{dim} death {x} {y} {z}"))
-            .is_ok()
-        {
+        let keep = self
+            .keep_death_history
+            .get(&player)
+            .copied()
+            .unwrap_or(false);
+        let cmd = format!("@{dim} death_hist {x} {y} {z} {}", u8::from(keep));
+        if self.state.apply(player, &cmd).is_ok() {
             self.rev += 1;
         }
     }
@@ -175,13 +176,22 @@ impl WaypointsServer {
         (player, dim, at): (u64, &str, Option<[f64; 3]>),
         line: &str,
     ) -> Result<(String, bool)> {
-        let args: Vec<&str> = line.split_ascii_whitespace().collect();
+        let mut args: Vec<&str> = line.split_ascii_whitespace().collect();
+        let (target_dim, dim_prefixed) = match args.first().and_then(|s| s.strip_prefix('@')) {
+            Some(raw) => {
+                let parsed = resolve_dim(raw)?;
+                args.remove(0);
+                (parsed, true)
+            }
+            None => (dim.to_owned(), false),
+        };
         let pass = |s: &mut Self, text: String| -> Result<(String, bool)> {
             s.state.apply(player, &text).map_err(|e| anyhow!(e))?;
             Ok(("ok".to_owned(), true))
         };
         match args.as_slice() {
             ["add", name @ ..] => {
+                anyhow::ensure!(!dim_prefixed, "add cannot target another dimension");
                 let raw = at.context("position unknown")?;
                 let [x, y, z] = floor_pos(raw).context("waypoint coordinates out of range")?;
                 let out = self
@@ -195,10 +205,13 @@ impl WaypointsServer {
                 Ok((format!("waypoint #{id} at {x} {y} {z}"), true))
             }
             // 地图上点出来的路标：位置由客户端给，只影响发令人自己的标记。
-            ["at", rest @ ..] => pass(self, format!("@{dim} add {}", rest.join(" "))),
-            ["remove", name @ ..] => pass(self, format!("@{dim} remove_name {}", name.join(" "))),
+            ["at", rest @ ..] => pass(self, format!("@{target_dim} add {}", rest.join(" "))),
+            ["remove", name @ ..] => pass(
+                self,
+                format!("@{target_dim} remove_name {}", name.join(" ")),
+            ),
             ["list"] => {
-                let rows = self.state.entries(player, dim);
+                let rows = self.state.entries(player, &target_dim);
                 let lines = rows
                     .iter()
                     .map(|e| row(e.wp.id, e.wp, e.meta.enabled))
@@ -206,17 +219,39 @@ impl WaypointsServer {
                 Ok((fit(lines), false))
             }
             ["shared"] => {
-                let rows = self.state.team_entries(&mates_of(player), dim);
+                let rows = self.state.team_entries(&mates_of(player), &target_dim);
                 let lines = rows
                     .iter()
                     .map(|(p, e)| format!("player {p} {}", row(e.wp.id, e.wp, e.meta.enabled)))
                     .collect();
                 Ok((fit(lines), false))
             }
-            [op, rest @ ..] => pass(self, format!("@{dim} {op} {}", rest.join(" "))),
+            ["death_history", on] => {
+                anyhow::ensure!(!dim_prefixed, "death_history is per player");
+                let keep = match *on {
+                    "0" => false,
+                    "1" => true,
+                    _ => anyhow::bail!("death_history expects 0 or 1"),
+                };
+                self.keep_death_history.insert(player, keep);
+                Ok(("ok".to_owned(), false))
+            }
+            [op, rest @ ..] => pass(self, format!("@{target_dim} {op} {}", rest.join(" "))),
             [] => Err(anyhow!("empty waypoint command")),
         }
     }
+}
+
+/// 将标准维度标识（`ns:name`）或磁盘名（`ns-name`）规范为标准维度标识。
+fn resolve_dim(raw: &str) -> Result<String> {
+    let text = if raw.contains(':') {
+        raw.to_owned()
+    } else {
+        raw.replacen('-', ":", 1)
+    };
+    DimensionId::parse(&text)
+        .map(|id| id.as_str().to_owned())
+        .map_err(|e| anyhow!(e))
 }
 
 fn floor_pos(at: [f64; 3]) -> Option<[Coord; 3]> {

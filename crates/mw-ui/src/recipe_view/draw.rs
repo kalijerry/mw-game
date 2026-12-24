@@ -1,14 +1,15 @@
 //! 配方查询页的绘制逻辑（复用统一 `recipe_card` 卡片组件、`search_field` 与 `tab_styled`）。
 
 use mw_items::lookup::{how_to_make, used_for};
-use mw_items::{Inventory, ItemStack};
+use mw_items::{Inventory, ItemRegistry, ItemStack};
 
 use super::{Mode, RecipeScreen, COLS};
-use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::measure::FallbackMeasure;
-use crate::theme::PAD;
+use crate::recipe_window::{sources, Card, Cell};
+use crate::theme::{PAD, SLOT_GAP, SLOT_SIZE};
 use crate::tokens::{Breakpoint, FONT_CAPTION, FONT_H2};
-use crate::widgets::{grid_width, panel, search_field, slot, tab_styled, TabLayout};
+use crate::widgets::{grid_width, panel_with_skin, search_field, slot, tab_styled, TabLayout};
 use crate::Data;
 
 impl RecipeScreen {
@@ -20,7 +21,12 @@ impl RecipeScreen {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.bg_scrim,
         );
-        panel(out, self.rect, &crate::i18n::tr("ui.recipe.title"));
+        panel_with_skin(
+            out,
+            self.rect,
+            &crate::i18n::tr("ui.recipe.title"),
+            "panel_workbench",
+        );
         let search_box = Rect::new(
             self.rect.x + PAD,
             self.rect.y + 28.0,
@@ -107,11 +113,18 @@ impl RecipeScreen {
                 } else {
                     used_for(data.recipes, item, inv)
                 };
-                if list.is_empty() {
+                let uses = self.mode == Mode::UsedFor;
+                let extra = sources::origins(&self.book.sources, reg, item, uses);
+                let total = list.len() + extra.len();
+                if total == 0 {
                     out.styled_text(
                         x,
                         self.rect.y + 90.0,
-                        crate::i18n::tr("ui.recipe.none"),
+                        crate::i18n::tr(if uses {
+                            "ui.recipe.none"
+                        } else {
+                            "ui.recipe.no_source"
+                        }),
                         FONT_CAPTION,
                         FontStyle::Regular,
                         Some(310.0),
@@ -119,7 +132,7 @@ impl RecipeScreen {
                         Align::Left,
                     );
                 } else {
-                    let page = self.page.min(list.len() - 1);
+                    let page = self.page.min(total - 1);
                     out.styled_text(
                         self.rect.right() - PAD,
                         self.rect.y + 62.0,
@@ -127,7 +140,7 @@ impl RecipeScreen {
                             "ui.recipe.page",
                             &[
                                 ("page", &(page + 1).to_string()),
-                                ("total", &list.len().to_string()),
+                                ("total", &total.to_string()),
                             ],
                         ),
                         FONT_CAPTION,
@@ -136,17 +149,21 @@ impl RecipeScreen {
                         tokens.text_secondary,
                         Align::Right,
                     );
-                    let (recipe, avail) = &list[page];
-                    crate::recipe_card::draw(
-                        out,
-                        reg,
-                        recipe,
-                        avail,
-                        self.book.tier(&recipe.station),
-                        x,
-                        self.rect.y + 88.0,
-                        self.rect.right() - PAD,
-                    );
+                    if let Some((recipe, avail)) = list.get(page) {
+                        crate::recipe_card::draw(
+                            out,
+                            reg,
+                            recipe,
+                            avail,
+                            self.book.tier(&recipe.station),
+                            x,
+                            self.rect.y + 88.0,
+                            self.rect.right() - PAD,
+                        );
+                    } else {
+                        let card = sources::card(&extra[page - list.len()], reg);
+                        origin(out, reg, &card, x, self.rect.y + 92.0);
+                    }
                 }
             }
         } else {
@@ -170,6 +187,51 @@ impl RecipeScreen {
                 self.pointer.1,
                 self.size,
             );
+        }
+    }
+}
+
+/// 配方表之外的一种来历：说明文字，下面是需要的物品和得到的物品。
+fn origin(out: &mut DrawList, reg: &ItemRegistry, card: &Card, x: f32, y: f32) {
+    let tokens = out.look.tokens();
+    out.styled_text(
+        x,
+        y,
+        card.note.clone().unwrap_or_default(),
+        FONT_CAPTION,
+        FontStyle::Regular,
+        Some(310.0),
+        tokens.text_primary,
+        Align::Left,
+    );
+    let stack = |c: &Cell| match c {
+        Cell::Item { stack, .. } => Some(*stack),
+        _ => None,
+    };
+    // 一排六格，灶台菜那样的长清单折到下一排。
+    let mut at = x;
+    let mut row = y + 24.0;
+    let mut used = 0;
+    for (cells, is_output) in [(&card.inputs, false), (&card.outputs, true)] {
+        if is_output && !card.inputs.is_empty() && !card.outputs.is_empty() {
+            let arrow = Rect::new(at + 4.0, row + (SLOT_SIZE - 16.0) / 2.0, 16.0, 16.0);
+            out.icon(arrow, IconKind::ArrowRight, tokens.text_secondary);
+            at += 24.0;
+        }
+        for s in cells.iter().filter_map(stack) {
+            if used == 6 {
+                (at, row, used) = (x, row + SLOT_SIZE + SLOT_GAP, 0);
+            }
+            slot(
+                out,
+                reg,
+                Rect::new(at, row, SLOT_SIZE, SLOT_SIZE),
+                Some(s),
+                false,
+                false,
+            );
+            at += SLOT_SIZE + SLOT_GAP;
+            used += 1;
         }
     }
 }

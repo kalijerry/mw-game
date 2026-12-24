@@ -2,6 +2,7 @@
 
 use super::Overlay;
 use mw_chat::{ChatKey, Submitted};
+use mw_ui::keybinds::DebugCombo;
 use winit::keyboard::KeyCode as Key;
 
 /// 一次按键的去向。
@@ -56,11 +57,7 @@ impl Overlay {
                     {
                         let line = self.chat.line.take();
                         let line = line.trim().to_owned();
-                        if self.net.is_none() {
-                            self.claims.try_queue(&line);
-                        } else {
-                            self.claims.queue_remote(line);
-                        }
+                        self.claims.queue_remote(line);
                         self.chat.close();
                         self.swallow = true;
                         return Press::Used(None);
@@ -90,14 +87,47 @@ impl Overlay {
             }
             return Press::Used(None);
         }
+        if self.wp_ui.is_open() {
+            if self.wp_ui_typing() {
+                if k == Key::Escape && !repeat {
+                    self.wp_ui_back();
+                    self.swallow = true;
+                }
+            } else if !repeat {
+                match k {
+                    Key::Escape | Key::KeyU => {
+                        self.wp_ui_back();
+                        self.swallow = true;
+                    }
+                    Key::KeyB => {
+                        self.wp_ui.pending = Some(if self.map.open {
+                            super::wp_ui::WpPending::CreateAtMapCenter
+                        } else {
+                            super::wp_ui::WpPending::CreateAtPlayer
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            return Press::Used(None);
+        }
         if self.map.open {
-            if !repeat {
+            if self.map_menu_typing() {
+                if k == Key::Escape && !repeat {
+                    self.map_menu_back();
+                }
+            } else if k == Key::Escape && !repeat && self.map_menu_back() {
+                self.swallow = true;
+            } else if !repeat {
                 match k {
                     Key::KeyM | Key::Escape => {
                         self.map.open = false;
                         self.swallow = true;
                     }
-                    Key::Space => self.map.recenter(),
+                    Key::KeyB => {
+                        self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtMapCenter);
+                    }
+                    Key::KeyU => self.open_waypoint_list(),
                     _ => {}
                 }
             }
@@ -106,36 +136,16 @@ impl Overlay {
         if !in_play || repeat {
             return Press::Pass;
         }
-        if self.f3_down {
-            match k {
-                Key::KeyG => self.show_chunks = !self.show_chunks,
-                Key::KeyB => self.show_hitbox = !self.show_hitbox,
-                Key::KeyM => self.show_centers = !self.show_centers,
-                Key::KeyP => self.gpu_export.request(),
-                Key::KeyJ => crate::global_light::flip(),
-                Key::KeyI => self.pin.toggle(),
-                Key::KeyV => self.peek.step(1),
-                Key::KeyC => self.peek.step(-1),
-                Key::KeyL => self.gen_test.next_lock(),
-                Key::KeyK => self.gen_test.flip(),
-                Key::KeyY => self.upscale_next = true,
-                Key::KeyO => self.peek.overdraw(),
-                // 联机进别人的服时时间停不住；本机宿主跟着停。
-                Key::KeyH if self.net.is_none() || self.time_hold.hosted => self.time_hold.toggle(),
-                Key::KeyN if self.net.is_none() || self.time_hold.hosted => self.time_hold.step(),
-                Key::F6 => self.debug_brief = !self.debug_brief,
-                _ => return Press::Pass,
-            }
-            self.f3_combo = true;
-            return Press::Used(None);
-        }
         match k {
-            Key::KeyT | Key::Enter | Key::NumpadEnter => self.chat.open(""),
+            Key::KeyT => self.chat.open(""),
             Key::Slash | Key::NumpadDivide => self.chat.open("/"),
             Key::KeyM => self.map.open_at_player(),
+            Key::KeyB => self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtPlayer),
+            Key::KeyU => self.open_waypoint_list(),
             Key::KeyZ => self.mini.enlarged = true,
             Key::KeyI => self.mini.zoom(-1),
             Key::KeyO => self.mini.zoom(1),
+            Key::KeyY => self.info.wants_settings = true,
             Key::F1 => self.shown = !self.shown,
             Key::F3 => {
                 self.f3_down = true;
@@ -148,6 +158,41 @@ impl Overlay {
             _ => return Press::Pass,
         }
         Press::Used(None)
+    }
+
+    /// F3 是否正按着。
+    pub(crate) fn f3_held(&self) -> bool {
+        self.f3_down
+    }
+
+    /// 执行一个 F3 组合；用过组合后松开 F3 不再开关调试面板。
+    pub(crate) fn debug_combo(&mut self, combo: DebugCombo) {
+        use DebugCombo as D;
+        // 联机进别人的服时时间停不住；本机宿主跟着停。
+        let can_hold = self.net.is_none() || self.time_hold.hosted;
+        match combo {
+            D::ChunkBorders => self.show_chunks = !self.show_chunks,
+            D::Hitbox => self.show_hitbox = !self.show_hitbox,
+            D::Centers => self.show_centers = !self.show_centers,
+            D::GpuExport => self.gpu_export.request(),
+            D::GlobalLight => crate::global_light::flip(),
+            D::Pin => self.pin.toggle(),
+            D::PeekNext => self.peek.step(1),
+            D::PeekPrev => self.peek.step(-1),
+            D::GenLock => self.gen_test.next_lock(),
+            D::GenFlip => self.gen_test.flip(),
+            D::Upscale => self.upscale_next = true,
+            D::Overdraw => self.peek.overdraw(),
+            D::TimeHold if can_hold => self.time_hold.toggle(),
+            D::TimeStep if can_hold => self.time_hold.step(),
+            D::TimeHold | D::TimeStep => return,
+            D::Brief => self.debug_brief = !self.debug_brief,
+            D::Sample => {
+                let (kind, text) = self.sampling.toggle();
+                self.say(kind, text);
+            }
+        }
+        self.f3_combo = true;
     }
 
     /// 松开一个键。F3 单独按一下在松开时开关调试面板，按着 F3 用过组合键则不开关；Tab 松开收起玩家列表，放大键松开缩回小地图。

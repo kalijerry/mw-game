@@ -145,13 +145,18 @@ impl Overlay {
             rect.width() / blocks,
         )
         .shaped(turn, o.round);
+        let frame = rect.expand(3.);
         if !self.mini.enlarged {
             stage.reserve(
                 "minimap",
                 mw_hudlayout::Layer::Hud,
-                super::stage::to_layout(rect.expand(3.)),
+                super::stage::to_layout(frame),
             );
         }
+        let skinned = !o.round
+            && info.skin.as_deref().is_some_and(|s| {
+                s.paint_element_for_look(p, frame, "minimap_frame", pal.look, 2.0)
+            });
         // 转着的方图四角要露出更远的列。
         let spare = o.rotate && !o.round;
         let pixels = if spare {
@@ -177,14 +182,16 @@ impl Overlay {
         }
         self.draw_map_layers(p, &view, pal);
         arrow(p, rect.center(), view.heading(info.yaw), 7.);
-        map_frame::frame(p, &view);
+        if !skinned {
+            map_frame::frame(p, &view);
+        }
         map_frame::compass(p, &view, pal);
         self.drag_minimap(ctx, rect);
         if self.mini.enlarged {
             return 12.;
         }
         let below = Pos2::new(rect.center().x, rect.bottom() + 8.);
-        let bottom = self.draw_map_info(p, pal, info, below) + 4.;
+        let bottom = self.draw_map_info(p, stage, pal, info, below) + 4.;
         let up_right = rect.center().x > screen.center().x && rect.top() < screen.center().y;
         if up_right {
             bottom

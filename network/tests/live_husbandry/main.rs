@@ -181,7 +181,11 @@ async fn hunting_a_wild_animal_gives_raw_meat_and_removes_it() -> Result<()> {
         false,
     )
     .await?;
-    let attack = mw_network::authority::AuthorityCommand::Attack { actor_id: ids[0] };
+    let attack = mw_network::authority::AuthorityCommand::Attack {
+        actor_id: ids[0],
+        seen: None,
+        at_ms: 0,
+    };
     r.cmd(attack.clone()).await?;
     let (_, alive, count) = r.saved()?;
     assert_eq!((alive, count("raw_meat")), (0, 2));

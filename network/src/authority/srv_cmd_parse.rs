@@ -182,15 +182,47 @@ pub(super) fn parse_dock(args: &[&str]) -> Result<ServerCommand> {
 
 /// `/waypoint` 能用的子命令；其余在这里就拒绝，不进路标域。
 const WAYPOINT_OPS: &[&str] = &[
-    "add", "at", "remove", "list", "shared", "beam", "team", "enable", "color", "icon", "select",
+    "add",
+    "at",
+    "remove",
+    "list",
+    "shared",
+    "beam",
+    "team",
+    "enable",
+    "global",
+    "color",
+    "icon",
+    "select",
+    "enable_name",
+    "global_name",
+    "color_name",
+    "rename_name",
+    "death_history",
 ];
 
 pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {
+    let (dim_prefixed, op) = match args {
+        [dim, op, ..] if dim.starts_with('@') => {
+            let raw = &dim[1..];
+            ensure!(
+                !raw.is_empty()
+                    && raw.len() <= 48
+                    && raw.bytes().all(|b| b.is_ascii_lowercase()
+                        || b.is_ascii_digit()
+                        || matches!(b, b'_' | b':' | b'-')),
+                "invalid waypoint dimension"
+            );
+            (true, Some(*op))
+        }
+        [op, ..] => (false, Some(*op)),
+        [] => (false, None),
+    };
     ensure!(
-        args.first().is_some_and(|op| WAYPOINT_OPS.contains(op)),
-        "usage: /waypoint <add name|remove name|list|shared|beam|team|enable|color|icon|select ...>"
+        op.is_some_and(|op| WAYPOINT_OPS.contains(&op) && !(dim_prefixed && op == "add")),
+        "usage: /waypoint [@dim] <add name|remove name|list|shared|beam|team|enable|color|icon|select ...>"
     );
     let line = args.join(" ");
-    ensure!(line.len() <= 128, "waypoint command too long");
+    ensure!(line.len() <= 200, "waypoint command too long");
     Ok(ServerCommand::Waypoint(line))
 }

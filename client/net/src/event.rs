@@ -126,6 +126,8 @@ pub enum SessionEvent {
         own: PlayerPose,
         /// 服务端改了本机位置时该怎么走，未发生纠正时为空。
         correction: Option<crate::Correction>,
+        /// 这次纠正是走路被拦下时，服务端给的规则和数值。
+        why: Option<mw_network::authority::Pull>,
         /// 仅含其他玩家，按稳定编号升序排列。
         players: Vec<VisiblePlayer>,
         /// 收包时刻，用于拒绝已过期的队列内容。
@@ -135,6 +137,8 @@ pub enum SessionEvent {
     Held(mw_network::authority::HeldList),
     /// 看得见的其他玩家身上穿着什么盔甲：完整名单，变化时才有。
     Armor(mw_network::authority::ArmorList),
+    /// 看得见的其他玩家正在挖掘的方块与裂纹阶段：完整名单，变化时才有。
+    Dig(mw_network::authority::DigList),
     /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
     /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
     DimensionChanged {

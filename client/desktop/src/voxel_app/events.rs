@@ -61,7 +61,19 @@ impl Play {
     }
 
     pub(crate) fn mouse_wheel(&mut self, delta: winit::event::MouseScrollDelta) {
+        if self.overlay.wp_ui.is_open() {
+            return;
+        }
         if self.overlay.map.open {
+            // 指着菜单或工具条时滚轮归它们；缩放会让标记挪开，顺手关菜单。
+            let size = self.window.inner_size().into();
+            if self
+                .overlay
+                .map_ui_at(self.cursor, size, self.window.scale_factor())
+            {
+                return;
+            }
+            self.overlay.close_map_menu();
             let y = command::wheel_up(delta);
             self.overlay.map.zoom(y.signum() as i32);
         } else if self.command.active() {

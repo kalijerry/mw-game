@@ -101,6 +101,8 @@ pub struct Io {
     pub got: BTreeMap<Res, u64>,
     /// 出料口外面堵着。
     pub blocked: bool,
+    /// 每个出料口收到的件数。
+    pub by_port: BTreeMap<BlockPos, u64>,
 }
 
 impl HallIo for Io {
@@ -112,11 +114,12 @@ impl HallIo for Io {
     fn takes(&mut self, _port: BlockPos, _res: Res) -> bool {
         true
     }
-    fn push(&mut self, _port: BlockPos, res: Res, n: u64) -> u64 {
+    fn push(&mut self, port: BlockPos, res: Res, n: u64) -> u64 {
         if self.blocked {
             return 0;
         }
         *self.got.entry(res).or_default() += n;
+        *self.by_port.entry(port).or_default() += n;
         n
     }
 }

@@ -1,5 +1,6 @@
 //! 动作登记表加玩家的改键。
 
+use crate::scenes::Rules;
 use crate::Scene;
 use std::collections::BTreeMap;
 
@@ -37,6 +38,7 @@ pub struct Keymap {
     entries: Vec<Entry>,
     /// 玩家改过的键；空串表示玩家主动解绑。没登记的 id 原样保留，扩展装回来还在。
     overrides: BTreeMap<String, String>,
+    pub(crate) rules: Rules,
 }
 
 impl Keymap {
@@ -86,6 +88,9 @@ impl Keymap {
     /// 扩展的建议键是否没人用：自带动作的默认键、玩家改过的键、更早登记的扩展都优先。
     fn suggestion_free(&self, me: &Entry) -> bool {
         let want = me.def.suggested.as_str();
+        if Self::is_fixed(want) {
+            return false;
+        }
         let mut earlier = true;
         for other in &self.entries {
             if other.def.id == me.def.id {
@@ -110,8 +115,13 @@ impl Keymap {
     }
 
     /// 把键绑给动作。允许撞键，撞了由 [`Self::conflicts`] 报出来。
-    pub fn bind(&mut self, id: &str, chord: &str) {
+    /// 写死的键（[`Self::is_fixed`]）绑不上：这时什么也不改，返回 `false`。
+    pub fn bind(&mut self, id: &str, chord: &str) -> bool {
+        if Self::is_fixed(chord) {
+            return false;
+        }
         self.overrides.insert(id.to_string(), chord.to_string());
+        true
     }
 
     /// 解绑。
@@ -139,20 +149,52 @@ impl Keymap {
         self.overrides = overrides;
     }
 
-    /// 按场景优先级找动作：`scenes` 靠前的层先认，同层先登记的先认。
+    /// 写死、谁也改绑不了的键：只有 Esc，绑走了就回不到菜单。
+    pub fn is_fixed(chord: &str) -> bool {
+        chord == "Escape"
+    }
+
+    /// 按场景优先级找动作：玩家改过键的先认；其次 `scenes` 靠前的层，同层先登记的先认。
     pub fn lookup(&self, chord: &str, scenes: &[Scene]) -> Option<&ActionDef> {
-        for scene in scenes {
-            let hit = self
-                .actions()
-                .find(|a| a.scene == *scene && !chord.is_empty() && self.binding(&a.id) == chord);
-            if hit.is_some() {
-                return hit;
+        let layers = scenes
+            .iter()
+            .flat_map(|s| self.actions().filter(move |a| a.scene == *s));
+        self.pick(chord, layers)
+    }
+
+    /// 从按优先级排好的动作里挑绑着 `chord` 的：玩家自己绑的压过别人的默认键。
+    pub(crate) fn pick<'a>(
+        &'a self,
+        chord: &str,
+        ordered: impl Iterator<Item = &'a ActionDef>,
+    ) -> Option<&'a ActionDef> {
+        let mut default = None;
+        for a in ordered.filter(|a| !chord.is_empty() && self.binding(&a.id) == chord) {
+            if self.overrides.contains_key(&a.id) {
+                return Some(a);
             }
+            default = default.or(Some(a));
         }
-        None
+        default
+    }
+
+    /// 这个动作用的是默认键，而玩家把同一个键绑给了会撞上它的动作：它应当让开。
+    /// 只是被放行到别的场景的动作，不在自己原本的场景里让开。
+    pub fn yields(&self, id: &str) -> bool {
+        let Some(me) = self.action(id) else {
+            return false;
+        };
+        !self.overrides.contains_key(id)
+            && self
+                .conflicts(id)
+                .iter()
+                .any(|a| a.scene.clashes(&me.scene) && self.overrides.contains_key(&a.id))
     }
 
     /// 与这个动作抢同一个键的其他动作。
+    ///
+    /// 场景层的默认键盖住全局默认键是设计内的覆盖，不算；有一方是玩家绑的才报。
+    /// 放行进本场景的动作（例如开车时仍能切视角）也算撞键，避免载具键悄悄盖掉它。
     pub fn conflicts(&self, id: &str) -> Vec<&ActionDef> {
         let Some(me) = self.action(id) else {
             return Vec::new();
@@ -160,7 +202,13 @@ impl Keymap {
         let key = self.binding(id);
         self.actions()
             .filter(|a| a.id != id && !key.is_empty() && self.binding(&a.id) == key)
-            .filter(|a| a.scene.clashes(&me.scene))
+            .filter(|a| {
+                a.scene == me.scene
+                    || self.is_shared_in(&a.id, &me.scene)
+                    || self.is_shared_in(&me.id, &a.scene)
+                    || (a.scene.clashes(&me.scene)
+                        && (self.overrides.contains_key(id) || self.overrides.contains_key(&a.id)))
+            })
             .collect()
     }
 }

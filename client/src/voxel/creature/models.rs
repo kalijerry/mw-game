@@ -227,6 +227,7 @@ pub(super) fn parts(species: Species) -> impl Iterator<Item = &'static Part> {
         Species::Fleece => (FLEECE, &[]),
         Species::Shocker => (SHOCKER, &[]),
         Species::Blinker => (BLINKER, &[]),
+        Species::Wild(_) => (&[], &[]),
     };
     base.iter().chain(extra)
 }

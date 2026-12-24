@@ -33,6 +33,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         vehicle_hud: None,
         in_lava: false,
         hurt_flash: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
@@ -45,6 +46,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     };
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(

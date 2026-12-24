@@ -36,8 +36,12 @@ impl AuthorityState {
             || self.crew_holds(p)
     }
 
-    fn last_active(&self, p: ChunkPos) -> u64 {
-        self.last_in_window.get(&p).copied().unwrap_or(0)
+    pub(super) fn last_active(&self, p: ChunkPos) -> u64 {
+        let stored = self.last_in_window.get(&p).copied().unwrap_or(0);
+        match self.residency.deferred_active_ms() {
+            Some(ts) if self.wildlife.is_loaded(p) => stored.max(ts),
+            _ => stored,
+        }
     }
 
     /// 给 `incoming` 腾地方该丢哪一块；没有能丢的返回 `None`。

@@ -1,3 +1,5 @@
+//! 联机消息格式与版本追踪。
+//!
 //! Bounded, canonical messages. Revision tracking is independent of local chunk edits.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
@@ -32,9 +34,13 @@ pub use items::*;
 pub use path::*;
 pub use presence::*;
 mod armor;
+mod dig;
 mod held;
 pub use armor::{ArmorList, ARMOR_EXT_TAG, ARMOR_SLOT_COUNT};
+pub use dig::{DigList, DigMark, DIG_EXT_TAG, MAX_DIG_STAGE};
 pub use held::HeldList;
+mod pull;
+pub use pull::{Pull, PullRule};
 pub use receiver::*;
 pub use spectacle::*;
 pub use table::*;

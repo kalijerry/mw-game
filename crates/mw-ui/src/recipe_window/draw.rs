@@ -4,6 +4,7 @@ use mw_items::{BookmarkStore, ItemRegistry};
 
 use super::actions::{draw_card_actions, draw_plus};
 use super::header::{nav_buttons, step_row, tabs};
+use super::layout::TAB;
 use super::layout::{layout, CardPlace};
 use super::names::{fluid_color, station_name};
 use super::{Card, Cell, Page};
@@ -20,15 +21,17 @@ use crate::tokens::{Radius, FONT_MICRO};
 use crate::widgets::{button_state, ButtonState};
 
 fn window_surface(out: &mut DrawList, r: Rect) {
-    if out.look == Look::Classic {
-        raised(out, r, RAISED);
-    } else {
-        let tokens = out.look.tokens();
-        let rad = Radius::R3.corners();
-        out.fill_rounded(r, rad, tokens.surface_base);
-        out.highlight_edge(r, rad, tokens.border_highlight);
-        out.frame_rounded(r, rad, tokens.border_default, 1.0);
-    }
+    out.skin("panel_workbench", r, |out| {
+        if out.look == Look::Classic {
+            raised(out, r, RAISED);
+        } else {
+            let tokens = out.look.tokens();
+            let rad = Radius::R3.corners();
+            out.fill_rounded(r, rad, tokens.surface_base);
+            out.highlight_edge(r, rad, tokens.border_highlight);
+            out.frame_rounded(r, rad, tokens.border_default, 1.0);
+        }
+    });
 }
 
 fn cell(out: &mut DrawList, reg: &ItemRegistry, r: Rect, c: &Cell, hover: bool) {
@@ -54,16 +57,19 @@ fn recipe_card(
     let tokens = out.look.tokens();
     draw_recipe_surface(out, place.rect);
     let a = place.arrow;
-    out.icon(
-        Rect::new(
-            a.x + (a.w - 16.0) * 0.5,
-            a.y + (a.h - 16.0) * 0.5,
-            16.0,
-            16.0,
-        ),
-        IconKind::ArrowRight,
-        tokens.text_secondary,
-    );
+    // 没有需要物品的来历（世界里生成、箱子）不画箭头。
+    if !(card.note.is_some() && card.inputs.is_empty()) {
+        out.icon(
+            Rect::new(
+                a.x + (a.w - 16.0) * 0.5,
+                a.y + (a.h - 16.0) * 0.5,
+                16.0,
+                16.0,
+            ),
+            IconKind::ArrowRight,
+            tokens.text_secondary,
+        );
+    }
     for (r, c) in &place.cells {
         cell(out, reg, *r, c, r.contains(pointer.0, pointer.1));
     }
@@ -92,6 +98,18 @@ fn recipe_card(
             draw_avail_pill(out, place.arrow.right() + 18.0, place.arrow.y - 18.0, ok);
         }
     }
+    if let Some(note) = &card.note {
+        out.styled_text(
+            place.rect.x + 8.0,
+            place.rect.bottom() - 20.0,
+            note.clone(),
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some(place.rect.w - 16.0),
+            tokens.text_secondary,
+            Align::Left,
+        );
+    }
     if let Some((time_ms, energy)) = card.process {
         draw_process_footer(
             out,
@@ -118,6 +136,11 @@ pub(crate) fn draw(
     pointer: (f32, f32),
 ) {
     let l = layout(area, page);
+    // 页签行整行铺底：不铺的话背后窗口的标题会从页签边上露出半截。
+    window_surface(
+        out,
+        Rect::new(l.body.x, l.body.y - TAB, l.body.w, TAB + 4.0),
+    );
     tabs(out, reg, &l, page, pointer);
     window_surface(out, l.body);
     nav_buttons(out, &l, can_forward, pointer);
@@ -126,7 +149,11 @@ pub(crate) fn draw(
         out.text(
             at.x + at.w / 2.0,
             at.y + at.h / 2.0,
-            crate::i18n::tr("ui.recipe.none"),
+            crate::i18n::tr(if page.no_source {
+                "ui.recipe.no_source"
+            } else {
+                "ui.recipe.none"
+            }),
             TEXT_SIZE,
             TEXT,
             Align::Center,

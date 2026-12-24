@@ -4,7 +4,7 @@ Trees reuse the bark, sawn end and leaf patterns of `pack_terrain` with their ow
 colors. Fruit trees carry their fruit in the foliage. Tiles are 16-native."""
 import pack_masonry as m
 from pack_fine_terrain import set_nuggets
-from pack_palette import RAMPS, TILE, h, mixed, pick, ramp
+from pack_palette import RAMPS, TILE, centered, h, mixed, pick, ramp, vnoise
 from pack_patterns import pattern_kit
 
 # name: (leaf ramp, fruit colors, bark ramp)
@@ -33,76 +33,162 @@ DYES = {
 PEAT = ramp("#17120f", "#241b16", "#33271e", "#443428", "#5a4636")
 HUMUS = ramp("#1f1712", "#30231a", "#443222", "#5a442e", "#765c40")
 STRAW = ramp("#8a6a24", "#b08c32", "#d0ae48", "#e6ca66", "#f6e494")
+TWINE = ramp("#6e1a1a", "#9c2824", "#c83c30", "#e65e48")
 # name: (vein ramp, seed)
-ORES = {"bauxite": (RAMPS["copper"], 721), "chromium": (RAMPS["zinc"], 723), "clay": (ramp("#6a5a64", "#8a7884", "#a896a2", "#c4b4be", "#ded2d8"), 725),
-        "tungsten": (RAMPS["lead"], 729),
-        "uranium": (ramp("#2a5a1c", "#418a24", "#62b832", "#92e052", "#ccff94"), 727)}
-OUTCROPS = {"titanium": (RAMPS["tin"], 731), "tungsten": (RAMPS["lead"], 733), "iridium": (RAMPS["quartz"], 735),
-            "reef_crystal": (RAMPS["frost"], 737), "reef_slag": (RAMPS["amber"], 739)}
+ORES = {
+    "bauxite": (RAMPS["copper"], 721),
+    "chromium": (RAMPS["zinc"], 723),
+    "clay": (ramp("#6a5a64", "#8a7884", "#a896a2", "#c4b4be", "#ded2d8"), 725),
+    "tungsten": (RAMPS["lead"], 729),
+    "uranium": (ramp("#2a5a1c", "#418a24", "#62b832", "#92e052", "#ccff94"), 727),
+}
+OUTCROPS = {
+    "titanium": (RAMPS["tin"], 731),
+    "tungsten": (RAMPS["lead"], 733),
+    "iridium": (RAMPS["quartz"], 735),
+    "reef_crystal": (RAMPS["frost"], 737),
+    "reef_slag": (RAMPS["amber"], 739),
+}
+CLUSTERS = (
+    ((0, 0, 4), (1, 0, 3), (-1, 1, 2), (0, 1, 2), (1, 1, 1), (0, 2, 0)),
+    ((0, 0, 4), (1, 1, 3), (2, 1, 2), (0, 1, 2), (1, 2, 1)),
+    ((0, 0, 4), (1, 0, 2), (0, 1, 3), (-1, 1, 1), (1, 1, 1)),
+    ((0, 0, 4), (1, -1, 3), (0, 1, 2), (1, 0, 2), (2, 0, 1)),
+    ((0, 0, 3), (1, 0, 4), (2, 1, 2), (0, 1, 1), (1, 1, 2)),
+)
 
 
 def shades(color):
     """A five step ramp around one color: shadows turn cool, highlights warm."""
     base = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
-    return [m.mix(base, m.DARK, 0.5), m.mix(base, m.DARK, 0.25), base + (255,), m.mix(base, m.LIGHT, 0.22), m.mix(base, m.LIGHT, 0.45)]
+    return [m.mix(base, m.DARK, 0.5), m.mix(base, m.DARK, 0.25), base + (255,),
+            m.mix(base, m.LIGHT, 0.22), m.mix(base, m.LIGHT, 0.45)]
 
 
 def _berry(img, x, y, dark, light, k):
     """A round fruit with a glint, two design pixels wide."""
+    mid = mixed(dark, light, 0.4)
     for b in range(2 * k):
         for a in range(2 * k):
             dx, dy = (a + 0.5) / k - 1, (b + 0.5) / k - 1
             if dx * dx + dy * dy < 1.05:
-                img.putpixel((x * k + a, y * k + b), light if dx + dy < -0.4 else mixed(dark, light, 0.35) if dx + dy < 0.4 else dark)
+                img.putpixel(((x * k + a) % img.width, (y * k + b) % img.height),
+                             light if dx + dy < -0.4 else mid if dx + dy < 0.4 else dark)
 
 
 def _fruited(leaves, colors, seed, k=1):
-    if colors:
-        dark, light = ramp(*colors)
-        for i in range(5):
-            x, y = int(h(i, 0, seed) * 14), int(h(i, 1, seed) * 14)
-            if k > 1:
-                _berry(leaves, x, y, dark, light, k)
-                continue
-            for dx, dy, c in ((0, 0, light), (1, 0, dark), (0, 1, dark), (1, 1, dark)):
-                leaves.putpixel((x + dx, y + dy), c)
+    if not colors:
+        return leaves
+    dark, light = ramp(*colors)
+    mid = mixed(dark, light, 0.4)
+    spots = ((2, 2), (10, 3), (6, 7), (12, 10), (3, 12))
+    for i, (bx, by) in enumerate(spots):
+        x = (bx + int(h(i, 0, seed) * 3) - 1) % 14
+        y = (by + int(h(i, 1, seed) * 3) - 1) % 14
+        if k > 1:
+            _berry(leaves, x, y, dark, light, k)
+            continue
+        if leaves.getpixel((x, y))[3] == 0 and leaves.getpixel((x + 1, y + 1))[3] == 0:
+            x, y = bx, by
+        for dx, dy, c in ((0, 0, light), (1, 0, mid), (0, 1, mid), (1, 1, dark)):
+            leaves.putpixel((x + dx, y + dy), c)
     return leaves
 
 
+def _vein_spots(seed, count):
+    cols = 3
+    rows = 2 if count <= 6 else 3
+    spots = []
+    for i in range(count):
+        gx, gy = i % cols, (i // cols) % rows
+        sx = (gx * (TILE / cols) + 1.4 + h(i, 0, seed) * 2.6) % TILE
+        sy = (gy * (TILE / rows) + 1.4 + h(i, 1, seed) * 2.8) % TILE
+        spots.append((sx, sy, h(i, 2, seed)))
+    return spots
+
+
 def nuggets(base, colors, seed, count=6, k=1):
-    """Clusters of three to four pixels set into `base`, lit from the top left; `k` pixels per design pixel."""
+    """Organic mineral clusters set into `base`, lit from the top left; non-ore pixels stay identical."""
+    spots = _vein_spots(seed, count)
     if k > 1:
-        spots = [(int((i % 3 + h(i, 0, seed) * 0.7) * 5.3) + 1.2, int((i // 3 + h(i, 1, seed) * 0.7) * 8) + 1.2, h(i, 2, seed)) for i in range(count)]
         return set_nuggets(base, colors, spots)
     img = base.copy()
-    for i in range(count):
-        x, y = int((i % 3 + h(i, 0, seed) * 0.7) * 5.3), int((i // 3 + h(i, 1, seed) * 0.7) * 8)
-        for dx, dy, shade in ((0, 0, 4), (1, 0, 3), (0, 1, 2), (1, 1, 1), (2, 1, 2), (1, 2, 0)):
-            if shade != 2 or h(i, dx, seed + 1) > 0.3:
-                img.putpixel(((x + dx) % TILE, (y + dy) % TILE), colors[shade])
+    occupied = set()
+    for i, (sx, sy, _) in enumerate(spots):
+        cx, cy = int(sx), int(sy)
+        shape = CLUSTERS[(i + int(h(i, 3, seed) * len(CLUSTERS))) % len(CLUSTERS)]
+        for dx, dy, shade in shape:
+            px, py = (cx + dx) % TILE, (cy + dy) % TILE
+            if (px, py) not in occupied:
+                sx_sh, sy_sh = px, (py + 1) % TILE
+                if (sx_sh, sy_sh) not in occupied:
+                    img.putpixel((sx_sh, sy_sh), RAMPS["slate"][0])
+            img.putpixel((px, py), colors[shade])
+            occupied.add((px, py))
     return img
 
 
 def _wool(r, seed):
-    """Pressed pigment: a soft woven surface."""
-    return m.tile(lambda x, y: pick(r, m.grain(x, y, seed, 0.52 + (0.1 if (x + y) % 4 < 2 else -0.06), 0.2, 0.16)))
+    """Soft classic woven wool/cloth with subtle interlocking fiber clusters."""
+    def color(x, y):
+        bx, by = x % 4, y % 4
+        vert = ((x // 4) + (y // 4)) % 2 == 0
+        if vert:
+            tone = 0.62 if bx == 1 else 0.54 if bx == 2 else 0.42 if bx == 3 else 0.48
+            if by == 3:
+                tone -= 0.08
+        else:
+            tone = 0.62 if by == 1 else 0.54 if by == 2 else 0.42 if by == 3 else 0.48
+            if bx == 3:
+                tone -= 0.08
+        return pick(r, tone + centered(vnoise(x, y, seed, 2), 0.16) + centered(h(x, y, seed + 1), 0.12))
+    return m.tile(color)
 
 
 def _farmland(r, seed):
-    """Ploughed rows seen from above."""
-    row = (0.25, 0.5, 0.72, 0.5)
-    return m.tile(lambda x, y: pick(r, row[y % 4] + (m.grain(x, y, seed, 0, 0.2, 0.25))))
+    """Crisp ploughed furrow rows seen from above with organic clod variation."""
+    row = (0.16, 0.44, 0.74, 0.52)
+
+    def color(x, y):
+        wobble = 1 if h(x // 4, y // 4, seed + 2) > 0.78 else 0
+        clod = centered(vnoise(x, y, seed, 2), 0.28) + centered(h(x, y, seed + 1), 0.14)
+        return pick(r, row[(y + wobble) % 4] + clod)
+    return m.tile(color)
 
 
 def _hay():
-    side = m.tile(lambda x, y: RAMPS["crystal"][1 + (x % 3 == 0)] if y in (4, 11)
-                  else pick(STRAW, 0.5 + (h(x, y // 5, 741) - 0.5) * 0.7 + (h(x, y, 742) - 0.5) * 0.2))
-    return side, m.tile(lambda x, y: pick(STRAW, 0.3 + (int(max(abs(x - 7.5), abs(y - 7.5))) % 3) * 0.22 + h(x, y, 743) * 0.15))
+    """Golden bundled hay bale tied with crisp braided crimson binding twine."""
+    def side(x, y):
+        if y in (4, 11):
+            return TWINE[3] if (x + (y // 4)) % 3 == 0 else TWINE[1] if x % 3 == 1 else TWINE[2]
+        if y in (5, 12):
+            return pick(STRAW, 0.20 + centered(h(x, y, 740), 0.16))
+        stalk = 0.54 + (0.20 if x % 3 == 0 else -0.14 if x % 3 == 2 else 0.0)
+        seg = centered(h(x, y // 4, 741), 0.36) + centered(h(x, y, 742), 0.14)
+        return pick(STRAW, stalk + seg)
+
+    def top(x, y):
+        dx, dy = abs(x - 7.5), abs(y - 7.5)
+        d = int(max(dx, dy))
+        if d <= 1:
+            return pick(STRAW, 0.20 + centered(h(x, y, 743), 0.14))
+        ring = 0.74 if d % 2 == 0 else 0.44
+        swirl = 0.12 if (x + y) % 3 == 0 else -0.08 if (x - y) % 4 == 0 else 0.0
+        return pick(STRAW, ring + swirl + centered(h(x, y, 744), 0.14))
+    return m.tile(side), m.tile(top)
+
+
+def _soil_clod(colors, seed, bias=0.46):
+    def color(x, y):
+        clod = vnoise(x, y, seed, 4) * 0.5 + vnoise(x, y, seed + 1, 2) * 0.5
+        v = bias + centered(clod, 0.48) + centered(h(x, y, seed + 2), 0.16)
+        return pick(colors, v)
+    return m.tile(color)
 
 
 def _stripes():
-    return m.tile(lambda x, y: m.rim(pick(RAMPS["gold"] if (x + y) % 8 < 4 else RAMPS["coal"], 0.55 + (h(x, y, 745) - 0.5) * 0.2),
-                                     x, y, 0, 0, 16, 16))
+    return m.tile(lambda x, y: m.rim(pick(RAMPS["gold"] if (x + y) % 8 < 4 else RAMPS["coal"],
+                                           0.58 + centered(h(x, y, 745), 0.16)), x, y, 0, 0, 16, 16))
 
 
 def grove_tiles(size=TILE):
@@ -117,8 +203,8 @@ def grove_tiles(size=TILE):
     for prefix, table in (("ore_", ORES), ("outcrop_", OUTCROPS)):
         for name, (colors, seed) in table.items():
             t[prefix + name] = nuggets(kit.stone(), colors, seed, 6 if prefix == "ore_" else 9, k)
-    t["soil_bog"] = m.tile(lambda x, y: pick(PEAT, m.grain(x, y, 751, 0.45, 0.6, 0.3)))
-    t["soil_humus"] = m.tile(lambda x, y: pick(HUMUS, m.grain(x, y, 753, 0.5, 0.6, 0.35)))
+    t["soil_bog"] = _soil_clod(PEAT, 751, 0.44)
+    t["soil_humus"] = _soil_clod(HUMUS, 753, 0.48)
     t["farmland_top"], t["farmland_rich_top"] = _farmland(RAMPS["soil"], 755), _farmland(HUMUS, 757)
     t["hay_bale_side"], t["hay_bale_top"] = _hay()
     t["stripe_floor"] = _stripes()

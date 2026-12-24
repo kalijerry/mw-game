@@ -1,13 +1,23 @@
 //! 选装玩法包在服务端的统一装配：物品目录、方块表补登记、生物种类与各包宿主。
 //! 每个包一行，调用方（`state`）不关心有哪些包、哪些特性开着。
 
+pub(super) mod actor_hooks;
+pub(super) mod content;
+pub(super) mod hooks;
+mod view;
+
 use super::block_table::BlockTable;
 use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
+use mw_packs::server::ServerPacks;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
+mod add_drops_ops;
+#[cfg(test)]
+pub(super) use add_drops_ops::add_drops;
+pub(super) use add_drops_ops::add_drops_with_field;
 
 /// 玩家背包用的物品表与合成配方表：显式给定物品表时没有配方（合成一律拒绝，配方编号只对同一次构建的物品表有效）；
 /// 否则在基础沙盒之后按计划追加各包物品与配方，没有任何包就是纯底座。
@@ -15,11 +25,12 @@ pub(super) fn catalog(
     plan: &PackPlan,
     given: Option<Arc<ItemRegistry>>,
     order: &[String],
+    custom: &ServerPacks,
 ) -> Result<(Arc<ItemRegistry>, Arc<RecipeRegistry>)> {
     if let Some(items) = given {
         return Ok((items, Arc::default()));
     }
-    let (items, recipes) = build_ordered(plan, order)?;
+    let (items, recipes) = build_ordered(plan, order, custom)?;
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
@@ -31,15 +42,19 @@ pub(super) struct Tables {
 }
 
 impl Tables {
-    pub(super) fn build(plan: &PackPlan, order: &[String]) -> Result<Self> {
-        let (items, recipes) = catalog(plan, None, order)?;
+    pub(super) fn build(plan: &PackPlan, order: &[String], custom: &ServerPacks) -> Result<Self> {
+        let (items, recipes) = catalog(plan, None, order, custom)?;
         Ok(Self { items, recipes })
     }
 
     /// 编号与 `given` 一致的完整一套：`given` 里的物品保留原编号，其余接在后面。
-    pub(super) fn matching(plan: &PackPlan, given: &ItemRegistry) -> Result<Self> {
+    pub(super) fn matching(
+        plan: &PackPlan,
+        given: &ItemRegistry,
+        custom: &ServerPacks,
+    ) -> Result<Self> {
         let keys: Vec<String> = given.ids().map(|id| given.get(id).key.clone()).collect();
-        Self::build(plan, &keys)
+        Self::build(plan, &keys, custom)
     }
 }
 
@@ -52,7 +67,7 @@ fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<(), mw_items::DataErro
 /// 不带存档顺序的 [`build_ordered`]。
 #[cfg(test)]
 pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
-    build_ordered(plan, &[])
+    build_ordered(plan, &[], &ServerPacks::default())
 }
 
 /// 按计划建一份物品与配方表：基础沙盒、各包物品，再接各包的后置物品（工业分片），旧编号不变。
@@ -61,6 +76,7 @@ pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
 pub(super) fn build_ordered(
     plan: &PackPlan,
     order: &[String],
+    custom: &ServerPacks,
 ) -> Result<(ItemRegistry, RecipeRegistry)> {
     mw_packs::builtin()
         .build_catalog(
@@ -72,7 +88,8 @@ pub(super) fn build_ordered(
                 if plan.contains("machine") {
                     mw_voyage::blocks::append_items(catalog)?;
                 }
-                Ok(())
+                // 自定义包接在全部内置内容之后。
+                custom.append_items(catalog)
             },
         )
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
@@ -165,7 +182,7 @@ pub(super) fn open(
         super::block_table::warm_packs();
     }
     let economy = super::economy::open(plan, store, seed)?;
-    let waypoints = super::waypoints::open(plan, store)?;
+    let waypoints = super::waypoints::open(store)?;
     let claims = super::claims::open(plan, store)?;
     Ok((
         Hosts {
@@ -179,70 +196,5 @@ pub(super) fn open(
     ))
 }
 
-/// 统一用真实地形与附着空间解析器装配掉落物域；
-/// 无论是否安装玩法包，物理步长、重力场、碰撞面和摩擦算法完全一致。
 #[cfg(test)]
-pub(super) fn add_drops(
-    set: &mut mw_runtime::ModuleSet,
-    plan: Option<&PackPlan>,
-    names: &mw_world::NameTable,
-    legacy: Option<Vec<u8>>,
-) {
-    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
-        && names
-            .names()
-            .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
-    set.add(mw_mod_drops::HostDrops::new(fixed, legacy));
-}
-
-/// 同 [`add_drops`]，并接入实时真实地形场与附着空间解析器（禁止空世界回退到默认平面）。
-pub(super) fn add_drops_with_field(
-    set: &mut mw_runtime::ModuleSet,
-    plan: Option<&PackPlan>,
-    names: &mw_world::NameTable,
-    legacy: Option<Vec<u8>>,
-    field: Arc<dyn mw_mod_drops::Field + Send + Sync>,
-    resolver: Arc<dyn mw_mod_drops::SpaceResolver>,
-    sim_gate: mw_mod_drops::SimGate,
-) {
-    let fixed = plan.is_some_and(|p| p.contains("machine") && p.contains("logistics"))
-        && names
-            .names()
-            .iter()
-            .any(|n| n == mw_factory_host::VACUUM_BLOCK);
-    set.add(
-        mw_mod_drops::HostDrops::new(fixed, legacy)
-            .with_field(field)
-            .with_space_resolver(resolver)
-            .with_sim_gate(sim_gate),
-    );
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn tables_beside_a_given_list_keep_its_ids() {
-        let ordered = mw_packs::builtin().manifests().into_iter().collect();
-        let plan = PackPlan { ordered };
-        // 和装配计划自己的顺序不同、只有一部分物品的表。
-        let sandbox = |order: &[String]| {
-            let mut some = Catalog::default();
-            mw_sandbox::append_items(&mut some).unwrap();
-            some.build_ordered(order).unwrap().0
-        };
-        let items = sandbox(&[]);
-        let keys = items.ids().map(|id| items.get(id).key.clone());
-        let mut order: Vec<String> = keys.collect();
-        order.reverse();
-        let given = sandbox(&order);
-
-        let tables = Tables::matching(&plan, &given).unwrap();
-        for id in given.ids() {
-            assert_eq!(tables.items.get(id).key, given.get(id).key);
-        }
-        assert!(tables.items.ids().count() > given.ids().count());
-    }
-}
+mod tests;

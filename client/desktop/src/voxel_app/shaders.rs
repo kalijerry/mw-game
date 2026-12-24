@@ -3,12 +3,14 @@
 //! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档并提示；
 //! 若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
+mod start;
 mod status;
+
+pub(super) use start::Starting;
 
 use super::Play;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Quality, Renderer, UpscaleMethod};
-use mw_play::VoxelGame;
 use mw_ui::settings::{self, Settings, ShaderTier};
 
 /// 设置里最近一次应用过的光影选择。`--low` 这类参数只管开局，不改设置，
@@ -102,58 +104,6 @@ pub(super) fn method(settings: &Settings) -> UpscaleMethod {
 }
 
 impl Shaders {
-    /// 打开体素渲染器。想用的档位不可用时渲染器自己会用最低档。
-    pub(super) fn start(
-        gpu: &mut Renderer,
-        game: &VoxelGame,
-        forced: Tier,
-        setting: ShaderTier,
-    ) -> Result<Self, String> {
-        let mut want = if forced == Tier::Baseline {
-            tier(setting)
-        } else {
-            forced
-        };
-        let asked = want;
-        // 先看显存再建，建到一半才发现不够就来不及退了。
-        let room = match want {
-            tier if tier.layered() => gpu.room_for_layered(tier),
-            _ => Ok(()),
-        };
-        if let Err(e) = room {
-            report(&e);
-            want = Tier::Baseline;
-        }
-        for line in view::enable(gpu, &game.tile_blocks(), &game.tile_names(), want)? {
-            eprintln!("{line}");
-        }
-        if let Some(e) = gpu.voxels().and_then(|(v, _)| v.fallback()) {
-            report(e);
-        }
-        crate::top_effects::reset(gpu);
-        #[cfg(feature = "lab")]
-        crate::lab::apply(gpu, game);
-        let mut got = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
-        // 渲染器自己只会退到最低档，这里从想用的下一档开始再试。
-        if got != want {
-            let next = steps(named(want)).get(1).copied();
-            if let Some(next) = next {
-                got = tier(settle(gpu, next, Renderer::room_for_layered));
-            }
-        }
-        let settled = (got != asked).then(|| named(got));
-        Ok(Self {
-            setting,
-            forced: forced != Tier::Baseline,
-            settled,
-            roomy: held(gpu),
-            auto: Default::default(),
-            warned: false,
-            refusal_shown: None,
-            unavailable: false,
-        })
-    }
-
     /// 同步设置里的光影档位。返回 `(回退后的档位, 是否应写回 settings.json)`。
     fn sync_tier(
         &mut self,

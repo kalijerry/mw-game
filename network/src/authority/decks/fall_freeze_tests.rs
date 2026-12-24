@@ -5,7 +5,7 @@ use crate::authority::{hash_ticket, Aboard};
 use mw_coord::Coord;
 use mw_ring::RingShape;
 use mw_session::PlayerId;
-use mw_world::{BlockPos, ChunkPos};
+use mw_world::{BlockPos, ChunkPos, AIR};
 use std::collections::BTreeSet;
 
 #[test]
@@ -221,4 +221,34 @@ fn missing_non_origin_host_evacuates_using_last_placed_with_world_pos_and_veloci
         speed > 1.0,
         "缺失非原点宿主撤出应保留旋转大环真实切向速度，实得 {speed:.3}"
     );
+}
+
+#[test]
+fn spinning_up_a_resting_ring_wakes_sand_and_flings_it_to_the_deck() {
+    let mut st = build_host();
+    let blocks = st.deck_blocks().unwrap();
+    let ring = add_vacuum_ring(&mut st, [0.0, 200.0, 0.0], 0.0);
+    let start = BlockPos::new(20, 5, 10);
+    st.decks.set_on_ring(ring, start, SAND, &*blocks).unwrap();
+    step_ticks(&mut st, 25);
+    assert_eq!(st.decks.spaces.get(ring).unwrap().get(start), SAND);
+    assert_eq!(st.decks.fall.body_count(), 0);
+
+    st.decks.rings.get_mut(&ring).unwrap().drive = mw_motion::Drive::steady(0, 0.0, 1.0 / 20.0);
+    let mut max_down_speed = 0.0f64;
+    for _ in 0..80 {
+        step_ticks(&mut st, 1);
+        if let Some(body) = st.decks.fall.bodies().next() {
+            max_down_speed = max_down_speed.max(-body.vel[1]);
+        } else if max_down_speed > 0.0 {
+            break;
+        }
+    }
+    assert!(
+        max_down_speed > 0.5,
+        "离心加速度下沙块应明显加速向内甲板，实得 {max_down_speed:.3}"
+    );
+    assert_eq!(st.decks.fall.body_count(), 0);
+    assert_eq!(st.decks.spaces.get(ring).unwrap().get(start), AIR);
+    assert!(find_sand_u(&st, ring, 10).is_some(), "应落定到内甲板");
 }

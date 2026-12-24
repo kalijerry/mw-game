@@ -1,3 +1,5 @@
+//! 棋盘式反应堆的发电规则。
+//!
 //! Deterministic board-game power rules. No grid, clock or world I/O.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

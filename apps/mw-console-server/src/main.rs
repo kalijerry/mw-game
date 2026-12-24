@@ -1,3 +1,5 @@
+//! 独立运行的网页控制台网关程序。
+//!
 //! Standalone gateway: `mw-console-server --account 1 --views web/mock/views.json`.
 use mw_console_gateway::{
     serve_with, CameraHub, DemoCamera, DemoMap, FileSource, Gateway, MapService, ServeConfig,

@@ -4,7 +4,9 @@
 //! 联机玩家没有入口。落地走宿主成批写入、容器差量和逐拍推进这几条生产路径，
 //! 只跳过距离、权限和背包消耗。
 
+mod craft;
 mod ring;
+mod states;
 
 use super::service::AuthorityService;
 use super::state::{refresh_publications, AuthorityState, SimRequest};
@@ -23,6 +25,9 @@ mod plumbing;
 mod vault;
 
 pub use mw_factory_host::FactoryState;
+
+/// 一批最多落地的方块数。
+const LAND_BATCH: usize = 100_000;
 
 pub(super) type Job = Box<dyn FnOnce(&mut AuthorityState) + Send>;
 
@@ -82,7 +87,10 @@ impl Scene<'_> {
             }
         }
         self.st.chests.commit(gone, self.st.world.now_ms());
-        ensure!(self.st.land_bulk(&group(&sets))?, "布景写入被世界拒收");
+        // 整座厂区一次写进日志会超过单条记录上限，分批落。
+        for batch in sets.chunks(LAND_BATCH) {
+            ensure!(self.st.land_bulk(&group(batch))?, "布景写入被世界拒收");
+        }
         let mut boxes = ContainersStage::default();
         self.st
             .chests
@@ -141,6 +149,15 @@ impl Scene<'_> {
         Ok(())
     }
 
+    /// 以房主的名义点着 `pos` 处的炸药，`fuse_ms` 毫秒后起爆。
+    pub fn ignite(&mut self, pos: [Coord; 3], fuse_ms: u64) -> Result<()> {
+        self.land()?;
+        let (player, _) = self.st.grants.host().context("没有房主")?;
+        let lit = self.st.ignite_charges(player, &[pos], fuse_ms)?;
+        ensure!(lit > 0, "{pos:?} 不是能点着的炸药");
+        Ok(())
+    }
+
     /// 按下 `pos` 处页面上键为 `key` 的按钮。
     pub fn press(&mut self, pos: [Coord; 3], key: &str) -> Result<()> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);
@@ -184,6 +201,13 @@ impl Scene<'_> {
         self.factory()?;
         let host = self.st.factory.as_ref().context("没开工厂包")?;
         Ok(host.spectacles().into_iter().map(|(_, s)| s).collect())
+    }
+
+    /// 记下当前维度在 `at` 建好了一座双塔天桥：随存档保存并下发给客户端画远景轮廓。
+    pub fn found_sky_towers(&mut self, at: [Coord; 3]) -> Result<()> {
+        self.land()?;
+        self.st.decks.add_tower(BlockPos::new(at[0], at[1], at[2]));
+        Ok(())
     }
 
     /// 世界走 `n` 拍。

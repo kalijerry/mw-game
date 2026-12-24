@@ -19,7 +19,10 @@ mod world;
 pub use command::session_cmd;
 pub use edit::edit_cmd;
 #[cfg(feature = "headless")]
-pub use headless::{Died, Headless, Outcome, VaultReply};
+pub use headless::{CustomPacks, Died, Headless, Outcome, VaultReply};
+/// 进程内布景，只给开发工具用（[`Headless::stage`]）。
+#[cfg(feature = "headless")]
+pub use mw_network::authority::Scene;
 /// 服务端肯开放的最大范围（水平、上下，区块）。
 pub use mw_network::authority::MAX_OWNER_VIEW;
 pub use scene::{remote_actor, scene_drop};

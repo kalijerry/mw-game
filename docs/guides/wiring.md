@@ -53,7 +53,7 @@ cargo run --locked -p mw-headless -- --modules all --log /tmp/line.log --steps 2
 
 ```sh
 cargo test --locked -p mw-headless
-cargo test --locked --manifest-path client/Cargo.toml -p mw-play --test wiring_replay
+cargo test --locked --manifest-path client/Cargo.toml -p mw-net-glue --test hosted
 cargo run --release --locked -p mw-headless -- --bench module/
 cargo run --release --locked -p mw-headless -- --bench industry
 cargo run --release --locked -p mw-headless -- --bench scale
@@ -62,7 +62,7 @@ bash network/check.sh
 ```
 
 - [命令样例](../../apps/mw-headless/src/wiring/catalog.rs)及[扩展样例](../../apps/mw-headless/src/wiring/more.rs)同时用于装配、回归和基准。逐项对照一次推进、切段读档、重复命令和 1、2、4、8 线程。全局用例逐条核对真实分片，再重放全部命令。停用用例每次去掉一个模块，核对其余系统仍可运行和存读档。
-- [桌面回放](../../client/play/tests/wiring_replay.rs)固定同一组操作，检查抽取量、盘中和箱罐库存、管内与收货端数量、散货。在旧版只复制 `repeat_sandbox_operations` 及其导入，去掉文件末尾的 `mod desktop_runtime;`。新增的宿主回归依赖迁移后的入口。
+- 联机端回归：[物品管与粉碎机](../../client/glue/tests/hosted/factory/moving_pipes.rs)、[取水灌罐](../../client/glue/tests/hosted/factory/moving_pumps.rs)和[库网](../../client/glue/tests/hosted/logistics/vault.rs)。
 - `--bench module/` 可用更长的名称筛选。每个样例预热两次，测量十五次，从内存读档开始，包含命令、推进和摘要，排除建池。适合发现回归，少量样本的高分位不能代表长时间运行。
 - `--bench scale` 固定种子、负载与拆接时间，在单网和多网下同时推进发电、重布线与区块生成。每 250 游戏毫秒核对逐台电量和区块，按每档单线程耗时计算倍数。标准输出是摘要，标准错误是计时、积压与进程内存峰值。地形和布线可以重叠，耗时不能相加。此场景衡量并发探索负载，不能推算纯工业吞吐或桌面帧率。
 

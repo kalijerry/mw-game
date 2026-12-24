@@ -1,7 +1,7 @@
 //! 体素局的叠加界面：聊天框与命令、HUD 信息、小地图与全屏地图、昼夜时钟、路标。
 //!
 //! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
-//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。命令的执行在 `exec`。
+//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
 
 pub(crate) use map_draw::mini_side;
 use mw_chat::Chat;
@@ -28,15 +28,8 @@ mod dial_draw;
 mod dimension;
 mod exec;
 mod exec_boxlist;
-mod exec_diet;
-mod exec_dim;
-mod exec_dock;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
-mod exec_env;
-mod exec_forceload;
-mod exec_ring;
-mod exec_vehicle;
 mod gen_test;
 mod goal;
 mod help;
@@ -46,6 +39,7 @@ mod hud_style;
 mod hurt_draw;
 mod init;
 mod keys;
+mod light_grid;
 mod map_aerial;
 mod map_cave;
 mod map_claims;
@@ -54,10 +48,16 @@ mod map_docks;
 mod map_draw;
 mod map_frame;
 mod map_full;
+mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;
+pub(crate) use map_limits::MapLimits;
+mod map_menu;
+mod map_menu_draw;
+mod map_menu_widgets;
 mod map_mobs;
+mod map_privacy;
 mod map_sidebar;
 mod map_source;
 mod map_store;
@@ -67,6 +67,7 @@ mod minimap;
 mod net_draw;
 mod net_players;
 mod peek;
+mod permissions;
 mod persist;
 mod pin;
 mod points_io;
@@ -75,7 +76,9 @@ mod remote_words;
 pub(crate) use hud::facing;
 pub(crate) use remote_words::server_words;
 mod probe_panel;
+mod sampling;
 mod say;
+mod scene_hint_draw;
 mod space_hud;
 mod space_hud_env;
 mod stage;
@@ -88,6 +91,7 @@ mod vitals_icons;
 mod vitals_layout;
 mod web_console;
 mod web_pairing;
+mod wp_ui;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
@@ -96,6 +100,7 @@ pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
 pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
+mod save;
 
 /// 小地图的像素边长（显示时放大两倍）。
 pub(crate) const MINI_PX: u32 = 96;
@@ -121,6 +126,8 @@ pub struct Overlay {
     pub debug: bool,
     /// F3+P 导出当前位置的显卡报告。
     pub gpu_export: crate::gpu_bench::live::Export,
+    /// F3+S 采样开关。
+    pub sampling: sampling::Sampling,
     /// F3+H 停住时间、F3+N 走一步。
     pub time_hold: time_hold::TimeHold,
     /// F3+I 钉住一个方块看状态。
@@ -159,6 +166,9 @@ pub struct Overlay {
     cache: MapCache,
     map_feed: map_source::MapFeed,
     cave: map_cave::CaveMap,
+    /// 小地图下方的信息栏。
+    pub info: map_info::InfoBar,
+    lights: light_grid::LightMarks,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
     /// 服务器关掉了哪些地图功能。
@@ -190,72 +200,24 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    /// 大地图的右键菜单。
+    pub map_menu: map_menu::MenuState,
+    /// B 键新建路标弹窗与 U 键路标管理列表。
+    pub wp_ui: wp_ui::WpUiState,
+    /// 隐私模式：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
+    pub privacy: bool,
+    /// 保留死亡点历史：新死亡发生时旧死亡点转普通路标并保留；关闭时只留最近 3 个。
+    pub keep_death_history: bool,
+    /// 当前生效的渲染距离（区块数），用于裁剪局部路标。
+    pub render_distance_chunks: u32,
+    privacy_toggle: std::cell::Cell<bool>,
+    privacy_rect: std::cell::Cell<Option<egui::Rect>>,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
+    /// 切场景时的按键提示。
+    hint: scene_hint_draw::HintView,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
-}
-
-impl Overlay {
-    /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
-    /// [`Overlay::flush_waypoints`] 随存档批次写出。
-    pub fn save(&mut self, durable: bool) -> Vec<String> {
-        self.map_store.save(&self.dim, &mut self.cache, durable)
-    }
-
-    /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
-    pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
-        persist::load_vitals(game);
-    }
-
-    /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
-    pub fn start_audio(&mut self, pack: Option<PathBuf>) {
-        self.start_audio_with_device(pack, None);
-    }
-
-    /// 接上指定输出设备的声卡和资源包里的音效（`None` 表示默认设备）。
-    pub fn start_audio_with_device(&mut self, pack: Option<PathBuf>, device: Option<&str>) {
-        self.sfx = crate::sfx::Sfx::open_with_device(pack, device);
-    }
-
-    pub(crate) fn set_cheats(&mut self, on: bool) {
-        self.cheats = on;
-        persist::save_cheats(self.world.as_deref(), on);
-    }
-
-    /// 当前是否允许作弊类命令和飞行：创造模式，或作弊开关打开。
-    pub fn may_cheat(&self, creative: bool) -> bool {
-        creative || self.cheats
-    }
-
-    /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
-    pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
-        let ok = self.may_cheat(creative);
-        game.allow_flight(ok || self.remote_fly);
-        game.set_sculpt_allowed(ok);
-        // 联机时能不能用由服务端判，补全不藏。
-        self.chat.restrict_privileged = !ok && self.net.is_none();
-    }
-
-    /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。
-    pub fn run_web_orders(&mut self, game: &mut mw_play::VoxelGame) {
-        self.run_pending_claims(game);
-        if let Some(web) = &self.web {
-            web.run_orders(game);
-        }
-    }
-
-    /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
-    pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
-        self.now = now;
-        self.follow_dimension(game);
-        self.clock.sync_from_environment(&game.environment_view());
-        self.clock.freeze(game.time_frozen());
-        if let Some(web) = &mut self.web {
-            web.tick(game, &self.waypoints);
-        }
-        self.update_maps(game);
-    }
 }
 
 #[cfg(test)]
@@ -271,18 +233,24 @@ mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]
+mod tests_map_menu;
+#[cfg(test)]
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
 #[cfg(test)]
+mod tests_rig;
+#[cfg(test)]
 mod tests_s11;
 #[cfg(test)]
-mod tests_singleplayer;
-#[cfg(test)]
 mod tests_stage;
+#[cfg(test)]
+mod tests_stage_goal;
 #[cfg(test)]
 mod tests_theme;
 #[cfg(test)]
 mod tests_view;
+#[cfg(test)]
+mod tests_wp_ui;
 #[cfg(test)]
 mod vitals_draw_tests;

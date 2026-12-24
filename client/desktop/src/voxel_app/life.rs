@@ -25,6 +25,7 @@ impl Play {
         if out.autosave_due && self.net.is_none() {
             self.save_auto();
         }
+        self.vui.close_if_left_behind(&self.game);
         self.overlay.sfx.update(&self.game, out, dt);
         if let Some(msg) = self.overlay.sfx.take_notice() {
             self.push_notice_for(msg, Duration::from_secs(4));
@@ -35,7 +36,7 @@ impl Play {
         if let Some(death) = out.died.as_ref() {
             crate::agent::record_event(self.game.global_time_ms(), "death", format!("{death:?}"));
             self.hurt.reset();
-            self.vui.ui.close_for_death();
+            self.vui.ui.close_windows();
             self.overlay.on_death(death);
             self.sync_cursor();
         }
@@ -52,7 +53,7 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
-        self.forward_remote_claims();
+        self.finish_map_menu();
         if let Some(msg) = self.overlay.apply_web_pairing_cmd() {
             self.push_notice(msg);
         }

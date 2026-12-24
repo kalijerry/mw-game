@@ -70,6 +70,7 @@ impl Cheat {
             "cheats" => toggle(args).map(Self::Cheats),
             "seed" => bare(Self::Seed),
             "diet" => bare(Self::Diet),
+            "hunger" => bare(Self::Hunger),
             "vehicle" => match args {
                 [k] => PLANS
                     .into_iter()
@@ -136,6 +137,7 @@ mod tests {
             Cheat::Cheats(None),
             Cheat::Seed,
             Cheat::Diet,
+            Cheat::Hunger,
             Cheat::Vehicle("boat"),
             Cheat::Ring(RingCmd::Build),
             Cheat::Ring(RingCmd::Clear),

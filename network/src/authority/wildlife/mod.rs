@@ -17,6 +17,7 @@ mod hostile;
 mod hurt;
 mod kinds;
 mod limits;
+mod pack_view;
 mod passengers;
 pub use limits::WildlifeLimits;
 mod pasture;

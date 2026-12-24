@@ -7,10 +7,11 @@
 use crate::plant_reason::{missing_part, plant_reason};
 use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
-use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
+use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
+mod machine_window_2;
 
 /// 状态大类：运转、停摆（电网没给够）、闲置（没活干）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,166 +136,11 @@ fn wait_code(w: Wait, link: impl Fn(usize) -> Option<LinkKind>) -> u8 {
     }
 }
 
-/// 只发电、不加工的设备：在出力就算运行，否则说明为什么。
-fn source_state(g: &GeneratorView) -> (WindowState, u8) {
-    let reason = match g.stall {
-        _ if g.output > 0 => return (WindowState::Running, 0),
-        Some(SourceStall::Covered) => 8,
-        Some(SourceStall::Lull) => 9,
-        Some(SourceStall::NoFlow) => 10,
-        Some(SourceStall::NoFuel) => 11,
-        None => 12,
-    };
-    (WindowState::Idle, reason)
-}
+mod source;
+use source::source_state;
 
-impl FactoryState {
-    /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
-    pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
-        // 调度台和配套组件有自己的页面，不当普通机器开窗。
-        let own = self.dock_view(pos).is_some() || self.is_launch_part(pos);
-        if own || self.is_rig_module(pos) {
-            return None;
-        }
-        let ind = &self.industry;
-        let name = |id: u32| {
-            let items = ind.items();
-            ((id as usize) < items.len()).then(|| items.get(mw_items::ItemId(id)).key.clone())
-        };
-        let stacks = |v: Vec<(u32, u32)>| -> Vec<(String, u32)> {
-            v.into_iter()
-                .filter_map(|(id, n)| Some((name(id)?, n)))
-                .collect()
-        };
-        let generator = ind.generator_status(pos).map(|g| GeneratorWindow {
-            output: (g.output, g.max_output),
-            free: g.free,
-            fuel: (g.fuel, g.fuel_cap),
-            fuel_items: g
-                .fuel_items
-                .iter()
-                .filter_map(|(id, e)| Some((name(*id)?, *e)))
-                .collect(),
-        });
-        let diagnosis = ind.shop.diagnose(pos);
-        let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
-        let (state, reason, reason_item, missing) = match diagnosis {
-            None | Some(Diagnosis::NoRecipe) => {
-                (WindowState::Idle, self.bare_reason(pos), None, vec![])
-            }
-            Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
-            Some(Diagnosis::NoPower(w)) => {
-                let mut code = wait_code(w, |i| ind.link_kind(i));
-                // 挨着水轮或风机还没电：那架没在转，或者正带着别的机器。
-                if code == 3 && ind.shop.factory.cables.touches_source(pos) {
-                    code = 9;
-                }
-                (WindowState::Paused, code, None, vec![])
-            }
-            Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
-            Some(Diagnosis::Missing(list)) => {
-                let rows = list
-                    .into_iter()
-                    .filter_map(|s| {
-                        let (key, is_fluid) = match s.what {
-                            Resource::Item(i) => (name(i)?, false),
-                            Resource::Fluid(f) => (fluid(f), true),
-                        };
-                        Some(MissingRow {
-                            key,
-                            fluid: is_fluid,
-                            have: s.have,
-                            need: s.need,
-                        })
-                    })
-                    .collect();
-                (WindowState::Idle, 3, None, rows)
-            }
-            Some(Diagnosis::OutputBlocked(i)) => (WindowState::Idle, 4, name(i), vec![]),
-            Some(Diagnosis::FluidBlocked(f)) => (WindowState::Idle, 5, Some(fluid(f)), vec![]),
-            Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
-            Some(Diagnosis::Switched) => (WindowState::Idle, 6, None, vec![]),
-            Some(Diagnosis::Unserved) => {
-                let (code, part) = self.unserved_reason(pos);
-                (WindowState::Idle, code, part, vec![])
-            }
-        };
-        let machine = ind.read_machine(pos, |m| {
-            let progress = m
-                .batches()
-                .first()
-                .map_or((0, 0), |b| (b.progress_ms, b.duration_ms));
-            (
-                progress,
-                m.energy_used(),
-                stacks(m.input.items()),
-                stacks(m.output.items()),
-            )
-        });
-        let meter = ind.shop.factory.meter_power(pos).map(|power| MeterReadout {
-            power,
-            totals: self.meter_log.totals(pos),
-            health: self.meter_log.health(&ind.shop.factory, ind.now_ms(), pos),
-        });
-        let now = ind.now_ms();
-        let outages = self.outage.recent(pos, now).map(|list| {
-            list.into_iter()
-                .map(|e| OutageRow {
-                    age_ms: now.saturating_sub(e.at_ms),
-                    pos: e.pos,
-                    blackout: e.reason == OutageReason::Blackout,
-                })
-                .collect()
-        });
-        let pumped = self.pumped_at(pos);
-        let bare = machine.is_none() && generator.is_none() && meter.is_none();
-        if bare && outages.is_none() && pumped.is_none() {
-            return None;
-        }
-        let recipes = ind
-            .shop
-            .recipes_at(pos)
-            .iter()
-            .map(|r| RecipeRow {
-                id: r.id,
-                inputs: stacks(r.inputs.iter().map(|&(i, n)| (i, n)).collect()),
-                outputs: stacks(r.outputs.iter().map(|&(i, n)| (i, n)).collect()),
-            })
-            .collect();
-        let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
-        let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
-        // 发电设备没有机器诊断，按出力和停转原因给状态；其余读数件闲置且不给原因。
-        let (state, reason) = match (&machine, ind.generator_status(pos)) {
-            (Some(_), _) => (state, reason),
-            (None, Some(g)) => source_state(&g),
-            (None, None) => (state, 0),
-        };
-        // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
-        let (state, reason) = plant_reason(&self.powerplants, pos).unwrap_or((state, reason));
-        let reason_item = missing_part(&self.powerplants, pos).or(reason_item);
-        let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
-        Some(MachineWindow {
-            rev,
-            state,
-            reason,
-            reason_item: reason_item.unwrap_or_default(),
-            missing,
-            progress,
-            energy,
-            inputs,
-            outputs,
-            generator,
-            recipes,
-            choice,
-            valve: crate::plant_reason::valve_range(&self.powerplants, pos),
-            meter,
-            outages,
-            pumped,
-            faces,
-            tanks: ind.side_tanks(pos),
-        })
-    }
-}
+/// 没有任何配方的件（进料口这类）的空闲原因码：只显示“空闲”，不叫玩家放原料。
+pub const NO_RECIPE_IDLE: u8 = 30;
 
 #[cfg(test)]
 mod wait_tests;

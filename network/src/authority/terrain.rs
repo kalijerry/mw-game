@@ -2,6 +2,7 @@
 
 pub(super) mod bulk;
 mod changes;
+pub mod diag;
 mod log;
 pub(super) mod mount;
 mod place_line;

@@ -1,29 +1,11 @@
 use super::*;
-use mw_runtime::{resolve_packs, MemoryStore, ENGINE_VERSION};
-
-fn plan(with: bool) -> PackPlan {
-    let manifests = if with {
-        vec![mw_mod_waypoints::MANIFEST]
-    } else {
-        Vec::new()
-    };
-    resolve_packs(ENGINE_VERSION, &manifests).unwrap()
-}
+use mw_runtime::MemoryStore;
 
 fn server() -> WaypointsServer {
-    open(&plan(true), &mut MemoryStore::default())
-        .unwrap()
-        .unwrap()
+    open(&mut MemoryStore::default()).unwrap().unwrap()
 }
 
 const MAIN: &str = "base:overworld";
-
-#[test]
-fn only_a_plan_with_the_waypoints_pack_gets_a_host() {
-    let mut store = MemoryStore::default();
-    assert!(open(&plan(false), &mut store).unwrap().is_none());
-    assert!(open(&plan(true), &mut store).unwrap().is_some());
-}
 
 #[test]
 fn add_uses_the_authoritative_position_and_dimension() {
@@ -84,7 +66,7 @@ fn deaths_are_recorded_by_the_server_and_the_state_survives_a_reopen() {
     assert_eq!(w.rev, 4);
     let mut store = MemoryStore::default();
     w.save(&mut store).unwrap();
-    let back = open(&plan(true), &mut store).unwrap().unwrap();
+    let back = open(&mut store).unwrap().unwrap();
     assert_eq!(back.state.entries(3, MAIN)[2].wp.pos, (3, 70, 0));
 }
 
@@ -92,7 +74,7 @@ fn deaths_are_recorded_by_the_server_and_the_state_survives_a_reopen() {
 fn unreadable_state_refuses_to_open_and_long_lists_fit_a_receipt() {
     let mut store = MemoryStore::default();
     store.write_state(STATE_DOMAIN, &[1, 2]).unwrap();
-    assert!(open(&plan(true), &mut store).is_err());
+    assert!(open(&mut store).is_err());
     let lines: Vec<String> = (0..60)
         .map(|i| format!("#{i} 路标名称很长很长 100 64 100"))
         .collect();
@@ -113,7 +95,7 @@ fn the_command_line_is_checked_before_it_reaches_the_domain() {
         "死亡点只由服务端记"
     );
     assert!(ServerCommand::parse("/waypoint home 1 2 3").is_err());
-    assert!(ServerCommand::parse(&format!("/waypoint add {}", "x".repeat(130))).is_err());
+    assert!(ServerCommand::parse(&format!("/waypoint add {}", "x".repeat(200))).is_err());
     assert!(AuthorityGrants::new().has_command(PlayerId(9), CommandPerm::Waypoint));
 }
 
@@ -127,4 +109,105 @@ fn web_marks_are_each_players_enabled_main_world_waypoints() {
     let marks = w.web_marks();
     assert_eq!(marks[&1], [("甲".to_owned(), 1, 3)]);
     assert_eq!(marks[&2], [("乙".to_owned(), 7, 9)]);
+}
+
+#[test]
+fn cross_dimension_commands_accept_slug_and_reject_add_spoofing() {
+    use crate::authority::srv_cmd::ServerCommand;
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether enable_name 0 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether enable_name 0 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether enable_name 0 堡垒")
+        .unwrap();
+    assert!(!w.state.entries(1, "base:nether")[0].meta.enabled);
+    w.run((1, MAIN, None), "@base-nether color_name 3 堡垒")
+        .unwrap();
+    assert_eq!(w.state.entries(1, "base:nether")[0].meta.color.index(), 3);
+    assert!(ServerCommand::parse("/waypoint @base-nether add 假").is_err());
+    assert!(w
+        .run((1, MAIN, Some([0.0, 64.0, 0.0])), "@base-nether add 假")
+        .is_err());
+    assert!(ServerCommand::parse("/waypoint @BAD/DIM enable_name 0 x").is_err());
+    w.run((1, MAIN, None), "@base-nether remove 堡垒").unwrap();
+    assert!(w.state.entries(1, "base:nether").is_empty());
+}
+
+#[test]
+fn global_scope_commands_round_trip_cross_dimension() {
+    use crate::authority::srv_cmd::ServerCommand;
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether global_name 0 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether global_name 0 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether global_name 0 堡垒")
+        .unwrap();
+    assert!(!w.state.entries(1, "base:nether")[0].meta.global);
+    let book = w.book_of(1, None);
+    let back = WaypointsSnapshot::open(Some(&book)).unwrap();
+    assert!(!back.entries(1, "base-nether")[0].meta.global);
+    w.run((1, MAIN, None), "@base-nether global_name 1 堡垒")
+        .unwrap();
+    assert!(w.state.entries(1, "base:nether")[0].meta.global);
+}
+
+#[test]
+fn death_history_preference_and_adopt_remote_round_trip() {
+    use crate::authority::srv_cmd::ServerCommand;
+    use mw_mod_waypoints::PlayerView;
+
+    let mut w = server();
+    // 默认关闭保留历史：4 次死亡保留 3 条，旧死亡点转为普通路标，最新一条为死亡点。
+    for i in 0..4 {
+        w.record_death(1, MAIN, [i as f32, 64.0, 0.0]);
+    }
+    let book = w.book_of(1, None);
+    let mut view = PlayerView::new(1, "base-overworld", false);
+    view.adopt_remote(&book).unwrap();
+    let marks = view.marks();
+    let summary: Vec<_> = marks.iter().map(|m| (m.name.as_str(), m.death)).collect();
+    assert_eq!(
+        summary,
+        [("死亡点 2", false), ("死亡点 3", false), ("死亡点 4", true)]
+    );
+
+    // 校验命令行解析与隔离性（非法参数/跨维度均拒绝，不影响其他玩家）。
+    assert_eq!(
+        ServerCommand::parse("/waypoint death_history 1").unwrap(),
+        ServerCommand::Waypoint("death_history 1".into())
+    );
+    assert!(w
+        .run((1, MAIN, None), "@base-nether death_history 1")
+        .is_err());
+    assert!(w.run((1, MAIN, None), "death_history 2").is_err());
+    let (_, changed) = w.run((1, MAIN, None), "death_history 1").unwrap();
+    assert!(!changed);
+
+    // 开启保留历史后：旧死亡点全部转为普通路标并保留；玩家 2 仍保持默认裁剪。
+    w.record_death(1, MAIN, [9.0, 64.0, 0.0]);
+    let book = w.book_of(1, None);
+    view.adopt_remote(&book).unwrap();
+    let marks = view.marks();
+    let summary: Vec<_> = marks.iter().map(|m| (m.name.as_str(), m.death)).collect();
+    assert_eq!(
+        summary,
+        [
+            ("死亡点 2", false),
+            ("死亡点 3", false),
+            ("死亡点 4", false),
+            ("死亡点 5", true),
+        ]
+    );
+    for i in 0..4 {
+        w.record_death(2, MAIN, [i as f32, 64.0, 0.0]);
+    }
+    assert_eq!(w.state.entries(2, MAIN).len(), 3);
 }

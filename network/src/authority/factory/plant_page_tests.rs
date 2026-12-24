@@ -103,3 +103,23 @@ fn a_remote_player_reads_where_a_lone_piece_belongs() {
     let hall = SiteValue::Item("plant_terminal_wafer".into());
     assert!(page.rows.contains(&("piece_hall".into(), hall)));
 }
+
+#[test]
+fn a_warehouse_desk_opens_the_warehouse_page_not_a_machine_window() {
+    let reg = registry();
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+    let mut host = FactoryHost::for_plan(&plan(), &reg, (1, 0), &mut store)
+        .unwrap()
+        .unwrap();
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(AT.local(), reg.lookup("base:warehouse_desk_t4").unwrap());
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 1,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    host.sync_world(&snap, &BTreeMap::from([([0, 0, 0], 1)]));
+    let bytes = host.window_for([AT.x, AT.y, AT.z], |_| true).unwrap();
+    assert_eq!(SitePage::decode(&bytes).unwrap().kind, "bay");
+}

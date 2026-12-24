@@ -64,6 +64,7 @@ fn wired(group: &str) -> bool {
 fn wired_entries(kind: &str) -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/shards");
     let shards = load_dir(&dir).unwrap();
+    let retired: BTreeSet<String> = mw_content::retired_keys().collect();
     // 接入顺序即分组表顺序，与装配函数读取 INDUSTRY_GROUPS 的顺序一致。
     INDUSTRY_GROUPS
         .iter()
@@ -77,6 +78,8 @@ fn wired_entries(kind: &str) -> Vec<String> {
                 .iter()
         })
         .filter(|e| e.kind == kind)
+        // 停用条目只留在分片里，不登记成物品。
+        .filter(|e| kind != "item" || !retired.contains(item_key(&e.id)))
         .map(|e| e.id.clone())
         .collect()
 }

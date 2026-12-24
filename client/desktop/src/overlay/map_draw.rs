@@ -1,4 +1,4 @@
-//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键加路标）。
+//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键出菜单）。
 
 use super::MINI_PX;
 use egui::{epaint::PathShape, Color32, Painter, Pos2, Stroke};
@@ -185,4 +185,37 @@ pub(super) fn marker(p: &Painter, c: Pos2, color: Color32) {
         color,
         Stroke::new(1_f32, Color32::BLACK),
     ));
+}
+
+/// 局部路标：略小菱形，与全局路标区分。
+pub(super) fn local_marker(p: &Painter, c: Pos2, color: Color32) {
+    let r = 3.8;
+    let pts = vec![
+        Pos2::new(c.x, c.y - r),
+        Pos2::new(c.x + r, c.y),
+        Pos2::new(c.x, c.y + r),
+        Pos2::new(c.x - r, c.y),
+    ];
+    p.add(PathShape::convex_polygon(
+        pts,
+        color,
+        Stroke::new(1_f32, Color32::BLACK),
+    ));
+}
+
+/// 死亡点专用标记：深边圆徽章 + 白色交叉 ×，与普通菱形路标明确区分。
+pub(super) fn death_marker(p: &Painter, c: Pos2, color: Color32) {
+    let r = 6.0;
+    p.circle_filled(c, r, color);
+    p.circle_stroke(c, r, Stroke::new(1.5_f32, Color32::BLACK));
+    let x = 2.8;
+    let cross = Stroke::new(1.8_f32, Color32::WHITE);
+    p.line_segment(
+        [Pos2::new(c.x - x, c.y - x), Pos2::new(c.x + x, c.y + x)],
+        cross,
+    );
+    p.line_segment(
+        [Pos2::new(c.x + x, c.y - x), Pos2::new(c.x - x, c.y + x)],
+        cross,
+    );
 }

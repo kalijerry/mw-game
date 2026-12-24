@@ -58,6 +58,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::HELM_REQUEST, "helm"),
     (crate::authority::MOTION_REQUEST, "motions"),
     (crate::authority::WILDLIFE_REQUEST, "wildlife"),
+    (crate::authority::OPTRACE_REQUEST, "optrace"),
 ];
 
 fn kind_of(query: &[u8]) -> &'static str {
@@ -69,6 +70,11 @@ impl Traffic {
     /// 取走上次取之后的合计，按名字排列。那之后没有动静的不在里面。
     pub fn take(&self) -> BTreeMap<&'static str, Tally> {
         std::mem::take(&mut *self.lock())
+    }
+
+    /// 只读查看某类消息自上次 [`Self::take`] 以来的合计，不清零。
+    pub fn peek(&self, kind: &str) -> Tally {
+        self.lock().get(kind).copied().unwrap_or_default()
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<&'static str, Tally>> {

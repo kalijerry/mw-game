@@ -66,6 +66,7 @@ impl VoxelGame {
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
+        self.carry_remote_drops();
         self.aim_at_home(&mut out);
         // 选区权杖点掉的这一下，不再挖、放、开窗。
         if self.step_sculpt_tool(&input, &mut out, &mut notes) {
@@ -164,6 +165,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
+        let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_remote_window(out.action);
             // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。
@@ -199,6 +201,7 @@ impl VoxelGame {
         if pouch {
             ask.opened = Some(crate::POUCH);
         }
+        self.pick_custom_plain_use(&input, &out, &ask, held.is_none());
         let mut placed = joined;
         if let (Some(UseAction::Place(cell)), Some(block)) = (
             out.action,

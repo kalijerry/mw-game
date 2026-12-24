@@ -34,7 +34,7 @@
  {"id": "magic_essence_terminal", "station": "workbench", "shapeless": ["plate_titanium", "plate_titanium", "plate_titanium", "plate_titanium", "gear_titanium", "quartz", "quartz", "quartz", "glass"], "output": {"item": "essence_terminal", "count": 1}},
  {"id": "magic_essence_import_port", "station": "workbench", "shapeless": ["plate_titanium", "plate_titanium", "essence_pipe", "quartz"], "output": {"item": "essence_import_port", "count": 1}},
  {"id": "magic_essence_export_port", "station": "workbench", "shapeless": ["plate_titanium", "plate_titanium", "essence_pipe", "gear_titanium"], "output": {"item": "essence_export_port", "count": 1}},
- {"id": "magic_ash_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "stone", "stone", "stone", "stone"], "output": {"item": "ash_burner", "count": 1}},
+ {"id": "magic_ash_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "stone", "stone", "stone", "plank"], "output": {"item": "ash_burner", "count": 1}},
  {"id": "magic_chaff_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plank", "plank", "plank", "plank"], "output": {"item": "chaff_burner", "count": 1}},
  {"id": "magic_slag_stack", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "plate_bronze", "stone", "stone", "stone", "stone"], "output": {"item": "slag_stack", "count": 1}},
  {"id": "magic_compost_burner", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plate_bronze", "plank", "plank", "plank", "stone", "stone"], "output": {"item": "compost_burner", "count": 1}},

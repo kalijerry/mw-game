@@ -182,8 +182,8 @@ async fn a_furnace_burns_on_the_road_and_goes_with_the_piece_that_breaks_off() -
     Ok(())
 }
 
-/// 地上一共有几个圆石。
-async fn on_ground(me: &Me, op: u64) -> Result<u32> {
+/// 地上一共有几个 `item`。
+async fn on_ground(me: &Me, op: u64, item: &str) -> Result<u32> {
     let blocks = garage::blocks()?;
     let mut n = 0;
     for (i, pos) in (0..).zip(garage::chunks()) {
@@ -192,8 +192,8 @@ async fn on_ground(me: &Me, op: u64) -> Result<u32> {
         let (_, _, view) = c
             .fetch_scene(Mode::Tcp, op, pos, None, &blocks, None)
             .await?;
-        let stones = view.drops().filter(|d| d.item.ends_with("cobble"));
-        n += stones.map(|d| d.count).sum::<u32>();
+        let mine = view.drops().filter(|d| d.item.ends_with(item));
+        n += mine.map(|d| d.count).sum::<u32>();
     }
     Ok(n)
 }
@@ -231,13 +231,47 @@ async fn a_smashed_chest_spills_and_a_worn_tool_comes_back_once() -> Result<()> 
     assert_eq!(inside(&me, chest).await?, None);
     // 摔下去：圆石撒在地上，磨损过的镐掉不了地，还给柱子上的人。
     me.ticks(100)?;
-    assert_eq!(on_ground(&me, 500).await?, 20);
+    assert_eq!(on_ground(&me, 500, "cobble").await?, 20);
     assert_eq!(held(&me, "iron_pick").await?, 1);
     crash(me.up).await;
     let me = Me::join(&dir, &id, 1000).await?;
     me.ticks(60)?;
     assert_eq!(held(&me, "iron_pick").await?, 1);
-    assert_eq!(on_ground(&me, 1500).await?, 20);
+    assert_eq!(on_ground(&me, 1500, "cobble").await?, 20);
+    me.up.handle.abort();
+    Ok(())
+}
+
+/// 熔炉在半空中烧好了一份，紧接着摔碎：撒出来的是烧好的，不是出发时的样子。
+#[tokio::test]
+async fn a_smashed_furnace_spills_what_it_has_cooked() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    let dir = home.path().join("save");
+    let top = BlockPos::new(10, 28, 9);
+    let mut extra: Vec<_> = (FLOOR..27)
+        .map(|y| (BlockPos::new(12, coord(y), 9), "base:stone"))
+        .collect();
+    extra.push((top, "base:vehicle_core"));
+    extra.push((top.offset([0, 1, 0]), "base:vehicle_engine"));
+    make_save_with(&dir, [12, 26, 9], &extra, None)?;
+    let id = Identity::load_or_create(&home.path().join("id"))?;
+    let mut me = Me::join(&dir, &id, 1).await?;
+    let oven = [top.x, top.y - 1, top.z];
+    me.up.auth.stage(move |s| {
+        s.put(oven, "furnace")?;
+        s.fill(oven, 0, "cobble", 10)?;
+        s.fill(oven, 2, "coal", 2)
+    })?;
+    // 一份要烧两秒多：出发时差一点，落地前刚好烧好。
+    me.ticks(35)?;
+    assert_eq!(furnace(&me, oven).await?[3], None, "出发时还没烧好");
+    me.send(0, 0, [top.x, top.y, top.z]).await?;
+    me.ticks(100)?;
+    let all = [
+        on_ground(&me, 500, "cobble").await?,
+        on_ground(&me, 600, "stone").await?,
+    ];
+    assert_eq!(all, [9, 1], "[圆石, 石头]");
     me.up.handle.abort();
     Ok(())
 }

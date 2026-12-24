@@ -22,6 +22,8 @@ pub(super) enum MapCmd {
     ClaimCmd(String),
     Focus((f64, f64), (f64, f64)),
     Delete(String),
+    /// 在这个屏幕位置打开某个路标的菜单。
+    Menu(String, Pos2),
 }
 
 impl Overlay {
@@ -57,7 +59,7 @@ impl Overlay {
         let open = self.map.sidebar_open;
         let w = panel.width();
         Area::new(Id::new("mw-map-sidebar"))
-            .order(Order::Foreground)
+            .order(Order::Tooltip)
             .fixed_pos(panel.min)
             .show(ctx, |ui| {
                 ui.set_min_size(panel.size());
@@ -167,7 +169,7 @@ impl Overlay {
                     pal.accent,
                 );
                 y += 18.0;
-                let wps = self.waypoints.list();
+                let wps = self.waypoints.marks();
                 if wps.is_empty() {
                     ui.painter().text(
                         Pos2::new(panel.left() + 10.0, y + 8.0),
@@ -190,7 +192,13 @@ impl Overlay {
                         Pos2::new(focus_r.right() + 4.0, y),
                         egui::vec2(30.0, 20.0),
                     );
-                    if ui.allocate_rect(focus_r, egui::Sense::click()).clicked() {
+                    let row = ui.allocate_rect(focus_r, egui::Sense::click());
+                    if row.secondary_clicked() {
+                        let at = row.interact_pointer_pos().unwrap_or(focus_r.center());
+                        *self.map_sidebar_cmd.borrow_mut() =
+                            Some(MapCmd::Menu(wp.name.clone(), at));
+                    }
+                    if row.clicked() {
                         *self.map_sidebar_cmd.borrow_mut() = Some(MapCmd::Focus(
                             (info.pos.x, info.pos.z),
                             (wp.pos[0] as f64, wp.pos[2] as f64),
@@ -201,7 +209,11 @@ impl Overlay {
                         Align2::LEFT_CENTER,
                         &wp.name,
                         mono_font(11.0),
-                        pal.text_primary,
+                        if wp.enabled {
+                            pal.text_primary
+                        } else {
+                            pal.text_disabled
+                        },
                     );
                     let del_resp = ui.allocate_rect(del_r, egui::Sense::click());
                     ui.painter()
@@ -238,16 +250,14 @@ impl Overlay {
             }
             MapCmd::ToggleClaimEdit => self.map.claim_edit = !self.map.claim_edit,
             MapCmd::ClaimCmd(line) => {
-                if self.net.is_some() {
-                    self.claims.queue_remote(line);
-                } else {
-                    self.claims.try_queue(&line);
-                }
+                self.claims.queue_remote(line);
             }
             MapCmd::Focus(player, target) => self.map.focus_world(player, target),
             MapCmd::Delete(name) => {
                 let _ = self.waypoints.remove(&name);
+                self.close_map_menu();
             }
+            MapCmd::Menu(name, at) => self.open_point_menu(name, at),
         }
     }
 }

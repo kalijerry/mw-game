@@ -91,7 +91,7 @@ fn a_ring_keeps_its_works_running_and_gives_everything_back_when_cleared() {
 }
 
 /// 点一下右键，交回这一帧的结果。
-fn click(b: &mut Stepper) -> FrameOutput {
+pub(super) fn click(b: &mut Stepper) -> FrameOutput {
     b.net.receive(&mut b.game, &b.items, &mut b.inv);
     let mut survival = Survival {
         inv: &mut b.inv,

@@ -17,16 +17,10 @@ fn act(key: &str) -> SiteAction {
 
 #[test]
 fn site_kinds_route_to_their_specialized_layouts() {
-    for k in [
-        "station",
-        "vault_tower",
-        "reactor",
-        "resolver",
-        "catalyst_forge",
-        "generator",
-    ] {
-        assert_eq!(classify(k), SiteLayout::PowerStation, "{k}");
+    for k in ["vault_tower", "resolver", "catalyst_forge"] {
+        assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
+    assert_eq!(classify("station"), SiteLayout::PowerStation);
     for k in ["plant", "piece", "part"] {
         assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
     }
@@ -60,6 +54,7 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "brew",
         "distill",
         "life_core",
+        "reactor",
         "lattice",
         "research",
         "industry_research",
@@ -76,6 +71,8 @@ fn site_kinds_route_to_their_specialized_layouts() {
         "kitchen",
         "exp_depot",
         "sewing",
+        // 单台小型发生器不是整厂电力，用普通状态行。
+        "generator",
     ] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
@@ -163,4 +160,13 @@ fn station_and_research_pages_translate_to_rich_views() {
         panic!("expected power view")
     };
     assert_eq!(ipv.load_ratio, 0.0);
+}
+
+#[test]
+fn textile_buttons_have_labels() {
+    let keys = ["sew_jacket", "sew_hood", "sew_jacket_t3", "sew_hood_t2"];
+    for key in keys.iter().chain(&["cloth_back", "vat_back", "ore_back"]) {
+        let text = super::super::site_research::button(key);
+        assert!(!text.starts_with("ui.site."), "{text}");
+    }
 }

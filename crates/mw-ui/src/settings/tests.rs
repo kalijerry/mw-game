@@ -110,14 +110,36 @@ fn legacy_settings_json_defaults_reduced_motion_false_and_dark_look() {
     assert!(enabled.accessibility.reduced_motion);
     assert!(enabled.accessibility.reduces_motion());
 }
-
-/// 换默认之前存过的设置里写着旧字段的“关”，也要一起换到本地服务器；换过之后再关的才算数。
 #[test]
-fn everyone_moves_to_the_local_server_but_can_still_turn_it_off() {
-    assert!(Settings::default().solo_server);
-    let mut s = Settings::from_json(r#"{"local_host":false}"#).unwrap();
-    assert!(s.solo_server);
-    s.solo_server = false;
+fn privacy_mode_defaults_false_toggles_and_round_trips() {
+    let mut s = Settings::from_json("{}").unwrap();
+    assert!(!s.privacy_mode);
+    assert!(Settings::is_toggle(Field::PrivacyMode));
+    assert_eq!(s.fraction(Field::PrivacyMode), 0.0);
+    s.toggle(Field::PrivacyMode);
+    assert!(s.privacy_mode);
+    assert_eq!(s.fraction(Field::PrivacyMode), 1.0);
+    assert_eq!(
+        s.value_text(Field::PrivacyMode),
+        crate::i18n::tr("settings.val.on")
+    );
     let back = Settings::from_json(&s.to_json()).unwrap();
-    assert!(!back.solo_server);
+    assert!(back.privacy_mode);
+}
+
+#[test]
+fn keep_death_history_defaults_false_toggles_and_round_trips() {
+    let mut s = Settings::from_json("{}").unwrap();
+    assert!(!s.keep_death_history);
+    assert!(Settings::is_toggle(Field::KeepDeathHistory));
+    assert_eq!(s.fraction(Field::KeepDeathHistory), 0.0);
+    s.toggle(Field::KeepDeathHistory);
+    assert!(s.keep_death_history);
+    assert_eq!(s.fraction(Field::KeepDeathHistory), 1.0);
+    assert_eq!(
+        s.value_text(Field::KeepDeathHistory),
+        crate::i18n::tr("settings.val.on")
+    );
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert!(back.keep_death_history);
 }

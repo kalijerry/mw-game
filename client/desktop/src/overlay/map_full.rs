@@ -1,14 +1,14 @@
-//! 全屏地图：统一主题顶栏（坐标/比例尺）、可折叠右侧图例与路标工具条、指针换算与右键加路标。
+//! 全屏地图：统一主题顶栏（坐标/比例尺）、可折叠右侧图例与路标工具条、指针换算。右键菜单在 `map_menu`。
 
 use super::hud::HudInfo;
-use super::map_draw::{arrow, full_rect, marker, pos, upload, PIXEL};
+use super::map_draw::{arrow, full_rect, pos, upload, PIXEL};
 use super::map_view::MapView;
 use super::theme_bridge::{mono_font, paint_hud_panel, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_map::{render, Viewport};
 use mw_ui::i18n::{tr, tr_args};
-use mw_world::{coord, Coord};
+use mw_world::Coord;
 
 impl Overlay {
     /// 全屏地图，盖住画面（含顶部栏与可折叠右侧图例/路标工具条）。
@@ -82,46 +82,7 @@ impl Overlay {
         if self.map.show_claims {
             self.draw_claims_layer(&clip, &view, rect, pal);
         }
-        let font = FontId::proportional(13.5);
-        for wp in self.waypoints.list() {
-            let is_death =
-                wp.name.starts_with("死亡点") || wp.name.to_ascii_lowercase().starts_with("death");
-            if (is_death && !self.map.show_deaths) || (!is_death && !self.map.show_waypoints) {
-                continue;
-            }
-            let c = pos(
-                wp.pos[0] as f64 + 0.5,
-                wp.pos[2] as f64 + 0.5,
-                &view,
-                rect.min,
-                PIXEL,
-            );
-            if rect.contains(c) {
-                marker(&clip, c, if is_death { pal.danger } else { pal.power });
-                clip.text(
-                    c + egui::vec2(8., -2.),
-                    Align2::LEFT_CENTER,
-                    &wp.name,
-                    font.clone(),
-                    pal.text_primary,
-                );
-            }
-        }
-        if self.map.show_waypoints {
-            if let Some(h) = self.waypoints.home {
-                let c = pos(h[0] as f64 + 0.5, h[2] as f64 + 0.5, &view, rect.min, PIXEL);
-                if rect.contains(c) {
-                    marker(&clip, c, pal.fluid);
-                    clip.text(
-                        c + egui::vec2(8., -2.),
-                        Align2::LEFT_CENTER,
-                        tr("desk.map.home"),
-                        font.clone(),
-                        pal.text_primary,
-                    );
-                }
-            }
-        }
+        self.draw_full_waypoints(&clip, &view, rect, (info.pos.x, info.pos.z), pal);
         if self.map.show_docks {
             self.draw_docks(&clip, &view, rect, info, pal);
         }
@@ -142,9 +103,18 @@ impl Overlay {
         let mut header = tr_args(
             "desk.map.you",
             &[
-                ("x", &format!("{:.0}", info.pos.x)),
-                ("y", &format!("{:.0}", info.pos.y)),
-                ("z", &format!("{:.0}", info.pos.z)),
+                (
+                    "x",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.x)),
+                ),
+                (
+                    "y",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.y)),
+                ),
+                (
+                    "z",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.z)),
+                ),
             ],
         );
         if let Some(world) = self.hover_world(screen.width(), screen.height(), info) {
@@ -152,8 +122,14 @@ impl Overlay {
             header.push_str(&tr_args(
                 "desk.map.pointer",
                 &[
-                    ("x", &format!("{:.0}", world.0)),
-                    ("z", &format!("{:.0}", world.1)),
+                    (
+                        "x",
+                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.0)),
+                    ),
+                    (
+                        "z",
+                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.1)),
+                    ),
                 ],
             ));
         }
@@ -165,13 +141,17 @@ impl Overlay {
             pal.text_primary,
         );
         let scale_txt = tr_args("desk.map.scale", &[("n", &self.map.scale.to_string())]);
-        p.text(
-            Pos2::new(top_bar.right() - 10.0, top_bar.center().y),
-            Align2::RIGHT_CENTER,
-            scale_txt,
-            mono_font(12.0),
+        let scale_g = p.layout_no_wrap(scale_txt, mono_font(12.0), pal.accent);
+        let scale_w = scale_g.size().x;
+        p.galley(
+            Pos2::new(
+                top_bar.right() - 10.0 - scale_w,
+                top_bar.center().y - scale_g.size().y * 0.5,
+            ),
+            scale_g,
             pal.accent,
         );
+        self.draw_map_privacy_button(ctx, p, top_bar, pal, scale_w);
 
         // 底部控制提示条。
         p.text(
@@ -183,6 +163,7 @@ impl Overlay {
         );
         self.draw_map_sidebar(ctx, rect, pal, info);
         self.draw_claims_drawer(ctx, rect, pal);
+        self.draw_map_menu(ctx, rect, pal, info);
     }
 
     /// 鼠标指着的世界坐标（x, z），不在地图上时为 `None`。
@@ -199,30 +180,5 @@ impl Overlay {
             ((w / PIXEL) as u32, (h / PIXEL) as u32),
         );
         Some(view.to_world((mx - x) / PIXEL, (my - y) / PIXEL))
-    }
-
-    /// 右键点地图：在指针处加一个路标，高度取那一列已知的地表。返回提示。
-    pub fn waypoint_at_hover(&mut self, screen: (f32, f32), info: &HudInfo) -> Option<String> {
-        let (wx, wz) = self.hover_world(screen.0, screen.1, info)?;
-        let (x, z) = (wx.floor() as Coord, wz.floor() as Coord);
-        let y = self
-            .cache
-            .get(x, z)
-            .map_or(info.pos.y.floor() as Coord, |c| coord(c.height + 1));
-        let name = (1..)
-            .map(|n| format!("路标{n}"))
-            .find(|n| self.waypoints.find(n).is_none())?;
-        if let Err(e) = self.waypoints.add(&name, [x, y, z]) {
-            return Some(e);
-        }
-        Some(tr_args(
-            "desk.map.added",
-            &[
-                ("name", &name),
-                ("x", &x.to_string()),
-                ("y", &y.to_string()),
-                ("z", &z.to_string()),
-            ],
-        ))
     }
 }

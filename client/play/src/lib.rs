@@ -133,6 +133,7 @@ mod labeler_use;
 mod life;
 mod life_respawn;
 mod life_run;
+mod lit_ground;
 mod load_tickets;
 mod look_aim;
 mod look_extra;
@@ -197,6 +198,7 @@ mod saving;
 mod saving_meta;
 mod saving_packs;
 mod sculpt;
+mod seated;
 mod session_save;
 mod set_block;
 #[cfg(feature = "factory")]
@@ -206,6 +208,8 @@ mod sites_api;
 pub mod sky_towers;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+#[cfg(feature = "factory")]
+mod sources;
 mod space_hud;
 #[cfg(test)]
 mod space_hud_tests;
@@ -264,6 +268,7 @@ mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod whole_machine;
+mod window_reach;
 #[cfg(feature = "factory")]
 pub mod window_text;
 mod works;
