@@ -7,6 +7,22 @@ use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM};
 use mw_runtime::action::ResKey;
 
 impl AuthorityState {
+    /// `feet` 周围 `radius` 格内的敌怪：编号、从 `feet` 指向它的水平方向（毫米）、距离（格）。
+    pub(in crate::authority) fn hostiles_near(
+        &self,
+        feet: [f64; 3],
+        radius: f64,
+    ) -> Vec<(u64, [i32; 3], f64)> {
+        let near = self.wildlife.active_of_any(&MOB_KINDS).into_iter();
+        near.filter_map(|(id, pose)| {
+            let gap: [f64; 3] = std::array::from_fn(|k| pose.pos_mm[k] as f64 / 1_000.0 - feet[k]);
+            let far = gap.iter().map(|v| v * v).sum::<f64>().sqrt();
+            let push = [(gap[0] * 1_000.0) as i32, 0, (gap[2] * 1_000.0) as i32];
+            (far <= radius).then_some((id, push, far))
+        })
+        .collect()
+    }
+
     /// `struck` 是这一步挨到冲击波的生物、伤害点数、推开方向与强度；不是敌怪的不受影响。
     pub(in crate::authority) fn blast_mobs(
         &mut self,

@@ -29,6 +29,8 @@ mod tests_knockback;
 #[cfg(test)]
 mod tests_lag;
 #[cfg(test)]
+mod tests_retaliate;
+#[cfg(test)]
 mod tests_suffocate;
 mod trail;
 

@@ -96,6 +96,14 @@ impl AuthorityState {
         Vec::new()
     }
 
+    pub(in crate::authority) fn hostiles_near(
+        &self,
+        _feet: [f64; 3],
+        _radius: f64,
+    ) -> Vec<(u64, [i32; 3], f64)> {
+        Vec::new()
+    }
+
     pub(in crate::authority) fn blast_mobs(
         &mut self,
         _: &[(u64, u32, [Coord; 3], u16)],
