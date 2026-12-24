@@ -90,6 +90,30 @@ impl Overlay {
             }
             return Press::Used(None);
         }
+        if self.wp_ui.is_open() {
+            if self.wp_ui_typing() {
+                if k == Key::Escape && !repeat {
+                    self.wp_ui_back();
+                    self.swallow = true;
+                }
+            } else if !repeat {
+                match k {
+                    Key::Escape | Key::KeyU => {
+                        self.wp_ui_back();
+                        self.swallow = true;
+                    }
+                    Key::KeyB => {
+                        self.wp_ui.pending = Some(if self.map.open {
+                            super::wp_ui::WpPending::CreateAtMapCenter
+                        } else {
+                            super::wp_ui::WpPending::CreateAtPlayer
+                        });
+                    }
+                    _ => {}
+                }
+            }
+            return Press::Used(None);
+        }
         if self.map.open {
             if self.map_menu_typing() {
                 if k == Key::Escape && !repeat {
@@ -104,6 +128,10 @@ impl Overlay {
                         self.swallow = true;
                     }
                     Key::Space => self.map.recenter(),
+                    Key::KeyB => {
+                        self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtMapCenter);
+                    }
+                    Key::KeyU => self.open_waypoint_list(),
                     _ => {}
                 }
             }
@@ -143,6 +171,8 @@ impl Overlay {
             Key::KeyT | Key::Enter | Key::NumpadEnter => self.chat.open(""),
             Key::Slash | Key::NumpadDivide => self.chat.open("/"),
             Key::KeyM => self.map.open_at_player(),
+            Key::KeyB => self.wp_ui.pending = Some(super::wp_ui::WpPending::CreateAtPlayer),
+            Key::KeyU => self.open_waypoint_list(),
             Key::KeyZ => self.mini.enlarged = true,
             Key::KeyI => self.mini.zoom(-1),
             Key::KeyO => self.mini.zoom(1),

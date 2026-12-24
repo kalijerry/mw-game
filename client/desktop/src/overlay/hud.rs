@@ -158,6 +158,8 @@ impl Overlay {
             self.draw_full_map(ctx, &p, &pal, info);
             let mut stage = super::stage::hud_stage(screen, default_hotbar(screen), info);
             self.draw_scene_hint(&p, &mut stage, &pal);
+            self.draw_waypoint_create(ctx, &pal);
+            self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
             return;
         }
         let hotbar = info.hotbar.unwrap_or_else(|| default_hotbar(screen));
@@ -243,6 +245,8 @@ impl Overlay {
         }
         self.draw_chat(&p, &mut stage, &pal);
         self.draw_net_overlays(ctx, &p, &pal, screen);
+        self.draw_waypoint_create(ctx, &pal);
+        self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
     }
 }
 
