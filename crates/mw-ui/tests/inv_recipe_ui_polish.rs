@@ -7,7 +7,6 @@ use mw_ui::inventory_screen::InventoryScreen;
 use mw_ui::look_card::{card_rect, draw as draw_look_card, LookCard};
 use mw_ui::settings::{UiBrightness, UiStyle};
 use mw_ui::skin::Look;
-use mw_ui::theme::{ACCENT, TIP_BG};
 use mw_ui::{Data, DrawCmd, DrawList, Key, Settings, Ui, UiEvent};
 
 mod common;
@@ -36,7 +35,10 @@ fn forbidden_search_colors() -> [Color; 3] {
 
 fn has_color(list: &DrawList, target: Color) -> bool {
     list.cmds.iter().any(|c| match c {
-        DrawCmd::Fill { color, .. } | DrawCmd::Frame { color, .. } => *color == target,
+        DrawCmd::Fill { color, .. }
+        | DrawCmd::Frame { color, .. }
+        | DrawCmd::FillRounded { color, .. }
+        | DrawCmd::FrameRounded { color, .. } => *color == target,
         _ => false,
     })
 }
@@ -243,8 +245,9 @@ fn look_card_clamps_long_id_and_follows_look_palette() {
 
     let mut raw = DrawList::default();
     draw_look_card(&card, &w.items, narrow, &mut raw);
-    assert!(has_color(&raw, TIP_BG));
-    assert!(has_color(&raw, ACCENT));
+    // 卡片底色跟着外观的语义色走。
+    let card_bg = |look: Look| look.tokens().surface_elevated.with_alpha(228);
+    assert!(has_color(&raw, card_bg(Look::Raw)));
 
     let mut ui = Ui::new(narrow, settings_for(Look::Light));
     ui.set_look(Some(card));
@@ -258,5 +261,8 @@ fn look_card_clamps_long_id_and_follows_look_palette() {
         None,
         &mut light,
     );
-    assert!(has_color(&light, TIP_BG), "HUD 准星信息卡默认保持深色衬底");
+    assert!(
+        has_color(&light, card_bg(Look::Dark)),
+        "HUD 准星信息卡默认保持深色衬底"
+    );
 }

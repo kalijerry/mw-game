@@ -38,9 +38,13 @@ fn label_screen_renders_semantic_icons_instead_of_raw_digits() {
         .filter(|c| matches!(c, DrawCmd::Icon { .. }))
         .count();
     assert!(icon_cmds >= 9, "应包含铭牌预览图标与全部 8 个语义图标格");
+    // 打开铭牌前就在的数字（快捷栏格号）不算。
+    let mut bare = DrawList::default();
+    Ui::new(SIZE, Settings::default()).draw(&d, &PlayerInv::new(), None, &mut bare);
     for digit in ["0", "1", "2", "3", "4", "5", "6", "7"] {
+        let count = |list: &DrawList| list.texts().filter(|&t| t == digit).count();
         assert!(
-            !out.texts().any(|t| t == digit),
+            count(&out) <= count(&bare),
             "图标格不应再退化为纯数字 {digit}"
         );
     }
