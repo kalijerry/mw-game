@@ -9,6 +9,8 @@
 //!   以“原地重写饲槽方块”作为世界写入，让回执与日志照常；
 //!   宿主状态只在安全边界落盘，崩溃后按日志重放的只有方块与背包。
 
+#[cfg(test)]
+mod crowd_bench;
 mod graze;
 mod hive;
 pub(in crate::authority) mod hunt;

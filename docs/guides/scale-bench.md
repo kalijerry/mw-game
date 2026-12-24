@@ -113,6 +113,15 @@ python3 -B tools/compare_bench.py --base origin/main --only machines_trunk --ful
 3. 确认场景在“预热 + 采样”刻内一直有活干，不会缺料停工。
 4. 需要别的工作区或多线程时，单独写一个示例，用 `scale_curve/tick.rs` 输出 `mw-game/scale-samples/v1`，再在 `tools/bench_exec.py` 的 `SUITES` 登记。必须支持的参数见该文件开头。
 
+## 大量生物
+
+看成千上万只生物同时走动时各段的耗时。两边各有一个默认不跑的测试，`CROWD` 选规模：
+
+- `network/`：`CROWD=64,1000,20000 cargo test --release --lib crowd_bench -- --ignored --nocapture`。服务端一拍、生物同步各段，分散开和挤在一起两种。绕开了同时活动的上限，`moved` 是真的挪动过的只数。末尾的 `hash` 是全部生物的最终位置，只为提速的改动前后应当相同。不含战斗和乘客。
+- `client/`：同样的命令加 `-p mw-desktop`。每帧的 CPU 准备和每次收包，站在兽群中间和边上两种。不含显卡绘制的时间。
+
+超过 5000 只时服务端只跑两拍，看量级，不拿来判几个百分点的差别。
+
 ## 库网单项基准
 
 `cargo run --release -p mw-mod-vault --example vault_scale -- <core|net|big|jobs|soak> <规模> [次数]`，固定种子，逐次记录耗时并给出 P50、P95、P99 和最大值。`core` 测单个库存，`net` 测满配网络的终端存取与改线，`big` 同 `net` 但把所有分支接成一张网，`jobs` 测同时进行的制作任务，`soak` 看连续下单时的常驻内存。对比前后版本时把同一份示例放进两个检出，并用 `taskset` 绑到同一个核。

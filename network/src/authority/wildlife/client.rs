@@ -120,7 +120,7 @@ impl WildlifeClient {
         })
     }
 
-    pub(super) fn query(&mut self, positions: &[ChunkPos]) -> Result<PartRequest> {
+    pub(in crate::authority) fn query(&mut self, positions: &[ChunkPos]) -> Result<PartRequest> {
         ensure!(
             positions.len() <= LIMIT
                 && positions.iter().collect::<BTreeSet<_>>().len() == positions.len(),
@@ -130,7 +130,11 @@ impl WildlifeClient {
         Ok(self.parts.request(positions))
     }
 
-    pub(super) fn apply(&mut self, req: &PartRequest, raw: &[u8]) -> Result<Vec<ChunkPos>> {
+    pub(in crate::authority) fn apply(
+        &mut self,
+        req: &PartRequest,
+        raw: &[u8],
+    ) -> Result<Vec<ChunkPos>> {
         let before: Vec<_> = self.homes().collect();
         let report = self.parts.apply(req, raw)?;
         let mirror = self.parts.mirror();
@@ -157,7 +161,7 @@ impl WildlifeClient {
         all.into_iter().take(LIMIT).collect()
     }
 
-    pub(super) fn apply_environment(&mut self, raw: &[u8]) -> Result<()> {
+    pub(in crate::authority) fn apply_environment(&mut self, raw: &[u8]) -> Result<()> {
         let (_, env) = mw_wire::open_environment(raw)
             .map_err(|e| anyhow!("invalid environment frame: {e:?}"))?;
         if self
