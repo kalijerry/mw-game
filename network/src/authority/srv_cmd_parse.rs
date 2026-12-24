@@ -198,6 +198,7 @@ const WAYPOINT_OPS: &[&str] = &[
     "global_name",
     "color_name",
     "rename_name",
+    "death_history",
 ];
 
 pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {

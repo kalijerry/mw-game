@@ -224,3 +224,36 @@ fn death_style_and_history_setting_convert_old_deaths_to_normal_marks() {
     o.map.open_at_player();
     assert!(frame(&o, &ctx) > 0);
 }
+
+#[test]
+fn remote_mode_syncs_death_history_and_skips_local_death_mutation() {
+    use mw_mod_waypoints::WaypointsSnapshot;
+    use mw_play::{DamageSource, Death};
+
+    let mut o = Overlay::new(None);
+    let snap = WaypointsSnapshot::default().save();
+    o.adopt_points(&snap);
+    assert!(o.waypoints.is_remote());
+
+    // 首次同步与切换开关都会排队指令，未变化时不重复发送。
+    o.waypoints.queue_death_history(false);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 0"]);
+    o.waypoints.queue_death_history(false);
+    assert!(o.waypoints.take_outbox().is_empty());
+    o.waypoints.queue_death_history(true);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
+
+    // 重连重置后再次同步。
+    o.waypoints.reset_death_history_sync();
+    o.waypoints.queue_death_history(true);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
+
+    // 远端模式下客户端死亡不直接改写本地路标快照，等待服务端下发权威快照。
+    o.on_death(&Death {
+        at: glam::DVec3::new(10.0, 64.0, 20.0),
+        source: DamageSource::Fall,
+        relic: None,
+    });
+    assert!(o.waypoints.marks().is_empty());
+    assert!(o.death_cause.is_some());
+}

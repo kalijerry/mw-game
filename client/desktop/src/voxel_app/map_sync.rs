@@ -17,6 +17,9 @@ impl super::Play {
         }
         let settings = &mut self.vui.ui.ui.settings;
         self.overlay.apply_settings(settings);
+        self.overlay
+            .waypoints
+            .queue_death_history(self.overlay.keep_death_history);
         self.overlay.render_distance_chunks = self.game.view_distance().max(2) as u32;
         if self.overlay.mini.sync(&mut settings.minimap) {
             self.save_settings_now();
