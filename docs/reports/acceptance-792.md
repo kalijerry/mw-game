@@ -6,7 +6,7 @@
 
 ## 1　桌面工场
 
-迁移前取主干 `84a45a3` 独立构建，仅移入[兼容回放](../../client/play/tests/wiring_replay.rs)的公共导入和 `repeat_sandbox_operations`。迁移前后得到相同摘要。
+迁移前取主干 `84a45a3` 独立构建，仅移入兼容回放的公共导入和 `repeat_sandbox_operations`（原用例随旧单机宿主删除）。迁移前后得到相同摘要。
 
 ```text
 seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
@@ -79,7 +79,6 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 
 ```sh
 cargo test --locked -p 'mw-mod-*' -p mw-runtime -p mw-headless
-cargo test --manifest-path client/Cargo.toml --locked -p mw-play --test wiring_replay -- --nocapture
 cargo test --manifest-path client/Cargo.toml --locked -p mw-desktop overlay
 bash network/check.sh
 ```

@@ -7,7 +7,7 @@
 use crate::plant_reason::{missing_part, plant_reason};
 use crate::{FactoryState, MeterReadout};
 use mw_gridstore::power_monitoring_later::OutageReason;
-use mw_machine::{Diagnosis, GeneratorView, MachineView, Resource, SourceStall};
+use mw_machine::{Diagnosis, MachineView, Resource};
 use mw_mod_storage::PumpedReadout;
 use mw_power::{LinkKind, TermStatus, Wait};
 use mw_world::{BlockPos, Coord};
@@ -135,19 +135,6 @@ fn wait_code(w: Wait, link: impl Fn(usize) -> Option<LinkKind>) -> u8 {
     }
 }
 
-/// 只发电、不加工的设备：在出力就算运行，否则说明为什么。
-fn source_state(g: &GeneratorView) -> (WindowState, u8) {
-    let reason = match g.stall {
-        _ if g.output > 0 => return (WindowState::Running, 0),
-        Some(SourceStall::Covered) => 8,
-        Some(SourceStall::Lull) => 9,
-        Some(SourceStall::NoFlow) => 10,
-        Some(SourceStall::NoFuel) => 11,
-        None => 12,
-    };
-    (WindowState::Idle, reason)
-}
-
 impl FactoryState {
     /// 某位置机器（或发电机）的窗口内容；那里什么都没有为 `None`。`rev` 由宿主传入。
     pub fn machine_window(&self, pos: BlockPos, rev: u64) -> Option<MachineWindow> {
@@ -251,7 +238,7 @@ impl FactoryState {
         if bare && outages.is_none() && pumped.is_none() {
             return None;
         }
-        let recipes = ind
+        let recipes: Vec<RecipeRow> = ind
             .shop
             .recipes_at(pos)
             .iter()
@@ -264,9 +251,12 @@ impl FactoryState {
         let choice = ind.read_machine(pos, |m| m.recipe_choice()).flatten();
         let faces = ind.read_machine(pos, |m| m.faces()).unwrap_or(0);
         // 发电设备没有机器诊断，按出力和停转原因给状态；其余读数件闲置且不给原因。
+        // 有出力却没有配方的设备（蒸汽机）按出力说运行中；没有任何配方的件只说空闲。
         let (state, reason) = match (&machine, ind.generator_status(pos)) {
+            (Some(_), Some(g)) if g.output > 0 && recipes.is_empty() => source_state(&g),
             (Some(_), _) => (state, reason),
             (None, Some(g)) => source_state(&g),
+            (None, None) if recipes.is_empty() => (WindowState::Idle, NO_RECIPE_IDLE),
             (None, None) => (state, 0),
         };
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
@@ -295,6 +285,12 @@ impl FactoryState {
         })
     }
 }
+
+mod source;
+use source::source_state;
+
+/// 没有任何配方的件（进料口这类）的空闲原因码：只显示“空闲”，不叫玩家放原料。
+pub const NO_RECIPE_IDLE: u8 = 30;
 
 #[cfg(test)]
 mod wait_tests;

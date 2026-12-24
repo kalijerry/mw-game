@@ -12,7 +12,7 @@
 
 - 先查看已有 Issue 和 PR。如果仓库中已有愿景、阶段路线和架构文档，开工前阅读相关部分及决策记录。
 - 一个可独立验收的改动对应一个 Issue。写明所属阶段、改善或保护的玩家体验、验收方法和范围外事项。
-- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/package_rules.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。
+- 约定实现方、评审方、写入范围和分支。交接时沿用已有分支和 PR。并行开发使用独立目录，共用接口先确定样例。新包的 `lib.rs` 必须写 `#![warn(missing_docs)]`，每个公开项带 `///`，每个源文件顶部带 `//!`，交接 Issue 的验收里要写明。`tools/package_rules.py` 里的文档欠账清单只收已有的包，新包不得 `allow(missing_docs)`。新包入口文件顶部的 `//!` 第一句写清做什么，再运行 `python3 -B tools/code_map.py` 更新[代码地图](docs/code-map.md)。
 - 改变核心玩法、本体与扩展边界、持续生产语义、平台优先级或验收标准时，单开决策任务。写出取舍和可复现证据，取得维护者确认后同步修订路线与测试。
 
 ### 父 Issue 与 Sub-issue（同目标并行拆分）
@@ -276,7 +276,7 @@ python3 -B tools/check_names.py       # 只查改到的文件，--all 查全仓�
 python3 -B tools/ci/local.py          # 加 --list 只看会跑哪些
 ```
 
-`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个），改到游戏接线时再加两项秒级冒烟。它先查格式（范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
+`local.py` 按改动挑集成测试：改到的测试文件，和改动同名或引用了改动名字的测试（每个包最多 8 个）。它先查格式（范围和 PR 检查一样）；clippy 和单元测试由 PR 的“基本检查”跑，本机不重复。全部集成测试由主干每天的完整测试覆盖，`cargo test --workspace` 和 `local.py --all` 只在排查它变红时用。改了订单规则再跑 `cargo run --locked -p mw-simulator -- fixtures/orders/gear-v1.json`。画面改动仍按任务本身的验收出图。根工作区与 `network` 由根目录 `rust-toolchain.toml` 固定为 1.92.0，客户端见 `client/rust-toolchain.toml`。只改文档时检查相对链接、示例及命名。
 
 ## 4. 合并与收尾
 

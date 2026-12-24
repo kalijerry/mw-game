@@ -13,20 +13,26 @@ mod report;
 mod route;
 #[cfg(feature = "factory")]
 mod scenery;
+#[cfg(feature = "factory")]
 mod stations;
 mod stats;
 pub(crate) mod summary;
+#[cfg(feature = "factory")]
 mod walk;
 
 pub use compare::run as compare;
 
 #[cfg(feature = "factory")]
 use crate::tool_world::ToolWorld;
+#[cfg(feature = "factory")]
 use crate::voxel_view as view;
+#[cfg(feature = "factory")]
 use mw_graphics::Renderer;
+#[cfg(feature = "factory")]
 use mw_stream::{LodRing, StreamConfig};
 use std::{ffi::OsString, path::Path};
 
+#[cfg(feature = "factory")]
 const SEED: i64 = 42;
 
 #[cfg(feature = "factory")]

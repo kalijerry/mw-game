@@ -9,14 +9,14 @@ use mw_world::BlockPos;
 use std::time::Duration;
 
 /// 走一拍，过真的 50 毫秒。
-fn beat(b: &mut Stepper) {
+pub(super) fn beat(b: &mut Stepper) {
     b.frame(FrameInput::default());
     b.net.tick().unwrap();
     std::thread::sleep(Duration::from_millis(50));
 }
 
 /// 摆好一批方块，坐标相对 `core`。
-fn build(b: &Stepper, core: BlockPos, parts: Vec<([i32; 3], &'static str)>) {
+pub(super) fn build(b: &Stepper, core: BlockPos, parts: Vec<([i32; 3], &'static str)>) {
     let set = move |scene: &mut Scene<'_>| {
         for (at, name) in parts {
             let p = core.offset(at);
@@ -28,7 +28,7 @@ fn build(b: &Stepper, core: BlockPos, parts: Vec<([i32; 3], &'static str)>) {
 }
 
 /// 从 `core` 出发，出发的人坐在驾驶座上。
-fn launch(b: &mut Stepper, core: BlockPos) {
+pub(super) fn launch(b: &mut Stepper, core: BlockPos) {
     let pos = [core.x, core.y, core.z];
     let cmd = RemoteCmd::Vehicle { op: 0, id: 0, pos };
     let key = b.net.command(cmd).unwrap();
@@ -37,7 +37,7 @@ fn launch(b: &mut Stepper, core: BlockPos) {
     b.until("坐在车上", |b| b.game.driving().is_some()).unwrap();
 }
 
-fn get_up(b: &mut Stepper) {
+pub(super) fn get_up(b: &mut Stepper) {
     b.frame(moving(0.0, true));
     b.until("离座", |b| b.game.driving().is_none()).unwrap();
 }

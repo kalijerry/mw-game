@@ -1,0 +1,119 @@
+//! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
+
+mod drops;
+mod given;
+mod loot;
+
+pub use given::GIVEN_SOURCES;
+
+use mw_items::source::{SourceBook, Way};
+use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
+
+/// 说明文字在语言表里的键前缀。
+const NOTE: &str = "ui.source.";
+
+fn note(suffix: &str) -> String {
+    format!("{NOTE}{suffix}")
+}
+
+/// 全部来源。`items`、`recipes` 是本局装配好的表；表里没有的物品不登记。
+pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook {
+    let mut b = Book {
+        items,
+        out: SourceBook::default(),
+    };
+    drops::add(&mut b);
+    loot::add(&mut b);
+    themes(&mut b);
+    byproducts(&mut b, recipes);
+    // 上面已经给出具体来历的，不再重复登记笼统的那条。
+    for &(item, way, suffix) in GIVEN_SOURCES {
+        if b.out.of(item).iter().all(|s| s.way == Way::Structure) {
+            b.add(item, way, &[], suffix);
+        }
+    }
+    for id in items.ids() {
+        let key = &items.get(id).key;
+        if mw_mod_containers::fuel_burn_ms(key).is_some() {
+            b.out.add_fuel(key, &note("fuel"));
+        }
+    }
+    b.out
+}
+
+/// 把来源表填进配方站资料，界面从那里读。
+pub fn with_sources(
+    mut book: mw_items::StationBook,
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+) -> mw_items::StationBook {
+    book.sources = source_book(items, recipes);
+    book
+}
+
+/// 往来源表里登记，顺手丢掉本局没有的物品。
+struct Book<'a> {
+    items: &'a ItemRegistry,
+    out: SourceBook,
+}
+
+impl Book<'_> {
+    fn add(&mut self, item: &str, way: Way, needs: &[&str], suffix: &str) {
+        if self.items.id(item).is_none() || needs.iter().any(|n| self.items.id(n).is_none()) {
+            return;
+        }
+        self.out.add(item, way, needs, &note(suffix));
+    }
+}
+
+/// 底座主题文件里写的来历。
+fn themes(b: &mut Book<'_>) {
+    for (item, how) in mw_content::survival::theme_sources() {
+        let item = item.as_str();
+        match how.as_str() {
+            "世界里开采或采集" => b.add(item, Way::World, &[], "world"),
+            "在远外域开采" => b.add(item, Way::World, &[], "outer"),
+            "用空桶舀起" => b.add(item, Way::Interact, &["bucket"], "scoop"),
+            "砂床浇铸" => b.add(item, Way::Interact, &[], "casting"),
+            h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
+            // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
+            "" | "世界里用剪刀采集" | "钓鱼" => {}
+            other if other.starts_with("农田与饲养") => {}
+            // 没收进语言表的说明原样显示。
+            other => b.out.add(item, Way::Interact, &[], other),
+        }
+    }
+}
+
+/// 机器配方的第二产出不在配方表里，按主配方的投入登记。
+fn byproducts(b: &mut Book<'_>, recipes: &RecipeRegistry) {
+    use mw_content::shard_items::{
+        comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
+        ore_grade_byproducts, recycle_byproducts,
+    };
+    let exists = |k: &str| b.items.id(k).is_some();
+    let all = [
+        ore_byproducts(),
+        ore_grade_byproducts(),
+        farm_byproducts(&exists),
+        era_byproducts(&exists),
+        mix_byproducts(&exists),
+        comb_byproducts(&exists),
+        recycle_byproducts(&exists),
+    ];
+    for (from, key, _) in all.into_iter().flatten() {
+        let Some(r) = recipes.get(&from) else {
+            continue;
+        };
+        let needs: Vec<String> = r
+            .ingredients()
+            .iter()
+            .map(|s: &ItemStack| b.items.get(s.item).key.clone())
+            .collect();
+        let needs: Vec<&str> = needs.iter().map(String::as_str).collect();
+        b.add(&key, Way::Plant, &needs, "byproduct");
+    }
+    for &(ore, cluster) in mw_mod_magic::ENRICH_ORES.iter() {
+        b.add(cluster, Way::Plant, &[ore], "enrich");
+    }
+}

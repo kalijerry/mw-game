@@ -42,4 +42,11 @@ impl Scene<'_> {
         self.st.sync_aboard()?;
         Ok(home)
     }
+
+    /// 大环 `key` 一格上现在是什么方块，名字和 [`Self::put`] 收的一样。
+    pub fn block_on_ring(&mut self, key: u32, cell: [Coord; 3]) -> Result<Option<String>> {
+        let at = BlockPos::new(cell[0], cell[1], cell[2]);
+        let space = self.st.decks.ring(SpaceKey(key)).context("没有这座环")?.1;
+        Ok(self.st.block_names.get(space.get(at).0 as usize).cloned())
+    }
 }

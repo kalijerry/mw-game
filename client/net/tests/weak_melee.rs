@@ -1,6 +1,7 @@
 //! 弱网（默认 250ms 往返、1% 丢包）下量近战命中率。
 //! 手动运行：
 //! `cargo test --manifest-path client/Cargo.toml --locked -p mw-net --test weak_melee -- --ignored --nocapture`
+//! `WEAK_RTT`、`WEAK_LOSS`、`WEAK_SECS` 改线路和时长，`WEAK_TCP=1` 走 TCP。
 use mw_net::{
     Mode, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust,
 };
@@ -18,6 +19,8 @@ use std::{
 };
 
 const TICKET: [u8; 32] = [7; 32];
+/// 只管下召唤指令的第二个玩家。指令会卡住发它的客户端几秒，不能由被测的那个发。
+const HELPER: [u8; 32] = [8; 32];
 /// 客户端的挥击间隔（按 60 帧每秒数整帧）。
 const SWING: Duration = Duration::from_millis(416);
 
@@ -37,13 +40,23 @@ fn melee_hit_rate_on_a_weak_line() {
         server_up_mbps: 30.0,
         client_up_mbps: 30.0,
     };
+    let tcp = env("WEAK_TCP", 0) != 0;
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("world");
     let spawn = mw_network::authority::create_world(&dir, 2026).unwrap();
     let [x, y, z] = spawn.map(|v| v as Coord);
     let near = [-1, 0, 1].map(|dy| BlockPos::new(x, y + dy, z).chunk());
-    let grants = AuthorityGrants::for_owner(&TICKET, "me", near.into()).unwrap();
-    grants.set_host(mw_network::authority::OWNER, true);
+    let mut grants = AuthorityGrants::for_owner(&TICKET, "me", near.into()).unwrap();
+    let helper = mw_session::PlayerId(2);
+    grants
+        .grant(
+            mw_network::authority::hash_ticket(&HELPER),
+            helper,
+            1,
+            near[0],
+        )
+        .unwrap();
+    grants.set_host(helper, true);
     let auth = AuthorityService::open(AuthorityConfig::from_saved(&dir, grants)).unwrap();
     let probe = RemoteChunkSource::pair().0;
     let packs = mw_play::pack_config_from_requirements(auth.requirements()).unwrap();
@@ -57,7 +70,7 @@ fn melee_hit_rate_on_a_weak_line() {
     .unwrap();
     let id = Identity::load_or_create(&tmp.path().join("id")).unwrap();
     let rt = tokio::runtime::Runtime::new().unwrap();
-    let proxy = rt.block_on(async {
+    let (direct, proxy) = rt.block_on(async {
         let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Auto, &id)
             .await
             .unwrap()
@@ -65,7 +78,11 @@ fn melee_hit_rate_on_a_weak_line() {
         let addr = server.local_addr();
         tokio::spawn(server.run());
         auth.spawn_ticker(Duration::from_millis(50));
-        netsim::udp(addr, line).await.unwrap()
+        let proxy = match tcp {
+            true => netsim::tcp(addr, line).await.unwrap(),
+            false => netsim::udp(addr, line).await.unwrap(),
+        };
+        (addr, proxy)
     });
     let cfg = RemoteConfig {
         expected_packs: auth.requirements().clone(),
@@ -73,8 +90,19 @@ fn melee_hit_rate_on_a_weak_line() {
         addr: proxy.addr,
         trust: Trust::Pinned(id.fingerprint()),
         ticket: TICKET,
-        mode: Mode::Quic,
+        mode: if tcp { Mode::Tcp } else { Mode::Quic },
     };
+    let (helper_source, helper_requests) = RemoteChunkSource::pair();
+    let helper = NetSession::connect_with_source(
+        RemoteConfig {
+            addr: direct,
+            ticket: HELPER,
+            ..cfg.clone()
+        },
+        game.registry_arc(),
+        helper_source,
+        helper_requests,
+    );
     let (source, requests) = RemoteChunkSource::pair();
     let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, requests);
     session.set_loaded_chunks(near.to_vec());
@@ -84,13 +112,16 @@ fn melee_hit_rate_on_a_weak_line() {
     let (mut sent, mut hit, mut missed, mut dropped) = (0u32, 0u32, 0u32, 0u32);
     let mut swings = std::collections::BTreeSet::new();
     let start = Instant::now();
-    let mut last_heal = start;
+    let mut seen_at = start;
+    let mut at_swing = BTreeMap::new();
+    let mut moved = 0u32;
     let (mut last_swing, mut last_summon) = (start, None::<Instant>);
     while start.elapsed() < Duration::from_secs(env("WEAK_SECS", 90)) {
         for ev in session.poll_events() {
             match ev {
                 SessionEvent::Spawn { feet: at } => feet = Some(at),
                 SessionEvent::Wildlife(v) => {
+                    seen_at = Instant::now();
                     actors = v
                         .actors
                         .into_iter()
@@ -108,10 +139,21 @@ fn melee_hit_rate_on_a_weak_line() {
                 } if swings.contains(&prediction) => match failure {
                     mw_net::CommandFailure::NotSent => dropped += 1,
                     _ => {
-                        eprintln!("ERR {failure:?} {error}");
+                        let (dist, age) = at_swing[&prediction];
+                        eprintln!(
+                            "ERR {failure:?} {error}（本机看距离 {dist:.1}，画面旧 {age} ms）"
+                        );
                         missed += 1;
                     }
                 },
+                SessionEvent::Presence {
+                    correction: Some(c),
+                    ..
+                } => {
+                    // 被击退或拉回：照服务端的位置站，否则服务端量距离的起点和本机不一样。
+                    feet = Some(c.pose.feet);
+                    moved += 1;
+                }
                 SessionEvent::Died { .. } => {
                     session.send(SessionCmd::Respawn);
                 }
@@ -119,9 +161,13 @@ fn melee_hit_rate_on_a_weak_line() {
             }
         }
         std::thread::sleep(Duration::from_millis(8));
-        if last_heal.elapsed() > Duration::from_secs(2) {
-            last_heal = Instant::now();
-            session.send_server_command("/heal".to_owned());
+        for ev in helper.poll_events() {
+            if let SessionEvent::ServerCommandResult {
+                ok: false, message, ..
+            } = ev
+            {
+                eprintln!("HELPER {message}");
+            }
         }
         let Some(at) = feet else {
             continue;
@@ -143,14 +189,15 @@ fn melee_hit_rate_on_a_weak_line() {
                 last_swing = Instant::now();
                 if let Some(key) = session.send(SessionCmd::Attack { actor_id: id }) {
                     swings.insert(key);
+                    at_swing.insert(key, (dist, seen_at.elapsed().as_millis()));
                     sent += 1;
                 }
             }
             _ if target.is_none_or(|(_, d)| d > 4.5)
-                && last_summon.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) =>
+                && last_summon.is_none_or(|t| t.elapsed() > Duration::from_millis(1500)) =>
             {
                 last_summon = Some(Instant::now());
-                session.send_server_command(format!(
+                helper.send_server_command(format!(
                     "/summon base:mob_wanderer {} {} {} persistent",
                     at[0],
                     at[1],
@@ -161,8 +208,11 @@ fn melee_hit_rate_on_a_weak_line() {
         }
     }
     println!(
-        "往返 {} ms、丢包 {}：挥击 {sent} 次，命中 {hit}，被拒 {missed}，排队丢弃 {dropped}",
-        line.rtt_ms, line.loss
+        "{} 往返 {} ms、丢包 {}：挥击 {sent} 次，命中 {hit}，被拒 {missed}，排队丢弃 {dropped}，被挪位置 {moved}",
+        if tcp { "TCP" } else { "QUIC" },
+        line.rtt_ms,
+        line.loss
     );
     session.disconnect();
+    helper.disconnect();
 }

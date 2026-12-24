@@ -208,6 +208,8 @@ mod sites_api;
 pub mod sky_towers;
 #[cfg(feature = "factory")]
 pub mod sorter_api;
+#[cfg(feature = "factory")]
+mod sources;
 mod space_hud;
 #[cfg(test)]
 mod space_hud_tests;
@@ -266,6 +268,7 @@ mod water_tone;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod whole_machine;
+mod window_reach;
 #[cfg(feature = "factory")]
 pub mod window_text;
 mod works;

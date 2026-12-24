@@ -1,3 +1,5 @@
+//! 农田与温室的确定性规则。
+//!
 //! Deterministic, world-independent field and greenhouse rules.
 //! Advance to an input change with the old values before applying new ones.
 #![forbid(unsafe_code)]
