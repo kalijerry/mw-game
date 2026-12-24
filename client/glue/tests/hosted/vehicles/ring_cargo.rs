@@ -157,7 +157,9 @@ fn a_furnace_on_the_ring_keeps_cooking() {
 
 /// 把背包每一格都塞满石头。
 fn stuff_bag(b: &mut Stepper) {
-    b.net.server_command("/gamemode survival".into());
+    let n = b.net.replies.len();
+    b.command("/gamemode survival".into(), |b| b.net.replies.len() > n)
+        .unwrap();
     b.mode = mw_play::Mode::Survival;
     while b.inv.inv.slots().iter().any(Option::is_none) {
         let had = b.count("stone");
@@ -170,8 +172,13 @@ fn stuff_bag(b: &mut Stepper) {
 fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
     let World {
         bench: mut b, _tmp, ..
-    } = aboard();
+    } = world(2026);
+    // 先塞满再上环：人随环转到顶上会掉下去，机器慢的时候在环上塞就来不及挖了。
+    creative(&mut b);
     stuff_bag(&mut b);
+    b.net.server_command("/ring".into());
+    go(&mut b);
+    look_down(&mut b, -1.0);
     let key = b.game.on_space().unwrap().0;
     let (home, _) = swap(&mut b, "crusher");
     b.net
@@ -185,8 +192,38 @@ fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
         b.game.space_block(key, cell) == Some(AIR)
     });
     assert!(gone, "没有挖掉");
-    stay(&mut b, 20);
+    // 退出循环时只看到了客户端预测，等服务端确认且掉落同步后再断言。
+    let settled = (0..100).any(|_| {
+        if b.net.pending.is_empty() && b.net.chest_wait == 0 {
+            return true;
+        }
+        step(&mut b, FrameInput::default());
+        false
+    });
+    assert!(settled, "挖掘命令没回话：{:?}", b.net.told);
+    b.settle().unwrap();
+    assert_eq!(
+        b.game.space_block(key, cell),
+        Some(AIR),
+        "服务端没认挖掉：{:?}",
+        b.net.told
+    );
     let coal = b.items.id("coal").unwrap().0;
+    let coal_sum = |b: &Stepper| {
+        b.game
+            .loose_items()
+            .filter(|d| d.item == coal)
+            .map(|d| d.count)
+            .sum::<u32>()
+    };
+    let arrived = (0..100).any(|_| {
+        if coal_sum(&b) >= COAL {
+            return true;
+        }
+        step(&mut b, FrameInput::default());
+        false
+    });
+    assert!(arrived, "没等到煤掉出来：{:?}", b.net.told);
     let lying = |b: &Stepper| {
         let all: Vec<_> = b.game.loose_items().filter(|d| d.item == coal).collect();
         assert_eq!(all.iter().map(|d| d.count).sum::<u32>(), COAL, "{all:?}");
