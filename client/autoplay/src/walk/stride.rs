@@ -139,9 +139,7 @@ impl Bot {
     /// 站着不动等一帧的倍数，给刚落地的身子稳一稳。
     pub fn settle(&mut self) {
         self.wait(DT * 4.0);
-        if self.link.is_some() {
-            self.await_server();
-            self.wait(DT * 4.0);
-        }
+        self.await_server();
+        self.wait(DT * 4.0);
     }
 }

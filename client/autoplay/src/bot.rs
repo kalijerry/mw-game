@@ -8,10 +8,8 @@ use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv, RecipeRegistry};
 use mw_play::{Bindings, FrameOutput, Mode, Survival, VoxelGame};
 use mw_player::FrameInput;
-use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -70,28 +68,21 @@ pub struct Bot {
     pub(crate) truce: f64,
     /// 上一帧的血量。
     pub(crate) health: u32,
-    /// 接着的进程内服务；直接跑游戏时为空。
-    pub(crate) link: Option<Box<Link>>,
+    /// 接着的进程内服务。
+    pub(crate) link: Box<Link>,
 }
 
 /// 做不下去的原因。
 pub type Stuck = String;
 
 impl Bot {
-    /// 用默认玩法包在空目录 `dir` 里新开一局生存，等脚下的地形载入。
-    /// 一定要给目录：不存档的局走远了会忘掉改过的方块，摆下的机器就没了。
-    pub fn spawn(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
-        let game = VoxelGame::open(Some(dir.to_owned()), seed, cfg)?;
-        Ok(Self::start(game, None))
-    }
-
-    pub(crate) fn start(game: VoxelGame, link: Option<Box<Link>>) -> Self {
+    pub(crate) fn start(game: VoxelGame, link: Box<Link>) -> Self {
         let (items, recipes) = game.shared_catalog();
         let mut inv = PlayerInv::new();
         inv.sync(&items);
         let book = Book::new(&game);
         let sense = Sense::new(&game);
-        let mut bot = Self {
+        Self {
             game,
             items,
             recipes,
@@ -119,12 +110,7 @@ impl Bot {
             truce: 0.0,
             health: 0,
             link,
-        };
-        if bot.link.is_none() {
-            bot.wait(1.0);
-            bot.diary = Diary::default();
         }
-        bot
     }
 
     /// 方块与物品的对应。
@@ -179,10 +165,7 @@ impl Bot {
         for n in &out.notices {
             self.diary.note(format!("提示：{n}"));
         }
-        let died = match &self.link {
-            Some(link) => link.net.died.is_some(),
-            None => out.died.is_some() || out.vitals.dead,
-        };
+        let died = self.link.net.died.is_some();
         let hp = out.vitals.health;
         let hurt = hp < self.health;
         if hurt {

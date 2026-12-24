@@ -67,8 +67,10 @@ pub struct Headless {
     pub told: Vec<String>,
     /// 斜杠指令的回执，按到达顺序：成败和原文。
     pub replies: Vec<(bool, String)>,
-    /// 还没回话的容器查询数。
+    /// 还没回话的容器查询数（按格子算）。
     pub chest_wait: u32,
+    /// 问过、还没回话的格子。
+    chest_asked: Vec<[Coord; 3]>,
     /// 服务端背包；还有命令在途时先不装，免得盖掉预测。
     inventory: Option<Vec<u8>>,
 }
@@ -83,11 +85,11 @@ impl Headless {
             };
             match event {
                 SessionEvent::ChestContents { pos, data, .. } => {
-                    self.chest_wait = self.chest_wait.saturating_sub(1);
+                    self.chest_answered(pos);
                     self.chest = data.map(|data| (pos, data));
                 }
-                SessionEvent::ChestQueryFailed { .. } => {
-                    self.chest_wait = self.chest_wait.saturating_sub(1);
+                SessionEvent::ChestQueryFailed { pos, .. } => {
+                    self.chest_answered(pos);
                 }
                 SessionEvent::MachineContents { pos, data, .. } => {
                     self.machine_failed.remove(&pos);

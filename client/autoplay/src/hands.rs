@@ -8,8 +8,6 @@ use mw_player::FrameInput;
 mod tidy;
 pub use tidy::inv;
 
-/// 点一下鼠标、看清结果所花的时间，秒。
-const CLICK_SECS: f32 = 0.15;
 /// 快捷栏格数。
 const BAR: usize = 9;
 
@@ -47,25 +45,10 @@ impl Bot {
     /// 提交一个窗口动作，等它生效。被拒时返回原因。
     pub fn click(&mut self, action: Action) -> Result<(), Stuck> {
         let was = std::mem::replace(&mut self.diary.doing, Doing::Hands);
-        if self.link.is_some() {
-            self.diary.all.clicks += 1;
-            let out = self.click_server(action);
-            self.diary.doing = was;
-            return out;
-        }
-        self.game.take_action_results();
-        self.game.queue_action(action.clone());
         self.diary.all.clicks += 1;
-        self.tick(FrameInput::default());
-        let bad = self
-            .game
-            .take_action_results()
-            .into_iter()
-            .find(|r| r.action == action)
-            .and_then(|r| r.outcome.err());
-        self.wait(CLICK_SECS - crate::bot::DT);
+        let out = self.click_server(action);
         self.diary.doing = was;
-        bad.map_or(Ok(()), |e| Err(format!("操作被拒 {action:?}：{e:?}")))
+        out
     }
 
     /// 点一下背包格。

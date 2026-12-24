@@ -44,8 +44,8 @@ fn nearest_foe(game: &VoxelGame, from: Vec3, within: f32, seen_from: Option<Vec3
 impl Bot {
     /// 记下死因和遗物箱的位置。
     pub(crate) fn bury(&mut self, out: &FrameOutput) {
-        // 直接跑游戏时死讯在帧里，接着服务时由服务端另发。
-        let told = self.link.as_mut().and_then(|l| l.net.died.take());
+        // 死讯由服务端另发；帧里带的也认。
+        let told = self.link.net.died.take();
         let framed = out.died.as_ref().map(|d| (d.source, d.relic));
         if let Some((source, relic)) = framed.or(told) {
             self.diary.note(format!("死因：{source:?}"));
