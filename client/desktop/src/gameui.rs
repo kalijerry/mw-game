@@ -69,7 +69,7 @@ impl GameUi {
         ui.allow_all_stations();
         #[cfg(feature = "factory")]
         match mw_play::station_book() {
-            Ok(book) => ui.set_station_book(book),
+            Ok(book) => ui.set_station_book(mw_play::with_sources(book, &items, &recipes)),
             Err(e) => eprintln!("配方查询缺少机器资料：{e}"),
         }
         Self {
