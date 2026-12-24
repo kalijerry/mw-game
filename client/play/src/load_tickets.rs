@@ -5,10 +5,9 @@
 
 use crate::dimension::DimensionInstance;
 use crate::game::VoxelGame;
-use mw_save::StateStore;
 use mw_world::{
     BlockPos, ChunkPos, Coord, LoadTicket, LoadTickets, TicketBudget, TicketSource,
-    DEFAULT_TICKET_VERTICAL_RADIUS, LOAD_TICKETS_DOMAIN,
+    DEFAULT_TICKET_VERTICAL_RADIUS,
 };
 
 /// 单机默认本地玩家所有者编号。
@@ -28,13 +27,6 @@ impl Default for PlayTickets {
             needs_spawn_init: true,
         }
     }
-}
-
-/// 将当前维度的加载票写入状态域。
-pub(crate) fn save(tickets: &PlayTickets, store: &mut dyn StateStore) -> Result<(), String> {
-    store
-        .write_state(LOAD_TICKETS_DOMAIN, &tickets.inner.encode())
-        .map_err(|e| e.to_string())
 }
 
 impl DimensionInstance {

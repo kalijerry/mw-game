@@ -3,7 +3,7 @@
 use super::GameUi;
 use crate::survival::Mode;
 use mw_items::PlayerInv;
-use mw_play::{PlayerLoadError, Survival};
+use mw_play::Survival;
 
 impl GameUi {
     /// 切换模式，背包随之互换。界面打开时不切换，避免指针上的物品丢失。
@@ -106,15 +106,5 @@ impl GameUi {
     #[cfg(test)]
     pub fn reset(&mut self) {
         self.host.reset(crate::survival::creative_kit(&self.items));
-    }
-
-    /// 玩家载荷文本，格式见 `PlayerHost::encode`。
-    pub fn snapshot(&self) -> String {
-        self.host.encode()
-    }
-
-    /// 读取失败时保持原状。
-    pub fn restore(&mut self, text: &str) -> Result<(), PlayerLoadError> {
-        self.host.decode(text)
     }
 }

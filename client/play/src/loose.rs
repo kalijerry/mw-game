@@ -1,4 +1,4 @@
-//! 世界里掉在地上的物品：把 `mw-drops` 接到方块、机器、玩家和存档上。
+//! 世界里掉在地上的物品：把 `mw-drops` 接到方块、机器和玩家上。
 //!
 //! 生存里挖方块、拆机器都不再直接进背包，而是落成掉落物，玩家走近自动捡起；
 //! 背包放不下的留在地上（在附着空间内则留在原空间内）。创造里拆方块没有掉落。
@@ -7,12 +7,11 @@ use crate::dropped::{max_stack_or, Dropped};
 pub(crate) use crate::loose_accept::can_accept_drop;
 pub(crate) use crate::loose_ground::block_material_in;
 use crate::loose_ground::Ground;
-use crate::saving::Saving;
 use crate::survival::{Bindings, Mode, Survival};
 use glam::{DVec3, Vec3};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_mod_drops::{DropEnv, DropLocation, DropsSystem};
-use mw_save::{load_all, save_all, Persist, StateStore};
+use mw_save::{save_all, Persist, StateStore};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::sync::Arc;
 
@@ -23,19 +22,12 @@ pub(crate) struct Loose {
 }
 
 impl Loose {
-    /// 新建并读档。
-    pub(crate) fn open(saving: Option<&Saving>, items: Arc<ItemRegistry>) -> Self {
-        // 接入物品表只为让域视图能给出稳定键；存档仍是 `drops` v1/v2/v3 字节。
-        let mut me = Self {
+    /// 新建一份空的掉落物表。接入物品表只为让域视图能给出稳定键。
+    pub(crate) fn open(items: Arc<ItemRegistry>) -> Self {
+        Self {
             drops: DropsSystem::default().with_items(items),
             magnet_radius: 0.0,
-        };
-        if let Some(s) = saving {
-            for problem in s.with_store(|store| me.load_state(store)) {
-                eprintln!("存档里的掉落物读不出：{problem}");
-            }
         }
-        me
     }
 
     /// 给渲染和测试看的全部掉落物。
@@ -207,10 +199,5 @@ impl Loose {
             .into_iter()
             .map(|(d, e)| format!("{d}：{e}"))
             .collect()
-    }
-
-    fn load_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        let mut d = Domain(&mut self.drops);
-        load_all(store, &mut [&mut d])
     }
 }

@@ -3,18 +3,15 @@
 //! 环境状态由 `mw-mod-environment` 的 [`EnvironmentState`] 独占：每帧推进、`/time`、冻结昼夜、
 //! `/weather` 与睡觉跳夜都经 [`Op`] 走核对与提交。权威模拟时钟 `sim_ms` 来自
 //! `LocalWorld::now_ms()`（整数毫秒）；设时、冻结与跳夜只改 `solar_offset_ms`，绝不改动 `sim_ms`。
-//! 单机 `environment` 存档与域载荷逐字节相同，冻结标志不入档。
 //!
 //! 全部维度共用这一个环境（`dimensions.md` 第 3 节允许各维度各持一份，单机暂不拆）。
 //! `env` 是只读镜像：每次提交后从域状态刷新，读取路径与远程局（远端直接写镜像）共用它。
 
 use crate::game::VoxelGame;
-use crate::saving::Saving;
 use mw_mod_environment::{
     commit, EnvironmentDomain, EnvironmentRead, EnvironmentStage, EnvironmentState, Intent, Op,
 };
 use mw_runtime::{Domain, Reject};
-use mw_save::EnvironmentSave;
 use mw_world::environment::{
     Environment, EnvironmentView, TimeOfDay, WeatherRegistry, DEFAULT_DAY_MS, WEATHER_CLEAR,
     WEATHER_RAIN, WEATHER_THUNDER,
@@ -30,25 +27,13 @@ pub(crate) struct EnvState {
 }
 
 impl EnvState {
-    /// 打开或初始化环境状态；无存档时从默认晴朗早上（`07:12`）开始。
-    pub fn open(saving: Option<&Saving>) -> Self {
-        Self::open_seeded(saving, 0)
-    }
-
-    /// 同 [`Self::open`]，并给天气窗口抽取用的世界种子。
-    pub fn open_seeded(saving: Option<&Saving>, seed: u64) -> Self {
+    /// 打开环境状态，从默认晴朗早上（`07:12`）开始。远程局的时间由服务端下发。
+    pub fn open() -> Self {
         let weather = WeatherRegistry::new();
         let mut env = Environment::new(DEFAULT_DAY_MS).expect("默认昼夜长度有效");
         env.set_time_of_day(TimeOfDay::Day.phase_ms(DEFAULT_DAY_MS));
-        if let Some(s) = saving {
-            let mut save = EnvironmentSave(env);
-            for problem in s.with_store(|store| mw_save::load_all(store, &mut [&mut save])) {
-                eprintln!("存档里的环境状态读不出：{problem}");
-            }
-            env = save.0;
-        }
         Self {
-            state: EnvironmentState::new(env.clone(), weather.clone(), seed),
+            state: EnvironmentState::new(env.clone(), weather.clone(), 0),
             env,
             weather,
         }
@@ -84,11 +69,6 @@ impl EnvState {
     /// 从域状态刷新只读镜像。
     pub(crate) fn refresh(&mut self) {
         self.env = self.state.env().clone();
-    }
-
-    /// 权威环境的存档包装。
-    pub fn save(&self) -> EnvironmentSave {
-        EnvironmentSave(self.state.env().clone())
     }
 
     /// 天气与铺雪用的世界种子。

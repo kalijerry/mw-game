@@ -78,7 +78,6 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-container-migration` | 容器旧档迁移与编解码：冻结的历史物品编号表、箱子与熔炉共用的稳定物品键编解码、以及在存档锁内协同推进 `chests` 与 `furnaces` 两个域的事务迁移流程 | [src/lib.rs](../client/container-migration/src/lib.rs) |  |
 | `mw-migrate` | 存档升级 | [src/lib.rs](../crates/mw-migrate/src/lib.rs) | kalijerry |
 | `mw-mod-settle` | 离线追帧结算接线模块 | [src/lib.rs](../crates/mw-mod-settle/src/lib.rs) | kalijerry |
 | `mw-save` | 世界存档：只保存玩家改过的区块和世界元数据，其余区块由种子重新生成 | [src/lib.rs](../crates/mw-save/src/lib.rs) | kalijerry |

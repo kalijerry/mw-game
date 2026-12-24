@@ -12,9 +12,6 @@ use mw_space_store::SpaceKey;
 use mw_space_walk::{ring_shape_of, Ring, SurfaceConstraint};
 use mw_world::{BlockPos, BlockRegistry};
 
-/// 显式真空/轨道大环在附加数据扩展行里的持久化标记。
-pub(in crate::spaces) const VACUUM_TAG: &str = mw_space_walk::RING_VACUUM_TAG;
-
 impl SpaceHost {
     /// 指定大环所处的外层重力加速度：显式真空/轨道环为零，其余取本维度统一重力表加速度。
     pub(in crate::spaces) fn ring_external_gravity(&self, key: SpaceKey) -> [f64; 3] {

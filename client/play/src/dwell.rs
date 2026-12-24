@@ -4,27 +4,7 @@
 //! 不触发网格重建、光照重算或方块变更事件；未达阈值计时表仅存会话内存。
 
 use crate::game::VoxelGame;
-use mw_save::DirStore;
-use mw_world::dwell::{encode_threshold_ms, RECORD_KEY};
 use mw_world::{BlockPos, ChunkPos, Coord};
-
-/// 在存档批次内按需更新停留阈值记录；与当前元数据一致时不写入。
-pub(crate) fn stage_threshold(store: &mut DirStore, threshold_ms: u64) -> Result<(), String> {
-    let desired = encode_threshold_ms(threshold_ms);
-    if store.meta().records.get(RECORD_KEY) == desired.as_ref() {
-        return Ok(());
-    }
-    store
-        .update_meta(|m| match desired {
-            Some(val) => {
-                m.records.insert(RECORD_KEY.into(), val);
-            }
-            None => {
-                m.records.remove(RECORD_KEY);
-            }
-        })
-        .map_err(|e| format!("{RECORD_KEY}：{e}"))
-}
 
 impl VoxelGame {
     /// 当前会话的停留留存阈值（毫秒）。`0` 表示禁用。

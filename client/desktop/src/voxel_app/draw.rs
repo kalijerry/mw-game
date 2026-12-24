@@ -33,7 +33,6 @@ impl Play {
         self.show_fx(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
-        self.show_save_notices(std::mem::take(&mut out.save_notices));
         let seconds = (now - self.start).as_secs_f32();
         let paused = self.vui.ui.paused();
         timed("overlay", || {

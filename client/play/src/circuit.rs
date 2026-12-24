@@ -9,7 +9,6 @@ use crate::pack_ctx::PackEvent;
 use crate::survival::Survival;
 use mw_circuit::{Cell, Output, Piece, Pieces, Senses, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
-use mw_save::StateStore;
 use mw_stream::ChunkStreamer;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, WorldEvent, CHUNK_SIZE};
 use std::sync::Arc;
@@ -43,15 +42,6 @@ impl Circuits {
 
     pub(crate) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
-    }
-
-    /// 写本维度的状态域，没有电路就删掉。
-    pub(crate) fn save(&mut self, store: &mut dyn StateStore) -> Result<(), String> {
-        match self.site.save() {
-            Some(bytes) => store.write_state(mw_circuit::DOMAIN, &bytes),
-            None => store.remove_state(mw_circuit::DOMAIN),
-        }
-        .map_err(|e| e.to_string())
     }
 
     /// 报告世界的变化。

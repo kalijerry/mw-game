@@ -11,7 +11,6 @@ use crate::bucket_use::bucket_use;
 use crate::dimension::{DimensionInstance, DimensionTable};
 use crate::life::Life;
 pub use crate::output::FrameOutput;
-use crate::saving::Saving;
 use crate::survival::{Bindings, Survival};
 use mw_player::FrameInput;
 use mw_player::Player;
@@ -42,11 +41,6 @@ pub struct VoxelGame {
     pub(crate) look: crate::look_extra::LookRegistry,
     pub(crate) bindings: Bindings,
     pub(crate) terrain_end: u32,
-    pub(crate) saving: Option<Saving>,
-    /// 单机玩家记录的读取结果与待写内容。
-    pub(crate) player_slot: crate::player_record::PlayerSlot,
-    /// 为真时自动存档只发出信号，由宿主在同一时刻保存世界与玩家状态。
-    pub(crate) manual_autosave: bool,
     /// 单机停留留存会话计时器（仅存内存，切世界重置）。
     pub(crate) dwell: mw_world::DwellTracker,
     /// 世界类型：读档取存档里的，新开取传入的。
@@ -55,8 +49,6 @@ pub struct VoxelGame {
     #[cfg(feature = "factory")]
     pub(crate) industry_pool: Option<mw_runtime::SimPool>,
     pub(crate) workers: mw_runtime::WorldWorkers,
-    /// 存档钉选的生成器版本与预设。
-    pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
     pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
@@ -81,20 +73,33 @@ pub struct VoxelGame {
     pub(crate) chip_clip: crate::chip::ChipClip,
     /// 当前会话已解析的确定性玩法包装配计划。
     pub(crate) pack_plan: mw_runtime::PackPlan,
-    /// 当前会话持久化用的玩法包版本记录（含休眠包）。
-    pub(crate) saved_packs: mw_runtime::SavedPacks,
     /// 从当前生效装配计划导出的权威必需玩法包清单。
     pub(crate) pack_requirements: mw_runtime::PackRequirements,
     /// Tile slots by block name, built the first time a drop is drawn.
     pub(crate) feed: crate::world_feed::WorldFeed,
     pub(crate) block_tiles: std::sync::OnceLock<std::collections::HashMap<String, [u16; 6]>>,
     pub(crate) fx: crate::fx_events::FxState,
+    /// 这个世界钉选的生成器版本与预设。
+    pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
 }
 
 impl VoxelGame {
     /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
     pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
         self.dim.simulation.disable(id)
+    }
+
+    /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
+    pub fn enabled_modules(&self) -> Vec<String> {
+        let mut modules = self.dim.simulation.enabled_modules();
+        for pack in &self.dim.simulation.state().packs {
+            let id = pack.id().to_owned();
+            if !modules.contains(&id) {
+                modules.push(id);
+            }
+        }
+        modules.sort();
+        modules
     }
 
     /// 世界里一格的方块，区块未加载时为 `None`。

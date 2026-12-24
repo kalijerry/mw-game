@@ -92,8 +92,6 @@ impl Play {
             command: Default::default(),
         };
         crate::diag::set_world_meta("local", true, play.game.enabled_modules());
-        let notices = play.game.take_save_notices();
-        play.show_save_notices(notices);
         play.notices.extend(play.vui.take_notices(), now);
         let undrawn = play.game.undrawn_machines();
         if undrawn > 0 {

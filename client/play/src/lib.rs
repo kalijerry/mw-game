@@ -1,4 +1,4 @@
-//! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子和存读档的纯方块沙盒。
+//! 体素世界里的一局游戏：世界生成、区块流式加载、玩家和方块编辑串成每帧一次的调用。本包不含窗口、输入设备和 GPU。默认启用 `factory` 和 `vault` 玩法包；关闭后仍是可建世界、采集、合成、建造、使用箱子的纯方块沙盒。
 
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
@@ -38,7 +38,6 @@ mod chests_api;
 mod chests_convert;
 mod chests_drawer;
 mod chests_kinds;
-mod chests_save;
 mod chests_stack;
 mod chip;
 mod chunk_cells;
@@ -50,8 +49,6 @@ mod combat_motion;
 mod conduits;
 mod conduits_api;
 mod container_edits;
-#[cfg(test)]
-mod container_legacy_tests;
 #[cfg(feature = "factory")]
 mod containers;
 #[cfg(feature = "factory")]
@@ -67,9 +64,7 @@ pub mod dimension;
 mod dimension_api;
 mod dimension_clock;
 mod dimension_landing;
-mod dimension_records;
 mod dimension_remote;
-mod dimension_save;
 mod dimension_travel;
 pub mod disposal;
 pub mod docks;
@@ -95,7 +90,6 @@ mod frontier_villages;
 mod furnace_device;
 mod furnaces;
 mod furnaces_api;
-mod furnaces_save;
 mod furnaces_sim;
 mod fx_events;
 mod game;
@@ -171,9 +165,6 @@ mod placement;
 #[cfg(feature = "factory")]
 mod plates;
 mod player_host;
-mod player_motion;
-mod player_record;
-mod pocket;
 mod pockets;
 mod precipitation;
 #[cfg(feature = "factory")]
@@ -191,12 +182,8 @@ mod remote_life;
 mod remote_step;
 mod rig_stands;
 mod save_settle;
-mod saving;
-mod saving_meta;
-mod saving_packs;
 mod sculpt;
 mod seated;
-mod session_save;
 mod set_block;
 #[cfg(feature = "factory")]
 mod site_api;

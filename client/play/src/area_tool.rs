@@ -9,21 +9,8 @@ use mw_items::ItemId;
 use mw_packs::area::{builder_tier, AreaError, AreaJob, AreaStop, AreaTool, AreaWorld};
 use mw_player::CellVec;
 use mw_player::FrameInput;
-use mw_runtime::StateStore;
 use mw_world::body::cells_of;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, AIR, UNBREAKABLE};
-
-pub(crate) use mw_packs::area::AREA_DOMAIN;
-
-/// 写本维度的建造器账本，什么都没有就删掉这个域。
-pub(crate) fn save(tool: &AreaTool, store: &mut dyn StateStore) -> Result<(), String> {
-    if tool.is_empty() {
-        store.remove_state(AREA_DOMAIN)
-    } else {
-        store.write_state(AREA_DOMAIN, &tool.encode())
-    }
-    .map_err(|e| e.to_string())
-}
 
 fn say(key: &str, args: &[(&str, &str)]) -> String {
     crate::i18n::tr_args(key, args)

@@ -1,19 +1,15 @@
 //! 底座被动生物生命周期：台账由 `mw-mod-actors` 独占，本文件是单机宿主的接线与渲染插值。
 //!
-//! 生成、移除、位姿、推进、停放与唤醒都经 [`mw_mod_actors::Op`] 执行（见 [`crate::actors_ops`]）；
-//! 存档仍是单机 v1 的 `actors`、`actor_names`、`actor_clock` 三个域，由 `encode_group` 写、
-//! `decode_group` 读，字节与旧版相同。种类编号以存档里的名称表为准，新登记的种类追加在表尾。
+//! 生成、移除、位姿、推进、停放与唤醒都经 [`mw_mod_actors::Op`] 执行（见 [`crate::actors_ops`]）。
 //! 推进按帧区间 `to` 的整数毫秒，台账停放期间不动，恢复活动时 `Resume` 跳过停放的那段时间。
 //! 域内推进是串行的，结果与线程数无关。
 
 use crate::actors_ops::{deltas, run};
 use crate::actors_reg::build_registry;
 use crate::pack::GameplayPack;
-use crate::saving::Saving;
-use mw_mod_actors::{decode_group, encode_group, ActorEvent, ActorsRead, Op};
-use mw_runtime::actors_save::{ACTORS_DOMAIN, ACTOR_CLOCK_DOMAIN, ACTOR_NAMES_DOMAIN};
+use mw_mod_actors::{ActorEvent, ActorsRead, Op};
 use mw_runtime::local::Interval;
-use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Residency, StateStore};
+use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Residency};
 use mw_world::{Coord, WorldEvent};
 use std::collections::BTreeMap;
 mod on_world_events;
@@ -58,39 +54,17 @@ pub(crate) struct ActorsState {
     pub(crate) crew: mw_passengers::Passengers,
 }
 
-/// 读本维度的三个旧域，缺的域交给解码当作没存过。
-fn read_group(store: &mut dyn StateStore) -> Result<BTreeMap<&'static str, Vec<u8>>, String> {
-    let mut out = BTreeMap::new();
-    for name in [ACTORS_DOMAIN, ACTOR_NAMES_DOMAIN, ACTOR_CLOCK_DOMAIN] {
-        if let Some(bytes) = store.read_state(name).map_err(|e| e.to_string())? {
-            out.insert(name, bytes);
-        }
-    }
-    Ok(out)
-}
-
 impl ActorsState {
     pub(crate) fn open(
         seed: i64,
-        saving: Option<&Saving>,
         packs: &[Box<dyn GameplayPack>],
         sim_now_ms: u64,
     ) -> Result<Self, String> {
         let built = build_registry(packs)?;
         let kinds: Vec<(&str, ActorSpec)> =
             built.kinds.iter().map(|(n, s)| (n.as_str(), *s)).collect();
-        let template = mw_mod_actors::ActorsState::new(seed as u64, &kinds)?;
-        let mut domain = template.clone();
-        if let Some(s) = saving {
-            let loaded = s
-                .with_store(|store| read_group(store))
-                .and_then(|raw| decode_group(&template, |d| raw.get(d).cloned()));
-            match loaded {
-                Ok(d) => domain = d,
-                Err(e) => eprintln!("存档里的生物状态读不出：{e}"),
-            }
-        }
-        // 旧档或停放过的维度，时钟可能落在当前游戏时刻之前：跳过那段，不补走。
+        let mut domain = mw_mod_actors::ActorsState::new(seed as u64, &kinds)?;
+        // 停放过的维度，时钟可能落在当前游戏时刻之前：跳过那段，不补走。
         run(
             &mut domain,
             Op::Resume {
@@ -111,13 +85,6 @@ impl ActorsState {
             motions: Default::default(),
             crew: mw_passengers::Passengers::new(seed as u64),
         })
-    }
-
-    pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        for (name, bytes) in encode_group(&self.domain) {
-            store.write_state(name, &bytes).map_err(|e| e.to_string())?;
-        }
-        Ok(())
     }
 
     pub(crate) fn tile_block(&self, kind_name: &str) -> Option<&str> {

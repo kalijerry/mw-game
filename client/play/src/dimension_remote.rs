@@ -6,7 +6,6 @@ use crate::host::Host;
 use crate::physics_host::Physics;
 use mw_stream::{ChunkStreamer, StreamConfig};
 use mw_world::{ChunkSource, Registry};
-use mw_worldgen::dimension::DimensionId;
 use std::sync::Arc;
 
 impl DimensionInstance {
@@ -19,7 +18,7 @@ impl DimensionInstance {
         slot_of: mw_stream::SlotMap,
     ) -> Result<Self, String> {
         cfg.clean_cache_bytes = 0;
-        let actors = ActorsState::open(0, None, &simulation.state().packs, simulation.now_ms())?;
+        let actors = ActorsState::open(0, &simulation.state().packs, simulation.now_ms())?;
         #[cfg(feature = "factory")]
         let mesher = crate::plates::mesher(simulation.state().models.as_ref());
         #[cfg(not(feature = "factory"))]
@@ -31,8 +30,6 @@ impl DimensionInstance {
         let streamer =
             ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of);
         Ok(Self {
-            dim_id: DimensionId::main().as_str().to_owned(),
-            chest_pages: Default::default(),
             area: Default::default(),
             casting: Default::default(),
             cast: None,

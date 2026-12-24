@@ -86,7 +86,6 @@ impl VoxelGame {
     ) -> Result<Self, String> {
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
-        let saved_packs = mw_runtime::SavedPacks::from_plan(&pack_plan);
         let (registry, _palette, terrain_end, custom_blocks) = crate::registry_setup::build_noting(
             models,
             effective.enable_factory,
@@ -95,7 +94,7 @@ impl VoxelGame {
         )?;
         let registry = Arc::new(registry);
         let hotbar = Hotbar::resolve(&*registry)?;
-        let env = crate::environment::EnvState::open(None);
+        let env = crate::environment::EnvState::open();
         let physics = Arc::new(crate::registry_setup::build_physics_with(
             &pack_plan,
             &effective.packs,
@@ -144,15 +143,11 @@ impl VoxelGame {
             look: Default::default(),
             bindings,
             terrain_end,
-            saving: None,
-            player_slot: Default::default(),
-            manual_autosave: false,
             dwell: mw_world::DwellTracker::new(0),
             profile,
             #[cfg(feature = "factory")]
             industry_pool: None,
             workers,
-            generator: mw_worldgen::versioning::GeneratorPin::default(),
             admin: Admin::new(0, spawn.into()),
             life: Life::new(),
             env,
@@ -169,11 +164,11 @@ impl VoxelGame {
             sculpt_brush_line: None,
             chip_clip: Default::default(),
             pack_plan,
-            saved_packs,
             pack_requirements,
             feed: Default::default(),
             block_tiles: Default::default(),
             fx: Default::default(),
+            generator: mw_worldgen::versioning::GeneratorPin::default(),
             in_hand: None,
             worn_armor: Default::default(),
         }

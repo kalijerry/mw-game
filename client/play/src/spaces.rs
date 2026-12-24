@@ -22,7 +22,6 @@ mod landmark;
 mod look;
 mod machines;
 mod passengers;
-mod persist;
 mod remote;
 mod ring;
 #[cfg(feature = "factory")]
@@ -54,7 +53,7 @@ use crate::game::VoxelGame;
 use mw_motion::{Quat, Rig, SpaceId, Time};
 use mw_player::Carried;
 use mw_space::{Grid, Hold, Placed};
-use mw_space_store::{SaveLedger, SpaceKey, Spaces};
+use mw_space_store::{SpaceKey, Spaces};
 use mw_space_walk::{ring_shape_of, Footing, Nearby, Rider, Ring};
 use mw_world::{BlockId, BlockPos, ChunkPos, Registry};
 use std::collections::{BTreeMap, BTreeSet};
@@ -88,7 +87,6 @@ struct Outlook {
 #[derive(Default)]
 pub(crate) struct SpaceHost {
     spaces: Spaces,
-    ledger: SaveLedger,
     registry: Option<Arc<Registry>>,
     rings: BTreeMap<SpaceKey, Ring>,
     rig: Rig,

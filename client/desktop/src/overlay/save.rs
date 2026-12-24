@@ -1,17 +1,11 @@
-//! 从 `overlay` 拆出：`save`、`load_vitals`、`start_audio` 等。
+//! 从 `overlay` 拆出：`save`、`start_audio` 等。
 
 use super::*;
 
 impl Overlay {
-    /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
-    /// [`Overlay::flush_waypoints`] 随存档批次写出。
+    /// 存地图里改过的区域，`durable` 时等落盘。路标与个人家由服务端保存。
     pub fn save(&mut self, durable: bool) -> Vec<String> {
         self.map_store.save(&self.dim, &mut self.cache, durable)
-    }
-
-    /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
-    pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
-        persist::load_vitals(game);
     }
 
     /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。

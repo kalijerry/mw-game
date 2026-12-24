@@ -45,14 +45,6 @@ pub(in crate::spaces) struct Works {
 }
 
 impl Works {
-    /// 读档后的载具和大环，工厂还不知道它们。
-    pub fn restored(keys: impl Iterator<Item = SpaceKey>) -> Self {
-        Self {
-            dirty: keys.map(|key| (key, Stale::All)).collect(),
-            ..Self::default()
-        }
-    }
-
     /// 这个空间的方块可能变了，要整个比对。
     pub fn touch(&mut self, key: SpaceKey) {
         self.dirty.insert(key, Stale::All);

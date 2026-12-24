@@ -20,18 +20,13 @@ use crate::dropped::Dropped;
 use crate::production::Frame;
 use blast::Blast;
 use mw_mod_terrain::{TerrainStage, TerrainState};
-use mw_mod_voxel_sim::{encode_v1, PhysicsRead, PhysicsState, Pos};
+use mw_mod_voxel_sim::{PhysicsRead, PhysicsState, Pos};
 use mw_runtime::local::Interval;
-use mw_runtime::StateStore;
 use mw_world::{
     BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, WorldEvent,
 };
 use std::collections::{BTreeMap, BTreeSet};
 mod observe;
-
-/// 单机存档里物理状态的域名。存储域名只许小写字母、数字、`_` 与 `-`，
-/// 所以联机系统标识 `base:voxel_sim` 的冒号在这里写成下划线；载荷是同一份 v1 编码。
-pub(crate) const PHYSICS_DOMAIN: &str = "base_voxel_sim";
 
 /// 一个维度实例的物理状态。
 pub(crate) struct Physics {
@@ -98,13 +93,6 @@ impl Physics {
             loose: Vec::new(),
             blast: Blast::fresh(now_ms),
         }
-    }
-
-    pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        store
-            .write_state(PHYSICS_DOMAIN, &encode_v1(&self.state))
-            .map_err(|e| e.to_string())?;
-        self.blast.save(store)
     }
 
     pub(crate) fn state(&self) -> &PhysicsState {

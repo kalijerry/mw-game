@@ -997,9 +997,6 @@ desk.exec.diet_status = Diet status: Food {bar}/{max} · Saturation {sat} · Nut
 desk.exec.time_now = It is now {time}
 desk.exec.weather_set = Weather set to {weather}
 # --- home.rs ---
-desk.home.init_fail = Claims domain initialization failed: {err}
-desk.home.load_fail = Claims domain failed to load: {err}
-desk.home.save_fail = Claims domain failed to save: {err}
 # --- death.rs ---
 desk.death.relic = {cause}; your items were left in a relic chest
 desk.death.msg = You {cause} ({x} {y} {z})
@@ -1042,10 +1039,7 @@ desk.map.dock_arrived = Arrived at {name}
 desk.map.dock_refused = {name} has no power yet: finish building the structure
 desk.exec.dock_none = No such dock
 # --- persist.rs ---
-desk.persist.waypoints_write = Cannot write waypoints to {path}: {err}
 desk.persist.map_write = Cannot write map to {path}: {err}
-desk.persist.diet_write = Cannot write diet state to {path}: {err}
-desk.persist.vitals_write = Cannot write vitals to {path}: {err}
 # --- overlay/hud.rs ---
 desk.hud.dir.n = N
 desk.hud.dir.ne = NE
@@ -1199,15 +1193,6 @@ desk.host.old_world = This world was made by the old single-player mode and cann
 desk.host.no_dir = No writable save folder, so a new world cannot be created.
 desk.host.view_limited = The local server loads up to {n} chunks; anything farther is drawn as distant terrain
 desk.host.stopped = The world stopped running: {error}
-desk.save.migrated = Save upgraded. Backup saved to {backup}.
-desk.save.migrated_no_backup = Save upgraded.
-desk.save.rolled_back = Save upgrade failed and was rolled back. {error}
-desk.save.quarantined = Moved damaged save file {file} to quarantine.
-desk.save.cleanup_failed = Could not remove old save backups. {error}
-desk.save.missing_block = Block {block} is unavailable and was loaded as air.
-desk.save.read_problem = A problem occurred while loading the save. {error}
-desk.save.eviction_failed = Could not save unloaded chunks. {error}
-desk.save.autosave_failed = Autosave failed. {error}
 desk.save.dormant_pack = Save includes inactive gameplay pack {pack}; data kept until re-enabled.
 desk.storage.no_save_dir = Save directory not found
 desk.storage.save_inventory_failed = Failed to save inventory

@@ -252,10 +252,6 @@ impl Furnaces {
         drops
     }
 
-    pub(crate) fn entries(&self) -> &BTreeMap<BlockPos, SharedFurnace> {
-        &self.entries
-    }
-
     pub(crate) fn restore(&mut self, pos: BlockPos, furnace: Furnace) {
         let shared = FurnaceCell::new(furnace, &self.wakes);
         shared.rouse();

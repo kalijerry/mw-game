@@ -5,13 +5,11 @@
 
 #[cfg(feature = "factory")]
 use crate::game::VoxelGame;
-use mw_runtime::StateStore;
+#[cfg(feature = "factory")]
 use mw_world::BlockPos;
 
 /// 蓝图原文。
 pub const DATA: &str = include_str!("../data/sky_towers.txt");
-/// 存档域：每座塔的建造原点，一行一个 `x y z`。
-const DOMAIN: &str = "sky_towers";
 
 /// 蓝图里的全部方块：相对原点的坐标和不带命名空间的方块名。
 #[cfg(feature = "factory")]
@@ -29,29 +27,6 @@ pub(crate) fn cells() -> impl Iterator<Item = ([i32; 3], &'static str)> {
             (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| ([x, y, z], name)))
         })
     })
-}
-
-pub(crate) fn open(store: &mut dyn StateStore) -> Result<Vec<BlockPos>, String> {
-    let read = store.read_state(DOMAIN).map_err(|e| e.to_string())?;
-    let text = String::from_utf8(read.unwrap_or_default()).map_err(|e| e.to_string())?;
-    let origin = |line: &str| {
-        let n: Vec<i64> = line.split(' ').filter_map(|v| v.parse().ok()).collect();
-        match n[..] {
-            [x, y, z] => Ok(BlockPos::new(x as _, y as _, z as _)),
-            _ => Err(format!("存档里双塔天桥的位置读不出：{line}")),
-        }
-    };
-    text.lines().map(origin).collect()
-}
-
-pub(crate) fn save(towers: &[BlockPos], store: &mut dyn StateStore) -> Result<(), String> {
-    if towers.is_empty() {
-        return Ok(());
-    }
-    let lines = towers.iter().map(|p| format!("{} {} {}\n", p.x, p.y, p.z));
-    let text: String = lines.collect();
-    let written = store.write_state(DOMAIN, text.as_bytes());
-    written.map_err(|e| e.to_string())
 }
 
 #[cfg(feature = "factory")]
