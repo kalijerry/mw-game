@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use super::set_recipes::{rows_to_recipes, Row};
+use super::super::set_recipes::{rows_to_recipes, Row};
 
 /// 四面包板：中间放底座。
 const WRAP: &[&str] = &[" P ", "PBP", " P "];

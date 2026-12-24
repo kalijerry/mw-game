@@ -4,7 +4,7 @@
 
 use serde_json::Value;
 
-use super::set_recipes::{rows_to_recipes, Row};
+use super::super::set_recipes::{rows_to_recipes, Row};
 
 /// 四片本时代的板围住轮芯。
 const WHEEL: &[&str] = &[" P ", "PCP", " P "];
