@@ -2,13 +2,5 @@
 //!
 //! 地块里用的还是真实物料，所以不需要寄存和清除。
 
-use crate::dimension_travel::DimensionRegistry;
-
+// 旧档生成器目录与校验仍按预设名认地块（见 saving_meta）。
 pub(crate) use mw_ruins::{plot_dim_world as plot_world, PLOT_PRESET};
-
-/// 把地块维度登记进每一局认得的维度里。
-pub(crate) fn register(registry: &mut DimensionRegistry) {
-    registry
-        .register(mw_ruins::plot_dimension())
-        .expect("试验地块只登记一次");
-}

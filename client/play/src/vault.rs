@@ -3,28 +3,11 @@
 pub(crate) mod order;
 pub(crate) mod pattern;
 
-use crate::saving::Saving;
 use mw_items::ItemRegistry;
 pub use mw_mod_vault::disk_for;
 use mw_vault::media::Medium;
 use mw_vault::Key;
 pub use mw_vault_host::VaultNet;
-use mw_world::BlockRegistry;
-
-/// 建库网状态，有存档时读回。读不出的域只提示，不中断开局。
-pub(crate) fn open(
-    blocks: &dyn BlockRegistry,
-    saving: Option<&Saving>,
-    items: &ItemRegistry,
-) -> VaultNet {
-    let mut vault = VaultNet::new(blocks);
-    if let Some(s) = saving {
-        for problem in s.with_store(|store| vault.load_state(store, items)) {
-            eprintln!("存档里的库网状态读不出：{problem}");
-        }
-    }
-    vault
-}
 
 /// 液体编号的显示名；查不到时写编号。
 pub(crate) fn fluid_display(factory: Option<&mw_factory_host::FactoryState>, id: u32) -> String {

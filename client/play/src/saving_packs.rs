@@ -11,6 +11,8 @@ use mw_save::WorldMeta;
 use std::path::PathBuf;
 
 /// 读取注册表所需的玩法包选择时就加锁，避免用另一代的内容开档。
+// 旧档玩法包校验与升级恢复：开档路径已移除，暂留。
+#[allow(dead_code)]
 pub(super) struct SavePath {
     pub dir: Option<PathBuf>,
     pub lock: Option<SaveLock>,
@@ -19,6 +21,7 @@ pub(super) struct SavePath {
     policy: MissingPackPolicy,
 }
 
+#[allow(dead_code)]
 impl SavePath {
     pub fn prepare(
         dir: Option<PathBuf>,

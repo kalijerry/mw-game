@@ -9,6 +9,8 @@ use mw_world::Registry;
 use std::time::Duration;
 
 pub(crate) enum Host {
+    // 本地模拟已改走远程局，构造路径已移除；本地分支的读写方法暂留，后续一并删。
+    #[allow(dead_code)]
     Local(Box<LocalWorld<PlayState>>),
     Remote(Box<PlayState>),
 }

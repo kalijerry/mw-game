@@ -10,16 +10,8 @@ use std::sync::Arc;
 /// 按列查地区降水种类（不含高山降雪）。
 pub(crate) type Lookup = Arc<dyn Fn(Coord, Coord) -> Precipitation + Send + Sync>;
 
-pub(crate) fn local(seed: i64) -> Lookup {
-    Arc::new(move |x, z| mw_worldgen::water_tone::precipitation_at(seed, x, z))
-}
-
 /// 按位置查气候带（温度档，湿度档），蜂箱突变条件用。
 pub(crate) type Bands = Arc<dyn Fn(Coord, Coord) -> (u8, u8) + Send + Sync>;
-
-pub(crate) fn bands(seed: i64) -> Bands {
-    Arc::new(move |x, z| mw_worldgen::water_tone::climate_band_at(seed, x, z))
-}
 
 /// 气候标记与高度无关，读地表附近区块的那一份即可；还没收到时按下雨处理。
 pub(crate) fn remote(source: Arc<dyn ChunkSource + Send + Sync>) -> Lookup {

@@ -30,21 +30,6 @@ impl Mega {
         out.extend(mw_construct::encode(&self.queue, registry));
         out
     }
-
-    pub(crate) fn decode(data: &[u8], registry: &dyn BlockRegistry) -> Option<Self> {
-        let (&set, mut data) = data.split_first()?;
-        let at = mw_world::take_pos(&mut data).ok()?;
-        let depot = (set != 0).then_some([at.x, at.y, at.z]);
-        let queue = mw_construct::decode(data, registry).ok()?;
-        let job = queue.jobs().next()?;
-        let missing = Vec::new();
-        Some(Self {
-            queue,
-            job,
-            depot,
-            missing,
-        })
-    }
 }
 
 /// 一键搭建要提示玩家的事。

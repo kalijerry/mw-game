@@ -60,13 +60,6 @@ impl VoxelGame {
         apply_dim_gravity(&mut self.dim, field, accel);
         self.player.cfg.gravity = field.magnitude() as f32;
     }
-
-    /// 为新创建或刚登记的维度实例写入统一重力表中的重力配置。
-    pub(crate) fn apply_gravity_to_instance(&self, dim: &str, inst: &mut DimensionInstance) {
-        let field = self.dimension_gravity(dim);
-        let accel = field.sample(dim, [0.0; 3], 0).accel;
-        apply_dim_gravity(inst, field, accel);
-    }
 }
 
 fn apply_dim_gravity(inst: &mut DimensionInstance, field: UniformGravity, accel: [f64; 3]) {

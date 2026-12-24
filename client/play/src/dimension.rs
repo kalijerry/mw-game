@@ -8,20 +8,12 @@
 //! [`DimensionTable::switch_to`] 只交换两者，不重建任何东西。
 
 use crate::actors::ActorsState;
-use crate::dimension_make::DimMaker;
 use crate::host::Host;
-use crate::pack::PackConfig;
-use crate::pack_factory::PackFactory;
 use crate::physics_host::Physics;
-use crate::production::PlayState;
-use crate::saving::Saving;
-use mw_scene::voxel::slots::TextureSlots;
-use mw_stream::{ChunkStreamer, SlotMap, StreamConfig};
-use mw_world::{ChunkPos, ChunkSource, Registry};
+use mw_stream::ChunkStreamer;
+use mw_world::ChunkPos;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
-use mw_worldgen::Palette;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 /// 一个维度的全部按坐标索引的运行时状态。
 pub struct DimensionInstance {
@@ -66,72 +58,6 @@ pub struct DimensionInstance {
     pub(crate) manual_forced_sim_chunks: BTreeSet<ChunkPos>,
 }
 
-impl DimensionInstance {
-    /// 按已解析的注册表、区块来源与玩法包配置造一个全新实例。
-    ///
-    /// 单机读档、远程联机和额外维度共用这一入口；`saving` 为 `None` 时不读存档。
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn open(
-        registry: &Arc<Registry>,
-        seed: i64,
-        dim_id: &str,
-        mut saving: Option<&mut Saving>,
-        config: PackConfig,
-        source: Arc<dyn ChunkSource + Send + Sync>,
-        cfg: StreamConfig,
-        slot_of: mw_stream::SlotMap,
-    ) -> Result<Self, String> {
-        let simulation = PlayState::open(registry, seed, saving.as_deref_mut(), config)?;
-        let (saved, now) = (saving.as_deref(), simulation.now_ms());
-        let actors = ActorsState::open(seed, saved, &simulation.state().packs, now)?;
-        let mut physics = Physics::open(saved, now);
-        let tickets = crate::load_tickets::open(saved)?;
-        #[cfg(feature = "factory")]
-        let mesher = crate::plates::mesher(simulation.state().models.as_ref());
-        #[cfg(not(feature = "factory"))]
-        let mesher: Arc<dyn mw_world::ChunkMesher + Send + Sync> = Arc::new(mw_world::GreedyMesher);
-        let mesher = crate::water_tone::wrap(mesher, registry.as_ref(), seed);
-        let mesher = crate::water_tone::wrap_remote(mesher, registry.as_ref(), source.clone());
-        let cut = crate::cutaway::Cut::default();
-        let mesher = cut.wrap(mesher);
-        let precipitation = crate::precipitation::local(seed);
-        let bands = crate::precipitation::bands(seed);
-        let mut streamer =
-            ChunkStreamer::new(source, registry.clone(), mesher, cfg).with_slots(slot_of.clone());
-        streamer.set_clean_cache_dim(dim_id, seed);
-        let forced_sim_chunks = tickets.inner.forced_chunks().clone();
-        streamer.set_tickets(forced_sim_chunks.iter().copied());
-        let spaces = crate::spaces::SpaceHost::open(registry, saved, slot_of, dim_id, now)?;
-        if spaces.has_fleet() {
-            physics.set_fall_mode(mw_mod_voxel_sim::FallMode::Bodies);
-        }
-        Ok(Self {
-            dim_id: dim_id.to_owned(),
-            cut,
-            chest_pages: Default::default(),
-            area: crate::area_tool::open(saved),
-            casting: crate::casting::open(saved),
-            cast: crate::bucket_use::fishing::open(saved),
-            village: crate::village::open(saved),
-            voyage: crate::voyage::open(saved),
-            circuit: crate::circuit::Circuits::open(registry, saved),
-            spaces,
-            works: crate::works::Works::open(registry, saved),
-            tickets,
-            rigs: Default::default(),
-            deck_rigs: Default::default(),
-            streamer,
-            precipitation,
-            bands,
-            simulation: Host::Local(Box::new(simulation)),
-            physics,
-            actors,
-            forced_sim_chunks,
-            manual_forced_sim_chunks: Default::default(),
-        })
-    }
-}
-
 /// 维度实例表：一个活动标识加若干停放实例。活动实例本体在宿主字段里。
 pub struct DimensionTable {
     active: DimensionId,
@@ -139,7 +65,6 @@ pub struct DimensionTable {
     /// 额外维度的定义，按创建顺序，即写进存档维度表的顺序。
     defs: Vec<DimensionDef>,
     /// 造额外维度的材料；测试里直接登记实例的表没有它。
-    maker: Option<DimMaker>,
     /// 换维的登记表、各维度的上次位置、落点搜索与待移除网格。
     pub(crate) travel: crate::dimension_travel::Travel,
 }
@@ -151,48 +76,13 @@ impl DimensionTable {
             active: DimensionId::main(),
             parked: BTreeMap::new(),
             defs: Vec::new(),
-            maker: None,
             travel: Default::default(),
         }
-    }
-
-    /// 带造额外维度材料的表：调色板、玩法包开关、世界种子、流式参数与贴图槽位映射。
-    pub(crate) fn for_game(
-        palette: Palette,
-        config: &PackConfig,
-        seed: i64,
-        cfg: &StreamConfig,
-        slots: &Arc<TextureSlots>,
-    ) -> Self {
-        let slots = slots.clone();
-        let slot_of: SlotMap = Arc::new(move |id| slots.slot(id));
-        let packs = PackFactory::flags_of(config);
-        let mut table = Self {
-            maker: Some(DimMaker::new(palette, packs, seed, cfg.clone(), slot_of)),
-            ..Self::new()
-        };
-        table.travel.registry = crate::voyage::dimensions();
-        table
-    }
-
-    pub(crate) fn maker(&self) -> Option<&DimMaker> {
-        self.maker.as_ref()
     }
 
     /// 额外维度的定义，按创建顺序。
     pub fn defs(&self) -> &[DimensionDef] {
         &self.defs
-    }
-
-    /// 登记一个新建维度：定义进维度表，实例停放。标识已存在时拒绝。
-    pub(crate) fn register(
-        &mut self,
-        def: DimensionDef,
-        inst: DimensionInstance,
-    ) -> Result<(), String> {
-        self.park(def.id.clone(), inst)?;
-        self.defs.push(def);
-        Ok(())
     }
 
     /// 是否有停放实例。
@@ -234,15 +124,6 @@ impl DimensionTable {
     /// 表里是否有该维度。
     pub fn contains(&self, id: &DimensionId) -> bool {
         *id == self.active || self.parked.contains_key(id)
-    }
-
-    /// 登记一个停放实例；标识已存在时拒绝。
-    pub(crate) fn park(&mut self, id: DimensionId, inst: DimensionInstance) -> Result<(), String> {
-        if self.contains(&id) {
-            return Err(format!("维度已存在：{}", id.as_str()));
-        }
-        self.parked.insert(id, inst);
-        Ok(())
     }
 
     /// 把 `live`（当前活动实例）换成 `id` 的停放实例，原活动实例停放。

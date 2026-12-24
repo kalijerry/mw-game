@@ -186,7 +186,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
 }
 
 /// 预览存档中可用的内置玩法包开关。旧档无记录或读取失败时回退到当前编译默认配置。
-/// 正式开档使用 [`crate::VoxelGame::open_profile`] 持锁校验全部启用项与历史版本。
+/// 只用于预览，不持锁；正式开局的玩法包校验与历史版本核对由宿主（服务端）完成。
 pub fn read_saved_pack_config(dir: &std::path::Path) -> PackConfig {
     let Ok(meta) = mw_save::read_world_meta(dir) else {
         return PackConfig::default();
