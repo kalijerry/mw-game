@@ -19,6 +19,7 @@ use crate::scene::{ScenePass, SceneUniforms};
 use crate::shot_queue::{ShotOutcome, ShotQueue};
 use crate::surface::{readback_rgba, write_png, Surface};
 use crate::targets::{CameraHistory, Targets};
+use crate::tier::{FrameGenTracker, GenerationMode, Tier};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 use crate::voxel::VoxelStore;
@@ -41,7 +42,9 @@ pub(crate) struct Backend {
     shots: ShotQueue,
     render_scale: f32,
     upscale_mode: UpscaleMode,
+    tier: Tier,
     frame_interpolation: bool,
+    framegen: FrameGenTracker,
     wireframe: bool,
     time_of_day: f32,
     fog: FogConfig,
@@ -89,7 +92,9 @@ impl Backend {
             shots: ShotQueue::default(),
             render_scale: 1.0,
             upscale_mode: UpscaleMode::Off,
+            tier: Tier::Baseline,
             frame_interpolation: false,
+            framegen: FrameGenTracker::default(),
             wireframe: false,
             time_of_day: 0.5,
             fog: FogConfig::default(),
@@ -112,13 +117,47 @@ impl Backend {
         let _ = self.rebuild_targets_and_fx();
     }
 
+    pub(crate) fn set_tier(&mut self, tier: Tier) -> Result<(), String> {
+        self.tier = tier;
+        Ok(())
+    }
+
+    pub(crate) fn tier(&self) -> Tier {
+        self.tier
+    }
+
     pub(crate) fn set_frame_interpolation(&mut self, on: bool) -> Result<(), String> {
-        if on && !self.device.report.metalfx_frame_interpolation {
-            return Err("当前系统或 GPU 不支持 MTLFXFrameInterpolator".into());
+        if !on {
+            self.remove_frame_generator();
+            return Ok(());
         }
-        self.frame_interpolation = on;
+        if !self.device.report.metalfx_frame_interpolation {
+            let err = "当前系统或 GPU 不支持 MTLFXFrameInterpolator".to_string();
+            self.frame_interpolation = false;
+            self.last_interpolated = false;
+            self.framegen.set_problem(err.clone());
+            return Err(err);
+        }
+        self.frame_interpolation = true;
         self.last_interpolated = false;
-        self.rebuild_targets_and_fx()
+        self.rebuild_targets_and_fx()?;
+        self.framegen.set_enabled(true);
+        Ok(())
+    }
+
+    pub(crate) fn set_generation_limit(&mut self, limit: Option<u32>) {
+        self.framegen.set_limit(limit);
+    }
+
+    pub(crate) fn set_generation_mode(&mut self, mode: GenerationMode) {
+        self.framegen.set_mode(mode);
+    }
+
+    pub(crate) fn remove_frame_generator(&mut self) {
+        self.frame_interpolation = false;
+        self.last_interpolated = false;
+        self.framegen.remove();
+        let _ = self.rebuild_targets_and_fx();
     }
 
     pub(crate) fn set_time_of_day(&mut self, t: f32) {

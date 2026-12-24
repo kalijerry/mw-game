@@ -3,6 +3,7 @@
 
 mod baseline;
 mod helpers;
+mod quality;
 
 use std::path::Path;
 

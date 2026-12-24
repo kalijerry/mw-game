@@ -3,12 +3,15 @@
 //! 光影档位：开局按设置或启动参数选，游戏里改设置当场换。启用不了时退回低一档并提示；
 //! 若非启动参数临时指定，则同步写回设置以免下次启动重复失败。
 
+mod host;
 mod start;
 mod status;
 
+use self::host::{from_host_tier, settle_host, to_host_upscale};
 pub(super) use start::Starting;
 
 use super::Play;
+use crate::render_host::HostQuality;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Quality, Renderer, UpscaleMethod};
 use mw_ui::settings::{self, Settings, ShaderTier};
@@ -136,23 +139,36 @@ impl Shaders {
 impl Play {
     /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
-        let Some(gpu) = self.gpu.as_wgpu_mut() else {
+        if let Some(gpu) = self.gpu.as_wgpu_mut() {
+            // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
+            let taken = held(gpu) > 0;
+            let mut roomy = self.shaders.roomy;
+            let (settled, persist) = self
+                .shaders
+                .sync_tier(&mut self.vui.ui.ui.settings, |want| {
+                    let got = settle(gpu, want, |gpu, step| match taken {
+                        true => Ok(()),
+                        false => gpu.room_for_layered(step),
+                    });
+                    roomy = held(gpu);
+                    got
+                });
+            self.shaders.roomy = roomy;
+            if persist {
+                self.save_settings_now();
+            }
+            if let Some(got) = settled {
+                self.tell_fallback(got);
+            }
             return;
-        };
-        // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
-        let taken = held(gpu) > 0;
-        let mut roomy = self.shaders.roomy;
+        }
+        if !self.gpu.capabilities().shader_tiers {
+            return;
+        }
+        let gpu = self.gpu.as_mut();
         let (settled, persist) = self
             .shaders
-            .sync_tier(&mut self.vui.ui.ui.settings, |want| {
-                let got = settle(gpu, want, |gpu, step| match taken {
-                    true => Ok(()),
-                    false => gpu.room_for_layered(step),
-                });
-                roomy = held(gpu);
-                got
-            });
-        self.shaders.roomy = roomy;
+            .sync_tier(&mut self.vui.ui.ui.settings, |want| settle_host(gpu, want));
         if persist {
             self.save_settings_now();
         }
@@ -208,32 +224,21 @@ impl Play {
         }
     }
 
-    /// 光晕、渲染比例和超分交给渲染器。需要的管线在后台编译，编好前先用普通放大。
+    /// 光晕、渲染比例和超分交给渲染宿主（统一覆盖 `wgpu` 与原生 `Metal`）。
     pub(super) fn apply_quality(&mut self) {
         let glow = self.vui.ui.ui.settings.glow;
         #[cfg(feature = "lab")]
         let glow = crate::lab::upscale::glow(glow);
-        let depth_blur = match self.vui.ui.ui.settings.shows_depth_blur() {
-            true => mw_graphics::DepthBlur::Background,
-            false => mw_graphics::DepthBlur::Off,
-        };
+        let depth_blur = self.vui.ui.ui.settings.shows_depth_blur();
         let wants_gen = self.wants_generation();
         let size = self.window.inner_size().into();
         let traced = self.vui.ui.ui.settings.global_light;
         let requested_method = method(&self.vui.ui.ui.settings);
-        let Some(gpu) = self.gpu.as_wgpu_mut() else {
-            return;
-        };
-        let glow_err = gpu.set_glow(glow).err();
         crate::global_light::set(traced);
-        gpu.set_depth_blur(depth_blur);
         // 按实际启用的档位算，启动参数指定的也算在内。
-        let tier = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
-        let layered = gpu.voxels().is_some_and(|(v, _)| v.layered());
+        let tier = from_host_tier(self.gpu.active_tier());
+        let layered = self.gpu.is_layered();
         let s = &mut self.vui.ui.ui.settings;
-        if glow_err.is_some() {
-            s.glow = false;
-        }
         s.upscale.auto_scale = (self.shaders.auto).choose(size, tier, !self.shaders.unavailable);
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = layered;
@@ -249,8 +254,16 @@ impl Play {
         };
         #[cfg(feature = "lab")]
         let quality = crate::lab::upscale::quality(quality);
-        gpu.set_quality(quality);
-        if let Some(e) = glow_err {
+        let outcome = self.gpu.apply_quality(HostQuality {
+            scale: quality.scale,
+            temporal: quality.temporal,
+            sharpness: quality.sharpness,
+            method: to_host_upscale(quality.method),
+            glow,
+            depth_blur,
+        });
+        if let Some(e) = outcome.glow_error {
+            self.vui.ui.ui.settings.glow = false;
             crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);
             self.set_notice(mw_ui::i18n::tr("desk.glow.failed"));
         }

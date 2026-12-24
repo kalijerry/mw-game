@@ -151,7 +151,12 @@ impl Starting {
                 crate::block_colors::publish(made.colors);
                 gpu.set_world_tiles(made.source, made.size, made.layers)?;
             }
-            let settled = (self.asked != Tier::Baseline).then_some(ShaderTier::Basic);
+            let settled = if gpu.capabilities().shader_tiers {
+                let got = super::settle_host(gpu, named(self.asked));
+                (got != named(self.asked)).then_some(got)
+            } else {
+                (self.asked != Tier::Baseline).then_some(ShaderTier::Basic)
+            };
             return Ok(Shaders {
                 setting: self.setting,
                 forced: self.forced,

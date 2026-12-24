@@ -67,13 +67,17 @@ impl Backend {
             let mut mark_prev_ready = false;
             let interpolated =
                 if self.frame_interpolation && (upscaled || render_size == output_size) {
-                    let did = self.metalfx.encode_interpolation(
-                        &cmd,
-                        &self.targets,
-                        display_src,
-                        &step,
-                        upscaled,
-                    );
+                    let did = if self.framegen.should_interpolate() {
+                        self.metalfx.encode_interpolation(
+                            &cmd,
+                            &self.targets,
+                            display_src,
+                            &step,
+                            upscaled,
+                        )
+                    } else {
+                        false
+                    };
                     copy_texture(&cmd, display_src, &self.targets.prev_display_color)?;
                     mark_prev_ready = true;
                     did
@@ -85,10 +89,12 @@ impl Backend {
             self.scene
                 .encode_blit(&cmd, display_src, &acquired.texture, output_size)?;
 
+            let had_prev = self.targets.has_prev_display;
             if mark_prev_ready {
                 self.targets.has_prev_display = true;
             }
             self.last_interpolated = interpolated;
+            self.framegen.record_frame(t0, interpolated, had_prev);
 
             // 阶段 5：原生 Metal egui HUD 叠加到同一命令缓冲。
             let hud_primitives = self.hud.encode(
@@ -184,8 +190,32 @@ impl Backend {
         self.upscale_mode
     }
 
+    pub(crate) fn upscale_active_mode(&self) -> UpscaleMode {
+        self.metalfx.active_mode()
+    }
+
+    pub(crate) fn upscale_refused(&self) -> Option<&str> {
+        self.metalfx.upscale_error()
+    }
+
     pub(crate) fn frame_interpolation(&self) -> bool {
         self.frame_interpolation
+    }
+
+    pub(crate) fn frame_generation_problem(&self) -> Option<&str> {
+        self.framegen.problem()
+    }
+
+    pub(crate) fn generation_state(&self) -> Option<crate::tier::GenerationState> {
+        self.framegen.state()
+    }
+
+    pub(crate) fn presented(&self) -> Option<crate::tier::PresentedCounts> {
+        self.framegen.presented()
+    }
+
+    pub(crate) fn presented_gaps(&self) -> Option<[f32; 2]> {
+        self.framegen.gaps_ms()
     }
 
     pub(crate) fn chunk_count(&self) -> usize {
@@ -216,12 +246,18 @@ impl Backend {
             self.targets = Targets::new(&self.device.raw, render_size, output_size)?;
             self.history.reset();
         }
-        self.metalfx.configure(
+        if let Err(err) = self.metalfx.configure(
             &self.device.raw,
             render_size,
             output_size,
             self.upscale_mode,
             self.frame_interpolation,
-        )
+        ) {
+            self.frame_interpolation = false;
+            self.last_interpolated = false;
+            self.framegen.set_problem(err.clone());
+            return Err(err);
+        }
+        Ok(())
     }
 }

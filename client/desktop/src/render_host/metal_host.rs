@@ -4,7 +4,11 @@
 //! 昼夜天空与距离雾、非阻塞截图队列、`GpuInfo` 与耗时统计）；其余高级视觉特效
 //! 按 #4300 契约走 [`RenderHost`] 默认 no-op 降级并延后到子单 D（#4303）。
 
-use super::{HostCapabilities, HostDrawTimes, HostPassTime, HostVoxelStats, RenderHost};
+use super::{
+    metal_host_quality as mq, HostCapabilities, HostDrawTimes, HostGenerationMode,
+    HostGenerationState, HostPassTime, HostPresented, HostQuality, HostQualityOutcome,
+    HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
+};
 use glam::DVec3;
 use mw_metal::{FogConfig, FrameStats, GpuInfoSnapshot, Renderer, TileSet};
 use mw_scene::{scene::Frame, voxel::ChunkMesh};
@@ -26,6 +30,7 @@ pub(crate) struct MetalHost {
     last_draw_times: HostDrawTimes,
     tiles_source: Option<u64>,
     pending_textures: egui::TexturesDelta,
+    quality: mq::MetalQualityState,
 }
 
 impl MetalHost {
@@ -41,6 +46,7 @@ impl MetalHost {
             last_draw_times: HostDrawTimes::default(),
             tiles_source: None,
             pending_textures: egui::TexturesDelta::default(),
+            quality: mq::MetalQualityState::default(),
         })
     }
 }
@@ -234,14 +240,60 @@ impl RenderHost for MetalHost {
     }
 
     fn render_size(&self) -> ([u32; 2], Option<&str>) {
-        (self.renderer.render_size(), None)
+        (self.renderer.render_size(), self.quality.upscale_failed())
     }
-
     fn window_pixels(&self) -> u64 {
         u64::from(self.window_size[0]) * u64::from(self.window_size[1])
     }
-
     fn capabilities(&self) -> HostCapabilities {
-        HostCapabilities::baseline()
+        mq::capabilities(self.renderer.report())
+    }
+    fn active_tier(&mut self) -> HostShaderTier {
+        mq::map_tier_from_metal(self.renderer.tier())
+    }
+    fn is_layered(&mut self) -> bool {
+        self.renderer.is_layered()
+    }
+    fn set_shader_tier(&mut self, tier: HostShaderTier) -> Result<(), String> {
+        self.renderer.set_tier(mq::map_tier_to_metal(tier))
+    }
+    fn apply_quality(&mut self, quality: HostQuality) -> HostQualityOutcome {
+        self.quality.apply_quality(&mut self.renderer, quality)
+    }
+    fn upscale_method(&self) -> Option<HostUpscaleMethod> {
+        self.quality.upscale_method(&self.renderer)
+    }
+    fn upscale_refused(&self) -> Option<&str> {
+        self.quality.upscale_refused(&self.renderer)
+    }
+    fn generating(&self) -> bool {
+        self.renderer.frame_interpolation()
+    }
+    fn frame_generation_problem(&self) -> Option<&str> {
+        self.renderer.frame_generation_problem()
+    }
+    fn install_frame_generator(&mut self, _prefer_native: bool) -> Result<(), String> {
+        self.renderer.set_frame_interpolation(true)
+    }
+    fn set_generation_limit(&mut self, limit: Option<u32>) {
+        self.renderer.set_generation_limit(limit);
+    }
+    fn set_generation_mode(&mut self, mode: HostGenerationMode) {
+        self.renderer
+            .set_generation_mode(mq::map_gen_mode_to_metal(mode));
+    }
+    fn generation_state(&self) -> Option<HostGenerationState> {
+        self.renderer
+            .generation_state()
+            .map(mq::map_gen_state_from_metal)
+    }
+    fn presented(&self) -> Option<HostPresented> {
+        self.renderer.presented().map(mq::map_presented_from_metal)
+    }
+    fn presented_gaps(&self) -> Option<[f32; 2]> {
+        self.renderer.presented_gaps()
+    }
+    fn remove_frame_generator(&mut self) {
+        self.renderer.remove_frame_generator();
     }
 }
