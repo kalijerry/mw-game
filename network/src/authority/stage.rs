@@ -24,6 +24,9 @@ mod vault;
 
 pub use mw_factory_host::FactoryState;
 
+/// 一批最多落地的方块数。
+const LAND_BATCH: usize = 100_000;
+
 pub(super) type Job = Box<dyn FnOnce(&mut AuthorityState) + Send>;
 
 /// 一次布景里可做的事。摆下的方块先攒着，读世界、装东西、走拍前一起落地。
@@ -82,7 +85,10 @@ impl Scene<'_> {
             }
         }
         self.st.chests.commit(gone, self.st.world.now_ms());
-        ensure!(self.st.land_bulk(&group(&sets))?, "布景写入被世界拒收");
+        // 整座厂区一次写进日志会超过单条记录上限，分批落。
+        for batch in sets.chunks(LAND_BATCH) {
+            ensure!(self.st.land_bulk(&group(batch))?, "布景写入被世界拒收");
+        }
         let mut boxes = ContainersStage::default();
         self.st
             .chests
