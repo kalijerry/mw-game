@@ -10,10 +10,7 @@ fn every_material_has_a_craftable_tool_set() {
     for material in MATERIALS {
         for tool in ["pick", "axe", "shovel"] {
             let key = format!("{material}_{tool}");
-            if !items
-                .id(&key)
-                .is_some_and(|i| !recipes.makers(i).is_empty())
-            {
+            if items.id(&key).is_none_or(|i| recipes.makers(i).is_empty()) {
                 missing.push(key);
             }
         }
