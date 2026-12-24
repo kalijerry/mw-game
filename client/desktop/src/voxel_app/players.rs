@@ -91,6 +91,11 @@ impl Peers {
         self.swing_until = Some(Instant::now() + SWING);
     }
 
+    /// 这一下挥手是否还没挥完。
+    pub(super) fn swinging(&self) -> bool {
+        self.swing_until.is_some_and(|until| Instant::now() < until)
+    }
+
     pub(super) fn send(&mut self, game: &VoxelGame, session: Option<&NetSession>) {
         let Some(session) = session else {
             return;
@@ -100,8 +105,7 @@ impl Peers {
             session.set_pose(None);
             return;
         }
-        let swinging = self.swing_until.is_some_and(|until| Instant::now() < until);
-        session.set_pose(Some(report::pose(game, swinging)));
+        session.set_pose(Some(report::pose(game, self.swinging())));
     }
 
     pub(super) fn apply(

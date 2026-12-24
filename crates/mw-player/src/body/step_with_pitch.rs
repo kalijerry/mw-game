@@ -58,7 +58,7 @@ impl Body {
             };
             base * amount * c.speed_scale * c.gear_scale * shallow_scale
         };
-        let ladder = climb::on_ladder(v, &self.aabb(c));
+        let ladder = climb::ladder_at(v, &self.aabb(c));
         let footing = if let Some(f) = feel {
             let at = cell_at(self.pos + DVec3::Y * 0.4);
             Footing::Liquid {
@@ -181,7 +181,7 @@ impl Body {
         let landed = rep.landed.is_some();
         let can_probe = was_ground || self.in_liquid || ladder || self.vel.y == 0.0;
         self.on_ground = self.vel.y <= 0.0 && can_probe && supported(v, &self.aabb(c), 0.003);
-        let held = self.on_ground || landed || self.in_liquid || climb::on_ladder(v, &self.aabb(c));
+        let held = self.on_ground || landed || self.in_liquid || climb::ladder_at(v, &self.aabb(c));
         self.apex_y = if held {
             self.pos.y
         } else {

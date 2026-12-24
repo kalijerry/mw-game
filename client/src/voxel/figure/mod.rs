@@ -43,6 +43,14 @@ pub struct Person {
     pub swimming: bool,
     pub flying: bool,
     pub crouching: bool,
+    /// 趴下：在地上是匍匐，在水里是潜游。
+    pub prone: bool,
+    /// 挂在梯子上。
+    pub climbing: bool,
+    /// 弓弩拉开或上弦到几成，0 到 1。
+    pub draw: f32,
+    /// 正在吃喝。
+    pub eating: bool,
     /// 坐着：开车、划船、骑乘。
     pub seated: bool,
     /// 正在挖或打。
@@ -67,6 +75,10 @@ impl Person {
             swimming: false,
             flying: false,
             crouching: false,
+            prone: false,
+            climbing: false,
+            draw: 0.,
+            eating: false,
             seated: false,
             acting: false,
             held: None,

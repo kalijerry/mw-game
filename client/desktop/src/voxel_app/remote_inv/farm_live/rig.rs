@@ -181,6 +181,7 @@ impl Rig {
             crouching: player.body.crouching,
             prone: player.body.prone,
             swinging: false,
+            hand: Default::default(),
         }));
         let mut cmds: Vec<RemoteCmd> = self.game.remote_select_cmd().into_iter().collect();
         cmds.extend(self.game.remote_use_cmds());

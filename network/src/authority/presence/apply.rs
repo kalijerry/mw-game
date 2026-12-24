@@ -259,6 +259,7 @@ impl AuthorityState {
             crouching: legacy.player.crouching,
             prone: false,
             swinging: false,
+            hand: Default::default(),
         };
         Some((
             pose,
