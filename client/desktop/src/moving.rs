@@ -1,6 +1,7 @@
 //! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具、玩家，和机器的立体造型。
 
 mod held_outline;
+mod keep;
 
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -125,6 +126,8 @@ pub struct Moving {
     meshes: Vec<ChunkMesh>,
     /// 生物的步子和转头。
     animator: Animator,
+    /// 哪些生物要拼网格。
+    keep: keep::Keep,
     /// 玩家。
     cast: Cast,
     /// 这一帧的玩家名单，[`Moving::draw`] 之前填。
@@ -148,7 +151,8 @@ impl Moving {
             .last
             .replace(now)
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
-        self.drops(game, actors, dt, frame.eye.to_array());
+        let sight = keep::Sight::of(gpu, game, frame);
+        self.drops(game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         self.cast.show(gpu, game, &self.people, dt, meshes);
@@ -169,7 +173,9 @@ impl Moving {
             .last
             .replace(now)
             .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
-        self.drops(game, actors, dt, frame.eye.to_array());
+        // 这个后端只把动态网格画进主画面。
+        let sight = keep::Sight::new(frame.eye, frustum, &game.monitors());
+        self.drops(game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others);
@@ -197,13 +203,20 @@ impl Moving {
     }
 
     /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头。
-    fn drops(&mut self, game: &VoxelGame, actors: &[ActorRenderInstance], dt: f32, eye: [f64; 3]) {
+    fn drops(
+        &mut self,
+        game: &VoxelGame,
+        actors: &[ActorRenderInstance],
+        dt: f32,
+        eye: [f64; 3],
+        sight: &keep::Sight,
+    ) {
         self.revision += 1;
-        let mut draws = game.actor_draws(actors);
-        for (draw, anim) in draws
-            .iter_mut()
-            .zip(self.animator.update(dt, actors, Some(eye)))
-        {
+        // 画不到的也照常迈步：步子按挪动累计，断了再转回来腿和头会跳一下。
+        let poses = self.animator.update(dt, actors, Some(eye));
+        let (actors, poses) = self.keep.pick(sight, actors, poses);
+        let mut draws = game.actor_draws(&actors);
+        for (draw, anim) in draws.iter_mut().zip(poses) {
             draw.anim = anim;
         }
         let meshes = actor_mesh::merge_dynamic(
