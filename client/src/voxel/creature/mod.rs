@@ -123,6 +123,10 @@ pub(crate) fn push_creature(
     let yaw = anim.yaw.unwrap_or(yaw);
     let root = Affine3A::from_rotation_translation(Quat::from_rotation_y(yaw + PI), feet.into());
     if let Some(model) = skin.model.as_deref() {
+        let anim = &ActorAnim {
+            leg: anim.leg * model.swing,
+            ..*anim
+        };
         let pose = pose::skeleton_with(
             skin.species,
             &model.bones,

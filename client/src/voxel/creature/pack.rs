@@ -35,6 +35,8 @@ pub struct CreaturePart {
 pub struct CreatureModel {
     /// 趴下时身体整体下移距离（1/40 格）。
     pub lie_drop: f32,
+    /// 腿和翅膀摆角的倍数；长腿的种类小于 1，免得交叉打滑。
+    pub swing: f32,
     /// 各骨骼的父子关系与转轴点。
     pub bones: [BoneSpec; BONES],
     /// 骨骼拓扑计算顺序。
@@ -184,8 +186,13 @@ fn resolve_model(
         return Err("parts 不能为空".into());
     }
     let tiles = obj.get("tiles").map(parse_tiles).transpose()?;
+    let swing = obj.get("swing").and_then(Value::as_f64);
+    let swing = swing
+        .filter(|n| (0.0..=1.0).contains(n))
+        .map_or(1.0, |n| n as f32);
     Ok(CreatureModel {
         lie_drop,
+        swing,
         bones,
         order,
         parts,

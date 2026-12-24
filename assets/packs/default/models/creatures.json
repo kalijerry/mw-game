@@ -2700,6 +2700,7 @@
     },
     "ostrich": {
       "lie_drop": 28,
+      "swing": 0.7,
       "bones": {
         "body": {
           "parent": null,
@@ -2713,8 +2714,8 @@
           "parent": "body",
           "pivot": [
             0,
-            66,
-            -13
+            42,
+            -11.5
           ]
         },
         "tail": {
@@ -2760,16 +2761,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            42,
+            -9,
+            43,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            42,
+            9,
+            43,
             0
           ]
         },
@@ -3035,6 +3036,7 @@
     },
     "emu": {
       "lie_drop": 22,
+      "swing": 0.88,
       "bones": {
         "body": {
           "parent": null,
@@ -3048,8 +3050,8 @@
           "parent": "body",
           "pivot": [
             0,
-            52,
-            -11
+            34,
+            -9.5
           ]
         },
         "tail": {
@@ -3095,16 +3097,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            34,
+            -8,
+            35,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            34,
+            8,
+            35,
             0
           ]
         },
@@ -3370,6 +3372,7 @@
     },
     "peacock": {
       "lie_drop": 8,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -3383,8 +3386,8 @@
           "parent": "body",
           "pivot": [
             0,
-            24,
-            -8
+            15,
+            -6.5
           ]
         },
         "tail": {
@@ -3430,16 +3433,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            15,
+            -5,
+            16,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            15,
+            5,
+            16,
             0
           ]
         },
@@ -3735,6 +3738,7 @@
     },
     "pheasant": {
       "lie_drop": 5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -3748,8 +3752,8 @@
           "parent": "body",
           "pivot": [
             0,
-            15,
-            -7
+            11,
+            -5.5
           ]
         },
         "tail": {
@@ -3795,16 +3799,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            11,
+            -4,
+            12,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            11,
+            4,
+            12,
             0
           ]
         },
@@ -4070,6 +4074,7 @@
     },
     "turkey": {
       "lie_drop": 6,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -4083,8 +4088,8 @@
           "parent": "body",
           "pivot": [
             0,
-            21,
-            -9
+            16,
+            -7.5
           ]
         },
         "tail": {
@@ -4130,16 +4135,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            16,
+            -8,
+            17,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            16,
+            8,
+            17,
             0
           ]
         },
@@ -4420,6 +4425,7 @@
     },
     "quail": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -4433,7 +4439,7 @@
           "parent": "body",
           "pivot": [
             0,
-            6.5,
+            7.85,
             -5
           ]
         },
@@ -4480,16 +4486,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            5.5,
+            -3.5,
+            6.5,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            5.5,
+            3.5,
+            6.5,
             0
           ]
         },
@@ -4755,6 +4761,7 @@
     },
     "duck": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -4768,8 +4775,8 @@
           "parent": "body",
           "pivot": [
             0,
-            11,
-            -8
+            8,
+            -6.5
           ]
         },
         "tail": {
@@ -4815,16 +4822,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            8,
+            -4.5,
+            9,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            8,
+            4.5,
+            9,
             0
           ]
         },
@@ -5090,6 +5097,7 @@
     },
     "goose": {
       "lie_drop": 6,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -5103,8 +5111,8 @@
           "parent": "body",
           "pivot": [
             0,
-            23,
-            -10
+            14,
+            -8.5
           ]
         },
         "tail": {
@@ -5150,16 +5158,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            14,
+            -6,
+            15,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            14,
+            6,
+            15,
             0
           ]
         },
@@ -5425,6 +5433,7 @@
     },
     "swan": {
       "lie_drop": 4,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -5438,8 +5447,8 @@
           "parent": "body",
           "pivot": [
             0,
-            27,
-            -11
+            12,
+            -9.5
           ]
         },
         "tail": {
@@ -5486,7 +5495,7 @@
           "parent": "body",
           "pivot": [
             -7,
-            12,
+            13,
             0
           ]
         },
@@ -5494,7 +5503,7 @@
           "parent": "body",
           "pivot": [
             7,
-            12,
+            13,
             0
           ]
         },
@@ -5760,6 +5769,7 @@
     },
     "crane": {
       "lie_drop": 20,
+      "swing": 0.95,
       "bones": {
         "body": {
           "parent": null,
@@ -5773,8 +5783,8 @@
           "parent": "body",
           "pivot": [
             0,
-            43,
-            -9
+            27,
+            -7.5
           ]
         },
         "tail": {
@@ -5820,16 +5830,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            27,
+            -5,
+            28,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            27,
+            5,
+            28,
             0
           ]
         },
@@ -6095,6 +6105,7 @@
     },
     "heron": {
       "lie_drop": 16,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -6108,8 +6119,8 @@
           "parent": "body",
           "pivot": [
             0,
-            34,
-            -8
+            22,
+            -6.5
           ]
         },
         "tail": {
@@ -6155,16 +6166,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            22,
+            -4,
+            23,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            22,
+            4,
+            23,
             0
           ]
         },
@@ -6445,6 +6456,7 @@
     },
     "flamingo": {
       "lie_drop": 24,
+      "swing": 0.81,
       "bones": {
         "body": {
           "parent": null,
@@ -6458,8 +6470,8 @@
           "parent": "body",
           "pivot": [
             0,
-            49,
-            -8
+            31,
+            -6.5
           ]
         },
         "tail": {
@@ -6505,16 +6517,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            31,
+            -4.5,
+            32,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            31,
+            4.5,
+            32,
             0
           ]
         },
@@ -6780,6 +6792,7 @@
     },
     "roadrunner": {
       "lie_drop": 7,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -6793,8 +6806,8 @@
           "parent": "body",
           "pivot": [
             0,
-            14,
-            -7
+            11,
+            -5.5
           ]
         },
         "tail": {
@@ -6840,16 +6853,16 @@
         "wing_l": {
           "parent": "body",
           "pivot": [
-            -7,
-            11,
+            -3,
+            12,
             0
           ]
         },
         "wing_r": {
           "parent": "body",
           "pivot": [
-            7,
-            11,
+            3,
+            12,
             0
           ]
         },
@@ -7130,6 +7143,7 @@
     },
     "snow_elk": {
       "lie_drop": 19,
+      "swing": 0.91,
       "bones": {
         "body": {
           "parent": null,
@@ -7780,6 +7794,7 @@
     },
     "boar": {
       "lie_drop": 8,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -8325,6 +8340,7 @@
     },
     "sika_deer": {
       "lie_drop": 17,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -8338,8 +8354,8 @@
           "parent": "body",
           "pivot": [
             0,
-            40.0,
-            -16
+            29.8,
+            -12
           ]
         },
         "tail": {
@@ -8945,6 +8961,7 @@
     },
     "antelope": {
       "lie_drop": 16,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -8958,8 +8975,8 @@
           "parent": "body",
           "pivot": [
             0,
-            36.5,
-            -15
+            27.4,
+            -11
           ]
         },
         "tail": {
@@ -9445,6 +9462,7 @@
     },
     "giraffe": {
       "lie_drop": 40,
+      "swing": 0.48,
       "bones": {
         "body": {
           "parent": null,
@@ -9458,8 +9476,8 @@
           "parent": "body",
           "pivot": [
             0,
-            102.0,
-            -24
+            57.0,
+            -15
           ]
         },
         "tail": {
@@ -10065,6 +10083,7 @@
     },
     "zebra": {
       "lie_drop": 17,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -10078,8 +10097,8 @@
           "parent": "body",
           "pivot": [
             0,
-            42.0,
-            -19
+            31.2,
+            -14
           ]
         },
         "tail": {
@@ -10580,6 +10599,7 @@
     },
     "wild_horse": {
       "lie_drop": 18,
+      "swing": 0.95,
       "bones": {
         "body": {
           "parent": null,
@@ -10593,8 +10613,8 @@
           "parent": "body",
           "pivot": [
             0,
-            44.0,
-            -19
+            32.2,
+            -14
           ]
         },
         "tail": {
@@ -11065,6 +11085,7 @@
     },
     "wild_ass": {
       "lie_drop": 15,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -11078,8 +11099,8 @@
           "parent": "body",
           "pivot": [
             0,
-            36.5,
-            -17
+            27.8,
+            -12
           ]
         },
         "tail": {
@@ -11550,6 +11571,7 @@
     },
     "camel": {
       "lie_drop": 28,
+      "swing": 0.66,
       "bones": {
         "body": {
           "parent": null,
@@ -11563,8 +11585,8 @@
           "parent": "body",
           "pivot": [
             0,
-            64.0,
-            -24
+            43.6,
+            -15
           ]
         },
         "tail": {
@@ -12005,6 +12027,7 @@
     },
     "alpaca": {
       "lie_drop": 13,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -12018,8 +12041,8 @@
           "parent": "body",
           "pivot": [
             0,
-            45.5,
-            -12
+            26.5,
+            -10
           ]
         },
         "tail": {
@@ -12460,6 +12483,7 @@
     },
     "bison": {
       "lie_drop": 16.5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -12473,8 +12497,8 @@
           "parent": "body",
           "pivot": [
             0,
-            39.5,
-            -29.0
+            39.8,
+            -23.0
           ]
         },
         "tail": {
@@ -13005,6 +13029,7 @@
     },
     "water_buffalo": {
       "lie_drop": 16.5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -13018,8 +13043,8 @@
           "parent": "body",
           "pivot": [
             0,
-            37.75,
-            -28.0
+            35.6,
+            -22.0
           ]
         },
         "tail": {
@@ -13490,6 +13515,7 @@
     },
     "yak": {
       "lie_drop": 13.0,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -13503,8 +13529,8 @@
           "parent": "body",
           "pivot": [
             0,
-            37.25,
-            -28.0
+            33.5,
+            -22.0
           ]
         },
         "tail": {
@@ -14050,6 +14076,7 @@
     },
     "musk_ox": {
       "lie_drop": 9.0,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -14063,8 +14090,8 @@
           "parent": "body",
           "pivot": [
             0,
-            29.75,
-            -25.0
+            29.5,
+            -20.5
           ]
         },
         "tail": {
@@ -14580,6 +14607,7 @@
     },
     "elephant": {
       "lie_drop": 34.5,
+      "swing": 0.55,
       "bones": {
         "body": {
           "parent": null,
@@ -14593,8 +14621,8 @@
           "parent": "body",
           "pivot": [
             0,
-            68.5,
-            -36.0
+            64.45,
+            -30.0
           ]
         },
         "tail": {
@@ -15020,6 +15048,7 @@
     },
     "rhino": {
       "lie_drop": 14.0,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -15033,8 +15062,8 @@
           "parent": "body",
           "pivot": [
             0,
-            36.0,
-            -30.0
+            36.25,
+            -24.0
           ]
         },
         "tail": {
@@ -15505,6 +15534,7 @@
     },
     "hippo": {
       "lie_drop": 7.0,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -15518,8 +15548,8 @@
           "parent": "body",
           "pivot": [
             0,
-            30.0,
-            -28.5
+            30.3,
+            -24.0
           ]
         },
         "tail": {
@@ -15945,6 +15975,7 @@
     },
     "hare": {
       "lie_drop": 3,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -16415,6 +16446,7 @@
     },
     "marsh_cavy": {
       "lie_drop": 5.5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -16840,6 +16872,7 @@
     },
     "squirrel": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -16853,7 +16886,7 @@
           "parent": "body",
           "pivot": [
             0,
-            8.5,
+            10.6,
             -6
           ]
         },
@@ -17280,6 +17313,7 @@
     },
     "marmot": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -17293,7 +17327,7 @@
           "parent": "body",
           "pivot": [
             0,
-            10.5,
+            13.2,
             -9
           ]
         },
@@ -17705,6 +17739,7 @@
     },
     "hamster": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -17718,7 +17753,7 @@
           "parent": "body",
           "pivot": [
             0,
-            5.5,
+            7.6,
             -5
           ]
         },
@@ -18130,6 +18165,7 @@
     },
     "weasel": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -18143,8 +18179,8 @@
           "parent": "body",
           "pivot": [
             0,
-            11.0,
-            -12
+            8.2,
+            -10
           ]
         },
         "tail": {
@@ -18585,6 +18621,7 @@
     },
     "ferret": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -18598,8 +18635,8 @@
           "parent": "body",
           "pivot": [
             0,
-            9.25,
-            -12
+            7.55,
+            -10
           ]
         },
         "tail": {
@@ -19070,6 +19107,7 @@
     },
     "red_panda": {
       "lie_drop": 5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -19083,7 +19121,7 @@
           "parent": "body",
           "pivot": [
             0,
-            14.5,
+            17.8,
             -12
           ]
         },
@@ -19510,6 +19548,7 @@
     },
     "anteater": {
       "lie_drop": 9,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -19523,7 +19562,7 @@
           "parent": "body",
           "pivot": [
             0,
-            21.5,
+            23.6,
             -17
           ]
         },
@@ -20010,6 +20049,7 @@
     },
     "armadillo": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -20023,7 +20063,7 @@
           "parent": "body",
           "pivot": [
             0,
-            9.0,
+            10.8,
             -10
           ]
         },
@@ -20465,6 +20505,7 @@
     },
     "pangolin": {
       "lie_drop": 2,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -20478,7 +20519,7 @@
           "parent": "body",
           "pivot": [
             0,
-            9.25,
+            10.9,
             -12
           ]
         },
@@ -20935,6 +20976,7 @@
     },
     "koala": {
       "lie_drop": 3,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -20948,8 +20990,8 @@
           "parent": "body",
           "pivot": [
             0,
-            15.5,
-            -8
+            13.7,
+            -7
           ]
         },
         "tail": {
@@ -21360,6 +21402,7 @@
     },
     "sloth": {
       "lie_drop": 5,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -21373,8 +21416,8 @@
           "parent": "body",
           "pivot": [
             0,
-            15.5,
-            -11
+            14.3,
+            -9
           ]
         },
         "tail": {
@@ -21770,6 +21813,7 @@
     },
     "macaque": {
       "lie_drop": 9,
+      "swing": 1.0,
       "bones": {
         "body": {
           "parent": null,
@@ -21783,8 +21827,8 @@
           "parent": "body",
           "pivot": [
             0,
-            21.5,
-            -11
+            18.3,
+            -8
           ]
         },
         "tail": {
