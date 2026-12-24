@@ -2,6 +2,7 @@
 
 use mw_net_glue::Stepper;
 use mw_player::FrameInput;
+use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;
 use mw_world::{coord, BlockPos};
 use mw_worldgen::FLAT_SURFACE;
@@ -10,6 +11,14 @@ use std::time::Duration;
 /// 左塔塔心那一格。
 const X: i32 = -52;
 const Z: i32 = 0;
+
+/// 默认材质包的造型：和正式客户端一样，台面高度按它算。
+fn models() -> Models {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
+    let read = |file: &str| std::fs::read_to_string(format!("{dir}{file}")).unwrap();
+    let templates = Templates::parse(&read("models/templates.json")).unwrap();
+    Models::from_pack(&templates, &read("blocks.json"), &mw_play::conduit_group).unwrap()
+}
 
 /// 走 `beats` 拍，每拍过真的 50 毫秒。
 fn run(b: &mut Stepper, input: FrameInput, beats: u32) {
@@ -51,7 +60,7 @@ fn pads_reach_the_top_deck_and_come_back() {
         threads: 2,
         ..StreamConfig::default()
     };
-    let mut b = Stepper::open(&dir, cfg).unwrap();
+    let mut b = Stepper::open_with(&models(), &dir, cfg).unwrap();
     let ground = FLAT_SURFACE as i32;
     let pad = BlockPos::new(coord(X), coord(ground + 1), coord(Z));
     let line = format!("/tp {X} {} {Z}", ground + 2);
@@ -59,7 +68,7 @@ fn pads_reach_the_top_deck_and_come_back() {
     run(&mut b, FrameInput::default(), 40);
     // 站在台子上面，不是穿过去。
     assert!(
-        (height(&b) - 2.).abs() < 0.1,
+        (height(&b) - 1.25).abs() < 0.1,
         "没站在台子上：{}",
         height(&b)
     );
@@ -68,12 +77,14 @@ fn pads_reach_the_top_deck_and_come_back() {
     let up = ride(&mut b, jump);
     eprintln!("上行 {up:?}");
     let last = *up.last().expect("一层都没上去");
-    assert!((last - 274.).abs() < 0.5, "没到顶层台面：{up:?}");
+    assert!((last - 273.25).abs() < 0.1, "没到顶层台面：{up:?}");
     let mut sneak = FrameInput::default();
     sneak.movement.sneak = true;
     let down = ride(&mut b, sneak);
     eprintln!("下行 {down:?}");
-    assert!((height(&b) - 2.).abs() < 0.5, "没回到地面：{down:?}");
+    // 换层不是掉下去的：算成摔落的话，第一层就摔死，后面的按键都没反应。
+    assert!(b.net.died.is_none(), "乘升降台摔死了：{down:?}");
+    assert!((height(&b) - 1.25).abs() < 0.1, "没回到地面：{down:?}");
     b.close(&dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
 }

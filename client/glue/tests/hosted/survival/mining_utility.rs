@@ -78,8 +78,27 @@ fn a_lift_pad_jumps_to_the_next_pad_in_the_column() {
         movement,
         ..Default::default()
     });
-    // 服务端认可跨层位移由联机升降台测试核对；台架上报位姿不带升降方向。
     let top = b.game.player().body.pos.y as f32;
     let y = b.at(0, 0, 0).y as f32;
-    assert!((top - (y + 7.0 + 0.25)).abs() < 0.3, "到了上面那块：{top}");
+    assert!((top - (y + 7.0 + 1.0)).abs() < 0.1, "到了上面那块：{top}");
+
+    // 潜行回到下面那块：换层不是掉下去的，不扣血。
+    b.beats(20).unwrap();
+    let hp = b.game.vitals_view().health;
+    let sneak = FrameInput {
+        movement: MoveInput {
+            sneak: true,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    // 一帧和一个物理步一样长，偶尔有一帧不走物理步，多按一帧。
+    for _ in 0..2 {
+        b.frame(sneak);
+    }
+    b.beats(20).unwrap();
+    // 台架的方块没有造型，台面按整格算，只看回没回到这一层。
+    let low = b.game.player().body.pos.y as f32;
+    assert!(low < y + 1.5, "回到下面那块：{low}");
+    assert_eq!(b.game.vitals_view().health, hp, "乘升降台不算摔落");
 }

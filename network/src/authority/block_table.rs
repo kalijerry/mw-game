@@ -255,7 +255,7 @@ impl BlockTable {
             .unwrap_or_default()
     }
 
-    /// 身体能否站进这一格：空气，以及开着的门帘、导线、门铃与实用薄板（贴边或贴地的薄件）。
+    /// 身体能否站进这一格：空气，以及开着的门帘、导线与门铃（贴边或贴地的薄件）。
     pub(super) fn passable(&self, block: BlockId) -> bool {
         block == AIR
             || self
