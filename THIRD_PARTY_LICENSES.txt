@@ -147,6 +147,7 @@ heapless 0.8.0  MIT OR Apache-2.0  https://github.com/rust-embedded/heapless  [1
 hermit-abi 0.5.3  MIT OR Apache-2.0  https://github.com/hermit-os/hermit-rs  [1][5]
 hex 0.4.3  MIT OR Apache-2.0  https://github.com/KokaKiwi/rust-hex  [57][111]
 hexf-parse 0.2.1  CC0-1.0  https://github.com/lifthrasiir/hexf  [74]  版权：Kang Seonghoon <public+rust@mearie.org>
+iced-x86 1.22.0  MIT  https://github.com/icedland/iced  [262]  版权：包清单未写作者
 indexmap 2.15.0  Apache-2.0 OR MIT  https://github.com/indexmap-rs/indexmap  [1][112]
 inotify 0.11.5  ISC  https://github.com/hannobraun/inotify-rs  [113]
 inotify-sys 0.1.8  ISC  https://github.com/hannobraun/inotify-sys  [113]
@@ -313,6 +314,7 @@ rustls 0.23.49  Apache-2.0 OR ISC OR MIT  https://github.com/rustls/rustls  [1][
 rustls-pki-types 1.16.0  MIT OR Apache-2.0  https://github.com/rustls/pki-types  [192][193]
 rustls-webpki 0.103.17  ISC  https://github.com/rustls/webpki  [194]
 rustversion 1.0.23  MIT OR Apache-2.0  https://github.com/dtolnay/rustversion  [7][5]
+ruzstd 0.8.2  MIT  https://github.com/KillingSpark/zstd-rs  [262]  版权：Moritz Borcherding <moritz.borcherding@web.de>
 ruzstd 0.8.3  MIT  https://github.com/KillingSpark/zstd-rs  [195]
 same-file 1.0.6  Unlicense/MIT  https://github.com/BurntSushi/same-file  [39][196][41]
 scopeguard 1.2.0  MIT OR Apache-2.0  https://github.com/bluss/scopeguard  [1][197]

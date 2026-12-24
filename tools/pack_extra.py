@@ -13,8 +13,8 @@ from pack_world import world_tiles
 from pack_solar import solar_tiles
 from pack_strata import strata_tiles
 from pack_tubes import TIERS, tube_arm, tube_core, tube_cube3d, flow_arrow, tube_glow3d, tube_rail3d, tube_ring
-from pack_palette import RAMPS, TILE, fbm, h, new_tile, noise_tile, pick
-from pack_terrain import ORES, ore, stone
+from pack_palette import RAMPS, TILE, new_tile, pick
+from pack_terrain import ORES, _art, _rows, ore, red_sand_ramp, sand, stone
 
 ROOT_COLORS = ("iron", "copper", "coal", "tin", "quartz")
 
@@ -22,89 +22,112 @@ ROOT_COLORS = ("iron", "copper", "coal", "tin", "quartz")
 LINE_RAMPS = {**{key: "violet" for key in VAULT_LINES},
               **{"vault_" + key: ramp for key, ramp in DYED_LINES}}
 
+_BEDROCK = _rows(
+    "0432001432003421 1210002310001210", "0000343200120000 0431012000343201",
+    "0210000034210120 0000432101200000", "3421012000004321 1200034310101210",
+    "0000002104320000 0343200002100342", "0121001200000120 0000432101200000",
+    "1200210003432012 0000001201210000", "0432103421000431 0210001210000210",
+)
+
 
 def bedrock():
-    img = noise_tile(RAMPS["basalt"], 301, bias=-0.15, contrast=1.9)
-    for y in range(TILE):
-        for x in range(TILE):
-            if h(x, y, 303) > 0.93:
-                img.putpixel((x, y), RAMPS["coal"][0])
-    return img
+    """Rugged high-contrast interlocking dark bedrock chunks with stark crevices."""
+    pal = [RAMPS["coal"][0], RAMPS["basalt"][0], RAMPS["basalt"][2], RAMPS["slate"][2], RAMPS["slate"][4]]
+    return _art(_BEDROCK, pal)
 
 
 def red_sand():
-    r = [(min(255, int(c[0] * 0.95 + 10)), int(c[1] * 0.68), int(c[2] * 0.62), 255) for c in RAMPS["sand"]]
-    return noise_tile(r, 311, bias=0.05, contrast=0.85)
+    """Warm wind-rippled terracotta desert sand matching the horizontal sand layout."""
+    src = sand()
+    base = RAMPS["sand"]
+    red = red_sand_ramp()
+    cmap = {base[i]: red[i] for i in range(len(base))}
+    img = new_tile()
+    for y in range(TILE):
+        for x in range(TILE):
+            img.putpixel((x, y), cmap.get(src.getpixel((x, y)), red[2]))
+    return img
 
 
 def ore_root(i):
-    """Ore tile with a bright glowing core: the unmined root of a deposit."""
+    """Ore tile with a cleanly socketed glowing crystal heart: the unmined root of a deposit."""
     img = ore(ROOT_COLORS[i]) if ROOT_COLORS[i] in ORES else stone()
     ramp = RAMPS[ROOT_COLORS[i]]
-    for y in range(5, 11):
-        for x in range(5, 11):
+    for y in range(4, 12):
+        for x in range(4, 12):
             d = abs(x - 7.5) + abs(y - 7.5)
-            if d <= 4:
-                img.putpixel((x, y), ramp[4] if d <= 1.5 else ramp[3] if d <= 3 else ramp[2])
-    for k in range(4, 12):
-        img.putpixel((k, 4), RAMPS["slate"][0])
-        img.putpixel((k, 11), RAMPS["slate"][0])
+            if 3.5 < d <= 4.5:
+                img.putpixel((x, y), RAMPS["slate"][0])
+            elif d <= 3.5:
+                img.putpixel((x, y), ramp[4] if d <= 1.2 else ramp[3] if x <= 7 and y <= 7 else ramp[2] if d <= 2.6 else ramp[1])
     return img
 
 
 def crystals():
+    """Cluster of faceted red crystal spires rising from a dark base."""
     img, c = new_tile(), RAMPS["crystal"]
-    for bx, top in ((4, 6), (8, 3), (11, 7)):
+    for bx, top, half in ((4, 7, 1), (8, 3, 2), (12, 8, 1)):
         for y in range(top, 15):
-            w = 1 + (y - top) // 3
-            for x in range(bx - w // 2, bx + w // 2 + 1):
+            w = min(half, (y - top) // 3)
+            for x in range(bx - w, bx + w + 1):
                 if 0 <= x < TILE:
-                    img.putpixel((x, y), c[4] if y == top else c[3] if x <= bx else c[1])
+                    px = c[4] if (y == top or (x == bx - w and y < top + 3)) else c[3] if x < bx else c[2] if x == bx else c[1]
+                    img.putpixel((x, y), px)
     return img
 
 
 def vine():
-    img, c = new_tile(), RAMPS["vine"]
-    for x in (3, 7, 12):
-        for y in range(0, 14 - (x % 5)):
-            img.putpixel((x + (1 if y % 4 > 1 else 0), y), c[2])
-            if y % 3 == 2:
-                img.putpixel((x + 2, y), c[3])
-                img.putpixel((x - 1, y + 1), c[4])
-    return img
+    """Hanging leafy vine strands with readable pixel leaf clusters."""
+    rows = _rows(
+        "..23..23...23... ..12..12...12...", ".342...34...34.. ..21..21...21...",
+        "..12..23..23.... ..23..34...34...", "...34..12..12... ...21..21..21...",
+        "..23..23...23... ..34..12...34...", "..12..34...12... ...2...23...2...",
+        "..23...1....2... ...1.............", "................ ................",
+    )
+    return _art(rows, RAMPS["vine"])
 
 
 def frost_moss():
-    img, c = new_tile(), RAMPS["frost"]
-    for x in range(TILE):
-        top = 9 + int(h(x, 0, 341) * 4)
-        for y in range(top, 15):
-            img.putpixel((x, y), pick(c, 0.3 + fbm(x, y, 342) * 0.7 - (y - top) * 0.04))
-    return img
+    """Crisp icy crystal tufts growing across the bottom edge."""
+    rows = _rows(
+        "................ ................", "................ ................",
+        "................ ................", "................ ................",
+        "................ ....4....4......", "...43..4..34...4 .3432.34.23..34.",
+        "43221.323.123.32 322112212112.212", "1211011211121110 0100001000100000",
+    )
+    return _art(rows, RAMPS["frost"])
 
 
 def glass():
+    """Crisp light-framed glass with subtle corner notches and delicate diagonal glints."""
     img, c = new_tile(), RAMPS["glass"]
     for i in range(TILE):
-        for p in ((i, 0), (i, 15), (0, i), (15, i)):
-            img.putpixel(p, c[2])
-    for k in range(3, 9):
-        img.putpixel((k, k - 1), c[4])
-    for k in range(10, 13):
-        img.putpixel((k, k - 4), c[3])
+        top_bot = c[3] if 1 <= i <= 14 else c[1]
+        img.putpixel((i, 0), top_bot)
+        img.putpixel((i, 15), c[1] if 1 <= i <= 14 else c[0])
+        img.putpixel((0, i), c[3] if 1 <= i <= 14 else c[1])
+        img.putpixel((15, i), c[1] if 1 <= i <= 14 else c[0])
+    for p in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        img.putpixel(p, c[2])
+    for x, y in ((3, 5), (4, 4), (5, 3), (4, 5), (10, 12), (11, 11), (12, 10)):
+        img.putpixel((x, y), c[4] if (x + y) % 2 == 0 else c[3])
     return img
 
 
 def torch():
+    """Crisp wooden torch stick with iron collar and warm layered glowing flame head."""
     img = new_tile()
-    for y in range(8, 16):  # the stick reaches the bottom row so the post meets the floor
-        img.putpixel((7, y), RAMPS["bark"][3])
-        img.putpixel((8, y), RAMPS["bark"][1])
-    for y, x0, x1, ci in ((4, 7, 8, 3), (5, 6, 9, 3), (6, 6, 9, 2), (7, 7, 8, 1)):
-        for x in range(x0, x1 + 1):
-            img.putpixel((x, y), AMBER[ci])
-    img.putpixel((7, 3), AMBER[4])
-    img.putpixel((7, 5), AMBER[4])
+    for y in range(8, 16):
+        img.putpixel((7, y), RAMPS["bark"][3] if y > 8 else RAMPS["coal"][2])
+        img.putpixel((8, y), RAMPS["bark"][1] if y > 8 else RAMPS["coal"][1])
+    for x, y, ci in (
+        (7, 2, 4), (7, 3, 4), (8, 3, 3),
+        (6, 4, 3), (7, 4, 4), (8, 4, 3), (9, 4, 2),
+        (6, 5, 2), (7, 5, 4), (8, 5, 3), (9, 5, 2),
+        (6, 6, 1), (7, 6, 3), (8, 6, 2), (9, 6, 1),
+        (7, 7, 1), (8, 7, 0),
+    ):
+        img.putpixel((x, y), AMBER[ci])
     return img
 
 

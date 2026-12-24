@@ -1,0 +1,12 @@
+[package]
+name = "mw-sampler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-stack = { path = "../mw-stack" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

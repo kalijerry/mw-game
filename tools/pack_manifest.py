@@ -288,5 +288,5 @@ def write_manifests(out, advance, size=TILE, tpls=None, table=None):
         "coverage": "ascii; other characters fall back to the system font"})
     dump(out / "textures" / "block" / "water.anim.json", {"frames": 4, "frame_ticks": 12})
     dump(out / "textures" / "block" / "lava.anim.json", {"frames": 4, "frame_ticks": 20})
-    save(colormap(["#78866a", "#99a35c", "#5e7852", "#6a8c48"]), out / "colormaps" / "grass.png")
-    save(colormap(["#66765c", "#84924e", "#4c6648", "#527a3c"]), out / "colormaps" / "foliage.png")
+    save(colormap(["#7cbd6b", "#91bd59", "#59c93c", "#64b046"]), out / "colormaps" / "grass.png")
+    save(colormap(["#5fa850", "#7ba642", "#48b532", "#4f9a38"]), out / "colormaps" / "foliage.png")

@@ -118,6 +118,10 @@ impl Overlay {
                 Key::KeyB => self.show_hitbox = !self.show_hitbox,
                 Key::KeyM => self.show_centers = !self.show_centers,
                 Key::KeyP => self.gpu_export.request(),
+                Key::KeyS => {
+                    let (kind, text) = self.sampling.toggle();
+                    self.say(kind, text);
+                }
                 Key::KeyJ => crate::global_light::flip(),
                 Key::KeyI => self.pin.toggle(),
                 Key::KeyV => self.peek.step(1),
@@ -142,6 +146,7 @@ impl Overlay {
             Key::KeyZ => self.mini.enlarged = true,
             Key::KeyI => self.mini.zoom(-1),
             Key::KeyO => self.mini.zoom(1),
+            Key::KeyY => self.info.wants_settings = true,
             Key::F1 => self.shown = !self.shown,
             Key::F3 => {
                 self.f3_down = true;

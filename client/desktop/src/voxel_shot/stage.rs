@@ -88,23 +88,9 @@ fn arrive(world: &mut ToolWorld, gpu: &mut Renderer, at: Vec3) -> Result<(), Str
     Ok(())
 }
 
-/// 靠推进才看得出东西的布景：掉落、流水、开工的机器和厂房。
+/// 还要在旧单机里搭的布景：掉落物和整座厂房的铺设，本地服务还没有对应的布景接口。
 pub(super) fn needs_ticks(demo: &str) -> bool {
-    let running = [
-        "1",
-        "drops",
-        "stream",
-        "bend",
-        "tank",
-        "circuit",
-        "halls",
-        "assembly",
-        "plate_line",
-        "steelworks",
-        "early",
-        "machines",
-    ];
-    running.contains(&demo)
+    ["1", "drops", "halls"].contains(&demo)
 }
 
 pub(super) enum Stage {

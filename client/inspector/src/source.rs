@@ -12,10 +12,14 @@ const MAX_BYTES: u64 = 512 << 20;
 /// 状态比对结果的扩展名。
 const STATES: &str = "mwstates";
 
+/// 采样结果的扩展名。
+const PROFILE: &str = "mwprof";
+
 /// 打开的是哪一种文件。
 pub enum Loaded {
     Trace(Timeline),
     States(Report),
+    Profile(Box<mw_symbols::Profile>),
 }
 
 fn is(path: &Path, extension: &str) -> bool {
@@ -31,6 +35,11 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
         return Err(format!("{name} 太大，不像录制文件"));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("读不了 {name}：{e}"))?;
+    if is(path, PROFILE) {
+        let text = String::from_utf8(bytes).map_err(|_| format!("{name} 不是文本"))?;
+        let profile = mw_symbols::Profile::parse(&text).ok_or(format!("{name} 不是采样结果"))?;
+        return Ok(Loaded::Profile(Box::new(profile)));
+    }
     if is(path, STATES) {
         let text = String::from_utf8(bytes).map_err(|_| format!("{name} 不是文本"))?;
         let report = Report::decode(&text).map_err(|e| format!("{name}：{e}"))?;
@@ -45,7 +54,7 @@ pub fn recent() -> Vec<PathBuf> {
     let dir = mw_telemetry::probe::trace_dir();
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut found: Vec<(SystemTime, PathBuf)> = entries
-        .filter(|e| is(&e.path(), "mwtrace") || is(&e.path(), STATES))
+        .filter(|e| is(&e.path(), "mwtrace") || is(&e.path(), STATES) || is(&e.path(), PROFILE))
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .collect();
     found.sort_by(|a, b| b.cmp(a));

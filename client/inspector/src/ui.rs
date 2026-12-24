@@ -1,7 +1,7 @@
 //! 窗口的整体布局。
 
 use crate::state::State;
-use crate::{lanes, source, states, strip, tables, theme};
+use crate::{lanes, profile_view, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -54,7 +54,11 @@ fn input(ui: &Ui, state: &mut State) {
         state.step(step);
     }
     if let Some(path) = dropped {
-        state.attempt(|s| s.open(&path));
+        match (&mut state.sampled, path.is_dir()) {
+            // 看采样时拖进来的目录是符号和程序所在处。
+            (Some(sampled), true) => sampled.use_folder(path),
+            _ => state.attempt(|s| s.open(&path)),
+        }
     }
 }
 
@@ -69,6 +73,10 @@ pub fn show(root: &mut Ui, state: &mut State) {
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    if let Some(sampled) = &mut state.sampled {
+        profile_view::show(root, sampled);
+        return;
+    }
     if let Some(report) = &state.states {
         CentralPanel::default().show_inside(root, |ui| {
             ui.strong(&state.title);

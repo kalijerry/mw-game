@@ -59,7 +59,7 @@ impl Overlay {
         let open = self.map.sidebar_open;
         let w = panel.width();
         Area::new(Id::new("mw-map-sidebar"))
-            .order(Order::Foreground)
+            .order(Order::Tooltip)
             .fixed_pos(panel.min)
             .show(ctx, |ui| {
                 ui.set_min_size(panel.size());
