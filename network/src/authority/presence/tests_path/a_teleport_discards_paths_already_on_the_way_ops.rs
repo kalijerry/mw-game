@@ -94,3 +94,19 @@ fn a_block_placed_under_a_jumping_player_does_not_trap_them() -> Result<()> {
     assert_eq!((seen.turn, seen.pose.feet), (0, [1.8, 2., 1.5]));
     Ok(())
 }
+
+#[test]
+fn standing_still_while_buried_is_not_pulled_back() -> Result<()> {
+    // 塌下来的沙子盖住了人：原地不动什么也没要，不算撞墙。
+    let mut rig = rig(&[[1, 1, 1]])?;
+    rig.st.presence.0.get_mut(&ME).unwrap().pose.feet = [1.5, 1., 1.5];
+    rig.wait(1000);
+    let steps = rig.steps(&[[1.5, 1., 1.5]]);
+    let seen = rig.send(steps, false);
+    assert_eq!((seen.turn, seen.pose.feet), (0, [1.5, 1., 1.5]));
+    // 往旁边挪仍然不行。
+    rig.wait(1000);
+    let steps = rig.steps(&[[1.8, 1., 1.5]]);
+    assert_eq!(rig.send(steps, false).turn, 1);
+    Ok(())
+}
