@@ -26,6 +26,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 static NEXT_SKIN_REV: AtomicU64 = AtomicU64::new(1);
 
 /// 解析并上传后的材质包界面皮肤。
+#[derive(Clone)]
 pub struct GuiSkin {
     /// 当前生效的 `gui.json` 元数据。
     pub manifest: GuiManifest,

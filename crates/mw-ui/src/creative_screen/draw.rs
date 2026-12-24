@@ -8,8 +8,8 @@ use crate::measure::FallbackMeasure;
 use crate::skin::Look;
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION};
 use crate::widgets::{
-    count_label, draw_focus_ring, durability_bar, panel, scrollbar, search_field, slot, tab_styled,
-    TabLayout,
+    count_label, draw_focus_ring, durability_bar, panel_with_skin, scrollbar, search_field, slot,
+    tab_styled, TabLayout,
 };
 use crate::Data;
 
@@ -108,7 +108,12 @@ impl CreativeScreen {
             Rect::new(0.0, 0.0, self.size.0, self.size.1),
             tokens.bg_scrim,
         );
-        panel(out, r, &crate::i18n::tr("ui.creative.title"));
+        panel_with_skin(
+            out,
+            r,
+            &crate::i18n::tr("ui.creative.title"),
+            "panel_workbench",
+        );
 
         let search = self.search_rect(r);
         let hint = crate::i18n::tr("ui.creative.search_hint");

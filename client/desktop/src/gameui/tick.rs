@@ -4,7 +4,11 @@ use crate::overlay::theme_bridge::apply_egui_theme;
 use mw_ui::skin::Look;
 use mw_ui::{clamp_dt, Key, UiEvent};
 use mw_uipaint::{GuiSkin, Translator};
+use std::sync::Arc;
 use std::time::Instant;
+
+/// 供桌面端同帧叠加面板读取当前生效材质包皮肤的 `egui` 临时键名。
+pub(crate) const ACTIVE_GUI_SKIN_ID: &str = "mw_active_gui_skin";
 
 /// 没有界面打开时仍允许透传给 `mw-ui` 的事件（快捷键与纯视觉 Tick）。
 pub(super) fn allowed_in_hud(ev: &UiEvent) -> bool {
@@ -53,6 +57,14 @@ impl UiBridge {
         let rev = skin.map_or(0, GuiSkin::revision);
         if self.applied_look != Some(look) || self.applied_skin_rev != rev {
             apply_egui_theme(ctx, look, skin);
+            let id = egui::Id::new(ACTIVE_GUI_SKIN_ID);
+            ctx.data_mut(|d| {
+                if let Some(s) = skin {
+                    d.insert_temp(id, Arc::new(s.clone()));
+                } else {
+                    d.remove::<Arc<GuiSkin>>(id);
+                }
+            });
             self.applied_look = Some(look);
             self.applied_skin_rev = rev;
         }
