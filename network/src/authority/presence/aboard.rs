@@ -56,7 +56,9 @@ impl AuthorityState {
     pub(in crate::authority) fn let_go_adrift(&mut self) {
         let ms = self.world.now_ms();
         let adrift = |(&id, e): (&PlayerId, &Entry)| {
-            let a = e.pose.aboard.filter(|_| self.live(id, e))?;
+            // 编号只在所在维度里有意义，别的维度推进时查不到这座结构，不能当它没了。
+            let here = self.dims.current(id).dim == self.cur_dim;
+            let a = e.pose.aboard.filter(|_| here && self.live(id, e))?;
             let deck = self.decks.at(a.space, ms);
             let still = deck.is_some_and(|d| held(self, &d, &a));
             (!still).then(|| (id, self.pose_now(id, e).feet))

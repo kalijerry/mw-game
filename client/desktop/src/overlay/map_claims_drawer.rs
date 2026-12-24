@@ -36,7 +36,7 @@ impl Overlay {
         let open = self.map.claims_drawer_open;
         let view = self.claims.view();
         Area::new(Id::new("mw-map-claims"))
-            .order(Order::Foreground)
+            .order(Order::Tooltip)
             .fixed_pos(panel.min)
             .show(ctx, |ui| {
                 ui.set_min_size(panel.size());

@@ -94,6 +94,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
+            Field::MapInfo(i) => on_off(self.map_info.on(i)),
             Field::Minimap(crate::settings::MiniField::Size) => {
                 crate::i18n::tr(self.minimap.size_key())
             }

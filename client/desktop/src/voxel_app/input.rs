@@ -199,9 +199,20 @@ impl Play {
                     self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
                 }
             }
-            Press::Used(None) => self.forward_remote_claims(),
+            Press::Used(None) => {
+                self.forward_remote_claims();
+                self.serve_info_settings();
+            }
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
+        }
+    }
+
+    /// 按过信息栏设置键：打开设置的“界面”页，放开鼠标。
+    fn serve_info_settings(&mut self) {
+        if std::mem::take(&mut self.overlay.info.wants_settings) {
+            self.vui.ui.ui.open_interface_settings();
+            self.sync_cursor();
         }
     }
 

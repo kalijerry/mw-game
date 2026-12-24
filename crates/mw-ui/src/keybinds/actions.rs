@@ -18,6 +18,7 @@ pub enum DebugCombo {
     TimeHold,
     TimeStep,
     Brief,
+    Sample,
 }
 
 /// 底座自带、可以改键的动作。
@@ -89,6 +90,8 @@ pub enum Action {
     MapZoomIn,
     /// 小地图看得更远，默认 O。
     MapZoomOut,
+    /// 打开小地图信息栏的设置，默认 Y。
+    MapInfo,
     /// 清除框选，默认 Shift+N；按着潜行再按记角键同样清除。
     SelectClear,
     /// 蓝图转向，默认 Shift+G。
@@ -106,7 +109,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 68] = [
+pub const ACTIONS: [(Action, &str, &str); 70] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -154,6 +157,7 @@ pub const ACTIONS: [(Action, &str, &str); 68] = [
     (Action::MapEnlarge, "key.action.map_enlarge", "KeyZ"),
     (Action::MapZoomIn, "key.action.map_zoom_in", "KeyI"),
     (Action::MapZoomOut, "key.action.map_zoom_out", "KeyO"),
+    (Action::MapInfo, "key.action.map_info", "KeyY"),
     (Action::SelectClear, "key.action.select_clear", "Shift+KeyN"),
     (
         Action::BlueprintRotate,
@@ -246,5 +250,10 @@ pub const ACTIONS: [(Action, &str, &str); 68] = [
         Action::Debug(DebugCombo::Brief),
         "key.action.debug_brief",
         "F6",
+    ),
+    (
+        Action::Debug(DebugCombo::Sample),
+        "key.action.debug_sample",
+        "KeyS",
     ),
 ];

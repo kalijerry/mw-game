@@ -57,6 +57,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::MapEnlarge => KeyCode::KeyZ,
         Action::MapZoomIn => KeyCode::KeyI,
         Action::MapZoomOut => KeyCode::KeyO,
+        Action::MapInfo => KeyCode::KeyY,
         Action::FlySpeed => KeyCode::KeyX,
         // 下面这些没有原键，按动作直接执行。
         Action::SelectClear

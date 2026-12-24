@@ -288,6 +288,8 @@ mod tests_physics;
 #[cfg(test)]
 mod tests_riding;
 #[cfg(test)]
+mod tests_ring_arrival;
+#[cfg(test)]
 mod tests_scenarios;
 #[cfg(test)]
 mod tests_walls;
