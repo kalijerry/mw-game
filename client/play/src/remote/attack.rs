@@ -38,8 +38,8 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let Some(id) = self.aimed_actor(out, |k| TARGET_KINDS.contains(&k) || k == HOUND_KIND)
-        else {
+        let wanted = |k: &str| TARGET_KINDS.contains(&k) || k == HOUND_KIND || self.custom_kind(k);
+        let Some(id) = self.aimed_actor(out, wanted) else {
             return;
         };
         let Some(edits) = self.remote_edits.as_mut() else {
@@ -65,19 +65,24 @@ impl VoxelGame {
         wanted(kind).then_some(hit.id)
     }
 
-    /// 手里拿着东西对工作犬、或手持桶/剪刀/饲料对牲畜按使用键：排一条对应命令。返回这次按键是否已有去处。
+    /// 对自定义生物、手里拿着东西对工作犬、或手持桶/剪刀/饲料对牲畜按使用键：排一条对应命令。返回这次按键是否已有去处。
     pub(crate) fn pick_remote_feed(
         &mut self,
         input: &FrameInput,
         out: &PlayerOutput,
         held_key: Option<&str>,
     ) -> bool {
-        let Some(key) = held_key else {
-            return false;
-        };
         if !input.use_pressed {
             return false;
         }
+        // 自定义生物不看手里拿什么；照料命令在服务端先问包。
+        if let Some(actor_id) = self.aimed_actor(out, |k| self.custom_kind(k)) {
+            self.push_remote_use(RemoteCmd::TendAnimal { actor_id });
+            return true;
+        }
+        let Some(key) = held_key else {
+            return false;
+        };
         if let Some(actor_id) = self.aimed_actor(out, |k| k == HOUND_KIND) {
             self.push_remote_use(RemoteCmd::FeedHound { actor_id });
             return true;

@@ -38,6 +38,8 @@ pub(crate) struct Edits {
     baseline: BTreeMap<BlockPos, BlockId>,
     pending: Vec<Predicted>,
     pub(super) sync: super::inv::Sync,
+    /// 自定义玩法包的生物种类与方块。
+    pub(super) custom: super::custom::Custom,
     /// 要原样发给服务端的命令行。
     lines: Vec<String>,
     /// 有了结局的预测（操作追踪用）：`true` 是撤销，`false` 是权威画面装上了。
