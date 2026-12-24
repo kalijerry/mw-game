@@ -12,10 +12,9 @@ use std::path::Path;
 const GYRO: Site = Site {
     controller: "base:gyro_forge_controller",
     core: [0, 67, -43],
-    reach: 64,
-    top: 105,
+    stand_off: 60.,
     energy: energy::gyro_forge,
-    ready: |g| g.megabuild_remaining() == 0,
+    ring: false,
 };
 
 /// 平台面离炉心多低。
@@ -28,7 +27,7 @@ pub fn run(path: &Path, rest: &str, compat: bool, tier: Tier, time: f32) -> Resu
     let mut stage = Stage::open(path, compat, tier, time, &GYRO)?;
     // 三道环从互相垂直开始转，等它们错开。
     for _ in 0..FPS * 24 {
-        stage.step(&FrameInput::default());
+        stage.step(&FrameInput::default())?;
     }
     let people = [
         (Vec3::new(4.5, FLOOR, 43.5), 0.3),
@@ -53,7 +52,7 @@ pub fn run(path: &Path, rest: &str, compat: bool, tier: Tier, time: f32) -> Resu
             let turn = Quat::from_rotation_y((frame as f32 / FPS as f32 * 1.5).to_radians());
             stage.look(turn * whole[0], whole[1], Vec3::Y, &people)?;
         }
-        stage.step(&FrameInput::default());
+        stage.step(&FrameInput::default())?;
     }
     Ok(())
 }

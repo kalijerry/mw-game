@@ -162,33 +162,8 @@ impl Reel {
         self.frames += 1;
     }
 
-    /// 推进一帧，返回大环有没有送来网格。
-    pub(super) fn step(
-        &mut self,
-        game: &mut VoxelGame,
-        gpu: &mut Renderer,
-        input: &FrameInput,
-    ) -> bool {
-        let mut out = game.frame(input, 1.0 / FPS as f32);
-        self.frames += 1;
-        view::upload(gpu, game, &mut out)
-    }
-
-    /// 推进一帧，用玩家的镜头拍下来。
-    pub(super) fn take(
-        &mut self,
-        game: &mut VoxelGame,
-        gpu: &mut Renderer,
-        input: &FrameInput,
-    ) -> Result<(), String> {
-        let mut out = game.frame(input, 1.0 / FPS as f32);
-        self.frames += 1;
-        view::upload(gpu, game, &mut out);
-        self.picture(game, gpu, &out)
-    }
-
     /// 把已经推进并收下网格的这一帧拍下来。
-    fn picture(
+    pub(super) fn picture(
         &mut self,
         game: &mut VoxelGame,
         gpu: &mut Renderer,
