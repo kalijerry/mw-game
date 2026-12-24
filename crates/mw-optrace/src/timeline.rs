@@ -5,7 +5,7 @@ use crate::{round_trip, summarize, Action, Capture, Event, OpSummary, Outcome, R
 use std::collections::BTreeMap;
 
 /// 拒绝规则名，[`Reject::rule`] 是这里的下标。
-pub const RULES: [&str; 12] = [
+pub const RULES: [&str; 14] = [
     "unknown",
     "out_of_reach",
     "cooldown",
@@ -18,6 +18,8 @@ pub const RULES: [&str; 12] = [
     "no_space",
     "missing",
     "occupied",
+    "too_fast",
+    "blocked",
 ];
 
 /// 操作种类在文本里的名字。
@@ -30,6 +32,7 @@ pub fn action_name(action: Action) -> &'static str {
         Action::Place => "place",
         Action::Use => "use",
         Action::Inventory => "inventory",
+        Action::Move => "move",
     }
 }
 
@@ -61,7 +64,7 @@ fn reject_fields(line: Line, reject: Option<Reject>) -> Line {
     };
     let rule = RULES.get(usize::from(r.rule)).copied().unwrap_or("unknown");
     let amount = |v: f64| match rule {
-        "out_of_reach" | "no_sight" => meters(v / 1000.),
+        "out_of_reach" | "no_sight" | "too_fast" | "blocked" => meters(v / 1000.),
         "cooldown" | "invulnerable" => ms((v.max(0.) * 1000.) as u64),
         _ => format!("{v}"),
     };
