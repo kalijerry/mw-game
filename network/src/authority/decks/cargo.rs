@@ -93,10 +93,18 @@ impl AuthorityState {
         out: &Outcome,
     ) -> (ContainersStage, Vec<Spilt>) {
         let (mut stage, mut spilt) = (ContainersStage::default(), Vec::new());
-        let boxes = &self.chests.containers;
-        if boxes.is_empty() || (out.lost.is_empty() && out.split.is_empty()) {
+        if self.chests.containers.is_empty() || (out.lost.is_empty() && out.split.is_empty()) {
             return (stage, spilt);
         }
+        // 碎掉的熔炉烧到了哪一步，掉出来的就是哪一步的东西。
+        let now_ms = self.world.now_ms();
+        for lost in &out.lost {
+            let (key, cell) = lost.from;
+            for k in elders(&out.split, key) {
+                self.chests.catch_up(raw(pocket(k, cell)), now_ms);
+            }
+        }
+        let boxes = &self.chests.containers;
         let mut kept = Vec::new();
         let drops = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID);
         let mut room = drops.map_or(0, |(_, s)| DROP_CAP.saturating_sub(s.drop_count));

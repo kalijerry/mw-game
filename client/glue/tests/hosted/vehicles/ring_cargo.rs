@@ -203,3 +203,28 @@ fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
     assert!(first.distance(later) > 1.0, "没跟着环转：{first} {later}");
     assert!(later.distance(moved.as_vec3()) < 20.0, "{later} {moved}");
 }
+
+/// 没存过盘就拆环，烧到一半的熔炉里的东西也照当下的样子还来。
+#[test]
+fn clearing_the_ring_gives_back_what_the_furnace_has_cooked() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    creative(&mut b);
+    let ring = raise(&b);
+    b.net
+        .stage(move |s: &mut Scene<'_>| {
+            let home = s.put_on_ring(ring, [6, 0, 20], "furnace").unwrap();
+            s.fill(home, 0, "cobble", 3).unwrap();
+            s.fill(home, 2, "plank", 10).unwrap();
+        })
+        .unwrap();
+    b.beats(700).unwrap();
+    let had = ["stone", "cobble", "plank"].map(|k| b.count(k));
+    b.net.server_command("/ring clear".into());
+    b.beats(200).unwrap();
+    let now = ["stone", "cobble", "plank"].map(|k| b.count(k));
+    let got: [u32; 3] = std::array::from_fn(|i| now[i] - had[i]);
+    assert_eq!((got[0], got[1]), (3, 0), "[石头, 圆石, 木板] {got:?}");
+    assert!((1..10).contains(&got[2]), "{got:?}");
+}
