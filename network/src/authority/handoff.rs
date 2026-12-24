@@ -14,6 +14,16 @@ use mw_session::Digest;
 use std::fs;
 use std::path::Path;
 
+/// 交接日志接不上存档。挂在开服错误上，开服入口据此退回最近一次存档。
+#[derive(Debug)]
+pub(super) struct JournalUnusable;
+
+impl std::fmt::Display for JournalUnusable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("交接日志接不上存档")
+    }
+}
+
 /// 世界批次里的状态域名。
 pub(super) const JOURNAL_DOMAIN: &str = "authority-journal";
 
@@ -102,8 +112,13 @@ fn instance_id(dir: &Path) -> Result<u64> {
 }
 
 impl HandoffLog {
-    /// 打开（必要时创建）世界目录下的日志。中间损坏返回错误，由调用方拒绝启动并保留现场。
+    /// 打开（必要时创建）世界目录下的日志。中间损坏返回 [`JournalUnusable`]，
+    /// 由开服入口把日志挪到一边。
     pub(super) fn open(dir: &Path) -> Result<Self> {
+        Self::open_files(dir).map_err(|e| e.context(JournalUnusable))
+    }
+
+    fn open_files(dir: &Path) -> Result<Self> {
         let instance = instance_id(dir)?;
         let journal = Journal::open(dir, instance).map_err(|e| anyhow!("journal open: {e}"))?;
         Ok(Self {
@@ -232,7 +247,8 @@ pub(super) fn parse_state(bytes: &[u8]) -> Result<(u64, u64)> {
     Ok((n(0), n(2)))
 }
 
-/// 存档里交接日志域记录的“已应用到”序号；没有该域为 0。实例与日志目录不符则拒绝开服。
+/// 存档里交接日志域记录的“已应用到”序号；没有该域为 0。
+/// 实例与日志目录不符且日志里有记录时返回 [`JournalUnusable`]；空日志没有可重放的，按 0 算。
 pub(super) fn applied_upto(
     store: &mut dyn mw_save::StateStore,
     handoff: &HandoffLog,
@@ -240,11 +256,16 @@ pub(super) fn applied_upto(
     Ok(match store.read_state(JOURNAL_DOMAIN)? {
         Some(bytes) => {
             let (instance, upto) = parse_state(&bytes)?;
-            anyhow::ensure!(
-                instance == handoff.journal().instance(),
-                "authority-journal instance does not match the journal directory"
-            );
-            upto
+            if instance == handoff.journal().instance() {
+                upto
+            } else if handoff.journal().last_seq() == 0 {
+                0
+            } else {
+                return Err(
+                    anyhow!("authority-journal instance does not match the journal directory")
+                        .context(JournalUnusable),
+                );
+            }
         }
         None => 0,
     })
