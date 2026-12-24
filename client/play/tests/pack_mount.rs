@@ -1,14 +1,12 @@
-//! 用实际注册和运行回调验证清单顺序，不依靠已排序的模块列表推断执行顺序。
+//! 用实际注册回调验证清单顺序，不依靠已排序的模块列表推断执行顺序。运行期回调在服务端，
+//! 见 `network/tests/authority_pack_records.rs`。
 
 use mw_items::{Catalog, DataError};
-use mw_play::{
-    resolve_pack_plan, GameplayPack, PackConfig, PackRequirements, VoxelGame, WorldProfile,
-    ENGINE_VERSION,
-};
-use mw_runtime::local::Interval;
-use mw_runtime::{PackDep, PackManifest, Stage, StateStore};
+use mw_play::{resolve_pack_plan, GameplayPack, PackConfig, VoxelGame, ENGINE_VERSION};
+use mw_runtime::{PackDep, PackManifest};
 use mw_scene::voxel::models::Models;
-use mw_world::{Registry, World, WorldEvent};
+use mw_stream::StreamConfig;
+use mw_world::{ChunkSource, Registry};
 use std::sync::{Arc, Mutex};
 
 const SOURCE: PackManifest = PackManifest {
@@ -62,21 +60,6 @@ impl GameplayPack for Probe {
         self.record("items");
         Ok(())
     }
-
-    fn load(&mut self, _: u64, _: &mut dyn StateStore) -> Result<(), String> {
-        self.record("load");
-        Ok(())
-    }
-
-    fn step(&mut self, _: Stage, _: &mut World, _: &[WorldEvent], _: Interval) -> bool {
-        self.record("step");
-        false
-    }
-
-    fn save(&mut self, _: &mut dyn StateStore) -> Vec<String> {
-        self.record("save");
-        Vec::new()
-    }
 }
 
 fn probe(
@@ -113,64 +96,44 @@ fn duplicate_manifest_or_runtime_id_is_rejected_before_registration() {
     assert!(log.lock().unwrap().is_empty());
 }
 
+struct NoChunks;
+
+impl ChunkSource for NoChunks {
+    fn generate(&self, _: mw_world::ChunkPos) -> mw_world::Chunk {
+        Default::default()
+    }
+}
+
 #[test]
-fn registration_hooks_and_unload_respect_manifest_dependencies() {
-    let dir = std::env::temp_dir().join(format!("mw-mount-order-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+fn registration_follows_manifest_dependencies() {
     let log = Trace::default();
     let cfg = PackConfig::with_packs(vec![
         probe(&log, "t:addon", Some(ADDON)),
         probe(&log, "t:source", Some(SOURCE)),
     ]);
-    let mut game = VoxelGame::open_with_packs(
+    let game = VoxelGame::open_remote(
         &Models::default(),
-        Some(dir.clone()),
-        2,
-        mw_stream::StreamConfig {
+        Arc::new(NoChunks),
+        Default::default(),
+        StreamConfig {
             radius_h: 1,
             radius_v: 1,
             threads: 1,
             ..Default::default()
         },
-        WorldProfile::stable(),
         cfg,
     )
     .unwrap();
     assert_eq!(game.pack_plan().ordered, [SOURCE, ADDON]);
-    game.frame(&Default::default(), 0.05);
-    game.save().unwrap();
-    {
-        let events = log.lock().unwrap();
-        for stage in ["blocks", "items", "load", "step", "save"] {
-            let order: Vec<_> = events
-                .iter()
-                .filter(|(s, _)| *s == stage)
-                .map(|(_, id)| *id)
-                .collect();
-            assert_eq!(order, ["t:source", "t:addon"], "{stage}");
-        }
-    }
-    assert!(!game.unload_pack("t:source"));
-    assert_eq!(game.pack_plan().ordered, [SOURCE, ADDON]);
-    assert!(game.unload_pack("t:addon"));
-    assert_eq!(game.pack_plan().ordered, [SOURCE]);
-    assert_eq!(
-        game.pack_requirements(),
-        &PackRequirements::from_plan(ENGINE_VERSION, game.pack_plan())
-    );
-    assert_eq!(
-        game.profile
-            .packs
+    let events = log.lock().unwrap();
+    for stage in ["blocks", "items"] {
+        let order: Vec<_> = events
             .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>(),
-        ["source"]
-    );
-    assert!(game.saved_packs().version_of("addon").is_some());
-    assert!(game.unload_pack("t:source"));
-    assert!(game.pack_requirements().required.is_empty());
-    drop(game);
-    std::fs::remove_dir_all(dir).unwrap();
+            .filter(|(s, _)| *s == stage)
+            .map(|(_, id)| *id)
+            .collect();
+        assert_eq!(order, ["t:source", "t:addon"], "{stage}");
+    }
 }
 
 #[cfg(feature = "vault")]
