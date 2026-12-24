@@ -204,8 +204,19 @@ _BLINKER = _parts([
 
 def _wild(record):
     lie, neck, tail, hip, front, back, wing_y, parts = build(record["shape"])
-    return {"lie_drop": lie, "bones": _bones(neck, tail, hip, front, back, wing_y),
+    bones = _bones(neck, tail, hip, front, back, wing_y)
+    for part in parts:  # wings flap about their own inner edge, however wide the bird
+        if part["parent"] in ("wing_l", "wing_r") and part["name"].startswith("wing"):
+            x = part["to"][0] if part["parent"] == "wing_l" else part["from"][0]
+            bones[part["parent"]] = {"parent": "body", "pivot": [x, part["to"][1], 0]}
+    return {"lie_drop": lie, "swing": _swing(hip), "bones": bones,
             "tiles": tiles(record), "parts": parts}
+
+
+def _swing(hip):
+    """How much of the usual leg swing: legs past about half a block take
+    shorter angles, or their feet cross and skate."""
+    return round(max(0.4, min(1.0, 21 / hip)), 2)
 
 
 def creature_models():

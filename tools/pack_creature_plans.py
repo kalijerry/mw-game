@@ -15,14 +15,14 @@ def _face(w, y, z):
                     (z - 0.8, z - 0.4), "under"))
 
 
-def _ears(kind, w, top, z):
+def _ears(kind, w, top, z, color="coat"):
     if kind == "none":
         return []
     wide, tall = {"round": (0.45, 0.4), "pointed": (0.35, 0.7), "long": (0.3, 1.9), "flap": (0.5, 0.8)}[kind]
     ew, eh = max(1.5, w * wide), max(2.0, w * tall)
     if kind == "flap":  # hangs outwards from the head, elephant style
-        return _pair("ear", "head", w, w + ew * 2, (top - eh * 1.5, top), (z, z + 2), "coat")
-    out = _pair("ear", "head", w - ew, w, (top, top + eh), (z, z + 2.4), "coat")
+        return _pair("ear", "head", w, w + ew * 2, (top - eh * 1.5, top), (z, z + 2), color)
+    out = _pair("ear", "head", w - ew, w, (top, top + eh), (z, z + 2.4), color)
     return out + _pair("ear_in", "head", w - ew + 0.6, w - 0.6, (top + 0.8, top + eh - 0.8),
                        (z - 0.4, z + 0.1), "accent")
 
@@ -103,7 +103,8 @@ def quadruped(s):
     else:
         parts += _one("nose", "head", mw * 0.6, (head_y + mh - 2.4, head_y + mh + 0.4), (end - 0.8, end + 0.6), "dark")
     parts += _face(hw, head_y + max(mh, hh * 0.45), face_z)
-    parts += _ears(s.get("ears", "round"), hw, head_y + hh, head_z - 2.5)
+    parts += _ears(s.get("ears", "round"), hw, head_y + hh, head_z - 2.5,
+                   "dark" if "dark_ears" in extras else "coat")
     parts += _horns(s.get("horns", "none"), hw, head_y + hh, face_z, end, head_y + mh, mw)
     parts += _tail(s.get("tail", "short"), body_top - 2, bl)
     if "mane" in extras:
@@ -126,7 +127,10 @@ def quadruped(s):
     parts += markings(extras, {"bw": bw, "bl": bl, "top": body_top, "leg": leg, "hw": hw, "hh": hh,
                                "head_y": head_y, "face_z": face_z, "head_z": head_z})
     lie = max(2, leg - 4)
-    return lie, (head_y, head_z), (body_top - 2, bl), leg, front, back, 44.0, parts
+    # With a neck, head and neck turn about its foot, or the neck would leave the body.
+    necked = rise > 2 or reach > 2
+    pivot = (body_top - bh * 0.3, -bl + 1) if necked else (head_y + hh * 0.3, head_z)
+    return lie, pivot, (body_top - 2, bl), leg, front, back, 44.0, parts
 
 
 def bird(s):
@@ -174,7 +178,8 @@ def bird(s):
         parts += _one("crest", "head", 0.8, (head_y + hh, head_y + hh + 4), (face_z + 1, head_z - 1), "accent")
     lie = max(2, leg - 2)
     wing_y = top - 2
-    return lie, (head_y, head_z - 2), (top - 3, bl), leg, 0, 0, wing_y, parts
+    pivot = (top - 2, -bl + 1.5) if neck > 2 else (head_y + hh * 0.3, head_z - 2)
+    return lie, pivot, (top - 3, bl), leg, 0, 0, wing_y, parts
 
 
 def frog(s):
@@ -191,7 +196,8 @@ def frog(s):
     parts += _pair("bulge", "head", bw * 0.35, bw * 0.95, (top + 1, top + 5), (-bl - 5, -bl - 0.5), "coat")
     parts += _pair("eye", "head", bw * 0.45, bw * 0.85, (top + 1.8, top + 4.2), (-bl - 5.6, -bl - 5), "eye")
     parts += _pair("glint", "head", bw * 0.65, bw * 0.8, (top + 3.2, top + 4), (-bl - 5.8, -bl - 5.4), "under")
-    return max(1, leg - 2), (top - 2, -bl), (leg + 2, bl), leg, -bl + 2.5, bl - 3, 44.0, parts
+    # A frog's head is most of its front; turning it about the middle keeps it on.
+    return max(1, leg - 2), (top - 2, -bl - 2), (leg + 2, bl), leg, -bl + 2.5, bl - 3, 44.0, parts
 
 
 def crab(s):
@@ -200,15 +206,16 @@ def crab(s):
     leg = s["leg"]
     claw = s["claw"]
     top = leg + bh
+    # Claws and eye stalks ride the shell: turned like a head they swung through it.
     parts = _legs(bw - 1, bw + 4, (-bl * 0.4 - 1, -bl * 0.4 + 1), (bl * 0.5 - 1, bl * 0.5 + 1),
                   [(leg - 1, leg + 1.5, 0, "coat"), (0, leg - 1, -0.8, "dark")])
     parts += _one("shell", "body", bw, (leg, top), (-bl, bl), "coat")
     parts += _one("shell_top", "body", bw * 0.7, (top, top + 2), (-bl * 0.6, bl * 0.7), "accent")
     parts += _one("belly", "body", bw * 0.75, (leg - 1.2, leg), (-bl * 0.8, bl * 0.8), "under")
-    parts += _pair("arm", "head", bw * 0.6, bw * 0.6 + 2.5, (leg, leg + 2.5), (-bl - 4, -bl + 1), "coat")
-    parts += _pair("claw", "head", bw * 0.5, bw * 0.5 + claw, (leg - 1, leg + claw * 0.8), (-bl - 4 - claw, -bl - 3.5), "trim")
-    parts += _pair("stalk", "head", 2, 3.2, (top - 1, top + 3), (-bl, -bl + 1.2), "coat")
-    parts += _pair("eye", "head", 1.6, 3.6, (top + 2.6, top + 4.8), (-bl - 0.6, -bl + 1.4), "eye")
+    parts += _pair("arm", "body", bw * 0.6, bw * 0.6 + 2.5, (leg, leg + 2.5), (-bl - 4, -bl + 1), "coat")
+    parts += _pair("claw", "body", bw * 0.5, bw * 0.5 + claw, (leg - 1, leg + claw * 0.8), (-bl - 4 - claw, -bl - 3.5), "trim")
+    parts += _pair("stalk", "body", 2, 3.2, (top - 1, top + 3), (-bl, -bl + 1.2), "coat")
+    parts += _pair("eye", "body", 1.6, 3.6, (top + 2.6, top + 4.8), (-bl - 0.6, -bl + 1.4), "eye")
     if "fan" in s.get("extras", []):  # a lobster's tail
         parts += _one("tail", "tail", bw * 0.6, (leg, top - 1), (bl - 0.5, bl + 9), "coat")
         parts += _one("tail_fan", "tail", bw, (leg, leg + 1.6), (bl + 8.5, bl + 13), "trim")

@@ -2,6 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
+from pack_creature_models import creature_models
 from pack_creature_plans import PLANS, build
 from pack_fauna import PALETTE, records, tiles
 
@@ -34,6 +35,24 @@ class FaunaData(unittest.TestCase):
         self.assertEqual(set(SAMPLES), set(PLANS))
         for plan, shape in SAMPLES.items():
             well_formed(self, build({"plan": plan, **shape})[-1])
+
+    def test_the_neck_turns_about_its_foot(self):
+        shape = {"plan": "quadruped", **SAMPLES["quadruped"], "neck": [40, 8]}
+        _, neck, *_, parts = build(shape)
+        body = next(p for p in parts if p["name"] == "body")
+        self.assertLess(neck[0], body["to"][1])
+
+    def test_long_legs_swing_less_and_wings_hinge_on_the_body(self):
+        models = creature_models()["models"]
+        self.assertLess(models["giraffe"]["swing"], 0.6)
+        self.assertEqual(models["squirrel"]["swing"], 1.0)
+        wing = next(p for p in models["quail"]["parts"] if p["name"] == "wing_r")
+        self.assertEqual(models["quail"]["bones"]["wing_r"]["pivot"][0], wing["from"][0])
+
+    def test_dark_ears(self):
+        shape = {"plan": "quadruped", **SAMPLES["quadruped"], "ears": "round"}
+        plain, dark = (build(dict(shape, extras=e))[-1] for e in ([], ["dark_ears"]))
+        self.assertNotEqual(plain, dark)
 
     def test_extra_tails_lay_out_boxes(self):
         for tail in ("none", "short", "long", "bushy", "ringed", "flat"):
