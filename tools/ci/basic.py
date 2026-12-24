@@ -17,7 +17,7 @@ FOLDERS = {"root": ".", "client": "client", "network": "network"}
 TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
 # 把整个世界或厂区搭起来再跑的单元测试，PR 上不跑，由主干每天的完整测试和版本标签覆盖。
 SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens",
-        "nuclear_tests::nuclear_zone_generates_power_and_keeps_running_after_reopen",
+        "verify::nuclear_zone_generates_power_and_keeps_running_after_reopen",
         "running_hall::tests::every_sample_runs",
         "vista::tests::every_vista_builds_and_reopens"]
 # 内容和装配经由中间包传到服务端，“改到的包和直接依赖者”盖不住它：改到这些包时，让服务端真的装配几次
