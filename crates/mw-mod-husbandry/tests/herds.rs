@@ -73,3 +73,29 @@ fn herds_are_sparse_and_all_three_species_occur() {
     assert!(found.contains(&"base:animal_fowl"));
     assert!(found.contains(&"base:animal_fleece"));
 }
+
+#[test]
+fn wild_herds_follow_the_biome_and_are_placed_once() {
+    // 别的列也能挑中野生动物：种类由那一列的生态决定。
+    let mut kinds = std::collections::BTreeSet::new();
+    let (mut host, mut world) = (HusbandryHost::new(), Meadow::default());
+    let mut columns = (0..200).flat_map(|x| (0..60).map(move |z| (x * 3, z * 7)));
+    for (x, z) in columns.by_ref() {
+        if herd_species(7, x, z).is_some() {
+            continue;
+        }
+        let before = world.spawned.len();
+        load(&mut host, &mut world, ChunkPos::new(x, 0, z));
+        let fresh = &world.spawned[before..];
+        let Some((kind, _)) = fresh.first() else {
+            continue;
+        };
+        let animal = mw_fauna::animal(kind).expect("不是牲畜列就该是野生动物");
+        assert_eq!(fresh.len(), animal.herd);
+        kinds.insert(animal.kind);
+        let placed = world.spawned.len();
+        load(&mut host, &mut world, ChunkPos::new(x, 0, z));
+        assert_eq!(world.spawned.len(), placed, "放过的列不再放");
+    }
+    assert_eq!(kinds.len(), mw_fauna::ANIMALS.len(), "{kinds:?}");
+}

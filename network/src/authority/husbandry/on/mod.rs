@@ -135,6 +135,13 @@ impl HusbandryServer {
                     .iter()
                     .position(|n| n == "base:grass")
                     .map(|i| i as u32),
+                grounds: std::sync::Arc::new(
+                    (0u32..)
+                        .zip(block_names.iter())
+                        .filter(|(_, n)| mw_mod_husbandry::host::is_natural_ground(n))
+                        .map(|(i, _)| i)
+                        .collect(),
+                ),
             },
         }))
     }

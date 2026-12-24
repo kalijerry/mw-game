@@ -179,7 +179,7 @@ impl AuthorityState {
             p.walk.waiting = None;
             let from = self.presence.0[&id].pose.feet;
             self.adopt(id, accepted, at);
-            self.note_fall(id, ticket, from);
+            self.note_fall(id, ticket, from, step.pose.lift);
             moved = true;
         }
         moved

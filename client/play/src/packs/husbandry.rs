@@ -9,7 +9,7 @@ use crate::packs::husbandry_data::{
 };
 use crate::packs::husbandry_host::{format_look_actor, format_look_block, CtxHost};
 use mw_items::{Catalog, DataError, ItemRegistry};
-use mw_mod_husbandry::host::{hunt_yield, HusbandryHost, TroughUse, RAW_MEAT_ITEM};
+use mw_mod_husbandry::host::{hunt_drops, HusbandryHost, TroughUse};
 use mw_player::CellVec;
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
@@ -152,14 +152,20 @@ impl GameplayPack for HusbandryPack {
         let Some(rec) = ctx.actors.record(actor_id) else {
             return InteractionOutcome::Ignored;
         };
-        let Some(meat) = ctx.actors.kind_name(rec.kind).and_then(hunt_yield) else {
-            return InteractionOutcome::Ignored;
-        };
-        if self.host.penned(actor_id) {
+        let drops = ctx
+            .actors
+            .kind_name(rec.kind)
+            .map_or_else(Vec::new, hunt_drops);
+        if drops.is_empty() || self.host.penned(actor_id) {
             return InteractionOutcome::Ignored;
         }
         let [x, y, z] = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
-        if ctx.drop_by_key(BlockPos::new(x, y, z), RAW_MEAT_ITEM, meat) {
+        let at = BlockPos::new(x, y, z);
+        let mut dropped = false;
+        for (item, count) in drops {
+            dropped |= ctx.drop_by_key(at, item, count);
+        }
+        if dropped {
             ctx.actors.remove(actor_id);
             self.host.on_actor_removed(actor_id);
             self.graze.scare(rec.pose.pos_mm, ctx.now_ms);

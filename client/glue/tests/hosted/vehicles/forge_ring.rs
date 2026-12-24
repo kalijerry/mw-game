@@ -255,6 +255,8 @@ fn the_whole_forge_is_still_drawn_from_beyond_the_loaded_range() {
     // 在炉子半腰垫一格，站上去存档，重开后走远了看。
     let perch = [AT.x - 30, AT.y + 94, AT.z - 50];
     let spare = BlockPos::new(perch[0], perch[1], perch[2]);
+    // 高处的区块可能还在路上。
+    wait(&mut b, "垫脚处载入", |b| b.game.block(spare).is_some());
     assert_eq!(b.game.block(spare), Some(mw_world::AIR), "垫脚处应空着");
     b.net
         .stage(move |s: &mut Scene<'_>| {

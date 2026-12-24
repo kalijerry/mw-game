@@ -2,8 +2,8 @@
 
 use super::chat_hints::draw_hints;
 use super::chat_layout::{
-    caret_segment, chat_width, input_text_origin, layout_input, message_alpha, message_wrap_width,
-    select_open_message_count, wrap_job, InputLayout, CHAT_BOTTOM_OFFSET, CHAT_SIDE_MARGIN,
+    caret_segment, chat_bottom, chat_width, input_text_origin, layout_input, message_alpha,
+    message_wrap_width, select_open_message_count, wrap_job, InputLayout, CHAT_SIDE_MARGIN,
     CHAT_TOP_MARGIN, INPUT_FONT_SIZE, MSG_GAP, OPEN_MSG_GAP, OPEN_VISUAL_LINES,
 };
 use super::chat_style::{
@@ -28,6 +28,7 @@ impl Overlay {
         p: &Painter,
         stage: &mut Stage,
         pal: &super::theme_bridge::HudPalette,
+        card_top: Option<f32>,
     ) {
         let screen = super::stage::from_layout(stage.screen());
         let width = chat_width(screen.width());
@@ -37,7 +38,7 @@ impl Overlay {
         let open = self.chat.is_open();
         let x = screen.left() + CHAT_SIDE_MARGIN;
         let top_limit = screen.top() + CHAT_TOP_MARGIN;
-        let mut bottom = screen.bottom() - CHAT_BOTTOM_OFFSET;
+        let mut bottom = chat_bottom(screen.bottom(), card_top);
         if open {
             let font = FontId::proportional(INPUT_FONT_SIZE);
             let text = self.chat.line.text();

@@ -80,7 +80,6 @@ pub(super) fn request(
         "MW_WEATHER",
         "MW_TRACE",
         "MW_MIRROR",
-        "MW_CARTS",
         "MW_COVER",
         "MW_BLUR",
         "MW_PACK",
