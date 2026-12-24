@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod armor;
 mod arrive;
 mod budget;
 mod fall;
@@ -12,6 +13,7 @@ mod motion;
 mod path;
 mod persist;
 mod physics;
+mod pull;
 mod push;
 mod riding;
 #[cfg(test)]
@@ -103,6 +105,7 @@ struct Entry {
     published: bool,
     budget: Budget,
     told: held::Told,
+    told_armor: armor::Told,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
@@ -233,6 +236,7 @@ impl AuthorityState {
                     || !p.published
                     || !self.live(other, p)
                     || self.dims.current(other).dim != here
+                    || self.vitals.rec(other.0).is_some_and(|r| r.is_dead())
                 {
                     return None;
                 }
@@ -261,6 +265,8 @@ mod tests_aboard;
 mod tests_backlog;
 #[cfg(test)]
 mod tests_connected;
+#[cfg(test)]
+mod tests_death;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]

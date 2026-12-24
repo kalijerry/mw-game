@@ -113,7 +113,7 @@ fn the_command_line_is_checked_before_it_reaches_the_domain() {
         "死亡点只由服务端记"
     );
     assert!(ServerCommand::parse("/waypoint home 1 2 3").is_err());
-    assert!(ServerCommand::parse(&format!("/waypoint add {}", "x".repeat(130))).is_err());
+    assert!(ServerCommand::parse(&format!("/waypoint add {}", "x".repeat(200))).is_err());
     assert!(AuthorityGrants::new().has_command(PlayerId(9), CommandPerm::Waypoint));
 }
 

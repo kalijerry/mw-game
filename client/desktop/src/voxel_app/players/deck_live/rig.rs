@@ -7,21 +7,19 @@ use mw_net::{
 use mw_net_glue::{correct, scene_drop};
 use mw_network::authority::AuthorityService;
 use mw_network::identity::Identity;
-use mw_play::{PackConfig, RemoteCmd, Survival, WorldProfile};
+use mw_play::{RemoteCmd, Survival};
 use mw_player::FrameInput;
-use mw_save::{ChunkStore, DirStore, StateStore};
 use mw_space_store::SpaceKey;
 use mw_stream::StreamConfig;
-use mw_world::{coord, BlockId, Chunk, ChunkPos};
-use std::path::Path;
+use mw_world::{coord, BlockId, ChunkPos};
 
 pub(super) const DT: f32 = 1.0 / 60.0;
 /// 平坦世界的地面高度。
 pub(super) const SURFACE: i32 = 64;
 /// 控制器。炉心在它北边 50 格。
-const AT: BlockPos = BlockPos::new(8, coord(SURFACE + 2), 58);
+pub(super) const AT: BlockPos = BlockPos::new(8, coord(SURFACE + 2), 58);
 /// 登环桥上多放的一块石头，玩家从这里进服。环在它北边几格。
-const START: BlockPos = BlockPos::new(AT.x, AT.y + 42, AT.z - 34);
+pub(super) const START: BlockPos = BlockPos::new(AT.x, AT.y + 42, AT.z - 34);
 
 /// 盖住整座熔星炉的区块。
 pub(super) fn area() -> impl Iterator<Item = ChunkPos> {
@@ -29,65 +27,13 @@ pub(super) fn area() -> impl Iterator<Item = ChunkPos> {
     columns.flat_map(|(x, z)| (3..=18).map(move |y| ChunkPos::new(x, y, z)))
 }
 
-/// 单机里搭好一座熔星炉存盘。
-pub(super) fn build(dir: &Path) {
-    let cfg = StreamConfig {
-        radius_h: 8,
-        radius_v: 13,
-        threads: 4,
-        ..Default::default()
-    };
-    let models = crate::voxel_pack::models().0;
-    let profile = WorldProfile::stable();
-    let packs = PackConfig::default();
-    let dir = Some(dir.to_path_buf());
-    let mut game =
-        VoxelGame::open_with_preset(&models, dir, 5, cfg, profile, packs, "flat").unwrap();
-    let far = [-90, 90].map(|d| BlockPos::new(AT.x + d, AT.y + 190, AT.z - 50));
-    let end = Instant::now() + Duration::from_secs(300);
-    let wait = |game: &mut VoxelGame, done: &mut dyn FnMut(&mut VoxelGame) -> bool| {
-        while !done(game) {
-            assert!(Instant::now() < end, "单机搭不完");
-            game.frame(&FrameInput::default(), DT);
-            std::thread::sleep(Duration::from_millis(1));
-        }
-    };
-    wait(&mut game, &mut |g| {
-        far.iter().chain([&AT]).all(|&p| g.block(p).is_some())
-    });
-    let id = |g: &VoxelGame, name| g.registry().lookup(name).unwrap();
-    let controller = id(&game, "base:star_forge_core_controller");
-    game.set_block(AT, controller).unwrap();
-    game.frame(&FrameInput::default(), DT);
-    assert!(game.megabuild_start(AT) > 100_000);
-    wait(&mut game, &mut |g| {
-        g.megabuild_tick();
-        g.megabuild_remaining() == 0
-    });
-    let stone = id(&game, "base:stone");
-    game.set_block(START, stone).unwrap();
-    game.save().unwrap();
-    let spawn = [START.x, START.y, START.z].map(i64::from);
-    let edit = |s: &mut DirStore| {
-        // 单机建好的环不带过去，让服务端自己认出成形、自己建。
-        s.remove_state("spaces").unwrap();
-        // 服务端只认存过的区块，没动过的补成空的。
-        for pos in area() {
-            if s.get(pos).unwrap().is_none() {
-                s.put(pos, &Chunk::default());
-            }
-        }
-        s.update_meta(|m| m.spawn = Some(spawn)).unwrap();
-        s.flush().unwrap();
-    };
-    game.with_save_store(edit).unwrap();
-}
-
 pub(super) struct Client {
     pub(super) game: VoxelGame,
     pub(super) peers: Peers,
     pub(super) session: NetSession,
     pub(super) corrections: usize,
+    /// 服务端说过的话。
+    pub(super) said: Vec<String>,
     /// 上一帧的时刻。
     last: Instant,
     items: std::sync::Arc<ItemRegistry>,
@@ -140,6 +86,7 @@ impl Client {
             peers: Peers::default(),
             session,
             corrections: 0,
+            said: Vec::new(),
             last: Instant::now(),
             items,
             bag: PlayerInv::new(),
@@ -225,6 +172,7 @@ impl Client {
                 SessionEvent::MachineQueryFailed { error, .. } => eprintln!("问不到：{error}"),
                 SessionEvent::ChestQueryFailed { error, .. } => eprintln!("打不开：{error}"),
                 SessionEvent::CommandErr { error, .. } => eprintln!("被拒：{error}"),
+                SessionEvent::ChatMessage { text, .. } => self.said.push(text),
                 _ => {}
             }
         }

@@ -10,7 +10,7 @@ use mw_hudlayout::{Layer, Shift};
 use mw_play::{CombatHudView, EliteTargetView};
 use mw_ui::skin::Look;
 
-fn empty_info(look: Look) -> HudInfo<'static> {
+pub(super) fn empty_info(look: Look) -> HudInfo<'static> {
     HudInfo {
         pos: glam::DVec3::new(12.0, 64.0, -8.0),
         biome: "平原",
@@ -52,6 +52,7 @@ fn empty_info(look: Look) -> HudInfo<'static> {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     }
 }
 
@@ -149,6 +150,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                 &p,
                 &mut stage,
                 &pal,
+                None,
                 ("goal_title", "goal_body"),
                 "开局目标 1/10",
                 "砍树并合成木板和工作台。",
@@ -156,7 +158,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
             )
             .expect("goal card should draw");
             // 精英血条（避让 look_card）
-            draw_combat(&p, &mut stage, &pal, Some(&combat), false);
+            draw_combat(&p, &mut stage, &pal, None, Some(&combat), false);
             // 探针面板（动态锚定，不重叠右上仪表组 / look_card / elite_bar）
             let probe = probe_rect(&mut stage, 140.0, 320.0);
             assert!(

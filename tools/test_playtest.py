@@ -75,6 +75,19 @@ class PlaytestPipelineTests(unittest.TestCase):
                 "id": "x", "title": "t", "goal": "g",
                 "budget": {"max_steps": 0},
             })
+        for flags, needle in (
+            ({"multiplayer": True}, "multiplayer=true"),
+            ({"perf_sensitive": True}, "perf_sensitive=true"),
+            ({"multiplayer": True, "perf_sensitive": True}, "multiplayer=true"),
+        ):
+            for mode in ("think_pause", "think-pause"):
+                with self.assertRaises(ValueError) as ctx:
+                    pt_runner.validate_mission({
+                        "id": "x", "title": "t", "goal": "g",
+                        "clock_mode": mode, **flags,
+                    })
+                self.assertIn(needle, str(ctx.exception))
+                self.assertIn("think_pause", str(ctx.exception))
         with self.assertRaises(ValueError):
             pt_runner.validate_persona({"id": "p", "name": "n", "experience_level": "novice", "play_style": "s", "extra": 1})
 

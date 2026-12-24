@@ -1,5 +1,6 @@
 //! 工厂和电力。加用例只改这个目录。
 mod belt_line;
+mod break_dest;
 mod casting;
 mod circuit_play;
 mod clicks_tools;
@@ -28,5 +29,8 @@ mod moving_kit;
 mod moving_pipes;
 mod moving_pumps;
 mod moving_sorter;
+mod nuclear_prints;
+mod plate_join;
 mod readout;
+mod restart_stock;
 mod tank_spill;

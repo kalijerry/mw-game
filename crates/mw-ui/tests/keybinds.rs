@@ -118,8 +118,8 @@ fn keys_page_rebinds_a_function_key_and_saves_it_in_settings() {
     assert!(!ui.listening_key());
     list = DrawList::default();
     ui.draw(&d, &p, None, &mut list);
-    assert!(list.texts().any(|t| t == "恢复默认"), "仍在按键页");
-    let at = center(&list, "恢复默认");
+    assert!(list.texts().any(|t| t == "全部默认"), "仍在按键页");
+    let at = center(&list, "全部默认");
     click(&mut ui, &mut p, (at.0, at.1 + 8.0));
     assert_eq!(ui.settings.keys, KeyBinds::default());
 }
@@ -207,7 +207,7 @@ fn window_lookup_hotkeys_have_zero_conflict_with_play_keys() {
     // Play 场景仍映射移动与交互，不受 Window 层影响。
     assert_eq!(k.action_in("KeyA", false), Some(Action::Left));
     assert_eq!(k.action_in("KeyR", false), Some(Action::Interact));
-    assert_eq!(k.action_in("KeyU", false), Some(Action::Recipes));
+    assert_eq!(k.action_in("KeyK", false), Some(Action::Recipes));
     assert_eq!(k.lookup_action_in("KeyU"), Some(LookupAction::LookupUses));
 
     // 同层改键冲突可被检测并随配置持久化。
@@ -254,4 +254,35 @@ fn shifted_escape_and_inventory_keys_still_close_existing_screens() {
     );
     assert_eq!(actions, vec![mw_ui::UiAction::Closed]);
     assert!(!ui.wants_pointer());
+}
+
+#[test]
+fn defaults_fit_the_scene_rules() {
+    use mw_keymap::{Ride, Scene};
+    let mut k = KeyBinds::default();
+    assert_eq!(k.key(Action::SelectCorner), "KeyN");
+    assert_eq!(k.key(Action::Recipes), "KeyK");
+    assert_eq!(k.key(Action::Dash), "AltLeft");
+    assert_eq!(k.action_in("AltLeft", false), Some(Action::Dash));
+    // 让出来的键空着，小地图拿到自己的三个键。
+    for free in ["KeyB", "KeyU", "KeyY"] {
+        assert_eq!(k.action_in(free, false), None, "{free}");
+    }
+    assert_eq!(k.action_in("KeyZ", false), Some(Action::MapEnlarge));
+    assert_eq!(k.action_in("KeyI", false), Some(Action::MapZoomIn));
+    assert_eq!(k.action_in("KeyO", false), Some(Action::MapZoomOut));
+    for def in k.keymap().actions() {
+        assert!(k.keymap().conflicts(&def.id).is_empty(), "{}", def.id);
+    }
+    let car = Scene::Vehicle(Ride::Ground);
+    let view = k.keymap().resolve("F5", &car, false).map(|a| a.id.clone());
+    assert_eq!(view, Some(Action::CameraView.id()));
+    // 玩家改的键压过别的动作的默认键；只有 Esc 绑不上。
+    assert_eq!(k.rebind(Action::Map, "KeyN"), Some(Action::SelectCorner));
+    assert_eq!(k.action_in("KeyN", false), Some(Action::Map));
+    assert_eq!(k.rebind(Action::Dash, "KeyW"), None);
+    assert_eq!(k.action_in("KeyW", false), Some(Action::Dash));
+    let forward = Action::Forward.id();
+    assert!(!k.keymap_mut().bind(&forward, "Escape"));
+    assert!(k.keymap_mut().bind(&forward, "F9"));
 }

@@ -1,5 +1,6 @@
 //! 生存方块和物品。加用例只改这个目录。
 mod admin;
+mod bed_notice;
 mod buckets;
 mod build_area;
 mod build_flat;
@@ -18,6 +19,7 @@ mod enchant;
 mod enchant_area;
 mod enchant_armor;
 mod enchant_curses;
+mod enchant_keep;
 mod enchant_tools;
 mod fishing;
 mod furnaces;
@@ -70,7 +72,9 @@ mod src_view_pocket;
 mod stations;
 mod support;
 mod teleport;
-mod throws;
+pub(crate) mod throws;
 mod time_freeze;
+mod time_set_machines;
 mod tools;
 mod torches;
+mod void_death;

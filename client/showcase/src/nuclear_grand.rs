@@ -19,38 +19,38 @@ const TURBINE: &str = "grand_turbine_controller_t6";
 const TANK: &str = "mass_tank_t3";
 const ARRAY: &str = "storage_array_controller";
 /// 储能阵列紧挨控制器的能量口，几个口共用一份存量。
-const STORE_PORT: [i32; 3] = [0, 0, -1];
+pub(crate) const STORE_PORT: [i32; 3] = [0, 0, -1];
 /// 厂区里各有几个，数据改动后对不上就说明造型脚本漏摆了。
 const PAIRS: usize = 2;
 const TANKS: usize = 10; // 八个给大堆芯，一个给乏燃料水池，一个给机组烧温水
 const MAINS: usize = 8;
 /// 新燃料棒的入口，相对控制器，按堆芯朝北写。
-const FRESH: [i32; 3] = [-2, 0, 18];
+pub(crate) const FRESH: [i32; 3] = [-2, 0, 18];
 /// 乏燃料棒的退料口，同上。
 const SPENT: [i32; 3] = [2, 0, 18];
 /// 一层格架靠外的一格，也相对控制器。
 const GRID: [i32; 3] = [4, -11, 9];
 /// 满盘 64 件组件，每件 9 根。
-const RODS: u32 = 576;
+pub(crate) const RODS: u32 = 576;
 /// 每个水罐装满。一成蒸汽不回水，满功率时每罐每秒约少 800 毫升，够用五个多小时。
-const WATER_ML: u32 = 16_384_000;
+pub(crate) const WATER_ML: u32 = 16_384_000;
 
 /// 大设备的位置。
 #[derive(Default)]
 pub(crate) struct Grand {
-    pools: Vec<BlockPos>,
-    turbines: Vec<BlockPos>,
-    tanks: Vec<BlockPos>,
-    arrays: Vec<BlockPos>,
-    basins: Vec<BlockPos>,
-    stores: Vec<BlockPos>,
-    houses: Vec<BlockPos>,
-    desks: Vec<BlockPos>,
-    screens: Vec<BlockPos>,
+    pub(crate) pools: Vec<BlockPos>,
+    pub(crate) turbines: Vec<BlockPos>,
+    pub(crate) tanks: Vec<BlockPos>,
+    pub(crate) arrays: Vec<BlockPos>,
+    pub(crate) basins: Vec<BlockPos>,
+    pub(crate) stores: Vec<BlockPos>,
+    pub(crate) houses: Vec<BlockPos>,
+    pub(crate) desks: Vec<BlockPos>,
+    pub(crate) screens: Vec<BlockPos>,
 }
 
 /// 大堆芯里的一格：厂区左半边的那座朝南摆，和朝北的相差半圈。
-fn cell(pool: BlockPos, [x, y, z]: [i32; 3]) -> BlockPos {
+pub(crate) fn cell(pool: BlockPos, [x, y, z]: [i32; 3]) -> BlockPos {
     match pool.x < CENTER.x {
         true => off(pool, [-x, y, -z]),
         false => off(pool, [x, y, z]),

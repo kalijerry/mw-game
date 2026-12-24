@@ -2,6 +2,7 @@
 loam topsoil, a shrub, a crystal seed and a planter bed. Block names match
 `docs/design/world/content.md`. Surfaces are untinted, with clearly different top
 faces; their sides reuse the dirt texture. Deterministic pixel art on the 16 px tile."""
+from pack_flats import flats
 from pack_palette import RAMPS, TILE, blend, centered, fbm, h, new_tile, pick, ramp, vnoise
 
 SURFACES = ("highland", "riverbank", "wetland", "gravel_flat", "snow_ridge", "dry_steppe", "boreal")
@@ -9,8 +10,6 @@ TREES = ("birch", "pine", "steam")
 BIRCH = ramp("#5a5560", "#8a8590", "#c4c0c4", "#e4e2e0", "#f6f4f0")
 PINE = ramp("#2a1c1e", "#44281f", "#63392a", "#82503a", "#a06c4c")
 STEAM = ramp("#2a3a40", "#3d5560", "#587480", "#7e9aa4", "#b0c8ce")
-STRAW = ramp("#6e5a2a", "#8f7838", "#b09a4a", "#cdb860", "#e6d484")
-MOSSY = ramp("#16322c", "#244a3e", "#34664c", "#4c8458", "#74a870")
 NEEDLE = ramp("#1a2c26", "#263f35", "#35523f", "#4a6a4a", "#6a8a5a")
 GRAVEL = ramp("#4a4c58", "#666874", "#868892", "#a4a6ae", "#c4c6cc")
 
@@ -36,53 +35,25 @@ def _pebble(img, x, y, colors):
     _stamp(img, x, y, ((0, 0, 4), (1, 0, 3), (0, 1, 2), (1, 1, 1)), colors)
 
 
-def _shingle_tile(colors, seed):
-    pts = [(int(gx * 5.3 + h(gx, gy, seed) * 3.1), int(gy * 5.3 + h(gx, gy, seed + 1) * 3.1), h(gx, gy, seed + 2))
-           for gy in range(3) for gx in range(3)]
-    img = new_tile()
-    for y in range(TILE):
-        for x in range(TILE):
-            near = sorted((((x - px + 8) % TILE - 8) ** 2 + ((y - py + 8) % TILE - 8) ** 2, tone, py) for px, py, tone in pts)
-            if near[1][0] - near[0][0] < 5:
-                img.putpixel((x, y), colors[0])
-            else:
-                dy = (y - near[0][2] + 8) % TILE - 8
-                lift = 0.16 if dy < 0 else -0.10 if dy > 1 else 0.0
-                img.putpixel((x, y), pick(colors, 0.42 + near[0][1] * 0.36 + lift + centered(h(x, y, seed + 3), 0.14)))
-    return img
-
-
 def surface_tiles():
-    hl, rb, wl, sr, ds, bo = (new_tile() for _ in range(6))
+    rb, sr, bo = (new_tile() for _ in range(3))
     for y in range(TILE):
         for x in range(TILE):
-            tv = 0.46 + centered(vnoise(x, y, 601, 4), 0.36) + centered(vnoise(x, y, 602, 2), 0.30)
-            hl.putpixel((x, y), pick(RAMPS["leaf"], tv + centered(h(x, y, 603), 0.14)))
             rip = 0.09 if (y + int(vnoise(x, y, 604, 4) * 2)) % 4 == 0 else -0.05 if y % 4 == 2 else 0.0
             rb.putpixel((x, y), pick(RAMPS["sand"], 0.56 + rip + centered(vnoise(x, y, 605, 4), 0.26) + centered(h(x, y, 606), 0.14)))
-            pud = fbm(x, y, 607)
-            wl.putpixel((x, y), (RAMPS["water"][3] if pud > 0.24 else RAMPS["water"][1 + (x + y) % 2]) if pud < 0.30
-                        else pick(MOSSY, 0.35 + (pud - 0.30) * 0.95 + centered(h(x, y, 608), 0.18)))
             drift = (x + y * 2 + int(vnoise(x, y, 609, 4) * 2.2)) % 8
             sv = 0.72 + (0.14 if drift < 2 else -0.22 if drift == 4 else -0.08 if drift == 5 else 0.0)
             sr.putpixel((x, y), RAMPS["snow"][4] if h(x, y, 610) > 0.96 else pick(RAMPS["snow"], sv + centered(h(x, y, 611), 0.1)))
-            ds.putpixel((x, y), pick(STRAW, 0.44 + centered(vnoise(x, y, 612, 4), 0.38) + centered(vnoise(x, y, 613, 2), 0.24) + centered(h(x, y, 614), 0.14)))
             bo.putpixel((x, y), pick(NEEDLE, 0.40 + centered(vnoise(x, y, 615, 4), 0.36) + centered(vnoise(x, y, 616, 2), 0.26) + centered(h(x, y, 617), 0.16)))
-    for x, y in ((3, 4), (11, 10), (7, 14)):
-        _pebble(hl, x, y, RAMPS["slate"])
-    for x, y in ((2, 3), (9, 8), (13, 13)):
-        _tuft(hl, x, y, RAMPS["leaf"], tall=True)
     for x, y in ((3, 5), (10, 12)):
         _tuft(rb, x, y, RAMPS["leaf"])
     for x, y in ((12, 4), (5, 11), (1, 14)):
         _pebble(rb, x, y, GRAVEL)
-    for x, y in ((3, 3), (9, 6), (13, 11), (5, 13)):
-        _tuft(ds, x, y, STRAW, tall=True)
     for x, y in ((2, 2), (8, 5), (12, 9), (4, 12), (10, 14)):
         _stamp(bo, x, y, ((0, 0, 3), (1, 0, 4), (2, 1, 2)), RAMPS["bark"])
     _stamp(bo, 6, 10, ((0, 0, 2), (1, 1, 3)), RAMPS["wood"])
     _stamp(bo, 13, 3, ((0, 1, 3), (1, 0, 2)), RAMPS["wood"])
-    return {f"biome_surface_{n}": t for n, t in zip(SURFACES, (hl, rb, wl, _shingle_tile(GRAVEL, 618), sr, ds, bo))}
+    return {f"biome_surface_{n}": t for n, t in (("riverbank", rb), ("snow_ridge", sr), ("boreal", bo))} | flats(TILE)
 
 
 def _birch_side(seed):

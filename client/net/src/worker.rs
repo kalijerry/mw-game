@@ -33,6 +33,7 @@ mod polls;
 mod presence;
 mod presence_keepalive;
 mod presence_meta;
+mod presence_publish;
 mod presence_push;
 #[cfg(test)]
 mod resync_tests;
@@ -87,6 +88,8 @@ pub(crate) enum WorkerMsg {
     SetActorChunks(Vec<ChunkPos>),
     DisableActors,
     Hold(bool),
+    /// 立刻拉取一轮生物与环境快照，事件入队后通过通道通知。
+    SyncWildlife(mpsc::Sender<()>),
     /// 先把已经交来的操作发完再断开。
     Finish,
     Reconnect,

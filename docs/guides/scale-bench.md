@@ -153,9 +153,9 @@ cargo run --release --locked -p mw-headless --example mixed_factory -- --sizes 1
 
 固定游戏刻预算（2000 刻预热 + 12000 刻测量），每 500 刻采样 `CountingAlloc` 的存活字节净变化，最小二乘拟合每千刻斜率。斜率超过 16 KiB 且 r² 不低于 0.8 判为上涨。`VmRSS` 只作辅助读数。
 
-- 正常门禁（应平稳）：运行中的物流世界、目录存档写入、联机发布帧和接收端区块修订链（沿漫游路径并淘汰）、客户端被动生物在默认关闭捕获与开启后周期 `drain_actor_deltas()` 两种配置。
-- 检测器自检（负样例，应报上涨）：合成只增探针、不淘汰的接收端、开启捕获且不 drain。只验证检测器本身，不作为正常门禁。
-- 示例：`apps/mw-headless/examples/mem_slope.rs`、`network/examples/mem_slope.rs`、`client/play/examples/mem_slope.rs`。三处各带一份内容相同的 `scale_curve/alloc.rs` 与 `slope.rs`，`tools/test_check_scale_slope.py` 核对一致。
+- 正常门禁（应平稳）：运行中的物流世界、目录存档写入、联机发布帧和接收端区块修订链（沿漫游路径并淘汰）、单机（本地服务加画面这边）的连续帧。
+- 检测器自检（负样例，应报上涨）：合成只增探针、不淘汰的接收端、单机帧里每帧故意留下一块内存。只验证检测器本身，不作为正常门禁。
+- 示例：`apps/mw-headless/examples/mem_slope.rs`、`network/examples/mem_slope.rs`、`client/glue/examples/mem_slope.rs`。三处各带一份内容相同的 `scale_curve/alloc.rs` 与 `slope.rs`，`tools/test_check_scale_slope.py` 核对一致。
 
 ## 定时运行
 

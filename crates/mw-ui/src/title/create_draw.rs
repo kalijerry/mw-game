@@ -1,15 +1,14 @@
 //! 新建世界页的「暮锻曜仪」绘制：分段表单、预设分段器、地形 Toggle、玩法包卡片与裁切滚动。
 
-use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect, UiRole};
 use crate::skin::Look;
 use crate::theme::PAD;
 use crate::title::create::CreatePage;
-use crate::title::{PackSelection, WorldProfileKind};
+use crate::title::WorldProfileKind;
 use crate::tokens::{Breakpoint, Radius, FONT_BODY, FONT_CAPTION, FONT_H2};
 use crate::widgets::{
-    draw_button, draw_focus_ring, draw_segmented, draw_toggle, scrollbar, text_field,
-    ButtonOptions, ButtonState, ButtonVariant, SegmentedState, ToggleState, TOGGLE_HEIGHT,
-    TOGGLE_WIDTH,
+    draw_button, draw_segmented, draw_toggle, scrollbar, segment_rects, text_field, ButtonOptions,
+    ButtonState, ButtonVariant, SegmentedState, ToggleState, TOGGLE_HEIGHT, TOGGLE_WIDTH,
 };
 
 impl CreatePage {
@@ -33,7 +32,7 @@ impl CreatePage {
             tokens.bg_scrim,
         );
         let p = self.panel_rect();
-        out.skin("panel", p, |out| {
+        out.skin("panel_menu", p, |out| {
             out.fill_rounded(p, panel_r, tokens.surface_base);
             if !classic {
                 out.highlight_edge(p, panel_r, tokens.border_highlight);
@@ -104,6 +103,11 @@ impl CreatePage {
             };
             let mut seg_st = SegmentedState::new(sel);
             seg_st.focused = self.focus == Some(0);
+            if hover(seg) {
+                seg_st.hover = segment_rects(seg, 3)
+                    .iter()
+                    .position(|r| self.pointer.0 >= r.x && self.pointer.0 < r.right());
+            }
             draw_segmented(out, seg, &prof_refs, &seg_st, reduced);
 
             // 地形选项行：Toggle 开关 + 语义说明徽标。
@@ -149,6 +153,7 @@ impl CreatePage {
             tog_st.focused = self.focus == Some(1);
             tog_st.hover = hover(terrain_r);
             draw_toggle(out, tog_r, &tog_st, reduced);
+            crate::draw::label_last_hint(out, UiRole::Toggle, || crate::i18n::tr(terrain_key));
 
             let note = match self.profile {
                 WorldProfileKind::Stable => self.flat.then_some("ui.title.terrain_flat_note"),
@@ -176,80 +181,7 @@ impl CreatePage {
                 );
             }
 
-            // 玩法包卡片列表。
-            if create_idx > 2 {
-                out.styled_text(
-                    body.x,
-                    self.pack_button(0).y - 18.0,
-                    crate::i18n::tr("ui.title.packs_label"),
-                    FONT_CAPTION,
-                    FontStyle::Semibold,
-                    Some(body.w - 8.0),
-                    tokens.text_secondary,
-                    Align::Left,
-                );
-            }
-            for (slot, index) in self.available.indices().enumerate() {
-                let r = self.pack_button(slot);
-                let on = self.packs.get(index);
-                let focused = self.focus == Some(2 + slot);
-                out.fill_rounded(
-                    r,
-                    card_r,
-                    if on {
-                        tokens.surface_elevated
-                    } else {
-                        tokens.surface_recessed.with_alpha(150)
-                    },
-                );
-                out.frame_rounded(
-                    r,
-                    card_r,
-                    if hover(r) || on {
-                        tokens.accent_primary.border
-                    } else {
-                        tokens.border_subtle
-                    },
-                    1.0,
-                );
-                let dot = Rect::new(r.x + 8.0, r.y + (r.h - 7.0) * 0.5, 7.0, 7.0);
-                out.fill_rounded(
-                    dot,
-                    Radius::R4.corners(),
-                    if on {
-                        tokens.func_logistics.fg
-                    } else {
-                        tokens.text_disabled
-                    },
-                );
-                let name = crate::i18n::tr(PackSelection::label_key(index));
-                let mark = crate::i18n::tr(if on {
-                    "ui.title.pack_on"
-                } else {
-                    "ui.title.pack_off"
-                });
-                out.styled_text(
-                    r.x + 20.0,
-                    r.y + (r.h - FONT_BODY) * 0.5,
-                    format!("{name}: {mark}"),
-                    FONT_BODY,
-                    if on {
-                        FontStyle::Semibold
-                    } else {
-                        FontStyle::Regular
-                    },
-                    Some((r.w - 26.0).max(20.0)),
-                    if on {
-                        tokens.text_primary
-                    } else {
-                        tokens.text_secondary
-                    },
-                    Align::Left,
-                );
-                if focused {
-                    draw_focus_ring(out, r);
-                }
-            }
+            self.draw_pack_cards(out, body, card_r, create_idx, hover);
         });
 
         if self.max_scroll() > 0.5 {

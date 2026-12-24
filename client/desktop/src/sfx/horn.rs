@@ -15,9 +15,15 @@ const POLL_S: f32 = 0.25;
 #[derive(Default)]
 pub struct HornSound {
     wait: f32,
+    active: bool,
 }
 
 impl HornSound {
+    /// 最近一次探测是否处于可听鸣响状态。
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
     /// 推进一帧。到点才调用 `nearest` 找最近的鸣响蜂鸣器；返回这一帧该播的声音。
     pub fn update(
         &mut self,
@@ -31,11 +37,14 @@ impl HornSound {
         }
         let Some(at) = nearest() else {
             self.wait = POLL_S;
+            self.active = false;
             return None;
         };
         self.wait = REPEAT_S;
         let volume = attenuation(Some(at), Some(listener), Some(RADIUS));
-        (volume > 0.0).then(|| Cue::new(Sound::Horn).at(at).volume(volume))
+        self.active = volume > 0.0;
+        self.active
+            .then(|| Cue::new(Sound::Horn).at(at).volume(volume))
     }
 }
 
@@ -59,9 +68,12 @@ mod tests {
         let played = run(&mut horn, 60, Some([3.0, 0.0, 0.0]));
         assert_eq!(played.len(), 5, "{played:?}");
         assert_eq!(played[0], 0);
+        assert!(horn.active());
         assert!(run(&mut horn, 60, None).is_empty());
+        assert!(!horn.active());
         // 再次鸣响，最多等一个查找间隔。
         assert!(run(&mut horn, 4, Some([3.0, 0.0, 0.0])).len() == 1);
+        assert!(horn.active());
     }
 
     #[test]

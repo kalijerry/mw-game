@@ -40,13 +40,13 @@ fn escape_opens_and_closes_the_pause_menu_and_pauses_the_game() {
 }
 
 #[test]
-fn e_and_u_open_inventory_and_recipes_without_pausing() {
+fn e_and_k_open_inventory_and_recipes_without_pausing() {
     let mut ui = game_ui();
     frame(&mut ui, vec![key(Key::E)]);
     assert!(ui.open() && !ui.paused());
     frame(&mut ui, vec![key(Key::E)]);
     assert!(!ui.open());
-    frame(&mut ui, vec![key(Key::U)]);
+    frame(&mut ui, vec![key(Key::K)]);
     assert!(ui.open() && !ui.paused(), "配方查询打开");
     let actions = ui.take_actions();
     assert_eq!(

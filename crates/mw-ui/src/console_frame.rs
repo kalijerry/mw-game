@@ -22,6 +22,17 @@ pub(crate) fn draw_console_panel(
     title: &str,
     accent: Option<Color>,
 ) {
+    draw_console_panel_skinned(out, rect, title, accent, "panel_console");
+}
+
+/// 按指定皮肤槽位（如 `"panel_console"` / `"panel_forge"`）绘制精密工控主面板。
+pub(crate) fn draw_console_panel_skinned(
+    out: &mut DrawList,
+    rect: Rect,
+    title: &str,
+    accent: Option<Color>,
+    skin_key: &'static str,
+) {
     let tokens = out.look.tokens();
     let accent_color = accent.unwrap_or(tokens.accent_primary.fg);
     let rad = if out.look == Look::Classic {
@@ -29,7 +40,7 @@ pub(crate) fn draw_console_panel(
     } else {
         Radius::R3.corners()
     };
-    out.skin("panel_console", rect, |out| {
+    out.skin(skin_key, rect, |out| {
         if out.look == Look::Classic {
             raised(out, rect, RAISED);
         } else {
@@ -71,13 +82,15 @@ pub(crate) fn draw_console_card(out: &mut DrawList, rect: Rect, highlight_border
     } else {
         Radius::R2.corners()
     };
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
-    out.frame_rounded(
-        rect,
-        rad,
-        highlight_border.unwrap_or(tokens.border_subtle),
-        if highlight_border.is_some() { 1.5 } else { 1.0 },
-    );
+    out.skin("panel_inset", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(
+            rect,
+            rad,
+            highlight_border.unwrap_or(tokens.border_subtle),
+            if highlight_border.is_some() { 1.5 } else { 1.0 },
+        );
+    });
 }
 
 /// 绘制带语义色浅底、描边与矢量图标的胶囊徽章。
@@ -208,7 +221,10 @@ pub(crate) fn draw_segmented_bar(
     } else {
         Radius::R2.corners()
     };
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
+    out.skin("bar_energy_frame", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    });
     let inner = rect.inset(2.0);
     let segs = segments.max(1);
     let gap = 2.0;
@@ -230,5 +246,4 @@ pub(crate) fn draw_segmented_bar(
             out.fill(cell, tokens.border_subtle.with_alpha(90));
         }
     }
-    out.frame_rounded(rect, rad, tokens.border_default, 1.0);
 }

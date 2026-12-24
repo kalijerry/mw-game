@@ -9,6 +9,7 @@ mod craft;
 
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_coord::Coord;
@@ -35,8 +36,9 @@ pub(super) fn run_vault_cmd(
             saved?;
             Ok(receipt)
         }
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())

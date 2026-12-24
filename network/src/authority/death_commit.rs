@@ -152,6 +152,9 @@ impl AuthorityState {
                 w.record_death(who.0 .0, &dim, at);
             }
         }
+        if died {
+            self.notify_players_changed();
+        }
         if !hit_landed {
             return Ok(Hurt::Ignored);
         }

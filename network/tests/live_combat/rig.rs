@@ -3,8 +3,8 @@
 use anyhow::Result;
 use mw_mod_combat::host::{CombatHost, COMBAT_STATE_DOMAIN};
 use mw_network::authority::{
-    hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService, CommandPerm,
-    LiveClient, PlayerMove, WildActor, WildlifeClient,
+    hash_ticket, AuthorityCommand, AuthorityConfig, AuthorityGrants, AuthorityService,
+    CommandOutcome, CommandPerm, LiveClient, PlayerMove, Refusal, WildActor, WildlifeClient,
 };
 use mw_network::{identity::Identity, trust::Trust, Mode, Server};
 use mw_runtime::{ModuleSet, StateStore, WorldConfig};
@@ -126,6 +126,7 @@ pub async fn rig_packs(
     let mut grants = AuthorityGrants::new();
     for pos in chunks() {
         grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, pos)?;
+        grants.grant(hash_ticket(&[9; 32]), PlayerId(8), 1, pos)?;
     }
     grants.grant_commands(PlayerId(7), [CommandPerm::Give, CommandPerm::Creative]);
     let mut cfg = AuthorityConfig::new(&dir, grants);
@@ -158,18 +159,25 @@ impl Rig {
 
     /// 玩家入场并报到出生点，之后才算在线。
     pub async fn join(&self) -> Result<()> {
-        let (_, spawn) = self
-            .client
-            .update_presence(Mode::Tcp, PlayerMove::default())
-            .await?;
-        // 报出第一个合法位置后租约才算在线。
-        let first = PlayerMove {
-            lease: spawn.lease,
-            sequence: 1,
-            pose: Some(spawn.pose),
-        };
-        self.client.update_presence(Mode::Tcp, first).await?;
-        Ok(())
+        enter(&self.client).await
+    }
+
+    /// 第二名玩家：进程内直连同一个服务端，进在同一个出生点。
+    pub async fn other(&self) -> Result<LiveClient> {
+        let client = LiveClient::local(self.auth.clone(), [9; 32]);
+        enter(&client).await?;
+        Ok(client)
+    }
+
+    /// `by` 打一下并要求被拒，取回服务端给的原因。
+    pub async fn refused_attack(&self, by: &LiveClient, actor_id: u64) -> Result<Refusal> {
+        let (op, cmd) = (self.next(), AuthorityCommand::Attack { actor_id });
+        let sent = by.submit_command(Mode::Tcp, op, &cmd).await;
+        anyhow::ensure!(sent.is_err(), "这一下应当被拒");
+        match by.query_command(Mode::Tcp, op, &cmd).await? {
+            CommandOutcome::NotExecuted(why) => Ok(why),
+            other => anyhow::bail!("结论应当是未执行：{other:?}"),
+        }
     }
 
     pub async fn cmd(&self, cmd: AuthorityCommand) -> Result<()> {
@@ -269,4 +277,18 @@ impl Rig {
             .map_err(anyhow::Error::msg)?
             .0)
     }
+}
+
+/// 报出第一个合法位置后租约才算在线。
+async fn enter(client: &LiveClient) -> Result<()> {
+    let (_, spawn) = client
+        .update_presence(Mode::Tcp, PlayerMove::default())
+        .await?;
+    let first = PlayerMove {
+        lease: spawn.lease,
+        sequence: 1,
+        pose: Some(spawn.pose),
+    };
+    client.update_presence(Mode::Tcp, first).await?;
+    Ok(())
 }

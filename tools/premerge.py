@@ -3,7 +3,7 @@
 
 用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
-默认只看 PR 页面上的检查结果和冲突状态，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
+默认在队列锁下检查 PR 页面结果、冲突状态与合到最新主干后的 300 行/24 KiB 上限，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
 --full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和
 着色器校验；跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关、主干持续前进）；3 主干自己不过。
@@ -89,7 +89,7 @@ def basic_check(names, base):
 
 
 def fetch(number):
-    git("fetch", "-q", "origin", "main", f"pull/{number}/head:refs/premerge/{number}", "--force")
+    git("fetch", "-q", "origin", "refs/heads/main:refs/remotes/origin/main", f"pull/{number}/head:refs/premerge/{number}", "--force")
     return git("rev-parse", "origin/main"), git("rev-parse", f"refs/premerge/{number}")
 
 
@@ -185,9 +185,9 @@ def main():
     if pull["state"] != "open":
         print("PR 不在打开状态")
         return 2
-    if not (args.full or FULL_BY_DEFAULT):
-        return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)
     with premerge_lock.queue_lock(SHARED_GIT, args.number, args.merge):
+        if not (args.full or FULL_BY_DEFAULT):
+            return quick_merge.quick(api, run, repo, args.number, pull, args.merge, args.known_red)
         seen = None
         for _ in range(MAX_ROUNDS):
             main_sha, head = fetch(args.number)

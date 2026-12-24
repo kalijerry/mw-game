@@ -1,6 +1,7 @@
 //! 背包槽位命令的执行：只改发令玩家自己的服务端背包。
 
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use anyhow::{anyhow, Result};
 use mw_journal::Handoff;
@@ -42,8 +43,9 @@ pub(super) fn run_inv(
     });
     match planned {
         Ok(stage) => commit_player_stage(st, (player, op, now, digest), stage),
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())

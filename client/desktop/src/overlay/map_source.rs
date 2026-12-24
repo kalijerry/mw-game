@@ -22,6 +22,15 @@ impl<'a> Blocks<'a> {
     pub fn new(game: &'a VoxelGame) -> Self {
         Self(game, block_colors::current())
     }
+
+    /// `plain` 为真时不看材质包，用固定的地图色。
+    pub fn with(game: &'a VoxelGame, plain: bool) -> Self {
+        thread_local!(static PLAIN: Arc<BlockColors> = Arc::default());
+        match plain {
+            true => Self(game, PLAIN.with(Arc::clone)),
+            false => Self::new(game),
+        }
+    }
 }
 
 impl BlockSource for Blocks<'_> {
@@ -78,12 +87,15 @@ impl Default for MapFeed {
 impl MapFeed {
     /// 标记这一帧可能变了的列并重读一批，返回内容有变的列。
     /// 中间漏过帧（地图关着、刚换维度）时整个方形重读。
-    pub fn step(&mut self, game: &VoxelGame, cache: &mut MapCache) -> Vec<(Coord, Coord)> {
+    pub fn step(
+        &mut self,
+        game: &VoxelGame,
+        cache: &mut MapCache,
+        plain: bool,
+    ) -> Vec<(Coord, Coord)> {
         let at = mw_player::cell_at(game.player().body.pos);
-        let src = Blocks::new(game);
-        if let Some(water) = src.1.get("base:water") {
-            cache.set_water_color(water);
-        }
+        let src = Blocks::with(game, plain);
+        cache.set_water_color(src.1.of("base:water"));
         let recolored = !self.colors.as_ref().is_some_and(|c| Arc::ptr_eq(c, &src.1));
         if recolored {
             // 换了材质包：周围整个重读，高空补画的线程也换新表。
@@ -109,7 +121,7 @@ impl MapFeed {
         };
         let mut changed = cache.refresh(&mut self.sweep, &columns, BUDGET);
         let gaps = columns.gaps.into_inner();
-        changed.extend(self.aerial.fill(game, cache, gaps));
+        changed.extend(self.aerial.fill(game, cache, gaps, &src.1));
         changed
     }
 
@@ -134,7 +146,7 @@ mod tests {
         let mut quiet = 0;
         for _ in 0..2000 {
             game.frame(&Default::default(), 1. / 60.);
-            feed.step(&game, &mut cache);
+            feed.step(&game, &mut cache, false);
             let (_, events) = game.frame_events();
             let calm = events.is_empty() && feed.pending() == 0 && !cache.is_empty();
             quiet = if calm { quiet + 1 } else { 0 };
@@ -153,7 +165,7 @@ mod tests {
         let above = BlockPos::new(x, coord(old.height + i32::from(old.water) + 5), z);
         game.set_block(above, stone).unwrap();
         game.frame(&Default::default(), 1. / 60.);
-        assert_eq!(feed.step(&game, &mut cache), [(x, z)]);
+        assert_eq!(feed.step(&game, &mut cache, false), [(x, z)]);
         assert_eq!(cache.get(x, z).unwrap().height, above.y as i32);
 
         // 地图关着的几帧里有改动，再打开时也要跟上。
@@ -161,10 +173,10 @@ mod tests {
         for _ in 0..3 {
             game.frame(&Default::default(), 1. / 60.);
         }
-        feed.step(&game, &mut cache);
+        feed.step(&game, &mut cache, false);
         assert!(feed.pending() > 0);
         while feed.pending() > 0 {
-            feed.step(&game, &mut cache);
+            feed.step(&game, &mut cache, false);
         }
         assert_eq!(cache.get(x, z), near(&game));
     }

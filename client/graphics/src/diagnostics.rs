@@ -171,7 +171,7 @@ impl Renderer {
             .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| e.to_string())?;
         if let Some(t) = &mut s.timer {
-            t.collect(&s.device, false);
+            t.flush_and_collect(&s.device, &s.queue);
         }
         Ok(())
     }

@@ -117,17 +117,3 @@ pub(crate) fn sky_towers(game: &mut VoxelGame) -> Result<(), String> {
     mw_showcase::sky_towers::build(game)?;
     stand(game, -52, 120)
 }
-
-/// 核电站样板厂区，灌好料正在发电。
-pub(crate) fn nuclear(game: &mut VoxelGame) -> Result<(), String> {
-    let report = mw_showcase::nuclear::build(game)?;
-    if report.failed() {
-        return Err(report.lines.join("\n"));
-    }
-    let [x, y, z] = report.center;
-    let gate = BlockPos::new(x, y + 6, z);
-    mw_showcase::ctx::revive(game);
-    goto(game, gate)?;
-    settle(game, 5);
-    Ok(())
-}

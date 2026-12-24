@@ -12,12 +12,12 @@ use mw_world::BlockPos;
 /// 贮存场控制器的方块名。
 pub(crate) const STORE: &str = "dry_store_controller_t6";
 /// 收料口与两台电池，相对控制器。
-const COOLED: [i32; 3] = [-4, 0, 0];
+pub(crate) const COOLED: [i32; 3] = [-4, 0, 0];
 const BATTERIES: [[i32; 3]; 2] = [[-2, 0, 10], [2, 0, 10]];
 /// 一件组件的根数。
-const ASSEMBLY: u32 = 9;
+pub(crate) const ASSEMBLY: u32 = 9;
 /// 先放进来的件数。
-const STOCK: u32 = 32;
+pub(crate) const STOCK: u32 = 32;
 /// 一件走完管道的时间，留了余量。
 const TRIP_MS: u64 = 30_000;
 

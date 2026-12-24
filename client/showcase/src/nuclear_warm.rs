@@ -12,9 +12,9 @@ use mw_world::BlockPos;
 pub(crate) const HOUSE: &str = "greenhouse_t4";
 /// 样板里有几座，数据改动后对不上就说明造型脚本漏摆了。
 const HOUSES: usize = 4;
-const TARGET: &str = "base:greenhouses";
+pub(crate) const TARGET: &str = "base:greenhouses";
 /// 每座种几株。四座种满也用不完一台机组的温水，这里种一半看得出收成就行。
-const PLANTS: usize = 16;
+pub(crate) const PLANTS: usize = 16;
 /// 管道灌满、温水流到温室要的时间，留了余量。
 const TRIP_MS: u64 = 20_000;
 /// 站在机组和温室中间，整条温水管都载入才流。

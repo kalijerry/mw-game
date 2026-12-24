@@ -4,18 +4,18 @@ use mw_items::search::{CatalogSlot, CatalogSort, CraftableFilter};
 use mw_items::ItemStack;
 
 use super::toolbar::{
-    draw_group_badge, draw_history_popup, filter_label, history_button, history_dropdown,
-    sort_label, toolbar_rects,
+    draw_group_badge, draw_history_button, draw_history_popup, filter_label, history_button,
+    history_dropdown, sort_label, toolbar_rects,
 };
 use super::{DockView, LookupDock, Placement};
-use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect};
+use crate::draw::{Align, Color, DrawList, FontStyle, IconKind, Rect, UiRole};
 use crate::pixel::{arrow, raised, RAISED};
 use crate::skin::Look;
 use crate::theme::*;
 use crate::tokens::Radius;
 use crate::widgets::{button_state, durability_bar, text_field, tooltip_lines, ButtonState};
 
-fn key_button(out: &mut DrawList, r: Rect, hover: bool, active: bool) {
+fn key_button(out: &mut DrawList, r: Rect, hover: bool, active: bool, label_key: &str) {
     button_state(
         out,
         r,
@@ -26,6 +26,7 @@ fn key_button(out: &mut DrawList, r: Rect, hover: bool, active: bool) {
             ..ButtonState::default()
         },
     );
+    crate::draw::label_last_hint(out, UiRole::Button, || crate::i18n::tr(label_key));
 }
 
 fn icon_color(out: &DrawList, active: bool) -> Color {
@@ -59,7 +60,7 @@ impl LookupDock {
             rect.w + 8.0,
             rect.h + 8.0,
         );
-        out.skin("panel", backdrop, |out| {
+        out.skin("panel_workbench", backdrop, |out| {
             if classic {
                 raised(out, backdrop, RAISED);
             } else {
@@ -72,8 +73,11 @@ impl LookupDock {
         let pages = self.pages(rect, view, marks);
         let (prev, next) = Self::arrows(rect);
         let fg = icon_color(out, false);
-        for (b, right) in [(prev, false), (next, true)] {
-            key_button(out, b, over(b), false);
+        for (b, right, label_key) in [
+            (prev, false, "ui.lookup.prev_page"),
+            (next, true, "ui.lookup.next_page"),
+        ] {
+            key_button(out, b, over(b), false, label_key);
             arrow(out, b, right, fg);
         }
         let page = format!("{}/{pages}", self.page.min(pages - 1) + 1);
@@ -159,55 +163,28 @@ impl LookupDock {
         text_field(out, search, &self.query, &hint, self.focus, over(search));
 
         let hist = history_button(rect);
-        let hist_hover = over(hist);
         let hist_active = self.toolbar.history_open;
-        let (h_bg, h_edge) = match out.look.palette() {
-            Some(p) => (
-                if hist_hover || hist_active {
-                    p.well_hover
-                } else {
-                    p.well
-                },
-                if hist_active || hist_hover {
-                    p.accent
-                } else {
-                    p.edge
-                },
-            ),
-            None => (
-                if hist_hover || hist_active {
-                    SLOT_HOVER
-                } else {
-                    SLOT
-                },
-                if hist_active || hist_hover {
-                    ACCENT
-                } else {
-                    PANEL_EDGE
-                },
-            ),
-        };
-        let look = std::mem::take(&mut out.look);
-        out.fill(hist, h_bg);
-        out.frame(hist, h_edge, 1.0);
-        out.look = look;
-        out.icon(
-            hist.inset(5.0),
-            if hist_active {
-                IconKind::ArrowUp
-            } else {
-                IconKind::ArrowDown
-            },
+        draw_history_button(
+            out,
+            hist,
+            over(hist),
+            hist_active,
             icon_color(out, hist_active),
         );
 
         // 流体总览与收藏书签改用 S02 线性语义图标。
         let fluids = Self::fluids_button(rect);
-        key_button(out, fluids, over(fluids), false);
+        key_button(out, fluids, over(fluids), false, "ui.lookup.all_fluids");
         out.icon(fluids.inset(4.0), IconKind::Fluid, tokens.func_fluid.fg);
 
         let mark = place.mark;
-        key_button(out, mark, over(mark), self.only_marks);
+        key_button(
+            out,
+            mark,
+            over(mark),
+            self.only_marks,
+            "ui.lookup.bookmarks",
+        );
         out.icon(
             mark.inset(4.0),
             IconKind::Star,
