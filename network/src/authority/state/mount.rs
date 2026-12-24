@@ -108,13 +108,26 @@ impl AuthorityState {
         let dim_key = dim.as_str().to_owned();
         let msg = if dim.is_main() {
             format!(
-                "存档区域文件损坏或无法读取（区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
-                region[0], region[1], region[2], pos.x, pos.y, pos.z
+                "{}（区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
+                crate::UNREADABLE_NOTICE,
+                region[0],
+                region[1],
+                region[2],
+                pos.x,
+                pos.y,
+                pos.z
             )
         } else {
             format!(
-                "存档区域文件损坏或无法读取（维度 {} 区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
-                dim_key, region[0], region[1], region[2], pos.x, pos.y, pos.z
+                "{}（维度 {} 区域 {}.{}.{}，区块 {}, {}, {}）：{err}",
+                crate::UNREADABLE_NOTICE,
+                dim_key,
+                region[0],
+                region[1],
+                region[2],
+                pos.x,
+                pos.y,
+                pos.z
             )
         };
         if self.unreadable.logged.insert((dim_key.clone(), region)) {
