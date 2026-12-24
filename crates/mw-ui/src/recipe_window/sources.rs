@@ -57,13 +57,22 @@ pub(crate) fn card(origin: &Origin<'_>, reg: &ItemRegistry) -> Card {
         stack: ItemStack::new(id, 1),
         missing: false,
     };
+    // 同一样要几件就合成一格标数量。
+    let mut needs: Vec<(ItemId, u32)> = Vec::new();
+    for id in origin.needs.iter().filter_map(|k| reg.id(k)) {
+        match needs.iter_mut().find(|n| n.0 == id) {
+            Some(n) => n.1 += 1,
+            None => needs.push((id, 1)),
+        }
+    }
     Card {
         recipe: None,
-        inputs: origin
-            .needs
-            .iter()
-            .filter_map(|k| reg.id(k))
-            .map(cell)
+        inputs: needs
+            .into_iter()
+            .map(|(id, n)| Cell::Item {
+                stack: ItemStack::new(id, n),
+                missing: false,
+            })
             .collect(),
         outputs: origin.product.map(cell).into_iter().collect(),
         shapeless: false,

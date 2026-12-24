@@ -218,4 +218,3 @@ fn outage_and_collection() {
 fn voxel_world_smoke() {
     smoke::run().unwrap();
 }
-// 临时一行：让本 PR 实际跑一次桌面测试量耗时，合并前撤掉。

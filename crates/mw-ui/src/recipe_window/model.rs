@@ -52,6 +52,8 @@ pub struct Page {
     pub page: usize,
     pub pages: usize,
     pub cards: Vec<Card>,
+    /// 在查一件物品怎么来、却一条也没有。
+    pub no_source: bool,
 }
 
 impl Page {
@@ -244,6 +246,7 @@ impl RecipeWindow {
             .map(|e| card(e, data, inv))
             .collect();
         Some(Page {
+            no_source: all.is_empty() && matches!(v.target, Target::Item { uses: false, .. }),
             categories,
             category,
             page,

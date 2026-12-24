@@ -22,6 +22,7 @@ mod loose;
 mod loose_more_tests;
 #[cfg(test)]
 mod loose_tests;
+mod relic;
 mod ring_edit;
 #[cfg(test)]
 mod ring_edit_tests;
