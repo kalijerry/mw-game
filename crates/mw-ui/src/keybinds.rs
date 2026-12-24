@@ -13,10 +13,12 @@ pub mod gamepad;
 mod label;
 pub mod lookup;
 pub mod pad_adapter;
+mod vehicle;
 pub use actions::{Action, DebugCombo, ACTIONS};
 pub use console::{ConsoleAction, ConsoleHit, CONSOLE_ACTIONS};
 pub use label::{function_hint, hud_hint, key_label};
 pub use lookup::{LookupAction, LOOKUP_ACTIONS};
+pub use vehicle::{VehicleAction, VehicleRole, VEHICLE_ACTIONS};
 mod scenes;
 
 /// 当前键位。
@@ -64,6 +66,7 @@ impl Default for KeyBinds {
         }
         lookup::register(&mut map);
         console::register(&mut map);
+        vehicle::register(&mut map);
         scenes::register(&mut map);
         Self { map }
     }

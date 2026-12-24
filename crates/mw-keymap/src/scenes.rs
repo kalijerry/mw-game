@@ -79,4 +79,12 @@ impl Keymap {
             .filter(move |(_, s)| *s == scene)
             .filter_map(|(id, _)| self.action(id))
     }
+
+    /// 动作 `id` 是否被放行进了 `scene`。
+    pub(crate) fn is_shared_in(&self, id: &str, scene: &Scene) -> bool {
+        self.rules
+            .shared
+            .iter()
+            .any(|(sid, s)| sid == id && s == scene)
+    }
 }

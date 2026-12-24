@@ -119,3 +119,21 @@ fn a_scene_default_may_cover_a_global_default() {
     assert_eq!(k.conflicts("mw:turn")[0].id, "mw:bag");
     assert!(k.yields("mw:turn"));
 }
+
+#[test]
+fn shared_actions_conflict_with_vehicle_keys_without_yielding_globally() {
+    let mut k = base();
+    // 载具动作绑到放行进载具层的 F5（切视角）时，两侧都能查出撞键。
+    assert!(k.conflicts("mw:brake").is_empty());
+    assert!(k.conflicts("mw:view").is_empty());
+    k.bind("mw:brake", "F5");
+    assert_eq!(k.conflicts("mw:brake")[0].id, "mw:view");
+    assert_eq!(k.conflicts("mw:view")[0].id, "mw:brake");
+    // 步行场景里的切视角本身没有被改掉，不应当全局让开。
+    assert!(!k.yields("mw:view"));
+    // 反向也一样：把放行动作改绑到载具动作正在用的键上同样报错。
+    k.reset_all();
+    k.bind("mw:view", "Space");
+    assert!(k.conflicts("mw:view").iter().any(|a| a.id == "mw:brake"));
+    assert!(k.conflicts("mw:brake").iter().any(|a| a.id == "mw:view"));
+}

@@ -3,7 +3,7 @@ use super::Play;
 use crate::overlay::{DashLine, DashTone};
 use mw_play::{Craft, Dash, DashHint, DashTelemetry, Gauge};
 use mw_ui::i18n::{tr, tr_args};
-use mw_ui::Action;
+use mw_ui::VehicleRole;
 
 /// 海平面参考空气密度（与决策 0013 基准一致，用于显示百分比）。
 const RHO_SEA_LEVEL: f32 = 0.026;
@@ -233,34 +233,29 @@ impl Play {
         };
         let settings = &self.vui.ui.ui.settings;
         let mode = self.pad.prompt_mode();
-        let key = |a| mode.action_label(a, &settings.keys, &settings.pad_binds);
+        let sk = |role| {
+            super::vehicles::scene_keys::craft_role_label(
+                dash.craft,
+                role,
+                mode,
+                &settings.keys,
+                &settings.pad_binds,
+            )
+        };
         // 用触屏时按钮就在屏幕上，不提示键盘按键。
         let key_line = (!self.touch.seen()).then(|| {
-            let (up, down) = match dash.craft {
-                Craft::Car | Craft::Boat => ("desk.dash.brake", None),
-                Craft::Lifter => ("desk.dash.up", Some("desk.dash.down")),
-                Craft::Plane => ("desk.dash.nose_up", Some("desk.dash.nose_down")),
-            };
-            let pair = |a, b| format!("{} {}", key(a), key(b));
-            let mut parts = vec![
-                format!(
-                    "{} {}",
-                    pair(Action::Forward, Action::Back),
-                    tr("desk.dash.go")
-                ),
-                format!(
-                    "{} {}",
-                    pair(Action::Left, Action::Right),
-                    tr("desk.dash.turn")
-                ),
-                format!("{} {}", key(Action::Jump), tr(up)),
-            ];
-            if let Some(down) = down {
-                parts.push(format!("{} {}", key(Action::Sprint), tr(down)));
-            }
-            parts.push(format!("{} {}", key(Action::Sneak), tr("desk.dash.leave")));
-            parts.join(" · ")
+            super::vehicles::scene_keys::dash_key_line(
+                dash.craft,
+                mode,
+                &settings.keys,
+                &settings.pad_binds,
+            )
         });
-        format_dash(&dash, key_line, &key(Action::Jump), &key(Action::Forward))
+        format_dash(
+            &dash,
+            key_line,
+            &sk(VehicleRole::Up),
+            &sk(VehicleRole::Forward),
+        )
     }
 }
