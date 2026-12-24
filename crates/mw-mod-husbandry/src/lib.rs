@@ -27,7 +27,7 @@ mod wild;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use around::{NEAR_BLOCKS, NEAR_RADIUS, SCAN_MS};
 pub use frames::{Fitted, Frames};
-pub use herds::{herd_species, Herds};
+pub use herds::{herd_species, Herds, MAX_ACTIVE_WILD};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };

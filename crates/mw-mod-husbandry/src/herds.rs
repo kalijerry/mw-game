@@ -14,6 +14,8 @@ use std::collections::BTreeSet;
 const HERD_ONE_IN: u64 = 48;
 /// 一群的只数，够直接配对繁殖。
 const HERD_SIZE: usize = 2;
+/// 正在模拟的野生动物到这个数就不再放新群，种类再多也不拖慢推进。
+pub const MAX_ACTIVE_WILD: usize = 64;
 
 /// 已经放过牲畜群的区块列。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -47,7 +49,8 @@ fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)>
         return None;
     }
     let mid = |c: Coord| c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2);
-    mw_fauna::herd_at(seed, mid(x), mid(z)).map(|a| (a.kind, a.herd, true))
+    let found = mw_fauna::herd_at(seed, mid(x), mid(z), mix(seed, x, z));
+    found.map(|a| (a.kind.as_str(), a.herd, true))
 }
 
 /// 区块内可站立的地面：脚下合适、上面两格空着（上方区块未装载按空处理）。
@@ -65,10 +68,10 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost, count: usize, wild: bool) ->
             for y in (0..CHUNK_SIZE).rev() {
                 let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
                 if floor(p) && open([p[0], p[1] + 1, p[2]]) && open([p[0], p[1] + 2, p[2]]) {
-                    out.push(p);
                     if out.len() == count {
                         return out;
                     }
+                    out.push(p);
                     break;
                 }
             }
@@ -77,10 +80,18 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost, count: usize, wild: bool) ->
     out
 }
 
+/// 现在正在模拟的野生动物数。
+fn active_wild(host: &dyn PastureHost) -> usize {
+    let strays = host.strays();
+    let wild = |s: &&crate::host::Stray| mw_fauna::animal(&s.species).is_some();
+    strays.iter().filter(wild).count()
+}
+
 impl Herds {
     /// 检查刚装载的区块，该有牲畜群且还没放过就放。
     pub fn populate(&mut self, chunks: &BTreeSet<ChunkPos>, host: &mut dyn PastureHost) {
         let seed = host.seed();
+        let mut wild_count = None;
         for &chunk in chunks {
             let column = (chunk.x, chunk.z);
             let Some((species, count, wild)) = herd_of(seed, chunk.x, chunk.z) else {
@@ -89,10 +100,19 @@ impl Herds {
             if self.placed.contains(&column) {
                 continue;
             }
-            for p in grounds(chunk, host, count, wild) {
+            // 到上限的列不记为放过，下次装载时再试。
+            let mut room = usize::MAX;
+            if wild {
+                let active = *wild_count.get_or_insert_with(|| active_wild(host));
+                room = MAX_ACTIVE_WILD.saturating_sub(active);
+            }
+            for p in grounds(chunk, host, count.min(room), wild) {
                 let pos_mm = [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500];
                 if host.spawn(species, pos_mm).is_some() {
                     self.placed.insert(column);
+                    if let Some(n) = wild_count.as_mut().filter(|_| wild) {
+                        *n += 1;
+                    }
                 }
             }
         }

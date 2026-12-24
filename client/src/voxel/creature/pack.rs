@@ -1,10 +1,9 @@
 //! 从材质包 `models/creatures.json` 读取生物部件表与骨骼定义。
 
+use super::pack_parse::{apply_bones, parse_part, parse_tiles, species_from_key};
 use super::pose::{builtin_bones, builtin_lie, Bone, BoneSpec, BONES, BONE_NAMES};
-use super::{Species, TILE_SLOTS};
-use crate::voxel::model_json::{
-    parse_box, parse_faces, parse_header, parse_uv, parse_vec3, topo_order,
-};
+use super::Species;
+use crate::voxel::model_json::{parse_header, topo_order};
 use crate::voxel::models::Models;
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
@@ -42,12 +41,16 @@ pub struct CreatureModel {
     pub(super) order: [usize; BONES],
     /// 部件列表。
     pub parts: Vec<CreaturePart>,
+    /// 六张贴图的键，按 [`TILE_SLOTS`] 排；内置种类不写，用 [`Species::tile_names`]。
+    pub tiles: Option<[String; 6]>,
 }
 
 /// 材质包里的生物模型覆写表；缺失或无效的种类自动回退到内置表。
 #[derive(Clone, Debug, Default)]
 pub struct CreatureBook {
     models: [Option<Arc<CreatureModel>>; Species::ALL.len()],
+    /// 野生动物：键名和模型，按键名排序，下标即 [`Species::Wild`] 的值。
+    wild: Vec<(String, Arc<CreatureModel>)>,
 }
 
 impl CreatureBook {
@@ -69,28 +72,47 @@ impl CreatureBook {
                 return (book, warnings);
             }
         };
-        for (key, _) in table {
-            let Some(species) = species_from_key(key) else {
+        for (key, entry) in table {
+            let species = species_from_key(key);
+            // 不认识的键只有自带贴图名时才算野生动物。
+            if species.is_none() && entry.get("tiles").is_none() {
                 warnings.push(format!("未知生物种类 {key}，已跳过"));
                 continue;
-            };
+            }
             let mut visiting = BTreeSet::new();
-            match resolve_model(key, species, table, &mut visiting) {
-                Ok(model) => book.models[species.index()] = Some(Arc::new(model)),
+            let builtin = species.unwrap_or(Species::Wild(0));
+            match resolve_model(key, builtin, table, &mut visiting) {
+                Ok(model) => match species.and_then(Species::index) {
+                    Some(i) => book.models[i] = Some(Arc::new(model)),
+                    None => book.wild.push((key.clone(), Arc::new(model))),
+                },
                 Err(err) => warnings.push(format!("{key}：{err}，回退到内置模型")),
             }
         }
+        book.wild.sort_by(|a, b| a.0.cmp(&b.0));
         (book, warnings)
     }
 
     /// 取指定种类的材质包模型；未覆写时返回 `None`。
     pub fn get(&self, species: Species) -> Option<Arc<CreatureModel>> {
-        self.models[species.index()].clone()
+        match species {
+            Species::Wild(i) => self.wild.get(i as usize).map(|w| w.1.clone()),
+            _ => species.index().and_then(|i| self.models[i].clone()),
+        }
+    }
+
+    /// 生物种类名对应的造型：内置种类，或本包里 `base:fauna_键` 的野生动物。
+    pub fn species_of(&self, kind: &str) -> Option<Species> {
+        Species::of(kind).or_else(|| {
+            let key = kind.strip_prefix("base:fauna_")?;
+            let i = self.wild.binary_search_by(|w| w.0.as_str().cmp(key)).ok()?;
+            u16::try_from(i).ok().map(Species::Wild)
+        })
     }
 
     /// 已有覆写的种类数量。
     pub fn len(&self) -> usize {
-        self.models.iter().filter(|m| m.is_some()).count()
+        self.models.iter().filter(|m| m.is_some()).count() + self.wild.len()
     }
 
     /// 是否没有任何覆写。
@@ -106,30 +128,6 @@ impl Models {
         self.creatures = book;
         warnings
     }
-}
-
-fn species_from_key(key: &str) -> Option<Species> {
-    Species::ALL.into_iter().find(|s| s.key() == key)
-}
-
-fn bone_from_key(key: &str) -> Option<Bone> {
-    let idx = BONE_NAMES.iter().position(|&n| n == key)?;
-    Some(match idx {
-        0 => Bone::Body,
-        1 => Bone::Head,
-        2 => Bone::Tail,
-        3 => Bone::LegFL,
-        4 => Bone::LegFR,
-        5 => Bone::LegBL,
-        6 => Bone::LegBR,
-        7 => Bone::WingL,
-        8 => Bone::WingR,
-        _ => Bone::Orbit,
-    })
-}
-
-fn slot_from_key(key: &str) -> Option<u8> {
-    TILE_SLOTS.iter().position(|&s| s == key).map(|i| i as u8)
 }
 
 fn resolve_model(
@@ -185,79 +183,12 @@ fn resolve_model(
     if parts.is_empty() {
         return Err("parts 不能为空".into());
     }
+    let tiles = obj.get("tiles").map(parse_tiles).transpose()?;
     Ok(CreatureModel {
         lie_drop,
         bones,
         order,
         parts,
-    })
-}
-
-fn apply_bones(bones: &mut [BoneSpec; BONES], val: &Value) -> Result<(), String> {
-    let map = val
-        .as_object()
-        .ok_or_else(|| "bones 须为对象".to_string())?;
-    for (name, entry) in map {
-        let bone = bone_from_key(name).ok_or_else(|| format!("未知骨骼 {name}"))?;
-        let obj = entry
-            .as_object()
-            .ok_or_else(|| format!("bones.{name} 须为对象"))?;
-        let spec = &mut bones[bone as usize];
-        if let Some(parent_val) = obj.get("parent") {
-            spec.parent = if parent_val.is_null() {
-                None
-            } else {
-                let p_name = parent_val
-                    .as_str()
-                    .ok_or_else(|| format!("bones.{name}.parent 须为字符串或 null"))?;
-                Some(
-                    bone_from_key(p_name)
-                        .ok_or_else(|| format!("bones.{name}.parent 未知骨骼 {p_name}"))?,
-                )
-            };
-        }
-        if let Some(pivot_val) = obj.get("pivot") {
-            spec.pivot = parse_vec3(pivot_val, &format!("bones.{name}.pivot"))?;
-        }
-    }
-    Ok(())
-}
-
-fn parse_part(val: &Value, label: &str) -> Result<CreaturePart, String> {
-    let obj = val.as_object().ok_or_else(|| format!("{label} 须为对象"))?;
-    let name = obj
-        .get("name")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .ok_or_else(|| format!("{label} 缺少 name"))?
-        .to_owned();
-    let parent_name = obj
-        .get("parent")
-        .and_then(Value::as_str)
-        .ok_or_else(|| format!("{label} ({name}) 缺少 parent"))?;
-    let bone = bone_from_key(parent_name)
-        .ok_or_else(|| format!("{label} ({name}) 未知父骨骼 {parent_name}"))?;
-    let (lo, hi) = parse_box(obj, &format!("{label} ({name})"))?;
-    let pivot = match obj.get("pivot") {
-        Some(v) => Some(parse_vec3(v, &format!("{label} ({name}).pivot"))?),
-        None => None,
-    };
-    let faces = parse_faces(obj, &slot_from_key, &format!("{label} ({name})"))?;
-    let glow = match obj.get("glow") {
-        Some(v) => v
-            .as_bool()
-            .ok_or_else(|| format!("{label} ({name}).glow 须为布尔值"))?,
-        None => false,
-    };
-    let uv = parse_uv(obj.get("uv"), &format!("{label} ({name})"))?;
-    Ok(CreaturePart {
-        name,
-        bone,
-        pivot,
-        lo,
-        hi,
-        faces,
-        glow,
-        uv,
+        tiles,
     })
 }
