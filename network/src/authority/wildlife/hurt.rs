@@ -43,10 +43,7 @@ impl Wildlife {
     }
 
     /// 供调试器只读查询生物基础状态（种类、位置、速度、倒地、受伤序号）。
-    pub(in crate::authority) fn inspect_actor_base(
-        &self,
-        id: u64,
-    ) -> Option<(String, [mw_world::Coord; 3], [i32; 3], bool, u16)> {
+    pub(in crate::authority) fn inspect_actor_base(&self, id: u64) -> Option<ActorBaseState> {
         let rec = self.actors.book().get(id)?;
         let kind = self
             .actors
@@ -57,6 +54,21 @@ impl Wildlife {
             .unwrap_or_else(|| format!("kind:{}", rec.kind.0));
         let down = self.down_actors.contains(&id);
         let hurt_seq = self.hurt_seqs.get(&id).copied().unwrap_or(0);
-        Some((kind, rec.pose.pos_mm, rec.pose.vel_mm_s, down, hurt_seq))
+        Some(ActorBaseState {
+            kind,
+            pos_mm: rec.pose.pos_mm,
+            vel_mm_s: rec.pose.vel_mm_s,
+            down,
+            hurt_seq,
+        })
     }
+}
+
+/// 调试器读取的生物基础状态快照。
+pub(in crate::authority) struct ActorBaseState {
+    pub kind: String,
+    pub pos_mm: [mw_world::Coord; 3],
+    pub vel_mm_s: [i32; 3],
+    pub down: bool,
+    pub hurt_seq: u16,
 }

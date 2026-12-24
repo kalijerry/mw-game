@@ -156,7 +156,7 @@ fn fill_block(st: &AuthorityState, pos: [Coord; 3], snap: &mut InspectSnapshot) 
 }
 
 fn fill_mob(st: &AuthorityState, now_ms: u64, id: u64, snap: &mut InspectSnapshot) {
-    let Some((kind, pos_mm, vel_mm_s, down, hurt_seq)) = st.wildlife.inspect_actor_base(id) else {
+    let Some(base) = st.wildlife.inspect_actor_base(id) else {
         snap.state_lines.push(("state".into(), "not_found".into()));
         return;
     };
@@ -167,15 +167,15 @@ fn fill_mob(st: &AuthorityState, now_ms: u64, id: u64, snap: &mut InspectSnapsho
     };
     snap.mob = Some(MobInspect {
         id,
-        kind,
-        pos_mm,
-        vel_mm_s,
+        kind: base.kind,
+        pos_mm: base.pos_mm,
+        vel_mm_s: base.vel_mm_s,
         hp,
         max_hp,
         cooldown_left_ms,
         target,
-        down,
-        hurt_seq,
+        down: base.down,
+        hurt_seq: base.hurt_seq,
         extra: Vec::new(),
     });
 }

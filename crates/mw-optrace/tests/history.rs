@@ -142,7 +142,7 @@ fn snapshot_codec_round_trips_and_rejects_bad_bytes() {
         ..MobInspect::default()
     });
     let mut bad_down = encode_snapshot(&bad_down_snap);
-    // 定位到 history_len(2) 前 3 字节: down(1) + hurt_seq(2) + extra_len(2) + history_len(2) = 7。
+    // 定位到 down 字节: down(1) + hurt_seq(2) + extra_len(2) + drop(1) + history_len(2) = 8。
     let down_at = bad_down.len() - 8;
     bad_down[down_at] = 2;
     assert!(
