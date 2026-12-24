@@ -4,9 +4,10 @@ use std::ptr::NonNull;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
-    MTLBlendFactor, MTLBlendOperation, MTLBuffer, MTLCompareFunction, MTLDepthStencilDescriptor,
-    MTLDepthStencilState, MTLDevice, MTLPixelFormat, MTLPrimitiveType, MTLRenderCommandEncoder,
-    MTLRenderPipelineDescriptor, MTLRenderPipelineState, MTLResourceOptions,
+    MTLBlendFactor, MTLBlendOperation, MTLBuffer, MTLColorWriteMask, MTLCompareFunction,
+    MTLDepthStencilDescriptor, MTLDepthStencilState, MTLDevice, MTLPixelFormat, MTLPrimitiveType,
+    MTLRenderCommandEncoder, MTLRenderPipelineDescriptor, MTLRenderPipelineState,
+    MTLResourceOptions,
 };
 
 use super::{
@@ -197,9 +198,9 @@ fn build_blend_mrt_pso(
         c0.setDestinationAlphaBlendFactor(MTLBlendFactor::OneMinusSourceAlpha);
         c0.setAlphaBlendOperation(MTLBlendOperation::Add);
 
-        desc.colorAttachments()
-            .objectAtIndexedSubscript(1)
-            .setPixelFormat(MTLPixelFormat::RG16Float);
+        let c1 = desc.colorAttachments().objectAtIndexedSubscript(1);
+        c1.setPixelFormat(MTLPixelFormat::RG16Float);
+        c1.setWriteMask(MTLColorWriteMask::None);
     }
     desc.setDepthAttachmentPixelFormat(MTLPixelFormat::Depth32Float);
     device.create_render_pipeline(&desc)

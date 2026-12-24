@@ -136,7 +136,7 @@ fn sample_shadow(world_pos: vec3<f32>, n: vec3<f32>, sun: vec3<f32>) -> f32 {
     return 1.0 - (1.0 - factor) * u.shadow_params.w * fade;
 }
 
-fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
+fn shade_world_lit(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
     let n = normalize(in.normal);
     let sky_level = clamp(in.light.x, 0.0, 1.0);
     let block_level = select(clamp(in.light.y, 0.0, 1.0), 1.0, (in.flags & 4u) != 0u);
@@ -162,6 +162,11 @@ fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
         let sheen = pow(1.0 - ndv, 3.0) * damp * 0.18 * day;
         rgb += u.sky_horizon.rgb * sheen;
     }
+    return rgb;
+}
+
+fn shade_world(in: WorldVarying, tex_rgb: vec3<f32>) -> vec3<f32> {
+    let rgb = shade_world_lit(in, tex_rgb);
     let dist = length(in.world - u.eye_time.xyz);
     let fog = smoothstep(u.fog_params.x, max(u.fog_params.y, u.fog_params.x + 1.0), dist) * u.fog_params.z;
     return mix(rgb, u.fog_color.rgb, clamp(fog, 0.0, 1.0));
@@ -196,7 +201,7 @@ fn shade_water_surface(in: WorldVarying, tex: vec4<f32>) -> vec4<f32> {
     let ca = sin(p.x * 3.4 + t * 1.6 + sin(p.y * 2.1 - t * 1.1));
     let cb = cos(p.y * 3.1 - t * 1.4 + sin(p.x * 2.5 + t * 1.3));
     let caustic = max(ca * cb, 0.0) * 0.12 * day * clamp(in.light.x, 0.0, 1.0);
-    let base_lit = shade_world(in, tex.rgb);
+    let base_lit = shade_world_lit(in, tex.rgb);
     let deep_tint = mix(vec3<f32>(0.05, 0.26, 0.42), base_lit * vec3<f32>(0.78, 0.96, 1.05), ndv);
     var rgb = mix(deep_tint + vec3<f32>(0.18, 0.42, 0.52) * caustic, refl, fresnel * 0.72);
 

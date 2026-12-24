@@ -43,8 +43,18 @@ fn draw_and_avg(renderer: &mut Renderer, frame: &Frame<'_>, size: [u32; 2], tag:
     avg_rgb(&rgba)
 }
 
+fn scene_uniforms_block(wgsl: &str) -> &str {
+    let start = wgsl
+        .find("struct SceneUniforms {")
+        .expect("缺少 struct SceneUniforms");
+    let end = start + wgsl[start..].find('}').expect("SceneUniforms 未闭合") + 1;
+    &wgsl[start..end]
+}
+
 #[test]
 fn test_8_env_shaders_compile_on_live_metal() {
+    let scene_src = include_str!("../../src/shaders/scene.wgsl");
+    let expected_uniform = scene_uniforms_block(scene_src);
     for (name, src) in [
         ("shadow.wgsl", include_str!("../../src/shaders/shadow.wgsl")),
         (
@@ -55,13 +65,24 @@ fn test_8_env_shaders_compile_on_live_metal() {
             "water_post.wgsl",
             include_str!("../../src/shaders/water_post.wgsl"),
         ),
-        ("scene.wgsl", include_str!("../../src/shaders/scene.wgsl")),
+        ("scene.wgsl", scene_src),
         ("voxel.wgsl", include_str!("../../src/shaders/voxel.wgsl")),
         (
             "world_voxel.wgsl",
             include_str!("../../src/shaders/world_voxel.wgsl"),
         ),
+        (
+            "armor_overlay.wgsl",
+            include_str!("../../src/shaders/armor_overlay.wgsl"),
+        ),
     ] {
+        if src.contains("struct SceneUniforms {") {
+            assert_eq!(
+                scene_uniforms_block(src),
+                expected_uniform,
+                "{name} 的 SceneUniforms 布局与 scene.wgsl 不一致"
+            );
+        }
         validate_wgsl_on_metal(src).unwrap_or_else(|e| panic!("实机编译 {name} 失败: {e}"));
     }
 }
