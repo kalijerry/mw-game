@@ -45,6 +45,7 @@ pub use saved_order::{decode_order, encode_order, ORDER_DOMAIN};
 pub mod search;
 /// 背包整理：合并同种物品，按类别与标识排序。
 pub mod sort;
+pub mod source;
 pub mod stations;
 pub mod tool;
 pub mod tools_animated_doors_later;

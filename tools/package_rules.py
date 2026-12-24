@@ -207,7 +207,6 @@ TEST_ONLY = {
     "mw-network": {"glam", "mw-player"},
     "mw-packs": {"mw-vehicle-plan"},
     "mw-pathfind": {"mw-logistics"},
-    "mw-play": {"mw-mod-magic"},
     "mw-player": {"mw-ring", "mw-space"},
     "mw-player-db": {"mw-items", "mw-session", "mw-world"},
     "mw-player-store": {"mw-world"},
