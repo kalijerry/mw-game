@@ -2143,7 +2143,6 @@ ui.freq.failed = Check the pairing, remaining charge and space
 ui.lookup.crafting = Crafting
 ui.lookup.sources = Sources
 ui.lookup.other_uses = Other uses
-ui.lookup.no_source = No known source
 ui.source.inscribe = Inscribe or copy at the inscription bench
 ui.source.world = Mined or gathered in the world
 ui.source.outer = Mined in the far outer region

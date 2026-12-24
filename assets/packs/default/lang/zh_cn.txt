@@ -2143,7 +2143,6 @@ ui.freq.failed = 同频操作未执行，请检查配对、电荷和空间
 ui.lookup.crafting = 合成
 ui.lookup.sources = 获取方式
 ui.lookup.other_uses = 其他用途
-ui.lookup.no_source = 暂无获取方式
 ui.source.inscribe = 铭刻台铭刻或拓印抽印
 ui.source.world = 世界里开采或采集
 ui.source.outer = 在远外域开采
