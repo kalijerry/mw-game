@@ -261,10 +261,10 @@ pub(super) fn applied_upto(
             } else if handoff.journal().last_seq() == 0 {
                 0
             } else {
-                return Err(
-                    anyhow!("authority-journal instance does not match the journal directory")
-                        .context(JournalUnusable),
-                );
+                return Err(anyhow!(
+                    "authority-journal instance does not match the journal directory"
+                )
+                .context(JournalUnusable));
             }
         }
         None => 0,
