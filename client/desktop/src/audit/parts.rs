@@ -2,7 +2,7 @@
 //!
 //! 占不到 [`LARGE`] 格的机器由 `usable_blocks` 查。
 
-use super::{put, Audit};
+use super::Audit;
 use glam::Vec3;
 use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
@@ -46,8 +46,8 @@ fn click(a: &mut Audit, id: BlockId, name: &str) -> Result<(), String> {
     let [x, y, z] = [feet.x, feet.y, feet.z].map(|v| v.floor() as i32);
     // 设备从主格往南、往两边铺开，不会压到人。
     let at = BlockPos::new(coord(x), coord(y), coord(z + 2));
-    put(&mut a.game, at, id)?;
-    a.idle(8);
+    a.put(at, id)?;
+    a.sync();
     // 主格常是一块地板，先朝脚面高度瞄才不会从上面越过去；正面缩在格子里面的，再往高处瞄。
     let mut open = false;
     for height in [0.05, 0.4, 0.9] {
@@ -57,7 +57,7 @@ fn click(a: &mut Audit, id: BlockId, name: &str) -> Result<(), String> {
             use_pressed: true,
             ..FrameInput::default()
         });
-        a.idle(2);
+        a.sync();
         open = !matches!(a.vui.ui.ui.screen, Screen::Hud) || a.vui.ui.ui.site_open();
         if open {
             break;
@@ -68,7 +68,7 @@ fn click(a: &mut Audit, id: BlockId, name: &str) -> Result<(), String> {
     if open {
         a.press(Key::Escape);
     }
-    put(&mut a.game, at, AIR)?;
-    a.idle(4);
+    a.put(at, AIR)?;
+    a.sync();
     Ok(())
 }

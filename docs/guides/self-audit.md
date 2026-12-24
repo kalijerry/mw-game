@@ -8,6 +8,7 @@
 mw-game --audit 输出目录
 ```
 
+自查开的是进程内的本地服务（超平坦新世界，打开作弊指令），和玩家单机走同一条路；摆场景用服务端指令。
 不需要窗口。没有显卡时用软件渲染（Linux 装 `mesa-vulkan-drivers`，设 `VK_ICD_FILENAMES` 指向 `lvp_icd.json`）。
 输出目录里是 `REPORT.md` 和每个场景的 PNG。有任何 `FAIL` 行时进程以非零状态退出。
 
@@ -19,11 +20,11 @@ mw-game --audit 输出目录
 - 背包与创造物品栏能打开；生存背包带物品时图标和数量正常；快捷栏。
 - 每种有对应方块的物品，在生存模式手持右键放置：必须放下方块并消耗一件。
 - 每个可交互方块空手右键：配方工位（工作台、熔炉、各机器）、箱子和发电机必须打开窗口，其余只记录结果。
-- 生物：在玩家附近放几只，截图看有没有画出来。
 
 ## 加场景
 
-场景在 `client/desktop/src/audit/`：`scenes.rs` 排顺序，`place.rs`、`blocks.rs` 是两类检查。
+场景在 `client/desktop/src/audit/`：`scenes.rs` 排顺序，`place.rs`、`blocks.rs` 是两类检查，`link.rs` 管和服务端的往来。
+改了世界或背包后先 `Audit::sync` 或 `Audit::until` 等服务端回话，再检查。
 `Audit::ok`、`Audit::fail`、`Audit::check` 写报告行，`Audit::shot` 截图。新增检查时补一条报告行，
 让失败有名字，不要只靠断言崩溃。
 
