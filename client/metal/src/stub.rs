@@ -6,10 +6,13 @@ use raw_window_handle::HasWindowHandle;
 
 use crate::mesh_convert::RawWorldVertex;
 use crate::origin::{Coord, RenderOrigin};
+use crate::shadow::{ShadowConfig, ShadowQuality, ShadowStats};
 use crate::shot_queue::ShotOutcome;
 use crate::tier::{GenerationMode, GenerationState, PresentedCounts, Tier};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
+use crate::water_fx::SubmergedState;
+use crate::weather::WeatherState;
 
 const UNSUPPORTED: &str = "原生 Metal 后端仅支持 macOS";
 
@@ -216,6 +219,38 @@ impl Backend {
     }
 
     pub(crate) fn read_interpolated_rgba(&self) -> Result<Option<(u32, u32, Vec<u8>)>, String> {
+        match *self {}
+    }
+
+    pub(crate) fn set_shadow_quality(&mut self, _q: ShadowQuality) {
+        match *self {}
+    }
+
+    pub(crate) fn set_shadow_config(&mut self, _config: ShadowConfig) {
+        match *self {}
+    }
+
+    pub(crate) fn shadow_stats(&self) -> ShadowStats {
+        match *self {}
+    }
+
+    pub(crate) fn set_weather(&mut self, _state: WeatherState) {
+        match *self {}
+    }
+
+    pub(crate) fn set_rain_cover(&mut self, _heights: &[f32], _snow_bits: &[u32]) {
+        match *self {}
+    }
+
+    pub(crate) fn set_sky_override(&mut self, _sky: Option<mw_scene::voxel::sky::SkyState>) {
+        match *self {}
+    }
+
+    pub(crate) fn set_submerged(&mut self, _state: SubmergedState) {
+        match *self {}
+    }
+
+    pub(crate) fn set_clouds_enabled(&mut self, _on: bool) {
         match *self {}
     }
 }

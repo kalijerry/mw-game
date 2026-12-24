@@ -2,7 +2,6 @@
 
 use mw_save::{ChunkStore, DirStore, SavedSource, WorldMeta};
 use mw_stream::{ChunkStreamer, StreamConfig};
-use mw_world::dwell::{decode_threshold_ms, RECORD_KEY};
 use mw_world::{
     BlockDef, BlockId, BlockPos, Chunk, ChunkPos, ChunkSource, Coord, DwellTracker, FaceCullMesher,
     Registry, DEFAULT_DWELL_MS,
@@ -36,28 +35,6 @@ fn test_reg() -> Arc<Registry> {
     let mut reg = Registry::new();
     reg.register(BlockDef::solid("base:stone", 1)).unwrap();
     Arc::new(reg)
-}
-
-#[test]
-fn singleplayer_custom_threshold_persists_in_world_meta() {
-    let dir = temp_dir("meta");
-    let reg = test_reg();
-    let saved = |s: &DirStore| {
-        s.meta()
-            .records
-            .get(RECORD_KEY)
-            .and_then(|raw| decode_threshold_ms(raw))
-            .unwrap_or(DEFAULT_DWELL_MS)
-    };
-    assert_eq!(crate::dwell::read_threshold(None), DEFAULT_DWELL_MS);
-    let mut store = DirStore::create(&dir, &*reg, WorldMeta::default()).unwrap();
-    assert_eq!(saved(&store), DEFAULT_DWELL_MS);
-    crate::dwell::stage_threshold(&mut store, 15_000).unwrap();
-    drop(store);
-
-    let reopened = DirStore::open_readonly(&dir, &*reg).unwrap();
-    assert_eq!(saved(&reopened), 15_000);
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

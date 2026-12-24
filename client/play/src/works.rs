@@ -4,9 +4,8 @@
 //! 存的是还没做的格子和填方材料的方块名；飞行机位置不存，读档后从工程仓重新出发。
 //! 正在施工的格子排回队首。一键搭建的队列沿用 `mw-construct` 的存档格式。
 
-use crate::saving::Saving;
-use mw_crew::{Crew, Task};
-use mw_runtime::{put3, take3};
+use mw_crew::Crew;
+use mw_runtime::put3;
 use mw_save::StateStore;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use std::collections::HashSet;
@@ -50,24 +49,6 @@ impl Default for Works {
 }
 
 impl Works {
-    /// 读本维度的工程；没有存档或读不出时从空开始。
-    pub(crate) fn open(registry: &Arc<Registry>, saving: Option<&Saving>) -> Self {
-        let read = saving.map(|s| s.with_store(|st| st.read_state(DOMAIN)));
-        let mut works = match read {
-            Some(Ok(Some(bytes))) => Self::decode(&bytes, registry).unwrap_or_else(|| {
-                eprintln!("存档里的工程任务读不出，已丢弃");
-                Self::default()
-            }),
-            Some(Err(e)) => {
-                eprintln!("读不出工程任务：{e}");
-                Self::default()
-            }
-            _ => Self::default(),
-        };
-        works.registry = Some(registry.clone());
-        works
-    }
-
     /// 写本维度的状态域，没有工程就删掉。
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
         let Some(registry) = self.registry.as_deref() else {
@@ -107,43 +88,5 @@ impl Works {
             out.extend(mega);
         }
         Some(out)
-    }
-
-    fn decode(mut data: &[u8], registry: &Registry) -> Option<Self> {
-        fn take<'a>(data: &mut &'a [u8], n: usize) -> Option<&'a [u8]> {
-            let (head, tail) = data.split_at_checked(n)?;
-            *data = tail;
-            Some(head)
-        }
-        fn int(data: &mut &[u8]) -> Option<i32> {
-            Some(i32::from_le_bytes(take(data, 4)?.try_into().ok()?))
-        }
-        if take(&mut data, 1)? != [VERSION] {
-            return None;
-        }
-        let keep = take(&mut data, 1)? != [0];
-        let home = take3(&mut data).ok()?;
-        let len = u16::from_le_bytes(take(&mut data, 2)?.try_into().ok()?);
-        let name = std::str::from_utf8(take(&mut data, len.into())?).ok()?;
-        let mut works = Self {
-            material: registry.lookup(name),
-            keep,
-            ..Self::default()
-        };
-        let count = int(&mut data)?;
-        let mut tasks = Vec::new();
-        for _ in 0..count {
-            let pos = take3(&mut data).ok()?;
-            let fill = take(&mut data, 1)? != [0];
-            tasks.push(Task { pos, fill });
-        }
-        if !tasks.is_empty() {
-            works.crew.order(home, tasks);
-        }
-        #[cfg(feature = "factory")]
-        if !data.is_empty() {
-            works.mega = crate::megabuild::Mega::decode(data, registry);
-        }
-        Some(works)
     }
 }

@@ -101,16 +101,6 @@ impl VoxelGame {
         self.dims.travel.registry.register(def)
     }
 
-    /// 创建 `id` 用的定义：登记过的用登记的，否则是主维度的生成器钉选加无出生点。
-    pub fn dimension_def(&self, id: &DimensionId) -> DimensionDef {
-        let reg = &self.dims.travel.registry;
-        reg.get(id).cloned().unwrap_or_else(|| DimensionDef {
-            id: id.clone(),
-            pin: self.generator.clone(),
-            spawn: None,
-        })
-    }
-
     /// 可去的维度：已建的加已登记尚未建的，主维度在前。
     pub fn known_dimensions(&self) -> Vec<DimensionId> {
         let mut ids = self.dimension_ids();
@@ -142,16 +132,16 @@ impl VoxelGame {
 
     /// 玩家换到 `t.target`，必要时先按登记或默认定义创建。失败时玩家留在原维度。
     pub fn travel(&mut self, t: DimensionTransfer) -> Result<Arrival, String> {
-        let created = !self.dims.contains(&t.target);
-        if created {
-            self.create_dimension(self.dimension_def(&t.target))?;
+        // 这一局没有造维度的材料（远程局一直如此），未建的维度不能现场创建。
+        if !self.dims.contains(&t.target) {
+            return Err("这一局没有造维度的材料".into());
         }
         let remembered = self.go_to(&t.target, t.landing)?;
         Ok(Arrival {
             stayed: remembered.is_none(),
             remembered: remembered == Some(true),
             dimension: t.target,
-            created,
+            created: false,
         })
     }
 

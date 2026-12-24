@@ -6,7 +6,6 @@
 
 use crate::game::VoxelGame;
 use crate::output::FrameOutput;
-use crate::saving::Saving;
 use crate::survival::{Mode, Survival};
 use mw_items::{ItemRegistry, ItemStack};
 use mw_player::FrameInput;
@@ -55,20 +54,6 @@ pub struct OfferRow {
 fn book() -> &'static OfferBook {
     static BOOK: std::sync::OnceLock<OfferBook> = std::sync::OnceLock::new();
     BOOK.get_or_init(|| OfferBook::from_json(OFFERS_JSON).expect("内置货单合法，有测试"))
-}
-
-/// 读本维度的村庄；读不出时记一行，当作没有村民。
-pub(crate) fn open(saving: Option<&Saving>) -> VillageState {
-    let read = saving.map(|s| s.with_store(|st| st.read_state(DOMAIN)));
-    let state = match read {
-        Some(Ok(Some(bytes))) => VillageState::decode(&bytes),
-        Some(Err(e)) => Err(e.to_string()),
-        _ => Ok(VillageState::default()),
-    };
-    state.unwrap_or_else(|e| {
-        eprintln!("存档里的村庄读不出：{e}");
-        VillageState::default()
-    })
 }
 
 /// 写本维度的村庄，什么都没有就删掉这个域。

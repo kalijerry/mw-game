@@ -6,7 +6,6 @@
 use crate::game::VoxelGame;
 use crate::host::Host;
 use crate::pack_ctx::PackEvent;
-use crate::saving::Saving;
 use crate::survival::Survival;
 use mw_circuit::{Cell, Output, Piece, Pieces, Senses, Site};
 use mw_mod_containers::hopper::HOPPER_PERIOD_MS;
@@ -44,26 +43,6 @@ impl Circuits {
 
     pub(crate) fn site_mut(&mut self) -> &mut Site {
         &mut self.site
-    }
-
-    /// 读本维度的电路；没有存档就从空电路开始。读不出时记一行，由载入的方块重建接线。
-    pub(crate) fn open(registry: &Registry, saving: Option<&Saving>) -> Self {
-        let read = saving.map(|s| s.with_store(|st| st.read_state(mw_circuit::DOMAIN)));
-        let site = match read {
-            Some(Ok(Some(bytes))) => Site::load(&bytes),
-            Some(Err(e)) => Err(e.to_string()),
-            _ => Ok(Site::new()),
-        };
-        Self {
-            site: site.unwrap_or_else(|e| {
-                eprintln!("存档里的信号电路读不出：{e}，按方块重建");
-                Site::new()
-            }),
-            pieces: Arc::new(Pieces::of_registry(registry)),
-            heard: Vec::new(),
-            #[cfg(feature = "factory")]
-            joined: false,
-        }
     }
 
     /// 写本维度的状态域，没有电路就删掉。

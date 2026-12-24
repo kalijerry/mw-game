@@ -174,20 +174,6 @@ impl SpaceHost {
         std::mem::take(&mut self.notices)
     }
 
-    /// 若玩家记录指向的空间不存在，区分合法拆除与缺失并记录提示；返回是否需要回退到普通世界。
-    pub(crate) fn note_missing_space(&mut self, key: SpaceKey) -> bool {
-        if self.spaces.get(key).is_none() && self.rider.current().is_none() {
-            self.notices.push(if self.spaces.is_removed(key) {
-                format!("上次站立的附着空间 #{} 已被拆除，已安全返回普通世界", key.0)
-            } else {
-                format!("上次站立的附着空间 #{} 缺失，已安全返回普通世界", key.0)
-            });
-            true
-        } else {
-            false
-        }
-    }
-
     /// 返回当前玩家所在空间的编号、参考系名与脚下材质标识（供 `player.motion` 快照）。
     pub(crate) fn motion_context(&self) -> (Option<u32>, &'static str, Option<String>) {
         let sp = self.rider.current();

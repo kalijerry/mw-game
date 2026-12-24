@@ -2,10 +2,8 @@
 
 use crate::actions::LOCAL_PLAYER;
 use mw_diet::Intensity;
-use mw_items::ItemRegistry;
 use mw_mod_diet::{
-    DietDomain, DietRead, DietStage, Diets, FoodInfo, Intent as DietIntent, Op as DietOp,
-    PlayerDiet,
+    DietDomain, DietRead, DietStage, Diets, Intent as DietIntent, Op as DietOp, PlayerDiet,
 };
 use mw_mod_drops::DropsSystem;
 use mw_mod_environment::EnvironmentState;
@@ -54,23 +52,6 @@ impl LifeDomains {
     /// 本机玩家的饮食状态。
     pub fn player_diet(&self) -> &PlayerDiet {
         self.diet.get(LOCAL_PLAYER).expect("本机玩家饮食常在")
-    }
-
-    /// 登记物品表里所有食物，供饮食域认出能吃的东西。
-    pub fn register_foods(&mut self, items: &ItemRegistry) {
-        for id in items.ids() {
-            let def = items.get(id);
-            if let Some(food) = &def.food {
-                let info = FoodInfo {
-                    satiety: food.satiety,
-                    saturation: food.saturation,
-                    eat_ms: food.eat_ms,
-                    always_edible: food.always_edible,
-                    groups: food.groups.clone(),
-                };
-                self.diet.set_food(def.key.clone(), info);
-            }
-        }
     }
 
     /// 创造模式免伤，以及不消耗饮食（没有背包的帧也算）。只在变化时提交。

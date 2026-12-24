@@ -67,7 +67,6 @@ pub mod dimension;
 mod dimension_api;
 mod dimension_clock;
 mod dimension_landing;
-mod dimension_make;
 mod dimension_records;
 mod dimension_remote;
 mod dimension_save;
@@ -85,8 +84,6 @@ mod exports;
 #[cfg(feature = "factory")]
 mod factory_state;
 mod far_terrain;
-#[cfg(feature = "farm")]
-mod farm_watch;
 mod figure_look;
 pub mod first_line;
 #[cfg(feature = "factory")]

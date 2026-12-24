@@ -8,6 +8,8 @@
 #[cfg(target_os = "macos")]
 mod metal_host;
 #[cfg(target_os = "macos")]
+mod metal_host_env;
+#[cfg(target_os = "macos")]
 mod metal_host_quality;
 mod open;
 mod types;

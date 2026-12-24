@@ -1,13 +1,12 @@
 //! macOS 原生 `Metal` 渲染宿主适配器：将 [`mw_metal::Renderer`] 接入 [`RenderHost`]。
 //!
-//! 仅实现基线契约（标题/加载/性能页、64 位 `Coord` 世界区块、`TileSet` 纹理数组、
-//! 昼夜天空与距离雾、非阻塞截图队列、`GpuInfo` 与耗时统计）；其余高级视觉特效
-//! 按 #4300 契约走 [`RenderHost`] 默认 no-op 降级并延后到子单 D（#4303）。
+//! 除基线契约外已接入方向光阴影贴图、天气过渡与云雨雪、水体反射/折射近似与水下/熔岩浸没后处理
+//! （环境桥接逻辑见 `metal_host_env.rs`）；其余特效按默认 no-op 降级。
 
 use super::{
-    metal_host_quality as mq, HostCapabilities, HostDrawTimes, HostGenerationMode,
-    HostGenerationState, HostPassTime, HostPresented, HostQuality, HostQualityOutcome,
-    HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
+    metal_host_env as env, metal_host_quality as mq, HostCapabilities, HostDrawTimes,
+    HostGenerationMode, HostGenerationState, HostPassTime, HostPresented, HostQuality,
+    HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
 use mw_metal::{FogConfig, FrameStats, GpuInfoSnapshot, Renderer, TileSet};
@@ -92,33 +91,26 @@ impl RenderHost for MetalHost {
     fn backend_name(&self) -> &'static str {
         "metal"
     }
-
     fn resize(&mut self, size: [u32; 2]) {
         let safe_size = [size[0].max(1), size[1].max(1)];
         self.window_size = safe_size;
         self.renderer.resize(safe_size);
     }
-
     fn suspend_window(&mut self) {}
-
     fn resume_window(&mut self, _window: Arc<Window>, size: [u32; 2]) -> Result<(), String> {
         self.resize(size);
         Ok(())
     }
-
     fn time_of_day(&self) -> f32 {
         self.time_of_day
     }
-
     fn set_time_of_day(&mut self, time: f32) {
         self.time_of_day = time;
         self.renderer.set_time_of_day(time);
     }
-
     fn fit_fog(&mut self, radius_chunks: i32) {
         self.renderer.set_fog(fit_fog_range(radius_chunks));
     }
-
     fn set_fog_range(&mut self, near: f32, far: f32) {
         self.renderer.set_fog(FogConfig {
             start: near,
@@ -126,11 +118,7 @@ impl RenderHost for MetalHost {
             enabled: true,
         });
     }
-
-    fn follow(&mut self, _eye: DVec3) {
-        // `mw_metal::Backend::draw` 每帧自动按 `frame.eye` 更新 64 位相对原点。
-    }
-
+    fn follow(&mut self, _eye: DVec3) {}
     fn upload_chunks(&mut self, removed: &[[Coord; 3]], meshes: &[ChunkMesh]) {
         for &key in removed {
             self.renderer.remove_chunk_mesh(key);
@@ -139,35 +127,28 @@ impl RenderHost for MetalHost {
             self.renderer.upload_chunk_mesh(mesh);
         }
     }
-
     fn voxels_ready(&self) -> bool {
         self.tiles_source.is_some()
     }
-
     fn wants_world_tiles(&self, source: u64) -> bool {
         self.tiles_source != Some(source)
     }
-
     fn set_world_tiles(
         &mut self,
         source: u64,
         size: u32,
         layers: Vec<Vec<u8>>,
     ) -> Result<(), String> {
-        let tiles = TileSet::new(size, layers);
-        self.renderer.set_tiles(&tiles)?;
+        self.renderer.set_tiles(&TileSet::new(size, layers))?;
         self.tiles_source = Some(source);
         Ok(())
     }
-
     fn apply_egui_textures(&mut self, delta: egui::TexturesDelta) {
         if !delta.is_empty() {
             self.pending_textures.append(delta);
         }
     }
-
     fn flush(&mut self) {}
-
     fn draw(
         &mut self,
         frame: &Frame<'_>,
@@ -189,7 +170,6 @@ impl RenderHost for MetalHost {
         };
         Ok(())
     }
-
     fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)> {
         self.renderer
             .take_shot_outcomes()
@@ -197,23 +177,18 @@ impl RenderHost for MetalHost {
             .map(|out| (out.path, out.result))
             .collect()
     }
-
     fn gpu_info(&self) -> GpuInfo {
         map_gpu_info(self.renderer.report().to_gpu_info())
     }
-
     fn gpu_ms(&self) -> Option<f32> {
         self.last_stats.gpu_ms
     }
-
     fn gpu_passes(&self) -> Vec<HostPassTime> {
         Vec::new()
     }
-
     fn draw_times(&self) -> HostDrawTimes {
         self.last_draw_times
     }
-
     fn voxel_stats(&self) -> Option<HostVoxelStats> {
         if self.tiles_source.is_none() && self.last_stats.world_chunks_drawn == 0 {
             return None;
@@ -226,19 +201,13 @@ impl RenderHost for MetalHost {
             draw_calls: drawn,
             arena_pages: self.renderer.tile_count().div_ceil(2048),
             arena_vertices: self.last_stats.voxel_triangles.saturating_mul(3),
-            shadow_redraws: 0,
+            shadow_redraws: self.renderer.shadow_stats().redraws,
         })
     }
-
     fn set_vsync(&mut self, on: bool) -> String {
         self.renderer.set_vsync(on);
-        if on {
-            "metal-vsync".into()
-        } else {
-            "metal-immediate".into()
-        }
+        if on { "metal-vsync" } else { "metal-immediate" }.into()
     }
-
     fn render_size(&self) -> ([u32; 2], Option<&str>) {
         (self.renderer.render_size(), self.quality.upscale_failed())
     }
@@ -246,7 +215,27 @@ impl RenderHost for MetalHost {
         u64::from(self.window_size[0]) * u64::from(self.window_size[1])
     }
     fn capabilities(&self) -> HostCapabilities {
-        mq::capabilities(self.renderer.report())
+        HostCapabilities {
+            weather: true,
+            water_refraction: true,
+            shadows: true,
+            ..mq::capabilities(self.renderer.report())
+        }
+    }
+    fn clear_world_residuals(&mut self) {
+        env::clear_env(&mut self.renderer);
+    }
+    fn update_weather(
+        &mut self,
+        weather: &mut crate::voxel_view::WeatherView,
+        game: &mw_play::VoxelGame,
+        eye: DVec3,
+        dt: f32,
+    ) {
+        env::update_weather(&mut self.renderer, weather, game, eye, dt);
+    }
+    fn set_submerged(&mut self, game: &mw_play::VoxelGame, eye: DVec3) {
+        env::set_submerged(&mut self.renderer, game, eye);
     }
     fn active_tier(&mut self) -> HostShaderTier {
         mq::map_tier_from_metal(self.renderer.tier())

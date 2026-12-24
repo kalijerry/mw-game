@@ -32,6 +32,8 @@ pub(super) fn parse_pos(text: &str) -> Option<BlockPos> {
     Some(BlockPos::new(x, y, z))
 }
 
+// 旧档生成器目录：开档路径已移除，校验与测试仍用，暂留。
+#[allow(dead_code)]
 fn create_generator(
     version: u32,
     seed: i64,
@@ -58,6 +60,7 @@ fn create_generator(
     }
 }
 
+#[allow(dead_code)]
 pub(super) fn generator_catalog(
     palette: Palette,
     overrides: Vec<Override>,
@@ -73,11 +76,6 @@ pub(super) fn generator_catalog(
             .expect("register built-in generator");
     }
     catalog
-}
-
-/// 站在这一格顶面正中时脚底的位置。
-pub(crate) fn feet_on(x: f64, y: f64, z: f64) -> DVec3 {
-    DVec3::new(x + 0.5, y + 1.0, z + 0.5)
 }
 
 /// 主维度的生成器钉选。旧档若只在世界配置里写了 `preset=`，且没有 `generator.preset`，按它读。
@@ -97,6 +95,8 @@ pub(super) fn main_pin(meta: &WorldMeta) -> Result<GeneratorPin, String> {
 }
 
 /// 校验维度表里每个维度的钉选都能由当前目录创建。
+// 旧世界拒开校验：开档路径已移除，暂留。
+#[allow(dead_code)]
 pub(super) fn validate_world_pin(
     meta: &WorldMeta,
     catalog: &GeneratorCatalog<WorldGen>,

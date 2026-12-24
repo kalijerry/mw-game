@@ -18,10 +18,9 @@ mod drops;
 use crate::actions::WorldWriter;
 use crate::dropped::Dropped;
 use crate::production::Frame;
-use crate::saving::Saving;
-use blast::{Blast, BLAST_DOMAIN};
+use blast::Blast;
 use mw_mod_terrain::{TerrainStage, TerrainState};
-use mw_mod_voxel_sim::{decode_v1, encode_v1, FallMode, PhysicsRead, PhysicsState, Pos};
+use mw_mod_voxel_sim::{encode_v1, PhysicsRead, PhysicsState, Pos};
 use mw_runtime::local::Interval;
 use mw_runtime::StateStore;
 use mw_world::{
@@ -101,54 +100,6 @@ impl Physics {
         }
     }
 
-    /// 读本维度的物理状态；没有存档、域缺失或读不出时的处理见模块说明。
-    pub(crate) fn open(saving: Option<&Saving>, now_ms: u64) -> Self {
-        let Some(s) = saving else {
-            return Self::fresh(now_ms);
-        };
-        let read = s.with_store(|st| -> Result<_, String> {
-            let own = st.read_state(PHYSICS_DOMAIN).map_err(|e| e.to_string())?;
-            let seen = st.read_state("runtime_local").map_err(|e| e.to_string())?;
-            let blast = st.read_state(BLAST_DOMAIN).map_err(|e| e.to_string())?;
-            Ok((own, seen.is_some(), blast))
-        });
-        let (read, blast) = match read {
-            Ok((own, seen, blast)) => (Ok((own, seen)), blast),
-            Err(e) => (Err(e), None),
-        };
-        let mut physics = match read {
-            Ok((Some(bytes), _)) => match decode_v1(&bytes) {
-                Ok(mut state) => {
-                    state.skip_to(now_ms);
-                    state.drop_backlog();
-                    Self {
-                        state,
-                        ..Self::fresh(now_ms)
-                    }
-                }
-                Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
-            },
-            Ok((None, true)) => Self::legacy(now_ms),
-            Ok((None, false)) => Self::fresh(now_ms),
-            Err(e) => Self::rebuilt(now_ms, &format!("存档里的物理状态读不出：{e}")),
-        };
-        physics.blast = Blast::open(blast, now_ms);
-        physics
-    }
-
-    fn legacy(now_ms: u64) -> Self {
-        Self {
-            legacy: true,
-            ..Self::fresh(now_ms)
-        }
-    }
-
-    /// 队列只是可重建的派生数据：读不出时按旧档重建，不拒绝开档。
-    fn rebuilt(now_ms: u64, why: &str) -> Self {
-        eprintln!("{why}，按旧档方式从已载入区块重建");
-        Self::legacy(now_ms)
-    }
-
     pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
         store
             .write_state(PHYSICS_DOMAIN, &encode_v1(&self.state))
@@ -158,10 +109,6 @@ impl Physics {
 
     pub(crate) fn state(&self) -> &PhysicsState {
         &self.state
-    }
-
-    pub(crate) fn set_fall_mode(&mut self, mode: FallMode) {
-        self.state.set_fall_mode(mode);
     }
 
     pub(crate) fn set_gravity(&mut self, gravity: [f64; 3]) {
