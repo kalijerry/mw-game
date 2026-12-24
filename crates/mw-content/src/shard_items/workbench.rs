@@ -9,6 +9,7 @@ mod pipe_recipes;
 mod rotor_recipes;
 mod storage_recipes;
 mod suit_recipes;
+mod survey_recipes;
 
 /// 按固定顺序拼出全部表的配方。
 pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
@@ -20,6 +21,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         fixture_recipes::fixture_recipes(exists),
         defense_recipes::defense_recipes(exists),
         suit_recipes::suit_recipes(exists),
+        survey_recipes::survey_recipes(exists),
     ]
     .concat()
 }
