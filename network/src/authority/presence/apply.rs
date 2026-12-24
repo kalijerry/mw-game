@@ -63,6 +63,7 @@ impl AuthorityState {
                     players: Vec::new(),
                     held: None,
                     armor: None,
+                    why: None,
                 };
                 return Ok((reply, None));
             }
@@ -81,6 +82,7 @@ impl AuthorityState {
                     players: Vec::new(),
                     held: None,
                     armor: None,
+                    why: None,
                 },
                 out_meta,
             ));
@@ -117,6 +119,7 @@ impl AuthorityState {
                 pose,
                 held: self.held_news(id, &players),
                 armor: self.armor_news(id, &players),
+                why: self.presence.0[&id].walk.why,
                 players,
             },
             out_meta,
@@ -194,6 +197,7 @@ impl AuthorityState {
                 players: Vec::new(),
                 held: None,
                 armor: None,
+                why: None,
             },
             out_meta,
         ))
@@ -278,6 +282,7 @@ impl AuthorityState {
             aboard: Some(aboard),
             lift: None,
             crouching: legacy.player.crouching,
+            swinging: false,
         };
         Some((
             pose,

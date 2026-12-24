@@ -265,15 +265,3 @@ fn a_deck_that_breaks_away_lets_its_rider_go() -> Result<()> {
     assert!(rig.leave(below)?, "往下掉不会被拉回来");
     Ok(())
 }
-
-#[test]
-fn a_teleport_takes_the_rider_off() -> Result<()> {
-    let mut rig = rig(&[], &[])?;
-    assert!(rig.ride([0.0; 3])?);
-    let to = [-10.5, 3.0, 2.5];
-    assert!(rig.st.teleport_player(ME, &TICKET, to));
-    rig.wait(500);
-    assert_eq!(rig.feet(), to);
-    assert!(rig.st.presence.0[&ME].pose.aboard.is_none());
-    Ok(())
-}

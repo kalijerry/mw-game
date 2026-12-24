@@ -1,7 +1,7 @@
 //! 常驻 HUD：状态条、提示、语义 Toast 栈、战斗反馈与小地图仪表组。
 //! F3 调试卡片已拆至 `debug_draw.rs`。
 
-use super::theme_bridge::{mono_font, paint_hud_panel, HudPalette};
+use super::theme_bridge::{mono_font, paint_hud_skin, HudPalette};
 use super::Overlay;
 use egui::{Align2, Color32, FontId, LayerId, Order, Painter, Pos2, Rect};
 use mw_hudlayout::{Layer, Shift, Stage};
@@ -72,6 +72,8 @@ pub struct HudInfo<'a> {
     pub space_hud: Option<mw_play::SpaceHudView>,
     /// 当前会话流逝秒数（用于低氧等呼吸预警相位）。
     pub phase_sec: f32,
+    /// 当前生效的材质包界面皮肤（为 `None` 时回退内置几何绘制）。
+    pub skin: Option<std::sync::Arc<mw_uipaint::GuiSkin>>,
 }
 
 /// 八方位名称。
@@ -106,7 +108,14 @@ pub(super) fn label_pal(
     rect
 }
 
-fn draw_prompt_chip(p: &Painter, stage: &mut Stage, pal: &HudPalette, screen: Rect, hint: &str) {
+fn draw_prompt_chip(
+    p: &Painter,
+    stage: &mut Stage,
+    pal: &HudPalette,
+    skin: Option<&mw_uipaint::GuiSkin>,
+    screen: Rect,
+    hint: &str,
+) {
     let galley = p.layout_no_wrap(
         hint.to_owned(),
         FontId::proportional(12.0),
@@ -126,7 +135,7 @@ fn draw_prompt_chip(p: &Painter, stage: &mut Stage, pal: &HudPalette, screen: Re
         super::stage::to_layout(want),
         Shift::Up,
     ));
-    paint_hud_panel(p, placed, pal, pal.r1, None);
+    paint_hud_skin(p, placed, pal, skin, "panel_hud", pal.r1, None);
     p.galley(
         placed.min + super::goal::LABEL_PAD,
         galley,
@@ -162,7 +171,7 @@ impl Overlay {
                 y = self.draw_minimap(ctx, &p, &pal, info, &mut stage);
             }
             if !self.window_open {
-                self.draw_map_dash(&p, &mut stage, &pal, y, info, show_mini);
+                self.draw_net_badge(&p, &mut stage, &pal, screen, y);
                 super::space_hud::draw_space_hud(
                     &p,
                     &mut stage,
@@ -180,7 +189,15 @@ impl Overlay {
                         Pos2::new(12., 12.),
                         g.size() + super::goal::LABEL_PAD * 2.0,
                     );
-                    paint_hud_panel(&p, outer, &pal, pal.r1, None);
+                    paint_hud_skin(
+                        &p,
+                        outer,
+                        &pal,
+                        info.skin.as_deref(),
+                        "panel_hud",
+                        pal.r1,
+                        None,
+                    );
                     p.galley(outer.min + super::goal::LABEL_PAD, g, pal.text_primary);
                     stage.reserve("fps", Layer::Hud, super::stage::to_layout(outer));
                 }
@@ -189,12 +206,13 @@ impl Overlay {
             self.draw_status(&p, &mut stage, &pal, info);
             self.draw_speed_dial(&p, &mut stage, &pal);
             if let Some(hint) = info.prompt_hint.as_deref() {
-                draw_prompt_chip(&p, &mut stage, &pal, screen, hint);
+                draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
             }
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
                 self.draw_vitals(
                     &p,
                     &pal,
+                    info.skin.as_deref(),
                     hotbar,
                     info.gui_scale.max(0.5),
                     v,
@@ -213,6 +231,7 @@ impl Overlay {
                 &p,
                 &mut stage,
                 &pal,
+                info.skin.as_deref(),
                 info.combat.as_ref(),
                 info.reduced_motion,
             );
@@ -220,7 +239,7 @@ impl Overlay {
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info);
         }
         if info.vitals.is_some_and(|v| v.dead) {
-            self.draw_death(ctx, screen, &pal, info.pos);
+            self.draw_death(ctx, screen, &pal, info.skin.as_deref(), info.pos);
         }
         self.draw_chat(&p, &mut stage, &pal);
         self.draw_net_overlays(ctx, &p, &pal, screen);

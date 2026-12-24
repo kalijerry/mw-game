@@ -34,6 +34,7 @@ mod mirror;
 mod rigs;
 mod ring;
 mod rooms;
+mod running;
 mod spots;
 mod stage;
 #[cfg(feature = "trials")]
@@ -43,7 +44,7 @@ mod vista;
 mod yard;
 
 use crate::voxel_view as view;
-use demos::{demo_bend, demo_drops, demo_lights, demo_row, demo_stream, demo_tank};
+use demos::{demo_drops, demo_lights, demo_row};
 use mw_graphics::{DepthBlur, Renderer};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
@@ -189,32 +190,25 @@ pub fn run(
     for (i, spot) in spots.iter().enumerate() {
         stage.stand(&mut gpu, spot)?;
         stage.settle(&mut gpu);
-        let game = stage.game();
         match demo.as_deref() {
             None | Some("players") => {}
             Some(kind) => {
-                match kind {
-                    "yard" => yard::build(game),
-                    "figures" => figures::stage(game),
-                    "blocks" => yard::gallery(game),
-                    "glass" => yard::glass(game),
-                    "glass_seams" => yard::glass_seams(game),
-                    "ice" => yard::ice(game),
-                    "ice_lake" => yard::ice_lake(game),
-                    "surfaces" => yard::surfaces(game),
-                    "machines" => machines::build(game),
-                    "plate_line" => machines::plate_line(game),
-                    "steelworks" => machines::steelworks(game),
-                    "early" => machines::early(game),
-                    "assembly" => machines::assembly(game),
-                    #[cfg(feature = "factory")]
-                    "halls" => halls::build(game),
-                    "circuit" => circuit::build(game),
-                    "lights" => demo_lights(game),
-                    "stream" => demo_stream(game, &mut gpu),
-                    "bend" => demo_bend(game, &mut gpu),
-                    "tank" => demo_tank(game, &mut gpu),
-                    _ => demo_row(game),
+                if !running::build(kind, &mut stage)? {
+                    let game = stage.game();
+                    match kind {
+                        "yard" => yard::build(game),
+                        "figures" => figures::stage(game),
+                        "blocks" => yard::gallery(game),
+                        "glass" => yard::glass(game),
+                        "glass_seams" => yard::glass_seams(game),
+                        "ice" => yard::ice(game),
+                        "ice_lake" => yard::ice_lake(game),
+                        "surfaces" => yard::surfaces(game),
+                        #[cfg(feature = "factory")]
+                        "halls" => halls::build(game),
+                        "lights" => demo_lights(game),
+                        _ => demo_row(game),
+                    }
                 }
                 stage.settle(&mut gpu);
                 // MW_DEMO=row：只摆机器，镜头不低头看掉落物。

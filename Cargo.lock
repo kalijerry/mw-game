@@ -554,6 +554,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "iced-x86"
+version = "1.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c23ad4d19dca41180e835ef6fbd2c1ee655777eca086ad80dd517e0513322879"
+dependencies = [
+ "lazy_static",
+]
+
+[[package]]
 name = "indexmap"
 version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -600,6 +609,12 @@ dependencies = [
  "futures-util",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "lazy_static"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
@@ -2205,6 +2220,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-sampler"
+version = "0.2.0"
+dependencies = [
+ "libc",
+ "mw-stack",
+]
+
+[[package]]
 name = "mw-sandbox"
 version = "0.2.0"
 dependencies = [
@@ -2381,7 +2404,10 @@ name = "mw-symbols"
 version = "0.2.0"
 dependencies = [
  "addr2line",
+ "iced-x86",
+ "mw-optrace",
  "mw-stack",
+ "object",
  "pdb-addr2line",
 ]
 

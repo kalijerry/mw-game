@@ -1,19 +1,22 @@
 //! 有立体造型的机器排成一排，四个朝向各摆一台，核对占格、朝向和线框。
 
-use mw_play::VoxelGame;
-use mw_world::{coord, BlockPos, BlockRegistry, AIR};
+use super::running::{beats, offset, pos, put, Cell};
+use mw_net_glue::Scene;
+
+/// 开工的机器走这么多拍（2 秒）再拍。
+const RUN_BEATS: usize = 40;
 
 /// 机器和它在这一排里的横向位置，相对玩家，往南数。
 const ROW: &[(&str, i32)] = &[
-    ("base:press", -11),
-    ("base:press_t2", -9),
-    ("base:crusher", -7),
-    ("base:smelting_furnace_t1", -5),
-    ("base:press_t3", -2),
-    ("base:press_t4", 2),
-    ("base:assembler_t4", 6),
-    ("base:lathe_t3", 9),
-    ("base:steam_engine_t2", 13),
+    ("press", -11),
+    ("press_t2", -9),
+    ("crusher", -7),
+    ("smelting_furnace_t1", -5),
+    ("press_t3", -2),
+    ("press_t4", 2),
+    ("assembler_t4", 6),
+    ("lathe_t3", 9),
+    ("steam_engine_t2", 13),
 ];
 
 /// 开局和早期几档的机器，自西向东。
@@ -29,12 +32,12 @@ const EARLY: [(&str, i32); 8] = [
 ];
 
 /// `MW_DEMO=early`：在玩家南边摆出风机、装配机和合金炉，风机脚边放一台粉碎机。
-pub(super) fn early(game: &mut VoxelGame) {
-    let at = yard(game, [-16, 16], 12, [-6, 14]);
+pub(super) fn early(scene: &mut Scene<'_>, feet: Cell) {
+    yard(scene, feet, [-16, 16], 12, [-6, 14]);
     for (name, x) in EARLY {
-        put(game, name, at.offset([x, 0, 7]));
+        put(scene, offset(feet, [x, 0, 7]), name);
     }
-    put(game, "crusher", at.offset([11, 0, 7]));
+    put(scene, offset(feet, [11, 0, 7]), "crusher");
 }
 
 /// 三个机械臂工位连成一线，背后贴一台控制柜、一台配电柜；`MW_BLOCKS=foundry` 换成铸造那一组。
@@ -58,16 +61,16 @@ const TOP: [&str; 4] = [
 /// `MW_DEMO=assembly`：在玩家南边摆出足尺寸的机器人工位，接上电、放好料开起来。
 /// `MW_BLOCKS=crusher_t5:-10,lathe_t5:6` 换成别的机器，最后一个冒号后面是主格在玩家东边几格；
 /// 名字后面加 `@12` 是往南几格，不写就在前排，写了的不接电也不放料。`MW_FAR=6` 把整排再挪远几格。
-pub(super) fn assembly(game: &mut VoxelGame) {
+pub(super) fn assembly(scene: &mut Scene<'_>, feet: Cell) {
     let list = match std::env::var("MW_BLOCKS") {
         Ok(name) if name == "foundry" => FOUNDRY.into(),
         Ok(list) => list,
         Err(_) => CELLS.into(),
     };
     let far = std::env::var("MW_FAR").ok().and_then(|n| n.parse().ok());
-    let at = yard(game, [-30, 30], 14, [-14, 28]);
+    yard(scene, feet, [-30, 30], 14, [-14, 28]);
     // 只有相机留在原地，机器整排往南挪。
-    let at = at.offset([0, 0, far.unwrap_or(0)]);
+    let at = offset(feet, [0, 0, far.unwrap_or(0)]);
     let mut homes = Vec::new();
     for (name, x) in list.split(',').filter_map(|one| one.rsplit_once(':')) {
         let Ok(x) = x.parse() else {
@@ -76,35 +79,36 @@ pub(super) fn assembly(game: &mut VoxelGame) {
         };
         if let Some((name, south)) = name.split_once('@') {
             let south = south.parse().unwrap_or(6);
-            put(game, name, at.offset([x, 0, south]));
+            put(scene, offset(at, [x, 0, south]), name);
             continue;
         }
-        let home = at.offset([x, 0, 6]);
-        put(game, name, home);
+        let home = offset(at, [x, 0, 6]);
+        put(scene, home, name);
         // 创造电源默认四档，五档机器再点一下升上去；更低档的接上就会烧，只看造型。
         let top = name.ends_with("_t5") || TOP.iter().any(|t| name.starts_with(t));
         if name.starts_with("bulk_drill") {
-            put(game, "ore_root_0", home.offset([0, -1, 0]));
+            put(scene, offset(home, [0, -1, 0]), "ore_root_0");
         }
-        put(game, "cable_t5", home.offset([0, 0, -1]));
-        put(game, "creative_source", home.offset([1, 0, -1]));
+        put(scene, offset(home, [0, 0, -1]), "cable_t5");
+        put(scene, offset(home, [1, 0, -1]), "creative_source");
         homes.push((home, top));
     }
-    #[cfg(feature = "factory")]
-    feed(game, &homes);
+    feed(scene, &homes);
+    beats(scene, RUN_BEATS);
 }
 
 /// 每台机器选第一条配方，放进几份料；五档机器旁边的电源也调到五档。
-#[cfg(feature = "factory")]
-fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
-    game.frame(&Default::default(), 0.05);
-    let Some(ind) = game.industry() else {
-        return;
+fn feed(scene: &mut Scene<'_>, homes: &[(Cell, bool)]) {
+    let factory = match scene.factory() {
+        Ok(f) => f,
+        Err(e) => return eprintln!("放不了料：{e:#}"),
     };
+    let ind = &mut factory.industry;
     for &(home, top) in homes {
         if top {
-            ind.use_block(home.offset([1, 0, -1]));
+            ind.use_block(pos(offset(home, [1, 0, -1])));
         }
+        let home = pos(home);
         let Some(recipe) = ind.shop.recipes_at(home).first().cloned() else {
             continue;
         };
@@ -124,27 +128,25 @@ fn feed(game: &mut VoxelGame, homes: &[(BlockPos, bool)]) {
 }
 
 /// 玩家朝南看：前一排正面朝着玩家，后一排依次转向。
-pub(super) fn build(game: &mut VoxelGame) {
-    let at = mw_player::cell_at(game.player().body.pos);
-    let stone = game.registry().lookup("base:stone");
+pub(super) fn build(scene: &mut Scene<'_>, at: Cell) {
     for x in -14..=16 {
         for z in 0..=16 {
             for y in -1..=6 {
-                let id = if y < 0 { stone } else { None };
-                let pos = BlockPos::new(at.x + x, at.y + y, at.z + z);
-                game.set_block(pos, id.unwrap_or(AIR));
+                let block = if y < 0 { "stone" } else { "air" };
+                put(scene, offset(at, [x, y, z]), block);
             }
         }
     }
-    for (i, (name, x)) in ROW.iter().enumerate() {
-        let Some(id) = game.registry().lookup(name) else {
-            eprintln!("没有方块 {name}");
-            continue;
-        };
-        game.set_block(BlockPos::new(at.x + coord(*x), at.y, at.z + 7), id);
-        let turned = game.registry().variant(id, (i % 3 + 1) as u8);
-        let pos = BlockPos::new(at.x + coord(*x), at.y, at.z + 13);
-        game.set_block(pos, turned.unwrap_or(id));
+    for ((name, x), dir) in ROW
+        .iter()
+        .zip(["east", "south", "west"].into_iter().cycle())
+    {
+        put(scene, offset(at, [*x, 0, 7]), name);
+        // 不分朝向的方块照原名放。
+        let turned = scene.put(offset(at, [*x, 0, 13]), &format!("{name}:{dir}"));
+        if turned.is_err() {
+            put(scene, offset(at, [*x, 0, 13]), name);
+        }
     }
 }
 
@@ -177,69 +179,57 @@ const WORKS: [(&str, [i32; 2]); 14] = [
 ];
 
 /// 玩家脚下铺一片水泥地，把上面清空。范围是相对玩家的东西、上、南北格数。
-fn yard(game: &mut VoxelGame, xs: [i32; 2], high: i32, zs: [i32; 2]) -> BlockPos {
-    let at = mw_player::cell_at(game.player().body.pos);
-    let find = |name| game.registry().lookup(name);
-    let floor = find("base:concrete").or_else(|| find("base:stone"));
+fn yard(scene: &mut Scene<'_>, at: Cell, xs: [i32; 2], high: i32, zs: [i32; 2]) {
     for x in xs[0]..=xs[1] {
         for z in zs[0]..=zs[1] {
             for y in -1..=high {
-                let block = if y < 0 { floor } else { None };
-                let pos = BlockPos::new(at.x + coord(x), at.y + coord(y), at.z + coord(z));
-                game.set_block(pos, block.unwrap_or(AIR));
+                let block = if y < 0 { "concrete" } else { "air" };
+                put(scene, offset(at, [x, y, z]), block);
             }
         }
-    }
-    BlockPos::new(at.x, at.y, at.z)
-}
-
-/// 摆上一台，没有这种方块就说一声。
-fn put(game: &mut VoxelGame, name: &str, pos: BlockPos) {
-    match game.registry().lookup(&format!("base:{name}")) {
-        Some(id) => drop(game.set_block(pos, id)),
-        None => eprintln!("没有方块 {name}"),
     }
 }
 
 /// `MW_DEMO=steelworks`：在玩家南边摆出足尺寸钢铁厂的全部组件，该挨着的都挨着。
-pub(super) fn steelworks(game: &mut VoxelGame) {
-    let at = yard(game, [-72, 88], 34, [-20, 34]);
+pub(super) fn steelworks(scene: &mut Scene<'_>, at: Cell) {
+    yard(scene, at, [-72, 88], 34, [-20, 34]);
     for (name, [x, z]) in WORKS {
-        put(game, name, at.offset([x, 0, z]));
+        put(scene, offset(at, [x, 0, z]), name);
     }
 }
 
 /// `MW_DEMO=plate_line`：在玩家南边铺一片水泥地，摆一条三台机架的压板线，接上电、放好料开起来。
-pub(super) fn plate_line(game: &mut VoxelGame) {
-    let at = yard(game, [-34, 44], 18, [-14, 40]);
-    let home = at.offset([-24, 0, 8]);
+pub(super) fn plate_line(scene: &mut Scene<'_>, at: Cell) {
+    yard(scene, at, [-34, 44], 18, [-14, 40]);
+    let home = offset(at, [-24, 0, 8]);
     // 每件走道下面正中有个接线柜，电接在卷取机的柜子上。
-    let end = home.offset([49, 0, -1]);
-    let pieces = LINE.map(|(name, x)| (name, home.offset([x, 0, 0])));
+    let end = offset(home, [49, 0, -1]);
+    let pieces = LINE.map(|(name, x)| (name, offset(home, [x, 0, 0])));
     let power = [
         ("cable_t5", end),
-        ("creative_source", end.offset([1, 0, 0])),
+        ("creative_source", offset(end, [1, 0, 0])),
     ];
     let cabinets = [
-        ("plant_control:south", home.offset([-1, 0, 14])),
-        ("plant_power:south", home.offset([2, 0, 14])),
+        ("plant_control:south", offset(home, [-1, 0, 14])),
+        ("plant_power:south", offset(home, [2, 0, 14])),
     ];
     for (name, pos) in pieces.into_iter().chain(cabinets).chain(power) {
-        put(game, name, pos);
+        put(scene, pos, name);
     }
-    #[cfg(feature = "factory")]
-    start(game, home.offset([19, 0, 0]), end.offset([1, 0, 0]));
+    start(scene, offset(home, [19, 0, 0]), offset(end, [1, 0, 0]));
+    beats(scene, RUN_BEATS);
 }
 
 /// 给主机架放好料、选好配方，把电源调到五档。
-#[cfg(feature = "factory")]
-fn start(game: &mut VoxelGame, press: BlockPos, source: BlockPos) {
-    game.frame(&Default::default(), 0.05);
-    let Some(ind) = game.industry() else {
-        return;
+fn start(scene: &mut Scene<'_>, press: Cell, source: Cell) {
+    let factory = match scene.factory() {
+        Ok(f) => f,
+        Err(e) => return eprintln!("放不了料：{e:#}"),
     };
+    let ind = &mut factory.industry;
     // 创造电源默认四档，点一下升到五档。
-    ind.use_block(source);
+    ind.use_block(pos(source));
+    let press = pos(press);
     let item = |key: &str| ind.items().id(key).map(|i| i.0);
     if let (Some(ingot), Some(plate)) = (item("iron_ingot"), item("iron_plate")) {
         let recipes = ind.shop.recipes_at(press);

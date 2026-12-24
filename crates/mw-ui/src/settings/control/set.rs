@@ -52,7 +52,7 @@ impl Settings {
             | Field::BushyLeaves
             | Field::LookPanel
             | Field::AdvancedTips
-            | Field::DevProbe
+            | Field::DevTools
             | Field::LocalHost
             | Field::ThreadAuto
             | Field::MuteUnfocused
@@ -69,8 +69,10 @@ impl Settings {
             | Field::InvertPadY
             | Field::ToggleAttack
             | Field::ToggleUse
-            | Field::MapMark(_) => {}
+            | Field::MapMark(_)
+            | Field::MapInfo(_) => {}
             Field::Minimap(m) => self.minimap.set(m, t),
+            Field::LightGrid(l) => self.light_grid.set(l, t),
             Field::AudioMusic
             | Field::AudioAmbient
             | Field::AudioBlocks

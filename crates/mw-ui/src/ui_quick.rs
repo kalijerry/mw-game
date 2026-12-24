@@ -3,30 +3,47 @@
 
 use crate::action::UiAction;
 use crate::keybinds::Action;
-use crate::quick::{QuickEntry, QuickScreen};
+use crate::quick::{scene_key, QuickEntry, QuickScreen};
 use crate::recipe_view::Mode;
 use crate::ui::{Data, Screen, Ui};
 use mw_items::ItemId;
+use mw_keymap::Scene;
 
 impl Ui {
     /// 轮盘摆法改了就记进设置。
     pub(crate) fn keep_wheel(&mut self, actions: &[UiAction]) {
         for a in actions {
             if let UiAction::WheelChanged(slots) = a {
-                self.settings.wheel = slots.clone();
+                // 轮盘开着时场景可能又变了，摆法记到打开时的那个场景下。
+                let scene = self.wheel_scene.clone();
+                self.settings.wheels.insert(scene, slots.clone());
             }
         }
     }
 
+    /// 宿主报告当前按键场景：轮盘按场景存摆法，动作搜索只列这个场景能用的。
+    pub fn set_key_scene(&mut self, scene: Scene, flying: bool) {
+        self.key_scene = (Some(scene), flying);
+    }
+
+    /// 当前按键场景；宿主没报告过就是步行。
+    fn scene(&self) -> (Scene, bool) {
+        let (scene, flying) = self.key_scene.clone();
+        (scene.unwrap_or(Scene::Play), flying)
+    }
+
     /// 打开轮盘。
     pub fn open_wheel(&mut self) {
-        let page = QuickScreen::wheel(self.size, &self.settings);
+        let (scene, flying) = self.scene();
+        self.wheel_scene = scene_key(&scene);
+        let page = QuickScreen::wheel(self.size, &self.settings, &scene, flying);
         self.screen = Screen::Quick(Box::new(page));
     }
 
     /// 打开动作搜索。
     pub fn open_palette(&mut self) {
-        let page = QuickScreen::search(self.size, &self.settings);
+        let (scene, flying) = self.scene();
+        let page = QuickScreen::search(self.size, &self.settings, &scene, flying);
         self.screen = Screen::Quick(Box::new(page));
     }
 

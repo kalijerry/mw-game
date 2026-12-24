@@ -2,6 +2,7 @@
 
 use super::Play;
 use crate::overlay::Press;
+mod global_keys;
 mod map_click;
 mod scene_hint;
 use winit::{
@@ -62,13 +63,12 @@ impl Play {
             return;
         }
         let keys = &self.vui.ui.ui.settings.keys;
-        // 全屏切换任何时候都认，聊天框开着也一样。
-        if super::binds::translate(keys, raw, &chord, window) == Some(Key::F11) {
-            if down && !repeat {
-                self.toggle_fullscreen();
-            }
+        // 全屏和调试器任何时候都认，聊天框开着也一样。
+        let global = super::binds::translate(keys, raw, &chord, window);
+        if down && global.is_some_and(|k| self.global_key(k, !repeat)) {
             return;
         }
+        let keys = &self.vui.ui.ui.settings.keys;
         // 聊天框开着时键盘只属于输入：不经过改键翻译，输入法组字期间的编辑键留给输入法。
         if self.overlay.chat.is_open() {
             if !(self.preedit && is_edit_key(raw)) {
@@ -195,9 +195,20 @@ impl Play {
                     self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
                 }
             }
-            Press::Used(None) => self.forward_remote_claims(),
+            Press::Used(None) => {
+                self.forward_remote_claims();
+                self.serve_info_settings();
+            }
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
+        }
+    }
+
+    /// 按过信息栏设置键：打开设置的“界面”页，放开鼠标。
+    fn serve_info_settings(&mut self) {
+        if std::mem::take(&mut self.overlay.info.wants_settings) {
+            self.vui.ui.ui.open_interface_settings();
+            self.sync_cursor();
         }
     }
 
@@ -222,14 +233,7 @@ impl Play {
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
         self.cursor = now;
-        if self.overlay.map.open {
-            self.overlay.map.hover = Some(now);
-            let sz = self.window.inner_size();
-            let screen = (sz.width as f32 / k, sz.height as f32 / k);
-            if self.left_down && !self.overlay.point_in_map_ui(now, screen) {
-                self.overlay.map.drag(dx, dy);
-            }
-        }
+        self.map_pointer(now, dx, dy);
     }
 
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
@@ -241,7 +245,8 @@ impl Play {
         }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown && !self.command.active();
-        let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
+        let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
+        let ime = self.overlay.chat.is_open() || typing;
         if ime != self.ime {
             self.ime = ime;
             self.window.set_ime_allowed(ime);
@@ -274,6 +279,7 @@ impl Play {
             Key::KeyP => self.open_palette(),
             Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
             Key::F2 => self.shot = true,
+            Key::F9 => self.open_debugger(),
             Key::F7 => self.toggle_look_panel(),
             // 在搜索框里打字时 C 只是一个字母。
             Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),

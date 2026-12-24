@@ -14,15 +14,17 @@ WHITE, BLACK = m.CREAM, m.ramp("#23252c", "#30333b", "#3d414a", "#4c515b", "#646
 
 
 def wet_sponge(kit=SMALL):
-    """The sponge's own stones, soaked: darker, with puddles in the pores and a few glints."""
+    """The sponge's own stones, soaked: darker, with soft water pools in the pores and crisp glints."""
     img, k = kit.cobbles(m.ramp("#3f3a1c", "#5e5222", "#766628", "#8d7c32", "#a69544"), 425), kit.size // 16
 
     def dot(x, y, size, color):
         img.paste((*color, 255), (x * k, y * k, x * k + size, y * k + size))
     for x, y in ((2, 3), (3, 3), (2, 4), (10, 2), (11, 2), (7, 8), (8, 8), (7, 9), (8, 9), (13, 11), (3, 12), (4, 12), (11, 14)):
-        dot(x, y, k, (52, 98, 150))
+        dot(x, y, k, (44, 92, 144))
+    for x, y in ((3, 4), (11, 3), (8, 9), (4, 12)):
+        dot(x, y, k, (32, 68, 112))
     for x, y in ((2, 3), (10, 2), (7, 8), (3, 12)):
-        dot(x, y, max(1, k // 2), (168, 214, 240))
+        dot(x, y, max(1, k // 2), (168, 222, 248))
     return img
 
 

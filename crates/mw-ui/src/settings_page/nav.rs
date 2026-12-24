@@ -19,6 +19,12 @@ pub(crate) fn apply_toggle(field: Field, s: &mut Settings) {
 }
 
 impl SettingsPage {
+    /// 切到“界面”页签。
+    pub(crate) fn show_interface(&mut self) {
+        self.tab = super::interface_rows::TAB;
+        self.scroll_px = 0.;
+    }
+
     pub(super) fn press(&mut self, g: &Geometry, at: (f32, f32), s: &mut Settings) -> Outcome {
         self.focus = None;
         if g.done.contains(at.0, at.1) {

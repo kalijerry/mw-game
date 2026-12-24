@@ -49,6 +49,7 @@ fn shared_stamp_and_motion_round_trip() {
         players: Vec::new(),
         held: None,
         armor: None,
+        why: None,
     };
     let snap_frame = snap.seal_with_meta(&meta).unwrap();
     let (decoded_snap, snap_meta) = Presence::open_with_meta(&snap_frame).unwrap();
@@ -167,4 +168,17 @@ fn player_path_meta_round_trips_and_legacy_open_rejects_extension() {
     assert_eq!(decoded_ext, path);
     assert_eq!(got_meta, Some(meta));
     assert!(mw_wire::PlayerPath::open(&ext).is_err());
+}
+
+#[test]
+fn swinging_survives_the_trip() {
+    let mv = PlayerMove {
+        lease: 2,
+        sequence: 1,
+        pose: Some(PlayerPose {
+            swinging: true,
+            ..Default::default()
+        }),
+    };
+    assert_eq!(PlayerMove::open(&mv.seal().unwrap()).unwrap(), mv);
 }

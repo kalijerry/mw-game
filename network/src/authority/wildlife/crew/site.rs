@@ -119,7 +119,7 @@ impl Site for Yard<'_> {
         if self.error.is_some() {
             return Outcome::Unloaded;
         }
-        let Some(now) = self.st.block_at(task.pos) else {
+        let Some(now) = self.st.crew_block(self.player, task.pos) else {
             return Outcome::Unloaded;
         };
         let chunk = chunk_of_block(&task.pos);

@@ -268,6 +268,7 @@ pub fn verify_all(game: &mut VoxelGame, reports: &mut [ZoneReport]) -> Result<()
 }
 
 mod served;
+pub(crate) use served::park as park_served;
 
 #[cfg(test)]
 mod tests;

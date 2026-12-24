@@ -4,7 +4,7 @@ use super::*;
 use crate::authority::srv_cmd::ServerCommand;
 use crate::authority::TerrainModule;
 use crate::dimension::DimScope;
-use mw_runtime::{resolve_packs, MemoryStore, ModuleSet, WorldConfig, ENGINE_VERSION};
+use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable, HORIZONTAL_LIMIT};
 use std::sync::Arc;
 
@@ -89,9 +89,8 @@ fn server_blocks_out_of_bounds_movement_teleport_and_waypoints() -> Result<()> {
     }
 
     // 路标域在越界 / 非有限坐标下拒绝新增。
-    let plan = resolve_packs(ENGINE_VERSION, &[mw_mod_waypoints::MANIFEST]).unwrap();
-    let mut wp = crate::authority::waypoints::open(&plan, &mut MemoryStore::default())?
-        .expect("waypoints host");
+    let mut wp =
+        crate::authority::waypoints::open(&mut MemoryStore::default())?.expect("waypoints host");
     st.waypoints = Some(wp);
     let _ = &mut st.waypoints;
     assert!(st.waypoints.is_some());

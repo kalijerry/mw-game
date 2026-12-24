@@ -10,7 +10,7 @@ use mw_hudlayout::{Layer, Shift};
 use mw_play::{CombatHudView, EliteTargetView};
 use mw_ui::skin::Look;
 
-fn empty_info(look: Look) -> HudInfo<'static> {
+pub(super) fn empty_info(look: Look) -> HudInfo<'static> {
     HudInfo {
         pos: glam::DVec3::new(12.0, 64.0, -8.0),
         biome: "平原",
@@ -52,6 +52,7 @@ fn empty_info(look: Look) -> HudInfo<'static> {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     }
 }
 
@@ -149,6 +150,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
                 &p,
                 &mut stage,
                 &pal,
+                None,
                 ("goal_title", "goal_body"),
                 "开局目标 1/10",
                 "砍树并合成木板和工作台。",
@@ -156,7 +158,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
             )
             .expect("goal card should draw");
             // 精英血条（避让 look_card）
-            draw_combat(&p, &mut stage, &pal, Some(&combat), false);
+            draw_combat(&p, &mut stage, &pal, None, Some(&combat), false);
             // 探针面板（动态锚定，不重叠右上仪表组 / look_card / elite_bar）
             let probe = probe_rect(&mut stage, 140.0, 320.0);
             assert!(
@@ -243,56 +245,6 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
             // 确认 4 个触屏按钮都已登记且不压住 prompt_hint。
             for id in ["touch_0", "touch_1", "touch_2", "touch_3"] {
                 let _ = req(id);
-            }
-        });
-    }
-}
-
-#[test]
-fn window_open_hides_goal_and_trial_across_viewports() {
-    let ctx = egui::Context::default();
-    let info = empty_info(Look::Dark);
-    let pal = HudPalette::for_look(info.look);
-    let mut o = super::Overlay::new(None);
-    for (w, h) in [(2560.0, 1600.0), (1280.0, 720.0), (640.0, 360.0)] {
-        let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(w, h));
-        let raw = egui::RawInput {
-            screen_rect: Some(screen),
-            ..Default::default()
-        };
-        let _ = ctx.run_ui(raw, |root| {
-            let p = root
-                .ctx()
-                .layer_painter(LayerId::new(Order::Foreground, "goal-window-open".into()));
-            let cross = super::stage::crosshair_rect(screen);
-            for is_trial in [false, true] {
-                o.trial = is_trial.then(|| ("vehicle", Some("note".into())));
-                let ids = if is_trial {
-                    ("trial_title", "trial_body")
-                } else {
-                    ("goal_title", "goal_body")
-                };
-                o.window_open = false;
-                let mut closed = mw_hudlayout::Stage::new(to_layout(screen), 4.0);
-                closed.reserve("crosshair", Layer::World, to_layout(cross));
-                o.draw_goal(&p, &mut closed, &pal, &info);
-                for id in [ids.0, ids.1] {
-                    let r = closed
-                        .entries()
-                        .iter()
-                        .find(|e| e.id == id)
-                        .map(|e| from_layout(e.rect))
-                        .unwrap_or_else(|| panic!("{w}x{h}: missing {id}"));
-                    assert!(screen.contains_rect(r), "{w}x{h}: {id} {r:?} out of bounds");
-                    assert!(!r.intersects(cross), "{w}x{h}: {id} overlaps crosshair");
-                }
-                o.window_open = true;
-                let mut opened = mw_hudlayout::Stage::new(to_layout(screen), 4.0);
-                o.draw_goal(&p, &mut opened, &pal, &info);
-                assert!(
-                    opened.entries().is_empty(),
-                    "{w}x{h}: window_open should hide {ids:?}"
-                );
             }
         });
     }

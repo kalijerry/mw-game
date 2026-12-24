@@ -206,15 +206,24 @@ impl Loader {
     /// 每次重新打开要重读区域文件，万台规模的区域一次就要两百多毫秒。
     pub(in crate::authority) fn open_store(&self) -> Result<DirStore> {
         let store = DirStore::open_readonly(&self.dir, self.registry.as_ref())?;
-        ensure!(store.problems().is_empty(), "ambiguous save generation");
+        // 只挡读到旧内容的情况：更早的代有问题不影响最新一代。
+        ensure!(!store.fell_back(), "最新一次存档读不出，只剩更早的版本");
         Ok(store)
     }
 
     /// 同 [`Self::load`]，复用已打开的存档。
     pub(in crate::authority) fn load_in(&self, store: &mut DirStore, p: ChunkPos) -> Result<Chunk> {
-        let saved = match &self.slug {
-            Some(slug) => store.in_dimension(slug, |s| s.read_checked(p))?,
-            None => store.read_checked(p)?,
+        let read = |store: &mut DirStore| match &self.slug {
+            Some(slug) => store.in_dimension(slug, |s| s.read_checked(p)),
+            None => store.read_checked(p),
+        };
+        let saved = match read(store) {
+            Ok(saved) => saved,
+            // 打开之后又提交过两代，手里这代的区域文件已被回收：重开再读一次。
+            Err(_) => {
+                *store = self.open_store()?;
+                read(store)?
+            }
         };
         if let Some(chunk) = saved {
             return Ok(chunk);

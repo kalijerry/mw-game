@@ -165,7 +165,7 @@ pub(super) fn open(
         super::block_table::warm_packs();
     }
     let economy = super::economy::open(plan, store, seed)?;
-    let waypoints = super::waypoints::open(plan, store)?;
+    let waypoints = super::waypoints::open(store)?;
     let claims = super::claims::open(plan, store)?;
     Ok((
         Hosts {

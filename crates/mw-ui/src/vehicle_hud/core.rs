@@ -1,5 +1,5 @@
 //! 公共驾驶舱核心条（速度/功率条、五枚对接指示灯、键帽提示、受损芯片与五大物理中心图例）。
-use super::{draw_bar, hud_chip, pulse_alpha, VehicleHudModel, CENTER_LEGEND};
+use super::{cockpit_chip, draw_bar, hud_chip, pulse_alpha, VehicleHudModel, CENTER_LEGEND};
 use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::keybinds::gamepad::PadButton;
 use crate::keybinds::pad_adapter::InputPromptMode;
@@ -98,7 +98,7 @@ pub(super) fn draw_speed_power(
     );
     let low_power = model.power_pct.is_some_and(|p| p < 100);
     let pwr_border = low_power.then(|| t.func_power.fg.with_alpha(pulse_alpha(model, 220, 95)));
-    hud_chip(out, core, pwr_border);
+    cockpit_chip(out, core, pwr_border);
     let spd_txt = format!("{:.0}", model.speed.max(0.0));
     out.styled_text(
         core.x + 10.0,

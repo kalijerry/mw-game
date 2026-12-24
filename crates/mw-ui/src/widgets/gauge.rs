@@ -49,13 +49,19 @@ pub fn draw_flow_bar(
     } else {
         0.0
     };
-    out.fill_rounded(rect, radius, tokens.surface_recessed);
+    out.skin("bar_bg", rect, |out| {
+        out.fill_rounded(rect, radius, tokens.surface_recessed);
+        out.frame_rounded(rect, radius, tokens.border_default, 1.0);
+    });
     let inner = rect.inset(1.0);
     if inner.w > 0.0 && inner.h > 0.0 {
         out.with_clip(inner, |out| {
             let fill_w = (inner.w * p).max(0.0);
             if fill_w > 0.0 {
-                out.fill(Rect::new(inner.x, inner.y, fill_w, inner.h), fg);
+                let fill_r = Rect::new(inner.x, inner.y, fill_w, inner.h);
+                out.skin("bar_progress", fill_r, |out| {
+                    out.fill(fill_r, fg);
+                });
             }
             // 沿生产方向流动的细箭纹（运行态且非减弱动态效果时按 phase 偏移）。
             let step = 12.0;
@@ -87,7 +93,6 @@ pub fn draw_flow_bar(
             }
         });
     }
-    out.frame_rounded(rect, radius, tokens.border_default, 1.0);
 }
 
 /// 弧形仪表阈值色段（`up_to` 为归一化终点 `0.0..=1.0`）。

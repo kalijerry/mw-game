@@ -1,12 +1,17 @@
-"""合并的默认走法：PR 检查全绿、PR 页面没有冲突就合，不在本机编译。
+"""合并的默认走法：PR 检查全绿、PR 页面没有冲突、合到最新主干后未超行数/字节上限就合，不在本机编译。
 
-合起来编不过的情况改由主干合入后的编译发现（main-check.yml）。
+合入重试时主干若前进，会重新核对行数/字节上限；合起来编不过的情况改由主干合入后的编译发现（main-check.yml）。
 """
 
+import subprocess
 import time
 from pathlib import Path
 
 from check_structure import MAX_BYTES, MAX_LINES, SOURCE
+
+
+class MergeTreeError(RuntimeError):
+    """试合到最新主干时发生冲突、提交漂移或 git 失败，不能放行合并。"""
 
 # 改到这些文件的 PR 应该带着基本检查记录，和 基本检查工作流 basic.yml 的触发路径一致。
 NEEDS_BASIC = (".rs", ".wgsl", "Cargo.toml", "Cargo.lock")
@@ -63,27 +68,43 @@ def pr_files(api, repo, number):
     return files
 
 
-def merge(run, command, tries=4, wait=5):
-    """别的 PR 恰好在同一刻合入时 会被拒一次，重试即可。"""
+def merge(run, command, tries=4, wait=5, recheck=None):
+    """别的 PR 恰好在同一刻合入时会被拒一次，重试前按最新主干重新核对。"""
     for attempt in range(tries):
         done = run(*command, check=False)
         output = done.stdout + done.stderr
         if done.returncode == 0 or "Base branch was modified" not in output or attempt == tries - 1:
             return done
         time.sleep(wait)
+        if recheck is not None:
+            reason = recheck()
+            if reason:
+                return subprocess.CompletedProcess(command, 2, "", reason)
 
 
-def too_long(run, number, files):
+def too_long(run, number, files, head=None):
     """合到最新主干后超过行数或字节上限的文件。几个 PR 各加几行时，单看各自的检查发现不了。"""
-    files = [f for f in files if Path(f).suffix in SOURCE]
+    files = [f for f in files if Path(f).suffix.lower() in SOURCE]
     if not files:
         return []
-    ref = f"refs/premerge/{number}"
-    run("git", "fetch", "-q", "--force", "origin", "main", f"pull/{number}/head:{ref}")
-    merged = run("git", "merge-tree", "--write-tree", "origin/main", ref, check=False)
+    main_ref = f"refs/premerge/main-{number}"
+    pr_ref = f"refs/premerge/{number}"
+    run("git", "fetch", "-q", "--force", "origin", f"refs/heads/main:{main_ref}", f"pull/{number}/head:{pr_ref}")
+    if head:
+        fetched = run("git", "rev-parse", pr_ref, check=False)
+        actual = fetched.stdout.strip()
+        if fetched.returncode == 0 and actual and actual != head:
+            raise MergeTreeError("PR 在检查期间有新提交，请重新运行预检")
+    merged = run("git", "merge-tree", "--write-tree", main_ref, pr_ref, check=False)
     if merged.returncode:
-        return []  # 冲突由 PR 页面的状态挡。
-    tree = merged.stdout.split()[0]
+        if "CONFLICT" in merged.stdout:
+            raise MergeTreeError("和最新主干有冲突，先同步主干")
+        detail = (merged.stderr or merged.stdout).strip()
+        raise MergeTreeError(f"预检试合失败，无法核对行数上限：{detail}")
+    parts = merged.stdout.split()
+    if not parts:
+        raise MergeTreeError("预检试合未返回树对象，无法核对行数上限")
+    tree = parts[0]
     over = []
     for name in files:
         shown = run("git", "show", f"{tree}:{name}", check=False)
@@ -96,13 +117,23 @@ def too_long(run, number, files):
     return over
 
 
-def finish(run, repo, number, head, merging):
+def check_limits(run, number, files, head=None):
+    try:
+        over = too_long(run, number, files, head=head)
+    except MergeTreeError as err:
+        return str(err)
+    if over:
+        return f"合上主干后超过 {MAX_LINES} 行或 {MAX_BYTES} 字节：" + "、".join(over) + "。同步主干、拆开再合"
+    return None
+
+
+def finish(run, repo, number, head, merging, recheck=None):
     """按查过的提交合入；没给 --merge 时只打印命令。"""
     command = ["gh", "api", "-X", "PUT", f"repos/{repo}/pulls/{number}/merge", "-f", "merge_method=squash", "-f", f"sha={head}"]
     if not merging:
         print("可以合：" + " ".join(command))
         return 0
-    done = merge(run, command)
+    done = merge(run, command, recheck=recheck)
     print("已合入" if done.returncode == 0 else f"合入失败：{(done.stdout + done.stderr).strip()}")
     return 0 if done.returncode == 0 else 2
 
@@ -123,8 +154,9 @@ def quick(api, run, repo, number, pull, merging, known_red):
     if mergeable(api, repo, number, pull) is False:
         print("和最新主干有冲突，先同步主干")
         return 2
-    over = too_long(run, number, files)
-    if over:
-        print(f"合上主干后超过 {MAX_LINES} 行或 {MAX_BYTES} 字节：" + "、".join(over) + "。同步主干、拆开再合")
+    recheck = lambda: check_limits(run, number, files, head=head)
+    reason = recheck()
+    if reason:
+        print(reason)
         return 2
-    return finish(run, repo, number, head, merging)
+    return finish(run, repo, number, head, merging, recheck=recheck)

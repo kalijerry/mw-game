@@ -1,5 +1,7 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::live::Live;
+use crate::profile::Sampled;
 use crate::source::{self, Loaded};
 use crate::view::View;
 use mw_trace_model::{compare, states::Report, Blame, Change, SiteStats, Timeline};
@@ -34,9 +36,15 @@ pub struct State {
     pub tab: Tab,
     /// 正在看的状态比对；有它时不画时间线。
     pub states: Option<Report>,
+    /// 正在看的采样结果；有它时不画时间线。
+    pub sampled: Option<Sampled>,
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
+    /// 连着正在运行的游戏时有它。
+    pub live: Option<Live>,
+    /// 右边画实时数据还是打开的录制。
+    pub watching: bool,
     /// 最近一次操作失败的原因。
     pub notice: Option<String>,
 }
@@ -49,14 +57,22 @@ fn short(path: &Path) -> String {
 impl State {
     /// 打开一份录制并选中最慢的一帧，或打开一份状态比对。
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
+        self.watching = false;
         match source::load(path)? {
             Loaded::Trace(time) => {
                 self.states = None;
+                self.sampled = None;
                 self.show(short(path), time);
             }
             Loaded::States(report) => {
                 self.title = short(path);
+                self.sampled = None;
                 self.states = Some(report);
+            }
+            Loaded::Profile(profile) => {
+                self.title = short(path);
+                self.states = None;
+                self.sampled = Some(Sampled::new(*profile));
             }
         }
         Ok(())
@@ -65,7 +81,7 @@ impl State {
     /// 打开一份旧录制作对比。
     pub fn open_base(&mut self, path: &Path) -> Result<(), String> {
         let Loaded::Trace(old) = source::load(path)? else {
-            return Err("状态比对本身就是两次运行的对比，直接点名字打开".into());
+            return Err("只有时间线录制能作对比".into());
         };
         self.base = Some((short(path), old));
         self.tab = Tab::Compare;

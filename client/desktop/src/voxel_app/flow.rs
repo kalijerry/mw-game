@@ -14,13 +14,6 @@ fn mode_line(now: crate::survival::Mode) -> String {
 }
 
 impl Play {
-    /// F11：窗口与无边框全屏互换。
-    pub(super) fn toggle_fullscreen(&mut self) {
-        let full = self.window.fullscreen().is_some();
-        self.window
-            .set_fullscreen((!full).then_some(winit::window::Fullscreen::Borderless(None)));
-    }
-
     pub(super) fn on_focus(&mut self, focused: bool) {
         self.overlay.sfx.set_focused(focused);
         self.cursor_state.note_focus(focused);
@@ -90,6 +83,7 @@ impl Play {
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
         crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
+        crate::agent::oracle::advance_play_frame(self.game.global_time_ms());
     }
 
     /// 画面用的镜头：在 [`Self::camera_view`] 上叠加爆炸震动和受击镜头偏转。
@@ -156,6 +150,7 @@ impl Play {
             marks.extend(super::view::outline_cubes(min, max));
         }
         marks.extend(self.pinned_cubes());
+        marks.extend(self.overlay.light_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {

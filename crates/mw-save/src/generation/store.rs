@@ -4,6 +4,7 @@ use super::io::SaveIo;
 use super::manifest::{FileRef, Manifest};
 use super::names::{self, is_main, Pos3, MAIN_DIM};
 use super::pins::PinTable;
+use super::scan::Scan;
 use crate::error::SaveError;
 use std::collections::BTreeSet;
 
@@ -16,9 +17,10 @@ pub struct GenStore<Io: SaveIo> {
     pub(super) reader_pins: PinTable,
     pub(super) next_gen: u64,
     pub(super) problems: Vec<String>,
+    fell_back: bool,
 }
 
-fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError> {
+pub(super) fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError> {
     let bad = |what: &str| SaveError::Corrupt(format!("{}：{what}", f.name));
     if io.len(&f.name)? != Some(f.len) {
         return Err(bad("缺失或字节数不符"));
@@ -33,69 +35,17 @@ fn verify(io: &dyn SaveIo, f: &FileRef, full: bool) -> Result<Vec<u8>, SaveError
     Ok(bytes)
 }
 
-/// 清单自身有效，且元数据、状态域校验通过，区域基础文件与增量补丁存在且字节数相符。
-fn complete(io: &dyn SaveIo, m: &Manifest) -> Result<(), SaveError> {
-    verify(io, &m.meta, true)?;
-    for f in m.domains.values().chain(m.dim_domains.values()) {
-        verify(io, f, true)?;
-    }
-    for f in m
-        .regions
-        .values()
-        .chain(m.dim_regions.values())
-        .chain(m.region_deltas.values().flatten())
-        .chain(m.dim_region_deltas.values().flatten())
-    {
-        verify(io, f, false)?;
-    }
-    Ok(())
-}
-
 impl<Io: SaveIo> GenStore<Io> {
     /// 只读打开：不改任何文件。没有任何清单时得到空存储（第 0 代）。
+    ///
+    /// 读的同时另一线程可能正在提交并回收旧代：出了问题而清单列表已经变了，就重新扫。
     pub fn open(io: Io) -> Result<Self, SaveError> {
-        let mut gens: Vec<u64> = io
-            .list()?
-            .iter()
-            .filter_map(|n| names::parse_manifest(n))
-            .collect();
-        gens.sort_unstable_by(|a, b| b.cmp(a));
-        let next_gen = gens.first().map_or(1, |g| g + 1);
-        let mut problems = Vec::new();
-        let mut found: Vec<Manifest> = Vec::new();
-        for g in &gens {
-            let name = names::manifest_name(*g);
-            let res = io
-                .read(&name)
-                .and_then(|b| Manifest::from_text(&String::from_utf8_lossy(&b)))
-                // 文件名里的代号必须等于清单正文的代号，复制或改名的清单不能冒充另一代。
-                .and_then(|m| {
-                    if m.gen == *g {
-                        Ok(m)
-                    } else {
-                        Err(SaveError::Corrupt(format!(
-                            "清单文件名是第 {g} 代，正文却是第 {} 代",
-                            m.gen
-                        )))
-                    }
-                })
-                .and_then(|m| complete(&io, &m).map(|()| m));
-            match res {
-                // 更新的格式版本不是损坏：必须拒绝打开，不能退回上一代再被后续存档覆盖。
-                Err(e @ SaveError::Version(_)) => return Err(e),
-                Ok(m) => found.push(m),
-                Err(e) => problems.push(format!("第 {g} 代不完整：{e}")),
-            }
-            if found.len() == 2 {
-                break;
-            }
-        }
-        if found.is_empty() && !gens.is_empty() {
-            return Err(SaveError::Corrupt(format!(
-                "没有完整的一代：{}",
-                problems.join("；")
-            )));
-        }
+        let Scan {
+            next_gen,
+            found,
+            problems,
+            fell_back,
+        } = super::scan::settled(&io)?;
         let mut it = found.into_iter();
         Ok(Self {
             io,
@@ -105,7 +55,13 @@ impl<Io: SaveIo> GenStore<Io> {
             reader_pins: PinTable::new(),
             next_gen,
             problems,
+            fell_back,
         })
+    }
+
+    /// 最新的清单没通过校验，当前拿到的是更早的一代。
+    pub fn fell_back(&self) -> bool {
+        self.fell_back
     }
 
     /// 以同一份已校验的当前代视图，在另一个 I/O 上开一个存储（后台写盘线程用，不重新校验）。
@@ -119,6 +75,7 @@ impl<Io: SaveIo> GenStore<Io> {
             reader_pins: self.reader_pins.clone(),
             next_gen: self.next_gen,
             problems: Vec::new(),
+            fell_back: self.fell_back,
         }
     }
 
@@ -239,14 +196,14 @@ impl<Io: SaveIo> GenStore<Io> {
     /// 只碰白名单文件名；调用方必须持有存档锁（只读打开的场合不要调用）。
     pub fn cleanup_orphans(&mut self) -> Result<usize, SaveError> {
         let keep = self.kept_names();
-        let mut removed = 0;
-        for name in self.io.list()? {
-            if names::is_managed(&name) && !keep.contains(&name) {
-                self.io.remove(&name)?;
-                removed += 1;
-            }
+        let mut dead = self.io.list()?;
+        dead.retain(|n| names::is_managed(n) && !keep.contains(n));
+        // 先删清单：中途被读到或崩溃时，不会留下清单在、文件没了的一代。
+        dead.sort_by_key(|n| names::parse_manifest(n).is_none());
+        for name in &dead {
+            self.io.remove(name)?;
         }
-        Ok(removed)
+        Ok(dead.len())
     }
 
     pub(super) fn kept_names(&self) -> BTreeSet<String> {

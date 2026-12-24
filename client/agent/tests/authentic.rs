@@ -19,6 +19,7 @@ fn open_profile(profile: AgentProfile, replay_out: Option<PathBuf>) -> Session {
         flat: true,
         profile,
         replay_out,
+        ..OpenOptions::default()
     })
     .expect("应能打开本地权威宿主世界")
 }

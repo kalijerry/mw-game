@@ -3,6 +3,7 @@ use mw_wire::{
     open, seal, wire_feet, Aboard, Kind, PlayerMove, PlayerPose, Presence, VisiblePlayer,
     WIRE_VERSION,
 };
+use mw_wire::{Pull, PullRule};
 
 fn bytes(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -46,6 +47,7 @@ fn fixed_frames_and_invalid_moves() {
         }],
         held: None,
         armor: None,
+        why: None,
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
@@ -114,7 +116,7 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let both = mv.seal().unwrap();
     assert_eq!(open(&both).unwrap().2[22], 0x0b);
     assert_eq!(PlayerMove::open(&both).unwrap(), mv);
-    for invalid_tag in [0x0f, 0x10] {
+    for invalid_tag in [0x0f, 0x20] {
         let mut bad = body.clone();
         bad[22] = invalid_tag;
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
@@ -148,6 +150,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         players,
         held: None,
         armor: None,
+        why: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -170,6 +173,7 @@ fn held_items_ride_along_only_when_told() {
         players: Vec::new(),
         held: None,
         armor: None,
+        why: None,
     };
     let quiet = reply.seal().unwrap();
     reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
@@ -190,6 +194,7 @@ fn worn_armor_uses_optional_ext_and_validates_entries() {
         players: Vec::new(),
         held: None,
         armor: None,
+        why: None,
     };
     let quiet = reply.seal().unwrap();
     reply.armor = Some(vec![
@@ -259,6 +264,7 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
             players: Vec::new(),
             held: None,
             armor: None,
+            why: None,
         };
         let alone = seen.seal().unwrap().len();
         seen.players.push(VisiblePlayer {
@@ -271,4 +277,23 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
         // 附近的人只写和自己的差，占多少字节和离原点多远无关。
         assert!(frame.len() - alone <= 3 + 9 + 9, "{}", frame.len() - alone);
     }
+}
+
+#[test]
+fn why_a_walk_was_pulled_back_survives_the_trip() {
+    let pulled = Presence {
+        lease: 2,
+        sequence: 1,
+        turn: 3,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+        armor: None,
+        why: Some(Pull {
+            rule: PullRule::TooFast,
+            actual_mm: 9_000,
+            limit_mm: 7_700,
+        }),
+    };
+    assert_eq!(Presence::open(&pulled.seal().unwrap()).unwrap(), pulled);
 }

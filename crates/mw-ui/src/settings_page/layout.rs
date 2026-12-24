@@ -1,6 +1,6 @@
 //! 设置页响应式布局几何与分组表定义（桌面左侧导航栏 / Compact 顶部页签 + 分区行模型）。
 
-use super::minimap_rows::INTERFACE;
+use super::interface_rows::INTERFACE;
 use super::sections::section_header_before;
 use super::Entry;
 use crate::draw::Rect;
@@ -81,7 +81,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
     (
         "settings.tab.dev",
         &[
-            Cell::Field(Field::DevProbe),
+            Cell::Field(Field::DevTools),
             Cell::Field(Field::LocalHost),
             Cell::Field(Field::ThreadAuto),
             Cell::Field(Field::SimThreads),

@@ -16,6 +16,7 @@ mod names;
 mod patrol;
 mod pins;
 mod region_ops;
+mod scan;
 mod store;
 
 pub use commit::CommitTx;
