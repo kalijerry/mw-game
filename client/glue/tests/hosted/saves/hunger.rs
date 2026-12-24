@@ -12,11 +12,23 @@ pub(super) fn catch_up(b: &mut Stepper) {
     }
 }
 
-/// 头埋进石头掉血，再回血把饱腹耗掉一截，最后补满生命。人须站在出生点。
-pub(super) fn make_hungry(b: &mut Stepper) {
+/// 脚和头两格都填上石头。只填头那格的话，人会自己趴下躲开，闷不着。
+pub(super) fn bury(b: &mut Stepper) {
     b.set([0, 1, 0], "base:stone").unwrap();
-    b.beats(100).unwrap();
+    b.set([0, 0, 0], "base:stone").unwrap();
+}
+
+/// 把 [`bury`] 填的两格清掉。
+pub(super) fn dig_out(b: &mut Stepper) {
+    b.set([0, 0, 0], "base:air").unwrap();
     b.set([0, 1, 0], "base:air").unwrap();
+}
+
+/// 埋进石头掉血，再回血把饱腹耗掉一截，最后补满生命。人须站在出生点。
+pub(super) fn make_hungry(b: &mut Stepper) {
+    bury(b);
+    b.beats(100).unwrap();
+    dig_out(b);
     b.beats(300).unwrap();
     b.until("回血耗掉饱腹", |b| {
         b.game.hunger_view().bar < b.game.hunger_view().max
