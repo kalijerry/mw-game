@@ -107,6 +107,33 @@ fn poll_telemetry_throttled(hub: &mut OracleHub, now: Instant) {
     hub.poll_telemetry(&tel, crash);
 }
 
+/// 从桌面 `Play` 视图提取只读软锁样本并同步预言机、音频拍号与遥测轮询。
+pub fn sync_play_view(
+    game: &mw_play::VoxelGame,
+    ui: &crate::gameui::GameUi,
+    overlay: &crate::overlay::Overlay,
+    keys: &std::collections::HashSet<winit::keyboard::KeyCode>,
+    force_realtime: bool,
+) {
+    use winit::keyboard::KeyCode as Key;
+    let p = game.player();
+    let head = mw_player::cell_at(p.camera().eye);
+    let moving = !ui.open()
+        && !ui.paused()
+        && !overlay.chat.is_open()
+        && keys
+            .iter()
+            .any(|k| matches!(k, Key::KeyW | Key::KeyA | Key::KeyS | Key::KeyD));
+    let sample = SoftlockSample {
+        moving,
+        position: p.body.pos.to_array(),
+        location: Some([head.x, head.y, head.z]),
+        mailbox_pending: agent::mailbox_pending(),
+        ..Default::default()
+    };
+    sync_play_session(game.global_time_ms(), force_realtime, sample);
+}
+
 /// 在 `Play` 主循环泵中同步预言机时钟、实际 `clock_mode`、软锁与遥测状态。
 pub fn sync_play_session(game_time_ms: u64, force_realtime: bool, mut sample: SoftlockSample) {
     let elapsed_ms = agent::effective_time_ms(game_time_ms);

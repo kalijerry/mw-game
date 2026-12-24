@@ -2,7 +2,7 @@
 
 use crate::agent::{
     self,
-    actuate::ActuateRunner,
+    actuate::{self, ActuateRunner},
     command_wait, ego_state, oracle,
     parse::{self, LookReq},
     parse_input, profile,
@@ -12,7 +12,7 @@ use crate::agent::{
 use crate::voxel_app::Play;
 use mw_ui::Action as UiBind;
 use serde_json::{json, Value};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use winit::event::Ime;
 use winit::event_loop::ActiveEventLoop;
 
@@ -28,7 +28,13 @@ impl Play {
             return;
         }
         agent::sync_play_clock(self.net.is_some());
-        self.sync_oracle_play();
+        oracle::sync_play_view(
+            &self.game,
+            &self.vui.ui,
+            &self.overlay,
+            &self.keys,
+            self.net.is_some() && self.host.is_none(),
+        );
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
         agent::poll_shot_timeout();
@@ -150,32 +156,6 @@ impl Play {
         }
     }
 
-    fn sync_oracle_play(&self) {
-        let p = self.game.player();
-        let head = mw_player::cell_at(p.camera().eye);
-        let moving = !self.vui.ui.open()
-            && !self.vui.ui.paused()
-            && !self.overlay.chat.is_open()
-            && self.keys.iter().any(|k| {
-                matches!(
-                    k,
-                    winit::keyboard::KeyCode::KeyW
-                        | winit::keyboard::KeyCode::KeyA
-                        | winit::keyboard::KeyCode::KeyS
-                        | winit::keyboard::KeyCode::KeyD
-                )
-            });
-        let sample = oracle::softlock::SoftlockSample {
-            moving,
-            position: p.body.pos.to_array(),
-            location: Some([head.x, head.y, head.z]),
-            mailbox_pending: agent::mailbox_pending(),
-            ..Default::default()
-        };
-        let force_realtime = self.net.is_some() && self.host.is_none();
-        oracle::sync_play_session(self.game.global_time_ms(), force_realtime, sample);
-    }
-
     fn agent_immediate(&mut self, req: &Value) -> (Value, bool) {
         if let Err(e) = profile::check_request(profile::active_profile(), req) {
             return (agent::err_json(e), false);
@@ -274,21 +254,38 @@ impl Play {
         (resp, false)
     }
 
-    fn agent_window_click(&mut self, req: &Value) -> Value {
-        let click = match parse::parse_window_click(req) {
-            Ok(c) => c,
-            Err(e) => return agent::err_json(e),
+    fn agent_think_pause(&mut self, req: &Value) -> Value {
+        if let Err(e) =
+            actuate::check_think_pause_target("play", self.host.is_some(), self.net.is_some())
+        {
+            return agent::err_json(e);
+        }
+        let paused = req.get("paused").and_then(Value::as_bool).unwrap_or(true);
+        let (Some(host), Some(session)) = (&self.host, &self.net) else {
+            return agent::err_json("仅单机本地宿主模式支持 agent.think_pause");
         };
-        let Some(slot) = click.slot else {
-            return agent::err_json("桌面端 window_click 需要指定 slot");
-        };
-        self.game.queue_action(mw_play::Action::Inv(mw_play::InvOp {
-            kind: if click.shift { 2 } else { 0 },
-            slot,
-            slot2: slot,
-            button: click.button,
-        }));
+        actuate::set_think_paused(paused);
+        let keep_paused = paused || self.vui.ui.ui.pauses_game();
+        host.set_paused(session, keep_paused);
+        if keep_paused {
+            let _ = session
+                .sync_wildlife_now()
+                .recv_timeout(Duration::from_millis(200));
+            self.sync_paused_clock();
+        }
         self.immediate = true;
-        json!({"ok": true, "queued": true, "slot": slot})
+        let phase = if self.overlay.clock.is_day() {
+            "day"
+        } else {
+            "night"
+        };
+        actuate::think_pause_reply(
+            keep_paused,
+            paused,
+            agent::effective_time_ms(self.game.global_time_ms()) / 50,
+            self.overlay.clock.fraction(),
+            &self.overlay.clock.text(),
+            phase,
+        )
     }
 }

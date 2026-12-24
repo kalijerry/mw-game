@@ -13,7 +13,7 @@ pub mod visual;
 mod wiring;
 
 pub use wiring::{
-    advance_play_frame, configure_clock_mode, poll_non_play, record_replay_req, sync_play_session,
+    advance_play_frame, configure_clock_mode, poll_non_play, record_replay_req, sync_play_view,
 };
 
 #[cfg(test)]

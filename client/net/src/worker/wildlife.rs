@@ -141,4 +141,38 @@ impl Worker {
         self.far_start = (self.far_start + count) % far.len().max(1);
         near
     }
+
+    /// 立刻请求一轮生物与环境同步；若已有旧查询在途，等其落地后再补发一轮。
+    pub(super) fn request_wildlife_sync(&mut self, reply: std::sync::mpsc::Sender<()>) {
+        if !self.connected {
+            let _ = reply.send(());
+            return;
+        }
+        self.polls.wildlife_waiters.push(reply);
+        if self.polls.idle(super::polls::Kind::Wildlife) {
+            let job = self.wildlife_job();
+            self.polls.start(super::polls::Kind::Wildlife, job);
+        } else {
+            self.polls.wildlife_refresh_pending = true;
+        }
+    }
+
+    /// 一轮生物与环境查询落地后：若需要补刷则再发一轮，否则唤醒等待方。
+    pub(super) fn on_wildlife_landed(&mut self) {
+        if self.connected && self.polls.wildlife_refresh_pending {
+            self.polls.wildlife_refresh_pending = false;
+            let job = self.wildlife_job();
+            self.polls.start(super::polls::Kind::Wildlife, job);
+            return;
+        }
+        self.polls.flush_wildlife_waiters();
+    }
+}
+
+impl super::polls::Polls {
+    pub(super) fn flush_wildlife_waiters(&mut self) {
+        for tx in self.wildlife_waiters.drain(..) {
+            let _ = tx.send(());
+        }
+    }
 }

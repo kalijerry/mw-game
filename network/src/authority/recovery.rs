@@ -1,5 +1,6 @@
 //! 只读入场基线和原号核账，沿用既有写命令及成功回执格式。
 
+mod refusal;
 mod spawn;
 
 use super::land::FarLand;
@@ -25,8 +26,8 @@ use tokio::{
 
 pub(crate) const SPAWN_REQUEST: &[u8; 4] = b"MWJ1";
 pub(crate) const QUERY_REQUEST: &[u8; 4] = b"MWQ1";
-// 只存入会话账本，与已有的 28 字节成功回执无歧义。
-pub(super) const NOT_EXECUTED: &[u8] = b"refused-v1";
+pub(super) use refusal::NOT_EXECUTED;
+pub use refusal::{CommandOutcome, Refusal, RefuseRule};
 
 /// 经鉴权的出生基线。两个编号空间各自从已见上界后分配。
 #[derive(Debug, Clone, PartialEq)]
@@ -51,17 +52,6 @@ pub struct Spawn {
     pub sim_distance: u8,
     /// 服务端为入场恢复的相对速度（格/秒）；旧服务端缺省为零。
     pub vel: [f32; 3],
-}
-
-/// 重验原票据、目标授权、操作号及业务体后取得的结论。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CommandOutcome {
-    /// 操作已执行，返回原始回执。
-    Applied(CommandReceipt),
-    /// 操作已封存为未执行。
-    NotExecuted,
-    /// 回执不可用，无法推断执行情况。
-    Unknown,
 }
 
 /// 回执摘要同时绑定恢复代次、维度作用域和命令字节：同一操作号换了维度或代次就是另一个请求。
@@ -118,7 +108,10 @@ impl Query {
             out.extend(mw_session::digest(raw).0.to_le_bytes());
             match table.receipt(player, *op, command_digest(generation, scope, raw)) {
                 None => out.push(0),
-                Some(receipt) if receipt.head() == NOT_EXECUTED => out.push(1),
+                Some(receipt) if receipt.head().starts_with(NOT_EXECUTED) => {
+                    out.push(1);
+                    out.extend(&receipt.head()[NOT_EXECUTED.len()..]);
+                }
                 Some(receipt) => {
                     out.push(2);
                     out.extend(CommandReceipt::decode(&receipt.to_bytes())?.encode());
@@ -283,7 +276,7 @@ impl LiveClient {
         );
         match &data[16..] {
             [0] => Ok(CommandOutcome::Unknown),
-            [1] => Ok(CommandOutcome::NotExecuted),
+            [1, why @ ..] => Ok(CommandOutcome::NotExecuted(Refusal::decode(why))),
             [2, raw @ ..] => {
                 let receipt = CommandReceipt::decode(raw)?;
                 ensure!(

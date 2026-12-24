@@ -111,10 +111,10 @@ async fn only_an_exact_terminal_receipt_proves_a_refusal() -> Result<()> {
     let (_, applied) = client.submit_command(Mode::Tcp, OpId(1), &place(1)).await?;
     for mode in [Mode::Quic, Mode::Tcp] {
         assert!(client.submit_command(mode, OpId(2), &bad).await.is_err());
-        assert_eq!(
+        assert!(matches!(
             client.query_command(mode, OpId(2), &bad).await?,
-            CommandOutcome::NotExecuted
-        );
+            CommandOutcome::NotExecuted(_)
+        ));
         assert_eq!(
             client.query_command(mode, OpId(2), &place(1)).await?,
             CommandOutcome::Unknown
@@ -139,10 +139,10 @@ async fn only_an_exact_terminal_receipt_proves_a_refusal() -> Result<()> {
     let fresh = client.fetch_spawn(Mode::Tcp).await?;
     assert_ne!(spawn.instance, fresh.instance);
     assert_eq!(fresh.commands, OpId(2));
-    assert_eq!(
+    assert!(matches!(
         client.query_command(Mode::Quic, OpId(2), &bad).await?,
-        CommandOutcome::NotExecuted
-    );
+        CommandOutcome::NotExecuted(_)
+    ));
     assert_eq!(restored.placements()?, 1);
     drop(client);
     stop.trigger();

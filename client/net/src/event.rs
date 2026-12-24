@@ -133,6 +133,8 @@ pub enum SessionEvent {
     },
     /// 看得见的其他玩家手里拿着什么：完整名单，变化时才有。
     Held(mw_network::authority::HeldList),
+    /// 看得见的其他玩家身上穿着什么盔甲：完整名单，变化时才有。
+    Armor(mw_network::authority::ArmorList),
     /// 权威端已把玩家换到另一维度或推进了 `dim_epoch`。工作线程已丢弃旧维度的区块视图与生物镜像，
     /// 后续请求带新作用域；主线程据此重置流式加载与渲染缓存。
     DimensionChanged {
@@ -240,5 +242,7 @@ pub enum SessionEvent {
         failure: CommandFailure,
         /// 错误说明。
         error: String,
+        /// 服务端给出的拒绝规则与数值；只有查到“未执行”时才有。
+        refusal: Option<mw_network::authority::Refusal>,
     },
 }

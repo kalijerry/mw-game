@@ -142,6 +142,9 @@ fn open_in_checks_dim_version_vacuum_and_legacy_outer_deck() {
 }
 
 impl Decks {
+    pub(in crate::authority) fn space_for_test(&mut self, key: u32) -> &mut mw_space_store::Space {
+        self.spaces.get_mut(SpaceKey(key)).unwrap()
+    }
     pub(in crate::authority) fn add_ring(
         &mut self,
         ring: Ring,

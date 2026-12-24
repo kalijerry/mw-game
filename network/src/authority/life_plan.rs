@@ -124,9 +124,7 @@ impl AuthorityState {
         let creative = core.mode == Mode::Creative;
         // 距脚底过远的目标直接拒绝，限制拷贝范围。
         let bonus = core.active().loadout(snap.registry()).reach_bonus();
-        if !super::act_window::within_coarse_reach(feet, cells, bonus) {
-            bail!("out of reach");
-        }
+        super::act_window::within_coarse_reach(feet, cells, bonus)?;
         let snapshot = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)

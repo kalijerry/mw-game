@@ -83,6 +83,18 @@ fn think_pause_rejects_remote_and_perf() {
 }
 
 #[test]
+fn think_pause_reply_includes_frozen_clock_snapshot() {
+    let reply = think_pause_reply(true, true, 123, 0.382375, "09:10", "day");
+    assert_eq!(reply["ok"], true);
+    assert_eq!(reply["paused"], true);
+    assert_eq!(reply["think_paused"], true);
+    assert_eq!(reply["sim_tick"], 123);
+    assert_eq!(reply["clock_text"], "09:10");
+    assert_eq!(reply["day_phase"], "day");
+    assert!((reply["day_fraction"].as_f64().unwrap() - 0.382375).abs() < 1e-6);
+}
+
+#[test]
 fn runner_smoothly_steps_look_delta_and_hold() {
     let mut runner = ActuateRunner::default();
     let (tx, rx) = mpsc::channel();

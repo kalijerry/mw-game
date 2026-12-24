@@ -8,11 +8,13 @@ use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
+use crate::authority::{Refusal, RefuseRule};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::block_reach;
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
-    Strike, ATTACK_JITTER_MS, BONE_ITEM, HOUND_KIND, MOB_KINDS, SHOCK_POWDER_ITEM,
+    Strike, ATTACK_JITTER_MS, BONE_ITEM, HOUND_KIND, MOB_KINDS, PLAYER_ATTACK_COOLDOWN_MS,
+    SHOCK_POWDER_ITEM,
 };
 use mw_mod_economy::host::horizontal_blocks;
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
@@ -43,11 +45,26 @@ fn player_stage(
 
 /// 脚底到脚底的距离：身高相近，免得依赖眼高常量。
 pub(super) fn within_reach(feet: [f64; 3], pos_mm: [Coord; 3]) -> bool {
-    let dist = (0..3)
-        .map(|k| (pos_mm[k] as f64 / 1_000.0 - feet[k]).powi(2))
-        .sum::<f64>()
-        .sqrt();
-    dist <= f64::from(block_reach() + REACH_SLACK)
+    distance(feet, pos_mm) <= f64::from(block_reach() + REACH_SLACK)
+}
+
+fn distance(feet: [f64; 3], pos_mm: [Coord; 3]) -> f64 {
+    let gap = |k: usize| pos_mm[k] as f64 / 1_000.0 - feet[k];
+    (0..3).map(|k| gap(k).powi(2)).sum::<f64>().sqrt()
+}
+
+/// 够不着时给出脚底到目标现在位置的距离与上限。
+fn too_far(feet: [f64; 3], pos_mm: [Coord; 3]) -> Refusal {
+    let limit = f64::from(block_reach() + REACH_SLACK);
+    Refusal::reach(distance(feet, pos_mm), limit)
+}
+
+/// 对某个目标的拒绝。
+fn about(rule: RefuseRule, actor_id: u64) -> Refusal {
+    Refusal {
+        object: actor_id,
+        ..Refusal::of(rule)
+    }
 }
 
 /// 现在够得着，或刚才（玩家画面里看到它的时候）够得着。
@@ -63,10 +80,10 @@ fn clear(st: &mut AuthorityState, feet: [f64; 3], actor_id: u64) -> Result<Comma
         .into_iter()
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
-        .context("no such hostile mob")?;
+        .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
     let combat = st.combat.as_ref().context("combat")?;
     if !reached(combat, feet, actor_id, pose.pos_mm) {
-        bail!("out of reach");
+        bail!(too_far(feet, pose.pos_mm));
     }
     st.wildlife.kill(actor_id);
     let kills = st.combat.as_ref().context("combat")?.host.view().kills;
@@ -90,11 +107,11 @@ fn strike_hound(
         .into_iter()
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
-        .context("no such hostile mob")?;
+        .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
     let now = st.world.now_ms();
     let combat = st.combat.as_mut().context("combat")?;
     if !reached(combat, feet, actor_id, hound.pos_mm) {
-        bail!("out of reach");
+        bail!(too_far(feet, hound.pos_mm));
     }
     if !combat.host.hurt_hound(now, actor_id) {
         bail!("attack had no effect");
@@ -145,10 +162,10 @@ pub(in crate::authority) fn run(
         .into_iter()
         .find(|&(id, _)| id == actor_id)
         .map(|(_, pose)| pose)
-        .context("no such hostile mob")?;
+        .ok_or_else(|| about(RefuseRule::TargetGone, actor_id))?;
     let combat = st.combat.as_ref().context("combat")?;
     if !reached(combat, feet, actor_id, mob.pos_mm) {
-        bail!("out of reach");
+        bail!(too_far(feet, mob.pos_mm));
     }
     let chunk = crate::coords::chunk_of_mm(mob.pos_mm);
     let world_now = st.world.now_ms();
@@ -158,7 +175,12 @@ pub(in crate::authority) fn run(
     let combat = st.combat.as_mut().context("combat")?;
     let mut draft = combat.host.fork();
     if !draft.claim_attack_slot(world_now, player.0) {
-        bail!("attack on cooldown");
+        let since = combat.host.since_player_attack(world_now, player.0);
+        bail!(Refusal {
+            actual: since.unwrap_or(0) as i64,
+            limit: (PLAYER_ATTACK_COOLDOWN_MS - ATTACK_JITTER_MS) as i64,
+            ..Refusal::of(RefuseRule::Cooldown)
+        });
     }
     draft.player_struck(world_now, player.0);
     let (strike, pushed) = draft.melee_strike_boosted(
@@ -175,7 +197,7 @@ pub(in crate::authority) fn run(
     let mut spill = Vec::new();
     let loot = match strike {
         Strike::Void => bail!("attack had no effect"),
-        Strike::Immune => bail!("target is invulnerable"),
+        Strike::Immune => bail!(about(RefuseRule::Invulnerable, actor_id)),
         Strike::Hit => None,
         Strike::Killed {
             loot,

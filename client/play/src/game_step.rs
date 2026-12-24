@@ -247,7 +247,7 @@ impl VoxelGame {
         self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
-        self.in_hand = self.holding_key(survival.as_deref(), held);
+        self.sync_look(survival.as_deref(), held);
         let space_mining = self.dim.spaces.take_block_cue();
         let fx_events = self.collect_fx_events(crate::fx_events::FxInputs {
             mining: out.mining,

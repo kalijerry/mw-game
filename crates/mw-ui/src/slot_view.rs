@@ -1,10 +1,71 @@
 //! 格子面板的绘制：格子、拖动高亮、指针上的物品与富文本分层悬停提示卡。
 
+use mw_items::expand::STRAP_SLOTS;
 use mw_items::{Cursor, ItemRegistry, ItemStack};
 
-use crate::draw::{Color, DrawList, Rect};
+use crate::draw::{Color, DrawList, Rect, UiRole};
 use crate::slots::{Region, SlotPanel, Target};
 use crate::widgets;
+
+const ARMOR_KEYS: [&str; 4] = [
+    "ui.inv.armor.head",
+    "ui.inv.armor.chest",
+    "ui.inv.armor.legs",
+    "ui.inv.armor.boots",
+];
+
+const TRINKET_KEYS: [&str; 6] = [
+    "ui.inv.trinket.head",
+    "ui.inv.trinket.necklace",
+    "ui.inv.trinket.ring",
+    "ui.inv.trinket.ring",
+    "ui.inv.trinket.belt",
+    "ui.inv.trinket.charm",
+];
+
+fn slot_region_name(t: Target) -> String {
+    match t.region {
+        Region::Armor => ARMOR_KEYS
+            .get(t.index)
+            .map(|k| crate::i18n::tr(k))
+            .unwrap_or_else(|| crate::i18n::tr("ui.inv.armor")),
+        Region::Trinket => TRINKET_KEYS
+            .get(t.index)
+            .map(|k| crate::i18n::tr(k))
+            .unwrap_or_else(|| crate::i18n::tr("ui.inv.trinkets")),
+        Region::Back => crate::i18n::tr("ui.inv.back"),
+        Region::Off => crate::i18n::tr("ui.inv.offhand"),
+        Region::Upgrade if t.index < STRAP_SLOTS => crate::i18n::tr("ui.inv.strap_slot"),
+        Region::Upgrade => crate::i18n::tr("ui.inv.core_slot"),
+        Region::Result => crate::i18n::tr("ui.inv.slot.result"),
+        Region::Grid => {
+            crate::i18n::tr_args("ui.inv.slot.grid", &[("n", &(t.index + 1).to_string())])
+        }
+        Region::Player if t.index < 9 => {
+            crate::i18n::tr_args("ui.inv.slot.hotbar", &[("n", &(t.index + 1).to_string())])
+        }
+        Region::Player => {
+            crate::i18n::tr_args("ui.inv.slot.bag", &[("n", &(t.index - 8).to_string())])
+        }
+        Region::Pack => {
+            crate::i18n::tr_args("ui.inv.slot.pack", &[("n", &(t.index + 1).to_string())])
+        }
+        Region::Machine => {
+            crate::i18n::tr_args("ui.inv.slot.machine", &[("n", &(t.index + 1).to_string())])
+        }
+    }
+}
+
+fn slot_hint_label(reg: &ItemRegistry, t: Target, stack: Option<ItemStack>) -> String {
+    let slot = slot_region_name(t);
+    match stack {
+        Some(s) => {
+            let item = crate::i18n::item_def_name(reg.get(s.item));
+            crate::i18n::tr_args("ui.inv.slot.filled", &[("slot", &slot), ("item", &item)])
+        }
+        None => crate::i18n::tr_args("ui.inv.slot.empty", &[("slot", &slot)]),
+    }
+}
 
 /// `stack_at` 返回某格当前内容；`marked` 为需要高亮的格（例如手持格）。
 pub fn draw_slots(
@@ -17,7 +78,9 @@ pub fn draw_slots(
     let hover = panel.hit();
     for &(rect, t) in &panel.slots {
         let mark = marked(t) || panel.dragging().contains(&t);
-        widgets::slot(out, reg, rect, stack_at(t), hover == Some(t), mark);
+        let stack = stack_at(t);
+        widgets::slot(out, reg, rect, stack, hover == Some(t), mark);
+        crate::draw::label_last_hint(out, UiRole::Slot, || slot_hint_label(reg, t, stack));
     }
 }
 

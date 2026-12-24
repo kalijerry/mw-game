@@ -54,6 +54,7 @@ impl Worker {
             }
             WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::Hold(held) => self.held = held,
+            WorkerMsg::SyncWildlife(reply) => self.request_wildlife_sync(reply),
             WorkerMsg::SendCmd(prediction, cmd) => self.queue_cmd(prediction, cmd.into_authority()),
             WorkerMsg::SendChat { serial, .. } | WorkerMsg::SendServerCmd { serial, .. }
                 if serial < self.min_server_serial =>
