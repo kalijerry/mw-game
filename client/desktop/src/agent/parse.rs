@@ -2,6 +2,12 @@
 
 use mw_world::{coord, delta, Coord};
 use serde_json::Value;
+mod parse_find_ops;
+pub use parse_find_ops::parse_command;
+pub use parse_find_ops::parse_events;
+pub use parse_find_ops::parse_find;
+pub use parse_find_ops::parse_interact;
+pub use parse_find_ops::parse_window_click;
 
 /// `blocks` 单次查询最大体积。
 pub const MAX_BLOCKS_VOLUME: i64 = 4096;
@@ -199,85 +205,5 @@ pub fn parse_blocks(req: &Value) -> Result<BlocksReq, String> {
     Ok(BlocksReq { min, max })
 }
 
-/// 解析 `agent.find`。
-pub fn parse_find(req: &Value) -> Result<FindReq, String> {
-    let block = req
-        .get("block")
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .ok_or("参数 block 必须是非空字符串")?
-        .to_string();
-    let radius = req.get("radius").and_then(Value::as_i64).unwrap_or(32);
-    if !(1..=i64::from(MAX_FIND_RADIUS)).contains(&radius) {
-        return Err(format!("参数 radius 必须在 1..={MAX_FIND_RADIUS} 之间"));
-    }
-    Ok(FindReq {
-        block,
-        radius: radius as i32,
-    })
-}
-
-/// 解析 `agent.command`。
-pub fn parse_command(req: &Value) -> Result<String, String> {
-    req.get("text")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_string)
-        .ok_or_else(|| "参数 text 必须是非空字符串".into())
-}
-
-/// 解析 `agent.interact`。
-pub fn parse_interact(req: &Value) -> Result<[Coord; 3], String> {
-    let pos = req.get("pos").ok_or("参数 pos 缺失")?;
-    as_cell(pos, "pos")
-}
-
-/// 解析 `agent.window_click`。
-pub fn parse_window_click(req: &Value) -> Result<WindowClickReq, String> {
-    let slot = req
-        .get("slot")
-        .and_then(Value::as_u64)
-        .map(|n| u16::try_from(n).map_err(|_| "参数 slot 超出范围".to_string()))
-        .transpose()?;
-    let button = req.get("button").and_then(Value::as_u64).unwrap_or(0) as u8;
-    let shift = req.get("shift").and_then(Value::as_bool).unwrap_or(false);
-    Ok(WindowClickReq {
-        slot,
-        button,
-        shift,
-    })
-}
-
-/// 解析 `agent.events`。
-pub fn parse_events(req: &Value) -> u64 {
-    req.get("since").and_then(Value::as_u64).unwrap_or(0)
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn validates_blocks_and_find_limits() {
-        assert!(parse_blocks(&json!({"min":[0,0,0],"max":[15,15,15]})).is_ok());
-        assert!(parse_blocks(&json!({"min":[0,0,0],"max":[20,20,20]})).is_err());
-        assert!(parse_blocks(&json!({"min":[5,0,0],"max":[1,0,0]})).is_err());
-        assert!(parse_blocks(&json!({"center":[0,10,0],"radius":2})).is_ok());
-        assert!(parse_find(&json!({"block":"base:stone","radius":32})).is_ok());
-        assert!(parse_find(&json!({"block":"base:stone","radius":65})).is_err());
-        assert!(parse_find(&json!({"block":""})).is_err());
-    }
-
-    #[test]
-    fn validates_look_and_act_commands() {
-        assert!(parse_look(&json!({"yaw":0.0,"pitch":-0.1})).is_ok());
-        assert!(parse_look(&json!({"at":[1,2,3]})).is_ok());
-        assert!(parse_look(&json!({})).is_err());
-        let act = parse_act(&json!({"forward":true,"pick":true,"slot":3,"seconds":0.5})).unwrap();
-        assert!(act.forward && act.pick && act.slot == Some(3));
-        assert!(parse_act(&json!({"slot":9})).is_err());
-        assert!(parse_act(&json!({"seconds":-1})).is_err());
-    }
-}
+mod tests;

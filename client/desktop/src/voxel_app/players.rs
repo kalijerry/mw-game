@@ -11,6 +11,7 @@ use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
 };
+mod visible;
 
 mod report;
 
@@ -140,62 +141,6 @@ impl Peers {
             self.visible.insert(p.id, t);
         }
     }
-
-    /// 看得见的其他玩家：身体怎么画，和头顶姓名挂在哪。
-    pub(super) fn visible(
-        &mut self,
-        game: &VoxelGame,
-        eye: DVec3,
-    ) -> (Vec<Person>, Vec<Avatar<'_>>) {
-        self.visible
-            .iter_mut()
-            .filter_map(|(&id, t)| {
-                if t.received.elapsed() >= LEASE {
-                    return None;
-                }
-                let alpha = (t.received.elapsed().as_secs_f32() / 0.08).min(1.);
-                let step = Step::between(game, &t.previous, &t.current);
-                let (feet, ground) = step.at(game, alpha);
-                let yaw = step.yaw[1] - step.yaw[0];
-                let yaw = step.yaw[0] + yaw.sin().atan2(yaw.cos()) * alpha;
-                let now = Instant::now();
-                let dt = now.duration_since(std::mem::replace(&mut t.drawn, now));
-                let (turn, yaw) = t.footing.follow(ground, yaw, dt.as_secs_f32());
-                let head = feet + (turn * Vec3::Y * 1.6).as_dvec3();
-                let delta = (head - eye).as_vec3();
-                let distance = delta.length();
-                let cell = mw_player::cell_at(feet);
-                if distance < 0.5
-                    || distance > game.view_distance() as f32 * 16.
-                    || (step.deck.is_none()
-                        && game.block(BlockPos::new(cell.x, cell.y, cell.z)).is_none())
-                {
-                    return None;
-                }
-                let show = distance <= 40.
-                    && mw_player::raycast(&Occlusion(game), eye, delta, distance).is_none();
-                // 协议只带位置和朝向：游泳按身处的方块推断，跳和落由竖直移动推断。
-                let wet = step.deck.is_none() && in_water(game, feet + DVec3::Y * 0.6);
-                let person = Person {
-                    turn,
-                    pace: Some(t.pace),
-                    held: self.held.get(&id).map(|key| game.held_shape_of(key)),
-                    armor: self.armor.get(&id).map_or([None; 4], |slots| {
-                        std::array::from_fn(|i| {
-                            slots[i].as_deref().and_then(|key| game.armor_tile_of(key))
-                        })
-                    }),
-                    pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
-                    swimming: wet,
-                    seated: game.seated_at(step.deck, feet),
-                    acting: t.current.swinging,
-                    ..Person::standing(id, feet, yaw)
-                };
-                let label = show.then_some(t.name.as_str());
-                Some((person, Avatar { feet, turn, label }))
-            })
-            .unzip()
-    }
 }
 
 /// 一名玩家两次快照之间怎么走。站在同一个会动的结构上时用格子坐标，跟着画面里的环或车走，
@@ -208,74 +153,7 @@ struct Step {
     pitch: [f32; 2],
 }
 
-impl Step {
-    fn between(game: &VoxelGame, a: &PlayerPose, b: &PlayerPose) -> Self {
-        let world = Self {
-            deck: None,
-            from: a.feet.into(),
-            to: b.feet.into(),
-            yaw: [a.yaw, b.yaw],
-            pitch: [a.pitch, b.pitch],
-        };
-        let shown = |b: &Aboard| game.deck_point(b.space, b.feet).is_some();
-        let Some(on) = b.aboard.filter(shown) else {
-            return world;
-        };
-        let was = a.aboard.filter(|a| a.space == on.space).unwrap_or(on);
-        let (from, to) = (Vec3::from(was.feet), Vec3::from(on.feet));
-        let step = Self {
-            deck: Some(on.space),
-            from: from.into(),
-            to: to.into(),
-            ..world
-        };
-        // 环上和车上的人都随脚下的地面歪，朝向用格子里的。
-        match game.deck_tilt(on.space, on.feet) {
-            Some(_) => Self {
-                to: game.deck_near(on.space, from, to).into(),
-                yaw: [was.yaw, on.yaw],
-                pitch: [was.pitch, on.pitch],
-                ..step
-            },
-            None => step,
-        }
-    }
-
-    /// 走到 `alpha` 时在主世界的位置，以及脚下的歪斜。
-    fn at(&self, game: &VoxelGame, alpha: f32) -> (DVec3, Quat) {
-        let at = self.from.lerp(self.to, f64::from(alpha));
-        let on = |key| {
-            // 结构里的格子坐标不大，单精度够用。
-            let cell = at.as_vec3().to_array();
-            Some((game.deck_point(key, cell)?, game.deck_tilt(key, cell)))
-        };
-        let (feet, turn) = self.deck.and_then(on).unwrap_or((at, None));
-        (feet, turn.unwrap_or(Quat::IDENTITY))
-    }
-}
-
-fn in_water(game: &VoxelGame, at: DVec3) -> bool {
-    let c = mw_player::cell_at(at);
-    let block = game.block(BlockPos::new(c.x, c.y, c.z));
-    block
-        .and_then(|id| game.registry().def(id))
-        .is_some_and(|d| d.name.starts_with("base:water"))
-}
-
 struct Occlusion<'a>(&'a VoxelGame);
-impl VoxelView for Occlusion<'_> {
-    fn medium(&self, cell: CellVec) -> Medium {
-        if self
-            .0
-            .block(BlockPos::new(cell.x, cell.y, cell.z))
-            .is_some_and(|id| !self.0.registry().is_opaque(id))
-        {
-            Medium::Air
-        } else {
-            Medium::Solid
-        }
-    }
-}
 
 #[cfg(all(test, feature = "factory"))]
 mod deck_live;

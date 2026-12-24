@@ -11,6 +11,7 @@ use winit::{
     event::{ElementState, KeyEvent, MouseButton},
     keyboard::{KeyCode as Key, PhysicalKey},
 };
+mod press_key;
 
 /// 输入法组字时归输入法处理的编辑键。
 fn is_edit_key(k: Key) -> bool {
@@ -161,139 +162,6 @@ impl Play {
                     }
                 }
                 None => {}
-            }
-        }
-    }
-
-    /// 一个已翻成功能原键的按下或松开。
-    pub(super) fn press_key(
-        &mut self,
-        k: winit::keyboard::KeyCode,
-        text: Option<&str>,
-        repeat: bool,
-        down: bool,
-    ) {
-        if !down {
-            if k == winit::keyboard::KeyCode::KeyV {
-                self.vui.ui.release_wheel();
-            }
-            self.keys.remove(&k);
-            self.overlay.key_up(k);
-            return;
-        }
-        if self.respawn_key(k, repeat) {
-            return;
-        }
-        let in_play = self.locked && !self.vui.ui.open();
-        let chat_was_open = self.overlay.chat.is_open();
-        let press = self
-            .overlay
-            .key_with_shift(k, text, repeat, in_play, self.input.shift());
-        if !chat_was_open && self.overlay.chat.is_open() {
-            self.load_chat_names();
-        }
-        match press {
-            Press::Used(Some(sent)) => {
-                if self.net.is_some() {
-                    self.submit_remote(sent);
-                } else {
-                    self.overlay.submit(sent, &mut self.game, &mut self.vui.ui);
-                }
-            }
-            Press::Used(None) => {
-                self.forward_remote_claims();
-                self.serve_info_settings();
-            }
-            Press::Pass if !repeat => self.key_down(k),
-            Press::Pass => {}
-        }
-    }
-
-    /// 按过信息栏设置键：打开设置的“界面”页，放开鼠标。
-    fn serve_info_settings(&mut self) {
-        if std::mem::take(&mut self.overlay.info.wants_settings) {
-            self.vui.ui.ui.open_interface_settings();
-            self.sync_cursor();
-        }
-    }
-
-    /// Q 丢出手里一件，Ctrl+Q 丢出整组。界面打开或鼠标没抓住时不丢。
-    pub(super) fn throw_key(&mut self) {
-        if !self.locked || self.vui.ui.open() {
-            return;
-        }
-        let whole = self.input.ctrl();
-        let game = &mut self.game;
-        if self.net.is_some() {
-            self.vui.ui.with_survival(|s| game.throw_held(s, whole));
-        } else {
-            self.vui
-                .ui
-                .with_survival(|s| game.queue_throw_held(s, whole));
-        }
-    }
-
-    pub(crate) fn cursor_moved(&mut self, pos: PhysicalPosition<f64>) {
-        let k = self.window.scale_factor() as f32;
-        let now = (pos.x as f32 / k, pos.y as f32 / k);
-        let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
-        self.cursor = now;
-        self.map_pointer(now, dx, dy);
-    }
-
-    /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
-    pub(super) fn sync_overlay(&mut self) {
-        self.refresh_docks();
-        self.sync_cursor();
-        if let Some(text) = self.overlay.clipboard.take() {
-            self.gui.egui_ctx().copy_text(text);
-        }
-        // F1 同时隐藏物品栏、准星和手持名等界面元素。
-        self.vui.ui.hud = self.overlay.shown && !self.command.active();
-        self.vui.ui.ui.dead = self.overlay.death_cause.is_some();
-        let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
-        let ime = self.overlay.chat.is_open() || typing;
-        if ime != self.ime {
-            self.ime = ime;
-            self.window.set_ime_allowed(ime);
-        }
-        self.update_scene_hint();
-    }
-
-    pub(super) fn key_down(&mut self, key: Key) {
-        const DIGITS: [Key; 9] = [
-            Key::Digit1,
-            Key::Digit2,
-            Key::Digit3,
-            Key::Digit4,
-            Key::Digit5,
-            Key::Digit6,
-            Key::Digit7,
-            Key::Digit8,
-            Key::Digit9,
-        ];
-        match key {
-            Key::Escape => {} // Esc 交给界面：打开暂停菜单或关闭当前界面。
-            Key::ControlLeft => {
-                self.sprint_tap = true;
-                self.keys.insert(key);
-            }
-            Key::KeyQ => self.throw_key(),
-            Key::KeyR => self.open_interact(),
-            Key::KeyV => self.open_wheel(),
-            Key::KeyP => self.open_palette(),
-            Key::KeyB | Key::KeyG | Key::KeyH | Key::KeyJ => self.build_key(key),
-            Key::F2 => self.shot = true,
-            Key::F13 => self.game.toggle_crawl(),
-            Key::F9 => self.open_debugger(),
-            Key::F7 => self.toggle_look_panel(),
-            // 在搜索框里打字时 C 只是一个字母。
-            Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),
-            k => {
-                self.keys.insert(k);
-                if !self.vui.ui.open() {
-                    self.slot = DIGITS.iter().position(|d| *d == k).or(self.slot);
-                }
             }
         }
     }

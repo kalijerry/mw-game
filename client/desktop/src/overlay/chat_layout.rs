@@ -14,6 +14,14 @@ pub(super) const CHAT_SIDE_MARGIN: f32 = 12.;
 pub(super) const CHAT_TOP_MARGIN: f32 = 12.;
 /// 聊天区底边距窗口底部的距离（逻辑像素），留出快捷栏。
 pub(super) const CHAT_BOTTOM_OFFSET: f32 = 92.;
+/// 聊天底边与指挥台工程队卡顶边之间的间隙（逻辑像素）。
+pub(super) const CREW_CARD_GAP: f32 = 8.;
+
+/// 聊天消息的底边：默认在窗口底边往上 `CHAT_BOTTOM_OFFSET`；指挥台卡片打开时不低于卡片顶边减间隙。
+pub(super) fn chat_bottom(screen_bottom: f32, card_top: Option<f32>) -> f32 {
+    let base = screen_bottom - CHAT_BOTTOM_OFFSET;
+    card_top.map_or(base, |top| base.min(top - CREW_CARD_GAP))
+}
 /// 输入框自动换行后的最大可见视觉行数。
 pub(super) const CHAT_MAX_INPUT_LINES: usize = 4;
 /// 聊天框打开时最多显示的视觉行数（按整条消息计，不越过屏幕顶部）。

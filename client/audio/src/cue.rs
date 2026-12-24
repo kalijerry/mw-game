@@ -1,4 +1,5 @@
 //! 会发声的事件与材质类别。
+mod key;
 
 /// 方块的材质类别，决定脚步、挖掘、放置的音色。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -193,74 +194,6 @@ pub enum Sound {
     BlastFar,
 }
 
-impl Sound {
-    /// 资源包里的音效名，如 `step.stone`。
-    pub fn key(self) -> String {
-        match self {
-            Self::Step(s) => format!("step.{}", s.key()),
-            Self::Dig(s) => format!("dig.{}", s.key()),
-            Self::Break(s) => format!("break.{}", s.key()),
-            Self::Place(s) => format!("place.{}", s.key()),
-            Self::Land => "land".into(),
-            Self::Splash => "splash".into(),
-            Self::SplashOut => "splash_out".into(),
-            Self::Swim => "swim".into(),
-            Self::Hurt => "hurt".into(),
-            Self::Drown => "drown".into(),
-            Self::Death => "death".into(),
-            Self::Eat => "eat".into(),
-            Self::Click => "click".into(),
-            Self::ClickBack => "click.back".into(),
-            Self::ClickTab => "click.tab".into(),
-            Self::ClickToggle => "click.toggle".into(),
-            Self::ClickDenied => "click.denied".into(),
-            Self::ClickTick => "click.tick".into(),
-            Self::Rain => "rain".into(),
-            Self::Thunder => "thunder".into(),
-            Self::Horn => "horn".into(),
-            Self::Bell => "bell".into(),
-            Self::Turbine => "turbine".into(),
-            Self::Blast => "blast.near".into(),
-            Self::BlastFar => "blast.far".into(),
-        }
-    }
-
-    /// 规范化的命名空间音效 ID，如 `base:step.stone`。
-    pub fn id(self) -> String {
-        format!("base:{}", self.key())
-    }
-
-    /// 混音分类，分别有自己的音量。
-    pub fn category(self) -> crate::Category {
-        match self {
-            Self::Step(_) | Self::Land | Self::Splash | Self::SplashOut | Self::Swim => {
-                crate::Category::Movement
-            }
-            Self::Dig(_)
-            | Self::Break(_)
-            | Self::Place(_)
-            | Self::Horn
-            | Self::Bell
-            | Self::Turbine
-            | Self::Blast
-            | Self::BlastFar => crate::Category::Blocks,
-            Self::Hurt | Self::Drown | Self::Death | Self::Eat => crate::Category::Player,
-            Self::Click
-            | Self::ClickBack
-            | Self::ClickTab
-            | Self::ClickToggle
-            | Self::ClickDenied
-            | Self::ClickTick => crate::Category::Ui,
-            Self::Rain | Self::Thunder => crate::Category::Ambient,
-        }
-    }
-
-    /// 对应的六通道混音分类。
-    pub fn channel(self) -> crate::Channel {
-        self.category().channel()
-    }
-}
-
 /// 一次发声请求：什么声音、在哪、多大声、音高。位置为 `None` 是不分方位的（界面、自己的受伤）。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cue {
@@ -268,30 +201,4 @@ pub struct Cue {
     pub at: Option<[f64; 3]>,
     pub volume: f32,
     pub pitch: f32,
-}
-
-impl Cue {
-    pub fn new(sound: Sound) -> Self {
-        Self {
-            sound,
-            at: None,
-            volume: 1.0,
-            pitch: 1.0,
-        }
-    }
-
-    pub fn at(mut self, at: [f64; 3]) -> Self {
-        self.at = Some(at);
-        self
-    }
-
-    pub fn volume(mut self, v: f32) -> Self {
-        self.volume = v;
-        self
-    }
-
-    pub fn pitch(mut self, p: f32) -> Self {
-        self.pitch = p;
-        self
-    }
 }
