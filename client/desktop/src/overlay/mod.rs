@@ -59,6 +59,7 @@ mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;
+pub(crate) use map_limits::MapLimits;
 mod map_menu;
 mod map_menu_draw;
 mod map_menu_widgets;

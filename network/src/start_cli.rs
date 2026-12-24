@@ -23,6 +23,10 @@ backup_minutes = 30
 # 把世界种子发给进服的玩家，他们才看得到远处地形和俯视地图。off 表示不发。
 # 开着时，改过客户端的人能推算矿和遗迹的位置，公开服建议改成 off
 share_seed = on
+# 关掉玩家的地图功能，可填 minimap、radar、waypoints、caves，多个用逗号隔开
+map_off =
+# 快捷栏或装备栏里带着这件物品才显示小地图（填物品标准名，如 base:stone），留空不要求
+map_item =
 ";
 
 #[derive(Debug, Default, PartialEq)]
@@ -33,6 +37,8 @@ struct Settings {
     backup_minutes: Option<u32>,
     portmap: Option<String>,
     share_seed: Option<String>,
+    map_off: Option<String>,
+    map_item: Option<String>,
 }
 
 fn parse(text: &str) -> Result<Settings> {
@@ -69,7 +75,9 @@ fn parse(text: &str) -> Result<Settings> {
                 settings.share_seed = Some(value.into());
             }
             "share_seed" => bail!("{SETTINGS} 第 {} 行只能填 on 或 off", number + 1),
-            "listen" | "invite" => {}
+            "map_off" if !value.is_empty() => settings.map_off = Some(value.into()),
+            "map_item" if !value.is_empty() => settings.map_item = Some(value.into()),
+            "listen" | "invite" | "map_off" | "map_item" => {}
             other => bail!("{SETTINGS} 第 {} 行的“{other}”不认识", number + 1),
         }
     }
@@ -111,6 +119,12 @@ fn prepare(dir: &Path) -> Result<Vec<String>> {
     }
     if let Some(share) = settings.share_seed {
         args.extend(["--share-seed".into(), share]);
+    }
+    if let Some(off) = settings.map_off {
+        args.extend(["--map-off".into(), off]);
+    }
+    if let Some(item) = settings.map_item {
+        args.extend(["--map-item".into(), item]);
     }
     for admin in settings.admins {
         args.extend(["--admin".into(), admin]);

@@ -9,7 +9,6 @@ mod trail;
 mod worker;
 
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
-pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
     LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
@@ -20,6 +19,7 @@ pub use mw_network::authority::{
     LOOK_NONE,
 };
 pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
+pub use mw_network::authority::{MapRules, WildlifeView};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
