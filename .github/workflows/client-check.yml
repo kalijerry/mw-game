@@ -53,23 +53,28 @@ jobs:
           key: deps-v4-${{ runner.os }}-${{ runner.arch }}-desktop-${{ hashFiles('client/Cargo.lock', 'tools/ci/*.sh', 'client/rust-toolchain.toml') }}
           restore-keys: deps-v4-${{ runner.os }}-${{ runner.arch }}-desktop-
       - name: clippy
+        if: ${{ !cancelled() }}
         working-directory: client
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # 桌面测试都不开窗口、不用显卡，全部在这里跑：窗口接线、物品图标、点选框、贴图层数余量等。
       # 以前只挑几组跑，漏掉的测试在主干上失败也没人发现。
       - name: 桌面测试（全功能 mw-desktop）
+        if: ${{ !cancelled() }}
         working-directory: client
-        run: cargo test -p mw-desktop --locked
+        run: cargo test -p mw-desktop --locked --no-fail-fast
       # 和桌面共用音频、字体和图形依赖，玩法任务无需再安装桌面开发包。
       - name: 图形（含全部着色器校验）、音频输出和界面绘制测试
+        if: ${{ !cancelled() }}
         working-directory: client
         run: >-
-          cargo test --locked -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-radiance -p mw-blastfx
+          cargo test --locked --no-fail-fast -p mw-graphics -p mw-horizon -p mw-lab-occlusion -p mw-radiance -p mw-blastfx
           -p mw-audio-out -p mw-uipaint
       - name: clippy（纯底座 mw-desktop）
+        if: ${{ !cancelled() }}
         working-directory: client
         run: cargo clippy -p mw-desktop --no-default-features --all-targets --locked -- -D warnings
       - name: 构建与冒烟（纯底座 mw-desktop）
+        if: ${{ !cancelled() }}
         working-directory: client
         run: |
           cargo build -p mw-desktop --no-default-features --locked
