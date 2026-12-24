@@ -10,23 +10,31 @@ pub mod armor_overlay;
 mod backend;
 #[cfg(target_os = "macos")]
 mod device;
+mod diag;
 #[cfg(target_os = "macos")]
 mod hud;
+mod mesh_convert;
 #[cfg(target_os = "macos")]
 mod metalfx;
+mod origin;
 #[cfg(target_os = "macos")]
 mod scene;
 #[cfg(target_os = "macos")]
 mod shader;
+mod shot_queue;
 #[cfg(not(target_os = "macos"))]
 mod stub;
 #[cfg(target_os = "macos")]
 mod surface;
 #[cfg(target_os = "macos")]
 mod targets;
+mod tiles;
 mod types;
 #[cfg(target_os = "macos")]
 mod voxel;
+mod world_api;
+#[cfg(target_os = "macos")]
+mod world_voxel;
 
 use std::path::Path;
 
@@ -38,7 +46,15 @@ use self::backend::Backend;
 #[cfg(not(target_os = "macos"))]
 use self::stub::Backend;
 
-pub use self::types::{CompiledMsl, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
+pub use self::diag::{GpuInfoSnapshot, APPLE_VENDOR_ID};
+pub use self::mesh_convert::{
+    ao_to_shade, convert_raw_part, convert_raw_vertex, convert_scene_part, convert_scene_vertex,
+    decode_normal, RawWorldVertex, WorldVoxelVertex,
+};
+pub use self::origin::{Coord, RenderOrigin, CHUNK_EDGE, ORIGIN_KEEP, ORIGIN_UNIT};
+pub use self::shot_queue::ShotOutcome;
+pub use self::tiles::{build_mip_chain, downsample_2x2, TileSet};
+pub use self::types::{CompiledMsl, FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 
 /// 将 WGSL 源码通过 `naga` 编译为 MSL 源码（非 macOS 平台返回不支持错误）。
 pub fn compile_wgsl_to_msl(source: &str) -> Result<CompiledMsl, String> {
@@ -135,7 +151,7 @@ impl Renderer {
         self.inner.set_time_of_day(t);
     }
 
-    /// 上传或替换体素区块网格；若修订号不高于已存版本则忽略（遵守决策 0003 原则 3）。
+    /// 兼容旧版 `[i32; 3]` 签名（供尚未迁移的 `client/desktop` 预览路径使用，待 #4302 移除）。
     pub fn upload_chunk(
         &mut self,
         key: [i32; 3],
@@ -143,12 +159,22 @@ impl Renderer {
         vertices: &[VoxelVertex],
         indices: &[u32],
     ) -> bool {
-        self.inner.upload_chunk(key, revision, vertices, indices)
+        let wide = [
+            Coord::from(key[0]),
+            Coord::from(key[1]),
+            Coord::from(key[2]),
+        ];
+        self.upload_chunk_coord(wide, revision, vertices, indices)
     }
 
-    /// 移除指定坐标的体素区块网格并释放其原生 `MTLBuffer`。
+    /// 兼容旧版 `[i32; 3]` 签名（待 #4302 迁移后改用 [`Self::remove_chunk_coord`]）。
     pub fn remove_chunk(&mut self, key: [i32; 3]) -> bool {
-        self.inner.remove_chunk(key)
+        let wide = [
+            Coord::from(key[0]),
+            Coord::from(key[1]),
+            Coord::from(key[2]),
+        ];
+        self.remove_chunk_coord(wide)
     }
 
     /// 设置当前帧待绘制的载具装甲受损叠加层；传 `None` 或空列表时清空并跳过绘制。
@@ -177,7 +203,7 @@ impl Renderer {
         self.inner.report()
     }
 
-    /// 阻塞等待先前已提交的 GPU 命令全部执行完毕。
+    /// 阻塞等待先前已提交的 GPU 命令及在途异步截图全部执行完毕。
     pub fn wait_idle(&self) {
         self.inner.wait_idle();
     }
@@ -202,7 +228,7 @@ impl Renderer {
         self.inner.frame_interpolation()
     }
 
-    /// 返回当前常驻显存的体素区块数量。
+    /// 返回当前常驻显存的旧版体素区块数量。
     pub fn chunk_count(&self) -> usize {
         self.inner.chunk_count()
     }

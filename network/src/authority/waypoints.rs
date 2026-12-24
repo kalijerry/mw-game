@@ -4,22 +4,22 @@
 //! - 命令：`/waypoint` 由服务端裁决，位置取服务端权威位置，维度取玩家当前维度，不信客户端报的坐标。
 //! - 死亡：玩家死亡时服务端自己记一个死亡点（每维度保留最近几个，见路标域）。
 //! - 队伍：`/waypoint shared` 列队友开了队伍可见的路标。服务端目前没有装队伍域，
-//!   [`mates_of`] 只返回玩家自己，装了领地域以后改这一处。
+//!   见 `ops.rs` 的 `mates_of`，装了领地域以后改那一处。
 //! - 与单机不同：命令不写交接日志，改动在下一次存档批次落盘；崩溃会丢上一批次之后的路标改动。
 
-use super::srv_cmd::{ServerCommandOutcome, ServerCommandReceipt};
-use super::state::AuthorityState;
+mod ops;
+
+pub(super) use ops::run;
+#[cfg(test)]
+use ops::{fit, MESSAGE_MAX};
+
 use crate::web::Mark;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, Result};
 use mw_coord::Coord;
 use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
 use mw_runtime::StateStore;
-use mw_session::PlayerId;
 use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
-
-/// 回执消息的字节上限（回执编码上限是 512）。
-const MESSAGE_MAX: usize = 480;
 
 /// 路标宿主与它独占的状态。
 pub(in crate::authority) struct WaypointsServer {
@@ -40,26 +40,6 @@ pub(in crate::authority) fn open(store: &mut dyn StateStore) -> Result<Option<Wa
         rev: 0,
         keep_death_history: BTreeMap::new(),
     }))
-}
-
-/// 玩家的队友（含自己），升序。暂时没有队伍域，只有自己。
-fn mates_of(player: u64) -> Vec<u64> {
-    vec![player]
-}
-
-fn fit(lines: Vec<String>) -> String {
-    let mut out = String::new();
-    for (i, line) in lines.iter().enumerate() {
-        if out.len() + line.len() + 2 > MESSAGE_MAX {
-            out.push_str(&format!("\n... +{}", lines.len() - i));
-            break;
-        }
-        if i > 0 {
-            out.push('\n');
-        }
-        out.push_str(line);
-    }
-    out
 }
 
 impl WaypointsServer {
@@ -110,7 +90,7 @@ impl WaypointsServer {
         dim: &str,
         at: [F; 3],
     ) {
-        let Some([x, y, z]) = floor_pos(at.map(Into::into)) else {
+        let Some([x, y, z]) = ops::floor_pos(at.map(Into::into)) else {
             return;
         };
         let keep = self
@@ -169,126 +149,6 @@ impl WaypointsServer {
             self.rev += 1;
         }
     }
-
-    /// 执行一条 `/waypoint` 子命令，返回回执消息与是否改了状态。
-    fn run(
-        &mut self,
-        (player, dim, at): (u64, &str, Option<[f64; 3]>),
-        line: &str,
-    ) -> Result<(String, bool)> {
-        let mut args: Vec<&str> = line.split_ascii_whitespace().collect();
-        let (target_dim, dim_prefixed) = match args.first().and_then(|s| s.strip_prefix('@')) {
-            Some(raw) => {
-                let parsed = resolve_dim(raw)?;
-                args.remove(0);
-                (parsed, true)
-            }
-            None => (dim.to_owned(), false),
-        };
-        let pass = |s: &mut Self, text: String| -> Result<(String, bool)> {
-            s.state.apply(player, &text).map_err(|e| anyhow!(e))?;
-            Ok(("ok".to_owned(), true))
-        };
-        match args.as_slice() {
-            ["add", name @ ..] => {
-                anyhow::ensure!(!dim_prefixed, "add cannot target another dimension");
-                let raw = at.context("position unknown")?;
-                let [x, y, z] = floor_pos(raw).context("waypoint coordinates out of range")?;
-                let out = self
-                    .state
-                    .apply(
-                        player,
-                        &format!("@{dim} add {x} {y} {z} {}", name.join(" ")),
-                    )
-                    .map_err(|e| anyhow!(e))?;
-                let id = u32::from_le_bytes(out.try_into().map_err(|_| anyhow!("bad id"))?);
-                Ok((format!("waypoint #{id} at {x} {y} {z}"), true))
-            }
-            // 地图上点出来的路标：位置由客户端给，只影响发令人自己的标记。
-            ["at", rest @ ..] => pass(self, format!("@{target_dim} add {}", rest.join(" "))),
-            ["remove", name @ ..] => pass(
-                self,
-                format!("@{target_dim} remove_name {}", name.join(" ")),
-            ),
-            ["list"] => {
-                let rows = self.state.entries(player, &target_dim);
-                let lines = rows
-                    .iter()
-                    .map(|e| row(e.wp.id, e.wp, e.meta.enabled))
-                    .collect();
-                Ok((fit(lines), false))
-            }
-            ["shared"] => {
-                let rows = self.state.team_entries(&mates_of(player), &target_dim);
-                let lines = rows
-                    .iter()
-                    .map(|(p, e)| format!("player {p} {}", row(e.wp.id, e.wp, e.meta.enabled)))
-                    .collect();
-                Ok((fit(lines), false))
-            }
-            ["death_history", on] => {
-                anyhow::ensure!(!dim_prefixed, "death_history is per player");
-                let keep = match *on {
-                    "0" => false,
-                    "1" => true,
-                    _ => anyhow::bail!("death_history expects 0 or 1"),
-                };
-                self.keep_death_history.insert(player, keep);
-                Ok(("ok".to_owned(), false))
-            }
-            [op, rest @ ..] => pass(self, format!("@{target_dim} {op} {}", rest.join(" "))),
-            [] => Err(anyhow!("empty waypoint command")),
-        }
-    }
-}
-
-/// 将标准维度标识（`ns:name`）或磁盘名（`ns-name`）规范为标准维度标识。
-fn resolve_dim(raw: &str) -> Result<String> {
-    let text = if raw.contains(':') {
-        raw.to_owned()
-    } else {
-        raw.replacen('-', ":", 1)
-    };
-    DimensionId::parse(&text)
-        .map(|id| id.as_str().to_owned())
-        .map_err(|e| anyhow!(e))
-}
-
-fn floor_pos(at: [f64; 3]) -> Option<[Coord; 3]> {
-    let x = mw_world::floor_to_coord(at[0])?;
-    let y = mw_world::floor_to_coord(at[1])?;
-    let z = mw_world::floor_to_coord(at[2])?;
-    mw_world::in_horizontal_bounds(x, z).then_some([x, y, z])
-}
-
-fn row(id: u32, wp: &mw_items::tools_map_waypoints::Waypoint, enabled: bool) -> String {
-    let (x, y, z) = wp.pos;
-    let mut s = format!("#{id} {} {x} {y} {z}", wp.name);
-    for (on, tag) in [(wp.beam, " beam"), (wp.team, " team"), (!enabled, " off")] {
-        if on {
-            s.push_str(tag);
-        }
-    }
-    s
-}
-
-/// `/waypoint`：只改发令玩家自己的路标。
-pub(super) fn run(
-    st: &mut AuthorityState,
-    player: PlayerId,
-    line: &str,
-) -> Result<ServerCommandReceipt> {
-    let at = st.player_feet(player);
-    let dim = st.dims.current(player).dim.as_str().to_owned();
-    let w = st.waypoints.as_mut().context("waypoints are not enabled")?;
-    let (message, changed) = w.run((player.0, &dim, at), line)?;
-    w.rev += u64::from(changed);
-    Ok(ServerCommandReceipt {
-        outcome: ServerCommandOutcome::Applied,
-        revision: w.rev,
-        chunk: None,
-        message,
-    })
 }
 
 #[cfg(test)]

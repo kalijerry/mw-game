@@ -52,6 +52,6 @@ impl Play {
             shown,
             input: motion,
         };
-        self.hand.update(&mut self.gpu, &self.game, view);
+        self.gpu.update_hand(&mut self.hand, &self.game, view);
     }
 }

@@ -172,7 +172,7 @@ impl Play {
         let (mut out, ..) = self.update_frame(&input, dt)?;
         self.forward_remote_edit();
         self.forward_remote_claims();
-        crate::voxel_view::upload(&mut self.gpu, &mut self.game, &mut out);
+        self.gpu.upload_world_frame(&mut self.game, &mut out);
         self.on_life(&out, dt);
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
@@ -180,7 +180,7 @@ impl Play {
         let seconds = (now - self.start).as_secs_f64();
         self.overlay
             .update(&self.game, dt, seconds, self.vui.ui.paused());
-        self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.gpu.set_time_of_day(self.overlay.clock.fraction());
         self.update_goal();
         self.forward_remote_inventory(dt);
         Ok(())

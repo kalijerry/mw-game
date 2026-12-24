@@ -24,10 +24,10 @@ impl Play {
         self.try_open_command(input.use_pressed && !input.movement.sneak, &out);
         self.tick_command(dt, &out);
         self.tick_crew(dt);
-        crate::top_effects::sync(&mut self.gpu, &self.game);
+        self.gpu.sync_top_effects(&self.game);
         self.tell_light_flip();
         timed("upload", || {
-            view::upload(&mut self.gpu, &mut self.game, &mut out)
+            self.gpu.upload_world_frame(&mut self.game, &mut out)
         });
         self.on_life(&out, dt);
         self.show_fx(&out, dt);
@@ -39,10 +39,10 @@ impl Play {
         timed("overlay", || {
             self.overlay.update(&self.game, dt, seconds as f64, paused)
         });
-        self.gpu.time_of_day = self.overlay.clock.fraction();
+        self.gpu.set_time_of_day(self.overlay.clock.fraction());
         self.hold_weather();
-        self.weather
-            .update(&mut self.gpu, &self.game, out.camera.eye, dt);
+        self.gpu
+            .update_weather(&mut self.weather, &self.game, out.camera.eye, dt);
         let stats = self.game.stats();
         self.sync_overlay();
         self.sync_map();
@@ -62,8 +62,8 @@ impl Play {
         hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
         let (at, forward, up) = self.shaken_view(&out);
-        view::set_submerged(&mut self.gpu, &self.game, at);
-        view::set_spectacles(&mut self.gpu, &self.game, dt);
+        self.gpu.set_submerged(&self.game, at);
+        self.gpu.set_spectacles(&self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
             self.vui.ui.push_events(self.pad_ui.drain(..));
@@ -90,12 +90,12 @@ impl Play {
         people.seen.extend(others);
         self.moving.people = people;
         self.moving.debris = self.blasts.meshes(&self.game);
-        self.moving
-            .draw(&mut self.gpu, &mut self.game, &out.actors, &frame);
-        players::draw_cracks(&mut self.gpu, &self.game, &out, cmd, &digs);
+        self.gpu
+            .draw_moving(&mut self.moving, &mut self.game, &out.actors, &frame);
+        self.gpu.draw_cracks(&self.game, &out, cmd, &digs);
         #[cfg(feature = "factory")]
-        view::set_breach(&mut self.gpu, self.vui.site_gaps());
-        self.overlay.peek.apply(&mut self.gpu);
+        self.gpu.set_breach(self.vui.site_gaps());
+        self.gpu.apply_peek(&mut self.overlay.peek);
         let touch = (!self.vui.ui.open() && !self.overlay.captures()).then_some(&self.touch);
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
@@ -143,7 +143,7 @@ impl Play {
         }
         crate::agent::poll_shot_timeout();
         let net = self.net.as_ref();
-        crate::probe::gauges(stats.loaded, stats.live_meshes, &self.gpu, net);
+        crate::probe::gauges(stats.loaded, stats.live_meshes, self.gpu.as_ref(), net);
         let priming = deferred && !displayed;
         if self
             .display

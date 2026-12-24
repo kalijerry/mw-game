@@ -34,6 +34,7 @@ mod overlay;
 pub mod particles;
 mod probe;
 mod probe_ext;
+mod render_host;
 mod sfx;
 mod smoke;
 mod storage;

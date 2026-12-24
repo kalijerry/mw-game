@@ -1,10 +1,14 @@
 //! 非 macOS 平台的占位后端实现，保证全工作区跨平台编译通过。
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use mw_scene::scene::Frame;
 use raw_window_handle::HasWindowHandle;
 
-use crate::types::{FrameStats, MetalReport, UpscaleMode, VoxelVertex};
+use crate::mesh_convert::RawWorldVertex;
+use crate::origin::{Coord, RenderOrigin};
+use crate::shot_queue::ShotOutcome;
+use crate::tiles::TileSet;
+use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 
 const UNSUPPORTED: &str = "原生 Metal 后端仅支持 macOS";
 
@@ -45,9 +49,33 @@ impl Backend {
         match *self {}
     }
 
+    pub(crate) fn set_fog(&mut self, _fog: FogConfig) {
+        match *self {}
+    }
+
+    pub(crate) fn set_wireframe(&mut self, _on: bool) {
+        match *self {}
+    }
+
+    pub(crate) fn wireframe(&self) -> bool {
+        match *self {}
+    }
+
+    pub(crate) fn render_origin(&self) -> RenderOrigin {
+        match *self {}
+    }
+
+    pub(crate) fn set_tiles(&mut self, _tiles: &TileSet) -> Result<(), String> {
+        match *self {}
+    }
+
+    pub(crate) fn tile_count(&self) -> usize {
+        match *self {}
+    }
+
     pub(crate) fn upload_chunk(
         &mut self,
-        _key: [i32; 3],
+        _key: [Coord; 3],
         _revision: u64,
         _vertices: &[VoxelVertex],
         _indices: &[u32],
@@ -55,7 +83,40 @@ impl Backend {
         match *self {}
     }
 
-    pub(crate) fn remove_chunk(&mut self, _key: [i32; 3]) -> bool {
+    pub(crate) fn remove_chunk(&mut self, _key: [Coord; 3]) -> bool {
+        match *self {}
+    }
+
+    pub(crate) fn upload_chunk_mesh(&mut self, _mesh: &mw_scene::voxel::ChunkMesh) -> bool {
+        match *self {}
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn upload_chunk_layers(
+        &mut self,
+        _key: [Coord; 3],
+        _revision: u64,
+        _opaque_verts: &[RawWorldVertex],
+        _opaque_indices: &[u32],
+        _trans_verts: &[RawWorldVertex],
+        _trans_indices: &[u32],
+    ) -> bool {
+        match *self {}
+    }
+
+    pub(crate) fn remove_chunk_mesh(&mut self, _key: [Coord; 3]) -> bool {
+        match *self {}
+    }
+
+    pub(crate) fn world_chunk_count(&self) -> usize {
+        match *self {}
+    }
+
+    pub(crate) fn request_screenshot(&mut self, _path: PathBuf) {
+        match *self {}
+    }
+
+    pub(crate) fn take_shot_outcomes(&mut self) -> Vec<ShotOutcome> {
         match *self {}
     }
 
