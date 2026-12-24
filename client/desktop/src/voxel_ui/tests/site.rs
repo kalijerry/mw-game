@@ -20,9 +20,7 @@ fn site_kinds_route_to_their_specialized_layouts() {
     for k in ["vault_tower", "resolver", "catalyst_forge"] {
         assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
-    for k in ["station"] {
-        assert_eq!(classify(k), SiteLayout::PowerStation, "{k}");
-    }
+    assert_eq!(classify("station"), SiteLayout::PowerStation);
     for k in ["plant", "piece", "part"] {
         assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
     }
