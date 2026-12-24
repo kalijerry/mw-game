@@ -3,7 +3,7 @@
 Every chest is the same timber or metal box with two straps, a lid gap and a latch.
 Bigger and special chests change the body material and the strap metal, so they read
 apart in the world and in the inventory. Tiles are 16-native pixel art."""
-from pack_palette import RAMPS, TILE, centered, h, new_tile, pick
+from pack_palette import RAMPS, TILE, blend, centered, h, new_tile
 from pack_terrain import plank_color
 
 WOOD, STEEL, HULL = RAMPS["wood"], RAMPS["steel"], RAMPS["hull"]
@@ -38,9 +38,16 @@ def rim(c, x, y, x0, y0, x1, y1):
 
 def _body(kind, colors, x, y):
     if kind == "boards":
-        return plank_color(colors, x, y, 91)
-    seam = y % 8 == 7
-    return pick(colors, 0.1 if seam else 0.52 + centered(h(x // 2, y, 92), 0.2))
+        c = plank_color(colors, x, y, 91)
+        if y % 4 == 0:
+            return mix(c, LIT, 0.12)
+        if y % 4 == 3:
+            return mix(c, DARK, 0.22)
+        return c
+    if y % 8 == 7:
+        return colors[0]
+    v = 0.54 + centered(h(x // 3, y, 92), 0.12) + (0.12 if y % 8 == 0 else (-0.06 if y % 8 == 6 else 0.0))
+    return blend(colors, max(0.18, min(0.92, v)))
 
 
 def _panel(kind, colors, strap, lid):
@@ -48,13 +55,23 @@ def _panel(kind, colors, strap, lid):
     for y in range(TILE):
         for x in range(TILE):
             if x in STRAPS:
-                c = pick(strap, 0.5 + (0.25 if x in (2, 12) else 0) + centered(h(x, y, 93), 0.2))
-                if y % 6 == 3 and x in (2, 12):
-                    c = strap[4]  # rivets
+                lit_col = x in (2, 12)
+                c = blend(strap, max(0.28, min(0.92, 0.56 + (0.18 if lit_col else -0.06) + centered(h(x, y // 2, 93), 0.10))))
+                if y % 6 == 3 and lit_col:
+                    c = strap[4]  # crisp bright rivet
+                elif y % 6 == 4 and lit_col:
+                    c = mix(c, DARK, 0.24)
             else:
                 c = _body(kind, colors, x, y)
+                if x in (4, 14) and not lid:
+                    c = mix(c, DARK, 0.24)  # subtle contact shadow beside strap
             # The lid shows rows 2 to 6 of a side tile, the box rows 7 to 15.
-            c = rim(c, x, y, 0, 0, 16, 16) if lid else rim(rim(c, x, y, 0, 2, 16, 7), x, y, 1, 7, 15, 16)
+            if lid:
+                c = rim(c, x, y, 0, 0, 16, 16)
+            else:
+                c = rim(rim(c, x, y, 0, 2, 16, 7), x, y, 1, 7, 15, 16)
+                if y == 7 and 1 <= x < 15:
+                    c = mix(c, DARK, 0.28)  # overhang shadow below lid lip
             img.putpixel((x, y), c)
     return img
 
@@ -63,8 +80,15 @@ def _latch(colors):
     img = new_tile()
     for y in range(TILE):
         for x in range(TILE):
-            c = pick(colors, 0.6 + centered(h(x, y, 94), 0.2))
-            img.putpixel((x, y), colors[0] if x in (7, 8) and y == 7 else rim(c, x, y, 6, 5, 10, 9))
+            v = 0.68 + centered(h(x, y, 94), 0.12)
+            c = blend(colors, max(0.32, min(0.96, v)))
+            if x in (7, 8) and y == 7:
+                c = colors[0]  # sharp keyhole slot
+            elif (x, y) in ((6, 5), (7, 5)):
+                c = mix(colors[4], LIT, 0.30)  # top-left clasp glint
+            else:
+                c = rim(c, x, y, 6, 5, 10, 9)
+            img.putpixel((x, y), c)
     return img
 
 

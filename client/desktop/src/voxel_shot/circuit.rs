@@ -1,7 +1,7 @@
 //! `MW_DEMO=circuit`：在玩家南边搭一片正在运行的信号电路，核对元件外观、连线和通断的样子。
 
-use mw_play::VoxelGame;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
+use super::running::{beats, offset, put, Cell};
+use mw_net_glue::Scene;
 
 /// 每行一条电路，自西向东排：`~` 是线，`/` 是拉开的拉杆，`o` 是灯，字母见 [`name`]。
 /// 数字前缀的行是平面图里的 z，向南递增。
@@ -40,28 +40,22 @@ fn name(c: char) -> Option<&'static str> {
     })
 }
 
-pub(super) fn build(game: &mut VoxelGame) {
-    let at = mw_player::cell_at(game.player().body.pos);
-    let id = |n: &str| game.registry().lookup(&format!("base:{n}"));
-    let floor = id("snow").unwrap_or(BlockId(0));
-    let mut sets = Vec::new();
+pub(super) fn build(scene: &mut Scene<'_>, at: Cell) {
     for x in -8..=8 {
         for z in 1..18 {
             for y in -1..8 {
-                let block = if y < 0 { floor } else { BlockId(0) };
-                sets.push((BlockPos::new(at.x + x, at.y + y, at.z + z), block));
+                let block = if y < 0 { "snow" } else { "air" };
+                put(scene, offset(at, [x, y, z]), block);
             }
         }
     }
-    for (z, row) in PLAN.iter().enumerate() {
-        for (x, c) in row.chars().enumerate() {
-            if let Some(block) = name(c).and_then(id) {
-                let (x, z) = (at.x - 5 + x as Coord, at.z + 3 + z as Coord);
-                sets.push((BlockPos::new(x, at.y, z), block));
+    for (z, row) in (0..).zip(PLAN) {
+        for (x, c) in (0..).zip(row.chars()) {
+            if let Some(block) = name(c) {
+                put(scene, offset(at, [x - 5, 0, 3 + z]), block);
             }
         }
     }
-    for (pos, block) in sets {
-        game.set_block(pos, block);
-    }
+    // 信号逐拍传开，灯和元件换上通电的样子。
+    beats(scene, 20);
 }

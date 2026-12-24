@@ -1,6 +1,6 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
-use super::{MapMark, MiniField};
+use super::{InfoField, LightField, MapMark, MiniField};
 
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +116,10 @@ pub enum Field {
     MapMark(MapMark),
     /// 小地图的一项。
     Minimap(MiniField),
+    /// 信息栏的一项。
+    MapInfo(InfoField),
+    /// 光照叠加的一项。
+    LightGrid(LightField),
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -230,5 +234,38 @@ pub const FIELDS: &[(Field, &str)] = &[
     (
         Field::Minimap(MiniField::Cave),
         "settings.field.minimap_cave",
+    ),
+    (
+        Field::MapInfo(InfoField::Coords),
+        "settings.field.info_coords",
+    ),
+    (
+        Field::MapInfo(InfoField::Biome),
+        "settings.field.info_biome",
+    ),
+    (
+        Field::MapInfo(InfoField::Light),
+        "settings.field.info_light",
+    ),
+    (Field::MapInfo(InfoField::Time), "settings.field.info_time"),
+    (
+        Field::MapInfo(InfoField::Hour12),
+        "settings.field.info_hour12",
+    ),
+    (
+        Field::MapInfo(InfoField::Angle),
+        "settings.field.info_angle",
+    ),
+    (
+        Field::LightGrid(LightField::On),
+        "settings.field.light_grid",
+    ),
+    (
+        Field::LightGrid(LightField::Min),
+        "settings.field.light_min",
+    ),
+    (
+        Field::LightGrid(LightField::Max),
+        "settings.field.light_max",
     ),
 ];

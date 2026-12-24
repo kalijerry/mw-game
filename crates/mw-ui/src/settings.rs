@@ -8,7 +8,9 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod light_grid;
 mod live;
+mod map_info;
 mod map_marks;
 mod minimap;
 mod particles;
@@ -23,7 +25,9 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use light_grid::{LightField, LightGrid};
 pub use live::FrameGenLive;
+pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
 pub use minimap::{MiniField, Minimap, MINIMAP_SPANS};
 pub use particles::ParticleDensity;
@@ -136,6 +140,10 @@ pub struct Settings {
     pub look_panel: bool,
     /// 地图上画哪几类生物和玩家。
     pub map_marks: MapMarks,
+    /// 小地图下方信息栏的项。
+    pub map_info: MapInfo,
+    /// 光照叠加。
+    pub light_grid: LightGrid,
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
@@ -205,6 +213,8 @@ impl Default for Settings {
             show_fps: false,
             look_panel: true,
             map_marks: MapMarks::default(),
+            map_info: MapInfo::default(),
+            light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             advanced_tips: false,
             dev_probe: false,

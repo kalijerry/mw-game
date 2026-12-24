@@ -1,6 +1,7 @@
 //! 服务端爆炸：地形、掉落、伤害、地界、开关、存档与崩溃恢复。
 
 mod flood;
+mod knockback;
 mod limits;
 mod stress;
 

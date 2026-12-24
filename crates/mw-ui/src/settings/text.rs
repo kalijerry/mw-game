@@ -94,6 +94,10 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
+            Field::MapInfo(i) => on_off(self.map_info.on(i)),
+            Field::LightGrid(crate::settings::LightField::On) => on_off(self.light_grid.on),
+            Field::LightGrid(crate::settings::LightField::Min) => self.light_grid.min.to_string(),
+            Field::LightGrid(crate::settings::LightField::Max) => self.light_grid.max.to_string(),
             Field::Minimap(crate::settings::MiniField::Size) => {
                 crate::i18n::tr(self.minimap.size_key())
             }
