@@ -20,7 +20,8 @@ pub(crate) fn save(state: &WaypointsSnapshot) -> Vec<u8> {
             let flags = u8::from(p.beam)
                 | (u8::from(p.team) << 1)
                 | (u8::from(m.enabled) << 2)
-                | (u8::from(m.death) << 3);
+                | (u8::from(m.death) << 3)
+                | (u8::from(!m.global) << 4);
             w.u32(p.id)
                 .str(&p.name)
                 .coords([p.pos.0, p.pos.1, p.pos.2])
@@ -67,7 +68,7 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
             let (color, icon) = (WpColor::from_index(r.u8()?), r.u32()?);
             let color = color.ok_or("路标颜色无效")?;
             let icon = u16::try_from(icon).map_err(|_| "路标图标无效")?;
-            if flags > 15 || name.is_empty() || name.chars().count() > NAME_MAX || !dim_ok(&dim) {
+            if flags > 31 || name.is_empty() || name.chars().count() > NAME_MAX || !dim_ok(&dim) {
                 return Err("路标记录无效".into());
             }
             list.push(Waypoint {
@@ -85,6 +86,7 @@ pub(crate) fn load(bytes: &[u8]) -> Result<WaypointsSnapshot, String> {
                     color,
                     icon,
                     death: flags & 8 != 0,
+                    global: flags & 16 == 0,
                 },
             );
         }

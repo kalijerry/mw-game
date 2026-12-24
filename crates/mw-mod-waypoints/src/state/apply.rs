@@ -49,6 +49,10 @@ impl WaypointsSnapshot {
                 let on = flag(on)?;
                 self.edit(player, num(id)?, |m| m.enabled = on)
             }
+            ["global", id, on] => {
+                let global = flag(on)?;
+                self.edit(player, num(id)?, |m| m.global = global)
+            }
             ["color", id, c] => {
                 let color = WpColor::from_index(num(c)?).ok_or("颜色编号只能是 0 到 7")?;
                 self.edit(player, num(id)?, |m| m.color = color)
@@ -57,7 +61,7 @@ impl WaypointsSnapshot {
                 let icon = num(n)?;
                 self.edit(player, num(id)?, |m| m.icon = icon)
             }
-            [op @ ("color_name" | "enable_name" | "rename_name"), value, words @ ..] => {
+            [op @ ("color_name" | "enable_name" | "global_name" | "rename_name"), value, words @ ..] => {
                 self.by_name(player, &dim, op, value, words)
             }
             ["select", id] => {
@@ -71,6 +75,9 @@ impl WaypointsSnapshot {
                 Ok(Vec::new())
             }
             ["death", x, y, z] => self.death(player, &dim, (num(x)?, num(y)?, num(z)?)),
+            ["death_hist", x, y, z, keep] => {
+                self.death_hist(player, &dim, (num(x)?, num(y)?, num(z)?), flag(keep)?)
+            }
             ["clear_deaths"] => {
                 let ids = self.death_ids(player, &dim);
                 for (_, id) in &ids {
@@ -128,6 +135,57 @@ impl WaypointsSnapshot {
         }
         if self.count(player) >= BOOK_MAX {
             return Err("路标已满".into());
+        }
+        let name = format!("{DEATH_PREFIX} {next}");
+        let id = self.insert(player, &name, at, Meta::new(dim, true));
+        Ok(id.to_le_bytes().to_vec())
+    }
+
+    /// 记死亡点并把同维度既有死亡点转为普通路标；`keep` 为假时按 [`DEATH_KEEP`] 清理最旧的自动命名死亡记录。
+    pub(super) fn death_hist(
+        &mut self,
+        player: u64,
+        dim: &str,
+        at: Pos,
+        keep: bool,
+    ) -> Result<Vec<u8>, String> {
+        let mut named: Vec<(u32, u32)> = self
+            .entries(player, dim)
+            .into_iter()
+            .filter_map(|e| {
+                let n = e.wp.name.strip_prefix(DEATH_PREFIX)?.trim().parse().ok()?;
+                Some((n, e.wp.id))
+            })
+            .collect();
+        named.sort();
+        let next = named.last().map_or(1, |m| m.0 + 1);
+        let demote: Vec<u32> = self
+            .entries(player, dim)
+            .into_iter()
+            .filter(|e| e.meta.death)
+            .map(|e| e.wp.id)
+            .collect();
+        if !keep {
+            let mut trim = named;
+            let mut left = self.count(player);
+            while trim.len() >= DEATH_KEEP {
+                let (_, id) = trim.remove(0);
+                if self.drop_wp(player, id) {
+                    left = left.saturating_sub(1);
+                }
+            }
+            if left >= BOOK_MAX {
+                return Err("路标已满".into());
+            }
+        } else if self.count(player) >= BOOK_MAX {
+            return Err("路标已满".into());
+        }
+        if let Some(metas) = self.meta.get_mut(&player) {
+            for id in demote {
+                if let Some(m) = metas.get_mut(&id) {
+                    m.death = false;
+                }
+            }
         }
         let name = format!("{DEATH_PREFIX} {next}");
         let id = self.insert(player, &name, at, Meta::new(dim, true));

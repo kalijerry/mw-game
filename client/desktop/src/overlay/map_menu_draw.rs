@@ -252,6 +252,14 @@ fn point_page(
     if item(ui, &tr(key), true) {
         acts.push(Act::Enable(m.name.clone(), !m.enabled));
     }
+    let scope_key = if m.global {
+        "desk.map.menu_set_local"
+    } else {
+        "desk.map.menu_set_global"
+    };
+    if item(ui, &tr(scope_key), true) {
+        acts.push(Act::Global(m.name.clone(), !m.global));
+    }
     let coords = format!(
         "{} {}",
         tr("desk.map.menu_copy"),

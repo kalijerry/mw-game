@@ -55,6 +55,7 @@ pub struct WpDraft {
     pub dim: String,
     pub color: u8,
     pub enabled: bool,
+    pub global: bool,
     pub error: Option<String>,
 }
 
@@ -79,6 +80,11 @@ pub(super) enum WpAct {
         name: String,
         on: bool,
     },
+    ToggleGlobal {
+        dim: String,
+        name: String,
+        global: bool,
+    },
     SetColor {
         dim: String,
         name: String,
@@ -91,6 +97,7 @@ pub(super) enum WpAct {
     },
     Delete(Vec<(String, String)>),
     BatchEnable(Vec<(String, String)>, bool),
+    BatchGlobal(Vec<(String, String)>, bool),
     BatchColor(Vec<(String, String)>, u8),
     Focus {
         dim: String,
@@ -131,6 +138,7 @@ pub struct WpUiState {
     pub(super) view: RefCell<WpView>,
     pub(super) acts: RefCell<Vec<WpAct>>,
     pub(super) rect: Cell<Option<Rect>>,
+    pub(super) death_history_toggle: Cell<bool>,
 }
 
 impl WpUiState {
@@ -148,6 +156,11 @@ impl Overlay {
     /// 正在新建弹窗、行内改名或搜索框里输入。
     pub fn wp_ui_typing(&self) -> bool {
         self.wp_ui.is_typing()
+    }
+
+    /// 取出并清除本帧点击「保留死亡历史」开关产生的切换请求。
+    pub(crate) fn take_death_history_toggle(&self) -> bool {
+        self.wp_ui.death_history_toggle.replace(false)
     }
 
     /// 打开路标管理列表（U 键）。
@@ -175,6 +188,7 @@ impl Overlay {
             dim,
             color: 7,
             enabled: true,
+            global: true,
             error: None,
         });
         v.editing = None;

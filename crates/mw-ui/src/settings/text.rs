@@ -94,6 +94,7 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::PrivacyMode => on_off(self.privacy_mode),
+            Field::KeepDeathHistory => on_off(self.keep_death_history),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::MapInfo(i) => on_off(self.map_info.on(i)),
             Field::LightGrid(crate::settings::LightField::On) => on_off(self.light_grid.on),

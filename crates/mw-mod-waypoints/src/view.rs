@@ -190,6 +190,17 @@ impl PlayerView {
         self.run(&format!("death {x} {y} {z}")).map(drop)
     }
 
+    /// 在当前维度记一个死亡点并把既有死亡点转为普通路标；`keep_history` 为真时保留全部历史。
+    pub fn record_death_with_history(
+        &mut self,
+        at: [Coord; 3],
+        keep_history: bool,
+    ) -> Result<(), String> {
+        let [x, y, z] = at;
+        let k = u8::from(keep_history);
+        self.run(&format!("death_hist {x} {y} {z} {k}")).map(drop)
+    }
+
     /// 底层状态，只读。
     pub fn snapshot(&self) -> &WaypointsSnapshot {
         &self.snap

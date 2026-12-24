@@ -206,6 +206,10 @@ pub struct Overlay {
     pub wp_ui: wp_ui::WpUiState,
     /// 隐私模式：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     pub privacy: bool,
+    /// 保留死亡点历史：新死亡发生时旧死亡点转普通路标并保留；关闭时只留最近 3 个。
+    pub keep_death_history: bool,
+    /// 当前生效的渲染距离（区块数），用于裁剪局部路标。
+    pub render_distance_chunks: u32,
     privacy_toggle: std::cell::Cell<bool>,
     privacy_rect: std::cell::Cell<Option<egui::Rect>>,
     claim_team_draft: RefCell<String>,

@@ -83,7 +83,10 @@ impl Overlay {
                                 }
                             }
                         });
-                        ui.checkbox(&mut draft.enabled, tr("desk.wp.show_on_map"));
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut draft.enabled, tr("desk.wp.show_on_map"));
+                            ui.checkbox(&mut draft.global, tr("desk.wp.scope_global_check"));
+                        });
                         if let Some(err) = &draft.error {
                             ui.label(
                                 egui::RichText::new(err)

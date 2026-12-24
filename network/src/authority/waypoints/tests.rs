@@ -136,3 +136,25 @@ fn cross_dimension_commands_accept_slug_and_reject_add_spoofing() {
     w.run((1, MAIN, None), "@base-nether remove 堡垒").unwrap();
     assert!(w.state.entries(1, "base:nether").is_empty());
 }
+
+#[test]
+fn global_scope_commands_round_trip_cross_dimension() {
+    use crate::authority::srv_cmd::ServerCommand;
+    let mut w = server();
+    w.run((1, "base:nether", Some([4.0, 60.0, 8.0])), "add 堡垒")
+        .unwrap();
+    let cmd = ServerCommand::parse("/waypoint @base-nether global_name 0 堡垒").unwrap();
+    assert_eq!(
+        cmd,
+        ServerCommand::Waypoint("@base-nether global_name 0 堡垒".into())
+    );
+    w.run((1, MAIN, None), "@base-nether global_name 0 堡垒")
+        .unwrap();
+    assert!(!w.state.entries(1, "base:nether")[0].meta.global);
+    let book = w.book_of(1, None);
+    let back = WaypointsSnapshot::open(Some(&book)).unwrap();
+    assert!(!back.entries(1, "base-nether")[0].meta.global);
+    w.run((1, MAIN, None), "@base-nether global_name 1 堡垒")
+        .unwrap();
+    assert!(w.state.entries(1, "base:nether")[0].meta.global);
+}

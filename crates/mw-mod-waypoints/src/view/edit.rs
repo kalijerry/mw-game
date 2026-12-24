@@ -18,6 +18,8 @@ pub struct Mark {
     pub color: u8,
     /// 是否死亡点。
     pub death: bool,
+    /// 是否全局路标（为真始终可见；为假为局部路标，受渲染距离限制）。
+    pub global: bool,
 }
 
 /// 带所属维度的路标条目（用于跨维度管理列表）。
@@ -41,6 +43,7 @@ fn to_mark(e: Entry<'_>) -> Mark {
             .position(|c| *c == e.meta.color)
             .map_or(7, |i| i as u8),
         death: e.meta.death,
+        global: e.meta.global,
     }
 }
 
@@ -177,6 +180,20 @@ impl PlayerView {
     /// 在指定维度显示或隐藏。
     pub fn set_enabled_in(&mut self, dim: &str, name: &str, on: bool) -> Result<(), String> {
         self.change_in(dim, format!("enable_name {} {}", u8::from(on), norm(name)))
+    }
+
+    /// 设为全局（`true`）或局部（`false`）。
+    pub fn set_global(&mut self, name: &str, global: bool) -> Result<(), String> {
+        let dim = self.dim.clone();
+        self.set_global_in(&dim, name, global)
+    }
+
+    /// 在指定维度设为全局（`true`）或局部（`false`）。
+    pub fn set_global_in(&mut self, dim: &str, name: &str, global: bool) -> Result<(), String> {
+        self.change_in(
+            dim,
+            format!("global_name {} {}", u8::from(global), norm(name)),
+        )
     }
 }
 

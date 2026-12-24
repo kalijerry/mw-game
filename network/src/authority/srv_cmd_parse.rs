@@ -190,10 +190,12 @@ const WAYPOINT_OPS: &[&str] = &[
     "beam",
     "team",
     "enable",
+    "global",
     "color",
     "icon",
     "select",
     "enable_name",
+    "global_name",
     "color_name",
     "rename_name",
 ];
