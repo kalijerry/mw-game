@@ -2,8 +2,8 @@
 //! - 启用 `claims` 特性时，主维度的个人家唯一由 `mw-mod-claims` 领地域维护，且绝不改动 `WorldMeta::spawn`；
 //!   其余维度的家在路标域。
 //! - 关闭 `claims` 特性时，各维度的家都在路标域（`mw-mod-waypoints` 的 `home`）。
-use mw_ui::i18n::tr_args;
 #[cfg(feature = "claims")]
+use mw_ui::i18n::tr_args;
 use mw_world::Coord;
 
 #[cfg(feature = "claims")]

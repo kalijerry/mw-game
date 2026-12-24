@@ -296,4 +296,5 @@ impl Play {
     }
 }
 pub use shell::run;
+#[cfg(feature = "factory")]
 pub(crate) use status::hud_info;

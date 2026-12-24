@@ -182,7 +182,7 @@ fn label(p: &Painter, view: &MapView, at: Pos2, text: &str) {
     p.text(at, Align2::CENTER_TOP, text, font, Color32::WHITE);
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "claims"))]
 mod tests {
     use super::super::tests_singleplayer::rig;
     use super::*;
