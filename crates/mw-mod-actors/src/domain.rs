@@ -1,6 +1,6 @@
 //! `Domain` 实现：核对意图并在暂存差量上叠加。
 
-use crate::ops::run_op;
+use crate::ops::{run_op, Rules};
 use crate::{ActorsRead, ActorsStage, Intent, Op, ACTORS_ID};
 use mw_runtime::{Checked, Domain, Ledger, Pin, Reject, Scope, ScopeKey};
 
@@ -74,7 +74,12 @@ impl Domain for ActorsDomain {
             .after
             .clone()
             .unwrap_or_else(|| (view.book().clone(), view.clock_ms()));
-        let events = run_op(view, &mut book, &mut clock, plan)?;
+        let rules = Rules {
+            names: view.names(),
+            specs: view.specs(),
+            seed: view.seed(),
+        };
+        let events = run_op(&rules, &mut book, &mut clock, plan)?;
         stage.after = Some((book, clock));
         stage.events.extend(events);
         Ok(())

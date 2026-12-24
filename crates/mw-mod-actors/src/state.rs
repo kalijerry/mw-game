@@ -4,7 +4,7 @@ use crate::ActorEvent;
 use mw_runtime::{ActorBook, ActorSpec, Handle, NameTable};
 use std::collections::BTreeMap;
 
-/// 生物域状态。只经 [`crate::commit`] 与读档改变。
+/// 生物域状态。只经 [`crate::commit`]、[`crate::execute`] 与读档改变。
 #[derive(Clone, Debug)]
 pub struct ActorsState {
     pub(crate) book: ActorBook,

@@ -1,20 +1,12 @@
-//! 单机宿主执行生物域操作的一条龙：核对、叠加、提交，返回这次产生的生命周期事件。
+//! 单机宿主执行生物域操作：原地执行，返回这次产生的生命周期事件。
 
-use mw_mod_actors::{
-    commit, ActorEvent, ActorsDomain, ActorsRead, ActorsStage, ActorsState, Intent, Op,
-};
-use mw_runtime::{ActorDelta, Domain, Reject};
+use mw_mod_actors::{execute, ActorEvent, ActorsRead, ActorsState, Intent, Op};
+use mw_runtime::{ActorDelta, Reject};
 
-/// 在生物域状态上执行一个操作。提交后立刻取走入队事件：单机没有“下一刻发出”的订阅方，
+/// 在生物域状态上原地执行一个操作。单机没有“下一刻发出”的订阅方，
 /// 事件只经返回值交给调用方。被拒绝时状态不变。
 pub(crate) fn run(state: &mut ActorsState, op: Op) -> Result<Vec<ActorEvent>, Reject> {
-    let checked = ActorsDomain::check(&*state, &Intent::new(op))?;
-    let mut stage = ActorsStage::default();
-    ActorsDomain::apply(&*state, &mut stage, &checked.plan)?;
-    let events = stage.events().to_vec();
-    commit(state, stage);
-    state.take_events();
-    Ok(events)
+    execute(state, &Intent::new(op))
 }
 
 /// 收集活跃个体所在的区块；给定 `sim` 时仅保留落在有效模拟范围内的区块。

@@ -4,6 +4,7 @@
 //! 实现 `mw_runtime::action::Domain`：[`ActorsDomain::check`] 只做廉价核对并给出 `Pin`
 //! （`Despawn` 钉实体，其余钉整个域），账恒为空；`apply` 在 [`ActorsStage`] 上写台账与时钟
 //! 的绝对值，[`commit`] 对已核对的修订不可失败，并把生命周期事件入队，由系统下一刻发出。
+//! 逐个操作立即提交的宿主用 [`execute`]：规则相同，直接改台账而不复制，事件由返回值交出。
 //! 玩法包只能经命令生成或移除生物；[`ActorsSnapshot`] 是联机发布方的只读快照。
 //!
 //! 存档：[`encode_group`] 与 [`decode_group`] 与单机 v1 的 `actors`、`actor_names`、
@@ -28,7 +29,7 @@ mod tests;
 
 use mw_runtime::{ActorSpec, BuildError, Builder, Module};
 
-pub use commit::commit;
+pub use commit::{commit, execute};
 pub use domain::{entity, whole, ActorsDomain};
 pub use event::ActorEvent;
 pub use intent::{Intent, Op};

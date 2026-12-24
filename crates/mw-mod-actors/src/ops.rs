@@ -1,23 +1,31 @@
-//! 操作的实际执行：在台账副本上整数推进，产出事件。
+//! 操作的实际执行：在给定台账上整数推进，产出事件。
 
-use crate::{ActorEvent, ActorsRead, Op};
-use mw_runtime::{ActorBook, ActorPose, ChunkPos, Reject};
-use std::collections::BTreeSet;
+use crate::{ActorEvent, Op};
+use mw_runtime::{ActorBook, ActorPose, ActorSpec, ChunkPos, Handle, NameTable, Reject};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// 执行操作要查的固定登记。与台账分开借用，才能原地改台账。
+pub(crate) struct Rules<'a> {
+    pub names: &'a NameTable,
+    pub specs: &'a BTreeMap<Handle, ActorSpec>,
+    pub seed: u64,
+}
 
 fn events(ds: Vec<mw_runtime::ActorDelta>) -> Vec<ActorEvent> {
     ds.into_iter().map(ActorEvent::from_delta).collect()
 }
 
+/// 执行一个操作。返回错误时台账与时钟都没有改动，原地执行依赖这一点。
 pub(crate) fn run_op(
-    v: &dyn ActorsRead,
+    v: &Rules<'_>,
     book: &mut ActorBook,
     clock: &mut u64,
     op: &Op,
 ) -> Result<Vec<ActorEvent>, Reject> {
     match op {
         Op::Spawn { kind, pos_mm } => {
-            let h = v.names().handle(kind).ok_or(Reject::Missing)?;
-            let spec = *v.specs().get(&h).ok_or(Reject::Missing)?;
+            let h = v.names.handle(kind).ok_or(Reject::Missing)?;
+            let spec = *v.specs.get(&h).ok_or(Reject::Missing)?;
             let pose = ActorPose {
                 pos_mm: *pos_mm,
                 vel_mm_s: [0; 3],
@@ -35,8 +43,8 @@ pub(crate) fn run_op(
             pos_mm,
             residency,
         } => {
-            let h = v.names().handle(kind).ok_or(Reject::Missing)?;
-            let mut spec = *v.specs().get(&h).ok_or(Reject::Missing)?;
+            let h = v.names.handle(kind).ok_or(Reject::Missing)?;
+            let mut spec = *v.specs.get(&h).ok_or(Reject::Missing)?;
             spec.residency = *residency;
             let pose = ActorPose {
                 pos_mm: *pos_mm,
@@ -103,7 +111,7 @@ pub(crate) fn run_op(
                 .active()
                 .filter(|r| {
                     r.pose.vel_mm_s != [0; 3]
-                        && v.names()
+                        && v.names
                             .name(r.kind)
                             .is_some_and(|n| n.starts_with("base:mob_") || n == "base:shot_arrow")
                 })
@@ -121,8 +129,8 @@ pub(crate) fn run_op(
             let ds = book.step_passive_in(
                 *clock,
                 *until_ms - *clock,
-                v.seed(),
-                v.specs(),
+                v.seed,
+                v.specs,
                 sim_set.as_ref(),
             );
             for (id, pose) in held_vels {
