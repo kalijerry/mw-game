@@ -64,6 +64,8 @@ pub struct LoadingScene {
     overlay: Option<crate::overlay::Overlay>,
     vui: Option<crate::voxel_ui::VoxelUi>,
     shaders: Option<shaders::Shaders>,
+    /// 另一条线程上还没建完的渲染器。
+    building: Option<shaders::Starting>,
     tier: Tier,
     last_anim: Instant,
     aborted: bool,
@@ -107,6 +109,7 @@ impl LoadingScene {
             overlay: None,
             vui: None,
             shaders: None,
+            building: None,
             tier: req.tier,
             last_anim: Instant::now(),
             aborted: false,
@@ -134,6 +137,7 @@ impl LoadingScene {
         self.aborted = true;
         self.cancel.store(true, Ordering::Release);
         (self.pending_job, self.overlay, self.vui, self.shaders) = (None, None, None, None);
+        self.building = None;
         // 取消时释放已到达窗口线程或通道中的 `NewDirGuard`，自动清理新建目录。
         let _ = (self.rx.take(), self.prepared.take(), self.coord.abort());
     }
