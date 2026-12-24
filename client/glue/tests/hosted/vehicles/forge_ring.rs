@@ -1,8 +1,9 @@
 //! 熔星炉整机：成形后外环自动能走；从平台沿楼梯塔上桥、踏上环、绕炉心一圈、再回到桥上；
 //! 存档重开环还在，拆掉控制器、人也离开后环就收走（原单机用例，#3351）。
-//! 从加载范围外看远景那一段还在 `client/play/tests/forge_ring/`：进程内服务只下发视距内的环和炉。
+//! 走到视距外整座仍照粗网格画着。
 //!
 //! 台架一帧 0.05 秒，原用例是 1/60 秒，下面按帧数给的时限都折成同样长的时间。
+mod afar;
 mod jump;
 mod moves;
 
@@ -231,4 +232,47 @@ fn walk_from_the_platform_onto_the_ring_and_all_the_way_round() {
     wait(&mut b, "人走后收走环", |b| {
         b.game.ring_landing().is_none()
     });
+}
+
+#[test]
+fn the_whole_forge_is_still_drawn_from_beyond_the_loaded_range() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    let spec = NewWorldSpec {
+        preset: "flat".into(),
+        ..NewWorldSpec::new(5)
+    };
+    create_world_with(&dir, &spec).unwrap();
+    // 走回来要让整座炉体让给真方块。房主视距上下最多 8 区块，人要站在半腰才装得下它。
+    let wide = StreamConfig {
+        radius_h: 8,
+        radius_v: 8,
+        ..cfg()
+    };
+    let mut b = Stepper::open(&dir, wide.clone()).unwrap();
+    raise(&mut b);
+
+    // 在炉子半腰垫一格，站上去存档，重开后走远了看。
+    let perch = [AT.x - 30, AT.y + 94, AT.z - 50];
+    let spare = BlockPos::new(perch[0], perch[1], perch[2]);
+    assert_eq!(b.game.block(spare), Some(mw_world::AIR), "垫脚处应空着");
+    b.net
+        .stage(move |s: &mut Scene<'_>| {
+            s.put(perch, "stone").unwrap();
+            s.land().unwrap();
+        })
+        .unwrap();
+    b.beats(5).unwrap();
+    tp(
+        &mut b,
+        Vec3::new(AT.x as f32 - 29.5, AT.y as f32 + 95.0, AT.z as f32 - 49.5),
+    );
+    wait(&mut b, "站稳", |b| b.game.player().body.on_ground);
+    b.close(&dir).unwrap();
+    let mut b = Stepper::resume(&dir, wide).unwrap();
+    wait(&mut b, "重开后载入", |b| {
+        b.game.block(AT).is_some() && b.game.ring_landing().is_some()
+    });
+    afar::whole(&mut b);
+    b.close(&dir).unwrap();
 }
