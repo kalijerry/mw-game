@@ -1,12 +1,20 @@
 //! 代理命令工具清单与 JSON Schema 描述。
 
+mod player;
+
 use serde_json::{json, Value};
 
-fn tool(name: &str, title: &str, description: &str, schema: Value, read_only: bool) -> Value {
+pub(super) fn tool(
+    name: &str,
+    title: &str,
+    description: &str,
+    schema: Value,
+    read_only: bool,
+) -> Value {
     json!({"name": name, "title": title, "description": description, "inputSchema": schema, "readOnly": read_only})
 }
 
-fn tool_t(
+pub(super) fn tool_t(
     name: &str,
     title: &str,
     description: &str,
@@ -27,7 +35,7 @@ pub fn tools_json() -> Value {
 pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
     let empty = json!({"type": "object", "properties": {}});
     let all = vec![
-        tool("agent.ego_state", "读取自我中心状态", "返回真实玩家可见的准星触达目标、光标锁定/可见、当前界面、体征/饱食/氧气、手持物与光照/天气/时刻线索（sim_tick：单机为本地模拟毫秒/50，接服务端时为进局累计单调游玩毫秒/50）。", empty.clone(), true),
+        player::ego_state_tool(empty.clone()),
         tool_t(
             "agent.look_delta",
             "平滑限速旋转视角",
@@ -36,21 +44,8 @@ pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
             false,
             10_000,
         ),
-        tool_t(
-            "agent.hold",
-            "有界持续按键",
-            "通过真实按键绑定按住指定动作有界毫秒数或 tick 数，严格受物理/碰撞/触达/冷却/体征约束。",
-            json!({"type": "object", "required": ["action"], "properties": {"action": {"type": "string"}, "duration_ms": {"type": "integer", "minimum": 1, "maximum": 10000}, "ticks": {"type": "integer", "minimum": 1, "maximum": 200}, "release": {"type": "boolean"}}}),
-            false,
-            15_000,
-        ),
-        tool(
-            "agent.widget_act",
-            "交互语义界面控件",
-            "按 UiElement/UiNode id 走真实指针/焦点/滚轮路径交互，若控件禁用或被遮挡则拒绝。",
-            json!({"type": "object", "required": ["target_id", "kind"], "properties": {"target_id": {"type": "string"}, "kind": {"type": "string"}, "text": {"type": "string"}, "value": {"type": "number"}, "scroll_delta": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}}),
-            false,
-        ),
+        player::hold_tool(),
+        player::widget_act_tool(),
         tool_t(
             "agent.drag",
             "有界拖拽操作",
@@ -59,14 +54,8 @@ pub fn tools_json_for(profile: super::profile::AgentProfile) -> Value {
             false,
             10_000,
         ),
-        tool(
-            "agent.think_pause",
-            "单机思考暂停",
-            "仅在单机本地宿主模式下暂停或恢复世界模拟（保持代理泵存活）；远端联机或性能模式硬拒绝。",
-            json!({"type": "object", "properties": {"paused": {"type": "boolean"}}}),
-            false,
-        ),
-        tool("agent.state", "读取当前状态", "返回当前界面标识、模式、玩家位姿与生命/饥饿/氧气、手持物、准星目标、游戏时间（game_time_ms：单机为本地模拟毫秒，接服务端时为进局累计单调游玩毫秒）与天气。", empty.clone(), true),
+        player::think_pause_tool(),
+        player::state_tool(empty.clone()),
         tool("agent.inventory", "读取背包", "返回当前快捷栏选中下标与全部非空背包槽位。", empty.clone(), true),
         tool(
             "agent.look",
