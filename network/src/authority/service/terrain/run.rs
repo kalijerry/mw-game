@@ -17,6 +17,9 @@ impl Loads {
     /// 领走时要么取满一批、要么清空，未领任务数始终等于剩余块数除以批长向上取整。
     pub(super) fn enqueue(&self, work: Work, queue: Arc<Queue>, grants: AuthorityGrants) {
         let limit = self.run;
+        queue
+            .chunk_diag
+            .record(work.pos, mw_optrace::chunks::ChunkStage::ServerQueued);
         {
             let mut waiting = self.waiting.lock().unwrap();
             let start = waiting.len().is_multiple_of(limit);
@@ -47,7 +50,15 @@ impl Loads {
                         });
                         continue;
                     }
+                    queue
+                        .chunk_diag
+                        .record(work.pos, mw_optrace::chunks::ChunkStage::Generating);
                     let loaded = source.load(work.pos);
+                    if let Err(err) = &loaded {
+                        queue
+                            .chunk_diag
+                            .record_failed(work.pos, &format!("{err:#}"));
+                    }
                     queue.terrain(SimRequest::Mount(Box::new(Mount { work, loaded })));
                 }
             })

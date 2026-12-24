@@ -29,6 +29,7 @@ impl ChunkStreamer {
         let mut out = StreamUpdate::default();
         self.unload_with(&[pos], false, &mut out);
         self.lighting.remove(&pos);
+        self.diag.remove(pos);
         self.revoked.extend(out.removed);
     }
 
@@ -135,11 +136,13 @@ impl ChunkStreamer {
         }
         self.metrics.on_requested(pos);
         if self.source.deferred() {
+            self.diag.mark(pos, StreamChunkStage::Requested);
             // 只是报个坐标，当场做完比派给工作线程便宜得多；之后收结果时再销账。
             let chunk = self.source.try_generate(pos);
             let _ = self.tx.send(Msg::Generated(pos, chunk));
             return;
         }
+        self.diag.mark(pos, StreamChunkStage::Generating);
         if let Some(chunk) = self.clean_cache.take(pos) {
             self.arrived.push_back((pos, chunk));
             return;
@@ -173,6 +176,7 @@ impl ChunkStreamer {
             if self.desired(pos) && !self.world.is_loaded(pos) {
                 self.world.insert_chunk(pos, chunk);
                 self.metrics.on_loaded(pos);
+                self.diag.mark(pos, StreamChunkStage::WaitLight);
             }
         }
     }

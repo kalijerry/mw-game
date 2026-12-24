@@ -15,6 +15,7 @@ pub(crate) struct Channels {
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
     pub(crate) flow: Arc<crate::flow::ChunkFlow>,
+    pub(crate) chunk_diag: Arc<crate::ChunkDiag>,
     /// 握手收到的服务端模拟距离上限（0 表示尚未收到）。
     pub(crate) sim_cap: Arc<std::sync::atomic::AtomicU8>,
     /// 最近一次入场响应携带的相对速度位模式。
@@ -45,6 +46,7 @@ pub(crate) fn run(
         motion_rx,
         traffic,
         flow,
+        chunk_diag,
         sim_cap,
         spawn_vel,
         ops,
@@ -64,6 +66,7 @@ pub(crate) fn run(
         let mut w = Worker::over(opened, blocks, source, event_tx);
         w.sim_cap = sim_cap;
         w.flow = Arc::clone(&flow);
+        w.chunk_diag = Arc::clone(&chunk_diag);
         w.spawn_vel = spawn_vel;
         w.ops = ops;
         w.netsim = netsim;
@@ -82,6 +85,7 @@ pub(crate) fn run(
             wanted: req_rx,
             pose: pose_rx,
             flow,
+            diag: chunk_diag,
         }));
         let mut vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
         let mut helm_watch = w.send_helm(helm_rx.clone());

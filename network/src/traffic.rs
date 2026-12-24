@@ -72,6 +72,11 @@ impl Traffic {
         std::mem::take(&mut *self.lock())
     }
 
+    /// 只读查看某类消息自上次 [`Self::take`] 以来的合计，不清零。
+    pub fn peek(&self, kind: &str) -> Tally {
+        self.lock().get(kind).copied().unwrap_or_default()
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<&'static str, Tally>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }

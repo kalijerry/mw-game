@@ -59,6 +59,8 @@ impl NetSession {
         let shared = Arc::clone(&traffic);
         let flow = Arc::<crate::flow::ChunkFlow>::default();
         let worker_flow = Arc::clone(&flow);
+        let chunk_diag = Arc::<ChunkDiag>::default();
+        let worker_diag = Arc::clone(&chunk_diag);
         let sim_cap = Arc::new(AtomicU8::new(0));
         let worker_sim_cap = Arc::clone(&sim_cap);
         let spawn_vel = Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]);
@@ -86,6 +88,7 @@ impl NetSession {
                         motion_rx,
                         traffic: shared,
                         flow: worker_flow,
+                        chunk_diag: worker_diag,
                         sim_cap: worker_sim_cap,
                         spawn_vel: worker_spawn_vel,
                         ops: worker_ops,
@@ -113,6 +116,7 @@ impl NetSession {
             ops,
             traffic,
             flow,
+            chunk_diag,
             sim_cap,
             spawn_vel,
             netsim_routed,

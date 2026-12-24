@@ -1,5 +1,6 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::chunks::Chunks;
 use crate::live::Live;
 use crate::netsim::NetSim;
 use crate::ops::Ops;
@@ -42,6 +43,8 @@ pub struct State {
     pub sampled: Option<Sampled>,
     /// 正在看的联机操作；有它时不画时间线。
     pub ops: Option<Ops>,
+    /// 正在看的区块流水线平面图；有它时不画时间线。
+    pub chunks: Option<Chunks>,
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
@@ -69,6 +72,7 @@ impl State {
         self.show_netsim = false;
         let loaded = source::load(path)?;
         self.ops = None;
+        self.chunks = None;
         match loaded {
             Loaded::Trace(time) => {
                 self.states = None;
@@ -90,6 +94,12 @@ impl State {
                 self.states = None;
                 self.sampled = None;
                 self.ops = Some(Ops::new(capture));
+            }
+            Loaded::Chunks(capture) => {
+                self.title = short(path);
+                self.states = None;
+                self.sampled = None;
+                self.chunks = Some(Chunks::new(capture));
             }
         }
         Ok(())
@@ -163,6 +173,19 @@ impl State {
         let path = source::grab_ops()?;
         self.files = source::recent();
         self.open(&path)
+    }
+
+    /// 从运行中的游戏读取当前 `mw-diag/1` 并解析区块流水线平面图。
+    pub fn grab_chunks(&mut self) -> Result<(), String> {
+        let text = crate::live::fetch()?;
+        let chunks = Chunks::from_diag_text(&text)?;
+        self.watching = false;
+        self.states = None;
+        self.sampled = None;
+        self.ops = None;
+        self.title = "实时区块流水线".into();
+        self.chunks = Some(chunks);
+        Ok(())
     }
 
     /// 执行一步操作，失败时把原因留给界面显示。

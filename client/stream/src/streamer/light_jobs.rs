@@ -26,6 +26,7 @@ impl ChunkStreamer {
         for changed in apply_region(&mut self.world, pos, *region) {
             self.groups.lit(changed);
             self.world.mark_mesh_dirty(changed);
+            self.diag.mark(changed, StreamChunkStage::WaitMesh);
             changed
                 .neighbors26()
                 .into_iter()
@@ -142,6 +143,7 @@ impl ChunkStreamer {
             match self.world.settle_plain_light(pos, &*self.registry) {
                 PlainLight::Settled => {
                     self.groups.lit(pos);
+                    self.diag.mark(pos, StreamChunkStage::WaitMesh);
                     handled += 1;
                     self.waiting_light.remove(&pos);
                     continue;

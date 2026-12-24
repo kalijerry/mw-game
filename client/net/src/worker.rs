@@ -177,6 +177,7 @@ struct Worker {
     relay: Option<mw_network::netsim::Relay>,
     netsim_routed: Arc<std::sync::atomic::AtomicBool>,
     last_netsim: mw_network::netsim::Config,
+    chunk_diag: Arc<crate::ChunkDiag>,
 }
 
 impl Worker {
@@ -263,6 +264,7 @@ impl Worker {
             relay: None,
             netsim_routed: Default::default(),
             last_netsim: mw_network::netsim::Config::default(),
+            chunk_diag: Default::default(),
         }
     }
 
