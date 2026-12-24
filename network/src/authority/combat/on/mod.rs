@@ -35,6 +35,8 @@ mod tests_retaliate;
 #[cfg(test)]
 mod tests_suffocate;
 #[cfg(test)]
+mod tests_summoned;
+#[cfg(test)]
 mod tests_wear;
 mod trail;
 mod wear;
