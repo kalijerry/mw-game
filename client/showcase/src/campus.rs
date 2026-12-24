@@ -183,16 +183,6 @@ pub(crate) fn open(dir: &Path) -> Result<VoxelGame, String> {
     Ok(game)
 }
 
-/// 在开着的旧单机世界里搭好一座样板厂区，带生产的顺便开工。只剩封装厂区的整厂用例在用：
-/// 本地服务上它的高代芯片还不出货。
-pub fn raise(game: &mut VoxelGame, slug: &str) -> Result<Option<u32>, String> {
-    let found = ALL.iter().find(|c| c.0 == slug);
-    let (_, text) = found.ok_or_else(|| format!("没有厂区 {slug}"))?;
-    let plan = parse(text)?;
-    place(game, &plan)?;
-    plan.flow.start(game)
-}
-
 /// 在 `dir` 建超平坦新世界，做完 `work` 后存档并写机位文件。目录已经在就不动它。
 fn generate<R: Send + 'static>(
     dir: &Path,
