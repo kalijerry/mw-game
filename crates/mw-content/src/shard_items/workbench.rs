@@ -2,11 +2,22 @@
 
 use serde_json::Value;
 
+mod bio_recipes;
 mod control_recipes;
+mod defense_recipes;
 mod fixture_recipes;
+mod magic_tool_recipes;
 mod pipe_recipes;
 mod rotor_recipes;
 mod storage_recipes;
+mod suit_recipes;
+mod survey_recipes;
+
+/// 魔法器具的料和产物要到魔法分片接入后才齐，单独给 mw-packs 追加。
+pub fn late_magic_recipes(exists: impl Fn(&str) -> bool) -> String {
+    let rows = magic_tool_recipes::magic_tool_recipes(&exists);
+    serde_json::json!({ "recipes": rows }).to_string()
+}
 
 /// 按固定顺序拼出全部表的配方。
 pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
@@ -16,6 +27,10 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         control_recipes::control_recipes(exists),
         rotor_recipes::rotor_recipes(exists),
         fixture_recipes::fixture_recipes(exists),
+        defense_recipes::defense_recipes(exists),
+        suit_recipes::suit_recipes(exists),
+        survey_recipes::survey_recipes(exists),
+        bio_recipes::bio_recipes(exists),
     ]
     .concat()
 }
