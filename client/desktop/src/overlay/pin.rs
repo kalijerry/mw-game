@@ -123,6 +123,7 @@ fn read(game: &mut VoxelGame, cell: CellVec) -> Vec<String> {
 impl Overlay {
     /// 开发者面板：F6 探针、中间画面的说明和钉住的方块（全部经 `Stage` 防撞）。
     pub(super) fn draw_tools(&self, p: &Painter, stage: &mut Stage, pal: &HudPalette) {
+        self.draw_alert_hint(p, stage, pal);
         if self.probe_panel {
             self.draw_probe(p, stage, pal);
         }

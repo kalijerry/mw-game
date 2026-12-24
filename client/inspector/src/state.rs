@@ -1,5 +1,6 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::alerts::Alerts;
 use crate::chunks::Chunks;
 use crate::live::Live;
 use crate::netsim::NetSim;
@@ -7,7 +8,9 @@ use crate::ops::Ops;
 use crate::profile::Sampled;
 use crate::source::{self, Loaded};
 use crate::view::View;
-use mw_trace_model::{compare, states::Report, Blame, Change, SiteStats, Timeline};
+use mw_trace_model::{
+    alerts::AlertTarget, compare, states::Report, Blame, Change, SiteStats, Timeline,
+};
 use std::path::{Path, PathBuf};
 
 /// 下半部分显示哪张表。
@@ -45,6 +48,8 @@ pub struct State {
     pub ops: Option<Ops>,
     /// 正在看的区块流水线平面图；有它时不画时间线。
     pub chunks: Option<Chunks>,
+    /// 正在看的自动报警列表；不清空已打开的录制以便一键跳回。
+    pub alerts: Option<Alerts>,
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
@@ -73,6 +78,7 @@ impl State {
         let loaded = source::load(path)?;
         self.ops = None;
         self.chunks = None;
+        self.alerts = None;
         match loaded {
             Loaded::Trace(time) => {
                 self.states = None;
@@ -183,9 +189,91 @@ impl State {
         self.states = None;
         self.sampled = None;
         self.ops = None;
+        self.alerts = None;
         self.title = "实时区块流水线".into();
         self.chunks = Some(chunks);
         Ok(())
+    }
+
+    /// 打开自动报警视图，基于当前已打开的数据重算。
+    pub fn open_alerts(&mut self) {
+        self.watching = false;
+        self.show_netsim = false;
+        self.alerts = Some(Alerts::from_state(self));
+    }
+
+    /// 从运行中的游戏读取当前 `mw-diag/1` 并解析自动报警列表。
+    pub fn grab_alerts(&mut self) -> Result<(), String> {
+        let text = crate::live::fetch()?;
+        self.watching = false;
+        self.show_netsim = false;
+        self.alerts = Some(Alerts::from_diag_text(&text));
+        Ok(())
+    }
+
+    /// 按报警目标跳转到对应页面并选中具体记录。
+    pub fn jump_to_alert(&mut self, target: &AlertTarget) -> Result<(), String> {
+        self.watching = false;
+        self.show_netsim = false;
+        match target {
+            AlertTarget::Op { trace, .. } => {
+                let ops = self
+                    .ops
+                    .as_mut()
+                    .ok_or("当前未打开联机操作记录（.mwop），无法跳转到该操作")?;
+                let idx = ops
+                    .rows
+                    .iter()
+                    .position(|r| r.client.trace == *trace)
+                    .ok_or_else(|| format!("未在当前操作记录中找到 #{trace}"))?;
+                ops.filter = Default::default();
+                ops.picked = Some(idx);
+                self.alerts = None;
+                self.states = None;
+                self.sampled = None;
+                self.chunks = None;
+                Ok(())
+            }
+            AlertTarget::Chunk { pos } => {
+                let chunks = self
+                    .chunks
+                    .as_mut()
+                    .ok_or("当前未打开区块快照（.mwchunks），请先抓区块状态")?;
+                chunks.filter = None;
+                chunks.layer_y = pos[1];
+                chunks.selected = Some(*pos);
+                self.alerts = None;
+                self.states = None;
+                self.sampled = None;
+                self.ops = None;
+                Ok(())
+            }
+            AlertTarget::Frame { number } => {
+                let idx = self
+                    .time
+                    .frames
+                    .iter()
+                    .position(|f| f.number == *number)
+                    .ok_or("当前未打开包含该帧的时间线录制（.mwtrace）")?;
+                self.alerts = None;
+                self.states = None;
+                self.sampled = None;
+                self.ops = None;
+                self.chunks = None;
+                self.select(idx);
+                Ok(())
+            }
+            AlertTarget::State { .. } => {
+                if self.states.is_none() {
+                    return Err("当前未打开状态比对文件（.mwstates）".into());
+                }
+                self.alerts = None;
+                self.sampled = None;
+                self.ops = None;
+                self.chunks = None;
+                Ok(())
+            }
+        }
     }
 
     /// 执行一步操作，失败时把原因留给界面显示。

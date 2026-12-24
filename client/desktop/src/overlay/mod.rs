@@ -11,6 +11,7 @@ use mw_ui::i18n::tr_args;
 use std::cell::RefCell;
 use std::path::PathBuf;
 
+mod alert_hint;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;

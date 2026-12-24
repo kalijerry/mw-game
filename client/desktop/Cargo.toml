@@ -68,6 +68,7 @@ mw-lab-neural = { path = "../lab/neural", optional = true }
 mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
+mw-trace-model = { path = "../../crates/mw-trace-model" }
 mw-crashdump = { path = "../../crates/mw-crashdump" }
 mw-sampler = { path = "../../crates/mw-sampler" }
 mw-stack = { path = "../../crates/mw-stack" }

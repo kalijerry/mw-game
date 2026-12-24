@@ -37,7 +37,7 @@ pub fn attach_chunks(diag: Option<&Arc<mw_net::ChunkDiag>>) {
     }
 }
 
-fn chunk_diag() -> Option<Arc<mw_net::ChunkDiag>> {
+pub(super) fn chunk_diag() -> Option<Arc<mw_net::ChunkDiag>> {
     CHUNKS.lock().ok()?.upgrade()
 }
 
@@ -136,6 +136,7 @@ pub fn write(hub: &Telemetry) -> String {
             append_chunks(hub, &cap, &mut report);
         }
     }
+    super::alerts::append_diag(hub, &mut report);
     report.render(&Limits::default(), &Redactor::local(Vec::new()))
 }
 
