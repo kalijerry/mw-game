@@ -66,6 +66,7 @@ mod relic_data;
 mod seed_terrain;
 mod slabs;
 mod sleep_notice;
+mod slot_switch;
 mod src_edit_activity;
 mod src_edit_containers;
 mod src_edit_ruins;
