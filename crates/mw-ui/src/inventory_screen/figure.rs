@@ -30,15 +30,15 @@ fn slot_color(reg: &ItemRegistry, stack: Option<ItemStack>) -> Option<Color> {
 /// 动态装备人物框：随穿戴护甲、主副手与收纳包实时反馈装备轮廓与色调，底部附护甲/韧性读数。
 pub(super) fn draw(out: &mut DrawList, frame: Rect, reg: &ItemRegistry, player: &PlayerInv) {
     let tokens = out.look.tokens();
-    let classic = out.look == Look::Classic;
-    if classic {
-        sunken(out, frame, SUNKEN);
-    } else {
-        let rad = Radius::R2.corners();
-        out.fill_rounded(frame, rad, tokens.surface_recessed);
-        out.frame_rounded(frame, rad, tokens.border_default, 1.0);
-    }
-
+    out.skin("panel_inset", frame, |out| {
+        if out.look == Look::Classic {
+            sunken(out, frame, SUNKEN);
+        } else {
+            let rad = Radius::R2.corners();
+            out.fill_rounded(frame, rad, tokens.surface_recessed);
+            out.frame_rounded(frame, rad, tokens.border_default, 1.0);
+        }
+    });
     let head_c = slot_color(reg, player.armor.get(0));
     let chest_c = slot_color(reg, player.armor.get(1));
     let legs_c = slot_color(reg, player.armor.get(2));

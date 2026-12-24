@@ -10,9 +10,16 @@ pub mod perf;
 mod redact;
 pub mod softlock;
 pub mod visual;
+mod wiring;
+
+pub use wiring::{
+    advance_play_frame, configure_clock_mode, poll_non_play, record_replay_req, sync_play_view,
+};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod wiring_tests;
 
 use crate::agent::{replay, shot_ring};
 use bundle::{redact_json, redact_text, sanitize_id, write_bundle, BundleInput, BundleLimits};
@@ -37,6 +44,10 @@ pub struct OracleHub {
     sim_tick: u64,
     frame_index: u64,
     elapsed_ms: u64,
+    configured_clock_mode: ClockMode,
+    force_realtime: bool,
+    last_tel_poll_at: Option<std::time::Instant>,
+    last_crash_poll_at: Option<std::time::Instant>,
     events: VecDeque<OracleEvent>,
     softlock: SoftlockDetector,
     visual: VisualDetector,
@@ -60,6 +71,10 @@ impl OracleHub {
             sim_tick: 0,
             frame_index: 0,
             elapsed_ms: 0,
+            configured_clock_mode: ClockMode::Realtime,
+            force_realtime: false,
+            last_tel_poll_at: None,
+            last_crash_poll_at: None,
             events: VecDeque::new(),
             softlock: SoftlockDetector::default(),
             visual: VisualDetector::default(),
@@ -90,6 +105,25 @@ impl OracleHub {
     /// 更新当前只读模拟时钟基准。
     pub fn set_clock(&mut self, sim_tick: u64, frame_index: u64, elapsed_ms: u64) {
         (self.sim_tick, self.frame_index, self.elapsed_ms) = (sim_tick, frame_index, elapsed_ms);
+    }
+
+    /// 设置会话启动时请求的时钟模式。
+    pub fn set_configured_clock_mode(&mut self, mode: ClockMode) {
+        self.configured_clock_mode = mode;
+    }
+
+    /// 在联机或性能测试场景强制使用 `ClockMode::Realtime`。
+    pub fn set_force_realtime(&mut self, force: bool) {
+        self.force_realtime = force;
+    }
+
+    /// 返回实际生效的时钟模式。
+    pub const fn effective_clock_mode(&self) -> ClockMode {
+        if self.force_realtime {
+            ClockMode::Realtime
+        } else {
+            self.configured_clock_mode
+        }
     }
 
     /// 登记需要从证据包与查询输出中剔除的探针令牌。
@@ -156,10 +190,10 @@ impl OracleHub {
         json!({
             "ok": true, "events": self.events.len(), "dropped": self.dropped,
             "sim_tick": self.sim_tick, "frame_index": self.frame_index,
-            "elapsed_ms": self.elapsed_ms, "replay_frames": replay_len,
-            "replay_dropped": replay_dropped, "shot_ring_len": shot_len,
-            "shot_ring_bytes": shot_bytes, "shot_ring_dropped": shot_dropped,
-            "latest_crash_path": crash,
+            "elapsed_ms": self.elapsed_ms, "clock_mode": self.effective_clock_mode(),
+            "replay_frames": replay_len, "replay_dropped": replay_dropped,
+            "shot_ring_len": shot_len, "shot_ring_bytes": shot_bytes,
+            "shot_ring_dropped": shot_dropped, "latest_crash_path": crash,
         })
     }
 
@@ -175,10 +209,11 @@ impl OracleHub {
         let dir = mw_telemetry::probe::default_dir()
             .join("bundles")
             .join(&safe);
-        let (tok, events, rc) = (
+        let (tok, events, rc, logs) = (
             self.tokens(),
             self.events.iter().cloned().collect::<Vec<_>>(),
             replay::clone_global(),
+            wiring::collect_recent_logs(),
         );
         let manifest = shot_ring::with_global(|ring| {
             write_bundle(
@@ -190,7 +225,7 @@ impl OracleHub {
                     clock_mode,
                     replay: Some(&rc),
                     events: &events,
-                    logs: &[],
+                    logs: &logs,
                     shot_ring: Some(ring),
                     extra_tokens: &tok,
                     limits: BundleLimits::default(),

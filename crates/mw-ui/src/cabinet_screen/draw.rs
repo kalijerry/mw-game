@@ -52,8 +52,10 @@ impl CabinetScreen {
         } else {
             tokens.border_subtle
         };
-        out.fill_rounded(row, rad, bg);
-        out.frame_rounded(row, rad, border, 1.0);
+        out.skin("panel_inset", row, |out| {
+            out.fill_rounded(row, rad, bg);
+            out.frame_rounded(row, rad, border, 1.0);
+        });
         let filled = parts.iter().filter(|x| x.is_some()).count();
         let lamp_col = if filled == 0 {
             tokens.text_disabled
@@ -124,8 +126,10 @@ impl CabinetScreen {
             26.0,
         );
         let rad = slot_radius(out.look);
-        out.fill_rounded(full, rad, tokens.surface_recessed);
-        out.frame_rounded(full, rad, tokens.border_subtle, 1.0);
+        out.skin("panel_inset", full, |out| {
+            out.fill_rounded(full, rad, tokens.surface_recessed);
+            out.frame_rounded(full, rad, tokens.border_subtle, 1.0);
+        });
         let seg_w = full.w / 3.0;
         let kpis = [
             (

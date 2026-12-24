@@ -10,9 +10,15 @@ impl FactoryState {
         self.powerplants.part_view(world, pos)
     }
 
-    /// 汽轮机或大堆芯的进汽阀/功率范围；小堆芯（开关停堆）返回 `None`。
+    /// 汽轮机或大堆芯的进汽阀/功率范围，或泄压阀的开关；小堆芯（开关停堆）返回 `None`。
     pub fn turbine_valve(&self, pos: BlockPos) -> Option<(u64, u64, u64)> {
-        crate::plant_reason::valve_range(&self.powerplants, pos)
+        crate::valve::range(&self.powerplants, &self.industry.shop.factory, pos)
+    }
+
+    /// 拨动 [`Self::turbine_valve`] 给出的阀；那里没有能手动调的阀返回 `false`。
+    pub fn set_turbine_valve(&mut self, pos: BlockPos, value: u64) -> bool {
+        let factory = &mut self.industry.shop.factory;
+        crate::valve::set(&self.powerplants, factory, pos, value)
     }
 
     /// `pos` 处是控制台时给出它管得到的发电设备；是信息屏时只给屏上那一台；都不是为 `None`。

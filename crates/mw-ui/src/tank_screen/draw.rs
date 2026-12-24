@@ -19,7 +19,10 @@ impl TankScreen {
         } else {
             Radius::R2.corners()
         };
-        out.fill(col, tokens.surface_recessed);
+        out.skin("bar_fluid_frame", col, |out| {
+            out.fill(col, tokens.surface_recessed);
+            out.frame_rounded(col, rad, tokens.border_default, 1.0);
+        });
         let inner = col.inset(2.0);
         let n = self.rows.len().max(1);
         let layer_h = inner.h / n as f32;
@@ -36,11 +39,14 @@ impl TankScreen {
                         } else {
                             row.color
                         };
-                        out.fill(Rect::new(inner.x, fy, inner.w, fh), liquid);
-                        out.fill(
-                            Rect::new(inner.x, fy, inner.w, 1.0),
-                            tokens.text_primary.with_alpha(190),
-                        );
+                        let fill_r = Rect::new(inner.x, fy, inner.w, fh);
+                        out.skin("bar_fluid_fill", fill_r, |out| {
+                            out.fill(fill_r, liquid);
+                            out.fill(
+                                Rect::new(inner.x, fy, inner.w, 1.0),
+                                tokens.text_primary.with_alpha(190),
+                            );
+                        });
                     }
                     if i > 0 {
                         out.fill(
@@ -65,7 +71,6 @@ impl TankScreen {
                 }
             });
         }
-        out.frame_rounded(col, rad, tokens.border_default, 1.0);
     }
 
     /// 底部合计液柱条：按每层液体颜色自左向右拼接。
@@ -77,7 +82,10 @@ impl TankScreen {
             Radius::R2.corners()
         };
         let bar = Rect::new(self.rect.x + PAD, y, self.rect.w - 2.0 * PAD, BAR_H);
-        out.fill(bar, tokens.surface_recessed);
+        out.skin("bar_fluid_frame", bar, |out| {
+            out.fill(bar, tokens.surface_recessed);
+            out.frame_rounded(bar, rad, tokens.border_default, 1.0);
+        });
         let share = bar.w / self.rows.len().max(1) as f32;
         let mut x = bar.x;
         for row in self.rows.iter().rev() {
@@ -92,7 +100,6 @@ impl TankScreen {
                 x += w;
             }
         }
-        out.frame_rounded(bar, rad, tokens.border_default, 1.0);
     }
 
     pub fn draw(&self, out: &mut DrawList) {

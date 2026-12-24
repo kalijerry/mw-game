@@ -2,6 +2,7 @@
 loam topsoil, a shrub, a crystal seed and a planter bed. Block names match
 `docs/design/world/content.md`. Surfaces are untinted, with clearly different top
 faces; their sides reuse the dirt texture. Deterministic pixel art on the 16 px tile."""
+from pack_flats import STRAW, flats
 from pack_palette import RAMPS, TILE, centered, fbm, h, new_tile, noise_tile, pick, ramp, vnoise
 from pack_terrain import bark, cut_end
 
@@ -10,8 +11,6 @@ TREES = ("birch", "pine", "steam")
 BIRCH = ramp("#5a5560", "#8a8590", "#c4c0c4", "#e4e2e0", "#f6f4f0")
 PINE = ramp("#2a1c1e", "#44281f", "#63392a", "#82503a", "#a06c4c")
 STEAM = ramp("#2a3a40", "#3d5560", "#587480", "#7e9aa4", "#b0c8ce")
-STRAW = ramp("#6e5a2a", "#8f7838", "#b09a4a", "#cdb860", "#e6d484")
-MOSSY = ramp("#16322c", "#244a3e", "#34664c", "#4c8458", "#74a870")
 NEEDLE = ramp("#1a2c26", "#263f35", "#35523f", "#4a6a4a", "#6a8a5a")
 GRAVEL = ramp("#4a4c58", "#666874", "#868892", "#a4a6ae", "#c4c6cc")
 
@@ -24,32 +23,16 @@ def _speckle(img, seed, colors, chance):
 
 
 def surface_tiles():
-    hl = noise_tile(RAMPS["leaf"], 601, bias=-0.05, contrast=1.1)
-    _speckle(hl, 602, (RAMPS["slate"][3], RAMPS["slate"][4]), 0.06)  # outcrop chips on short grass
     rb = noise_tile(RAMPS["sand"], 603, contrast=0.9)
     _speckle(rb, 604, (RAMPS["leaf"][2], RAMPS["leaf"][3], GRAVEL[3]), 0.16)  # grass flecks and pebbles
-    wl = noise_tile(MOSSY, 605, contrast=1.2)
-    for y in range(TILE):
-        for x in range(TILE):
-            if fbm((x * 5) // 3, (y * 5) // 3, 606) < 0.28:
-                wl.putpixel((x, y), RAMPS["water"][1 + (x + y) % 2])  # standing water pockets
-    gf = noise_tile(GRAVEL, 607, contrast=1.3)
-    for y in range(TILE):
-        for x in range(TILE):
-            if h(x // 3, y // 3, 608) > 0.55 and (x % 3 == 2 or y % 3 == 2):
-                gf.putpixel((x, y), GRAVEL[0])  # flat stones with dark joints
     sr = noise_tile(RAMPS["snow"], 609, contrast=0.8)
     for y in range(TILE):
         for x in range(TILE):
             if (x + y * 2) % 7 == 0 and h(x, y, 610) > 0.35:
                 sr.putpixel((x, y), RAMPS["frost"][3])  # wind-carved ripples
-    ds = noise_tile(STRAW, 611, contrast=1.1)
-    for x in range(0, TILE, 3):
-        for y in range(int(h(x, 0, 612) * 8), TILE, 5):
-            ds.putpixel((x, y), STRAW[0])  # dry stalks
     bo = noise_tile(NEEDLE, 613, contrast=1.2)
     _speckle(bo, 614, (RAMPS["bark"][3], RAMPS["bark"][4], RAMPS["wood"][2]), 0.14)  # fallen needles
-    return {f"biome_surface_{n}": t for n, t in zip(SURFACES, (hl, rb, wl, gf, sr, ds, bo))}
+    return {f"biome_surface_{n}": t for n, t in (("riverbank", rb), ("snow_ridge", sr), ("boreal", bo))} | flats(TILE)
 
 
 def _birch_side(seed):

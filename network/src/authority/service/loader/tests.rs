@@ -53,3 +53,26 @@ fn frontier_and_standard_stages_and_parity() {
     assert_eq!(d_fr, 0x993d_51e4_cc75_2885);
     assert_ne!(d_std, d_fr);
 }
+
+#[test]
+fn a_store_left_behind_by_two_saves_is_reopened() {
+    use mw_save::ChunkStore;
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    crate::authority::create_world(&dir, 7).unwrap();
+    let loader = Loader::open(dir.clone()).unwrap();
+    let pos = ChunkPos::new(40, 0, 40);
+    let mut writer = mw_save::DirStore::open(&dir, loader.registry.as_ref()).unwrap();
+    let mut save = |block: u32| {
+        writer.put(pos, &Chunk::filled(BlockId(block)));
+        writer.flush().unwrap();
+    };
+    save(1);
+    let mut held = loader.open_store().unwrap();
+    // 两次提交之后，held 那一代的区域文件已经删掉了。
+    save(2);
+    save(1);
+    save(2);
+    let chunk = loader.load_in(&mut held, pos).unwrap();
+    assert!(chunk.iter().eq(Chunk::filled(BlockId(2)).iter()));
+}

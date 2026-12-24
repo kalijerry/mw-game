@@ -175,8 +175,10 @@ impl EnchantScreen {
             r.apply_btn.w + 16.0,
             (r.apply_btn.y - r.mode_bar.bottom() - 14.0).max(60.0),
         );
-        out.fill_rounded(preview_r, rad, tokens.surface_recessed);
-        out.frame_rounded(preview_r, rad, tokens.border_subtle, 1.0);
+        out.skin("panel_inset", preview_r, |out| {
+            out.fill_rounded(preview_r, rad, tokens.surface_recessed);
+            out.frame_rounded(preview_r, rad, tokens.border_subtle, 1.0);
+        });
         if let Some(prev) = &self.view.reforge_preview {
             out.styled_text(
                 preview_r.x + 8.0,

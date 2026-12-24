@@ -12,6 +12,7 @@ fn open(trial: Option<&str>) -> Session {
         flat: true,
         profile: AgentProfile::Dev,
         replay_out: None,
+        ..OpenOptions::default()
     })
     .expect("应能打开世界")
 }

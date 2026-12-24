@@ -10,6 +10,7 @@ from pack_fine_detail import refine_all
 from pack_fine_props import fine_props
 from pack_fine_terrain import fine_tiles
 from pack_fine_trees import tree_tiles
+from pack_flats import flats
 from pack_glass import glass_tiles
 from pack_groves import grove_tiles
 from pack_palette import TILE, upscale
@@ -47,7 +48,7 @@ def painted_tiles(size):
     """Tiles with a painter of their own for large sizes."""
     groves = {n: img for n, img in grove_tiles(size).items() if img.width == size}
     rigs = refine_all(rig_block_tiles(size), [rig_block_tiles()], size, material_of)
-    drawn = {**fine_tiles(size), **building_tiles(size), **glass_tiles(size), **groves, **tree_tiles(size), **fine_props(size), **rigs}
+    drawn = {**fine_tiles(size), **flats(size), **building_tiles(size), **glass_tiles(size), **groves, **tree_tiles(size), **fine_props(size), **rigs}
     return {name: upscale(img, size // img.width) for name, img in drawn.items()}  # one plain color stays small until here
 
 

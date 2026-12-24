@@ -32,8 +32,8 @@ impl VoxelGame {
         self.dim
             .simulation
             .edit(mw_mod_machine::MACHINE_ID)
-            .and_then(|m| m.factory.as_ref())
-            .is_some_and(|f| f.powerplants.set_valve(p, ml_s))
+            .and_then(|m| m.factory.as_mut())
+            .is_some_and(|f| f.set_turbine_valve(p, ml_s))
     }
 
     /// `p` 处是不是港口调度台。

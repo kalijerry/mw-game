@@ -22,6 +22,13 @@ pub(in crate::voxel_app) struct LanState {
     asked: Option<Instant>,
 }
 
+impl LanState {
+    /// 对局域网开放时是否给所有人放开了玩法指令。
+    pub(in crate::voxel_app) fn cheats_open(&self) -> bool {
+        self.status.as_ref().is_some_and(|s| s.cheats)
+    }
+}
+
 impl Play {
     /// 每帧：把开放状态交给界面。不是本地宿主的世界没有这个入口。
     pub(super) fn tend_lan(&mut self) {

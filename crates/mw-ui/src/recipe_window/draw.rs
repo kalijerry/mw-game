@@ -20,15 +20,17 @@ use crate::tokens::{Radius, FONT_MICRO};
 use crate::widgets::{button_state, ButtonState};
 
 fn window_surface(out: &mut DrawList, r: Rect) {
-    if out.look == Look::Classic {
-        raised(out, r, RAISED);
-    } else {
-        let tokens = out.look.tokens();
-        let rad = Radius::R3.corners();
-        out.fill_rounded(r, rad, tokens.surface_base);
-        out.highlight_edge(r, rad, tokens.border_highlight);
-        out.frame_rounded(r, rad, tokens.border_default, 1.0);
-    }
+    out.skin("panel_workbench", r, |out| {
+        if out.look == Look::Classic {
+            raised(out, r, RAISED);
+        } else {
+            let tokens = out.look.tokens();
+            let rad = Radius::R3.corners();
+            out.fill_rounded(r, rad, tokens.surface_base);
+            out.highlight_edge(r, rad, tokens.border_highlight);
+            out.frame_rounded(r, rad, tokens.border_default, 1.0);
+        }
+    });
 }
 
 fn cell(out: &mut DrawList, reg: &ItemRegistry, r: Rect, c: &Cell, hover: bool) {

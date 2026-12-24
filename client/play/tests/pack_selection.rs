@@ -1,4 +1,6 @@
 //! 自动开档必须恢复上次启用组合，休眠记录只参与兼容性校验。
+//! 开档、记录与休眠的服务端用例在 `network/tests/authority_packs.rs` 与 `authority_pack_records.rs`。
+#![cfg_attr(not(feature = "farm"), allow(unused_imports))]
 
 use mw_pack_host::ACTIVE_KEY;
 use mw_play::{
@@ -8,7 +10,9 @@ use mw_play::{
 use mw_save::{read_world_meta, ChunkStore, DirStore, WorldMeta};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
-use std::path::{Path, PathBuf};
+#[cfg(feature = "farm")]
+use std::path::Path;
+use std::path::PathBuf;
 
 fn dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("mw-select-{name}-{}", std::process::id()));
@@ -25,6 +29,7 @@ fn cfg() -> StreamConfig {
     }
 }
 
+#[cfg(feature = "farm")]
 fn sandbox(path: &Path) -> VoxelGame {
     VoxelGame::open_with_packs(
         &Models::default(),
@@ -37,6 +42,7 @@ fn sandbox(path: &Path) -> VoxelGame {
     .unwrap()
 }
 
+#[cfg(feature = "farm")]
 fn change_records(path: &Path, active: Option<&str>, history: Option<&str>) {
     let mut store = DirStore::open(path, &mw_world::Registry::new()).unwrap();
     store
@@ -88,44 +94,18 @@ fn reopening_an_older_pack_reports_the_downgrade() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
+#[cfg(all(feature = "farm", feature = "combat", feature = "husbandry"))]
 #[test]
-fn legacy_packs_record_is_authoritative_and_missing_both_uses_defaults() {
-    let path = dir("legacy");
-    drop(sandbox(&path));
-    change_records(&path, None, Some(""));
-    let mut game = VoxelGame::open(Some(path.clone()), 0, cfg()).unwrap();
-    assert!(game.pack_plan().is_empty());
-    game.save().unwrap();
-    drop(game);
-    assert_eq!(read_world_meta(&path).unwrap().records[ACTIVE_KEY], "");
-    change_records(&path, None, None);
-    let game = VoxelGame::open(Some(path.clone()), 0, cfg()).unwrap();
-    assert_eq!(
-        game.pack_plan(),
-        &resolve_pack_plan(&PackConfig::default()).unwrap()
-    );
+fn default_items_keep_the_pack_order() {
     let (defaults, _) = default_items().unwrap();
-    // 物品一样不少；编号沿用存档记下的顺序，不一定是默认顺序。
-    let keys = |items: &mw_items::ItemRegistry| {
-        items
+    let index = |key| {
+        defaults
             .ids()
-            .map(|id| items.get(id).key.clone())
-            .collect::<std::collections::BTreeSet<_>>()
+            .position(|id| defaults.get(id).key == key)
+            .unwrap()
     };
-    assert_eq!(keys(&defaults), keys(game.items()));
-    #[cfg(all(feature = "farm", feature = "combat", feature = "husbandry"))]
-    {
-        let index = |key| {
-            defaults
-                .ids()
-                .position(|id| defaults.get(id).key == key)
-                .unwrap()
-        };
-        assert!(index(mw_play::WOODEN_HOE) < index(mw_play::FODDER_ITEM));
-        assert!(index(mw_play::FODDER_ITEM) < index(mw_play::WOODEN_SWORD));
-    }
-    drop(game);
-    std::fs::remove_dir_all(path).unwrap();
+    assert!(index(mw_play::WOODEN_HOE) < index(mw_play::FODDER_ITEM));
+    assert!(index(mw_play::FODDER_ITEM) < index(mw_play::WOODEN_SWORD));
 }
 
 #[cfg(feature = "farm")]

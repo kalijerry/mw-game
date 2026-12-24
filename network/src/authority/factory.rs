@@ -296,3 +296,5 @@ mod vacuum_move_tests;
 mod vacuum_tests;
 #[cfg(test)]
 mod vacuum_use_tests;
+#[cfg(test)]
+mod valve_tests;

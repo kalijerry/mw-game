@@ -31,6 +31,7 @@ pub use shaders::ShaderTier;
 pub use upscale::{UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 fn default_locale() -> String {
     crate::i18n::DEFAULT_LOCALE.to_owned()
@@ -157,9 +158,9 @@ pub struct Settings {
     pub chunk_threads: u32,
     /// 按键绑定。
     pub keys: crate::keybinds::KeyBinds,
-    /// 轮盘各格的动作 id，空串为空格。
-    #[serde(default = "crate::quick::default_wheel")]
-    pub wheel: Vec<String>,
+    /// 各场景改过的轮盘摆法，键见 [`crate::quick::scene_key`]。
+    #[serde(default)]
+    pub wheels: BTreeMap<String, Vec<String>>,
     /// 手柄按键绑定。
     #[serde(default)]
     pub pad_binds: crate::keybinds::gamepad::PadBinds,
@@ -212,7 +213,7 @@ impl Default for Settings {
             sim_threads: 1,
             chunk_threads: 1,
             keys: Default::default(),
-            wheel: crate::quick::default_wheel(),
+            wheels: BTreeMap::new(),
             pad_binds: Default::default(),
             accessibility: Default::default(),
             audio: audio::AudioSettings::default(),
