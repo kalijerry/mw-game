@@ -12,6 +12,7 @@ mod hall_print;
 mod labeler;
 mod pocket;
 mod region_disk;
+mod space_hud;
 mod vault;
 mod vault_craft;
 mod vault_kit;
