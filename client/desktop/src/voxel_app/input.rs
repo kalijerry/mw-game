@@ -5,6 +5,7 @@ use crate::overlay::Press;
 mod global_keys;
 mod map_click;
 mod scene;
+mod scene_hint;
 use winit::{
     dpi::PhysicalPosition,
     event::{ElementState, KeyEvent, MouseButton},
@@ -255,6 +256,7 @@ impl Play {
             self.ime = ime;
             self.window.set_ime_allowed(ime);
         }
+        self.update_scene_hint();
     }
 
     pub(super) fn key_down(&mut self, key: Key) {

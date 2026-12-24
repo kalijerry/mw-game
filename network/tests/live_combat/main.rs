@@ -8,6 +8,7 @@ mod hound;
 mod hound_summon;
 mod hurt;
 mod items;
+mod op_records;
 mod rig;
 use anyhow::Result;
 use mw_coord::Coord;

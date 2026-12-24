@@ -48,6 +48,7 @@ mod plants;
 mod port_tanks;
 mod refinery_hall;
 pub mod running_hall;
+pub use running_hall::park_named;
 pub(crate) use running_hall::park_served;
 pub mod sky_towers;
 mod steel_hall;

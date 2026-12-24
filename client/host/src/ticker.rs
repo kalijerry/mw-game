@@ -127,6 +127,11 @@ impl Ticker {
         self.shared.set_paused(paused);
     }
 
+    /// 记一条开服时就知道的问题，和推进中出的一起取走。
+    pub(crate) fn report(&self, problem: Problem) {
+        self.shared.lock().problems.push(problem);
+    }
+
     pub(crate) fn problems(&self) -> Vec<Problem> {
         std::mem::take(&mut self.shared.lock().problems)
     }

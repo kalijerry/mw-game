@@ -72,6 +72,8 @@ pub enum Field {
     LookPanel,
     UiStyle,
     UiBrightness,
+    /// 切场景按键提示的档位。
+    SceneHints,
     /// 物品高级提示。
     AdvancedTips,
     /// 开发者工具与 F9 调试器。
@@ -163,6 +165,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),

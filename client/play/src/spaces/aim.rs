@@ -18,6 +18,8 @@ pub(super) struct Target {
 
 /// 附着空间里被瞄准的一格。
 pub struct SpaceAim {
+    /// 附着空间编号。
+    pub space: u32,
     /// 格子坐标。
     pub cell: [Coord; 3],
     /// 格内线框的盒子组，含义同 [`VoxelGame::outline_groups`]。
@@ -95,6 +97,7 @@ impl VoxelGame {
         let placed = nearby.iter().find(|n| n.key == key)?.placed;
         let groups = crate::camera_view::groups(space, &self.registry, at);
         Some(SpaceAim {
+            space: key.0,
             cell,
             groups,
             crack,

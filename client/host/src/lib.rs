@@ -98,6 +98,8 @@ pub enum Problem {
     Stopped(String),
     /// 退出备份没做成，存档本身已经写好。
     Backup(String),
+    /// 打开世界时放弃了最近一小段进度，坏掉的文件另存在世界目录里。
+    Recovered(String),
 }
 
 /// 退出时的备份：`stamp` 是备份编号，`keep` 是保留份数（0 不裁剪）。
@@ -155,6 +157,9 @@ impl LocalHost {
         let service = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let ticker = Ticker::start(Arc::clone(&service), cfg.dir.clone(), cfg.autosave, switch)
             .inspect_err(|_| service.close())?;
+        for note in service.recovery_notes() {
+            ticker.report(Problem::Recovered(note.clone()));
+        }
         web::announce(&service);
         lan::watch_online(&guests, &service);
         Ok(Self {

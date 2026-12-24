@@ -1,8 +1,8 @@
 //! 版本化的文件编码，全部小端。
 //!
-//! 头 24 字节：`MWOP`、版本 `u16`、每条字节数 `u16`、条数 `u32`、保留 `u32`、
+//! 头 24 字节：`MWOP`、版本 `u16`、每条字节数 `u16`、条数 `u32`、服务端记录条数 `u32`、
 //! 时间起点的 Unix 毫秒 `u64`。
-//! 读的一方按头里的每条字节数跳，以后在末尾加字段不影响旧读法。
+//! 读的一方按头里的每条字节数跳。客户端事件之后接服务端记录，格式见 [`crate::encode_server`]。
 //!
 //! | 偏移 | 类型 | 字段 |
 //! | --- | --- | --- |
@@ -23,6 +23,7 @@
 //! | 103 | u64 | 对象编号 |
 //! | 111 | u64 | `ev` |
 
+use crate::{decode_server, encode_server, ServerOp, SERVER_RECORD_BYTES};
 use crate::{Action, Event, Kind, Outcome, Reject};
 
 /// 当前版本。
@@ -39,6 +40,8 @@ pub struct Capture {
     pub start_unix_ms: u64,
     /// 按记录顺序。
     pub events: Vec<Event>,
+    /// 服务端那一侧的记录，没取到就是空的。
+    pub server: Vec<ServerOp>,
 }
 
 /// 文件读不出来的原因。
@@ -66,12 +69,17 @@ impl std::error::Error for DecodeError {}
 
 /// 编成一份文件内容。
 pub fn encode(start_unix_ms: u64, events: &[Event]) -> Vec<u8> {
+    encode_with_server(start_unix_ms, events, &[])
+}
+
+/// 同 [`encode`]，后面再接上服务端记录。
+pub fn encode_with_server(start_unix_ms: u64, events: &[Event], server: &[ServerOp]) -> Vec<u8> {
     let mut out = Vec::with_capacity(HEADER + events.len() * RECORD_BYTES);
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&VERSION.to_le_bytes());
     out.extend_from_slice(&(RECORD_BYTES as u16).to_le_bytes());
     out.extend_from_slice(&(events.len() as u32).to_le_bytes());
-    out.extend_from_slice(&[0; 4]);
+    out.extend_from_slice(&(server.len() as u32).to_le_bytes());
     out.extend_from_slice(&start_unix_ms.to_le_bytes());
     for e in events {
         for v in [e.t_us, e.trace, e.op, e.server_us] {
@@ -104,6 +112,7 @@ pub fn encode(start_unix_ms: u64, events: &[Event]) -> Vec<u8> {
         out.extend_from_slice(&r.object.to_le_bytes());
         out.extend_from_slice(&e.ev.to_le_bytes());
     }
+    out.extend_from_slice(&encode_server(server));
     out
 }
 
@@ -124,10 +133,14 @@ pub fn decode(bytes: &[u8]) -> Result<Capture, DecodeError> {
     }
     let size = usize::from(u16::from_le_bytes(take(bytes, 6)));
     let count = u32::from_le_bytes(take(bytes, 8)) as usize;
+    let tail = (u32::from_le_bytes(take(bytes, 12)) as usize)
+        .checked_mul(SERVER_RECORD_BYTES)
+        .ok_or(DecodeError::Truncated)?;
     let body = &bytes[HEADER..];
-    if size < RECORD_BYTES || count.checked_mul(size) != Some(body.len()) {
+    if size < RECORD_BYTES || count.checked_mul(size) != body.len().checked_sub(tail) {
         return Err(DecodeError::Truncated);
     }
+    let (body, server) = body.split_at(body.len() - tail);
     let events = body.chunks_exact(size).filter_map(|r| {
         let u = |at| u64::from_le_bytes(take(r, at));
         let f = |at| f64::from_le_bytes(take(r, at));
@@ -156,5 +169,6 @@ pub fn decode(bytes: &[u8]) -> Result<Capture, DecodeError> {
     Ok(Capture {
         start_unix_ms: u64::from_le_bytes(take(bytes, 16)),
         events: events.collect(),
+        server: decode_server(server)?,
     })
 }

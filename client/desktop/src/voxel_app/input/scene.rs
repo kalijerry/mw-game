@@ -12,11 +12,12 @@ struct Now {
     f3: bool,
     map: bool,
     window: bool,
+    console: bool,
     riding: bool,
     flying: bool,
 }
 
-/// 越靠前的状态越先认。指挥台在认键之前就自己接走了键盘。
+/// 越靠前的状态越先认。指挥台在认键之前就自己接走了键盘，这里认它是给提示条用。
 fn pick(now: Now) -> Scene {
     if now.f3 {
         Scene::Debug
@@ -24,6 +25,8 @@ fn pick(now: Now) -> Scene {
         Scene::Map
     } else if now.window {
         Scene::Window
+    } else if now.console {
+        Scene::Console
     } else if now.riding {
         // 车、船、飞行器分开认键是载具那一步的事。
         Scene::Vehicle(Ride::Ground)
@@ -42,6 +45,7 @@ impl Play {
             f3: self.overlay.f3_held(),
             map: self.overlay.map.open,
             window: self.vui.ui.open(),
+            console: self.command.active(),
             riding: self.game.riding().is_some() || self.game.driving().is_some(),
             flying,
         });
@@ -112,6 +116,8 @@ mod tests {
         assert_eq!(pick(now), Scene::Flight);
         now.riding = true;
         assert_eq!(pick(now), Scene::Vehicle(Ride::Ground));
+        now.console = true;
+        assert_eq!(pick(now), Scene::Console);
         now.window = true;
         assert_eq!(pick(now), Scene::Window);
         now.map = true;

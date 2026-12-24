@@ -1,6 +1,6 @@
 //! 固定大小的环形记录器。
 
-use crate::Event;
+use crate::{Event, ServerOp};
 
 /// 是否编进了记录功能。
 pub const AVAILABLE: bool = cfg!(feature = "record");
@@ -21,7 +21,7 @@ pub enum Button {
 #[cfg(feature = "record")]
 mod imp {
     use super::{Button, PRESS_FRESH_US};
-    use crate::Event;
+    use crate::{Event, ServerOp};
     use std::collections::VecDeque;
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     use std::sync::Mutex;
@@ -36,6 +36,7 @@ mod imp {
         /// 各键最近一次按下的微秒时刻加 1，0 表示没有。
         pressed: [AtomicU64; 2],
         ring: Mutex<VecDeque<Event>>,
+        server: Mutex<VecDeque<ServerOp>>,
     }
 
     impl Inner {
@@ -50,6 +51,7 @@ mod imp {
                 next_ev: AtomicU64::new(1),
                 pressed: Default::default(),
                 ring: Mutex::new(VecDeque::new()),
+                server: Mutex::new(VecDeque::new()),
             }
         }
 
@@ -105,6 +107,25 @@ mod imp {
         pub(super) fn events(&self) -> Vec<Event> {
             let ring = self.ring.lock();
             ring.map_or_else(|_| Vec::new(), |r| r.iter().copied().collect())
+        }
+
+        /// 同号的换成新的；条数上限与事件相同。
+        pub(super) fn record_server(&self, records: &[ServerOp]) {
+            let Ok(mut held) = self.server.lock() else {
+                return;
+            };
+            for record in records {
+                held.retain(|r| r.op != record.op);
+                if held.len() >= self.capacity {
+                    held.pop_front();
+                }
+                held.push_back(*record);
+            }
+        }
+
+        pub(super) fn server_records(&self) -> Vec<ServerOp> {
+            let held = self.server.lock();
+            held.map_or_else(|_| Vec::new(), |r| r.iter().copied().collect())
         }
 
         pub(super) fn reserved(&self) -> usize {
@@ -190,6 +211,22 @@ impl OpLog {
     pub fn events(&self) -> Vec<Event> {
         #[cfg(feature = "record")]
         return self.inner.events();
+        #[cfg(not(feature = "record"))]
+        Vec::new()
+    }
+
+    /// 收下服务端那一侧的记录。
+    pub fn record_server(&self, records: &[ServerOp]) {
+        #[cfg(feature = "record")]
+        if self.inner.enabled() {
+            self.inner.record_server(records);
+        }
+    }
+
+    /// 现在留着的服务端记录。
+    pub fn server_records(&self) -> Vec<ServerOp> {
+        #[cfg(feature = "record")]
+        return self.inner.server_records();
         #[cfg(not(feature = "record"))]
         Vec::new()
     }
