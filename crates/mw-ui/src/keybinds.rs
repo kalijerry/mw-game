@@ -8,11 +8,13 @@ use std::collections::BTreeMap;
 
 pub mod accessibility;
 mod actions;
+mod console;
 pub mod gamepad;
 mod label;
 pub mod lookup;
 pub mod pad_adapter;
 pub use actions::{Action, DebugCombo, ACTIONS};
+pub use console::{ConsoleAction, ConsoleHit, CONSOLE_ACTIONS};
 pub use label::{function_hint, hud_hint, key_label};
 pub use lookup::{LookupAction, LOOKUP_ACTIONS};
 mod scenes;
@@ -61,6 +63,7 @@ impl Default for KeyBinds {
             let _ = map.add_builtin(def);
         }
         lookup::register(&mut map);
+        console::register(&mut map);
         scenes::register(&mut map);
         Self { map }
     }

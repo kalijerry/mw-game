@@ -46,6 +46,15 @@ fn child_keeps_playing() {
     }
 }
 
+fn refusal(e: &mw_net::SessionEvent) -> Option<String> {
+    match e {
+        mw_net::SessionEvent::ServerCommandResult {
+            ok: false, message, ..
+        } => Some(message.clone()),
+        _ => None,
+    }
+}
+
 #[test]
 fn the_world_reopens_after_being_killed_at_any_moment() {
     let tmp = tempfile::tempdir().unwrap();
@@ -79,21 +88,16 @@ fn the_world_reopens_after_being_killed_at_any_moment() {
             !lost.iter().any(|p| matches!(p, Problem::Recovered(_))),
             "第 {round} 轮没能按日志恢复：{lost:?}"
         );
+        // 第一条指令就该生效：重放过的操作号不能挡住它。
         yard.put("base:sand");
-        let mut at = Instant::now();
+        let at = Instant::now();
         let mut log = Vec::new();
         while yard.block() != "base:sand" {
-            for e in yard.pump() {
-                if !matches!(e, mw_net::SessionEvent::ChunkUpdated { .. }) {
-                    log.push(format!("{e:?}").chars().take(160).collect::<String>());
-                }
-            }
-            if at.elapsed() > Duration::from_secs(3) {
-                at = Instant::now();
-                eprintln!("round {round} retry; saw {} {:#?}", yard.block(), log);
-                log.clear();
-                yard.put("base:sand");
-            }
+            log.extend(yard.pump().iter().filter_map(refusal));
+            assert!(
+                at.elapsed() < Duration::from_secs(10),
+                "第 {round} 轮改不动方块：{log:?}"
+            );
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(yard.close(), []);

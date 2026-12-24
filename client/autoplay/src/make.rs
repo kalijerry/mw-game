@@ -239,6 +239,7 @@ impl Bot {
                 ..FrameInput::default()
             });
             if self.last.as_ref().is_some_and(is) {
+                self.await_box();
                 return Ok(());
             }
             self.settle();

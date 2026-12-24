@@ -106,3 +106,16 @@ fn queries_list_what_the_scene_can_press() {
     assert_eq!(ids(k.primary(&car, false, 4)), ["mw:view", "mw:brake"]);
     assert_eq!(k.primary(&car, false, 1).len(), 1);
 }
+
+#[test]
+fn a_scene_default_may_cover_a_global_default() {
+    let mut k = base();
+    // 指挥台的转视角默认就盖住全局的背包键。
+    assert!(k.conflicts("mw:turn").is_empty());
+    assert!(k.conflicts("mw:bag").is_empty());
+    assert!(!k.yields("mw:turn"));
+    // 玩家把背包绑到同一个键上，才算撞上。
+    k.bind("mw:bag", "KeyE");
+    assert_eq!(k.conflicts("mw:turn")[0].id, "mw:bag");
+    assert!(k.yields("mw:turn"));
+}
