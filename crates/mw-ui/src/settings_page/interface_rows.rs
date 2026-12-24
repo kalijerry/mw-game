@@ -28,6 +28,7 @@ pub(super) const INTERFACE: &[Cell] = &[
     Cell::Field(Field::LookPanel),
     Cell::Field(Field::SceneHints),
     Cell::Field(Field::AdvancedTips),
+    Cell::Field(Field::PrivacyMode),
     info(InfoField::Coords),
     info(InfoField::Biome),
     info(InfoField::Light),

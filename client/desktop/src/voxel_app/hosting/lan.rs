@@ -83,7 +83,9 @@ impl Play {
                         crate::diag::log(Level::Warn, "lan", &e.to_string());
                     }
                 }
-                let msg = tr_args("desk.lan.opened", &[("addr", &address)]);
+                let shown_addr =
+                    mw_ui::privacy::mask_addr(self.vui.ui.ui.settings.privacy_mode, &address);
+                let msg = tr_args("desk.lan.opened", &[("addr", &shown_addr)]);
                 status.address = Some(address);
                 status.cheats = cheats;
                 status.error = None;

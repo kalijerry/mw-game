@@ -57,9 +57,18 @@ impl Overlay {
         self.ok(tr_args(
             "desk.exec.tp_ok",
             &[
-                ("x", &format!("{:.1}", d.x)),
-                ("y", &format!("{:.1}", d.y)),
-                ("z", &format!("{:.1}", d.z)),
+                (
+                    "x",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.1}", d.x)),
+                ),
+                (
+                    "y",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.1}", d.y)),
+                ),
+                (
+                    "z",
+                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.1}", d.z)),
+                ),
             ],
         ));
     }
@@ -77,7 +86,12 @@ impl Overlay {
                     return self.fail(tr("desk.exec.wp_empty_name"));
                 }
                 match self.waypoints.add(&name, at) {
-                    Ok(()) => self.ok(tr_xyz("desk.exec.wp_added", at, &[("name", name.trim())])),
+                    Ok(()) => self.ok(tr_xyz_masked(
+                        "desk.exec.wp_added",
+                        at,
+                        &[("name", name.trim())],
+                        self.privacy,
+                    )),
                     Err(e) => self.fail(e),
                 }
             }
@@ -96,7 +110,14 @@ impl Overlay {
                     .waypoints
                     .list()
                     .iter()
-                    .map(|w| tr_xyz("desk.exec.wp_row", w.pos, &[("name", &w.name)]))
+                    .map(|w| {
+                        tr_xyz_masked(
+                            "desk.exec.wp_row",
+                            w.pos,
+                            &[("name", &w.name)],
+                            self.privacy,
+                        )
+                    })
                     .collect();
                 self.ok(rows.join("\n"));
             }
@@ -124,7 +145,17 @@ fn stand_f64(c: [Coord; 3]) -> [f64; 3] {
 
 /// 带 x y z 三个坐标参数的翻译。
 pub(super) fn tr_xyz(key: &str, at: [Coord; 3], extra: &[(&str, &str)]) -> String {
-    let [x, y, z] = at.map(|v| v.to_string());
+    tr_xyz_masked(key, at, extra, false)
+}
+
+/// 按隐私开关脱敏后的 x y z 三轴坐标翻译。
+pub(super) fn tr_xyz_masked(
+    key: &str,
+    at: [Coord; 3],
+    extra: &[(&str, &str)],
+    privacy: bool,
+) -> String {
+    let [x, y, z] = at.map(|v| mw_ui::privacy::mask_axis(privacy, v));
     let mut args = vec![("x", x.as_str()), ("y", y.as_str()), ("z", z.as_str())];
     args.extend_from_slice(extra);
     tr_args(key, &args)

@@ -50,6 +50,7 @@ pub mod pad_nav;
 mod pattern_screen;
 pub mod perf_screen;
 pub mod pixel;
+pub mod privacy;
 mod provider_screen;
 pub mod quick;
 pub mod recipe_card;

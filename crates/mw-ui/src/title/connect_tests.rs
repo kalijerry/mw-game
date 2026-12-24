@@ -167,3 +167,55 @@ fn room_code_submits_with_quic_and_optional_relay() {
         }]
     );
 }
+
+#[test]
+fn privacy_mode_masks_addresses_without_changing_submit_or_lan_pick() {
+    let mut p = ConnectPage::new((960.0, 640.0));
+    p.fields[0] = "192.168.1.42:28080".into();
+    p.fields[1] = "WXYZ-6789".into();
+    p.fields[2] = "林间".into();
+    p.advanced = true;
+    p.relay = "203.0.113.5:4600".into();
+    p.set_lan(vec![super::LanEntry {
+        addr: "192.168.1.99:28080".into(),
+        label: "局域网房".into(),
+    }]);
+
+    let mut list = DrawList::default();
+    p.draw_with_privacy(&mut list, false, true);
+    let shown: Vec<String> = list
+        .cmds
+        .into_iter()
+        .filter_map(|c| match c {
+            DrawCmd::Text { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect();
+    assert!(!shown.iter().any(|t| t.contains("192.168.1.42")));
+    assert!(!shown.iter().any(|t| t.contains("WXYZ-6789")));
+    assert!(!shown.iter().any(|t| t.contains("203.0.113.5")));
+    assert!(!shown.iter().any(|t| t.contains("192.168.1.99")));
+    assert!(shown.iter().any(|t| t == "••••••••"));
+    assert!(shown
+        .iter()
+        .any(|t| t == &crate::i18n::tr("ui.privacy.hidden_addr")));
+
+    // 点击隐私开关仅切换标志，底层地址字段保持原样。
+    let btn = p.privacy_rect();
+    click(&mut p, btn);
+    assert!(p.privacy_toggled);
+    let actions = p.submit(false);
+    assert_eq!(
+        actions,
+        [TitleAction::ConnectServer {
+            addr: "192.168.1.42:28080".into(),
+            room_code: "WXYZ-6789".into(),
+            relay_addr: "203.0.113.5:4600".into(),
+            name: "林间".into(),
+            password: String::new(),
+            invite: String::new(),
+            register: false,
+            mode: ConnectMode::Quic,
+        }]
+    );
+}

@@ -73,10 +73,10 @@ impl ConnectPage {
 
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn draw(&self, out: &mut DrawList) {
-        self.draw_with_motion(out, false);
+        self.draw_with_privacy(out, false, false);
     }
 
-    pub(super) fn draw_with_motion(&self, out: &mut DrawList, reduced: bool) {
+    pub(super) fn draw_with_privacy(&self, out: &mut DrawList, reduced: bool, privacy: bool) {
         let tokens = out.look.tokens();
         let classic = out.look == Look::Classic;
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
@@ -131,7 +131,8 @@ impl ConnectPage {
             );
         }
 
-        self.draw_lan(out);
+        self.draw_privacy_button(out, privacy, reduced, bp);
+        self.draw_lan(out, privacy);
         let hover = |r: Rect| r.contains(self.pointer.0, self.pointer.1);
         for (i, value) in self.fields.iter().enumerate() {
             let r = self.field_rect(i);
@@ -167,11 +168,7 @@ impl ConnectPage {
                     Align::Right,
                 );
             }
-            let masked = if i == PASSWORD {
-                "*".repeat(value.chars().count())
-            } else {
-                value.clone()
-            };
+            let masked = Self::masked_field_text(i, value, privacy);
             let placeholder = if i == PASSWORD && self.is_remembered() {
                 crate::i18n::tr("ui.title.connect_remembered")
             } else {
@@ -227,10 +224,11 @@ impl ConnectPage {
                 tokens.text_secondary,
                 Align::Left,
             );
+            let relay_shown = crate::privacy::mask_input(privacy, &self.relay);
             text_field(
                 out,
                 r,
-                &self.relay,
+                &relay_shown,
                 &crate::i18n::tr("ui.title.connect_relay_hint"),
                 active,
                 hover(r),

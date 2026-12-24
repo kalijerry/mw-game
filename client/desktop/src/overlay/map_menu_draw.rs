@@ -83,7 +83,7 @@ impl Overlay {
             Page::Point(name) => {
                 let found = self.waypoints.marks().into_iter().find(|m| m.name == *name);
                 match found {
-                    Some(m) => point_page(ui, &m, may, info, acts),
+                    Some(m) => point_page(ui, &m, may, self.privacy, info, acts),
                     None => self.ground_page(ui, spot, may, acts),
                 }
             }
@@ -135,7 +135,11 @@ impl Overlay {
     }
 
     fn ground_page(&self, ui: &mut Ui, spot: Spot, may: bool, acts: &mut Vec<Act>) {
-        title(ui, &format!("{}, {}", spot.x, spot.z), "");
+        title(
+            ui,
+            &mw_ui::privacy::mask_xz(self.privacy, spot.x, spot.z),
+            "",
+        );
         if item(ui, &tr("desk.map.menu_new"), true) {
             acts.push(Act::Create);
         }
@@ -210,11 +214,18 @@ impl Overlay {
     }
 }
 
-fn point_page(ui: &mut Ui, m: &Mark, may: bool, info: &HudInfo, acts: &mut Vec<Act>) {
+fn point_page(
+    ui: &mut Ui,
+    m: &Mark,
+    may: bool,
+    privacy: bool,
+    info: &HudInfo,
+    acts: &mut Vec<Act>,
+) {
     let [x, y, z] = m.pos;
     let dx = x as f64 + 0.5 - info.pos.x;
     let dz = z as f64 + 0.5 - info.pos.z;
-    let far = format!("{:.0} m", dx.hypot(dz));
+    let far = mw_ui::privacy::mask_text(privacy, format!("{:.0} m", dx.hypot(dz)));
     title(ui, &m.name, &far);
     let label = if may {
         "desk.map.menu_tp"
@@ -241,7 +252,11 @@ fn point_page(ui: &mut Ui, m: &Mark, may: bool, info: &HudInfo, acts: &mut Vec<A
     if item(ui, &tr(key), true) {
         acts.push(Act::Enable(m.name.clone(), !m.enabled));
     }
-    let coords = format!("{} {x} {y} {z}", tr("desk.map.menu_copy"));
+    let coords = format!(
+        "{} {}",
+        tr("desk.map.menu_copy"),
+        mw_ui::privacy::mask_xyz_space(privacy, x, y, z)
+    );
     if item(ui, &coords, true) {
         acts.push(Act::Copy(m.pos));
     }

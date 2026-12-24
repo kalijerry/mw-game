@@ -41,6 +41,10 @@ impl ConnectPage {
             self.sounds.push(UiSound::Click);
             return (self.pick_lan(i), false);
         }
+        if self.privacy_rect().contains(x, y) {
+            self.privacy_toggled = true;
+            return (vec![], false);
+        }
         if toggle.contains(x, y) {
             self.advanced = !self.advanced;
             self.sounds.push(UiSound::Toggle(self.advanced));

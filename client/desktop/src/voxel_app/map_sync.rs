@@ -5,6 +5,11 @@ use crate::overlay::MapLimits;
 impl super::Play {
     pub(super) fn sync_map(&mut self) {
         self.overlay.dots.players = self.peers.dots();
+        if self.overlay.take_privacy_toggle() {
+            let s = &mut self.vui.ui.ui.settings;
+            s.privacy_mode = !s.privacy_mode;
+            self.save_settings_now();
+        }
         let settings = &mut self.vui.ui.ui.settings;
         self.overlay.apply_settings(settings);
         if self.overlay.mini.sync(&mut settings.minimap) {

@@ -85,23 +85,33 @@ impl Overlay {
         }
     }
 
-    fn debug_sections(&self, info: &HudInfo) -> Vec<(String, Vec<String>)> {
+    pub(super) fn debug_sections(&self, info: &HudInfo) -> Vec<(String, Vec<String>)> {
+        let xyz = if self.privacy {
+            format!(
+                "XYZ  {}  {}  {}",
+                mw_ui::privacy::HIDDEN_COORDS,
+                mw_ui::privacy::HIDDEN_COORDS,
+                mw_ui::privacy::HIDDEN_COORDS
+            )
+        } else {
+            format!(
+                "XYZ  {:.2}  {:.2}  {:.2}",
+                info.pos.x, info.pos.y, info.pos.z
+            )
+        };
         if self.debug_brief {
             return vec![(
                 String::new(),
                 vec![
                     format!("mw-game {}", info.build),
                     format!("{:.0} FPS", info.fps),
-                    format!(
-                        "XYZ  {:.2}  {:.2}  {:.2}",
-                        info.pos.x, info.pos.y, info.pos.z
-                    ),
+                    xyz,
                 ],
             )];
         }
         let (cx, cz) = (
-            (info.pos.x / 16.).floor() as i32,
-            (info.pos.z / 16.).floor() as i32,
+            (info.pos.x / 16.).floor() as i64,
+            (info.pos.z / 16.).floor() as i64,
         );
         let render = vec![
             format!("mw-game {}  ·  {:.0} FPS", info.build, info.fps),
@@ -125,18 +135,24 @@ impl Overlay {
             ),
         ];
         let pos = vec![
-            format!(
-                "XYZ  {:.2}  {:.2}  {:.2}",
-                info.pos.x, info.pos.y, info.pos.z
-            ),
+            xyz,
             tr_args(
                 "desk.hud.dbg_block",
                 &[
-                    ("x", &info.pos.x.floor().to_string()),
-                    ("y", &info.pos.y.floor().to_string()),
-                    ("z", &info.pos.z.floor().to_string()),
-                    ("cx", &cx.to_string()),
-                    ("cz", &cz.to_string()),
+                    (
+                        "x",
+                        &mw_ui::privacy::mask_text(self.privacy, info.pos.x.floor().to_string()),
+                    ),
+                    (
+                        "y",
+                        &mw_ui::privacy::mask_text(self.privacy, info.pos.y.floor().to_string()),
+                    ),
+                    (
+                        "z",
+                        &mw_ui::privacy::mask_text(self.privacy, info.pos.z.floor().to_string()),
+                    ),
+                    ("cx", &mw_ui::privacy::mask_axis(self.privacy, cx)),
+                    ("cz", &mw_ui::privacy::mask_axis(self.privacy, cz)),
                 ],
             ),
             tr_args(
