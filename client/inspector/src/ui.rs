@@ -1,5 +1,6 @@
 //! 窗口的整体布局。
 
+use crate::ops_view;
 use crate::state::State;
 use crate::{lanes, live, profile_view, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
@@ -17,6 +18,9 @@ fn files(ui: &mut Ui, state: &mut State) {
     ui.heading("录制");
     if ui.button("从运行中的游戏抓一份").clicked() {
         state.attempt(State::grab);
+    }
+    if ui.button("抓联机操作").clicked() {
+        state.attempt(State::grab_ops);
     }
     if ui.button("刷新列表").clicked() {
         state.files = source::recent();
@@ -82,6 +86,16 @@ pub fn show(root: &mut Ui, state: &mut State) {
     }
     if let Some(sampled) = &mut state.sampled {
         profile_view::show(root, sampled);
+        return;
+    }
+    if let Some(ops) = &mut state.ops {
+        CentralPanel::default().show_inside(root, |ui| {
+            ui.strong(&state.title);
+            if let Some(e) = &state.notice {
+                ui.colored_label(theme::DANGER, e);
+            }
+            ops_view::show(ui, ops);
+        });
         return;
     }
     if let Some(report) = &state.states {

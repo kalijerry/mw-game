@@ -18,6 +18,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod breakdown;
 mod codec;
 mod event;
 mod log;
@@ -27,6 +28,7 @@ mod summary;
 pub mod text;
 mod timeline;
 
+pub use breakdown::{breakdown, STEPS};
 pub use codec::{decode, encode, encode_with_server, Capture, DecodeError, RECORD_BYTES, VERSION};
 pub use event::{Action, Event, Kind, Outcome, Reject};
 pub use log::{Button, OpLog, AVAILABLE, DEFAULT_CAPACITY, PRESS_FRESH_US};

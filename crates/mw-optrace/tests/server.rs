@@ -71,3 +71,74 @@ fn text_says_where_the_time_went_and_why_it_missed() {
         assert!(text.contains(part), "缺 {part}：\n{text}");
     }
 }
+
+/// 调试器出图用的样例：放一块成功、高延迟下打空两次（一次超距、一次冷却）。
+/// `MW_WRITE_SAMPLE=1` 重写 `samples/miss.mwop`。
+#[test]
+fn the_sample_capture_is_current() {
+    let mut events = Vec::new();
+    let mut records = Vec::new();
+    let cases = [
+        (Action::Place, 0, 0., 0.),
+        (Action::Attack, 1, 6_200., 5_500.),
+        (Action::Attack, 2, 120., 310.),
+    ];
+    for (i, (action, rule, actual, limit)) in cases.into_iter().enumerate() {
+        let n = i as u64 + 1;
+        let start = n * 1_000_000;
+        let failed = rule != 0;
+        let outcome = if failed {
+            Outcome::NotExecuted
+        } else {
+            Outcome::Applied
+        };
+        let reject = failed.then_some(Reject {
+            rule,
+            actual,
+            limit,
+            object: 3,
+        });
+        let steps = [
+            (Kind::Press, 0),
+            (Kind::Queued, 1_000),
+            (Kind::Sent, 18_000),
+            (Kind::Reply, 640_000),
+            (Kind::Delivered, 655_000),
+        ];
+        for (kind, at) in steps {
+            let mut e = Event::new(kind, n, action);
+            (e.ev, e.t_us) = (events.len() as u64 + 1, start + at);
+            e.op = if kind == Kind::Sent || kind == Kind::Reply {
+                100 + n
+            } else {
+                0
+            };
+            if kind == Kind::Press {
+                (e.own, e.target) = (Some([0.5, 64., 0.5]), Some([4.6, 64., 0.5]));
+            }
+            if kind == Kind::Reply || kind == Kind::Delivered {
+                (e.outcome, e.reject) = (outcome, reject);
+            }
+            events.push(e);
+        }
+        records.push(ServerOp {
+            op: 100 + n,
+            received_us: start + 9_330_000,
+            started_us: start + 9_370_000,
+            ended_us: start + 9_372_000,
+            game_ms: n * 1_000,
+            action,
+            outcome,
+            cooldown_left_ms: (action == Action::Attack).then_some(if rule == 2 { 190 } else { 0 }),
+            own: Some([0.5, 64., 0.5]),
+            target: Some([6.7, 64., 0.5]),
+            reject,
+        });
+    }
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/samples/miss.mwop");
+    let bytes = encode_with_server(1_798_000_000_000, &events, &records);
+    if std::env::var_os("MW_WRITE_SAMPLE").is_some() {
+        std::fs::write(path, &bytes).unwrap();
+    }
+    assert_eq!(std::fs::read(path).unwrap(), bytes, "样例过期");
+}

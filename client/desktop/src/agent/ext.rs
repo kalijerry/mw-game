@@ -92,6 +92,10 @@ impl Extension for DesktopExt {
 
     fn handle(&self, req: &Value) -> Option<Value> {
         let cmd = req.get("cmd").and_then(Value::as_str)?;
+        // 调试器要联机操作记录，不经游戏主线程。
+        if cmd == "ops" {
+            return Some(crate::probe::save_ops());
+        }
         if !is_known_cmd(cmd) {
             return None;
         }

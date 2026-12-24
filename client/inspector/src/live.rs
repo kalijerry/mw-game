@@ -11,13 +11,13 @@ pub struct Live {
     /// 要不到时的原因；上一份文字留着。
     pub error: Option<String>,
     /// 上一次复制的结果。
-    copied: Option<Result<(), String>>,
+    pub copied: Option<Result<(), String>>,
     /// 要活得和程序一样久：有的系统上放掉它，剪贴板内容就没了。
     clipboard: Option<arboard::Clipboard>,
 }
 
 impl Live {
-    fn copy(&mut self) {
+    pub fn copy(&mut self) {
         let put = |live: &mut Self| {
             if live.clipboard.is_none() {
                 live.clipboard = Some(arboard::Clipboard::new()?);
