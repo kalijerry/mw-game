@@ -26,6 +26,7 @@ mod energy;
 mod facing;
 #[cfg(test)]
 mod facing_tests;
+mod forget;
 mod frame;
 mod geometry_group;
 mod gpu_buf;
@@ -46,6 +47,7 @@ mod pack_load_tests;
 #[cfg(test)]
 mod pack_tests;
 mod pack_tiles;
+mod par;
 mod particles;
 pub(crate) mod parts;
 mod peeks;

@@ -76,6 +76,8 @@ pub struct Renderer {
     hud: egui_wgpu::Renderer,
     hud_cache: hud_cache::HudCache,
     voxel: Option<voxel::VoxelRenderer>,
+    /// 装着的区块渲染器是用什么建的，见 `reuse_voxels`。
+    voxel_source: Option<u64>,
     /// 高档写线性亮度并走后处理。
     glow: bool,
     /// 最高档的景深。
@@ -151,6 +153,7 @@ impl Renderer {
             hud,
             hud_cache: Default::default(),
             voxel: None,
+            voxel_source: None,
             glow: false,
             depth_blur: DepthBlur::Off,
             culler: None,
