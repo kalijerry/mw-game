@@ -25,6 +25,7 @@ pub use mw_network::authority::{
 pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
 pub use mw_network::authority::{MapRules, WildlifeView};
 pub use mw_network::dimension::DimScope;
+pub use mw_network::netsim;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
@@ -100,6 +101,7 @@ pub struct NetSession {
     chunk_diag: Arc<ChunkDiag>,
     sim_cap: Arc<AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
+    netsim_routed: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl NetSession {
@@ -116,6 +118,16 @@ impl NetSession {
     /// 区块收发计数，供开发者工具取用。
     pub fn chunk_stats(&self) -> ChunkStats {
         self.flow.snapshot()
+    }
+
+    /// 当前会话是否已经接入本机弱网模拟转发代理。
+    pub fn netsim_routed(&self) -> bool {
+        self.netsim_routed.load(Ordering::Relaxed)
+    }
+
+    /// 通知后台工作线程弱网模拟开关或参数已变化（必要时接入代理并立即重测延迟）。
+    pub fn notify_netsim_changed(&self) {
+        let _ = self.cmd_tx.send(WorkerMsg::NetsimChanged);
     }
 
     /// 获取客户端区块流水线诊断句柄。

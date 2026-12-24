@@ -83,6 +83,11 @@ impl Polls {
     pub(super) fn idle(&self, kind: Kind) -> bool {
         !self.busy.contains(&kind)
     }
+
+    /// 让下一次轮询立即重新测量往返延迟。
+    pub(super) fn trigger_latency(&mut self) {
+        self.last_latency = None;
+    }
 }
 
 /// 一个查询的种类、发出时的代次和结果。

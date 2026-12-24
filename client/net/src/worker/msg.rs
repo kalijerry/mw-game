@@ -55,6 +55,7 @@ impl Worker {
             }
             WorkerMsg::DisableActors => self.actors = None,
             WorkerMsg::Hold(held) => self.held = held,
+            WorkerMsg::NetsimChanged => self.polls.trigger_latency(),
             WorkerMsg::SyncWildlife(reply) => self.request_wildlife_sync(reply),
             WorkerMsg::SendCmd(prediction, cmd, sent) => {
                 let mut cmd = cmd.into_authority();

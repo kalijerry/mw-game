@@ -2,6 +2,7 @@
 
 use crate::chunks::Chunks;
 use crate::live::Live;
+use crate::netsim::NetSim;
 use crate::ops::Ops;
 use crate::profile::Sampled;
 use crate::source::{self, Loaded};
@@ -49,8 +50,12 @@ pub struct State {
     pub files: Vec<PathBuf>,
     /// 连着正在运行的游戏时有它。
     pub live: Option<Live>,
+    /// 弱网模拟页面状态。
+    pub netsim: NetSim,
     /// 右边画实时数据还是打开的录制。
     pub watching: bool,
+    /// 右边画弱网模拟控件。
+    pub show_netsim: bool,
     /// 最近一次操作失败的原因。
     pub notice: Option<String>,
 }
@@ -64,6 +69,7 @@ impl State {
     /// 打开一份录制并选中最慢的一帧，或打开一份状态比对。
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
         self.watching = false;
+        self.show_netsim = false;
         let loaded = source::load(path)?;
         self.ops = None;
         self.chunks = None;

@@ -24,6 +24,7 @@ mod export;
 mod font;
 mod lanes;
 mod live;
+mod netsim;
 mod ops;
 mod ops_view;
 mod profile;
