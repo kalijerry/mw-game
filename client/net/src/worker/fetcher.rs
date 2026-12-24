@@ -34,6 +34,8 @@ pub(super) enum Ask {
     Forget(ChunkPos),
     /// 断线、换维度：清空并暂停，直到下一次 `Spawn`。
     Clear,
+    /// 切换到新的客户端实例（例如接入本机弱网转发代理）。
+    ReplaceClient(Arc<LiveClient>),
 }
 
 pub(super) struct Done {
@@ -209,6 +211,10 @@ async fn run(
             biased;
             ask = asks.recv() => {
                 let Some(ask) = ask else { return };
+                if let Ask::ReplaceClient(next) = ask {
+                    inputs.client = next;
+                    continue;
+                }
                 if let Ask::Spawn { serial, .. } = ask {
                     spawn_serial = serial;
                     inputs.flow.entered();

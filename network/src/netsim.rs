@@ -1,7 +1,9 @@
-//! 弱网模拟：本机的转发代理，给 QUIC（UDP）和 TCP 连接加往返时延、丢包和限速。只供测试与测量。
+//! 弱网模拟：本机的转发代理，给 QUIC（UDP）和 TCP 连接加往返时延、丢包和限速。
 //!
-//! 客户端连 [`Proxy::addr`]，代理把数据报转给真实服务端。时延两个方向各一半；限速按方向
-//! 排队，队列超过 [`QUEUE`] 就丢包（相当于家用路由器的缓冲）。不模拟乱序和抖动。
+//! 既支持静态测试代理（[`udp`] / [`tcp`]），也支持运行时可启停、改参数的动态代理
+//! （[`Control`] / [`Relay`]）。客户端连代理地址，代理把数据报转给真实服务端。
+//! 时延两个方向各一半；限速按方向排队，队列超过 [`QUEUE`] 就丢包（相当于家用路由器的缓冲）。
+//! 不模拟乱序和抖动。
 use std::{
     collections::HashMap,
     io,
@@ -14,14 +16,24 @@ use std::{
 };
 use tokio::{net::UdpSocket, sync::mpsc, task::JoinSet, time::Instant};
 
+mod control;
+mod presets;
 mod tcp;
+#[cfg(test)]
+mod tests;
+mod udp_live;
+pub use control::{Config, Control, Relay};
+pub use presets::{find_preset, Preset, PRESETS};
 pub use tcp::tcp;
+use udp_live::udp_live;
 
 /// 限速队列最多积压的时长，超过就丢。
 pub const QUEUE: Duration = Duration::from_millis(200);
+/// 往返时延参数允许的上限，毫秒。
+pub const MAX_RTT_MS: u32 = 5_000;
 
 /// 一条线路。速率为 0 表示不限速。
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Line {
     /// 往返时延，毫秒。
     pub rtt_ms: u32,
@@ -31,6 +43,29 @@ pub struct Line {
     pub server_up_mbps: f64,
     /// 客户端发往服务端的速率，Mbps。
     pub client_up_mbps: f64,
+}
+
+impl Line {
+    /// 是否带有任何延迟、丢包或限速限制。
+    pub fn is_active(&self) -> bool {
+        self.rtt_ms > 0 || self.loss > 0.0 || self.server_up_mbps > 0.0 || self.client_up_mbps > 0.0
+    }
+
+    /// 规范化非法或越界数值，避免 `NaN`、负数或过大延迟破坏转发任务。
+    pub fn sanitized(self) -> Self {
+        let clamp_rate = |v: f64| if v.is_finite() && v > 0.0 { v } else { 0.0 };
+        let loss = if self.loss.is_finite() {
+            self.loss.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        Self {
+            rtt_ms: self.rtt_ms.min(MAX_RTT_MS),
+            loss,
+            server_up_mbps: clamp_rate(self.server_up_mbps),
+            client_up_mbps: clamp_rate(self.client_up_mbps),
+        }
+    }
 }
 
 /// 已经起好的代理。丢弃即停止转发。

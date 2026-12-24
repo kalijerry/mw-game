@@ -28,6 +28,7 @@ mod machines;
 mod machines_tests;
 mod motions;
 mod msg;
+mod netsim;
 mod op_records;
 mod ops;
 mod polls;
@@ -95,6 +96,8 @@ pub(crate) enum WorkerMsg {
     SyncWildlife(mpsc::Sender<()>),
     /// 先把已经交来的操作发完再断开。
     Finish,
+    /// 弱网模拟开关或参数已变化。
+    NetsimChanged,
     Reconnect,
     Disconnect,
 }
@@ -167,6 +170,13 @@ struct Worker {
     held: bool,
     ops: Arc<mw_optrace::OpLog>,
     flow: Arc<crate::flow::ChunkFlow>,
+    /// 真实服务端地址（启用弱网代理时 `cfg.addr` 会改指本机回环代理）。
+    real_addr: std::net::SocketAddr,
+    /// 弱网模拟控制句柄。
+    netsim: Option<mw_network::netsim::Control>,
+    relay: Option<mw_network::netsim::Relay>,
+    netsim_routed: Arc<std::sync::atomic::AtomicBool>,
+    last_netsim: mw_network::netsim::Config,
 }
 
 impl Worker {
@@ -187,6 +197,7 @@ impl Worker {
         event_tx: mpsc::Sender<SessionEvent>,
     ) -> Self {
         let past = Instant::now() - Duration::from_secs(10);
+        let real_addr = cfg.addr;
         Self {
             cfg,
             client: Arc::new(client),
@@ -247,6 +258,11 @@ impl Worker {
             held: false,
             ops: Default::default(),
             flow: Default::default(),
+            real_addr,
+            netsim: None,
+            relay: None,
+            netsim_routed: Default::default(),
+            last_netsim: mw_network::netsim::Config::default(),
         }
     }
 

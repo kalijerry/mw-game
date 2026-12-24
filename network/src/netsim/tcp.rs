@@ -140,3 +140,105 @@ pub async fn tcp(server: SocketAddr, line: Line) -> io::Result<Proxy> {
         _tasks: tasks,
     })
 }
+
+async fn pipe_live(
+    mut from: OwnedReadHalf,
+    mut to: OwnedWriteHalf,
+    control: super::Control,
+    server_up: bool,
+    seed: u64,
+) {
+    let (tx, mut rx) = mpsc::channel::<(Instant, Vec<u8>)>(WINDOW);
+    let read_ctrl = control.clone();
+    let read = async move {
+        let mut dice = Dice(seed | 1);
+        let (mut free_at, mut last) = (Instant::now(), Instant::now());
+        let mut buf = vec![0u8; SEGMENT];
+        while let Ok(n @ 1..) = from.read(&mut buf).await {
+            let now = Instant::now();
+            let line = read_ctrl.active_line();
+            if !line.is_active() {
+                free_at = now;
+                last = now;
+                if tx.send((now, buf[..n].to_vec())).await.is_err() {
+                    break;
+                }
+                continue;
+            }
+            let delay = Duration::from_millis(u64::from(line.rtt_ms)) / 2;
+            let stall = Duration::from_millis(u64::from(line.rtt_ms).max(200));
+            let base_mbps = if server_up {
+                line.server_up_mbps
+            } else {
+                line.client_up_mbps
+            };
+            let mbps = rate(line, base_mbps);
+            let mut at = free_at.max(now);
+            if mbps > 0.0 {
+                at += Duration::from_secs_f64(n as f64 * 8.0 / (mbps * 1e6));
+                free_at = at;
+                if at - now > QUEUE {
+                    tokio::time::sleep_until(at - QUEUE).await;
+                }
+            }
+            at += delay;
+            if dice.hit(line.loss) {
+                read_ctrl.note_dropped();
+                at += stall;
+            }
+            last = last.max(at);
+            if tx.send((last, buf[..n].to_vec())).await.is_err() {
+                break;
+            }
+        }
+    };
+    let write_ctrl = server_up.then_some(control);
+    let write = async move {
+        while let Some((at, data)) = rx.recv().await {
+            if at > Instant::now() {
+                tokio::time::sleep_until(at).await;
+            }
+            if to.write_all(&data).await.is_err() {
+                break;
+            }
+            if let Some(ctrl) = &write_ctrl {
+                ctrl.add_down(data.len() as u64);
+            }
+        }
+        let _ = to.shutdown().await;
+    };
+    tokio::join!(read, write);
+}
+
+/// 在已绑定的 TCP 监听器上启动受 [`super::Control`] 实时控制的转发任务。
+pub(super) fn spawn_live(
+    front: TcpListener,
+    server: SocketAddr,
+    control: super::Control,
+    tasks: &mut JoinSet<()>,
+) {
+    tasks.spawn(async move {
+        let mut conns = JoinSet::new();
+        let mut seed = 0x9e37_79b9_7f4a_7c15u64;
+        while let Ok((client, _)) = front.accept().await {
+            seed = seed.rotate_left(11).wrapping_mul(0x2545_f491_4f6c_dd1d);
+            let ctrl = control.clone();
+            conns.spawn(async move {
+                let Ok(upstream) = TcpStream::connect(server).await else {
+                    return;
+                };
+                let _ = (client.set_nodelay(true), upstream.set_nodelay(true));
+                let (client_read, client_write) = client.into_split();
+                let (server_read, server_write) = upstream.into_split();
+                let rtt_ms = ctrl.active_line().rtt_ms;
+                if rtt_ms > 0 {
+                    tokio::time::sleep(Duration::from_millis(u64::from(rtt_ms))).await;
+                }
+                tokio::join!(
+                    pipe_live(client_read, server_write, ctrl.clone(), false, seed),
+                    pipe_live(server_read, client_write, ctrl, true, seed.rotate_left(29),),
+                );
+            });
+        }
+    });
+}
