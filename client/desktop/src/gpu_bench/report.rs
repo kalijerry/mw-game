@@ -2,6 +2,7 @@
 
 use super::case::Case;
 use super::compare::{judge, Verdict};
+use super::entry::{Entry, Machine};
 use super::stats::{blocks, summary, Sample, Summary, CPU, FRAME};
 use mw_graphics::{GpuMemory, GpuReport, PageUse, Renderer};
 use serde_json::{json, Map, Value};
@@ -94,6 +95,9 @@ pub(super) struct Head {
     pub radius: i32,
     pub transient_saves_memory: bool,
     pub notes: Vec<String>,
+    pub machine: Machine,
+    /// 只有固定机位测试量进世界耗时。
+    pub entry: Option<Entry>,
 }
 
 impl Head {
@@ -107,6 +111,8 @@ impl Head {
             radius,
             transient_saves_memory: gpu.transient_saves_memory,
             notes,
+            machine: Machine::collect(),
+            entry: None,
         }
     }
 }
@@ -241,6 +247,8 @@ pub(super) fn to_json(head: &Head, series: &[Series]) -> Value {
         "radius": head.radius,
         "transient_saves_memory": head.transient_saves_memory,
         "notes": head.notes,
+        "machine": head.machine.to_json(),
+        "entry": head.entry.as_ref().map(Entry::to_json),
         "series": series.iter().map(series_json).collect::<Vec<_>>(),
     })
 }

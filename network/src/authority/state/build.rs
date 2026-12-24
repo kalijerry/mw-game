@@ -2,7 +2,7 @@
 use super::{build_post, dim_build, AuthorityState, Built};
 use crate::authority::{
     chat_hub::ChatHub,
-    pack_wire::Tables,
+    pack_wire::{content, Tables},
     packs::Resolved,
     pool::prepare_world,
     publish::{build_items_with_catalog, build_publications},
@@ -12,7 +12,7 @@ use crate::authority::{
     wildlife::Wildlife,
 };
 use crate::{save_read::load_consistent_save, sync::Publication};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{anyhow, Context, Result};
 use mw_mod_drops::{DropsSnapshot, DROPS_ID};
 use mw_runtime::{ModuleSet, WorldConfig};
 use mw_save::{DirStore, StateStore};
@@ -27,33 +27,21 @@ pub(in crate::authority) fn build_state(
     publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
     ledger: Arc<mw_session::ReceiptLedger>,
     dims: Arc<crate::dimension::DimGate>,
-    clock: crate::authority::clock::Clock,
+    (clock, replay_before): (crate::authority::clock::Clock, u64),
 ) -> Result<Built> {
     let mut save = load_consistent_save(&cfg.save_dir, &positions, &cfg.publish)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let packs = Resolved::open(&cfg, &save.meta, &mut store)?;
     crate::authority::pack_wire::prepare_blocks(&packs.plan, &mut save.blocks)?;
+    let custom = cfg.server_packs.clone();
+    let own_blocks = content::prepare_blocks(&custom, &mut save.blocks)?;
     crate::authority::voyage::open_far(&mut save, &cfg);
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
     let block_names = crate::save_read::block_names(&save.blocks);
     let blocks = Arc::new(NameTable::from_registry(&save.blocks));
-    let mut initial_chunks = BTreeMap::new();
-    let mut generator = None;
-    for pos in &positions {
-        let chunk = match save.chunks.remove(pos) {
-            Some(chunk) => chunk,
-            // 单机存档只写改过的区块，账号开服时出生点周围多半要现生成。
-            None if cfg.grants.directory().is_some() => {
-                dim_build::loader(&mut generator, &cfg.save_dir)?
-                    .load(*pos)
-                    .with_context(|| format!("generate spawn chunk {pos:?}"))?
-            }
-            None => bail!("chunk {pos:?} is not saved"),
-        };
-        initial_chunks.insert(*pos, chunk);
-    }
+    let initial_chunks = build_post::initial_chunks(&cfg, &positions, &mut save.chunks)?;
     let mut store = DirStore::open_readonly(&cfg.save_dir, &save.blocks)?;
     let has_runtime = store.read_state("runtime-meta")?.is_some();
     let drops_enabled = !crate::save_read::is_drops_disabled(&save.meta, &cfg.publish);
@@ -107,10 +95,12 @@ pub(in crate::authority) fn build_state(
     let order = order.map_or(Ok(Vec::new()), |b| mw_items::decode_order(&b));
     let order = order.map_err(|e| anyhow!("item order {e:?}"))?;
     let (item_reg, recipes) =
-        crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order)?;
+        crate::authority::pack_wire::catalog(&packs.plan, cfg.items.clone(), &order, &custom)?;
     // 外面给了物品表时配方是空的，工厂仍要完整的一套，编号跟着给的表。
     let tables = Arc::new(match &cfg.items {
-        Some(given) if packs.plan.contains("machine") => Tables::matching(&packs.plan, given)?,
+        Some(given) if packs.plan.contains("machine") => {
+            Tables::matching(&packs.plan, given, &custom)?
+        }
         _ => Tables {
             items: Arc::clone(&item_reg),
             recipes: Arc::clone(&recipes),
@@ -122,7 +112,7 @@ pub(in crate::authority) fn build_state(
     // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
     let vitals = crate::authority::vitals::VitalsHost::load(&mut store)?;
     let diets = crate::authority::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;
-    let (hosts, block_table) = crate::authority::pack_wire::open(
+    let (hosts, mut block_table) = crate::authority::pack_wire::open(
         &packs.plan,
         &mut store,
         &item_reg,
@@ -130,13 +120,14 @@ pub(in crate::authority) fn build_state(
         save.meta.seed,
         world.now_ms(),
     )?;
+    content::learn_blocks(&mut block_table, &own_blocks, &item_reg);
     let wildlife = Wildlife::open_with(
         &mut store,
         save.meta.seed,
         world.now_ms(),
         &positions,
         cfg.wildlife,
-        &crate::authority::pack_wire::actor_kinds(&packs.plan),
+        &content::actor_kinds(&packs.plan, &custom),
     )?;
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let main = mw_worldgen::dimension::DimensionId::main();
@@ -163,7 +154,8 @@ pub(in crate::authority) fn build_state(
         cfg.grants.positions(),
     )?;
     let legacy = order.is_empty().then_some(&save.drops);
-    let (items, explicit_items) = build_items_with_catalog(&save.item_names, legacy, &item_reg);
+    let names = content::item_names(&custom, &save.item_names)?;
+    let (items, explicit_items) = build_items_with_catalog(&names, legacy, &item_reg);
     let items = Arc::new(items);
     let terrain_snap = world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
@@ -204,6 +196,8 @@ pub(in crate::authority) fn build_state(
         economy: hosts.economy,
         waypoints: hosts.waypoints,
         claims: hosts.claims,
+        custom,
+        custom_swings: Default::default(),
         factory,
         factory_lazy: None,
         spawn: save.meta.spawn,
@@ -294,7 +288,7 @@ pub(in crate::authority) fn build_state(
             spawn_load_radius: cfg.spawn_load_radius,
             tables: &tables,
         },
-        applied_upto,
+        (applied_upto, replay_before),
     )?;
     Ok((state, budget, packs.info, handles))
 }

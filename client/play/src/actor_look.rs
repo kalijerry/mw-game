@@ -8,13 +8,18 @@ use mw_scene::voxel::actor_humanoid::ActorSkin;
 use mw_scene::voxel::actor_mesh::ActorDraw;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::arrow_mesh::ARROW_KIND;
-use mw_scene::voxel::creature::{CreatureSkin, Species};
+use mw_scene::voxel::creature::CreatureSkin;
 use mw_world::{BlockPos, Coord};
 
 /// Block whose first face paints actors when the pack has it.
 const ACTOR_BLOCK: &str = "base:clay";
 /// 箭杆、箭镞、尾羽用的方块贴图。
 const ARROW_BLOCKS: [&str; 3] = ["base:planks", "base:cobble", "base:cloth_white"];
+const ARROW_TILES: [&str; 3] = [
+    "base:held_wood",
+    "base:held_head_flint",
+    "base:held_feather",
+];
 /// 眼睛用的方块贴图：亮色晶体，在任何身体颜色上都醒目。
 const ACTOR_EYE_BLOCK: &str = "base:vault_crystal_block";
 
@@ -52,7 +57,11 @@ impl VoxelGame {
                     anim: Default::default(),
                     creature: self.creature_skin(a),
                     arrow: (a.kind_name == ARROW_KIND).then(|| {
-                        ARROW_BLOCKS.map(|b| blocks.get(b).map_or(default_tile, |t| t[0]))
+                        // 和手里那支箭同一套贴图；包里没有时用方块贴图顶上。
+                        std::array::from_fn(|i| match self.icon_slot(ARROW_TILES[i]) {
+                            0 => blocks.get(ARROW_BLOCKS[i]).map_or(default_tile, |t| t[0]),
+                            slot => slot,
+                        })
                     }),
                     tip,
                     tile,
@@ -67,16 +76,21 @@ impl VoxelGame {
 
     /// 有专门造型的种类；内容包缺贴图时退回盒子。
     fn creature_skin(&self, a: &ActorRenderInstance) -> Option<CreatureSkin> {
-        let species = Species::of(&a.kind_name)?;
+        let species = self.models.creatures.species_of(&a.kind_name)?;
+        let model = self.models.creatures.get(species);
+        let names = model.as_ref().and_then(|m| m.tiles.clone());
         let mut tiles = [0; 6];
-        for (slot, name) in tiles.iter_mut().zip(species.tile_names()) {
+        for (slot, name) in tiles
+            .iter_mut()
+            .zip(names.unwrap_or_else(|| species.tile_names()))
+        {
             *slot = self.models.icon_id(&name).map(|id| self.slots.slot(id))?;
         }
         Some(CreatureSkin {
             species,
             tiles,
             down: self.actor_is_down(a.id),
-            model: self.models.creatures.get(species),
+            model,
         })
     }
 

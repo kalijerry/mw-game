@@ -194,6 +194,8 @@ fn a_stack_thrown_on_the_ring_stays_beside_the_player_as_the_ring_turns() {
     let dirt = b.items.id("dirt").unwrap().0;
     let slot = b.inv.selected as u8;
     crate::survival::throws::throw(&mut b, slot, 1).unwrap();
+    // 服务端答应以后过几拍才看得到地上的东西。
+    stay(&mut b, 40);
     // 记在主世界里的话，这几十帧里环早就转走上百格，东西也掉下去了。
     let me = b.game.player().body.pos;
     let off: Vec<_> = b

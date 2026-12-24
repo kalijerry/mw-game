@@ -7,9 +7,12 @@
 //! the same path as terrain. Block drops are small cubes textured with the
 //! block's real tiles; item drops are thin flat sprites showing one icon.
 
+use crate::voxel::held::{self, GearKind};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
 use crate::voxel::vertex::{ChunkVertex, NORMALS};
+mod gear;
 use crate::voxel::CHUNK;
+pub(super) use gear::push_quads;
 use std::collections::BTreeMap;
 
 /// What a drop looks like. Tiles are resident texture-array slots.
@@ -19,6 +22,8 @@ pub enum DropShape {
     Cube { tiles: [u16; 6] },
     /// A flat item: one icon, drawn on both sides with a thin edge.
     Sprite { tile: u16 },
+    /// 有立体模型的器具；`tiles` 按 [`GEAR_IMAGES`](crate::voxel::held::GEAR_IMAGES) 的顺序。
+    Gear { kind: GearKind, tiles: [u16; 5] },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -155,6 +160,15 @@ pub fn drop_meshes(drops: &[DropInstance], revision: u64) -> Vec<ChunkMesh> {
             ..ChunkMesh::default()
         });
         let (half, tiles) = match d.shape {
+            DropShape::Gear { kind, tiles } => {
+                for off in STACK.iter().take(usize::from(d.copies.clamp(1, 5))) {
+                    let centre = [at[0] + off[0], at[1] + d.lift + off[1], at[2] + off[2]];
+                    let light = [d.block_light, d.sky_light];
+                    let quads = held::gear(kind, 0.).quads;
+                    gear::push_lying(&mut mesh.opaque, centre, d.yaw, &quads, tiles, light);
+                }
+                continue;
+            }
             DropShape::Cube { tiles } => ([CUBE_SIZE / 2.; 3], tiles),
             DropShape::Sprite { tile } => (
                 [SPRITE_SIZE / 2., SPRITE_SIZE / 2., SPRITE_THICKNESS / 2.],

@@ -82,7 +82,6 @@ pub(super) const TRIALS: &[Trial] = &[
             ("cookware_steamer", 1),
             ("cookware_icebox", 1),
             ("culture_vat_t3", 1),
-            ("strain_lactic", 1),
             ("produce_wheat", 32),
             ("produce_tomato", 16),
             ("produce_potato", 16),

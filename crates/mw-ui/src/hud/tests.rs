@@ -37,6 +37,7 @@ fn empty_xp_bar_is_hidden_when_ratio_is_none() {
         true,
         None,
         1.0,
+        false,
         &mut without_xp,
     );
     let mut with_xp = DrawList::default();
@@ -47,6 +48,7 @@ fn empty_xp_bar_is_hidden_when_ratio_is_none() {
         true,
         Some(0.5),
         1.0,
+        false,
         &mut with_xp,
     );
     assert!(with_xp.cmds.len() > without_xp.cmds.len());
@@ -81,4 +83,31 @@ fn selected_frame_never_covers_the_held_item() {
         frame.start,
         frame.end
     );
+}
+
+#[test]
+fn dead_player_gets_no_crosshair() {
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let mut player = PlayerInv::new();
+    player.sync(&items);
+    let data = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let keys = |dead: bool| {
+        let mut out = DrawList::default();
+        draw_with_state(
+            &data,
+            &player,
+            (800.0, 600.0),
+            true,
+            None,
+            1.0,
+            dead,
+            &mut out,
+        );
+        out.skins.iter().map(|s| s.element).collect::<Vec<_>>()
+    };
+    assert!(keys(false).contains(&"crosshair"));
+    assert!(!keys(true).contains(&"crosshair"));
 }

@@ -20,14 +20,15 @@ impl Audit {
     /// 放下 `id` 的格子。整台大机器会朝玩家这边铺开时往远处挪：真实放置不许压住玩家。
     fn place_clear(&mut self, id: BlockId) -> Result<BlockPos, String> {
         let at = self.front_cell();
-        crate::audit::put(&mut self.game, at, id)?;
+        self.clear_around(at)?;
+        self.put(at, id)?;
         let back = self.outline(at).0.x.min(0.).round() as Coord;
         if back == 0 {
             return Ok(at);
         }
-        crate::audit::put(&mut self.game, at, AIR)?;
+        self.put(at, AIR)?;
         let far = BlockPos::new(at.x - back, at.y, at.z);
-        crate::audit::put(&mut self.game, far, id)?;
+        self.put(far, id)?;
         Ok(far)
     }
 
@@ -84,21 +85,21 @@ impl Audit {
     /// 放下 `id`，空手右键，返回窗口是否打开。
     pub fn right_click_block(&mut self, id: BlockId, name: &str) -> Result<bool, String> {
         let at = self.place_clear(id)?;
-        self.idle(6);
+        self.sync();
         self.aim(self.aim_point(at));
         self.frame(&FrameInput::default());
         self.frame(&FrameInput {
             use_pressed: true,
             ..FrameInput::default()
         });
-        self.idle(2);
+        self.sync();
         let open = self.window_open();
         if open {
             let shot = format!("window-{}", name.replace(':', "_"));
             self.shot(&shot)?;
             self.close_window();
         }
-        crate::audit::put(&mut self.game, at, AIR)?;
+        self.put(at, AIR)?;
         self.idle(2);
         Ok(open)
     }
@@ -113,13 +114,11 @@ impl Audit {
             .collect();
         for (id, name) in ids {
             let at = self.front_cell();
-            crate::audit::put(&mut self.game, at, id)?;
+            self.put(at, id)?;
             self.idle(6);
-            #[cfg(feature = "factory")]
-            let machine = self.game.industry().is_some_and(|i| i.is_machine(at));
-            #[cfg(not(feature = "factory"))]
-            let machine = false;
-            crate::audit::put(&mut self.game, at, AIR)?;
+            self.sync();
+            let machine = self.is_machine(at)?;
+            self.put(at, AIR)?;
             let open = self.right_click_block(id, &name)?;
             let station =
                 self.game.recipes().all().iter().any(|r| {

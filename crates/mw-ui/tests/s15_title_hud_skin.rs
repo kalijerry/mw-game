@@ -89,6 +89,7 @@ fn hotbar_xp_and_tracker_emit_s15_pixel_skin_spans_without_overlap() {
         true,
         Some(0.65),
         1.0,
+        false,
         &mut out,
     );
     let keys = skin_keys(&out);

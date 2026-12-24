@@ -53,7 +53,6 @@ impl Settings {
             | Field::LookPanel
             | Field::AdvancedTips
             | Field::DevTools
-            | Field::LocalHost
             | Field::ThreadAuto
             | Field::MuteUnfocused
             | Field::SpatialAudio

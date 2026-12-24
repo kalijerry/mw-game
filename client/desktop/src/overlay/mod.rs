@@ -1,7 +1,7 @@
 //! 体素局的叠加界面：聊天框与命令、HUD 信息、小地图与全屏地图、昼夜时钟、路标。
 //!
 //! 这里持有全部叠加状态，窗口循环只做三件事：把按键交给 [`Overlay::key`]、每帧调用
-//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。命令的执行在 `exec`。
+//! [`Overlay::update`] 刷新、把 [`Overlay::draw`] 放进界面绘制。聊天命令经联机会话转发，不在这里执行。
 
 pub(crate) use map_draw::mini_side;
 use mw_chat::Chat;
@@ -28,15 +28,8 @@ mod dial_draw;
 mod dimension;
 mod exec;
 mod exec_boxlist;
-mod exec_diet;
-mod exec_dim;
-mod exec_dock;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
-mod exec_env;
-mod exec_forceload;
-mod exec_ring;
-mod exec_vehicle;
 mod gen_test;
 mod goal;
 mod help;
@@ -106,6 +99,7 @@ pub use hud::{HudInfo, ToastView};
 pub use keys::Press;
 pub(crate) use map_mobs::PlayerDot;
 pub use net_draw::{NetAction, NetBadgeKind, NetHudState};
+mod save;
 
 /// 小地图的像素边长（显示时放大两倍）。
 pub(crate) const MINI_PX: u32 = 96;
@@ -219,51 +213,6 @@ pub struct Overlay {
     pub sfx: crate::sfx::Sfx,
 }
 
-impl Overlay {
-    /// 存地图里改过的区域，`durable` 时等落盘。路标在路标域里，由
-    /// [`Overlay::flush_waypoints`] 随存档批次写出。
-    pub fn save(&mut self, durable: bool) -> Vec<String> {
-        self.map_store.save(&self.dim, &mut self.cache, durable)
-    }
-
-    /// 体征与饮食随开档的玩家记录还原；保存由宿主统一暂存，见 `VoxelUi::stage`。
-    pub fn load_vitals(&self, game: &mut mw_play::VoxelGame) {
-        persist::load_vitals(game);
-    }
-
-    /// 接上声卡和资源包里的音效。开一局时调用一次；测试不调用，保持无声。
-    pub fn start_audio(&mut self, pack: Option<PathBuf>) {
-        self.start_audio_with_device(pack, None);
-    }
-
-    /// 接上指定输出设备的声卡和资源包里的音效（`None` 表示默认设备）。
-    pub fn start_audio_with_device(&mut self, pack: Option<PathBuf>, device: Option<&str>) {
-        self.sfx = crate::sfx::Sfx::open_with_device(pack, device);
-    }
-
-    /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。
-    pub fn run_web_orders(&mut self, game: &mut mw_play::VoxelGame) {
-        self.run_pending_claims(game);
-        if let Some(web) = &self.web {
-            web.run_orders(game);
-        }
-    }
-
-    /// 每帧一次：同步环境时钟，刷新地图缓存。帧率由窗口按实际展示间隔提供。
-    pub fn update(&mut self, game: &mw_play::VoxelGame, _dt: f32, now: f64, _paused: bool) {
-        self.now = now;
-        self.follow_dimension(game);
-        self.clock.sync_from_environment(&game.environment_view());
-        self.clock.freeze(game.time_frozen());
-        if let Some(web) = &mut self.web {
-            web.tick(game, &self.waypoints);
-        }
-        self.info.read(game);
-        self.lights.read(game);
-        self.update_maps(game);
-    }
-}
-
 #[cfg(test)]
 mod chat_draw_tests;
 #[cfg(test)]
@@ -283,9 +232,9 @@ mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
 #[cfg(test)]
-mod tests_s11;
+mod tests_rig;
 #[cfg(test)]
-mod tests_singleplayer;
+mod tests_s11;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]

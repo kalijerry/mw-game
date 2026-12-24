@@ -12,6 +12,7 @@
 mod compare;
 mod frames;
 mod lanes;
+pub mod ops;
 mod series;
 pub mod states;
 

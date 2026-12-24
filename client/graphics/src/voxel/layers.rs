@@ -8,6 +8,7 @@ use super::surface::Surface;
 use super::textures::TileSet;
 use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 
 /// 第二页的第一个层号，也是一页最多的层数，与着色器里的 `PAGE` 相同。
 pub const PAGE: usize = 2048;
@@ -62,31 +63,78 @@ impl LayerTable {
     }
 }
 
+/// 一个槽位的内容，按内容比较。哈希只喂预先分头算好的指纹：
+/// 高精度贴图有上 GB，整份过默认哈希要好几秒。
+struct Content<'a> {
+    print: u64,
+    pixels: &'a [u8],
+    surface: &'a Surface,
+}
+
+impl PartialEq for Content<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.print == other.print && self.pixels == other.pixels && self.surface == other.surface
+    }
+}
+
+impl Eq for Content<'_> {}
+
+impl Hash for Content<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        state.write_u64(self.print);
+    }
+}
+
+/// 颜色图和材质图的指纹。相同内容一定相同；撞了由逐字节比较分开。
+fn fingerprint(parts: [&[u8]; 2]) -> u64 {
+    const ODD: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mix = |h: u64, v: u64| (h.rotate_left(5) ^ v).wrapping_mul(ODD);
+    parts.into_iter().fold(0, |h, bytes| {
+        let words = bytes.chunks_exact(8);
+        let rest = words.remainder().iter();
+        let h = words.fold(mix(h, bytes.len() as u64), |h, w| {
+            mix(h, u64::from_le_bytes(w.try_into().expect("8 字节")))
+        });
+        rest.fold(h, |h, &b| mix(h, u64::from(b)))
+    })
+}
+
+fn contents<'a>(set: &'a TileSet, plain: &'a Surface) -> Vec<Content<'a>> {
+    let slots: Vec<usize> = (0..set.layers.len()).collect();
+    super::par::map(&slots, |&slot| {
+        let pixels = set.layers[slot].as_slice();
+        let surface = set.surfaces.get(slot).unwrap_or(plain);
+        Content {
+            print: fingerprint([pixels, &surface.map]),
+            pixels,
+            surface,
+        }
+    })
+}
+
 /// 去重以后要上传几层。只数不复制，估显存用。
 pub fn distinct(set: &TileSet) -> usize {
     let plain = Surface::default();
-    let surface = |slot| set.surfaces.get(slot).unwrap_or(&plain);
-    let pairs = set.layers.iter().enumerate();
-    let pairs = pairs.map(|(slot, pixels)| (pixels, surface(slot)));
-    pairs.collect::<HashSet<_>>().len()
+    contents(set, &plain)
+        .into_iter()
+        .collect::<HashSet<_>>()
+        .len()
 }
 
 /// 合并颜色和材质都相同的层，保持首次出现的顺序，最多保留 `limit` 层。
 pub fn dedupe(set: &TileSet, limit: usize) -> Layers {
-    let mut seen: HashMap<(&[u8], &Surface), Option<u16>> = HashMap::new();
+    let mut seen: HashMap<Content, Option<u16>> = HashMap::new();
     let (mut layers, mut surfaces) = (Vec::new(), Vec::new());
     let mut dropped = 0;
     let limit = limit.min(usize::from(u16::MAX));
     let plain = Surface::default();
-    let table = set
-        .layers
-        .iter()
-        .enumerate()
-        .map(|(slot, pixels)| {
-            let surface = set.surfaces.get(slot).unwrap_or(&plain);
-            let layer = *seen.entry((pixels, surface)).or_insert_with(|| {
+    let table = contents(set, &plain)
+        .into_iter()
+        .map(|content| {
+            let (pixels, surface) = (content.pixels, content.surface);
+            let layer = *seen.entry(content).or_insert_with(|| {
                 if layers.len() < limit {
-                    layers.push(pixels.clone());
+                    layers.push(pixels.to_vec());
                     surfaces.push(surface.clone());
                     Some((layers.len() - 1) as u16)
                 } else {

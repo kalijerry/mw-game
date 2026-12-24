@@ -1,58 +1,44 @@
 //! 封装厂区整厂运行核对：塑封测试车间的成品柜收到二代芯片，先进封装车间的成品柜同时收到三、四代芯片。
 
-use mw_play::{PackConfig, VoxelGame, WorldProfile};
-use mw_scene::voxel::models::Models;
-use mw_showcase::{campus, ctx};
-use mw_stream::StreamConfig;
-use mw_world::{coord, BlockPos, Coord};
+use mw_showcase::{campus, world};
+use mw_world::{coord, Coord};
 use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 
-fn count_in_drawer(game: &mut VoxelGame, x: Coord, y: i32, z: Coord, key: &str) -> u32 {
-    let at = BlockPos::new(x, coord(FLAT_SURFACE as i32 + y), z);
-    let id = game
-        .items()
-        .id(key)
-        .unwrap_or_else(|| panic!("缺少物品 {key}"));
-    let shelf = game
-        .chest_at(at)
-        .unwrap_or_else(|| panic!("成品柜 {at:?} 没搭好"));
-    let shelf = shelf.read().unwrap();
-    shelf.count_of(id.0)
+/// 两座成品柜和里面该有的芯片。
+const WANT: [([i32; 3], &str); 3] = [
+    ([-36, 1, -35], "ic_g2"),
+    ([38, 1, -116], "ic_g3"),
+    ([38, 1, -116], "ic_g4"),
+];
+/// 最多再走这么多次一千拍（每次 50 秒）。
+const ROUNDS: usize = 10;
+
+fn at([x, y, z]: [i32; 3]) -> [Coord; 3] {
+    [coord(x), coord(FLAT_SURFACE as i32 + y), coord(z)]
 }
 
 #[test]
 fn package_campus_outputs_mold_and_advanced_chips() {
     let dir = std::env::temp_dir().join(format!("mw-package-campus-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let cfg = StreamConfig {
-        radius_h: 3,
-        radius_v: 2,
-        threads: 2,
-        ..StreamConfig::default()
-    };
-    let mut game = VoxelGame::open_with_preset(
-        &Models::default(),
-        Some(dir.clone()),
-        1,
-        cfg,
-        WorldProfile::stable(),
-        PackConfig::default(),
-        FLAT_PRESET,
-    )
-    .unwrap();
-    ctx::hover(&mut game);
-    let made = campus::raise(&mut game, "package").unwrap().unwrap();
-    let ic_g2 = count_in_drawer(&mut game, -36, 1, -35, "ic_g2");
-    let ic_g3 = count_in_drawer(&mut game, 38, 1, -116, "ic_g3");
-    let ic_g4 = count_in_drawer(&mut game, 38, 1, -116, "ic_g4");
+    let counts = world::create(&dir, FLAT_PRESET, |scene| {
+        campus::stage(scene, "package")?;
+        let mut counts = [0; 3];
+        for _ in 0..ROUNDS {
+            for (n, (cell, key)) in counts.iter_mut().zip(WANT) {
+                *n = scene.count(at(cell), key)?;
+            }
+            if counts.iter().all(|&n| n > 0) {
+                break;
+            }
+            scene.beats(1000)?;
+        }
+        Ok(counts)
+    });
+    let counts = counts.unwrap();
     assert!(
-        made > 0 && ic_g2 > 0,
-        "塑封测试成品柜：made={made} ic_g2={ic_g2}"
+        counts.iter().all(|&n| n > 0),
+        "ic_g2、ic_g3、ic_g4：{counts:?}"
     );
-    assert!(
-        ic_g3 > 0 && ic_g4 > 0,
-        "先进封装成品柜：ic_g3={ic_g3} ic_g4={ic_g4}"
-    );
-    drop(game);
     let _ = std::fs::remove_dir_all(&dir);
 }

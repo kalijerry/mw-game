@@ -188,6 +188,8 @@ impl Keymap {
     }
 
     /// 与这个动作抢同一个键的其他动作。
+    ///
+    /// 场景层的默认键盖住全局默认键是设计内的覆盖，不算；有一方是玩家绑的才报。
     pub fn conflicts(&self, id: &str) -> Vec<&ActionDef> {
         let Some(me) = self.action(id) else {
             return Vec::new();
@@ -195,7 +197,11 @@ impl Keymap {
         let key = self.binding(id);
         self.actions()
             .filter(|a| a.id != id && !key.is_empty() && self.binding(&a.id) == key)
-            .filter(|a| a.scene.clashes(&me.scene))
+            .filter(|a| {
+                a.scene == me.scene
+                    || (a.scene.clashes(&me.scene)
+                        && (self.overrides.contains_key(id) || self.overrides.contains_key(&a.id)))
+            })
             .collect()
     }
 }

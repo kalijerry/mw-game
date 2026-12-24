@@ -134,10 +134,6 @@ pub struct Settings {
     /// 开发者工具：开放本机只读诊断接口、录时间线，F9 打开调试器。随开随用。
     /// 默认值见 [`dev_tools_default`]。换默认时改了字段名，旧的 `dev_probe` 不再读。
     pub dev_tools: bool,
-    /// 单机世界经本地服务器打开（下次进世界生效），默认开，关掉走旧单机。只在对比期留着。
-    /// 换默认时改了字段名：旧字段 `local_host` 不再读，存过设置的玩家也一起换过来。
-    #[serde(default = "default_true")]
-    pub solo_server: bool,
     /// 线程预算是否自动分配（下次进世界生效）。
     #[serde(default = "default_true")]
     pub thread_auto: bool,
@@ -209,7 +205,6 @@ impl Default for Settings {
             scene_hints: SceneHintMode::default(),
             advanced_tips: false,
             dev_tools: dev_tools_default(option_env!("MW_BUILD")),
-            solo_server: true,
             thread_auto: true,
             sim_threads: 1,
             chunk_threads: 1,

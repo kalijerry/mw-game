@@ -280,7 +280,7 @@ fn hazy(to: vec3<f32>) -> vec3<f32> {
 @fragment fn translucent(i: Out, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // 冰和玻璃的背面不画：同一个区块里底面叠在顶面之上，隔着区块边界却是顶面叠在底面之上，
     // 交界处就多一条浅带。水面从水下也要看得见。
-    if !front && (i.flags & LIQUID) == 0u { discard; }
+    if select(!front, in_dry_hull(i.world), (i.flags & LIQUID) != 0u) { discard; }
     let tex = tile_color(i.uv, i.tile);
     let to = i.world - g.eye_time.xyz;
     let reflects = (i.flags & (LIQUID | EMISSIVE)) == LIQUID && on(FX_WATER);

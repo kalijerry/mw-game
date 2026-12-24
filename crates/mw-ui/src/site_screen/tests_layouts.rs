@@ -246,3 +246,48 @@ fn trade_compact_many_offers_scrolls_and_never_steals_close() {
     assert!(last_r.w > 0.0 && last_r.bottom() <= close_r.y);
     assert_eq!(click(&mut s, last_r), [UiAction::SitePress(6)]);
 }
+
+#[test]
+fn essence_page_shows_every_stat_and_gives_long_text_room() {
+    let long = "7（在地上摆满一圈法阵刻线，半径 3、5、7）";
+    let echo = "谐场回涌（半径 7 的法阵、2 药草束，储量回补四分之一）";
+    let (_, mut view) = sample_essence();
+    view.stats = (0..9)
+        .map(|i| {
+            (
+                format!("读数{i}"),
+                i.to_string(),
+                crate::machine::Tone::Quiet,
+            )
+        })
+        .collect();
+    view.stats[1].1 = long.into();
+    let label = "灌注速度（毫升/秒）";
+    view.stats[2] = (label.into(), "25".into(), crate::machine::Tone::Quiet);
+    let buttons: Vec<String> = ["存入", "生长", "润泽", "补谐", echo]
+        .iter()
+        .map(|b| (*b).to_owned())
+        .collect();
+    let mut s = SiteScreen::new((640.0, 400.0), "仪式祭台".into(), vec![], buttons);
+    s.set_view(SiteView::Essence(view));
+    let mut out = DrawList::default();
+    out.set_look(Look::Dark);
+    s.draw(&mut out);
+    let width_of = |want: &str| {
+        out.cmds.iter().find_map(|c| match c {
+            DrawCmd::Text {
+                text, max_width, ..
+            } if text == want => *max_width,
+            _ => None,
+        })
+    };
+    assert!([0, 1, 3, 8]
+        .iter()
+        .all(|i| width_of(&format!("读数{i}")).is_some()));
+    for text in [long, echo, label] {
+        assert!(width_of(text).unwrap() >= crate::widgets::text_width_at(text, 11.0));
+    }
+    assert!(s.button_rect(4).w > s.button_rect(2).w * 1.5);
+    let last = s.button_rect(4);
+    assert_eq!(click(&mut s, last), [UiAction::SitePress(4)]);
+}

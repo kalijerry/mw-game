@@ -51,3 +51,14 @@ pub fn reachable(
     }
     Ok(have.into_iter().map(|i| items.get(i).key.clone()).collect())
 }
+
+/// 底座各主题 `sources` 段：`(物品, 从哪来)`，给物品来源查询用。
+pub fn theme_sources() -> Vec<(String, String)> {
+    mw_sandbox::THEMES
+        .iter()
+        .filter_map(|(_, text)| serde_json::from_str::<serde_json::Value>(text).ok())
+        .filter_map(|v| v.get("sources")?.as_object().cloned())
+        .flatten()
+        .filter_map(|(item, how)| Some((item, how.as_str()?.to_owned())))
+        .collect()
+}

@@ -10,6 +10,8 @@ use mw_net::{ChatKind, PlayerId, SessionEvent};
 use mw_play::RemoteSculpt;
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::{BlockRegistry, Coord};
+mod submit_remote_edit;
+use submit_remote_edit::block_at;
 
 impl Play {
     /// 聊天框每次打开时装一次补全用的名字，换语言后跟着换。
@@ -191,93 +193,7 @@ impl Play {
             },
         }
     }
-
-    /// `//` 命令：权杖在本机切换，其余交给服务端。
-    fn submit_remote_edit(&mut self, edit: EditCmd) {
-        let here = self.game.player().body.pos.to_array();
-        let origin = here.map(|v| v.floor() as Coord);
-        let request = crate::overlay::sculpt_request(edit, origin);
-        let line = match self.game.remote_sculpt(request) {
-            RemoteSculpt::Local(Ok(done)) => return self.overlay.say(Kind::System, done),
-            RemoteSculpt::Local(Err(why)) => return self.overlay.say(Kind::Error, why),
-            RemoteSculpt::Send(line) => line,
-        };
-        let typed = || self.overlay.chat.line.last_submitted().map(str::to_owned);
-        if let (Some(line), Some(session)) = (line.or_else(typed), self.net.as_ref()) {
-            session.send_server_command(line);
-        }
-    }
-
-    /// 处理后台联机线程收到的聊天广播、聊天错误和服务端命令回执事件。
-    pub(super) fn handle_remote_chat_event(&mut self, ev: SessionEvent) {
-        match ev {
-            SessionEvent::ChatMessage {
-                sender, kind, text, ..
-            } => self.display_remote_chat(sender, kind, text),
-            SessionEvent::ChatErr { error } => {
-                self.overlay.say(
-                    Kind::Error,
-                    tr_args("desk.net.chat_err", &[("error", &error)]),
-                );
-            }
-            SessionEvent::ServerCommandResult { ok, message, .. } => {
-                if !ok {
-                    let message = crate::overlay::server_words(&message).unwrap_or(message);
-                    self.overlay.say(Kind::Error, message.clone());
-                    self.push_notice(tr_args("desk.net.cmd_err", &[("error", &message)]));
-                // `/tick` 的回执不上聊天栏，屏幕角上已经写着停住了。
-                } else if !message.starts_with("tick ")
-                    && !self.overlay.apply_done(&message, &mut self.game)
-                {
-                    self.overlay.say(Kind::System, message);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    fn display_remote_chat(&mut self, sender: PlayerId, kind: ChatKind, text: String) {
-        match kind {
-            ChatKind::Say => {
-                let line = tr_args(
-                    "desk.net.chat_line",
-                    &[("id", &sender.0.to_string()), ("text", &text)],
-                );
-                self.overlay.say(Kind::Player, line);
-            }
-            ChatKind::Action => {
-                let line = tr_args(
-                    "desk.net.chat_action",
-                    &[("id", &sender.0.to_string()), ("text", &text)],
-                );
-                self.overlay.say(Kind::Action, line);
-            }
-            // 别人对我下的指令：服务端发来指令结果，照自己下的处理。
-            ChatKind::System => {
-                if !self.overlay.apply_done(&text, &mut self.game) {
-                    self.overlay.say(Kind::System, text);
-                }
-            }
-        }
-    }
-}
-
-/// `/setblock` 落在哪一格：相对坐标以脚下的格为基准。
-fn block_at(at: [Coordinate; 3], here: [f64; 3]) -> [Coord; 3] {
-    std::array::from_fn(|k| at[k].resolve(here[k].floor()).floor() as Coord)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn far_block_coordinates_are_sent_as_typed() {
-        let parsed = mw_chat::parse("/setblock 5000000000 ~1 -3000000000 stone");
-        let Ok(Command::SetBlock { at, .. }) = parsed else {
-            panic!("{parsed:?}");
-        };
-        let got = block_at(at, [0.5, 64.0, 0.5]);
-        assert_eq!(got, [5_000_000_000, 65, -3_000_000_000]);
-    }
-}
+mod tests;

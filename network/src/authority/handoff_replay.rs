@@ -38,8 +38,33 @@ enum Status {
     Included,
 }
 
+/// 这条记录重放不了；序号更小的记录可以照常恢复。
+#[derive(Debug)]
+pub(super) struct BadRecord {
+    pub(super) seq: u64,
+    cause: String,
+}
+
+impl std::fmt::Display for BadRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "journal seq {}: {}", self.seq, self.cause)
+    }
+}
+
+impl std::error::Error for BadRecord {}
+
 /// 重放 `applied_upto` 之后的全部记录。
+#[cfg(test)]
 pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Replayed> {
+    recover_before(st, applied_upto, u64::MAX)
+}
+
+/// 只重放序号小于 `before` 的那些。
+pub(super) fn recover_before(
+    st: &mut AuthorityState,
+    applied_upto: u64,
+    before: u64,
+) -> Result<Replayed> {
     let Some(log) = st.handoff.as_ref() else {
         return Ok(Replayed::default());
     };
@@ -51,7 +76,8 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
         .collect();
     let mut out = Replayed::default();
     let mut clocks = super::drop_replay::Clocks::default();
-    for rec in &records {
+    let records = || records.iter().take_while(|r| r.seq < before);
+    for rec in records() {
         match rec.kind {
             Kind::Fault | Kind::Tick => {}
             _ if voided.contains(&rec.seq) => out.voided += 1,
@@ -68,17 +94,21 @@ pub(super) fn recover(st: &mut AuthorityState, applied_upto: u64) -> Result<Repl
             Kind::Applied => {
                 super::web_step::collect(st, rec)?;
                 // 记录是在这个游戏时刻作用于工厂的：先把工厂推进到那一刻，再重做。
-                st.replay_factory_to(rec.now_ms)?;
-                match redo(st, rec, &mut clocks)
-                    .map_err(|e| anyhow!("journal seq {}: {e}", rec.seq))?
-                {
+                let status = st
+                    .replay_factory_to(rec.now_ms)
+                    .and_then(|()| redo(st, rec, &mut clocks))
+                    .map_err(|e| BadRecord {
+                        seq: rec.seq,
+                        cause: format!("{e:#}"),
+                    })?;
+                match status {
                     Status::Pending => out.redone += 1,
                     Status::Included => out.skipped += 1,
                 }
             }
         }
     }
-    out.factory_ms = records.iter().map(|r| r.now_ms).max().unwrap_or(0);
+    out.factory_ms = records().map(|r| r.now_ms).max().unwrap_or(0);
     st.replay_factory_to(out.factory_ms)?;
     if out.redone > 0 {
         st.settle_blast_after_replay();

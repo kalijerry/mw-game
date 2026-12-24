@@ -19,7 +19,7 @@
 | 农耕与畜牧 | farm、husbandry |
 | 战斗、工厂与库网 | combat、fluidfield、logistics、machine、power、structure、vault |
 
-[挂载测试](../../../client/play/tests/pack_mount.rs)记录实际注册和运行回调，先传依赖方再传被依赖方，要求被依赖方先执行。重复标识必须在注册前拒绝。[清单测试](../../../client/play/tests/host_catalog.rs)遍历已编译开关组合，并对照两种宿主的域名、版本和依赖。[旧档测试](../../../client/play/tests/pack_selection.rs)保留缺键、显式空选择、未知内容、停用与重启场景。[服务端测试](../../../network/tests/authority_packs.rs)覆盖两个版本来源、损坏记录及缺包策略。
+[挂载测试](../../../client/play/tests/pack_mount.rs)记录实际注册回调，先传依赖方再传被依赖方，要求被依赖方先注册。重复标识必须在注册前拒绝。[清单测试](../../../client/play/tests/host_catalog/main.rs)遍历已编译开关组合，并对照两种宿主的域名、版本和依赖。[组合记录测试](../../../client/play/tests/pack_selection.rs)保留显式空选择与默认次序。[服务端测试](../../../network/tests/authority_packs.rs)覆盖两个版本来源、损坏记录及缺包策略。
 
 在项目根目录运行以下检查。客户端在自己的工作区目录选择工具链。
 

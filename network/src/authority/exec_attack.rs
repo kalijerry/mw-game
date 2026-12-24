@@ -16,7 +16,8 @@ pub(super) fn run_attack(
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
     let who = (player, op, now, digest);
-    let ran = super::husbandry::hunt::run(st, ticket, who, cmd)
+    let ran = super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd)
+        .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
         .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
     match ran {
         Ok(receipt) => {
@@ -56,7 +57,9 @@ pub(super) fn run_feed(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
-    let done = super::combat::hound::feed(st, ticket, (player, op, now, digest), cmd);
+    let who_at = (player, op, now, digest);
+    let done = super::pack_wire::actor_hooks::on_actor(st, ticket, who_at, cmd)
+        .unwrap_or_else(|| super::combat::hound::feed(st, ticket, who_at, cmd));
     super::exec_life::settle(st, who, now, done)
 }
 

@@ -183,3 +183,23 @@ pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
         telescope: None,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 大柱脚不能盖住控制器：正面到平台边和头顶都空着，口和控制台上方也空着。
+    #[test]
+    fn the_controller_and_consoles_can_be_reached() {
+        let filled: BTreeSet<[i32; 3]> = data().into_iter().map(|c| c.at).collect();
+        for z in 1..=3 {
+            assert!(!filled.contains(&[0, 0, z]) && !filled.contains(&[0, 1, z]));
+        }
+        for (key, [x, y, z]) in star_forge_parts() {
+            if key != "@socket" && y == 0 && x.abs() <= 5 {
+                assert!(!filled.contains(&[x, y + 1, z]), "{key} 上面被盖住");
+            }
+        }
+        assert!(!filled.contains(&[0, 1, 0]));
+    }
+}

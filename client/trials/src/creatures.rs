@@ -32,5 +32,14 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
         let feet = [p[0] * 1_000 + 500, p[1] * 1_000, p[2] * 1_000 + 500];
         scene.summon(kind, feet)?;
     }
+    // 野生动物跟着数据表走，在出生点背后每行七只排开，留得下大个子。
+    let wild = mw_play::husbandry_actor_specs()
+        .into_iter()
+        .filter(|(kind, _)| kind.starts_with("base:fauna_"));
+    for (i, (kind, _)) in wild.enumerate() {
+        let p = at((i % 7) as i32 * 4 - 12, 1, (i / 7) as i32 * 4 + 5);
+        let feet = [p[0] * 1_000 + 500, p[1] * 1_000, p[2] * 1_000 + 500];
+        scene.summon(kind, feet)?;
+    }
     Ok(())
 }

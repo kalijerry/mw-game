@@ -1,9 +1,11 @@
 //! 玩家在主世界中的连续碰撞检查与视野格判定；速度预算见 `budget`。
 pub(super) use super::budget::Budget;
 use super::AuthorityState;
+use super::PlayerPose;
 use crate::authority::block_table::WalkBoxes;
 use crate::authority::{TerrainSnapshot, TERRAIN_ID};
 use mw_coord::Coord;
+use mw_player::Posture;
 use mw_session::PlayerId;
 use mw_world::{Aabb, BlockAccess, BlockId, BlockPos, Chunk, ChunkPos};
 use std::collections::BTreeMap;
@@ -14,6 +16,27 @@ const SEGMENT: f64 = 8.;
 pub(super) const STAND_HEIGHT: f64 = 1.7999;
 /// 潜行时的身体碰撞高度（格）。
 pub(super) const CROUCH_HEIGHT: f64 = 1.4999;
+/// 匍匐和放平游泳时的身体碰撞高度（格）。
+pub(super) const PRONE_HEIGHT: f64 = 0.5999;
+
+/// 上报的姿态。
+pub(in crate::authority) fn posture(pose: &PlayerPose) -> Posture {
+    Posture::of(pose.crouching, pose.prone)
+}
+
+/// 这个姿态按多高核对碰撞。
+pub(super) fn body_height(pose: &PlayerPose) -> f64 {
+    match posture(pose) {
+        Posture::Prone => PRONE_HEIGHT,
+        Posture::Crouching => CROUCH_HEIGHT,
+        Posture::Standing => STAND_HEIGHT,
+    }
+}
+
+/// 这个姿态的眼睛离脚底多高。
+pub(in crate::authority) fn eye_height(pose: &PlayerPose) -> f64 {
+    f64::from(posture(pose).eye_height())
+}
 
 pub(in crate::authority) fn chunk<F: Into<f64>>(feet: [F; 3]) -> ChunkPos {
     let [x, y, z] = feet.map(|x| x.into().floor() as Coord);

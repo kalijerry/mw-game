@@ -8,6 +8,7 @@ mod build;
 mod casting;
 mod chest;
 pub(crate) mod crew;
+pub(crate) mod custom;
 mod dimension;
 mod drawer;
 mod edits;
@@ -86,7 +87,7 @@ impl VoxelGame {
         let (effective, pack_plan, pack_requirements) =
             crate::pack_manifest::prepare_pack_config(packs)?;
         let saved_packs = mw_runtime::SavedPacks::from_plan(&pack_plan);
-        let (registry, _palette, terrain_end) = crate::registry_setup::build_with(
+        let (registry, _palette, terrain_end, custom_blocks) = crate::registry_setup::build_noting(
             models,
             effective.enable_factory,
             effective.enable_vault,
@@ -112,6 +113,8 @@ impl VoxelGame {
         };
         let workers = mw_runtime::WorldWorkers::new(&profile, budget)?;
         cfg.threads = workers.budget().chunks;
+        let mut edits = Edits::default();
+        edits.custom = custom::Custom::gather(&effective.packs, custom_blocks);
         let host = Host::remote(&registry, effective)?;
         let dim = DimensionInstance::remote(
             &registry,
@@ -122,7 +125,7 @@ impl VoxelGame {
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
-            remote_edits: Some(Edits::default()),
+            remote_edits: Some(edits),
             vehicles: Default::default(),
             utility: Default::default(),
             dim,

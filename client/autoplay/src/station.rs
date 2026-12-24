@@ -1,8 +1,6 @@
-//! 读写机器。直接跑游戏时问本机的工业；接着服务时问服务端、发工厂命令。
-//! 两边读的是同一份机器窗口内容。
+//! 读写机器：问服务端、发工厂命令。
 
 use crate::bot::{Bot, Stuck};
-use mw_items::ItemStack;
 use mw_play::{MachineWindow, PipeWindow};
 use mw_player::FrameInput;
 use mw_world::BlockPos;
@@ -14,15 +12,12 @@ const WITHDRAW: u8 = 4;
 impl Bot {
     /// `at` 处机器的窗口内容；那里不是机器为 `None`。
     pub(crate) fn window(&mut self, at: BlockPos) -> Option<MachineWindow> {
-        if self.link.is_none() {
-            return self.game.machine_window(at);
-        }
         self.await_server();
         let pos = [at.x, at.y, at.z];
-        self.link.as_mut()?.net.query_machine(pos);
+        self.link.net.query_machine(pos);
         for _ in 0..500 {
             self.tick(FrameInput::default());
-            let link = self.link.as_mut()?;
+            let link = &mut self.link;
             if link.take_machine_failed(pos) {
                 return None;
             }
@@ -45,29 +40,11 @@ impl Bot {
 
     /// 把原料格里的 `key` 取回背包。放不下的留在机器里。
     pub(crate) fn withdraw(&mut self, at: BlockPos, key: &str, n: u32) -> Result<(), Stuck> {
-        if self.link.is_some() {
-            return self.order(at, WITHDRAW, key, n);
-        }
-        let id = self.id(key)?;
-        let ind = self.game.industry().ok_or("没有工业")?;
-        let took = ind
-            .with_machine(at, |unit| unit.input.extract(id.0, n))
-            .unwrap_or(0);
-        if took == 0 {
-            return Ok(());
-        }
-        if let Some(over) = self.inv.give(&self.items, ItemStack::new(id, took)) {
-            ind.with_machine(at, |unit| unit.input.insert(id.0, over.count));
-        }
-        Ok(())
+        self.order(at, WITHDRAW, key, n)
     }
 
     /// 给机器指定配方。
     pub(crate) fn set_recipe(&mut self, at: BlockPos, id: u32) -> Result<(), Stuck> {
-        if self.link.is_some() {
-            return self.order(at, CHOOSE, &format!("recipe:{id}"), 1);
-        }
-        let ind = self.game.industry().ok_or("没有工业")?;
-        ind.set_machine_recipe(at, Some(id))
+        self.order(at, CHOOSE, &format!("recipe:{id}"), 1)
     }
 }

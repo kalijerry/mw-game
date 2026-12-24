@@ -6,7 +6,7 @@ use crate::{round_trip, summarize, Action, Capture, Event, OpSummary, Outcome, R
 use std::collections::BTreeMap;
 
 /// 拒绝规则名，[`Reject::rule`] 是这里的下标。
-pub const RULES: [&str; 14] = [
+pub const RULES: [&str; 22] = [
     "unknown",
     "out_of_reach",
     "cooldown",
@@ -19,6 +19,14 @@ pub const RULES: [&str; 14] = [
     "no_space",
     "missing",
     "occupied",
+    "target_occupied",
+    "same_block",
+    "not_placeable",
+    "needs_water",
+    "bad_facing",
+    "locked",
+    "no_room",
+    "not_loaded",
     "too_fast",
     "blocked",
 ];
@@ -140,6 +148,8 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
     let mut found: BTreeMap<(&str, &str, &str), (u64, u64)> = BTreeMap::new();
     let mut totals: BTreeMap<&str, u64> = BTreeMap::new();
     let mut kept = Vec::new();
+    // 没发出去就被后一次顶掉的操作：不算被拒，但玩家那一下同样没有效果。
+    let mut dropped: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
     for o in ops.iter().filter(|o| inside(o)) {
         let (ev, see) = marks.get(&o.trace).copied().unwrap_or_default();
         let line = op_line(o, ev, see, &server);
@@ -160,6 +170,10 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
             let entry = found.entry(key).or_insert((0, see.unwrap_or(ev)));
             entry.0 += 1;
         }
+        if o.outcome == Outcome::Superseded {
+            let entry = dropped.entry(action_name(o.action)).or_insert((0, ev));
+            entry.0 += 1;
+        }
         kept.push(*o);
         out.push("ops", line);
     }
@@ -173,6 +187,18 @@ pub fn report(capture: &Capture, mut header: Header, query: &Query) -> Report {
                 .field("count", count)
                 .field("total", totals.get(cmd).copied().unwrap_or(count))
                 .field("rule", rule)
+                .field("basis", "measured")
+                .field("see", format!("ev:{see}")),
+        );
+    }
+    for (cmd, (count, see)) in dropped {
+        out.summary(
+            Line::new("finding")
+                .field("severity", "high")
+                .field("code", format!("{cmd}_never_sent"))
+                .field("count", count)
+                .field("total", totals.get(cmd).copied().unwrap_or(count))
+                .field("rule", "replaced_while_waiting")
                 .field("basis", "measured")
                 .field("see", format!("ev:{see}")),
         );

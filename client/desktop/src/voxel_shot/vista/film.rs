@@ -3,6 +3,7 @@
 use super::myself::Myself;
 use super::take::{camera, tagged, SETTLED};
 use super::Shot;
+use super::Stage;
 use crate::blast_view::BlastView;
 use crate::voxel_view::WeatherView;
 use glam::Vec3;
@@ -11,7 +12,7 @@ use mw_play::{VistaView, VoxelGame};
 use mw_player::FrameInput;
 use mw_scene::voxel::mood::Mood;
 use mw_ui::settings::Settings;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
+use mw_world::{BlockPos, BlockRegistry, Coord};
 use std::path::Path;
 
 /// 一段连续画面：机位匀速前进和转头，云、草和水照真实时间走。看闪烁和抽动用。
@@ -33,7 +34,7 @@ pub struct Film {
 /// 拍到第几秒，把一格换成另一种方块：开灯、关灯。
 struct Swap {
     at: BlockPos,
-    block: BlockId,
+    block: String,
     second: f32,
 }
 
@@ -67,29 +68,38 @@ impl Film {
     /// 先画一段攒历史，再逐帧存成 `路径-000.png` 起。
     pub fn shoot(
         &self,
-        (gpu, game, weather): (&mut Renderer, &mut VoxelGame, &mut WeatherView),
+        (gpu, stage, weather): (&mut Renderer, &mut Stage, &mut WeatherView),
         at: &VistaView,
         shot: Shot,
         path: &Path,
     ) -> Result<(), String> {
         weather.dry = at.dry;
-        game.set_time_frozen(false);
         let mut moving = crate::moving::Moving::default();
         let myself = Myself::from_env(at);
         let (mut blasts, settings) = (BlastView::default(), Settings::default());
         let warm = if shot.temporal { SETTLED } else { 0 };
         for i in 0..warm + self.frames {
             let t = (i as f32 - warm as f32) / self.rate;
-            if let Some((at, speed)) = self.fuse.filter(|_| i == warm) {
-                game.set_blast_speed(speed);
-                game.ignite_charges(&[at], FUSE_MS);
-            }
             for s in &self.swaps {
                 if t >= s.second && t - 1. / self.rate < s.second {
-                    game.set_block(s.at, s.block);
+                    let BlockPos { x, y, z } = s.at;
+                    stage
+                        .world
+                        .command(&format!("/setblock {x} {y} {z} {}", s.block))?;
                 }
             }
-            let mut out = game.frame(&FrameInput::default(), 1. / self.rate);
+            if let Some((at, speed)) = self.fuse.filter(|_| i == warm) {
+                stage.world.command(&format!("/tntspeed {speed}"))?;
+                stage.world.stage(move |scene| {
+                    if let Err(e) = scene.ignite(at, FUSE_MS) {
+                        eprintln!("{e:#}");
+                    }
+                })?;
+            }
+            let mut out = stage
+                .world
+                .live_frame(&FrameInput::default(), 1. / self.rate)?;
+            let game = &mut stage.world.game;
             let cubes = super::carts(game);
             let mut frame = camera(at, &cubes, (0., 0.));
             let ahead = (frame.forward * Vec3::new(1., 0., 1.)).normalize_or_zero();
@@ -152,7 +162,8 @@ fn swaps(game: &VoxelGame) -> Result<Vec<Swap>, String> {
             return None;
         };
         let at = BlockPos::new(x.parse().ok()?, y.parse().ok()?, z.parse().ok()?);
-        let block = game.registry().lookup(&format!("base:{name}"))?;
+        let block = format!("base:{name}");
+        game.registry().lookup(&block)?;
         let second = second.parse().ok()?;
         Some(Swap { at, block, second })
     };

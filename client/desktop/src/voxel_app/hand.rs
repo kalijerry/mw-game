@@ -24,13 +24,15 @@ impl Play {
             0.
         };
         let aimed = out.target.is_some() && held.is_some();
-        if input.attack_held && !open {
+        let used = out.placed.is_some() || (input.use_pressed && aimed && !open);
+        // 放置也挥一下，别人看得见。
+        if (input.attack_held && !open) || used {
             self.peers.swing();
         }
         let motion = Input {
             key: 0,
             attack: input.attack_held && !open,
-            used: out.placed.is_some() || (input.use_pressed && aimed && !open),
+            used,
             eating: self.game.hunger_view().eating > 0.,
             walking,
             draw: self.game.bow_draw(),

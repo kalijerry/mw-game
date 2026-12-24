@@ -6,7 +6,7 @@
 use crate::openable::{find, has_collision, Phase, SALOON_KEY};
 use crate::puzzles::{plan_chisel, plan_rotate, CRACKED, CROSS, WIRES};
 use crate::toggle::{plan_toggle, Outcome, UseCtx};
-use crate::utility::{soak, BOUNCE_PAD, DESK_BELL, LIFT_PAD, SPONGE};
+use crate::utility::{soak, DESK_BELL, SPONGE};
 use mw_world::BlockPos;
 
 /// 宿主传入的权威条件。
@@ -52,7 +52,7 @@ pub fn refusal(name: &str, ctx: InteractCtx) -> Option<&'static str> {
 }
 
 /// 这种方块虽占一格，却不该挡住服务端的移动校验：开着的开合件、布帘、半高摆门、
-/// 导线、门铃与贴地的实用薄板。
+/// 导线与门铃。升降台和弹跳垫和客户端一样按整格实心挡人。
 pub fn passable(name: &str) -> bool {
     if let Some((entry, phase)) = find(name) {
         return phase == Phase::Open || !has_collision(entry);
@@ -60,7 +60,7 @@ pub fn passable(name: &str) -> bool {
     let Some(key) = name.strip_prefix("base:") else {
         return false;
     };
-    let thin = [SALOON_KEY, LIFT_PAD, BOUNCE_PAD, DESK_BELL];
+    let thin = [SALOON_KEY, DESK_BELL];
     thin.contains(&key) || (key == CROSS || WIRES.iter().any(|w| key.starts_with(w)))
 }
 

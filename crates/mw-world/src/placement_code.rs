@@ -9,6 +9,8 @@ use crate::{BlockId, Face};
 
 /// 不带放置环境：按手持方块原样放。
 pub const LOOK_NONE: u8 = 0xFF;
+/// 只交给服务端玩法包、从不放置的右键；包不理时服务端什么也不做。高低位组合不是合法的放置编码。
+pub const LOOK_USE_ONLY: u8 = 0xFE;
 
 const HORIZONTAL: [Face; 4] = [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ];
 

@@ -85,7 +85,7 @@ impl Play {
     ) {
         let death = self.game.remote_death(relic, cause);
         self.hurt.reset();
-        self.vui.ui.close_for_death();
+        self.vui.ui.close_windows();
         self.overlay.on_death(&death);
         self.sync_cursor();
         let cause = death.source.cause();

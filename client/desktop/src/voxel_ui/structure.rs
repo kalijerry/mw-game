@@ -53,6 +53,15 @@ pub(super) fn layers(cells: &[(BlockPos, CellState)], controller: BlockPos) -> V
         .collect()
 }
 
+/// 搭建清单底部按钮的文字键：创造模式一键搭建，生存模式派飞行机搭建。单机和联机共用。
+pub(super) fn plan_button(creative: bool) -> &'static str {
+    if creative {
+        "desk.vui.structure.build"
+    } else {
+        "desk.vui.structure.haul"
+    }
+}
+
 impl VoxelUi {
     /// 那里是未成形的控制器时开搭建清单。
     pub(super) fn open_structure(&mut self, game: &VoxelGame, pos: BlockPos) -> bool {
@@ -60,11 +69,7 @@ impl VoxelUi {
             return false;
         };
         let creative = self.ui.with_survival(|s| s.mode) == mw_play::Mode::Creative;
-        let button = if creative {
-            "desk.vui.structure.build"
-        } else {
-            "desk.vui.structure.haul"
-        };
+        let button = plan_button(creative);
         let sheet = PlanSheet::new(&plan);
         let drawing = layers(&sheet.cells, pos);
         self.show_plan(game, pos, &sheet, drawing, button);
@@ -200,5 +205,16 @@ impl VoxelUi {
         }
         let count = count.to_string();
         Some(tr_args("desk.vui.structure.building", &[("n", &count)]))
+    }
+}
+
+#[cfg(test)]
+mod button_tests {
+    use super::plan_button;
+
+    #[test]
+    fn plan_button_follows_the_mode() {
+        assert_eq!(plan_button(true), "desk.vui.structure.build");
+        assert_eq!(plan_button(false), "desk.vui.structure.haul");
     }
 }

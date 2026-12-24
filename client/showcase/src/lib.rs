@@ -1,9 +1,11 @@
 //! 样板场景搭建器：在超平坦预设上搭**正在运转**的样板厂房、核电站厂区和大型造型，
 //! 以及光影验收景观。功能试玩（`mw-trials`）和出图用它现搭存档。
 //!
-//! 模块边界：本包只通过 `mw-play` 的公开接口读写世界，不碰任何玩法包的内部实现。
+//! 模块边界：本包经 `mw-network` 的进程内布景接口（双塔天桥还经 `mw-play`）读写世界，
+//! 不碰任何玩法包的内部实现。
 //!
-//! - [`ctx`]：游戏驱动（传送、等区块、推进游戏时间）。
+//! - [`world`]：建世界、布景、存档。
+//! - [`ctx`]：旧单机的游戏驱动（传送、等区块、推进游戏时间）。
 //! - [`campus`]：样板厂区与样板厂房，各自单独一个存档。
 //! - [`running_hall`]：会运转的样板厂房。
 //! - [`nuclear`]：核电站样板厂区，约十二万格，大小堆芯与汽轮机按蓝图摆在厂房里真的发电。
@@ -12,7 +14,7 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
-use mw_world::Coord;
+use mw_world::{coord, BlockPos, Coord};
 
 mod alum_hall;
 mod battery_hall;
@@ -29,23 +31,17 @@ mod copper_hall;
 pub mod ctx;
 mod glass_hall;
 mod glass_shop;
-mod looks;
 pub mod nuclear;
-mod nuclear_aux;
 mod nuclear_desk;
 mod nuclear_fuel;
 mod nuclear_grand;
-pub mod nuclear_loop;
+mod nuclear_loop;
 mod nuclear_store;
-#[cfg(test)]
-mod nuclear_tests;
 mod nuclear_warm;
 mod pack_hall;
 mod pack_shop;
 mod pack_yard;
 mod pcb_hall;
-mod plants;
-mod port_tanks;
 mod refinery_hall;
 pub mod running_hall;
 pub use running_hall::park_named;
@@ -55,6 +51,12 @@ mod steel_hall;
 pub mod vista;
 mod works_hall;
 mod works_yard;
+pub mod world;
+
+/// `o` 偏移 `d` 格。
+pub(crate) fn off(o: BlockPos, d: [i32; 3]) -> BlockPos {
+    BlockPos::new(o.x + coord(d[0]), o.y + coord(d[1]), o.z + coord(d[2]))
+}
 
 /// 一处样板场景在世界里的位置与验证结果。
 #[derive(Clone, Debug, Default)]

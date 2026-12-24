@@ -114,7 +114,6 @@ pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
         Field::BlockPack
         | Field::TextureSize
-        | Field::LocalHost
         | Field::ThreadAuto
         | Field::SimThreads
         | Field::ChunkThreads => Some(EffectBadge::NextWorld),

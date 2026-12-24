@@ -6,6 +6,9 @@ Coordinate system: feet at origin, +X right, front faces -Z.
 import json
 from pathlib import Path
 
+from pack_creature_plans import build
+from pack_fauna import records, tiles, write_names
+
 
 def _bones(neck, tail, hip, front, back, wing_y=44.0):
     return {
@@ -199,8 +202,26 @@ _BLINKER = _parts([
 ])
 
 
+def _wild(record):
+    lie, neck, tail, hip, front, back, wing_y, parts = build(record["shape"])
+    bones = _bones(neck, tail, hip, front, back, wing_y)
+    for part in parts:  # wings flap about their own inner edge, however wide the bird
+        if part["parent"] in ("wing_l", "wing_r") and part["name"].startswith("wing"):
+            x = part["to"][0] if part["parent"] == "wing_l" else part["from"][0]
+            bones[part["parent"]] = {"parent": "body", "pivot": [x, part["to"][1], 0]}
+    return {"lie_drop": lie, "swing": _swing(hip), "bones": bones,
+            "tiles": tiles(record), "parts": parts}
+
+
+def _swing(hip):
+    """How much of the usual leg swing: legs past about half a block take
+    shorter angles, or their feet cross and skate."""
+    return round(max(0.4, min(1.0, 21 / hip)), 2)
+
+
 def creature_models():
     """Returns the full `models/creatures.json` document."""
+    wild = {record["key"]: _wild(record) for record in records()}
     return {
         "format": 1,
         "unit": 40,
@@ -212,12 +233,14 @@ def creature_models():
             "fleece": {"lie_drop": 11.5, "bones": _bones([28, -16], [25, 16], 16, -9.75, 9.25), "parts": _FLEECE},
             "shocker": {"lie_drop": 11, "bones": _bones([34, -2], [19, 10], 15, -7, 7), "parts": _SHOCKER},
             "blinker": {"lie_drop": 22, "bones": _bones([47, 0], [30, 3], 26, 0, 0), "parts": _BLINKER},
+            **wild,
         },
     }
 
 
 def write_creature_models(out):
-    """Writes `models/creatures.json` inside resource pack directory `out`."""
+    """Writes `models/creatures.json` and the animal names into pack `out`."""
     dest = Path(out) / "models" / "creatures.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(creature_models(), indent=2) + "\n", encoding="utf-8")
+    write_names(out)

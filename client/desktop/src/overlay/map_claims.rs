@@ -139,11 +139,7 @@ impl Overlay {
         } else {
             format!("/claim {cx} {cz}")
         };
-        if self.net.is_some() {
-            self.claims.queue_remote(cmd);
-        } else {
-            self.claims.try_queue(&cmd);
-        }
+        self.claims.queue_remote(cmd);
         let key = if already {
             "desk.map.claims_queued_unclaim"
         } else {

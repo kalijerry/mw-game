@@ -129,7 +129,12 @@ fn commit(
     let core = snap.core(player.0).context("player missing")?;
     let bonus = core.active().loadout(snap.registry()).reach_bonus();
     ensure!(
-        super::exec_blocks::reaches(core.pose.pos, snap.crouching(player.0), *pos, bonus),
+        super::exec_blocks::reaches(
+            core.pose.pos,
+            mw_player::Posture::of(snap.crouching(player.0), snap.prone(player.0)),
+            *pos,
+            bonus
+        ),
         "out of reach"
     );
     let chunk = chunk_of_block(pos);

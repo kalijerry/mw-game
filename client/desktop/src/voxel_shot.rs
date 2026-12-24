@@ -26,8 +26,6 @@ mod figures;
 mod fly;
 #[cfg(feature = "factory")]
 mod forge;
-#[cfg(feature = "factory")]
-mod halls;
 mod hand;
 mod machines;
 mod mirror;
@@ -44,10 +42,9 @@ mod vista;
 mod yard;
 
 use crate::voxel_view as view;
-use demos::{demo_drops, demo_lights, demo_row};
+use demos::{demo_lights, demo_row};
 use mw_graphics::{DepthBlur, Renderer};
 use mw_play::{FrameOutput, VoxelGame};
-use mw_player::FrameInput;
 use mw_stream::{LodRing, StreamConfig};
 use spots::spots;
 use stage::Stage;
@@ -58,14 +55,6 @@ use std::{
 };
 
 const SIZE: [u32; 2] = [1600, 1000];
-
-/// 推进到流水线空闲并且玩家站稳。
-fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
-    until_calm(|| {
-        let out = game.frame(&FrameInput::default(), 1. / 60.);
-        upload_idle(game, gpu, out)
-    });
-}
 
 /// 传走这一帧的网格，看流水线是否闲着、人是否站稳。
 fn upload_idle(game: &mut VoxelGame, gpu: &mut Renderer, mut out: FrameOutput) -> bool {
@@ -170,9 +159,7 @@ pub fn run(
     problems.iter().for_each(|p| eprintln!("{p}"));
     let spots = spots()?;
     let demo = env::var("MW_DEMO").ok();
-    // 要世界自己往下走的布景还在旧单机里搭，其余开停住的本地世界。
-    let live = !spots.is_empty() && demo.as_deref().is_some_and(stage::needs_ticks);
-    let mut stage = Stage::open(&models, seed, cfg, live)?;
+    let mut stage = Stage::open(&models, seed, cfg)?;
     let game = stage.game();
     if env::var("MW_LEAVES").as_deref() != Ok("0") {
         game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
@@ -204,17 +191,11 @@ pub fn run(
                         "ice" => yard::ice(game),
                         "ice_lake" => yard::ice_lake(game),
                         "surfaces" => yard::surfaces(game),
-                        #[cfg(feature = "factory")]
-                        "halls" => halls::build(game),
                         "lights" => demo_lights(game),
                         _ => demo_row(game),
                     }
                 }
                 stage.settle(&mut gpu);
-                // MW_DEMO=row：只摆机器，镜头不低头看掉落物。
-                if matches!(kind, "1" | "drops") {
-                    demo_drops(stage.game());
-                }
             }
         }
         let file = vista::tagged(path, &format!("-{i}"));

@@ -10,6 +10,7 @@ use mw_mod_drops::{
 };
 use mw_motion::Pose;
 use mw_runtime::RawCmd;
+use mw_space::Placed;
 use mw_space_store::SpaceKey;
 use mw_world::{from_i64, Coord};
 use std::collections::BTreeSet;
@@ -111,6 +112,33 @@ impl AuthorityState {
             .map(|(k, p)| (*k, Some(*p)))
             .collect();
         self.evacuate_spaces_payload(&gone)
+    }
+
+    /// 环 `key` 马上要收走：散落在上面的东西放到外面同一处，直直往下掉。
+    ///
+    /// 环面是弯的，要用带弯曲的 `placed` 换算，只用姿态会差出几千格。环是凭空收走的，
+    /// 不留环边一百多格每秒的速度，免得东西飞远找不着。
+    pub(in crate::authority) fn drop_off_ring(
+        &mut self,
+        key: SpaceKey,
+        placed: Option<&Placed>,
+    ) -> Result<()> {
+        let (Some(placed), Some((_, snap))) =
+            (placed, self.world.snapshot_of::<DropsSnapshot>(DROPS_ID))
+        else {
+            return Ok(());
+        };
+        let dim = self.cur_dim.as_str();
+        let here = DropLocation::in_space(dim, key.0);
+        let aboard = snap.drops.iter();
+        let aboard = aboard.filter(|d| snap.location_of(d.id).same_space(&here));
+        let lines: Vec<_> = aboard
+            .filter_map(|d| encode_move_loc(d.id, placed.point_out(d.pos), [0.0; 3], dim))
+            .collect();
+        if !lines.is_empty() {
+            self.land_drops_host(writers::FLEET, lines.join("\n").into_bytes())?;
+        }
+        Ok(())
     }
 
     /// 构造指定消失空间列表的迁出载荷（优先用消失前保存的姿态）。

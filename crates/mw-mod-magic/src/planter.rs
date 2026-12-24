@@ -13,7 +13,7 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const PLANTER_ID: &str = "base:area_planter_site";
 /// 能装的种子，与农田的露天作物一一对应（`mw-packs` 有测试核对）。
-pub const PLANTER_SEEDS: [&str; 13] = [
+pub const PLANTER_SEEDS: [&str; 34] = [
     "seed_wheat",
     "seed_rye",
     "seed_rice",
@@ -27,6 +27,27 @@ pub const PLANTER_SEEDS: [&str; 13] = [
     "seed_chili",
     "seed_melon",
     "seed_berry",
+    "seed_fiber",
+    "seed_coffee",
+    "seed_tea",
+    "seed_hops",
+    "seed_grape",
+    "seed_cane",
+    "seed_flax",
+    "seed_bamboo",
+    "seed_cactus",
+    "seed_glowcap",
+    "seed_cocoa",
+    "seed_peanut",
+    "seed_cucumber",
+    "seed_garlic",
+    "seed_leek",
+    "seed_beet",
+    "seed_barley",
+    "seed_cotton",
+    "seed_sunseed",
+    "seed_herb",
+    "seed_shroom",
 ];
 /// 作业半径：9×9。
 const RADIUS: i32 = 4;

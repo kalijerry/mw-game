@@ -1,9 +1,9 @@
-//! 找分歧：同一份存档用两种推进方式各跑一遍，指出从哪一刻、哪个系统开始不一样。
+//! 找分歧：同一份存档在本地服务上用两种工业线程数各跑一遍，指出从哪一刻、哪个系统开始不一样。
 //! 工业约定是“相同输入在不同更新频率和线程数下结果一致”，这里拿真实存档核对它。
 //!
 //! cargo run --release --locked -p mw-showcase --example state_check -- --world 存档目录 \
-//!     --seconds 60 --a 20x1 --b 60x4 --out 结果.mwstates
-//! 推进方式写成“每秒帧数x工业线程数”。存档会先复制一份，原档不动。
+//!     --seconds 60 --a 1 --b 4 --out 结果.mwstates
+//! `--a`、`--b` 是工业线程数；服务端步长固定 50 毫秒。存档会先复制一份，原档不动。
 //! 返回码：0 一致，1 出错，3 不一致。
 
 mod run;
@@ -48,7 +48,7 @@ fn check(o: &Options) -> Result<bool, String> {
 
 fn print(report: &Report, seconds: u64) {
     let whole = &report.parts[0];
-    // 细查没有重现，说明同一种推进方式自己就不稳定，照实报告粗查的结果。
+    // 细查没有重现，说明同一种线程数自己就不稳定，照实报告粗查的结果。
     let fine = report.parts.get(1).and_then(Part::first);
     let Some((at, rows)) = fine.or(whole.first()) else {
         println!("一致：{seconds} 秒，每 {COARSE_MS} 毫秒核对一次");
@@ -60,7 +60,7 @@ fn print(report: &Report, seconds: u64) {
         return;
     };
     if fine.is_none() {
-        println!("细查没有重现，同一种推进方式每次跑的结果可能就不同。下面是粗查的结果。");
+        println!("细查没有重现，同一种线程数每次跑的结果可能就不同。下面是粗查的结果。");
     }
     let [a, b] = &report.runs;
     println!("不一致：开跑后第 {at} 毫秒，{a} 与 {b} 第一次不同");
@@ -87,6 +87,6 @@ fn main() -> ExitCode {
 
 impl std::fmt::Display for Pace {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}x{}", self.fps, self.threads)
+        write!(f, "{} 线程", self.threads)
     }
 }

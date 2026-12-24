@@ -11,8 +11,6 @@
 //! `MW_GI=0` 关掉全局光照，`MW_GI=射线数:步数:缩小倍数` 换细致程度；
 //! `MW_TRACE=0` 关掉体素光追，`MW_TRACE=96:2:2` 走 96 步、倒影每像素两条射线、两盏没有阴影图的灯查遮挡。
 //! `MW_MIRROR=1` 或方块名在机位四周搭一个倒影对照用的小院，`MW_MIRROR=lamps` 搭一间灯很多的暗屋。
-//! `MW_LIFTOFF=4` 先让世界运转到有火箭离台升空了这么多秒（最多五分钟）。
-//! `MW_CARTS=3` 先让世界接着运转，等厂房里同时有这么多辆搬运车在跑（最多一分钟）。
 //! `MW_FRAMEGEN=1` 走动时同时插帧：`路径-3-made.png` 是推算的画面，`路径-3-true.png` 是那一刻真正画出来的。
 //! 启用 `reconstruction` 后，`MW_VISTA_PAIRS=目录` 改为导出验收序列，要求高档、光晕和至少两帧。
 
@@ -22,7 +20,6 @@ use mw_graphics::grid::Tracing;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{Quality, Renderer};
 use mw_play::{Vista, VistaView, VoxelGame};
-use mw_player::FrameInput;
 use mw_radiance::Detail;
 use mw_scene::scene::Cube;
 use mw_scene::voxel::{mood::Mood, rain::RainCover};
@@ -34,22 +31,24 @@ pub use take::tagged;
 use take::{camera, take};
 
 mod film;
-#[cfg(feature = "factory")]
-mod liftoff;
 mod myself;
 #[cfg(feature = "reconstruction")]
 mod pairs;
 #[cfg(feature = "reconstruction")]
 pub(super) use pairs::check_dispatch;
 mod quality;
+mod shoot_ops;
 mod take;
+#[cfg(feature = "factory")]
+use shoot_ops::carts;
+#[cfg(not(feature = "factory"))]
+use shoot_ops::carts;
+pub use shoot_ops::shoot;
 
 /// 等区块加载完的上限；视距比平常远得多。
 const LOAD_LIMIT: Duration = Duration::from_secs(900);
 /// 连续这么多帧没有新网格才算加载完。
 const CALM: u32 = 30;
-/// 一辆搬运车画成几块。
-const PER_CART: usize = 5;
 /// 能不能淋到雨每帧只算几行，拍之前先把一圈都算完。
 const RAIN_WARM: usize = 8;
 
@@ -135,165 +134,4 @@ pub enum World<'a> {
     Saved(&'a Path),
     /// 按种子新开一个，不存盘。
     New(i64),
-}
-
-/// 在 `world` 里按机位 `at` 拍一张到 `path`；`fly` 先把玩家送到机位，区块以那里为中心加载。
-pub fn shoot(
-    path: &Path,
-    world: World<'_>,
-    at: &VistaView,
-    fly: bool,
-    compat: bool,
-    tier: Tier,
-) -> Result<(), String> {
-    let size = size()?;
-    let steps = std::env::var("MW_STEPS")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
-    #[cfg(feature = "reconstruction")]
-    let export = match world {
-        World::Saved(dir) => pairs::request(dir, at, fly, tier, steps)?,
-        World::New(_) => None,
-    };
-    let mut gpu = Renderer::offscreen(size, compat)?;
-    if let Some(tracing) = tracing() {
-        gpu.set_tracing(tracing);
-    }
-    if let Some(detail) = global_light() {
-        crate::global_light::fix(detail);
-    }
-    gpu.set_glow(std::env::var_os("MW_GLOW").is_some())?;
-    gpu.set_depth_blur(super::depth_blur());
-    let cfg = StreamConfig {
-        radius_h: at.chunks.0,
-        radius_v: at.chunks.1,
-        lod: vec![LodRing { from: 12, step: 2 }, LodRing { from: 22, step: 4 }],
-        ..StreamConfig::default()
-    };
-    let (models, problems) = crate::voxel_pack::models();
-    #[cfg(feature = "reconstruction")]
-    if export.is_some() && !problems.is_empty() {
-        return Err(problems.join("\n"));
-    }
-    problems.iter().for_each(|p| eprintln!("{p}"));
-    // 要世界自己往下走的拍法（录像、等火箭和搬运车、导出序列）还开旧单机。
-    // 视距超过本机上限的景观也先走旧单机，否则远处缺区块。
-    let live = ["MW_FILM", "MW_CARTS", "MW_LIFTOFF"]
-        .iter()
-        .any(|k| std::env::var_os(k).is_some())
-        || at.chunks.0 > i32::from(mw_net_glue::MAX_OWNER_VIEW[0]);
-    #[cfg(feature = "reconstruction")]
-    let live = live || export.is_some();
-    let mut stage = match world {
-        World::Saved(dir) => Stage::open_saved(&models, dir, cfg, live)?,
-        World::New(seed) => Stage::open(&models, seed, cfg, live)?,
-    };
-    let game = stage.game();
-    game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);
-    game.set_ground_cover(crate::voxel_app::cover_from_env());
-    if live {
-        // 只读：不让截图把推进过的时刻写回存档。
-        game.set_manual_autosave(true);
-        game.set_time_frozen(true);
-    }
-    if fly || !live {
-        stage.hover(Vec3::from(at.eye))?;
-    }
-    let game = stage.game();
-    let enable = view::enable;
-    #[cfg(feature = "reconstruction")]
-    let enable = if export.is_some() {
-        pairs::enable
-    } else {
-        enable
-    };
-    for line in enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
-        eprintln!("{line}");
-    }
-    view::fit_fog(&mut gpu, at.chunks.0);
-    load(&mut stage, &mut gpu, at)?;
-    if super::mirror::build(stage.game(), at)? {
-        load(&mut stage, &mut gpu, at)?;
-    }
-    let game = stage.game();
-    // 最高档的远景在后台线程算，等它到了再拍。它按线程记着，连拍几处时先丢掉上一处的。
-    crate::top_effects::reset(&mut gpu);
-    crate::top_effects::ready(&mut gpu, game);
-    let eye = Vec3::from(at.eye);
-    let mut weather = view::WeatherView::default();
-    for _ in 0..RAIN_WARM {
-        weather.update(&mut gpu, game, eye.as_dvec3(), 0.);
-    }
-    if let Some((voxels, _)) = gpu.voxels() {
-        // 哪一片云在头顶是机位的一部分，不随存档走过的时间变。
-        let clouds = std::env::var("MW_CLOUDS").ok().and_then(|v| v.parse().ok());
-        voxels.set_cloud_clock(clouds.unwrap_or(at.clouds), true);
-        if let Some(sky) = voxels.sky_override.as_mut() {
-            let [dust, heaps, veils] = at.mood;
-            sky.mood = Mood {
-                dust,
-                heaps,
-                veils,
-                moon: at.moon,
-            };
-        }
-    }
-    view::set_submerged(&mut gpu, game, eye.as_dvec3());
-    view::set_spectacles(&mut gpu, game, 0.);
-    if at.dry {
-        if let Some((voxels, _)) = gpu.voxels() {
-            voxels.set_rain(0., &RainCover::default(), 0.);
-        }
-    }
-    let wanted = std::env::var("MW_CARTS").ok();
-    let wanted = wanted.and_then(|v| v.parse().ok()).unwrap_or(0);
-    for _ in 0..3_600 {
-        if carts(game).len() >= wanted * PER_CART {
-            break;
-        }
-        let mut out = game.frame(&FrameInput::default(), 1. / 60.);
-        view::upload(&mut gpu, game, &mut out);
-    }
-    #[cfg(feature = "factory")]
-    liftoff::wait(game, &mut gpu);
-    if let Some(film) = film::Film::from_env(game)? {
-        let quality = match std::env::var("MW_UPSCALE") {
-            Ok(text) => quality(&text)?,
-            Err(_) => Quality::default(),
-        };
-        let shot = Shot::new(&mut gpu, size, quality);
-        let parts = (&mut gpu, game, &mut weather);
-        return film.shoot(parts, at, shot, path);
-    }
-    let cubes = carts(game);
-    // 机器造型、掉落物和生物也定格在这一刻。
-    let last = camera(at, &cubes, (0., 0.));
-    crate::moving::Moving::default().draw(&mut gpu, game, &[], &last);
-    #[cfg(feature = "reconstruction")]
-    if let Some(export) = export {
-        return export.run(&mut gpu, &cubes, size);
-    }
-    let mut shoot = |quality: Quality, tag: &str| {
-        let shot = Shot::new(&mut gpu, size, quality);
-        take(&mut gpu, (at, &cubes), shot, steps, &tagged(path, tag))
-    };
-    match std::env::var("MW_UPSCALE") {
-        Ok(list) if list.contains(',') => list
-            .split(',')
-            .try_for_each(|t| shoot(quality(t)?, &format!("-{}", t.replace(':', "-")))),
-        Ok(one) => shoot(quality(&one)?, ""),
-        Err(_) => shoot(Quality::default(), ""),
-    }
-}
-
-/// 厂房里正在跑的搬运车，照定格那一刻的位置画。
-#[cfg(feature = "factory")]
-fn carts(game: &VoxelGame) -> Vec<Cube> {
-    crate::cart_cubes::cart_cubes(&game.carts())
-}
-
-#[cfg(not(feature = "factory"))]
-fn carts(_: &VoxelGame) -> Vec<Cube> {
-    Vec::new()
 }

@@ -28,7 +28,7 @@ fn a_hosted_world_keeps_the_map_and_goal_and_nothing_else_is_written() {
     overlay.update_goal(|_| true, || false);
     assert_ne!(overlay.goal, before);
     // 作弊开关和路标归宿主，界面层改了也不落盘。
-    overlay.set_cheats(true);
+    overlay.cheats = true;
     overlay.waypoints.add("base", [1, 2, 3]).unwrap();
     assert!(overlay.flush_waypoints(&mut game).is_none());
 

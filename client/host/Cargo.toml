@@ -18,4 +18,5 @@ mw-world = { path = "../../crates/mw-world" }
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [dev-dependencies]
+mw-journal = { path = "../../crates/mw-journal" }
 tempfile = "3"

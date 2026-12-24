@@ -10,9 +10,9 @@ use egui::{FontId, Rect, Shape, Stroke, StrokeKind};
 use mw_crew::MAX_LAYERS;
 use mw_ui::i18n::{tr, tr_args};
 use mw_ui::skin::Look;
+use mw_ui::ConsoleAction as Do;
 use mw_uipaint::GuiSkin;
 use std::sync::Arc;
-use winit::keyboard::KeyCode as Key;
 
 /// 将像素皮肤（或回退几何面板）置底绘制于内容之后，避免遮挡前景控件。
 fn show_skinned_surface<R>(
@@ -51,6 +51,15 @@ fn show_skinned_surface<R>(
 }
 
 /// 可选快照快捷绘制入口。
+/// 左下角工程队卡的 Area ID。
+pub(in crate::voxel_app) const CREW_CARD_ID: &str = "command_crew_card";
+
+/// 工程队卡上一帧的顶边（只读）；卡片还没画过时为 None。
+pub(in crate::voxel_app) fn crew_card_top(ctx: &egui::Context) -> Option<f32> {
+    ctx.memory(|m| m.area_rect(egui::Id::new(CREW_CARD_ID)))
+        .map(|r| r.top())
+}
+
 pub(in crate::voxel_app) fn draw_opt(
     ctx: &egui::Context,
     look: Look,
@@ -89,17 +98,21 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
                 show_skinned_surface(ui, &pal, skin, "panel_cockpit", margin, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing = egui::vec2(6.0, 4.0);
-                        if keycap_button(ui, &pal, &tr("desk.cmd.dig"), "X", pal.danger) {
-                            out = Some(CommandDockAction::Order(Key::KeyX));
+                        let cap = snap.keycap(Do::Dig);
+                        if keycap_button(ui, &pal, &tr("desk.cmd.dig"), cap, pal.danger) {
+                            out = Some(CommandDockAction::Order(Do::Dig));
                         }
-                        if keycap_button(ui, &pal, &tr("desk.cmd.fill"), "F", pal.logistics) {
-                            out = Some(CommandDockAction::Order(Key::KeyF));
+                        let cap = snap.keycap(Do::Fill);
+                        if keycap_button(ui, &pal, &tr("desk.cmd.fill"), cap, pal.logistics) {
+                            out = Some(CommandDockAction::Order(Do::Fill));
                         }
-                        if keycap_button(ui, &pal, &tr("desk.cmd.level"), "G", pal.process) {
-                            out = Some(CommandDockAction::Order(Key::KeyG));
+                        let cap = snap.keycap(Do::Level);
+                        if keycap_button(ui, &pal, &tr("desk.cmd.level"), cap, pal.process) {
+                            out = Some(CommandDockAction::Order(Do::Level));
                         }
-                        if keycap_button(ui, &pal, &tr("desk.cmd.cancel"), "C", pal.power) {
-                            out = Some(CommandDockAction::Order(Key::KeyC));
+                        let cap = snap.keycap(Do::CancelOrder);
+                        if keycap_button(ui, &pal, &tr("desk.cmd.cancel"), cap, pal.power) {
+                            out = Some(CommandDockAction::Order(Do::CancelOrder));
                         }
                         ui.add_space(6.0);
                         ui.label(
@@ -124,8 +137,8 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
                                 .color(pal.text_secondary)
                                 .size(11.5),
                         );
-                        if mini_btn(ui, &pal, "[", 22.0) {
-                            out = Some(CommandDockAction::StepCut(-1));
+                        if mini_btn(ui, &pal, snap.keycap(Do::CutDown), 22.0) {
+                            out = Some(CommandDockAction::Order(Do::CutDown));
                         }
                         let cut_txt = snap
                             .cut
@@ -135,11 +148,11 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
                                 .font(mono_font(12.0))
                                 .color(pal.fluid),
                         );
-                        if mini_btn(ui, &pal, "]", 22.0) {
-                            out = Some(CommandDockAction::StepCut(1));
+                        if mini_btn(ui, &pal, snap.keycap(Do::CutUp), 22.0) {
+                            out = Some(CommandDockAction::Order(Do::CutUp));
                         }
-                        if mini_btn(ui, &pal, "\\", 22.0) {
-                            out = Some(CommandDockAction::ResetCut);
+                        if mini_btn(ui, &pal, snap.keycap(Do::CutReset), 22.0) {
+                            out = Some(CommandDockAction::Order(Do::CutReset));
                         }
                         ui.add_space(6.0);
                         ui.label(
@@ -148,10 +161,10 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
                                 .size(11.5),
                         );
                         if keep_toggle(ui, &pal, snap.keeps) {
-                            out = Some(CommandDockAction::ToggleKeepSites);
+                            out = Some(CommandDockAction::Order(Do::KeepSite));
                         }
                         ui.add_space(6.0);
-                        if mini_btn(ui, &pal, "V", 24.0) {
+                        if mini_btn(ui, &pal, snap.keycap(Do::TopView), 24.0) {
                             out = Some(CommandDockAction::ToggleTop);
                         }
                         if mini_btn(ui, &pal, "Esc", 34.0) {
@@ -172,7 +185,7 @@ pub(in crate::voxel_app) fn draw_command_dock_with_skin(
         });
 
     // 侧边精简工程队状态卡（接入 `panel_hud` 像素底板）
-    egui::Area::new(egui::Id::new("command_crew_card"))
+    egui::Area::new(egui::Id::new(CREW_CARD_ID))
         .anchor(egui::Align2::LEFT_BOTTOM, [14.0, -78.0])
         .interactable(false)
         .show(ctx, |ui| {
@@ -238,59 +251,10 @@ impl Play {
             self.game.cutaway(),
             self.game.keeps_sites(),
             self.game.crew_status(),
+            &self.vui.ui.ui.settings.keys,
         )
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn command_dock_renders_in_dark_and_light_looks() {
-        let ctx = egui::Context::default();
-        let snap = CommandDockSnapshot {
-            marks: 2,
-            area_size: Some([12, 8]),
-            layers: 3,
-            cut: Some(68),
-            keeps: true,
-            crew: mw_play::CrewStatusView {
-                air_online: 2,
-                ground_online: 1,
-                remaining: 45,
-                missing: vec![("木板".into(), 12)],
-            },
-        };
-        let raw = || egui::RawInput {
-            screen_rect: Some(Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(1280.0, 720.0),
-            )),
-            ..Default::default()
-        };
-        for look in [Look::Dark, Look::Light, Look::Classic] {
-            let out = ctx.run_ui(raw(), |root| {
-                let _ = draw_command_dock(root.ctx(), look, &snap);
-            });
-            assert!(!out.shapes.is_empty());
-        }
-        let def =
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
-        let skin = GuiSkin::load(&ctx, std::slice::from_ref(&def), Some(&def));
-        for look in [Look::Dark, Look::Light] {
-            let out = ctx.run_ui(raw(), |root| {
-                let _ = draw_command_dock_with_skin(root.ctx(), look, &snap, Some(&skin));
-            });
-            let textured = out
-                .shapes
-                .iter()
-                .filter(|s| matches!(&s.shape, Shape::Mesh(m) if m.texture_id != egui::TextureId::default()))
-                .count();
-            assert!(
-                textured >= 2,
-                "look {look:?} missing panel_cockpit/hud mesh"
-            );
-        }
-    }
-}
+mod tests;

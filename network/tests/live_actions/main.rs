@@ -5,7 +5,7 @@ mod rig;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_network::{
-    authority::{AuthorityCommand, CommandOutcome},
+    authority::{AuthorityCommand, CommandOutcome, RefuseRule},
     Mode,
 };
 use mw_session::OpId;
@@ -121,6 +121,43 @@ async fn place_needs_stock_and_costs_exactly_one() -> Result<()> {
         .is_err());
     assert_eq!(r.count(7, "base:stone")?, 0);
     assert_eq!(r.auth.placements()?, 2);
+    Ok(())
+}
+
+/// 放不下时结论里带着是哪条规则，客户端和调试记录才说得出原因。
+#[tokio::test]
+async fn refused_placements_say_why() -> Result<()> {
+    let r = rig().await?;
+    let why = |op: u64, cmd: AuthorityCommand| {
+        let client = &r.a;
+        async move {
+            assert!(client
+                .submit_command(Mode::Tcp, OpId(op), &cmd)
+                .await
+                .is_err());
+            match client.query_command(Mode::Tcp, OpId(op), &cmd).await? {
+                CommandOutcome::NotExecuted(why) => anyhow::Ok(why.rule),
+                other => anyhow::bail!("{other:?}"),
+            }
+        }
+    };
+    give(&r.a, 1, "stone", 2).await?;
+    assert_eq!(why(1, place([0, 0, 0])).await?, RefuseRule::SameBlock);
+    // 点 (1,1,2) 朝 (0,1,2) 的那一面被后者挡死，看不见。
+    let hidden = AuthorityCommand::Use {
+        pos: [1, 1, 2],
+        face: 1,
+        hand: 0,
+        look: mw_world::LOOK_NONE,
+        expect_chunk_rev: 0,
+    };
+    assert_eq!(why(2, hidden).await?, RefuseRule::NoSight);
+    let unknown = AuthorityCommand::PlaceBlock {
+        pos: [1, 1, 1],
+        block: "base:no_such_block".into(),
+    };
+    assert_eq!(why(3, unknown).await?, RefuseRule::NotPlaceable);
+    assert_eq!(r.count(7, "base:stone")?, 2);
     Ok(())
 }
 

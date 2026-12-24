@@ -9,7 +9,7 @@ use super::state::AuthorityState;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_cheats::{Cheat, Done, GameMode, Motion, RingCmd};
 use mw_coord::Coord;
-use mw_mod_diet::{DietDomain, DietStage, Intent as DietIntent, Op as DietOp};
+use mw_mod_diet::{Activity, DietDomain, DietStage, Intent as DietIntent, Op as DietOp};
 use mw_mod_player::{Mode, Op};
 use mw_mod_vitals::Intent as VitalsIntent;
 use mw_runtime::action::{Domain, Stage};
@@ -124,6 +124,7 @@ pub(super) fn run(
             let d = view.get(player.0).context("no diet record")?;
             Ok(reply(&Done::Diet(super::diet::summary(d))))
         }
+        Cheat::Hunger => work_up_hunger(st, who, &done),
     }
 }
 
@@ -166,6 +167,33 @@ fn refill(st: &AuthorityState, player: PlayerId) -> Result<DietStage> {
     let mut diet = DietStage::default();
     DietDomain::apply(&view, &mut diet, &checked.plan).map_err(|r| anyhow!("refill: {r:?}"))?;
     Ok(diet)
+}
+
+/// 记一笔 60 点的额外消耗：饱和耗光、饱食掉几格。和别的饮食改动一样先落日志再提交。
+fn work_up_hunger(st: &mut AuthorityState, who: Who, done: &Done) -> Result<ServerCommandReceipt> {
+    let player = who.0;
+    let exert = Activity {
+        extra_micro: 60_000_000,
+        ..Activity::default()
+    };
+    let intent = DietIntent {
+        player: player.0,
+        expect_rev: None,
+        op: DietOp::Exert(exert),
+    };
+    let view = st.diets.view(player.0, st.creative(player));
+    let checked = DietDomain::check(&view, &intent).map_err(|r| anyhow!("exert: {r:?}"))?;
+    let mut diet = DietStage::default();
+    DietDomain::apply(&view, &mut diet, &checked.plan).map_err(|r| anyhow!("exert: {r:?}"))?;
+    let receipt = reply(done);
+    let parts: Vec<_> = st.diets.part(player.0, &diet).into_iter().collect();
+    if !parts.is_empty() {
+        let none = mw_journal::Handoff::None;
+        st.log_parts(Ledger::Server, who, none, parts, &receipt.encode()?)?;
+        let now = st.world.now_ms();
+        st.diets.commit(diet, now);
+    }
+    Ok(receipt)
 }
 
 /// 一步背包域操作：先落日志再提交。`diet` 是同一步里一起改的饮食差量。

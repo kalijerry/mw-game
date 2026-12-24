@@ -1,6 +1,6 @@
 //! 砂床：摆好篝火、砂床和铜钟，右键开窗，挖槽、调锡、开炉，看铜水和成品。
 
-use super::{put, Audit};
+use super::Audit;
 use crate::survival::Mode;
 use glam::Vec3;
 use mw_player::FrameInput;
@@ -18,8 +18,8 @@ const GROOVES: [[(u8, u8); 2]; 4] = [
 
 pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     a.lines.push("## 砂床浇铸".into());
-    a.vui.ui.set_mode(Mode::Survival);
-    a.vui.ui.clear_inventory();
+    a.mode(Mode::Survival)?;
+    a.clear()?;
     let feet = a.game.player().body.pos;
     let bed = BlockPos::new(
         feet.x.floor() as Coord + 2,
@@ -32,10 +32,10 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
         ([0, 0, 1], "base:bronze_bell"),
     ] {
         let id = a.game.registry().lookup(name);
-        put(&mut a.game, bed.offset(step), id.ok_or(name)?)?;
+        a.put(bed.offset(step), id.ok_or(name)?)?;
     }
     for (key, n) in [("copper_ingot", 16), ("tin_ore", 4)] {
-        a.vui.ui.give(key, n).map_err(|_| format!("给不出 {key}"))?;
+        a.give(key, n)?;
     }
     a.aim(Vec3::new(
         bed.x as f32 + 0.5,
@@ -54,7 +54,7 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
         use_pressed: true,
         ..FrameInput::default()
     });
-    a.idle(2);
+    a.sync();
     let open = matches!(a.vui.ui.ui.screen, Screen::Casting(_));
     a.check(open, "右键砂床打开浇铸窗口");
     for [(x0, y0), (x1, y1)] in GROOVES {
@@ -65,16 +65,17 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
             }
         }
     }
-    a.idle(2);
+    a.sync();
     a.shot("08-casting-carved")?;
     a.vui.apply_casting(&mut a.game, CastingCmd::Pour);
-    a.idle(25);
+    // 铜水按服务端的钟流，这里按墙钟等。
+    a.wait_secs(0.4);
     a.shot("09-casting-flow")?;
-    a.idle(240);
+    a.wait_secs(5.);
     a.shot("10-casting-done")?;
     let learned = a.game.casting_learned(0);
     a.check(learned, "一锅浇满三件青铜工具并记住手艺");
     a.press(Key::Escape);
-    a.vui.ui.clear_inventory();
+    a.clear()?;
     Ok(())
 }

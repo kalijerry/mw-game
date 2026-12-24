@@ -1,3 +1,5 @@
+//! 单压机、单装配机的确定性工业参考模型。
+//!
 //! Deterministic, single-press / single-assembler reference model for M0.
 #![forbid(unsafe_code)]
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556

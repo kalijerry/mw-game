@@ -78,8 +78,6 @@ pub enum Field {
     AdvancedTips,
     /// 开发者工具与 F9 调试器。
     DevTools,
-    /// 单机用本地服务器（下次进世界生效）。
-    LocalHost,
     /// 线程预算自动分配。
     ThreadAuto,
     /// 手动模拟线程数。
@@ -172,7 +170,6 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
     (Field::DevTools, "settings.field.dev_tools"),
-    (Field::LocalHost, "settings.field.local_host"),
     (Field::ThreadAuto, "settings.field.thread_auto"),
     (Field::SimThreads, "settings.field.sim_threads"),
     (Field::ChunkThreads, "settings.field.chunk_threads"),

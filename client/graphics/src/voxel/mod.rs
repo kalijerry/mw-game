@@ -20,12 +20,14 @@ mod crack;
 pub mod cull;
 mod deferred;
 pub mod detail;
+mod dry_hulls;
 mod dynamic;
 pub mod effects;
 mod energy;
 mod facing;
 #[cfg(test)]
 mod facing_tests;
+mod forget;
 mod frame;
 mod geometry_group;
 mod gpu_buf;
@@ -46,6 +48,7 @@ mod pack_load_tests;
 #[cfg(test)]
 mod pack_tests;
 mod pack_tiles;
+mod par;
 mod particles;
 pub(crate) mod parts;
 mod peeks;
@@ -137,6 +140,7 @@ pub struct VoxelRenderer {
     lens: Buffer,
     /// 最高档的天空和主光，第 0 组的其余几项。
     heavens: heavens::Heavens,
+    dry_hulls: dry_hulls::DryHulls,
     /// 最高档的几何贴图，按需建。
     geometry: Option<deferred::Geometry>,
     water: water::Wet,

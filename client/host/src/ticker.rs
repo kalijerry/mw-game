@@ -8,6 +8,7 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
+mod collect;
 
 /// 一拍多长，和服务端的固定步长一致。
 const BEAT: Duration = Duration::from_millis(50);
@@ -196,85 +197,7 @@ impl Run {
             self.report(Problem::Save(e.to_string()));
         }
     }
-
-    /// 后台存档写完了就看结果。被同步存档收走的，结果也从这里来。
-    fn collect(&mut self) {
-        match self.writing.as_ref().map(Receiver::try_recv) {
-            None | Some(Err(TryRecvError::Empty)) => {}
-            Some(Err(TryRecvError::Disconnected) | Ok(Ok(()))) => self.writing = None,
-            Some(Ok(Err(e))) => {
-                self.writing = None;
-                self.report(Problem::Save(format!("{e:#}")));
-            }
-        }
-    }
-
-    fn report(&self, problem: Problem) {
-        self.shared.lock().problems.push(problem);
-    }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    #[test]
-    fn set_paused_waits_for_in_flight_tick_and_resumes_cleanly() {
-        let shared = Arc::<Shared>::default();
-        let started = Arc::new(AtomicUsize::new(0));
-        let finished = Arc::new(AtomicUsize::new(0));
-        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
-        let (release_tx, release_rx) = std::sync::mpsc::channel();
-
-        let worker_shared = Arc::clone(&shared);
-        let worker_started = Arc::clone(&started);
-        let worker_finished = Arc::clone(&finished);
-        let handle = std::thread::spawn(move || {
-            let mut last = Instant::now() - BEAT;
-            let mut first = true;
-            while let Some(_rested) = worker_shared.wait(last + BEAT) {
-                last = Instant::now();
-                {
-                    let _guard = TickGuard(&worker_shared);
-                    worker_started.fetch_add(1, Ordering::SeqCst);
-                    if first {
-                        first = false;
-                        entered_tx.send(()).unwrap();
-                        release_rx.recv().unwrap();
-                    }
-                    worker_finished.fetch_add(1, Ordering::SeqCst);
-                }
-            }
-        });
-
-        entered_rx.recv().unwrap();
-        let pauser_shared = Arc::clone(&shared);
-        let (done_tx, done_rx) = std::sync::mpsc::channel();
-        let pauser = std::thread::spawn(move || {
-            pauser_shared.set_paused(true);
-            done_tx.send(()).unwrap();
-        });
-
-        assert!(done_rx.recv_timeout(Duration::from_millis(40)).is_err());
-        assert_eq!(finished.load(Ordering::SeqCst), 0);
-
-        release_tx.send(()).unwrap();
-        done_rx.recv_timeout(Duration::from_secs(2)).unwrap();
-        pauser.join().unwrap();
-
-        assert_eq!(started.load(Ordering::SeqCst), 1);
-        assert_eq!(finished.load(Ordering::SeqCst), 1);
-        std::thread::sleep(BEAT * 2);
-        assert_eq!(started.load(Ordering::SeqCst), 1);
-
-        shared.set_paused(false);
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while finished.load(Ordering::SeqCst) < 2 && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert!(finished.load(Ordering::SeqCst) >= 2);
-        shared.tell(|w| w.stop = true);
-        handle.join().unwrap();
-    }
-}
+mod tests;

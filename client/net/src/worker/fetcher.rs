@@ -66,6 +66,7 @@ pub(super) struct Inputs {
     pub(super) source: Arc<crate::RemoteChunkSource>,
     pub(super) wanted: mpsc::UnboundedReceiver<ChunkPos>,
     pub(super) pose: watch::Receiver<(u64, Option<crate::PlayerPose>)>,
+    pub(super) flow: Arc<crate::flow::ChunkFlow>,
 }
 
 impl Fetcher {
@@ -186,6 +187,7 @@ async fn run(
         };
         let first = queue.next_urgent();
         if !first.is_empty() {
+            inputs.flow.asked(first.len());
             urgent.spawn(job(first.into_iter().map(|p| (p, None)).collect()).run());
         }
         while jobs.len() < BATCHES {
@@ -193,6 +195,7 @@ async fn run(
             if batch.is_empty() {
                 break;
             }
+            inputs.flow.asked(batch.len());
             jobs.spawn(job(batch.into_iter().map(|p| (p, None)).collect()).run());
         }
         let again = queue.next_refresh();
@@ -200,6 +203,7 @@ async fn run(
             let wanted = again.into_iter().map(|(p, v)| (p, Some(v))).collect();
             refresh.spawn(job(wanted).run());
         }
+        queue.report(&inputs.flow);
         tokio::select! {
             // 先处理清空，免得旧结果混进新一轮。
             biased;
@@ -207,6 +211,7 @@ async fn run(
                 let Some(ask) = ask else { return };
                 if let Ask::Spawn { serial, .. } = ask {
                     spawn_serial = serial;
+                    inputs.flow.entered();
                 }
                 if queue.handle(ask) {
                     jobs = JoinSet::new();
@@ -215,18 +220,18 @@ async fn run(
                 }
             }
             Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow)) {
                     return;
                 }
             }
             Some(finished) = urgent.join_next(), if !urgent.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow)) {
                     return;
                 }
             }
             Some(finished) = refresh.join_next(), if !refresh.is_empty() => {
                 queue.refresh_done();
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done) {
+                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, None) {
                     return;
                 }
             }
@@ -238,11 +243,20 @@ async fn run(
     }
 }
 
-/// 记账后交给主循环；主循环没了返回假。
-fn hand_over(queue: &mut Queue, batch: Vec<Done>, done: &mpsc::UnboundedSender<Done>) -> bool {
+/// 记账后交给主循环；主循环没了返回假。复查不计数。
+fn hand_over(
+    queue: &mut Queue,
+    batch: Vec<Done>,
+    done: &mpsc::UnboundedSender<Done>,
+    flow: Option<&crate::flow::ChunkFlow>,
+) -> bool {
     let now = Instant::now();
     batch.into_iter().all(|finished| {
-        let failed = finished.result.as_ref().err().map(backoff);
+        let error = finished.result.as_ref().err();
+        if let Some(flow) = flow {
+            flow.answered(error.map(RequestError::of));
+        }
+        let failed = error.map(backoff).map(|f| queue.sooner(finished.pos, f));
         !queue.finish(finished.pos, failed, now) || done.send(finished).is_ok()
     })
 }

@@ -60,8 +60,20 @@ fn actor_kinds_keep_the_persisted_registration_order() {
     let reg = builtin();
     let plan = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &reg.manifests()).unwrap();
     let kinds: Vec<_> = reg.actor_kinds(&plan).iter().map(|k| k.kind).collect();
+    // 野生动物跟着数据表走，夹在牲畜和敌怪之间。
+    let wild = kinds
+        .iter()
+        .skip(3)
+        .take_while(|k| k.starts_with("base:fauna_") && **k != "base:fauna_work_hound");
+    let wild = wild.count();
+    assert!(wild > 0);
+    let fixed: Vec<_> = kinds[..3]
+        .iter()
+        .chain(&kinds[3 + wild..])
+        .copied()
+        .collect();
     assert_eq!(
-        kinds,
+        fixed,
         [
             "base:animal_dairy",
             "base:animal_fowl",

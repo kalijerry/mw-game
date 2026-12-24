@@ -1,0 +1,2 @@
+copper_sword
+stone_sword

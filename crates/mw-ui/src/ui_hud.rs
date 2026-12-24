@@ -79,7 +79,9 @@ impl Ui {
             recipes: &scoped,
         };
         out.set_look(self.settings.look());
-        crate::hud::draw_with_state(&sd, player, size, survival, xp_ratio, held_alpha, out);
+        crate::hud::draw_with_state(
+            &sd, player, size, survival, xp_ratio, held_alpha, self.dead, out,
+        );
         crate::hud_tracker::draw(
             &sd,
             player,

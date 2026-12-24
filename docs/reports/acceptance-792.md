@@ -6,7 +6,7 @@
 
 ## 1　桌面工场
 
-迁移前取主干 `84a45a3` 独立构建，仅移入[兼容回放](../../client/play/tests/wiring_replay.rs)的公共导入和 `repeat_sandbox_operations`。迁移前后得到相同摘要。
+迁移前取主干 `84a45a3` 独立构建，仅移入兼容回放的公共导入和 `repeat_sandbox_operations`（原用例随旧单机宿主删除）。迁移前后得到相同摘要。
 
 ```text
 seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
@@ -57,7 +57,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | ---: | --- | --- |
 | 25 | [存档迁移 #874](../../crates/mw-runtime/tests/persistence.rs) | 正式读档路径执行版本转换，拒读未来版本，缺域不部分提交，停用期间保留原数据，再启用时钟不倒退。 |
 | 26 | [离线追帧 #816](../../apps/mw-headless/tests/offline_line.rs) | 固定单线在 25,500 毫秒时实存原料 68、产出 25、在制 1、进度 500 毫秒、交期 60,000 毫秒、耗能 510,000。另验停电、预留边界、[有限预算与重启](../../apps/mw-headless/tests/offline_cli.rs)。 |
-| 27 | [联机 #875](../../network/tests/scene_cli.rs) | 两种传输分别启动正式进程，校验票据、区块、可见掉落物、跨协议重试、越权和坏档。命令行只读发布启动时的授权存档，实时差量另由[会话测试](../../network/tests/player_scene.rs)核对。 |
+| 27 | [联机 #875](../../network/tests/scene_cli/main.rs) | 两种传输分别启动正式进程，校验票据、区块、可见掉落物、跨协议重试、越权和坏档。命令行只读发布启动时的授权存档，实时差量另由[会话测试](../../network/tests/player_scene/main.rs)核对。 |
 | 28 | [回放与基准 #876](../../apps/mw-headless/src/wiring/matrix.rs) | 28 个注册场景分别对照四档线程摘要。独立生产与地形混合测量分开，见[性能记录](bench-792.md)。 |
 | 29 | [年表与通道 #877](../../apps/mw-headless/tests/bridge.rs) | 目录投递先落盘后确认，故障重启续发，同号异内容拒绝覆盖。浏览器按授权读取库存 42，未授权基地隐藏。网页只读，受控命令另走[年表命令入口](../../crates/mw-mod-chronicle/tests)。 |
 
@@ -79,7 +79,6 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 
 ```sh
 cargo test --locked -p 'mw-mod-*' -p mw-runtime -p mw-headless
-cargo test --manifest-path client/Cargo.toml --locked -p mw-play --test wiring_replay -- --nocapture
 cargo test --manifest-path client/Cargo.toml --locked -p mw-desktop overlay
 bash network/check.sh
 ```
