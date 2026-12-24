@@ -15,6 +15,7 @@ use mw_vehicle::{
 };
 use mw_world::{BlockId, BlockPos};
 use std::collections::BTreeMap;
+mod bounds;
 
 /// 每秒多少步，与 `mw_physics::PHYSICS_HZ`（`120 Hz`）严格对齐。
 pub(crate) const RATE: u64 = mw_physics::PHYSICS_HZ;
@@ -205,81 +206,5 @@ impl Fleet {
     #[must_use]
     pub fn heading(&self, key: SpaceKey) -> Option<Heading> {
         self.berths.get(&key).map(|b| b.heading)
-    }
-
-    /// 占着空间里的哪个范围，两头都包含。
-    #[must_use]
-    pub fn bounds(&self, key: SpaceKey) -> Option<([i32; 3], [i32; 3])> {
-        self.berths.get(&key).map(|b| b.bounds)
-    }
-
-    /// 仪表盘。冻结时没有；联机镜像返回服务端下发的权威遥测快照。
-    #[must_use]
-    pub fn status(&self, key: SpaceKey) -> Option<Status> {
-        match &self.berths.get(&key)?.state {
-            State::Live(id) => self.physics.status(*id),
-            State::Mirrored(pose, spin) => spin.telemetry.map(|t| t.to_status(pose.at[1] as f32)),
-            State::Frozen(..) => None,
-        }
-    }
-
-    /// 驾驶。没人开时交一份默认的，等于拉手刹。
-    ///
-    /// 马上生效，之前用 [`Fleet::plan`] 排好的作废。
-    pub fn control(&mut self, key: SpaceKey, controls: Controls) {
-        self.helms.remove(&key);
-        self.set_levers(key, controls);
-    }
-
-    pub(crate) fn set_levers(&mut self, key: SpaceKey, controls: Controls) {
-        let Some(b) = self.berths.get_mut(&key) else {
-            return;
-        };
-        match &mut b.state {
-            State::Live(id) => self.physics.control(*id, controls),
-            State::Frozen(_, memory) => memory.controls = clean_controls(controls),
-            State::Mirrored(..) => {}
-        }
-    }
-
-    /// 在物理世界里的编号；冻结和镜像的没有。
-    pub(crate) fn live(&self, key: SpaceKey) -> Option<Body> {
-        match self.berths.get(&key)?.state {
-            State::Live(id) => Some(id),
-            State::Frozen(..) | State::Mirrored(..) => None,
-        }
-    }
-
-    /// 驾驶员此刻的操作，没人开时是默认的。
-    #[must_use]
-    pub fn controls(&self, key: SpaceKey) -> Option<Controls> {
-        match &self.berths.get(&key)?.state {
-            State::Live(id) => Some(self.physics.memory(*id)?.controls),
-            State::Frozen(_, memory) => Some(memory.controls),
-            State::Mirrored(_, spin) => Some(spin.controls),
-        }
-    }
-
-    /// 设置本物理步参与内甲板接触与摩擦求解的旋转大环列表。
-    pub fn set_ring_decks(&mut self, decks: Vec<RingDeck>) {
-        self.physics.set_ring_decks(decks);
-    }
-
-    /// 清空当前注册的旋转大环列表。
-    pub fn clear_ring_decks(&mut self) {
-        self.physics.set_ring_decks(Vec::new());
-    }
-
-    /// 最近一次物理步产生的全部内甲板接触求解快照。
-    #[must_use]
-    pub fn last_deck_contacts(&self) -> Vec<DeckContactReport> {
-        self.physics.last_deck_contacts()
-    }
-
-    /// 世界的一格变了。
-    pub fn ground_changed(&mut self, at: BlockPos) {
-        if !self.berths.is_empty() {
-            self.physics.ground_changed(at);
-        }
     }
 }

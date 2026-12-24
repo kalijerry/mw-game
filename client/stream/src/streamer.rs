@@ -15,6 +15,8 @@ use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+mod update;
+
 enum Msg {
     Generated(ChunkPos, Option<Chunk>),
     Lit {
@@ -178,106 +180,6 @@ impl ChunkStreamer {
     /// 编辑世界。改动在下一次 `update` 里转为网格重建。
     pub fn world_mut(&mut self) -> &mut World {
         &mut self.world
-    }
-
-    /// 推进一步。`eye` 是玩家的世界坐标。每帧调用一次，耗时由 [`StreamConfig`] 限定。
-    pub fn update(&mut self, eye: BlockPos) -> StreamUpdate {
-        let from = std::mem::replace(&mut self.center, eye.chunk());
-        let mut out = StreamUpdate::default();
-        out.removed.append(&mut self.revoked);
-        let t = Instant::now();
-        self.depth.tick(t, &self.worker_ns);
-        self.pace_jump(from, t);
-        let moved = self.center != self.planned_at;
-        if moved {
-            self.planned_at = self.center;
-            self.load_cursor = 0;
-        }
-        if self.plan_gate.due(moved) {
-            let unload = self.planned_unload();
-            self.unload(&unload, &mut out);
-            if self.load_cursor >= self.load_offsets.len() {
-                self.load_cursor = 0;
-            }
-        }
-        self.timings.plan += t.elapsed();
-        // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
-        let t = Instant::now();
-        self.collect(&mut out);
-        self.timings.collect += t.elapsed();
-        self.metrics.record_peaks(self.stats());
-        let t = Instant::now();
-        self.request_generation_cursor();
-        self.metrics.record_peaks(self.stats());
-        self.timings.plan += t.elapsed();
-        let t = Instant::now();
-        self.insert_arrived();
-        self.timings.insert += t.elapsed();
-        let t = Instant::now();
-        self.request_light();
-        self.timings.light += t.elapsed();
-        let t = Instant::now();
-        self.retier();
-        self.step_group(&mut out);
-        self.request_meshes(&mut out);
-        self.timings.meshes += t.elapsed();
-        self.metrics.record_peaks(self.stats());
-        out
-    }
-
-    fn collect(&mut self, out: &mut StreamUpdate) {
-        let budget = budget::Budget::new(self.depth.time_per_frame(budget::COLLECT));
-        let mut handled = 0;
-        loop {
-            if handled > 0 && budget.spent() {
-                break;
-            }
-            let Ok(msg) = self.rx.try_recv() else {
-                break;
-            };
-            handled += 1;
-            match msg {
-                Msg::Generated(pos, Some(chunk)) => self.arrived.push_back((pos, chunk)),
-                Msg::Generated(pos, None) => {
-                    self.generating.remove(&pos);
-                }
-                Msg::Lit {
-                    pos,
-                    serial,
-                    region,
-                } => self.apply_light(pos, serial, region),
-                Msg::Meshed {
-                    pos,
-                    serial,
-                    opaque,
-                    translucent,
-                    lamps,
-                } => {
-                    self.meshing -= 1;
-                    let current =
-                        self.latest.get(&pos) == Some(&serial) && self.world.is_loaded(pos);
-                    let grouped = self.groups.answers(pos, serial);
-                    if !current {
-                        continue;
-                    }
-                    self.metrics.on_meshed(pos);
-                    let key = [pos.x, pos.y, pos.z];
-                    let mesh =
-                        (!opaque.is_empty() || !translucent.is_empty()).then_some(ChunkMesh {
-                            key,
-                            revision: serial,
-                            opaque,
-                            translucent,
-                            lamps,
-                        });
-                    if grouped {
-                        self.groups.keep(pos, mesh);
-                    } else {
-                        self.show(pos, mesh, out);
-                    }
-                }
-            }
-        }
     }
 }
 

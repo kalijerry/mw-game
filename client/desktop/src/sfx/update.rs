@@ -1,0 +1,135 @@
+//! 从 `sfx` 拆出：`update`。
+
+use super::*;
+
+impl Sfx {
+    /// 每帧一次：推进限频重连，比较这一帧和上一帧，该响的响。
+    pub fn update(&mut self, game: &VoxelGame, out: &FrameOutput, dt: f32) {
+        self.poll_reconnect();
+        let dt_ms = (dt * 1000.0) as u32;
+        self.mixer.tick(dt_ms);
+        let body = &game.player().body;
+        let at = body.pos;
+        let eye = (at + DVec3::Y).to_array();
+        self.mixer.set_listener(Some(eye));
+        self.mixer.set_look(out.camera.yaw, out.camera.pitch);
+        let probe = |p| {
+            let b = game.block(p).filter(|&b| b != mw_world::AIR)?;
+            Some(
+                game.registry()
+                    .def(b)
+                    .map_or(Surface::Stone, |d| surface_of(&d.name)),
+            )
+        };
+        let around: Surroundings = surroundings::around(eye, probe);
+        self.mixer.set_surroundings(around);
+        self.mixer
+            .set_enclosure(surroundings::enclosure(eye, probe));
+        // 雨雷是环境声，不分方位，不随位置衰减。
+        let here = crate::voxel_view::precipitation_near(game, at);
+        let raining = here == mw_world::Precipitation::Rain && out.environment.precipitation > 0;
+        for cue in self.weather.update_at(&out.environment, here, dt) {
+            self.emit(cue);
+        }
+        let near = || game.sounding_horn_near(eye, horn::RADIUS);
+        if let Some(cue) = self.horn.update(dt, eye, near) {
+            self.emit(cue);
+        }
+        let booms: Vec<_> = out
+            .fx_events
+            .iter()
+            .filter_map(|e| match e {
+                mw_play::FxEvent::Boom { boom } => Some(**boom),
+                _ => None,
+            })
+            .collect();
+        for cue in self.blast.update(dt, eye, self.blast.seen, &booms) {
+            self.emit(cue);
+        }
+        let near = || game.turbine_near(eye, turbine::RADIUS);
+        if let Some(cue) = self.turbine.update(dt, eye, near) {
+            self.emit(cue);
+        }
+        let expected = raining || self.horn.active() || self.turbine.active();
+        self.backend.advance_expected(dt_ms, &self.mixer, expected);
+        let (rung, bell) = game.bell_rung();
+        if rung != self.rung {
+            self.rung = rung;
+            if rung > 0 {
+                self.emit(Cue::new(Sound::Bell).at(bell));
+            }
+        }
+        let moved_3d = self.last_pos.map_or(0.0, |p| (at - p).length());
+        let moved = self
+            .last_pos
+            .map_or(0.0, |p| (at.x - p.x).hypot(at.z - p.z) as f32);
+        self.last_pos = Some(at);
+        if moved > 4.0 {
+            return; // 传送，不算脚步
+        }
+        let under = BlockPos::new(
+            at.x.floor() as Coord,
+            (at.y - 0.1).floor() as Coord,
+            at.z.floor() as Coord,
+        );
+        let ground = surface_at(game, under);
+        if !body.flying {
+            if let Some(cue) = self.stepper.update(
+                moved,
+                body.on_ground && !body.in_liquid,
+                body.sprinting,
+                body.crouching,
+                ground,
+            ) {
+                self.emit(cue.at(at.to_array()));
+            }
+        }
+        if !body.on_ground {
+            self.fall_speed = self.fall_speed.max(-body.vel.y);
+        } else if !self.was_ground && !body.in_liquid && self.fall_speed > 6.0 {
+            let v = (self.fall_speed / 18.0).clamp(0.3, 1.0);
+            self.emit(Cue::new(Sound::Land).volume(v).at(eye));
+        }
+        if body.on_ground {
+            self.fall_speed = 0.0;
+        }
+        self.was_ground = body.on_ground;
+        if !body.in_liquid && self.was_liquid {
+            self.emit(Cue::new(Sound::SplashOut).at(eye));
+            self.swim_dist = 0.0;
+        }
+        if body.in_liquid && !body.flying {
+            self.swim_dist += moved_3d as f32;
+            let stride = if body.sprinting { 1.4 } else { 2.0 };
+            if self.swim_dist >= stride {
+                self.swim_dist -= stride;
+                let vol = if body.sprinting { 0.85 } else { 0.65 };
+                self.emit(Cue::new(Sound::Swim).volume(vol).at(eye));
+            }
+        }
+        self.was_liquid = body.in_liquid;
+        self.mining.update(&out.fx_events, dt, &mut |cue| {
+            let played = self.mixer.emit(cue, &mut self.backend);
+            self.backend.note_cue(&self.mixer, cue, played);
+        });
+        for ev in &out.fx_events {
+            match ev {
+                mw_play::FxEvent::WaterEnter { at, .. } => {
+                    self.swim_dist = 0.0;
+                    self.emit(Cue::new(Sound::Splash).at(*at));
+                }
+                mw_play::FxEvent::EatFinish { .. } => self.emit(Cue::new(Sound::Eat)),
+                mw_play::FxEvent::Hurt { .. } => {
+                    let s = if out.vitals.air_ms == 0 && body.head_in_liquid && !body.head_in_lava {
+                        Sound::Drown
+                    } else {
+                        Sound::Hurt
+                    };
+                    self.emit(Cue::new(s));
+                }
+                mw_play::FxEvent::Death { .. } => self.emit(Cue::new(Sound::Death)),
+                _ => {}
+            }
+        }
+    }
+}
