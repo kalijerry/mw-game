@@ -74,6 +74,6 @@ impl ConnectPage {
 
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn draw(&self, out: &mut DrawList) {
-        self.draw_with_motion(out, false);
+        self.draw_with_privacy(out, false, false);
     }
 }

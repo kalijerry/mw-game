@@ -69,7 +69,8 @@ impl Settings {
             | Field::ToggleAttack
             | Field::ToggleUse
             | Field::MapMark(_)
-            | Field::MapInfo(_) => {}
+            | Field::MapInfo(_)
+            | Field::PrivacyMode => {}
             Field::Minimap(m) => self.minimap.set(m, t),
             Field::LightGrid(l) => self.light_grid.set(l, t),
             Field::AudioMusic

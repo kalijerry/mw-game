@@ -88,7 +88,8 @@ impl Overlay {
                     pal.text_primary,
                 );
                 let state_txt = if status.running {
-                    tr_args("desk.web.running", &[("port", &status.port.to_string())])
+                    let port_shown = mw_ui::privacy::mask_port(self.privacy, status.port);
+                    tr_args("desk.web.running", &[("port", &port_shown)])
                 } else {
                     tr("desk.web.stopped")
                 };
@@ -101,10 +102,11 @@ impl Overlay {
                 );
 
                 // 本地地址。
+                let url_shown = mw_ui::privacy::mask_addr(self.privacy, &status.url);
                 p.text(
                     Pos2::new(card.left() + 14.0, card.top() + 42.0),
                     Align2::LEFT_CENTER,
-                    &status.url,
+                    url_shown,
                     mono_font(11.0),
                     pal.text_secondary,
                 );
