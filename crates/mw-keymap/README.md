@@ -41,7 +41,8 @@ pub fn actions(ext: &mut Extensions) {
 
 玩家改过的键优先于任何动作的默认键（[`Keymap::yields`] 说明哪个默认键要让开）。
 写死的只有 Esc（[`Keymap::is_fixed`]），其余全部可改。
-界面查某场景能按什么用 [`Keymap::actions_in`]，提示条用 [`Keymap::primary`]。
+界面查某场景能按什么用 [`Keymap::actions_in`]，连没绑键的一起问用 [`Keymap::available`]，
+提示条用 [`Keymap::primary`]。
 
 ## 约束
 
