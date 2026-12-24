@@ -33,7 +33,7 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 10 | [饮食 #853](../../crates/mw-mod-diet/tests) | 厨房扣料、菜品多样性、营养衰减和旧版饱腹度回放。 |
 | 11 | [研究 #854](../../crates/mw-mod-research/tests) | 前置与能级约束生效，零算力暂停，在研和已完成项目重投不重复扣样品。 |
 | 12 | [勘探 #855](../../apps/mw-headless/tests/terrain.rs) | 正式入口 `scan` 查询种子矿床和流体田。挖空矿床后读数归零，抽取后读数降至 900‰。 |
-| 13 | [领地 #856](../../crates/mw-mod-claims/tests) | 队伍权限独立核对。[桌面与旧家](../../client/desktop/src/overlay/home.rs)和[另存](../../apps/mw-headless/tests/terrain.rs)保留既有家、其他玩家、出生点及停用域。 |
+| 13 | [领地 #856](../../crates/mw-mod-claims/tests) | 队伍权限独立核对。桌面与旧家（旧实现已随旧单机删除）和[另存](../../apps/mw-headless/tests/terrain.rs)保留既有家、其他玩家、出生点及停用域。 |
 | 14 | [装备 #857](../../crates/mw-mod-gear/tests) | 工具磨损与修复、背包过滤、装备架和照明跨时段计费。 |
 | 15 | [经济 #858](../../crates/mw-mod-economy/tests) | 工分限额、奖励袋、任务、奖杯和重复领奖，拒绝未授权贡献。 |
 
