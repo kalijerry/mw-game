@@ -33,8 +33,21 @@ impl Schedule {
     ///
     /// 次序与逐事件推进相同：在制按档位，外接用电器不动，开工按档位、等待时长、编号。
     pub(super) fn rank(&mut self) -> bool {
-        let waits = |p: &super::Page| p.bids.iter().any(|b| b.turn != Turn::default());
-        if !self.pages.iter().any(waits) {
+        let mut has_wait = false;
+        let mut classes = 0u8;
+        for page in &self.pages {
+            for b in &page.bids {
+                has_wait |= b.turn != Turn::default();
+                if !b.running.is_empty() {
+                    classes |= match b.turn.class {
+                        PowerClass::Protected => 1,
+                        PowerClass::Normal => 2,
+                        PowerClass::Background => 4,
+                    };
+                }
+            }
+        }
+        if !has_wait {
             return false;
         }
         let mut out = std::mem::take(&mut self.ranked);
@@ -45,15 +58,25 @@ impl Schedule {
         let running: usize = self.pages.iter().map(|p| p.running.len()).sum();
         let starts: usize = self.pages.iter().map(|p| p.starts.len()).sum();
 
-        for class in [
-            PowerClass::Protected,
-            PowerClass::Normal,
-            PowerClass::Background,
-        ] {
-            for page in &self.pages {
-                for bid in page.bids.iter().filter(|b| b.turn.class == class) {
+        if classes.count_ones() <= 1 {
+            out.loads.extend_from_slice(&self.loads[..running]);
+            for (i, slot) in out.order[..running].iter_mut().enumerate() {
+                *slot = i;
+            }
+        } else {
+            for (bit, class) in [
+                (1, PowerClass::Protected),
+                (2, PowerClass::Normal),
+                (4, PowerClass::Background),
+            ] {
+                if classes & bit == 0 {
+                    continue;
+                }
+                for page in &self.pages {
                     let at = page.running_offset;
-                    out.push(&self.loads, at + bid.running.start..at + bid.running.end);
+                    for bid in page.bids.iter().filter(|b| b.turn.class == class) {
+                        out.push(&self.loads, at + bid.running.start..at + bid.running.end);
+                    }
                 }
             }
         }

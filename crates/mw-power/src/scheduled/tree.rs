@@ -16,7 +16,8 @@ use crate::components::{Components, Graph};
 use crate::{Grid, LoadReq, Power, TermStatus};
 use chains::Chains;
 use compact::{Branch, Compact, Wire};
-pub(super) use grants::Grants;
+pub(super) use grants::GrantsScratch;
+pub(super) use served::ServedScratch;
 use std::sync::OnceLock;
 
 /// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
