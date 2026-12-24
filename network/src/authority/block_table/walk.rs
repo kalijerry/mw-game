@@ -180,6 +180,12 @@ impl WalkDefs {
         mw_world::hull_top_mm(world, self, pos)
     }
 
+    /// `block` 是不是整机的一部分。
+    pub(super) fn has_body(&self, block: BlockId) -> bool {
+        let def = self.defs.get(block.0 as usize);
+        def.is_some_and(|d| d.body.is_some())
+    }
+
     pub(super) fn set_override(&mut self, id: BlockId, solid: bool, keep_shape: bool) {
         if let Some(def) = self.defs.get_mut(id.0 as usize) {
             def.solid = solid;

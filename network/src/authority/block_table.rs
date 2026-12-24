@@ -17,6 +17,7 @@ mod reference;
 mod ring;
 mod shapes;
 mod sight;
+mod tread;
 mod walk;
 pub(super) use bodies::learn_bodies;
 pub(super) use packs::{learn_facings, packs, warm_packs};
@@ -53,6 +54,8 @@ pub(super) struct BlockTable {
     submerged: Vec<Option<BlockId>>,
     bodies: Vec<Option<Body>>,
     ring: ring::RingRules,
+    /// 生物按格认路时整格看是什么。
+    treads: Vec<mw_behavior::Cell>,
 }
 
 impl BlockTable {
@@ -73,9 +76,11 @@ impl BlockTable {
             submerged: Vec::new(),
             bodies: Vec::with_capacity(names.len()),
             ring: Default::default(),
+            treads: Vec::with_capacity(names.len()),
         };
         for (i, name) in names.iter().enumerate() {
             table.ids.entry(name.clone()).or_insert(BlockId(i as u32));
+            table.treads.push(tread::tread(reference, i, name));
             let known = reference.lookup(name);
             let spec = known.and_then(|id| {
                 break_spec_from(reference, id, |b| {
