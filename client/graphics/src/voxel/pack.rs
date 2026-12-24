@@ -15,12 +15,15 @@
 //! 着色器包不能再移动顶点，否则会缺面。
 //! `part_vs` 与 `part_shadow_vs` 画会动的机器部件，姿态从第 3 到 6 号顶点属性来；
 //! 包可以不提供，那样机器照常显示，只是缺会动的部件。
+//! 合批的生物只有内置着色器会画（`creature_vs` 等）；用资源包的着色器时生物改走动态模型那条路，包不用管。
 //! `range.w` 是贴图细节偏移，超分低分辨率绘制时为负，其余时候为 0；包可以不用它。
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
 
 pub const BUILTIN: &str = concat!(
     include_str!("voxel.wgsl"),
+    include_str!("shaders/creature_pose.wgsl"),
+    include_str!("shaders/creature.wgsl"),
     include_str!("shaders/dry_hull.wgsl"),
     include_str!("shaders/tile_smooth.wgsl"),
     include_str!("shaders/flame_shape.wgsl"),
@@ -33,6 +36,8 @@ macro_rules! shared_with {
             include_str!("shaders/frame.wgsl"),
             include_str!("shaders/sky.wgsl"),
             include_str!("shaders/surface.wgsl"),
+            include_str!("shaders/creature_pose.wgsl"),
+            include_str!("shaders/creature.wgsl"),
             include_str!("shaders/dry_hull.wgsl"),
             include_str!("shaders/tile_smooth.wgsl"),
             include_str!("shaders/flame_shape.wgsl"),
@@ -70,6 +75,7 @@ macro_rules! layered_with {
             "shaders/top/clear.wgsl",
             "shaders/top/solid.wgsl",
             "shaders/top/cast.wgsl",
+            "shaders/top/creature.wgsl",
             "shaders/top/leafage.wgsl",
             "shaders/top/puddles.wgsl",
             "shaders/top/flame.wgsl",

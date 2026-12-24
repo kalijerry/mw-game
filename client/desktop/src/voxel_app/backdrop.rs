@@ -206,6 +206,7 @@ pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
         // 别的玩家、生物和掉落物不留在背景里。
         voxels.set_dynamic(device, &[]);
         voxels.set_unseen(device, &[]);
+        voxels.clear_creatures();
         voxels.set_crack(None);
         voxels.set_breach(&[]);
         voxels.set_submerged(None);

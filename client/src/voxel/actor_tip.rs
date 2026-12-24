@@ -16,15 +16,35 @@ pub struct Tip {
     pub shrink: f32,
 }
 
+impl Tip {
+    /// 面向 `yaw` 的生物整只怎么转。
+    pub(super) fn turn(&self, yaw: f32) -> Quat {
+        let (s, c) = yaw.sin_cos();
+        Quat::from_axis_angle(Vec3::new(c, 0.0, -s), self.lean)
+            * Quat::from_axis_angle(Vec3::new(s, 0.0, c), self.roll)
+    }
+
+    /// 缩到原来的几成。
+    pub(super) fn scale(&self) -> f32 {
+        (1.0 - self.shrink).clamp(0.05, 1.0)
+    }
+
+    /// 站在歪着的地面上的生物，跟着地面歪。
+    pub(super) fn standing([lean, roll]: [f32; 2]) -> Self {
+        Self {
+            lean,
+            roll,
+            ..Self::default()
+        }
+    }
+}
+
 /// 把 `vertices` 绕脚底 `feet` 转过去，再按 `shrink` 缩小并按 `sink` 下沉；`yaw` 是生物的面向。
 pub(super) fn tip(vertices: &mut [ChunkVertex], feet: [f32; 3], yaw: f32, by: Tip) {
     if by == Tip::default() {
         return;
     }
-    let (s, c) = yaw.sin_cos();
-    let turn = Quat::from_axis_angle(Vec3::new(c, 0.0, -s), by.lean)
-        * Quat::from_axis_angle(Vec3::new(s, 0.0, c), by.roll);
-    let scale = (1.0 - by.shrink).clamp(0.05, 1.0);
+    let (turn, scale) = (by.turn(yaw), by.scale());
     let feet = Vec3::from(feet);
     let shift = Vec3::new(0.0, -by.sink, 0.0);
     for v in vertices {

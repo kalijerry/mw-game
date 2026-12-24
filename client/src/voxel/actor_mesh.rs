@@ -51,7 +51,10 @@ pub struct ActorDraw {
 /// Meshes for every actor, one [`ChunkMesh`] per chunk that holds any: legs, a
 /// body box, a smaller head box in front and two eyes, or a humanoid skin.
 /// Give each call a larger `revision` than the last so the backend replaces them.
-pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
+pub fn actor_meshes<'a>(
+    actors: impl IntoIterator<Item = &'a ActorDraw>,
+    revision: u64,
+) -> Vec<ChunkMesh> {
     let mut by_chunk: BTreeMap<[i64; 3], ChunkMesh> = BTreeMap::new();
     for d in actors {
         let a = &d.actor;
@@ -66,12 +69,7 @@ pub fn actor_meshes(actors: &[ActorDraw], revision: u64) -> Vec<ChunkMesh> {
         push_actor(&mut mesh.opaque, feet, d);
         let yaw = d.anim.yaw.unwrap_or(a.yaw);
         tip(&mut mesh.opaque.vertices[first..], feet, yaw, d.tip);
-        let [lean, roll] = a.tilt;
-        let stand = Tip {
-            lean,
-            roll,
-            ..Tip::default()
-        };
+        let stand = Tip::standing(a.tilt);
         tip(&mut mesh.opaque.vertices[first..], feet, a.yaw, stand);
         if d.hurt > 0.0 {
             for v in &mut mesh.opaque.vertices[first..] {

@@ -177,6 +177,10 @@ impl VoxelRenderer {
             bind(&mut pass, parts);
             self.draw_posed(&mut pass);
         }
+        if let Some(creatures) = &pipelines.creatures {
+            bind(&mut pass, creatures);
+            self.creatures.draw(&mut pass);
+        }
         bind(&mut pass, &pipelines.sky);
         pass.draw(0..3, 0..1);
         bind(&mut pass, &pipelines.translucent);

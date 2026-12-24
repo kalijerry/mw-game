@@ -44,6 +44,7 @@ impl Layouts {
             let has = |entry: &str| pack.source.contains(&format!("fn {entry}("));
             let mesh: &[_] = &[VERTICES];
             let posed: &[_] = &[VERTICES, INSTANCES];
+            let herd: &[_] = &[VERTICES, JOINTS, CREATURES];
             let make = |label, layout, (vs, fs), buffers: &[VertexBufferLayout], blend: bool| {
                 let sky = buffers.is_empty();
                 device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -118,6 +119,19 @@ impl Layouts {
                         ))
                     })
                 };
+                let creatures = pack.is_builtin().then(|| {
+                    job!(if caps.deferred {
+                        solid("creature_solid_vs", herd)
+                    } else {
+                        make(
+                            "voxel creatures",
+                            world,
+                            ("creature_vs", "opaque"),
+                            herd,
+                            false,
+                        )
+                    })
+                });
                 let translucent = job!(make(
                     "voxel translucent",
                     world,
@@ -173,6 +187,13 @@ impl Layouts {
                     .then(|| job!(depth_only("model_shadow_vs", Some("leafy_shadow_fs"), mesh)));
                 let part_shadow = (shadowed && has("part_shadow_vs"))
                     .then(|| job!(depth_only("part_shadow_vs", None, posed)));
+                let creature_shadow = caps.deferred.then(|| {
+                    job!(depth_only(
+                        "creature_shadow_vs",
+                        Some("leafy_shadow_fs"),
+                        herd
+                    ))
+                });
                 let far_shadow = caps
                     .far_shadow
                     .then(|| job!(depth_only("far_shadow_vs", None, mesh)));
@@ -203,6 +224,7 @@ impl Layouts {
                     opaque: wait(opaque)?,
                     light: light.map(wait).transpose()?,
                     parts: parts.map(wait).transpose()?,
+                    creatures: creatures.map(wait).transpose()?,
                     translucent: wait(translucent)?,
                     water: water.map(wait).transpose()?,
                     clear: clear.map(wait).transpose()?,
@@ -214,6 +236,7 @@ impl Layouts {
                     shadow: shadow.map(wait).transpose()?,
                     model_shadow: model_shadow.map(wait).transpose()?,
                     part_shadow: part_shadow.map(wait).transpose()?,
+                    creature_shadow: creature_shadow.map(wait).transpose()?,
                     far_shadow: far_shadow.map(wait).transpose()?,
                     frames: frames.map(wait).transpose()?,
                     frame_shadow: frame_shadow.map(wait).transpose()?,

@@ -3,11 +3,18 @@ use crate::geometry::{INSTANCE, MESH};
 use crate::pipeline::DEPTH;
 use crate::targets::{TemporalImages, MOTION, REACTIVE};
 use crate::view::Reprojection;
+use crate::voxel::creatures::{CREATURES, CREATURES_WAS, JOINTS};
 use crate::voxel::parts::{INSTANCES, INSTANCES_WAS};
 use crate::voxel::pipeline_set::VERTICES;
 use wgpu::*;
 mod record;
 use record::loaded_image;
+
+/// 着色器源码，后面接着合批生物的关节。
+pub(crate) const SOURCE: &str = concat!(
+    include_str!("motion.wgsl"),
+    include_str!("voxel/shaders/creature_pose.wgsl")
+);
 
 /// 上一帧的实例，字段与 [`INSTANCE`] 相同，不取颜色。
 const PREVIOUS: VertexBufferLayout<'static> = VertexBufferLayout {
@@ -48,6 +55,7 @@ pub struct Motion {
     models: RenderPipeline,
     spaces: RenderPipeline,
     parts: RenderPipeline,
+    creatures: RenderPipeline,
     /// 随风摆动的草叶。
     plants: RenderPipeline,
     sheets: RenderPipeline,
@@ -55,7 +63,10 @@ pub struct Motion {
 
 impl Motion {
     pub fn new(device: &Device) -> Self {
-        let module = device.create_shader_module(include_wgsl!("motion.wgsl"));
+        let module = device.create_shader_module(ShaderModuleDescriptor {
+            label: Some("motion"),
+            source: ShaderSource::Wgsl(SOURCE.into()),
+        });
         let layout = device.create_bind_group_layout(&BindGroupLayoutDescriptor {
             label: Some("motion"),
             entries: &[
@@ -167,6 +178,13 @@ impl Motion {
                 "shifted",
                 &own,
                 &[POSITION, INSTANCES, INSTANCES_WAS],
+                false,
+            ),
+            creatures: make(
+                "creature",
+                "shifted",
+                &own,
+                &[POSITION, JOINTS, CREATURES, CREATURES_WAS],
                 false,
             ),
             plants: make("sway", "shifted", &with_origins, &[VERTICES], false),

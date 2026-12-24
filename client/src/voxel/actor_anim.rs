@@ -4,7 +4,7 @@
 //! 不写台账、不进存档，也不影响点选和判定。
 
 use crate::voxel::actors::ActorRenderInstance;
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
 /// 每走一格腿摆过的相位，弧度。
@@ -63,7 +63,8 @@ struct State {
 /// 记着每只生物上一帧在哪、步子迈到哪。
 #[derive(Default)]
 pub struct Animator {
-    states: BTreeMap<u64, State>,
+    /// 先后同上一次的 `actors`。
+    states: Vec<(u64, State)>,
     seconds: f32,
 }
 
@@ -105,11 +106,24 @@ impl Animator {
     ) -> Vec<ActorAnim> {
         let dt = dt.clamp(0.0, 0.25);
         self.seconds += dt;
-        let mut next = BTreeMap::new();
+        let eased = [0.12, 0.08, 0.15].map(|tau| ease(dt, tau));
+        let was = &self.states;
+        // 没有谁进出时两次的先后一样，用不上这张表。
+        let mut places = None;
+        let mut recall = |i: usize, id: u64| {
+            if let Some((_, same)) = was.get(i).filter(|w| w.0 == id) {
+                return Some(*same);
+            }
+            let places =
+                places.get_or_insert_with(|| was.iter().copied().collect::<HashMap<_, _>>());
+            places.get(&id).copied()
+        };
+        let mut next = Vec::with_capacity(actors.len());
         let out = actors
             .iter()
-            .map(|a| {
-                let mut s = self.states.get(&a.id).copied().unwrap_or(State {
+            .enumerate()
+            .map(|(i, a)| {
+                let mut s = recall(i, a.id).unwrap_or(State {
                     pos: a.pos,
                     yaw: a.yaw,
                     speed: 0.0,
@@ -119,19 +133,19 @@ impl Animator {
                 let moved = (a.pos[0] - s.pos[0]).hypot(a.pos[2] - s.pos[2]) as f32;
                 let moved = if moved > JUMP { 0.0 } else { moved };
                 if dt > 0.0 {
-                    s.speed += (moved / dt - s.speed) * ease(dt, 0.12);
+                    s.speed += (moved / dt - s.speed) * eased[0];
                 }
                 s.phase = (s.phase + moved * stride_of(a)).rem_euclid(TAU);
                 s.pos = a.pos;
-                s.yaw += turn(s.yaw, a.yaw) * ease(dt, 0.08);
+                s.yaw += turn(s.yaw, a.yaw) * eased[1];
                 // 每只错开，站成一排时不会齐刷刷地动。
                 let own = self.seconds + (a.id % 97) as f32 * 0.71;
                 let glance = [(own * 0.45).sin().powi(3) * 0.7, 0.0];
                 let head = viewer.and_then(|v| look_at(a, s.yaw, v)).unwrap_or(glance);
                 for (now, want) in s.head.iter_mut().zip(head) {
-                    *now += (want - *now) * ease(dt, 0.15);
+                    *now += (want - *now) * eased[2];
                 }
-                next.insert(a.id, s);
+                next.push((a.id, s));
                 let stride = (s.speed / FULL_STRIDE_SPEED).min(1.0);
                 let walk = s.phase.sin() * LEG_SWING * stride;
                 let breathe = (own * 1.8).sin() * 0.05 * (1.0 - stride);

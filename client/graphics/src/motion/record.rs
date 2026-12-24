@@ -88,6 +88,8 @@ impl Motion {
             v.draw_moved_spaces(&mut pass);
             pass.set_pipeline(&self.parts);
             v.draw_moved_parts(&mut pass);
+            pass.set_pipeline(&self.creatures);
+            v.draw_moved_creatures(&mut pass);
             pass.set_pipeline(&self.plants);
             v.draw_opaque_shapes(&mut pass);
             pass.set_pipeline(&self.sheets);

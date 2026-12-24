@@ -21,6 +21,7 @@ impl VoxelRenderer {
         self.dynamic = DynamicRing::new(device);
         self.unseen = DynamicRing::new(device);
         self.parts = parts::Parts::new(device);
+        self.creatures = creatures::Creatures::new(device);
         self.water = water::Wet::default();
         self.selection = select::Selection::default();
         self.indirect = mdi.then(|| IndirectBuffers::new(device));

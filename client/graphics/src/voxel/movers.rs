@@ -1,7 +1,7 @@
 //! 倒影里会动的模型：玩家、生物、掉落物和载具每帧换姿势，不在体素网格里，
 //! 这里把它们的面排成一棵包围盒树，着色器沿反射方向在树里找。
 //!
-//! 收两份动态网格（主画面里看得见的，和第一人称时自己的身体）和方块拼成的载具。数据每帧重建，
+//! 收三份动态网格（主画面里看得见的，第一人称时自己的身体，合批生物里近处的几只）和方块拼成的载具。数据每帧重建，
 //! 所以倒影里的姿势和这一帧画出来的是同一份。布局见 `shaders/top/movers.wgsl`。
 use super::layers::LayerTable;
 use glam::{Mat4, Vec3};
@@ -17,7 +17,7 @@ use quad::Quad;
 /// 树里最多放几个面。再多就只留离相机近的；一个人连同手里的东西是一百多个。
 pub(super) const MOST: usize = 4096;
 /// 离相机多远以内的面才收，格。再远的倒影只剩几个像素。
-const REACH: f32 = 48.;
+pub(super) const REACH: f32 = 48.;
 /// 绑定编号。打光和半透明两套布局的第 1 组都用它，着色器才能共用一份代码。
 pub(super) const BINDING: u32 = 13;
 
@@ -26,6 +26,8 @@ pub(super) const BINDING: u32 = 13;
 pub(super) enum Which {
     Seen = 0,
     Unseen = 1,
+    /// 合批生物里离镜头近的几只，见 [`super::creatures`]。
+    Creatures = 2,
 }
 
 /// 两套布局共用的那一项。
@@ -43,7 +45,7 @@ pub(super) fn entry() -> BindGroupLayoutEntry {
 }
 
 pub(super) struct Movers {
-    quads: [Vec<Quad>; 2],
+    quads: [Vec<Quad>; 3],
     buffer: Buffer,
     /// 缓冲里现在有没有面。
     filled: bool,

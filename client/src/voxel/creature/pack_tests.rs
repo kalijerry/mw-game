@@ -3,7 +3,7 @@
 use super::*;
 use crate::voxel::actor_anim::ActorAnim;
 
-const DEFAULT_JSON: &str = include_str!(concat!(
+pub(super) const DEFAULT_JSON: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../assets/packs/default/models/creatures.json"
 ));
