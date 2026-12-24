@@ -149,6 +149,15 @@ impl Scene<'_> {
         Ok(())
     }
 
+    /// 以房主的名义点着 `pos` 处的炸药，`fuse_ms` 毫秒后起爆。
+    pub fn ignite(&mut self, pos: [Coord; 3], fuse_ms: u64) -> Result<()> {
+        self.land()?;
+        let (player, _) = self.st.grants.host().context("没有房主")?;
+        let lit = self.st.ignite_charges(player, &[pos], fuse_ms)?;
+        ensure!(lit > 0, "{pos:?} 不是能点着的炸药");
+        Ok(())
+    }
+
     /// 按下 `pos` 处页面上键为 `key` 的按钮。
     pub fn press(&mut self, pos: [Coord; 3], key: &str) -> Result<()> {
         let at = BlockPos::new(pos[0], pos[1], pos[2]);

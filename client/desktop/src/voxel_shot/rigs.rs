@@ -48,7 +48,7 @@ pub fn run(path: &Path, file: &Path, compat: bool, tier: Tier) -> Result<(), Str
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut stage = Stage::open(&models, 2026, cfg, false)?;
+    let mut stage = Stage::open(&models, 2026, cfg)?;
     let game = stage.game();
     let (blocks, mut names) = (game.tile_blocks(), game.tile_names());
     let used = blocks.iter().flat_map(|b| b.1);

@@ -1,5 +1,4 @@
-//! 单帧截图用的世界：默认是进程内服务端（停住不走拍），布景直接改画面这边；
-//! 要世界自己往下走的布景仍开旧单机。
+//! 单帧截图用的世界：进程内服务端（停住不走拍），布景直接改画面这边。
 
 mod land;
 
@@ -16,93 +15,53 @@ use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use std::{env, path::Path};
 
-pub(super) enum Stage {
-    Hosted(Box<ToolWorld>),
-    Local(Box<VoxelGame>),
+pub(super) struct Stage {
+    pub(super) world: ToolWorld,
 }
 
 impl Stage {
-    pub(super) fn open(
-        models: &Models,
-        seed: i64,
-        view: StreamConfig,
-        live: bool,
-    ) -> Result<Self, String> {
-        Ok(if live {
-            Self::Local(Box::new(VoxelGame::open_with(models, None, seed, view)?))
-        } else {
-            Self::Hosted(Box::new(ToolWorld::create(models, seed, view)?))
-        })
+    pub(super) fn open(models: &Models, seed: i64, view: StreamConfig) -> Result<Self, String> {
+        ToolWorld::create(models, seed, view).map(|world| Self { world })
     }
 
-    /// 打开 `dir` 里的存档。停住的服务端开的是副本，原存档不动。
+    /// 打开 `dir` 里的存档。服务端开的是副本，原存档不动。
     pub(super) fn open_saved(
         models: &Models,
         dir: &Path,
         view: StreamConfig,
-        live: bool,
     ) -> Result<Self, String> {
-        Ok(if live {
-            Self::Local(Box::new(VoxelGame::open_with(
-                models,
-                Some(dir.to_path_buf()),
-                1,
-                view,
-            )?))
-        } else {
-            Self::Hosted(Box::new(ToolWorld::open_copy(models, dir, view)?))
-        })
+        ToolWorld::open_copy(models, dir, view).map(|world| Self { world })
     }
 
     /// 飞到镜头眼睛在 `eye` 的地方，区块以那里为中心收。
     pub(super) fn hover(&mut self, eye: Vec3) -> Result<(), String> {
-        if let Self::Hosted(w) = self {
-            // 和旧单机一样，脚放在机位点上；镜头另按机位算。
-            w.command("/gamemode creative")?;
-            w.travel(eye)?;
-            let player = w.game.player_mut();
-            player.body.can_fly = true;
-            player.body.flying = true;
-            player.teleport(eye);
-            return Ok(());
-        }
-        let game = self.game();
-        game.allow_flight(true);
-        game.set_flying(true);
-        game.teleport(eye);
+        // 脚放在机位点上；镜头另按机位算。
+        self.world.command("/gamemode creative")?;
+        self.world.travel(eye)?;
+        let player = self.world.game.player_mut();
+        player.body.can_fly = true;
+        player.body.flying = true;
+        player.teleport(eye);
         Ok(())
     }
 
-    /// 已经到手的区块个数；旧单机不靠网络，总是 0。
+    /// 已经到手的区块个数。
     pub(super) fn arrived(&mut self) -> usize {
-        match self {
-            Self::Hosted(w) => w.game.loaded_chunks().len(),
-            Self::Local(_) => 0,
-        }
+        self.world.game.loaded_chunks().len()
     }
 
     pub(super) fn game(&mut self) -> &mut VoxelGame {
-        match self {
-            Self::Hosted(w) => &mut w.game,
-            Self::Local(g) => g,
-        }
+        &mut self.world.game
     }
 
     pub(super) fn frame(&mut self, dt: f32) -> FrameOutput {
-        let input = FrameInput::default();
-        match self {
-            Self::Hosted(w) => w.frame(&input, dt),
-            Self::Local(g) => g.frame(&input, dt),
-        }
+        self.world.frame(&FrameInput::default(), dt)
     }
 
-    /// 站到机位上。旧单机从 `spot.y` 高处落下；停住的服务端不认下落，
-    /// 要等脚下的区块到了，找出地面直接传过去。
+    /// 站到机位上。停住的服务端不认下落，要等脚下的区块到了，找出地面直接传过去。
     pub(super) fn stand(&mut self, gpu: &mut Renderer, spot: &Spot) -> Result<(), String> {
         let mut at = Vec3::new(spot.x, spot.y, spot.z);
-        if let Self::Hosted(w) = self {
-            at.y = land(w, gpu, at)?;
-        }
+        at.y = land(&mut self.world, gpu, at)?;
         let player = self.game().player_mut();
         player.teleport(at);
         player.look.yaw = spot.yaw.to_radians();
@@ -112,53 +71,33 @@ impl Stage {
 
     /// 拨时刻和天气。远端画面不能自己改，要服务端下发。
     pub(super) fn sky(&mut self, hours: f32, weather: &str) -> Result<(), String> {
-        match self {
-            Self::Local(g) => {
-                g.set_time_hours(hours);
-                g.set_weather(weather).map(drop)
-            }
-            Self::Hosted(_) => {
-                self.clock(hours)?;
-                let Self::Hosted(w) = self else {
-                    return Ok(());
-                };
-                w.command(&format!("/weather {weather}"))?;
-                // 天气随服务端的通知到画面这边，回执不代表已经到了。
-                let id = format!("base:{weather}");
-                w.wait("weather", |w| w.game.environment_view().weather == id)
-            }
-        }
+        self.clock(hours)?;
+        self.world.command(&format!("/weather {weather}"))?;
+        // 天气随服务端的通知到画面这边，回执不代表已经到了。
+        let id = format!("base:{weather}");
+        self.world
+            .wait("weather", |w| w.game.environment_view().weather == id)
     }
 
     /// 只拨时刻。
     pub(super) fn clock(&mut self, hours: f32) -> Result<(), String> {
-        match self {
-            Self::Local(g) => {
-                g.set_time_hours(hours);
-                Ok(())
-            }
-            Self::Hosted(w) => {
-                let hours = hours.rem_euclid(24.);
-                w.command(&format!("/time set {hours}"))?;
-                // 和天气一样，时刻随通知到画面这边。
-                w.wait("time", |w| {
-                    let view = w.game.environment_view();
-                    let now = view.phase_ms as f64 / view.day_length_ms as f64 * 24.;
-                    (now - f64::from(hours)).abs() < 0.05
-                })
-            }
-        }
+        let hours = hours.rem_euclid(24.);
+        self.world.command(&format!("/time set {hours}"))?;
+        // 和天气一样，时刻随通知到画面这边。
+        self.world.wait("time", |w| {
+            let view = w.game.environment_view();
+            let now = view.phase_ms as f64 / view.day_length_ms as f64 * 24.;
+            (now - f64::from(hours)).abs() < 0.05
+        })
     }
 
     /// 推进到流水线空闲并且玩家站稳。
     pub(super) fn settle(&mut self, gpu: &mut Renderer) {
-        match self {
-            Self::Local(game) => super::settle(game, gpu),
-            Self::Hosted(world) => super::until_calm(|| {
-                let out = world.frame(&FrameInput::default(), 1. / 60.);
-                super::upload_idle(&mut world.game, gpu, out)
-            }),
-        }
+        let world = &mut self.world;
+        super::until_calm(|| {
+            let out = world.frame(&FrameInput::default(), 1. / 60.);
+            super::upload_idle(&mut world.game, gpu, out)
+        });
     }
 
     pub(super) fn capture(
