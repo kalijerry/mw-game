@@ -67,7 +67,11 @@ impl Drop for AuthorityService {
 }
 
 impl AuthorityService {
-    fn start(cfg: AuthorityConfig, recovery_notes: Vec<String>) -> Result<Arc<Self>> {
+    fn start(
+        cfg: AuthorityConfig,
+        recovery_notes: Vec<String>,
+        replay_before: u64,
+    ) -> Result<Arc<Self>> {
         ensure!(cfg.initial_revision > 0, "invalid initial revision");
         let mut instance = [0; 16];
         aws_lc_rs::rand::fill(&mut instance)
@@ -111,7 +115,7 @@ impl AuthorityService {
                     pubs_for_thread,
                     thread_ledger,
                     thread_dims,
-                    thread_clock,
+                    (thread_clock, replay_before),
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
                         let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));

@@ -55,6 +55,55 @@ fn refusal(e: &mw_net::SessionEvent) -> Option<String> {
     }
 }
 
+/// 开一个子进程玩，等它开始改方块。
+fn play_in_child(dir: &Path) -> std::process::Child {
+    let marker = dir.join("playing");
+    let _ = std::fs::remove_file(&marker);
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", "child_keeps_playing", "--nocapture"])
+        .env(DIR, dir)
+        .spawn()
+        .unwrap();
+    let start = Instant::now();
+    while !marker.exists() {
+        assert!(child.try_wait().unwrap().is_none(), "子进程自己退出了");
+        assert!(start.elapsed() < Duration::from_secs(60), "子进程没开起来");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    child
+}
+
+/// 单机也只丢重放不了的那一条和它之后的，之前的都靠日志补回来。
+#[test]
+fn one_unreplayable_record_does_not_throw_the_journal_away() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = new_world(tmp.path(), "a", 5);
+    let mut child = play_in_child(&dir);
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let id = std::fs::read(dir.join("journal/instance")).unwrap();
+    let instance = u64::from_le_bytes(id[..8].try_into().unwrap());
+    let mut journal = mw_journal::Journal::open(&dir, instance).unwrap();
+    let last = journal.scan(0).last().expect("没有记录").unwrap();
+    journal
+        .append(&mw_journal::Record {
+            pre: vec![("base:no_such_domain".into(), 7)],
+            ..last
+        })
+        .unwrap();
+    journal.sync().unwrap();
+    drop(journal);
+
+    let mut yard = Yard::open(config(&dir));
+    let told = yard.host.take_problems();
+    assert!(
+        matches!(&told[..], [Problem::Recovered(note)] if note.contains("之前的都在")),
+        "{told:?}"
+    );
+    assert_eq!(yard.close(), []);
+}
+
 #[test]
 fn the_world_reopens_after_being_killed_at_any_moment() {
     let tmp = tempfile::tempdir().unwrap();
@@ -64,19 +113,7 @@ fn the_world_reopens_after_being_killed_at_any_moment() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(4);
     for round in 0..rounds {
-        let marker = dir.join("playing");
-        let _ = std::fs::remove_file(&marker);
-        let mut child = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "child_keeps_playing", "--nocapture"])
-            .env(DIR, &dir)
-            .spawn()
-            .unwrap();
-        let start = Instant::now();
-        while !marker.exists() {
-            assert!(child.try_wait().unwrap().is_none(), "子进程自己退出了");
-            assert!(start.elapsed() < Duration::from_secs(60), "子进程没开起来");
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        let mut child = play_in_child(&dir);
         // 从刚开始玩到跨过一两次自动存档。
         std::thread::sleep(Duration::from_millis(round * 1777 % 9000));
         child.kill().unwrap();

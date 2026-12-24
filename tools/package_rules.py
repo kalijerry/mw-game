@@ -190,7 +190,7 @@ TEST_ONLY = {
     "mw-endgame": {"mw-content", "serde_json"},
     "mw-factory-host": {"mw-content", "mw-fluidfield"},
     "mw-headless": {"mw-circuit", "mw-factory-host", "mw-logistics", "mw-signal", "mw-zone"},
-    "mw-local-host": {"tempfile"},
+    "mw-local-host": {"mw-journal", "tempfile"},
     "mw-machine": {"glam", "mw-industry", "mw-player"},
     "mw-machine-ui": {"mw-power", "mw-sandbox"},
     "mw-magic": {"mw-content", "serde_json"},

@@ -2508,6 +2508,7 @@ dependencies = [
  "anyhow",
  "aws-lc-rs",
  "mw-accounts",
+ "mw-journal",
  "mw-migrate",
  "mw-net",
  "mw-network",
