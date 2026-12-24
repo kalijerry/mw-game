@@ -296,5 +296,5 @@ pub fn breach_texture() -> Option<(u32, Vec<u8>)> {
     Some((size, px))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests;

@@ -7,6 +7,7 @@ use crate::game::VoxelGame;
 use mw_physics::DEFAULT_BASE_GRAVITY;
 use std::f32::consts::{PI, TAU};
 
+#[cfg(feature = "factory")]
 const LAUNCH_HUD_RANGE: f64 = 192.0;
 const DOCK_BEARING_RANGE: f32 = 512.0;
 const SEA_LEVEL_KPA: f32 = 101.3;

@@ -3,7 +3,9 @@
 //! 有存档目录时与 `home.rs` 共用 `base:claims` 运行时域（同一 `DirStore` 批次提交）；
 //! 无存档目录（如内存测试局）时退回到进程内 [`mw_mod_claims::ClaimsHost`]。
 
-use super::map_claims::{ClaimRow, ClaimsView, TeamSummary};
+use super::map_claims::ClaimsView;
+#[cfg(feature = "claims")]
+use super::map_claims::{ClaimRow, TeamSummary};
 use super::Overlay;
 use mw_play::VoxelGame;
 
