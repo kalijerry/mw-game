@@ -69,7 +69,7 @@ pub(crate) struct Play {
     pub(crate) game: VoxelGame,
     pub(crate) vui: VoxelUi,
     notices: mw_ui::NoticeQueue,
-    keys: HashSet<Key>,
+    pub(crate) keys: HashSet<Key>,
     last: Instant,
     pacer: pacer::Pacer,
     display: snapshot::Display,

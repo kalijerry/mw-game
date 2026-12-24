@@ -52,7 +52,7 @@ impl Play {
             self.handle_death_action(action);
         }
         self.overlay.apply_map_sidebar_cmd();
-        self.forward_remote_claims();
+        self.finish_map_menu();
         if let Some(msg) = self.overlay.apply_web_pairing_cmd() {
             self.push_notice(msg);
         }

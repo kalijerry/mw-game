@@ -36,7 +36,7 @@ pub(super) fn draw_panel_shell(
             out.shadow(rect, sh);
         }
     }
-    out.skin("panel", rect, |out| {
+    out.skin("panel_console", rect, |out| {
         if classic {
             raised(out, rect, RAISED);
         } else {
@@ -127,8 +127,10 @@ pub(super) fn draw_kv_card(out: &mut DrawList, rect: Rect, label: &str, value: &
     } else {
         bg
     };
-    out.fill_rounded(rect, rad, card_bg);
-    out.frame_rounded(rect, rad, t.border_subtle, 1.0);
+    out.skin("panel_inset", rect, |out| {
+        out.fill_rounded(rect, rad, card_bg);
+        out.frame_rounded(rect, rad, t.border_subtle, 1.0);
+    });
     if tone != Tone::Quiet {
         out.fill(Rect::new(rect.x + 2.0, rect.y + 4.0, 3.0, rect.h - 8.0), fg);
     }

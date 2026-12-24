@@ -15,11 +15,6 @@ impl NetSession {
         self.send(SessionCmd::Door { lower })
     }
 
-    /// 睡在 `bed` 处的床上。
-    pub fn sleep_in_bed(&self, bed: [Coord; 3]) -> Option<PredictionId> {
-        self.send(SessionCmd::Sleep { bed })
-    }
-
     /// 死后重生。确认（`CommandAck`）之后随即发出 [`crate::SessionEvent::Spawn`]，带服务端放下的新位置；
     /// 玩家活着时被拒。
     pub fn respawn(&self) -> Option<PredictionId> {

@@ -17,11 +17,11 @@ seed=7 pump=3437 network=true/321 chest=40 tank=700 copper=0/0/6 loose=7
 | 序号 | 任务 | 实际操作和判据 |
 | ---: | --- | --- |
 | 1 | 电网 #838 | [主机断线与复接](../../apps/mw-headless/src/wiring/tests.rs)在 400 毫秒处停工，断电期间不烧燃料。跨档复接再用 600 毫秒完成，总耗能 20,000。第 49 毫秒才接线时首步只用 20。另测[电池和拆机](../../crates/mw-mod-power/tests/block_grid.rs)。 |
-| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | [桌面窑体](../../client/play/tests/desktop_runtime/mod.rs)验证成形、受电、断电降温、重接、热态和架位重载及重试。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证 10 种内建机器与扩展档位无论先后登记都得到同一份 11 项句柄表，且重复分片和跨类冲突报错。 |
-| 3 | 物流 #840 | [桌面拆管](../../client/play/tests/desktop_runtime/mod.rs)保留在途 4 件，重载后仅退一次。[流体回放](../../client/play/tests/desktop_runtime/restore.rs)验证 82 毫秒落盘、99 与 100 毫秒边界和拆管退液。[物流接口](../../crates/mw-mod-logistics/tests)另测标签、箱罐、限速和传送带。 |
-| 4 | 库网 #842 | [盘架与访问](../../crates/mw-mod-vault/tests)及[满包退盘](../../client/play/tests/desktop_runtime/restore.rs)核对旧域、断网、跨重启拾取和盘内 321 件。 |
-| 5 | 流体田 #843 | [水井](../../crates/mw-mod-fluidfield/tests/wells.rs)和[桌面重载](../../client/play/tests/desktop_runtime/restore.rs)核对种子、余量、抽取、冷却、回灌与工厂同钟。 |
-| 6 | 掉落物 #844 | [实体回归](../../crates/mw-mod-drops/tests)验证重力、合并、拾取、停用和旧域字节。[桌面操作](../../client/play/tests/desktop_runtime/mod.rs)实际推进到拾取，拆管后合计 8 件。 |
+| 2 | 加工、熔炉、冷却架和结构 #814 #815 #838 | 桌面窑体验证成形、受电、断电降温、重接、热态和架位重载及重试（原用例已删，热态重载现见[窑炉重开](../../crates/mw-factory-host/tests/smelter_furnace_shape.rs)和[跨区块窑体](../../crates/mw-factory-host/tests/kiln_chunks.rs)）。[分片优先级](../../crates/mw-mod-structure/tests/shard_priority.rs)验证 10 种内建机器与扩展档位无论先后登记都得到同一份 11 项句柄表，且重复分片和跨类冲突报错。 |
+| 3 | 物流 #840 | [拆管重开](../../client/glue/tests/hosted/factory/restart_stock.rs)验证在途货物重载后只退一次、总数不变。桌面流体回放验证过 82 毫秒落盘、99 与 100 毫秒边界和拆管退液（原用例已删，管内流体存档现见[管道卸料](../../crates/mw-factory-host/tests/pipe_unload_flow.rs)）。[物流接口](../../crates/mw-mod-logistics/tests)另测标签、箱罐、限速和传送带。 |
+| 4 | 库网 #842 | [盘架与访问](../../crates/mw-mod-vault/tests)及桌面满包退盘核对过旧域、断网、跨重启拾取和盘内 321 件（原用例已删；本地宿主不许拆装着盘的盘架）。 |
+| 5 | 流体田 #843 | [水井](../../crates/mw-mod-fluidfield/tests/wells.rs)和[井泵重开](../../crates/mw-factory-host/tests/well_pump_steps.rs)核对种子、余量、抽取、冷却、回灌与工厂同钟。 |
+| 6 | 掉落物 #844 | [实体回归](../../crates/mw-mod-drops/tests)验证重力、合并、拾取、停用和旧域字节。[拆管重开](../../client/glue/tests/hosted/factory/restart_stock.rs)核对拆管后散货、箱内与背包合计不变。 |
 
 ## 2　首版玩法
 

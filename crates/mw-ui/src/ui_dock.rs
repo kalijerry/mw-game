@@ -224,7 +224,7 @@ mod tests {
             let mut out = DrawList::default();
             ui.draw_screen(&data, &player, None, &mut out);
             assert_eq!(out.look(), Look::Light);
-            assert!(out.skins.iter().any(|s| s.element == "panel"));
+            assert!(out.skins.iter().any(|s| s.element == "panel_workbench"));
         }
     }
 }

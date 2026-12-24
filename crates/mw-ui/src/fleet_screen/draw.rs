@@ -31,11 +31,13 @@ pub(super) fn draw_fleet_screen(s: &FleetScreen, out: &mut DrawList) {
     let r_card = radius(out.look, Radius::R2);
 
     out.fill(Rect::new(0.0, 0.0, s.size.0, s.size.1), t.bg_scrim);
-    out.fill_rounded(panel, r_panel, t.surface_base);
-    if out.look != Look::Classic {
-        out.highlight_edge(panel, r_panel, t.border_highlight);
-    }
-    out.frame_rounded(panel, r_panel, t.border_default, 1.0);
+    out.skin("panel_cockpit", panel, |out| {
+        out.fill_rounded(panel, r_panel, t.surface_base);
+        if out.look != Look::Classic {
+            out.highlight_edge(panel, r_panel, t.border_highlight);
+        }
+        out.frame_rounded(panel, r_panel, t.border_default, 1.0);
+    });
 
     out.styled_text(
         panel.x + 16.0,
@@ -55,8 +57,10 @@ pub(super) fn draw_fleet_screen(s: &FleetScreen, out: &mut DrawList) {
         &FallbackMeasure,
     );
     let close = s.close_rect(panel);
-    out.fill_rounded(close, radius(out.look, Radius::R1), t.surface_recessed);
-    out.frame_rounded(close, radius(out.look, Radius::R1), t.border_subtle, 1.0);
+    out.skin("button", close, |out| {
+        out.fill_rounded(close, radius(out.look, Radius::R1), t.surface_recessed);
+        out.frame_rounded(close, radius(out.look, Radius::R1), t.border_subtle, 1.0);
+    });
     out.styled_text(
         close.x + close.w * 0.5,
         close.y + 4.0,
@@ -89,28 +93,30 @@ fn draw_blueprints_tab(s: &FleetScreen, panel: Rect, r_card: Corners, out: &mut 
     for (i, bp) in s.blueprints.iter().take(6).enumerate() {
         let card = s.card_rect(panel, i);
         let active = i == s.selected;
-        out.fill_rounded(
-            card,
-            r_card,
-            if active {
-                t.surface_elevated
-            } else {
-                t.surface_recessed
-            },
-        );
-        if active && out.look != Look::Classic {
-            out.highlight_edge(card, r_card, t.border_highlight);
-        }
-        out.frame_rounded(
-            card,
-            r_card,
-            if active {
-                t.accent_primary.fg
-            } else {
-                t.border_subtle
-            },
-            if active { 1.5 } else { 1.0 },
-        );
+        out.skin("panel_inset", card, |out| {
+            out.fill_rounded(
+                card,
+                r_card,
+                if active {
+                    t.surface_elevated
+                } else {
+                    t.surface_recessed
+                },
+            );
+            if active && out.look != Look::Classic {
+                out.highlight_edge(card, r_card, t.border_highlight);
+            }
+            out.frame_rounded(
+                card,
+                r_card,
+                if active {
+                    t.accent_primary.fg
+                } else {
+                    t.border_subtle
+                },
+                if active { 1.5 } else { 1.0 },
+            );
+        });
         let (cat_key, cat_color) = cat_badge(bp.category, out);
         let badge = Rect::new(card.right() - 42.0, card.y + 8.0, 34.0, 16.0);
         out.fill_rounded(
@@ -176,8 +182,10 @@ fn draw_blueprints_tab(s: &FleetScreen, panel: Rect, r_card: Corners, out: &mut 
     let rx = panel.x + 16.0 + (panel.w * 0.52).max(170.0) + 14.0;
     let rw = (panel.right() - 16.0 - rx).max(120.0);
     let detail = Rect::new(rx, panel.y + 84.0, rw, panel.h - 140.0);
-    out.fill_rounded(detail, r_card, t.surface_console);
-    out.frame_rounded(detail, r_card, t.border_subtle, 1.0);
+    out.skin("panel_inset", detail, |out| {
+        out.fill_rounded(detail, r_card, t.surface_console);
+        out.frame_rounded(detail, r_card, t.border_subtle, 1.0);
+    });
     if let Some(bp) = s.blueprints.get(s.selected) {
         out.styled_text(
             detail.x + 12.0,
@@ -229,8 +237,15 @@ fn draw_blueprints_tab(s: &FleetScreen, panel: Rect, r_card: Corners, out: &mut 
         } else {
             t.text_primary
         };
-        out.fill_rounded(act, r_card, btn_bg);
-        out.frame_rounded(act, r_card, t.accent_primary.border, 1.0);
+        let act_skin = if s.creative {
+            "button_primary"
+        } else {
+            "button"
+        };
+        out.skin(act_skin, act, |out| {
+            out.fill_rounded(act, r_card, btn_bg);
+            out.frame_rounded(act, r_card, t.accent_primary.border, 1.0);
+        });
         let label = tr(if s.creative {
             "ui.fleet.deploy"
         } else {

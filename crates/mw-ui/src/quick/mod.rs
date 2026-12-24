@@ -10,6 +10,7 @@ mod events;
 use crate::keybinds::{key_label, Action};
 use crate::settings::Settings;
 use crate::ui_audio::UiSound;
+use mw_keymap::{Ride, Scene};
 
 /// 一圈的格数。
 pub const WHEEL_SLOTS: usize = 8;
@@ -78,12 +79,39 @@ pub const RUNNABLE: [Action; 15] = [
 /// 载具蓝图工坊与车队管理面板的快捷动作 id。
 pub const FLEET_ACTION_ID: &str = "mw:fleet";
 
-/// 能执行的动作清单：自带的、载具工坊入口加扩展登记的。
-pub fn runnable_entries(s: &Settings) -> Vec<QuickEntry> {
+/// 场景在设置里存轮盘摆法用的键。
+pub fn scene_key(scene: &Scene) -> String {
+    match scene {
+        Scene::Global => "global",
+        Scene::Play => "play",
+        Scene::Flight => "flight",
+        Scene::Vehicle(Ride::Ground) => "ground",
+        Scene::Vehicle(Ride::Water) => "water",
+        Scene::Vehicle(Ride::Air) => "air",
+        Scene::Console => "console",
+        Scene::Map => "map",
+        Scene::Window => "window",
+        Scene::Tool(name) => return format!("tool:{name}"),
+    }
+    .into()
+}
+
+/// 这个场景的轮盘摆法：没单独改过就跟步行的，步行也没改过用默认。
+fn wheel_slots(s: &Settings, scene: &Scene) -> Vec<String> {
+    let saved = s.wheels.get(&scene_key(scene));
+    let saved = saved.or_else(|| s.wheels.get(&scene_key(&Scene::Play)));
+    let mut out = saved.cloned().unwrap_or_else(default_wheel);
+    out.resize(WHEEL_SLOTS * WHEEL_PAGES, String::new());
+    out
+}
+
+/// 当前场景能执行的动作：自带的、扩展登记的，加载具工坊入口。
+pub fn runnable_entries(s: &Settings, scene: &Scene, flying: bool) -> Vec<QuickEntry> {
     let map = s.keys.keymap();
     let mut out: Vec<QuickEntry> = map
         .actions()
         .filter(|a| Action::from_id(&a.id).is_none_or(|a| RUNNABLE.contains(&a)))
+        .filter(|a| map.available(&a.id, scene, flying))
         .map(|a| QuickEntry {
             id: a.id.clone(),
             label: crate::i18n::tr(&a.name),
@@ -132,11 +160,11 @@ impl QuickScreen {
     }
 
     /// 轮盘。
-    pub fn wheel(size: (f32, f32), s: &Settings) -> Self {
+    pub fn wheel(size: (f32, f32), s: &Settings, scene: &Scene, flying: bool) -> Self {
         let title = crate::i18n::tr("key.action.wheel");
-        let mut out = Self::new(Mode::Wheel, title, runnable_entries(s), size);
-        out.slots = s.wheel.clone();
-        out.slots.resize(WHEEL_SLOTS * WHEEL_PAGES, String::new());
+        let entries = runnable_entries(s, scene, flying);
+        let mut out = Self::new(Mode::Wheel, title, entries, size);
+        out.slots = wheel_slots(s, scene);
         out
     }
 
@@ -146,9 +174,10 @@ impl QuickScreen {
     }
 
     /// 动作搜索。
-    pub fn search(size: (f32, f32), s: &Settings) -> Self {
+    pub fn search(size: (f32, f32), s: &Settings, scene: &Scene, flying: bool) -> Self {
         let title = crate::i18n::tr("key.action.palette");
-        Self::new(Mode::Search, title, runnable_entries(s), size)
+        let entries = runnable_entries(s, scene, flying);
+        Self::new(Mode::Search, title, entries, size)
     }
 
     /// 是否是轮盘（含正在给轮盘挑动作）。

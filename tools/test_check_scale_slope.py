@@ -43,7 +43,7 @@ class SharedProbeTests(unittest.TestCase):
     COPIES = (
         "apps/mw-headless/examples/scale_curve",
         "network/examples/scale_curve",
-        "client/play/examples/scale_curve",
+        "client/glue/examples/scale_curve",
     )
 
     def test_copies_are_identical(self):

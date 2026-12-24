@@ -14,3 +14,4 @@ mod knockback;
 mod motion;
 mod outer_dims;
 mod siren;
+mod strikes;

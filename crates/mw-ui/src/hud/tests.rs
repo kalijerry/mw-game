@@ -51,3 +51,34 @@ fn empty_xp_bar_is_hidden_when_ratio_is_none() {
     );
     assert!(with_xp.cmds.len() > without_xp.cmds.len());
 }
+
+#[test]
+fn selected_frame_never_covers_the_held_item() {
+    let (items, recipes) = mw_sandbox::builtin().unwrap();
+    let mut player = PlayerInv::new();
+    player.sync(&items);
+    player.inv.set(0, Some(ItemStack::new(ItemId(1), 1)));
+    let data = Data {
+        items: &items,
+        recipes: &recipes,
+    };
+    let mut out = DrawList::default();
+    draw(&data, &player, (800.0, 600.0), true, &mut out);
+    let frame = out
+        .skins
+        .iter()
+        .find(|s| s.element.ends_with("_selected"))
+        .expect("选中框");
+    let item = out
+        .cmds
+        .iter()
+        .position(|c| matches!(c, crate::draw::DrawCmd::Item { .. }))
+        .expect("手持物图标");
+    // 材质包的选中框中心可以不透明，必须画在图标之前。
+    assert!(
+        frame.end <= item,
+        "frame {}..{} item {item}",
+        frame.start,
+        frame.end
+    );
+}

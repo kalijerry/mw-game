@@ -66,7 +66,7 @@ impl Default for KeyMap {
     fn default() -> Self {
         Self {
             inventory: Some(K::E),
-            recipes: Some(K::U),
+            recipes: Some(K::K),
             swap_hands: Some(K::F),
             mods: [(false, false, false); 3],
             lookup: default_lookup(),
@@ -91,19 +91,25 @@ impl KeyMap {
 
     /// 从完整 [`KeyBinds`] 构建包含全局键与全部 `Scene::Window` 图鉴热键的映射表。
     pub fn from_binds(binds: &KeyBinds, recipes_enabled: bool) -> Self {
+        // 玩家把这个键绑给了别处时，默认键让开。
+        let live = |a: Action| {
+            if binds.keymap().yields(&a.id()) {
+                ""
+            } else {
+                binds.key(a)
+            }
+        };
         let recipe_key = if recipes_enabled {
-            binds.key(Action::Recipes)
+            live(Action::Recipes)
         } else {
             ""
         };
-        let mut out = Self::from_names(
-            binds.key(Action::Inventory),
-            recipe_key,
-            binds.key(Action::SwapHands),
-        );
+        let mut out =
+            Self::from_names(live(Action::Inventory), recipe_key, live(Action::SwapHands));
         out.lookup = std::array::from_fn(|i| {
-            let chord = if recipes_enabled {
-                binds.lookup_key(LOOKUP_ACTIONS[i].0)
+            let action = LOOKUP_ACTIONS[i].0;
+            let chord = if recipes_enabled && !binds.keymap().yields(&action.id()) {
+                binds.lookup_key(action)
             } else {
                 ""
             };

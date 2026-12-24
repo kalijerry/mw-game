@@ -141,6 +141,7 @@ pub fn enabled(args: &[std::ffi::OsString]) -> bool {
     }
     if mode.enabled {
         super::profile::set_active_profile(mode.profile);
+        super::oracle::configure_clock_mode(args);
     }
     mode.enabled
 }

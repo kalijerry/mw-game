@@ -28,7 +28,8 @@ RULES = [(re.compile(p), kind) for p, kind in (
     # ground
     (r"(deep_|moss_|lime)?stone|(cooled_)?basalt|bedrock|slag_rock|clump_(rock|crust)|reef_(crystal|slag)_rock"
      r"|realm_ground_\d|regolith_t\d|vault_slate(_tile)?|coal_block|soot|biome_surface_riverbank", ROCK),
-    (r"gravel|biome_surface_gravel_flat", by_size(ROCK, jointed(40, 40, joint=0.25, lift=20, vary=40))),
+    (r"biome_surface_gravel_flat", grain(26, 40, 4)),  # pebbles without joints: the lit ones stand up
+    (r"gravel", by_size(ROCK, jointed(40, 40, joint=0.25, lift=20, vary=40))),
     (r"outcrop_.*|specialty_reef_.*|crystal_seed", studded(ROCK)),
     (r"dirt|topsoil_loam|soil_(bog|humus)|permafrost|reef_tundra_soil|farmland(_rich)?_top|planter_bed_(top|side)|biome_surface_[a-z_]+_side", soil(20, 14)),
     (r"silt|clay", soil(16, 60)),

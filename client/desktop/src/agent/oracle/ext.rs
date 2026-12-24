@@ -2,7 +2,7 @@
 
 use super::{oracle_hub, redact_json};
 use crate::agent::{replay, shot_ring};
-use mw_playtest::{AgentProfile, ClockMode, CMD_PREFIX_ORACLE};
+use mw_playtest::{AgentProfile, CMD_PREFIX_ORACLE};
 use mw_telemetry::control::Extension;
 use serde_json::{json, Value};
 
@@ -93,13 +93,14 @@ impl Extension for OracleExt {
                     .get("profile")
                     .and_then(Value::as_str)
                     .and_then(AgentProfile::parse)
-                    .unwrap_or(AgentProfile::Authentic);
+                    .unwrap_or_else(crate::agent::profile::active_profile);
+                let clock_mode = hub.effective_clock_mode();
                 Some(
                     hub.write_current_bundle(
                         str_or("session_id", "session"),
                         str_or("mission_id", "playtest"),
                         p,
-                        ClockMode::ThinkPause,
+                        clock_mode,
                     )
                     .unwrap_or_else(|e| json!({"ok": false, "error": e})),
                 )

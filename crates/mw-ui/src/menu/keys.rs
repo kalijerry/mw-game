@@ -85,8 +85,8 @@ impl Menu {
             UiEvent::Key(Key::Backspace) => self.keys.backspace(),
             UiEvent::Key(Key::Up) => self.keys.nav(self.size, NavDir::Up, &self.settings),
             UiEvent::Key(Key::Down) => self.keys.nav(self.size, NavDir::Down, &self.settings),
-            UiEvent::Key(Key::PrevPage) => self.keys.step_tab(-1, &self.settings),
-            UiEvent::Key(Key::NextPage) => self.keys.step_tab(1, &self.settings),
+            UiEvent::Key(Key::PrevPage) => self.keys.step_tab(-1),
+            UiEvent::Key(Key::NextPage) => self.keys.step_tab(1),
             UiEvent::Key(Key::Enter) => back = self.keys.confirm(&mut self.settings),
             _ => {}
         }
