@@ -6,6 +6,8 @@ Coordinate system: feet at origin, +X right, front faces -Z.
 import json
 from pathlib import Path
 
+from pack_creature_models_wild import WILD
+
 
 def _bones(neck, tail, hip, front, back, wing_y=44.0):
     return {
@@ -201,6 +203,10 @@ _BLINKER = _parts([
 
 def creature_models():
     """Returns the full `models/creatures.json` document."""
+    wild = {
+        name: {"lie_drop": lie, "bones": _bones(neck, tail, hip, front, back), "parts": parts}
+        for name, (lie, neck, tail, hip, front, back, parts) in WILD.items()
+    }
     return {
         "format": 1,
         "unit": 40,
@@ -212,6 +218,7 @@ def creature_models():
             "fleece": {"lie_drop": 11.5, "bones": _bones([28, -16], [25, 16], 16, -9.75, 9.25), "parts": _FLEECE},
             "shocker": {"lie_drop": 11, "bones": _bones([34, -2], [19, 10], 15, -7, 7), "parts": _SHOCKER},
             "blinker": {"lie_drop": 22, "bones": _bones([47, 0], [30, 3], 26, 0, 0), "parts": _BLINKER},
+            **wild,
         },
     }
 

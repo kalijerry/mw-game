@@ -86,7 +86,8 @@ WIRING = {
         "mw-gridstore", "mw-runtime",
     }),
     "mw-mod-husbandry": ("crates/mw-mod-husbandry", {
-        "mw-crops", "mw-genome", "mw-husbandry", "mw-individual", "mw-items", "mw-runtime", "mw-world",
+        "mw-crops", "mw-fauna", "mw-genome", "mw-husbandry", "mw-individual", "mw-items", "mw-runtime",
+        "mw-world",
     }),
     "mw-mod-logistics": ("crates/mw-mod-logistics", {
         "mw-logistics", "mw-machine", "mw-pathfind", "mw-power", "mw-runtime",

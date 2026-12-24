@@ -33,6 +33,8 @@ const HARE: &Head = head!(0xb59a7a, 0xe0c0b0, 0x1c1a18;
     ".00..00.", ".01..10.", ".01..10.", ".000000.", "02000020", "00011000", "00000000", ".000000.");
 const ELK: &Head = head!(0x9aa4ae, 0xe4e8ec, 0x1c1a18, 0xcdb98a;
     "3.3..3.3", ".33..33.", "..3..3..", ".000000.", "02000020", "00000000", ".011110.", "..1221..");
+const CAVY: &Head = head!(0xa0703f, 0xc9a374, 0x17120e, 0x4a3424;
+    "........", "33....33", "00000000", "00000000", "02000020", "00111100", "00133100", ".001100.");
 const BEETLE: &Head = head!(0x3f8c8a, 0x8ff0ff, 0x1c1a18;
     "2......2", ".2....2.", "..0000..", ".011110.", "02010020", "00011000", ".000000.", "..2..2..");
 const SLOTH: &Head = head!(0x8a7a55, 0xd8caa0, 0x1c1a18, 0x4d6b3a;
@@ -74,6 +76,7 @@ pub(crate) fn head_of(kind: &str) -> Option<&'static Head> {
         ("fauna_boar", BOAR),
         ("mob_boar", BOAR),
         ("fauna_hare", HARE),
+        ("fauna_marsh_cavy", CAVY),
         ("fauna_snow_elk", ELK),
         ("fauna_crystal_beetle", BEETLE),
         ("fauna_vine_sloth", SLOTH),

@@ -1,4 +1,5 @@
-//! 野外牲畜群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群牛或禽。
+//! 野外动物群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群。
+//! 牲畜只站草地；野生动物按列中心的生态挑种类（规则在 `mw_fauna`）。
 //! 放过的区块列记进养殖状态，重新装载不会再放。
 
 use crate::coords;
@@ -37,8 +38,24 @@ pub fn herd_species(seed: u64, x: Coord, z: Coord) -> Option<&'static str> {
     (h % HERD_ONE_IN == 0).then(|| PASTURE_SPECIES[(h >> 32) as usize % PASTURE_SPECIES.len()])
 }
 
-/// 区块内可站立的草地：脚下是草、上面两格空着（上方区块未装载按空处理）。
-fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
+/// 这一列的群：物种、只数，和是不是野生动物。
+fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)> {
+    if let Some(species) = herd_species(seed, x, z) {
+        return Some((species, HERD_SIZE, false));
+    }
+    if !mw_fauna::roll(mix(seed, x, z)) {
+        return None;
+    }
+    let mid = |c: Coord| (c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2)) as i64;
+    mw_fauna::herd_at(seed, mid(x), mid(z)).map(|a| (a.kind, a.herd, true))
+}
+
+/// 区块内可站立的地面：脚下合适、上面两格空着（上方区块未装载按空处理）。
+fn grounds(chunk: ChunkPos, host: &dyn PastureHost, count: usize, wild: bool) -> Vec<PenPos> {
+    let floor = |p: PenPos| match wild {
+        true => host.wild_ground(p),
+        false => host.cell(p) == Some(Cell::Grass),
+    };
     let base = [chunk.x, chunk.y, chunk.z].map(|c| c * coord(CHUNK_SIZE));
     let open = |p: PenPos| host.cell(p).is_none_or(|c| c == Cell::Open);
     let mut out = Vec::new();
@@ -47,12 +64,9 @@ fn grounds(chunk: ChunkPos, host: &dyn PastureHost) -> Vec<PenPos> {
         for z in (1..CHUNK_SIZE).step_by(2) {
             for y in (0..CHUNK_SIZE).rev() {
                 let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
-                if host.cell(p) == Some(Cell::Grass)
-                    && open([p[0], p[1] + 1, p[2]])
-                    && open([p[0], p[1] + 2, p[2]])
-                {
+                if floor(p) && open([p[0], p[1] + 1, p[2]]) && open([p[0], p[1] + 2, p[2]]) {
                     out.push(p);
-                    if out.len() == HERD_SIZE {
+                    if out.len() == count {
                         return out;
                     }
                     break;
@@ -69,13 +83,13 @@ impl Herds {
         let seed = host.seed();
         for &chunk in chunks {
             let column = (chunk.x, chunk.z);
-            let Some(species) = herd_species(seed, chunk.x, chunk.z) else {
+            let Some((species, count, wild)) = herd_of(seed, chunk.x, chunk.z) else {
                 continue;
             };
             if self.placed.contains(&column) {
                 continue;
             }
-            for p in grounds(chunk, host) {
+            for p in grounds(chunk, host, count, wild) {
                 let pos_mm = [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500];
                 if host.spawn(species, pos_mm).is_some() {
                     self.placed.insert(column);

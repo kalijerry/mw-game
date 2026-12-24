@@ -10,11 +10,12 @@ fn loaded(terrain: &TerrainSnapshot, pos: PenPos) -> bool {
     terrain.chunks.contains_key(&chunk)
 }
 
-/// 世界种子与草地方块在存档方块表里的编号。
-#[derive(Clone, Copy)]
+/// 世界种子、草地方块和天然地表方块在存档方块表里的编号。
+#[derive(Clone)]
 pub(super) struct Land {
     pub seed: u64,
     pub grass: Option<u32>,
+    pub grounds: std::sync::Arc<std::collections::BTreeSet<u32>>,
 }
 
 fn cell(terrain: &TerrainSnapshot, grass: Option<u32>, pos: PenPos) -> Option<Cell> {
@@ -44,6 +45,16 @@ impl PastureHost for ServerPasture<'_> {
     }
     fn cell(&self, pos: PenPos) -> Option<Cell> {
         cell(self.terrain, self.land.grass, pos)
+    }
+    fn wild_ground(&self, pos: PenPos) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let found = self
+            .terrain
+            .chunks
+            .get(&at.chunk())
+            .map(|c| c.get(at.local()));
+        found.is_some_and(|b| self.land.grounds.contains(&b.0))
+            && mw_mod_husbandry::host::wild_surface(self.land.seed, pos)
     }
     fn strays(&self) -> Vec<Stray> {
         self.wildlife

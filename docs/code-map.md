@@ -127,6 +127,7 @@
 | `mw-combat` | 整数战斗规则 | [src/lib.rs](../crates/mw-combat/src/lib.rs) | kalijerry |
 | `mw-diet` | 饮食与本地厨房的确定性规则 | [src/lib.rs](../crates/mw-diet/src/lib.rs) | kalijerry |
 | `mw-enchant` | 铭刻附魔纯规则库：词条目录、词条共鸣、环境共鸣阵扫描、确定性三路线预览、融合/拓印/祛魔计划校验、`ench.v1` 二进制编解码与只读外部加值钩子 | [src/lib.rs](../crates/mw-enchant/src/lib.rs) | HOTXIANG |
+| `mw-fauna` | 野生动物表与出没规则：有哪些野生动物、体型步速、打倒掉什么、住在哪些生态、哪一列区块刷一群 | [src/lib.rs](../crates/mw-fauna/src/lib.rs) |  |
 | `mw-gear` | 组装工具的无图形核心：材料、部件、性能公式、损坏与修复、浇铸记账 | [src/lib.rs](../crates/mw-gear/src/lib.rs) | kalijerry |
 | `mw-individual` | 带基因组的个体物品：种子、幼体、样本载体共用的附加数据约定 | [src/lib.rs](../crates/mw-individual/src/lib.rs) | kalijerry |
 | `mw-mod-actors` | 基础生物域接线模块：编号、名称映射、位姿、停放桶、移动余数与推进时刻 | [src/lib.rs](../crates/mw-mod-actors/src/lib.rs) | kalijerry |
@@ -265,7 +266,7 @@
 | `mw-space-fall` | 附着空间（轨道大环、旋转居住舱、方块载具）重力方块真实物理下落纯规则库 | [src/lib.rs](../crates/mw-space-fall/src/lib.rs) |  |
 | `mw-space-store` | 附着空间里的方块：存放、成批搬运和存档 | [src/lib.rs](../crates/mw-space-store/src/lib.rs) | kalijerry |
 | `mw-space-walk` | 人在附着空间里：看到什么方块、跟着谁走、怎么上下、被撞到怎么让开 | [src/lib.rs](../crates/mw-space-walk/src/lib.rs) |  |
-| `mw-vehicle` | 方块拼成的载具：把一堆方块当成一个有重量、重心、浮力和升力的整体来推进 | [src/lib.rs](../crates/mw-vehicle/src/lib.rs) | HOTXIANG |
+| `mw-vehicle` | 方块拼成的载具：把一堆方块当成一个有重量、重心、浮力和升力的整体来推进 | [src/lib.rs](../crates/mw-vehicle/src/lib.rs) |  |
 | `mw-vehicle-plan` | 现成载具的图纸：每种车由哪些方块拼成，对应哪件“整车”物品 | [src/lib.rs](../crates/mw-vehicle-plan/src/lib.rs) |  |
 
 ## 性能与诊断
