@@ -38,6 +38,29 @@ fn ms(value: f64) -> String {
     format!("{value:.2}ms")
 }
 
+/// 区块收发计数记进量表，读不出的原文记进会话信息。
+pub fn chunk_gauges(hub: &Telemetry, s: &mw_net::ChunkStats) {
+    for (name, n) in [
+        ("chunks.asked", s.asked),
+        ("chunks.received", s.received),
+        ("chunks.unreadable", s.unreadable),
+        ("chunks.rejected", s.rejected),
+        ("chunks.busy", s.busy),
+        ("chunks.failed", s.failed),
+        ("chunks.queued", s.queued),
+        ("chunks.flying", s.flying),
+        ("chunks.cooling", s.cooling),
+    ] {
+        hub.gauge(name, n as f64);
+    }
+    if let Some(secs) = s.since_entry {
+        hub.gauge("chunks.since_entry_s", secs);
+    }
+    hub.set_extra(REASON, s.unreadable_reason.as_deref().unwrap_or_default());
+}
+
+const REASON: &str = "chunk_unreadable";
+
 /// 写出当前这份记录。
 pub fn write(hub: &Telemetry) -> String {
     let system = hub.system();
@@ -79,6 +102,10 @@ pub fn write(hub: &Telemetry) -> String {
         report.summary(Line::no_data("finding", "还没有记到帧"));
     } else {
         add_frames(hub, &frames, &mut report);
+    }
+    let reason = extra(REASON);
+    if !reason.is_empty() {
+        report.push("values", Line::new("chunk_error").field("text", reason));
     }
     report.render(&Limits::default(), &Redactor::local(Vec::new()))
 }
@@ -159,8 +186,16 @@ mod tests {
         assert!(full.lines().count() <= 200 && full.len() <= 16 * 1024);
         assert!(!full.contains("no_chunks_loaded"), "{full}");
         hub.gauge("world.chunks_loaded", 0.0);
+        let stats = mw_net::ChunkStats {
+            asked: 7,
+            unreadable_reason: Some("读不出（区域 0.0.0）".into()),
+            ..Default::default()
+        };
+        chunk_gauges(&hub, &stats);
         let void = write(&hub);
         let at = |code: &str| void.find(code).unwrap_or(usize::MAX);
         assert!(at("no_chunks_loaded") < at("frames_ok"), "{void}");
+        assert!(void.contains("chunks.asked"), "{void}");
+        assert!(void.contains("chunk_error"), "{void}");
     }
 }
