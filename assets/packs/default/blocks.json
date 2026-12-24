@@ -4179,6 +4179,7 @@
       "texture": "cactus_flower"
     },
     "base:camera_probe": {
+      "emission": 0.35,
       "faces": {
         "down": "camera_side",
         "front": "camera_front",
@@ -9033,6 +9034,7 @@
       "model": "faces"
     },
     "base:combustion_chamber_liner_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_amber_t3"
       },
@@ -12372,12 +12374,14 @@
       }
     },
     "base:deco_star_forge_graviton_panel": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
     "base:deco_star_forge_phonon_conduit": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_amber"
       },
@@ -15521,6 +15525,7 @@
       "model": "faces"
     },
     "base:exp_depot": {
+      "emission": 0.35,
       "faces": {
         "all": "exp_depot"
       },
@@ -15543,6 +15548,7 @@
       "model": "faces"
     },
     "base:exp_locker": {
+      "emission": 0.35,
       "faces": {
         "all": "exp_locker"
       },
@@ -15550,6 +15556,7 @@
       "model": "faces"
     },
     "base:exp_pump": {
+      "emission": 0.35,
       "faces": {
         "all": "exp_pump"
       },
@@ -16341,6 +16348,7 @@
       "model": "faces"
     },
     "base:fission_plating": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_tubegreen"
       },
@@ -20444,6 +20452,7 @@
       "model": "faces"
     },
     "base:insulator": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_frost"
       },
@@ -22172,6 +22181,7 @@
       "model": "faces"
     },
     "base:line_casing_t1": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_glow_t1"
       },
@@ -22184,6 +22194,7 @@
       "model": "faces"
     },
     "base:line_casing_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_glow_t3"
       },
@@ -22214,6 +22225,7 @@
       "model": "faces"
     },
     "base:line_segment": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_glow"
       },
@@ -22870,6 +22882,7 @@
       "rig": "mold_press"
     },
     "base:monitor_screen": {
+      "emission": 0.35,
       "faces": {
         "down": "camera_side",
         "front": "monitor_front",
@@ -23410,6 +23423,7 @@
       "model": "faces"
     },
     "base:particle_array_shell": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_glow"
       },
@@ -28025,6 +28039,7 @@
       "model": "faces"
     },
     "base:resolver_ring_frame": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_frost"
       },
@@ -28051,6 +28066,7 @@
       "model": "faces"
     },
     "base:resolver_shell_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_frost_t3"
       },
@@ -46071,6 +46087,7 @@
       }
     },
     "base:solar_mount": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_amber"
       },
@@ -46687,6 +46704,7 @@
       "model": "faces"
     },
     "base:star_forge_core_shell": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_amber"
       },
@@ -47416,6 +47434,7 @@
       "model": "faces"
     },
     "base:structure_shell_t1": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_steel_t1"
       },
@@ -47428,6 +47447,7 @@
       "model": "faces"
     },
     "base:structure_shell_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_steel_t3"
       },
@@ -49468,6 +49488,7 @@
       "model": "faces"
     },
     "base:vault_crank": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_amber",
         "side": "vault_crank_side",
@@ -49476,36 +49497,42 @@
       "model": "faces"
     },
     "base:vault_crystal_block": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_block"
       },
       "model": "faces"
     },
     "base:vault_crystal_block_slab": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_block"
       },
       "model": "faces"
     },
     "base:vault_crystal_block_stairs": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_block"
       },
       "model": "faces"
     },
     "base:vault_crystal_chiseled": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_chiseled"
       },
       "model": "faces"
     },
     "base:vault_crystal_chiseled_slab": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_chiseled"
       },
       "model": "faces"
     },
     "base:vault_crystal_chiseled_stairs": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_chiseled"
       },
@@ -49522,18 +49549,21 @@
       "model": "faces"
     },
     "base:vault_crystal_ribbed": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_ribbed"
       },
       "model": "faces"
     },
     "base:vault_crystal_ribbed_slab": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_ribbed"
       },
       "model": "faces"
     },
     "base:vault_crystal_ribbed_stairs": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_crystal_ribbed"
       },
@@ -49748,6 +49778,7 @@
       "render": "cutout"
     },
     "base:vault_layer_t1": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_violet_t1"
       },
@@ -49760,6 +49791,7 @@
       "model": "faces"
     },
     "base:vault_layer_t3": {
+      "emission": 0.35,
       "faces": {
         "all": "tech_hull_shell_violet_t3"
       },
@@ -50399,24 +50431,28 @@
       "model": "faces"
     },
     "base:vault_prism_block": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_prism_block"
       },
       "model": "faces"
     },
     "base:vault_prism_block_slab": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_prism_block"
       },
       "model": "faces"
     },
     "base:vault_prism_block_stairs": {
+      "emission": 0.35,
       "faces": {
         "all": "vault_prism_block"
       },
       "model": "faces"
     },
     "base:vault_proc_buffer_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_buffer_t1_side",
@@ -50425,6 +50461,7 @@
       "model": "faces"
     },
     "base:vault_proc_buffer_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_buffer_t2_side",
@@ -50433,6 +50470,7 @@
       "model": "faces"
     },
     "base:vault_proc_buffer_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_buffer_t3_side",
@@ -50441,6 +50479,7 @@
       "model": "faces"
     },
     "base:vault_proc_buffer_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_buffer_t4_side",
@@ -50449,6 +50488,7 @@
       "model": "faces"
     },
     "base:vault_proc_core_t1": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_core_t1_side",
@@ -50457,6 +50497,7 @@
       "model": "faces"
     },
     "base:vault_proc_core_t2": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_core_t2_side",
@@ -50465,6 +50506,7 @@
       "model": "faces"
     },
     "base:vault_proc_core_t3": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_core_t3_side",
@@ -50473,6 +50515,7 @@
       "model": "faces"
     },
     "base:vault_proc_core_t4": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_core_t4_side",
@@ -50491,6 +50534,7 @@
       "model": "faces"
     },
     "base:vault_proc_shell": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_glow",
         "side": "vault_proc_shell_side",
@@ -50692,6 +50736,7 @@
       "model": "faces"
     },
     "base:vault_spatial_pylon": {
+      "emission": 0.35,
       "faces": {
         "down": "vault_top_frost",
         "side": "vault_spatial_pylon_side",

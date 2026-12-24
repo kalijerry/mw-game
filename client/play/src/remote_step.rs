@@ -278,8 +278,6 @@ impl VoxelGame {
             label: self.remote_label_request(&input, survival.as_deref(), out.target),
             vitals: self.vitals_view(),
             died: None,
-            autosave_due: false,
-            save_notices: vec![],
             placed,
             space_mining,
             bench: ask.bench,

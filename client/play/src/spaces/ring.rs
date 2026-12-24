@@ -2,7 +2,6 @@
 mod lab;
 
 pub use lab::RingSpinMode;
-pub(super) use lab::VACUUM_TAG;
 use mw_world::{delta, BlockId, BlockPos};
 
 use super::look::ring_sight;

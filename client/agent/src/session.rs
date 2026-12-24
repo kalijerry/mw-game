@@ -195,14 +195,11 @@ impl Session {
         self.last_out = Some(out);
     }
 
-    /// 把帧输出里的提示、死亡与存档消息写入事件日志，并更新打开的窗口。
+    /// 把帧输出里的提示与死亡写入事件日志，并更新打开的窗口。
     pub fn record_output(&mut self, out: &FrameOutput) {
         let t_ms = self.clock_ms();
         for n in &out.notices {
             self.events.push(t_ms, "notice", n.clone());
-        }
-        for s in &out.save_notices {
-            self.events.push(t_ms, "save", format!("{s:?}"));
         }
         if let Some(d) = &out.died {
             self.events

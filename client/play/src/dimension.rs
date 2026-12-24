@@ -17,7 +17,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// 一个维度的全部按坐标索引的运行时状态。
 pub struct DimensionInstance {
-    pub(crate) dim_id: String,
     pub(crate) streamer: ChunkStreamer,
     /// 按列查地区降水种类。
     pub(crate) precipitation: crate::precipitation::Lookup,
@@ -28,8 +27,6 @@ pub struct DimensionInstance {
     pub(crate) simulation: Host,
     pub(crate) physics: Physics,
     pub(crate) actors: ActorsState,
-    /// 箱子域的页账本。
-    pub(crate) chest_pages: mw_save::paged::PageLedger,
     /// 区域建造器的撤销记录与剩余电量，远程局为空。
     pub(crate) area: mw_packs::area::AreaTool,
     /// 砂床与手艺簿，远程局为空。
@@ -100,11 +97,6 @@ impl DimensionTable {
     /// 当前活动维度。
     pub fn active(&self) -> &DimensionId {
         &self.active
-    }
-
-    /// 活动维度的存档命名空间：主维度是 `None`，额外维度是 `FileSlug`。
-    pub(crate) fn scope_slug(&self) -> Option<String> {
-        (!self.active.is_main()).then(|| self.active.file_slug())
     }
 
     /// 全部维度（活动加停放），按标识排序。

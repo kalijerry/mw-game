@@ -2,14 +2,6 @@
 
 use super::*;
 
-impl Drop for VoxelGame {
-    fn drop(&mut self) {
-        if let Err(e) = self.save() {
-            eprintln!("退出时存档失败：{e}");
-        }
-    }
-}
-
 impl VoxelGame {
     /// 移动速度倍率，1 为默认。
     pub fn set_speed_scale(&mut self, k: f32) {

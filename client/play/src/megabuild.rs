@@ -22,15 +22,7 @@ pub(crate) struct Mega {
     missing: Vec<BlockId>,
 }
 
-impl Mega {
-    pub(crate) fn encode(&self, registry: &dyn BlockRegistry) -> Vec<u8> {
-        let mut out = vec![u8::from(self.depot.is_some())];
-        let [x, y, z] = self.depot.unwrap_or_default();
-        mw_world::put_pos(&mut out, BlockPos::new(x, y, z));
-        out.extend(mw_construct::encode(&self.queue, registry));
-        out
-    }
-}
+impl Mega {}
 
 /// 一键搭建要提示玩家的事。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

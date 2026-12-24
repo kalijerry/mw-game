@@ -1,5 +1,4 @@
-//! 存档前的结清：让全部维度的工厂和容器先看到还没分派的方块变化，存下的世界里方块、
-//! 容器与地上的东西才对得上。
+//! 结清待分派的方块变化：让工厂和容器先看到还没分派的方块变化，之后地上与容器里的东西才对得上。
 //!
 //! 方块事件留在世界里，下一帧照常分派给地形、画面与玩法包。工厂对同一事件处理两遍会算错，
 //! 所以 [`Settled`] 记着它已经看过前几个，下一帧只交剩下的；容器按“还在不在”判断，重复无妨。
@@ -8,12 +7,11 @@ use crate::base_state::{CHESTS_ID, FURNACES_ID};
 use crate::chests::Chests;
 use crate::dimension::DimensionInstance;
 use crate::dropped::Dropped;
-use crate::game::VoxelGame;
 use crate::pockets::pocketed;
 use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
 use std::collections::BTreeMap;
 
-/// 一个维度里存档时提前结算、下一帧要接上的部分。
+/// 一个维度里提前结算、下一帧要接上的部分。
 #[derive(Debug, Default)]
 pub(crate) struct Settled {
     /// 工厂已经看过世界待分派事件里的前几个。
@@ -90,21 +88,11 @@ impl Settled {
     }
 }
 
-impl VoxelGame {
-    /// 存档前让全部维度的工厂和容器停在世界现在的时刻，并结算刚改过的方块。
-    pub(crate) fn settle_for_save(&mut self) {
-        let (registry, terrain_end) = (self.registry.as_ref(), self.terrain_end);
-        self.dim.settle_for_save(registry, terrain_end);
-        for (_, inst) in self.dims.parked_mut() {
-            inst.settle_for_save(registry, terrain_end);
-        }
-    }
-}
-
 impl DimensionInstance {
-    /// 工厂必须先补齐：管线还不知道刚拆掉的箱子，箱子里的东西一旦先掉出来，
+    /// 先结清待分派的方块变化。工厂必须先补齐：管线还不知道刚拆掉的箱子，箱子里的东西一旦先掉出来，
     /// 补齐时送到的货就进了没人要的旧箱子，或者从旧箱子里再取一遍。
-    pub(crate) fn settle_for_save(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
+    #[cfg_attr(not(feature = "factory"), allow(dead_code))]
+    pub(crate) fn settle_pending(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
         #[cfg(feature = "factory")]
         if let Some(state) = self.simulation.edit(mw_mod_machine::MACHINE_ID) {
             state.settle_factory();
@@ -112,7 +100,6 @@ impl DimensionInstance {
         self.settle_changes(registry, terrain_end);
     }
 
-    /// 两帧之间也可保存，例如指令把箱子换成熔炉后立即退回标题。
     /// 先容器后工厂，与每帧分派的次序相同。
     fn settle_changes(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
         let world = self.streamer.world();

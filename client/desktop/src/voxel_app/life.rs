@@ -21,10 +21,6 @@ impl Play {
 
     /// 每帧：刚死就交给叠加界面记录，并推进音效。
     pub(super) fn on_life(&mut self, out: &FrameOutput, dt: f32) {
-        // 自动存档由本端统一触发，世界和玩家状态同一时刻写盘；联机模式跳过本地存档。
-        if out.autosave_due && self.net.is_none() {
-            self.save_auto();
-        }
         self.vui.close_if_left_behind(&self.game);
         self.overlay.sfx.update(&self.game, out, dt);
         if let Some(msg) = self.overlay.sfx.take_notice() {

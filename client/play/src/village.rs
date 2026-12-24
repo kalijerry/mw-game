@@ -11,10 +11,9 @@ use mw_items::{ItemRegistry, ItemStack};
 use mw_player::FrameInput;
 use mw_runtime::local::Interval;
 use mw_runtime::{ActorPose, ActorSpec, Residency};
-use mw_save::StateStore;
 use mw_village::{
-    walk_villager, OfferBook, VillageState, Walker, DOMAIN, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM,
-    VILLAGER_HEIGHT_MM, VILLAGER_SPEED_MM_S, VILLAGER_STEP_MS,
+    walk_villager, OfferBook, Walker, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM, VILLAGER_HEIGHT_MM,
+    VILLAGER_SPEED_MM_S, VILLAGER_STEP_MS,
 };
 pub use mw_village::{Member, Profession, Side, TradeError};
 use mw_world::environment::DEFAULT_DAY_MS;
@@ -54,16 +53,6 @@ pub struct OfferRow {
 fn book() -> &'static OfferBook {
     static BOOK: std::sync::OnceLock<OfferBook> = std::sync::OnceLock::new();
     BOOK.get_or_init(|| OfferBook::from_json(OFFERS_JSON).expect("内置货单合法，有测试"))
-}
-
-/// 写本维度的村庄，什么都没有就删掉这个域。
-pub(crate) fn save(state: &VillageState, store: &mut dyn StateStore) -> Result<(), String> {
-    if state.is_empty() {
-        store.remove_state(DOMAIN)
-    } else {
-        store.write_state(DOMAIN, &state.encode())
-    }
-    .map_err(|e| e.to_string())
 }
 
 fn era(items: &ItemRegistry, s: &Survival<'_>) -> u8 {

@@ -20,21 +20,17 @@ use crate::production::Frame;
 use crate::survival::Mode;
 use crate::VoxelGame;
 use mw_mod_blast::{
-    encode_v1, BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules, CHARGE_BLOCK,
-    CHARGE_LIT_BLOCK, MAX_STEPS, STEP_MS,
+    BlastRead, BlastState, Cell, ChunkCells, Exposure, Pos, Rules, CHARGE_BLOCK, CHARGE_LIT_BLOCK,
+    MAX_STEPS, STEP_MS,
 };
 use mw_mod_terrain::TerrainState;
 use mw_runtime::local::Interval;
-use mw_runtime::StateStore;
 use mw_world::{
     coord, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, Registry,
     World, AIR,
 };
 use std::collections::BTreeMap;
 mod blast_to;
-
-/// 单机存档里爆炸状态的域名，存储域名不许冒号。
-pub(crate) const BLAST_DOMAIN: &str = "base_blast";
 
 /// 一个维度实例的爆炸状态。
 #[derive(Default)]
@@ -91,12 +87,6 @@ impl Blast {
             state: BlastState::at(now_ms),
             ..Self::default()
         }
-    }
-
-    pub(crate) fn save(&self, store: &mut dyn StateStore) -> Result<(), String> {
-        store
-            .write_state(BLAST_DOMAIN, &encode_v1(&self.state))
-            .map_err(|e| e.to_string())
     }
 
     /// 点燃一批炸药，见 [`BlastState::ignite`]。

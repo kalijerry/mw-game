@@ -243,8 +243,6 @@ impl VoxelGame {
         self.settle_damage(pending_damage);
         self.drain_armor_wear(survival.as_deref_mut());
         self.advance_environment();
-        let (autosave_due, save_notices) = self.tick_saving(update.evicted, dt);
-        self.times.lap("save");
         notices.extend(windows.notes);
         let name = self.holding_name(survival.as_deref(), held);
         self.sync_look(survival.as_deref(), held);
@@ -284,8 +282,6 @@ impl VoxelGame {
             label: None,
             vitals: self.vitals_view(),
             died,
-            autosave_due,
-            save_notices,
             placed,
             space_mining,
             bench: windows.bench,

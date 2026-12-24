@@ -145,7 +145,7 @@ fn settings_round_trip_and_broken_file_falls_back_with_a_message() {
 }
 
 #[test]
-fn modes_keep_separate_inventories_and_round_trip_through_the_save() {
+fn modes_keep_separate_inventories_and_reset() {
     use crate::survival::Mode;
     use mw_items::ItemStack;
     let mut ui = game_ui();
@@ -158,18 +158,11 @@ fn modes_keep_separate_inventories_and_round_trip_through_the_save() {
         ui.player_mut().held().is_none(),
         "切换模式不往创造背包里塞东西"
     );
-    let text = ui.snapshot();
     assert_eq!(ui.toggle_mode(), Ok(Mode::Survival));
     assert_eq!(ui.player_mut().inv.count(coal), 5);
-    let mut other = game_ui();
-    other.restore(&text).unwrap();
-    assert_eq!(other.mode(), Mode::Creative);
-    other.toggle_mode().unwrap();
-    assert_eq!(other.player().inv.count(coal), 5);
-    assert!(other.restore("{\"mode\":\"x\"}").is_err());
-    other.reset();
-    assert_eq!(other.mode(), Mode::Survival);
-    assert_eq!(other.player().inv.count(coal), 0);
+    ui.reset();
+    assert_eq!(ui.mode(), Mode::Survival);
+    assert_eq!(ui.player().inv.count(coal), 0);
 }
 
 #[test]

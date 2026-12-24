@@ -56,7 +56,6 @@ mod tests {
         let dir = tmp("swap");
         let main = mw_play::main_dimension_slug();
         let mut o = Overlay::new(Some(dir.clone()));
-        o.waypoints_ready = true;
         o.waypoints.add("main-base", [1, 2, 3]).unwrap();
         o.waypoints.set_home([9, 9, 9]).unwrap();
 
