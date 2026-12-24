@@ -6,12 +6,12 @@
 #![cfg(feature = "factory")]
 mod kit;
 use kit::pack_models;
-use mw_play::VoxelGame;
+use mw_play::{PackConfig, VoxelGame};
 use mw_stream::StreamConfig;
 use mw_world::walk::{is_barrier, raise_barrier, walk_boxes};
 use mw_world::{
     selection_boxes, Aabb, Arms, BlockDef, BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos,
-    PartBox, PartsShape, Shape, Tilt, World,
+    ChunkSource, PartBox, PartsShape, Shape, Tilt, World,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -32,7 +32,24 @@ fn open() -> VoxelGame {
         threads: 2,
         ..StreamConfig::default()
     };
-    VoxelGame::open_with(&pack_models(), None, 7, cfg).unwrap()
+    // 只要方块表：按联机方式打开，内置玩法包全开。
+    let packs = PackConfig::from_flags(true, true, true, true, true);
+    VoxelGame::open_remote(
+        &pack_models(),
+        Arc::new(NoChunks),
+        Default::default(),
+        cfg,
+        packs,
+    )
+    .unwrap()
+}
+
+struct NoChunks;
+
+impl ChunkSource for NoChunks {
+    fn generate(&self, _: ChunkPos) -> Chunk {
+        Chunk::default()
+    }
 }
 
 fn fmt_boxes(boxes: &[Aabb]) -> String {

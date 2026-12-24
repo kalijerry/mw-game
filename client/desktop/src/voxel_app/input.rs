@@ -250,6 +250,7 @@ impl Play {
         }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown && !self.command.active();
+        self.vui.ui.ui.dead = self.overlay.death_cause.is_some();
         let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
         let ime = self.overlay.chat.is_open() || typing;
         if ime != self.ime {
