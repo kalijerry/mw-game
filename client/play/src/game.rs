@@ -3,7 +3,7 @@
 mod loading;
 
 pub use loading::LoadingReadiness;
-use mw_world::{BlockAccess, BlockId, BlockPos, Coord, Registry};
+use mw_world::{BlockAccess, BlockId, BlockPos, Registry};
 
 use crate::admin::Admin;
 use crate::blocks::Hotbar;
@@ -85,11 +85,6 @@ pub struct VoxelGame {
 }
 
 impl VoxelGame {
-    /// 停用指定接线模块；保留状态并使后续访问按降级路径处理。
-    pub fn disable_module(&mut self, id: &str) -> Result<(), String> {
-        self.dim.simulation.disable(id)
-    }
-
     /// 当前启用的运行时模块与已挂载玩法包标识列表（已排序，不含已停用模块）。
     pub fn enabled_modules(&self) -> Vec<String> {
         let mut modules = self.dim.simulation.enabled_modules();
@@ -119,33 +114,6 @@ impl VoxelGame {
             self.drop_lock(p);
         }
         Some(old)
-    }
-
-    /// 经地形域提交一组格子写入，推进涉及区块修订并清理被覆盖格的容器归属。
-    /// 远程局或写入被拒绝（未加载、被宿主编辑检查拦截）时整批拒绝，返回空。
-    pub(crate) fn commit_terrain_blocks(
-        &mut self,
-        sets: &[(BlockPos, BlockId)],
-    ) -> Vec<[Coord; 3]> {
-        let now_ms = self.dim.simulation.now_ms();
-        let (touched, changed) = {
-            let Some(state) = self.dim.simulation.edit(crate::actions::ACTIONS_ID) else {
-                return Vec::new();
-            };
-            let world = self.dim.streamer.world_mut();
-            let reg = &*self.registry;
-            crate::actions::commit_terrain_checked(
-                world,
-                reg,
-                &mut state.actions.terrain,
-                sets,
-                now_ms,
-            )
-        };
-        for pos in changed {
-            self.drop_lock(pos);
-        }
-        touched
     }
 
     /// 玩家动作经共享容器域清理。编辑工具和非玩家写入也不能遗留归属。

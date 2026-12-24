@@ -40,7 +40,6 @@ pub use marks::{CenterKind, CenterPoint, VehicleCenterMarks};
 pub use mw_fleet::Gauge;
 pub use online::DeckPose;
 pub(super) use outside::hide;
-pub(crate) use sight::DeckFeet;
 pub(super) use windows::Opened;
 pub(super) use works::Works;
 

@@ -38,22 +38,6 @@ pub(super) struct ArmorDrawHost {
 }
 
 impl ArmorDrawHost {
-    pub(super) fn set_lod(&mut self, lod: ArmorOverlayLod) {
-        self.lod = lod;
-    }
-
-    pub(super) fn lod(&self) -> ArmorOverlayLod {
-        self.lod
-    }
-
-    pub(super) fn overlay_list(&self) -> &ArmorOverlayList {
-        &self.combined
-    }
-
-    pub(super) fn take_fx_cues(&mut self) -> Vec<ArmorFxCue> {
-        self.fx_queue.drain(..).collect()
-    }
-
     #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn set_seam_map(&mut self, key: SpaceKey, seams: BTreeMap<SeamId, ([i32; 3], u8)>) {
         if seams.is_empty() {
@@ -234,29 +218,7 @@ impl SpaceHost {
     }
 }
 
-impl VoxelGame {
-    /// 返回当前帧合并并经 LOD 裁剪的载具装甲叠加层几何（WGPU 与 Metal 共用）。
-    #[must_use]
-    pub fn armor_overlay_list(&self) -> &ArmorOverlayList {
-        self.dim.spaces.armor_draw.overlay_list()
-    }
-
-    /// 配置载具装甲叠加层的 LOD 裁剪距离与阈值。
-    pub fn set_armor_overlay_lod(&mut self, lod: ArmorOverlayLod) {
-        self.dim.spaces.armor_draw.set_lod(lod);
-    }
-
-    /// 读取当前载具装甲叠加层 LOD 配置。
-    #[must_use]
-    pub fn armor_overlay_lod(&self) -> ArmorOverlayLod {
-        self.dim.spaces.armor_draw.lod()
-    }
-
-    /// 取走本帧待交给 `client/blastfx` 或粒子系统的装甲火花/烟尘/断缝爆裂反馈。
-    pub fn take_armor_fx(&mut self) -> Vec<ArmorFxCue> {
-        self.dim.spaces.armor_draw.take_fx_cues()
-    }
-}
+impl VoxelGame {}
 
 #[cfg(test)]
 mod tests;

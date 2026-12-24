@@ -3,15 +3,11 @@
 //! 生存里挖方块、拆机器都不再直接进背包，而是落成掉落物，玩家走近自动捡起；
 //! 背包放不下的留在地上（在附着空间内则留在原空间内）。创造里拆方块没有掉落。
 
-use crate::dropped::{max_stack_or, Dropped};
-pub(crate) use crate::loose_accept::can_accept_drop;
-pub(crate) use crate::loose_ground::block_material_in;
-use crate::loose_ground::Ground;
-use crate::survival::{Bindings, Mode, Survival};
+use crate::dropped::Dropped;
+use crate::survival::{Bindings, Mode};
 use glam::{DVec3, Vec3};
 use mw_items::{ItemRegistry, ItemStack};
-use mw_mod_drops::{DropEnv, DropLocation, DropsSystem};
-use mw_save::{save_all, Persist, StateStore};
+use mw_mod_drops::{DropLocation, DropsSystem};
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::sync::Arc;
 
@@ -134,70 +130,5 @@ impl Loose {
     ) {
         self.drops
             .spawn_in(loc, start, vel, stack.item.0, stack.count, 1.6);
-    }
-
-    /// 每帧：推进普通世界掉落物理，近处的普通世界掉落被吸向玩家。
-    ///
-    /// 附着空间内的掉落物不会在此被普通世界地形或重力误推。
-    /// 真正的拾取不在这里：够近的掉落由动作钩子按编号发 `Pickup` 请求，经 `mw-actions` 入包。
-    pub(crate) fn step(
-        &mut self,
-        ground: Ground<'_>,
-        dt: f32,
-        eye: DVec3,
-        gravity: [f64; 3],
-        sim: Option<&mw_world::sim_range::SimRange>,
-        survival: Option<&mut Survival<'_>>,
-    ) {
-        let items = survival.as_deref().map(|s| s.items);
-        let limit = |item: u32| items.map_or(64, |r| max_stack_or(r, item));
-        let env = DropEnv {
-            frame: mw_physics::FrameSample::stationary(0, gravity),
-            ..DropEnv::base_overworld()
-        };
-        let overworld = DropLocation::overworld();
-        if let Some(range) = sim {
-            self.drops
-                .step_in_chunks(&overworld, dt, &env, &ground, &limit, &|c| {
-                    range.contains_arr(c)
-                });
-        } else {
-            self.drops.step_in(&overworld, dt, &env, &ground, &limit);
-        }
-        if let Some(s) = survival {
-            let body = crate::actions::body(eye).to_array();
-            let drop_items = self.drops.items().cloned();
-            self.drops
-                .attract_in_radius(&overworld, body, dt, self.magnet_radius, &|it, d, n| {
-                    can_accept_drop(s, drop_items.as_deref(), it, d, n)
-                });
-        }
-    }
-}
-
-struct Domain<'a>(&'a mut DropsSystem);
-
-impl Persist for Domain<'_> {
-    fn domain(&self) -> &'static str {
-        "drops"
-    }
-
-    fn save_state(&self) -> Vec<u8> {
-        self.0.legacy_bytes()
-    }
-
-    fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
-        self.0.load_legacy(bytes)
-    }
-}
-
-impl Loose {
-    /// 写进存储，返回没写成的域和原因。
-    pub(crate) fn save_state(&mut self, store: &mut dyn StateStore) -> Vec<String> {
-        let d = Domain(&mut self.drops);
-        save_all(store, &[&d])
-            .into_iter()
-            .map(|(d, e)| format!("{d}：{e}"))
-            .collect()
     }
 }

@@ -20,11 +20,6 @@ impl VoxelGame {
         self.dim.works.held_ms = 0;
     }
 
-    /// 现在为工地留住的区块数。
-    pub fn held_site_chunks(&self) -> usize {
-        self.dim.works.held.len()
-    }
-
     /// 每帧调用：隔一会儿按没做完的工程重新挑要留住的区块。
     pub(crate) fn hold_sites(&mut self, ms: u32) {
         if let Some(left) = self.dim.works.held_ms.checked_sub(ms) {

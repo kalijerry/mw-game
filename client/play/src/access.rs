@@ -7,11 +7,6 @@ use mw_player::Player;
 use mw_stream::StreamStats;
 
 impl VoxelGame {
-    /// 当前维度已加载区块的方块与光照常驻字节，供监控与基准使用。遍历全部区块，不要每帧调用。
-    pub fn chunk_memory(&self) -> mw_world::WorldMemory {
-        self.dim.streamer.world().memory()
-    }
-
     /// 区块流统计信息。
     pub fn stats(&self) -> StreamStats {
         self.dim.streamer.stats()
@@ -65,14 +60,6 @@ impl VoxelGame {
             .map_or_else(Default::default, |f| f.camera_scene(volume))
     }
 
-    #[cfg(feature = "factory")]
-    fn camera_factory(&self) -> Option<&mw_factory_host::FactoryState> {
-        if !self.dims.active().is_main() {
-            return None;
-        }
-        self.dim.simulation.state().factory.as_ref()
-    }
-
     /// 世界里的库网。库网包未启用或已停用时返回 `None`。
     #[cfg(feature = "vault")]
     pub fn vault(&mut self) -> Option<&mut crate::vault::VaultNet> {
@@ -86,5 +73,15 @@ impl VoxelGame {
     /// 只读访问玩家状态。
     pub fn player(&self) -> &Player {
         &self.player
+    }
+}
+
+impl VoxelGame {
+    #[cfg(feature = "factory")]
+    fn camera_factory(&self) -> Option<&mw_factory_host::FactoryState> {
+        if !self.dims.active().is_main() {
+            return None;
+        }
+        self.dim.simulation.state().factory.as_ref()
     }
 }

@@ -81,15 +81,6 @@ impl VoxelGame {
         job.report
     }
 
-    /// 同 [`VoxelGame::blueprint_paste`]，但分到之后的各帧里放。上一份没放完返回 `false`。
-    pub fn blueprint_paste_start(&mut self, bp: &Blueprint, origin: BlockPos) -> bool {
-        if self.build.pasting.is_some() {
-            return false;
-        }
-        self.build.pasting = Some(PasteJob::new(bp, origin, &*self.registry));
-        true
-    }
-
     /// 还有没放完的粘贴。
     pub fn pasting(&self) -> bool {
         self.build.pasting.is_some()

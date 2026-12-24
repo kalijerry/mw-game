@@ -10,21 +10,6 @@ use mw_world::BlockPos;
 use mw_worldgen::dimension::DimensionId;
 
 impl VoxelGame {
-    /// 设重生点（脚底位置），属于当前活动维度。`None` 恢复为主维度的出生点；
-    /// 位置或维度变化时清除床铺绑定。
-    pub fn set_respawn(&mut self, at: Option<DVec3>) {
-        let dim = if at.is_some() {
-            self.dims.active().clone()
-        } else {
-            DimensionId::main()
-        };
-        if self.life.respawn != at || self.life.respawn_dim != dim {
-            self.life.respawn_bed = None;
-        }
-        self.life.respawn = at;
-        self.life.respawn_dim = dim;
-    }
-
     /// 将重生点绑定到当前维度的床铺上方，并记录床位坐标供重生时校验。
     pub fn bind_bed_respawn(&mut self, bed_pos: BlockPos) {
         self.life.respawn = Some(crate::life::bed_feet(bed_pos));
@@ -34,10 +19,6 @@ impl VoxelGame {
 
     pub fn respawn_bed(&self) -> Option<BlockPos> {
         self.life.respawn_bed
-    }
-
-    pub fn respawn_override(&self) -> Option<DVec3> {
-        self.life.respawn
     }
 
     /// 个人重生点所在的维度；没有个人重生点时也是主维度（世界出生点）。

@@ -13,7 +13,6 @@
 //! 本接线不能表达的情形仍走原来的直接写路径，见 `docs/design/foundation/actions-contract.md`
 //! 第 5 节 D1 的补注：状态族变体放置、工具不足的挖掘、玩法包接管的方块。熔炉与箱子一样借进容器域，见 `bridge`。
 
-mod aboard;
 mod bridge;
 pub(crate) mod enchant;
 pub(crate) mod enchant_break;
@@ -22,14 +21,9 @@ pub(crate) mod enchant_runtime;
 pub(crate) mod enchant_xp;
 #[cfg(feature = "factory")]
 mod held;
-mod pickup;
 #[cfg(feature = "factory")]
 mod place_rules;
 mod run;
-mod snapshot;
-#[cfg(feature = "factory")]
-pub(crate) mod vacuum;
-mod writer;
 
 #[cfg(feature = "factory")]
 pub(crate) use bridge::open_players;
@@ -38,39 +32,11 @@ pub use mw_actions::{
     FROM_CURSOR, FROM_HELD,
 };
 pub use mw_runtime::action::Reject;
-pub(crate) use pickup::body;
-pub(crate) use run::run_hook;
-#[cfg(test)]
-pub(crate) use snapshot::Aim;
-pub(crate) use snapshot::SpecTable;
-#[cfg(any(feature = "factory", test))]
-pub(crate) use snapshot::TerrainSnap;
-pub(crate) use writer::{commit_terrain_checked, WorldWriter};
-
-use mw_mod_terrain::TerrainState;
-
-use std::sync::Arc;
 
 /// 动作钩子在本地调度里的标识。
 pub const ACTIONS_ID: &str = "base:actions";
 /// 单机玩家在各域里的编号。
 pub const LOCAL_PLAYER: u64 = 1;
-
-/// 请求的来源与回到界面时要用的上下文。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Tag {
-    /// 界面或外部调用方放进队列的请求。
-    External,
-    /// 靠近的掉落自动拾取。
-    Auto,
-}
-
-/// 一条待办请求。
-#[derive(Clone, Debug)]
-pub(crate) struct Req {
-    pub action: Action,
-    pub tag: Tag,
-}
 
 /// 一条请求的结果，按到达序排列。
 #[derive(Clone, Debug)]
@@ -88,15 +54,9 @@ pub struct ActionResult {
 /// 动作宿主的跨帧状态：操作序号、外部队列、结果、地形域计数与历练账本。
 #[derive(Default)]
 pub(crate) struct ActionHost {
+    #[cfg(feature = "factory")]
     pub next_op: u64,
-    pub pending: Vec<Req>,
     pub results: Vec<ActionResult>,
-    pub terrain: TerrainState,
-    pub specs: Option<Arc<SpecTable>>,
     pub progress: mw_items::PlayerProgress,
-    pub xp: mw_actions::enchant::XpTracker,
     pub ench: enchant_runtime::EnchantRuntime,
 }
-
-#[cfg(test)]
-mod tests;

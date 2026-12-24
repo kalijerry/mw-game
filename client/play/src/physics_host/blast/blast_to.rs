@@ -2,70 +2,6 @@
 
 use super::*;
 
-impl Frame<'_> {
-    /// 把爆炸推进到 `to`，写进世界并留下掉落。返回有没有炸到东西。
-    pub(super) fn blast_to(&mut self, to: u64) -> bool {
-        let Physics {
-            state: physics,
-            own,
-            blast,
-            ..
-        } = &mut *self.physics;
-        blast.prepare(self.registry);
-        let mut any = false;
-        let ground = Ground {
-            world: self.streamer.world(),
-            rules: &blast.rules,
-        };
-        let steps = blast.state.advance(&ground, to);
-        self.times.lap("blast.wave");
-        let survival = self.survival.as_ref();
-        let drops = survival.is_some_and(|s| s.mode == Mode::Survival);
-        for blown in steps {
-            any = true;
-            blast.booms.record(&blown.fired);
-            let world = self.streamer.world_mut();
-            let (air, spoils) = blast.rules.wreck(
-                &blown,
-                |p| world.block(BlockPos::new(p[0], p[1], p[2])),
-                |b| self.bindings.drop_of(b).filter(|_| drops).map(|i| i.0),
-            );
-            let mut edits: BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>> = BTreeMap::new();
-            for &p in &air {
-                let at = BlockPos::new(p[0], p[1], p[2]);
-                edits.entry(at.chunk()).or_default().push((at.local(), AIR));
-            }
-            arm(world, self.registry, &blown.armed, &mut edits);
-            for (chunk, cells) in edits {
-                world.edit_chunk(chunk, &cells, self.registry);
-            }
-            own.extend(air.iter().map(|&p| (p, AIR)));
-            let cells = Cells {
-                world,
-                reg: self.registry,
-            };
-            physics.notify_changed_many(&cells, &air);
-            physics.flood_after_blast(&cells, &air, coord(mw_worldgen::terrain::SEA_LEVEL as i32));
-            if let Some(s) = survival.filter(|_| drops) {
-                let max = |item| crate::dropped::max_stack_or(s.items, item);
-                for (p, item, count) in spoils.piles(max) {
-                    self.drops.push(Dropped {
-                        pos: BlockPos::new(p[0], p[1], p[2]),
-                        items: vec![(item, count)],
-                        data_items: Vec::new(),
-                        fluids: Vec::new(),
-                    });
-                }
-            }
-        }
-        // 坑一次换上，看不出区块边界。
-        if any {
-            self.streamer.swap_together();
-        }
-        any
-    }
-}
-
 impl VoxelGame {
     /// 点燃这些位置上的炸药，`fuse_ms` 游戏毫秒后起爆，返回新点着的个数。
     /// 不是炸药或已经点着的位置忽略。信号电路与管理工具走这里，一次可以传上万个。
@@ -107,10 +43,5 @@ impl VoxelGame {
         }
         let soonest = self.dim.physics.blast.state.soonest();
         soonest.take(most).map(|(p, t)| (p.into(), t)).collect()
-    }
-
-    /// 还有没有点着的炸药或没传完的冲击波。
-    pub fn blast_active(&self) -> bool {
-        !self.dim.physics.blast.state.is_idle()
     }
 }

@@ -59,7 +59,7 @@ impl VoxelGame {
             let creative = survival.is_some_and(|s| s.mode == Mode::Creative);
             if input.attack_held && creative && self.attack_cooldown_ms == 0 {
                 self.push_village(DISMISS, hit.id, [0; 3], "");
-                self.attack_cooldown_ms = crate::pack_dispatch::MELEE_COOLDOWN_MS;
+                self.attack_cooldown_ms = crate::remote::attack::MELEE_COOLDOWN_MS;
             }
             return false;
         }

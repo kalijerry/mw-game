@@ -130,7 +130,6 @@ impl VoxelGame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::host::Host;
     use glam::Vec3;
     use mw_world::AIR;
     use mw_world::{BlockRegistry, Chunk, ChunkPos, ChunkSource};
@@ -161,18 +160,14 @@ mod tests {
         let chest = game.registry().lookup("base:chest").unwrap();
         let furnace = game.registry().lookup("base:furnace").unwrap();
         game.set_block(p, chest).unwrap();
-        let Host::Remote(state) = &mut game.dim.simulation else {
-            panic!("远程局");
-        };
+        let state = game.dim.simulation.state_mut();
         state
             .base
             .chests
             .chest_at(game.dim.streamer.world(), p)
             .unwrap();
         game.set_block(p, furnace).unwrap();
-        let Host::Remote(state) = &mut game.dim.simulation else {
-            panic!("远程局");
-        };
+        let state = game.dim.simulation.state_mut();
         let items = state.base.items.clone();
         let tool = ItemStack::new(items.id("wooden_pick").unwrap(), 1);
         let tagged = items.with_entry(tool, "stamp", Some(vec![1]));

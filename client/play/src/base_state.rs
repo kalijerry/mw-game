@@ -4,7 +4,7 @@ use crate::chests::Chests;
 use crate::furnaces::Furnaces;
 use crate::loose::Loose;
 use mw_items::{ItemRegistry, RecipeRegistry};
-use mw_world::{BlockRegistry, Coord};
+use mw_world::BlockRegistry;
 use std::sync::Arc;
 
 /// 底座箱子模块在本地调度中的标识。
@@ -34,12 +34,8 @@ pub(crate) struct BaseState {
     /// 容器归属与锁。玩家动作每次都要读，单独放，不跟着箱子表走。
     pub locks: mw_mod_containers::Locks,
     pub furnaces: Furnaces,
-    /// 被信号停住的漏斗，由电路每次推进后写入。
-    pub hopper_stops: crate::hopper::Stops,
     /// 此刻对上的对接口（发货口，收货口），由载具每帧写入。
-    pub docks: Vec<([Coord; 3], [Coord; 3])>,
     /// 等着合成器处理的上升沿。
-    pub crafter_pulses: crate::hopper::Pulses,
     pub loose: Loose,
 }
 
@@ -69,9 +65,6 @@ impl BaseState {
             chests,
             locks: Default::default(),
             furnaces,
-            hopper_stops: Default::default(),
-            docks: Default::default(),
-            crafter_pulses: Default::default(),
         }
     }
 

@@ -94,17 +94,27 @@ fn attack_ignores_out_of_reach_and_non_mob_actors() {
 
 const MOB: &str = "base:mob_wanderer";
 
-/// 联机没有本地模拟时钟（`now_ms() == 0`），闪红也要按表现时钟自己退掉。
+/// 联机没有本地模拟时钟（`now_ms() == 0`），服务端命中的闪红也要按表现时钟自己退掉。
 #[test]
 fn the_red_flash_wears_off_online() {
-    let mut game = crate::remote::tests::remote();
+    let mut game = remote();
     assert_eq!(game.dim.simulation.now_ms(), 0);
-    game.flash_actor(7);
-    assert!(game.actor_is_flashing(7));
+    ready(&mut game);
+    let near = ahead(&game, 2.0);
+    game.apply_remote_wildlife(
+        1,
+        1,
+        Environment::new(24_000).unwrap(),
+        [actor(7, MOB, near)],
+    );
+    let mut hit = actor(7, MOB, near);
+    hit.hurt_seq = 1;
+    game.apply_remote_wildlife(2, 2, Environment::new(24_000).unwrap(), [hit]);
+    assert!(game.actor_hurt(7) > 0.0);
     assert!(game.actor_hurt(7) > 0.9);
     std::thread::sleep(std::time::Duration::from_millis(350));
     assert_eq!(game.dim.simulation.now_ms(), 0);
-    assert!(!game.actor_is_flashing(7), "过了闪红时间还是红的");
+    assert_eq!(game.actor_hurt(7), 0.0, "过了闪红时间还是红的");
     assert_eq!(game.actor_hurt(7), 0.0);
 }
 

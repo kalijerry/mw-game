@@ -22,20 +22,6 @@ pub struct PhysicsProgress {
 }
 
 impl VoxelGame {
-    /// 活动维度的物理进度。
-    pub fn physics_progress(&self) -> PhysicsProgress {
-        let s = self.dim.physics.state();
-        PhysicsProgress {
-            now_ms: s.now_ms(),
-            fluid_steps: s.fluid_steps(),
-            fall_steps: s.fall_steps(),
-            owed_fluid_ms: s.owed_fluid_ms(),
-            owed_fall_ms: s.owed_fall_ms(),
-            pending_fluid: s.pending_fluid(),
-            pending_fall: s.pending_gravity() + s.pending_support(),
-        }
-    }
-
     /// 活动维度待复查或待枯萎的树叶格数。
     pub fn pending_leaves(&self) -> usize {
         self.dim.physics.state().pending_leaves()

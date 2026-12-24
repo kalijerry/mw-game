@@ -101,7 +101,9 @@ impl VoxelGame {
         let spec = format!("{}{key}", mw_actions::factory::SPECIMEN_REQUEST);
         self.factory_held(s, p, Kind::Configure, &spec, 1)
     }
+}
 
+impl VoxelGame {
     fn factory_held(
         &mut self,
         s: &mut Survival<'_>,

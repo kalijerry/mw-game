@@ -13,23 +13,9 @@ use mw_player::CellVec;
 pub(crate) mod settle;
 mod torch;
 
-use super::{Cells, Physics};
-use crate::dropped::Dropped;
-use crate::pack_ctx::PackEvent;
-use crate::production::Frame;
-use crate::survival::Mode;
 use crate::VoxelGame;
-use mw_mod_blast::{
-    BlastRead, BlastState, Cell, ChunkCells, Pos, Rules, CHARGE_BLOCK, CHARGE_LIT_BLOCK, MAX_STEPS,
-    STEP_MS,
-};
-use mw_mod_terrain::TerrainState;
-use mw_runtime::local::Interval;
-use mw_world::{
-    coord, BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, Coord, LocalPos, Registry,
-    World, AIR,
-};
-use std::collections::BTreeMap;
+use mw_mod_blast::{BlastRead, BlastState, Cell, ChunkCells, Pos, Rules};
+use mw_world::{BlockAccess, BlockPos, BlockRegistry, ChunkPos, Coord, Registry, World};
 mod blast_to;
 
 /// 一个维度实例的爆炸状态。
@@ -39,8 +25,6 @@ pub(crate) struct Blast {
     /// 按方块编号查的阻力与去向，首次用到时建。
     rules: Rules,
     pub(crate) booms: crate::booms::Booms,
-    /// 这一帧挨炸的生物，下一帧随玩法包推进一起广播，由管着它们生命的包结算。
-    pub(crate) struck: Vec<PackEvent>,
     /// 联机或新版单机里服务端下发的附近引信列表（按先到期排序）。
     remote_fuses: Vec<(Pos, u64)>,
 }
@@ -101,55 +85,5 @@ impl Blast {
         if self.rules.len() != reg.len() {
             self.rules = rules(reg);
         }
-    }
-}
-
-/// 马上要炸的炸药换成点着的样子。
-fn arm(
-    world: &World,
-    reg: &Registry,
-    armed: &[Pos],
-    edits: &mut BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>>,
-) {
-    let ids = (reg.lookup(CHARGE_BLOCK), reg.lookup(CHARGE_LIT_BLOCK));
-    let (Some(plain), Some(lit)) = ids else {
-        return;
-    };
-    for &p in armed {
-        let at = BlockPos::new(p[0], p[1], p[2]);
-        if world.block(at) == Some(plain) {
-            edits.entry(at.chunk()).or_default().push((at.local(), lit));
-        }
-    }
-}
-
-impl Frame<'_> {
-    /// 把物理和爆炸一起推进到 `time.to`，返回碎掉的方块变成的物品和有没有炸到东西。
-    ///
-    /// 有东西在炸时在每个爆炸步的边界上停一下：物理先走到边界，再走一步爆炸，
-    /// 炸开的格子当场交给物理。一帧横跨几步与分几帧走完，两边看到的先后相同。
-    pub(crate) fn nature(
-        &mut self,
-        terrain: &mut TerrainState,
-        items: &mw_items::ItemRegistry,
-        time: Interval,
-    ) -> (Vec<Dropped>, bool) {
-        self.physics.blast.state.skip_to(time.from);
-        let (mut drops, mut any) = (Vec::new(), false);
-        let mut edge = time.from;
-        while !self.physics.blast.state.is_idle() {
-            edge = (edge / STEP_MS + 1) * STEP_MS;
-            // 一帧太长（卡顿补算）时最后一段并作一次，欠下的步数由爆炸域自己分摊。
-            let last = edge >= time.from + u64::from(MAX_STEPS) * STEP_MS;
-            let stop = if last { time.to } else { edge.min(time.to) };
-            drops.extend(self.physics_to(terrain, items, stop));
-            any |= self.blast_to(stop);
-            if stop == time.to {
-                return (drops, any);
-            }
-        }
-        drops.extend(self.physics_to(terrain, items, time.to));
-        self.blast_to(time.to);
-        (drops, any)
     }
 }

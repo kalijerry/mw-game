@@ -1,14 +1,13 @@
 //! 游戏会话对外的事件筛选与管线标签入口。
 
-use crate::game::VoxelGame;
-
 #[cfg(feature = "factory")]
 use crate::conduits::{Conduits, LabelerAction};
 #[cfg(feature = "factory")]
-use mw_logistics::tag_look::{LookError, TagLook};
+use crate::game::VoxelGame;
 #[cfg(feature = "factory")]
-use mw_world::BlockPos;
+use mw_logistics::tag_look::{LookError, TagLook};
 
+#[cfg(feature = "factory")]
 impl VoxelGame {
     /// 管线标签、标签外观与手持打标器。工厂未启用时返回 `None`。
     #[cfg(feature = "factory")]
@@ -35,43 +34,5 @@ impl VoxelGame {
                 .conduits
                 .apply_choice(self.dim.streamer.world(), tag, look, action),
         )
-    }
-
-    /// 右键吸取光标下管线的标签。
-    #[cfg(feature = "factory")]
-    pub fn pick_tag(&self, p: BlockPos) -> Option<u16> {
-        self.dim
-            .simulation
-            .state()
-            .factory
-            .as_ref()?
-            .conduits
-            .pick(self.dim.streamer.world(), p)
-    }
-
-    /// 让这一格管线朝相邻的 `toward` 流；之后整条线按箭头方向搬运。
-    #[cfg(feature = "factory")]
-    pub fn set_arrow(&mut self, cell: BlockPos, toward: BlockPos) -> bool {
-        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
-            return false;
-        };
-        let Some(factory) = state.factory.as_mut() else {
-            return false;
-        };
-        factory
-            .conduits
-            .set_arrow(self.dim.streamer.world(), cell, toward)
-    }
-
-    /// 取下这一格的箭头。
-    #[cfg(feature = "factory")]
-    pub fn clear_arrow(&mut self, cell: BlockPos) -> bool {
-        let Some(state) = self.dim.simulation.edit(mw_mod_logistics::LOGISTICS_ID) else {
-            return false;
-        };
-        let Some(factory) = state.factory.as_mut() else {
-            return false;
-        };
-        factory.conduits.clear_arrow(cell)
     }
 }

@@ -5,7 +5,6 @@ mod access;
 mod actions;
 mod actor_fall;
 mod actor_glide;
-mod actor_host;
 mod actor_look;
 mod actors;
 mod actors_api;
@@ -39,7 +38,6 @@ mod chests_kinds;
 mod chests_stack;
 mod chip;
 mod chunk_cells;
-mod circuit;
 mod combat_hud;
 mod combat_motion;
 #[cfg(feature = "factory")]
@@ -123,6 +121,7 @@ mod look_extra;
 mod look_factory;
 mod look_harvest;
 mod look_info;
+mod look_pack;
 mod look_pin;
 pub use look_pin::AimTarget;
 #[cfg(feature = "factory")]
@@ -135,18 +134,13 @@ mod loose_ground;
 #[cfg(feature = "factory")]
 pub mod megabuild;
 mod models;
-#[allow(dead_code)]
 mod openable;
 mod ore_audio_cue;
 mod output;
 mod pack;
-mod pack_ctx;
-#[allow(dead_code)]
-mod pack_dispatch;
 mod pack_exports;
 mod pack_factory;
 mod pack_manifest;
-#[allow(dead_code)]
 pub mod packs;
 mod physics_api;
 mod physics_forces;
@@ -164,11 +158,8 @@ mod pockets;
 mod precipitation;
 #[cfg(feature = "factory")]
 mod press_line_use;
-#[allow(dead_code)]
 mod production;
-#[allow(dead_code)]
 mod production_api;
-mod production_hooks;
 mod quick_machine;
 mod registry_setup;
 mod remote;

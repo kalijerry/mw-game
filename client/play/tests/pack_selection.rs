@@ -31,6 +31,6 @@ fn default_items_keep_the_pack_order() {
             .position(|id| defaults.get(id).key == key)
             .unwrap()
     };
-    assert!(index(mw_play::WOODEN_HOE) < index(mw_play::FODDER_ITEM));
-    assert!(index(mw_play::FODDER_ITEM) < index(mw_play::WOODEN_SWORD));
+    assert!(index("wooden_hoe") < index(mw_play::FODDER_ITEM));
+    assert!(index(mw_play::FODDER_ITEM) < index("wooden_sword"));
 }

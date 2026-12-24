@@ -1,4 +1,4 @@
-//! 可选内置玩法包模块：均通过特性开关装配，默认关闭时不参与编译。
+//! 可选内置玩法包模块的注册与准星读模型：均通过特性开关装配，默认关闭时不参与编译。
 
 #[cfg(any(feature = "farm", feature = "husbandry", feature = "combat"))]
 mod registered;
@@ -8,17 +8,9 @@ pub mod farm;
 #[cfg(feature = "farm")]
 mod farm_data;
 #[cfg(feature = "farm")]
-mod farm_hive;
-#[cfg(feature = "farm")]
 pub(crate) mod farm_ops;
 #[cfg(feature = "farm")]
 mod farm_plants;
-#[cfg(feature = "farm")]
-mod farm_probe;
-#[cfg(feature = "farm")]
-mod farm_save;
-#[cfg(feature = "farm")]
-mod farm_site;
 #[cfg(feature = "farm")]
 mod farm_wild;
 
@@ -27,57 +19,34 @@ pub mod husbandry;
 #[cfg(feature = "husbandry")]
 pub(crate) mod husbandry_data;
 #[cfg(feature = "husbandry")]
-mod husbandry_graze;
-#[cfg(feature = "husbandry")]
-mod husbandry_hive;
-#[cfg(feature = "husbandry")]
 mod husbandry_host;
-#[cfg(feature = "husbandry")]
-mod husbandry_tend;
 
 #[cfg(feature = "combat")]
 pub mod combat;
 #[cfg(feature = "combat")]
-mod combat_arrows;
-#[cfg(feature = "combat")]
 mod combat_data;
 #[cfg(feature = "combat")]
-mod combat_despawn;
-#[cfg(feature = "combat")]
-mod combat_ground;
-#[cfg(feature = "combat")]
-mod combat_hit;
-#[cfg(feature = "combat")]
 mod combat_look;
-#[cfg(feature = "combat")]
-mod combat_ops;
-#[cfg(feature = "combat")]
-mod combat_sites;
 #[cfg(feature = "combat")]
 pub mod economy;
 
 #[cfg(feature = "farm")]
 pub use farm::{farm_pack, FarmPack};
 #[cfg(feature = "farm")]
-pub use farm_data::{
-    CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN, PRODUCE_WHEAT, SEED_WHEAT,
-    WOODEN_HOE,
-};
+pub use farm_data::{FARMLAND_BLOCK, FARM_PACK_ID};
 
 #[cfg(feature = "husbandry")]
 pub use husbandry::{husbandry_pack, HusbandryPack};
 #[cfg(feature = "husbandry")]
 pub use husbandry_data::{
-    ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND, EGG_ITEM, FLEECE_ITEM, FODDER_ITEM,
-    HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM, PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND, FODDER_ITEM, HUSBANDRY_PACK_ID,
+    PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 
 #[cfg(feature = "combat")]
 pub use combat::{combat_pack, CombatPack};
 #[cfg(feature = "combat")]
-pub use combat_data::{
-    BONE_ITEM, COMBAT_PACK_ID, COMBAT_STATE_DOMAIN, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
-};
+pub use combat_data::{COMBAT_PACK_ID, MOB_WANDERER_KIND};
 #[cfg(feature = "combat")]
 pub use economy::{economy_pack, EconomyPack, ECONOMY_PACK_ID};
 

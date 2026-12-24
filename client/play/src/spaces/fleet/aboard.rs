@@ -80,12 +80,6 @@ impl crate::spaces::SpaceHost {
 }
 
 impl VoxelGame {
-    /// 读取指定载具的实际物理步参考系样本（严禁使用渲染插值量 `shown`）。
-    #[must_use]
-    pub fn vehicle_frame_sample(&self, key: SpaceKey) -> Option<FrameSample> {
-        self.dim.spaces.yard.as_ref()?.cabin_sample(key)
-    }
-
     /// 站到载具的一格上，离格底 `up`。使用真实物理姿态并通过单次 `surface_velocity` 换算外层速度。
     pub(super) fn stand_aboard(&mut self, key: SpaceKey, pose: Pose, cell: BlockPos, up: f32) {
         let pose = self

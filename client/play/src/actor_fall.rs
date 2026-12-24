@@ -48,6 +48,7 @@ impl VoxelGame {
 }
 
 #[cfg(test)]
+#[cfg(feature = "factory")]
 mod tests {
     use super::*;
     use crate::actor_glide::STEP_MS;

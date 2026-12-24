@@ -5,7 +5,6 @@ use super::dash::finite_or_zero;
 use crate::game::VoxelGame;
 use mw_fleet::{ForceCenter, PhysicalCenters, VehicleTelemetry};
 use mw_motion::Pose;
-use mw_space_store::SpaceKey;
 
 /// 小于该权重或长度的中心/力向量视为无效并省略显示。
 const EPS: f32 = 1e-4;
@@ -170,21 +169,6 @@ impl VoxelGame {
             ));
         }
         out
-    }
-
-    /// 供单元测试或调试按指定编号读取单辆载具的世界坐标物理中心快照。
-    #[must_use]
-    pub fn vehicle_center_marks_for(&self, key: SpaceKey) -> Option<VehicleCenterMarks> {
-        let yard = self.dim.spaces.yard.as_ref()?;
-        let pose = yard.fleet.shown(key)?;
-        let status = yard.fleet.status(key)?;
-        Some(transform_centers(
-            &pose,
-            key.0,
-            yard.driving == Some(key),
-            &status.centers,
-            &status.telemetry,
-        ))
     }
 }
 

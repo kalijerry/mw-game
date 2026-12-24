@@ -52,6 +52,41 @@ impl VoxelGame {
         }
     }
 
+    /// 改过一格后告诉工厂；载具还要重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
+    pub(super) fn reweigh(
+        &mut self,
+        key: SpaceKey,
+        at: BlockPos,
+        old: BlockId,
+        survival: Option<&mut Survival<'_>>,
+    ) -> bool {
+        let pre_poses = self.space_drop_poses();
+        let host = &mut self.dim.spaces;
+        let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
+            host.note_cell(key, at);
+            return true;
+        };
+        host.works.touch(key);
+        match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
+            Some(out) => {
+                let gone = out.gone.clone();
+                self.settle_outcome(out, survival);
+                if !gone.is_empty() {
+                    self.evacuate_gone_drops(&gone, &pre_poses);
+                }
+                true
+            }
+            None => {
+                if let Some(space) = host.spaces.get_mut(key) {
+                    space.set(at, old);
+                }
+                false
+            }
+        }
+    }
+}
+
+impl VoxelGame {
     fn dig_space(
         &mut self,
         key: SpaceKey,
@@ -89,7 +124,6 @@ impl VoxelGame {
         if let Some(world_at) = world_at {
             self.dim.spaces.note_break(old, world_at);
         }
-        self.dim.spaces.note_armor_edit(key, at);
         let inside = self.unpack(key, at);
         // 装不下的留在原处；最后一格挖掉、空间没了，就落在人脚下。
         let mid = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
@@ -149,7 +183,9 @@ impl VoxelGame {
         }
         self.direct_finish(at, Some(old), tool, survival, notices, false);
     }
+}
 
+impl VoxelGame {
     fn fill_space(
         &mut self,
         key: SpaceKey,
@@ -205,43 +241,9 @@ impl VoxelGame {
             return;
         }
         self.dim.spaces.note_place(key, at, block);
-        self.dim.spaces.note_armor_edit(key, at);
         self.dim.spaces.notify_fall_cell(key, at);
         if let Some(s) = survival {
             s.consume_from(hand);
-        }
-    }
-
-    /// 改过一格后告诉工厂；载具还要重算重量，挖断的部分分出去。改不了时把那一格换回 `old`，返回假。
-    pub(super) fn reweigh(
-        &mut self,
-        key: SpaceKey,
-        at: BlockPos,
-        old: BlockId,
-        survival: Option<&mut Survival<'_>>,
-    ) -> bool {
-        let pre_poses = self.space_drop_poses();
-        let host = &mut self.dim.spaces;
-        let Some(yard) = host.yard.as_mut().filter(|y| y.fleet.pose(key).is_some()) else {
-            host.note_cell(key, at);
-            return true;
-        };
-        host.works.touch(key);
-        match yard.fleet.edited(&mut host.spaces, &yard.catalog, key, at) {
-            Some(out) => {
-                let gone = out.gone.clone();
-                self.settle_outcome(out, survival);
-                if !gone.is_empty() {
-                    self.evacuate_gone_drops(&gone, &pre_poses);
-                }
-                true
-            }
-            None => {
-                if let Some(space) = host.spaces.get_mut(key) {
-                    space.set(at, old);
-                }
-                false
-            }
         }
     }
 }

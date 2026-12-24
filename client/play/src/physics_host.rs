@@ -15,72 +15,15 @@
 pub(crate) mod blast;
 mod drops;
 
-use crate::actions::WorldWriter;
-use crate::dropped::Dropped;
-use crate::production::Frame;
 use blast::Blast;
-use mw_mod_terrain::{TerrainStage, TerrainState};
-use mw_mod_voxel_sim::{PhysicsRead, PhysicsState, Pos};
-use mw_runtime::local::Interval;
-use mw_world::{
-    BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, LocalPos, Registry, World, WorldEvent,
-};
-use std::collections::{BTreeMap, BTreeSet};
+use mw_mod_voxel_sim::PhysicsState;
 mod observe;
 
 /// 一个维度实例的物理状态。
 pub(crate) struct Physics {
     state: PhysicsState,
-    /// 旧档首个会话：载入的区块按坐标并入待查队列。
-    legacy: bool,
-    /// 这一帧由物理和爆炸写下的格子，下一帧回流的同一事件已经入过队，不再重复通知。
-    own: BTreeSet<(Pos, BlockId)>,
-    /// 本帧待移交给车队物理的悬空重力方块连通簇。
-    loose: Vec<Vec<(Pos, BlockId)>>,
     /// 引信与冲击波，和下落、流体同一个时钟。
     pub(crate) blast: Blast,
-}
-
-/// 一次推进改动超过这么多格时按区块成批写。
-const BULK_FROM: usize = 256;
-
-fn write_bulk(world: &mut World, reg: &Registry, sets: &[(Pos, BlockId)]) {
-    let mut edits: BTreeMap<ChunkPos, Vec<(LocalPos, BlockId)>> = BTreeMap::new();
-    for &(p, b) in sets {
-        let at = BlockPos::new(p[0], p[1], p[2]);
-        edits.entry(at.chunk()).or_default().push((at.local(), b));
-    }
-    for (chunk, cells) in edits {
-        world.edit_chunk(chunk, &cells, reg);
-    }
-}
-
-struct Cells<'a> {
-    world: &'a World,
-    reg: &'a Registry,
-}
-
-impl PhysicsRead for Cells<'_> {
-    fn block(&self, pos: Pos) -> Option<BlockId> {
-        self.world.block(BlockPos::new(pos[0], pos[1], pos[2]))
-    }
-    fn registry(&self) -> &dyn BlockRegistry {
-        self.reg
-    }
-    fn chunk_blocks(&self, chunk: Pos) -> Option<Vec<BlockId>> {
-        let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
-        self.world.chunk(pos).map(|c| c.palette().to_vec())
-    }
-    fn each_block(&self, chunk: Pos, f: &mut dyn FnMut(usize, BlockId)) {
-        let pos = mw_world::ChunkPos::new(chunk[0], chunk[1], chunk[2]);
-        for (at, block) in self.world.chunk(pos).into_iter().flat_map(|c| c.iter()) {
-            f(at.index(), block);
-        }
-    }
-}
-
-fn chunk_of(c: mw_world::ChunkPos) -> Pos {
-    [c.x, c.y, c.z]
 }
 
 impl Physics {
@@ -88,9 +31,6 @@ impl Physics {
     pub(crate) fn fresh(now_ms: u64) -> Self {
         Self {
             state: PhysicsState::at(now_ms),
-            legacy: false,
-            own: BTreeSet::new(),
-            loose: Vec::new(),
             blast: Blast::fresh(now_ms),
         }
     }

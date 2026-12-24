@@ -54,11 +54,6 @@ impl SpaceHost {
         })
     }
 
-    /// 取走读档恢复或旧档安全脱困产生的提示。
-    pub(crate) fn take_notices(&mut self) -> Vec<String> {
-        std::mem::take(&mut self.notices)
-    }
-
     /// 放进一座环的方块。已经有的只改不同的格子，画面照常只补改过的地方。
     fn fill(&mut self, key: SpaceKey, bytes: &[u8]) -> Result<(), String> {
         let registry = self.registry.clone().ok_or("没有方块表")?;

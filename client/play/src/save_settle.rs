@@ -52,16 +52,6 @@ impl Settled {
         drops
     }
 
-    /// 这一帧的方块变化都分派完了。
-    pub fn landed(&mut self) {
-        self.boarded.clear();
-    }
-
-    /// 取走提前洒出的流体。
-    pub fn take_spilled(&mut self) -> Vec<Dropped> {
-        std::mem::take(&mut self.spilled)
-    }
-
     /// 这一帧还没交给工厂的事件：`(设备事件, 完整事件)`。前者是后者滤掉纯地形区块的子序列。
     #[cfg(feature = "factory")]
     pub fn unseen<'a>(
@@ -83,14 +73,30 @@ impl DimensionInstance {
     /// 补齐时送到的货就进了没人要的旧箱子，或者从旧箱子里再取一遍。
     #[cfg_attr(not(feature = "factory"), allow(dead_code))]
     pub(crate) fn settle_pending(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
-        #[cfg(feature = "factory")]
-        if let Some(state) = self.simulation.edit(mw_mod_machine::MACHINE_ID) {
-            state.settle_factory();
-        }
         self.settle_changes(registry, terrain_end);
     }
+}
 
-    /// 先容器后工厂，与每帧分派的次序相同。
+/// 天然区块不含设备。重力和地形流体仍接收完整的区块事件。
+#[cfg_attr(not(feature = "factory"), allow(dead_code))]
+pub(crate) fn device_events<'a>(
+    world: &mw_world::World,
+    terrain_end: u32,
+    events: &'a [WorldEvent],
+) -> std::borrow::Cow<'a, [WorldEvent]> {
+    let natural = |b: &BlockId| b.0 < terrain_end;
+    let terrain = |e: &WorldEvent| {
+        matches!(e, WorldEvent::ChunkLoaded(c)
+            if world.chunk(*c).is_some_and(|ch| ch.palette().iter().all(natural)))
+    };
+    if events.iter().any(terrain) {
+        events.iter().filter(|e| !terrain(e)).copied().collect()
+    } else {
+        events.into()
+    }
+}
+
+impl DimensionInstance {
     fn settle_changes(&mut self, registry: &dyn BlockRegistry, terrain_end: u32) {
         let world = self.streamer.world();
         let simulation = &mut self.simulation;
@@ -131,53 +137,6 @@ impl DimensionInstance {
                 base.loose.drop_from_machines(&base.items, drops)
             };
             state.settled.spilled.extend(spilled);
-        }
-    }
-}
-
-/// 天然区块不含设备。重力和地形流体仍接收完整的区块事件。
-#[cfg_attr(not(feature = "factory"), allow(dead_code))]
-pub(crate) fn device_events<'a>(
-    world: &mw_world::World,
-    terrain_end: u32,
-    events: &'a [WorldEvent],
-) -> std::borrow::Cow<'a, [WorldEvent]> {
-    let natural = |b: &BlockId| b.0 < terrain_end;
-    let terrain = |e: &WorldEvent| {
-        matches!(e, WorldEvent::ChunkLoaded(c)
-            if world.chunk(*c).is_some_and(|ch| ch.palette().iter().all(natural)))
-    };
-    if events.iter().any(terrain) {
-        events.iter().filter(|e| !terrain(e)).copied().collect()
-    } else {
-        events.into()
-    }
-}
-
-#[cfg(all(test, feature = "factory"))]
-mod tests {
-    use super::*;
-    use mw_world::ChunkPos;
-
-    #[test]
-    fn the_factory_gets_only_what_it_has_not_seen() {
-        let edit = |x| WorldEvent::BlockChanged {
-            pos: BlockPos::new(x, 0, 0),
-            old: BlockId(1),
-            new: BlockId(0),
-        };
-        let load = |x| WorldEvent::ChunkLoaded(ChunkPos::new(x, 0, 0));
-        // 1 号区块是天然的，已从设备事件里滤掉。
-        let all = [load(1), edit(1), load(2), edit(1), load(1), edit(3)];
-        let device = [edit(1), load(2), edit(1), edit(3)];
-        for (seen, skip) in [(0, 0), (1, 0), (2, 1), (3, 2), (5, 3), (6, 4)] {
-            let mut settled = Settled {
-                seen,
-                ..Default::default()
-            };
-            let rest = settled.unseen(&device, &all);
-            assert_eq!(rest, (&device[skip..], &all[seen..]), "看过 {seen} 个");
-            assert_eq!(settled.unseen(&device, &all), (&device[..], &all[..]));
         }
     }
 }

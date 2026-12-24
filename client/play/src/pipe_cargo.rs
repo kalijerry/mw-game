@@ -81,17 +81,6 @@ impl VoxelGame {
         marks.into_iter().map(|m| m.after(ms)).collect()
     }
 
-    /// 离上次更新过了多久。工厂按拍推进，两拍之间按速度往前画，货和车才走得顺。
-    fn since_marks(&self) -> u32 {
-        match &self.remote_life {
-            Some(life) => {
-                let at = life.marks_at;
-                at.map_or(0, |t| t.elapsed().as_millis().min(500) as u32)
-            }
-            None => self.dim.simulation.state().beat.owed_ms() as u32,
-        }
-    }
-
     /// 联机：存下服务端回来的在途货、机器进出面和搬运车，下一帧画出来。
     pub fn set_remote_marks(&mut self, marks: WorkshopMarks) {
         if let Some(life) = &mut self.remote_life {
@@ -127,6 +116,18 @@ impl VoxelGame {
 fn advance(mut m: PipeCargo, ms: u32) -> PipeCargo {
     m.permille = (m.permille + m.rate.saturating_mul(ms) / 1000).min(1000);
     m
+}
+
+impl VoxelGame {
+    fn since_marks(&self) -> u32 {
+        match &self.remote_life {
+            Some(life) => {
+                let at = life.marks_at;
+                at.map_or(0, |t| t.elapsed().as_millis().min(500) as u32)
+            }
+            None => 0,
+        }
+    }
 }
 
 #[cfg(test)]

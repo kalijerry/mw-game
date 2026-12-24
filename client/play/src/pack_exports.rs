@@ -1,7 +1,6 @@
 //! 玩法包相关的对外名称，由包根统一转出，外部仍按 `mw_play::名称` 使用。
 
 pub use crate::pack::{ActorTypeReg, GameplayPack, PackConfig, PACKS_ID};
-pub use crate::pack_ctx::{InteractionOutcome, PackContext, PackEvent};
 pub use crate::pack_factory::{PackCtorFn, PackFactory};
 #[cfg(feature = "combat")]
 pub use crate::pack_manifest::COMBAT_MANIFEST;
@@ -15,19 +14,15 @@ pub use crate::pack_manifest::{
 };
 #[cfg(feature = "combat")]
 pub use crate::packs::{
-    combat_pack, economy_pack, CombatPack, EconomyPack, BONE_ITEM, COMBAT_PACK_ID,
-    COMBAT_STATE_DOMAIN, ECONOMY_PACK_ID, IRON_SWORD, MOB_WANDERER_KIND, WOODEN_SWORD,
+    combat_pack, economy_pack, CombatPack, EconomyPack, COMBAT_PACK_ID, ECONOMY_PACK_ID,
+    MOB_WANDERER_KIND,
 };
 #[cfg(feature = "farm")]
-pub use crate::packs::{
-    farm_pack, FarmPack, CROP_STAGE_BLOCKS, FARMLAND_BLOCK, FARM_PACK_ID, FARM_PLOTS_DOMAIN,
-    PRODUCE_WHEAT, SEED_WHEAT, WOODEN_HOE,
-};
+pub use crate::packs::{farm_pack, FarmPack, FARMLAND_BLOCK, FARM_PACK_ID};
 #[cfg(feature = "husbandry")]
 pub use crate::packs::{
     husbandry_pack, HusbandryPack, ANIMAL_DAIRY_KIND, ANIMAL_FLEECE_KIND, ANIMAL_FOWL_KIND,
-    EGG_ITEM, FLEECE_ITEM, FODDER_ITEM, HUSBANDRY_DOMAIN, HUSBANDRY_PACK_ID, MILK_ITEM,
-    PEN_FENCE_BLOCK, TROUGH_BLOCK,
+    FODDER_ITEM, HUSBANDRY_PACK_ID, PEN_FENCE_BLOCK, TROUGH_BLOCK,
 };
 #[cfg(feature = "factory")]
 pub use crate::tank_api::fluid_label;

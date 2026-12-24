@@ -14,10 +14,6 @@ pub(in crate::spaces) enum Opened {
     Machine(BlockPos),
 }
 
-fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
-    game.dim.spaces.yard.as_ref()?.fleet.core(key)
-}
-
 impl VoxelGame {
     /// 右键了载具或大环上的一格，能打开就记下来，由这一帧的结果交给界面。
     pub(in crate::spaces) fn open_aboard(&mut self, key: SpaceKey, cell: BlockPos) -> bool {
@@ -65,15 +61,6 @@ impl VoxelGame {
         opened.is_some()
     }
 
-    /// 这一格是不是能打开窗口的机器。联机时本机不知道哪些在转，除了载具核心和环上的都算。
-    fn machine_opens(&self, key: SpaceKey, cell: BlockPos, at: BlockPos) -> bool {
-        let block = self.space_block(key, cell);
-        let usable = block.is_some_and(|b| self.registry.is_usable(b));
-        let core = yard_core(self, key) == Some(cell);
-        let asks = self.remote_life.is_some() && !core;
-        usable && (self.works_at(at) || asks)
-    }
-
     /// 窗口坐标是不是在载具或大环上。
     pub fn is_aboard(&self, at: BlockPos) -> bool {
         pocketed(at).is_some()
@@ -97,4 +84,18 @@ impl VoxelGame {
             None => self.block(at),
         }
     }
+}
+
+impl VoxelGame {
+    fn machine_opens(&self, key: SpaceKey, cell: BlockPos, at: BlockPos) -> bool {
+        let block = self.space_block(key, cell);
+        let usable = block.is_some_and(|b| self.registry.is_usable(b));
+        let core = yard_core(self, key) == Some(cell);
+        let asks = self.remote_life.is_some() && !core;
+        usable && (self.works_at(at) || asks)
+    }
+}
+
+fn yard_core(game: &VoxelGame, key: SpaceKey) -> Option<BlockPos> {
+    game.dim.spaces.yard.as_ref()?.fleet.core(key)
 }

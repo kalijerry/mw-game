@@ -33,7 +33,6 @@ impl DimensionInstance {
             area: Default::default(),
             casting: Default::default(),
             village: Default::default(),
-            circuit: Default::default(),
             spaces,
             works: Default::default(),
             tickets: Default::default(),

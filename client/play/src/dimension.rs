@@ -30,7 +30,6 @@ pub struct DimensionInstance {
     pub(crate) casting: mw_casting::Beds,
     pub(crate) village: mw_village::VillageState,
     /// 信号电路，远程局为空。
-    pub(crate) circuit: crate::circuit::Circuits,
     /// 附着空间（大环等），远程局为空。
     pub(crate) spaces: crate::spaces::SpaceHost,
     /// 没做完的工程，远程局为空。

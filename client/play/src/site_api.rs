@@ -20,14 +20,6 @@ pub fn goods_name(items: &mw_items::ItemRegistry, value: &SiteValue) -> Option<S
     }
 }
 
-/// `p` 处发射场的页面。
-fn factory_launch_page(factory: &mw_factory_host::FactoryState, p: BlockPos) -> SitePage {
-    let rocket = |kind| mw_factory_host::FactoryState::rocket_key(kind).map(str::to_owned);
-    launch_page(factory.launch_view(p).as_ref(), rocket, |id| {
-        factory.item_key(id)
-    })
-}
-
 impl VoxelGame {
     /// 单机：`p` 处站点的页面内容；那里没有带页面的站点为 `None`。
     pub fn site_page_at(&self, p: BlockPos) -> Option<SitePage> {
@@ -93,4 +85,12 @@ impl VoxelGame {
             .command(&action.target, &action.op, p, &action.args)
             .map(drop)
     }
+}
+
+/// `p` 处发射场的页面。
+fn factory_launch_page(factory: &mw_factory_host::FactoryState, p: BlockPos) -> SitePage {
+    let rocket = |kind| mw_factory_host::FactoryState::rocket_key(kind).map(str::to_owned);
+    launch_page(factory.launch_view(p).as_ref(), rocket, |id| {
+        factory.item_key(id)
+    })
 }

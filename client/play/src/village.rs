@@ -13,7 +13,6 @@ use mw_village::{
     OfferBook, OFFERS_JSON, VILLAGER_HALF_WIDTH_MM, VILLAGER_HEIGHT_MM, VILLAGER_SPEED_MM_S,
 };
 use mw_world::environment::DEFAULT_DAY_MS;
-use mw_world::BlockPos;
 
 pub use mw_village::{INVITE_ITEM, VILLAGER_KIND};
 /// 缺村民贴图时画的方块。
@@ -53,15 +52,6 @@ fn era(items: &ItemRegistry, s: &Survival<'_>) -> u8 {
 }
 
 impl VoxelGame {
-    /// 在 `at` 处请来一位村民。联机时返回 `None`。
-    pub fn invite_villager(&mut self, at: BlockPos) -> Option<u64> {
-        let mm = [at.x * 1000 + 500, at.y * 1000, at.z * 1000 + 500];
-        let id = self.spawn_actor_kind(VILLAGER_KIND, mm, Some(Residency::Persistent))?;
-        self.dim.actors.set_actor_next_turn_ms(id, u64::MAX);
-        self.dim.village.settle(id, [at.x, at.y, at.z]);
-        Some(id)
-    }
-
     /// 取走本帧右键找的村民。
     pub fn take_trade_request(&mut self) -> Option<u64> {
         self.utility.trading.take()
