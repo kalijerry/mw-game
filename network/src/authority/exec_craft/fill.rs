@@ -26,7 +26,7 @@ pub(super) fn run_fill_grid(
     let (player, op, digest) = who;
     let outcome = match plan_fill_grid(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
-        Err(_) => return reject(st, who, now),
+        Err(e) => return reject(st, who, now, &e),
     };
     if Stage::is_empty(&outcome.stages.containers) {
         return crate::authority::exec_inv::commit_player_stage(
@@ -49,7 +49,7 @@ pub(super) fn run_fill_grid(
             saved?;
             Ok(receipt)
         }
-        Err(_) => reject(st, who, now),
+        Err(e) => reject(st, who, now, &e),
     }
 }
 

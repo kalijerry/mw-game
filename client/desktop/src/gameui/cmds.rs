@@ -10,6 +10,11 @@ impl GameUi {
         self.host.mode()
     }
 
+    /// 返回当前生效的材质包界面皮肤共享句柄（供 HUD 浮层渲染像素边框与体征精灵）。
+    pub fn skin(&self) -> Option<std::sync::Arc<mw_uipaint::GuiSkin>> {
+        self.skin.clone()
+    }
+
     /// 切到指定模式，背包随之互换。已经是该模式返回 `false`。
     pub fn set_mode(&mut self, mode: Mode) -> bool {
         if self.host.mode() == mode {

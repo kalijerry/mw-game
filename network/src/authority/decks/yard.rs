@@ -132,6 +132,7 @@ impl AuthorityState {
         if self.world.now_ms() % CLEAR_EVERY_MS < u64::from(self.world.tick_ms()) {
             self.return_strays()?;
         }
+        self.let_go_adrift();
         if !self.decks.any_craft() {
             return Ok(());
         }

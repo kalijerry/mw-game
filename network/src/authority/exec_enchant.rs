@@ -4,6 +4,7 @@
 use super::act_terrain::LocalTerrain;
 use super::command::{AuthorityCommand, CommandReceipt};
 use super::command_enchant::{offer_seed, EnchantCmd};
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -24,8 +25,9 @@ pub(super) fn run_enchant_cmd(
     };
     let stage = match plan(st, ticket, player, ench, now) {
         Ok(stage) => stage,
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             return Err(crate::RequestError::Rejected.into());

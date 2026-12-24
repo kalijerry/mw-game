@@ -11,8 +11,8 @@ mod worker;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode, MotionState,
-    MoveMeta, PlayerPose, VisiblePlayer,
+    Aboard, ArmorList, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode,
+    MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -207,6 +207,20 @@ impl NetSession {
     /// 在场上报和区块同步照常。只在服务也由本机暂停时用。
     pub fn hold(&self, held: bool) {
         let _ = self.cmd_tx.send(WorkerMsg::Hold(held));
+    }
+
+    /// 立刻拉取一轮最新的生物与环境快照，并在事件入队后通知返回的接收端。
+    /// 若已有旧查询在途，会等旧查询结束再补发一轮新查询；未连接或会话结束时立即通知。
+    pub fn sync_wildlife_now(&self) -> mpsc::Receiver<()> {
+        let (tx, rx) = mpsc::channel();
+        if self
+            .cmd_tx
+            .send(WorkerMsg::SyncWildlife(tx.clone()))
+            .is_err()
+        {
+            let _ = tx.send(());
+        }
+        rx
     }
 
     /// 把已经交来的操作发完，断开会话，等后台工作线程退出。没连着时操作作废。

@@ -4,11 +4,13 @@
 //! [`Walkers`] 按实际挪动算出姿势，[`figure_meshes`] 拼成普通的区块网格，
 //! 走掉落物和生物同一条动态路径，所以受光、投影和倒影都与地形一致。
 
+mod armor;
 mod gait;
 mod mesh;
 pub mod pack;
 mod style;
 
+pub use armor::ArmorTiles;
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
 pub(in crate::voxel) use mesh::{push_box, Skin};
@@ -47,6 +49,8 @@ pub struct Person {
     pub acting: bool,
     /// 右手里拿的东西。
     pub held: Option<DropShape>,
+    /// 四槽穿戴盔甲（头盔、胸甲、护腿、靴子）的驻留贴图槽。
+    pub armor: ArmorTiles,
 }
 
 impl Person {
@@ -66,6 +70,7 @@ impl Person {
             seated: false,
             acting: false,
             held: None,
+            armor: [None; 4],
         }
     }
 }

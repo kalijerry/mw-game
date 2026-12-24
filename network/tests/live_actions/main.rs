@@ -25,10 +25,10 @@ async fn break_checks_reach_tool_and_revision_then_drops_exactly_once() -> Resul
     let r = rig().await?;
     let far = dig([12, 1, 0], 0);
     assert!(r.a.submit_command(Mode::Quic, OpId(1), &far).await.is_err());
-    assert_eq!(
+    assert!(matches!(
         r.a.query_command(Mode::Tcp, OpId(1), &far).await?,
-        CommandOutcome::NotExecuted
-    );
+        CommandOutcome::NotExecuted(_)
+    ));
     assert_eq!(r.block((12, 1, 0)).await?, SAND);
     let (_, bare) =
         r.a.submit_command(Mode::Tcp, OpId(2), &dig([1, 1, 2], 0))

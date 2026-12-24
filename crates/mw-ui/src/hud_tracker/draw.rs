@@ -54,8 +54,10 @@ pub fn draw(
 
 fn draw_card(data: &Data, g: &TrackedGroup, card: Rect, collapsed: bool, out: &mut DrawList) {
     let accent = if g.all_ready { GOOD } else { CYAN };
-    out.fill(card, PANEL.with_alpha(206));
-    out.frame(card, if g.all_ready { GOOD } else { PANEL_EDGE }, 1.0);
+    out.skin("panel_hud", card, |out| {
+        out.fill(card, PANEL.with_alpha(206));
+        out.frame(card, if g.all_ready { GOOD } else { PANEL_EDGE }, 1.0);
+    });
     out.fill(Rect::new(card.x, card.y, 2.0, card.h), accent);
     let hy = card.y + PAD;
     let status = if g.all_ready {
@@ -157,7 +159,9 @@ fn draw_row(data: &Data, row: &TrackedRow, card: Rect, y: f32, out: &mut DrawLis
         Align::Left,
     );
     let bar = Rect::new(left, y + ROW_H - 6.0, card.w - PAD * 2.0 - 3.0, 4.0);
-    out.fill(bar, PANEL_LIGHT);
+    out.skin("bar_bg", bar, |out| {
+        out.fill(bar, PANEL_LIGHT);
+    });
     let frac = if row.need == 0 {
         1.0
     } else {

@@ -94,10 +94,10 @@ async fn crouched_player_breaks_downward_limit_block_while_standing_is_rejected(
         .submit_command(Mode::Tcp, OpId(1), &cmd)
         .await
         .is_err());
-    assert_eq!(
+    assert!(matches!(
         client.query_command(Mode::Tcp, OpId(1), &cmd).await?,
-        CommandOutcome::NotExecuted
-    );
+        CommandOutcome::NotExecuted(_)
+    ));
     let (_, _, view) = client
         .fetch_scene(Mode::Tcp, OpId(10), POS, None, &blocks, None)
         .await?;

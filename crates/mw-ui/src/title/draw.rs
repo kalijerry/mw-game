@@ -2,7 +2,7 @@
 
 use super::hero::{draw_build_badge, draw_frosted_rail, draw_hero_emblem, rail_rect};
 use super::{Title, ITEMS};
-use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::draw::{Align, DrawList, FontStyle, Rect, UiRole};
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO};
 use crate::widgets::{draw_button, draw_toasts, ButtonOptions, ButtonState, ButtonVariant};
 
@@ -61,8 +61,6 @@ impl Title {
             let focused = self.focus == Some(i);
             let variant = if i == primary_idx && enabled {
                 ButtonVariant::Primary
-            } else if i == 5 {
-                ButtonVariant::Ghost
             } else {
                 ButtonVariant::Secondary
             };
@@ -81,11 +79,12 @@ impl Title {
             if i == 1 && self.has_save {
                 // 主行动「继续游戏」按钮附带最近游玩世界摘要与健康状态点。
                 draw_button(out, r, "", &opts);
+                let title_text = crate::i18n::tr(key);
                 let title_y = r.y + if compact { 4.0 } else { 6.0 };
                 out.styled_text(
                     r.x + 14.0,
                     title_y,
-                    crate::i18n::tr(key),
+                    &title_text,
                     crate::tokens::FONT_TITLE,
                     FontStyle::Semibold,
                     Some((r.w - 28.0).max(40.0)),
@@ -102,13 +101,18 @@ impl Title {
                     out.styled_text(
                         r.x + 24.0,
                         r.bottom() - 16.0,
-                        sub,
+                        &sub,
                         FONT_MICRO,
                         FontStyle::Regular,
                         Some((r.w - 36.0).max(40.0)),
                         tokens.text_on_accent.with_alpha(220),
                         Align::Left,
                     );
+                    crate::draw::label_last_hint(out, UiRole::Button, || {
+                        format!("{title_text}（{sub}）")
+                    });
+                } else {
+                    crate::draw::label_last_hint(out, UiRole::Button, || title_text);
                 }
             } else {
                 draw_button(out, r, &crate::i18n::tr(key), &opts);

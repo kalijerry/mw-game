@@ -7,14 +7,36 @@ use mw_player::FrameInput;
 use mw_stream::StreamConfig;
 use mw_ui::{Screen, UiAction};
 
+/// 联机局里一个区块都不给：只用方块表、物品表和配方，不开世界。
+struct NoChunks;
+
+impl mw_world::ChunkSource for NoChunks {
+    fn generate(&self, _: mw_world::ChunkPos) -> mw_world::Chunk {
+        unreachable!("不要区块")
+    }
+    fn try_generate(&self, _: mw_world::ChunkPos) -> Option<mw_world::Chunk> {
+        None
+    }
+    fn deferred(&self) -> bool {
+        true
+    }
+}
+
 fn game() -> VoxelGame {
     let cfg = StreamConfig {
         radius_h: 2,
         radius_v: 1,
-        threads: 2,
+        threads: 1,
         ..StreamConfig::default()
     };
-    VoxelGame::open(None, 2026, cfg).unwrap()
+    VoxelGame::open_remote(
+        &Default::default(),
+        std::sync::Arc::new(NoChunks),
+        glam::Vec3::ZERO,
+        cfg,
+        Default::default(),
+    )
+    .unwrap()
 }
 
 #[test]

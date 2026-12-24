@@ -8,6 +8,7 @@ pub(super) use super::vitals_layout::{vitals_rects, vitals_rects_for};
 use super::Overlay;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_play::{HungerView, VitalsView};
+use mw_uipaint::GuiSkin;
 
 const HEART_TONES: Tones = [
     Color32::from_rgb(214, 36, 54),
@@ -46,9 +47,17 @@ fn fill_of(have: u32, half: Fill) -> Fill {
 /// 生存体征条单帧共享样式与动画上下文。
 struct VitalsStyle<'a> {
     pal: &'a HudPalette,
+    skin: Option<&'a GuiSkin>,
     time: f64,
     reduced_motion: bool,
     hurt_flash: f32,
+}
+
+fn paint_vital_sprite(p: &Painter, at: Pos2, art: f32, elem: &str, st: &VitalsStyle<'_>) -> bool {
+    let side = CELLS as f32 * art;
+    let rect = Rect::from_min_size(at, egui::vec2(side, side));
+    st.skin
+        .is_some_and(|s| s.paint_element_for_look(p, rect, elem, st.pal.look, 2.0))
 }
 
 fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
@@ -84,7 +93,16 @@ fn hearts(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_
         let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y + dy);
         let have = v.health.saturating_sub(i * PER_ICON).min(PER_ICON);
         let fill = fill_of(have, Fill::Left);
-        vitals_icons::draw(p, at, art, &HEART, fill, tones, st.pal.is_light);
+        let elem = match (v.burning, fill) {
+            (true, Fill::Full) => "vital_heart_burn_full",
+            (true, Fill::Left | Fill::Right) => "vital_heart_burn_half",
+            (false, Fill::Full) => "vital_heart_full",
+            (false, Fill::Left | Fill::Right) => "vital_heart_half",
+            (_, Fill::Empty) => "vital_heart_empty",
+        };
+        if !paint_vital_sprite(p, at, art, elem, st) {
+            vitals_icons::draw(p, at, art, &HEART, fill, tones, st.pal.is_light);
+        }
     }
 }
 
@@ -116,31 +134,43 @@ fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView, st: &Vi
         };
         let at = Pos2::new(right - (i as f32 * FOOD_PITCH + CELLS as f32) * art, y + dy);
         let have = u32::from(h.bar).saturating_sub(i * PER_ICON).min(PER_ICON);
-        vitals_icons::draw(
-            p,
-            at,
-            art,
-            &DRUMSTICK,
-            fill_of(have, Fill::Right),
-            FOOD_TONES,
-            st.pal.is_light,
-        );
+        let fill = fill_of(have, Fill::Right);
+        let elem = match fill {
+            Fill::Full => "vital_food_full",
+            Fill::Left | Fill::Right => "vital_food_half",
+            Fill::Empty => "vital_food_empty",
+        };
+        if !paint_vital_sprite(p, at, art, elem, st) {
+            vitals_icons::draw(p, at, art, &DRUMSTICK, fill, FOOD_TONES, st.pal.is_light);
+        }
     }
 }
 
-fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32, pal: &HudPalette) {
+fn draw_eating_bar(p: &Painter, rect: Rect, fraction: f32, st: &VitalsStyle<'_>) {
     let f = fraction.clamp(0.0, 1.0);
-    p.rect_filled(rect, pal.r1, pal.surface_recessed);
+    let pal = st.pal;
+    let skinned_bg = st
+        .skin
+        .is_some_and(|s| s.paint_element_for_look(p, rect, "bar_bg", pal.look, 2.0));
+    if !skinned_bg {
+        p.rect_filled(rect, pal.r1, pal.surface_recessed);
+    }
     let fill = Rect::from_min_size(rect.min, egui::vec2(rect.width() * f, rect.height()));
-    if fill.width() > 0.0 {
+    if fill.width() > 0.0
+        && !st
+            .skin
+            .is_some_and(|s| s.paint_element_for_look(p, fill, "bar_energy", pal.look, 2.0))
+    {
         p.rect_filled(fill, pal.r1, pal.accent);
     }
-    p.rect_stroke(
-        rect,
-        pal.r1,
-        Stroke::new(1.0_f32, pal.border_default),
-        StrokeKind::Inside,
-    );
+    if !skinned_bg {
+        p.rect_stroke(
+            rect,
+            pal.r1,
+            Stroke::new(1.0_f32, pal.border_default),
+            StrokeKind::Inside,
+        );
+    }
 }
 
 fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
@@ -153,27 +183,35 @@ fn bubbles(p: &Painter, right: f32, y: f32, art: f32, v: &VitalsView, st: &Vital
         0.0
     };
     for i in (0..total).rev() {
-        if v.air_ms.saturating_sub(i * per) == 0 {
+        let rem = v.air_ms.saturating_sub(i * per);
+        if rem == 0 {
             continue;
         }
         let at = Pos2::new(right - (i as f32 * PITCH + CELLS as f32) * art, y + dy);
-        vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES, st.pal.is_light);
+        let elem = if rem * 2 <= per {
+            "vital_air_pop"
+        } else {
+            "vital_air_full"
+        };
+        if !paint_vital_sprite(p, at, art, elem, st) {
+            vitals_icons::draw(p, at, art, &BUBBLE, Fill::Full, AIR_TONES, st.pal.is_light);
+        }
     }
 }
 
-fn armor_bar(p: &Painter, from: Pos2, art: f32, v: &VitalsView, light: bool) {
+fn armor_bar(p: &Painter, from: Pos2, art: f32, v: &VitalsView, st: &VitalsStyle<'_>) {
     for i in 0..10u32 {
         let at = Pos2::new(from.x + i as f32 * PITCH * art, from.y);
         let have = v.armor.min(20).saturating_sub(i * PER_ICON).min(PER_ICON);
-        vitals_icons::draw(
-            p,
-            at,
-            art,
-            &ARMOR,
-            fill_of(have, Fill::Left),
-            ARMOR_TONES,
-            light,
-        );
+        let fill = fill_of(have, Fill::Left);
+        let elem = match fill {
+            Fill::Full => "vital_armor_full",
+            Fill::Left | Fill::Right => "vital_armor_half",
+            Fill::Empty => "vital_armor_empty",
+        };
+        if !paint_vital_sprite(p, at, art, elem, st) {
+            vitals_icons::draw(p, at, art, &ARMOR, fill, ARMOR_TONES, st.pal.is_light);
+        }
     }
 }
 
@@ -184,6 +222,7 @@ impl Overlay {
         &self,
         p: &Painter,
         pal: &HudPalette,
+        skin: Option<&GuiSkin>,
         hotbar: Rect,
         scale: f32,
         v: &VitalsView,
@@ -195,6 +234,7 @@ impl Overlay {
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
         let st = VitalsStyle {
             pal,
+            skin,
             time: p.ctx().input(|i| i.time),
             reduced_motion,
             hurt_flash,
@@ -202,13 +242,13 @@ impl Overlay {
         let r = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
         hearts(p, r.hearts.min, art, v, &st);
         if let Some(rect) = r.armor {
-            armor_bar(p, rect.min, art, v, pal.is_light);
+            armor_bar(p, rect.min, art, v, &st);
         }
         if let (Some(h), Some(rect)) = (hunger.filter(|h| h.max > 0), r.hunger) {
             drumsticks(p, rect.right(), rect.top(), art, h, &st);
         }
         if let (Some(h), Some(rect)) = (hunger, r.eating) {
-            draw_eating_bar(p, rect, h.eating, pal);
+            draw_eating_bar(p, rect, h.eating, &st);
         }
         if let Some(rect) = r.air {
             bubbles(p, rect.right(), rect.top(), art, v, &st);
