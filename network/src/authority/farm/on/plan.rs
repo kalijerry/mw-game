@@ -1,5 +1,4 @@
-//! 经现有 `Use` 与 `Break` 命令的农耕钩子：开垦、种植、收获，以及拆除后的状态同步。
-//! 钩子在核对阶段只改宿主的草稿，提交成功后才由 [`settle`] 换入，失败则丢弃。
+//! 经现有 `Use` 与 `Break` 命令的农耕钩子：开垦、种植、收获、拆除同步。钩子在核对阶段只改宿主的草稿，提交成功后才由 [`settle`] 换入，失败则丢弃。
 
 use super::grid::ServerGrid;
 use super::plant_plan;
@@ -182,6 +181,7 @@ pub(in crate::authority) fn plan_use(
             set(&mut stages, pos, farm.farmland);
             draft.till(bp(pos), now);
             draft.mark_dirty(bp(pos).chunk());
+            stages.player = player_stage(views, player, super::specs::hoe_wear(creative))?;
         }
         UseKind::Plant(crop) => {
             let above = [pos[0], pos[1] + 1, pos[2]];

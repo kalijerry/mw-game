@@ -2,17 +2,22 @@
 //!
 //! 量按帧数算（含预热），移动路线的配置比静止机位长得多，这样进度条走得均匀。
 
+#[cfg(feature = "factory")]
 use super::args::Plan;
+#[cfg(feature = "factory")]
 use super::stations::Station;
+#[cfg(feature = "factory")]
 use super::walk;
 
 const PREFIX: &str = "@progress ";
 
+#[cfg(feature = "factory")]
 pub(super) struct Progress {
     done: usize,
     total: usize,
 }
 
+#[cfg(feature = "factory")]
 impl Progress {
     pub(super) fn new(plan: &Plan, stations: &[&Station]) -> Self {
         let per_round: usize = stations
@@ -40,6 +45,7 @@ impl Progress {
     }
 }
 
+#[cfg(feature = "factory")]
 fn cost(frames: usize) -> usize {
     frames + super::route::WARMUP
 }

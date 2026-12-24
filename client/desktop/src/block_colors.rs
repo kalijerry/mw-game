@@ -67,7 +67,7 @@ pub fn current() -> Arc<BlockColors> {
     CURRENT.with_borrow(Arc::clone)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests {
     use super::*;
 
