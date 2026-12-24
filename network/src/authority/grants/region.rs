@@ -29,7 +29,7 @@ pub(super) struct Regions {
 pub(super) struct Window {
     pub(super) center: Option<ChunkPos>,
     revision: u64,
-    radius: [u8; 2],
+    pub(super) radius: [u8; 2],
     axes: [BTreeMap<Coord, u64>; 3],
 }
 impl Window {

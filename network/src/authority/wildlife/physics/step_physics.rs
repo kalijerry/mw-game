@@ -25,27 +25,38 @@ impl AuthorityState {
                 blocks: &blocks,
             };
             host.observe(&view, &self.chunk_revs);
-            let active_chunks = sim
+            let picked = sim
                 .as_ref()
-                .map(|range| range.active_pos_set(terrain.chunks.keys().copied()));
+                .map(|range| range.pick(|span| terrain.chunks.range(span).map(|(&c, _)| c)));
+            let active_chunks = sim.as_ref().zip(picked.as_deref()).map(|(range, loaded)| {
+                loaded
+                    .iter()
+                    .copied()
+                    .chain(range.forced().iter().copied())
+                    .map(at)
+                    .collect()
+            });
             let mut proposed =
                 host.state
                     .advance_with_gravity(&view, now, active_chunks.as_ref(), gravity);
             if outdoors {
-                let chunks = || {
-                    terrain
-                        .chunks
-                        .keys()
-                        .copied()
-                        .filter(|&c| sim.as_ref().is_none_or(|range| range.contains(c)))
-                };
                 let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x, z);
                 let fallen: BTreeMap<Pos, BlockId> = steps
-                    .flat_map(|step| {
-                        if snowing {
-                            snowfall(&view, &*blocks, seed, step, chunks(), kind)
-                        } else {
-                            snowmelt(&view, &*blocks, seed, step, chunks())
+                    .flat_map(|step| match picked.as_deref() {
+                        Some(list) if snowing => {
+                            snowfall(&view, &*blocks, seed, step, list.iter().copied(), kind)
+                        }
+                        Some(list) => snowmelt(&view, &*blocks, seed, step, list.iter().copied()),
+                        None if snowing => snowfall(
+                            &view,
+                            &*blocks,
+                            seed,
+                            step,
+                            terrain.chunks.keys().copied(),
+                            kind,
+                        ),
+                        None => {
+                            snowmelt(&view, &*blocks, seed, step, terrain.chunks.keys().copied())
                         }
                     })
                     .map(|(p, b)| ([p.x, p.y, p.z], b))

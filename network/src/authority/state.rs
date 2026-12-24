@@ -39,6 +39,7 @@ pub(super) struct AuthorityState {
     pub(super) spawn: Option<[i64; 3]>,
     resident: BTreeSet<ChunkPos>,
     evictable: evict::Evictable,
+    residency: residency::ResidencyCache,
     last_in_window: BTreeMap<ChunkPos, u64>,
     force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
@@ -155,6 +156,8 @@ mod evict_tests;
 mod gravity_tests;
 #[cfg(test)]
 mod mount_tests;
+#[cfg(test)]
+mod residency_fast_tests;
 #[cfg(test)]
 mod residency_lru_tests;
 #[cfg(test)]

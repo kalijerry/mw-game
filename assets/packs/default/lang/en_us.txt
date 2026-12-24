@@ -575,7 +575,7 @@ settings.tab.interface = UI
 settings.tab.dev = Dev
 
 settings.field.render_distance = Render Distance
-settings.view.heavy = Single player loads up to 32 chunks; beyond that is distant terrain
+settings.view.heavy = Above 32 chunks uses noticeably more memory and load time (up to 64)
 settings.view.ai = Model A uses 50% scale, without sharpening or frame generation
 settings.view.blurry = Render scale is below 100% without upscaling, so the picture looks blurry
 settings.field.detail_distance = Detail Distance
