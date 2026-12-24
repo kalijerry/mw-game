@@ -194,10 +194,10 @@ impl AuthorityState {
         when: (u64, bool),
         claimed: Option<&MotionState>,
     ) -> std::result::Result<Accepted, RejectReason> {
-        // 步子很密，几步微小的位移就能冒充滑行越滑越快，所以惯性不从上一步累积，只认参考系给的。
         let judge = |st: &Self| {
-            let from = (&st.presence.0[&id], MotionMode::Active);
-            st.judge(id, ticket, from, step.pose, when, claimed)
+            let p = &st.presence.0[&id];
+            let m = super::frame_drift::path_mode(p);
+            st.judge(id, ticket, (p, m), step.pose, when, claimed)
         };
         let p = &self.presence.0[&id];
         let first = judge(self);
@@ -258,7 +258,7 @@ impl AuthorityState {
         let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
         let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
-        let passive = physics::passive_drift(&sample, from.map(|v| v as f32), p.rel_vel, mode, dt);
+        let passive = super::frame_drift::overworld_passive(p, &sample, from, mode, dt);
         let (horiz_cap, creative) = self.run_limits(id, creative);
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
@@ -291,7 +291,7 @@ impl AuthorityState {
         let (mode, rel_vel) = physics::infer_motion(false, false, way, passive, dt);
         Ok(Accepted {
             pose: proposed,
-            budget,
+            budget: budget.shrink_carry(way, dt, horiz_cap),
             rel_vel,
             mode,
         })

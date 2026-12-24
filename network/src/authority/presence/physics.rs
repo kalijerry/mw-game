@@ -8,9 +8,9 @@ use mw_wire::{FrameStamp, MotionMode, MotionState, MoveMeta, MAX_REL_SPEED};
 /// 允许的客户端时间戳相对服务端时钟的超前容差（毫秒）。
 const MAX_FUTURE_MS: u64 = 500;
 /// 冰面或低摩擦甲板上允许的最大合法被动滑移速度上限（格/秒），不放宽普通行走额度。
-const MAX_PASSIVE_SPEED: f32 = 64.0;
+pub(super) const MAX_PASSIVE_SPEED: f32 = 64.0;
 /// 判定主动输入时允许的数值零速容差（格/秒）。
-const VEL_EPS: f32 = 0.05;
+pub(super) const VEL_EPS: f32 = 0.05;
 
 /// 计算某一维度下指定附着空间（或普通世界）在 `ms` 时刻的权威 [`FrameSample`]。
 pub(in crate::authority) fn sample_frame(

@@ -3,6 +3,7 @@
 //! 客户端报格子坐标，主世界坐标由服务端按结构此刻的姿态算出，所以结构带着人走不占速度预算。
 //! 在同一个结构里走动，按格子里的真实位移限速、按格子里的方块查碰撞。上下结构时两端都换成
 //! 主世界坐标比较，眼睛经过的路线不能穿过方块，落点要容得下身体。
+use super::frame_drift;
 use super::motion::{
     body_height, chunk, clear_with_height, eye_height, path_clear_with_height, posture, Budget,
 };
@@ -18,7 +19,6 @@ use mw_space::Hold;
 use mw_wire::{MotionMode, MotionState};
 use mw_world::BlockPos;
 
-/// 潜行时眼睛离脚底多高。
 /// 身体中段离脚底多高。和眼睛一起用来查人是否穿进别的坐标系里的方块。
 const WAIST: f64 = 0.9;
 /// 结构留人的范围之外再放宽多少，格。
@@ -59,12 +59,17 @@ impl AuthorityState {
             let a = e.pose.aboard.filter(|_| here && self.live(id, e))?;
             let deck = self.decks.at(a.space, ms);
             let still = deck.is_some_and(|d| held(self, &d, &a));
-            (!still).then(|| (id, self.pose_now(id, e).feet))
+            (!still).then(|| {
+                let vel = deck
+                    .map(|d| frame_drift::leave_vel(&d.placed, wide(a.feet), e.rel_vel, e.mode));
+                (id, self.pose_now(id, e).feet, vel)
+            })
         };
         let gone: Vec<_> = self.presence.0.iter().filter_map(adrift).collect();
-        for (id, feet) in gone {
+        for (id, feet, vel) in gone {
+            let (cap, _) = self.run_limits(id, self.creative(id));
             if let Some(entry) = self.presence.0.get_mut(&id) {
-                (entry.pose.aboard, entry.pose.feet) = (None, feet);
+                frame_drift::apply_detach(entry, feet, vel, cap);
             }
         }
     }
@@ -104,11 +109,10 @@ pub(super) fn step(
         None => proposed.feet,
     };
     st.grants.authorize(ticket, chunk(feet))?;
-    let is_seated = to.as_ref().is_some_and(|(a, _)| {
-        st.grants
-            .authorize_any(ticket)
-            .is_some_and(|(player, _)| st.decks.seated(player, a.space, a.feet))
-    });
+    let player_id = st.grants.authorize_any(ticket).map(|(p, _)| p);
+    let is_seated = to
+        .as_ref()
+        .is_some_and(|(a, _)| player_id.is_some_and(|p| st.decks.seated(p, a.space, a.feet)));
     let sample = physics::sample_frame(st, to.as_ref().map(|(a, _)| a.space), ms);
     let free_float = to.as_ref().is_some_and(|(a, deck)| {
         !is_seated && !stands(st, deck, wide(a.feet)) && matches!(deck.hold, Hold::Touch { .. })
@@ -150,7 +154,22 @@ pub(super) fn step(
             if !(fits && open) {
                 return None;
             }
-            let (mode, vel) = physics::infer_motion(false, free_float, way, [0.0; 3], dt);
+            let mut budget = budget;
+            let src = from.as_ref().map(|(a, f)| {
+                let p = wide(a.feet);
+                (&f.placed, [p[0], p[1] + from_eye_h, p[2]])
+            });
+            let dst = to.as_ref().map(|(_, d)| &d.placed);
+            let cap = player_id.map_or(22., |id| st.run_limits(id, creative).0);
+            let (mode, vel) = frame_drift::switch_with_budget(
+                &mut budget,
+                src,
+                dst,
+                new_eye,
+                (prev_vel, prev_mode),
+                (free_float, way, dt),
+                cap,
+            );
             (budget, vel, mode)
         }
     };
@@ -184,7 +203,8 @@ fn walk(
     // 弯曲的格子各处疏密不同，取两端里较长的真实长度。
     let paces = [start, end].map(|p| grid.pace(p, [1.0; 3]));
     let way = std::array::from_fn(|i| ((end[i] - start[i]) / paces[0][i].min(paces[1][i])) as f32);
-    let passive = physics::passive_drift(sample, a.feet, prev_vel, prev_mode, dt);
+    let passive =
+        frame_drift::passive_drift_placed(&deck.placed, sample, a.feet, prev_vel, prev_mode, dt);
     let budget = physics::consume_with_passive(budget, ms, way, passive, creative)?;
     // 从座位下到旁边的甲板要绕过椅子，不走直线，只查落点。
     let down =

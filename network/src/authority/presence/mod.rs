@@ -7,6 +7,7 @@ mod arrive;
 mod budget;
 mod dig;
 mod fall;
+mod frame_drift;
 mod held;
 mod lift;
 mod logout;
@@ -16,6 +17,7 @@ mod persist;
 mod physics;
 mod pull;
 mod push;
+mod query;
 mod riding;
 #[cfg(test)]
 mod stand;
@@ -25,26 +27,28 @@ mod teleport;
 mod transport;
 mod way;
 pub(in crate::authority) use arrive::{arrive, body_chunks};
-use mw_wire::{MotionMode, MoveMeta};
+use mw_wire::MotionMode;
 pub(in crate::authority) use persist::{
     load_all as load_saved, save_all as save_saved, SavedPresence,
 };
 #[cfg(test)]
 pub(in crate::authority) use physics::sample_frame;
 pub(crate) use push::{PushReceiver, Subscribe, MAX_PUSH_FRAME, PRESENCE_PUSH_REQUEST};
+pub(super) use query::Query;
+use query::Report;
 pub use stats::MoveRejectCounts;
 use std::sync::Arc;
 
 use super::{
     hash_ticket, state::AuthorityState, PlayerMove, PlayerPath, PlayerPose, Presence, VisiblePlayer,
 };
+#[cfg(test)]
 use anyhow::Result;
 pub(in crate::authority) use motion::{chunk as chunk_of, clear, TerrainView};
 use motion::{chunk, in_view, Budget};
 use mw_session::PlayerId;
 use mw_wire::MAX_VISIBLE_PLAYERS;
 use std::collections::BTreeMap;
-use tokio::sync::oneshot;
 
 pub(crate) const PRESENCE_REQUEST: &[u8; 4] = b"MWV1";
 const LEASE_MS: u64 = 3500;
@@ -52,34 +56,6 @@ const LEASE_MS: u64 = 3500;
 const BACKLOG_MS: u64 = 30_000;
 /// 仅完成 `fetch_spawn` 预热、尚未建立位姿租约的着陆窗口最长保留时间，超时自动回收。
 pub(super) const APPROACH_LEASE_MS: u64 = 15_000;
-
-pub(super) struct Query {
-    ticket: [u8; 32],
-    scope: crate::dimension::DimScope,
-    input: Report,
-    reply: oneshot::Sender<Result<(Presence, Option<MoveMeta>)>>,
-}
-
-impl Query {
-    pub(super) fn respond(self, st: &mut AuthorityState) {
-        let res = st.in_dim(&self.scope.dim.clone(), |st| match self.input {
-            Report::Point(i, m) => st.update_presence_ext(&self.ticket, &self.scope, i, m.as_ref()),
-            Report::Path(p, m, d) => {
-                st.follow_path_with_dig(&self.ticket, &self.scope, &p, m.as_ref(), d)
-            }
-        });
-        let _ = self.reply.send(res.and_then(|r| r));
-    }
-}
-/// 客户端报上来的位置：只有一个点，或上次确认以来走过的整段路。
-pub(super) enum Report {
-    Point(PlayerMove, Option<MoveMeta>),
-    Path(
-        PlayerPath,
-        Option<MoveMeta>,
-        Option<Option<mw_wire::DigMark>>,
-    ),
-}
 
 #[derive(Default)]
 pub(super) struct Players(
@@ -276,6 +252,10 @@ mod tests_fall;
 mod tests_far;
 #[cfg(test)]
 mod tests_frame_accel;
+#[cfg(test)]
+mod tests_frame_carry;
+#[cfg(test)]
+mod tests_frame_drift;
 #[cfg(all(test, feature = "combat"))]
 mod tests_knockback;
 #[cfg(test)]

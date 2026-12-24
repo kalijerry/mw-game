@@ -82,6 +82,30 @@ fn a_player_boards_the_ring_and_walks_without_being_pulled_back() {
 }
 
 #[test]
+fn a_survival_player_boards_the_ring_and_stands_steady() {
+    let World {
+        bench: mut b, _tmp, ..
+    } = world(2026);
+    b.net.server_command("/ring".into());
+    go(&mut b);
+
+    // 生存模式上环后几秒内应跟上环面并站稳，不再相对环面往后打滑。
+    let still = on_ring(&b);
+    stay(&mut b, 30);
+    let now = on_ring(&b);
+    assert!(
+        (now[0] - still[0]).abs() < 0.5 && (now[2] - still[2]).abs() < 0.5,
+        "survival slipped: still={still:?} now={now:?}"
+    );
+    stay(&mut b, 20);
+    let later = on_ring(&b);
+    assert!(
+        (later[0] - now[0]).abs() < 0.5 && (later[2] - now[2]).abs() < 0.5,
+        "survival slipped later: now={now:?} later={later:?}"
+    );
+}
+
+#[test]
 fn a_cell_dug_and_placed_on_the_ring_is_still_there_after_reopening() {
     let World {
         bench: mut b,
