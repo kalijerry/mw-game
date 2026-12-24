@@ -6,7 +6,7 @@ fn luminance(c: Color32) -> f32 {
 
 #[test]
 fn desktop_backdrop_uses_high_resolution_without_hard_ridge_steps() {
-    assert!(TEX_W >= 960 && TEX_H >= 540);
+    const { assert!(TEX_W >= 960 && TEX_H >= 540) };
     let img = build_twilight_image_sized(1280, 720);
     assert_eq!(img.size, [1280, 720]);
 
