@@ -1811,6 +1811,10 @@
       "texture": "item/copper_helmet"
     },
     {
+      "key": "base:copper_hoe",
+      "texture": "item/copper_hoe"
+    },
+    {
       "key": "base:copper_ingot",
       "texture": "item/copper_ingot"
     },
@@ -4573,6 +4577,10 @@
     {
       "key": "base:iron_helmet",
       "texture": "item/iron_helmet"
+    },
+    {
+      "key": "base:iron_hoe",
+      "texture": "item/iron_hoe"
     },
     {
       "key": "base:iron_ingot",
@@ -8013,6 +8021,10 @@
     {
       "key": "base:stone_axe",
       "texture": "item/stone_axe"
+    },
+    {
+      "key": "base:stone_hoe",
+      "texture": "item/stone_hoe"
     },
     {
       "key": "base:stone_pick",
