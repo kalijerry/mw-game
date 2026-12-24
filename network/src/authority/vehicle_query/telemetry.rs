@@ -1,15 +1,17 @@
-//! 联机载具紧凑遥测快照的量化编解码（含可选标记字节共 64 字节）。
+//! 联机载具紧凑遥测快照的量化编解码（含可选标记字节共 64 字节，带起飞速度时 66 字节）。
 use mw_fleet::TelemetryView;
 use mw_save::{Reader, Writer};
 
-/// 单个 `Some(TelemetryView)` 在线上的字节长度（含 1 字节存在标记）。
+/// 单个 `Some(TelemetryView)` 在线上的字节长度（含 1 字节存在标记，不含起飞速度）。
 #[cfg(test)]
 pub(super) const TELEMETRY_WIRE_BYTES: usize = 64;
 
 const BIT_STALL: u8 = 1 << 0;
 const BIT_CAPSIZE: u8 = 1 << 1;
 const BIT_ASLEEP: u8 = 1 << 2;
-const ALL_BITS: u8 = BIT_STALL | BIT_CAPSIZE | BIT_ASLEEP;
+/// 末尾还有 2 字节起飞速度，只有飞机带。
+const BIT_TAKEOFF: u8 = 1 << 3;
+const ALL_BITS: u8 = BIT_STALL | BIT_CAPSIZE | BIT_ASLEEP | BIT_TAKEOFF;
 
 fn q_u16(v: f32, scale: f32) -> u16 {
     if !v.is_finite() || v <= 0.0 {
@@ -59,11 +61,12 @@ fn read_vec3_i16(r: &mut Reader<'_>, scale: f32) -> Result<[f32; 3], String> {
     ])
 }
 
-/// 将 [`TelemetryView`] 编码为固定 63 字节负载（加上外层 `Option` 标记共 64 字节）。
+/// 将 [`TelemetryView`] 编码为 63 字节负载（加上外层 `Option` 标记共 64 字节），有起飞速度时再加 2 字节。
 pub(super) fn put_telemetry(w: &mut Writer, t: &TelemetryView) {
     let flags = (u8::from(t.stall_warn) * BIT_STALL)
         | (u8::from(t.capsize_warn) * BIT_CAPSIZE)
-        | (u8::from(t.asleep) * BIT_ASLEEP);
+        | (u8::from(t.asleep) * BIT_ASLEEP)
+        | (u8::from(t.takeoff.is_some()) * BIT_TAKEOFF);
     w.u8(flags);
     put_u16(w, q_u16(t.mass, 10.0));
     put_u16(w, q_u16(t.ias, 100.0));
@@ -84,9 +87,12 @@ pub(super) fn put_telemetry(w: &mut Writer, t: &TelemetryView) {
     put_u16(w, q_u16(t.total_drag, 2.0));
     put_u16(w, q_u16(t.total_thrust, 2.0));
     put_u16(w, q_u16(t.total_buoyancy, 2.0));
+    if let Some(v) = t.takeoff {
+        put_u16(w, q_u16(v, 100.0));
+    }
 }
 
-/// 解码 63 字节紧凑遥测负载并校验标志位。
+/// 解码 [`put_telemetry`] 写下的负载并校验标志位。
 pub(super) fn read_telemetry(r: &mut Reader<'_>) -> Result<TelemetryView, String> {
     let flags = r.u8()?;
     if flags & !ALL_BITS != 0 {
@@ -113,6 +119,11 @@ pub(super) fn read_telemetry(r: &mut Reader<'_>) -> Result<TelemetryView, String
     let total_drag = f32::from(read_u16(r)?) / 2.0;
     let total_thrust = f32::from(read_u16(r)?) / 2.0;
     let total_buoyancy = f32::from(read_u16(r)?) / 2.0;
+    let takeoff = if flags & BIT_TAKEOFF != 0 {
+        Some(f32::from(read_u16(r)?) / 100.0)
+    } else {
+        None
+    };
     Ok(TelemetryView {
         mass,
         ias,
@@ -138,5 +149,6 @@ pub(super) fn read_telemetry(r: &mut Reader<'_>) -> Result<TelemetryView, String
         total_drag,
         total_thrust,
         total_buoyancy,
+        takeoff,
     })
 }

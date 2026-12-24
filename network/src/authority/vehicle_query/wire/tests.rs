@@ -94,12 +94,13 @@ fn telemetry_snapshot_round_trips_within_64_bytes() {
         total_drag: 120.5,
         total_thrust: 372.0,
         total_buoyancy: 0.0,
+        takeoff: None,
     };
     let without = encode_frame(&VehicleFrame {
         vehicles: vec![base_view.clone()],
         ..VehicleFrame::default()
     });
-    let mut with_view = base_view;
+    let mut with_view = base_view.clone();
     with_view.telemetry = Some(snap);
     let with = encode_frame(&VehicleFrame {
         vehicles: vec![with_view],
@@ -142,6 +143,21 @@ fn telemetry_snapshot_round_trips_within_64_bytes() {
     assert!((got.total_drag - snap.total_drag).abs() <= 0.5);
     assert!((got.total_thrust - snap.total_thrust).abs() <= 0.5);
     assert!((got.total_buoyancy - snap.total_buoyancy).abs() <= 0.5);
+    assert_eq!(got.takeoff, None);
+
+    // 飞机多带一个起飞速度，只多 2 字节。
+    let mut plane = base_view;
+    plane.telemetry = Some(TelemetryView {
+        takeoff: Some(27.53),
+        ..snap
+    });
+    let plane = encode_frame(&VehicleFrame {
+        vehicles: vec![plane],
+        ..VehicleFrame::default()
+    });
+    assert_eq!(plane.len(), with.len() + 2);
+    let got = decode_frame(&plane).unwrap().vehicles[0].telemetry.unwrap();
+    assert!((got.takeoff.unwrap() - 27.53).abs() <= 0.01);
 }
 
 #[test]
