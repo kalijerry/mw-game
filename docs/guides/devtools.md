@@ -167,7 +167,8 @@ cargo run --release --locked -p mw-save --example save_report -- 存档目录 [�
 
 - 共用（无头与桌面）：`agent.state`（含体征/饱食度/饱和度/进食/氧气/游泳/熔岩/疾跑/潜行/准星生物等扩展字段）、`agent.inventory`（含副手、饰品、背部、升级槽与光标）、`agent.look`、`agent.act`（支持 `pick` 中键选取）、`agent.wait`、`agent.blocks`、`agent.find`、`agent.command`（无头补齐 `/kill`、`/diet`、`/gravity`、`/spawnpoint`、`/cheats`；桌面联机走远程命令提交）、`agent.action`、`agent.interact`、`agent.window`、`agent.window_click`、`agent.events`（记录离散 `fx` 表现事件）、`agent.save`、`agent.quit`、`agent.actors`（活跃生物与死亡残影）、`agent.drops`（地面掉落物）、`agent.spawn_actor`（单机生成生物）、`agent.set_blocks`（单机批量放置最多 512 格）、`agent.trials`（列出全部内置试玩场景）。
 - 仅无头：`agent.world`（新建/切换世界，支持 `flat`）、`agent.goto`（沿地面寻路到目标格）。
-- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回）、`agent.ui`、`agent.frames`。
+- 仅桌面：`agent.key`、`agent.mouse`、`agent.text`、`agent.screenshot`（PNG 自动转为 MCP `image` 内容返回；加载界面在窗口可见且非零尺寸时同样支持安全截图，隐藏/最小化时无法出帧并由超时兜底释放）、`agent.ui`、`agent.frames`。
+- 加载页状态（`screen == "loading"`）：`agent.state` / `agent.ego_state` 的 `loading` 字段除 `elapsed_ms`、`timeout_ms`、`timed_out`、`cancelled` 外，还提供 `kind`、`step`、`phase`、`phase_label`、`phase_step`（1..=5）、`phase_steps`（5）、`indeterminate`、`progress_percent`（确定阶段 0..=99，不确定阶段为 `null`）、`done`、`total` 与可选 `detail`；在无可靠总量时明确阶段而不编造百分比。
 
 环境变量补充：`MW_SERVER_BIN` 可指定 `mw_launch server` 使用的 `mw-network` 可执行文件路径。
 

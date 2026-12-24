@@ -191,6 +191,10 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.map_villager",
     ),
     (Field::MapMark(MapMark::Player), "settings.field.map_player"),
+    (Field::MapMark(MapMark::Item), "settings.field.map_item"),
+    (Field::MapMark(MapMark::Other), "settings.field.map_other"),
+    (Field::MapMark(MapMark::Heads), "settings.field.map_heads"),
+    (Field::MapMark(MapMark::Names), "settings.field.map_names"),
     (
         Field::Minimap(MiniField::Round),
         "settings.field.minimap_round",
@@ -218,5 +222,13 @@ pub const FIELDS: &[(Field, &str)] = &[
     (
         Field::Minimap(MiniField::Depth),
         "settings.field.minimap_depth",
+    ),
+    (
+        Field::Minimap(MiniField::MapColors),
+        "settings.field.minimap_map_colors",
+    ),
+    (
+        Field::Minimap(MiniField::Cave),
+        "settings.field.minimap_cave",
     ),
 ];

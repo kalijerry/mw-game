@@ -26,7 +26,8 @@ fn shared_constants_and_mappings_match_contract() {
     assert_eq!(inv_kind(6), Some(InvKind::Lock));
     assert_eq!(inv_kind(7), Some(InvKind::GridClear));
     assert_eq!(inv_kind(8), Some(InvKind::Place));
-    assert_eq!(inv_kind(9), None);
+    assert_eq!(inv_kind(9), Some(InvKind::SwapHands));
+    assert_eq!(inv_kind(10), None);
 
     let p = [1, 2, 3];
     assert_eq!(face_neighbor(p, 0), Some([2, 2, 3]));

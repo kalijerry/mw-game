@@ -47,7 +47,7 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err(e) => {
             eprintln!("参数错误：{e}");
-            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--world DIR] [--port P] [--script FILE.jsonl] [--playtest-profile dev|authentic] [--replay-out FILE.jsonl]");
+            eprintln!("用法：mw-agent [--seed N] [--trial ID] [--creative] [--flat] [--world DIR] [--port P] [--script FILE.jsonl] [--playtest-profile dev|authentic] [--replay-out FILE.jsonl] [--clock-mode realtime|think_pause] [--connect ADDR --user NAME [--password PW] [--register [--invite CODE]] | --ticket-file PATH] [--server-pin PIN] [--mode auto|quic|tcp]");
             return ExitCode::FAILURE;
         }
     };
@@ -59,6 +59,8 @@ fn main() -> ExitCode {
         flat: args.flat,
         profile: args.playtest_profile,
         replay_out: args.replay_out.clone(),
+        clock_mode: args.clock_mode,
+        remote: args.remote.clone(),
     };
     let mut session = match Session::open(&opts) {
         Ok(s) => s,
@@ -108,6 +110,7 @@ fn run_probe(session: &mut Session, port: u16) -> ExitCode {
             handle(session, req)
         });
         if !handled {
+            session.pump_remote();
             std::thread::sleep(IDLE_SLEEP);
         }
     }

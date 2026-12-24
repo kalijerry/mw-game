@@ -90,8 +90,8 @@ impl Play {
         }
         let released = if down { None } else { self.input.release(raw) };
         let keys = &self.vui.ui.ui.settings.keys;
-        let Some(k) = released.or_else(|| super::binds::translate(keys, raw, &chord, window))
-        else {
+        let held = released.or_else(|| self.overlay.debug_combo(raw));
+        let Some(k) = held.or_else(|| super::binds::translate(keys, raw, &chord, window)) else {
             return;
         };
         if down {
@@ -221,14 +221,7 @@ impl Play {
         let now = (pos.x as f32 / k, pos.y as f32 / k);
         let (dx, dy) = (now.0 - self.cursor.0, now.1 - self.cursor.1);
         self.cursor = now;
-        if self.overlay.map.open {
-            self.overlay.map.hover = Some(now);
-            let sz = self.window.inner_size();
-            let screen = (sz.width as f32 / k, sz.height as f32 / k);
-            if self.left_down && !self.overlay.point_in_map_ui(now, screen) {
-                self.overlay.map.drag(dx, dy);
-            }
-        }
+        self.map_pointer(now, dx, dy);
     }
 
     /// 聊天或地图开着就释放鼠标；聊天开着才启用输入法。每帧调用。
@@ -240,7 +233,8 @@ impl Play {
         }
         // F1 同时隐藏物品栏、准星和手持名等界面元素。
         self.vui.ui.hud = self.overlay.shown && !self.command.active();
-        let ime = self.overlay.chat.is_open() || self.vui.ui.typing();
+        let typing = self.vui.ui.typing() || self.overlay.map_menu_typing();
+        let ime = self.overlay.chat.is_open() || typing;
         if ime != self.ime {
             self.ime = ime;
             self.window.set_ime_allowed(ime);

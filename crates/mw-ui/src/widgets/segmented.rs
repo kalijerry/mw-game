@@ -274,6 +274,15 @@ pub fn draw_segmented(
             fg,
             Align::Center,
         );
+        crate::draw::hint_tab(
+            out,
+            *seg,
+            label,
+            i == active_idx,
+            state.enabled,
+            state.hover == Some(i),
+            state.focused && i == active_idx,
+        );
     }
 
     if state.focused && state.enabled {

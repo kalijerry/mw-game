@@ -1730,6 +1730,7 @@ dependencies = [
  "mw-chat",
  "mw-items",
  "mw-local-host",
+ "mw-net",
  "mw-net-glue",
  "mw-play",
  "mw-player",

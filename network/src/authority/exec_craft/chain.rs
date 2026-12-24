@@ -30,7 +30,7 @@ pub(super) fn run_chain_craft(
         .map(|c| exec_xp::inv_counts(c.active(), st.players.registry()));
     let mut outcome = match plan_chain_craft(st, ticket, (player, op), cmd, now) {
         Ok(outcome) => outcome,
-        Err(_) => return reject(st, who, now),
+        Err(e) => return reject(st, who, now, &e),
     };
     // 合并所有实际产出成品的首次合成历练到同一 PlayerStage 事务中。
     if let Some(before) = craft_before {
@@ -57,7 +57,7 @@ pub(super) fn run_chain_craft(
             saved?;
             Ok(receipt)
         }
-        Err(_) => reject(st, who, now),
+        Err(e) => reject(st, who, now, &e),
     }
 }
 

@@ -6,14 +6,16 @@ mod unload_rig;
 use mw_factory_host::FactoryState;
 use mw_fluidfield::FieldMap;
 use mw_mod_logistics::site::Containers;
-use mw_world::{BlockPos, BlockRegistry, ChunkPos, Coord};
+use mw_save::{ChunkStore, DirStore};
+use mw_world::{BlockPos, BlockRegistry, ChunkPos, Coord, WorldEvent};
 use unload_rig::*;
 
 /// 两分钟里够抽好几个周期。
 const TOTAL_MS: u64 = 120_000;
 const SEED: i64 = 1;
 
-fn water_after(step_ms: u64) -> u32 {
+/// `reopen_at` 毫秒处存档、重开一次（世界和容器不变）。
+fn water_after(step_ms: u64, reopen_at: Option<u64>) -> u32 {
     let reg = reg();
     let (items, recipes) = mw_content::default_items().unwrap();
     let (mut state, _) = FactoryState::open(&reg, items, &recipes, SEED, None).unwrap();
@@ -44,16 +46,58 @@ fn water_after(step_ms: u64) -> u32 {
         let dt = step_ms.min(TOTAL_MS - done);
         state.advance(dt).unwrap();
         done += dt;
+        if reopen_at == Some(done) {
+            let chunks = [-1, 0, 1].map(|d| ChunkPos::new(chunk + d, 0, 0));
+            state = reopen(&reg, &world, &chunks, &mut chests, state, done);
+        }
     }
     let water = |m: &mut mw_machine::Machine| m.tanks_out[0].read().unwrap().amount();
     state.industry.with_machine(at(0, 2), water).unwrap()
 }
 
+fn reopen(
+    reg: &mw_world::Registry,
+    world: &mw_world::World,
+    chunks: &[ChunkPos],
+    chests: &mut Containers,
+    mut state: FactoryState,
+    now: u64,
+) -> FactoryState {
+    let dir = std::env::temp_dir().join(format!("mw-host-well-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut store = DirStore::create(&dir, reg, Default::default()).unwrap();
+    store.begin_batch();
+    assert!(state.save_domains(&mut store).is_empty());
+    store.flush().unwrap();
+    drop(state);
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(reg, items, &recipes, SEED, Some(&mut store)).unwrap();
+    state.align(now, &mut store).unwrap();
+    let loaded: Vec<_> = chunks
+        .iter()
+        .copied()
+        .map(WorldEvent::ChunkLoaded)
+        .collect();
+    state.on_events(world, &loaded, chests);
+    let _ = std::fs::remove_dir_all(&dir);
+    state
+}
+
+#[test]
+fn reopening_mid_cycle_resumes_the_pump_from_the_same_instant() {
+    let straight = water_after(50, None);
+    assert!(straight > 0, "泵没出水");
+    // 30 秒和 30.05 秒分别落在周期的不同相位上。
+    for at in [30_000, 30_050] {
+        assert_eq!(water_after(50, Some(at)), straight, "{at} 毫秒处重开");
+    }
+}
+
 #[test]
 fn a_long_step_pumps_as_much_as_short_ones() {
-    let short = water_after(50);
+    let short = water_after(50, None);
     assert!(short > 0, "泵没出水");
     for step in [62, 1_000, 30_000, TOTAL_MS] {
-        assert_eq!(water_after(step), short, "步长 {step}");
+        assert_eq!(water_after(step, None), short, "步长 {step}");
     }
 }

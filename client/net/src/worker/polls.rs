@@ -60,6 +60,8 @@ pub(super) struct Polls {
     pub(super) epoch: u64,
     last_latency: Option<Instant>,
     news: news::NewsState,
+    pub(super) wildlife_waiters: Vec<std::sync::mpsc::Sender<()>>,
+    pub(super) wildlife_refresh_pending: bool,
 }
 
 impl Polls {
@@ -68,15 +70,17 @@ impl Polls {
         self.epoch += 1;
         self.forgotten.clear();
         self.news = Default::default();
+        self.wildlife_refresh_pending = false;
+        self.flush_wildlife_waiters();
     }
 
-    fn start(&mut self, kind: Kind, job: impl Future<Output = Polled> + Send + 'static) {
+    pub(super) fn start(&mut self, kind: Kind, job: impl Future<Output = Polled> + Send + 'static) {
         self.busy.insert(kind);
         let epoch = self.epoch;
         self.tasks.spawn(async move { (kind, epoch, job.await) });
     }
 
-    fn idle(&self, kind: Kind) -> bool {
+    pub(super) fn idle(&self, kind: Kind) -> bool {
         !self.busy.contains(&kind)
     }
 }
@@ -187,11 +191,15 @@ impl Worker {
     pub(super) async fn land(&mut self, done: Landed) {
         let Some((kind, epoch, polled)) = done else {
             self.polls.busy.clear();
+            self.polls.flush_wildlife_waiters();
             return;
         };
         self.polls.busy.remove(&kind);
         if epoch == self.polls.epoch && self.connected {
             self.apply_polled(polled).await;
+        }
+        if kind == Kind::Wildlife {
+            self.on_wildlife_landed();
         }
     }
 

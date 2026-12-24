@@ -155,16 +155,27 @@ impl VoxelGame {
         expand: bool,
     ) -> Option<LookInfo> {
         let hit = self.hit_actor(eye, dir, reach)?;
-        let mut rows = self.look_pack_actor(hit.id, &hit.kind_name);
-        let title = self.actor_title(&hit.kind_name).unwrap_or_else(|| {
+        let (title, rows) = self.actor_name_and_rows(hit.id, &hit.kind_name);
+        Some(compose(title, None, &hit.kind_name, rows, expand))
+    }
+
+    /// 生物给玩家看的名字（准星面板和地图标签用同一个）。
+    pub fn actor_label(&self, id: u64, kind: &str) -> String {
+        self.actor_name_and_rows(id, kind).0
+    }
+
+    /// 名字，和除名字以外的信息行。
+    fn actor_name_and_rows(&self, id: u64, kind: &str) -> (String, Vec<LookLine>) {
+        let mut rows = self.look_pack_actor(id, kind);
+        let title = self.actor_title(kind).unwrap_or_else(|| {
             // 战斗包第一行就是名字，提上来当标题。
             if rows.is_empty() {
-                readable_name(&hit.kind_name)
+                readable_name(kind)
             } else {
                 rows.remove(0).text
             }
         });
-        Some(compose(title, None, &hit.kind_name, rows, expand))
+        (title, rows)
     }
 }
 

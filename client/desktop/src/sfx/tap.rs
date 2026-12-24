@@ -2,11 +2,12 @@
 //!
 //! 仅在代理启用或测试显式注入 [`TapHandle`] 时分配缓冲并记录；未启用代理时零分配直通。
 
-pub use super::backend::DEFAULT_ANOMALY_CAPACITY;
-use super::backend::{self, AnomalyState};
-pub use super::backend::{azimuth_deg_from_space, distance_band_from_space, map_channel};
+use super::anomaly::AnomalyState;
+pub use super::anomaly::{AudioContext, DEFAULT_ANOMALY_CAPACITY};
 #[cfg(test)]
-pub use super::backend::{DROP_BURST_THRESHOLD, REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS};
+pub use super::anomaly::{DROP_BURST_THRESHOLD, REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS};
+use super::backend;
+pub use super::backend::{azimuth_deg_from_space, distance_band_from_space, map_channel};
 use mw_audio::{Backend, Channel, Cue, Mixer, Play};
 use mw_playtest::AudioCue;
 use serde_json::Value;
@@ -22,6 +23,7 @@ pub struct TapBuffer {
     cues: VecDeque<AudioCue>,
     next_cue_seq: u64,
     sim_tick: u64,
+    external_clock: bool,
     anomalies: AnomalyState,
 }
 
@@ -34,6 +36,7 @@ impl TapBuffer {
             cues: VecDeque::new(),
             next_cue_seq: 0,
             sim_tick: 0,
+            external_clock: false,
             anomalies: AnomalyState::default(),
         }
     }
@@ -89,9 +92,22 @@ impl TapBuffer {
         });
     }
 
+    /// 与外部权威模拟拍号同步（同步后 `advance_ms` 不再自增帧计数）。
+    pub fn sync_sim_tick(&mut self, sim_tick: u64) {
+        self.sim_tick = sim_tick;
+        self.external_clock = true;
+    }
+
+    /// 更新当前音频上下文，仅在活跃期待播上下文中累计持续静音。
+    pub fn set_context(&mut self, context: AudioContext) {
+        self.anomalies.set_context(context);
+    }
+
     /// 推进采样时间并检测持续静音异常。
     pub fn advance_ms(&mut self, dt_ms: u32, mixer_muted: bool) {
-        self.sim_tick += 1;
+        if !self.external_clock {
+            self.sim_tick += 1;
+        }
         self.anomalies.advance_ms(self.sim_tick, dt_ms, mixer_muted);
     }
 
@@ -148,6 +164,20 @@ impl TapHandle {
         let muted = mixer.effective_gain(cue.sound.channel()) <= 0.001;
         if let Ok(mut b) = self.0.lock() {
             b.record_dropped(cue, mixer.listener(), muted);
+        }
+    }
+
+    /// 与外部权威模拟拍号同步。
+    pub fn sync_sim_tick(&self, sim_tick: u64) {
+        if let Ok(mut b) = self.0.lock() {
+            b.sync_sim_tick(sim_tick);
+        }
+    }
+
+    /// 更新当前音频上下文，区分标题、加载、静立待机与活跃期待播。
+    pub fn set_context(&self, context: AudioContext) {
+        if let Ok(mut b) = self.0.lock() {
+            b.set_context(context);
         }
     }
 
@@ -229,52 +259,4 @@ impl<B: Backend> Backend for TapBackend<B> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use mw_audio::{Sound, Space};
-    use mw_playtest::AudioDistanceBand;
-
-    #[derive(Default)]
-    struct Count(usize);
-    impl Backend for Count {
-        fn play(&mut self, _: &Play) {
-            self.0 += 1;
-        }
-    }
-
-    #[test]
-    fn ring_buffer_evicts_oldest_and_passthrough_is_transparent() {
-        let mut raw = TapBackend::passthrough(Count::default());
-        let p = Play {
-            sound: Some(Sound::Bell),
-            id: "base:bell".into(),
-            key: "bell".into(),
-            channel: Channel::Blocks,
-            file: Some("bell.wav".into()),
-            at: Some([10.0, 20.0, 30.0]),
-            volume: 0.5,
-            pitch: 1.0,
-            space: Space {
-                positioned: true,
-                dir: [-1.0, 0.0, 0.0],
-                distance: 5.0,
-                ..Space::default()
-            },
-        };
-        raw.play(&p);
-        assert_eq!(raw.inner.0, 1);
-
-        let tap = TapHandle::new(2);
-        let mut wrapped = TapBackend::new(Count::default(), tap.clone());
-        wrapped.play(&p);
-        wrapped.play(&p);
-        wrapped.play(&p);
-        assert_eq!(wrapped.inner.0, 3);
-        let (next, cues) = tap.cues_since(0, 10);
-        assert_eq!(next, 3);
-        assert_eq!(cues.len(), 2);
-        assert_eq!(cues[0].seq, 1);
-        assert!((cues[0].azimuth_deg + 90.0).abs() < 1e-3);
-        assert_eq!(cues[0].distance_band, AudioDistanceBand::Near);
-    }
-}
+mod tests;

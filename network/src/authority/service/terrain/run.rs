@@ -70,16 +70,8 @@ impl<'a> Source<'a> {
         }
     }
 
+    /// 中途换代的重开由 [`Loader::load_in`] 处理；还是读不出就丢掉这份存档。
     fn load(&mut self, pos: ChunkPos) -> Result<Chunk> {
-        let reused = self.store.is_some();
-        match self.attempt(pos) {
-            // 存档可能在这一批中途换了代，旧的读不出，重开再读一次。
-            Err(_) if reused => self.attempt(pos),
-            done => done,
-        }
-    }
-
-    fn attempt(&mut self, pos: ChunkPos) -> Result<Chunk> {
         let mut store = match self.store.take() {
             Some(store) => store,
             None => self.loader.open_store()?,

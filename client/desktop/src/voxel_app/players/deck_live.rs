@@ -2,6 +2,7 @@
 //! 他在环上挖一格、补上、再挖开，另一人看得到，服务端没存盘就重开也还在。
 mod plant;
 mod rig;
+mod site;
 mod trunk;
 mod walk;
 
@@ -11,7 +12,8 @@ use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, Autho
 use mw_network::{identity::Identity, Server};
 use mw_player::{FrameInput, MoveInput};
 use mw_world::{coord, BlockId, ChunkPos, AIR};
-use rig::{area, build, Client, DT};
+use rig::{area, Client, DT};
+use site::build;
 use std::path::Path;
 use walk::{dig_out, fetch, strayed, told};
 
@@ -38,6 +40,20 @@ fn run(
     }
 }
 
+/// 只有一个人时的推进。
+fn run_one(c: &mut Client, what: &str, seconds: u64, mut done: impl FnMut(&mut Client) -> bool) {
+    let end = Instant::now() + Duration::from_secs(seconds);
+    while !done(c) {
+        assert!(
+            Instant::now() < end,
+            "等不到：{what}；{:?}",
+            c.game.player().body.pos
+        );
+        c.frame(&FrameInput::default());
+        std::thread::sleep(Duration::from_secs_f32(DT));
+    }
+}
+
 fn still(_: &mut Client) -> FrameInput {
     FrameInput::default()
 }
@@ -53,7 +69,9 @@ struct Host {
 impl Host {
     fn open(home: &Path) -> Self {
         let mut access = String::from("revision 1\nallow 1 give\nallow 1 tp\n");
-        for me in [1, 2] {
+        // 3 号只在开场搭熔星炉时进服。
+        access.push_str("allow 3 setblock\nallow 3 creative\n");
+        for me in [1, 2, 3] {
             let ticket = hash_ticket(&[me; 32]).map(|b| format!("{b:02x}")).concat();
             for ChunkPos { x, y, z } in area() {
                 access.push_str(&format!("{ticket} {me} 1 {x} {y} {z}\n"));
@@ -90,8 +108,7 @@ impl Host {
 #[test]
 fn two_players_walk_and_build_on_the_turning_ring() {
     let home = tempfile::tempdir().unwrap();
-    let save = home.path().join("save");
-    build(&save);
+    build(home.path());
     let host = Host::open(home.path());
     let mut pair = host.join();
 

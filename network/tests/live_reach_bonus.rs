@@ -133,16 +133,16 @@ async fn live_door_and_sealed_chest_honor_reach_charm() -> Result<()> {
     // 未佩戴护符：6.5m 外的门与封存宝箱均应拒绝。
     let d_ext = door_cmd(DOOR_EXTENDED);
     assert!(c.submit_command(Mode::Tcp, OpId(1), &d_ext).await.is_err());
-    assert_eq!(
+    assert!(matches!(
         c.query_command(Mode::Tcp, OpId(1), &d_ext).await?,
-        CommandOutcome::NotExecuted
-    );
+        CommandOutcome::NotExecuted(_)
+    ));
     let ch_ext = use_cmd(CHEST_EXTENDED);
     assert!(c.submit_command(Mode::Tcp, OpId(2), &ch_ext).await.is_err());
-    assert_eq!(
+    assert!(matches!(
         c.query_command(Mode::Tcp, OpId(2), &ch_ext).await?,
-        CommandOutcome::NotExecuted
-    );
+        CommandOutcome::NotExecuted(_)
+    ));
 
     // 发放并佩戴远伸护符（饰品槽 5）。
     c.submit_server_command(Mode::Tcp, OpId(3), "/give charm_reach 1")

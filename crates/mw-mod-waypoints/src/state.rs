@@ -6,8 +6,12 @@
 //! - `remove 编号`、`remove_name 名称…`：删除。
 //! - `beam|team|enable 编号 0|1`：光柱、队伍可见、启用。`color 编号 0..7`、`icon 编号 n`。
 //! - `select 编号`：选作指南针目标（0 取消）。
+//! - `color_name 颜色 名称…`、`enable_name 0|1 名称…`、`rename_name 旧名词数 旧名… 新名…`：按名字改，
+//!   联机客户端用（新建的路标在服务端回话前编号可能对不上）。改名不许撞同维度的别的路标。
 //! - `death x y z`：记死亡点，每维度只留最近 [`DEATH_KEEP`] 个；`clear_deaths` 清掉并返回个数。
 //! - `home x y z`、`home_clear`：个人家的回退存储（个人家归领地域时不用）。
+
+mod named;
 
 use crate::{store, BOOK_MAX, DEATH_KEEP, DEATH_PREFIX, DEFAULT_DIM, DIM_MAX, HOME_MAX, NAME_MAX};
 use mw_items::tools_map_waypoints::{Pos, WaypointBook};
@@ -203,6 +207,9 @@ impl WaypointsSnapshot {
             ["icon", id, n] => {
                 let icon = num(n)?;
                 self.edit(player, num(id)?, |m| m.icon = icon)
+            }
+            [op @ ("color_name" | "enable_name" | "rename_name"), value, words @ ..] => {
+                self.by_name(player, &dim, op, value, words)
             }
             ["select", id] => {
                 let id: u32 = num(id)?;

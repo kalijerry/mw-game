@@ -101,7 +101,11 @@ impl ArmorOverlayLod {
         let damage = clamp_unit(entry.damage);
         let dent = clamp_unit(entry.dent);
         let scorch = clamp_unit(entry.scorch);
-        damage >= self.min_damage.max(0.0) || dent >= self.min_dent.max(0.0) || scorch > 0.0
+        let has_seam = (entry.seam_mask & SEAM_ALL) != 0;
+        damage >= self.min_damage.max(0.0)
+            || dent >= self.min_dent.max(0.0)
+            || scorch > 0.0
+            || has_seam
     }
 }
 

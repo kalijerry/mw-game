@@ -1,0 +1,16 @@
+copper_boots
+copper_chestplate
+copper_helmet
+copper_leggings
+fiber_boots
+fiber_chestplate
+fiber_helmet
+fiber_leggings
+heavy_iron_boots
+heavy_iron_chestplate
+heavy_iron_helmet
+heavy_iron_leggings
+iron_boots
+iron_chestplate
+iron_helmet
+iron_leggings

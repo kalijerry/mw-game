@@ -78,6 +78,8 @@ fn seal_push(
         pose: own,
         players,
         held: None,
+        armor: None,
+        why: None,
     }
     .seal()
     .ok()?;
@@ -85,7 +87,11 @@ fn seal_push(
 }
 
 impl AuthorityState {
-    fn subscribe_players(&mut self, ticket: [u8; 32], scope: DimScope) -> Result<PushReceiver> {
+    pub(super) fn subscribe_players(
+        &mut self,
+        ticket: [u8; 32],
+        scope: DimScope,
+    ) -> Result<PushReceiver> {
         let (player, _) = self
             .grants
             .authorize_any(&ticket)

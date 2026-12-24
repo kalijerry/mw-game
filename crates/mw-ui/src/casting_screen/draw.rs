@@ -1,7 +1,7 @@
 //! 砂床窗口的绘制：保留砂床格子与流动铜水动画，外框/页签/按钮统一至「暮锻曜仪」工控样式。
 
 use super::*;
-use crate::console_frame::{draw_console_button, draw_console_panel, draw_console_scrim};
+use crate::console_frame::{draw_console_button, draw_console_panel_skinned, draw_console_scrim};
 use crate::draw::{Align, FontStyle, IconKind};
 use crate::tokens::{FONT_BODY, FONT_CAPTION};
 use crate::widgets::controls::{tab_styled, TabLayout};
@@ -34,11 +34,12 @@ impl CastingScreen {
     pub fn draw(&self, out: &mut DrawList) {
         let tokens = out.look.tokens();
         draw_console_scrim(out, self.size);
-        draw_console_panel(
+        draw_console_panel_skinned(
             out,
             self.rect,
             &tr("ui.casting.title"),
             Some(tokens.accent_primary.fg),
+            "panel_forge",
         );
         self.draw_bed(out);
         let v = &self.view;

@@ -48,14 +48,30 @@ fn shared_stamp_and_motion_round_trip() {
         pose: mv.pose.unwrap(),
         players: Vec::new(),
         held: None,
+        armor: None,
+        why: None,
     };
     let snap_frame = snap.seal_with_meta(&meta).unwrap();
     let (decoded_snap, snap_meta) = Presence::open_with_meta(&snap_frame).unwrap();
     assert_eq!(decoded_snap, snap);
-    assert_eq!(snap_meta, Some(meta));
+    assert_eq!(snap_meta, Some(meta.clone()));
     // 未带扩展段的旧帧仍可被 open_with_meta 正常读取为 None。
     let legacy = snap.seal().unwrap();
-    assert_eq!(Presence::open_with_meta(&legacy).unwrap(), (snap, None));
+    assert_eq!(
+        Presence::open_with_meta(&legacy).unwrap(),
+        (snap.clone(), None)
+    );
+    // 穿戴扩展段（0xA2）与运动元数据（0xA1）同时存在时互不干扰。
+    let mut armored = snap;
+    armored.armor = Some(vec![(
+        7,
+        [None, Some("iron_chestplate".into()), None, None],
+    )]);
+    let both = armored.seal_with_meta(&meta).unwrap();
+    assert_eq!(
+        Presence::open_with_meta(&both).unwrap(),
+        (armored, Some(meta))
+    );
 }
 
 #[test]
@@ -152,4 +168,17 @@ fn player_path_meta_round_trips_and_legacy_open_rejects_extension() {
     assert_eq!(decoded_ext, path);
     assert_eq!(got_meta, Some(meta));
     assert!(mw_wire::PlayerPath::open(&ext).is_err());
+}
+
+#[test]
+fn swinging_survives_the_trip() {
+    let mv = PlayerMove {
+        lease: 2,
+        sequence: 1,
+        pose: Some(PlayerPose {
+            swinging: true,
+            ..Default::default()
+        }),
+    };
+    assert_eq!(PlayerMove::open(&mv.seal().unwrap()).unwrap(), mv);
 }

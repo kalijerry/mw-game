@@ -16,9 +16,15 @@ const PITCH: [f32; 2] = [0.55, 1.0];
 #[derive(Default)]
 pub struct TurbineSound {
     wait: f32,
+    active: bool,
 }
 
 impl TurbineSound {
+    /// 最近一次探测是否处于可听运行状态。
+    pub fn active(&self) -> bool {
+        self.active
+    }
+
     /// 推进一帧。到点才调用 `nearest` 找最近的机组，答机身上离得最近的一点和转速 0..=1。
     pub fn update(
         &mut self,
@@ -32,6 +38,7 @@ impl TurbineSound {
         }
         let Some((at, speed)) = nearest() else {
             self.wait = POLL_S;
+            self.active = false;
             return None;
         };
         let pitch = PITCH[0] + (PITCH[1] - PITCH[0]) * speed;
@@ -39,7 +46,9 @@ impl TurbineSound {
         self.wait = (self.wait + TURBINE_STEP_S / pitch).max(0.0);
         let near = attenuation(Some(at), Some(listener), Some(RADIUS));
         let volume = near * near * (0.3 + 0.7 * speed);
-        (volume > 0.0).then(|| Cue::new(Sound::Turbine).at(at).volume(volume).pitch(pitch))
+        self.active = volume > 0.0;
+        self.active
+            .then(|| Cue::new(Sound::Turbine).at(at).volume(volume).pitch(pitch))
     }
 }
 
@@ -62,7 +71,9 @@ mod tests {
         let mut sound = TurbineSound::default();
         // 满转速每 2 秒接一段，头一帧就响：9 秒里是第 0、2、4、6、8 秒这 5 段。
         assert_eq!(run(&mut sound, 90, Some(1.0)).len(), 5);
+        assert!(sound.active());
         assert!(run(&mut sound, 100, None).is_empty());
+        assert!(!sound.active());
     }
 
     #[test]

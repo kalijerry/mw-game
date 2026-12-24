@@ -24,6 +24,8 @@ pub(super) struct Peers {
     held: BTreeMap<u64, String>,
     /// 本机最近一次挥手持续到什么时候。
     swing_until: Option<Instant>,
+    /// 谁身上穿着什么盔甲，物品键带 `base:`。
+    armor: BTreeMap<u64, [Option<String>; 4]>,
 }
 
 struct Track {
@@ -49,6 +51,7 @@ impl Peers {
     fn forget(&mut self) {
         self.visible.clear();
         self.held.clear();
+        self.armor.clear();
     }
 
     /// 服务端发来的手持名单，整份替换。
@@ -57,6 +60,14 @@ impl Peers {
             .into_iter()
             .map(|(id, key)| (id, format!("base:{key}")));
         self.held = keyed.collect();
+    }
+
+    /// 服务端发来的穿戴名单，整份替换。
+    pub(super) fn wear(&mut self, list: mw_net::ArmorList) {
+        self.armor = list
+            .into_iter()
+            .map(|(id, slots)| (id, slots.map(|k| k.map(|s| format!("base:{s}")))))
+            .collect();
     }
 
     /// 宿主按它取第三人称的手持模型。
@@ -180,6 +191,11 @@ impl Peers {
                     turn,
                     pace: Some(t.pace),
                     held: self.held.get(&id).map(|key| game.held_shape_of(key)),
+                    armor: self.armor.get(&id).map_or([None; 4], |slots| {
+                        std::array::from_fn(|i| {
+                            slots[i].as_deref().and_then(|key| game.armor_tile_of(key))
+                        })
+                    }),
                     pitch: step.pitch[0] + (step.pitch[1] - step.pitch[0]) * alpha,
                     swimming: wet,
                     acting: t.current.swinging,

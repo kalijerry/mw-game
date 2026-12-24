@@ -27,16 +27,6 @@ pub enum ShellLook {
 }
 
 impl ShellLook {
-    /// 资源包 `textures/block/` 下的贴图组名，前缀加 `_front`、`_side`、`_top`。
-    pub const fn texture_set(self) -> &'static str {
-        match self {
-            Self::Processing => "assembler",
-            Self::Generator => "generator",
-            Self::Storage => "battery",
-            Self::Structure => "cooling_rack",
-        }
-    }
-
     /// 按分组名决定外观。
     pub fn of_group(group: &str) -> Self {
         if group.starts_with("industry-structures") {

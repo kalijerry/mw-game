@@ -23,6 +23,7 @@ impl Worker {
                     op: None,
                     failure: CommandFailure::NotSent,
                     error: SUPERSEDED.to_owned(),
+                    refusal: None,
                 });
             }
         }

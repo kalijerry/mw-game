@@ -48,8 +48,14 @@ use crate::draw::{Align, Color, DrawList, Rect};
 use crate::pixel::{raised, sunken, RAISED, SUNKEN};
 use crate::theme::*;
 
+/// 绘制标准面板底板（使用默认 `"panel"` 皮肤槽位）。
 pub fn panel(out: &mut DrawList, rect: Rect, title: &str) {
-    out.skin("panel", rect, |out| {
+    panel_with_skin(out, rect, title, "panel");
+}
+
+/// 按指定皮肤槽位（如 `"panel_workbench"`）绘制面板底板并在贴图缺失时无缝回退。
+pub fn panel_with_skin(out: &mut DrawList, rect: Rect, title: &str, element: &'static str) {
+    out.skin(element, rect, |out| {
         if out.look.palette().is_some() {
             raised(out, rect, RAISED);
         } else {
@@ -160,7 +166,19 @@ pub fn slot(
         durability_bar(out, reg, rect, s);
         count_label(out, rect, s.count);
     }
-    crate::draw::hint_slot(out, rect, stack.map(|s| (s.item.0, s.count)), hover, mark);
+    let item_label = if out.wants_semantics() {
+        stack.map(|s| crate::i18n::item_def_name(reg.get(s.item)))
+    } else {
+        None
+    };
+    crate::draw::hint_slot(
+        out,
+        rect,
+        stack.map(|s| (s.item.0, s.count)),
+        item_label.as_deref(),
+        hover,
+        mark,
+    );
 }
 
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。

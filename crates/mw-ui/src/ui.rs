@@ -64,6 +64,9 @@ pub struct Ui {
     pub(crate) audio_devices: Vec<String>,
     pub(crate) audio_notice: Option<String>,
     pub(crate) sounds: Vec<crate::ui_audio::UiSound>,
+    /// 宿主报告的按键场景（空即步行）和是否在飞；打开轮盘时的场景另记一份。
+    pub(crate) key_scene: (Option<mw_keymap::Scene>, bool),
+    pub(crate) wheel_scene: String,
     pub(crate) scope: UiScope,
     /// 刚离开的界面还没被取走的格子操作（关窗时的退回记录）。
     pub(crate) left_ops: Vec<crate::slot_ops::SlotOp>,
@@ -130,6 +133,8 @@ impl Ui {
             audio_devices: Vec::new(),
             audio_notice: None,
             sounds: Vec::new(),
+            key_scene: Default::default(),
+            wheel_scene: Default::default(),
             scope: UiScope::default(),
             left_ops: Vec::new(),
             dock: Default::default(),

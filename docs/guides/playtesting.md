@@ -89,6 +89,48 @@ MW_PROBE_DIR=/tmp/mw-playtest-probe mw-mcp --mcp-role=oracle
 
 `resources/list` 同样按角色隔离：`player` 仅可见 `mw://playtest/missions`；`oracle` 与 `dev` 额外可见 `mw://playtest/shots/manifest`。
 
+## 玩家侧 MCP 工具参数与状态字段约定
+
+以下约定同时适用于桌面端 `agent.*` 工具与经 `mw-mcp` 透传的 `mw_agent_*` 工具，并保持既有调用向后兼容：
+
+### 1. `mw_agent_ui` 与 `mw_agent_widget_act` 控件标识
+
+`mw_agent_ui` 返回元素的标识键为 `id`。`mw_agent_widget_act` 推荐使用 `target_id`，同时兼容直接传入 `id`（两者若同时传入且值不同会返回错误）：
+
+```json
+{"target_id": "btn_0", "kind": "click"}
+{"id": "btn_0", "kind": "click"}
+{"target_id": "input_0", "kind": "set_text", "text": "hello"}
+```
+
+`kind` 支持：`click`、`double_click`、`right_click`、`focus`、`set_text`、`toggle`、`set_slider`、`scroll`、`key_press`。
+
+### 2. `mw_agent_hold` 单动作与并发组合动作
+
+`action`（单个动作字符串）与 `actions`（去重后的动作数组，1..=8 项）二选一；时长支持 `duration_ms`（1..=10000）或 `ticks`（1..=200，20 Hz = 50ms/tick）：
+
+```json
+{"action": "forward", "duration_ms": 500}
+{"actions": ["forward", "jump"], "ticks": 6, "release": true}
+```
+
+支持动作名：`forward`/`w`、`back`/`s`、`left`/`a`、`right`/`d`、`jump`、`sneak`/`crouch`、`sprint`、`attack`/`primary`、`use`/`secondary`、`pick`。返回值保留 `action`（组合时形如 `"forward+jump"`）并补充 `actions` 数组。
+
+### 3. `screen` 枚举值约定
+
+- 局内游玩规范值为 `"playing"`（与 `agent.state`、`agent.ego_state`、`agent.window`、`agent.ui` 一致）。
+- 非游玩与覆盖界面包括：`"title"`、`"loading"`、`"perf"`、`"paused"`、`"chat"`、`"map"`、`"inventory"`、`"creative"`、`"machine"`、`"recipes"` 等。
+- `agent.think_pause` 的内部目标校验以 `"playing"` 为规范值，并继续兼容旧值 `"play"`。
+
+### 4. 坐标与天气字段约定
+
+- 坐标字段区分（`authentic` 模式下仅在调试面板或地图可见时返回）：
+  - `player.pos`：玩家**脚底**浮点世界坐标 `[x, y, z]`。
+  - `player.block_pos` / `player.eye_block_pos`：**眼高**向下取整的方块格坐标（`block_pos` 保持既有眼高语义以兼容旧调用）。
+  - `player.feet_block_pos`：**脚底**向下取整的方块格坐标。
+  - `player.display_pos`：与游戏内小地图/HUD 一致的脚底整数显示坐标（`round_ties_even`）。
+- 天气字段：保留内部标识 `weather`（如 `"base:clear"`、`"base:rain"`、`"base:thunder"`），新增可读名称 `weather_name`（如 `"晴朗"`、`"降雨"`、`"雷暴"`；自定义天气去除命名空间并将 `_` 转为空格）。非游玩界面返回空字符串 `""`。
+
 ## 双时钟与令牌预算策略
 
 ### 时钟模式

@@ -90,7 +90,7 @@ impl Menu {
                         out.shadow(c, sh);
                     }
                 }
-                out.skin("panel", c, |out| {
+                out.skin("panel_menu", c, |out| {
                     out.fill_rounded(c, rad, tokens.surface_base.with_alpha(238));
                     if !classic {
                         out.highlight_edge(c, rad, tokens.border_highlight);

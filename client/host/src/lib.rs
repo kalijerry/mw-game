@@ -211,7 +211,7 @@ impl LocalHost {
         before.is_none_or(|b| b.view != range.view).then_some(open)
     }
 
-    /// 停住或继续。停住时世界不推进、操作不发、在场租约不走；正在做的那一拍会做完。
+    /// 停住或继续。停住时等待正在做的那一拍做完后返回，之后世界不推进、操作不发、在场租约不走。
     pub fn set_paused(&self, session: &NetSession, paused: bool) {
         if paused {
             session.hold(true);
