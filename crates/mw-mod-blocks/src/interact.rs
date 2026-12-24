@@ -52,7 +52,7 @@ pub fn refusal(name: &str, ctx: InteractCtx) -> Option<&'static str> {
 }
 
 /// 这种方块虽占一格，却不该挡住服务端的移动校验：开着的开合件、布帘、半高摆门、
-/// 导线与门铃。升降台、弹跳垫是踩得住的薄板，按外形挡人，不在此列。
+/// 导线与门铃。升降台和弹跳垫和客户端一样按整格实心挡人。
 pub fn passable(name: &str) -> bool {
     if let Some((entry, phase)) = find(name) {
         return phase == Phase::Open || !has_collision(entry);

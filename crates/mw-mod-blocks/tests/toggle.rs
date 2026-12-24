@@ -100,7 +100,6 @@ fn only_open_panels_and_thin_parts_let_a_body_through() {
     for name in ["base:door_wood_open", "base:curtain", "base:desk_bell"] {
         assert!(passable(name), "{name}");
     }
-    // 升降台和弹跳垫是踩得住的薄板。
     for name in [
         "base:door_wood",
         "base:stone",

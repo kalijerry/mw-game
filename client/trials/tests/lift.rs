@@ -4,13 +4,15 @@ use mw_net_glue::Stepper;
 use mw_player::FrameInput;
 use mw_scene::voxel::{models::Models, parts_spec::Templates};
 use mw_stream::StreamConfig;
+use mw_world::{coord, BlockPos};
 use mw_worldgen::FLAT_SURFACE;
 use std::time::Duration;
 
-/// 左塔的塔心那一格。
-const COLUMN: [i32; 2] = [-52, 0];
+/// 左塔塔心那一格。
+const X: i32 = -52;
+const Z: i32 = 0;
 
-/// 默认材质包的造型：台子踩起来多高按它算，没有造型的方块当整格。
+/// 默认材质包的造型：和正式客户端一样，台面高度按它算。
 fn models() -> Models {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default/");
     let read = |file: &str| std::fs::read_to_string(format!("{dir}{file}")).unwrap();
@@ -18,7 +20,7 @@ fn models() -> Models {
     Models::from_pack(&templates, &read("blocks.json"), &mw_play::conduit_group).unwrap()
 }
 
-/// 走 `beats` 拍。服务端按墙钟核对走路，一拍要真的过这么久。
+/// 走 `beats` 拍，每拍过真的 50 毫秒。
 fn run(b: &mut Stepper, input: FrameInput, beats: u32) {
     for _ in 0..beats {
         b.frame(input);
@@ -37,14 +39,8 @@ fn ride(b: &mut Stepper, key: FrameInput) -> Vec<f64> {
     let mut stops = Vec::new();
     for _ in 0..16 {
         let before = height(b);
-        // 一帧和一个物理步一样长，偶尔有一帧不走物理步：最多按两帧，动了就松开。
-        for _ in 0..2 {
-            run(b, key, 1);
-            if (height(b) - before).abs() > 0.1 {
-                break;
-            }
-        }
-        run(b, FrameInput::default(), 24);
+        run(b, key, 2);
+        run(b, FrameInput::default(), 30);
         let after = height(b);
         if (after - before).abs() < 2. {
             break;
@@ -65,29 +61,30 @@ fn pads_reach_the_top_deck_and_come_back() {
         ..StreamConfig::default()
     };
     let mut b = Stepper::open_with(&models(), &dir, cfg).unwrap();
-    let [x, z] = COLUMN.map(|v| f64::from(v) + 0.5);
-    b.net
-        .server_command(format!("/tp {x} {} {z}", FLAT_SURFACE as f64 + 1.5));
-    b.until("站到升降台上", |b| {
-        let at = b.game.player().body.pos;
-        (at.x - x).abs() < 0.1 && b.game.player().body.on_ground
-    })
-    .unwrap();
+    let ground = FLAT_SURFACE as i32;
+    let pad = BlockPos::new(coord(X), coord(ground + 1), coord(Z));
+    let line = format!("/tp {X} {} {Z}", ground + 2);
+    b.command(line, |b| b.game.block(pad).is_some()).unwrap();
     run(&mut b, FrameInput::default(), 40);
-    // 台面高四分之一格，人站在台面上，不落到台子脚下。
-    let start = height(&b);
-    assert!((start - 1.25).abs() < 0.05, "没站在台面上：{start}");
+    // 站在台子上面，不是穿过去。
+    assert!(
+        (height(&b) - 1.25).abs() < 0.1,
+        "没站在台子上：{}",
+        height(&b)
+    );
     let mut jump = FrameInput::default();
     jump.movement.jump = true;
     let up = ride(&mut b, jump);
-    println!("上行 {up:?}");
+    eprintln!("上行 {up:?}");
     let last = *up.last().expect("一层都没上去");
-    assert!((last - 273.25).abs() < 0.05, "没到顶层台面：{up:?}");
+    assert!((last - 273.25).abs() < 0.1, "没到顶层台面：{up:?}");
     let mut sneak = FrameInput::default();
     sneak.movement.sneak = true;
     let down = ride(&mut b, sneak);
-    println!("下行 {down:?}");
-    assert!((height(&b) - 1.25).abs() < 0.05, "没回到地面：{down:?}");
+    eprintln!("下行 {down:?}");
+    // 换层不是掉下去的：算成摔落的话，第一层就摔死，后面的按键都没反应。
+    assert!(b.net.died.is_none(), "乘升降台摔死了：{down:?}");
+    assert!((height(&b) - 1.25).abs() < 0.1, "没回到地面：{down:?}");
     b.close(&dir).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -80,7 +80,7 @@ fn a_lift_pad_jumps_to_the_next_pad_in_the_column() {
     });
     let top = b.game.player().body.pos.y as f32;
     let y = b.at(0, 0, 0).y as f32;
-    assert!((top - (y + 7.0 + 0.25)).abs() < 0.3, "到了上面那块：{top}");
+    assert!((top - (y + 7.0 + 1.0)).abs() < 0.1, "到了上面那块：{top}");
 
     // 潜行回到下面那块：换层不是掉下去的，不扣血。
     b.beats(20).unwrap();

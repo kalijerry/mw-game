@@ -93,6 +93,7 @@ pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecip
 pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
 pub use tool_recipes::tool_recipes;
+pub use workbench::late_magic_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
