@@ -1,4 +1,4 @@
-//! 按发送顺序保留一条在途写操作。只有核账查询可以把请求级错误转成业务拒绝。
+//! 按发送顺序保留一条在途写操作（挥击除外，见 `attacks`）。只有核账查询可以把请求级错误转成业务拒绝。
 
 use super::Worker;
 use crate::{CommandFailure, PredictionId, SessionEvent, SessionState};
@@ -64,7 +64,7 @@ impl Worker {
     }
 
     pub(super) async fn flush_queued_cmds(&mut self) {
-        while self.connected && self.in_flight.is_none() {
+        while self.connected && self.in_flight.is_none() && self.head_may_go() {
             let Some((prediction, cmd)) = self.queued_cmds.pop_front() else {
                 break;
             };
@@ -86,14 +86,18 @@ impl Worker {
                     continue;
                 }
             };
-            self.send_op(Pending {
+            let pending = Pending {
                 prediction,
                 op,
                 cmd,
                 scope: self.client.scope(),
                 retries: 0,
-            })
-            .await;
+            };
+            if super::attacks::is_swing(&pending.cmd) {
+                self.launch_swing(pending);
+            } else {
+                self.send_op(pending).await;
+            }
         }
     }
 
@@ -187,7 +191,7 @@ impl Worker {
         None
     }
 
-    async fn finish(&mut self, pending: Pending, outcome: CommandOutcome) {
+    pub(super) async fn finish(&mut self, pending: Pending, outcome: CommandOutcome) {
         let Pending {
             prediction,
             op,

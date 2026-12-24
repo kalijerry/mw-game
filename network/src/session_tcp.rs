@@ -14,7 +14,12 @@ use std::{
     sync::atomic::{AtomicBool, AtomicU64, Ordering},
     time::Instant,
 };
-use tokio::{io::AsyncReadExt, net::TcpStream, sync::Mutex, time::timeout};
+use tokio::{
+    io::AsyncReadExt,
+    net::TcpStream,
+    sync::{Mutex, MutexGuard},
+    time::timeout,
+};
 use tokio_rustls::client::TlsStream;
 
 type Stream = Box<TlsStream<TcpStream>>;
@@ -40,7 +45,9 @@ const PROBE: usize = 4;
 const NEWS: usize = 5;
 /// 驾驶按键：开车时才建。
 const HELM: usize = 6;
-const LANES: usize = 7;
+/// 命令的备用连接：连续挥击不等上一下回来，前一条占着时才建。
+const SPARE_EDITS: [usize; 2] = [7, 8];
+const LANES: usize = 9;
 
 /// 请求走哪条通道。
 pub(crate) fn lane_of(query: &[u8]) -> usize {
@@ -50,7 +57,10 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
     if query.starts_with(crate::authority::HELM_REQUEST) {
         return HELM;
     }
-    if query.starts_with(crate::authority::CMD_REQUEST) {
+    // 被拒的命令要核账才知道原因，和命令走一处，不排在周期查询后面。
+    if query.starts_with(crate::authority::CMD_REQUEST)
+        || query.starts_with(crate::authority::QUERY_REQUEST)
+    {
         return EDITS;
     }
     if query.starts_with(crate::authority::news::NEWS_REQUEST) {
@@ -61,7 +71,6 @@ pub(crate) fn lane_of(query: &[u8]) -> usize {
     }
     let small = query.starts_with(crate::authority::INTEREST_REQUEST)
         || query.starts_with(crate::authority::SPAWN_REQUEST)
-        || query.starts_with(crate::authority::QUERY_REQUEST)
         || query.starts_with(crate::authority::CHAT_SEND_REQUEST)
         || query.starts_with(crate::authority::CHAT_POLL_REQUEST)
         || query.starts_with(crate::authority::SERVER_CMD_REQUEST)
@@ -116,6 +125,19 @@ impl Lanes {
         self.hint[lane].store(false, Ordering::Relaxed);
     }
 
+    /// 取一条通道。命令通道占着时换空着的备用连接，都占着就排在原通道后面。
+    /// 命令的先后由发送方保证：只有挥击会同时发多条。
+    async fn claim(&self, lane: usize) -> (usize, MutexGuard<'_, Option<Conn>>) {
+        if lane == EDITS {
+            for lane in [EDITS].into_iter().chain(SPARE_EDITS) {
+                if let Ok(guard) = self.conns[lane].try_lock() {
+                    return (lane, guard);
+                }
+            }
+        }
+        (lane, self.conns[lane].lock().await)
+    }
+
     /// 在通道上发一个请求，返回回复体（状态字节已检查）。通道空着或连接已过期时，
     /// 用 `fresh`（刚建好的连接）或 `dial` 建一条；建连在持有通道锁时进行，所以每条通道同一时刻只建一次。
     /// `keep` 为假时用完即关（`Trust::Inspect`）。
@@ -131,7 +153,7 @@ impl Lanes {
         F: FnOnce() -> Fut,
         Fut: Future<Output = Result<Stream>>,
     {
-        let mut guard = self.conns[lane].lock().await;
+        let (lane, mut guard) = self.claim(lane).await;
         // 连接在请求期间由当前请求独占：先从通道里取出来，完整收发成功才放回去。
         // 请求中途被取消（超时、调用方丢弃）时，连接随局部变量一起丢弃，里面残留的
         // 回复不会被下一个请求读到。

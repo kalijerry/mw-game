@@ -1,6 +1,7 @@
 //! 弱网（默认 250ms 往返、1% 丢包）下量近战命中率。
 //! 手动运行：
 //! `cargo test --manifest-path client/Cargo.toml --locked -p mw-net --test weak_melee -- --ignored --nocapture`
+//! `WEAK_RTT`、`WEAK_LOSS`、`WEAK_SECS` 改线路和时长，`WEAK_TCP=1` 走 TCP。
 use mw_net::{
     Mode, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust,
 };
@@ -37,6 +38,7 @@ fn melee_hit_rate_on_a_weak_line() {
         server_up_mbps: 30.0,
         client_up_mbps: 30.0,
     };
+    let tcp = env("WEAK_TCP", 0) != 0;
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("world");
     let spawn = mw_network::authority::create_world(&dir, 2026).unwrap();
@@ -65,7 +67,10 @@ fn melee_hit_rate_on_a_weak_line() {
         let addr = server.local_addr();
         tokio::spawn(server.run());
         auth.spawn_ticker(Duration::from_millis(50));
-        netsim::udp(addr, line).await.unwrap()
+        match tcp {
+            true => netsim::tcp(addr, line).await.unwrap(),
+            false => netsim::udp(addr, line).await.unwrap(),
+        }
     });
     let cfg = RemoteConfig {
         expected_packs: auth.requirements().clone(),
@@ -73,7 +78,7 @@ fn melee_hit_rate_on_a_weak_line() {
         addr: proxy.addr,
         trust: Trust::Pinned(id.fingerprint()),
         ticket: TICKET,
-        mode: Mode::Quic,
+        mode: if tcp { Mode::Tcp } else { Mode::Quic },
     };
     let (source, requests) = RemoteChunkSource::pair();
     let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, requests);
@@ -161,8 +166,10 @@ fn melee_hit_rate_on_a_weak_line() {
         }
     }
     println!(
-        "往返 {} ms、丢包 {}：挥击 {sent} 次，命中 {hit}，被拒 {missed}，排队丢弃 {dropped}",
-        line.rtt_ms, line.loss
+        "{} 往返 {} ms、丢包 {}：挥击 {sent} 次，命中 {hit}，被拒 {missed}，排队丢弃 {dropped}",
+        if tcp { "TCP" } else { "QUIC" },
+        line.rtt_ms,
+        line.loss
     );
     session.disconnect();
 }
