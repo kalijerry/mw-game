@@ -24,6 +24,7 @@ mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
+mod control_recipes;
 mod controller_recipes;
 mod convert;
 mod cooler;
@@ -250,6 +251,7 @@ pub fn append_shard_items(
     recipes.extend(set_recipes::set_recipes(&all_known));
     recipes.extend(storage_recipes::storage_recipes(&all_known));
     recipes.extend(pipe_recipes::pipe_recipes(&all_known));
+    recipes.extend(control_recipes::control_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));
