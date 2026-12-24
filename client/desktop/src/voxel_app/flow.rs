@@ -107,9 +107,9 @@ impl Play {
 
     /// 这一帧要画哪些玩家。自己在第三人称和指挥台里看得见，第一人称只留影子和倒影。
     pub(super) fn people(&self, out: &mw_play::FrameOutput, used: bool) -> crate::moving::People {
-        let me = self
-            .game
-            .own_person(used || !matches!(out.mining, mw_player::MiningEvent::Idle));
+        let me = self.game.own_person(
+            used || self.peers.swinging() || !matches!(out.mining, mw_player::MiningEvent::Idle),
+        );
         let mut people = crate::moving::People {
             seen: Vec::new(),
             unseen: None,

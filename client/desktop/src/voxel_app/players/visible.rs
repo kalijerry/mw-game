@@ -73,6 +73,13 @@ impl Peers {
                     swimming: wet,
                     seated: game.seated_at(step.deck, feet),
                     acting: t.current.swinging,
+                    prone: t.current.prone,
+                    climbing: step.deck.is_none() && game.climbing_at(feet),
+                    eating: t.current.hand == mw_net::HandUse::Eating,
+                    draw: match t.current.hand {
+                        mw_net::HandUse::Drawing(n) => f32::from(n) / 255.,
+                        _ => 0.,
+                    },
                     ..Person::standing(id, feet, yaw)
                 };
                 let label = show.then_some(t.name.as_str());

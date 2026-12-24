@@ -196,6 +196,7 @@ pub(super) fn resolve_restore(
             crouching: false,
             prone: false,
             swinging: false,
+            hand: Default::default(),
         };
         return Some((pose, vel, mode, saved.seq_version));
     }
@@ -219,6 +220,7 @@ pub(super) fn resolve_restore(
         crouching,
         prone,
         swinging: false,
+        hand: Default::default(),
     };
     Some((pose, saved.rel_vel, saved.mode, saved.seq_version))
 }

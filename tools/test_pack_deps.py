@@ -239,7 +239,7 @@ ALLOWED = {
     "check_pack": set(),
     "pack_digest": set(),
     "pack_creatures": {"pack_canvas", "pack_fauna", "pack_palette"},
-    "pack_creature_models": {"pack_creature_plans", "pack_fauna"}, "pack_creature_plans": {"pack_creature_models_wild"}, "pack_fauna": set(),
+    "pack_creature_models": {"pack_creature_plans", "pack_fauna"}, "pack_creature_plans": {"pack_creature_extras", "pack_creature_models_wild", "pack_creature_plans_more"}, "pack_creature_extras": {"pack_creature_models_wild"}, "pack_creature_plans_more": {"pack_creature_models_wild"}, "pack_fauna": set(),
     "pack_creature_models_wild": set(),
     "pack_player_models": set(),
     "pack_surface_kinds": {"pack_palette"}, "pack_tech_surfaces": {"pack_glyphs", "pack_palette"},

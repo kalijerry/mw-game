@@ -58,6 +58,20 @@ pub struct PlayerPose {
     pub prone: bool,
     /// 手正在挥（挖或打）。服务端只转发，让别人看得到动作。
     pub swinging: bool,
+    /// 手上持续着的动作。服务端只转发，让别人看得到。
+    pub hand: HandUse,
+}
+
+/// 手上持续着的动作；挥一下另记在 [`PlayerPose::swinging`]。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HandUse {
+    /// 没在做什么。
+    #[default]
+    Idle,
+    /// 正在吃喝。
+    Eating,
+    /// 弓弩拉开或上弦中，1 到 255（满）。
+    Drawing(u8),
 }
 
 /// 升降台跨层的方向。
@@ -166,7 +180,8 @@ impl PlayerPose {
         let place = Place::of(self.feet)?;
         place.write(base, out);
         Look(self.yaw, self.pitch).write(out)?;
-        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手，位 5 是放平；其余高位必须为零。
+        // 位 0 是“在结构上”，位 1..=2 是升降台方向，位 3 是潜行状态，位 4 是挥手，位 5 是放平，
+        // 位 6 表示后面跟一字节手上动作（0 吃喝，其余是拉开的进度）；位 7 必须为零。
         let lift = match self.lift {
             None => 0,
             Some(LiftDir::Up) => 1,
@@ -176,8 +191,14 @@ impl PlayerPose {
             | (lift << 1)
             | (u8::from(self.crouching) << 3)
             | (u8::from(self.swinging) << 4)
-            | (u8::from(self.prone) << 5);
+            | (u8::from(self.prone) << 5)
+            | (u8::from(self.hand != HandUse::Idle) << 6);
         out.push(tag);
+        match self.hand {
+            HandUse::Idle => {}
+            HandUse::Eating => out.push(0),
+            HandUse::Drawing(n) => out.push(n.max(1)),
+        }
         if let Some(a) = self.aboard {
             put(out, u64::from(a.space));
             for v in local(a.feet)? {

@@ -13,7 +13,7 @@ pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use flow::ChunkStats;
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
-    LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
+    HandUse, LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,

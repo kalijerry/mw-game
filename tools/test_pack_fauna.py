@@ -9,11 +9,15 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = {
     "quadruped": {"leg": 16, "leg_w": 4, "body": [7, 13, 12], "neck": [6, 2], "head": [5, 9, 8],
                   "muzzle": [3, 4, 4], "ears": "pointed", "horns": "antlers", "tail": "bushy",
-                  "extras": ["belly", "mane", "hump", "stripes", "spots", "shell", "trunk"]},
+                  "extras": ["belly", "mane", "hump", "stripes", "spots", "shell", "trunk", "socks",
+                             "ruff", "eyepatch", "mask", "face_stripe", "shoulders", "back_stripe", "quills"]},
     "bird": {"leg": 10, "body": [6, 10, 8], "neck": 8, "head": [3, 6, 5], "beak": [2, 4],
-             "tail": "fan", "extras": ["crest"]},
+             "tail": "fan", "wing": "dark", "chest": "under", "extras": ["crest"]},
     "frog": {"leg": 4, "body": [6, 7, 6]},
     "crab": {"leg": 4, "body": [10, 5, 7], "claw": 6, "extras": ["fan"]},
+    "upright": {"leg": 14, "body": [7, 22, 6], "head": [5, 9, 8], "ear_h": 6},
+    "ape": {"leg": 9, "arm": 20, "body": [7, 17, 5], "head": [6, 10, 8]},
+    "snail": {"body": [4, 4, 10], "shell": 6},
 }
 
 
@@ -30,6 +34,10 @@ class FaunaData(unittest.TestCase):
         self.assertEqual(set(SAMPLES), set(PLANS))
         for plan, shape in SAMPLES.items():
             well_formed(self, build({"plan": plan, **shape})[-1])
+
+    def test_extra_tails_lay_out_boxes(self):
+        for tail in ("none", "short", "long", "bushy", "ringed", "flat"):
+            well_formed(self, build({"plan": "quadruped", **SAMPLES["quadruped"], "tail": tail})[-1])
 
     def test_every_record_builds_and_matches_its_height(self):
         for record in records():

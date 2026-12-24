@@ -206,6 +206,7 @@ impl Client {
             crouching: player.body.crouching,
             prone: false,
             swinging: false,
+            hand: Default::default(),
         });
         self.session.set_pose(pose);
         self.session.ask_vehicles(game.vehicle_ask());

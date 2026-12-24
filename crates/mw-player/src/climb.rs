@@ -11,8 +11,8 @@ use glam::{DVec3, Vec2, Vec3};
 /// 机器上的梯子离身体多近算抓得住，格。走过平台边缘时来得及抓住，不会直接掉下去。
 const GRASP: f64 = 0.3;
 
-/// 脚或腰所在的格可攀爬，或身体贴着机器上的梯子。
-pub(crate) fn on_ladder<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
+/// 身体 `body` 是否够得着梯子：脚或腰所在的格可攀爬，或身体贴着机器上的梯子。
+pub fn ladder_at<V: VoxelView + ?Sized>(v: &V, body: &Aabb) -> bool {
     let feet = DVec3::new(
         (body.min.x + body.max.x) / 2.0,
         body.min.y,
@@ -51,7 +51,7 @@ impl Body {
         i: &MoveInput,
         standing: bool,
     ) -> bool {
-        (!standing || self.pushing || i.jump) && on_ladder(v, &self.aabb(c))
+        (!standing || self.pushing || i.jump) && ladder_at(v, &self.aabb(c))
     }
 
     /// 抓着梯子时这一步的速度。`wish` 是水平想走的速度，`pulled` 表示有力往脚下拉；

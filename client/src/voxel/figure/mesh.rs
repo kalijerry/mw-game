@@ -145,8 +145,8 @@ fn push_held(out: &mut MeshPart, forearm: Affine3A, d: &FigureDraw, light: [u8; 
         DropShape::Cube { tiles } => (tiles, held::cube()),
         DropShape::Sprite { tile } => ([tile; 6], d.held_outline.clone()),
         DropShape::Gear { kind, tiles } => {
-            let [a, b, c, d, e] = tiles;
-            ([a, b, c, d, e, e], held::gear(kind, 0.).quads)
+            let [a, b, c, e, f] = tiles;
+            ([a, b, c, e, f, f], held::gear(kind, d.person.draw).quads)
         }
     };
     // 手坐标系朝 +Z，人朝 -Z，转半圈接在右前臂末端。
