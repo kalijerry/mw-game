@@ -8,14 +8,17 @@
 //! - [`boxes`]：带自己形状的方块（机器、火把等）；
 //! - [`slab`]：把图标按像素挤出厚度的工具和物品；
 //! - [`arm`]：手臂和手套。
+//! - [`gear`]：弓、弩、箭、剑和工具的立体模型。
 //! - [`flames`]：火把之类手里会动的火苗。
 mod arm;
 mod flame;
+mod gear;
 mod motion;
 mod slab;
 
 pub use arm::{arm, ARM_IMAGES};
 pub use flame::{flames, Flame, Sway};
+pub use gear::{gear, gear_of, kind_of, Gear, GearKind, Metal, GEAR_IMAGES};
 pub use motion::{HandMotion, Input, Pose};
 pub use slab::{slab, Grip, SLAB_SIZE};
 
