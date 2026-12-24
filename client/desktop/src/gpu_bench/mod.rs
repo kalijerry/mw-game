@@ -71,7 +71,7 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
         &game.tile_names(),
         top.tier,
     )?;
-    let (tiles_took, build_took) = (made.tiles_took, made.build_took);
+    let tiles_took = made.tiles_took;
     let prepared = clock.elapsed();
     let clock = Instant::now();
     for line in view::install(&mut gpu, made)? {
@@ -86,7 +86,7 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     head.entry = Some(entry::Entry {
         world: world_took,
         tiles: tiles_took,
-        renderer: prepared.saturating_sub(tiles_took).max(build_took) + installed,
+        renderer: prepared.saturating_sub(tiles_took) + installed,
         chunks: chunks_took,
         tier: case::tier_key(top.tier),
         pack_size: crate::voxel_pack::chosen_size(),
