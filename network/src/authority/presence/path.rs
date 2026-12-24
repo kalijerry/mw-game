@@ -3,7 +3,7 @@
 //! 客户端每帧重发全部没确认的步子，这里按编号跳过已采纳的，其余一步一步查限速和碰撞。
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
-use super::motion::{clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
+use super::motion::{body_height, clear_with_height, posture, Budget};
 use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
 use super::{stats::RejectReason, stuck};
 use crate::authority::state::AuthorityState;
@@ -252,11 +252,9 @@ impl AuthorityState {
             });
         }
         let (from, to) = (p.pose.feet, proposed.feet);
-        let height = if proposed.crouching {
-            CROUCH_HEIGHT
-        } else {
-            STAND_HEIGHT
-        };
+        // 换姿态的这一段按两头里矮的核对，落点另按新姿态查：起身不能起在放不下的地方。
+        let tall = body_height(&proposed);
+        let height = body_height(&p.pose).min(tall);
         let dt = ms.saturating_sub(p.last_time_ms) as f32 * 0.001;
         let way = std::array::from_fn(|i| (to[i] - from[i]) as f32);
         let sample = physics::sample_frame(self, None, ms);
@@ -265,7 +263,7 @@ impl AuthorityState {
         let try_lift = || {
             // 升降台穿层：不沿途查碰撞，只核对两端与落点。
             let hop = lift::lift_hop(self, from, to, proposed.lift)
-                && clear_with_height(self, ticket, to, to, STAND_HEIGHT);
+                && clear_with_height(self, ticket, to, to, tall);
             hop.then(|| Accepted {
                 pose: proposed,
                 budget: p.budget.restart(ms),
@@ -283,7 +281,8 @@ impl AuthorityState {
         };
         if !(clear_with_height(self, ticket, from, to, height)
             || stuck::climbs_out(self, ticket, from, to, height))
-            || !aboard::beside(self, ticket, from, to, ms, proposed.crouching)
+            || (tall > height && !clear_with_height(self, ticket, to, to, tall))
+            || !aboard::beside(self, ticket, from, to, ms, posture(&proposed))
         {
             return try_lift().ok_or(RejectReason::Collision);
         }

@@ -404,6 +404,7 @@ key.action.left = 向左
 key.action.right = 向右
 key.action.jump = 跳跃 / 飞行上升
 key.action.sneak = 潜行 / 飞行下降
+key.action.crawl = 匍匐 / 起身
 key.action.sprint = 疾跑
 key.action.inventory = 背包
 key.action.recipes = 配方查询

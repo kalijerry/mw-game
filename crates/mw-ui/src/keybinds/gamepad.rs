@@ -120,6 +120,7 @@ fn action_id(action: Action) -> String {
         Action::Jump => "jump",
         Action::Sneak => "sneak",
         Action::Sprint => "sprint",
+        Action::Crawl => "crawl",
         Action::Inventory => "inventory",
         Action::Recipes => "recipes",
         Action::SwapHands => "swap_hands",

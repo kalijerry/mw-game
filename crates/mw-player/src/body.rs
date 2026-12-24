@@ -10,6 +10,7 @@ use crate::cruise::Drive;
 use crate::inertia::{horizontal, Footing, Walk};
 use crate::input::MoveInput;
 use crate::movement::{move_horizontal, stride};
+use crate::posture::Posture;
 use crate::swim;
 use crate::voxel::{Medium, VoxelView};
 use glam::{DVec3, Vec2, Vec3};
@@ -26,6 +27,10 @@ pub struct Body {
     pub in_lava: bool,
     pub head_in_lava: bool,
     pub crouching: bool,
+    /// 身体放平（匍匐或潜游）。与 `crouching` 不同时为真。
+    pub prone: bool,
+    /// 玩家要匍匐：由宿主按键切换。
+    pub crawl: bool,
     pub sprinting: bool,
     pub eye_height: f32,
     pub fov_boost: f32,
@@ -58,6 +63,8 @@ impl Body {
             in_lava: false,
             head_in_lava: false,
             crouching: false,
+            prone: false,
+            crawl: false,
             sprinting: false,
             eye_height: cfg.eye_height,
             fov_boost: 0.0,
@@ -75,11 +82,7 @@ impl Body {
     }
 
     pub fn aabb(&self, cfg: &PlayerConfig) -> Aabb {
-        let h = if self.crouching {
-            cfg.crouch_height
-        } else {
-            cfg.height
-        };
+        let h = cfg.height_of(self.posture());
         Aabb::from_feet(self.pos, cfg.radius, h)
     }
 
@@ -116,11 +119,6 @@ impl Body {
         let down = v.down();
         let mut rep = StepReport::default();
         let (was_ground, was_liquid) = (self.on_ground, self.in_liquid);
-        if i.sneak {
-            self.crouching = true;
-        } else if self.crouching && !any_solid(v, &Aabb::from_feet(self.pos, c.radius, c.height)) {
-            self.crouching = false;
-        }
         let (body_med, shallow) = body_liquid(v, self.pos);
         let head_med = liquid_at_medium(v, self.eye());
         self.in_liquid = body_med.is_some();
@@ -129,6 +127,8 @@ impl Body {
         self.head_in_lava = head_med == Some(Medium::Lava);
         rep.entered_liquid = self.in_liquid && !was_liquid;
         rep.left_liquid = !self.in_liquid && was_liquid;
+        let swims = self.in_liquid && !self.in_lava;
+        self.update_posture(v, c, i, swims, self.head_in_liquid);
 
         let (s, co) = yaw.sin_cos();
         let raw = Vec3::new(s, 0.0, -co) * i.forward + Vec3::new(co, 0.0, s) * i.right;
@@ -137,14 +137,16 @@ impl Body {
         let moving = amount > 1e-3;
         let feel = body_med.map(|med| c.liquid_feel(med));
         let allow_sprint = feel.is_none_or(|f| f.allow_sprint);
-        self.sprinting = i.sprint && i.forward > 0.1 && !self.crouching && allow_sprint;
+        let upright = !self.crouching && (!self.prone || self.in_liquid);
+        self.sprinting = i.sprint && i.forward > 0.1 && upright && allow_sprint;
         let speed = if let Some(f) = feel {
             swim::horizontal_speed(c, f, self.sprinting, pitch, i, amount)
         } else {
-            let base = match (self.crouching, self.sprinting) {
-                (true, _) => c.crouch_speed,
-                (_, true) => c.sprint_speed,
-                _ => c.walk_speed,
+            let base = match (self.posture(), self.sprinting) {
+                (Posture::Prone, _) => c.crawl_speed,
+                (Posture::Crouching, _) => c.crouch_speed,
+                (Posture::Standing, true) => c.sprint_speed,
+                (Posture::Standing, false) => c.walk_speed,
             };
             let shallow_scale = if shallow {
                 c.shallow_water_speed_scale
@@ -221,7 +223,7 @@ impl Body {
             let want = climb::speed(c, i, self.pushing);
             self.vel.y = toward_f(grabbed, want, c.climb_accel * dt);
         } else {
-            let can = (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
+            let can = !self.prone && (self.on_ground || self.coyote > 0.0) && self.repeat == 0.0;
             if can && (self.buffer > 0.0 || (i.jump && self.on_ground)) {
                 self.vel.y = c.jump_speed;
                 self.buffer = 0.0;
@@ -255,11 +257,7 @@ impl Body {
             self.vel.y = 0.0;
         }
 
-        let h = if self.crouching {
-            c.crouch_height
-        } else {
-            c.height
-        };
+        let h = c.height_of(self.posture());
         let guard = self.crouching && was_ground && !self.in_liquid;
         let can_step = (was_ground || self.in_liquid) && self.vel.y <= 0.0;
         let d = stride(v, self.pos, self.vel, dt);
@@ -286,11 +284,7 @@ impl Body {
         } else {
             self.apex_y.max(self.pos.y)
         };
-        let eye = if self.crouching {
-            c.crouch_eye_height
-        } else {
-            c.eye_height
-        };
+        let eye = c.eye_of(self.posture());
         self.eye_height = toward_f(self.eye_height, eye, c.eye_speed * dt);
         let fov = if self.sprinting && moving { 1.0 } else { 0.0 };
         self.fov_boost = toward_f(self.fov_boost, fov, c.fov_rate * dt);

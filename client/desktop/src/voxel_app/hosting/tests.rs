@@ -106,6 +106,7 @@ fn run_entry_commands(id: &str, extra: &[&str]) -> (Vec<String>, Vec<String>) {
         aboard: None,
         lift: None,
         crouching: false,
+        prone: false,
         swinging: false,
     };
     let start = Instant::now();

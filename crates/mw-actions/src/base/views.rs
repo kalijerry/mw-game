@@ -28,15 +28,13 @@ pub struct BaseViews<'a> {
 }
 
 impl BaseViews<'_> {
-    /// 权威眼位：脚底位置加当前姿态对应的眼高（潜行/站立）。玩家不在场为 `None`。
+    /// 权威眼位：脚底位置加当前姿态对应的眼高（匍匐/潜行/站立）。玩家不在场为 `None`。
     pub fn eye(&self, player: u64) -> Option<[f64; 3]> {
         let pos = self.player.core(player)?.pose.pos;
         let cfg = mw_player::PlayerConfig::default();
-        let eye = if self.player.crouching(player) {
-            cfg.crouch_eye_height
-        } else {
-            cfg.eye_height
-        };
+        let posture =
+            mw_player::Posture::of(self.player.crouching(player), self.player.prone(player));
+        let eye = cfg.eye_of(posture);
         Some([pos[0], pos[1] + f64::from(eye), pos[2]])
     }
 

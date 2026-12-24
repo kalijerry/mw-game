@@ -10,7 +10,7 @@ mod fall;
 mod held;
 mod lift;
 mod logout;
-mod motion;
+pub(super) mod motion;
 mod path;
 mod persist;
 mod physics;
@@ -286,6 +286,8 @@ mod tests_passive;
 mod tests_path;
 #[cfg(test)]
 mod tests_physics;
+#[cfg(test)]
+mod tests_prone;
 #[cfg(test)]
 mod tests_riding;
 #[cfg(test)]

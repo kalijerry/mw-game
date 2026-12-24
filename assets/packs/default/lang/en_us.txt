@@ -404,6 +404,7 @@ key.action.left = Left
 key.action.right = Right
 key.action.jump = Jump / Fly Up
 key.action.sneak = Sneak / Fly Down
+key.action.crawl = Crawl / stand up
 key.action.sprint = Sprint
 key.action.inventory = Inventory
 key.action.recipes = Recipes
