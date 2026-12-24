@@ -95,12 +95,14 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             pos,
             op: mw_net::VaultOp::CutFace { face },
         },
-        RemoteCmd::Bucket { pos, face } => SessionCmd::UseBlock {
-            pos,
-            face,
-            hand: 0,
-            look: mw_world::LOOK_NONE,
-        },
+        RemoteCmd::Bucket { pos, face } | RemoteCmd::UseBlock { pos, face } => {
+            SessionCmd::UseBlock {
+                pos,
+                face,
+                hand: 0,
+                look: mw_world::LOOK_NONE,
+            }
+        }
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Shoot { dir, held_ms } => SessionCmd::Shoot { dir, held_ms },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },

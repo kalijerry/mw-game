@@ -4,6 +4,8 @@ mod armor_view;
 mod clicks_hound;
 mod clicks_livestock;
 mod creative_clear;
+mod custom_pack;
+mod custom_pack_probe;
 mod daylight;
 mod dimension_travel;
 mod dimensions;

@@ -2,16 +2,13 @@
 //! 对照测试和自动代玩共用。窗口、背包界面和提示归调用方。
 
 use crate::{apply_world, edit_cmd, Applied};
-use glam::Vec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_net::{
-    Aboard, CommandFailure, LiftDir, LocalConfig, NetSession, PlayerPose, PredictionId,
-    RemoteChunkSource, SessionEvent, SessionState,
+    Aboard, CommandFailure, LiftDir, NetSession, PlayerPose, PredictionId, SessionEvent,
+    SessionState,
 };
-use mw_network::authority::{AuthorityConfig, AuthorityGrants, AuthorityService};
+use mw_network::authority::AuthorityService;
 use mw_play::{DamageSource, RemoteCmd, Tell, VoxelGame};
-use mw_scene::voxel::models::Models;
-use mw_stream::StreamConfig;
 use mw_world::{BlockPos, Coord};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -19,10 +16,12 @@ use std::{
     sync::Arc,
 };
 
+mod open;
 mod query;
 mod send;
 mod vault;
 mod view;
+pub use open::CustomPacks;
 pub use vault::VaultReply;
 
 /// 本机玩家的票据。服务只在进程内，不对外。
@@ -75,66 +74,6 @@ pub struct Headless {
 }
 
 impl Headless {
-    /// 用进程内服务打开 `dir` 里已经建好的世界，返回画面这边的游戏。
-    /// `cheats` 决定能不能用作弊指令。
-    pub fn open(dir: &Path, view: StreamConfig, cheats: bool) -> Result<(Self, VoxelGame), String> {
-        Self::open_with(&Models::default(), dir, view, cheats)
-    }
-
-    /// 同 [`Self::open`]，画面按 `models` 装配；要出图的调用方用。
-    pub fn open_with(
-        models: &Models,
-        dir: &Path,
-        view: StreamConfig,
-        cheats: bool,
-    ) -> Result<(Self, VoxelGame), String> {
-        let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
-        let floor = meta.spawn.ok_or("world has no spawn point")?;
-        let [x, y, z] = floor.map(|v| v as Coord);
-        let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
-        let grants =
-            AuthorityGrants::for_owner(&TICKET, "me", near.into()).map_err(|e| format!("{e:#}"))?;
-        view::set_host(&grants, cheats, &view);
-        let auth = AuthorityService::open(AuthorityConfig::from_saved(dir, grants))
-            .map_err(|e| format!("{e:#}"))?;
-        let packs = auth.requirements().clone();
-        let (source, wanted) = RemoteChunkSource::pair();
-        let game = VoxelGame::open_remote(
-            models,
-            source.clone(),
-            Vec3::ZERO,
-            view,
-            mw_play::pack_config_from_requirements(&packs)?,
-        )?;
-        let config = LocalConfig {
-            service: auth.clone(),
-            ticket: TICKET,
-            expected_packs: packs,
-        };
-        let session = NetSession::connect_local(config, game.registry_arc(), source, wanted);
-        let headless = Self {
-            auth,
-            session,
-            pending: BTreeMap::new(),
-            chest: None,
-            machine: None,
-            replaced: Vec::new(),
-            machine_failed: BTreeSet::new(),
-            outcomes: BTreeMap::new(),
-            died: None,
-            lost: None,
-            inventory: None,
-            inventories: 0,
-            beds: 0,
-            vault: None,
-            told: Vec::new(),
-            replies: Vec::new(),
-            waypoints: None,
-            chest_wait: 0,
-        };
-        Ok((headless, game))
-    }
-
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {

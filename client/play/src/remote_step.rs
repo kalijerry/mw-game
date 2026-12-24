@@ -165,6 +165,7 @@ impl VoxelGame {
             .flatten();
         #[cfg(feature = "factory")]
         let used = used || cover.is_some();
+        let used = used || self.pick_custom_use(&input, &out);
         if !used {
             ask = self.pick_remote_window(out.action);
             // 点着箱子、工作台这类开窗方块时开窗优先，与单机一致。

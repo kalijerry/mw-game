@@ -18,10 +18,7 @@ pub enum RemoteCmd {
     /// 铭刻附魔，规则与结算在服务端。
     Enchant(mw_actions::enchant::EnchantOp),
     /// 拾取地面掉落堆。
-    Pickup {
-        /// 掉落编号。
-        drop_id: u64,
-    },
+    Pickup { drop_id: u64 },
     /// 近战攻击一个敌怪，伤害与击杀结算在服务端。
     Attack {
         actor_id: u64,
@@ -196,6 +193,8 @@ pub enum RemoteCmd {
         /// 命中面，编号见 `mw_actions::base`。
         face: u8,
     },
+    /// 主手对自定义包方块的 `face` 面使用。
+    UseBlock { pos: [Coord; 3], face: u8 },
     /// 死后重生。
     Respawn,
     /// 玩家意图（研究登记、解锁之类），结论由服务端用聊天栏告知。
