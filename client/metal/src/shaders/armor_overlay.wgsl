@@ -10,6 +10,8 @@ struct SceneUniforms {
     sun_dir: vec4<f32>,
     sky_zenith: vec4<f32>,
     sky_horizon: vec4<f32>,
+    fog_color: vec4<f32>,
+    fog_params: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> u: SceneUniforms;
@@ -111,8 +113,8 @@ fn fs_armor_overlay(in: ArmorOverlayVarying) -> ArmorOverlayOut {
     if col.a < 0.01 { discard; }
     let lit = mix(0.08, 1.0, max(in.light.y * max(u.sun_dir.w, 0.12), in.light.x));
     let dist = length(in.world - u.eye_time.xyz);
-    let fog = clamp(1.0 - exp(-max(dist - 24.0, 0.0) * 0.006), 0.0, 0.8);
-    let final_rgb = mix(col.rgb * lit, u.sky_horizon.rgb, fog);
+    let fog = smoothstep(u.fog_params.x, max(u.fog_params.y, u.fog_params.x + 1.0), dist) * u.fog_params.z;
+    let final_rgb = mix(col.rgb * lit, u.fog_color.rgb, clamp(fog, 0.0, 1.0));
     let mv = clip_to_uv(in.prev_clip) - clip_to_uv(in.curr_clip);
     return ArmorOverlayOut(vec4<f32>(final_rgb, col.a), mv);
 }

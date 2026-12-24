@@ -1,6 +1,7 @@
 //! Apple Silicon 实机原生 Metal 与 MetalFX 集成测试。
 #![cfg(target_os = "macos")]
 
+mod baseline;
 mod helpers;
 
 use std::path::Path;

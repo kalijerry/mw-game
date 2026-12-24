@@ -58,6 +58,47 @@ pub struct MetalReport {
     pub binary_archive_path: Option<String>,
 }
 
+/// 距离雾起止范围配置（单位：方块）。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FogConfig {
+    /// 雾效开始距离。
+    pub start: f32,
+    /// 雾效达到全浓的距离。
+    pub end: f32,
+    /// 是否启用距离雾。
+    pub enabled: bool,
+}
+
+impl Default for FogConfig {
+    fn default() -> Self {
+        Self {
+            start: 0.0,
+            end: 0.0,
+            enabled: true,
+        }
+    }
+}
+
+impl FogConfig {
+    /// 按给定远裁剪面计算实际 `(start, end, enabled_factor)`。
+    pub fn resolve(self, far: f32) -> [f32; 3] {
+        if !self.enabled {
+            return [far, far + 1.0, 0.0];
+        }
+        let start = if self.start > 0.0 {
+            self.start
+        } else {
+            far * 0.45
+        };
+        let end = if self.end > start {
+            self.end
+        } else {
+            (far * 0.98).max(start + 1.0)
+        };
+        [start, end, 1.0]
+    }
+}
+
 /// 单帧绘制统计结果。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FrameStats {
@@ -65,12 +106,18 @@ pub struct FrameStats {
     pub render_size: [u32; 2],
     /// 最终显示或离屏输出分辨率。
     pub output_size: [u32; 2],
-    /// 本帧提交的场景立方体实例数。
+    /// 本帧提交的场景立方体实例数（含地形、建筑与移动实体）。
     pub cubes_drawn: u32,
-    /// 本帧绘制的体素区块数。
+    /// 本帧提交的 `Frame.moving` 移动实体立方体数。
+    pub moving_cubes_drawn: u32,
+    /// 本帧绘制的旧版体素区块数。
     pub chunks_drawn: u32,
-    /// 本帧绘制的体素三角形数。
+    /// 本帧绘制的旧版体素三角形数。
     pub voxel_triangles: u32,
+    /// 本帧绘制的世界分层 `ChunkMesh` 区块数。
+    pub world_chunks_drawn: u32,
+    /// 本帧绘制的世界分层半透明体素三角形数。
+    pub translucent_triangles: u32,
     /// 本帧绘制的界面图元数。
     pub hud_primitives: u32,
     /// 本帧实际生效的超分模式。

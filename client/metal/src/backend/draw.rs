@@ -12,15 +12,20 @@ impl Backend {
     ) -> Result<FrameStats, String> {
         objc2::rc::autoreleasepool(|_| {
             let t0 = Instant::now();
+            self.shots.poll();
+            if let Some(next_origin) = self.origin.follow(frame.eye) {
+                self.origin = next_origin;
+            }
             let output_size = self.surface.size();
             let render_size = self.targets.render_size;
             let step = self.history.step(
                 frame,
+                self.origin,
                 render_size,
                 output_size,
                 self.metalfx.uses_temporal_jitter(),
             );
-            let uniforms = SceneUniforms::build(&step, frame.seconds, self.time_of_day);
+            let uniforms = SceneUniforms::build(&step, frame.seconds, self.time_of_day, self.fog);
 
             self.hud
                 .apply_textures(&self.device.raw, &out.textures_delta)?;
@@ -33,20 +38,26 @@ impl Backend {
                 .commandBuffer()
                 .ok_or_else(|| "创建帧 MTLCommandBuffer 失败".to_string())?;
 
-            // 阶段 1：3D 场景（天空 + 立方体）+ 体素区块，写入同一 MRT + Depth 编码器。
+            // 阶段 1：3D 场景（天空 + 立方体）+ 旧体素通道 + 分层世界体素通道。
             let scene_pass = make_scene_pass(&self.targets);
             let encoder = cmd
                 .renderCommandEncoderWithDescriptor(&scene_pass)
                 .ok_or_else(|| "创建场景 RenderCommandEncoder 失败".to_string())?;
-            let cubes_drawn = self.scene.encode_scene(
+            let (cubes_drawn, moving_cubes_drawn) = self.scene.encode_scene(
                 &self.device.raw,
                 &encoder,
                 &uniforms,
                 frame,
+                self.origin,
                 render_size,
+                self.wireframe,
             )?;
-            let (chunks_drawn, voxel_triangles) =
-                self.voxels.encode(&encoder, self.scene.depth_write_state());
+            let (chunks_drawn, legacy_tris) =
+                self.voxels
+                    .encode(&encoder, self.scene.depth_write_state(), self.wireframe);
+            let (world_chunks_drawn, opaque_tris, translucent_tris) =
+                self.world_voxels
+                    .encode(&encoder, self.origin, frame.eye, self.wireframe);
             encoder.endEncoding();
 
             // 阶段 2：单命令缓冲原生 MetalFX 超分（Temporal 或 Spatial）。
@@ -89,6 +100,17 @@ impl Backend {
                 &primitives,
             )?;
 
+            // 阶段 6：若有异步排队截图且本帧未同步截图，在同一命令缓冲末尾编码拷贝。
+            let async_shot = if snapshot.is_none() {
+                self.shots.pop_request()
+            } else {
+                None
+            };
+            if let Some(async_path) = async_shot {
+                self.shots
+                    .encode_copy(&self.device.raw, &cmd, &acquired.texture, async_path)?;
+            }
+
             if let Some(drawable) = &acquired.drawable {
                 cmd.presentDrawable(ProtocolObject::from_ref(&**drawable));
             }
@@ -99,8 +121,20 @@ impl Backend {
                 let ms = t0.elapsed().as_secs_f32() * 1000.0;
                 let (w, h, rgba) =
                     readback_rgba(&self.device.raw, &self.device.queue, &acquired.texture)?;
-                write_png(path, w, h, &rgba)?;
-                Some(ms)
+                let write_res = write_png(path, w, h, &rgba);
+                let ok = write_res.is_ok();
+                self.shots.record_outcome(ShotOutcome {
+                    path: path.to_path_buf(),
+                    width: w,
+                    height: h,
+                    result: write_res.clone(),
+                });
+                write_res?;
+                if ok {
+                    Some(ms)
+                } else {
+                    None
+                }
             } else {
                 None
             };
@@ -109,8 +143,11 @@ impl Backend {
                 render_size,
                 output_size,
                 cubes_drawn,
+                moving_cubes_drawn,
                 chunks_drawn,
-                voxel_triangles,
+                voxel_triangles: legacy_tris + opaque_tris + translucent_tris,
+                world_chunks_drawn,
+                translucent_triangles: translucent_tris,
                 hud_primitives,
                 upscale_mode: self.metalfx.active_mode(),
                 upscaled,
@@ -125,6 +162,7 @@ impl Backend {
     }
 
     pub(crate) fn wait_idle(&self) {
+        self.shots.wait_pending();
         self.device.wait_idle();
     }
 
