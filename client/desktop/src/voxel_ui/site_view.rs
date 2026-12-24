@@ -16,7 +16,7 @@ use mw_ui::site_screen::{
 /// 根据 `SitePage.kind` 归类到对应专题布局。
 pub(super) fn classify(kind: &str) -> SiteLayout {
     match kind {
-        "station" | "vault_tower" | "resolver" | "catalyst_forge" => SiteLayout::PowerStation,
+        "station" => SiteLayout::PowerStation,
         "plant" | "piece" | "part" => SiteLayout::Blueprint,
         "greenhouse_t3" | "greenhouse_t4" | "farm_manager" | "apiary_wood"
         | "apiary_industrial" | "pond" | "large_pond" | "trap" | "nursery" | "sap_tap"
