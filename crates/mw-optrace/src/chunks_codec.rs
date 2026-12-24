@@ -25,7 +25,8 @@ fn truncate_utf8(s: &str, max_bytes: usize) -> &str {
 
 /// 编码一份 [`ChunkCapture`] 为 `.mwchunks` 字节流。
 pub fn encode(capture: &ChunkCapture) -> Vec<u8> {
-    let mut out = Vec::with_capacity(128 + capture.chunks.len() * 64);
+    let count = capture.chunks.len().min(MAX_RECORDS);
+    let mut out = Vec::with_capacity(128 + count * 64);
     out.extend_from_slice(MAGIC);
     out.extend_from_slice(&VERSION.to_le_bytes());
     for v in capture.center {
@@ -52,7 +53,6 @@ pub fn encode(capture: &ChunkCapture) -> Vec<u8> {
     ] {
         out.extend_from_slice(&v.to_le_bytes());
     }
-    let count = capture.chunks.len().min(MAX_RECORDS);
     out.extend_from_slice(&(count as u32).to_le_bytes());
     for c in capture.chunks.iter().take(count) {
         for v in c.pos {

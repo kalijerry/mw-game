@@ -27,6 +27,9 @@ pub fn attach_chunks(diag: Option<&Arc<mw_net::ChunkDiag>>) {
     };
     let next = diag.map_or_else(Weak::new, Arc::downgrade);
     if !Weak::ptr_eq(&held, &next) {
+        if let Some(old) = held.upgrade() {
+            old.set_enabled(false);
+        }
         if let Some(d) = diag {
             d.set_enabled(true);
         }

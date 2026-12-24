@@ -147,9 +147,9 @@ impl Chunks {
                 in_chunks = name == "chunks";
                 continue;
             }
-            if line.starts_with("stat ") {
+            if let Some(rest) = line.strip_prefix("stat ") {
                 let mut traffic = ChunkTraffic::default();
-                for (k, v) in parse_kv(&line[5..]) {
+                for (k, v) in parse_kv(rest) {
                     match k {
                         "center" => {
                             if let Some(p) = parse_pos(&v) {
@@ -176,13 +176,16 @@ impl Chunks {
                 if capture.radius_h > 0 || traffic.asked > 0 {
                     capture.traffic = traffic;
                 }
-            } else if in_chunks && line.starts_with("chunk ") {
+            } else if in_chunks {
+                let Some(rest) = line.strip_prefix("chunk ") else {
+                    continue;
+                };
                 let mut pos = None;
                 let mut stage = ChunkStage::Unrequested;
                 let mut stuck_us = 0;
                 let mut total_us = 0;
                 let mut reason = String::new();
-                for (k, v) in parse_kv(&line[6..]) {
+                for (k, v) in parse_kv(rest) {
                     match k {
                         "pos" => pos = parse_pos(&v),
                         "stage" => stage = ChunkStage::from_code(&v).unwrap_or(stage),

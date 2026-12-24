@@ -73,8 +73,13 @@ impl AuthorityService {
                     self.queue
                         .chunk_diag
                         .record(pos, mw_optrace::chunks::ChunkStage::Sending);
-                    sync.snapshot(&ticket, pos, base.unwrap_or_default())
-                        .ok_or(RequestError::Rejected)
+                    match sync.snapshot(&ticket, pos, base.unwrap_or_default()) {
+                        Some(snap) => Ok(snap),
+                        None => {
+                            self.queue.chunk_diag.record_failed(pos, "rejected");
+                            Err(RequestError::Rejected)
+                        }
+                    }
                 }
                 Err(e) => {
                     self.queue.chunk_diag.record_failed(pos, &e.to_string());
