@@ -8,6 +8,7 @@ mod build;
 mod casting;
 mod chest;
 pub(crate) mod crew;
+pub(crate) mod custom;
 mod dimension;
 mod drawer;
 mod edits;
@@ -112,6 +113,8 @@ impl VoxelGame {
         };
         let workers = mw_runtime::WorldWorkers::new(&profile, budget)?;
         cfg.threads = workers.budget().chunks;
+        let mut edits = Edits::default();
+        edits.custom = custom::Custom::gather(&effective.packs, &registry)?;
         let host = Host::remote(&registry, effective)?;
         let dim = DimensionInstance::remote(
             &registry,
@@ -122,7 +125,7 @@ impl VoxelGame {
         )?;
         let bindings = Bindings::new(&*registry, &dim.simulation.state().base.items);
         Ok(Self {
-            remote_edits: Some(Edits::default()),
+            remote_edits: Some(edits),
             vehicles: Default::default(),
             utility: Default::default(),
             dim,

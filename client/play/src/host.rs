@@ -14,11 +14,10 @@ pub(crate) enum Host {
 }
 impl Host {
     pub(crate) fn remote(registry: &Registry, config: PackConfig) -> Result<Self, String> {
-        let (items, recipes) = crate::registry_setup::build_catalog(
+        let (items, recipes) = crate::registry_setup::build_remote_catalog(
             config.enable_factory,
             config.enable_vault,
             &config.packs,
-            &[],
         )
         .map_err(|e| format!("物品表：{e:?}"))?;
         Ok(Self::Remote(Box::new(PlayState {

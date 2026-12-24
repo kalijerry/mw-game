@@ -26,6 +26,27 @@ pub(crate) fn build_catalog(
     packs: &[Box<dyn GameplayPack>],
     order: &[String],
 ) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    catalog_in_order(enable_factory, enable_vault, packs, order, |_| false)
+}
+
+/// 联机局的物品表：自定义包的物品和服务端一样接在全部内置物品之后，创造物品栏按序号取物。
+pub(crate) fn build_remote_catalog(
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let last = crate::remote::custom::is_custom;
+    catalog_in_order(enable_factory, enable_vault, packs, &[], last)
+}
+
+/// `last` 认出的包等内置物品都登记完再追加。
+fn catalog_in_order(
+    enable_factory: bool,
+    enable_vault: bool,
+    packs: &[Box<dyn GameplayPack>],
+    order: &[String],
+    last: fn(&dyn GameplayPack) -> bool,
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     // 工业分片物品与机器配方接在全部旧物品之后，旧编号不变；分片配方引用的物品以此前的表为准。
     #[cfg(feature = "factory")]
     let plan = enable_factory.then(|| factory_plan(enable_factory, enable_vault));
@@ -34,15 +55,17 @@ pub(crate) fn build_catalog(
     mw_packs::builtin().build_catalog(
         plan.as_ref(),
         order,
-        |catalog| fill_base(catalog, enable_factory, enable_vault, packs),
+        |catalog| {
+            let early = packs.iter().map(AsRef::as_ref).filter(|&p| !last(p));
+            fill_base(catalog, enable_factory, enable_vault, early.collect())
+        },
         |catalog| {
             #[cfg(feature = "factory")]
             if enable_factory {
                 mw_voyage::blocks::append_items(catalog)?;
             }
-            #[cfg(not(feature = "factory"))]
-            let _ = catalog;
-            Ok(())
+            let mut late = packs.iter().filter(|p| last(p.as_ref()));
+            late.try_for_each(|p| p.register_items(catalog))
         },
     )
 }
@@ -52,7 +75,7 @@ fn fill_base(
     catalog: &mut Catalog,
     enable_factory: bool,
     enable_vault: bool,
-    packs: &[Box<dyn GameplayPack>],
+    mut declarations: Vec<&dyn GameplayPack>,
 ) -> Result<(), DataError> {
     mw_sandbox::append_items(catalog)?;
     #[cfg(feature = "factory")]
@@ -72,7 +95,6 @@ fn fill_base(
         #[cfg(feature = "combat")]
         crate::packs::COMBAT_PACK_ID,
     ];
-    let mut declarations: Vec<_> = packs.iter().collect();
     declarations.sort_by_key(|p| LEGACY_IDS.iter().position(|&id| id == p.id()));
     for pack in declarations {
         pack.register_items(catalog)?;

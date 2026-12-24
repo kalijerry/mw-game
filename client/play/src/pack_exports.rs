@@ -10,8 +10,8 @@ pub use crate::pack_manifest::FARM_MANIFEST;
 #[cfg(feature = "husbandry")]
 pub use crate::pack_manifest::HUSBANDRY_MANIFEST;
 pub use crate::pack_manifest::{
-    pack_config_from_requirements, pack_config_from_saved, pack_manifests_for,
-    read_saved_pack_config, resolve_pack_plan,
+    pack_config_from_requirements, pack_config_from_requirements_with, pack_config_from_saved,
+    pack_manifests_for, read_saved_pack_config, resolve_pack_plan,
 };
 #[cfg(feature = "combat")]
 pub use crate::packs::{
