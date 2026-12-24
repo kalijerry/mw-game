@@ -284,5 +284,6 @@ fn essence_page_shows_every_stat_and_gives_long_text_room() {
         assert!(width_of(text).unwrap() >= crate::widgets::text_width_at(text, 11.0));
     }
     assert!(s.button_rect(4).w > s.button_rect(2).w * 1.5);
-    assert_eq!(click(&mut s, s.button_rect(4)), [UiAction::SitePress(4)]);
+    let last = s.button_rect(4);
+    assert_eq!(click(&mut s, last), [UiAction::SitePress(4)]);
 }
