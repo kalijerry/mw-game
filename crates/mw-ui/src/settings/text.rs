@@ -68,7 +68,7 @@ impl Settings {
             Field::BushyLeaves => on_off(self.bushy_leaves),
             Field::LookPanel => on_off(self.look_panel),
             Field::AdvancedTips => on_off(self.advanced_tips),
-            Field::DevProbe => on_off(self.dev_probe),
+            Field::DevTools => on_off(self.dev_tools),
             Field::LocalHost => on_off(self.solo_server),
             Field::ThreadAuto => crate::i18n::tr(if self.thread_auto {
                 "settings.val.auto"
@@ -95,6 +95,9 @@ impl Settings {
             | Field::ToggleUse => on_off(self.access_value(f) == Some(true)),
             Field::MapMark(m) => on_off(self.map_marks.shows(m)),
             Field::MapInfo(i) => on_off(self.map_info.on(i)),
+            Field::LightGrid(crate::settings::LightField::On) => on_off(self.light_grid.on),
+            Field::LightGrid(crate::settings::LightField::Min) => self.light_grid.min.to_string(),
+            Field::LightGrid(crate::settings::LightField::Max) => self.light_grid.max.to_string(),
             Field::Minimap(crate::settings::MiniField::Size) => {
                 crate::i18n::tr(self.minimap.size_key())
             }

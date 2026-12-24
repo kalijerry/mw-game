@@ -282,6 +282,7 @@ impl AuthorityState {
             aboard: Some(aboard),
             lift: None,
             crouching: legacy.player.crouching,
+            swinging: false,
         };
         Some((
             pose,

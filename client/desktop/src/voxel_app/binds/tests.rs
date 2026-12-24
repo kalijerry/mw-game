@@ -13,9 +13,9 @@ fn rebound_keys_act_as_the_original_and_vacated_keys_do_nothing() {
     let mut b = KeyBinds::default();
     assert_eq!(go(&b, KeyCode::KeyW), Some(KeyCode::KeyW));
     b.rebind(Action::Forward, "ArrowUp");
-    b.rebind(Action::ProbePanel, "F9");
+    b.rebind(Action::ProbePanel, "F10");
     assert_eq!(go(&b, KeyCode::ArrowUp), Some(KeyCode::KeyW));
-    assert_eq!(go(&b, KeyCode::F9), Some(KeyCode::F6));
+    assert_eq!(go(&b, KeyCode::F10), Some(KeyCode::F6));
     // 原键空出来：W 和 F6 不再触发。
     assert_eq!(go(&b, KeyCode::KeyW), None);
     assert_eq!(go(&b, KeyCode::F6), None);

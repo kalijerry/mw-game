@@ -4,7 +4,7 @@ use super::{Action, KeyBinds};
 use mw_keymap::{Keymap, Ride, Scene};
 
 /// 除背包、快捷栏外，这些在任何场景都按得出来，归全局层。
-const ANYWHERE: [Action; 8] = [
+const ANYWHERE: [Action; 9] = [
     Action::HideHud,
     Action::Screenshot,
     Action::DebugInfo,
@@ -13,6 +13,7 @@ const ANYWHERE: [Action; 8] = [
     Action::Command,
     Action::PlayerList,
     Action::Map,
+    Action::OpenDebugger,
 ];
 
 impl Action {

@@ -8,6 +8,7 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod light_grid;
 mod live;
 mod map_info;
 mod map_marks;
@@ -24,6 +25,7 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use light_grid::{LightField, LightGrid};
 pub use live::FrameGenLive;
 pub use map_info::{InfoField, MapInfo};
 pub use map_marks::{MapMark, MapMarks};
@@ -140,13 +142,16 @@ pub struct Settings {
     pub map_marks: MapMarks,
     /// 小地图下方信息栏的项。
     pub map_info: MapInfo,
+    /// 光照叠加。
+    pub light_grid: LightGrid,
     /// 小地图的外观与位置。
     #[serde(default)]
     pub minimap: Minimap,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
     pub advanced_tips: bool,
-    /// 开发者探针：开放本机只读诊断接口，下次启动生效。
-    pub dev_probe: bool,
+    /// 开发者工具：开放本机只读诊断接口、录时间线，F9 打开调试器。随开随用。
+    /// 默认值见 [`dev_tools_default`]。换默认时改了字段名，旧的 `dev_probe` 不再读。
+    pub dev_tools: bool,
     /// 单机世界经本地服务器打开（下次进世界生效），默认开，关掉走旧单机。只在对比期留着。
     /// 换默认时改了字段名：旧字段 `local_host` 不再读，存过设置的玩家也一起换过来。
     #[serde(default = "default_true")]
@@ -181,6 +186,12 @@ pub struct Settings {
     pub bookmarks: Vec<String>,
 }
 
+/// 开发者工具默认开不开。`build` 是编译时注入的构建标记：正式版是 `v` 开头的版本标签，
+/// 默认关；滚动版、实验版和本机编的开发版默认开。手机版没有调试器，默认关。
+pub fn dev_tools_default(build: Option<&str>) -> bool {
+    !cfg!(target_os = "android") && !build.is_some_and(|b| b.starts_with('v'))
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -210,9 +221,10 @@ impl Default for Settings {
             look_panel: true,
             map_marks: MapMarks::default(),
             map_info: MapInfo::default(),
+            light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             advanced_tips: false,
-            dev_probe: false,
+            dev_tools: dev_tools_default(option_env!("MW_BUILD")),
             solo_server: true,
             thread_auto: true,
             sim_threads: 1,

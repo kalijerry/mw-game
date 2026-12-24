@@ -24,6 +24,9 @@ impl Play {
             0.
         };
         let aimed = out.target.is_some() && held.is_some();
+        if input.attack_held && !open {
+            self.peers.swing();
+        }
         let motion = Input {
             key: 0,
             attack: input.attack_held && !open,

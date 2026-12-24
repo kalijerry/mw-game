@@ -40,6 +40,8 @@ pub enum Action {
     HideHud,
     /// F3：调试信息。
     DebugInfo,
+    /// 打开引擎调试器（另一个窗口），默认 F9。
+    OpenDebugger,
     /// F6：开发者探针面板。
     ProbePanel,
     /// F7：准星信息面板。
@@ -109,7 +111,7 @@ pub enum Action {
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 70] = [
+pub const ACTIONS: [(Action, &str, &str); 71] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -125,6 +127,7 @@ pub const ACTIONS: [(Action, &str, &str); 70] = [
     (Action::HideHud, "key.action.hide_hud", "F1"),
     (Action::DebugInfo, "key.action.debug_info", "F3"),
     (Action::ProbePanel, "key.action.probe_panel", "F6"),
+    (Action::OpenDebugger, "key.action.open_debugger", "F9"),
     (Action::LookPanel, "key.action.look_panel", "F7"),
     (Action::Slot(0), "key.action.slot_1", "Digit1"),
     (Action::Slot(1), "key.action.slot_2", "Digit2"),

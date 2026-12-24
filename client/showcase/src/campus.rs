@@ -17,6 +17,9 @@ use mw_worldgen::{FLAT_PRESET, FLAT_SURFACE};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+mod served;
+pub use served::stage;
+
 /// 区块边长。
 const SIZE: Coord = 16;
 /// 存档里放机位的文件名。

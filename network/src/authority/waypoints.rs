@@ -13,13 +13,11 @@ use crate::web::Mark;
 use anyhow::{anyhow, Context, Result};
 use mw_coord::Coord;
 use mw_mod_waypoints::{WaypointsSnapshot, DEFAULT_DIM, STATE_DOMAIN};
-use mw_runtime::{PackPlan, StateStore};
+use mw_runtime::StateStore;
 use mw_session::PlayerId;
 use mw_worldgen::dimension::DimensionId;
 use std::collections::BTreeMap;
 
-/// 清单里的路标包标识，对应 `mw_mod_waypoints::MANIFEST`。
-const WAYPOINTS_PACK: &str = mw_mod_waypoints::MANIFEST.id;
 /// 回执消息的字节上限（回执编码上限是 512）。
 const MESSAGE_MAX: usize = 480;
 
@@ -29,15 +27,10 @@ pub(in crate::authority) struct WaypointsServer {
     rev: u64,
 }
 
-/// 装配路标宿主。计划里没有路标包时不接线，`waypoints_state` 域原样保留。
+/// 装配路标宿主。路标随地图一起是底座功能，和旧单机一样不看世界选了哪些玩法包
+/// （新建世界的清单里只有可选玩法包，按清单接线会让路标指令全被拒、重开就丢）。
 /// 存档读不出时拒绝开服，与其他玩法包一致。
-pub(in crate::authority) fn open(
-    plan: &PackPlan,
-    store: &mut dyn StateStore,
-) -> Result<Option<WaypointsServer>> {
-    if !plan.contains(WAYPOINTS_PACK) {
-        return Ok(None);
-    }
+pub(in crate::authority) fn open(store: &mut dyn StateStore) -> Result<Option<WaypointsServer>> {
     let bytes = store.read_state(STATE_DOMAIN)?;
     let state =
         WaypointsSnapshot::open(bytes.as_deref()).map_err(|e| anyhow!("{STATE_DOMAIN}: {e}"))?;

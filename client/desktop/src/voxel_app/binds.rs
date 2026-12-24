@@ -37,6 +37,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::HideHud => KeyCode::F1,
         Action::DebugInfo => KeyCode::F3,
         Action::ProbePanel => KeyCode::F6,
+        Action::OpenDebugger => KeyCode::F9,
         Action::LookPanel => KeyCode::F7,
         Action::Screenshot => KeyCode::F2,
         Action::Slot(n) => *DIGITS.get(n as usize)?,

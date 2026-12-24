@@ -1,6 +1,6 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
-use super::{InfoField, MapMark, MiniField};
+use super::{InfoField, LightField, MapMark, MiniField};
 
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,8 +74,8 @@ pub enum Field {
     UiBrightness,
     /// 物品高级提示。
     AdvancedTips,
-    /// 开发者探针（重启生效）。
-    DevProbe,
+    /// 开发者工具与 F9 调试器。
+    DevTools,
     /// 单机用本地服务器（下次进世界生效）。
     LocalHost,
     /// 线程预算自动分配。
@@ -118,6 +118,8 @@ pub enum Field {
     Minimap(MiniField),
     /// 信息栏的一项。
     MapInfo(InfoField),
+    /// 光照叠加的一项。
+    LightGrid(LightField),
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -164,7 +166,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
-    (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::DevTools, "settings.field.dev_tools"),
     (Field::LocalHost, "settings.field.local_host"),
     (Field::ThreadAuto, "settings.field.thread_auto"),
     (Field::SimThreads, "settings.field.sim_threads"),
@@ -253,5 +255,17 @@ pub const FIELDS: &[(Field, &str)] = &[
     (
         Field::MapInfo(InfoField::Angle),
         "settings.field.info_angle",
+    ),
+    (
+        Field::LightGrid(LightField::On),
+        "settings.field.light_grid",
+    ),
+    (
+        Field::LightGrid(LightField::Min),
+        "settings.field.light_min",
+    ),
+    (
+        Field::LightGrid(LightField::Max),
+        "settings.field.light_max",
     ),
 ];

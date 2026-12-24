@@ -194,6 +194,7 @@ pub(super) fn resolve_restore(
             aboard: Some(wrapped),
             lift: None,
             crouching: false,
+            swinging: false,
         };
         return Some((pose, vel, mode, saved.seq_version));
     }
@@ -207,6 +208,7 @@ pub(super) fn resolve_restore(
         aboard: None,
         lift: None,
         crouching: false,
+        swinging: false,
     };
     Some((pose, saved.rel_vel, saved.mode, saved.seq_version))
 }

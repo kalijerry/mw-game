@@ -60,6 +60,7 @@ impl Overlay {
             dots: Default::default(),
             limits: Default::default(),
             info: Default::default(),
+            lights: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,

@@ -169,3 +169,16 @@ fn player_path_meta_round_trips_and_legacy_open_rejects_extension() {
     assert_eq!(got_meta, Some(meta));
     assert!(mw_wire::PlayerPath::open(&ext).is_err());
 }
+
+#[test]
+fn swinging_survives_the_trip() {
+    let mv = PlayerMove {
+        lease: 2,
+        sequence: 1,
+        pose: Some(PlayerPose {
+            swinging: true,
+            ..Default::default()
+        }),
+    };
+    assert_eq!(PlayerMove::open(&mv.seal().unwrap()).unwrap(), mv);
+}

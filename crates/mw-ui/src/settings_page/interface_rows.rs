@@ -2,10 +2,14 @@
 
 use super::layout::Cell;
 use super::minimap_rows::MINI;
-use crate::settings::{Field, InfoField, MapMark};
+use crate::settings::{Field, InfoField, LightField, MapMark};
 
 const fn info(f: InfoField) -> Cell {
     Cell::Field(Field::MapInfo(f))
+}
+
+const fn light(f: LightField) -> Cell {
+    Cell::Field(Field::LightGrid(f))
 }
 
 const fn radar(m: MapMark) -> Cell {
@@ -29,6 +33,9 @@ pub(super) const INTERFACE: &[Cell] = &[
     info(InfoField::Time),
     info(InfoField::Hour12),
     info(InfoField::Angle),
+    light(LightField::On),
+    light(LightField::Min),
+    light(LightField::Max),
     radar(MapMark::Hostile),
     radar(MapMark::Animal),
     radar(MapMark::Villager),
