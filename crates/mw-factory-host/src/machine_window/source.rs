@@ -15,3 +15,39 @@ pub(super) fn source_state(g: &GeneratorView) -> (WindowState, u8) {
     };
     (WindowState::Idle, reason)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{source_state, WindowState};
+    use mw_machine::{GeneratorView, SourceStall};
+    use mw_world::BlockPos;
+
+    fn gen(output: u64, stall: Option<SourceStall>) -> GeneratorView {
+        GeneratorView {
+            pos: BlockPos::new(0, 0, 0),
+            max_output: 20,
+            output,
+            available: output,
+            stall,
+            free: false,
+            fuel: 0,
+            fuel_cap: 0,
+            fuel_items: Vec::new(),
+            runs_for_ms: None,
+        }
+    }
+
+    #[test]
+    fn a_source_that_delivers_is_running() {
+        assert_eq!(source_state(&gen(20, None)), (WindowState::Running, 0));
+    }
+
+    #[test]
+    fn a_stalled_source_says_why() {
+        assert_eq!(
+            source_state(&gen(0, Some(SourceStall::NoFuel))),
+            (WindowState::Idle, 11)
+        );
+        assert_eq!(source_state(&gen(0, None)), (WindowState::Idle, 12));
+    }
+}
