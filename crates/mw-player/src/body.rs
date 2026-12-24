@@ -4,7 +4,7 @@ pub(crate) use crate::body_report::{toward, toward_f};
 pub use crate::body_report::{Landing, StepReport};
 use crate::cell::cell_at;
 use crate::climb;
-use crate::collide::{any_solid, body_liquid, liquid_at_medium, supported, sweep, Aabb};
+use crate::collide::{body_liquid, liquid_at_medium, supported, sweep, Aabb};
 use crate::config::PlayerConfig;
 use crate::cruise::Drive;
 use crate::inertia::{horizontal, Footing, Walk};
