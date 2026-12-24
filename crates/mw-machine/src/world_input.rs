@@ -154,6 +154,14 @@ impl Factory {
         m.is_controlled().then_some(m.effective_open())
     }
 
+    /// Effective open state of the valve at `pos`, and whether a signal is driving it (the manual
+    /// toggle has no effect meanwhile). `None` when no controlled valve stands there.
+    pub fn valve_state(&self, pos: BlockPos) -> Option<(bool, bool)> {
+        let m = self.plant.machine(self.machines.machine_at(pos)?);
+        m.is_controlled()
+            .then_some((m.effective_open(), m.signal_open.is_some()))
+    }
+
     /// Set the manual open/close toggle of the valve at `pos`. Returns the effective state.
     pub fn set_valve_open(&mut self, pos: BlockPos, open: bool) -> Option<bool> {
         let id = self.machines.machine_at(pos)?;
