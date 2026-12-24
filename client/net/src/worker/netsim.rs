@@ -14,16 +14,17 @@ use std::time::Instant;
 impl Worker {
     /// 会话启动、尚未建连时调用：若弱网模拟已开启，直接从代理启动。
     pub(super) async fn sync_netsim_initial(&mut self) {
-        self.sync_netsim(false).await;
+        let _ = self.sync_netsim(false).await;
     }
 
     /// 运行中检查是否需要为当前远端会话接入本机转发代理，并在参数变更时立即触发延迟重测。
-    pub(super) async fn sync_netsim(&mut self, reconnect: bool) {
+    /// 返回 `true` 表示刚刚切换到了新的代理客户端，调用方需一并重启持有旧客户端的后台任务。
+    pub(super) async fn sync_netsim(&mut self, reconnect: bool) -> bool {
         if self.client.session().is_local() {
-            return;
+            return false;
         }
         let Some(control) = self.netsim.clone() else {
-            return;
+            return false;
         };
         let cfg = control.get();
         if cfg != self.last_netsim {
@@ -33,13 +34,13 @@ impl Worker {
             }
         }
         if self.relay.is_some() || !cfg.enabled {
-            return;
+            return false;
         }
         let relay = match mw_network::netsim::Relay::start(self.real_addr, control).await {
             Ok(relay) => relay,
             Err(err) => {
                 eprintln!("弱网模拟代理启动失败：{err}");
-                return;
+                return false;
             }
         };
         let proxy_addr = relay.addr();
@@ -71,6 +72,8 @@ impl Worker {
             self.cooldowns.clear();
             self.polls.trigger_latency();
             self.emit(SessionEvent::StateChanged(SessionState::Connecting));
+            return true;
         }
+        false
     }
 }

@@ -83,10 +83,10 @@ pub(crate) fn run(
             pose: pose_rx,
             flow,
         }));
-        let _vehicles = w.watch_vehicles(vehicle_rx);
-        let _helm = w.send_helm(helm_rx);
-        let _motions = w.watch_motions(motion_rx);
-        let _records = w.watch_op_records();
+        let mut vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+        let mut helm_watch = w.send_helm(helm_rx.clone());
+        let mut motions_watch = w.watch_motions(motion_rx.clone());
+        let mut records_watch = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
         let Some(mut swung) = w.swings.rx.take() else {
@@ -102,7 +102,19 @@ pub(crate) fn run(
                     return;
                 }
             }
-            w.sync_netsim(true).await;
+            if w.sync_netsim(true).await {
+                vehicles_watch = w.watch_vehicles(vehicle_rx.clone());
+                helm_watch = w.send_helm(helm_rx.clone());
+                motions_watch = w.watch_motions(motion_rx.clone());
+                records_watch = w.watch_op_records();
+            }
+            // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
+            let _ = (
+                &vehicles_watch,
+                &helm_watch,
+                &motions_watch,
+                &records_watch,
+            );
             if !w.connected {
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {

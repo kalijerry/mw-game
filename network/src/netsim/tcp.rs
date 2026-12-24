@@ -165,8 +165,9 @@ async fn pipe_live(
                 }
                 continue;
             }
-            let delay = Duration::from_millis(u64::from(line.rtt_ms)) / 2;
-            let stall = Duration::from_millis(u64::from(line.rtt_ms).max(200));
+            let delay = Duration::from_millis(u64::from(line.rtt_ms.min(super::MAX_RTT_MS))) / 2;
+            let stall =
+                Duration::from_millis(u64::from(line.rtt_ms.min(super::MAX_RTT_MS)).max(200));
             let base_mbps = if server_up {
                 line.server_up_mbps
             } else {
@@ -174,8 +175,8 @@ async fn pipe_live(
             };
             let mbps = rate(line, base_mbps);
             let mut at = free_at.max(now);
-            if mbps > 0.0 {
-                at += Duration::from_secs_f64(n as f64 * 8.0 / (mbps * 1e6));
+            if mbps.is_finite() && mbps > 0.0 {
+                at += super::serialize_duration(n, mbps);
                 free_at = at;
                 if at - now > QUEUE {
                     tokio::time::sleep_until(at - QUEUE).await;

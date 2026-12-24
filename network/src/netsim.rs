@@ -31,6 +31,25 @@ use udp_live::udp_live;
 pub const QUEUE: Duration = Duration::from_millis(200);
 /// 往返时延参数允许的上限，毫秒。
 pub const MAX_RTT_MS: u32 = 5_000;
+/// 非零限速下限，Mbps（10 kbps）。低于该值的正速率夹紧到此下限，防止除零或超长阻塞。
+pub const MIN_MBPS: f64 = 0.01;
+/// 非零限速上限，Mbps（10 Gbps）。
+pub const MAX_MBPS: f64 = 10_000.0;
+/// 单次序列化排队的时长上限，兜底防止极端参数将 `free_at` 推至遥远未来。
+pub(super) const MAX_SERIALIZE: Duration = Duration::from_secs(5);
+
+/// 将单次发送的序列化时间转换为有限、受上限保护的 [`Duration`]。
+pub(super) fn serialize_duration(bytes: usize, mbps: f64) -> Duration {
+    if !mbps.is_finite() || mbps <= 0.0 {
+        return Duration::ZERO;
+    }
+    let safe_mbps = mbps.clamp(MIN_MBPS, MAX_MBPS);
+    let secs = bytes as f64 * 8.0 / (safe_mbps * 1e6);
+    if !secs.is_finite() || secs <= 0.0 {
+        return Duration::ZERO;
+    }
+    Duration::from_secs_f64(secs.min(MAX_SERIALIZE.as_secs_f64()))
+}
 
 /// 一条线路。速率为 0 表示不限速。
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -51,9 +70,16 @@ impl Line {
         self.rtt_ms > 0 || self.loss > 0.0 || self.server_up_mbps > 0.0 || self.client_up_mbps > 0.0
     }
 
-    /// 规范化非法或越界数值，避免 `NaN`、负数或过大延迟破坏转发任务。
+    /// 规范化非法或越界数值：负速率或非有限速率归零（不限速），极小正速率夹紧至
+    /// [`MIN_MBPS`]，超大速率夹紧至 [`MAX_MBPS`]，避免溢出或连接被长期冻结。
     pub fn sanitized(self) -> Self {
-        let clamp_rate = |v: f64| if v.is_finite() && v > 0.0 { v } else { 0.0 };
+        let clamp_rate = |v: f64| {
+            if v.is_finite() && v > 0.0 {
+                v.clamp(MIN_MBPS, MAX_MBPS)
+            } else {
+                0.0
+            }
+        };
         let loss = if self.loss.is_finite() {
             self.loss.clamp(0.0, 1.0)
         } else {

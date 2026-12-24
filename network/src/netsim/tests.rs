@@ -33,6 +33,34 @@ fn config_sanitizes_bounds_and_includes_cross_country_preset() {
     let weak = find_preset("weak").expect("应包含 250ms/3% 弱网预设");
     assert_eq!(weak.line.rtt_ms, 250);
     assert!((weak.line.loss - 0.03).abs() < 1e-6);
+
+    // 极小正速率应夹紧到 MIN_MBPS，超大速率夹紧到 MAX_MBPS，避免 Duration 溢出 panic 或连接冻结。
+    for tiny in [1e-300_f64, 1e-25_f64, 1e-10_f64] {
+        let line = Line {
+            rtt_ms: 0,
+            loss: 0.0,
+            server_up_mbps: tiny,
+            client_up_mbps: tiny,
+        }
+        .sanitized();
+        assert_eq!(line.server_up_mbps, MIN_MBPS);
+        assert_eq!(line.client_up_mbps, MIN_MBPS);
+        assert!(serialize_duration(1460, tiny) <= MAX_SERIALIZE);
+        let mut free_at = Instant::now();
+        let now = free_at;
+        let wait = control::schedule_delay(&ctrl, line, tiny, 65536, &mut free_at, now)
+            .expect("首次发送不应丢弃");
+        assert!(wait <= MAX_SERIALIZE);
+    }
+    let huge = Line {
+        rtt_ms: 0,
+        loss: 0.0,
+        server_up_mbps: 1e12,
+        client_up_mbps: 1e12,
+    }
+    .sanitized();
+    assert_eq!(huge.server_up_mbps, MAX_MBPS);
+    assert_eq!(huge.client_up_mbps, MAX_MBPS);
 }
 
 #[tokio::test]
@@ -75,6 +103,18 @@ async fn udp_relay_toggles_latency_loss_and_recovers_live() {
         },
     });
     assert!(ping().await >= Duration::from_millis(190));
+
+    // 开启极小正速率：应夹紧到 MIN_MBPS，不 panic、不长期冻结。
+    ctrl.set(Config {
+        enabled: true,
+        line: Line {
+            rtt_ms: 0,
+            loss: 0.0,
+            server_up_mbps: 1e-300,
+            client_up_mbps: 1e-25,
+        },
+    });
+    assert!(ping().await < Duration::from_millis(200));
 
     // 开启 100% 丢包：丢弃计数递增。
     let before_drop = ctrl.dropped();

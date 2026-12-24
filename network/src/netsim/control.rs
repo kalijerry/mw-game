@@ -212,17 +212,17 @@ pub(super) fn schedule_delay(
     free_at: &mut tokio::time::Instant,
     now: tokio::time::Instant,
 ) -> Option<Duration> {
-    if mbps > 0.0 {
+    if mbps.is_finite() && mbps > 0.0 {
         let mut start = (*free_at).max(now);
         if start - now > QUEUE {
             control.note_dropped();
             return None;
         }
-        start += Duration::from_secs_f64(bytes as f64 * 8.0 / (mbps * 1e6));
+        start += super::serialize_duration(bytes, mbps);
         *free_at = start;
-        let delay = Duration::from_millis(u64::from(line.rtt_ms)) / 2;
+        let delay = Duration::from_millis(u64::from(line.rtt_ms.min(super::MAX_RTT_MS))) / 2;
         return Some((start - now) + delay);
     }
     *free_at = now;
-    Some(Duration::from_millis(u64::from(line.rtt_ms)) / 2)
+    Some(Duration::from_millis(u64::from(line.rtt_ms.min(super::MAX_RTT_MS))) / 2)
 }
