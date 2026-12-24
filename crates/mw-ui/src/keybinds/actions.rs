@@ -1,5 +1,26 @@
 //! 底座自带动作的清单与默认键。
 
+/// 按着 F3 敲的调试组合键。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DebugCombo {
+    ChunkBorders,
+    Hitbox,
+    Centers,
+    GpuExport,
+    GlobalLight,
+    Pin,
+    PeekNext,
+    PeekPrev,
+    GenLock,
+    GenFlip,
+    Upscale,
+    Overdraw,
+    TimeHold,
+    TimeStep,
+    Brief,
+    Sample,
+}
+
 /// 底座自带、可以改键的动作。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -73,10 +94,24 @@ pub enum Action {
     MapZoomOut,
     /// 打开小地图信息栏的设置，默认 Y。
     MapInfo,
+    /// 清除框选，默认 Shift+N；按着潜行再按记角键同样清除。
+    SelectClear,
+    /// 蓝图转向，默认 Shift+G。
+    BlueprintRotate,
+    /// 蓝图翻面，默认 Shift+H。
+    BlueprintMirror,
+    /// 列出蓝图用料，默认 Shift+J。
+    BuildMaterials,
+    /// 打开聊天的第二个键，默认回车。
+    ChatEnter,
+    /// 全屏地图里回到自己，默认空格。
+    MapRecenter,
+    /// F3 组合。
+    Debug(DebugCombo),
 }
 
 /// 动作、界面名称的 i18n 键和默认键。
-pub const ACTIONS: [(Action, &str, &str); 49] = [
+pub const ACTIONS: [(Action, &str, &str); 71] = [
     (Action::Forward, "key.action.forward", "KeyW"),
     (Action::Back, "key.action.back", "KeyS"),
     (Action::Left, "key.action.left", "KeyA"),
@@ -126,4 +161,102 @@ pub const ACTIONS: [(Action, &str, &str); 49] = [
     (Action::MapZoomIn, "key.action.map_zoom_in", "KeyI"),
     (Action::MapZoomOut, "key.action.map_zoom_out", "KeyO"),
     (Action::MapInfo, "key.action.map_info", "KeyY"),
+    (Action::SelectClear, "key.action.select_clear", "Shift+KeyN"),
+    (
+        Action::BlueprintRotate,
+        "key.action.blueprint_rotate",
+        "Shift+KeyG",
+    ),
+    (
+        Action::BlueprintMirror,
+        "key.action.blueprint_mirror",
+        "Shift+KeyH",
+    ),
+    (
+        Action::BuildMaterials,
+        "key.action.build_materials",
+        "Shift+KeyJ",
+    ),
+    (Action::ChatEnter, "key.action.chat_enter", "Enter"),
+    (Action::MapRecenter, "key.action.map_recenter", "Space"),
+    (
+        Action::Debug(DebugCombo::ChunkBorders),
+        "key.action.debug_chunks",
+        "KeyG",
+    ),
+    (
+        Action::Debug(DebugCombo::Hitbox),
+        "key.action.debug_hitbox",
+        "KeyB",
+    ),
+    (
+        Action::Debug(DebugCombo::Centers),
+        "key.action.debug_centers",
+        "KeyM",
+    ),
+    (
+        Action::Debug(DebugCombo::GpuExport),
+        "key.action.debug_gpu_export",
+        "KeyP",
+    ),
+    (
+        Action::Debug(DebugCombo::GlobalLight),
+        "key.action.debug_global_light",
+        "KeyJ",
+    ),
+    (
+        Action::Debug(DebugCombo::Pin),
+        "key.action.debug_pin",
+        "KeyI",
+    ),
+    (
+        Action::Debug(DebugCombo::PeekNext),
+        "key.action.debug_peek_next",
+        "KeyV",
+    ),
+    (
+        Action::Debug(DebugCombo::PeekPrev),
+        "key.action.debug_peek_prev",
+        "KeyC",
+    ),
+    (
+        Action::Debug(DebugCombo::GenLock),
+        "key.action.debug_gen_lock",
+        "KeyL",
+    ),
+    (
+        Action::Debug(DebugCombo::GenFlip),
+        "key.action.debug_gen_flip",
+        "KeyK",
+    ),
+    (
+        Action::Debug(DebugCombo::Upscale),
+        "key.action.debug_upscale",
+        "KeyY",
+    ),
+    (
+        Action::Debug(DebugCombo::Overdraw),
+        "key.action.debug_overdraw",
+        "KeyO",
+    ),
+    (
+        Action::Debug(DebugCombo::TimeHold),
+        "key.action.debug_time_hold",
+        "KeyH",
+    ),
+    (
+        Action::Debug(DebugCombo::TimeStep),
+        "key.action.debug_time_step",
+        "KeyN",
+    ),
+    (
+        Action::Debug(DebugCombo::Brief),
+        "key.action.debug_brief",
+        "F6",
+    ),
+    (
+        Action::Debug(DebugCombo::Sample),
+        "key.action.debug_sample",
+        "KeyS",
+    ),
 ];
