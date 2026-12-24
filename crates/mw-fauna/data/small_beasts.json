@@ -1,0 +1,4 @@
+[
+  {"key": "hare", "zh": "野兔", "en": "Wild Hare", "half_width_mm": 220, "height_mm": 850, "speed_mm_s": 1400, "meat": 1, "drops": {"hide": 1, "bone": 1}, "shy_mm": 7000, "herd": 2, "biomes": ["RedSand", "Scrub", "GravelFlat", "Meadow", "FlowerPlain", "LavenderHills"], "colors": ["sand", "cream", "sand_dark", "bark", "rose", "ink"], "shape": {"plan": "custom", "name": "hare"}},
+  {"key": "marsh_cavy", "zh": "泽鼠", "en": "Marsh Cavy", "half_width_mm": 300, "height_mm": 800, "speed_mm_s": 700, "meat": 2, "drops": {"hide": 1}, "shy_mm": null, "herd": 3, "biomes": ["Riverbank", "Wetland", "Rainforest", "SteamForest"], "colors": ["rust", "straw", "russet", "bark", "russet_deep", "ink"], "shape": {"plan": "custom", "name": "marsh_cavy"}}
+]

@@ -148,3 +148,24 @@ fn a_drop_far_away_has_the_same_shape() {
     assert_eq!(far.key, [near.key[0] - k, near.key[1], near.key[2] + k]);
     assert_eq!(far.opaque.vertices, near.opaque.vertices);
 }
+
+#[test]
+fn gear_drops_rest_on_their_lowest_point() {
+    let drop = DropInstance {
+        pos: [1.5, 4., 2.5],
+        yaw: 0.7,
+        lift: 0.1,
+        shape: DropShape::Gear {
+            kind: crate::voxel::held::GearKind::Sword,
+            tiles: [1, 2, 3, 4, 5],
+        },
+        copies: 1,
+        block_light: 0,
+        sky_light: 255,
+    };
+    let meshes = drop_meshes(&[drop], 1);
+    let vertices = &meshes[0].opaque.vertices;
+    let low = vertices.iter().map(|v| v.pos[1]).fold(f32::MAX, f32::min);
+    assert!((low - 4.1).abs() < 1e-4, "{low}");
+    assert!(vertices.iter().all(|v| (1..=5).contains(&v.tile)));
+}

@@ -3,6 +3,7 @@ accent, eye), matched by the part tables of the client's creature models. The
 shapes carry the design, so each tile is a calm colour with sparse patches.
 All colours and figures are original to this pack."""
 from pack_canvas import Canvas
+from pack_fauna import PALETTE
 from pack_palette import h, ramp
 
 _SLOTS = ("coat", "under", "trim", "dark", "accent", "eye")
@@ -15,10 +16,6 @@ _SPECIES = {
     "shocker": ("#c7a555", "#e0c983", "#6f6a5e", "#3c3a36", "#b4673a", "#8ff0ff"),
     "blinker": ("#2d2547", "#4a3d72", "#5c4a8a", "#191428", "#7a62b4", "#d59bff"),
     "fleece": ("#f0ede5", "#dec7ae", "#9c928a", "#403a36", "#f8f4e8", "#221c18"),
-    "snow_elk": ("#8f7f74", "#e9e4da", "#d8d0bd", "#3a302c", "#b9c6cc", "#1c1a18"),
-    "hare": ("#c9a46e", "#efe0c0", "#a9895c", "#54402e", "#d99a86", "#1c1a18"),
-    "boar": ("#6d4f3b", "#a98566", "#e8dfc6", "#2f2621", "#c28b7e", "#14100e"),
-    "marsh_cavy": ("#a0703f", "#c9a374", "#8a5f36", "#4a3424", "#8a5c32", "#17120e"),
 }
 
 
@@ -50,5 +47,7 @@ def creature_tiles(size):
     for n, (species, colours) in enumerate(_SPECIES.items()):
         for k, (slot, colour) in enumerate(zip(_SLOTS, colours)):
             out[f"creature_{species}_{slot}"] = _tile(colour, 500 + n * 10 + k)(size)
+    for n, (name, colour) in enumerate(PALETTE.items()):
+        out[f"creature_c_{name}"] = _tile(colour, 700 + n)(size)
     out["creature_hurt"] = _tile("#d2483a", 590)(size)
     return out

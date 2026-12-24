@@ -33,3 +33,6 @@ pub use crate::packs::{
 pub use crate::tank_api::fluid_label;
 #[cfg(feature = "factory")]
 pub use crate::tanks::{Cell, Tanks, COLUMN_MAX};
+/// 全部动物的种类名和规格；试玩场景按它摆野生动物。
+#[cfg(feature = "husbandry")]
+pub use mw_mod_husbandry::host::actor_specs as husbandry_actor_specs;

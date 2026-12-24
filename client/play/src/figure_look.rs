@@ -4,6 +4,7 @@ use crate::game::VoxelGame;
 use glam::DVec3;
 use mw_scene::voxel::drops::DropShape;
 use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
+use mw_scene::voxel::held;
 use mw_world::BlockPos;
 
 impl VoxelGame {
@@ -52,16 +53,26 @@ impl VoxelGame {
         self.in_hand.as_deref()
     }
 
-    /// 物品 `key`（带 `base:`）拿在手里画什么：方块是小方块，别的是图标薄片。
+    /// 物品 `key` 有立体模型且材质包带齐贴图时的样子。
+    pub(crate) fn gear_shape(&self, key: &str) -> Option<DropShape> {
+        let (kind, metal) = held::gear_of(key)?;
+        let tiles = held::GEAR_IMAGES.map(|part| match part {
+            "head" => self.icon_slot(&format!("base:held_head_{}", metal.name())),
+            other => self.icon_slot(&format!("base:held_{other}")),
+        });
+        (!tiles.contains(&0)).then_some(DropShape::Gear { kind, tiles })
+    }
+
+    /// 物品 `key`（带 `base:`）拿在手里画什么：方块是小方块，器具是立体模型，别的是图标薄片。
     pub fn held_shape_of(&self, key: &str) -> DropShape {
         let blocks = self
             .block_tiles
             .get_or_init(|| self.tile_blocks().into_iter().collect());
         match blocks.get(key) {
             Some(tiles) => DropShape::Cube { tiles: *tiles },
-            None => DropShape::Sprite {
+            None => self.gear_shape(key).unwrap_or_else(|| DropShape::Sprite {
                 tile: self.icon_slot(key),
-            },
+            }),
         }
     }
 

@@ -2782,6 +2782,14 @@
           ]
         }
       },
+      "tiles": [
+        "base:creature_c_elk_grey",
+        "base:creature_c_frost_white",
+        "base:creature_c_antler_bone",
+        "base:creature_c_umber",
+        "base:creature_c_frost_blue",
+        "base:creature_c_ink"
+      ],
       "parts": [
         {
           "name": "leg_fl_0",
@@ -3340,468 +3348,6 @@
         }
       ]
     },
-    "hare": {
-      "lie_drop": 3,
-      "bones": {
-        "body": {
-          "parent": null,
-          "pivot": [
-            0,
-            0,
-            0
-          ]
-        },
-        "head": {
-          "parent": "body",
-          "pivot": [
-            0,
-            14,
-            -7
-          ]
-        },
-        "tail": {
-          "parent": "body",
-          "pivot": [
-            0,
-            13,
-            8
-          ]
-        },
-        "leg_fl": {
-          "parent": "body",
-          "pivot": [
-            0,
-            7,
-            -5.5
-          ]
-        },
-        "leg_fr": {
-          "parent": "body",
-          "pivot": [
-            0,
-            7,
-            -5.5
-          ]
-        },
-        "leg_bl": {
-          "parent": "body",
-          "pivot": [
-            0,
-            7,
-            6
-          ]
-        },
-        "leg_br": {
-          "parent": "body",
-          "pivot": [
-            0,
-            7,
-            6
-          ]
-        },
-        "wing_l": {
-          "parent": "body",
-          "pivot": [
-            -7,
-            44.0,
-            0
-          ]
-        },
-        "wing_r": {
-          "parent": "body",
-          "pivot": [
-            7,
-            44.0,
-            0
-          ]
-        },
-        "orbit": {
-          "parent": "body",
-          "pivot": [
-            0,
-            0,
-            0
-          ]
-        }
-      },
-      "parts": [
-        {
-          "name": "leg_fl_0",
-          "parent": "leg_fl",
-          "from": [
-            -5,
-            0,
-            -7
-          ],
-          "to": [
-            -2,
-            7,
-            -4
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "leg_fr_0",
-          "parent": "leg_fr",
-          "from": [
-            2,
-            0,
-            -7
-          ],
-          "to": [
-            5,
-            7,
-            -4
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "leg_bl_0",
-          "parent": "leg_bl",
-          "from": [
-            -5,
-            0,
-            4
-          ],
-          "to": [
-            -2,
-            7,
-            8
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "leg_br_0",
-          "parent": "leg_br",
-          "from": [
-            2,
-            0,
-            4
-          ],
-          "to": [
-            5,
-            7,
-            8
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "haunch_l",
-          "parent": "body",
-          "from": [
-            -7.5,
-            4,
-            1
-          ],
-          "to": [
-            -3.5,
-            13,
-            10
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "haunch_r",
-          "parent": "body",
-          "from": [
-            3.5,
-            4,
-            1
-          ],
-          "to": [
-            7.5,
-            13,
-            10
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "foot_l",
-          "parent": "body",
-          "from": [
-            -6.5,
-            0,
-            -1
-          ],
-          "to": [
-            -3.5,
-            2,
-            9
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "foot_r",
-          "parent": "body",
-          "from": [
-            3.5,
-            0,
-            -1
-          ],
-          "to": [
-            6.5,
-            2,
-            9
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "body",
-          "parent": "body",
-          "from": [
-            -5.5,
-            5,
-            -8
-          ],
-          "to": [
-            5.5,
-            16,
-            8
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "belly",
-          "parent": "body",
-          "from": [
-            -4,
-            4,
-            -6
-          ],
-          "to": [
-            4,
-            5.5,
-            5
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "chest",
-          "parent": "body",
-          "from": [
-            -3.5,
-            6,
-            -9
-          ],
-          "to": [
-            3.5,
-            13,
-            -7.5
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "head",
-          "parent": "head",
-          "from": [
-            -5,
-            13,
-            -14
-          ],
-          "to": [
-            5,
-            22,
-            -6
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "muzzle",
-          "parent": "head",
-          "from": [
-            -3,
-            13.5,
-            -16
-          ],
-          "to": [
-            3,
-            17.5,
-            -13.5
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "nose",
-          "parent": "head",
-          "from": [
-            -1.2,
-            16.5,
-            -16.6
-          ],
-          "to": [
-            1.2,
-            18,
-            -15.8
-          ],
-          "texture": "accent"
-        },
-        {
-          "name": "eye_l",
-          "parent": "head",
-          "from": [
-            -4.4,
-            18,
-            -14.6
-          ],
-          "to": [
-            -2,
-            21,
-            -14
-          ],
-          "texture": "eye"
-        },
-        {
-          "name": "eye_r",
-          "parent": "head",
-          "from": [
-            2,
-            18,
-            -14.6
-          ],
-          "to": [
-            4.4,
-            21,
-            -14
-          ],
-          "texture": "eye"
-        },
-        {
-          "name": "glint_l",
-          "parent": "head",
-          "from": [
-            -4.2,
-            19.8,
-            -14.8
-          ],
-          "to": [
-            -3.2,
-            20.8,
-            -14.4
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "glint_r",
-          "parent": "head",
-          "from": [
-            3.2,
-            19.8,
-            -14.8
-          ],
-          "to": [
-            4.2,
-            20.8,
-            -14.4
-          ],
-          "texture": "under"
-        },
-        {
-          "name": "ear_l",
-          "parent": "head",
-          "from": [
-            -4.4,
-            21,
-            -10.5
-          ],
-          "to": [
-            -1.2,
-            34,
-            -8.5
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "ear_r",
-          "parent": "head",
-          "from": [
-            1.2,
-            21,
-            -10.5
-          ],
-          "to": [
-            4.4,
-            34,
-            -8.5
-          ],
-          "texture": "coat"
-        },
-        {
-          "name": "ear_in_l",
-          "parent": "head",
-          "from": [
-            -3.6,
-            23,
-            -10.9
-          ],
-          "to": [
-            -2,
-            32,
-            -10.4
-          ],
-          "texture": "accent"
-        },
-        {
-          "name": "ear_in_r",
-          "parent": "head",
-          "from": [
-            2,
-            23,
-            -10.9
-          ],
-          "to": [
-            3.6,
-            32,
-            -10.4
-          ],
-          "texture": "accent"
-        },
-        {
-          "name": "ear_tip_l",
-          "parent": "head",
-          "from": [
-            -4.4,
-            34,
-            -10.5
-          ],
-          "to": [
-            -1.2,
-            36,
-            -8.5
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "ear_tip_r",
-          "parent": "head",
-          "from": [
-            1.2,
-            34,
-            -10.5
-          ],
-          "to": [
-            4.4,
-            36,
-            -8.5
-          ],
-          "texture": "dark"
-        },
-        {
-          "name": "tail",
-          "parent": "tail",
-          "from": [
-            -2.8,
-            10,
-            7.5
-          ],
-          "to": [
-            2.8,
-            16,
-            12
-          ],
-          "texture": "under"
-        }
-      ]
-    },
     "boar": {
       "lie_drop": 8,
       "bones": {
@@ -3886,6 +3432,14 @@
           ]
         }
       },
+      "tiles": [
+        "base:creature_c_boar_brown",
+        "base:creature_c_boar_tan",
+        "base:creature_c_tusk",
+        "base:creature_c_boar_dark",
+        "base:creature_c_snout_pink",
+        "base:creature_c_ink"
+      ],
       "parts": [
         {
           "name": "leg_fl_0",
@@ -4339,6 +3893,476 @@
         }
       ]
     },
+    "hare": {
+      "lie_drop": 3,
+      "bones": {
+        "body": {
+          "parent": null,
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        "head": {
+          "parent": "body",
+          "pivot": [
+            0,
+            14,
+            -7
+          ]
+        },
+        "tail": {
+          "parent": "body",
+          "pivot": [
+            0,
+            13,
+            8
+          ]
+        },
+        "leg_fl": {
+          "parent": "body",
+          "pivot": [
+            0,
+            7,
+            -5.5
+          ]
+        },
+        "leg_fr": {
+          "parent": "body",
+          "pivot": [
+            0,
+            7,
+            -5.5
+          ]
+        },
+        "leg_bl": {
+          "parent": "body",
+          "pivot": [
+            0,
+            7,
+            6
+          ]
+        },
+        "leg_br": {
+          "parent": "body",
+          "pivot": [
+            0,
+            7,
+            6
+          ]
+        },
+        "wing_l": {
+          "parent": "body",
+          "pivot": [
+            -7,
+            44.0,
+            0
+          ]
+        },
+        "wing_r": {
+          "parent": "body",
+          "pivot": [
+            7,
+            44.0,
+            0
+          ]
+        },
+        "orbit": {
+          "parent": "body",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "tiles": [
+        "base:creature_c_sand",
+        "base:creature_c_cream",
+        "base:creature_c_sand_dark",
+        "base:creature_c_bark",
+        "base:creature_c_rose",
+        "base:creature_c_ink"
+      ],
+      "parts": [
+        {
+          "name": "leg_fl_0",
+          "parent": "leg_fl",
+          "from": [
+            -5,
+            0,
+            -7
+          ],
+          "to": [
+            -2,
+            7,
+            -4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "leg_fr_0",
+          "parent": "leg_fr",
+          "from": [
+            2,
+            0,
+            -7
+          ],
+          "to": [
+            5,
+            7,
+            -4
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "leg_bl_0",
+          "parent": "leg_bl",
+          "from": [
+            -5,
+            0,
+            4
+          ],
+          "to": [
+            -2,
+            7,
+            8
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "leg_br_0",
+          "parent": "leg_br",
+          "from": [
+            2,
+            0,
+            4
+          ],
+          "to": [
+            5,
+            7,
+            8
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "haunch_l",
+          "parent": "body",
+          "from": [
+            -7.5,
+            4,
+            1
+          ],
+          "to": [
+            -3.5,
+            13,
+            10
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "haunch_r",
+          "parent": "body",
+          "from": [
+            3.5,
+            4,
+            1
+          ],
+          "to": [
+            7.5,
+            13,
+            10
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "foot_l",
+          "parent": "body",
+          "from": [
+            -6.5,
+            0,
+            -1
+          ],
+          "to": [
+            -3.5,
+            2,
+            9
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "foot_r",
+          "parent": "body",
+          "from": [
+            3.5,
+            0,
+            -1
+          ],
+          "to": [
+            6.5,
+            2,
+            9
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "body",
+          "parent": "body",
+          "from": [
+            -5.5,
+            5,
+            -8
+          ],
+          "to": [
+            5.5,
+            16,
+            8
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "belly",
+          "parent": "body",
+          "from": [
+            -4,
+            4,
+            -6
+          ],
+          "to": [
+            4,
+            5.5,
+            5
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "chest",
+          "parent": "body",
+          "from": [
+            -3.5,
+            6,
+            -9
+          ],
+          "to": [
+            3.5,
+            13,
+            -7.5
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "head",
+          "parent": "head",
+          "from": [
+            -5,
+            13,
+            -14
+          ],
+          "to": [
+            5,
+            22,
+            -6
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "muzzle",
+          "parent": "head",
+          "from": [
+            -3,
+            13.5,
+            -16
+          ],
+          "to": [
+            3,
+            17.5,
+            -13.5
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "nose",
+          "parent": "head",
+          "from": [
+            -1.2,
+            16.5,
+            -16.6
+          ],
+          "to": [
+            1.2,
+            18,
+            -15.8
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "eye_l",
+          "parent": "head",
+          "from": [
+            -4.4,
+            18,
+            -14.6
+          ],
+          "to": [
+            -2,
+            21,
+            -14
+          ],
+          "texture": "eye"
+        },
+        {
+          "name": "eye_r",
+          "parent": "head",
+          "from": [
+            2,
+            18,
+            -14.6
+          ],
+          "to": [
+            4.4,
+            21,
+            -14
+          ],
+          "texture": "eye"
+        },
+        {
+          "name": "glint_l",
+          "parent": "head",
+          "from": [
+            -4.2,
+            19.8,
+            -14.8
+          ],
+          "to": [
+            -3.2,
+            20.8,
+            -14.4
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "glint_r",
+          "parent": "head",
+          "from": [
+            3.2,
+            19.8,
+            -14.8
+          ],
+          "to": [
+            4.2,
+            20.8,
+            -14.4
+          ],
+          "texture": "under"
+        },
+        {
+          "name": "ear_l",
+          "parent": "head",
+          "from": [
+            -4.4,
+            21,
+            -10.5
+          ],
+          "to": [
+            -1.2,
+            34,
+            -8.5
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "ear_r",
+          "parent": "head",
+          "from": [
+            1.2,
+            21,
+            -10.5
+          ],
+          "to": [
+            4.4,
+            34,
+            -8.5
+          ],
+          "texture": "coat"
+        },
+        {
+          "name": "ear_in_l",
+          "parent": "head",
+          "from": [
+            -3.6,
+            23,
+            -10.9
+          ],
+          "to": [
+            -2,
+            32,
+            -10.4
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "ear_in_r",
+          "parent": "head",
+          "from": [
+            2,
+            23,
+            -10.9
+          ],
+          "to": [
+            3.6,
+            32,
+            -10.4
+          ],
+          "texture": "accent"
+        },
+        {
+          "name": "ear_tip_l",
+          "parent": "head",
+          "from": [
+            -4.4,
+            34,
+            -10.5
+          ],
+          "to": [
+            -1.2,
+            36,
+            -8.5
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "ear_tip_r",
+          "parent": "head",
+          "from": [
+            1.2,
+            34,
+            -10.5
+          ],
+          "to": [
+            4.4,
+            36,
+            -8.5
+          ],
+          "texture": "dark"
+        },
+        {
+          "name": "tail",
+          "parent": "tail",
+          "from": [
+            -2.8,
+            10,
+            7.5
+          ],
+          "to": [
+            2.8,
+            16,
+            12
+          ],
+          "texture": "under"
+        }
+      ]
+    },
     "marsh_cavy": {
       "lie_drop": 5.5,
       "bones": {
@@ -4423,6 +4447,14 @@
           ]
         }
       },
+      "tiles": [
+        "base:creature_c_rust",
+        "base:creature_c_straw",
+        "base:creature_c_russet",
+        "base:creature_c_bark",
+        "base:creature_c_russet_deep",
+        "base:creature_c_ink"
+      ],
       "parts": [
         {
           "name": "leg_fl_0",

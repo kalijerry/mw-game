@@ -6,7 +6,8 @@ Coordinate system: feet at origin, +X right, front faces -Z.
 import json
 from pathlib import Path
 
-from pack_creature_models_wild import WILD
+from pack_creature_plans import build
+from pack_fauna import records, tiles, write_names
 
 
 def _bones(neck, tail, hip, front, back, wing_y=44.0):
@@ -201,12 +202,15 @@ _BLINKER = _parts([
 ])
 
 
+def _wild(record):
+    lie, neck, tail, hip, front, back, wing_y, parts = build(record["shape"])
+    return {"lie_drop": lie, "bones": _bones(neck, tail, hip, front, back, wing_y),
+            "tiles": tiles(record), "parts": parts}
+
+
 def creature_models():
     """Returns the full `models/creatures.json` document."""
-    wild = {
-        name: {"lie_drop": lie, "bones": _bones(neck, tail, hip, front, back), "parts": parts}
-        for name, (lie, neck, tail, hip, front, back, parts) in WILD.items()
-    }
+    wild = {record["key"]: _wild(record) for record in records()}
     return {
         "format": 1,
         "unit": 40,
@@ -224,7 +228,8 @@ def creature_models():
 
 
 def write_creature_models(out):
-    """Writes `models/creatures.json` inside resource pack directory `out`."""
+    """Writes `models/creatures.json` and the animal names into pack `out`."""
     dest = Path(out) / "models" / "creatures.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(creature_models(), indent=2) + "\n", encoding="utf-8")
+    write_names(out)

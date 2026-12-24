@@ -28,9 +28,11 @@ impl VoxelGame {
                 let block = format!("base:{key}");
                 let shape = match blocks.get(&block) {
                     Some(tiles) => DropShape::Cube { tiles: *tiles },
-                    None => DropShape::Sprite {
-                        tile: self.icon_slot(&block),
-                    },
+                    None => self
+                        .gear_shape(&block)
+                        .unwrap_or_else(|| DropShape::Sprite {
+                            tile: self.icon_slot(&block),
+                        }),
                 };
                 let age = d.age + d.id as f32 * 0.37;
                 let at = BlockPos::new(
