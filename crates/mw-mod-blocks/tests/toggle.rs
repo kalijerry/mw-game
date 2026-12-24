@@ -97,15 +97,17 @@ fn plain_blocks_are_not_openable() {
 #[test]
 fn only_open_panels_and_thin_parts_let_a_body_through() {
     use mw_mod_blocks::{interactive, passable};
-    for name in [
-        "base:door_wood_open",
-        "base:curtain",
-        "base:desk_bell",
-        "base:lift_pad",
-    ] {
+    for name in ["base:door_wood_open", "base:curtain", "base:desk_bell"] {
         assert!(passable(name), "{name}");
     }
-    for name in ["base:door_wood", "base:stone", "base:vault_wall_cracked"] {
+    // 升降台和弹跳垫是踩得住的薄板。
+    for name in [
+        "base:door_wood",
+        "base:stone",
+        "base:vault_wall_cracked",
+        "base:lift_pad",
+        "base:bounce_pad",
+    ] {
         assert!(!passable(name), "{name}");
     }
     assert!(interactive("base:vault_wire_tee_r3") && interactive("base:vault_floor_cracked"));
