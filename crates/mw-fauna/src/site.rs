@@ -1,6 +1,6 @@
 //! 哪里刷：按种子从区块列里挑少数几列，列中心的生态决定是哪种动物。
 
-use crate::species::{Animal, ANIMALS};
+use crate::species::{animals, Animal};
 use mw_worldgen::biome::Biome;
 use mw_worldgen::climate::{ClimateSource, LatticeClimate};
 use mw_worldgen::terrain::{HeightSource, LayeredTerrain};
@@ -20,10 +20,13 @@ pub fn biome_at(seed: u64, x: i64, z: i64) -> Biome {
     LatticeClimate::default().biome(seed as i64, x, z)
 }
 
-/// 坐标在 `(x, z)` 这一列该出没哪种动物。
-pub fn herd_at(seed: u64, x: i64, z: i64) -> Option<&'static Animal> {
+/// 坐标在 `(x, z)` 这一列该出没哪种动物；同一生态有几种时按 `hash` 挑一种。
+pub fn herd_at(seed: u64, x: i64, z: i64, hash: u64) -> Option<&'static Animal> {
     let biome = biome_at(seed, x, z);
-    ANIMALS.into_iter().find(|a| a.habitats.contains(&biome))
+    let here = || animals().iter().filter(|a| a.habitats.contains(&biome));
+    let count = here().count() as u64;
+    // 低位已经用来决定中不中签，挑种类用高位。
+    here().nth(((hash >> 32) % count.max(1)) as usize)
 }
 
 /// 高度 `y` 是否在地表附近，用来挡住洞穴里刷动物。
@@ -48,7 +51,7 @@ mod tests {
     fn every_biome_has_an_animal() {
         for biome in Biome::ALL {
             assert!(
-                ANIMALS.iter().any(|a| a.habitats.contains(&biome)),
+                animals().iter().any(|a| a.habitats.contains(&biome)),
                 "{biome:?} 没有动物"
             );
         }

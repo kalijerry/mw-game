@@ -54,12 +54,10 @@ pub(super) fn builtin_lie(species: Species) -> f32 {
         Species::Dairy | Species::Mount => 17.,
         Species::Fowl => 6.,
         Species::Fleece => 11.5,
-        Species::SnowElk => 19.,
-        Species::Hare => 3.,
-        Species::Boar => 8.,
-        Species::Cavy => 5.5,
         Species::Shocker => 11.,
         Species::Blinker => 22.,
+        // 野生动物只走材质包部件表，用不到内置值。
+        Species::Wild(_) => 0.,
     }
 }
 
@@ -70,12 +68,9 @@ pub(super) fn builtin_bones(species: Species) -> [BoneSpec; BONES] {
         Species::Dairy | Species::Mount => ([39., -22.], [41., 22.], 23., -17., 15., 44.),
         Species::Fowl => ([17., -6.], [15., 7.], 8., 0., 0., 16.),
         Species::Fleece => ([28., -16.], [25., 16.], 16., -9.75, 9.25, 44.),
-        Species::SnowElk => ([34., -14.], [33., 14.], 23., -11., 11., 44.),
-        Species::Hare => ([14., -7.], [13., 8.], 7., -5.5, 6., 44.),
-        Species::Boar => ([21., -16.], [25., 16.], 12., -10.5, 10.5, 44.),
-        Species::Cavy => ([19., -11.], [16., 14.], 9., -8., 8.5, 44.),
         Species::Shocker => ([34., -2.], [19., 10.], 15., -7., 7., 44.),
         Species::Blinker => ([47., 0.], [30., 3.], 26., 0., 0., 44.),
+        Species::Wild(_) => ([0., 0.], [0., 0.], 0., 0., 0., 0.),
     };
     let b = |pivot| BoneSpec {
         parent: Some(Bone::Body),
@@ -133,7 +128,8 @@ fn bone_rotations(species: Species, anim: &ActorAnim, down: bool) -> [Quat; BONE
     // 翅膀与手臂：走动时扇或摆。
     for (bone, side) in [(Bone::WingL, -1.), (Bone::WingR, 1.)] {
         rot[bone as usize] = match species {
-            Species::Fowl => Quat::from_rotation_z(side * swing.abs() * 1.2),
+            // 走地鸟和家禽一样扇翅；四足的翅骨上没有部件。
+            Species::Fowl | Species::Wild(_) => Quat::from_rotation_z(side * swing.abs() * 1.2),
             _ => rx(side * swing * 0.8 + (t * 1.7).sin() * 0.06 * side),
         };
     }

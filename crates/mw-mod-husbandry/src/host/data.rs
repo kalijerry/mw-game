@@ -65,7 +65,7 @@ pub fn shy_reach(species: &str) -> Option<i64> {
 
 /// 野生动物显示名的语言键；不是野生动物返回 `None`。
 pub fn wild_label_key(species: &str) -> Option<&'static str> {
-    mw_fauna::animal(species).map(|a| a.label_key)
+    mw_fauna::animal(species).map(|a| a.label_key.as_str())
 }
 
 /// 打倒一只掉落的全部物品：生肉在前，野生动物另有皮、角等。
@@ -73,9 +73,9 @@ pub fn hunt_drops(species: &str) -> Vec<(&'static str, u32)> {
     let Some(meat) = hunt_yield(species) else {
         return Vec::new();
     };
-    let extras = mw_fauna::animal(species).map_or(&[][..], |a| a.extras);
+    let extras = mw_fauna::animal(species).map_or(&[][..], |a| a.extras.as_slice());
     std::iter::once((RAW_MEAT_ITEM, meat))
-        .chain(extras.iter().copied())
+        .chain(extras.iter().map(|(item, n)| (item.as_str(), *n)))
         .collect()
 }
 
@@ -182,16 +182,16 @@ pub fn float_draft_mm(kind: &str) -> Option<i32> {
         .or_else(|| others.contains(&kind).then_some(600))
 }
 
-/// 全部动物的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊，再接 [`mw_fauna::ANIMALS`]。
+/// 全部动物的生物规格，顺序与登记顺序一致：乳牛、家禽、绒羊，再接 [`mw_fauna::animals`]。
 pub fn actor_specs() -> Vec<(&'static str, ActorSpec)> {
-    let wild = mw_fauna::ANIMALS.map(|a| {
+    let wild = mw_fauna::animals().iter().map(|a| {
         let spec = ActorSpec {
             half_width_mm: a.half_width_mm,
             height_mm: a.height_mm,
             speed_mm_s: a.speed_mm_s,
             residency: Residency::Persistent,
         };
-        (a.kind, spec)
+        (a.kind.as_str(), spec)
     });
     let pasture = [
         (

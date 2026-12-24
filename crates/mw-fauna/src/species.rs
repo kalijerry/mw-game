@@ -1,14 +1,26 @@
-//! 各种野生动物的固定数据。编号沿用内容表里的 `base:fauna_*`。
+//! 物种表：从 `data/*.json` 读出，一种动物一条记录。造型脚本读的是同一批文件。
 
 use mw_worldgen::biome::Biome;
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+/// 按类分的数据文件。同类的新动物只改对应文件。
+const FILES: [(&str, &str); 5] = [
+    ("hoofed", include_str!("../data/hoofed.json")),
+    ("predators", include_str!("../data/predators.json")),
+    ("small_beasts", include_str!("../data/small_beasts.json")),
+    ("ground_birds", include_str!("../data/ground_birds.json")),
+    ("shore_small", include_str!("../data/shore_small.json")),
+];
 
 /// 一种野生动物。长度单位毫米。
 #[derive(Debug)]
 pub struct Animal {
-    /// 生物种类名称。
-    pub kind: &'static str,
+    /// 生物种类名称，`base:fauna_` 加记录里的 `key`。
+    pub kind: String,
     /// 显示名的语言键。
-    pub label_key: &'static str,
+    pub label_key: String,
     /// 半身宽。
     pub half_width_mm: i32,
     /// 身高。
@@ -18,93 +30,96 @@ pub struct Animal {
     /// 打倒掉的生肉数。
     pub meat: u32,
     /// 生肉之外的掉落：物品键和数量。
-    pub extras: &'static [(&'static str, u32)],
+    pub extras: Vec<(String, u32)>,
     /// 人走到这么近就跑开；`None` 是不怕人。
     pub shy_mm: Option<i64>,
     /// 一群几只。
     pub herd: usize,
     /// 出没的生态。
-    pub habitats: &'static [Biome],
+    pub habitats: Vec<Biome>,
 }
 
-/// 雪原驼鹿：寒带成群，见人靠近就走开。
-pub const ELK: Animal = Animal {
-    kind: "base:fauna_snow_elk",
-    label_key: "play.fauna.snow_elk",
-    half_width_mm: 450,
-    height_mm: 1_650,
-    speed_mm_s: 1_000,
-    meat: 3,
-    extras: &[("antler", 1), ("hide", 1)],
-    shy_mm: Some(5_000),
-    herd: 3,
-    habitats: &[Biome::Tundra, Biome::Taiga, Biome::SnowRidge],
-};
+/// 文件里的一条记录；造型相关字段（名字、配色、体型）由生成脚本读，这里忽略。
+#[derive(Deserialize)]
+struct Record {
+    key: String,
+    half_width_mm: i32,
+    height_mm: i32,
+    speed_mm_s: i32,
+    meat: u32,
+    drops: BTreeMap<String, u32>,
+    shy_mm: Option<i64>,
+    herd: usize,
+    biomes: Vec<String>,
+}
 
-/// 野兔：开阔地上又小又快，很怕人。
-pub const HARE: Animal = Animal {
-    kind: "base:fauna_hare",
-    label_key: "play.fauna.hare",
-    half_width_mm: 220,
-    height_mm: 850,
-    speed_mm_s: 1_400,
-    meat: 1,
-    extras: &[("hide", 1), ("bone", 1)],
-    shy_mm: Some(7_000),
-    herd: 2,
-    habitats: &[
-        Biome::RedSand,
-        Biome::Scrub,
-        Biome::GravelFlat,
-        Biome::Meadow,
-        Biome::FlowerPlain,
-        Biome::LavenderHills,
-    ],
-};
+impl Animal {
+    fn from_record(r: Record) -> Result<Self, String> {
+        let habitats = r
+            .biomes
+            .iter()
+            .map(|name| {
+                Biome::ALL
+                    .into_iter()
+                    .find(|b| format!("{b:?}") == *name)
+                    .ok_or_else(|| format!("{}：没有生态 {name}", r.key))
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self {
+            kind: format!("base:fauna_{}", r.key),
+            label_key: format!("play.fauna.{}", r.key),
+            half_width_mm: r.half_width_mm,
+            height_mm: r.height_mm,
+            speed_mm_s: r.speed_mm_s,
+            meat: r.meat,
+            extras: r.drops.into_iter().collect(),
+            shy_mm: r.shy_mm,
+            herd: r.herd,
+            habitats,
+        })
+    }
+}
 
-/// 野猪：林子里的敦实货，不怕人，肉多。
-pub const BOAR: Animal = Animal {
-    kind: "base:fauna_boar",
-    label_key: "play.fauna.boar",
-    half_width_mm: 400,
-    height_mm: 900,
-    speed_mm_s: 850,
-    meat: 3,
-    extras: &[("hide", 1), ("fat", 1)],
-    shy_mm: None,
-    herd: 2,
-    habitats: &[
-        Biome::Highland,
-        Biome::Redwood,
-        Biome::Grove,
-        Biome::BirchForest,
-        Biome::GoldenWood,
-    ],
-};
+fn parse(name: &str, json: &str) -> Result<Vec<Animal>, String> {
+    let records: Vec<Record> =
+        serde_json::from_str(json).map_err(|e| format!("data/{name}.json：{e}"))?;
+    records.into_iter().map(Animal::from_record).collect()
+}
 
-/// 泽鼠：水边和湿热地方的圆胖动物，慢吞吞的。
-pub const CAVY: Animal = Animal {
-    kind: "base:fauna_marsh_cavy",
-    label_key: "play.fauna.marsh_cavy",
-    half_width_mm: 300,
-    height_mm: 800,
-    speed_mm_s: 700,
-    meat: 2,
-    extras: &[("hide", 1)],
-    shy_mm: None,
-    herd: 3,
-    habitats: &[
-        Biome::Riverbank,
-        Biome::Wetland,
-        Biome::Rainforest,
-        Biome::SteamForest,
-    ],
-};
+/// 随程序编进来的数据，读不出来是打包错误；`data_files_parse` 测试先拦住。
+static TABLE: LazyLock<Vec<Animal>> = LazyLock::new(|| {
+    FILES
+        .iter()
+        .flat_map(|(name, json)| parse(name, json).unwrap_or_else(|e| panic!("{e}")))
+        .collect()
+});
 
-/// 全部野生动物。
-pub const ANIMALS: [&Animal; 4] = [&ELK, &HARE, &BOAR, &CAVY];
+/// 全部野生动物，顺序就是文件顺序。
+pub fn animals() -> &'static [Animal] {
+    &TABLE
+}
 
 /// 按生物种类名称查；不是野生动物返回 `None`。
 pub fn animal(kind: &str) -> Option<&'static Animal> {
-    ANIMALS.into_iter().find(|a| a.kind == kind)
+    animals().iter().find(|a| a.kind == kind)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn data_files_parse() {
+        for (name, json) in FILES {
+            parse(name, json).unwrap();
+        }
+        let mut kinds: Vec<&str> = animals().iter().map(|a| a.kind.as_str()).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        assert_eq!(kinds.len(), animals().len(), "种类重名");
+        for a in animals() {
+            assert!(a.half_width_mm > 0 && a.height_mm > 0 && a.speed_mm_s > 0);
+            assert!(a.herd > 0 && !a.habitats.is_empty(), "{}", a.kind);
+        }
+    }
 }

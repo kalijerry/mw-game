@@ -24,7 +24,7 @@ DEFAULT = ROOT / "assets/packs/default"
 PIXELS = DEFAULT / "sizes/32/textures"
 ANIMATED = {"water", "lava"}  # strips with a frame table: the default art stays
 # Cracks laid over any block and the skin of creatures keep the default art too.
-SHARED = re.compile(r"break_stage_\d+|creature_hurt|creature_\w+_(accent|coat|dark|eye|trim|under)")
+SHARED = re.compile(r"break_stage_\d+|creature_hurt|creature_\w+_(accent|coat|dark|eye|trim|under)|creature_c_\w+")
 
 
 def keeps_default(name):

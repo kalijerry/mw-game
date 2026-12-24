@@ -58,7 +58,7 @@ fn fleece_species_specs_and_hunt_yield() {
     assert_eq!(hunt_yield(ANIMAL_FLEECE_KIND), Some(2));
     assert_eq!(walker(ANIMAL_FLEECE_KIND), Some((350, 850)));
     let specs = actor_specs();
-    assert_eq!(specs.len(), 3 + mw_fauna::ANIMALS.len());
+    assert_eq!(specs.len(), 3 + mw_fauna::animals().len());
     assert_eq!(specs[2].0, ANIMAL_FLEECE_KIND);
     assert_eq!(specs[2].1.height_mm, 1_050);
     let defs = pasture_defs();

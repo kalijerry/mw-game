@@ -1,4 +1,4 @@
-"""Part tables of the wild animals, in the same units and frame as
+"""Hand-made part tables of wild animals (the data plan `custom`), in the same units and frame as
 `pack_creature_models`: feet at origin, +X right, front faces -Z. Left and
 right are mirrored from one row, so each table only spells out one side."""
 

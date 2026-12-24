@@ -4,8 +4,8 @@
 //! 六张贴图的驻留槽，拼成 [`CreatureSkin`]；画法与玩家形象共用同一种盒子。
 
 mod models;
-mod models_wild;
 pub mod pack;
+mod pack_parse;
 mod pose;
 
 pub use pack::{CreatureBook, CreatureModel, CreaturePart};
@@ -24,7 +24,7 @@ const UNIT: f32 = 1. / 40.;
 /// 一种生物每套贴图的名字后缀，下标即部件表里的颜色位。
 pub const TILE_SLOTS: [&str; 6] = ["coat", "under", "trim", "dark", "accent", "eye"];
 
-/// 有专门造型的种类。
+/// 有专门造型的种类。野生动物不在这里逐个列名：它们的部件和贴图名全在材质包里。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Species {
     Hound,
@@ -33,35 +33,30 @@ pub enum Species {
     Mount,
     Fowl,
     Fleece,
-    SnowElk,
-    Hare,
-    Boar,
-    Cavy,
     Shocker,
     Blinker,
+    /// 材质包里的野生动物，值是它在 [`CreatureBook`] 里的序号。
+    Wild(u16),
 }
 
 impl Species {
-    pub const ALL: [Self; 11] = [
+    /// 内置造型的种类。
+    pub const ALL: [Self; 7] = [
         Self::Hound,
         Self::Dairy,
         Self::Mount,
         Self::Fowl,
         Self::Fleece,
-        Self::SnowElk,
-        Self::Hare,
-        Self::Boar,
-        Self::Cavy,
         Self::Shocker,
         Self::Blinker,
     ];
 
-    /// 种类在 [`Self::ALL`] 中的固定下标。
-    pub(super) const fn index(self) -> usize {
-        self as usize
+    /// 内置种类在 [`Self::ALL`] 中的固定下标；野生动物返回 `None`。
+    pub(super) fn index(self) -> Option<usize> {
+        Self::ALL.iter().position(|&s| s == self)
     }
 
-    /// 在 `models/creatures.json` 中的键名。
+    /// 内置种类在 `models/creatures.json` 中的键名；野生动物的键在 [`CreatureBook`] 里，这里为空串。
     pub const fn key(self) -> &'static str {
         match self {
             Self::Hound => "hound",
@@ -69,12 +64,9 @@ impl Species {
             Self::Mount => "mount",
             Self::Fowl => "fowl",
             Self::Fleece => "fleece",
-            Self::SnowElk => "snow_elk",
-            Self::Hare => "hare",
-            Self::Boar => "boar",
-            Self::Cavy => "marsh_cavy",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Wild(_) => "",
         }
     }
 
@@ -86,29 +78,22 @@ impl Species {
             "base:mount" => Some(Self::Mount),
             "base:animal_fowl" => Some(Self::Fowl),
             "base:animal_fleece" => Some(Self::Fleece),
-            "base:fauna_snow_elk" => Some(Self::SnowElk),
-            "base:fauna_hare" => Some(Self::Hare),
-            "base:fauna_boar" => Some(Self::Boar),
-            "base:fauna_marsh_cavy" => Some(Self::Cavy),
             "base:mob_shocker" => Some(Self::Shocker),
             "base:mob_blinker" => Some(Self::Blinker),
             _ => None,
         }
     }
 
-    /// 六张贴图在内容包里的键。
+    /// 内置种类六张贴图在内容包里的键；野生动物的见 [`CreatureModel::tiles`]。
     pub fn tile_names(self) -> [String; 6] {
         let set = match self {
             Self::Hound => "hound",
             Self::Dairy | Self::Mount => "dairy",
             Self::Fowl => "fowl",
             Self::Fleece => "fleece",
-            Self::SnowElk => "snow_elk",
-            Self::Hare => "hare",
-            Self::Boar => "boar",
-            Self::Cavy => "marsh_cavy",
             Self::Shocker => "shocker",
             Self::Blinker => "blinker",
+            Self::Wild(_) => "",
         };
         TILE_SLOTS.map(|slot| format!("base:creature_{set}_{slot}"))
     }

@@ -2279,6 +2279,8 @@ name = "mw-fauna"
 version = "0.2.0"
 dependencies = [
  "mw-worldgen",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

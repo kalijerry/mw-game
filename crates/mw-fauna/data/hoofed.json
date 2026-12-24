@@ -1,0 +1,4 @@
+[
+  {"key": "snow_elk", "zh": "雪原驼鹿", "en": "Snow Elk", "half_width_mm": 450, "height_mm": 1650, "speed_mm_s": 1000, "meat": 3, "drops": {"antler": 1, "hide": 1}, "shy_mm": 5000, "herd": 3, "biomes": ["Tundra", "Taiga", "SnowRidge"], "colors": ["elk_grey", "frost_white", "antler_bone", "umber", "frost_blue", "ink"], "shape": {"plan": "custom", "name": "snow_elk"}},
+  {"key": "boar", "zh": "野猪", "en": "Wild Boar", "half_width_mm": 400, "height_mm": 900, "speed_mm_s": 850, "meat": 3, "drops": {"hide": 1, "fat": 1}, "shy_mm": null, "herd": 2, "biomes": ["Highland", "Redwood", "Grove", "BirchForest", "GoldenWood"], "colors": ["boar_brown", "boar_tan", "tusk", "boar_dark", "snout_pink", "ink"], "shape": {"plan": "custom", "name": "boar"}}
+]

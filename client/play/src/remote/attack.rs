@@ -19,15 +19,11 @@ const LIVESTOCK_KINDS: [&str; 3] = [
 ];
 const TEND_ITEMS: [&str; 3] = ["bucket", "shears", "fodder"];
 
-/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
-const TARGET_KINDS: [&str; 11] = [
+/// 可近战的生物种类：战斗包敌怪与畜牧包牲畜；野生动物与工作犬按 `base:fauna_` 前缀认。不依赖对应特性，没装的包注册表里查不到，也就不会命中。
+const TARGET_KINDS: [&str; 7] = [
     "base:animal_dairy",
     "base:animal_fowl",
     "base:animal_fleece",
-    "base:fauna_snow_elk",
-    "base:fauna_hare",
-    "base:fauna_boar",
-    "base:fauna_marsh_cavy",
     "base:mob_wanderer",
     "base:mob_wanderer_ranged",
     "base:mob_shocker",
@@ -42,7 +38,9 @@ impl VoxelGame {
         if !input.attack_held || self.attack_cooldown_ms > 0 {
             return;
         }
-        let wanted = |k: &str| TARGET_KINDS.contains(&k) || k == HOUND_KIND || self.custom_kind(k);
+        let wanted = |k: &str| {
+            TARGET_KINDS.contains(&k) || k.starts_with("base:fauna_") || self.custom_kind(k)
+        };
         let Some(id) = self.aimed_actor(out, wanted) else {
             return;
         };

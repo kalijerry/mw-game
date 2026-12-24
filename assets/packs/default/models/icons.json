@@ -1979,28 +1979,132 @@
       "texture": "item/creature_blinker_under"
     },
     {
-      "key": "base:creature_boar_accent",
-      "texture": "item/creature_boar_accent"
+      "key": "base:creature_c_antler_bone",
+      "texture": "item/creature_c_antler_bone"
     },
     {
-      "key": "base:creature_boar_coat",
-      "texture": "item/creature_boar_coat"
+      "key": "base:creature_c_bark",
+      "texture": "item/creature_c_bark"
     },
     {
-      "key": "base:creature_boar_dark",
-      "texture": "item/creature_boar_dark"
+      "key": "base:creature_c_black",
+      "texture": "item/creature_c_black"
     },
     {
-      "key": "base:creature_boar_eye",
-      "texture": "item/creature_boar_eye"
+      "key": "base:creature_c_boar_brown",
+      "texture": "item/creature_c_boar_brown"
     },
     {
-      "key": "base:creature_boar_trim",
-      "texture": "item/creature_boar_trim"
+      "key": "base:creature_c_boar_dark",
+      "texture": "item/creature_c_boar_dark"
     },
     {
-      "key": "base:creature_boar_under",
-      "texture": "item/creature_boar_under"
+      "key": "base:creature_c_boar_tan",
+      "texture": "item/creature_c_boar_tan"
+    },
+    {
+      "key": "base:creature_c_cream",
+      "texture": "item/creature_c_cream"
+    },
+    {
+      "key": "base:creature_c_elk_grey",
+      "texture": "item/creature_c_elk_grey"
+    },
+    {
+      "key": "base:creature_c_frost_blue",
+      "texture": "item/creature_c_frost_blue"
+    },
+    {
+      "key": "base:creature_c_frost_white",
+      "texture": "item/creature_c_frost_white"
+    },
+    {
+      "key": "base:creature_c_gold",
+      "texture": "item/creature_c_gold"
+    },
+    {
+      "key": "base:creature_c_grey",
+      "texture": "item/creature_c_grey"
+    },
+    {
+      "key": "base:creature_c_ink",
+      "texture": "item/creature_c_ink"
+    },
+    {
+      "key": "base:creature_c_leaf",
+      "texture": "item/creature_c_leaf"
+    },
+    {
+      "key": "base:creature_c_olive",
+      "texture": "item/creature_c_olive"
+    },
+    {
+      "key": "base:creature_c_orange",
+      "texture": "item/creature_c_orange"
+    },
+    {
+      "key": "base:creature_c_pink",
+      "texture": "item/creature_c_pink"
+    },
+    {
+      "key": "base:creature_c_red",
+      "texture": "item/creature_c_red"
+    },
+    {
+      "key": "base:creature_c_rose",
+      "texture": "item/creature_c_rose"
+    },
+    {
+      "key": "base:creature_c_russet",
+      "texture": "item/creature_c_russet"
+    },
+    {
+      "key": "base:creature_c_russet_deep",
+      "texture": "item/creature_c_russet_deep"
+    },
+    {
+      "key": "base:creature_c_rust",
+      "texture": "item/creature_c_rust"
+    },
+    {
+      "key": "base:creature_c_sand",
+      "texture": "item/creature_c_sand"
+    },
+    {
+      "key": "base:creature_c_sand_dark",
+      "texture": "item/creature_c_sand_dark"
+    },
+    {
+      "key": "base:creature_c_slate",
+      "texture": "item/creature_c_slate"
+    },
+    {
+      "key": "base:creature_c_snout_pink",
+      "texture": "item/creature_c_snout_pink"
+    },
+    {
+      "key": "base:creature_c_straw",
+      "texture": "item/creature_c_straw"
+    },
+    {
+      "key": "base:creature_c_tawny",
+      "texture": "item/creature_c_tawny"
+    },
+    {
+      "key": "base:creature_c_teal",
+      "texture": "item/creature_c_teal"
+    },
+    {
+      "key": "base:creature_c_tusk",
+      "texture": "item/creature_c_tusk"
+    },
+    {
+      "key": "base:creature_c_umber",
+      "texture": "item/creature_c_umber"
+    },
+    {
+      "key": "base:creature_c_white",
+      "texture": "item/creature_c_white"
     },
     {
       "key": "base:creature_dairy_accent",
@@ -2075,30 +2179,6 @@
       "texture": "item/creature_fowl_under"
     },
     {
-      "key": "base:creature_hare_accent",
-      "texture": "item/creature_hare_accent"
-    },
-    {
-      "key": "base:creature_hare_coat",
-      "texture": "item/creature_hare_coat"
-    },
-    {
-      "key": "base:creature_hare_dark",
-      "texture": "item/creature_hare_dark"
-    },
-    {
-      "key": "base:creature_hare_eye",
-      "texture": "item/creature_hare_eye"
-    },
-    {
-      "key": "base:creature_hare_trim",
-      "texture": "item/creature_hare_trim"
-    },
-    {
-      "key": "base:creature_hare_under",
-      "texture": "item/creature_hare_under"
-    },
-    {
       "key": "base:creature_hound_accent",
       "texture": "item/creature_hound_accent"
     },
@@ -2127,30 +2207,6 @@
       "texture": "item/creature_hurt"
     },
     {
-      "key": "base:creature_marsh_cavy_accent",
-      "texture": "item/creature_marsh_cavy_accent"
-    },
-    {
-      "key": "base:creature_marsh_cavy_coat",
-      "texture": "item/creature_marsh_cavy_coat"
-    },
-    {
-      "key": "base:creature_marsh_cavy_dark",
-      "texture": "item/creature_marsh_cavy_dark"
-    },
-    {
-      "key": "base:creature_marsh_cavy_eye",
-      "texture": "item/creature_marsh_cavy_eye"
-    },
-    {
-      "key": "base:creature_marsh_cavy_trim",
-      "texture": "item/creature_marsh_cavy_trim"
-    },
-    {
-      "key": "base:creature_marsh_cavy_under",
-      "texture": "item/creature_marsh_cavy_under"
-    },
-    {
       "key": "base:creature_shocker_accent",
       "texture": "item/creature_shocker_accent"
     },
@@ -2173,30 +2229,6 @@
     {
       "key": "base:creature_shocker_under",
       "texture": "item/creature_shocker_under"
-    },
-    {
-      "key": "base:creature_snow_elk_accent",
-      "texture": "item/creature_snow_elk_accent"
-    },
-    {
-      "key": "base:creature_snow_elk_coat",
-      "texture": "item/creature_snow_elk_coat"
-    },
-    {
-      "key": "base:creature_snow_elk_dark",
-      "texture": "item/creature_snow_elk_dark"
-    },
-    {
-      "key": "base:creature_snow_elk_eye",
-      "texture": "item/creature_snow_elk_eye"
-    },
-    {
-      "key": "base:creature_snow_elk_trim",
-      "texture": "item/creature_snow_elk_trim"
-    },
-    {
-      "key": "base:creature_snow_elk_under",
-      "texture": "item/creature_snow_elk_under"
     },
     {
       "key": "base:crop_bamboo",
