@@ -88,6 +88,7 @@ impl Headless {
             replies: Vec::new(),
             waypoints: None,
             chest_wait: 0,
+            chest_asked: Vec::new(),
         };
         Ok((headless, game))
     }
