@@ -236,7 +236,10 @@ fn draw_energy_bar(out: &mut DrawList, rect: Rect, frac: f32) {
     } else {
         Radius::R2.corners()
     };
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
+    out.skin("bar_energy_frame", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    });
     let inner = rect.inset(1.0);
     if inner.w > 0.0 && inner.h > 0.0 {
         out.with_clip(inner, |out| {
@@ -244,11 +247,13 @@ fn draw_energy_bar(out: &mut DrawList, rect: Rect, frac: f32) {
             if f > 0.0 {
                 let fh = (inner.h * f).max(1.0);
                 let fill_r = Rect::new(inner.x, inner.bottom() - fh, inner.w, fh);
-                out.fill(fill_r, tokens.func_power.fg);
-                out.fill(
-                    Rect::new(fill_r.x, fill_r.y, fill_r.w, 1.0),
-                    tokens.text_primary.with_alpha(200),
-                );
+                out.skin("bar_energy", fill_r, |out| {
+                    out.fill(fill_r, tokens.func_power.fg);
+                    out.fill(
+                        Rect::new(fill_r.x, fill_r.y, fill_r.w, 1.0),
+                        tokens.text_primary.with_alpha(200),
+                    );
+                });
             }
             let tick_c = tokens.border_highlight.with_alpha(130);
             for step in [0.25_f32, 0.5, 0.75] {
@@ -258,5 +263,4 @@ fn draw_energy_bar(out: &mut DrawList, rect: Rect, frac: f32) {
             }
         });
     }
-    out.frame_rounded(rect, rad, tokens.border_default, 1.0);
 }

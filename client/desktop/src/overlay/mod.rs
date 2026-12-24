@@ -58,6 +58,9 @@ mod map_heads;
 mod map_info;
 mod map_layers;
 mod map_limits;
+mod map_menu;
+mod map_menu_draw;
+mod map_menu_widgets;
 mod map_mobs;
 mod map_sidebar;
 mod map_source;
@@ -68,6 +71,7 @@ mod minimap;
 mod net_draw;
 mod net_players;
 mod peek;
+mod permissions;
 mod persist;
 mod pin;
 mod points_io;
@@ -191,6 +195,8 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    /// 大地图的右键菜单。
+    pub map_menu: map_menu::MenuState,
     claim_team_draft: RefCell<String>,
     web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
     /// 音效：每帧由窗口循环喂游戏状态。
@@ -217,25 +223,6 @@ impl Overlay {
     /// 接上指定输出设备的声卡和资源包里的音效（`None` 表示默认设备）。
     pub fn start_audio_with_device(&mut self, pack: Option<PathBuf>, device: Option<&str>) {
         self.sfx = crate::sfx::Sfx::open_with_device(pack, device);
-    }
-
-    pub(crate) fn set_cheats(&mut self, on: bool) {
-        self.cheats = on;
-        persist::save_cheats(self.world.as_deref(), on);
-    }
-
-    /// 当前是否允许作弊类命令和飞行：创造模式，或作弊开关打开。
-    pub fn may_cheat(&self, creative: bool) -> bool {
-        creative || self.cheats
-    }
-
-    /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
-    pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
-        let ok = self.may_cheat(creative);
-        game.allow_flight(ok || self.remote_fly);
-        game.set_sculpt_allowed(ok);
-        // 联机时能不能用由服务端判，补全不藏。
-        self.chat.restrict_privileged = !ok && self.net.is_none();
     }
 
     /// 每帧一次，需要可写的游戏：执行网页排进来的订单与单机领地命令。
@@ -272,6 +259,8 @@ mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
 #[cfg(test)]
+mod tests_map_menu;
+#[cfg(test)]
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
@@ -281,6 +270,8 @@ mod tests_s11;
 mod tests_singleplayer;
 #[cfg(test)]
 mod tests_stage;
+#[cfg(test)]
+mod tests_stage_goal;
 #[cfg(test)]
 mod tests_theme;
 #[cfg(test)]

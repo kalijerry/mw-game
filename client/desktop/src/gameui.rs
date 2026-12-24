@@ -26,8 +26,8 @@ pub struct GameUi {
     extra_events: Vec<UiEvent>,
     translator: Translator,
     icons: Option<PackIcons>,
-    /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`）。
-    skin: Option<GuiSkin>,
+    /// 材质包界面皮肤（`gui.json` 与 `textures/gui/*.png`），以 `Arc` 共享给 HUD 浮层避免帧内借用冲突。
+    skin: Option<Arc<GuiSkin>>,
     /// 绘制命令没变时沿用上一帧的图形；命令列表的内存也来回复用。
     painted: PaintCache,
     bridge: tick::UiBridge,
@@ -127,7 +127,7 @@ impl GameUi {
 
     /// 取走已加载的材质包界面皮肤（返回标题界面时移交复用）。
     pub fn take_skin(&mut self) -> Option<GuiSkin> {
-        self.skin.take()
+        self.skin.take().and_then(Arc::into_inner)
     }
 
     pub fn paused(&self) -> bool {
@@ -241,10 +241,10 @@ impl GameUi {
             self.icons = Some(icons);
         }
         if self.skin.is_none() {
-            self.skin = Some(crate::storage::gui_skin(ctx));
+            self.skin = Some(Arc::new(crate::storage::gui_skin(ctx)));
         }
         self.bridge
-            .sync(ctx, self.ui.settings.look(), self.skin.as_ref());
+            .sync(ctx, self.ui.settings.look(), self.skin.as_deref());
         let icons: &dyn IconSource = match &self.icons {
             Some(icons) => {
                 for problem in icons.take_problems() {
@@ -283,7 +283,7 @@ impl GameUi {
             scale,
             egui::Vec2::ZERO,
             icons,
-            self.skin.as_ref(),
+            self.skin.as_deref(),
         );
     }
 }
@@ -295,3 +295,4 @@ mod tests;
 #[cfg(test)]
 mod tests_window;
 mod tick;
+pub(crate) use tick::ACTIVE_GUI_SKIN_ID;

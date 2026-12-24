@@ -25,7 +25,7 @@ impl SettingsPage {
         };
         let reduced = s.accessibility.reduces_motion();
 
-        out.skin("panel", g.panel, |out| {
+        out.skin("panel_menu", g.panel, |out| {
             out.fill_rounded(g.panel, panel_r, tokens.surface_base);
             if !classic {
                 out.highlight_edge(g.panel, panel_r, tokens.border_highlight);

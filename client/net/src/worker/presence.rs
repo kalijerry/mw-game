@@ -170,6 +170,7 @@ fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [f64; 3] {
         settled: (reply.sequence, reply.turn),
         own: reply.pose,
         correction: None,
+        why: reply.why,
         players: reply.players,
         received: Instant::now(),
     });
