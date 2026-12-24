@@ -3565,6 +3565,7 @@ desk.net.killed = 已执行 /kill
 desk.net.no_waypoint = 没有这个路标
 desk.net.not_joined = 还没进入世界，请稍后再试；一直不行就重新进入
 desk.net.ping_na = -- ms
+desk.net.rejected = 服务器拒绝了：没有权限，或现在的条件做不到
 desk.net.tp_range = 坐标超出允许范围
 desk.net.tp_unsafe = 那里不能传送过去（地形没加载好或落点不安全）
 desk.hud.dbg_sec_render = 渲染与帧率

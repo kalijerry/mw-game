@@ -46,6 +46,7 @@ fn refusal(message: &str) -> Option<String> {
         ("teleport coordinates out of range", "desk.net.tp_range"),
         ("player has not joined", "desk.net.not_joined"),
         ("no such waypoint", "desk.net.no_waypoint"),
+        ("request rejected", "desk.net.rejected"),
     ]
     .iter()
     .find(|(said, _)| message.contains(said))
@@ -111,6 +112,7 @@ mod tests {
             "teleported to host -> guest",
             "gamemode creative -> guest, third",
             "no online player named bob (online: host, guest)",
+            "request rejected",
         ] {
             let words = server_words(said);
             assert!(words.is_some_and(|w| w != said), "{said}");
