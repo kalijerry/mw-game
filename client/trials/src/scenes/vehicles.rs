@@ -8,7 +8,7 @@ use mw_worldgen::FLAT_SURFACE;
 
 pub(crate) fn vehicles(scene: &mut Scene<'_>) -> Result<()> {
     // 各停各的，前面都空着。跑道用天然石头铺，和地面一样不会被当成载具的一部分。
-    fill(scene, -52..=-34, -1..=0, -34..=-10, "water")?;
+    fill(scene, -56..=-30, -1..=0, -90..=-10, "water")?;
     fill(scene, 37..=43, 0..=0, -110..=-4, "stone")?;
     let parked = [
         ("car", -14, -14),
