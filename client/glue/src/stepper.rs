@@ -8,7 +8,7 @@
 use crate::{CustomPacks, Headless};
 use glam::DVec3;
 use mw_items::{ItemRegistry, PlayerInv};
-use mw_play::{Mode, SpaceBlockCue, Survival, VoxelGame};
+use mw_play::{FrameOutput, Mode, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, Hit};
 use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
@@ -124,6 +124,11 @@ impl Stepper {
 
     /// 客户端走一帧：收、处理输入、发。服务端不推进。
     pub fn frame(&mut self, input: FrameInput) {
+        self.frame_out(input);
+    }
+
+    /// 同 [`Self::frame`]，交回这一帧的画面输出（音效、特效要看的）。
+    pub fn frame_out(&mut self, input: FrameInput) -> FrameOutput {
         self.net.receive(&mut self.game, &self.items, &mut self.inv);
         let mut survival = Survival {
             inv: &mut self.inv,
@@ -133,11 +138,12 @@ impl Stepper {
         let out = self.game.frame_with(&input, DT, &mut survival);
         self.eye = out.camera.eye;
         self.target = out.target;
-        self.notices.extend(out.notices);
-        self.cues.extend(out.space_mining);
+        self.notices.extend(out.notices.iter().cloned());
+        self.cues.extend(out.space_mining.iter().cloned());
         self.opened = out.chest.or(self.opened);
         self.net.send(&mut self.game, DT);
         std::thread::sleep(Duration::from_millis(2));
+        out
     }
 
     /// 服务端走 `n` 拍，每拍前后客户端各照常走一帧。
