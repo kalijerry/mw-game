@@ -45,7 +45,6 @@ use crate::voxel_view as view;
 use demos::{demo_lights, demo_row};
 use mw_graphics::{DepthBlur, Renderer};
 use mw_play::{FrameOutput, VoxelGame};
-use mw_player::FrameInput;
 use mw_stream::{LodRing, StreamConfig};
 use spots::spots;
 use stage::Stage;
@@ -56,14 +55,6 @@ use std::{
 };
 
 const SIZE: [u32; 2] = [1600, 1000];
-
-/// 推进到流水线空闲并且玩家站稳。
-fn settle(game: &mut VoxelGame, gpu: &mut Renderer) {
-    until_calm(|| {
-        let out = game.frame(&FrameInput::default(), 1. / 60.);
-        upload_idle(game, gpu, out)
-    });
-}
 
 /// 传走这一帧的网格，看流水线是否闲着、人是否站稳。
 fn upload_idle(game: &mut VoxelGame, gpu: &mut Renderer, mut out: FrameOutput) -> bool {
@@ -168,7 +159,7 @@ pub fn run(
     problems.iter().for_each(|p| eprintln!("{p}"));
     let spots = spots()?;
     let demo = env::var("MW_DEMO").ok();
-    let mut stage = Stage::open(&models, seed, cfg, false)?;
+    let mut stage = Stage::open(&models, seed, cfg)?;
     let game = stage.game();
     if env::var("MW_LEAVES").as_deref() != Ok("0") {
         game.set_bushy_leaves(crate::voxel_app::BUSHY_CHUNKS);

@@ -1,7 +1,7 @@
 //! 缝纫台与富集台站点页：台上有什么，以及放料、缝制、退料的按钮。成品从出货盘取。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_magic::{DyeView, EnrichView, SewingView, DYE_COLORS, DYE_ID};
+use mw_mod_magic::{dye_item, DyeView, EnrichView, SewingView, DYE_COLORS, DYE_ID};
 use mw_mod_magic::{ENRICH_ID, ENRICH_ORES, SEWING_ID, SEWING_MATERIALS};
 use mw_runtime::sites::SiteViews;
 use mw_runtime::{BlockPos, Coord, World};
@@ -95,11 +95,11 @@ fn dyeing(view: &DyeView) -> SitePage {
         ("dye_", view.dye, "dye"),
         ("carpet_", view.carpet, "carpet"),
     ] {
-        for (i, color) in DYE_COLORS.iter().enumerate() {
+        for i in 0..DYE_COLORS.len() {
             if pile.is_some_and(|p| usize::from(p.0) != i) {
                 continue;
             }
-            let item = format!("{prefix}{color}");
+            let item = dye_item(prefix, i as u8);
             if let Some((_, n)) = pile {
                 rows.push((row.into(), SiteValue::Item(item.clone())));
                 rows.push(("pile_count".into(), SiteValue::Text(n.to_string())));

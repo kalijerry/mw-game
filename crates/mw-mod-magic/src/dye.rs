@@ -39,14 +39,23 @@ pub struct DyeView {
     pub out: OutTray,
 }
 
+/// 物品名里的颜色词：紫色染料在物品表里叫 violet，紫色地毯叫 purple。
+fn word(prefix: &str, color: &'static str) -> &'static str {
+    match (prefix, color) {
+        ("dye_", "purple") => "violet",
+        _ => color,
+    }
+}
+
 fn color(item: &str, prefix: &str) -> Option<u8> {
     let name = item.strip_prefix(prefix)?;
-    let i = DYE_COLORS.iter().position(|c| *c == name)?;
+    let i = DYE_COLORS.iter().position(|c| word(prefix, c) == name)?;
     u8::try_from(i).ok()
 }
 
-fn name(prefix: &str, color: u8) -> String {
-    format!("{prefix}{}", DYE_COLORS[usize::from(color)])
+/// 缸里这种颜色对应的物品名，`prefix` 是 `dye_` 或 `carpet_`。
+pub fn dye_item(prefix: &str, color: u8) -> String {
+    format!("{prefix}{}", word(prefix, DYE_COLORS[usize::from(color)]))
 }
 
 fn room(pile: Pile, color: u8) -> u64 {
@@ -72,13 +81,13 @@ impl DyeView {
         self.water -= n;
         self.dye = less(self.dye, n);
         self.carpet = less(self.carpet, n);
-        self.out.add(&name("carpet_", dye), n);
+        self.out.add(&dye_item("carpet_", dye), n);
     }
 
     fn piles(&self) -> impl Iterator<Item = (String, u64)> + '_ {
         [("dye_", self.dye), ("carpet_", self.carpet)]
             .into_iter()
-            .filter_map(|(p, pile)| pile.map(|(c, n)| (name(p, c), u64::from(n))))
+            .filter_map(|(p, pile)| pile.map(|(c, n)| (dye_item(p, c), u64::from(n))))
     }
 }
 
@@ -186,5 +195,16 @@ impl Site for DyeView {
             carpet: pile(num(cc)?, num(cn)?)?,
             out: OutTray::decode(out).ok_or(BAD)?,
         })
+    }
+}
+
+#[cfg(test)]
+mod item_names {
+    #[test]
+    fn purple_dye_is_the_violet_item() {
+        let purple = 7;
+        assert_eq!(super::dye_item("dye_", purple), "dye_violet");
+        assert_eq!(super::dye_item("carpet_", purple), "carpet_purple");
+        assert_eq!(super::color("dye_violet", "dye_"), Some(purple));
     }
 }

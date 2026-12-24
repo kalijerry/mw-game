@@ -41,9 +41,7 @@ pub(super) fn build(kind: &str, stage: &mut Stage) -> Result<bool, String> {
         "steelworks" => machines::steelworks,
         _ => return Ok(false),
     };
-    let Stage::Hosted(world) = stage else {
-        return Err(format!("MW_DEMO={kind} 要带机位（MW_SPOTS）"));
-    };
+    let world = &mut stage.world;
     let stood = world.game.player().body.pos;
     let feet = mw_player::cell_at(stood);
     let feet = [feet.x, feet.y, feet.z];

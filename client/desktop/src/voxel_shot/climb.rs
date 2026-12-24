@@ -33,7 +33,7 @@ pub fn run(path: &Path, plan: &str, compat: bool, tier: Tier, time: f32) -> Resu
         lod: mw_stream::rings_for(VIEW.0, VIEW.1),
         ..StreamConfig::default()
     };
-    let mut stage = Stage::open(&crate::voxel_pack::models().0, 2026, cfg, false)?;
+    let mut stage = Stage::open(&crate::voxel_pack::models().0, 2026, cfg)?;
     let game = stage.game();
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
