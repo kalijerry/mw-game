@@ -7,27 +7,22 @@
 use super::act_terrain::LocalTerrain;
 use super::act_views::DropsSnap;
 use super::command::{AuthorityCommand, CommandReceipt};
+pub(super) use super::exec_act_commit::Planned;
+use super::exec_act_commit::{chunk_of_cell, commit_stages};
+use super::pack_wire::hooks;
 use super::recovery::{Refusal, RefuseRule};
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
-use mw_actions::base::{run_base_dig, BaseStages, BaseViews};
-use mw_actions::{face_neighbor, Action, ContainerOp, Outcome, Request};
-use mw_coord::{coord, Coord};
+use mw_actions::base::{run_base_dig, BaseViews};
+use mw_actions::{face_neighbor, Action, ContainerOp, Request};
+use mw_coord::Coord;
 use mw_mod_containers::CONTAINERS_ID;
 use mw_mod_drops::DROPS_ID;
 use mw_mod_player::PlayerRead;
 use mw_runtime::action::ScopeKey;
 use mw_runtime::action::{Pin, Scope};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{ChunkPos, CHUNK_SIZE};
-
-/// 通过核对、等待提交的操作。
-pub(super) struct Planned {
-    pub(super) outcome: Outcome<BaseStages>,
-    /// 回执里的目标区块。
-    pub(super) chunk: ChunkPos,
-}
 
 /// 已通过票据与会话准入的挖掘、使用与拾取命令。拒绝时状态未变，结论封存为未执行。
 pub(super) fn run_act(
@@ -78,11 +73,6 @@ pub(super) fn run_act(
             Err(crate::RequestError::Rejected.into())
         }
     }
-}
-
-fn chunk_of_cell(pos: [Coord; 3]) -> ChunkPos {
-    let [x, y, z] = pos.map(|v| v.div_euclid(coord(CHUNK_SIZE)));
-    ChunkPos::new(x, y, z)
 }
 
 fn check_and_commit(
@@ -223,6 +213,9 @@ fn check_and_commit(
         },
         gate: &rules.as_ref(),
     };
+    if let Some(done) = hooks::on_use(st, &views, who, cmd)? {
+        return Ok(done);
+    }
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock {
         pos, face, hand: 0, ..
@@ -283,6 +276,8 @@ fn check_and_commit(
             return Err(Refusal::measured(r, &views, player.0, target));
         }
     };
+    let asked = (&views, &terrain);
+    let taken = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
     super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
@@ -290,7 +285,12 @@ fn check_and_commit(
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
-    let receipt = super::exec_act_commit::commit(st, who, cmd, Planned { outcome, chunk })?;
+    let (extra, effects) = taken.map_or((None, None), |(lines, fx)| (lines, Some(fx)));
+    let parts = (chunk, outcome.stages, outcome.handoff);
+    let receipt = commit_stages(st, who, cmd, parts, extra)?;
+    if let Some(effects) = effects {
+        effects.say(st, player)?;
+    }
     if tuning.is_some() {
         st.dig.insert(player.0, dig);
         *dug = tuning;

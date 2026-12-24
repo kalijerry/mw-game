@@ -27,6 +27,8 @@ pub struct AuthorityConfig {
     pub rate_limits: mw_session::RateConfig,
     /// 显式模式下为本服启用的内容，自动模式下为可供恢复的已安装清单。
     pub packs: Vec<PackManifest>,
+    /// 编译期装配的自定义玩法包，总是启用，内容接在内置包之后。
+    pub server_packs: mw_packs::server::ServerPacks,
     /// 是否按存档的当前选择从已安装清单中装配。
     pub restore_packs: bool,
     /// 存档记录的玩法包在开服装配中缺失时的处理策略。
@@ -68,6 +70,7 @@ impl AuthorityConfig {
             receipts: mw_session::LedgerConfig::default(),
             rate_limits: mw_session::RateConfig::default(),
             packs: Vec::new(),
+            server_packs: Default::default(),
             restore_packs: false,
             missing_pack_policy: MissingPackPolicy::KeepDormant,
             wildlife: Default::default(),

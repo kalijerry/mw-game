@@ -1,10 +1,14 @@
 //! 选装玩法包在服务端的统一装配：物品目录、方块表补登记、生物种类与各包宿主。
 //! 每个包一行，调用方（`state`）不关心有哪些包、哪些特性开着。
 
+pub(super) mod content;
+pub(super) mod hooks;
+
 use super::block_table::BlockTable;
 use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
+use mw_packs::server::ServerPacks;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
@@ -15,11 +19,12 @@ pub(super) fn catalog(
     plan: &PackPlan,
     given: Option<Arc<ItemRegistry>>,
     order: &[String],
+    custom: &ServerPacks,
 ) -> Result<(Arc<ItemRegistry>, Arc<RecipeRegistry>)> {
     if let Some(items) = given {
         return Ok((items, Arc::default()));
     }
-    let (items, recipes) = build_ordered(plan, order)?;
+    let (items, recipes) = build_ordered(plan, order, custom)?;
     Ok((Arc::new(items), Arc::new(recipes)))
 }
 
@@ -31,15 +36,19 @@ pub(super) struct Tables {
 }
 
 impl Tables {
-    pub(super) fn build(plan: &PackPlan, order: &[String]) -> Result<Self> {
-        let (items, recipes) = catalog(plan, None, order)?;
+    pub(super) fn build(plan: &PackPlan, order: &[String], custom: &ServerPacks) -> Result<Self> {
+        let (items, recipes) = catalog(plan, None, order, custom)?;
         Ok(Self { items, recipes })
     }
 
     /// 编号与 `given` 一致的完整一套：`given` 里的物品保留原编号，其余接在后面。
-    pub(super) fn matching(plan: &PackPlan, given: &ItemRegistry) -> Result<Self> {
+    pub(super) fn matching(
+        plan: &PackPlan,
+        given: &ItemRegistry,
+        custom: &ServerPacks,
+    ) -> Result<Self> {
         let keys: Vec<String> = given.ids().map(|id| given.get(id).key.clone()).collect();
-        Self::build(plan, &keys)
+        Self::build(plan, &keys, custom)
     }
 }
 
@@ -52,7 +61,7 @@ fn fill(plan: &PackPlan, catalog: &mut Catalog) -> Result<(), mw_items::DataErro
 /// 不带存档顺序的 [`build_ordered`]。
 #[cfg(test)]
 pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
-    build_ordered(plan, &[])
+    build_ordered(plan, &[], &ServerPacks::default())
 }
 
 /// 按计划建一份物品与配方表：基础沙盒、各包物品，再接各包的后置物品（工业分片），旧编号不变。
@@ -61,6 +70,7 @@ pub(super) fn build(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry)> {
 pub(super) fn build_ordered(
     plan: &PackPlan,
     order: &[String],
+    custom: &ServerPacks,
 ) -> Result<(ItemRegistry, RecipeRegistry)> {
     mw_packs::builtin()
         .build_catalog(
@@ -72,7 +82,8 @@ pub(super) fn build_ordered(
                 if plan.contains("machine") {
                     mw_voyage::blocks::append_items(catalog)?;
                 }
-                Ok(())
+                // 自定义包接在全部内置内容之后。
+                custom.append_items(catalog)
             },
         )
         .map_err(|e| anyhow::anyhow!("pack catalog {e:?}"))
@@ -239,10 +250,38 @@ mod tests {
         order.reverse();
         let given = sandbox(&order);
 
-        let tables = Tables::matching(&plan, &given).unwrap();
+        let tables = Tables::matching(&plan, &given, &Default::default()).unwrap();
         for id in given.ids() {
             assert_eq!(tables.items.get(id).key, given.get(id).key);
         }
         assert!(tables.items.ids().count() > given.ids().count());
+    }
+
+    struct Extra;
+
+    impl mw_packs::server::ServerPack for Extra {
+        fn manifest(&self) -> mw_runtime::PackManifest {
+            mw_packs::builtin().manifests()[0]
+        }
+
+        fn append_items(&self, catalog: &mut Catalog) -> Result<(), mw_items::DataError> {
+            catalog.append(
+                r#"{"items":[{"key":"probe:gem","name":"试件","category":"material","max_stack":1}]}"#,
+                r#"{"recipes":[]}"#,
+            )
+        }
+    }
+
+    #[test]
+    fn custom_items_come_after_every_builtin_one() {
+        let ordered = mw_packs::builtin().manifests();
+        let plan = PackPlan { ordered };
+        let custom = ServerPacks::new(vec![Box::new(Extra)]);
+        let plain = build(&plan).unwrap().0;
+        let with = build_ordered(&plan, &[], &custom).unwrap().0;
+        let keys = |r: &ItemRegistry| r.ids().map(|id| r.get(id).key.clone()).collect::<Vec<_>>();
+        let mut want = keys(&plain);
+        want.push("probe:gem".into());
+        assert_eq!(keys(&with), want);
     }
 }

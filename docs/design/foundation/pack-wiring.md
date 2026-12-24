@@ -40,6 +40,15 @@
 - 服务端的各包宿主（`FarmServer` 等）继续存在，装配入口改为遍历注册表。两侧共用的世界读写抽象沿用各 `host` 里的 `Grid`、`Env` 一类接口。
 - 工厂线在服务端的接入，沿用服务端已有的“计划 → 模块集”入口：条目增加 `install(&mut ModuleSet)`，把现在单机 `production.rs` 里手写的模块列表挪过来。
 
+### 自定义服务端包（#4049 第一步）
+
+接口在 `crates/mw-packs/src/server.rs`：`ServerPack`、`PackWorld`、`Handled`。开服时把 `ServerPacks` 放进 `AuthorityConfig::server_packs`，单机进程内本地服用 `LocalHost::open_with_packs`。接线在 `network/src/authority/pack_wire/{content,hooks}.rs`。
+
+- 内容（单格方块、物品与配方、生物种类）接在全部内置包之后，旧编号不变。
+- `on_use_block`（主手右键）和 `on_break_block` 在权限、领地、触达与视线核对之后调用，按清单依赖顺序问到第一个 `Consumed`。掉落与提示只在有包答 `Consumed` 时生效；挖掘被接管时不产出默认掉落。
+- 回调返回 `Err` 时整次操作拒绝，世界与背包不改；包自己的内部状态不回滚。
+- 尚未开放：打生物、用生物、固定步长（第二步）。客户端还没有自定义包的装配入口，物品也不能放置成包里的方块。
+
 ## 6. 迁移拆分（可并行）
 
 | 块 | 范围 | 依赖 |
