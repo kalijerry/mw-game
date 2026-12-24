@@ -1,5 +1,4 @@
-//! 单机的生命与世界类操作：开门、睡觉、死亡遗物、进食、受伤与体征饮食推进，
-//! 全部经 `mw_actions::life::run_life` 核对、`commit_life` 提交。
+//! 本机玩家的生命与饮食：受伤、回复、重生与体征饮食状态，全部经 `mw_actions::life::run_life` 核对、`commit_life` 提交。
 //!
 //! 体征 `VitalsState`、饮食 `Diets` 是这些状态唯一的写者（见 [`LifeDomains`]），
 //! 宿主不再直接改 `mw-vitals` 的 `Vitals` 或 `PlayerDiet`。与 `actions` 模块相同的做法：
@@ -16,10 +15,8 @@
 mod domains;
 mod ops;
 mod rig;
-mod world_ops;
 
 pub(crate) use domains::LifeDomains;
-pub(crate) use rig::Rig;
 
 #[cfg(test)]
 mod tests;

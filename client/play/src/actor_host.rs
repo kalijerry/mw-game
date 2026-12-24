@@ -94,11 +94,6 @@ impl<'a> ActorHost<'a> {
         self.state.kind_name(handle)
     }
 
-    /// 最近一轮区块事件与被动推进产生的生物增量。
-    pub fn last_deltas(&self) -> &[ActorDelta] {
-        self.state.last_deltas()
-    }
-
     /// 当前生物模拟时钟（毫秒）。
     pub fn sim_ms(&self) -> u64 {
         self.state.sim_ms()

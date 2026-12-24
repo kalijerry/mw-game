@@ -31,7 +31,8 @@ mod snapshot;
 pub(crate) mod vacuum;
 mod writer;
 
-pub(crate) use bridge::{close_players, open_players};
+#[cfg(feature = "factory")]
+pub(crate) use bridge::open_players;
 pub use mw_actions::{
     encode_aim, Action, ContainerOp, HandoffKind, InvOp, BREAK_NO_DROP, BREAK_TO_GROUND,
     FROM_CURSOR, FROM_HELD,
@@ -39,7 +40,11 @@ pub use mw_actions::{
 pub use mw_runtime::action::Reject;
 pub(crate) use pickup::body;
 pub(crate) use run::run_hook;
-pub(crate) use snapshot::{Aim, SpecTable, TerrainSnap};
+#[cfg(test)]
+pub(crate) use snapshot::Aim;
+pub(crate) use snapshot::SpecTable;
+#[cfg(any(feature = "factory", test))]
+pub(crate) use snapshot::TerrainSnap;
 pub(crate) use writer::{commit_terrain_checked, WorldWriter};
 
 use mw_mod_terrain::TerrainState;

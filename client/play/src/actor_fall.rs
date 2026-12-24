@@ -1,26 +1,13 @@
-//! 单机：脚下空了的生物按统一重力往下掉。船和矿车由载具自己管，正被骑着的也一样。
-//! 敌怪的下落与击退在战斗宿主里一起结算。
+//! 生物认路所用的地形格（整机按真实外形），以及牲畜在水面的判定。下落与击退由服务端结算。
 
-use crate::actor_glide::STEP_MS;
 use crate::game::VoxelGame;
-use mw_behavior::{fall, float, Cell};
-use mw_runtime::local::Interval;
-use mw_runtime::ActorPose;
-use mw_scene::voxel::arrow_mesh::ARROW_KIND;
-use mw_transport::{BOAT_KIND, CART_KIND};
+use mw_behavior::Cell;
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord, Registry, World};
 
-/// 一次推进最多补这么多步，停了很久之后不用从头掉起。
-const MAX_STEPS: u64 = 20;
-
 #[cfg(feature = "husbandry")]
-use mw_mod_husbandry::host::{float_draft_mm, walker};
+use mw_mod_husbandry::host::walker;
 
 // 不带畜牧包的构建里没有牲畜，生物照旧落在水面上。
-#[cfg(not(feature = "husbandry"))]
-fn float_draft_mm(_: &str) -> Option<i32> {
-    None
-}
 #[cfg(not(feature = "husbandry"))]
 fn walker(_: &str) -> Option<(i32, i64)> {
     None
@@ -58,58 +45,13 @@ impl VoxelGame {
             self.dim.actors.remove_actor(id);
         }
     }
-
-    /// 按 `time` 里跨过的步数让悬空的生物下落，只由游戏时间决定。
-    pub(crate) fn drop_actors(&mut self, time: Interval) {
-        let steps = (time.to / STEP_MS - time.from / STEP_MS).min(MAX_STEPS);
-        if steps == 0 {
-            return;
-        }
-        let sim = self.sim_range();
-        let riding = self.riding();
-        let (world, registry) = (self.dim.streamer.world(), &self.registry);
-        let cells = |p: [Coord; 3]| creature_cell(world, registry, p);
-        let actors = &self.dim.actors;
-        let fallen: Vec<(u64, ActorPose)> = actors
-            .active_iter()
-            .filter(|r| {
-                let c = r.pose.chunk();
-                if !sim.contains(mw_world::ChunkPos::new(c.x, c.y, c.z)) {
-                    return false;
-                }
-                let kind = actors.kind_name(r.kind);
-                let other = kind.is_some_and(|k| {
-                    k == BOAT_KIND
-                        || k == ARROW_KIND
-                        || k.starts_with("base:mob_")
-                        || k == CART_KIND
-                });
-                Some(r.id) != riding && !other && !actors.crew.holds(r.id)
-            })
-            .filter_map(|r| {
-                let mut next = r.pose;
-                let draft = actors.kind_name(r.kind).and_then(float_draft_mm);
-                for _ in 0..steps {
-                    let (pos_mm, vy) = match draft {
-                        Some(d) => float(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS, d),
-                        None => fall(&cells, next.pos_mm, next.vel_mm_s[1], STEP_MS),
-                    };
-                    next.pos_mm = pos_mm;
-                    next.vel_mm_s[1] = vy;
-                }
-                (next != r.pose).then_some((r.id, next))
-            })
-            .collect();
-        for (id, pose) in fallen {
-            self.dim.actors.glide_actor(id, pose);
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mw_behavior::{standable_mm, steer, Heading, Stride};
+    use crate::actor_glide::STEP_MS;
+    use mw_behavior::{fall, standable_mm, steer, Heading, Stride};
     use mw_world::coord;
     use mw_world::{Chunk, ChunkPos, AIR};
 

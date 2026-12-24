@@ -27,7 +27,6 @@ pub(crate) struct Rig<'a> {
 
 /// 通过的请求的回执与交接类别。
 pub(crate) struct Done {
-    pub output: Vec<u8>,
     #[allow(dead_code)]
     pub handoff: Option<HandoffKind>,
 }
@@ -117,7 +116,6 @@ impl LifeDomains {
         };
         commit_life(out.stages, action.kind(), &mut hosts, now_ms);
         Ok(Done {
-            output: out.output,
             handoff: out.handoff,
         })
     }

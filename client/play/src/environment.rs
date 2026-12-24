@@ -61,16 +61,6 @@ impl EnvState {
         })
     }
 
-    /// 供跨域编排（睡觉跳夜）直接核对与提交的域状态；改完须调 [`Self::refresh`]。
-    pub(crate) fn domain_mut(&mut self) -> &mut EnvironmentState {
-        &mut self.state
-    }
-
-    /// 从域状态刷新只读镜像。
-    pub(crate) fn refresh(&mut self) {
-        self.env = self.state.env().clone();
-    }
-
     pub fn frozen(&self) -> bool {
         self.state.frozen()
     }

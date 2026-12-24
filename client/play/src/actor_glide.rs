@@ -25,17 +25,6 @@ impl Glides {
         }
     }
 
-    /// 不再补间：别处直接给出了画面上的位置。
-    pub(crate) fn forget(&mut self, id: u64) {
-        self.0.remove(&id);
-    }
-
-    /// 去掉已经走完的。
-    pub(crate) fn settle(&mut self, now_ms: u64) {
-        self.0
-            .retain(|_, (_, at)| now_ms < at.saturating_add(STEP_MS));
-    }
-
     /// 台账里是 `pose`，此刻该画在哪。
     pub(crate) fn shown(&self, id: u64, pose: ActorPose, now_ms: u64) -> ActorPose {
         let Some(&(from, at)) = self.0.get(&id) else {
@@ -85,10 +74,6 @@ mod tests {
         assert_eq!(shown(&g, 100), (0, 350_000));
         assert_eq!(shown(&g, 125), (55, 0));
         assert_eq!(shown(&g, 150), (110, 10_000));
-        g.settle(149);
-        assert_eq!(g.0.len(), 1);
-        g.settle(150);
-        assert!(g.0.is_empty());
     }
 
     #[test]

@@ -4,8 +4,8 @@ use crate::game::VoxelGame;
 use mw_actions::life::LifeAction;
 use mw_items::ItemRegistry;
 use mw_mod_diet::Op as DietOp;
-use mw_mod_vitals::{Op as VitalsOp, MAX_TICK_MS};
-use mw_vitals::{DamageSource, Hit, Surroundings};
+use mw_mod_vitals::Op as VitalsOp;
+use mw_vitals::{DamageSource, Hit};
 use std::sync::Arc;
 
 impl VoxelGame {
@@ -59,62 +59,6 @@ impl VoxelGame {
             self.on_armor_enchant_hit(source, raw_amount);
         }
         hit
-    }
-
-    /// 结算本帧排队中的护甲耐久损耗并刷新护甲属性快照。
-    pub(crate) fn drain_armor_wear(
-        &mut self,
-        survival: Option<&mut crate::survival::Survival<'_>>,
-    ) {
-        let pending = std::mem::take(&mut self.life.pending_armor_wear);
-        if let Some(s) = survival {
-            if s.mode == crate::survival::Mode::Survival && !pending.is_empty() {
-                for raw in pending {
-                    s.inv.damage_worn_armor(s.items, raw);
-                }
-            }
-            let suspended = self.enchant_runtime().armor.unstable_suspended;
-            self.life.armor = s.inv.armor_stats_enchanted(s.items, suspended);
-        }
-    }
-
-    /// 推进体征与饮食 `ms` 游戏毫秒，周围情况在这段时间内不变。返回这段时间里生效的伤害。
-    ///
-    /// 体征域把毫秒切成固定 50 ms 的步长并保留余数，所以同样的游戏时间在 30 帧还是 144 帧下
-    /// 结果一致。饮食的自然回复限制由 `run_life` 按饮食域覆盖，这里同步算好供预演使用。
-    pub(crate) fn life_tick(
-        &mut self,
-        mut env: Surroundings,
-        ms: u32,
-        mut activity: mw_mod_diet::Activity,
-    ) -> Vec<Hit> {
-        let now = self.dim.simulation.now_ms();
-        let limits = self.life.dom.limits();
-        env.regen = limits.regen_allowed;
-        env.fast_regen = limits.fast_regen;
-        env.starving = limits.starving;
-        let items = self.life_items();
-        let mut hits = Vec::new();
-        let mut left = ms;
-        while left > 0 || !activity.is_empty() {
-            let dt_ms = left.min(MAX_TICK_MS);
-            left -= dt_ms;
-            let chunk_act = std::mem::take(&mut activity);
-            let preview = self.life.dom.preview(VitalsOp::Tick { dt_ms, env });
-            let action = LifeAction::Tick {
-                dt_ms,
-                env,
-                sprinting: chunk_act.sprint_mm > 0 || chunk_act.sprint_jumps > 0,
-                activity: chunk_act,
-            };
-            if self.life.dom.light(&items, action, now).is_ok() {
-                hits.extend(preview.hits);
-            }
-            if dt_ms == 0 {
-                break;
-            }
-        }
-        hits
     }
 
     /// 回复生命，返回实际回复的点数。

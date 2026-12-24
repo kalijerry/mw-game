@@ -1,18 +1,13 @@
-//! 底座被动生物生命周期：台账由 `mw-mod-actors` 独占，本文件是单机宿主的接线与渲染插值。
-//!
-//! 生成、移除、位姿、推进、停放与唤醒都经 [`mw_mod_actors::Op`] 执行（见 [`crate::actors_ops`]）。
-//! 推进按帧区间 `to` 的整数毫秒，台账停放期间不动，恢复活动时 `Resume` 跳过停放的那段时间。
-//! 域内推进是串行的，结果与线程数无关。
+//! 底座被动生物在本端的读模型：种类名与规格、渲染插值用的位姿历史。台账与推进在服务端。
+//! 本端只保留玩法包仍引用的生成、改位接口，经 [`mw_mod_actors::Op`] 执行（见 [`crate::actors_ops`]）。
 
 use crate::actors_ops::{deltas, run};
 use crate::actors_reg::build_registry;
 use crate::pack::GameplayPack;
 use mw_mod_actors::{ActorEvent, ActorsRead, Op};
-use mw_runtime::local::Interval;
-use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ActorSpec, ChunkPos, Residency};
-use mw_world::{Coord, WorldEvent};
+use mw_runtime::{ActorDelta, ActorPose, ActorRecord, ActorSpec, Residency};
+use mw_world::Coord;
 use std::collections::BTreeMap;
-mod on_world_events;
 
 /// 底座内置的最简被动游走生物种类名称。
 pub const WANDERER_KIND: &str = "base:wanderer";
@@ -26,14 +21,6 @@ pub const WANDERER_SPEC: ActorSpec = ActorSpec {
     residency: Residency::Persistent,
 };
 
-fn runtime_chunk(c: mw_world::ChunkPos) -> ChunkPos {
-    ChunkPos {
-        x: c.x,
-        y: c.y,
-        z: c.z,
-    }
-}
-
 fn snapshot_active_poses(state: &mw_mod_actors::ActorsState, out: &mut BTreeMap<u64, ActorPose>) {
     out.clear();
     for rec in state.book().active() {
@@ -46,9 +33,6 @@ pub(crate) struct ActorsState {
     tile_blocks: BTreeMap<String, String>,
     pub(crate) prev_poses: BTreeMap<u64, ActorPose>,
     pub(crate) glides: crate::actor_glide::Glides,
-    pending_deltas: Vec<ActorDelta>,
-    capture_deltas: bool,
-    last_deltas: Vec<ActorDelta>,
     pub(crate) motions: crate::combat_motion::Motions,
     /// 踏上会动的空间的那些，见 `spaces::passengers`。
     pub(crate) crew: mw_passengers::Passengers,
@@ -79,9 +63,6 @@ impl ActorsState {
             tile_blocks: built.tile_blocks,
             prev_poses,
             glides: Default::default(),
-            pending_deltas: Vec::new(),
-            capture_deltas: false,
-            last_deltas: Vec::new(),
             motions: Default::default(),
             crew: mw_passengers::Passengers::new(seed as u64),
         })
@@ -89,11 +70,6 @@ impl ActorsState {
 
     pub(crate) fn tile_block(&self, kind_name: &str) -> Option<&str> {
         self.tile_blocks.get(kind_name).map(String::as_str)
-    }
-
-    pub(crate) fn spawn_passive(&mut self, pos_mm: [Coord; 3], residency: Residency) -> u64 {
-        self.spawn_kind(WANDERER_KIND, pos_mm, Some(residency))
-            .expect("底座游走者已登记")
     }
 
     pub(crate) fn spawn_kind(
@@ -123,7 +99,6 @@ impl ActorsState {
         let events = run(&mut self.domain, op)?;
         let ds = deltas(&self.domain, &events);
         self.track_lifecycle(&ds);
-        self.push_pending(&ds);
         Ok(events)
     }
 
@@ -163,5 +138,19 @@ impl ActorsState {
 
     pub(crate) fn set_actor_next_turn_ms(&mut self, id: u64, next_turn_ms: u64) -> bool {
         self.apply(Op::SetNextTurn { id, next_turn_ms }).is_ok()
+    }
+
+    fn track_lifecycle(&mut self, deltas: &[ActorDelta]) {
+        for delta in deltas {
+            match *delta {
+                ActorDelta::Spawned(rec) => {
+                    self.prev_poses.insert(rec.id, rec.pose);
+                }
+                ActorDelta::Removed { id } => {
+                    self.prev_poses.remove(&id);
+                }
+                ActorDelta::Moved { .. } => {}
+            }
+        }
     }
 }

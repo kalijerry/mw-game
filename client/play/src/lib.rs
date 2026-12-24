@@ -3,23 +3,14 @@
 // 模块按名称排序，新模块插到对应位置；对外的名称写进 exports.rs。
 mod access;
 mod actions;
-#[allow(dead_code)]
 mod actor_fall;
-#[allow(dead_code)]
 mod actor_glide;
-#[allow(dead_code)]
 mod actor_host;
-#[allow(dead_code)]
 mod actor_look;
-#[allow(dead_code)]
 mod actors;
-#[allow(dead_code)]
 mod actors_api;
-#[allow(dead_code)]
 mod actors_ops;
-#[allow(dead_code)]
 mod actors_reg;
-#[allow(dead_code)]
 mod actors_view;
 mod admin;
 mod area_tool;
@@ -49,7 +40,6 @@ mod chests_stack;
 mod chip;
 mod chunk_cells;
 mod circuit;
-mod circuit_sense;
 mod combat_hud;
 mod combat_motion;
 #[cfg(feature = "factory")]
@@ -69,7 +59,6 @@ mod cutaway;
 mod debug_probe;
 pub mod dimension;
 mod dimension_api;
-mod dimension_clock;
 mod dimension_landing;
 mod dimension_remote;
 mod dimension_travel;
@@ -125,7 +114,6 @@ mod keep_loaded;
 mod labeler_use;
 mod life;
 mod life_respawn;
-#[allow(dead_code)]
 mod life_run;
 mod lit_ground;
 mod load_tickets;
