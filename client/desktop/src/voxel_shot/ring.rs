@@ -2,15 +2,15 @@
 //! 每秒张数缺省为 1；连拍出来的可以合成录像。最后低头挖一格，看线框和裂纹。
 
 use super::{view, SIZE};
+use crate::tool_world::ToolWorld;
 use glam::Vec3;
 use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
-use mw_play::VoxelGame;
+use mw_play::{FrameOutput, VoxelGame};
 use mw_player::{FrameInput, MoveInput, ViewMode};
 use mw_scene::scene::{Cube, Frame};
 use mw_stream::{LodRing, StreamConfig};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 const FPS: u32 = 60;
 /// 后台建整座网格最多等多少帧。
@@ -30,45 +30,53 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
-    let mut game = VoxelGame::open_with(&models, None, 2026, cfg)?;
+    let mut world = ToolWorld::create(&models, 2026, cfg)?;
+    let game = &mut world.game;
     for line in view::enable(&mut gpu, &game.tile_blocks(), &game.tile_names(), tier)? {
         eprintln!("{line}");
     }
     view::fit_fog(&mut gpu, 12);
-    super::settle(&mut game, &mut gpu);
-    game.spawn_garden_ring()?;
+    world.command("/gamemode creative")?;
+    super::until_calm(|| {
+        let out = world.frame(&FrameInput::default(), 1. / 60.);
+        super::upload_idle(&mut world.game, &mut gpu, out)
+    });
+    world.command("/ring")?;
     let mut reel = Reel::new(path);
-    game.player_mut().look.yaw = 0.0;
-    game.player_mut().look.pitch = 0.62;
+    world.game.player_mut().look.yaw = 0.0;
+    world.game.player_mut().look.pitch = 0.62;
     let idle = FrameInput::default();
     let mut built = false;
     for _ in 0..PATIENCE {
-        built |= reel.step(&mut game, &mut gpu, &idle);
-        if built {
+        built |= step(&mut world, &mut reel, &mut gpu, &idle)?.0;
+        if built && world.game.ring_landing().is_some() {
             break;
         }
-        std::thread::sleep(Duration::from_millis(5));
     }
     if !built {
         return Err("大环的网格一直没建好".into());
     }
     // 网格分几十帧送完。
     for _ in 0..FPS * 2 {
-        reel.step(&mut game, &mut gpu, &idle);
+        step(&mut world, &mut reel, &mut gpu, &idle)?;
     }
-    reel.take(&mut game, &mut gpu, &idle)?;
+    take(&mut world, &mut reel, &mut gpu, &idle)?;
 
-    game.teleport(game.ring_landing().ok_or("大环不见了")?);
+    let at = world.game.ring_landing().ok_or("大环不见了")?;
+    world.command(&format!("/tp {} {} {}", at.x, at.y, at.z))?;
     for _ in 0..PATIENCE {
-        reel.step(&mut game, &mut gpu, &idle);
-        if !game.teleporting() && game.on_space().is_some() && game.player().body.on_ground {
+        step(&mut world, &mut reel, &mut gpu, &idle)?;
+        if world.game.on_space().is_some() && world.game.player().body.on_ground {
             break;
         }
-        std::thread::sleep(Duration::from_millis(5));
     }
-    game.player_mut().look.pitch = 0.0;
+    world.game.player_mut().look.pitch = -0.4;
+    for _ in 0..FPS * 3 {
+        step(&mut world, &mut reel, &mut gpu, &idle)?;
+    }
+    take(&mut world, &mut reel, &mut gpu, &idle)?;
     // 朝环的前进方向跑。
-    game.player_mut().look.yaw = std::f32::consts::FRAC_PI_4;
+    world.game.player_mut().look.yaw = std::f32::consts::FRAC_PI_4;
     let run = FrameInput {
         movement: MoveInput {
             forward: 1.0,
@@ -79,22 +87,46 @@ pub fn run(path: &Path, scene: &str, compat: bool, tier: Tier, time: f32) -> Res
     };
     for i in 0..seconds * FPS {
         if (i + 1) % (FPS / rate) == 0 {
-            reel.take(&mut game, &mut gpu, &run)?;
+            take(&mut world, &mut reel, &mut gpu, &run)?;
         } else {
-            reel.step(&mut game, &mut gpu, &run);
+            step(&mut world, &mut reel, &mut gpu, &run)?;
         }
     }
-    eprintln!("跑了 {seconds} 秒，在环上：{:?}", game.on_space());
-    game.player_mut().look.pitch = -0.9;
-    reel.step(&mut game, &mut gpu, &idle);
+    eprintln!("跑了 {seconds} 秒，在环上：{:?}", world.game.on_space());
+    world.game.player_mut().look.pitch = -0.9;
+    step(&mut world, &mut reel, &mut gpu, &idle)?;
     let dig = FrameInput {
         attack_held: true,
         ..idle
     };
     for _ in 0..12 {
-        reel.step(&mut game, &mut gpu, &dig);
+        step(&mut world, &mut reel, &mut gpu, &dig)?;
     }
-    reel.take(&mut game, &mut gpu, &dig)
+    take(&mut world, &mut reel, &mut gpu, &dig)
+}
+
+/// 世界走一帧并收下网格，返回大环有没有送来网格。
+fn step(
+    world: &mut ToolWorld,
+    reel: &mut Reel,
+    gpu: &mut Renderer,
+    input: &FrameInput,
+) -> Result<(bool, FrameOutput), String> {
+    let mut out = world.live_frame(input, 1.0 / FPS as f32)?;
+    reel.tick();
+    let ring = view::upload(gpu, &mut world.game, &mut out);
+    Ok((ring, out))
+}
+
+/// 世界走一帧并拍下来。
+fn take(
+    world: &mut ToolWorld,
+    reel: &mut Reel,
+    gpu: &mut Renderer,
+    input: &FrameInput,
+) -> Result<(), String> {
+    let (_, out) = step(world, reel, gpu, input)?;
+    reel.picture(&mut world.game, gpu, &out)
 }
 
 /// 连拍：推进游戏，一张张存成带序号的图。
@@ -145,6 +177,16 @@ impl Reel {
         let mut out = game.frame(input, 1.0 / FPS as f32);
         self.frames += 1;
         view::upload(gpu, game, &mut out);
+        self.picture(game, gpu, &out)
+    }
+
+    /// 把已经推进并收下网格的这一帧拍下来。
+    fn picture(
+        &mut self,
+        game: &mut VoxelGame,
+        gpu: &mut Renderer,
+        out: &FrameOutput,
+    ) -> Result<(), String> {
         let me = game.own_person(false);
         let (seen, unseen) = match self.view {
             ViewMode::First => (Vec::new(), Some(me)),
@@ -156,10 +198,10 @@ impl Reel {
             holding: Default::default(),
         };
         gpu.add_turned(&view::space_marks(game));
-        view::set_crack(gpu, &out, game);
+        view::set_crack(gpu, out, game);
         let level = (game.player().look.direction(), Vec3::Y);
         let (forward, up) = game.space_view().unwrap_or(level);
-        let marks = view::marks(&out, game);
+        let marks = view::marks(out, game);
         let (eye, forward) = game.render_view(self.view, out.camera.eye, forward);
         self.shoot(game, gpu, [eye.as_vec3(), forward, up], &marks)
     }
