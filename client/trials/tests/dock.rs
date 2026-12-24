@@ -61,14 +61,25 @@ fn the_truck_trades_cargo_at_the_station() {
     })
     .unwrap();
     run(&mut b, &FrameInput::default(), 150);
-    let seat = b.game.block(at(CORE)).and_then(|id| b.game.registry().def(id));
+    let seat = b
+        .game
+        .block(at(CORE))
+        .and_then(|id| b.game.registry().def(id));
     assert!(seat.is_some_and(|d| d.name.starts_with("base:vehicle_core")));
 
     let core = cell(at(CORE));
-    let key = b.net.command(RemoteCmd::Vehicle { op: 0, id: 0, pos: core }).unwrap();
+    let key = b
+        .net
+        .command(RemoteCmd::Vehicle {
+            op: 0,
+            id: 0,
+            pos: core,
+        })
+        .unwrap();
     b.settle().unwrap();
     b.net.outcomes.remove(&key).expect("有回话").expect("出发");
-    b.until("车出现了", |b| b.game.vehicles().len() == 1).unwrap();
+    b.until("车出现了", |b| b.game.vehicles().len() == 1)
+        .unwrap();
     let key = b.game.vehicles()[0];
     let from = b.game.vehicle_pose(key).unwrap().at;
 
