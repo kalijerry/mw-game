@@ -55,9 +55,7 @@ impl Pin {
         self.target = next.filter(|&t| self.target != Some(t));
         self.rows.clear();
         self.last_ask_ms = None;
-        if self.target.is_none() {
-            crate::probe::set_inspect(None);
-        }
+        crate::probe::set_inspect(None);
     }
 
     /// 兼容旧调用与纯单机测试：不连权威服务端。

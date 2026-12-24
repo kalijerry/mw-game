@@ -123,6 +123,9 @@ pub fn decode_snapshot(bytes: &[u8]) -> Result<InspectSnapshot, DecodeError> {
             detail: r.str(MAX_DETAIL_BYTES)?,
         });
     }
+    if !r.rest().is_empty() {
+        return Err(DecodeError::Truncated);
+    }
     Ok(InspectSnapshot {
         target,
         game_ms,
@@ -241,7 +244,11 @@ fn read_mob(r: &mut Reader<'_>) -> Result<MobInspect, DecodeError> {
     let max_hp = r.opt_u32()?;
     let cooldown_left_ms = r.opt_u32()?;
     let target = r.opt_str(MAX_STR_BYTES)?;
-    let down = r.u8()? != 0;
+    let down = match r.u8()? {
+        0 => false,
+        1 => true,
+        _ => return Err(DecodeError::Truncated),
+    };
     let hurt_seq = r.u16()?;
     let extra_len = usize::from(r.u16()?);
     if extra_len > MAX_EXTRA_FIELDS {

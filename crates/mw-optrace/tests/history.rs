@@ -115,6 +115,40 @@ fn snapshot_codec_round_trips_and_rejects_bad_bytes() {
 
     assert!(decode_snapshot(b"BAD!").is_err());
     assert!(decode_snapshot(&encoded[..encoded.len() / 2]).is_err());
+
+    let mut trailing = encoded.clone();
+    trailing.push(0xAB);
+    assert!(decode_snapshot(&trailing).is_err(), "尾部多余字节必须拒绝");
+
+    // 畸形 count：把 state_lines 计数改写成 u16::MAX。
+    let mut bad_count = encode_snapshot(&InspectSnapshot::new(HistoryTarget::Block([0, 0, 0]), 1));
+    let count_at = 4 + 1 + 1 + 24 + 8;
+    bad_count[count_at..count_at + 2].copy_from_slice(&u16::MAX.to_le_bytes());
+    assert!(decode_snapshot(&bad_count).is_err(), "超大 count 必须拒绝");
+
+    // 畸形 UTF-8：把 state_lines 的键字节改成非法序列 0xFF 0xFE。
+    let mut bad_utf8_snap = InspectSnapshot::new(HistoryTarget::Block([0, 0, 0]), 1);
+    bad_utf8_snap.state_lines.push(("ab".into(), "ok".into()));
+    let mut bad_utf8 = encode_snapshot(&bad_utf8_snap);
+    bad_utf8[count_at + 4] = 0xFF;
+    bad_utf8[count_at + 5] = 0xFE;
+    assert!(decode_snapshot(&bad_utf8).is_err(), "畸形 UTF-8 必须拒绝");
+
+    // 非法 down 字节（仅允许 0/1）。
+    let mut bad_down_snap = InspectSnapshot::new(HistoryTarget::Entity(1), 1);
+    bad_down_snap.mob = Some(MobInspect {
+        id: 1,
+        kind: "a".into(),
+        ..MobInspect::default()
+    });
+    let mut bad_down = encode_snapshot(&bad_down_snap);
+    // 定位到 history_len(2) 前 3 字节: down(1) + hurt_seq(2) + extra_len(2) + history_len(2) = 7。
+    let down_at = bad_down.len() - 8;
+    bad_down[down_at] = 2;
+    assert!(
+        decode_snapshot(&bad_down).is_err(),
+        "非法 down 字节必须拒绝"
+    );
 }
 
 #[test]

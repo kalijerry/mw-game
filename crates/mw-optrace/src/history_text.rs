@@ -47,7 +47,7 @@ pub fn append_sections(snap: &InspectSnapshot, filters: &[(String, String)], out
                 .field("pos", format!("({},{},{})", p[0], p[1], p[2]))
                 .field("game_ms", format!("{}ms", snap.game_ms));
             for (k, v) in &snap.state_lines {
-                line = line.field(leak_key(k), v);
+                line = line.field(known_key(k), v);
             }
             out.push("inspect", line.field("basis", "measured"));
         }
@@ -65,7 +65,7 @@ pub fn append_sections(snap: &InspectSnapshot, filters: &[(String, String)], out
                     .field("hurt_seq", m.hurt_seq)
                     .field("game_ms", format!("{}ms", snap.game_ms));
                 for (k, v) in &m.extra {
-                    line = line.field(leak_key(k), v);
+                    line = line.field(known_key(k), v);
                 }
                 out.push("inspect", line.field("basis", "measured"));
             } else {
@@ -155,8 +155,8 @@ pub fn append_sections(snap: &InspectSnapshot, filters: &[(String, String)], out
     }
 }
 
-/// 常见检查字段名转为 `'static str`（避免为未知自定义键做泄漏分配）。
-fn leak_key(key: &str) -> &'static str {
+/// 常见检查字段名映射到静态键名，未知字段归入 `extra`。
+fn known_key(key: &str) -> &'static str {
     match key {
         "id" | "block" => "id",
         "chunk_rev" => "chunk_rev",

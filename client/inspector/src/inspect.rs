@@ -30,8 +30,8 @@ impl Inspect {
         let mut history = Vec::new();
         for raw in text.lines() {
             let line = raw.trim();
-            if line.starts_with("== ") && line.ends_with(" ==") {
-                section = &line[3..line.len() - 3];
+            if let Some(sec) = line.strip_prefix("== ").and_then(|s| s.strip_suffix(" ==")) {
+                section = sec;
                 continue;
             }
             if section == "inspect" {
@@ -74,7 +74,7 @@ impl Inspect {
                             cooldown_left_ms: fields
                                 .get("cooldown")
                                 .and_then(parse_ms)
-                                .map(|v| v as u32),
+                                .map(|v| v.min(u64::from(u32::MAX)) as u32),
                             target: fields.get("target").map(str::to_owned),
                             down: fields.get("down") == Some("true"),
                             hurt_seq: fields
@@ -261,18 +261,20 @@ fn parse_ms(raw: &str) -> Option<u64> {
 fn parse_pos_i64(raw: &str) -> Option<[i64; 3]> {
     let inner = raw.strip_prefix('(')?.strip_suffix(')')?;
     let mut it = inner.split(',');
-    Some([
+    let pos = [
         it.next()?.parse().ok()?,
         it.next()?.parse().ok()?,
         it.next()?.parse().ok()?,
-    ])
+    ];
+    it.next().is_none().then_some(pos)
 }
 
 fn parse_pos_mm(raw: &str) -> Option<[i64; 3]> {
     let inner = raw.strip_prefix('(')?.strip_suffix(')')?;
     let mut it = inner.split(',');
     let f = |s: &str| s.parse::<f64>().ok().map(|v| (v * 1000.0).round() as i64);
-    Some([f(it.next()?)?, f(it.next()?)?, f(it.next()?)?])
+    let pos = [f(it.next()?)?, f(it.next()?)?, f(it.next()?)?];
+    it.next().is_none().then_some(pos)
 }
 
 #[cfg(test)]

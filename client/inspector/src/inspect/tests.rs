@@ -26,3 +26,10 @@ change seq=17 t=4100ms cause=player target=block pos=(12,64,-8) player=p1 op=9 d
         ChangeCause::Blast { owner: 1 }
     ));
 }
+
+#[test]
+fn short_section_marker_and_extra_pos_parts_do_not_panic() {
+    assert!(Inspect::from_diag_text("== ==\n").is_err());
+    assert_eq!(parse_pos_i64("(1,2,3,4)"), None);
+    assert_eq!(parse_pos_mm("(1.0,2.0,3.0,4.0)"), None);
+}
