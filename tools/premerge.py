@@ -3,9 +3,8 @@
 
 用法：python3 -B tools/premerge.py PR号 [--merge] [--full]
 
-默认在队列锁下检查 PR 页面结果、冲突状态与合到最新主干后的 300 行/24 KiB 上限，几秒完成（tools/ci/quick_merge.py）。这是暂时的，开关见 FULL_BY_DEFAULT。
---full 是完整预检，拿不准时用：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和
-着色器校验；跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。
+默认做完整预检：把 PR 合到此刻主干，在本机跑结构检查、废弃旧名检查、受影响工作区编译和着色器校验；
+跨 worktree 排队并复用主仓缓存，只补编交叉或间接依赖的包（tools/ci/crossing.py）。开关见 FULL_BY_DEFAULT。
 退出码：0 可以合；1 合起来有问题；2 现在不能合（冲突、检查没过、PR 已关、主干持续前进）；3 主干自己不过。
 """
 
@@ -29,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SHARED_GIT, SHARED_ROOT = premerge_lock.shared_paths(ROOT)
 TREE = SHARED_ROOT / "target" / "premerge"
 MAX_ROUNDS = 6
-# 开关：合并前要不要默认做完整预检。2026-12-23 起暂时关掉（单机联机统一 #2823 期间），做完改回 True 即恢复。
-FULL_BY_DEFAULT = False
+# 开关：合并前要不要默认做完整预检。
+FULL_BY_DEFAULT = True
 CODE = (".rs", ".toml", ".lock", ".json", ".wgsl", ".txt")
 # 三个工作区都会用到的目录和文件。
 SHARED = {"crates", "apps", "assets", "fixtures", ".cargo", "Cargo.toml", "Cargo.lock"}

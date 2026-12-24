@@ -3,7 +3,7 @@
 
 用法：python3 -B tools/ci/main_check.py 工作区 [--good 上次编过的提交] [--report 文件]
 
-合并前不再默认预检（见 tools/premerge.py 的 FULL_BY_DEFAULT），两个各自通过的 PR 合起来编不过靠这里发现。
+预检之外再兜一层（手动合入不经 tools/premerge.py）：两个各自通过的 PR 合起来编不过靠这里发现。
 连着合入时只编最新的，所以一次失败可能隔着好几个提交：在上次编过的提交和现在之间对半查。
 """
 
