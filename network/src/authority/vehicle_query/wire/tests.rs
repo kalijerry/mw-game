@@ -95,6 +95,8 @@ fn telemetry_snapshot_round_trips_within_64_bytes() {
         total_thrust: 372.0,
         total_buoyancy: 0.0,
         takeoff: None,
+        heat: 0.0,
+        buoyant: 0.0,
     };
     let without = encode_frame(&VehicleFrame {
         vehicles: vec![base_view.clone()],
@@ -144,6 +146,26 @@ fn telemetry_snapshot_round_trips_within_64_bytes() {
     assert!((got.total_thrust - snap.total_thrust).abs() <= 0.5);
     assert!((got.total_buoyancy - snap.total_buoyancy).abs() <= 0.5);
     assert_eq!(got.takeoff, None);
+
+    // 飞艇多带气囊热度和浮重比，只多 4 字节。
+    let mut airship = base_view.clone();
+    airship.telemetry = Some(TelemetryView {
+        heat: 0.6125,
+        buoyant: 1.042,
+        ..snap
+    });
+    let airship = encode_frame(&VehicleFrame {
+        vehicles: vec![airship],
+        ..VehicleFrame::default()
+    });
+    assert_eq!(airship.len(), with.len() + 4);
+    let got = decode_frame(&airship).unwrap().vehicles[0]
+        .telemetry
+        .unwrap();
+    assert!((got.heat - 0.6125).abs() <= 1e-4);
+    assert!((got.buoyant - 1.042).abs() <= 1e-3);
+    let status = got.to_status(64.0);
+    assert_eq!((status.heat, status.buoyant), (got.heat, got.buoyant));
 
     // 飞机多带一个起飞速度，只多 2 字节。
     let mut plane = base_view;
