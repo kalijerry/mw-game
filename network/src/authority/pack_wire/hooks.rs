@@ -17,7 +17,7 @@ use mw_actions::{Action, Outcome, Request};
 use mw_coord::{coord, Coord};
 use mw_packs::server::{Handled, ServerPacks};
 use mw_session::{Digest, OpId, PlayerId};
-use mw_world::{BlockPos, CHUNK_SIZE};
+use mw_world::{BlockPos, CHUNK_SIZE, LOOK_USE_ONLY};
 
 /// 问一遍各包。任一包拒绝时原因回给玩家，整次操作按拒绝收尾。
 pub(super) fn call(
@@ -93,8 +93,50 @@ pub(in crate::authority) fn on_break(
     Ok(Some((drop_lines(st, &effects, others)?, effects)))
 }
 
-/// 主手右键方块：核对触达和视线后问各包。返回回执表示包接管了这次操作。
+/// 主手右键方块：问各包，返回回执表示这次操作到此为止。只交给包的右键
+/// （[`LOOK_USE_ONLY`]）没人接时也到此为止，不走默认规则。
 pub(in crate::authority) fn on_use(
+    st: &mut AuthorityState,
+    views: &BaseViews<'_>,
+    who: (PlayerId, OpId, u64, Digest),
+    cmd: &AuthorityCommand,
+) -> Result<Option<CommandReceipt>> {
+    let AuthorityCommand::Use {
+        pos,
+        look: LOOK_USE_ONLY,
+        ..
+    } = *cmd
+    else {
+        return ask_use(st, views, who, cmd);
+    };
+    // 有机器窗口或自带右键用途的工厂方块，与单机一样不问包。
+    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+    let machine = st
+        .factory
+        .as_ref()
+        .is_some_and(|f| f.window_for(pos, |_| true).is_some() || f.state().industry.usable(at));
+    if !machine {
+        if let Some(done) = ask_use(st, views, who, cmd)? {
+            return Ok(Some(done));
+        }
+    }
+    Ok(Some(unchanged(st, at)))
+}
+
+/// 不改任何东西的回执。
+fn unchanged(st: &AuthorityState, at: BlockPos) -> CommandReceipt {
+    CommandReceipt {
+        chunk: at.chunk(),
+        revision: st.world.revision(TERRAIN_ID).unwrap_or(0),
+        placements: st
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .map_or(0, |(_, t)| t.placements),
+    }
+}
+
+/// 核对触达和视线后问各包。返回回执表示包接管了这次操作。
+fn ask_use(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     who: (PlayerId, OpId, u64, Digest),
@@ -142,14 +184,7 @@ pub(in crate::authority) fn on_use(
             (at.chunk(), BaseStages::default(), None),
             Some(extra),
         )?,
-        None => CommandReceipt {
-            chunk: at.chunk(),
-            revision: st.world.revision(TERRAIN_ID).unwrap_or(0),
-            placements: st
-                .world
-                .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                .map_or(0, |(_, t)| t.placements),
-        },
+        None => unchanged(st, at),
     };
     effects.finish(st)?;
     Ok(Some(receipt))

@@ -95,14 +95,19 @@ pub fn session_cmd(cmd: RemoteCmd) -> SessionCmd {
             pos,
             op: mw_net::VaultOp::CutFace { face },
         },
-        RemoteCmd::Bucket { pos, face } | RemoteCmd::UseBlock { pos, face } => {
-            SessionCmd::UseBlock {
-                pos,
-                face,
-                hand: 0,
-                look: mw_world::LOOK_NONE,
-            }
-        }
+        RemoteCmd::Bucket { pos, face } => SessionCmd::UseBlock {
+            pos,
+            face,
+            hand: 0,
+            look: mw_world::LOOK_NONE,
+        },
+        // 给自定义玩法包的右键：包不理时服务端不放置也不回拒绝。
+        RemoteCmd::UseBlock { pos, face } => SessionCmd::UseBlock {
+            pos,
+            face,
+            hand: 0,
+            look: mw_world::LOOK_USE_ONLY,
+        },
         RemoteCmd::Eat { slot } => SessionCmd::Eat { slot },
         RemoteCmd::Shoot { dir, held_ms } => SessionCmd::Shoot { dir, held_ms },
         RemoteCmd::Door { lower } => SessionCmd::Door { lower },

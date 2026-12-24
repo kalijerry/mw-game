@@ -1,6 +1,6 @@
 //! 自定义玩法包在新单机上接得通（#4049）：按键发出现成命令，服务端回调触发。
 
-use super::custom_pack_probe::{packs, BLOCK, CRITTER, GEM};
+use super::custom_pack_probe::{packs, BLOCK, BRICK, BRICK_BLOCK, CRITTER, GEM};
 use super::motion::catch_up;
 use crate::{view, world};
 use mw_net_glue::Stepper;
@@ -114,6 +114,85 @@ fn custom_block_takes_use_and_break() {
         b.count(GEM) > 1 || lying > 0
     })
     .unwrap();
+}
+
+/// 本局到现在没有一条被拒的命令，服务端也没有回话。
+fn assert_quiet(b: &Stepper) {
+    let refused: Vec<_> = b.net.outcomes.values().filter(|o| o.is_err()).collect();
+    assert!(refused.is_empty(), "{refused:?}");
+    assert!(b.net.told.is_empty(), "{:?}", b.net.told);
+}
+
+#[test]
+fn bare_and_tool_clicks_on_built_in_blocks_reach_the_pack_quietly() {
+    let (mut b, seen, _tmp) = open();
+    b.set([0, 0, -2], "base:stone").unwrap();
+    let at = b.at(0, 0, -2);
+    b.aim([0.5, 0.5, -1.0]);
+    b.click().unwrap();
+    assert_eq!(seen.lock().unwrap().passed, [at]);
+
+    b.hold("wooden_hoe", 1).unwrap();
+    b.click().unwrap();
+    assert_eq!(seen.lock().unwrap().passed, [at, at]);
+    assert_quiet(&b);
+}
+
+#[test]
+fn holding_a_block_on_a_usable_block_asks_the_pack_and_places_nothing() {
+    let (mut b, seen, _tmp) = open();
+    b.set([2, -1, 0], "base:farmland").unwrap();
+    b.set([2, 0, 0], "base:crop_stick_double").unwrap();
+    let at = b.at(2, 0, 0);
+    b.hold("cobble", 3).unwrap();
+    let (min, max) = b.game.outline_groups([at.x, at.y, at.z])[0][0];
+    let mid = |i: usize, c: f32| c + (min[i] + max[i]) / 2.;
+    b.aim([mid(0, 2.), mid(1, 0.), mid(2, 0.)]);
+    b.click().unwrap();
+    b.beats(5).unwrap();
+    assert_eq!(seen.lock().unwrap().passed, [at]);
+    assert_eq!(b.count("cobble"), 3);
+    assert_quiet(&b);
+}
+
+#[test]
+fn a_click_that_opens_a_window_does_not_ask_the_pack() {
+    let (mut b, seen, _tmp) = open();
+    b.aim([0.5, 0.5, -1.0]);
+    for block in ["base:chest", "base:workbench", "base:crusher"] {
+        b.set([0, 0, -2], block).unwrap();
+        b.beats(5).unwrap();
+        b.click().unwrap();
+        b.beats(5).unwrap();
+        assert_eq!(seen.lock().unwrap().passed, [], "{block}");
+    }
+    assert_quiet(&b);
+}
+
+#[test]
+fn an_item_places_the_custom_block_of_the_same_name() {
+    let (mut b, _seen, _tmp) = open();
+    b.set([0, -1, -2], "base:stone").unwrap();
+    b.hold(BRICK, 2).unwrap();
+    b.aim([0.5, 0.0, -1.5]);
+    b.click().unwrap();
+    b.until("扣一块", |b| b.count(BRICK) == 1).unwrap();
+    let at = b.at(0, 0, -2);
+    b.sync(at).unwrap();
+    let brick = b.game.registry_arc().lookup(BRICK_BLOCK);
+    assert_eq!(b.game.block(at), brick);
+    assert_quiet(&b);
+}
+
+#[test]
+fn without_custom_packs_a_bare_click_sends_nothing() {
+    let mut w = world(7);
+    let b = &mut w.bench;
+    b.set([0, 0, -2], "base:stone").unwrap();
+    b.aim([0.5, 0.5, -1.0]);
+    let before = b.net.outcomes.len();
+    b.click().unwrap();
+    assert_eq!(b.net.outcomes.len(), before);
 }
 
 #[test]
