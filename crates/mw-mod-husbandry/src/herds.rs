@@ -46,7 +46,7 @@ fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)>
     if !mw_fauna::roll(mix(seed, x, z)) {
         return None;
     }
-    let mid = |c: Coord| (c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2)) as i64;
+    let mid = |c: Coord| c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2);
     mw_fauna::herd_at(seed, mid(x), mid(z)).map(|a| (a.kind, a.herd, true))
 }
 

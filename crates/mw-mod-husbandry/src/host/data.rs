@@ -54,7 +54,7 @@ pub fn is_natural_ground(block: &str) -> bool {
 
 /// `pos` 是否在地表附近（洞里不刷野生动物）。
 pub fn wild_surface(seed: u64, pos: [mw_runtime::Coord; 3]) -> bool {
-    let [x, y, z] = pos.map(|v| v as i64);
+    let [x, y, z] = pos;
     mw_fauna::on_surface(seed, x, y, z)
 }
 

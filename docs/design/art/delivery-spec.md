@@ -101,7 +101,7 @@
 
 - 皮肤贴图：现有生物和人物的每个部位一张 32×32 PNG，放 `sizes/32/textures/item/`，名字照 catalog 里 `creature_`、`mob_`、`player_` 开头的文件。直接覆盖就能看到。
 - **部件表和骨架已改为从完整材质包读取**：
-  - 生物：`models/creatures.json`（种类键：`hound`、`dairy`、`mount`、`fowl`、`fleece`、`shocker`、`blinker`；贴图槽：`coat`、`under`、`trim`、`dark`、`accent`、`eye`）。
+  - 生物：`models/creatures.json`（种类键：`hound`、`dairy`、`mount`、`fowl`、`fleece`、`snow_elk`、`hare`、`boar`、`marsh_cavy`、`shocker`、`blinker`；贴图槽：`coat`、`under`、`trim`、`dark`、`accent`、`eye`）。
   - 人物：`models/players.json`（外观键：`smith`、`ranger`、`suit`；贴图槽：`face`、`skin`、`hair`、`coat`、`coat_front`、`coat_back`、`sleeve`、`pants`、`boot`、`glove`、`accent`、`metal`、`pack`、`lens`）。
   - 文件头固定 `"format": 1`、`"unit": 40`（单位 1/40 格，原点在两脚之间地面，正面朝 -Z，+X 是右手），模型表写在 `"models"` 下：
     - 可选 `"extends"` 继承另一个模型并追加部件（如 `mount` 继承 `dairy` 加鞍具）。
