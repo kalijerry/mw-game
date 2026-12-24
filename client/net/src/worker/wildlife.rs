@@ -5,6 +5,7 @@ use mw_network::authority::WildlifeClient;
 use mw_world::ChunkPos;
 use std::collections::BTreeSet;
 use std::future::Future;
+use std::time::{Duration, Instant};
 
 impl Worker {
     pub(super) fn invalidate_scene(&mut self, pos: ChunkPos) {
@@ -55,6 +56,7 @@ impl Worker {
             .pick(interest, center, |p| mirror.occupied(p));
         let (client, mode) = (self.client.clone(), self.cfg.mode);
         async move {
+            let asked_at = Instant::now();
             // 即使初次入场时还没有地形，也先取环境基线。
             let denied = match client.fetch_wildlife(mode, &mut mirror, &list).await {
                 Ok(denied) => denied,
@@ -64,9 +66,11 @@ impl Worker {
                         result: Err(e),
                         village: None,
                         deaths: Vec::new(),
+                        took: Duration::MAX,
                     }
                 }
             };
+            let took = asked_at.elapsed();
             let villagers = mirror
                 .view()
                 .is_some_and(|v| v.actors.iter().any(|a| a.kind == "base:villager"));
@@ -83,6 +87,7 @@ impl Worker {
                 result: Ok(denied),
                 village,
                 deaths,
+                took,
             }
         }
     }

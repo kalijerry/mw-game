@@ -39,6 +39,8 @@ pub(super) enum Polled {
         result: anyhow::Result<Vec<ChunkPos>>,
         village: Option<Vec<u8>>,
         deaths: Vec<(u64, u64)>,
+        /// 问完这一批区块花了多久。
+        took: Duration,
     },
     Cargo(Option<WorkshopMarks>),
     Decks(Box<Decks>, Vec<SessionEvent>),
@@ -215,7 +217,11 @@ impl Worker {
                 result,
                 village,
                 deaths,
-            } => self.apply_wildlife(*mirror, result, village, deaths).await,
+                took,
+            } => {
+                self.wild_rota.landed(took);
+                self.apply_wildlife(*mirror, result, village, deaths).await
+            }
             Polled::Cargo(marks) => {
                 if let Some(marks) = marks {
                     self.emit(SessionEvent::PipeCargo(marks));

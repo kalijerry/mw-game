@@ -127,6 +127,9 @@ impl WildlifeClient {
             "invalid wildlife interest"
         );
         self.interest.extend(positions);
+        for pos in positions {
+            self.astray.remove(pos);
+        }
         Ok(self.parts.request(positions))
     }
 
