@@ -60,12 +60,13 @@ impl AuthorityState {
         env
     }
 
-    /// 脚底在 `feet` 的玩家周围的情况。地形或方块参考表不可用时没有结论。
+    /// 按站姿看 `feet` 处的玩家周围的情况。地形或方块参考表不可用时没有结论。
+    #[cfg(test)]
     pub(super) fn surroundings_at(&self, feet: [f64; 3]) -> Option<Surroundings> {
         self.surroundings_eyed(feet, f64::from(Posture::Standing.eye_height()))
     }
 
-    /// 同 [`Self::surroundings_at`]，眼睛在脚上 `eye` 格。
+    /// 脚底在 `feet`、眼睛在脚上 `eye` 格的玩家周围的情况。
     fn surroundings_eyed(&self, feet: [f64; 3], eye: f64) -> Option<Surroundings> {
         let (snap, reg) = (self.terrain_snapshot().ok()?, reference().ok()?);
         let cell = feet.map(|c| c.floor() as Coord);
