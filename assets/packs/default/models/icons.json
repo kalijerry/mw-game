@@ -1843,6 +1843,10 @@
       "texture": "item/copper_shovel"
     },
     {
+      "key": "base:copper_sword",
+      "texture": "item/copper_sword"
+    },
+    {
       "key": "base:core_drill_t1",
       "texture": "item/parcel"
     },
@@ -8029,6 +8033,10 @@
     {
       "key": "base:stone_stairs",
       "texture": "item/stone_stairs"
+    },
+    {
+      "key": "base:stone_sword",
+      "texture": "item/stone_sword"
     },
     {
       "key": "base:stool",
