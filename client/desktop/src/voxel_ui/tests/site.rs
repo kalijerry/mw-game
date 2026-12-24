@@ -17,9 +17,10 @@ fn act(key: &str) -> SiteAction {
 
 #[test]
 fn site_kinds_route_to_their_specialized_layouts() {
-    for k in ["station", "vault_tower", "resolver", "catalyst_forge"] {
-        assert_eq!(classify(k), SiteLayout::PowerStation, "{k}");
+    for k in ["vault_tower", "resolver", "catalyst_forge"] {
+        assert_eq!(classify(k), SiteLayout::General, "{k}");
     }
+    assert_eq!(classify("station"), SiteLayout::PowerStation);
     for k in ["plant", "piece", "part"] {
         assert_eq!(classify(k), SiteLayout::Blueprint, "{k}");
     }
