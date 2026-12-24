@@ -76,6 +76,9 @@ impl Overlay {
             WpAct::ToggleEnable { dim, name, on } => {
                 out.note = self.waypoints.set_enabled_in(&dim, &name, on).err();
             }
+            WpAct::ToggleGlobal { dim, name, global } => {
+                out.note = self.waypoints.set_global_in(&dim, &name, global).err();
+            }
             WpAct::SetColor { dim, name, color } => {
                 out.note = self.waypoints.set_color_in(&dim, &name, color).err();
                 self.wp_ui.view.get_mut().color_row = None;
@@ -113,6 +116,18 @@ impl Overlay {
                 };
                 out.note = Some(tr_args(key, &[("n", &n.to_string())]));
             }
+            WpAct::BatchGlobal(items, global) => {
+                let n = items
+                    .iter()
+                    .filter(|(d, name)| self.waypoints.set_global_in(d, name, global).is_ok())
+                    .count();
+                let key = if global {
+                    "desk.wp.batch_scoped_global"
+                } else {
+                    "desk.wp.batch_scoped_local"
+                };
+                out.note = Some(tr_args(key, &[("n", &n.to_string())]));
+            }
             WpAct::BatchColor(items, color) => {
                 let n = items
                     .iter()
@@ -144,7 +159,13 @@ impl Overlay {
         match self
             .waypoints
             .add_with(&draft.dim, &name, draft.pos, draft.color, draft.enabled)
-        {
+            .and_then(|()| {
+                if !draft.global {
+                    self.waypoints.set_global_in(&draft.dim, &name, false)
+                } else {
+                    Ok(())
+                }
+            }) {
             Ok(()) => {
                 let [x, y, z] = draft.pos;
                 out.note = Some(tr_args(

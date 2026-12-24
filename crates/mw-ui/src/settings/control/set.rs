@@ -70,7 +70,8 @@ impl Settings {
             | Field::ToggleUse
             | Field::MapMark(_)
             | Field::MapInfo(_)
-            | Field::PrivacyMode => {}
+            | Field::PrivacyMode
+            | Field::KeepDeathHistory => {}
             Field::Minimap(m) => self.minimap.set(m, t),
             Field::LightGrid(l) => self.light_grid.set(l, t),
             Field::AudioMusic

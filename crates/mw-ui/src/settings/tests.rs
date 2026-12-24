@@ -126,3 +126,20 @@ fn privacy_mode_defaults_false_toggles_and_round_trips() {
     let back = Settings::from_json(&s.to_json()).unwrap();
     assert!(back.privacy_mode);
 }
+
+#[test]
+fn keep_death_history_defaults_false_toggles_and_round_trips() {
+    let mut s = Settings::from_json("{}").unwrap();
+    assert!(!s.keep_death_history);
+    assert!(Settings::is_toggle(Field::KeepDeathHistory));
+    assert_eq!(s.fraction(Field::KeepDeathHistory), 0.0);
+    s.toggle(Field::KeepDeathHistory);
+    assert!(s.keep_death_history);
+    assert_eq!(s.fraction(Field::KeepDeathHistory), 1.0);
+    assert_eq!(
+        s.value_text(Field::KeepDeathHistory),
+        crate::i18n::tr("settings.val.on")
+    );
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert!(back.keep_death_history);
+}

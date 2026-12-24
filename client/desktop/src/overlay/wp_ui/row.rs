@@ -33,7 +33,13 @@ pub(super) fn draw_row(
         }
         let (dot_r, dot_resp) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), Sense::click());
         let fill = mark_color(item.mark.color, item.mark.death, pal);
-        ui.painter().circle_filled(dot_r.center(), 5.5, fill);
+        if item.mark.death {
+            crate::overlay::map_draw::death_marker(ui.painter(), dot_r.center(), fill);
+        } else if !item.mark.global {
+            crate::overlay::map_draw::local_marker(ui.painter(), dot_r.center(), fill);
+        } else {
+            ui.painter().circle_filled(dot_r.center(), 5.5, fill);
+        }
         if !item.mark.enabled {
             ui.painter()
                 .circle_stroke(dot_r.center(), 6.5, Stroke::new(1.0, pal.text_disabled));
@@ -78,6 +84,29 @@ pub(super) fn draw_row(
                     .font(FontId::proportional(13.0))
                     .color(name_color),
             );
+        }
+        let scope_key = if item.mark.global {
+            "desk.wp.scope_global"
+        } else {
+            "desk.wp.scope_local"
+        };
+        if ui
+            .small_button(
+                egui::RichText::new(tr(scope_key))
+                    .font(FontId::proportional(10.5))
+                    .color(if item.mark.global {
+                        pal.accent
+                    } else {
+                        pal.text_secondary
+                    }),
+            )
+            .clicked()
+        {
+            acts.push(WpAct::ToggleGlobal {
+                dim: item.dim.clone(),
+                name: item.mark.name.clone(),
+                global: !item.mark.global,
+            });
         }
         ui.label(
             egui::RichText::new(format!("[{}]", dim_label(&item.dim)))

@@ -31,6 +31,7 @@ pub struct PlayerView {
     dirty: bool,
     /// 状态以服务端为准；本机新增的路标要另外告诉服务端。
     remote: bool,
+    sent_death_history: Option<bool>,
     outbox: Vec<String>,
     /// 当前维度的家。
     pub home: Option<[Coord; 3]>,
@@ -56,6 +57,7 @@ impl PlayerView {
             main_home: None,
             dirty: false,
             remote: false,
+            sent_death_history: None,
             outbox: Vec::new(),
             home: None,
         }
@@ -81,10 +83,32 @@ impl PlayerView {
     /// 此后 [`PlayerView::add`] 会留下要发给服务端的指令。
     pub fn adopt_remote(&mut self, bytes: &[u8]) -> Result<(), String> {
         self.load(Some(bytes))?;
+        if !self.remote {
+            self.sent_death_history = None;
+        }
         self.remote = true;
         let main = self.snap.home(self.player, &self.main).map(arr);
         self.set_main_home(main);
         Ok(())
+    }
+
+    /// 是否处于远端（本地宿主或联机）权威模式。
+    pub fn is_remote(&self) -> bool {
+        self.remote
+    }
+
+    /// 重连后清除已同步标记，以便下次同步把本地「保留死亡历史」偏好重新发给服务端。
+    pub fn reset_death_history_sync(&mut self) {
+        self.sent_death_history = None;
+    }
+
+    /// 在远端模式下把「保留死亡历史」偏好同步给服务端（值未变时不重复发送）。
+    pub fn queue_death_history(&mut self, keep: bool) {
+        if self.remote && self.sent_death_history != Some(keep) {
+            self.sent_death_history = Some(keep);
+            self.outbox
+                .push(format!("/waypoint death_history {}", u8::from(keep)));
+        }
     }
 
     /// 取走要发给服务端的指令行。
@@ -188,6 +212,17 @@ impl PlayerView {
     pub fn record_death(&mut self, at: [Coord; 3]) -> Result<(), String> {
         let [x, y, z] = at;
         self.run(&format!("death {x} {y} {z}")).map(drop)
+    }
+
+    /// 在当前维度记一个死亡点并把既有死亡点转为普通路标；`keep_history` 为真时保留全部历史。
+    pub fn record_death_with_history(
+        &mut self,
+        at: [Coord; 3],
+        keep_history: bool,
+    ) -> Result<(), String> {
+        let [x, y, z] = at;
+        let k = u8::from(keep_history);
+        self.run(&format!("death_hist {x} {y} {z} {k}")).map(drop)
     }
 
     /// 底层状态，只读。

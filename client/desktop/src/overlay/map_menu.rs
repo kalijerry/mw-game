@@ -51,6 +51,7 @@ pub(super) enum Act {
     Rename(String, String),
     Color(String, u8),
     Enable(String, bool),
+    Global(String, bool),
     Delete(Vec<String>),
 }
 
@@ -149,7 +150,7 @@ impl Overlay {
         let size = ((w / PIXEL) as u32, (h / PIXEL) as u32);
         let view = Viewport::new(center, self.map.scale, size);
         let at = Pos2::new(mx, my);
-        let mut near = self.marks_near(at, &view, rect);
+        let mut near = self.marks_near(at, &view, rect, (info.pos.x, info.pos.z));
         let page = match near.len() {
             0 => Page::Ground,
             1 => Page::Point(near.remove(0)),
@@ -238,6 +239,9 @@ impl Overlay {
                 }
                 Act::Enable(name, on) => {
                     out.note = self.waypoints.set_enabled(&name, on).err();
+                }
+                Act::Global(name, global) => {
+                    out.note = self.waypoints.set_global(&name, global).err();
                 }
                 Act::Delete(names) => {
                     let n = names.iter().filter(|n| self.waypoints.remove(n)).count();

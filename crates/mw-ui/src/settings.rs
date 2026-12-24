@@ -127,6 +127,9 @@ pub struct Settings {
     /// 隐私模式（直播/录屏）：在界面上隐藏路标/地图坐标与服务器地址，不改变底层真实值。
     #[serde(default)]
     pub privacy_mode: bool,
+    /// 死亡点历史：新死亡发生时保留旧死亡点（已转为普通路标）；关闭时只留最近 3 个。
+    #[serde(default)]
+    pub keep_death_history: bool,
     /// 切场景时的按键提示。
     pub scene_hints: SceneHintMode,
     /// 物品悬停提示里加“高级信息”：id、类别、堆叠上限。
@@ -202,6 +205,7 @@ impl Default for Settings {
             light_grid: LightGrid::default(),
             minimap: Minimap::default(),
             privacy_mode: false,
+            keep_death_history: false,
             scene_hints: SceneHintMode::default(),
             advanced_tips: false,
             dev_tools: dev_tools_default(option_env!("MW_BUILD")),

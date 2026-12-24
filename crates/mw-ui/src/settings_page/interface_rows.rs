@@ -29,6 +29,7 @@ pub(super) const INTERFACE: &[Cell] = &[
     Cell::Field(Field::SceneHints),
     Cell::Field(Field::AdvancedTips),
     Cell::Field(Field::PrivacyMode),
+    Cell::Field(Field::KeepDeathHistory),
     info(InfoField::Coords),
     info(InfoField::Biome),
     info(InfoField::Light),

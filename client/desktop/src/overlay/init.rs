@@ -81,6 +81,8 @@ impl Overlay {
             map_menu: Default::default(),
             wp_ui: Default::default(),
             privacy: false,
+            keep_death_history: false,
+            render_distance_chunks: 12,
             privacy_toggle: std::cell::Cell::new(false),
             privacy_rect: std::cell::Cell::new(None),
             claim_team_draft: RefCell::new(String::new()),

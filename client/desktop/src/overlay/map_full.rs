@@ -82,7 +82,7 @@ impl Overlay {
         if self.map.show_claims {
             self.draw_claims_layer(&clip, &view, rect, pal);
         }
-        self.draw_full_waypoints(&clip, &view, rect, pal);
+        self.draw_full_waypoints(&clip, &view, rect, (info.pos.x, info.pos.z), pal);
         if self.map.show_docks {
             self.draw_docks(&clip, &view, rect, info, pal);
         }

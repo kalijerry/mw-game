@@ -10,8 +10,17 @@ impl super::Play {
             s.privacy_mode = !s.privacy_mode;
             self.save_settings_now();
         }
+        if self.overlay.take_death_history_toggle() {
+            let s = &mut self.vui.ui.ui.settings;
+            s.keep_death_history = !s.keep_death_history;
+            self.save_settings_now();
+        }
         let settings = &mut self.vui.ui.ui.settings;
         self.overlay.apply_settings(settings);
+        self.overlay
+            .waypoints
+            .queue_death_history(self.overlay.keep_death_history);
+        self.overlay.render_distance_chunks = self.game.view_distance().max(2) as u32;
         if self.overlay.mini.sync(&mut settings.minimap) {
             self.save_settings_now();
         }
