@@ -5,6 +5,7 @@ pub(crate) mod carry;
 mod clicks_ring;
 mod deck_fly;
 mod dig_cue;
+mod dry_hold;
 mod every_block;
 mod forge_ring;
 mod kept;

@@ -24,7 +24,6 @@ mod charge_recipes;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
-mod control_recipes;
 mod controller_recipes;
 mod convert;
 mod cooler;
@@ -41,21 +40,19 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
-mod pipe_recipes;
 mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
 mod report;
 mod retired;
-mod rotor_recipes;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
-mod storage_recipes;
 mod tool_recipes;
+mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{
     assembled_cost, cooler as cooler_balance, energy_for, energy_for_time,
@@ -96,6 +93,7 @@ pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecip
 pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
 pub use tool_recipes::tool_recipes;
+pub use workbench::late_magic_recipes;
 
 /// 没有分片给出堆叠上限时的默认值，与现有物品表一致。
 pub const DEFAULT_STACK: u32 = 64;
@@ -253,10 +251,7 @@ pub fn append_shard_items(
     recipes.extend(controller_recipes::controller_recipes(&all_known));
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(storage_recipes::storage_recipes(&all_known));
-    recipes.extend(pipe_recipes::pipe_recipes(&all_known));
-    recipes.extend(control_recipes::control_recipes(&all_known));
-    recipes.extend(rotor_recipes::rotor_recipes(&all_known));
+    recipes.extend(workbench::workbench_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));

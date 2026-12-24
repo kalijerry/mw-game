@@ -70,6 +70,7 @@ impl VoxelRenderer {
             globals_now: bytemuck::Zeroable::zeroed(),
             lens: b.lens,
             heavens: b.heavens,
+            dry_hulls: b.dry_hulls,
             geometry: None,
             water: water::Wet::default(),
             clear: None,

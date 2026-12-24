@@ -234,6 +234,10 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
     for note in &head.notes {
         let _ = write!(out, "\n> {note}\n");
     }
+    head.machine.markdown(&mut out);
+    if let Some(entry) = &head.entry {
+        entry.markdown(&mut out);
+    }
     overview(&mut out, series);
     toggles(&mut out, series);
     spikes(&mut out, series);

@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use super::set_recipes::{rows_to_recipes, Row};
+use super::super::set_recipes::{rows_to_recipes, Row};
 
 /// 面件升级：上一级加四块本时代的板。
 const UP: &[&str] = &[" P ", "PBP", " P "];

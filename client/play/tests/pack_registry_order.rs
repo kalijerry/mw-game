@@ -63,6 +63,8 @@ fn item_order_matches_direct_calls() {
             include_str!("../../../crates/mw-packs/data/magic_recipes.json"),
         )
         .unwrap();
+    let rows = mw_content::shard_items::late_magic_recipes(|key| direct.has_item(key));
+    direct.append(r#"{"items":[]}"#, &rows).unwrap();
 
     // 方块状态包的探头物品接在全部后期物品之后。
     mw_packs::camera::append_item(&mut direct).unwrap();
