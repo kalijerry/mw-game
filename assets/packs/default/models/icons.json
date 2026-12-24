@@ -963,12 +963,20 @@
       "texture": "item/bronze_bell"
     },
     {
+      "key": "base:bronze_hoe",
+      "texture": "item/bronze_hoe"
+    },
+    {
       "key": "base:bronze_pick",
       "texture": "item/bronze_pick"
     },
     {
       "key": "base:bronze_shovel",
       "texture": "item/bronze_shovel"
+    },
+    {
+      "key": "base:bronze_sword",
+      "texture": "item/bronze_sword"
     },
     {
       "key": "base:brush_paint",

@@ -3,7 +3,7 @@
 use super::can::WATERING_CAN;
 use super::crops::{crop_of_seed, FieldCrop};
 use super::data::{crop_stage_of, COMPOST, CROP_STICK, FARMLAND_BLOCK};
-use super::data::{COPPER_HOE, IRON_HOE, STONE_HOE, WOODEN_HOE};
+use super::data::{BRONZE_HOE, COPPER_HOE, IRON_HOE, STONE_HOE, WOODEN_HOE};
 use super::gather::{dig_kind, gather_kind, TRANSPLANT_SPADE};
 use super::probe::SOIL_PROBE;
 use super::sapling::{is_sapling_block, sapling_for_item};
@@ -45,7 +45,7 @@ pub enum UseKind {
 
 /// 这个手持物能不能开垦。
 pub fn is_hoe(held: &str) -> bool {
-    [WOODEN_HOE, STONE_HOE, COPPER_HOE, IRON_HOE].contains(&held)
+    [WOODEN_HOE, STONE_HOE, COPPER_HOE, BRONZE_HOE, IRON_HOE].contains(&held)
 }
 
 /// 按目标方块名与手持物键名分类交互，不查农田状态。

@@ -40,6 +40,8 @@ pub const WOODEN_HOE: &str = "wooden_hoe";
 pub const STONE_HOE: &str = "stone_hoe";
 /// 铜锄物品键名。
 pub const COPPER_HOE: &str = "copper_hoe";
+/// 青铜锄物品键名（砂床浇铸，登记在基础沙盒）。
+pub const BRONZE_HOE: &str = "bronze_hoe";
 /// 铁锄物品键名。
 pub const IRON_HOE: &str = "iron_hoe";
 /// 堆肥物品键名：给种着作物的耕地补养分。
