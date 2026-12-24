@@ -10,6 +10,7 @@ use glam::DVec3;
 use mw_items::{ItemRegistry, PlayerInv};
 use mw_play::{Mode, SpaceBlockCue, Survival, VoxelGame};
 use mw_player::{FrameInput, Hit};
+use mw_scene::voxel::models::Models;
 use mw_stream::StreamConfig;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 use std::{
@@ -55,7 +56,12 @@ pub struct Stepper {
 impl Stepper {
     /// 打开 `dir` 里已经建好的世界（允许作弊指令），等出生点周围的区块到齐。
     pub fn open(dir: &Path, view: StreamConfig) -> Result<Self, String> {
-        let mut bench = Self::connect(dir, view)?;
+        Self::open_with(&Models::default(), dir, view)
+    }
+
+    /// 同 [`Self::open`]，画面按 `models` 装配；要看机器造型的用。
+    pub fn open_with(models: &Models, dir: &Path, view: StreamConfig) -> Result<Self, String> {
+        let mut bench = Self::connect(models, dir, view)?;
         bench.until("区块到齐", |b| {
             (-2..=2).all(|dx| {
                 (-2..=2).all(|dz| (-1..3).all(|dy| b.game.block(b.at(dx, dy, dz)).is_some()))
@@ -68,15 +74,15 @@ impl Stepper {
     /// 同 [`Self::open`]，但人上次停在离出生点很远处（比如高空的大环上）：只等人落脚，
     /// 不等出生点周围。
     pub fn resume(dir: &Path, view: StreamConfig) -> Result<Self, String> {
-        let mut bench = Self::connect(dir, view)?;
+        let mut bench = Self::connect(&Models::default(), dir, view)?;
         bench.land()?;
         Ok(bench)
     }
 
-    fn connect(dir: &Path, view: StreamConfig) -> Result<Self, String> {
+    fn connect(models: &Models, dir: &Path, view: StreamConfig) -> Result<Self, String> {
         let meta = mw_save::read_world_meta(dir).map_err(|e| e.to_string())?;
         let floor = meta.spawn.ok_or("world has no spawn point")?;
-        let (net, game) = Headless::open(dir, view, true)?;
+        let (net, game) = Headless::open_with(models, dir, view, true)?;
         let items = game.shared_catalog().0;
         let mut inv = PlayerInv::new();
         inv.sync(&items);
