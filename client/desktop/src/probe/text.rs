@@ -1,0 +1,146 @@
+//! 当前状况的一份文本（`mw-diag/1`），主要给 AI 读：调试器“复制给 AI”和探针命令 `diag` 用。
+//!
+//! 格式、截断和脱敏在 `mw_optrace::text`；这里只造帧、分段和数值的记录，
+//! 有联机操作记录时连同它的 `ops` 分节一起写。不带日志。
+
+use mw_net::optrace::text::{percent, utc, Header, Limits, Line, Redactor, Report};
+use mw_net::optrace::{self, Capture, OpLog, Query};
+use mw_telemetry::{analyze, probe::handle_with, Frame, Telemetry};
+use serde_json::json;
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// 看最近这么多帧。
+const FRAMES: usize = 600;
+/// 分段和数值各最多列这么多行。
+const ROWS: usize = 40;
+
+/// 当前这一局的操作记录。
+static OPS: Mutex<Weak<OpLog>> = Mutex::new(Weak::new());
+
+/// 换了一局时登记它的操作记录；返回是不是换了。
+pub fn attach_ops(ops: Option<&Arc<OpLog>>) -> bool {
+    let Ok(mut held) = OPS.lock() else {
+        return false;
+    };
+    let next = ops.map_or_else(Weak::new, Arc::downgrade);
+    let changed = !Weak::ptr_eq(&held, &next);
+    *held = next;
+    changed
+}
+
+fn ms(value: f64) -> String {
+    format!("{value:.2}ms")
+}
+
+/// 写出当前这份记录。
+pub fn write(hub: &Telemetry) -> String {
+    let system = hub.system();
+    let extra = |key: &str| {
+        let found = system.extra.iter().find(|(k, _)| k == key);
+        found.map_or("", |(_, v)| v.as_str())
+    };
+    let frames = hub.recent_frames(FRAMES);
+    let span_us: u64 = frames.iter().map(|f| f.dt_us).sum();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64);
+    let header = Header {
+        build: extra("version").to_owned(),
+        os: system.os.clone(),
+        gpu: system
+            .gpu
+            .as_ref()
+            .map_or_else(String::new, |g| g.name.clone()),
+        remote: extra("mode") == "remote",
+        start_utc: utc(now.saturating_sub(span_us / 1000)),
+        span_us,
+    };
+    let ops = OPS.lock().ok().and_then(|o| o.upgrade());
+    let capture = ops.map(|log| Capture {
+        start_unix_ms: log.start_unix_ms(),
+        events: log.events(),
+    });
+    let mut report = match capture.filter(|c| !c.events.is_empty()) {
+        Some(c) => optrace::report(&c, header, &Query::default()),
+        None => {
+            let mut report = Report::new(header);
+            report.push("ops", Line::no_data("op", "还没有记到操作"));
+            report
+        }
+    };
+    if frames.is_empty() {
+        report.summary(Line::no_data("finding", "还没有记到帧"));
+    } else {
+        add_frames(hub, &frames, &mut report);
+    }
+    report.render(&Limits::default(), &Redactor::local(Vec::new()))
+}
+
+fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
+    let s = hub.stats(FRAMES);
+    let slow = s.p99_ms > 33.4;
+    report.summary(
+        Line::new("finding")
+            .field("severity", if slow { "high" } else { "info" })
+            .field("code", if slow { "slow_frames" } else { "frames_ok" })
+            .field("p99", ms(s.p99_ms))
+            .field("basis", "measured"),
+    );
+    report.push(
+        "frames",
+        Line::new("frames")
+            .field("count", s.count)
+            .field("fps", format!("{:.1}", s.fps))
+            .field("low1_fps", format!("{:.1}", s.low1_fps))
+            .field("p50", ms(s.p50_ms))
+            .field("p99", ms(s.p99_ms))
+            .field("max", ms(s.max_ms))
+            .field("basis", "measured"),
+    );
+    for r in analyze::breakdown_rows(frames).iter().take(ROWS) {
+        report.push(
+            "hotspots",
+            Line::new("span")
+                .field("name", r.name)
+                .field("avg", ms(r.avg_ms))
+                .field("max", ms(r.max_ms))
+                .field("share", percent(r.share))
+                .field("basis", "measured"),
+        );
+    }
+    let counters = handle_with(hub, &json!({"cmd": "counters"}), None);
+    let gauges = counters["gauges"].as_object().into_iter().flatten();
+    for (name, value) in gauges.take(ROWS) {
+        report.push(
+            "values",
+            Line::new("value")
+                .field("name", name)
+                .field("now", format!("{:.3}", value.as_f64().unwrap_or_default())),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_text_leads_with_a_versioned_header_and_says_when_there_is_no_data() {
+        let hub = Telemetry::new(16, 16);
+        hub.set_extra("version", "0.1.0 dev");
+        let empty = write(&hub);
+        assert!(
+            empty.starts_with("mw-diag/1 build=\"0.1.0 dev\" "),
+            "{empty}"
+        );
+        assert!(empty.contains("no_data"), "{empty}");
+        // 第一次只是起点。
+        hub.frame();
+        hub.add_span("update", 2_000);
+        hub.frame();
+        let full = write(&hub);
+        assert!(full.contains("span name=update avg=2.00ms"), "{full}");
+        assert!(full.lines().count() <= 200 && full.len() <= 16 * 1024);
+    }
+}

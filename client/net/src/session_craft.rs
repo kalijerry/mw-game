@@ -10,16 +10,6 @@ impl NetSession {
         self.send(SessionCmd::Craft { dim, mode })
     }
 
-    /// 关窗：合成格与光标上的物品退回背包。
-    pub fn clear_grid(&self) -> Option<PredictionId> {
-        self.send(SessionCmd::GridClear)
-    }
-
-    /// 从手持格（`from` 0）或光标（`from` 1）向 `aim` 方向丢出 `count` 件。
-    pub fn throw_items(&self, from: u8, count: u32, aim: [u16; 2]) -> Option<PredictionId> {
-        self.send(SessionCmd::Throw { from, count, aim })
-    }
-
     /// 创造物品栏取物。
     pub fn palette(&self, item: u32, button: u8) -> Option<PredictionId> {
         self.send(SessionCmd::Palette { item, button })

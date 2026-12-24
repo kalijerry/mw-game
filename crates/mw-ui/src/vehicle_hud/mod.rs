@@ -182,20 +182,33 @@ pub(super) fn radius_r1(look: Look) -> crate::draw::Corners {
     }
 }
 
-pub(super) fn hud_chip(out: &mut DrawList, rect: Rect, accent: Option<Color>) {
+fn chip_with_skin(out: &mut DrawList, rect: Rect, accent: Option<Color>, skin_key: &'static str) {
     let t = *out.look.tokens();
     let r = radius_r1(out.look);
-    out.fill_rounded(rect, r, t.surface_hud);
-    if out.look != Look::Classic {
-        out.highlight_edge(rect, r, t.border_highlight);
-    }
-    out.frame_rounded(rect, r, accent.unwrap_or(t.border_default), 1.0);
+    out.skin(skin_key, rect, |out| {
+        out.fill_rounded(rect, r, t.surface_hud);
+        if out.look != Look::Classic {
+            out.highlight_edge(rect, r, t.border_highlight);
+        }
+        out.frame_rounded(rect, r, accent.unwrap_or(t.border_default), 1.0);
+    });
+}
+
+pub(super) fn hud_chip(out: &mut DrawList, rect: Rect, accent: Option<Color>) {
+    chip_with_skin(out, rect, accent, "panel_hud");
+}
+
+pub(super) fn cockpit_chip(out: &mut DrawList, rect: Rect, accent: Option<Color>) {
+    chip_with_skin(out, rect, accent, "panel_cockpit");
 }
 
 pub(super) fn draw_bar(out: &mut DrawList, rect: Rect, frac: f32, fg: Color, tick_at: Option<f32>) {
     let t = *out.look.tokens();
     let r = radius_r1(out.look);
-    out.fill_rounded(rect, r, t.surface_recessed);
+    out.skin("bar_bg", rect, |out| {
+        out.fill_rounded(rect, r, t.surface_recessed);
+        out.frame_rounded(rect, r, t.border_subtle, 1.0);
+    });
     let p = if frac.is_finite() {
         frac.clamp(0.0, 1.0)
     } else {
@@ -214,7 +227,6 @@ pub(super) fn draw_bar(out: &mut DrawList, rect: Rect, frac: f32, fg: Color, tic
             false,
         );
     }
-    out.frame_rounded(rect, r, t.border_subtle, 1.0);
 }
 
 pub(super) fn pulse_alpha(model: &VehicleHudModel, base: u8, min: u8) -> u8 {

@@ -60,6 +60,9 @@ impl Settings {
         if let Field::Minimap(m) = f {
             return crate::settings::Minimap::is_toggle(m);
         }
+        if let Field::LightGrid(l) = f {
+            return l == crate::settings::LightField::On;
+        }
         matches!(
             f,
             Field::Vsync
@@ -73,7 +76,7 @@ impl Settings {
                 | Field::BushyLeaves
                 | Field::LookPanel
                 | Field::AdvancedTips
-                | Field::DevProbe
+                | Field::DevTools
                 | Field::LocalHost
                 | Field::ThreadAuto
                 | Field::MuteUnfocused
@@ -91,6 +94,7 @@ impl Settings {
                 | Field::ToggleAttack
                 | Field::ToggleUse
                 | Field::MapMark(_)
+                | Field::MapInfo(_)
         )
     }
 
@@ -108,7 +112,7 @@ impl Settings {
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
             Field::LookPanel => self.look_panel = !self.look_panel,
             Field::AdvancedTips => self.advanced_tips = !self.advanced_tips,
-            Field::DevProbe => self.dev_probe = !self.dev_probe,
+            Field::DevTools => self.dev_tools = !self.dev_tools,
             Field::LocalHost => self.solo_server = !self.solo_server,
             Field::ThreadAuto => self.thread_auto = !self.thread_auto,
             Field::MuteUnfocused => self.audio.mute_unfocused = !self.audio.mute_unfocused,
@@ -133,6 +137,8 @@ impl Settings {
             | Field::ToggleUse => self.flip_access(f),
             Field::MapMark(m) => self.map_marks.flip(m),
             Field::Minimap(m) => self.minimap.toggle(m),
+            Field::MapInfo(i) => self.map_info.flip(i),
+            Field::LightGrid(l) => self.light_grid.toggle(l),
             _ => {}
         }
     }
@@ -179,7 +185,7 @@ impl Settings {
             Field::BushyLeaves => self.bushy_leaves as u8 as f32,
             Field::LookPanel => self.look_panel as u8 as f32,
             Field::AdvancedTips => self.advanced_tips as u8 as f32,
-            Field::DevProbe => self.dev_probe as u8 as f32,
+            Field::DevTools => self.dev_tools as u8 as f32,
             Field::LocalHost => self.solo_server as u8 as f32,
             Field::ThreadAuto => self.thread_auto as u8 as f32,
             Field::SimThreads => thread_fraction(self.sim_threads),
@@ -198,6 +204,8 @@ impl Settings {
             | Field::ToggleUse => (self.access_value(f) == Some(true)) as u8 as f32,
             Field::MapMark(m) => self.map_marks.shows(m) as u8 as f32,
             Field::Minimap(m) => self.minimap.fraction(m),
+            Field::MapInfo(i) => self.map_info.on(i) as u8 as f32,
+            Field::LightGrid(l) => self.light_grid.fraction(l),
             Field::StickDeadzone => (self.accessibility.stick_deadzone / 0.5).clamp(0.0, 1.0),
             Field::TriggerThreshold => {
                 ((self.accessibility.trigger_threshold - 0.1) / 0.85).clamp(0.0, 1.0)

@@ -3,7 +3,7 @@
 use crate::agent::{
     self,
     actuate::{self, ActuateRunner},
-    command_wait, ego_state,
+    command_wait, ego_state, oracle,
     parse::{self, LookReq},
     parse_input, profile,
     queue::{TaskRunner, TickStep},
@@ -28,6 +28,13 @@ impl Play {
             return;
         }
         agent::sync_play_clock(self.net.is_some());
+        oracle::sync_play_view(
+            &self.game,
+            &self.vui.ui,
+            &self.overlay,
+            &self.keys,
+            self.net.is_some() && self.host.is_none(),
+        );
         let size = self.window.inner_size();
         agent::set_window_size(size.width, size.height);
         agent::poll_shot_timeout();
@@ -36,7 +43,9 @@ impl Play {
 
         let mut pending_quit = false;
         agent::drain_mailbox(|req| {
+            let started = Instant::now();
             let (resp, quit) = self.agent_immediate(req);
+            oracle::record_replay_req(req, started.elapsed().as_micros() as u64);
             if quit {
                 pending_quit = true;
             }
@@ -139,7 +148,10 @@ impl Play {
 
         if !runner.busy() && !actuate.busy() {
             if let Some(deferred) = agent::pop_deferred() {
+                let started = Instant::now();
+                let req = deferred.req.clone();
                 self.start_deferred(deferred, runner, actuate);
+                oracle::record_replay_req(&req, started.elapsed().as_micros() as u64);
             }
         }
     }

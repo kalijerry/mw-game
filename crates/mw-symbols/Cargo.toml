@@ -7,5 +7,8 @@ publish.workspace = true
 
 [dependencies]
 addr2line = "0.25"
+iced-x86 = { version = "1.21", default-features = false, features = ["std", "decoder", "intel"] }
+mw-optrace = { path = "../mw-optrace" }
+object = { version = "0.37", default-features = false, features = ["std", "read_core", "elf", "pe", "macho"] }
 mw-stack = { path = "../mw-stack" }
 pdb-addr2line = "0.12"

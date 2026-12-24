@@ -151,7 +151,7 @@ fn fills(
 
 impl Site for View<'_> {
     fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        let now = self.st.block_at([pos.x, pos.y, pos.z])?;
+        let now = self.st.crew_block(self.player, [pos.x, pos.y, pos.z])?;
         self.open(pos).then_some(now)
     }
 

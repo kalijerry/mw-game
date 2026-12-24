@@ -126,19 +126,21 @@ impl EnchantScreen {
             } else {
                 tokens.surface_recessed
             };
-            out.fill_rounded(*row_r, rad, bg);
-            out.frame_rounded(
-                *row_r,
-                rad,
-                if e.affix.is_curse {
-                    tokens.func_danger.fg
-                } else if sel {
-                    tokens.accent_primary.fg
-                } else {
-                    tokens.border_subtle
-                },
-                1.0,
-            );
+            out.skin("panel_inset", *row_r, |out| {
+                out.fill_rounded(*row_r, rad, bg);
+                out.frame_rounded(
+                    *row_r,
+                    rad,
+                    if e.affix.is_curse {
+                        tokens.func_danger.fg
+                    } else if sel {
+                        tokens.accent_primary.fg
+                    } else {
+                        tokens.border_subtle
+                    },
+                    1.0,
+                );
+            });
             out.styled_text(
                 row_r.x + 8.0,
                 row_r.y + 5.0,

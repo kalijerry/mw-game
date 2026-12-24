@@ -36,6 +36,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::HideHud => KeyCode::F1,
         Action::DebugInfo => KeyCode::F3,
         Action::ProbePanel => KeyCode::F6,
+        Action::OpenDebugger => KeyCode::F9,
         Action::LookPanel => KeyCode::F7,
         Action::Screenshot => KeyCode::F2,
         Action::Slot(n) => *DIGITS.get(n as usize)?,
@@ -56,6 +57,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::MapEnlarge => KeyCode::KeyZ,
         Action::MapZoomIn => KeyCode::KeyI,
         Action::MapZoomOut => KeyCode::KeyO,
+        Action::MapInfo => KeyCode::KeyY,
         Action::FlySpeed => KeyCode::KeyX,
         Action::Attack | Action::Use | Action::PickBlock => return None,
     })
@@ -118,9 +120,9 @@ mod tests {
         let mut b = KeyBinds::default();
         assert_eq!(go(&b, KeyCode::KeyW), Some(KeyCode::KeyW));
         b.rebind(Action::Forward, "ArrowUp");
-        b.rebind(Action::ProbePanel, "F9");
+        b.rebind(Action::ProbePanel, "F10");
         assert_eq!(go(&b, KeyCode::ArrowUp), Some(KeyCode::KeyW));
-        assert_eq!(go(&b, KeyCode::F9), Some(KeyCode::F6));
+        assert_eq!(go(&b, KeyCode::F10), Some(KeyCode::F6));
         // 原键空出来：W 和 F6 不再触发。
         assert_eq!(go(&b, KeyCode::KeyW), None);
         assert_eq!(go(&b, KeyCode::F6), None);
@@ -132,10 +134,10 @@ mod tests {
     #[test]
     fn hotbar_chat_map_and_mouse_buttons_follow_their_bindings() {
         let mut b = KeyBinds::default();
-        b.rebind(Action::Slot(0), "KeyY");
+        b.rebind(Action::Slot(0), "KeyK");
         b.rebind(Action::Map, "KeyN");
         b.rebind(Action::Chat, "Enter");
-        assert_eq!(go(&b, KeyCode::KeyY), Some(KeyCode::Digit1));
+        assert_eq!(go(&b, KeyCode::KeyK), Some(KeyCode::Digit1));
         assert_eq!(go(&b, KeyCode::Digit1), None);
         assert_eq!(go(&b, KeyCode::KeyN), Some(KeyCode::KeyM));
         assert_eq!(go(&b, KeyCode::KeyM), None);

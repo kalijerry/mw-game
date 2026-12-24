@@ -41,8 +41,8 @@ pub(super) fn go(b: &mut Stepper) {
     run(b, FrameInput::default(), "上环", |b| {
         b.game.deck_pose().is_some()
     });
-    // 头几秒靠摩擦跟上环。
-    stay(b, 110);
+    // 落到环面上站稳。环越往上转，主世界的重力越往旁边拉，丢下的东西会滑，所以不多等。
+    stay(b, 40);
 }
 
 fn on_ring(b: &Stepper) -> [f32; 3] {

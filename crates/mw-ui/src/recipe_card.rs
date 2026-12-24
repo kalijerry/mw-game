@@ -30,15 +30,16 @@ pub(crate) fn power(energy: u32, time_ms: u32) -> String {
 
 /// 统一配方卡片底面（适配暗色「暮锻」、浅色「瓷昼」与经典外观）。
 pub(crate) fn draw_recipe_surface(out: &mut DrawList, r: Rect) {
-    if out.look == Look::Classic {
-        raised(out, r, RAISED);
-    } else {
-        let tokens = out.look.tokens();
-        let rad = Radius::R2.corners();
-        out.fill_rounded(r, rad, tokens.surface_elevated);
-        out.highlight_edge(r, rad, tokens.border_highlight);
-        out.frame_rounded(r, rad, tokens.border_default, 1.0);
-    }
+    out.skin("panel_inset", r, |out| {
+        if out.look == Look::Classic {
+            raised(out, r, RAISED);
+        } else {
+            let (tokens, rad) = (out.look.tokens(), Radius::R2.corners());
+            out.fill_rounded(r, rad, tokens.surface_elevated);
+            out.highlight_edge(r, rad, tokens.border_highlight);
+            out.frame_rounded(r, rad, tokens.border_default, 1.0);
+        }
+    });
 }
 
 /// 统一配方物品槽：支持缺料危险底纹+描边与悬停高亮。

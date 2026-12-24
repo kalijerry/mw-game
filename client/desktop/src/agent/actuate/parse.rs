@@ -1,12 +1,24 @@
-//! 受限操作原语参数解析与校验（纯函数）：`look_delta`、`hold`、`widget_act`、`drag`。
+//! 受限操作原语参数解析与校验（纯函数）：`look_delta`、`widget_act`、`drag`（`hold` 见 `hold.rs`）。
 
 use crate::agent::keys::parse_key;
 use crate::agent::parse_input::{MouseAction, MouseReq, PressAction};
 use crate::agent::ui_scan::UiElement;
-use mw_playtest::{DragButton, DragOp, HoldInput, LookDelta, WidgetAction, WidgetActionKind};
-use mw_ui::Action as UiBind;
+use mw_playtest::{DragButton, DragOp, LookDelta, WidgetAction, WidgetActionKind};
 use serde_json::Value;
 use winit::event::MouseButton;
+
+/// 支持的 `agent.widget_act` `kind` 枚举值。
+pub const WIDGET_ACTION_KINDS: &[&str] = &[
+    "click",
+    "double_click",
+    "right_click",
+    "focus",
+    "set_text",
+    "toggle",
+    "set_slider",
+    "scroll",
+    "key_press",
+];
 
 /// 真实玩家最大水平/俯仰角速度上限（度/秒）。
 pub const MAX_LOOK_SPEED_DEG_PER_SEC: f32 = 360.0;
@@ -14,10 +26,6 @@ pub const MAX_LOOK_SPEED_DEG_PER_SEC: f32 = 360.0;
 pub const MAX_LOOK_DELTA_DEG: f32 = 180.0;
 /// 单次 `agent.look_delta` 最大平滑时长（毫秒）。
 pub const MAX_LOOK_DURATION_MS: u32 = 5_000;
-/// 单次 `agent.hold` 最大持续时长（毫秒）。
-pub const MAX_HOLD_MS: u32 = 10_000;
-/// 单次 `agent.hold` 最大持续 tick 数（20 Hz = 50ms/tick）。
-pub const MAX_HOLD_TICKS: u32 = 200;
 /// 单次 `agent.drag` 最大持续时长（毫秒）。
 pub const MAX_DRAG_DURATION_MS: u32 = 5_000;
 /// 单次 `agent.drag` 最大屏幕逻辑像素距离。
@@ -76,54 +84,6 @@ pub fn parse_look_delta(req: &Value) -> Result<(LookDelta, f32, u32, bool), Stri
     ))
 }
 
-/// 解析并校验 `agent.hold` 请求（支持 `duration_ms` 或 `ticks`）。
-pub fn parse_hold(req: &Value) -> Result<(HoldInput, UiBind), String> {
-    let action = req
-        .get("action")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .ok_or("缺少 action 字符串参数")?
-        .to_ascii_lowercase();
-    let bind = match action.as_str() {
-        "forward" | "w" => UiBind::Forward,
-        "back" | "s" => UiBind::Back,
-        "left" | "a" => UiBind::Left,
-        "right" | "d" => UiBind::Right,
-        "jump" => UiBind::Jump,
-        "sneak" | "crouch" => UiBind::Sneak,
-        "sprint" => UiBind::Sprint,
-        "attack" | "primary" => UiBind::Attack,
-        "use" | "secondary" => UiBind::Use,
-        "pick" => UiBind::PickBlock,
-        other => return Err(format!("不支持的 hold 动作：{other}")),
-    };
-    let duration_ms = if let Some(ticks) = req.get("ticks").and_then(Value::as_u64) {
-        if ticks == 0 || ticks > u64::from(MAX_HOLD_TICKS) {
-            return Err(format!("ticks 必须在 1..={MAX_HOLD_TICKS} 之间"));
-        }
-        (ticks * 50) as u32
-    } else {
-        let ms = req
-            .get("duration_ms")
-            .and_then(Value::as_u64)
-            .ok_or("需要提供 duration_ms 或 ticks")?;
-        if ms == 0 || ms > u64::from(MAX_HOLD_MS) {
-            return Err(format!("duration_ms 必须在 1..={MAX_HOLD_MS} 之间"));
-        }
-        ms as u32
-    };
-    let release = req.get("release").and_then(Value::as_bool).unwrap_or(true);
-    Ok((
-        HoldInput {
-            action,
-            duration_ms,
-            release,
-        },
-        bind,
-    ))
-}
-
 /// 判断中心点是否被后续绘制的控件矩形遮挡。
 pub fn is_occluded(later: &[UiElement], x: f32, y: f32) -> bool {
     later.iter().any(|el| {
@@ -132,13 +92,57 @@ pub fn is_occluded(later: &[UiElement], x: f32, y: f32) -> bool {
     })
 }
 
-/// 解析 `agent.widget_act` 并按 `UiElement` 快照检查启用态与遮挡。
+fn normalize_widget_req(req: &Value) -> Result<Value, String> {
+    let mut obj = req
+        .as_object()
+        .cloned()
+        .ok_or_else(|| "widget_act 参数必须是 JSON 对象".to_string())?;
+    let target_id = obj.get("target_id").and_then(Value::as_str);
+    let alias_id = obj.get("id").and_then(Value::as_str);
+    match (target_id, alias_id) {
+        (Some(t), Some(a)) if t != a => {
+            return Err(format!(
+                "参数 target_id ({t:?}) 与 id ({a:?}) 不一致，请只传其一（推荐 target_id）"
+            ));
+        }
+        (None, Some(a)) if !a.trim().is_empty() => {
+            obj.insert("target_id".into(), Value::String(a.to_string()));
+        }
+        (None, None) => {
+            return Err(
+                "widget_act 缺少目标标识 target_id（也可兼容传入 agent.ui 返回的 id 字段）".into(),
+            );
+        }
+        _ => {}
+    }
+    if obj
+        .get("target_id")
+        .and_then(Value::as_str)
+        .is_none_or(|s| s.trim().is_empty())
+    {
+        return Err("widget_act 参数 target_id / id 必须是非空字符串".into());
+    }
+    if obj.get("kind").and_then(Value::as_str).is_none() {
+        return Err(format!(
+            "widget_act 缺少 kind 参数（可选：{}）",
+            WIDGET_ACTION_KINDS.join(" / ")
+        ));
+    }
+    Ok(Value::Object(obj))
+}
+
+/// 解析 `agent.widget_act` 并按 `UiElement` 快照检查启用态与遮挡（兼容传入 `id` 作为 `target_id` 别名）。
 pub fn resolve_widget_action(
     elements: &[UiElement],
     req: &Value,
 ) -> Result<(WidgetAction, [f32; 2]), String> {
-    let action: WidgetAction =
-        serde_json::from_value(req.clone()).map_err(|e| format!("widget_act 参数无效：{e}"))?;
+    let normalized = normalize_widget_req(req)?;
+    let action: WidgetAction = serde_json::from_value(normalized).map_err(|e| {
+        format!(
+            "widget_act 参数无效：{e}（kind 可选：{}）",
+            WIDGET_ACTION_KINDS.join(" / ")
+        )
+    })?;
     let idx = elements
         .iter()
         .position(|e| e.id == action.target_id)

@@ -56,6 +56,10 @@ impl VoxelGame {
         pos: BlockPos,
         items: &ItemRegistry,
     ) -> Vec<LookLine> {
+        // 服务端回的窗口内容优先：联机端没有本机的机器域，不能先按它判空。
+        if let Some(Content::Machine(w)) = self.looked_content(pos) {
+            return self.window_lines(w, items);
+        }
         if self
             .dim
             .simulation
@@ -63,9 +67,6 @@ impl VoxelGame {
             .is_none()
         {
             return Vec::new();
-        }
-        if let Some(Content::Machine(w)) = self.looked_content(pos) {
-            return self.window_lines(w, items);
         }
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
@@ -199,9 +200,7 @@ impl VoxelGame {
                 .cells
                 .get(usize::from(t.at))
                 .map(|c| {
-                    let name = c.fluid.as_deref().map(|k| {
-                        crate::look_factory::fluid_name(k).unwrap_or_else(|| k.to_owned())
-                    });
+                    let name = c.fluid.as_deref().map(fluid_label);
                     tank_line(name, c.amount.into(), c.capacity.into())
                 })
                 .into_iter()

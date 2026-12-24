@@ -83,6 +83,39 @@ impl Budget {
         })
     }
 
+    /// 走 `way` 超出额度时返回最超的那个方向的（要走的距离，最多能走的距离），单位格。
+    pub(in crate::authority::presence) fn excess(
+        &self,
+        ms: u64,
+        way: [f32; 3],
+        creative: bool,
+        horiz_cap: f32,
+    ) -> Option<(f32, f32)> {
+        let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
+        let caps = self.speeds(ms, creative, horiz_cap);
+        let asked = [way[0].hypot(way[2]), way[1].max(0.), (-way[1]).max(0.)];
+        (0..3)
+            .map(|k| {
+                let time = (self.credit[k] + elapsed).min(0.35);
+                (asked[k], time * caps[k])
+            })
+            .filter(|(asked, limit)| asked > limit)
+            .max_by(|a, b| (a.0 - a.1).total_cmp(&(b.0 - b.1)))
+    }
+
+    /// 水平、上升、下落三个方向此刻的速度上限（格/秒）。
+    fn speeds(&self, ms: u64, creative: bool, horiz_cap: f32) -> [f32; 3] {
+        let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
+        let boost = self.kb_boost.filter(|&(_, until)| ms <= until);
+        // `/speed` 开大时创造身份的水平上限一起放大；生存受击退时叠加服务端确认的水平宽限。
+        let across = if creative {
+            CREATIVE_FLIGHT * (horiz_cap / 22.).max(1.)
+        } else {
+            horiz_cap + boost.map_or(0.0, |(s, _)| s)
+        };
+        [across, limit(16.), limit(55.)]
+    }
+
     /// `creative` 取服务端记录的身份，不听客户端自报。
     pub(in crate::authority::presence) fn consume(
         &self,
@@ -105,19 +138,12 @@ impl Budget {
     ) -> Option<Self> {
         let elapsed = ms.saturating_sub(self.ms) as f32 * 0.001;
         let dy = to[1] - from[1];
-        let limit = |normal: f32| if creative { CREATIVE_FLIGHT } else { normal };
         let kb_boost = self.kb_boost.filter(|&(_, until)| ms <= until);
-        let kb = kb_boost.map_or(0.0, |(s, _)| s);
-        // `/speed` 开大时创造身份的水平上限一起放大；生存受击退时叠加服务端确认的水平宽限。
-        let across = if creative {
-            CREATIVE_FLIGHT * (horiz_cap / 22.).max(1.)
-        } else {
-            horiz_cap + kb
-        };
+        let caps = self.speeds(ms, creative, horiz_cap);
         let costs = [
-            (to[0] - from[0]).hypot(to[2] - from[2]) / across,
-            dy.max(0.) / limit(16.),
-            (-dy).max(0.) / limit(55.),
+            (to[0] - from[0]).hypot(to[2] - from[2]) / caps[0],
+            dy.max(0.) / caps[1],
+            (-dy).max(0.) / caps[2],
         ];
         let mut credit = self.credit;
         for (available, used) in credit.iter_mut().zip(costs) {

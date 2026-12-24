@@ -5,7 +5,6 @@
 
 use crate::FactoryState;
 use mw_mod_factory::{parse_switch, parse_valve, FactoryRead, FactoryStage, Kind};
-use mw_mod_powerplant::Kind as PlantKind;
 use mw_world::{BlockPos, Coord};
 
 fn at(pos: [Coord; 3]) -> BlockPos {
@@ -93,17 +92,9 @@ impl FactoryRead for FactoryView<'_> {
         if let Some(fits) = self.state.order_fits(at(pos), spec) {
             return fits;
         }
-        if parse_valve(spec).is_some() {
-            let kind = self.state.powerplants.kind_at(at(pos));
-            return matches!(
-                kind,
-                Some(
-                    PlantKind::Turbine
-                        | PlantKind::Pool
-                        | PlantKind::GrandTurbine
-                        | PlantKind::Fission
-                )
-            );
+        if let Some(value) = parse_valve(spec) {
+            let factory = &self.state.industry.shop.factory;
+            return crate::valve::fits(&self.state.powerplants, factory, at(pos), value);
         }
         if mw_mod_factory::parse_charge(spec).is_some() {
             return self.state.storage.charges_from_any(at(pos)).is_some();
@@ -222,8 +213,9 @@ impl FactoryState {
                     continue;
                 }
                 if let Some(ml_s) = parse_valve(&op.item) {
-                    if !self.powerplants.set_valve(at(op.pos), ml_s) {
-                        return Err(format!("{:?} 处不是汽轮机或堆芯", op.pos));
+                    let factory = &mut self.industry.shop.factory;
+                    if !crate::valve::set(&self.powerplants, factory, at(op.pos), ml_s) {
+                        return Err(format!("{:?} 处没有能手动调的阀", op.pos));
                     }
                     done.push(1);
                     continue;

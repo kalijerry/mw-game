@@ -211,7 +211,8 @@ fn teleport_clears_velocity_and_mode_without_spurious_impulse() -> Result<()> {
         p.mode = MotionMode::FreeFloat;
         p.version = 5;
     }
-    let to = [-10.5, 3.0, 2.5];
+    // 环的重力范围以外，不会又站到环上。
+    let to = [-10.5, 42.0, 2.5];
     assert!(rig.st.teleport_player(ME, &TICKET, to));
     let (aboard, rel_vel, mode, version, last_ms) = {
         let p = &rig.st.presence.0[&ME];

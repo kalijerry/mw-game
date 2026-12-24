@@ -28,18 +28,7 @@ impl Ui {
                     crate::slot_ops::record_hands(&mut self.left_ops, player.selected);
                 }
                 Key::Escape => {
-                    let mut menu = Menu::with_recipes(
-                        self.size,
-                        self.settings.clone(),
-                        self.scope.recipe_panel,
-                    );
-                    menu.set_audio_devices(self.audio_devices.clone());
-                    menu.set_audio_notice(self.audio_notice.clone());
-                    menu.set_touch(self.touch);
-                    menu.set_scale(self.scale);
-                    menu.lab = self.lab.clone();
-                    menu.set_lan(self.lan.clone());
-                    self.screen = Screen::Menu(Box::new(menu));
+                    self.screen = Screen::Menu(Box::new(self.new_menu()));
                 }
                 _ => return vec![],
             }
@@ -51,6 +40,25 @@ impl Ui {
             self.push_sound(crate::ui_audio::UiSound::Click);
         }
         opened.into_iter().collect()
+    }
+
+    fn new_menu(&self) -> Menu {
+        let mut menu =
+            Menu::with_recipes(self.size, self.settings.clone(), self.scope.recipe_panel);
+        menu.set_audio_devices(self.audio_devices.clone());
+        menu.set_audio_notice(self.audio_notice.clone());
+        menu.set_touch(self.touch);
+        menu.set_scale(self.scale);
+        menu.lab = self.lab.clone();
+        menu.set_lan(self.lan.clone());
+        menu
+    }
+
+    /// 直接打开设置页的“界面”页签（小地图信息栏和雷达的开关都在那里）。
+    pub fn open_interface_settings(&mut self) {
+        let mut menu = self.new_menu();
+        menu.show_interface_settings();
+        self.screen = Screen::Menu(Box::new(menu));
     }
 
     /// 按显式历练条比例与手持物品名不透明度绘制常驻 HUD 及屏角追踪清单。

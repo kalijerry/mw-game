@@ -26,8 +26,10 @@ pub(super) fn draw_offer_card(
     } else {
         tokens.surface_recessed
     };
-    out.fill_rounded(card_r, rad, bg);
-    out.frame_rounded(card_r, rad, border, if hover { 1.5 } else { 1.0 });
+    out.skin("panel_inset", card_r, |out| {
+        out.fill_rounded(card_r, rad, bg);
+        out.frame_rounded(card_r, rad, border, if hover { 1.5 } else { 1.0 });
+    });
     let title_c = if offer.has_curse {
         tokens.func_danger.fg
     } else {

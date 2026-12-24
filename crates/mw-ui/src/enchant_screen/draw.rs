@@ -32,7 +32,7 @@ impl EnchantScreen {
                 out.shadow(l.panel, sh);
             }
         }
-        out.skin("panel", l.panel, |out| {
+        out.skin("panel_enchant", l.panel, |out| {
             if classic {
                 raised(out, l.panel, RAISED);
             } else {
@@ -63,8 +63,10 @@ impl EnchantScreen {
         } else {
             Radius::R2.corners()
         };
-        out.fill_rounded(xp_pill, pill_rad, tokens.func_vault.bg);
-        out.frame_rounded(xp_pill, pill_rad, tokens.func_vault.fg.with_alpha(150), 1.0);
+        out.skin("panel_inset", xp_pill, |out| {
+            out.fill_rounded(xp_pill, pill_rad, tokens.func_vault.bg);
+            out.frame_rounded(xp_pill, pill_rad, tokens.func_vault.fg.with_alpha(150), 1.0);
+        });
         out.icon(
             Rect::new(xp_pill.x + 5.0, xp_pill.y + 5.0, 12.0, 12.0),
             IconKind::Star,

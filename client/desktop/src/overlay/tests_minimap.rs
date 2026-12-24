@@ -7,9 +7,9 @@ use glam::DVec3;
 use mw_map::{render, Viewport};
 use mw_world::{BlockPos, BlockRegistry};
 
-/// 画一帧，返回这一帧上传的小地图像素；没上传时为 `None`。
-fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
-    let info = HudInfo {
+/// 一份什么都没发生的 HUD 信息。
+pub(super) fn info_at(pos: DVec3) -> HudInfo<'static> {
+    HudInfo {
         biome: "",
         pos,
         yaw: 0.,
@@ -50,7 +50,13 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
-    };
+        skin: None,
+    }
+}
+
+/// 画一帧，返回这一帧上传的小地图像素；没上传时为 `None`。
+fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
+    let info = info_at(pos);
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,

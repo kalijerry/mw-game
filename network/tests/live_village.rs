@@ -228,6 +228,32 @@ async fn villagers_move_into_a_hamlet_once() -> Result<()> {
     let view = mirror.view().ok_or_else(|| anyhow!("no view"))?;
     let living = view.actors.iter().filter(|a| a.kind == "base:villager");
     assert_eq!(living.count(), 3);
+
+    // 存盘重开后人还在附近走动，不会再住进来一批。
+    u.auth.save_at_boundary(&dir)?;
+    crash(u).await;
+    let mut grant = AuthorityGrants::new();
+    for pos in &watch {
+        grant.grant(hash_ticket(&A), PlayerId(P), 1, *pos)?;
+    }
+    let u: Up = start_with(&dir, &id, grant, |_| ()).await?.0;
+    let c = &u.client;
+    let (_, here) = c.update_presence(Mode::Tcp, PlayerMove::default()).await?;
+    let walk = PlayerMove {
+        lease: here.lease,
+        sequence: 1,
+        pose: Some(here.pose),
+    };
+    c.update_presence(Mode::Tcp, walk).await?;
+    for _ in 0..80 {
+        u.auth.tick()?;
+    }
+    assert!(village(c).await?.is_founded(site.cell));
+    let mut mirror = WildlifeClient::default();
+    c.fetch_wildlife(Mode::Tcp, &mut mirror, &watch).await?;
+    let view = mirror.view().ok_or_else(|| anyhow!("no view"))?;
+    let living = view.actors.iter().filter(|a| a.kind == "base:villager");
+    assert_eq!(living.count(), 3);
     u.handle.abort();
     Ok(())
 }

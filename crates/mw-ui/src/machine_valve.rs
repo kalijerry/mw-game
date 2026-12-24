@@ -1,4 +1,4 @@
-//! 机器窗口里的进汽阀调节控件（大型汽轮机）：0% 至 150% 七档刻度分段指示。
+//! 机器窗口里的阀门控件：进汽阀按 0% 至 150% 七档调节；上限为 1 的是开关阀（泄压阀），点一下开或关。
 //!
 //! 界面只管显示与点击，不知道阀门从哪来：设备在 [`crate::machine::MachineModel::valve`] 里给出设定，
 //! 点击后界面调用 [`crate::machine::MachineModel::set_valve`]，由设备去落实。百分比以叶轮默认进汽量为 100%。
@@ -23,6 +23,11 @@ pub struct ValveSetting {
 const STEPS: u64 = 6;
 
 impl ValveSetting {
+    /// 开关阀：上限记 1，现值 1 开、0 关，默认值 1 表示正由信号控制。
+    pub fn is_switch(&self) -> bool {
+        self.max == 1
+    }
+
     /// 当前所在的档，0 至 6，取最近的一档。
     fn step(&self) -> u64 {
         if self.max == 0 {
@@ -33,6 +38,9 @@ impl ValveSetting {
 
     /// 点击后的进汽量：往大一档，满档回到 0；`back` 反向。
     pub fn next(&self, back: bool) -> u64 {
+        if self.is_switch() {
+            return u64::from(self.now == 0);
+        }
         let n = STEPS + 1;
         let to = (self.step() + if back { n - 1 } else { 1 }) % n;
         self.max * to / STEPS
@@ -55,7 +63,7 @@ pub(crate) fn click(
         return false;
     };
     let hit = crate::machine_recipe::button_rect(origin).contains(pointer.0, pointer.1);
-    if hit {
+    if hit && !(valve.is_switch() && valve.default == 1) {
         machine.set_valve(valve.next(back));
     }
     hit
@@ -94,6 +102,9 @@ pub(crate) fn draw(
         1.0,
     );
 
+    if valve.is_switch() {
+        return draw_switch(out, rect, valve, pointer, screen);
+    }
     let pct = valve.percent();
     let label = crate::i18n::tr_args("ui.machine.valve", &[("pct", &pct.to_string())]);
     out.styled_text(
@@ -150,6 +161,41 @@ pub(crate) fn draw(
     }
 }
 
+/// 开关阀：按钮上写开或关，悬停说明点了会怎样。
+fn draw_switch(
+    out: &mut DrawList,
+    rect: Rect,
+    valve: ValveSetting,
+    pointer: (f32, f32),
+    screen: (f32, f32),
+) {
+    let tokens = out.look.tokens();
+    let open = valve.now != 0;
+    let (label, color) = if open {
+        ("ui.machine.valve_open", tokens.func_logistics.fg)
+    } else {
+        ("ui.machine.valve_closed", tokens.text_secondary)
+    };
+    out.styled_text(
+        rect.x + rect.w * 0.5,
+        rect.y + (rect.h - FONT_MICRO) * 0.5,
+        crate::i18n::tr(label),
+        FONT_MICRO,
+        FontStyle::MonoNumeric,
+        Some((rect.w - 6.0).max(0.0)),
+        color,
+        Align::Center,
+    );
+    if rect.contains(pointer.0, pointer.1) {
+        let hint = crate::i18n::tr(if valve.default == 1 {
+            "ui.machine.valve_signal"
+        } else {
+            "ui.machine.valve_switch"
+        });
+        tooltip_lines(out, &[&hint], pointer.0, pointer.1, screen);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,6 +221,18 @@ mod tests {
         assert_eq!(valve(0).next(true), 300);
         assert_eq!(valve(200).percent(), 100);
         assert_eq!(valve(300).percent(), 150);
+    }
+
+    #[test]
+    fn a_switch_valve_just_flips() {
+        let shut = ValveSetting {
+            now: 0,
+            default: 0,
+            max: 1,
+        };
+        assert!(shut.is_switch());
+        assert_eq!(shut.next(false), 1);
+        assert_eq!(ValveSetting { now: 1, ..shut }.next(true), 0);
     }
 
     #[test]

@@ -20,8 +20,6 @@ pub(super) enum ControlKind {
 pub(super) enum EffectBadge {
     /// 下次进入世界时生效。
     NextWorld,
-    /// 重启客户端后生效。
-    Restart,
 }
 
 impl EffectBadge {
@@ -29,7 +27,6 @@ impl EffectBadge {
     pub(super) const fn label_key(self) -> &'static str {
         match self {
             Self::NextWorld => "settings.badge.next_world",
-            Self::Restart => "settings.badge.restart",
         }
     }
 }
@@ -71,10 +68,13 @@ pub(super) fn section_header_before(
         {
             Some("settings.group.map_marks")
         }
+        (4, Entry::Cell(Cell::Field(Field::MapInfo(crate::settings::InfoField::Coords)))) => {
+            Some("settings.group.map_info")
+        }
         (4, Entry::Cell(Cell::Field(Field::Minimap(crate::settings::MiniField::Round)))) => {
             Some("settings.group.minimap")
         }
-        (5, Entry::Cell(Cell::Field(Field::DevProbe))) => Some("settings.group.dev_tools"),
+        (5, Entry::Cell(Cell::Field(Field::DevTools))) => Some("settings.group.dev_tools"),
         _ => None,
     }
 }
@@ -116,7 +116,6 @@ pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
         | Field::ThreadAuto
         | Field::SimThreads
         | Field::ChunkThreads => Some(EffectBadge::NextWorld),
-        Field::DevProbe => Some(EffectBadge::Restart),
         _ => None,
     }
 }

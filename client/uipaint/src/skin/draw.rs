@@ -117,6 +117,28 @@ impl GuiSkin {
         self.paint_element_for_look(painter, rect, element, Look::Dark, scale)
     }
 
+    /// 生成指定元素与外观对应的物理像素对齐纯 `Mesh` 图元（可供 `egui::Painter::set` 置底绘制）。
+    pub fn element_shape_for_look(
+        &self,
+        rect: Rect,
+        element: &str,
+        look: Look,
+        scale: f32,
+        pixels_per_point: f32,
+    ) -> Option<egui::Shape> {
+        let (spec, handle, size) = self.resolve_element(element, look)?;
+        let draw_scale = (self.manifest.scale * (scale / 2.0)).max(0.25);
+        let quads = nine_slice_quads_snapped(rect, size, spec.slice, draw_scale, pixels_per_point);
+        if quads.is_empty() {
+            return None;
+        }
+        let mut mesh = Mesh::with_texture(handle.id());
+        for (dst, uv) in quads {
+            mesh.add_rect_with_uv(dst, uv, Color32::WHITE);
+        }
+        Some(egui::Shape::mesh(mesh))
+    }
+
     /// 按指定外观 `look` 将 `element` 的皮肤贴图（含确定性回退链）以物理像素对齐纯 `Mesh` 画进 `rect`。
     ///
     /// 未找到可用贴图时返回 `false`，由调用方回退至内置几何绘制。
@@ -128,20 +150,11 @@ impl GuiSkin {
         look: Look,
         scale: f32,
     ) -> bool {
-        let Some((spec, handle, size)) = self.resolve_element(element, look) else {
+        let ppp = painter.ctx().pixels_per_point();
+        let Some(shape) = self.element_shape_for_look(rect, element, look, scale, ppp) else {
             return false;
         };
-        let ppp = painter.ctx().pixels_per_point();
-        let draw_scale = (self.manifest.scale * (scale / 2.0)).max(0.25);
-        let quads = nine_slice_quads_snapped(rect, size, spec.slice, draw_scale, ppp);
-        if quads.is_empty() {
-            return false;
-        }
-        let mut mesh = Mesh::with_texture(handle.id());
-        for (dst, uv) in quads {
-            mesh.add_rect_with_uv(dst, uv, Color32::WHITE);
-        }
-        painter.add(egui::Shape::mesh(mesh));
+        painter.add(shape);
         true
     }
 

@@ -89,8 +89,10 @@ impl EnchantScreen {
         let (px, py) = self.pointer;
         let r = self.inscribe_rects(work, compact);
 
-        out.fill_rounded(r.resonance, rad, tokens.surface_recessed);
-        out.frame_rounded(r.resonance, rad, tokens.border_subtle, 1.0);
+        out.skin("panel_inset", r.resonance, |out| {
+            out.fill_rounded(r.resonance, rad, tokens.surface_recessed);
+            out.frame_rounded(r.resonance, rad, tokens.border_subtle, 1.0);
+        });
         let res = &self.view.resonance;
         let tier_sem = if res.tier >= 3 {
             tokens.func_vault

@@ -1,7 +1,7 @@
 //! 窗口的整体布局。
 
 use crate::state::State;
-use crate::{lanes, source, states, strip, tables, theme};
+use crate::{lanes, live, profile_view, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -11,6 +11,9 @@ enum Pick {
 }
 
 fn files(ui: &mut Ui, state: &mut State) {
+    if state.live.is_some() && ui.selectable_label(state.watching, "实时").clicked() {
+        state.watching = true;
+    }
     ui.heading("录制");
     if ui.button("从运行中的游戏抓一份").clicked() {
         state.attempt(State::grab);
@@ -54,7 +57,11 @@ fn input(ui: &Ui, state: &mut State) {
         state.step(step);
     }
     if let Some(path) = dropped {
-        state.attempt(|s| s.open(&path));
+        match (&mut state.sampled, path.is_dir()) {
+            // 看采样时拖进来的目录是符号和程序所在处。
+            (Some(sampled), true) => sampled.use_folder(path),
+            _ => state.attempt(|s| s.open(&path)),
+        }
     }
 }
 
@@ -69,6 +76,14 @@ pub fn show(root: &mut Ui, state: &mut State) {
     Panel::left("files")
         .default_size(230.)
         .show_inside(root, |ui| files(ui, state));
+    if state.watching {
+        CentralPanel::default().show_inside(root, |ui| live::show(ui, state));
+        return;
+    }
+    if let Some(sampled) = &mut state.sampled {
+        profile_view::show(root, sampled);
+        return;
+    }
     if let Some(report) = &state.states {
         CentralPanel::default().show_inside(root, |ui| {
             ui.strong(&state.title);

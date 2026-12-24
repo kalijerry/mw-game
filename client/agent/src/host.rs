@@ -1,37 +1,32 @@
-//! 会话接本地宿主：每帧前后与进程内服务收发，动作、指令和窗口内容都经服务端。
+//! 会话接本地或远端宿主：封装本地进程内服务与远端联机链路之间的统一转发。
 
-use crate::session::{OpenOptions, Session};
-use mw_net_glue::{window_cmd, Headless};
-use mw_play::{Action, FrameOutput, LockWindow, MachineWindow, PipeWindow, QuickReply, VoxelGame};
-use mw_player::FrameInput;
+use crate::remote::RemoteLink;
+use crate::remote_args::RemoteArgs;
+use mw_items::{ItemRegistry, PlayerInv};
+use mw_net::PredictionId;
+use mw_net_glue::Headless;
+use mw_play::{FrameOutput, LockWindow, QuickReply, RemoteCmd, VoxelGame};
 use mw_playtest::AgentProfile;
 use mw_stream::StreamConfig;
-use mw_world::BlockPos;
+use mw_world::{BlockPos, Coord};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// 使用方块的工厂命令编码。
 const USE: u8 = 5;
-/// 回执到手后再等几帧收背包。
-const TRAILING: u32 = 6;
-/// 等服务端的回话最多走几帧。
-const PATIENCE: u32 = 2000;
 /// 走时间的一帧至少占的墙钟时间（16 ms）。
-///
-/// 服务端按活动步子之间的墙钟间隔核对玩家移动速度，跑得更快会被判定为超速。
-/// 单机思考暂停只发生在 `agent.act` / `agent.wait` 调用间隙（期间不推进 `dt > 0`），
-/// 一旦进入活动拍推进，仍必须遵守该最小墙钟节拍，不能绕过服务端速度校验。
 pub const FRAME: Duration = Duration::from_millis(16);
 
-/// 接着的服务。
+enum Link {
+    Local(Headless),
+    Remote(RemoteLink),
+}
+
+/// 接着的服务（进程内本地宿主或远端联机服）。
 pub(crate) struct Host {
-    pub(crate) net: Headless,
-    /// 右键过、还没回话的机器。
+    link: Link,
     opening: Option<BlockPos>,
-    /// 走过的时间，毫秒；不算等回话时服务端多走的拍。
-    played_ms: u64,
+    pub(crate) played_ms: u64,
     last: Instant,
-    /// 传给 [`Headless::open`] 的作弊开关快照（`authentic` 为 `false`，`dev` 为 `true`）。
     cheats: bool,
 }
 
@@ -41,11 +36,10 @@ impl Host {
         cfg: StreamConfig,
         profile: AgentProfile,
     ) -> Result<(Self, VoxelGame), String> {
-        // 仅 dev 模式开启本地宿主作弊；authentic 模式必须传 false 由服务端硬拒作弊指令。
         let cheats = crate::profile::cheats_enabled(profile);
         let (net, game) = Headless::open(dir, cfg, cheats)?;
         let host = Self {
-            net,
+            link: Link::Local(net),
             opening: None,
             played_ms: 0,
             last: Instant::now(),
@@ -54,7 +48,21 @@ impl Host {
         Ok((host, game))
     }
 
-    /// 打开或创建存档目录；未指定时在系统临时目录分配并在退出时清理。
+    pub(crate) fn open_remote(
+        args: &RemoteArgs,
+        cfg: StreamConfig,
+    ) -> Result<(Self, VoxelGame), String> {
+        let (remote, game) = RemoteLink::open(args, cfg)?;
+        let host = Self {
+            link: Link::Remote(remote),
+            opening: None,
+            played_ms: 0,
+            last: Instant::now(),
+            cheats: false,
+        };
+        Ok((host, game))
+    }
+
     pub(crate) fn prepare_save_dir(
         dir: Option<&Path>,
         seq: u64,
@@ -78,34 +86,83 @@ impl Host {
         self.cheats
     }
 
-    /// 一帧之后：接住右键开出的窗口，发出操作；走时间的帧让世界走一拍。
+    pub(crate) const fn is_remote(&self) -> bool {
+        matches!(self.link, Link::Remote(_))
+    }
+
+    pub(crate) const fn remote(&self) -> Option<&RemoteLink> {
+        match &self.link {
+            Link::Remote(r) => Some(r),
+            Link::Local(_) => None,
+        }
+    }
+
+    pub(crate) fn remote_mut(&mut self) -> Option<&mut RemoteLink> {
+        match &mut self.link {
+            Link::Remote(r) => Some(r),
+            Link::Local(_) => None,
+        }
+    }
+
+    pub(crate) fn is_disconnected(&self) -> bool {
+        match &self.link {
+            Link::Remote(r) => r.is_disconnected(),
+            Link::Local(l) => l.lost.is_some(),
+        }
+    }
+
+    pub(crate) fn inventories(&self) -> u64 {
+        match &self.link {
+            Link::Local(l) => l.inventories,
+            Link::Remote(r) => r.inventories,
+        }
+    }
+
+    pub(crate) fn receive(
+        &mut self,
+        game: &mut VoxelGame,
+        items: &ItemRegistry,
+        inv: &mut PlayerInv,
+    ) {
+        match &mut self.link {
+            Link::Local(l) => l.receive(game, items, inv),
+            Link::Remote(r) => r.receive(game, items, inv),
+        }
+    }
+
     pub(crate) fn after(
         &mut self,
         game: &mut VoxelGame,
         out: &FrameOutput,
         dt: f32,
     ) -> Result<(), String> {
-        if let Some(at) = out.chest.or(out.furnace) {
-            self.net.query_chest([at.x, at.y, at.z]);
-        }
-        if let Some(at) = out.opened {
-            self.opening = Some(at);
-            self.net.query_machine([at.x, at.y, at.z]);
-        }
-        self.answer(game)?;
-        self.net.send(game, dt);
+        let res = match &mut self.link {
+            Link::Remote(r) => r.after(game, out, dt),
+            Link::Local(net) => Self::after_local(&mut self.opening, net, game, out, dt),
+        };
         if dt > 0.0 {
-            self.net.tick()?;
             self.played_ms += (f64::from(dt) * 1000.0).round() as u64;
             std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
             self.last = Instant::now();
         }
-        self.net.lost.clone().map_or(Ok(()), Err)
+        res
     }
 
-    /// 装上到手的容器内容；右键的机器按回话决定要不要改发“使用方块”。
-    fn answer(&mut self, game: &mut VoxelGame) -> Result<(), String> {
-        if let Some((pos, data)) = self.net.chest.take() {
+    fn after_local(
+        opening: &mut Option<BlockPos>,
+        net: &mut Headless,
+        game: &mut VoxelGame,
+        out: &FrameOutput,
+        dt: f32,
+    ) -> Result<(), String> {
+        if let Some(at) = out.chest.or(out.furnace) {
+            net.query_chest([at.x, at.y, at.z]);
+        }
+        if let Some(at) = out.opened {
+            *opening = Some(at);
+            net.query_machine([at.x, at.y, at.z]);
+        }
+        if let Some((pos, data)) = net.chest.take() {
             let at = BlockPos::new(pos[0], pos[1], pos[2]);
             if game.is_furnace_block(at) {
                 game.install_remote_furnace(at, &data)?;
@@ -114,154 +171,125 @@ impl Host {
                 game.install_remote_chest(at, data)?;
             }
         }
-        let Some(at) = self.opening else {
-            return Ok(());
-        };
-        let pos = [at.x, at.y, at.z];
-        let Some((_, data)) = self.net.machine.take_if(|(p, _)| *p == pos) else {
-            return Ok(());
-        };
-        self.opening = None;
-        match game.remote_quick(at, data.as_deref()) {
-            QuickReply::Done { cmds, .. } => {
-                for c in cmds {
-                    self.net.factory(pos, c.kind, &c.item, c.count);
+        if let Some(at) = *opening {
+            let pos = [at.x, at.y, at.z];
+            if let Some((_, data)) = net.machine.take_if(|(p, _)| *p == pos) {
+                *opening = None;
+                match game.remote_quick(at, data.as_deref()) {
+                    QuickReply::Done { cmds, .. } => {
+                        for c in cmds {
+                            net.factory(pos, c.kind, &c.item, c.count);
+                        }
+                    }
+                    QuickReply::Open if data.is_none() => {
+                        net.factory(pos, USE, "use", 1);
+                    }
+                    QuickReply::Open => {}
                 }
             }
-            QuickReply::Open if data.is_none() => {
-                self.net.factory(pos, USE, "use", 1);
-            }
-            QuickReply::Open => {}
         }
-        Ok(())
-    }
-
-    fn settled(&self) -> bool {
-        self.opening.is_none() && self.net.pending.is_empty() && self.net.chest_wait == 0
-    }
-}
-
-impl Session {
-    /// 游戏时间，毫秒。画面这边没有时钟，按走过的帧算。
-    pub fn clock_ms(&self) -> u64 {
-        self.host.played_ms
-    }
-
-    /// 切换世界（关闭旧局、存档后打开新局，并保留当前回放录制器）。
-    pub fn replace_world(&mut self, opts: &OpenOptions) -> Result<(), String> {
-        let _ = self.save();
-        let replay = self.replay.take();
-        let next = Self::open(opts)?;
-        *self = next;
-        if replay.is_some() {
-            self.replay = replay;
+        net.send(game, dt);
+        if dt > 0.0 {
+            net.tick()?;
         }
-        Ok(())
+        net.lost.clone().map_or(Ok(()), Err)
     }
 
-    /// 进场后让服务端把模式、物品和场景布置好。
-    pub(crate) fn enter_host(
-        &mut self,
-        opts: &OpenOptions,
-        trial: Option<&mw_trials::Trial>,
-    ) -> Result<(), String> {
-        self.await_ground();
-        let lines = match trial {
-            Some(t) => t.commands(),
-            None if opts.creative => vec!["/gamemode creative".to_owned()],
-            None => Vec::new(),
-        };
-        for line in lines {
-            if let Err(e) = self.server_line(&line) {
-                self.note(format!("进场指令没成：{line}：{e}"));
-            }
-        }
-        self.sync();
-        Ok(())
-    }
-
-    /// 不动地收发、服务端照常走拍，直到 `done`。等太久返回 `false`。
-    pub(crate) fn await_host(&mut self, mut done: impl FnMut(&Session) -> bool) -> bool {
-        for _ in 0..PATIENCE {
-            if done(self) {
-                return true;
-            }
-            let out = self.raw_frame(&FrameInput::default(), 0.0);
-            self.record_output(&out);
-            self.last_out = Some(out);
-            if let Err(e) = self.host.net.tick() {
-                self.note(e);
-                return false;
-            }
-            std::thread::sleep(Duration::from_millis(2));
-        }
-        false
-    }
-
-    /// 等在途的操作和开窗都有结论。
-    pub(crate) fn sync(&mut self) {
-        // 背包在回执之后单独下发：结清后再走几帧。
-        let mut extra = 0;
-        if !self.await_host(|s| {
-            extra += u32::from(s.host.settled());
-            extra > TRAILING
-        }) {
-            self.note("服务端的回话一直没到".to_owned());
+    pub(crate) fn tick(&self) -> Result<(), String> {
+        match &self.link {
+            Link::Local(l) => l.tick(),
+            Link::Remote(_) => Ok(()),
         }
     }
 
-    pub(crate) fn note(&mut self, text: String) {
-        let t_ms = self.clock_ms();
-        self.events.push(t_ms, "notice", text);
-    }
-
-    /// 发一行指令并等回执：成败和服务端原话。
-    pub(crate) fn server_line(&mut self, line: &str) -> Result<String, String> {
-        self.host.net.replies.clear();
-        self.host.net.server_command(line.to_owned());
-        self.await_host(|s| !s.host.net.replies.is_empty());
-        let reply = self.host.net.replies.pop();
-        match reply {
-            Some((true, said)) => Ok(said),
-            Some((false, said)) => Err(said),
-            None => Err(format!("指令没有回执：{line}")),
+    pub(crate) fn save(&self, dir: &Path) -> Result<(), String> {
+        match &self.link {
+            Link::Local(l) => l.save(dir),
+            Link::Remote(_) => Err("远端联机模式由服务端负责存档".to_owned()),
         }
     }
 
-    /// 窗口动作：发命令、等回执和新背包。
-    pub(crate) fn server_action(&mut self, action: Action) -> Result<(), String> {
-        let cmd = window_cmd(action.clone(), self.game.throw_aim())
-            .ok_or_else(|| format!("本地宿主里发不出这个操作：{action:?}"))?;
-        self.sync();
-        let seen = self.host.net.inventories;
-        let key = self.host.net.command(cmd).ok_or("会话已经断开")?;
-        self.await_host(|s| s.host.net.outcomes.contains_key(&key));
-        let outcome = self.host.net.outcomes.remove(&key);
-        // 背包随后单独下发；什么都没变的操作不会发，等几帧就算了。
-        let mut frames = 0;
-        self.await_host(|s| {
-            frames += 1;
-            frames > 12 || s.host.net.inventories != seen
-        });
-        outcome.unwrap_or_else(|| Err("操作没有回执".into()))
+    pub(crate) fn settled(&self) -> bool {
+        match &self.link {
+            Link::Local(l) => self.opening.is_none() && l.pending.is_empty() && l.chest_wait == 0,
+            Link::Remote(r) => r.settled(),
+        }
     }
 
-    /// 打开着的箱子或熔炉重新向服务端要一次内容。
-    pub(crate) fn refresh_box(&mut self, at: BlockPos) {
-        self.host.net.query_chest([at.x, at.y, at.z]);
-        self.sync();
+    pub(crate) fn server_command(&self, line: String) {
+        match &self.link {
+            Link::Local(l) => l.server_command(line),
+            Link::Remote(r) => r.server_command(line),
+        }
     }
 
-    /// 向服务端要一台机器的窗口内容。
-    pub(crate) fn server_machine(&mut self, at: BlockPos) -> Option<MachineWindow> {
-        self.sync();
-        let pos = [at.x, at.y, at.z];
-        self.host.net.query_machine(pos);
-        self.await_host(|s| s.host.net.machine.as_ref().is_some_and(|(p, _)| *p == pos));
-        let (_, data) = self.host.net.machine.take()?;
-        let data = data?;
-        let (_, data) = LockWindow::window(&data).ok()?;
-        let inner = PipeWindow::split_covers(data).map_or(data, |(_, d)| d);
-        MachineWindow::decode(inner).ok()
+    pub(crate) fn clear_replies(&mut self) {
+        match &mut self.link {
+            Link::Local(l) => l.replies.clear(),
+            Link::Remote(r) => r.replies.clear(),
+        }
+    }
+
+    pub(crate) fn pop_reply(&mut self) -> Option<(bool, String)> {
+        match &mut self.link {
+            Link::Local(l) => l.replies.pop(),
+            Link::Remote(r) => r.replies.pop(),
+        }
+    }
+
+    pub(crate) fn has_reply(&self) -> bool {
+        match &self.link {
+            Link::Local(l) => !l.replies.is_empty(),
+            Link::Remote(r) => !r.replies.is_empty(),
+        }
+    }
+
+    pub(crate) fn command(&mut self, cmd: RemoteCmd) -> Option<PredictionId> {
+        match &mut self.link {
+            Link::Local(l) => l.command(cmd),
+            Link::Remote(r) => r.command(cmd),
+        }
+    }
+
+    pub(crate) fn has_outcome(&self, key: &PredictionId) -> bool {
+        match &self.link {
+            Link::Local(l) => l.outcomes.contains_key(key),
+            Link::Remote(r) => r.outcomes.contains_key(key),
+        }
+    }
+
+    pub(crate) fn remove_outcome(&mut self, key: &PredictionId) -> Option<Result<(), String>> {
+        match &mut self.link {
+            Link::Local(l) => l.outcomes.remove(key),
+            Link::Remote(r) => r.outcomes.remove(key),
+        }
+    }
+
+    pub(crate) fn query_chest(&mut self, pos: [Coord; 3]) {
+        match &mut self.link {
+            Link::Local(l) => l.query_chest(pos),
+            Link::Remote(r) => r.query_chest(pos),
+        }
+    }
+
+    pub(crate) fn query_machine(&mut self, pos: [Coord; 3]) {
+        match &mut self.link {
+            Link::Local(l) => l.query_machine(pos),
+            Link::Remote(r) => r.query_machine(pos),
+        }
+    }
+
+    pub(crate) fn has_machine(&self, pos: [Coord; 3]) -> bool {
+        match &self.link {
+            Link::Local(l) => l.machine.as_ref().is_some_and(|(p, _)| *p == pos),
+            Link::Remote(r) => r.machine.as_ref().is_some_and(|(p, _)| *p == pos),
+        }
+    }
+
+    pub(crate) fn take_machine(&mut self) -> Option<([Coord; 3], Option<Vec<u8>>)> {
+        match &mut self.link {
+            Link::Local(l) => l.machine.take(),
+            Link::Remote(r) => r.machine.take(),
+        }
     }
 }
