@@ -49,7 +49,10 @@ impl Worker {
         let interest: BTreeSet<_> = self.views.keys().chain(redone).copied().collect();
         mirror.retain(&interest);
         self.polls.forgotten.clear();
-        let list = self.wildlife_batches(interest.into_iter().collect());
+        let center = self.player_chunk();
+        let list = self
+            .wild_rota
+            .pick(interest, center, |p| mirror.occupied(p));
         let (client, mode) = (self.client.clone(), self.cfg.mode);
         async move {
             // 即使初次入场时还没有地形，也先取环境基线。
@@ -123,23 +126,6 @@ impl Worker {
                 }
             }
         }
-    }
-
-    /// 这一轮问哪些区块：身边的每轮都问，远处的每轮轮一批。视距 12 装满时有几千块，
-    /// 每轮全问一遍在高延迟下要十几秒，别的同步都得等着。
-    fn wildlife_batches(&mut self, all: Vec<ChunkPos>) -> Vec<ChunkPos> {
-        let Some(center) = self.player_chunk() else {
-            return all;
-        };
-        let (mut near, far): (Vec<_>, Vec<_>) = all.into_iter().partition(|p| {
-            p.x.abs_diff(center.x) <= 2
-                && p.y.abs_diff(center.y) <= 1
-                && p.z.abs_diff(center.z) <= 2
-        });
-        let count = far.len().min(64);
-        near.extend(far.iter().cycle().skip(self.far_start).take(count));
-        self.far_start = (self.far_start + count) % far.len().max(1);
-        near
     }
 
     /// 立刻请求一轮生物与环境同步；若已有旧查询在途，等其落地后再补发一轮。

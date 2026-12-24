@@ -5,6 +5,7 @@ pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
 mod build;
+pub(crate) mod by_id;
 mod casting;
 mod chest;
 pub(crate) mod crew;

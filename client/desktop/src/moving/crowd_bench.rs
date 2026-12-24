@@ -18,8 +18,8 @@ fn ms(t: Instant) -> f64 {
     t.elapsed().as_secs_f64() * 1e3
 }
 
-/// 收一次包，每只比上次走了 0.35 格。
-fn send(game: &mut VoxelGame, n: usize, serial: u32, kinds: &[String]) {
+/// 收一次包，每只比上次走了 0.35 格。给出安装这一份花的毫秒，不含造数据。
+fn send(game: &mut VoxelGame, n: usize, serial: u32, kinds: &[String]) -> f64 {
     let side = (n as f64).sqrt().ceil() as Coord;
     let actors = (0..n as Coord).map(|i| RemoteActor {
         id: i as u64,
@@ -35,7 +35,10 @@ fn send(game: &mut VoxelGame, n: usize, serial: u32, kinds: &[String]) {
         down: false,
     });
     let env = Environment::new(24_000).unwrap();
-    game.apply_remote_wildlife(serial.into(), 1, env, actors.collect::<Vec<_>>());
+    let actors: Vec<_> = actors.collect();
+    let t = Instant::now();
+    game.apply_remote_wildlife(serial.into(), 1, env, actors);
+    ms(t)
 }
 
 fn case(n: usize, middle: bool) {
@@ -64,9 +67,7 @@ fn case(n: usize, middle: bool) {
     let mut sum = [0.; 4];
     send(&mut game, n, 1, &kinds);
     for i in 0..=ROUNDS {
-        let t = Instant::now();
-        send(&mut game, n, i + 2, &kinds);
-        let receive = ms(t);
+        let receive = send(&mut game, n, i + 2, &kinds);
         let t = Instant::now();
         let actors = game.actor_instances(0.5);
         let instances = ms(t);

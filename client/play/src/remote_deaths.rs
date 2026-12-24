@@ -3,6 +3,7 @@
 //! 离开视野或卸载的生物不会因进入 `recently_gone` 而被绘制；
 //! 仅当收到服务端 `MWE1/D` 确认击杀序号后，才转入 `Motions::dying` 播放 1.0 s 死亡动画。
 
+use crate::remote::by_id::ById;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_world::{ChunkPos, Coord};
 use std::collections::BTreeMap;
@@ -48,8 +49,9 @@ impl RemoteDeaths {
         actors: &crate::actors::ActorsState,
     ) {
         let now = Instant::now();
+        let mut still = ById::new(records.keys(), |id: &&u64| **id);
         for (id, rec) in previous {
-            if !records.contains_key(&id) {
+            if still.seek(id).is_none() {
                 if let (Some(kind), Some(spec)) =
                     (actors.kind_name(rec.kind), actors.spec(rec.kind))
                 {

@@ -154,11 +154,11 @@ impl Mirror {
         if self.stale_snapshot(chunk, key) {
             return false;
         }
-        self.entities.retain(|_, t| t.chunk != chunk);
+        self.clear_chunk(chunk);
         for (id, t) in st.entities {
             if self.spawn_allowed(id, t.seq) {
                 self.forget_gone(id);
-                self.entities.insert(id, t);
+                self.put(id, t);
             }
         }
         self.sync.synced.insert(chunk, key.position());
@@ -197,7 +197,7 @@ impl Mirror {
 
     /// 主动离开视野并清理本地状态。调用方负责丢弃离开前尚在途的回复。
     pub(crate) fn leave(&mut self, chunk: ChunkPos) {
-        self.entities.retain(|_, t| t.chunk != chunk);
+        self.clear_chunk(chunk);
         self.sync.revoked.remove(&chunk);
         self.reset_sync(chunk);
     }
@@ -208,7 +208,7 @@ impl Mirror {
         let r = self.sync.revoked.entry(chunk).or_insert(0);
         *r = (*r).max(sub_epoch);
         if sub_epoch == 0 || self.synced(chunk).is_none_or(|s| s.sub_epoch <= sub_epoch) {
-            self.entities.retain(|_, t| t.chunk != chunk);
+            self.clear_chunk(chunk);
             self.sync.synced.remove(&chunk);
         }
         if self
