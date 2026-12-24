@@ -8,10 +8,9 @@ use super::pending::Pending;
 use super::reader::RegionReader;
 use super::writer::SaveWriter;
 use crate::error::SaveError;
-use crate::generation::{DirIo, GenStore, SaveIo};
+use crate::generation::{GenStore, SaveIo};
 use mw_world::{BlockId, Chunk, ChunkPos};
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
@@ -47,13 +46,6 @@ pub struct Saver<Io: SaveIo + Send + 'static> {
     pub(super) limits: SaveLimits,
     /// 最近一次成功提交的代号。
     pub last_generation: Option<u64>,
-}
-
-impl Saver<DirIo> {
-    /// 在存档目录上起写盘线程。调用方须持有存档锁。
-    pub fn open_dir(dir: &Path) -> Result<Self, SaveError> {
-        Ok(Self::new(GenStore::open(DirIo::new(dir)?)?))
-    }
 }
 
 impl<Io: SaveIo + Send + 'static> Saver<Io> {

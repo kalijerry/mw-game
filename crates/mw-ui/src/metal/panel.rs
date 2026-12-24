@@ -49,9 +49,11 @@ pub fn metal_panel(out: &mut DrawList, rect: Rect, title: &str) {
     }
     let tokens = out.look.tokens();
     let rad = panel_radius(out.look);
-    out.fill_rounded(rect, rad, tokens.surface_console);
-    out.highlight_edge(rect, rad, tokens.border_highlight);
-    out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    out.skin("panel_console", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_console);
+        out.highlight_edge(rect, rad, tokens.border_highlight);
+        out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    });
 
     // 顶部细功能线：左侧为暖铜强调段，右侧延展为库网幽紫细线。
     let line_x = rect.x + 96.0;
@@ -112,8 +114,10 @@ pub fn well(out: &mut DrawList, rect: Rect, hover: bool) {
     } else {
         tokens.border_subtle
     };
-    out.fill_rounded(rect, rad, bg);
-    out.frame_rounded(rect, rad, border, 1.0);
+    out.skin(if hover { "slot_hover" } else { "slot" }, rect, |out| {
+        out.fill_rounded(rect, rad, bg);
+        out.frame_rounded(rect, rad, border, 1.0);
+    });
 }
 
 /// 结构化冷钢读数铭牌（取代旧版黄铜铭牌）。

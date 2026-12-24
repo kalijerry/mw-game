@@ -1,8 +1,7 @@
 //! 挖掘、破坏与放置方块音效：消费统一表现事件 `FxEvent`，覆盖主世界与附着空间。
 
-use mw_audio::{surface_of, Cue, Sound, Surface};
-use mw_play::{FxEvent, VoxelGame};
-use mw_world::{BlockId, BlockRegistry};
+use mw_audio::{surface_of, Cue, Sound};
+use mw_play::FxEvent;
 
 /// 挖掘中每隔多久响一下，秒。
 const DIG_EVERY: f32 = 0.28;
@@ -11,14 +10,6 @@ const DIG_EVERY: f32 = 0.28;
 #[derive(Default)]
 pub(super) struct MiningSound {
     timer: f32,
-}
-
-/// 按方块编号解析材质音效类别。
-#[allow(dead_code)]
-pub(super) fn surface_of_block(game: &VoxelGame, block: BlockId) -> Surface {
-    game.registry()
-        .def(block)
-        .map_or(Surface::Stone, |d| surface_of(&d.name))
 }
 
 impl MiningSound {

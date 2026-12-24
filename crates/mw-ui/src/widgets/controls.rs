@@ -57,7 +57,7 @@ pub fn tab(out: &mut DrawList, rect: Rect, label: &str, active: bool, hover: boo
         fg,
         Align::Center,
     );
-    crate::draw::hint_tab(out, rect, label, active, hover, false);
+    crate::draw::hint_tab(out, rect, label, active, true, hover, false);
 }
 
 /// 标准页签（支持水平与侧栏两种布局、焦点环与三档外观，零发声）。
@@ -96,25 +96,27 @@ pub fn tab_styled(
     } else {
         tokens.border_default
     };
-    out.fill_rounded(rect, radius, bg);
-    out.frame_rounded(rect, radius, border, 1.0);
-    if active {
-        match layout {
-            TabLayout::Horizontal if rect.h >= 2.0 => {
-                out.fill(
-                    Rect::new(rect.x, rect.bottom() - 2.0, rect.w, 2.0),
-                    tokens.accent_primary.fg,
-                );
+    out.skin(if active { "tab_active" } else { "tab" }, rect, |out| {
+        out.fill_rounded(rect, radius, bg);
+        out.frame_rounded(rect, radius, border, 1.0);
+        if active {
+            match layout {
+                TabLayout::Horizontal if rect.h >= 2.0 => {
+                    out.fill(
+                        Rect::new(rect.x, rect.bottom() - 2.0, rect.w, 2.0),
+                        tokens.accent_primary.fg,
+                    );
+                }
+                TabLayout::Sidebar if rect.w >= 3.0 => {
+                    out.fill(
+                        Rect::new(rect.x, rect.y, 3.0, rect.h),
+                        tokens.accent_primary.fg,
+                    );
+                }
+                _ => {}
             }
-            TabLayout::Sidebar if rect.w >= 3.0 => {
-                out.fill(
-                    Rect::new(rect.x, rect.y, 3.0, rect.h),
-                    tokens.accent_primary.fg,
-                );
-            }
-            _ => {}
         }
-    }
+    });
     let fg = if active || hover {
         tokens.text_primary
     } else {
@@ -146,5 +148,5 @@ pub fn tab_styled(
     if focused {
         draw_double_focus_ring(out, rect, radius, tokens);
     }
-    crate::draw::hint_tab(out, rect, label, active, hover, focused);
+    crate::draw::hint_tab(out, rect, label, active, true, hover, focused);
 }

@@ -68,6 +68,9 @@ pub(super) fn section_header_before(
         {
             Some("settings.group.map_marks")
         }
+        (4, Entry::Cell(Cell::Field(Field::Minimap(crate::settings::MiniField::Round)))) => {
+            Some("settings.group.minimap")
+        }
         (5, Entry::Cell(Cell::Field(Field::DevTools))) => Some("settings.group.dev_tools"),
         _ => None,
     }

@@ -4,9 +4,8 @@
 //! 某一步不能走时停在它前面，校正号加一：带旧校正号的路都是从错的地方走出来的，一律不看，
 //! 直到客户端退回来重新走，免得同一个错误把人连拉几次。
 use super::motion::{clear_with_height, Budget, CROUCH_HEIGHT, STAND_HEIGHT};
-use super::stats::RejectReason;
-use super::stuck;
 use super::{aboard, chunk, lift, physics, Entry, PlayerPath, PlayerPose, Presence};
+use super::{stats::RejectReason, stuck};
 use crate::authority::state::AuthorityState;
 use crate::dimension::DimScope;
 use anyhow::{ensure, Context, Result};
@@ -121,6 +120,7 @@ impl AuthorityState {
                 turn: p.walk.turn(),
                 pose,
                 held: self.held_news(id, &players),
+                armor: self.armor_news(id, &players),
                 players,
             },
             out_meta,
@@ -258,7 +258,7 @@ impl AuthorityState {
         // 饿着肚子跑不快，坐在船、矿车和坐骑上不靠腿。
         let on_foot = !self.wildlife.rides(id.0);
         let horiz_cap = if !creative && on_foot && self.diets.sprint_blocked(id.0) {
-            5.8
+            self.hungry_cap(id)
         } else {
             22.
         } * allowance.limit_scale();

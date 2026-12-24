@@ -1,14 +1,15 @@
-/* 年表与库存查询。 */
+/* 年表、库存与地图控制台样式（复用 style.css「暮锻曜仪」令牌）。 */
 form, label { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-input, button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
-input { background: var(--bg); color: var(--fg); min-width: 0; max-width: 100%; }
-button { background: var(--ok); color: var(--bg); cursor: pointer; font-weight: 600; }
+input, button, select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+input, select { background: var(--bg-recessed); color: var(--fg); min-width: 0; max-width: 100%; font-variant-numeric: tabular-nums; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); cursor: pointer; font-weight: 600; }
+button:hover:not(:disabled) { filter: brightness(1.06); }
 section, table { margin-top: 16px; }
-output { color: var(--ok); }
-#status { color: var(--dim); }
-.map-bar label{display:inline-block;margin-right:12px}
-select { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; font: inherit; color: var(--fg); background: var(--bg); }
-button:disabled { opacity:.5; cursor:default; }
-.card label { display:block; margin:6px 0; }
-.card + .card, form.card + section { margin-top:12px; }
-#vault + form { margin-top:12px; }
+output { color: var(--ok); font-variant-numeric: tabular-nums; }
+#status { color: var(--dim); font-variant-numeric: tabular-nums; }
+.map-bar label { display: inline-block; margin-right: 12px; }
+button:disabled { opacity: 0.5; cursor: default; }
+.card label { display: block; margin: 6px 0; }
+.card + .card, form.card + section { margin-top: 12px; }
+#vault + form { margin-top: 12px; }

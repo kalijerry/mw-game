@@ -1,0 +1,168 @@
+//! 弱网（默认 250ms 往返、1% 丢包）下量近战命中率。
+//! 手动运行：
+//! `cargo test --manifest-path client/Cargo.toml --locked -p mw-net --test weak_melee -- --ignored --nocapture`
+use mw_net::{
+    Mode, NetSession, PlayerPose, RemoteChunkSource, RemoteConfig, SessionCmd, SessionEvent, Trust,
+};
+use mw_network::{
+    authority::{AuthorityConfig, AuthorityGrants, AuthorityService},
+    identity::Identity,
+    netsim, Server,
+};
+use mw_play::VoxelGame;
+use mw_scene::voxel::models::Models;
+use mw_world::{BlockPos, Coord};
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant},
+};
+
+const TICKET: [u8; 32] = [7; 32];
+/// 客户端的挥击间隔（按 60 帧每秒数整帧）。
+const SWING: Duration = Duration::from_millis(416);
+
+fn env<T: std::str::FromStr>(name: &str, default: T) -> T {
+    std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
+}
+
+#[test]
+#[ignore = "手动弱网测量"]
+fn melee_hit_rate_on_a_weak_line() {
+    let line = netsim::Line {
+        rtt_ms: env("WEAK_RTT", 250),
+        loss: env("WEAK_LOSS", 0.01),
+        server_up_mbps: 30.0,
+        client_up_mbps: 30.0,
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("world");
+    let spawn = mw_network::authority::create_world(&dir, 2026).unwrap();
+    let [x, y, z] = spawn.map(|v| v as Coord);
+    let near = [-1, 0, 1].map(|dy| BlockPos::new(x, y + dy, z).chunk());
+    let grants = AuthorityGrants::for_owner(&TICKET, "me", near.into()).unwrap();
+    grants.set_host(mw_network::authority::OWNER, true);
+    let auth = AuthorityService::open(AuthorityConfig::from_saved(&dir, grants)).unwrap();
+    let probe = RemoteChunkSource::pair().0;
+    let packs = mw_play::pack_config_from_requirements(auth.requirements()).unwrap();
+    let game = VoxelGame::open_remote(
+        &Models::default(),
+        probe,
+        glam::Vec3::ZERO,
+        Default::default(),
+        packs,
+    )
+    .unwrap();
+    let id = Identity::load_or_create(&tmp.path().join("id")).unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let proxy = rt.block_on(async {
+        let server = Server::bind("127.0.0.1:0".parse().unwrap(), Mode::Auto, &id)
+            .await
+            .unwrap()
+            .with_authority(auth.clone());
+        let addr = server.local_addr();
+        tokio::spawn(server.run());
+        auth.spawn_ticker(Duration::from_millis(50));
+        netsim::udp(addr, line).await.unwrap()
+    });
+    let cfg = RemoteConfig {
+        expected_packs: auth.requirements().clone(),
+        appearance_pack: None,
+        addr: proxy.addr,
+        trust: Trust::Pinned(id.fingerprint()),
+        ticket: TICKET,
+        mode: Mode::Quic,
+    };
+    let (source, requests) = RemoteChunkSource::pair();
+    let session = NetSession::connect_with_source(cfg, game.registry_arc(), source, requests);
+    session.set_loaded_chunks(near.to_vec());
+
+    let mut feet = None;
+    let mut actors: BTreeMap<u64, (String, [Coord; 3])> = BTreeMap::new();
+    let (mut sent, mut hit, mut missed, mut dropped) = (0u32, 0u32, 0u32, 0u32);
+    let mut swings = std::collections::BTreeSet::new();
+    let start = Instant::now();
+    let mut last_heal = start;
+    let (mut last_swing, mut last_summon) = (start, None::<Instant>);
+    while start.elapsed() < Duration::from_secs(env("WEAK_SECS", 90)) {
+        for ev in session.poll_events() {
+            match ev {
+                SessionEvent::Spawn { feet: at } => feet = Some(at),
+                SessionEvent::Wildlife(v) => {
+                    actors = v
+                        .actors
+                        .into_iter()
+                        .map(|a| (a.id, (a.kind, a.pos_mm)))
+                        .collect();
+                }
+                SessionEvent::CommandAck { prediction, .. } if swings.contains(&prediction) => {
+                    hit += 1
+                }
+                SessionEvent::CommandErr {
+                    prediction,
+                    failure,
+                    error,
+                    ..
+                } if swings.contains(&prediction) => match failure {
+                    mw_net::CommandFailure::NotSent => dropped += 1,
+                    _ => {
+                        eprintln!("ERR {failure:?} {error}");
+                        missed += 1;
+                    }
+                },
+                SessionEvent::Died { .. } => {
+                    session.send(SessionCmd::Respawn);
+                }
+                _ => {}
+            }
+        }
+        std::thread::sleep(Duration::from_millis(8));
+        if last_heal.elapsed() > Duration::from_secs(2) {
+            last_heal = Instant::now();
+            session.send_server_command("/heal".to_owned());
+        }
+        let Some(at) = feet else {
+            continue;
+        };
+        session.set_pose(Some(PlayerPose {
+            feet: at,
+            ..Default::default()
+        }));
+        let target: Option<(u64, f64)> = actors
+            .iter()
+            .filter(|(_, (kind, _))| kind.starts_with("base:mob_"))
+            .map(|(&id, (_, p))| {
+                let d = (0..3).map(|k| (p[k] as f64 / 1000. - at[k]).powi(2));
+                (id, d.sum::<f64>().sqrt())
+            })
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        match target {
+            Some((id, dist)) if dist <= 4.5 && last_swing.elapsed() >= SWING => {
+                last_swing = Instant::now();
+                if let Some(key) = session.send(SessionCmd::Attack { actor_id: id }) {
+                    swings.insert(key);
+                    sent += 1;
+                }
+            }
+            _ if target.is_none_or(|(_, d)| d > 4.5)
+                && last_summon.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) =>
+            {
+                last_summon = Some(Instant::now());
+                session.send_server_command(format!(
+                    "/summon base:mob_wanderer {} {} {} persistent",
+                    at[0],
+                    at[1],
+                    at[2] - 2.0
+                ));
+            }
+            _ => {}
+        }
+    }
+    println!(
+        "往返 {} ms、丢包 {}：挥击 {sent} 次，命中 {hit}，被拒 {missed}，排队丢弃 {dropped}",
+        line.rtt_ms, line.loss
+    );
+    session.disconnect();
+}

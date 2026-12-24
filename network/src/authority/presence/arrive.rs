@@ -1,4 +1,5 @@
 //! 把已入场的玩家送到指定位置：`/tp`、路标、回家和巨构停靠点共用。
+//! 按玩家号核对，房主替别人传送时不需要对方的票据。
 
 use crate::authority::state::AuthorityState;
 use anyhow::{Context, Result};
@@ -31,7 +32,6 @@ pub(in crate::authority) fn body_chunks(feet: [f64; 3]) -> BTreeSet<ChunkPos> {
 pub(in crate::authority) fn arrive(
     st: &mut AuthorityState,
     player: PlayerId,
-    ticket: &[u8; 32],
     feet: [f64; 3],
 ) -> Result<()> {
     let from = st.player_feet(player).context("player has not joined")?;
@@ -42,12 +42,12 @@ pub(in crate::authority) fn arrive(
     let lifted = (1..=LIFT_MAX).map(|up| [x, y.floor() + f64::from(up), z]);
     for feet in std::iter::once(feet).chain(lifted) {
         for chunk in body_chunks(feet) {
-            if st.grants.authorize(ticket, chunk).is_some() {
+            if st.grants.allowed(player, chunk) {
                 // 载不出来的话下面的传送会拒绝。
                 let _ = st.ensure_resident(chunk);
             }
         }
-        if st.land_player(player, ticket, feet) {
+        if st.land_player(player, feet) {
             return Ok(());
         }
     }
@@ -116,14 +116,14 @@ mod tests {
 
         // 去没授权的区块：拒绝，人不动。
         let before = st.player_feet(me).context("joined")?;
-        assert!(arrive(&mut st, me, &ticket, [99.5, 1.0, 9.5]).is_err());
+        assert!(arrive(&mut st, me, [99.5, 1.0, 9.5]).is_err());
         assert_eq!(st.player_feet(me), Some(before));
 
         // 落在石头里：抬到石头上面。
-        arrive(&mut st, me, &ticket, [9.5, 0.0, 9.5])?;
+        arrive(&mut st, me, [9.5, 0.0, 9.5])?;
         assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
 
-        arrive(&mut st, me, &ticket, [9.5, 1.0, 9.5])?;
+        arrive(&mut st, me, [9.5, 1.0, 9.5])?;
         assert_eq!(st.player_feet(me), Some([9.5, 1.0, 9.5]));
         Ok(())
     }

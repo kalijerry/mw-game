@@ -11,6 +11,7 @@ impl Play {
         // 看调试器时游戏在后面，照常出帧，看到的数据才是真的。只在失焦时查进程。
         self.pacer
             .stay_awake(!self.window.has_focus() && crate::debugger::running());
+        crate::probe::session(self.net.as_ref(), self.host.is_some());
         let start = std::time::Instant::now();
         self.pacer.wait(cap);
         crate::trace::waited(start.elapsed());
@@ -71,8 +72,6 @@ impl Play {
         self.apply_quality();
         let tier = self.active_tier();
         crate::probe::set(self.vui.ui.ui.settings.dev_tools, &self.gpu);
-        // 单机的世界也走本机服务端，只有没有自己的宿主才算联机。
-        crate::probe::mode(self.net.is_some() && self.host.is_none());
         let s = &self.vui.ui.ui.settings;
         let (radius, _) = effective_view(tier, s.render_distance, s.detail_distance);
         // 单机的本地宿主跟着设置走。

@@ -18,7 +18,7 @@ pub(super) const TRIALS: &[Trial] = &[
             ("vault_disk_1", 1),
         ],
         look: (0., -0.3),
-        scene: Scene::Flat(storage::storage),
+        scene: Scene::Hosted(Hosted::standing(storage::storage, 0, 0)),
     },
     Trial {
         id: "console",

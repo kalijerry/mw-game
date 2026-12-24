@@ -28,3 +28,6 @@ mod moving_kit;
 mod moving_pipes;
 mod moving_pumps;
 mod moving_sorter;
+mod plate_join;
+mod readout;
+mod tank_spill;

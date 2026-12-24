@@ -37,6 +37,8 @@ pub struct Swing {
     pub sprinting: bool,
     /// 伤害加成百分比（菜肴增益），向上取整。
     pub bonus_percent: u32,
+    /// 目标的受击无敌还剩这么久以内也算过了：联机请求会早到。
+    pub early_ms: u64,
 }
 
 impl Swing {
@@ -45,7 +47,13 @@ impl Swing {
         Self {
             sprinting,
             bonus_percent,
+            early_ms: 0,
         }
+    }
+
+    /// 允许比受击无敌结束早 `early_ms`。
+    pub fn early(self, early_ms: u64) -> Self {
+        Self { early_ms, ..self }
     }
 }
 
@@ -57,6 +65,12 @@ impl KnockbackState {
 }
 
 impl CombatHost {
+    /// 离这名玩家上一次记下的挥击过了多少毫秒；还没打过是 `None`。
+    pub fn since_player_attack(&self, now_ms: u64, player: u64) -> Option<u64> {
+        let last = self.kb.player_attack_at.get(&player)?;
+        Some(now_ms.saturating_sub(*last))
+    }
+
     /// 玩家 `player` 在 `now_ms` 是否已过近战攻击冷却（[`PLAYER_ATTACK_COOLDOWN_MS`]）。
     pub fn player_can_attack(&self, now_ms: u64, player: u64) -> bool {
         self.kb
@@ -107,6 +121,7 @@ impl CombatHost {
         let swing = Swing {
             sprinting,
             bonus_percent: 0,
+            early_ms: 0,
         };
         self.melee_strike_boosted(now_ms, id, pose, held, attacker_pos_mm, swing)
     }
@@ -125,8 +140,9 @@ impl CombatHost {
         let Swing {
             sprinting,
             bonus_percent,
+            early_ms,
         } = swing;
-        if self.is_invulnerable(now_ms, id) {
+        if self.is_invulnerable(now_ms.saturating_add(early_ms), id) {
             return (Strike::Immune, None);
         }
         let damage = (weapon_damage(held) * (100 + bonus_percent)).div_ceil(100);

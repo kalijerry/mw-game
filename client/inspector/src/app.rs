@@ -1,7 +1,7 @@
 //! 窗口与离屏出图。画面由客户端渲染库负责，这里不直接碰图形接口。
 
 use crate::state::State;
-use crate::{font, live, source, ui};
+use crate::{font, live, source, theme, ui};
 use mw_graphics::{Renderer, UpscaleMethod};
 use mw_scene::scene::Frame;
 use std::path::Path;
@@ -33,7 +33,7 @@ fn empty() -> Frame<'static> {
 
 fn context() -> egui::Context {
     let ctx = egui::Context::default();
-    ctx.set_theme(egui::Theme::Dark);
+    theme::apply(&ctx);
     font::install(&ctx);
     ctx
 }

@@ -160,7 +160,19 @@ pub fn slot(
         durability_bar(out, reg, rect, s);
         count_label(out, rect, s.count);
     }
-    crate::draw::hint_slot(out, rect, stack.map(|s| (s.item.0, s.count)), hover, mark);
+    let item_label = if out.wants_semantics() {
+        stack.map(|s| crate::i18n::item_def_name(reg.get(s.item)))
+    } else {
+        None
+    };
+    crate::draw::hint_slot(
+        out,
+        rect,
+        stack.map(|s| (s.item.0, s.count)),
+        item_label.as_deref(),
+        hover,
+        mark,
+    );
 }
 
 /// 横向量表：0 至 1 的填充比例，颜色由调用方给出。
@@ -170,14 +182,6 @@ pub fn bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
     });
     let f = fraction.clamp(0.0, 1.0);
     out.fill(Rect::new(rect.x, rect.y, rect.w * f, rect.h), color);
-    out.frame(rect, PANEL_EDGE, 1.0);
-}
-
-/// 竖向量表，从下往上填充。
-pub fn vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
-    out.fill(rect, SLOT);
-    let h = rect.h * fraction.clamp(0.0, 1.0);
-    out.fill(Rect::new(rect.x, rect.bottom() - h, rect.w, h), color);
     out.frame(rect, PANEL_EDGE, 1.0);
 }
 

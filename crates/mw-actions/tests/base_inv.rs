@@ -49,7 +49,7 @@ fn bad_inventory_operations_are_rejected() {
     let mut w = World::new();
     let before = w.digest();
     for action in [
-        inv(9, 0, 0, 0),
+        inv(10, 0, 0, 0),
         inv(0, 500, 0, 0),
         inv(3, 20, 0, 0),
         inv(1, 3, 1, 0),

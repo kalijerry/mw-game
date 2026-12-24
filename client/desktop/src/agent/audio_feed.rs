@@ -127,8 +127,8 @@ impl Extension for AudioFeedExt {
 mod tests {
     use super::*;
     use crate::sfx::tap::{
-        azimuth_deg_from_space, distance_band_from_space, TapBackend, DROP_BURST_THRESHOLD,
-        REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS,
+        azimuth_deg_from_space, distance_band_from_space, AudioContext, TapBackend,
+        DROP_BURST_THRESHOLD, REPEAT_CLIP_THRESHOLD, SUSTAINED_SILENCE_MS,
     };
     use mw_audio::{Backend, Channel, Cue, Mixer, Play, Sound, SoundTable, Space};
     use mw_playtest::{command_owner_role, AudioDistanceBand, McpRole, CMD_PREFIX_AUDIO};
@@ -252,6 +252,7 @@ mod tests {
         for _ in 0..DROP_BURST_THRESHOLD {
             tap.record_dropped(&mixer, Cue::new(Sound::Bell).at([1.0, 2.0, 3.0]));
         }
+        tap.set_context(AudioContext::ActiveExpected);
         tap.advance_ms(SUSTAINED_SILENCE_MS as u32, &mixer);
 
         let ext = AudioFeedExt::new(tap);
@@ -268,6 +269,8 @@ mod tests {
         assert!(codes.contains(&"repeat_clip"), "codes={codes:?}");
         assert!(codes.contains(&"drop_burst"), "codes={codes:?}");
         assert!(codes.contains(&"sustained_silence"), "codes={codes:?}");
+        assert_eq!(res["summary"]["audio_context"], "active_expected");
+        assert_eq!(res["summary"]["expected_silent_ms"], SUSTAINED_SILENCE_MS);
         assert_eq!(res["summary"]["total_missing_keys"], REPEAT_CLIP_THRESHOLD);
         assert_eq!(res["summary"]["total_dropped"], DROP_BURST_THRESHOLD);
     }

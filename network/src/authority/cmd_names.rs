@@ -23,6 +23,11 @@ pub(super) fn block_name(known: &[String], word: &str) -> Result<String> {
     if known.contains(&name) {
         return Ok(name);
     }
+    // 朝向变体的名字里自带冒号（`press_t3:east`），上一步认不出它缺了默认命名空间。
+    let full = format!("base:{name}");
+    if known.contains(&full) {
+        return Ok(full);
+    }
     let known: Vec<_> = known.iter().map(|n| Named::new(n, "")).collect();
     unknown("block", word, &known)
 }
@@ -41,6 +46,14 @@ fn unknown(what: &str, word: &str, known: &[Named]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn turned_blocks_are_found_with_or_without_the_namespace() {
+        let known = vec!["base:press_t3:east".to_owned()];
+        for word in ["base:press_t3:east", "press_t3:east"] {
+            assert_eq!(block_name(&known, word).unwrap(), known[0], "{word}");
+        }
+    }
 
     #[test]
     fn blocks_accept_short_and_mixed_case_names_and_suggest_on_typos() {

@@ -217,7 +217,7 @@ impl Renderer {
             let target = texture.create_view(&Default::default());
             let mut encoder = s.device.create_command_encoder(&Default::default());
             let t1 = Instant::now();
-            if let Some(t) = &s.timer {
+            if let Some(t) = &mut self.screen.timer {
                 t.begin(&mut encoder);
             }
             let cubes = origin::Cubes::new(self.origin, frame);
@@ -240,7 +240,6 @@ impl Renderer {
             let window = window.filter(|_| copy_out);
             let readback =
                 capture::Shots::record(&s.device, &mut encoder, snapshot.as_ref(), window);
-            let wrote = self.screen.timer.as_ref().is_some_and(|t| t.will_write());
             if let Some(t) = &mut self.screen.timer {
                 t.end(&mut encoder, "hud");
             }
@@ -253,7 +252,7 @@ impl Renderer {
             let submit = t3.elapsed();
             mw_trace::past("draw.submit", t3, t3 + submit);
             if let Some(t) = &mut self.screen.timer {
-                t.collect(&self.screen.device, wrote);
+                t.collect(&self.screen.device, &self.screen.queue);
             }
             let t4 = Instant::now();
             if let Some(p) = present {

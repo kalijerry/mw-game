@@ -6,6 +6,7 @@ use mw_chat::{Chat, ChatKey, Names};
 fn chat(line: &str) -> Chat {
     let mut chat = Chat::default();
     chat.names = Names {
+        players: Vec::new(),
         items: vec![
             Named::new("tnt", "炸药"),
             Named::new("stone", "石头"),

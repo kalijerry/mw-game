@@ -32,7 +32,10 @@ pub fn slider(out: &mut DrawList, track: Rect, fraction: f32, hover: bool, enabl
     };
     let rail_h = track.h.min(6.0);
     let rail = Rect::new(track.x, track.y + (track.h - rail_h) / 2.0, track.w, rail_h);
-    out.fill(rail, SLOT);
+    out.skin("bar_bg", rail, |out| {
+        out.fill(rail, SLOT);
+        out.frame(rail, PANEL_EDGE, 1.0);
+    });
     let fill_c = if !enabled {
         PANEL_LIGHT
     } else if hover {
@@ -41,7 +44,6 @@ pub fn slider(out: &mut DrawList, track: Rect, fraction: f32, hover: bool, enabl
         ACCENT_DIM
     };
     out.fill(Rect::new(rail.x, rail.y, rail.w * f, rail.h), fill_c);
-    out.frame(rail, PANEL_EDGE, 1.0);
 
     let thumb_w = track.w.min(8.0);
     let thumb_h = track.h.clamp(rail_h, 16.0);
@@ -49,15 +51,17 @@ pub fn slider(out: &mut DrawList, track: Rect, fraction: f32, hover: bool, enabl
     let max_x = (track.right() - thumb_w).max(track.x);
     let tx = (cx - thumb_w / 2.0).clamp(track.x, max_x);
     let thumb = Rect::new(tx, track.y + (track.h - thumb_h) / 2.0, thumb_w, thumb_h);
-    if let Some(p) = out.look.palette().filter(|_| out.look == Look::Light) {
-        let edge = if hover && enabled { p.accent } else { p.ink };
-        out.fill(thumb, p.button);
-        out.frame(thumb, edge, if hover && enabled { 2.0 } else { 1.0 });
-    } else {
-        let edge = if hover && enabled { ACCENT } else { PANEL_EDGE };
-        out.fill(thumb, if enabled { TEXT } else { TEXT_DIM });
-        out.frame(thumb, edge, 1.0);
-    }
+    out.skin("toggle_knob", thumb, |out| {
+        if let Some(p) = out.look.palette().filter(|_| out.look == Look::Light) {
+            let edge = if hover && enabled { p.accent } else { p.ink };
+            out.fill(thumb, p.button);
+            out.frame(thumb, edge, if hover && enabled { 2.0 } else { 1.0 });
+        } else {
+            let edge = if hover && enabled { ACCENT } else { PANEL_EDGE };
+            out.fill(thumb, if enabled { TEXT } else { TEXT_DIM });
+            out.frame(thumb, edge, 1.0);
+        }
+    });
     crate::draw::hint_slider(out, track, f, "", enabled, hover, false);
 }
 
@@ -103,7 +107,10 @@ pub fn slider_with_ticks(
     } else {
         Radius::R4.corners()
     };
-    out.fill_rounded(rail, rail_r, tokens.surface_recessed);
+    out.skin("bar_bg", rail, |out| {
+        out.fill_rounded(rail, rail_r, tokens.surface_recessed);
+        out.frame_rounded(rail, rail_r, tokens.border_default, 1.0);
+    });
     let fill_c = if !enabled {
         tokens.text_disabled
     } else {
@@ -114,7 +121,6 @@ pub fn slider_with_ticks(
         rail_r,
         fill_c,
     );
-    out.frame_rounded(rail, rail_r, tokens.border_default, 1.0);
 
     if ticks >= 2 && rail.w > 4.0 {
         let tick_y = (rail.bottom() + 2.0).min(rect.bottom() - 2.0);
@@ -150,25 +156,27 @@ pub fn slider_with_ticks(
     } else {
         Radius::R4.corners()
     };
-    out.fill_rounded(
-        thumb,
-        thumb_r,
-        if enabled {
-            tokens.text_primary
-        } else {
-            tokens.text_disabled
-        },
-    );
-    out.frame_rounded(
-        thumb,
-        thumb_r,
-        if (hover || focused) && enabled {
-            tokens.border_focus
-        } else {
-            tokens.border_default
-        },
-        if focused && enabled { 2.0 } else { 1.0 },
-    );
+    out.skin("toggle_knob", thumb, |out| {
+        out.fill_rounded(
+            thumb,
+            thumb_r,
+            if enabled {
+                tokens.text_primary
+            } else {
+                tokens.text_disabled
+            },
+        );
+        out.frame_rounded(
+            thumb,
+            thumb_r,
+            if (hover || focused) && enabled {
+                tokens.border_focus
+            } else {
+                tokens.border_default
+            },
+            if focused && enabled { 2.0 } else { 1.0 },
+        );
+    });
 
     if readout_w > 0.0 {
         out.styled_text(

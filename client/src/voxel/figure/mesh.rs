@@ -94,8 +94,8 @@ fn about(joint_units: [f32; 3], q: Quat) -> Affine3A {
     Affine3A::from_translation(joint) * Affine3A::from_quat(q) * Affine3A::from_translation(-joint)
 }
 
-struct PoseFrame {
-    world: [Affine3A; Bone::COUNT],
+pub(super) struct PoseFrame {
+    pub(super) world: [Affine3A; Bone::COUNT],
     parent: [Affine3A; Bone::COUNT],
     rot: [Quat; Bone::COUNT],
 }
@@ -195,6 +195,7 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
             };
             push_box(out, at, (hi - lo) / 2., &skin, light);
         }
+        super::armor::push_armor(out, root, &frame, p.armor, light);
         frame.world[Bone::ForeR as usize]
     } else {
         let bones = builtin_bones();
@@ -217,6 +218,7 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
             };
             push_box(out, at, (hi - lo) / 2., &skin, light);
         }
+        super::armor::push_armor(out, root, &frame, p.armor, light);
         frame.world[Bone::ForeR as usize]
     };
     push_held(out, root * fore_r, d, light);

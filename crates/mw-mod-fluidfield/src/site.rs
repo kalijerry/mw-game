@@ -17,16 +17,6 @@ impl WellSite {
         Self(wells)
     }
 
-    /// 显式把当前井口闸门挂到指定位置的机器上（并随重建保留）。
-    pub fn attach_at(&self, factory: &mut Factory, pos: mw_world::BlockPos) -> bool {
-        factory.set_gate_at(pos, self.0.clone())
-    }
-
-    /// 解除指定位置机器的井口闸门。
-    pub fn detach_at(&self, factory: &mut Factory, pos: mw_world::BlockPos) -> bool {
-        factory.clear_gate_at(pos)
-    }
-
     /// 当前储量账本时间。旧档仅有储量时为零。
     pub fn now_ms(&self) -> u64 {
         self.0.read().unwrap_or_else(|e| e.into_inner()).now

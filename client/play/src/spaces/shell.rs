@@ -25,6 +25,15 @@ impl Shell<'_> {
             above != AIR && self.registry.is_opaque(above)
         })
     }
+
+    /// 判断 `p` 格第 `face`（`0..6`）朝向面是否暴露（相邻格为空或非不透明）。
+    pub(super) fn is_exposed_face(&self, p: BlockPos, face: usize) -> bool {
+        let Some(&step) = mw_scene::voxel::vertex::NORMALS.get(face) else {
+            return false;
+        };
+        let nb = self.space.get(p.offset(step));
+        nb == AIR || !self.registry.is_opaque(nb)
+    }
 }
 
 impl BlockAccess for Shell<'_> {

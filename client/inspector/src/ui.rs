@@ -1,7 +1,7 @@
 //! 窗口的整体布局。
 
 use crate::state::State;
-use crate::{lanes, live, source, states, strip, tables};
+use crate::{lanes, live, source, states, strip, tables, theme};
 use egui::{CentralPanel, Key, Panel, ScrollArea, Ui};
 use std::path::PathBuf;
 
@@ -63,7 +63,7 @@ fn input(ui: &Ui, state: &mut State) {
 
 fn notice(ui: &mut Ui, state: &State) {
     if let Some(e) = &state.notice {
-        ui.colored_label(egui::Color32::from_rgb(230, 120, 110), e);
+        ui.colored_label(theme::DANGER, e);
     }
 }
 

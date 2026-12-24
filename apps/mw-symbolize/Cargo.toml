@@ -1,0 +1,9 @@
+[package]
+name = "mw-symbolize"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-symbols = { path = "../../crates/mw-symbols" }

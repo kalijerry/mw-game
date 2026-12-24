@@ -24,6 +24,7 @@ mod state;
 mod states;
 mod strip;
 mod tables;
+mod theme;
 mod ui;
 mod view;
 

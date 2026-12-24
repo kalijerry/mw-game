@@ -59,7 +59,7 @@ impl Host {
         let [x, y, z] = floor.map(|v| v as Coord);
         let near = [-1, 0, 2].map(|dy| BlockPos::new(x, y + dy, z).chunk());
         let mut grants = AuthorityGrants::new();
-        grants.set_view_radius([cfg.radius_h, cfg.radius_v].map(|r| r as u8));
+        grants.set_owner_view([cfg.radius_h, cfg.radius_v].map(|r| r as u8));
         grants
             .open_to(Arc::new(Owner), near.into(), ["me".to_owned()])
             .unwrap();

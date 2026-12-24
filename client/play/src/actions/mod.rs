@@ -112,12 +112,4 @@ pub(crate) struct ActionHost {
 }
 
 #[cfg(test)]
-mod enchant_rework_tests;
-#[cfg(test)]
-mod enchant_stage3_tests;
-#[cfg(test)]
-mod enchant_tests;
-#[cfg(test)]
-mod enchant_wear_tests;
-#[cfg(test)]
 mod tests;

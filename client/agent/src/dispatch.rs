@@ -123,7 +123,6 @@ fn switch_world(session: &mut Session, req: &Value) -> Value {
     };
     let flat = req.get("flat").and_then(Value::as_bool).unwrap_or(false);
     let opts = OpenOptions {
-        classic: session.host.is_none(),
         seed,
         trial,
         creative,

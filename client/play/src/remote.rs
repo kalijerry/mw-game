@@ -45,6 +45,7 @@ use crate::pack::PackConfig;
 use crate::survival::Bindings;
 pub(crate) use edits::Edits;
 pub use edits::RemoteClick;
+pub(crate) use enchant::remote_gear;
 pub use enchant::RemoteEnchant;
 use glam::Vec3;
 pub use inv::{decode_server_inventory, RemoteCmd};
@@ -171,6 +172,7 @@ impl VoxelGame {
             block_tiles: Default::default(),
             fx: Default::default(),
             in_hand: None,
+            worn_armor: Default::default(),
         }
         .with_container_guards())
     }

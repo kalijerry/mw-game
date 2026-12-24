@@ -4,9 +4,10 @@
 
 mod legacy;
 pub use legacy::{button, button_state};
+pub(crate) use legacy::{desaturate, draw_double_focus_ring, expand_hitbox, lerp_color};
 
 use crate::anim::SETTLE_EPSILON;
-use crate::draw::{Align, Color, Corners, DrawList, FontStyle, Rect};
+use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
 use crate::skin::Look;
 use crate::tokens::{Breakpoint, Radius, ThemeTokens, FONT_CAPTION, FONT_TITLE, TOUCH_TARGET_MIN};
 use crate::ui_audio::UiSound;
@@ -82,36 +83,6 @@ impl Default for ButtonOptions {
     }
 }
 
-/// 线性插值两个颜色分量。
-pub(crate) fn lerp_color(a: Color, b: Color, t: f32) -> Color {
-    let t = t.clamp(0.0, 1.0);
-    let mix = |x: u8, y: u8| -> u8 { (x as f32 + (y as f32 - x as f32) * t).round() as u8 };
-    Color(mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2), mix(a.3, b.3))
-}
-
-/// 按给定比例（`0.0..=1.0`）降低颜色饱和度，用于禁用态。
-pub(crate) fn desaturate(c: Color, amount: f32) -> Color {
-    let a = amount.clamp(0.0, 1.0);
-    let gray = 0.2126 * c.0 as f32 + 0.7152 * c.1 as f32 + 0.0722 * c.2 as f32;
-    let mix = |v: u8| -> u8 { (v as f32 + (gray - v as f32) * a).round().clamp(0.0, 255.0) as u8 };
-    Color(mix(c.0), mix(c.1), mix(c.2), c.3)
-}
-
-/// 在 `Compact` 断点下以原矩形为中心扩展命中热区至至少 `min_side`。
-pub(crate) fn expand_hitbox(rect: Rect, breakpoint: Breakpoint, min_side: f32) -> Rect {
-    if breakpoint != Breakpoint::Compact {
-        return rect;
-    }
-    let w = rect.w.max(min_side);
-    let h = rect.h.max(min_side);
-    Rect::new(
-        rect.x - (w - rect.w) * 0.5,
-        rect.y - (h - rect.h) * 0.5,
-        w,
-        h,
-    )
-}
-
 /// 返回按钮的有效命中热区（`Compact` 断点下保证 ≥ 44×44pt）。
 pub fn button_hit_rect(rect: Rect, breakpoint: Breakpoint) -> Rect {
     expand_hitbox(rect, breakpoint, TOUCH_TARGET_MIN)
@@ -126,23 +97,6 @@ pub fn button_activate(enabled: bool) -> (bool, UiSound) {
     } else {
         (false, UiSound::Denied)
     }
-}
-
-/// 在目标圆角矩形外侧绘制双层暖铜焦点环。
-pub(crate) fn draw_double_focus_ring(
-    out: &mut DrawList,
-    rect: Rect,
-    radius: Corners,
-    tokens: &ThemeTokens,
-) {
-    out.frame_rounded(rect, radius, tokens.border_focus, 2.0);
-    let inner_r = Corners::all((radius.tl - 1.5).max(0.0));
-    out.frame_rounded(
-        rect.inset(2.0),
-        inner_r,
-        tokens.text_primary.with_alpha(150),
-        1.0,
-    );
 }
 
 fn button_colors(
@@ -264,12 +218,25 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
     let dy = if press_w >= 0.5 { 1.0 } else { 0.0 };
     let draw_r = Rect::new(rect.x, rect.y + dy, rect.w, rect.h);
 
-    out.fill_rounded(draw_r, radius, bg);
-    if opts.variant == ButtonVariant::Secondary && opts.state.enabled && press_w < 0.5 {
-        out.highlight_edge(draw_r, radius, tokens.border_highlight);
-    }
-    if border.3 > 0 {
-        out.frame_rounded(draw_r, radius, border, bw);
+    let draw_bg = |out: &mut DrawList| {
+        out.fill_rounded(draw_r, radius, bg);
+        if opts.variant == ButtonVariant::Secondary && opts.state.enabled && press_w < 0.5 {
+            out.highlight_edge(draw_r, radius, tokens.border_highlight);
+        }
+        if border.3 > 0 {
+            out.frame_rounded(draw_r, radius, border, bw);
+        }
+    };
+    if let Some(elem) = legacy::button_skin_key(
+        opts.variant,
+        opts.state.enabled,
+        opts.state.active,
+        hover_w,
+        press_w,
+    ) {
+        out.skin(elem, draw_r, draw_bg);
+    } else {
+        draw_bg(out);
     }
     if opts.state.focused && opts.state.enabled {
         draw_double_focus_ring(out, draw_r, radius, tokens);

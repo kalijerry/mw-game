@@ -14,6 +14,7 @@ use super::command::{chunk_of_block, AuthorityCommand, CommandReceipt};
 use super::handoff::Ledger;
 use super::handoff_hook::Part;
 use super::life_plan::Planned;
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use super::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, bail, Result};
@@ -63,8 +64,9 @@ pub(super) fn settle(
             saved?;
             Ok(receipt)
         }
-        Err(_) => {
-            let saved = st.seal_not_executed(player, op, digest, now);
+        Err(e) => {
+            let why = Refusal::from_error(&e);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())

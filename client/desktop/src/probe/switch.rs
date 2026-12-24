@@ -28,6 +28,7 @@ pub fn init(on: bool) {
 }
 
 fn start() {
+    mw_telemetry::snapshot_text::provide(super::text::write);
     let dev = DEV.get_or_init(Dev::start);
     if let Ok(mut probe) = dev.probe.lock() {
         if probe.is_none() {

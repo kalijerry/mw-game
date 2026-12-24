@@ -4,6 +4,7 @@
 //! 结论用聊天栏告知（系统广播）。被拒时把“未执行”封存在原操作号下。
 
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::recovery::Refusal;
 use super::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_session::{Digest, OpId, PlayerId};
@@ -38,7 +39,8 @@ pub(super) fn run_intent(
         }
         Err(why) => {
             let _ = st.chat.system_notice(format!("操作未执行：{why}"));
-            let saved = st.seal_not_executed(player, op, digest, now);
+            let refusal = Refusal::from_error(&why);
+            let saved = st.seal_not_executed(player, op, digest, refusal);
             st.sessions.disconnected(player, now);
             saved?;
             Err(crate::RequestError::Rejected.into())

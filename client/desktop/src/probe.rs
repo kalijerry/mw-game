@@ -5,6 +5,7 @@
 
 mod panel;
 mod switch;
+mod text;
 
 pub use panel::{panel, PanelData};
 pub use switch::{enabled, endpoint, init, set};
@@ -89,9 +90,12 @@ pub fn gauges(
     }
 }
 
-/// 这一局是连别人的服务器还是本机世界，写进导出的文本。
-pub fn mode(remote: bool) {
-    if let Some(d) = get() {
+/// 每帧调用：换了一局时记下它的操作记录和连的是不是别人的服务器，导出的文本要用。
+pub fn session(net: Option<&mw_net::NetSession>, hosting: bool) {
+    let Some(d) = get() else { return };
+    if text::attach_ops(net.map(|n| n.ops())) {
+        // 单机的世界也走本机服务端，只有没有自己的宿主才算联机。
+        let remote = net.is_some() && !hosting;
         d.hub
             .set_extra("mode", if remote { "remote" } else { "local" });
     }

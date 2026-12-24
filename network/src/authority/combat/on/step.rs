@@ -81,6 +81,7 @@ impl AuthorityState {
             now,
             sim.as_ref(),
         );
+        combat.trail.record(now, &self.wildlife);
         let circuit = &self.circuit;
         let signal = |c| circuit.level(c) > 0;
         let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, &signal, now);

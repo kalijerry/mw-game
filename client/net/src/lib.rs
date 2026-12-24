@@ -11,8 +11,8 @@ mod worker;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode, MotionState,
-    MoveMeta, PlayerPose, VisiblePlayer,
+    Aboard, ArmorList, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode,
+    MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -24,6 +24,7 @@ pub use mw_network::dimension::DimScope;
 pub use mw_network::sync::SceneDrop;
 pub use mw_network::traffic::{Tally, Traffic};
 pub use mw_network::{trust::Trust, Mode, Transport};
+pub use mw_optrace as optrace;
 pub use mw_session::{OpId, PlayerId};
 use mw_world::{BlockRegistry, Chunk, ChunkPos, Coord};
 pub use signin::{
@@ -67,6 +68,7 @@ mod session_craft;
 mod session_life;
 mod session_move;
 mod session_open;
+mod session_trace;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};
 
@@ -87,6 +89,7 @@ pub struct NetSession {
     actors: actors::ActorFeed,
     worker: Option<JoinHandle<()>>,
     prediction: AtomicU64,
+    ops: Arc<optrace::OpLog>,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
     sim_cap: Arc<AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
@@ -116,18 +119,6 @@ impl NetSession {
             f32::from_bits(self.spawn_vel[1].load(Ordering::Relaxed)),
             f32::from_bits(self.spawn_vel[2].load(Ordering::Relaxed)),
         ]
-    }
-
-    /// 为预测分配本地号再异步入队。入队失败只撤销本次本地预测。
-    pub fn send(&self, cmd: SessionCmd) -> Option<PredictionId> {
-        let last = self
-            .prediction
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .ok()?;
-        let prediction = PredictionId(NonZeroU64::new(last + 1)?);
-        self.cmd_tx.send(WorkerMsg::SendCmd(prediction, cmd)).ok()?;
-        self.walk.asked(prediction);
-        Some(prediction)
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。
@@ -187,6 +178,7 @@ impl NetSession {
         let mut out = Vec::new();
         while let Ok(mut ev) = rx.try_recv() {
             self.track_walk(&mut ev);
+            self.note_delivered(&ev);
             match &ev {
                 SessionEvent::Spawn { .. } => {
                     self.spawn_serial.fetch_add(1, Ordering::Relaxed);

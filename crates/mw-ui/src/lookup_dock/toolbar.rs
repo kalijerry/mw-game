@@ -6,8 +6,8 @@ use mw_items::search::{CatalogSort, CraftableFilter};
 use mw_items::BookmarkStore;
 
 use super::BAR;
-use crate::draw::{Align, DrawList, Rect};
-use crate::theme::{ACCENT, PANEL, PANEL_EDGE, SLOT_HOVER, TEXT, TEXT_SIZE};
+use crate::draw::{Align, Color, DrawList, IconKind, Rect};
+use crate::theme::{ACCENT, PANEL, PANEL_EDGE, SLOT, SLOT_HOVER, TEXT, TEXT_SIZE};
 
 /// 筛选/排序工具条高度。
 pub(crate) const TOOLBAR_H: f32 = 22.0;
@@ -212,6 +212,44 @@ pub(crate) fn draw_group_badge(out: &mut DrawList, cell: Rect, label: &str, acti
         Align::Center,
     );
     out.look = look;
+}
+
+/// 绘制搜索历史展开按钮并发射语义按钮提示。
+pub(crate) fn draw_history_button(
+    out: &mut DrawList,
+    hist: Rect,
+    hover: bool,
+    active: bool,
+    icon_fg: Color,
+) {
+    let (h_bg, h_edge) = match out.look.palette() {
+        Some(p) => (
+            if hover || active {
+                p.well_hover
+            } else {
+                p.well
+            },
+            if active || hover { p.accent } else { p.edge },
+        ),
+        None => (
+            if hover || active { SLOT_HOVER } else { SLOT },
+            if active || hover { ACCENT } else { PANEL_EDGE },
+        ),
+    };
+    let look = std::mem::take(&mut out.look);
+    out.fill(hist, h_bg);
+    out.frame(hist, h_edge, 1.0);
+    out.look = look;
+    let kind = if active {
+        IconKind::ArrowUp
+    } else {
+        IconKind::ArrowDown
+    };
+    out.icon(hist.inset(5.0), kind, icon_fg);
+    if out.wants_semantics() {
+        let label = crate::i18n::tr("ui.lookup.history_tip");
+        crate::draw::hint_button(out, hist, &label, true, false, hover, active);
+    }
 }
 
 /// 绘制搜索历史下拉列表弹层。

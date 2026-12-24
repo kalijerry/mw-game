@@ -69,12 +69,19 @@ impl Play {
                 SessionEvent::StateChanged(state) => self.apply_net_state(state),
                 SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
                 SessionEvent::Held(list) => self.peers.hold(list),
-                SessionEvent::Roster { revision, players } => {
+                SessionEvent::Armor(list) => self.peers.wear(list),
+                SessionEvent::Roster {
+                    revision,
+                    players,
+                    mut names,
+                } => {
                     self.remote_inv.chest_dirty |= self
                         .game
                         .remote_vacuum_publication(revision, self.vui.open_box_pos());
                     let ids = players.into_iter().map(|p| p.id.0).collect();
                     self.overlay.set_net_roster(revision, ids);
+                    names.retain(|n| !n.is_empty());
+                    self.overlay.chat.names.players = names;
                 }
                 SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
                 other => self.handle_remote_chat_event(other),

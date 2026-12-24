@@ -1,6 +1,7 @@
 //! 权威命令执行与会话幂等门禁逻辑（运行在独占 `World` 的模拟线程上）。
 
 use super::command::{AuthorityCommand, CommandReceipt};
+use super::recovery::{Refusal, RefuseRule};
 use super::state::AuthorityState;
 use crate::dimension::DimScope;
 use anyhow::{anyhow, bail, Context, Result};
@@ -40,7 +41,7 @@ pub(super) fn execute_command(
     }
     let replay = match st.sessions.submit(player, op, digest) {
         Ok(Admit::New) => None,
-        Ok(Admit::Replay(receipt)) if receipt.head() == super::recovery::NOT_EXECUTED => {
+        Ok(Admit::Replay(receipt)) if receipt.head().starts_with(super::recovery::NOT_EXECUTED) => {
             st.sessions.disconnected(player, now);
             return Err(crate::RequestError::Rejected.into());
         }
@@ -70,7 +71,8 @@ pub(super) fn execute_command(
     // 盘架、装配台、供料口和机柜里还有东西时不让拆：服务端还不会把它们掉出来。
     if let AuthorityCommand::Break { pos, .. } = cmd {
         if st.factory.as_mut().is_some_and(|f| f.vault_holds(*pos)) {
-            let saved = st.seal_not_executed(player, op, digest, now);
+            let why = Refusal::of(RefuseRule::Occupied);
+            let saved = st.seal_not_executed(player, op, digest, why);
             st.sessions.disconnected(player, now);
             saved?;
             st.chat
@@ -144,6 +146,9 @@ pub(super) fn execute_command(
         }
         AuthorityCommand::Area { .. } => {
             super::area::run_area(st, ticket, (player, op, digest), cmd, now)
+        }
+        AuthorityCommand::PasteBlocks { .. } => {
+            super::area::paste::run(st, ticket, (player, op, digest), cmd, now)
         }
         AuthorityCommand::Chip { .. } => {
             super::circuit_chip::run_chip(st, ticket, (player, op, digest), cmd, now)

@@ -47,13 +47,23 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod map_aerial;
+mod map_cave;
+mod map_claims;
+mod map_claims_drawer;
 mod map_docks;
 mod map_draw;
+mod map_frame;
 mod map_full;
+mod map_info;
+mod map_layers;
+mod map_limits;
 mod map_mobs;
 mod map_sidebar;
 mod map_source;
 mod map_store;
+mod map_view;
+mod map_waypoints;
+mod minimap;
 mod net_draw;
 mod net_players;
 mod peek;
@@ -61,9 +71,13 @@ mod persist;
 mod pin;
 mod points_io;
 mod remote_done;
+mod remote_words;
 pub(crate) use hud::facing;
+pub(crate) use remote_words::server_words;
 mod probe_panel;
 mod say;
+mod space_hud;
+mod space_hud_env;
 mod stage;
 mod status_draw;
 pub(crate) mod theme_bridge;
@@ -73,6 +87,7 @@ mod vitals_draw;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;
+mod web_pairing;
 
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
@@ -132,6 +147,8 @@ pub struct Overlay {
     f3_down: bool,
     f3_combo: bool,
     pub minimap: bool,
+    /// 小地图的样子和这一局里对它的操作。
+    pub(crate) mini: minimap::MiniState,
     /// 作弊开关：打开后生存模式也能用 /give、/clear 和飞行。
     pub cheats: bool,
     /// 联机时服务端已许可的 `/fly`。
@@ -141,8 +158,11 @@ pub struct Overlay {
     pub docks: Vec<mw_play::docks::DockPoint>,
     cache: MapCache,
     map_feed: map_source::MapFeed,
+    cave: map_cave::CaveMap,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
+    /// 服务器关掉了哪些地图功能。
+    pub limits: map_limits::MapLimits,
     map_store: map_store::MapStore,
     /// 地图缓存与路标当前对应的维度（`FileSlug`），随活动维度切换，见 `dimension`。
     dim: String,
@@ -170,6 +190,8 @@ pub struct Overlay {
     net_action: RefCell<Option<NetAction>>,
     net_focus: std::cell::Cell<bool>,
     map_sidebar_cmd: RefCell<Option<map_sidebar::MapCmd>>,
+    claim_team_draft: RefCell<String>,
+    web_pairing_cmd: RefCell<Option<web_pairing::WebPairingCmd>>,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
 }
@@ -232,15 +254,7 @@ impl Overlay {
         if let Some(web) = &mut self.web {
             web.tick(game, &self.waypoints);
         }
-        if self.minimap {
-            self.dots.collect(game);
-        }
-        let visible = self.minimap || self.map.open;
-        if visible {
-            self.dots.collect(game);
-            let changed = self.map_feed.step(game, &mut self.cache);
-            self.gfx.borrow_mut().columns_changed(&self.cache, &changed);
-        }
+        self.update_maps(game);
     }
 }
 
@@ -253,10 +267,6 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
-mod tests_edit;
-#[cfg(test)]
-mod tests_g3;
-#[cfg(test)]
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
@@ -264,6 +274,10 @@ mod tests_life;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
+#[cfg(test)]
+mod tests_s11;
+#[cfg(test)]
+mod tests_singleplayer;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]

@@ -6,6 +6,8 @@
 //! 载具也在这里，见 `fleet`：单机的姿态由 `mw-fleet` 的物理给出，联机的由服务端给。联机的大环见 `remote`。
 
 mod aim;
+mod armor_build;
+mod armor_draw;
 mod bodies;
 mod draw;
 mod edit;
@@ -31,6 +33,10 @@ mod stance;
 mod walk;
 
 pub use aim::SpaceAim;
+pub use armor_build::{
+    ArmorLinkKind, ArmorPlacementPreview, ArmorStripDir, FieldRepairKind, FieldRepairPlan,
+};
+pub use armor_draw::{ArmorFxCue, ArmorFxKind};
 pub use draw::{SpaceDraws, SpaceFrame};
 pub(crate) use fleet::DeckFeet;
 pub use fleet::{
@@ -39,7 +45,7 @@ pub use fleet::{
     FleetEntryView, Gauge, VehicleCenterMarks,
 };
 pub use remote::RemoteDecks;
-pub use ring::{RingPlan, RingReadout, RingSpinMode};
+pub use ring::{RingPlan, RingSpinMode};
 pub use sound::{SpaceBlockAction, SpaceBlockCue};
 pub use stance::Stance;
 pub(crate) use walk::Loaded;
@@ -142,6 +148,10 @@ pub(crate) struct SpaceHost {
     strays: bool,
     /// 联机时站在各空间上的生物。
     riders: passengers::Told,
+    /// 各向异性装甲叠加层、脏区块斜置变形与爆裂粒子线索宿主。
+    armor_draw: armor_draw::ArmorDrawHost,
+    /// 建造阶段装甲条带朝向预览与战地应急维修状态。
+    armor_build: armor_build::ArmorBuildState,
     /// 这一帧的镜头。
     view: Option<([f64; 3], Quat)>,
     /// 自己的身体怎么站，第三人称、影子和倒影用。

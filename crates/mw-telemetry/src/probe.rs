@@ -106,7 +106,7 @@ pub fn handle_with(hub: &Telemetry, req: &Value, ext: Option<&dyn Extension>) ->
         "hotspots" => hotspots(hub, req),
         "report" => report(hub),
         "trace" => save_trace(&trace_dir(), &hub.system().extra),
-        "diag" => json!({"ok": true, "text": crate::snapshot_text::write(hub)}),
+        "diag" => crate::snapshot_text::reply(hub),
         "tools" => json!({"ok": true, "tools": ext.map_or_else(|| json!([]), Extension::tools)}),
         _ => {
             if let Some(reply) = ext.and_then(|e| e.handle(req)) {

@@ -23,7 +23,7 @@ fn place(b: &Stepper) -> [f64; 3] {
 }
 
 /// 站到场上唯一那一辆的驾驶座旁边，对准它右键坐上去。
-fn board(b: &mut Stepper) {
+pub(super) fn board(b: &mut Stepper) {
     let key = b.game.vehicles()[0];
     let near = |b: &Stepper, at| b.game.deck_point(key.0, at).unwrap().as_vec3();
     let [x, y, z] = near(b, [1.5, 0.05, 0.5]).to_array();
@@ -42,7 +42,7 @@ fn board(b: &mut Stepper) {
 }
 
 /// 坐上去往前（北）开 `beats` 拍，返回开之前和之后的位置。
-fn board_and_drive(b: &mut Stepper, beats: usize) -> [[f64; 3]; 2] {
+pub(super) fn board_and_drive(b: &mut Stepper, beats: usize) -> [[f64; 3]; 2] {
     board(b);
     let start = place(b);
     drive(b, beats);

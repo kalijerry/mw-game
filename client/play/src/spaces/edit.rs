@@ -90,6 +90,7 @@ impl VoxelGame {
         if let Some(world_at) = world_at {
             self.dim.spaces.note_break(old, world_at);
         }
+        self.dim.spaces.note_armor_edit(key, at);
         let inside = self.unpack(key, at);
         // 装不下的留在原处；最后一格挖掉、空间没了，就落在人脚下。
         let mid = [at.x, at.y, at.z].map(|v| v as f64 + 0.5);
@@ -205,6 +206,7 @@ impl VoxelGame {
             return;
         }
         self.dim.spaces.note_place(key, at, block);
+        self.dim.spaces.note_armor_edit(key, at);
         self.dim.spaces.notify_fall_cell(key, at);
         if let Some(s) = survival {
             s.consume_from(hand);

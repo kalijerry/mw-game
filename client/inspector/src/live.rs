@@ -65,7 +65,7 @@ pub fn show(ui: &mut Ui, state: &mut State) {
         };
     });
     match &live.error {
-        Some(e) => ui.colored_label(egui::Color32::from_rgb(230, 120, 110), e),
+        Some(e) => ui.colored_label(crate::theme::DANGER, e),
         None => ui.label("实时数据，每秒更新"),
     };
     ui.separator();

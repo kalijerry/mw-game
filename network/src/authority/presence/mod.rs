@@ -2,6 +2,7 @@
 mod aboard;
 mod adopt;
 mod apply;
+mod armor;
 mod arrive;
 mod budget;
 mod fall;
@@ -103,6 +104,7 @@ struct Entry {
     published: bool,
     budget: Budget,
     told: held::Told,
+    told_armor: armor::Told,
     walk: path::Walk,
     rel_vel: [f32; 3],
     last_time_ms: u64,
@@ -153,6 +155,13 @@ impl AuthorityState {
     pub(super) fn joined_feet(&self, id: PlayerId) -> Option<[f64; 3]> {
         let entry = self.presence.0.get(&id)?;
         self.live(id, entry).then(|| self.pose_now(id, entry).feet)
+    }
+
+    /// 在场的玩家，刚入场还没走过一步的也算，按编号升序。
+    pub(super) fn joined_ids(&self) -> Vec<PlayerId> {
+        let all = self.presence.0.iter();
+        all.filter_map(|(&id, e)| self.live(id, e).then_some(id))
+            .collect()
     }
 
     /// 仅使用通过服务端校验且活跃租约上的相对速度。
@@ -226,6 +235,7 @@ impl AuthorityState {
                     || !p.published
                     || !self.live(other, p)
                     || self.dims.current(other).dim != here
+                    || self.vitals.rec(other.0).is_some_and(|r| r.is_dead())
                 {
                     return None;
                 }
@@ -254,6 +264,8 @@ mod tests_aboard;
 mod tests_backlog;
 #[cfg(test)]
 mod tests_connected;
+#[cfg(test)]
+mod tests_death;
 #[cfg(test)]
 mod tests_deck;
 #[cfg(test)]

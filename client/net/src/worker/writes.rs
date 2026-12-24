@@ -81,6 +81,7 @@ impl Worker {
                         op: None,
                         failure: CommandFailure::NotSent,
                         error,
+                        refusal: None,
                     });
                     continue;
                 }
@@ -106,6 +107,7 @@ impl Worker {
                     op: None,
                     failure: CommandFailure::NotSent,
                     error: "connection changed before command was sent".into(),
+                    refusal: None,
                 });
             }
         }
@@ -118,6 +120,7 @@ impl Worker {
     }
 
     pub(super) async fn send_op(&mut self, mut pending: Pending) {
+        self.trace_write(mw_optrace::Kind::Sent, &pending);
         match self
             .client
             .submit_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)
@@ -130,7 +133,8 @@ impl Worker {
                     // 服务端在占用操作号之前就拒绝了它，命令没有执行。取回新作用域后由主线程撤销预测，
                     // 改块须以新操作号按新作用域重发。
                     self.recover_dimension(code).await;
-                    self.finish(pending, CommandOutcome::NotExecuted).await;
+                    self.finish(pending, CommandOutcome::NotExecuted(Default::default()))
+                        .await;
                 } else if self.stop_on_protocol_error(code) {
                     pending.retries = 0;
                     self.in_flight = Some(pending);
@@ -154,6 +158,7 @@ impl Worker {
     }
 
     async fn query(&mut self, mut pending: Pending, retry: bool) -> Option<Pending> {
+        self.trace_write(mw_optrace::Kind::Query, &pending);
         match self
             .client
             .query_command_in(self.cfg.mode, pending.op, &pending.scope, &pending.cmd)
@@ -196,12 +201,13 @@ impl Worker {
                 op,
                 receipt,
             }),
-            CommandOutcome::NotExecuted => {
+            CommandOutcome::NotExecuted(why) => {
                 self.emit(SessionEvent::CommandErr {
                     prediction,
                     op: Some(op),
                     failure: CommandFailure::NotExecuted,
-                    error: "command not executed".to_owned(),
+                    error: why.to_string(),
+                    refusal: Some(why),
                 });
                 return;
             }
@@ -210,11 +216,17 @@ impl Worker {
                 op: Some(op),
                 failure: CommandFailure::Unknown,
                 error: "command outcome unknown, refreshing authoritative state".to_owned(),
+                refusal: None,
             }),
         }
         // 重生：位置由服务端定。回执之后取回权威位置，按入场处理（暂停上报、等碰撞区块）。
         if matches!(cmd, AuthorityCommand::Respawn) {
+            let before = self.client.scope();
             match self.client.fetch_spawn(self.cfg.mode).await {
+                // 死在别的维度时服务端顺手换回床所在的维度或主维度。
+                Ok(spawn) if spawn.scope != before => {
+                    self.dimension_changed(spawn.scope, spawn.feet)
+                }
                 Ok(spawn) => self.install_spawn(spawn.feet),
                 Err(e) => self.enter_reconnect(e.to_string()),
             }
