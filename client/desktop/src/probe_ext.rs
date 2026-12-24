@@ -53,6 +53,12 @@ pub fn start_probe(hub: Telemetry, port: u16, dir: &Path) -> std::io::Result<Pro
     let mut composite = CompositeExtension::new();
     composite
         .register(
+            crate::probe::CMD_PREFIX_BUNDLE,
+            crate::probe::bundle_extension(),
+        )
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidInput, e))?;
+    composite
+        .register(
             crate::probe::CMD_PREFIX_NETSIM,
             crate::probe::netsim_extension(),
         )

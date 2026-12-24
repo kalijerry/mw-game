@@ -19,6 +19,7 @@
 #![warn(missing_docs)]
 
 mod breakdown;
+pub mod bundle;
 pub mod chunks;
 mod chunks_codec;
 mod chunks_text;

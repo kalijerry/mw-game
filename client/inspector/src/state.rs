@@ -1,6 +1,7 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
 use crate::alerts::Alerts;
+use crate::bundle::BundleData;
 use crate::chunks::Chunks;
 use crate::live::Live;
 use crate::netsim::NetSim;
@@ -48,6 +49,11 @@ pub struct State {
     pub ops: Option<Ops>,
     /// 正在看的区块流水线平面图；有它时不画时间线。
     pub chunks: Option<Chunks>,
+    /// 正在看的现场快照包；有它时不画时间线。
+    pub bundle: Option<BundleData>,
+    /// 打包现场时的可选附件开关（默认关闭）。
+    pub bundle_include_save: bool,
+    pub bundle_include_mem: bool,
     /// 正在看的自动报警列表；不清空已打开的录制以便一键跳回。
     pub alerts: Option<Alerts>,
     /// 鼠标在“数值”曲线上指着的时刻。
@@ -73,39 +79,29 @@ fn short(path: &Path) -> String {
 impl State {
     /// 打开一份录制并选中最慢的一帧，或打开一份状态比对。
     pub fn open(&mut self, path: &Path) -> Result<(), String> {
-        self.watching = false;
-        self.show_netsim = false;
         let loaded = source::load(path)?;
-        self.ops = None;
-        self.chunks = None;
-        self.alerts = None;
+        self.clear_views();
         match loaded {
-            Loaded::Trace(time) => {
-                self.states = None;
-                self.sampled = None;
-                self.show(short(path), time);
-            }
+            Loaded::Trace(time) => self.show(short(path), time),
             Loaded::States(report) => {
                 self.title = short(path);
-                self.sampled = None;
                 self.states = Some(report);
             }
             Loaded::Profile(profile) => {
                 self.title = short(path);
-                self.states = None;
                 self.sampled = Some(Sampled::new(*profile));
             }
             Loaded::Ops(capture) => {
                 self.title = short(path);
-                self.states = None;
-                self.sampled = None;
                 self.ops = Some(Ops::new(capture));
             }
             Loaded::Chunks(capture) => {
                 self.title = short(path);
-                self.states = None;
-                self.sampled = None;
                 self.chunks = Some(Chunks::new(capture));
+            }
+            Loaded::Bundle(bundle) => {
+                self.title = short(path);
+                self.bundle = Some(BundleData::from_bundle(*bundle));
             }
         }
         Ok(())
@@ -189,10 +185,28 @@ impl State {
         self.states = None;
         self.sampled = None;
         self.ops = None;
+        self.bundle = None;
         self.alerts = None;
         self.title = "实时区块流水线".into();
         self.chunks = Some(chunks);
         Ok(())
+    }
+
+    fn clear_views(&mut self) {
+        self.watching = false;
+        self.show_netsim = false;
+        self.alerts = None;
+        self.states = None;
+        self.sampled = None;
+        self.ops = None;
+        self.chunks = None;
+        self.bundle = None;
+    }
+
+    /// 供 `bundle::open_timeline` 调用：切换并展示内嵌时间线。
+    pub(crate) fn show_timeline(&mut self, title: String, time: Timeline) {
+        self.clear_views();
+        self.show(title, time);
     }
 
     /// 打开自动报警视图，基于当前已打开的数据重算。
@@ -215,6 +229,7 @@ impl State {
     pub fn jump_to_alert(&mut self, target: &AlertTarget) -> Result<(), String> {
         self.watching = false;
         self.show_netsim = false;
+        self.bundle = None;
         match target {
             AlertTarget::Op { trace, .. } => {
                 let ops = self
@@ -228,11 +243,7 @@ impl State {
                     .ok_or_else(|| format!("未在当前操作记录中找到 #{trace}"))?;
                 ops.filter = Default::default();
                 ops.picked = Some(idx);
-                self.alerts = None;
-                self.states = None;
-                self.sampled = None;
-                self.chunks = None;
-                Ok(())
+                (self.alerts, self.states, self.sampled, self.chunks) = (None, None, None, None);
             }
             AlertTarget::Chunk { pos } => {
                 let chunks = self
@@ -242,11 +253,7 @@ impl State {
                 chunks.filter = None;
                 chunks.layer_y = pos[1];
                 chunks.selected = Some(*pos);
-                self.alerts = None;
-                self.states = None;
-                self.sampled = None;
-                self.ops = None;
-                Ok(())
+                (self.alerts, self.states, self.sampled, self.ops) = (None, None, None, None);
             }
             AlertTarget::Frame { number } => {
                 let idx = self
@@ -255,25 +262,23 @@ impl State {
                     .iter()
                     .position(|f| f.number == *number)
                     .ok_or("当前未打开包含该帧的时间线录制（.mwtrace）")?;
-                self.alerts = None;
-                self.states = None;
-                self.sampled = None;
-                self.ops = None;
-                self.chunks = None;
+                (
+                    self.alerts,
+                    self.states,
+                    self.sampled,
+                    self.ops,
+                    self.chunks,
+                ) = (None, None, None, None, None);
                 self.select(idx);
-                Ok(())
             }
             AlertTarget::State { .. } => {
                 if self.states.is_none() {
                     return Err("当前未打开状态比对文件（.mwstates）".into());
                 }
-                self.alerts = None;
-                self.sampled = None;
-                self.ops = None;
-                self.chunks = None;
-                Ok(())
+                (self.alerts, self.sampled, self.ops, self.chunks) = (None, None, None, None);
             }
         }
+        Ok(())
     }
 
     /// 执行一步操作，失败时把原因留给界面显示。
