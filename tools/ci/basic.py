@@ -31,8 +31,8 @@ RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/")
 RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
                 "--test", "ingredient_sources", "--test", "magic_recipes"]
 
-# 桌面包的界面测试占它测试时间的大半，单独放一台机器（test-ui），test 那台跑其余的。
-UI = ("voxel_app::", "voxel_ui::")
+# 桌面包的进游戏和叠加层测试约占一半时间，单独放一台机器（test-ui），test 那台跑其余的。
+UI = ("voxel_app::", "overlay::")
 
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
