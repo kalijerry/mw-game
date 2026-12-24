@@ -3299,7 +3299,6 @@ dependencies = [
  "mw-physics",
  "mw-player",
  "mw-player-store",
- "mw-power",
  "mw-rehearsal",
  "mw-ring",
  "mw-ruins",
