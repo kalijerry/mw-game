@@ -38,13 +38,7 @@ impl Sample {
         for &(at, vehicle) in self.parked {
             let plan = mw_vehicle_plan::plan(vehicle);
             let plan = plan.with_context(|| format!("没有载具图纸 {vehicle}"))?;
-            for (cell, name) in plan.cells() {
-                let pos = arr(self.at(at).offset(cell));
-                // 图纸的车头在北，驾驶座的正面要朝南；不分朝向的方块照原名放。
-                if scene.put(pos, &format!("{name}:south")).is_err() {
-                    scene.put(pos, name)?;
-                }
-            }
+            crate::park_served(scene, self.at(at), &plan)?;
         }
         Ok(())
     }
@@ -68,4 +62,20 @@ impl Sample {
         ensure!(made > 0, "{}没有产出成品", self.name);
         Ok(())
     }
+}
+
+/// 照图纸摆一辆整车，图纸原点落在 `at`。
+pub(crate) fn park(
+    scene: &mut Scene<'_>,
+    at: BlockPos,
+    plan: &mw_vehicle_plan::Plan,
+) -> Result<()> {
+    for (cell, name) in plan.cells() {
+        let pos = arr(at.offset(cell));
+        // 图纸的车头在北，驾驶座的正面要朝南；不分朝向的方块照原名放。
+        if scene.put(pos, &format!("{name}:south")).is_err() {
+            scene.put(pos, name)?;
+        }
+    }
+    Ok(())
 }

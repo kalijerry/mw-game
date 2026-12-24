@@ -65,4 +65,12 @@ impl Scene<'_> {
         chests.mark_external();
         Ok(())
     }
+
+    /// `pos` 处容器里一共有多少件。
+    pub fn total(&mut self, pos: [Coord; 3]) -> Result<u32> {
+        self.land()?;
+        let held = self.st.chests.containers.get(pos);
+        let held = held.context("这一格没有容器")?;
+        Ok(held.slots().iter().flatten().map(|s| s.count).sum())
+    }
 }
