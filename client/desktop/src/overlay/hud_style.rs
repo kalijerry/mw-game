@@ -6,6 +6,7 @@ use egui::{Color32, FontId, Painter, Rect, Stroke, StrokeKind};
 use mw_ui::draw::{Color, FontStyle};
 use mw_ui::skin::Look;
 use mw_ui::tokens::{ThemeTokens, RADIUS_R1, RADIUS_R2, RADIUS_R3};
+use mw_uipaint::GuiSkin;
 
 fn c32(c: Color) -> Color32 {
     Color32::from_rgba_unmultiplied(c.0, c.1, c.2, c.3)
@@ -119,6 +120,29 @@ pub(crate) fn paint_hud_panel(
     }
 }
 
+/// 优先按材质包像素皮肤 `element` 绘制 E1 HUD 面板，无贴图时无损回退 [`paint_hud_panel`]。
+pub(super) fn paint_hud_skin(
+    p: &Painter,
+    outer: Rect,
+    pal: &HudPalette,
+    skin: Option<&GuiSkin>,
+    element: &str,
+    radius: f32,
+    accent_bar: Option<Color32>,
+) {
+    if outer.width() <= 0.0 || outer.height() <= 0.0 {
+        return;
+    }
+    if skin.is_some_and(|s| s.paint_element_for_look(p, outer, element, pal.look, 2.0)) {
+        if let Some(color) = accent_bar.filter(|_| outer.height() > 2.0) {
+            let bar = Rect::from_min_size(outer.min, egui::vec2(2.5, outer.height()));
+            p.rect_filled(bar, 0.0, color);
+        }
+        return;
+    }
+    paint_hud_panel(p, outer, pal, radius, accent_bar);
+}
+
 /// 统一 E4 模态卡片背景与顶部警示条。
 pub(super) fn paint_modal_card(p: &Painter, rect: Rect, pal: &HudPalette, top_bar: Color32) {
     p.rect_filled(rect, pal.r3, pal.surface_elevated);
@@ -139,6 +163,68 @@ pub(super) fn paint_modal_card(p: &Painter, rect: Rect, pal: &HudPalette, top_ba
     p.rect_filled(bar, 0.0, top_bar);
 }
 
+/// 优先按 `panel_modal` 像素皮肤绘制 E4 模态卡片，缺图时回退 [`paint_modal_card`]。
+pub(super) fn paint_modal_card_skin(
+    p: &Painter,
+    rect: Rect,
+    pal: &HudPalette,
+    skin: Option<&GuiSkin>,
+    top_bar: Color32,
+) {
+    if skin.is_some_and(|s| s.paint_element_for_look(p, rect, "panel_modal", pal.look, 2.0)) {
+        let bar = Rect::from_min_size(rect.min, egui::vec2(rect.width(), 3.0));
+        p.rect_filled(bar, 0.0, top_bar);
+        return;
+    }
+    paint_modal_card(p, rect, pal, top_bar);
+}
+
+/// 优先按材质包四态按钮皮肤绘制模态按钮，无贴图时无损回退几何样式（单次 `allocate_rect`）。
+pub(super) fn modal_button_skin(
+    ui: &mut egui::Ui,
+    rect: Rect,
+    label: &str,
+    pal: &HudPalette,
+    skin: Option<&GuiSkin>,
+    primary: bool,
+    focused: bool,
+) -> egui::Response {
+    let resp = ui.allocate_rect(rect, egui::Sense::click());
+    let hovered = resp.hovered();
+    let elem = match (primary, hovered || focused) {
+        (true, true) => "button_primary_hover",
+        (true, false) => "button_primary",
+        (false, true) => "button_hover",
+        (false, false) => "button",
+    };
+    let p = ui.painter();
+    let fg = if primary {
+        pal.text_on_accent
+    } else {
+        pal.text_primary
+    };
+    if skin.is_some_and(|s| s.paint_element_for_look(p, rect, elem, pal.look, 2.0)) {
+        if focused {
+            p.rect_stroke(
+                rect,
+                pal.r2,
+                Stroke::new(2.0, pal.border_focus),
+                StrokeKind::Inside,
+            );
+        }
+    } else {
+        paint_modal_button_bg(p, rect, pal, primary, focused, hovered);
+    }
+    p.text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        label,
+        semibold_font(p.ctx(), 14.0),
+        fg,
+    );
+    resp
+}
+
 /// 绘制统一主题模态按钮，返回交互响应。
 pub(super) fn modal_button(
     ui: &mut egui::Ui,
@@ -148,23 +234,29 @@ pub(super) fn modal_button(
     primary: bool,
     focused: bool,
 ) -> egui::Response {
-    let resp = ui.allocate_rect(rect, egui::Sense::click());
-    let hovered = resp.hovered();
-    let (bg, border, fg) = if primary {
+    modal_button_skin(ui, rect, label, pal, None, primary, focused)
+}
+
+fn paint_modal_button_bg(
+    p: &Painter,
+    rect: Rect,
+    pal: &HudPalette,
+    primary: bool,
+    focused: bool,
+    hovered: bool,
+) {
+    let (bg, border) = if primary {
         let bg = if hovered {
             pal.accent.gamma_multiply(1.08)
         } else {
             pal.accent
         };
-        (
-            bg,
-            if focused {
-                pal.text_primary
-            } else {
-                pal.accent
-            },
-            pal.text_on_accent,
-        )
+        let border = if focused {
+            pal.text_primary
+        } else {
+            pal.accent
+        };
+        (bg, border)
     } else {
         let bg = if hovered || focused {
             pal.surface_base
@@ -176,9 +268,8 @@ pub(super) fn modal_button(
         } else {
             pal.border_subtle
         };
-        (bg, border, pal.text_primary)
+        (bg, border)
     };
-    let p = ui.painter();
     p.rect_filled(rect, pal.r2, bg);
     p.rect_stroke(
         rect,
@@ -186,12 +277,4 @@ pub(super) fn modal_button(
         Stroke::new(if focused { 2.0 } else { 1.0 }, border),
         StrokeKind::Inside,
     );
-    p.text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        label,
-        semibold_font(ui.ctx(), 14.0),
-        fg,
-    );
-    resp
 }

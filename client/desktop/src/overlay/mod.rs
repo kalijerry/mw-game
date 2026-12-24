@@ -271,6 +271,8 @@ mod tests_singleplayer;
 #[cfg(test)]
 mod tests_stage;
 #[cfg(test)]
+mod tests_stage_goal;
+#[cfg(test)]
 mod tests_theme;
 #[cfg(test)]
 mod tests_view;

@@ -50,6 +50,7 @@ fn draw(o: &Overlay, ctx: &egui::Context, pos: DVec3) -> Option<Vec<u8>> {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     };
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(

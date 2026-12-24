@@ -4,11 +4,12 @@
 //! 不直接依赖 `mw-combat`；数据全部来自 `mw-play` 的只读快照。
 
 use super::stage::{from_layout, to_layout};
-use super::theme_bridge::{mono_font, paint_hud_panel, semibold_font, HudPalette};
+use super::theme_bridge::{mono_font, paint_hud_skin, semibold_font, HudPalette};
 use egui::{Align2, Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use mw_hudlayout::{Layer, Shift, Stage};
 use mw_play::{CombatHudView, EliteTargetView};
 use mw_ui::i18n::{tr, tr_args};
+use mw_uipaint::GuiSkin;
 
 const HIT_ARC_RADIUS: f32 = 48.0;
 const HIT_ARC_HALF_SPAN: f32 = 0.42;
@@ -32,6 +33,7 @@ pub(super) fn draw_combat(
     p: &Painter,
     stage: &mut Stage,
     pal: &HudPalette,
+    skin: Option<&GuiSkin>,
     view: Option<&CombatHudView>,
     reduced_motion: bool,
 ) {
@@ -46,10 +48,10 @@ pub(super) fn draw_combat(
         draw_hit_arc(p, screen.center(), bearing, strength, pal, reduced_motion);
     }
     if let Some((cur, max, raised)) = view.shield {
-        draw_shield_bar(p, screen.center(), cur, max, raised, pal);
+        draw_shield_bar(p, screen.center(), cur, max, raised, pal, skin);
     }
     if let Some(elite) = &view.elite {
-        draw_elite_bar(p, stage, pal, elite);
+        draw_elite_bar(p, stage, pal, skin, elite);
     }
 }
 
@@ -101,32 +103,52 @@ fn draw_hit_arc(
 }
 
 /// 准星下方的护盾耐久/充能微条（`func.fluid`）。
-fn draw_shield_bar(p: &Painter, center: Pos2, cur: u32, max: u32, raised: bool, pal: &HudPalette) {
+fn draw_shield_bar(
+    p: &Painter,
+    center: Pos2,
+    cur: u32,
+    max: u32,
+    raised: bool,
+    pal: &HudPalette,
+    skin: Option<&GuiSkin>,
+) {
     if max == 0 || (!raised && cur >= max) {
         return;
     }
     let ratio = (cur as f32 / max as f32).clamp(0.0, 1.0);
     let w = 68.0;
-    let h = 5.0;
+    let h = 6.0;
     let bar = Rect::from_center_size(Pos2::new(center.x, center.y + 24.0), egui::vec2(w, h));
-    p.rect_filled(bar, pal.r1, pal.surface_recessed);
-    let fill = Rect::from_min_size(bar.min, egui::vec2(bar.width() * ratio, bar.height()));
-    if fill.width() > 0.0 {
+    let skinned =
+        skin.is_some_and(|s| s.paint_element_for_look(p, bar, "bar_shield_frame", pal.look, 2.0));
+    if !skinned {
+        p.rect_filled(bar, pal.r1, pal.surface_recessed);
+    }
+    let inner = bar.shrink(1.0);
+    let fill = Rect::from_min_size(
+        inner.min,
+        egui::vec2(inner.width() * ratio, inner.height().max(1.0)),
+    );
+    if fill.width() > 0.0
+        && !skin.is_some_and(|s| s.paint_element_for_look(p, fill, "bar_fluid_fill", pal.look, 2.0))
+    {
         p.rect_filled(fill, pal.r1, pal.fluid);
     }
-    p.rect_stroke(
-        bar,
-        pal.r1,
-        Stroke::new(
-            1.0,
-            if raised {
-                pal.fluid
-            } else {
-                pal.border_default
-            },
-        ),
-        StrokeKind::Inside,
-    );
+    if !skinned {
+        p.rect_stroke(
+            bar,
+            pal.r1,
+            Stroke::new(
+                1.0,
+                if raised {
+                    pal.fluid
+                } else {
+                    pal.border_default
+                },
+            ),
+            StrokeKind::Inside,
+        );
+    }
     let text = tr_args(
         "desk.combat.shield",
         &[("cur", &cur.to_string()), ("max", &max.to_string())],
@@ -145,6 +167,7 @@ pub(super) fn draw_elite_bar(
     p: &Painter,
     stage: &mut Stage,
     pal: &HudPalette,
+    skin: Option<&GuiSkin>,
     elite: &EliteTargetView,
 ) {
     let screen = from_layout(stage.screen());
@@ -155,7 +178,7 @@ pub(super) fn draw_elite_bar(
         egui::vec2(w, h),
     );
     let rect = from_layout(stage.place("elite_bar", Layer::Info, to_layout(want), Shift::Down));
-    paint_hud_panel(p, rect, pal, pal.r2, Some(pal.danger));
+    paint_hud_skin(p, rect, pal, skin, "panel_hud", pal.r2, Some(pal.danger));
 
     p.text(
         Pos2::new(rect.left() + 9.0, rect.top() + 6.0),
@@ -207,15 +230,22 @@ pub(super) fn draw_elite_bar(
         0.0
     };
     let bar = Rect::from_min_size(
-        Pos2::new(rect.left() + 8.0, rect.bottom() - 7.0),
-        egui::vec2(rect.width() - 16.0, 4.0),
+        Pos2::new(rect.left() + 8.0, rect.bottom() - 8.0),
+        egui::vec2(rect.width() - 16.0, 5.0),
     );
-    p.rect_filled(bar, 1.0, pal.surface_recessed);
+    let skinned_bar =
+        skin.is_some_and(|s| s.paint_element_for_look(p, bar, "bar_elite_frame", pal.look, 2.0));
+    if !skinned_bar {
+        p.rect_filled(bar, 1.0, pal.surface_recessed);
+    }
     if ratio > 0.0 {
-        p.rect_filled(
-            Rect::from_min_size(bar.min, egui::vec2(bar.width() * ratio, bar.height())),
-            1.0,
-            pal.danger,
+        let inner = bar.shrink(1.0);
+        let fill = Rect::from_min_size(
+            inner.min,
+            egui::vec2(inner.width() * ratio, inner.height().max(1.0)),
         );
+        if !skin.is_some_and(|s| s.paint_element_for_look(p, fill, "bar_warn", pal.look, 2.0)) {
+            p.rect_filled(fill, 1.0, pal.danger);
+        }
     }
 }
