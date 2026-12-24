@@ -189,6 +189,13 @@ pub fn check_sight<P: Into<f64>>(
     check_sight_shaped(eye, target, mode, &full)
 }
 
+/// 从眼位到任意一点之间有没有遮挡；打生物这类目标不是格子的动作用。
+pub fn clear_line(eye: [f64; 3], point: [f64; 3], boxes: &SightBoxes<'_>) -> bool {
+    let origin = DVec3::from_array(eye);
+    let to = (DVec3::from_array(point) - origin).as_vec3();
+    raycast(&Shaped(boxes), origin, to, to.length()).is_none()
+}
+
 /// 同 [`check_sight`]，遮挡物按给出的盒子算。
 pub fn check_sight_shaped<P: Into<f64>>(
     eye: [P; 3],

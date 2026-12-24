@@ -30,6 +30,8 @@ pub(super) struct AuthorityState {
     pub(super) claims: Option<super::claims::ClaimsServer>,
     /// 开服时注册的自定义玩法包，各维度共用。
     pub(super) custom: mw_packs::server::ServerPacks,
+    /// 没装战斗包时，打生物的挥击冷却记在这里：玩家到节拍时刻。
+    pub(super) custom_swings: BTreeMap<u64, u64>,
     /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
     pub(super) factory: Option<super::factory::FactoryHost>,
     /// 尚未落块或写入的额外维度延迟装配参数。

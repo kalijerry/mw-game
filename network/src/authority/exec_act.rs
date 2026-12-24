@@ -289,7 +289,7 @@ fn check_and_commit(
     let parts = (chunk, outcome.stages, outcome.handoff);
     let receipt = commit_stages(st, who, cmd, parts, extra)?;
     if let Some(effects) = effects {
-        effects.say(st, player)?;
+        effects.finish(st)?;
     }
     if tuning.is_some() {
         st.dig.insert(player.0, dig);

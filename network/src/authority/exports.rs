@@ -6,5 +6,5 @@ pub use super::service::optrace::MAX_OP_RECORDS;
 pub(crate) use super::service::optrace::OPTRACE_REQUEST;
 pub use super::vault_query::VaultSnapshot;
 
-pub use mw_packs::server::{Handled, PackWorld, ServerPack, ServerPacks};
+pub use mw_packs::server::{Handled, PackActor, PackWorld, ServerPack, ServerPacks};
 pub use mw_packs::ActorKind;
