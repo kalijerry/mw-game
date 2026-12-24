@@ -20,13 +20,18 @@ pub fn biome_at(seed: u64, x: i64, z: i64) -> Biome {
     LatticeClimate::default().biome(seed as i64, x, z)
 }
 
-/// 坐标在 `(x, z)` 这一列该出没哪种动物；同一生态有几种时按 `hash` 挑一种。
+/// 坐标在 `(x, z)` 这一列该出没哪种动物；同一生态有几种时按 `hash` 和各自权重挑一种。
 pub fn herd_at(seed: u64, x: i64, z: i64, hash: u64) -> Option<&'static Animal> {
     let biome = biome_at(seed, x, z);
     let here = || animals().iter().filter(|a| a.habitats.contains(&biome));
-    let count = here().count() as u64;
+    let total: u64 = here().map(|a| u64::from(a.weight)).sum();
     // 低位已经用来决定中不中签，挑种类用高位。
-    here().nth(((hash >> 32) % count.max(1)) as usize)
+    let mut left = (hash >> 32) % total.max(1);
+    here().find(|a| {
+        let hit = left < u64::from(a.weight);
+        left = left.saturating_sub(u64::from(a.weight));
+        hit
+    })
 }
 
 /// 高度 `y` 是否在地表附近，用来挡住洞穴里刷动物。
@@ -54,6 +59,23 @@ mod tests {
                 animals().iter().any(|a| a.habitats.contains(&biome)),
                 "{biome:?} 没有动物"
             );
+        }
+    }
+
+    #[test]
+    fn herds_follow_the_weights() {
+        let here: Vec<_> = animals()
+            .iter()
+            .filter(|a| a.habitats.contains(&biome_at(7, 0, 0)))
+            .collect();
+        let total: u32 = here.iter().map(|a| a.weight).sum();
+        let mut hits = std::collections::BTreeMap::new();
+        for n in 0..u64::from(total) {
+            let found = herd_at(7, 0, 0, n << 32).unwrap();
+            *hits.entry(found.kind.as_str()).or_insert(0) += 1;
+        }
+        for a in here {
+            assert_eq!(hits.get(a.kind.as_str()), Some(&a.weight), "{}", a.kind);
         }
     }
 

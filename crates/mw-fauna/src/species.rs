@@ -37,6 +37,8 @@ pub struct Animal {
     pub herd: usize,
     /// 出没的生态。
     pub habitats: Vec<Biome>,
+    /// 出现权重：同一生态里按它的比例挑种类。
+    pub weight: u32,
 }
 
 /// 文件里的一条记录；造型相关字段（名字、配色、体型）由生成脚本读，这里忽略。
@@ -51,6 +53,13 @@ struct Record {
     shy_mm: Option<i64>,
     herd: usize,
     biomes: Vec<String>,
+    #[serde(default = "common")]
+    weight: u32,
+}
+
+/// 不写 `weight` 的记录按常见动物算；猛兽写 1，约为四分之一。
+fn common() -> u32 {
+    4
 }
 
 impl Animal {
@@ -76,6 +85,7 @@ impl Animal {
             shy_mm: r.shy_mm,
             herd: r.herd,
             habitats,
+            weight: r.weight,
         })
     }
 }
@@ -119,7 +129,11 @@ mod tests {
         assert_eq!(kinds.len(), animals().len(), "种类重名");
         for a in animals() {
             assert!(a.half_width_mm > 0 && a.height_mm > 0 && a.speed_mm_s > 0);
-            assert!(a.herd > 0 && !a.habitats.is_empty(), "{}", a.kind);
+            assert!(
+                a.herd > 0 && a.weight > 0 && !a.habitats.is_empty(),
+                "{}",
+                a.kind
+            );
         }
     }
 }
