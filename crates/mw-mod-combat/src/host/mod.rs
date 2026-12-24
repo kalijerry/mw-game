@@ -67,7 +67,7 @@ pub use hound::{Feed, HoundBark, HoundOutput};
 pub use inspect::MobStatus;
 pub use knockback::Swing;
 pub use mw_combat::projectile::{
-    ArrowTier, Launcher, ShotEnd, ShotTarget, BOW_DRAW_MS, CROSSBOW_LOAD_MS,
+    ArrowTier, Launcher, ShotEnd, ShotTarget, BOW_DRAW_MS, BOW_MIN_DRAW_MS, CROSSBOW_LOAD_MS,
 };
 pub use mw_combat::tools_hostile_fauna_later::{Bark, Compass, HOUND_MIN_STAGE};
 pub use mw_combat::{

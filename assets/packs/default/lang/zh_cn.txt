@@ -2059,6 +2059,7 @@ play.combat.hound_state_wild = 野生，已喂 {n}/3 次
 play.combat.hound_state_unknown = 野生
 play.combat.hound_fed = 工作犬吃下了油脂（{n}/3）
 play.combat.hound_refuses = 工作犬不理会，信任归零
+play.combat.bow_short = 弓没拉够：按住右键拉弓，松开射出
 play.combat.crossbow_loaded = 已上弦
 play.combat.no_arrows = 没有箭
 play.combat.target_hit = 靶块中箭，累计 {n} 次

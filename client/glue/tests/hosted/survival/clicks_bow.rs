@@ -160,3 +160,48 @@ fn a_bow_without_arrows_only_says_so() {
     );
     assert_eq!(durability(b), (max, max), "没射出去不磨损");
 }
+
+#[test]
+fn creative_shoots_without_arrows_and_a_short_click_is_not_sent() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    let seen = b.net.replies.len();
+    b.command("/gamemode creative".into(), |b| b.net.replies.len() > seen)
+        .unwrap();
+    b.hold("bow", 1).unwrap();
+    // 这套测试台的模式不随服务端走，手动对齐。
+    b.mode = mw_play::Mode::Creative;
+    // 按一下就松：没拉够，只提示，不发命令。
+    b.notices.clear();
+    b.net.outcomes.clear();
+    hold_use(b, 3);
+    release(b);
+    b.beats(5).unwrap();
+    assert!(b.net.outcomes.is_empty(), "{:?}", b.net.outcomes);
+    assert!(
+        b.notices.contains(&tr("play.combat.bow_short")),
+        "{:?}",
+        b.notices
+    );
+    // 拉满：没有箭也射得出去。
+    let eye = b.game.player().body.eye();
+    let aim = b.game.player().look.direction();
+    hold_use(b, 24);
+    release(b);
+    b.beats_until("箭出手", 40, |b| flying(b).is_some())
+        .unwrap();
+    // 出手方向就是准星方向：水平方位一致，高度只会因重力往下掉。
+    let at = glam::DVec3::from(flying(b).unwrap()) - eye;
+    let aim = aim.as_dvec3();
+    let flat = |v: glam::DVec3| glam::DVec2::new(v.x, v.z).normalize();
+    assert!(flat(at).angle_to(flat(aim)).abs() < 0.01, "{at} {aim}");
+    let straight = aim * (at.dot(aim));
+    assert!(at.y <= straight.y + 0.15, "{at} {straight}");
+}
+
+/// 正在飞或插着的箭的位置。
+fn flying(b: &Stepper) -> Option<[f64; 3]> {
+    let all = b.game.actor_instances(1.);
+    let arrow = all.iter().find(|a| a.kind_name == "base:shot_arrow");
+    arrow.map(|a| a.pos.map(f64::from))
+}

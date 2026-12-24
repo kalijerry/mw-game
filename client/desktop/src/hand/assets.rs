@@ -172,14 +172,11 @@ impl Assets {
     }
 }
 
-/// 器具在第一人称里平时的朝向：弓弩侧过一点好看清弓臂，工具和图标薄片同向。
+/// 器具在握点上的朝向：工具和图标薄片同向；弓弩的朝向随拉弓变，在手的摆法里。
 fn rest_of(kind: held::GearKind) -> Mat4 {
     use std::f32::consts::PI;
     match kind {
-        held::GearKind::Bow => Mat4::from_rotation_y(PI - 1.0) * Mat4::from_rotation_z(-0.2),
-        held::GearKind::Crossbow => {
-            Mat4::from_translation(Vec3::new(-0.06, -0.02, 0.)) * Mat4::from_rotation_y(PI - 0.12)
-        }
+        held::GearKind::Bow | held::GearKind::Crossbow => Mat4::IDENTITY,
         _ => Mat4::from_rotation_y(PI + 0.62) * Mat4::from_rotation_x(-0.12),
     }
 }

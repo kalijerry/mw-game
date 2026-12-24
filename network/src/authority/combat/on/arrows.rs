@@ -4,8 +4,10 @@ use super::ground::ServerGround;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
+use crate::authority::presence::motion;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::authority::{Refusal, RefuseRule};
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
@@ -48,7 +50,7 @@ pub(in crate::authority) fn shoot(
         .active()
         .held()
         .and_then(|s| launcher_of(&snap.registry().get(s.item).key))
-        .context("not holding a bow")?;
+        .ok_or(Refusal::of(RefuseRule::Missing))?;
     // 弓弩只剩最后一下：射完就坏。
     let last = core.active().held().and_then(|s| {
         let left = snap.registry().tool_durability(s)?.0;
@@ -74,7 +76,7 @@ pub(in crate::authority) fn shoot(
     let (tier, stage) = match taken {
         Some((tier, stage)) => (tier, Some(stage).filter(|_| !creative)),
         None if creative => (ARROW_ITEMS[2].1, None),
-        None => bail!("no arrows"),
+        None => bail!(Refusal::of(RefuseRule::Missing)),
     };
     // 扣箭和弓弩的磨损记在同一笔账上；创造模式都不扣。
     let stage = stage.and_then(|mut stage| {
@@ -89,8 +91,19 @@ pub(in crate::authority) fn shoot(
     });
     let broken = last.filter(|_| stage.is_some());
     let world_now = st.world.now_ms();
-    let eye = [feet[0], feet[1] + EYE_HEIGHT, feet[2]].map(|v| (v * 1_000.0).round() as Coord);
-    let mut draft = st.combat.as_ref().context("combat")?.host.fork();
+    // 蹲、趴时眼睛低下去，箭从客户端准星所在的高度出。
+    let height = st
+        .player_pose(player)
+        .map_or(EYE_HEIGHT, |pose| motion::eye_height(&pose));
+    let eye = [feet[0], feet[1] + height, feet[2]].map(|v| (v * 1_000.0).round() as Coord);
+    let host = &st.combat.as_ref().context("combat")?.host;
+    if let Some(wait) = host.shot_wait(world_now, player.0) {
+        bail!(Refusal {
+            actual: wait as i64,
+            ..Refusal::of(RefuseRule::Cooldown)
+        });
+    }
+    let mut draft = host.fork();
     let (arrow, pose) = draft
         .loose(
             world_now,
