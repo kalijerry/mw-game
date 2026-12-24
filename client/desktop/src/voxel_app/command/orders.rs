@@ -4,7 +4,7 @@ use super::{Command, Play};
 use mw_crew::{Job, Order, Stall, MAX_LAYERS};
 use mw_play::crew_api::CrewNotice;
 use mw_scene::scene::Cube;
-use winit::keyboard::KeyCode as Key;
+use mw_ui::ConsoleAction as Do;
 
 impl Command {
     /// 下挖、加高时的层数。
@@ -14,45 +14,45 @@ impl Command {
 }
 
 impl Play {
-    /// X 下挖、F 加高、G 整平、C 撤销、减号与等号调层数。
-    pub(super) fn command_order(&mut self, key: Key) {
-        match key {
-            Key::Minus => {
+    /// 下挖、加高、整平、撤销、调层数和分层切开。
+    pub(super) fn command_order(&mut self, action: Do) {
+        match action {
+            Do::LayersLess => {
                 self.command.extra_layers = (self.command.extra_layers - 1).max(0);
             }
-            Key::Equal => {
+            Do::LayersMore => {
                 self.command.extra_layers = (self.command.extra_layers + 1).min(MAX_LAYERS - 1);
             }
             // 联机的结论由服务端用聊天栏告知。
-            Key::KeyC if self.net.is_some() => self.request_crew(Order::Cancel),
-            Key::KeyC => {
+            Do::CancelOrder if self.net.is_some() => self.request_crew(Order::Cancel),
+            Do::CancelOrder => {
                 self.game.crew_cancel();
                 self.push_notice(mw_ui::i18n::tr("desk.command.cancelled"));
             }
-            Key::KeyX | Key::KeyF | Key::KeyG => self.send_crew(key),
+            Do::Dig | Do::Fill | Do::Level => self.send_crew(action),
             // 开没开由服务端记着，结论用聊天栏告知。
-            Key::KeyK if self.net.is_some() => self.request_crew(Order::ToggleKeep),
-            Key::KeyK => self.game.set_keeps_sites(!self.game.keeps_sites()),
-            Key::BracketLeft | Key::BracketRight | Key::Backslash => self.move_cut(key),
+            Do::KeepSite if self.net.is_some() => self.request_crew(Order::ToggleKeep),
+            Do::KeepSite => self.game.set_keeps_sites(!self.game.keeps_sites()),
+            Do::CutDown | Do::CutUp | Do::CutReset => self.move_cut(action),
             _ => {}
         }
     }
 
     /// 分层切开：从注视点地面上两层切起。
-    fn move_cut(&mut self, key: Key) {
+    fn move_cut(&mut self, action: Do) {
         let Some(view) = &self.command.view else {
             return;
         };
         let start = view.rig.focus().y.floor() as i32 + 1;
         let now = self.game.cutaway();
-        self.game.set_cutaway(match key {
-            Key::BracketLeft => Some(now.map_or(start, |top| top - 1)),
-            Key::BracketRight => now.map(|top| top + 1),
+        self.game.set_cutaway(match action {
+            Do::CutDown => Some(now.map_or(start, |top| top - 1)),
+            Do::CutUp => now.map(|top| top + 1),
             _ => None,
         });
     }
 
-    fn send_crew(&mut self, key: Key) {
+    fn send_crew(&mut self, action: Do) {
         let Some(seat) = self.command.view.as_ref().map(|v| v.seat) else {
             return;
         };
@@ -63,7 +63,7 @@ impl Play {
             return self.push_notice(mw_ui::i18n::tr("desk.command.no_depot"));
         };
         let material = self.vui.ui.with_survival(|s| s.inv.held().map(|h| h.item));
-        if key != Key::KeyX && !material.is_some_and(|m| self.game.crew_can_place(m)) {
+        if action != Do::Dig && !material.is_some_and(|m| self.game.crew_can_place(m)) {
             return self.push_notice(mw_ui::i18n::tr("desk.command.no_material_held"));
         }
         let layers = self.command.layers();
@@ -74,9 +74,9 @@ impl Play {
             .iter()
             .zip(&self.command.ground)
             .map(|(&area, (level, _))| {
-                let job = match key {
-                    Key::KeyX => Job::Dig(layers),
-                    Key::KeyF => Job::Fill(layers),
+                let job = match action {
+                    Do::Dig => Job::Dig(layers),
+                    Do::Fill => Job::Fill(layers),
                     _ => Job::Level(*level),
                 };
                 (area, job)

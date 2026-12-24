@@ -82,6 +82,11 @@ pub fn key_label(name: &str) -> String {
     }
     match name {
         "Slash" => "/".into(),
+        "Backslash" => "\\".into(),
+        "BracketLeft" => "[".into(),
+        "BracketRight" => "]".into(),
+        "Minus" => "-".into(),
+        "Equal" => "=".into(),
         "Space" => crate::i18n::tr("key.name.space"),
         "ShiftLeft" => crate::i18n::tr("key.name.shift_left"),
         "ShiftRight" => crate::i18n::tr("key.name.shift_right"),
