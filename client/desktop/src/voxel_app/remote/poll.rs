@@ -30,6 +30,15 @@ impl Play {
             return;
         };
         for ev in session.poll_events() {
+            crate::probe::bundle_msg(
+                mw_net::optrace::bundle::MsgDir::Rx,
+                event_tag(&ev),
+                0,
+                !matches!(
+                    ev,
+                    SessionEvent::HandshakeRejected { .. } | SessionEvent::ChatErr { .. }
+                ),
+            );
             let Some(session) = self.net.as_ref() else {
                 return;
             };
@@ -111,5 +120,49 @@ impl Play {
                 session.set_loaded_chunks(loaded);
             }
         }
+    }
+}
+
+/// 仅提取消息头类别名，绝不接触聊天文本、玩家名、地址或载荷内容。
+fn event_tag(ev: &SessionEvent) -> &'static str {
+    match ev {
+        SessionEvent::HandshakeAccepted { .. } => "handshake_ok",
+        SessionEvent::HandshakeRejected { .. } => "handshake_reject",
+        SessionEvent::ChatMessage { .. } => "chat_msg",
+        SessionEvent::ChatErr { .. } => "chat_err",
+        SessionEvent::ServerCommandResult { .. } => "server_cmd",
+        SessionEvent::StateChanged(_) => "state",
+        SessionEvent::Spawn { .. } => "spawn",
+        SessionEvent::ChunkUpdated { .. } => "chunk_update",
+        SessionEvent::Wildlife(_) => "wildlife",
+        SessionEvent::ActorDeaths(_) => "actor_deaths",
+        SessionEvent::Village(_) => "village",
+        SessionEvent::Waypoints(_) => "waypoints",
+        SessionEvent::Fuses(_) => "fuses",
+        SessionEvent::Vehicles(_) => "vehicles",
+        SessionEvent::Helm(_) => "helm",
+        SessionEvent::Motions(_) => "motions",
+        SessionEvent::PipeCargo(_) => "pipe_cargo",
+        SessionEvent::DeckBlocks { .. } => "deck_blocks",
+        SessionEvent::Decks { .. } => "decks",
+        SessionEvent::ChunkRevoked { .. } => "chunk_revoke",
+        SessionEvent::Presence { .. } => "presence",
+        SessionEvent::Held(_) => "held",
+        SessionEvent::Armor(_) => "armor",
+        SessionEvent::Dig(_) => "dig",
+        SessionEvent::DimensionChanged { .. } => "dimension",
+        SessionEvent::Roster { .. } => "roster",
+        SessionEvent::Inventory { .. } => "inventory",
+        SessionEvent::Progress(_) => "progress",
+        SessionEvent::Died { .. } => "died",
+        SessionEvent::Vitals { .. } => "vitals",
+        SessionEvent::ChestContents { .. } => "chest",
+        SessionEvent::ChestQueryFailed { .. } => "chest_err",
+        SessionEvent::MachineContents { .. } => "machine",
+        SessionEvent::MachineQueryFailed { .. } => "machine_err",
+        SessionEvent::VaultContents { .. } => "vault",
+        SessionEvent::VaultQueryFailed { .. } => "vault_err",
+        SessionEvent::CommandAck { .. } => "cmd_ack",
+        SessionEvent::CommandErr { .. } => "cmd_err",
     }
 }

@@ -4085,3 +4085,5 @@ desk.wp.batch_scoped_global = 已将 {n} 个路标设为全局
 desk.wp.batch_scoped_local = 已将 {n} 个路标设为局部
 desk.map.menu_set_local = 设为局部路标
 desk.map.menu_set_global = 设为全局路标
+desk.bundle.saved = 已打包最近 60 秒现场：{path}
+desk.bundle.failed = 打包现场失败：{error}

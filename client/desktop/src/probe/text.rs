@@ -37,7 +37,7 @@ pub fn attach_chunks(diag: Option<&Arc<mw_net::ChunkDiag>>) {
     }
 }
 
-fn chunk_diag() -> Option<Arc<mw_net::ChunkDiag>> {
+pub(super) fn chunk_diag() -> Option<Arc<mw_net::ChunkDiag>> {
     CHUNKS.lock().ok()?.upgrade()
 }
 

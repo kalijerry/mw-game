@@ -10,10 +10,23 @@ impl Play {
         match key {
             Key::F11 if first => self.toggle_fullscreen(),
             Key::F9 if first => self.open_debugger(),
-            Key::F11 | Key::F9 => {}
+            Key::F10 if first => self.pack_snapshot_bundle(),
+            Key::F11 | Key::F9 | Key::F10 => {}
             _ => return false,
         }
         true
+    }
+
+    /// F10：将最近 60 秒现场打包成脱敏 `.mwbundle` 文件（默认不含存档切片与内存转储）。
+    pub(in crate::voxel_app) fn pack_snapshot_bundle(&mut self) {
+        let msg = match crate::probe::save_bundle(false, false) {
+            Ok(path) => {
+                let shown = mw_telemetry::crash::redact_user_paths(&path.display().to_string());
+                mw_ui::i18n::tr_args("desk.bundle.saved", &[("path", &shown)])
+            }
+            Err(error) => mw_ui::i18n::tr_args("desk.bundle.failed", &[("error", &error)]),
+        };
+        self.push_notice(msg);
     }
 
     /// F11：窗口与无边框全屏互换。

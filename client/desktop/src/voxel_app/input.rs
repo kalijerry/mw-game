@@ -50,6 +50,7 @@ impl Play {
         down: bool,
     ) {
         self.pad.notify_keyboard_mouse();
+        crate::probe::bundle_key(&format!("{raw:?}"), down, repeat);
         self.input.track(raw, down);
         if self.command_key(raw, down, repeat) {
             return;

@@ -1,5 +1,6 @@
 //! 打开了什么、选中了什么。界面只读写这里，不直接碰文件。
 
+use crate::bundle::BundleData;
 use crate::chunks::Chunks;
 use crate::live::Live;
 use crate::netsim::NetSim;
@@ -45,6 +46,12 @@ pub struct State {
     pub ops: Option<Ops>,
     /// 正在看的区块流水线平面图；有它时不画时间线。
     pub chunks: Option<Chunks>,
+    /// 正在看的现场快照包；有它时不画时间线。
+    pub bundle: Option<BundleData>,
+    /// 打包现场时是否包含存档切片（默认关闭）。
+    pub bundle_include_save: bool,
+    /// 打包现场时是否包含内存转储摘要（默认关闭）。
+    pub bundle_include_mem: bool,
     /// 鼠标在“数值”曲线上指着的时刻。
     pub mark: Option<u64>,
     pub files: Vec<PathBuf>,
@@ -73,6 +80,7 @@ impl State {
         let loaded = source::load(path)?;
         self.ops = None;
         self.chunks = None;
+        self.bundle = None;
         match loaded {
             Loaded::Trace(time) => {
                 self.states = None;
@@ -100,6 +108,12 @@ impl State {
                 self.states = None;
                 self.sampled = None;
                 self.chunks = Some(Chunks::new(capture));
+            }
+            Loaded::Bundle(bundle) => {
+                self.title = short(path);
+                self.states = None;
+                self.sampled = None;
+                self.bundle = Some(BundleData::from_bundle(*bundle));
             }
         }
         Ok(())
@@ -186,6 +200,32 @@ impl State {
         self.title = "实时区块流水线".into();
         self.chunks = Some(chunks);
         Ok(())
+    }
+
+    /// 让运行中的游戏把最近 60 秒打包成 `.mwbundle` 并打开。
+    pub fn grab_bundle(&mut self) -> Result<(), String> {
+        let path = source::grab_bundle(self.bundle_include_save, self.bundle_include_mem)?;
+        self.files = source::recent();
+        self.open(&path)
+    }
+
+    /// 从当前打开的快照包切换到完整时间线泳道视图。
+    pub fn open_bundle_timeline(&mut self) {
+        let Some(bundle) = self.bundle.take() else {
+            return;
+        };
+        if let Some(time) = bundle.timeline {
+            self.watching = false;
+            self.show_netsim = false;
+            self.states = None;
+            self.sampled = None;
+            self.ops = None;
+            self.chunks = None;
+            let title = format!("{}（时间线）", self.title);
+            self.show(title, time);
+        } else {
+            self.bundle = Some(bundle);
+        }
     }
 
     /// 执行一步操作，失败时把原因留给界面显示。

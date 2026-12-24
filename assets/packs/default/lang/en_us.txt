@@ -4085,3 +4085,5 @@ desk.wp.batch_scoped_global = Set {n} waypoints to Global
 desk.wp.batch_scoped_local = Set {n} waypoints to Local
 desk.map.menu_set_local = Set as local waypoint
 desk.map.menu_set_global = Set as global waypoint
+desk.bundle.saved = Saved last 60s snapshot bundle: {path}
+desk.bundle.failed = Failed to pack snapshot bundle: {error}
