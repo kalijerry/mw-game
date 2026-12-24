@@ -17,22 +17,6 @@ fn budget() -> mw_play::ThreadBudget {
     super::super::pacing::requested_view(&Default::default()).0
 }
 
-/// 旧单机新建一个世界，没有存过盘。
-fn classic(dir: &Path) -> VoxelGame {
-    super::super::open::open_game_with_progress(
-        &Default::default(),
-        Some(dir.to_owned()),
-        5,
-        small(),
-        mw_play::WorldProfile::stable(),
-        None,
-        budget(),
-        None,
-        &mut |_| {},
-    )
-    .unwrap()
-}
-
 fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
     let (_game, hosted, _) = open(dir.to_owned(), &Default::default(), small(), budget()).unwrap();
     let start = Instant::now();
@@ -60,16 +44,13 @@ fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
 fn old_worlds_are_refused_and_new_ones_are_created() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    assert_eq!(route(None), Route::Classic);
-    // 没交给本地宿主的试玩场景走旧单机。
-    let trial = Path::new("data").join("trials").join("sky");
-    assert_eq!(route(Some(&trial)), Route::Classic);
-    assert_eq!(route(Some(&dir)), Route::Create(dir.clone()));
+    assert_eq!(route(&dir), Route::Create(dir.clone()));
 
-    let mut game = classic(&dir);
+    // 旧单机的世界：有世界清单，没有归本地宿主的记号。
+    let mut game = VoxelGame::open(Some(dir.clone()), 5, small()).unwrap();
     game.save().unwrap();
     drop(game);
-    assert_eq!(route(Some(&dir)), Route::Old);
+    assert_eq!(route(&dir), Route::Old);
     // 列表里照实标明。
     let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
     let health = crate::storage::to_world_entry(tmp.path(), summary).health;
@@ -87,7 +68,7 @@ fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
     create(&dir, 5, mw_play::WorldProfile::stable(), None, None).unwrap();
-    assert_eq!(route(Some(&dir)), Route::Hosted(dir.clone()));
+    assert_eq!(route(&dir), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
         let backup = Some(Backup { stamp, keep: KEEP });
@@ -96,47 +77,10 @@ fn a_new_world_opens_in_the_local_host_twice() {
     }
 }
 
-/// 新建页的玩法包选择写进存档的清单，和旧单机新建的一样。
+/// 没有可写目录时明说。
 #[test]
-fn new_world_choices_match_the_old_flow() {
-    let tmp = tempfile::tempdir().unwrap();
-    let saved = |dir: &Path| {
-        let meta = mw_save::read_world_meta(dir).unwrap();
-        ["profile", "packs"].map(|k| meta.records.get(k).cloned())
-    };
-    let selections = [
-        None,
-        Some(mw_ui::PackSelection::default()),
-        Some(mw_ui::PackSelection::sandbox_only()),
-    ];
-    for (n, packs) in selections.into_iter().enumerate() {
-        let old = tmp.path().join(format!("old-{n}"));
-        let new = tmp.path().join(format!("new-{n}"));
-        let mut game = super::super::open::open_game_with_progress(
-            &Default::default(),
-            Some(old.clone()),
-            5,
-            small(),
-            mw_play::WorldProfile::test(),
-            packs,
-            budget(),
-            None,
-            &mut |_| {},
-        )
-        .unwrap();
-        game.save().unwrap();
-        drop(game);
-        create(&new, 5, mw_play::WorldProfile::test(), packs, None).unwrap();
-        assert_eq!(saved(&new), saved(&old), "{packs:?}");
-        assert_eq!(route(Some(&new)), Route::Hosted(new.clone()));
-    }
-}
-
-/// 要用本地宿主新建却没有可写目录时明说，不悄悄退回旧单机。
-#[test]
-fn a_new_world_without_a_writable_folder_is_an_error() {
-    assert!(plan(None, true).is_err());
-    assert_eq!(plan(None, false), Ok(Route::Classic));
+fn a_world_without_a_writable_folder_is_an_error() {
+    assert!(plan(None).is_err());
 }
 
 /// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。
