@@ -27,9 +27,9 @@ impl CombatHost {
     /// 放行时给出目标的受击无敌可以提前多久算过；太早返回 `None`。
     pub fn claim_attack_slot(&mut self, now_ms: u64, player: u64, at: u64) -> Option<u64> {
         let prev = self.kb.swing_pace.get(&player).copied();
-        let spaced = prev.filter(|p| {
-            p.at > 0 && at.saturating_add(ATTACK_JITTER_MS) >= p.at + PLAYER_ATTACK_COOLDOWN_MS
-        });
+        // 两下可能走不同连接，后出手的先到，所以只看相隔多久、不看先后。
+        let apart = PLAYER_ATTACK_COOLDOWN_MS - ATTACK_JITTER_MS;
+        let spaced = prev.filter(|p| at > 0 && p.at > 0 && at.abs_diff(p.at) >= apart);
         // 射箭等别处记下的出手同样要等冷却。
         let elsewhere = self.kb.player_attack_at.get(&player).copied();
         let elsewhere = elsewhere.filter(|&t| prev.is_none_or(|p| p.arrived != t));
@@ -92,6 +92,14 @@ mod tests {
         assert!(ok(&mut host, 5_020, 940));
         // 本机就没隔够的照旧拒。
         assert!(!ok(&mut host, 5_030, 1_000));
+    }
+
+    #[test]
+    fn a_later_swing_overtaking_an_earlier_one_does_not_cost_it() {
+        let mut host = CombatHost::new(1);
+        assert!(ok(&mut host, 5_000, 100));
+        assert!(ok(&mut host, 5_300, 940));
+        assert!(ok(&mut host, 5_310, 520));
     }
 
     #[test]
