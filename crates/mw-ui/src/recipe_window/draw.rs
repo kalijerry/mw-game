@@ -143,7 +143,11 @@ pub(crate) fn draw(
         out.text(
             at.x + at.w / 2.0,
             at.y + at.h / 2.0,
-            crate::i18n::tr("ui.recipe.none"),
+            crate::i18n::tr(if page.no_source {
+                "ui.recipe.no_source"
+            } else {
+                "ui.recipe.none"
+            }),
             TEXT_SIZE,
             TEXT,
             Align::Center,

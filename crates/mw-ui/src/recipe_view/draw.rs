@@ -120,7 +120,11 @@ impl RecipeScreen {
                     out.styled_text(
                         x,
                         self.rect.y + 90.0,
-                        crate::i18n::tr("ui.recipe.none"),
+                        crate::i18n::tr(if uses {
+                            "ui.recipe.none"
+                        } else {
+                            "ui.recipe.no_source"
+                        }),
                         FONT_CAPTION,
                         FontStyle::Regular,
                         Some(310.0),
@@ -204,17 +208,30 @@ fn origin(out: &mut DrawList, reg: &ItemRegistry, card: &Card, x: f32, y: f32) {
         Cell::Item { stack, .. } => Some(*stack),
         _ => None,
     };
+    // 一排六格，灶台菜那样的长清单折到下一排。
     let mut at = x;
+    let mut row = y + 24.0;
+    let mut used = 0;
     for (cells, is_output) in [(&card.inputs, false), (&card.outputs, true)] {
         if is_output && !card.inputs.is_empty() && !card.outputs.is_empty() {
-            let arrow = Rect::new(at + 4.0, y + 24.0 + (SLOT_SIZE - 16.0) / 2.0, 16.0, 16.0);
+            let arrow = Rect::new(at + 4.0, row + (SLOT_SIZE - 16.0) / 2.0, 16.0, 16.0);
             out.icon(arrow, IconKind::ArrowRight, tokens.text_secondary);
             at += 24.0;
         }
         for s in cells.iter().filter_map(stack) {
-            let r = Rect::new(at, y + 24.0, SLOT_SIZE, SLOT_SIZE);
-            slot(out, reg, r, Some(s), false, false);
+            if used == 6 {
+                (at, row, used) = (x, row + SLOT_SIZE + SLOT_GAP, 0);
+            }
+            slot(
+                out,
+                reg,
+                Rect::new(at, row, SLOT_SIZE, SLOT_SIZE),
+                Some(s),
+                false,
+                false,
+            );
             at += SLOT_SIZE + SLOT_GAP;
+            used += 1;
         }
     }
 }
