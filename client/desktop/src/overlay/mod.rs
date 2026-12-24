@@ -91,7 +91,6 @@ mod vitals_layout;
 mod web_console;
 mod web_pairing;
 
-pub use chat_layout::COMMAND_CREW_LIFT;
 pub use clock::DayClock;
 pub use dash_draw::{DashLine, DashTone};
 pub use death_draw::{DeathAction, DeathFocus};

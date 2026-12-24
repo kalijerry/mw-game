@@ -41,7 +41,7 @@ pub fn hud_info<'a>(
         vehicle_hud: None,
         in_lava: game.head_in_lava(player.camera().eye),
         hurt_flash: 0.,
-        command_lift: 0.,
+        command_card_top: None,
         extra: Vec::new(),
         look: ui.ui.settings.look(),
         reduced_motion: ui.ui.settings.accessibility.reduced_motion,
@@ -97,13 +97,4 @@ pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
             ("profile", &profile),
         ],
     )
-}
-
-/// 指挥台打开时，聊天要让开左下角工程队卡的高度。
-pub fn command_lift(active: bool) -> f32 {
-    if active {
-        crate::overlay::COMMAND_CREW_LIFT
-    } else {
-        0.
-    }
 }

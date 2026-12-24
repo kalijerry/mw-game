@@ -26,7 +26,11 @@ impl Play {
     ) {
         use mw_ui::i18n::{tr, tr_args};
         self.show_fps(hud);
-        hud.command_lift = super::status::command_lift(self.command.active());
+        hud.command_card_top = if self.command.active() {
+            super::command::panel::crew_card_top(self.gui.egui_ctx())
+        } else {
+            None
+        };
         hud.vehicle_hud = self.vehicle_hud_model();
         hud.dash = if hud.vehicle_hud.is_some() {
             Vec::new()

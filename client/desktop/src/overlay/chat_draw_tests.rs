@@ -253,3 +253,19 @@ fn long_english_and_command_input_wrap_and_scroll_with_cursor() {
         assert!(message_wrap_width(narrow) < narrow);
     });
 }
+
+#[test]
+fn chat_bottom_never_covers_the_command_card() {
+    use super::chat_layout::{chat_bottom, CHAT_BOTTOM_OFFSET, CREW_CARD_GAP};
+    let screen_bottom = 1000.0;
+    let base = screen_bottom - CHAT_BOTTOM_OFFSET;
+    assert_eq!(chat_bottom(screen_bottom, None), base);
+    // 卡片在聊天底边下方时，聊天位置不变。
+    assert_eq!(chat_bottom(screen_bottom, Some(screen_bottom)), base);
+    // 卡片顶边在聊天底边上方时，聊天底边抬到卡片顶边减间隙。
+    let card_top = 700.0;
+    assert_eq!(
+        chat_bottom(screen_bottom, Some(card_top)),
+        card_top - CREW_CARD_GAP
+    );
+}
