@@ -11,8 +11,8 @@ mod worker;
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
 pub use mw_network::authority::WildlifeView;
 pub use mw_network::authority::{
-    Aboard, ArmorList, CargoMark, DeckChange, DeckList, FarLand, FrameStamp, LiftDir, MotionMode,
-    MotionState, MoveMeta, PlayerPose, VisiblePlayer,
+    Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
+    LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
 };
 pub use mw_network::authority::{
     AuthorityCommand, ChatKind, CommandReceipt, HandshakeReply, PackRequirements, RequiredPack,
@@ -78,6 +78,7 @@ pub(crate) use worker::WorkerMsg;
 pub struct NetSession {
     source: Arc<RemoteChunkSource>,
     pose: tokio::sync::watch::Sender<(u64, Option<PlayerPose>)>,
+    dig: tokio::sync::watch::Sender<Option<DigMark>>,
     walk: session_move::Walk,
     vehicles: tokio::sync::watch::Sender<Option<VehicleAsk>>,
     helm: tokio::sync::watch::Sender<Option<HelmAsk>>,
@@ -119,6 +120,12 @@ impl NetSession {
             f32::from_bits(self.spawn_vel[1].load(Ordering::Relaxed)),
             f32::from_bits(self.spawn_vel[2].load(Ordering::Relaxed)),
         ]
+    }
+
+    /// 设置本机当前正在挖掘的方块与裂纹阶段；停挖或挖完时传 `None`。
+    pub fn set_dig(&self, dig: Option<DigMark>) {
+        self.dig
+            .send_if_modified(|now| std::mem::replace(now, dig) != dig);
     }
 
     /// 异步发送一条普通聊天消息至服务端广播通道。

@@ -74,3 +74,27 @@ fn worn_armor_list_replaces_and_clears_on_unequip_or_disconnect() {
     peers.connection(&SessionState::Connecting);
     assert!(peers.armor.is_empty());
 }
+
+#[test]
+fn dig_list_replaces_and_clears_on_stop_or_disconnect() {
+    let mut peers = Peers::default();
+    peers.connection(&SessionState::Connected {
+        transport: mw_net::Transport::Tcp,
+        rtt_ms: 0,
+    });
+    let mark = mw_net::DigMark {
+        space: None,
+        cell: [2, 1, 3],
+        stage: 4,
+    };
+    peers.set_digs(vec![(5, mark)]);
+    assert_eq!(peers.digs(), vec![mark]);
+    peers.set_digs(Vec::new());
+    assert!(peers.digs().is_empty());
+    peers.set_digs(vec![(5, mark)]);
+    peers.dimension_changed();
+    assert!(peers.digs().is_empty());
+    peers.set_digs(vec![(5, mark)]);
+    peers.connection(&SessionState::Connecting);
+    assert!(peers.digs().is_empty());
+}

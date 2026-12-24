@@ -10,6 +10,7 @@ pub(crate) struct Channels {
     pub(crate) helm_rx: tokio::sync::watch::Receiver<Option<crate::HelmAsk>>,
     pub(crate) motion_rx: tokio::sync::watch::Receiver<Vec<[Coord; 3]>>,
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
+    pub(crate) dig_rx: tokio::sync::watch::Receiver<Option<crate::DigMark>>,
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
@@ -32,6 +33,7 @@ pub(crate) fn run(
         mut cmd_rx,
         event_tx,
         pose_rx,
+        dig_rx,
         trail_rx,
         vehicle_rx,
         helm_rx,
@@ -57,6 +59,7 @@ pub(crate) fn run(
         w.ops = ops;
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
+        w.presence.dig = Some(dig_rx);
         w.start_mover(trail_rx);
         w.fetcher = Some(fetcher::Fetcher::spawn(fetcher::Inputs {
             client: w.client.clone(),
