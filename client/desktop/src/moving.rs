@@ -45,6 +45,35 @@ pub struct Cast {
 }
 
 impl Cast {
+    #[cfg(target_os = "macos")]
+    pub(crate) fn build(
+        &mut self,
+        game: &VoxelGame,
+        people: &People,
+        dt: f32,
+        others: Vec<ChunkMesh>,
+    ) -> (Vec<ChunkMesh>, Vec<ChunkMesh>) {
+        self.revision += 1;
+        let all: Vec<Person> = people.seen.iter().chain(&people.unseen).copied().collect();
+        let style = style();
+        let mut draws: Vec<FigureDraw> = all
+            .iter()
+            .zip(self.walkers.update(dt, &all))
+            .map(|(&person, pose)| game.figure_draw(person, pose, style))
+            .collect();
+        for draw in &mut draws {
+            if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
+                let key = people.holding.get(&draw.person.id);
+                draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
+            }
+        }
+        let unseen = draws.split_off(people.seen.len());
+        (
+            actor_mesh::merge_dynamic(others, figure_meshes(&draws, self.revision)),
+            figure_meshes(&unseen, self.revision),
+        )
+    }
+
     /// 把玩家和 `others`（掉落物、生物等）一起交给渲染器。第一人称的自己另交，只投影子和进倒影。
     pub fn show(
         &mut self,
@@ -76,6 +105,13 @@ impl Cast {
         }
     }
 }
+
+#[cfg(target_os = "macos")]
+pub(crate) type HostMovingStep<'a> = (
+    Vec<ChunkMesh>,
+    Vec<ChunkMesh>,
+    Option<(&'a [mw_scene::voxel::MeshPart], &'a PartFrame)>,
+);
 
 /// 一局里会动的东西。
 #[derive(Default)]
@@ -117,6 +153,47 @@ impl Moving {
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
         self.cast.show(gpu, game, &self.people, dt, meshes);
         self.machines(gpu, game, frame);
+    }
+
+    /// 跨后端复用的移动实体步进：返回 `(dynamic, unseen)` 合并网格与可选的机器部件库/姿态帧。
+    #[cfg(target_os = "macos")]
+    pub(crate) fn step_for_host(
+        &mut self,
+        game: &mut VoxelGame,
+        actors: &[ActorRenderInstance],
+        frame: &Frame<'_>,
+        frustum: mw_scene::voxel::Frustum,
+    ) -> HostMovingStep<'_> {
+        let now = Instant::now();
+        let dt = self
+            .last
+            .replace(now)
+            .map_or(0.0, |was| now.duration_since(was).as_secs_f32());
+        self.drops(game, actors, dt, frame.eye.to_array());
+        let debris = std::mem::take(&mut self.debris);
+        let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
+        let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others);
+        let machines = self.pose_machines(game, frame, frustum);
+        (dynamic, unseen, machines)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn pose_machines(
+        &mut self,
+        game: &mut VoxelGame,
+        frame: &Frame<'_>,
+        frustum: mw_scene::voxel::Frustum,
+    ) -> Option<(&[mw_scene::voxel::MeshPart], &PartFrame)> {
+        if !self.built {
+            (self.crowd, self.built) = (game.rig_crowd(), true);
+        }
+        let crowd = self.crowd.as_mut()?;
+        let view = Viewpoint {
+            eye: frame.eye,
+            frustum,
+        };
+        crowd.pose(&game.rig_stands_seen(&view), &view, &mut self.parts);
+        Some((crowd.shapes(), &self.parts))
     }
 
     /// 掉落物：方块用真实贴图的小方块，其他物品是图标做的薄片。生物是盒子拼的模型，按 [`Animator`] 迈步和转头。

@@ -5,6 +5,7 @@ mod baseline;
 mod env_fx;
 mod helpers;
 mod quality;
+mod world_fx;
 
 use std::path::Path;
 

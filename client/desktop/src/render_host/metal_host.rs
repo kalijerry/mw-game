@@ -3,88 +3,49 @@
 //! 除基线契约外已接入方向光阴影贴图、天气过渡与云雨雪、水体反射/折射近似与水下/熔岩浸没后处理
 //! （环境桥接逻辑见 `metal_host_env.rs`）；其余特效按默认 no-op 降级。
 
+#[cfg(test)]
+pub(super) use super::metal_host_fx::merge_textures_delta;
+pub(super) use super::metal_host_fx::{fit_fog_range, map_gpu_info};
+
 use super::{
     metal_host_env as env, metal_host_quality as mq, HostCapabilities, HostDrawTimes,
     HostGenerationMode, HostGenerationState, HostPassTime, HostPresented, HostQuality,
     HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
-use mw_metal::{FogConfig, FrameStats, GpuInfoSnapshot, Renderer, TileSet};
-use mw_scene::{scene::Frame, voxel::ChunkMesh};
+use mw_metal::{FogConfig, FrameStats, Renderer, TileSet};
+use mw_net::DigMark;
+use mw_play::{FrameOutput, FxEvent, VoxelGame};
+use mw_scene::{
+    scene::Frame,
+    voxel::{actors::ActorRenderInstance, ChunkMesh},
+};
 use mw_telemetry::GpuInfo;
-use mw_world::Coord;
+use mw_world::{BlockPos, Coord};
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
-    time::Instant,
 };
 use winit::window::Window;
 
 /// 持有 `mw_metal::Renderer` 的原生 Metal 渲染宿主适配器。
 pub(crate) struct MetalHost {
-    renderer: Renderer,
-    time_of_day: f32,
-    window_size: [u32; 2],
-    last_stats: FrameStats,
-    last_draw_times: HostDrawTimes,
-    tiles_source: Option<u64>,
-    pending_textures: egui::TexturesDelta,
-    quality: mq::MetalQualityState,
+    pub(super) renderer: Renderer,
+    pub(super) time_of_day: f32,
+    pub(super) fog_end: f32,
+    pub(super) window_size: [u32; 2],
+    pub(super) last_stats: FrameStats,
+    pub(super) last_draw_times: HostDrawTimes,
+    pub(super) tiles_source: Option<u64>,
+    pub(super) pending_textures: egui::TexturesDelta,
+    pub(super) quality: mq::MetalQualityState,
 }
 
 impl MetalHost {
     /// 打开绑定到原生窗口的 Metal 渲染宿主。
     pub(crate) fn window(window: Arc<Window>, size: [u32; 2], vsync: bool) -> Result<Self, String> {
-        let safe_size = [size[0].max(1), size[1].max(1)];
-        let renderer = Renderer::window(&*window, safe_size, vsync)?;
-        Ok(Self {
-            renderer,
-            time_of_day: 0.5,
-            window_size: safe_size,
-            last_stats: FrameStats::default(),
-            last_draw_times: HostDrawTimes::default(),
-            tiles_source: None,
-            pending_textures: egui::TexturesDelta::default(),
-            quality: mq::MetalQualityState::default(),
-        })
+        Self::open_window(window, size, vsync)
     }
-}
-
-/// 将 `mw_metal::GpuInfoSnapshot` 逐字段转入 `mw_telemetry::GpuInfo`。
-pub(super) fn map_gpu_info(s: GpuInfoSnapshot) -> GpuInfo {
-    GpuInfo {
-        name: s.name,
-        vendor_id: s.vendor_id,
-        device_id: s.device_id,
-        device_type: s.device_type,
-        backend: s.backend,
-        driver: s.driver,
-        driver_info: s.driver_info,
-        limits: s.limits,
-    }
-}
-
-/// 按水平视距（区块）计算默认距离雾起止范围（与 `voxel_view::fit_fog` 基线一致）。
-pub(super) fn fit_fog_range(radius_chunks: i32) -> FogConfig {
-    let reach = radius_chunks.max(1) as f32 * 16.0;
-    FogConfig {
-        start: reach * 0.55,
-        end: reach * 0.9,
-        enabled: true,
-    }
-}
-
-/// 合并暂存的 `egui` 纹理增量，保证旧增量先于新增量应用。
-pub(super) fn merge_textures_delta(
-    pending: &mut egui::TexturesDelta,
-    newer: egui::TexturesDelta,
-) -> egui::TexturesDelta {
-    if pending.is_empty() {
-        return newer;
-    }
-    let mut merged = std::mem::take(pending);
-    merged.append(newer);
-    merged
 }
 
 impl RenderHost for MetalHost {
@@ -109,9 +70,12 @@ impl RenderHost for MetalHost {
         self.renderer.set_time_of_day(time);
     }
     fn fit_fog(&mut self, radius_chunks: i32) {
-        self.renderer.set_fog(fit_fog_range(radius_chunks));
+        let fog = fit_fog_range(radius_chunks);
+        self.fog_end = fog.end;
+        self.renderer.set_fog(fog);
     }
     fn set_fog_range(&mut self, near: f32, far: f32) {
+        self.fog_end = far;
         self.renderer.set_fog(FogConfig {
             start: near,
             end: far,
@@ -140,6 +104,7 @@ impl RenderHost for MetalHost {
         layers: Vec<Vec<u8>>,
     ) -> Result<(), String> {
         self.renderer.set_tiles(&TileSet::new(size, layers))?;
+        self.install_fx_textures();
         self.tiles_source = Some(source);
         Ok(())
     }
@@ -153,22 +118,10 @@ impl RenderHost for MetalHost {
         &mut self,
         frame: &Frame<'_>,
         ctx: &egui::Context,
-        mut full: egui::FullOutput,
+        full: egui::FullOutput,
         screenshot: Option<&Path>,
     ) -> Result<(), String> {
-        let started = Instant::now();
-        full.textures_delta = merge_textures_delta(&mut self.pending_textures, full.textures_delta);
-        if let Some(path) = screenshot {
-            self.renderer.request_screenshot(path.to_path_buf());
-        }
-        let stats = self.renderer.draw(frame, ctx, full, None)?;
-        let elapsed_ms = started.elapsed().as_secs_f32() * 1000.0;
-        self.last_stats = stats;
-        self.last_draw_times = HostDrawTimes {
-            submit: elapsed_ms,
-            ..HostDrawTimes::default()
-        };
-        Ok(())
+        self.fx_draw(frame, ctx, full, screenshot)
     }
     fn take_shots(&mut self) -> Vec<(PathBuf, Result<(), String>)> {
         self.renderer
@@ -219,23 +172,66 @@ impl RenderHost for MetalHost {
             weather: true,
             water_refraction: true,
             shadows: true,
+            first_person_hand: true,
+            cracks: true,
+            breach_texture: self.renderer.has_breach_texture(),
+            particles: true,
+            monitors: true,
+            attached_spaces: true,
             ..mq::capabilities(self.renderer.report())
         }
     }
     fn clear_world_residuals(&mut self) {
         env::clear_env(&mut self.renderer);
+        self.fx_clear_world_residuals();
     }
     fn update_weather(
         &mut self,
-        weather: &mut crate::voxel_view::WeatherView,
-        game: &mw_play::VoxelGame,
+        w: &mut crate::voxel_view::WeatherView,
+        g: &VoxelGame,
         eye: DVec3,
         dt: f32,
     ) {
-        env::update_weather(&mut self.renderer, weather, game, eye, dt);
+        env::update_weather(&mut self.renderer, w, g, eye, dt);
     }
-    fn set_submerged(&mut self, game: &mw_play::VoxelGame, eye: DVec3) {
-        env::set_submerged(&mut self.renderer, game, eye);
+    fn set_submerged(&mut self, g: &VoxelGame, eye: DVec3) {
+        env::set_submerged(&mut self.renderer, g, eye);
+    }
+    fn has_breach_texture(&self) -> bool {
+        self.renderer.has_breach_texture()
+    }
+    fn upload_world_frame(&mut self, g: &mut VoxelGame, o: &mut FrameOutput) -> bool {
+        self.fx_upload_world_frame(g, o)
+    }
+    fn update_particles(
+        &mut self,
+        p: &mut crate::particles::ParticleHost,
+        g: &VoxelGame,
+        e: &[FxEvent],
+        dt: f32,
+    ) {
+        self.fx_update_particles(p, g, e, dt);
+    }
+    fn update_hand(&mut self, h: &mut crate::hand::Hand, g: &VoxelGame, v: crate::hand::View<'_>) {
+        self.fx_update_hand(h, g, v);
+    }
+    fn set_spectacles(&mut self, g: &VoxelGame, dt: f32) {
+        self.fx_set_spectacles(g, dt);
+    }
+    fn draw_moving(
+        &mut self,
+        m: &mut crate::moving::Moving,
+        g: &mut VoxelGame,
+        a: &[ActorRenderInstance],
+        f: &Frame<'_>,
+    ) {
+        self.fx_draw_moving(m, g, a, f);
+    }
+    fn draw_cracks(&mut self, g: &VoxelGame, o: &FrameOutput, cmd: bool, others: &[DigMark]) {
+        self.fx_draw_cracks(g, o, cmd, others);
+    }
+    fn set_breach(&mut self, cells: &[BlockPos]) {
+        self.fx_set_breach(cells);
     }
     fn active_tier(&mut self) -> HostShaderTier {
         mq::map_tier_from_metal(self.renderer.tier())

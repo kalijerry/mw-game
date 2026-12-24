@@ -13,7 +13,82 @@ use objc2_metal::{
 
 use crate::device::MetalDevice;
 use crate::mesh_convert::WorldVoxelVertex;
-use crate::shader::CompiledLibrary;
+use crate::shader::{BindingSlot, CompiledLibrary, ResourceMapEntry};
+
+pub(super) const WORLD_BINDINGS: [ResourceMapEntry; 9] = [
+    ResourceMapEntry {
+        group: 0,
+        binding: 0,
+        slot: BindingSlot::Buffer(0),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 1,
+        slot: BindingSlot::Texture(0),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 2,
+        slot: BindingSlot::Sampler(0),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 3,
+        slot: BindingSlot::Buffer(2),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 4,
+        slot: BindingSlot::Texture(1),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 5,
+        slot: BindingSlot::Texture(2),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 6,
+        slot: BindingSlot::Texture(3),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 7,
+        slot: BindingSlot::Texture(4),
+    },
+    ResourceMapEntry {
+        group: 0,
+        binding: 8,
+        slot: BindingSlot::Buffer(3),
+    },
+];
+
+pub(super) fn bind_hand_lamp(
+    encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+    origin: crate::origin::RenderOrigin,
+    hand_lamp_world: [f64; 4],
+) {
+    let lamp_local = origin.local_vec3(glam::DVec3::new(
+        hand_lamp_world[0],
+        hand_lamp_world[1],
+        hand_lamp_world[2],
+    ));
+    let push: [f32; 4] = [
+        lamp_local.x,
+        lamp_local.y,
+        lamp_local.z,
+        hand_lamp_world[3] as f32,
+    ];
+    let bytes = bytemuck::bytes_of(&push);
+    // SAFETY: `bytes` 有效（16 字节），对应片段缓冲槽 3。
+    unsafe {
+        encoder.setFragmentBytes_length_atIndex(
+            NonNull::new_unchecked(bytes.as_ptr() as *mut std::ffi::c_void),
+            bytes.len(),
+            3,
+        );
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]

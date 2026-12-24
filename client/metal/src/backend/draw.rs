@@ -89,9 +89,11 @@ impl Backend {
                 &encoder,
                 self.origin,
                 frame.eye,
+                self.hand_lamp,
                 self.shadow.texture(),
                 self.wireframe,
             );
+            self.encode_world_fx(&encoder, frame.eye);
             self.weather.encode_rain(&encoder, &uniforms);
             encoder.endEncoding();
 
@@ -135,6 +137,15 @@ impl Backend {
             // 阶段 4：解析到最终 BGRA8Unorm 目标（CAMetalDrawable 或离屏纹理）。
             self.scene
                 .encode_blit(&cmd, display_src, &acquired.texture, output_size)?;
+
+            // 阶段 4.5：第一人称手部与手持模型（独立深度，位于超分解析之后、HUD 之前）。
+            self.hand.encode(
+                &self.device.raw,
+                &cmd,
+                &acquired.texture,
+                output_size,
+                &uniforms,
+            )?;
 
             let had_prev = self.targets.has_prev_display;
             if mark_prev_ready {

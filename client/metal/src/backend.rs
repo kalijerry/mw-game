@@ -1,5 +1,6 @@
 //! macOS 原生 Metal 后端主控：单 `MTLCommandBuffer` 串联 3D、体素、MetalFX 与 `egui`。
 mod draw;
+mod fx_wire;
 mod pass;
 mod status;
 
@@ -12,13 +13,17 @@ use objc2::runtime::ProtocolObject;
 use objc2_metal::{MTLCommandBuffer, MTLCommandEncoder, MTLCommandQueue};
 use raw_window_handle::HasWindowHandle;
 
+use crate::attached::AttachedPass;
+use crate::cracks::CracksPass;
 use crate::device::MetalDevice;
+use crate::hand::HandPass;
 use crate::hud::HudPass;
 use crate::mesh_convert::RawWorldVertex;
 use crate::metalfx::MetalFxEngine;
 use crate::origin::{Coord, RenderOrigin};
+use crate::particles_fx::ParticlesFxPass;
 use crate::scene::{SceneEnv, ScenePass, SceneUniforms};
-use crate::shadow::{ShadowConfig, ShadowPass, ShadowQuality, ShadowStats};
+use crate::shadow::ShadowPass;
 use crate::shot_queue::{ShotOutcome, ShotQueue};
 use crate::surface::{readback_rgba, write_png, Surface};
 use crate::targets::{CameraHistory, Targets};
@@ -26,8 +31,8 @@ use crate::tier::{FrameGenTracker, GenerationMode, Tier};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 use crate::voxel::VoxelStore;
-use crate::water_fx::{SubmergedState, WaterFxPass};
-use crate::weather::{WeatherPass, WeatherState};
+use crate::water_fx::WaterFxPass;
+use crate::weather::WeatherPass;
 use crate::world_voxel::WorldVoxelStore;
 
 use self::pass::{compute_render_size, copy_texture, make_scene_pass};
@@ -40,6 +45,11 @@ pub(crate) struct Backend {
     scene: ScenePass,
     voxels: VoxelStore,
     world_voxels: WorldVoxelStore,
+    attached: AttachedPass,
+    cracks: CracksPass,
+    fx: ParticlesFxPass,
+    hand: HandPass,
+    hand_lamp: [f64; 4],
     shadow: ShadowPass,
     weather: WeatherPass,
     water_fx: WaterFxPass,
@@ -84,6 +94,10 @@ impl Backend {
         let scene = ScenePass::new(&device)?;
         let voxels = VoxelStore::new(&device)?;
         let world_voxels = WorldVoxelStore::new(&device)?;
+        let attached = AttachedPass::new(&device)?;
+        let cracks = CracksPass::new(&device)?;
+        let fx = ParticlesFxPass::new(&device)?;
+        let hand = HandPass::new(&device)?;
         let shadow = ShadowPass::new(&device)?;
         let weather = WeatherPass::new(&device)?;
         let water_fx = WaterFxPass::new(&device)?;
@@ -97,6 +111,11 @@ impl Backend {
             scene,
             voxels,
             world_voxels,
+            attached,
+            cracks,
+            fx,
+            hand,
+            hand_lamp: [0.0; 4],
             shadow,
             weather,
             water_fx,
@@ -258,37 +277,5 @@ impl Backend {
 
     pub(crate) fn take_shot_outcomes(&mut self) -> Vec<ShotOutcome> {
         self.shots.take_outcomes()
-    }
-
-    pub(crate) fn set_shadow_quality(&mut self, q: ShadowQuality) {
-        self.shadow.set_quality(&self.device.raw, q);
-    }
-
-    pub(crate) fn set_shadow_config(&mut self, config: ShadowConfig) {
-        self.shadow.set_config(&self.device.raw, config);
-    }
-
-    pub(crate) fn shadow_stats(&self) -> ShadowStats {
-        self.shadow.stats()
-    }
-
-    pub(crate) fn set_weather(&mut self, state: WeatherState) {
-        self.weather.set_state(state);
-    }
-
-    pub(crate) fn set_rain_cover(&mut self, heights: &[f32], snow_bits: &[u32]) {
-        self.weather.set_cover(heights, snow_bits);
-    }
-
-    pub(crate) fn set_sky_override(&mut self, sky: Option<SkyState>) {
-        self.sky_override = sky;
-    }
-
-    pub(crate) fn set_submerged(&mut self, state: SubmergedState) {
-        self.water_fx.set_state(state);
-    }
-
-    pub(crate) fn set_clouds_enabled(&mut self, on: bool) {
-        self.weather.set_clouds_enabled(on);
     }
 }

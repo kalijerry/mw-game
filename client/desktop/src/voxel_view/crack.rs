@@ -62,13 +62,12 @@ pub fn set_crack(gpu: &mut Renderer, out: &FrameOutput, game: &mw_play::VoxelGam
     set_cracks(gpu, out, game, &[]);
 }
 
-/// 把本机与远端玩家正在挖掘的方块裂纹一并交给渲染器。
-pub fn set_cracks(
-    gpu: &mut Renderer,
+/// 计算本机与远端玩家这一帧需要绘制的全部挖掘裂纹叠加层（后端无关）。
+pub fn build_cracks(
     out: &FrameOutput,
     game: &mw_play::VoxelGame,
     remote: &[DigMark],
-) {
+) -> Vec<CrackOverlay> {
     let pick = |p: [Coord; 3]| {
         game.light_at(p.into())
             .map(|l| [l.block as f32 / 15., l.sky as f32 / 15.])
@@ -150,6 +149,17 @@ pub fn set_cracks(
             overlays.push(ov);
         }
     }
+    overlays
+}
+
+/// 把本机与远端玩家正在挖掘的方块裂纹一并交给渲染器。
+pub fn set_cracks(
+    gpu: &mut Renderer,
+    out: &FrameOutput,
+    game: &mw_play::VoxelGame,
+    remote: &[DigMark],
+) {
+    let overlays = build_cracks(out, game, remote);
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.set_cracks(&overlays);
     }

@@ -65,6 +65,12 @@ impl ParticleHost {
         self.sys.active_count()
     }
 
+    /// 返回最近一次 `ingest_and_step` 收集的待渲染粒子切片。
+    #[cfg(target_os = "macos")]
+    pub(crate) fn scratch(&self) -> &[Particle] {
+        &self.scratch
+    }
+
     /// 消费本帧表现事件并推进模拟，不接触 GPU（便于单元测试与复用）。
     pub fn ingest_and_step(&mut self, game: &VoxelGame, events: &[FxEvent], dt: f32) {
         if self.sys.level() == ParticleLevel::Off {

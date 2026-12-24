@@ -6,18 +6,22 @@
 #![warn(missing_docs)]
 
 pub mod armor_overlay;
+pub mod attached;
 #[cfg(target_os = "macos")]
 mod backend;
+pub mod cracks;
 #[cfg(target_os = "macos")]
 mod device;
 mod diag;
 mod env_api;
+pub mod hand;
 #[cfg(target_os = "macos")]
 mod hud;
 mod mesh_convert;
 #[cfg(target_os = "macos")]
 mod metalfx;
 mod origin;
+pub mod particles_fx;
 mod quality_api;
 #[cfg(target_os = "macos")]
 mod scene;
@@ -27,6 +31,8 @@ pub mod shadow;
 mod shot_queue;
 #[cfg(not(target_os = "macos"))]
 mod stub;
+#[cfg(not(target_os = "macos"))]
+mod stub_fx;
 #[cfg(target_os = "macos")]
 mod surface;
 #[cfg(target_os = "macos")]
@@ -251,5 +257,11 @@ impl Renderer {
     /// 若最近一帧执行了原生帧插值，回读其 RGBA8 像素数据供验证或截图使用。
     pub fn read_interpolated_rgba(&self) -> Result<Option<(u32, u32, Vec<u8>)>, String> {
         self.inner.read_interpolated_rgba()
+    }
+
+    /// 清空退出世界时的局内视觉残留（手部、手持光源、裂纹、漏风、粒子、光束、白汽、监控屏、动态实体与旋转线框），
+    /// 保留已加载的地形区块网格与附着空间供主界面背景使用。
+    pub fn clear_world_residuals(&mut self) {
+        self.inner.clear_world_residuals();
     }
 }

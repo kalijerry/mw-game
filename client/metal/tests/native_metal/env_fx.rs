@@ -75,6 +75,20 @@ fn test_8_env_shaders_compile_on_live_metal() {
             "armor_overlay.wgsl",
             include_str!("../../src/shaders/armor_overlay.wgsl"),
         ),
+        (
+            "attached.wgsl",
+            include_str!("../../src/shaders/attached.wgsl"),
+        ),
+        ("breach.wgsl", include_str!("../../src/shaders/breach.wgsl")),
+        ("crack.wgsl", include_str!("../../src/shaders/crack.wgsl")),
+        (
+            "monitors.wgsl",
+            include_str!("../../src/shaders/monitors.wgsl"),
+        ),
+        (
+            "particles_fx.wgsl",
+            include_str!("../../src/shaders/particles_fx.wgsl"),
+        ),
     ] {
         if src.contains("struct SceneUniforms {") {
             assert_eq!(
