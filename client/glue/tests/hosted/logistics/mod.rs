@@ -6,6 +6,7 @@ mod boxlist_blueprint;
 mod build_ops;
 mod charm;
 mod chat_cmds;
+mod conduit_tags;
 mod empty_packs;
 mod far_blueprint;
 mod hall_print;
