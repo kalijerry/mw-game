@@ -44,6 +44,7 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
     crate::voxel_grid::update(gpu, game, out);
     let sight = gpu.voxels().map_or(0., |(v, _)| v.fog[1]);
     let spaces = game.space_draws(out.camera.eye, sight);
+    let hulls = game.dry_hulls();
     let news = spaces.frames.iter().any(|s| !s.meshes.is_empty());
     if let Some((voxels, device)) = gpu.voxels() {
         for key in out.removed.drain(..) {
@@ -56,6 +57,7 @@ pub fn upload(gpu: &mut Renderer, game: &mut mw_play::VoxelGame, out: &mut Frame
         for id in spaces.gone {
             voxels.remove_space(id);
         }
+        voxels.set_dry_hulls(&hulls, out.camera.eye);
         for s in spaces.frames {
             s.removed
                 .iter()
