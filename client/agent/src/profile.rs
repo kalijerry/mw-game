@@ -15,6 +15,8 @@ impl Default for OpenOptions {
             // 默认保持 dev 以兼容既有 #2454 MCP 与脚本入口；仅显式 authentic 时收紧门禁。
             profile: AgentProfile::Dev,
             replay_out: None,
+            clock_mode: crate::remote_args::ClockMode::ThinkPause,
+            remote: None,
         }
     }
 }
@@ -47,7 +49,7 @@ pub const AUTHENTIC_DENIED_COMMANDS: [&str; 9] = [
 /// `authentic` 模式下允许调用的无头代理命令白名单。
 ///
 /// 注：`agent.look` 仅允许提供 `yaw`/`pitch`，请求中若包含 `at` 字段仍会被拒绝。
-pub const AUTHENTIC_ALLOWED_COMMANDS: [&str; 13] = [
+pub const AUTHENTIC_ALLOWED_COMMANDS: [&str; 15] = [
     "agent.state",
     "agent.inventory",
     "agent.look",
@@ -61,6 +63,8 @@ pub const AUTHENTIC_ALLOWED_COMMANDS: [&str; 13] = [
     "agent.quit",
     "agent.world",
     "agent.trials",
+    "agent.disconnect",
+    "agent.reconnect",
 ];
 
 /// 返回给定运行模式下本地权威宿主是否开启作弊开关。

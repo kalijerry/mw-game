@@ -127,8 +127,10 @@ pub fn plate(out: &mut DrawList, rect: Rect, label: &str) {
     }
     let tokens = out.look.tokens();
     let rad = slot_radius(out.look);
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
-    out.frame_rounded(rect, rad, tokens.border_subtle, 1.0);
+    out.skin("panel_inset", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_subtle, 1.0);
+    });
     if rect.w >= 10.0 {
         out.fill(
             Rect::new(rect.x + 2.0, rect.y + 4.0, 2.0, (rect.h - 8.0).max(0.0)),
@@ -154,7 +156,10 @@ pub fn metal_bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
     }
     let tokens = out.look.tokens();
     let rad = slot_radius(out.look);
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
+    out.skin("bar_bg", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_subtle, 1.0);
+    });
     let f = if fraction.is_finite() {
         fraction.clamp(0.0, 1.0)
     } else {
@@ -164,15 +169,16 @@ pub fn metal_bar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color) {
     if f > 0.0 && inner.w > 0.0 && inner.h > 0.0 {
         let fw = (inner.w * f).max(1.0).min(inner.w);
         let fill_r = Rect::new(inner.x, inner.y, fw, inner.h);
-        out.fill(fill_r, color);
-        if fill_r.h >= 3.0 {
-            out.fill(
-                Rect::new(fill_r.x, fill_r.y, fill_r.w, 1.0),
-                tokens.text_primary.with_alpha(96),
-            );
-        }
+        out.skin("bar_progress", fill_r, |out| {
+            out.fill(fill_r, color);
+            if fill_r.h >= 3.0 {
+                out.fill(
+                    Rect::new(fill_r.x, fill_r.y, fill_r.w, 1.0),
+                    tokens.text_primary.with_alpha(96),
+                );
+            }
+        });
     }
-    out.frame_rounded(rect, rad, tokens.border_subtle, 1.0);
 }
 
 /// 竖向高对比容量条（自下向上填充，可选四分位刻度线）。
@@ -182,7 +188,10 @@ pub fn metal_vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color, t
     }
     let tokens = out.look.tokens();
     let rad = slot_radius(out.look);
-    out.fill_rounded(rect, rad, tokens.surface_recessed);
+    out.skin("bar_energy_frame", rect, |out| {
+        out.fill_rounded(rect, rad, tokens.surface_recessed);
+        out.frame_rounded(rect, rad, tokens.border_default, 1.0);
+    });
     let inner = rect.inset(1.0);
     if inner.w > 0.0 && inner.h > 0.0 {
         let f = if fraction.is_finite() {
@@ -209,7 +218,6 @@ pub fn metal_vbar(out: &mut DrawList, rect: Rect, fraction: f32, color: Color, t
             }
         }
     }
-    out.frame_rounded(rect, rad, tokens.border_default, 1.0);
 }
 
 /// 紧凑语义角标胶囊（如卡单原因、空卡余量、插槽满载计数）。

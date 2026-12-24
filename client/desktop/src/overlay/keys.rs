@@ -92,7 +92,13 @@ impl Overlay {
             return Press::Used(None);
         }
         if self.map.open {
-            if !repeat {
+            if self.map_menu_typing() {
+                if k == Key::Escape && !repeat {
+                    self.map_menu_back();
+                }
+            } else if k == Key::Escape && !repeat && self.map_menu_back() {
+                self.swallow = true;
+            } else if !repeat {
                 match k {
                     Key::KeyM | Key::Escape => {
                         self.map.open = false;

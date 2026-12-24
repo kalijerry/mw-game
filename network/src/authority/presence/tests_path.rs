@@ -3,7 +3,7 @@ use super::*;
 use crate::authority::TerrainModule;
 use crate::dimension::DimScope;
 use mw_runtime::{ModuleSet, WorldConfig};
-use mw_wire::PathStep;
+use mw_wire::{PathStep, PullRule};
 use mw_world::{BlockId, Chunk, ChunkPos, LocalPos, NameTable};
 use std::sync::Arc;
 use std::time::Duration;
@@ -129,6 +129,9 @@ fn a_wall_stops_the_walk_at_the_last_good_step_and_old_paths_are_ignored() -> Re
     let steps = rig.steps(&through);
     let seen = rig.send(steps.clone(), false);
     assert_eq!(seen.turn, 1);
+    let why = seen.why.expect("拦下要给原因");
+    assert_eq!((why.rule, why.limit_mm), (PullRule::Blocked, 0));
+    assert!(why.actual_mm > 0);
     assert!((3.4..=3.7).contains(&seen.pose.feet[0]), "{seen:?}");
     assert_eq!(seen.pose.feet, through[seen.sequence as usize - 1]);
     // 路上还有几份同样的，不会再改一次，也走不动。
@@ -175,6 +178,9 @@ fn claiming_older_steps_buys_no_extra_distance() -> Result<()> {
     // 攒下的额度至多 0.35 秒，加上这 0.4 秒，按每秒 22 格算也到不了。
     let went = seen.pose.feet[0] - 1.5;
     assert!(seen.turn == 1 && went <= 22. * 0.75, "{went}");
+    let why = seen.why.expect("超速要给原因");
+    assert_eq!(why.rule, PullRule::TooFast);
+    assert!(why.actual_mm > why.limit_mm, "{why:?}");
     let more: Vec<_> = (1..=60)
         .map(|i| [2., 1. + 0.2 * f64::from(i), 1.5])
         .collect();

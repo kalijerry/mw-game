@@ -46,3 +46,37 @@ fn quitting_mid_blast_and_coming_back_digs_the_same_crater() {
     site(&mut b, p);
     assert!(crater(&mut b, p) == whole);
 }
+
+/// 水池旁边炸坑：水面以下灌满，水面以上不进水，支撑没了的火把掉下来。
+#[test]
+fn a_crater_beside_deep_water_fills_up() {
+    let mut w = flat(5);
+    let b = &mut w.bench;
+    let surface = b.at(0, 0, 0).y;
+    let p = [20, -3, 20];
+    let sea = mw_worldgen::terrain::SEA_LEVEL as mw_world::Coord;
+    let top = mw_world::delta(sea, b.at(p[0], p[1], p[2]).y);
+    site(b, p);
+    for d in cells(-12..=-5, -6..=top, -8..=7) {
+        put(b, add(p, d), "base:water");
+    }
+    let torch = add(p, [0, 4, 0]);
+    put(b, torch, "base:torch_floor");
+    lay(b, p);
+    b.beats(400).unwrap();
+    holes(b, p);
+    for d in cells(-4..=12, -12..=top, -12..=12) {
+        let [x, y, z] = add(p, d);
+        let q = b.at(x, y, z);
+        assert!(
+            q.y > surface || b.game.block(q) != Some(mw_world::AIR),
+            "水面以下还有干格：{d:?}"
+        );
+    }
+    assert!(is(b, p, "base:water"), "坑心灌满");
+    assert!(
+        !is(b, add(p, [0, top + 1, 0]), "base:water"),
+        "水面以上不进水"
+    );
+    assert!(!is(b, torch, "base:torch_floor"), "悬空的火把掉下来");
+}

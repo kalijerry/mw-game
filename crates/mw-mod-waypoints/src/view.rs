@@ -4,6 +4,9 @@
 //! 状态仍是 [`WaypointsSnapshot`]，存档字节与服务端同一格式；改动后 [`PlayerView::take_save`]
 //! 交出新字节，由宿主写进存档域。个人家的主维度可以由领地域外部给出（见 [`PlayerView::set_main_home`]）。
 
+mod edit;
+pub use edit::Mark;
+
 use crate::WaypointsSnapshot;
 use mw_runtime::Coord;
 
@@ -161,7 +164,12 @@ impl PlayerView {
 
     /// 按名字删除当前维度的路标，返回是否删到。
     pub fn remove(&mut self, name: &str) -> bool {
-        self.run(&format!("remove_name {}", norm(name))).is_ok()
+        let name = norm(name);
+        let done = self.run(&format!("remove_name {name}")).is_ok();
+        if done && self.remote {
+            self.outbox.push(format!("/waypoint remove {name}"));
+        }
+        done
     }
 
     /// 记当前维度的家。主维度的家归外部时只改内存里的视图，由调用方交给领地域。

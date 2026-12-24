@@ -39,6 +39,8 @@ pub enum Action {
     Use = 5,
     /// 背包与窗口操作。
     Inventory = 6,
+    /// 走路。只在被服务端拉回时记。
+    Move = 7,
 }
 
 /// 操作的结论。
@@ -137,7 +139,7 @@ impl Kind {
 impl Action {
     pub(crate) fn from_code(code: u8) -> Self {
         use Action::*;
-        [Attack, Shoot, Break, Place, Use, Inventory]
+        [Attack, Shoot, Break, Place, Use, Inventory, Move]
             .into_iter()
             .find(|a| *a as u8 == code)
             .unwrap_or(Other)

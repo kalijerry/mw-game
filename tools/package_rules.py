@@ -8,7 +8,7 @@ from wiring_rules import WIRING
 # 应用与客户端：目录、运行时直接依赖。
 APPS = {
     "mw-agent": ("client/agent", {
-        "glam", "mw-chat", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-playtest",
+        "glam", "mw-chat", "mw-items", "mw-local-host", "mw-net", "mw-net-glue", "mw-play", "mw-player", "mw-playtest",
         "mw-scene", "mw-stream",
         "mw-telemetry", "mw-trials", "mw-world", "mw-worldgen", "serde_json",
     }),

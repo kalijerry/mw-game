@@ -1,4 +1,4 @@
-//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键加路标）。
+//! 地图的画法：右上角的小地图，和按 M 打开的全屏地图（拖动平移、滚轮缩放、右键出菜单）。
 
 use super::MINI_PX;
 use egui::{epaint::PathShape, Color32, Painter, Pos2, Stroke};

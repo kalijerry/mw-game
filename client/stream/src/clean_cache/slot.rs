@@ -68,14 +68,6 @@ impl CacheSlot {
         }
     }
 
-    pub(crate) fn set_budget(&self, bytes: usize) {
-        self.cache.with(|c| c.set_budget(bytes));
-    }
-
-    pub(crate) fn clear(&self) {
-        self.cache.clear();
-    }
-
     pub(crate) fn stats(&self) -> CleanCacheStats {
         self.cache.stats()
     }
@@ -97,25 +89,10 @@ impl ChunkStreamer {
         self.clean_cache.set_dim(dim.into(), seed);
     }
 
-    /// 调整干净区块缓存预算（字节）；设为 `0` 表示关闭并清空缓存。
-    pub fn set_clean_cache_budget(&mut self, bytes: usize) {
-        self.clean_cache.set_budget(bytes);
-    }
-
     /// 更换或校验方块登记表指纹；变化时清空缓存防止编号错位。
     pub fn sync_clean_cache_registry(&mut self, registry: &dyn BlockRegistry) {
         self.clean_cache
             .set_registry_hash(registry_fingerprint(registry));
-    }
-
-    /// 清空全部干净区块缓存（切换世界、维度定义或种子时调用）。
-    pub fn clear_clean_cache(&mut self) {
-        self.clean_cache.clear();
-    }
-
-    /// 使指定区块在干净区块缓存中的条目失效。
-    pub fn invalidate_clean_cache(&mut self, pos: ChunkPos) {
-        self.clean_cache.remove(pos);
     }
 
     /// 读取干净区块缓存统计信息。

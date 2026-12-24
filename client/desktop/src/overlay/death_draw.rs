@@ -1,7 +1,9 @@
 //! 仪式化死亡与重生界面（E4 模态卡片）：全屏绯红暗角压暗、死因与等宽死亡坐标、
 //! 可点击且支持键盘/手柄焦点的「立即重生」与「返回标题」按钮。
 
-use super::theme_bridge::{modal_button, mono_font, paint_modal_card, semibold_font, HudPalette};
+use super::theme_bridge::{
+    modal_button_skin, mono_font, paint_modal_card_skin, semibold_font, HudPalette,
+};
 use super::Overlay;
 use egui::epaint::{Vertex, WHITE_UV};
 use egui::{Align2, Area, Color32, FontId, Id, Mesh, Order, Pos2, Rect, Shape, TextureId};
@@ -88,6 +90,7 @@ impl Overlay {
         ctx: &egui::Context,
         screen: Rect,
         pal: &HudPalette,
+        skin: Option<&mw_uipaint::GuiSkin>,
         pos: glam::DVec3,
     ) {
         let bg_layer = egui::LayerId::new(Order::Foreground, Id::new("mw-death-veil"));
@@ -106,7 +109,7 @@ impl Overlay {
             .show(ctx, |ui| {
                 ui.set_min_size(card.size());
                 let p = ui.painter();
-                paint_modal_card(p, card, pal, pal.danger);
+                paint_modal_card_skin(p, card, pal, skin, pal.danger);
 
                 p.text(
                     Pos2::new(card.center().x, card.top() + 36.0),
@@ -162,11 +165,12 @@ impl Overlay {
                     Pos2::new(respawn_r.right() + btn_gap, by),
                     egui::vec2(btn_w, btn_h),
                 );
-                if modal_button(
+                if modal_button_skin(
                     ui,
                     respawn_r,
                     &tr("desk.vitals.btn_respawn"),
                     pal,
+                    skin,
                     true,
                     focused == DeathFocus::Respawn,
                 )
@@ -174,11 +178,12 @@ impl Overlay {
                 {
                     *self.death_action.borrow_mut() = Some(DeathAction::Respawn);
                 }
-                if modal_button(
+                if modal_button_skin(
                     ui,
                     title_r,
                     &tr("desk.vitals.btn_title"),
                     pal,
+                    skin,
                     false,
                     focused == DeathFocus::ReturnToTitle,
                 )

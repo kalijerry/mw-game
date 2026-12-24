@@ -50,6 +50,7 @@ fn base_info(look: Look) -> HudInfo<'static> {
         frozen_badge: None,
         space_hud: None,
         phase_sec: 0.0,
+        skin: None,
     }
 }
 
@@ -126,4 +127,79 @@ fn dark_and_light_palettes_and_modals_and_combat_hud_render_cleanly() {
     o.key(winit::keyboard::KeyCode::ArrowRight, None, false, false);
     o.key(winit::keyboard::KeyCode::Enter, None, false, false);
     assert_eq!(o.take_net_action(), Some(NetAction::ReturnToTitle));
+}
+
+#[test]
+fn hud_overlay_renders_default_pack_pixel_skins_without_callbacks_across_looks() {
+    use egui::epaint::Primitive;
+    use mw_uipaint::GuiSkin;
+    use std::path::PathBuf;
+
+    let ctx = egui::Context::default();
+    let default = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs/default");
+    let skin = std::sync::Arc::new(GuiSkin::load(
+        &ctx,
+        std::slice::from_ref(&default),
+        Some(&default),
+    ));
+    let o = Overlay::new(None);
+    for look in [Look::Dark, Look::Light] {
+        let mut info = base_info(look);
+        info.skin = Some(skin.clone());
+        info.vitals = Some(mw_play::VitalsView {
+            health: 15,
+            max_health: 20,
+            armor: 12,
+            air_ms: 9_500,
+            max_air_ms: 15_000,
+            burning: true,
+            ..Default::default()
+        });
+        info.hunger = Some(mw_play::HungerView {
+            bar: 13,
+            max: 20,
+            saturation: 2_000,
+            shaking: false,
+            eating: 0.4,
+            intensity: mw_play::Intensity::Standard,
+        });
+        info.combat = Some(CombatHudView {
+            hit_arc: Some((0.4, 0.7)),
+            shield: Some((12, 20, true)),
+            elite: Some(EliteTargetView {
+                name: "精英卫士".into(),
+                affixes: vec!["base:affix_sturdy".into()],
+                hp: 25,
+                max_hp: 40,
+            }),
+        });
+        info.toasts = vec![ToastView {
+            text: "像素皮肤已启用".into(),
+            level: NoticeLevel::Success,
+            alpha: 1.0,
+            offset_x: 0.0,
+            count: 1,
+        }];
+        let raw = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 720.0))),
+            ..Default::default()
+        };
+        let out = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
+        let prims = ctx.tessellate(out.shapes, out.pixels_per_point);
+        let mut textured = 0usize;
+        for cp in &prims {
+            match &cp.primitive {
+                Primitive::Mesh(m) => {
+                    if m.texture_id != egui::TextureId::default() {
+                        textured += 1;
+                    }
+                }
+                Primitive::Callback(_) => panic!("HUD 像素皮肤禁止产出 Primitive::Callback"),
+            }
+        }
+        assert!(
+            textured >= 10,
+            "look={look:?} 启用默认包皮肤后小地图/体征/战斗/Toast 应产出大量纹理 Mesh（实际 {textured}）"
+        );
+    }
 }
