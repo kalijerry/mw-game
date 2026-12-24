@@ -2195,6 +2195,7 @@ ui.source.enrich = 富集台处理矿石
 ui.source.fuel = 可作熔炉燃料
 ui.source.kitchen = 灶台做菜
 ui.source.prep = 灶台备料
+ui.source.plant = 整座工厂的工序
 ui.lookup.shapeless = 无序
 ui.lookup.all_fluids = 流体配方
 ui.lookup.bookmarks = 只看收藏

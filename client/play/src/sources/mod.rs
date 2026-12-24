@@ -26,6 +26,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     drops::add(&mut b);
     loot::add(&mut b);
     kitchen::add(&mut b);
+    plants(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
@@ -83,6 +84,21 @@ fn themes(b: &mut Book<'_>) {
             other if other.starts_with("农田与饲养") => {}
             // 没收进语言表的说明原样显示。
             other => b.out.add(item, Way::Interact, &[], other),
+        }
+    }
+}
+
+/// 整座工厂的工序产物：投料加做这道工序的设备。
+fn plants(b: &mut Book<'_>) {
+    for step in mw_factory_host::plant_steps() {
+        let mut needs: Vec<&str> = step
+            .inputs
+            .iter()
+            .flat_map(|&(item, n)| (0..n).map(move |_| item))
+            .collect();
+        needs.push(step.block);
+        for &(product, _) in step.outputs {
+            b.add(product, Way::Plant, &needs, "plant");
         }
     }
 }

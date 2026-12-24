@@ -2195,6 +2195,7 @@ ui.source.enrich = Enrich ore
 ui.source.fuel = Burns as furnace fuel
 ui.source.kitchen = Cooked on the stove
 ui.source.prep = Prepared on the stove
+ui.source.plant = Made on a factory line
 ui.lookup.shapeless = Shapeless
 ui.lookup.all_fluids = Fluid recipes
 ui.lookup.bookmarks = Bookmarks only
