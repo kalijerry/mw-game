@@ -3,8 +3,8 @@
 用法：python3 -B tools/gen_licenses.py THIRD_PARTY_LICENSES.txt
 仓库里的这份文本编进游戏的许可证页；依赖变化后重新运行。
 范围是客户端、服务端和 MCP 服务三个工作区锁定的全部外部包（宁多勿漏）。
-包里自带许可证文件的原样收录；没带的按其声明的许可证指向同一份标准文本：Apache-2.0 和
-CC0-1.0 取自其他依赖包内的原文，MIT 用 tools/licenses/MIT.txt。
+包里自带许可证文件的原样收录；没带的按其声明的许可证指向同一份标准文本：Apache-2.0、
+CC0-1.0 和 BSL-1.0 取自其他依赖包内的原文，MIT 用 tools/licenses/MIT.txt。
 """
 
 import json
@@ -16,8 +16,9 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 MANIFESTS = ("Cargo.toml", "client/Cargo.toml", "network/Cargo.toml")
 # 按优先顺序；后两项是在已收录正文里认出标准文本的开头。
-STANDARD = ("Apache-2.0", "MIT", "CC0-1.0")
-OPENING = {"Apache-2.0": "Apache License", "CC0-1.0": "Creative Commons Legal Code"}
+STANDARD = ("Apache-2.0", "MIT", "CC0-1.0", "BSL-1.0")
+OPENING = {"Apache-2.0": "Apache License", "CC0-1.0": "Creative Commons Legal Code",
+           "BSL-1.0": "Boost Software License"}
 OBJC = "Mads Marquart（上游仓库的 MIT 许可证文件署名）"
 AMD = ("超分算法与着色器 Copyright © 2024 Advanced Micro Devices, Inc.（AMD 的 MIT 许可证）；"
        "库里未附许可证文件，wgpu-ffx 的署名取自包清单")

@@ -36,6 +36,7 @@ pub(crate) fn canonical(a: Action) -> Option<KeyCode> {
         Action::HideHud => KeyCode::F1,
         Action::DebugInfo => KeyCode::F3,
         Action::ProbePanel => KeyCode::F6,
+        Action::OpenDebugger => KeyCode::F9,
         Action::LookPanel => KeyCode::F7,
         Action::Screenshot => KeyCode::F2,
         Action::Slot(n) => *DIGITS.get(n as usize)?,
@@ -119,9 +120,9 @@ mod tests {
         let mut b = KeyBinds::default();
         assert_eq!(go(&b, KeyCode::KeyW), Some(KeyCode::KeyW));
         b.rebind(Action::Forward, "ArrowUp");
-        b.rebind(Action::ProbePanel, "F9");
+        b.rebind(Action::ProbePanel, "F10");
         assert_eq!(go(&b, KeyCode::ArrowUp), Some(KeyCode::KeyW));
-        assert_eq!(go(&b, KeyCode::F9), Some(KeyCode::F6));
+        assert_eq!(go(&b, KeyCode::F10), Some(KeyCode::F6));
         // 原键空出来：W 和 F6 不再触发。
         assert_eq!(go(&b, KeyCode::KeyW), None);
         assert_eq!(go(&b, KeyCode::F6), None);

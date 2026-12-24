@@ -12,6 +12,7 @@ mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;
 mod debug_marks;
+mod debugger;
 mod diag;
 mod extensions;
 mod far_view;

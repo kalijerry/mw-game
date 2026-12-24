@@ -38,6 +38,8 @@ pub(super) struct AuthorityState {
     last_in_window: BTreeMap<ChunkPos, u64>,
     force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
+    /// 调试器用的操作记录，和网络线程共用。
+    pub(super) op_records: Arc<super::service::optrace::OpRecords>,
     pub(super) players: super::players::Players,
     /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
     pub(super) chests: super::chests::ChestHost,

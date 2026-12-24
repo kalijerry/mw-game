@@ -36,9 +36,7 @@ impl Sample {
             }
         }
         for &(at, vehicle) in self.parked {
-            let plan = mw_vehicle_plan::plan(vehicle);
-            let plan = plan.with_context(|| format!("没有载具图纸 {vehicle}"))?;
-            crate::park_served(scene, self.at(at), &plan)?;
+            park_named(scene, self.at(at), vehicle)?;
         }
         Ok(())
     }
@@ -78,4 +76,14 @@ pub(crate) fn park(
         }
     }
     Ok(())
+}
+
+/// 按图纸名摆一辆整车。
+pub fn park_named(scene: &mut Scene<'_>, at: BlockPos, name: &str) -> Result<()> {
+    let plan = mw_vehicle_plan::plan(name);
+    park(
+        scene,
+        at,
+        &plan.with_context(|| format!("没有载具图纸 {name}"))?,
+    )
 }

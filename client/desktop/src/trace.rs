@@ -32,6 +32,11 @@ pub fn start() {
     let _ = FLIGHT.set(Mutex::new(Flight::new(dir, HITCH_MS, KEEP, meta)));
 }
 
+/// 开发者工具关掉时停止记录。
+pub fn stop() {
+    trace::set_recording(false);
+}
+
 /// 每帧展示后调用一次。
 pub fn frame() {
     let idle = away::take();

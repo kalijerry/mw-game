@@ -21,7 +21,6 @@ use mw_world::{ChunkPos, NameTable};
 use mw_worldgen::versioning::{read_pin, DEFAULT_PRESET};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
-
 pub(in crate::authority) fn build_state(
     cfg: AuthorityConfig,
     positions: BTreeSet<ChunkPos>,
@@ -213,6 +212,7 @@ pub(in crate::authority) fn build_state(
         last_in_window: Default::default(),
         force_loaded: Default::default(),
         presence: Default::default(),
+        op_records: Default::default(),
         players: crate::authority::players::Players::new(item_reg, recipes),
         chests,
         vitals,

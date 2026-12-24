@@ -261,6 +261,7 @@ impl Play {
                     Level::Warn,
                     tr_args("desk.save.backup_failed", &[("error", &e)]),
                 ),
+                Problem::Recovered(note) => (Level::Warn, note),
             };
             crate::diag::log(level, "voxel_app", &msg);
             eprintln!("{msg}");

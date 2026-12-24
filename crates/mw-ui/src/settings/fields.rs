@@ -72,10 +72,12 @@ pub enum Field {
     LookPanel,
     UiStyle,
     UiBrightness,
+    /// 切场景按键提示的档位。
+    SceneHints,
     /// 物品高级提示。
     AdvancedTips,
-    /// 开发者探针（重启生效）。
-    DevProbe,
+    /// 开发者工具与 F9 调试器。
+    DevTools,
     /// 单机用本地服务器（下次进世界生效）。
     LocalHost,
     /// 线程预算自动分配。
@@ -163,10 +165,11 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::FpsCap, "settings.field.fps_cap"),
     (Field::ShowFps, "settings.field.show_fps"),
     (Field::LookPanel, "settings.field.look_panel"),
+    (Field::SceneHints, "settings.field.scene_hints"),
     (Field::UiStyle, "settings.field.ui_style"),
     (Field::UiBrightness, "settings.field.ui_brightness"),
     (Field::AdvancedTips, "settings.field.advanced_tips"),
-    (Field::DevProbe, "settings.field.dev_probe"),
+    (Field::DevTools, "settings.field.dev_tools"),
     (Field::LocalHost, "settings.field.local_host"),
     (Field::ThreadAuto, "settings.field.thread_auto"),
     (Field::SimThreads, "settings.field.sim_threads"),

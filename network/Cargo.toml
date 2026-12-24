@@ -59,6 +59,7 @@ mw-maptile = { path = "../crates/mw-maptile" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 mw-session = { path = "../crates/mw-session" }
+mw-optrace = { path = "../crates/mw-optrace" }
 mw-journal = { path = "../crates/mw-journal" }
 mw-wire = { path = "../crates/mw-wire" }
 mw-worldgen = { path = "../crates/mw-worldgen" }

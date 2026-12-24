@@ -12,6 +12,20 @@ fn bytes(s: &str) -> Vec<u8> {
         .collect()
 }
 
+fn base_presence() -> Presence {
+    Presence {
+        lease: 2,
+        sequence: 1,
+        turn: 0,
+        pose: PlayerPose::default(),
+        players: Vec::new(),
+        held: None,
+        armor: None,
+        why: None,
+        dig: None,
+    }
+}
+
 #[test]
 fn fixed_frames_and_invalid_moves() {
     let acquire = bytes("4d5701000b030000006a9f2555");
@@ -36,18 +50,12 @@ fn fixed_frames_and_invalid_moves() {
         "4d5701000c20020100000000000000000000000000010701410000000000000000000000000028e2bbfe",
     );
     let expected = Presence {
-        lease: 2,
-        sequence: 1,
-        turn: 0,
-        pose: PlayerPose::default(),
         players: vec![VisiblePlayer {
             id: 7,
             name: "A".into(),
             pose: PlayerPose::default(),
         }],
-        held: None,
-        armor: None,
-        why: None,
+        ..base_presence()
     };
     assert_eq!(expected.seal().unwrap(), snapshot);
     assert_eq!(Presence::open(&snapshot).unwrap(), expected);
@@ -116,7 +124,7 @@ fn riders_carry_the_deck_and_their_place_on_it() {
     let both = mv.seal().unwrap();
     assert_eq!(open(&both).unwrap().2[22], 0x0b);
     assert_eq!(PlayerMove::open(&both).unwrap(), mv);
-    for invalid_tag in [0x0f, 0x10] {
+    for invalid_tag in [0x0f, 0x20] {
         let mut bad = body.clone();
         bad[22] = invalid_tag;
         assert!(PlayerMove::open(&seal(WIRE_VERSION, Kind::PlayerMove, &bad)).is_err());
@@ -151,6 +159,7 @@ fn a_full_view_of_riders_fits_one_reply() {
         held: None,
         armor: None,
         why: None,
+        dig: None,
     };
     let frame = full.seal().unwrap();
     assert!(frame.len() <= 32 << 10, "{}", frame.len());
@@ -165,16 +174,7 @@ fn a_full_view_of_riders_fits_one_reply() {
 
 #[test]
 fn held_items_ride_along_only_when_told() {
-    let mut reply = Presence {
-        lease: 2,
-        sequence: 1,
-        turn: 0,
-        pose: PlayerPose::default(),
-        players: Vec::new(),
-        held: None,
-        armor: None,
-        why: None,
-    };
+    let mut reply = base_presence();
     let quiet = reply.seal().unwrap();
     reply.held = Some(vec![(7, "tool_pickaxe".into()), (9, "stone".into())]);
     let told = reply.seal().unwrap();
@@ -186,16 +186,7 @@ fn held_items_ride_along_only_when_told() {
 
 #[test]
 fn worn_armor_uses_optional_ext_and_validates_entries() {
-    let mut reply = Presence {
-        lease: 2,
-        sequence: 1,
-        turn: 0,
-        pose: PlayerPose::default(),
-        players: Vec::new(),
-        held: None,
-        armor: None,
-        why: None,
-    };
+    let mut reply = base_presence();
     let quiet = reply.seal().unwrap();
     reply.armor = Some(vec![
         (7, [None, Some("iron_chestplate".into()), None, None]),
@@ -257,14 +248,8 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
             ..Default::default()
         };
         let mut seen = Presence {
-            lease: 2,
-            sequence: 1,
-            turn: 0,
             pose,
-            players: Vec::new(),
-            held: None,
-            armor: None,
-            why: None,
+            ..base_presence()
         };
         let alone = seen.seal().unwrap().len();
         seen.players.push(VisiblePlayer {
@@ -282,18 +267,13 @@ fn places_stay_exact_and_small_at_the_edge_of_the_world() {
 #[test]
 fn why_a_walk_was_pulled_back_survives_the_trip() {
     let pulled = Presence {
-        lease: 2,
-        sequence: 1,
         turn: 3,
-        pose: PlayerPose::default(),
-        players: Vec::new(),
-        held: None,
-        armor: None,
         why: Some(Pull {
             rule: PullRule::TooFast,
             actual_mm: 9_000,
             limit_mm: 7_700,
         }),
+        ..base_presence()
     };
     assert_eq!(Presence::open(&pulled.seal().unwrap()).unwrap(), pulled);
 }

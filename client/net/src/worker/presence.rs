@@ -5,7 +5,7 @@
 use super::presence_meta::{send_point, send_trail, StampTracker};
 use super::presence_publish::publish;
 use super::presence_push::{Cadence, LastAck, Mover, PushListener};
-use super::{Duration, SessionEvent, Worker};
+use super::{Duration, Instant, SessionEvent, Worker};
 use crate::trail::Unconfirmed;
 use crate::PlayerPose;
 use mw_network::authority::{LiveClient, PlayerMove};
@@ -34,6 +34,7 @@ pub(super) struct Outcome {
 #[derive(Default)]
 pub(super) struct Updates {
     pub(super) pose: Option<watch::Receiver<(u64, Option<PlayerPose>)>>,
+    pub(super) dig: Option<watch::Receiver<Option<mw_network::authority::DigMark>>>,
     pub(super) trail: Option<watch::Receiver<Unconfirmed>>,
     pub(super) spawn_serial: u64,
     pub(super) lease: u64,
@@ -79,6 +80,7 @@ struct Sender {
     client: Arc<LiveClient>,
     mode: Mode,
     trail: watch::Receiver<Unconfirmed>,
+    dig: Option<watch::Receiver<Option<mw_network::authority::DigMark>>>,
     lease: watch::Receiver<Lease>,
     push_live: watch::Receiver<bool>,
     last_ack: watch::Sender<Option<LastAck>>,
@@ -94,6 +96,7 @@ impl Sender {
         let mut flying = JoinSet::new();
         let (mut sent, mut newest, mut limit) = (0u64, 0u64, IN_FLIGHT);
         let mut cadence = Cadence::default();
+        let mut digs = super::presence_dig::DigReporter::default();
         loop {
             tokio::select! {
                 _ = ticker.tick() => {
@@ -103,14 +106,19 @@ impl Sender {
                     if !ready || trail.steps.is_empty() || flying.len() >= limit {
                         continue;
                     }
-                    if !cadence.should_send(lease, *self.push_live.borrow(), &trail) {
+                    let now = Instant::now();
+                    let cur_dig = self.dig.as_ref().and_then(|rx| *rx.borrow());
+                    let dig_update = digs.pending(lease, cur_dig, now).flatten();
+                    let want = dig_update.is_some();
+                    if !want && !cadence.should_send(lease, *self.push_live.borrow(), &trail) {
                         continue;
                     }
                     sent += 1;
+                    digs.note_sent(sent, dig_update, now);
                     let (client, mode, n) = (self.client.clone(), self.mode, sent);
                     let stamps = self.stamps.clone();
                     flying.spawn(async move {
-                        let reply = send_trail(&client, mode, lease.id, &trail, &stamps).await;
+                        let reply = send_trail(&client, mode, lease.id, &trail, &stamps, dig_update).await;
                         (n, lease, reply)
                     });
                 }
@@ -126,6 +134,7 @@ impl Sender {
                         Ok(_) if n < newest => continue,
                         Ok((transport, reply, out_meta)) => {
                             newest = n;
+                            digs.confirm(n);
                             cadence.confirm(reply.sequence);
                             self.stamps.observe(out_meta.as_ref());
                             // TCP 上一条连接一次只走一个请求，多发只会排队变旧。
@@ -178,6 +187,7 @@ impl Worker {
             client: self.client.clone(),
             mode: self.cfg.mode,
             trail,
+            dig: self.presence.dig.clone(),
             lease: leases.clone(),
             push_live: push_live_rx,
             last_ack,
@@ -238,6 +248,7 @@ impl Worker {
                 self.presence.lease,
                 &trail,
                 &self.presence.stamps,
+                None,
             )
             .await
             {

@@ -32,6 +32,7 @@ impl AuthorityState {
             sleepers: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),
+            op_records: Default::default(),
             players: {
                 let (items, recipes) = mw_sandbox::builtin().unwrap();
                 super::super::players::Players::new(Arc::new(items), Arc::new(recipes))

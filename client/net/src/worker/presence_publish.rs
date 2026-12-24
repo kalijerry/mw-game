@@ -11,6 +11,9 @@ pub(super) fn publish(events: &mpsc::Sender<SessionEvent>, reply: Presence) -> [
     if let Some(armor) = reply.armor {
         let _ = events.send(SessionEvent::Armor(armor));
     }
+    if let Some(dig) = reply.dig {
+        let _ = events.send(SessionEvent::Dig(dig));
+    }
     let _ = events.send(SessionEvent::Presence {
         settled: (reply.sequence, reply.turn),
         own: reply.pose,

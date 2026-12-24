@@ -23,7 +23,10 @@ impl Bot {
         for _ in 0..500 {
             self.tick(FrameInput::default());
             let link = self.link.as_mut()?;
-            if let Some((_, data)) = link.net.machine.take_if(|(p, _)| *p == pos) {
+            if link.take_machine_failed(pos) {
+                return None;
+            }
+            if let Some(data) = link.take_machine_reply(pos) {
                 let data = data?;
                 let (_, data) = mw_play::LockWindow::window(&data).ok()?;
                 let inner = PipeWindow::split_covers(data).map_or(data, |(_, d)| d);

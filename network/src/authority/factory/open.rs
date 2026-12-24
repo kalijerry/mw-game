@@ -123,6 +123,7 @@ impl FactoryHost {
             origin: rehearsal::Origin::new(registry, seed),
             vault: None,
             furnaces: Default::default(),
+            changes: Vec::new(),
         };
         if let Some(block) = registry.lookup("base:furnace") {
             host.furnaces

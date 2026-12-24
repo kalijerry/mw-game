@@ -95,10 +95,13 @@ APPS = {
     "mw-horizon": ("client/horizon", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-hudlayout": ("client/hudlayout", set()),
     "mw-inspector": ("client/inspector", {
+        "arboard",
+        "mw-optrace",
         "egui",
         "egui-winit",
         "glam",
         "mw-graphics",
+        "mw-optrace",
         "mw-scene",
         "mw-symbols",
         "mw-telemetry",

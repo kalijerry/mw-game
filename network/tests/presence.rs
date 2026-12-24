@@ -64,6 +64,8 @@ async fn two_players_turn_move_leave_and_rejoin_across_transports() -> Result<()
         aboard: None,
         lift: None,
         crouching: false,
+        // 正在挥手：对方收到的位姿里要带着。
+        swinging: true,
     };
     assert!(a
         .update_presence(Mode::Tcp, update(la, 1, pose_a))

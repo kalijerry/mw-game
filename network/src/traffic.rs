@@ -58,6 +58,7 @@ const KINDS: &[(&[u8; 4], &str)] = &[
     (crate::authority::HELM_REQUEST, "helm"),
     (crate::authority::MOTION_REQUEST, "motions"),
     (crate::authority::WILDLIFE_REQUEST, "wildlife"),
+    (crate::authority::OPTRACE_REQUEST, "optrace"),
 ];
 
 fn kind_of(query: &[u8]) -> &'static str {
