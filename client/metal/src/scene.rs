@@ -6,18 +6,21 @@ use std::ptr::NonNull;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use mw_scene::scene::{Cube, Frame};
+use mw_scene::voxel::sky::DayCycle;
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;
 use objc2_metal::{
     MTLBuffer, MTLCommandBuffer, MTLCommandEncoder, MTLCompareFunction, MTLCullMode,
     MTLDepthStencilState, MTLDevice, MTLIndexType, MTLLoadAction, MTLPrimitiveType,
     MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLRenderPipelineState, MTLResourceOptions,
-    MTLSamplerState, MTLStoreAction, MTLTexture, MTLViewport, MTLWinding,
+    MTLSamplerState, MTLStoreAction, MTLTexture, MTLTriangleFillMode, MTLViewport, MTLWinding,
 };
 
 use crate::device::MetalDevice;
+use crate::origin::RenderOrigin;
 use crate::shader::{compile_library, BindingSlot, ResourceMapEntry, BLIT_WGSL, SCENE_WGSL};
 use crate::targets::CameraStep;
+use crate::types::FogConfig;
 
 pub(crate) use self::setup::build_mrt_pipeline;
 use self::setup::{
@@ -38,17 +41,16 @@ pub(crate) struct SceneUniforms {
     pub(crate) sun_dir: [f32; 4],
     pub(crate) sky_zenith: [f32; 4],
     pub(crate) sky_horizon: [f32; 4],
+    pub(crate) fog_color: [f32; 4],
+    pub(crate) fog_params: [f32; 4],
 }
 
 impl SceneUniforms {
-    /// 按相机步进与一天中的时间 `time_of_day` (`0.0..=1.0`, `0.5` 为正午) 生成统一数据。
-    pub(crate) fn build(step: &CameraStep, seconds: f32, time_of_day: f32) -> Self {
-        let angle = (time_of_day.rem_euclid(1.0) - 0.25) * std::f32::consts::TAU;
-        let elevation = angle.sin();
-        let sun = Vec3::new(angle.cos() * 0.65, elevation.max(0.08), 0.45).normalize();
-        let day = ((elevation + 0.15) / 1.15).clamp(0.0, 1.0);
-        let zenith = Vec3::new(0.06, 0.10, 0.22).lerp(Vec3::new(0.20, 0.56, 0.88), day);
-        let horizon = Vec3::new(0.14, 0.18, 0.28).lerp(Vec3::new(0.80, 0.90, 0.96), day);
+    /// 按相机步进、昼夜时间 `time_of_day` (`0.0..=1.0`, `0.5` 为正午) 与雾效生成统一数据。
+    pub(crate) fn build(step: &CameraStep, seconds: f32, time_of_day: f32, fog: FogConfig) -> Self {
+        let sky = DayCycle::new(time_of_day).state();
+        let sun = Vec3::from(sky.sun_dir).normalize_or_zero();
+        let [fog_start, fog_end, fog_on] = fog.resolve(step.far);
         Self {
             view_proj: step.eye_proj_jittered.to_cols_array(),
             unjittered_vp: step.unjittered_vp.to_cols_array(),
@@ -56,9 +58,11 @@ impl SceneUniforms {
             inv_vp: step.inv_eye_proj.to_cols_array(),
             prev_sky_vp: step.prev_sky_vp.to_cols_array(),
             eye_time: [step.eye.x, step.eye.y, step.eye.z, seconds],
-            sun_dir: [sun.x, sun.y, sun.z, day],
-            sky_zenith: [zenith.x, zenith.y, zenith.z, 1.0],
-            sky_horizon: [horizon.x, horizon.y, horizon.z, 1.0],
+            sun_dir: [sun.x, sun.y, sun.z, sky.daylight],
+            sky_zenith: [sky.zenith[0], sky.zenith[1], sky.zenith[2], 1.0],
+            sky_horizon: [sky.horizon[0], sky.horizon[1], sky.horizon[2], 1.0],
+            fog_color: [sky.fog[0], sky.fog[1], sky.fog[2], sky.dusk],
+            fog_params: [fog_start, fog_end, fog_on, 0.0],
         }
     }
 }
@@ -128,15 +132,18 @@ impl ScenePass {
         &self.depth_write
     }
 
-    /// 收集当前帧全部立方体实例，并在同一个 `MTLRenderCommandEncoder` 内绘制天空与立方体。
+    /// 收集当前帧全部立方体实例（相对 `origin` 局部空间），返回 `(总立方体数, moving 立方体数)`。
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode_scene(
         &mut self,
         device: &ProtocolObject<dyn MTLDevice>,
         encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
         uniforms: &SceneUniforms,
         frame: &Frame<'_>,
+        origin: RenderOrigin,
         render_size: [u32; 2],
-    ) -> Result<u32, String> {
+        wireframe: bool,
+    ) -> Result<(u32, u32), String> {
         encoder.setViewport(MTLViewport {
             originX: 0.0,
             originY: 0.0,
@@ -163,11 +170,16 @@ impl ScenePass {
             encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 3);
         }
 
-        let Some((count, ibuf)) = self.upload_cubes(device, frame)? else {
-            return Ok(0);
+        let Some((count, ibuf)) = self.upload_cubes(device, frame, origin)? else {
+            return Ok((0, 0));
         };
         encoder.setRenderPipelineState(&self.cube_pso);
         encoder.setDepthStencilState(Some(&self.depth_write));
+        encoder.setTriangleFillMode(if wireframe {
+            MTLTriangleFillMode::Lines
+        } else {
+            MTLTriangleFillMode::Fill
+        });
         // SAFETY: 顶点/每帧独立实例/索引缓冲均归属同一设备且长度匹配，由命令缓冲持有至执行完毕。
         unsafe {
             encoder.setVertexBuffer_offset_atIndex(Some(&self.unit_vb), 0, 1);
@@ -181,7 +193,8 @@ impl ScenePass {
                 count,
             );
         }
-        Ok(count as u32)
+        encoder.setTriangleFillMode(MTLTriangleFillMode::Fill);
+        Ok((count as u32, frame.moving.len() as u32))
     }
 
     /// 把场景或超分结果（`RGBA16Float`）解析写入最终输出目标（`BGRA8Unorm`）。
@@ -224,6 +237,7 @@ impl ScenePass {
         &self,
         device: &ProtocolObject<dyn MTLDevice>,
         frame: &Frame<'_>,
+        origin: RenderOrigin,
     ) -> Result<Option<CubeBatch>, String> {
         let total = frame.landscape.len() + frame.structures.len() + frame.moving.len();
         if total == 0 {
@@ -236,7 +250,7 @@ impl ScenePass {
             .chain(frame.structures)
             .chain(frame.moving)
         {
-            instances.push(pack_cube(cube));
+            instances.push(pack_cube(cube, origin));
         }
         let bytes: &[u8] = bytemuck::cast_slice(&instances);
         // SAFETY: `bytes` 有效且非空，Metal 按值拷贝到每帧独立的 `MTLBuffer`，避免异步帧间竞态。
@@ -253,12 +267,12 @@ impl ScenePass {
     }
 }
 
-fn pack_cube(c: &Cube) -> CubeInstance {
+fn pack_cube(c: &Cube, origin: RenderOrigin) -> CubeInstance {
     let r = ((c.color >> 16) & 0xff) as f32 / 255.0;
     let g = ((c.color >> 8) & 0xff) as f32 / 255.0;
     let b = (c.color & 0xff) as f32 / 255.0;
     CubeInstance {
-        center: c.center.map(|v| v as f32),
+        center: origin.cube_local_center(c.center),
         size: c.size,
         color: [r, g, b, c.glow],
     }

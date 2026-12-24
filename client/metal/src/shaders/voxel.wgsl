@@ -9,6 +9,8 @@ struct SceneUniforms {
     sun_dir: vec4<f32>,
     sky_zenith: vec4<f32>,
     sky_horizon: vec4<f32>,
+    fog_color: vec4<f32>,
+    fog_params: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> u: SceneUniforms;
@@ -64,8 +66,8 @@ fn fs_voxel(in: VoxelVarying) -> VoxelOut {
     let total_light = max(sky_light + sun_light + torch_light, vec3<f32>(0.06));
     let lit = in.color.rgb * total_light;
     let dist = length(in.world - u.eye_time.xyz);
-    let fog = clamp(1.0 - exp(-max(dist - 24.0, 0.0) * 0.006), 0.0, 0.8);
-    let final_rgb = mix(lit, u.sky_horizon.rgb, fog);
+    let fog = smoothstep(u.fog_params.x, max(u.fog_params.y, u.fog_params.x + 1.0), dist) * u.fog_params.z;
+    let final_rgb = mix(lit, u.fog_color.rgb, clamp(fog, 0.0, 1.0));
     let mv = clip_to_uv(in.prev_clip) - clip_to_uv(in.curr_clip);
     return VoxelOut(vec4<f32>(final_rgb, in.color.a), mv);
 }

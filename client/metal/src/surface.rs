@@ -11,7 +11,7 @@ use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use raw_window_metal::Layer;
 
-pub(crate) use self::readback::{readback_rgba, write_png};
+pub(crate) use self::readback::{convert_row_to_rgba, readback_rgba, write_png};
 
 /// 输出表面的像素格式（与 macOS `CAMetalLayer` 原生首选格式一致）。
 pub(crate) const OUTPUT_FORMAT: MTLPixelFormat = MTLPixelFormat::BGRA8Unorm;

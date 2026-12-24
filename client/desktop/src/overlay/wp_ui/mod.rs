@@ -4,7 +4,8 @@
 mod create;
 mod draw;
 mod exec;
-mod logic;
+pub(super) mod logic;
+mod panels;
 mod row;
 
 use super::Overlay;
@@ -56,6 +57,7 @@ pub struct WpDraft {
     pub color: u8,
     pub enabled: bool,
     pub global: bool,
+    pub group: String,
     pub error: Option<String>,
 }
 
@@ -99,6 +101,23 @@ pub(super) enum WpAct {
     BatchEnable(Vec<(String, String)>, bool),
     BatchGlobal(Vec<(String, String)>, bool),
     BatchColor(Vec<(String, String)>, u8),
+    SetGroup {
+        dim: String,
+        name: String,
+        group: String,
+    },
+    BatchGroup(Vec<(String, String)>, String),
+    RequestShare {
+        dim: String,
+        name: String,
+    },
+    ConfirmShare {
+        dim: String,
+        name: String,
+    },
+    CancelShare,
+    AcceptShared(usize),
+    DismissShared(usize),
     Focus {
         dim: String,
         pos: [Coord; 3],
@@ -123,10 +142,20 @@ pub(super) struct WpView {
     pub picked: BTreeSet<(String, String)>,
     /// 行内改名状态 `(维度, 原名, 草稿)`。
     pub editing: Option<(String, String, String)>,
+    /// 行内分组编辑状态 `(维度, 路标名, 分组草稿)`。
+    pub group_editing: Option<(String, String, String)>,
     /// 正在展开行内调色板的行 `(维度, 名称)`。
     pub color_row: Option<(String, String)>,
     /// 批量调色板是否展开。
     pub batch_color_open: bool,
+    /// 批量分组编辑器是否展开及其草稿。
+    pub batch_group_open: bool,
+    pub batch_group_draft: String,
+    pub batch_group_focused: bool,
+    /// 隐私模式开启时等待确认分享的路标 `(维度, 名称)`。
+    pub share_confirm: Option<(String, String)>,
+    /// 是否展开「收到的分享」列表。
+    pub shared_open: bool,
     /// 若是从管理列表点了「新建」，取消或完成后回到列表。
     pub return_to_list: bool,
 }
@@ -139,6 +168,10 @@ pub struct WpUiState {
     pub(super) acts: RefCell<Vec<WpAct>>,
     pub(super) rect: Cell<Option<Rect>>,
     pub(super) death_history_toggle: Cell<bool>,
+    pub(super) share_outbox: RefCell<Vec<String>>,
+    pub(super) pending_note: RefCell<Option<String>>,
+    pub(super) pending_group_filter: RefCell<Option<Option<String>>>,
+    pub(super) shared_inbox: Vec<super::wp_share::SharedEntry>,
 }
 
 impl WpUiState {
@@ -148,7 +181,11 @@ impl WpUiState {
 
     pub fn is_typing(&self) -> bool {
         let v = self.view.borrow();
-        matches!(v.panel, WpPanel::Create(_)) || v.editing.is_some() || v.search_focused
+        matches!(v.panel, WpPanel::Create(_))
+            || v.editing.is_some()
+            || v.group_editing.is_some()
+            || v.batch_group_focused
+            || v.search_focused
     }
 }
 
@@ -170,8 +207,12 @@ impl Overlay {
         let v = self.wp_ui.view.get_mut();
         v.panel = WpPanel::List;
         v.editing = None;
+        v.group_editing = None;
         v.color_row = None;
         v.batch_color_open = false;
+        v.batch_group_open = false;
+        v.batch_group_focused = false;
+        v.share_confirm = None;
         v.return_to_list = false;
         v.search_focused = false;
     }
@@ -181,6 +222,12 @@ impl Overlay {
         self.close_map_menu();
         self.wp_ui.pending = None;
         let name = next_free_name(&self.waypoints.all_marks(), &dim);
+        let group = self
+            .map
+            .group_filter
+            .clone()
+            .filter(|g| !g.is_empty())
+            .unwrap_or_default();
         let v = self.wp_ui.view.get_mut();
         v.panel = WpPanel::Create(WpDraft {
             name,
@@ -189,9 +236,11 @@ impl Overlay {
             color: 7,
             enabled: true,
             global: true,
+            group,
             error: None,
         });
         v.editing = None;
+        v.group_editing = None;
         v.color_row = None;
         v.return_to_list = return_to_list;
         v.search_focused = false;
@@ -200,7 +249,10 @@ impl Overlay {
     /// 关闭路标界面（或从新建弹窗/行内改名退回一步）。返回是否处理了。
     pub fn wp_ui_back(&mut self) -> bool {
         let v = self.wp_ui.view.get_mut();
-        if v.editing.take().is_some() {
+        if v.editing.take().is_some() || v.group_editing.take().is_some() {
+            return true;
+        }
+        if v.share_confirm.take().is_some() {
             return true;
         }
         if matches!(v.panel, WpPanel::Create(_)) && v.return_to_list {
@@ -217,8 +269,12 @@ impl Overlay {
         self.wp_ui.acts.get_mut().clear();
         let v = self.wp_ui.view.get_mut();
         v.editing = None;
+        v.group_editing = None;
         v.color_row = None;
         v.batch_color_open = false;
+        v.batch_group_open = false;
+        v.batch_group_focused = false;
+        v.share_confirm = None;
         v.return_to_list = false;
         v.search_focused = false;
         let was_open = !matches!(v.panel, WpPanel::Closed);

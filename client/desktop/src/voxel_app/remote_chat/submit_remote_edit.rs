@@ -55,6 +55,12 @@ impl Play {
     pub(super) fn display_remote_chat(&mut self, sender: PlayerId, kind: ChatKind, text: String) {
         match kind {
             ChatKind::Say => {
+                if let Some(shared) = mw_mod_waypoints::parse_share(&text) {
+                    let line = self.overlay.format_shared_chat_line(sender.0, &shared);
+                    self.overlay.receive_shared_waypoint(sender.0, shared);
+                    self.overlay.say(Kind::System, line);
+                    return;
+                }
                 let line = tr_args(
                     "desk.net.chat_line",
                     &[("id", &sender.0.to_string()), ("text", &text)],

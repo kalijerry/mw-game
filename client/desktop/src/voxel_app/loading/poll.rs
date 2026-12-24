@@ -139,7 +139,7 @@ impl LoadingScene {
                 if let Some(p) = self.prepared.as_ref() {
                     let Some(building) = self.building.take() else {
                         self.building = Some(shaders::Shaders::begin(
-                            &mut self.shell.gpu,
+                            self.shell.gpu.as_mut(),
                             &p.game,
                             self.tier,
                             p.settings.shaders,
@@ -150,8 +150,8 @@ impl LoadingScene {
                         self.building = Some(building);
                         return Ok(None);
                     }
-                    let s = building.finish(&mut self.shell.gpu, &p.game)?;
-                    crate::voxel_view::fit_fog(&mut self.shell.gpu, p.radius_h);
+                    let s = building.finish(self.shell.gpu.as_mut(), &p.game)?;
+                    self.shell.gpu.fit_fog(p.radius_h);
                     self.shaders = Some(s);
                     self.coord
                         .advance_step(LoadStep::PrepareChunks, LoadingPhase::PrepareChunks);
@@ -166,12 +166,9 @@ impl LoadingScene {
                     }
                     let mut update = p.game.loading_stream_step();
                     self.shell.gpu.follow(p.game.player().camera().eye);
-                    if let Some((voxels, device)) = self.shell.gpu.voxels() {
-                        for key in update.removed.drain(..) {
-                            voxels.remove(key.map(i64::from));
-                        }
-                        voxels.upload(device, &update.meshes);
-                    }
+                    let removed: Vec<[mw_world::Coord; 3]> =
+                        update.removed.drain(..).map(|k| k.map(i64::from)).collect();
+                    self.shell.gpu.upload_chunks(&removed, &update.meshes);
                     let r = p.game.loading_readiness();
                     self.coord.on_chunk_progress(r.done, r.total);
                     if r.ready {

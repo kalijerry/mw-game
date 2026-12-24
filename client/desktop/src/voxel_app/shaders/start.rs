@@ -2,6 +2,7 @@
 //! 窗口线程照常收消息、画加载页；建完再回窗口线程装上。
 
 use super::{held, named, report, settle, steps, tier, Shaders};
+use crate::render_host::RenderHost;
 use crate::voxel_view as view;
 use mw_graphics::{voxel::pack::Tier, Renderer};
 use mw_play::VoxelGame;
@@ -21,11 +22,25 @@ pub(in crate::voxel_app) struct Starting {
 impl Shaders {
     /// 开始打开体素渲染器。想用的档位不可用时渲染器自己会用最低档。
     pub(in crate::voxel_app) fn begin(
-        gpu: &mut Renderer,
+        gpu: &mut dyn RenderHost,
         game: &VoxelGame,
         forced: Tier,
         setting: ShaderTier,
     ) -> Result<Starting, String> {
+        let caps = gpu.capabilities();
+        let Some(gpu) = caps.shader_tiers.then(|| gpu.as_wgpu_mut()).flatten() else {
+            return Ok(Starting {
+                thread: None,
+                setting,
+                forced: forced != Tier::Baseline,
+                want: Tier::Baseline,
+                asked: if forced == Tier::Baseline {
+                    tier(setting)
+                } else {
+                    forced
+                },
+            });
+        };
         let mut want = if forced == Tier::Baseline {
             tier(setting)
         } else {
@@ -63,7 +78,7 @@ impl Shaders {
 
     /// 打开体素渲染器，当场等它建完。
     pub(in crate::voxel_app) fn start(
-        gpu: &mut Renderer,
+        gpu: &mut dyn RenderHost,
         game: &VoxelGame,
         forced: Tier,
         setting: ShaderTier,
@@ -81,9 +96,22 @@ impl Starting {
     /// 在窗口线程上装好建出来的渲染器。
     pub(in crate::voxel_app) fn finish(
         self,
-        gpu: &mut Renderer,
+        gpu: &mut dyn RenderHost,
         game: &VoxelGame,
     ) -> Result<Shaders, String> {
+        let Some(gpu) = gpu.as_wgpu_mut() else {
+            let settled = (self.asked != Tier::Baseline).then_some(ShaderTier::Basic);
+            return Ok(Shaders {
+                setting: self.setting,
+                forced: self.forced,
+                settled,
+                roomy: 0,
+                auto: Default::default(),
+                warned: false,
+                refusal_shown: None,
+                unavailable: false,
+            });
+        };
         match self.thread {
             Some(thread) => {
                 let made = thread

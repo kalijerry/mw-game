@@ -7,6 +7,8 @@ use objc2_metal::{
     MTLDevice, MTLPixelFormat, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
 };
 
+use crate::origin::RenderOrigin;
+
 /// 近裁剪面（与 `mw-graphics` 保持一致，深度范围 near=0, far=1）。
 pub(crate) const NEAR: f32 = 0.035;
 /// 默认远裁剪面。
@@ -106,8 +108,12 @@ pub(crate) struct CameraStep {
 
 #[derive(Clone, Copy)]
 struct PrevCamera {
-    eye: Vec3,
-    unjittered_vp: Mat4,
+    eye_world: DVec3,
+    forward: Vec3,
+    up: Vec3,
+    fovy_rad: f32,
+    aspect: f32,
+    far: f32,
     sky_vp: Mat4,
     seconds: f32,
 }
@@ -126,10 +132,11 @@ impl CameraHistory {
         self.frame_index = 0;
     }
 
-    /// 计算当前帧的投影矩阵、子像素抖动和上一帧重投影矩阵。
+    /// 计算当前帧的投影矩阵（相对 `origin` 局部空间）、子像素抖动和上一帧重投影矩阵。
     pub(crate) fn step(
         &mut self,
         frame: &Frame<'_>,
+        origin: RenderOrigin,
         render_size: [u32; 2],
         output_size: [u32; 2],
         enable_jitter: bool,
@@ -155,9 +162,10 @@ impl CameraHistory {
         let proj_d = DMat4::perspective_rh(fovy_rad.into(), aspect.into(), NEAR.into(), far.into());
         let eye_rel_d = proj_d * DMat4::look_to_rh(DVec3::ZERO, forward.into(), up.into());
         let sky_vp = eye_rel_d.as_mat4();
-        let eye = frame.eye.as_vec3();
+        let eye_local = origin.local_dvec3(frame.eye);
+        let eye = eye_local.as_vec3();
         let unjittered_vp =
-            Mat4::perspective_rh(fovy_rad, aspect, NEAR, far) * Mat4::look_to_rh(eye, forward, up);
+            (proj_d * DMat4::look_to_rh(eye_local, forward.into(), up.into())).as_mat4();
 
         let jitter = if enable_jitter {
             let phases = halton_phases(render_size[0], output_size[0]);
@@ -174,18 +182,32 @@ impl CameraHistory {
 
         let kept = self
             .prev
-            .filter(|p| DVec3::from(p.eye).distance(frame.eye) <= JUMP_THRESHOLD);
+            .filter(|p| p.eye_world.distance(frame.eye) <= JUMP_THRESHOLD);
         let (prev_unjittered_vp, prev_sky_vp, reset, delta_time) = match kept {
             Some(p) => {
                 let dt = (frame.seconds - p.seconds).clamp(1.0 / 240.0, 0.25);
-                (p.unjittered_vp, p.sky_vp, false, dt)
+                let prev_eye_local = origin.local_dvec3(p.eye_world);
+                let prev_proj = DMat4::perspective_rh(
+                    p.fovy_rad.into(),
+                    p.aspect.into(),
+                    NEAR.into(),
+                    p.far.into(),
+                );
+                let prev_vp = (prev_proj
+                    * DMat4::look_to_rh(prev_eye_local, p.forward.into(), p.up.into()))
+                .as_mat4();
+                (prev_vp, p.sky_vp, false, dt)
             }
             None => (unjittered_vp, sky_vp, true, 1.0 / 60.0),
         };
 
         self.prev = Some(PrevCamera {
-            eye,
-            unjittered_vp,
+            eye_world: frame.eye,
+            forward,
+            up,
+            fovy_rad,
+            aspect,
+            far,
             sky_vp,
             seconds: frame.seconds,
         });

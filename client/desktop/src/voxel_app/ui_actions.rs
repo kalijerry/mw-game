@@ -137,7 +137,9 @@ impl Play {
             UiAction::SettingsChanged(_) => self.apply_settings(),
             #[cfg(feature = "lab")]
             UiAction::ToggleLab(row, on) => {
-                crate::lab::toggle(row, on, &mut self.gpu, &self.game);
+                if let Some(gpu) = self.gpu.as_wgpu_mut() {
+                    crate::lab::toggle(row, on, gpu, &self.game);
+                }
                 self.vui.ui.ui.set_lab(crate::lab::rows());
                 self.apply_quality();
             }
@@ -171,7 +173,10 @@ impl Play {
     pub(super) fn serve_lab(&mut self) {
         crate::lab::frame(&mut self.vui.ui.ui);
         if std::mem::take(&mut self.overlay.upscale_next)
-            && crate::lab::next_upscaler(&mut self.gpu, &self.game)
+            && self
+                .gpu
+                .as_wgpu_mut()
+                .is_some_and(|gpu| crate::lab::next_upscaler(gpu, &self.game))
         {
             self.vui.ui.ui.set_lab(crate::lab::rows());
             self.apply_quality();

@@ -9,6 +9,8 @@ struct SceneUniforms {
     sun_dir: vec4<f32>,
     sky_zenith: vec4<f32>,
     sky_horizon: vec4<f32>,
+    fog_color: vec4<f32>,
+    fog_params: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> u: SceneUniforms;
@@ -61,8 +63,8 @@ fn fs_cube(in: CubeVarying) -> SceneOut {
     var rgb = in.color.rgb * (ambient + sun_rgb * diffuse);
     rgb = mix(rgb, in.color.rgb * 1.4, clamp(in.color.w, 0.0, 1.0));
     let dist = length(in.world - u.eye_time.xyz);
-    let fog = clamp(1.0 - exp(-max(dist - 16.0, 0.0) * 0.008), 0.0, 0.85);
-    let lit = mix(rgb, u.sky_horizon.rgb, fog);
+    let fog = smoothstep(u.fog_params.x, max(u.fog_params.y, u.fog_params.x + 1.0), dist) * u.fog_params.z;
+    let lit = mix(rgb, u.fog_color.rgb, clamp(fog, 0.0, 1.0));
     let mv = clip_to_uv(in.prev_clip) - clip_to_uv(in.curr_clip);
     return SceneOut(vec4<f32>(lit, 1.0), mv);
 }
@@ -93,6 +95,8 @@ fn fs_sky(in: SkyVarying) -> SceneOut {
     let align = max(dot(dir, sun), 0.0);
     col += vec3<f32>(0.45, 0.34, 0.18) * pow(align, 14.0) * max(u.sun_dir.w, 0.1);
     col += vec3<f32>(0.9, 0.8, 0.6) * smoothstep(0.996, 0.999, align) * max(u.sun_dir.w, 0.1);
+    let below = smoothstep(0.0, -0.15, dir.y);
+    col = mix(col, u.fog_color.rgb, below);
     let prev_clip = u.prev_sky_vp * vec4<f32>(dir, 1.0);
     let mv = clip_to_uv(prev_clip) - in.uv;
     return SceneOut(vec4<f32>(col, 1.0), mv);

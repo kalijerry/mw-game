@@ -73,6 +73,7 @@ fn create_batch_edit_cross_dim_and_draw_work_end_to_end() {
         color: 3,
         enabled: false,
         global: true,
+        group: String::new(),
         error: None,
     }));
     o.apply_wp_ui(SCREEN, &info);

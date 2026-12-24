@@ -3,7 +3,7 @@
 
 use super::Play;
 use crate::probe;
-use mw_graphics::Renderer;
+use crate::render_host::RenderHost;
 use mw_play::FrameOutput;
 use mw_player::{FrameInput, Hit};
 use mw_scene::scene::{Cube, Frame};
@@ -16,7 +16,7 @@ pub(super) struct Snapshot {
 }
 
 impl Snapshot {
-    fn display(self, gpu: &mut Renderer, ctx: &egui::Context) -> Result<(), String> {
+    fn display(self, gpu: &mut dyn RenderHost, ctx: &egui::Context) -> Result<(), String> {
         let frame = Frame {
             moving: &self.marks,
             ..self.frame
@@ -134,7 +134,7 @@ impl Play {
         }
         let start = Instant::now();
         if let Some(previous) = self.ready.take() {
-            let gpu = &mut self.gpu;
+            let gpu = self.gpu.as_mut();
             let ctx = self.gui.egui_ctx();
             let (out, drawn, timing) = self
                 .vui

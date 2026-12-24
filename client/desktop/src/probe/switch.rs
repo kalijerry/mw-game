@@ -1,7 +1,7 @@
 //! 开发者工具的开关：启动时按命令行和设置定，游戏里改设置随即生效。
 
 use super::{listen, Dev, DEV, ON};
-use mw_graphics::Renderer;
+use crate::render_host::RenderHost;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// 命令行、环境变量或代理模式要求打开时，设置里关掉也不停。
@@ -40,7 +40,7 @@ fn start() {
 }
 
 /// 跟着设置开关，不用重启。
-pub fn set(on: bool, gpu: &Renderer) {
+pub fn set(on: bool, gpu: &dyn RenderHost) {
     let on = on || FORCED.load(Ordering::Relaxed);
     if on == ON.load(Ordering::Relaxed) {
         return;

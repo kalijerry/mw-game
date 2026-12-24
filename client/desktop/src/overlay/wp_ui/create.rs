@@ -6,7 +6,7 @@ use crate::overlay::map_waypoints::mark_color;
 use crate::overlay::theme_bridge::{mono_font, semibold_font, HudPalette};
 use crate::overlay::Overlay;
 use egui::{Align2, Area, Color32, FontId, Id, Order, Sense, Stroke};
-use mw_mod_waypoints::NAME_MAX;
+use mw_mod_waypoints::{GROUP_MAX, NAME_MAX};
 use mw_ui::i18n::tr;
 
 const DIALOG_W: f32 = 340.0;
@@ -14,6 +14,7 @@ const DIALOG_W: f32 = 340.0;
 impl Overlay {
     /// 绘制居中的新建路标弹窗（B 键）。
     pub(in crate::overlay) fn draw_waypoint_create(&self, ctx: &egui::Context, pal: &HudPalette) {
+        let groups = self.waypoints.groups();
         let mut view = self.wp_ui.view.borrow_mut();
         let WpPanel::Create(draft) = &mut view.panel else {
             return;
@@ -79,6 +80,25 @@ impl Overlay {
                                 }
                                 if resp.clicked() {
                                     draft.color = i;
+                                    draft.error = None;
+                                }
+                            }
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(
+                                egui::RichText::new(tr("desk.wp.group_label"))
+                                    .font(FontId::proportional(12.0))
+                                    .color(pal.text_secondary),
+                            );
+                            ui.add(
+                                egui::TextEdit::singleline(&mut draft.group)
+                                    .char_limit(GROUP_MAX)
+                                    .hint_text(tr("desk.wp.group_hint"))
+                                    .desired_width(140.0),
+                            );
+                            for g in &groups {
+                                if ui.small_button(g).clicked() {
+                                    draft.group = g.clone();
                                     draft.error = None;
                                 }
                             }
