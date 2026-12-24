@@ -159,12 +159,16 @@ fn a_cell_dug_and_placed_on_the_ring_is_still_there_after_reopening() {
     stay(&mut b, 10);
     assert_eq!(cell(&b), Some(stone), "{:?}", b.net.told);
 
-    // 重开前从环上直接回到地面。
-    let home = b.at(0, 1, 0);
-    b.net
-        .server_command(format!("/tp {} {} {}", home.x, home.y, home.z));
-    run(&mut b, FrameInput::default(), "回到地面", |b| {
-        b.game.deck_pose().is_none() && b.game.player().body.on_ground
+    // 重开前回到出生点。从环上直接 `/tp` 回地面眼下被拒（#3749），走死亡重生。
+    let n = b.net.replies.len();
+    b.command("/kill".into(), |b| b.net.replies.len() > n)
+        .unwrap();
+    run(&mut b, FrameInput::default(), "死亡", |b| {
+        b.game.vitals_view().dead
+    });
+    assert!(b.game.request_remote_respawn());
+    run(&mut b, FrameInput::default(), "重生在地面", |b| {
+        !b.game.vitals_view().dead && b.game.deck_pose().is_none() && b.game.remote_ready()
     });
     stay(&mut b, 20);
     b.close(&dir).unwrap();

@@ -170,13 +170,8 @@ fn stuff_bag(b: &mut Stepper) {
 fn a_full_bag_leaves_the_machine_contents_on_the_ring() {
     let World {
         bench: mut b, _tmp, ..
-    } = world(2026);
-    // 先塞满再上环：人随环转到顶上会掉下去，机器慢的时候在环上塞就来不及挖了。
-    creative(&mut b);
+    } = aboard();
     stuff_bag(&mut b);
-    b.net.server_command("/ring".into());
-    go(&mut b);
-    look_down(&mut b, -1.0);
     let key = b.game.on_space().unwrap().0;
     let (home, _) = swap(&mut b, "crusher");
     b.net
