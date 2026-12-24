@@ -157,6 +157,7 @@ impl Play {
             marks.extend(super::view::outline_cubes(min, max));
         }
         marks.extend(self.pinned_cubes());
+        marks.extend(self.overlay.light_cubes());
         let player = self.game.player();
         let (feet, cfg) = (player.body.pos, &player.cfg);
         if self.overlay.debug && self.overlay.show_chunks {

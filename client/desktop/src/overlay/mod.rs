@@ -46,6 +46,7 @@ mod hud_style;
 mod hurt_draw;
 mod init;
 mod keys;
+mod light_grid;
 mod map_aerial;
 mod map_cave;
 mod map_claims;
@@ -169,6 +170,7 @@ pub struct Overlay {
     cave: map_cave::CaveMap,
     /// 小地图下方的信息栏。
     pub info: map_info::InfoBar,
+    lights: light_grid::LightMarks,
     /// 小地图上的生物和其他玩家。
     pub dots: map_mobs::Dots,
     /// 服务器关掉了哪些地图功能。
@@ -248,6 +250,7 @@ impl Overlay {
             web.tick(game, &self.waypoints);
         }
         self.info.read(game);
+        self.lights.read(game);
         self.update_maps(game);
     }
 }
