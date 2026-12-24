@@ -1,4 +1,4 @@
-//! 开关与存档标记怎样决定用哪种单机，以及新建、重开的整条路。
+//! 存档标记怎样决定用哪种单机，以及新建、重开的整条路。
 use super::*;
 use mw_net::{SessionEvent, SessionState};
 use mw_stream::StreamConfig;
@@ -57,28 +57,23 @@ fn enter(dir: &Path) -> (Hosted, [f64; 3]) {
 }
 
 #[test]
-fn the_switch_is_for_new_worlds_and_old_ones_are_refused() {
+fn old_worlds_are_refused_and_new_ones_are_created() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    assert_eq!(route(None, true), Route::Classic);
+    assert_eq!(route(None), Route::Classic);
     // 没交给本地宿主的试玩场景走旧单机。
     let trial = Path::new("data").join("trials").join("sky");
-    assert_eq!(route(Some(&trial), true), Route::Classic);
-    assert_eq!(route(Some(&dir), false), Route::Classic);
-    assert_eq!(route(Some(&dir), true), Route::Create(dir.clone()));
+    assert_eq!(route(Some(&trial)), Route::Classic);
+    assert_eq!(route(Some(&dir)), Route::Create(dir.clone()));
 
     let mut game = classic(&dir);
     game.save().unwrap();
     drop(game);
-    assert_eq!(route(Some(&dir), false), Route::Classic);
-    assert_eq!(route(Some(&dir), true), Route::Old);
-    // 列表里照实标明；开关关着时照常。
-    let badge = |local_host| {
-        let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
-        crate::storage::to_world_entry(tmp.path(), summary, local_host).health
-    };
-    assert_eq!(badge(true), mw_ui::WorldHealthBadge::OldSinglePlayer);
-    assert_eq!(badge(false), mw_ui::WorldHealthBadge::Healthy);
+    assert_eq!(route(Some(&dir)), Route::Old);
+    // 列表里照实标明。
+    let summary = mw_save::manage::list_worlds(tmp.path()).unwrap().remove(0);
+    let health = crate::storage::to_world_entry(tmp.path(), summary).health;
+    assert_eq!(health, mw_ui::WorldHealthBadge::OldSinglePlayer);
     // 打不开就是打不开，旁边不多出东西，原来的文件不动。
     let before = std::fs::read(dir.join("world.txt")).unwrap();
     let refused = open_existing(&Route::Old, &Default::default(), &small(), budget());
@@ -92,7 +87,7 @@ fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
     create(&dir, 5, mw_play::WorldProfile::stable(), None, None).unwrap();
-    assert_eq!(route(Some(&dir), false), Route::Hosted(dir.clone()));
+    assert_eq!(route(Some(&dir)), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
         let backup = Some(Backup { stamp, keep: KEEP });
@@ -133,16 +128,15 @@ fn new_world_choices_match_the_old_flow() {
         drop(game);
         create(&new, 5, mw_play::WorldProfile::test(), packs, None).unwrap();
         assert_eq!(saved(&new), saved(&old), "{packs:?}");
-        assert_eq!(route(Some(&new), false), Route::Hosted(new.clone()));
+        assert_eq!(route(Some(&new)), Route::Hosted(new.clone()));
     }
 }
 
 /// 要用本地宿主新建却没有可写目录时明说，不悄悄退回旧单机。
 #[test]
 fn a_new_world_without_a_writable_folder_is_an_error() {
-    assert!(plan(None, true, true).is_err());
-    assert_eq!(plan(None, false, true), Ok(Route::Classic));
-    assert_eq!(plan(None, true, false), Ok(Route::Classic));
+    assert!(plan(None, true).is_err());
+    assert_eq!(plan(None, false), Ok(Route::Classic));
 }
 
 /// 进场指令在本地宿主上都得成功，不然试玩进去缺东西。

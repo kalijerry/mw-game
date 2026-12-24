@@ -246,8 +246,7 @@ pub(super) fn prepare_one(
     if is_cancelled(cancel) {
         return Ok(None);
     }
-    let wanted = hosting::wanted(settings.solo_server);
-    let route = hosting::plan(world.as_deref(), wanted, is_create)?;
+    let route = hosting::plan(world.as_deref(), is_create)?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
         hosting::create(dir, seed, profile.clone(), packs, preset)?;

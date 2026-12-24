@@ -1,8 +1,7 @@
 //! 用本地宿主开单人世界：本进程里开一个权威服务，画面这边和联机走同一条路。
 //!
-//! 设置里的开关（或环境变量 `MW_LOCAL_HOST`）决定单机世界用不用它，默认用。两种单机的存档不通用：
-//! 开着时旧单机的世界打不开（文件原样留着，关掉开关还能进）；交给过本地宿主的世界不管开关如何都由它打开，
-//! 因为两边各存一份玩家数据，轮流打开会对不上。
+//! 两种单机的存档不通用：旧单机建的世界打不开（文件原样留着）；交给过本地宿主的世界一直由它打开，
+//! 因为两边各存一份玩家数据，轮流打开会对不上。没有存档目录、以及没交给本地宿主的试玩场景仍走旧单机。
 
 mod lan;
 pub(super) use lan::LanState;
@@ -38,22 +37,13 @@ pub(super) enum Route {
     Old,
 }
 
-/// 要不要用本地宿主：看设置，开发用的环境变量 `MW_LOCAL_HOST` 写 1 或 0 时以它为准。
-pub(super) fn wanted(setting: bool) -> bool {
-    match std::env::var("MW_LOCAL_HOST").as_deref() {
-        Ok("1") => true,
-        Ok("0") => false,
-        _ => setting,
-    }
-}
-
-pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
+pub(super) fn route(world: Option<&Path>) -> Route {
     let Some(dir) = world else {
         return Route::Classic;
     };
     if mw_local_host::is_hosted(dir) {
         Route::Hosted(dir.to_owned())
-    } else if !wanted || is_trial(dir) {
+    } else if is_trial(dir) {
         Route::Classic
     } else if dir.join("world.txt").exists() {
         Route::Old
@@ -62,12 +52,12 @@ pub(super) fn route(world: Option<&Path>, wanted: bool) -> Route {
     }
 }
 
-/// [`route`]，另外拒绝要用本地宿主新建、却没有可写目录的情况：它离不开存档目录。
-pub(super) fn plan(world: Option<&Path>, wanted: bool, is_create: bool) -> Result<Route, String> {
-    if is_create && wanted && world.is_none() {
+/// [`route`]，另外拒绝要新建、却没有可写目录的情况：它离不开存档目录。
+pub(super) fn plan(world: Option<&Path>, is_create: bool) -> Result<Route, String> {
+    if is_create && world.is_none() {
         return Err(tr_args("desk.host.no_dir", &[]));
     }
-    Ok(route(world, wanted))
+    Ok(route(world))
 }
 
 /// 按新建页的选择建一个归本地宿主的世界。没有选择时用默认的玩法包和预设。

@@ -604,7 +604,6 @@ settings.field.ui_style = Interface Style
 settings.field.ui_brightness = Interface Brightness
 settings.field.advanced_tips = Advanced Tooltips
 settings.field.dev_tools = Developer Tools (F9 Debugger)
-settings.field.local_host = Local Server for Solo
 settings.field.thread_auto = Thread Budget (Restart)
 settings.field.sim_threads = Sim Threads
 settings.field.chunk_threads = Chunk Threads
