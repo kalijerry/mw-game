@@ -7,7 +7,7 @@ mod lan;
 pub(super) use lan::LanState;
 
 use super::Play;
-use mw_local_host::{Backup, HostConfig, LocalHost, Problem};
+use mw_local_host::{Backup, LocalHost, Problem};
 use mw_net::{NetSession, RemoteChunkSource};
 use mw_play::VoxelGame;
 use mw_telemetry::Level;
@@ -119,7 +119,7 @@ pub(super) fn open(
     view: mw_stream::StreamConfig,
     budget: mw_play::ThreadBudget,
 ) -> Result<Opened, String> {
-    let mut config = HostConfig::new(dir);
+    let mut config = crate::headless_host::host_config(dir)?;
     config.range.view = [view.radius_h, view.radius_v].map(chunks);
     let host = LocalHost::open(config)?;
     let packs = mw_play::pack_config_from_requirements(host.requirements())?;
