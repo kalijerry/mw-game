@@ -250,11 +250,7 @@ impl Overlay {
             }
             MapCmd::ToggleClaimEdit => self.map.claim_edit = !self.map.claim_edit,
             MapCmd::ClaimCmd(line) => {
-                if self.net.is_some() {
-                    self.claims.queue_remote(line);
-                } else {
-                    self.claims.try_queue(&line);
-                }
+                self.claims.queue_remote(line);
             }
             MapCmd::Focus(player, target) => self.map.focus_world(player, target),
             MapCmd::Delete(name) => {

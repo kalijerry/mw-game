@@ -2,6 +2,7 @@
 
 mod actors;
 mod config;
+mod flow;
 mod signin;
 mod source;
 mod state;
@@ -9,6 +10,7 @@ mod trail;
 mod worker;
 
 pub use config::{negotiate_server_packs, LocalConfig, RemoteConfig};
+pub use flow::ChunkStats;
 pub use mw_network::authority::{
     Aboard, ArmorList, CargoMark, DeckChange, DeckList, DigList, DigMark, FarLand, FrameStamp,
     LiftDir, MotionMode, MotionState, MoveMeta, PlayerPose, VisiblePlayer,
@@ -92,6 +94,7 @@ pub struct NetSession {
     prediction: AtomicU64,
     ops: Arc<optrace::OpLog>,
     traffic: Arc<OnceLock<Arc<Traffic>>>,
+    flow: Arc<flow::ChunkFlow>,
     sim_cap: Arc<AtomicU8>,
     spawn_vel: Arc<[std::sync::atomic::AtomicU32; 3]>,
 }
@@ -105,6 +108,11 @@ impl NetSession {
     /// 收发统计，供开发者工具取用。后台线程还没建好会话时为 `None`。
     pub fn traffic(&self) -> Option<Arc<Traffic>> {
         self.traffic.get().cloned()
+    }
+
+    /// 区块收发计数，供开发者工具取用。
+    pub fn chunk_stats(&self) -> ChunkStats {
+        self.flow.snapshot()
     }
 
     /// 进服握手同步的服务端模拟距离上限（水平半径，区块）；未收到握手前为 `None`。

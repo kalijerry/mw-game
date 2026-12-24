@@ -24,8 +24,9 @@ pub enum RemoteCmd {
     },
     /// 近战攻击一个敌怪，伤害与击杀结算在服务端。
     Attack {
-        /// 目标生物编号。
         actor_id: u64,
+        /// 出手时画面里它脚底的位置（毫米）。
+        seen: Option<[Coord; 3]>,
     },
     /// 用手持物喂工作犬，结果由服务端用聊天栏告知。
     FeedHound {

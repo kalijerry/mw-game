@@ -171,7 +171,7 @@ impl Rig {
 
     /// `by` 打一下并要求被拒，取回服务端给的原因。
     pub async fn refused_attack(&self, by: &LiveClient, actor_id: u64) -> Result<Refusal> {
-        let (op, cmd) = (self.next(), AuthorityCommand::Attack { actor_id });
+        let (op, cmd) = (self.next(), swing(actor_id));
         let sent = by.submit_command(Mode::Tcp, op, &cmd).await;
         anyhow::ensure!(sent.is_err(), "这一下应当被拒");
         match by.query_command(Mode::Tcp, op, &cmd).await? {
@@ -188,7 +188,7 @@ impl Rig {
     }
 
     pub async fn attack(&self, actor_id: u64) -> Result<()> {
-        self.cmd(AuthorityCommand::Attack { actor_id }).await
+        self.cmd(swing(actor_id)).await
     }
 
     pub async fn give(&self, item: &str, count: u32) -> Result<()> {
@@ -291,4 +291,10 @@ async fn enter(client: &LiveClient) -> Result<()> {
     };
     client.update_presence(Mode::Tcp, first).await?;
     Ok(())
+}
+
+/// 不报看到位置的一下近战。
+fn swing(actor_id: u64) -> AuthorityCommand {
+    let seen = None;
+    AuthorityCommand::Attack { actor_id, seen }
 }

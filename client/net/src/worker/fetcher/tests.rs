@@ -239,3 +239,14 @@ fn an_unreadable_chunk_is_asked_again_after_its_cooldown() {
     q.expire(now + wait);
     assert_eq!(q.next_new(), [p], "站着不动也要再要一次");
 }
+
+#[test]
+fn an_unreadable_chunk_underfoot_is_asked_again_within_seconds() {
+    let q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let slow = (Duration::from_secs(30), CooldownKind::Unreadable);
+    assert_eq!(
+        q.sooner(ChunkPos::new(1, -1, 1), slow).0,
+        Duration::from_secs(3)
+    );
+    assert_eq!(q.sooner(ChunkPos::new(8, 0, 0), slow).0, slow.0);
+}

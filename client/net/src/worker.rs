@@ -165,6 +165,7 @@ struct Worker {
     /// 宿主暂停了：操作先留着不发，在场上报和区块同步照常。
     held: bool,
     ops: Arc<mw_optrace::OpLog>,
+    flow: Arc<crate::flow::ChunkFlow>,
 }
 
 impl Worker {
@@ -244,6 +245,7 @@ impl Worker {
             rejected: None,
             held: false,
             ops: Default::default(),
+            flow: Default::default(),
         }
     }
 

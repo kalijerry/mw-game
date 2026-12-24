@@ -165,7 +165,7 @@ pub(in crate::authority) fn feed(
         .map(|(_, pose)| pose)
         .context("no such hound")?;
     ensure!(
-        super::attack::within_reach(core.pose.pos, hound.pos_mm),
+        super::reach::within_reach(core.pose.pos, hound.pos_mm),
         "out of reach"
     );
     let world_now = st.world.now_ms();

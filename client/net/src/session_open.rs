@@ -45,6 +45,8 @@ impl NetSession {
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
         let traffic = Arc::<OnceLock<_>>::default();
         let shared = Arc::clone(&traffic);
+        let flow = Arc::<crate::flow::ChunkFlow>::default();
+        let worker_flow = Arc::clone(&flow);
         let sim_cap = Arc::new(AtomicU8::new(0));
         let worker_sim_cap = Arc::clone(&sim_cap);
         let spawn_vel = Arc::new([const { std::sync::atomic::AtomicU32::new(0) }; 3]);
@@ -69,6 +71,7 @@ impl NetSession {
                         helm_rx,
                         motion_rx,
                         traffic: shared,
+                        flow: worker_flow,
                         sim_cap: worker_sim_cap,
                         spawn_vel: worker_spawn_vel,
                         ops: worker_ops,
@@ -93,6 +96,7 @@ impl NetSession {
             prediction: AtomicU64::new(0),
             ops,
             traffic,
+            flow,
             sim_cap,
             spawn_vel,
         }

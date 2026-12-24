@@ -4,6 +4,7 @@
 use mw_items::lookup::{availability, how_to_make, used_for};
 use mw_items::{FluidRecipe, Inventory, ItemId, ItemStack, Kind, Recipe, StationBook};
 
+use super::sources::{self, is_pseudo, Origin};
 use super::{RecipeWindow, Target, PER_PAGE};
 use crate::Data;
 
@@ -38,6 +39,8 @@ pub struct Card {
     pub process: Option<(u32, u32)>,
     /// 材料是否齐；流体配方不判断。
     pub craftable: Option<bool>,
+    /// 配方表之外的来历说明；有它的卡片不是配方。
+    pub note: Option<String>,
 }
 
 /// 当前页。
@@ -62,6 +65,7 @@ impl Page {
 enum Entry<'a> {
     Items(&'a Recipe),
     Fluid(&'a FluidRecipe),
+    Origin(Origin<'a>),
 }
 
 impl Entry<'_> {
@@ -70,6 +74,7 @@ impl Entry<'_> {
             Entry::Items(r) if r.is_grid() => CRAFTING,
             Entry::Items(r) => &r.station,
             Entry::Fluid(f) => &f.station,
+            Entry::Origin(o) => o.category,
         }
     }
 }
@@ -97,6 +102,11 @@ fn entries<'a>(
                     fluids
                         .filter(|f| side(f).iter().any(|(k, _)| k == key))
                         .map(Entry::Fluid),
+                )
+                .chain(
+                    sources::origins(&book.sources, data.items, *item, *uses)
+                        .into_iter()
+                        .map(Entry::Origin),
                 )
                 .collect()
         }
@@ -131,6 +141,7 @@ fn card(entry: &Entry, data: &Data, inv: &Inventory) -> Card {
     match entry {
         Entry::Items(r) => item_card(r, inv),
         Entry::Fluid(f) => fluid_card(f, data),
+        Entry::Origin(o) => sources::card(o, data.items),
     }
 }
 
@@ -177,6 +188,7 @@ fn item_card(r: &Recipe, inv: &Inventory) -> Card {
         shapeless,
         process,
         craftable: Some(avail.craftable),
+        note: None,
     }
 }
 
@@ -201,6 +213,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data) -> Card {
         shapeless: false,
         process: Some((f.time_ms, f.energy)),
         craftable: None,
+        note: None,
     }
 }
 
@@ -215,8 +228,8 @@ impl RecipeWindow {
                 categories.push(e.category().to_owned());
             }
         }
-        // 合成排第一，其余按标识。
-        categories.sort_by_key(|c| (c != CRAFTING, c.clone()));
+        // 合成排第一，工位按标识，配方之外的来历排最后。
+        categories.sort_by_key(|c| (is_pseudo(c), c != CRAFTING, c.clone()));
         let category = v.category.min(categories.len().saturating_sub(1));
         let here: Vec<&Entry> = all
             .iter()

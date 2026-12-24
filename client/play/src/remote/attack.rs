@@ -93,7 +93,7 @@ impl VoxelGame {
 
     /// 命令指向生物时，本机此刻看到它的脚底位置（操作追踪用）。
     pub fn seen_target(&self, cmd: &RemoteCmd) -> Option<[f64; 3]> {
-        let (RemoteCmd::Attack { actor_id }
+        let (RemoteCmd::Attack { actor_id, .. }
         | RemoteCmd::FeedHound { actor_id }
         | RemoteCmd::TendAnimal { actor_id }) = cmd
         else {
@@ -105,7 +105,10 @@ impl VoxelGame {
     /// 取走本帧选中的攻击目标；没有则不发命令。
     pub fn remote_attack_cmd(&mut self) -> Option<RemoteCmd> {
         let id = self.remote_edits.as_mut()?.sync.attack.take()?;
-        Some(RemoteCmd::Attack { actor_id: id })
+        let seen = self
+            .seen_actor(id)
+            .map(|a| a.pos.map(|v| (v * 1_000.0) as mw_world::Coord));
+        Some(RemoteCmd::Attack { actor_id: id, seen })
     }
 }
 

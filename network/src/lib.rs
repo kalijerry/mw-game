@@ -32,7 +32,7 @@ pub mod trust;
 pub mod web;
 
 pub use client::{fetch_chunk, observe_fingerprint, probe};
-pub use error::RequestError;
+pub use error::{RequestError, UNREADABLE_NOTICE};
 pub use limiter::Limiter;
 pub use limits::Limits;
 pub use server::{Server, Shutdown};

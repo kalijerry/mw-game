@@ -261,3 +261,32 @@ fn the_web_console_is_served_on_loopback() {
     assert_eq!(&head, b"HTTP/1.1 200");
     assert_eq!(host.close(None, None), []);
 }
+
+/// 只编了一部分玩法包的客户端：世界要用名单外的包就打不开，只装名单里的新世界照常进。
+#[test]
+fn only_the_callers_packs_are_mounted() {
+    let tmp = tempfile::tempdir().unwrap();
+    let limited = |dir: &Path| HostConfig {
+        packs: Some(vec!["waypoints".into()]),
+        ..HostConfig::new(dir)
+    };
+    let full = new_world(tmp.path(), "full", 5);
+    let refused = LocalHost::open(limited(&full)).err().expect("不该打得开");
+    assert!(refused.contains("本版本没有的玩法包"), "{refused}");
+
+    let bare = tmp.path().join("bare");
+    let spec = mw_local_host::NewWorldSpec {
+        packs: Some(vec!["waypoints".into()]),
+        ..mw_local_host::NewWorldSpec::new(5)
+    };
+    mw_local_host::create(&bare, &spec).unwrap();
+    let host = LocalHost::open(limited(&bare)).unwrap();
+    let mounted: Vec<String> = host
+        .requirements()
+        .required
+        .iter()
+        .map(|e| e.id.clone())
+        .collect();
+    assert_eq!(mounted, ["waypoints"]);
+    assert_eq!(host.close(None, None), []);
+}

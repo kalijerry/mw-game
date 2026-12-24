@@ -6,12 +6,16 @@ use mw_world::ChunkPos;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
+mod report;
+
 /// 一批带几个区块。区块压缩后平均只有一百来字节，往返长的线路上一批越多越快铺满。
 pub(super) const BATCH: usize = mw_network::sync::MAX_BATCH;
 /// 身边还缺区块时一批只带这么多，不等远处的载入，脚下和眼前先到。
 pub(super) const NEAR_BATCH: usize = 32;
 /// 多近算身边，按区块距离的平方。
 const NEAR: i64 = 9;
+/// 身边读不出的区块过多久再要：脚下没地形人就动不了，等不起半分钟。
+pub(super) const NEAR_UNREADABLE: Duration = Duration::from_secs(3);
 /// 新区块同时在途几批。复查另占一批，不被载入地形拖住。
 pub(super) const BATCHES: usize = 4;
 /// 刚交出去的区块在这段时间里不重取，免得主线程安装前又要一遍。

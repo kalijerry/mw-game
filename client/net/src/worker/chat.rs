@@ -71,6 +71,7 @@ impl Worker {
                 continue;
             }
             self.chat_cursor = msg.seq;
+            self.flow.notice(&msg.text);
             self.emit(SessionEvent::ChatMessage {
                 seq: msg.seq,
                 sender: msg.sender,

@@ -56,16 +56,19 @@ fn recipe_card(
     let tokens = out.look.tokens();
     draw_recipe_surface(out, place.rect);
     let a = place.arrow;
-    out.icon(
-        Rect::new(
-            a.x + (a.w - 16.0) * 0.5,
-            a.y + (a.h - 16.0) * 0.5,
-            16.0,
-            16.0,
-        ),
-        IconKind::ArrowRight,
-        tokens.text_secondary,
-    );
+    // 没有需要物品的来历（世界里生成、箱子）不画箭头。
+    if !(card.note.is_some() && card.inputs.is_empty()) {
+        out.icon(
+            Rect::new(
+                a.x + (a.w - 16.0) * 0.5,
+                a.y + (a.h - 16.0) * 0.5,
+                16.0,
+                16.0,
+            ),
+            IconKind::ArrowRight,
+            tokens.text_secondary,
+        );
+    }
     for (r, c) in &place.cells {
         cell(out, reg, *r, c, r.contains(pointer.0, pointer.1));
     }
@@ -93,6 +96,18 @@ fn recipe_card(
         } else {
             draw_avail_pill(out, place.arrow.right() + 18.0, place.arrow.y - 18.0, ok);
         }
+    }
+    if let Some(note) = &card.note {
+        out.styled_text(
+            place.rect.x + 8.0,
+            place.rect.bottom() - 20.0,
+            note.clone(),
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some(place.rect.w - 16.0),
+            tokens.text_secondary,
+            Align::Left,
+        );
     }
     if let Some((time_ms, energy)) = card.process {
         draw_process_footer(

@@ -155,7 +155,8 @@ fn freezes_while_chunks_are_missing() {
     y.run(0.1);
     assert!(y.fleet.status(key).is_some(), "应该醒来");
     let now = y.fleet.pose(key).unwrap();
-    assert!((now.at[1] - held.at[1]).abs() < 0.2);
+    // 冻结时车身可能正在弹，醒来后接着弹，不该多跳一截。
+    assert!((now.at[1] - held.at[1]).abs() < held.velocity[1].abs() * 0.1 + 0.1);
     // 速度接着原来的走。
     assert!(now.velocity[2] < -1.0, "{:?}", now.velocity);
 }

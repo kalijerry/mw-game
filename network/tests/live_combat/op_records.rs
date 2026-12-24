@@ -12,7 +12,10 @@ async fn a_missed_swing_is_recorded_and_only_its_owner_can_read_it() -> Result<(
     r.join().await?;
     r.tick(5)?;
     let mob = r.mobs().await?[0].id;
-    let cmd = AuthorityCommand::Attack { actor_id: mob };
+    let cmd = AuthorityCommand::Attack {
+        actor_id: mob,
+        seen: None,
+    };
     let off = r.next();
     assert!(r.client.submit_command(Mode::Tcp, off, &cmd).await.is_err());
     let asked = r.client.fetch_op_records(Mode::Tcp, &[off.0]).await?;
