@@ -8,6 +8,7 @@ use mw_graphics::{BuiltVoxels, Renderer, VoxelBuilder};
 use mw_scene::voxel::environment::EnvironmentPack;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::time::{Duration, Instant};
 
 type Pixels = (u32, Vec<Vec<u8>>);
 
@@ -19,6 +20,10 @@ pub struct Prepared {
     colors: BlockColors,
     crack: Option<Pixels>,
     breach: Option<(u32, Vec<u8>)>,
+    /// 读贴图用时。
+    pub tiles_took: Duration,
+    /// 上传贴图、编译管线用时。
+    pub build_took: Duration,
 }
 
 /// 渲染器用到的贴图和方块表从哪来。两次相同就用不着重建。
@@ -38,12 +43,16 @@ pub fn prepare(
     named: &[(u16, String)],
     tier: Tier,
 ) -> Result<Prepared, String> {
+    let start = Instant::now();
     let (set, log) =
         crate::probe::timed("load.tiles", || fit::fitting_tiles(builder, blocks, named));
+    let tiles_took = start.elapsed();
     let colors = BlockColors::from_tiles(blocks, &set);
     let pack = ShaderPack::load(None, tier);
+    let start = Instant::now();
     let voxels = crate::probe::timed("load.renderer", || builder.build(&set, &pack))?
         .from_source(source(blocks, named));
+    let build_took = start.elapsed();
     Ok(Prepared {
         voxels,
         log,
@@ -51,6 +60,8 @@ pub fn prepare(
         colors,
         crack: crate::voxel_pack::crack_textures(),
         breach: crate::voxel_pack::breach_texture(),
+        tiles_took,
+        build_took,
     })
 }
 

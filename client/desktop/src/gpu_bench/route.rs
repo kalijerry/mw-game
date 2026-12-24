@@ -17,9 +17,10 @@ use mw_scene::scene::Frame;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
+mod settle;
+
 /// 换配置后先画几帧，让缓存、时域历史和显卡频率稳下来。
 pub(super) const WARMUP: usize = 12;
-const SETTLE_LIMIT: Duration = Duration::from_secs(300);
 
 enum Trial {
     Measured(Vec<Sample>),
@@ -46,41 +47,6 @@ impl Bench<'_> {
         player.teleport(self.base + s.offset + step);
         player.look.yaw = s.yaw.to_radians() + turn;
         player.look.pitch = s.pitch;
-    }
-
-    /// 推进到区块生成、光照、网格都空闲。游戏时间步长为零，机位和世界不动。
-    fn settle(&mut self) -> Result<(), String> {
-        // 换档会重新安装远景，跨机位也可能切换高度场。等后台算完再预热。
-        crate::top_effects::ready(self.gpu, &self.world.game);
-        let deadline = Instant::now() + SETTLE_LIMIT;
-        let mut calm = 0;
-        let mut loaded = 0;
-        while calm < 30 {
-            if Instant::now() >= deadline {
-                return Err("等区块稳定超时".to_string());
-            }
-            let mut out = self.world.frame(&FrameInput::default(), 0.);
-            let quiet = out.meshes.is_empty();
-            crate::top_effects::sync(self.gpu, &self.world.game);
-            let spaces = view::upload(self.gpu, &mut self.world.game, &mut out);
-            let s = self.world.game.stats();
-            let busy = s.generating + s.meshing + s.lighting > 0;
-            let busy = busy || crate::voxel_grid::busy();
-            if !quiet || spaces || busy {
-                // 稳定前还不画帧，及时提交积压的网格和体素数据。
-                self.gpu.flush();
-            }
-            // 区块是服务端陆续发来的，个数不再变才算到齐。
-            let now = self.world.game.loaded_chunks().len();
-            let arriving = std::mem::replace(&mut loaded, now) != now;
-            calm = if quiet && !spaces && !busy && !arriving {
-                calm + 1
-            } else {
-                0
-            };
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        Ok(())
     }
 
     fn arrive(&mut self, s: &Station) -> Result<(), String> {
@@ -192,13 +158,13 @@ impl Bench<'_> {
     }
 }
 
-/// 返回各机位各配置的数据，和要写进报告的说明。
+/// 返回各机位各配置的数据、要写进报告的说明，和出生点首批区块装好的用时。
 pub(super) fn run(
     world: &mut ToolWorld,
     gpu: &mut Renderer,
     plan: &Plan,
     dir: &Path,
-) -> Result<(Vec<Series>, Vec<String>), String> {
+) -> Result<(Vec<Series>, Vec<String>, Duration), String> {
     let stations: Vec<&Station> = ROUTE
         .iter()
         .filter(|s| plan.only.is_empty() || plan.only.iter().any(|k| k == s.key))
@@ -218,7 +184,7 @@ pub(super) fn run(
     // 飞行状态下服务端不管悬空的机位。
     bench.world.command("/gamemode creative")?;
     // 先在出生点落稳，再以落脚点为基准摆机位。
-    bench.settle()?;
+    let chunks_took = bench.settle()?;
     // 机位高度和以前的结果对齐：旧单机开局停在出生点上方一格。
     bench.base = bench.world.game.player().body.pos.as_vec3() + Vec3::Y;
     let mut series: Vec<Series> = Vec::new();
@@ -295,5 +261,5 @@ pub(super) fn run(
     {
         notes.push("缺少分段计时，无法逐帧核对高档和最高档的全局光照和远景通道。".into());
     }
-    Ok((series, notes))
+    Ok((series, notes, chunks_took))
 }

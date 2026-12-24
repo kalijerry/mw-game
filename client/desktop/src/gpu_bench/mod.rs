@@ -1,11 +1,12 @@
 //! `--gpu-bench 目录`：离屏跑一组固定机位和一条固定移动路线，导出每个绘制步骤的显卡耗时。
 //!
 //! 世界用固定种子现生成，机位固定、游戏时间冻结，同一台机器上两次结果可直接对比
-//! （`--gpu-compare 旧.json 新.json`）。参数见 `docs/guides/gpu-bench.md`，`MW_COVER` 换装饰草档位。
+//! （`--gpu-compare 旧.json 新.json`）。报告还带进世界分段耗时和硬件。参数见 `docs/guides/gpu-bench.md`，`MW_COVER` 换装饰草档位。
 
 mod args;
 pub(crate) mod case;
 mod compare;
+mod entry;
 pub mod live;
 pub(crate) mod progress;
 mod report;
@@ -30,6 +31,8 @@ use crate::voxel_view as view;
 use mw_graphics::Renderer;
 #[cfg(feature = "factory")]
 use mw_stream::{LodRing, StreamConfig};
+#[cfg(feature = "factory")]
+use std::time::Instant;
 use std::{ffi::OsString, path::Path};
 
 #[cfg(feature = "factory")]
@@ -49,22 +52,45 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     };
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
+    let clock = Instant::now();
     let mut world = ToolWorld::create(&models, SEED, cfg)?;
+    let world_took = clock.elapsed();
     let game = &mut world.game;
     game.set_ground_cover(crate::voxel_app::cover_from_env());
-    for line in view::enable(
-        &mut gpu,
+    // 进世界按要测的最高档装配，那是这台机器上最慢的情况。
+    let top = plan
+        .cases
+        .iter()
+        .max_by_key(|c| c.tier as u8)
+        .unwrap_or(first);
+    gpu.set_glow(top.glow)?;
+    let clock = Instant::now();
+    let made = view::prepare(
+        &gpu.voxel_builder(),
         &game.tile_blocks(),
         &game.tile_names(),
-        first.tier,
-    )? {
+        top.tier,
+    )?;
+    let (tiles_took, build_took) = (made.tiles_took, made.build_took);
+    let prepared = clock.elapsed();
+    let clock = Instant::now();
+    for line in view::install(&mut gpu, made)? {
         eprintln!("{line}");
     }
+    let installed = clock.elapsed();
     view::fit_fog(&mut gpu, plan.radius);
     #[cfg(feature = "lab")]
     crate::lab::apply(&mut gpu, game);
-    let (series, notes) = route::run(&mut world, &mut gpu, &plan, dir)?;
-    let head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
+    let (series, notes, chunks_took) = route::run(&mut world, &mut gpu, &plan, dir)?;
+    let mut head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
+    head.entry = Some(entry::Entry {
+        world: world_took,
+        tiles: tiles_took,
+        renderer: prepared.saturating_sub(tiles_took).max(build_took) + installed,
+        chunks: chunks_took,
+        tier: case::tier_key(top.tier),
+        pack_size: crate::voxel_pack::chosen_size(),
+    });
     report::write(dir, &head, &series)
 }
 
