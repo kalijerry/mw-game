@@ -140,3 +140,88 @@ fn vehicle_hud_model_degrades_gracefully_without_telemetry() {
     assert!(!model.show_key_prompts);
     assert!(model.reduced_motion);
 }
+
+#[test]
+fn all_seven_vehicles_map_to_their_expected_ride_scene() {
+    use super::vehicles::scene_keys::{ride_for_actor_kind, ride_for_craft};
+    use mw_keymap::Ride;
+
+    assert_eq!(ride_for_craft(Craft::Car), Ride::Ground);
+    assert_eq!(ride_for_actor_kind("base:cart"), Ride::Ground);
+    assert_eq!(ride_for_actor_kind("base:mount"), Ride::Ground);
+    assert_eq!(ride_for_actor_kind("base:boat"), Ride::Water);
+    assert_eq!(ride_for_craft(Craft::Boat), Ride::Water);
+    assert_eq!(ride_for_craft(Craft::Lifter), Ride::Air);
+    assert_eq!(ride_for_craft(Craft::Plane), Ride::Air);
+}
+
+#[test]
+fn air_down_rebind_updates_dash_prompts_without_affecting_walk_sprint() {
+    use super::vehicles::scene_keys::{craft_key_prompts, craft_role_label, dash_key_line};
+    use mw_ui::keybinds::gamepad::PadBinds;
+    use mw_ui::keybinds::pad_adapter::InputPromptMode;
+    use mw_ui::{Action, KeyBinds, VehicleAction, VehicleRole};
+
+    let mut keys = KeyBinds::default();
+    let pad = PadBinds::default();
+    keys.keymap_mut().bind(&VehicleAction::AirDown.id(), "KeyZ");
+
+    // 步行疾跑不受空中场景改键影响。
+    assert_eq!(keys.key(Action::Sprint), "ControlLeft");
+    assert_eq!(keys.vehicle_key(VehicleAction::AirDown), "KeyZ");
+
+    let mode = InputPromptMode::KeyboardMouse;
+    let lifter_line = dash_key_line(Craft::Lifter, mode, &keys, &pad);
+    let plane_line = dash_key_line(Craft::Plane, mode, &keys, &pad);
+    let car_line = dash_key_line(Craft::Car, mode, &keys, &pad);
+    let boat_line = dash_key_line(Craft::Boat, mode, &keys, &pad);
+
+    assert!(lifter_line.contains("Z 下降"), "{lifter_line}");
+    assert!(plane_line.contains("Z 压头"), "{plane_line}");
+    assert!(
+        car_line.contains("刹车") && !car_line.contains("Z 下降"),
+        "{car_line}"
+    );
+    assert!(
+        boat_line.contains("刹车") && !boat_line.contains("Z 压头"),
+        "{boat_line}"
+    );
+
+    let plane_prompts = craft_key_prompts(Craft::Plane, mode, &keys, &pad);
+    assert!(plane_prompts
+        .iter()
+        .any(|p| p.key == "Z" && p.label == "压头"));
+
+    // 空中下机键独立改键，也不影响地面与水上仪表。
+    keys.keymap_mut()
+        .bind(&VehicleAction::AirLeave.id(), "KeyX");
+    assert_eq!(
+        craft_role_label(Craft::Plane, VehicleRole::Leave, mode, &keys, &pad),
+        "X"
+    );
+    assert_eq!(
+        craft_role_label(Craft::Car, VehicleRole::Leave, mode, &keys, &pad),
+        "左Shift"
+    );
+    assert_eq!(
+        craft_role_label(Craft::Boat, VehicleRole::Leave, mode, &keys, &pad),
+        "左Shift"
+    );
+    assert_eq!(keys.key(Action::Sneak), "ShiftLeft");
+}
+
+#[test]
+fn vehicle_shared_key_clash_is_reported_in_default_keymap() {
+    use mw_ui::{Action, KeyBinds, VehicleAction};
+
+    let mut keys = KeyBinds::default();
+    assert!(keys
+        .keymap()
+        .conflicts(&VehicleAction::GroundBrake.id())
+        .is_empty());
+    keys.keymap_mut()
+        .bind(&VehicleAction::GroundBrake.id(), "F5");
+    let clash = keys.keymap().conflicts(&VehicleAction::GroundBrake.id());
+    assert!(clash.iter().any(|a| a.id == Action::CameraView.id()));
+    assert!(!keys.keymap().yields(&Action::CameraView.id()));
+}

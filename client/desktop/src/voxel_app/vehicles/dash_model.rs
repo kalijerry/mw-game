@@ -7,7 +7,6 @@ use mw_ui::vehicle_hud::{
     DockLights, VehicleHudLabels, VehicleHudModel, VehicleKeyPrompt, VehicleMode,
     VehicleTakeoffHint, VehicleTelemetryInput,
 };
-use mw_ui::Action;
 
 /// 海平面参考空气密度（与决策 0013 基准一致）。
 const RHO_SEA_LEVEL: f32 = 0.026;
@@ -126,36 +125,12 @@ impl Play {
         let dash = self.game.vehicle_dash()?;
         let settings = &self.vui.ui.ui.settings;
         let mode = self.pad.prompt_mode();
-        let key = |a| mode.action_label(a, &settings.keys, &settings.pad_binds);
-        let (up, down) = match dash.craft {
-            Craft::Car | Craft::Boat => ("desk.dash.brake", None),
-            Craft::Lifter => ("desk.dash.up", Some("desk.dash.down")),
-            Craft::Plane => ("desk.dash.nose_up", Some("desk.dash.nose_down")),
-        };
-        let mut prompts = vec![
-            VehicleKeyPrompt {
-                key: format!("{}/{}", key(Action::Forward), key(Action::Back)),
-                label: tr("desk.dash.go"),
-            },
-            VehicleKeyPrompt {
-                key: format!("{}/{}", key(Action::Left), key(Action::Right)),
-                label: tr("desk.dash.turn"),
-            },
-            VehicleKeyPrompt {
-                key: key(Action::Jump),
-                label: tr(up),
-            },
-        ];
-        if let Some(d) = down {
-            prompts.push(VehicleKeyPrompt {
-                key: key(Action::Sprint),
-                label: tr(d),
-            });
-        }
-        prompts.push(VehicleKeyPrompt {
-            key: key(Action::Sneak),
-            label: tr("desk.dash.leave"),
-        });
+        let prompts = super::scene_keys::craft_key_prompts(
+            dash.craft,
+            mode,
+            &settings.keys,
+            &settings.pad_binds,
+        );
         Some(build_vehicle_hud(
             &dash,
             prompts,

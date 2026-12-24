@@ -70,4 +70,39 @@ pub(super) fn register(map: &mut Keymap) {
         let ids = ids(actions);
         map.set_primary(scene, &ids.iter().map(String::as_str).collect::<Vec<_>>());
     }
+    for (ride, actions) in [
+        (
+            Ride::Ground,
+            &[
+                super::VehicleAction::GroundForward,
+                super::VehicleAction::GroundLeft,
+                super::VehicleAction::GroundBrake,
+                super::VehicleAction::GroundLeave,
+            ][..],
+        ),
+        (
+            Ride::Water,
+            &[
+                super::VehicleAction::WaterForward,
+                super::VehicleAction::WaterLeft,
+                super::VehicleAction::WaterBrake,
+                super::VehicleAction::WaterLeave,
+            ][..],
+        ),
+        (
+            Ride::Air,
+            &[
+                super::VehicleAction::AirForward,
+                super::VehicleAction::AirUp,
+                super::VehicleAction::AirDown,
+                super::VehicleAction::AirLeave,
+            ][..],
+        ),
+    ] {
+        let ids: Vec<String> = actions.iter().map(|a| a.id()).collect();
+        map.set_primary(
+            Scene::Vehicle(ride),
+            &ids.iter().map(String::as_str).collect::<Vec<_>>(),
+        );
+    }
 }
