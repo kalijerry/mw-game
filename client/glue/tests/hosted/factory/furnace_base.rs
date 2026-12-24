@@ -1,9 +1,10 @@
-//! 底座熔炉接服务端：拆掉时内容不丢、存档重开后接着算。
-//! 熔炼规则本身见 `client/play/tests/base_furnace.rs`。
+//! 底座熔炉接服务端：拆掉时内容不丢、存档重开后接着算，缺燃料时准星卡说得出。
+//! 熔炼规则本身见 `crates/mw-actions/tests/furnace_rules.rs`。
 use crate::kit::run_ms;
 use crate::{view, world, World};
 use mw_net_glue::{Stepper, Window};
 use mw_play::Furnace;
+use mw_player::{CellVec, Hit};
 use mw_ui::slot_ops::{SlotOp, KIND_CLICK, KIND_QUICK};
 use mw_ui::slots::Region;
 use mw_world::{BlockPos, AIR};
@@ -132,4 +133,32 @@ fn contents_and_burn_are_the_same_after_a_reopen() {
     assert_eq!(slots(&b, &f), [cell("copper_ore", 2), None, None]);
     assert_eq!((f.fuel_left_ms, f.progress_ms), (31_000, 1_000));
     assert_eq!(f.active_recipe.as_deref(), Some("smelt_copper"));
+}
+
+#[test]
+fn the_look_card_of_a_paused_furnace_says_it_lacks_fuel() {
+    let mut w = world(7);
+    let b = &mut w.bench;
+    b.set(AT, "base:furnace").unwrap();
+    let at = b.at(AT[0], AT[1], AT[2]);
+    put_input(b, at, "iron_ore", 1);
+    put_fuel(b, at, "stick", 1);
+    run_ms(b, 2_500);
+    b.sync(at).unwrap();
+    let hit = Hit {
+        cell: CellVec::new(at.x, at.y, at.z),
+        normal: CellVec::Y,
+        distance: 1.0,
+    };
+    // 和桌面端一样：看一眼记下要问的格子，问服务端，装回来再画卡片。
+    b.game.look_info(Some(hit), true).unwrap();
+    assert_eq!(b.game.take_looked_chest(), Some(at));
+    let data = b.chest(at).unwrap().expect("那里应是熔炉");
+    b.game.install_looked_box(at, &data);
+    let info = b.game.look_info(Some(hit), true).unwrap();
+    assert!(
+        info.lines.iter().any(|l| l.contains("缺少燃料")),
+        "{:?}",
+        info.lines
+    );
 }

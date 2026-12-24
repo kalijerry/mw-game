@@ -153,6 +153,7 @@ fn action_id(action: Action) -> String {
         Action::MapEnlarge => "map_enlarge",
         Action::MapZoomIn => "map_zoom_in",
         Action::MapZoomOut => "map_zoom_out",
+        Action::MapInfo => "map_info",
     };
     static_name.to_string()
 }

@@ -20,6 +20,7 @@ impl Overlay {
         let mut out = Self {
             gpu_export: Default::default(),
             time_hold: Default::default(),
+            sampling: Default::default(),
             pin: Default::default(),
             peek: Default::default(),
             gen_test: Default::default(),
@@ -58,6 +59,7 @@ impl Overlay {
             cave: Default::default(),
             dots: Default::default(),
             limits: Default::default(),
+            info: Default::default(),
             map_store,
             gfx: RefCell::default(),
             dim: main_slug,
@@ -75,6 +77,7 @@ impl Overlay {
             net_action: RefCell::new(None),
             net_focus: std::cell::Cell::new(false),
             map_sidebar_cmd: RefCell::new(None),
+            map_menu: Default::default(),
             claim_team_draft: RefCell::new(String::new()),
             web_pairing_cmd: RefCell::new(None),
             sfx: crate::sfx::Sfx::default(),

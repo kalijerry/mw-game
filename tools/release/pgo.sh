@@ -60,12 +60,12 @@ step() { echo "== PGO 训练：$*" >&2; }
 if [[ "$kind" == client ]]; then
     cargo build --release --locked --target "$host" -p mw-net-glue --features headless \
         --example load_bench
-    cargo build --release --locked --target "$host" -p mw-play --example mem_slope
+    cargo build --release --locked --target "$host" -p mw-net-glue --features headless --example mem_slope
     # 世界生成、地形流式加载、连续探索（含多线程与冷热缓存）。
     step "加载与探索"
     "$bin/examples/load_bench$exe" --mode headless --runs 3 --explore-secs 20 --threads 2 \
         --radius 4 --radius-v 3 --unpaced > /dev/null
-    # 真实游戏帧与被动生物。
+    # 本地服务上的真实游戏帧。
     step "游戏帧"
     "$bin/examples/mem_slope$exe" --ticks 600 > /dev/null
 else

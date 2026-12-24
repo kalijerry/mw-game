@@ -66,6 +66,7 @@ impl VoxelGame {
         let now_ms = self.remote_space_ms();
         let own = survival.as_deref_mut();
         let mut out = self.walk(&input, dt, now_ms, (held, hand), own, &mut notes);
+        self.carry_remote_drops();
         self.aim_at_home(&mut out);
         // 选区权杖点掉的这一下，不再挖、放、开窗。
         if self.step_sculpt_tool(&input, &mut out, &mut notes) {

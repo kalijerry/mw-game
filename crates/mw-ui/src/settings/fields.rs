@@ -1,6 +1,6 @@
 //! 玩家设置的字段枚举、档位常量和界面标签键。
 
-use super::{MapMark, MiniField};
+use super::{InfoField, MapMark, MiniField};
 
 /// 可在设置页中展示与编辑的设置字段。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +116,8 @@ pub enum Field {
     MapMark(MapMark),
     /// 小地图的一项。
     Minimap(MiniField),
+    /// 信息栏的一项。
+    MapInfo(InfoField),
 }
 
 /// 帧率上限的档位，最后一档 0 表示不限。
@@ -191,6 +193,10 @@ pub const FIELDS: &[(Field, &str)] = &[
         "settings.field.map_villager",
     ),
     (Field::MapMark(MapMark::Player), "settings.field.map_player"),
+    (Field::MapMark(MapMark::Item), "settings.field.map_item"),
+    (Field::MapMark(MapMark::Other), "settings.field.map_other"),
+    (Field::MapMark(MapMark::Heads), "settings.field.map_heads"),
+    (Field::MapMark(MapMark::Names), "settings.field.map_names"),
     (
         Field::Minimap(MiniField::Round),
         "settings.field.minimap_round",
@@ -226,5 +232,26 @@ pub const FIELDS: &[(Field, &str)] = &[
     (
         Field::Minimap(MiniField::Cave),
         "settings.field.minimap_cave",
+    ),
+    (
+        Field::MapInfo(InfoField::Coords),
+        "settings.field.info_coords",
+    ),
+    (
+        Field::MapInfo(InfoField::Biome),
+        "settings.field.info_biome",
+    ),
+    (
+        Field::MapInfo(InfoField::Light),
+        "settings.field.info_light",
+    ),
+    (Field::MapInfo(InfoField::Time), "settings.field.info_time"),
+    (
+        Field::MapInfo(InfoField::Hour12),
+        "settings.field.info_hour12",
+    ),
+    (
+        Field::MapInfo(InfoField::Angle),
+        "settings.field.info_angle",
     ),
 ];

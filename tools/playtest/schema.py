@@ -93,6 +93,17 @@ def validate_mission(data: dict[str, Any]) -> dict[str, Any]:
     for key in ("multiplayer", "perf_sensitive"):
         if not isinstance(data.get(key, False), bool):
             raise ValueError(f"剧本字段 {key} 必须为布尔值")
+    multiplayer = bool(data.get("multiplayer", False))
+    perf_sensitive = bool(data.get("perf_sensitive", False))
+    if clock_mode == "think_pause" and (multiplayer or perf_sensitive):
+        reasons = []
+        if multiplayer:
+            reasons.append("multiplayer=true")
+        if perf_sensitive:
+            reasons.append("perf_sensitive=true")
+        raise ValueError(
+            f"剧本禁止在 {' / '.join(reasons)} 时声明 clock_mode='think_pause'，请改用 'realtime'"
+        )
     seed = data.get("seed")
     if seed is not None and (not is_int(seed) or seed < 0):
         raise ValueError("剧本字段 seed 必须为非负整数或 null")
@@ -115,8 +126,8 @@ def validate_mission(data: dict[str, Any]) -> dict[str, Any]:
         "goal": data["goal"],
         "profile": profile,
         "clock_mode": clock_mode,
-        "multiplayer": bool(data.get("multiplayer", False)),
-        "perf_sensitive": bool(data.get("perf_sensitive", False)),
+        "multiplayer": multiplayer,
+        "perf_sensitive": perf_sensitive,
         "seed": seed,
         "budget": budget,
         "checkpoints": checkpoints,

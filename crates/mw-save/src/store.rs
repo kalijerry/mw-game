@@ -171,6 +171,11 @@ impl DirStore {
         &self.problems
     }
 
+    /// 最新一代读不出，打开的是更早的一代：读到的内容可能是旧的。
+    pub fn fell_back(&self) -> bool {
+        self.gens.as_ref().is_some_and(|g| g.store.fell_back())
+    }
+
     /// 改写元数据（出生点、记录）并立即落盘。
     pub fn update_meta(&mut self, f: impl FnOnce(&mut WorldMeta)) -> Result<(), SaveError> {
         f(&mut self.meta);

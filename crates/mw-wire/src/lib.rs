@@ -35,6 +35,8 @@ mod armor;
 mod held;
 pub use armor::{ArmorList, ARMOR_EXT_TAG, ARMOR_SLOT_COUNT};
 pub use held::HeldList;
+mod pull;
+pub use pull::{Pull, PullRule};
 pub use receiver::*;
 pub use spectacle::*;
 pub use table::*;

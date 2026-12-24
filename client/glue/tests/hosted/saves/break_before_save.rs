@@ -6,6 +6,7 @@ use mw_net_glue::{Stepper, Window};
 use mw_ui::slot_ops::{SlotOp, KIND_QUICK};
 use mw_ui::slots::Region;
 use mw_world::BlockPos;
+use std::path::Path;
 
 const ORE: &str = "copper_ore";
 /// 机器窗口命令：放进输入口。
@@ -62,10 +63,16 @@ fn loose_ore(b: &Stepper) -> u32 {
 /// 拆掉第 `victim` 格就存盘，返回接着玩或重开后一共剩多少矿。
 fn ore_left(victim: usize, reopen: bool) -> u32 {
     let World {
-        bench: mut b,
+        bench: b,
         dir,
         _tmp,
     } = world(7);
+    ore_left_in(b, &dir, victim, reopen)
+}
+
+/// 同上，线建在 `b` 此刻所在的维度。
+pub(super) fn ore_left_in(mut b: Stepper, dir: &Path, victim: usize, reopen: bool) -> u32 {
+    let dim = b.game.active_dimension().as_str().to_owned();
     for (rel, name) in LINE {
         b.set(rel, name).unwrap();
     }
@@ -97,13 +104,15 @@ fn ore_left(victim: usize, reopen: bool) -> u32 {
     aim_at(&mut b, rel);
     b.dig(rel).unwrap();
     // 连存两次：第二次不能再结算一遍。
-    b.net.save(&dir).unwrap();
-    b.net.save(&dir).unwrap();
+    b.net.save(dir).unwrap();
+    b.net.save(dir).unwrap();
     if reopen {
-        b.close(&dir).unwrap();
-        b = Stepper::open(&dir, view()).unwrap();
-        b.until("区块", |b| b.game.block(crusher).is_some())
-            .unwrap();
+        b.close(dir).unwrap();
+        b = Stepper::open(dir, view()).unwrap();
+        b.until("区块", |b| {
+            b.game.active_dimension().as_str() == dim && b.game.block(crusher).is_some()
+        })
+        .unwrap();
     }
     b.beats(200).unwrap();
     b.sync(chest).unwrap();

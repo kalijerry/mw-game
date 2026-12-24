@@ -13,6 +13,7 @@ glam.workspace = true
 mw-graphics = { path = "../graphics" }
 mw-optrace = { path = "../../crates/mw-optrace" }
 mw-scene.workspace = true
+mw-symbols = { path = "../../crates/mw-symbols" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
 mw-trace-model = { path = "../../crates/mw-trace-model" }
 serde_json.workspace = true

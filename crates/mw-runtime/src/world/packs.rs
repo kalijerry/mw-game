@@ -11,11 +11,6 @@ impl World {
         self.pack_plan.as_ref()
     }
 
-    /// 绑定或更新当前世界的玩法包装配计划，供后续存档与读档核对使用。
-    pub fn set_pack_plan(&mut self, plan: PackPlan) {
-        self.pack_plan = Some(plan);
-    }
-
     /// 最近一次读档记录的玩法包及版本（含当前休眠的包）。
     pub fn saved_packs(&self) -> &SavedPacks {
         &self.saved_packs

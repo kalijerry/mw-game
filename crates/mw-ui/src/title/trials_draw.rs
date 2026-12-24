@@ -32,7 +32,7 @@ impl TrialsPage {
             tokens.bg_scrim,
         );
         let p = self.panel_rect();
-        out.skin("panel", p, |out| {
+        out.skin("panel_menu", p, |out| {
             out.fill_rounded(p, panel_r, tokens.surface_base);
             if !classic {
                 out.highlight_edge(p, panel_r, tokens.border_highlight);

@@ -222,7 +222,7 @@ python3 -B -m unittest discover -s tools
 | `mw-pack-host` | `mw-runtime`，位于 `apps/`，供单机和开服共用存档记录键与世界配置分组（包清单由 `mw-packs` 注册表生成） |
 | `mw-network` | `anyhow`、`aws-lc-rs`、`mw-accounts`、`mw-portmap`、`mw-actions`、`mw-command`、`mw-construct`、`mw-crashdump`、`mw-crew`、`mw-items`、`mw-journal`、`mw-mod-actors`、`mw-mod-blast`、`mw-mod-blocks`、`mw-mod-claims`、`mw-mod-containers`、`mw-mod-diet`、`mw-mod-drops`、`mw-mod-economy`、`mw-mod-environment`、`mw-mod-voxel-sim`、`mw-mod-player`、`mw-mod-terrain`、`mw-mod-vitals`、`mw-mod-waypoints`、`mw-pack-host`、`mw-packs`、`mw-physics`、`mw-player-store`、`mw-runtime`、`mw-sandbox`、`mw-save`、`mw-sculpt`、`mw-session`、`mw-space-fall`、`mw-telemetry`、`mw-transport`、`mw-vehicle-plan`、`mw-wire`、`mw-world`、`mw-worldgen`、`quinn`、`quinn-proto`、`rcgen`、`rustls`、`tempfile`、`tokio`、`tokio-rustls`、`webpki-roots`；默认特性 `farm` 另用 `mw-mod-farm`，默认特性 `husbandry` 另用 `mw-mod-husbandry`，默认特性 `combat` 另用 `mw-mod-combat` |
 | `mw-transport` | `mw-coord`、`glam`、`mw-player`（只用 `VoxelView` 与碰撞扫掠），位于 `crates/`，单机与服务端共用 |
-| `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，可选 `workshop` 特性另用 `mw-machine`，位于客户端工作区 |
+| `mw-scene` | `mw-player`（位于根工作区）、`mw-world`，位于客户端工作区 |
 | `mw-player` | `glam`、`mw-physics`、`mw-world`，仅测试可引用 `mw-ring` 与 `mw-space`，位于 `crates/`，客户端与无窗口宿主共用 |
 | `mw-chat` | `mw-core`，位于客户端工作区 |
 | `mw-map` | `mw-coord`，位于 `crates/`，客户端与服务端共用 |

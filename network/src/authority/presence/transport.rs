@@ -106,20 +106,6 @@ impl LiveClient {
         Ok(reply)
     }
 
-    /// 报上走过的一段路。回复里的 `sequence` 是最后采纳的那一步，可能早于这段路的末尾。
-    pub async fn report_path(
-        &self,
-        mode: Mode,
-        path: &PlayerPath,
-    ) -> Result<(Transport, Presence)> {
-        let frame = path
-            .seal()
-            .map_err(|e| anyhow!("invalid path frame: {e:?}"))?;
-        let (transport, snapshot, _) = self.exchange_presence(mode, &frame).await?;
-        ensure!(snapshot.lease == path.lease, "stale presence");
-        Ok((transport, snapshot))
-    }
-
     /// 携带版本化 [`MoveMeta`] 的路径上报；回复同时带回服务端权威运动元数据。
     pub async fn report_path_ext(
         &self,

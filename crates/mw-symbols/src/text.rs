@@ -1,24 +1,10 @@
-//! `mw-diag/1` 文本：一行一条“记录类型 键=值”，结论在前，有长度上限。
-//! 写法见总单 #3843；公共部分日后换用 `mw-optrace` 的实现。
+//! 崩溃栈写成 `mw-diag/1` 文本，公共写法用 `mw-optrace` 的实现。
 
 use crate::stack::{Stack, StackFrame};
-use std::fmt::Write as _;
-
-const MAX_LINES: usize = 200;
-const MAX_BYTES: usize = 16 * 1024;
-
-/// 含空格、引号或为空的值加双引号；换行压成空格。
-fn value(text: &str) -> String {
-    let flat = text.replace(['\r', '\n'], " ");
-    if flat.is_empty() || flat.contains([' ', '"', '=']) {
-        format!("\"{}\"", flat.replace('\\', "\\\\").replace('"', "\\\""))
-    } else {
-        flat
-    }
-}
+use mw_optrace::text::{Header, Limits, Line, Redactor, Report};
 
 /// 去掉编译机的目录前缀：仓库里的从顶层目录起，依赖库从库名起。认不出的只留文件名。
-fn short_path(path: &str) -> String {
+pub(crate) fn short_path(path: &str) -> String {
     let path = path.replace('\\', "/");
     if let Some((_, rest)) = path.split_once("/registry/src/") {
         return rest.split_once('/').map_or(rest, |(_, r)| r).to_owned();
@@ -36,13 +22,31 @@ fn short_path(path: &str) -> String {
     }
 }
 
-/// 出事的那一行：跳过抓栈和 panic 自身的帧之后，第一个有源码位置的帧。
+/// [`crate::excerpt`] 给出的几行源码拆成 `src` 记录。
+pub(crate) fn source_lines(excerpt: &str) -> impl Iterator<Item = Line> + '_ {
+    excerpt.lines().filter_map(|source| {
+        let (number, text) = source.get(1..)?.split_once(" | ")?;
+        let cur = if source.starts_with('>') { "yes" } else { "no" };
+        Some(
+            Line::new("src")
+                .field("line", number.trim())
+                .field("cur", cur)
+                .field("text", text),
+        )
+    })
+}
+
+/// 出事的那一行：跳过抓栈和 panic 自身的帧之后，第一个落在本仓库里的帧。
 fn culprit(frames: &[StackFrame]) -> Option<&StackFrame> {
     let inside_panic = |f: &StackFrame| {
         f.location
             .as_ref()
             .and_then(|l| l.function.as_deref())
             .is_some_and(|n| {
+                // 调用方一侧的 catch_unwind 也在 panicking 模块里，不算。
+                if n.contains("catch_unwind") {
+                    return false;
+                }
                 n.contains("panicking::")
                     || n.contains("rust_begin_unwind")
                     || n.contains("begin_panic")
@@ -58,109 +62,81 @@ fn culprit(frames: &[StackFrame]) -> Option<&StackFrame> {
                 ["crates/", "client/", "network/", "apps/"]
                     .iter()
                     .any(|top| p.starts_with(top))
+                    // 抓栈本身的帧不算出事的地方。
+                    && !p.starts_with("crates/mw-stack/")
             })
     })
 }
 
-fn frame_lines(frame: &StackFrame, with_source: bool) -> Vec<String> {
-    let mut line = format!(
-        "frame i={} module={} offset={:#x}",
-        frame.index,
-        value(&frame.module),
-        frame.offset
-    );
-    match &frame.location {
-        None => line.push_str(" no_data reason=\"没有这一帧的符号\""),
-        Some(place) => {
-            if let Some(name) = &place.function {
-                let _ = write!(line, " function={}", value(name));
-            }
-            if let Some(file) = &place.file {
-                let _ = write!(line, " file={}", value(&short_path(file)));
-            }
-            if let Some(number) = place.line {
-                let _ = write!(line, " line={number}");
-            }
-            let inline = if frame.inline { "yes" } else { "no" };
-            let _ = write!(line, " inline={inline}");
-        }
-    }
-    let mut out = vec![line];
-    for source in frame
-        .source
-        .iter()
-        .filter(|_| with_source)
-        .flat_map(|s| s.lines())
-    {
-        let current = source.starts_with('>');
-        if let Some((number, text)) = source.get(1..).and_then(|s| s.split_once(" | ")) {
-            let cur = if current { "yes" } else { "no" };
-            out.push(format!(
-                "src line={} cur={cur} text={}",
-                number.trim(),
-                value(text)
-            ));
-        }
-    }
-    out
+fn frame_line(frame: &StackFrame) -> Line {
+    let line = Line::new("frame")
+        .field("i", frame.index)
+        .field("module", &frame.module)
+        .field("offset", format!("{:#x}", frame.offset));
+    let Some(place) = &frame.location else {
+        return line
+            .field("no_data", "true")
+            .field("reason", "没有这一帧的符号");
+    };
+    line.maybe("function", place.function.as_ref())
+        .maybe("file", place.file.as_deref().map(short_path))
+        .maybe("line", place.line)
+        .field("inline", if frame.inline { "yes" } else { "no" })
 }
 
 impl Stack {
-    /// 写成 `mw-diag/1` 文本，默认不超过 200 行和 16 KiB。
-    pub fn text(&self) -> String {
+    fn report(&self) -> Report {
         let h = &self.header;
-        let field = |v: &Option<String>| v.as_deref().map_or("unknown".into(), value);
-        let mut lines = vec![
-            format!("mw-diag/1 build={} os={}", field(&h.build), field(&h.os)),
-            "== summary ==".into(),
-        ];
+        let mut report = Report::new(Header {
+            build: h.build.clone().unwrap_or_default(),
+            os: h.os.clone().unwrap_or_default(),
+            ..Header::default()
+        });
         let culprit = culprit(&self.frames);
-        let mut finding = format!(
-            "finding severity=high code=crash basis=measured thread={} location={} message={}",
-            field(&h.thread),
-            h.location
-                .as_deref()
-                .map_or("unknown".into(), |l| value(&short_path(l))),
-            field(&h.message),
+        report.summary(
+            Line::new("finding")
+                .field("severity", "high")
+                .field("code", "crash")
+                .field("basis", "measured")
+                .maybe("thread", h.thread.as_ref())
+                .maybe("location", h.location.as_deref().map(short_path))
+                .maybe("message", h.message.as_ref())
+                .maybe("see", culprit.map(|f| format!("frame:{}", f.index))),
         );
-        if let Some(frame) = culprit {
-            let _ = write!(finding, " see=frame:{}", frame.index);
-        }
-        lines.push(finding);
         for problem in &self.problems {
-            lines.push(format!("no_data reason={}", value(problem)));
+            report.summary(Line::new("warning").field("reason", problem));
         }
-        lines.push("== stack ==".into());
-        let mut bytes: usize = lines.iter().map(|l| l.len() + 1).sum();
-        let mut shown = 0;
         for frame in &self.frames {
+            let here = culprit.is_some_and(|c| std::ptr::eq(c, frame));
+            let line = frame_line(frame);
+            report.push("stack", if here { line.important() } else { line });
             // 源码只附在出事的那一帧，其余一帧一行，栈能完整放下。
-            let with_source = culprit.is_some_and(|c| std::ptr::eq(c, frame));
-            let block = frame_lines(frame, with_source);
-            let size: usize = block.iter().map(|l| l.len() + 1).sum();
-            if lines.len() + block.len() >= MAX_LINES || bytes + size + 128 > MAX_BYTES {
-                break;
+            for source in frame.source.iter().filter(|_| here) {
+                for line in source_lines(source) {
+                    report.push("stack", line.important());
+                }
             }
-            bytes += size;
-            shown += 1;
-            lines.extend(block);
         }
-        if shown < self.frames.len() {
-            lines.push(format!(
-                "truncated shown={shown} total={} next=\"加 --all\"",
-                self.frames.len()
-            ));
-        }
-        lines.join("\n") + "\n"
+        report
     }
 
-    /// 不设上限的全部帧。
+    /// 写成 `mw-diag/1` 文本，默认不超过 200 行和 16 KiB。
+    pub fn text(&self) -> String {
+        let limits = Limits {
+            next: "加 --all".into(),
+            ..Limits::default()
+        };
+        self.report().render(&limits, &Redactor::local(Vec::new()))
+    }
+
+    /// 不设上限的全部内容。
     pub fn all_frames(&self) -> String {
-        self.frames
-            .iter()
-            .flat_map(|f| frame_lines(f, true))
-            .map(|l| l + "\n")
-            .collect()
+        let limits = Limits {
+            lines: usize::MAX,
+            bytes: usize::MAX,
+            ..Limits::default()
+        };
+        self.report().render(&limits, &Redactor::local(Vec::new()))
     }
 }
 
@@ -169,8 +145,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn values_and_paths() {
-        assert_eq!(value("a b\n\"c\""), r#""a b \"c\"""#);
+    fn paths_lose_build_machine_prefix() {
         assert_eq!(
             short_path(r"D:\a\mw-game\mw-game\client\desktop\src\lib.rs"),
             "client/desktop/src/lib.rs"

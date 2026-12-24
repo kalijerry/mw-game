@@ -83,6 +83,7 @@ impl Play {
         self.particles
             .update(&mut self.gpu, &self.game, &out.fx_events, dt);
         crate::agent::scene::record_fx_events(self.game.global_time_ms(), &out.fx_events);
+        crate::agent::oracle::advance_play_frame(self.game.global_time_ms());
     }
 
     /// 画面用的镜头：在 [`Self::camera_view`] 上叠加爆炸震动和受击镜头偏转。

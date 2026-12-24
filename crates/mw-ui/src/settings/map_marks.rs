@@ -1,4 +1,5 @@
-//! 地图上画哪几类标记：敌怪、动物、村民、其他玩家，分别开关，默认全开。
+//! 地图上画哪几类标记（敌怪、动物、村民、玩家、掉落物、其他实体）和怎么画（头像、名字）。
+//! 分别开关；默认只有名字关着。
 
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +14,14 @@ pub enum MapMark {
     Villager,
     /// 联机时的其他玩家。
     Player,
+    /// 地上的掉落物。
+    Item,
+    /// 船、车、飞着的箭等其他实体。
+    Other,
+    /// 生物画成头像，关掉则画圆点。
+    Heads,
+    /// 标记下面写名字。
+    Names,
 }
 
 /// 各类标记开着没有。
@@ -23,6 +32,10 @@ pub struct MapMarks {
     animal: bool,
     villager: bool,
     player: bool,
+    item: bool,
+    other: bool,
+    heads: bool,
+    names: bool,
 }
 
 impl Default for MapMarks {
@@ -32,6 +45,10 @@ impl Default for MapMarks {
             animal: true,
             villager: true,
             player: true,
+            item: true,
+            other: true,
+            heads: true,
+            names: false,
         }
     }
 }
@@ -44,6 +61,10 @@ impl MapMarks {
             MapMark::Animal => self.animal,
             MapMark::Villager => self.villager,
             MapMark::Player => self.player,
+            MapMark::Item => self.item,
+            MapMark::Other => self.other,
+            MapMark::Heads => self.heads,
+            MapMark::Names => self.names,
         }
     }
 
@@ -54,6 +75,10 @@ impl MapMarks {
             MapMark::Animal => &mut self.animal,
             MapMark::Villager => &mut self.villager,
             MapMark::Player => &mut self.player,
+            MapMark::Item => &mut self.item,
+            MapMark::Other => &mut self.other,
+            MapMark::Heads => &mut self.heads,
+            MapMark::Names => &mut self.names,
         };
         *on = !*on;
     }

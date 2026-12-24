@@ -71,7 +71,7 @@ pub fn draw_diet_panel(out: &mut DrawList, rect: Rect, diet: &DietView) {
             out.shadow(rect, sh);
         }
     }
-    out.skin("panel", rect, |out| {
+    out.skin("panel_workbench", rect, |out| {
         if classic {
             raised(out, rect, RAISED);
         } else {

@@ -6,6 +6,7 @@
 //! mw-inspector [文件] --text       不开窗口，打印给 AI 读的文本；不给文件时向运行中的游戏要
 //! mw-inspector 新.mwtrace 旧.mwtrace   打开并对比
 //! mw-inspector 结果.mwstates         看 state_check 存下的状态比对
+//! mw-inspector 采样.mwprof           看 F3+S 的采样：热点函数、火焰图、汇编
 //! mw-inspector 文件 --shot 图.png   不开窗口，画一张图；加 --values 画“数值”那张表
 //! ```
 //!
@@ -19,6 +20,8 @@ mod export;
 mod font;
 mod lanes;
 mod live;
+mod profile;
+mod profile_view;
 mod source;
 mod state;
 mod states;
@@ -62,6 +65,7 @@ fn run() -> Result<(), String> {
             Some(file) => match source::load(file)? {
                 source::Loaded::Trace(time) => export::trace(&time),
                 source::Loaded::States(_) => return Err("状态比对暂时不能导出文本".into()),
+                source::Loaded::Profile(_) => return Err("采样结果暂时不能导出文本".into()),
             },
             None => live::fetch()?,
         };

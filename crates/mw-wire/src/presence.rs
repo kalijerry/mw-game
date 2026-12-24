@@ -13,7 +13,7 @@ pub(crate) use place::Place;
 use crate::{
     armor,
     codec::{bytes, put, Input},
-    held, open, try_seal, ArmorList, HeldList, Kind, WireError,
+    held, open, pull, try_seal, ArmorList, HeldList, Kind, Pull, WireError,
     WireError::BadRun,
     WIRE_VERSION,
 };
@@ -104,6 +104,8 @@ pub struct Presence {
     pub held: Option<HeldList>,
     /// 他们身上穿戴的盔甲；没变化时为空（可选尾随扩展段 `0xA2`）。
     pub armor: Option<ArmorList>,
+    /// 最近一次走路被拦下的原因；`turn` 是被它加上去的才有。
+    pub why: Option<Pull>,
 }
 
 /// 允许短的可打印姓名，拒绝空白、控制字符和双向文本覆盖。
