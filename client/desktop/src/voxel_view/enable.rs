@@ -2,9 +2,12 @@
 //! [`install`] 在窗口线程上换上建好的那份。
 
 use super::fit;
+use crate::block_colors::BlockColors;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::{BuiltVoxels, Renderer, VoxelBuilder};
 use mw_scene::voxel::environment::EnvironmentPack;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 
 type Pixels = (u32, Vec<Vec<u8>>);
 
@@ -13,8 +16,19 @@ pub struct Prepared {
     voxels: BuiltVoxels,
     log: Vec<String>,
     environment: EnvironmentPack,
+    colors: BlockColors,
     crack: Option<Pixels>,
     breach: Option<(u32, Vec<u8>)>,
+}
+
+/// 渲染器用到的贴图和方块表从哪来。两次相同就用不着重建。
+pub fn source(blocks: &[(String, [u16; 6])], named: &[(u16, String)]) -> u64 {
+    let mut hash = DefaultHasher::new();
+    crate::voxel_pack::stack_dirs().hash(&mut hash);
+    crate::voxel_pack::chosen_size().hash(&mut hash);
+    blocks.hash(&mut hash);
+    named.hash(&mut hash);
+    hash.finish()
 }
 
 /// 耗时的部分。分段记进录制，看得出时间花在哪。
@@ -26,13 +40,15 @@ pub fn prepare(
 ) -> Result<Prepared, String> {
     let (set, log) =
         crate::probe::timed("load.tiles", || fit::fitting_tiles(builder, blocks, named));
-    crate::block_colors::publish(crate::block_colors::BlockColors::from_tiles(blocks, &set));
+    let colors = BlockColors::from_tiles(blocks, &set);
     let pack = ShaderPack::load(None, tier);
-    let voxels = crate::probe::timed("load.renderer", || builder.build(&set, &pack))?;
+    let voxels = crate::probe::timed("load.renderer", || builder.build(&set, &pack))?
+        .from_source(source(blocks, named));
     Ok(Prepared {
         voxels,
         log,
         environment: crate::voxel_pack::environment(),
+        colors,
         crack: crate::voxel_pack::crack_textures(),
         breach: crate::voxel_pack::breach_texture(),
     })
@@ -41,6 +57,7 @@ pub fn prepare(
 /// 换上 [`prepare`] 的结果，返回要打印的日志。
 pub fn install(gpu: &mut Renderer, made: Prepared) -> Result<Vec<String>, String> {
     let mut log = made.log;
+    crate::block_colors::publish(made.colors);
     log.push(format!("着色器：{}", gpu.install_voxels(made.voxels)?));
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.environment = made.environment;

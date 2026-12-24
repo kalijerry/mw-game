@@ -10,7 +10,8 @@ use std::thread::JoinHandle;
 
 /// 正在另一条线程上建的渲染器。丢掉它就是不要结果了，线程自己跑完。
 pub(in crate::voxel_app) struct Starting {
-    thread: JoinHandle<Result<view::Prepared, String>>,
+    /// `None` 是沿用上一个世界的渲染器，没有要建的。
+    thread: Option<JoinHandle<Result<view::Prepared, String>>>,
     setting: ShaderTier,
     forced: bool,
     want: Tier,
@@ -40,12 +41,17 @@ impl Shaders {
             report(&e);
             want = Tier::Baseline;
         }
-        let builder = gpu.voxel_builder();
         let (blocks, names) = (game.tile_blocks(), game.tile_names());
-        let thread = std::thread::Builder::new()
-            .name("load-voxels".into())
-            .spawn(move || view::prepare(&builder, &blocks, &names, want))
-            .map_err(|e| e.to_string())?;
+        let thread = if gpu.reuse_voxels(view::source(&blocks, &names)) {
+            None
+        } else {
+            let builder = gpu.voxel_builder();
+            let thread = std::thread::Builder::new()
+                .name("load-voxels".into())
+                .spawn(move || view::prepare(&builder, &blocks, &names, want))
+                .map_err(|e| e.to_string())?;
+            Some(thread)
+        };
         Ok(Starting {
             thread,
             setting,
@@ -69,7 +75,7 @@ impl Shaders {
 impl Starting {
     /// 建完了没有。建完后 [`finish`](Self::finish) 不会再等。
     pub(in crate::voxel_app) fn ready(&self) -> bool {
-        self.thread.is_finished()
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
     }
 
     /// 在窗口线程上装好建出来的渲染器。
@@ -78,12 +84,23 @@ impl Starting {
         gpu: &mut Renderer,
         game: &VoxelGame,
     ) -> Result<Shaders, String> {
-        let made = self
-            .thread
-            .join()
-            .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
-        for line in view::install(gpu, made)? {
-            eprintln!("{line}");
+        match self.thread {
+            Some(thread) => {
+                let made = thread
+                    .join()
+                    .unwrap_or_else(|e| std::panic::resume_unwind(e))?;
+                for line in view::install(gpu, made)? {
+                    eprintln!("{line}");
+                }
+            }
+            // 沿用的渲染器停在上次那一档。
+            None => {
+                if gpu.voxels().is_some_and(|(v, _)| v.tier() != self.want) {
+                    if let Err(e) = view::set_shaders(gpu, self.want) {
+                        report(&e);
+                    }
+                }
+            }
         }
         if let Some(e) = gpu.voxels().and_then(|(v, _)| v.fallback()) {
             report(e);

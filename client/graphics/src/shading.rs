@@ -30,6 +30,16 @@ pub struct VoxelBuilder {
 pub struct BuiltVoxels {
     v: Box<VoxelRenderer>,
     glow: bool,
+    source: Option<u64>,
+}
+
+impl BuiltVoxels {
+    /// 记下它是用什么建的，下次同样的东西可以 [`Renderer::reuse_voxels`]。
+    /// `source` 要盖住贴图和方块表的全部来源。
+    pub fn from_source(mut self, source: u64) -> Self {
+        self.source = Some(source);
+        self
+    }
 }
 
 impl VoxelBuilder {
@@ -57,6 +67,7 @@ impl VoxelBuilder {
         Ok(BuiltVoxels {
             v: Box::new(v),
             glow: self.glow,
+            source: None,
         })
     }
 
@@ -107,7 +118,11 @@ impl Renderer {
 
     /// 换上 [`VoxelBuilder::build`] 建好的区块渲染器。返回用上的着色器包。
     pub fn install_voxels(&mut self, built: BuiltVoxels) -> Result<String, String> {
-        let BuiltVoxels { mut v, glow } = built;
+        let BuiltVoxels {
+            mut v,
+            glow,
+            source,
+        } = built;
         let s = &self.screen;
         // 建的时候到现在设置可能改过，按现在的写法对一次。
         let kept = mode(v.caps(), self.glow);
@@ -119,10 +134,27 @@ impl Renderer {
         let origin = v.pack_origin.clone();
         v.rebase(self.origin);
         self.voxel = Some(*v);
+        self.voxel_source = source;
         // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
         self.stage.restart();
         Ok(origin)
+    }
+
+    /// 现在装着的区块渲染器正是用 `source` 建的话，清掉上一个世界接着用：
+    /// 贴图不重读、不重传，管线不重编。
+    pub fn reuse_voxels(&mut self, source: u64) -> bool {
+        if self.voxel_source != Some(source) {
+            return false;
+        }
+        let Some(v) = self.voxel.as_mut().filter(|v| v.fallback().is_none()) else {
+            return false;
+        };
+        v.forget_world(&self.screen.device);
+        v.rebase(self.origin);
+        self.grid = None;
+        self.stage.restart();
+        true
     }
 
     /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
