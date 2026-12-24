@@ -95,7 +95,7 @@ fn one_unreplayable_record_does_not_throw_the_journal_away() {
     journal.sync().unwrap();
     drop(journal);
 
-    let mut yard = Yard::open(config(&dir));
+    let yard = Yard::open(config(&dir));
     let told = yard.host.take_problems();
     assert!(
         matches!(&told[..], [Problem::Recovered(note)] if note.contains("之前的都在")),
