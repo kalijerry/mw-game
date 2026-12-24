@@ -101,6 +101,7 @@ APPS = {
         "egui-winit",
         "glam",
         "mw-graphics",
+        "mw-optrace",
         "mw-scene",
         "mw-symbols",
         "mw-telemetry",
