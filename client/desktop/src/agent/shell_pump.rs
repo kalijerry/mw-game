@@ -1,10 +1,13 @@
 //! 应用外壳级代理泵：统一驱动标题、加载、性能场景，并管理加载页只读进度/超时/取消。
 
+mod loading_info;
+pub use loading_info::LoadingSnapshot;
+
 use crate::agent::{
     self,
     actuate::{self, ActuateRunner},
     dispatch, parse, parse_input, profile,
-    queue::{ActiveTask, TaskRunner, TickStep},
+    queue::{TaskRunner, TickStep},
 };
 use serde_json::{json, Value};
 use std::time::{Duration, Instant};
@@ -60,6 +63,7 @@ pub struct LoadingAgentState {
     timeout: Duration,
     cancelled: bool,
     timed_out: bool,
+    snapshot: Option<LoadingSnapshot>,
 }
 
 impl Default for LoadingAgentState {
@@ -70,6 +74,7 @@ impl Default for LoadingAgentState {
             timeout: Duration::from_secs(DEFAULT_LOADING_TIMEOUT_SECS),
             cancelled: false,
             timed_out: false,
+            snapshot: None,
         }
     }
 }
@@ -84,14 +89,20 @@ impl LoadingAgentState {
         }
     }
 
-    /// 观察当前处于加载场景，首次进入时记录起点与任务号。
+    /// 观察当前处于加载场景，首次进入或任务切换时记录起点并重置快照。
     pub fn observe(&mut self, now: Instant, job_id: u64) {
         if self.started_at.is_none() || self.job_id != job_id {
             self.started_at = Some(now);
             self.job_id = job_id;
             self.cancelled = false;
             self.timed_out = false;
+            self.snapshot = None;
         }
+    }
+
+    /// 更新当前加载阶段与进度快照。
+    pub fn set_snapshot(&mut self, snapshot: LoadingSnapshot) {
+        self.snapshot = Some(snapshot);
     }
 
     /// 离开加载场景时复位。
@@ -99,6 +110,31 @@ impl LoadingAgentState {
         self.started_at = None;
         self.cancelled = false;
         self.timed_out = false;
+        self.snapshot = None;
+    }
+
+    pub(super) fn is_active(&self) -> bool {
+        !self.cancelled && !self.timed_out
+    }
+
+    pub(super) fn job_id(&self) -> u64 {
+        self.job_id
+    }
+
+    pub(super) fn timeout_ms(&self) -> u64 {
+        self.timeout.as_millis() as u64
+    }
+
+    pub(super) fn is_timed_out(&self) -> bool {
+        self.timed_out
+    }
+
+    pub(super) fn is_cancelled(&self) -> bool {
+        self.cancelled
+    }
+
+    pub(super) fn snapshot(&self) -> Option<&LoadingSnapshot> {
+        self.snapshot.as_ref()
     }
 
     /// 已加载耗时（毫秒）。
@@ -129,25 +165,7 @@ impl LoadingAgentState {
 
     /// 输出只读加载进度 JSON。
     pub fn progress_json(&self, now: Instant) -> Value {
-        json!({
-            "ok": true,
-            "profile": profile::active_profile().as_str(),
-            "mode": "survival",
-            "screen": "loading",
-            "active_screen": "loading",
-            "coords_visible": false,
-            "loading": {
-                "active": !self.cancelled && !self.timed_out,
-                "job_id": self.job_id,
-                "elapsed_ms": self.elapsed_ms(now),
-                "timeout_ms": self.timeout.as_millis() as u64,
-                "timed_out": self.timed_out,
-                "cancelled": self.cancelled,
-            },
-            "player": Value::Null,
-            "held": Value::Null,
-            "target": Value::Null,
-        })
+        loading_info::loading_state_json(self, now)
     }
 }
 
@@ -264,29 +282,7 @@ pub fn pump_loading(
     }
     if !runner.busy() {
         if let Some(item) = agent::pop_deferred() {
-            let cmd = item
-                .req
-                .get("cmd")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_owned();
-            match cmd.as_str() {
-                "agent.wait" => match parse::parse_wait(&item.req) {
-                    Ok(secs) => runner.start(
-                        ActiveTask::Wait {
-                            elapsed: Duration::ZERO,
-                            target: Duration::from_secs_f32(secs),
-                            events_from: agent::next_event_seq(),
-                            reply: item.reply,
-                        },
-                        now,
-                    ),
-                    Err(e) => item.send(agent::err_json(e)),
-                },
-                other => item.send(agent::err_json(format!(
-                    "当前处于 loading 界面，不支持命令 {other}"
-                ))),
-            }
+            loading_info::dispatch_deferred(item, runner, now, window);
         }
     }
     LoadingPumpExit::Stay
