@@ -1,3 +1,5 @@
+//! 声明式基地自动化：只提出一批动作，由调用方核对后执行。
+//!
 //! Declarative base automation. A fire is a proposed action batch. The caller
 //! must submit it as the current owner through normal authorization and command
 //! validation. This crate never reads or mutates the world.

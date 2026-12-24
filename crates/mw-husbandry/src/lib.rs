@@ -1,3 +1,5 @@
+//! 蜂箱、畜栏和档案产出的确定性规则。
+//!
 //! Deterministic hive, pen and archive production without world handles.
 //! Advance through the old input interval before reporting changed inputs.
 #![forbid(unsafe_code)]

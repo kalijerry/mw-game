@@ -1,3 +1,5 @@
+//! 加工机器：配方、批次、进度，以及按电网排产的工厂驱动。
+//!
 //! Processing machines as block entities: recipes, batches, progress and a plant
 //! driver that schedules them against an `mw-power` grid.
 //!

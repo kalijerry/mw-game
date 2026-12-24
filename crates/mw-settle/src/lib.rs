@@ -1,3 +1,5 @@
+//! 离线追帧结算：按预算分批追游戏时间。
+//!
 //! Budgeted integer-time catch-up. The caller owns the simulated state,
 //! drains its notifications between calls and stores the exact reached clock.
 #![forbid(unsafe_code)]

@@ -1,3 +1,5 @@
+//! 命令行订单回放：按游戏时间跑工业参考模型并核对结果。
+
 #![forbid(unsafe_code)]
 mod bench;
 mod fixture;
