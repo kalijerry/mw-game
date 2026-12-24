@@ -9,6 +9,10 @@ publish.workspace = true
 name = "load_bench"
 required-features = ["headless"]
 
+[[example]]
+name = "mem_slope"
+required-features = ["headless"]
+
 [features]
 # 游戏层带工厂时，机器动静和管线货物也要装。
 factory = ["mw-play/factory"]
