@@ -181,6 +181,30 @@ pub(crate) enum HostGenerationState {
     Full,
 }
 
+/// 传递给渲染宿主的画质、超分与后处理设置。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct HostQuality {
+    /// 场景渲染比例（`0.25..=1.0`）。
+    pub scale: f32,
+    /// 是否启用时域/空间超分或时域抗锯齿。
+    pub temporal: bool,
+    /// 超分锐化强度（`0.0..=1.0`）。
+    pub sharpness: f32,
+    /// 请求的超分算法。
+    pub method: HostUpscaleMethod,
+    /// 是否启用光晕。
+    pub glow: bool,
+    /// 是否启用背景景深模糊。
+    pub depth_blur: bool,
+}
+
+/// 应用 [`HostQuality`] 后的非致命反馈。
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct HostQualityOutcome {
+    /// 光晕开启失败的原因（如不支持时上层应关闭设置并提示）。
+    pub glow_error: Option<String>,
+}
+
 /// 插帧生成器累计送出的真实帧与生成帧计数。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct HostPresented {

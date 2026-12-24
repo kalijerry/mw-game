@@ -1,8 +1,9 @@
 //! `wgpu` 后端适配实现：将 [`mw_graphics::Renderer`] 零行为变更地接入 [`RenderHost`]。
 
 use super::{
-    wgpu_map as map, HostCapabilities, HostDrawTimes, HostGenerationMode, HostGenerationState,
-    HostPassTime, HostPresented, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
+    wgpu_host_quality as quality, wgpu_map as map, HostCapabilities, HostDrawTimes,
+    HostGenerationMode, HostGenerationState, HostPassTime, HostPresented, HostQuality,
+    HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
 use mw_graphics::Renderer;
@@ -250,50 +251,45 @@ impl RenderHost for WgpuHost {
         peek.apply(&mut self.0);
     }
 
+    fn apply_quality(&mut self, q: HostQuality) -> HostQualityOutcome {
+        quality::apply_quality(&mut self.0, q)
+    }
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         self.0.upscale_method().map(map::map_upscale)
     }
-
     fn upscale_refused(&self) -> Option<&str> {
         self.0.upscale_refused()
     }
-
     fn generating(&self) -> bool {
         self.0.generating()
     }
-
     fn frame_generation_problem(&self) -> Option<&str> {
         self.0.frame_generation_problem()
     }
-
+    fn install_frame_generator(&mut self, prefer_native: bool) -> Result<(), String> {
+        quality::install_frame_generator(&mut self.0, prefer_native)
+    }
     fn set_generation_limit(&mut self, limit: Option<u32>) {
         self.0.set_generation_limit(limit);
     }
-
     fn set_generation_mode(&mut self, mode: HostGenerationMode) {
         self.0.set_generation_mode(map::map_gen_mode(mode));
     }
-
     fn generation_state(&self) -> Option<HostGenerationState> {
         self.0.generation_state().map(map::map_gen_state)
     }
-
     fn presented(&self) -> Option<HostPresented> {
         self.0.presented().map(map::map_presented)
     }
-
     fn presented_gaps(&self) -> Option<[f32; 2]> {
         self.0.presented_gaps()
     }
-
     fn remove_frame_generator(&mut self) {
         self.0.remove_frame_generator();
     }
-
     fn as_wgpu(&self) -> Option<&Renderer> {
         Some(&self.0)
     }
-
     fn as_wgpu_mut(&mut self) -> Option<&mut Renderer> {
         Some(&mut self.0)
     }

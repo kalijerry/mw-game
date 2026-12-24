@@ -114,13 +114,17 @@ impl Backend {
             let mut mark_prev_ready = false;
             let interpolated =
                 if self.frame_interpolation && (upscaled || render_size == output_size) {
-                    let did = self.metalfx.encode_interpolation(
-                        &cmd,
-                        &self.targets,
-                        display_src,
-                        &step,
-                        upscaled,
-                    );
+                    let did = if self.framegen.should_interpolate() {
+                        self.metalfx.encode_interpolation(
+                            &cmd,
+                            &self.targets,
+                            display_src,
+                            &step,
+                            upscaled,
+                        )
+                    } else {
+                        false
+                    };
                     copy_texture(&cmd, display_src, &self.targets.prev_display_color)?;
                     mark_prev_ready = true;
                     did
@@ -132,10 +136,12 @@ impl Backend {
             self.scene
                 .encode_blit(&cmd, display_src, &acquired.texture, output_size)?;
 
+            let had_prev = self.targets.has_prev_display;
             if mark_prev_ready {
                 self.targets.has_prev_display = true;
             }
             self.last_interpolated = interpolated;
+            self.framegen.record_frame(t0, interpolated, had_prev);
 
             // 阶段 5：原生 Metal egui HUD 叠加到同一命令缓冲。
             let hud_primitives = self.hud.encode(
@@ -209,67 +215,5 @@ impl Backend {
                 gpu_ms,
             })
         })
-    }
-
-    pub(crate) fn report(&self) -> &MetalReport {
-        &self.device.report
-    }
-
-    pub(crate) fn wait_idle(&self) {
-        self.shots.wait_pending();
-        self.device.wait_idle();
-    }
-
-    pub(crate) fn size(&self) -> [u32; 2] {
-        self.surface.size()
-    }
-
-    pub(crate) fn render_size(&self) -> [u32; 2] {
-        self.targets.render_size
-    }
-
-    pub(crate) fn upscale_mode(&self) -> UpscaleMode {
-        self.upscale_mode
-    }
-
-    pub(crate) fn frame_interpolation(&self) -> bool {
-        self.frame_interpolation
-    }
-
-    pub(crate) fn chunk_count(&self) -> usize {
-        self.voxels.chunk_count()
-    }
-
-    pub(crate) fn save_pipeline_archive(&self, path: &Path) -> Result<(), String> {
-        self.device.save_binary_archive(path)
-    }
-
-    pub(crate) fn read_interpolated_rgba(&self) -> Result<Option<(u32, u32, Vec<u8>)>, String> {
-        if !self.last_interpolated {
-            return Ok(None);
-        }
-        self.device.wait_idle();
-        let data = readback_rgba(
-            &self.device.raw,
-            &self.device.queue,
-            &self.targets.interp_output,
-        )?;
-        Ok(Some(data))
-    }
-
-    pub(super) fn rebuild_targets_and_fx(&mut self) -> Result<(), String> {
-        let output_size = self.surface.size();
-        let render_size = compute_render_size(output_size, self.render_scale, self.upscale_mode);
-        if self.targets.render_size != render_size || self.targets.output_size != output_size {
-            self.targets = Targets::new(&self.device.raw, render_size, output_size)?;
-            self.history.reset();
-        }
-        self.metalfx.configure(
-            &self.device.raw,
-            render_size,
-            output_size,
-            self.upscale_mode,
-            self.frame_interpolation,
-        )
     }
 }

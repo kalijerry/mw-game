@@ -8,6 +8,7 @@ use crate::mesh_convert::RawWorldVertex;
 use crate::origin::{Coord, RenderOrigin};
 use crate::shadow::{ShadowConfig, ShadowQuality, ShadowStats};
 use crate::shot_queue::ShotOutcome;
+use crate::tier::{GenerationMode, GenerationState, PresentedCounts, Tier};
 use crate::tiles::TileSet;
 use crate::types::{FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 use crate::water_fx::SubmergedState;
@@ -45,6 +46,26 @@ impl Backend {
     }
 
     pub(crate) fn set_frame_interpolation(&mut self, _on: bool) -> Result<(), String> {
+        match *self {}
+    }
+
+    pub(crate) fn set_tier(&mut self, _tier: Tier) -> Result<(), String> {
+        match *self {}
+    }
+
+    pub(crate) fn tier(&self) -> Tier {
+        match *self {}
+    }
+
+    pub(crate) fn set_generation_limit(&mut self, _limit: Option<u32>) {
+        match *self {}
+    }
+
+    pub(crate) fn set_generation_mode(&mut self, _mode: GenerationMode) {
+        match *self {}
+    }
+
+    pub(crate) fn remove_frame_generator(&mut self) {
         match *self {}
     }
 
@@ -161,7 +182,31 @@ impl Backend {
         match *self {}
     }
 
+    pub(crate) fn upscale_active_mode(&self) -> UpscaleMode {
+        match *self {}
+    }
+
+    pub(crate) fn upscale_refused(&self) -> Option<&str> {
+        match *self {}
+    }
+
     pub(crate) fn frame_interpolation(&self) -> bool {
+        match *self {}
+    }
+
+    pub(crate) fn frame_generation_problem(&self) -> Option<&str> {
+        match *self {}
+    }
+
+    pub(crate) fn generation_state(&self) -> Option<GenerationState> {
+        match *self {}
+    }
+
+    pub(crate) fn presented(&self) -> Option<PresentedCounts> {
+        match *self {}
+    }
+
+    pub(crate) fn presented_gaps(&self) -> Option<[f32; 2]> {
         match *self {}
     }
 

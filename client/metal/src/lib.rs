@@ -18,6 +18,7 @@ mod mesh_convert;
 #[cfg(target_os = "macos")]
 mod metalfx;
 mod origin;
+mod quality_api;
 #[cfg(target_os = "macos")]
 mod scene;
 #[cfg(target_os = "macos")]
@@ -30,6 +31,7 @@ mod stub;
 mod surface;
 #[cfg(target_os = "macos")]
 mod targets;
+mod tier;
 mod tiles;
 mod types;
 #[cfg(target_os = "macos")]
@@ -58,6 +60,7 @@ pub use self::mesh_convert::{
 pub use self::origin::{Coord, RenderOrigin, CHUNK_EDGE, ORIGIN_KEEP, ORIGIN_UNIT};
 pub use self::shadow::{ShadowConfig, ShadowQuality, ShadowStats};
 pub use self::shot_queue::ShotOutcome;
+pub use self::tier::{GenerationMode, GenerationState, PresentedCounts, Tier, TierProfile};
 pub use self::tiles::{build_mip_chain, downsample_2x2, TileSet};
 pub use self::types::{CompiledMsl, FogConfig, FrameStats, MetalReport, UpscaleMode, VoxelVertex};
 pub use self::water_fx::SubmergedState;
