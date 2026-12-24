@@ -40,6 +40,7 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod pipe_recipes;
 mod recycle_recipes;
 mod refinery_recipes;
 mod replaced;
@@ -248,6 +249,7 @@ pub fn append_shard_items(
     recipes.extend(building_recipes::building_recipes(&all_known));
     recipes.extend(set_recipes::set_recipes(&all_known));
     recipes.extend(storage_recipes::storage_recipes(&all_known));
+    recipes.extend(pipe_recipes::pipe_recipes(&all_known));
     recipes.extend(refinery_recipes::refinery_recipes(&all_known));
     recipes.extend(cell_recipes::cell_recipes(&all_known));
     recipes.extend(station_recipes::station_recipes(&all_known));
