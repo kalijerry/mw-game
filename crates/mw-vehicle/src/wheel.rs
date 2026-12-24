@@ -143,6 +143,29 @@ pub(crate) fn read(grid: &Grid, old: &[Wheel], travel: f32) -> Vec<Wheel> {
         .collect()
 }
 
+/// 着地的轮子踩出的地面朝哪边，车身坐标。只有一排轮子着地时看不出来。
+///
+/// 台阶一样的坡每一级都是平的，要看几个轮子高低差多少才知道坡度。各轮高低用上一步的。
+fn bed(wheels: &[Wheel]) -> Option<Vector> {
+    let feet: Vec<Vector> = (wheels.iter().filter(|w| w.ground))
+        .map(|w| point(mid(w.cell)) - Vector::Y * w.droop)
+        .collect();
+    let mean = feet.iter().copied().sum::<Vector>() / feet.len().max(1) as f32;
+    let sum = |a: fn(Vector) -> f32, b: fn(Vector) -> f32| {
+        let each = feet.iter().map(|p| a(*p - mean) * b(*p - mean));
+        each.sum::<f32>()
+    };
+    let (xx, xz, zz) = (
+        sum(|d| d.x, |d| d.x),
+        sum(|d| d.x, |d| d.z),
+        sum(|d| d.z, |d| d.z),
+    );
+    let (xy, zy) = (sum(|d| d.x, |d| d.y), sum(|d| d.z, |d| d.y));
+    let det = xx * zz - xz * xz;
+    let slope = Vector::new(zy * xz - xy * zz, det, xy * xz - zy * xx);
+    (det > 0.1).then(|| slope.normalize())
+}
+
 /// 推进所有车轮，返回压在别的载具上的力。
 pub(crate) fn apply(
     wheels: &mut [Wheel],
@@ -162,6 +185,9 @@ pub(crate) fn apply(
     let damp = 2.0 * 0.45 * (spring * share).sqrt();
     let speed = f.velocity.dot(f.turn(Vector::new(0.0, 0.0, -1.0)));
     let fwd_axis = f.turn(Vector::new(0.0, 0.0, -1.0));
+    // 地面只能顺着自己的法线推。顺着车身推的话，机头翘着停在平地上会被自己的弹簧往后推走，
+    // 急刹扎下去的车会被顶住立在那里。
+    let bed = bed(wheels).map(|n| f.turn(n));
     for w in wheels {
         let hub = point(mid(w.cell));
         let at = f.out(hub);
@@ -220,7 +246,8 @@ pub(crate) fn apply(
         let squash = tune.travel - droop;
         let load =
             (spring * squash - damp * ease * v.dot(up)).clamp(0.0, share * tune.gravity * 5.0);
-        f.push_at(up * load, at);
+        let bear = bed.unwrap_or(n) * load;
+        f.push_at(bear, at);
         let side = fwd.cross(n).normalize_or_zero();
         let ahead = n.cross(side);
         let (vf, vs) = (v.dot(ahead), v.dot(side));
@@ -260,7 +287,7 @@ pub(crate) fn apply(
         if let Some((body, _)) = touch.body {
             presses.push(Press {
                 body,
-                force: -(up * load + grip),
+                force: -(bear + grip),
                 at: foot,
             });
         }
