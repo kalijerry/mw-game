@@ -22,7 +22,14 @@ fn samples() -> Vec<AuthorityCommand> {
             drop_id: u64::MAX,
             expect_drop_rev: 3,
         },
-        AuthorityCommand::Attack { actor_id: 77 },
+        AuthorityCommand::Attack {
+            actor_id: 77,
+            seen: None,
+        },
+        AuthorityCommand::Attack {
+            actor_id: 77,
+            seen: Some([1, -2, 3_000_000_000_000]),
+        },
         AuthorityCommand::Shoot {
             dir: [1_000, -5, 0],
             held_ms: 900,

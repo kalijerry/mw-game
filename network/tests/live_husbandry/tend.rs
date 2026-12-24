@@ -167,7 +167,11 @@ async fn hunting_cleans_livestock_record() -> Result<()> {
     h1.load(Some(&before), None).map_err(anyhow::Error::msg)?;
     assert!(h1.animal_status(ids[0], 0).wool_cooldown_ms > 0);
 
-    r.cmd(AuthorityCommand::Attack { actor_id: ids[0] }).await?;
+    r.cmd(AuthorityCommand::Attack {
+        actor_id: ids[0],
+        seen: None,
+    })
+    .await?;
     let (after, alive, count) = r.saved()?;
     assert_eq!((alive, count("raw_meat")), (0, 2));
     let mut h2 = HusbandryHost::new();

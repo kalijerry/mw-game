@@ -76,6 +76,8 @@ pub enum AuthorityCommand {
     Attack {
         /// 被攻击生物的编号。
         actor_id: u64,
+        /// 出手时本机画面里它脚底的位置（毫米）。服务端对它走过的路核对后才认。
+        seen: Option<[Coord; 3]>,
     },
     /// 用手持物喂工作犬（选装战斗包）。手持物、触达与进度都由服务端判定。
     FeedHound {

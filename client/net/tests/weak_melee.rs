@@ -187,7 +187,10 @@ fn melee_hit_rate_on_a_weak_line() {
         match target {
             Some((id, dist)) if dist <= 4.5 && last_swing.elapsed() >= SWING => {
                 last_swing = Instant::now();
-                if let Some(key) = session.send(SessionCmd::Attack { actor_id: id }) {
+                if let Some(key) = session.send(SessionCmd::Attack {
+                    actor_id: id,
+                    seen: actors.get(&id).map(|a| a.1),
+                }) {
                     swings.insert(key);
                     at_swing.insert(key, (dist, seen_at.elapsed().as_millis()));
                     sent += 1;

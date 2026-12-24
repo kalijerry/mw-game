@@ -1,25 +1,11 @@
 //! 权威命令的规范小端编码与解码；枚举定义与回执见 `command.rs`。
 
+mod actor;
+
 use super::command::{AuthorityCommand, LOOK_NONE, MAX_CMD_LEN};
 use crate::cells;
+use actor::{actor_cmd, decode_actor};
 use anyhow::{bail, ensure, Context, Result};
-
-fn actor_cmd(tag: u8, actor_id: u64) -> Result<Vec<u8>> {
-    let mut out = Vec::with_capacity(9);
-    out.push(tag);
-    out.extend_from_slice(&actor_id.to_le_bytes());
-    Ok(out)
-}
-
-fn decode_actor(tag: u8, input: &[u8]) -> Result<AuthorityCommand> {
-    ensure!(input.len() == 8, "bad actor command length");
-    let actor_id = u64::from_le_bytes(input.try_into()?);
-    Ok(match tag {
-        7 => AuthorityCommand::Attack { actor_id },
-        9 => AuthorityCommand::FeedHound { actor_id },
-        _ => AuthorityCommand::TendAnimal { actor_id },
-    })
-}
 
 impl AuthorityCommand {
     /// 编码为规范小端载荷字节。
@@ -91,7 +77,13 @@ impl AuthorityCommand {
                 out.extend_from_slice(&expect_rev.to_le_bytes());
                 Ok(out)
             }
-            Self::Attack { actor_id } => actor_cmd(7, *actor_id),
+            Self::Attack { actor_id, seen } => {
+                let mut out = actor_cmd(7, *actor_id)?;
+                if let Some(seen) = seen {
+                    cells::put(&mut out, *seen);
+                }
+                Ok(out)
+            }
             Self::Boat { op, id, pos_mm } => {
                 let mut out = vec![21, *op];
                 out.extend_from_slice(&id.to_le_bytes());
