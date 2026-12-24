@@ -226,7 +226,12 @@ impl SessionCmd {
                 drop_id,
                 expect_drop_rev: 0,
             },
-            Self::Attack { actor_id, seen } => AuthorityCommand::Attack { actor_id, seen },
+            // 出手时刻在 `WorkerMsg::SendCmd` 里，转换后填上。
+            Self::Attack { actor_id, seen } => AuthorityCommand::Attack {
+                actor_id,
+                seen,
+                at_ms: 0,
+            },
             Self::Shoot { dir, held_ms } => AuthorityCommand::Shoot { dir, held_ms },
             Self::Boat { op, id, pos_mm } => AuthorityCommand::Boat { op, id, pos_mm },
             Self::Vehicle { op, id, pos } => AuthorityCommand::Vehicle { op, id, pos },

@@ -86,14 +86,8 @@ pub(super) fn remove_plant(host: &mut FarmHost, pos: BlockPos, name: &str) -> bo
 /// 处理树苗、自然植物、堆肥与收获交互。返回 `false` 表示当前条件不适用，不应消耗物品。
 pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bool> {
     match kind {
-        UseKind::PlantSapling(sapling) => {
-            plant_sapling(ctx, sapling)?;
-            Ok(true)
-        }
-        UseKind::PlantWild(wild) => {
-            plant_wild(ctx, wild)?;
-            Ok(true)
-        }
+        UseKind::PlantSapling(sapling) => plant_sapling(ctx, sapling),
+        UseKind::PlantWild(wild) => plant_wild(ctx, wild),
         UseKind::Feed => feed_crop(ctx),
         UseKind::Water => water(ctx),
         UseKind::Probe => super::probe::probe(ctx),
@@ -110,10 +104,11 @@ pub(super) fn apply_plant_use(ctx: PlantCtx<'_, '_>, kind: UseKind) -> Result<bo
     }
 }
 
-fn plant_sapling(ctx: PlantCtx<'_, '_>, sapling: &str) -> Result<()> {
+/// 上面被占时返回 `false`，理由同 [`plant_wild`]。
+fn plant_sapling(ctx: PlantCtx<'_, '_>, sapling: &str) -> Result<bool> {
     let above = [ctx.pos[0], ctx.pos[1] + 1, ctx.pos[2]];
     if ctx.views.terrain.block(above) != Some(AIR) {
-        bail!("target not free");
+        return Ok(false);
     }
     let block = ctx
         .block_names
@@ -125,10 +120,11 @@ fn plant_sapling(ctx: PlantCtx<'_, '_>, sapling: &str) -> Result<()> {
     ctx.draft
         .plant_sapling_seeded(bp(above), ctx.now, ctx.env.seed);
     ctx.stages.terrain.set(above, BlockId(block as u32));
-    Ok(())
+    Ok(true)
 }
 
-fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
+/// 挂不上去或立不住时返回 `false`：同单机，交给基础规则当普通方块放在点中面的旁边。
+fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<bool> {
     let target = match kind {
         WildPlantKind::Cactus | WildPlantKind::Reed => [ctx.pos[0], ctx.pos[1] + 1, ctx.pos[2]],
         WildPlantKind::Vine => [ctx.pos[0], ctx.pos[1] - 1, ctx.pos[2]],
@@ -138,7 +134,7 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
         }
     };
     if ctx.views.terrain.block(target) != Some(AIR) {
-        bail!("target not free");
+        return Ok(false);
     }
     let block = ctx
         .block_names
@@ -149,7 +145,7 @@ fn plant_wild(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<()> {
     ctx.draft
         .plant_wild(bp(target), kind, ctx.now, ctx.env.seed);
     ctx.stages.terrain.set(target, BlockId(block as u32));
-    Ok(())
+    Ok(true)
 }
 
 fn gather(ctx: PlantCtx<'_, '_>, kind: WildPlantKind) -> Result<bool> {

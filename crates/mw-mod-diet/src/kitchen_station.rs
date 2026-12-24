@@ -32,6 +32,9 @@ pub const PREPS: &[(&str, &str, u32, &str)] = &[
     ("cheese", "milk", 2, "发酵"),
     ("vinegar", "berry", 2, "发酵"),
     ("dried_grape", "produce_grape", 1, "烤"),
+    ("tea_dried", "produce_tea", 1, "烤"),
+    ("cocoa_powder", "produce_cocoa", 1, "切"),
+    ("chocolate", "cocoa_powder", 2, "煮"),
     ("salt", "sand", 4, "煮"),
     ("fish_raw", "raw_fish", 1, "切"),
 ];

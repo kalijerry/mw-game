@@ -33,7 +33,8 @@ fn inventory_container_pickup_and_break_map_to_their_wire_commands() {
         .into_authority(),
         AuthorityCommand::Attack {
             actor_id: 5,
-            seen: None
+            seen: None,
+            at_ms: 0
         }
     );
     assert!(matches!(

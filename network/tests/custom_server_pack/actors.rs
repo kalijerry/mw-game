@@ -19,6 +19,7 @@ async fn attack(c: &LiveClient, op: u64, actor_id: u64) -> bool {
     let cmd = AuthorityCommand::Attack {
         actor_id,
         seen: None,
+        at_ms: 0,
     };
     c.submit_command(Mode::Tcp, OpId(op), &cmd).await.is_ok()
 }

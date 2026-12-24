@@ -41,6 +41,7 @@ fn a_hit_wears_the_sword_and_deals_its_damage() {
     let cmd = AuthorityCommand::Attack {
         actor_id: mob,
         seen: None,
+        at_ms: 0,
     };
     attack::run(&mut st, &ticket, (me, OpId(1), 0, Digest(0)), &cmd).expect("打得中");
 

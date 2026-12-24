@@ -15,6 +15,7 @@ async fn a_missed_swing_is_recorded_and_only_its_owner_can_read_it() -> Result<(
     let cmd = AuthorityCommand::Attack {
         actor_id: mob,
         seen: None,
+        at_ms: 0,
     };
     let off = r.next();
     assert!(r.client.submit_command(Mode::Tcp, off, &cmd).await.is_err());
