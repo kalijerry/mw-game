@@ -3,7 +3,7 @@
 use crate::worker::{attacks::SUPERSEDED, WorkerMsg};
 use crate::{CommandFailure, NetSession, PredictionId, SessionCmd, SessionEvent};
 use mw_network::authority::AuthorityCommand;
-use mw_optrace::{Action, Button, Event, Kind, OpLog, Outcome};
+use mw_optrace::{Action, Button, Event, Kind, OpLog, Outcome, Reject};
 use mw_world::Coord;
 use std::num::NonZeroU64;
 use std::sync::atomic::Ordering;
@@ -61,15 +61,16 @@ impl NetSession {
 
 /// 把命令结论事件变成一条追踪事件；其他事件没有。
 pub(crate) fn conclusion(kind: Kind, ev: &SessionEvent) -> Option<Event> {
-    let (prediction, op, outcome) = match ev {
+    let (prediction, op, outcome, why) = match ev {
         SessionEvent::CommandAck { prediction, op, .. } => {
-            (prediction, Some(*op), Outcome::Applied)
+            (prediction, Some(*op), Outcome::Applied, None)
         }
         SessionEvent::CommandErr {
             prediction,
             op,
             failure,
             error,
+            refusal,
         } => {
             let outcome = match failure {
                 _ if error == SUPERSEDED => Outcome::Superseded,
@@ -77,13 +78,20 @@ pub(crate) fn conclusion(kind: Kind, ev: &SessionEvent) -> Option<Event> {
                 CommandFailure::NotExecuted => Outcome::NotExecuted,
                 CommandFailure::Unknown => Outcome::Unknown,
             };
-            (prediction, *op, outcome)
+            (prediction, *op, outcome, *refusal)
         }
         _ => return None,
     };
     let mut event = Event::new(kind, prediction.0.get(), Action::Other);
     event.op = op.map_or(0, |op| op.0);
     event.outcome = outcome;
+    // 规则编号与 `mw_optrace::RULES` 的下标一致。
+    event.reject = why.map(|r| Reject {
+        rule: r.rule as u16,
+        actual: r.actual as f64,
+        limit: r.limit as f64,
+        object: r.object,
+    });
     Some(event)
 }
 

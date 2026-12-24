@@ -10,14 +10,14 @@ use mw_world::BlockPos;
 
 const DATA: &str = include_str!("../data/nuclear_plant_pipes.txt");
 /// 水罐相对堆芯控制器的位置（堆芯朝北）。
-const TANK: [i32; 3] = [0, 0, 8];
+pub(crate) const TANK: [i32; 3] = [0, 0, 8];
 /// 每个水罐装的水。一成蒸汽不回水，每秒约少 19 毫升，这些够用三个多小时，比燃料棒的两小时长。
-const WATER_ML: u32 = 240_000;
+pub(crate) const WATER_ML: u32 = 240_000;
 
 /// 一条管：种类、起点格与它的下一格，相对厂区中心。
-type Pipe = (&'static str, [i32; 3], [i32; 3]);
+pub(crate) type Pipe = (&'static str, [i32; 3], [i32; 3]);
 
-fn pipes() -> Result<Vec<Pipe>, String> {
+pub(crate) fn pipes() -> Result<Vec<Pipe>, String> {
     DATA.lines()
         .map(|line| {
             let mut parts = line.split(' ');

@@ -88,6 +88,20 @@ impl crate::game::VoxelGame {
         }
     }
 
+    /// 更新画自己身体时用的手持物与四槽穿戴盔甲键。
+    pub(crate) fn sync_look(
+        &mut self,
+        s: Option<&crate::survival::Survival<'_>>,
+        held: Option<mw_world::BlockId>,
+    ) {
+        self.in_hand = self.holding_key(s, held);
+        self.worn_armor = std::array::from_fn(|slot| {
+            let s = s?;
+            let stack = s.inv.armor.get(slot)?;
+            Some(format!("base:{}", s.items.get(stack.item).key))
+        });
+    }
+
     /// 手持物的名字，给准星旁的提示用：生存看手持格，创造看快捷栏的方块。
     pub(crate) fn holding_name(
         &self,

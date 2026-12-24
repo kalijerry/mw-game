@@ -65,6 +65,12 @@ impl KnockbackState {
 }
 
 impl CombatHost {
+    /// 离这名玩家上一次记下的挥击过了多少毫秒；还没打过是 `None`。
+    pub fn since_player_attack(&self, now_ms: u64, player: u64) -> Option<u64> {
+        let last = self.kb.player_attack_at.get(&player)?;
+        Some(now_ms.saturating_sub(*last))
+    }
+
     /// 玩家 `player` 在 `now_ms` 是否已过近战攻击冷却（[`PLAYER_ATTACK_COOLDOWN_MS`]）。
     pub fn player_can_attack(&self, now_ms: u64, player: u64) -> bool {
         self.kb

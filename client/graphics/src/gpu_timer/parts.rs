@@ -24,6 +24,21 @@ pub struct PassCounts {
     pub pixels: u64,
 }
 
+/// 判断一对整帧时间戳是否有效：周期须为正有限值，起止均非全零，且止采样不小于起采样。
+/// 避免把未刷新完成的占位 0 或乱序样本当作 0.00ms 上报。
+pub(super) fn valid_span(stamps: &[u64], end: usize, period_ns: f32) -> bool {
+    if !period_ns.is_finite() || period_ns <= 0.0 {
+        return false;
+    }
+    let (Some(&start), Some(&stop)) = (stamps.first(), stamps.get(end)) else {
+        return false;
+    };
+    if start == 0 && stop == 0 {
+        return false;
+    }
+    stop >= start
+}
+
 /// 时间戳有可能倒退（显卡换频或换队列），这时按 0 算。
 fn ms(words: &[u64], from: usize, to: usize, period_ns: f32) -> f32 {
     let at = |i: usize| words.get(i).copied().unwrap_or(0);

@@ -30,3 +30,25 @@ fn replacement_and_disconnect_remove_old_tracks() {
     peers.connection(&SessionState::Connecting);
     assert!(peers.visible.is_empty());
 }
+
+#[test]
+fn worn_armor_list_replaces_and_clears_on_unequip_or_disconnect() {
+    let mut peers = Peers::default();
+    peers.connection(&SessionState::Connected {
+        transport: mw_net::Transport::Tcp,
+        rtt_ms: 0,
+    });
+    peers.wear(vec![(
+        5,
+        [None, Some("iron_chestplate".into()), None, None],
+    )]);
+    assert_eq!(
+        peers.armor.get(&5),
+        Some(&[None, Some("base:iron_chestplate".into()), None, None])
+    );
+    peers.wear(Vec::new());
+    assert!(peers.armor.is_empty());
+    peers.wear(vec![(5, [Some("copper_helmet".into()), None, None, None])]);
+    peers.connection(&SessionState::Connecting);
+    assert!(peers.armor.is_empty());
+}
