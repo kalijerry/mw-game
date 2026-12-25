@@ -2,6 +2,7 @@
 
 use super::streams::runtime_chunk;
 use super::{ActorOp, Wildlife};
+use mw_mod_actors::ActorsRead;
 use mw_world::ChunkPos;
 
 impl Wildlife {
@@ -19,9 +20,15 @@ impl Wildlife {
     pub(in crate::authority) fn load(&mut self, pos: ChunkPos) {
         if self.loaded.insert(pos) {
             self.loaded_rev = self.loaded_rev.wrapping_add(1);
-            self.run_actor_op(ActorOp::Unpark {
+            let now = self.actors.clock_ms();
+            let deltas = self.run_actor_op(ActorOp::Unpark {
                 region: runtime_chunk(pos),
             });
+            for d in deltas {
+                if let mw_runtime::ActorDelta::Spawned(rec) = d {
+                    self.cadence.record(rec.id, now);
+                }
+            }
         }
     }
 
@@ -30,9 +37,14 @@ impl Wildlife {
         if self.loaded.remove(&pos) {
             self.loaded_rev = self.loaded_rev.wrapping_add(1);
         }
-        self.run_actor_op(ActorOp::Park {
+        let deltas = self.run_actor_op(ActorOp::Park {
             region: runtime_chunk(pos),
         });
+        for d in deltas {
+            if let mw_runtime::ActorDelta::Removed { id } = d {
+                self.cadence.remove(id);
+            }
+        }
         self.streams.unload(pos);
     }
 }

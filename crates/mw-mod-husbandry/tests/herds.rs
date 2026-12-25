@@ -112,7 +112,7 @@ fn wild_herds_follow_the_biome_and_are_placed_once() {
 #[test]
 fn wild_herds_stop_at_the_active_cap() {
     let (mut host, mut world) = (HusbandryHost::new(), Meadow::default());
-    for x in 0..4_000 {
+    for x in 0..30_000 {
         if herd_species(7, x, 0).is_none() {
             load(&mut host, &mut world, ChunkPos::new(x, 0, 0));
         }

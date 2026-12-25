@@ -2,6 +2,7 @@
 mod admin;
 mod adrift;
 mod blast;
+mod cadence;
 #[cfg(test)]
 pub(in crate::authority) use blast::fuses::pick_fuses;
 mod client;
@@ -32,6 +33,8 @@ mod streams;
 mod tests;
 #[cfg(test)]
 mod tests_blast;
+#[cfg(test)]
+mod tests_cadence;
 #[cfg(test)]
 mod tests_crew;
 #[cfg(test)]
@@ -105,6 +108,7 @@ pub(super) struct Wildlife {
     /// 踏上会动的空间的那些；不进存档，重开后按位置重新认。
     passengers: mw_passengers::Passengers,
     adrift: adrift::Adrift,
+    cadence: cadence::Cadence,
 }
 
 impl Wildlife {
@@ -175,6 +179,10 @@ impl Wildlife {
             .map(ActorDelta::Spawned)
             .collect();
         streams.publish(actors.book(), &initial);
+        let mut cadence = cadence::Cadence::default();
+        for a in actors.book().active() {
+            cadence.record(a.id, now);
+        }
         let mut host = Self {
             actors,
             sync: EnvironmentSync {
@@ -197,6 +205,7 @@ impl Wildlife {
             village: village::Village::open(store)?,
             passengers: mw_passengers::Passengers::new(seed as u64),
             adrift: adrift::Adrift::default(),
+            cadence,
         };
         for &pos in positions {
             host.load(pos);
@@ -247,6 +256,22 @@ impl Wildlife {
         let Ok(events) = run_actors(&mut self.actors, op) else {
             return Vec::new();
         };
+        let changes = deltas(&self.actors, &events);
+        self.streams.publish(self.actors.book(), &changes);
+        changes
+    }
+
+    /// 顺序执行一批生物操作，合并全部增量后只发布一次分区流。
+    fn run_actor_ops(&mut self, ops: impl IntoIterator<Item = ActorOp>) -> Vec<ActorDelta> {
+        let mut events = Vec::new();
+        for op in ops {
+            if let Ok(mut part) = run_actors(&mut self.actors, op) {
+                events.append(&mut part);
+            }
+        }
+        if events.is_empty() {
+            return Vec::new();
+        }
         let changes = deltas(&self.actors, &events);
         self.streams.publish(self.actors.book(), &changes);
         changes
