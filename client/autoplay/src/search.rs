@@ -41,7 +41,8 @@ impl Bot {
         }
         // 去最近的一块没到过的地方。先在地面找几段露头，再下去。
         let from = self.feet();
-        let y = if deep && (n > 45 || self.dark()) {
+        let dive_at = if name.ends_with("ore_coal") { 45 } else { 10 };
+        let y = if deep && (n > dive_at || self.dark() || self.covered() || self.feet().y < 58.0) {
             ore_floor(&name)
         } else {
             99.0
@@ -73,7 +74,6 @@ impl Bot {
         // 露头底下就是矿床：在挖到过这种矿的地方往下打。
         let clue = self.sense.clues.get_mut(&block).and_then(Vec::pop);
         if let Some([x, z]) = clue.filter(|_| deep) {
-            self.sense.clues.remove(&block);
             goal = Vec3::new(x as f32 + 0.5, ore_floor(&name), z as f32 + 0.5);
         }
         let seen = self.sense.count(block);

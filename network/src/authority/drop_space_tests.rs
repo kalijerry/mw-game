@@ -224,6 +224,18 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
         "non-main dimension player must not pick up overworld drop"
     );
     st.cur_dim = mw_worldgen::dimension::DimensionId::main();
+    let mut missing = Vec::new();
+    let err = plan_pickup(&st, PlayerId(10), 999, 0, &mut missing)
+        .err()
+        .expect("missing drop must fail");
+    let refusal = err
+        .downcast_ref::<crate::authority::recovery::Refusal>()
+        .expect("missing drop must return typed Refusal");
+    assert_eq!(
+        refusal.rule,
+        crate::authority::recovery::RefuseRule::TargetGone
+    );
+    assert_eq!(refusal.object, 999);
     let grouped = group_drops_with_meta(
         after,
         &st.items,

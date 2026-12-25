@@ -4,6 +4,7 @@ use super::outer_pos_mm;
 use crate::authority::act_views::{stack_of, DropsSnap};
 use crate::authority::block_table::BlockTable;
 use crate::authority::decks::{DeckCell, Decks};
+use crate::authority::recovery::{Refusal, RefuseRule};
 use crate::authority::state::AuthorityState;
 use anyhow::{anyhow, bail, Result};
 use mw_mod_drops::{DropLocation, DropsSnapshot, DROPS_ID};
@@ -65,7 +66,10 @@ pub(in crate::authority) fn plan_pickup(
         .binary_search_by_key(&drop_id, |d| d.id)
         .ok()
         .map(|i| &snapshot.drops[i])
-        .ok_or_else(|| anyhow!("drop missing"))?;
+        .ok_or_else(|| Refusal {
+            object: drop_id,
+            ..Refusal::of(RefuseRule::TargetGone)
+        })?;
     let loc = snapshot.location_of(drop_id);
     let dim = st.cur_dim.as_str();
     let aboard = st.aboard(player);

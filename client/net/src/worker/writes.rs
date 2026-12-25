@@ -2,7 +2,7 @@
 
 use super::Worker;
 use crate::{CommandFailure, PredictionId, SessionEvent, SessionState};
-use mw_network::authority::{AuthorityCommand, CommandOutcome};
+use mw_network::authority::{AuthorityCommand, CommandOutcome, RefuseRule};
 use mw_network::dimension::DimScope;
 use mw_network::RequestError;
 use mw_session::OpId;
@@ -207,6 +207,11 @@ impl Worker {
                 receipt,
             }),
             CommandOutcome::NotExecuted(why) => {
+                if matches!(cmd, AuthorityCommand::Pickup { .. })
+                    && matches!(why.rule, RefuseRule::TargetGone | RefuseRule::Missing)
+                {
+                    self.last_sync_at = Instant::now() - Duration::from_secs(10);
+                }
                 self.emit(SessionEvent::CommandErr {
                     prediction,
                     op: Some(op),
@@ -238,16 +243,22 @@ impl Worker {
             self.last_inv_at = Instant::now() - Duration::from_secs(10);
             return;
         }
-        // 背包、拾取、攻击、合成、清格、丢出、载具与创造取物不改某个已知区块的方块，掉落随后续场景同步到达。背包本身下一轮轮询取回。
+        // 背包、拾取、攻击、合成、清格、丢出、载具与创造取物不改某个已知区块的方块。背包本身下一轮轮询取回。
         self.last_inv_at = Instant::now() - Duration::from_secs(10);
         if matches!(cmd, AuthorityCommand::Vehicle { .. }) {
             self.vehicles.poke();
             return;
         }
+        if matches!(cmd, AuthorityCommand::Pickup { .. }) {
+            // 拾取会移除或减少掉落堆：立刻拉取回执区块，避免高速时钟下重复拾取已消失的掉落。
+            if let CommandOutcome::Applied(receipt) = outcome {
+                self.fetch_chunk(receipt.chunk, false).await;
+            }
+            return;
+        }
         if matches!(
             cmd,
             AuthorityCommand::Inv { .. }
-                | AuthorityCommand::Pickup { .. }
                 | AuthorityCommand::Eat { .. }
                 | AuthorityCommand::Attack { .. }
                 | AuthorityCommand::Shoot { .. }
