@@ -35,6 +35,11 @@ impl VoxelGame {
         self.dim.actors.motions.hurt_events.drain(..).collect()
     }
 
+    /// 当前是否有尚未结束的出手前扑动作。
+    pub(crate) fn has_strikes(&self) -> bool {
+        !self.dim.actors.motions.strikes.is_empty()
+    }
+
     /// 出手前扑的幅度。
     pub(crate) fn strike_tip(&self, id: u64) -> Tip {
         let t = self

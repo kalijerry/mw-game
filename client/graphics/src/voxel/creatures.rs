@@ -1,15 +1,19 @@
 //! 合批的生物：每种造型常驻显存，每帧每只只传位置、朝向、受光和关节量，同一种一次画完。
 //! 关节在顶点着色器里转，见 `shaders/creature_pose.wgsl`。实例放在逐实例顶点缓冲里，不占绑定组。
+mod stock;
+mod upload;
+
 use super::dynamic::{RingIndex, RING_SLOTS};
 use super::gpu_buf::GrowBuffer;
-use super::layers::LayerTable;
 use super::movers::{Which, MOST, REACH};
 use super::VoxelRenderer;
 use mw_scene::voxel::creature::herd::{
     CreatureFrame, CreatureInstance, CreatureRun, Herd, MirrorReach, CREATURE_BYTES,
 };
-use mw_scene::voxel::creature::{CreatureShape, JOINT_BYTES};
+use mw_scene::voxel::creature::JOINT_BYTES;
+#[cfg(test)]
 use std::collections::HashMap;
+use stock::Stock;
 use wgpu::*;
 
 const JOINT: [VertexAttribute; 2] = vertex_attr_array![9 => Float32x3, 10 => Sint8x4];
@@ -38,69 +42,6 @@ pub(crate) const CREATURES_WAS: VertexBufferLayout<'static> = VertexBufferLayout
     ..CREATURES
 };
 
-/// 一种造型在公共缓冲里的位置。
-#[derive(Clone, Copy)]
-struct Span {
-    first: u32,
-    count: u32,
-    base: i32,
-}
-
-/// 全部造型。
-struct Stock {
-    revision: u64,
-    vertices: Buffer,
-    joints: Buffer,
-    indices: Buffer,
-    spans: Vec<Span>,
-}
-
-impl Stock {
-    fn new(
-        device: &Device,
-        queue: &Queue,
-        layers: &LayerTable,
-        (revision, shapes): (u64, &[CreatureShape]),
-    ) -> Self {
-        let (mut vertices, mut joints, mut indices) = (Vec::new(), Vec::new(), Vec::<u32>::new());
-        let mut base = 0;
-        let spans = shapes.iter().map(|shape| {
-            let span = Span {
-                first: indices.len() as u32,
-                count: shape.mesh.indices.len() as u32,
-                base,
-            };
-            vertices.extend(layers.pack(shape.mesh.vertices.iter()));
-            joints.extend(shape.joints.iter().flat_map(|j| j.to_bytes()));
-            indices.extend(&shape.mesh.indices);
-            base += shape.mesh.vertices.len() as i32;
-            span
-        });
-        let spans = spans.collect();
-        let buffer = |label, bytes: &[u8], usage| {
-            let buffer = device.create_buffer(&BufferDescriptor {
-                label: Some(label),
-                size: bytes.len() as u64,
-                usage: usage | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            });
-            queue.write_buffer(&buffer, 0, bytes);
-            buffer
-        };
-        Self {
-            revision,
-            vertices: buffer("creature vertices", &vertices, BufferUsages::VERTEX),
-            joints: buffer("creature joints", &joints, BufferUsages::VERTEX),
-            indices: buffer(
-                "creature indices",
-                bytemuck::cast_slice(&indices),
-                BufferUsages::INDEX,
-            ),
-            spans,
-        }
-    }
-}
-
 /// 一帧的姿势和同一批生物上一帧的姿势，先后相同。
 struct Slot {
     now: GrowBuffer,
@@ -117,6 +58,15 @@ pub(crate) struct Creatures {
     was: Vec<CreatureInstance>,
     /// 交来以后还没有画过。
     fresh: bool,
+    /// 复用上传字节缓冲与上一帧编号索引，避免每帧重新分配。
+    now_bytes: Vec<u8>,
+    was_bytes: Vec<u8>,
+    places: upload::IdMap,
+    /// 最近上传 `now` 对应的渲染原点，以及上一帧仍留在显存里的槽位。
+    now_origin: Option<[i64; 2]>,
+    prev_now_slot: Option<(usize, [i64; 2])>,
+    /// 本帧运动通道直接复用的上一帧 `now` 槽位。
+    use_prev_now: Option<usize>,
 }
 
 impl Creatures {
@@ -134,6 +84,12 @@ impl Creatures {
             now: Vec::new(),
             was: Vec::new(),
             fresh: false,
+            now_bytes: Vec::new(),
+            was_bytes: Vec::new(),
+            places: upload::IdMap::default(),
+            now_origin: None,
+            prev_now_slot: None,
+            use_prev_now: None,
         }
     }
 
@@ -149,11 +105,16 @@ impl Creatures {
     /// 这一帧不画了。
     pub fn clear(&mut self) {
         self.runs.clear();
+        self.prev_now_slot = None;
+        self.use_prev_now = None;
     }
 
     pub fn finish_frame(&mut self) {
         if !self.has_draw() {
             self.now.clear();
+            self.now_origin = None;
+            self.prev_now_slot = None;
+            self.use_prev_now = None;
         }
         self.fresh = false;
     }
@@ -162,6 +123,7 @@ impl Creatures {
         // 连着交两次而中间没画时，“上一帧”仍是画过的那一次。
         if !self.fresh {
             std::mem::swap(&mut self.now, &mut self.was);
+            self.prev_now_slot = self.now_origin.map(|o| (self.ring.current(), o));
         }
         self.fresh = true;
         self.now.clone_from(&frame.instances);
@@ -187,12 +149,12 @@ impl Creatures {
     }
 }
 
-/// `now` 里每一只上一帧的姿势，按 `now` 的先后排；刚出现的当作没动。
+/// 供单元测试核对上一帧编号匹配逻辑。
+#[cfg(test)]
 fn before<'a>(
     now: &'a [CreatureInstance],
     was: &'a [CreatureInstance],
 ) -> impl Iterator<Item = &'a CreatureInstance> {
-    // 没有谁进出时两帧的先后一样，用不上这张表。
     let mut places = None;
     now.iter().enumerate().map(move |(i, one)| {
         if let Some(same) = was.get(i).filter(|w| w.id == one.id) {
@@ -238,6 +200,8 @@ impl VoxelRenderer {
         let creatures = &mut self.creatures;
         creatures.take(frame);
         if frame.instances.is_empty() {
+            creatures.use_prev_now = None;
+            creatures.now_origin = None;
             return;
         }
         let stale = |s: &Stock| s.revision != herd.revision();
@@ -246,17 +210,37 @@ impl VoxelRenderer {
             creatures.stock = Some(Stock::new(device, &self.queue, &self.layers, shapes));
         }
         let origin = self.origin.blocks();
-        let mut bytes = Vec::with_capacity(creatures.now.len() * CREATURE_BYTES);
-        let slot = &mut creatures.slots[creatures.ring.advance()];
-        for one in &creatures.now {
-            bytes.extend_from_slice(&one.to_bytes(origin));
+        let cur = creatures.ring.advance();
+        if creatures.prev_now_slot.is_some_and(|(prev, _)| prev == cur) {
+            creatures.prev_now_slot = None;
         }
-        slot.now.write_bytes(device, &self.queue, &bytes);
-        bytes.clear();
-        for one in before(&creatures.now, &creatures.was) {
-            bytes.extend_from_slice(&one.to_bytes(origin));
+        upload::write_now(&creatures.now, origin, &mut creatures.now_bytes);
+        let slot_now = &mut creatures.slots[cur].now;
+        slot_now.write_bytes(device, &self.queue, &creatures.now_bytes);
+        let reuse = if creatures.was.is_empty() {
+            // 首帧或此前未绘制过时，“上一帧”与本帧相同，直接复用本槽位 now 缓冲，避免重复打包上传。
+            Some(cur)
+        } else {
+            creatures
+                .prev_now_slot
+                .filter(|&(prev, prev_origin)| prev != cur && prev_origin == origin)
+                .filter(|_| upload::same_order(&creatures.now, &creatures.was))
+                .map(|(prev, _)| prev)
+        };
+        creatures.use_prev_now = reuse;
+        creatures.now_origin = Some(origin);
+        if reuse.is_none() {
+            upload::write_was(
+                &creatures.now,
+                &creatures.was,
+                origin,
+                &mut creatures.places,
+                &mut creatures.was_bytes,
+            );
+            creatures.slots[cur]
+                .was
+                .write_bytes(device, &self.queue, &creatures.was_bytes);
         }
-        slot.was.write_bytes(device, &self.queue, &bytes);
     }
 
     /// 写到与不透明区块相同的目标上。
@@ -271,8 +255,13 @@ impl VoxelRenderer {
     /// 运动通道：本帧与上一帧的姿势各绑一路。没有新姿势的那一帧谁都没动，不用画。
     pub(crate) fn draw_moved_creatures(&self, pass: &mut RenderPass<'_>) {
         if self.creatures.fresh {
-            let slot = &self.creatures.slots[self.creatures.ring.current()];
-            pass.set_vertex_buffer(3, slot.was.buffer().slice(..));
+            let was_buf = match self.creatures.use_prev_now {
+                Some(prev) => self.creatures.slots[prev].now.buffer(),
+                None => self.creatures.slots[self.creatures.ring.current()]
+                    .was
+                    .buffer(),
+            };
+            pass.set_vertex_buffer(3, was_buf.slice(..));
             self.creatures.draw(pass);
         }
     }

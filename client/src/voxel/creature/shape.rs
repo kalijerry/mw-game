@@ -1,8 +1,8 @@
 //! 一种生物常驻显存的模型：站直不动时的盒子，和每个顶点跟着哪些关节量走。
 
-use super::pose::{moves, Bone, BONES};
+use super::pose::{self, moves, Bone, BONES};
 use super::{CreatureSkin, UNIT};
-use crate::voxel::figure::push_box;
+use crate::voxel::figure::{push_box, Skin};
 use crate::voxel::mesh::MeshPart;
 use glam::{Affine3A, Vec3};
 
@@ -37,6 +37,42 @@ pub struct CreatureShape {
     pub joints: Vec<ShapeJoint>,
 }
 
+/// 远距简化模型的一组包围盒（头或躯干）。
+struct GroupBox {
+    lo: Vec3,
+    hi: Vec3,
+    volume: f32,
+    tiles: [u16; 6],
+    glow: bool,
+}
+
+impl GroupBox {
+    fn include(&mut self, lo: Vec3, hi: Vec3, volume: f32, tiles: [u16; 6], glow: bool) {
+        self.lo = self.lo.min(lo);
+        self.hi = self.hi.max(hi);
+        if volume > self.volume {
+            self.volume = volume;
+            self.tiles = tiles;
+            self.glow = glow;
+        }
+    }
+
+    fn emit(&self, out: &mut CreatureShape) {
+        let look = Skin {
+            tiles: self.tiles,
+            glow: self.glow,
+            uv: None,
+        };
+        let at = Affine3A::from_translation((self.lo + self.hi) * 0.5);
+        push_box(&mut out.mesh, at, (self.hi - self.lo) * 0.5, &look, [0; 2]);
+        let joint = ShapeJoint {
+            pivot: [0.0; 3],
+            moves: [0, 0, 0, pose::SINK],
+        };
+        out.joints.resize(out.mesh.vertices.len(), joint);
+    }
+}
+
 impl CreatureShape {
     /// 一层关节以内的造型才行：骨头都直接挂在身子上。更深的返回空，由调用方逐顶点算。
     pub(super) fn of(skin: &CreatureSkin) -> Option<Self> {
@@ -59,6 +95,46 @@ impl CreatureShape {
             };
             out.joints.resize(out.mesh.vertices.len(), joint);
         });
+        Some(out)
+    }
+
+    /// 远距简化模型：合并成最多两个包围盒（头和其余部分），只随倒地下沉。
+    /// 若原本就更简单或同样简单，返回 `None`，直接复用原造型。
+    pub(super) fn simple(skin: &CreatureSkin, full_indices_len: usize) -> Option<Self> {
+        let mut head: Option<GroupBox> = None;
+        let mut body: Option<GroupBox> = None;
+        skin.each_piece(|part| {
+            let lo = part.centre - part.half;
+            let hi = part.centre + part.half;
+            let volume = part.half.x * part.half.y * part.half.z;
+            let slot = if part.bone == Bone::Head {
+                &mut head
+            } else {
+                &mut body
+            };
+            match slot {
+                Some(group) => group.include(lo, hi, volume, part.look.tiles, part.look.glow),
+                None => {
+                    *slot = Some(GroupBox {
+                        lo,
+                        hi,
+                        volume,
+                        tiles: part.look.tiles,
+                        glow: part.look.glow,
+                    });
+                }
+            }
+        });
+        let mut out = Self::default();
+        if let Some(group) = &body {
+            group.emit(&mut out);
+        }
+        if let Some(group) = &head {
+            group.emit(&mut out);
+        }
+        if out.mesh.indices.is_empty() || out.mesh.indices.len() >= full_indices_len {
+            return None;
+        }
         Some(out)
     }
 

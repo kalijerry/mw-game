@@ -13,7 +13,9 @@ use mw_scene::voxel::monitor::{self, Feed, Monitor};
 use mw_scene::voxel::shadow::shadow_matrix;
 use mw_scene::voxel::sky::{DayCycle, SkyState};
 use mw_scene::voxel::Frustum;
-use std::collections::HashSet;
+mod hash;
+
+use hash::IdSet;
 use std::sync::OnceLock;
 
 /// 反光面里的倒影收多远以内的面，与渲染器 `voxel/movers.rs` 的 `REACH` 一致。
@@ -164,28 +166,54 @@ impl Sight {
 /// 有该画的不在里面时才重定，不是每转一点头就换一批。
 #[derive(Default)]
 pub struct Keep {
-    ids: HashSet<u64>,
+    ids: IdSet,
     age: u32,
+    kept: Vec<usize>,
 }
 
 impl Keep {
+    /// 返回 `actors` 中要画的下标，先后不变，不复制生物本身。
+    pub fn pick_indices(&mut self, sight: &Sight, actors: &[ActorRenderInstance]) -> &[usize] {
+        self.age += 1;
+        let mut rebuild = self.age > STALE;
+        self.kept.clear();
+        if !rebuild {
+            for (i, a) in actors.iter().enumerate() {
+                if self.ids.contains(&a.id) {
+                    self.kept.push(i);
+                } else if sight.needs(a, false) {
+                    rebuild = true;
+                    break;
+                }
+            }
+        }
+        if rebuild {
+            self.ids.clear();
+            self.kept.clear();
+            self.age = 0;
+            for (i, a) in actors
+                .iter()
+                .enumerate()
+                .filter(|(_, a)| sight.needs(a, true))
+            {
+                self.ids.insert(a.id);
+                self.kept.push(i);
+            }
+        }
+        &self.kept
+    }
+
     /// 从 `actors` 里挑出要拼网格的，连同各自的姿势，先后不变。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn pick(
         &mut self,
         sight: &Sight,
         actors: &[ActorRenderInstance],
         poses: Vec<ActorAnim>,
     ) -> (Vec<ActorRenderInstance>, Vec<ActorAnim>) {
-        self.age += 1;
-        let missing = |a: &ActorRenderInstance| !self.ids.contains(&a.id) && sight.needs(a, false);
-        if self.age > STALE || actors.iter().any(missing) {
-            let wanted = actors.iter().filter(|a| sight.needs(a, true));
-            self.ids = wanted.map(|a| a.id).collect();
-            self.age = 0;
-        }
-        let all = actors.iter().zip(poses);
-        all.filter(|(a, _)| self.ids.contains(&a.id))
-            .map(|(a, pose)| (a.clone(), pose))
+        self.pick_indices(sight, actors)
+            .iter()
+            .map(|&i| (actors[i].clone(), poses[i]))
             .unzip()
     }
 }

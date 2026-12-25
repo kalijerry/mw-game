@@ -37,7 +37,7 @@ impl Side {
         if let Some(herd) = &mut self.herd {
             assert!(v.draws_creatures(), "内置的着色器都会合批画");
             let (mirror, mut frame) = (v.mirror_reach(eye.to_array()), Default::default());
-            let rest = herd.pose(&draws, mirror, revision, &mut frame);
+            let rest = herd.pose(&draws, mirror, &[eye.to_array()], revision, &mut frame);
             assert!(rest.is_empty(), "这几种都能合批");
             v.set_creatures(device, herd, &frame);
         } else {
@@ -171,4 +171,88 @@ fn the_low_tier_looks_the_same_far_from_the_world_origin() {
 #[test]
 fn the_baseline_tier_looks_the_same() {
     check(0, Tier::Baseline, &[None, Some(Peek::Overdraw)]);
+}
+
+#[test]
+fn far_creatures_render_with_simple_lod_across_boundary() {
+    let Some(mut r) = renderer(0, Tier::Low) else {
+        return;
+    };
+    let eye = DVec3::new(8., 4.5, -7.);
+    r.follow(eye);
+    let mut herd = Herd::default();
+    let mut full_herd = Herd::default();
+    let mut frame = mw_scene::voxel::creature::herd::CreatureFrame::default();
+    let mut full_frame = mw_scene::voxel::creature::herd::CreatureFrame::default();
+    let path = std::env::temp_dir().join(format!("mw-herd-lod-{}.png", std::process::id()));
+    let view = |step: u32| Frame {
+        eye,
+        forward: Vec3::new(0., -0.2, 1.).normalize(),
+        up: Vec3::Y,
+        seconds: 1. + step as f32 * 0.02,
+        landscape: &[],
+        structures: &[],
+        revision: 1,
+        moving: &[],
+        fov: 65.,
+        far: 0.,
+    };
+    let shape_counts = |h: &Herd, runs: &[mw_scene::voxel::creature::herd::CreatureRun]| {
+        runs.iter().fold((0usize, 0usize), |(v, i), run| {
+            let s = &h.shapes()[run.shape as usize];
+            (v + s.mesh.vertices.len(), i + s.mesh.indices.len())
+        })
+    };
+    let mut rev_near = 0;
+    for (step, (shift, z_move, peek)) in [
+        (0.0_f64, 20.0_f64, None),
+        (60.0, 56.0, None),
+        (60.0, 20.0, None),
+        (60.0, 56.0, Some(Peek::Motion)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut draws = crowd(0, step as u32);
+        for d in &mut draws {
+            d.actor.pos[2] += shift;
+        }
+        draws[0].actor.pos[2] = z_move;
+        let (v, device) = r.voxels().expect("区块");
+        let mirror = v.mirror_reach(eye.to_array());
+        let revision = step as u64 + 1;
+        let rest = herd.pose(&draws, mirror, &[eye.to_array()], revision, &mut frame);
+        assert!(rest.is_empty());
+        if step == 0 {
+            assert!(frame.runs.iter().all(|run| !herd.is_simple(run.shape)));
+            rev_near = herd.revision();
+            full_herd.pose(&draws, None, &[], 1, &mut full_frame);
+        } else if step == 1 {
+            assert!(
+                herd.revision() > rev_near,
+                "首次出现远距生物应懒加载简化造型"
+            );
+            assert!(frame.runs.iter().all(|run| herd.is_simple(run.shape)));
+            let (sv, si) = shape_counts(&herd, &frame.runs);
+            let (fv, fi) = shape_counts(&full_herd, &full_frame.runs);
+            assert!(
+                sv * 2 < fv && si * 2 < fi,
+                "LOD ({sv},{si}) vs full ({fv},{fi})"
+            );
+        } else if step == 2 {
+            let has_full = frame.runs.iter().any(|run| !herd.is_simple(run.shape));
+            let has_simple = frame.runs.iter().any(|run| herd.is_simple(run.shape));
+            assert!(has_full && has_simple, "近处与远处造型应共存");
+        } else {
+            assert!(frame.runs.iter().all(|run| herd.is_simple(run.shape)));
+        }
+        v.set_creatures(device, &herd, &frame);
+        r.set_peek(peek);
+        let ctx = egui::Context::default();
+        let output = ctx.run_ui(Default::default(), |_| {});
+        r.draw(&view(step as u32), &ctx, output, Some(&path))
+            .expect("LOD 绘制");
+        assert!(path.exists());
+    }
+    let _ = std::fs::remove_file(&path);
 }

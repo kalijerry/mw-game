@@ -170,6 +170,11 @@ impl Motions {
         self.dying.prune_finished(now)
     }
 
+    /// 当前是否有受击红闪条目。
+    pub(crate) fn has_hurt(&self) -> bool {
+        !self.hurt.is_empty()
+    }
+
     /// 读取生物 `id` 在 `now` 时刻的受击变红强度；死亡前 0.4 s 保持满强度。
     pub(crate) fn hurt_at(&self, id: u64, now: Instant) -> f32 {
         let hit = self.hurt.get(&id).map_or(0.0, |h| {
