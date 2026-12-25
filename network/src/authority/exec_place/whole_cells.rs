@@ -53,6 +53,46 @@ pub(in crate::authority) fn parts(
     cells.iter().map(part).collect()
 }
 
+/// 读取 `pos` 当前在地形快照里的方块编号；区块未载入时返回 `None`。
+pub(in crate::authority) fn block_at(
+    st: &AuthorityState,
+    pos: [Coord; 3],
+) -> Option<mw_world::BlockId> {
+    let (_, terrain) = st.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID)?;
+    let at = BlockPos::new(pos[0], pos[1], pos[2]);
+    terrain
+        .chunks
+        .get(&at.chunk())
+        .map(|chunk| chunk.get(at.local()))
+}
+
+/// 把主格 `pos` 换成 `new_block` 时，旧整机仍对得上的占位格坐标。
+pub(in crate::authority) fn clears(
+    st: &AuthorityState,
+    pos: [Coord; 3],
+    new_block: &str,
+) -> Vec<[Coord; 3]> {
+    let Some(old_id) = block_at(st, pos) else {
+        return Vec::new();
+    };
+    if st.block_table.id(new_block) == Some(old_id) {
+        return Vec::new();
+    }
+    let Some(Body::Home(cells)) = st.block_table.body(old_id) else {
+        return Vec::new();
+    };
+    let home = BlockPos::new(pos[0], pos[1], pos[2]);
+    cells
+        .iter()
+        .filter_map(|cell| {
+            let at = home.offset(cell.at);
+            let coords = [at.x, at.y, at.z];
+            let now = block_at(st, coords)?;
+            (st.block_table.body(now) == Some(Body::Fill(cell.link))).then_some(coords)
+        })
+        .collect()
+}
+
 /// 这一格所在的区块。
 pub(in crate::authority) fn chunk_of(at: [Coord; 3]) -> mw_world::ChunkPos {
     let [x, y, z] = at.map(|v| v.div_euclid(coord(mw_world::CHUNK_SIZE)));
