@@ -68,6 +68,7 @@ CRATES = {
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
     "mw-magic": ("crates/mw-magic", {"mw-power"}),
+    "mw-mainline": ("crates/mw-mainline", {"mw-coord", "serde", "serde_json"}),
     "mw-map": ("crates/mw-map", {"mw-coord"}),
     "mw-map-world": ("crates/mw-map-world", {"mw-coord", "mw-map", "mw-world"}),
     "mw-maptile": ("crates/mw-maptile", {"mw-coord", "mw-map"}),
