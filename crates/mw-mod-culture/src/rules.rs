@@ -6,6 +6,19 @@ use mw_culture::{Ctx, JobKind, LabRules, Order, VatRules};
 use mw_genome::{Climate, GeneBank, MutationTable, Schema, SiteView, Template};
 use mw_husbandry::{bee_genome_from_hex as genome, bee_mutations, bee_schema};
 use std::sync::OnceLock;
+/// 培养站点注册的全部方块标识。
+pub(super) const CULTURE_BLOCKS: [&str; 9] = [
+    "base:ferment_vat",
+    "base:culture_vat_t3",
+    "base:sampler_t2",
+    "base:gene_bank_t2",
+    "base:injector_t2",
+    "base:mutagen_chamber_t4",
+    "base:acclimator_t3",
+    "base:incubator_t2",
+    "base:growth_vat_t5",
+];
+
 pub(super) struct Rules {
     pub vat: VatRules,
     pub lab: LabRules,

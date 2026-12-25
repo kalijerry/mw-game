@@ -16,6 +16,7 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod agri_rules;
 mod command;
 mod coords;
 mod device_kind;
@@ -31,6 +32,32 @@ mod persist;
 mod seedbank;
 mod site;
 mod system;
+mod victory;
+
+pub use agri_rules::{
+    atlas_cell, boil_glue, braid_rope, churn, cross_checks_between, distinct_dishes, fertilize,
+    fertilizer_from_fluid, find_ore_species, food_tooltip, greenhouse_array_spec, hunger_status,
+    icebox_use, is_moist, later_seed_bag, later_seed_bag_from_item, later_seed_sources,
+    maturity_ms, meal_class, merge_slot_plants, module_max_shift, nutrient_effects, nutrient_panel,
+    ore_comb_cycle, ore_crop_def, ore_substrate_matches, plant_later_bag, port_allows, probe_bands,
+    protein_for_biomass, recipe_view, scanner_reads, seed_crop, shell_tier, slot_count,
+    stage_water_micro, strain_output, swine_cull, tender_covers_pos, tender_energy_milli,
+    transplant_wild, variety_effects, variety_tier, water_in_range_pos, wild_def, AtlasCell,
+    Effects, Filter, Flow, FoodTooltip, GreenhouseArraySpec, HungerStatus, LaterSeedBag, MealClass,
+    OreSpecies, PanelRow, PlantError, PortKind, RecipeAtlas, RecipeRow, SeedSource, SortKey,
+    StickKind, TreeSlot, TreeSlotKind, TreeYield, Tried, WildKind, WildSeedBag, BASE_POWER_W,
+    BERRY_PER_PICK, BERRY_REGEN_MS, CROSS_CHECK_MS, DEFERRED_DESIGN_ITEMS, FIBER_CROP_WINDOW,
+    FIBER_PER_CUT, FIBER_PER_ROPE, FIBER_REGEN_MS, FINES_CAP_ITEMS, LATER_SEED_KEYS, MAX_PLANTS,
+    MIN_MATURE_NEIGHBORS, NUTRIENT_CAP, NUTRIENT_MIN, ORE_COMB_RATE_MILLI, ORE_SPECIES,
+    PROTEIN_BIOMASS_PCT, QUARTER_FERTILIZER_NUTRIENT, RAIN_WET_PERCENT, RESIN_PER_GLUE,
+    SHIFT_POWER_W, SLOT_POWER_W, SWINE_CULL, T3_SLOTS, T4_SLOTS, TENDER_POWER_PER_S, TENDER_RADIUS,
+    TREE_SLOT_PLANTS, VARIETY_WINDOW, WATER_HEIGHT, WATER_MICRO_PER_PLANT, WATER_RADIUS,
+};
+pub use victory::{
+    evaluate_agri_victory, AgriVictoryInput, AgriVictoryReport, AgriVictorySettled,
+    AgriVictoryState, FarmMilestone, AGRI_MILESTONE_COUNT, HYBRID_TRAIT_SUM_MIN, MIN_FEAST_DISHES,
+    MIN_FUNCTIONAL_BEES, MIN_GH_STABLE_SLOTS,
+};
 
 pub use devices::{
     FarmDevice, FarmDeviceSnapshot, FarmDeviceView, FarmDevicesModule, DEVICE_BLOCKS,
@@ -83,6 +110,7 @@ impl FarmModule {
             outputs: BTreeMap::new(),
             seeds: BTreeMap::new(),
             gh_modules: GhModules::default(),
+            victory: AgriVictoryState::default(),
             now: 0,
         }
     }

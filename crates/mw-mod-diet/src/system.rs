@@ -3,7 +3,7 @@
 use crate::{codec, commands, DIET_ID};
 use mw_diet::{combine, DietRules, Intensity, Kitchen};
 use mw_runtime::{Context, Stage, System, Wake};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) use crate::model::Member;
 pub use crate::model::{DietSnapshot, DishCooked, MealEaten, PlayerDietView};
@@ -18,6 +18,8 @@ pub struct DietSystem {
     pub(crate) kitchen: Kitchen,
     pub(crate) total_meals_eaten: u64,
     pub(crate) total_cooked: u64,
+    pub(crate) cooked_dishes: BTreeSet<String>,
+    pub(crate) eaten_counts: BTreeMap<String, u32>,
     pub(crate) dirty: bool,
     pub(crate) queued_meals: Vec<MealEaten>,
     pub(crate) queued_cooked: Vec<DishCooked>,
@@ -43,6 +45,8 @@ impl DietSystem {
             kitchen: Kitchen::default(),
             total_meals_eaten: 0,
             total_cooked: 0,
+            cooked_dishes: BTreeSet::new(),
+            eaten_counts: BTreeMap::new(),
             dirty: false,
             queued_meals: Vec::new(),
             queued_cooked: Vec::new(),
@@ -151,6 +155,10 @@ impl System for DietSystem {
             kitchen_cabinets: self.kitchen.cabinets.len(),
             total_meals_eaten: self.total_meals_eaten,
             total_cooked: self.total_cooked,
+            recipe_book: crate::RecipeBookProgress::from_records(
+                self.cooked_dishes.clone(),
+                self.eaten_counts.clone(),
+            ),
             players,
         }
     }

@@ -158,7 +158,7 @@ fn v1_slots_import_to_the_slot_plane_and_resave_as_v5() {
     let snap = old.snapshot();
     assert_eq!(snap.plots[&Pos::new(5, 0, 1)].nutrient, 77);
     assert_eq!(snap.sticks[&Pos::slot(3)], 30_000);
-    let again = old.restore(5, &old.save()).unwrap().snapshot();
+    let again = old.restore(old.version(), &old.save()).unwrap().snapshot();
     assert_eq!(again, snap);
 }
 

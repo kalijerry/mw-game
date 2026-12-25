@@ -140,7 +140,7 @@ impl GreenhouseStation {
     }
     fn plant(&mut self) -> Result<(), String> {
         let farm = &mut self.farm;
-        let slots = if farm.house.tier() == 4 { 32 } else { 8 };
+        let slots = mw_crops::bio_greenhouse_array::slot_count(farm.house.tier()).unwrap_or(8);
         let slot = (0..slots)
             .find(|i| !farm.slots.contains_key(i))
             .ok_or("没有空槽")?;
@@ -253,7 +253,10 @@ impl Site for GreenhouseStation {
     fn decode(bytes: &[u8]) -> Result<Self, String> {
         let mut d = Dec::new(bytes);
         let choice = d.u16()?;
-        let farm = fresh()?.restore(5, d.bytes()?)?;
+        let raw = d.bytes()?;
+        let farm = fresh()?
+            .restore(6, raw)
+            .or_else(|_| fresh()?.restore(5, raw))?;
         d.finish()?;
         if usize::from(choice) >= farm.crops.defs.len() {
             return Err("温室作物编号非法".into());

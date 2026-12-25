@@ -43,10 +43,11 @@ fn bare(key: &str) -> &str {
     key.strip_prefix("base:").unwrap_or(key)
 }
 
-/// 能装上灶台的炊具。
+/// 能装上灶台的炊具（含后期扩展的蒸笼与冰盒）。
 pub fn cookware() -> impl Iterator<Item = &'static str> {
     PROVIDES
         .iter()
+        .chain(crate::EXTRA_COOKWARE.iter())
         .map(|p| bare(p.0))
         .filter(|k| k.starts_with("cookware_"))
 }
@@ -91,6 +92,7 @@ impl KitchenView {
     fn can(&self, process: &str) -> bool {
         PROVIDES
             .iter()
+            .chain(crate::EXTRA_COOKWARE.iter())
             .any(|(id, ps)| self.cookware.contains(bare(id)) && ps.contains(&process))
     }
 

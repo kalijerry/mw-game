@@ -242,6 +242,8 @@ pub(crate) fn exec_cmd(
                 .ok_or("指定玩家未加入饮食系统")?;
             let eff = pd.diet.record(&dish_key, base_satiety, &cats);
             sys.total_meals_eaten += 1;
+            let count = sys.eaten_counts.entry(dish_key.clone()).or_insert(0);
+            *count = count.saturating_add(1);
             sys.dirty = true;
             sys.queued_meals.push(MealEaten {
                 player,

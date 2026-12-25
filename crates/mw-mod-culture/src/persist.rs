@@ -1,7 +1,9 @@
 //! 以规则库的 v1 编码保存已付款的批次和实验。读取同一记录的剩余时间来预约精确唤醒。
-use super::{Inventory, Rules, Station};
-use mw_culture::{Lab, Vat};
+use super::{query, CultureMilestones, Inventory, Rules, Station};
+use mw_culture::{JobKind, Lab, Vat};
 use mw_genome::{read_genome, write_genome, Dec, Enc, Fallbacks, GeneBank, RewriteLog};
+
+const MILESTONE_TAG: u32 = 0x3130_4D43; // "CM01"
 impl Station {
     pub fn save(&self) -> Vec<u8> {
         let mut e = Enc::new();
@@ -23,6 +25,11 @@ impl Station {
         e.u8(u8::from(self.pending_female)).u32(self.pick);
         self.vat.encode(&mut e);
         self.lab.encode(&mut e);
+        if !self.milestones.is_empty() || self.last_job != JobKind::Sample {
+            e.u32(MILESTONE_TAG)
+                .u8(self.milestones.to_bits())
+                .u8(query::job_kind_to_u8(self.last_job));
+        }
         e.finish()
     }
     pub fn load(bytes: &[u8]) -> Result<Self, String> {
@@ -66,6 +73,17 @@ impl Station {
         let pick = d.u32()?;
         let vat = Vat::decode(&mut d)?;
         let lab = Lab::decode(&mut d)?;
+        let (milestones, last_job) = if d.is_empty() {
+            (CultureMilestones::default(), JobKind::Sample)
+        } else {
+            if d.u32()? != MILESTONE_TAG {
+                return Err("培养里程碑标记非法".into());
+            }
+            (
+                CultureMilestones::from_bits(d.u8()?)?,
+                query::job_kind_from_u8(d.u8()?)?,
+            )
+        };
         d.finish()?;
         let mut s = Self {
             r,
@@ -82,6 +100,8 @@ impl Station {
             serial,
             vat_stall: None,
             lab_stall: None,
+            last_job,
+            milestones,
         };
         s.settle();
         if s.save() != bytes {

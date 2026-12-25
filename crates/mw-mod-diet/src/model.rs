@@ -69,6 +69,8 @@ pub struct DietSnapshot {
     pub total_meals_eaten: u64,
     /// 累计烹调次数。
     pub total_cooked: u64,
+    /// 菜谱收集与进食进度统计。
+    pub recipe_book: crate::RecipeBookProgress,
     /// 全部玩家饮食视图，按玩家编号升序。
     pub players: Vec<PlayerDietView>,
 }
@@ -87,6 +89,7 @@ impl Default for DietSnapshot {
             kitchen_cabinets: 0,
             total_meals_eaten: 0,
             total_cooked: 0,
+            recipe_book: crate::RecipeBookProgress::default(),
             players: Vec::new(),
         }
     }
