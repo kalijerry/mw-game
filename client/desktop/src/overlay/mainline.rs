@@ -70,7 +70,8 @@ impl Overlay {
         );
     }
 
-    /// 打开致谢页（供通关后手动重看致谢）。
+    /// 打开致谢页（供测试直接验证致谢语义树与交互）。
+    #[cfg(test)]
     pub fn open_mainline_credits(&mut self, size: (f32, f32)) {
         self.mainline_victory.borrow_mut().open_credits(size);
     }

@@ -118,7 +118,7 @@ fn victory_modal_opens_credits_returns_and_persists_continue() {
         reopened.victory_shown,
         "reopened save must remember victory"
     );
-    assert_eq!(reopened.focus(false).owned_by("victory"), false);
+    assert!(!reopened.focus(false).owned_by("victory"));
     let _ = Layer::Hud;
 }
 
