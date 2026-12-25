@@ -3,7 +3,9 @@
 use super::*;
 use crate::pack::ActorTypeReg;
 use crate::packs::combat_data::{actor_regs, COMBAT_PACK_ID};
-use crate::packs::combat_look::{elite_target, look_lines};
+use crate::packs::combat_look::{
+    elite_target, look_lines, shield_status, trial_hud, victory_summary,
+};
 use mw_items::{Catalog, DataError, ItemRegistry};
 use mw_world::World;
 
@@ -43,5 +45,17 @@ impl GameplayPack for CombatPack {
 
     fn combat_elite_target(&self, id: u64, k: &str) -> Option<crate::combat_hud::EliteTargetView> {
         elite_target(self.host.as_ref(), id, k)
+    }
+
+    fn combat_shield_status(&self, player: u64, now_ms: u64) -> Option<(u32, u32, bool, bool)> {
+        shield_status(self.host.as_ref(), player, now_ms)
+    }
+
+    fn combat_trial_hud(&self, now_ms: u64) -> Option<crate::combat_hud::TrialHudPhase> {
+        trial_hud(self.host.as_ref(), now_ms)
+    }
+
+    fn combat_victory_summary(&self) -> Option<crate::combat_hud::CombatVictorySummary> {
+        victory_summary(self.host.as_ref())
     }
 }

@@ -78,6 +78,18 @@ pub trait GameplayPack: Send + 'static {
     ) -> Option<crate::combat_hud::EliteTargetView> {
         None
     }
+    /// 返回战斗玩法包中指定玩家的护盾状态 `(当前, 上限, 举盾中, 需松开)`。
+    fn combat_shield_status(&self, _player: u64, _now_ms: u64) -> Option<(u32, u32, bool, bool)> {
+        None
+    }
+    /// 返回当前活跃的防线试炼波次或首领阶段快照。
+    fn combat_trial_hud(&self, _now_ms: u64) -> Option<crate::combat_hud::TrialHudPhase> {
+        None
+    }
+    /// 返回已通关的战斗试炼结算摘要（供宿主按 `run_id` 幂等弹窗）。
+    fn combat_victory_summary(&self) -> Option<crate::combat_hud::CombatVictorySummary> {
+        None
+    }
 }
 
 /// 开局时要启用的内置玩法包开关与外部玩法包列表。

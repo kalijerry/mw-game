@@ -75,6 +75,7 @@ fn all_four_viewports_keep_stage_entries_in_bounds_and_disjoint() {
         hit_arc: Some((0.8, 0.7)),
         shield: Some((12, 20, true)),
         elite: Some(elite),
+        ..Default::default()
     };
     let vitals = mw_play::VitalsView {
         health: 16,

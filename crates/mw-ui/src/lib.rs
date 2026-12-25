@@ -8,6 +8,7 @@ pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
+pub mod combat_hud;
 pub(crate) mod console_frame;
 pub(crate) mod console_picker;
 pub mod creative_screen;
