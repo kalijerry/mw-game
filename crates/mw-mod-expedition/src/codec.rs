@@ -5,7 +5,7 @@
 //! - 新版存档完整保存贡献记名、配电优先级、滤材补货、返回报告与通关状态；
 //! - 非法尾部字节仍然报错拒绝。
 
-use mw_expedition::orders::OrderState;
+use mw_expedition::orders::{OrderState, MAX_CONTRIBUTORS, MAX_SEEN_REQUESTS};
 use mw_expedition::rules::{Ledger, Requirement};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -94,18 +94,31 @@ pub(crate) fn put_order_meta(out: &mut Vec<u8>, order: &OrderState) {
     }
 }
 
+pub(crate) fn bounded_len(
+    b: &mut &[u8],
+    max_items: usize,
+    item_bytes: usize,
+    err: &'static str,
+) -> Result<usize, String> {
+    let raw = number(b)? as usize;
+    if raw > max_items || raw > b.len() / item_bytes {
+        return Err(err.into());
+    }
+    Ok(raw)
+}
+
 pub(crate) fn order_meta(b: &mut &[u8], base: Ledger) -> Result<OrderState, String> {
     let revision = u64_le(b)?;
     let completed_once = flag(b)?;
     let completed_at_ms = opt_u64(b)?;
-    let c_len = number(b)? as usize;
+    let c_len = bounded_len(b, MAX_CONTRIBUTORS, 12, "贡献者记录数量超出上限")?;
     let mut contributions = BTreeMap::new();
     for _ in 0..c_len {
         let who = u64_le(b)?;
         let qty = number(b)?;
         contributions.insert(who, qty);
     }
-    let s_len = number(b)? as usize;
+    let s_len = bounded_len(b, MAX_SEEN_REQUESTS, 16, "已登记请求数量超出上限")?;
     let mut seen_requests = BTreeSet::new();
     for _ in 0..s_len {
         seen_requests.insert((u64_le(b)?, u64_le(b)?));
@@ -143,8 +156,8 @@ pub(crate) fn put_u64_set(out: &mut Vec<u8>, set: &BTreeSet<u64>) {
     }
 }
 
-pub(crate) fn u64_set(b: &mut &[u8]) -> Result<BTreeSet<u64>, String> {
-    let len = number(b)? as usize;
+pub(crate) fn u64_set(b: &mut &[u8], max_items: usize) -> Result<BTreeSet<u64>, String> {
+    let len = bounded_len(b, max_items, 8, "集合数量超出上限")?;
     let mut set = BTreeSet::new();
     for _ in 0..len {
         set.insert(u64_le(b)?);

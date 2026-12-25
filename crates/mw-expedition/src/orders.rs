@@ -12,6 +12,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// 单个订单最多保留的已处理请求号数量（防止无限增长）。
 pub const MAX_SEEN_REQUESTS: usize = 256;
+/// 单个订单最多保留的贡献者记录数量（用于存档解码有界校验）。
+pub const MAX_CONTRIBUTORS: usize = 1024;
 
 /// 一笔交付的结果回执。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -236,7 +238,7 @@ impl OrderState {
             ledger,
             revision: 0,
             completed_once,
-            completed_at_ms: None,
+            completed_at_ms: completed_once.then_some(0),
             contributions: BTreeMap::new(),
             seen_requests: BTreeSet::new(),
         }
@@ -259,6 +261,9 @@ impl OrderState {
         }
         if seen_requests.len() > MAX_SEEN_REQUESTS {
             return Err("已登记请求数量超出上限");
+        }
+        if contributions.len() > MAX_CONTRIBUTORS {
+            return Err("贡献者记录数量超出上限");
         }
         Ok(Self {
             ledger,

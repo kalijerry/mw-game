@@ -1,11 +1,13 @@
 //! 滤材补货服务、返回报告、配电优先级与通关状态的二进制编解码。
 
 use crate::codec::{
-    byte, flag, number, opt_u64, put_opt_u64, put_u64, put_u64_set, u64_le, u64_set,
+    bounded_len, byte, flag, number, opt_u64, put_opt_u64, put_u64, put_u64_set, u64_le, u64_set,
 };
 use mw_expedition::power::PowerPriority;
-use mw_expedition::report::{BatchEvent, BatchEventKind, ReportLog, StopReason};
-use mw_expedition::service::{FilterService, OrderStatus, ReplenishOrder};
+use mw_expedition::report::{BatchEvent, BatchEventKind, ReportLog, StopReason, MAX_REPORT_EVENTS};
+use mw_expedition::service::{
+    FilterService, OrderStatus, ReplenishOrder, MAX_ACTIVE_ORDERS, MAX_SETTLED_ORDERS,
+};
 use mw_expedition::victory::VictoryState;
 
 pub(crate) fn put_priority(out: &mut Vec<u8>, p: PowerPriority) {
@@ -94,7 +96,7 @@ pub(crate) fn put_report(out: &mut Vec<u8>, log: &ReportLog) {
 pub(crate) fn report(b: &mut &[u8]) -> Result<ReportLog, String> {
     let current_stop = stop(b)?;
     let since = opt_u64(b)?;
-    let len = number(b)? as usize;
+    let len = bounded_len(b, MAX_REPORT_EVENTS, 22, "报告事件数量超出上限")?;
     let mut events = Vec::with_capacity(len);
     for _ in 0..len {
         events.push(BatchEvent {
@@ -163,7 +165,7 @@ pub(crate) fn service(b: &mut &[u8]) -> Result<FilterService, String> {
     let rem = u64_le(b)?;
     let total = u64_le(b)?;
     let next_id = u64_le(b)?;
-    let len = number(b)? as usize;
+    let len = bounded_len(b, MAX_ACTIVE_ORDERS, 29, "活跃补货单数量超出上限")?;
     let mut active = Vec::with_capacity(len);
     for _ in 0..len {
         active.push(ReplenishOrder {
@@ -174,8 +176,8 @@ pub(crate) fn service(b: &mut &[u8]) -> Result<FilterService, String> {
             state: order_status(b)?,
         });
     }
-    let settled = u64_set(b)?;
-    let receipts = u64_set(b)?;
+    let settled = u64_set(b, MAX_SETTLED_ORDERS)?;
+    let receipts = u64_set(b, MAX_SETTLED_ORDERS)?;
     let out_of_filter = flag(b)?;
     let stable_cycles = number(b)?;
     let window_start = opt_u64(b)?;

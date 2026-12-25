@@ -22,6 +22,8 @@ pub const SERVICE_WINDOW_MS: u64 = 60_000;
 pub const STABLE_SERVICE_CYCLES: u32 = 3;
 /// 最多记录的已结算订单号数量。
 pub const MAX_SETTLED_ORDERS: usize = 256;
+/// 最多同时保留的活跃补货订单数量。
+pub const MAX_ACTIVE_ORDERS: usize = 64;
 
 /// 补货订单生命周期状态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

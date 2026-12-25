@@ -19,6 +19,8 @@ mod pump_ops;
 mod pump_view;
 
 #[cfg(test)]
+mod codec_tests;
+#[cfg(test)]
 mod site_tests;
 
 pub use depot::{Depot, DepotView, DEPOT_ID};

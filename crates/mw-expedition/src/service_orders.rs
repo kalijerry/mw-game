@@ -1,8 +1,8 @@
 //! 持续服务补货订单流转、去重、窗口统计与读档还原。
 
 use crate::service::{
-    FilterService, OrderStatus, ReplenishOrder, MAX_SETTLED_ORDERS, SERVICE_REORDER_BELOW,
-    SERVICE_WINDOW_MS, WATER_PER_FILTER_ML,
+    FilterService, OrderStatus, ReplenishOrder, MAX_ACTIVE_ORDERS, MAX_SETTLED_ORDERS,
+    SERVICE_REORDER_BELOW, SERVICE_WINDOW_MS, WATER_PER_FILTER_ML,
 };
 use std::collections::BTreeSet;
 
@@ -147,6 +147,13 @@ impl FilterService {
         }
         if next_order_id == 0 {
             return Err("补货单起始编号无效");
+        }
+        if active_orders.len() > MAX_ACTIVE_ORDERS {
+            return Err("活跃补货单数量超出上限");
+        }
+        if settled_orders.len() > MAX_SETTLED_ORDERS || handled_receipts.len() > MAX_SETTLED_ORDERS
+        {
+            return Err("已结算订单或回执数量超出上限");
         }
         Ok(Self {
             on_hand,
