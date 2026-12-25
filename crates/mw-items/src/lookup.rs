@@ -27,23 +27,59 @@ pub fn availability(recipe: &Recipe, inv: &Inventory) -> Availability {
     }
 }
 
-/// 按名称或标识搜索，忽略大小写。结果按类别、标识排序。空查询返回全部。
+/// 按名称（含拼音全拼与首字母）或标识搜索，忽略大小写。
+/// 排序优先顺序：完全匹配 > 字面子串 > 拼音全拼 > 拼音首字母，再按类别、标识排序。空查询返回全部。
 pub fn search(reg: &ItemRegistry, query: &str) -> Vec<ItemId> {
-    let q = query.trim().to_lowercase();
-    let mut found: Vec<ItemId> = reg
+    let q = query.trim();
+    let mut found: Vec<(crate::pinyin::NameMatch, ItemId)> = reg
         .ids()
-        .filter(|&id| {
+        .filter_map(|id| {
             let d = reg.get(id);
-            q.is_empty() || d.name.to_lowercase().contains(&q) || d.key.to_lowercase().contains(&q)
+            let rank = if q.is_empty() {
+                Some(crate::pinyin::NameMatch::Exact)
+            } else {
+                crate::pinyin::match_name_or_key(&d.name, &d.key, q)
+            };
+            rank.map(|r| (r, id))
         })
         .collect();
-    // 名字或键与搜索词完全一致的排最前，免得“工作台”被各种带这三个字的设备挤到后面。
-    let loose = |d: &crate::ItemDef| q.is_empty() || (d.name.to_lowercase() != q && d.key != q);
-    found.sort_by(|&a, &b| {
+    found.sort_by(|&(ra, a), &(rb, b)| {
         let (da, db) = (reg.get(a), reg.get(b));
-        (loose(da), da.category, &da.key).cmp(&(loose(db), db.category, &db.key))
+        (ra, da.category, &da.key).cmp(&(rb, db.category, &db.key))
     });
-    found
+    found.into_iter().map(|(_, id)| id).collect()
+}
+
+/// 按外部本地化显示名与定义名/标识共同搜索（均支持拼音全拼与首字母），取最高优先级排序。
+pub fn search_with_names(
+    reg: &ItemRegistry,
+    query: &str,
+    mut display_of: impl FnMut(ItemId) -> String,
+) -> Vec<ItemId> {
+    let q = query.trim();
+    let mut found: Vec<(crate::pinyin::NameMatch, ItemId)> = reg
+        .ids()
+        .filter_map(|id| {
+            let d = reg.get(id);
+            let rank = if q.is_empty() {
+                Some(crate::pinyin::NameMatch::Exact)
+            } else {
+                let disp = display_of(id);
+                let a = crate::pinyin::match_name_or_key(&disp, &d.key, q);
+                let b = crate::pinyin::match_name(&d.name, q);
+                match (a, b) {
+                    (Some(x), Some(y)) => Some(x.min(y)),
+                    (x, y) => x.or(y),
+                }
+            };
+            rank.map(|r| (r, id))
+        })
+        .collect();
+    found.sort_by(|&(ra, a), &(rb, b)| {
+        let (da, db) = (reg.get(a), reg.get(b));
+        (ra, da.category, &da.key).cmp(&(rb, db.category, &db.key))
+    });
+    found.into_iter().map(|(_, id)| id).collect()
 }
 
 /// “怎么做”：当前就能做的排前面，其次是缺料种类少的。

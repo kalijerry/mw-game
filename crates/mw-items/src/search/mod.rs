@@ -118,14 +118,23 @@ fn sort_items(
     match sort {
         CatalogSort::Registry => {
             let exact = query.plain_exact();
+            let rank = |id: ItemId, d: &crate::ItemDef| {
+                let Some(q) = exact else {
+                    return crate::pinyin::NameMatch::Exact;
+                };
+                let disp = meta
+                    .get(id.0 as usize)
+                    .map_or(d.name.as_str(), |m| m.display_name.as_str());
+                let a = crate::pinyin::match_name_or_key(disp, &d.key, q);
+                let b = crate::pinyin::match_name(&d.name, q);
+                match (a, b) {
+                    (Some(x), Some(y)) => x.min(y),
+                    (x, y) => x.or(y).unwrap_or(crate::pinyin::NameMatch::PinyinInitials),
+                }
+            };
             found.sort_by(|&a, &b| {
                 let (da, db) = (reg.get(a), reg.get(b));
-                let loose = |id: ItemId, d: &crate::ItemDef| {
-                    exact.is_none_or(|q| {
-                        display(id) != q && d.name.to_lowercase() != q && d.key.to_lowercase() != q
-                    })
-                };
-                (loose(a, da), da.category, &da.key).cmp(&(loose(b, db), db.category, &db.key))
+                (rank(a, da), da.category, &da.key).cmp(&(rank(b, db), db.category, &db.key))
             });
             if query.is_empty() && !marks.is_empty() {
                 let front: Vec<ItemId> = marks

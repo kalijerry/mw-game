@@ -159,3 +159,39 @@ fn typing_and_backspace_require_search_focus() {
     s.event_with_items(&UiEvent::Key(Key::Backspace), &items);
     assert_eq!(s.search(), "x");
 }
+
+#[test]
+fn filter_matches_pinyin_full_and_initials() {
+    let items = ItemRegistry::from_json(
+        r#"{"items":[
+            {"key":"iron_plate","name":"铁板","category":"material"},
+            {"key":"copper_wire","name":"铜线","category":"material"}
+        ]}"#,
+    )
+    .unwrap();
+    let mut s = ProviderScreen::new(
+        (800.0, 600.0),
+        vec![
+            CardGroup {
+                name: "装配机".into(),
+                slots: vec![Some(CardRow {
+                    inputs: vec![],
+                    outputs: vec![(0, 1)],
+                })],
+            },
+            CardGroup {
+                name: "压机".into(),
+                slots: vec![Some(CardRow {
+                    inputs: vec![],
+                    outputs: vec![(1, 2)],
+                })],
+            },
+        ],
+    );
+    s.set_filter("zhuangpei", &items);
+    assert_eq!(s.visible_group_indices(), &[0]);
+    s.set_filter("tx", &items);
+    assert_eq!(s.visible_group_indices(), &[1]);
+    s.set_filter("tongxian", &items);
+    assert_eq!(s.visible_group_indices(), &[1]);
+}
