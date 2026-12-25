@@ -115,6 +115,7 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
 
 mod bench;
 mod magic;
+mod magic_parity;
 mod parity;
 /// 集雨桶：宿主报下雨后进水（30 秒 1 个 1/4 份），不下雨不进。
 #[test]

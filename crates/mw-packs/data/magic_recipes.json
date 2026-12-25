@@ -86,5 +86,9 @@
 {"id": "magic_lattice_cell", "station": "workbench", "shapeless": ["glass", "bone_meal"], "output": {"item": "lattice_cell", "count": 8}},
 {"id": "magic_area_planter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plank", "plank", "quartz", "glass"], "output": {"item": "area_planter", "count": 1}},
 {"id": "magic_beam_detector", "station": "workbench", "shapeless": ["beam_relay", "quartz", "quartz", "plate_bronze"], "output": {"item": "beam_detector", "count": 1}},
-{"id": "magic_beam_turntable", "station": "workbench", "shapeless": ["beam_relay", "plank", "plank", "plate_bronze"], "output": {"item": "beam_turntable", "count": 1}}
+{"id": "magic_beam_turntable", "station": "workbench", "shapeless": ["beam_relay", "plank", "plank", "plate_bronze"], "output": {"item": "beam_turntable", "count": 1}},
+{"id": "magic_essence_field_meter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "glass", "quartz", "quartz"], "output": {"item": "essence_field_meter", "count": 1}},
+{"id": "magic_stabilizer_brick", "station": "workbench", "shapeless": ["plate_brass", "plate_brass", "stone", "stone", "quartz", "quartz"], "output": {"item": "stabilizer_brick", "count": 2}},
+{"id": "magic_stasis_crate", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "plank", "plank", "glass", "glass", "quartz"], "output": {"item": "stasis_crate", "count": 1}},
+{"id": "magic_slow_transmuter", "station": "workbench", "shapeless": ["plate_bronze", "plate_bronze", "stone", "stone", "glass", "quartz"], "output": {"item": "slow_transmuter", "count": 1}}
 ]}
