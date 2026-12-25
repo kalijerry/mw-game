@@ -102,6 +102,15 @@ pub(super) enum SimRequest {
     VehicleQuery(super::vehicle_query::Query),
     Steer(super::vehicle_query::helm::Steer),
     MotionQuery(super::motion_query::Query),
+    MainlineQuery {
+        ticket: [u8; 32],
+        reply: oneshot::Sender<
+            Result<(
+                mw_mainline::MainlineHudSnapshot,
+                Option<mw_mainline::MainlineVictorySummary>,
+            )>,
+        >,
+    },
     Watch(super::news::Watch),
 }
 

@@ -42,6 +42,26 @@ fn legacy_registry() -> Registry {
         mw_crew::DRONE_KIND,
         mw_crew::TRUCK_KIND,
         mw_transport::MOUNT_KIND,
+        mw_mainline::ENTITY_RIFT_SENTINEL,
+        mw_mainline::ENTITY_SANCTUM_WARDEN,
+        mw_village::VILLAGER_KIND,
+    ]
+    .map(Into::into);
+    builder.ids(ACTOR_KIND, kinds).unwrap();
+    builder.freeze().unwrap()
+}
+
+/// 仅含旧 7 种基础生物的注册表，用于验证新增主线双实体后旧存档仍按 `actor_names` 重映射读回。
+fn old_seven_registry() -> Registry {
+    let mut builder = mw_runtime::RegistryBuilder::default();
+    builder.kind(ACTOR_KIND);
+    let kinds = [
+        WANDERER,
+        mw_transport::BOAT_KIND,
+        mw_transport::CART_KIND,
+        mw_crew::DRONE_KIND,
+        mw_crew::TRUCK_KIND,
+        mw_transport::MOUNT_KIND,
         mw_village::VILLAGER_KIND,
     ]
     .map(Into::into);
@@ -101,6 +121,24 @@ fn saved_bytes_equal_the_legacy_writers() {
     assert_eq!(book.active().count(), 3);
     let reopened = open(&mut store);
     assert_eq!(actor_bytes(&reopened), actor_bytes(&host));
+
+    // 旧 7 实体名表写入的存档仍可经 `NameRemap` 无损读回为新 9 实体宿主。
+    let old_reg = old_seven_registry();
+    let old_kind = old_reg.handle(ACTOR_KIND, WANDERER).unwrap();
+    let mut old_book = mw_runtime::ActorBook::new();
+    for i in 0..3 {
+        let pose = mw_runtime::ActorPose {
+            pos_mm: [8000 + i * 300, 8000, 8000],
+            vel_mm_s: [0; 3],
+            yaw_mdeg: 0,
+        };
+        old_book.spawn(old_kind, WANDERER_SPEC, pose, 0);
+    }
+    let mut old_store = MemoryStore::default();
+    mw_runtime::actors_save::save_to_store(&mut old_store, &old_reg, &old_book, 500).unwrap();
+    let migrated = open(&mut old_store);
+    assert_eq!(migrated.actors.clock_ms(), 500);
+    assert_eq!(migrated.active_of(WANDERER).len(), 3);
 }
 
 #[test]
@@ -120,8 +158,8 @@ fn ticks_match_the_raw_engines_for_any_step_size() {
     assert_eq!(fine.env.env().to_bytes(), legacy_env(&[1000], false));
     assert_eq!(fine.actors.clock_ms(), 1000);
     // 旧实现：直接在台账上整数推进。
-    // 种类号按名称次序：载具、工程单位、坐骑和村民都在游走者之前。
-    let kind = mw_runtime::Handle(6);
+    // 种类号按名称次序：载具、工程单位、坐骑、底座主线双实体和村民都在游走者之前。
+    let kind = mw_runtime::Handle(8);
     let specs = std::collections::BTreeMap::from([(kind, WANDERER_SPEC)]);
     let mut book = mw_runtime::ActorBook::new();
     for i in 0..3 {

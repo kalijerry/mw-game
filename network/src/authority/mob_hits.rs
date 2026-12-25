@@ -22,6 +22,7 @@ impl AuthorityState {
         online: &BTreeSet<u64>,
     ) -> BTreeMap<u64, VecDeque<MobHit>> {
         let mut hits = self.take_mob_hits();
+        hits.extend(super::mainline::take_hits(self));
         hits.sort_by_key(|h| h.at_ms);
         let mut by_player: BTreeMap<u64, VecDeque<MobHit>> = BTreeMap::new();
         for hit in hits.into_iter().filter(|h| online.contains(&h.player.0)) {

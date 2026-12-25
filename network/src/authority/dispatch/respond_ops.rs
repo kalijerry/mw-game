@@ -148,6 +148,9 @@ pub(super) fn respond(st: &mut AuthorityState, req: SimRequest) {
         SimRequest::VehicleQuery(q) => q.respond(st),
         SimRequest::Steer(q) => q.respond(st),
         SimRequest::MotionQuery(q) => q.respond(st),
+        SimRequest::MainlineQuery { ticket, reply } => {
+            let _ = reply.send(super::super::mainline::sync::answer(st, &ticket));
+        }
         SimRequest::DeathQuery {
             ticket,
             after,

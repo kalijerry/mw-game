@@ -41,6 +41,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.wildlife.village.rev)
     } else if name == super::voyage_ledger::DOMAIN {
         Ok(st.voyage.rev)
+    } else if name == super::mainline::ledger::DOMAIN {
+        Ok(super::mainline::ledger::current_rev(st))
     } else if name == super::hand_use::casting::DOMAIN {
         Ok(st.casting.rev)
     } else if name == ENV_JOURNAL_DOMAIN {

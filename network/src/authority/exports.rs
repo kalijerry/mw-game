@@ -2,11 +2,15 @@
 
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
+pub(crate) use super::mainline::MAINLINE_REQUEST;
+pub use super::mainline::MAX_MAINLINE_BYTES;
 pub(crate) use super::service::inspect::INSPECT_REQUEST;
 pub use super::service::inspect::MAX_INSPECT_HISTORY;
 pub use super::service::optrace::MAX_OP_RECORDS;
 pub(crate) use super::service::optrace::OPTRACE_REQUEST;
+pub use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub use super::vault_query::VaultSnapshot;
 
+pub use mw_mainline::{MainlineHudSnapshot, MainlineVictorySummary};
 pub use mw_packs::server::{Handled, PackActor, PackWorld, ServerPack, ServerPacks};
 pub use mw_packs::ActorKind;

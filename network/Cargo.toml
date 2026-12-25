@@ -22,6 +22,7 @@ mw-behavior = { path = "../crates/mw-behavior" }
 mw-camera = { path = "../crates/mw-camera" }
 mw-coord = { path = "../crates/mw-coord" }
 mw-core = { path = "../crates/mw-core" }
+mw-mainline = { path = "../crates/mw-mainline" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-vault-host = { path = "../crates/mw-vault-host" }
 mw-rehearsal = { path = "../crates/mw-rehearsal" }

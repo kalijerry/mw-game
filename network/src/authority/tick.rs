@@ -30,6 +30,7 @@ pub(super) fn tick(st: &mut AuthorityState) -> Result<()> {
         .and_then(|_| st.step_farm())
         .and_then(|_| st.step_husbandry())
         .and_then(|_| st.step_combat())
+        .and_then(|_| super::mainline::step_mainline(st))
         .and_then(|_| st.step_packs())
         .and_then(|_| st.step_factory())
         .and_then(|_| st.step_hoppers())
