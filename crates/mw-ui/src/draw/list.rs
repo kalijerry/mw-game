@@ -2,6 +2,7 @@
 
 use mw_items::ItemId;
 
+use super::glass;
 use super::primitives::{Corners, FontStyle, GradientDir, IconKind, Shadow};
 use super::semantics::{semantics_enabled, UiNodeHint};
 use super::{Align, Color, DrawCmd, Rect, SkinSpan};
@@ -29,6 +30,14 @@ impl DrawList {
     /// 设置当前绘制列表生效的外观。
     pub fn set_look(&mut self, look: Look) {
         self.look = look;
+    }
+
+    /// 临时撤下外观换色并返回原外观，画完由调用方写回；「玻璃」的圆角换算仍要保留。
+    pub(crate) fn lift_look(&mut self) -> Look {
+        match self.look {
+            Look::Glass => Look::Glass,
+            _ => std::mem::take(&mut self.look),
+        }
     }
 
     /// 清空绘制命令、皮肤区间与已采集语义提示，保留容量复用。
@@ -89,17 +98,19 @@ impl DrawList {
     /// 填充直角矩形。
     pub fn fill(&mut self, rect: Rect, color: Color) {
         let color = self.look.fill(color);
-        self.cmds.push(DrawCmd::Fill { rect, color });
+        self.cmds.push(glass::fill_cmd(self.look, rect, color));
     }
 
     /// 绘制直角向内描边。
     pub fn frame(&mut self, rect: Rect, color: Color, width: f32) {
         let color = self.look.frame(color);
-        self.cmds.push(DrawCmd::Frame { rect, color, width });
+        self.cmds
+            .push(glass::frame_cmd(self.look, rect, color, width));
     }
 
     /// 填充圆角矩形（色值直接使用调用方传入的解析结果）。
     pub fn fill_rounded(&mut self, rect: Rect, radius: Corners, color: Color) {
+        let radius = glass::soften(self.look, radius);
         self.cmds.push(DrawCmd::FillRounded {
             rect,
             radius,
@@ -109,6 +120,7 @@ impl DrawList {
 
     /// 绘制圆角矩形向内描边。
     pub fn frame_rounded(&mut self, rect: Rect, radius: Corners, color: Color, width: f32) {
+        let radius = glass::soften(self.look, radius);
         self.cmds.push(DrawCmd::FrameRounded {
             rect,
             radius,
@@ -126,6 +138,7 @@ impl DrawList {
         start: Color,
         end: Color,
     ) {
+        let radius = glass::soften(self.look, radius);
         self.cmds.push(DrawCmd::Gradient {
             rect,
             radius,
@@ -136,12 +149,17 @@ impl DrawList {
     }
 
     /// 绘制柔边阴影。
-    pub fn shadow(&mut self, rect: Rect, shadow: Shadow) {
+    pub fn shadow(&mut self, rect: Rect, mut shadow: Shadow) {
+        shadow.radius = glass::soften(self.look, shadow.radius);
         self.cmds.push(DrawCmd::Shadow { rect, shadow });
     }
 
     /// 绘制左上 45° 1px 受光高光边。
     pub fn highlight_edge(&mut self, rect: Rect, radius: Corners, color: Color) {
+        if let Some(rect) = glass::top_line(self.look, rect, radius) {
+            self.cmds.push(DrawCmd::Fill { rect, color });
+            return;
+        }
         self.cmds.push(DrawCmd::HighlightEdge {
             rect,
             radius,

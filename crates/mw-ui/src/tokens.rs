@@ -4,6 +4,7 @@
 //! 与复古兼容档「经典」，并确保全部前景与三层主底面满足 WCAG 2.1 对比度门禁。
 
 pub mod compat;
+mod glass;
 pub mod metrics;
 #[cfg(test)]
 mod tests;
@@ -219,6 +220,7 @@ impl ThemeTokens {
             Look::Raw | Look::Dark => &Self::DARK,
             Look::Light => &Self::LIGHT,
             Look::Classic => &Self::CLASSIC,
+            Look::Glass => &Self::GLASS,
         }
     }
 

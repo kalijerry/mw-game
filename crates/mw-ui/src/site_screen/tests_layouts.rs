@@ -111,7 +111,7 @@ fn trade_and_all_specialized_layouts_render_in_three_looks() {
             let is_trade = matches!(view, SiteView::Trade(_));
             s.set_view(view.clone());
             assert!(s.rect.right() <= size.0 + 0.5 && s.rect.bottom() <= size.1 + 0.5);
-            for look in [Look::Dark, Look::Light, Look::Classic] {
+            for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
                 let mut out = DrawList::default();
                 out.set_look(look);
                 s.draw(&mut out);

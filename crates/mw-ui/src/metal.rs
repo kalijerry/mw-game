@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn metal_widgets_use_theme_tokens_across_all_looks() {
-        for look in [Look::Dark, Look::Light, Look::Classic] {
+        for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
             let tokens = look.tokens();
             let mut out = DrawList {
                 look,

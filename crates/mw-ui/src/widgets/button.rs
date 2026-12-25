@@ -7,7 +7,7 @@ pub use legacy::{button, button_state};
 pub(crate) use legacy::{desaturate, draw_double_focus_ring, expand_hitbox, lerp_color};
 
 use crate::anim::SETTLE_EPSILON;
-use crate::draw::{Align, Color, DrawList, FontStyle, Rect};
+use crate::draw::{Align, Color, DrawList, FontStyle, GradientDir, Rect};
 use crate::skin::Look;
 use crate::tokens::{Breakpoint, Radius, ThemeTokens, FONT_CAPTION, FONT_TITLE, TOUCH_TARGET_MIN};
 use crate::ui_audio::UiSound;
@@ -183,6 +183,8 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
     let tokens = out.look.tokens();
     let radius = if out.look == Look::Classic {
         Radius::R0.corners()
+    } else if out.look == Look::Glass {
+        Radius::R4.corners()
     } else {
         Radius::R2.corners()
     };
@@ -214,12 +216,23 @@ pub fn draw_button(out: &mut DrawList, rect: Rect, label: &str, opts: &ButtonOpt
             .max(if opts.state.pressed { 1.0 } else { 0.0 })
             .clamp(0.0, 1.0)
     };
-    let (bg, border, fg, bw) = button_colors(tokens, opts.variant, opts.state, hover_w, press_w);
+    // 「玻璃」的禁用按钮一律退成普通底色，不留发灰的强调色块。
+    let variant = if out.look == Look::Glass && !opts.state.enabled {
+        ButtonVariant::Secondary
+    } else {
+        opts.variant
+    };
+    let (bg, border, fg, bw) = button_colors(tokens, variant, opts.state, hover_w, press_w);
     let dy = if press_w >= 0.5 { 1.0 } else { 0.0 };
     let draw_r = Rect::new(rect.x, rect.y + dy, rect.w, rect.h);
 
     let draw_bg = |out: &mut DrawList| {
-        out.fill_rounded(draw_r, radius, bg);
+        if out.look == Look::Glass && opts.variant == ButtonVariant::Primary && opts.state.enabled {
+            let low = lerp_color(bg, tokens.func_process.fg, 1.0 - hover_w * 0.4);
+            out.gradient(draw_r, radius, GradientDir::Vertical, bg, low);
+        } else {
+            out.fill_rounded(draw_r, radius, bg);
+        }
         if opts.variant == ButtonVariant::Secondary && opts.state.enabled && press_w < 0.5 {
             out.highlight_edge(draw_r, radius, tokens.border_highlight);
         }

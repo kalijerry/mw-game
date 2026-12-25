@@ -86,7 +86,7 @@ fn owner_panel_draws_grants_and_refresh_does_not_erase_edited_number() {
     let (data, _) = LockWindow::window(&access.owner_window(vec![3], 1)).unwrap();
     panel.open(pos, true, data);
     assert_eq!(panel.input, "24");
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let ctx = egui::Context::default();
         let mut sounds = Vec::new();
         let _ = ctx.run_ui(Default::default(), |_| {

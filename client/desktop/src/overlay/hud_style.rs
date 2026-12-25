@@ -60,7 +60,11 @@ impl HudPalette {
     /// 依据当前 [`Look`] 生成完整 HUD 语义色板。
     pub(crate) fn for_look(look: Look) -> Self {
         let t = ThemeTokens::for_look(look);
-        let classic = look == Look::Classic;
+        let [r1, r2, r3] = match look {
+            Look::Classic => [0.0; 3],
+            Look::Glass => [9.0, 9.0, 16.0],
+            _ => [RADIUS_R1, RADIUS_R2, RADIUS_R3],
+        };
         Self {
             look,
             is_light: matches!(look, Look::Light | Look::Classic),
@@ -85,9 +89,9 @@ impl HudPalette {
             process: c32(t.func_process.fg),
             vault: c32(t.func_vault.fg),
             danger: c32(t.func_danger.fg),
-            r1: if classic { 0.0 } else { RADIUS_R1 },
-            r2: if classic { 0.0 } else { RADIUS_R2 },
-            r3: if classic { 0.0 } else { RADIUS_R3 },
+            r1,
+            r2,
+            r3,
         }
     }
 }
@@ -106,7 +110,8 @@ pub(crate) fn paint_hud_panel(
     }
     p.rect_filled(outer, radius, pal.surface_hud);
     let inner = outer.shrink(1.0);
-    if pal.look != Look::Classic && inner.width() > 2.0 && inner.height() > 2.0 {
+    let square = !matches!(pal.look, Look::Classic | Look::Glass);
+    if square && inner.width() > 2.0 && inner.height() > 2.0 {
         let hi = Stroke::new(1.0_f32, pal.border_highlight);
         p.line_segment([inner.left_top(), inner.right_top()], hi);
         p.line_segment([inner.left_top(), inner.left_bottom()], hi);
@@ -117,7 +122,37 @@ pub(crate) fn paint_hud_panel(
         Stroke::new(1.0_f32, pal.border_default),
         StrokeKind::Inside,
     );
+    if pal.look == Look::Glass {
+        paint_top_light(p, outer, pal, radius);
+    }
     if let Some(color) = accent_bar.filter(|_| outer.height() > 2.0) {
+        paint_accent_bar(p, outer, pal, color);
+    }
+}
+
+/// 「玻璃」外观的顶边受光线，两端让开圆角。
+fn paint_top_light(p: &Painter, outer: Rect, pal: &HudPalette, radius: f32) {
+    let inset = radius.min(outer.height() * 0.5);
+    let (l, r) = (outer.left() + inset, outer.right() - inset);
+    if r > l {
+        let y = outer.top() + 0.5;
+        p.line_segment(
+            [egui::pos2(l, y), egui::pos2(r, y)],
+            Stroke::new(1.0_f32, pal.border_highlight),
+        );
+    }
+}
+
+/// 左侧功能色条；「玻璃」外观里是一段离开边框的短圆条，单行胶囊里放不下就不画。
+fn paint_accent_bar(p: &Painter, outer: Rect, pal: &HudPalette, color: Color32) {
+    if pal.look == Look::Glass {
+        if outer.height() < 30.0 {
+            return;
+        }
+        let h = (outer.height() - 14.0).max(4.0);
+        let min = egui::pos2(outer.left() + 3.0, outer.center().y - h * 0.5);
+        p.rect_filled(Rect::from_min_size(min, egui::vec2(2.5, h)), 1.25, color);
+    } else {
         let bar = Rect::from_min_size(outer.min, egui::vec2(2.5, outer.height()));
         p.rect_filled(bar, 0.0, color);
     }
@@ -138,8 +173,7 @@ pub(super) fn paint_hud_skin(
     }
     if skin.is_some_and(|s| s.paint_element_for_look(p, outer, element, pal.look, 2.0)) {
         if let Some(color) = accent_bar.filter(|_| outer.height() > 2.0) {
-            let bar = Rect::from_min_size(outer.min, egui::vec2(2.5, outer.height()));
-            p.rect_filled(bar, 0.0, color);
+            paint_accent_bar(p, outer, pal, color);
         }
         return;
     }
@@ -162,7 +196,12 @@ pub(super) fn paint_modal_card(p: &Painter, rect: Rect, pal: &HudPalette, top_ba
         Stroke::new(1.0_f32, pal.border_default),
         StrokeKind::Inside,
     );
-    let bar = Rect::from_min_size(rect.min, egui::vec2(rect.width(), 3.0));
+    let bar = if pal.look == Look::Glass {
+        let w = (rect.width() * 0.25).min(72.0);
+        Rect::from_center_size(rect.center_top() + egui::vec2(0.0, 6.0), egui::vec2(w, 3.0))
+    } else {
+        Rect::from_min_size(rect.min, egui::vec2(rect.width(), 3.0))
+    };
     p.rect_filled(bar, 0.0, top_bar);
 }
 

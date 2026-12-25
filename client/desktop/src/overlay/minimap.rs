@@ -183,7 +183,7 @@ impl Overlay {
         self.draw_map_layers(p, &view, pal);
         arrow(p, rect.center(), view.heading(info.yaw), 7.);
         if !skinned {
-            map_frame::frame(p, &view);
+            map_frame::frame(p, &view, pal);
         }
         map_frame::compass(p, &view, pal);
         self.drag_minimap(ctx, rect);

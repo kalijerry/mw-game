@@ -84,14 +84,19 @@ pub fn tab_styled(
             TabLayout::Sidebar => Radius::R2.corners(),
         }
     };
-    let bg = if active {
+    let glass = out.look == Look::Glass;
+    let bg = if active && glass {
+        tokens.accent_dim
+    } else if active {
         tokens.surface_elevated
     } else if hover {
         tokens.surface_elevated.with_alpha(150)
     } else {
         tokens.surface_recessed
     };
-    let border = if active || hover {
+    let border = if active && glass {
+        tokens.accent_primary.border
+    } else if active || hover {
         tokens.border_subtle
     } else {
         tokens.border_default
@@ -99,7 +104,7 @@ pub fn tab_styled(
     out.skin(if active { "tab_active" } else { "tab" }, rect, |out| {
         out.fill_rounded(rect, radius, bg);
         out.frame_rounded(rect, radius, border, 1.0);
-        if active {
+        if active && !glass {
             match layout {
                 TabLayout::Horizontal if rect.h >= 2.0 => {
                     out.fill(

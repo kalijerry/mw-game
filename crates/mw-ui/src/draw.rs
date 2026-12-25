@@ -1,5 +1,6 @@
 //! 渲染器无关的绘制命令。界面只产出命令列表，后端按自己的方式画出。
 
+mod glass;
 mod list;
 mod merge;
 mod primitives;

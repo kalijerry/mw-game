@@ -11,7 +11,7 @@ fn screen() -> Rect {
 #[test]
 fn all_four_modes_render_cleanly_in_dark_and_light() {
     let measure = FallbackMeasure;
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         for mode in [
             VehicleMode::Car,
             VehicleMode::Boat,
