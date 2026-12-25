@@ -73,10 +73,14 @@ impl crate::game::VoxelGame {
         held: Option<mw_world::BlockId>,
     ) -> Option<String> {
         match s {
-            Some(s) => s
-                .inv
-                .held()
-                .map(|h| format!("base:{}", s.items.get(h.item).key)),
+            Some(s) => s.inv.held().map(|h| {
+                let key = &s.items.get(h.item).key;
+                if key.contains(':') {
+                    key.clone()
+                } else {
+                    format!("base:{key}")
+                }
+            }),
             None => held
                 .and_then(|b| mw_world::BlockRegistry::def(self.registry(), b))
                 .map(|d| d.name.clone()),
@@ -93,7 +97,12 @@ impl crate::game::VoxelGame {
         self.worn_armor = std::array::from_fn(|slot| {
             let s = s?;
             let stack = s.inv.armor.get(slot)?;
-            Some(format!("base:{}", s.items.get(stack.item).key))
+            let key = &s.items.get(stack.item).key;
+            Some(if key.contains(':') {
+                key.clone()
+            } else {
+                format!("base:{key}")
+            })
         });
     }
 

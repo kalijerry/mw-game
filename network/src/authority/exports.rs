@@ -12,5 +12,7 @@ pub use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub use super::vault_query::VaultSnapshot;
 
 pub use mw_mainline::{MainlineHudSnapshot, MainlineVictorySummary};
-pub use mw_packs::server::{Handled, PackActor, PackWorld, ServerPack, ServerPacks};
+pub use mw_packs::server::{
+    Handled, PackActor, PackTx, PackWorld, PendingTx, ServerPack, ServerPacks,
+};
 pub use mw_packs::ActorKind;

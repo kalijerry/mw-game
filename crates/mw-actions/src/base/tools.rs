@@ -76,12 +76,21 @@ pub(crate) fn harvest_outcome(
     }
 }
 
-/// 手持物对应的方块名：先查改名表里可放置的行，否则取 `base:` 加物品名。
+/// 手持物对应的方块名：先查改名表里可放置的行；带命名空间的键原样查找，否则取 `base:` 加物品名。
 fn block_name(item: &str) -> String {
     RENAMED
         .iter()
         .find(|(_, i, place)| *place && *i == item)
-        .map_or_else(|| format!("base:{item}"), |(b, _, _)| (*b).to_owned())
+        .map_or_else(
+            || {
+                if item.contains(':') {
+                    item.to_owned()
+                } else {
+                    format!("base:{item}")
+                }
+            },
+            |(b, _, _)| (*b).to_owned(),
+        )
 }
 
 /// 指定手持有的可放置方块：方块编号与手持物品键。0 主手，1 副手。
@@ -123,5 +132,11 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn block_name_keeps_namespaced_keys_and_prefixes_builtin() {
+        assert_eq!(block_name("demo:beacon"), "demo:beacon");
+        assert_eq!(block_name("stone"), "base:stone");
     }
 }
