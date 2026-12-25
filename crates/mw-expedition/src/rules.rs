@@ -9,6 +9,10 @@ pub const LIGHTING: [Requirement; 3] = [("gear", 3), ("cable", 4), ("circuit", 1
 /// 排水复通：两个维修组件的材料。
 pub const DRAINAGE: [Requirement; 3] = [("iron_plate", 4), ("gear", 2), ("wire", 4)];
 
+/// 第二基地中转/货梯工程单：1 个控制板与 2 个维修组件的材料。
+pub const FREIGHT_LIFT: [Requirement; 4] =
+    [("circuit", 1), ("iron_plate", 4), ("gear", 2), ("wire", 4)];
+
 /// 维修间里的初始物资，整张地图只有这一份。超平坦地图上没有矿和树，
 /// 搭产线和手工件的原料都从这里出。数量按两张工程单加一条齿轮线留了余量。
 pub const LOCKER: [Requirement; 10] = [

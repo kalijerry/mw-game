@@ -11,12 +11,23 @@
 #![forbid(unsafe_code)]
 
 mod codec;
+mod codec_ext;
 mod depot;
 mod locker;
 mod pump;
+mod pump_ops;
+mod pump_view;
+
+#[cfg(test)]
+mod codec_tests;
+#[cfg(test)]
+mod site_tests;
 
 pub use depot::{Depot, DepotView, DEPOT_ID};
 pub use locker::{Locker, LockerView, LOCKER_ID};
+pub use mw_expedition::power::{PowerAllocation, PowerPriority};
+pub use mw_expedition::report::{BatchEvent, BatchEventKind, ReportLog, StopReason};
+pub use mw_expedition::service::{OrderStatus, ReplenishOrder, StockSummary};
 pub use pump::{Pump, PumpState, PumpView, PUMP_ID};
 
 use mw_runtime::sites::{SiteViews, Sites};
