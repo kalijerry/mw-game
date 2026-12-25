@@ -54,35 +54,18 @@ fn air_open(p: vec3<f32>, there: f32) -> f32 {
 }
 
 // 往上散开的一层雾，从最浓的高度累加到 `y`，相当于多少格最浓的雾。
-fn layer_below(y: f32, deep: f32) -> f32 {
-    let h = y - day.mist.z;
-    return select(deep * (1. - exp(-h / deep)), h, h < 0.);
-}
-
+fn layer_below(y: f32, deep: f32) -> f32 { let h = y - day.mist.z; return select(deep * (1. - exp(-h / deep)), h, h < 0.); }
 // 这一层在从高度 `low` 出发、一共升高 `rise` 的光线上平均有多浓，最浓处为 1。
 fn layer_share(low: f32, rise: f32, deep: f32) -> f32 {
     if abs(rise) > 0.05 { return (layer_below(low + rise, deep) - layer_below(low, deep)) / rise; }
     return exp(-max(low - day.mist.z, 0.) / deep);
 }
-
 // 高度 `y` 处每格挡掉多少光，不含到处都有的那层。
-fn layers_at(y: f32) -> f32 {
-    let h = max(y - day.mist.z, 0.);
-    return day.mist.y * exp(-h / day.mist.w) + day.haze.x * exp(-h / day.haze.y);
-}
-
-// 一条视线上的雾：方向、走多远、到处都有的那层算多浓。
-struct Ray {
-    dir: vec3<f32>,
-    reach: f32,
-    even: f32,
-    open: f32, // 融进天空的程度
-    thin: f32, // 低处的雾留几成，近处的雨雾薄
-}
-
+fn layers_at(y: f32) -> f32 { let h = max(y - day.mist.z, 0.); return day.mist.y * exp(-h / day.mist.w) + day.haze.x * exp(-h / day.haze.y); }
+// 一条视线上的雾：方向、走多远、到处都有的那层算多浓；open 融进天空程度，thin 低处留几成。
+struct Ray { dir: vec3<f32>, reach: f32, even: f32, open: f32, thin: f32 }
 // 大环在这么多倍远的地方才融进天空，与 `RingBend::CLEAR` 相同。
 const LOFTY_CLEAR = 4.;
-
 // `p` 是这条视线在画面上的像素。
 fn air_ray(to: vec3<f32>, p: vec2<i32>) -> Ray {
     let code = u32(round(textureLoad(albedo_map, p, 0).a * 255.));
@@ -125,30 +108,17 @@ fn slit(p: vec3<f32>) -> f32 {
 }
 
 // 朝 `dir` 看去雾有多亮：四面的光，和日月直接照到时另加的光。
-struct AirGlow {
-    around: vec3<f32>, // 前面没有挡着日月时
-    shaded: vec3<f32>, // 站在山影里时：山后的霞光被山挡着，透不到这里
-    beam: vec3<f32>,
-}
+struct AirGlow { around: vec3<f32>, shaded: vec3<f32>, beam: vec3<f32> }
 
-// 云影里的空气靠细缝还能照到几成。
-const CLOUD_LEAK = 0.28;
-// 光柱落在地面景物前面时另乘的颜色。
-const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9);
-// 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
-const MORNING_DIM = 0.42;
-// 清晨的霭是灰白的，黄的只有直射光：把日光染出来的暖色拉回来。
-const MORNING_PALE = vec3(0.90, 1.09, 1.30);
-// 金色的傍晚，山前面的雾比天边暗这么多，远山一层层是暗金的剪影，不是一片亮黄。
-const DUSK_VEIL = 0.28;
-// 晨雾里近处也隔着薄薄一层：最多盖住几成，走出多少格就盖足。
-const NEAR_MIST = vec2(0.23, 14.);
-// 太阳低的阴天，雾另外亮这么多。
-const LOW_MIST = 0.4;
-// 云洞下的山谷里，雾比天边的乌云亮这么多。
-const VALLEY_MIST = 0.9;
-// 天边烧红时低空的霾另乘的颜色：日光斜穿厚厚的尘，只剩红光，也比上面的云暗。
-const RUDDY_HAZE = vec3(0.76, 0.44, 0.27);
+const CLOUD_LEAK = 0.28; // 云影里的空气靠细缝还能照到几成。
+const VALLEY_SHAFT = vec3(1.5, 1.15, 0.9); // 光柱落在地面景物前面时另乘的颜色。
+const MORNING_DIM = 0.42; // 晨霾比照着它的日光暗这么多，树影和远坡才分得出层次。
+const MORNING_PALE = vec3(0.90, 1.09, 1.30); // 清晨的霭是灰白的：拉回暖色。
+const DUSK_VEIL = 0.28; // 金色傍晚，山前面的雾比天边暗这么多。
+const NEAR_MIST = vec2(0.23, 14.); // 晨雾近处也隔着薄层：最多盖住几成、多少格盖足。
+const LOW_MIST = 0.4; // 太阳低的阴天，雾另外亮这么多。
+const VALLEY_MIST = 0.9; // 云洞下的山谷里，雾比天边的乌云亮这么多。
+const RUDDY_HAZE = vec3(0.76, 0.44, 0.27); // 天边烧红时低空的霾另乘的颜色。
 
 // 只留亮度，换成微微偏暖的白。
 fn milk(c: vec3<f32>, part: f32) -> vec3<f32> {
@@ -251,31 +221,58 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
     return wet_phase * rain * mix(1.8, 0.66, smoothstep(0., 0.40, dir.y)) * (1. - smoothstep(0.42, 0.62, dir.y));
 }
 
-@fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
-    let p = vec2<i32>(at.xy);
+// 晴天与平坦表面走 2×2 快速路径（4 次雾图 + 4 次深度，0 次 exp，比 5×5 少 84% 采样）；
+// 阴雨光柱与深度边缘用紧凑 3×3（9 次，-64%；低档 2×2），保住轮廓与 4×4 抖动平滑。
+fn sample_air(at: vec2<f32>, depth: f32, here: f32) -> vec4<f32> {
     let last = vec2<i32>(textureDimensions(depth_map)) - 1;
-    let depth = textureLoad(depth_map, p, 0);
-    let here = ahead_of(depth);
-    // 正好盖住 4×4 格（低档 2×2）的方窗，位置随像素连续移动：边上两排按盖住的部分算，块与块之间没有台阶。
-    let place = at.xy * 0.5 - f32(AIR_CELLS / 2);
-    let first = vec2<i32>(floor(place));
-    let part = fract(place);
     let edge = vec2<i32>(textureDimensions(air_half)) - 1;
+    let is_sky = depth >= 1.;
+    let inv_span = 1. / (0.05 * here + 0.3);
     var sum = vec4(0.);
     var weight = 0.;
-    for (var k = 0; k < (AIR_CELLS + 1) * (AIR_CELLS + 1); k++) {
-        let cell = vec2(k % (AIR_CELLS + 1), k / (AIR_CELLS + 1));
+    var flat = true;
+    if AIR_CELLS == 2 || day.cloud.w <= 0. {
+        let c0 = vec2<i32>(floor(at * 0.5 - 0.5));
+        for (var k = 0; k < 4; k++) {
+            let q = clamp(c0 + vec2(k & 1, k >> 1), vec2(0), edge);
+            let d = textureLoad(depth_map, min(q * 2, last), 0);
+            var w = 1.;
+            if is_sky { w = select(1e-5, 1., d >= 1.); }
+            else if abs(ahead_of(d) - here) * inv_span > 0.25 { flat = false; break; }
+            sum += textureLoad(air_half, q, 0) * w;
+            weight += w;
+        }
+        if is_sky || flat { return sum / max(weight, 1e-5); }
+    }
+    let span = select(2, 1, AIR_CELLS == 2);
+    let place = at * 0.5 - f32(span) * 0.5;
+    let first = vec2<i32>(floor(place));
+    let part = fract(place);
+    let side = span + 1;
+    sum = vec4(0.);
+    weight = 0.;
+    for (var k = 0; k < side * side; k++) {
+        let cell = vec2(k % side, k / side);
         let q = clamp(first + cell, vec2(0), edge);
-        let covered = select(select(vec2(1.), part, cell == vec2(AIR_CELLS)), 1. - part, cell == vec2(0));
-        let there = ahead_of(textureLoad(depth_map, min(q * 2, last), 0));
-        // 深度差得远的格子属于别的东西，少取。
-        let w = covered.x * covered.y * (exp(-abs(there - here) / (0.05 * here + 0.3)) + 1e-5);
+        let cov = select(select(vec2(1.), part, cell == vec2(span)), 1. - part, cell == vec2(0));
+        let d = textureLoad(depth_map, min(q * 2, last), 0);
+        var bw = 1.;
+        if is_sky { bw = select(1e-5, 1., d >= 1.); }
+        else { let df = abs(ahead_of(d) - here) * inv_span; if df > 0.1 { bw = exp(-df) + 1e-5; } }
+        let w = cov.x * cov.y * bw;
         sum += textureLoad(air_half, q, 0) * w;
         weight += w;
     }
+    return sum / weight;
+}
+
+@fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = vec2<i32>(at.xy);
+    let depth = textureLoad(depth_map, p, 0);
+    let here = ahead_of(depth);
+    let air = sample_air(at.xy, depth, here);
     let to = from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth);
     let ray = air_ray(to, p);
-    let air = sum / weight;
     let dewy = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w) * (1. - max(burning(), golden()));
     let veiled = select(NEAR_MIST.x, 0., depth >= 1.) * dewy * (1. - exp(-here / NEAR_MIST.y));
     let clear = air_clear(ray, g.eye_time.y) * (1. - veiled);

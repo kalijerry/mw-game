@@ -12,6 +12,8 @@ pub(in crate::voxel) const LIGHT: usize = 2;
 /// 水面通道的管线。
 pub(crate) struct WaterPipelines {
     pub surface: RenderPipeline,
+    /// 水面完全被遮挡时只做深度测试与遮挡查询，不写颜色、不读背景副本。
+    pub probe: RenderPipeline,
     /// 加载范围之外的海。
     pub far: RenderPipeline,
     /// 镜头在水里时全屏加上水的颜色。
@@ -113,8 +115,31 @@ pub(in crate::voxel) fn pipelines(
             multiview_mask: None,
         })
     };
+    let probe = device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("water probe"),
+        layout: Some(layout),
+        vertex: VertexState {
+            module,
+            entry_point: Some("water_vs"),
+            buffers: &[pipeline_set::VERTICES],
+            compilation_options: Default::default(),
+        },
+        primitive: Default::default(),
+        depth_stencil: Some(DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(false),
+            depth_compare: Some(CompareFunction::LessEqual),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: Default::default(),
+        fragment: None,
+        cache: None,
+        multiview_mask: None,
+    });
     WaterPipelines {
         surface,
+        probe,
         far: far::pipeline(device, module, layout, output),
         sunk: sunk::pipeline(device, module, layout, output),
         planar: [

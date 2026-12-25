@@ -154,9 +154,11 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
         let c = water_from_below(i, frame, to, place, major, minor, veil);
         return WaterSeen(vec4(mix(c, fade.rgb, fade.a), 1.), vec4(i.light, 0., 0.));
     }
-    // 关掉水面效果时只剩平的、不反光的水体。
+    // 关掉水面效果时只剩平的、不反光的水体；远处和掠射角按距离自适应降采样，width 会自动放大保住预滤波。
     let lively = on(FX_WATER);
-    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.)))), lively);
+    let far_cap = select(select(select(TAPS_WAVE, 4, far >= 32.), 2, far >= 80.), 1, far >= 160.);
+    let max_taps = min(select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.))), far_cap);
+    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, max_taps), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     let rain = rain_on(i);
@@ -253,8 +255,10 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     }
 
     // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
+    // 远处偏移小于亚像素且菲涅尔反光占主导，按距离限制折射采样次数。
     var under = below.rgb;
-    let looks = select(clamp(taps, 1, LOOKS), 0, below.a > 0.);
+    let look_cap = select(select(LOOKS, 2, far >= 24.), 1, far >= 64.);
+    let looks = select(clamp(taps, 1, look_cap), 0, below.a > 0.);
     var base: Refraction;
     if looks > 0 { base = refraction_at(i, v, to, veil); }
     for (var k = 0; k < looks; k++) {

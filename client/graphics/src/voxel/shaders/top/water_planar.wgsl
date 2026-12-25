@@ -149,6 +149,8 @@ fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) -
     let near = origin.near;
     let far = planar_uv(k, start + dir * OPEN_SKY);
     if near.z <= 0. || far.z <= near.z { return OPEN_SKY; }
+    // 整段反射射线都在平面倒影画面外时直接跳过步进。
+    if any(min(near.xy, far.xy) >= vec2(1.)) || any(max(near.xy, far.xy) <= vec2(0.)) { return OPEN_SKY; }
     let path = (far.xy - near.xy) * size;
     let steps = clamp(ceil(length(path) / PLANAR_STRIDE), 1., PLANAR_STEPS);
     // 贴着岸脚和礁石脚：东西就在眼前，一步就会迈过去，先看脚下。

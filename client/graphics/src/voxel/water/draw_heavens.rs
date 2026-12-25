@@ -68,13 +68,39 @@ impl VoxelRenderer {
             };
         self.draw_clear(encoder, [color, depth], Side::BehindWater, timer);
         if let Some((water, p)) = wet {
-            water.behind.copy(encoder, color, depth);
-            begin(encoder, true, &|pass| {
-                water.probe.around(pass, |pass| {
-                    self.draw_surface(pass, &p.surface, water);
+            if water.occluded {
+                let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                    label: Some("water probe"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(RenderPassDepthStencilAttachment {
+                        view: &depth_view,
+                        depth_ops: Some(Operations {
+                            load: LoadOp::Load,
+                            store: StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    occlusion_query_set: queries,
+                    ..Default::default()
                 });
-                self.draw_far_sea(pass, &p.far, water);
-            });
+                if let Some(t) = timer {
+                    t.open(&mut pass);
+                }
+                water.probe.around(&mut pass, |pass| {
+                    self.draw_surface(pass, &p.probe, water);
+                });
+                if let Some(t) = timer {
+                    t.close(&mut pass);
+                }
+            } else {
+                water.behind.copy(encoder, color, depth);
+                begin(encoder, true, &|pass| {
+                    water.probe.around(pass, |pass| {
+                        self.draw_surface(pass, &p.surface, water);
+                    });
+                    self.draw_far_sea(pass, &p.far, water);
+                });
+            }
             water.probe.resolve(encoder);
             if let Some(t) = timer {
                 t.mark(encoder, "water");
