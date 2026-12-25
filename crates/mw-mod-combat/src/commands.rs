@@ -52,7 +52,7 @@ impl CombatSystem {
             },
         );
     }
-    pub(super) fn apply(&mut self, text: &str) -> Result<u32, String> {
+    pub(super) fn apply(&mut self, now: u64, text: &str) -> Result<u32, String> {
         let words: Vec<_> = text.split_ascii_whitespace().collect();
         match words.as_slice() {
             ["spawn", id, key, x, y, z, base, light, dist] => {
@@ -169,12 +169,13 @@ impl CombatSystem {
                     return Err("伤害不能为零".into());
                 }
                 self.state.enemies.get(&id).ok_or("敌人不存在")?;
-                Ok(self
+                let (loss, killed) = self
                     .state
-                    .damage(&self.table, id, n, self.state.regen_on_hit)
-                    .0)
+                    .damage(&self.table, id, n, self.state.regen_on_hit);
+                self.state.sync_trial_after_hit(self.seed, id, killed, now);
+                Ok(loss)
             }
-            _ => self.apply_later(&words),
+            _ => self.apply_shield(&words),
         }
     }
 }

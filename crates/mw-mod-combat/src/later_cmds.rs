@@ -50,9 +50,10 @@ impl CombatSystem {
                 if parent != *key && !variant_in_region(kind, num(tier)?) {
                     return Err("档位不在变种范围内".into());
                 }
-                let hp = self.apply(&format!(
-                    "spawn_at {id} {key} {x} {y} {z} {idx} {dist} {at}"
-                ))?;
+                let hp = self.apply(
+                    0,
+                    &format!("spawn_at {id} {key} {x} {y} {z} {idx} {dist} {at}"),
+                )?;
                 let board = {
                     let mut b = TraitBoard::default();
                     for (m, &t) in &self.state.later.traits {

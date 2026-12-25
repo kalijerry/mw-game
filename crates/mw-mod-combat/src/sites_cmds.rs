@@ -98,6 +98,7 @@ impl CombatSystem {
                     break;
                 }
                 let (damage, killed) = s.damage(&self.table, shot.target, shot.damage, false);
+                s.sync_trial_after_hit(self.seed, shot.target, killed, now_ms);
                 out.push(TowerHit {
                     at_ms: now_ms,
                     origin,
@@ -118,6 +119,7 @@ impl CombatSystem {
                 if !killed {
                     s.later.sites.root(c.id, now_ms, hit.root_ms);
                 }
+                s.sync_trial_after_hit(self.seed, c.id, killed, now_ms);
                 out.push(TowerHit {
                     at_ms: now_ms,
                     origin: at,
@@ -140,6 +142,7 @@ impl CombatSystem {
                         .sites
                         .slow(c.id, now_ms, hit.slow_percent, SPIKE_SLOW_MS);
                 }
+                s.sync_trial_after_hit(self.seed, c.id, killed, now_ms);
                 out.push(TowerHit {
                     at_ms: now_ms,
                     origin: at,
