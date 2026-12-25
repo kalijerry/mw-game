@@ -92,6 +92,7 @@ pub(crate) mod theme_bridge;
 mod time_hold;
 mod toast_draw;
 mod vitals_draw;
+mod vitals_glass;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;

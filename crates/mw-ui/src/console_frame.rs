@@ -49,7 +49,11 @@ pub(crate) fn draw_console_panel_skinned(
             out.frame_rounded(rect, rad, tokens.border_default, 1.0);
         }
         let inner = rect.inset(1.0);
-        if inner.w > 0.0 && inner.h > 2.0 {
+        if out.look == Look::Glass {
+            // 大圆角装不下贴边的通长色条，改成标题下方的一小段。
+            let mark = Rect::new(rect.x + PAD, rect.y + 23.0, 28.0_f32.min(inner.w), 2.0);
+            out.fill(mark, accent_color);
+        } else if inner.w > 0.0 && inner.h > 2.0 {
             out.fill(Rect::new(inner.x, inner.y, inner.w, 2.0), accent_color);
         }
         out.fill(
@@ -146,6 +150,12 @@ pub(crate) fn draw_icon_badge(
     }
 }
 
+/// 居中的文字左边还放不放得下图标；「玻璃」放不下就不画，其他外观照旧。
+fn icon_fits(look: Look, rect: Rect, label: &str, icon: f32) -> bool {
+    let text = crate::widgets::text_width_at(label, FONT_TITLE);
+    look != Look::Glass || (rect.w - text) * 0.5 >= icon + 7.0
+}
+
 /// 绘制工控标准按钮（可选左侧小图标，透传至 `draw_button` 保持全外观一致）。
 pub(crate) fn draw_console_button(
     out: &mut DrawList,
@@ -189,7 +199,7 @@ pub(crate) fn draw_console_button(
                 kind,
                 color,
             );
-        } else if rect.w >= 46.0 {
+        } else if rect.w >= 46.0 && icon_fits(out.look, rect, label, icon_s) {
             out.icon(
                 Rect::new(
                     rect.x + 5.0,

@@ -3,7 +3,7 @@
 use super::figure;
 use super::*;
 use crate::diet_panel::{draw_diet_panel, DietView};
-use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::draw::{Align, DrawList, FontStyle, IconKind, Rect};
 use crate::skin::Look;
 use crate::slot_view::{draw_locks, draw_pointer, draw_slots};
 use crate::slots::{Region, Target};
@@ -106,14 +106,19 @@ impl InventoryScreen {
         if let Some(r) = l.figure {
             figure::draw(out, r, reg, player);
         }
-        out.text(
-            l.arrow.0,
-            l.arrow.1,
-            "→",
-            TITLE_SIZE,
-            TEXT_DIM,
-            Align::Center,
-        );
+        if out.look == Look::Glass {
+            let r = Rect::new(l.arrow.0 - 9.0, l.arrow.1 - 2.0, 18.0, 18.0);
+            out.icon(r, IconKind::ArrowRight, tokens.accent_primary.fg);
+        } else {
+            out.text(
+                l.arrow.0,
+                l.arrow.1,
+                "→",
+                TITLE_SIZE,
+                TEXT_DIM,
+                Align::Center,
+            );
+        }
         for (x, y, key) in &l.labels {
             out.text(
                 *x,

@@ -9,7 +9,7 @@ HEX6_OR_8 = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
 SFNT_MAGICS = (b"\x00\x01\x00\x00", b"OTTO", b"true", b"typ1", b"ttcf")
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 PNG_MODES = {0: "L", 2: "RGB", 3: "P", 4: "LA", 6: "RGBA"}
-GUI_VARIANTS = {"dark", "light", "classic"}
+GUI_VARIANTS = {"dark", "light", "classic", "glass"}
 
 
 def _is_num(value):

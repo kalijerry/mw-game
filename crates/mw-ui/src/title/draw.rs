@@ -1,6 +1,6 @@
 //! 标题主菜单及其子页面的绘制入口（左侧半透明磨砂导览栏 + 定制徽标 + CTA 分层 + 语义 Toast）。
 
-use super::hero::{draw_build_badge, draw_frosted_rail, draw_hero_emblem, rail_rect};
+use super::hero::{draw_build_badge, draw_frosted_rail, draw_hero_emblem};
 use super::{Title, ITEMS};
 use crate::draw::{Align, DrawList, FontStyle, Rect, UiRole};
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_MICRO};
@@ -48,7 +48,7 @@ impl Title {
 
     fn draw_main(&self, out: &mut DrawList, bp: Breakpoint, reduced: bool) {
         let compact = bp == Breakpoint::Compact;
-        let rail = rail_rect(self.size);
+        let rail = self.rail();
         draw_frosted_rail(out, self.size, rail);
         let _ = draw_hero_emblem(out, rail, compact);
         self.crash.draw_banner(out);

@@ -9,7 +9,7 @@ pub(in super::super) fn draw_marks(
     stack_at: &dyn Fn(Target) -> Option<ItemStack>,
 ) {
     let ghost = match out.look {
-        Look::Raw | Look::Dark => GHOST_DARK,
+        Look::Raw | Look::Dark | Look::Glass => GHOST_DARK,
         Look::Classic | Look::Light => GHOST_LIGHT,
     };
     for &(r, t) in &panel.slots {

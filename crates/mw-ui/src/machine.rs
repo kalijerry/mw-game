@@ -20,6 +20,7 @@ use crate::Data;
 
 pub use crate::machine_spec::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
 pub use crate::machine_status::Tone;
+mod blocks;
 mod deposit;
 mod draw;
 mod gauges;
