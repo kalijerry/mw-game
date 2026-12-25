@@ -1338,6 +1338,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mainline"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-map"
 version = "0.2.0"
 dependencies = [
@@ -1789,6 +1798,7 @@ dependencies = [
  "mw-hamlet",
  "mw-items",
  "mw-journal",
+ "mw-mainline",
  "mw-map",
  "mw-map-world",
  "mw-maptile",

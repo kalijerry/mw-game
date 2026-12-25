@@ -44,6 +44,11 @@ pub(super) fn run_act(
     let done = check_and_commit(st, ticket, (player, op, now, digest), cmd, &mut dug);
     match done {
         Ok(receipt) => {
+            if matches!(cmd, AuthorityCommand::Break { .. }) {
+                if let Err(e) = super::mainline::combat_boss::on_block_broken(st, cmd) {
+                    eprintln!("mw-network: mainline crystal sync skipped: {e:#}");
+                }
+            }
             if matches!(cmd, AuthorityCommand::Break { .. }) && !st.creative(player) {
                 st.diets.record_activity(
                     player.0,

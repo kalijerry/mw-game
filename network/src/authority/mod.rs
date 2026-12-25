@@ -155,6 +155,7 @@ mod life_tick;
 #[cfg(test)]
 mod life_tick_tests;
 mod line_join;
+mod mainline;
 mod mob_hits;
 #[cfg(test)]
 mod mob_hits_tests;
@@ -283,7 +284,6 @@ pub(crate) use recovery::{QUERY_REQUEST, SPAWN_REQUEST};
 pub(crate) use roster::ROSTER_REQUEST;
 pub use roster::{RosterSnapshot, MAX_ROSTER_PLAYERS};
 pub use service::{AuthorityConfig, AuthorityService};
-pub use ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub(crate) use srv_cmd::SERVER_CMD_REQUEST;
 pub use srv_cmd::{
     Destination, ServerCommand, ServerCommandOutcome, ServerCommandReceipt, ServerTimeOp, Target,

@@ -16,7 +16,8 @@ pub(super) fn run_attack(
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
     let who = (player, op, now, digest);
-    let ran = super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd)
+    let ran = super::mainline::combat_boss::try_attack(st, ticket, who, cmd)
+        .or_else(|| super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd))
         .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
         .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
     match ran {

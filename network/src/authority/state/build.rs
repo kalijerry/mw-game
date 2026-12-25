@@ -36,6 +36,7 @@ pub(in crate::authority) fn build_state(
     let custom = cfg.server_packs.clone();
     let own_blocks = content::prepare_blocks(&custom, &mut save.blocks)?;
     crate::authority::voyage::open_far(&mut save, &cfg);
+    crate::authority::mainline::dims::open_base_dims(&mut save, &cfg);
     for def in save.dimensions.iter().filter(|d| !d.id.is_main()) {
         dims.declare(def.id.clone());
     }
@@ -133,6 +134,7 @@ pub(in crate::authority) fn build_state(
     let main = mw_worldgen::dimension::DimensionId::main();
     let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
     let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
+    let mainline = crate::authority::mainline::MainlineHost::open(&mut store, save.meta.seed)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
         &mut store,
@@ -251,6 +253,7 @@ pub(in crate::authority) fn build_state(
         maker: None,
         dim_spawns: BTreeMap::new(),
         voyage,
+        mainline,
         loaders: BTreeMap::new(),
         dirty_chunks: BTreeSet::new(),
         load_tickets,

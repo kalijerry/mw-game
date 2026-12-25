@@ -203,6 +203,8 @@ fn redo(
             super::hand_use::casting::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
+        } else if d.name == super::mainline::ledger::DOMAIN {
+            super::mainline::ledger::redo(st, &d.stage, d.post_rev)?;
         } else if split_qualified(&d.name)?.0 == CONTAINERS_ID {
             let (_, dim) = split_qualified(&d.name)?;
             let stage =

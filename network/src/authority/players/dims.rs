@@ -48,6 +48,20 @@ impl Players {
         }
     }
 
+    /// 供同批即将调用 [`Self::change_dimension`] 的换维逻辑写入目标落点，避免重复递增修订。
+    pub(in crate::authority) fn remember_without_rev(
+        &mut self,
+        player: PlayerId,
+        dim: &str,
+        feet: [f64; 3],
+    ) {
+        if let Some(c) = self.carry.get_mut(&player.0) {
+            if c.at.contains_key(dim) || c.at.len() < mw_player_store::MAX_REMEMBERED {
+                c.at.insert(dim.to_owned(), feet);
+            }
+        }
+    }
+
     /// 只改所在维度，不记位置（登录回退）。
     pub(in crate::authority) fn set_dimension(&mut self, player: PlayerId, dim: &str) {
         self.change_dimension(player, dim, None);

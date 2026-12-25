@@ -12,6 +12,9 @@ pub(super) fn check_and_commit(
     if let Some(done) = super::super::voyage::use_block(st, ticket, who, cmd)? {
         return Ok(done);
     }
+    if let Some(done) = super::super::mainline::use_block(st, ticket, who, cmd)? {
+        return Ok(done);
+    }
     if cmd.in_craft() {
         return super::super::exec_pocket::run_pocket(st, ticket, who, cmd);
     }
