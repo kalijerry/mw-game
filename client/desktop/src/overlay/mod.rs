@@ -230,8 +230,10 @@ pub struct Overlay {
     pub(crate) victory_shown: bool,
     /// 农牧生态通关结算浮层状态。
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
+    #[cfg_attr(not(test), allow(dead_code))]
     bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     /// 当前存档是否已弹出过农牧生态通关结算浮层。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bio_victory_shown: bool,
 }
 
