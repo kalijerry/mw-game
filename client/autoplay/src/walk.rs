@@ -19,9 +19,9 @@ pub const FILLER: [&str; 6] = [
 ];
 
 /// 单次寻路最多允许因脱困清障而重置失败计数的次数，防止无限塌方死循环。
-const MAX_UNBURY_RESETS: u32 = 4;
+const MAX_UNBURY_RESETS: u32 = 6;
 /// 非掩埋态单次检查最多主动清理头顶悬空砂层的块数。
-const MAX_OVERHANG: u32 = 4;
+const MAX_OVERHANG: u32 = 8;
 
 /// 一次脱困清障的结果。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

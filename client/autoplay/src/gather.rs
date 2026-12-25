@@ -101,6 +101,11 @@ impl Bot {
             .ok_or_else(|| format!("挖不动 {}", self.name(at)))?;
         self.aim(point);
         for _ in 0..((secs + 1.5) / crate::bot::DT) as u32 + 10 {
+            if self.inv.held().is_none() {
+                if let Some((slot, _)) = req.and_then(|r| self.best_tool(r.kind)) {
+                    let _ = self.hold_slot(slot);
+                }
+            }
             let mouse_delta = self.turn_to(point).0;
             self.tick(FrameInput {
                 mouse_delta,
@@ -159,7 +164,7 @@ impl Bot {
                 .game
                 .registry()
                 .harvest(block)
-                .filter(|r| r.min_tier > 0);
+                .filter(|r| r.min_tier > 0 || r.kind == ToolKind::Pickaxe);
             if let Some(r) = need {
                 self.arm(r.kind, r.min_tier, 1)?;
             }
@@ -236,6 +241,9 @@ impl Bot {
                 at.y.floor() as Coord,
                 at.z.floor() as Coord,
             );
+            if cell.y > self.cell().y + 1 && self.filler().is_err() {
+                return;
+            }
             let near = move |_: &Bot, p: BlockPos| (mid(p) - at).length() < 1.5;
             if self.go(mid(cell), &near).is_err() {
                 self.diary.note(format!("掉落的 {item} 捡不回来"));

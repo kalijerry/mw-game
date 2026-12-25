@@ -66,6 +66,9 @@ impl Bot {
         if let Some(i) = self.stashes.iter().position(fits) {
             return Ok(i);
         }
+        if self.have("chest") == 0 && self.room() < 2 {
+            return Err("背包太满，先腾空间再做箱子".into());
+        }
         self.obtain("chest", 1, 1)?;
         let at = self.set_near("chest")?;
         self.stashes.push(Stash {
