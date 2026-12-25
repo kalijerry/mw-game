@@ -1200,6 +1200,7 @@ link	base:ore_complex_controller_t4	c00003ff
 link	base:ore_complex_controller_t5	c00003ff
 link	base:ore_complex_controller_t6	c00003ff
 link	base:ore_copper	c0000000
+link	base:ore_deep_crystal	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000
 link	base:ore_quartz	c0000000
@@ -1476,6 +1477,7 @@ link	base:resolver_stab_ring_t1	c00003ff
 link	base:resolver_stab_ring_t2	c00003ff
 link	base:resolver_stab_ring_t3	c00003ff
 link	base:resolver_status_panel	c00003ff
+link	base:rift_stone	c0000000
 link	base:ring_injector	3ff
 link	base:ritual_altar	3ff
 link	base:ritual_circle_mark	3ff
@@ -1515,6 +1517,9 @@ link	base:ruin_sealed_archive	c0000000
 link	base:ruin_stair	c0000000
 link	base:safe	3ff
 link	base:sampler_t2	c00003ff
+link	base:sanctum_brick	c0000000
+link	base:sanctum_pedestal	c0000000
+link	base:sanctum_pedestal_lit	c0000000
 link	base:sand	c0000000
 link	base:sandstone	c0000000
 link	base:sap_tap	c00003ff
@@ -1956,6 +1961,7 @@ link	base:wafer_stepper_t7	3ff
 link	base:warehouse	3ff
 link	base:warehouse_desk_t4	3ff
 link	base:warning_sign	3ff
+link	base:warp_gate_core	c00003ff
 link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
