@@ -12,9 +12,14 @@ mod build;
 mod layout;
 mod record;
 mod shaders;
+mod v2;
 mod weights;
 
 pub use record::Correct;
+pub use v2::{
+    estimate_v2_memory, MemoryReport, TsrV2, ARCH_V2_CORRECT, ARCH_V2_SCRATCH, LATENT_CHANNELS,
+    MAX_4K_BYTES,
+};
 pub use weights::Weights;
 
 /// 本包认得的网络结构名。

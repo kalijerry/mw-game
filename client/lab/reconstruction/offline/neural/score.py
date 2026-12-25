@@ -20,16 +20,21 @@ from evaluate import metrics  # noqa: E402
 
 from data import KEYS, clips, frames, load, shown  # noqa: E402
 from model import restore  # noqa: E402
+from model_v2 import is_v2_state, restore_v2  # noqa: E402
 
 
 def run(model, seq):
-    """整段递归推理，返回 (帧, 高, 宽, 3)。"""
-    history = depth = None
+    """整段递归推理，返回 (帧, 高, 宽, 3)。兼容 V1 与 V2。"""
+    history = depth = latent = None
+    v2 = hasattr(model, "latent")
     result = []
     with torch.no_grad():
         for t in range(len(seq["depth"])):
             f = frames(seq, [t])
-            history, depth = model(f, history, depth)
+            if v2:
+                history, depth, latent = model(f, history, depth, latent)
+            else:
+                history, depth = model(f, history, depth)
             result.append(history[0].permute(1, 2, 0).numpy())
     return np.stack(result)
 
@@ -61,8 +66,8 @@ def main():
     models = {}
     for item in a.model:
         name, path = item.split("=", 1)
-        state = torch.load(path, weights_only=True)
-        net = restore(state)
+        state = torch.load(path, map_location="cpu", weights_only=True)
+        net = restore_v2(state) if is_v2_state(state) else restore(state)
         models[name] = net
     table = {}
     for path in clips(a.data):
