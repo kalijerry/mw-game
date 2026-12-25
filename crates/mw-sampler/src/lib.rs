@@ -26,6 +26,10 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// 每个样本最多记的帧数。
+#[cfg(any(
+    all(windows, target_arch = "x86_64"),
+    all(target_os = "linux", target_env = "gnu")
+))]
 pub(crate) const MAX_FRAMES: usize = 64;
 
 /// 正在进行的一次采样。
