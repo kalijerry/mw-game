@@ -1,4 +1,8 @@
 //! 生质反应釜与祭坛核心的站点页。
+//!
+//! 当前生质祭坛核心（1–3 级）经相邻生质反应釜自动补液（`watch_needs`/`watch_supplies`）；
+//! 三级核心直接从谐质存储网络（系统级 `EssenceNet`）供料需跨 `mw-mod-magic` 与
+//! `mw-factory-host` 约定桥接接口，本页暂只提供手动放入与灌注启动按钮。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{CoreView, ReactorView, CORE_ID, LIFE_RECIPES};

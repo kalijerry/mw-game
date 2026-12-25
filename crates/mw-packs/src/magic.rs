@@ -24,6 +24,8 @@ impl PackContent for Magic {
     ) -> Result<(), DataError> {
         append_extra_items(catalog, known, MAGIC_GROUPS)?;
         // 生存配方（原料按时代归位，待平衡）；物品已由分片登记。
+        // 含谐场勘测仪、保鲜箱、缓转台及稳谐砖（稳谐砖压机站点接入前的暂定生存来源）。
+        // 共振晶由注谐台产出；便携祭坛在 late_magic_recipes；陶罐由土窑烧制（shard_extra）。
         catalog.append(
             r#"{"items":[]}"#,
             include_str!("../data/magic_recipes.json"),

@@ -1,4 +1,8 @@
 //! 仪式祭台站点页：储量、法阵、供奉台与仪式按钮。供奉物经背包放入。
+//!
+//! 催工仪式（`rite_tempo`）只加速工场内的常规加工设备（`industry.shop.set_haste`）：
+//! 整厂生产线（`mw-mod-plant` / `mw-mod-powerplant`）与站点型机器（`SiteHost` 各站点）
+//! 不受催工加速区域影响。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_magic::{AltarView, ALTAR_ID};
