@@ -26,12 +26,15 @@
 | --- | --- |
 | `mw-expedition` | 规则与地图：工程单缺口、水位、物资清单、坐标、生成阶段 |
 | `mw-mod-expedition` | 三种站点：登记台、泵站、物资柜 |
-| `mw-packs` | 方块登记、站点绑定、站点页 |
+| `mw-packs` | 独立 `expedition` 特性开关（暂继续由 `blocks` 默认启用以兼容现有消费者与方块编号）、方块登记、站点绑定、站点页 |
 | `mw-factory-host` | 新增 `watch_writes` 与 `pump_writers`：让站点改世界 |
+| `mw-network` | `authority` 显式建图预设 `NewWorldSpec::expedition` / `create_expedition_world` 与世界泵异常边界 |
 | `mw-play` | 生成预设 `expedition`、出货与交料 |
 
 ## 时间与顺序
 
 站点只按宿主推进的游戏毫秒结算，停服和暂停期间不补算。站点不直接改世界：它排下读写请求，宿主经通用的世界泵执行，再用站点命令答复。写请求带原方块名，丢了答复或重复执行都不会写错。供电每游戏秒读一次，断电后抽水最多多走一秒。
 
-单机与服务端走同一条世界泵（`PackSites::world_sites`）。服务端把改动先写交接日志再落进地形，区块按存档钉选的 `expedition` 预设生成。独立服务端首次开服仍只建普通世界，固定地图要用已建好的废城存档。
+单机与服务端走同一条世界泵（`PackSites::world_sites`）。服务端把改动先写交接日志再落进地形，区块按存档钉选的 `expedition` 预设生成。独立服务端权威接口已支持经 `NewWorldSpec::expedition(seed)` 与 `create_expedition_world(dir, seed)` 显式创建废城固定地图预设（并校验 `STAGE_BLOCKS` 均已登记），默认 `create_world` 与首次双击开服 CLI 仍建普通世界。
+
+世界泵按原方块名比对写入：目的罐满时不继续耗能或提前开闸，泵被拆后安全丢弃待办请求，工程格被玩家方块占用时不覆盖、不吞料且保持等待，闸门开通后不再回关玩家；重复提交同一请求号或超额交料只收差额并保持贡献记名与单次竣工锁，存档重连/重启后水位、已开通状态与竣工记录保持一致。

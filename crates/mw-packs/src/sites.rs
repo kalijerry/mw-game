@@ -43,6 +43,7 @@ pub fn pack_sites() -> PackSites {
             feature = "husbandry",
             feature = "farm",
             feature = "blocks",
+            feature = "expedition",
             feature = "magic",
             feature = "research"
         )),
@@ -55,12 +56,13 @@ pub fn pack_sites() -> PackSites {
             feature = "husbandry",
             feature = "farm",
             feature = "blocks",
+            feature = "expedition",
             feature = "magic"
         )),
         allow(unused_mut)
     )]
     let mut sites = Vec::new();
-    #[cfg_attr(not(feature = "magic"), allow(unused_mut))]
+    #[cfg_attr(not(any(feature = "magic", feature = "expedition")), allow(unused_mut))]
     let mut world_sites: Vec<(&'static str, CollectRequests)> = Vec::new();
     #[cfg(feature = "culture")]
     {
@@ -111,7 +113,7 @@ pub fn pack_sites() -> PackSites {
             place_args: "",
         });
     }
-    #[cfg(feature = "blocks")]
+    #[cfg(feature = "expedition")]
     {
         for (module, block) in crate::expedition::modules(&mut modules) {
             sites.push(PackSite {

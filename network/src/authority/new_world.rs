@@ -43,6 +43,16 @@ impl NewWorldSpec {
             packs: None,
         }
     }
+
+    /// 按废城探险固定地图预设、稳定类型和默认玩法包建。
+    pub fn expedition(seed: i64) -> Self {
+        Self {
+            seed,
+            preset: EXPEDITION_PRESET.to_owned(),
+            profile: WorldProfile::stable(),
+            packs: None,
+        }
+    }
 }
 
 /// 单机默认不开的玩法包，新世界也不开。
@@ -173,6 +183,14 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     );
     let plan = pack_plan(spec.packs.as_deref())?;
     let blocks = block_registry(&plan).map_err(anyhow::Error::msg)?;
+    if spec.preset == EXPEDITION_PRESET {
+        for name in mw_packs::expedition::STAGE_BLOCKS {
+            ensure!(
+                blocks.lookup(name).is_some(),
+                "expedition preset requires block {name} (enable the blocks pack)"
+            );
+        }
+    }
     let (spawn, overrides) = pick_spawn(spec.seed, &spec.preset)?;
     let mut meta = WorldMeta {
         seed: spec.seed,
@@ -201,4 +219,9 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
 /// 在 `dir` 建一个按 `seed` 生成的默认新世界，返回出生点。`dir` 里已有世界时报错。
 pub fn create_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
     create_world_with(dir, &NewWorldSpec::new(seed))
+}
+
+/// 在 `dir` 建一个显式选用废城探险固定地图预设的新世界，返回出生点。`dir` 里已有世界时报错。
+pub fn create_expedition_world(dir: &Path, seed: i64) -> Result<[i64; 3]> {
+    create_world_with(dir, &NewWorldSpec::expedition(seed))
 }

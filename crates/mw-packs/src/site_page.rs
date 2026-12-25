@@ -20,7 +20,7 @@ mod compute;
 mod dock;
 #[cfg(feature = "machine")]
 mod endgame;
-#[cfg(feature = "blocks")]
+#[cfg(feature = "expedition")]
 mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
@@ -163,7 +163,7 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     if let Some(page) = farm::describe(sim, pos) {
         return Some(page);
     }
-    #[cfg(feature = "blocks")]
+    #[cfg(feature = "expedition")]
     if let Some(page) = expedition::describe(sim, pos) {
         return Some(page);
     }
