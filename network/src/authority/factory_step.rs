@@ -20,6 +20,7 @@ impl AuthorityState {
         self.step_factory_slice()?;
         self.sync_current()?;
         self.sync_forge_decks();
+        self.check_factory_victory();
         self.land_factory_drop()?;
         self.land_torn_machines();
         self.land_factory_looks();

@@ -73,6 +73,28 @@ fn primal_alloy_needs_the_tier_seven_coil() {
     let ingot = s.item("primal_alloy_ingot");
     assert_eq!(s.with(ITEM_OUT, |m| m.output.count(ingot)), 1);
     assert_eq!(s.residue(), 900);
+    assert!(s
+        .state
+        .endgame_medals()
+        .contains(&mw_factory_host::Medal::Primal));
+}
+
+/// 装了炉内再生槽后残液留在炉内就地还原为催化液，无需排到残液出口，全部还原后授予催化勋章。
+#[test]
+fn regenerator_recycles_residue_inside_the_furnace_and_awards_medal() {
+    let mut s = Site::open(None);
+    s.put([0, 1, -1], "catalyst_regenerator");
+    s.build(true);
+    assert_eq!(s.reading().regen_units, 1);
+    s.load(1);
+    s.run(35_000);
+    assert_eq!(s.made(), 8);
+    assert_eq!(s.residue(), 0, "残液应留在炉内再生");
+    assert_eq!(s.reading().residue_ml, 0);
+    assert!(s
+        .state
+        .endgame_medals()
+        .contains(&mw_factory_host::Medal::CatalystForge));
 }
 
 /// 页面按钮：点数不够时按不了；100 批加喂入 100 升得 2 点，才能点一个节点。
