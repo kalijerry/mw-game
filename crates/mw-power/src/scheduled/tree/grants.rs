@@ -124,14 +124,13 @@ impl Tree {
                             granted: 0,
                             wait: Wait::Status(status),
                         };
-                    } else if load.demand > 0 {
+                    } else {
+                        // 即使 `demand == 0` 也须映射节点并进入串行循环登记首见端口容量。
                         *res = LoadResult {
                             id: self.place(load.port.node),
                             granted: load.demand,
                             wait: Wait::None,
                         };
-                    } else {
-                        res.id = load.id;
                     }
                 }
             });
@@ -151,7 +150,7 @@ impl Tree {
             }
             let node = if parallel_prep {
                 let res = &mut results[i];
-                if res.wait != Wait::None || res.granted == 0 {
+                if res.wait != Wait::None {
                     continue;
                 }
                 let node = res.id;

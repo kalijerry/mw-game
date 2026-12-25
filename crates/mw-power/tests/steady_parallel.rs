@@ -197,3 +197,72 @@ fn parallel_grants_preserve_first_seen_port_budget_on_large_batches() {
     assert_eq!(expected.source_out, actual.source_out);
     assert_eq!(expected.link_used, actual.link_used);
 }
+
+#[test]
+fn zero_demand_registers_first_seen_port_budget_in_parallel_prep() {
+    let nodes = 4_096usize;
+    let cap1 = port(10, 99, 1).capacity();
+    let wire_cap = cap1.saturating_mul(200);
+    let mut links = Vec::with_capacity(nodes);
+    for i in 1..nodes {
+        links.push(Link {
+            a: i - 1,
+            b: i,
+            capacity: wire_cap,
+            kind: LinkKind::Cable { rated_tier: 5 },
+        });
+    }
+    links.push(Link {
+        a: 1,
+        b: nodes,
+        capacity: wire_cap,
+        kind: LinkKind::Cable { rated_tier: 5 },
+    });
+    let sources: Vec<_> = (0..64)
+        .map(|i| Source {
+            port: port(i * 60, 0, 100),
+            priority: 0,
+            max_output: wire_cap,
+            kind: SourceKind::Fuel,
+        })
+        .collect();
+    let mut grid = Grid::new(GridSpec {
+        nodes: nodes + 1,
+        links,
+        sources,
+        stores: Vec::new(),
+    });
+    for i in 0..64 {
+        grid.add_fuel(i, wire_cap);
+    }
+    let demand_over_narrow = cap1 + 1;
+    let mut loads = Vec::with_capacity(nodes);
+    for i in 0..nodes {
+        // 窄端口零需求请求先于同端口宽端口正需求请求，并行预检仍须登记首次端口容量。
+        let (node, seq, width, demand) = if i == 10 {
+            (10, 99, 1, 0)
+        } else if i == 11 {
+            (10, 99, 10, demand_over_narrow)
+        } else {
+            (i, i as u32 + 1000, 1, 2)
+        };
+        loads.push(LoadReq {
+            id: i,
+            port: port(node, seq, width),
+            min_tier: 0,
+            demand,
+        });
+    }
+    let expected = FlowAllocator.allocate(&grid.allocation_input(&loads));
+    let mut flow = SteadyFlow::default();
+    let exec = Reverse {
+        chunks: AtomicUsize::new(0),
+    };
+    let actual = flow.allocate(&grid, &FlowAllocator, &loads, &exec);
+    assert!(exec.chunks.load(Ordering::Relaxed) >= 2);
+    assert_eq!(expected.loads, actual.loads);
+    assert_eq!(expected.source_out, actual.source_out);
+    assert_eq!(expected.link_used, actual.link_used);
+    assert_eq!(actual.loads[11].wait, mw_power::Wait::PortLimit);
+    assert_eq!(actual.loads[11].granted, 0);
+}
