@@ -12,6 +12,8 @@ pub(crate) struct Channels {
     pub(crate) pose_rx: tokio::sync::watch::Receiver<(u64, Option<crate::PlayerPose>)>,
     pub(crate) dig_rx: tokio::sync::watch::Receiver<Option<crate::DigMark>>,
     pub(crate) trail_rx: tokio::sync::watch::Receiver<crate::trail::Unconfirmed>,
+    /// 本地虚拟时钟模式下同步冲刷未确认路径步子的请求通道。
+    pub(crate) flush_rx: Option<crate::session_move::FlushRx>,
     /// 会话建好后由后台线程放进来。
     pub(crate) traffic: Arc<std::sync::OnceLock<Arc<crate::Traffic>>>,
     pub(crate) flow: Arc<crate::flow::ChunkFlow>,
@@ -42,6 +44,7 @@ pub(crate) fn run(
         pose_rx,
         dig_rx,
         trail_rx,
+        flush_rx,
         vehicle_rx,
         helm_rx,
         motion_rx,
@@ -78,7 +81,7 @@ pub(crate) fn run(
         let _ = traffic.set(w.client.session().traffic());
         w.presence.pose = Some(pose_rx.clone());
         w.presence.dig = Some(dig_rx);
-        w.start_mover(trail_rx);
+        w.start_mover(trail_rx, flush_rx);
         w.fetcher = Some(fetcher::Fetcher::spawn(fetcher::Inputs {
             client: w.client.clone(),
             mode: w.cfg.mode,

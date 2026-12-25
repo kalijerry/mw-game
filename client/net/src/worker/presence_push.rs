@@ -51,6 +51,18 @@ impl Cadence {
         true
     }
 
+    pub(super) fn sync_lease(&mut self, lease: Lease) {
+        if lease != self.lease {
+            self.lease = lease;
+            self.confirmed_seq = 0;
+            self.last_send = None;
+        }
+    }
+
+    pub(super) fn confirmed_seq(&self) -> u64 {
+        self.confirmed_seq
+    }
+
     pub(super) fn confirm(&mut self, seq: u64) {
         self.confirmed_seq = self.confirmed_seq.max(seq);
     }

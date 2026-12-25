@@ -54,6 +54,35 @@ struct Map<'a> {
     filler: u32,
 }
 
+/// 挖在重力下落方块下方时的塌方加价（秒）。
+const FALL_BELOW: f32 = 12.0;
+/// 紧邻重力下落方块侧向挖掘时的加价（秒）。
+const FALL_SIDE: f32 = 3.0;
+/// 重力下落方块正上方还有一层下落方块时的额外叠层加价（秒）。
+const FALL_STACK: f32 = 6.0;
+
+/// 按名称兜底判断重力下落方块（兼容未标记 `falling` 的砂砾定义）。
+pub(crate) fn is_falling_name(name: &str) -> bool {
+    let key = name.rsplit(':').next().unwrap_or(name);
+    matches!(key, "sand" | "red_sand" | "gravel")
+}
+
+/// 挖掘一格时因上方或侧方存在重力下落方块而增加的塌方代价（秒）。
+pub(crate) fn collapse_penalty(
+    above_falling: bool,
+    upper_falling: bool,
+    side_falling: usize,
+) -> f32 {
+    let mut extra = FALL_SIDE * side_falling as f32;
+    if above_falling {
+        extra += FALL_BELOW;
+        if upper_falling {
+            extra += FALL_STACK;
+        }
+    }
+    extra
+}
+
 impl Map<'_> {
     fn cell(&self, p: BlockPos) -> Cell {
         let Some(id) = self.bot.game.block(p) else {
@@ -101,7 +130,8 @@ impl Map<'_> {
             .is_some_and(|b| self.bot.game.registry().is_solid(b))
     }
 
-    /// 让这一格空出来要花的秒数。挖开会放出水的加价，会放出岩浆的不挖。
+    /// 让这一格空出来要花的秒数。挖开会放出水的加价，会放出岩浆的不挖；
+    /// 挖在砂、红沙、砂砾等重力下落方块下方或侧方时显著加价以避开塌方掩埋。
     fn clear(&self, p: BlockPos) -> Option<f32> {
         match self.cell(p) {
             Cell::Open => Some(0.0),
@@ -109,6 +139,7 @@ impl Map<'_> {
             Cell::Never => None,
             Cell::Rock(secs) => {
                 let mut extra = 0.3;
+                let mut side_falling = 0usize;
                 for d in SIDES.iter().filter(|d| d[1] >= 0) {
                     let q = p.offset(*d);
                     match self.cell(q) {
@@ -116,7 +147,13 @@ impl Map<'_> {
                         Cell::Never if !self.solid(q) => return None,
                         _ => {}
                     }
+                    if d[1] == 0 && self.bot.is_falling(q) {
+                        side_falling += 1;
+                    }
                 }
+                let above_falling = self.bot.is_falling(p.offset([0, 1, 0]));
+                let upper_falling = self.bot.is_falling(p.offset([0, 2, 0]));
+                extra += collapse_penalty(above_falling, upper_falling, side_falling);
                 Some(secs + extra)
             }
         }
@@ -142,5 +179,33 @@ impl Map<'_> {
             k = from;
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognizes_falling_names_with_or_without_namespace() {
+        for name in ["sand", "base:sand", "red_sand", "base:red_sand", "gravel"] {
+            assert!(is_falling_name(name), "{name}");
+        }
+        for name in ["sandstone", "base:stone", "dirt", "cobble"] {
+            assert!(!is_falling_name(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn collapse_penalty_heavily_penalizes_overhead_and_stacked_sand() {
+        assert_eq!(collapse_penalty(false, false, 0), 0.0);
+        assert_eq!(collapse_penalty(false, true, 0), 0.0);
+        assert_eq!(collapse_penalty(false, false, 2), 6.0);
+        assert!(collapse_penalty(true, false, 0) >= 12.0);
+        assert!(collapse_penalty(true, true, 0) > collapse_penalty(true, false, 0));
+        assert!(
+            collapse_penalty(true, false, 1) > collapse_penalty(true, false, 0),
+            "侧向邻接砂层应叠加惩罚"
+        );
     }
 }

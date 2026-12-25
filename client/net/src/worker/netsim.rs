@@ -59,7 +59,7 @@ impl Worker {
         }
         if reconnect {
             if let Some(trail) = self.presence.trail.clone() {
-                self.start_mover(trail);
+                self.start_mover(trail, None);
             }
             self.reset_scenes();
             self.reset_actors();
