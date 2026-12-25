@@ -15,9 +15,11 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
 mod handover;
+mod pacing;
 mod queue;
 use handover::hand_over;
-use queue::{Queue, BATCHES};
+use pacing::Pacing;
+use queue::Queue;
 #[cfg(test)]
 mod tests;
 
@@ -163,6 +165,7 @@ async fn run(
     done: mpsc::UnboundedSender<Done>,
 ) {
     let mut queue = Queue::default();
+    let mut pacing = Pacing::default();
     // 新区块和复查分开，复查的那批不必等别处的地形载入。
     let mut jobs = JoinSet::new();
     let mut refresh = JoinSet::new();
@@ -200,7 +203,7 @@ async fn run(
                 .mark_batch(&first, mw_optrace::chunks::ChunkStage::Requested);
             urgent.spawn(job(first.into_iter().map(|p| (p, None)).collect()).run());
         }
-        while jobs.len() < BATCHES {
+        while jobs.len() < pacing.max_batches() {
             let batch = queue.next_new();
             if batch.is_empty() {
                 break;
@@ -230,7 +233,12 @@ async fn run(
                     spawn_serial = serial;
                     inputs.flow.entered();
                 }
-                let forgot = if let Ask::Forget(pos) = ask { Some(pos) } else { None };
+                pacing.handle(&ask);
+                let forgot = if let Ask::Forget(pos) = ask {
+                    Some(pos)
+                } else {
+                    None
+                };
                 let cleared = queue.handle(ask);
                 let dropped = queue.take_dropped();
                 if cleared {
@@ -245,23 +253,19 @@ async fn run(
                     inputs.diag.remove_batch(&dropped);
                 }
             }
-            Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
-                    return;
-                }
+            Some(fin) = jobs.join_next(), if !jobs.is_empty() => {
+                let b = fin.unwrap_or_default();
+                if !hand_over(&mut queue, b, &done, Some(&inputs.flow), Some(&inputs.diag), Some((&mut pacing, true))) { return; }
             }
-            Some(finished) = urgent.join_next(), if !urgent.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
-                    return;
-                }
+            Some(fin) = urgent.join_next(), if !urgent.is_empty() => {
+                let b = fin.unwrap_or_default();
+                if !hand_over(&mut queue, b, &done, Some(&inputs.flow), Some(&inputs.diag), Some((&mut pacing, false))) { return; }
             }
-            Some(finished) = refresh.join_next(), if !refresh.is_empty() => {
+            Some(fin) = refresh.join_next(), if !refresh.is_empty() => {
                 queue.refresh_done();
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, None, None) {
-                    return;
-                }
+                if !hand_over(&mut queue, fin.unwrap_or_default(), &done, None, None, None) { return; }
             }
-            Some(pos) = inputs.wanted.recv(), if jobs.len() < BATCHES => {
+            Some(pos) = inputs.wanted.recv(), if jobs.len() < pacing.max_batches() => {
                 queue.want(pos, Instant::now());
             }
             _ = tokio::time::sleep(LOOP_TICK) => {}
