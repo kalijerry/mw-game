@@ -91,3 +91,75 @@ pub(crate) const ENRICH_CAP: u32 = 64;
 
 /// 注谐机械臂各级的（摆一件的毫秒数，每秒耗能）。设计只给了一级，二、三级是暂定，待平衡。
 pub const ARM_TIERS: [(u64, u64); 3] = [(500, 5), (350, 8), (200, 12)];
+
+/// 炽谐质燃烧单份产出的能量单位（暂定，待平衡）。
+pub const BURNER_ENERGY_PER_HEAT: u64 = mw_magic::ENERGY_PER_HEAT;
+/// 谐质燃烧器每秒最多燃耗的炽谐质份数（暂定，待平衡）。
+pub const BURNER_MAX_PER_S: u64 = mw_magic::BURNER_MAX_PER_S;
+/// 谐质燃烧器燃料槽上限（份，暂定，待平衡）。
+pub const BURNER_FUEL_CAP: u64 = 64;
+
+/// 谐场勘测仪覆盖的区数（所在区与相邻 8 区，固定 9 区）。
+pub const SURVEY_ZONE_COUNT: usize = mw_magic::magic_essence_research_2::SURVEY_ZONES;
+/// 共振晶注谐要求的最低稳定度（暂定，待平衡）。
+pub const CRYSTAL_REQUIRED_STABILITY: i32 = mw_magic::magic_essence_research_2::CRYSTAL_STABILITY;
+
+/// 谐木与谐植正常生长所需的谐场占比下限（百分数，暂定，待平衡）。
+pub const GROW_MIN_FIELD_PCT: u64 = mw_magic::magic_essence_research_later::GROW_MIN_PCT;
+/// 谐木树苗成熟所需游戏毫秒数（暂定，待平衡）。
+pub const HARMONY_SAPLING_MS: u64 = mw_magic::magic_essence_research_later::SAPLING_MS;
+/// 谐植作物成熟所需游戏毫秒数（暂定，待平衡）。
+pub const HARMONY_CROP_MS: u64 = mw_magic::magic_essence_research_later::CROP_MS;
+/// 稳定运转里程碑所需的连续无失稳时长（游戏毫秒，暂定，待平衡）：默认 10 小时。
+pub const STABLE_RUN_TARGET_MS: u64 = mw_magic::magic_essence_research_later::STABLE_RUN_MS;
+
+/// 保鲜箱容量格数（暂定，待平衡）。
+pub const STASIS_BOX_SLOTS: u32 = mw_rites::magic_life_essence_altar_later::STASIS_SLOTS;
+/// 便携祭坛储量上限（毫升，暂定，待平衡）。
+pub const PORTABLE_ALTAR_CAP_ML: u32 = mw_rites::magic_life_essence_altar_later::PORTABLE_CAP_ML;
+/// 便携祭坛灌注速率（毫升每秒，暂定，待平衡）。
+pub const PORTABLE_ALTAR_SPEED_PER_S: u32 =
+    mw_rites::magic_life_essence_altar_later::PORTABLE_SPEED_PER_S;
+/// 陶罐液体容量（毫升，暂定，待平衡）。
+pub const JAR_CAP_ML: u32 = mw_rites::magic_life_essence_altar_later::JAR_ML;
+/// 区域催长装置触发周期（游戏毫秒，暂定，待平衡）。
+pub const GROWER_PERIOD_MS: u64 = mw_rites::magic_life_essence_altar_later::GROWER_PERIOD_MS;
+/// 区域催长装置单次消耗生质（毫升，暂定，待平衡）。
+pub const GROWER_COST_ML: u32 = mw_rites::magic_life_essence_altar_later::GROWER_COST_ML;
+/// 区域装置单边覆盖格数（暂定，待平衡）。
+pub const AREA_DEVICE_SIDE: i64 = mw_rites::magic_life_essence_altar_later::AREA_SIDE as i64;
+/// 宝珠符文每枚提高的账户上限百分比（暂定，待平衡）。
+pub const ORB_RUNE_BONUS_PCT: u32 = mw_rites::magic_life_essence_altar_later::ORB_RUNE_PCT;
+/// 宝珠符文最多生效枚数（暂定，待平衡）。
+pub const ORB_RUNE_MAX_COUNT: u32 = mw_rites::magic_life_essence_altar_later::ORB_RUNE_MAX;
+/// 速采刻印每秒消耗生质（毫升，暂定，待平衡）。
+pub const HASTE_SIGIL_ML_PER_S: u32 = mw_rites::magic_life_essence_altar_later::HASTE_ML_PER_S;
+
+/// 失稳预警阈值（与 `mw_rites::warp::Table` 对齐，暂定，待平衡）。
+pub const WARP_WARN_AT: u32 = 20;
+/// 失稳停机阈值（与 `mw_rites::warp::Table` 对齐，暂定，待平衡）。
+pub const WARP_STOP_AT: u32 = 40;
+
+/// 魔法主线通关所需的核心研究节点清单（暂定，待平衡）。
+pub const VICTORY_CORE_RESEARCHES: &[&str] = &[
+    "base:research_essence_basic",
+    "base:research_infusion_basic",
+    "base:research_field_basic",
+    "base:research_network_link",
+    "base:research_node_craft",
+    "base:research_life_altar",
+    "base:research_ritual_basic",
+    "base:research_sigil",
+    "base:research_harmony_wood",
+    "base:research_alloy",
+];
+/// 魔法主线通关所需的谐场勘测区数（暂定，待平衡）。
+pub const VICTORY_MIN_SURVEYED_ZONES: usize = SURVEY_ZONE_COUNT;
+/// 魔法主线通关所需的生质祭坛核心最低档位（暂定，待平衡）。
+pub const VICTORY_LIFE_CORE_TIER: u8 = 3;
+/// 魔法主线通关所需的高阶仪式完成次数（暂定，待平衡）。
+pub const VICTORY_HIGH_RITUAL_COUNT: u32 = 1;
+/// 魔法主线通关所需的里程碑达成数（对应 7 类主线事件，暂定，待平衡）。
+pub const VICTORY_MIN_MILESTONES: usize = 7;
+/// 魔法主线通关判定总条件数（暂定，待平衡）。
+pub const MAGIC_VICTORY_CRITERIA_COUNT: u8 = 5;

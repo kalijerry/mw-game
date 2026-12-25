@@ -8,6 +8,7 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 mod altar_field;
+mod altar_later;
 mod altar_rites;
 mod altar_view;
 mod arm;
@@ -16,6 +17,7 @@ mod base_spectra;
 mod beam;
 mod beam_view;
 mod brew;
+mod burner;
 mod charger;
 mod charm;
 mod codec;
@@ -55,9 +57,12 @@ mod planter_view;
 mod pot;
 mod research;
 mod research_codec;
+mod research_later;
+mod research_progress;
 mod rite_altar;
 mod rite_codec;
 mod sewing;
+mod sigils;
 mod site_modules;
 mod site_modules_flower;
 mod store;
@@ -65,14 +70,28 @@ mod store_codec;
 mod table;
 mod table_codec;
 mod table_craft;
+#[cfg(test)]
+mod tests_later_rules;
+#[cfg(test)]
+mod tests_research_victory;
 mod transmute;
 mod tuning;
+mod victory;
+mod warp_guard;
 
+pub use altar_later::{
+    area_in_bounds, calc_level_column, estimate_portable_ms, orb_account_cap, portable_cap_ml,
+    portable_speed_per_s, reactor_can_withdraw, run_area_level_fill, run_area_place, stasis_slots,
+    stasis_spoil_ms, AreaGrower, EssenceJar,
+};
 pub use altar_view::AltarView;
 pub use arm::{ArmView, InfusionArm, ARM_ID};
 pub use beam::{BeamRelay, BEAM_ID};
 pub use beam_view::{BeamKind, BeamView};
 pub use brew::{BrewCauldron, BrewView, BREW_ID};
+pub use burner::{
+    verify_base_spectra_no_arbitrage, verify_no_arbitrage, BurnerView, EssenceBurner, BURNER_ID,
+};
 pub use charger::{ChargerView, CHARGER_ID};
 pub use charm::{NourishCharm, ShieldCharm};
 pub use desk::{ResearchDesk, DESK_ID};
@@ -103,8 +122,20 @@ pub use planter::{AreaPlanter, PLANTER_ID, PLANTER_SEEDS};
 pub use planter_view::PlanterView;
 pub use pot::{Brew, MagicModule, MagicSnapshot, RiteFinished, Ritual, MAGIC_ID};
 pub use research::{research_need, TeamResearch, RESEARCH_ID};
+pub use research_later::{
+    begin_crystal_infusion, check_crystal_layout, check_crystal_stability_min,
+    crystal_requirements, default_guide_entries, guide_states, guide_states_for_team,
+    missing_for_unlocks, read_nine_zones, unlocks_from_research, SurveyReport,
+};
+pub use research_progress::{
+    HarmonyPlant, HarmonyPlantKind, MilestoneTracker, StableRunTracker, ALL_MILESTONE_EVENTS,
+};
 pub use rite_altar::{RiteAltar, ALTAR_ID};
 pub use sewing::{SewingView, SEWING_ID, SEWING_MATERIALS};
+pub use sigils::{
+    apply_compress_sigil, apply_sigil_click, apply_water_sigil, charge_account, sigil_click_cost,
+    SigilHaste, SigilKind,
+};
 pub use site_modules::{
     BrewCauldronModule, DistillModule, EssenceStoreModule, FlowerGeneratorModule, FurnaceModule,
     InfusionArmModule, InfusionTableModule, ResearchDeskModule, ResearchSiteModule,
@@ -124,6 +155,18 @@ pub use table::{InfusionTable, TableView, TABLE_ID};
 pub use table_craft::{recipe_ingredients, stability_of, INFUSION_RECIPES};
 pub use transmute::{SlowTransmuter, TransmuteView, TRANSMUTE_ID};
 pub use tuning::{
-    CHARGER_CAP, DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, LINK_RANGE, MAX_CELLS, MAX_OFFERING_KINDS,
-    MAX_SAMPLES, PORT_BUFFER, RESEARCH_NEEDS, TABLE_TANK_T1, TABLE_TANK_T2,
+    AREA_DEVICE_SIDE, BURNER_ENERGY_PER_HEAT, BURNER_FUEL_CAP, BURNER_MAX_PER_S, CHARGER_CAP,
+    CRYSTAL_REQUIRED_STABILITY, DISTILL_HERB_CAP, DISTILL_WATER_CAP_ML, GROWER_COST_ML,
+    GROWER_PERIOD_MS, GROW_MIN_FIELD_PCT, HARMONY_CROP_MS, HARMONY_SAPLING_MS,
+    HASTE_SIGIL_ML_PER_S, JAR_CAP_ML, LINK_RANGE, MAGIC_VICTORY_CRITERIA_COUNT, MAX_CELLS,
+    MAX_OFFERING_KINDS, MAX_SAMPLES, ORB_RUNE_BONUS_PCT, ORB_RUNE_MAX_COUNT, PORTABLE_ALTAR_CAP_ML,
+    PORTABLE_ALTAR_SPEED_PER_S, PORT_BUFFER, RESEARCH_NEEDS, STABLE_RUN_TARGET_MS,
+    STASIS_BOX_SLOTS, SURVEY_ZONE_COUNT, TABLE_TANK_T1, TABLE_TANK_T2, VICTORY_CORE_RESEARCHES,
+    VICTORY_HIGH_RITUAL_COUNT, VICTORY_LIFE_CORE_TIER, VICTORY_MIN_MILESTONES,
+    VICTORY_MIN_SURVEYED_ZONES, WARP_STOP_AT, WARP_WARN_AT,
 };
+pub use victory::{
+    core_research_progress, evaluate_magic_victory, MagicVictoryInput, MagicVictoryReport,
+    MagicVictorySettled, MagicVictorySnapshot, MagicVictoryState, MAGIC_VICTORY_ID,
+};
+pub use warp_guard::{WarpGuard, WarpView};
