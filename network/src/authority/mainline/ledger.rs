@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 
 /// 存档域名与交接日志域名（严格为 `"authority-mainline"`）。
 pub(in crate::authority) const DOMAIN: &str = MAINLINE_SAVE_DOMAIN;
-/// 交接日志核对用的单调修订号辅助域（8 字节小端 `u64`）。
+/// 交接日志核对用的单调修订号与时钟辅助域（16 字节 `[rev, clock]` 小端 `u64`，兼容旧 8 字节）。
 const REV_DOMAIN: &str = "authority-mainline-rev";
 
 /// 权威服务端持有的底座主线状态（挂在主状态上，不随额外维度切换而换出）。
