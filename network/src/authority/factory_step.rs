@@ -21,6 +21,7 @@ impl AuthorityState {
         self.sync_current()?;
         self.sync_forge_decks();
         self.check_factory_victory();
+        self.check_magic_victory();
         self.land_factory_drop()?;
         self.land_torn_machines();
         self.land_factory_looks();

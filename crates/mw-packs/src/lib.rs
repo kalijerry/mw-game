@@ -43,6 +43,9 @@ mod logistics;
 mod machine;
 #[cfg(feature = "magic")]
 mod magic;
+/// 魔法失稳停机、里程碑与主线通关判定系统及只读门面。
+#[cfg(feature = "magic")]
+pub mod magic_progress;
 mod physics;
 #[cfg(feature = "magic")]
 mod quiet;
@@ -80,6 +83,11 @@ pub use intent::{base_material_items, translate_intent, MAX_INTENT_FIELD};
 pub use logistics::{register_drawer_blocks, register_frequency_chest};
 #[cfg(feature = "machine")]
 pub use machine::register_machine_bodies;
+#[cfg(feature = "magic")]
+pub use magic_progress::{
+    magic_victory_snapshot, magic_warp_view, verify_base_spectra_no_arbitrage,
+    MagicProgressSnapshot, MagicVictorySettled, MagicVictorySnapshot, WarpView, MAGIC_VICTORY_ID,
+};
 /// 数独、序列记忆与排查板的站点视图与目标名，宿主据此出货。
 #[cfg(feature = "blocks")]
 pub use mw_mod_blocks::puzzles::site::{PuzzleView, PUZZLE_ID};

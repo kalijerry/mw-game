@@ -14,6 +14,7 @@ use mw_mod_logistics::site::Containers;
 use mw_save::StateStore;
 use mw_world::{BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, VecDeque};
+pub(super) mod magic_victory;
 mod star_forges;
 pub(super) mod victory;
 
