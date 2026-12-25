@@ -212,3 +212,73 @@ pub(crate) fn label_last_hint(
         }
     }
 }
+
+/// 发射带稳定标识的模态对话框语义节点（须先于内部按钮发射以免遮挡命中校验）。
+pub(crate) fn hint_dialog(out: &mut DrawList, id: &str, rect: Rect, label: &str) {
+    if !out.wants_semantics() {
+        return;
+    }
+    out.hint(|| {
+        let mut h = UiNodeHint::new(UiRole::Dialog, label, rect);
+        h.id = id.to_owned();
+        h
+    });
+}
+
+/// 发射带稳定标识与可选值文本的标签语义节点。
+pub(crate) fn hint_label_id(
+    out: &mut DrawList,
+    id: &str,
+    rect: Rect,
+    label: &str,
+    value: Option<&str>,
+) {
+    if !out.wants_semantics() {
+        return;
+    }
+    out.hint(|| {
+        let mut h = UiNodeHint::new(UiRole::Label, label, rect);
+        h.id = id.to_owned();
+        h.value = value.map(str::to_owned);
+        h
+    });
+}
+
+/// 发射带稳定标识的进度条语义节点。
+pub(crate) fn hint_progress(out: &mut DrawList, id: &str, rect: Rect, label: &str, value: &str) {
+    if !out.wants_semantics() {
+        return;
+    }
+    out.hint(|| {
+        let mut h = UiNodeHint::new(UiRole::Progress, label, rect);
+        h.id = id.to_owned();
+        h.value = Some(value.to_owned());
+        h
+    });
+}
+
+/// 为末尾语义节点设置稳定标识（仅在已采集且角色匹配时生效）。
+pub(crate) fn set_last_hint_id(out: &mut DrawList, role: UiRole, id: &str) {
+    if let Some(last) = out.semantics.as_mut().and_then(|v| v.last_mut()) {
+        if last.role == role {
+            last.id = id.to_owned();
+        }
+    }
+}
+
+/// 为从 `start` 开始新发射的语义节点依次赋予稳定标识。
+pub(crate) fn set_hint_ids_from(out: &mut DrawList, start: usize, role: UiRole, ids: &[&str]) {
+    let Some(hints) = out.semantics.as_mut() else {
+        return;
+    };
+    let mut id_iter = ids.iter();
+    for hint in hints.iter_mut().skip(start) {
+        if hint.role == role {
+            if let Some(id) = id_iter.next() {
+                hint.id = (*id).to_owned();
+            } else {
+                break;
+            }
+        }
+    }
+}

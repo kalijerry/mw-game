@@ -110,5 +110,21 @@ fn a_batch_finishes_on_time_while_its_chunk_is_away() {
         s.flush();
         assert_eq!(s.outputs(), [420, 210, 10], "单机 {single}");
         assert_eq!((s.hot(), s.reading().batches), (80_000, 1));
+        assert!(s
+            .state
+            .endgame_medals()
+            .contains(&mw_factory_host::Medal::Resolver));
     }
+}
+
+/// 各档解析炉按结构等级拉开满额产出，3 级保持基准值兼容旧手算验收。
+#[test]
+fn sample_yields_scale_with_structure_level() {
+    use mw_mod_endgame_site::{sample_yields_for_level, SAMPLE_YIELDS};
+    assert_eq!(sample_yields_for_level(3), SAMPLE_YIELDS);
+    assert!(sample_yields_for_level(4)[0].1 > sample_yields_for_level(3)[0].1);
+    assert!(sample_yields_for_level(5)[0].1 > sample_yields_for_level(4)[0].1);
+    assert!(sample_yields_for_level(6)[0].1 > sample_yields_for_level(5)[0].1);
+    assert!(sample_yields_for_level(7)[0].1 > sample_yields_for_level(6)[0].1);
+    assert!(sample_yields_for_level(7)[0].1 <= 4096);
 }

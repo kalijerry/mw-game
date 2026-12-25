@@ -93,6 +93,11 @@ impl CatalystUnit {
         }
     }
 
+    /// 设置炉内再生槽数量（0 表示不开启炉内再生）。
+    pub fn set_regen_units(&mut self, units: u32) {
+        self.forge.regen_units = units;
+    }
+
     /// 现在的汇聚度，千分之几。
     pub fn focus_permille(&self) -> u16 {
         self.focus.permille()

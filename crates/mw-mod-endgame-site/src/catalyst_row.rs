@@ -91,6 +91,8 @@ pub(crate) struct Row {
     pub smelt: u8,
     /// 成形结构里的线圈档位。
     pub coil: u8,
+    /// 累计完成的原初合金批数（`smelt == 0`）。
+    pub primal_batches: u32,
     pub wait: Option<CatalystWait>,
 }
 
@@ -126,6 +128,7 @@ impl Row {
             owed: 0,
             smelt: PLAIN,
             coil: 6,
+            primal_batches: 0,
             wait: None,
         }
     }
@@ -135,17 +138,30 @@ impl Row {
         self.unit.step(now, &[]);
         let done = self.unit.forge().done;
         if let Some(smelt) = ids.get(self.smelt) {
+            let delta = done - self.settled;
             let (item, count) = smelt.output;
-            self.owed += (done - self.settled) * count;
+            if self.smelt == 0 {
+                self.primal_batches = self.primal_batches.saturating_add(delta);
+            }
+            self.owed += delta * count;
             self.settled = done;
             if self.owed > 0 {
                 let owed = self.owed;
                 let put = self.hatches[ITEM_OUT].with(|m| m.output.insert(item, owed));
                 self.owed -= put.unwrap_or(0);
             }
-            let ml = self.unit.forge().residue_ml;
-            let moved = self.hatches[RESIDUE_OUT].pour(smelt.residue, ml);
-            self.unit.take_residue(moved);
+            // 装了炉内再生槽时残液优先留在炉内就地还原为催化液，仅在接近槽容上限时才向出口泄放。
+            let forge = self.unit.forge();
+            let drain_ml = if forge.regen_units > 0 {
+                let keep = forge.residue_cap_ml.saturating_sub(1_000);
+                forge.residue_ml.saturating_sub(keep)
+            } else {
+                forge.residue_ml
+            };
+            if drain_ml > 0 {
+                let moved = self.hatches[RESIDUE_OUT].pour(smelt.residue, drain_ml);
+                self.unit.take_residue(moved);
+            }
         }
         self.wait = None;
         // 大炉一次做许多批，汇聚度拉满时再翻倍，有空位就接着备料。
@@ -192,9 +208,11 @@ impl Row {
         }
         let (fluid, residue) = (smelt.fluid, smelt.residue);
         let (cost, made) = self.unit.next_batch_ml();
-        // 一批不超过 1,000 毫升。
+        // 一批不超过 1,000 毫升；优先复用炉内再生出的催化液，不足部分再从液口补足。
         let cost = cost as u32;
-        if !self.hatches[FLUID_IN].holds_batch(fluid, cost) {
+        let internal = self.unit.forge().catalyst_ml.min(u64::from(cost)) as u32;
+        let need_ext = cost - internal;
+        if need_ext > 0 && !self.hatches[FLUID_IN].holds_batch(fluid, need_ext) {
             return Some(CatalystWait::Catalyst);
         }
         let room = self.hatches[RESIDUE_OUT].with(|m| {
@@ -213,8 +231,12 @@ impl Row {
         });
         let forge = self.unit.forge();
         let batches = forge.in_flight() as u64 + 1;
-        // 出口一次装不下的那部分先留在大炉自己的槽里。
-        let inside = forge.residue_cap_ml - TANK_ML;
+        // 出口一次装不下的那部分先留在大炉自己的槽里；装了炉内再生槽时优先在炉内留槽循环。
+        let inside = if forge.regen_units > 0 {
+            forge.residue_cap_ml.saturating_sub(1_000)
+        } else {
+            forge.residue_cap_ml - TANK_ML
+        };
         if forge.residue_ml > inside
             || room.unwrap_or(0) + inside < forge.residue_ml + made * batches
         {
@@ -225,8 +247,10 @@ impl Row {
                 m.input.extract(i, n);
             }
         });
-        let drawn = self.hatches[FLUID_IN].draw_batches(fluid, cost, 1);
-        self.unit.add_catalyst(u64::from(drawn * cost));
+        if need_ext > 0 {
+            let drawn = self.hatches[FLUID_IN].draw_batches(fluid, need_ext, 1);
+            self.unit.add_catalyst(u64::from(drawn * need_ext));
+        }
         self.unit.order(1);
         None
     }

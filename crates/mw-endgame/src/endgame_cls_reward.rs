@@ -81,7 +81,7 @@ impl Blueprint {
     }
 }
 
-/// 六枚纪念勋章，纯纪念物，不提供属性。
+/// 七枚纪念勋章（既有 6 枚巨构勋章 + 跃迁门通关勋章），纯纪念物，不提供属性。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Medal {
     /// 终局勋章：首次完成原初合金订单。
@@ -96,9 +96,27 @@ pub enum Medal {
     Vault,
     /// 收集阵列勋章：首次产出星际微粒。
     ParticleArray,
+    /// 跃迁门勋章：首次完成跃迁门充能并激活工业通关。
+    WarpGate,
 }
 
 impl Medal {
+    /// 全部勋章，按枚举顺序。
+    pub const ALL: [Medal; 7] = [
+        Medal::Primal,
+        Medal::Resolver,
+        Medal::StarForge,
+        Medal::CatalystForge,
+        Medal::Vault,
+        Medal::ParticleArray,
+        Medal::WarpGate,
+    ];
+
+    /// 勋章在持久化位掩码中的比特位。
+    pub fn bit(self) -> u16 {
+        1 << (self as u16)
+    }
+
     /// 勋章的物品标识。
     pub fn id(self) -> &'static str {
         match self {
@@ -108,7 +126,16 @@ impl Medal {
             Medal::CatalystForge => "base:medal_catalyst_forge",
             Medal::Vault => "base:medal_vault",
             Medal::ParticleArray => "base:medal_particle_array",
+            Medal::WarpGate => "base:medal_warp_gate",
         }
+    }
+
+    /// 按物品标识（允许省略 `base:` 前缀）反查勋章。
+    pub fn from_id(id: &str) -> Option<Self> {
+        let full = id.strip_prefix("base:").unwrap_or(id);
+        Self::ALL
+            .into_iter()
+            .find(|m| m.id().trim_start_matches("base:") == full)
     }
 }
 
@@ -127,6 +154,24 @@ impl Medals {
     /// 已发放的勋章，按枚举顺序，供存档。
     pub fn awarded(&self) -> Vec<Medal> {
         self.got.iter().copied().collect()
+    }
+
+    /// 导出紧凑位掩码供二进制存档。
+    pub fn mask(&self) -> u16 {
+        self.got.iter().fold(0u16, |acc, m| acc | m.bit())
+    }
+
+    /// 从位掩码读回；含未知位时返回错误。
+    pub fn load_mask(&mut self, mask: u16) -> Result<(), String> {
+        let allowed = Medal::ALL.iter().fold(0u16, |acc, m| acc | m.bit());
+        if mask & !allowed != 0 {
+            return Err("勋章位掩码含未知位".into());
+        }
+        self.got = Medal::ALL
+            .into_iter()
+            .filter(|m| mask & m.bit() != 0)
+            .collect();
+        Ok(())
     }
 
     /// 读档。
@@ -151,6 +196,11 @@ impl Medals {
     /// 解析炉完工了一批（`advance` 返回的批次）。
     pub fn observe_resolver(&mut self, _batch: &Batch) -> Option<Medal> {
         self.grant(Medal::Resolver, true)
+    }
+
+    /// 恒星熔炉：按累计完工批数登记勋章（用于宿主读取结构状态时同步）。
+    pub fn observe_star_forge_batches(&mut self, batches: u64) -> Option<Medal> {
+        self.grant(Medal::StarForge, batches >= 1)
     }
 
     /// 恒星熔炉：任一熔炼舱的订单已完成至少一批。
@@ -178,6 +228,11 @@ impl Medals {
     /// 微粒收集：本次推进产出的份数。
     pub fn observe_particles(&mut self, made: u64) -> Option<Medal> {
         self.grant(Medal::ParticleArray, made > 0)
+    }
+
+    /// 跃迁门：完成充能并激活。
+    pub fn observe_warp_gate(&mut self, gate: &crate::warp_gate::WarpGateState) -> Option<Medal> {
+        self.grant(Medal::WarpGate, gate.is_activated())
     }
 
     /// 便捷：推进收集器并检查勋章。

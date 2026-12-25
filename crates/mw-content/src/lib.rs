@@ -29,6 +29,7 @@ pub mod endgame_forge_recipes;
 pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
+pub mod endgame_warp_recipes;
 mod giant_items;
 pub mod logistics_blocks;
 mod photovoltaic_items;

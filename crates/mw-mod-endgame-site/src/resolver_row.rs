@@ -42,15 +42,15 @@ pub(crate) struct Row {
     pub blocked: Option<Blocked>,
 }
 
-fn kind(ids: &ResolverIds) -> SampleKind {
+fn kind(ids: &ResolverIds, level: u8) -> SampleKind {
     // 样本等级由本模块按放进来的样本判断，规则库里固定记 1。
     SampleKind {
         item: 0,
         level: 1,
         yields: ids
-            .yields
-            .iter()
-            .map(|&(item, full)| Yield { item, full })
+            .yields_for(level)
+            .into_iter()
+            .map(|(item, full)| Yield { item, full })
             .collect(),
     }
 }
@@ -65,7 +65,7 @@ pub(crate) fn new_unit(level: u8, rings: Rings, ids: &ResolverIds) -> ResolverUn
     };
     ResolverUnit::new(
         port,
-        Resolver::new(rings, level, kind(ids)),
+        Resolver::new(rings, level, kind(ids, level)),
         RETURN_FLUID_ML,
     )
 }
@@ -196,7 +196,7 @@ impl Row {
             working_ml: working,
             out_space_ml: space,
         };
-        let draw = match Resolver::new(rings, self.level, kind(ids)).check(&intake) {
+        let draw = match Resolver::new(rings, self.level, kind(ids, self.level)).check(&intake) {
             Ok(d) => d,
             Err(b) => return Some(b),
         };

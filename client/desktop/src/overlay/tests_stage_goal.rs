@@ -34,7 +34,7 @@ fn window_open_hides_goal_and_trial_across_viewports() {
                 o.window_open = false;
                 let mut closed = mw_hudlayout::Stage::new(to_layout(screen), 4.0);
                 closed.reserve("crosshair", Layer::World, to_layout(cross));
-                o.draw_goal(&p, &mut closed, &pal, &info);
+                o.draw_goal(root.ctx(), &p, &mut closed, &pal, &info);
                 for id in [ids.0, ids.1] {
                     let r = closed
                         .entries()
@@ -47,7 +47,7 @@ fn window_open_hides_goal_and_trial_across_viewports() {
                 }
                 o.window_open = true;
                 let mut opened = mw_hudlayout::Stage::new(to_layout(screen), 4.0);
-                o.draw_goal(&p, &mut opened, &pal, &info);
+                o.draw_goal(root.ctx(), &p, &mut opened, &pal, &info);
                 assert!(
                     opened.entries().is_empty(),
                     "{w}x{h}: window_open should hide {ids:?}"

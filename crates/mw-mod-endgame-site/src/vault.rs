@@ -104,6 +104,19 @@ impl VaultSite {
         self.stopped.get(&core).cloned()
     }
 
+    /// 是否有任一入网储能塔已把当前容量存满（供勋章判定）。
+    pub fn has_full_tower(&self, factory: &Factory) -> bool {
+        self.rows.iter().any(|(&core, &at)| {
+            let Some(&(_, capacity)) = self.live.get(&core) else {
+                return false;
+            };
+            let Some(held) = factory.power.site_store(at) else {
+                return false;
+            };
+            capacity > 0 && factory.plant.grid().stored(held) >= capacity * MILLI
+        })
+    }
+
     fn observe(&mut self, pos: BlockPos, block: mw_world::BlockId) {
         if Some(block) == self.parts.core {
             self.tracked.insert(pos);

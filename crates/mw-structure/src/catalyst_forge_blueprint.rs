@@ -22,6 +22,8 @@ pub fn catalyst_coil_name(n: u8) -> String {
 }
 /// 汇聚阵列。
 pub const CATALYST_ARRAY: &str = "base:catalyst_converge_array";
+/// 炉内再生槽（可选，放在 `[0, 1, -1]`，把残液就地还原为催化液）。
+pub const CATALYST_REGENERATOR: &str = "base:catalyst_regenerator";
 /// 物品入口。
 pub const CATALYST_ITEM_IN: &str = "base:catalyst_forge_item_in";
 /// 物品出口。
@@ -42,6 +44,7 @@ pub fn catalyst_forge_block_names() -> Vec<String> {
         CATALYST_CONTROLLER,
         CATALYST_SHELL,
         CATALYST_ARRAY,
+        CATALYST_REGENERATOR,
         CATALYST_ITEM_IN,
         CATALYST_ITEM_OUT,
         CATALYST_FLUID_IN,
@@ -74,6 +77,12 @@ pub fn catalyst_forge_blueprint_json() -> String {
     let coils = [6, 7].map(catalyst_coil_name);
     cells.push(cell([0, 1, 0], &coils, None, false));
     cells.push(cell([0, 2, 0], &[CATALYST_ARRAY.to_owned()], None, true));
+    cells.push(cell(
+        [0, 1, -1],
+        &[CATALYST_REGENERATOR.to_owned()],
+        None,
+        true,
+    ));
     for (at, name, kind) in [
         ([-1, 0, 0], CATALYST_ITEM_IN, "item_in"),
         ([1, 0, 0], CATALYST_ITEM_OUT, "item_out"),

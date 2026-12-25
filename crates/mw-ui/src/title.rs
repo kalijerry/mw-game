@@ -36,6 +36,7 @@ mod trials_draw;
 
 pub use action::{ConnectMode, PackSelection, TitleAction, TrialGroup, WorldProfileKind};
 pub use crash_banner::CrashBanner;
+pub use credits::CreditsPage;
 pub use manage_types::{WorldEntry, WorldHealthBadge};
 
 use crate::input::{Button, Key, UiEvent};
@@ -46,7 +47,6 @@ use crate::widgets::ToastStack;
 use connect::ConnectPage;
 use crash_banner::CrashBannerView;
 use create::CreatePage;
-use credits::CreditsPage;
 use manage::WorldManager;
 use trials::TrialsPage;
 

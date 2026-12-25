@@ -12,6 +12,12 @@ pub use window_json_ops::window_json;
 /// 将当前 `mw_ui::Screen` 映射为稳定的窗口标识。
 pub fn screen_name(ui: &GameUi, overlay: &Overlay) -> &'static str {
     use mw_ui::Screen;
+    if overlay.victory_in_credits() {
+        return "credits";
+    }
+    if overlay.victory_open() {
+        return "victory";
+    }
     match (overlay.chat.is_open(), overlay.map.open, &ui.ui.screen) {
         (true, _, _) => "chat",
         (_, true, _) => "map",

@@ -171,6 +171,7 @@ impl Overlay {
 
     pub(super) fn draw_goal(
         &self,
+        ctx: &egui::Context,
         p: &Painter,
         stage: &mut Stage,
         pal: &HudPalette,
@@ -182,6 +183,12 @@ impl Overlay {
         if let Some((id, note)) = &self.trial {
             if !self.debug {
                 self.draw_trial(p, stage, pal, info.skin.as_deref(), id, note.as_deref());
+            }
+            return;
+        }
+        if info.pure_base {
+            if let Some(view) = info.mainline.as_ref().filter(|_| !self.debug) {
+                self.draw_mainline_act(ctx, stage, info, view);
             }
             return;
         }

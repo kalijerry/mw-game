@@ -170,6 +170,7 @@ impl VoxelGame {
             block_tiles: Default::default(),
             fx: Default::default(),
             generator: mw_worldgen::versioning::GeneratorPin::default(),
+            mainline: Default::default(),
             in_hand: None,
             worn_armor: Default::default(),
         }

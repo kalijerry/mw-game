@@ -53,7 +53,7 @@ catalyst_forge_energy_port|culture_vat_port_power|greenhouse_port_power | hull p
 catalyst_forge_coil | hull port coil copper
 catalyst_forge_shell|tower_layer | hull shell bricks teal
 catalyst_forge_controller | hull control flame teal
-gyro_forge_controller | hull control flame violet
+gyro_forge_controller|warp_gate_core | hull control flame violet
 catalyst_forge_preview_panel | hull machine screen teal
 catalyst_(brewer|regenerator) | hull machine flask teal
 catalyst_drain_valve | hull port valve teal

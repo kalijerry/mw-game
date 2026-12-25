@@ -180,6 +180,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
         }));
     }
     out.extend(crate::endgame_forge_recipes::forge_recipes());
+    out.extend(crate::endgame_warp_recipes::recipes());
     Ok(out)
 }
 
@@ -207,6 +208,7 @@ pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError>
     items.extend(bulk_drill_item_rows());
     items.extend(bulk_furnace_item_rows());
     items.extend(crate::endgame_scale::item_rows());
+    items.extend(crate::endgame_warp_recipes::item_rows());
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

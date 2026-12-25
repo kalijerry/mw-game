@@ -1,10 +1,12 @@
-//! 恒星熔炉站点（暂定接线）：整机成形后建一台 `mw-endgame` 的 `Forge`。
+//! 恒星熔炉站点：整机成形后建一台 `mw-endgame` 的 `Forge`。
 //!
-//! - 燃料口 `star_forge_fuel_port` 里的星核燃料搬进核心；有活可干且够点火费时自动点火，燃烧档固定 1；
-//! - 成形时实际装了几个熔炼舱就有几个舱，每舱一次从物品入口取至多 4×档位 块矿，
-//!   [`BATCH_MS`] 后把热锭送到热锭出口；出口放不下时不开下一批；
-//! - 燃料按游戏时间连续扣，与舱忙不忙无关；不成形时整台暂停，拆掉控制器状态丢弃；
-//! - 熔融舱、等离子舱、终局合成舱与能量口暂不参与（配方与耗电未定）。
+//! - 燃料口 `star_forge_fuel_port` 里的星核燃料搬进核心；有活可干且够点火费时自动点火；
+//! - 熔炼舱（`Bay::Smelt`）、熔融舱（`Bay::Melt`）与等离子舱（`Bay::Plasma`）均已接入：
+//!   有等离子舱任务时自动升至燃烧档 3，做完降回 1；
+//! - 成形时实际装了几个舱就有几个舱，每批完成后送到各自出口（热锭、熔融金属、等离子），
+//!   出口放不下时不开下一批；
+//! - 燃料按游戏时间连续扣，不成形时整台暂停，拆掉控制器状态丢弃；
+//! - 能量口作为可选电网锚点，本体推进仅依赖星核燃料燃烧。
 
 use crate::star_forge_clock::Forges;
 use crate::star_forge_ids::StarForgeIds;
@@ -77,6 +79,12 @@ impl StarForgeSite {
     pub fn reading(&self, controller: BlockPos) -> Option<StarForgeReading> {
         let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
         rows.get(&controller).map(Row::reading)
+    }
+
+    /// 是否有任一成形恒星熔炉已完成至少一批（供勋章判定）。
+    pub fn has_completed_batch(&self) -> bool {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.values().any(|r| r.forge.core.batches() >= 1)
     }
 
     /// 点着的成形熔炉的控制器和炉心格位置，给画面特效用，联机按控制器所在区块下发。

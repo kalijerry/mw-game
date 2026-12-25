@@ -5235,6 +5235,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:medal_warp_gate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:medium_focus_a",
       "texture": "item/parcel"
     },
@@ -9925,6 +9929,22 @@
     {
       "key": "base:warehouse",
       "texture": "item/warehouse"
+    },
+    {
+      "key": "base:warp_seg_assembly",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_seg_control",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_seg_power",
+      "texture": "item/wire"
+    },
+    {
+      "key": "base:warp_seg_structure",
+      "texture": "item/parcel"
     },
     {
       "key": "base:warp_shard",

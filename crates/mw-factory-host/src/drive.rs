@@ -39,6 +39,9 @@ impl FactoryState {
             .apply(&mut self.industry.shop.factory, world, events);
         self.drills
             .apply(&mut self.industry.shop.factory, world, events);
+        self.warp_gates
+            .apply(&mut self.industry.shop.factory, world, events);
+        self.warp_gates.relink(&self.industry.shop.factory);
         self.hold_drills();
         self.compute.apply(world, events);
         self.drain_compute();
@@ -155,6 +158,7 @@ impl FactoryState {
         self.powerplants.relink(&self.industry.shop.factory);
         self.resolvers.relink(&self.industry.shop.factory);
         self.catalyst_forges.relink(&self.industry.shop.factory);
+        self.warp_gates.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();
@@ -176,6 +180,7 @@ impl FactoryState {
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();
         self.drain_endgame();
+        self.observe_endgame_medals();
         if let Some(sites) = &mut self.sites {
             sites.advance(dt_ms)?;
             sites.pump_supplies()?;

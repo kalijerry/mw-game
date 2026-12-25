@@ -37,6 +37,8 @@ mod drive;
 mod drive_chests;
 mod endgame_drain;
 mod endgame_state;
+mod endgame_victory;
+pub use mw_mod_endgame_site::{FactoryVictory, Medal};
 mod face_mark;
 pub mod frequency;
 mod fuel;
