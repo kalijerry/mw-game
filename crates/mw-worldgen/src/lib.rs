@@ -48,6 +48,11 @@ pub mod late_terrain;
 pub mod lattice;
 pub mod lava;
 pub mod lava_v2;
+pub mod mainline;
+pub mod mainline_cinder;
+pub mod mainline_ore;
+pub mod mainline_sanctum;
+pub mod mainline_void;
 pub mod newworld;
 pub mod ores;
 pub mod outcrop;
@@ -108,6 +113,23 @@ pub use generator::{GenCtx, Stage, WorldGen};
 pub use hash::{seed_from_text, GENERATOR_VERSION};
 pub use late_caves::LateCaveStage;
 pub use late_terrain::{LateBlocks, LateTerrainStage};
+pub use mainline::{
+    dress_overworld, MainlineBlocks, SanctumAnchor, CINDER_LAVA_LEVEL, CINDER_RIFT_PRESET,
+    CINDER_RIFT_SPAWN, CINDER_TERRACE_Y, SANCTUM_CHAMBER_HEIGHT, SANCTUM_CHAMBER_SIZE,
+    SANCTUM_PEDESTAL_OFFSETS, VOID_ARENA_CENTER, VOID_ARENA_RADIUS, VOID_CRYSTAL_POSITIONS,
+    VOID_CRYSTAL_RADIUS, VOID_CRYSTAL_Y, VOID_PILLAR_BASE_Y, VOID_PILLAR_TOP_Y,
+    VOID_SANCTUM_PRESET, VOID_SANCTUM_SPAWN,
+};
+pub use mainline_cinder::{
+    cinder_citadel_center, cinder_citadel_guard_spawns, cinder_rift_world, CINDER_CITADEL_HALF,
+    CINDER_CITADEL_MAX_DIST, CINDER_CITADEL_MIN_DIST, CINDER_CITADEL_Y, CINDER_ROOF_Y,
+    CINDER_TERRACE_RADIUS,
+};
+pub use mainline_ore::{
+    MainlineOreStage, DEEP_CRYSTAL_MAX_Y, DEEP_CRYSTAL_MIN_Y, RIFT_STONE_MAX_Y, RIFT_STONE_MIN_Y,
+};
+pub use mainline_sanctum::MainlineSanctumStage;
+pub use mainline_void::void_sanctum_world;
 pub use newworld::{
     decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
 };
