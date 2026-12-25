@@ -254,3 +254,24 @@ fn rotated_craft_clears_when_disjoint_and_clips_when_overlapping() {
     }
     assert!(max_spin > 2.0, "旋转真实碰角应触发翻滚：{max_spin:.3}");
 }
+
+#[test]
+fn loose_multiblock_slab_flush_with_coplanar_ledge_drops_without_snagging() {
+    // 复现 #4029：多格无核心下落体底面与周围台阶顶面（y = 6）齐平，正下方全空。
+    // 相邻共面台阶不得产生 dist < 0 的竖向幽灵接触把下落体卡死在原地。
+    let ledge = Land::new(|c: Cell3| {
+        c[1] < 0
+            || (c[1] == 5 && ((c[2] == 1 && (0..=2).contains(&c[0])) || (c[0] == -1 && c[2] == 0)))
+    });
+    let wide = slab([2, 2, 1], Cell::block(1.0, 60.0));
+    assert_smooth_drop("loose 2x2x1 flush ledge", &wide, 0.0, true, &ledge, &[6.0]);
+    assert_smooth_drop("craft 2x2x1 flush ledge", &wide, 0.0, false, &ledge, &[6.0]);
+    // 同步核对真实底面支撑仍可稳稳托住，不会穿地。
+    let mut w = free_fall_world();
+    let id = w.add_loose(wide, &at(0.0, 6.0, 0.0)).unwrap();
+    for _ in 0..240 {
+        w.step(&ledge);
+    }
+    let fin = w.pose(id).unwrap();
+    assert!(fin.at[1].abs() < 0.02, "应稳落至 y=0 地面：{:?}", fin.at);
+}

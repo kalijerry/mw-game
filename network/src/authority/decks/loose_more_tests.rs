@@ -78,3 +78,64 @@ fn a_blast_near_floating_sand_leaves_the_survivors_falling() {
     assert!(run(&mut st) >= 1, "炸掉支撑后活下来的沙应成体下落");
     assert_eq!(bodies(&st), 0);
 }
+
+#[test]
+fn multiblock_sand_slab_flush_with_stone_ledge_settles_without_oscillating() {
+    // 复现 #4029：多格沙簇底面（y=6）与周围石头台阶顶面齐平、正下方全空；
+    // 不得被竖向幽灵接触卡住并反复原地起落刷新区块版本号。
+    let stone = BlockId(1);
+    let mut cells = Vec::new();
+    for x in 4..=6 {
+        for z in 4..=6 {
+            cells.push((BlockPos::new(x, 6, z), SAND));
+            cells.push((BlockPos::new(x, 7, z), SAND));
+        }
+    }
+    for x in 4..=6 {
+        cells.push((BlockPos::new(x, 5, 3), stone));
+        cells.push((BlockPos::new(x, 5, 7), stone));
+    }
+    for z in 4..=6 {
+        cells.push((BlockPos::new(3, 5, z), stone));
+        cells.push((BlockPos::new(7, 5, z), stone));
+    }
+    let mut st = host_3x3(&cells);
+    let home = ChunkPos::new(0, 0, 0);
+    let key = [home.x, home.y, home.z];
+    let mut rev_changes = 0u64;
+    let mut last_rev = st.chunk_revs.get(&key).copied().unwrap_or(0);
+    for _ in 0..160 {
+        tick(&mut st, 50);
+        let rev = st.chunk_revs.get(&key).copied().unwrap_or(0);
+        if rev != last_rev {
+            rev_changes += 1;
+            last_rev = rev;
+        }
+    }
+    assert_eq!(bodies(&st), 0, "多格沙簇落定后不应残留或重启下落体");
+    for x in 4..=6 {
+        for z in 4..=6 {
+            assert_eq!(block_at(&st, BlockPos::new(x, 1, z)), SAND, "底面落到石板");
+            assert_eq!(
+                block_at(&st, BlockPos::new(x, 2, z)),
+                SAND,
+                "上层随底面落定"
+            );
+            assert_eq!(block_at(&st, BlockPos::new(x, 6, z)), AIR, "原位不应留沙");
+            assert_eq!(
+                block_at(&st, BlockPos::new(x, 7, z)),
+                AIR,
+                "原位上层不应留沙"
+            );
+        }
+    }
+    let settled_rev = st.chunk_revs.get(&key).copied().unwrap_or(0);
+    for _ in 0..80 {
+        tick(&mut st, 50);
+    }
+    assert_eq!(
+        st.chunk_revs.get(&key).copied().unwrap_or(0),
+        settled_rev,
+        "落定后区块版本号不得继续震荡增长（前期变化次数={rev_changes}）"
+    );
+}
