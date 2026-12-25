@@ -20,4 +20,9 @@ impl NetSession {
     pub fn respawn(&self) -> Option<PredictionId> {
         self.send(SessionCmd::Respawn)
     }
+
+    /// 触发后台立即拉取一轮 `MWM2` 底座主线只读快照（不阻塞主线程）。
+    pub fn refresh_mainline(&self) {
+        let _ = self.cmd_tx.send(crate::WorkerMsg::QueryMainline);
+    }
 }

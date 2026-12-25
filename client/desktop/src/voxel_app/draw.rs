@@ -49,7 +49,20 @@ impl Play {
         let notice = self.notice_line(now);
         self.update_look(&out, input.movement.sneak);
         let cargo = self.cargo_marks();
-        let (raw, camera) = (self.egui_input(), self.camera_view(&out));
+        let (mut raw, camera) = (self.egui_input(), self.camera_view(&out));
+        let k = self.window.scale_factor() as f32;
+        let logical_size = (size.width as f32 / k, size.height as f32 / k);
+        if self
+            .overlay
+            .sync_mainline_victory(&mut self.game, logical_size)
+        {
+            self.sync_cursor();
+        }
+        if self.overlay.victory_open() {
+            let t = raw.time.unwrap_or(seconds as f64);
+            self.overlay.feed_victory_egui(&raw.events, t, logical_size);
+            raw.events.clear();
+        }
         self.update_hand(&out, &input, camera, dt);
         let perf = (
             self.present.as_str(),

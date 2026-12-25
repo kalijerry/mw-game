@@ -136,7 +136,8 @@ impl Play {
     pub(super) fn egui_input(&mut self) -> egui::RawInput {
         let mut raw = self.gui.take_egui_input(&self.window);
         raw.events.extend(crate::agent::take_egui_events());
-        if self.overlay.take_swallow() | self.command.take_swallow() {
+        let victory = self.overlay.victory_open();
+        if (self.overlay.take_swallow() | self.command.take_swallow()) && !victory {
             raw.events.retain(|e| {
                 !matches!(
                     e,

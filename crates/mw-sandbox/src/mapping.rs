@@ -9,7 +9,7 @@ use mw_items::ItemRegistry;
 use mw_world::{hash_bits, BlockRegistry, Coord};
 
 /// `(方块名, 物品名, 能否反向放置)`：名字不同或只掉落不放置的对应。
-pub const RENAMED: [(&str, &str, bool); 33] = [
+pub const RENAMED: [(&str, &str, bool); 34] = [
     ("base:lantern_hanging", "lantern", false),
     // 树苗只能经农耕包种在泥土或草地上，不能当普通方块放。
     ("base:sapling_oak", "sapling_oak", false),
@@ -28,6 +28,7 @@ pub const RENAMED: [(&str, &str, bool); 33] = [
     ("base:ore_zinc", "zinc_ore", false),
     ("base:ore_nickel", "nickel_ore", false),
     ("base:ore_quartz", "quartz", false),
+    ("base:ore_deep_crystal", "deep_crystal", false),
     // 挖花草得到的东西：灌木出浆果，草类出植物纤维。没有对应物品的花和蘑菇暂时没有掉落。
     ("base:torch_floor", "torch", true),
     // 变了火色的篝火拆下来还是篝火。
@@ -74,8 +75,16 @@ pub const DROP_OVERRIDES: [(&str, &str); 16] = [
 ];
 
 /// 生存模式破坏时不产出任何掉落的方块（优先于同名物品回退，保留物品查找与放置能力）。
-// 活格会自己生出新格，挖了掉物品就是凭空造料。
-pub const NO_DROP_BLOCKS: [&str; 2] = [mw_world::SNOW_LAYER, "base:lattice_cell"];
+// 活格会自己生出新格，挖了掉物品就是凭空造料；主线传送门、已点亮门座与晶柱同样不掉物品。
+pub const NO_DROP_BLOCKS: [&str; 7] = [
+    mw_world::SNOW_LAYER,
+    "base:lattice_cell",
+    "base:cinder_portal",
+    "base:sanctum_pedestal_lit",
+    "base:sanctum_portal",
+    "base:sanctum_crystal",
+    "base:return_portal",
+];
 
 /// 方块破坏时的掉落来源分类。
 #[derive(Clone, Debug, PartialEq, Eq)]

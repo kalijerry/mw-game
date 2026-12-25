@@ -129,6 +129,25 @@ pub fn apply_world(
         }
         SessionEvent::Fuses(fuses) => game.set_remote_fuses(&fuses),
         SessionEvent::Vitals { text } => game.apply_remote_status(&text),
+        SessionEvent::Mainline { snapshot, summary } => {
+            game.apply_remote_mainline(
+                mw_play::MainlineSnapshotInput {
+                    act: snapshot.act,
+                    sanctum_hint: snapshot.sanctum_hint,
+                    pedestals_lit: snapshot.pedestals_lit,
+                    boss_active: snapshot.boss_active,
+                    boss_hp: snapshot.boss_hp,
+                    boss_max_hp: snapshot.boss_max_hp,
+                    crystals_alive: snapshot.crystals_alive,
+                    victory: snapshot.victory,
+                },
+                summary.map(|s| mw_play::MainlineVictorySummary {
+                    clear_ms: s.clear_ms,
+                    death_count: s.death_count,
+                    clear_count: s.clear_count,
+                }),
+            );
+        }
         other => return Applied::Left(other),
     }
     Applied::Done

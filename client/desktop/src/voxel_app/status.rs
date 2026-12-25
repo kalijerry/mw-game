@@ -55,6 +55,8 @@ pub fn hud_info<'a>(
         space_hud: game.space_hud_view(),
         phase_sec: 0.0,
         skin: ui.skin(),
+        pure_base: game.is_pure_base_mainline(),
+        mainline: crate::overlay::mainline_hud_view(game.mainline_hud()),
     }
 }
 

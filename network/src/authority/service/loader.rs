@@ -78,11 +78,12 @@ impl Loader {
         }
         let mut original = Registry::new();
         let palette = Palette::register(&mut original).map_err(anyhow::Error::msg)?;
-        // 小村与前沿站点用到的额外方块按名字补进生成器的编号表；缺哪种就按各自回退策略处理。
+        // 小村、前沿站点与底座主线用到的额外方块按名字补进生成器的编号表；缺哪种就按各自回退策略处理。
         for name in mw_hamlet::BLOCKS
             .into_iter()
             .skip(1)
             .chain(mw_sites::EXTRA_BLOCKS.iter().copied())
+            .chain(mw_mainline::MAINLINE_BLOCKS.iter().copied())
         {
             if original.lookup(name).is_none() && registry.lookup(name).is_some() {
                 original
@@ -94,6 +95,7 @@ impl Loader {
             .into_iter()
             .filter_map(|n| original.lookup(n).map(|id| (n, id)))
             .collect();
+        let mainline_blocks = mw_worldgen::mainline::MainlineBlocks::from_registry(&original);
         let pin = match def {
             Some(d) => d.pin.clone(),
             None => read_pin(&meta.records).map_err(anyhow::Error::msg)?,
@@ -138,14 +140,37 @@ impl Loader {
         catalog
             .register(1, move |seed, preset| {
                 match preset {
-                    DEFAULT_PRESET => Ok(mw_hamlet::dress(
-                        mw_ruins::dress_home(
-                            restore_world(seed, palette.clone(), overrides.clone()),
+                    DEFAULT_PRESET => {
+                        let mut world = mw_hamlet::dress(
+                            mw_ruins::dress_home(
+                                restore_world(seed, palette.clone(), overrides.clone()),
+                                preset,
+                            ),
                             preset,
-                        ),
-                        preset,
-                        |n| hamlet_ids.get(n).copied(),
-                    )),
+                            |n| hamlet_ids.get(n).copied(),
+                        );
+                        let anchor = (!mainline_blocks.is_empty()).then(|| {
+                            mw_worldgen::mainline::SanctumAnchor::from_array(
+                                mw_mainline::sanctum::sanctum_anchor(seed),
+                            )
+                        });
+                        mw_worldgen::mainline::dress_overworld(&mut world, mainline_blocks, anchor);
+                        Ok(world)
+                    }
+                    mw_worldgen::mainline::CINDER_RIFT_PRESET => {
+                        Ok(mw_worldgen::mainline_cinder::cinder_rift_world(
+                            seed,
+                            palette.clone(),
+                            mainline_blocks,
+                        ))
+                    }
+                    mw_worldgen::mainline::VOID_SANCTUM_PRESET => {
+                        Ok(mw_worldgen::mainline_void::void_sanctum_world(
+                            seed,
+                            palette.clone(),
+                            mainline_blocks,
+                        ))
+                    }
                     mw_sites::FRONTIER_PRESET => Ok(mw_sites::dress_frontier(
                         restore_world(seed, palette.clone(), overrides.clone()),
                         preset,

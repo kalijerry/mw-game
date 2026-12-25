@@ -5,8 +5,8 @@
 use super::decks::Decks;
 use super::{Duration, Instant, SessionEvent, SessionState, Worker};
 use mw_network::authority::{
-    ChatBatch, DeathNotice, InvSnapshot, LiveClient, News, RosterSnapshot, WildlifeClient,
-    WorkshopMarks,
+    ChatBatch, DeathNotice, InvSnapshot, LiveClient, MainlineHudSnapshot, MainlineVictorySummary,
+    News, RosterSnapshot, WildlifeClient, WorkshopMarks,
 };
 use mw_network::{Mode, RequestError, Transport};
 use mw_world::ChunkPos;
@@ -15,6 +15,7 @@ use std::future::Future;
 use std::sync::Arc;
 use tokio::task::JoinSet;
 
+mod mainline;
 mod news;
 
 /// 多久量一次往返。
@@ -30,6 +31,7 @@ pub(super) enum Kind {
     Inventory,
     Death,
     Latency,
+    Mainline,
     News,
 }
 
@@ -49,6 +51,7 @@ pub(super) enum Polled {
     Inventory(anyhow::Result<InvSnapshot>),
     Death(anyhow::Result<(DeathNotice, String)>),
     Latency(Option<(Transport, u32)>),
+    Mainline(anyhow::Result<(MainlineHudSnapshot, Option<MainlineVictorySummary>)>),
     News(anyhow::Result<News>),
 }
 
@@ -61,6 +64,7 @@ pub(super) struct Polls {
     /// 清空场景后加一，早于它的结果作废。
     pub(super) epoch: u64,
     last_latency: Option<Instant>,
+    mainline: mainline::MainlineState,
     news: news::NewsState,
     pub(super) wildlife_waiters: Vec<std::sync::mpsc::Sender<()>>,
     pub(super) wildlife_refresh_pending: bool,
@@ -71,6 +75,7 @@ impl Polls {
     pub(super) fn restart(&mut self) {
         self.epoch += 1;
         self.forgotten.clear();
+        self.mainline.reset();
         self.news = Default::default();
         self.wildlife_refresh_pending = false;
         self.flush_wildlife_waiters();
@@ -161,6 +166,7 @@ impl Worker {
                 Polled::Death(c.fetch_status(mode, seq).await.map(|(_, n, s)| (n, s)))
             });
         }
+        self.ask_mainline(&client, mode);
         let due = self
             .polls
             .last_latency
@@ -256,6 +262,14 @@ impl Worker {
                 }));
             }
             Polled::Latency(None) => {}
+            Polled::Mainline(Ok((snapshot, summary))) => {
+                self.polls.mainline.note_ok();
+                self.emit(SessionEvent::Mainline { snapshot, summary });
+            }
+            Polled::Mainline(Err(_)) => {
+                // 旧服务端或暂未就绪时静默退避，不断连、不闪烁。
+                self.polls.mainline.note_err();
+            }
             Polled::News(news) => self.apply_news(news),
         }
     }

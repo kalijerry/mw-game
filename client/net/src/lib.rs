@@ -25,7 +25,9 @@ pub use mw_network::authority::{
     LOOK_NONE,
 };
 pub use mw_network::authority::{HelmAsk, HelmTell, Motion, VehicleAsk, VehicleFrame, MAX_MOTIONS};
-pub use mw_network::authority::{MapRules, WildlifeView};
+pub use mw_network::authority::{
+    MainlineHudSnapshot, MainlineVictorySummary, MapRules, WildlifeView,
+};
 pub use mw_network::dimension::DimScope;
 pub use mw_network::netsim;
 pub use mw_network::sync::SceneDrop;

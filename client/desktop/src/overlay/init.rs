@@ -16,6 +16,7 @@ impl Overlay {
     /// `world` 是旧单机自己存档的世界，`files` 是界面层放自己文件的目录。
     fn build(world: Option<PathBuf>, files: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
+        let victory_shown = mainline::load_victory_shown(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
         let out = Self {
             gpu_export: Default::default(),
@@ -88,6 +89,10 @@ impl Overlay {
             web_pairing_cmd: RefCell::new(None),
             hint: Default::default(),
             sfx: crate::sfx::Sfx::default(),
+            mainline_victory: RefCell::new(mw_ui::mainline::MainlineVictoryFlow::default()),
+            victory_translator: RefCell::new(mw_uipaint::Translator::new(1.0)),
+            victory_action: RefCell::new(None),
+            victory_shown,
         };
         out
     }
@@ -103,15 +108,16 @@ impl Overlay {
         }
     }
 
-    /// 聊天框、全屏地图、路标面板、联机断线弹窗或死亡画面打开着：鼠标要释放，按键归它们。
+    /// 聊天框、全屏地图、路标面板、联机断线弹窗、通关结算或死亡画面打开着：鼠标要释放，按键归它们。
     pub fn captures(&self) -> bool {
         self.chat.is_open()
             || self.map.open
             || self.wp_ui.is_open()
+            || self.victory_open()
             || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
-    /// 输入归属：聊天、全屏地图、路标面板、联机弹窗和物品界面（`panel_open`）里最上面的一层。
+    /// 输入归属：聊天、全屏地图、路标面板、联机弹窗、通关结算和物品界面（`panel_open`）里最上面的一层。
     pub fn focus(&self, panel_open: bool) -> mw_hudlayout::Focus {
         use mw_hudlayout::Layer;
         let modal = self.net.as_ref().is_some_and(|n| n.show_modal);
@@ -120,6 +126,7 @@ impl Overlay {
             .with(self.map.open, Layer::Panel, "map")
             .with(panel_open, Layer::Panel, "ui")
             .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
+            .with(self.victory_open(), Layer::Modal, "victory")
             .with(modal, Layer::Modal, "net")
     }
 

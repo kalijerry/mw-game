@@ -31,6 +31,7 @@ impl AuthorityState {
             maker: None,
             dim_spawns: Default::default(),
             voyage: Default::default(),
+            mainline: Default::default(),
             sleepers: Default::default(),
             loaders: Default::default(),
             presence: Default::default(),

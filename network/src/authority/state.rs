@@ -96,6 +96,8 @@ pub(super) struct AuthorityState {
     pub(super) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(super) voyage: super::voyage_ledger::VoyageHost,
+    /// 底座四幕主线权威状态（全局单份，不随额外维度切换而换出）。
+    pub(super) mainline: super::mainline::MainlineHost,
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
     pub(super) dirty_chunks: BTreeSet<ChunkPos>,

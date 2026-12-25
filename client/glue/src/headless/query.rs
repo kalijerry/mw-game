@@ -43,4 +43,14 @@ impl Headless {
             .take_spilled_fluids()
             .map_err(|e| format!("{e:#}"))
     }
+
+    /// 触发会话后台立即拉取一轮 `MWM2` 底座主线只读快照（结果经 [`Self::receive`] 写入游戏状态）。
+    pub fn request_mainline(&self) {
+        self.session.refresh_mainline();
+    }
+
+    /// 只读读取当前底座四幕主线 HUD 状态（供自动代玩与代理检查）。
+    pub fn mainline_view<'a>(&self, game: &'a mw_play::VoxelGame) -> &'a mw_play::MainlineHudState {
+        game.mainline_hud()
+    }
 }

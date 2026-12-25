@@ -89,6 +89,12 @@ RULES = [(re.compile(p), kind) for p, kind in (
     (r"lamp_off|exp_lamp_off|signal_l(ed|amp)", flat(190)),
     # crystals
     (r"deco_crystal_block|vault_(crystal|prism)_[a-z]+|specialty_red_crystal", grain(24, 225, 3)),
+    # base mainline
+    (r"rift_stone", ROCK),
+    (r"sanctum_(brick|pedestal_side)", BRICK),
+    (r"sanctum_pedestal_top", jointed(40, 84, lift=6, vary=28)),
+    (r"sanctum_pedestal_lit_top", lit(jointed(40, 84, lift=6, vary=28), lambda p: p[2] > 180 and p[1] > 170)),
+    (r"(cinder|sanctum|return)_portal|sanctum_crystal", glowing(120, 0.35)),
     # plants
     (r"leaves(_[a-z_]+)?|petals(_more)?_clump", grain(56, 84)),
     (r"log_birch_side|cactus_side", grain(24, 28, 3)),

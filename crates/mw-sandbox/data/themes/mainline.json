@@ -1,0 +1,280 @@
+{
+ "items": [
+  {
+   "key": "deep_crystal",
+   "name": "深晶",
+   "category": "material",
+   "max_stack": 64,
+   "color": 4638952
+  },
+  {
+   "key": "crystal_pick",
+   "name": "深晶镐",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4176096,
+   "tool": {
+    "kind": "pickaxe",
+    "tier": 4,
+    "speed_pct": 800,
+    "max_durability": 1000
+   }
+  },
+  {
+   "key": "crystal_sword",
+   "name": "深晶剑",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 5428464,
+   "durability": 1000
+  },
+  {
+   "key": "crystal_helmet",
+   "name": "深晶头盔",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4638952,
+   "armor": {
+    "slot": "head",
+    "defense": 3,
+    "toughness": 3,
+    "knockback_resistance_permille": 100,
+    "max_durability": 420
+   }
+  },
+  {
+   "key": "crystal_chestplate",
+   "name": "深晶胸甲",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4638952,
+   "armor": {
+    "slot": "chest",
+    "defense": 8,
+    "toughness": 3,
+    "knockback_resistance_permille": 100,
+    "max_durability": 610
+   }
+  },
+  {
+   "key": "crystal_leggings",
+   "name": "深晶护腿",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4638952,
+   "armor": {
+    "slot": "legs",
+    "defense": 6,
+    "toughness": 3,
+    "knockback_resistance_permille": 100,
+    "max_durability": 560
+   }
+  },
+  {
+   "key": "crystal_boots",
+   "name": "深晶靴子",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 4638952,
+   "armor": {
+    "slot": "boots",
+    "defense": 3,
+    "toughness": 3,
+    "knockback_resistance_permille": 100,
+    "max_durability": 470
+   }
+  },
+  {
+   "key": "rift_stone",
+   "name": "裂隙石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 2761528
+  },
+  {
+   "key": "rift_igniter",
+   "name": "裂隙引燃器",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 16742963,
+   "durability": 64
+  },
+  {
+   "key": "cinder_shard",
+   "name": "炽核碎片",
+   "category": "material",
+   "max_stack": 64,
+   "color": 16737320
+  },
+  {
+   "key": "rift_dust",
+   "name": "裂隙尘",
+   "category": "material",
+   "max_stack": 64,
+   "color": 11561215
+  },
+  {
+   "key": "sanctum_locator",
+   "name": "圣所共鸣仪",
+   "category": "other",
+   "max_stack": 1,
+   "color": 6742271
+  },
+  {
+   "key": "sanctum_key",
+   "name": "圣所信标钥",
+   "category": "other",
+   "max_stack": 16,
+   "color": 10255615
+  },
+  {
+   "key": "sanctum_trophy",
+   "name": "界核信物",
+   "category": "other",
+   "max_stack": 1,
+   "color": 16769162
+  }
+ ],
+ "recipes": [
+  {
+   "id": "crystal_pick",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    " S ",
+    " S "
+   ],
+   "key": {
+    "C": "deep_crystal",
+    "S": "stick"
+   },
+   "output": {
+    "item": "crystal_pick",
+    "count": 1
+   }
+  },
+  {
+   "id": "crystal_sword",
+   "station": "workbench",
+   "shape": [
+    "C",
+    "C",
+    "S"
+   ],
+   "key": {
+    "C": "deep_crystal",
+    "S": "stick"
+   },
+   "output": {
+    "item": "crystal_sword",
+    "count": 1
+   }
+  },
+  {
+   "id": "crystal_helmet",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    "C C"
+   ],
+   "key": {
+    "C": "deep_crystal"
+   },
+   "output": {
+    "item": "crystal_helmet",
+    "count": 1
+   }
+  },
+  {
+   "id": "crystal_chestplate",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    "CCC",
+    "CCC"
+   ],
+   "key": {
+    "C": "deep_crystal"
+   },
+   "output": {
+    "item": "crystal_chestplate",
+    "count": 1
+   }
+  },
+  {
+   "id": "crystal_leggings",
+   "station": "workbench",
+   "shape": [
+    "CCC",
+    "C C",
+    "C C"
+   ],
+   "key": {
+    "C": "deep_crystal"
+   },
+   "output": {
+    "item": "crystal_leggings",
+    "count": 1
+   }
+  },
+  {
+   "id": "crystal_boots",
+   "station": "workbench",
+   "shape": [
+    "C C",
+    "C C"
+   ],
+   "key": {
+    "C": "deep_crystal"
+   },
+   "output": {
+    "item": "crystal_boots",
+    "count": 1
+   }
+  },
+  {
+   "id": "rift_igniter",
+   "station": "workbench",
+   "shapeless": [
+    "iron_ingot",
+    "deep_crystal"
+   ],
+   "output": {
+    "item": "rift_igniter",
+    "count": 1
+   }
+  },
+  {
+   "id": "sanctum_locator",
+   "station": "workbench",
+   "shapeless": [
+    "cinder_shard",
+    "rift_dust"
+   ],
+   "output": {
+    "item": "sanctum_locator",
+    "count": 1
+   }
+  },
+  {
+   "id": "sanctum_key",
+   "station": "workbench",
+   "shapeless": [
+    "cinder_shard",
+    "deep_crystal",
+    "rift_dust"
+   ],
+   "output": {
+    "item": "sanctum_key",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {
+  "deep_crystal": "主世界深层的深晶矿（需铁镐及以上开采）",
+  "rift_stone": "主世界深层或炽裂隙的裂隙石（需深晶镐开采）",
+  "cinder_shard": "在炽裂隙击败炽核守卫掉落",
+  "rift_dust": "在炽裂隙击败炽核守卫掉落",
+  "sanctum_trophy": "在终境圣所击败界核守卫获得"
+ }
+}

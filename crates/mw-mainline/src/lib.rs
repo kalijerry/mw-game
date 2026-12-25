@@ -1,0 +1,54 @@
+//! 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本。
+//!
+//! 仅依赖 `mw-coord`、`serde`、`serde_json`，不含世界状态、线程、墙钟或网络。
+//! 所有世界坐标统一使用 64 位 [`mw_coord::Coord`]，时间推进只消费整数毫秒游戏时钟。
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod acts;
+pub mod boss;
+pub mod codec;
+pub mod ids;
+pub mod pedestal;
+pub mod portal;
+pub mod progress;
+pub mod sanctum;
+
+pub use boss::{
+    shielded_damage, AttackStage, CrystalOutcome, HitOutcome, WardenAction, WardenPhase,
+    WardenState, ALL_CRYSTALS_MASK,
+};
+pub use codec::{decode_ledger, encode_ledger};
+pub use ids::{
+    melee_damage, BLOCK_CINDER_PORTAL, BLOCK_ORE_DEEP_CRYSTAL, BLOCK_RETURN_PORTAL,
+    BLOCK_RIFT_STONE, BLOCK_SANCTUM_BRICK, BLOCK_SANCTUM_CRYSTAL, BLOCK_SANCTUM_PEDESTAL,
+    BLOCK_SANCTUM_PEDESTAL_LIT, BLOCK_SANCTUM_PORTAL, CINDER_RIFT_DIM, CINDER_RIFT_PRESET,
+    CRYSTAL_COUNT, CRYSTAL_SWORD_DAMAGE, ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN,
+    FIST_MELEE_DAMAGE, ITEM_CINDER_SHARD, ITEM_CRYSTAL_BOOTS, ITEM_CRYSTAL_CHESTPLATE,
+    ITEM_CRYSTAL_HELMET, ITEM_CRYSTAL_LEGGINGS, ITEM_CRYSTAL_PICK, ITEM_CRYSTAL_SWORD,
+    ITEM_DEEP_CRYSTAL, ITEM_RIFT_DUST, ITEM_RIFT_IGNITER, ITEM_RIFT_STONE, ITEM_SANCTUM_KEY,
+    ITEM_SANCTUM_LOCATOR, ITEM_SANCTUM_TROPHY, MAINLINE_BLOCKS, MAINLINE_ENTITIES, MAINLINE_ITEMS,
+    MAINLINE_SAVE_DOMAIN, MAINLINE_SAVE_VERSION, OVERWORLD_DIM, PEDESTAL_COUNT, PORTAL_COOLDOWN_MS,
+    PORTAL_HEIGHT, PORTAL_INTERIOR_HEIGHT, PORTAL_INTERIOR_WIDTH, PORTAL_MIN_FRAME_BLOCKS,
+    PORTAL_WIDTH, RIFT_IGNITER_RECIPE, RIFT_SENTINEL_ATTACK_COOLDOWN_MS, RIFT_SENTINEL_DAMAGE,
+    RIFT_SENTINEL_MAX_HP, SANCTUM_CHAMBER_SIZE, SANCTUM_DEFAULT_Y, SANCTUM_KEY_RECIPE,
+    SANCTUM_LOCATOR_RECIPE, SANCTUM_MAX_DIST, SANCTUM_MAX_Y, SANCTUM_MIN_DIST, SANCTUM_MIN_Y,
+    VOID_SANCTUM_DIM, VOID_SANCTUM_PRESET, WARDEN_MAX_HP, WARDEN_P1_COOLDOWN_MS, WARDEN_P1_DAMAGE,
+    WARDEN_P1_WINDUP_MS, WARDEN_P2_COOLDOWN_MS, WARDEN_P2_DAMAGE, WARDEN_P2_WINDUP_MS,
+    WARDEN_REGEN_HP, WARDEN_REGEN_INTERVAL_MS, WARDEN_SHIELD_REDUCTION_PCT,
+};
+pub use portal::{
+    find_portal_around, PortalAxis, PortalCell, PortalError, PortalFrame, PortalValidation,
+};
+pub use progress::{
+    current_act, MainlineAct, MainlineError, MainlineHudSnapshot, MainlineLedger,
+    MainlineVictorySummary, WardenDefeatOutcome, ALL_MILESTONES_MASK, MS_ALL_PEDESTALS_LIT,
+    MS_CINDER_PORTAL_LIT, MS_CRYSTALS_BROKEN, MS_CRYSTAL_GEAR_CRAFTED, MS_DEEP_CRYSTAL_MINED,
+    MS_ENTERED_CINDER_RIFT, MS_ENTERED_VOID_SANCTUM, MS_RETURNED_VICTORY,
+    MS_RIFT_SENTINEL_DEFEATED, MS_SANCTUM_LOCATED, MS_TROPHY_GRANTED, MS_WARDEN_DEFEATED,
+};
+pub use sanctum::{
+    pedestal_positions, portal_pit_cells, sanctum_anchor, sanctum_bearing, sanctum_chamber_bounds,
+    void_sanctum_crystal_positions, CompassDir, PedestalOutcome, PedestalState, SanctumBearing,
+    ALL_PEDESTALS_MASK, PEDESTAL_OFFSETS, VOID_ARENA_CENTER, VOID_CRYSTAL_RADIUS, VOID_CRYSTAL_Y,
+};

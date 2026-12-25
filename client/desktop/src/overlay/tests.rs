@@ -115,6 +115,8 @@ pub(super) fn hud_for(
         space_hud: None,
         phase_sec: 0.0,
         skin: None,
+        pure_base: false,
+        mainline: None,
     }
 }
 

@@ -52,6 +52,8 @@ pub(super) fn info_at(pos: DVec3) -> HudInfo<'static> {
         space_hud: None,
         phase_sec: 0.0,
         skin: None,
+        pure_base: false,
+        mainline: None,
     }
 }
 
