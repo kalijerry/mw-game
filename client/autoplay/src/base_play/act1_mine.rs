@@ -23,6 +23,7 @@ pub(crate) fn basic_tools(bot: &mut Bot) -> Result<(), Stuck> {
         ("iron_ingot", 6),
         ("iron_pick", 2),
         ("stick", 16),
+        ("workbench", 2),
     ];
     for &(item, count) in steps {
         if bot.late() {
@@ -32,6 +33,44 @@ pub(crate) fn basic_tools(bot: &mut Bot) -> Result<(), Stuck> {
         safe_tidy(bot);
     }
     Ok(())
+}
+
+/// 在身边空位就地摆工作台补做 `stone_pick` 后回收，绝不长途折返回远处旧工作台（防止误跨岩浆）。
+fn craft_local_stone_pick(bot: &mut Bot) {
+    if bot.have("stone_pick") > 0
+        || bot.have("copper_pick") > 0
+        || bot.have("cobble") < 3
+        || bot.have("stick") < 2
+    {
+        return;
+    }
+    let me = bot.cell();
+    let near_wb = find_loaded_blocks(bot, "base:workbench", me, 3, me.y - 1, me.y + 2);
+    if !near_wb.is_empty() {
+        let _ = bot.get("stone_pick", 1);
+        return;
+    }
+    if bot.have("workbench") == 0 {
+        return;
+    }
+    let mut placed = None;
+    for d in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]] {
+        let p = me.offset(d);
+        if !super::common::solid_block_under(bot, p)
+            && super::common::solid_block_under(bot, p.offset([0, -1, 0]))
+            && bot.place_at("workbench", p).is_ok()
+        {
+            placed = Some(p);
+            break;
+        }
+    }
+    if let Some(p) = placed {
+        let _ = bot.get("stone_pick", 1);
+        let had = bot.have("workbench");
+        if bot.break_cell(p).is_ok() {
+            bot.pick_up("workbench", had);
+        }
+    }
 }
 
 /// 下到深岩层采掘 `ore_deep_crystal`，凑够深晶镐、深晶剑以及后续门器/密钥所需的 `deep_crystal`。
@@ -65,13 +104,7 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
         if bot.have("iron_pick") == 0 && bot.have("crystal_pick") == 0 {
             let _ = bot.get("iron_pick", 1);
         }
-        if bot.have("stone_pick") == 0
-            && bot.have("copper_pick") == 0
-            && bot.have("cobble") >= 3
-            && bot.have("stick") >= 2
-        {
-            let _ = bot.get("stone_pick", 1);
-        }
+        craft_local_stone_pick(bot);
         if bot.cell().y > TARGET_Y + 6 {
             descend_stair(bot, TARGET_Y)?;
             continue;
@@ -88,7 +121,7 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
         if bot.have("crystal_pick") == 0 && bot.have("iron_pick") == 0 {
             return Err("没有 3 级及以上镐可挖深晶矿".into());
         }
-        if steps > 0 && steps % 8 == 0 {
+        if steps > 0 && steps % 5 == 0 {
             poke_sides(bot, heading);
             if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 10) {
                 continue;
@@ -147,31 +180,27 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
             }
             return Err("采掘裂隙岩途中丢失 crystal_pick".into());
         }
-        if bot.have("stone_pick") == 0
-            && bot.have("copper_pick") == 0
-            && bot.have("cobble") >= 3
-            && bot.have("stick") >= 2
-        {
-            let _ = bot.get("stone_pick", 1);
-        }
+        craft_local_stone_pick(bot);
         safe_tidy(bot);
         eat_if_hurt(bot);
         if bot.cell().y > TARGET_Y + 2 {
             descend_stair(bot, TARGET_Y)?;
             continue;
         }
-        if bot.cell().y < 12 {
+        if bot.cell().y < 15 {
             if climb_one(bot) {
                 fails = 0;
-            } else {
+                continue;
+            }
+            if bot.cell().y < 12 {
                 let _ = tunnel_one_step(bot, &mut heading);
                 heading = (heading + 1) % 4;
                 fails += 1;
                 if fails > 40 {
                     return Err(format!("坠入低层 y={} 且无法脱困", bot.cell().y));
                 }
+                continue;
             }
-            continue;
         }
         if mine_visible_nearby(bot, "base:rift_stone", "rift_stone", 8) {
             fails = 0;

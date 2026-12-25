@@ -181,7 +181,17 @@ impl Bot {
                 {
                     self.hold(item)?;
                 }
-                let mouse_delta = self.turn_to(point).0;
+                let had_before = self.have(item);
+                let (mouse_delta, aimed) = self.turn_to(point);
+                if !aimed {
+                    let mut turn_only = FrameInput {
+                        mouse_delta,
+                        ..FrameInput::default()
+                    };
+                    turn_only.movement.sneak = true;
+                    self.tick(turn_only);
+                    continue;
+                }
                 let mut input = FrameInput {
                     mouse_delta,
                     use_pressed: true,
@@ -201,6 +211,21 @@ impl Bot {
                     }
                     self.book.own(&self.items, item);
                     return Ok(());
+                }
+                if self.have(item) < had_before {
+                    self.await_server();
+                    let now = self.name(at);
+                    let filled = self.is_solid(at) || !(now.ends_with(":air") || self.wet(at));
+                    if filled && self.game.block(at) != old {
+                        self.mine.insert([at.x, at.y, at.z]);
+                        self.placed_as.insert([at.x, at.y, at.z], item.to_owned());
+                        if self.diary.loud {
+                            eprintln!("    摆下 {item} {at:?} 成 {}", self.name(at));
+                        }
+                        self.book.own(&self.items, item);
+                        return Ok(());
+                    }
+                    break;
                 }
             }
         }

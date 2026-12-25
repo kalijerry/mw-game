@@ -43,11 +43,11 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
             if !solid_block_under(bot, floor) || is_lava(bot, floor) {
                 dir = (dir + 1) % 4;
                 attempts += 1;
-                if attempts.is_multiple_of(4) {
+                if attempts.is_multiple_of(2) {
                     let mut h = dir;
                     let _ = tunnel_one_step(bot, &mut h);
                 }
-                if attempts > 40 {
+                if attempts > 60 {
                     if bot.cell().y <= target_y + 8 {
                         return Ok(());
                     }
@@ -69,12 +69,12 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
     Ok(())
 }
 
-/// 在主巷道两侧各掘 2 格 1×2 支洞以合法暴露邻近岩壁（不透视未暴露矿脉）。
+/// 在主巷道两侧各掘 3 格 1×2 支洞以合法暴露邻近岩壁（不透视未暴露矿脉）。
 pub(crate) fn poke_sides(bot: &mut Bot, heading: usize) {
     let me = bot.cell();
     for side in [(heading + 1) % 4, (heading + 3) % 4] {
         let [dx, dz] = cardinal(side);
-        for d in 1..=2 {
+        for d in 1..=3 {
             let p = me.offset([dx * d, 0, dz * d]);
             let h = me.offset([dx * d, 1, dz * d]);
             if is_lava(bot, p) || is_lava(bot, h) || is_near_lava(bot, p) {
