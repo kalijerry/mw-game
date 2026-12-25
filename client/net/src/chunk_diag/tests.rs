@@ -65,3 +65,49 @@ fn disabled_overhead_is_negligible_at_full_view_distance() {
         "disabled overhead too high: {elapsed:?}"
     );
 }
+
+#[test]
+fn received_to_shown_clears_problem_snapshot_and_remove_drops_entry() {
+    let diag = ChunkDiag::new();
+    diag.set_enabled(true);
+    diag.set_radii(24, 6);
+    let shown = ChunkPos::new(1, 0, 1);
+    let removed = ChunkPos::new(2, 0, 2);
+    diag.mark(shown, ChunkStage::Received);
+    diag.mark(removed, ChunkStage::Received);
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    assert_eq!(diag.problem_snapshot(1_000).chunks.len(), 2);
+
+    diag.apply_updates(&[(shown, Some(ChunkStage::Shown)), (removed, None)]);
+    let probs = diag.problem_snapshot(1_000);
+    assert!(probs.chunks.is_empty());
+    assert_eq!((probs.radius_h, probs.radius_v), (24, 6));
+
+    let cur = diag.snapshot_current();
+    assert_eq!((cur.radius_h, cur.radius_v), (24, 6));
+    assert_eq!(cur.record_at([1, 0, 1]).stage, ChunkStage::Shown);
+    assert_eq!(cur.record_at([2, 0, 2]).stage, ChunkStage::Unrequested);
+}
+
+#[test]
+fn eviction_prefers_shown_before_active_and_keeps_failed_in_o1() {
+    let diag = ChunkDiag::new();
+    diag.set_enabled(true);
+    let active = ChunkPos::new(100, 0, 100);
+    let failed = ChunkPos::new(200, 0, 200);
+    diag.mark(active, ChunkStage::WaitMesh);
+    diag.mark_failed(failed, "terrain_unreadable");
+    let start = Instant::now();
+    for i in 0..(MAX_TRACKED as i64 * 3) {
+        diag.mark(ChunkPos::new(i, 0, 0), ChunkStage::Shown);
+    }
+    let elapsed = start.elapsed();
+    let cap = diag.snapshot_current();
+    assert_eq!(cap.chunks.len(), MAX_TRACKED);
+    assert_eq!(cap.record_at([100, 0, 100]).stage, ChunkStage::WaitMesh);
+    assert_eq!(cap.record_at([200, 0, 200]).stage, ChunkStage::Failed);
+    assert!(
+        elapsed.as_millis() < 2000,
+        "O(1) eviction took too long: {elapsed:?}"
+    );
+}

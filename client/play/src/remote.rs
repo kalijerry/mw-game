@@ -188,7 +188,7 @@ impl VoxelGame {
             changed.take(BULK_CELLS).count() == BULK_CELLS
         });
         self.note_remote_booms(pos, &chunk);
-        self.dim.streamer.world_mut().insert_chunk(pos, chunk);
+        self.dim.streamer.insert_remote(pos, chunk);
         self.ground_arrived(pos);
         if bulk {
             self.dim.streamer.swap_together();
