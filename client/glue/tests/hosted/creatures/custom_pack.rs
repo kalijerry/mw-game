@@ -1,6 +1,6 @@
 //! 自定义玩法包在新单机上接得通（#4049）：按键发出现成命令，服务端回调触发。
 
-use super::custom_pack_probe::{packs, BLOCK, BRICK, BRICK_BLOCK, CRITTER, GEM};
+use super::custom_pack_probe::{packs, BLOCK, BRICK, BRICK_BLOCK, CRITTER, GEM, LAMP};
 use super::motion::catch_up;
 use crate::{view, world};
 use mw_net_glue::Stepper;
@@ -181,6 +181,21 @@ fn an_item_places_the_custom_block_of_the_same_name() {
     b.sync(at).unwrap();
     let brick = b.game.registry_arc().lookup(BRICK_BLOCK);
     assert_eq!(b.game.block(at), brick);
+    assert_quiet(&b);
+}
+
+#[test]
+fn namespaced_custom_item_places_its_matching_block() {
+    let (mut b, _seen, _tmp) = open();
+    b.set([0, -1, -2], "base:stone").unwrap();
+    b.hold(LAMP, 2).unwrap();
+    b.aim([0.5, 0.0, -1.5]);
+    b.click().unwrap();
+    b.until("扣一盏灯", |b| b.count(LAMP) == 1).unwrap();
+    let at = b.at(0, 0, -2);
+    b.sync(at).unwrap();
+    let lamp = b.game.registry_arc().lookup(LAMP);
+    assert_eq!(b.game.block(at), lamp);
     assert_quiet(&b);
 }
 

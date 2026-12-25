@@ -149,9 +149,10 @@ pub(super) fn check_and_commit(
         },
         gate: &rules.as_ref(),
     };
-    if let Some(done) = hooks::on_use(st, &views, who, cmd)? {
-        return Ok(done);
-    }
+    let use_tx = match hooks::on_use(st, &views, who, cmd)? {
+        hooks::UseHook::Done(done) => return Ok(done),
+        hooks::UseHook::Continue(tx) => tx,
+    };
     // 农耕钩子：开垦、种植与收获不是基础规则认识的放置，核对通过就直接给出计划。
     if let Action::UseBlock {
         pos, face, hand: 0, ..
@@ -164,7 +165,11 @@ pub(super) fn check_and_commit(
             _ => 0,
         };
         if let Some(key) = super::super::factory::card::check(&views, player, pos, expect_rev)? {
-            return st.apply_card(who, pos, key);
+            let receipt = st.apply_card(who, pos, key)?;
+            if let Some(tx) = use_tx {
+                tx.commit();
+            }
+            return Ok(receipt);
         }
         if let Some(done) =
             super::super::fishing::hook(st, &views, player, (pos, face), expect_rev)?
@@ -173,18 +178,30 @@ pub(super) fn check_and_commit(
             if let super::super::fishing::Used::Commit(p) = &done {
                 super::super::exec_act_commit::may_write(st, ticket, &p.outcome.stages.terrain)?;
             }
-            return done.finish(st, who, cmd);
+            let receipt = done.finish(st, who, cmd)?;
+            if let Some(tx) = use_tx {
+                tx.commit();
+            }
+            return Ok(receipt);
         }
         let now_ms = st.world.now_ms();
         if let Some(p) =
             super::super::farm::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
         {
-            return super::super::exec_act_commit::commit(st, who, cmd, p);
+            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
+            if let Some(tx) = use_tx {
+                tx.commit();
+            }
+            return Ok(receipt);
         }
         if let Some(p) =
             super::super::husbandry::plan::plan_use(st, &views, player, pos, expect_rev, now_ms)?
         {
-            return super::super::exec_act_commit::commit(st, who, cmd, p);
+            let receipt = super::super::exec_act_commit::commit(st, who, cmd, p)?;
+            if let Some(tx) = use_tx {
+                tx.commit();
+            }
+            return Ok(receipt);
         }
     }
     let req = Request {
@@ -218,7 +235,7 @@ pub(super) fn check_and_commit(
         }
     };
     let asked = (&views, &terrain);
-    let taken = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
+    let break_hook = hooks::on_break(st, asked, &req, tuning.as_ref(), &mut outcome)?;
     super::super::exec_act_commit::may_write(st, ticket, &outcome.stages.terrain)?;
     if matches!(req.action, Action::UseBlock { .. }) {
         let placed: Vec<_> = outcome.stages.terrain.iter().collect();
@@ -226,11 +243,19 @@ pub(super) fn check_and_commit(
         st.chests
             .create_placed(&st.block_table, &placed, &mut outcome.stages.containers)?;
     }
-    let (extra, effects) = taken.map_or((None, None), |(lines, fx)| (lines, Some(fx)));
+    let (extra, effects) = break_hook
+        .taken
+        .map_or((None, None), |(lines, fx)| (lines, Some(fx)));
     let parts = (chunk, outcome.stages, outcome.handoff);
     let receipt = commit_stages(st, who, cmd, parts, extra)?;
     if let Some(effects) = effects {
         effects.finish(st)?;
+    }
+    if let Some(tx) = use_tx {
+        tx.commit();
+    }
+    if let Some(tx) = break_hook.tx {
+        tx.commit();
     }
     if tuning.is_some() {
         st.dig.insert(player.0, dig);
