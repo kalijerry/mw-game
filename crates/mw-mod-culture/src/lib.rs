@@ -7,16 +7,18 @@
 #![forbid(unsafe_code)]
 mod io;
 mod persist;
+mod query;
 mod rules;
 mod specimen;
 mod supply;
 use io::Inventory;
-use mw_culture::{Done, JobKind, Lab, StallReason, Vat, VatStall};
+use mw_culture::{Done, Lab, StallReason, Vat, VatStall};
 use mw_genome::{GeneBank, Genome};
 use mw_runtime::{
     sites::{parse, Site, SiteViews, Sites},
     BuildError, Builder, Module,
 };
+pub use query::*;
 use rules::Rules;
 use std::{collections::BTreeMap, num::NonZeroU64};
 pub use supply::{SUPPLY_BATCH, SUPPLY_ITEMS};
@@ -35,21 +37,7 @@ impl Module for CultureModule {
         let reg = b.registry();
         reg.kind("block");
         reg.kind("item");
-        reg.ids(
-            "block",
-            [
-                "base:ferment_vat",
-                "base:culture_vat_t3",
-                "base:sampler_t2",
-                "base:gene_bank_t2",
-                "base:injector_t2",
-                "base:mutagen_chamber_t4",
-                "base:acclimator_t3",
-                "base:incubator_t2",
-                "base:growth_vat_t5",
-            ]
-            .map(String::from),
-        )?;
+        reg.ids("block", rules::CULTURE_BLOCKS.map(String::from))?;
         reg.ids(
             "item",
             r.vat
@@ -73,6 +61,12 @@ pub struct CultureView {
     pub busy: bool,
     /// 已登记等位基因数与总数。
     pub bank: (u32, u32),
+    /// 至少登记了 1 个等位基因的关键位点数。
+    pub bank_loci_covered: u32,
+    /// 基因表关键位点总数。
+    pub bank_loci_total: u32,
+    /// 培养—取样—注入—驯化—入库里程碑状态。
+    pub milestones: CultureMilestones,
     /// 产出的个体，按交付顺序排列。
     pub genomes: Vec<Genome>,
     /// 与 `genomes` 一一对应的性别，蜂王为真。
@@ -101,6 +95,8 @@ struct Station {
     serial: u64,
     vat_stall: Option<VatStall>,
     lab_stall: Option<StallReason>,
+    last_job: JobKind,
+    milestones: CultureMilestones,
 }
 impl Station {
     fn settle(&mut self) {
@@ -119,16 +115,20 @@ impl Station {
             match out {
                 Done::Sample { locus, allele } => {
                     self.bank.register(self.r.schema, locus, allele);
+                    self.milestones.sampled = true;
+                    self.milestones.archived = true;
                 }
                 Done::Genome(g) => {
                     self.genomes.push(g);
                     self.female.push(self.pending_female);
+                    self.mark_genome_done();
                 }
                 Done::Strain(id) => self.io.credit(id, 1),
             }
         }
         // 罐产物在当前时刻才可用于下一笔实验，不能补算上个时间段。
         if !v.produced.is_empty() {
+            self.milestones.cultured = true;
             for (key, n) in v.produced {
                 self.io.credit(key, n);
             }
@@ -151,6 +151,7 @@ impl Station {
         // 培育命令末位是性别；其余实验默认产出蜂王。
         self.pending_female = op != "grow" || args.last() != Some(&"false");
         self.serial = self.serial.checked_add(1).ok_or("实验序号耗尽")?;
+        self.last_job = kind;
         self.lab = Lab::new(kind, self.serial, 0, 1);
         let ctx = self.r.ctx(&self.bank);
         self.lab
@@ -181,6 +182,8 @@ impl Site for Station {
             serial: 0,
             vat_stall: Some(VatStall::NoStrain),
             lab_stall: None,
+            last_job: JobKind::Sample,
+            milestones: CultureMilestones::default(),
         })
     }
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
@@ -245,12 +248,17 @@ impl Site for Station {
         self.next_cycle().and_then(NonZeroU64::new)
     }
     fn view(&self) -> CultureView {
+        let (bank_loci_covered, bank_loci_total) =
+            query::bank_locus_coverage(&self.bank, self.r.schema);
         CultureView {
             colony: self.vat.colony(),
             vat_stall: self.vat_stall.clone(),
             lab_stall: self.lab_stall.clone(),
             busy: self.lab.queued() != 0,
             bank: self.bank.progress(self.r.schema),
+            bank_loci_covered,
+            bank_loci_total,
+            milestones: self.milestones,
             genomes: self.genomes.clone(),
             female: self.female.clone(),
             target: self.target(),

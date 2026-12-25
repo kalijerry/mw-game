@@ -72,8 +72,12 @@ impl FarmSystem {
             ["cross", i] => {
                 let pos = cell(i)?;
                 self.empty(pos)?;
-                self.sticks
-                    .insert(pos, self.now.checked_add(30_000).ok_or("超出时间上限")?);
+                self.sticks.insert(
+                    pos,
+                    self.now
+                        .checked_add(mw_crops::bio_crop_crossing::CROSS_CHECK_MS)
+                        .ok_or("超出时间上限")?,
+                );
             }
             ["till", i] => {
                 let pos = cell(i)?;
@@ -132,7 +136,7 @@ impl FarmSystem {
             ["controller", t] => {
                 // 换控制器档位（3 档 8 槽、4 档 32 槽）：只在温室没有任何作物时允许，换后气候平移与养分池清零。
                 let tier: u8 = number(t)?;
-                if !matches!(tier, 3 | 4) {
+                if mw_crops::bio_greenhouse_array::slot_count(tier).is_none() {
                     return Err("控制器档位只有 3 与 4".into());
                 }
                 if !self.inspect()?.is_empty() {
@@ -145,15 +149,15 @@ impl FarmSystem {
             }
             ["shift", t, h] => self.house.set_shift(number(t)?, number(h)?)?,
             ["wild", kind] => {
-                let (i, key) = match *kind {
-                    "berry" => (0, "base:berry"),
-                    "fiber" => (1, "base:fiber"),
+                let (i, wk) = match *kind {
+                    "berry" => (0, mw_crops::bio_wild_flora::WildKind::BerryBush),
+                    "fiber" => (1, mw_crops::bio_wild_flora::WildKind::FiberGrass),
                     _ => return Err("未知野生植物".into()),
                 };
                 let n = self.spots[i]
                     .harvest(&wild(i), self.now)
                     .map_err(|ms| format!("尚需 {ms} 毫秒"))?;
-                *self.outputs.entry(key.into()).or_default() += u64::from(n);
+                *self.outputs.entry(wk.yield_item().into()).or_default() += u64::from(n);
             }
             ["take", key, n] => {
                 let n: u64 = number(n)?;

@@ -3,7 +3,9 @@
 use crate::system::{DietSystem, DishCooked, MealEaten, Member};
 use mw_diet::{DietRules, Hunger, Intensity, Kitchen, Nutrients, Variety};
 use mw_runtime::{Reader, Writer};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+const BOOK_TAG: u32 = 0x3130_4B44; // "DK01"
 
 pub(crate) fn save_state(sys: &DietSystem) -> Vec<u8> {
     let mut w = Writer::new();
@@ -39,6 +41,16 @@ pub(crate) fn save_state(sys: &DietSystem) -> Vec<u8> {
     w.u32(sys.queued_cooked.len() as u32);
     for ev in &sys.queued_cooked {
         w.u32(ev.player).u32(ev.water_micro).u32(ev.items_used);
+    }
+    if !sys.cooked_dishes.is_empty() || !sys.eaten_counts.is_empty() {
+        w.u32(BOOK_TAG).u32(sys.cooked_dishes.len() as u32);
+        for id in &sys.cooked_dishes {
+            w.str(id);
+        }
+        w.u32(sys.eaten_counts.len() as u32);
+        for (id, &cnt) in &sys.eaten_counts {
+            w.str(id).u32(cnt);
+        }
     }
     w.finish()
 }
@@ -130,6 +142,28 @@ pub(crate) fn restore_state(
             items_used,
         });
     }
+    let mut cooked_dishes = BTreeSet::new();
+    let mut eaten_counts = BTreeMap::new();
+    if !r.is_empty() {
+        if r.u32()? != BOOK_TAG {
+            return Err("饮食存档菜谱段标记非法".into());
+        }
+        let cooked_len = r.u32()? as usize;
+        for _ in 0..cooked_len {
+            let id = r.str()?.to_string();
+            if id.is_empty() || !cooked_dishes.insert(id) {
+                return Err("饮食存档已烹菜品非法".into());
+            }
+        }
+        let eaten_len = r.u32()? as usize;
+        for _ in 0..eaten_len {
+            let id = r.str()?.to_string();
+            let cnt = r.u32()?;
+            if id.is_empty() || cnt == 0 || eaten_counts.insert(id, cnt).is_some() {
+                return Err("饮食存档进食计数非法".into());
+            }
+        }
+    }
     if !r.is_empty() {
         return Err("饮食存档存在多余字节".into());
     }
@@ -142,6 +176,8 @@ pub(crate) fn restore_state(
         kitchen,
         total_meals_eaten,
         total_cooked,
+        cooked_dishes,
+        eaten_counts,
         dirty: dirty_flag == 1,
         queued_meals,
         queued_cooked,

@@ -7,8 +7,14 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod book;
 mod codec;
 mod meals;
+pub use book::{
+    cookware_provides, garden_dish_ids, is_garden_dish, is_later_dish, later_dish_ids,
+    verify_garden_ingredients, verify_later_menu, DietMilestone, RecipeBookProgress,
+    EXTRA_COOKWARE, MIN_FEAST_DISHES,
+};
 use mw_diet::menu::menu;
 mod kitchen_site;
 mod kitchen_station;

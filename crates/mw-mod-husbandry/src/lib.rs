@@ -24,6 +24,7 @@ mod site;
 mod snapshot;
 mod specimens;
 mod wild;
+mod yield_rules;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use around::{NEAR_BLOCKS, NEAR_RADIUS, SCAN_MS};
 pub use frames::{Fitted, Frames};
@@ -51,6 +52,15 @@ pub use pasture::{
 use std::{collections::BTreeMap, sync::Arc};
 pub use system::{HusbandrySystem, Produced};
 pub use wild::{wild_bees, wild_hive_species, WILD_HIVES};
+pub use yield_rules::{
+    check_ore_comb_budget, comb_candidates, comb_species, fence_capacity, min_energy_per_share,
+    ore_comb_cycle_capped, pen_wild_herd, sampled_archive, settle_comb_mutation,
+    settle_ethanol_micro, sim_pod_def, CombCond, CombOrigin, CombSite, CombSpecies, Dominance,
+    HusbandryMilestone, LivestockKind, Mods, CELLS_PER_ADULT, COMB_TABLE, DAIRY_CYCLE_MS,
+    ETHANOL_MICRO_PER_QUARTER, ETHANOL_MICRO_PER_SHARE, FINES_CAP_ITEMS, FLEECE_CYCLE_MS,
+    FOWL_CYCLE_MS, MIN_FUNCTIONAL_BEES, NEARBY_RADIUS, POD_CYCLE_MS, POD_MEDIUM_MICRO,
+    POD_POWER_PER_S, PORTION_MICRO,
+};
 
 /// 系统、模块与存档域标识。
 pub const HUSBANDRY_ID: &str = "base:husbandry";
@@ -67,21 +77,19 @@ impl Rules {
     fn new() -> Result<Self, BuildError> {
         let bees = BeeRules::from_json(mw_husbandry::BEE_DATA).map_err(BuildError::Invalid)?;
         let animals = [
-            ("dairy", 300000, "base:fodder", 120, "base:milk", 1000),
-            ("fleece", 600000, "base:fodder", 120, "base:fleece", 2000),
-            ("fowl", 240000, "base:produce_wheat", 30, "base:egg", 1000),
+            (LivestockKind::Dairy, None),
+            (LivestockKind::Fleece, None),
+            (LivestockKind::Fowl, Some("base:produce_wheat")),
         ]
-        .map(|(id, cycle_ms, feed, feed_micro, out, rate)| AnimalDef {
-            id: format!("base:animal_{id}"),
-            cycle_ms,
-            feed_item: feed.into(),
-            feed_micro,
-            products: vec![(out.into(), rate)],
-            gestation_ms: 600000,
-            juvenile_ms: 1200000,
-            cull: vec![],
+        .into_iter()
+        .map(|(kind, feed_override)| {
+            let mut def = kind.def(600_000, 1_200_000);
+            if let Some(feed) = feed_override {
+                def.feed_item = feed.into();
+            }
+            def
         })
-        .to_vec();
+        .collect::<Vec<_>>();
         let archive = Archive {
             id: "base:bone_walker".into(),
             drops: [
@@ -96,12 +104,8 @@ impl Rules {
             })
             .to_vec(),
         };
-        let pod = PodDef {
-            cycle_ms: 30000,
-            power_w: 128,
-            medium_item: "base:medium".into(),
-            medium_micro: 30,
-        };
+        let mut pod = sim_pod_def();
+        pod.medium_item = "base:medium".into();
         Ok(Self {
             bees,
             animals,

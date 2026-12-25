@@ -20,7 +20,7 @@ use decode_tails_ops::decode_legacy;
 use decode_tails_ops::decode_tails;
 
 const LEGACY_VERSION: u32 = 1;
-const SAVE_VERSION: u32 = 5;
+const SAVE_VERSION: u32 = 6;
 /// 温室模块之前的版本，内层状态按自己的版本号读。
 const NO_MODULES_VERSION: u32 = 3;
 // 旧读器读完 v1 的地块列表即返回。新读器还可读取附加的水源采样缓存。

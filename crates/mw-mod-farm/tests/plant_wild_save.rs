@@ -179,7 +179,9 @@ fn migrates_mws1_and_roundtrips_mws2_and_mwp1() {
     let sap_pos = BlockPos::new(3, 4, 5);
     let wild_pos = BlockPos::new(6, 7, 8);
     let mut e = Enc::default();
-    e.u32(5).bytes(&fresh.save()).u32(0);
+    e.u32(mw_runtime::System::version(&fresh))
+        .bytes(&fresh.save())
+        .u32(0);
     e.u32(u32::from_le_bytes(*b"MWS1")).u32(1);
     let mut at = Vec::new();
     mw_runtime::put3(&mut at, [sap_pos.x, sap_pos.y, sap_pos.z]);

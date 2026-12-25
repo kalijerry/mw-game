@@ -140,7 +140,8 @@ impl FarmSystem {
         }
         e.u8(self.gh_modules.growth)
             .u8(self.gh_modules.harvest.into())
-            .u32(self.stock.warm_ml);
+            .u32(self.stock.warm_ml)
+            .bytes(&self.victory.encode());
         e.finish()
     }
 }

@@ -26,6 +26,7 @@ pub(super) fn serve(
         m.bag.insert(key.into(), n);
         let items_used = order.takes.iter().map(|(_, _, n)| *n).sum();
         sys.total_cooked = sys.total_cooked.checked_add(1).ok_or("烹调次数溢出")?;
+        sys.cooked_dishes.insert(key.to_owned());
         sys.queued_cooked.push(DishCooked {
             player,
             water_micro: order.water_micro,
@@ -43,6 +44,8 @@ pub(super) fn serve(
         }
         let eff = effective_satiety(dish.base_satiety, &sys.intensity.preset());
         sys.total_meals_eaten = sys.total_meals_eaten.checked_add(1).ok_or("进食次数溢出")?;
+        let count = sys.eaten_counts.entry(key.to_owned()).or_insert(0);
+        *count = count.saturating_add(1);
         sys.queued_meals.push(MealEaten {
             player,
             dish_key: dish.key.clone(),

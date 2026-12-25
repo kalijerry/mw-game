@@ -43,21 +43,20 @@ impl Bed {
     }
 }
 pub(super) fn wild(i: usize) -> WildDef {
-    let (id, regen_ms, amount) = [
-        ("base:wild_berry_bush", 600_000, 3),
-        ("base:wild_fiber_grass", 900_000, 2),
-    ][i];
-    WildDef {
-        id: id.into(),
-        regen_ms,
-        amount,
-        window: Window {
+    let kind = if i == 0 {
+        mw_crops::bio_wild_flora::WildKind::BerryBush
+    } else {
+        mw_crops::bio_wild_flora::WildKind::FiberGrass
+    };
+    mw_crops::bio_wild_flora::wild_def(
+        kind,
+        Window {
             temp: 2,
             temp_tol: 2,
             humid: 1,
             humid_tol: 1,
         },
-    }
+    )
 }
 
 /// 某块地的杂交取样视图：气候取自该位置。
@@ -167,7 +166,10 @@ impl FarmSystem {
                     .insert(pos, Bed::new(now, child.crop, child.traits, None, soil));
                 self.sticks.remove(&pos);
             } else {
-                self.sticks.insert(pos, now.saturating_add(30_000));
+                self.sticks.insert(
+                    pos,
+                    now.saturating_add(mw_crops::bio_crop_crossing::CROSS_CHECK_MS),
+                );
             }
         }
     }

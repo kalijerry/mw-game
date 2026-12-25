@@ -137,6 +137,11 @@ impl FarmSystem {
         if version >= 5 {
             s.stock.warm_ml = d.u32()?;
         }
+        s.victory = if version >= 6 {
+            crate::AgriVictoryState::decode(d.bytes()?)?
+        } else {
+            crate::AgriVictoryState::default()
+        };
         d.finish()?;
         Ok(s)
     }

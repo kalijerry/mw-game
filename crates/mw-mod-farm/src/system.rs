@@ -68,8 +68,29 @@ pub struct FarmSystem {
     pub(super) outputs: BTreeMap<String, u64>,
     pub(super) seeds: BTreeMap<crate::seedbank::SeedKey, u64>,
     pub(super) gh_modules: GhModules,
+    pub(super) victory: crate::AgriVictoryState,
 }
 impl FarmSystem {
+    /// 只读查询当前农牧生态通关结算状态。
+    pub fn victory_state(&self) -> &crate::AgriVictoryState {
+        &self.victory
+    }
+    /// 依据四域汇总输入结算一次农牧生态通关里程碑；仅首次达标时返回结算记录。
+    pub fn record_victory(
+        &mut self,
+        input: &crate::AgriVictoryInput,
+    ) -> Option<crate::AgriVictorySettled> {
+        let report = crate::evaluate_agri_victory(input);
+        self.victory.observe(&report, self.now)
+    }
+    /// 检查指定地块上的基质作物是否满足矿块基质条件；非基质作物或空地块返回 `true`。
+    pub fn ore_crop_ready(&self, pos: Pos, below2: Option<&str>) -> bool {
+        let Some(bed) = self.plots.get(&pos) else {
+            return true;
+        };
+        let crop_id = &self.crops.defs[usize::from(bed.crop)].id;
+        crate::ore_substrate_matches(crop_id, below2)
+    }
     /// 接入宿主现场：此后各地块按位置取气候，并按灌溉与降雨的有效区间成长。
     pub fn with_site(mut self, site: Arc<dyn FarmSite>) -> Self {
         self.site = Some(site);
@@ -147,7 +168,7 @@ impl System for FarmSystem {
         FARM_ID
     }
     fn version(&self) -> u32 {
-        5
+        6
     }
     fn first_wake(&self) -> Wake {
         Wake::Idle
@@ -224,7 +245,7 @@ impl System for FarmSystem {
     }
     fn restore(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         match version {
-            1..=5 => self.decode(version, bytes),
+            1..=6 => self.decode(version, bytes),
             _ => Err("未知农田版本".into()),
         }
     }
