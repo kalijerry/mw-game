@@ -72,7 +72,11 @@ impl Play {
             .map(|d| DockRow {
                 number: d.number,
                 name: tr(d.name_key),
-                pos: [d.feet.x as i32, d.feet.y as i32, d.feet.z as i32],
+                pos: [
+                    d.feet.x.floor() as i64,
+                    d.feet.y.floor() as i64,
+                    d.feet.z.floor() as i64,
+                ],
                 powered: d.powered,
             })
             .collect();
@@ -89,7 +93,11 @@ impl Play {
                     Craft::Plane => "desk.flow.craft_plane",
                 }),
                 category: craft_to_category(f.craft),
-                pos: [f.pos[0] as i32, f.pos[1] as i32, f.pos[2] as i32],
+                pos: [
+                    f.pos[0].floor() as i64,
+                    f.pos[1].floor() as i64,
+                    f.pos[2].floor() as i64,
+                ],
                 asleep: f.asleep,
                 driving: f.driving,
                 docked: f.docked,

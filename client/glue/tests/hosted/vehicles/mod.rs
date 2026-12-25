@@ -7,6 +7,7 @@ mod deck_fly;
 mod dig_cue;
 mod dry_hold;
 mod every_block;
+mod far;
 mod forge_ring;
 mod kept;
 mod kits;
