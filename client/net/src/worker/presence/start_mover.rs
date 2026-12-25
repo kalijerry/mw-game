@@ -4,7 +4,11 @@ use super::*;
 
 impl Worker {
     /// 起后台上报任务与主动推送监听任务。
-    pub(in super::super) fn start_mover(&mut self, trail: watch::Receiver<Unconfirmed>) {
+    pub(in super::super) fn start_mover(
+        &mut self,
+        trail: watch::Receiver<Unconfirmed>,
+        flush: Option<crate::session_move::FlushRx>,
+    ) {
         self.presence.trail = Some(trail.clone());
         let (lease, leases) = watch::channel(Lease::default());
         let (push_live, push_live_rx) = watch::channel(false);
@@ -28,6 +32,7 @@ impl Worker {
             stamps: self.presence.stamps.clone(),
             events: self.event_tx.clone(),
             done: done_tx,
+            flush,
         };
         let listener = PushListener {
             client: self.client.clone(),

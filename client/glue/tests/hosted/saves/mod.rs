@@ -23,6 +23,7 @@ mod reopen_drops;
 mod saved_drops;
 mod swapped_containers;
 mod turned_machines;
+mod virtual_clock;
 mod vitals;
 mod world_edge;
 mod worn_reload;

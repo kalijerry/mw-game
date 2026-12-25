@@ -15,7 +15,7 @@ impl NetSession {
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
     ) -> Self {
-        Self::start(cfg.open(), blocks, source, req_rx, None)
+        Self::start(cfg.open(), blocks, source, req_rx, None, false)
     }
 
     /// 使用外部预创建的 [`RemoteChunkSource`] 与可选的弱网模拟控制句柄启动后台联机线程。
@@ -26,7 +26,7 @@ impl NetSession {
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
         netsim: Option<netsim::Control>,
     ) -> Self {
-        Self::start(cfg.open(), blocks, source, req_rx, netsim)
+        Self::start(cfg.open(), blocks, source, req_rx, netsim, false)
     }
 
     /// 连本进程里的权威服务，其余与 [`Self::connect_with_source`] 完全一样。
@@ -36,7 +36,7 @@ impl NetSession {
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
     ) -> Self {
-        Self::start(cfg.open(), blocks, source, req_rx, None)
+        Self::start(cfg.open(), blocks, source, req_rx, None, true)
     }
 
     fn start(
@@ -45,13 +45,14 @@ impl NetSession {
         source: Arc<RemoteChunkSource>,
         req_rx: tokio_mpsc::UnboundedReceiver<ChunkPos>,
         netsim: Option<netsim::Control>,
+        local: bool,
     ) -> Self {
         let (cmd_tx, cmd_rx) = tokio_mpsc::unbounded_channel();
         let (event_tx, event_rx) = mpsc::channel();
         let src = Arc::clone(&source);
         let (pose, pose_rx) = tokio::sync::watch::channel((0, None));
         let (dig, dig_rx) = tokio::sync::watch::channel(None);
-        let (walk, trail_rx) = session_move::Walk::new();
+        let (walk, trail_rx, flush_rx) = session_move::Walk::new(local);
         let (vehicles, vehicle_rx) = tokio::sync::watch::channel(None);
         let (helm, helm_rx) = tokio::sync::watch::channel(None);
         let (motions, motion_rx) = tokio::sync::watch::channel(Vec::new());
@@ -85,6 +86,7 @@ impl NetSession {
                         pose_rx,
                         dig_rx,
                         trail_rx,
+                        flush_rx,
                         vehicle_rx,
                         helm_rx,
                         motion_rx,
