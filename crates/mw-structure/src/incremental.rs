@@ -239,7 +239,7 @@ impl Structures {
         let Some(t) = self.tracked.get_mut(&pos) else {
             return;
         };
-        let (bp, Some(layout)) = (&self.blueprints[t.blueprint], &self.layouts[t.blueprint]) else {
+        let (bp, Some(layout)) = self.blueprints[t.blueprint].get() else {
             return;
         };
         let world = &Remembered {

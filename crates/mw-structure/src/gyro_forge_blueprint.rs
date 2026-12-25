@@ -9,7 +9,7 @@ use crate::star_forge_blueprint::{part as star_part, Part};
 use crate::{Blueprint, Cell, PortKind, Slot};
 use mw_world::boxlist;
 use mw_world::{BlockId, BlockRegistry};
-use std::{collections::BTreeSet, sync::OnceLock};
+use std::sync::OnceLock;
 
 /// 蓝图编号。
 pub const GYRO_FORGE_ID: &str = "base:gyro_forge";
@@ -77,19 +77,18 @@ fn part(key: &str) -> Option<Part> {
 pub(crate) fn block_names() -> &'static [&'static str] {
     static NAMES: OnceLock<Vec<&'static str>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        let cells = boxlist::parse(DATA).unwrap_or_default();
-        let keys: BTreeSet<_> = cells.into_iter().map(|c| c.key).collect();
+        let keys = boxlist::keys(DATA).unwrap_or_default();
         let named = keys.into_iter().filter_map(part).flat_map(|p| p.0);
         named.copied().chain([GYRO_FORGE_CONTROLLER]).collect()
     })
 }
 
-/// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
-pub fn gyro_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
+/// 按方块查找函数建蓝图；缺任何一种方块时返回 `None`。
+pub(crate) fn build_with(lookup: &dyn Fn(&str) -> Option<BlockId>) -> Option<Blueprint> {
     let still = boxlist::parse(DATA).ok()?.into_iter();
     let cells = still.filter(|cell| cell.key != "@controller").map(|cell| {
         let (names, port, optional) = part(cell.key)?;
-        let ids = names.iter().map(|name| registry.lookup(name));
+        let ids = names.iter().map(|name| lookup(name));
         let allowed: Vec<BlockId> = ids.collect::<Option<_>>()?;
         let slot = match port {
             Some(kind) => Slot::Port {
@@ -106,10 +105,15 @@ pub fn gyro_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
     cells.shrink_to_fit();
     Some(Blueprint {
         id: GYRO_FORGE_ID.into(),
-        controllers: vec![registry.lookup(GYRO_FORGE_CONTROLLER)?],
+        controllers: vec![lookup(GYRO_FORGE_CONTROLLER)?],
         cells,
         telescope: None,
     })
+}
+
+/// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
+pub fn gyro_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
+    build_with(&|name| registry.lookup(name))
 }
 
 #[cfg(test)]

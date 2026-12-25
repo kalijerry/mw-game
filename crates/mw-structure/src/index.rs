@@ -14,10 +14,10 @@ type Entry = (BlockPos, usize);
 /// 区块到控制器的反向索引。只按键查询，从不遍历整张表，散列顺序不会影响结果。
 #[derive(Default)]
 pub(crate) struct ReachIndex {
-    /// 每份蓝图四个朝向的范围盒，按蓝图编号排。
-    shapes: Vec<[Bounds; 4]>,
+    /// 每份蓝图四个朝向的范围盒，按蓝图编号排；延迟蓝图首次追踪到控制器时填入。
+    shapes: Vec<Option<[Bounds; 4]>>,
     /// 每份蓝图的检查半径，与其中最大的一个。
-    reaches: Vec<i32>,
+    reaches: Vec<Option<i32>>,
     widest: i32,
     buckets: HashMap<ChunkPos, Vec<Entry>>,
 }
@@ -44,15 +44,34 @@ fn inside(b: &Bounds, c: BlockPos, pos: BlockPos) -> bool {
 impl ReachIndex {
     /// 登记下一份蓝图的范围，编号与跟踪器里的蓝图编号相同。
     pub(crate) fn add_shape(&mut self, bp: &Blueprint) {
-        self.shapes.push(Facing::ALL.map(|f| bp.bounds(f)));
-        self.reaches.push(bp.reach());
+        self.shapes.push(Some(Facing::ALL.map(|f| bp.bounds(f))));
+        self.reaches.push(Some(bp.reach()));
         self.widest = self.widest.max(bp.reach());
+    }
+
+    /// 为延迟展开的蓝图预留槽位；首次追踪到控制器前不会出现在任何桶里。
+    pub(crate) fn add_deferred(&mut self) {
+        self.shapes.push(None);
+        self.reaches.push(None);
+    }
+
+    /// 在首次把某张蓝图的控制器放进索引前补齐其范围盒与检查半径。
+    pub(crate) fn ensure_shape(&mut self, index: usize, bp: &Blueprint) {
+        if self.shapes[index].is_none() {
+            let reach = bp.reach();
+            self.shapes[index] = Some(Facing::ALL.map(|f| bp.bounds(f)));
+            self.reaches[index] = Some(reach);
+            self.widest = self.widest.max(reach);
+        }
     }
 
     /// `(c, blueprint)` 碰到的全部区块，不重复。
     fn touched(&self, (c, blueprint): Entry) -> BTreeSet<ChunkPos> {
         let mut out = BTreeSet::new();
-        for b in &self.shapes[blueprint] {
+        let Some(shapes) = self.shapes[blueprint].as_ref() else {
+            return out;
+        };
+        for b in shapes {
             for x in span(c.x, b.min[0], b.max[0]) {
                 for y in span(c.y, b.min[1], b.max[1]) {
                     out.extend(span(c.z, b.min[2], b.max[2]).map(|z| ChunkPos::new(x, y, z)));
@@ -88,7 +107,11 @@ impl ReachIndex {
     pub(crate) fn reaching(&self, pos: BlockPos) -> impl Iterator<Item = BlockPos> + '_ {
         let bucket = self.buckets.get(&pos.chunk()).into_iter().flatten();
         bucket
-            .filter(move |&&(c, bp)| self.shapes[bp].iter().any(|b| inside(b, c, pos)))
+            .filter(move |&&(c, bp)| {
+                self.shapes[bp]
+                    .as_ref()
+                    .is_some_and(|shapes| shapes.iter().any(|b| inside(b, c, pos)))
+            })
             .map(|&(c, _)| c)
     }
 
@@ -111,7 +134,10 @@ impl ReachIndex {
             .filter_map(|c| self.buckets.get(c))
             .flatten()
             .filter(move |&&(c, bp)| {
-                let r = self.reaches[bp] as u32;
+                let Some(r) = self.reaches[bp] else {
+                    return false;
+                };
+                let r = r as u32;
                 let d = [gap(c.x, pos.x), gap(c.y, pos.y), gap(c.z, pos.z)];
                 d.iter().all(|&d| d <= r)
             })

@@ -4,7 +4,7 @@ use super::*;
 
 impl ItemRegistry {
     pub(crate) fn from_defs(defs: Vec<ItemDef>) -> Result<Self, DataError> {
-        let mut reg = Self::default();
+        let mut table = ItemTable::default();
         for def in defs {
             if def.max_stack == 0 || def.max_stack > 999 {
                 return Err(DataError(format!(
@@ -43,13 +43,16 @@ impl ItemRegistry {
                     )));
                 }
             }
-            let id = ItemId(reg.defs.len() as u32);
-            if reg.by_key.insert(def.key.clone(), id).is_some() {
+            let id = ItemId(table.defs.len() as u32);
+            if table.by_key.insert(def.key.clone(), id).is_some() {
                 return Err(DataError(format!("物品标识重复：{}", def.key)));
             }
-            reg.defs.push(def);
+            table.defs.push(def);
         }
-        Ok(reg)
+        Ok(Self {
+            table: Arc::new(table),
+            ..Self::default()
+        })
     }
 
     /// 让 `alias` 解析为 `target` 的编号。别名与已有键重复或目标不存在时报错。
@@ -57,7 +60,11 @@ impl ItemRegistry {
         let id = self
             .id(target)
             .ok_or_else(|| DataError(format!("别名 {alias} 的目标 {target} 不存在")))?;
-        if self.by_key.insert(alias.to_owned(), id).is_some() {
+        if Arc::make_mut(&mut self.table)
+            .by_key
+            .insert(alias.to_owned(), id)
+            .is_some()
+        {
             return Err(DataError(format!("别名 {alias} 与已有物品键重复")));
         }
         Ok(())
@@ -65,27 +72,27 @@ impl ItemRegistry {
 
     /// 按编号取物品定义；编号须来自本表，否则越界 panic。
     pub fn get(&self, id: ItemId) -> &ItemDef {
-        &self.defs[id.0 as usize]
+        &self.table.defs[id.0 as usize]
     }
 
     /// 按标识查编号，未知标识为 None。
     pub fn id(&self, key: &str) -> Option<ItemId> {
-        self.by_key.get(key).copied()
+        self.table.by_key.get(key).copied()
     }
 
     /// 物品种类数。
     pub fn len(&self) -> usize {
-        self.defs.len()
+        self.table.defs.len()
     }
 
     /// 表中是否没有任何物品。
     pub fn is_empty(&self) -> bool {
-        self.defs.is_empty()
+        self.table.defs.is_empty()
     }
 
     /// 按编号顺序遍历全部物品编号。
     pub fn ids(&self) -> impl Iterator<Item = ItemId> {
-        (0..self.defs.len() as u32).map(ItemId)
+        (0..self.table.defs.len() as u32).map(ItemId)
     }
 
     /// 实际堆叠上限：基础上限乘增容倍数；工具恒为 1。
@@ -105,5 +112,29 @@ impl ItemRegistry {
     /// 单人游戏里只有一位玩家，倍数跟随玩家装的增容核。
     pub fn set_stack_factor(&self, factor: u32) {
         self.factor.store(factor.max(1), Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fresh_shares_definitions_and_isolates_factor_and_data() {
+        let mut orig = ItemRegistry::from_json(
+            r#"{"items":[{"key":"base:stone","name":"石头","category":"block"}]}"#,
+        )
+        .unwrap();
+        orig.add_alias("base:rock", "base:stone").unwrap();
+        orig.set_stack_factor(4);
+        let id = orig.id("base:rock").unwrap();
+        let copy = orig.fresh();
+        assert!(Arc::ptr_eq(&orig.table, &copy.table));
+        assert_eq!(copy.id("base:stone"), Some(id));
+        assert_eq!(copy.id("base:rock"), Some(id));
+        assert_eq!(copy.stack_factor(), 1);
+        assert_eq!(orig.stack_factor(), 4);
+        assert_eq!(copy.max_stack(id), 64);
+        assert_eq!(orig.max_stack(id), 256);
     }
 }

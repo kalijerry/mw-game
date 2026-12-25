@@ -44,13 +44,14 @@ impl Structures {
             let Check::Formed(f) = &t.last else {
                 continue;
             };
-            if let Some(layout) = &self.layouts[t.blueprint] {
+            let (bp, layout) = self.blueprints[t.blueprint].get();
+            if let Some(layout) = layout {
                 for (pos, block) in layout.seen_in(c, f.facing, chunk, &t.seen) {
                     self.memory.keep(pos, block);
                 }
                 continue;
             }
-            let cells = footprint(&self.blueprints[t.blueprint], c, f.facing, f.segments);
+            let cells = footprint(bp, c, f.facing, f.segments);
             for (pos, &block) in cells.zip(&t.seen).filter(|(p, _)| p.chunk() == chunk) {
                 self.memory.keep(pos, block);
             }
@@ -105,7 +106,7 @@ impl Structures {
             else {
                 continue;
             };
-            let bp = &self.blueprints[blueprint];
+            let (bp, _) = self.blueprints[blueprint].get();
             if fits(bp, shape.segments) && !self.tracked.contains_key(&shape.controller) {
                 known.push((shape, block, blueprint));
                 cells.extend(footprint(
