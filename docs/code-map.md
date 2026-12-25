@@ -54,6 +54,7 @@
 | `mw-expedition` | 废城探险的规则库与第一张固定地图（#1879 第一块） | [src/lib.rs](../crates/mw-expedition/src/lib.rs) | kalijerry |
 | `mw-fluidfield` | 地下流体田：每块田的种类、初始储量和基础产率，产率随储量衰减，停抽后缓慢恢复 | [src/lib.rs](../crates/mw-fluidfield/src/lib.rs) | kalijerry |
 | `mw-hamlet` | 自然生成的小村：三间小屋围着一口井，立在一小块整平的草地上 | [src/lib.rs](../crates/mw-hamlet/src/lib.rs) |  |
+| `mw-mainline` | 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本 | [src/lib.rs](../crates/mw-mainline/src/lib.rs) |  |
 | `mw-map` | 俯视地图：按列记住地表、渲染成小地图与全屏地图的像素，并提供聊天坐标解析和只读叠加标记投影 | [src/lib.rs](../crates/mw-map/src/lib.rs) | kalijerry |
 | `mw-map-world` | 把体素世界换成地图列数据 | [src/lib.rs](../crates/mw-map-world/src/lib.rs) | kalijerry |
 | `mw-maptile` | 网页地图用的列数据瓦片 | [src/lib.rs](../crates/mw-maptile/src/lib.rs) | kalijerry |

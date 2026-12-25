@@ -6,7 +6,7 @@
 DOMAINS = {
     "入口与宿主": "desktop android headless simulator agent autoplay local factory-host pack-host packs runtime actions play local-host",
     "联机": "net network transport session journal relay relayd portmap wire accounts claims gates optrace net-glue player-db player-store",
-    "世界与生成": "world worldgen coord ruins sites expedition hamlet village oredist survey map maptile terrain environment worldext fluidfield blocks chronicle zone",
+    "世界与生成": "world worldgen coord mainline ruins sites expedition hamlet village oredist survey map maptile terrain environment worldext fluidfield blocks chronicle zone",
     "存档": "save migrate container settle",
     "画面": "graphics metal scene stream horizon radiance landmark blastfx space-mesh lab",
     "界面与输入": "ui uipaint hudlayout keymap chat audio audio-out camera cheats inspector",
