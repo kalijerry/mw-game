@@ -15,19 +15,20 @@ import torch
 ARCH = {"correct": "mw-correct-unet-v1", "scratch": "mw-scratch-unet-v1"}
 
 
-def write(state, path):
-    """写一个文件；state 是 train.py 存的检查点。"""
-    weights = state["model"]
+def write(state, path, use_ema=True):
+    """写一个文件；state 是 train.py 或 train_v2.py 存的检查点。"""
+    weights = (state.get("ema") if use_ema else None) or state["model"]
+    arch = state.get("arch") or ARCH[state["route"]]
     header = json.dumps(
         {
-            "arch": ARCH[state["route"]],
+            "arch": arch,
             "tensors": [{"name": k, "shape": list(v.shape)} for k, v in weights.items()],
         }
     ).encode()
     with open(path, "wb") as f:
         f.write(b"MWNN" + struct.pack("<II", 1, len(header)) + header)
         for v in weights.values():
-            f.write(v.float().numpy().astype("<f4").tobytes())
+            f.write(v.float().cpu().numpy().astype("<f4").tobytes())
 
 
 if __name__ == "__main__":

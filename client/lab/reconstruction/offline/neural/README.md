@@ -45,3 +45,39 @@ python3 -B export_weights.py /tmp/correct.pt /tmp/mw-correct-unet-v1.mwnn
 缩小版（6000 步）在更新后的主干上重导的八景里为 35.451 / 0.9343 / 0.00737，同批大网络 35.651 / 0.9376 / 0.00720，自研 35.222 / 0.9294 / 0.00743。
 
 限制：只在软件渲染、640×360、高档光影、2 倍超分上验证；目标显卡耗时与显存未测；通用算法目前只在 Vulkan 可用，修正路线因此也只能在 Vulkan 上跑。雾河静止仍落后自研约 0.4 dB。
+
+## V2 递归特征神经时域超分（`mw-neural-tsr-v2`）
+
+关联 #4364（父单 #4358），保留 V1（`model.py` / `train.py` / `mw-lab-neural::Correct`）完全兼容。
+
+- **架构**（`model_v2.py` + `sampling_v2.py` + `client/lab/neural/src/v2/`）：
+  - 1/2 渲染分辨率轻量门控深度可分离 U 形骨干（standard `(24, 32)` 编码阶段双块多尺度 `dilation=1,2`；lite `(16, 24)` 单块 `dilation=1`）；
+  - 递归紧凑 8 通道半精度时域潜在状态（1/2 渲染分辨率，门控更新）；
+  - 渲染分辨率逐像素输出头（双线性采样骨干特征 + 本像素历史差/遮挡/反应/运动及可选通用差）；
+  - 同时支持 `scratch`（独立无通用超分依赖，跨后端可用）与 `correct` 双模式。
+- **4K 低显存 WGSL 推理**：双缓冲 10-10-10-2 RGB 历史、扩张运动 `f16×2` 与对数深度对（`curr|prev` `u16`）、2 个半分辨率特征池（`A0`/`A1`）并在 `enc2` 阶段临时复用空闲 `latent[now]`，消除 33 通道大输入缓冲与读写别名。
+- **训练与蒸馏**（`train_v2.py`）：自动适配 CUDA / MPS / CPU，支持混合精度（MPS 统一内存默认 fp32 防溢出并关闭 `non_blocking`）、线性预热 + 余弦学习率、EMA、多帧展开时域反传、复合损失（Charbonnier L1 + 像素风边缘 + 时域一致 + 拉普拉斯高频细节）与 V1/V2 教师到学生知识蒸馏。
+
+```sh
+python3 -B train_v2.py /tmp/data/train /tmp/v2_correct_std.pt --route correct --steps 4000
+python3 -B train_v2.py /tmp/data/train /tmp/v2_correct_lite.pt --route correct --width 16,24 --lite --teacher /tmp/v2_correct_std.pt --steps 4000
+python3 -B train_v2.py /tmp/data/train /tmp/v2_scratch_std.pt --route scratch --steps 4000
+python3 -B export_weights.py /tmp/v2_correct_std.pt /tmp/v2_correct_std.mwnn
+```
+
+### 规模、显存与小规模实训对照
+
+验证平台：macOS Apple M5 Max（Metal，PyTorch 2.6.0 CPU `bfloat16` 训练与 20 步 MPS `fp32` 冒烟）。
+
+- **Python ↔ WGSL 数值对齐**（Metal，`parity_v2.rs`，5 帧）：`correct/std` 最大 MAE `0.000116`、`correct/lite` `0.000115`、`scratch/std` `0.000271`、`scratch/lite` `0.000272`，四档均 **0 像素**超过 `0.02`（阈值 `0.002`）。
+- **数据集说明**：本机 Apple M5 Max `AGXMetalG17X` 对 `builtin_high` 线性高档渲染存在既有回退/崩溃问题，导致 `MW_DATASET` 与 `mw-lab-reconstruction` 返回“只支持线性亮度的离屏场景”，且本机无 Linux 软件 Vulkan（`llvmpipe`）。因此下表质量指标在 **12 段训练种子（1001–1012）与 8 段非重叠留出种子（9001–9008）合成像素风硬边运动序列（256×144→512×288，20 帧）**上等步数（300 步）实测；真实引擎 `MW_DATASET` 实训、八景验收与软件 Vulkan 对齐待 Linux/Vulkan 环境复跑上方命令完成。
+
+| 方法 | 参数量 | MACs/输入像素 | `.mwnn` 体积 | 2K 逻辑显存 | 4K 逻辑显存 | PSNR↑（dB） | SSIM↑ | 时间误差↓ | 清晰度误差↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `own-synth`（基线） | — | — | — | — | — | 21.623 | 0.6563 | 0.03505 | 0.02776 |
+| `gen-synth`（基线） | — | — | — | — | — | 22.882 | 0.7086 | 0.04446 | 0.02854 |
+| `v1-correct`（对照） | 37,852 | 11,748 | 152 KB | 285.64 MiB | 642.70 MiB | 23.263 | 0.7174 | 0.04069 | 0.02594 |
+| `v2-correct-std` | 15,384 | 4,524 | 62 KB | 91.41 MiB | 205.66 MiB | 23.751 | 0.7432 | 0.03762 | 0.02588 |
+| `v2-correct-lite`（蒸馏） | 7,096 | 2,922 | 29 KB | 84.38 MiB | 189.84 MiB | 23.794 | 0.7457 | 0.03740 | 0.02591 |
+| `v2-scratch-std` | 14,360 | 3,720 | 58 KB | 63.28 MiB | 142.38 MiB | 22.966 | 0.7039 | 0.04120 | 0.02599 |
+| `v2-scratch-lite`（蒸馏） | 6,200 | 2,174 | 25 KB | 56.25 MiB | 126.56 MiB | 22.961 | 0.7037 | 0.04120 | 0.02597 |
