@@ -1,11 +1,11 @@
 //! 底座主线通关结算与致谢页流转状态机（复用 [`VictoryOverlay`] 与 [`CreditsPage`]）。
 
-use super::build_base_victory_summary;
+use super::{build_base_victory_summary, build_factory_victory_summary};
 use crate::draw::DrawList;
 use crate::input::UiEvent;
 use crate::title::CreditsPage;
 use crate::ui_audio::UiSound;
-use crate::victory_overlay::{VictoryAction, VictoryOverlay};
+use crate::victory_overlay::{VictoryAction, VictoryOverlay, VictoryTrack};
 
 /// 结算浮层与致谢页的当前展示阶段。
 enum Stage {
@@ -51,6 +51,25 @@ impl MainlineVictoryFlow {
         self.size = size;
         let data = build_base_victory_summary(clear_ms, death_count, clear_count);
         self.stage = Stage::Summary(VictoryOverlay::new(size, data));
+    }
+
+    /// 打开工业终局（跃迁门）通关结算面板（`VictoryTrack::FactoryWarpGate`）。
+    pub fn open_factory_summary(&mut self, size: (f32, f32), at_ms: u64, medal_count: usize) {
+        self.size = size;
+        let data = build_factory_victory_summary(at_ms, medal_count);
+        self.stage = Stage::Summary(VictoryOverlay::new(size, data));
+    }
+
+    /// 当前打开的结算浮层所属路线（若已关闭或为直接打开的致谢页则返回 `None`）。
+    pub fn active_track(&self) -> Option<VictoryTrack> {
+        match &self.stage {
+            Stage::Summary(overlay) => Some(overlay.data().track),
+            Stage::Credits {
+                summary: Some(overlay),
+                ..
+            } => Some(overlay.data().track),
+            _ => None,
+        }
     }
 
     /// 直接打开致谢页（用于玩家在已通关存档里手动重看致谢）。

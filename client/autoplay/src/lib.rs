@@ -20,6 +20,7 @@ mod foundry;
 pub mod furnace;
 pub mod gather;
 pub mod goals;
+pub mod goals_factory;
 pub mod hands;
 pub mod know;
 mod link;

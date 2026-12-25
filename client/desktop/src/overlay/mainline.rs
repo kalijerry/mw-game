@@ -112,8 +112,13 @@ impl Overlay {
                     action,
                     VictoryAction::ContinuePlay | VictoryAction::ReturnTitle
                 ) {
-                    self.victory_shown = true;
-                    self.persist_victory_shown();
+                    if flow.active_track() == Some(mw_ui::VictoryTrack::FactoryWarpGate) {
+                        self.factory_victory_shown = true;
+                        self.persist_factory_victory_shown();
+                    } else {
+                        self.victory_shown = true;
+                        self.persist_victory_shown();
+                    }
                 }
                 *self.victory_action.borrow_mut() = Some(action);
             }

@@ -31,6 +31,7 @@ mod exec;
 mod exec_boxlist;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
+mod factory_victory;
 mod gen_test;
 mod goal;
 mod help;
@@ -227,6 +228,8 @@ pub struct Overlay {
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     /// 当前存档是否已弹出过通关结算浮层。
     pub(crate) victory_shown: bool,
+    /// 当前存档是否已弹出过工业终局通关结算浮层。
+    pub(crate) factory_victory_shown: bool,
 }
 
 #[cfg(test)]

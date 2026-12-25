@@ -76,6 +76,15 @@ impl Play {
             }
             // 别人对我下的指令：服务端发来指令结果，照自己下的处理。
             ChatKind::System => {
+                let size = self.window.inner_size();
+                let scale = self.window.scale_factor() as f32;
+                let logical = (size.width as f32 / scale, size.height as f32 / scale);
+                if self.overlay.handle_factory_victory_notice(&text, logical) {
+                    if self.overlay.victory_open() {
+                        self.sync_cursor();
+                    }
+                    return;
+                }
                 if !self.overlay.apply_done(&text, &mut self.game) {
                     self.overlay.say(Kind::System, text);
                 }
