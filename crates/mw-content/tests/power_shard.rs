@@ -123,3 +123,58 @@ fn bus_blocks_register_when_the_world_has_them() {
         assert!(factory.cables.is_bus(reg.lookup(n).unwrap()), "{n}");
     }
 }
+
+#[test]
+fn steam_boilers_close_the_loop_with_steam_engines_and_all_logs() {
+    let d: serde_json::Value = serde_json::from_str(POWER_SHARD_JSON).unwrap();
+    let recipes = d["fluid_recipes"].as_array().unwrap();
+    let produces_steam = |station: &str, item: Option<&str>, fluid: &str| {
+        recipes.iter().any(|r| {
+            r["station"].as_str() == Some(station)
+                && r["inputs"]
+                    .as_array()
+                    .is_some_and(|i| i.iter().any(|p| p[0].as_str() == Some(fluid)))
+                && r["outputs"]
+                    .as_array()
+                    .is_some_and(|o| o.iter().any(|p| p[0].as_str() == Some("steam")))
+                && item.is_none_or(|k| {
+                    r["items"]
+                        .as_array()
+                        .is_some_and(|it| it.iter().any(|p| p[0].as_str() == Some(k)))
+                })
+        })
+    };
+    for fuel in [
+        "coal",
+        "charcoal",
+        "log",
+        "log_birch",
+        "log_pine",
+        "log_redwood",
+        "log_steam",
+    ] {
+        assert!(
+            produces_steam("boiler_small", Some(fuel), "water"),
+            "boiler_small 缺少 {fuel} 烧汽配方"
+        );
+    }
+    assert!(
+        produces_steam("boiler_liquid", None, "fuel_oil"),
+        "boiler_liquid 缺少 fuel_oil 烧汽配方"
+    );
+    let gens = d["fluid_generators"].as_array().unwrap();
+    for block in [
+        "base:steam_engine_t0",
+        "base:steam_engine_t1",
+        "base:steam_engine_t2",
+    ] {
+        let g = gens
+            .iter()
+            .find(|g| g["block"].as_str() == Some(block))
+            .unwrap_or_else(|| panic!("缺少蒸汽发电机 {block}"));
+        assert!(
+            g["fuels"]["steam"].as_u64().is_some_and(|v| v > 0),
+            "{block} 须消费 steam"
+        );
+    }
+}

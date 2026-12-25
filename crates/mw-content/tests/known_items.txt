@@ -1669,6 +1669,9 @@ ore_complex_controller_t3
 ore_complex_controller_t4
 ore_complex_controller_t5
 ore_complex_controller_t6
+ore_gold
+ore_lead
+ore_silver
 ore_sulfur
 ore_uranium
 organic_waste

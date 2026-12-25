@@ -11,9 +11,32 @@ const FUEL: u32 = 24;
 /// 水平四邻。
 pub(crate) const FLAT: [[i32; 3]; 4] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 
+fn is_tiered(key: &str, prefix: &str) -> bool {
+    key.strip_prefix(prefix)
+        .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// 判断方块名是否为电缆（`cable` 或 `cable_t0..=cable_t9`）。
+pub(crate) fn is_cable_name(name: &str) -> bool {
+    let key = name.rsplit(':').next().unwrap_or(name);
+    key == "cable" || is_tiered(key, "cable_t")
+}
+
+/// 判断方块名是否为固体燃料发电机（`generator` 或 `generator_t0..=generator_t9`）。
+pub(crate) fn is_generator_name(name: &str) -> bool {
+    let key = name.rsplit(':').next().unwrap_or(name);
+    key == "generator" || is_tiered(key, "generator_t")
+}
+
 impl Bot {
     /// 一台有动力的机器；没有就新摆，动力也一起配上。
     pub(crate) fn powered(&mut self, station: &str, depth: u32) -> Result<BlockPos, Stuck> {
+        // 已靠风机带动的机器直接沿用，切电网阶段不再重复接电缆和发电机。
+        if let Some(at) = self.placed(station) {
+            if self.has_wind(at) {
+                return Ok(at);
+            }
+        }
         if self.windy(station) {
             return self.blown(station, depth);
         }
@@ -132,21 +155,33 @@ impl Bot {
         Ok(())
     }
 
-    /// 顺着电缆摸一遍，返回这台机器连着的电缆和发电机。
+    /// 顺着电缆摸一遍，返回这台机器连着的电缆和发电机（兼容 `cable_t*` 与 `generator_t*`）。
     fn grid(&self, at: BlockPos) -> (Vec<BlockPos>, Vec<BlockPos>) {
         let (mut cables, mut engines) = (Vec::<BlockPos>::new(), Vec::new());
         let mut next = vec![at];
         while let Some(p) = next.pop() {
             for q in FLAT.iter().map(|d| p.offset(*d)) {
-                if self.name(q).ends_with(":cable") && !cables.contains(&q) {
+                let name = self.name(q);
+                if is_cable_name(name) && !cables.contains(&q) {
                     cables.push(q);
                     next.push(q);
-                } else if p != at && self.name(q).ends_with(":generator") && !engines.contains(&q) {
+                } else if p != at && is_generator_name(name) && !engines.contains(&q) {
                     engines.push(q);
                 }
             }
         }
         (cables, engines)
+    }
+
+    /// 是否已经摆下或持有可供电网复用的固体燃料发电机。
+    pub(crate) fn has_grid_power(&self) -> bool {
+        self.placed_as.values().any(|k| is_generator_name(k))
+            || self
+                .mine
+                .iter()
+                .any(|p| is_generator_name(self.name(BlockPos::new(p[0], p[1], p[2]))))
+            || self.free("generator") > 0
+            || self.free("generator_t2") > 0
     }
 
     /// 有电缆没发电机：在电缆边上补一台。
@@ -167,16 +202,19 @@ impl Bot {
     /// 电缆旁边还能摆机器的空格；电缆周围满了就再接一节。
     fn wired_spot(&mut self, depth: u32) -> Result<Option<BlockPos>, Stuck> {
         for _ in 0..4 {
-            let Some(cable) = self.placed("cable") else {
+            let Some(cable) = self.placed("cable").or_else(|| {
+                self.mine
+                    .iter()
+                    .map(|p| BlockPos::new(p[0], p[1], p[2]))
+                    .find(|p| is_cable_name(self.name(*p)))
+            }) else {
                 return Ok(None);
             };
             let near: Vec<BlockPos> = self
                 .mine
                 .iter()
                 .map(|p| BlockPos::new(p[0], p[1], p[2]))
-                .filter(|p| {
-                    self.name(*p).ends_with(":cable") && mid(*p).distance(mid(cable)) < 12.0
-                })
+                .filter(|p| is_cable_name(self.name(*p)) && mid(*p).distance(mid(cable)) < 12.0)
                 .collect();
             let free: Vec<BlockPos> = near
                 .iter()
@@ -203,5 +241,30 @@ impl Bot {
             && self.is_solid(p.offset([0, -1, 0]))
             && !self.is_solid(p.offset([0, 1, 0]))
             && !self.wet(p)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_base_and_tiered_cables_and_generators_only() {
+        for name in ["base:cable", "base:cable_t0", "base:cable_t1", "cable_t7"] {
+            assert!(is_cable_name(name), "{name}");
+        }
+        for name in ["base:cable_support", "base:cable_junction", "base:pipe_t1"] {
+            assert!(!is_cable_name(name), "{name}");
+        }
+        for name in ["base:generator", "base:generator_t2", "generator_t3"] {
+            assert!(is_generator_name(name), "{name}");
+        }
+        for name in [
+            "base:gas_generator_t1",
+            "base:steam_engine_t0",
+            "base:generator_core",
+        ] {
+            assert!(!is_generator_name(name), "{name}");
+        }
     }
 }
