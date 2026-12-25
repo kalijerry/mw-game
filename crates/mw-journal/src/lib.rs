@@ -34,7 +34,7 @@ pub use error::JournalError;
 pub use journal::{Config, Journal, Recovery, DEFAULT_SEGMENT_CAP};
 pub use reader::Scan;
 pub use record::{DomainStage, Handoff, Kind, Record, MAX_BODY};
-pub use retention::SegmentInfo;
+pub use retention::{JournalMetrics, PruneReport, SegmentInfo};
 
 /// Segment file magic.
 pub const MAGIC: &[u8; 4] = b"MWJ1";

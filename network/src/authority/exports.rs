@@ -2,6 +2,7 @@
 
 pub use super::factory::SpilledFluid;
 pub use super::factory_query::MachineSnapshot;
+pub use super::handoff::{JournalMetricsSnapshot, JournalRetentionConfig};
 pub(crate) use super::mainline::MAINLINE_REQUEST;
 pub use super::mainline::MAX_MAINLINE_BYTES;
 pub(crate) use super::service::inspect::INSPECT_REQUEST;

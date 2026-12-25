@@ -8,11 +8,16 @@
 //! 世界批次里的 `authority-journal` 域记录 `(实例号, next_seq, applied_upto)`，
 //! 保存发生在模拟线程的安全边界，所以 `applied_upto` 取当时最后一条记录的序号。
 
+pub(super) mod retention;
+pub(super) use retention::applied_upto;
+pub use retention::{JournalMetricsSnapshot, JournalRetentionConfig};
+
 use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::{DomainStage, Handoff, Journal, Kind, Record};
 use mw_session::Digest;
 use std::fs;
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 /// 交接日志接不上存档。挂在开服错误上，开服入口据此退回最近一次存档。
 #[derive(Debug)]
@@ -62,6 +67,11 @@ pub(super) struct HandoffLog {
     journal: Journal,
     /// 最近一条心跳的游戏毫秒；0 表示还没写过。
     last_beat: u64,
+    retention: JournalRetentionConfig,
+    last_safe_watermark: Option<u64>,
+    startup_replay_us: u64,
+    startup_replayed_ops: usize,
+    metrics: Arc<Mutex<JournalMetricsSnapshot>>,
 }
 
 fn with_digest(ledger: Ledger, digest: Digest, receipt: &[u8]) -> Vec<u8> {
@@ -114,17 +124,40 @@ fn instance_id(dir: &Path) -> Result<u64> {
 impl HandoffLog {
     /// 打开（必要时创建）世界目录下的日志。中间损坏返回 [`JournalUnusable`]，
     /// 由开服入口把日志挪到一边。
+    #[cfg(test)]
     pub(super) fn open(dir: &Path) -> Result<Self> {
-        Self::open_files(dir).map_err(|e| e.context(JournalUnusable))
+        Self::open_with(dir, JournalRetentionConfig::default())
     }
 
-    fn open_files(dir: &Path) -> Result<Self> {
+    /// 按给定保留策略与分段上限打开交接日志。
+    pub(super) fn open_with(dir: &Path, retention: JournalRetentionConfig) -> Result<Self> {
+        Self::open_files(dir, retention).map_err(|e| e.context(JournalUnusable))
+    }
+
+    fn open_files(dir: &Path, retention: JournalRetentionConfig) -> Result<Self> {
         let instance = instance_id(dir)?;
-        let journal = Journal::open(dir, instance).map_err(|e| anyhow!("journal open: {e}"))?;
+        let cfg = mw_journal::Config {
+            segment_cap: retention
+                .segment_cap
+                .unwrap_or(mw_journal::DEFAULT_SEGMENT_CAP),
+        };
+        let journal =
+            Journal::open_with(dir, instance, cfg).map_err(|e| anyhow!("journal open: {e}"))?;
+        let metrics = Arc::new(Mutex::new(JournalMetricsSnapshot::from_journal(
+            journal.metrics(),
+            None,
+            0,
+            0,
+        )));
         Ok(Self {
             first_seq: journal.next_seq(),
             journal,
             last_beat: 0,
+            retention,
+            last_safe_watermark: None,
+            startup_replay_us: 0,
+            startup_replayed_ops: 0,
+            metrics,
         })
     }
 
@@ -218,10 +251,15 @@ impl HandoffLog {
     }
 
     fn append(&mut self, rec: &Record) -> Result<u64> {
-        match self.journal.append(rec) {
-            Ok(seq) => Ok(seq),
+        let before = self.journal.segments().len();
+        let seq = match self.journal.append(rec) {
+            Ok(seq) => seq,
             Err(e) => bail!("journal append: {e}"),
+        };
+        if self.journal.segments().len() != before {
+            self.refresh_metrics();
         }
+        Ok(seq)
     }
 
     /// `authority-journal` 域的内容：`u64 实例号, u64 next_seq, u64 applied_upto`。
@@ -238,35 +276,7 @@ impl HandoffLog {
     }
 }
 
-/// 读 `authority-journal` 域，返回 `(实例号, applied_upto)`。
-pub(super) fn parse_state(bytes: &[u8]) -> Result<(u64, u64)> {
-    if bytes.len() != 24 {
-        bail!("authority-journal domain has {} bytes", bytes.len());
-    }
-    let n = |i: usize| u64::from_le_bytes(bytes[i * 8..i * 8 + 8].try_into().unwrap());
-    Ok((n(0), n(2)))
-}
-
-/// 存档里交接日志域记录的“已应用到”序号；没有该域为 0。
-/// 实例与日志目录不符且日志里有记录时返回 [`JournalUnusable`]；空日志没有可重放的，按 0 算。
-pub(super) fn applied_upto(
-    store: &mut dyn mw_save::StateStore,
-    handoff: &HandoffLog,
-) -> anyhow::Result<u64> {
-    Ok(match store.read_state(JOURNAL_DOMAIN)? {
-        Some(bytes) => {
-            let (instance, upto) = parse_state(&bytes)?;
-            if instance == handoff.journal().instance() {
-                upto
-            } else if handoff.journal().last_seq() == 0 {
-                0
-            } else {
-                return Err(anyhow!(
-                    "authority-journal instance does not match the journal directory"
-                )
-                .context(JournalUnusable));
-            }
-        }
-        None => 0,
-    })
+/// 按给定保留策略与分段上限打开交接日志。
+pub(super) fn open_with(dir: &Path, retention: JournalRetentionConfig) -> Result<HandoffLog> {
+    HandoffLog::open_with(dir, retention)
 }
