@@ -15,7 +15,7 @@ fn enchant_theme_appends_items_without_disturbing_prefix() {
         assert_eq!(items.get(mw_items::ItemId(idx as u32)).key, *key);
     }
 
-    // 6 件新增物品全部存在且位于末尾。
+    // 6 件新增物品全部存在且按原序紧接在既有物品之后（不假设是最后一个主题）。
     let added = [
         "inscription_table",
         "fusion_forge",
@@ -24,10 +24,11 @@ fn enchant_theme_appends_items_without_disturbing_prefix() {
         "blank_scroll",
         "inscribed_scroll",
     ];
-    let total = items.len();
+    let first = items.id(added[0]).unwrap().0;
+    assert!(first >= known.len() as u32);
     for (offset, key) in added.iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("missing {key}"));
-        assert_eq!(id.0 as usize, total - added.len() + offset);
+        assert_eq!(id.0, first + offset as u32);
     }
     assert_eq!(
         items.get(items.id("inscribed_scroll").unwrap()).max_stack,

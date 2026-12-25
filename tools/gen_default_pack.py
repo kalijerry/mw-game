@@ -23,6 +23,8 @@ from pack_casting import casting_tiles
 from pack_command_blocks import command_tiles
 from pack_vehicle_blocks import vehicle_tiles
 from pack_voyage import voyage_tiles
+from pack_mainline import mainline_tiles
+from pack_mainline_icons import mainline_icons
 from pack_vehicle_kits import vehicle_kit_icons
 from pack_expedition_blocks import expedition_tiles
 from pack_rack import rack_icons, rack_tiles
@@ -127,7 +129,7 @@ def shard_item_keys():
 
 def block_groups(size):
     """Still block tiles in three groups: drawn on the 16 px grid unless a finer painter exists, machines, and tubes."""
-    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **glass_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles()}
+    legacy = {**terrain_tiles(), **extra_tiles(), **vault_tiles(), **prop_tiles(), **campfire_tiles(), **casting_tiles(), **chest_tiles(), **building_tiles(), **glass_tiles(), **grove_tiles(), **fitting_tiles(), **voyage_tiles(), **mainline_tiles()}
     legacy.update(charge_tiles())
     legacy.update(vault_tiles_native(size))
     legacy.update(plant_tiles(size))  # plants are drawn natively at every size
@@ -199,7 +201,7 @@ def generate(out, size=16, repaint=None):
         save(img, out / "textures" / "block" / (name + ".png"))
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
-    drawn = {**item_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
+    drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     drawn.update(hand_icons())
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions

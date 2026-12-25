@@ -18,13 +18,13 @@ from pack_palette import TILE, upscale
 # Tiles without a finer painter. The first matching line wins.
 MATERIALS = [(re.compile(pattern), material) for pattern, material in (
     (r"rig_(dull|hot|ember|fire)", "embers"),
-    (r"break_stage_\d+|lamp_(glow|red|green|white|grow)|campfire_flame.*|torch_flame|solar_.*|tag_.*|flow_arrow|signal_led.*|rig_.*", "light"),
+    (r"break_stage_\d+|lamp_(glow|red|green|white|grow)|campfire_flame.*|torch_flame|solar_.*|tag_.*|flow_arrow|signal_led.*|rig_.*|(cinder|sanctum|return)_portal|sanctum_crystal|sanctum_pedestal_lit_top", "light"),
     (r"tech_.*|.*_ring_t\d|monitor_front|rack_.*|camera_.*|command_post_.*|signal_top_.*|plant_window|exp_.*|work_depot_.*", "panel"),
     ((r"drawer_front_\d|notice_board|table_top|empty_frame|map_chart|louver|reef_bridge_plank|vehicle_blade|hay_bale_side"
       r"|(skep|wild_hive)_.*|hay_bale_top"), "wood"),
     (r"door_(wood|oak|paper).*|hatch_wood|cabinet_front|factory_plant_(siding|roof)", "upright"),
     (r"carpet_.*|cloth_.*|curtain_cloth|blanket|target|vehicle_(seat|cloth|skin)", "cloth"),
-    (r"bedrock|.*basalt|.*sand|soil_.*|farmland.*|ore_.*|.*stone.*|rubble|.*brick.*|tnt_.*|ruin_.*|vault_.*(slate|cracked).*", "stone"),
+    (r"bedrock|.*basalt|.*sand|soil_.*|farmland.*|ore_.*|.*stone.*|rubble|.*brick.*|tnt_.*|ruin_.*|vault_.*(slate|cracked).*|sanctum_pedestal_(side|top)", "stone"),
     ((r"(chest|freq|safe|door|vehicle|voyage|dock|tank|factory|signal|plant|vault|tube|sink|stripe|warning|steam)_.*|hazard|bronze_cast"
       r"|.*(iron|steel|copper|pipe|cable).*"), "metal"),
     (r".*", "plain"))]

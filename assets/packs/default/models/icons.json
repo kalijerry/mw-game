@@ -1411,6 +1411,10 @@
       "texture": "item/chocolate"
     },
     {
+      "key": "base:cinder_shard",
+      "texture": "item/cinder_shard"
+    },
+    {
       "key": "base:circuit",
       "texture": "item/circuit"
     },
@@ -2423,6 +2427,30 @@
       "texture": "item/crusher"
     },
     {
+      "key": "base:crystal_boots",
+      "texture": "item/crystal_boots"
+    },
+    {
+      "key": "base:crystal_chestplate",
+      "texture": "item/crystal_chestplate"
+    },
+    {
+      "key": "base:crystal_helmet",
+      "texture": "item/crystal_helmet"
+    },
+    {
+      "key": "base:crystal_leggings",
+      "texture": "item/crystal_leggings"
+    },
+    {
+      "key": "base:crystal_pick",
+      "texture": "item/crystal_pick"
+    },
+    {
+      "key": "base:crystal_sword",
+      "texture": "item/crystal_sword"
+    },
+    {
       "key": "base:culture_medium",
       "texture": "item/parcel"
     },
@@ -2493,6 +2521,10 @@
     {
       "key": "base:decay_steel_shovel_t5",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:deep_crystal",
+      "texture": "item/deep_crystal"
     },
     {
       "key": "base:deep_stone",
@@ -7183,6 +7215,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:rift_dust",
+      "texture": "item/rift_dust"
+    },
+    {
+      "key": "base:rift_igniter",
+      "texture": "item/rift_igniter"
+    },
+    {
+      "key": "base:rift_stone",
+      "texture": "item/rift_stone"
+    },
+    {
       "key": "base:ritual_planner",
       "texture": "item/parcel"
     },
@@ -7513,6 +7557,18 @@
     {
       "key": "base:sample_supplement",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:sanctum_key",
+      "texture": "item/sanctum_key"
+    },
+    {
+      "key": "base:sanctum_locator",
+      "texture": "item/sanctum_locator"
+    },
+    {
+      "key": "base:sanctum_trophy",
+      "texture": "item/sanctum_trophy"
     },
     {
       "key": "base:sand",
