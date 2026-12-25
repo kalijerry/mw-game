@@ -84,25 +84,38 @@ impl Bot {
         is: fn(&mw_play::FrameOutput) -> bool,
     ) -> Result<(), Stuck> {
         self.face(at)?;
-        let point = self
-            .sight_on(at)
-            .ok_or_else(|| format!("看不见 {}", self.name(at)))?;
+        self.settle();
+        let deaths = self.diary.all.deaths;
         self.empty_hand()?;
-        self.aim(point);
+        if self.sight_on(at).is_none() {
+            return Err(format!("看不见 {}", self.name(at)));
+        }
         for _ in 0..5 {
-            let mouse_delta = self.turn_to(point).0;
+            if self.diary.all.deaths > deaths {
+                return Err("开窗口时死了".into());
+            }
+            let Some(point) = self.sight_on(at) else {
+                break;
+            };
+            self.aim(point);
+            let look_dir = self.game.player().look.direction();
+            if self.game.pick_far(self.eye(), look_dir, 5.0) != Some([at.x, at.y, at.z]) {
+                self.settle();
+                continue;
+            }
+            let (mouse_delta, done) = self.turn_to(point);
             self.tick(FrameInput {
                 mouse_delta,
-                use_pressed: true,
+                use_pressed: done,
                 ..FrameInput::default()
             });
-            if self.last.as_ref().is_some_and(is) {
+            if done && self.last.as_ref().is_some_and(is) {
                 self.await_box();
                 return Ok(());
             }
             self.settle();
         }
-        let dir = (point - self.eye()).normalize_or_zero();
+        let dir = self.game.player().look.direction();
         Err(format!(
             "右键 {} 没有打开窗口（{},{},{}），准星落在 {:?}，手里 {:?}，提示 {:?}",
             self.name(at),
