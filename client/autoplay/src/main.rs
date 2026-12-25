@@ -3,7 +3,7 @@
 //! 保留参数：`--seed N`、`--out 报告.md`、`--until 里程碑`、`--need 里程碑`、`--plan 物品`、`--save 目录`、`--loud`。
 //! 新增参数：`--seeds default|s1,s2,...`、`--retries N`、`--min-pass-rate R`、`--min-first-try-rate R`、
 //! `--json-out 文件.json`、`--aggregate-dir 目录`。
-//! `--mode factory` 走工业八时代里程碑；`--resume` 配合 `--save` 从检查点续跑。
+//! `--mode factory` 走工业八时代里程碑；`--mode base` 走纯底座（零玩法包）四幕主线试玩；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
 mod tree;
@@ -62,19 +62,43 @@ fn run_attempt(
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let mut bot = Bot::spawn(dir, seed, cfg)?;
+    let mut bot = if opts.base {
+        Bot::spawn_base(dir, seed, cfg)?
+    } else {
+        Bot::spawn(dir, seed, cfg)?
+    };
     bot.diary.loud = opts.loud;
+    let target = opts
+        .need
+        .as_deref()
+        .or(opts.until.as_deref())
+        .unwrap_or(if opts.base { "通关" } else { "铁粉" });
+    let run_clock = Instant::now();
+    if opts.base {
+        let _ = mw_autoplay::base_play::run(
+            &mut bot,
+            seed,
+            opts.until.as_deref(),
+            opts.out.as_deref(),
+            opts.need.as_deref(),
+            run_clock,
+        );
+        bot.save()?;
+        std::fs::write(dir.join("places.txt"), bot.places()).map_err(|e| e.to_string())?;
+        let report = bot.diary.report(seed);
+        let outcome = from_diary(
+            &bot.diary,
+            target,
+            attempt,
+            run_clock.elapsed().as_secs_f64(),
+        );
+        return Ok((outcome, report));
+    }
     let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
     let start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
     if start_idx > 0 {
         eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
     }
-    let target = opts
-        .need
-        .as_deref()
-        .or(opts.until.as_deref())
-        .unwrap_or("铁粉");
-    let run_clock = Instant::now();
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
         bot.chasing.clear();

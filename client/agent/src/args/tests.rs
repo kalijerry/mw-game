@@ -102,4 +102,15 @@ fn reject_bad_flags() {
     assert!(Args::parse(["--replay-out="]).is_err());
     assert!(Args::parse(["--mode=udp"]).is_err());
     assert!(Args::parse(["--clock-mode=turbo"]).is_err());
+    assert!(Args::parse(["--packs=unknown"]).is_err());
+}
+
+#[test]
+fn packs_defaults_to_default_and_parses_sandbox() {
+    let def = Args::parse(std::iter::empty::<&str>()).unwrap();
+    assert_eq!(def.packs, PackMode::Default);
+    let sb = Args::parse(["--packs", "sandbox"]).unwrap();
+    assert_eq!(sb.packs, PackMode::Sandbox);
+    let eq = Args::parse(["--packs=default"]).unwrap();
+    assert_eq!(eq.packs, PackMode::Default);
 }

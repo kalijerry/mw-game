@@ -38,6 +38,7 @@ impl Session {
                 || opts.seed.is_some()
                 || opts.trial.is_some()
                 || opts.flat
+                || opts.packs == crate::args::PackMode::Sandbox
                 || opts.dir.is_some()
             {
                 return Err("远端联机模式使用服务端世界，禁止同时指定本地建图参数".to_owned());
@@ -58,6 +59,9 @@ impl Session {
             let mut spec = NewWorldSpec::new(seed);
             if opts.flat {
                 spec.preset = mw_worldgen::FLAT_PRESET.to_owned();
+            }
+            if opts.packs == crate::args::PackMode::Sandbox {
+                spec.packs = Some(Vec::new());
             }
             mw_local_host::create(&save_dir, &spec)?;
         }
@@ -145,6 +149,7 @@ impl Session {
                 self.note(format!("进场指令没成：{line}：{e}"));
             }
         }
+        self.host.request_mainline();
         self.sync();
         Ok(())
     }

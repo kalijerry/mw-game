@@ -1,0 +1,147 @@
+//! 第一幕深层下矿阶梯、支洞探矿与水平步进辅助。
+
+use super::common::{clear_cell, eat_if_hurt, is_lava, safe_tidy, solid_block_under, try_dig};
+use crate::bot::{Bot, Stuck};
+use crate::path::mid;
+use mw_player::FrameInput;
+use mw_world::{BlockPos, Coord};
+
+/// 沿安全阶梯向下挖至目标高度 `target_y`。
+pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck> {
+    let mut dir = 0usize;
+    let mut attempts = 0u32;
+    while bot.cell().y > target_y {
+        if bot.late() {
+            return Err(format!("下矿阶梯超时，当前 y={}", bot.cell().y));
+        }
+        safe_tidy(bot);
+        eat_if_hurt(bot);
+        let [dx, dz] = cardinal(dir);
+        let me = bot.cell();
+        let next = me.offset([dx, -1, dz]);
+        let above = me.offset([dx, 0, dz]);
+        let head = me.offset([dx, 1, dz]);
+        let hazard = [next, above, head, next.offset([0, -1, 0])]
+            .into_iter()
+            .any(|p| is_lava(bot, p));
+        if hazard {
+            dir = (dir + 1) % 4;
+            attempts += 1;
+            if attempts > 16 {
+                return Err("四周皆为岩浆，无法继续下挖".into());
+            }
+            continue;
+        }
+        clear_cell(bot, head);
+        clear_cell(bot, above);
+        clear_cell(bot, next);
+        if !solid_block_under(bot, next.offset([0, -1, 0])) {
+            let _ = bot.place_at("cobble", next.offset([0, -1, 0]));
+        }
+        if step_into(bot, next) {
+            attempts = 0;
+        } else {
+            dir = (dir + 1) % 4;
+            attempts += 1;
+            if attempts > 40 {
+                return Err("阶梯下挖受阻".into());
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 在主巷道两侧各掘 2 格 1×2 支洞以合法暴露邻近岩壁（不透视未暴露矿脉）。
+pub(crate) fn poke_sides(bot: &mut Bot, heading: usize) {
+    let me = bot.cell();
+    for side in [(heading + 1) % 4, (heading + 3) % 4] {
+        let [dx, dz] = cardinal(side);
+        for d in 1..=2 {
+            let p = me.offset([dx * d, 0, dz * d]);
+            let h = me.offset([dx * d, 1, dz * d]);
+            if is_lava(bot, p) || is_lava(bot, h) || is_near_lava(bot, p) {
+                break;
+            }
+            if !try_dig(bot, h) || !try_dig(bot, p) {
+                break;
+            }
+        }
+    }
+}
+
+/// 判断目标格任一相邻面是否存在岩浆（防止挖穿岩浆湖，同时不因下方深处岩浆误封路径）。
+pub(crate) fn is_near_lava(bot: &Bot, at: BlockPos) -> bool {
+    crate::sense::SIDES
+        .into_iter()
+        .any(|d| is_lava(bot, at.offset(d)))
+}
+
+/// 沿水平方向 `heading` 掘进一格 1×2 巷道；若前方遇岩浆或无法推进返回 `false`。
+pub(crate) fn tunnel_one_step(bot: &mut Bot, heading: &mut usize) -> bool {
+    let [dx, dz] = cardinal(*heading);
+    let me = bot.cell();
+    let front = me.offset([dx, 0, dz]);
+    let head = me.offset([dx, 1, dz]);
+    let floor = me.offset([dx, -1, dz]);
+    if is_lava(bot, front) || is_lava(bot, head) || is_lava(bot, floor) || is_near_lava(bot, front)
+    {
+        return false;
+    }
+    if !try_dig(bot, head) || !try_dig(bot, front) {
+        return false;
+    }
+    if !solid_block_under(bot, floor) {
+        let _ = bot.place_at("cobble", floor);
+    }
+    step_into(bot, front)
+}
+
+/// 平直走入相邻格 `target`（最长 1.5 秒）。
+pub(crate) fn step_into(bot: &mut Bot, target: BlockPos) -> bool {
+    let goal = mid(target);
+    for _ in 0..30 {
+        if bot.cell() == target {
+            return true;
+        }
+        let mouse_delta = bot.turn_to(goal.with_y(bot.eye().y)).0;
+        let mut input = FrameInput {
+            mouse_delta,
+            ..FrameInput::default()
+        };
+        input.movement.forward = 1.0;
+        if target.y > bot.cell().y {
+            input.movement.jump = true;
+        }
+        bot.tick(input);
+    }
+    bot.cell() == target
+}
+
+/// 遇坑或岩浆受阻时尝试向上垫一格脱离低洼处。
+pub(crate) fn climb_one(bot: &mut Bot) -> bool {
+    let me = bot.cell();
+    clear_cell(bot, me.offset([0, 2, 0]));
+    if is_lava(bot, me.offset([0, 2, 0])) {
+        return false;
+    }
+    let mut inp = FrameInput::default();
+    inp.movement.jump = true;
+    for _ in 0..8 {
+        bot.tick(inp);
+        if bot.cell().y > me.y {
+            let _ = bot.place_at("cobble", me);
+            return true;
+        }
+    }
+    bot.place_at("cobble", me).is_ok()
+}
+
+/// 四向水平单位向量（`+X`, `+Z`, `-X`, `-Z`）。
+pub(crate) fn cardinal(idx: usize) -> [i32; 2] {
+    match idx % 4 {
+        0 => [1, 0],
+        1 => [0, 1],
+        2 => [-1, 0],
+        _ => [0, -1],
+    }
+}

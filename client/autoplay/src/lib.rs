@@ -13,6 +13,7 @@
 //! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告，[`batch`] 做多种子汇总与门禁判定。
 #![warn(missing_docs)]
 
+pub mod base_play;
 pub mod batch;
 pub mod bot;
 pub mod diary;
@@ -21,6 +22,7 @@ mod foundry;
 pub mod furnace;
 pub mod gather;
 pub mod goals;
+pub mod goals_base;
 pub mod goals_factory;
 pub mod hands;
 pub mod know;

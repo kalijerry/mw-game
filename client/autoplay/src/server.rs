@@ -16,18 +16,45 @@ impl Bot {
     /// 用默认玩法包在空目录 `dir` 里新开一局生存，等脚下的地形载入。世界由进程内服务开，
     /// 动作和读取都走联机那条路。
     pub fn spawn(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
-        let (link, game) = Link::open(dir, seed, cfg)?;
+        Self::spawn_mode(dir, seed, cfg, false)
+    }
+
+    /// 用纯底座（`packs: Some(vec![])`，零可选玩法包）在空目录 `dir` 里新开一局生存。
+    pub fn spawn_base(dir: &Path, seed: i64, cfg: StreamConfig) -> Result<Self, String> {
+        Self::spawn_mode(dir, seed, cfg, true)
+    }
+
+    fn spawn_mode(
+        dir: &Path,
+        seed: i64,
+        cfg: StreamConfig,
+        pure_base: bool,
+    ) -> Result<Self, String> {
+        let (link, game) = Link::open_mode(dir, seed, cfg, pure_base)?;
         let mut bot = Self::start(game, Box::new(link));
         // 等服务端放人进场。
         for _ in 0..3000 {
             if bot.game.remote_ready() {
                 bot.wait(1.0);
                 bot.diary = Default::default();
+                if pure_base {
+                    bot.request_mainline();
+                }
                 return Ok(bot);
             }
             bot.raw_frame(&FrameInput::default(), DT);
         }
         Err("进程内服务一直没放人进场".into())
+    }
+
+    /// 触发后台拉取一轮 `MWM2` 只读主线进度快照。
+    pub fn request_mainline(&self) {
+        self.link.net.request_mainline();
+    }
+
+    /// 读取当前玩家可见的只读底座四幕主线 HUD 状态。
+    pub fn mainline_view(&self) -> &mw_play::MainlineHudState {
+        self.link.net.mainline_view(&self.game)
     }
 
     /// 存档，由服务端写。

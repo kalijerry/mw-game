@@ -147,12 +147,20 @@ fn switch_world(session: &mut Session, req: &Value) -> Value {
         None => None,
     };
     let flat = req.get("flat").and_then(Value::as_bool).unwrap_or(false);
+    let packs = match req.get("packs") {
+        Some(v) => match v.as_str().and_then(crate::args::PackMode::parse) {
+            Some(p) => p,
+            None => return err("packs 必须是 default 或 sandbox"),
+        },
+        None => session.packs(),
+    };
     let opts = OpenOptions {
         seed,
         trial,
         creative,
         dir,
         flat,
+        packs,
         profile: session.profile(),
         replay_out: None,
         clock_mode: session.clock_mode(),

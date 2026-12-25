@@ -48,7 +48,31 @@ pub fn to_json(s: &Session) -> Value {
     serde_json::to_value(snapshot(s)).unwrap_or(Value::Null)
 }
 
-/// `authentic` 模式下裁剪后的状态视图：仅返回 `egocentric` 与非泄露环境摘要。
+/// 将权威端 `MWM2` 同步来的只读主线 HUD 快照投影为 JSON（无未探索坐标或内部实体 ID）。
+pub fn mainline_hud_json(s: &Session) -> Value {
+    let hud = s.host.mainline_view(&s.game);
+    let summary = hud.summary.map(|sum| {
+        json!({
+            "clear_ms": sum.clear_ms,
+            "death_count": sum.death_count,
+            "clear_count": sum.clear_count,
+        })
+    });
+    json!({
+        "synced": hud.synced,
+        "act": hud.act,
+        "sanctum_hint": hud.sanctum_hint,
+        "pedestals_lit": hud.pedestals_lit,
+        "boss_active": hud.boss_active,
+        "boss_hp": hud.boss_hp,
+        "boss_max_hp": hud.boss_max_hp,
+        "crystals_alive": hud.crystals_alive,
+        "victory": hud.victory,
+        "victory_summary": summary,
+    })
+}
+
+/// `authentic` 模式下裁剪后的状态视图：仅返回 `egocentric`、只读 `mainline_hud` 与非泄露环境摘要。
 ///
 /// 不输出原始 `player.pos`/`player.vel`、`target.pos` 与内部实体 ID `target_actor.id`。
 pub fn authentic_state_json(s: &Session) -> Value {
@@ -63,6 +87,7 @@ pub fn authentic_state_json(s: &Session) -> Value {
         "mode": mode,
         "screen": screen,
         "egocentric": ego,
+        "mainline_hud": mainline_hud_json(s),
         "game_time_ms": s.clock_ms(),
         "day_time": env.phase_ms,
         "weather": env.weather,

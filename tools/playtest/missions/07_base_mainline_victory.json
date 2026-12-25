@@ -1,0 +1,36 @@
+{
+  "id": "base_mainline_victory",
+  "title": "纯底座四幕主线通关（零玩法包）",
+  "goal": "在纯底座模式（--packs sandbox，packs: Some(vec![])）与 authentic 真实玩家视角下，从空手采集起步完成深晶武装、构筑并点燃裂隙门进入炽隙维度、击败炽隙守卫获取碎片与裂隙尘、使用圣所共鸣仪定位并点亮终境圣所四座门座、进入终境虚空圣所破除四根护盾晶柱并击败界核守卫、拾取界核信物并经归途星门返回主世界完成通关结算。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 2026,
+  "budget": {
+    "max_input_tokens": 300000,
+    "max_output_tokens": 48000,
+    "max_steps": 600,
+    "max_elapsed_secs": 1800
+  },
+  "checkpoints": [
+    "deep_crystal_mined",
+    "crystal_gear_crafted",
+    "cinder_portal_lit",
+    "entered_cinder_rift",
+    "rift_sentinel_defeated",
+    "sanctum_located",
+    "all_pedestals_lit",
+    "entered_void_sanctum",
+    "crystals_broken",
+    "warden_defeated",
+    "trophy_obtained",
+    "returned_and_victory_shown"
+  ],
+  "success_criteria": [
+    "全程运行于纯底座（--packs sandbox，零可选玩法包）且 profile=authentic，禁用一切作弊与全知命令",
+    "12 个主线检查点均按真实采集、合成、建门、定位、激活与战斗操作顺序达成",
+    "服务端权威只读快照 mainline_hud.victory 变为 true，取得唯一 sanctum_trophy 并安全返回主世界",
+    "无软锁、无失步报错、无持续未恢复异常"
+  ]
+}

@@ -20,6 +20,8 @@ pub(crate) struct Opts {
     pub(crate) loud: bool,
     /// `--mode factory` 时走工业八时代里程碑表。
     pub(crate) factory: bool,
+    /// `--mode base` 时走纯底座（零玩法包）四幕主线试玩。
+    pub(crate) base: bool,
     /// 从 `--save` 目录里的检查点续跑。
     pub(crate) resume: bool,
 }
@@ -67,21 +69,23 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
             BatchGate::default().min_first_try_rate,
         )?,
     };
-    let factory = match flag_val(args, "--mode")? {
-        None => false,
-        Some("factory") => true,
-        Some(other) => return Err(format!("未知 --mode：{other}（支持：factory）")),
+    let (factory, base) = match flag_val(args, "--mode")? {
+        None => (false, false),
+        Some("factory") => (true, false),
+        Some("base") => (false, true),
+        Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base）")),
     };
     let resume = args.iter().any(|a| a == "--resume");
     let save = flag_val(args, "--save")?.map(PathBuf::from);
     if resume && save.is_none() {
         return Err("--resume 需要配合 --save <目录> 使用".to_owned());
     }
-    if factory && seeds.is_some() {
-        return Err("--mode factory 暂不支持 --seeds 批跑".to_owned());
+    if (factory || base) && seeds.is_some() {
+        return Err("--mode factory/base 暂不支持 --seeds 批跑".to_owned());
     }
     Ok(Opts {
         factory,
+        base,
         resume,
         seed,
         seeds,

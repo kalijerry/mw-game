@@ -131,6 +131,12 @@ fn authentic_hides_and_rejects_bypass_and_omniscient_commands() {
 
 fn assert_authentic_state_has_no_leaks(v: &Value) {
     assert!(v.get("egocentric").is_some(), "应包含 egocentric：{v}");
+    let hud = v.get("mainline_hud").expect("应包含只读 mainline_hud");
+    assert!(
+        hud.get("victory").is_some(),
+        "mainline_hud 应含 victory：{hud}"
+    );
+    assert!(hud.get("act").is_some(), "mainline_hud 应含 act：{hud}");
     for leaked in ["player", "target", "target_actor"] {
         assert!(
             v.get(leaked).is_none(),

@@ -12,6 +12,7 @@ impl Default for OpenOptions {
             creative: false,
             dir: None,
             flat: false,
+            packs: crate::args::PackMode::Default,
             // 默认保持 dev 以兼容既有 #2454 MCP 与脚本入口；仅显式 authentic 时收紧门禁。
             profile: AgentProfile::Dev,
             replay_out: None,

@@ -4,6 +4,35 @@ use crate::remote_args::{validate_args, ClockMode, NetTransport, RemoteArgs};
 use mw_playtest::AgentProfile;
 use std::path::PathBuf;
 
+/// 代理启动时新建世界的玩法包选择。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum PackMode {
+    /// 保持服务端默认玩法包集合。
+    #[default]
+    Default,
+    /// 纯底座沙盒模式（`packs: Some(vec![])`，零可选玩法包）。
+    Sandbox,
+}
+
+impl PackMode {
+    /// 解析 `--packs` 参数取值。
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "default" => Some(Self::Default),
+            "sandbox" => Some(Self::Sandbox),
+            _ => None,
+        }
+    }
+
+    /// 规范化字符串标识。
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Sandbox => "sandbox",
+        }
+    }
+}
+
 /// `mw-agent` 启动参数。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Args {
@@ -15,6 +44,8 @@ pub struct Args {
     pub creative: bool,
     /// 新建普通世界时使用超平坦预设。
     pub flat: bool,
+    /// 新建世界的玩法包模式（默认 `default`，纯底座主线传 `sandbox`）。
+    pub packs: PackMode,
     /// 存档目录；省略时在系统临时目录创建并在退出时清理。
     pub world: Option<PathBuf>,
     /// 探针监听端口；省略或为 0 时由系统分配。
@@ -38,6 +69,7 @@ impl Default for Args {
             trial: None,
             creative: false,
             flat: false,
+            packs: PackMode::Default,
             world: None,
             port: 0,
             script: None,
@@ -80,6 +112,11 @@ impl Args {
                 "--trial" => args.trial = Some(take(&mut it, "--trial")?),
                 "--creative" => args.creative = true,
                 "--flat" => args.flat = true,
+                "--packs" => {
+                    let v = take(&mut it, "--packs")?;
+                    args.packs = PackMode::parse(&v)
+                        .ok_or_else(|| format!("--packs 仅支持 default 或 sandbox，收到：{v}"))?;
+                }
                 "--world" => args.world = Some(PathBuf::from(take(&mut it, "--world")?)),
                 "--port" => {
                     let v = take(&mut it, "--port")?;
