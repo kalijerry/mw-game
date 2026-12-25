@@ -8,16 +8,52 @@ use mw_player::FrameInput;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 mod stride;
 
-/// 垫脚用的方块，按先后取。
-pub const FILLER: [&str; 7] = [
+/// 垫脚用的方块，按先后取（剔除会塌方的红沙等重力方块）。
+pub const FILLER: [&str; 6] = [
     "cobble",
     "dirt",
     "sandstone",
     "limestone",
     "stone",
     "deep_stone",
-    "red_sand",
 ];
+
+/// 单次寻路最多允许因脱困清障而重置失败计数的次数，防止无限塌方死循环。
+const MAX_UNBURY_RESETS: u32 = 4;
+/// 非掩埋态单次检查最多主动清理头顶悬空砂层的块数。
+const MAX_OVERHANG: u32 = 4;
+
+/// 一次脱困清障的结果。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Unbury {
+    cleared: u32,
+    blocked: bool,
+}
+
+fn unbury_target(
+    head_solid: bool,
+    feet_solid: bool,
+    above_falling: bool,
+    overhang_cleared: u32,
+) -> Option<[i32; 3]> {
+    if head_solid {
+        Some([0, 1, 0])
+    } else if feet_solid {
+        Some([0, 0, 0])
+    } else if above_falling && overhang_cleared < MAX_OVERHANG {
+        Some([0, 2, 0])
+    } else {
+        None
+    }
+}
+
+fn after_unbury(bad: u32, idle: u32, resets: u32, out: Unbury) -> (u32, u32, u32) {
+    if out.cleared > 0 && !out.blocked && resets < MAX_UNBURY_RESETS {
+        (0, 0, resets + 1)
+    } else {
+        (bad, idle, resets)
+    }
+}
 
 impl Bot {
     /// 用背包里最合适的工具挖开这种方块要几秒；挖不动为 `None`。
@@ -41,6 +77,7 @@ impl Bot {
 
     fn travel(&mut self, aim: Vec3, there: &dyn Fn(&Bot, BlockPos) -> bool) -> Result<(), Stuck> {
         let mut bad = 0;
+        let mut unbury_resets = 0;
         let (mut spot, mut idle) = (self.cell(), 0);
         while !there(self, self.cell()) {
             if self.late() {
@@ -48,7 +85,8 @@ impl Bot {
             }
             self.mind_night();
             self.await_ground();
-            self.unbury();
+            let cleared = self.unbury();
+            (bad, idle, unbury_resets) = after_unbury(bad, idle, unbury_resets, cleared);
             // 停下来看路也要时间；也免得原地反复找路，时钟却不走。
             self.wait(0.1);
             let Some(path) = self.route(aim, there) else {
@@ -88,23 +126,42 @@ impl Bot {
         Ok(())
     }
 
-    /// 塌下来的沙子、沙砾埋住了自己：先挖头上那格再挖脚下那格，挖完又落下来就接着挖。
-    fn unbury(&mut self) {
+    /// 塌下来的沙子、沙砾埋住了自己或头顶悬着未落的砂层：先挖头上、再挖脚下，最后清掉悬空砂层。
+    fn unbury(&mut self) -> Unbury {
+        let mut out = Unbury::default();
+        let mut overhang = 0u32;
         for _ in 0..16 {
             let me = self.cell();
-            let buried = [me.offset([0, 1, 0]), me]
-                .into_iter()
-                .find(|&p| self.is_solid(p));
-            let Some(p) = buried else {
-                return;
+            let head_solid = self.is_solid(me.offset([0, 1, 0]));
+            let feet_solid = self.is_solid(me);
+            let above_falling = self.is_falling(me.offset([0, 2, 0]));
+            let Some(off) = unbury_target(head_solid, feet_solid, above_falling, overhang) else {
+                return out;
+            };
+            let p = me.offset(off);
+            let tag = if off == [0, 2, 0] {
+                overhang += 1;
+                "悬空"
+            } else {
+                "掩埋"
             };
             self.diary
-                .note(format!("被 {} 埋住了，先挖开", self.name(p)));
+                .note(format!("清理{tag}方块 {}，先挖开", self.name(p)));
             if self.break_cell(p).is_err() {
-                return;
+                out.blocked = head_solid || feet_solid;
+                return out;
             }
-            self.wait(0.8);
+            out.cleared += 1;
+            let wait_s = if self.is_falling(p.offset([0, 1, 0])) {
+                0.8
+            } else {
+                0.15
+            };
+            self.wait(wait_s);
         }
+        let me = self.cell();
+        out.blocked = self.is_solid(me.offset([0, 1, 0])) || self.is_solid(me);
+        out
     }
 
     /// 一步都走不了时，把自己和身边的方块记下来。带 `*` 的是自己摆的。
@@ -173,5 +230,61 @@ impl Bot {
         self.game
             .block(p)
             .is_some_and(|b| self.game.registry().is_solid(b))
+    }
+
+    /// 这一格是不是会塌方的重力下落方块（按注册表 `falling` 标志或砂/红沙/砂砾名兜底）。
+    pub(crate) fn is_falling(&self, p: BlockPos) -> bool {
+        self.game
+            .block(p)
+            .and_then(|b| self.game.registry().def(b))
+            .is_some_and(|d| d.falling || crate::path::is_falling_name(&d.name))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filler_excludes_falling_blocks() {
+        for name in FILLER {
+            assert!(
+                !crate::path::is_falling_name(name),
+                "垫脚方块不应含易塌方块 {name}"
+            );
+        }
+        assert!(!FILLER.contains(&"red_sand"));
+    }
+
+    #[test]
+    fn unbury_prioritizes_head_then_feet_then_bounded_overhang() {
+        assert_eq!(unbury_target(true, true, true, 0), Some([0, 1, 0]));
+        assert_eq!(unbury_target(false, true, true, 0), Some([0, 0, 0]));
+        assert_eq!(unbury_target(false, false, true, 0), Some([0, 2, 0]));
+        assert_eq!(
+            unbury_target(false, false, true, MAX_OVERHANG),
+            None,
+            "悬空清理须受上限约束"
+        );
+        assert_eq!(unbury_target(false, false, false, 0), None);
+    }
+
+    #[test]
+    fn after_unbury_resets_counters_only_within_cap_when_unblocked() {
+        let ok = Unbury {
+            cleared: 2,
+            blocked: false,
+        };
+        assert_eq!(after_unbury(5, 8, 0, ok), (0, 0, 1));
+        assert_eq!(
+            after_unbury(5, 8, MAX_UNBURY_RESETS, ok),
+            (5, 8, MAX_UNBURY_RESETS)
+        );
+        let stuck = Unbury {
+            cleared: 2,
+            blocked: true,
+        };
+        assert_eq!(after_unbury(5, 8, 0, stuck), (5, 8, 0));
+        assert_eq!(after_unbury(5, 8, 0, Unbury::default()), (5, 8, 0));
     }
 }
