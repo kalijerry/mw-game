@@ -37,6 +37,7 @@ pub fn run(
     clock_start: Instant,
 ) -> Result<(), String> {
     let mut memo = BaseMemo::default();
+    bot.skip_night_wait = true;
     common::refresh_mainline(bot, 60);
     for g in BASE_GOALS {
         bot.kept.clear();

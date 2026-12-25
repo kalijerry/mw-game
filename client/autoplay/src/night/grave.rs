@@ -1,24 +1,62 @@
 //! 从 `night` 拆出：死后回去取回遗物箱里的东西。
 
 use super::*;
+use mw_world::BlockRegistry;
 
 impl Bot {
-    /// 死过的话，天亮后回去拿遗物箱。
+    /// 死过的话，天亮后回去拿遗物箱；若附近有岩浆或连续死于岩浆≥2次则放弃继续发育。
     pub fn fetch_grave(&mut self) {
         if self.resting || self.dark() {
+            return;
+        }
+        if self.lava_deaths >= 2 {
+            if !self.graves.is_empty() {
+                self.diary.note("连续死于岩浆，清空待取遗物箱");
+                self.graves.clear();
+            }
             return;
         }
         let Some((at, tries)) = self.graves.pop() else {
             return;
         };
+        if self.grave_near_lava(at) {
+            self.diary
+                .note(format!("遗物箱附近有岩浆，放弃 {},{},{}", at.x, at.y, at.z));
+            return;
+        }
         self.resting = true;
         if let Err(e) = self.empty_grave(at) {
             self.diary.note(format!("遗物箱没拿到：{e}"));
-            if tries + 1 < MOST_TRIPS {
+            if self.lava_deaths < 2 && !self.grave_near_lava(at) && tries + 1 < MOST_TRIPS {
                 self.graves.push((at, tries + 1));
+            } else if self.grave_near_lava(at) {
+                self.diary.note(format!(
+                    "遗物箱附近有岩浆，不再重试 {},{},{}",
+                    at.x, at.y, at.z
+                ));
             }
         }
         self.resting = false;
+    }
+
+    /// 检查遗物箱周围 2 格立方范围内是否存在岩浆方块。
+    pub(crate) fn grave_near_lava(&self, at: BlockPos) -> bool {
+        for dx in -2..=2 {
+            for dy in -2..=2 {
+                for dz in -2..=2 {
+                    let p = at.offset([dx, dy, dz]);
+                    if self
+                        .game
+                        .block(p)
+                        .and_then(|id| self.game.registry().def(id))
+                        .is_some_and(|d| d.liquid && d.name.contains("lava"))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
     }
 
     fn empty_grave(&mut self, at: BlockPos) -> Result<(), Stuck> {

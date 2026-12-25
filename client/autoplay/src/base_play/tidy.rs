@@ -96,12 +96,46 @@ pub(crate) fn safe_tidy(bot: &mut Bot) {
     }
 }
 
-/// 若手里有足够的垫脚方块（`cobble`、`deep_stone`、`dirt`、`stone`、`rift_stone`），切到手上并返回键名。
+/// 若手里有足够的垫脚方块（`cobble`、`deep_stone`、`stone`、`dirt`），切到手上并返回键名；绝不使用 `rift_stone`。
 pub(crate) fn hold_bridge_block(bot: &mut Bot) -> Result<String, Stuck> {
-    for k in ["cobble", "deep_stone", "stone", "dirt", "rift_stone"] {
+    for k in ["cobble", "deep_stone", "stone", "dirt"] {
         if bot.have(k) > 0 && bot.hold(k).is_ok() {
             return Ok(k.to_owned());
         }
     }
     Err("没有可用的搭桥垫脚方块".into())
+}
+
+impl Bot {
+    /// 按采集门槛挑选合适工具：挖低阶方块（`min_tier < 2`）优先用低阶（≥1 级，如石镐/铜镐），避免在圆石/深岩上消耗铁镐与深晶镐。
+    pub(crate) fn fit_tool(
+        &self,
+        kind: mw_world::ToolKind,
+        min_tier: u8,
+    ) -> Option<(usize, mw_world::MiningTool)> {
+        if min_tier >= 2 {
+            return self.best_tool(kind);
+        }
+        let want = min_tier.max(1);
+        let picked = self
+            .inv
+            .inv
+            .slots()
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| Some((i, self.items.get(s.as_ref()?.item).tool?)))
+            .filter(|(_, t)| crate::know::same_kind(t.kind, kind) && t.tier >= want)
+            .min_by_key(|(_, t)| (t.tier, std::cmp::Reverse(t.speed_pct)))
+            .map(|(i, t)| {
+                (
+                    i,
+                    mw_world::MiningTool {
+                        kind,
+                        tier: t.tier,
+                        speed_pct: t.speed_pct,
+                    },
+                )
+            });
+        picked.or_else(|| self.best_tool(kind))
+    }
 }

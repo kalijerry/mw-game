@@ -35,8 +35,26 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
         clear_cell(bot, head);
         clear_cell(bot, above);
         clear_cell(bot, next);
-        if !solid_block_under(bot, next.offset([0, -1, 0])) {
-            let _ = bot.place_at("cobble", next.offset([0, -1, 0]));
+        let floor = next.offset([0, -1, 0]);
+        if !solid_block_under(bot, floor) {
+            if let Ok(brick) = super::common::hold_bridge_block(bot) {
+                let _ = bot.place_at(&brick, floor);
+            }
+            if !solid_block_under(bot, floor) || is_lava(bot, floor) {
+                dir = (dir + 1) % 4;
+                attempts += 1;
+                if attempts.is_multiple_of(4) {
+                    let mut h = dir;
+                    let _ = tunnel_one_step(bot, &mut h);
+                }
+                if attempts > 40 {
+                    if bot.cell().y <= target_y + 8 {
+                        return Ok(());
+                    }
+                    return Err("阶梯下挖前方悬空，无法继续".into());
+                }
+                continue;
+            }
         }
         if step_into(bot, next) {
             attempts = 0;
@@ -158,12 +176,15 @@ pub(crate) fn climb_one(bot: &mut Bot) -> bool {
     if is_lava(bot, me.offset([0, 2, 0])) || is_lava(bot, me.offset([0, 1, 0])) {
         return false;
     }
+    let Ok(brick) = super::common::hold_bridge_block(bot) else {
+        return false;
+    };
     let mut inp = FrameInput::default();
     inp.movement.jump = true;
-    for _ in 0..8 {
+    for _ in 0..10 {
         bot.tick(inp);
         if bot.cell().y > me.y {
-            let _ = bot.place_at("cobble", me);
+            let _ = bot.place_at(&brick, me);
             return bot.cell().y > me.y;
         }
     }

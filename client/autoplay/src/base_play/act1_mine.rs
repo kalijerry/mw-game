@@ -20,9 +20,9 @@ pub(crate) fn basic_tools(bot: &mut Bot) -> Result<(), Stuck> {
         ("torch", 8),
         ("copper_ingot", 3),
         ("copper_pick", 1),
-        ("iron_ingot", 7),
+        ("iron_ingot", 6),
         ("iron_pick", 2),
-        ("iron_axe", 1),
+        ("stick", 16),
     ];
     for &(item, count) in steps {
         if bot.late() {
@@ -36,7 +36,7 @@ pub(crate) fn basic_tools(bot: &mut Bot) -> Result<(), Stuck> {
 
 /// 下到深岩层采掘 `ore_deep_crystal`，凑够深晶镐、深晶剑以及后续门器/密钥所需的 `deep_crystal`。
 pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
-    const TARGET_Y: Coord = 17;
+    const TARGET_Y: Coord = 16;
     let mut heading = 0usize;
     let (mut steps, mut fails, mut last_dc) = (0u32, 0u32, bot.have("deep_crystal"));
     let mut visited = std::collections::HashSet::<(Coord, Coord)>::new();
@@ -65,6 +65,13 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
         if bot.have("iron_pick") == 0 && bot.have("crystal_pick") == 0 {
             let _ = bot.get("iron_pick", 1);
         }
+        if bot.have("stone_pick") == 0
+            && bot.have("copper_pick") == 0
+            && bot.have("cobble") >= 3
+            && bot.have("stick") >= 2
+        {
+            let _ = bot.get("stone_pick", 1);
+        }
         if bot.cell().y > TARGET_Y + 6 {
             descend_stair(bot, TARGET_Y)?;
             continue;
@@ -74,16 +81,16 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
             last_dc = bot.have("deep_crystal");
             continue;
         }
-        if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 8) {
+        if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 10) {
             fails = 0;
             continue;
         }
         if bot.have("crystal_pick") == 0 && bot.have("iron_pick") == 0 {
             return Err("没有 3 级及以上镐可挖深晶矿".into());
         }
-        if steps > 0 && steps % 4 == 0 {
+        if steps > 0 && steps % 8 == 0 {
             poke_sides(bot, heading);
-            if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 8) {
+            if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 10) {
                 continue;
             }
         }
@@ -123,7 +130,7 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
     if bot.have("crystal_pick") == 0 {
         return Err("缺少 crystal_pick，无法开采 rift_stone".into());
     }
-    const TARGET_Y: Coord = 16;
+    const TARGET_Y: Coord = 15;
     let mut heading = 1usize;
     let (mut steps, mut fails) = (0u32, 0u32);
     let mut visited = std::collections::HashSet::<(Coord, Coord)>::new();
@@ -140,20 +147,27 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
             }
             return Err("采掘裂隙岩途中丢失 crystal_pick".into());
         }
+        if bot.have("stone_pick") == 0
+            && bot.have("copper_pick") == 0
+            && bot.have("cobble") >= 3
+            && bot.have("stick") >= 2
+        {
+            let _ = bot.get("stone_pick", 1);
+        }
         safe_tidy(bot);
         eat_if_hurt(bot);
-        if bot.cell().y > TARGET_Y + 6 {
+        if bot.cell().y > TARGET_Y + 2 {
             descend_stair(bot, TARGET_Y)?;
             continue;
         }
-        if bot.cell().y < TARGET_Y - 2 {
+        if bot.cell().y < 12 {
             if climb_one(bot) {
                 fails = 0;
             } else {
                 let _ = tunnel_one_step(bot, &mut heading);
                 heading = (heading + 1) % 4;
                 fails += 1;
-                if fails > 20 {
+                if fails > 40 {
                     return Err(format!("坠入低层 y={} 且无法脱困", bot.cell().y));
                 }
             }
@@ -200,9 +214,10 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
 fn mine_visible_nearby(bot: &mut Bot, block_name: &str, item_key: &str, radius: Coord) -> bool {
     let me = bot.cell();
     let is_rift = item_key == "rift_stone";
-    let list = find_loaded_blocks(bot, block_name, me, radius, (me.y - 4).max(1), me.y + 4);
+    let min_y = if is_rift { 14 } else { 2 };
+    let list = find_loaded_blocks(bot, block_name, me, radius, (me.y - 6).max(min_y), me.y + 6);
     for at in list {
-        if at.y < 15 || !has_exposed_face(bot, at) {
+        if at.y < min_y || !has_exposed_face(bot, at) {
             continue;
         }
         let near_lava = is_near_lava(bot, at);

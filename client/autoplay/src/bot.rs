@@ -54,6 +54,10 @@ pub struct Bot {
     pub kitting: bool,
     /// 还没取回的遗物箱，和去过几次。
     pub graves: Vec<(BlockPos, u32)>,
+    /// 连续死于岩浆的次数。
+    pub(crate) lava_deaths: u32,
+    /// 纯底座主线试玩时跳过过夜等待（避免反复干等天亮耗时 10 分钟）。
+    pub(crate) skip_night_wait: bool,
     /// 自己摆的箱子。
     pub(crate) stashes: Vec<crate::stash::Stash>,
     pub(crate) stowing: bool,
@@ -101,6 +105,8 @@ impl Bot {
             resting: false,
             kitting: false,
             graves: Vec::new(),
+            lava_deaths: 0,
+            skip_night_wait: false,
             stashes: Vec::new(),
             stowing: false,
             surfacing: false,
