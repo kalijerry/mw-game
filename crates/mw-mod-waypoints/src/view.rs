@@ -32,6 +32,8 @@ pub struct PlayerView {
     /// 状态以服务端为准；本机新增的路标要另外告诉服务端。
     remote: bool,
     sent_death_history: Option<bool>,
+    /// 上一次见到的连接状态，见 [`PlayerView::set_connected`]。
+    connected: bool,
     outbox: Vec<String>,
     /// 当前维度的家。
     pub home: Option<[Coord; 3]>,
@@ -58,6 +60,7 @@ impl PlayerView {
             dirty: false,
             remote: false,
             sent_death_history: None,
+            connected: false,
             outbox: Vec::new(),
             home: None,
         }
@@ -97,9 +100,13 @@ impl PlayerView {
         self.remote
     }
 
-    /// 重连后清除已同步标记，以便下次同步把本地「保留死亡历史」偏好重新发给服务端。
-    pub fn reset_death_history_sync(&mut self) {
-        self.sent_death_history = None;
+    /// 报告连接状态。断开后重新连上时，下次同步把本地「保留死亡历史」偏好重新发给服务端；
+    /// 连接中的状态会随延迟读数反复报告，不重发。
+    pub fn set_connected(&mut self, on: bool) {
+        if on && !self.connected {
+            self.sent_death_history = None;
+        }
+        self.connected = on;
     }
 
     /// 在远端模式下把「保留死亡历史」偏好同步给服务端（值未变时不重复发送）。
