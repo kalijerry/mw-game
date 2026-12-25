@@ -4,7 +4,22 @@ use std::collections::BTreeSet;
 
 use mw_items::{ItemRegistry, RecipeRegistry};
 
-/// 世界里直接挖得到、砍得到的原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
+/// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
+pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
+                            nickel_ore quartz ore_sulfur clay grass \
+                            flower_red flower_blue bloom_gold bloom_white";
+
+/// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
+pub const VAULT_RAW: &str = "vault_ore_resonite vault_ore_resonite_charged";
+
+/// 远外域矿石：须先造出远行舱并抵达 `base:far`（见 `mw-voyage::far_world`）。
+pub const FAR_RAW: &str = "ore_tungsten";
+
+/// 终局站点产物：由微粒收集器产出，不走常规配方表。
+pub const SITE_RAW: &str = "stellar_particle";
+
+/// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
+/// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                        nickel_ore quartz ore_sulfur ore_tungsten clay grass \
                        vault_ore_resonite vault_ore_resonite_charged \
@@ -19,9 +34,20 @@ pub fn reachable(
     recipes: &RecipeRegistry,
     allowed: impl Fn(&str) -> bool,
 ) -> Result<BTreeSet<String>, String> {
+    reachable_from(items, recipes, RAW.split_whitespace(), allowed)
+}
+
+/// 从指定初始原料集合 `raw` 和水出发，连同流体配方能拿到的全部物品键。
+/// `allowed` 限定能用的工位（手工和工作台总是准许）；`items` 里缺某样原料时报错。
+pub fn reachable_from<'a>(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    raw: impl IntoIterator<Item = &'a str>,
+    allowed: impl Fn(&str) -> bool,
+) -> Result<BTreeSet<String>, String> {
     let book = crate::station_book().map_err(|e| e.to_string())?;
     let mut have = BTreeSet::new();
-    for k in RAW.split_whitespace() {
+    for k in raw {
         have.insert(items.id(k).ok_or_else(|| format!("没有原料 {k}"))?);
     }
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
