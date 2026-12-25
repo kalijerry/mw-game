@@ -57,6 +57,8 @@ pub(super) struct Tree {
     /// Nodes that hold a terminal or have asked for power on this layout.
     pinned: Vec<bool>,
     compact: Compact,
+    /// Grid node directly to folded node, avoiding a two-hop lookup per load.
+    place_map: Vec<u32>,
     /// 用到才拆，接线变了重拆。
     chains: OnceLock<Chains>,
     // Sorted once by priority, sources before stores and then by index,
@@ -141,6 +143,7 @@ impl Tree {
             wires,
             pinned,
             compact: Compact::default(),
+            place_map: Vec::new(),
             chains: OnceLock::new(),
             order,
             deep,
@@ -163,6 +166,12 @@ impl Tree {
         }
         if stale {
             self.compact = Compact::new(&self.wires, &self.pinned, links);
+            self.place_map.clear();
+            self.place_map
+                .reserve(self.index.len().saturating_sub(self.place_map.capacity()));
+            for &dfs in &self.index {
+                self.place_map.push(self.compact.index[dfs as usize]);
+            }
             self.chains = OnceLock::new();
         }
         stale
@@ -174,7 +183,7 @@ impl Tree {
 
     /// Where a grid node sits in the folded tree. Only for pinned nodes.
     fn place(&self, node: usize) -> usize {
-        self.compact.index[self.index[node] as usize] as usize
+        self.place_map[node] as usize
     }
 }
 

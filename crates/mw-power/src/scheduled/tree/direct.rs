@@ -31,14 +31,15 @@ pub(super) struct DirectScratch {
     last_links: Vec<(u32, u32)>,
 }
 
-/// 扣掉各电源的出力，返回每段电缆的流量，送进子树为正。
+/// 扣掉各电源的出力，将每段电缆的流量（送进子树为正）写入 `flow`。
 /// `served` 是每个节点已批准的申请之和，必须能同时供上；否则返回 `None`。
 pub(super) fn draw(
     compact: &Compact,
     supplies: &mut [Supply],
     served: &[i64],
     scratch: &mut DirectScratch,
-) -> Option<Vec<i64>> {
+    flow: &mut Vec<i64>,
+) -> Option<()> {
     let branches = compact.branches.as_slice();
     scratch.sums.clear();
     scratch
@@ -105,7 +106,8 @@ pub(super) fn draw(
         up.least += sum.least;
         up.most += sum.most;
     }
-    let mut flow = served.to_vec();
+    flow.clear();
+    flow.extend_from_slice(served);
     for (s, &(least, most)) in supplies.iter_mut().zip(range.iter()) {
         let sum = &mut sums[compact.roots[branches[s.node].root as usize] as usize];
         let more = (sum.demand - sum.least).clamp(0, most - least);
@@ -125,7 +127,7 @@ pub(super) fn draw(
             flow[b.parent as usize] += flow[at];
         }
     }
-    Some(flow)
+    Some(())
 }
 
 /// 每片子树里还有余地的电源，能取出次序最前或最后的一个。

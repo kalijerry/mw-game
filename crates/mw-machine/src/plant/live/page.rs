@@ -99,6 +99,11 @@ impl Page {
         self.inspect.count()
     }
 
+    /// 无共享流体槽且无外部裸句柄或探头时，可在提交写锁内顺带完成期限计算。
+    pub fn can_fuse_limits(&self) -> bool {
+        !self.shared && self.raw.count() == 0 && self.watched.count() == 0
+    }
+
     pub fn collect(&mut self, cells: &[Cell], base: usize) {
         self.reuse = self.sealed;
         if self.sealed {

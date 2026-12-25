@@ -131,13 +131,35 @@ impl Tree {
         &self,
         input: &AllocInput,
         supplies: &mut [Supply],
-        mut used: Vec<i64>,
+        used: Vec<i64>,
         out: &mut Allocation,
     ) {
+        self.finish_reuse(input, supplies, used, out);
+    }
+
+    /// Same as [`Self::finish`], returning the `used` buffer for reuse.
+    pub(super) fn finish_reuse(
+        &self,
+        input: &AllocInput,
+        supplies: &mut [Supply],
+        mut used: Vec<i64>,
+        out: &mut Allocation,
+    ) -> Vec<i64> {
         charge(self, input, supplies, &mut used, out);
-        out.link_used = (self.compact.owner.iter())
-            .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
-            .collect();
+        out.link_used.clear();
+        out.link_used.reserve(
+            self.compact
+                .owner
+                .len()
+                .saturating_sub(out.link_used.capacity()),
+        );
+        out.link_used.extend(
+            self.compact
+                .owner
+                .iter()
+                .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power)),
+        );
+        used
     }
 }
 
