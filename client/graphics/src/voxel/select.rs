@@ -1,13 +1,12 @@
 //! 每帧选出要画的区块：剔除、按距离排序、直接生成批计划。各步复用自己的缓冲，稳定后不再分配。
 //!
 //! 顺序约定与 `batch` 里的参照排序相同：不透明按（页、近到远、坐标），半透明按（远到近、坐标）。
-//! 只按距离排一次，不透明再按页分桶，半透明倒着读。
+//! 只按距离排一次，不透明再按页分桶，半透明和玻璃边框单遍倒着读。
 use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
 use super::chunk_table::{ChunkTable, Sheets};
 use super::facing::Facing;
 use super::quads::{self, Sides};
-use glam::{Mat4, Vec3};
-use mw_scene::voxel::Frustum;
+use glam::{Mat4, Vec3, Vec4};
 
 /// 由近到远的槽位表。每项高 32 位是距离平方的位模式，低 32 位是槽位号；
 /// 非负浮点数的位模式与数值同序，可以直接当整数排。
@@ -42,32 +41,35 @@ impl NearFar {
 
 /// 网格最多伸出所在区块多少方块：最外层树叶的叶簇会越界，按区块方框剔除会在屏幕边缘缺一块。
 pub(super) const OVERHANG: f32 = 1.;
-
 /// 原点在 `origin` 的区块网格可能占到的范围。
 pub(super) fn mesh_box(origin: [f32; 3]) -> ([f32; 3], [f32; 3]) {
-    (
-        origin.map(|v| v - OVERHANG),
-        origin.map(|v| v + 16. + OVERHANG),
-    )
+    let f = |v: f32| v - OVERHANG;
+    let g = |v: f32| v + 16. + OVERHANG;
+    (origin.map(f), origin.map(g))
 }
-
+/// 预先折入区块外扩盒的视锥平面：对每个区块只需 `n·origin + w_bias >= 0`。
+fn clip_planes(m: Mat4) -> [Vec4; 6] {
+    let [r0, r1, r2, r3] = [m.row(0), m.row(1), m.row(2), m.row(3)];
+    let (lo, hi) = (Vec3::splat(-OVERHANG), Vec3::splat(16. + OVERHANG));
+    [r3 + r0, r3 - r0, r3 + r1, r3 - r1, r2, r3 - r2].map(|p| {
+        let inv = 1. / p.truncate().length().max(1e-12);
+        let n = p.truncate() * inv;
+        n.extend(p.w * inv + n.dot(Vec3::select(n.cmpge(Vec3::ZERO), hi, lo)))
+    })
+}
 /// 区块中心到相机的距离平方。
+#[inline]
 pub(super) fn distance_sq(table: &ChunkTable, slot: u32, eye: Vec3) -> f32 {
     let o = table.origins()[slot as usize];
     (Vec3::new(o[0], o[1], o[2]) + Vec3::splat(8.)).distance_squared(eye)
 }
-
 /// 排不透明计划时复用的缓冲。
 #[derive(Default)]
 pub(super) struct Scratch {
-    /// 由近到远的命令，和它们所在的页。
     cmds: Vec<(u32, DrawIndexedIndirectArgs)>,
-    /// 各页的写入位置。
     heads: Vec<u32>,
 }
-
-/// 不透明计划：页号从小到大，页内由近到远。只提交可能朝着 `facing` 的面，
-/// 所以一个区块可能占几条连着的命令，也可能一条都没有。
+/// 不透明计划：页号从小到大，页内由近到远。
 pub(super) fn plan_opaque(
     table: &ChunkTable,
     order: &NearFar,
@@ -82,8 +84,8 @@ pub(super) fn plan_opaque(
     for slot in order.slots() {
         let chunk = table.chunk(slot);
         let Some(part) = &chunk.opaque else { continue };
-        let [x, y, z, _] = table.origins()[slot as usize];
-        let origin = Vec3::new(x, y, z);
+        let o = table.origins()[slot as usize];
+        let origin = Vec3::new(o[0], o[1], o[2]);
         chunk.faces.spans(origin, facing, |span, sides| {
             let page = part.page as usize;
             if heads.len() <= page {
@@ -99,11 +101,12 @@ pub(super) fn plan_opaque(
     for (page, head) in heads.iter_mut().enumerate() {
         let count = std::mem::replace(head, first);
         if count > 0 {
-            plan.runs.push(PageRun {
+            let run = PageRun {
                 page: page as u32,
                 first_cmd: first,
                 cmd_count: count,
-            });
+            };
+            plan.runs.push(run);
         }
         first += count;
     }
@@ -114,9 +117,25 @@ pub(super) fn plan_opaque(
         *head += 1;
     }
 }
-
+/// 严格由远到近（等距按坐标升序）遍历可见半透明网格命令。
+fn visit_translucent(
+    table: &ChunkTable,
+    order: &NearFar,
+    mut emit: impl FnMut(u32, DrawIndexedIndirectArgs, Sheets),
+) {
+    for tie in order.0.chunk_by(|a, b| a >> 32 == b >> 32).rev() {
+        for &packed in tie {
+            let slot = packed as u32;
+            let chunk = table.chunk(slot);
+            if let Some(part) = &chunk.translucent {
+                let all = 0..part.vertex_count / quads::CORNERS;
+                quads::commands(part.base_vertex, all, Sides::Front, slot)
+                    .for_each(|cmd| emit(part.page, cmd, chunk.sheets));
+            }
+        }
+    }
+}
 /// 半透明计划：严格由远到近，等距的一组仍按坐标从小到大；只合并相邻的同页条目。
-/// `wanted` 按区块里有哪些半透明方块取舍。
 pub(super) fn plan_translucent(
     table: &ChunkTable,
     order: &NearFar,
@@ -124,20 +143,28 @@ pub(super) fn plan_translucent(
     wanted: impl Fn(Sheets) -> bool,
 ) {
     plan.clear();
-    for tie in order.0.chunk_by(|a, b| a >> 32 == b >> 32).rev() {
-        for &packed in tie {
-            let slot = packed as u32;
-            let chunk = table.chunk(slot);
-            if let Some(part) = chunk.translucent.as_ref().filter(|_| wanted(chunk.sheets)) {
-                let all = 0..part.vertex_count / quads::CORNERS;
-                for cmd in quads::commands(part.base_vertex, all, Sides::Front, slot) {
-                    plan.push(part.page, cmd);
-                }
-            }
+    visit_translucent(table, order, |page, cmd, sheets| {
+        if wanted(sheets) {
+            plan.push(page, cmd);
         }
-    }
+    });
 }
-
+/// 单遍生成半透明与玻璃边框两份批计划，严格由远到近、等距按坐标升序，只合并相邻同页条目。
+pub(super) fn plan_translucent_pair(
+    table: &ChunkTable,
+    order: &NearFar,
+    translucent: &mut BatchPlan,
+    frames: &mut BatchPlan,
+) {
+    translucent.clear();
+    frames.clear();
+    visit_translucent(table, order, |page, cmd, sheets| {
+        translucent.push(page, cmd);
+        if sheets.clear {
+            frames.push(page, cmd);
+        }
+    });
+}
 /// 本帧结果相对上一帧的变化。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Change {
@@ -146,50 +173,43 @@ pub(super) enum Change {
     /// 计划已重建，要重写间接绘制缓冲。
     Rebuilt,
 }
-
 /// 主画面的可见区块与两份批计划，跨帧保留。
 #[derive(Default)]
 pub(super) struct Selection {
-    /// 当前计划对应的区块内容版本。
     planned: Option<u64>,
-    /// 批计划重建过几次。
     revision: u64,
-    /// 当前可见集合对应的槽位版本、视图矩阵与相机位置。
     seen: Option<(u64, Mat4, Vec3)>,
     visible: Vec<u32>,
+    empty_visible: Vec<u32>,
     next: Vec<u32>,
     order: NearFar,
     scratch: Scratch,
     pub opaque: BatchPlan,
     pub translucent: BatchPlan,
-    /// `translucent` 里有冰和玻璃的那些区块，画玻璃的边框用，不把整片水面也过一遍。
     pub frames: BatchPlan,
 }
-
 impl Selection {
     /// 可见区块数，含没有网格的空区块。
     pub fn len(&self) -> usize {
-        self.visible.len()
+        self.visible.len() + self.empty_visible.len()
     }
-
     /// 可见区块里有哪些半透明方块。
     pub fn sheets(&self, table: &ChunkTable) -> Sheets {
-        let drawn = self.translucent.cmds.iter();
-        drawn.fold(Sheets::default(), |seen, cmd| {
-            seen.or(table.chunk(cmd.first_instance).sheets)
-        })
+        self.translucent
+            .cmds
+            .iter()
+            .fold(Sheets::default(), |seen, cmd| {
+                seen.or(table.chunk(cmd.first_instance).sheets)
+            })
     }
-
     /// 批计划每重建一次加一。
     pub fn revision(&self) -> u64 {
         self.revision
     }
-
-    /// 由近到远的可见槽位。
+    /// 由近到远的可见槽位（仅含非空区块）。
     pub fn slots(&self) -> impl Iterator<Item = u32> + '_ {
         self.order.slots()
     }
-
     /// 刷新可见集合与计划。`lap` 在剔除（0）、排序（1）、批计划（2）结束时各调一次。
     pub fn update(
         &mut self,
@@ -199,14 +219,12 @@ impl Selection {
         mut lap: impl FnMut(usize),
     ) -> Change {
         let now = (table.layout(), view_proj, eye);
-        if self.seen != Some(now) {
+        let culled = self.seen != Some(now);
+        if culled {
             let same = self.cull(table, view_proj)
-                && self
-                    .seen
-                    .is_some_and(|(layout, _, at)| layout == now.0 && at == eye);
+                && self.seen.is_some_and(|(l, _, at)| l == now.0 && at == eye);
             self.seen = Some(now);
             lap(0);
-            // 小幅转头时可见集合常常不变；相机没挪，远近顺序也就不变。
             if !same {
                 self.order.sort(table, eye, self.visible.iter().copied());
                 self.planned = None;
@@ -215,6 +233,21 @@ impl Selection {
         }
         if self.planned == Some(table.version()) {
             return Change::Same;
+        }
+        if !culled {
+            let before = self.visible.len();
+            self.empty_visible.retain(|&slot| {
+                let c = table.chunk(slot);
+                let filled = c.opaque.is_some() || c.translucent.is_some();
+                if filled {
+                    self.visible.push(slot);
+                }
+                !filled
+            });
+            if self.visible.len() != before {
+                self.order.sort(table, eye, self.visible.iter().copied());
+                lap(1);
+            }
         }
         self.planned = Some(table.version());
         self.revision += 1;
@@ -225,25 +258,26 @@ impl Selection {
             &mut self.scratch,
             &mut self.opaque,
         );
-        plan_translucent(table, &self.order, &mut self.translucent, |_| true);
-        plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
+        plan_translucent_pair(table, &self.order, &mut self.translucent, &mut self.frames);
         lap(2);
         Change::Rebuilt
     }
-
-    /// 重算可见集合，返回它是否和原来一样。
     fn cull(&mut self, table: &ChunkTable, view_proj: Mat4) -> bool {
-        let frustum = Frustum::from_view_proj(view_proj);
+        let planes = clip_planes(view_proj);
         self.next.clear();
-        self.next.extend(
-            (0u32..)
-                .zip(table.origins())
-                .filter(|(_, o)| {
-                    let (min, max) = mesh_box([o[0], o[1], o[2]]);
-                    frustum.intersects_aabb(min, max)
-                })
-                .map(|(slot, _)| slot),
-        );
+        self.empty_visible.clear();
+        for (slot, o) in (0u32..).zip(table.origins()) {
+            let origin = Vec3::new(o[0], o[1], o[2]);
+            if !planes.iter().all(|p| p.truncate().dot(origin) + p.w >= 0.) {
+                continue;
+            }
+            let c = table.chunk(slot);
+            if c.opaque.is_some() || c.translucent.is_some() {
+                self.next.push(slot);
+            } else {
+                self.empty_visible.push(slot);
+            }
+        }
         std::mem::swap(&mut self.next, &mut self.visible);
         self.next == self.visible
     }

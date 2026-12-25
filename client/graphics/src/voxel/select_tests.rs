@@ -186,3 +186,104 @@ fn walking_turning_and_streaming_match_the_reference() {
         rig.check(vp, eye);
     }
 }
+
+#[test]
+fn plan_translucent_pair_matches_separate_passes() {
+    use super::chunk_table::Sheets;
+    use super::select::{plan_translucent, plan_translucent_pair, NearFar};
+    let mut table = ChunkTable::default();
+    let entries = [
+        (
+            [0, 0, -2],
+            0,
+            Sheets {
+                clear: true,
+                wet: false,
+            },
+        ),
+        (
+            [1, 0, -2],
+            1,
+            Sheets {
+                clear: false,
+                wet: true,
+            },
+        ),
+        (
+            [-1, 0, -2],
+            0,
+            Sheets {
+                clear: true,
+                wet: true,
+            },
+        ),
+        (
+            [0, 0, -4],
+            2,
+            Sheets {
+                clear: true,
+                wet: false,
+            },
+        ),
+        (
+            [0, 0, -5],
+            2,
+            Sheets {
+                clear: false,
+                wet: true,
+            },
+        ),
+    ];
+    for (i, (key, page, sheets)) in entries.into_iter().enumerate() {
+        table.insert(
+            key,
+            GpuChunk {
+                revision: i as u64 + 1,
+                translucent: Some(sample(page, i as u32 + 1)),
+                sheets,
+                ..Default::default()
+            },
+        );
+    }
+    let mut order = NearFar::default();
+    order.sort(&table, Vec3::ZERO, 0..table.len() as u32);
+    let (mut t_ref, mut f_ref, mut t_fused, mut f_fused) = Default::default();
+    plan_translucent(&table, &order, &mut t_ref, |_| true);
+    plan_translucent(&table, &order, &mut f_ref, |s| s.clear);
+    plan_translucent_pair(&table, &order, &mut t_fused, &mut f_fused);
+    assert_eq!(t_fused, t_ref);
+    assert_eq!(f_fused, f_ref);
+}
+
+#[test]
+fn empty_chunk_replaced_in_place_becomes_visible_without_camera_move() {
+    use super::chunk_table::Sheets;
+    let mut rig = Rig::new();
+    let (eye, vp) = (Vec3::ZERO, camera(Vec3::ZERO, 0.));
+    rig.put([0, 0, -2], 0, 0);
+    assert_eq!(rig.update(vp, eye), Change::Rebuilt);
+    assert_eq!(rig.selection.len(), 1);
+    assert!(rig.selection.opaque.cmds.is_empty());
+    assert!(rig.selection.translucent.cmds.is_empty());
+    assert_eq!(rig.selection.slots().count(), 0);
+    rig.table.insert(
+        [0, 0, -2],
+        GpuChunk {
+            revision: 99,
+            opaque: Some(sample(1, 10)),
+            faces: FaceGroups::whole(1),
+            translucent: Some(sample(2, 11)),
+            sheets: Sheets {
+                clear: true,
+                wet: false,
+            },
+            lamps: Vec::new(),
+        },
+    );
+    assert_eq!(rig.update(vp, eye), Change::Rebuilt);
+    assert_eq!(rig.selection.len(), 1);
+    assert_eq!(rig.selection.opaque.cmds.len(), 1);
+    assert_eq!(rig.selection.translucent.cmds.len(), 1);
+    assert_eq!(rig.selection.frames.cmds.len(), 1);
+    rig.check(vp, eye);
+}

@@ -12,6 +12,7 @@ pub mod actors;
 pub mod armor_deform;
 pub mod arrow_mesh;
 pub mod atmosphere;
+pub mod compact;
 pub mod convert;
 pub mod creature;
 pub mod cross;

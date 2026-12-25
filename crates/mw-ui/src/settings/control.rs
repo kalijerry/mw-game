@@ -71,6 +71,7 @@ impl Settings {
                 | Field::GlobalLight
                 | Field::Upscale
                 | Field::UpscaleMethod
+                | Field::NeuralModel
                 | Field::FrameGen
                 | Field::ShowFps
                 | Field::BushyLeaves
@@ -108,6 +109,7 @@ impl Settings {
             Field::DepthBlur => self.depth_blur = !self.depth_blur,
             Field::Upscale => self.upscale.toggle(),
             Field::UpscaleMethod => self.upscale.toggle_method(),
+            Field::NeuralModel => self.upscale.toggle_neural_model(),
             Field::FrameGen => self.upscale.toggle_generate(),
             Field::ShowFps => self.show_fps = !self.show_fps,
             Field::BushyLeaves => self.bushy_leaves = !self.bushy_leaves,
@@ -223,6 +225,7 @@ impl Settings {
             | Field::RenderScale
             | Field::Upscale
             | Field::UpscaleMethod
+            | Field::NeuralModel
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle

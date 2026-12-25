@@ -12,17 +12,24 @@ impl VoxelRenderer {
     ) {
         let near = self.shadow.as_ref().map_or(shadow::RADIUS, |s| s.radius);
         let radii = [near, shadow::FAR.1];
-        for (layer, radius) in self.casters.iter_mut().zip(radii) {
+        for (i, (layer, radius)) in self.casters.iter_mut().zip(radii).enumerate() {
             if layer.dirty {
                 let (sun, limit) = (layer.cache.sun(), layer.limit);
                 let gpu = (device, queue);
-                layer
-                    .casters
-                    .select(&self.chunks, gpu, (eye, radius), sun, limit);
+                layer.casters.select_with_frames(
+                    &self.chunks,
+                    gpu,
+                    (eye, radius),
+                    sun,
+                    limit,
+                    i == 0,
+                );
             }
         }
-        self.ready_stained(device);
-        if self.shadow_on {
+        if self.casters[0].dirty {
+            self.ready_stained(device);
+        }
+        if self.shadow_on && self.shadow.as_ref().is_some_and(|s| s.mixed.is_some()) {
             // 会动的影子画在近处那张上，变了就要重新复制。
             let parts = self.casting_movers() || self.parts.cast_before;
             let [near, far] = &self.casters;

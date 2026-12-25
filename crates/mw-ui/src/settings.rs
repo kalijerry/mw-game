@@ -38,7 +38,7 @@ pub use shaders::ShaderTier;
 pub use sim_distance::{
     default_sim_distance, sim_distance_bounds, DEFAULT_SIM_CHUNKS, MIN_SIM_CHUNKS,
 };
-pub use upscale::{UpscaleMethod, UpscaleSettings};
+pub use upscale::{NeuralModel, UpscaleMethod, UpscaleSettings};
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

@@ -203,13 +203,11 @@ impl Play {
         if let Some(hz) = self.generation.hz {
             parts.push(tr_args("desk.hud.dbg_screen", &[("hz", &hz.to_string())]));
         }
-        parts.push(tr(
-            if self.vui.ui.ui.settings.upscale.method() == UpscaleMethod::Ai {
-                "desk.hud.dbg_framegen_ai"
-            } else {
-                "desk.hud.dbg_framegen_keys"
-            },
-        ));
+        parts.push(tr(if self.vui.ui.ui.settings.upscale.model_method() {
+            "desk.hud.dbg_framegen_ai"
+        } else {
+            "desk.hud.dbg_framegen_keys"
+        }));
         parts.join(" · ")
     }
 

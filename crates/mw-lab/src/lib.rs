@@ -21,9 +21,14 @@ pub const EXPERIMENTS: &[Experiment] = &[
         summary: "能看到两公里外的地形轮廓。远处的树是估出来的轮廓，不显示建筑。",
     },
     Experiment {
+        id: "upscale-correct-v2",
+        title: "超分：修正网络 V2",
+        summary: "第二代递归特征修正网络（4K 低显存）。要高档以上光影和 Vulkan；F3+Y 切换。",
+    },
+    Experiment {
         id: "upscale-correct",
-        title: "超分：修正网络",
-        summary: "通用超分之后再过一遍小网络。要高档以上光影和 Vulkan；用不了时自动退回。",
+        title: "超分：修正网络 V1",
+        summary: "第一代修正 U-Net。要高档以上光影和 Vulkan；用不了时自动退回。",
     },
     Experiment {
         id: "upscale-general",
