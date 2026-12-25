@@ -50,7 +50,8 @@ impl CombatSystem {
                     + u32::from(l.sites.barricades.remove(&p).is_some())
                     + u32::from(l.sites.walls.remove(&p).is_some())
                     + u32::from(l.sites.sirens.remove(&p).is_some())
-                    + u32::from(l.snares.remove(&p).is_some());
+                    + u32::from(l.snares.remove(&p).is_some())
+                    + u32::from(l.rigs.remove(&p).is_some());
                 return Ok(n);
             }
             ["site_hit", x, y, z, n] => {

@@ -72,7 +72,7 @@ impl AuthorityState {
             .context("terrain unavailable")?;
         let view = self.wildlife.environment().view(&combat.weather);
         let dt = now.saturating_sub(combat.last_ms);
-        let spoils = advance_in(
+        let mut spoils = advance_in(
             combat,
             &mut self.wildlife,
             snap,
@@ -86,8 +86,17 @@ impl AuthorityState {
         let signal = |c| circuit.level(c) > 0;
         let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, &signal, now);
         let edits = combat.sites.take_broken();
-        for id in killed {
-            self.wildlife.despawn(id);
+        let mut seen_killed = BTreeSet::new();
+        for (id, loot) in killed {
+            if !seen_killed.insert(id) {
+                continue;
+            }
+            if let Some(pos_mm) = self.wildlife.actor_record(id).map(|r| r.pose.pos_mm) {
+                self.wildlife.kill(id);
+                if loot > 0 {
+                    spoils.push((pos_mm, loot, 0));
+                }
+            }
         }
         self.land_suffocation_spoils(spoils)?;
         self.land_block_edits(edits);

@@ -17,6 +17,7 @@ mod blasted;
 mod ground;
 pub(in crate::authority) mod hound;
 mod reach;
+mod shields;
 mod sites;
 mod step;
 mod suffocate;
@@ -31,7 +32,13 @@ mod tests_knockback;
 #[cfg(test)]
 mod tests_lag;
 #[cfg(test)]
+mod tests_multiplayer;
+#[cfg(test)]
 mod tests_retaliate;
+#[cfg(test)]
+mod tests_shields;
+#[cfg(test)]
+mod tests_sites;
 #[cfg(test)]
 mod tests_suffocate;
 #[cfg(test)]

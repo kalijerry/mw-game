@@ -51,6 +51,12 @@ impl AuthorityState {
         if !alive || hit.damage == 0 {
             return;
         }
+        let now_ms = self.world.now_ms().max(hit.at_ms);
+        let damage =
+            self.combat_shield_block(player, hit.damage, Some(hit.attacker_pos_mm), now_ms);
+        if damage == 0 {
+            return;
+        }
         let knockback_mm_s = self
             .players
             .state
@@ -69,7 +75,7 @@ impl AuthorityState {
         let dim = self.dims.current(player).dim;
         let done = self
             .in_dim(&dim, |st| {
-                st.hurt_with_impact(player, hit.damage, cause, impact)
+                st.hurt_with_impact(player, damage, cause, impact)
             })
             .and_then(|done| done);
         if let Err(e) = done {

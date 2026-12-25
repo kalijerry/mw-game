@@ -4,7 +4,7 @@ use mw_runtime::Coord;
 
 use super::driver::CombatHost;
 use crate::TowerHit;
-use mw_combat::tools_base_turrets_later::{Creature, Kind};
+use mw_combat::tools_base_turrets_later::{Creature, Kind, TowerTier};
 
 /// 单次结算最多补多少整秒，久未推进（读档、挂起）时不一次补完。
 pub const MAX_CATCH_UP_STEPS: u64 = 30;
@@ -22,6 +22,12 @@ pub enum SiteKind {
     Wall,
     /// 警报器（`base:alarm_siren`）。
     Siren,
+    /// 一级守卫塔（`base:guard_turret_t1`）。
+    GuardTurretT1,
+    /// 二级守卫塔（`base:guard_turret_t2`）。
+    GuardTurretT2,
+    /// 三级守卫塔（`base:guard_turret_t3`）。
+    GuardTurretT3,
 }
 
 /// 方块名对应的设施，不是设施方块返回 `None`。
@@ -32,13 +38,44 @@ pub fn site_of(block: &str) -> Option<SiteKind> {
         "base:barricade" => SiteKind::Barricade,
         "base:turret_wall" => SiteKind::Wall,
         "base:alarm_siren" => SiteKind::Siren,
+        "base:guard_turret_t1" => SiteKind::GuardTurretT1,
+        "base:guard_turret_t2" => SiteKind::GuardTurretT2,
+        "base:guard_turret_t3" => SiteKind::GuardTurretT3,
         _ => return None,
     })
 }
 
 impl SiteKind {
+    /// 守卫塔对应的等级；非守卫塔返回 `None`。
+    pub const fn rig_tier(self) -> Option<TowerTier> {
+        match self {
+            Self::GuardTurretT1 => Some(TowerTier::T1),
+            Self::GuardTurretT2 => Some(TowerTier::T2),
+            Self::GuardTurretT3 => Some(TowerTier::T3),
+            _ => None,
+        }
+    }
+
+    fn from_rig_tier(tier: TowerTier) -> Self {
+        match tier {
+            TowerTier::T1 => Self::GuardTurretT1,
+            TowerTier::T2 => Self::GuardTurretT2,
+            TowerTier::T3 => Self::GuardTurretT3,
+        }
+    }
+
+    fn of_tower(tower: &mw_combat::tools_base_turrets_later::Tower) -> Self {
+        // 各级守卫塔基础耗能 200/400/800，节能改装后为 150/300/600，区间互不重叠。
+        let tier = match tower.shot_energy() {
+            0..=250 => TowerTier::T1,
+            251..=500 => TowerTier::T2,
+            _ => TowerTier::T3,
+        };
+        Self::from_rig_tier(tier)
+    }
+
     /// 设施在战斗状态里的格：陷阱由踩在方块上的生物触发，记在方块上方一格，其余就是方块本格。
-    fn cell(self, block: [Coord; 3]) -> [Coord; 3] {
+    pub(super) fn cell(self, block: [Coord; 3]) -> [Coord; 3] {
         match self {
             Self::Spike | Self::Snare => [block[0], block[1] + 1, block[2]],
             _ => block,
@@ -51,6 +88,7 @@ impl SiteKind {
             Self::Barricade => "barricade",
             Self::Wall => "wall",
             Self::Siren => "siren",
+            Self::GuardTurretT1 | Self::GuardTurretT2 | Self::GuardTurretT3 => "rig",
         }
     }
 }
@@ -81,6 +119,7 @@ impl CombatHost {
         out.extend(l.sites.barricades.keys().map(|&p| (p, SiteKind::Barricade)));
         out.extend(l.sites.walls.keys().map(|&p| (p, SiteKind::Wall)));
         out.extend(l.sites.sirens.keys().map(|&p| (p, SiteKind::Siren)));
+        out.extend(l.rigs.iter().map(|(&p, t)| (p, SiteKind::of_tower(t))));
         out
     }
 
@@ -91,6 +130,7 @@ impl CombatHost {
         if want.is_none()
             && self.view().later.sites.is_empty()
             && self.view().later.snares.is_empty()
+            && self.view().later.rigs.is_empty()
         {
             return;
         }
@@ -108,7 +148,17 @@ impl CombatHost {
         }
         if let Some(kind) = want {
             let [x, y, z] = kind.cell(block_pos);
-            self.send(now_ms, &format!("{} {x} {y} {z}", kind.verb()));
+            if let Some(tier) = kind.rig_tier() {
+                let tier_num = match tier {
+                    TowerTier::T1 => 1,
+                    TowerTier::T2 => 2,
+                    TowerTier::T3 => 3,
+                };
+                let cap = tier.stats().2.saturating_mul(super::rigs::RIG_CAP_SHOTS);
+                self.send(now_ms, &format!("rig {x} {y} {z} {tier_num} {cap}"));
+            } else {
+                self.send(now_ms, &format!("{} {x} {y} {z}", kind.verb()));
+            }
         }
     }
 
