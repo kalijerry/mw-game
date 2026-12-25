@@ -67,6 +67,8 @@ pub struct FactoryState {
     pub catalyst_forges: mw_mod_endgame_site::CatalystSite,
     /// 批量钻机。
     pub drills: DrillSite,
+    /// 跃迁门与终局勋章追踪。
+    pub warp_gates: mw_mod_endgame_site::WarpGateSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
@@ -184,6 +186,7 @@ impl FactoryState {
         let launch = crate::launch::Launch::new(registry, industry.items());
         let drills = crate::endgame_state::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
+        let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
                 industry,
@@ -210,6 +213,7 @@ impl FactoryState {
                 resolvers,
                 catalyst_forges,
                 drills,
+                warp_gates,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 star_forges,

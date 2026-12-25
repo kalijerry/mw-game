@@ -84,6 +84,12 @@ impl ResolverSite {
         })
     }
 
+    /// 是否有任一成形解析炉已完成过至少一批解析（供勋章判定）。
+    pub fn has_completed_batch(&self) -> bool {
+        let rows = self.furnaces.rows.read().unwrap_or_else(|e| e.into_inner());
+        rows.values().any(|r| r.unit.batches_done() >= 1)
+    }
+
     fn observe(&mut self, pos: BlockPos, block: mw_world::BlockId) {
         if self.parts.controller(block).is_some() {
             self.tracked.insert(pos);

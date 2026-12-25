@@ -15,6 +15,7 @@ use mw_save::StateStore;
 use mw_world::{BlockPos, ChunkPos, World};
 use std::collections::{BTreeMap, VecDeque};
 mod star_forges;
+pub(super) mod victory;
 
 pub(super) struct FactoryHost {
     state: FactoryState,

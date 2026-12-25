@@ -96,13 +96,22 @@ pub fn register_extra_blocks(
         }
         ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
     }
-    // 批量钻机不在分片里，跟着终局分组接在占位方块之后。
+    // 批量钻机、并行熔炉与跃迁门核心不在分片里，跟着终局分组接在占位方块之后。
     if groups.iter().any(|g| g.name == DRILL_GROUP) {
         use crate::endgame_recipes::{BULK_FURNACE_KEYS, DRILL_KEYS};
-        for key in DRILL_KEYS.into_iter().chain(BULK_FURNACE_KEYS) {
+        use crate::endgame_warp_recipes::WARP_GATE_CORE_KEY;
+        for key in DRILL_KEYS
+            .into_iter()
+            .chain(BULK_FURNACE_KEYS)
+            .chain([WARP_GATE_CORE_KEY])
+        {
             let id = format!("base:{key}");
             if reg.lookup(&id).is_none() {
-                let def = slots.solid(&id, TextureLayout::Cube)?;
+                let mut def = slots.solid(&id, TextureLayout::Cube)?;
+                if key == WARP_GATE_CORE_KEY {
+                    def.emission = 14;
+                    def.emission_color = [90, 190, 255];
+                }
                 ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
             }
         }
