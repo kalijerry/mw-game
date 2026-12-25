@@ -5695,6 +5695,18 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:ore_gold",
+      "texture": "item/ore_gold"
+    },
+    {
+      "key": "base:ore_lead",
+      "texture": "item/ore_lead"
+    },
+    {
+      "key": "base:ore_silver",
+      "texture": "item/ore_silver"
+    },
+    {
       "key": "base:ore_sulfur",
       "texture": "item/ore_sulfur"
     },

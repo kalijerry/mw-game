@@ -691,6 +691,102 @@
    "energy": 0
   },
   {
+   "key": "boil_log_birch",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     360
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     360
+    ]
+   ],
+   "items": [
+    [
+     "log_birch",
+     1
+    ]
+   ],
+   "time_ms": 18000,
+   "energy": 0
+  },
+  {
+   "key": "boil_log_pine",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     360
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     360
+    ]
+   ],
+   "items": [
+    [
+     "log_pine",
+     1
+    ]
+   ],
+   "time_ms": 18000,
+   "energy": 0
+  },
+  {
+   "key": "boil_log_redwood",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     360
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     360
+    ]
+   ],
+   "items": [
+    [
+     "log_redwood",
+     1
+    ]
+   ],
+   "time_ms": 18000,
+   "energy": 0
+  },
+  {
+   "key": "boil_log_steam",
+   "station": "boiler_small",
+   "inputs": [
+    [
+     "water",
+     360
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     360
+    ]
+   ],
+   "items": [
+    [
+     "log_steam",
+     1
+    ]
+   ],
+   "time_ms": 18000,
+   "energy": 0
+  },
+  {
    "key": "steam_buffer",
    "station": "steam_tank",
    "inputs": [

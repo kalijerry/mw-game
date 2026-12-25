@@ -24,9 +24,14 @@ impl Bot {
     }
 
     /// 这一档机器能不能由风机带，风机又比发电机好做。
+    /// 已有发电机电网时不再反复外出立风机，直接接入电网。
     pub(crate) fn windy(&self, station: &str) -> bool {
-        let late = (2..=9).any(|t| station.ends_with(&format!("_t{t}")));
-        !late && self.book.cost("wind_hub") < self.book.cost("generator")
+        windy_choice(
+            station,
+            self.has_grid_power(),
+            self.book.cost("wind_hub"),
+            self.book.cost("generator"),
+        )
     }
 
     /// 机器边上已经有一架转得起来、又没挨着别的机器的风机。
@@ -115,5 +120,42 @@ impl Bot {
         self.placed_as.remove(&[at.x, at.y, at.z]);
         self.pick_up(station, had);
         Ok(())
+    }
+}
+
+/// 判断 `station` 是否优先走风机而不是接电网。
+///
+/// 二档及以上机器一律接电网；已有发电机电网时不再反复外出立风机，
+/// 避免蒸汽过渡期只看单件配方估价而忽略露天架设与一机一台开销。
+/// 尚未建电网时，若发电机不可达（含黄铜前的循环依赖前置）则优先使用风机。
+pub(crate) fn windy_choice(station: &str, has_grid: bool, wind_cost: f64, gen_cost: f64) -> bool {
+    let late = (2..=9).any(|t| station.ends_with(&format!("_t{t}")));
+    if late || has_grid {
+        return false;
+    }
+    if !gen_cost.is_finite() {
+        return wind_cost.is_finite();
+    }
+    wind_cost < gen_cost
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn switches_off_wind_for_tiered_machines_or_once_grid_exists() {
+        assert!(!windy_choice("melter_t2", false, 5.0, 50.0));
+        assert!(!windy_choice("alloyer_t1", true, 5.0, 50.0));
+        assert!(!windy_choice("crusher", true, 5.0, f64::INFINITY));
+        assert!(windy_choice("alloyer_t1", false, 5.0, 50.0));
+        assert!(windy_choice("alloyer_t1", false, 5.0, f64::INFINITY));
+        assert!(!windy_choice(
+            "alloyer_t1",
+            false,
+            f64::INFINITY,
+            f64::INFINITY
+        ));
+        assert!(!windy_choice("alloyer_t1", false, 60.0, 50.0));
     }
 }

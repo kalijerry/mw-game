@@ -292,6 +292,27 @@
    "category": "block",
    "max_stack": 64,
    "color": 10543328
+  },
+  {
+   "key": "ore_gold",
+   "name": "金矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 13938487
+  },
+  {
+   "key": "ore_lead",
+   "name": "铅矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7238530
+  },
+  {
+   "key": "ore_silver",
+   "name": "银矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12108492
   }
  ]
 }

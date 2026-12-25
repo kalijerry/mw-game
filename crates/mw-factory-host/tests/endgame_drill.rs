@@ -32,6 +32,10 @@ struct Site {
 
 impl Site {
     fn open(store: Option<&mut DirStore>) -> Self {
+        Self::open_with(store, r#"{"items":[]}"#, &[])
+    }
+
+    fn open_with(store: Option<&mut DirStore>, extra_items: &str, extra_blocks: &[&str]) -> Self {
         let mut reg = Registry::new();
         mw_worldgen::palette::Palette::register(&mut reg).unwrap();
         mw_machine::register_machine_blocks(&mut reg).unwrap();
@@ -40,24 +44,25 @@ impl Site {
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
-        mw_content::shard_extra::register_extra_blocks(
-            &mut reg,
-            mw_content::shard_items::ENDGAME_GROUPS,
-        )
-        .unwrap();
-        let (items, recipes) = items();
+        let groups = mw_content::shard_items::ENDGAME_GROUPS;
+        mw_content::shard_extra::register_extra_blocks(&mut reg, groups).unwrap();
+        for name in extra_blocks {
+            if reg.lookup(name).is_none() {
+                reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
+            }
+        }
+        let (items, recipes) = mw_content::default_items_with(extra_items).unwrap();
         let (state, _) = FactoryState::open(&reg, items, &recipes, 1, store).unwrap();
         let mut world = World::new();
         for (x, z) in (-2..=2).flat_map(|x| (-2..=2).map(move |z| (x, z))) {
             world.insert_chunk(ChunkPos::new(x, 0, z), Chunk::filled(AIR));
         }
         world.drain_events();
-        let chests = Containers::new(&reg, 64);
         Self {
+            chests: Containers::new(&reg, 64),
             reg,
             world,
             state,
-            chests,
         }
     }
 
@@ -136,10 +141,6 @@ impl Site {
     fn ores(&self) -> [u32; 3] {
         ["iron_ore", "copper_ore", "zinc_ore"].map(|k| self.output(k))
     }
-}
-
-fn items() -> (mw_items::ItemRegistry, mw_items::RecipeRegistry) {
-    mw_content::default_items().unwrap()
 }
 
 #[test]
@@ -231,4 +232,53 @@ fn progress_survives_a_save_and_load() {
     r.run(1000, 6_000);
     assert_eq!(r.ores(), [7000, 2000, 1000]);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn mount(s: &mut Site, root: &str) {
+    s.source();
+    s.put(ROOT, root);
+    s.put(CABLE, "cable_t5");
+    s.put(DRILL, "bulk_drill_t1");
+    s.parts(0);
+    s.flush();
+    s.power(1000);
+    s.run(1000, 10_000);
+}
+
+#[test]
+fn a_drill_on_outer_roots_yields_tungsten_and_extended_ores() {
+    let mut s = Site::build(Some("ore_root_8"));
+    s.run(1000, 10_000);
+    assert_eq!(
+        ["ore_tungsten", "tin_ore", "quartz"].map(|k| s.output(k)),
+        [7000, 2000, 1000]
+    );
+    let mut bare = Site::open_with(
+        None,
+        r#"{"items":[]}"#,
+        &["base:ore_root_5", "base:ore_root_10"],
+    );
+    mount(&mut bare, "ore_root_5");
+    assert_eq!(bare.state.drills.held(DRILL), None);
+    let extra = r#"{"items":[
+        {"key":"ore_titanium","name":"钛矿","category":"block","max_stack":64,"color":1},
+        {"key":"ore_iridium","name":"铱矿","category":"block","max_stack":64,"color":1}
+    ]}"#;
+    let roots = [
+        "base:ore_root_5",
+        "base:ore_root_6",
+        "base:ore_root_9",
+        "base:ore_root_10",
+    ];
+    for (root, want) in [
+        ("ore_root_5", ["ore_titanium", "nickel_ore", "quartz"]),
+        ("ore_root_6", ["iron_ore", "copper_ore", "quartz"]),
+        ("ore_root_7", ["copper_ore", "iron_ore", "nickel_ore"]),
+        ("ore_root_9", ["iron_ore", "nickel_ore", "ore_sulfur"]),
+        ("ore_root_10", ["ore_iridium", "ore_silver", "quartz"]),
+    ] {
+        let mut t = Site::open_with(None, extra, &roots);
+        mount(&mut t, root);
+        assert_eq!(want.map(|k| t.output(k)), [7000, 2000, 1000], "{root}");
+    }
 }
