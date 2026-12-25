@@ -25,6 +25,20 @@ pub struct BoxCell<'a> {
 ///
 /// 有看不懂的行时返回带原文的说明。
 pub fn parse(text: &str) -> Result<Vec<BoxCell<'_>>, String> {
+    parse_filtered(text, |_| true)
+}
+
+/// 仅展开 `keep(键)` 为真的格子；不展开的键仍会校验行格式，但不会分配格子缓冲。
+///
+/// 组顺序与组内 `y`、`z`、`x` 排序均与 [`parse`] 一致。
+///
+/// # Errors
+///
+/// 有看不懂的行时返回带原文的说明。
+pub fn parse_filtered<'a>(
+    text: &'a str,
+    mut keep: impl FnMut(&str) -> bool,
+) -> Result<Vec<BoxCell<'a>>, String> {
     let mut out = Vec::new();
     let (mut group, mut key, mut start) = ("", None, 0);
     for line in text.lines() {
@@ -35,11 +49,14 @@ pub fn parse(text: &str) -> Result<Vec<BoxCell<'_>>, String> {
             sort(&mut out[start..]);
             (group, key, start) = (name, None, out.len());
         } else if let Some(name) = line.strip_prefix("= ") {
-            key = Some(name);
+            key = Some((name, keep(name)));
         } else {
             let bad = || format!("长方体清单有坏行：{line}");
             let ([x0, y0, z0, x1, y1, z1], mirrored) = row(line).ok_or_else(bad)?;
-            let key = key.ok_or_else(bad)?;
+            let (key, wanted) = key.ok_or_else(bad)?;
+            if !wanted {
+                continue;
+            }
             let mut fill = |from: i32, to: i32| {
                 for y in y0..=y1 {
                     for z in z0..=z1 {
@@ -63,6 +80,32 @@ pub fn parse(text: &str) -> Result<Vec<BoxCell<'_>>, String> {
         }
     }
     sort(&mut out[start..]);
+    Ok(out)
+}
+
+/// 收集清单里实际出现过至少一格的键（按首次出现顺序去重），不展开格子。
+///
+/// # Errors
+///
+/// 有看不懂的行时返回带原文的说明。
+pub fn keys(text: &str) -> Result<std::collections::BTreeSet<&str>, String> {
+    let mut out = std::collections::BTreeSet::new();
+    let mut key: Option<&str> = None;
+    for line in text.lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.starts_with("> ") {
+            key = None;
+        } else if let Some(name) = line.strip_prefix("= ") {
+            key = Some(name);
+        } else {
+            let bad = || format!("长方体清单有坏行：{line}");
+            row(line).ok_or_else(bad)?;
+            let k = key.ok_or_else(bad)?;
+            out.insert(k);
+        }
+    }
     Ok(out)
 }
 
@@ -190,6 +233,23 @@ mod tests {
             "= a\n0 0 0 0 0 0 q",
         ] {
             assert!(parse(text).is_err(), "{text}");
+            assert!(parse_filtered(text, |_| false).is_err(), "{text}");
+            assert!(keys(text).is_err(), "{text}");
         }
+    }
+
+    #[test]
+    fn filtered_parse_and_keys_match_full_parse() {
+        let text = "# comment\n> g1\n= empty\n= @a\n0 0 0 1 0 0\n= b\n2 0 0 2 0 0\n> g2\n= @c\n-1 0 0 0 0 0 m\n= b\n3 0 0 3 0 0";
+        let full = parse(text).unwrap();
+        let expected_filtered: Vec<_> = full
+            .iter()
+            .copied()
+            .filter(|c| c.key.starts_with('@'))
+            .collect();
+        let got_filtered = parse_filtered(text, |k| k.starts_with('@')).unwrap();
+        assert_eq!(got_filtered, expected_filtered);
+        let expected_keys: std::collections::BTreeSet<_> = full.iter().map(|c| c.key).collect();
+        assert_eq!(keys(text).unwrap(), expected_keys);
     }
 }

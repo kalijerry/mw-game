@@ -10,7 +10,7 @@
 use crate::{Blueprint, Cell, PortKind, Slot};
 use mw_world::boxlist::{self, BoxCell};
 use mw_world::{BlockId, BlockRegistry};
-use std::{collections::BTreeSet, sync::OnceLock};
+use std::sync::OnceLock;
 
 /// 蓝图编号。
 pub const STAR_FORGE_ID: &str = "base:star_forge";
@@ -57,15 +57,8 @@ fn data() -> Vec<BoxCell<'static>> {
 
 /// 控制台、口与舱位（键以 `@` 开头的单格）相对控制器的偏移。
 pub fn star_forge_parts() -> impl Iterator<Item = (&'static str, [i32; 3])> {
-    // 另起一个向量装：原地收集会让几十个部件一直占着十万格的缓冲。
-    let mut parts = Vec::new();
-    parts.extend(
-        data()
-            .into_iter()
-            .filter(|cell| cell.key.starts_with('@'))
-            .map(|cell| (cell.key, cell.at)),
-    );
-    parts.into_iter()
+    let parts = boxlist::parse_filtered(DATA, |key| key.starts_with('@')).unwrap_or_default();
+    parts.into_iter().map(|cell| (cell.key, cell.at))
 }
 
 /// 一个键允许的方块、口类型与可否空缺。
@@ -146,15 +139,14 @@ pub(crate) fn block_name(key: &str) -> Option<&'static str> {
 pub(crate) fn block_names() -> &'static [&'static str] {
     static NAMES: OnceLock<Vec<&'static str>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        let cells = boxlist::parse(DATA).unwrap_or_default();
-        let keys: BTreeSet<_> = cells.into_iter().map(|c| c.key).collect();
+        let keys = boxlist::keys(DATA).unwrap_or_default();
         let named = keys.into_iter().filter_map(part).flat_map(|p| p.0);
         named.copied().chain([STAR_FORGE_CONTROLLER]).collect()
     })
 }
 
-/// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
-pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
+/// 按方块查找函数建蓝图；缺任何一种方块时返回 `None`。
+pub(crate) fn build_with(lookup: &dyn Fn(&str) -> Option<BlockId>) -> Option<Blueprint> {
     let mut cells = Vec::new();
     for BoxCell { key, at, .. } in data() {
         if key == "@controller" {
@@ -163,7 +155,7 @@ pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
         let (names, port, optional) = part(key)?;
         let allowed: Vec<BlockId> = names
             .iter()
-            .map(|name| registry.lookup(name))
+            .map(|name| lookup(name))
             .collect::<Option<_>>()?;
         let slot = match port {
             Some(kind) => Slot::Port {
@@ -178,10 +170,15 @@ pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
     cells.shrink_to_fit();
     Some(Blueprint {
         id: STAR_FORGE_ID.into(),
-        controllers: vec![registry.lookup(STAR_FORGE_CONTROLLER)?],
+        controllers: vec![lookup(STAR_FORGE_CONTROLLER)?],
         cells,
         telescope: None,
     })
+}
+
+/// 按方块表建蓝图；缺任何一种方块时返回 `None`，旧宿主照常运行。
+pub fn star_forge_blueprint(registry: &dyn BlockRegistry) -> Option<Blueprint> {
+    build_with(&|name| registry.lookup(name))
 }
 
 #[cfg(test)]
@@ -191,7 +188,8 @@ mod tests {
     /// 大柱脚不能盖住控制器：正面到平台边和头顶都空着，口和控制台上方也空着。
     #[test]
     fn the_controller_and_consoles_can_be_reached() {
-        let filled: BTreeSet<[i32; 3]> = data().into_iter().map(|c| c.at).collect();
+        let filled: std::collections::BTreeSet<[i32; 3]> =
+            data().into_iter().map(|c| c.at).collect();
         for z in 1..=3 {
             assert!(!filled.contains(&[0, 0, z]) && !filled.contains(&[0, 1, z]));
         }

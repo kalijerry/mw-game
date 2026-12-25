@@ -6,6 +6,7 @@ use crate::index::ReachIndex;
 use crate::layout::Layout;
 use crate::memory::{Memory, Remembered};
 use crate::scan::find_blocks;
+use crate::shared::BlueprintSlot;
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, WorldEvent};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
@@ -25,9 +26,7 @@ pub(crate) struct Tracked {
 /// the cost of an event follows the controllers near it, not all of them.
 #[derive(Default)]
 pub struct Structures {
-    pub(crate) blueprints: Vec<Arc<Blueprint>>,
-    /// Per blueprint, set when it is large enough to be followed cell by cell.
-    pub(crate) layouts: Vec<Option<Arc<Layout>>>,
+    pub(crate) blueprints: Vec<BlueprintSlot>,
     /// Overrides [`crate::incremental::LARGE`].
     pub(crate) large: Option<usize>,
     /// The first blueprint each controller block belongs to.
@@ -50,7 +49,7 @@ impl Structures {
     }
 
     pub fn blueprint(&self, index: usize) -> Option<&Blueprint> {
-        self.blueprints.get(index).map(Arc::as_ref)
+        self.blueprints.get(index).map(|slot| slot.get().0.as_ref())
     }
 
     /// The last result for the structure with this controller.
@@ -66,7 +65,7 @@ impl Structures {
     /// The blueprint the controller at `controller` is followed with.
     pub fn blueprint_of(&self, controller: BlockPos) -> Option<&Blueprint> {
         let tracked = self.tracked.get(&controller)?;
-        self.blueprints.get(tracked.blueprint).map(Arc::as_ref)
+        self.blueprint(tracked.blueprint)
     }
 
     /// Controllers being followed, in position order.
@@ -114,10 +113,10 @@ impl Structures {
             return;
         };
         self.checks += 1;
-        if self.layouts[t.blueprint].is_some() {
+        let (bp, layout) = self.blueprints[t.blueprint].get();
+        if layout.is_some() {
             return self.recheck_cells(world, pos, out);
         }
-        let bp = &self.blueprints[t.blueprint];
         let world = &Remembered {
             world,
             memory: &self.memory,
@@ -171,6 +170,8 @@ impl Structures {
             grid: None,
         };
         self.tracked.insert(pos, new);
+        let (bp, _) = self.blueprints[blueprint].get();
+        self.index.ensure_shape(blueprint, bp);
         self.index.insert((pos, blueprint));
     }
 

@@ -18,9 +18,7 @@ pub struct PlanCell {
 impl Structures {
     /// 这种控制器方块对应的蓝图。
     pub fn blueprint_by(&self, controller: BlockId) -> Option<&Blueprint> {
-        self.blueprints
-            .get(self.blueprint_for(controller)?)
-            .map(std::sync::Arc::as_ref)
+        self.blueprint(self.blueprint_for(controller)?)
     }
 
     /// 控制器处未成形结构的清单，可空格不列。已成形或没有跟踪时返回 `None`。
@@ -29,7 +27,7 @@ impl Structures {
         let Check::Broken(report) = &tracked.last else {
             return None;
         };
-        let bp = self.blueprints.get(tracked.blueprint)?;
+        let bp = self.blueprint(tracked.blueprint)?;
         if let Some(grid) = &tracked.grid {
             return Some(grid.plan(bp, controller, report));
         }

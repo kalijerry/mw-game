@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Arc;
 
 use serde::Deserialize;
 mod from_defs;
@@ -143,11 +144,17 @@ impl ItemStack {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+struct ItemTable {
+    defs: Vec<ItemDef>,
+    by_key: HashMap<String, ItemId>,
+}
+
 #[derive(Debug, Default)]
 /// 物品表的索引：按编号与标识查询，并保存增容堆叠倍数。
 pub struct ItemRegistry {
-    defs: Vec<ItemDef>,
-    by_key: HashMap<String, ItemId>,
+    /// 只读定义与名称索引共享同一份；增容倍数与附加数据各自独立。
+    table: Arc<ItemTable>,
     /// 增容核带来的堆叠倍数，0 视为 1。只放大本来可叠放的物品。
     factor: AtomicU32,
     data: crate::data::SharedTable,
@@ -157,8 +164,7 @@ impl ItemRegistry {
     /// 同一张物品表的另一份：编号、定义和别名都一样，堆叠倍数与附加数据从头开始，互不相通。
     pub fn fresh(&self) -> Self {
         Self {
-            defs: self.defs.clone(),
-            by_key: self.by_key.clone(),
+            table: Arc::clone(&self.table),
             ..Self::default()
         }
     }
