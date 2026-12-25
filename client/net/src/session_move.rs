@@ -1,13 +1,16 @@
 //! 会话里和走路有关的部分：记下走过的路，把服务端的回复变成该怎么纠正。
-use crate::trail::{Trail, Unconfirmed};
+use crate::trail::{Mark, Trail, Unconfirmed, VirtualClock};
 use crate::{NetSession, PlayerPose, PredictionId, SessionEvent, SessionState};
 use mw_network::authority::{FarLand, MapRules};
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
-use tokio::sync::watch;
+use tokio::sync::{mpsc as tokio_mpsc, oneshot, watch};
+
+pub(crate) type FlushTx = tokio_mpsc::UnboundedSender<oneshot::Sender<()>>;
+pub(crate) type FlushRx = tokio_mpsc::UnboundedReceiver<oneshot::Sender<()>>;
 
 #[derive(Default)]
 struct State {
@@ -19,13 +22,39 @@ struct State {
 pub(crate) struct Walk {
     state: Mutex<State>,
     out: watch::Sender<Unconfirmed>,
+    clock: Option<Arc<VirtualClock>>,
+    flush_tx: Option<FlushTx>,
 }
 
 impl Walk {
-    pub(crate) fn new() -> (Self, watch::Receiver<Unconfirmed>) {
+    pub(crate) fn new(local: bool) -> (Self, watch::Receiver<Unconfirmed>, Option<FlushRx>) {
         let (out, rx) = watch::channel(Unconfirmed::default());
-        let state = Mutex::default();
-        (Self { state, out }, rx)
+        let mut state = State::default();
+        let (clock, flush_tx, flush_rx) = if local {
+            let clock = VirtualClock::new(false);
+            state.trail.set_clock(Some(Arc::clone(&clock)));
+            let (tx, rx) = tokio_mpsc::unbounded_channel();
+            (Some(clock), Some(tx), Some(rx))
+        } else {
+            (None, None, None)
+        };
+        (
+            Self {
+                state: Mutex::new(state),
+                out,
+                clock,
+                flush_tx,
+            },
+            rx,
+            flush_rx,
+        )
+    }
+
+    fn mark(&self) -> Mark {
+        match &self.clock {
+            Some(clock) => clock.mark(),
+            None => Mark::Wall(Instant::now()),
+        }
     }
 
     /// 发出了一条命令。结果回来之前，本机走的路可能经过服务端还没改的方块。
@@ -67,6 +96,57 @@ impl NetSession {
         }
     }
 
+    /// 开关本地会话的确定性虚拟游戏时钟（默认关闭；仅本地进程内会话生效）。
+    pub fn set_virtual_clock(&self, enabled: bool) -> bool {
+        let Some(clock) = &self.walk.clock else {
+            return false;
+        };
+        if let Ok(mut state) = self.walk.state.lock() {
+            if clock.is_enabled() != enabled {
+                clock.set_enabled(enabled);
+                state.trail.reset_domain();
+                self.walk
+                    .publish(&state, self.spawn_serial.load(Ordering::Relaxed));
+            }
+        }
+        true
+    }
+
+    /// 当前会话是否启用了确定性虚拟游戏时钟。
+    pub fn virtual_clock_enabled(&self) -> bool {
+        self.walk.clock.as_ref().is_some_and(|c| c.is_enabled())
+    }
+
+    /// 当前确定性虚拟游戏时钟的毫秒数；未启用时返回 `None`。
+    pub fn virtual_clock_ms(&self) -> Option<u64> {
+        self.walk
+            .clock
+            .as_ref()
+            .filter(|c| c.is_enabled())
+            .map(|c| c.now_ms())
+    }
+
+    /// 推进本地会话的确定性虚拟游戏时钟 `dt_ms` 毫秒；未启用时不产生效果。
+    pub fn advance_virtual_clock(&self, dt_ms: u64) {
+        if let Some(clock) = self.walk.clock.as_ref().filter(|c| c.is_enabled()) {
+            clock.advance_ms(dt_ms);
+        }
+    }
+
+    /// 本地会话启用虚拟时钟时，同步发出尚未确认的路径步子并等待服务端回复入队。
+    pub fn flush_presence(&self) {
+        if !self.virtual_clock_enabled() {
+            return;
+        }
+        let Some(tx) = &self.walk.flush_tx else {
+            return;
+        };
+        let (reply_tx, reply_rx) = oneshot::channel();
+        if tx.send(reply_tx).is_ok() {
+            let _ = reply_rx.blocking_recv();
+        }
+    }
+
     /// 每帧交来此刻的位姿；走过的路由会话记下，逐步报给服务端。失去碰撞基线时传空。
     pub fn set_pose(&self, pose: Option<PlayerPose>) {
         self.set_pose_with_motion(pose, None);
@@ -80,11 +160,12 @@ impl NetSession {
     ) {
         let serial = self.spawn_serial.load(Ordering::Relaxed);
         self.pose.send_replace((serial, pose));
+        let now = self.walk.mark();
         let Ok(mut state) = self.walk.state.lock() else {
             return;
         };
         let changed = match pose {
-            Some(pose) => state.trail.record_with_motion(pose, motion, Instant::now()),
+            Some(pose) => state.trail.record_with_motion(pose, motion, now),
             None => {
                 state.trail.clear();
                 true
@@ -106,6 +187,7 @@ impl NetSession {
 
     /// 从收到的事件更新确认进度；服务端改了位置时填上怎么走。
     pub(crate) fn track_walk(&self, ev: &mut SessionEvent) {
+        let now = self.walk.mark();
         let Ok(mut state) = self.walk.state.lock() else {
             return;
         };
@@ -125,7 +207,7 @@ impl NetSession {
                 why,
                 ..
             } => {
-                *correction = state.trail.hear(*settled, *own, Instant::now());
+                *correction = state.trail.hear(*settled, *own, now);
                 if correction.is_some() {
                     if let Some(why) = *why {
                         self.note_pull(why, own.feet);

@@ -9,9 +9,13 @@ use mw_network::authority::{
 };
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(test)]
+use std::time::Instant;
 
+mod clock;
 mod motion;
+pub(crate) use clock::{Mark, VirtualClock};
 
 /// 走动时至少隔多久记一步。
 const STEP: Duration = Duration::from_millis(15);
@@ -23,7 +27,7 @@ const AGAIN: Duration = Duration::from_millis(1500);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Step {
     pub(crate) sequence: u64,
-    at: Instant,
+    at: Mark,
     pub(crate) pose: PlayerPose,
     pub(crate) motion: Option<MotionState>,
 }
@@ -46,14 +50,17 @@ pub(crate) struct Unconfirmed {
     pub(crate) unsettled: bool,
     /// 为空表示暂停上报。
     pub(crate) steps: Arc<[Step]>,
+    /// 可选虚拟时钟；启用时按当前游戏时间计算 `age_ms`。
+    clock: Option<Arc<VirtualClock>>,
 }
 
 impl Unconfirmed {
     /// 组成要发的一帧。
     pub(crate) fn path(&self, lease: u64) -> PlayerPath {
+        let clock = self.clock.as_deref();
         let steps = self.steps.iter().map(|s| PathStep {
             sequence: s.sequence,
-            age_ms: (s.at.elapsed().as_millis()).min(MAX_STEP_AGE_MS.into()) as u32,
+            age_ms: s.at.age_ms(clock, MAX_STEP_AGE_MS),
             pose: s.pose,
         });
         PlayerPath {
@@ -98,12 +105,26 @@ pub(crate) struct Trail {
     turn: u32,
     /// 入场以后服务端还没确认过任何一步。
     fresh: bool,
-    pulled: Option<Instant>,
+    pulled: Option<Mark>,
     /// 刚交回主线程重走的那些步子的时刻。
-    redo: Vec<Instant>,
+    redo: Vec<Mark>,
+    /// 可选确定性虚拟时钟（仅本地无头会话持有）。
+    clock: Option<Arc<VirtualClock>>,
 }
 
 impl Trail {
+    /// 绑定可选虚拟时钟句柄。
+    pub(crate) fn set_clock(&mut self, clock: Option<Arc<VirtualClock>>) {
+        self.clock = clock;
+    }
+
+    /// 切换时钟域时清空缓存步子，保留序号与校正号。
+    pub(crate) fn reset_domain(&mut self) {
+        self.steps.clear();
+        self.redo.clear();
+        self.pulled = None;
+    }
+
     /// 入场或暂停：之前的路不再有意义。编号接着用，服务端靠它去重。
     pub(crate) fn clear(&mut self) {
         self.steps.clear();
@@ -114,7 +135,7 @@ impl Trail {
     /// 记下此刻的位置，太密的跳过。返回有没有新的一步。
     #[cfg(test)]
     pub(crate) fn record(&mut self, pose: PlayerPose, now: Instant) -> bool {
-        self.record_with_motion(pose, None, now)
+        self.record_with_motion(pose, None, Mark::Wall(now))
     }
 
     /// 记下此刻的位置与可选运动状态；`motion` 为空时由相邻步位移与耗时自动推导。
@@ -122,9 +143,12 @@ impl Trail {
         &mut self,
         pose: PlayerPose,
         motion: Option<MotionState>,
-        now: Instant,
+        now: Mark,
     ) -> bool {
         self.redo.clear();
+        if self.steps.back().is_some_and(|s| !s.at.same_domain(now)) {
+            self.reset_domain();
+        }
         // 记成帧里写得下的值，服务端的回复才能和它逐位相等。
         let pose = PlayerPose {
             feet: wire_feet(pose.feet),
@@ -149,7 +173,7 @@ impl Trail {
         true
     }
 
-    fn push(&mut self, pose: PlayerPose, motion: Option<MotionState>, at: Instant) {
+    fn push(&mut self, pose: PlayerPose, motion: Option<MotionState>, at: Mark) {
         if self.steps.len() >= MAX_PATH_STEPS {
             self.thin();
         }
@@ -169,8 +193,8 @@ impl Trail {
             if b.pose.lift.is_some() || a.pose.aboard.is_some() || c.pose.aboard.is_some() {
                 return f64::MAX;
             }
-            let whole = (c.at - a.at).as_secs_f32().max(f32::EPSILON);
-            let part = f64::from((b.at - a.at).as_secs_f32() / whole);
+            let whole = c.at.duration_since(a.at).as_secs_f32().max(f32::EPSILON);
+            let part = f64::from(b.at.duration_since(a.at).as_secs_f32() / whole);
             (0..3)
                 .map(|k| {
                     let straight = a.pose.feet[k] + (c.pose.feet[k] - a.pose.feet[k]) * part;
@@ -189,7 +213,7 @@ impl Trail {
         &mut self,
         (settled, turn): (u64, u32),
         pose: PlayerPose,
-        now: Instant,
+        now: Mark,
     ) -> Option<Correction> {
         if turn < self.turn {
             return None;
@@ -220,7 +244,9 @@ impl Trail {
                 && s.pose.feet == pose.feet
                 && self.steps.iter().all(|s| s.pose.aboard.is_none())
         });
-        let again = self.pulled.is_some_and(|t| now.duration_since(t) < AGAIN);
+        let again = self
+            .pulled
+            .is_some_and(|t| t.same_domain(now) && now.duration_since(t) < AGAIN);
         self.pulled = Some(now);
         let old: Vec<Step> = match from.filter(|_| !again) {
             Some(i) => self.steps.drain(i..).collect(),
@@ -259,6 +285,7 @@ impl Trail {
             turn: self.turn,
             unsettled,
             steps: self.steps.iter().skip(skip).copied().collect(),
+            clock: self.clock.clone(),
         }
     }
 }

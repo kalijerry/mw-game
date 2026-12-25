@@ -73,6 +73,8 @@ pub struct Headless {
     chest_asked: Vec<[Coord; 3]>,
     /// 服务端背包；还有命令在途时先不装，免得盖掉预测。
     inventory: Option<Vec<u8>>,
+    /// 权威服务每拍推进的游戏时间（毫秒），供可选虚拟时钟同步递增。
+    virtual_tick_ms: u64,
 }
 
 impl Headless {
@@ -222,9 +224,36 @@ impl Headless {
         crate::note_edits(game, &self.session);
     }
 
-    /// 服务端世界走一拍。
+    /// 开关本无头会话的确定性虚拟游戏时钟（默认关闭）。
+    pub fn set_virtual_clock(&mut self, enabled: bool) {
+        self.session.set_virtual_clock(enabled);
+    }
+
+    /// 开启本无头会话的确定性虚拟游戏时钟。
+    pub fn enable_virtual_clock(&mut self) {
+        self.session.set_virtual_clock(true);
+    }
+
+    /// 本无头会话是否启用了确定性虚拟游戏时钟。
+    pub fn virtual_clock_enabled(&self) -> bool {
+        self.session.virtual_clock_enabled()
+    }
+
+    /// 当前确定性虚拟游戏时钟的毫秒数；未启用时返回 `None`。
+    pub fn virtual_clock_ms(&self) -> Option<u64> {
+        self.session.virtual_clock_ms()
+    }
+
+    /// 服务端世界走一拍；启用虚拟时钟时先同步冲刷未确认路径，再按 `tick_ms` 推进游戏时钟。
     pub fn tick(&self) -> Result<(), String> {
-        self.auth.tick().map_err(|e| format!("{e:#}"))
+        if self.session.virtual_clock_enabled() {
+            self.session.flush_presence();
+        }
+        self.auth.tick().map_err(|e| format!("{e:#}"))?;
+        if self.session.virtual_clock_enabled() {
+            self.session.advance_virtual_clock(self.virtual_tick_ms);
+        }
+        Ok(())
     }
 
     /// 写盘，返回时已经落盘。

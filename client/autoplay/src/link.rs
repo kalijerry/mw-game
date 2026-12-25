@@ -16,8 +16,7 @@ const USE: u8 = 5;
 const BOX_EVERY: u32 = 20;
 /// 离开着的容器超过这么远就当窗口关了。
 const BOX_REACH: f32 = 8.0;
-/// 一帧至少占的墙钟时间。会话线程要趁这段时间收发；服务端按步子之间的墙钟间隔核对走得
-/// 快不快，跑得比这快，正常走路会被当成超速拉回去。
+/// 关闭虚拟时钟时一帧至少占的墙钟时间；开启虚拟时钟后改为轻量让步。
 const FRAME: Duration = Duration::from_millis(16);
 
 /// 接着的服务。
@@ -48,7 +47,8 @@ impl Link {
         if !dir.join("world.txt").exists() {
             mw_local_host::create(dir, &NewWorldSpec::new(seed))?;
         }
-        let (net, game) = Headless::open(dir, cfg, false)?;
+        let (mut net, game) = Headless::open(dir, cfg, false)?;
+        net.enable_virtual_clock();
         let link = Self {
             net,
             dir: dir.to_owned(),
@@ -106,7 +106,11 @@ impl Link {
                 }
             }
         }
-        std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
+        if self.net.virtual_clock_enabled() {
+            std::thread::yield_now();
+        } else {
+            std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
+        }
         self.last = Instant::now();
         self.net.lost.clone().map_or(Ok(()), Err)
     }
