@@ -43,6 +43,8 @@ fn air_jitter(c: vec2<i32>) -> f32 {
     let k = ((a & 1u) << 3u) | ((x.y & 1u) << 2u) | (a & 2u) | ((x.y & 2u) >> 1u);
     return (f32(k) + 0.5) / 16.;
 }
+// 2×2 错开序列，在 2×2 天空快径和 3×3 帐篷滤波下都能精确抵消条纹。
+fn air_march_jitter(c: vec2<i32>) -> f32 { return (f32(((c.x ^ c.y) & 1) * 2 + (c.y & 1)) + 0.5) / 4.; }
 
 // 空气里的 `p` 露天几成：体素网格里每格存着天光，进屋几格就暗下来，屋里不会有室外的雾。
 // 没有网格或还没写进来时用 `there`，视线尽头那个面的天光。
@@ -196,15 +198,11 @@ fn air_glow(dir: vec3<f32>, sky: f32, open: f32) -> AirGlow {
     let there = select(max(textureLoad(light_map, p, 0).x, ray.open), 1., depth < 1. && all(textureLoad(albedo_map, p, 0) == vec4(0.)));
     let glow = air_glow(dir, 1., ray.open);
     let grey = day.cloud.w;
-    let jitter = air_jitter(cell);
-    var light = 0.;
-    var around = 0.;
-    var shaded = 0.;
-    var total = 1e-6;
-    var clear = 1.;
+    let jitter = air_march_jitter(cell);
+    var light = 0.; var around = 0.; var shaded = 0.;
+    var total = 1e-6; var clear = 1.;
     // 阴天另算远处照到几成：相机站在云缝的亮处时，近处的雾会把远处一道道光柱盖住。
-    var shafts = 0.;
-    var spanned = 0.;
+    var shafts = 0.; var spanned = 0.;
     // 厚云里还有许多比云影图更细的缝，远处低空总有几道光漏下来；往高处看是云本身，不加。
     let leak = CLOUD_LEAK * (1. - under_clouds()) * (1. - smoothstep(0.08, 0.32, dir.y));
     for (var k = 0; k < AIR_STEPS; k++) {
@@ -253,36 +251,23 @@ fn rain_shafts(ray: Ray, lit: f32) -> f32 {
 
 @fragment fn cover_air_fs(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     let p = vec2<i32>(at.xy);
-    let last = vec2<i32>(textureDimensions(depth_map)) - 1;
+    let size = textureDimensions(depth_map);
     let depth = textureLoad(depth_map, p, 0);
+    let sky_px = depth >= 1.;
     let here = ahead_of(depth);
-    // 正好盖住 4×4 格（低档 2×2）的方窗，位置随像素连续移动：边上两排按盖住的部分算，块与块之间没有台阶。
-    let place = at.xy * 0.5 - f32(AIR_CELLS / 2);
-    let first = vec2<i32>(floor(place));
-    let part = fract(place);
     let edge = vec2<i32>(textureDimensions(air_half)) - 1;
-    var sum = vec4(0.);
-    var weight = 0.;
-    for (var k = 0; k < (AIR_CELLS + 1) * (AIR_CELLS + 1); k++) {
-        let cell = vec2(k % (AIR_CELLS + 1), k / (AIR_CELLS + 1));
-        let q = clamp(first + cell, vec2(0), edge);
-        let covered = select(select(vec2(1.), part, cell == vec2(AIR_CELLS)), 1. - part, cell == vec2(0));
-        let there = ahead_of(textureLoad(depth_map, min(q * 2, last), 0));
-        // 深度差得远的格子属于别的东西，少取。
-        let w = covered.x * covered.y * (exp(-abs(there - here) / (0.05 * here + 0.3)) + 1e-5);
-        sum += textureLoad(air_half, q, 0) * w;
-        weight += w;
-    }
-    let to = from_eye(at.xy / vec2<f32>(textureDimensions(depth_map)), depth);
-    let ray = air_ray(to, p);
-    let air = sum / weight;
+    let air = upsample_air(at.xy, here, sky_px, vec2<i32>(size) - 1, edge);
+    let to = from_eye(at.xy / vec2<f32>(size), depth);
+    // 天空像素不需要读 albedo_map 判断远环。
+    var ray: Ray;
+    if sky_px { ray = air_way(to, 1.); } else { ray = air_ray(to, p); }
     let dewy = smoothstep(0., 0.005, day.haze.x) * (1. - day.cloud.w) * (1. - max(burning(), golden()));
-    let veiled = select(NEAR_MIST.x, 0., depth >= 1.) * dewy * (1. - exp(-here / NEAR_MIST.y));
+    let veiled = select(NEAR_MIST.x, 0., sky_px) * dewy * (1. - exp(-here / NEAR_MIST.y));
     let clear = air_clear(ray, g.eye_time.y) * (1. - veiled);
     // 云洞漏下的光柱落在山谷前面时发白，比背后的天暖；衬着云时仍是云的颜色。
     let shaft = through_grey(day.main_light.rgb) * mix(VALLEY_SHAFT, vec3(1.), ray.open);
     let mist = air.rgb * (1. - clear) + shaft * rain_shafts(ray, air.a);
-    if depth >= 1. { return vec4(mist, clear); } // 天空像素上的云已经画好了。
+    if sky_px { return vec4(mist, clear); } // 天空像素上的云已经画好了。
     // 加载范围之外的远景不经过打光通道，没有融进过天空，升高后在这里补上；几何贴图在那里是空的。
     var gone = 0.;
     if all(textureLoad(albedo_map, p, 0) == vec4(0.)) {

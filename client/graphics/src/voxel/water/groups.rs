@@ -48,6 +48,7 @@ impl VoxelRenderer {
                 behind,
                 planar,
                 probe,
+                idle: false,
                 origins: self.origins.buffer().clone(),
                 depth: depth.clone(),
                 cells: self.water.cells.clone(),

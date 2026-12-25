@@ -58,7 +58,7 @@ impl VoxelRenderer {
         far: &RenderPipeline,
         water: &Water,
     ) {
-        if self.water.far.is_some() && !self.is_sunk() {
+        if self.water.far_seen && !self.is_sunk() {
             self.bind(pass, far);
             pass.set_bind_group(2, &water.groups[0], &[]);
             pass.draw(0..3, 0..1);

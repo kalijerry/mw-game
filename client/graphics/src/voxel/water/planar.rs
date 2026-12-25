@@ -191,6 +191,9 @@ impl VoxelRenderer {
         let Some((water, pipelines)) = self.wet() else {
             return;
         };
+        if water.idle {
+            return;
+        }
         let (Some(light), Some(shadow)) = (&self.active().light, &self.shadow) else {
             return;
         };

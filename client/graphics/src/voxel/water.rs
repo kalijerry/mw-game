@@ -25,6 +25,8 @@ mod cells;
 mod draw_heavens;
 mod far;
 mod groups;
+#[cfg(test)]
+mod hotpath_tests;
 mod images;
 mod levels;
 mod liquids;
@@ -93,6 +95,8 @@ pub(super) struct Wet {
     pub levels: levels::Levels,
     /// 远景通道留给水面来画的海。
     pub far: Option<FarSea>,
+    /// 镜头高于远海弃片阈值，远海这一帧可能露出像素。
+    pub far_seen: bool,
     /// 调用方说镜头在水里。
     pub over: Option<Submerged>,
     /// 镜头头顶的水，见 `planar::Block::sunk`；不在水里为 `None`。
@@ -115,12 +119,19 @@ pub(super) struct Water {
     planar: Planar,
     /// 前几帧水面有没有露出来，一直没有就不画倒影。
     probe: SkyProbe,
+    /// 这一帧已确认无可见水面（遮挡探针连续为空、不在水下、无可见远海）。
+    idle: bool,
     /// 绑定组依赖的原点缓冲和场景深度，换新时重建。
     origins: Buffer,
     depth: Texture,
     cells: cells::Cells,
     /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
+}
+
+/// 与 `water_far.wgsl` 的弃片阈值一致：`eye.y >= sea.height + 0.05` 时远海才可能可见。
+pub(super) fn far_sea_visible(sea: Option<FarSea>, eye_y: f32) -> bool {
+    sea.is_some_and(|sea| eye_y >= sea.height + 0.05)
 }
 
 impl VoxelRenderer {
@@ -142,9 +153,11 @@ impl VoxelRenderer {
         eye: Vec3,
     ) {
         self.find_surface(eye);
+        self.water.far_seen = far_sea_visible(self.water.far, eye.y);
         if self.water.failed || !self.any_water() {
             if let Some(water) = &mut self.water.live {
                 water.rest.leave();
+                water.idle = true;
             }
             return;
         }
@@ -162,16 +175,17 @@ impl VoxelRenderer {
             },
         };
         let covered = water.probe.begin_frame(device);
-        // 探针只看得到区块里的水面，远海和镜头在水里时照常更新。
-        let idle = covered && self.water.sunk.is_none() && self.water.far.is_none();
+        // 探针只看得到区块里的水面，远海（镜头高于海面）和镜头在水里时照常更新。
+        let idle = covered && self.water.sunk.is_none() && !self.water.far_seen;
+        water.idle = idle;
         water
             .waves
             .aim(&self.queue, self.origin, self.water.liquids.0);
         if water.rest.due(idle) {
             water.waves.update(&self.queue, encoder, seconds);
         }
-        // 关掉水面效果时着色器不用倒影，也就不画。
-        let hidden = covered || !self.effects.has(Effects::WATER);
+        // 关掉水面效果或探针连续遮挡（非水下）时跳过平面倒影。
+        let hidden = (covered && self.water.sunk.is_none()) || !self.effects.has(Effects::WATER);
         let planar = &mut water.planar;
         if planar.prepare(self, device, color, (view, eye), hidden) {
             let maps = (&water.waves, &water.behind, &water.planar);
@@ -194,9 +208,9 @@ impl VoxelRenderer {
         self.record_wet_spaces(pass);
     }
 
-    /// 视野里有没有水，被挡住的也算。只有冰和玻璃时不必为水面做准备。
+    /// 视野里有没有可能可见的水（被挡住的区块水面仍算，等遮挡探针确认后走 `idle` 跳过复制和倒影）。
     fn any_water(&self) -> bool {
-        self.water.sunk.is_some() || self.water.far.is_some() || self.sheets().wet
+        self.water.sunk.is_some() || self.water.far_seen || self.sheets().wet
     }
 
     /// 这一帧画水要的东西；视野里没有水时为 `None`。
@@ -204,5 +218,11 @@ impl VoxelRenderer {
         let any = self.any_water();
         let ready = self.water.live.as_ref().zip(self.active().water.as_ref());
         ready.filter(|_| any)
+    }
+
+    /// 本帧水面是否已由遮挡探针确认不可见（用于测试和诊断）。
+    #[cfg(test)]
+    pub(super) fn water_is_idle(&self) -> bool {
+        self.wet().is_none_or(|(water, _)| water.idle)
     }
 }

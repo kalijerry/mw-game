@@ -150,7 +150,10 @@ fn planar_reach(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) -
     let far = planar_uv(k, start + dir * OPEN_SKY);
     if near.z <= 0. || far.z <= near.z { return OPEN_SKY; }
     let path = (far.xy - near.xy) * size;
-    let steps = clamp(ceil(length(path) / PLANAR_STRIDE), 1., PLANAR_STEPS);
+    // 远处倒影已向平水面收敛（见 gathered），按距离收紧步数上限。
+    let eye_far = length(start - g.eye_time.xyz);
+    let step_cap = select(select(PLANAR_STEPS, min(PLANAR_STEPS, 4.), eye_far > 60.), min(PLANAR_STEPS, 2.), eye_far > 140.);
+    let steps = clamp(ceil(length(path) / PLANAR_STRIDE), 1., step_cap);
     // 贴着岸脚和礁石脚：东西就在眼前，一步就会迈过去，先看脚下。
     let foot = select(max(dot(origin.offset, dir), 0.), OPEN_SKY, origin.empty);
     let at_foot = foot * far.z / (OPEN_SKY * near.z + foot * (far.z - near.z)) * length(path);

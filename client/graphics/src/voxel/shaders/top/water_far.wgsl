@@ -27,3 +27,8 @@ struct FarWater {
     // 深度近一丝：挡在前面的玻璃看深度变没变，来认这里有没有画过水。
     return FarWater(seen.color, seen.light, bitcast<f32>(bitcast<u32>(depth) - 1u));
 }
+
+// 水面连续遮挡时只跑遮挡查询：保持与 water_fs 一致的丢弃条件，不读背景、不写颜色。
+@fragment fn water_probe_fs(i: Water) {
+    if i.wet == 0u || in_dry_hull(i.world) { discard; }
+}

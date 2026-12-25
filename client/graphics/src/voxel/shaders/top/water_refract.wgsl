@@ -96,16 +96,34 @@ fn through_water(i: Water, frame: mat3x3<f32>, v: vec3<f32>, to: vec3<f32>, n: v
     let floor_at = from_eye(uv, bottom);
     // 光在水里走得比看上去陡，路程按真正的折射角算。
     let all = distance(floor_at, to);
-    let swim = swum(i.world, (floor_at - to) / max(all, 1e-4), all);
+    let view_far = length(to);
+    var swim = vec2(all, 0.);
+    if !(i.wet == 1u && view_far > 64. && all > 16.) {
+        swim = swum(i.world, (floor_at - to) / max(all, 1e-4), all);
+    }
     // 照到水底的光也要走一段水；池子外头的东西不是隔着水照亮的，不算。
     let deep = max(dot(to - floor_at, i.facing), 0.) * swim.x / max(all, 1e-4);
     let above = 0.8 * deep * (1. - swim.y);
     let path = min(swim.x, deep / max(-base.flat_way.y, 0.1) + 0.3);
     var seen = remove_veil(behind_at(uv), base.veil);
-    // 侧面看进去不知道头顶有多深，不画光斑。
-    if on(FX_WATER) && i.wet == 1u && !is_sunk() {
+    // 侧面看进去不知道头顶有多深，不画光斑；远处或很深处光斑已糊匀淡出。
+    if on(FX_WATER) && i.wet == 1u && !is_sunk() && view_far < 64. && deep < 24. {
         seen *= caustic_on(g.eye_time.xyz + floor_at, deep, i.light, blur + bumpy * path);
     }
     // 吸收，加上被散射回来的天光和阳光。
     return seen * exp(-base.extinct * (path + above)) + base.glow * filled_in(base.extinct, path);
+}
+
+// 远处或远海的波面已按 mip 滤平并向平水面收敛，收紧长边取样上限以免掠射角满跑。
+fn wave_tap_cap(base_cap: i32, far: f32, far_sea: bool) -> i32 {
+    if far_sea || far > 160. { return min(base_cap, 2); }
+    if far > 72. { return min(base_cap, 3); }
+    if far > 36. { return min(base_cap, 4); }
+    return base_cap;
+}
+
+// 远处或高菲涅尔掠射角收紧至对称双采样，保留正负坡度配对以免地平线出现跳变带。
+fn refract_look_cap(far: f32, shine: f32) -> i32 {
+    if far > 20. || shine > 0.96 { return 2; }
+    return LOOKS;
 }

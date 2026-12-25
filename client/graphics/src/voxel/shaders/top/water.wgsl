@@ -156,7 +156,8 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     }
     // 关掉水面效果时只剩平的、不反光的水体。
     let lively = on(FX_WATER);
-    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.)))), lively);
+    let base_cap = select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.)));
+    let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, wave_tap_cap(base_cap, far, below.a > 0.)), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
     let width = 1.4 * max(minor, len / f32(max(taps, 1)));
     let rain = rain_on(i);
@@ -184,12 +185,15 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let origin = planar_start(level, i.world);
     let still = reflect(to / far, up);
+    let share_planar = level >= 0 && far > 45.;
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = running(at, width, calm, i.flow, band);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread, sea); }
+        var tap_planar = Mirrored(vec4(0.), 0., 0.);
+        var has_planar = false;
         // 看不清的起伏也会把倒影抬高：在左右两档坡度上各看一次天。
         for (var e = -1; e <= 1; e += 2) {
             let lean = s.at + away * f32(e) * sqrt(s.rest);
@@ -205,7 +209,19 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
             d.y = abs(d.y);
             var open = 1.;
             if level >= 0 {
-                let seen = planar_seen(level, i.world, gathered(d, still, far), origin);
+                var seen = tap_planar;
+                if !share_planar {
+                    seen = planar_seen(level, i.world, gathered(d, still, far), origin);
+                } else if !has_planar {
+                    // 45 格外 gathered 已收至最窄，同一段波面共享一次平面查询，省去一半步进。
+                    var r0 = reflect(-v, normalize(vec3(-s.at.x, 1., -s.at.y)));
+                    r0.y = abs(r0.y);
+                    var d0 = frame * r0;
+                    d0.y = abs(d0.y);
+                    tap_planar = planar_seen(level, i.world, gathered(d0, still, far), origin);
+                    seen = tap_planar;
+                    has_planar = true;
+                }
                 planar_sum += seen.color * f * w;
                 known += seen.inside * f * w;
                 reach += seen.reach * seen.color.a * f * w;
@@ -254,7 +270,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
 
     // 折射：一个像素里各段波面偏的方向不同，各看一次水底再平均，远处才不碎成一粒粒。
     var under = below.rgb;
-    let looks = select(clamp(taps, 1, LOOKS), 0, below.a > 0.);
+    let looks = select(clamp(taps, 1, refract_look_cap(far, shine)), 0, below.a > 0. || shine >= 0.999);
     var base: Refraction;
     if looks > 0 { base = refraction_at(i, v, to, veil); }
     for (var k = 0; k < looks; k++) {
