@@ -225,4 +225,20 @@ mod tests {
         assert_eq!(&conv.data[4..12], [0., 10., 20., 30., 1., 11., 21., 31.]);
         assert_eq!(&conv.data[12..], [0.; 8]);
     }
+
+    #[test]
+    fn builtin_v2_weights_load_and_fit_4k_budget() {
+        let weights = Weights::parse(crate::BUILTIN_V2).expect("内置 V2 权重应可解析");
+        assert_eq!(weights.arch, crate::v2::ARCH_V2_CORRECT);
+        let loaded = load_v2(&weights).expect("内置 V2 权重结构应有效");
+        assert!(loaded.correct);
+        assert_eq!(loaded.widths, V2Widths([24, 32]));
+        let report = crate::v2::estimate_v2_memory(loaded.widths, true, [1920, 1080], [3840, 2160]);
+        assert!(
+            report.total_bytes <= crate::v2::MAX_4K_BYTES,
+            "4K 逻辑显存超预算: {} > {}",
+            report.total_bytes,
+            crate::v2::MAX_4K_BYTES
+        );
+    }
 }

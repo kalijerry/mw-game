@@ -27,3 +27,6 @@ pub const ARCH: &str = "mw-correct-unet-v1";
 
 /// 随游戏编进去的权重。
 pub const BUILTIN: &[u8] = include_bytes!("../weights/correct-unet-v1.mwnn");
+
+/// 随游戏编进去的第二代修正网络权重（`mw-neural-tsr-v2-correct`）。
+pub const BUILTIN_V2: &[u8] = include_bytes!("../weights/correct-tsr-v2.mwnn");
