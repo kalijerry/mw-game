@@ -52,6 +52,14 @@ fn survey_reads_all_nine_zones_and_counts_growing() {
     let full_report = read_nine_zones(&full);
     assert!(full_report.all_nine_present());
     assert_eq!(full_report.growing_count, SURVEY_ZONE_COUNT);
+
+    // 接近 u64::MAX 时按 u128 比较不因饱和误判为可生长（20% < 25%）。
+    let mut z_huge = Zone::new(u64::MAX, 0);
+    z_huge.cur = u64::MAX / 5;
+    assert_eq!(
+        read_nine_zones(&[Some(&z_huge); SURVEY_ZONE_COUNT]).growing_count,
+        0
+    );
 }
 
 #[test]
@@ -111,6 +119,12 @@ fn harmony_plant_growth_pauses_low_field_and_split_matches_whole() {
     assert!(split.step(HARMONY_CROP_MS - HARMONY_CROP_MS / 3, &z_ok));
     assert_eq!(split.grown_ms(), whole.grown_ms());
     assert_eq!(split.harvest_yield(), Some((2, Some((Essence::Heat, 1)))));
+
+    // 已累计进度时传入超大 dt 不得溢出或回绕。
+    let mut huge = HarmonyPlant::sapling();
+    assert!(!huge.step(1_000, &z_ok));
+    assert!(huge.step(u64::MAX, &z_ok));
+    assert_eq!(huge.grown_ms(), HARMONY_SAPLING_MS);
 }
 
 #[test]
@@ -140,6 +154,20 @@ fn stable_run_resets_on_warp_fires_once_and_round_trips() {
     let mut bad = back.encode();
     bad[17] = 2;
     assert!(StableRunTracker::decode(&bad).is_err());
+
+    // 拒绝 !reached && run_ms == target_ms 的畸形存档。
+    let mut deadlock = vec![1u8];
+    deadlock.extend(STABLE_RUN_TARGET_MS.to_le_bytes());
+    deadlock.extend(STABLE_RUN_TARGET_MS.to_le_bytes());
+    deadlock.push(0);
+    assert!(StableRunTracker::decode(&deadlock).is_err());
+
+    // 已累计时长后传入超大 dt 不得溢出或回绕。
+    let mut huge_run = StableRunTracker::new();
+    assert!(!huge_run.step(1_000, 0));
+    assert!(huge_run.step(u64::MAX, 0));
+    assert!(huge_run.reached());
+    assert_eq!(huge_run.run_ms(), STABLE_RUN_TARGET_MS);
 
     let mut ms_tracker = MilestoneTracker::default();
     for ev in ALL_MILESTONE_EVENTS {
@@ -209,6 +237,8 @@ fn victory_core_list_valid_fires_once_and_survives_reload() {
 
     // 畸形与不一致存档必须拒绝。
     assert!(MagicVictoryState::decode(&[1, 1, 0b0_1111, 1, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
+    assert!(MagicVictoryState::decode(&[1, 0, 0b1_1111, 0]).is_err());
+    assert!(MagicVictoryState::decode(&[1, 0, 0b0_0001, 1, 0, 0, 0, 0, 0, 0, 0, 0]).is_err());
     assert!(MagicVictoryState::decode(&[1, 0, 0b10_0000, 0]).is_err());
     let mut extra = state.encode();
     extra.push(0);

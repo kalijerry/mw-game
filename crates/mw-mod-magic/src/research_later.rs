@@ -46,7 +46,8 @@ pub fn read_nine_zones(zones: &[Option<&Zone>; SURVEY_ZONE_COUNT]) -> SurveyRepo
         .iter()
         .flatten()
         .filter(|z| {
-            z.cap > 0 && z.cur.saturating_mul(100) >= z.cap.saturating_mul(GROW_MIN_FIELD_PCT)
+            z.cap > 0
+                && u128::from(z.cur) * 100 >= u128::from(z.cap) * u128::from(GROW_MIN_FIELD_PCT)
         })
         .count();
     SurveyReport {

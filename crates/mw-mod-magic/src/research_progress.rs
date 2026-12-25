@@ -60,10 +60,15 @@ impl HarmonyPlant {
     /// 按所在区当前谐场推进 `dt_ms` 毫秒，返回是否已成熟。
     pub fn step(&mut self, dt_ms: u64, zone: &Zone) -> bool {
         let ok = zone_grows(zone);
+        let clamped = if ok {
+            dt_ms.min(self.need_ms.saturating_sub(self.grown_ms))
+        } else {
+            0
+        };
         if ok {
-            self.grown_ms = self.grown_ms.saturating_add(dt_ms).min(self.need_ms);
+            self.grown_ms += clamped;
         }
-        self.growth.step(dt_ms, ok)
+        self.growth.step(clamped, ok)
     }
 
     /// 是否已成熟。
@@ -168,8 +173,13 @@ impl StableRunTracker {
     /// 推进 `dt_ms` 毫秒；有失稳计数时清零当前连续时长但保留已达成标记。
     /// 首次达标返回 `true`，之后不再重复触发。
     pub fn step(&mut self, dt_ms: u64, instability: u32) -> bool {
+        let clamped = if instability > 0 {
+            0
+        } else {
+            dt_ms.min(self.target_ms.saturating_sub(self.run_ms))
+        };
         if self.target_ms == STABLE_RUN_MS {
-            let first = self.inner.step(dt_ms, instability);
+            let first = self.inner.step(clamped, instability);
             self.run_ms = self.inner.run_ms();
             self.reached |= first;
             return first;
@@ -178,7 +188,7 @@ impl StableRunTracker {
             self.run_ms = 0;
             return false;
         }
-        self.run_ms = self.run_ms.saturating_add(dt_ms).min(self.target_ms);
+        self.run_ms += clamped;
         let first = self.run_ms >= self.target_ms && !self.reached;
         self.reached |= first;
         first
@@ -223,7 +233,7 @@ impl StableRunTracker {
         let target_ms = u64::from_le_bytes(*target_b);
         let run_ms = u64::from_le_bytes(*run_b);
         let reached = reached_b == 1;
-        if target_ms == 0 || run_ms > target_ms {
+        if target_ms == 0 || run_ms > target_ms || (!reached && run_ms == target_ms) {
             return Err(BAD.into());
         }
         let mut inner = StableRun::default();

@@ -139,6 +139,9 @@ fn area_devices_and_grower_split_steps_stay_consistent() {
     assert!(area_in_bounds(4, -4, 0));
     assert!(!area_in_bounds(5, 0, 0));
     assert!(!area_in_bounds(i64::MAX, 0, 0));
+    assert!(!area_in_bounds(i64::MIN, 0, 0));
+    assert!(!area_in_bounds(0, i64::MIN, 0));
+    assert!(!area_in_bounds(0, 0, i64::MIN));
     assert_eq!(calc_level_column(10, 6), Ok((4, 0)));
     assert_eq!(calc_level_column(3, 8), Ok((0, 5)));
     assert!(calc_level_column(i64::MAX, 0).is_err());
@@ -182,6 +185,9 @@ fn five_sigils_charge_and_haste_round_trips() {
     let mut bal = 10;
     assert_eq!(apply_sigil_click(SigilKind::Light, &mut bal), Ok(1));
     assert_eq!(apply_sigil_click(SigilKind::Grow, &mut bal), Ok(5));
+    assert!(apply_sigil_click(SigilKind::Compress, &mut bal).is_err());
+    assert!(apply_sigil_click(SigilKind::Water, &mut bal).is_err());
+    assert!(apply_sigil_click(SigilKind::Haste, &mut bal).is_err());
     assert_eq!(apply_compress_sigil(9, &mut bal), Ok((1, 0)));
     assert_eq!(
         apply_water_sigil(&mut bal, true),

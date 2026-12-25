@@ -46,6 +46,9 @@ pub fn charge_account(balance_ml: &mut u32, cost: u32) -> Result<(), RiteError> 
 
 /// 触发一次普通点击刻印（照明或催长），按规则扣费。
 pub fn apply_sigil_click(kind: SigilKind, balance_ml: &mut u32) -> Result<u32, RiteError> {
+    if !matches!(kind, SigilKind::Light | SigilKind::Grow) {
+        return Err(RiteError::Refused("请使用对应刻印专用接口".into()));
+    }
     let cost = click_cost_ml(kind.id())
         .ok_or_else(|| RiteError::Refused("该刻印不支持单次点击".into()))?;
     spend(balance_ml, cost)?;

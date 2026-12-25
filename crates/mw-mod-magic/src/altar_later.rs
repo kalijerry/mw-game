@@ -199,7 +199,8 @@ impl AreaGrower {
 /// 判断相对偏移是否落在区域装置范围（以装置为中心 9×9×9）。
 pub fn area_in_bounds(dx: i64, dy: i64, dz: i64) -> bool {
     let half = AREA_DEVICE_SIDE / 2;
-    if dx.abs() > half || dy.abs() > half || dz.abs() > half {
+    let range = -half..=half;
+    if !range.contains(&dx) || !range.contains(&dy) || !range.contains(&dz) {
         return false;
     }
     in_area(dx as i32, dy as i32, dz as i32)

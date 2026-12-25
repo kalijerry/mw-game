@@ -254,7 +254,9 @@ impl MagicVictoryState {
         };
         let latched = std::array::from_fn(|i| (bits & (1 << i)) != 0);
         let settled = *settled_b == 1;
-        if settled && (!latched.iter().all(|&b| b) || settled_at_ms.is_none()) {
+        let bad_settled = settled && (!latched.iter().all(|&b| b) || settled_at_ms.is_none());
+        let bad_pending = !settled && (settled_at_ms.is_some() || latched.iter().all(|&b| b));
+        if bad_settled || bad_pending {
             return Err("魔法通关状态不一致".into());
         }
         Ok(Self {
