@@ -162,7 +162,11 @@ impl VoxelRenderer {
         let (pages, vertices) = self.arena_stats();
         self.last_stats = VoxelStats::from_counts(seen, seen, draw_calls, pages, vertices)
             .with_shadow_redraws(self.casters.iter().map(|c| c.cache.redraws()).sum());
-        self.select_shadow_casters(device, queue, eye);
+        if self.casters.iter().any(|c| c.dirty)
+            || (self.shadow_on && self.shadow.as_ref().is_some_and(|s| s.mixed.is_some()))
+        {
+            self.select_shadow_casters(device, queue, eye);
+        }
     }
 
     pub(super) fn draw_sky(&self, pass: &mut RenderPass<'_>) {
