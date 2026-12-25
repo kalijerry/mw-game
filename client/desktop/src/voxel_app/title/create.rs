@@ -8,6 +8,7 @@ use mw_ui::{PackSelection, WorldProfileKind};
 pub(super) fn launch(
     seed_text: &str,
     profile: WorldProfileKind,
+    creative: bool,
     flat: bool,
     packs: PackSelection,
 ) -> Option<Launch> {
@@ -21,6 +22,7 @@ pub(super) fn launch(
         dir: None,
         seed,
         profile,
+        creative,
         packs: Some(packs),
         is_new: true,
         preset,

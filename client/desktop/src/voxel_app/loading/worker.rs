@@ -22,6 +22,7 @@ pub(in crate::voxel_app) enum WorkerJob {
         dir: Option<PathBuf>,
         seed: i64,
         profile: mw_play::WorldProfile,
+        creative: bool,
         packs: Option<mw_ui::PackSelection>,
         preset: Option<&'static str>,
     },
@@ -33,6 +34,7 @@ pub(in crate::voxel_app) enum WorkerJob {
         dir: PathBuf,
         seed: i64,
         profile: mw_play::WorldProfile,
+        creative: bool,
         packs: Option<mw_ui::PackSelection>,
         preset: Option<&'static str>,
     },
@@ -147,6 +149,7 @@ fn run_worker(
             dir,
             seed,
             profile,
+            creative,
             packs,
             preset,
         } => {
@@ -164,7 +167,7 @@ fn run_worker(
                 });
             }
             let res = prepare_one(
-                job_id, target, seed, profile, packs, preset, &cancel, &mut emit,
+                job_id, target, seed, profile, creative, packs, preset, &cancel, &mut emit,
             );
             finish_single(job_id, &cancel, &tx, Some(guard), res);
         }
@@ -189,6 +192,7 @@ fn run_worker(
                 Some(dir),
                 fresh_seed(),
                 mw_play::WorldProfile::stable(),
+                false,
                 None,
                 None,
                 &cancel,
@@ -200,6 +204,7 @@ fn run_worker(
             dir,
             seed,
             profile,
+            creative,
             packs,
             preset,
         } => {
@@ -208,6 +213,7 @@ fn run_worker(
                 Some(dir),
                 seed,
                 profile,
+                creative,
                 packs,
                 preset,
                 &cancel,
@@ -225,6 +231,7 @@ pub(super) fn prepare_one(
     world: Option<PathBuf>,
     seed: i64,
     profile: mw_play::WorldProfile,
+    creative: bool,
     packs: Option<mw_ui::PackSelection>,
     preset: Option<&'static str>,
     cancel: &AtomicBool,
@@ -245,7 +252,7 @@ pub(super) fn prepare_one(
     let route = hosting::plan(world.as_deref())?;
     if let Route::Create(dir) = &route {
         on_phase(LoadingPhase::LoadWorld);
-        hosting::create(dir, seed, profile.clone(), packs, preset)?;
+        hosting::create(dir, seed, profile.clone(), creative, packs, preset)?;
     }
     let (game, hosted, notes) = hosting::open_existing(&route, &models, &view_cfg, budget)?;
     Ok(Some(PreparedWorld {

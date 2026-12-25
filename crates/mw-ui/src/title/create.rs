@@ -26,6 +26,7 @@ impl super::Title {
 pub(super) struct CreatePage {
     pub(super) buf: String,
     pub(super) profile: WorldProfileKind,
+    pub(super) creative: bool,
     pub(super) flat: bool,
     pub(super) available: PackSelection,
     pub(super) packs: PackSelection,
@@ -41,6 +42,7 @@ impl CreatePage {
         Self {
             buf: String::new(),
             profile: WorldProfileKind::Stable,
+            creative: false,
             flat: false,
             available: PackSelection::default(),
             packs: PackSelection::default(),
@@ -61,10 +63,11 @@ impl CreatePage {
         self.scroll_px = self.scroll_px.clamp(0.0, self.max_scroll());
     }
 
-    /// 打开页面时清空上次输入并重置为稳定世界与默认玩法包。
+    /// 打开页面时清空上次输入并重置为生存模式、稳定世界与默认玩法包。
     pub(super) fn reset(&mut self) {
         self.buf.clear();
         self.profile = WorldProfileKind::Stable;
+        self.creative = false;
         self.flat = false;
         self.packs = self.available;
         self.focus = None;
@@ -106,9 +109,9 @@ impl CreatePage {
             pack_count.div_ceil(cols) as f32
         };
         if pack_count == 0 {
-            196.0
+            202.0
         } else {
-            218.0 + pack_rows * 36.0
+            220.0 + pack_rows * 34.0
         }
     }
 
@@ -126,17 +129,22 @@ impl CreatePage {
 
     pub(super) fn field(&self) -> Rect {
         let b = self.body_rect();
-        Rect::new(b.x, b.y + 20.0 - self.scroll_px, b.w - 8.0, 28.0)
+        Rect::new(b.x, b.y + 16.0 - self.scroll_px, b.w - 8.0, 26.0)
+    }
+
+    pub(super) fn mode_segmented(&self) -> Rect {
+        let b = self.body_rect();
+        Rect::new(b.x, b.y + 64.0 - self.scroll_px, b.w - 8.0, 26.0)
     }
 
     pub(super) fn profile_segmented(&self) -> Rect {
         let b = self.body_rect();
-        Rect::new(b.x, b.y + 74.0 - self.scroll_px, b.w - 8.0, 28.0)
+        Rect::new(b.x, b.y + 112.0 - self.scroll_px, b.w - 8.0, 26.0)
     }
 
     pub(super) fn terrain_row(&self) -> Rect {
         let b = self.body_rect();
-        Rect::new(b.x, b.y + 114.0 - self.scroll_px, b.w - 8.0, 34.0)
+        Rect::new(b.x, b.y + 144.0 - self.scroll_px, b.w - 8.0, 30.0)
     }
 
     /// 废城探险的地图是固定的，没有地形可选。
@@ -162,9 +170,9 @@ impl CreatePage {
         let bw = ((b.w - 8.0 - gap * (cols as f32 - 1.0)) / cols as f32).floor();
         Rect::new(
             b.x + col * (bw + gap),
-            b.y + 204.0 + row * 36.0 - self.scroll_px,
+            b.y + 220.0 + row * 34.0 - self.scroll_px,
             bw,
-            30.0,
+            28.0,
         )
     }
 
@@ -180,9 +188,18 @@ impl CreatePage {
         vec![TitleAction::CreateWorld {
             seed_text: self.buf.trim().to_owned(),
             profile: self.profile,
+            creative: self.creative,
             flat: self.flat && self.can_pick_terrain(),
             packs: self.packs,
         }]
+    }
+
+    pub(super) fn click_mode_index(&mut self, idx: usize) {
+        let picked = idx > 0;
+        if picked != self.creative {
+            self.creative = picked;
+            self.sounds.push(UiSound::Tab);
+        }
     }
 
     fn click_profile_index(&mut self, idx: usize) {

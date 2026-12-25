@@ -59,9 +59,10 @@ impl TitleScene {
                         TitleAction::CreateWorld {
                             seed_text,
                             profile,
+                            creative,
                             flat,
                             packs,
-                        } => match create::launch(&seed_text, profile, flat, packs) {
+                        } => match create::launch(&seed_text, profile, creative, flat, packs) {
                             Some(new) => launch = Some(new),
                             None => self.push_toast(
                                 mw_ui::i18n::tr("desk.title.seed_out_of_range"),

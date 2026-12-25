@@ -46,6 +46,7 @@ impl App {
                 dir: Some(dir),
                 seed,
                 profile,
+                creative: false,
                 packs: None,
                 is_new: false,
                 preset: None,
