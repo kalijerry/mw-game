@@ -17,6 +17,7 @@ mod glass;
 pub mod hopper;
 mod ice;
 pub mod layout_card;
+pub mod mainline_blocks;
 pub mod mapping;
 pub mod mapping_ores;
 pub mod opening;

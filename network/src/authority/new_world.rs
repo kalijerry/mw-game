@@ -99,6 +99,7 @@ pub(super) fn block_registry(plan: &PackPlan) -> Result<Registry, String> {
         mw_voyage::blocks::register_blocks(&mut blocks)?;
     }
     mw_sandbox::enchant::register_enchant_blocks(&mut blocks)?;
+    mw_sandbox::mainline_blocks::register_mainline_blocks(&mut blocks)?;
     let extra = block_table::build_reference()?;
     for index in 0..extra.len() {
         if let Some(def) = extra.def(BlockId(index as u32)) {

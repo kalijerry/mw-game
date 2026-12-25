@@ -67,6 +67,8 @@ ALLOWED = {
     "pack_hand_tools": {"pack_palette"},
     "pack_vehicle_kits": {"pack_palette", "pack_canvas"},
     "pack_voyage": {"pack_palette"},
+    "pack_mainline": {"pack_palette", "pack_terrain"},
+    "pack_mainline_icons": {"pack_iso", "pack_mainline", "pack_palette"},
     "pack_villager": {"pack_palette", "pack_canvas"},
     "pack_lantern": {"pack_palette", "pack_fixture_blocks"},
     "pack_items": {
@@ -130,6 +132,7 @@ ALLOWED = {
     "pack_manifest": {
         "pack_solar",
         "pack_voyage",
+        "pack_mainline",
         "pack_conveyor",
         "pack_tech_blocks",
         "pack_wild_plants",
@@ -175,6 +178,8 @@ ALLOWED = {
         "pack_lantern",
         "pack_surfaces",
         "pack_voyage",
+        "pack_mainline",
+        "pack_mainline_icons",
         "pack_item_looks",
         "pack_rack",
         "pack_expedition_blocks",

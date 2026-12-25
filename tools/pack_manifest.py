@@ -42,6 +42,7 @@ from pack_tubes import RADIUS, TIERS
 from pack_vault import vault_blocks
 from pack_vault_ae import ae_blocks
 from pack_voyage import voyage_blocks
+from pack_mainline import mainline_blocks
 from pack_templates import templates
 from pack_palette import RAMPS, TILE, rgb, save, upscale
 
@@ -163,6 +164,7 @@ def blocks():
     b.update(fluid_blocks())
     b.update(frontier_blocks())
     b.update(voyage_blocks())
+    b.update(mainline_blocks())
     b.update(building_blocks())
     b.update(glass_blocks())
     b.update(grove_blocks())
