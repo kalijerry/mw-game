@@ -29,6 +29,14 @@ pub struct CatalystReading {
     pub fed_ml: u64,
     /// 点了哪些节点、满汇聚开过多久。
     pub nodes: Nodes,
+    /// 炉内已装的再生槽数（0 表示不开启炉内再生）。
+    pub regen_units: u32,
+    /// 在制批数。
+    pub in_flight: usize,
+    /// 炉内尚未再生的残液（毫升）。
+    pub residue_ml: u64,
+    /// 累计完成的原初合金批数（用于 `Medal::Primal`）。
+    pub primal_batches: u32,
 }
 
 impl CatalystReading {
@@ -61,6 +69,7 @@ pub struct CatalystSite {
     hatches: BTreeMap<BlockId, usize>,
     energy: BTreeMap<BlockId, u8>,
     array: Option<BlockId>,
+    regenerator: Option<BlockId>,
     coils: BTreeMap<BlockId, u8>,
     pub(crate) tracked: BTreeSet<BlockPos>,
     /// 上次更新时结构变化到第几次。
@@ -101,6 +110,7 @@ impl CatalystSite {
                 .filter_map(|n| Some((id(&blueprint::catalyst_energy_port_name(n))?, n)))
                 .collect(),
             array: id(blueprint::CATALYST_ARRAY),
+            regenerator: id(blueprint::CATALYST_REGENERATOR),
             coils: [6, 7]
                 .into_iter()
                 .filter_map(|n| Some((id(&blueprint::catalyst_coil_name(n))?, n)))
@@ -112,13 +122,14 @@ impl CatalystSite {
         }
     }
 
-    /// 换掉它会改变熔炉读数的方块：控制器、口、线圈和阵列。
+    /// 换掉它会改变熔炉读数的方块：控制器、口、线圈、阵列和再生槽。
     pub(crate) fn minds(&self, block: BlockId) -> bool {
         self.controllers.contains(&block)
             || self.hatches.contains_key(&block)
             || self.energy.contains_key(&block)
             || self.coils.contains_key(&block)
             || self.array == Some(block)
+            || self.regenerator == Some(block)
     }
 
     /// 蓝图 JSON，方块表缺方块时为空。
@@ -136,7 +147,22 @@ impl CatalystSite {
             wait: r.wait,
             fed_ml: r.unit.forge().consumed_ml,
             nodes: r.unit.nodes(),
+            regen_units: r.unit.forge().regen_units,
+            in_flight: r.unit.forge().in_flight(),
+            residue_ml: r.unit.forge().residue_ml,
+            primal_batches: r.primal_batches,
         })
+    }
+
+    /// 返回 `(是否完成催化洁净闭环, 是否完成原初合金批次)` 供勋章判定。
+    pub fn medal_flags(&self) -> (bool, bool) {
+        let rows = self.forges.rows.read().unwrap_or_else(|e| e.into_inner());
+        let clean = rows.values().any(|r| {
+            let f = r.unit.forge();
+            f.done >= 1 && f.in_flight() == 0 && f.residue_ml == 0
+        });
+        let primal = rows.values().any(|r| r.primal_batches >= 1);
+        (clean, primal)
     }
 
     /// `pos` 处是不是某座成形熔炉的料口或液口。
@@ -183,9 +209,12 @@ impl CatalystSite {
                     power = Some((p, tier));
                 }
             }
-            let (mut array, mut coil) = (false, None);
+            let (mut array, mut regen_units, mut coil) = (false, 0u32, None);
             for block in info.cells.iter().filter_map(|&p| world.block(p)) {
                 array |= Some(block) == self.array;
+                if Some(block) == self.regenerator {
+                    regen_units = regen_units.saturating_add(1);
+                }
                 // 混用时按最低的那块算。
                 if let Some(&tier) = self.coils.get(&block) {
                     coil = Some(coil.map_or(tier, |low: u8| low.min(tier)));
@@ -194,6 +223,7 @@ impl CatalystSite {
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row::new(power.map_or(6, |(_, t)| t));
                 row.unit.set_array(array);
+                row.unit.set_regen_units(regen_units);
                 if let Some(kept) = self.pending.remove(&pos) {
                     if let Err(e) = row.unit.restore(&kept.unit) {
                         eprintln!("存档里 {pos:?} 的催化熔炉读不出，按新建处理：{e}");
@@ -203,6 +233,7 @@ impl CatalystSite {
                 row
             });
             row.unit.set_array(array);
+            row.unit.set_regen_units(regen_units);
             // 区块流出时读不到线圈，保留原来的档位。
             row.coil = coil.unwrap_or(row.coil);
             let giant = self.giant.is_some() && world.block(pos) == self.giant;

@@ -7,12 +7,32 @@ use mw_structure::resolver_blueprint::{
 use mw_world::{BlockId, BlockRegistry};
 use std::collections::BTreeMap;
 
-/// 一份样本的满额产出（暂定：设计篇的样例数量，物品由本模块指定）。
+/// 三级解析炉一份样本的满额基础产出；高档结构按 [`sample_yields_for_level`] 倍数拉开，
+/// 产物槽位固定 3 项以保持 `remainders` 存档格式向后兼容。
 pub const SAMPLE_YIELDS: [(&str, u32); 3] = [
     ("powder_aluminum", 600),
     ("powder_quartz", 300),
     ("powder_platinum", 15),
 ];
+
+/// 按解析炉结构等级（3..=7）给出的产出倍率：`1, 2, 3, 4, 6`。
+///
+/// 最高档 6× 下单批铝粉满额 3,600 份，可完整落入 `resolver_output_port` 的 `output_cap = 4096`。
+pub fn yield_multiplier_for_level(level: u8) -> u32 {
+    match level {
+        0..=3 => 1,
+        4 => 2,
+        5 => 3,
+        6 => 4,
+        _ => 6,
+    }
+}
+
+/// 按结构等级展开一份样本的满额产出表。
+pub fn sample_yields_for_level(level: u8) -> [(&'static str, u32); 3] {
+    let mul = yield_multiplier_for_level(level);
+    SAMPLE_YIELDS.map(|(k, n)| (k, n * mul))
+}
 /// 轻质工质气体的流体键。
 pub const MEDIUM_GAS: &str = "resolver_medium_gas";
 /// 高温工质的流体键。
@@ -56,6 +76,15 @@ impl ResolverIds {
             gas: fluid(MEDIUM_GAS),
             hot: fluid(MEDIUM_HOT),
         }
+    }
+
+    /// 按结构等级缩放后的 `(物品编号, 满额数量)` 产出表。
+    pub(crate) fn yields_for(&self, level: u8) -> Vec<(u32, u32)> {
+        let mul = yield_multiplier_for_level(level);
+        self.yields
+            .iter()
+            .map(|&(item, n)| (item, n * mul))
+            .collect()
     }
 }
 

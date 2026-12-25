@@ -15,13 +15,20 @@ impl FactoryState {
             return;
         };
         let industry = &mut self.industry;
+        let mut made = 0u64;
         self.endgame.drain(|pos, n| {
             let n = u32::try_from(n).unwrap_or(u32::MAX);
             // 位置上还没有机器（读档后机器晚到）时放不进，留着下次。
-            industry
+            let put = industry
                 .with_machine(pos, |m| m.output.insert(item, n))
-                .map_or(0, u64::from)
+                .map_or(0, u64::from);
+            made = made.saturating_add(put);
+            put
         });
+        if made > 0 {
+            self.warp_gates
+                .grant_medal(mw_mod_endgame_site::Medal::ParticleArray);
+        }
     }
 
     /// 批量钻机攒下的矿石搬进该格机器的输出缓冲。

@@ -96,6 +96,7 @@ mod ui_scope;
 mod ui_sounds;
 pub mod vault_screen;
 pub mod vehicle_hud;
+pub mod victory_overlay;
 pub mod widgets;
 
 pub use action::UiAction;
@@ -164,5 +165,8 @@ pub use ui_quick::interact_entry;
 pub use vault_screen::{
     DispatchRow, DispatchTargetPreview, VaultDisks, VaultDispatchPreview, VaultOrderDispatch,
     VaultPreview, VaultQuery, VaultRow, VaultScreen, VaultSort, VaultTab,
+};
+pub use victory_overlay::{
+    VictoryAction, VictoryOverlay, VictoryStat, VictorySummary, VictoryTrack,
 };
 pub use widgets::{draw_focus_ring, nav_grid};

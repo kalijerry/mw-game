@@ -52611,6 +52611,16 @@
       "model": "faces",
       "rig": "warehouse_desk"
     },
+    "base:warp_gate_core": {
+      "emission": 0.65,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_beam_crystal_t5",
+        "side": "tech_hull_control_beam_crystal_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces"
+    },
     "base:warning_sign": {
       "faces": {
         "all": "warning_sign"

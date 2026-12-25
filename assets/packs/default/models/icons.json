@@ -5203,6 +5203,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:medal_warp_gate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:medium_focus_a",
       "texture": "item/parcel"
     },
@@ -9869,6 +9873,26 @@
     {
       "key": "base:warehouse",
       "texture": "item/warehouse"
+    },
+    {
+      "key": "base:warp_gate_core",
+      "texture": "item/bulk_core"
+    },
+    {
+      "key": "base:warp_seg_assembly",
+      "texture": "item/catalyst_alloy_gear"
+    },
+    {
+      "key": "base:warp_seg_control",
+      "texture": "item/cell_core"
+    },
+    {
+      "key": "base:warp_seg_power",
+      "texture": "item/battery_pack_t2"
+    },
+    {
+      "key": "base:warp_seg_structure",
+      "texture": "item/parcel"
     },
     {
       "key": "base:warp_shard",

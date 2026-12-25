@@ -35,7 +35,9 @@
 //! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
 //!
 //! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
-//! 不引用宿主与别的接线模块。恒星熔炉只接了熔炼舱，见 ARCHITECTURE.md。
+//! 不引用宿主与别的接线模块。恒星熔炉（熔炼/熔融/等离子舱）、催化熔炉（含汇聚与炉内再生）、
+//! 解析炉（分档产出）、储能塔、微粒收集器与跃迁门均以本模块作为生产权威入口；
+//! `mw-mod-endgame` 仅保留 `apps/mw-headless` 回放兼容。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
@@ -67,6 +69,9 @@ mod vault;
 mod vault_parts;
 mod vault_save;
 mod view;
+mod warp_gate;
+mod warp_gate_client;
+mod warp_gate_save;
 
 pub use catalyst::{CatalystReading, CatalystSite};
 pub use catalyst_row::{CatalystIds, CatalystWait, CATALYST_POWER};
@@ -77,9 +82,17 @@ pub use drill_unit::DRILL_HOLD_MAX;
 pub use mw_endgame::catalyst_milestones::{
     Node, Nodes, BATCH_STEPS, FED_STEPS, FULL_STEPS, NODE_COST,
 };
+pub use mw_endgame::endgame_cls_reward::{Medal, Medals};
 pub use mw_endgame::resolver::Blocked;
+pub use mw_endgame::warp_gate::{
+    WarpGateBlocked, WarpGatePhase, WarpSegment, WARP_CHARGE_MS, WARP_FUEL_REQUIRED,
+    WARP_POWER_PER_S, WARP_POWER_TIER,
+};
 pub use resolver::{ResolverReading, ResolverSite};
-pub use resolver_parts::{ResolverIds, MEDIUM_GAS, MEDIUM_HOT, SAMPLE_YIELDS};
+pub use resolver_parts::{
+    sample_yields_for_level, yield_multiplier_for_level, ResolverIds, MEDIUM_GAS, MEDIUM_HOT,
+    SAMPLE_YIELDS,
+};
 pub use site::{EndgameSite, COLLECTOR_BLOCK, UNIT_POWER};
 pub use star_forge::{StarForgeReading, StarForgeSite};
 pub use star_forge_ids::STAR_FORGE_SMELT;
@@ -87,6 +100,8 @@ pub use star_forge_ids::{StarForgeIds, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
 pub use view::EndgameView;
+pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
+pub use warp_gate_client::WarpGateIds;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
@@ -103,5 +118,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_bulk_drill",
         "workshop_star_forge",
         "workshop_catalyst_forge",
+        "workshop_warp_gate",
     ],
 };

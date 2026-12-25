@@ -103,6 +103,7 @@ impl FactoryState {
                 .map(EndgameView::Resolver)
         })
         .or_else(|| self.catalyst_forges.reading(p).map(EndgameView::Catalyst))
+        .or_else(|| self.warp_gates.reading(p).map(EndgameView::WarpGate))
     }
 
     /// 没有配方的机器为什么闲着：熔炉的口（29）由控制器取放料，其余是还没放料（1）。
@@ -141,6 +142,7 @@ impl FactoryState {
         load_domain(store, STAR_FORGE, "恒星熔炉状态", |b| {
             self.star_forges.load(b)
         });
+        self.load_warp_gate(store);
     }
 
     /// 写出终局设备的各个域，失败的记进 `failed`。
@@ -160,6 +162,7 @@ impl FactoryState {
                 failed.push(format!("{domain}：{e}"));
             }
         }
+        self.save_warp_gate(store, failed);
     }
 }
 /// 终局页面按钮键的前缀；后面接节点键。
