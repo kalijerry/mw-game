@@ -19,6 +19,7 @@ impl Overlay {
         let victory_shown = mainline::load_victory_shown(files.as_deref());
         let expedition_victory_shown = expedition::load_victory_shown(files.as_deref());
         let expedition_collapsed = expedition::load_collapsed(files.as_deref());
+        let factory_victory_shown = factory_victory::load_factory_victory_shown(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
         let out = Self {
             gpu_export: Default::default(),
@@ -98,6 +99,7 @@ impl Overlay {
             active_victory_track: std::cell::Cell::new(None),
             expedition_victory_shown,
             expedition_collapsed,
+            factory_victory_shown,
         };
         out
     }

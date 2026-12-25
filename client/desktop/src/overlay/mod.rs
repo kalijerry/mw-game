@@ -33,6 +33,7 @@ mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
 mod expedition;
 pub(crate) use expedition::hud_view as expedition_hud_view;
+mod factory_victory;
 mod gen_test;
 mod goal;
 mod help;
@@ -236,6 +237,8 @@ pub struct Overlay {
     pub(crate) expedition_victory_shown: bool,
     /// 废城探险任务追踪卡是否处于收起状态。
     pub(crate) expedition_collapsed: bool,
+    /// 当前存档是否已弹出过工业终局通关结算浮层。
+    pub(crate) factory_victory_shown: bool,
 }
 
 #[cfg(test)]
