@@ -31,6 +31,11 @@ impl StateStore for Memory {
 const SCHEDULE: &str = "runtime_local";
 
 impl Scene<'_> {
+    /// 当前模拟世界的游戏时间（毫秒）。
+    pub fn now_ms(&self) -> u64 {
+        self.st.world.now_ms()
+    }
+
     /// 主维度里每个系统的状态，键是存档域名。
     ///
     /// 会更新分页存档的记账，所以只用在用完即弃的存档副本上。

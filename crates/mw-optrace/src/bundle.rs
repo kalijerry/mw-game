@@ -8,6 +8,7 @@
 mod codec;
 mod decode;
 mod redact;
+pub mod replay;
 mod ring;
 mod text;
 
