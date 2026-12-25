@@ -124,6 +124,9 @@ mod loose;
 mod loose_accept;
 mod loose_api;
 mod loose_ground;
+pub mod magic_hud;
+#[cfg(test)]
+mod magic_hud_tests;
 pub mod mainline_hud;
 #[cfg(feature = "factory")]
 pub mod megabuild;

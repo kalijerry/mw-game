@@ -42,6 +42,7 @@ pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 #[cfg(feature = "factory")]
 pub use crate::look_remote::is_storage_card;
+pub use crate::magic_hud::{MagicHudState, MagicVictorySummary, MagicWarpSeverity};
 pub use crate::mainline_hud::{
     has_factory_pack_id, MainlineHudState, MainlineSnapshotInput, MainlineVictorySummary,
 };
