@@ -71,7 +71,7 @@ impl BlueprintCard {
 pub struct DockRow {
     pub number: u32,
     pub name: String,
-    pub pos: [i32; 3],
+    pub pos: [i64; 3],
     pub powered: bool,
 }
 
@@ -81,7 +81,7 @@ pub struct FleetRow {
     pub id: u32,
     pub label: String,
     pub category: BlueprintCategory,
-    pub pos: [i32; 3],
+    pub pos: [i64; 3],
     pub asleep: bool,
     pub driving: bool,
     pub docked: bool,

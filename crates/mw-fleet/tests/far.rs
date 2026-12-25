@@ -187,3 +187,71 @@ fn crossing_into_another_region_is_seamless() {
     );
     assert!(slow > was.velocity[0] * 0.95, "换区域时慢了：{slow}");
 }
+
+/// 在将近一千亿格处跨区域行驶：无卡顿、无跳变，换区域后能照常停回方块。
+#[test]
+fn crossing_regions_at_the_far_edge_is_seamless() {
+    let start_x: Coord = WORLD_LIMIT / 1024 * 1024 - 1024 * 100;
+    let mut y = Yard::at([start_x, -start_x]);
+    let home = y.home;
+    let core = y.car(home);
+    let key = y.launch(core, Heading::East).unwrap();
+    let plain = Plain {
+        earth: Chunk::filled(y.id("base:grass")),
+        sky: Chunk::filled(AIR),
+    };
+    y.fleet.control(key, go(1.0, 0.0));
+    let step = |y: &mut Yard| {
+        y.ms += 50;
+        y.fleet.step(&plain, &mut y.spaces, &y.catalog, y.ms);
+        y.fleet.pose(key).unwrap()
+    };
+    for _ in 0..200 {
+        step(&mut y);
+    }
+    let origin_x = (home.x as f64 / 1024.0).trunc() * 1024.0;
+    let mut was = y.fleet.pose(key).unwrap();
+    let mut slow = f64::MAX;
+    for _ in 0..60_000 {
+        let now = step(&mut y);
+        let guess = std::array::from_fn(|i| was.at[i] + was.velocity[i] * 0.05);
+        assert!(apart(guess, now.at) < 0.1, "{was:?} 到 {now:?}");
+        slow = slow.min(now.velocity[0]);
+        was = now;
+        if now.at[0] > origin_x + 32_768.0 + 200.0 {
+            break;
+        }
+    }
+    assert!(
+        was.at[0] > origin_x + 32_768.0 + 100.0,
+        "没跨过区域边界：{:?}",
+        was.at
+    );
+    assert!(slow > was.velocity[0] * 0.95, "换区域时慢了：{slow}");
+
+    // 换区域后拉手刹停稳，并能在新区域正常停回方块。
+    y.fleet.control(key, still());
+    for _ in 0..200 {
+        step(&mut y);
+    }
+    let stopped = y.fleet.pose(key).unwrap().at;
+    let [cx, cz] = [
+        (stopped[0].floor() as Coord).div_euclid(16),
+        (stopped[2].floor() as Coord).div_euclid(16),
+    ];
+    for dx in -2..=2 {
+        for dz in -2..=2 {
+            for dy in -1..=2 {
+                let p = ChunkPos::new(cx + dx, dy, cz + dz);
+                let chunk = if dy < 0 { &plain.earth } else { &plain.sky };
+                y.world.insert_chunk(p, chunk.clone());
+            }
+        }
+    }
+    let landed = y.park(key).expect("跨区域后应能停回方块");
+    assert!(
+        (landed.x - stopped[0].floor() as Coord).abs() <= 4
+            && (landed.z - stopped[2].floor() as Coord).abs() <= 4,
+        "停回位置不对：{landed:?} vs {stopped:?}"
+    );
+}
