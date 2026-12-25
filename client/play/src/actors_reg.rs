@@ -37,6 +37,27 @@ pub(crate) fn build_registry(packs: &[Box<dyn GameplayPack>]) -> Result<BuiltAct
         spec: crate::vehicles::MOUNT_SPEC,
         tile_block: crate::vehicles::MOUNT_TILE,
     });
+    // 底座四幕主线实体（规格须与决策 0016 及权威服务端 `mainline::combat_boss` 一致）。
+    regs.push(ActorTypeReg {
+        kind: "base:rift_sentinel",
+        spec: ActorSpec {
+            half_width_mm: 400,
+            height_mm: 1_900,
+            speed_mm_s: 3_200,
+            residency: mw_runtime::Residency::Persistent,
+        },
+        tile_block: "base:rift_stone",
+    });
+    regs.push(ActorTypeReg {
+        kind: "base:sanctum_warden",
+        spec: ActorSpec {
+            half_width_mm: 900,
+            height_mm: 2_800,
+            speed_mm_s: 2_800,
+            residency: mw_runtime::Residency::Persistent,
+        },
+        tile_block: "base:sanctum_brick",
+    });
     for pack in packs {
         regs.extend(pack.register_actors());
     }
