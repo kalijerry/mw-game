@@ -39,7 +39,17 @@ fn die(b: &mut Stepper) -> (u32, BlockPos) {
         }
     }
     let (key, at) = found.expect("箱子在脚边");
-    stay(b, 5);
+    // 大环方块修订按 CLOSE_INTERVAL（300ms）轮询拉取，多等几拍直到客户端同步到新遗物箱。
+    for _ in 0..30 {
+        if b.count("stone") == 0
+            && b.game
+                .space_block(key, at)
+                .is_some_and(|blk| blk != mw_world::AIR)
+        {
+            break;
+        }
+        stay(b, 1);
+    }
     assert_eq!(b.count("stone"), 0);
     let block = b.game.space_block(key, at).expect("看得到箱子");
     assert_ne!(block, mw_world::AIR);
