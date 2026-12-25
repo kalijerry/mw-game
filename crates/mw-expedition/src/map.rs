@@ -3,8 +3,15 @@
 //! 出生点在原点，也就是安全站门内。一条路沿 x 轴通到东边的泵站；中间有一道
 //! 南北向的隔墙，路面穿墙处是积水的检修道和水闸。排水前只能从墙的两端绕行。
 
+use mw_world::Coord;
+
 /// 地面高度。
 pub const GROUND: i32 = 64;
+
+/// 第二基地中转站参考坐标（固定 64 位世界坐标）。
+pub const SECOND_BASE_AT_COORD: [Coord; 3] = [-3, (GROUND + 1) as Coord, -6];
+/// 第二基地货梯工程参考坐标（固定 64 位世界坐标）。
+pub const FREIGHT_LIFT_AT_COORD: [Coord; 3] = [39, (GROUND + 1) as Coord, -6];
 
 /// 方块名：安全站登记台（收货口）。
 pub const DEPOT: &str = "base:exp_depot";
