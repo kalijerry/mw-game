@@ -260,7 +260,7 @@ mod tests_map_menu;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests_rig;
 #[cfg(test)]
 mod tests_s11;

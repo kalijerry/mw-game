@@ -1,6 +1,7 @@
 use super::*;
 use mw_graphics::voxel::shadow::RADIUS;
 use mw_scene::voxel::actor_anim::Animator;
+#[cfg(feature = "factory")]
 use mw_scene::voxel::actor_mesh::actor_meshes;
 
 const SIZE: [u32; 2] = [1600, 900];
@@ -235,6 +236,7 @@ fn the_list_holds_still_and_poses_match_a_full_update() {
 }
 
 #[test]
+#[cfg(feature = "factory")]
 fn every_model_fits_in_the_reach_taken_for_it() {
     let (models, _) = crate::voxel_pack::models();
     let game = crate::test_game::blank(&models);
