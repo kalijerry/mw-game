@@ -36,7 +36,7 @@ impl Warm {
             match apply_world(game, session, event, None) {
                 Applied::Done => {}
                 Applied::Left(SessionEvent::HandshakeAccepted { .. }) => {}
-                other => self.held.push(other),
+                other => hold(&mut self.held, other),
             }
         }
         session.set_pose(game.remote_ready().then(|| report::pose(game, false)));
@@ -54,6 +54,18 @@ impl Warm {
             enter: ready || since.elapsed() >= LIMIT,
         }
     }
+}
+
+/// 攒下一件事。连接状态只留最新的：进场事件之前的状态已经过时，进游戏后再照着处理，
+/// “正在连接”会把已经就位的世界挂起，人走不动也转不了头。
+fn hold(held: &mut Vec<Applied>, applied: Applied) {
+    if matches!(
+        applied,
+        Applied::Spawned | Applied::Left(SessionEvent::StateChanged(_))
+    ) {
+        held.retain(|a| !matches!(a, Applied::Left(SessionEvent::StateChanged(_))));
+    }
+    held.push(applied);
 }
 
 #[cfg(test)]

@@ -5,9 +5,14 @@ use mw_net::{SessionState, Transport};
 use mw_ui::i18n::{tr, tr_args};
 use mw_world::Coord;
 
+/// 这个连接状态下世界要挂起，等下一次进场。
+pub(super) fn suspends_world(state: &SessionState) -> bool {
+    !matches!(state, SessionState::Connected { .. })
+}
+
 impl Play {
     pub(super) fn apply_net_state(&mut self, state: SessionState) {
-        if !matches!(state, SessionState::Connected { .. }) {
+        if suspends_world(&state) {
             self.game.reset_remote_life();
             self.game.suspend_remote();
             self.hurt.reset();

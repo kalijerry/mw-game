@@ -1,4 +1,5 @@
 use super::*;
+use crate::voxel_app::remote_life::suspends_world;
 use mw_local_host::{LocalHost, NewWorldSpec};
 use mw_net::RemoteChunkSource;
 
@@ -36,5 +37,41 @@ fn a_hosted_world_has_ground_before_the_loading_screen_leaves() {
     let under = mw_world::BlockPos::new(feet.x as _, feet.y as _, feet.z as _).chunk();
     assert!(game.is_chunk_meshed(under));
     assert!(warm.held.iter().any(|a| matches!(a, Applied::Spawned)));
+    // 进游戏后照常处理攒下的事件，之后人还得能动、能转头。
+    for held in &warm.held {
+        if let Applied::Left(SessionEvent::StateChanged(state)) = held {
+            if suspends_world(state) {
+                game.suspend_remote();
+            }
+        }
+    }
+    assert!(game.remote_ready(), "进游戏后世界被挂起了：{:?}", warm.held);
+    let yaw = game.player().look.yaw;
+    let input = mw_player::FrameInput {
+        mouse_delta: glam::Vec2::new(200., 0.),
+        ..Default::default()
+    };
+    // 游戏里每帧收事件、问载具、走一帧；载具回话之前人还不能动。
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while game.player().look.yaw == yaw {
+        for event in session.poll_events() {
+            apply_world(&mut game, &session, event, None);
+        }
+        session.ask_vehicles(game.vehicle_ask());
+        game.frame(&input, 0.016);
+        assert!(std::time::Instant::now() < deadline, "视角转不动");
+        std::thread::sleep(Duration::from_millis(16));
+    }
     drop(host.close(Some(session), None));
+}
+
+/// 等超时进游戏时可能还停在“正在连接”：进场之前的状态不能留到进游戏后。
+#[test]
+fn a_state_older_than_the_spawn_is_not_replayed() {
+    use mw_net::SessionState;
+    let mut held = Vec::new();
+    let connecting = SessionEvent::StateChanged(SessionState::Connecting);
+    hold(&mut held, Applied::Left(connecting));
+    hold(&mut held, Applied::Spawned);
+    assert!(matches!(held.as_slice(), [Applied::Spawned]), "{held:?}");
 }
