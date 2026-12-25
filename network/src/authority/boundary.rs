@@ -70,6 +70,7 @@ fn put_all(store: &mut impl ChunkStore, copies: &Copies) {
 
 /// 提交成功后要登记的内容。
 pub(super) struct Marks {
+    dir: std::path::PathBuf,
     players: Vec<(mw_player_store::PlayerState, u64)>,
     vitals: Vec<(u64, u64)>,
     diets: Vec<(u64, u64)>,
@@ -156,6 +157,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
             .collect(),
     };
     let marks = Marks {
+        dir: dir.to_path_buf(),
         players,
         vitals,
         diets,
@@ -186,6 +188,9 @@ pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>)
     settle_chunks(&st.world, &mut st.dirty_chunks, &marks.chunks);
     if let Some(rev) = marks.chests {
         st.chests.mark_saved(rev);
+    }
+    if let Some(log) = &mut st.handoff {
+        log.prune_after_checkpoint(&marks.dir);
     }
     Ok(())
 }

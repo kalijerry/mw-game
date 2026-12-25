@@ -47,6 +47,8 @@ pub struct Journal {
     active: Option<File>,
     active_len: u64,
     next_seq: u64,
+    pub(crate) pruned_segments: u64,
+    pub(crate) pruned_bytes: u64,
     recovery: Recovery,
 }
 
@@ -160,6 +162,8 @@ impl Journal {
             active,
             active_len,
             next_seq: next.unwrap_or(1),
+            pruned_segments: 0,
+            pruned_bytes: 0,
             recovery,
         })
     }

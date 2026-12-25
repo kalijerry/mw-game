@@ -183,7 +183,7 @@ pub(in crate::authority) fn build_state(
     *publications
         .write()
         .map_err(|_| anyhow!("publications unavailable"))? = pubs;
-    let handoff = crate::authority::handoff::HandoffLog::open(&cfg.save_dir)?;
+    let handoff = crate::authority::handoff::open_with(&cfg.save_dir, cfg.journal_retention)?;
     let applied_upto = crate::authority::handoff::applied_upto(&mut store, &handoff)?;
     let (regional, initial_ms) = (cfg.grants.regional(), world.now_ms());
     let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
