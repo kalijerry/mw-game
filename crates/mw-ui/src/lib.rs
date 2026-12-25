@@ -15,6 +15,7 @@ mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
 pub mod enchant_screen;
+pub mod expedition;
 pub mod fleet_screen;
 pub mod flow_view;
 pub mod form_screen;

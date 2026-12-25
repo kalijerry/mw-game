@@ -55,6 +55,9 @@ impl Play {
         if self
             .overlay
             .sync_mainline_victory(&mut self.game, logical_size)
+            || self
+                .overlay
+                .sync_expedition_victory(&mut self.game, logical_size)
         {
             self.sync_cursor();
         }

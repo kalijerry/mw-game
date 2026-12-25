@@ -80,6 +80,8 @@ pub struct HudInfo<'a> {
     pub pure_base: bool,
     /// 只读底座四幕主线 HUD 视图（未同步时为 `None`）。
     pub mainline: Option<mw_ui::mainline::MainlineHudView>,
+    /// 只读废城探险 HUD 视图（未同步时为 `None`）。
+    pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
 }
 
 /// 八方位名称。
@@ -244,6 +246,7 @@ impl Overlay {
                 info.reduced_motion,
             );
             self.draw_mainline_boss(ctx, &mut stage, info);
+            self.draw_expedition_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info);
         }

@@ -28,6 +28,11 @@ pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
 pub use crate::dropped::Dropped;
+pub use crate::expedition_hud::{
+    ExpeditionHudState, ExpeditionOrderItem, ExpeditionOrderSnapshot, ExpeditionPowerPriority,
+    ExpeditionPowerSnapshot, ExpeditionReportSnapshot, ExpeditionServiceSnapshot,
+    ExpeditionSnapshotInput, ExpeditionStopReason, ExpeditionVictorySummary,
+};
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
