@@ -73,6 +73,10 @@ fn page(v: &HusbandrySnapshot) -> SitePage {
         ),
         ("hive_near".into(), list(v.near.clone())),
         ("hive_ethanol".into(), text(v.tank_ethanol_micro / 1000)),
+        (
+            "hive_functional_bees".into(),
+            text(v.milestone().functional_bee_count),
+        ),
     ];
     let mut actions = Vec::new();
     if v.industrial {

@@ -1,6 +1,8 @@
 //! 农区站点页：鱼塘、鱼篓、汁嘴、苗圃、集雨桶、农场管理器和温室（含种子库）。
 //!
-//! 产物还不能进背包，页面只显示待取数量，不给取走按钮。
+//! 除集雨桶（存水，不落物品）外，其余设备与农场管理器经 `Stocked` 把产物搬入宿主出货盘，
+//! 由宿主通过 `SitePage::add_stock` 附加 `take:物品:件数` 取出按钮，走 `Kind::Take`
+//! 安全入包（满包拒绝不吞物，并发争抢不重复发放）。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_farm::{
@@ -94,6 +96,18 @@ fn device(view: &FarmDeviceView) -> SitePage {
     }
     rows.push(("farm_pending".into(), text(view.pending)));
     rows.push(("farm_progress".into(), text(view.progress_ms / 1000)));
+    let ready_output = match view.kind {
+        "pond" | "large_pond" | "trap" if view.pending > 0 => {
+            Some(format!("fish_raw ×{}", view.pending))
+        }
+        "sap_tap" if view.pending >= 4 => Some(format!("resin ×{}", view.pending / 4)),
+        "nursery" if view.pending > 0 => Some(format!("sapling ×{}", view.pending)),
+        _ => None,
+    };
+    rows.push((
+        "farm_outputs".into(),
+        ready_output.map_or_else(|| SiteValue::Key("empty".into()), SiteValue::Text),
+    ));
     SitePage {
         kind: view.kind.into(),
         rows,
@@ -133,6 +147,9 @@ fn manager(view: &FarmManagerView) -> SitePage {
     ];
     for (i, zone) in view.zones.iter().enumerate() {
         let names = zone_choices(zone.trees);
+        if names.is_empty() {
+            continue;
+        }
         let current = zone
             .choice
             .as_ref()

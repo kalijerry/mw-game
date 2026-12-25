@@ -1,7 +1,9 @@
 //! 灶台页面：装炊具、往料仓放食材、备料、按类做菜。成菜从出货盘的取出按钮拿走。
 
 use super::{SiteAction, SitePage, SiteValue};
-use mw_mod_diet::{cookware, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS};
+use mw_mod_diet::{
+    cookware, is_later_dish, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS,
+};
 use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
@@ -36,10 +38,19 @@ const COOK_BUTTONS: usize = 8;
 fn page(v: &KitchenView) -> SitePage {
     let mut rows: Vec<(Cow<'static, str>, SiteValue)> = Vec::new();
     let kinds = v.kinds();
-    if let Some(kind) = kinds.get(usize::from(v.kind) % kinds.len().max(1)) {
+    let idx = if kinds.is_empty() {
+        0
+    } else {
+        usize::from(v.kind) % kinds.len()
+    };
+    if let Some(kind) = kinds.get(idx) {
         rows.push((
             "kitchen_menu".into(),
             SiteValue::Key(format!("dish_{kind}").into()),
+        ));
+        rows.push((
+            "kitchen_page".into(),
+            SiteValue::Text(format!("{} / {}", idx + 1, kinds.len())),
         ));
     }
     for (item, n) in &v.pantry {
@@ -49,6 +60,20 @@ fn page(v: &KitchenView) -> SitePage {
         ));
     }
     let dishes = v.dishes();
+    let later_count = dishes.iter().filter(|(d, _)| is_later_dish(d)).count();
+    let ready_dishes: Vec<_> = dishes.iter().filter(|d| v.ready(d.1)).collect();
+    if !dishes.is_empty() {
+        rows.push((
+            "kitchen_ready".into(),
+            SiteValue::Text(format!("{} / {}", ready_dishes.len(), dishes.len())),
+        ));
+        if later_count > 0 {
+            rows.push((
+                "kitchen_later".into(),
+                SiteValue::Text(later_count.to_string()),
+            ));
+        }
+    }
     for (dish, need) in &dishes {
         let list: Vec<String> = parts(need).map(|(i, n)| format!("{i}:{n}")).collect();
         rows.push((
@@ -64,8 +89,7 @@ fn page(v: &KitchenView) -> SitePage {
         actions.push(act("kitchen_kind".into(), "kind", ""));
         actions.push(act("kitchen_back".into(), "back", ""));
     }
-    let ready = dishes.iter().filter(|d| v.ready(d.1));
-    for (dish, _) in ready.take(COOK_BUTTONS) {
+    for (dish, _) in ready_dishes.into_iter().take(COOK_BUTTONS) {
         actions.push(act(format!("cook:{dish}"), "cook", dish));
     }
     let mut wanted: BTreeSet<&str> = dishes
