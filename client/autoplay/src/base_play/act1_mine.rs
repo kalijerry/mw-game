@@ -1,7 +1,9 @@
 //! 第一幕：基础生存工具、下矿直达 `y=14` 采掘 `ore_deep_crystal` 与 `rift_stone`、合成深晶装备与引燃器。
 
 use super::common::{eat_if_hurt, find_loaded_blocks, safe_tidy};
-use super::mine_nav::{climb_one, is_near_lava, poke_sides, tunnel_one_step};
+use super::mine_nav::{
+    climb_one, is_near_lava, poke_sides, step_tunnel_unvisited, tunnel_one_step,
+};
 pub(crate) use super::mine_nav::{descend_stair, step_into};
 use crate::bot::{Bot, Stuck};
 use mw_world::{BlockPos, BlockRegistry, Coord};
@@ -37,6 +39,7 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
     const TARGET_Y: Coord = 17;
     let mut heading = 0usize;
     let (mut steps, mut fails, mut last_dc) = (0u32, 0u32, bot.have("deep_crystal"));
+    let mut visited = std::collections::HashSet::<(Coord, Coord)>::new();
     loop {
         // 至少 10 颗深晶：深晶镐(3) + 深晶剑(2) + 裂隙引燃器(1) + 4×圣所信标钥(4)。
         let need_more = if bot.have("crystal_pick") > 0 { 0 } else { 3 }
@@ -71,7 +74,7 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
             last_dc = bot.have("deep_crystal");
             continue;
         }
-        if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 10) {
+        if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 8) {
             fails = 0;
             continue;
         }
@@ -80,11 +83,11 @@ pub(crate) fn mine_deep_crystal_and_gear(bot: &mut Bot) -> Result<(), Stuck> {
         }
         if steps > 0 && steps % 4 == 0 {
             poke_sides(bot, heading);
-            if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 10) {
+            if mine_visible_nearby(bot, "base:ore_deep_crystal", "deep_crystal", 8) {
                 continue;
             }
         }
-        if tunnel_one_step(bot, &mut heading) {
+        if step_tunnel_unvisited(bot, &mut heading, &mut visited) {
             steps += 1;
             fails = 0;
         } else {
@@ -120,9 +123,10 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
     if bot.have("crystal_pick") == 0 {
         return Err("缺少 crystal_pick，无法开采 rift_stone".into());
     }
-    const TARGET_Y: Coord = 17;
+    const TARGET_Y: Coord = 16;
     let mut heading = 1usize;
     let (mut steps, mut fails) = (0u32, 0u32);
+    let mut visited = std::collections::HashSet::<(Coord, Coord)>::new();
     while bot.have("rift_stone") < 12 {
         if bot.late() {
             return Err(format!(
@@ -131,6 +135,9 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
             ));
         }
         if bot.have("crystal_pick") == 0 {
+            if bot.have("deep_crystal") >= 3 && bot.get("crystal_pick", 1).is_ok() {
+                continue;
+            }
             return Err("采掘裂隙岩途中丢失 crystal_pick".into());
         }
         safe_tidy(bot);
@@ -139,17 +146,30 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
             descend_stair(bot, TARGET_Y)?;
             continue;
         }
-        if mine_visible_nearby(bot, "base:rift_stone", "rift_stone", 10) {
+        if bot.cell().y < TARGET_Y - 2 {
+            if climb_one(bot) {
+                fails = 0;
+            } else {
+                let _ = tunnel_one_step(bot, &mut heading);
+                heading = (heading + 1) % 4;
+                fails += 1;
+                if fails > 20 {
+                    return Err(format!("坠入低层 y={} 且无法脱困", bot.cell().y));
+                }
+            }
+            continue;
+        }
+        if mine_visible_nearby(bot, "base:rift_stone", "rift_stone", 8) {
             fails = 0;
             continue;
         }
-        if steps > 0 && steps % 4 == 0 {
+        if steps > 0 && steps % 3 == 0 {
             poke_sides(bot, heading);
-            if mine_visible_nearby(bot, "base:rift_stone", "rift_stone", 10) {
+            if mine_visible_nearby(bot, "base:rift_stone", "rift_stone", 8) {
                 continue;
             }
         }
-        if tunnel_one_step(bot, &mut heading) {
+        if step_tunnel_unvisited(bot, &mut heading, &mut visited) {
             steps += 1;
             fails = 0;
         } else {
@@ -180,18 +200,34 @@ pub(crate) fn mine_rift_and_igniter(bot: &mut Bot) -> Result<(), Stuck> {
 fn mine_visible_nearby(bot: &mut Bot, block_name: &str, item_key: &str, radius: Coord) -> bool {
     let me = bot.cell();
     let is_rift = item_key == "rift_stone";
-    let min_y = if is_rift { 14 } else { 15 };
     let list = find_loaded_blocks(bot, block_name, me, radius, (me.y - 4).max(1), me.y + 4);
     for at in list {
-        if at.y < min_y || !has_exposed_face(bot, at) || (!is_rift && is_near_lava(bot, at)) {
+        if at.y < 15 || !has_exposed_face(bot, at) {
+            continue;
+        }
+        let near_lava = is_near_lava(bot, at);
+        if !is_rift && near_lava {
             continue;
         }
         let had = bot.have(item_key);
-        if bot.reach(at).and_then(|()| bot.break_cell(at)).is_ok() {
-            if super::common::solid_block_under(bot, at.offset([0, -1, 0]))
+        let broke = if near_lava {
+            // 岩浆湖岸的裂隙石：仅在当前站位伸手可及范围内直挖，绝不自动寻路靠近岩浆边缘。
+            if bot.feet().distance(crate::path::mid(at)) > 4.6 {
+                continue;
+            }
+            bot.break_cell(at)
+        } else {
+            bot.reach(at).and_then(|()| bot.break_cell(at))
+        };
+        if broke.is_ok() {
+            if !near_lava
+                && super::common::solid_block_under(bot, at.offset([0, -1, 0]))
                 && !super::common::is_lava(bot, at.offset([0, -1, 0]))
             {
                 bot.pick_up(item_key, had);
+            } else {
+                // 等待掉落飞到脚边或原地捡起，绝不跨进岩浆格。
+                bot.await_server();
             }
             let now = bot.have(item_key);
             if now > had {

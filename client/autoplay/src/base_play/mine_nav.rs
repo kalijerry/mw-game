@@ -91,9 +91,43 @@ pub(crate) fn tunnel_one_step(bot: &mut Bot, heading: &mut usize) -> bool {
         return false;
     }
     if !solid_block_under(bot, floor) {
-        let _ = bot.place_at("cobble", floor);
+        if bot.place_at("cobble", floor).is_err() || !solid_block_under(bot, floor) {
+            return false;
+        }
+    }
+    // 禁止踏入下方紧邻岩浆或未封底的空洞，杜绝从 y=16 坠入 y=13 岩浆池。
+    if !solid_block_under(bot, floor) || is_lava(bot, floor) {
+        return false;
     }
     step_into(bot, front)
+}
+
+/// 优先朝未访问方向掘进一格（防止遇阻后 180° 折返重复走空巷道）。
+pub(crate) fn step_tunnel_unvisited(
+    bot: &mut Bot,
+    heading: &mut usize,
+    visited: &mut std::collections::HashSet<(Coord, Coord)>,
+) -> bool {
+    let me = bot.cell();
+    visited.insert((me.x, me.z));
+    let order = [
+        *heading,
+        (*heading + 1) % 4,
+        (*heading + 3) % 4,
+        (*heading + 2) % 4,
+    ];
+    for cand in order {
+        let [dx, dz] = cardinal(cand);
+        if visited.contains(&(me.x + Coord::from(dx), me.z + Coord::from(dz))) {
+            continue;
+        }
+        let mut try_h = cand;
+        if tunnel_one_step(bot, &mut try_h) {
+            *heading = cand;
+            return true;
+        }
+    }
+    tunnel_one_step(bot, heading)
 }
 
 /// 平直走入相邻格 `target`（最长 1.5 秒）。
@@ -121,7 +155,7 @@ pub(crate) fn step_into(bot: &mut Bot, target: BlockPos) -> bool {
 pub(crate) fn climb_one(bot: &mut Bot) -> bool {
     let me = bot.cell();
     clear_cell(bot, me.offset([0, 2, 0]));
-    if is_lava(bot, me.offset([0, 2, 0])) {
+    if is_lava(bot, me.offset([0, 2, 0])) || is_lava(bot, me.offset([0, 1, 0])) {
         return false;
     }
     let mut inp = FrameInput::default();
@@ -130,10 +164,10 @@ pub(crate) fn climb_one(bot: &mut Bot) -> bool {
         bot.tick(inp);
         if bot.cell().y > me.y {
             let _ = bot.place_at("cobble", me);
-            return true;
+            return bot.cell().y > me.y;
         }
     }
-    bot.place_at("cobble", me).is_ok()
+    false
 }
 
 /// 四向水平单位向量（`+X`, `+Z`, `-X`, `-Z`）。

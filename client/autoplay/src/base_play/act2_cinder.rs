@@ -60,6 +60,22 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
         (1, 4),
         (2, 4),
     ];
+    // 先在门洞内搭 2 列临时圆石脚手架，确保高处门框与顶梁都有稳定支撑面。
+    for v in 1..=3 {
+        for u in 1..=2 {
+            let s = origin.offset([u, v, 0]);
+            if !solid_block_under(bot, s) {
+                let _ = bot.place_at("cobble", s);
+            }
+        }
+    }
+    eprintln!(
+        "    [裂隙门] 开始搭门，origin=({},{},{})，rift_stone={}",
+        origin.x,
+        origin.y,
+        origin.z,
+        bot.have("rift_stone")
+    );
     for (u, v) in EDGES {
         let cell = origin.offset([u, v, 0]);
         if bot.name(cell) == "base:rift_stone" {
@@ -73,7 +89,27 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                 let _ = bot.place_at("cobble", under);
             }
         }
-        bot.place_firmly("rift_stone", cell)?;
+        if bot.place_at("rift_stone", cell).is_err() {
+            bot.await_server();
+            if bot.name(cell) == "base:rift_stone" {
+                continue;
+            }
+            // 抬高站位到与待摆行相近的高度后重试（纯粹玩家搭脚手架操作）。
+            let want_y = origin.y + mw_world::Coord::from(v) - 1;
+            for _ in 0..4 {
+                if bot.cell().y >= want_y {
+                    break;
+                }
+                if !super::mine_nav::climb_one(bot) {
+                    break;
+                }
+            }
+            bot.place_firmly("rift_stone", cell)?;
+        }
+        eprintln!(
+            "    [裂隙门] 已摆 ({u},{v})，剩 rift_stone={}",
+            bot.have("rift_stone")
+        );
     }
     for v in 1..=3 {
         for u in 1..=2 {
