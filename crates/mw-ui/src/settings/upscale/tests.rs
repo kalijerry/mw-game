@@ -73,6 +73,8 @@ fn the_method_is_kept_by_name_but_needs_its_library() {
     s.toggle(Field::UpscaleMethod);
     assert_eq!(s.upscale.method, UpscaleMethod::Ai);
     s.toggle(Field::UpscaleMethod);
+    assert_eq!(s.upscale.method, UpscaleMethod::Neural);
+    s.toggle(Field::UpscaleMethod);
     s.toggle(Field::UpscaleMethod);
     assert!(s.to_json().contains("xess_sr"));
     let mut back = Settings::from_json(&s.to_json()).unwrap();
@@ -148,6 +150,9 @@ fn selecting_ai_enables_temporal_without_replacing_other_preferences() {
     assert_eq!(back.upscale.scale(), 50);
     assert_eq!(back.upscale.scale, None);
     back.toggle(Field::UpscaleMethod);
+    assert_eq!(back.upscale.method(), UpscaleMethod::Neural);
+    assert_eq!(back.upscale.neural_model, NeuralModel::V2);
+    back.toggle(Field::UpscaleMethod);
     assert_eq!(back.upscale.method(), UpscaleMethod::Own);
     assert!(back.upscale.generating());
     assert_eq!(back.upscale.sharpness(), 0.65);
@@ -170,4 +175,35 @@ fn turning_ai_off_restores_the_scale_and_keeps_the_method() {
     s.toggle(Field::Upscale);
     assert!(s.upscale.ai_active());
     assert_eq!(s.upscale.scale(), 50);
+}
+
+#[test]
+fn neural_defaults_to_v2_switches_to_v1_and_roundtrips() {
+    let mut s = Settings::default();
+    assert!(s.upscale.locked(Field::NeuralModel));
+    s.toggle(Field::NeuralModel);
+    assert_eq!(s.upscale.neural_model, NeuralModel::V2);
+
+    let mut s = Settings::from_json(r#"{"upscale":{"method":"neural","scale":80}}"#).unwrap();
+    assert_eq!(s.upscale.method(), UpscaleMethod::Neural);
+    assert_eq!(s.upscale.neural_model, NeuralModel::V2);
+    assert!(s.upscale.neural_active() && s.upscale.fixed_half_scale());
+    assert!(!s.upscale.locked(Field::NeuralModel));
+    assert!(s.upscale.locked(Field::RenderScale));
+    assert!(s.upscale.locked(Field::Sharpness));
+    assert!(s.upscale.locked(Field::FrameGen));
+    assert_eq!(s.upscale.scale(), 50);
+    assert_eq!(s.upscale.sharpness(), 0.);
+    assert!(!s.upscale.generating());
+
+    s.toggle(Field::NeuralModel);
+    assert_eq!(s.upscale.neural_model, NeuralModel::V1);
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert_eq!(back.upscale.method(), UpscaleMethod::Neural);
+    assert_eq!(back.upscale.neural_model, NeuralModel::V1);
+
+    let mut off = back;
+    off.toggle(Field::Upscale);
+    assert!(!off.upscale.neural_active());
+    assert_eq!(off.upscale.scale(), 80);
 }

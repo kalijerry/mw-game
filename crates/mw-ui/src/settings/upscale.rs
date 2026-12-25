@@ -1,6 +1,9 @@
 //! 渲染比例、超分与插帧。界面始终按原生分辨率绘制，这里只管场景。
 
+mod methods;
+
 use super::{Field, FrameGenLive};
+pub use methods::{NeuralModel, UpscaleMethod};
 use serde::{Deserialize, Serialize};
 
 /// 渲染比例的范围和步长，百分比。
@@ -9,32 +12,6 @@ const SCALE: (u8, u8, u8) = (35, 100, 5);
 const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
 /// 降低渲染比例时是否默认打开超分。
 const AUTO: bool = true;
-
-/// 时域超分用哪种算法。存盘用名字，认不出的名字按自研的。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", from = "String")]
-pub enum UpscaleMethod {
-    /// 各家显卡都能用的算法。
-    General,
-    /// 自研的，按方块世界定制；静止画面更清楚，也更快，通用算法用不了的电脑也能用。
-    #[default]
-    Own,
-    /// XeSS-SR，要玩家自己把库文件放到游戏旁边。
-    XessSr,
-    /// 实验性时域模型，每边固定放大两倍。
-    Ai,
-}
-
-impl From<String> for UpscaleMethod {
-    fn from(name: String) -> Self {
-        match name.as_str() {
-            "ai" => Self::Ai,
-            "general" => Self::General,
-            "xess_sr" => Self::XessSr,
-            _ => Self::Own,
-        }
-    }
-}
 
 /// 场景的绘制分辨率和放大方式。
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -56,6 +33,8 @@ pub struct UpscaleSettings {
     pub sharpness: f32,
     /// 玩家选的算法；能不能用见 [`Self::method`]。
     pub method: UpscaleMethod,
+    /// 选用“神经修正”时使用的网络版本，默认第二代。
+    pub neural_model: NeuralModel,
     /// 玩家是否打开插帧；实际取值见 [`Self::generating`]。
     pub generate: bool,
     /// 游戏旁边有没有 XeSS-SR 的库文件，由客户端读设置时填。没有就选不到它。
@@ -79,6 +58,7 @@ impl Default for UpscaleSettings {
             temporal: None,
             sharpness: 0.3,
             method: UpscaleMethod::Own,
+            neural_model: NeuralModel::V2,
             generate: false,
             xess_installed: false,
             live: None,
@@ -92,19 +72,35 @@ impl UpscaleSettings {
         self.method == UpscaleMethod::Ai && self.temporal != Some(false)
     }
 
+    /// 自研神经修正超分是否处于启用态。
+    pub fn neural_active(&self) -> bool {
+        self.method == UpscaleMethod::Neural && self.temporal != Some(false)
+    }
+
+    /// 当前是否锁定在每边 50% 渲染比例（A模型或神经修正）。
+    pub fn fixed_half_scale(&self) -> bool {
+        self.ai_active() || self.neural_active()
+    }
+
+    /// 当前选择的算法是否属于神经网络超分（A模型或神经修正）。
+    pub fn model_method(&self) -> bool {
+        matches!(self.method, UpscaleMethod::Ai | UpscaleMethod::Neural)
+    }
+
     fn selected_scale(&self) -> Option<u8> {
-        if self.ai_active() {
+        if self.fixed_half_scale() {
             Some(50)
         } else {
             self.scale
         }
     }
 
-    /// AI 不用旧算法的锐化和插帧。保留存盘值，切回旧算法时再用。
+    /// AI / 神经修正不用旧算法的锐化和插帧。保留存盘值，切回旧算法时再用。
     pub(crate) fn locked(&self, field: Field) -> bool {
         match field {
-            Field::RenderScale => self.ai_active(),
-            Field::FrameGen | Field::Sharpness => self.method == UpscaleMethod::Ai,
+            Field::RenderScale => self.fixed_half_scale(),
+            Field::FrameGen | Field::Sharpness => self.model_method(),
+            Field::NeuralModel => self.method() != UpscaleMethod::Neural,
             _ => false,
         }
     }
@@ -134,7 +130,7 @@ impl UpscaleSettings {
     /// 替玩家打开抗锯齿时用自研的，它在哪种显卡上都能用。
     pub fn method(&self) -> UpscaleMethod {
         match self.method {
-            UpscaleMethod::Ai => UpscaleMethod::Ai,
+            UpscaleMethod::Ai | UpscaleMethod::Neural => self.method,
             _ if self.temporal.is_none() && self.needs_smoothing => UpscaleMethod::Own,
             UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::Own,
             method => method,
@@ -171,11 +167,18 @@ impl UpscaleSettings {
         let (on, now) = (self.temporal(), self.method());
         self.method = match now {
             UpscaleMethod::General => UpscaleMethod::Ai,
-            UpscaleMethod::Ai => UpscaleMethod::Own,
+            UpscaleMethod::Ai => UpscaleMethod::Neural,
+            UpscaleMethod::Neural => UpscaleMethod::Own,
             UpscaleMethod::Own if self.xess_installed => UpscaleMethod::XessSr,
             UpscaleMethod::Own | UpscaleMethod::XessSr => UpscaleMethod::General,
         };
-        self.temporal = Some(on || self.method == UpscaleMethod::Ai);
+        self.temporal = Some(on || self.model_method());
+    }
+
+    pub(super) fn toggle_neural_model(&mut self) {
+        if !self.locked(Field::NeuralModel) {
+            self.neural_model = self.neural_model.next();
+        }
     }
 
     pub(super) fn clamped(mut self) -> Self {
@@ -200,6 +203,7 @@ impl UpscaleSettings {
             Field::Upscale => Some(f32::from(self.temporal())),
             Field::FrameGen => Some(f32::from(self.generating())),
             Field::UpscaleMethod => Some(f32::from(self.method() != UpscaleMethod::General)),
+            Field::NeuralModel => Some(f32::from(self.neural_model == NeuralModel::V2)),
             Field::Sharpness => Some(self.sharpness()),
             _ => None,
         }
@@ -216,7 +220,7 @@ impl UpscaleSettings {
                 self.scale = (step < STEPS).then(|| SCALE.0 + step * SCALE.2);
             }
             Field::Sharpness => self.sharpness = (t * 20.0).round() / 20.0,
-            Field::Upscale | Field::UpscaleMethod | Field::FrameGen => {}
+            Field::Upscale | Field::UpscaleMethod | Field::NeuralModel | Field::FrameGen => {}
             _ => return false,
         }
         true
@@ -244,9 +248,11 @@ impl UpscaleSettings {
             Field::UpscaleMethod => Some(crate::i18n::tr(match self.method() {
                 UpscaleMethod::Ai => "settings.val.upscale_ai",
                 UpscaleMethod::General => "settings.val.upscale_general",
+                UpscaleMethod::Neural => "settings.val.upscale_neural",
                 UpscaleMethod::Own => "settings.val.upscale_own",
                 UpscaleMethod::XessSr => "settings.val.upscale_xess",
             })),
+            Field::NeuralModel => Some(crate::i18n::tr(self.neural_model.label_key())),
             Field::Sharpness if self.locked(f) => Some(crate::i18n::tr("settings.val.off")),
             Field::Sharpness => Some(format!("{}%", (self.sharpness * 100.0).round())),
             _ => None,

@@ -83,6 +83,7 @@ impl Settings {
             | Field::RenderScale
             | Field::Upscale
             | Field::UpscaleMethod
+            | Field::NeuralModel
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle

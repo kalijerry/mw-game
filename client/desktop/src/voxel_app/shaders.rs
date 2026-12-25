@@ -28,6 +28,10 @@ pub(super) struct Shaders {
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
+    /// 已经提示过神经修正超分不可用。
+    neural_warned: bool,
+    /// 当前装在渲染器上的神经修正模型版本。
+    pub(super) installed_neural: Option<settings::NeuralModel>,
     /// 已经提示过所选的超分方式用不了。
     refusal_shown: Option<UpscaleMethod>,
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
@@ -100,7 +104,9 @@ fn named(tier: Tier) -> ShaderTier {
 pub(super) fn method(settings: &Settings) -> UpscaleMethod {
     match settings.upscale.method() {
         settings::UpscaleMethod::Ai => UpscaleMethod::Ai,
-        settings::UpscaleMethod::General => UpscaleMethod::General,
+        settings::UpscaleMethod::General | settings::UpscaleMethod::Neural => {
+            UpscaleMethod::General
+        }
         settings::UpscaleMethod::Own => UpscaleMethod::Own,
         settings::UpscaleMethod::XessSr => UpscaleMethod::XessSr,
     }
@@ -227,8 +233,6 @@ impl Play {
     /// 光晕、渲染比例和超分交给渲染宿主（统一覆盖 `wgpu` 与原生 `Metal`）。
     pub(super) fn apply_quality(&mut self) {
         let glow = self.vui.ui.ui.settings.glow;
-        #[cfg(feature = "lab")]
-        let glow = crate::lab::upscale::glow(glow);
         let depth_blur = self.vui.ui.ui.settings.shows_depth_blur();
         let wants_gen = self.wants_generation();
         let size = self.window.inner_size().into();
@@ -243,9 +247,13 @@ impl Play {
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = layered;
         let u = s.upscale;
+        let glow = glow || u.neural_active();
+        #[cfg(feature = "lab")]
+        let glow = crate::lab::upscale::glow(glow);
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || wants_gen;
         self.shaders.warned &= u.temporal();
+        self.sync_neural_upscaler(u);
         let quality = Quality {
             scale: f32::from(u.scale()) / 100.,
             temporal,
