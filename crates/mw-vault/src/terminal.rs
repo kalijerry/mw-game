@@ -80,7 +80,6 @@ impl Terminal {
             Tab::Fluids => &[Medium::Fluid],
             Tab::Both => &[Medium::Item, Medium::Fluid],
         };
-        let needle = self.search.to_lowercase();
         let mut out: Vec<Entry> = Vec::new();
         for &m in media {
             let stored = vault.listing(m);
@@ -94,7 +93,7 @@ impl Terminal {
                 });
             }
         }
-        out.retain(|e| needle.is_empty() || e.name.to_lowercase().contains(&needle));
+        out.retain(|e| mw_items::pinyin::name_matches(&e.name, &self.search));
         if self.craftable_only {
             out.retain(|e| e.craftable);
         }

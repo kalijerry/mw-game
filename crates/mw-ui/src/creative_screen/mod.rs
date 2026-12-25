@@ -5,7 +5,6 @@ mod draw;
 mod events;
 mod ops;
 
-use mw_items::lookup::search;
 use mw_items::{Category, ItemId, ItemRegistry, PlayerInv};
 
 use crate::action::UiAction;
@@ -111,10 +110,12 @@ impl CreativeScreen {
 
     pub(super) fn requery(&mut self, reg: &ItemRegistry) {
         let cat = self.tabs[self.tab.min(self.bag())].1;
-        let exact: Vec<ItemId> = search(reg, &self.query)
-            .into_iter()
-            .filter(|&i| cat.is_none_or(|c| reg.get(i).category == c))
-            .collect();
+        let exact: Vec<ItemId> = mw_items::lookup::search_with_names(reg, &self.query, |id| {
+            crate::i18n::item_def_name(reg.get(id))
+        })
+        .into_iter()
+        .filter(|&i| cat.is_none_or(|c| reg.get(i).category == c))
+        .collect();
         self.results = if !exact.is_empty() || self.query.trim().is_empty() {
             exact
         } else {
@@ -253,5 +254,31 @@ impl CreativeScreen {
         }
         player.cursor.0 = None;
         Vec::new()
+    }
+}
+
+#[cfg(test)]
+mod pinyin_tests {
+    use super::*;
+
+    #[test]
+    fn creative_search_supports_pinyin_and_ranks_key_first() {
+        let reg = ItemRegistry::from_json(
+            r#"{"items":[
+                {"key":"workbench","name":"工作台","category":"block"},
+                {"key":"gzt_chip","name":"控制片","category":"material"}
+            ]}"#,
+        )
+        .unwrap();
+        let mut s = CreativeScreen::new((1280.0, 720.0), &reg);
+        s.query = "gongzuotai".into();
+        s.requery(&reg);
+        let keys: Vec<_> = s.results.iter().map(|&i| reg.get(i).key.as_str()).collect();
+        assert_eq!(keys, vec!["workbench"]);
+
+        s.query = "gzt".into();
+        s.requery(&reg);
+        let keys: Vec<_> = s.results.iter().map(|&i| reg.get(i).key.as_str()).collect();
+        assert_eq!(keys, vec!["gzt_chip", "workbench"]);
     }
 }

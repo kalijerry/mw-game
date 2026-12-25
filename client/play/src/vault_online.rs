@@ -14,7 +14,6 @@ impl VoxelGame {
         lines: impl IntoIterator<Item = OnlineLine<'a>>,
         f: &VaultFilter,
     ) -> Vec<VaultLine> {
-        let needle = f.search.to_lowercase();
         let items = self.items();
         let mut out: Vec<VaultLine> = lines
             .into_iter()
@@ -32,15 +31,15 @@ impl VoxelGame {
                     let id = items.id(key)?;
                     (id.0, crate::i18n::item_def_name(items.get(id)))
                 };
-                (name.to_lowercase().contains(&needle) || key.contains(&needle)).then_some(
-                    VaultLine {
+                mw_items::pinyin::match_name_or_key(&name, key, &f.search)
+                    .is_some()
+                    .then_some(VaultLine {
                         key: id,
                         fluid,
                         name,
                         count,
                         craftable,
-                    },
-                )
+                    })
             })
             .collect();
         out.sort_by(|a, b| match f.by_count {
@@ -208,5 +207,68 @@ impl VoxelGame {
         let name = crate::i18n::item_def_name(def);
         let notice = crate::i18n::tr_args("play.vault.bulk_online_asked", &[("name", &name)]);
         Some((Some(def.key.clone()), notice))
+    }
+}
+
+#[cfg(test)]
+mod pinyin_tests {
+    use super::*;
+    use glam::Vec3;
+    use mw_scene::voxel::models::Models;
+    use mw_stream::StreamConfig;
+    use mw_world::{Chunk, ChunkPos, ChunkSource};
+    use std::sync::Arc;
+
+    struct StubSource;
+    impl ChunkSource for StubSource {
+        fn generate(&self, _: ChunkPos) -> Chunk {
+            Chunk::default()
+        }
+        fn try_generate(&self, _: ChunkPos) -> Option<Chunk> {
+            None
+        }
+        fn deferred(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn online_vault_lines_matches_pinyin_full_and_initials() {
+        let game = VoxelGame::open_remote(
+            &Models::default(),
+            Arc::new(StubSource),
+            Vec3::ZERO,
+            StreamConfig {
+                threads: 1,
+                radius_h: 1,
+                radius_v: 1,
+                ..Default::default()
+            },
+            crate::PackConfig::default(),
+        )
+        .unwrap();
+        let items = game.items();
+        let Some(wb) = items.id("workbench") else {
+            return;
+        };
+        let key = items.get(wb).key.clone();
+        let name = crate::i18n::item_def_name(items.get(wb));
+        if !name.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c)) {
+            return;
+        }
+        let rows = [(key.as_str(), false, 3, false)];
+        let f_full = VaultFilter {
+            search: "gongzuotai".into(),
+            items: true,
+            fluids: true,
+            by_count: false,
+            descending: false,
+        };
+        let f_init = VaultFilter {
+            search: "gzt".into(),
+            ..f_full.clone()
+        };
+        assert_eq!(game.online_vault_lines(rows, &f_full).len(), 1);
+        assert_eq!(game.online_vault_lines(rows, &f_init).len(), 1);
     }
 }
