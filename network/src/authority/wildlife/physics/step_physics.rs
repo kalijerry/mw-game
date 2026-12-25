@@ -13,36 +13,28 @@ impl AuthorityState {
         let outdoors = self.cur_dim.is_main();
         let gravity = self.cur_dim_gravity_accel();
         let seed = self.wildlife.env.seed();
-        let host = &mut self.wildlife.physics;
-        let steps = snow_steps(host.state.now_ms(), now);
+        let steps = snow_steps(self.wildlife.physics.state.now_ms(), now);
         let proposed = {
             let (_, terrain) = self
                 .world
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
                 .context("missing terrain snapshot")?;
+            self.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+            let host = &mut self.wildlife.physics;
             let view = Cells {
                 terrain,
                 blocks: &blocks,
             };
             host.observe(&view, &self.chunk_revs);
-            let picked = sim
-                .as_ref()
-                .map(|range| range.pick(|span| terrain.chunks.range(span).map(|(&c, _)| c)));
-            let active_chunks = sim.as_ref().zip(picked.as_deref()).map(|(range, loaded)| {
-                loaded
-                    .iter()
-                    .copied()
-                    .chain(range.forced().iter().copied())
-                    .map(at)
-                    .collect()
-            });
-            let mut proposed =
-                host.state
-                    .advance_with_gravity(&view, now, active_chunks.as_ref(), gravity);
+            let picked = sim.as_ref().map(|_| self.sim_cache.terrain_picked());
+            let active_chunks = sim.as_ref().map(|_| self.sim_cache.terrain_active());
+            let mut proposed = host
+                .state
+                .advance_with_gravity(&view, now, active_chunks, gravity);
             if outdoors {
                 let kind = |x: Coord, z: Coord| precipitation_at(seed as i64, x, z);
                 let fallen: BTreeMap<Pos, BlockId> = steps
-                    .flat_map(|step| match picked.as_deref() {
+                    .flat_map(|step| match picked {
                         Some(list) if snowing => {
                             snowfall(&view, &*blocks, seed, step, list.iter().copied(), kind)
                         }
