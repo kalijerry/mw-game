@@ -9,7 +9,7 @@ mod keep;
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
-use mw_scene::voxel::actor_anim::Animator;
+use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::figure::{figure_meshes, FigureDraw, Person, Style, Walkers};
 use mw_scene::voxel::parts::PartFrame;
@@ -129,6 +129,8 @@ pub struct Moving {
     meshes: Vec<ChunkMesh>,
     /// 生物的步子和转头。
     animator: Animator,
+    /// 复用每帧动作缓冲。
+    poses: Vec<ActorAnim>,
     /// 哪些生物要拼网格。
     keep: keep::Keep,
     /// 合批画的生物。
@@ -220,13 +222,20 @@ impl Moving {
     ) {
         self.revision += 1;
         // 画不到的也照常迈步：步子按挪动累计，断了再转回来腿和头会跳一下。
-        let poses = self.animator.update(dt, actors, Some(eye));
-        let (actors, poses) = self.keep.pick(sight, actors, poses);
-        let mut draws = game.actor_draws(&actors);
-        for (draw, anim) in draws.iter_mut().zip(poses) {
-            draw.anim = anim;
-        }
-        let creatures = self.creatures.show(gpu, &draws, eye, self.revision);
+        self.animator
+            .update_into(dt, actors, Some(eye), &mut self.poses);
+        let kept = self.keep.pick_indices(sight, actors);
+        let monitors = game.monitors();
+        let creatures = self.creatures.show_game(
+            gpu,
+            game,
+            actors,
+            kept,
+            &self.poses,
+            eye,
+            &monitors,
+            self.revision,
+        );
         let meshes = actor_mesh::merge_dynamic(
             drops::drop_meshes(&game.drop_instances(), self.revision),
             creatures,

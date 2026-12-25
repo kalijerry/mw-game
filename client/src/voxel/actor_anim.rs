@@ -4,6 +4,7 @@
 //! 不写台账、不进存档，也不影响点选和判定。
 
 use crate::voxel::actors::ActorRenderInstance;
+use crate::voxel::creature::herd::LOD_DISTANCE;
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
@@ -21,6 +22,8 @@ const LEG_SWING: f32 = 0.65;
 const JUMP: f32 = 1.5;
 /// 多近的观察者会让生物扭头看过来，格。
 const LOOK_RANGE: f32 = 8.0;
+const LOOK_RANGE_SQ: f32 = LOOK_RANGE * LOOK_RANGE;
+const LOD_DIST_SQ: f64 = (LOD_DISTANCE as f64) * (LOD_DISTANCE as f64);
 /// 头相对身子最多扭多少，弧度。
 const HEAD_TURN: f32 = 1.2;
 /// 头最多抬低多少，弧度。
@@ -65,12 +68,19 @@ struct State {
 pub struct Animator {
     /// 先后同上一次的 `actors`。
     states: Vec<(u64, State)>,
+    /// 复用上一帧的状态缓冲，避免每帧重新分配。
+    scratch: Vec<(u64, State)>,
     seconds: f32,
 }
 
 /// `to - from` 归到 `[-PI, PI)`。
+#[inline]
 fn turn(from: f32, to: f32) -> f32 {
-    (to - from + PI).rem_euclid(TAU) - PI
+    let diff = to - from;
+    if (-PI..PI).contains(&diff) {
+        return diff;
+    }
+    (diff + PI).rem_euclid(TAU) - PI
 }
 
 /// 离目标靠近一步；`tau` 越小跟得越紧。
@@ -80,17 +90,19 @@ fn ease(dt: f32, tau: f32) -> f32 {
 
 /// 观察者在近处且不在背后时，头该扭到的角度。
 fn look_at(a: &ActorRenderInstance, yaw: f32, viewer: [f64; 3]) -> Option<[f32; 2]> {
-    let d = [
-        (viewer[0] - a.pos[0]) as f32,
-        (viewer[1] - a.pos[1]) as f32 - a.height * 0.85,
-        (viewer[2] - a.pos[2]) as f32,
-    ];
-    let flat = d[0].hypot(d[2]);
-    let side = turn(yaw, d[0].atan2(d[2]));
-    (flat < LOOK_RANGE && flat > 0.2 && side.abs() < HEAD_TURN + 0.4).then(|| {
+    let dx = (viewer[0] - a.pos[0]) as f32;
+    let dz = (viewer[2] - a.pos[2]) as f32;
+    let flat_sq = dx * dx + dz * dz;
+    if flat_sq >= LOOK_RANGE_SQ || flat_sq <= 0.04 {
+        return None;
+    }
+    let dy = (viewer[1] - a.pos[1]) as f32 - a.height * 0.85;
+    let flat = flat_sq.sqrt();
+    let side = turn(yaw, dx.atan2(dz));
+    (side.abs() < HEAD_TURN + 0.4).then(|| {
         [
             side.clamp(-HEAD_TURN, HEAD_TURN),
-            (-d[1].atan2(flat)).clamp(-HEAD_TILT, HEAD_TILT),
+            (-dy.atan2(flat)).clamp(-HEAD_TILT, HEAD_TILT),
         ]
     })
 }
@@ -104,11 +116,23 @@ impl Animator {
         actors: &[ActorRenderInstance],
         viewer: Option<[f64; 3]>,
     ) -> Vec<ActorAnim> {
+        let mut out = Vec::new();
+        self.update_into(dt, actors, viewer, &mut out);
+        out
+    }
+
+    /// 复用 `out` 缓冲更新动作姿势，避免每帧重新分配 `Vec<ActorAnim>`。
+    pub fn update_into(
+        &mut self,
+        dt: f32,
+        actors: &[ActorRenderInstance],
+        viewer: Option<[f64; 3]>,
+        out: &mut Vec<ActorAnim>,
+    ) {
         let dt = dt.clamp(0.0, 0.25);
         self.seconds += dt;
         let eased = [0.12, 0.08, 0.15].map(|tau| ease(dt, tau));
         let was = &self.states;
-        // 没有谁进出时两次的先后一样，用不上这张表。
         let mut places = None;
         let mut recall = |i: usize, id: u64| {
             if let Some((_, same)) = was.get(i).filter(|w| w.0 == id) {
@@ -118,49 +142,88 @@ impl Animator {
                 places.get_or_insert_with(|| was.iter().copied().collect::<HashMap<_, _>>());
             places.get(&id).copied()
         };
-        let mut next = Vec::with_capacity(actors.len());
-        let out = actors
-            .iter()
-            .enumerate()
-            .map(|(i, a)| {
-                let mut s = recall(i, a.id).unwrap_or(State {
-                    pos: a.pos,
-                    yaw: a.yaw,
-                    speed: 0.0,
-                    phase: 0.0,
-                    head: [0.0; 2],
-                });
-                let moved = (a.pos[0] - s.pos[0]).hypot(a.pos[2] - s.pos[2]) as f32;
-                let moved = if moved > JUMP { 0.0 } else { moved };
-                if dt > 0.0 {
-                    s.speed += (moved / dt - s.speed) * eased[0];
+        let mut next = std::mem::take(&mut self.scratch);
+        next.clear();
+        next.reserve(actors.len());
+        out.clear();
+        out.reserve(actors.len());
+        let inv_dt = if dt > 0.0 { 1.0 / dt } else { 0.0 };
+        for (i, a) in actors.iter().enumerate() {
+            let mut s = recall(i, a.id).unwrap_or(State {
+                pos: a.pos,
+                yaw: a.yaw,
+                speed: 0.0,
+                phase: 0.0,
+                head: [0.0; 2],
+            });
+            let dx = a.pos[0] - s.pos[0];
+            let dz = a.pos[2] - s.pos[2];
+            let moved = if (dx == 0.0 && dz == 0.0)
+                || dx.abs() > f64::from(JUMP)
+                || dz.abs() > f64::from(JUMP)
+            {
+                0.0
+            } else {
+                let m = (dx * dx + dz * dz).sqrt() as f32;
+                if m > JUMP {
+                    0.0
+                } else {
+                    m
                 }
-                s.phase = (s.phase + moved * stride_of(a)).rem_euclid(TAU);
-                s.pos = a.pos;
-                s.yaw += turn(s.yaw, a.yaw) * eased[1];
-                // 每只错开，站成一排时不会齐刷刷地动。
-                let own = self.seconds + (a.id % 97) as f32 * 0.71;
-                let glance = [(own * 0.45).sin().powi(3) * 0.7, 0.0];
-                let head = viewer.and_then(|v| look_at(a, s.yaw, v)).unwrap_or(glance);
-                for (now, want) in s.head.iter_mut().zip(head) {
-                    *now += (want - *now) * eased[2];
-                }
+            };
+            if dt > 0.0 {
+                s.speed += (moved * inv_dt - s.speed) * eased[0];
+            }
+            if moved > 0.0 {
+                let next_phase = s.phase + moved * stride_of(a);
+                s.phase = if next_phase < TAU {
+                    next_phase
+                } else if next_phase < TAU * 2.0 {
+                    next_phase - TAU
+                } else {
+                    next_phase.rem_euclid(TAU)
+                };
+            }
+            s.pos = a.pos;
+            s.yaw += turn(s.yaw, a.yaw) * eased[1];
+            let own = self.seconds + (a.id % 97) as f32 * 0.71;
+            let far = viewer.is_some_and(|v| {
+                let (vx, vy, vz) = (a.pos[0] - v[0], a.pos[1] - v[1], a.pos[2] - v[2]);
+                vx * vx + vy * vy + vz * vz >= LOD_DIST_SQ
+            });
+            if far {
+                s.head = [0.0; 2];
                 next.push((a.id, s));
-                let stride = (s.speed / FULL_STRIDE_SPEED).min(1.0);
-                let walk = s.phase.sin() * LEG_SWING * stride;
-                let breathe = (own * 1.8).sin() * 0.05 * (1.0 - stride);
-                ActorAnim {
-                    leg: walk,
-                    arm: walk * 0.35 + breathe,
-                    head_yaw: s.head[0],
-                    head_pitch: s.head[1],
+                out.push(ActorAnim {
+                    leg: 0.0,
+                    arm: 0.0,
+                    head_yaw: 0.0,
+                    head_pitch: 0.0,
                     yaw: Some(s.yaw),
                     clock: own,
-                }
-            })
-            .collect();
-        self.states = next;
-        out
+                });
+                continue;
+            }
+            let head = viewer
+                .and_then(|v| look_at(a, s.yaw, v))
+                .unwrap_or_else(|| [(own * 0.45).sin().powi(3) * 0.7, 0.0]);
+            for (now, want) in s.head.iter_mut().zip(head) {
+                *now += (want - *now) * eased[2];
+            }
+            next.push((a.id, s));
+            let stride = (s.speed / FULL_STRIDE_SPEED).min(1.0);
+            let walk = s.phase.sin() * LEG_SWING * stride;
+            let breathe = (own * 1.8).sin() * 0.05 * (1.0 - stride);
+            out.push(ActorAnim {
+                leg: walk,
+                arm: walk * 0.35 + breathe,
+                head_yaw: s.head[0],
+                head_pitch: s.head[1],
+                yaw: Some(s.yaw),
+                clock: own,
+            });
+        }
+        self.scratch = std::mem::replace(&mut self.states, next);
     }
 }
 

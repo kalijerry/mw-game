@@ -133,6 +133,13 @@ impl RemoteDeaths {
 }
 
 impl crate::VoxelGame {
+    /// 当前是否有任何远端生物处于倒地姿态。
+    pub(crate) fn has_remote_down(&self) -> bool {
+        self.remote_life
+            .as_ref()
+            .is_some_and(|s| !s.down_actors.is_empty())
+    }
+
     /// 远端同步的生物当前是否处于倒地姿态。
     pub(crate) fn remote_down(&self, actor_id: u64) -> bool {
         self.remote_life

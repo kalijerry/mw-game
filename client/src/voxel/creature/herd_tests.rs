@@ -47,7 +47,7 @@ fn every_creature_is_drawn_once_with_its_own_shape() {
     let draws = mixed(4321, 0.5);
     let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
     for _ in 0..2 {
-        assert!(herd.pose(&draws, None, 1, &mut frame).is_empty());
+        assert!(herd.pose(&draws, None, &[], 1, &mut frame).is_empty());
         assert_eq!((herd.shapes().len(), frame.runs.len()), (7, 7));
         let mut seen = vec![false; draws.len()];
         let mut next = 0;
@@ -64,7 +64,7 @@ fn every_creature_is_drawn_once_with_its_own_shape() {
     }
     let alone = {
         let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
-        herd.pose(&draws[4000..4001], None, 1, &mut frame);
+        herd.pose(&draws[4000..4001], None, &[], 1, &mut frame);
         assert_ne!(herd.revision(), 0);
         frame.instances[0]
     };
@@ -84,7 +84,7 @@ fn shapes_with_deeper_joints_and_plain_models_stay_out() {
     plain.creature = None;
     let draws = [deep, plain, draw(3, 2., Species::Hound)];
     let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
-    let rest = herd.pose(&draws, None, 1, &mut frame);
+    let rest = herd.pose(&draws, None, &[], 1, &mut frame);
     let rest: Vec<_> = rest.iter().map(|d| d.actor.id).collect();
     assert_eq!((rest, frame.instances.len()), (vec![1, 2], 1));
 }
@@ -112,7 +112,7 @@ fn reflections_get_the_same_nearest_faces_from_far_fewer_creatures() {
         faces: 1000,
     };
     let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
-    herd.pose(&draws, Some(mirror), 1, &mut frame);
+    herd.pose(&draws, Some(mirror), &[], 1, &mut frame);
     let all = distances(&actor_meshes(&draws, 1), mirror.eye);
     let near = distances(&frame.near, mirror.eye);
     assert!(
@@ -127,7 +127,90 @@ fn reflections_get_the_same_nearest_faces_from_far_fewer_creatures() {
         faces: usize::MAX,
         ..mirror
     };
-    herd.pose(&draws, Some(few), 1, &mut frame);
+    herd.pose(&draws, Some(few), &[], 1, &mut frame);
     let inside = |all: Vec<f32>| all.into_iter().filter(|&d| d < 48.).collect::<Vec<_>>();
     assert_eq!(inside(distances(&frame.near, few.eye)), inside(all));
+}
+
+#[test]
+fn simple_shapes_shrink_every_builtin_and_wild_species_and_keep_sink() {
+    let book = CreatureBook::parse(pack_tests::DEFAULT_JSON).0;
+    let skin = |species, model| CreatureSkin {
+        species,
+        tiles: [1, 2, 3, 4, 5, 6],
+        down: true,
+        model,
+    };
+    let wild = (0..).map(Species::Wild);
+    let wild = wild.map_while(|s| Some(skin(s, Some(book.get(s)?))));
+    let plain = Species::ALL.map(|s| skin(s, None));
+    let mut checked = 0;
+    for skin in plain.into_iter().chain(wild) {
+        let full = CreatureShape::of(&skin).expect("都能合批");
+        let simple = CreatureShape::simple(&skin, full.mesh.indices.len()).expect("都能简化");
+        assert!(!simple.mesh.indices.is_empty());
+        assert!(simple.mesh.vertices.len() < full.mesh.vertices.len());
+        assert!(simple.mesh.indices.len() < full.mesh.indices.len());
+        assert!(simple
+            .joints
+            .iter()
+            .all(|j| j.moves == [0, 0, 0, pose::SINK]));
+        let down = pose::simple_joints(skin.lie_drop(), true);
+        let up = pose::simple_joints(skin.lie_drop(), false);
+        assert_eq!(up, [0.0; pose::JOINTS]);
+        assert!(down[usize::from(pose::SINK as u8) - 1] <= 0.0);
+        checked += 1;
+    }
+    assert!(checked > Species::ALL.len());
+}
+
+#[test]
+fn far_creatures_switch_to_simple_lod_unless_near_a_detail_eye() {
+    let eye = [0., 64., 0.5];
+    let cam = [200., 64., 0.5];
+    let near = draw(1, 10., Species::Hound);
+    let far = draw(2, 60., Species::Hound);
+    let by_cam = draw(3, 205., Species::Hound);
+    let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
+    // 只看主相机：远处的和探头边的走简化模型。
+    herd.pose(
+        &[near.clone(), far.clone(), by_cam.clone()],
+        None,
+        &[eye],
+        1,
+        &mut frame,
+    );
+    let full_runs: Vec<_> = frame
+        .runs
+        .iter()
+        .filter(|r| !herd.is_simple(r.shape))
+        .collect();
+    let lod_runs: Vec<_> = frame
+        .runs
+        .iter()
+        .filter(|r| herd.is_simple(r.shape))
+        .collect();
+    assert_eq!(full_runs.iter().map(|r| r.count).sum::<u32>(), 1);
+    assert_eq!(lod_runs.iter().map(|r| r.count).sum::<u32>(), 2);
+    // 加上探头观察点：探头边的回到高精度模型。
+    herd.pose(&[near, far, by_cam], None, &[eye, cam], 2, &mut frame);
+    let full_count: u32 = frame
+        .runs
+        .iter()
+        .filter(|r| !herd.is_simple(r.shape))
+        .map(|r| r.count)
+        .sum();
+    let lod_count: u32 = frame
+        .runs
+        .iter()
+        .filter(|r| herd.is_simple(r.shape))
+        .map(|r| r.count)
+        .sum();
+    assert_eq!((full_count, lod_count), (2, 1));
+    // 倒地的远距生物仍保留下沉量。
+    let mut down = draw(4, 90., Species::Dairy);
+    down.creature.as_mut().unwrap().down = true;
+    herd.pose(&[down], None, &[eye], 3, &mut frame);
+    let sink = frame.instances[0].joints[usize::from(pose::SINK as u8) - 1];
+    assert!(sink < 0.0, "倒地简化模型应下沉：{sink}");
 }

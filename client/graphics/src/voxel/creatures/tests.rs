@@ -152,7 +152,7 @@ fn the_shader_poses_every_species_like_the_plain_meshes() {
         let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
         let draws = poses(&skin);
         assert!(
-            herd.pose(&draws, None, 1, &mut frame).is_empty(),
+            herd.pose(&draws, None, &[], 1, &mut frame).is_empty(),
             "都能合批"
         );
         let [shape] = herd.shapes() else {
@@ -215,7 +215,7 @@ fn standing(id: u64, x: f64) -> CreatureInstance {
     let mut draw = poses(&skin).remove(0);
     (draw.actor.id, draw.actor.pos[0]) = (id, x);
     let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
-    herd.pose(&[draw], None, 1, &mut frame);
+    herd.pose(&[draw], None, &[], 1, &mut frame);
     frame.instances[0]
 }
 
@@ -225,4 +225,45 @@ fn the_pose_before_follows_the_same_creature_when_others_come_and_go() {
     let now = [standing(2, 20.), standing(9, 90.), standing(3, 30.)];
     let found: Vec<_> = before(&now, &was).map(|c| (c.id, c.feet[0])).collect();
     assert_eq!(found, [(2, 2.), (9, 90.), (3, 3.)]);
+}
+
+#[test]
+fn parallel_write_was_matches_before_and_ring_wrap_invalidates_prev_slot() {
+    let origin = [0, 0];
+    let was: Vec<_> = (0..1200u64).map(|i| standing(i, i as f64)).collect();
+    let mut now = Vec::with_capacity(1200);
+    for i in (0..1200u64).rev() {
+        let id = if i % 10 == 0 { 5000 + i } else { i };
+        now.push(standing(id, (i + 1000) as f64));
+    }
+    let want: Vec<u8> = before(&now, &was)
+        .flat_map(|c| c.to_bytes(origin))
+        .collect();
+    let mut places = upload::IdMap::default();
+    let mut got = Vec::new();
+    upload::write_was(&now, &was, origin, &mut places, &mut got);
+    assert_eq!(got, want);
+
+    let Ok(mut r) = Renderer::offscreen([16, 16], false) else {
+        return;
+    };
+    let tiles = crate::voxel::textures::TileSet::placeholder(9);
+    let pack = crate::voxel::pack::ShaderPack::builtin_for(crate::voxel::pack::Tier::Low);
+    r.enable_voxels(&tiles, &pack).expect("enable voxels");
+    let skin = everyone().remove(0);
+    let draw = poses(&skin).remove(0);
+    let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
+    herd.pose(&[draw], None, &[], 1, &mut frame);
+    let (v, device) = r.voxels().expect("voxels");
+    v.set_creatures(device, &herd, &frame);
+    let first = v.creatures.ring.current();
+    assert_eq!(v.creatures.use_prev_now, Some(first));
+    v.creatures.finish_frame();
+    // 之后不调用 finish_frame 连续提交 3 次，直到环形缓冲绕回 first 槽位。
+    for _ in 0..RING_SLOTS {
+        v.set_creatures(device, &herd, &frame);
+    }
+    assert_eq!(v.creatures.ring.current(), first);
+    assert_eq!(v.creatures.prev_now_slot, None);
+    assert_eq!(v.creatures.use_prev_now, None);
 }

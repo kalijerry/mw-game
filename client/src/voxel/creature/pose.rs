@@ -136,6 +136,9 @@ mod joint {
     pub const HOVER: i8 = 10;
 }
 
+/// 整个身子升降的关节量编号，供远距简化模型复用。
+pub(super) const SINK: i8 = joint::SINK;
+
 /// 翅骨是左右扇的：走地鸟和家禽。其余种类的翅骨是手臂，前后摆；四足的翅骨上没有部件。
 fn flaps(species: Species) -> bool {
     matches!(species, Species::Fowl | Species::Wild(_))
@@ -206,6 +209,15 @@ pub(super) fn joints(species: Species, lie_drop: f32, anim: &ActorAnim, down: bo
         sink,
         sink + bob,
     ]
+}
+
+/// 远距简化模型的关节量：不做三角函数运算，只保留倒地时的下沉量。
+pub(super) fn simple_joints(lie_drop: f32, down: bool) -> Joints {
+    let mut out = [0.0; JOINTS];
+    if down {
+        out[usize::from(SINK as u8) - 1] = -lie_drop * UNIT;
+    }
+    out
 }
 
 /// 编号 `code` 对应的关节量，负号反向。
