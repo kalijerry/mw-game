@@ -88,10 +88,65 @@ struct Sender {
     stamps: StampTracker,
     events: mpsc::Sender<SessionEvent>,
     done: tokio_mpsc::UnboundedSender<Outcome>,
+    flush: Option<crate::session_move::FlushRx>,
 }
 
+type TrailReply = (
+    u64,
+    Lease,
+    Result<
+        (
+            Transport,
+            mw_network::authority::Presence,
+            Option<mw_network::authority::MoveMeta>,
+        ),
+        anyhow::Error,
+    >,
+);
+
 impl Sender {
-    async fn run(self) {
+    fn handle_reply(
+        &self,
+        (n, lease, reply): TrailReply,
+        newest: &mut u64,
+        limit: &mut usize,
+        cadence: &mut Cadence,
+        digs: &mut super::presence_dig::DigReporter,
+    ) -> bool {
+        if lease != *self.lease.borrow() {
+            return true;
+        }
+        let result = match reply {
+            // 更晚发出的那份已经到了，这份没有新内容。
+            Ok(_) if n < *newest => return true,
+            Ok((transport, reply, out_meta)) => {
+                *newest = n;
+                digs.confirm(n);
+                cadence.confirm(reply.sequence);
+                self.stamps.observe(out_meta.as_ref());
+                // TCP 上一条连接一次只走一个请求，多发只会排队变旧。
+                *limit = if transport == Transport::Tcp {
+                    1
+                } else {
+                    IN_FLIGHT
+                };
+                let ack = LastAck {
+                    lease,
+                    settled: (reply.sequence, reply.turn),
+                    own: reply.pose,
+                };
+                let feet = publish(&self.events, reply);
+                self.last_ack.send_replace(Some(ack));
+                Ok(feet)
+            }
+            // 服务端忙或这一次超时：下一次照样带着整段路。
+            Err(e) if passing(&e) => return true,
+            Err(e) => Err(e),
+        };
+        self.done.send(Outcome { lease, result }).is_ok()
+    }
+
+    async fn run(mut self) {
         let mut ticker = tokio::time::interval(INTERVAL);
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut flying = JoinSet::new();
@@ -123,37 +178,62 @@ impl Sender {
                         (n, lease, reply)
                     });
                 }
-                Some(finished) = flying.join_next(), if !flying.is_empty() => {
-                    let Ok((n, lease, reply)) = finished else {
-                        continue;
-                    };
-                    if lease != *self.lease.borrow() {
-                        continue;
+                Some(reply_tx) = async {
+                    match self.flush.as_mut() {
+                        Some(rx) => rx.recv().await,
+                        None => std::future::pending().await,
                     }
-                    let result = match reply {
-                        // 更晚发出的那份已经到了，这份没有新内容。
-                        Ok(_) if n < newest => continue,
-                        Ok((transport, reply, out_meta)) => {
-                            newest = n;
-                            digs.confirm(n);
-                            cadence.confirm(reply.sequence);
-                            self.stamps.observe(out_meta.as_ref());
-                            // TCP 上一条连接一次只走一个请求，多发只会排队变旧。
-                            limit = if transport == Transport::Tcp { 1 } else { IN_FLIGHT };
-                            let ack = LastAck {
-                                lease,
-                                settled: (reply.sequence, reply.turn),
-                                own: reply.pose,
-                            };
-                            let feet = publish(&self.events, reply);
-                            self.last_ack.send_replace(Some(ack));
-                            Ok(feet)
+                } => {
+                    while let Some(finished) = flying.join_next().await {
+                        let Ok(item) = finished else {
+                            continue;
+                        };
+                        if !self.handle_reply(item, &mut newest, &mut limit, &mut cadence, &mut digs) {
+                            return;
                         }
-                        // 服务端忙或这一次超时：下一次照样带着整段路。
-                        Err(e) if passing(&e) => continue,
-                        Err(e) => Err(e),
+                    }
+                    let lease = *self.lease.borrow();
+                    let trail = self.trail.borrow().clone();
+                    cadence.sync_lease(lease);
+                    let ready = lease.id != 0 && lease.serial == trail.serial && !trail.steps.is_empty();
+                    if ready {
+                        let now = Instant::now();
+                        let cur_dig = self.dig.as_ref().and_then(|rx| *rx.borrow());
+                        let dig_update = digs.pending(lease, cur_dig, now).flatten();
+                        let unconfirmed = trail
+                            .steps
+                            .last()
+                            .is_some_and(|s| s.sequence > cadence.confirmed_seq());
+                        if dig_update.is_some() || unconfirmed {
+                            sent += 1;
+                            digs.note_sent(sent, dig_update, now);
+                            let reply = send_trail(
+                                &self.client,
+                                self.mode,
+                                lease.id,
+                                &trail,
+                                &self.stamps,
+                                dig_update,
+                            )
+                            .await;
+                            if !self.handle_reply(
+                                (sent, lease, reply),
+                                &mut newest,
+                                &mut limit,
+                                &mut cadence,
+                                &mut digs,
+                            ) {
+                                return;
+                            }
+                        }
+                    }
+                    let _ = reply_tx.send(());
+                }
+                Some(finished) = flying.join_next(), if !flying.is_empty() => {
+                    let Ok(item) = finished else {
+                        continue;
                     };
-                    if self.done.send(Outcome { lease, result }).is_err() {
+                    if !self.handle_reply(item, &mut newest, &mut limit, &mut cadence, &mut digs) {
                         return;
                     }
                 }

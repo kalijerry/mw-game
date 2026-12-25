@@ -53,6 +53,7 @@ impl Headless {
         view::set_host(&grants, cheats, &view);
         let mut config = AuthorityConfig::from_saved(dir, grants);
         config.server_packs = custom.server;
+        let virtual_tick_ms = u64::from(config.tick_ms);
         let auth = AuthorityService::open(config).map_err(|e| format!("{e:#}"))?;
         let packs = auth.requirements().clone();
         let (source, wanted) = RemoteChunkSource::pair();
@@ -81,6 +82,7 @@ impl Headless {
             died: None,
             lost: None,
             inventory: None,
+            virtual_tick_ms,
             inventories: 0,
             beds: 0,
             vault: None,

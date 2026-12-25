@@ -12,7 +12,7 @@ pub(super) fn infer(steps: &[Step]) -> MotionState {
     }
     let (prev, last) = (&steps[steps.len() - 2], &steps[steps.len() - 1]);
     let same_space = prev.pose.aboard.map(|a| a.space) == last.pose.aboard.map(|a| a.space);
-    let dt = last.at.saturating_duration_since(prev.at).as_secs_f32();
+    let dt = last.at.duration_since(prev.at).as_secs_f32();
     if !same_space || !dt.is_finite() || dt <= 1e-4 {
         return MotionState::default();
     }
@@ -40,6 +40,7 @@ pub(super) fn infer(steps: &[Step]) -> MotionState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::trail::Mark;
     use mw_network::authority::PlayerPose;
     use std::time::{Duration, Instant};
 
@@ -48,7 +49,7 @@ mod tests {
         let at = Instant::now();
         let step = |sequence, y, ms| Step {
             sequence,
-            at: at + Duration::from_millis(ms),
+            at: Mark::Wall(at + Duration::from_millis(ms)),
             pose: PlayerPose {
                 feet: [0.0, y, 0.0],
                 ..Default::default()
@@ -57,5 +58,21 @@ mod tests {
         };
         let told = infer(&[step(1, 82.0, 0), step(2, 81.5, 4)]);
         assert_eq!(told.rel_vel, [0.0, -MAX_INFERRED, 0.0]);
+    }
+
+    #[test]
+    fn virtual_steps_infer_velocity_from_game_milliseconds() {
+        let step = |sequence, x, ms| Step {
+            sequence,
+            at: Mark::Virtual(ms),
+            pose: PlayerPose {
+                feet: [x, 64.0, 0.0],
+                ..Default::default()
+            },
+            motion: None,
+        };
+        let told = infer(&[step(1, 0.0, 100), step(2, 0.25, 150)]);
+        assert_eq!(told.mode, MotionMode::Active);
+        assert!((told.rel_vel[0] - 5.0).abs() < 1e-3);
     }
 }
