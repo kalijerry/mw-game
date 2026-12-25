@@ -78,6 +78,16 @@ fn themes(b: &mut Book<'_>) {
             "在远外域开采" => b.add(item, Way::World, &[], "outer"),
             "用空桶舀起" => b.add(item, Way::Interact, &["bucket"], "scoop"),
             "砂床浇铸" => b.add(item, Way::Interact, &[], "casting"),
+            "主世界深层的深晶矿（需铁镐及以上开采）" => {
+                b.add(item, Way::Mine, &[], "deep_crystal")
+            }
+            "主世界深层或炽裂隙的裂隙石（需深晶镐开采）" => {
+                b.add(item, Way::Mine, &[], "rift_stone")
+            }
+            "在炽裂隙击败炽核守卫掉落" => b.add(item, Way::Mob, &[], "cinder_guardian"),
+            "在终境圣所击败界核守卫获得" => {
+                b.add(item, Way::Mob, &[], "sanctum_warden")
+            }
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             "" | "世界里用剪刀采集" | "钓鱼" => {}

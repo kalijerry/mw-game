@@ -81,7 +81,13 @@ fn lum(c: crate::draw::Color) -> f32 {
 fn banner_text_has_high_contrast_under_every_look() {
     use super::crash_banner::banner_palette;
     use crate::skin::Look;
-    for look in [Look::Raw, Look::Classic, Look::Light, Look::Dark] {
+    for look in [
+        Look::Raw,
+        Look::Classic,
+        Look::Light,
+        Look::Dark,
+        Look::Glass,
+    ] {
         let (bg, _edge, ink) = banner_palette(look);
         let (la, lb) = (lum(bg), lum(ink));
         let ratio = (la.max(lb) + 0.05) / (la.min(lb) + 0.05);

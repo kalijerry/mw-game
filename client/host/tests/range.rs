@@ -58,12 +58,12 @@ fn the_open_range_follows_the_settings_while_playing() {
     assert!(!arrives(&mut yard, east(12), soon));
     assert!(arrives(&mut yard, east(4), long));
 
-    // 超过上限的收到上限，模拟距离不超过视距。
+    // 超过上限（MAX_OWNER_VIEW = [64, 8]）的收到上限，模拟距离不超过 24。
     let huge = Range {
-        view: [64, 6],
+        view: [80, 12],
         sim: 64,
     };
-    assert_eq!(yard.host.set_range(&yard.session, huge), Some([32, 6]));
+    assert_eq!(yard.host.set_range(&yard.session, huge), Some([64, 8]));
     assert_eq!(yard.session.server_sim_distance(), Some(24));
     assert!(yard.upsets.is_empty(), "{:?}", yard.upsets);
     assert_eq!(yard.close(), []);

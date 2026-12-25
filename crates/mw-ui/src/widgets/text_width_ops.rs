@@ -35,7 +35,7 @@ pub fn tooltip_lines(out: &mut DrawList, lines: &[&str], x: f32, y: f32, screen:
     } else {
         (TIP_BG, ACCENT_DIM, 1.5, TEXT, TEXT_DIM)
     };
-    let look = std::mem::take(&mut out.look);
+    let look = out.lift_look();
     out.skin("tooltip", r, |out| {
         out.fill(r, bg);
         out.frame(r, border, border_w);

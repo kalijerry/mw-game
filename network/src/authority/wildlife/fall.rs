@@ -55,13 +55,14 @@ impl AuthorityState {
         let sim = self.sim_range();
         let dt_ms = to_ms.saturating_sub(from_ms);
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let ground = Ground::new(&terrain.chunks, &self.block_table);
         let cells = |p: [Coord; 3]| ground.block(p).map(|id| ground.cell(p, id));
         let mut skip_husbandry = false;
-        if let Some(husbandry) = self.husbandry.as_mut() {
+        if let Some(husbandry) = self.dim.husbandry.as_mut() {
             let fence = self.block_table.id(FENCE);
             let fenced = |p: [Coord; 3]| {
                 let id = ground.block(p)?;
@@ -78,11 +79,14 @@ impl AuthorityState {
                 dt_ms,
                 sim: sim.as_ref(),
             };
-            husbandry.graze(&mut self.wildlife, &fenced, &cells, round);
+            husbandry.graze(&mut self.dim.wildlife, &fenced, &cells, round);
             skip_husbandry = true;
         }
-        self.wildlife.tend_villagers(&cells, dt_ms, sim.as_ref());
-        self.wildlife
+        self.dim
+            .wildlife
+            .tend_villagers(&cells, dt_ms, sim.as_ref());
+        self.dim
+            .wildlife
             .fall(&cells, dt_ms, sim.as_ref(), skip_husbandry);
         self.step_adrift()
     }

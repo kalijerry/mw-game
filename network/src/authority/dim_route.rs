@@ -33,27 +33,18 @@ pub(super) fn issuer_dim(
     }
 }
 
-/// 额外维度各自推进一步并刷新发布。
+/// 额外维度各自走统一的 [`super::tick::step_dimension`] 推进一步。
 pub(super) fn tick_extra(st: &mut AuthorityState) -> Result<()> {
     for dim in st.extra_dims() {
-        st.in_dim(&dim, |st| {
-            st.tick_load_tickets();
-            st.step_world()
-                .map(|_| st.reconcile_residency())
-                .and_then(|_| st.step_wildlife())
-                .and_then(|_| st.step_nature())
-                .and_then(|_| st.step_fleet())
-                .and_then(|_| st.step_passengers())
-                .and_then(|_| st.step_circuit())
-                .and_then(|_| st.step_factory())
-                .and_then(|_| st.step_farm())
-                .and_then(|_| st.step_husbandry())
-                .and_then(|_| st.step_combat())
-                .and_then(|_| super::mainline::step_mainline(st))
-                .and_then(|_| st.step_packs())
-                .and_then(|_| st.step_hoppers())
-                .and_then(|_| refresh_publications(st).map(|_| ()))
-        })??;
+        st.in_dim(&dim, super::tick::step_dimension)??;
+    }
+    Ok(())
+}
+
+/// 刷新所有额外维度的场景发布缓存。
+pub(super) fn refresh_extra(st: &mut AuthorityState) -> Result<()> {
+    for dim in st.extra_dims() {
+        st.in_dim(&dim, |st| refresh_publications(st).map(|_| ()))??;
     }
     Ok(())
 }

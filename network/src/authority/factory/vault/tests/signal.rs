@@ -11,7 +11,7 @@ fn a_held_item_picks_what_the_signal_port_watches() {
     let block = st.block_table.id("base:vault_port_signal").unwrap();
     st.land_bulk(&group(&[(PORT, block)])).unwrap();
     st.sync_factory().unwrap();
-    let host = st.factory.as_mut().unwrap();
+    let host = st.dim.factory.as_mut().unwrap();
     let pick = VaultOp::Gear(GearOp::PortItem {
         item: "plank".into(),
     });
@@ -30,7 +30,7 @@ fn a_held_item_picks_what_the_signal_port_watches() {
     let at = BlockPos::new(PORT[0], PORT[1], PORT[2]);
     let sent = host.vault_signals();
     assert!(sent.is_empty(), "还没走过拍子: {sent:?}");
-    let chests = &mut st.chests.containers;
+    let chests = &mut st.dim.chests.containers;
     host.tick_vault_ports(500, chests);
     assert_eq!(host.vault_signals(), vec![(at, Some(1))]);
 }

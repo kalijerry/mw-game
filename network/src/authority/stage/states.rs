@@ -46,7 +46,7 @@ impl Scene<'_> {
         let names = st.block_names.iter().skip(1).map(String::as_str);
         let reg = crate::save_read::block_registry(std::iter::once("base:air").chain(names))?;
         let store: &mut dyn StateStore = &mut memory;
-        st.chests.catch_up_all(st.world.now_ms());
+        st.dim.chests.catch_up_all(st.dim.world.now_ms());
         st.chests.stage_save(store)?;
         st.vitals.stage_save(store)?;
         st.diets.stage_save(store)?;

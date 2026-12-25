@@ -181,7 +181,7 @@ pub(super) fn commit_stages(
     }
     // 世界写者已成功；玩家表与容器的提交对已核对的修订不可失败。
     st.players.commit_stage(player_stage, st.world.now_ms());
-    st.chests.commit(containers, st.world.now_ms());
+    st.dim.chests.commit(containers, st.dim.world.now_ms());
     let commit_ms = st.world.now_ms();
     for (pos, block) in terrain
         .iter()

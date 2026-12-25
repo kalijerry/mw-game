@@ -41,6 +41,7 @@ pub(super) struct Players {
     carry: BTreeMap<u64, Carry>,
     /// 已落盘的本进程修订，与当前修订不同即为脏。
     saved: BTreeMap<u64, u64>,
+    default_mode: Mode,
 }
 
 impl Players {
@@ -53,7 +54,23 @@ impl Players {
             recipes,
             carry: BTreeMap::new(),
             saved: BTreeMap::new(),
+            default_mode: Mode::Survival,
         }
+    }
+
+    pub(super) fn for_world(
+        reg: Arc<ItemRegistry>,
+        recipes: Arc<RecipeRegistry>,
+        records: &BTreeMap<String, String>,
+    ) -> Self {
+        let mut players = Self::new(reg, recipes);
+        if records
+            .get(super::new_world::GAMEMODE_KEY)
+            .is_some_and(|v| v == super::new_world::CREATIVE_MODE)
+        {
+            players.default_mode = Mode::Creative;
+        }
+        players
     }
 
     pub(super) fn registry(&self) -> &ItemRegistry {
@@ -92,19 +109,23 @@ impl Players {
         }
         let (core, carry) = match stored {
             Some(s) => from_store(s),
-            None => (
-                PlayerCore::new(Pose {
+            None => {
+                let mut core = PlayerCore::new(Pose {
                     pos: spawn,
                     yaw: 0.0,
                     pitch: 0.0,
-                }),
-                Carry {
-                    health: 20,
-                    air_ms: 10_000,
-                    dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
-                    ..Carry::default()
-                },
-            ),
+                });
+                core.mode = self.default_mode;
+                (
+                    core,
+                    Carry {
+                        health: 20,
+                        air_ms: 10_000,
+                        dimension: mw_player_store::MAIN_DIMENSION.to_owned(),
+                        ..Carry::default()
+                    },
+                )
+            }
         };
         let fresh = carry.base_rev == 0;
         self.carry.insert(player.0, carry);

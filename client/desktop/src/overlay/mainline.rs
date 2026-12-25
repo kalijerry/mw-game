@@ -62,6 +62,8 @@ impl Overlay {
         summary: mw_play::MainlineVictorySummary,
     ) {
         let mut flow = self.mainline_victory.borrow_mut();
+        self.active_victory_track
+            .set(Some(mw_ui::VictoryTrack::BaseMainline));
         flow.open_summary(
             size,
             summary.clear_ms,
@@ -107,13 +109,27 @@ impl Overlay {
         tr.window_open = true;
         let ui_events = tr.translate(events, time, false);
         for ev in ui_events {
+            // 浮层处理完事件可能已关闭，所属路线要先记下。
+            let track = flow.active_track();
             if let Some(action) = flow.event(&ev) {
                 if matches!(
                     action,
                     VictoryAction::ContinuePlay | VictoryAction::ReturnTitle
                 ) {
-                    self.victory_shown = true;
-                    self.persist_victory_shown();
+                    if track
+                        == Some(mw_ui::VictoryTrack::Pack(
+                            mw_ui::expedition::EXPEDITION_TRACK_ID,
+                        ))
+                    {
+                        self.expedition_victory_shown = true;
+                        self.persist_expedition_victory_shown();
+                    } else if track == Some(mw_ui::VictoryTrack::FactoryWarpGate) {
+                        self.factory_victory_shown = true;
+                        self.persist_factory_victory_shown();
+                    } else {
+                        self.victory_shown = true;
+                        self.persist_victory_shown();
+                    }
                 }
                 *self.victory_action.borrow_mut() = Some(action);
             }
@@ -123,6 +139,11 @@ impl Overlay {
     /// 取走通关结算浮层产生的最新动作。
     pub fn take_victory_action(&mut self) -> Option<VictoryAction> {
         self.victory_action.borrow_mut().take()
+    }
+
+    /// 最近一次打开的通关结算浮层路线。
+    pub(crate) fn last_victory_track(&self) -> Option<mw_ui::VictoryTrack> {
+        self.active_victory_track.get()
     }
 
     /// 取走通关结算或致谢页积攒的音效事件。

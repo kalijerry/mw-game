@@ -120,7 +120,7 @@ fn three_look_token_mapping_and_look_card_stay_consistent() {
     for size in [(1280.0, 720.0), (640.0, 360.0)] {
         let r = card_rect(&card, size);
         assert!(r.x >= 0.0 && r.y >= 0.0 && r.right() <= size.0 && r.bottom() <= size.1);
-        for look in [Look::Dark, Look::Light, Look::Classic] {
+        for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
             let mut out = DrawList::default();
             out.set_look(look);
             draw_look_card(&card, &reg, size, &mut out);

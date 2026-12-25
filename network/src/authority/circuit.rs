@@ -134,10 +134,10 @@ impl CircuitHost {
 impl AuthorityState {
     /// 让电路看到最新的方块。没有地形时返回假。
     pub(super) fn observe_circuit(&mut self) -> bool {
-        let Some((_, terrain)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+        let Some((_, terrain)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return false;
         };
-        self.circuit.observe(terrain);
+        self.dim.circuit.observe(terrain);
         true
     }
 

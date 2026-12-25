@@ -174,3 +174,45 @@ fn state_mismatch_triggers_on_report_and_op_drift() {
             .any(|a| a.code == AlertCode::StateMismatch)
     );
 }
+
+#[test]
+fn chunk_timeout_distinguishes_rejected_busy_and_unreadable_causes() {
+    let th = Thresholds::default();
+    let eval = |reason: &str| {
+        let mut rec = ChunkRecord::new([1, 2, 3], ChunkStage::Failed);
+        rec.reason = reason.to_owned();
+        let cap = ChunkCapture {
+            chunks: vec![rec],
+            ..Default::default()
+        };
+        let alerts = evaluate(&AlertInput::default().with_chunks(cap), &th);
+        alerts
+            .into_iter()
+            .find(|a| a.code == AlertCode::ChunkTimeout)
+            .expect("should trigger chunk_timeout")
+            .cause
+    };
+
+    let rejected = eval("request rejected");
+    assert!(
+        rejected.contains("服务端拒绝了该区块请求") && rejected.contains("request rejected"),
+        "{rejected}"
+    );
+    assert!(!rejected.contains("区域文件"), "{rejected}");
+
+    let busy = eval("server busy");
+    assert!(
+        busy.contains("服务端加载队列繁忙或等待超时") && busy.contains("server busy"),
+        "{busy}"
+    );
+    assert!(!busy.contains("区域文件"), "{busy}");
+
+    let corrupt = eval("terrain_unreadable: region 0.0.0 corrupt");
+    assert!(
+        corrupt.contains("区块读取或解码失败，请核对失败原因与区域文件"),
+        "{corrupt}"
+    );
+
+    let empty = eval("");
+    assert_eq!(empty, "区块读取或解码失败，请核对失败原因与区域文件");
+}

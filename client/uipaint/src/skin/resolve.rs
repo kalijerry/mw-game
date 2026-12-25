@@ -36,12 +36,13 @@ pub fn icon_kind_key(kind: IconKind) -> &'static str {
     }
 }
 
-/// 返回外观对应的 `gui.json` 变体名称（`"dark"` / `"light"` / `"classic"`）。
+/// 返回外观对应的 `gui.json` 变体名称（`"dark"` / `"light"` / `"classic"` / `"glass"`）。
 pub(super) fn variant_name(look: Look) -> &'static str {
     match look {
         Look::Dark | Look::Raw => "dark",
         Look::Light => "light",
         Look::Classic => "classic",
+        Look::Glass => "glass",
     }
 }
 
@@ -111,7 +112,7 @@ impl GuiSkin {
         if let Some(hit) = suffix_spec.and_then(|s| self.loaded_element(s, false)) {
             return Some(hit);
         }
-        // 4. 默认包基础贴图（暗色基线）：仅在 Dark/Raw 下激活；Light/Classic 无专属变体时
+        // 4. 默认包基础贴图（暗色基线）：仅在 Dark/Raw 下激活；Light/Classic/Glass 无专属变体时
         //    安全回退至 S02–S04 几何绘制，防止浅色文字与暗色面板对比度反转。
         if matches!(look, Look::Dark | Look::Raw) {
             return base_spec.and_then(|s| self.loaded_element(s, false));

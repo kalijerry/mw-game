@@ -236,10 +236,11 @@ fn sim_cache_tracks_mounts_drops_and_call_order_with_drop_gate() {
         .unwrap();
     let sim = st.sim_range();
     let (_, terrain) = st
+        .dim
         .world
         .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(TERRAIN_ID)
         .unwrap();
-    st.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+    st.dim.sim_cache.refresh_terrain(sim.as_ref(), terrain);
     assert_eq!(st.sim_cache.terrain_picked(), &[near]);
     st.sync_drop_sim_gate();
     let snap = st.drop_sim_gate.snapshot().unwrap();
@@ -258,10 +259,11 @@ fn sim_cache_tracks_mounts_drops_and_call_order_with_drop_gate() {
         })
         .unwrap();
     let (_, terrain) = st
+        .dim
         .world
         .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(TERRAIN_ID)
         .unwrap();
-    st.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+    st.dim.sim_cache.refresh_terrain(sim.as_ref(), terrain);
     assert_eq!(st.sim_cache.terrain_picked(), &[near]);
 
     // 挂载远端区块并加入强制模拟集合，随后卸下，缓存与门控均须立即同步。

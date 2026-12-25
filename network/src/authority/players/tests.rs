@@ -49,3 +49,44 @@ fn dirty_tracks_saves_and_revision_never_regresses_after_reload() {
     q.give(id, "stone", 1, 2).unwrap();
     assert!(q.dirty()[0].0.revision > saved_rev);
 }
+
+fn players_with(records: &[(&str, &str)]) -> Players {
+    let map: BTreeMap<String, String> = records
+        .iter()
+        .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+    Players::for_world(
+        Arc::new(mw_sandbox::builtin().unwrap().0),
+        Arc::default(),
+        &map,
+    )
+}
+
+#[test]
+fn for_world_admits_new_players_in_world_default_mode() {
+    let id = PlayerId(1);
+    let mut creative = players_with(&[(super::super::new_world::GAMEMODE_KEY, "creative")]);
+    creative.admit(id, None, [0.0; 3], 0);
+    assert_eq!(creative.core(id).unwrap().mode, Mode::Creative);
+
+    let mut missing = players_with(&[]);
+    missing.admit(id, None, [0.0; 3], 0);
+    assert_eq!(missing.core(id).unwrap().mode, Mode::Survival);
+
+    let mut survival = players_with(&[(super::super::new_world::GAMEMODE_KEY, "survival")]);
+    survival.admit(id, None, [0.0; 3], 0);
+    assert_eq!(survival.core(id).unwrap().mode, Mode::Survival);
+}
+
+#[test]
+fn stored_player_mode_overrides_creative_world_default() {
+    let id = PlayerId(1);
+    let mut survival_world = players_with(&[]);
+    survival_world.admit(id, None, [0.0; 3], 0);
+    let saved = survival_world.dirty()[0].0.clone();
+    assert_eq!(saved.mode, StoreMode::Survival);
+
+    let mut creative_world = players_with(&[(super::super::new_world::GAMEMODE_KEY, "creative")]);
+    creative_world.admit(id, Some(saved), [0.0; 3], 0);
+    assert_eq!(creative_world.core(id).unwrap().mode, Mode::Survival);
+}

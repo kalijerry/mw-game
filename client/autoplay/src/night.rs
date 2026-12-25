@@ -4,6 +4,7 @@ use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::make::boxed;
 use mw_world::{BlockPos, ToolKind};
+mod grave;
 
 /// 下矿带几根原木。
 const SPARE_WOOD: u32 = 6;
@@ -35,6 +36,12 @@ impl Bot {
             return;
         }
         self.resting = true;
+        let chasing = std::mem::take(&mut self.chasing);
+        let kept = self.kept.clone();
+        let held: Vec<_> = kept.keys().map(|k| (k.clone(), self.have(k))).collect();
+        for (k, n) in held {
+            self.kept.entry(k).and_modify(|v| *v = n.min(*v));
+        }
         let was = std::mem::replace(&mut self.diary.doing, Doing::Wait);
         if let Err(e) = self.sleep() {
             self.diary.note(format!("没能睡觉：{e}"));
@@ -43,10 +50,19 @@ impl Bot {
             }
         }
         self.diary.doing = was;
+        self.chasing = chasing;
+        self.kept = kept;
         self.resting = false;
     }
 
-    /// 床占两格，床头朝背对人的方向伸出去，那一格也得空着、底下实。
+    /// `at` 处是否仍是可睡的床或篝火。
+    fn is_sleep_spot(&self, at: BlockPos) -> bool {
+        let name = self.name(at);
+        let key = name.rsplit(':').next().unwrap_or(name);
+        key == "bed" || key == "bed_head" || key == "campfire" || key.starts_with("campfire_")
+    }
+
+    /// 床占两格，床头朝背对人的方向伸出去，那一格也得空着、底下实、不是水且已载入。
     pub(crate) fn roomy(&self, p: BlockPos, x: i32, z: i32) -> bool {
         let out = if x.abs() >= z.abs() {
             [x.signum(), 0, 0]
@@ -54,52 +70,121 @@ impl Bot {
             [0, 0, z.signum()]
         };
         let head = p.offset(out);
-        !self.is_solid(head) && self.is_solid(head.offset([0, -1, 0]))
+        !self.is_solid(head)
+            && !self.wet(head)
+            && !self.name(head).is_empty()
+            && self.is_solid(head.offset([0, -1, 0]))
+    }
+
+    /// 对准床或篝火发一次右键睡觉请求，并等待服务端处理完毕。
+    fn use_sleep_spot(&mut self, spot: BlockPos) -> Result<(), Stuck> {
+        self.face(spot)?;
+        let point = self
+            .sight_on(spot)
+            .ok_or_else(|| format!("看不见 {}", self.name(spot)))?;
+        self.empty_hand()?;
+        self.aim(point);
+        let dir = (point - self.eye()).normalize_or_zero();
+        if self.game.pick_far(self.eye(), dir, 5.0) != Some([spot.x, spot.y, spot.z]) {
+            return Err("准星没对准过夜点".into());
+        }
+        let (mouse_delta, done) = self.turn_to(point);
+        let told_before = self.link.net.told.len();
+        self.tick(mw_player::FrameInput {
+            mouse_delta,
+            use_pressed: done,
+            ..mw_player::FrameInput::default()
+        });
+        if !done {
+            return Err("转身未对准过夜点".into());
+        }
+        self.await_server();
+        // 虚拟时钟推进极快：发完睡觉后给服务端环境广播留一点墙钟时间，避免误判未睡着而挖洞干等整夜。
+        for _ in 0..80 {
+            if !self.dark() {
+                break;
+            }
+            self.raw_frame(&mw_player::FrameInput::default(), 0.0);
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        if self.dark() && self.link.net.told.len() > told_before {
+            let said = self.link.net.told[told_before..].join("；");
+            return Err(format!("服务端回复：{said}"));
+        }
+        Ok(())
     }
 
     /// 摆下床或篝火，睡到天亮，再收走。没有床就靠着火睡，火现做也便宜。
     fn sleep(&mut self) -> Result<(), Stuck> {
+        let deaths = self.diary.all.deaths;
         // 床要两格平地，摆不开就改靠篝火过夜。
-        let bed = if self.have("bed") > 0 {
+        let bed = if self.slot_of("bed").is_some() {
             self.set_near("bed").ok()
         } else {
             None
         };
+        if self.diary.all.deaths > deaths {
+            return Err("过夜时死了".into());
+        }
         let (item, spot) = match bed {
             Some(spot) => ("bed", spot),
             None => {
-                if self.have(FIRE) == 0 {
+                if self.slot_of(FIRE).is_none() {
                     self.get(FIRE, 1)?;
+                }
+                if self.diary.all.deaths > deaths {
+                    return Err("过夜时死了".into());
                 }
                 (FIRE, self.set_near(FIRE)?)
             }
         };
         let mut slept = false;
+        let mut last_err = String::new();
         for _ in 0..4 {
-            self.open(spot, |_| true)?;
+            if self.diary.all.deaths > deaths || !self.is_sleep_spot(spot) {
+                break;
+            }
+            if !self.dark() {
+                slept = true;
+                break;
+            }
+            if let Err(e) = self.use_sleep_spot(spot) {
+                last_err = e;
+            }
             self.wait(0.3);
             slept = !self.dark();
             if slept {
                 break;
             }
         }
-        let had = self.have(item);
-        // 半路被怪打断就再拆一次，家当可不能丢下。
-        if self.break_cell(spot).is_err() {
-            self.face(spot)?;
-            self.break_cell(spot)?;
+        if self.diary.all.deaths > deaths {
+            return Err("过夜时死了".into());
         }
-        self.pick_up(item, had);
+        if self.is_sleep_spot(spot) {
+            let had = self.have(item);
+            // 半路被怪打断就再拆一次，家当可不能丢下。
+            if self.break_cell(spot).is_err() {
+                self.face(spot)?;
+                self.break_cell(spot)?;
+            }
+            self.pick_up(item, had);
+        }
         if slept {
             Ok(())
-        } else {
+        } else if last_err.is_empty() {
             Err(format!("右键 {item} 没睡着"))
+        } else {
+            Err(format!("右键 {item} 没睡着：{last_err}"))
         }
     }
 
     /// 往下挖三格，封上头顶，等天亮。
     fn dig_in(&mut self) -> Result<(), Stuck> {
+        let deaths = self.diary.all.deaths;
         for _ in 0..3 {
+            if self.diary.all.deaths > deaths {
+                return Err("躲进地里时死了".into());
+            }
             let below = self.cell().offset([0, -1, 0]);
             self.go(crate::path::mid(below), &move |_, p| p.y <= below.y)?;
         }
@@ -111,6 +196,9 @@ impl Bot {
         }
         self.diary.note("没睡成，在地里干等天亮");
         while self.dark() {
+            if self.diary.all.deaths > deaths {
+                return Err("在地里等天亮时死了".into());
+            }
             self.wait(1.0);
         }
         Ok(())
@@ -150,7 +238,16 @@ impl Bot {
         }
         let mut lack = Vec::new();
         if self.best_tool(ToolKind::Pickaxe).is_none() {
-            lack.extend(self.get("wooden_pick", 1).err());
+            let pick = if self.have("iron_ingot") >= 3 {
+                "iron_pick"
+            } else if self.have("ingot_bronze") >= 3 {
+                "bronze_pick"
+            } else if self.have("copper_ingot") >= 3 {
+                "copper_pick"
+            } else {
+                "wooden_pick"
+            };
+            lack.extend(self.get(pick, 1).err());
         }
         // 下矿带够木头，镐断了就地再做，不用爬回地面砍树。
         if ["log", "log_birch", "log_pine", "log_redwood"]
@@ -173,41 +270,5 @@ impl Bot {
         self.chasing = chasing;
         self.kept = kept;
         self.kitting = false;
-    }
-
-    /// 死过的话，天亮后回去拿遗物箱。
-    pub fn fetch_grave(&mut self) {
-        if self.resting || self.dark() {
-            return;
-        }
-        let Some((at, tries)) = self.graves.pop() else {
-            return;
-        };
-        self.resting = true;
-        if let Err(e) = self.empty_grave(at) {
-            self.diary.note(format!("遗物箱没拿到：{e}"));
-            if tries + 1 < MOST_TRIPS {
-                self.graves.push((at, tries + 1));
-            }
-        }
-        self.resting = false;
-    }
-
-    fn empty_grave(&mut self, at: BlockPos) -> Result<(), Stuck> {
-        self.open(at, |o| o.chest.is_some())?;
-        let full = |s: &mut Self| {
-            let chest = s.game.chest_at(at)?;
-            let chest = chest.read().unwrap_or_else(|e| e.into_inner());
-            let slots = chest.slots().iter().enumerate();
-            Some(
-                slots
-                    .filter_map(|(i, s)| Some((i, (*s)?.count)))
-                    .collect::<Vec<_>>(),
-            )
-        };
-        for (slot, count) in full(self).ok_or("遗物箱不见了")? {
-            self.click(boxed(at, 0, slot, count))?;
-        }
-        Ok(())
     }
 }

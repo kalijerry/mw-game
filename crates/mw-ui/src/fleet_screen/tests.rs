@@ -164,7 +164,7 @@ fn renders_both_tabs_across_all_looks() {
         fleet,
         true,
     );
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         s.set_tab(FleetTab::Blueprints);
         let mut out = DrawList::default();
         out.set_look(look);

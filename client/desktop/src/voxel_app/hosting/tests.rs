@@ -65,7 +65,7 @@ fn old_worlds_are_refused_and_new_ones_are_created() {
 fn a_new_world_opens_in_the_local_host_twice() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("w");
-    create(&dir, 5, mw_play::WorldProfile::stable(), None, None).unwrap();
+    create(&dir, 5, mw_play::WorldProfile::stable(), false, None, None).unwrap();
     assert_eq!(route(&dir), Route::Hosted(dir.clone()));
     for stamp in [1, 2] {
         let (Hosted { session, host }, _) = enter(&dir);
@@ -73,6 +73,93 @@ fn a_new_world_opens_in_the_local_host_twice() {
         assert_eq!(host.close(Some(session), backup), []);
         assert!(dir.join(format!("backups/b.{stamp}/world.txt")).exists());
     }
+}
+
+fn enter_with_mode(dir: &Path) -> (Hosted, [f64; 3], bool) {
+    let (_game, hosted, _) = open(dir.to_owned(), &Default::default(), small(), budget()).unwrap();
+    let start = Instant::now();
+    let (mut feet, mut mode) = (None, None);
+    loop {
+        for event in hosted.session.poll_events() {
+            match event {
+                SessionEvent::Spawn { feet: f, .. } => feet = Some(f),
+                SessionEvent::Inventory { creative, .. } => mode = Some(creative),
+                SessionEvent::StateChanged(SessionState::Disconnected { reason }) => {
+                    panic!("进不去：{reason}")
+                }
+                SessionEvent::HandshakeRejected { mismatch, .. } => panic!("进不去：{mismatch}"),
+                _ => {}
+            }
+        }
+        if let (Some(f), Some(m)) = (feet, mode) {
+            return (hosted, f, m);
+        }
+        if let Some(p) = hosted.host.take_problems().first() {
+            panic!("PROBLEM {p:?}");
+        }
+        assert!(start.elapsed() < Duration::from_secs(300), "没有出生或背包");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn a_creative_world_starts_in_creative_with_cheats_and_persists_switches() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("creative");
+    create(&dir, 5, mw_play::WorldProfile::stable(), true, None, None).unwrap();
+    assert_eq!(route(&dir), Route::Hosted(dir.clone()));
+    let (Hosted { session, host }, feet, creative) = enter_with_mode(&dir);
+    assert!(creative, "新建创造世界首次入场应为创造模式");
+
+    let pose = mw_net::PlayerPose {
+        feet,
+        yaw: 0.0,
+        pitch: 0.0,
+        aboard: None,
+        lift: None,
+        crouching: false,
+        prone: false,
+        swinging: false,
+        hand: Default::default(),
+    };
+    let start = Instant::now();
+    'known: loop {
+        session.set_pose(Some(pose));
+        for event in session.poll_events() {
+            if matches!(event, SessionEvent::Presence { .. }) {
+                break 'known;
+            }
+        }
+        assert!(start.elapsed() < Duration::from_secs(300), "位置没被确认");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+
+    session.send_server_command("/gamemode survival".to_owned());
+    let (start, mut cmd_ok, mut switched) = (Instant::now(), false, false);
+    while !(cmd_ok && switched) {
+        session.set_pose(Some(pose));
+        for event in session.poll_events() {
+            match event {
+                SessionEvent::ServerCommandResult { ok, message, .. } => {
+                    assert!(ok, "/gamemode survival 失败：{message}");
+                    cmd_ok = true;
+                }
+                SessionEvent::ChatErr { error } => panic!("/gamemode survival 出错：{error}"),
+                SessionEvent::Inventory { creative, .. } if !creative => switched = true,
+                _ => {}
+            }
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(300),
+            "等待切换模式超时"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(host.close(Some(session), None), []);
+
+    let (Hosted { session, host }, _, reopened_creative) = enter_with_mode(&dir);
+    assert!(!reopened_creative, "重开后应保留玩家已切换的生存模式");
+    assert_eq!(host.close(Some(session), None), []);
 }
 
 /// 没有可写目录时明说。

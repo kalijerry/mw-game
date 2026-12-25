@@ -207,3 +207,56 @@ fn magic_site_pages_expose_valid_interactive_buttons() {
     assert!(site_action(&sim, [2, 1, 1], "infuse_resonance_crystal").is_some());
     assert!(site_action(&sim, [2, 1, 1], "table_clear").is_some());
 }
+
+#[test]
+fn magic_warp_guard_halt_intent_and_no_arbitrage() {
+    use mw_packs::{
+        magic_warp_view, verify_base_spectra_no_arbitrage, SiteValue, MAGIC_VICTORY_ID,
+    };
+    assert!(verify_base_spectra_no_arbitrage().is_ok());
+
+    let mut sim = pack_sites().modules.build(WorldConfig::default()).unwrap();
+    let send = |sim: &mut World, op: u64, target: &str, text: &str| {
+        sim.submit(RawCmd {
+            player: 1,
+            op,
+            expected_revision: sim.revision(target).unwrap(),
+            target: target.into(),
+            payload: text.as_bytes().to_vec(),
+        })
+    };
+    send(&mut sim, 1, TABLE_ID, "place 2 1 1 1").unwrap();
+    send(&mut sim, 2, TABLE_ID, "store 2 1 1 quartz 1").unwrap();
+    let idle = describe_site(&sim, [2, 1, 1]).unwrap();
+    assert_eq!(idle.rows[0].1, SiteValue::Key("idle".into()));
+    assert!(site_action(&sim, [2, 1, 1], "infuse_resonance_crystal").is_some());
+
+    send(&mut sim, 3, MAGIC_VICTORY_ID, "warp_craft 2 1 1 40 1 0").unwrap();
+    let halted_view = magic_warp_view(&sim, [2, 1, 1]).unwrap();
+    assert_eq!(halted_view.counter, 40);
+    assert!(!halted_view.can_start);
+    let halted_page = describe_site(&sim, [2, 1, 1]).unwrap();
+    assert_eq!(halted_page.rows[0].1, SiteValue::Key("stalled".into()));
+    assert!(site_action(&sim, [2, 1, 1], "infuse_resonance_crystal").is_none());
+    assert!(site_action(&sim, [2, 1, 1], "table_clear").is_some());
+    assert!(send(&mut sim, 4, MAGIC_VICTORY_ID, "warp_craft 2 1 1 1 1 0").is_err());
+    assert_eq!(magic_warp_view(&sim, [2, 1, 1]).unwrap().counter, 40);
+
+    assert!(
+        translate_intent(MAGIC_VICTORY_ID, "stabilize", "0 2 1 1", |_| {
+            Some("stone".into())
+        })
+        .is_err()
+    );
+    let (target, text) = translate_intent(MAGIC_VICTORY_ID, "stabilize", "0 2 1 1", |_| {
+        Some("base:stabilizer_brick".into())
+    })
+    .unwrap();
+    send(&mut sim, 5, target, &text).unwrap();
+    let clean = magic_warp_view(&sim, [2, 1, 1]).unwrap();
+    assert_eq!(clean.counter, 0);
+    assert!(clean.can_start);
+    let restored = describe_site(&sim, [2, 1, 1]).unwrap();
+    assert_eq!(restored.rows[0].1, SiteValue::Key("idle".into()));
+    assert!(site_action(&sim, [2, 1, 1], "infuse_resonance_crystal").is_some());
+}

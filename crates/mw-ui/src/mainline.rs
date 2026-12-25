@@ -108,3 +108,24 @@ pub fn build_base_victory_summary(
         return_label: None,
     }
 }
+/// 构建供 [`crate::VictoryOverlay`] 使用的工业终局（跃迁门）通关结算数据。
+pub fn build_factory_victory_summary(at_ms: u64, medal_count: usize) -> VictorySummary {
+    VictorySummary {
+        track: VictoryTrack::FactoryWarpGate,
+        title: crate::i18n::tr("ui.victory.track.factory_warp_gate"),
+        summary: crate::i18n::tr("ui.site.title.warp_gate"),
+        stats: vec![
+            VictoryStat {
+                label: crate::i18n::tr("ui.mainline.stat_clear_time"),
+                value: format_clear_time(at_ms),
+            },
+            VictoryStat {
+                label: crate::i18n::tr("ui.site.label.endgame_medals"),
+                value: medal_count.to_string(),
+            },
+        ],
+        credits_label: None,
+        continue_label: None,
+        return_label: None,
+    }
+}

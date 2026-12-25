@@ -117,7 +117,11 @@ impl VoxelGame {
             .min_by(|a, b| a.0.total_cmp(&b.0))?
             .1;
         let def = item_def(&self.dim.simulation.state().base.items, d.item)?;
-        let id = format!("base:{}", def.key);
+        let id = if def.key.contains(':') {
+            def.key.clone()
+        } else {
+            format!("base:{}", def.key)
+        };
         let count_s = d.count.to_string();
         let despawn_s = (300.0 - d.age).max(0.0).round().to_string();
         let pickup = if d.delay > 0.0 {

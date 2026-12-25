@@ -61,7 +61,7 @@ fn answer(st: &mut AuthorityState, ticket: &[u8; 32], ask: &VehicleAsk) -> Resul
         ..VehicleFrame::default()
     };
     let mut visible_hosts = visible_ring_hosts(st, ticket, feet);
-    let Some(yard) = st.decks.yard.as_mut() else {
+    let Some(yard) = st.dim.decks.yard.as_mut() else {
         frame.space_falls = collect_space_falls(st, &visible_hosts);
         return Ok(frame);
     };

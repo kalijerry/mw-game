@@ -11,7 +11,7 @@ mod fall_freeze_tests;
 mod fall_handoff;
 mod fall_step;
 #[cfg(test)]
-mod fall_tests;
+pub(in crate::authority) mod fall_tests;
 mod forge;
 #[cfg(test)]
 mod forge_tests;

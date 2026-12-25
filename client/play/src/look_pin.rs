@@ -77,7 +77,11 @@ impl VoxelGame {
     pub fn look_drop_by_id(&self, id: u64) -> Option<LookInfo> {
         let d = self.loose_items().find(|item| item.id == id)?;
         let def = item_def(&self.dim.simulation.state().base.items, d.item)?;
-        let key = format!("base:{}", def.key);
+        let key = if def.key.contains(':') {
+            def.key.clone()
+        } else {
+            format!("base:{}", def.key)
+        };
         let count_s = d.count.to_string();
         let despawn_s = (300.0 - d.age).max(0.0).round().to_string();
         let pickup = if d.delay > 0.0 {

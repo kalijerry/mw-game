@@ -19,6 +19,8 @@ pub enum UiStyle {
     Modern,
     /// 复古浅灰斜面兼容档。
     Classic,
+    /// 实验性磨砂玻璃外观，只有深色。
+    Glass,
 }
 
 /// 界面明暗偏好（仅作用于「暮锻曜仪」现代外观）。
@@ -34,7 +36,12 @@ pub enum UiBrightness {
     Dark,
 }
 
-const STYLES: [UiStyle; 3] = [UiStyle::Auto, UiStyle::Modern, UiStyle::Classic];
+const STYLES: [UiStyle; 4] = [
+    UiStyle::Auto,
+    UiStyle::Modern,
+    UiStyle::Classic,
+    UiStyle::Glass,
+];
 const BRIGHTNESS: [UiBrightness; 3] = [
     UiBrightness::System,
     UiBrightness::Light,
@@ -61,7 +68,7 @@ impl Appearance {
     fn modern(self) -> bool {
         match self.style {
             UiStyle::Auto | UiStyle::Modern => true,
-            UiStyle::Classic => false,
+            UiStyle::Classic | UiStyle::Glass => false,
         }
     }
 
@@ -72,29 +79,33 @@ impl Appearance {
             UiBrightness::Light => false,
             UiBrightness::Dark => true,
         };
-        match (self.modern(), dark) {
-            (false, _) => Look::Classic,
-            (true, false) => Look::Light,
-            (true, true) => Look::Dark,
+        match (self.style, dark) {
+            (UiStyle::Classic, _) => Look::Classic,
+            (UiStyle::Glass, _) => Look::Glass,
+            (_, false) => Look::Light,
+            (_, true) => Look::Dark,
         }
     }
 
     /// 滑块位置；不归这里管的字段返回 `None`。
     pub(super) fn fraction(&self, f: Field) -> Option<f32> {
-        let at = match f {
-            Field::UiStyle => STYLES.iter().position(|s| *s == self.style),
-            Field::UiBrightness => BRIGHTNESS.iter().position(|b| *b == self.brightness),
+        let (at, len) = match f {
+            Field::UiStyle => (STYLES.iter().position(|s| *s == self.style), STYLES.len()),
+            Field::UiBrightness => (
+                BRIGHTNESS.iter().position(|b| *b == self.brightness),
+                BRIGHTNESS.len(),
+            ),
             _ => return None,
         };
-        Some(at.unwrap_or(0) as f32 / 2.0)
+        Some(at.unwrap_or(0) as f32 / (len - 1) as f32)
     }
 
     /// 按滑块位置写入，返回字段是否归这里管。
     pub(super) fn set_fraction(&mut self, f: Field, t: f32) -> bool {
-        let at = ((t * 2.0).round() as usize).min(2);
+        let pick = |len: usize| ((t * (len - 1) as f32).round() as usize).min(len - 1);
         match f {
-            Field::UiStyle => self.style = STYLES[at],
-            Field::UiBrightness => self.brightness = BRIGHTNESS[at],
+            Field::UiStyle => self.style = STYLES[pick(STYLES.len())],
+            Field::UiBrightness => self.brightness = BRIGHTNESS[pick(BRIGHTNESS.len())],
             _ => return false,
         }
         true
@@ -106,6 +117,7 @@ impl Appearance {
                 UiStyle::Auto => "settings.val.ui_auto",
                 UiStyle::Modern => "settings.val.ui_modern",
                 UiStyle::Classic => "settings.val.ui_classic",
+                UiStyle::Glass => "settings.val.ui_glass",
             },
             Field::UiBrightness if !self.modern() => "settings.val.ui_fixed",
             Field::UiBrightness => match self.brightness {
@@ -142,6 +154,27 @@ mod tests {
         assert_eq!(a.look(), Look::Light);
         a.style = UiStyle::Classic;
         assert_eq!(a.look(), Look::Classic);
+        a.style = UiStyle::Glass;
+        assert_eq!(a.look(), Look::Glass);
+    }
+
+    #[test]
+    fn every_style_and_brightness_round_trips_through_the_slider() {
+        let mut a = Appearance::default();
+        for style in STYLES {
+            a.style = style;
+            let t = a.fraction(Field::UiStyle).unwrap();
+            a.style = UiStyle::Auto;
+            assert!(a.set_fraction(Field::UiStyle, t));
+            assert_eq!(a.style, style);
+        }
+        for brightness in BRIGHTNESS {
+            a.brightness = brightness;
+            let t = a.fraction(Field::UiBrightness).unwrap();
+            a.brightness = UiBrightness::System;
+            assert!(a.set_fraction(Field::UiBrightness, t));
+            assert_eq!(a.brightness, brightness);
+        }
     }
 
     #[test]

@@ -136,15 +136,16 @@ impl AuthorityState {
         if !self.decks.any_craft() {
             return Ok(());
         }
-        self.decks.ready(&self.block_names)?;
+        self.dim.decks.ready(&self.block_names)?;
         let now = self.world.now_ms();
         self.check_drivers(now);
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
         let pre_poses = self.space_drop_poses();
-        let decks = &mut self.decks;
+        let decks = &mut self.dim.decks;
         let ring_decks = decks.ring_decks(now, &self.physics);
         let yard = decks.yard.as_mut().context("fleet missing")?;
         yard.observe(terrain);

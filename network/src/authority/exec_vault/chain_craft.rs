@@ -150,6 +150,7 @@ fn gather_vault_stock(
     action: &VaultOp,
 ) -> Result<VaultStockBundle> {
     let host = st
+        .dim
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
@@ -157,7 +158,7 @@ fn gather_vault_stock(
         bail!("终端不在线");
     }
     let disk_stock = host.vault_stock(pos).ok_or_else(|| anyhow!("终端不在线"))?;
-    let (ext_boxes, ext_ids) = host.vault_external(pos, &mut st.chests.containers);
+    let (ext_boxes, ext_ids) = host.vault_external(pos, &mut st.dim.chests.containers);
     let mut total: BTreeMap<String, u64> = disk_stock
         .into_iter()
         .map(|(k, v)| (k, u64::from(v)))

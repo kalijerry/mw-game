@@ -46,7 +46,7 @@ fn flow_view_uses_theme_tokens_and_polyline_wires_across_looks() {
     let inv = Inventory::new(36);
     let mut view = FlowView::new(book, &target, (1280.0, 720.0)).unwrap();
     view.all = true;
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let mut out = DrawList {
             look,
             ..Default::default()
@@ -55,13 +55,15 @@ fn flow_view_uses_theme_tokens_and_polyline_wires_across_looks() {
         assert!(
             out.cmds.iter().any(|c| matches!(
                 c,
-                DrawCmd::Fill { color, .. } if *color == look.tokens().surface_recessed
+                DrawCmd::Fill { color, .. } | DrawCmd::FillRounded { color, .. }
+                    if *color == look.tokens().surface_recessed
             )),
             "{look:?} should fill canvas with tokens.surface_recessed"
         );
         assert!(
             out.cmds.iter().all(|c| match c {
-                DrawCmd::Fill { color, .. } => *color != old_back,
+                DrawCmd::Fill { color, .. } | DrawCmd::FillRounded { color, .. } =>
+                    *color != old_back,
                 _ => true,
             }),
             "{look:?} must not emit legacy hardcoded BACK color"

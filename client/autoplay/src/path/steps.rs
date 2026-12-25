@@ -59,7 +59,7 @@ impl Map<'_> {
                 if self.cell(up(p, 1)) == Cell::Water {
                     out.push((walk(up(p, 1)), 0.5 + c));
                 }
-            } else if self.filler > 0 && self.solid(below) {
+            } else if self.filler > 0 && self.solid(below) && !self.bot.is_usable(below) {
                 out.push((
                     Step {
                         to: up(p, 1),

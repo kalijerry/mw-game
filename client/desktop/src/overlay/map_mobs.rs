@@ -183,7 +183,7 @@ fn label(p: &Painter, view: &MapView, at: Pos2, text: &str) {
     p.text(at, Align2::CENTER_TOP, text, font, Color32::WHITE);
 }
 
-#[cfg(all(test, feature = "claims"))]
+#[cfg(all(test, feature = "claims", feature = "factory"))]
 mod tests {
     use super::super::tests_rig::rig;
     use super::*;

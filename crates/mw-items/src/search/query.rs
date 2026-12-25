@@ -41,9 +41,8 @@ impl Clause {
     pub fn matches(&self, def: &ItemDef, meta: &ItemSearchMeta) -> bool {
         let hit = match &self.predicate {
             Predicate::Text(needle) => {
-                meta.display_name.to_lowercase().contains(needle)
-                    || def.name.to_lowercase().contains(needle)
-                    || def.key.to_lowercase().contains(needle)
+                crate::pinyin::match_name_or_key(&meta.display_name, &def.key, needle).is_some()
+                    || crate::pinyin::match_name(&def.name, needle).is_some()
             }
             Predicate::Pack(needle) => meta.pack.to_lowercase().contains(needle),
             Predicate::Tag(needle) => meta.tags.iter().any(|t| t.to_lowercase().contains(needle)),

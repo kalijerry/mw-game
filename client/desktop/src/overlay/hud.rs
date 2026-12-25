@@ -80,6 +80,8 @@ pub struct HudInfo<'a> {
     pub pure_base: bool,
     /// 只读底座四幕主线 HUD 视图（未同步时为 `None`）。
     pub mainline: Option<mw_ui::mainline::MainlineHudView>,
+    /// 只读废城探险 HUD 视图（未同步时为 `None`）。
+    pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
 }
@@ -246,6 +248,7 @@ impl Overlay {
                 info.reduced_motion,
             );
             self.draw_mainline_boss(ctx, &mut stage, info);
+            self.draw_expedition_hud(ctx, &mut stage, info);
             self.draw_magic_hud(ctx, &mut stage, info);
             self.draw_magic_warp_banner(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);

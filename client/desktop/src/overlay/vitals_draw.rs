@@ -231,6 +231,10 @@ impl Overlay {
         hurt_flash: f32,
         reduced_motion: bool,
     ) {
+        if pal.look == mw_ui::skin::Look::Glass {
+            super::vitals_glass::draw(p, pal, hotbar, scale, v, hunger, has_xp, reduced_motion);
+            return;
+        }
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
         let st = VitalsStyle {
             pal,

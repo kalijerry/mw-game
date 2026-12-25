@@ -244,8 +244,17 @@ fn remote_mode_syncs_death_history_and_skips_local_death_mutation() {
     o.waypoints.queue_death_history(true);
     assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
 
-    // 重连重置后再次同步。
-    o.waypoints.reset_death_history_sync();
+    // 延迟读数反复报告“已连接”，只发一次。
+    o.waypoints.set_connected(true);
+    o.waypoints.queue_death_history(true);
+    assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
+    o.waypoints.set_connected(true);
+    o.waypoints.queue_death_history(true);
+    assert!(o.waypoints.take_outbox().is_empty());
+
+    // 断线重连后再次同步。
+    o.waypoints.set_connected(false);
+    o.waypoints.set_connected(true);
     o.waypoints.queue_death_history(true);
     assert_eq!(o.waypoints.take_outbox(), ["/waypoint death_history 1"]);
 

@@ -99,7 +99,7 @@ impl LookupDock {
         for (r, slot) in self.cells(rect, view, marks) {
             let id = slot.item_id();
             if over(r) {
-                let look = std::mem::take(&mut out.look);
+                let look = out.lift_look();
                 out.fill(r, hover_bg);
                 out.frame(r, hover_edge, 1.0);
                 out.look = look;

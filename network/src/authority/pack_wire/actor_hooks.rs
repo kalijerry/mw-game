@@ -14,8 +14,14 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_actions::reach::{block_reach, clear_line, terrain_sight};
 use mw_coord::Coord;
 use mw_mod_player::PlayerRead;
-use mw_packs::server::Handled;
+use mw_packs::server::{Handled, PendingTx};
 use mw_session::{Digest, OpId, PlayerId};
+
+/// `on_actor` 的结果：已被包处理完，或继续默认路径并保留待决事务。
+pub(in crate::authority) enum ActorHook {
+    Done(Result<CommandReceipt>),
+    Continue(Option<PendingTx>),
+}
 
 /// 触达余量，和内置的打生物、照料牲畜一致。
 const REACH_SLACK: f32 = 1.0;
@@ -24,24 +30,27 @@ const REACH_SLACK: f32 = 1.0;
 const SWING_MS: u64 = 450;
 const SWING_JITTER_MS: u64 = 150;
 
-/// 这次操作不归任何包时返回 `None`，交给默认接线。
+/// 这次操作不归任何包时返回 [`ActorHook::Continue`]，交给默认接线；成功后再提交事务。
 pub(in crate::authority) fn on_actor(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, u64, Digest),
     cmd: &AuthorityCommand,
-) -> Option<Result<CommandReceipt>> {
+) -> ActorHook {
     if st.custom.is_empty() {
-        return None;
+        return ActorHook::Continue(None);
     }
     let (actor, attack) = match *cmd {
         AuthorityCommand::Attack { actor_id, .. } => (actor_id, true),
         AuthorityCommand::TendAnimal { actor_id } | AuthorityCommand::FeedHound { actor_id } => {
             (actor_id, false)
         }
-        _ => return None,
+        _ => return ActorHook::Continue(None),
     };
-    run(st, ticket, who, (actor, attack)).transpose()
+    match run(st, ticket, who, (actor, attack)) {
+        Ok(hook) => hook,
+        Err(err) => ActorHook::Done(Err(err)),
+    }
 }
 
 fn run(
@@ -49,17 +58,17 @@ fn run(
     ticket: &[u8; 32],
     (player, _, now, _): (PlayerId, OpId, u64, Digest),
     (actor, attack): (u64, bool),
-) -> Result<Option<CommandReceipt>> {
+) -> Result<ActorHook> {
     st.ensure_player(player, ticket, now)?;
     // 不在台账里、够不着或被方块挡住的目标，包看不到，交给默认接线。
     let Some(at_mm) = aimed(st, player, actor)? else {
-        return Ok(None);
+        return Ok(ActorHook::Continue(None));
     };
     if attack {
         swing_ready(st, player)?;
     }
     let cell = at_mm.map(|v| v.div_euclid(1_000));
-    let (handled, effects) = call(st, player, cell, |packs, view| {
+    let (handled, effects, tx) = call(st, player, cell, |packs, view| {
         if attack {
             packs.attack_actor(view, player.0, actor)
         } else {
@@ -67,7 +76,7 @@ fn run(
         }
     })?;
     if handled == Handled::Ignored {
-        return Ok(None);
+        return Ok(ActorHook::Continue(Some(tx)));
     }
     let piles = effects.piles(st, 0)?;
     let receipt = CommandReceipt {
@@ -78,16 +87,17 @@ fn run(
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .map_or(0, |(_, t)| t.placements),
     };
+    for pile in piles {
+        st.land_spoil(pile.at, pile.item, pile.count)?;
+    }
     if attack && !st.claim_swing(player) {
         let now = st.world.now_ms();
         let due = st.custom_swings.get(&player.0).map_or(0, |t| t + SWING_MS);
         st.custom_swings.insert(player.0, due.max(now));
     }
-    for pile in piles {
-        st.land_spoil(pile.at, pile.item, pile.count)?;
-    }
     effects.finish(st)?;
-    Ok(Some(receipt))
+    tx.commit();
+    Ok(ActorHook::Done(Ok(receipt)))
 }
 
 /// 目标够得着且没有方块挡在前面时给出它的脚底位置。
@@ -151,16 +161,25 @@ impl AuthorityState {
             let mut view = View::new(self, None, None);
             let ran = self.custom.step(index, &mut view, now);
             let effects = view.into_effects();
-            let piles = ran.and_then(|()| effects.piles(self, 0).map_err(|e| e.to_string()));
-            match piles {
-                Ok(piles) => {
-                    for pile in piles {
-                        self.land_spoil(pile.at, pile.item, pile.count)?;
-                    }
-                    effects.finish(self)?;
+            let tx = match ran {
+                Ok(tx) => tx,
+                Err(why) => {
+                    eprintln!("mw-network: server pack step failed: {why}");
+                    continue;
                 }
-                Err(why) => eprintln!("mw-network: server pack step failed: {why}"),
+            };
+            let piles = match effects.piles(self, 0) {
+                Ok(piles) => piles,
+                Err(why) => {
+                    eprintln!("mw-network: server pack step failed: {why}");
+                    continue;
+                }
+            };
+            for pile in piles {
+                self.land_spoil(pile.at, pile.item, pile.count)?;
             }
+            effects.finish(self)?;
+            tx.commit();
         }
         Ok(())
     }

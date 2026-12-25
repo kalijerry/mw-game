@@ -48,7 +48,7 @@ class PlaytestPipelineTests(unittest.TestCase):
     def test_all_missions_and_personas_validate(self):
         mission_files = sorted(MISSIONS_DIR.glob("*.json"))
         persona_files = sorted(PERSONAS_DIR.glob("*.json"))
-        self.assertEqual(len(mission_files), 6)
+        self.assertGreaterEqual(len(mission_files), 6)
         self.assertEqual(len(persona_files), 4)
         missions = {m["id"]: m for m in (pt_runner.load_mission(p) for p in mission_files)}
         personas = {p["id"]: p for p in (pt_runner.load_persona(f) for f in persona_files)}

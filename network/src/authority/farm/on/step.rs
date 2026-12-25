@@ -41,7 +41,7 @@ impl AuthorityState {
             .map(|s| mw_packs::bounty_zones(s.sim()))
             .unwrap_or_default();
         let planted = sites.map(|s| mw_packs::planted(s.sim()));
-        let Some(farm) = self.farm.as_mut() else {
+        let Some(farm) = self.dim.farm.as_mut() else {
             return Ok(());
         };
         for ([x, y, z], seed) in planted.unwrap_or_default() {
@@ -52,6 +52,7 @@ impl AuthorityState {
             return Ok(());
         }
         let (_, snap) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
@@ -65,14 +66,14 @@ impl AuthorityState {
             seen.remove(c);
         }
         let mut events: Vec<_> = fresh.iter().copied().map(WorldEvent::ChunkLoaded).collect();
-        for (key, rev) in &self.chunk_revs {
+        for (key, rev) in &self.dim.chunk_revs {
             let pos = ChunkPos::new(key[0], key[1], key[2]);
             // 刚装入的上面已经报过。
             if farm.revs.get(key) != Some(rev) && farm.seen.contains(&pos) {
                 events.push(WorldEvent::ChunkLoaded(pos));
             }
         }
-        farm.revs.clone_from(&self.chunk_revs);
+        farm.revs.clone_from(&self.dim.chunk_revs);
         farm.seen.extend(fresh);
         let (host, water, opaque, emission) =
             (&mut farm.host, &farm.water, &farm.opaque, &farm.emission);
@@ -82,7 +83,7 @@ impl AuthorityState {
             opaque,
             emission,
         };
-        let view = self.wildlife.environment().view(&farm.weather);
+        let view = self.dim.wildlife.environment().view(&farm.weather);
         let env = Env {
             seed: farm.seed,
             weather: &farm.weather,
@@ -144,16 +145,16 @@ impl AuthorityState {
         if edits.is_empty() {
             return Ok(());
         }
-        let Some(farm) = self.farm.as_mut() else {
+        let Some(farm) = self.dim.farm.as_mut() else {
             return Ok(());
         };
         let lines = edits
             .iter()
             .map(|(p, name)| format!("place {} {} {} {name}", p[0], p[1], p[2]))
             .collect::<Vec<_>>();
-        let op = self.world.now_ms().max(farm.last_op + 1);
-        let expected_revision = self.world.revision(TERRAIN_ID).unwrap_or(0);
-        if let Err(e) = self.world.submit(RawCmd {
+        let op = self.dim.world.now_ms().max(farm.last_op + 1);
+        let expected_revision = self.dim.world.revision(TERRAIN_ID).unwrap_or(0);
+        if let Err(e) = self.dim.world.submit(RawCmd {
             target: TERRAIN_ID.into(),
             player: WRITER,
             op,

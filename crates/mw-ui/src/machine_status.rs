@@ -87,10 +87,12 @@ pub(crate) fn draw(
         1.0,
     );
     let mark = sem.fg.with_alpha((255.0 * pulse).round() as u8);
-    out.fill(
-        Rect::new(bar.x + 1.0, bar.y + 1.0, 4.0, (bar.h - 2.0).max(0.0)),
-        mark,
-    );
+    if out.look != Look::Glass {
+        out.fill(
+            Rect::new(bar.x + 1.0, bar.y + 1.0, 4.0, (bar.h - 2.0).max(0.0)),
+            mark,
+        );
+    }
     let icon_s = 12.0;
     out.icon(
         Rect::new(bar.x + 9.0, bar.y + (bar.h - icon_s) * 0.5, icon_s, icon_s),

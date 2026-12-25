@@ -24,6 +24,77 @@ impl Play {
         self.gpu.set_time_of_day(self.overlay.clock.fraction());
     }
 
+    /// 世界那部分已经装上，处理界面这边剩下的事。
+    pub(in crate::voxel_app) fn on_applied(&mut self, applied: Applied) {
+        let ev = match applied {
+            Applied::Done => return,
+            Applied::BoxStale => {
+                self.remote_inv.chest_dirty = true;
+                return;
+            }
+            Applied::Spawned => {
+                self.on_server_limits();
+                return;
+            }
+            // 叠加层下一帧按新的活动维度换小地图与路标。
+            Applied::DimensionChanged => {
+                self.peers.dimension_changed();
+                return;
+            }
+            Applied::Players { players, received } => {
+                self.peers.apply(&self.game, players, received);
+                // 这条回来说明服务端认了本机的位置，传送之类的指令此时才办得了。
+                self.send_entry_commands();
+                return;
+            }
+            Applied::Left(ev) => ev,
+        };
+        let ev = match self.wire(|w| w.handle(ev)) {
+            Some(Handled::Left(ev)) => ev,
+            // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
+            Some(Handled::Respawned) => {
+                self.overlay.on_respawn();
+                self.sync_cursor();
+                return;
+            }
+            _ => return,
+        };
+        match ev {
+            SessionEvent::HandshakeAccepted { .. } => {}
+            SessionEvent::HandshakeRejected { mismatch, .. } => {
+                let msg = tr_args(
+                    "desk.net.handshake_rejected",
+                    &[("error", &mismatch.to_string())],
+                );
+                self.apply_net_state(SessionState::Disconnected {
+                    reason: msg.clone(),
+                });
+                self.push_notice(msg);
+            }
+            SessionEvent::StateChanged(state) => self.apply_net_state(state),
+            SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
+            SessionEvent::Held(list) => self.peers.hold(list),
+            SessionEvent::Armor(list) => self.peers.wear(list),
+            SessionEvent::Dig(list) => self.peers.set_digs(list),
+            SessionEvent::Roster {
+                revision,
+                players,
+                mut names,
+            } => {
+                self.remote_inv.chest_dirty |= self
+                    .game
+                    .remote_vacuum_publication(revision, self.vui.open_box_pos());
+                let ids = players.into_iter().map(|p| p.id.0).collect();
+                self.overlay.set_net_roster(revision, ids);
+                names.retain(|n| !n.is_empty());
+                crate::probe::bundle_players(&names);
+                self.overlay.chat.names.players = names;
+            }
+            SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
+            other => self.handle_remote_chat_event(other),
+        }
+    }
+
     fn drain_remote(&mut self) {
         self.tend_host();
         let Some(session) = self.net.as_ref() else {
@@ -42,73 +113,8 @@ impl Play {
             let Some(session) = self.net.as_ref() else {
                 return;
             };
-            let ev = match apply_world(&mut self.game, session, ev, self.vui.open_box_pos()) {
-                Applied::Done => continue,
-                Applied::BoxStale => {
-                    self.remote_inv.chest_dirty = true;
-                    continue;
-                }
-                Applied::Spawned => {
-                    self.on_server_limits();
-                    continue;
-                }
-                // 叠加层下一帧按新的活动维度换小地图与路标。
-                Applied::DimensionChanged => {
-                    self.peers.dimension_changed();
-                    continue;
-                }
-                Applied::Players { players, received } => {
-                    self.peers.apply(&self.game, players, received);
-                    // 这条回来说明服务端认了本机的位置，传送之类的指令此时才办得了。
-                    self.send_entry_commands();
-                    continue;
-                }
-                Applied::Left(ev) => ev,
-            };
-            let ev = match self.wire(|w| w.handle(ev)) {
-                Some(Handled::Left(ev)) => ev,
-                // 服务端已让玩家复活：收起死亡画面，随后的入场事件带来落点。
-                Some(Handled::Respawned) => {
-                    self.overlay.on_respawn();
-                    self.sync_cursor();
-                    continue;
-                }
-                _ => continue,
-            };
-            match ev {
-                SessionEvent::HandshakeAccepted { .. } => {}
-                SessionEvent::HandshakeRejected { mismatch, .. } => {
-                    let msg = tr_args(
-                        "desk.net.handshake_rejected",
-                        &[("error", &mismatch.to_string())],
-                    );
-                    self.apply_net_state(SessionState::Disconnected {
-                        reason: msg.clone(),
-                    });
-                    self.push_notice(msg);
-                }
-                SessionEvent::StateChanged(state) => self.apply_net_state(state),
-                SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
-                SessionEvent::Held(list) => self.peers.hold(list),
-                SessionEvent::Armor(list) => self.peers.wear(list),
-                SessionEvent::Dig(list) => self.peers.set_digs(list),
-                SessionEvent::Roster {
-                    revision,
-                    players,
-                    mut names,
-                } => {
-                    self.remote_inv.chest_dirty |= self
-                        .game
-                        .remote_vacuum_publication(revision, self.vui.open_box_pos());
-                    let ids = players.into_iter().map(|p| p.id.0).collect();
-                    self.overlay.set_net_roster(revision, ids);
-                    names.retain(|n| !n.is_empty());
-                    crate::probe::bundle_players(&names);
-                    self.overlay.chat.names.players = names;
-                }
-                SessionEvent::Died { relic, cause, .. } => self.on_remote_death(relic, cause),
-                other => self.handle_remote_chat_event(other),
-            }
+            let applied = apply_world(&mut self.game, session, ev, self.vui.open_box_pos());
+            self.on_applied(applied);
         }
         self.peers.send(&self.game, self.net.as_ref());
         self.ask_vehicles();

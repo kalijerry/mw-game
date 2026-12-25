@@ -1,0 +1,103 @@
+//! 工业主线全 8 时代（石器 → 超越）自动试玩里程碑表，直至跃迁门终局通关。
+
+use crate::goals::Goal;
+
+const fn goal(
+    era: &'static str,
+    name: &'static str,
+    items: &'static [(&'static str, u32)],
+    minutes: u32,
+) -> Goal {
+    Goal {
+        era,
+        name,
+        items,
+        minutes,
+    }
+}
+
+/// 工业/库网/终局主线全 8 时代里程碑（供 `mw-autoplay --mode factory` 使用）。
+pub const FACTORY_GOALS: &[Goal] = &[
+    // 时代 1：石器
+    goal("石器", "工作台", &[("workbench", 1)], 10),
+    goal(
+        "石器",
+        "木镐和木斧",
+        &[("wooden_pick", 1), ("wooden_axe", 1)],
+        10,
+    ),
+    goal("石器", "木剑和床", &[("wooden_sword", 1), ("bed", 1)], 15),
+    goal("石器", "熔炉", &[("furnace", 1)], 10),
+    goal("石器", "火把", &[("torch", 8)], 20),
+    // 时代 2：青铜
+    goal("青铜", "铜锭", &[("copper_ingot", 3)], 30),
+    goal("青铜", "铜镐", &[("copper_pick", 1)], 15),
+    goal("青铜", "锡矿", &[("tin_ore", 4)], 40),
+    goal("青铜", "青铜工具", &[("bronze_pick", 1)], 30),
+    goal("青铜", "青铜锭", &[("ingot_bronze", 8)], 30),
+    // 时代 3：铁器
+    goal("铁器", "铁锭", &[("iron_ingot", 8)], 40),
+    goal("铁器", "铁镐", &[("iron_pick", 1)], 15),
+    goal("铁器", "桶和漏斗", &[("bucket", 1), ("hopper", 1)], 20),
+    goal("铁器", "风机", &[("wind_hub", 1)], 20),
+    goal("铁器", "粉碎机", &[("crusher", 1)], 30),
+    goal("铁器", "铁粉", &[("iron_dust", 4)], 30),
+    // 时代 4：蒸汽
+    goal("蒸汽", "铁板", &[("iron_plate", 4)], 30),
+    goal("蒸汽", "组装机", &[("assembler", 1)], 30),
+    goal("蒸汽", "合金炉", &[("alloyer_t1", 1)], 60),
+    goal("蒸汽", "黄铜锭", &[("ingot_brass", 4)], 60),
+    goal("蒸汽", "发电机", &[("generator", 1)], 60),
+    goal("蒸汽", "一档电缆", &[("cable_t1", 2)], 40),
+    goal(
+        "蒸汽",
+        "熔化机和铸造机",
+        &[("melter_t2", 1), ("caster_t2", 1)],
+        90,
+    ),
+    // 时代 5：电气
+    goal("电气", "二级发电机", &[("generator_t2", 1)], 180),
+    goal("电气", "二档机壳", &[("casing_t2", 1)], 180),
+    goal("电气", "三档机壳", &[("casing_t3", 1)], 180),
+    goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
+    goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
+    goal("电气", "电池", &[("battery", 1)], 180),
+    // 时代 6：信息（四档库网与控制）
+    goal("信息", "四档机壳", &[("casing_t4", 2)], 240),
+    goal("信息", "四档控制板", &[("control_board_t4", 2)], 240),
+    // 时代 7：智能（五档钨材与星际微粒）
+    goal("智能", "钨板", &[("plate_tungsten", 4)], 300),
+    goal(
+        "智能",
+        "五档组件",
+        &[
+            ("casing_t5", 4),
+            ("control_board_t5", 2),
+            ("drive_t5", 2),
+            ("actuator_t5", 2),
+        ],
+        360,
+    ),
+    goal("智能", "星际微粒", &[("stellar_particle", 1)], 360),
+    // 时代 8：超越（致密核、星核燃料、跃迁门四分段与终局核心）
+    goal("超越", "致密铁核", &[("dense_core_iron", 1)], 360),
+    goal("超越", "星核燃料", &[("star_core_fuel", 10)], 360),
+    goal(
+        "超越",
+        "跃迁门四分段",
+        &[
+            ("warp_seg_structure", 1),
+            ("warp_seg_power", 1),
+            ("warp_seg_control", 1),
+            ("warp_seg_assembly", 1),
+        ],
+        360,
+    ),
+    goal("超越", "跃迁门核心", &[("warp_gate_core", 1)], 360),
+    goal(
+        "超越",
+        "终局通关",
+        &[("warp_gate_core", 1), ("star_core_fuel", 10)],
+        180,
+    ),
+];

@@ -13,6 +13,30 @@ pub fn translate_intent(
 ) -> Result<(&'static str, String), String> {
     #[cfg(feature = "magic")]
     {
+        if system == mw_mod_magic::MAGIC_VICTORY_ID {
+            return match verb {
+                "stabilize" => {
+                    let words: Vec<&str> = arg.split_ascii_whitespace().collect();
+                    let [slot_s, x_s, y_s, z_s] = words.as_slice() else {
+                        return Err("参数应为 格号 x y z".into());
+                    };
+                    let slot: u16 = slot_s.parse().map_err(|_| "格号无效")?;
+                    let x: mw_runtime::Coord = x_s.parse().map_err(|_| "x 无效")?;
+                    let y: mw_runtime::Coord = y_s.parse().map_err(|_| "y 无效")?;
+                    let z: mw_runtime::Coord = z_s.parse().map_err(|_| "z 无效")?;
+                    let item = held(slot).ok_or("手里需要拿着稳谐砖")?;
+                    if item.strip_prefix("base:").unwrap_or(&item) != "stabilizer_brick" {
+                        return Err("手里需要拿着稳谐砖".into());
+                    }
+                    Ok((
+                        mw_mod_magic::MAGIC_VICTORY_ID,
+                        format!("stabilize {x} {y} {z}"),
+                    ))
+                }
+                "sync" if arg.is_empty() => Ok((mw_mod_magic::MAGIC_VICTORY_ID, "sync".to_owned())),
+                _ => Err("不认识的操作".into()),
+            };
+        }
         mw_mod_magic::translate_intent(system, verb, arg, held)
     }
     #[cfg(not(feature = "magic"))]

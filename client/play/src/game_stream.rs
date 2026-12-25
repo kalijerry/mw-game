@@ -112,6 +112,26 @@ impl VoxelGame {
         self.dim.streamer.wait_samples()
     }
 
+    /// 开关流式加载侧的区块阶段诊断追踪（默认关闭）。
+    pub fn set_chunk_diag_enabled(&mut self, on: bool) {
+        self.dim.streamer.set_diag_enabled(on);
+    }
+
+    /// 查询流式加载侧是否已开启区块阶段诊断追踪。
+    pub fn chunk_diag_enabled(&self) -> bool {
+        self.dim.streamer.diag_enabled()
+    }
+
+    /// 渲染器完成网格上传后通知流式加载将对应区块推进到 `Shown`。
+    pub fn mark_chunks_uploaded(&mut self, keys: &[[Coord; 3]]) {
+        self.dim.streamer.mark_uploaded(keys);
+    }
+
+    /// 取走自上次以来流式加载累积的区块诊断阶段变化事件。
+    pub fn drain_chunk_diag_events(&mut self) -> Vec<mw_stream::StreamDiagEvent> {
+        self.dim.streamer.drain_diag_events()
+    }
+
     /// 可见方块和各面的驻留槽位，交给材质包生成纹理数组。
     pub fn tile_blocks(&self) -> Vec<(String, [u16; 6])> {
         self.slots.blocks(&block_slots(&*self.registry))

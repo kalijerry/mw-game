@@ -37,7 +37,8 @@ pub(crate) fn bind(
     }
     modules.add(mw_mod_magic::MagicGearModule);
     modules.add(mw_mod_magic::ResearchDeskModule);
-    // 研究是团队共享的世界级系统，研究台方块只是入口，不绑站点。
+    // 研究与失稳/通关进度是团队共享的世界级系统，方块只是入口，不绑站点。
+    modules.add(crate::magic_progress::MagicProgressModule);
     modules.add(mw_mod_magic::RiteAltarModule);
     sites.push(PackSite {
         block: mw_mod_magic::ALTAR_BLOCK,

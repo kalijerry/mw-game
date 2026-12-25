@@ -154,6 +154,8 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
             + 6
             // 土窑、磨坊、锻砧
             + 3
+            // 跃迁门核心
+            + 1
     );
     // 高档整机一台就有十几格宽，逐台放下、看过再拆掉，互不相占。
     let mut machines = 0;
@@ -179,5 +181,7 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
             + 6
             // 土窑、磨坊、锻砧
             + 3
+            // 跃迁门核心
+            + 1
     );
 }

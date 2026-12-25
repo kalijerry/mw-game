@@ -1,0 +1,31 @@
+{
+  "id": "magic_mastery_victory",
+  "title": "魔法精通通关闭环",
+  "goal": "以真实玩家视角从自然采集入局，依次完成析谐与研究解锁、注谐合成、祭坛仪式生效、勘测与共振达标直至稳态通关结算；分别在单机与独立服务端下以实时时钟验证，并在中途执行读档续跑与重进复核，确认研究进度、谐场储量、仪式剩余时长、失稳状态与通关标记不丢不重。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": true,
+  "perf_sensitive": false,
+  "seed": 9001,
+  "budget": {
+    "max_input_tokens": 280000,
+    "max_output_tokens": 42000,
+    "max_steps": 280,
+    "max_elapsed_secs": 900
+  },
+  "checkpoints": [
+    "natural_harvest_started",
+    "deconstruction_and_research_unlocked",
+    "infusion_crafting_completed",
+    "altar_ritual_activated",
+    "survey_and_resonance_targets_met",
+    "save_reload_state_verified",
+    "magic_victory_overlay_reached"
+  ],
+  "success_criteria": [
+    "全程使用 authentic 视角与 realtime 时钟，禁用作弊与全知查询",
+    "单机与独立服务端下的研究进度、谐场储量、仪式剩余时长、失稳状态与通关标记一致",
+    "读档续跑与重进复核后无进度丢失、无重复发奖、无软锁或黑屏异常",
+    "旁路预言机未检出异常日志、卡死或失稳预警 UI 失真"
+  ]
+}

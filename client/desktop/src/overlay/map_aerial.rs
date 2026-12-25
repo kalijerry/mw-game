@@ -111,7 +111,7 @@ fn guess(terrain: &FarTerrain, colors: &BlockColors, (x, z): Place) -> Column {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests {
     use super::*;
     use std::time::Duration;

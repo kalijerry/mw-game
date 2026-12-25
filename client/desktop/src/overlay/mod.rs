@@ -31,6 +31,9 @@ mod exec;
 mod exec_boxlist;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
+mod expedition;
+pub(crate) use expedition::hud_view as expedition_hud_view;
+mod factory_victory;
 mod gen_test;
 mod goal;
 mod help;
@@ -91,6 +94,7 @@ pub(crate) mod theme_bridge;
 mod time_hold;
 mod toast_draw;
 mod vitals_draw;
+mod vitals_glass;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;
@@ -228,6 +232,14 @@ pub struct Overlay {
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     /// 当前存档是否已弹出过通关结算浮层。
     pub(crate) victory_shown: bool,
+    /// 当前打开的结算浮层所属路线。
+    pub(crate) active_victory_track: std::cell::Cell<Option<mw_ui::VictoryTrack>>,
+    /// 当前存档是否已弹出过废城探险通关结算浮层。
+    pub(crate) expedition_victory_shown: bool,
+    /// 废城探险任务追踪卡是否处于收起状态。
+    pub(crate) expedition_collapsed: bool,
+    /// 当前存档是否已弹出过工业终局通关结算浮层。
+    pub(crate) factory_victory_shown: bool,
     /// 魔法主线通关结算浮层（复用 `VictoryOverlay`）。
     magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
     #[cfg(test)]
@@ -245,6 +257,8 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
+mod tests_expedition;
+#[cfg(test)]
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
@@ -258,7 +272,7 @@ mod tests_map_menu;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests_rig;
 #[cfg(test)]
 mod tests_s11;

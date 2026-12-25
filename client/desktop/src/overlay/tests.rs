@@ -117,6 +117,7 @@ pub(super) fn hud_for(
         skin: None,
         pure_base: false,
         mainline: None,
+        expedition: None,
         magic: None,
     }
 }

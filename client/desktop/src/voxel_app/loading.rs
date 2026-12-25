@@ -6,6 +6,7 @@
 mod agent;
 mod poll;
 mod state;
+mod warm;
 mod worker;
 
 use super::{pacer::Pacer, shaders, shell::Shell, Play};
@@ -62,6 +63,8 @@ pub struct LoadingScene {
     cancel: Arc<AtomicBool>,
     created_slot: Arc<Mutex<Option<PathBuf>>>,
     prepared: Option<PreparedWorld>,
+    /// 本地宿主的世界进游戏前收脚下区块。
+    warm: warm::Warm,
     overlay: Option<crate::overlay::Overlay>,
     vui: Option<crate::voxel_ui::VoxelUi>,
     shaders: Option<shaders::Shaders>,
@@ -107,6 +110,7 @@ impl LoadingScene {
             cancel: Arc::new(AtomicBool::new(false)),
             created_slot: Arc::new(Mutex::new(None)),
             prepared: None,
+            warm: Default::default(),
             overlay: None,
             vui: None,
             shaders: None,
@@ -189,6 +193,9 @@ impl LoadingScene {
         );
         if let Some(hosted) = p.hosted {
             play.attach(hosted);
+            for held in self.warm.held {
+                play.on_applied(held);
+            }
         }
         for note in p.notes {
             play.set_notice(note);

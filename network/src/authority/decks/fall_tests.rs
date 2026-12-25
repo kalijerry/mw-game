@@ -20,7 +20,7 @@ use std::sync::Arc;
 mod server_vacuum_ring_rest_spin_coriolis_torch_and_outer_exit_ops;
 
 pub(super) const STONE: BlockId = BlockId(1);
-pub(super) const SAND: BlockId = BlockId(2);
+pub(in crate::authority) const SAND: BlockId = BlockId(2);
 const TORCH: BlockId = BlockId(3);
 
 fn test_names() -> Arc<NameTable> {
@@ -32,7 +32,7 @@ fn test_names() -> Arc<NameTable> {
     ]))
 }
 
-pub(super) fn build_host() -> AuthorityState {
+pub(in crate::authority) fn build_host() -> AuthorityState {
     let names = test_names();
     let items = Arc::new(NameTable::from_names(vec![
         "base:stone".to_owned(),
@@ -83,7 +83,7 @@ pub(super) fn build_host() -> AuthorityState {
     st
 }
 
-pub(super) fn add_vacuum_ring(
+pub(in crate::authority) fn add_vacuum_ring(
     st: &mut AuthorityState,
     center: [f64; 3],
     lap_seconds: f64,
@@ -126,7 +126,11 @@ pub(super) fn step_ticks(st: &mut AuthorityState, n: usize) {
     }
 }
 
-pub(super) fn find_sand_u(st: &AuthorityState, key: SpaceKey, s: Coord) -> Option<Coord> {
+pub(in crate::authority) fn find_sand_u(
+    st: &AuthorityState,
+    key: SpaceKey,
+    s: Coord,
+) -> Option<Coord> {
     let space = st.decks.spaces.get(key)?;
     for du in -12..=12 {
         let u = coord(20 + du);
@@ -135,4 +139,12 @@ pub(super) fn find_sand_u(st: &AuthorityState, key: SpaceKey, s: Coord) -> Optio
         }
     }
     None
+}
+
+pub(in crate::authority) fn space_block(
+    st: &AuthorityState,
+    key: SpaceKey,
+    pos: BlockPos,
+) -> Option<BlockId> {
+    Some(st.decks.spaces.get(key)?.get(pos))
 }

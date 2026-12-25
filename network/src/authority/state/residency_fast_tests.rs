@@ -73,9 +73,15 @@ fn tickets_and_force_loaded_invalidate_fast_path() -> Result<()> {
     assert!(!st.wildlife.is_loaded(far));
 
     // 票据变化后必须立刻唤醒，撤票后必须立刻停放。
-    let ticket =
-        st.load_tickets
-            .add(TicketSource::Command, 1, far, 0, 0, None, st.world.now_ms())?;
+    let ticket = st.dim.load_tickets.add(
+        TicketSource::Command,
+        1,
+        far,
+        0,
+        0,
+        None,
+        st.dim.world.now_ms(),
+    )?;
     st.reconcile_residency();
     assert!(st.wildlife.is_loaded(far));
     st.load_tickets.remove(ticket.id);

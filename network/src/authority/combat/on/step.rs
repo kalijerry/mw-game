@@ -61,30 +61,31 @@ impl AuthorityState {
             .collect();
         let sites = self.factory.as_ref().and_then(|f| f.state().sites.as_ref());
         let quiet = sites.map(|s| mw_packs::quiet_zones(s.sim()));
-        let Some(combat) = self.combat.as_mut() else {
+        let Some(combat) = self.dim.combat.as_mut() else {
             return Ok(());
         };
         combat.passive = passive;
         combat.host.set_quiet_zones(quiet.unwrap_or_default());
         let (_, snap) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
-        let view = self.wildlife.environment().view(&combat.weather);
+        let view = self.dim.wildlife.environment().view(&combat.weather);
         let dt = now.saturating_sub(combat.last_ms);
         let mut spoils = advance_in(
             combat,
-            &mut self.wildlife,
+            &mut self.dim.wildlife,
             snap,
             sky_penalty(view.sky_light_penalty, view.is_night),
             &players,
             now,
             sim.as_ref(),
         );
-        combat.trail.record(now, &self.wildlife);
-        let circuit = &self.circuit;
+        combat.trail.record(now, &self.dim.wildlife);
+        let circuit = &self.dim.circuit;
         let signal = |c| circuit.level(c) > 0;
-        let killed = combat.sync_and_settle(snap, &self.chunk_revs, &players, &signal, now);
+        let killed = combat.sync_and_settle(snap, &self.dim.chunk_revs, &players, &signal, now);
         let edits = combat.sites.take_broken();
         let mut seen_killed = BTreeSet::new();
         for (id, loot) in killed {

@@ -60,7 +60,7 @@ fn apply(
     let (player, op, _) = who;
     st.ensure_player(player, ticket, now)?;
     let key = SpaceKey(space);
-    st.decks.ready(&st.block_names)?;
+    st.dim.decks.ready(&st.block_names)?;
     let aboard = st.aboard(player).filter(|a| a.space == space);
     let ring = st.decks.ring(key).is_some();
     let world = st.player_feet(player).context("player missing")?;

@@ -8,6 +8,8 @@ use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, AIR};
 
 /// 研究没做完时放置被拒的提示开头。
 const LOCKED: &str = "需要先完成研究";
+/// 本地服务对放置拒绝的统一外层前缀。
+const PLACE_REJECTED: &str = "放置被拒绝：";
 
 impl Audit {
     /// 背包里某物品的总数。
@@ -80,7 +82,11 @@ impl Audit {
             // 服务端认不认要等回话，拒绝的原因也随回话到。
             out.notices.extend(self.sync());
             let placed = self.game.block(above).is_some_and(|b| b != AIR);
-            let gate = out.notices.iter().find(|n| n.starts_with(LOCKED));
+            let gate = out.notices.iter().find(|n| {
+                n.starts_with(LOCKED)
+                    || n.strip_prefix(PLACE_REJECTED)
+                        .is_some_and(|s| s.starts_with(LOCKED))
+            });
             if let Some(why) = gate.filter(|_| !placed && self.held_count() == 1) {
                 locked.push(format!("{key}（{why}）"));
             } else if !placed {

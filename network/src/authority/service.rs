@@ -34,6 +34,7 @@ type Ready = (
     PackInfo,
     Option<Arc<loader::Loader>>,
     BTreeMap<DimensionId, crate::authority::state::DimHandle>,
+    Option<Arc<Mutex<super::handoff::JournalMetricsSnapshot>>>,
 );
 
 /// 运行实时 `mw_runtime::World` 并接收幂等命令的权威服务端句柄（可安全跨线程共享）。
@@ -56,6 +57,7 @@ pub struct AuthorityService {
     move_rejects: Arc<super::presence::stats::RejectCounters>,
     op_records: Arc<optrace::OpRecords>,
     inspect_log: Arc<inspect::HistoryLog>,
+    journal_metrics: Option<Arc<Mutex<super::handoff::JournalMetricsSnapshot>>>,
     pub(super) web: Option<Arc<crate::web::Shared>>,
     /// 进服回复里带给客户端的远景种子。
     pub(super) land: Option<super::land::FarLand>,
@@ -123,7 +125,8 @@ impl AuthorityService {
                     (thread_clock, replay_before),
                 ) {
                     Ok((mut st, budget, packs, handles)) => {
-                        let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles)));
+                        let jm = st.handoff.as_ref().map(|h| h.metrics_handle());
+                        let _ = ready_tx.send(Ok((budget, packs, st.main_loader(), handles, jm)));
                         super::web_step::attach(&mut st, thread_web);
                         st.presence.2 = thread_rejects;
                         st.op_records = thread_records;
@@ -146,7 +149,7 @@ impl AuthorityService {
                 }
                 super::boundary_bg::finish(&mut st);
             })?;
-        let (budget, packs, main, handles) =
+        let (budget, packs, main, handles, journal_metrics) =
             ready_rx.recv().context("authority thread stopped")??;
         super::players_io::adopt_player_db(&dir)?;
         let loads = main.map(|loader| terrain::Loads::with_loader(loader, budget));
@@ -170,6 +173,7 @@ impl AuthorityService {
             move_rejects,
             op_records,
             inspect_log,
+            journal_metrics,
             web,
             land,
             recovery_notes,
@@ -202,6 +206,14 @@ impl AuthorityService {
     /// 升序列出只保留版本和数据、没有装配到本服的玩法包。
     pub fn dormant_packs(&self) -> &[String] {
         &self.packs.dormant
+    }
+
+    /// 返回当前交接日志运行态、自动回收与开服重放指标快照。
+    pub fn journal_metrics(&self) -> super::handoff::JournalMetricsSnapshot {
+        self.journal_metrics
+            .as_ref()
+            .and_then(|m| m.lock().ok().map(|g| *g))
+            .unwrap_or_default()
     }
 
     /// 推进一次权威 `World` 固定步，并在快照修订变化时刷新增量发布缓存。

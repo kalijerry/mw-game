@@ -3,7 +3,7 @@
 
 pub use crate::config::StreamConfig;
 use crate::pool::Pool;
-pub use diag::{ChunkStageInfo, StreamChunkStage};
+pub use diag::{ChunkStageInfo, StreamChunkStage, StreamDiagEvent};
 use mw_coord::Coord;
 use mw_scene::voxel::{lamps::Lamp, ChunkMesh, MeshPart};
 use mw_world::{

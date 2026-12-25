@@ -102,6 +102,8 @@ pub fn draw_with_state(
     let classic = out.look == Look::Classic;
     let bar_r = if classic {
         Radius::R0.corners()
+    } else if out.look == Look::Glass {
+        Radius::R2.corners()
     } else {
         Radius::R1.corners()
     };
@@ -180,9 +182,16 @@ fn well(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect, index:
     } else {
         Radius::R1.corners()
     };
-    let inner = r.inset(1.0);
+    let glass = out.look == Look::Glass;
+    let inner = r.inset(if glass { 2.0 } else { 1.0 });
     out.skin("slot", r, |out| {
-        out.fill_rounded(inner, slot_r, tokens.surface_recessed.with_alpha(210));
+        out.fill_rounded(
+            inner,
+            slot_r,
+            tokens
+                .surface_recessed
+                .with_alpha(if glass { 150 } else { 210 }),
+        );
         out.frame_rounded(inner, slot_r, tokens.border_subtle, 1.0);
     });
     out.styled_text(
@@ -198,6 +207,15 @@ fn well(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect, index:
 }
 
 fn selection(out: &mut DrawList, tokens: &ThemeTokens, classic: bool, r: Rect) {
+    if out.look == Look::Glass {
+        let inner = r.inset(1.0);
+        let radius = Radius::R1.corners();
+        out.skin("hotbar_selected", inner, |out| {
+            out.fill_rounded(inner, radius, tokens.accent_primary.bg);
+            out.frame_rounded(inner, radius, tokens.border_focus, 2.0);
+        });
+        return;
+    }
     let outer = r.inset(-ART);
     let radius = if classic {
         Radius::R0.corners()

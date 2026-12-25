@@ -52,12 +52,12 @@ impl AuthorityState {
             feed.claims(c.revision(), || c.web_claims());
         }
         let players = self.online_feet();
-        let Some((_, snap)) = self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
+        let Some((_, snap)) = self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) else {
             return Ok(());
         };
         if let Some(feed) = self.srv_world.web.as_mut() {
             feed.tick(&snap.chunks, &players);
-            if let Some(factory) = &self.factory {
+            if let Some(factory) = &self.dim.factory {
                 // 别的维度里的玩家和生物不进主世界的画面。
                 let here = players
                     .iter()
@@ -65,7 +65,8 @@ impl AuthorityState {
                     .map(|&(_, p)| actor(p, ActorKind::Player));
                 let actors: Vec<_> = here
                     .chain(
-                        self.wildlife
+                        self.dim
+                            .wildlife
                             .active_feet()
                             .map(|p| actor(p.map(f64::from), ActorKind::Creature(0))),
                     )
