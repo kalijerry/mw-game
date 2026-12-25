@@ -38,9 +38,10 @@ fn cross_preview(view: &mw_mod_culture::CultureView) -> Option<SiteValue> {
         (a.second, b.first),
         (a.second, b.second),
     ];
-    let pure = pairs.iter().filter(|(x, y)| x == y).count();
+    // 统计四配子中任一同型纯合（x == y）的占比，不依赖基因表即可展示。
+    let hom = pairs.iter().filter(|(x, y)| x == y).count();
     Some(SiteValue::Text(format!(
-        "{ready}/{total} {target_locus}:pure {pure}/4"
+        "{ready}/{total} {target_locus}:hom {hom}/4"
     )))
 }
 

@@ -113,6 +113,7 @@ fn farm_manager_outputs_match_standalone_world() {
         .into_iter()
         .map(|(k, n)| (format!("base:{k}"), u64::from(n)))
         .collect();
+    assert!(!solo_out.is_empty(), "农场管理器 300 秒后应有林木产出");
     assert_eq!(tray, solo_out, "权威服务端出货账本应与单机逐位一致");
 }
 

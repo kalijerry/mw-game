@@ -122,27 +122,77 @@ fn kitchen_shows_paging_and_later_dish_counts() {
     assert!(saw_later, "装上蒸笼与冰盒后应能在分类里翻到后期菜肴");
 }
 
+fn encode_bee_hex(species: (&str, &str), species_identified: bool) -> String {
+    let mut out = Vec::new();
+    let push_str = |buf: &mut Vec<u8>, s: &str| {
+        buf.extend_from_slice(&(s.len() as u32).to_le_bytes());
+        buf.extend_from_slice(s.as_bytes());
+    };
+    out.push(1); // GENOME_VERSION
+    push_str(&mut out, "bee");
+    out.push(6);
+    let loci = [
+        ("species", species.0, species.1, species_identified),
+        ("work", "work70", "work70", false),
+        ("life", "life8", "life8", false),
+        ("fecundity", "fecundity1", "fecundity1", false),
+        ("temp_tol", "temp_tol0", "temp_tol0", false),
+        ("humid_tol", "humid_tol0", "humid_tol0", false),
+    ];
+    for (id, a, b, known) in loci {
+        push_str(&mut out, id);
+        push_str(&mut out, a);
+        push_str(&mut out, b);
+        out.push(u8::from(known));
+    }
+    out.iter().map(|b| format!("{b:02x}")).collect()
+}
+
 #[test]
 fn lab_shows_bank_loci_milestones_and_cross_preview_row() {
     let mut w = world();
     let t = mw_mod_culture::CULTURE_ID;
     run(&mut w, t, 1, "place 1 2 3");
-    // 野生纯合雄蜂基因组 hex（与 contract 测试同源：两份相同）。
-    let hex = "00000000000000000000000000000000000000000000000000";
-    let (_, views) = w.snapshot::<mw_mod_culture::CultureSnapshot>().unwrap();
-    let _ = views;
-    let loaded = w.submit(RawCmd {
-        player: 1,
-        op: 2,
-        expected_revision: w.revision(t).unwrap(),
-        target: t.into(),
-        payload: format!("load 1 2 3 queen {hex}").into_bytes(),
-    });
+    let raw_queen = encode_bee_hex(("field", "field"), false);
+    let raw_drone = encode_bee_hex(("field", "shade"), false);
+    run(&mut w, t, 2, &format!("load 1 2 3 queen {raw_queen}"));
+    run(&mut w, t, 3, &format!("load 1 2 3 drone {raw_drone}"));
     let page = describe_site(&w, [1, 2, 3]).unwrap();
     assert!(matches!(
         row(&page, "bank_loci"),
         Some(SiteValue::Text(s)) if s.contains(" / ")
     ));
     assert!(row(&page, "lab_milestones").is_some());
-    assert!(loaded.is_ok() || loaded.is_err());
+    assert_eq!(
+        row(&page, "cross_preview"),
+        Some(&SiteValue::Text("0/6".into()))
+    );
+
+    // 取样入库产生注入目标后，未鉴定的双亲应提示目标位点 locked。
+    run(&mut w, t, 4, "stock 1 2 3 fluid_extract 4");
+    run(&mut w, t, 5, "power 1 2 3 0 64");
+    run(&mut w, t, 6, &format!("sample 1 2 3 {raw_queen} species"));
+    w.advance(30_000).unwrap();
+    let locked_page = describe_site(&w, [1, 2, 3]).unwrap();
+    assert_eq!(
+        row(&locked_page, "cross_preview"),
+        Some(&SiteValue::Text("species:locked (0/6)".into()))
+    );
+
+    // 换入已鉴定 species 位点的双亲（field/field × field/shade），四配子纯合占比为 2/4。
+    let known_queen = encode_bee_hex(("field", "field"), true);
+    let known_drone = encode_bee_hex(("field", "shade"), true);
+    run(&mut w, t, 7, "eject 1 2 3");
+    run(&mut w, t, 8, "eject 1 2 3");
+    run(&mut w, t, 9, &format!("load 1 2 3 queen {known_queen}"));
+    run(&mut w, t, 10, &format!("load 1 2 3 drone {known_drone}"));
+    let ready_page = describe_site(&w, [1, 2, 3]).unwrap();
+    assert_eq!(
+        row(&ready_page, "cross_preview"),
+        Some(&SiteValue::Text("1/6 species:hom 2/4".into()))
+    );
+    assert_eq!(
+        row(&ready_page, "bank_loci"),
+        Some(&SiteValue::Text("1 / 6".into()))
+    );
 }
