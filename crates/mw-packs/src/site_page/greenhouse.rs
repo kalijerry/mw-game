@@ -4,9 +4,10 @@ use super::farm::{act, text};
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_farm::{zone_choices, GreenhouseView, GREENHOUSE_STATION_ID};
 
-/// 种子库里这种作物性状总和最高的两粒，拼成杂交命令的参数。
-fn parents(view: &GreenhouseView) -> Option<String> {
+/// 种子库里这种作物性状总和最高的两粒，拼成杂交命令的参数及预览摘要。
+fn parents(view: &GreenhouseView) -> Option<(String, String)> {
     let mut picked = Vec::new();
+    let mut labels = Vec::new();
     let mut seeds: Vec<_> = view
         .farm
         .seeds
@@ -17,9 +18,13 @@ fn parents(view: &GreenhouseView) -> Option<String> {
     for ((crop, g, f, r), n) in seeds {
         for _ in 0..(*n).min(2) {
             picked.push(format!("{crop} {g} {f} {r}"));
+            labels.push(format!("{g}/{f}/{r}"));
         }
         if picked.len() >= 2 {
-            return Some(format!("{} {}", picked[0], picked[1]));
+            return Some((
+                format!("{} {}", picked[0], picked[1]),
+                format!("{} + {}", labels[0], labels[1]),
+            ));
         }
     }
     None
@@ -55,6 +60,8 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         }
     };
     let choice = view.choice.strip_prefix("base:").unwrap_or(&view.choice);
+    let pair = parents(view);
+    let milestone = farm.milestone();
     let rows = vec![
         (
             "farm_choice".into(),
@@ -73,6 +80,12 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         ("farm_warm".into(), text(farm.stock.warm_ml)),
         ("farm_power".into(), text(farm.power_w)),
         ("farm_growth_modules".into(), text(farm.modules.growth)),
+        ("farm_best_trait".into(), text(milestone.best_trait_sum)),
+        (
+            "farm_cross_preview".into(),
+            pair.as_ref()
+                .map_or_else(|| SiteValue::Key("empty".into()), |(_, p)| text(p)),
+        ),
         (
             "farm_outputs".into(),
             list(
@@ -93,19 +106,24 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
         ),
     ];
     let names = zone_choices(false);
-    let next = names
-        .iter()
-        .position(|n| *n == view.choice)
-        .map_or(0, |i| (i + 1) % names.len());
-    let mut actions = vec![
-        at("next_crop", "choose", names[next].clone()),
+    let idx = names.iter().position(|n| *n == view.choice).unwrap_or(0);
+    let next = (idx + 1) % names.len().max(1);
+    let prev = (idx + names.len().saturating_sub(1)) % names.len().max(1);
+    let mut actions = Vec::new();
+    if !names.is_empty() {
+        actions.push(at("next_crop", "choose", names[next].clone()));
+        if names.len() > 1 {
+            actions.push(at("prev_crop", "choose", names[prev].clone()));
+        }
+    }
+    actions.extend([
         at("plant", "plant", String::new()),
         at("fertilize", "supply", "4 0".into()),
         at("irrigate", "supply", "0 1000".into()),
         at("add_growth", "gh_module", "add growth".into()),
         at("remove_growth", "gh_module", "remove growth".into()),
         at("extract", "extract", view.choice.clone()),
-    ];
+    ]);
     shifts(&mut actions, farm.shift, farm.tier as i8 - 2);
     if farm.tier == 4 {
         actions.push(if farm.modules.harvest {
@@ -119,7 +137,7 @@ pub(super) fn page(view: &GreenhouseView) -> SitePage {
     }
     // 存入走工厂的放入命令（扣背包），不是站点按钮。
     actions.push(at("put:seed_wheat:1", "", String::new()));
-    if let Some(args) = parents(view) {
+    if let Some((args, _)) = pair {
         actions.push(at("breed", "breed", args.clone()));
         actions.push(at("synth", "synth", args));
     }

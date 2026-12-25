@@ -113,6 +113,8 @@ fn a_sap_tap_reads_its_neighbours_through_the_host() {
     }
 }
 
+mod agri;
+mod agri_parity;
 mod bench;
 mod magic;
 mod parity;

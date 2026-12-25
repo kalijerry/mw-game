@@ -41,7 +41,7 @@ given! {
     "produce_rice" Farm "crop"; "produce_maize" Farm "crop"; "produce_coffee" Farm "crop";
     "produce_cocoa" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
-    "milk" Farm "livestock";
+    "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
     "sulfur" Plant "copperworks";

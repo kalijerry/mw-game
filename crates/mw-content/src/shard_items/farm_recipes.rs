@@ -61,6 +61,22 @@ const ROWS: &[Row] = &[
         12_000,
     ),
     row(
+        "plank_pine",
+        "sawmill_t1",
+        ("log_pine", 1),
+        ("plank", SAWMILL_PLANKS),
+        Some(("sawdust", 1)),
+        12_000,
+    ),
+    row(
+        "plank_maple",
+        "sawmill_t1",
+        ("log_maple", 1),
+        ("plank", SAWMILL_PLANKS),
+        Some(("sawdust", 1)),
+        12_000,
+    ),
+    row(
         "dry_herb",
         "drying_rack",
         ("produce_herb", 1),

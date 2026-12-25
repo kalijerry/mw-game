@@ -7,8 +7,8 @@ fn farm_recipes_cover_the_registered_items() {
     let (items, _) = mw_content::default_items().unwrap();
     let known = |k: &str| items.id(k).is_some();
     let recipes = farm_recipes(&known);
-    // 表里 9 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
-    assert_eq!(recipes.len(), 8);
+    // 表里 11 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
+    assert_eq!(recipes.len(), 10);
     let of = |s: &str| recipes.iter().filter(|r| r["station"] == s).count();
     assert_eq!(
         (
@@ -17,7 +17,7 @@ fn farm_recipes_cover_the_registered_items() {
             of("spinner"),
             of("loom")
         ),
-        (2, 2, 3, 1)
+        (4, 2, 3, 1)
     );
     // 手工设备不耗电，电动设备每 50 毫秒耗一份：锯木台 12 秒 = 240 份。
     let saw = recipes
@@ -28,8 +28,8 @@ fn farm_recipes_cover_the_registered_items() {
     assert_eq!(saw["energy"], 12_000 / 50);
     let loom = recipes.iter().find(|r| r["station"] == "loom").unwrap();
     assert_eq!(loom["energy"], 0);
-    // 锯木台的锯末是第二产出。
+    // 锯木台的锯末是第二产出，覆盖四种已登记原木。
     let side = farm_byproducts(&known);
-    assert_eq!(side.len(), 2);
+    assert_eq!(side.len(), 4);
     assert!(side.iter().all(|(_, k, n)| k == "sawdust" && *n == 1));
 }
