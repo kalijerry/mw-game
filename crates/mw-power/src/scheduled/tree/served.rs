@@ -2,15 +2,16 @@
 
 use super::causes::{causes, CausesScratch};
 use super::direct::{draw, DirectScratch};
-use super::dispatch::blank;
 use super::Tree;
-use crate::{AllocInput, Allocation, Wait};
+use crate::{AllocInput, Allocation, PageExecutor, Wait};
 
 /// [`Tree::solve_served`] 可跨步复用的临时缓冲。
 #[derive(Default)]
 pub(in crate::scheduled) struct ServedScratch {
     direct: DirectScratch,
     causes: CausesScratch,
+    flow: Vec<i64>,
+    asked: Vec<usize>,
 }
 
 impl Tree {
@@ -23,28 +24,65 @@ impl Tree {
         served: &[i64],
         asked: &[usize],
         scratch: &mut ServedScratch,
-    ) -> Option<(Allocation, Vec<Wait>)> {
+        out: &mut Allocation,
+        pool: &impl PageExecutor,
+    ) -> Option<Vec<Wait>> {
         let mut supplies = self.offers(input)?;
-        let mut out = blank(input);
+        clear_flows(out, input);
         for s in &mut supplies {
             s.node = self.place(s.node);
             *out.output(s.terminal) = s.left;
         }
-        let flow = draw(&self.compact, &mut supplies, served, &mut scratch.direct)?;
+        draw(
+            &self.compact,
+            &mut supplies,
+            served,
+            &mut scratch.direct,
+            &mut scratch.flow,
+        )?;
         for s in &supplies {
             *out.output(s.terminal) -= s.left;
         }
         let mut active = self.active(&supplies);
-        let asked: Vec<_> = asked.iter().map(|&node| self.place(node)).collect();
-        let found = causes(&self.compact, &flow, &supplies, &asked, &mut scratch.causes);
-        let waits = (asked.iter().zip(found))
+        scratch.asked.clear();
+        scratch
+            .asked
+            .extend(asked.iter().map(|&node| self.place(node)));
+        let found = causes(
+            &self.compact,
+            &scratch.flow,
+            &supplies,
+            &scratch.asked,
+            &mut scratch.causes,
+            pool,
+        );
+        let waits = (scratch.asked.iter().zip(found))
             .map(|(&node, cause)| {
                 let cause = cause.map(|(rank, edge)| (rank, Wait::Link(edge as usize)));
                 active.wait(self.compact.branches[node].root as usize, cause)
             })
             .collect();
-        let used = flow.into_iter().map(i64::abs).collect();
-        self.finish(input, &mut supplies, used, &mut out);
-        Some((out, waits))
+        for f in &mut scratch.flow {
+            *f = f.abs();
+        }
+        let used = std::mem::take(&mut scratch.flow);
+        let used = self.finish_reuse(input, &mut supplies, used, out);
+        scratch.flow = used;
+        Some(waits)
     }
+}
+
+fn clear_flows(out: &mut Allocation, input: &AllocInput) {
+    out.loads.clear();
+    let zero = |v: &mut Vec<u64>, n: usize| {
+        if v.len() != n {
+            v.clear();
+            v.resize(n, 0);
+        } else {
+            v.fill(0);
+        }
+    };
+    zero(&mut out.source_out, input.spec.sources.len());
+    zero(&mut out.store_out, input.spec.stores.len());
+    zero(&mut out.store_in, input.spec.stores.len());
 }

@@ -8,11 +8,14 @@
 //! 每处记下路上最近的满载电缆。把它拿光了的那些地方，去掉这个电源再来一轮。
 
 mod hunt;
+mod parallel;
 
 use super::compact::{Branch, Compact};
 use super::dispatch::Supply;
 use super::NONE;
+use crate::PageExecutor;
 use hunt::{hunt, Query, Spare};
+use parallel::hunt_parallel;
 
 /// 一段电缆背后能汇来的电，与它还能走多少。
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -63,6 +66,8 @@ pub(super) struct CausesScratch {
     inside: Vec<i64>,
     outside: Vec<i64>,
     path: Vec<Path>,
+    spares: Vec<Vec<Spare>>,
+    open: Vec<Vec<Query>>,
 }
 
 struct Scan<'a> {
@@ -170,6 +175,8 @@ impl<'a> Scan<'a> {
     }
 }
 
+type Found = (usize, Option<(usize, u32)>);
+
 /// 对 `asked` 里的每个节点，给出最后没拿光的电源次序和卡住它的电缆；都拿光了为 `None`。
 /// `flow` 是每段电缆现在的流量，送进子树为正。`supplies` 按次序排列。
 pub(super) fn causes(
@@ -178,26 +185,63 @@ pub(super) fn causes(
     supplies: &[Supply],
     asked: &[usize],
     scratch: &mut CausesScratch,
+    pool: &impl PageExecutor,
 ) -> Vec<Option<(usize, u32)>> {
+    if asked.is_empty() {
+        return Vec::new();
+    }
     let branches = compact.branches.as_slice();
     let root = |node: usize| branches[node].root as usize;
-    let mut scan = Scan::reuse(branches, flow, scratch);
-    let mut spares = vec![Vec::new(); compact.roots.len()];
+    let roots = compact.roots.len();
+    scratch.spares.resize_with(roots, Vec::new);
+    scratch.open.resize_with(roots, Vec::new);
+    for list in &mut scratch.spares[..roots] {
+        list.clear();
+    }
+    for list in &mut scratch.open[..roots] {
+        list.clear();
+    }
     for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
-        spares[root(s.node)].push(Spare {
+        scratch.spares[root(s.node)].push(Spare {
             rank,
             node: s.node,
             left: s.left as i64,
         });
     }
-    let mut open = vec![Vec::new(); compact.roots.len()];
     for (id, &node) in asked.iter().enumerate() {
-        open[root(node)].push(Query { id, node });
+        scratch.open[root(node)].push(Query { id, node });
     }
     let mut out = vec![None; asked.len()];
-    for ((&start, spares), open) in compact.roots.iter().zip(spares).zip(open) {
-        let end = branches[start as usize].end as usize;
-        hunt(&mut scan, start as usize, end, &spares, open, &mut out);
+    let active_roots = scratch.open[..roots]
+        .iter()
+        .filter(|list| !list.is_empty())
+        .count();
+    if active_roots >= 2 && branches.len() >= 4096 {
+        hunt_parallel(
+            &compact.roots,
+            branches,
+            flow,
+            &scratch.spares[..roots],
+            &scratch.open[..roots],
+            &mut out,
+            pool,
+        );
+        return out;
+    }
+    let mut scan = Scan::reuse(branches, flow, scratch);
+    for (idx, &start) in compact.roots.iter().enumerate() {
+        let open = std::mem::take(&mut scratch.open[idx]);
+        if !open.is_empty() {
+            let end = branches[start as usize].end as usize;
+            hunt(
+                &mut scan,
+                start as usize,
+                end,
+                &scratch.spares[idx],
+                open,
+                &mut out,
+            );
+        }
     }
     scan.return_to(scratch);
     out

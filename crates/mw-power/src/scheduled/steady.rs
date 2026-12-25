@@ -9,8 +9,9 @@
 
 use super::tree::{GrantsScratch, ServedScratch, Tree};
 use super::ScheduledFlow;
-use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor, Power, TermStatus, Wait};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::{
+    Allocation, Allocator, Grid, LoadReq, LoadResult, PageExecutor, Power, TermStatus, Wait,
+};
 use std::sync::Weak;
 
 /// 电源少的电网重算很便宜，照旧整张求解。
@@ -33,6 +34,8 @@ pub struct SteadyFlow {
     lost: Vec<bool>,
     scratch: GrantsScratch,
     served_scratch: ServedScratch,
+    asked_scratch: Vec<usize>,
+    results_scratch: Vec<LoadResult>,
     last: Option<Last>,
     whole: Option<Whole>,
 }
@@ -48,8 +51,15 @@ struct Whole {
 struct Last {
     served: Vec<i64>,
     flows: Allocation,
-    /// 在哪个节点申请会因为什么供不上。供不上时那里能拿到的电都已试过，所以与要多少无关。
-    reasons: BTreeMap<usize, Wait>,
+    /// 在哪个节点申请会因为什么供不上（按节点号排序）。供不上时那里能拿到的电都已试过，与要多少无关。
+    reasons: Vec<(usize, Wait)>,
+}
+
+impl Last {
+    fn reason(&self, node: usize) -> Option<Wait> {
+        let idx = self.reasons.binary_search_by_key(&node, |&(n, _)| n).ok()?;
+        Some(self.reasons[idx].1)
+    }
 }
 
 impl SteadyFlow {
@@ -64,7 +74,7 @@ impl SteadyFlow {
     ) -> Allocation {
         // 没有申请也要算：光伏给电池充电时，每台电池都可能要问遍全部电源。
         if allocator.supports_scheduled_flow() && allocator.supports_ranked_trees() {
-            if let Some(out) = self.settle(grid, loads) {
+            if let Some(out) = self.settle(grid, loads, pool) {
                 return out;
             }
             if grid.spec().sources.len() >= MIN_SOURCES && self.plan.tree(grid).is_none() {
@@ -94,25 +104,36 @@ impl SteadyFlow {
             }
         }
         let flows = self.plan.allocate(grid, allocator, loads, pool);
-        self.whole = Some(Whole {
-            layout,
-            supply: self.supply_scratch.clone(),
-            loads: loads.to_vec(),
-            flows: flows.clone(),
+        let mut whole = self.whole.take().unwrap_or_else(|| Whole {
+            layout: Weak::new(),
+            supply: Vec::new(),
+            loads: Vec::new(),
+            flows: Allocation::default(),
         });
+        whole.layout = layout;
+        std::mem::swap(&mut whole.supply, &mut self.supply_scratch);
+        whole.loads.clear();
+        whole.loads.extend_from_slice(loads);
+        whole.flows = flows.clone();
+        self.whole = Some(whole);
         flows
     }
 
-    fn settle(&mut self, grid: &Grid, loads: &[LoadReq]) -> Option<Allocation> {
+    fn settle(
+        &mut self,
+        grid: &Grid,
+        loads: &[LoadReq],
+        pool: &impl PageExecutor,
+    ) -> Option<Allocation> {
         let layout = grid.layout_token();
-        let mut stale = !self.layout.ptr_eq(&layout);
+        let stale = !self.layout.ptr_eq(&layout);
         let tree = self.plan.tree(grid);
         if stale {
             self.layout = layout;
             self.split = tree.as_ref().is_some_and(|t| t.forks()) && splits(grid);
         }
         let tree = tree.filter(|_| self.split)?;
-        stale |= tree.fold(loads, grid.spec().links.len());
+        let stale = stale | tree.fold(loads, grid.spec().links.len());
         let source = grid.supply_token();
         if stale || !self.source.ptr_eq(&source) {
             fill_supply(grid, &mut self.supply_scratch);
@@ -120,7 +141,7 @@ impl SteadyFlow {
                 self.last = None;
                 self.source = Weak::new();
                 self.supply.clear();
-                self.offered = tree.supply(&grid.allocation_input(&[]))?;
+                tree.fill_supply(&grid.allocation_input(&[]), &mut self.offered)?;
                 std::mem::swap(&mut self.supply, &mut self.supply_scratch);
             }
             self.source = source;
@@ -128,25 +149,53 @@ impl SteadyFlow {
         let topo = grid.topology();
         let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
         let sure = loads.iter().position(lost).unwrap_or(loads.len());
-        let mut granted_loads =
-            match tree.grants(topo, loads, &self.offered, sure, &mut self.scratch) {
-                None => tree.grants(topo, loads, &self.offered, 0, &mut self.scratch)?,
-                Some(loads) => loads,
-            };
+        let mut granted_loads = std::mem::take(&mut self.results_scratch);
+        if tree
+            .grants(
+                topo,
+                loads,
+                &self.offered,
+                sure,
+                &mut self.scratch,
+                &mut granted_loads,
+                pool,
+            )
+            .is_none()
+            && tree
+                .grants(
+                    topo,
+                    loads,
+                    &self.offered,
+                    0,
+                    &mut self.scratch,
+                    &mut granted_loads,
+                    pool,
+                )
+                .is_none()
+        {
+            self.results_scratch = granted_loads;
+            return None;
+        }
         let known = self.last.as_ref().is_some_and(|last| {
-            let known = |&i: &usize| last.reasons.contains_key(&loads[i].port.node);
+            let known = |&i: &usize| last.reason(loads[i].port.node).is_some();
             last.served == self.scratch.served && self.scratch.short.iter().all(known)
         });
         if !known {
-            let old_served = self.last.take().map(|l| l.served).unwrap_or_default();
+            let prev = self.last.take();
             let solved = Last::solve(
                 tree,
                 grid,
                 loads,
                 &mut self.scratch,
                 &mut self.served_scratch,
-                old_served,
-            )?;
+                &mut self.asked_scratch,
+                prev,
+                pool,
+            );
+            let Some(solved) = solved else {
+                self.results_scratch = granted_loads;
+                return None;
+            };
             self.last = Some(solved);
             self.lost.clear();
             self.lost.resize(grid.spec().nodes, false);
@@ -154,9 +203,12 @@ impl SteadyFlow {
                 self.lost[loads[i].port.node] = true;
             }
         }
-        let last = self.last.as_ref()?;
+        let Some(last) = self.last.as_ref() else {
+            self.results_scratch = granted_loads;
+            return None;
+        };
         for &i in &self.scratch.short {
-            granted_loads[i].wait = last.reasons[&loads[i].port.node];
+            granted_loads[i].wait = last.reason(loads[i].port.node).expect("solved");
         }
         Some(Allocation {
             loads: granted_loads,
@@ -166,21 +218,37 @@ impl SteadyFlow {
 }
 
 impl Last {
+    #[allow(clippy::too_many_arguments)]
     fn solve(
         tree: &mut Tree,
         grid: &Grid,
         loads: &[LoadReq],
         scratch: &mut GrantsScratch,
         served_scratch: &mut ServedScratch,
-        old_served: Vec<i64>,
+        asked: &mut Vec<usize>,
+        prev: Option<Self>,
+        pool: &impl PageExecutor,
     ) -> Option<Self> {
-        let places: BTreeSet<_> = scratch.short.iter().map(|&i| loads[i].port.node).collect();
-        let asked: Vec<_> = places.into_iter().collect();
-        // 把上一轮 `last.served` 的底层内存换回 scratch，避免每轮丢弃后重新分配。
+        let (old_served, mut flows, mut reasons) = match prev {
+            Some(p) => (p.served, p.flows, p.reasons),
+            None => (Vec::new(), Allocation::default(), Vec::new()),
+        };
+        asked.clear();
+        asked.extend(scratch.short.iter().map(|&i| loads[i].port.node));
+        asked.sort_unstable();
+        asked.dedup();
+        // 把上一轮 `last.served` 和 `last.flows` 的底层内存换回复用，避免每轮重新分配。
         let served = std::mem::replace(&mut scratch.served, old_served);
-        let (flows, waits) =
-            tree.solve_served(&grid.allocation_input(&[]), &served, &asked, served_scratch)?;
-        let reasons = asked.into_iter().zip(waits).collect();
+        let waits = tree.solve_served(
+            &grid.allocation_input(&[]),
+            &served,
+            asked,
+            served_scratch,
+            &mut flows,
+            pool,
+        )?;
+        reasons.clear();
+        reasons.extend(asked.iter().copied().zip(waits));
         Some(Self {
             served,
             flows,

@@ -1,6 +1,7 @@
 //! 深树上各节点还能批多少，复用缓冲；短链（含全部单节点叶链）直接存叶值，长链才建线段树。
 use super::{Chain, Chains, NONE};
 use crate::scheduled::tree::compact::Branch;
+use crate::PageExecutor;
 
 pub(super) const FREE: i64 = i64::MAX;
 /// 长度不超过该值的链跳过线段树，直接顺序扫描叶子。
@@ -31,8 +32,8 @@ const PASS: Span = Span {
 #[derive(Default)]
 pub(in crate::scheduled::tree) struct Headroom {
     leaves: Vec<Leaf>,
-    /// 仅存放长链（`width > SHORT`）的线段树。
-    spans: Vec<Span>,
+    /// 仅存放长链（`width > SHORT`）的线段树，每条链独立一段以便并行构建。
+    spans: Vec<Vec<Span>>,
     /// 各处能批的上限，早先算的，可能偏大。超过它的不必细查。
     most: Vec<i64>,
     route: Vec<(Chain, u32)>,
@@ -45,6 +46,7 @@ impl Headroom {
         chains: &Chains,
         branches: &[Branch],
         spare: &[i64],
+        pool: &impl PageExecutor,
     ) {
         let n = branches.len();
         if self.leaves.len() != n {
@@ -71,29 +73,40 @@ impl Headroom {
             };
             self.most[at] = room.min(above.saturating_add(slack));
         }
-        if self.spans.len() < chains.long_spans {
-            self.spans.resize(chains.long_spans, PASS);
-        }
-        for &ci in &chains.long {
-            let chain = chains.chains[ci as usize];
-            let width = chain.width as usize;
-            let seg = &mut self.spans[chain.h_base as usize..][..2 * width];
-            let nodes = &chains.nodes[(chain.base + chain.width) as usize..][..width];
-            for (slot, &node) in seg[width..].iter_mut().zip(nodes) {
-                *slot = if node == NONE {
-                    PASS
-                } else {
-                    let l = self.leaves[node as usize];
-                    Span {
-                        room: l.room,
-                        slack: l.slack,
-                        owed: 0,
-                    }
-                };
+        let long_len = chains.long.len();
+        self.spans.resize_with(long_len, Vec::new);
+        let leaves = &self.leaves;
+        let build = |start: usize, part: &mut [Vec<Span>]| {
+            for (offset, seg) in part.iter_mut().enumerate() {
+                let ci = chains.long[start + offset];
+                let chain = chains.chains[ci as usize];
+                let width = chain.width as usize;
+                let need = 2 * width;
+                if seg.len() != need {
+                    seg.resize(need, PASS);
+                }
+                let nodes = &chains.nodes[(chain.base + chain.width) as usize..][..width];
+                for (slot, &node) in seg[width..].iter_mut().zip(nodes) {
+                    *slot = if node == NONE {
+                        PASS
+                    } else {
+                        let l = leaves[node as usize];
+                        Span {
+                            room: l.room,
+                            slack: l.slack,
+                            owed: 0,
+                        }
+                    };
+                }
+                for i in (1..width).rev() {
+                    pull(seg, i);
+                }
             }
-            for i in (1..width).rev() {
-                pull(seg, i);
-            }
+        };
+        if long_len >= 4 && chains.long_spans >= 4096 {
+            pool.for_each(&mut self.spans, 1, build);
+        } else {
+            build(0, &mut self.spans);
         }
     }
 
@@ -128,7 +141,7 @@ impl Headroom {
                     }
                 }
             } else {
-                let seg = &self.spans[chain.h_base as usize..][..2 * chain.width as usize];
+                let seg = &self.spans[chain.h_base as usize];
                 room = below(seg, chain.width as usize, place as usize, room);
             }
         }
@@ -150,7 +163,7 @@ impl Headroom {
                     }
                 }
             } else {
-                let seg = &mut self.spans[chain.h_base as usize..][..2 * chain.width as usize];
+                let seg = &mut self.spans[chain.h_base as usize];
                 pay(seg, 1, chain.width as usize, place as usize + 1, &mut less);
                 if less == 0 {
                     return true;
@@ -204,9 +217,11 @@ fn pay(spans: &mut [Span], i: usize, width: usize, count: usize, less: &mut i64)
     }
     let owed = std::mem::take(&mut span.owed);
     let half = width / 2;
-    for child in [2 * i, 2 * i + 1] {
-        spans[child].room -= owed;
-        spans[child].owed += owed;
+    if owed != 0 {
+        for child in [2 * i, 2 * i + 1] {
+            spans[child].room -= owed;
+            spans[child].owed += owed;
+        }
     }
     if count > half {
         pay(spans, 2 * i + 1, half, count - half, less);

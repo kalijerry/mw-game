@@ -8,14 +8,18 @@ mod tests;
 
 // 从左向右连续覆盖，不会触碰后面仍处于原位置的页。
 fn replace(loads: &mut Vec<LoadReq>, start: usize, requests: &[LoadReq]) {
-    for (i, &req) in requests.iter().enumerate() {
-        let id = start + i;
-        let load = LoadReq { id, ..req };
-        if let Some(old) = loads.get_mut(id) {
-            *old = load;
-        } else {
-            loads.push(load);
+    let end = start + requests.len();
+    if loads.len() < end {
+        let split = loads.len().saturating_sub(start);
+        if split > 0 {
+            loads[start..].copy_from_slice(&requests[..split]);
         }
+        loads.extend_from_slice(&requests[split..]);
+    } else {
+        loads[start..end].copy_from_slice(requests);
+    }
+    for (i, load) in loads[start..end].iter_mut().enumerate() {
+        load.id = start + i;
     }
 }
 
@@ -258,7 +262,13 @@ impl Schedule {
                     page.commit(cells, now);
                 }
             } else {
-                self.visit(pool, commits, 256, |_, page| page.commit(cells, now));
+                self.visit(pool, commits, 256, |_, page| {
+                    if page.commits > 0 && page.can_fuse_limits() {
+                        page.commit_and_limits(cells, now);
+                    } else {
+                        page.commit(cells, now);
+                    }
+                });
             }
         }
         self.refresh_moved(plant);

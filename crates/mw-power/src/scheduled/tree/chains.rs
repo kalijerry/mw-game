@@ -21,7 +21,7 @@ pub(super) struct Chain {
     /// 这条链的线段树在 `spans` 里的起点，和叶子层的宽度。
     pub(super) base: u32,
     pub(super) width: u32,
-    /// 长链在 [`Headroom`] 线段树里的起点；短链为 [`NONE`]。
+    /// 长链在 [`Headroom`] 里的下标；短链为 [`NONE`]。
     pub(super) h_base: u32,
 }
 
@@ -92,7 +92,7 @@ impl Chains {
             chain.base = this.spans as u32;
             this.spans += 2 * chain.width as usize;
             if chain.width > SHORT {
-                chain.h_base = this.long_spans as u32;
+                chain.h_base = this.long.len() as u32;
                 this.long_spans += 2 * chain.width as usize;
                 this.long.push(i as u32);
             }
