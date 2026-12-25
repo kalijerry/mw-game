@@ -20,7 +20,7 @@ const ROWS: [Row; 9] = [
     ("strain_culture", 1, &[("bone_meal", 2), ("sawdust", 2)]),
     ("biomass", 2, &[("sawdust", 2), ("bone_meal", 1)]),
     ("acclimation_temp", 4, &[("honey", 2), ("sawdust", 2)]),
-    ("acclimation_humid", 4, &[("honey", 2), ("sawdust", 2)]),
+    ("acclimation_humid", 4, &[("honey", 2), ("fruit_puree", 2)]),
 ];
 
 /// 材料或产出未登记的配方整条跳过。
