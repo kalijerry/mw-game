@@ -14,7 +14,9 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
+mod handover;
 mod queue;
+use handover::hand_over;
 use queue::{Queue, BATCHES};
 #[cfg(test)]
 mod tests;
@@ -181,6 +183,8 @@ async fn run(
             queue.want(pos, now);
         }
         queue.expire(now);
+        let dropped = queue.take_dropped();
+        inputs.diag.remove_batch(&dropped);
         let job = |wanted| Job {
             client: inputs.client.clone(),
             mode: inputs.mode,
@@ -226,10 +230,19 @@ async fn run(
                     spawn_serial = serial;
                     inputs.flow.entered();
                 }
-                if queue.handle(ask) {
+                let forgot = if let Ask::Forget(pos) = ask { Some(pos) } else { None };
+                let cleared = queue.handle(ask);
+                let dropped = queue.take_dropped();
+                if cleared {
+                    inputs.diag.clear();
                     jobs = JoinSet::new();
                     refresh = JoinSet::new();
                     urgent = JoinSet::new();
+                } else {
+                    if let Some(pos) = forgot {
+                        inputs.diag.remove(pos);
+                    }
+                    inputs.diag.remove_batch(&dropped);
                 }
             }
             Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
@@ -254,29 +267,4 @@ async fn run(
             _ = tokio::time::sleep(LOOP_TICK) => {}
         }
     }
-}
-
-/// 记账后交给主循环；主循环没了返回假。复查不计数。
-fn hand_over(
-    queue: &mut Queue,
-    batch: Vec<Done>,
-    done: &mpsc::UnboundedSender<Done>,
-    flow: Option<&crate::flow::ChunkFlow>,
-    diag: Option<&crate::ChunkDiag>,
-) -> bool {
-    let now = Instant::now();
-    batch.into_iter().all(|finished| {
-        let error = finished.result.as_ref().err();
-        if let Some(flow) = flow {
-            flow.answered(error.map(RequestError::of));
-        }
-        if let Some(diag) = diag {
-            match error {
-                None => diag.mark(finished.pos, mw_optrace::chunks::ChunkStage::Received),
-                Some(err) => diag.mark_failed(finished.pos, &format!("{err:#}")),
-            }
-        }
-        let failed = error.map(backoff).map(|f| queue.sooner(finished.pos, f));
-        !queue.finish(finished.pos, failed, now) || done.send(finished).is_ok()
-    })
 }

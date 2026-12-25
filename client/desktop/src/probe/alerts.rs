@@ -37,7 +37,7 @@ fn collect(hub: &Telemetry) -> Vec<Alert> {
         }
     }
     if let Some(diag) = super::text::chunk_diag() {
-        let cap = diag.snapshot(diag.center(), 8, 2);
+        let cap = diag.problem_snapshot(Thresholds::default().chunk_timeout_us);
         if !cap.chunks.is_empty() {
             input = input.with_chunks(cap);
         }

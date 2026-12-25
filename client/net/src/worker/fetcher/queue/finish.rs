@@ -53,8 +53,10 @@ impl Queue {
             if !self.urgent.contains(&pos) {
                 self.urgent.push(pos);
             }
-        } else if self.in_client_reach(pos) || self.in_server_reach(pos) {
+        } else if self.in_any_reach(pos) {
             self.wanted.insert(pos);
+        } else {
+            self.dropped.push(pos);
         }
     }
 

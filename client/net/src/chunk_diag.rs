@@ -1,123 +1,54 @@
 //! 客户端网络侧区块流水线诊断：记录每个区块的请求、收到、失败原因和停留时长。
 //!
 //! 固定容量（[`MAX_TRACKED`]），默认关闭；关闭时每次打点只有一次宽松原子读。
-//! 打开后热路径不分配字符串，仅在失败时保留原因文本。
+//! 打开后热路径不分配字符串，仅在失败时保留原因文本；淘汰采用三桶惰性队列均摊 `O(1)`。
 
-use mw_optrace::chunks::{ChunkCapture, ChunkRecord, ChunkStage, ChunkTraffic};
+mod store;
+
+use mw_optrace::chunks::{ChunkCapture, ChunkStage, ChunkTraffic};
 use mw_world::ChunkPos;
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
+use store::Inner;
 
 /// 最多同时追踪多少个区块（足够覆盖视距拉满的一圈及在途区块）。
 pub const MAX_TRACKED: usize = 4096;
-/// 每个阶段在结构体里保存耗时。
-const STAGES: usize = ChunkStage::ALL.len();
 
-#[derive(Clone, Debug)]
-struct Entry {
-    stage: ChunkStage,
-    first_at: Instant,
-    entered_at: Instant,
-    steps_us: [Option<u64>; STAGES],
-    reason: Option<Box<str>>,
-    seq: u64,
+const DEFAULT_RADIUS_H: u32 = 8;
+const DEFAULT_RADIUS_V: u32 = 2;
+
+#[inline]
+const fn pack_radii(radius_h: u32, radius_v: u32) -> u64 {
+    ((radius_h as u64) << 32) | (radius_v as u64)
 }
 
-impl Entry {
-    fn new(stage: ChunkStage, now: Instant, seq: u64, reason: Option<&str>) -> Self {
-        Self {
-            stage,
-            first_at: now,
-            entered_at: now,
-            steps_us: [None; STAGES],
-            reason: reason.map(Box::from),
-            seq,
-        }
-    }
-
-    fn transition(&mut self, stage: ChunkStage, now: Instant, seq: u64, reason: Option<&str>) {
-        if self.stage != stage {
-            let spent = now.saturating_duration_since(self.entered_at).as_micros() as u64;
-            let slot = &mut self.steps_us[self.stage.index()];
-            *slot = Some(slot.unwrap_or(0).saturating_add(spent));
-            self.stage = stage;
-            self.entered_at = now;
-        }
-        self.seq = seq;
-        if let Some(why) = reason {
-            self.reason = Some(Box::from(why));
-        } else if stage == ChunkStage::Received || stage == ChunkStage::Shown {
-            self.reason = None;
-        }
-    }
-}
-
-struct Inner {
-    started: Instant,
-    start_unix_ms: u64,
-    next_seq: u64,
-    center: ChunkPos,
-    entries: HashMap<ChunkPos, Entry>,
-}
-
-impl Default for Inner {
-    fn default() -> Self {
-        let start_unix_ms = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis() as u64);
-        Self {
-            started: Instant::now(),
-            start_unix_ms,
-            next_seq: 0,
-            center: ChunkPos::new(0, 0, 0),
-            entries: HashMap::new(),
-        }
-    }
-}
-
-impl Inner {
-    fn evict_oldest_if_full(&mut self) {
-        if self.entries.len() < MAX_TRACKED {
-            return;
-        }
-        // 优先淘汰已完成或最早未更新的非失败条目，避免丢掉当前装不上的线索。
-        let victim = self
-            .entries
-            .iter()
-            .min_by_key(|(_, e)| (e.stage == ChunkStage::Failed, e.seq))
-            .map(|(&pos, _)| pos);
-        if let Some(pos) = victim {
-            self.entries.remove(&pos);
-        }
-    }
-
-    fn record(&mut self, pos: ChunkPos, stage: ChunkStage, reason: Option<&str>) {
-        let now = Instant::now();
-        self.next_seq = self.next_seq.wrapping_add(1);
-        let seq = self.next_seq;
-        if let Some(entry) = self.entries.get_mut(&pos) {
-            entry.transition(stage, now, seq, reason);
-            return;
-        }
-        self.evict_oldest_if_full();
-        self.entries
-            .insert(pos, Entry::new(stage, now, seq, reason));
-    }
+#[inline]
+const fn unpack_radii(packed: u64) -> (u32, u32) {
+    ((packed >> 32) as u32, packed as u32)
 }
 
 /// 跨线程共享的客户端区块诊断表。
-#[derive(Default)]
 pub struct ChunkDiag {
     enabled: AtomicBool,
+    radii: AtomicU64,
     inner: Mutex<Inner>,
+}
+
+impl Default for ChunkDiag {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ChunkDiag {
     /// 创建默认关闭的记录表。
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            enabled: AtomicBool::new(false),
+            radii: AtomicU64::new(pack_radii(DEFAULT_RADIUS_H, DEFAULT_RADIUS_V)),
+            inner: Mutex::new(Inner::default()),
+        }
     }
 
     /// 开关记录。关闭时清空已占内存，之后打点仅一次宽松原子读。
@@ -132,6 +63,19 @@ impl ChunkDiag {
     #[inline]
     pub fn is_enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
+    }
+
+    /// 更新当前实际视距半径（水平、垂直，单位：区块），无锁原子写入。
+    #[inline]
+    pub fn set_radii(&self, radius_h: u32, radius_v: u32) {
+        self.radii
+            .store(pack_radii(radius_h, radius_v), Ordering::Relaxed);
+    }
+
+    /// 读取最近同步的视距半径 `(radius_h, radius_v)`。
+    #[inline]
+    pub fn radii(&self) -> (u32, u32) {
+        unpack_radii(self.radii.load(Ordering::Relaxed))
     }
 
     /// 记一个状态切换；关闭时立即返回。
@@ -166,6 +110,43 @@ impl ChunkDiag {
         inner.record(pos, ChunkStage::Failed, Some(reason));
     }
 
+    /// 移除单个已卸载、撤销或越界丢弃的区块记录；关闭时立即返回。
+    #[inline]
+    pub fn remove(&self, pos: ChunkPos) {
+        if !self.enabled.load(Ordering::Relaxed) {
+            return;
+        }
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        inner.remove(pos);
+    }
+
+    /// 批量移除多个区块记录；关闭时立即返回。
+    #[inline]
+    pub fn remove_batch(&self, positions: &[ChunkPos]) {
+        if positions.is_empty() || !self.enabled.load(Ordering::Relaxed) {
+            return;
+        }
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        for &pos in positions {
+            inner.remove(pos);
+        }
+    }
+
+    /// 单次加锁批量应用客户端流式阶段迁移（`None` 表示移除）。
+    #[inline]
+    pub fn apply_updates(&self, updates: &[(ChunkPos, Option<ChunkStage>)]) {
+        if updates.is_empty() || !self.enabled.load(Ordering::Relaxed) {
+            return;
+        }
+        let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        for &(pos, stage) in updates {
+            match stage {
+                Some(st) => inner.record(pos, st, None),
+                None => inner.remove(pos),
+            }
+        }
+    }
+
     /// 记录当前中心区块坐标（64 位 `Coord`）。
     #[inline]
     pub fn set_center(&self, center: ChunkPos) {
@@ -185,8 +166,7 @@ impl ChunkDiag {
     /// 清空全部记录。
     pub fn clear(&self) {
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
-        inner.entries.clear();
-        inner.next_seq = 0;
+        inner.clear();
     }
 
     /// 导出以 `center` 为中心的区块诊断快照，合并 `ChunkFlow` 与 `Traffic` 计数。
@@ -205,24 +185,7 @@ impl ChunkDiag {
         let chunks = inner
             .entries
             .iter()
-            .map(|(&pos, e)| {
-                let stuck_us = now.saturating_duration_since(e.entered_at).as_micros() as u64;
-                let total_us = now.saturating_duration_since(e.first_at).as_micros() as u64;
-                let mut steps_us = e.steps_us;
-                steps_us[e.stage.index()] = Some(
-                    steps_us[e.stage.index()]
-                        .unwrap_or(0)
-                        .saturating_add(stuck_us),
-                );
-                ChunkRecord {
-                    pos: [pos.x, pos.y, pos.z],
-                    stage: e.stage,
-                    stuck_us,
-                    total_us,
-                    steps_us,
-                    reason: e.reason.as_deref().unwrap_or_default().to_owned(),
-                }
-            })
+            .map(|(&pos, e)| e.to_record(pos, now))
             .collect();
         ChunkCapture {
             center: [center.x, center.y, center.z],
@@ -252,6 +215,73 @@ impl ChunkDiag {
     pub fn snapshot(&self, center: ChunkPos, radius_h: u32, radius_v: u32) -> ChunkCapture {
         let flow = crate::flow::ChunkFlow::default();
         self.snapshot_with(center, radius_h, radius_v, &flow, None)
+    }
+
+    /// 使用最近记录的中心和实际视距半径导出快照。
+    pub fn snapshot_current(&self) -> ChunkCapture {
+        let (radius_h, radius_v) = self.radii();
+        let flow = crate::flow::ChunkFlow::default();
+        let now = Instant::now();
+        let stats = flow.snapshot();
+        let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        let center = inner.center;
+        let chunks = inner
+            .entries
+            .iter()
+            .map(|(&pos, e)| e.to_record(pos, now))
+            .collect();
+        ChunkCapture {
+            center: [center.x, center.y, center.z],
+            radius_h,
+            radius_v,
+            layer_y: center.y,
+            start_unix_ms: inner.start_unix_ms,
+            span_us: now.saturating_duration_since(inner.started).as_micros() as u64,
+            traffic: ChunkTraffic {
+                asked: stats.asked,
+                received: stats.received,
+                unreadable: stats.unreadable,
+                rejected: stats.rejected,
+                busy: stats.busy,
+                failed: stats.failed,
+                queued: stats.queued,
+                flying: stats.flying,
+                cooling: stats.cooling,
+                bytes_received: 0,
+                slowest_us: 0,
+            },
+            chunks,
+        }
+    }
+
+    /// 仅扫描待处理集合导出超时或失败的区块，稳态无待处理项时零分配返回。
+    pub fn problem_snapshot(&self, stall_threshold_us: u64) -> ChunkCapture {
+        let (radius_h, radius_v) = self.radii();
+        let now = Instant::now();
+        let inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        let center = inner.center;
+        let mut chunks = Vec::new();
+        for &pos in &inner.pending {
+            let Some(e) = inner.entries.get(&pos) else {
+                continue;
+            };
+            let stuck_us = now.saturating_duration_since(e.entered_at).as_micros() as u64;
+            let bad = e.stage == ChunkStage::Failed
+                || (e.stage.is_waiting() && stuck_us >= stall_threshold_us);
+            if bad {
+                chunks.push(e.to_record(pos, now));
+            }
+        }
+        ChunkCapture {
+            center: [center.x, center.y, center.z],
+            radius_h,
+            radius_v,
+            layer_y: center.y,
+            start_unix_ms: inner.start_unix_ms,
+            span_us: now.saturating_duration_since(inner.started).as_micros() as u64,
+            traffic: ChunkTraffic::default(),
+            chunks,
+        }
     }
 }
 

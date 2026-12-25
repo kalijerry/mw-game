@@ -12,6 +12,14 @@ impl Play {
         let now = Instant::now();
         crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
+        crate::probe::session(self.net.as_ref(), self.host.is_some());
+        let diag_on = self
+            .net
+            .as_ref()
+            .is_some_and(|n| n.chunk_diag().is_enabled());
+        if self.game.chunk_diag_enabled() != diag_on {
+            self.game.set_chunk_diag_enabled(diag_on);
+        }
         self.poll_remote();
         let input = self.sample(dt);
         self.sweep(&input, dt);
@@ -29,6 +37,7 @@ impl Play {
         timed("upload", || {
             self.gpu.upload_world_frame(&mut self.game, &mut out)
         });
+        self.sync_chunk_diag(&out.meshes);
         self.on_life(&out, dt);
         self.show_fx(&out, dt);
         self.holding = out.holding.clone();
@@ -157,5 +166,48 @@ impl Play {
         timed("pace", || self.limit_rate());
         self.window.request_redraw();
         Ok(())
+    }
+
+    fn sync_chunk_diag(&mut self, meshes: &[mw_scene::voxel::ChunkMesh]) {
+        let Some(diag) = self.net.as_ref().map(mw_net::NetSession::chunk_diag) else {
+            return;
+        };
+        if !diag.is_enabled() {
+            return;
+        }
+        diag.set_radii(
+            self.game.view_distance().max(0) as u32,
+            self.game.vertical_view().max(0) as u32,
+        );
+        if !meshes.is_empty() {
+            let keys: Vec<[mw_world::Coord; 3]> = meshes.iter().map(|m| m.key).collect();
+            self.game.mark_chunks_uploaded(&keys);
+        }
+        let events = self.game.drain_chunk_diag_events();
+        if !events.is_empty() {
+            let updates: Vec<_> = events
+                .into_iter()
+                .map(|ev| match ev {
+                    mw_stream::StreamDiagEvent::Stage(pos, st) => (pos, Some(map_stream_stage(st))),
+                    mw_stream::StreamDiagEvent::Removed(pos) => (pos, None),
+                })
+                .collect();
+            diag.apply_updates(&updates);
+        }
+    }
+}
+
+const fn map_stream_stage(st: mw_stream::StreamChunkStage) -> mw_net::optrace::chunks::ChunkStage {
+    use mw_net::optrace::chunks::ChunkStage as Net;
+    use mw_stream::StreamChunkStage as Stream;
+    match st {
+        Stream::Unrequested => Net::Unrequested,
+        Stream::Requested => Net::Requested,
+        Stream::Generating => Net::Generating,
+        Stream::Received => Net::Received,
+        Stream::WaitLight => Net::WaitLight,
+        Stream::WaitMesh => Net::WaitMesh,
+        Stream::WaitUpload => Net::WaitUpload,
+        Stream::Shown => Net::Shown,
     }
 }

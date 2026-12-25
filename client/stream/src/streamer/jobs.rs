@@ -187,6 +187,8 @@ impl ChunkStreamer {
                 self.world.insert_chunk(pos, chunk);
                 self.metrics.on_loaded(pos);
                 self.diag.mark(pos, StreamChunkStage::WaitLight);
+            } else if !self.world.is_loaded(pos) {
+                self.diag.remove(pos);
             }
         }
     }

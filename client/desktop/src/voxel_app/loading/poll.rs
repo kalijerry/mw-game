@@ -166,6 +166,11 @@ impl LoadingScene {
                     let removed: Vec<[mw_world::Coord; 3]> =
                         update.removed.drain(..).map(|k| k.map(i64::from)).collect();
                     self.shell.gpu.upload_chunks(&removed, &update.meshes);
+                    if p.game.chunk_diag_enabled() && !update.meshes.is_empty() {
+                        let keys: Vec<[mw_world::Coord; 3]> =
+                            update.meshes.iter().map(|m| m.key).collect();
+                        p.game.mark_chunks_uploaded(&keys);
+                    }
                     let r = p.game.loading_readiness();
                     self.coord.on_chunk_progress(r.done, r.total);
                     if r.ready {

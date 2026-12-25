@@ -82,3 +82,29 @@ fn diag_pipeline_skips_unrequested_and_has_minimal_disabled_overhead() {
     assert_eq!(info.stage, StreamChunkStage::Unrequested);
     assert_eq!(info.stuck_us, 0);
 }
+
+#[test]
+fn remote_insert_empty_and_events_track_without_regressing_shown() {
+    use mw_stream::StreamDiagEvent;
+    let mut s = make_streamer(2, 1);
+    s.set_diag_enabled(true);
+
+    let remote = ChunkPos::new(0, 0, 0);
+    let mut solid = Chunk::default();
+    solid.set(mw_world::LocalPos::new(0, 0, 0), BlockId(1));
+    s.insert_remote(remote, solid);
+    assert_eq!(s.chunk_stage_at(remote).stage, StreamChunkStage::WaitLight);
+
+    let empty = ChunkPos::new(1, 0, 0);
+    s.insert_remote(empty, Chunk::default());
+    assert_eq!(s.chunk_stage_at(empty).stage, StreamChunkStage::Shown);
+
+    s.mark_diag_shown(remote);
+    s.revoke(remote);
+    let events = s.drain_diag_events();
+    assert!(events.contains(&StreamDiagEvent::Stage(remote, StreamChunkStage::WaitLight)));
+    assert!(events.contains(&StreamDiagEvent::Stage(empty, StreamChunkStage::Shown)));
+    assert!(events.contains(&StreamDiagEvent::Stage(remote, StreamChunkStage::Shown)));
+    assert!(events.contains(&StreamDiagEvent::Removed(remote)));
+    assert!(s.drain_diag_events().is_empty());
+}
