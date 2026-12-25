@@ -53,6 +53,16 @@ impl MainlineVictoryFlow {
         self.stage = Stage::Summary(VictoryOverlay::new(size, data));
     }
 
+    /// 打开自定义通关结算面板（复用 `VictoryOverlay` 与 `CreditsPage`）。
+    pub fn open_custom_summary(
+        &mut self,
+        size: (f32, f32),
+        data: crate::victory_overlay::VictorySummary,
+    ) {
+        self.size = size;
+        self.stage = Stage::Summary(VictoryOverlay::new(size, data));
+    }
+
     /// 直接打开致谢页（用于玩家在已通关存档里手动重看致谢）。
     pub fn open_credits(&mut self, size: (f32, f32)) {
         self.size = size;

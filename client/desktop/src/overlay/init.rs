@@ -17,6 +17,8 @@ impl Overlay {
     fn build(world: Option<PathBuf>, files: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
         let victory_shown = mainline::load_victory_shown(files.as_deref());
+        let expedition_victory_shown = expedition::load_victory_shown(files.as_deref());
+        let expedition_collapsed = expedition::load_collapsed(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
         let out = Self {
             gpu_export: Default::default(),
@@ -93,6 +95,9 @@ impl Overlay {
             victory_translator: RefCell::new(mw_uipaint::Translator::new(1.0)),
             victory_action: RefCell::new(None),
             victory_shown,
+            active_victory_track: std::cell::Cell::new(None),
+            expedition_victory_shown,
+            expedition_collapsed,
         };
         out
     }
