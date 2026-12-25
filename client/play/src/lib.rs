@@ -117,6 +117,8 @@ mod look_info;
 mod look_pack;
 mod look_pin;
 pub use look_pin::AimTarget;
+pub mod bio_hud;
+pub mod expedition_hud;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -124,6 +126,9 @@ mod loose;
 mod loose_accept;
 mod loose_api;
 mod loose_ground;
+pub mod magic_hud;
+#[cfg(test)]
+mod magic_hud_tests;
 pub mod mainline_hud;
 #[cfg(feature = "factory")]
 pub mod megabuild;

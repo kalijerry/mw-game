@@ -53,7 +53,7 @@ pub fn draw(card: &LookCard, reg: &mw_items::ItemRegistry, size: (f32, f32), out
         Radius::R2.corners()
     };
     let bg = tokens.surface_elevated.with_alpha(228);
-    let look = std::mem::take(&mut out.look);
+    let look = out.lift_look();
     out.skin("look_card", r, |out| {
         out.fill_rounded(r, radius, bg);
         if !classic {

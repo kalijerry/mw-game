@@ -2,7 +2,7 @@
 
 use crate::draw::{Align, Color, Corners, DrawList, FontStyle, Rect};
 use crate::skin::Look;
-use crate::tokens::{Radius, ThemeTokens, FONT_CAPTION, FONT_MICRO};
+use crate::tokens::{Radius, ThemeTokens, FONT_CAPTION, FONT_MICRO, FONT_TITLE};
 
 /// 按外观返回面板圆角（经典档保持 `R0` 锐角，暗/浅档使用 `R3`）。
 pub(crate) const fn panel_radius(look: Look) -> Corners {
@@ -54,6 +54,21 @@ pub fn metal_panel(out: &mut DrawList, rect: Rect, title: &str) {
         out.highlight_edge(rect, rad, tokens.border_highlight);
         out.frame_rounded(rect, rad, tokens.border_default, 1.0);
     });
+
+    if out.look == Look::Glass {
+        // 只留标题字，不要细线和铭牌底。
+        out.styled_text(
+            rect.x + 10.0,
+            rect.y + 7.0,
+            title,
+            FONT_TITLE,
+            FontStyle::Semibold,
+            Some((rect.w - 20.0).clamp(0.0, 84.0)),
+            tokens.text_primary,
+            Align::Left,
+        );
+        return;
+    }
 
     // 顶部细功能线：左侧为暖铜强调段，右侧延展为库网幽紫细线。
     let line_x = rect.x + 96.0;

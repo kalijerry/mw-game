@@ -110,6 +110,9 @@ pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
     if f == Field::UiBrightness && s.appearance.style == UiStyle::Classic {
         return Some(crate::i18n::tr("settings.lock.classic_brightness"));
     }
+    if f == Field::UiBrightness && s.appearance.style == UiStyle::Glass {
+        return Some(crate::i18n::tr("settings.lock.glass_brightness"));
+    }
     None
 }
 

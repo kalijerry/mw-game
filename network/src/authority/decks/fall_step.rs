@@ -97,9 +97,10 @@ impl AuthorityState {
     /// 推进当前维度全部活跃附着空间的 `mw-space-fall` 120 Hz 权威模拟。
     pub(in crate::authority) fn step_space_fall(&mut self) -> Result<()> {
         let now_ms = self.world.now_ms();
-        self.decks
+        self.dim
+            .decks
             .fall
-            .align_clocks_if_needed(&self.decks.spaces, now_ms);
+            .align_clocks_if_needed(&self.dim.decks.spaces, now_ms);
         self.evacuate_missing_space_falls()?;
         let keys = self.active_fall_hosts();
         if keys.is_empty() {
@@ -110,17 +111,17 @@ impl AuthorityState {
         let occupied = self.occupied_spaces();
         let mut any_space_change = false;
         for key in keys {
-            let Some(env) = self.decks.fall_env(key, now_ms, &self.physics) else {
+            let Some(env) = self.dim.decks.fall_env(key, now_ms, &self.physics) else {
                 continue;
             };
             if !self.fall_space_active(key, env.placed, &occupied, sim_range.as_ref()) {
                 self.decks.fall.sim.reset_space_clock(key, now_ms);
                 continue;
             }
-            if self.decks.fall.observe_sig(key, &env.sample) {
-                self.decks.fall.wake_space(key);
+            if self.dim.decks.fall.observe_sig(key, &env.sample) {
+                self.dim.decks.fall.wake_space(key);
             }
-            self.decks.fall.record_placed(key, env.placed);
+            self.dim.decks.fall.record_placed(key, env.placed);
             let outcome = self.advance_fall_space(key, now_ms, &*blocks);
             if !outcome.removed_cells.is_empty() || !outcome.settled.is_empty() {
                 any_space_change = true;
@@ -197,7 +198,7 @@ impl AuthorityState {
         } else {
             None
         };
-        let Some(space) = self.decks.spaces.get_mut(key) else {
+        let Some(space) = self.dim.decks.spaces.get_mut(key) else {
             return StepOutcome::default();
         };
         if let Some(ring) = ring {
@@ -207,7 +208,8 @@ impl AuthorityState {
                 return StepOutcome::default();
             };
             let base = SpaceEnv::new(p0, s0).with_physics(physics);
-            self.decks
+            self.dim
+                .decks
                 .fall
                 .sim
                 .advance_space_to(key, space, blocks, now_ms, |step_ms| {
@@ -216,7 +218,8 @@ impl AuthorityState {
                         .map_or(base, |(p, s)| SpaceEnv::new(p, s).with_physics(physics))
                 })
         } else if let Some(env) = vehicle_env {
-            self.decks
+            self.dim
+                .decks
                 .fall
                 .sim
                 .advance_space_to(key, space, blocks, now_ms, |_| env)

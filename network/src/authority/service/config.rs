@@ -45,6 +45,8 @@ pub struct AuthorityConfig {
     pub web: Option<crate::web::WebSetup>,
     /// 出生区常驻加载票的水平半径（区块，默认 `1`；设为 `0` 关闭出生区强制加载）。
     pub spawn_load_radius: u8,
+    /// 交接日志自动回收、备份保护水位与分段上限配置。
+    pub journal_retention: crate::authority::JournalRetentionConfig,
 }
 
 impl AuthorityConfig {
@@ -79,6 +81,7 @@ impl AuthorityConfig {
             diet_level: mw_mod_diet::Intensity::Standard,
             web: None,
             spawn_load_radius: mw_world::DEFAULT_SPAWN_LOAD_RADIUS,
+            journal_retention: Default::default(),
         }
     }
 }

@@ -142,8 +142,8 @@ fn node_cargo_in_the_pipe_replays_to_the_same_ledger() {
         st.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!(out.factory_ms, at);
-        let host = st.factory.as_mut().unwrap();
-        assert_eq!(totals(host, &st.chests.containers), want, "{at} 毫秒");
+        let host = st.dim.factory.as_mut().unwrap();
+        assert_eq!(totals(host, &st.dim.chests.containers), want, "{at} 毫秒");
     }
 }
 

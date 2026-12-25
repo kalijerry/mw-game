@@ -135,7 +135,7 @@ fn run(
         bail!("库网拒绝了这个操作");
     }
     if let Some(boxes) = boxes {
-        st.chests.commit(boxes, st.world.now_ms());
+        st.dim.chests.commit(boxes, st.dim.world.now_ms());
     }
     if let Some(stage) = player_stage {
         st.players.commit_stage(stage, st.world.now_ms());

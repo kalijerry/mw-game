@@ -92,5 +92,5 @@ impl Creatures {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests;

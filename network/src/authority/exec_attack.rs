@@ -16,10 +16,22 @@ pub(super) fn run_attack(
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
     let who = (player, op, now, digest);
-    let ran = super::mainline::combat_boss::try_attack(st, ticket, who, cmd)
-        .or_else(|| super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd))
-        .or_else(|| super::husbandry::hunt::run(st, ticket, who, cmd))
-        .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
+    let ran = match super::mainline::combat_boss::try_attack(st, ticket, who, cmd) {
+        Some(done) => done,
+        None => match super::pack_wire::actor_hooks::on_actor(st, ticket, who, cmd) {
+            super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
+            super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
+                let done = super::husbandry::hunt::run(st, ticket, who, cmd)
+                    .unwrap_or_else(|| super::combat::attack::run(st, ticket, who, cmd));
+                if done.is_ok() {
+                    if let Some(tx) = tx {
+                        tx.commit();
+                    }
+                }
+                done
+            }
+        },
+    };
     match ran {
         Ok(receipt) => {
             if !st.creative(player) {
@@ -59,8 +71,18 @@ pub(super) fn run_feed(
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
     let who_at = (player, op, now, digest);
-    let done = super::pack_wire::actor_hooks::on_actor(st, ticket, who_at, cmd)
-        .unwrap_or_else(|| super::combat::hound::feed(st, ticket, who_at, cmd));
+    let done = match super::pack_wire::actor_hooks::on_actor(st, ticket, who_at, cmd) {
+        super::pack_wire::actor_hooks::ActorHook::Done(done) => done,
+        super::pack_wire::actor_hooks::ActorHook::Continue(tx) => {
+            let done = super::combat::hound::feed(st, ticket, who_at, cmd);
+            if done.is_ok() {
+                if let Some(tx) = tx {
+                    tx.commit();
+                }
+            }
+            done
+        }
+    };
     super::exec_life::settle(st, who, now, done)
 }
 

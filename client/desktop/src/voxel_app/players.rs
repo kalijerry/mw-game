@@ -13,7 +13,7 @@ use std::{
 };
 mod visible;
 
-mod report;
+pub(super) mod report;
 
 const LEASE: Duration = Duration::from_millis(3500);
 /// 点一下也要让别人看见：挥手状态至少报这么久，够上报一次。

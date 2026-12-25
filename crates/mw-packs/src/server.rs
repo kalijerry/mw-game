@@ -9,9 +9,11 @@ use mw_runtime::PackManifest;
 use mw_world::{BlockPos, Registry};
 
 mod set;
+mod tx;
 mod world;
 
 pub use set::ServerPacks;
+pub use tx::{PackTx, PendingTx};
 pub use world::{PackActor, PackWorld};
 
 /// 包对一次操作的答复。
@@ -25,9 +27,12 @@ pub enum Handled {
 
 /// 一个编译期装配的服务端玩法包。
 ///
-/// 回调返回 `Err` 时整次操作被拒绝，世界、背包与掉落都不改，原因回给玩家并记日志。
-/// 包自己内部的状态不会回滚，应在确定返回 `Ok` 之后再改。回调返回 `Consumed` 或
-/// `Ignored` 之后，服务端仍可能因为掉落放不下等原因拒绝这次操作。
+/// 每次操作或固定步长都走两阶段生命周期：宿主先调用 [`Self::begin`]，再调用回调。
+/// 若回调返回 `Err`，或随后宿主因掉落溢出、背包已满等原因拒绝整次操作（包括返回
+/// `Consumed` 或 `Ignored` 之后），宿主会调用 [`Self::rollback`]（通过丢弃或显式回滚
+/// [`PendingTx`]）；只有在宿主确认提交成功后才会调用 [`Self::commit`]。
+/// 需要与世界账目保持一致的私有状态应在 `begin..commit` 之间暂存，在 `commit` 落实、
+/// 在 `rollback` 丢弃。
 pub trait ServerPack: Send {
     /// 静态清单。标识不能和内置包重复；它进存档记录和联机握手。
     fn manifest(&self) -> PackManifest;
@@ -128,4 +133,14 @@ pub trait ServerPack: Send {
     fn step(&mut self, _world: &mut dyn PackWorld, _now_ms: u64) -> Result<(), String> {
         Ok(())
     }
+
+    /// 开始一次操作或步长事务；紧随其后宿主会调用对应回调，并在末尾成对调用
+    /// [`Self::commit`] 或 [`Self::rollback`]。
+    fn begin(&mut self, _tx: PackTx) {}
+
+    /// 宿主已确认提交本次事务（世界、背包与掉落均已落实）。
+    fn commit(&mut self, _tx: PackTx) {}
+
+    /// 回调返回错误或宿主拒绝整次操作时调用，请丢弃 `tx` 期间暂存的私有改动。
+    fn rollback(&mut self, _tx: PackTx) {}
 }

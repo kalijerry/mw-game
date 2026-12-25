@@ -108,6 +108,7 @@ impl MachineScreen {
             tokens.func_process.fg
         };
         draw_console_panel(out, self.rect, &machine.spec().title, Some(accent));
+        self.draw_blocks(machine, out);
         self.draw_readout_rows(machine, out);
         let stack_at = |t: Target| match t.region {
             Region::Player => player.inv.get(t.index),

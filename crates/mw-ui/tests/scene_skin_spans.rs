@@ -44,7 +44,7 @@ fn workbench_inventory_diet_creative_recipe_and_lookup_emit_panel_workbench() {
         ..DietView::default()
     };
 
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let mut bag = InventoryScreen::new((1280.0, 720.0), 2);
         let mut b_out = DrawList::default();
         b_out.set_look(look);

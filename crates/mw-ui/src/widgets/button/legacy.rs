@@ -3,10 +3,11 @@
 use crate::anim::SETTLE_EPSILON;
 use crate::draw::{Align, Color, Corners, DrawList, Rect};
 use crate::pixel::{pressed, raised, RAISED};
+use crate::skin::Look;
 use crate::theme::*;
 use crate::tokens::{Breakpoint, Radius, ThemeTokens};
 
-use super::{ButtonState, ButtonVariant};
+use super::{draw_button, ButtonOptions, ButtonState, ButtonVariant};
 
 /// 线性插值两个颜色分量。
 pub(crate) fn lerp_color(a: Color, b: Color, t: f32) -> Color {
@@ -101,6 +102,14 @@ pub fn button(out: &mut DrawList, rect: Rect, label: &str, hover: bool, enabled:
 
 /// 按完整交互状态（悬停/按下/选中/禁用/聚焦）绘制通用按钮，自动适配四种外观。
 pub fn button_state(out: &mut DrawList, rect: Rect, label: &str, state: ButtonState) {
+    if out.look == Look::Glass {
+        let opts = ButtonOptions {
+            state,
+            ..ButtonOptions::default()
+        };
+        draw_button(out, rect, label, &opts);
+        return;
+    }
     let active_hover = state.hover && state.enabled;
     let active_press = state.pressed && state.enabled;
     let highlight = state.enabled && (active_hover || active_press || state.active);

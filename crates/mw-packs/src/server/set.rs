@@ -1,17 +1,28 @@
 //! 开服时注册的一组包，以及按顺序问它们。
 
+use super::tx::{PackTx, PendingTx};
 use super::{Handled, PackWorld, ServerPack};
 use crate::ActorKind;
 use mw_items::{Catalog, DataError};
 use mw_runtime::{PackManifest, PackPlan};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 type Boxed = Box<dyn ServerPack>;
 
 /// 开服时注册的一组自定义包。克隆共享同一批实例。
-#[derive(Clone, Default)]
-pub struct ServerPacks(Arc<Mutex<Vec<Boxed>>>);
+#[derive(Clone)]
+pub struct ServerPacks {
+    packs: Arc<Mutex<Vec<Boxed>>>,
+    next_tx: Arc<AtomicU64>,
+}
+
+impl Default for ServerPacks {
+    fn default() -> Self {
+        Self::new(Vec::new())
+    }
+}
 
 impl std::fmt::Debug for ServerPacks {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -23,11 +34,36 @@ impl std::fmt::Debug for ServerPacks {
 impl ServerPacks {
     /// 按给定的包构造。
     pub fn new(packs: Vec<Box<dyn ServerPack>>) -> Self {
-        Self(Arc::new(Mutex::new(packs)))
+        Self {
+            packs: Arc::new(Mutex::new(packs)),
+            next_tx: Arc::new(AtomicU64::new(1)),
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<Boxed>> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+        self.packs.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn next_tx(&self) -> PackTx {
+        PackTx(self.next_tx.fetch_add(1, Ordering::Relaxed))
+    }
+
+    pub(super) fn commit_participated(&self, tx: PackTx, indices: &[usize]) {
+        let mut packs = self.lock();
+        for &idx in indices {
+            if let Some(pack) = packs.get_mut(idx) {
+                pack.commit(tx);
+            }
+        }
+    }
+
+    pub(super) fn rollback_participated(&self, tx: PackTx, indices: &[usize]) {
+        let mut packs = self.lock();
+        for &idx in indices.iter().rev() {
+            if let Some(pack) = packs.get_mut(idx) {
+                pack.rollback(tx);
+            }
+        }
     }
 
     /// 包的个数。
@@ -86,93 +122,124 @@ impl ServerPacks {
     }
 
     /// 依次问各包的 [`ServerPack::on_use_block`]，到第一个 `Consumed` 为止。
+    /// 调用方须在确认操作落地后调用 [`PendingTx::commit`]；丢弃则自动回滚。
     ///
     /// # Errors
     ///
-    /// 任一包拒绝时返回它的原因。
+    /// 任一包拒绝时已自动逆序回滚并返回它的原因。
     pub fn use_block(
         &self,
         world: &mut dyn PackWorld,
         player: u64,
         at: BlockPos,
         face: u8,
-    ) -> Result<Handled, String> {
-        ask(&mut self.lock(), |p| {
-            p.on_use_block(world, player, at, face)
-        })
+    ) -> Result<(Handled, PendingTx), String> {
+        self.ask(|p| p.on_use_block(world, player, at, face))
     }
 
     /// 依次问各包的 [`ServerPack::on_break_block`]，到第一个 `Consumed` 为止。
+    /// 调用方须在确认操作落地后调用 [`PendingTx::commit`]；丢弃则自动回滚。
     ///
     /// # Errors
     ///
-    /// 任一包拒绝时返回它的原因。
+    /// 任一包拒绝时已自动逆序回滚并返回它的原因。
     pub fn break_block(
         &self,
         world: &mut dyn PackWorld,
         player: u64,
         at: BlockPos,
         block: &str,
-    ) -> Result<Handled, String> {
-        ask(&mut self.lock(), |p| {
-            p.on_break_block(world, player, at, block)
-        })
+    ) -> Result<(Handled, PendingTx), String> {
+        self.ask(|p| p.on_break_block(world, player, at, block))
     }
 
     /// 依次问各包的 [`ServerPack::on_attack_actor`]，到第一个 `Consumed` 为止。
+    /// 调用方须在确认操作落地后调用 [`PendingTx::commit`]；丢弃则自动回滚。
     ///
     /// # Errors
     ///
-    /// 任一包拒绝时返回它的原因。
+    /// 任一包拒绝时已自动逆序回滚并返回它的原因。
     pub fn attack_actor(
         &self,
         world: &mut dyn PackWorld,
         player: u64,
         actor: u64,
-    ) -> Result<Handled, String> {
-        ask(&mut self.lock(), |p| {
-            p.on_attack_actor(world, player, actor)
-        })
+    ) -> Result<(Handled, PendingTx), String> {
+        self.ask(|p| p.on_attack_actor(world, player, actor))
     }
 
     /// 依次问各包的 [`ServerPack::on_use_actor`]，到第一个 `Consumed` 为止。
+    /// 调用方须在确认操作落地后调用 [`PendingTx::commit`]；丢弃则自动回滚。
     ///
     /// # Errors
     ///
-    /// 任一包拒绝时返回它的原因。
+    /// 任一包拒绝时已自动逆序回滚并返回它的原因。
     pub fn use_actor(
         &self,
         world: &mut dyn PackWorld,
         player: u64,
         actor: u64,
-    ) -> Result<Handled, String> {
-        ask(&mut self.lock(), |p| p.on_use_actor(world, player, actor))
+    ) -> Result<(Handled, PendingTx), String> {
+        self.ask(|p| p.on_use_actor(world, player, actor))
     }
 
     /// 推进第 `index` 个包一步；各包分开调，一个失败不影响别的。
+    /// 返回的 [`PendingTx`] 须在步长副作用落地后提交，否则丢弃时自动回滚。
     ///
     /// # Errors
     ///
-    /// 带包标识的失败原因。
-    pub fn step(&self, index: usize, world: &mut dyn PackWorld, now_ms: u64) -> Result<(), String> {
+    /// 失败时已自动回滚本包并返回带包标识的原因。
+    pub fn step(
+        &self,
+        index: usize,
+        world: &mut dyn PackWorld,
+        now_ms: u64,
+    ) -> Result<PendingTx, String> {
+        let tx = self.next_tx();
         let mut packs = self.lock();
         let Some(pack) = packs.get_mut(index) else {
-            return Ok(());
+            return Ok(PendingTx::empty(self.clone()));
         };
         let id = pack.manifest().id;
-        pack.step(world, now_ms)
-            .map_err(|why| format!("{id}: {why}"))
-    }
-}
-
-fn ask(
-    packs: &mut [Boxed],
-    mut call: impl FnMut(&mut Boxed) -> Result<Handled, String>,
-) -> Result<Handled, String> {
-    for pack in packs {
-        if call(pack)? == Handled::Consumed {
-            return Ok(Handled::Consumed);
+        pack.begin(tx);
+        match pack.step(world, now_ms) {
+            Ok(()) => Ok(PendingTx::new(self.clone(), tx, vec![index])),
+            Err(why) => {
+                pack.rollback(tx);
+                Err(format!("{id}: {why}"))
+            }
         }
     }
-    Ok(Handled::Ignored)
+
+    fn ask(
+        &self,
+        mut call: impl FnMut(&mut Boxed) -> Result<Handled, String>,
+    ) -> Result<(Handled, PendingTx), String> {
+        let tx = self.next_tx();
+        let mut packs = self.lock();
+        let mut participated = Vec::new();
+        for (index, pack) in packs.iter_mut().enumerate() {
+            pack.begin(tx);
+            participated.push(index);
+            match call(pack) {
+                Ok(Handled::Consumed) => {
+                    return Ok((
+                        Handled::Consumed,
+                        PendingTx::new(self.clone(), tx, participated),
+                    ));
+                }
+                Ok(Handled::Ignored) => {}
+                Err(why) => {
+                    for &idx in participated.iter().rev() {
+                        packs[idx].rollback(tx);
+                    }
+                    return Err(why);
+                }
+            }
+        }
+        Ok((
+            Handled::Ignored,
+            PendingTx::new(self.clone(), tx, participated),
+        ))
+    }
 }

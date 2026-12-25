@@ -120,6 +120,7 @@ impl ChunkStreamer {
             if !self.needs_mesh(pos) {
                 self.interactive_dirty.remove(&pos);
                 self.note_stale_ticket_mesh(pos);
+                self.diag.mark(pos, StreamChunkStage::Shown);
                 continue;
             }
             if chunk.is_empty() {
@@ -195,7 +196,9 @@ impl ChunkStreamer {
         let serial = self.serial;
         self.latest.insert(pos, serial);
         self.meshing += 1;
-        self.diag.mark(pos, StreamChunkStage::WaitMesh);
+        if !self.draws(pos) {
+            self.diag.mark(pos, StreamChunkStage::WaitMesh);
+        }
         let mut shared = self.world.share_around(pos, 1);
         let edited = self.estimate_stale(&mut shared);
         let above = self.unlit_cover(pos, &shared);

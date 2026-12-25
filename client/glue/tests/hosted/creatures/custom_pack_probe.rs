@@ -14,6 +14,8 @@ pub(super) const GEM: &str = "probe:gem";
 /// 物品和方块同名的一对：物品 `probe_brick` 放下是方块 `base:probe_brick`。
 pub(super) const BRICK: &str = "probe_brick";
 pub(super) const BRICK_BLOCK: &str = "base:probe_brick";
+/// 带命名空间的成对物品和方块：物品 `probe:lamp` 放下是方块 `probe:lamp`。
+pub(super) const LAMP: &str = "probe:lamp";
 pub(super) const CRITTER: &str = "base:probe_critter";
 
 #[derive(Default)]
@@ -58,12 +60,13 @@ fn spec() -> ActorSpec {
 fn blocks(registry: &mut Registry) -> Result<(), String> {
     registry.register(BlockDef::solid(BLOCK, 1))?;
     registry.register(BlockDef::solid(BRICK_BLOCK, 1))?;
+    registry.register(BlockDef::solid(LAMP, 1))?;
     Ok(())
 }
 
 fn items(catalog: &mut Catalog) -> Result<(), DataError> {
     catalog.append(
-        r#"{"items":[{"key":"probe_brick","name":"试砖","category":"material","max_stack":64},{"key":"probe:gem","name":"试件","category":"material","max_stack":64}]}"#,
+        r#"{"items":[{"key":"probe_brick","name":"试砖","category":"material","max_stack":64},{"key":"probe:lamp","name":"试灯","category":"material","max_stack":64},{"key":"probe:gem","name":"试件","category":"material","max_stack":64}]}"#,
         r#"{"recipes":[]}"#,
     )
 }

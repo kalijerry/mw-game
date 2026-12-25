@@ -215,3 +215,27 @@ fn shears_harvest_plants_have_bidirectional_mappings_and_species_saplings() {
         assert_eq!(bonus_drop(&items, leaf, [0, 70, 3]), None, "{leaf}");
     }
 }
+
+#[test]
+fn namespaced_custom_block_and_item_map_directly() {
+    let mut catalog = mw_items::Catalog::default();
+    catalog
+        .append(
+            r#"{"items":[{"key":"demo:beacon","name":"信标","category":"material","max_stack":16}]}"#,
+            r#"{"recipes":[]}"#,
+        )
+        .unwrap();
+    let items = catalog.build().unwrap().0;
+    let mut blocks = mw_world::Registry::new();
+    blocks
+        .register(mw_world::BlockDef::solid("demo:beacon", 1))
+        .unwrap();
+    assert_eq!(
+        item_for_block(&items, "demo:beacon").as_deref(),
+        Some("demo:beacon")
+    );
+    assert_eq!(
+        block_for_item(&blocks, "demo:beacon").as_deref(),
+        Some("demo:beacon")
+    );
+}

@@ -208,12 +208,13 @@ impl Trail {
         }
     }
 
-    /// 服务端的回复：确认到 `settled`，校正到第 `turn` 次，承认的位姿是 `pose`。
+    /// 服务端的回复：确认到 `settled`，校正到第 `turn` 次，承认的位姿是 `pose`；`retrace` 为假时直接停在服务端位置。
     pub(crate) fn hear(
         &mut self,
         (settled, turn): (u64, u32),
         pose: PlayerPose,
         now: Mark,
+        retrace: bool,
     ) -> Option<Correction> {
         if turn < self.turn {
             return None;
@@ -248,7 +249,7 @@ impl Trail {
             .pulled
             .is_some_and(|t| t.same_domain(now) && now.duration_since(t) < AGAIN);
         self.pulled = Some(now);
-        let old: Vec<Step> = match from.filter(|_| !again) {
+        let old: Vec<Step> = match from.filter(|_| retrace && !again) {
             Some(i) => self.steps.drain(i..).collect(),
             None => Vec::new(),
         };

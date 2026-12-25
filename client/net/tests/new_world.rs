@@ -192,3 +192,72 @@ fn every_choice_writes_the_expected_world() {
         }
     }
 }
+
+#[test]
+fn creative_world_records_gamemode_and_admits_in_creative() {
+    use mw_net::{
+        LocalConfig, NetSession, PackRequirements, RemoteChunkSource, SessionEvent, SessionState,
+        ENGINE_VERSION,
+    };
+    use std::time::{Duration, Instant};
+
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("creative-flat");
+    let spec = NewWorldSpec {
+        preset: FLAT.into(),
+        packs: Some(vec![]),
+        creative: true,
+        ..NewWorldSpec::new(42)
+    };
+    let [x, y, z] = create_world_with(&dir, &spec).unwrap();
+    let meta = mw_save::read_world_meta(&dir).unwrap();
+    assert_eq!(
+        meta.records.get("gamemode").map(String::as_str),
+        Some("creative")
+    );
+
+    let at = |v: i64| mw_world::from_i64(v).unwrap();
+    let chunk = BlockPos::new(at(x), at(y), at(z)).chunk();
+    let ticket = [9; 32];
+    let grants = AuthorityGrants::for_owner(&ticket, "player", [chunk].into()).unwrap();
+    let auth = AuthorityService::open(AuthorityConfig::from_saved(&dir, grants)).unwrap();
+    let game = VoxelGame::open_remote(
+        &Default::default(),
+        Arc::new(Pending),
+        glam::Vec3::ZERO,
+        Default::default(),
+        PackConfig::from_flags(false, false, false, false, false),
+    )
+    .unwrap();
+    let (source, wanted) = RemoteChunkSource::pair();
+    let cfg = LocalConfig {
+        service: auth.clone(),
+        ticket,
+        expected_packs: PackRequirements::empty(ENGINE_VERSION),
+    };
+    let session = NetSession::connect_local(cfg, game.registry_arc(), source, wanted);
+    let start = Instant::now();
+    let mut got_creative = None;
+    while got_creative.is_none() {
+        for event in session.poll_events() {
+            match event {
+                SessionEvent::Inventory { creative, .. } => got_creative = Some(creative),
+                SessionEvent::StateChanged(SessionState::Disconnected { reason }) => {
+                    panic!("disconnected: {reason}")
+                }
+                SessionEvent::HandshakeRejected { mismatch, .. } => {
+                    panic!("handshake rejected: {mismatch}")
+                }
+                _ => {}
+            }
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(60),
+            "timeout waiting for Inventory"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(got_creative, Some(true));
+    drop(session);
+    auth.close();
+}

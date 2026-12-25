@@ -166,7 +166,7 @@ fn custom_overlay_pack_full_reskin_hot_swap_and_cache_invalidation() {
         "热切换回默认包后缓存必须立即失效"
     );
 
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let (ids, _) = paint_cached(
             &ctx,
             &mut cache,
@@ -261,7 +261,7 @@ fn legacy_v1_pack_backward_compatibility_and_fallback_chain() {
         skin_overlay.color_overrides().get("accent").copied(),
         Some(Color::rgb(0xd99242))
     );
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let (prims, _) = run_frame(&ctx, 1.0, |p| {
             paint_with_skin(
                 p,

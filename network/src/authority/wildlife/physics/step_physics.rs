@@ -16,18 +16,19 @@ impl AuthorityState {
         let steps = snow_steps(self.wildlife.physics.state.now_ms(), now);
         let proposed = {
             let (_, terrain) = self
+                .dim
                 .world
                 .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
                 .context("missing terrain snapshot")?;
-            self.sim_cache.refresh_terrain(sim.as_ref(), terrain);
-            let host = &mut self.wildlife.physics;
+            self.dim.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+            let host = &mut self.dim.wildlife.physics;
             let view = Cells {
                 terrain,
                 blocks: &blocks,
             };
-            host.observe(&view, &self.chunk_revs);
-            let picked = sim.as_ref().map(|_| self.sim_cache.terrain_picked());
-            let active_chunks = sim.as_ref().map(|_| self.sim_cache.terrain_active());
+            host.observe(&view, &self.dim.chunk_revs);
+            let picked = sim.as_ref().map(|_| self.dim.sim_cache.terrain_picked());
+            let active_chunks = sim.as_ref().map(|_| self.dim.sim_cache.terrain_active());
             let mut proposed = host
                 .state
                 .advance_with_gravity(&view, now, active_chunks, gravity);

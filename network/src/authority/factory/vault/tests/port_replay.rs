@@ -176,8 +176,8 @@ fn run_beats(
 ) {
     for _ in 0..beats {
         *now += 500;
-        let h = st.factory.as_mut().unwrap();
-        h.step_chests(snap, revs, *now, &mut st.chests.containers)
+        let h = st.dim.factory.as_mut().unwrap();
+        h.step_chests(snap, revs, *now, &mut st.dim.chests.containers)
             .unwrap();
     }
 }

@@ -81,12 +81,13 @@ fn save_and_reopen_keeps_deadline_filter_and_contents() {
 fn moving_pile_is_still_inside_at_500ms_but_outside_at_600ms() {
     for (dt, threads) in [(50, 1), (200, 4), (1000, 2)] {
         let mut st = server(&[A], dt, threads);
-        st.world
+        st.dim
+            .world
             .submit(RawCmd {
                 target: DROPS_ID.into(),
                 player: 77,
                 op: 1,
-                expected_revision: st.world.revision(DROPS_ID).unwrap(),
+                expected_revision: st.dim.world.revision(DROPS_ID).unwrap(),
                 payload: b"spawn 3500 5000 1500 10000 0 0 0 5 500".to_vec(),
             })
             .unwrap();

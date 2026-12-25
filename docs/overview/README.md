@@ -1,24 +1,24 @@
 # mw-game 模块总览（内部开发用）
 
-**依据**　总览以 `main` 分支 `e6b6d36` 为基准，运行时与玩法包接线口径对照[玩法装配与回放](../guides/wiring.md)。凡写“已接入桌面”，指能从桌面客户端 `mw-desktop` / `mw-play` 一路依赖并使用。写“已接入运行时”，指经 `mw-runtime` / `mw-mod-*` 接入 `mw-headless`（命令、存档与回放就绪，桌面界面按需另接）。写“未接线”，指目前没有任何包在正式依赖中引用它。
+**依据**　总览的模块规模由 `tools/check_arch_overview.py` 直接从三个工作区 `Cargo.toml` 核对；运行时与玩法包接线口径对照[玩法装配与回放](../guides/wiring.md)，逐包入口与说明见[代码地图](../code-map.md)。凡写“已接入桌面”，指能从桌面客户端 `mw-desktop` / `mw-play` 一路依赖并使用。写“已接入运行时”，指经 `mw-runtime` / `mw-mod-*` 接入 `mw-headless`（命令、存档与回放就绪，桌面界面按需另接）。写“未接线”，指目前没有任何包在正式依赖中引用它。
 
 ## 游戏是什么
 
-mw-game 是第一人称体素沙盒底座，丰富的内容以模组（玩法包）运行在其上，工业工厂是其中第一个、也是最大的玩法包，先底座后工厂（[决策 0007](../decisions/0007-platform-and-dlc.md)）。桌面客户端已完成底座核心与编译期玩法包拆分：默认装配 `factory`、`vault`、`farm`、`husbandry`、`combat`、`claims`（以及 `gamepad`），也能按特性关闭玩法包运行纯底座。当前已具备标题菜单、新建（含种子）与继续世界、世界管理与备份、生存与创造、工具等级与耐久、底座燃料熔炉、木门与床铺、农耕与畜牧、敌怪与战斗、背包与合成、机器与电力、物流管线、库网、音效与界面层叠框架、联机最小闭环（`mw-net` + `mw-network`），以及一条与它共用规则的回放验证与无窗口宿主 `mw-headless`。网页控制台的本机只读年表与目录投递已接通 `mw-headless`；独立的 `mw-console*` / `mw-board` 规则库仍待接入。
+mw-game 是第一人称体素沙盒底座，丰富的内容以模组（玩法包）运行在其上，工业工厂是其中第一个、也是最大的玩法包，先底座后工厂（[决策 0007](../decisions/0007-platform-and-dlc.md)）。单人与远程联机统一由权威服务（`mw-local-host` + `mw-network`）驱动，默认装配工厂、库网、农耕、畜牧、战斗、领地与手柄特性，也能按特性关闭玩法包运行纯底座（含纯底座四幕主线）。当前已具备标题菜单、新建（含种子与模式选择）与继续世界、世界管理与备份、生存与创造、多维度、农耕与畜牧、敌怪与战斗、背包与合成、机器与电力、物流管线、库网、音效与界面层叠框架、加密联机、引擎调试器（`mw-inspector`）、自动代玩（`mw-autoplay`）以及无窗口宿主 `mw-headless`。
 
 ## 文档目录
 
 | 文件 | 内容 |
 | --- | --- |
 | [../code-map.md](../code-map.md) | 全部包按领域的总表：做什么、入口文件、负责人（脚本生成） |
-| 本页 | 总览、分层图、依赖方向、阅读指引 |
-| [modules-world.md](modules-world.md) | 世界、生成、存档与运行时底座层的包 |
-| [modules-industry.md](modules-industry.md) | 电力、机器、物流、库网、终局、魔法与产线验证包 |
-| [modules-rules.md](modules-rules.md) | 生物、成长、战斗、经济、掉落与载荷等规则库，以及内容数据与界面模型 |
-| [modules-client.md](modules-client.md) | 客户端各包（含 `mw-net`、`mw-hudlayout`、`mw-audio*`、`mw-vitals`），以及联机、`mw-headless` 与开发工具 |
+| 本页 | 总览、分层图、依赖方向、工作区规模（自动核对） |
+| [modules-world.md](modules-world.md) | 世界、生成、存档与运行时底座层的包（早期分册基线） |
+| [modules-industry.md](modules-industry.md) | 电力、机器、物流、库网、终局、魔法与产线验证包（早期分册基线） |
+| [modules-rules.md](modules-rules.md) | 生物、成长、战斗、经济、掉落与载荷等规则库，以及内容数据与界面模型（早期分册基线） |
+| [modules-client.md](modules-client.md) | 客户端各包（含 `mw-net`、`mw-hudlayout`、`mw-audio*`、`mw-vitals`），以及联机、`mw-headless` 与开发工具（早期分册基线） |
 | [dataflow.md](dataflow.md) | 启动到进世界、区块流式加载、挖放、机器与电网、存档五条数据流 |
 | [content-and-packs.md](content-and-packs.md) | 内容数据与资源包怎么组织 |
-| [status.md](status.md) | 完成度总表，对照设计清单 |
+| [status.md](status.md) | 完成度总表（含历史盘点基线与当前跟踪索引） |
 | [conventions.md](conventions.md) | 分支、PR、CI、命名检查、模块边界规则 |
 
 ## 整体分层
@@ -27,6 +27,7 @@ mw-game 是第一人称体素沙盒底座，丰富的内容以模组（玩法包
 flowchart TB
   subgraph L7[入口与工具]
     desktop[mw-desktop 桌面入口]
+    lhost[mw-local-host 本地权威宿主]
     headless[mw-headless 无窗口宿主]
     sim[mw-simulator 命令行回放]
     mcp[mw-mcp 遥测服务]
@@ -35,7 +36,7 @@ flowchart TB
   subgraph L6[客户端层 client/]
     play[mw-play 一局游戏]
     net[mw-net 联机会话门面]
-    gfx[mw-graphics 渲染]
+    gfx[mw-graphics / mw-metal 渲染]
     uip[mw-uipaint 界面绘制]
     hud[mw-hudlayout 界面层叠与遮挡]
     audio[mw-audio / mw-audio-out 音效与后端]
@@ -51,7 +52,7 @@ flowchart TB
     items[mw-items 物品与配方接口]
     ui[mw-ui 界面模型]
     mui[mw-machine-ui]
-    mods[27 个 mw-mod-* 玩法包适配]
+    mods[mw-mod-* 玩法包适配]
   end
   subgraph L4[工业与规则层]
     machine[mw-machine 机器]
@@ -72,7 +73,8 @@ flowchart TB
   subgraph L2[世界核心]
     world[mw-world 体素世界]
   end
-  desktop --> play & net & gfx & uip & hud & audio & chat & mui & runtime
+  desktop --> play & net & lhost & gfx & uip & hud & audio & chat & mui & runtime
+  lhost --> network & net & runtime & save
   net --> network & world
   network --> runtime & save & world
   headless --> runtime & mods & worldgen & content
@@ -82,7 +84,6 @@ flowchart TB
   gfx --> scene
   stream --> scene & world
   scene --> player & world
-  scene -. workshop 特性 .-> machine
   content --> sandbox & machine & vault & items & power
   sandbox --> items & world
   items --> payload
@@ -96,7 +97,7 @@ flowchart TB
   sim --> core[mw-core / mw-industry]
 ```
 
-箭头指向被依赖方，虚线表示可选 Cargo 特性。`mw-world`、`mw-power`、`mw-genome`、`mw-drops`、`mw-payload`、`mw-hudlayout`、`mw-audio`、`mw-vitals` 都不依赖其他项目包。`mw-items` 默认不含物品或配方，沙盒和扩展包各自提供数据。图形、窗口、声卡只出现在客户端层（`mw-graphics`、`mw-uipaint`、`mw-audio-out`、`mw-desktop`）。
+箭头指向被依赖方，虚线表示可选 Cargo 特性。`mw-world`、`mw-power`、`mw-genome`、`mw-drops`、`mw-payload`、`mw-hudlayout`、`mw-audio`、`mw-vitals` 都不依赖其他项目包。`mw-items` 默认不含物品或配方，沙盒和扩展包各自提供数据。图形、窗口、声卡只出现在客户端层（`mw-graphics`、`mw-metal`、`mw-uipaint`、`mw-audio-out`、`mw-desktop`）。
 
 ## 三条核心设计原则
 
@@ -106,11 +107,17 @@ flowchart TB
 
 ## 规模速览
 
-以下规模数字按 `e6b6d36` 实测统计，物品与配方拆分见[各包数据表](content-and-packs.md)。
+<!-- arch-overview:start -->
+以下数字由 `python3 -B tools/check_arch_overview.py` 从各工作区 `Cargo.toml` 自动核对，请勿手改：
 
-- 项目内共有 **104 个 Cargo 包**：`crates/` 下 85 个（58 个底座/规则/运行时包 + 27 个 `mw-mod-*` 玩法包适配），`client/` 下 14 个，`apps/` 下 3 个（`mw-simulator`、`mw-mcp`、`mw-headless`），`network/` 下 1 个（`mw-network`），另有网页控制台前端 `web/`。
-- `crates/` 下目前仅剩 **5 个**零反向依赖包（等待控制台/团队板宿主接入）：`mw-board`、`mw-console`、`mw-console-alerts`、`mw-console-auth`、`mw-console-series`。
-- 内容登记册共 2695 条设计条目（32 个 JSON 分片）；游戏内默认资源包与完整目录含 **295** 个方块、**356** 个物品、**264** 条配方。
+| 指标 | 数值 | 说明 |
+| --- | --- | --- |
+| Cargo 工作区 | 3 | 根工作区 191 个；network/ 1 个；client/ 28 个 |
+| 本地 Cargo 包总数 | 220 | `crates/` 181（含 48 个 `mw-mod-*` 接线包）、`apps/` 10、`client/` 28、`network/` 1 |
+| 内部直接依赖边 | 941 | 运行期 `[dependencies]` 864 条，`dev`/`build` 77 条（含目标条件依赖） |
+<!-- arch-overview:end -->
+
+物品与配方拆分见[各包数据表](content-and-packs.md)，逐包入口与说明见[代码地图](../code-map.md)。
 
 ## 怎么用这套文档讨论
 

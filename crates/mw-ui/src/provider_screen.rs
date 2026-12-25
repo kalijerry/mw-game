@@ -150,8 +150,7 @@ impl ProviderScreen {
         if let Some(reg) = items {
             self.cache_item_names(reg);
         }
-        let q = self.search.trim().to_lowercase();
-        if q.is_empty() {
+        if self.search.trim().is_empty() {
             self.filtered = (0..self.groups.len()).collect();
         } else {
             self.filtered = self
@@ -159,14 +158,14 @@ impl ProviderScreen {
                 .iter()
                 .enumerate()
                 .filter(|(_, g)| {
-                    if g.name.to_lowercase().contains(&q) {
+                    if mw_items::pinyin::name_matches(&g.name, &self.search) {
                         return true;
                     }
                     g.slots.iter().flatten().any(|card| {
                         card.outputs.iter().any(|&(id, _)| {
-                            self.output_names
-                                .get(&id)
-                                .is_some_and(|name| name.contains(&q))
+                            self.output_names.get(&id).is_some_and(|name| {
+                                mw_items::pinyin::name_matches(name, &self.search)
+                            })
                         })
                     })
                 })

@@ -70,6 +70,7 @@ fn put_all(store: &mut impl ChunkStore, copies: &Copies) {
 
 /// 提交成功后要登记的内容。
 pub(super) struct Marks {
+    dir: std::path::PathBuf,
     players: Vec<(mw_player_store::PlayerState, u64)>,
     vitals: Vec<(u64, u64)>,
     diets: Vec<(u64, u64)>,
@@ -98,7 +99,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     store.begin_batch();
     let players = super::players_io::stage_players(st, &mut store)?;
     // 容器、体征、饮食分片与玩家分片、世界同一批次，只写有变化的。
-    st.chests.catch_up_all(st.world.now_ms());
+    st.dim.chests.catch_up_all(st.dim.world.now_ms());
     let chests = st.chests.stage_save(&mut store)?;
     let vitals = st.vitals.stage_save(&mut store)?;
     let diets = st.diets.stage_save(&mut store)?;
@@ -156,6 +157,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
             .collect(),
     };
     let marks = Marks {
+        dir: dir.to_path_buf(),
         players,
         vitals,
         diets,
@@ -177,15 +179,18 @@ pub(super) fn settle(st: &mut AuthorityState, marks: Marks, written: Result<()>)
     st.diets.mark_saved(&marks.diets);
     for d in marks.dims {
         let _ = st.in_dim(&d.dim, |st| {
-            settle_chunks(&st.world, &mut st.dirty_chunks, &d.chunks);
+            settle_chunks(&st.dim.world, &mut st.dim.dirty_chunks, &d.chunks);
             if let Some(rev) = d.chests {
                 st.chests.mark_saved(rev);
             }
         });
     }
-    settle_chunks(&st.world, &mut st.dirty_chunks, &marks.chunks);
+    settle_chunks(&st.dim.world, &mut st.dim.dirty_chunks, &marks.chunks);
     if let Some(rev) = marks.chests {
         st.chests.mark_saved(rev);
+    }
+    if let Some(log) = &mut st.handoff {
+        log.prune_after_checkpoint(&marks.dir);
     }
     Ok(())
 }

@@ -38,7 +38,7 @@ impl Scene<'_> {
             .create_placed(&self.st.block_table, &[(home, id)], &mut boxes)?;
         let parts = self.st.chest_part(&boxes).into_iter().collect();
         self.st.commit_decks(None, &Default::default(), parts)?;
-        self.st.chests.commit(boxes, self.st.world.now_ms());
+        self.st.dim.chests.commit(boxes, self.st.dim.world.now_ms());
         self.st.sync_aboard()?;
         Ok(home)
     }

@@ -4,14 +4,24 @@ use super::map_view::MapView;
 use super::theme_bridge::{semibold_font, HudPalette};
 use egui::{Align2, Color32, Painter, Pos2, Shape, Stroke};
 use mw_ui::i18n::tr;
+use mw_ui::skin::Look;
 use std::f32::consts::FRAC_PI_2;
 
 /// 一个区块几格。
 const CHUNK: f64 = 16.;
 
-/// 外黑、中灰、内亮的三层立体边。
-pub(super) fn frame(p: &Painter, view: &MapView) {
+/// 外黑、中灰、内亮的三层立体边；「玻璃」外观改成深色宽边加一道亮线。
+pub(super) fn frame(p: &Painter, view: &MapView, pal: &HudPalette) {
     let line = view.outline();
+    if pal.look == Look::Glass {
+        for (width, color) in [
+            (7.0_f32, pal.surface_hud),
+            (1.0, Color32::from_white_alpha(70)),
+        ] {
+            p.add(Shape::closed_line(line.clone(), Stroke::new(width, color)));
+        }
+        return;
+    }
     for (width, color) in [
         (6.0_f32, Color32::from_rgb(12, 12, 14)),
         (3.5, Color32::from_rgb(118, 122, 130)),

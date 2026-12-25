@@ -152,7 +152,7 @@ fn mainline_semantics_stay_empty_when_disabled_and_fit_four_viewports() {
         crystals_alive: 1,
         ..MainlineHudView::default()
     };
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         for (w, h) in [
             (1280.0, 800.0),
             (960.0, 540.0),

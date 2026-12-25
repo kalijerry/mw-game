@@ -156,9 +156,10 @@ impl AuthorityState {
     ) -> Result<T> {
         let blocks = self.physics_blocks()?;
         let known = self.blast_known()?;
-        let blast = &mut self.wildlife.blast;
+        let blast = &mut self.dim.wildlife.blast;
         let group = blast.groups.get_mut(&owner).context("blast group")?;
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;

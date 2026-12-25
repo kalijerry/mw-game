@@ -28,6 +28,11 @@ pub use crate::doors::{
     break_door_partner, cleanup_orphaned_doors, place_door, toggle_door, DoorIds,
 };
 pub use crate::dropped::Dropped;
+pub use crate::expedition_hud::{
+    ExpeditionHudState, ExpeditionOrderItem, ExpeditionOrderSnapshot, ExpeditionPowerPriority,
+    ExpeditionPowerSnapshot, ExpeditionReportSnapshot, ExpeditionServiceSnapshot,
+    ExpeditionSnapshotInput, ExpeditionStopReason, ExpeditionVictorySummary,
+};
 pub use crate::far_terrain::{FarTerrain, HamletClearings};
 pub use crate::furnaces::{
     fuel_burn_ms, Furnace, FurnaceCell, FurnaceStack, FurnaceWrite, Furnaces, SharedFurnace,
@@ -42,6 +47,7 @@ pub use crate::look_extra::{LookLine, LookProvider, LookTarget};
 pub use crate::look_info::LookInfo;
 #[cfg(feature = "factory")]
 pub use crate::look_remote::is_storage_card;
+pub use crate::magic_hud::{MagicHudState, MagicVictorySummary, MagicWarpSeverity};
 pub use crate::mainline_hud::{
     has_factory_pack_id, MainlineHudState, MainlineSnapshotInput, MainlineVictorySummary,
 };

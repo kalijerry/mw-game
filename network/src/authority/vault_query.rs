@@ -79,8 +79,8 @@ fn answer(
         return Ok(VaultSnapshot { view: None });
     }
     super::vault_reach::dock(st, player, pos);
-    let chests = &mut st.chests.containers;
-    let view = st.factory.as_mut().and_then(|f| {
+    let chests = &mut st.dim.chests.containers;
+    let view = st.dim.factory.as_mut().and_then(|f| {
         let external = f.vault_external(pos, chests).1;
         f.vault_view_with(pos, plan, &external)
     });

@@ -12,7 +12,13 @@ use mw_ui::{Data, DrawCmd, DrawList, Key, Settings, Ui, UiEvent};
 mod common;
 use common::*;
 
-const ALL_LOOKS: [Look; 4] = [Look::Raw, Look::Classic, Look::Light, Look::Dark];
+const ALL_LOOKS: [Look; 5] = [
+    Look::Raw,
+    Look::Classic,
+    Look::Light,
+    Look::Dark,
+    Look::Glass,
+];
 const WIDE: (f32, f32) = (1100.0, 540.0);
 
 fn forbidden_colors() -> [Color; 5] {
@@ -68,6 +74,7 @@ fn settings_for(look: Look) -> Settings {
             s.appearance.style = UiStyle::Modern;
             s.appearance.brightness = UiBrightness::Dark;
         }
+        Look::Glass => s.appearance.style = UiStyle::Glass,
     }
     s
 }
@@ -98,7 +105,7 @@ fn inventory_figure_avoids_pure_black_and_ghost_matches_slot_brightness() {
         let dark_ghost = Color(255, 255, 255, 64);
         let light_ghost = Color(0, 0, 0, 70);
         match look {
-            Look::Raw | Look::Dark => {
+            Look::Raw | Look::Dark | Look::Glass => {
                 assert!(
                     has_color(&out, dark_ghost),
                     "{look:?} 深色槽上空装备剪影应为浅色"
@@ -137,7 +144,10 @@ fn creative_tabs_distinguish_active_hover_and_normal_across_looks() {
         list.cmds
             .iter()
             .filter(|c| match c {
-                DrawCmd::Fill { rect: r, .. } | DrawCmd::Frame { rect: r, .. } => {
+                DrawCmd::Fill { rect: r, .. }
+                | DrawCmd::Frame { rect: r, .. }
+                | DrawCmd::FillRounded { rect: r, .. }
+                | DrawCmd::FrameRounded { rect: r, .. } => {
                     r.x >= rect.x
                         && r.right() <= rect.right()
                         && r.y >= rect.y

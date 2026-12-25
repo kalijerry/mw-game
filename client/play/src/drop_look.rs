@@ -25,7 +25,11 @@ impl VoxelGame {
                     None if self.remote_life.is_some() => "missing",
                     _ => return None,
                 };
-                let block = format!("base:{key}");
+                let block = if key.contains(':') {
+                    key.to_owned()
+                } else {
+                    format!("base:{key}")
+                };
                 let shape = match blocks.get(&block) {
                     Some(tiles) => DropShape::Cube { tiles: *tiles },
                     None => self

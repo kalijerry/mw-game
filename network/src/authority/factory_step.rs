@@ -21,6 +21,7 @@ impl AuthorityState {
         self.sync_current()?;
         self.sync_forge_decks();
         self.check_factory_victory();
+        self.check_magic_victory();
         self.land_factory_drop()?;
         self.land_torn_machines();
         self.land_factory_looks();
@@ -32,6 +33,7 @@ impl AuthorityState {
         self.sync_aboard()?;
         self.catch_up_port_furnaces(self.world.now_ms());
         let snap = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
@@ -40,7 +42,7 @@ impl AuthorityState {
         let weather = mw_world::environment::WeatherRegistry::new();
         let raining = self.wildlife.environment().view(&weather).precipitation >= 50;
         let (seed, main) = (self.wildlife.seed() as i64, self.cur_dim.is_main());
-        match self.factory.as_mut() {
+        match self.dim.factory.as_mut() {
             Some(f) => {
                 let at = move |p: mw_world::BlockPos| {
                     if !main {
@@ -57,9 +59,14 @@ impl AuthorityState {
                     climate_band_at(seed, p.x, p.z)
                 }));
                 for pos in f.furnaces_to_catch_up() {
-                    self.chests.catch_up(pos, now);
+                    self.dim.chests.catch_up(pos, now);
                 }
-                if f.step_chests(snap, &self.chunk_revs, now, &mut self.chests.containers)? {
+                if f.step_chests(
+                    snap,
+                    &self.dim.chunk_revs,
+                    now,
+                    &mut self.dim.chests.containers,
+                )? {
                     self.chests.mark_external();
                 }
             }
@@ -93,18 +100,24 @@ impl AuthorityState {
             return Ok(());
         }
         self.sync_aboard()?;
-        let Some(f) = self.factory.as_mut() else {
+        let Some(f) = self.dim.factory.as_mut() else {
             return Ok(());
         };
         let snap = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
         for pos in f.furnaces_to_catch_up() {
-            self.chests.catch_up(pos, ms);
+            self.dim.chests.catch_up(pos, ms);
         }
-        let changed = f.step_chests(snap, &self.chunk_revs, ms, &mut self.chests.containers)?;
+        let changed = f.step_chests(
+            snap,
+            &self.dim.chunk_revs,
+            ms,
+            &mut self.dim.chests.containers,
+        )?;
         f.replay_pulses();
         if changed {
             self.chests.mark_external();
@@ -163,16 +176,17 @@ impl AuthorityState {
 
     /// 同上，只看地形。载具上的方块正改到一半时用。
     pub(super) fn sync_factory_ground(&mut self) -> Result<()> {
-        let Some(host) = self.factory.as_mut() else {
+        let Some(host) = self.dim.factory.as_mut() else {
             return Ok(());
         };
         let snap = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?
             .1;
-        host.bind_locks(&self.chests.containers.locks);
-        if host.sync_world_with(snap, &self.chunk_revs, &mut self.chests.containers) {
+        host.bind_locks(&self.dim.chests.containers.locks);
+        if host.sync_world_with(snap, &self.dim.chunk_revs, &mut self.dim.chests.containers) {
             self.chests.mark_external();
         }
         self.keep_adrift();

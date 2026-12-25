@@ -136,3 +136,38 @@ fn permissions_belong_to_the_network_and_pocket_terminals_use_the_intersection()
     assert!(acl.set(1, 2, Perm::NONE));
     assert_eq!(acl.perm(2), Perm::NONE);
 }
+
+#[test]
+fn pinyin_search_finds_chinese_items_and_fluids() {
+    let v = world();
+    let zh = |m: Medium, k: u32| -> String {
+        match (m, k) {
+            (Medium::Item, INGOT) => "重铁锭".into(),
+            (Medium::Item, PLATE) => "铝板".into(),
+            (Medium::Item, ROD) => "工作台".into(),
+            (Medium::Fluid, 9) => "重水".into(),
+            _ => format!("物品 {k}"),
+        }
+    };
+    let mut t = Terminal {
+        search: "gongzuotai".into(),
+        ..Terminal::default()
+    };
+    let hits = t.entries(&v, Perm::ALL, &zh, &|_, _| false);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].name, "工作台");
+
+    t.search = "gzt".into();
+    assert_eq!(
+        t.entries(&v, Perm::ALL, &zh, &|_, _| false)[0].name,
+        "工作台"
+    );
+
+    t.search = "lvban".into();
+    assert_eq!(t.entries(&v, Perm::ALL, &zh, &|_, _| false)[0].name, "铝板");
+
+    t.search = "zs".into();
+    let hits = t.entries(&v, Perm::ALL, &zh, &|_, _| false);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].name, "重水");
+}

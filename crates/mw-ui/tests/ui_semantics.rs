@@ -128,13 +128,17 @@ fn create_world_exports_profile_tabs_terrain_and_pack_toggles() {
     );
 
     let tabs: Vec<_> = hints.iter().filter(|h| h.role == UiRole::Tab).collect();
-    assert_eq!(tabs.len(), 3, "应包含 3 个世界类型切换标签: {tabs:?}");
-    for (i, want) in ["稳定（单线程）", "测试（区域并行）", "废城探险"]
-        .iter()
-        .enumerate()
-    {
-        assert_eq!(tabs[i].label, *want);
-        assert_eq!(tabs[i].checked, Some(i == 0));
+    assert_eq!(tabs.len(), 5, "应包含游戏模式和世界类型两组标签: {tabs:?}");
+    let want = [
+        ("生存", true),
+        ("创造", false),
+        ("稳定（单线程）", true),
+        ("测试（区域并行）", false),
+        ("废城探险", false),
+    ];
+    for (tab, (label, checked)) in tabs.iter().zip(want) {
+        assert_eq!(tab.label, label);
+        assert_eq!(tab.checked, Some(checked));
     }
 
     let terrain = hints
@@ -154,7 +158,7 @@ fn create_world_exports_profile_tabs_terrain_and_pack_toggles() {
     }
 
     // 切到“废城探险”后，地形开关应标记为禁用态。
-    let exp_r = tabs[2].rect;
+    let exp_r = tabs[4].rect;
     t.event(&UiEvent::Move {
         x: exp_r.x + exp_r.w * 0.5,
         y: exp_r.y + exp_r.h * 0.5,

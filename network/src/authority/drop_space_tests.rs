@@ -206,7 +206,12 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
             payload: b"move_loc 0 18000 12500 2000 1000 0 0 base:overworld 0 base:world".to_vec(),
         })
         .unwrap();
-    let after = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    let after = st
+        .dim
+        .world
+        .snapshot_of::<DropsSnapshot>(DROPS_ID)
+        .unwrap()
+        .1;
     assert_eq!(after.drops.len(), 1);
     assert_eq!(after.drops[0].id, 0);
     assert_eq!(after.drops[0].count, 3);
@@ -219,6 +224,18 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
         "non-main dimension player must not pick up overworld drop"
     );
     st.cur_dim = mw_worldgen::dimension::DimensionId::main();
+    let mut missing = Vec::new();
+    let err = plan_pickup(&st, PlayerId(10), 999, 0, &mut missing)
+        .err()
+        .expect("missing drop must fail");
+    let refusal = err
+        .downcast_ref::<crate::authority::recovery::Refusal>()
+        .expect("missing drop must return typed Refusal");
+    assert_eq!(
+        refusal.rule,
+        crate::authority::recovery::RefuseRule::TargetGone
+    );
+    assert_eq!(refusal.object, 999);
     let grouped = group_drops_with_meta(
         after,
         &st.items,

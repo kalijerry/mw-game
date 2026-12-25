@@ -30,7 +30,7 @@ fn all_new_widgets_render_valid_geometry_across_three_looks() {
         breakpoint: Breakpoint::Standard,
     };
 
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let mut out = list(look);
         for variant in [
             ButtonVariant::Primary,

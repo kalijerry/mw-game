@@ -137,7 +137,7 @@ impl PhysicsHost {
 impl AuthorityState {
     /// 存档方块表上的方块规则，首次用到时建，物理与爆炸共用。
     pub(in crate::authority) fn physics_blocks(&mut self) -> Result<Arc<PhysicsBlocks>> {
-        let slot = &mut self.wildlife.physics.blocks;
+        let slot = &mut self.dim.wildlife.physics.blocks;
         if let Some(blocks) = slot {
             return Ok(blocks.clone());
         }
@@ -149,6 +149,7 @@ impl AuthorityState {
     pub(in crate::authority) fn flood_crater(&mut self, air: &[(Pos, BlockId)]) -> Result<()> {
         let blocks = self.physics_blocks()?;
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("missing terrain snapshot")?;
@@ -158,7 +159,8 @@ impl AuthorityState {
         };
         let removed: Vec<Pos> = air.iter().map(|&(p, _)| p).collect();
         let ceiling = mw_worldgen::terrain::SEA_LEVEL as Coord;
-        self.wildlife
+        self.dim
+            .wildlife
             .physics
             .state
             .flood_after_blast(&view, &removed, ceiling);

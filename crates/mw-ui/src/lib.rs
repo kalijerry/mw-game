@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod anim;
+pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;
@@ -16,6 +17,7 @@ mod disposal_screen;
 pub mod draw;
 pub mod drive_screen;
 pub mod enchant_screen;
+pub mod expedition;
 pub mod fleet_screen;
 pub mod flow_view;
 pub mod form_screen;
@@ -40,6 +42,7 @@ pub mod machine_recipe;
 pub mod machine_spec;
 mod machine_status;
 pub mod machine_valve;
+pub mod magic_hud;
 pub mod mainline;
 pub mod measure;
 pub mod menu;

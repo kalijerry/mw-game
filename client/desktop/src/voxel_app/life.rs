@@ -59,14 +59,26 @@ impl Play {
         let victory_sounds = self.overlay.take_victory_sounds();
         self.overlay.sfx.play_ui_sounds(victory_sounds);
         if let Some(action) = self.overlay.take_victory_action() {
+            let is_expedition = self.overlay.last_victory_track()
+                == Some(mw_ui::VictoryTrack::Pack(
+                    mw_ui::expedition::EXPEDITION_TRACK_ID,
+                ));
             match action {
                 mw_ui::VictoryAction::OpenCredits => {}
                 mw_ui::VictoryAction::ContinuePlay => {
-                    self.game.mark_mainline_victory_shown();
+                    if is_expedition {
+                        self.game.mark_expedition_victory_shown();
+                    } else {
+                        self.game.mark_mainline_victory_shown();
+                    }
                     self.sync_cursor();
                 }
                 mw_ui::VictoryAction::ReturnTitle => {
-                    self.game.mark_mainline_victory_shown();
+                    if is_expedition {
+                        self.game.mark_expedition_victory_shown();
+                    } else {
+                        self.game.mark_mainline_victory_shown();
+                    }
                     self.save_on_exit();
                     self.leave = true;
                 }

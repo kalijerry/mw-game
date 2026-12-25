@@ -61,18 +61,11 @@ impl Audit {
         if self.game.block(at) == Some(id) {
             return Ok(());
         }
+        let prev = self.game.block(at);
         let name = match self.game.registry().def(id) {
             Some(def) if id != AIR => def.name.clone(),
             _ => "base:air".into(),
         };
-        // 指令只改一格：清掉整机主格后，占的其余格子要逐个清。
-        let rest = self.rest_of(at);
-        for cell in rest {
-            if self.game.block(cell).is_some_and(|b| b != AIR) {
-                let air = format!("/setblock {} {} {} base:air", cell.x, cell.y, cell.z);
-                self.command(&air)?;
-            }
-        }
         let set = format!("/setblock {} {} {} {name}", at.x, at.y, at.z);
         match self.command(&set) {
             // 指令不盖装着东西的箱子：照玩家的做法把它打掉，再放。
@@ -96,6 +89,49 @@ impl Audit {
             }
             self.idle(1);
         }
+        if id != AIR {
+            self.wait_body(at, id)?;
+        } else if let Some(old) = prev {
+            self.wait_cleared(at, old)?;
+        }
+        Ok(())
+    }
+
+    /// 等已载入区块里的整机占位格同步过来。
+    pub(crate) fn wait_body(&mut self, at: BlockPos, id: BlockId) -> Result<(), String> {
+        let cells = self.body_cells(at, id);
+        if cells.is_empty() {
+            return Ok(());
+        }
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            if cells
+                .iter()
+                .all(|&c| self.game.block(c).is_none_or(|b| b != AIR))
+            {
+                return Ok(());
+            }
+            self.idle(1);
+        }
+        Ok(())
+    }
+
+    /// 等已载入区块里的旧整机占位格同步清掉。
+    pub(crate) fn wait_cleared(&mut self, at: BlockPos, id: BlockId) -> Result<(), String> {
+        let cells = self.body_cells(at, id);
+        if cells.is_empty() {
+            return Ok(());
+        }
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            if cells
+                .iter()
+                .all(|&c| self.game.block(c).is_none_or(|b| b == AIR))
+            {
+                return Ok(());
+            }
+            self.idle(1);
+        }
         Ok(())
     }
 
@@ -107,14 +143,15 @@ impl Audit {
         }
         Ok(())
     }
+
     /// `at` 是整机主格时，它占的其余格子。
-    fn rest_of(&self, at: BlockPos) -> Vec<BlockPos> {
-        let block = self.game.block(at);
-        match block.and_then(|b| self.game.registry().body(b)) {
+    fn body_cells(&self, at: BlockPos, id: BlockId) -> Vec<BlockPos> {
+        match self.game.registry().body(id) {
             Some(Body::Home(cells)) => cells.iter().map(|c| at.offset(c.at)).collect(),
             _ => Vec::new(),
         }
     }
+
     /// 创造模式下瞄着这一格按住左键，直到它没了。
     fn smash(&mut self, at: BlockPos) -> Result<(), String> {
         self.aim(glam::Vec3::new(
@@ -162,14 +199,21 @@ impl Audit {
         Ok(())
     }
 
-    /// 服务端认为 `at` 是不是机器。
+    /// 服务端认为 `at` 是不是会开窗口的机器（不含仅信息卡的储能柜和空的面件载荷）。
     pub(crate) fn is_machine(&mut self, at: BlockPos) -> Result<bool, String> {
         self.link.asked = Some((at, None));
         self.link.session.query_machine([at.x, at.y, at.z]);
         self.until("机器查询回话", |a| {
             a.link.asked.as_ref().is_some_and(|(_, d)| d.is_some())
         })?;
-        let asked = self.link.asked.take();
-        Ok(asked.is_some_and(|(_, d)| d.flatten().is_some()))
+        let data = self.link.asked.take().and_then(|(_, d)| d.flatten());
+        #[cfg(feature = "factory")]
+        let data = data.filter(|d| !mw_play::is_storage_card(d)).and_then(|d| {
+            match mw_play::PipeWindow::split_covers(&d) {
+                Ok((_, inner)) => (!inner.is_empty()).then(|| inner.to_vec()),
+                Err(_) => Some(d),
+            }
+        });
+        Ok(data.is_some())
     }
 }

@@ -8,6 +8,8 @@ use mw_world::{BlockDef, BlockRegistry, Registry, UNBREAKABLE};
 #[derive(Clone, Copy)]
 pub(crate) enum Shape {
     Full,
+    /// 需要正下方整格实心支撑的整格实心方块（如仙人掌）。
+    SupportedFull,
     Cutout,
     Plant,
     /// 垂挂物：同植物，但不靠下方支撑。
@@ -71,6 +73,7 @@ impl Adder {
         }
         match kind.shape {
             Shape::Full => {}
+            Shape::SupportedFull => d.needs_support = true,
             Shape::Cutout => d.opaque = false,
             Shape::Plant => {
                 (d.solid, d.opaque, d.waving) = (false, false, kind.sway);

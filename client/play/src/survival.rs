@@ -64,6 +64,13 @@ impl Bindings {
         let mut b = Self::default();
         for id in items.ids() {
             let key = &items.get(id).key;
+            if key.contains(':') {
+                if let Some(block) = blocks.lookup(key) {
+                    b.to_item.insert(block, id);
+                    b.to_block.insert(id, block);
+                }
+                continue;
+            }
             if let Some(block) = blocks.lookup(&format!("base:{key}")) {
                 b.to_item.insert(block, id);
                 b.to_block.insert(id, block);

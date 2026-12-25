@@ -1,0 +1,31 @@
+{
+  "id": "expedition_district_victory",
+  "title": "废城探险闭环与竣工通关",
+  "goal": "以真实玩家视角完成废城探险完整闭环：维修间取物资、自搭齿轮线并冲压铁板、安全站复明、泵站修泵并在断电恢复后排空开通检修道、配置支路与持续补货、查看返回报告与竣工通关结算页；分别完成单机与双人联机同场验证，重点复核并发交最后一件、冷启动读档后已开闸门与竣工状态不回退、离线无额外破坏。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": true,
+  "perf_sensitive": false,
+  "seed": 12004,
+  "budget": {
+    "max_input_tokens": 280000,
+    "max_output_tokens": 44000,
+    "max_steps": 300,
+    "max_elapsed_secs": 960
+  },
+  "checkpoints": [
+    "workshop_supplies_collected",
+    "gear_line_and_plate_stamping_ready",
+    "safe_station_lighting_restored",
+    "pump_repaired_power_recovery_drained",
+    "branch_routing_and_resupply_configured",
+    "concurrent_final_delivery_and_reload_verified",
+    "expedition_return_report_and_victory_reached"
+  ],
+  "success_criteria": [
+    "全程使用 authentic 视角与 realtime 时钟，禁用作弊与全知查询",
+    "单机与双人联机下并发交最后一件无重复计件、无物料丢失或卡死",
+    "断电恢复后排空与检修道开通正常，冷启动读档后已开闸门与竣工状态不回退且离线无额外破坏",
+    "任务追踪、缺件标记、返回报告与竣工通关结算页幂等触发"
+  ]
+}
