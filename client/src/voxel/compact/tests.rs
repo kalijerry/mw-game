@@ -33,11 +33,11 @@ fn layout_size_and_default_backend_contract() {
     assert_eq!(std::mem::align_of::<CompactVertex>(), 4);
     assert_eq!(DefaultGeometryFormat::VERTEX_BYTES, VERTEX_BYTES);
     assert_eq!(DefaultGeometryFormat::NAME, "legacy-20b");
-    assert!(DefaultGeometryFormat::LOSSLESS);
+    const { assert!(DefaultGeometryFormat::LOSSLESS) };
     assert_eq!(CompactVertexFormat::VERTEX_BYTES, 12);
     assert_eq!(CompactVertexFormat::NAME, "compact-12b");
-    assert!(!CompactVertexFormat::LOSSLESS);
-    assert!(RESERVED_FLAG_BITS >= 8);
+    const { assert!(!CompactVertexFormat::LOSSLESS) };
+    const { assert!(RESERVED_FLAG_BITS >= 8) };
     assert_eq!(RESERVED_FLAG_MASK.count_ones(), RESERVED_FLAG_BITS);
     assert_eq!(POS_MIN, -8.0);
     assert_eq!(POS_MAX, 23.984_375);

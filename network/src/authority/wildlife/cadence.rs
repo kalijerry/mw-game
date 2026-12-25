@@ -119,8 +119,9 @@ impl Wildlife {
         if to_ms < from_ms {
             return;
         }
-        let fast_tick =
-            to_ms > from_ms && to_ms - from_ms == BASE_STEP_MS && to_ms % BASE_STEP_MS == 0;
+        let fast_tick = to_ms > from_ms
+            && to_ms - from_ms == BASE_STEP_MS
+            && to_ms.is_multiple_of(BASE_STEP_MS);
         let names = self.actors.names();
         let mut updates = Vec::new();
         let mut frozen = Vec::new();

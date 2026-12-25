@@ -55,6 +55,8 @@ impl Play {
             self.apply_quality();
             return;
         }
+        let requested = method(settings);
+        let temporal = settings.upscale.temporal();
         let neural_active = settings.upscale.neural_active() && !lab_upscale_active();
         let neural_failed = neural_active
             && self
@@ -69,9 +71,8 @@ impl Play {
         } else {
             self.shaders.neural_warned = false;
         }
-        let requested = method(settings);
         let used = self.gpu.upscale_method();
-        let refused = settings.upscale.temporal() && self.gpu.upscale_refused().is_some();
+        let refused = temporal && self.gpu.upscale_refused().is_some();
         let notice = match (requested, used) {
             (UpscaleMethod::Ai, Some(HostUpscaleMethod::Own)) if refused => {
                 Some("desk.upscale.ai_unavailable")

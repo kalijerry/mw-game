@@ -233,7 +233,7 @@ mod tests {
         let loaded = load_v2(&weights).expect("内置 V2 权重结构应有效");
         assert!(loaded.correct);
         assert_eq!(loaded.widths, V2Widths([24, 32]));
-        let report = crate::v2::estimate_v2_memory(loaded.widths, true, [1920, 1080], [3840, 2160]);
+        let (report, _) = crate::v2::estimate_v2_memory(loaded.widths.0, true, [1920, 1080]);
         assert!(
             report.total_bytes <= crate::v2::MAX_4K_BYTES,
             "4K 逻辑显存超预算: {} > {}",
