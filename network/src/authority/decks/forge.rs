@@ -11,7 +11,7 @@ use std::sync::Arc;
 impl AuthorityState {
     /// 让当前维度的环跟上熔星炉。结构没有变化时不做事。每刻在工厂推进以后调用。
     pub(in crate::authority) fn sync_forge_decks(&mut self) {
-        let Some(factory) = &self.factory else {
+        let Some(factory) = &self.dim.factory else {
             return;
         };
         let (changes, list) = factory.star_forges();
@@ -20,8 +20,10 @@ impl AuthorityState {
             return self.drop_orphans();
         }
         let tracked: Vec<_> = list.collect();
-        self.decks.structures_seen = Some(changes);
-        self.decks.find_orphans(&tracked, |at| factory.knows(at));
+        self.dim.decks.structures_seen = Some(changes);
+        self.dim
+            .decks
+            .find_orphans(&tracked, |at| factory.knows(at));
         self.decks.forges = tracked
             .iter()
             .filter(|(_, _, formed)| *formed)

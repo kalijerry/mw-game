@@ -31,6 +31,7 @@ impl AuthorityState {
             bail!("no_access");
         }
         let host = self
+            .dim
             .factory
             .as_mut()
             .ok_or_else(|| anyhow!("not_supported"))?;
@@ -41,7 +42,7 @@ impl AuthorityState {
         {
             bail!("partial_access");
         }
-        let snapshot = host.rehearsal_snapshot(&ServerChests(&mut self.chests.containers))?;
+        let snapshot = host.rehearsal_snapshot(&ServerChests(&mut self.dim.chests.containers))?;
         Ok(snapshot.encode())
     }
 }

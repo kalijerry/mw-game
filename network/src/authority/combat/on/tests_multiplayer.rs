@@ -53,10 +53,10 @@ fn two_players_striking_same_mob_yield_exactly_one_kill_and_no_double_loot() {
     st.ensure_player(p2, &t2, 0).unwrap();
 
     // 把敌怪血量调到一击必倒（空手伤害 1），两名玩家几乎同时挥击。
-    st.combat.as_mut().unwrap().host.hurt(
+    st.dim.combat.as_mut().unwrap().host.hurt(
         0,
         mob,
-        &st.wildlife.actor_record(mob).unwrap().pose,
+        &st.dim.wildlife.actor_record(mob).unwrap().pose,
         BASE_MOB_HP - 1,
     );
 

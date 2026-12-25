@@ -181,9 +181,9 @@ impl AuthorityState {
                 gone.insert(key);
             }
         }
-        if let Some(host) = self.factory.as_mut().filter(|_| !events.is_empty()) {
+        if let Some(host) = self.dim.factory.as_mut().filter(|_| !events.is_empty()) {
             // 挖掉和撞碎的在 `works.rs` 里已经倒空，这里掉出来的只有断开的管线里的货。
-            if host.aboard_changed(&events, (&gone, &looped), &mut self.chests.containers) {
+            if host.aboard_changed(&events, (&gone, &looped), &mut self.dim.chests.containers) {
                 self.chests.mark_external();
             }
         }

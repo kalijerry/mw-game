@@ -55,7 +55,7 @@ impl AuthorityState {
             let Some((key, cell)) = pocketed(from) else {
                 continue;
             };
-            let boxes = &mut self.chests.containers;
+            let boxes = &mut self.dim.chests.containers;
             let mut rows =
                 (1..=ROWS).map(|n| pocket(key, BlockPos::new(cell.x, coord(LIMIT - n), cell.z)));
             let free = rows.find(|p| boxes.get([p.x, p.y, p.z]).is_none());

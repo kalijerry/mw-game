@@ -80,8 +80,8 @@ impl AuthorityState {
                 if !self.web_may_use(player, pos) {
                     continue;
                 }
-                let chests = &mut self.chests.containers;
-                let Some(host) = self.factory.as_mut() else {
+                let chests = &mut self.dim.chests.containers;
+                let Some(host) = self.dim.factory.as_mut() else {
                     break;
                 };
                 let external = host.vault_external(pos, chests).1;

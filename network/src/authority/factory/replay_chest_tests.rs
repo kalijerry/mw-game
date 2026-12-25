@@ -152,11 +152,11 @@ fn goods_moved_into_a_server_chest_replay_to_the_same_content() {
             .containers
             .set_slots(pos_arr(CHEST), vec![None; 27]);
         st.sync_factory().unwrap();
-        let host = st.factory.as_mut().unwrap();
+        let host = st.dim.factory.as_mut().unwrap();
         assert_eq!(host.state_mut().industry.add_fuel(GEN, "coal", 64), 64);
         host.sync_chests.refresh(
             &host.containers,
-            &super::chest_source::ServerChests(&mut st.chests.containers),
+            &super::chest_source::ServerChests(&mut st.dim.chests.containers),
         );
         assert!(host.state.conduits.set_arrow(&host.mirror, PIPE_B, CHEST));
         let lost = host
@@ -166,7 +166,7 @@ fn goods_moved_into_a_server_chest_replay_to_the_same_content() {
         st.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!((out.redone, out.factory_ms), (1, at));
-        let host = st.factory.as_mut().unwrap();
-        assert_eq!(totals(host, &st.chests.containers), want, "{at} 毫秒");
+        let host = st.dim.factory.as_mut().unwrap();
+        assert_eq!(totals(host, &st.dim.chests.containers), want, "{at} 毫秒");
     }
 }

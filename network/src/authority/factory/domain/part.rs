@@ -23,11 +23,12 @@ pub(in crate::authority) fn redo(
         // 重放发生在第一次推进之前：先按当前世界登记机器，差量才落得下。
         st.sync_factory()?;
         let host = st
+            .dim
             .factory
             .as_mut()
             .ok_or_else(|| anyhow!("no factory line to redo {name}"))?;
         // 和现场一样借着箱子提交，抽走的货才写得回去。
-        let server = &mut st.chests.containers;
+        let server = &mut st.dim.chests.containers;
         let (done, touched) = host.lend_chests(server, |host| host.commit(&stage));
         if touched {
             st.chests.mark_external();

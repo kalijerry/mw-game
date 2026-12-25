@@ -89,7 +89,7 @@ impl AuthorityState {
 
     /// 启用车队并将重力方块切到刚体真实下落（`FallMode::Bodies`）。
     pub(in crate::authority) fn enable_loose_bodies(&mut self) -> Result<()> {
-        self.decks.ready(&self.block_names)?;
+        self.dim.decks.ready(&self.block_names)?;
         self.wildlife.set_fall_mode(FallMode::Bodies);
         Ok(())
     }
@@ -105,7 +105,7 @@ impl AuthorityState {
         }
         let mut deferred = Vec::new();
         let mut fallback = Vec::new();
-        if self.decks.ready(&self.block_names).is_err() {
+        if self.dim.decks.ready(&self.block_names).is_err() {
             fallback.extend(clusters.iter().flat_map(|c| c.iter().map(|&(p, _)| p)));
             self.wildlife.fall_in_grid(&fallback);
             return Ok(());

@@ -21,5 +21,5 @@ pub(in crate::authority) fn reply_for(
         Some(scope) => scope.dim.clone(),
         None => crate::authority::dim_route::issuer_dim(st, query.ticket()),
     };
-    st.in_dim(&dim, |st| st.wildlife.reply(&st.grants, query))?
+    st.in_dim(&dim, |st| st.dim.wildlife.reply(&st.grants, query))?
 }

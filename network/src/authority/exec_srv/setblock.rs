@@ -83,7 +83,7 @@ pub(super) fn run_setblock(
             anyhow!("setblock failed: {err:?}")
         })?;
     let chunk = super::super::exec_place::parse_receipt(&world_receipt)?.chunk;
-    st.chests.commit(boxes, st.world.now_ms());
+    st.dim.chests.commit(boxes, st.dim.world.now_ms());
     if world_receipt.revision > expected_revision {
         for at in fills.iter().map(|p| p.at).chain(others.iter().copied()) {
             st.mark_chunk_dirty(whole_cells::chunk_of(at));

@@ -151,8 +151,9 @@ impl AuthorityState {
     /// 替换当前维度叠加的外部强制加载区块集合（与加载票区块取并集）。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) fn set_forced_sim_chunks(&mut self, chunks: BTreeSet<ChunkPos>) {
-        self.forced_sim_chunks
-            .set_manual(chunks, self.load_tickets.forced_chunks());
+        self.dim
+            .forced_sim_chunks
+            .set_manual(chunks, self.dim.load_tickets.forced_chunks());
     }
 
     /// 读取当前维度生效的强制模拟区块集合（加载票区块 ∪ 外部叠加项）。
@@ -163,8 +164,9 @@ impl AuthorityState {
 
     /// 按当前维度的加载票区块刷新 `forced_sim_chunks`（保留外部叠加项）。
     pub(in crate::authority) fn sync_forced_sim_chunks(&mut self) {
-        self.forced_sim_chunks
-            .sync(self.load_tickets.forced_chunks());
+        self.dim
+            .forced_sim_chunks
+            .sync(self.dim.load_tickets.forced_chunks());
     }
 
     /// 计算当前维度的有效局部模拟范围。
@@ -237,8 +239,8 @@ impl AuthorityState {
             }
             return;
         };
-        match self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
-            Some((_, terrain)) => self.sim_cache.refresh_terrain(Some(&range), terrain),
+        match self.dim.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
+            Some((_, terrain)) => self.dim.sim_cache.refresh_terrain(Some(&range), terrain),
             None => self.sim_cache.set_fallback(range.clone()),
         }
         let active_spaces = self.active_drop_spaces(&range);
@@ -263,7 +265,8 @@ impl AuthorityState {
     /// 按当前有效模拟范围推进环境与生物台账。
     pub(in crate::authority) fn step_wildlife(&mut self) -> Result<()> {
         let sim = self.sim_range();
-        self.wildlife
-            .tick_in(self.world.tick_ms().into(), sim.as_ref())
+        self.dim
+            .wildlife
+            .tick_in(self.dim.world.tick_ms().into(), sim.as_ref())
     }
 }

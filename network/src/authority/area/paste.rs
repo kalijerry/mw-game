@@ -221,7 +221,7 @@ fn apply(
         st.void_logged(logged, player, op, now);
         bail!("submit failed: {e:?}");
     }
-    st.chests.commit(boxes, st.world.now_ms());
+    st.dim.chests.commit(boxes, st.dim.world.now_ms());
     for (pos, name) in &vacant {
         st.xp.mark_placed(*pos, name);
     }

@@ -102,7 +102,7 @@ impl AuthorityState {
 
     fn handoff_exited_space_falls(&mut self, exited: Vec<ExitedBody>) -> Result<()> {
         let mut any_spawned = false;
-        let ready_ok = self.decks.ready(&self.block_names).is_ok();
+        let ready_ok = self.dim.decks.ready(&self.block_names).is_ok();
         for body in exited {
             let cells: Vec<_> = body
                 .cells

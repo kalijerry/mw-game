@@ -21,10 +21,11 @@ impl AuthorityState {
             .filter(|(id, _)| self.dims.current(*id).dim == self.cur_dim)
             .map(|(_, p)| p.map(|v| (v * 1_000.0) as _))
             .collect();
-        let Some(combat) = self.combat.as_mut() else {
+        let Some(combat) = self.dim.combat.as_mut() else {
             return Ok(());
         };
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;

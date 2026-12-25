@@ -146,12 +146,13 @@ fn another_crash_after_the_world_clock_catches_up_preserves_other_drops() {
     let dir = tempfile::tempdir().unwrap();
     let initial = || {
         let mut st = server(&[BOX], 50, 1);
-        st.world
+        st.dim
+            .world
             .submit(RawCmd {
                 target: DROPS_ID.into(),
                 player: 77,
                 op: 1,
-                expected_revision: st.world.revision(DROPS_ID).unwrap(),
+                expected_revision: st.dim.world.revision(DROPS_ID).unwrap(),
                 payload: b"spawn 13000 1500 1500 0 0 0 1 1 0".to_vec(),
             })
             .unwrap();

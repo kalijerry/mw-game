@@ -58,10 +58,11 @@ pub(super) fn plan(
         needs.push((item.key.clone(), s.item.0, s.count));
     }
     let host = st
+        .dim
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let (boxes, stock) = host.vault_external(pos, &mut st.chests.containers);
+    let (boxes, stock) = host.vault_external(pos, &mut st.dim.chests.containers);
     let needs: Vec<Need> = needs
         .into_iter()
         .map(|(key, id, each)| Need {

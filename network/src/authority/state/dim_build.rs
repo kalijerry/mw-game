@@ -1,6 +1,6 @@
 //! 按存档清单里的额外维度记录建模拟实例，并用 `DimGate::mount` 挂载。
 
-use super::dim_slot::{DimHandle, DimSlot};
+use super::dim_slot::{DimHandle, DimensionState};
 use super::{AuthorityState, TerrainModule};
 use crate::authority::chests::ChestHost;
 use crate::authority::service::loader::Loader;
@@ -133,7 +133,7 @@ fn build_slot(
     def: &DimensionDef,
     dir: &Path,
     host: &Host<'_>,
-) -> Result<DimSlot> {
+) -> Result<DimensionState> {
     let drop_field =
         crate::authority::drop_field::ServerDropField::with_table(Arc::clone(&st.block_table));
     let space_drops = crate::authority::drop_space::ServerSpaceDrops::default();
@@ -248,7 +248,7 @@ fn build_slot(
     }
     let field = st.dimension_gravity(def.id.as_str());
     let accel = mw_physics::GravityField::sample(&field, def.id.as_str(), [0.0; 3], 0).accel;
-    let mut slot = DimSlot::new(
+    let mut slot = DimensionState::new(
         world,
         Arc::new(RwLock::new(BTreeMap::new())),
         chests,
