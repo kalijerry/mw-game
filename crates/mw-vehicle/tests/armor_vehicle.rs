@@ -238,3 +238,50 @@ fn transverse_bulkhead_breach_causes_larger_gm_drop_and_heel() {
         heel(intact)
     );
 }
+
+#[test]
+fn armor_breach_recall_roundtrip_preserves_merged_hold_and_flood() {
+    let (land, mut w) = (Land::sea(), world_120());
+    let hull = open_barge(5, 5, 6, true);
+    let intact = w.add(hull.clone(), &at(-25.0, -3.5, 0.0)).unwrap();
+    let bridged = w.add(hull, &at(25.0, -3.5, 0.0)).unwrap();
+    let bulkhead: Vec<CellInput> = (1..=5)
+        .flat_map(|y| (-5..=5).map(move |z| weak_seam_cell([0, y, z], StripAxis::Z, [1, 0, 0])))
+        .collect();
+    w.attach_armor(
+        bridged,
+        &bulkhead,
+        [0, 1, -5],
+        ArmorBudgetConfig::default(),
+        ArmorTuning::default(),
+    )
+    .unwrap();
+    let shot = ap([2.5, 2.5, 0.5], [-1.0, 0.0, 0.0], 20.0, 3.0);
+    for _ in 0..8 {
+        w.apply_shell_impacts(bridged, &[shot]);
+        if w.armor_state(bridged).unwrap().severed_seam_count() > 0 {
+            break;
+        }
+    }
+    assert!(w.armor_state(bridged).unwrap().severed_seam_count() > 0);
+    for id in [intact, bridged] {
+        let mut mem = w.memory(id).unwrap();
+        for f in &mut mem.flood {
+            *f = 0.25;
+        }
+        w.recall(id, &mem);
+    }
+    w.step(&land);
+    let gm_narrow = w.hydro_status(intact).unwrap().gm_transverse;
+    let before = w.hydro_status(bridged).unwrap();
+    let mem = w.memory(bridged).unwrap();
+    w.recall(bridged, &mem);
+    w.step(&land);
+    let after = w.hydro_status(bridged).unwrap();
+    assert!(after.flood_mass > 0.0, "recall 后须保留进水: {after:?}");
+    assert!(
+        (after.gm_transverse - before.gm_transverse).abs() < 0.15
+            && after.gm_transverse < gm_narrow - 0.5,
+        "recall 后须保持合并宽舱的 GM 折减: before={before:?}, after={after:?}, narrow={gm_narrow}"
+    );
+}
