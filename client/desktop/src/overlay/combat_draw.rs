@@ -112,6 +112,7 @@ fn draw_hit_arc(
 }
 
 /// 准星下方的护盾耐久/充能微条（`func.fluid`）。
+#[allow(clippy::too_many_arguments)]
 fn draw_shield_bar(
     p: &Painter,
     center: Pos2,
