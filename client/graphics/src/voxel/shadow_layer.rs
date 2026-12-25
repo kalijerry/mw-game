@@ -22,6 +22,8 @@ pub(super) const REACH: f32 = 14.;
 pub(super) struct Casters {
     order: NearFar,
     plan: BatchPlan,
+    /// 上一次写入间接缓冲的命令，未变时跳过上传。
+    prev_cmds: Vec<super::batch::DrawIndexedIndirectArgs>,
     /// 有玻璃的区块，只画边框的影子。
     frames: BatchPlan,
     scratch: select::Scratch,
@@ -34,6 +36,7 @@ impl Casters {
         Self {
             order: NearFar::default(),
             plan: BatchPlan::default(),
+            prev_cmds: Vec::new(),
             frames: BatchPlan::default(),
             scratch: select::Scratch::default(),
             args,
@@ -45,14 +48,27 @@ impl Casters {
     pub fn select(
         &mut self,
         table: &ChunkTable,
+        gpu: (&Device, &Queue),
+        area: (Vec3, f32),
+        sun: Vec3,
+        limit: usize,
+    ) {
+        self.select_with_frames(table, gpu, area, sun, limit, true);
+    }
+
+    /// 同 [`Self::select`]，但仅在 `want_frames` 为真时构建玻璃边框阴影计划。
+    pub fn select_with_frames(
+        &mut self,
+        table: &ChunkTable,
         (device, queue): (&Device, &Queue),
         (eye, radius): (Vec3, f32),
         sun: Vec3,
         limit: usize,
+        want_frames: bool,
     ) {
         let reach = (radius + REACH) * (radius + REACH);
         let near = (0..table.len() as u32).filter(|&slot| {
-            table.chunk(slot).sun_caster() && select::distance_sq(table, slot, eye) <= reach
+            select::distance_sq(table, slot, eye) <= reach && table.chunk(slot).sun_caster()
         });
         self.order.sort(table, eye, near);
         self.order.truncate(limit);
@@ -63,9 +79,17 @@ impl Casters {
             &mut self.scratch,
             &mut self.plan,
         );
-        select::plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
+        if want_frames {
+            select::plan_translucent(table, &self.order, &mut self.frames, |s| s.clear);
+        } else {
+            self.frames.clear();
+        }
         if let Some(args) = &mut self.args {
-            args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
+            if !self.plan.cmds.is_empty() && self.plan.cmds != self.prev_cmds {
+                args.write_bytes(device, queue, bytemuck::cast_slice(&self.plan.cmds));
+                self.prev_cmds.clear();
+                self.prev_cmds.extend_from_slice(&self.plan.cmds);
+            }
         }
     }
 
