@@ -170,10 +170,11 @@ impl AuthorityState {
             return Ok(());
         }
         let targets = self.shot_targets();
-        let Some(combat) = self.combat.as_mut() else {
+        let Some(combat) = self.dim.combat.as_mut() else {
             return Ok(());
         };
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;

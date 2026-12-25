@@ -104,7 +104,13 @@ fn server_dwell_retains_without_side_effects_and_protects_from_eviction() {
     // 安全边界落盘后，p0/p1 写入存储且 dirty_chunks 清空。
     let sessions = SessionServer::new(SessionConfig::default());
     let mut store = MemStore::new();
-    save_boundary_with(&st.world, &sessions, &mut st.dirty_chunks, &mut store).unwrap();
+    save_boundary_with(
+        &st.dim.world,
+        &sessions,
+        &mut st.dim.dirty_chunks,
+        &mut store,
+    )
+    .unwrap();
     assert!(st.dirty_chunks.is_empty());
     assert!(store.chunks.contains_key(&p0));
     assert!(store.chunks.contains_key(&p1));

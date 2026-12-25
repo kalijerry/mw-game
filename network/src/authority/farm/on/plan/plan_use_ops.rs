@@ -64,9 +64,10 @@ pub(in crate::authority) fn plan_use(
     if expect_rev != 0 && views.terrain.chunk_rev([chunk.x, chunk.y, chunk.z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }
-    let farm = st.farm.as_mut().context("farm")?;
+    let farm = st.dim.farm.as_mut().context("farm")?;
     let mut draft = farm.host.clone();
     let (_, snap) = st
+        .dim
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("terrain unavailable")?;
@@ -76,7 +77,7 @@ pub(in crate::authority) fn plan_use(
         opaque: &farm.opaque,
         emission: &farm.emission,
     };
-    let view = st.wildlife.environment().view(&farm.weather);
+    let view = st.dim.wildlife.environment().view(&farm.weather);
     let env = Env {
         seed: farm.seed,
         weather: &farm.weather,

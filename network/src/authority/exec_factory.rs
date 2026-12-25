@@ -202,11 +202,12 @@ fn commit(
         &receipt.encode(),
     )?;
     let host = st
+        .dim
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
     // 右键“使用”可能当场从箱子抽货（手摇柄），要借服务端的箱子，不然抽走的量写不回去，物品就多出来。
-    let server = &mut st.chests.containers;
+    let server = &mut st.dim.chests.containers;
     let (done, touched) = host.lend_chests(server, |host| host.commit(&factory_stage));
     if touched {
         st.chests.mark_external();

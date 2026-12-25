@@ -30,17 +30,18 @@ impl AuthorityState {
         let now_ms = self.world.now_ms();
         let steps = steps_between(now_ms - u64::from(self.world.tick_ms()), now_ms);
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let land = Land(terrain);
-        let hulls: Vec<_> = self.decks.all(now_ms).collect();
+        let hulls: Vec<_> = self.dim.decks.all(now_ms).collect();
         let views: Vec<_> = hulls
             .iter()
             .map(|(_, d)| deck_view(d.space, &*blocks, d.placed.grid, &self.physics))
             .collect();
         let down = self.cur_dim_gravity_accel();
-        let fleet = self.decks.yard.as_ref().map(|y| &y.fleet);
+        let fleet = self.dim.decks.yard.as_ref().map(|y| &y.fleet);
         let decks: Vec<Deck<'_>> = hulls
             .iter()
             .zip(&views)
@@ -69,8 +70,8 @@ impl AuthorityState {
                 .into_iter()
                 .any(|p| name(p).is_some_and(|n| super::fall::is_rail(n)))
         };
-        let walkers = self.wildlife.walkers(&decks, &railed, sim.as_ref());
-        self.wildlife.carry(&stage, &walkers);
+        let walkers = self.dim.wildlife.walkers(&decks, &railed, sim.as_ref());
+        self.dim.wildlife.carry(&stage, &walkers);
         Ok(())
     }
 }

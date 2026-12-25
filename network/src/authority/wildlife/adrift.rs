@@ -54,6 +54,7 @@ impl AuthorityState {
         }
         let blocks = self.deck_blocks()?;
         let (_, terrain) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
@@ -65,20 +66,20 @@ impl AuthorityState {
         };
         let dt = self.world.tick_ms() as f32 / 1_000.0;
         for (id, old) in boats {
-            let known = &mut self.wildlife.adrift.boats;
+            let known = &mut self.dim.wildlife.adrift.boats;
             let vel = known.remove(&id).unwrap_or_default();
             let (at, yaw) = (old.pos_mm, old.yaw_mdeg);
             let (pos_mm, vel) = drift_boat(&view, &self.physics, at, yaw, vel, dt);
             known.extend(vel.map(|v| (id, v)));
-            self.wildlife.put(id, old, pos_mm, yaw);
+            self.dim.wildlife.put(id, old, pos_mm, yaw);
         }
         for (id, old) in carts {
-            let known = &mut self.wildlife.adrift.carts;
+            let known = &mut self.dim.wildlife.adrift.carts;
             let was = known.remove(&id);
             let at = (old.pos_mm, old.yaw_mdeg);
             let (pos_mm, yaw, now) = drift_cart(&view, &rails, &self.physics, at, was, dt);
             known.extend(now.map(|c| (id, c)));
-            self.wildlife.put(id, old, pos_mm, yaw);
+            self.dim.wildlife.put(id, old, pos_mm, yaw);
         }
         Ok(())
     }

@@ -15,10 +15,11 @@ impl AuthorityState {
     pub(in crate::authority) fn step_husbandry(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let sim = self.sim_range();
-        let Some(pens) = self.husbandry.as_mut() else {
+        let Some(pens) = self.dim.husbandry.as_mut() else {
             return Ok(());
         };
         let (_, snap) = self
+            .dim
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
@@ -37,7 +38,7 @@ impl AuthorityState {
         };
         let mut world = ServerPasture {
             terrain: snap,
-            wildlife: &mut self.wildlife,
+            wildlife: &mut self.dim.wildlife,
             land: pens.land.clone(),
             pending_drops: Vec::new(),
         };

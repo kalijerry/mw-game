@@ -1,6 +1,10 @@
 //! 发布测试用的最小宿主。
 use super::*;
+use crate::authority::wildlife::Wildlife;
+use crate::sync::{Entity, Publication};
+use mw_runtime::World;
 use mw_session::Config as SessionConfig;
+use std::sync::RwLock;
 impl AuthorityState {
     pub(in crate::authority) fn for_test(
         world: World,
@@ -12,7 +16,53 @@ impl AuthorityState {
         let initial_ms = world.now_ms();
         let last_terrain_rev = world.revision(TERRAIN_ID).unwrap_or(0);
         let last_drops_rev = world.revision(DROPS_ID).unwrap_or(0);
+        let dim = dim_slot::DimensionState {
+            world,
+            resident: Default::default(),
+            evictable: Default::default(),
+            residency: Default::default(),
+            last_in_window: Default::default(),
+            force_loaded: Default::default(),
+            dirty_chunks: BTreeSet::new(),
+            load_tickets: Default::default(),
+            publish_dirty: BTreeSet::new(),
+            published_drops,
+            published_beams: Default::default(),
+            chunk_revs: BTreeMap::new(),
+            last_terrain_rev,
+            last_drops_rev,
+            encoded_chunks: 0,
+            publications,
+            chests: super::super::chests::ChestHost::new(Arc::new(
+                mw_sandbox::builtin().unwrap().0,
+            )),
+            wildlife: Wildlife::open(
+                &mut mw_runtime::MemoryStore::default(),
+                0,
+                0,
+                &BTreeSet::new(),
+                Default::default(),
+            )
+            .unwrap(),
+            circuit: super::super::circuit::CircuitHost::open(
+                &mut mw_runtime::MemoryStore::default(),
+                blocks.names(),
+            )
+            .unwrap(),
+            decks: Default::default(),
+            drop_field: Default::default(),
+            space_drops: Default::default(),
+            drop_sim_gate: Default::default(),
+            forced_sim_chunks: Default::default(),
+            sim_cache: Default::default(),
+            factory: None,
+            farm: None,
+            husbandry: None,
+            combat: None,
+            factory_lazy: None,
+        };
         Self {
+            dim,
             custom: Default::default(),
             custom_swings: Default::default(),
             chat: Default::default(),
@@ -50,45 +100,12 @@ impl AuthorityState {
             world_seed: 0,
             xp: Default::default(),
             dig: Default::default(),
-            chests: super::super::chests::ChestHost::new(Arc::new(
-                mw_sandbox::builtin().unwrap().0,
-            )),
             save_dir: std::path::PathBuf::new(),
-            resident: Default::default(),
-            evictable: Default::default(),
-            residency: Default::default(),
-            last_in_window: Default::default(),
-            force_loaded: Default::default(),
             spawn: None,
-            world,
             pack_history: Default::default(),
-            wildlife: Wildlife::open(
-                &mut mw_runtime::MemoryStore::default(),
-                0,
-                0,
-                &BTreeSet::new(),
-                Default::default(),
-            )
-            .unwrap(),
-            circuit: super::super::circuit::CircuitHost::open(
-                &mut mw_runtime::MemoryStore::default(),
-                blocks.names(),
-            )
-            .unwrap(),
-            decks: Default::default(),
-            drop_field: Default::default(),
-            space_drops: Default::default(),
-            drop_sim_gate: Default::default(),
-            forced_sim_chunks: Default::default(),
-            sim_cache: Default::default(),
-            farm: None,
-            husbandry: None,
-            combat: None,
             economy: None,
             waypoints: None,
             claims: None,
-            factory: None,
-            factory_lazy: None,
             handoff: None,
             sessions: SessionServer::new(SessionConfig::default()),
             srv_sessions: SessionServer::new(SessionConfig::default()),
@@ -103,28 +120,18 @@ impl AuthorityState {
             physics: Arc::new(mw_physics::PhysicsRegistry::with_defaults()),
             gravity: Default::default(),
             forces: super::super::forces::ForceHost::new(initial_ms),
-            chunk_revs: BTreeMap::new(),
             block_names: blocks.names().to_vec(),
             blocks,
             items,
             grants: AuthorityGrants::new(),
-            dirty_chunks: BTreeSet::new(),
-            load_tickets: Default::default(),
             dwell: mw_world::DwellTracker::new(mw_world::DEFAULT_DWELL_MS),
-            publish_dirty: BTreeSet::new(),
-            published_drops,
-            published_beams: Default::default(),
             active_players: BTreeMap::new(),
-            last_terrain_rev,
-            last_drops_rev,
             next_scene_rev: 2,
-            encoded_chunks: 0,
             drops_enabled: true,
             explicit_items: true,
             started: Default::default(),
             saving: Default::default(),
             unreadable: Default::default(),
-            publications,
         }
     }
 
@@ -150,7 +157,7 @@ impl AuthorityState {
         let chests = super::super::chests::ChestHost::new(Arc::clone(self.chests.items()));
         let field = self.dimension_gravity(id.as_str());
         let accel = mw_physics::GravityField::sample(&field, id.as_str(), [0.0; 3], 0).accel;
-        let mut slot = dim_slot::DimSlot::new(
+        let mut slot = dim_slot::DimensionState::new(
             world,
             Arc::new(RwLock::new(BTreeMap::new())),
             chests,

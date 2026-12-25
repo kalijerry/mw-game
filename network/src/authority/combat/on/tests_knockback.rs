@@ -175,9 +175,9 @@ fn server_blast_knocks_back_mob_even_without_damage() {
     let after = st.wildlife.actor_record(mob_id).unwrap().pose;
     assert!(after.vel_mm_s[0] > 0 && after.vel_mm_s[1] > 0);
     // 推进 1 秒后位移明显增加且速度归零。
-    let combat = st.combat.as_mut().unwrap();
+    let combat = st.dim.combat.as_mut().unwrap();
     for step in 1..=20 {
-        advance(combat, &mut st.wildlife, &snap, 0, &[], step * 50);
+        advance(combat, &mut st.dim.wildlife, &snap, 0, &[], step * 50);
     }
     let landed = st.wildlife.actor_record(mob_id).unwrap().pose;
     assert!(landed.pos_mm[0] > before.pos_mm[0] + 1_500);

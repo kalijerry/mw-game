@@ -165,7 +165,13 @@ fn alternating_refresh_and_save_boundary_decouple_dirty_sets() {
     // 再修改 p1，模拟 flush 失败：dirty_chunks 保留，publish_dirty 仍可正常发布。
     place(&mut st, 17, 2, 3, 2);
     let mut store = FailingStore::new(true);
-    assert!(save_boundary_with(&st.world, &st.sessions, &mut st.dirty_chunks, &mut store).is_err());
+    assert!(save_boundary_with(
+        &st.dim.world,
+        &st.sessions,
+        &mut st.dim.dirty_chunks,
+        &mut store
+    )
+    .is_err());
     assert_eq!(st.dirty_chunks, BTreeSet::from([p0, p1]));
     assert_eq!(st.publish_dirty, BTreeSet::from([p1]));
 
@@ -175,14 +181,26 @@ fn alternating_refresh_and_save_boundary_decouple_dirty_sets() {
 
     // flush 恢复后落盘成功，清空 dirty_chunks 且两次编辑均已写入存储。
     store.fail_flush = false;
-    save_boundary_with(&st.world, &st.sessions, &mut st.dirty_chunks, &mut store).unwrap();
+    save_boundary_with(
+        &st.dim.world,
+        &st.sessions,
+        &mut st.dim.dirty_chunks,
+        &mut store,
+    )
+    .unwrap();
     assert!(st.dirty_chunks.is_empty());
     assert_eq!(store.chunks[&p0].get(LocalPos::new(1, 2, 3)), BlockId(1));
     assert_eq!(store.chunks[&p1].get(LocalPos::new(1, 2, 3)), BlockId(1));
 
     // 先落盘再发布：dirty_chunks 清空不影响 publish_dirty。
     place(&mut st, 2, 2, 2, 3);
-    save_boundary_with(&st.world, &st.sessions, &mut st.dirty_chunks, &mut store).unwrap();
+    save_boundary_with(
+        &st.dim.world,
+        &st.sessions,
+        &mut st.dim.dirty_chunks,
+        &mut store,
+    )
+    .unwrap();
     assert!(st.dirty_chunks.is_empty());
     assert_eq!(st.publish_dirty, BTreeSet::from([p0]));
     assert_eq!(refresh_publications(&mut st).unwrap(), 1);

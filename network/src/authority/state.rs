@@ -5,26 +5,21 @@ pub(crate) use self::dim_slot::{DimHandle, Pubs};
 pub(super) use self::refresh::refresh_publications;
 use super::chat_hub::ChatHub;
 pub(super) use super::dispatch::{handle_request, SimRequest};
+use super::grants::AuthorityGrants;
 use super::srv_cmd_parse::ServerWorldState;
 use super::terrain::{TerrainModule, TERRAIN_ID};
-use super::{grants::AuthorityGrants, wildlife::Wildlife};
-use crate::sync::{Entity, Publication};
 use anyhow::{anyhow, Result};
 use mw_coord::Coord;
 use mw_mod_drops::DROPS_ID;
-use mw_runtime::{SavedPacks, World};
+use mw_runtime::SavedPacks;
 use mw_session::{PlayerId, Server as SessionServer};
 use mw_world::{ChunkPos, NameTable};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 pub(super) struct AuthorityState {
-    pub(super) world: World,
-    pub(super) wildlife: Wildlife,
-    /// 选装玩法包宿主（农耕、畜牧、战斗）；计划里没有该包或未启用同名特性时为空。
-    pub(super) farm: Option<super::farm::FarmServer>,
-    pub(super) husbandry: Option<super::husbandry::HusbandryServer>,
-    pub(super) combat: Option<super::combat::CombatServer>,
+    /// 当前换入运行维度的全部独有状态；平时为主维度，进入额外维度时整块交换。
+    pub(super) dim: dim_slot::DimensionState,
     pub(super) economy: Option<super::economy::EconomyServer>,
     pub(super) waypoints: Option<super::waypoints::WaypointsServer>,
     pub(super) claims: Option<super::claims::ClaimsServer>,
@@ -32,24 +27,14 @@ pub(super) struct AuthorityState {
     pub(super) custom: mw_packs::server::ServerPacks,
     /// 没装战斗包时，打生物的挥击冷却记在这里：玩家到节拍时刻。
     pub(super) custom_swings: BTreeMap<u64, u64>,
-    /// 工厂线宿主（机器、电力、物流、结构）；计划里没有机器包或方块表缺机器方块时为空。
-    pub(super) factory: Option<super::factory::FactoryHost>,
-    /// 尚未落块或写入的额外维度延迟装配参数。
-    factory_lazy: Option<dim_build::LazyFactory>,
     pub(super) spawn: Option<[i64; 3]>,
-    resident: BTreeSet<ChunkPos>,
-    evictable: evict::Evictable,
-    residency: residency::ResidencyCache,
-    last_in_window: BTreeMap<ChunkPos, u64>,
-    force_loaded: BTreeSet<ChunkPos>,
     pub(super) presence: super::presence::Players,
     /// 调试器用的操作记录，和网络线程共用。
     pub(super) op_records: Arc<super::service::optrace::OpRecords>,
     /// 调试器用的状态检查与改动来源环形缓冲，和网络线程共用。
     pub(super) inspect_log: Arc<super::service::inspect::HistoryLog>,
     pub(super) players: super::players::Players,
-    /// 箱子、体征与死亡通知、饮食状态，由宿主独占。
-    pub(super) chests: super::chests::ChestHost,
+    /// 体征与死亡通知、饮食状态，由宿主独占。
     pub(super) vitals: super::vitals::VitalsHost,
     pub(super) diets: super::diet::DietHost,
     /// 权威世界种子（铭刻候选池唯一来源，不信任客户端传值）。
@@ -85,14 +70,12 @@ pub(super) struct AuthorityState {
     pub(super) gravity: mw_physics::GravityTable,
     /// 权威受力请求队列与目标验权表。
     pub(super) forces: super::forces::ForceHost,
-    /// 宿主维护的每区块修订，每次地形改动加一，供客户端预期修订与操作核对。
-    pub(super) chunk_revs: BTreeMap<[Coord; 3], u64>,
     pub(super) block_names: Vec<String>,
     pub(super) grants: AuthorityGrants,
     pub(super) dims: Arc<crate::dimension::DimGate>,
-    /// 当前换进状态里运行的维度；主维度的字段平时就在状态里。
+    /// 当前换进状态里运行的维度；主维度的字段平时就在 `dim` 里。
     pub(super) cur_dim: mw_worldgen::dimension::DimensionId,
-    parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimSlot>,
+    parked: BTreeMap<mw_worldgen::dimension::DimensionId, dim_slot::DimensionState>,
     pub(super) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(super) voyage: super::voyage_ledger::VoyageHost,
@@ -100,32 +83,16 @@ pub(super) struct AuthorityState {
     pub(super) mainline: super::mainline::MainlineHost,
     pub(super) dim_spawns: BTreeMap<mw_worldgen::dimension::DimensionId, [i64; 3]>,
     loaders: BTreeMap<mw_worldgen::dimension::DimensionId, Arc<super::service::loader::Loader>>,
-    pub(super) dirty_chunks: BTreeSet<ChunkPos>,
-    pub(super) load_tickets: super::load_tickets::TicketHost,
     pub(super) dwell: mw_world::DwellTracker,
-    pub(super) circuit: super::circuit::CircuitHost,
-    pub(super) decks: super::decks::Decks,
-    pub(super) drop_field: super::drop_field::ServerDropField,
-    pub(super) space_drops: super::drop_space::ServerSpaceDrops,
-    pub(super) drop_sim_gate: mw_mod_drops::SimGate,
-    pub(super) forced_sim_chunks: sim_range::ForcedSim,
-    pub(super) sim_cache: sim_range::SimCache,
-    publish_dirty: BTreeSet<ChunkPos>,
-    published_drops: BTreeMap<ChunkPos, BTreeMap<u64, Entity>>,
-    published_beams: beams::Beams,
     pub(super) active_players: BTreeMap<PlayerId, u64>,
     pub(super) sleepers: BTreeMap<PlayerId, super::life_sleep::Sleeper>,
-    last_terrain_rev: u64,
-    last_drops_rev: u64,
     pub(super) next_scene_rev: u64,
-    encoded_chunks: u64,
     pub(super) drops_enabled: bool,
     pub(super) explicit_items: bool,
     pub(super) started: super::clock::Clock,
     /// 正在后台写盘的存档。
     pub(super) saving: super::boundary_bg::Saving,
     unreadable: mount::UnreadableReport,
-    publications: Arc<RwLock<BTreeMap<ChunkPos, Arc<Publication>>>>,
 }
 
 impl AuthorityState {

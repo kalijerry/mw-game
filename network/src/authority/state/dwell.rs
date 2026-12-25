@@ -38,7 +38,7 @@ impl AuthorityState {
             return;
         }
         let newly = {
-            let pubs = self.publications.read().unwrap();
+            let pubs = self.dim.publications.read().unwrap();
             self.dwell
                 .advance_loaded(self.cur_dim.as_str(), centers, dt_ms, |p| {
                     pubs.contains_key(&p)

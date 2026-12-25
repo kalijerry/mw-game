@@ -86,7 +86,7 @@ impl Scene<'_> {
                 gone.put(p, Write::Remove);
             }
         }
-        self.st.chests.commit(gone, self.st.world.now_ms());
+        self.st.dim.chests.commit(gone, self.st.dim.world.now_ms());
         // 整座厂区一次写进日志会超过单条记录上限，分批落。
         for batch in sets.chunks(LAND_BATCH) {
             ensure!(self.st.land_bulk(&group(batch))?, "布景写入被世界拒收");
@@ -95,7 +95,7 @@ impl Scene<'_> {
         self.st
             .chests
             .create_placed(&self.st.block_table, &sets, &mut boxes)?;
-        self.st.chests.commit(boxes, self.st.world.now_ms());
+        self.st.dim.chests.commit(boxes, self.st.dim.world.now_ms());
         refresh_publications(self.st)?;
         // 工厂线马上认下新摆的机器和空箱子，之后装进箱子的东西才算“箱子变了”。
         self.st.sync_factory()?;

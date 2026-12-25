@@ -91,17 +91,17 @@ impl AuthorityState {
             );
             return;
         }
-        self.residency.fresh.clear();
-        let prev_active_ms = self.residency.deferred_active_ms.take();
+        self.dim.residency.fresh.clear();
+        let prev_active_ms = self.dim.residency.deferred_active_ms.take();
         let resident: Vec<ChunkPos> = self
             .publications
             .read()
             .map(|map| map.keys().copied().collect())
             .unwrap_or_default();
-        let mut loaded = self.wildlife.loaded().peekable();
-        let last_in_window = &mut self.last_in_window;
-        let force_loaded = &self.force_loaded;
-        let load_tickets = &self.load_tickets;
+        let mut loaded = self.dim.wildlife.loaded().peekable();
+        let last_in_window = &mut self.dim.last_in_window;
+        let force_loaded = &self.dim.force_loaded;
+        let load_tickets = &self.dim.load_tickets;
         let (to_park, to_wake) = self.grants.with_active_windows(
             |id| dims.current(id).dim == dim,
             |is_in_window| {

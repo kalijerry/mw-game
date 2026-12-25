@@ -206,7 +206,12 @@ fn cabin_drop_carries_meta_isolates_spaces_and_transfers_cleanly() {
             payload: b"move_loc 0 18000 12500 2000 1000 0 0 base:overworld 0 base:world".to_vec(),
         })
         .unwrap();
-    let after = st.world.snapshot_of::<DropsSnapshot>(DROPS_ID).unwrap().1;
+    let after = st
+        .dim
+        .world
+        .snapshot_of::<DropsSnapshot>(DROPS_ID)
+        .unwrap()
+        .1;
     assert_eq!(after.drops.len(), 1);
     assert_eq!(after.drops[0].id, 0);
     assert_eq!(after.drops[0].count, 3);

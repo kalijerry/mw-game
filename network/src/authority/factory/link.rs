@@ -115,11 +115,11 @@ impl AuthorityState {
         if self.factory.is_some() && !self.circuit.link.joined {
             self.drop_stale_inputs()?;
         }
-        let Some(host) = self.factory.as_mut() else {
+        let Some(host) = self.dim.factory.as_mut() else {
             return Ok(());
         };
-        if !self.circuit.link.joined {
-            let site = self.circuit.site_mut();
+        if !self.dim.circuit.link.joined {
+            let site = self.dim.circuit.site_mut();
             host.state.join_circuit(site, host.last_ms);
             self.circuit.link.joined = true;
         } else if host.state.has_circuit_links() {
@@ -131,11 +131,11 @@ impl AuthorityState {
 
     /// 重放让工厂走到了电路前面：路上的旧读数作废。先记日志，再次崩溃时重放才不会又用上它们。
     fn drop_stale_inputs(&mut self) -> Result<()> {
-        let Some(host) = self.factory.as_mut() else {
+        let Some(host) = self.dim.factory.as_mut() else {
             return Ok(());
         };
         host.state.align_circuit(host.last_ms);
-        let Some(latest) = host.state.stale_after(self.circuit.site_mut()) else {
+        let Some(latest) = host.state.stale_after(self.dim.circuit.site_mut()) else {
             return Ok(());
         };
         let mut w = Writer::new();

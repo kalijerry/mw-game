@@ -12,10 +12,11 @@ fn boxed(st: &AuthorityState) -> u32 {
 
 fn shown(st: &mut AuthorityState) -> u64 {
     let (_, extra) = st
+        .dim
         .factory
         .as_mut()
         .unwrap()
-        .vault_external(TERM, &mut st.chests.containers);
+        .vault_external(TERM, &mut st.dim.chests.containers);
     let host = st.factory.as_mut().unwrap();
     let view = host.vault_view_with(TERM, None, &extra).unwrap();
     let line = view.lines.iter().find(|l| l.key == "plank");

@@ -7,7 +7,7 @@ impl AuthorityState {
     pub(super) fn step_blast(&mut self) -> Result<()> {
         let now = self.world.now_ms();
         let (grants, access) = (&self.grants, self.grants.blast_access());
-        let groups = &mut self.wildlife.blast.groups;
+        let groups = &mut self.dim.wildlife.blast.groups;
         groups.retain(|owner, group| {
             let may = match (access, owner) {
                 (BlastAccess::Off, _) | (BlastAccess::Admins, Owner::Signal) => false,
@@ -19,7 +19,7 @@ impl AuthorityState {
         if groups.is_empty() {
             return Ok(());
         }
-        let recheck = now % SIGNAL_RECHECK_MS < u64::from(self.world.tick_ms());
+        let recheck = now % SIGNAL_RECHECK_MS < u64::from(self.dim.world.tick_ms());
         for (owner, group) in groups.iter_mut() {
             if recheck || *owner != Owner::Signal {
                 group.permits.get_mut().clear();

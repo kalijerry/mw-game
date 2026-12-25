@@ -225,7 +225,7 @@ impl AuthorityState {
             (w, op, rev)
         });
         self.commit_decks(cause, &landed(world, moved), parts)?;
-        self.chests.commit(boxes, self.world.now_ms());
+        self.dim.chests.commit(boxes, self.dim.world.now_ms());
         if let (Some(meta), Some(payload)) = (drops_meta, drops_payload) {
             self.submit_drops_part(meta, payload)?;
         }
@@ -255,7 +255,7 @@ impl AuthorityState {
             (w, op, rev)
         });
         self.commit_decks(cause, edits, parts)?;
-        self.chests.commit(boxes, self.world.now_ms());
+        self.dim.chests.commit(boxes, self.dim.world.now_ms());
         if let (Some(meta), Some(payload)) = (drops_meta, drops_payload) {
             self.submit_drops_part(meta, payload)?;
         }

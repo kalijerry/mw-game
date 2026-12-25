@@ -66,8 +66,8 @@ fn starving_player_receiving_mob_knockback_is_not_rejected_for_speed() {
 
     // 服务端注入敌怪命中并推进体征：应写入 hurt 行并放行 5 m/s 击退宽限。
     st.world.step().unwrap();
-    st.combat.as_mut().unwrap().push_hit(MobHit {
-        at_ms: st.world.now_ms(),
+    st.dim.combat.as_mut().unwrap().push_hit(MobHit {
+        at_ms: st.dim.world.now_ms(),
         mob: 9,
         player: me,
         damage: 2,

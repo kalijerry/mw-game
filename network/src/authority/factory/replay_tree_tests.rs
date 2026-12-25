@@ -191,10 +191,10 @@ fn a_sorter_list_survives_a_crash_and_replays_to_the_same_chests() {
         st.chests = ChestHost::new(Arc::new(items));
         stock_chests(&mut st.chests.containers, cu, fe);
         st.sync_factory().unwrap();
-        let host = st.factory.as_mut().unwrap();
+        let host = st.dim.factory.as_mut().unwrap();
         host.sync_chests.refresh(
             &host.containers,
-            &super::chest_source::ServerChests(&mut st.chests.containers),
+            &super::chest_source::ServerChests(&mut st.dim.chests.containers),
         );
         let lost = host
             .state
@@ -203,7 +203,7 @@ fn a_sorter_list_survives_a_crash_and_replays_to_the_same_chests() {
         st.handoff = Some(log);
         let out = recover(&mut st, 0).unwrap();
         assert_eq!((out.redone, out.factory_ms), (1, at));
-        let host = st.factory.as_mut().unwrap();
-        assert_eq!(totals(host, &st.chests.containers), want, "{at} 毫秒");
+        let host = st.dim.factory.as_mut().unwrap();
+        assert_eq!(totals(host, &st.dim.chests.containers), want, "{at} 毫秒");
     }
 }
