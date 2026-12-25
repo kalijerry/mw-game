@@ -43,6 +43,7 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod light_grid;
+mod magic;
 mod mainline;
 pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
@@ -239,6 +240,12 @@ pub struct Overlay {
     pub(crate) expedition_collapsed: bool,
     /// 当前存档是否已弹出过工业终局通关结算浮层。
     pub(crate) factory_victory_shown: bool,
+    /// 魔法主线通关结算浮层（复用 `VictoryOverlay`）。
+    magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
+    #[cfg(test)]
+    magic_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
+    #[cfg(test)]
+    magic_victory_shown: bool,
 }
 
 #[cfg(test)]
@@ -255,6 +262,8 @@ mod tests_expedition;
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_magic;
 #[cfg(test)]
 mod tests_mainline;
 #[cfg(test)]

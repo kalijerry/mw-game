@@ -67,6 +67,7 @@ fn base_info() -> HudInfo<'static> {
         pure_base: false,
         mainline: None,
         expedition: None,
+        magic: None,
     }
 }
 

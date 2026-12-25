@@ -118,6 +118,7 @@ pub(super) fn hud_for(
         pure_base: false,
         mainline: None,
         expedition: None,
+        magic: None,
     }
 }
 

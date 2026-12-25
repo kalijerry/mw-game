@@ -40,6 +40,7 @@ pub mod machine_recipe;
 pub mod machine_spec;
 mod machine_status;
 pub mod machine_valve;
+pub mod magic_hud;
 pub mod mainline;
 pub mod measure;
 pub mod menu;
