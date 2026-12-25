@@ -4,7 +4,9 @@
 //! 等离子舱用 7 档的料。成千上万格的结构块只收便宜材料，贵料只放在核心部件上。
 //! 控制器的配方在终局分档提量里（`endgame_scale`），不在这张表。
 //! 星熔合金要靠它才炼得出，所以这里哪一项都不收星熔合金。
-//! 钨、铂目前生存里还拿不到来源（另一条线在补），在那之前这些配方在生存里做不出来。
+//! 钨（`ore_tungsten`）由远外域矿床产出并在 `furnace_t2` 熔炼（`source_recipes.rs`）；
+//! 铂（`ingot_platinum`）按决策 0014 D5 暂不设原生矿方块，经 `centrifuge_t2` 从镍锭离心获得；
+//! 钛液（`molten_titanium`）可由 `electrolyzer_t4` 电解砂产出（`shell_chem.json`）。
 
 use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 use serde_json::{json, Value};

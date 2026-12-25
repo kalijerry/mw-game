@@ -13,12 +13,10 @@ pub const FAR_DIMENSION: &str = "base:far";
 
 /// 保留自标准生成器的阶段；树木、花草和本土特产在外域没有。
 const KEPT: [&str; 5] = ["terrain", "caves", "lava", "ores", "support"];
-/// 暂不生成的矿床：铀矿还没有对应物品，挖了什么也得不到。
-const SKIPPED: &str = "far_uranium";
 
 /// 按种子造远外域生成器。
 pub fn far_world(seed: i64, palette: Palette) -> Result<WorldGen, String> {
-    let table = far_table()?;
+    let table = far_table(&palette)?;
     let resolve = |name: &str| block(&palette, name);
     let deposits = RegionDeposits::standard(&table, &resolve).map_err(|e| e.to_string())?;
     let trace = block(&palette, "ore_nickel").ok_or("方块表里没有镍矿")?;
@@ -52,23 +50,39 @@ pub fn nearest_tungsten(gen: &WorldGen, x: i64, z: i64, reach: i64) -> Option<(i
         .min_by_key(|&(dx, dz)| ((dx - x).pow(2) + (dz - z).pow(2), dx, dz))
 }
 
-/// 生效的远外域矿表。
-fn far_table() -> Result<RegionTable, String> {
+/// 生效的远外域矿表。主矿/伴生/痕量方块均在调色板里时保留（未挂扩展矿表的 `v1` 调色板自动跳过 `far_uranium`）。
+fn far_table(p: &Palette) -> Result<RegionTable, String> {
     let mut table = builtin_tables()
         .map_err(|e| e.to_string())?
         .into_iter()
         .find(|t| t.region == "far")
         .ok_or("缺少远外域矿表")?;
-    table.kinds.retain(|k| k.id != SKIPPED);
+    table.kinds.retain_mut(|k| {
+        let ready = block(p, &k.main.0).is_some()
+            && k.companions.iter().all(|(b, _)| block(p, b).is_some())
+            && k.trace.as_ref().is_none_or(|(b, _)| block(p, b).is_some());
+        if !ready {
+            return false;
+        }
+        // `far_uranium` 在矿表里没有显式露头字段；有 `outcrop_uranium` 时显式绑定，否则留空由 `outcrop_generic` 回退到矿石本身。
+        if k.outcrop.is_none() && k.main.0 == "ore_uranium" && block(p, "outcrop_uranium").is_some()
+        {
+            k.outcrop = Some("outcrop_uranium".to_owned());
+        }
+        true
+    });
     Ok(table)
 }
 
-/// 矿表里的名称对应到方块表。没有专用露头方块的矿床，露头就用它的矿石。
+/// 矿表里的名称对应到方块表。先查外域表与扩展矿表，再回退基础矿表；没有专用露头方块的矿床，露头用其矿石。
 fn block(p: &Palette, name: &str) -> Option<BlockId> {
     const PLAIN: [&str; 8] = mw_worldgen::palette::ORE_NAMES;
     let ore = |kind: &str| PLAIN.iter().position(|n| *n == kind).map(|i| p.ore[i]);
-    if let Some(found) = p.outer.block(name) {
+    if let Some(found) = p.outer.block(name).or_else(|| p.extended_ores.get(name)) {
         return Some(found);
+    }
+    if name == "outcrop_generic" {
+        return p.extended_ores.get("ore_uranium");
     }
     name.strip_prefix("ore_")
         .or_else(|| name.strip_prefix("outcrop_"))
@@ -206,5 +220,55 @@ mod tests {
         assert!(ore > 50, "钨矿 {ore}");
         assert!(skin > 500, "风化层 {skin}");
         assert_eq!((grass, wet), (0, 0));
+    }
+
+    /// 挂上扩展矿表后，远外域保留 `far_uranium` 并产出铀矿与露头（且不丢钨矿）。
+    #[test]
+    fn generates_uranium_when_extended_ores_are_registered() {
+        let mut reg = Registry::new();
+        let base = Palette::register(&mut reg).unwrap();
+        let ext = mw_worldgen::palette_ore::ExtendedOres::register_missing(&mut reg).unwrap();
+        let uranium = ext.get("ore_uranium").unwrap();
+        let tungsten = base.outer.block("ore_tungsten").unwrap();
+        let p = base.with_extended_ores(ext);
+        let gen = far_world(7, p).unwrap();
+        let mut u_cells = 0usize;
+        let mut w_cells = 0usize;
+        for cx in (-16..=16).step_by(2) {
+            for cz in (-16..=16).step_by(2) {
+                for y in 0..2 {
+                    let pos = ChunkPos::new(coord(cx), y, coord(cz));
+                    for (_, b) in gen.chunk(pos).iter() {
+                        u_cells += usize::from(b == uranium);
+                        w_cells += usize::from(b == tungsten);
+                    }
+                }
+            }
+        }
+        assert!(u_cells > 50, "铀矿 {u_cells}");
+        assert!(w_cells > 50, "钨矿 {w_cells}");
+
+        // 仅登记 `ore_uranium`（无 `outcrop_uranium`）时也须通过矿表校验并正常生成（对应 `live_voyage`）。
+        let mut reg_only = Registry::new();
+        let base_only = Palette::register(&mut reg_only).unwrap();
+        let u_only = reg_only
+            .register(mw_world::BlockDef::solid("base:ore_uranium", 1))
+            .unwrap();
+        let ext_only = mw_worldgen::palette_ore::ExtendedOres::from_registry(&reg_only);
+        assert!(ext_only.get("outcrop_uranium").is_none());
+        let gen_only = far_world(7, base_only.with_extended_ores(ext_only)).unwrap();
+        let mut hit = 0usize;
+        for cx in (-16..=16).step_by(2) {
+            for cz in (-16..=16).step_by(2) {
+                for y in 0..2 {
+                    hit += gen_only
+                        .chunk(ChunkPos::new(coord(cx), y, coord(cz)))
+                        .iter()
+                        .filter(|&(_, b)| b == u_only)
+                        .count();
+                }
+            }
+        }
+        assert!(hit > 50, "仅登记铀矿时未生成 {hit}");
     }
 }
