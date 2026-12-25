@@ -9,9 +9,11 @@ use mw_player::CellVec;
 use mw_player::{raycast, Body, MoveInput, PlayerConfig};
 
 const DT: f32 = 1.0 / 120.0;
-const NEAR_LIMIT: [Coord; 7] = [
+const NEAR_LIMIT: [Coord; 9] = [
     500_000,
     -500_000,
+    1_000_000,
+    -1_000_000,
     4_000_000,
     16_000_000,
     100_000_000,
@@ -149,6 +151,70 @@ fn aiming_picks_the_same_block_and_face() {
             "{off}: {} vs {}",
             there.2,
             near.2
+        );
+    }
+}
+
+fn swim(off: Coord) -> DVec3 {
+    let mut w = GridView::flat();
+    w.water_box(
+        CellVec::new(off - 16, 0, off - 16),
+        CellVec::new(off + 16, 2, off + 16),
+    );
+    let c = PlayerConfig::default();
+    let start = DVec3::new(off as f64 + 0.5, 0.5, off as f64 + 0.5);
+    let mut b = Body::new(start, &c);
+    let input = MoveInput {
+        forward: 1.0,
+        jump: true,
+        ..Default::default()
+    };
+    for _ in 0..120 {
+        b.step(&w, &c, 0.4, &input, DT);
+    }
+    b.pos - start
+}
+
+fn fly(off: Coord) -> DVec3 {
+    let (w, c) = (GridView::flat(), PlayerConfig::default());
+    let start = DVec3::new(off as f64 + 0.5, 20.0, off as f64 + 0.5);
+    let mut b = Body::new(start, &c);
+    b.can_fly = true;
+    b.flying = true;
+    let input = MoveInput {
+        forward: 1.0,
+        right: 0.5,
+        jump: true,
+        ..Default::default()
+    };
+    for _ in 0..120 {
+        b.step(&w, &c, 1.1, &input, DT);
+    }
+    b.pos - start
+}
+
+#[test]
+fn swimming_matches_the_origin() {
+    let near = swim(0);
+    assert!(near.y > 0.5 && near.x.hypot(near.z) > 1.0, "{near:?}");
+    for off in far() {
+        let there = swim(off);
+        assert!(
+            there.distance(near) < same(off),
+            "{off}: {there:?} vs {near:?}"
+        );
+    }
+}
+
+#[test]
+fn flying_matches_the_origin() {
+    let near = fly(0);
+    assert!(near.y > 1.0 && near.x.hypot(near.z) > 3.0, "{near:?}");
+    for off in far() {
+        let there = fly(off);
+        assert!(
+            there.distance(near) < same(off),
+            "{off}: {there:?} vs {near:?}"
         );
     }
 }

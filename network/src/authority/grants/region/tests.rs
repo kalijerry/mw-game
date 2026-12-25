@@ -70,8 +70,46 @@ fn horizontal_limit_is_the_world_edge_and_vertical_is_not() {
 
     let everywhere = Rule::everywhere();
     let ends = [everywhere.start, everywhere.end].map(|p| [p.x, p.y, p.z]);
-    let [w, t] = [wide, tall].map(|v| v as mw_coord::Coord);
-    assert_eq!(ends, [[-w, -t, -w], [w, t, w]]);
+    assert_eq!(
+        ends,
+        [[mw_coord::Coord::MIN; 3], [mw_coord::Coord::MAX; 3],]
+    );
+}
+
+#[test]
+fn everywhere_rule_permits_unbounded_coords_on_all_axes() {
+    let mut g = AuthorityGrants::new();
+    let id = PlayerId(7);
+    let ticket = hash_ticket(&[7; 32]);
+    g.grant(ticket, id, 1, ChunkPos::new(0, 0, 0)).unwrap();
+    g.regions.rules.insert(id, vec![Rule::everywhere()]);
+    let far_blocks: &[mw_coord::Coord] = &[
+        0,
+        1_000_000,
+        -1_000_000,
+        2_000_000_000,
+        -2_000_000_000,
+        99_900_000_000,
+        -99_900_000_000,
+    ];
+    for &b in far_blocks {
+        let c = b.div_euclid(i64::from(mw_world::CHUNK_SIZE));
+        for p in [
+            ChunkPos::new(c, 0, 0),
+            ChunkPos::new(0, c, 0),
+            ChunkPos::new(0, 0, c),
+            ChunkPos::new(c, c, -c),
+        ] {
+            assert!(g.ruled(id, p, true), "everywhere rule denied {p:?}");
+        }
+    }
+    for p in [
+        ChunkPos::new(mw_coord::Coord::MIN, 0, mw_coord::Coord::MAX),
+        ChunkPos::new(0, mw_coord::Coord::MIN, 0),
+        ChunkPos::new(0, mw_coord::Coord::MAX, 0),
+    ] {
+        assert!(g.ruled(id, p, true), "everywhere rule denied extreme {p:?}");
+    }
 }
 
 #[test]

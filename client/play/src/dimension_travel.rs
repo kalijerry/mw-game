@@ -9,7 +9,7 @@
 
 use crate::dimension_landing::Search;
 use crate::game::VoxelGame;
-use glam::{DVec3, Vec3};
+use glam::DVec3;
 use mw_world::Coord;
 use mw_worldgen::dimension::{DimensionDef, DimensionId};
 use std::collections::BTreeMap;
@@ -168,7 +168,7 @@ impl VoxelGame {
             .and_then(|d| d.spawn);
         match spawn {
             Some([x, y, z]) => {
-                self.teleport(Vec3::new(x as f32 + 0.5, y as f32 + 1.0, z as f32 + 0.5))
+                self.teleport(DVec3::new(x as f64 + 0.5, y as f64 + 1.0, z as f64 + 0.5))
             }
             None => self.begin_landing(),
         }

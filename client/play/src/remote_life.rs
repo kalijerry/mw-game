@@ -148,7 +148,10 @@ impl VoxelGame {
                 Some(m) if prev_alpha < 1.0 => std::array::from_fn(|i| {
                     let from = m.prev_pos_mm[i];
                     let to = m.curr_pos_mm[i];
-                    from + ((to - from) as f32 * prev_alpha).round() as i64
+                    let step = ((i128::from(to) - i128::from(from)) as f64 * f64::from(prev_alpha))
+                        .round() as i128;
+                    (i128::from(from) + step).clamp(i128::from(i64::MIN), i128::from(i64::MAX))
+                        as i64
                 }),
                 _ => old
                     .map_or(pose.pos_mm, |old| old.pose.pos_mm)
