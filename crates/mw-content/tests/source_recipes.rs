@@ -63,3 +63,37 @@ fn recycling_nine_rods_returns_two_thirds_of_their_uranium() {
     // 铀锭也要有来源，否则第一批燃料做不出来。
     assert_eq!(by("ingot_uranium")["inputs"][0]["item"], "tailings");
 }
+
+#[test]
+fn extended_base_ores_have_unique_direct_smelt_recipes_and_item_mapping() {
+    use std::collections::BTreeSet;
+    let recipes = source_recipes(&|_| true);
+    let mut ids = BTreeSet::new();
+    for r in &recipes {
+        let id = r["id"].as_str().unwrap();
+        assert!(ids.insert(id.to_owned()), "重复配方编号 {id}");
+    }
+    let (items, loaded) = mw_content::default_items().unwrap();
+    for (block, item, ingot) in [
+        ("base:ore_gold", "ore_gold", "ingot_gold"),
+        ("base:ore_lead", "ore_lead", "ingot_lead"),
+        ("base:ore_silver", "ore_silver", "ingot_silver"),
+    ] {
+        assert!(items.id(item).is_some(), "缺少物品 {item}");
+        assert_eq!(
+            mw_sandbox::mapping::drop_for_block(&items, block).as_deref(),
+            Some(item),
+            "{block} 挖掘掉落须匹配 {item}"
+        );
+        let maker = loaded
+            .makers(items.id(ingot).unwrap())
+            .into_iter()
+            .any(|r| {
+                r.station == "furnace_t2"
+                    && r.ingredients()
+                        .iter()
+                        .any(|s| items.get(s.item).key == item)
+            });
+        assert!(maker, "{item} 须可由 furnace_t2 直熔为 {ingot}");
+    }
+}

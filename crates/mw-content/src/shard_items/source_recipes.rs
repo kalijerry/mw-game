@@ -47,25 +47,52 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("separator_t3", "ingot_lead", 8, "ore_chunk_silver", 6000),
 ];
 
+/// 原矿方块直熔的暂定配方（与既有炉渣/尾砂兼容路径并行，使用独立配方编号避免冲突）。
+const ORE_RECIPES: &[(&str, &str, u32, &str, u64)] = &[
+    ("furnace_t2", "ore_gold", 1, "ingot_gold", 4000),
+    ("furnace_t2", "ore_lead", 1, "ingot_lead", 4000),
+    ("furnace_t2", "ore_silver", 1, "ingot_silver", 4000),
+];
+
+fn build_row(
+    id: String,
+    station: &str,
+    input: &str,
+    count: u32,
+    output: &str,
+    time_ms: u64,
+) -> Option<Value> {
+    // 基础熔炉烧燃料，不耗电，与沙盒的铁、铜冶炼一致。
+    let energy = if station == HEARTH {
+        0
+    } else {
+        energy_for(station_balance(station)?, time_ms)
+    };
+    Some(json!({
+        "id": id,
+        "station": station,
+        "output": {"item": output, "count": 1},
+        "inputs": [{"item": input, "count": count}],
+        "time_ms": time_ms,
+        "energy": energy
+    }))
+}
+
 /// 可接入的原料来源配方。`exists` 判断物品键是否已登记，缺料或缺工位的配方跳过。
 pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    RECIPES
+    let base = RECIPES
         .iter()
         .filter(|(_, input, _, output, _)| exists(input) && exists(output))
         .filter_map(|&(station, input, count, output, time_ms)| {
-            // 基础熔炉烧燃料，不耗电，与沙盒的铁、铜冶炼一致。
-            let energy = if station == HEARTH {
-                0
-            } else {
-                energy_for(station_balance(station)?, time_ms)
-            };
-            Some(
-                json!({"id": format!("{PROVISIONAL_PREFIX}source_{output}_{station}"),
-                "station": station,
-                "output": {"item": output, "count": 1},
-                "inputs": [{"item": input, "count": count}],
-                "time_ms": time_ms, "energy": energy}),
-            )
-        })
-        .collect()
+            let id = format!("{PROVISIONAL_PREFIX}source_{output}_{station}");
+            build_row(id, station, input, count, output, time_ms)
+        });
+    let ores = ORE_RECIPES
+        .iter()
+        .filter(|(_, input, _, output, _)| exists(input) && exists(output))
+        .filter_map(|&(station, input, count, output, time_ms)| {
+            let id = format!("{PROVISIONAL_PREFIX}source_{input}_to_{output}");
+            build_row(id, station, input, count, output, time_ms)
+        });
+    base.chain(ores).collect()
 }
