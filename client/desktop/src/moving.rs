@@ -1,7 +1,7 @@
 //! 世界里每帧都在动的东西交给渲染器：掉落物、生物、载具、玩家，和机器的立体造型。
 
 mod creatures;
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod crowd_bench;
 mod held_outline;
 mod keep;

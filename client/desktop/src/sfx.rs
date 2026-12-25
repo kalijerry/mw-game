@@ -165,7 +165,7 @@ impl Sfx {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod spatial_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests;
