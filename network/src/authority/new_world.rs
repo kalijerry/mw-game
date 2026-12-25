@@ -20,6 +20,11 @@ use mw_worldgen::{
 };
 use std::path::Path;
 
+/// 存档元信息里记录新建世界默认游戏模式的键；缺省视为生存模式。
+pub(super) const GAMEMODE_KEY: &str = "gamemode";
+/// 创造模式在存档元信息中的取值。
+pub(super) const CREATIVE_MODE: &str = "creative";
+
 /// 新建世界的选择。
 #[derive(Clone, Debug)]
 pub struct NewWorldSpec {
@@ -31,6 +36,8 @@ pub struct NewWorldSpec {
     pub profile: WorldProfile,
     /// 启用的玩法包标识。`None` 是服务端默认的一套。
     pub packs: Option<Vec<String>>,
+    /// 是否创建为创造模式世界；默认 `false`（生存模式）。
+    pub creative: bool,
 }
 
 impl NewWorldSpec {
@@ -41,6 +48,7 @@ impl NewWorldSpec {
             preset: DEFAULT_PRESET.to_owned(),
             profile: WorldProfile::stable(),
             packs: None,
+            creative: false,
         }
     }
 
@@ -51,6 +59,7 @@ impl NewWorldSpec {
             preset: EXPEDITION_PRESET.to_owned(),
             profile: WorldProfile::stable(),
             packs: None,
+            creative: false,
         }
     }
 }
@@ -213,6 +222,10 @@ pub fn create_world_with(dir: &Path, spec: &NewWorldSpec) -> Result<[i64; 3]> {
     meta.records
         .insert(SAVED_PACKS_RECORD_KEY.into(), packs.clone());
     meta.records.insert(ACTIVE_KEY.into(), packs);
+    if spec.creative {
+        meta.records
+            .insert(GAMEMODE_KEY.into(), CREATIVE_MODE.into());
+    }
     DirStore::create(dir.to_path_buf(), &blocks, meta).context("write new world")?;
     Ok(spawn)
 }

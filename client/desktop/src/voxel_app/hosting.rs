@@ -57,6 +57,7 @@ pub(super) fn create(
     dir: &Path,
     seed: i64,
     profile: mw_play::WorldProfile,
+    creative: bool,
     packs: Option<mw_ui::PackSelection>,
     preset: Option<&str>,
 ) -> Result<(), String> {
@@ -76,6 +77,7 @@ pub(super) fn create(
         .collect();
     let mut spec = mw_local_host::NewWorldSpec {
         profile,
+        creative,
         packs: Some(ids),
         ..mw_local_host::NewWorldSpec::new(seed)
     };

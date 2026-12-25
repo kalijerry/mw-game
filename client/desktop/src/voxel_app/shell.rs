@@ -55,6 +55,7 @@ pub enum Launch {
         dir: Option<PathBuf>,
         seed: i64,
         profile: mw_play::WorldProfile,
+        creative: bool,
         packs: Option<mw_ui::PackSelection>,
         is_new: bool,
         /// 新建时选的生成器预设（超平坦、废城探险固定地图），`None` 是普通地形。
