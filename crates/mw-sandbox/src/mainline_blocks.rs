@@ -34,136 +34,138 @@ pub const MAINLINE_BLOCKS: [&str; 9] = [
     RETURN_PORTAL,
 ];
 
+struct MainlineSpec {
+    name: &'static str,
+    layout: TextureLayout,
+    solid: bool,
+    opaque: bool,
+    translucent: bool,
+    break_ms: u32,
+    pick_tier: Option<u8>,
+    light: Option<(u8, [u8; 3])>,
+    usable: bool,
+}
+
 /// 在已有方块之后依次登记底座主线的 9 个方块，返回新增编号。
 ///
 /// 传送门与已点亮门座均设为 [`UNBREAKABLE`]，保证权威物理判定为不可替换，
 /// 同时避免 `_lit` 后缀映射带来意外回收。
 pub fn register_mainline_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     let mut slots = reg.texture_slots();
-    let specs: [(
-        &str,
-        TextureLayout,
-        bool,
-        bool,
-        bool,
-        u32,
-        Option<u8>,
-        Option<(u8, [u8; 3])>,
-        bool,
-    ); 9] = [
-        (
-            ORE_DEEP_CRYSTAL,
-            TextureLayout::Cube,
-            true,
-            true,
-            false,
-            4_000,
-            Some(3),
-            None,
-            false,
-        ),
-        (
-            RIFT_STONE,
-            TextureLayout::Cube,
-            true,
-            true,
-            false,
-            6_000,
-            Some(4),
-            None,
-            false,
-        ),
-        (
-            CINDER_PORTAL,
-            TextureLayout::Cube,
-            false,
-            false,
-            true,
-            UNBREAKABLE,
-            None,
-            Some((12, [0xff, 0x6e, 0x2a])),
-            false,
-        ),
-        (
-            SANCTUM_BRICK,
-            TextureLayout::Cube,
-            true,
-            true,
-            false,
-            UNBREAKABLE,
-            None,
-            None,
-            false,
-        ),
-        (
-            SANCTUM_PEDESTAL,
-            TextureLayout::Capped,
-            true,
-            true,
-            false,
-            UNBREAKABLE,
-            None,
-            None,
-            true,
-        ),
-        (
-            SANCTUM_PEDESTAL_LIT,
-            TextureLayout::Capped,
-            true,
-            true,
-            false,
-            UNBREAKABLE,
-            None,
-            Some((11, [0x66, 0xe0, 0xff])),
-            false,
-        ),
-        (
-            SANCTUM_PORTAL,
-            TextureLayout::Cube,
-            false,
-            false,
-            true,
-            UNBREAKABLE,
-            None,
-            Some((13, [0x7b, 0x5c, 0xff])),
-            false,
-        ),
-        (
-            SANCTUM_CRYSTAL,
-            TextureLayout::Cube,
-            true,
-            false,
-            false,
-            500,
-            None,
-            Some((15, [0xc0, 0x84, 0xfc])),
-            false,
-        ),
-        (
-            RETURN_PORTAL,
-            TextureLayout::Cube,
-            false,
-            false,
-            true,
-            UNBREAKABLE,
-            None,
-            Some((14, [0xe8, 0xf4, 0xff])),
-            false,
-        ),
+    const SPECS: [MainlineSpec; 9] = [
+        MainlineSpec {
+            name: ORE_DEEP_CRYSTAL,
+            layout: TextureLayout::Cube,
+            solid: true,
+            opaque: true,
+            translucent: false,
+            break_ms: 4_000,
+            pick_tier: Some(3),
+            light: None,
+            usable: false,
+        },
+        MainlineSpec {
+            name: RIFT_STONE,
+            layout: TextureLayout::Cube,
+            solid: true,
+            opaque: true,
+            translucent: false,
+            break_ms: 6_000,
+            pick_tier: Some(4),
+            light: None,
+            usable: false,
+        },
+        MainlineSpec {
+            name: CINDER_PORTAL,
+            layout: TextureLayout::Cube,
+            solid: false,
+            opaque: false,
+            translucent: true,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: Some((12, [0xff, 0x6e, 0x2a])),
+            usable: false,
+        },
+        MainlineSpec {
+            name: SANCTUM_BRICK,
+            layout: TextureLayout::Cube,
+            solid: true,
+            opaque: true,
+            translucent: false,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: None,
+            usable: false,
+        },
+        MainlineSpec {
+            name: SANCTUM_PEDESTAL,
+            layout: TextureLayout::Capped,
+            solid: true,
+            opaque: true,
+            translucent: false,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: None,
+            usable: true,
+        },
+        MainlineSpec {
+            name: SANCTUM_PEDESTAL_LIT,
+            layout: TextureLayout::Capped,
+            solid: true,
+            opaque: true,
+            translucent: false,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: Some((11, [0x66, 0xe0, 0xff])),
+            usable: false,
+        },
+        MainlineSpec {
+            name: SANCTUM_PORTAL,
+            layout: TextureLayout::Cube,
+            solid: false,
+            opaque: false,
+            translucent: true,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: Some((13, [0x7b, 0x5c, 0xff])),
+            usable: false,
+        },
+        MainlineSpec {
+            name: SANCTUM_CRYSTAL,
+            layout: TextureLayout::Cube,
+            solid: true,
+            opaque: false,
+            translucent: false,
+            break_ms: 500,
+            pick_tier: None,
+            light: Some((15, [0xc0, 0x84, 0xfc])),
+            usable: false,
+        },
+        MainlineSpec {
+            name: RETURN_PORTAL,
+            layout: TextureLayout::Cube,
+            solid: false,
+            opaque: false,
+            translucent: true,
+            break_ms: UNBREAKABLE,
+            pick_tier: None,
+            light: Some((14, [0xe8, 0xf4, 0xff])),
+            usable: false,
+        },
     ];
-    let mut ids = Vec::with_capacity(specs.len());
-    for (name, layout, solid, opaque, translucent, break_ms, pick_tier, light, usable) in specs {
-        let mut def = slots.solid(name, layout)?;
-        def.solid = solid;
-        def.opaque = opaque;
-        def.translucent = translucent;
-        def.break_ms = break_ms;
-        def.usable = usable;
-        def.harvest = pick_tier.map(|min_tier| HarvestReq {
+    let mut ids = Vec::with_capacity(SPECS.len());
+    for spec in SPECS {
+        let mut def = slots.solid(spec.name, spec.layout)?;
+        def.solid = spec.solid;
+        def.opaque = spec.opaque;
+        def.translucent = spec.translucent;
+        def.break_ms = spec.break_ms;
+        def.usable = spec.usable;
+        def.harvest = spec.pick_tier.map(|min_tier| HarvestReq {
             kind: ToolKind::Pickaxe,
             min_tier,
         });
-        if let Some((level, color)) = light {
+        if let Some((level, color)) = spec.light {
             def.emission = level;
             def.emission_color = color;
         }
