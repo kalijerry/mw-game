@@ -90,6 +90,7 @@ impl Overlay {
             hint: Default::default(),
             sfx: crate::sfx::Sfx::default(),
             mainline_victory: RefCell::new(mw_ui::mainline::MainlineVictoryFlow::default()),
+            combat_victory: RefCell::new(combat_victory::CombatVictoryState::default()),
             victory_translator: RefCell::new(mw_uipaint::Translator::new(1.0)),
             victory_action: RefCell::new(None),
             victory_shown,
@@ -114,6 +115,7 @@ impl Overlay {
             || self.map.open
             || self.wp_ui.is_open()
             || self.victory_open()
+            || self.combat_victory_open()
             || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
@@ -127,6 +129,7 @@ impl Overlay {
             .with(panel_open, Layer::Panel, "ui")
             .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
             .with(self.victory_open(), Layer::Modal, "victory")
+            .with(self.combat_victory_open(), Layer::Modal, "combat_victory")
             .with(modal, Layer::Modal, "net")
     }
 

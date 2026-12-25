@@ -20,6 +20,7 @@ mod chat_usage;
 mod claims;
 mod clock;
 mod combat_draw;
+mod combat_victory;
 mod dash_draw;
 mod death;
 mod death_draw;
@@ -223,6 +224,8 @@ pub struct Overlay {
     pub sfx: crate::sfx::Sfx,
     /// 底座主线通关结算与致谢页流转状态。
     mainline_victory: RefCell<mw_ui::mainline::MainlineVictoryFlow>,
+    /// 战斗玩法包通关结算浮层状态（按 `run_id` 幂等）。
+    combat_victory: RefCell<combat_victory::CombatVictoryState>,
     victory_translator: RefCell<mw_uipaint::Translator>,
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     /// 当前存档是否已弹出过通关结算浮层。
@@ -235,6 +238,8 @@ mod chat_draw_tests;
 mod tests;
 #[cfg(test)]
 mod tests_cmds;
+#[cfg(test)]
+mod tests_combat_hud;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]

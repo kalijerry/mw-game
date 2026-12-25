@@ -48,7 +48,16 @@ pub(super) fn draw_combat(
         draw_hit_arc(p, screen.center(), bearing, strength, pal, reduced_motion);
     }
     if let Some((cur, max, raised)) = view.shield {
-        draw_shield_bar(p, screen.center(), cur, max, raised, pal, skin);
+        draw_shield_bar(
+            p,
+            screen.center(),
+            cur,
+            max,
+            raised,
+            view.shield_needs_release,
+            pal,
+            skin,
+        );
     }
     if let Some(elite) = &view.elite {
         draw_elite_bar(p, stage, pal, skin, elite);
@@ -109,10 +118,11 @@ fn draw_shield_bar(
     cur: u32,
     max: u32,
     raised: bool,
+    needs_release: bool,
     pal: &HudPalette,
     skin: Option<&GuiSkin>,
 ) {
-    if max == 0 || (!raised && cur >= max) {
+    if max == 0 || (!raised && !needs_release && cur >= max) {
         return;
     }
     let ratio = (cur as f32 / max as f32).clamp(0.0, 1.0);
@@ -132,7 +142,11 @@ fn draw_shield_bar(
     if fill.width() > 0.0
         && !skin.is_some_and(|s| s.paint_element_for_look(p, fill, "bar_fluid_fill", pal.look, 2.0))
     {
-        p.rect_filled(fill, pal.r1, pal.fluid);
+        p.rect_filled(
+            fill,
+            pal.r1,
+            if needs_release { pal.danger } else { pal.fluid },
+        );
     }
     if !skinned {
         p.rect_stroke(
@@ -140,7 +154,9 @@ fn draw_shield_bar(
             pal.r1,
             Stroke::new(
                 1.0,
-                if raised {
+                if needs_release {
+                    pal.danger
+                } else if raised {
                     pal.fluid
                 } else {
                     pal.border_default
@@ -149,16 +165,24 @@ fn draw_shield_bar(
             StrokeKind::Inside,
         );
     }
-    let text = tr_args(
-        "desk.combat.shield",
-        &[("cur", &cur.to_string()), ("max", &max.to_string())],
-    );
+    let key = if needs_release {
+        "desk.combat.shield_release"
+    } else if raised {
+        "desk.combat.shield_raised"
+    } else {
+        "desk.combat.shield"
+    };
+    let text = tr_args(key, &[("cur", &cur.to_string()), ("max", &max.to_string())]);
     p.text(
         Pos2::new(bar.center().x, bar.bottom() + 2.0),
         Align2::CENTER_TOP,
         text,
         mono_font(10.5),
-        pal.text_secondary,
+        if needs_release {
+            pal.danger
+        } else {
+            pal.text_secondary
+        },
     );
 }
 

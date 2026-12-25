@@ -243,6 +243,9 @@ impl Overlay {
                 info.combat.as_ref(),
                 info.reduced_motion,
             );
+            if let Some(trial) = info.combat.as_ref().and_then(|c| c.trial.as_ref()) {
+                super::combat_victory::draw_trial_banner(ctx, &mut stage, info, trial);
+            }
             self.draw_mainline_boss(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info);
@@ -255,6 +258,7 @@ impl Overlay {
         self.draw_waypoint_create(ctx, &pal);
         self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
         self.draw_mainline_victory(ctx, info);
+        self.draw_combat_victory(ctx, info);
     }
 }
 

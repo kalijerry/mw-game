@@ -118,6 +118,7 @@ fn dark_and_light_palettes_and_modals_and_combat_hud_render_cleanly() {
             hp: 10,
             max_hp: 20,
         }),
+        ..Default::default()
     });
     let active = ctx.run_ui(raw, |root| o.draw(root.ctx(), &info));
     assert!(active.shapes.len() > quiet.shapes.len());
@@ -175,6 +176,7 @@ fn hud_overlay_renders_default_pack_pixel_skins_without_callbacks_across_looks()
                 hp: 25,
                 max_hp: 40,
             }),
+            ..Default::default()
         });
         info.toasts = vec![ToastView {
             text: "像素皮肤已启用".into(),
