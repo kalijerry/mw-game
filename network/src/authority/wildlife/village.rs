@@ -132,16 +132,20 @@ impl Wildlife {
                 Some((r.id, r.next_turn_ms, r.pose, next))
             })
             .collect();
+        let mut ops = Vec::with_capacity(moves.len());
         for (id, next_turn_ms, was, pose) in moves {
             if next_turn_ms != u64::MAX {
-                self.run_actor_op(ActorOp::SetNextTurn {
+                ops.push(ActorOp::SetNextTurn {
                     id,
                     next_turn_ms: u64::MAX,
                 });
             }
             if was != pose {
-                self.run_actor_op(ActorOp::SetPose { id, pose });
+                ops.push(ActorOp::SetPose { id, pose });
             }
+        }
+        if !ops.is_empty() {
+            self.run_actor_ops(ops);
         }
     }
 }

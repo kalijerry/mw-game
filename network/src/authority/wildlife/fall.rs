@@ -1,4 +1,4 @@
-//! 联机：每个固定步长按地形挪一下生物。牲畜自己走动，脚下空了的生物往下掉；
+//! 联机：每个固定步长按地形挪一下生物。牲畜自己走动（远处降频且按游戏时间补足），脚下空了的生物往下掉；
 //! 工程单位和被骑着的载具不掉；空船和空矿车交给 `adrift`。
 
 use super::ground::Ground;
@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use mw_behavior::{fall, float, Cell};
 use mw_crew::{DRONE_KIND, TRUCK_KIND};
 use mw_mod_actors::{ActorsRead, Op as ActorOp};
-use mw_mod_husbandry::host::float_draft_mm;
+use mw_mod_husbandry::host::{float_draft_mm, walker};
 use mw_runtime::ActorPose;
 use mw_sandbox::rail::{BOOSTER_BLOCK, RAIL_BLOCK};
 use mw_transport::{BOAT_KIND, CART_KIND};
@@ -23,16 +23,44 @@ pub(super) fn is_rail(name: &str) -> bool {
 impl AuthorityState {
     /// 每个固定步长让牲畜走一步，再让悬空的生物下落一段。
     pub(in crate::authority) fn step_falls(&mut self) -> Result<()> {
-        let lures = self.fodder_holders();
-        let people = self.people_feet();
-        let sim = self.sim_range();
         let now_ms = self.world.now_ms();
+        let tick_ms = u64::from(self.world.tick_ms());
+        self.step_falls_span(now_ms.saturating_sub(tick_ms), now_ms)
+    }
+
+    /// 推进游戏时间区间 `[from_ms, to_ms]` 内的牲畜行为、村民与下落。
+    pub(in crate::authority) fn step_falls_span(&mut self, from_ms: u64, to_ms: u64) -> Result<()> {
+        let people = self.people_feet();
+        self.step_falls_with_people(from_ms, to_ms, &people)
+    }
+
+    /// 测试用：显式给定玩家脚位列表推进 `[from_ms, to_ms]`。
+    #[cfg(test)]
+    pub(in crate::authority) fn step_falls_span_with_people(
+        &mut self,
+        from_ms: u64,
+        to_ms: u64,
+        people: &[[Coord; 3]],
+    ) -> Result<()> {
+        self.step_falls_with_people(from_ms, to_ms, people)
+    }
+
+    fn step_falls_with_people(
+        &mut self,
+        from_ms: u64,
+        to_ms: u64,
+        people: &[[Coord; 3]],
+    ) -> Result<()> {
+        let lures = self.fodder_holders();
+        let sim = self.sim_range();
+        let dt_ms = to_ms.saturating_sub(from_ms);
         let (_, terrain) = self
             .world
             .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
             .context("terrain unavailable")?;
         let ground = Ground::new(&terrain.chunks, &self.block_table);
         let cells = |p: [Coord; 3]| ground.block(p).map(|id| ground.cell(p, id));
+        let mut skip_husbandry = false;
         if let Some(husbandry) = self.husbandry.as_mut() {
             let fence = self.block_table.id(FENCE);
             let fenced = |p: [Coord; 3]| {
@@ -44,16 +72,18 @@ impl AuthorityState {
             };
             let round = Round {
                 lures: &lures,
-                people: &people,
-                now_ms,
-                dt_ms: u64::from(self.world.tick_ms()),
+                people,
+                from_ms,
+                now_ms: to_ms,
+                dt_ms,
                 sim: sim.as_ref(),
             };
-            husbandry.graze(&mut self.wildlife, &fenced, round);
+            husbandry.graze(&mut self.wildlife, &fenced, &cells, round);
+            skip_husbandry = true;
         }
-        let tick_ms = u64::from(self.world.tick_ms());
-        self.wildlife.tend_villagers(&cells, tick_ms, sim.as_ref());
-        self.wildlife.fall(&cells, tick_ms, sim.as_ref());
+        self.wildlife.tend_villagers(&cells, dt_ms, sim.as_ref());
+        self.wildlife
+            .fall(&cells, dt_ms, sim.as_ref(), skip_husbandry);
         self.step_adrift()
     }
 
@@ -93,6 +123,7 @@ impl Wildlife {
         cells: &dyn Fn([Coord; 3]) -> Option<Cell>,
         dt_ms: u64,
         sim: Option<&mw_world::sim_range::SimRange>,
+        skip_husbandry: bool,
     ) {
         // 箭的位置由战斗宿主写，插住了不能掉下来；船和矿车在 `adrift` 里推进。
         let still = [
@@ -112,8 +143,12 @@ impl Wildlife {
                     return false;
                 }
                 let name = self.actors.names().name(r.kind);
-                // 敌怪的下落与击退在战斗宿主里一起结算。
-                let other = name.is_some_and(|n| still.contains(&n) || n.starts_with("base:mob_"));
+                // 敌怪的下落与击退在战斗宿主里一起结算；畜牧生物已在降频调度中完成下落。
+                let other = name.is_some_and(|n| {
+                    still.contains(&n)
+                        || n.starts_with("base:mob_")
+                        || (skip_husbandry && walker(n).is_some())
+                });
                 !other && !self.ridden(r.id) && !self.carried(r.id)
             })
             .filter_map(|r| {
@@ -128,8 +163,11 @@ impl Wildlife {
                 (next != r.pose).then_some((r.id, next))
             })
             .collect();
-        for (id, pose) in fallen {
-            self.run_actor_op(ActorOp::SetPose { id, pose });
+        if !fallen.is_empty() {
+            let ops = fallen
+                .into_iter()
+                .map(|(id, pose)| ActorOp::SetPose { id, pose });
+            self.run_actor_ops(ops);
         }
     }
 }

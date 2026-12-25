@@ -140,6 +140,7 @@ impl Play {
                 if let Some(gpu) = self.gpu.as_wgpu_mut() {
                     crate::lab::toggle(row, on, gpu, &self.game);
                 }
+                self.shaders.installed_neural = crate::lab::upscale::neural_model();
                 self.vui.ui.ui.set_lab(crate::lab::rows());
                 self.apply_quality();
             }
@@ -173,6 +174,7 @@ impl Play {
                 .as_wgpu_mut()
                 .is_some_and(|gpu| crate::lab::next_upscaler(gpu, &self.game))
         {
+            self.shaders.installed_neural = crate::lab::upscale::neural_model();
             self.vui.ui.ui.set_lab(crate::lab::rows());
             self.apply_quality();
         }

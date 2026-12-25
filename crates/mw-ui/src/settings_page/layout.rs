@@ -32,6 +32,7 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
             Cell::Field(Field::UpscaleMethod),
+            Cell::Field(Field::NeuralModel),
             Cell::Field(Field::Sharpness),
             Cell::Field(Field::FrameGen),
             // ④ 帧率与测试

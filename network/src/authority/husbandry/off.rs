@@ -31,6 +31,7 @@ impl HusbandryServer {
         &mut self,
         _: &mut crate::authority::wildlife::Wildlife,
         _: &dyn Fn([Coord; 3]) -> Option<mw_behavior::Cell>,
+        _: &dyn Fn([Coord; 3]) -> Option<mw_behavior::Cell>,
         _: Round<'_>,
     ) {
         match self.0 {}
@@ -42,6 +43,8 @@ pub(in crate::authority) const FODDER: &str = "fodder";
 
 pub(in crate::authority) struct Round<'a> {
     pub lures: &'a [[Coord; 3]],
+    pub people: &'a [[Coord; 3]],
+    pub from_ms: u64,
     pub now_ms: u64,
     pub dt_ms: u64,
     pub sim: Option<&'a mw_world::sim_range::SimRange>,
