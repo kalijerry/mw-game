@@ -1,5 +1,6 @@
 //! 记账：每个里程碑花了多少游戏时间、各花在哪、点了几下，以及卡住和受伤的记录。
 
+use mw_world::Coord;
 use std::collections::BTreeMap;
 
 /// 游戏时间花在哪。
@@ -78,8 +79,12 @@ pub struct Leg {
     pub name: String,
     /// 这一段的流水。
     pub tally: Tally,
+    /// 这一段消耗的真实秒数。
+    pub wall_secs: f64,
     /// 没做到时的原因。
     pub stuck: Option<String>,
+    /// 没做到时的玩家所在格子坐标。
+    pub stuck_pos: Option<[Coord; 3]>,
 }
 
 /// 一局的全部记录。
@@ -128,13 +133,27 @@ impl Diary {
 
     /// 结束一个里程碑。
     pub fn close(&mut self, era: &str, name: &str, stuck: Option<String>) -> &Leg {
+        self.close_at(era, name, stuck, None, 0.0)
+    }
+
+    /// 结束一个里程碑，并记录卡住位置与本段墙钟耗时。
+    pub fn close_at(
+        &mut self,
+        era: &str,
+        name: &str,
+        stuck: Option<String>,
+        stuck_pos: Option<[Coord; 3]>,
+        wall_secs: f64,
+    ) -> &Leg {
         let tally = self.all.minus(&self.mark);
         self.mark = self.all.clone();
         self.legs.push(Leg {
             era: era.to_owned(),
             name: name.to_owned(),
             tally,
+            wall_secs,
             stuck,
+            stuck_pos,
         });
         &self.legs[self.legs.len() - 1]
     }
@@ -149,6 +168,11 @@ impl Diary {
         out += "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n";
         for l in &self.legs {
             let part = |d| clock(l.tally.secs.get(&d).copied().unwrap_or(0.0));
+            let outcome = match (&l.stuck, l.stuck_pos) {
+                (Some(reason), Some([x, y, z])) => format!("{reason} @ ({x},{y},{z})"),
+                (Some(reason), None) => reason.clone(),
+                (None, _) => "做到".to_owned(),
+            };
             out += &format!(
                 "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
                 l.era,
@@ -163,7 +187,7 @@ impl Diary {
                 l.tally.dug,
                 l.tally.dropped,
                 l.tally.deaths,
-                l.stuck.as_deref().unwrap_or("做到"),
+                outcome,
             );
         }
         out += "\n## 途中的事\n\n";

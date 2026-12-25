@@ -10,9 +10,10 @@
 //! - [`sense`] 记见闻，[`sight`] 判断看不看得见；[`search`] 找东西，[`gather`] 挖。
 //! - [`make`] 合成，[`furnace`] 烧炼，[`plant`] 摆设备，[`mold`] 想铸造的槽，[`power`] 接电，[`machine`] 用机器。
 //! - `link` 接进程内服务，`station` 读写机器。
-//! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告。
+//! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告，[`batch`] 做多种子汇总与门禁判定。
 #![warn(missing_docs)]
 
+pub mod batch;
 pub mod bot;
 pub mod diary;
 pub mod fight;

@@ -1,9 +1,33 @@
 name: 自动代玩
-# 打版本标签时运行，让自动玩家从空手做到机器转起来、磨出铁粉，做不到就失败。说明见 docs/guides/autoplay.md。
-# 也可在 Actions 页面手动运行。
+# 打版本标签或手动触发时，按多种子矩阵并行运行自动代玩并汇总首次成功率、阶段耗时与卡死点门禁。
+# 说明见 docs/guides/autoplay.md。
 on:
-  # 耗时检查只在打 RC 和正式版标签时跑；需要时也可手动启动。
   workflow_dispatch:
+    inputs:
+      seeds:
+        description: 逗号分隔的世界种子列表
+        required: false
+        default: '2026,1337,4242,7777,9001'
+      target:
+        description: 目标里程碑名称
+        required: false
+        default: '铁粉'
+      retries:
+        description: 每个种子的最大尝试次数
+        required: false
+        default: '2'
+      min_pass_rate:
+        description: 多种子最低最终通过率（0..=1）
+        required: false
+        default: '0.8'
+      min_first_try_rate:
+        description: 多种子最低首次成功率（0..=1）
+        required: false
+        default: '0.6'
+      per_seed_timeout_minutes:
+        description: 单种子总超时上限（分钟）
+        required: false
+        default: '75'
   push:
     tags: ['v*']
 permissions:
@@ -16,10 +40,58 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  play:
-    name: 从空手到铁器
+  plan:
+    name: 解析种子与阈值
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 5
+    outputs:
+      seeds: ${{ steps.cfg.outputs.seeds }}
+      target: ${{ steps.cfg.outputs.target }}
+      retries: ${{ steps.cfg.outputs.retries }}
+      min_pass_rate: ${{ steps.cfg.outputs.min_pass_rate }}
+      min_first_try_rate: ${{ steps.cfg.outputs.min_first_try_rate }}
+      timeout_minutes: ${{ steps.cfg.outputs.timeout_minutes }}
+    steps:
+      - name: 校验并输出矩阵参数
+        id: cfg
+        env:
+          IN_SEEDS: ${{ inputs.seeds }}
+          IN_TARGET: ${{ inputs.target }}
+          IN_RETRIES: ${{ inputs.retries }}
+          IN_PASS_RATE: ${{ inputs.min_pass_rate }}
+          IN_FIRST_RATE: ${{ inputs.min_first_try_rate }}
+          IN_TIMEOUT: ${{ inputs.per_seed_timeout_minutes }}
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          raw_seeds = os.environ.get("IN_SEEDS") or "2026,1337,4242,7777,9001"
+          seeds = [int(s.strip()) for s in raw_seeds.split(",") if s.strip()]
+          if not seeds or len(seeds) != len(set(seeds)):
+              sys.exit("invalid or duplicate seeds")
+          target = (os.environ.get("IN_TARGET") or "铁粉").strip()
+          retries = int(os.environ.get("IN_RETRIES") or "2")
+          pass_rate = float(os.environ.get("IN_PASS_RATE") or "0.8")
+          first_rate = float(os.environ.get("IN_FIRST_RATE") or "0.6")
+          timeout_min = int(os.environ.get("IN_TIMEOUT") or "75")
+          if retries < 1 or timeout_min < 1 or not (0.0 <= pass_rate <= 1.0) or not (0.0 <= first_rate <= 1.0):
+              sys.exit("invalid threshold or retry parameter")
+          print(f"seeds={json.dumps(seeds)}")
+          print(f"target={target}")
+          print(f"retries={retries}")
+          print(f"min_pass_rate={pass_rate}")
+          print(f"min_first_try_rate={first_rate}")
+          print(f"timeout_minutes={timeout_min}")
+          EOF
+
+  play:
+    name: 代玩种子 ${{ matrix.seed }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJson(needs.plan.outputs.seeds) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -32,22 +104,110 @@ jobs:
       - name: 编译
         working-directory: client
         run: cargo build --release --locked -p mw-autoplay
-      - name: 代玩
+      - name: 代玩并产出单种子报告
         working-directory: client
-        # 同一个种子每次走法也会有出入，三次里做到一次就算通。经本地服务走，一次 17 到 35 分钟。
+        env:
+          SEED: ${{ matrix.seed }}
+          TARGET: ${{ needs.plan.outputs.target }}
+          RETRIES: ${{ needs.plan.outputs.retries }}
+          TIMEOUT_MIN: ${{ needs.plan.outputs.timeout_minutes }}
         run: |
-          for i in 1 2 3; do
-            if timeout 2400 ./target/release/mw-autoplay --seed 2026 --until 铁粉 --need 铁粉 --out "report$i.md"; then
-              cat "report$i.md"
-              exit 0
-            fi
-          done
-          cat report*.md
-          exit 1
-      - name: 留下报告
+          set +e
+          timeout "$((TIMEOUT_MIN * 60))" ./target/release/mw-autoplay \
+            --seed "$SEED" \
+            --retries "$RETRIES" \
+            --until "$TARGET" \
+            --need "$TARGET" \
+            --out "report-${SEED}.md" \
+            --json-out "seed-${SEED}.json"
+          rc=$?
+          set -e
+          if [ ! -f "seed-${SEED}.json" ]; then
+            RC="$rc" python3 - <<'EOF'
+          import json, os
+          seed = int(os.environ["SEED"])
+          target = os.environ["TARGET"]
+          rc = int(os.environ["RC"])
+          reason = "运行超时" if rc == 124 else f"异常退出（状态码 {rc}）"
+          data = {
+              "seed": seed,
+              "target": target,
+              "passed": False,
+              "first_try_passed": False,
+              "attempts": [{
+                  "attempt": 1,
+                  "passed": False,
+                  "game_secs": 0.0,
+                  "wall_secs": 0.0,
+                  "stuck_stage": "超时" if rc == 124 else "异常",
+                  "stuck_reason": reason,
+                  "stuck_pos": None,
+                  "stages": [],
+              }],
+          }
+          with open(f"seed-{seed}.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False)
+          EOF
+          fi
+          test -f "seed-${SEED}.json"
+          if [ -f "report-${SEED}.md" ]; then cat "report-${SEED}.md"; fi
+      - name: 上传单种子结果
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: autoplay-report
-          path: client/report*.md
+          name: autoplay-seed-${{ matrix.seed }}
+          path: |
+            client/seed-*.json
+            client/report-*.md
+          retention-days: 30
+
+  gate:
+    name: 汇总报告与门禁
+    needs: [plan, play]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: 下载全部种子结果
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: autoplay-seed-*
+          path: collected
+          merge-multiple: true
+      - name: 准备工具链
+        run: |
+          client=$(python3 -c 'import tomllib; print(tomllib.load(open("client/rust-toolchain.toml", "rb"))["toolchain"]["channel"])')
+          rustup toolchain install "$client" --profile minimal --no-self-update
+          rustup override set --path client "$client"
+      - name: 汇总并执行门禁
+        working-directory: client
+        env:
+          MIN_PASS_RATE: ${{ needs.plan.outputs.min_pass_rate }}
+          MIN_FIRST_TRY_RATE: ${{ needs.plan.outputs.min_first_try_rate }}
+        run: |
+          cargo build --locked -p mw-autoplay
+          set +e
+          ./target/debug/mw-autoplay \
+            --aggregate-dir ../collected \
+            --min-pass-rate "$MIN_PASS_RATE" \
+            --min-first-try-rate "$MIN_FIRST_TRY_RATE" \
+            --out ../summary.md \
+            --json-out ../summary.json
+          rc=$?
+          set -e
+          if [ -f ../summary.md ]; then
+            cat ../summary.md
+          fi
+          exit "$rc"
+      - name: 上传汇总报告
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: autoplay-summary
+          path: |
+            summary.md
+            summary.json
           retention-days: 30
