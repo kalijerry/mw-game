@@ -90,6 +90,18 @@ pub fn set_ui_snapshot(list: &mw_ui::DrawList, scale: f32) {
     }
 }
 
+/// 追加当前帧非模态 `mw-ui` 叠加层（如主线 HUD）的语义元素快照。
+pub fn append_ui_snapshot(list: &mw_ui::DrawList, scale: f32) {
+    let Some(hub) = HUB.get() else { return };
+    if list.hints().is_empty() {
+        return;
+    }
+    let extra = ui_scan::scan_mw_ui(list, scale);
+    if let Ok(mut s) = hub.inner.lock() {
+        s.ui.extend(extra);
+    }
+}
+
 /// 取出当前界面元素快照（JSON）。
 pub fn ui_snapshot() -> Vec<Value> {
     let Some(hub) = HUB.get() else {

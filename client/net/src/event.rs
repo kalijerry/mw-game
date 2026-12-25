@@ -89,6 +89,13 @@ pub enum SessionEvent {
     Village(Vec<u8>),
     /// 本人的路标（`mw_mod_waypoints::WaypointsSnapshot` 的字节，记为 1 号玩家），变了才发。
     Waypoints(Vec<u8>),
+    /// 底座四幕主线只读 HUD 快照与通关汇总（来自 `MWM2` 查询）。
+    Mainline {
+        /// 只读主线进度与首领状态快照。
+        snapshot: MainlineHudSnapshot,
+        /// 已通关时的结算汇总。
+        summary: Option<MainlineVictorySummary>,
+    },
     /// 附近已点燃炸药的引信进度：方块坐标（64 位 `Coord`）与剩余游戏毫秒，按先到期排序。
     Fuses(Vec<([Coord; 3], u64)>),
     /// 周围的载具，每秒约二十次。

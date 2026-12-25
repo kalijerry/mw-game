@@ -76,6 +76,10 @@ pub struct HudInfo<'a> {
     pub phase_sec: f32,
     /// 当前生效的材质包界面皮肤（为 `None` 时回退内置几何绘制）。
     pub skin: Option<std::sync::Arc<mw_uipaint::GuiSkin>>,
+    /// 当前会话是否为未启用工业工厂包的纯底座模式。
+    pub pure_base: bool,
+    /// 只读底座四幕主线 HUD 视图（未同步时为 `None`）。
+    pub mainline: Option<mw_ui::mainline::MainlineHudView>,
 }
 
 /// 八方位名称。
@@ -206,7 +210,7 @@ impl Overlay {
                     stage.reserve("fps", Layer::Hud, super::stage::to_layout(outer));
                 }
             }
-            self.draw_goal(&p, &mut stage, &pal, info);
+            self.draw_goal(ctx, &p, &mut stage, &pal, info);
             self.draw_status(&p, &mut stage, &pal, info);
             self.draw_speed_dial(&p, &mut stage, &pal);
             if let Some(hint) = info.prompt_hint.as_deref() {
@@ -239,6 +243,7 @@ impl Overlay {
                 info.combat.as_ref(),
                 info.reduced_motion,
             );
+            self.draw_mainline_boss(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info);
         }
@@ -249,6 +254,7 @@ impl Overlay {
         self.draw_net_overlays(ctx, &p, &pal, screen);
         self.draw_waypoint_create(ctx, &pal);
         self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
+        self.draw_mainline_victory(ctx, info);
     }
 }
 

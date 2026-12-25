@@ -64,6 +64,8 @@ fn base_info() -> HudInfo<'static> {
         space_hud: None,
         phase_sec: 0.0,
         skin: None,
+        pure_base: false,
+        mainline: None,
     }
 }
 

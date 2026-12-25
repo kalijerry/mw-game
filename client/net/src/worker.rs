@@ -97,6 +97,8 @@ pub(crate) enum WorkerMsg {
     Hold(bool),
     /// 立刻拉取一轮生物与环境快照，事件入队后通过通道通知。
     SyncWildlife(mpsc::Sender<()>),
+    /// 立即触发一轮 `MWM2` 底座主线只读快照查询。
+    QueryMainline,
     /// 先把已经交来的操作发完再断开。
     Finish,
     /// 弱网模拟开关或参数已变化。

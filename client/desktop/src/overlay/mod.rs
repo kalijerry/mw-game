@@ -40,6 +40,8 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod light_grid;
+mod mainline;
+pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
 mod map_cave;
 mod map_claims;
@@ -219,6 +221,12 @@ pub struct Overlay {
     hint: scene_hint_draw::HintView,
     /// 音效：每帧由窗口循环喂游戏状态。
     pub sfx: crate::sfx::Sfx,
+    /// 底座主线通关结算与致谢页流转状态。
+    mainline_victory: RefCell<mw_ui::mainline::MainlineVictoryFlow>,
+    victory_translator: RefCell<mw_uipaint::Translator>,
+    victory_action: RefCell<Option<mw_ui::VictoryAction>>,
+    /// 当前存档是否已弹出过通关结算浮层。
+    pub(crate) victory_shown: bool,
 }
 
 #[cfg(test)]
@@ -233,6 +241,8 @@ mod tests_docks;
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_mainline;
 #[cfg(test)]
 mod tests_map_menu;
 #[cfg(test)]

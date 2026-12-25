@@ -75,6 +75,9 @@ impl Overlay {
                 }
             };
         }
+        if self.victory_open() {
+            return Press::Used(None);
+        }
         if self.net.as_ref().is_some_and(|n| n.show_modal) {
             if !repeat {
                 match k {
