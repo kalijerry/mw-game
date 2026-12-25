@@ -9875,20 +9875,16 @@
       "texture": "item/warehouse"
     },
     {
-      "key": "base:warp_gate_core",
-      "texture": "item/bulk_core"
-    },
-    {
       "key": "base:warp_seg_assembly",
-      "texture": "item/catalyst_alloy_gear"
+      "texture": "item/parcel"
     },
     {
       "key": "base:warp_seg_control",
-      "texture": "item/cell_core"
+      "texture": "item/circuit"
     },
     {
       "key": "base:warp_seg_power",
-      "texture": "item/battery_pack_t2"
+      "texture": "item/wire"
     },
     {
       "key": "base:warp_seg_structure",

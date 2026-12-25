@@ -110,6 +110,11 @@ capsule_homing | device teal
 death_compass | emblem violet ~heart
 overflow_void_kit | plaque violet target
 endgame_trophy_.* | trophy gold
+medal_warp_gate | emblem gold target
+warp_seg_structure | plaque slate grid
+warp_seg_power | coil amber
+warp_seg_control | card teal chip
+warp_seg_assembly | plaque violet gear
 .*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel

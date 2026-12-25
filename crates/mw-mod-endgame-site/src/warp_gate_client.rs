@@ -106,14 +106,13 @@ impl Shared {
 }
 
 impl PowerClient for Client {
-    fn refuel(&mut self, grid: &mut Grid, now_ms: u64) {
+    fn refuel(&mut self, grid: &mut Grid, _now_ms: u64) {
         let mut st = self.shared.write().unwrap_or_else(|e| e.into_inner());
         if st.rows.is_empty() {
             return;
         }
         let topo = build_topology(grid.spec());
-        let mut newly = None;
-        for (&pos, row) in st.rows.iter_mut() {
+        for row in st.rows.values_mut() {
             row.port = row.index.map(|i| grid.spec().stores[i].port);
             row.grid_tier = row
                 .port
@@ -121,14 +120,6 @@ impl PowerClient for Client {
                 .and_then(|&seg| topo.segment_tier[seg])
                 .unwrap_or(0);
             row.pull_inputs(&self.ids);
-            let dt = now_ms.saturating_sub(row.last_ms);
-            row.last_ms = row.last_ms.max(now_ms);
-            if row.state.advance(now_ms, dt, row.grid_tier, row.powered) && newly.is_none() {
-                newly = Some((pos, now_ms));
-            }
-        }
-        if let Some((pos, at_ms)) = newly {
-            st.step_row_victory(pos, at_ms);
         }
     }
 
