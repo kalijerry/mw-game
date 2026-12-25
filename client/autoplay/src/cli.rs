@@ -18,6 +18,10 @@ pub(crate) struct Opts {
     pub(crate) aggregate_dir: Option<PathBuf>,
     pub(crate) gate: BatchGate,
     pub(crate) loud: bool,
+    /// `--mode factory` 时走工业八时代里程碑表。
+    pub(crate) factory: bool,
+    /// 从 `--save` 目录里的检查点续跑。
+    pub(crate) resume: bool,
 }
 
 fn flag_val<'a>(args: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
@@ -63,14 +67,29 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
             BatchGate::default().min_first_try_rate,
         )?,
     };
+    let factory = match flag_val(args, "--mode")? {
+        None => false,
+        Some("factory") => true,
+        Some(other) => return Err(format!("未知 --mode：{other}（支持：factory）")),
+    };
+    let resume = args.iter().any(|a| a == "--resume");
+    let save = flag_val(args, "--save")?.map(PathBuf::from);
+    if resume && save.is_none() {
+        return Err("--resume 需要配合 --save <目录> 使用".to_owned());
+    }
+    if factory && seeds.is_some() {
+        return Err("--mode factory 暂不支持 --seeds 批跑".to_owned());
+    }
     Ok(Opts {
+        factory,
+        resume,
         seed,
         seeds,
         retries,
         until: flag_val(args, "--until")?.map(str::to_owned),
         need: flag_val(args, "--need")?.map(str::to_owned),
         plan: flag_val(args, "--plan")?.map(str::to_owned),
-        save: flag_val(args, "--save")?.map(PathBuf::from),
+        save,
         out: flag_val(args, "--out")?.map(PathBuf::from),
         json_out: flag_val(args, "--json-out")?.map(PathBuf::from),
         aggregate_dir: flag_val(args, "--aggregate-dir")?.map(PathBuf::from),
@@ -153,4 +172,18 @@ pub(crate) fn emit_summary(results: Vec<SeedResult>, opts: &Opts) -> Result<(), 
         ));
     }
     Ok(())
+}
+
+const CHECKPOINT_FILE: &str = "checkpoint.txt";
+
+/// 已做完的里程碑数；没有检查点就从头来。
+pub(crate) fn load_checkpoint(dir: &Path) -> usize {
+    std::fs::read_to_string(dir.join(CHECKPOINT_FILE))
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+pub(crate) fn store_checkpoint(dir: &Path, done: usize) -> Result<(), String> {
+    write_file(&dir.join(CHECKPOINT_FILE), &done.to_string())
 }

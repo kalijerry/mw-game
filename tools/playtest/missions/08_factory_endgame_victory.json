@@ -1,0 +1,29 @@
+{
+  "id": "factory_endgame_victory",
+  "title": "工业终局主线与跃迁门通关",
+  "goal": "从空手生存推进工业全时代（石器→青铜→铁器→蒸汽→电气→信息→智能→超越），搭建五档供电与库网物流，合成星核燃料与跃迁门四分段及核心，完成跃迁门激活并验证 Medals::WarpGate、权威 factory_victory 广播与共用 VictoryOverlay 幂等结算。",
+  "profile": "authentic",
+  "clock_mode": "think_pause",
+  "multiplayer": false,
+  "perf_sensitive": false,
+  "seed": 2026,
+  "budget": {
+    "max_input_tokens": 400000,
+    "max_output_tokens": 60000,
+    "max_steps": 400,
+    "max_elapsed_secs": 1800
+  },
+  "checkpoints": [
+    "stone_and_bronze_tools_ready",
+    "iron_crusher_and_steam_power_running",
+    "electric_and_vault_tier4_ready",
+    "tungsten_and_stellar_particle_obtained",
+    "warp_gate_segments_and_fuel_loaded",
+    "warp_gate_activated_and_victory_shown"
+  ],
+  "success_criteria": [
+    "跃迁门核心在五档供电与 10 份星核燃料下完成 10 秒充能并点亮 base:medal_warp_gate",
+    "权威服务端幂等发出一次 factory_victory 系统通知，客户端弹出共用 VictoryOverlay",
+    "选择继续游玩或存盘重启重读后不会重复弹出结算浮层或重复发奖"
+  ]
+}

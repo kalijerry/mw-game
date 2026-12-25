@@ -3,14 +3,20 @@
 //! 保留参数：`--seed N`、`--out 报告.md`、`--until 里程碑`、`--need 里程碑`、`--plan 物品`、`--save 目录`、`--loud`。
 //! 新增参数：`--seeds default|s1,s2,...`、`--retries N`、`--min-pass-rate R`、`--min-first-try-rate R`、
 //! `--json-out 文件.json`、`--aggregate-dir 目录`。
+//! `--mode factory` 走工业八时代里程碑；`--resume` 配合 `--save` 从检查点续跑。
 
 mod cli;
+mod tree;
 
-use cli::{emit_summary, parse_opts, run_aggregate, with_temp_dir, write_file, Opts};
+use cli::{
+    emit_summary, load_checkpoint, parse_opts, run_aggregate, store_checkpoint, with_temp_dir,
+    write_file, Opts,
+};
 use mw_autoplay::batch::json::seed_to_json;
 use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
+use mw_autoplay::goals_factory::FACTORY_GOALS;
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
@@ -41,7 +47,7 @@ fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
         ..StreamConfig::default()
     };
     let bot = Bot::spawn(dir, seed, cfg)?;
-    plan(&bot, item, 0);
+    tree::plan(&bot, item, 0);
     Ok(())
 }
 
@@ -58,13 +64,18 @@ fn run_attempt(
     };
     let mut bot = Bot::spawn(dir, seed, cfg)?;
     bot.diary.loud = opts.loud;
+    let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
+    let start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
+    if start_idx > 0 {
+        eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
+    }
     let target = opts
         .need
         .as_deref()
         .or(opts.until.as_deref())
         .unwrap_or("铁粉");
     let run_clock = Instant::now();
-    for g in GOALS {
+    for (idx, g) in goals.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
         bot.chasing.clear();
         bot.sense.trips.clear();
@@ -87,6 +98,7 @@ fn run_attempt(
         let leg = bot
             .diary
             .close_at(g.era, g.name, stuck, stuck_pos, leg_wall);
+        let done = leg.stuck.is_none();
         eprintln!(
             "{} {}：{} {}（真实 {:.0} 秒）",
             leg.era,
@@ -97,6 +109,11 @@ fn run_attempt(
         );
         if let Some(path) = &opts.out {
             write_file(path, &bot.diary.report(seed))?;
+        }
+        // 中途停掉也能从断点续跑。
+        if done && opts.save.is_some() {
+            store_checkpoint(dir, idx + 1)?;
+            bot.save()?;
         }
         if opts.until.as_deref() == Some(g.name) {
             break;
@@ -127,8 +144,11 @@ fn run_single(opts: &Opts) -> Result<(), String> {
     let mut last_report = String::new();
     for attempt in 1..=opts.retries {
         let (outcome, report) = if let Some(dir) = &opts.save {
-            if dir.exists() {
-                return Err(format!("存档目录已存在：{}", dir.display()));
+            if dir.exists() && !opts.resume {
+                return Err(format!(
+                    "存档目录已存在：{}（续跑请加 --resume）",
+                    dir.display()
+                ));
             }
             run_attempt(dir, opts.seed, attempt, opts)?
         } else {
@@ -184,29 +204,4 @@ fn run_batch(seeds: &[i64], opts: &Opts) -> Result<(), String> {
         results.push(build_seed_result(seed, target, attempts));
     }
     emit_summary(results, opts)
-}
-
-/// 打印一样东西的最省做法树。
-fn plan(bot: &Bot, item: &str, depth: usize) {
-    let pad = "  ".repeat(depth);
-    let best = bot.book.ways(item).iter().min_by(|a, b| {
-        bot.book
-            .way_cost(&bot.items, a)
-            .total_cmp(&bot.book.way_cost(&bot.items, b))
-    });
-    let Some(w) = best else {
-        println!("{pad}{item}：没有来源");
-        return;
-    };
-    println!(
-        "{pad}{item}（约 {:.0} 秒）← {:?}",
-        bot.book.cost(item),
-        w.how
-    );
-    if depth < 12 {
-        for (k, n) in &w.inputs {
-            println!("{pad}  ×{n}");
-            plan(bot, k, depth + 1);
-        }
-    }
 }

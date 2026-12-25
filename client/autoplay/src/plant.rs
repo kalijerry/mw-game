@@ -169,7 +169,18 @@ impl Bot {
                 continue;
             }
             self.aim(point);
+            let deaths = self.diary.all.deaths;
             for _ in 0..3 {
+                if self.diary.all.deaths > deaths {
+                    return Err(format!("摆 {item} 时死了"));
+                }
+                if self
+                    .inv
+                    .held()
+                    .is_none_or(|s| self.items.get(s.item).key != item)
+                {
+                    self.hold(item)?;
+                }
                 let mouse_delta = self.turn_to(point).0;
                 let mut input = FrameInput {
                     mouse_delta,

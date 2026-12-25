@@ -109,18 +109,23 @@ impl Overlay {
         tr.window_open = true;
         let ui_events = tr.translate(events, time, false);
         for ev in ui_events {
+            // 浮层处理完事件可能已关闭，所属路线要先记下。
+            let track = flow.active_track();
             if let Some(action) = flow.event(&ev) {
                 if matches!(
                     action,
                     VictoryAction::ContinuePlay | VictoryAction::ReturnTitle
                 ) {
-                    if self.active_victory_track.get()
+                    if track
                         == Some(mw_ui::VictoryTrack::Pack(
                             mw_ui::expedition::EXPEDITION_TRACK_ID,
                         ))
                     {
                         self.expedition_victory_shown = true;
                         self.persist_expedition_victory_shown();
+                    } else if track == Some(mw_ui::VictoryTrack::FactoryWarpGate) {
+                        self.factory_victory_shown = true;
+                        self.persist_factory_victory_shown();
                     } else {
                         self.victory_shown = true;
                         self.persist_victory_shown();
