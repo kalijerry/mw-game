@@ -33,10 +33,15 @@ fn average(sum: u16) -> (u8, u8) {
 }
 
 impl LightSums {
-    pub(crate) fn new(buf: &NeighborBuf, looks: &[Look]) -> LightSums {
-        let mut out = Box::new([0u16; BUF3]);
+    /// 分配可复用的空光照和缓冲。
+    pub(crate) fn empty() -> LightSums {
+        LightSums(Box::new([0u16; BUF3]))
+    }
+
+    /// 复用已有缓冲重填全部格子的可加光照。
+    pub(crate) fn fill(&mut self, buf: &NeighborBuf, looks: &[Look]) {
         let cells = buf.codes().iter().zip(buf.lights());
-        for (slot, (&code, &light)) in out.iter_mut().zip(cells) {
+        for (slot, (&code, &light)) in self.0.iter_mut().zip(cells) {
             let light = u16::from(light);
             let open = (light >> 4) | ((light & 15) << BLOCK) | (1 << OPEN);
             *slot = if looks[code as usize].has(class::OPAQUE) {
@@ -45,7 +50,6 @@ impl LightSums {
                 open
             };
         }
-        LightSums(out)
     }
 
     /// 面前一格下标为 `front`、切线方向下标增量为 `u`、`v` 的面。

@@ -142,6 +142,7 @@ impl ChunkStreamer {
 
     fn send_batch(&mut self, batch: &mut Batch) {
         batch.sent = true;
+        let mut jobs = Vec::new();
         for &pos in &batch.chunks {
             let Some(empty) = self.world.chunk(pos).map(|c| c.is_empty()) else {
                 continue;
@@ -159,8 +160,12 @@ impl ChunkStreamer {
                 self.metrics.on_meshed(pos);
                 batch.done.push((pos, None));
             } else {
-                batch.asked.insert(pos, self.submit_mesh(pos, true));
+                let (serial, job) = self.prepare_mesh_job(pos, true);
+                batch.asked.insert(pos, serial);
+                jobs.push(job);
             }
         }
+        self.pool
+            .submit_boxed_batch(crate::pool::Priority::Interactive, jobs);
     }
 }

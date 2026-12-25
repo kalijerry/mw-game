@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 
-type Job = Box<dyn FnOnce() + Send>;
+pub(crate) type Job = Box<dyn FnOnce() + Send>;
 
 /// 连续执行多少个 `urgent` 任务后让出一次机会给 `normal`。
 const URGENT_QUOTA: usize = 4;
@@ -28,6 +28,7 @@ struct Queues {
     urgent: VecDeque<Job>,
     normal: VecDeque<Job>,
     urgent_streak: usize,
+    idle: usize,
     closed: bool,
 }
 
@@ -87,6 +88,7 @@ impl Pool {
         self.workers.len()
     }
 
+    #[cfg(test)]
     pub fn submit(&self, urgent: bool, job: impl FnOnce() + Send + 'static) {
         let prio = if urgent {
             Priority::Urgent
@@ -96,17 +98,57 @@ impl Pool {
         self.submit_with(prio, job);
     }
 
-    /// 按指定优先级提交任务。
+    /// 按指定优先级提交任务；释放锁后再按空闲工作线程数唤醒，避免锁 ping-pong 与空转唤醒。
     pub fn submit_with(&self, prio: Priority, job: impl FnOnce() + Send + 'static) {
         let (lock, wake) = &*self.shared;
-        let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
-        let list = match prio {
-            Priority::Interactive => &mut q.interactive,
-            Priority::Urgent => &mut q.urgent,
-            Priority::Normal => &mut q.normal,
+        let idle = {
+            let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let list = match prio {
+                Priority::Interactive => &mut q.interactive,
+                Priority::Urgent => &mut q.urgent,
+                Priority::Normal => &mut q.normal,
+            };
+            list.push_back(Box::new(job));
+            q.idle
         };
-        list.push_back(Box::new(job));
+        notify_idle(wake, idle, 1);
+    }
+
+    /// 一次加锁批量提交同优先级任务；空批次直接返回不抢锁。
+    pub(crate) fn submit_boxed_batch(&self, prio: Priority, jobs: Vec<Job>) {
+        if jobs.is_empty() {
+            return;
+        }
+        let added = jobs.len();
+        let (lock, wake) = &*self.shared;
+        let idle = {
+            let mut q = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let list = match prio {
+                Priority::Interactive => &mut q.interactive,
+                Priority::Urgent => &mut q.urgent,
+                Priority::Normal => &mut q.normal,
+            };
+            list.extend(jobs);
+            q.idle
+        };
+        notify_idle(wake, idle, added);
+    }
+}
+
+#[inline]
+fn notify_idle(wake: &Condvar, idle: usize, added: usize) {
+    let wakes = idle.min(added);
+    if wakes == 0 {
+        return;
+    }
+    if wakes == 1 {
         wake.notify_one();
+    } else if wakes >= idle {
+        wake.notify_all();
+    } else {
+        for _ in 0..wakes {
+            wake.notify_one();
+        }
     }
 }
 
@@ -122,7 +164,9 @@ fn work(shared: &(Mutex<Queues>, Condvar)) {
                 if q.closed {
                     break None;
                 }
+                q.idle += 1;
                 q = wake.wait(q).unwrap_or_else(|e| e.into_inner());
+                q.idle = q.idle.saturating_sub(1);
             }
         };
         match job {

@@ -44,21 +44,31 @@ fn transpose(mut x: u64) -> u64 {
 }
 
 impl Masks {
-    pub(crate) fn new(buf: &NeighborBuf, looks: &[Look]) -> Masks {
-        let mut rows = Box::new([[0u32; BUF_ROWS]; class::COUNT]);
+    /// 分配可复用的空性质位图。
+    pub(crate) fn empty() -> Masks {
+        Masks {
+            rows: Box::new([[0u32; BUF_ROWS]; class::COUNT]),
+        }
+    }
+
+    /// 复用已有位图重填，逐行整写无需预先清零。
+    pub(crate) fn fill(&mut self, buf: &NeighborBuf, looks: &[Look]) {
         for (r, codes) in buf.codes().chunks_exact(BUF).enumerate() {
+            let mut row_bits = [0u32; class::COUNT];
             for (part, cells) in codes.chunks(8).enumerate() {
                 let mut bytes = [0u8; 8];
                 for (b, &code) in bytes.iter_mut().zip(cells) {
                     *b = looks[code as usize].class;
                 }
                 let bits = transpose(u64::from_le_bytes(bytes));
-                for (c, of_class) in rows.iter_mut().enumerate() {
-                    of_class[r] |= ((bits >> (8 * c)) as u32 & 0xff) << (8 * part);
+                for (c, slot) in row_bits.iter_mut().enumerate() {
+                    *slot |= ((bits >> (8 * c)) as u32 & 0xff) << (8 * part);
                 }
             }
+            for (c, of_class) in self.rows.iter_mut().enumerate() {
+                of_class[r] = row_bits[c];
+            }
         }
-        Masks { rows }
     }
 
     /// 本区块里带某种性质的格子，按 y、z、x 升序给出区块内坐标。

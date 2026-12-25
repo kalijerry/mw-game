@@ -102,6 +102,8 @@ impl ChunkStreamer {
         let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
         let mut unready = Vec::new();
+        let mut interactive_jobs = Vec::new();
+        let mut urgent_jobs = Vec::new();
         // 只因看得太久而停下时，下一帧从停下的地方接着看，远处能建的才不会一直轮不到。
         // 还有玩家改动排在后面时不停，要一路看到它。
         let mut resume = false;
@@ -163,8 +165,17 @@ impl ChunkStreamer {
             }
             self.interactive_dirty.remove(&pos);
             budget -= 1;
-            self.submit_mesh(pos, interactive);
+            let (_, job) = self.prepare_mesh_job(pos, interactive);
+            if interactive {
+                interactive_jobs.push(job);
+            } else {
+                urgent_jobs.push(job);
+            }
         }
+        self.pool
+            .submit_boxed_batch(crate::pool::Priority::Interactive, interactive_jobs);
+        self.pool
+            .submit_boxed_batch(crate::pool::Priority::Urgent, urgent_jobs);
         unready.into_iter().for_each(|p| self.wanting_mesh.park(p));
         if !resume {
             self.wanting_mesh.recall();
@@ -174,8 +185,12 @@ impl ChunkStreamer {
         self.metrics.record_peaks(s);
     }
 
-    /// 给 `pos` 派一个网格任务，取此刻的世界；返回结果应带的序号。
-    pub(super) fn submit_mesh(&mut self, pos: ChunkPos, interactive: bool) -> u64 {
+    /// 给 `pos` 准备一个网格任务，取此刻的世界；返回结果应带的序号与闭包。
+    pub(super) fn prepare_mesh_job(
+        &mut self,
+        pos: ChunkPos,
+        interactive: bool,
+    ) -> (u64, crate::pool::Job) {
         self.serial += 1;
         let serial = self.serial;
         self.latest.insert(pos, serial);
@@ -206,12 +221,7 @@ impl ChunkStreamer {
         } else {
             HashSet::new()
         };
-        let prio = if interactive {
-            crate::pool::Priority::Interactive
-        } else {
-            crate::pool::Priority::Urgent
-        };
-        self.pool.submit_with(prio, move || {
+        let job: crate::pool::Job = Box::new(move || {
             mw_trace::zone!("区块.网格");
             let t = Instant::now();
             estimate_sky(&mut shared, &above, &*registry);
@@ -219,23 +229,40 @@ impl ChunkStreamer {
             if interactive {
                 estimate_open(&mut shared, &edited, &*registry);
             }
-            let snap = Snapshot::from_shared(shared);
+            let snap = Snapshot::from_shared_at(pos, shared);
             let is_coarse = |c: ChunkPos| coarse.contains(&c);
-            let mut m = if coarse.is_empty() {
-                mesher.mesh_detail(&snap, &*registry, pos, detail)
-            } else {
-                mesher.mesh_detail(&CoarseView::new(&snap, &is_coarse), &*registry, pos, detail)
-            };
-            decorator.decorate(pos, &mut m);
-            track(&ns, 2, t);
+            thread_local! {
+                static MESH_OUT: std::cell::RefCell<mw_world::ChunkMesh> =
+                    std::cell::RefCell::new(mw_world::ChunkMesh::default());
+            }
+            let (opaque, translucent) = MESH_OUT.with(|cell| {
+                let mut m = cell.borrow_mut();
+                if coarse.is_empty() {
+                    mesher.mesh_detail_into(&snap, &*registry, pos, detail, &mut m);
+                } else {
+                    mesher.mesh_detail_into(
+                        &CoarseView::new(&snap, &is_coarse),
+                        &*registry,
+                        pos,
+                        detail,
+                        &mut m,
+                    );
+                }
+                decorator.decorate(pos, &mut m);
+                track(&ns, 2, t);
+                (
+                    part(&m.opaque, &*slots, skirt),
+                    part(&m.translucent, &*slots, None),
+                )
+            });
             let _ = tx.send(Msg::Meshed {
                 pos,
                 serial,
-                opaque: part(&m.opaque, &*slots, skirt),
-                translucent: part(&m.translucent, &*slots, None),
+                opaque,
+                translucent,
                 lamps: lamps_in(&snap, pos, &*registry),
             });
         });
-        serial
+        (serial, job)
     }
 }

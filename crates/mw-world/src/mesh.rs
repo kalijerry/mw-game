@@ -1,13 +1,90 @@
 //! 网格化：把区块变成纯顶点数据，不含任何图形库类型。
 
+use std::cell::RefCell;
+
 use crate::block::BlockRegistry;
 use crate::bushy::mesh_bushy;
 use crate::coords::{ChunkPos, Face, CHUNK_SIZE};
 use crate::cover::mesh_cover;
+use crate::cull::{FaceRows, Masks, S};
 use crate::face::{emit_quad, Sampler};
+use crate::face_buf::NeighborBuf;
 use crate::finish::MeshDetail;
+use crate::greedy::{Layer, BLANK};
+use crate::look::Look;
+use crate::shade::LightSums;
 use crate::special::mesh_special;
+use crate::tint::{TintField, TintScratch};
 use crate::world::BlockAccess;
+
+pub(crate) struct SamplerBuf {
+    pub(crate) buf: NeighborBuf,
+    pub(crate) looks: Vec<Look>,
+    pub(crate) masks: Masks,
+    pub(crate) tint: TintField,
+}
+
+impl SamplerBuf {
+    pub(crate) fn new() -> Self {
+        Self {
+            buf: NeighborBuf::empty(),
+            looks: Vec::new(),
+            masks: Masks::empty(),
+            tint: TintField::default(),
+        }
+    }
+}
+
+/// 网格化可复用工作缓冲：跨区块保留邻域、位图、光照和、光色与合并层数组，避免重复堆分配。
+pub struct MeshScratch {
+    sampler: Option<SamplerBuf>,
+    pub(crate) tint_scratch: TintScratch,
+    pub(crate) sums: LightSums,
+    pub(crate) exposed: Box<[FaceRows; 6]>,
+    pub(crate) cells: Box<Layer>,
+}
+
+impl Default for MeshScratch {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MeshScratch {
+    /// 创建一组可复用的空网格化工作缓冲。
+    pub fn new() -> Self {
+        Self {
+            sampler: Some(SamplerBuf::new()),
+            tint_scratch: TintScratch::default(),
+            sums: LightSums::empty(),
+            exposed: Box::new([[[0; S]; S]; 6]),
+            cells: Box::new([[BLANK; S]; S]),
+        }
+    }
+
+    pub(crate) fn take_sampler(&mut self) -> SamplerBuf {
+        self.sampler.take().unwrap_or_else(SamplerBuf::new)
+    }
+
+    pub(crate) fn put_sampler(&mut self, sb: SamplerBuf) {
+        self.sampler = Some(sb);
+    }
+}
+
+thread_local! {
+    static MESH_SCRATCH: RefCell<MeshScratch> = RefCell::new(MeshScratch::new());
+}
+
+/// 在当前线程的复用工作缓冲上执行网格化；若发生重入则退回临时缓冲。
+pub(crate) fn with_mesh_scratch<R>(f: impl FnOnce(&mut MeshScratch) -> R) -> R {
+    MESH_SCRATCH.with(|cell| match cell.try_borrow_mut() {
+        Ok(mut scratch) => f(&mut scratch),
+        Err(_) => {
+            let mut local = MeshScratch::new();
+            f(&mut local)
+        }
+    })
+}
 
 /// 顶点标志：随风摆动（植物）。
 pub const FLAG_WAVING: u8 = 1;
@@ -70,6 +147,12 @@ impl MeshData {
     pub fn is_empty(&self) -> bool {
         self.indices.is_empty()
     }
+
+    /// 清空顶点与索引，保留已分配容量以供复用。
+    pub fn clear(&mut self) {
+        self.vertices.clear();
+        self.indices.clear();
+    }
 }
 
 /// 一个区块的两组网格：不透明先画，半透明关闭深度写入后由远到近画。
@@ -79,6 +162,14 @@ pub struct ChunkMesh {
     pub opaque: MeshData,
     /// 半透明部分，后画。
     pub translucent: MeshData,
+}
+
+impl ChunkMesh {
+    /// 清空两组网格数据，保留已分配容量以供复用。
+    pub fn clear(&mut self) {
+        self.opaque.clear();
+        self.translucent.clear();
+    }
 }
 
 /// 网格生成器接口，可换成合并面等实现而不影响调用方。
@@ -91,6 +182,18 @@ pub trait ChunkMesher {
         chunk: ChunkPos,
         detail: MeshDetail,
     ) -> ChunkMesh;
+
+    /// 复用输出容器生成 `chunk` 的网格，保留容量以减少工作线程堆分配。
+    fn mesh_detail_into(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+        out: &mut ChunkMesh,
+    ) {
+        *out = self.mesh_detail(world, registry, chunk, detail);
+    }
 
     /// 不带附加画法的网格。
     fn mesh(
@@ -119,38 +222,55 @@ impl ChunkMesher for FaceCullMesher {
         detail: MeshDetail,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        let s = Sampler::new(world, registry, chunk).with_detail(detail);
-        let origin = chunk.origin();
-        for y in 0..CHUNK_SIZE {
-            for z in 0..CHUNK_SIZE {
-                for x in 0..CHUNK_SIZE {
-                    let pos = origin.offset([x, y, z]);
-                    let id = s.block(pos);
-                    if !registry.is_visible(id)
-                        || registry.is_partial(id)
-                        || registry.fluid(id).is_some()
-                    {
-                        continue;
-                    }
-                    let translucent = registry.is_translucent(id);
-                    for face in Face::ALL {
-                        if let Some(info) = s.face_info_for(pos, id, face) {
-                            let target = if translucent {
-                                &mut out.translucent
-                            } else {
-                                &mut out.opaque
-                            };
-                            emit_quad(target, [x, y, z], face, &info, 1, 1);
+        self.mesh_detail_into(world, registry, chunk, detail, &mut out);
+        out
+    }
+
+    fn mesh_detail_into(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+        out: &mut ChunkMesh,
+    ) {
+        out.clear();
+        with_mesh_scratch(|scratch| {
+            let sb = scratch.take_sampler();
+            let s = Sampler::new_with(world, registry, chunk, sb, &mut scratch.tint_scratch)
+                .with_detail(detail);
+            let origin = chunk.origin();
+            for y in 0..CHUNK_SIZE {
+                for z in 0..CHUNK_SIZE {
+                    for x in 0..CHUNK_SIZE {
+                        let pos = origin.offset([x, y, z]);
+                        let id = s.block(pos);
+                        if !registry.is_visible(id)
+                            || registry.is_partial(id)
+                            || registry.fluid(id).is_some()
+                        {
+                            continue;
+                        }
+                        let translucent = registry.is_translucent(id);
+                        for face in Face::ALL {
+                            if let Some(info) = s.face_info_for(pos, id, face) {
+                                let target = if translucent {
+                                    &mut out.translucent
+                                } else {
+                                    &mut out.opaque
+                                };
+                                emit_quad(target, [x, y, z], face, &info, 1, 1);
+                            }
                         }
                     }
                 }
             }
-        }
-        mesh_special(&s, chunk, &mut out);
-        if detail.bushy_leaves {
-            mesh_bushy(&s, chunk, &mut out.opaque);
-        }
-        mesh_cover(&s, chunk, detail, &mut out.opaque);
-        out
+            mesh_special(&s, chunk, out);
+            if detail.bushy_leaves {
+                mesh_bushy(&s, chunk, &mut out.opaque);
+            }
+            mesh_cover(&s, chunk, detail, &mut out.opaque);
+            scratch.put_sampler(s.into_parts());
+        });
     }
 }
