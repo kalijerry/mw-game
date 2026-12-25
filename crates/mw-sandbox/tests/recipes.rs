@@ -104,7 +104,7 @@ fn craft_consumes_one_of_each_and_craft_all_stops_when_full() {
 #[test]
 fn search_matches_name_and_key() {
     let (r, _) = builtin().unwrap();
-    assert!(search(&r, "镐").len() == 5);
+    assert!(search(&r, "镐").len() == 6);
     assert!(search(&r, "COPPER").len() >= 3);
     assert_eq!(search(&r, "").len(), r.len());
 }

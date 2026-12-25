@@ -123,6 +123,7 @@ python3 -B -m unittest discover -s tools
 | `mw-board` | 无 |
 | `mw-diet` | 无 |
 | `mw-enchant` | 无 |
+| `mw-mainline` | `mw-coord`（外部库 `serde`、`serde_json`） |
 | `mw-gear` | `mw-coord` |
 | `mw-research` | 无 |
 | `mw-keymap` | 无 |

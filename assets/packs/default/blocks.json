@@ -8648,6 +8648,17 @@
       },
       "model": "faces"
     },
+    "base:cinder_portal": {
+      "faces": {
+        "all": "cinder_portal"
+      },
+      "light": {
+        "color": "#ff6e2a",
+        "level": 12
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
     "base:claim_boundary": {
       "faces": {
         "all": "tech_hull_shell_gold"
@@ -23129,6 +23140,12 @@
       },
       "model": "faces"
     },
+    "base:ore_deep_crystal": {
+      "faces": {
+        "all": "ore_deep_crystal"
+      },
+      "model": "faces"
+    },
     "base:ore_gold": {
       "faces": {
         "all": "ore_gold"
@@ -28136,6 +28153,23 @@
       },
       "model": "faces"
     },
+    "base:return_portal": {
+      "faces": {
+        "all": "return_portal"
+      },
+      "light": {
+        "color": "#e8f4ff",
+        "level": 14
+      },
+      "model": "faces",
+      "render": "translucent"
+    },
+    "base:rift_stone": {
+      "faces": {
+        "all": "rift_stone"
+      },
+      "model": "faces"
+    },
     "base:rig_controller": {
       "emission": 0.35,
       "faces": {
@@ -29580,6 +29614,53 @@
         "up": "tech_pearl_top_t2"
       },
       "model": "faces"
+    },
+    "base:sanctum_brick": {
+      "faces": {
+        "all": "sanctum_brick"
+      },
+      "model": "faces"
+    },
+    "base:sanctum_crystal": {
+      "faces": {
+        "all": "sanctum_crystal"
+      },
+      "light": {
+        "color": "#c084fc",
+        "level": 15
+      },
+      "model": "faces"
+    },
+    "base:sanctum_pedestal": {
+      "faces": {
+        "down": "sanctum_brick",
+        "side": "sanctum_pedestal_side",
+        "up": "sanctum_pedestal_top"
+      },
+      "model": "faces"
+    },
+    "base:sanctum_pedestal_lit": {
+      "faces": {
+        "down": "sanctum_brick",
+        "side": "sanctum_pedestal_side",
+        "up": "sanctum_pedestal_lit_top"
+      },
+      "light": {
+        "color": "#66e0ff",
+        "level": 11
+      },
+      "model": "faces"
+    },
+    "base:sanctum_portal": {
+      "faces": {
+        "all": "sanctum_portal"
+      },
+      "light": {
+        "color": "#7b5cff",
+        "level": 13
+      },
+      "model": "faces",
+      "render": "translucent"
     },
     "base:sand": {
       "faces": {
