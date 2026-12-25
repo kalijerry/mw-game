@@ -2,7 +2,7 @@
 use mw_net::{Aboard, HandUse, LiftDir, PlayerPose};
 use mw_play::VoxelGame;
 
-pub(super) fn pose(game: &VoxelGame, swinging: bool) -> PlayerPose {
+pub(in crate::voxel_app) fn pose(game: &VoxelGame, swinging: bool) -> PlayerPose {
     let player = game.player();
     PlayerPose {
         feet: player.body.pos.to_array(),

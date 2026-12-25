@@ -156,12 +156,17 @@ impl LoadingScene {
             }
             LoadStep::PrepareChunks => {
                 if let Some(p) = self.prepared.as_mut() {
-                    // 区块由会话送来，进去之后边走边收，和联机一样。
-                    if p.hosted.is_some() {
-                        self.coord.finish_ready(self.coord.active_id().unwrap_or(0));
-                        return Ok(Some(LoadingOutcome::Ready));
-                    }
-                    let mut update = p.game.loading_stream_step();
+                    let (mut update, r, enter) = match &p.hosted {
+                        Some(h) => {
+                            let step = self.warm.step(&mut p.game, &h.session);
+                            (step.update, step.progress, step.enter)
+                        }
+                        None => {
+                            let update = p.game.loading_stream_step();
+                            let r = p.game.loading_readiness();
+                            (update, r, r.ready)
+                        }
+                    };
                     self.shell.gpu.follow(p.game.player().camera().eye);
                     let removed: Vec<[mw_world::Coord; 3]> =
                         update.removed.drain(..).map(|k| k.map(i64::from)).collect();
@@ -171,9 +176,8 @@ impl LoadingScene {
                             update.meshes.iter().map(|m| m.key).collect();
                         p.game.mark_chunks_uploaded(&keys);
                     }
-                    let r = p.game.loading_readiness();
                     self.coord.on_chunk_progress(r.done, r.total);
-                    if r.ready {
+                    if enter {
                         self.coord.finish_ready(self.coord.active_id().unwrap_or(0));
                         return Ok(Some(LoadingOutcome::Ready));
                     }
