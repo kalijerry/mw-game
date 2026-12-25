@@ -61,7 +61,7 @@ impl ScheduledFlow {
                 if allocator.supports_ranked_trees() {
                     let input = grid.allocation_input(loads);
                     return plan
-                        .solve(&input)
+                        .solve(&input, pool)
                         .unwrap_or_else(|| allocator.allocate(&input));
                 }
             }

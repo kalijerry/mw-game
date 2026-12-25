@@ -63,6 +63,8 @@ pub(super) struct CausesScratch {
     inside: Vec<i64>,
     outside: Vec<i64>,
     path: Vec<Path>,
+    spares: Vec<Vec<Spare>>,
+    open: Vec<Vec<Query>>,
 }
 
 struct Scan<'a> {
@@ -179,10 +181,17 @@ pub(super) fn causes(
     asked: &[usize],
     scratch: &mut CausesScratch,
 ) -> Vec<Option<(usize, u32)>> {
+    if asked.is_empty() {
+        return Vec::new();
+    }
     let branches = compact.branches.as_slice();
     let root = |node: usize| branches[node].root as usize;
-    let mut scan = Scan::reuse(branches, flow, scratch);
-    let mut spares = vec![Vec::new(); compact.roots.len()];
+    let roots = compact.roots.len();
+    let mut spares = std::mem::take(&mut scratch.spares);
+    spares.resize_with(roots, Vec::new);
+    for list in &mut spares {
+        list.clear();
+    }
     for (rank, s) in supplies.iter().enumerate().filter(|(_, s)| s.left != 0) {
         spares[root(s.node)].push(Spare {
             rank,
@@ -190,15 +199,32 @@ pub(super) fn causes(
             left: s.left as i64,
         });
     }
-    let mut open = vec![Vec::new(); compact.roots.len()];
+    let mut open = std::mem::take(&mut scratch.open);
+    open.resize_with(roots, Vec::new);
+    for list in &mut open {
+        list.clear();
+    }
     for (id, &node) in asked.iter().enumerate() {
         open[root(node)].push(Query { id, node });
     }
+    let mut scan = Scan::reuse(branches, flow, scratch);
     let mut out = vec![None; asked.len()];
-    for ((&start, spares), open) in compact.roots.iter().zip(spares).zip(open) {
+    for ((&start, spares), open) in compact.roots.iter().zip(&spares).zip(&mut open) {
+        if open.is_empty() {
+            continue;
+        }
         let end = branches[start as usize].end as usize;
-        hunt(&mut scan, start as usize, end, &spares, open, &mut out);
+        hunt(
+            &mut scan,
+            start as usize,
+            end,
+            spares,
+            std::mem::take(open),
+            &mut out,
+        );
     }
     scan.return_to(scratch);
+    scratch.spares = spares;
+    scratch.open = open;
     out
 }

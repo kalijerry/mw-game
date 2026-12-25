@@ -40,7 +40,11 @@ struct Dispatch<'a> {
 }
 
 impl Tree {
-    pub(in crate::scheduled) fn solve(&mut self, input: &AllocInput) -> Option<Allocation> {
+    pub(in crate::scheduled) fn solve(
+        &mut self,
+        input: &AllocInput,
+        pool: &impl crate::PageExecutor,
+    ) -> Option<Allocation> {
         if self.deep && !self.gave_up {
             let items = (input.spec.nodes + input.loads.len()) as u64;
             let budget = BUDGET + BUDGET_PER_ITEM * items;
@@ -55,7 +59,7 @@ impl Tree {
         if supplies.len() < 2 {
             return None;
         }
-        self.fold(input.loads, input.spec.links.len());
+        self.fold(input.loads, input.spec.links.len(), pool);
         let tree = &*self;
         let branches = tree.compact.branches.as_slice();
         let mut out = blank(input);
@@ -98,10 +102,11 @@ impl Tree {
         Some(out)
     }
 
-    /// 此刻还拿得出电的供给，按次序排列。总量大到可能溢出时返回 `None`。
-    pub(super) fn offers(&self, input: &AllocInput) -> Option<Vec<Supply>> {
+    /// 此刻还拿得出电的供给，按次序写入 `supplies`。总量大到可能溢出时返回 `None`。
+    pub(super) fn offers_into(&self, input: &AllocInput, supplies: &mut Vec<Supply>) -> Option<()> {
+        supplies.clear();
         let mut total: Power = 0;
-        let mut supplies = Vec::with_capacity(self.order.len());
+        supplies.reserve(self.order.len().saturating_sub(supplies.capacity()));
         for &terminal in &self.order {
             let (port, left) = terminal.offer(input);
             if left != 0 {
@@ -114,7 +119,14 @@ impl Tree {
                 });
             }
         }
-        (total <= MAX_TOTAL).then_some(supplies)
+        (total <= MAX_TOTAL).then_some(())
+    }
+
+    /// 此刻还拿得出电的供给，按次序排列。总量大到可能溢出时返回 `None`。
+    pub(super) fn offers(&self, input: &AllocInput) -> Option<Vec<Supply>> {
+        let mut supplies = Vec::new();
+        self.offers_into(input, &mut supplies)?;
+        Some(supplies)
     }
 
     /// 各片电网里还有剩余的供给。
@@ -136,8 +148,38 @@ impl Tree {
     ) {
         charge(self, input, supplies, &mut used, out);
         out.link_used = (self.compact.owner.iter())
-            .map(|&at| used.get(at as usize).map_or(0, |&flow| flow as Power))
+            .map(|at| {
+                let at = at.load(std::sync::atomic::Ordering::Relaxed);
+                used.get(at as usize).map_or(0, |&flow| flow as Power)
+            })
             .collect();
+    }
+
+    /// 复用 `used` 切片和 `out.link_used` 缓冲执行充电与线路回填，大网并行写回 `link_used`。
+    pub(super) fn finish_slice(
+        &self,
+        input: &AllocInput,
+        supplies: &mut [Supply],
+        used: &mut [i64],
+        out: &mut Allocation,
+        pool: &impl crate::PageExecutor,
+    ) {
+        charge(self, input, supplies, used, out);
+        let owner = &self.compact.owner;
+        out.link_used.resize(owner.len(), 0);
+        if owner.len() >= 16_384 {
+            pool.for_each(&mut out.link_used, 2048, |base, chunk| {
+                for (dst, at) in chunk.iter_mut().zip(&owner[base..]) {
+                    let at = at.load(std::sync::atomic::Ordering::Relaxed);
+                    *dst = used.get(at as usize).map_or(0, |&flow| flow as Power);
+                }
+            });
+        } else {
+            for (dst, at) in out.link_used.iter_mut().zip(owner) {
+                let at = at.load(std::sync::atomic::Ordering::Relaxed);
+                *dst = used.get(at as usize).map_or(0, |&flow| flow as Power);
+            }
+        }
     }
 }
 
@@ -148,6 +190,16 @@ pub(super) fn blank(input: &AllocInput) -> Allocation {
         store_in: vec![0; input.spec.stores.len()],
         ..Allocation::default()
     }
+}
+
+pub(super) fn blank_into(input: &AllocInput, out: &mut Allocation) {
+    out.loads.clear();
+    out.source_out.clear();
+    out.source_out.resize(input.spec.sources.len(), 0);
+    out.store_out.clear();
+    out.store_out.resize(input.spec.stores.len(), 0);
+    out.store_in.clear();
+    out.store_in.resize(input.spec.stores.len(), 0);
 }
 
 impl Allocation {

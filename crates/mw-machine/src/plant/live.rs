@@ -251,12 +251,16 @@ impl Schedule {
         self.visit(pool, open, 2048, |base, page| {
             page.orders(cells, base, policy, retry)
         });
+        let proposals: usize = self.pages.iter().map(Page::proposal_count).sum();
+        if proposals > 0 {
+            self.probe_ms = 0;
+            self.visit(pool, proposals, 256, |_, page| {
+                page.apply_orders_buf(cells, retry)
+            });
+        }
         let mut again = false;
         for page in &mut self.pages {
-            if page.has_proposal() {
-                self.probe_ms = 0;
-            }
-            again |= page.apply_orders(cells, retry)?;
+            again |= page.take_apply_result()?;
         }
         Ok(again)
     }

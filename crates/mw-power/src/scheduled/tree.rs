@@ -8,16 +8,20 @@ mod compact;
 mod direct;
 mod dispatch;
 mod grants;
+mod paths;
 mod regions;
 mod residual;
 mod served;
+mod split;
 
 use crate::components::{Components, Graph};
-use crate::{Grid, LoadReq, Power, TermStatus};
+use crate::{Grid, LoadReq, PageExecutor, TermStatus};
 use chains::Chains;
-use compact::{Branch, Compact, Wire};
+use compact::{Compact, Wire};
 pub(super) use grants::GrantsScratch;
+use paths::Paths;
 pub(super) use served::ServedScratch;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
 /// 深树上两种算法各有坏情况：分级计划每笔申请要沿父链走几遍，通用求解在
@@ -55,8 +59,12 @@ pub(super) struct Tree {
     index: Vec<u32>,
     wires: Vec<Wire>,
     /// Nodes that hold a terminal or have asked for power on this layout.
-    pinned: Vec<bool>,
+    pinned: Vec<AtomicBool>,
     compact: Compact,
+    /// `Compact::rebuild` 复用的临时数组，避免每次扩点重分配。
+    before: Vec<u32>,
+    /// 尚未固定的树节点数；归零后 `fold` 直接返回。
+    unpinned: usize,
     /// 用到才拆，接线变了重拆。
     chains: OnceLock<Chains>,
     // Sorted once by priority, sources before stores and then by index,
@@ -128,19 +136,26 @@ impl Tree {
             Terminal::Source(i) => spec.sources[i].priority,
             Terminal::Store(i) => spec.stores[i].priority,
         });
-        let mut pinned = vec![false; wires.len()];
+        let mut pinned: Vec<AtomicBool> =
+            (0..wires.len()).map(|_| AtomicBool::new(false)).collect();
+        let mut unpinned = wires.len();
         for &terminal in &order {
             let port = match terminal {
                 Terminal::Source(i) => spec.sources[i].port,
                 Terminal::Store(i) => spec.stores[i].port,
             };
-            pinned[index[port.node] as usize] = true;
+            let slot = pinned[index[port.node] as usize].get_mut();
+            if !std::mem::replace(slot, true) {
+                unpinned -= 1;
+            }
         }
         Some(Self {
             index,
             wires,
             pinned,
             compact: Compact::default(),
+            before: Vec::new(),
+            unpinned,
             chains: OnceLock::new(),
             order,
             deep,
@@ -151,18 +166,61 @@ impl Tree {
     /// Give every requesting node its own place in the folded tree. Machines
     /// ask from the same nodes over and over, so this soon stops changing.
     /// Returns whether the folded numbering changed.
-    pub(super) fn fold(&mut self, loads: &[LoadReq], links: usize) -> bool {
+    pub(super) fn fold(
+        &mut self,
+        loads: &[LoadReq],
+        links: usize,
+        pool: &impl PageExecutor,
+    ) -> bool {
         let mut stale = self.compact.index.is_empty();
-        for load in loads {
-            let Some(&at) = self.index.get(load.port.node) else {
-                continue;
-            };
-            if !std::mem::replace(&mut self.pinned[at as usize], true) {
-                stale |= self.compact.index.get(at as usize) == Some(&NONE);
+        if self.unpinned > 0 {
+            if loads.len() >= 16_384 && !stale {
+                let any_stale = AtomicBool::new(false);
+                let newly = std::sync::atomic::AtomicUsize::new(0);
+                let index = &self.index;
+                let pinned = &self.pinned;
+                let compact_index = &self.compact.index;
+                let _ = pool.generate(loads.len().div_ceil(4096), 1, |chunk| {
+                    let start = chunk * 4096;
+                    let end = (start + 4096).min(loads.len());
+                    for load in &loads[start..end] {
+                        let Some(&at) = index.get(load.port.node) else {
+                            continue;
+                        };
+                        let at = at as usize;
+                        // 稳态绝大多数节点已固定，先只读判断避免缓存行写入抖动。
+                        if pinned[at].load(Ordering::Relaxed) {
+                            continue;
+                        }
+                        if !pinned[at].swap(true, Ordering::Relaxed) {
+                            newly.fetch_add(1, Ordering::Relaxed);
+                            if compact_index.get(at) == Some(&NONE) {
+                                any_stale.store(true, Ordering::Relaxed);
+                            }
+                        }
+                    }
+                });
+                self.unpinned -= newly.into_inner();
+                stale |= any_stale.into_inner();
+            } else {
+                for load in loads {
+                    let Some(&at) = self.index.get(load.port.node) else {
+                        continue;
+                    };
+                    let at = at as usize;
+                    if !std::mem::replace(self.pinned[at].get_mut(), true) {
+                        self.unpinned -= 1;
+                        stale |= self.compact.index.get(at) == Some(&NONE);
+                        if self.unpinned == 0 {
+                            break;
+                        }
+                    }
+                }
             }
         }
         if stale {
-            self.compact = Compact::new(&self.wires, &self.pinned, links);
+            self.compact
+                .rebuild(&self.wires, &self.pinned, links, &mut self.before, pool);
             self.chains = OnceLock::new();
         }
         stale
@@ -175,90 +233,5 @@ impl Tree {
     /// Where a grid node sits in the folded tree. Only for pinned nodes.
     fn place(&self, node: usize) -> usize {
         self.compact.index[self.index[node] as usize] as usize
-    }
-}
-
-struct Paths<'a> {
-    branches: &'a [Branch],
-    state: Vec<State>,
-}
-
-impl Paths<'_> {
-    // At each reachable ancestor, consider its best descending path.
-    // Any down-and-back detour can be dropped on a tree. A saturated
-    // upward edge excludes all sources outside the current subtree.
-    fn first(&self, mut at: usize, lower_bound: u32) -> u32 {
-        let mut best = NONE;
-        loop {
-            let b = &self.branches[at];
-            let s = self.state[at];
-            best = best.min(s.best);
-            if s.flow == b.capacity || best == lower_bound {
-                return best;
-            }
-            at = b.parent as usize;
-        }
-    }
-
-    fn refresh(&mut self, at: usize) -> bool {
-        let mut best = self.state[at].local;
-        let mut child = at + 1;
-        let end = self.branches[at].end as usize;
-        while child < end {
-            let b = &self.branches[child];
-            let s = self.state[child];
-            if s.flow > -b.capacity {
-                best = best.min(s.best);
-            }
-            child = b.end as usize;
-        }
-        std::mem::replace(&mut self.state[at].best, best) != best
-    }
-
-    // Find the common ancestor and limiting edge in one pass. At equal
-    // limits prefer the first edge from the load, just like Routes::push.
-    fn limit(&self, mut load: usize, mut source: usize, max: Power) -> (usize, Power, Option<u32>) {
-        let mut room = max as i64;
-        let mut cut = None;
-        while !(load..self.branches[load].end as usize).contains(&source) {
-            let b = &self.branches[load];
-            let up = b.capacity - self.state[load].flow;
-            if up < room {
-                room = up;
-                cut = Some(b.low_edge);
-            }
-            load = b.parent as usize;
-        }
-        let mut down_limit = room;
-        while source != load {
-            let b = &self.branches[source];
-            let down = b.capacity + self.state[source].flow;
-            if down < room && down <= down_limit {
-                down_limit = down;
-                cut = Some(b.high_edge);
-            }
-            source = b.parent as usize;
-        }
-        (load, down_limit as Power, cut)
-    }
-
-    // Signed delta also handles rollback. Propagate a changed minimum
-    // only through open child edges. A reversal can reopen a closed edge.
-    fn adjust(&mut self, mut at: usize, join: usize, delta: i64, mut dirty: bool) {
-        while at != join {
-            let b = &self.branches[at];
-            let changed = dirty && self.refresh(at);
-            let flow = &mut self.state[at].flow;
-            let open = *flow > -b.capacity;
-            *flow += delta;
-            let now = *flow > -b.capacity;
-            dirty = open != now || (now && changed);
-            at = b.parent as usize;
-        }
-        while dirty && self.refresh(at) {
-            let b = &self.branches[at];
-            dirty = self.state[at].flow > -b.capacity;
-            at = b.parent as usize;
-        }
     }
 }

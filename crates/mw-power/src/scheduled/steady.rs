@@ -10,7 +10,6 @@
 use super::tree::{GrantsScratch, ServedScratch, Tree};
 use super::ScheduledFlow;
 use crate::{Allocation, Allocator, Grid, LoadReq, PageExecutor, Power, TermStatus, Wait};
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Weak;
 
 /// 电源少的电网重算很便宜，照旧整张求解。
@@ -31,8 +30,10 @@ pub struct SteadyFlow {
     offered: Vec<i64>,
     /// 上次没分到电的节点。只用来猜从哪一项起要逐项判定，猜错只会慢，不会错。
     lost: Vec<bool>,
+    has_lost: bool,
     scratch: GrantsScratch,
     served_scratch: ServedScratch,
+    asked_scratch: Vec<usize>,
     last: Option<Last>,
     whole: Option<Whole>,
 }
@@ -46,10 +47,17 @@ struct Whole {
 }
 
 struct Last {
-    served: Vec<i64>,
+    served: Vec<std::sync::atomic::AtomicI64>,
     flows: Allocation,
-    /// 在哪个节点申请会因为什么供不上。供不上时那里能拿到的电都已试过，所以与要多少无关。
-    reasons: BTreeMap<usize, Wait>,
+    /// 按节点编号升序存放 `(node, wait)`，供不上时那里能拿到的电都已试过，与要多少无关。
+    reasons: Vec<(usize, Wait)>,
+}
+
+impl Last {
+    fn reason(&self, node: usize) -> Option<Wait> {
+        let idx = self.reasons.binary_search_by_key(&node, |&(n, _)| n).ok()?;
+        Some(self.reasons[idx].1)
+    }
 }
 
 impl SteadyFlow {
@@ -64,7 +72,7 @@ impl SteadyFlow {
     ) -> Allocation {
         // 没有申请也要算：光伏给电池充电时，每台电池都可能要问遍全部电源。
         if allocator.supports_scheduled_flow() && allocator.supports_ranked_trees() {
-            if let Some(out) = self.settle(grid, loads) {
+            if let Some(out) = self.settle(grid, loads, pool) {
                 return out;
             }
             if grid.spec().sources.len() >= MIN_SOURCES && self.plan.tree(grid).is_none() {
@@ -103,7 +111,12 @@ impl SteadyFlow {
         flows
     }
 
-    fn settle(&mut self, grid: &Grid, loads: &[LoadReq]) -> Option<Allocation> {
+    fn settle(
+        &mut self,
+        grid: &Grid,
+        loads: &[LoadReq],
+        pool: &impl PageExecutor,
+    ) -> Option<Allocation> {
         let layout = grid.layout_token();
         let mut stale = !self.layout.ptr_eq(&layout);
         let tree = self.plan.tree(grid);
@@ -112,80 +125,140 @@ impl SteadyFlow {
             self.split = tree.as_ref().is_some_and(|t| t.forks()) && splits(grid);
         }
         let tree = tree.filter(|_| self.split)?;
-        stale |= tree.fold(loads, grid.spec().links.len());
+        stale |= tree.fold(loads, grid.spec().links.len(), pool);
         let source = grid.supply_token();
         if stale || !self.source.ptr_eq(&source) {
             fill_supply(grid, &mut self.supply_scratch);
             if stale || self.supply_scratch != self.supply {
-                self.last = None;
                 self.source = Weak::new();
                 self.supply.clear();
-                self.offered = tree.supply(&grid.allocation_input(&[]))?;
+                tree.fill_supply(&grid.allocation_input(&[]), &mut self.offered)?;
                 std::mem::swap(&mut self.supply, &mut self.supply_scratch);
+                if let Some(old) = self.last.as_mut() {
+                    old.served.clear();
+                    old.reasons.clear();
+                }
             }
             self.source = source;
         }
         let topo = grid.topology();
-        let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
-        let sure = loads.iter().position(lost).unwrap_or(loads.len());
+        let sure = if !self.has_lost {
+            loads.len()
+        } else {
+            let lost = |load: &LoadReq| self.lost.get(load.port.node) == Some(&true);
+            loads.iter().position(lost).unwrap_or(loads.len())
+        };
         let mut granted_loads =
-            match tree.grants(topo, loads, &self.offered, sure, &mut self.scratch) {
-                None => tree.grants(topo, loads, &self.offered, 0, &mut self.scratch)?,
+            match tree.grants(topo, loads, &self.offered, sure, &mut self.scratch, pool) {
+                None => tree.grants(topo, loads, &self.offered, 0, &mut self.scratch, pool)?,
                 Some(loads) => loads,
             };
-        let known = self.last.as_ref().is_some_and(|last| {
-            let known = |&i: &usize| last.reasons.contains_key(&loads[i].port.node);
-            last.served == self.scratch.served && self.scratch.short.iter().all(known)
+        let known = self.last.as_mut().is_some_and(|last| {
+            !last.served.is_empty()
+                && self.scratch.served_eq(&mut last.served)
+                && self
+                    .scratch
+                    .short
+                    .iter()
+                    .all(|&i| last.reason(loads[i].port.node).is_some())
         });
         if !known {
-            let old_served = self.last.take().map(|l| l.served).unwrap_or_default();
+            let old = self.last.take();
+            let (old_served, old_flows, old_reasons) = match old {
+                Some(l) => (l.served, l.flows, l.reasons),
+                None => (Vec::new(), Allocation::default(), Vec::new()),
+            };
             let solved = Last::solve(
                 tree,
                 grid,
                 loads,
                 &mut self.scratch,
                 &mut self.served_scratch,
+                &mut self.asked_scratch,
                 old_served,
+                old_flows,
+                old_reasons,
+                pool,
             )?;
             self.last = Some(solved);
-            self.lost.clear();
-            self.lost.resize(grid.spec().nodes, false);
-            for &i in &self.scratch.short {
-                self.lost[loads[i].port.node] = true;
+            self.has_lost = !self.scratch.short.is_empty();
+            if self.has_lost {
+                if self.lost.len() != grid.spec().nodes {
+                    self.lost.resize(grid.spec().nodes, false);
+                }
+                self.lost.fill(false);
+                for &i in &self.scratch.short {
+                    self.lost[loads[i].port.node] = true;
+                }
             }
         }
         let last = self.last.as_ref()?;
         for &i in &self.scratch.short {
-            granted_loads[i].wait = last.reasons[&loads[i].port.node];
+            granted_loads[i].wait = last.reason(loads[i].port.node)?;
         }
-        Some(Allocation {
-            loads: granted_loads,
-            ..last.flows.clone()
-        })
+        let mut out = clone_flows(&last.flows, pool);
+        out.loads = granted_loads;
+        Some(out)
     }
 }
 
 impl Last {
+    #[allow(clippy::too_many_arguments)]
     fn solve(
         tree: &mut Tree,
         grid: &Grid,
         loads: &[LoadReq],
         scratch: &mut GrantsScratch,
         served_scratch: &mut ServedScratch,
-        old_served: Vec<i64>,
+        asked: &mut Vec<usize>,
+        old_served: Vec<std::sync::atomic::AtomicI64>,
+        mut flows: Allocation,
+        mut reasons: Vec<(usize, Wait)>,
+        pool: &impl PageExecutor,
     ) -> Option<Self> {
-        let places: BTreeSet<_> = scratch.short.iter().map(|&i| loads[i].port.node).collect();
-        let asked: Vec<_> = places.into_iter().collect();
+        asked.clear();
+        asked.extend(scratch.short.iter().map(|&i| loads[i].port.node));
+        asked.sort_unstable();
+        asked.dedup();
+        let waits = tree.solve_served(
+            &grid.allocation_input(&[]),
+            scratch.served_slice(),
+            asked,
+            served_scratch,
+            &mut flows,
+            pool,
+        )?;
         // 把上一轮 `last.served` 的底层内存换回 scratch，避免每轮丢弃后重新分配。
         let served = std::mem::replace(&mut scratch.served, old_served);
-        let (flows, waits) =
-            tree.solve_served(&grid.allocation_input(&[]), &served, &asked, served_scratch)?;
-        let reasons = asked.into_iter().zip(waits).collect();
+        reasons.clear();
+        reasons.extend(asked.iter().copied().zip(waits));
         Some(Self {
             served,
             flows,
             reasons,
         })
+    }
+}
+
+/// 仅复制流量数组，不复制空的 `loads`；大电网并行复制两条大数组。
+fn clone_flows(flows: &Allocation, pool: &impl PageExecutor) -> Allocation {
+    if flows.source_out.len() + flows.link_used.len() < 32_768 {
+        return Allocation {
+            loads: Vec::new(),
+            source_out: flows.source_out.clone(),
+            store_out: flows.store_out.clone(),
+            store_in: flows.store_in.clone(),
+            link_used: flows.link_used.clone(),
+        };
+    }
+    let (source_out, link_used) =
+        pool.join(|| flows.source_out.clone(), || flows.link_used.clone());
+    Allocation {
+        loads: Vec::new(),
+        source_out,
+        store_out: flows.store_out.clone(),
+        store_in: flows.store_in.clone(),
+        link_used,
     }
 }
 

@@ -7,10 +7,13 @@
 //! 从叶到根查一遍：不到下限就让次序最前的先包下来，超过上限就让次序最后的少出。
 //! 走到根时，次序靠前的先出，凑够全部用电为止。每个电源的出力定死后就不再看它，满载的干线再多也不会反复扫。
 
+mod parallel;
+mod subwork;
+
 use super::compact::Compact;
 use super::dispatch::Supply;
 use super::NONE;
-use crate::Power;
+use crate::{PageExecutor, Power};
 
 /// 一片子树的合计。
 #[derive(Clone, Copy, Default)]
@@ -23,89 +26,113 @@ struct Sum {
 
 #[derive(Default)]
 pub(super) struct DirectScratch {
+    works: Vec<parallel::WorkBuf>,
     sums: Vec<Sum>,
     range: Vec<(i64, i64)>,
     first_tops: Vec<u32>,
     first_links: Vec<(u32, u32)>,
     last_tops: Vec<u32>,
     last_links: Vec<(u32, u32)>,
+    pub(super) flow: Vec<i64>,
+    flow_atomic: Vec<std::sync::atomic::AtomicI64>,
 }
 
-/// 扣掉各电源的出力，返回每段电缆的流量，送进子树为正。
+/// 扣掉各电源的出力，结果写入 `scratch.flow`（送进子树为正）。
 /// `served` 是每个节点已批准的申请之和，必须能同时供上；否则返回 `None`。
 pub(super) fn draw(
     compact: &Compact,
     supplies: &mut [Supply],
     served: &[i64],
     scratch: &mut DirectScratch,
-) -> Option<Vec<i64>> {
+    pool: &impl PageExecutor,
+) -> Option<()> {
     let branches = compact.branches.as_slice();
-    scratch.sums.clear();
-    scratch
-        .sums
-        .reserve(served.len().saturating_sub(scratch.sums.capacity()));
-    scratch.sums.extend(served.iter().map(|&demand| Sum {
-        demand,
-        ..Sum::default()
-    }));
-    // 每个电源必须出的和最多能出的，按次序排列。
-    scratch.range.clear();
-    scratch
-        .range
-        .reserve(supplies.len().saturating_sub(scratch.range.capacity()));
-    for s in supplies.iter() {
-        scratch.range.push((0, s.left as i64));
-        scratch.sums[s.node].most += s.left as i64;
+    if let Some(split) = compact.split() {
+        parallel::draw_bottom_up(
+            branches,
+            supplies,
+            served,
+            split,
+            &mut scratch.works,
+            &mut scratch.sums,
+            &mut scratch.range,
+            &mut scratch.first_tops,
+            &mut scratch.first_links,
+            &mut scratch.last_tops,
+            &mut scratch.last_links,
+            pool,
+        )?;
+    } else {
+        scratch.sums.clear();
+        scratch
+            .sums
+            .reserve(served.len().saturating_sub(scratch.sums.capacity()));
+        scratch.sums.extend(served.iter().map(|&demand| Sum {
+            demand,
+            ..Sum::default()
+        }));
+        scratch.range.clear();
+        scratch
+            .range
+            .reserve(supplies.len().saturating_sub(scratch.range.capacity()));
+        for s in supplies.iter() {
+            scratch.range.push((0, s.left as i64));
+            scratch.sums[s.node].most += s.left as i64;
+        }
+        let sums = &mut scratch.sums;
+        let range = &mut scratch.range;
+        let mut first = Heap::reuse(
+            &mut scratch.first_tops,
+            &mut scratch.first_links,
+            branches.len(),
+            supplies,
+            false,
+        );
+        let mut last = Heap::reuse(
+            &mut scratch.last_tops,
+            &mut scratch.last_links,
+            branches.len(),
+            supplies,
+            true,
+        );
+        for at in (0..branches.len()).rev() {
+            let b = &branches[at];
+            if b.parent == NONE {
+                continue;
+            }
+            let mut sum = sums[at];
+            let (low, high) = (sum.demand - b.capacity, sum.demand + b.capacity);
+            while sum.least < low {
+                let (least, most) = range.get_mut(first.tops[at] as usize)?;
+                let more = (low - sum.least).min(*most - *least);
+                *least += more;
+                sum.least += more;
+                if least == most {
+                    first.pop(at);
+                }
+            }
+            while sum.most > high {
+                let (least, most) = range.get_mut(last.tops[at] as usize)?;
+                let less = (sum.most - high).min(*most - *least);
+                *most -= less;
+                sum.most -= less;
+                if least == most {
+                    last.pop(at);
+                }
+            }
+            first.rise(at, b.parent as usize);
+            last.rise(at, b.parent as usize);
+            let up = &mut sums[b.parent as usize];
+            up.demand += sum.demand;
+            up.least += sum.least;
+            up.most += sum.most;
+        }
     }
     let sums = &mut scratch.sums;
-    let range = &mut scratch.range;
-    let mut first = Heap::reuse(
-        &mut scratch.first_tops,
-        &mut scratch.first_links,
-        branches.len(),
-        supplies,
-        false,
-    );
-    let mut last = Heap::reuse(
-        &mut scratch.last_tops,
-        &mut scratch.last_links,
-        branches.len(),
-        supplies,
-        true,
-    );
-    for at in (0..branches.len()).rev() {
-        let b = &branches[at];
-        if b.parent == NONE {
-            continue;
-        }
-        let mut sum = sums[at];
-        let (low, high) = (sum.demand - b.capacity, sum.demand + b.capacity);
-        while sum.least < low {
-            let (least, most) = range.get_mut(first.tops[at] as usize)?;
-            let more = (low - sum.least).min(*most - *least);
-            *least += more;
-            sum.least += more;
-            if least == most {
-                first.pop(at);
-            }
-        }
-        while sum.most > high {
-            let (least, most) = range.get_mut(last.tops[at] as usize)?;
-            let less = (sum.most - high).min(*most - *least);
-            *most -= less;
-            sum.most -= less;
-            if least == most {
-                last.pop(at);
-            }
-        }
-        first.rise(at, b.parent as usize);
-        last.rise(at, b.parent as usize);
-        let up = &mut sums[b.parent as usize];
-        up.demand += sum.demand;
-        up.least += sum.least;
-        up.most += sum.most;
-    }
-    let mut flow = served.to_vec();
+    let range = &scratch.range;
+    let flow = &mut scratch.flow;
+    flow.clear();
+    flow.extend_from_slice(served);
     for (s, &(least, most)) in supplies.iter_mut().zip(range.iter()) {
         let sum = &mut sums[compact.roots[branches[s.node].root as usize] as usize];
         let more = (sum.demand - sum.least).clamp(0, most - least);
@@ -113,19 +140,23 @@ pub(super) fn draw(
         s.left -= (least + more) as Power;
         flow[s.node] -= least + more;
     }
-    for at in (0..branches.len()).rev() {
-        let b = &branches[at];
-        if b.parent == NONE {
-            if flow[at] != 0 {
+    if let Some(split) = compact.split() {
+        parallel::flow_bottom_up(branches, flow, &mut scratch.flow_atomic, split, pool)?;
+    } else {
+        for at in (0..branches.len()).rev() {
+            let b = &branches[at];
+            if b.parent == NONE {
+                if flow[at] != 0 {
+                    return None;
+                }
+            } else if flow[at].abs() > b.capacity {
                 return None;
+            } else {
+                flow[b.parent as usize] += flow[at];
             }
-        } else if flow[at].abs() > b.capacity {
-            return None;
-        } else {
-            flow[b.parent as usize] += flow[at];
         }
     }
-    Some(flow)
+    Some(())
 }
 
 /// 每片子树里还有余地的电源，能取出次序最前或最后的一个。

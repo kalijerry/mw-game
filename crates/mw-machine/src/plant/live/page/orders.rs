@@ -16,6 +16,7 @@ impl Page {
     pub fn orders(&mut self, cells: &[Cell], base: usize, policy: &Policy<'_>, retry: bool) {
         self.proposed.clear();
         self.retry = false;
+        self.apply_err = None;
         if self.sealed {
             return;
         }
@@ -57,15 +58,25 @@ impl Page {
         }
     }
 
-    pub fn has_proposal(&self) -> bool {
-        !self.proposed.is_empty()
+    pub fn proposal_count(&self) -> usize {
+        self.proposed.len()
     }
 
-    pub fn apply_orders(&mut self, cells: &[Cell], retry: bool) -> Result<bool, &'static str> {
+    pub fn apply_orders_buf(&mut self, cells: &[Cell], retry: bool) {
+        self.apply_err = None;
         for (row, recipe, n) in self.proposed.drain(..) {
             let mut m = write_lock(&cells[row]);
-            m.set_order(recipe, n, 0)?;
+            if let Err(err) = m.set_order(recipe, n, 0) {
+                self.apply_err = Some(err);
+                return;
+            }
             self.retry |= retry && m.startable().is_ok();
+        }
+    }
+
+    pub fn take_apply_result(&mut self) -> Result<bool, &'static str> {
+        if let Some(err) = self.apply_err.take() {
+            return Err(err);
         }
         Ok(self.retry)
     }

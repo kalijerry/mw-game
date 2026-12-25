@@ -6,73 +6,89 @@
 //! 主干很长的树改用 [`Headroom`]，不逐格走；两者答案相同。
 //! 大多数申请每次都能供上，可以先整批记下，从叶到根只汇总一遍。
 
+mod parallel;
+mod ports;
+
 use super::chains::Headroom;
 use super::compact::{Branch, MAX_TOTAL};
 use super::{Terminal, Tree, NONE};
-use crate::solve::Ports;
-use crate::{AllocInput, LoadReq, LoadResult, Power, TermStatus, Topology, Wait};
+use crate::{AllocInput, LoadReq, LoadResult, PageExecutor, Power, TermStatus, Topology, Wait};
+use parallel::{gather_parallel, init_buffers, prefix_parallel, Claims};
+use ports::StampedPorts;
+use std::ops::Range;
+use std::sync::atomic::AtomicI64;
 
 /// [`Tree::grants`] 可跨步复用的临时缓冲。
+#[derive(Default)]
 pub(in crate::scheduled) struct GrantsScratch {
-    spare: Vec<i64>,
+    spare: Vec<AtomicI64>,
+    spare_view: Vec<i64>,
+    gather_tasks: Vec<Range<usize>>,
     trail: Vec<(u32, i64)>,
-    ports: Ports,
+    ports: StampedPorts,
+    claims: Claims,
     pub short: Vec<usize>,
-    pub served: Vec<i64>,
+    pub served: Vec<AtomicI64>,
+    served_len: usize,
+    served_view: Vec<i64>,
     headroom: Headroom,
 }
 
-impl Default for GrantsScratch {
-    fn default() -> Self {
-        Self {
-            spare: Vec::new(),
-            trail: Vec::new(),
-            ports: Ports::new(0),
-            short: Vec::new(),
-            served: Vec::new(),
-            headroom: Headroom::default(),
-        }
+impl GrantsScratch {
+    /// 与上次缓存的 `served` 逐项对比（免拷贝）。
+    pub(in crate::scheduled) fn served_eq(&mut self, other: &mut [AtomicI64]) -> bool {
+        let cur = &mut self.served[..self.served_len];
+        cur.len() == other.len()
+            && cur
+                .iter_mut()
+                .zip(other)
+                .all(|(a, b)| *a.get_mut() == *b.get_mut())
+    }
+
+    /// 仅在缓存未命中时把原子切片复制成普通 `&[i64]` 供 `solve_served` 使用。
+    pub(in crate::scheduled) fn served_slice(&mut self) -> &[i64] {
+        self.served_view.clear();
+        self.served_view.extend(
+            self.served[..self.served_len]
+                .iter_mut()
+                .map(|x| *x.get_mut()),
+        );
+        &self.served_view
     }
 }
 
 struct Surplus<'a> {
     branches: &'a [Branch],
-    /// 每片子树在不计上游电缆时还能往外送多少，负数是需要送进来的量。
-    /// 汇总之前只计本节点。
-    spare: &'a mut Vec<i64>,
-    /// 本次试批沿途减去的量，供不上时原样加回。
+    spare: &'a mut [AtomicI64],
     trail: &'a mut Vec<(u32, i64)>,
 }
 
 impl Surplus<'_> {
-    /// 从叶到根汇总一遍，返回目前记下的申请能否全部供上。
     fn gather(&mut self) -> bool {
         let mut enough = true;
         for at in (0..self.branches.len()).rev() {
             let b = &self.branches[at];
-            let spare = self.spare[at];
-            // 根的上游没有电缆，容量记为零。
+            let spare = *self.spare[at].get_mut();
             enough &= spare >= -b.capacity;
             if b.parent != NONE {
-                self.spare[b.parent as usize] += spare.min(b.capacity);
+                *self.spare[b.parent as usize].get_mut() += spare.min(b.capacity);
             }
         }
         enough
     }
 
-    /// 汇总之后再批一份。
     fn grant(&mut self, node: usize, demand: Power) -> bool {
         self.trail.clear();
         let (mut at, mut less) = (node, demand as i64);
         loop {
             let b = &self.branches[at];
-            let before = self.spare[at];
+            let before = *self.spare[at].get_mut();
             let after = before - less;
-            self.spare[at] = after;
+            *self.spare[at].get_mut() = after;
             self.trail.push((at as u32, less));
             if after < -b.capacity {
                 for &(at, less) in self.trail.iter() {
-                    self.spare[at as usize] += less;
+                    *self.spare[at as usize].get_mut() += less;
                 }
                 return false;
             }
@@ -86,16 +102,21 @@ impl Surplus<'_> {
 }
 
 impl Tree {
-    /// 折叠树每个节点上此刻的供给之和。大到可能溢出时返回 `None`。
-    pub(in crate::scheduled) fn supply(&self, input: &AllocInput) -> Option<Vec<i64>> {
-        let mut supply = vec![0i64; self.compact.branches.len()];
+    /// 把折叠树每个节点上此刻的供给之和写入 `out`。大到可能溢出时返回 `None`。
+    pub(in crate::scheduled) fn fill_supply(
+        &self,
+        input: &AllocInput,
+        out: &mut Vec<i64>,
+    ) -> Option<()> {
+        out.clear();
+        out.resize(self.compact.branches.len(), 0);
         let mut total: Power = 0;
         for &terminal in &self.order {
             let (port, left) = terminal.offer(input);
             total = total.checked_add(left).filter(|&t| t <= MAX_TOTAL)?;
-            supply[self.place(port.node)] += left as i64;
+            out[self.place(port.node)] += left as i64;
         }
-        Some(supply)
+        Some(())
     }
 
     /// 按申请先后逐项判定能否整份供上，与完整求解批准的申请相同。不支持多端口储能。
@@ -108,38 +129,71 @@ impl Tree {
         supply: &[i64],
         sure: usize,
         scratch: &mut GrantsScratch,
+        pool: &impl PageExecutor,
     ) -> Option<Vec<LoadResult>> {
         let branches = self.compact.branches.as_slice();
+        let n = branches.len();
         let GrantsScratch {
             spare,
+            spare_view,
+            gather_tasks,
             trail,
             ports,
+            claims,
             short,
             served,
+            served_len,
             headroom,
+            ..
         } = scratch;
-        spare.clear();
-        spare.extend_from_slice(supply);
+        init_buffers(spare, served, supply, pool);
+        served.truncate(n);
+        *served_len = n;
         trail.clear();
-        ports.reset(branches.len());
+        ports.reset(n);
         short.clear();
-        served.clear();
-        served.resize(branches.len(), 0);
-        let mut results = Vec::with_capacity(loads.len());
-        let mut held: Power = 0;
+        let (mut results, mut held, seeded, start) = match prefix_parallel(
+            self,
+            topo,
+            loads,
+            supply,
+            sure,
+            &mut spare[..n],
+            &mut served[..n],
+            ports,
+            claims,
+            pool,
+        ) {
+            Some((mut out, h)) => {
+                out.reserve(loads.len() - out.len());
+                (out, h, true, sure)
+            }
+            None => {
+                init_buffers(spare, served, supply, pool);
+                ports.reset(n);
+                (Vec::with_capacity(loads.len()), 0, false, 0)
+            }
+        };
         let mut use_headroom = false;
-        for (i, load) in loads.iter().enumerate() {
+        for (i, load) in loads.iter().enumerate().skip(start) {
             if i == sure {
-                let mut surplus = Surplus {
-                    branches,
-                    spare,
-                    trail,
+                let ok = if let Some(split) = self.compact.split() {
+                    gather_parallel(branches, &mut spare[..n], split, gather_tasks, pool)
+                } else {
+                    Surplus {
+                        branches,
+                        spare: &mut spare[..n],
+                        trail,
+                    }
+                    .gather()
                 };
-                if !surplus.gather() {
+                if !ok {
                     return None;
                 }
                 if self.deep {
-                    headroom.reset(self.chains(), branches, spare);
+                    spare_view.clear();
+                    spare_view.extend(spare[..n].iter_mut().map(|x| *x.get_mut()));
+                    headroom.reset(self.chains(), branches, spare_view);
                     use_headroom = true;
                 }
             }
@@ -148,6 +202,9 @@ impl Tree {
                 Wait::Status(status)
             } else {
                 let node = self.place(load.port.node);
+                if seeded {
+                    claims.seed_port(node, ports, loads, &results);
+                }
                 let left = ports.left(node, load.port);
                 if load.demand > *left {
                     Wait::PortLimit
@@ -161,7 +218,7 @@ impl Tree {
                     } else {
                         Surplus {
                             branches,
-                            spare,
+                            spare: &mut spare[..n],
                             trail,
                         }
                         .grant(node, load.demand)
@@ -172,10 +229,10 @@ impl Tree {
                 } else {
                     if i < sure {
                         held = held.checked_add(load.demand).filter(|&h| h <= MAX_TOTAL)?;
-                        spare[node] -= load.demand as i64;
+                        *spare[node].get_mut() -= load.demand as i64;
                     }
                     *left -= load.demand;
-                    served[node] += load.demand as i64;
+                    *served[node].get_mut() += load.demand as i64;
                     Wait::None
                 }
             };
@@ -186,12 +243,17 @@ impl Tree {
             });
         }
         if sure == loads.len() {
-            let mut surplus = Surplus {
-                branches,
-                spare,
-                trail,
+            let ok = if let Some(split) = self.compact.split() {
+                gather_parallel(branches, &mut spare[..n], split, gather_tasks, pool)
+            } else {
+                Surplus {
+                    branches,
+                    spare: &mut spare[..n],
+                    trail,
+                }
+                .gather()
             };
-            if !surplus.gather() {
+            if !ok {
                 return None;
             }
         }

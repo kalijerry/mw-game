@@ -49,6 +49,7 @@ pub(super) struct Page {
     waiting: Vec<usize>,
     proposed: Vec<(usize, Recipe, u64)>,
     retry: bool,
+    apply_err: Option<&'static str>,
     inspect: Rows,
     raw: Rows,
     /// 有探头在读的机器，进度要随时是准的。

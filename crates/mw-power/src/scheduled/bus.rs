@@ -49,10 +49,11 @@ pub(super) fn allocate(
         LoadResult {
             id: 0,
             granted: 0,
-            wait: Wait::None
+            wait: Wait::None,
         };
         loads.len()
     ];
+    let bad = std::sync::atomic::AtomicBool::new(false);
     pool.for_each(&mut results, PAGE, |base, page| {
         for (offset, out) in page.iter_mut().enumerate() {
             let id = base + offset;
@@ -62,6 +63,7 @@ pub(super) fn allocate(
                 || (id > 0 && loads[id - 1].port.seq >= req.port.seq)
                 || grid.topology().load_status(req) != TermStatus::Ok
             {
+                bad.store(true, std::sync::atomic::Ordering::Relaxed);
                 out.wait = Wait::PortLimit;
                 return;
             }
@@ -73,7 +75,7 @@ pub(super) fn allocate(
             }
         }
     });
-    if results.iter().any(|r| r.wait == Wait::PortLimit) {
+    if bad.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
     Some(Allocation {
