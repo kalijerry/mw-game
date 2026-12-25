@@ -18,6 +18,9 @@ impl Play {
             self.hurt.reset();
         }
         self.peers.connection(&state);
+        self.overlay
+            .waypoints
+            .set_connected(!suspends_world(&state));
         match state {
             SessionState::Connecting => {
                 self.overlay.set_net_status(
@@ -42,7 +45,6 @@ impl Play {
                     None,
                     false,
                 );
-                self.overlay.waypoints.reset_death_history_sync();
                 self.sync_cursor();
             }
             SessionState::Reconnecting {

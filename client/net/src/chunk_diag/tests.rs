@@ -111,3 +111,12 @@ fn eviction_prefers_shown_before_active_and_keeps_failed_in_o1() {
         "O(1) eviction took too long: {elapsed:?}"
     );
 }
+
+#[test]
+fn center_set_before_enabling_is_kept() {
+    let diag = ChunkDiag::new();
+    let here = ChunkPos::new(-6, 4, 8);
+    diag.set_center(here);
+    diag.set_enabled(true);
+    assert_eq!(diag.center(), here);
+}

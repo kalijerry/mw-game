@@ -147,12 +147,10 @@ impl ChunkDiag {
         }
     }
 
-    /// 记录当前中心区块坐标（64 位 `Coord`）。
+    /// 记录当前中心区块坐标（64 位 `Coord`）。关闭时也记：它只在换区块时更新，
+    /// 漏记一次，开启后原地不动就一直停在原点。
     #[inline]
     pub fn set_center(&self, center: ChunkPos) {
-        if !self.enabled.load(Ordering::Relaxed) {
-            return;
-        }
         let mut inner = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
         inner.center = center;
     }
