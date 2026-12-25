@@ -31,13 +31,18 @@ impl CombatSystem {
             w.coords(at).bytes(&t.encode());
         }
         s.later.encode(&mut w);
+        w.u32(s.shields.len() as u32);
+        for (&player, shield) in &s.shields {
+            w.u64(player).bytes(&shield.encode());
+        }
+        w.bytes(&s.trial.encode());
         w.finish()
     }
-    /// `version` 为 1 的旧域没有刷怪计数、攻击时刻与再生开关，按零读入。
+    /// `version` 为 1 的旧域没有刷怪计数、攻击时刻与再生开关；`version` 3 及以前没有护盾与试炼状态。
     pub(super) fn decode(&self, version: u32, bytes: &[u8]) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
         let due = r.u64()?;
-        if !matches!(version, 1..=3) {
+        if !matches!(version, 1..=4) {
             return Err("未知战斗版本".into());
         }
         let mut s = CombatSnapshot {
@@ -64,7 +69,7 @@ impl CombatSystem {
                 [] => None,
                 data => Some(Elite::decode(data)?),
             };
-            let (trait_, biome) = if version == 3 {
+            let (trait_, biome) = if version >= 3 {
                 (trait_from(r.u8()?)?, biome_from(r.u8()?)?)
             } else {
                 (None, None)
@@ -98,8 +103,20 @@ impl CombatSystem {
                 return Err("炮塔位置重复".into());
             }
         }
-        if version == 3 {
+        if version >= 3 {
             s.later = crate::later::Later::decode(&mut r)?;
+        }
+        if version >= 4 {
+            for _ in 0..r.u32()? {
+                let player = r.u64()?;
+                if s.shields
+                    .insert(player, Shield::decode(r.bytes()?)?)
+                    .is_some()
+                {
+                    return Err("护盾玩家重复".into());
+                }
+            }
+            s.trial = trial::Trial::decode(r.bytes()?)?;
         }
         if !r.is_empty() {
             return Err("战斗存档尾部多余".into());

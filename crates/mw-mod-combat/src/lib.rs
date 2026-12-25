@@ -32,14 +32,20 @@ pub mod host;
 pub mod later;
 mod later_cmds;
 mod later_codec;
+mod shields_cmds;
 pub mod sites;
 mod sites_cmds;
+mod trial_cmds;
 use mw_combat::{
     can_spawn_hostile, elite_roll, judge, pick_affixes, Affix, Elite, Fighter, MobTable, Target,
     Turret, TurretStatus, MOBS_JSON,
 };
+pub use mw_combat::{
+    trial, BlockOutcome, RaiseError, Shield, BLOCK_COST, REGEN_DELAY_MS, REGEN_PER_S, SHIELD_MAX,
+};
 use mw_runtime::{BuildError, Builder, Context, Module, System, Wake};
 use std::collections::BTreeMap;
+pub use trial_cmds::TrialNotice;
 
 /// 战斗系统、命令和存档域名。
 pub const COMBAT_ID: &str = "base:combat";
@@ -123,6 +129,10 @@ pub struct CombatSnapshot {
     pub regen_on_hit: bool,
     /// 工具与装备后期规则的状态。
     pub later: later::Later,
+    /// 玩家编号到护盾状态（格挡消耗、延迟回复与确定性时间戳）。
+    pub shields: BTreeMap<u64, Shield>,
+    /// 自愿触发的防线试炼 / 首领讨伐状态机与奖励账本。
+    pub trial: trial::Trial,
 }
 /// 战斗系统本体。单机宿主直接持有它并通过 [`System::command`] 发命令；联机由 [`CombatModule`] 装配。
 pub struct CombatSystem {
@@ -153,23 +163,6 @@ impl CombatSnapshot {
     fn wake(&self) -> Wake {
         self.due_ms.map_or(Wake::Idle, Wake::At)
     }
-    fn damage(&mut self, table: &MobTable, id: u64, n: u32, regen: bool) -> (u32, bool) {
-        let target = self.enemies.get_mut(&id).expect("索敌结果仍存活");
-        let loss = n.min(target.fighter.hp);
-        target.fighter.hp -= loss;
-        let killed = target.fighter.hp == 0;
-        if regen && !killed {
-            let f = &mut target.fighter;
-            f.hp = f.hp.saturating_add(f.regen_per_s).min(f.max_hp);
-        }
-        if killed {
-            if let Some(e) = self.enemies.remove(&id) {
-                self.later.drop_loot(table, id, &e.kind, e.pos);
-            }
-            self.kills = self.kills.saturating_add(1);
-        }
-        (loss, killed)
-    }
     fn needs_regen(&self) -> bool {
         !self.regen_on_hit
             && self
@@ -195,16 +188,25 @@ impl System for CombatSystem {
     }
     fn command(&mut self, now: u64, bytes: &[u8]) -> Result<Vec<u8>, String> {
         let due = now.checked_add(1000).ok_or("战斗时钟溢出")?;
-        let n = self.apply(std::str::from_utf8(bytes).map_err(|_| "战斗命令须为 UTF-8")?)?;
+        let n = self.apply(
+            now,
+            std::str::from_utf8(bytes).map_err(|_| "战斗命令须为 UTF-8")?,
+        )?;
         let s = &mut self.state;
-        if (!s.enemies.is_empty() && (!s.towers.is_empty() || s.later.armed())) || s.needs_regen() {
+        let periodic =
+            (!s.enemies.is_empty() && (!s.towers.is_empty() || s.later.armed())) || s.needs_regen();
+        if periodic {
             s.due_ms.get_or_insert(due);
+        } else if s.trial.next_wake_ms().is_none() {
+            s.due_ms = None;
         }
+        s.merge_trial_wake();
         Ok(n.to_le_bytes().to_vec())
     }
     fn tick(&mut self, ctx: &mut Context<'_>) -> Wake {
         let s = &mut self.state;
         let now = ctx.now_ms();
+        let mut trial_events = Vec::new();
         let mut targets: Vec<_> = s
             .enemies
             .iter()
@@ -221,10 +223,14 @@ impl System for CombatSystem {
                 .unwrap()
                 .tick(1000, origin, &targets);
             for shot in shots {
+                if !s.enemies.contains_key(&shot.target) {
+                    continue;
+                }
                 let (damage, killed) = s.damage(&self.table, shot.target, shot.damage, false);
                 if killed {
                     targets.retain(|t| t.id != shot.target);
                 }
+                trial_events.extend(s.sync_trial_after_hit(self.seed, shot.target, killed, now));
                 ctx.emit(TowerHit {
                     at_ms: now,
                     origin,
@@ -235,21 +241,23 @@ impl System for CombatSystem {
             }
         }
         self.tick_later(ctx);
+        trial_events.extend(self.advance_trial(now));
+        for event in trial_events {
+            ctx.emit(TrialNotice { event });
+        }
         let s = &mut self.state;
         if !s.regen_on_hit {
             for enemy in s.enemies.values_mut() {
                 enemy.fighter.second(0);
             }
         }
-        s.due_ms = if s.needs_regen()
-            || s.later.firing(!s.enemies.is_empty())
-            || s.towers
-                .values()
-                .any(|t| t.status() == TurretStatus::Firing)
-        {
-            now.checked_add(1000)
-        } else {
-            None
+        let periodic = s
+            .has_periodic_work()
+            .then(|| now.checked_add(1000))
+            .flatten();
+        s.due_ms = match (periodic, s.trial.next_wake_ms()) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
         };
         ctx.changed();
         s.wake()
@@ -258,7 +266,7 @@ impl System for CombatSystem {
         self.state.clone()
     }
     fn version(&self) -> u32 {
-        3
+        4
     }
     fn save(&self) -> Vec<u8> {
         self.encode()

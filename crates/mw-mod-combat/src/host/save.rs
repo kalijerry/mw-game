@@ -8,7 +8,8 @@ use super::driver::{ActorLookup, CombatHost};
 use crate::CombatSystem;
 use mw_runtime::{Reader, System, Writer};
 
-const CURRENT: u32 = 3;
+const CURRENT: u32 = 4;
+const PREV_CURRENT: u32 = 3;
 const LEGACY: u32 = 1;
 
 /// 旧存档里的一只敌怪。词缀沿用旧编号 0–5，与 `adopt` 命令一致。
@@ -33,7 +34,7 @@ pub(super) struct LegacyData {
 /// 读到但尚未装入系统的存档内容。
 pub(super) enum Stored {
     Legacy(LegacyData),
-    Current(Vec<u8>),
+    Current(u32, Vec<u8>),
 }
 
 /// 存档字节开头的版本号；不足四字节为 `None`。
@@ -114,7 +115,7 @@ impl CombatHost {
 pub(super) fn decode(bytes: &[u8]) -> Result<Stored, String> {
     let mut r = Reader::new(bytes);
     match r.u32()? {
-        CURRENT => Ok(Stored::Current(r.bytes()?.to_vec())),
+        v @ (PREV_CURRENT | CURRENT) => Ok(Stored::Current(v, r.bytes()?.to_vec())),
         LEGACY => decode_legacy(&mut r).map(Stored::Legacy),
         v => Err(format!("不支持的战斗状态存档版本 {v}")),
     }
@@ -224,10 +225,10 @@ mod tests {
         let bytes = encode(&sys);
         assert!(is_current_layout(&bytes));
         assert!(!is_current_layout(&legacy_bytes()));
-        let Stored::Current(inner) = decode(&bytes).unwrap() else {
+        let Stored::Current(ver, inner) = decode(&bytes).unwrap() else {
             panic!("应读成当前布局");
         };
-        let back = CombatSystem::new(5).unwrap().restore(3, &inner).unwrap();
+        let back = CombatSystem::new(5).unwrap().restore(ver, &inner).unwrap();
         assert_eq!(back.view(), sys.view());
     }
 }

@@ -43,6 +43,21 @@ impl Shield {
             needs_release: false,
         }
     }
+    pub fn max(&self) -> u32 {
+        self.max
+    }
+    pub fn raw_value(&self) -> u32 {
+        self.value
+    }
+    pub fn is_raised(&self) -> bool {
+        self.raised
+    }
+    pub fn lowered_at_ms(&self) -> u64 {
+        self.lowered_at_ms
+    }
+    pub fn needs_release(&self) -> bool {
+        self.needs_release
+    }
     pub fn raise(&mut self, now_ms: u64) -> Result<(), RaiseError> {
         if self.needs_release {
             return Err(RaiseError::NeedsRelease);
