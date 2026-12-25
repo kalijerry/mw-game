@@ -7,11 +7,14 @@ use super::stage::{from_layout, to_layout};
 use super::{HudInfo, Overlay};
 use egui::{Id, LayerId, Order, Pos2, Rect, Vec2};
 use mw_hudlayout::{Layer, Shift, Stage};
+use mw_ui::magic_hud::{draw_magic_hud_card, draw_magic_warp_banner};
+#[cfg(test)]
 use mw_ui::magic_hud::{
-    build_magic_victory_summary, draw_magic_hud_card, draw_magic_warp_banner, MagicHudView,
-    MagicVictorySummaryInput, MagicWarpAlert,
+    build_magic_victory_summary, MagicHudView, MagicVictorySummaryInput, MagicWarpAlert,
 };
-use mw_ui::{DrawList, VictoryAction, VictoryOverlay};
+use mw_ui::DrawList;
+#[cfg(test)]
+use mw_ui::{VictoryAction, VictoryOverlay};
 use mw_uipaint::{paint_with_skin, FlatIcons};
 #[cfg(test)]
 use std::path::Path;
