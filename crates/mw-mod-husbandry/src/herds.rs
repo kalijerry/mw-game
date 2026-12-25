@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 const HERD_ONE_IN: u64 = 48;
 /// 一群的只数，够直接配对繁殖。
 const HERD_SIZE: usize = 2;
-/// 正在模拟的野生动物到这个数就不再放新群，种类再多也不拖慢推进。
-pub const MAX_ACTIVE_WILD: usize = 64;
+/// 正在模拟的野生动物上限，配合远处降频推进与压测实测从 64 放宽到 512。
+pub const MAX_ACTIVE_WILD: usize = 512;
 
 /// 已经放过牲畜群的区块列。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

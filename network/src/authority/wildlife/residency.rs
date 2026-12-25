@@ -2,6 +2,7 @@
 
 use super::streams::runtime_chunk;
 use super::{ActorOp, Wildlife};
+use mw_mod_actors::ActorsRead;
 use mw_world::ChunkPos;
 
 impl Wildlife {
@@ -18,18 +19,29 @@ impl Wildlife {
     /// 将已停放区块重新唤醒：插入活跃集并触发 `ActorOp::Unpark`。
     pub(in crate::authority) fn load(&mut self, pos: ChunkPos) {
         if self.loaded.insert(pos) {
-            self.run_actor_op(ActorOp::Unpark {
+            let now = self.actors.clock_ms();
+            let deltas = self.run_actor_op(ActorOp::Unpark {
                 region: runtime_chunk(pos),
             });
+            for d in deltas {
+                if let mw_runtime::ActorDelta::Spawned(rec) = d {
+                    self.cadence.record(rec.id, now);
+                }
+            }
         }
     }
 
     /// 将区块立即停放：移出活跃集、触发 `ActorOp::Park` 并卸载分区流。
     pub(in crate::authority) fn unload(&mut self, pos: ChunkPos) {
         self.loaded.remove(&pos);
-        self.run_actor_op(ActorOp::Park {
+        let deltas = self.run_actor_op(ActorOp::Park {
             region: runtime_chunk(pos),
         });
+        for d in deltas {
+            if let mw_runtime::ActorDelta::Removed { id } = d {
+                self.cadence.remove(id);
+            }
+        }
         self.streams.unload(pos);
     }
 }

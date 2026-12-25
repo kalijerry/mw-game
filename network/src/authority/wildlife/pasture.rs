@@ -21,7 +21,7 @@ impl Wildlife {
 
     /// 让 `walk` 接手一批个体的走动：它返回新脚位和朝向的个体按此摆放，原有的直线游走停掉。
     /// 被骑着的不在其列。
-    #[cfg_attr(not(feature = "husbandry"), allow(dead_code))]
+    #[allow(dead_code)]
     pub(in crate::authority) fn drive(
         &mut self,
         mut walk: impl FnMut(u64, &str, [Coord; 3], i32) -> Option<([Coord; 3], i32)>,
@@ -43,16 +43,20 @@ impl Wildlife {
                 Some((r.id, r.next_turn_ms, r.pose, next))
             })
             .collect();
+        let mut ops = Vec::with_capacity(moves.len());
         for (id, next_turn_ms, was, pose) in moves {
             if next_turn_ms != u64::MAX {
-                self.run_actor_op(ActorOp::SetNextTurn {
+                ops.push(ActorOp::SetNextTurn {
                     id,
                     next_turn_ms: u64::MAX,
                 });
             }
             if was != pose {
-                self.run_actor_op(ActorOp::SetPose { id, pose });
+                ops.push(ActorOp::SetPose { id, pose });
             }
+        }
+        if !ops.is_empty() {
+            self.run_actor_ops(ops);
         }
     }
 
@@ -61,6 +65,7 @@ impl Wildlife {
     pub(in crate::authority) fn despawn(&mut self, id: u64) {
         self.hurt_seqs.remove(&id);
         self.down_actors.remove(&id);
+        self.cadence.remove(id);
         self.run_actor_op(ActorOp::Despawn { id });
     }
 
@@ -80,7 +85,12 @@ impl Wildlife {
         kind: &str,
         pos_mm: [Coord; 3],
     ) -> Option<u64> {
-        self.summon(kind, pos_mm, Some(Residency::Persistent))
+        let id = self.summon(kind, pos_mm, Some(Residency::Persistent))?;
+        self.run_actor_op(ActorOp::SetNextTurn {
+            id,
+            next_turn_ms: u64::MAX,
+        });
+        Some(id)
     }
 
     /// 生成一个个体；`residency` 不给就按种类的规定。种类没登记返回 `None`。
@@ -99,9 +109,12 @@ impl Wildlife {
             },
             None => ActorOp::Spawn { kind, pos_mm },
         };
-        self.run_actor_op(op).into_iter().find_map(|d| match d {
+        let now = self.actors.clock_ms();
+        let id = self.run_actor_op(op).into_iter().find_map(|d| match d {
             ActorDelta::Spawned(rec) => Some(rec.id),
             _ => None,
-        })
+        })?;
+        self.cadence.record(id, now);
+        Some(id)
     }
 }
