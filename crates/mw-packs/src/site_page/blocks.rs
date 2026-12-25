@@ -9,7 +9,7 @@ pub fn has_site_page(block: &str) -> bool {
         crate::RESEARCH_BOARD_BLOCK => true,
         #[cfg(feature = "farm")]
         b if super::farm::is_block(b) => true,
-        #[cfg(feature = "blocks")]
+        #[cfg(feature = "expedition")]
         b if super::expedition::is_block(b) => true,
         #[cfg(feature = "blocks")]
         b if super::puzzle::is_block(b) => true,

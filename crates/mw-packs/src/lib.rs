@@ -22,8 +22,8 @@ mod combat;
 pub mod command_post;
 #[cfg(feature = "endgame")]
 mod endgame;
-/// 废城探险固定地图：生成阶段与站点类型，供宿主接线。
-#[cfg(feature = "blocks")]
+/// 废城探险固定地图：生成阶段与站点类型，供宿主接线（受独立 `expedition` 特性门控）。
+#[cfg(feature = "expedition")]
 pub mod expedition;
 #[cfg(feature = "farm")]
 mod farm;

@@ -274,7 +274,7 @@ pub use mw_vault_host::{
     RemoteDisk, RemoteLine, RemoteOrder, RemotePage, RemotePlan, RemoteProvider, TerminalView,
     VaultOp, MAX_MOVE_QTY, MAX_ORDER_QTY, VAULT_CURSOR,
 };
-pub use new_world::{create_world, create_world_with, NewWorldSpec};
+pub use new_world::{create_expedition_world, create_world, create_world_with, NewWorldSpec};
 pub use news::{News, Seen};
 pub use pack_wire::{block_definitions, physics_registry as pack_physics_registry};
 pub use policy::{validate_display_name, BlastAccess, MAX_DISPLAY_NAME_BYTES};

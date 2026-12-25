@@ -1,4 +1,4 @@
-//! 废城地图三种站点的页面：缺口、水位与柜内存量；交料按钮走通用的放入命令。
+//! 废城地图三种站点的页面（由 `expedition` 特性门控）：缺口、水位与柜内存量；交料按钮走通用的放入命令。
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_expedition::map::{DEPOT, LOCKER, PUMP};

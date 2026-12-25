@@ -1,8 +1,11 @@
-//! 废城探险固定地图的内容声明：方块与三种站点。方块只出现在固定地图里，拆不掉也造不出。
+//! 废城探险固定地图的内容声明：方块与三种站点（由独立 `expedition` 特性门控，不依赖 `blocks`）。
+//! 方块只出现在固定地图里，拆不掉也造不出。
 
 use map::{DEPOT, LAMP_OFF, LAMP_ON, LOCKER, PUMP, SLUICE};
 pub use mw_expedition::{map, rules, EXPEDITION_PRESET, STAGE_BLOCKS};
-pub use mw_mod_expedition::{DepotView, LockerView, PumpView, DEPOT_ID, LOCKER_ID, PUMP_ID};
+pub use mw_mod_expedition::{
+    DepotView, LockerView, PumpState, PumpView, StopReason, DEPOT_ID, LOCKER_ID, PUMP_ID,
+};
 use mw_runtime::sites::world_link::{collect, CollectRequests};
 use mw_runtime::ModuleSet;
 use mw_world::{BlockRegistry, Registry, TextureLayout, UNBREAKABLE};
