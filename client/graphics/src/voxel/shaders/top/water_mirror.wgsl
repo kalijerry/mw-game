@@ -19,6 +19,9 @@ fn mist_lit(start: vec3<f32>, dir: vec3<f32>) -> f32 {
 // 平面倒影里没有的远山，从雾的终点的几成开始算。开了远景时比一条光线能走的还远，等于不找。
 const FAR_HILLS = 0.8;
 
+// 平面倒影覆盖达到该阈值时直接跳过屏幕空间光线步进，仅保留天空与平面倒影。
+const PLANAR_ENOUGH = 0.96;
+
 // 沿 `r` 映出来的样子，都已乘过各自占的份额。`sky` 是天空那份，`planar` 是平面倒影那份（离水面 `reach` 远），
 // `known` 是平面倒影盖住的份额。
 fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: vec4<f32>, known: f32, reach: f32, veil: vec4<f32>) -> vec3<f32> {
@@ -31,10 +34,11 @@ fn mirrored_in(i: Water, to: vec3<f32>, r: vec3<f32>, sky: vec3<f32>, planar: ve
     glow = AirGlow(glow.around * dull, glow.shaded * dull, glow.beam * dull);
     // 洞里看不到天。
     var c = misted(sky * smoothstep(0.05, 0.6, i.light.x), open, i.world, r, OPEN_SKY, glow, lit);
-    if open > 0.01 {
+    let covered = known >= PLANAR_ENOUGH && planar.a >= PLANAR_ENOUGH;
+    if !covered && open > 0.01 {
         // 平面倒影照不到的方向和里面没有的远山，到画面里找；近处它说没有就是没有。
-        // 平面倒影盖满时只信远山，光线到不了那么远就不用找。
-        let least = select(0., FAR_HILLS * g.range.y, known > 0.999);
+        // 平面倒影几乎盖满时只信远山，光线到不了那么远就不用找。
+        let least = select(0., FAR_HILLS * g.range.y, known >= PLANAR_ENOUGH);
         let echo = screen_echo(to, r, grain(i.clip.xy) * 0.9 + 0.1, least);
         let trust = max(1. - known, smoothstep(FAR_HILLS, 1., echo.away / g.range.y));
         let share = echo.seen * trust;

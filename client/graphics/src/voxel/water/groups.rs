@@ -52,6 +52,8 @@ impl VoxelRenderer {
                 depth: depth.clone(),
                 cells: self.water.cells.clone(),
                 groups,
+                seen_frames: 0,
+                occluded: false,
             }
         })?;
         self.spaces.all.values_mut().for_each(|s| s.water = None);

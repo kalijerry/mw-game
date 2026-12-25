@@ -121,6 +121,18 @@ pub(super) struct Water {
     cells: cells::Cells,
     /// 画水时、水下的全屏通道各用一组；画水时不能读正在写的深度。
     groups: [BindGroup; 2],
+    /// 连续多少帧视野里有水；离开视野后清零，避免旧的遮挡结果误跳过刚进视野的水。
+    seen_frames: u32,
+    /// 本帧水面是否已被遮挡查询证实完全不可见（无远海、不在水里）。
+    occluded: bool,
+}
+
+/// 连续看到水达到这么多帧后，才允许沿用 `SkyProbe` 的遮挡判定跳过背景复制与片元着色。
+const OCCLUDE_WARMUP: u32 = 4;
+
+/// 这一帧能否跳过背景颜色/深度复制、平面倒影与水面片元着色（仅保留深度遮挡探针）。
+pub(super) fn is_water_occluded(covered: bool, seen_frames: u32, sunk: bool, far: bool) -> bool {
+    covered && seen_frames >= OCCLUDE_WARMUP && !sunk && !far
 }
 
 impl VoxelRenderer {
@@ -145,6 +157,8 @@ impl VoxelRenderer {
         if self.water.failed || !self.any_water() {
             if let Some(water) = &mut self.water.live {
                 water.rest.leave();
+                water.seen_frames = 0;
+                water.occluded = false;
             }
             return;
         }
@@ -162,8 +176,12 @@ impl VoxelRenderer {
             },
         };
         let covered = water.probe.begin_frame(device);
-        // 探针只看得到区块里的水面，远海和镜头在水里时照常更新。
-        let idle = covered && self.water.sunk.is_none() && self.water.far.is_none();
+        let sunk = self.water.sunk.is_some();
+        let far = self.water.far.is_some();
+        // 探针只看得到区块里的水面，远海和镜头在水里时照常更新；刚进视野的前几帧先正常画。
+        let idle = is_water_occluded(covered, water.seen_frames, sunk, far);
+        water.seen_frames = water.seen_frames.saturating_add(1);
+        water.occluded = idle;
         water
             .waves
             .aim(&self.queue, self.origin, self.water.liquids.0);
@@ -171,7 +189,7 @@ impl VoxelRenderer {
             water.waves.update(&self.queue, encoder, seconds);
         }
         // 关掉水面效果时着色器不用倒影，也就不画。
-        let hidden = covered || !self.effects.has(Effects::WATER);
+        let hidden = idle || !self.effects.has(Effects::WATER);
         let planar = &mut water.planar;
         if planar.prepare(self, device, color, (view, eye), hidden) {
             let maps = (&water.waves, &water.behind, &water.planar);
@@ -204,5 +222,21 @@ impl VoxelRenderer {
         let any = self.any_water();
         let ready = self.water.live.as_ref().zip(self.active().water.as_ref());
         ready.filter(|_| any)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn water_occlusion_respects_warmup_sunk_and_far_sea() {
+        for seen in 0..OCCLUDE_WARMUP {
+            assert!(!is_water_occluded(true, seen, false, false));
+        }
+        assert!(is_water_occluded(true, OCCLUDE_WARMUP, false, false));
+        assert!(!is_water_occluded(false, OCCLUDE_WARMUP + 10, false, false));
+        assert!(!is_water_occluded(true, OCCLUDE_WARMUP + 10, true, false));
+        assert!(!is_water_occluded(true, OCCLUDE_WARMUP + 10, false, true));
     }
 }
