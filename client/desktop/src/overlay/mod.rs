@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod alert_hint;
+mod bio;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;
@@ -227,12 +228,19 @@ pub struct Overlay {
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     /// 当前存档是否已弹出过通关结算浮层。
     pub(crate) victory_shown: bool,
+    /// 农牧生态通关结算浮层状态。
+    bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
+    bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
+    /// 当前存档是否已弹出过农牧生态通关结算浮层。
+    pub(crate) bio_victory_shown: bool,
 }
 
 #[cfg(test)]
 mod chat_draw_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_bio;
 #[cfg(test)]
 mod tests_cmds;
 #[cfg(test)]

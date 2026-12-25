@@ -117,6 +117,7 @@ mod look_info;
 mod look_pack;
 mod look_pin;
 pub use look_pin::AimTarget;
+pub mod bio_hud;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;

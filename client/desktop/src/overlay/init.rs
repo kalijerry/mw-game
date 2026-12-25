@@ -17,6 +17,7 @@ impl Overlay {
     fn build(world: Option<PathBuf>, files: Option<PathBuf>) -> Self {
         let main_slug = mw_play::main_dimension_slug();
         let victory_shown = mainline::load_victory_shown(files.as_deref());
+        let bio_victory_shown = bio::load_bio_victory_shown(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
         let out = Self {
             gpu_export: Default::default(),
@@ -93,6 +94,9 @@ impl Overlay {
             victory_translator: RefCell::new(mw_uipaint::Translator::new(1.0)),
             victory_action: RefCell::new(None),
             victory_shown,
+            bio_victory: RefCell::new(None),
+            bio_victory_action: RefCell::new(None),
+            bio_victory_shown,
         };
         out
     }
@@ -114,6 +118,7 @@ impl Overlay {
             || self.map.open
             || self.wp_ui.is_open()
             || self.victory_open()
+            || self.bio_victory_open()
             || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
@@ -126,7 +131,11 @@ impl Overlay {
             .with(self.map.open, Layer::Panel, "map")
             .with(panel_open, Layer::Panel, "ui")
             .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
-            .with(self.victory_open(), Layer::Modal, "victory")
+            .with(
+                self.victory_open() || self.bio_victory_open(),
+                Layer::Modal,
+                "victory",
+            )
             .with(modal, Layer::Modal, "net")
     }
 
