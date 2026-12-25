@@ -3,7 +3,7 @@
 
 use super::CombatServer;
 use crate::authority::terrain::TerrainSnapshot;
-use mw_mod_combat::host::{site_of, SiteKind};
+use mw_mod_combat::host::{site_of, SiteKind, MAX_CATCH_UP_STEPS};
 use mw_session::PlayerId;
 use mw_world::{coord, delta, BlockId, BlockPos, ChunkPos, Coord, LocalPos, CHUNK_SIZE};
 use std::collections::BTreeMap;
@@ -16,6 +16,8 @@ pub(super) struct SiteScan {
     broken: Vec<[Coord; 3]>,
     /// 已经告诉过警报器宿主的通断。
     powered: BTreeMap<[Coord; 3], bool>,
+    /// 守卫塔上次按电路信号整秒补能的游戏时刻（毫秒）。
+    charged_ms: u64,
     /// 每名玩家上次听到警报的时刻。
     rang: BTreeMap<PlayerId, u64>,
 }
@@ -28,6 +30,7 @@ impl SiteScan {
             seen: BTreeMap::new(),
             broken: Vec::new(),
             powered: BTreeMap::new(),
+            charged_ms: 0,
             rang: BTreeMap::new(),
         }
     }
@@ -70,8 +73,41 @@ impl CombatServer {
         self.sites.powered = sirens;
     }
 
+    /// 按整秒边界把电路通电信号转换为守卫塔储能，不依赖 `factory` 特性。
+    fn power_rigs(&mut self, signal: &dyn Fn([Coord; 3]) -> bool, now: u64) {
+        let floor = now.saturating_sub(MAX_CATCH_UP_STEPS * 1_000);
+        self.sites.charged_ms = self.sites.charged_ms.max(floor);
+        let mut steps = 0u32;
+        while self.sites.charged_ms.saturating_add(1_000) <= now {
+            self.sites.charged_ms += 1_000;
+            steps += 1;
+        }
+        if steps == 0 {
+            return;
+        }
+        let rigs: Vec<_> = self
+            .host
+            .sites()
+            .into_iter()
+            .filter_map(|(at, kind)| Some((at, kind.rig_tier()?)))
+            .collect();
+        for (at, tier) in rigs {
+            if signal(at) {
+                let energy = tier.stats().2.saturating_mul(steps);
+                self.host.rig_charge(now, at, energy);
+            }
+        }
+    }
+
+    /// 重新张开指定方块位置处的捕兽夹（需存在已触发的捕兽夹）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn rearm_snare(&mut self, now: u64, block_pos: [Coord; 3]) -> bool {
+        self.host.rearm_snare(now, block_pos)
+    }
+
     /// 扫描修订变了的区块，让设施登记与方块一致，再把结算推进到 `now`。
-    /// 返回被陷阱击倒的敌怪编号，调用方移除生物。
+    /// 返回被守卫塔或陷阱击倒的 `(敌怪编号, 战利品数量)`，调用方移除生物并落地掉落。
+    /// 若倒下的是试炼首领，战利品数量归零以避免与试炼奖励账本重复发奖。
     pub(super) fn sync_and_settle(
         &mut self,
         terrain: &TerrainSnapshot,
@@ -79,7 +115,7 @@ impl CombatServer {
         players: &[(PlayerId, [f64; 3])],
         signal: &dyn Fn([Coord; 3]) -> bool,
         now: u64,
-    ) -> Vec<u64> {
+    ) -> Vec<(u64, u32)> {
         for (cp, chunk, rev) in
             terrain.stale_chunks(&mut self.sites.terrain_cursor, &self.sites.seen, revs)
         {
@@ -124,6 +160,8 @@ impl CombatServer {
             .map(|&(id, f)| (id.0, f.map(|v| v.floor() as Coord)))
             .collect();
         self.power_sirens(signal, now);
+        self.power_rigs(signal, now);
+        let boss_id = self.host.view().trial.boss_id();
         let out = self.host.settle(now, &cells);
         for player in out.alerted.iter().flat_map(|(_, ids)| ids) {
             let player = PlayerId(*player);
@@ -133,6 +171,9 @@ impl CombatServer {
                 self.told.push((player, "警报器响了".into()));
             }
         }
-        out.killed.into_iter().map(|(id, _)| id).collect()
+        out.killed
+            .into_iter()
+            .map(|(id, loot)| (id, if boss_id == Some(id) { 0 } else { loot }))
+            .collect()
     }
 }

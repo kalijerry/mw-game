@@ -28,3 +28,52 @@ impl PackContent for Combat {
             .collect()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn combat_pack_declares_all_melee_weapons_and_actors() {
+        let mut catalog = Catalog::default();
+        // 战斗包武器配方引用的基础材料由沙盒提供，这里显式喂入最小材料集校验配方可解析。
+        catalog
+            .append(
+                r#"{"items":[
+                    {"key":"plank","name":"木板","category":"material","max_stack":64,"color":1},
+                    {"key":"stick","name":"木棍","category":"material","max_stack":64,"color":2},
+                    {"key":"cobble","name":"圆石","category":"material","max_stack":64,"color":3},
+                    {"key":"copper_ingot","name":"铜锭","category":"material","max_stack":64,"color":4},
+                    {"key":"iron_ingot","name":"铁锭","category":"material","max_stack":64,"color":5}
+                ]}"#,
+                r#"{"recipes":[]}"#,
+            )
+            .unwrap();
+        Combat.append_items(&mut catalog).unwrap();
+        let (items, recipes) = catalog.build().unwrap();
+        for key in [
+            host::WOODEN_SWORD,
+            host::STONE_SWORD,
+            host::COPPER_SWORD,
+            host::IRON_SWORD,
+            host::BONE_ITEM,
+        ] {
+            assert!(items.id(key).is_some(), "缺少战斗物品 {key}");
+        }
+        for id in [
+            host::WOODEN_SWORD,
+            host::STONE_SWORD,
+            host::COPPER_SWORD,
+            host::IRON_SWORD,
+        ] {
+            assert!(
+                recipes.all().iter().any(|r| r.id == id),
+                "缺少战斗武器配方 {id}"
+            );
+        }
+        let kinds: Vec<_> = Combat.actor_kinds().into_iter().map(|k| k.kind).collect();
+        for kind in host::ACTOR_KINDS {
+            assert!(kinds.contains(&kind), "缺少生物种类 {kind}");
+        }
+    }
+}

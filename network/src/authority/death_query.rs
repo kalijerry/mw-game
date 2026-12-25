@@ -149,6 +149,9 @@ pub(super) fn status(st: &AuthorityState, player: PlayerId) -> String {
             h.seq, h.amount
         );
     }
+    if let Some(shield) = st.combat_shield_status(player, st.world.now_ms()) {
+        let _ = write!(out, "\n{shield}");
+    }
     out
 }
 

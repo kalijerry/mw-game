@@ -127,6 +127,24 @@ impl AuthorityState {
         Ok(())
     }
 
+    pub(in crate::authority) fn combat_shield_block(
+        &mut self,
+        _: mw_session::PlayerId,
+        dmg: u32,
+        _: Option<[Coord; 3]>,
+        _: u64,
+    ) -> u32 {
+        dmg
+    }
+
+    pub(in crate::authority) fn combat_shield_status(
+        &self,
+        _: mw_session::PlayerId,
+        _: u64,
+    ) -> Option<String> {
+        None
+    }
+
     pub(in crate::authority) fn track_summoned(&mut self, _: &str, _: u64) {}
 }
 
