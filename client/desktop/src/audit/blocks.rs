@@ -17,19 +17,25 @@ impl Audit {
         )
     }
 
-    /// 放下 `id` 的格子。整台大机器会朝玩家这边铺开时往远处挪：真实放置不许压住玩家。
+    /// 整机朝玩家方向（-X）最远伸出多少格（非正数）。
+    fn body_back(&self, id: BlockId) -> Coord {
+        match self.game.registry().body(id) {
+            Some(mw_world::Body::Home(cells)) => {
+                cells.iter().map(|c| c.at[0]).min().unwrap_or(0).min(0) as Coord
+            }
+            _ => 0,
+        }
+    }
+
+    /// 放下 `id` 的格子。整台大机器会朝玩家这边铺开时直接往远处挪，只放一次。
     fn place_clear(&mut self, id: BlockId) -> Result<BlockPos, String> {
         let at = self.front_cell();
         self.clear_around(at)?;
-        self.put(at, id)?;
-        let back = self.outline(at).0.x.min(0.).round() as Coord;
-        if back == 0 {
-            return Ok(at);
-        }
-        self.put(at, AIR)?;
-        let far = BlockPos::new(at.x - back, at.y, at.z);
-        self.put(far, id)?;
-        Ok(far)
+        let back = self.body_back(id);
+        let target = BlockPos::new(at.x - back, at.y, at.z);
+        self.put(target, id)?;
+        self.wait_body(target, id)?;
+        Ok(target)
     }
 
     /// 整台占的范围，相对 `at`：小件是线框的那几个盒子，大机器是整台的外框。
@@ -43,7 +49,7 @@ impl Audit {
             .unwrap_or((Vec3::ZERO, Vec3::ONE))
     }
 
-    /// 该瞄哪一点：先瞄放下的那一格；整台大机器那一格可能是空的，就在朝玩家的一面上找打得中的点。
+    /// 该瞄哪一点：先瞄主格形状中心；整机再按距离试探可点中的所属格子。
     fn aim_point(&self, at: BlockPos) -> Vec3 {
         let (min, max) = self.outline(at);
         let corner = Vec3::new(at.x as f32, at.y as f32, at.z as f32);
@@ -59,6 +65,9 @@ impl Audit {
             return corner + mid;
         }
         let eye = self.game.player().body.pos.as_vec3() + Vec3::Y * 1.62;
+        if let Some(hit) = self.aim_body_cell(at, eye) {
+            return hit;
+        }
         let face = (0..8).flat_map(|y| (-6..=6).map(move |z| (y as f32 * 0.4, z as f32 * 0.3)));
         std::iter::once(corner + mid)
             .chain(face.map(|(y, z)| corner + Vec3::new(min.x + 0.5, y + 0.2, z + 0.5)))
@@ -73,8 +82,40 @@ impl Audit {
             .unwrap_or(corner + mid)
     }
 
+    /// 在整机的所有所属格里按距离挑一个准星够得着且确实归属 `at` 的点。
+    fn aim_body_cell(&self, at: BlockPos, eye: Vec3) -> Option<Vec3> {
+        let block = self.game.block(at)?;
+        let Some(mw_world::Body::Home(cells)) = self.game.registry().body(block) else {
+            return None;
+        };
+        let mut candidates: Vec<BlockPos> = std::iter::once(at)
+            .chain(cells.iter().map(|c| at.offset(c.at)))
+            .collect();
+        let center_of =
+            |c: BlockPos| Vec3::new(c.x as f32 + 0.5, c.y as f32 + 0.5, c.z as f32 + 0.5);
+        candidates.retain(|&c| center_of(c).distance(eye) <= 5.5);
+        candidates.sort_by(|&a, &b| {
+            center_of(a)
+                .distance_squared(eye)
+                .total_cmp(&center_of(b).distance_squared(eye))
+        });
+        for cell in candidates {
+            for h in [0.05, 0.35, 0.7, 0.95] {
+                let p = Vec3::new(cell.x as f32 + 0.5, cell.y as f32 + h, cell.z as f32 + 0.5);
+                let dir = (p - eye).normalize_or_zero();
+                if let Some(hit) = self.game.pick_far(eye, dir, 5.0) {
+                    let hit_cell = BlockPos::new(hit[0], hit[1], hit[2]);
+                    if hit_cell == at || self.game.machine_home(hit_cell) == at {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+        None
+    }
+
     fn window_open(&self) -> bool {
-        !matches!(self.vui.ui.ui.screen, Screen::Hud)
+        !matches!(self.vui.ui.ui.screen, Screen::Hud) || self.vui.ui.ui.site_open()
     }
 
     fn close_window(&mut self) {
@@ -82,9 +123,8 @@ impl Audit {
         self.idle(2);
     }
 
-    /// 放下 `id`，空手右键，返回窗口是否打开。
-    pub fn right_click_block(&mut self, id: BlockId, name: &str) -> Result<bool, String> {
-        let at = self.place_clear(id)?;
+    /// 对已经摆在 `at` 的方块空手右键，返回窗口是否打开。
+    fn right_click_placed(&mut self, at: BlockPos, name: &str) -> Result<bool, String> {
         self.sync();
         self.aim(self.aim_point(at));
         self.frame(&FrameInput::default());
@@ -99,8 +139,6 @@ impl Audit {
             self.shot(&shot)?;
             self.close_window();
         }
-        self.put(at, AIR)?;
-        self.idle(2);
         Ok(open)
     }
 
@@ -113,13 +151,13 @@ impl Audit {
             .filter_map(|id| Some((id, self.game.registry().def(id)?.name.clone())))
             .collect();
         for (id, name) in ids {
-            let at = self.front_cell();
-            self.put(at, id)?;
-            self.idle(6);
+            let at = self.place_clear(id)?;
             self.sync();
             let machine = self.is_machine(at)?;
+            let open = self.right_click_placed(at, &name)?;
             self.put(at, AIR)?;
-            let open = self.right_click_block(id, &name)?;
+            self.wait_cleared(at, id)?;
+            self.idle(2);
             let station =
                 self.game.recipes().all().iter().any(|r| {
                     !r.station.starts_with("vault_") && format!("base:{}", r.station) == name
