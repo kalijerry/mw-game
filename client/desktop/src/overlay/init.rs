@@ -22,6 +22,7 @@ impl Overlay {
         let factory_victory_shown = factory_victory::load_factory_victory_shown(files.as_deref());
         #[cfg(test)]
         let magic_victory_shown = magic::load_victory_shown(files.as_deref());
+        let bio_victory_shown = bio::load_bio_victory_shown(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
         let out = Self {
             gpu_export: Default::default(),
@@ -107,6 +108,9 @@ impl Overlay {
             magic_victory_action: RefCell::new(None),
             #[cfg(test)]
             magic_victory_shown,
+            bio_victory: RefCell::new(None),
+            bio_victory_action: RefCell::new(None),
+            bio_victory_shown,
         };
         out
     }
@@ -129,6 +133,7 @@ impl Overlay {
             || self.wp_ui.is_open()
             || self.victory_open()
             || self.magic_victory_open()
+            || self.bio_victory_open()
             || self.net.as_ref().is_some_and(|n| n.show_modal)
     }
 
@@ -143,6 +148,11 @@ impl Overlay {
             .with(self.wp_ui.is_open(), Layer::Modal, "waypoints")
             .with(self.victory_open(), Layer::Modal, "victory")
             .with(self.magic_victory_open(), Layer::Modal, "magic_victory")
+            .with(
+                self.victory_open() || self.bio_victory_open(),
+                Layer::Modal,
+                "victory",
+            )
             .with(modal, Layer::Modal, "net")
     }
 

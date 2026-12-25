@@ -59,6 +59,7 @@ pub fn hud_info<'a>(
         mainline: crate::overlay::mainline_hud_view(game.mainline_hud()),
         expedition: crate::overlay::expedition_hud_view(game.expedition_hud()),
         magic: None,
+        bio: None,
     }
 }
 

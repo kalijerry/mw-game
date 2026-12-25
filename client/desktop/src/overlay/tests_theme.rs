@@ -56,6 +56,7 @@ fn base_info(look: Look) -> HudInfo<'static> {
         mainline: None,
         expedition: None,
         magic: None,
+        bio: None,
     }
 }
 

@@ -84,6 +84,8 @@ pub struct HudInfo<'a> {
     pub expedition: Option<mw_ui::expedition::ExpeditionHudView>,
     /// 只读魔法玩法包进度与失稳预警视图（未同步时为 `None`）。
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
+    /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
+    pub bio: Option<mw_ui::bio_hud::BioHudView>,
 }
 
 /// 八方位名称。
@@ -251,6 +253,7 @@ impl Overlay {
             self.draw_expedition_hud(ctx, &mut stage, info);
             self.draw_magic_hud(ctx, &mut stage, info);
             self.draw_magic_warp_banner(ctx, &mut stage, info);
+            self.draw_bio_hud(ctx, &mut stage, info);
             self.draw_tools(&p, &mut stage, &pal);
             super::toast_draw::draw_toasts(&p, &mut stage, &pal, info);
         }
@@ -263,6 +266,7 @@ impl Overlay {
         self.draw_waypoint_list(ctx, &pal, (info.pos.x, info.pos.z));
         self.draw_mainline_victory(ctx, info);
         self.draw_magic_victory(ctx, info);
+        self.draw_bio_victory(ctx, info);
     }
 }
 

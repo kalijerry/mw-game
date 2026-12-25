@@ -12,6 +12,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 mod alert_hint;
+mod bio;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;
@@ -230,28 +231,29 @@ pub struct Overlay {
     mainline_victory: RefCell<mw_ui::mainline::MainlineVictoryFlow>,
     victory_translator: RefCell<mw_uipaint::Translator>,
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    /// 当前存档是否已弹出过通关结算浮层。
     pub(crate) victory_shown: bool,
-    /// 当前打开的结算浮层所属路线。
     pub(crate) active_victory_track: std::cell::Cell<Option<mw_ui::VictoryTrack>>,
-    /// 当前存档是否已弹出过废城探险通关结算浮层。
     pub(crate) expedition_victory_shown: bool,
-    /// 废城探险任务追踪卡是否处于收起状态。
     pub(crate) expedition_collapsed: bool,
-    /// 当前存档是否已弹出过工业终局通关结算浮层。
     pub(crate) factory_victory_shown: bool,
-    /// 魔法主线通关结算浮层（复用 `VictoryOverlay`）。
     magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
     #[cfg(test)]
     magic_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
     #[cfg(test)]
     magic_victory_shown: bool,
+    bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(crate) bio_victory_shown: bool,
 }
 
 #[cfg(test)]
 mod chat_draw_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_bio;
 #[cfg(test)]
 mod tests_cmds;
 #[cfg(test)]

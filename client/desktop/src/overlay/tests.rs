@@ -119,6 +119,7 @@ pub(super) fn hud_for(
         mainline: None,
         expedition: None,
         magic: None,
+        bio: None,
     }
 }
 

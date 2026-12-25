@@ -4,6 +4,7 @@
 
 pub mod action;
 pub mod anim;
+pub mod bio_hud;
 pub mod bookmark_rail;
 pub mod cabinet_screen;
 mod casting_screen;

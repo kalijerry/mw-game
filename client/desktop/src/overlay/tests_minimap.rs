@@ -56,6 +56,7 @@ pub(super) fn info_at(pos: DVec3) -> HudInfo<'static> {
         mainline: None,
         expedition: None,
         magic: None,
+        bio: None,
     }
 }
 
