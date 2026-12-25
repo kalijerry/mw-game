@@ -1,0 +1,31 @@
+{
+  "id": "combat_gauntlet_victory",
+  "title": "战斗试炼波次与首领通关",
+  "goal": "在保留既有载具与基础战斗剧本的前提下，以真实玩家视角完成武装与护盾准备、部署防御设施与炮塔、触发自愿试炼波次并击败首领，核对战利品守恒与通关结算页；覆盖单机与双人联机同场验证，重点检查预警末刻读档与掉线重连不丢不重发奖、帧节奏与空间音效线索。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": true,
+  "perf_sensitive": true,
+  "seed": 11003,
+  "budget": {
+    "max_input_tokens": 260000,
+    "max_output_tokens": 38000,
+    "max_steps": 240,
+    "max_elapsed_secs": 780
+  },
+  "checkpoints": [
+    "gear_and_shield_prepared",
+    "defenses_and_turrets_deployed",
+    "voluntary_trial_waves_triggered",
+    "boss_defeated_loot_conserved",
+    "warning_reload_and_reconnect_verified",
+    "frame_pacing_and_audio_cues_checked",
+    "combat_victory_overlay_reached"
+  ],
+  "success_criteria": [
+    "全程强制使用 realtime 时钟（multiplayer=true, perf_sensitive=true）并记录模型思考间隔",
+    "单机与双人联机同场下的波次进度、首领状态与战利品数量守恒且无重复发奖",
+    "预警末刻读档与掉线重连后不丢奖、不重发奖、无软锁或视角失控",
+    "护盾 HUD、波次首领提示、受击反馈与空间音效线索保持一致"
+  ]
+}
