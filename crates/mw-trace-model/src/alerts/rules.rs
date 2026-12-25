@@ -23,7 +23,7 @@ fn reject_cause(rule: &str) -> &'static str {
     }
 }
 
-fn chunk_cause(stage: ChunkStage) -> &'static str {
+fn chunk_cause(stage: ChunkStage, reason: &str) -> &'static str {
     match stage {
         ChunkStage::Requested => "请求已发出但迟迟未回，可能丢包、限流或服务端队列拥堵",
         ChunkStage::ServerQueued => "服务端区块队列积压，加载线程处理速度不足",
@@ -33,7 +33,16 @@ fn chunk_cause(stage: ChunkStage) -> &'static str {
         | ChunkStage::WaitLight
         | ChunkStage::WaitMesh
         | ChunkStage::WaitUpload => "客户端已收到区块但卡在入世界、光照、网格或上传渲染器",
-        ChunkStage::Failed => "区块读取或解码失败，请核对失败原因与区域文件",
+        ChunkStage::Failed => {
+            let low = reason.to_ascii_lowercase();
+            if low.contains("rejected") {
+                "服务端拒绝了该区块请求（通常超出授权视距或维度状态已变更）"
+            } else if low.contains("busy") || low.contains("timeout") {
+                "服务端加载队列繁忙或等待超时，区块暂未就绪"
+            } else {
+                "区块读取或解码失败，请核对失败原因与区域文件"
+            }
+        }
         _ => "区块流水线长时间未推进，请查看对应区块各阶段耗时",
     }
 }
@@ -179,9 +188,13 @@ pub(super) fn chunk_timeout(input: &AlertInput, th: &Thresholds) -> Option<Alert
     let stuck_ms = worst.stuck_us as f64 / 1000.0;
     let th_ms = th.chunk_timeout_us as f64 / 1000.0;
     let cause = if !worst.reason.is_empty() {
-        format!("{}（{}）", chunk_cause(worst.stage), worst.reason)
+        format!(
+            "{}（{}）",
+            chunk_cause(worst.stage, &worst.reason),
+            worst.reason
+        )
     } else {
-        chunk_cause(worst.stage).to_owned()
+        chunk_cause(worst.stage, "").to_owned()
     };
     Some(Alert {
         code: AlertCode::ChunkTimeout,
