@@ -13,7 +13,7 @@ use crate::face::{emit_quad, inner_leaf, FaceInfo, Sampler};
 use crate::face_buf::STRIDE;
 use crate::finish::MeshDetail;
 use crate::look::{class, Look};
-use crate::mesh::{ChunkMesh, ChunkMesher, FLAG_EMISSIVE};
+use crate::mesh::{with_mesh_scratch, ChunkMesh, ChunkMesher, MeshScratch, FLAG_EMISSIVE};
 use crate::shade::LightSums;
 use crate::special::mesh_special;
 use crate::world::BlockAccess;
@@ -37,9 +37,9 @@ pub(crate) struct Quad<'a> {
 const TOP: usize = 2;
 
 /// 一格的面信息，并记录是否半透明（决定输出到哪一组）。
-type Cell = (FaceInfo, bool);
+pub(crate) type Cell = (FaceInfo, bool);
 
-const BLANK: Cell = (
+pub(crate) const BLANK: Cell = (
     FaceInfo {
         texture: 0,
         flags: 0,
@@ -52,42 +52,28 @@ const BLANK: Cell = (
 );
 
 /// 一层里各格的面信息，只有露出的格子有意义。
-type Layer = [[Cell; S]; S];
+pub(crate) type Layer = [[Cell; S]; S];
 
-/// 六个方向上露出的整方块面，次序同 [`Face::ALL`]。
-pub(crate) struct Exposed {
-    rows: [FaceRows; 6],
-    /// 总面数，即矩形数的上限。
-    pub(crate) count: usize,
-}
-
-impl Exposed {
-    pub(crate) fn find(s: &Sampler) -> Exposed {
-        let mut rows = [[[0; S]; S]; 6];
-        let found = rows.iter_mut().enumerate();
-        let count = found.map(|(fi, rows)| s.exposed(fi, rows)).sum();
-        Exposed { rows, count }
-    }
-}
-
-/// 按固定次序给出 `s` 的区块里全部整方块面的合并矩形。
-pub(crate) fn cube_quads(s: &Sampler, mut exposed: Exposed, mut emit: impl FnMut(Quad)) {
-    if exposed.count == 0 {
-        return;
-    }
-    let mut cells: Layer = [[BLANK; S]; S];
-    let sums = LightSums::new(&s.buf, &s.looks);
+/// 按固定次序给出 `s` 的区块里全部整方块面的合并矩形，复用外部工作缓冲。
+fn cube_quads_into(
+    s: &Sampler,
+    exposed: &mut [FaceRows; 6],
+    sums: &mut LightSums,
+    cells: &mut Layer,
+    mut emit: impl FnMut(Quad),
+) {
+    sums.fill(&s.buf, &s.looks);
     for (fi, face) in Face::ALL.into_iter().enumerate() {
         let (n, u, v) = face.axes();
         let axis = |d: [i32; 3]| d.iter().position(|&c| c != 0).unwrap();
         let axes = [axis(n), axis(u), axis(v)];
-        for (layer, rows) in exposed.rows[fi].iter_mut().enumerate() {
+        for (layer, rows) in exposed[fi].iter_mut().enumerate() {
             for (j, row) in rows.iter().enumerate() {
                 for i in ones(u32::from(*row)) {
-                    cells[j][i] = cube_face(s, &sums, fi, axes, [layer, i, j]);
+                    cells[j][i] = cube_face(s, sums, fi, axes, [layer, i, j]);
                 }
             }
-            merge(rows, &cells, |i, j, w, h| {
+            merge(rows, cells, |i, j, w, h| {
                 let (info, translucent) = &cells[j][i];
                 let mut local = [0; 3];
                 for (a, at) in axes.into_iter().zip([layer, i, j]) {
@@ -192,6 +178,70 @@ fn draws_nothing(world: &dyn BlockAccess, registry: &dyn BlockRegistry, chunk: C
         })
 }
 
+impl GreedyMesher {
+    /// 复用工作缓冲与输出容器生成指定细节的网格，结果与 [`ChunkMesher::mesh_detail`] 逐位一致。
+    pub fn mesh_detail_with_scratch(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+        scratch: &mut MeshScratch,
+        out: &mut ChunkMesh,
+    ) {
+        out.clear();
+        if draws_nothing(world, registry, chunk) {
+            return;
+        }
+        let sb = scratch.take_sampler();
+        let s = Sampler::new_with(world, registry, chunk, sb, &mut scratch.tint_scratch)
+            .with_detail(detail);
+        let count: usize = scratch
+            .exposed
+            .iter_mut()
+            .enumerate()
+            .map(|(fi, rows)| s.exposed(fi, rows))
+            .sum();
+        if count > 0 {
+            // 多数面合并不了，按面数一次留够，免得边写边搬。
+            out.opaque.vertices.reserve(4 * count);
+            out.opaque.indices.reserve(6 * count);
+            cube_quads_into(
+                &s,
+                &mut scratch.exposed,
+                &mut scratch.sums,
+                &mut scratch.cells,
+                |q| {
+                    let target = if q.translucent {
+                        &mut out.translucent
+                    } else {
+                        &mut out.opaque
+                    };
+                    emit_quad(target, q.local, q.face, q.info, q.size[0], q.size[1]);
+                },
+            );
+        }
+        mesh_special(&s, chunk, out);
+        if detail.bushy_leaves {
+            mesh_bushy(&s, chunk, &mut out.opaque);
+        }
+        mesh_cover(&s, chunk, detail, &mut out.opaque);
+        scratch.put_sampler(s.into_parts());
+    }
+
+    /// 复用工作缓冲与输出容器生成默认细节的网格。
+    pub fn mesh_with_scratch(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        scratch: &mut MeshScratch,
+        out: &mut ChunkMesh,
+    ) {
+        self.mesh_detail_with_scratch(world, registry, chunk, MeshDetail::default(), scratch, out);
+    }
+}
+
 impl ChunkMesher for GreedyMesher {
     fn mesh_detail(
         &self,
@@ -201,27 +251,20 @@ impl ChunkMesher for GreedyMesher {
         detail: MeshDetail,
     ) -> ChunkMesh {
         let mut out = ChunkMesh::default();
-        if draws_nothing(world, registry, chunk) {
-            return out;
-        }
-        let s = Sampler::new(world, registry, chunk).with_detail(detail);
-        let exposed = Exposed::find(&s);
-        // 多数面合并不了，按面数一次留够，免得边写边搬。
-        out.opaque.vertices.reserve(4 * exposed.count);
-        out.opaque.indices.reserve(6 * exposed.count);
-        cube_quads(&s, exposed, |q| {
-            let target = if q.translucent {
-                &mut out.translucent
-            } else {
-                &mut out.opaque
-            };
-            emit_quad(target, q.local, q.face, q.info, q.size[0], q.size[1]);
-        });
-        mesh_special(&s, chunk, &mut out);
-        if detail.bushy_leaves {
-            mesh_bushy(&s, chunk, &mut out.opaque);
-        }
-        mesh_cover(&s, chunk, detail, &mut out.opaque);
+        self.mesh_detail_into(world, registry, chunk, detail, &mut out);
         out
+    }
+
+    fn mesh_detail_into(
+        &self,
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+        detail: MeshDetail,
+        out: &mut ChunkMesh,
+    ) {
+        with_mesh_scratch(|scratch| {
+            self.mesh_detail_with_scratch(world, registry, chunk, detail, scratch, out);
+        });
     }
 }

@@ -44,6 +44,12 @@ impl Codes {
         codes
     }
 
+    fn reset(&mut self) {
+        self.ids.clear();
+        self.of.clear();
+        self.intern(AIR);
+    }
+
     fn intern(&mut self, id: BlockId) -> u16 {
         *self.of.entry(id).or_insert_with(|| {
             self.ids.push(id);
@@ -56,8 +62,8 @@ impl Codes {
 /// 缓存 `chunk` 周围 18³ 格的方块代号与打包光照（高 4 位天光，低 4 位方块光）。
 pub(crate) struct NeighborBuf {
     origin: BlockPos,
-    codes: Box<[u16; BUF3]>,
-    ids: Vec<BlockId>,
+    cells: Box<[u16; BUF3]>,
+    codes: Codes,
     lights: Box<[u8; BUF3]>,
 }
 
@@ -168,38 +174,43 @@ impl Overlap {
 }
 
 impl NeighborBuf {
-    /// 从只读世界视图批量填充 18³ 邻域。对支持 `chunk_ref`/`light_ref`/`is_uniform_air`
-    /// 的视图走快路径，否则逐格退回 `block()`/`light()` 以保持所有 `BlockAccess` 实现语义一致。
-    pub(crate) fn collect(world: &dyn BlockAccess, chunk: ChunkPos) -> Self {
-        let mut codes = Codes::new();
-        let mut cells = Box::new([0u16; BUF3]);
-        let mut lights = Box::new([0u8; BUF3]);
+    /// 分配可复用的空邻域缓冲。
+    pub(crate) fn empty() -> Self {
+        NeighborBuf {
+            origin: BlockPos::new(0, 0, 0),
+            cells: Box::new([0u16; BUF3]),
+            codes: Codes::new(),
+            lights: Box::new([0u8; BUF3]),
+        }
+    }
+
+    /// 复用已有缓冲从只读世界视图批量填充 18³ 邻域。
+    pub(crate) fn collect_into(&mut self, world: &dyn BlockAccess, chunk: ChunkPos) {
+        self.codes.reset();
+        self.cells.fill(0);
+        #[cfg(debug_assertions)]
+        self.lights.fill(0xEE);
+        self.origin = chunk.origin();
         for i in 0..27 {
             let part = Overlap::new(chunk, [i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1]);
             if !world.is_uniform_air(part.pos) {
                 match world.chunk_ref(part.pos) {
-                    Some(c) => part.copy_chunk(c, &mut codes, &mut cells),
-                    None => part.ask_blocks(world, &mut codes, &mut cells),
+                    Some(c) => part.copy_chunk(c, &mut self.codes, &mut self.cells),
+                    None => part.ask_blocks(world, &mut self.codes, &mut self.cells),
                 }
             }
-            part.copy_light(world, &mut lights);
-        }
-        NeighborBuf {
-            origin: chunk.origin(),
-            codes: cells,
-            ids: codes.ids,
-            lights,
+            part.copy_light(world, &mut self.lights);
         }
     }
 
     /// 出现过的方块，下标为代号。
     pub(crate) fn ids(&self) -> &[BlockId] {
-        &self.ids
+        &self.codes.ids
     }
 
     /// 逐格代号，下标按 [`STRIDE`] 推算。
     pub(crate) fn codes(&self) -> &[u16; BUF3] {
-        &self.codes
+        &self.cells
     }
 
     /// 逐格光照，下标同 [`NeighborBuf::codes`]。
@@ -224,7 +235,8 @@ impl NeighborBuf {
 
     #[inline]
     pub(crate) fn block(&self, pos: BlockPos) -> Option<BlockId> {
-        self.index(pos).map(|i| self.ids[self.codes[i] as usize])
+        self.index(pos)
+            .map(|i| self.codes.ids[self.cells[i] as usize])
     }
 
     #[inline]

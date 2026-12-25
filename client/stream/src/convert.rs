@@ -4,6 +4,11 @@ use mw_scene::voxel::convert::{to_part, RawVertex};
 use mw_scene::voxel::skirt::add_skirts;
 use mw_scene::voxel::MeshPart;
 use mw_world::{MeshData, Vertex};
+use std::cell::RefCell;
+
+thread_local! {
+    static SCRATCH: RefCell<(Vec<RawVertex>, Vec<u32>)> = const { RefCell::new((Vec::new(), Vec::new())) };
+}
 
 fn raw(v: &Vertex, slot: &dyn Fn(u32) -> u16) -> RawVertex {
     // 标志位的取值与渲染器约定相同（摆动 1、液面 2、自发光 4），见测试。
@@ -19,14 +24,24 @@ fn raw(v: &Vertex, slot: &dyn Fn(u32) -> u16) -> RawVertex {
     }
 }
 
-/// `slot` 把世界的逻辑贴图编号换成渲染器的驻留槽位。
+/// `slot` 把世界的逻辑贴图编号换成渲染器的驻留槽位；复用线程局部转换缓冲减少堆分配。
 pub fn part(mesh: &MeshData, slot: &dyn Fn(u32) -> u16, skirt: Option<f32>) -> MeshPart {
-    let mut verts: Vec<RawVertex> = mesh.vertices.iter().map(|v| raw(v, slot)).collect();
-    let mut indices = mesh.indices.clone();
-    if let Some(depth) = skirt {
-        add_skirts(&mut verts, &mut indices, depth);
+    if mesh.is_empty() {
+        return to_part(&[], &[]);
     }
-    to_part(&verts, &indices)
+    SCRATCH.with(|cell| {
+        let mut buf = cell.borrow_mut();
+        let (verts, indices) = &mut *buf;
+        verts.clear();
+        verts.reserve(mesh.vertices.len());
+        verts.extend(mesh.vertices.iter().map(|v| raw(v, slot)));
+        indices.clear();
+        indices.extend_from_slice(&mesh.indices);
+        if let Some(depth) = skirt {
+            add_skirts(verts, indices, depth);
+        }
+        to_part(verts, indices)
+    })
 }
 
 #[cfg(test)]

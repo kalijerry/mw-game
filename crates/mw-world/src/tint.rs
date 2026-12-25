@@ -48,13 +48,20 @@ pub struct TintField {
     rows: Vec<OnceCell<Row>>,
 }
 
+/// `TintField` 收集阶段复用的临时缓冲。
+#[derive(Default)]
+pub(crate) struct TintScratch {
+    lights: Vec<Option<(i32, [u8; 3])>>,
+    bright: Vec<usize>,
+}
+
 /// 逐格收集光源，把相邻的并成段。
 struct Collector<'a> {
     registry: &'a dyn BlockRegistry,
     runs: Vec<Run>,
     /// 正在读的区块：调色板各项的亮度与颜色，以及其中发光的下标。逐区块清空重用。
-    lights: Vec<Option<(i32, [u8; 3])>>,
-    bright: Vec<usize>,
+    lights: &'a mut Vec<Option<(i32, [u8; 3])>>,
+    bright: &'a mut Vec<usize>,
 }
 
 impl Collector<'_> {
@@ -107,7 +114,7 @@ impl Collector<'_> {
                     continue;
                 }
                 let r = (y * CHUNK_SIZE + z) as usize;
-                if self.bright.len() <= FEW && !c.row_has(r, &self.bright) {
+                if self.bright.len() <= FEW && !c.row_has(r, self.bright) {
                     continue;
                 }
                 let row = c.palette_row(r);
@@ -159,22 +166,25 @@ impl TintField {
         TintField::default()
     }
 
-    /// 收集 `chunk` 及其外 14 格（44³）内的发光方块。注册表没有彩色光时直接返回空；
-    /// 区块调色板里没有发光方块或整块为空气时直接跳过扫描。
-    pub fn collect(
+    /// 复用已有 `runs`、`rows` 与 `scratch` 缓冲收集 `chunk` 及其外 14 格内的发光方块。
+    pub(crate) fn collect_into(
+        &mut self,
         world: &dyn BlockAccess,
         registry: &dyn BlockRegistry,
         chunk: ChunkPos,
-    ) -> TintField {
+        scratch: &mut TintScratch,
+    ) {
+        self.runs.clear();
         if !registry.has_coloured_light() {
-            return TintField::none();
+            self.origin = None;
+            return;
         }
         let origin = chunk.origin();
         let mut found = Collector {
             registry,
-            runs: Vec::new(),
-            lights: Vec::with_capacity(32),
-            bright: Vec::new(),
+            runs: std::mem::take(&mut self.runs),
+            lights: &mut scratch.lights,
+            bright: &mut scratch.bright,
         };
         for i in 0..27 {
             let d = [i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1];
@@ -187,12 +197,29 @@ impl TintField {
                 None => found.scan_cells(world, origin, d),
             }
         }
-        let rows = if found.runs.is_empty() { 0 } else { BUF * BUF };
-        TintField {
-            origin: Some(origin),
-            runs: found.runs,
-            rows: vec![OnceCell::new(); rows],
+        self.runs = found.runs;
+        self.origin = Some(origin);
+        if !self.runs.is_empty() {
+            if self.rows.len() != BUF * BUF {
+                self.rows.resize(BUF * BUF, OnceCell::new());
+            } else {
+                self.rows.iter_mut().for_each(|c| {
+                    c.take();
+                });
+            }
         }
+    }
+
+    /// 收集 `chunk` 及其外 14 格（44³）内的发光方块。注册表没有彩色光时直接返回空；
+    /// 区块调色板里没有发光方块或整块为空气时直接跳过扫描。
+    pub fn collect(
+        world: &dyn BlockAccess,
+        registry: &dyn BlockRegistry,
+        chunk: ChunkPos,
+    ) -> TintField {
+        let mut field = TintField::default();
+        field.collect_into(world, registry, chunk, &mut TintScratch::default());
+        field
     }
 
     /// 附近没有发光方块，处处都是白色。

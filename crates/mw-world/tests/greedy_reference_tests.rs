@@ -213,3 +213,80 @@ fn sealed_and_invisible_chunks_are_empty_but_one_gap_shows() {
     w.insert_chunk(HOME, Chunk::default());
     assert_eq!(mesh(&w), ChunkMesh::default());
 }
+
+#[test]
+fn mesh_scratch_reuse_matches_fresh_mesh_bit_for_bit() {
+    let (r, ids) = registry();
+    let mut rng = Rng(9001);
+    let mut scratch = MeshScratch::new();
+    let mut reused = ChunkMesh::default();
+    let assert_bits = |a: &MeshData, b: &MeshData, label: &str| {
+        assert_eq!(a.indices, b.indices, "{label}: 索引不一致");
+        assert_eq!(a.vertices.len(), b.vertices.len(), "{label}: 顶点数不一致");
+        for (idx, (va, vb)) in a.vertices.iter().zip(&b.vertices).enumerate() {
+            assert_eq!(
+                va.pos.map(f32::to_bits),
+                vb.pos.map(f32::to_bits),
+                "{label}: v{idx} pos"
+            );
+            assert_eq!(
+                va.uv.map(f32::to_bits),
+                vb.uv.map(f32::to_bits),
+                "{label}: v{idx} uv"
+            );
+            assert_eq!(
+                (
+                    va.face,
+                    va.texture,
+                    va.ao,
+                    va.sky_light,
+                    va.block_light,
+                    va.tint,
+                    va.flags
+                ),
+                (
+                    vb.face,
+                    vb.texture,
+                    vb.ao,
+                    vb.sky_light,
+                    vb.block_light,
+                    vb.tint,
+                    vb.flags
+                ),
+                "{label}: v{idx} attr"
+            );
+        }
+    };
+    // 同一缓冲交替处理随机世界、全空气、全实心与不同细节档，确认无跨调用残留。
+    for round in 0..16 {
+        let w = match round % 4 {
+            0 => {
+                let mut w = World::new();
+                w.insert_chunk(HOME, Chunk::default());
+                w
+            }
+            1 => {
+                let mut w = World::new();
+                for c in HOME.neighbors26().into_iter().chain([HOME]) {
+                    w.insert_chunk(c, Chunk::filled(ids[1]));
+                }
+                w
+            }
+            _ => random_world(&mut rng, &r, &ids, [5, 60, 600][round % 3]),
+        };
+        for detail in DETAILS {
+            let fresh = GreedyMesher.mesh_detail(&w, &r, HOME, detail);
+            GreedyMesher.mesh_detail_with_scratch(&w, &r, HOME, detail, &mut scratch, &mut reused);
+            assert_bits(
+                &reused.opaque,
+                &fresh.opaque,
+                &format!("round {round} opaque"),
+            );
+            assert_bits(
+                &reused.translucent,
+                &fresh.translucent,
+                &format!("round {round} translucent"),
+            );
+        }
+    }
+}

@@ -9,7 +9,7 @@ use crate::look::Look;
 use crate::mesh::{
     MeshData, Vertex, FLAG_EMISSIVE, FLAG_INNER_LEAF, FLAG_LIQUID_SURFACE, FLAG_WAVING,
 };
-use crate::tint::TintField;
+use crate::tint::{TintField, TintScratch};
 use crate::world::{BlockAccess, Light};
 
 /// 树叶之间的面要带的标志，见 [`FLAG_INNER_LEAF`]。
@@ -71,18 +71,42 @@ impl<'a> Sampler<'a> {
         registry: &'a dyn BlockRegistry,
         chunk: ChunkPos,
     ) -> Self {
-        let tint = TintField::collect(world, registry, chunk);
-        let buf = NeighborBuf::collect(world, chunk);
-        let looks: Vec<Look> = buf.ids().iter().map(|&b| Look::new(registry, b)).collect();
-        let masks = Masks::new(&buf, &looks);
+        let sb = crate::mesh::SamplerBuf::new();
+        Self::new_with(world, registry, chunk, sb, &mut TintScratch::default())
+    }
+
+    /// 复用已有缓冲构造采样上下文，配合 [`Self::into_parts`] 归还缓冲。
+    pub(crate) fn new_with(
+        world: &'a dyn BlockAccess,
+        registry: &'a dyn BlockRegistry,
+        chunk: ChunkPos,
+        mut sb: crate::mesh::SamplerBuf,
+        tint_scratch: &mut TintScratch,
+    ) -> Self {
+        sb.tint.collect_into(world, registry, chunk, tint_scratch);
+        sb.buf.collect_into(world, chunk);
+        sb.looks.clear();
+        sb.looks
+            .extend(sb.buf.ids().iter().map(|&b| Look::new(registry, b)));
+        sb.masks.fill(&sb.buf, &sb.looks);
         Sampler {
             world,
             registry,
-            tint,
-            buf,
-            looks,
-            masks,
+            tint: sb.tint,
+            buf: sb.buf,
+            looks: sb.looks,
+            masks: sb.masks,
             detail: MeshDetail::default(),
+        }
+    }
+
+    /// 归还内部缓冲供下次网格化复用。
+    pub(crate) fn into_parts(self) -> crate::mesh::SamplerBuf {
+        crate::mesh::SamplerBuf {
+            buf: self.buf,
+            looks: self.looks,
+            masks: self.masks,
+            tint: self.tint,
         }
     }
 

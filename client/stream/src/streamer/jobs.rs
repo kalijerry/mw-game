@@ -114,25 +114,36 @@ impl ChunkStreamer {
         }
     }
 
-    /// 沿缓存的预排序偏移表推进游标并派发生成任务，保证玩家静止时加载不中断。
+    /// 沿缓存的预排序偏移表推进游标并批量派发生成任务，保证玩家静止时加载不中断。
     pub(super) fn request_generation_cursor(&mut self) {
         self.refresh_load_offsets();
         self.request_watched();
         let center = self.center;
         let limit = self.max_generating();
+        let mut batch = Vec::new();
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
             let pos = center.offset([dx, dy, dz]);
-            self.request_chunk(pos);
+            if let Some(job) = self.prepare_chunk_job(pos) {
+                batch.push(job);
+            }
         }
+        self.pool
+            .submit_boxed_batch(crate::pool::Priority::Normal, batch);
         self.request_ticketed();
     }
 
     /// 派发一个区块的生成任务；已加载或在生成中的跳过。
     pub(super) fn request_chunk(&mut self, pos: ChunkPos) {
+        if let Some(job) = self.prepare_chunk_job(pos) {
+            self.pool.submit_with(crate::pool::Priority::Normal, job);
+        }
+    }
+
+    fn prepare_chunk_job(&mut self, pos: ChunkPos) -> Option<crate::pool::Job> {
         if self.world.is_loaded(pos) || !self.generating.insert(pos) {
-            return;
+            return None;
         }
         self.metrics.on_requested(pos);
         if self.source.deferred() {
@@ -140,26 +151,25 @@ impl ChunkStreamer {
             // 只是报个坐标，当场做完比派给工作线程便宜得多；之后收结果时再销账。
             let chunk = self.source.try_generate(pos);
             let _ = self.tx.send(Msg::Generated(pos, chunk));
-            return;
+            return None;
         }
         self.diag.mark(pos, StreamChunkStage::Generating);
         if let Some(chunk) = self.clean_cache.take(pos) {
             self.arrived.push_back((pos, chunk));
-            return;
+            return None;
         }
         let (source, tx, ns) = (
             Arc::clone(&self.source),
             self.tx.clone(),
             Arc::clone(&self.worker_ns),
         );
-        self.pool
-            .submit_with(crate::pool::Priority::Normal, move || {
-                mw_trace::zone!("区块.生成");
-                let t = Instant::now();
-                let chunk = source.try_generate(pos);
-                track(&ns, 0, t);
-                let _ = tx.send(Msg::Generated(pos, chunk));
-            });
+        Some(Box::new(move || {
+            mw_trace::zone!("区块.生成");
+            let t = Instant::now();
+            let chunk = source.try_generate(pos);
+            track(&ns, 0, t);
+            let _ = tx.send(Msg::Generated(pos, chunk));
+        }))
     }
 
     pub(super) fn insert_arrived(&mut self) {

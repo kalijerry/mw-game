@@ -117,6 +117,7 @@ impl ChunkStreamer {
         let edited = list.partition_point(|p| self.world.light_settled(*p));
         let resume = std::mem::take(&mut self.light_resume).clamp(edited, list.len());
         let turn = (0..edited).chain(resume..list.len());
+        let mut batch: Vec<crate::pool::Job> = Vec::new();
         for (i, pos) in turn.map(|i| (i, list[i])) {
             if !self.world.is_loaded(pos) {
                 self.waiting_light.remove(&pos);
@@ -172,7 +173,7 @@ impl ChunkStreamer {
                 self.tx.clone(),
                 Arc::clone(&self.worker_ns),
             );
-            self.pool.submit(true, move || {
+            batch.push(Box::new(move || {
                 mw_trace::zone!("区块.光照");
                 let t = Instant::now();
                 let mini = World::from_shared(shared);
@@ -183,7 +184,9 @@ impl ChunkStreamer {
                     serial,
                     region,
                 });
-            });
+            }));
         }
+        self.pool
+            .submit_boxed_batch(crate::pool::Priority::Urgent, batch);
     }
 }
