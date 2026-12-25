@@ -8,8 +8,6 @@ use rapier3d::prelude::{
     ContactModificationContext, ModifiableContacts, PhysicsHooks, Pose, RigidBody, Rotation, Vector,
 };
 
-/// 已有穿透深于此值的接触视为真实活跃穿透，走快速通道直接保留。
-const PENETRATION_KEEP: f32 = 1.0e-4;
 /// 沿相对运动方向保留与 Rapier 默认推测距离一致的余量（格）。
 const PREDICTION_PAD: f32 = 0.02;
 /// 斜向推测接触原法线与真实扫掠入面法线夹角过大（cos < 0.85）时对齐至真实入面法线。
@@ -71,16 +69,6 @@ impl PhysicsHooks for GrazingContactHook {
         let local_n2 = (inv2.rotation * (-*rigid.normal)).normalize_or_zero();
         let is_face_n1 = is_face_aligned(local_n1);
         let is_face_n2 = is_face_aligned(local_n2);
-        // 仅当法线对齐方块面时才按深度走快速通道；非面法线（棱/角）须经缩盒 SAT
-        // 校验，避免 `120 Hz` 细步下共面擦缝在首步产生欧氏角距 `< -PENETRATION_KEEP` 的幽灵卡滞。
-        if (is_face_n1 || is_face_n2)
-            && rigid
-                .solver_contacts
-                .iter()
-                .all(|sc| sc.dist < -PENETRATION_KEEP)
-        {
-            return;
-        }
         let rb1 = ctx.rigid_body1.and_then(|h| ctx.bodies.get(h));
         let rb2 = ctx.rigid_body2.and_then(|h| ctx.bodies.get(h));
 
@@ -101,16 +89,19 @@ impl PhysicsHooks for GrazingContactHook {
         let (mut boxes1, mut boxes2, mut scratch) = (Vec::new(), Vec::new(), Vec::new());
 
         rigid.solver_contacts.retain(|sc| {
-            if sc.dist < -PENETRATION_KEEP && (is_face_n1 || is_face_n2) {
-                all_speculative = false;
-                return true;
-            }
             local_boxes_near(co2, inv2 * sc.anchor2, &mut boxes2);
             if boxes2.is_empty() {
                 all_speculative = false;
                 return true;
             }
-            let push = sc.dist.max(0.0) + 2.0 * GRAZE_EPS;
+            // 面法线接触也须走 `face_overlaps`：多格体素与地形共面台阶在细步下会报告
+            // `dist < 0` 的竖向幽灵接触，直接放行会把整簇下落方块卡死在半空。
+            // 已深于 `2 * GRAZE_EPS` 的接触无需继续内推，避免薄墙穿到对侧。
+            let push = if sc.dist < -2.0 * GRAZE_EPS {
+                0.0
+            } else {
+                sc.dist.max(0.0) + 2.0 * GRAZE_EPS
+            };
             if is_face_n1 && face_overlaps(co1, &boxes2, pos12, -local_n1 * push, &mut boxes1) {
                 return true;
             }
