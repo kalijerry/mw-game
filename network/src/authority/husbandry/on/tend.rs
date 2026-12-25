@@ -223,10 +223,10 @@ pub(in crate::authority) fn run(
         .is_some()
         .then(|| find_partner(&draft, &actors, (actor_id, &species, pos_mm), world_now))
         .flatten();
-    let pens = st.husbandry.as_mut().context("husbandry")?;
+    let pens = st.dim.husbandry.as_mut().context("husbandry")?;
     pens.host = draft;
     if let Some((baby_species, mid)) = pending_spawn {
-        if let Some(baby_id) = st.wildlife.spawn_kind(&baby_species, mid) {
+        if let Some(baby_id) = st.dim.wildlife.spawn_kind(&baby_species, mid) {
             if let Some(partner_id) = partner {
                 pens.host
                     .mark_bred_pair(actor_id, partner_id, baby_id, &baby_species, world_now);

@@ -1,8 +1,9 @@
 //! LRU 淘汰顺序、平局规则、不可淘汰保护与多维度驻留隔离验收测试。
 
-use super::dim_slot::DimSlot;
+use super::dim_slot::DimensionState;
 use super::residency_tests::{build_state, center_feet, move_to, PLAYER};
 use super::*;
+use crate::authority::wildlife::Wildlife;
 use crate::authority::TerrainModule;
 use crate::RequestError;
 use mw_runtime::{MemoryStore, ModuleSet, WorldConfig};
@@ -130,7 +131,7 @@ fn dim_slot_isolates_residency_and_lru_timestamps() -> Result<()> {
         &BTreeSet::new(),
         Default::default(),
     )?;
-    let slot = DimSlot::new(
+    let slot = DimensionState::new(
         deep_world,
         Default::default(),
         super::super::chests::ChestHost::new(Arc::clone(st.chests.items())),

@@ -40,17 +40,20 @@
 - 服务端的各包宿主（`FarmServer` 等）继续存在，装配入口改为遍历注册表。两侧共用的世界读写抽象沿用各 `host` 里的 `Grid`、`Env` 一类接口。
 - 工厂线在服务端的接入，沿用服务端已有的“计划 → 模块集”入口：条目增加 `install(&mut ModuleSet)`，把现在单机 `production.rs` 里手写的模块列表挪过来。
 
-### 自定义服务端包（#4049）
+### 自定义服务端包（#4049、#4432）
 
-接口在 `crates/mw-packs/src/server.rs`：`ServerPack`、`PackWorld`、`Handled`。开服时把 `ServerPacks` 放进 `AuthorityConfig::server_packs`，单机进程内本地服用 `LocalHost::open_with_packs`。接线在 `network/src/authority/pack_wire/{content,view,hooks,actor_hooks}.rs`。
+接口在 `crates/mw-packs/src/server.rs`：`ServerPack`、`PackWorld`、`Handled`、`PackTx`、`PendingTx`。开服时把 `ServerPacks` 放进 `AuthorityConfig::server_packs`，单机进程内本地服用 `LocalHost::open_with_packs`。接线在 `network/src/authority/pack_wire/{content,view,hooks,actor_hooks}.rs`。
 
 - 内容（单格方块、物品与配方、生物种类）接在全部内置包之后，旧编号不变。生物种类名只能用 `base:` 命名空间（生物台账的限制），不能重名。
 - `on_use_block`（主手右键）和 `on_break_block` 在权限、领地、触达与视线核对之后调用，按清单依赖顺序问到第一个 `Consumed`。掉落、提示和生物移动只在有包答 `Consumed` 时生效；挖掘被接管时不产出默认掉落。
 - `on_attack_actor`（`Attack` 命令）和 `on_use_actor`（`TendAnimal`、`FeedHound` 命令）只在目标够得着、且眼睛到它身上没有方块遮挡时调用。内置生物和自定义生物都问；答 `Ignored` 走默认接线。挥击冷却和打敌怪同一节拍（装了战斗包时共用记录），冷却中直接拒绝，不问包。
-- `step` 每个固定步长、每个维度调一次，世界暂停时不调。各包分开结算：返回 `Err` 只记日志，丢掉这个包这一步记下的改动。步长里没有发起人和操作位置，掉落用 `drop_item_at`，提示用 `tell_player`。
-- 回调返回 `Err` 时整次操作拒绝，世界、背包和生物都不改；包自己的内部状态不回滚。
+- `step` 每个固定步长、每个维度调一次，世界暂停时不调。各包分开结算：返回 `Err` 或步长掉落溢出时自动回滚该包本步事务，丢弃改动并记日志。步长里没有发起人和操作位置，掉落用 `drop_item_at`，提示用 `tell_player`。
+- 两阶段事务一致性（`PackTx` / `PendingTx`）：宿主在每次回调或 `step` 前调用 `ServerPack::begin(tx)`，返回 `PendingTx`。若回调返回 `Err`，或回调返回 `Consumed` / `Ignored` 后宿主因掉落溢出（`DROP_CAP`）、背包已满、默认规则拒绝等原因未完成提交，丢弃 `PendingTx` 会按参与顺序逆序自动调用 `rollback(tx)`（包括先答 `Ignored` 的包）；只有宿主确认世界、掉落、提示与默认分支均已落地后才调用 `commit(tx)`。
 - `PackWorld` 读方块、按编号或区块查活跃生物、改位姿（目标区块须已载入）、掉落、提示。第一版不开放生成生物和伤害玩家。
-- 尚未做：客户端没有自定义包的装配入口，不会对自定义生物发打和用的命令；物品也不能放置成包里的方块。
+- 客户端装配与交互已打通：通过 `pack_config_from_requirements_with`、`LocalHost::open_with_packs`、`CustomPacks` / `Headless::open_packs` / `Stepper::open_packs` 挂载客户端自定义包并校验清单一致性；`client/play/src/remote/attack.rs` 与 `custom.rs` 对自定义生物发出 `Attack` / `TendAnimal` 命令，对自定义方块或空手/工具点内置方块发出 `UseBlock` 命令；`mw-sandbox`、`mw-actions` 与 `client/play`（`Bindings`、手持、掉落与准星信息）支持带命名空间的自定义方块物品（如 `包名:名称`）直接与同名方块互映射并放置。
+- 卸载与恢复：以 `MissingPackPolicy::KeepDormant` 卸下自定义包后可正常开服与保存，该包记入 `dormant_packs()` 且不再进入联机必需清单；重新装配后自动退出休眠，先前放置的方块与存档记录可恢复并继续响应回调。
+- 独立端到端验收：`network/tests/custom_pack_e2e/` 使用完全独立于内置玩法的示例模组 `lantern` 跑通「安装 → 注册物品/方块/生物 → 合成 → 放置 → 多人并发操作 → 宿主拒绝回滚（`Consumed` / `Ignored` / `step`）→ 保存 → 重启 → 卸载 → 恢复」；`client/glue/tests/hosted/creatures/custom_pack.rs` 覆盖客户端命名空间物品放置。
+- 仍留待后续（#1047 等）：动态运行期加载、多格/状态族自定义方块及玩家伤害/生成生物能力。
 
 ## 6. 迁移拆分（可并行）
 

@@ -26,7 +26,7 @@ fn command_dock_renders_in_dark_and_light_looks() {
         )),
         ..Default::default()
     };
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let out = ctx.run_ui(raw(), |root| {
             let _ = draw_command_dock(root.ctx(), look, &snap);
         });

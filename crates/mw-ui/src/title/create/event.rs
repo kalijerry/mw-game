@@ -5,7 +5,7 @@ use super::*;
 impl CreatePage {
     /// 返回 `(动作, 是否退出本页)`。
     pub(in super::super) fn event(&mut self, ev: &UiEvent) -> (Vec<TitleAction>, bool) {
-        let create_idx = 2 + self.available.indices().count();
+        let create_idx = 3 + self.available.indices().count();
         let count = create_idx + 2;
         match *ev {
             UiEvent::Move { x, y } => {
@@ -27,16 +27,20 @@ impl CreatePage {
             }
             UiEvent::Key(Key::Enter) => match self.focus {
                 Some(0) => {
+                    self.creative = !self.creative;
+                    self.sounds.push(UiSound::Tab);
+                }
+                Some(1) => {
                     self.profile = self.profile.next();
                     self.sounds.push(UiSound::Tab);
                 }
-                Some(1) => self.toggle_terrain(),
+                Some(2) => self.toggle_terrain(),
                 Some(i) if i == create_idx + 1 => {
                     self.sounds.push(UiSound::Back);
                     return (vec![], true);
                 }
                 Some(i) if i < create_idx => {
-                    if let Some(index) = self.available.indices().nth(i - 2) {
+                    if let Some(index) = self.available.indices().nth(i - 3) {
                         self.packs.toggle(index);
                         self.sounds.push(UiSound::Toggle(self.packs.get(index)));
                     }
@@ -67,6 +71,16 @@ impl CreatePage {
                     return (vec![], true);
                 }
                 if self.body_rect().contains(x, y) {
+                    let mode = self.mode_segmented();
+                    if mode.contains(x, y) {
+                        let rects = segment_rects(mode, 2);
+                        let idx = rects
+                            .iter()
+                            .position(|r| x >= r.x && x < r.right())
+                            .unwrap_or(0);
+                        self.click_mode_index(idx);
+                        return (vec![], false);
+                    }
                     let seg = self.profile_segmented();
                     if seg.contains(x, y) {
                         let rects = segment_rects(seg, 3);

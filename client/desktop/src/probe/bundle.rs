@@ -140,7 +140,7 @@ fn capture_chunks_redacted(redactor: &Redactor) -> Vec<u8> {
     let Some(net_chunks) = super::text::chunk_diag() else {
         return Vec::new();
     };
-    let mut cap = net_chunks.snapshot(net_chunks.center(), 8, 2);
+    let mut cap = net_chunks.snapshot_current();
     if cap.chunks.is_empty() {
         return Vec::new();
     }

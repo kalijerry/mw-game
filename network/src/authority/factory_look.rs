@@ -17,7 +17,7 @@ impl AuthorityState {
     /// 整机缺了一角就整台倒下（清掉剩下的格子，退一份整机）。挖掘会一次拆完所有格子，
     /// 这里接住指令、爆炸等只改到某几格的情况。
     pub(super) fn land_torn_machines(&mut self) {
-        let Some(factory) = self.factory.as_mut() else {
+        let Some(factory) = self.dim.factory.as_mut() else {
             return;
         };
         let table = &self.block_table;
@@ -28,7 +28,7 @@ impl AuthorityState {
         let edits = torn.clear.iter().map(|&p| (p, mw_world::AIR)).collect();
         let landed = self.land_block_edits(edits);
         let names = &self.block_names;
-        if let Some(factory) = self.factory.as_mut() {
+        if let Some(factory) = self.dim.factory.as_mut() {
             if landed {
                 factory.refund_fallen(&torn.fallen, |b| names.get(b.0 as usize).cloned());
             } else {

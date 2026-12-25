@@ -62,7 +62,7 @@ impl AuthorityState {
         boxes.relocate([(at, [home.x, home.y, home.z])]);
         let parts = self.chest_part(&boxes).into_iter().collect();
         self.commit_decks(None, &group(&[(at, AIR)]), parts)?;
-        self.chests.commit(boxes, self.world.now_ms());
+        self.dim.chests.commit(boxes, self.dim.world.now_ms());
         self.settle_with_drops(None, &Default::default(), &out, None)
     }
 

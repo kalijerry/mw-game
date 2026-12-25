@@ -58,9 +58,10 @@ fn creature(at: Coord) -> Result<Vec<[Coord; 3]>> {
     let req = client.request(&[home]);
     let raw = part_encode_request(&ticket(ME), req.have_table, &req.items);
     let st = &mut site.st;
-    let reply = st
-        .wildlife
-        .stream_reply_for_test(&st.grants, ticket(ME), raw[36..].to_vec())?;
+    let reply =
+        st.dim
+            .wildlife
+            .stream_reply_for_test(&st.grants, ticket(ME), raw[36..].to_vec())?;
     let report = client.apply(&req, &reply).map_err(|e| anyhow!("{e:?}"))?;
     assert!(report.no_access.is_empty());
     let parts = crate::sync::part_decode_reply(&reply, &[home]).map_err(|e| anyhow!("{e:?}"))?;

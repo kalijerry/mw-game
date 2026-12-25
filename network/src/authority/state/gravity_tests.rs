@@ -138,7 +138,7 @@ fn low_gravity_dimension_unifies_voxel_fleet_presence_and_drops() {
     assert_eq!(st.space_drops.world_gravity(), Some(expected));
     assert_eq!(presence::sample_frame(&st, None, 0).gravity_local, expected);
     {
-        let yard = st.decks.ready(&st.block_names).unwrap();
+        let yard = st.dim.decks.ready(&st.block_names).unwrap();
         assert_eq!(yard.fleet.gravity_sample([0.0; 3], 0).accel, expected);
     }
 

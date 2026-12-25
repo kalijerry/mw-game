@@ -29,7 +29,7 @@ pub(super) fn build_with_other_dim() -> (AuthorityState, DimensionId) {
     let other_space = other_st.space_drops.clone();
     let other = DimensionId::parse("base:other").unwrap();
     other_space.set_dim(other.as_str());
-    st.add_extra_dim_for_test(other.clone(), other_st.world, Default::default());
+    st.add_extra_dim_for_test(other.clone(), other_st.dim.world, Default::default());
     st.in_dim(&other, |st| {
         st.drop_field = other_field;
         st.space_drops = other_space;

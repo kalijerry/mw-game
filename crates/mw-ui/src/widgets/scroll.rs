@@ -3,7 +3,9 @@
 //! 供通用界面、金属工控窗口与物品选择器共享滑块几何计算，消除多套不一致实现。
 
 use crate::draw::{DrawList, Rect};
+use crate::skin::Look;
 use crate::theme::*;
+use crate::tokens::Radius;
 
 /// 最小滑块高度（逻辑像素）。
 pub const MIN_THUMB_HEIGHT: f32 = 14.0;
@@ -43,6 +45,10 @@ pub fn scrollbar(
     if track.w <= 0.0 || track.h <= 0.0 {
         return;
     }
+    if out.look == Look::Glass {
+        glass_scrollbar(out, track, first, total, visible, active);
+        return;
+    }
     out.skin("scroll_track", track, |out| {
         out.fill(track, SLOT);
         out.frame(track, PANEL_EDGE, 1.0);
@@ -52,6 +58,31 @@ pub fn scrollbar(
             out.fill(thumb, if active { ACCENT } else { ACCENT_DIM });
         });
     }
+}
+
+/// 「玻璃」外观的细滚动条：没有槽，只有一根浮着的圆条，拖动时变宽变亮。
+fn glass_scrollbar(
+    out: &mut DrawList,
+    track: Rect,
+    first: usize,
+    total: usize,
+    visible: usize,
+    active: bool,
+) {
+    let Some(thumb) = scrollbar_thumb_rect(track, first, total, visible) else {
+        return;
+    };
+    let tokens = out.look.tokens();
+    let (w, color) = if active {
+        (6.0, tokens.accent_primary.fg)
+    } else {
+        (4.0, tokens.text_secondary.with_alpha(110))
+    };
+    let w = thumb.w.min(w);
+    let bar = Rect::new(thumb.right() - w, thumb.y, w, thumb.h);
+    out.skin("scroll_thumb", bar, |out| {
+        out.fill_rounded(bar, Radius::R4.corners(), color);
+    });
 }
 
 /// 滚动视口容器：管理内容滚动偏移，自动成对闭合 `PushClip` 与 `PopClip`。

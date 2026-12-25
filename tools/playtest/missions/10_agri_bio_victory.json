@@ -1,0 +1,31 @@
+{
+  "id": "agri_bio_victory",
+  "title": "农牧育种与饮食通关闭环",
+  "goal": "以真实玩家视角从空手采集野生种子与开垦灌溉起步，依次完成温室杂交、蜂场与畜牧产料、基因库取样注入、灶台做菜进食、农区产物入包直至通关结算；分别在单机与独立服务端下以实时时钟验证，并在温室运行、蜂场周期与灶台烹饪途中执行存档重读，核查无软锁、无产物丢失或重复领取。",
+  "profile": "authentic",
+  "clock_mode": "realtime",
+  "multiplayer": true,
+  "perf_sensitive": false,
+  "seed": 10002,
+  "budget": {
+    "max_input_tokens": 280000,
+    "max_output_tokens": 42000,
+    "max_steps": 300,
+    "max_elapsed_secs": 960
+  },
+  "checkpoints": [
+    "wild_seeds_and_irrigation_ready",
+    "greenhouse_hybridization_completed",
+    "apiary_and_livestock_yield_collected",
+    "genebank_sampled_and_injected",
+    "hearth_meal_cooked_and_eaten",
+    "save_reload_mid_cycle_verified",
+    "bio_victory_overlay_reached"
+  ],
+  "success_criteria": [
+    "全程使用 authentic 视角与 realtime 时钟，禁用作弊与全知查询",
+    "单机与独立服务端下的作物生长、温室杂交、蜂场周期、基因库样本与烹饪进食状态一致",
+    "在温室运行、蜂场周期与灶台烹饪途中存档重读后无产物丢失、无重复领取、无软锁",
+    "农牧产物入包与通关结算页幂等触发，旁路预言机无异常日志或黑屏"
+  ]
+}

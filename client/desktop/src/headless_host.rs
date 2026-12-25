@@ -46,7 +46,7 @@ impl Drop for TempDir {
 }
 
 /// 本程序编进去的玩法包，单机服务端按这份装配。
-fn local_packs() -> Result<Vec<String>, String> {
+pub(crate) fn local_packs() -> Result<Vec<String>, String> {
     let plan = mw_play::resolve_pack_plan(&mw_play::PackConfig::default())?;
     Ok(plan.ordered.iter().map(|m| m.id.to_owned()).collect())
 }

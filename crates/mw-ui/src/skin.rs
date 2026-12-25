@@ -1,4 +1,4 @@
-//! 界面外观的唯一出处：经典浅灰、现代亮、现代暗。窗口只用 [`crate::theme`] 的
+//! 界面外观的唯一出处：经典浅灰、现代亮、现代暗、玻璃（实验）。窗口只用 [`crate::theme`] 的
 //! 颜色名画；画到带外观的 [`DrawList`] 上时，在这里换成对应配色。
 //! 快捷栏、准星和提示框用 [`Look::Raw`]，不换色。
 
@@ -27,6 +27,8 @@ pub enum Look {
     Light,
     /// 扁平深色。
     Dark,
+    /// 实验性深色磨砂玻璃：大圆角、细亮边。
+    Glass,
 }
 
 /// 一套外观的颜色。
@@ -50,6 +52,9 @@ pub struct Palette {
     pub plate_edge: Color,
     pub plate_ink: Color,
 }
+
+mod glass;
+use glass::GLASS;
 
 const CLASSIC: Palette = Palette {
     panel: RAISED.fill,
@@ -117,6 +122,7 @@ impl Look {
             Look::Classic => Some(CLASSIC),
             Look::Light => Some(LIGHT),
             Look::Dark => Some(DARK),
+            Look::Glass => Some(GLASS),
         }
     }
 
@@ -127,7 +133,7 @@ impl Look {
 
     /// 扁平外观：单色细边，不画斜面。
     pub fn flat(self) -> bool {
-        matches!(self, Look::Light | Look::Dark)
+        matches!(self, Look::Light | Look::Dark | Look::Glass)
     }
 
     pub(crate) fn text(self, c: Color) -> Color {
@@ -251,7 +257,7 @@ mod tests {
 
     #[test]
     fn all_non_raw_palettes_have_readable_contrast() {
-        for look in [Look::Classic, Look::Light, Look::Dark] {
+        for look in [Look::Classic, Look::Light, Look::Dark, Look::Glass] {
             let p = look.palette().unwrap();
             assert!(contrast(p.ink, p.panel) >= 4.5, "{look:?} ink/panel");
             assert!(contrast(p.dim, p.panel) >= 4.0, "{look:?} dim/panel");

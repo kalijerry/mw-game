@@ -30,13 +30,14 @@ fn settings_for(look: Look) -> Settings {
         Look::Classic | Look::Raw => {
             s.appearance.style = UiStyle::Classic;
         }
+        Look::Glass => s.appearance.style = UiStyle::Glass,
     }
     s
 }
 
 #[test]
 fn title_emits_pixel_emblem_menu_rail_buttons_and_toast_across_looks() {
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         for size in [(1280.0, 720.0), (640.0, 360.0)] {
             let mut title = Title::new(size, settings_for(look), false);
             title.set_build_info("v0.2.0 · Metal");

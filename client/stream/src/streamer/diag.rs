@@ -3,11 +3,13 @@
 //! 本包不依赖 `mw-optrace`；默认关闭，关闭时每次打点仅一次 bool 判断，
 //! 开启后容量固定（[`MAX_DIAG_CHUNKS`]），不随运行时间增长。
 
+mod tracker;
+
 use super::ChunkStreamer;
 use mw_coord::Coord;
-use mw_world::ChunkPos;
-use std::collections::HashMap;
+use mw_world::{Chunk, ChunkPos};
 use std::time::Instant;
+pub(super) use tracker::ChunkTracker;
 
 /// 最多同时追踪的区块数量。
 pub const MAX_DIAG_CHUNKS: usize = 4096;
@@ -48,6 +50,15 @@ impl StreamChunkStage {
     }
 }
 
+/// 流式加载诊断阶段变化事件，供上层按帧批量同步到会话诊断表。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StreamDiagEvent {
+    /// 区块推进到指定阶段。
+    Stage(ChunkPos, StreamChunkStage),
+    /// 区块已卸载、撤销或被淘汰，移出追踪。
+    Removed(ChunkPos),
+}
+
 /// 单个区块在流式加载里的状态和各阶段耗时（微秒）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ChunkStageInfo {
@@ -70,113 +81,6 @@ impl ChunkStageInfo {
     }
 }
 
-struct Entry {
-    stage: StreamChunkStage,
-    first_at: Instant,
-    entered_at: Instant,
-    steps_us: [Option<u64>; StreamChunkStage::COUNT],
-    seq: u64,
-}
-
-impl Entry {
-    fn new(stage: StreamChunkStage, now: Instant, seq: u64) -> Self {
-        Self {
-            stage,
-            first_at: now,
-            entered_at: now,
-            steps_us: [None; StreamChunkStage::COUNT],
-            seq,
-        }
-    }
-
-    fn move_to(&mut self, stage: StreamChunkStage, now: Instant, seq: u64) {
-        if self.stage != stage {
-            let spent = now.saturating_duration_since(self.entered_at).as_micros() as u64;
-            let slot = &mut self.steps_us[self.stage.index()];
-            *slot = Some(slot.unwrap_or(0).saturating_add(spent));
-            self.stage = stage;
-            self.entered_at = now;
-        }
-        self.seq = seq;
-    }
-}
-
-#[derive(Default)]
-pub(super) struct ChunkTracker {
-    enabled: bool,
-    seq: u64,
-    entries: HashMap<ChunkPos, Entry>,
-}
-
-impl ChunkTracker {
-    pub(super) fn set_enabled(&mut self, on: bool) {
-        self.enabled = on;
-        if !on {
-            self.entries.clear();
-            self.seq = 0;
-        }
-    }
-
-    #[inline]
-    pub(super) fn enabled(&self) -> bool {
-        self.enabled
-    }
-
-    #[inline]
-    pub(super) fn mark(&mut self, pos: ChunkPos, stage: StreamChunkStage) {
-        if !self.enabled {
-            return;
-        }
-        let now = Instant::now();
-        self.seq = self.seq.wrapping_add(1);
-        let seq = self.seq;
-        if let Some(entry) = self.entries.get_mut(&pos) {
-            entry.move_to(stage, now, seq);
-            return;
-        }
-        if self.entries.len() >= MAX_DIAG_CHUNKS {
-            if let Some(oldest) = self
-                .entries
-                .iter()
-                .min_by_key(|(_, e)| (e.stage != StreamChunkStage::Shown, e.seq))
-                .map(|(&p, _)| p)
-            {
-                self.entries.remove(&oldest);
-            }
-        }
-        self.entries.insert(pos, Entry::new(stage, now, seq));
-    }
-
-    #[inline]
-    pub(super) fn remove(&mut self, pos: ChunkPos) {
-        if !self.enabled {
-            return;
-        }
-        self.entries.remove(&pos);
-    }
-
-    pub(super) fn info(&self, pos: ChunkPos, now: Instant) -> ChunkStageInfo {
-        let Some(e) = self.entries.get(&pos) else {
-            return ChunkStageInfo::unrequested(pos);
-        };
-        let stuck_us = now.saturating_duration_since(e.entered_at).as_micros() as u64;
-        let total_us = now.saturating_duration_since(e.first_at).as_micros() as u64;
-        let mut steps_us = e.steps_us;
-        steps_us[e.stage.index()] = Some(
-            steps_us[e.stage.index()]
-                .unwrap_or(0)
-                .saturating_add(stuck_us),
-        );
-        ChunkStageInfo {
-            pos,
-            stage: e.stage,
-            stuck_us,
-            total_us,
-            steps_us,
-        }
-    }
-}
-
 impl ChunkStreamer {
     /// 开关流式加载侧的区块阶段追踪（默认关闭）。
     pub fn set_diag_enabled(&mut self, on: bool) {
@@ -186,6 +90,27 @@ impl ChunkStreamer {
     /// 是否已开启区块阶段追踪。
     pub fn diag_enabled(&self) -> bool {
         self.diag.enabled()
+    }
+
+    /// 取走自上次以来累积的阶段变化事件，供上层批量同步至会话诊断表。
+    pub fn drain_diag_events(&mut self) -> Vec<StreamDiagEvent> {
+        self.diag.drain_events()
+    }
+
+    /// 插入远端权威区块，空区块或已上屏时标 `Shown`，其余推进至 `WaitLight`。
+    pub fn insert_remote(&mut self, pos: ChunkPos, chunk: Chunk) {
+        let empty = chunk.is_empty();
+        self.world.insert_chunk(pos, chunk);
+        if empty || self.draws(pos) {
+            self.diag.mark(pos, StreamChunkStage::Shown);
+        } else {
+            self.diag.mark(pos, StreamChunkStage::WaitLight);
+        }
+    }
+
+    /// 明确标记一个已上屏或无需重绘的区块为 `Shown`。
+    pub fn mark_diag_shown(&mut self, pos: ChunkPos) {
+        self.diag.mark(pos, StreamChunkStage::Shown);
     }
 
     /// 渲染器完成网格上传后调用，把对应区块从 `WaitUpload` 推进到 `Shown`。

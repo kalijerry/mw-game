@@ -221,6 +221,7 @@ impl Decor {
                 reg,
                 "cactus",
                 Kind {
+                    shape: Shape::SupportedFull,
                     top_bottom: true,
                     ..solid(400)
                 },

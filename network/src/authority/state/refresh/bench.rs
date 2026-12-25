@@ -63,6 +63,7 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
     };
     let mut by_chunk = group_drops(&drops, &st.items, st.explicit_items)?;
     let mut pubs = st
+        .dim
         .publications
         .write()
         .map_err(|_| anyhow!("publications unavailable"))?;
@@ -84,8 +85,8 @@ fn full_rebuild_publications(st: &mut AuthorityState) -> Result<usize> {
         pubs.insert(pos, Arc::new(next));
         encoded += 1;
     }
-    st.last_terrain_rev = cur_terrain;
-    st.last_drops_rev = cur_drops;
+    st.dim.last_terrain_rev = cur_terrain;
+    st.dim.last_drops_rev = cur_drops;
     Ok(encoded)
 }
 

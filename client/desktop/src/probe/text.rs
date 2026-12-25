@@ -131,7 +131,7 @@ pub fn write(hub: &Telemetry) -> String {
         report.push("values", Line::new("chunk_error").field("text", reason));
     }
     if let Some(diag) = chunk_diag() {
-        let cap = diag.snapshot(diag.center(), 8, 2);
+        let cap = diag.snapshot_current();
         if !cap.chunks.is_empty() {
             append_chunks(hub, &cap, &mut report);
         }
@@ -141,13 +141,23 @@ pub fn write(hub: &Telemetry) -> String {
     report.render(&Limits::default(), &Redactor::local(Vec::new()))
 }
 
+const MAX_CHUNK_ROWS: usize = 64;
+const MAX_IMPORTANT_CHUNKS: usize = 24;
+const MAX_IMPORTANT_HOTSPOTS: usize = 8;
+
 fn append_chunks(
     hub: &Telemetry,
     cap: &mw_net::optrace::chunks::ChunkCapture,
     report: &mut Report,
 ) {
-    use mw_net::optrace::chunks::ChunkStage;
+    use mw_net::optrace::chunks::{ChunkRecord, ChunkStage};
     let gauge = |name: &str| hub.gauge_value(name).unwrap_or(0.0) as u64;
+    let tracked = cap.chunks.len();
+    let shown = cap
+        .chunks
+        .iter()
+        .filter(|c| c.stage == ChunkStage::Shown)
+        .count();
     report.summary(
         Line::new("stat")
             .field(
@@ -156,6 +166,8 @@ fn append_chunks(
             )
             .field("radius_h", cap.radius_h)
             .field("radius_v", cap.radius_v)
+            .field("tracked", tracked)
+            .field("shown", shown)
             .field("asked", gauge("chunks.asked"))
             .field("received", gauge("chunks.received"))
             .field("unreadable", gauge("chunks.unreadable"))
@@ -167,7 +179,30 @@ fn append_chunks(
             .field("cooling", gauge("chunks.cooling"))
             .field("basis", "measured"),
     );
-    for c in &cap.chunks {
+    let mut active: Vec<&ChunkRecord> = cap
+        .chunks
+        .iter()
+        .filter(|c| c.stage != ChunkStage::Shown)
+        .collect();
+    if active.is_empty() {
+        report.push(
+            "chunks",
+            Line::new("chunks_ok")
+                .field("shown", shown)
+                .field("total", tracked)
+                .field("basis", "measured"),
+        );
+        return;
+    }
+    active.sort_by(|a, b| {
+        (b.stage == ChunkStage::Failed)
+            .cmp(&(a.stage == ChunkStage::Failed))
+            .then_with(|| b.is_stalled().cmp(&a.is_stalled()))
+            .then_with(|| b.stuck_us.cmp(&a.stuck_us))
+            .then_with(|| a.pos.cmp(&b.pos))
+    });
+    let mut important_used = 0usize;
+    for c in active.into_iter().take(MAX_CHUNK_ROWS) {
         let mut line = Line::new("chunk")
             .field("pos", format!("({},{},{})", c.pos[0], c.pos[1], c.pos[2]))
             .field("stage", c.stage.code())
@@ -175,8 +210,11 @@ fn append_chunks(
             .field("total", format!("{:.2}ms", c.total_us as f64 / 1000.0))
             .maybe("reason", (!c.reason.is_empty()).then_some(&c.reason))
             .field("basis", "measured");
-        if c.stage == ChunkStage::Failed || c.is_stalled() {
+        if (c.stage == ChunkStage::Failed || c.is_stalled())
+            && important_used < MAX_IMPORTANT_CHUNKS
+        {
             line = line.important();
+            important_used += 1;
         }
         report.push("chunks", line);
     }
@@ -210,18 +248,24 @@ fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
             .field("p50", ms(s.p50_ms))
             .field("p99", ms(s.p99_ms))
             .field("max", ms(s.max_ms))
-            .field("basis", "measured"),
+            .field("basis", "measured")
+            .important(),
     );
-    for r in analyze::breakdown_rows(frames).iter().take(ROWS) {
-        report.push(
-            "hotspots",
-            Line::new("span")
-                .field("name", r.name)
-                .field("avg", ms(r.avg_ms))
-                .field("max", ms(r.max_ms))
-                .field("share", percent(r.share))
-                .field("basis", "measured"),
-        );
+    for (idx, r) in analyze::breakdown_rows(frames)
+        .iter()
+        .take(ROWS)
+        .enumerate()
+    {
+        let mut line = Line::new("span")
+            .field("name", r.name)
+            .field("avg", ms(r.avg_ms))
+            .field("max", ms(r.max_ms))
+            .field("share", percent(r.share))
+            .field("basis", "measured");
+        if idx < MAX_IMPORTANT_HOTSPOTS {
+            line = line.important();
+        }
+        report.push("hotspots", line);
     }
     let counters = handle_with(hub, &json!({"cmd": "counters"}), None);
     let gauges = counters["gauges"].as_object().into_iter().flatten();
@@ -236,38 +280,4 @@ fn add_frames(hub: &Telemetry, frames: &[Frame], report: &mut Report) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_text_leads_with_a_versioned_header_and_says_when_there_is_no_data() {
-        let hub = Telemetry::new(16, 16);
-        hub.set_extra("version", "0.1.0 dev");
-        let empty = write(&hub);
-        assert!(
-            empty.starts_with("mw-diag/1 build=\"0.1.0 dev\" "),
-            "{empty}"
-        );
-        assert!(empty.contains("no_data"), "{empty}");
-        // 第一次只是起点。
-        hub.frame();
-        hub.add_span("update", 2_000);
-        hub.frame();
-        let full = write(&hub);
-        assert!(full.contains("span name=update avg=2.00ms"), "{full}");
-        assert!(full.lines().count() <= 200 && full.len() <= 16 * 1024);
-        assert!(!full.contains("no_chunks_loaded"), "{full}");
-        hub.gauge("world.chunks_loaded", 0.0);
-        let stats = mw_net::ChunkStats {
-            asked: 7,
-            unreadable_reason: Some("读不出（区域 0.0.0）".into()),
-            ..Default::default()
-        };
-        chunk_gauges(&hub, &stats);
-        let void = write(&hub);
-        let at = |code: &str| void.find(code).unwrap_or(usize::MAX);
-        assert!(at("no_chunks_loaded") < at("frames_ok"), "{void}");
-        assert!(void.contains("chunks.asked"), "{void}");
-        assert!(void.contains("chunk_error"), "{void}");
-    }
-}
+mod tests;

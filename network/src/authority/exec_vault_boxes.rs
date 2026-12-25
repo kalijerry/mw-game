@@ -22,10 +22,11 @@ pub(super) fn split(
         _ => return Ok(whole),
     };
     let host = st
+        .dim
         .factory
         .as_mut()
         .ok_or_else(|| anyhow!("no factory line"))?;
-    let (boxes, _) = host.vault_external(pos, &mut st.chests.containers);
+    let (boxes, _) = host.vault_external(pos, &mut st.dim.chests.containers);
     let Some(share) = host.vault_disk_share(pos, item, qty, taking) else {
         return Ok(whole);
     };

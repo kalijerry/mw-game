@@ -150,7 +150,7 @@ fn machine_console_draws_flow_fluid_batches_valve_and_respects_reduced_motion() 
     m.storage = true;
     m.flow = Some(45);
     m.rows = vec!["电量：600 / 1000".into(), "充入：+45 W".into()];
-    for look in [Look::Dark, Look::Light, Look::Classic] {
+    for look in [Look::Dark, Look::Light, Look::Classic, Look::Glass] {
         let mut out = DrawList::default();
         out.set_look(look);
         let Screen::Machine(s) = &ui.screen else {

@@ -53,10 +53,10 @@ impl AuthorityState {
         player.pose.aboard = aboard;
         // 落点是服务端定的，不必等客户端再走一步才作数。
         player.published = true;
-        player.budget = player.budget.restart(self.world.now_ms());
+        player.budget = player.budget.restart(self.dim.world.now_ms());
         player.rel_vel = [0.0; 3];
         player.mode = MotionMode::Passive;
-        player.last_time_ms = self.world.now_ms();
+        player.last_time_ms = self.dim.world.now_ms();
         player.version = player.version.saturating_add(1);
         player.walk.turn_away();
         self.grants.track_position(id, feet);

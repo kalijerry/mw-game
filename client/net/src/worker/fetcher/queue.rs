@@ -68,6 +68,8 @@ pub(super) struct Queue {
     pub(super) server_center: Option<ChunkPos>,
     /// 服务端开放的水平、上下半径。
     pub(super) view: [u8; 2],
+    /// 冷却到期但已超出双端范围而被丢弃的区块，供诊断表清理。
+    pub(super) dropped: Vec<ChunkPos>,
 }
 
 impl Queue {
@@ -94,6 +96,12 @@ impl Queue {
     }
     fn in_client_reach(&self, p: ChunkPos) -> bool {
         self.in_reach_of(self.center.or(self.server_center), p)
+    }
+    pub(super) fn in_any_reach(&self, p: ChunkPos) -> bool {
+        self.in_client_reach(p) || self.in_server_reach(p)
+    }
+    pub(super) fn take_dropped(&mut self) -> Vec<ChunkPos> {
+        std::mem::take(&mut self.dropped)
     }
     #[cfg(test)]
     pub(super) fn mark_refresh_flying(&mut self, pos: ChunkPos) {

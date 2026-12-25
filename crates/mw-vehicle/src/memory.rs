@@ -1,4 +1,5 @@
 //! 载具需要随存档、冻结/解冻和跨区域迁移一并保留的运行记忆。
+use crate::armor_bridge::apply_armor_breaches;
 use crate::cell::Cell3;
 use crate::craft::Craft;
 use crate::dense::Dense;
@@ -69,9 +70,6 @@ impl Craft {
                 *w = *o;
             }
         }
-        for (h, &f) in self.holds.iter_mut().zip(&m.flood) {
-            h.flood = clamp_unit(f);
-        }
         if !m.breached.is_empty() || self.holds.iter().any(|h| h.breached) {
             if let Some(dense) = Dense::new(&self.grid) {
                 let rooms = rooms_in(&dense);
@@ -96,8 +94,14 @@ impl Craft {
                     });
                 }
                 self.holds = build_holds(&rooms, &self.grid, &dense, &old);
+                if let Some(a) = &self.armor {
+                    apply_armor_breaches(&mut self.holds, &a.topology, &a.state);
+                }
                 self.hydro_cells = build_hydro_cells(&self.grid, &self.holds);
             }
+        }
+        for (h, &f) in self.holds.iter_mut().zip(&m.flood) {
+            h.flood = clamp_unit(f);
         }
         self.sync_flood_cache();
     }

@@ -43,7 +43,10 @@ pub fn draw_segmented(
     };
     let seg_w = rects[0].w;
     let pill = Rect::new(rects[0].x + seg_w * pos, rects[0].y, seg_w, rects[0].h);
-    let pill_bg = if state.enabled {
+    let glass = out.look == Look::Glass;
+    let pill_bg = if state.enabled && glass {
+        tokens.accent_dim
+    } else if state.enabled {
         tokens.surface_elevated
     } else {
         tokens.surface_base
@@ -63,7 +66,7 @@ pub fn draw_segmented(
             },
             1.0,
         );
-        if state.enabled && pill.h >= 4.0 && pill.w >= 8.0 {
+        if !glass && state.enabled && pill.h >= 4.0 && pill.w >= 8.0 {
             out.fill(
                 Rect::new(
                     pill.x + 4.0,

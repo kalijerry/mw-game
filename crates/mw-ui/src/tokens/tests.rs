@@ -68,13 +68,15 @@ fn assert_theme_wcag(name: &str, t: &ThemeTokens) {
 }
 
 #[test]
-fn all_three_themes_pass_wcag_2_1_contrast_gate() {
+fn all_themes_pass_wcag_2_1_contrast_gate() {
     assert_theme_wcag("暮锻 Dark", &ThemeTokens::DARK);
     assert_theme_wcag("瓷昼 Light", &ThemeTokens::LIGHT);
     assert_theme_wcag("经典 Classic", &ThemeTokens::CLASSIC);
+    assert_theme_wcag("玻璃 Glass", &ThemeTokens::GLASS);
     assert_eq!(ThemeTokens::for_look(Look::Dark), &ThemeTokens::DARK);
     assert_eq!(ThemeTokens::for_look(Look::Raw), &ThemeTokens::DARK);
     assert_eq!(ThemeTokens::for_look(Look::Light), &ThemeTokens::LIGHT);
+    assert_eq!(ThemeTokens::for_look(Look::Glass), &ThemeTokens::GLASS);
     assert_eq!(ThemeTokens::for_look(Look::Classic), &ThemeTokens::CLASSIC);
 }
 
@@ -86,6 +88,7 @@ fn solid_tokens_forbid_pure_black_and_pure_white() {
         &ThemeTokens::DARK,
         &ThemeTokens::LIGHT,
         &ThemeTokens::CLASSIC,
+        &ThemeTokens::GLASS,
     ] {
         let solids = [
             t.surface_base,

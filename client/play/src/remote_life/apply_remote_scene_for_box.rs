@@ -26,6 +26,9 @@ impl VoxelGame {
             return false;
         };
         if state.scenes.get(&pos).is_some_and(|r| *r > revision) {
+            if self.dim.streamer.draws(pos) {
+                self.dim.streamer.mark_diag_shown(pos);
+            }
             return false;
         }
         let items = &self.dim.simulation.state().base.items;

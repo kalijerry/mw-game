@@ -54,7 +54,7 @@ impl AuthorityState {
 
     /// 照清单改工厂里的内容，返回倒出来的东西：在哪一格、哪种物品、几个。
     fn carry(&mut self, works: &[Work]) -> Result<Vec<(BlockPos, ResKey, u32)>> {
-        let host = self.factory.as_mut().context("factory missing")?;
+        let host = self.dim.factory.as_mut().context("factory missing")?;
         let mut out = Vec::new();
         // 接连的搬动是同一次搬家，要一起交：整条管线都在里面，管里的货才跟得上。
         let mut hauls = Vec::new();
@@ -76,11 +76,11 @@ impl AuthorityState {
                     }
                 }
                 Work::Discard(at) => {
-                    let block = self.decks.running.forget(at);
-                    let boxes = &mut self.chests.containers;
+                    let block = self.dim.decks.running.forget(at);
+                    let boxes = &mut self.dim.chests.containers;
                     let (items, touched) = host.discard_aboard(at, block, boxes);
                     if touched {
-                        self.chests.mark_external();
+                        self.dim.chests.mark_external();
                     }
                     let table = host.state().industry.items();
                     let known = items

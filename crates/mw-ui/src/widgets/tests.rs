@@ -36,20 +36,26 @@ fn contrast(a: Color, b: Color) -> f32 {
 #[test]
 fn button_hover_uses_look_accent_not_purple_and_pressed_shifts_label() {
     let r = Rect::new(10.0, 20.0, 80.0, 24.0);
-    for look in [Look::Raw, Look::Classic, Look::Light, Look::Dark] {
+    for look in [
+        Look::Raw,
+        Look::Classic,
+        Look::Light,
+        Look::Dark,
+        Look::Glass,
+    ] {
         let mut out = list(look);
         button(&mut out, r, "确认", true, true);
         let expected = look.palette().map_or(ACCENT, |p| p.accent);
         assert!(
             out.cmds
                 .iter()
-                .any(|c| matches!(c, DrawCmd::Frame { color, .. } if *color == expected)),
+                .any(|c| matches!(c, DrawCmd::Frame { color, .. } | DrawCmd::FrameRounded { color, .. } if *color == expected)),
             "{look:?} 悬停边框应使用当前外观强调色"
         );
         assert!(
             out.cmds
                 .iter()
-                .all(|c| !matches!(c, DrawCmd::Frame { color, .. } if *color == OLD_PURPLE_HOVER)),
+                .all(|c| !matches!(c, DrawCmd::Frame { color, .. } | DrawCmd::FrameRounded { color, .. } if *color == OLD_PURPLE_HOVER)),
             "{look:?} 不应再出现硬编码紫蓝悬停框"
         );
 
@@ -77,15 +83,21 @@ fn button_hover_uses_look_accent_not_purple_and_pressed_shifts_label() {
 
 #[test]
 fn tooltip_uses_slate_copper_and_respects_look_with_readable_contrast() {
-    for look in [Look::Raw, Look::Classic, Look::Light, Look::Dark] {
+    for look in [
+        Look::Raw,
+        Look::Classic,
+        Look::Light,
+        Look::Dark,
+        Look::Glass,
+    ] {
         let mut out = list(look);
         tooltip_lines(&mut out, &["标题", "说明"], 10.0, 10.0, (400.0, 300.0));
         let bg = out.cmds.iter().find_map(|c| match c {
-            DrawCmd::Fill { color, .. } => Some(*color),
+            DrawCmd::Fill { color, .. } | DrawCmd::FillRounded { color, .. } => Some(*color),
             _ => None,
         });
         let frame = out.cmds.iter().find_map(|c| match c {
-            DrawCmd::Frame { color, .. } => Some(*color),
+            DrawCmd::Frame { color, .. } | DrawCmd::FrameRounded { color, .. } => Some(*color),
             _ => None,
         });
         let texts: Vec<_> = out

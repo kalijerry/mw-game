@@ -73,7 +73,7 @@ impl AuthorityState {
     ) -> Result<()> {
         if self.publications.read().unwrap().contains_key(&pos) {
             if self.is_chunk_active(pos) {
-                self.last_in_window.insert(pos, self.world.now_ms());
+                self.dim.last_in_window.insert(pos, self.dim.world.now_ms());
                 self.wildlife.load(pos);
             }
             return Ok(());
@@ -106,7 +106,7 @@ impl AuthorityState {
             return Err(e);
         }
         if self.is_chunk_active(pos) {
-            self.last_in_window.insert(pos, self.world.now_ms());
+            self.dim.last_in_window.insert(pos, self.dim.world.now_ms());
             self.wildlife.load(pos);
         }
         Ok(())

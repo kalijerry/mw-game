@@ -30,6 +30,7 @@ pub(super) fn run_continue(job_id: u64, cancel: &AtomicBool, tx: &Sender<WorkerM
                 Some(dir),
                 fresh_seed(),
                 mw_play::WorldProfile::stable(),
+                false,
                 None,
                 None,
                 cancel,

@@ -119,7 +119,7 @@ fn sync(st: &mut AuthorityState, client: &mut WildlifeClient, chunks: &[ChunkPos
             body: raw[36..].to_vec(),
             scope: None,
         };
-        let out = st.wildlife.reply(&st.grants, query).unwrap();
+        let out = st.dim.wildlife.reply(&st.grants, query).unwrap();
         serve += ms(t);
         bytes += out.len() as f64;
         let t = Instant::now();
@@ -144,7 +144,7 @@ fn case(n: usize, spread: bool, ticks: usize) {
         body: Vec::new(),
         scope: None,
     };
-    let env = st.wildlife.reply(&st.grants, env).unwrap();
+    let env = st.dim.wildlife.reply(&st.grants, env).unwrap();
     client.apply_environment(&env).unwrap();
     let first = sync(&mut st, &mut client, &list);
     let before = st.wildlife.active_actors();

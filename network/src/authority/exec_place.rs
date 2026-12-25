@@ -223,7 +223,7 @@ fn submit(
     debug_assert_eq!(receipt, expected);
     // 地形已写入，玩家扣料对已核对的修订不可失败。
     st.players.commit_stage(take, st.world.now_ms());
-    st.chests.commit(boxes, st.world.now_ms());
+    st.dim.chests.commit(boxes, st.dim.world.now_ms());
     if let AuthorityCommand::PlaceBlock { pos, block } = cmd {
         st.track_vacuum_block(*pos, block == mw_factory_host::VACUUM_BLOCK);
         st.xp.mark_placed(*pos, block);

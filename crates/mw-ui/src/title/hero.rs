@@ -1,6 +1,6 @@
 //! 标题页「暮锻」定制图形徽标、磨砂导览栏几何与右下角构筑/后端信息徽章。
 
-use crate::draw::{Align, DrawList, FontStyle, GradientDir, Rect};
+use crate::draw::{Align, DrawList, FontStyle, GradientDir, Rect, Shadow};
 use crate::skin::Look;
 use crate::tokens::{Breakpoint, Radius, FONT_CAPTION, FONT_DISPLAY, FONT_MICRO, FONT_TITLE};
 
@@ -52,6 +52,16 @@ pub(super) fn draw_frosted_rail(out: &mut DrawList, size: (f32, f32), rail: Rect
         tokens.bg_scrim.with_alpha(150),
         tokens.bg_scrim.with_alpha(0),
     );
+    if out.look == Look::Glass {
+        let rad = Radius::R3.corners();
+        out.skin("panel_menu", rail, |out| {
+            out.shadow(rail, Shadow::floating(rad));
+            out.fill_rounded(rail, rad, tokens.surface_base.with_alpha(206));
+            out.highlight_edge(rail, rad, tokens.border_highlight);
+            out.frame_rounded(rail, rad, tokens.border_highlight.with_alpha(26), 1.0);
+        });
+        return;
+    }
     let top_c = tokens.surface_base.with_alpha(216);
     let bot_c = tokens.surface_hud.with_alpha(206);
     out.skin("panel_menu", rail, |out| {
@@ -81,7 +91,7 @@ pub(super) fn draw_hero_emblem(out: &mut DrawList, rail: Rect, compact: bool) ->
     let top_y = if compact {
         rail.y + 14.0
     } else {
-        (rail.h * 0.11).clamp(32.0, 96.0)
+        rail.y + (rail.h * 0.11).clamp(32.0, 96.0)
     };
     let badge_s = if compact { 32.0 } else { 44.0 };
     let emblem = Rect::new(rail.x + pad_x, top_y, badge_s, badge_s);

@@ -19,16 +19,28 @@ impl Title {
                     .contains(self.create.pointer.0, self.create.pointer.1))
     }
 
+    /// 导览栏位置；「玻璃」外观里是一张离开屏幕边的卡片。
+    pub(super) fn rail(&self) -> Rect {
+        let rail = rail_rect(self.size);
+        let compact = Breakpoint::from_size(self.size.0, self.size.1) == Breakpoint::Compact;
+        if self.menu.settings.look() == Look::Glass && !compact {
+            let gap = 16.0;
+            Rect::new(gap, gap, rail.w, (rail.h - 2.0 * gap).max(0.0))
+        } else {
+            rail
+        }
+    }
+
     pub(super) fn row(&self, i: usize) -> Rect {
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
         let compact = bp == Breakpoint::Compact;
-        let rail = rail_rect(self.size);
+        let rail = self.rail();
         let pad_x = if compact { 16.0 } else { 28.0 };
         let w = (rail.w - 2.0 * pad_x).max(140.0);
         let header_bottom = if compact {
             rail.y + 68.0
         } else {
-            (rail.h * 0.11).clamp(32.0, 96.0) + 84.0
+            rail.y + (rail.h * 0.11).clamp(32.0, 96.0) + 84.0
         };
         let footer_reserve = if compact { 44.0 } else { 64.0 };
         let avail_h = (rail.bottom() - footer_reserve - header_bottom).max(160.0);
@@ -60,7 +72,7 @@ impl Title {
 
     pub(super) fn credits_rect(&self) -> Rect {
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
-        let rail = rail_rect(self.size);
+        let rail = self.rail();
         let pad_x = if bp == Breakpoint::Compact {
             16.0
         } else {
@@ -73,7 +85,7 @@ impl Title {
 
     pub(super) fn trials_rect(&self) -> Rect {
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
-        let rail = rail_rect(self.size);
+        let rail = self.rail();
         let pad_x = if bp == Breakpoint::Compact {
             16.0
         } else {

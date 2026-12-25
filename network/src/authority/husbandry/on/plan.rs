@@ -107,9 +107,10 @@ pub(in crate::authority) fn plan_use(
     if expect_rev != 0 && views.terrain.chunk_rev([chunk.x, chunk.y, chunk.z]) != Some(expect_rev) {
         bail!("stale chunk revision");
     }
-    let pens = st.husbandry.as_mut().context("husbandry")?;
+    let pens = st.dim.husbandry.as_mut().context("husbandry")?;
     let mut draft = pens.host.clone();
     let (_, snap) = st
+        .dim
         .world
         .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
         .context("terrain unavailable")?;

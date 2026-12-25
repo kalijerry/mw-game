@@ -175,6 +175,9 @@ pub fn bonus_drop(items: &ItemRegistry, block: &str, pos: [Coord; 3]) -> Option<
 ///
 /// 先查 [`RENAMED`]，再查 [`crate::mapping_ores`]，否则取 `base:` 后的名字（去掉 `_ready`、`_lit` 发光后缀）；物品表里没有该物品则返回 `None`。
 pub fn item_for_block(items: &ItemRegistry, block: &str) -> Option<String> {
+    if !block.starts_with("base:") && items.id(block).is_some() {
+        return Some(block.to_owned());
+    }
     let name = RENAMED
         .iter()
         .find(|(b, _, _)| *b == block)
@@ -281,6 +284,9 @@ pub fn block_for_item(blocks: &dyn BlockRegistry, item: &str) -> Option<String> 
         .any(|(b, i, place)| !place && *i == item && *b == own)
     {
         return None;
+    }
+    if item.contains(':') && renamed.is_none() {
+        return blocks.lookup(item).map(|_| item.to_owned());
     }
     let name = renamed.unwrap_or_else(|| format!("base:{item}"));
     blocks.lookup(&name).map(|_| name)

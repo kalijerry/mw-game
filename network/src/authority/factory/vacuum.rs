@@ -31,9 +31,9 @@ fn full(chest: &Chest) -> bool {
 impl AuthorityState {
     /// 同一刻原位拆换可能在区块镜像里看不到差异。每次地形提交后按顺序重置名单和拍期。
     pub(in crate::authority) fn track_vacuum_block(&mut self, pos: [Coord; 3], placed: bool) {
-        if let Some(host) = self.factory.as_mut() {
+        if let Some(host) = self.dim.factory.as_mut() {
             if placed {
-                let dt = self.world.now_ms().saturating_sub(host.last_ms);
+                let dt = self.dim.world.now_ms().saturating_sub(host.last_ms);
                 let now = host.state.industry.now_ms().saturating_add(dt);
                 host.state.vacuum.place(pos, now);
             } else {
@@ -82,14 +82,16 @@ impl AuthorityState {
             {
                 break;
             }
-            self.world
-                .advance(at.saturating_sub(self.world.now_ms()))
+            self.dim
+                .world
+                .advance(at.saturating_sub(self.dim.world.now_ms()))
                 .map_err(|e| anyhow!("authority step {e:?}"))?;
             DropsSystem::sample_now(&mut self.world).map_err(|e| anyhow!("drops sample {e:?}"))?;
             self.step_factory_slice()?;
         }
-        self.world
-            .advance(end - self.world.now_ms())
+        self.dim
+            .world
+            .advance(end - self.dim.world.now_ms())
             .map_err(|e| anyhow!("authority step {e:?}"))?;
         self.step_dwell(end - start);
         self.evacuate_departed_drops()?;
@@ -97,7 +99,7 @@ impl AuthorityState {
     }
 
     pub(in crate::authority) fn step_vacuum(&mut self) -> Result<()> {
-        let Some(host) = self.factory.as_mut() else {
+        let Some(host) = self.dim.factory.as_mut() else {
             return Ok(());
         };
         let now = host.state.industry.now_ms();
@@ -105,7 +107,7 @@ impl AuthorityState {
         if !site.has_burst() && site.next_due_ms().is_none_or(|ms| ms > now) {
             return Ok(());
         }
-        let Some((_, snap)) = self.world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
+        let Some((_, snap)) = self.dim.world.snapshot_of::<DropsSnapshot>(DROPS_ID) else {
             site.skip_to(now);
             return Ok(());
         };

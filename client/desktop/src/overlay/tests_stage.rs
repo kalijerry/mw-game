@@ -56,6 +56,8 @@ pub(super) fn empty_info(look: Look) -> HudInfo<'static> {
         skin: None,
         pure_base: false,
         mainline: None,
+        expedition: None,
+        magic: None,
         bio: None,
     }
 }

@@ -1,6 +1,7 @@
 //! 区块留存与停放解耦、重入唤醒与缓存上限无关性验收测试。
 
 use super::*;
+use crate::authority::wildlife::Wildlife;
 use crate::authority::{hash_ticket, AuthorityGrants, TerrainModule};
 use crate::sync::{part_decode_reply, part_encode_request, PartClient, PartPayload, PartStatus};
 use mw_coord::coord;
@@ -80,9 +81,10 @@ fn poll_chunk(
 ) -> Result<(PartStatus, Option<PartPayload>)> {
     let req = client.request(&[pos]);
     let raw = part_encode_request(&TICKET, req.have_table, &req.items);
-    let reply_raw = st
-        .wildlife
-        .stream_reply_for_test(&st.grants, TICKET, raw[36..].to_vec())?;
+    let reply_raw =
+        st.dim
+            .wildlife
+            .stream_reply_for_test(&st.grants, TICKET, raw[36..].to_vec())?;
     let decoded = part_decode_reply(&reply_raw, &[pos]).map_err(|e| anyhow!("{e:?}"))?;
     let part = decoded.chunks.into_iter().next().unwrap();
     let payload = part.payload.clone();
@@ -162,7 +164,7 @@ fn resident_limit_does_not_change_actor_state() -> Result<()> {
         for _ in 0..3 {
             st.world.step().unwrap();
             st.reconcile_residency();
-            st.wildlife.tick(st.world.tick_ms().into())?;
+            st.dim.wildlife.tick(st.dim.world.tick_ms().into())?;
         }
         // 移到远方 b；小上限下挂载 b 会淘汰 a，大上限下 a 仍留在内存。
         move_to(&mut st, b);
@@ -172,7 +174,7 @@ fn resident_limit_does_not_change_actor_state() -> Result<()> {
         for _ in 0..5 {
             st.world.step().unwrap();
             st.reconcile_residency();
-            st.wildlife.tick(st.world.tick_ms().into())?;
+            st.dim.wildlife.tick(st.dim.world.tick_ms().into())?;
         }
         // 回到 a：小上限走重新挂载，大上限走留存唤醒。
         move_to(&mut st, a);
@@ -183,7 +185,7 @@ fn resident_limit_does_not_change_actor_state() -> Result<()> {
         for _ in 0..4 {
             st.world.step().unwrap();
             st.reconcile_residency();
-            st.wildlife.tick(st.world.tick_ms().into())?;
+            st.dim.wildlife.tick(st.dim.world.tick_ms().into())?;
         }
         Ok((st.world.now_ms(), st.wildlife.actor_ledger_for_test()))
     };

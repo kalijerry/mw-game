@@ -14,8 +14,12 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinSet;
 
+mod handover;
+mod pacing;
 mod queue;
-use queue::{Queue, BATCHES};
+use handover::hand_over;
+use pacing::Pacing;
+use queue::Queue;
 #[cfg(test)]
 mod tests;
 
@@ -161,6 +165,7 @@ async fn run(
     done: mpsc::UnboundedSender<Done>,
 ) {
     let mut queue = Queue::default();
+    let mut pacing = Pacing::default();
     // 新区块和复查分开，复查的那批不必等别处的地形载入。
     let mut jobs = JoinSet::new();
     let mut refresh = JoinSet::new();
@@ -181,6 +186,8 @@ async fn run(
             queue.want(pos, now);
         }
         queue.expire(now);
+        let dropped = queue.take_dropped();
+        inputs.diag.remove_batch(&dropped);
         let job = |wanted| Job {
             client: inputs.client.clone(),
             mode: inputs.mode,
@@ -196,7 +203,7 @@ async fn run(
                 .mark_batch(&first, mw_optrace::chunks::ChunkStage::Requested);
             urgent.spawn(job(first.into_iter().map(|p| (p, None)).collect()).run());
         }
-        while jobs.len() < BATCHES {
+        while jobs.len() < pacing.max_batches() {
             let batch = queue.next_new();
             if batch.is_empty() {
                 break;
@@ -226,57 +233,42 @@ async fn run(
                     spawn_serial = serial;
                     inputs.flow.entered();
                 }
-                if queue.handle(ask) {
+                pacing.handle(&ask);
+                let forgot = if let Ask::Forget(pos) = ask {
+                    Some(pos)
+                } else {
+                    None
+                };
+                let cleared = queue.handle(ask);
+                let dropped = queue.take_dropped();
+                if cleared {
+                    inputs.diag.clear();
                     jobs = JoinSet::new();
                     refresh = JoinSet::new();
                     urgent = JoinSet::new();
+                } else {
+                    if let Some(pos) = forgot {
+                        inputs.diag.remove(pos);
+                    }
+                    inputs.diag.remove_batch(&dropped);
                 }
             }
-            Some(finished) = jobs.join_next(), if !jobs.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
-                    return;
-                }
+            Some(fin) = jobs.join_next(), if !jobs.is_empty() => {
+                let b = fin.unwrap_or_default();
+                if !hand_over(&mut queue, b, &done, Some(&inputs.flow), Some(&inputs.diag), Some((&mut pacing, true))) { return; }
             }
-            Some(finished) = urgent.join_next(), if !urgent.is_empty() => {
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, Some(&inputs.flow), Some(&inputs.diag)) {
-                    return;
-                }
+            Some(fin) = urgent.join_next(), if !urgent.is_empty() => {
+                let b = fin.unwrap_or_default();
+                if !hand_over(&mut queue, b, &done, Some(&inputs.flow), Some(&inputs.diag), Some((&mut pacing, false))) { return; }
             }
-            Some(finished) = refresh.join_next(), if !refresh.is_empty() => {
+            Some(fin) = refresh.join_next(), if !refresh.is_empty() => {
                 queue.refresh_done();
-                if !hand_over(&mut queue, finished.unwrap_or_default(), &done, None, None) {
-                    return;
-                }
+                if !hand_over(&mut queue, fin.unwrap_or_default(), &done, None, None, None) { return; }
             }
-            Some(pos) = inputs.wanted.recv(), if jobs.len() < BATCHES => {
+            Some(pos) = inputs.wanted.recv(), if jobs.len() < pacing.max_batches() => {
                 queue.want(pos, Instant::now());
             }
             _ = tokio::time::sleep(LOOP_TICK) => {}
         }
     }
-}
-
-/// 记账后交给主循环；主循环没了返回假。复查不计数。
-fn hand_over(
-    queue: &mut Queue,
-    batch: Vec<Done>,
-    done: &mpsc::UnboundedSender<Done>,
-    flow: Option<&crate::flow::ChunkFlow>,
-    diag: Option<&crate::ChunkDiag>,
-) -> bool {
-    let now = Instant::now();
-    batch.into_iter().all(|finished| {
-        let error = finished.result.as_ref().err();
-        if let Some(flow) = flow {
-            flow.answered(error.map(RequestError::of));
-        }
-        if let Some(diag) = diag {
-            match error {
-                None => diag.mark(finished.pos, mw_optrace::chunks::ChunkStage::Received),
-                Some(err) => diag.mark_failed(finished.pos, &format!("{err:#}")),
-            }
-        }
-        let failed = error.map(backoff).map(|f| queue.sooner(finished.pos, f));
-        !queue.finish(finished.pos, failed, now) || done.send(finished).is_ok()
-    })
 }

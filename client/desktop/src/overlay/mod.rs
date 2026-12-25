@@ -32,6 +32,9 @@ mod exec;
 mod exec_boxlist;
 mod exec_edit;
 pub(crate) use exec_edit::sculpt_request;
+mod expedition;
+pub(crate) use expedition::hud_view as expedition_hud_view;
+mod factory_victory;
 mod gen_test;
 mod goal;
 mod help;
@@ -41,6 +44,7 @@ mod hurt_draw;
 mod init;
 mod keys;
 mod light_grid;
+mod magic;
 mod mainline;
 pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
@@ -91,6 +95,7 @@ pub(crate) mod theme_bridge;
 mod time_hold;
 mod toast_draw;
 mod vitals_draw;
+mod vitals_glass;
 mod vitals_icons;
 mod vitals_layout;
 mod web_console;
@@ -226,13 +231,19 @@ pub struct Overlay {
     mainline_victory: RefCell<mw_ui::mainline::MainlineVictoryFlow>,
     victory_translator: RefCell<mw_uipaint::Translator>,
     victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    /// 当前存档是否已弹出过通关结算浮层。
     pub(crate) victory_shown: bool,
-    /// 农牧生态通关结算浮层状态。
+    pub(crate) active_victory_track: std::cell::Cell<Option<mw_ui::VictoryTrack>>,
+    pub(crate) expedition_victory_shown: bool,
+    pub(crate) expedition_collapsed: bool,
+    pub(crate) factory_victory_shown: bool,
+    magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
+    #[cfg(test)]
+    magic_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
+    #[cfg(test)]
+    magic_victory_shown: bool,
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
     #[cfg_attr(not(test), allow(dead_code))]
     bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    /// 当前存档是否已弹出过农牧生态通关结算浮层。
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bio_victory_shown: bool,
 }
@@ -248,9 +259,13 @@ mod tests_cmds;
 #[cfg(test)]
 mod tests_docks;
 #[cfg(test)]
+mod tests_expedition;
+#[cfg(test)]
 mod tests_hosted;
 #[cfg(test)]
 mod tests_life;
+#[cfg(test)]
+mod tests_magic;
 #[cfg(test)]
 mod tests_mainline;
 #[cfg(test)]
@@ -259,7 +274,7 @@ mod tests_map_menu;
 mod tests_minimap;
 #[cfg(test)]
 mod tests_rect;
-#[cfg(test)]
+#[cfg(all(test, feature = "factory"))]
 mod tests_rig;
 #[cfg(test)]
 mod tests_s11;

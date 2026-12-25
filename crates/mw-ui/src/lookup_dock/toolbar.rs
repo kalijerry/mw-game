@@ -200,7 +200,7 @@ pub(crate) fn draw_group_badge(out: &mut DrawList, cell: Rect, label: &str, acti
         }
     };
     let fg = if active { PANEL_EDGE } else { TEXT };
-    let look = std::mem::take(&mut out.look);
+    let look = out.lift_look();
     out.fill(badge, bg);
     out.frame(badge, ACCENT, 1.0);
     out.plain_text(
@@ -236,7 +236,7 @@ pub(crate) fn draw_history_button(
             if active || hover { ACCENT } else { PANEL_EDGE },
         ),
     };
-    let look = std::mem::take(&mut out.look);
+    let look = out.lift_look();
     out.fill(hist, h_bg);
     out.frame(hist, h_edge, 1.0);
     out.look = look;
@@ -266,7 +266,7 @@ pub(crate) fn draw_history_popup(
         Some(p) => (p.panel, p.accent, p.well_hover),
         None => (PANEL, PANEL_EDGE, SLOT_HOVER),
     };
-    let look = std::mem::take(&mut out.look);
+    let look = out.lift_look();
     out.fill(drop, bg);
     out.frame(drop, edge, 1.0);
     out.look = look;

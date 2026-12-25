@@ -82,6 +82,8 @@ pub struct VoxelGame {
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
     /// 从权威服务端同步的底座四幕主线只读 HUD 状态。
     pub(crate) mainline: crate::mainline_hud::MainlineHudState,
+    /// 从权威服务端或单机宿主同步的废城探险只读 HUD 状态。
+    pub(crate) expedition: crate::expedition_hud::ExpeditionHudState,
 }
 
 impl VoxelGame {

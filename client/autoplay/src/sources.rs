@@ -21,7 +21,7 @@ fn dig_secs(name: &str) -> f64 {
 
 /// 自然长出来的方块。别的方块只能先摆下再挖，不算来源。
 fn is_wild(name: &str) -> bool {
-    const WILD: [&str; 20] = [
+    const WILD: [&str; 25] = [
         "stone",
         "dirt",
         "grass",
@@ -42,6 +42,11 @@ fn is_wild(name: &str) -> bool {
         "reed",
         "cattail",
         "lavender",
+        "cooled_basalt",
+        "specialty_red_crystal",
+        "specialty_resin_vine",
+        "vault_ore_resonite",
+        "vault_ore_resonite_charged",
     ];
     let n = name.trim_start_matches("base:");
     let log = n == "log"
