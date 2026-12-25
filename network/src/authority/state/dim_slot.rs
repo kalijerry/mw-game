@@ -51,6 +51,7 @@ pub(in crate::authority) struct DimSlot {
     pub(super) drop_sim_gate: mw_mod_drops::SimGate,
     /// 该维度叠加的外部强制加载区块集合（加载票区块与手动叠加项并集）。
     pub(super) forced_sim_chunks: super::sim_range::ForcedSim,
+    pub(super) sim_cache: super::sim_range::SimCache,
     /// 该维度的工厂线：机器按坐标属于所在维度，各维度有自己的工厂状态与域修订。
     pub(super) factory: Option<crate::authority::factory::FactoryHost>,
     /// 该维度的农田与畜栏：按坐标记录，维度之间互不串用。
@@ -106,6 +107,7 @@ impl DimSlot {
             space_drops,
             drop_sim_gate: mw_mod_drops::SimGate::new(),
             forced_sim_chunks,
+            sim_cache: Default::default(),
             factory,
             factory_lazy: None,
             farm: None,
@@ -142,6 +144,7 @@ impl AuthorityState {
         swap(&mut self.space_drops, &mut slot.space_drops);
         swap(&mut self.drop_sim_gate, &mut slot.drop_sim_gate);
         swap(&mut self.forced_sim_chunks, &mut slot.forced_sim_chunks);
+        swap(&mut self.sim_cache, &mut slot.sim_cache);
         swap(&mut self.factory, &mut slot.factory);
         swap(&mut self.factory_lazy, &mut slot.factory_lazy);
         swap(&mut self.farm, &mut slot.farm);

@@ -217,3 +217,65 @@ fn far_unoccupied_ring_and_vehicle_freeze_while_occupied_and_forced_stay_active(
     );
     assert!(ring_b_resumed.age > 0.0);
 }
+
+#[test]
+fn sim_cache_tracks_mounts_drops_and_call_order_with_drop_gate() {
+    use crate::authority::terrain::TERRAIN_ID;
+    use mw_world::Chunk;
+
+    let mut st = build_state();
+    grant_player(&mut st, PlayerId(1), [0.5, 1.0, 0.5]);
+    st.grants.set_sim_distance(1);
+
+    let near = ChunkPos::new(0, 0, 0);
+    let far = ChunkPos::new(8, 0, 0);
+    // 挂载 near，先跑物理更新缓存，再跑 sync_drop_sim_gate 仍须同步至门控。
+    let mount_near = crate::authority::terrain::mount::encode(near, Some(&Chunk::default()));
+    st.world
+        .install_host_result(TERRAIN_ID, mount_near)
+        .unwrap();
+    let sim = st.sim_range();
+    let (_, terrain) = st
+        .world
+        .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(TERRAIN_ID)
+        .unwrap();
+    st.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+    assert_eq!(st.sim_cache.terrain_picked(), &[near]);
+    st.sync_drop_sim_gate();
+    let snap = st.drop_sim_gate.snapshot().unwrap();
+    assert!(snap.contains(&[near.x, near.y, near.z]));
+    assert!(!snap.contains(&[far.x, far.y, far.z]));
+
+    // 仅编辑方块不应触发驻留变更，缓存结果保持一致。
+    let rev = st.world.revision(TERRAIN_ID).unwrap();
+    st.world
+        .submit(RawCmd {
+            target: TERRAIN_ID.into(),
+            player: 1,
+            op: 1,
+            expected_revision: rev,
+            payload: b"place 1 1 1 base:stone".to_vec(),
+        })
+        .unwrap();
+    let (_, terrain) = st
+        .world
+        .snapshot_of::<crate::authority::terrain::TerrainSnapshot>(TERRAIN_ID)
+        .unwrap();
+    st.sim_cache.refresh_terrain(sim.as_ref(), terrain);
+    assert_eq!(st.sim_cache.terrain_picked(), &[near]);
+
+    // 挂载远端区块并加入强制模拟集合，随后卸下，缓存与门控均须立即同步。
+    let mount_far = crate::authority::terrain::mount::encode(far, Some(&Chunk::default()));
+    st.world.install_host_result(TERRAIN_ID, mount_far).unwrap();
+    st.set_forced_sim_chunks(BTreeSet::from([far]));
+    st.sync_drop_sim_gate();
+    let snap = st.drop_sim_gate.snapshot().unwrap();
+    assert!(snap.contains(&[far.x, far.y, far.z]));
+
+    let drop_far = crate::authority::terrain::mount::encode(far, None);
+    st.world.install_host_result(TERRAIN_ID, drop_far).unwrap();
+    st.set_forced_sim_chunks(BTreeSet::new());
+    st.sync_drop_sim_gate();
+    let snap = st.drop_sim_gate.snapshot().unwrap();
+    assert!(!snap.contains(&[far.x, far.y, far.z]));
+}

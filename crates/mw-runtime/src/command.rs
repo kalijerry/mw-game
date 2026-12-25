@@ -64,6 +64,7 @@ struct Entry {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct CommandLog {
     entries: BTreeMap<(u64, u64), Entry>,
+    counts: BTreeMap<u64, usize>,
     retired: BTreeMap<u64, u64>,
 }
 
@@ -97,8 +98,9 @@ impl CommandLog {
     }
 
     pub fn record(&mut self, cmd: &RawCmd, receipt: Receipt) {
-        self.entries.insert(
-            (cmd.player, cmd.op),
+        let player = cmd.player;
+        let prev = self.entries.insert(
+            (player, cmd.op),
             Entry {
                 target: cmd.target.clone(),
                 payload: cmd.payload.clone(),
@@ -106,9 +108,11 @@ impl CommandLog {
                 receipt,
             },
         );
-        let player = cmd.player;
-        while self.entries.range((player, 0)..=(player, u64::MAX)).count() > MAX_RECEIPTS_PER_PLAYER
-        {
+        let count = self.counts.entry(player).or_insert(0);
+        if prev.is_none() {
+            *count += 1;
+        }
+        while *count > MAX_RECEIPTS_PER_PLAYER {
             let oldest = *self
                 .entries
                 .range((player, 0)..=(player, u64::MAX))
@@ -116,6 +120,7 @@ impl CommandLog {
                 .expect("已超过每玩家回执上限")
                 .0;
             self.entries.remove(&oldest);
+            *count -= 1;
             self.retired
                 .entry(player)
                 .and_modify(|floor| *floor = (*floor).max(oldest.1))
@@ -166,6 +171,7 @@ impl CommandLog {
             (false, BTreeMap::new(), first as usize)
         };
         let mut entries = BTreeMap::new();
+        let mut counts = BTreeMap::new();
         for _ in 0..count {
             let player = r.u64()?;
             let op = r.u64()?;
@@ -198,7 +204,15 @@ impl CommandLog {
             {
                 return Err("命令回执账本存在重复键".into());
             }
+            *counts.entry(player).or_insert(0) += 1;
         }
-        Ok(Self { entries, retired })
+        Ok(Self {
+            entries,
+            counts,
+            retired,
+        })
     }
 }
+
+#[cfg(test)]
+mod tests;

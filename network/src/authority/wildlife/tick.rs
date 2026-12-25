@@ -41,14 +41,19 @@ impl Wildlife {
             .filter(|c| self.loaded.contains(&ChunkPos::new(c.x, c.y, c.z)))
             .collect();
         let sim_regions = sim.map(|range| {
-            range
-                .pick(|span| self.loaded.range(span).copied())
-                .into_iter()
-                .chain(range.forced().iter().copied())
-                .map(runtime_chunk)
-                .collect::<BTreeSet<_>>()
-                .into_iter()
-                .collect::<Vec<_>>()
+            let hit = self
+                .sim_cache
+                .as_ref()
+                .is_some_and(|(key, rev, _)| *rev == self.loaded_rev && key == range);
+            if !hit {
+                let mut picked = range.pick(|span| self.loaded.range(span).copied());
+                picked.extend(range.forced().iter().copied());
+                picked.sort_unstable();
+                picked.dedup();
+                let regions: Vec<_> = picked.into_iter().map(runtime_chunk).collect();
+                self.sim_cache = Some((range.clone(), self.loaded_rev, regions));
+            }
+            self.sim_cache.as_ref().expect("just populated").2.clone()
         });
         let moved = self.run_actor_op(ActorOp::Advance {
             until_ms: clock,

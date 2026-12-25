@@ -18,6 +18,7 @@ impl Wildlife {
     /// 将已停放区块重新唤醒：插入活跃集并触发 `ActorOp::Unpark`。
     pub(in crate::authority) fn load(&mut self, pos: ChunkPos) {
         if self.loaded.insert(pos) {
+            self.loaded_rev = self.loaded_rev.wrapping_add(1);
             self.run_actor_op(ActorOp::Unpark {
                 region: runtime_chunk(pos),
             });
@@ -26,7 +27,9 @@ impl Wildlife {
 
     /// 将区块立即停放：移出活跃集、触发 `ActorOp::Park` 并卸载分区流。
     pub(in crate::authority) fn unload(&mut self, pos: ChunkPos) {
-        self.loaded.remove(&pos);
+        if self.loaded.remove(&pos) {
+            self.loaded_rev = self.loaded_rev.wrapping_add(1);
+        }
         self.run_actor_op(ActorOp::Park {
             region: runtime_chunk(pos),
         });

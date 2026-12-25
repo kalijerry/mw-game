@@ -1,7 +1,7 @@
 //! 权威服局部模拟范围：`各在线玩家水平模拟半径并集 ∪ 加载票区块 ∪ 外部叠加区块`。
 
 use super::AuthorityState;
-use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
+use crate::authority::terrain::{TerrainEvent, TerrainSnapshot, TERRAIN_ID};
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_drops::DropLocation;
@@ -9,6 +9,104 @@ use mw_space_walk::placed_intersects_sim_range;
 use mw_world::sim_range::SimRange;
 use mw_world::{BlockPos, ChunkPos};
 use std::collections::BTreeSet;
+
+#[derive(Default)]
+enum DropGateState {
+    #[default]
+    Unset,
+    Unbounded,
+    Bounded {
+        terrain_rev: u64,
+        spaces: BTreeSet<DropLocation>,
+    },
+}
+
+/// 缓存当前维度的 `SimRange::pick` 与地形活跃集，避免同拍或静止跨拍时重复扫描与分配。
+#[derive(Default)]
+pub(in crate::authority) struct SimCache {
+    key: Option<SimRange>,
+    terrain_cursor: Option<u64>,
+    terrain_len: usize,
+    terrain_picked: Vec<ChunkPos>,
+    terrain_active: BTreeSet<[Coord; 3]>,
+    terrain_active_rev: u64,
+    drop_gate: DropGateState,
+}
+
+impl SimCache {
+    /// 刷新 `terrain_picked` 与 `terrain_active`；仅当模拟范围键、地形驻留数或流水中的
+    /// 装卸事件变化时才重新调用 `SimRange::pick`。
+    pub(in crate::authority) fn refresh_terrain(
+        &mut self,
+        sim: Option<&SimRange>,
+        terrain: &TerrainSnapshot,
+    ) {
+        let Some(range) = sim else {
+            if self.key.take().is_some() || !self.terrain_active.is_empty() {
+                self.terrain_picked.clear();
+                self.terrain_active.clear();
+                self.terrain_active_rev = self.terrain_active_rev.wrapping_add(1);
+            }
+            self.terrain_cursor = None;
+            self.terrain_len = 0;
+            return;
+        };
+        let end = terrain.log.end();
+        let len = terrain.chunks.len();
+        let key_same = self.key.as_ref() == Some(range);
+        if key_same && end != 0 && self.terrain_len == len {
+            let residency_unchanged = self.terrain_cursor.and_then(|prev| {
+                if prev == end {
+                    return Some(true);
+                }
+                terrain.log.since(prev).map(|mut it| {
+                    !it.any(|ev| matches!(ev, TerrainEvent::Mounted(_) | TerrainEvent::Dropped(_)))
+                })
+            });
+            if residency_unchanged == Some(true) {
+                self.terrain_cursor = Some(end);
+                return;
+            }
+        }
+        let picked = range.pick(|span| terrain.chunks.range(span).map(|(&c, _)| c));
+        let active: BTreeSet<[Coord; 3]> = picked
+            .iter()
+            .copied()
+            .chain(range.forced().iter().copied())
+            .map(|c| [c.x, c.y, c.z])
+            .collect();
+        if !key_same {
+            self.key = Some(range.clone());
+        }
+        self.terrain_cursor = (end != 0).then_some(end);
+        self.terrain_len = len;
+        if self.terrain_active_rev == 0 || self.terrain_active != active {
+            self.terrain_active = active;
+            self.terrain_active_rev = self.terrain_active_rev.wrapping_add(1);
+        }
+        self.terrain_picked = picked;
+    }
+
+    fn set_fallback(&mut self, range: SimRange) {
+        let active = range.active_pos_set([]);
+        self.key = Some(range);
+        self.terrain_cursor = None;
+        self.terrain_len = 0;
+        self.terrain_picked.clear();
+        if self.terrain_active_rev == 0 || self.terrain_active != active {
+            self.terrain_active = active;
+            self.terrain_active_rev = self.terrain_active_rev.wrapping_add(1);
+        }
+    }
+
+    pub(in crate::authority) fn terrain_picked(&self) -> &[ChunkPos] {
+        &self.terrain_picked
+    }
+
+    pub(in crate::authority) fn terrain_active(&self) -> &BTreeSet<[Coord; 3]> {
+        &self.terrain_active
+    }
+}
 
 /// 维护当前维度加载票区块与外部手动叠加项的并集，避免票据同步覆盖手动设置。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -99,6 +197,9 @@ impl AuthorityState {
     fn active_drop_spaces(&self, range: &SimRange) -> BTreeSet<DropLocation> {
         let dim = self.cur_dim.as_str();
         let now_ms = self.world.now_ms();
+        if self.decks.all(now_ms).next().is_none() {
+            return BTreeSet::new();
+        }
         let occupied: BTreeSet<u32> = self
             .online_feet()
             .into_iter()
@@ -120,27 +221,43 @@ impl AuthorityState {
     }
 
     /// 按当前有效模拟范围同步掉落物门控集合（主世界区块与附着空间原子更新）。
-    pub(in crate::authority) fn sync_drop_sim_gate(&self) {
-        let (active_chunks, active_spaces) = match self.sim_range() {
-            Some(range) => {
-                let active = self
-                    .world
-                    .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
-                    .map(|(_, snap)| {
-                        range
-                            .pick(|span| snap.chunks.range(span).map(|(&c, _)| c))
-                            .into_iter()
-                            .chain(range.forced().iter().copied())
-                            .map(|c| [c.x, c.y, c.z])
-                            .collect()
-                    })
-                    .unwrap_or_else(|| range.active_pos_set([]));
-                (Some(active), Some(self.active_drop_spaces(&range)))
+    pub(in crate::authority) fn sync_drop_sim_gate(&mut self) {
+        let Some(range) = self.sim_range() else {
+            self.sim_cache.refresh_terrain(
+                None,
+                &TerrainSnapshot {
+                    placements: 0,
+                    chunks: Default::default(),
+                    log: Default::default(),
+                },
+            );
+            if !matches!(self.sim_cache.drop_gate, DropGateState::Unbounded) {
+                self.drop_sim_gate.set_active_all(None, None);
+                self.sim_cache.drop_gate = DropGateState::Unbounded;
             }
-            None => (None, None),
+            return;
         };
-        self.drop_sim_gate
-            .set_active_all(active_chunks, active_spaces);
+        match self.world.snapshot_of::<TerrainSnapshot>(TERRAIN_ID) {
+            Some((_, terrain)) => self.sim_cache.refresh_terrain(Some(&range), terrain),
+            None => self.sim_cache.set_fallback(range.clone()),
+        }
+        let active_spaces = self.active_drop_spaces(&range);
+        let rev = self.sim_cache.terrain_active_rev;
+        let unchanged = matches!(
+            &self.sim_cache.drop_gate,
+            DropGateState::Bounded { terrain_rev, spaces }
+                if *terrain_rev == rev && *spaces == active_spaces
+        );
+        if !unchanged {
+            self.drop_sim_gate.set_active_all(
+                Some(self.sim_cache.terrain_active.clone()),
+                Some(active_spaces.clone()),
+            );
+            self.sim_cache.drop_gate = DropGateState::Bounded {
+                terrain_rev: rev,
+                spaces: active_spaces,
+            };
+        }
     }
 
     /// 按当前有效模拟范围推进环境与生物台账。
