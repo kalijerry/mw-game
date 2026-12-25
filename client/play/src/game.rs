@@ -80,6 +80,8 @@ pub struct VoxelGame {
     pub(crate) fx: crate::fx_events::FxState,
     /// 这个世界钉选的生成器版本与预设。
     pub(crate) generator: mw_worldgen::versioning::GeneratorPin,
+    /// 从权威服务端同步的底座四幕主线只读 HUD 状态。
+    pub(crate) mainline: crate::mainline_hud::MainlineHudState,
 }
 
 impl VoxelGame {

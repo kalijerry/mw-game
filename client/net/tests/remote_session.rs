@@ -91,6 +91,7 @@ where
                 }
                 SessionEvent::Village(_) | SessionEvent::Progress(_) => "Village".into(),
                 SessionEvent::Waypoints(_) => "Waypoints".into(),
+                SessionEvent::Mainline { .. } => "Mainline".into(),
                 SessionEvent::Fuses(list) => format!("Fuses({})", list.len()),
                 SessionEvent::Wildlife(_) | SessionEvent::ActorDeaths(_) => "Wildlife".into(),
                 SessionEvent::Helm(t) => format!("Helm({})", t.step),
@@ -294,7 +295,6 @@ fn remote_session_sync_place_reconnect_idempotent_and_roster() {
     assert_eq!(auth2.placements().expect("placements after reconnect"), 2);
 
     traffic_check::verify(&session);
-
     session.disconnect();
     handle2.abort();
 }

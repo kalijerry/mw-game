@@ -106,7 +106,8 @@ fn license_layout(source: &str, width: f32) -> Vec<(Kind, String)> {
         .collect()
 }
 
-pub(super) struct CreditsPage {
+/// 可复用的致谢与开源许可页组件（直接读取仓库 `CREDITS.md` 与 `THIRD_PARTY_LICENSES.txt`）。
+pub struct CreditsPage {
     size: (f32, f32),
     pointer: (f32, f32),
     lines: Vec<(Kind, String)>,
@@ -117,7 +118,8 @@ pub(super) struct CreditsPage {
 }
 
 impl CreditsPage {
-    pub(super) fn new(size: (f32, f32)) -> Self {
+    /// 按视口逻辑尺寸创建致谢页。
+    pub fn new(size: (f32, f32)) -> Self {
         let mut page = Self {
             size,
             pointer: (0.0, 0.0),
@@ -131,11 +133,13 @@ impl CreditsPage {
         page
     }
 
-    pub(super) fn take_sounds(&mut self) -> Vec<UiSound> {
+    /// 取走积攒的界面音效事件。
+    pub fn take_sounds(&mut self) -> Vec<UiSound> {
         std::mem::take(&mut self.sounds)
     }
 
-    pub(super) fn set_size(&mut self, size: (f32, f32)) {
+    /// 更新视口逻辑尺寸并重排正文折行。
+    pub fn set_size(&mut self, size: (f32, f32)) {
         self.size = size;
         let width = (self.body_rect().w - 14.0).max(80.0);
         self.lines = if self.licenses {
@@ -146,7 +150,8 @@ impl CreditsPage {
         self.scroll = self.scroll.min(self.max_scroll());
     }
 
-    pub(super) fn reset(&mut self) {
+    /// 重置回致谢名单页签并滚至顶部。
+    pub fn reset(&mut self) {
         if self.licenses {
             self.toggle();
         }
@@ -189,7 +194,8 @@ impl CreditsPage {
         )
     }
 
-    fn back_rect(&self) -> Rect {
+    /// 返回按钮逻辑矩形。
+    pub(crate) fn back_rect(&self) -> Rect {
         let p = self.panel_rect();
         Rect::new(p.right() - PAD - 92.0, p.bottom() - PAD - 30.0, 92.0, 30.0)
     }
@@ -206,8 +212,8 @@ impl CreditsPage {
         self.scroll = (self.scroll as i64 + d).clamp(0, self.max_scroll() as i64) as usize;
     }
 
-    /// 返回真表示关闭本页。
-    pub(super) fn event(&mut self, ev: &UiEvent) -> bool {
+    /// 处理输入事件；返回 `true` 表示关闭致谢页。
+    pub fn event(&mut self, ev: &UiEvent) -> bool {
         match *ev {
             UiEvent::Move { x, y } => {
                 self.pointer = (x, y);

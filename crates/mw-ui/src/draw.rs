@@ -12,8 +12,9 @@ pub use list::DrawList;
 pub use primitives::{Corners, FontStyle, GradientDir, IconKind, Shadow};
 pub use semantics::{semantics_enabled, set_semantics_enabled, UiNodeHint, UiRole};
 pub(crate) use semantics_hints::{
-    hint_button, hint_label, hint_slider, hint_slot, hint_tab, hint_text_input, hint_toggle,
-    hint_toggle_labeled, hint_tooltip, label_last_hint,
+    hint_button, hint_dialog, hint_label, hint_label_id, hint_progress, hint_slider, hint_slot,
+    hint_tab, hint_text_input, hint_toggle, hint_toggle_labeled, hint_tooltip, label_last_hint,
+    set_hint_ids_from, set_last_hint_id,
 };
 
 use mw_items::ItemId;

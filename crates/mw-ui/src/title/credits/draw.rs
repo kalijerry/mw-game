@@ -11,7 +11,8 @@ use crate::widgets::{
 };
 
 impl CreditsPage {
-    pub(in crate::title) fn draw(&self, out: &mut DrawList, reduced: bool) {
+    /// 绘制致谢与开源许可页（含可选无障碍/代理语义节点）。
+    pub fn draw(&self, out: &mut DrawList, reduced: bool) {
         let tokens = out.look.tokens();
         let classic = out.look == Look::Classic;
         let bp = Breakpoint::from_size(self.size.0, self.size.1);
@@ -31,6 +32,13 @@ impl CreditsPage {
             tokens.bg_scrim,
         );
         let p = self.panel_rect();
+        let title_key = if self.licenses {
+            "ui.title.licenses"
+        } else {
+            "ui.title.credits"
+        };
+        let title_text = crate::i18n::tr(title_key);
+        crate::draw::hint_dialog(out, "credits_dialog", p, &title_text);
         out.skin("panel_menu", p, |out| {
             out.fill_rounded(p, panel_r, tokens.surface_base);
             if !classic {
@@ -38,16 +46,11 @@ impl CreditsPage {
             }
             out.frame_rounded(p, panel_r, tokens.border_default, 1.5);
         });
-        let title_key = if self.licenses {
-            "ui.title.licenses"
-        } else {
-            "ui.title.credits"
-        };
         let seg = self.toggle_rect();
         out.styled_text(
             p.x + PAD,
             p.y + 10.0,
-            crate::i18n::tr(title_key),
+            title_text,
             FONT_H2,
             FontStyle::Semibold,
             Some((seg.x - p.x - PAD - 8.0).max(40.0)),
@@ -61,7 +64,14 @@ impl CreditsPage {
         let refs = [labels[0].as_str(), labels[1].as_str()];
         let mut st = SegmentedState::new(usize::from(self.licenses));
         st.focused = self.focus == Some(0);
+        let tabs_start = out.hints().len();
         draw_segmented(out, seg, &refs, &st, reduced);
+        crate::draw::set_hint_ids_from(
+            out,
+            tabs_start,
+            crate::draw::UiRole::Tab,
+            &["credits_tab_credits", "credits_tab_licenses"],
+        );
 
         let body = self.body_rect();
         out.skin("panel_inset", body, |out| {
@@ -122,5 +132,6 @@ impl CreditsPage {
             ..ButtonOptions::default()
         };
         draw_button(out, back, &crate::i18n::tr("ui.manage.back"), &opts);
+        crate::draw::set_last_hint_id(out, crate::draw::UiRole::Button, "credits_back");
     }
 }

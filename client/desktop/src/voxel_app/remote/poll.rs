@@ -139,6 +139,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::ActorDeaths(_) => "actor_deaths",
         SessionEvent::Village(_) => "village",
         SessionEvent::Waypoints(_) => "waypoints",
+        SessionEvent::Mainline { .. } => "mainline",
         SessionEvent::Fuses(_) => "fuses",
         SessionEvent::Vehicles(_) => "vehicles",
         SessionEvent::Helm(_) => "helm",

@@ -115,6 +115,8 @@ fn lava_veil_draws_when_head_in_lava() {
         space_hud: None,
         phase_sec: 0.0,
         skin: None,
+        pure_base: false,
+        mainline: None,
     };
     let count = |info: &super::hud::HudInfo| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| o.draw(ui.ctx(), info));
