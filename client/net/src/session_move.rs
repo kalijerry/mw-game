@@ -1,7 +1,7 @@
 //! 会话里和走路有关的部分：记下走过的路，把服务端的回复变成该怎么纠正。
 use crate::trail::{Mark, Trail, Unconfirmed, VirtualClock};
 use crate::{NetSession, PlayerPose, PredictionId, SessionEvent, SessionState};
-use mw_network::authority::{FarLand, MapRules};
+use mw_network::authority::{FarLand, MapRules, PullRule};
 use mw_world::{BlockPos, Coord};
 use std::collections::BTreeSet;
 use std::sync::atomic::Ordering;
@@ -207,26 +207,29 @@ impl NetSession {
                 why,
                 ..
             } => {
-                *correction = state.trail.hear(*settled, *own, now);
+                let too_fast = matches!(why, Some(p) if p.rule == PullRule::TooFast);
+                *correction = state.trail.hear(*settled, *own, now, !too_fast);
                 if correction.is_some() {
                     if let Some(why) = *why {
                         self.note_pull(why, own.feet);
                     }
-                    // 多半是本机那里的方块过时了，马上重取。
-                    let [x, y, z] = own.feet.map(|v| v.floor() as Coord);
-                    let around = [
-                        [0, 0, 0],
-                        [1, 0, 0],
-                        [-1, 0, 0],
-                        [0, 0, 1],
-                        [0, 0, -1],
-                        [0, -1, 0],
-                        [0, 2, 0],
-                    ];
-                    let near: BTreeSet<_> = around
-                        .map(|d| BlockPos::new(x, y, z).offset(d).chunk())
-                        .into();
-                    self.refresh_chunks(near.into_iter().collect());
+                    // 多半是本机那里的方块过时了，马上重取；纯超速拉回不必刷区块。
+                    if !too_fast {
+                        let [x, y, z] = own.feet.map(|v| v.floor() as Coord);
+                        let around = [
+                            [0, 0, 0],
+                            [1, 0, 0],
+                            [-1, 0, 0],
+                            [0, 0, 1],
+                            [0, 0, -1],
+                            [0, -1, 0],
+                            [0, 2, 0],
+                        ];
+                        let near: BTreeSet<_> = around
+                            .map(|d| BlockPos::new(x, y, z).offset(d).chunk())
+                            .into();
+                        self.refresh_chunks(near.into_iter().collect());
+                    }
                 }
             }
             _ => return,

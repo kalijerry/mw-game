@@ -30,13 +30,19 @@ impl Worker {
                 {
                     return;
                 }
-                if RequestError::of(&err).is_none() {
+                let code = RequestError::of(&err);
+                if code.is_none() {
                     self.reject_chunk(pos, &err);
-                } else {
+                } else if matches!(code, Some(RequestError::StaleDimension)) {
+                    self.chunk_diag.remove(pos);
+                } else if !matches!(
+                    code,
+                    Some(RequestError::Busy | RequestError::Timeout | RequestError::Rejected)
+                ) {
                     self.chunk_diag.mark_failed(pos, &format!("{err:#}"));
                 }
                 self.invalidate_scene(pos);
-                self.record_chunk_cooldown(pos, RequestError::of(&err));
+                self.record_chunk_cooldown(pos, code);
             }
         }
     }

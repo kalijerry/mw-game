@@ -33,12 +33,12 @@ fn everything_unconfirmed_is_sent_again_until_the_server_settles_it() {
     let (mut trail, now) = walked(4);
     let now = Mark::Wall(now);
     assert_eq!(sent(&trail), [(1, 0.), (2, 0.25), (3, 0.5), (4, 0.75)]);
-    assert_eq!(trail.hear((2, 0), at(0.25), now), None);
+    assert_eq!(trail.hear((2, 0), at(0.25), now, true), None);
     assert_eq!(sent(&trail), [(3, 0.5), (4, 0.75)]);
     // 迟到的旧回复不会把确认点拉回去。
-    assert_eq!(trail.hear((1, 0), at(0.), now), None);
+    assert_eq!(trail.hear((1, 0), at(0.), now, true), None);
     assert_eq!(sent(&trail), [(3, 0.5), (4, 0.75)]);
-    assert_eq!(trail.hear((4, 0), at(0.75), now), None);
+    assert_eq!(trail.hear((4, 0), at(0.75), now, true), None);
     assert_eq!(sent(&trail), [(4, 0.75)], "站着也要续租约");
     assert!(!trail.record_with_motion(at(0.75), None, now), "没动不记");
 }
@@ -47,17 +47,21 @@ fn everything_unconfirmed_is_sent_again_until_the_server_settles_it() {
 fn a_correction_replays_what_was_walked_after_the_settled_step() {
     let (mut trail, now) = walked(4);
     let now = Mark::Wall(now);
-    let told = trail.hear((2, 1), at(0.25), now).unwrap();
+    let told = trail.hear((2, 1), at(0.25), now, true).unwrap();
     assert_eq!(told.pose, at(0.25));
     assert_eq!(told.after, [[0.25, 0., 0.], [0.25, 0., 0.]]);
     // 重走时第二步撞上了墙。
     trail.retrace(&[[0.5, 64., 0.], [0.5, 64., 0.]]);
     assert_eq!(sent(&trail), [(5, 0.25), (6, 0.5), (7, 0.5)]);
     // 改之前发出的那些，回复里还是旧校正号，不再理会。
-    assert_eq!(trail.hear((2, 0), at(0.25), now), None);
-    assert_eq!(trail.hear((2, 1), at(0.25), now), None, "同一次只改一回");
+    assert_eq!(trail.hear((2, 0), at(0.25), now, true), None);
+    assert_eq!(
+        trail.hear((2, 1), at(0.25), now, true),
+        None,
+        "同一次只改一回"
+    );
     // 马上又被改：不再重走。
-    let told = trail.hear((5, 2), at(0.25), now).unwrap();
+    let told = trail.hear((5, 2), at(0.25), now, true).unwrap();
     assert!(told.after.is_empty());
     assert_eq!(sent(&trail), [(8, 0.25)]);
 }
@@ -66,7 +70,7 @@ fn a_correction_replays_what_was_walked_after_the_settled_step() {
 fn a_teleport_stops_where_the_server_says() {
     let (mut trail, now) = walked(4);
     let now_mark = Mark::Wall(now);
-    let told = trail.hear((2, 1), at(90.), now_mark).unwrap();
+    let told = trail.hear((2, 1), at(90.), now_mark, true).unwrap();
     assert_eq!((told.pose, told.after.len()), (at(90.), 0));
     // 已按入场换到新位置再走的，只换校正号，不打断。
     let (mut trail, now) = walked(4);
@@ -74,12 +78,12 @@ fn a_teleport_stops_where_the_server_says() {
     trail.clear();
     trail.record(at(90.), now);
     trail.record(at(90.5), now + STEP);
-    assert_eq!(trail.hear((2, 1), at(90.), now_mark), None);
+    assert_eq!(trail.hear((2, 1), at(90.), now_mark, true), None);
     assert_eq!(sent(&trail), [(5, 90.), (6, 90.5)]);
     assert_eq!(trail.unconfirmed(0, false).turn, 1);
     // 等方块时听到的校正号也算数，不必再等一次回复。
     trail.clear();
-    assert_eq!(trail.hear((6, 2), at(120.), now_mark), None);
+    assert_eq!(trail.hear((6, 2), at(120.), now_mark, true), None);
     trail.record(at(120.), now);
     assert_eq!(trail.unconfirmed(0, false).turn, 2);
 }
@@ -180,16 +184,30 @@ fn virtual_clock_again_window_uses_game_ms() {
         assert!(trail.record_with_motion(at(f64::from(i) * 0.25), None, clock.mark()));
         clock.advance_ms(50);
     }
-    let first = trail.hear((2, 1), at(0.25), clock.mark()).unwrap();
+    let first = trail.hear((2, 1), at(0.25), clock.mark(), true).unwrap();
     assert_eq!(first.after.len(), 2);
     trail.retrace(&[[0.5, 64., 0.], [0.75, 64., 0.]]);
     clock.advance_ms(1400);
-    let second = trail.hear((5, 2), at(0.25), clock.mark()).unwrap();
+    let second = trail.hear((5, 2), at(0.25), clock.mark(), true).unwrap();
     assert!(second.after.is_empty(), "1400ms < AGAIN=1500ms 不应重走");
     clock.advance_ms(1500);
     assert!(trail.record_with_motion(at(0.5), None, clock.mark()));
     clock.advance_ms(50);
     assert!(trail.record_with_motion(at(0.75), None, clock.mark()));
-    let third = trail.hear((8, 3), at(0.25), clock.mark()).unwrap();
+    let third = trail.hear((8, 3), at(0.25), clock.mark(), true).unwrap();
     assert_eq!(third.after.len(), 2, "达到 1500ms 后应恢复重走");
+}
+
+#[test]
+fn non_retrace_pull_snaps_to_server_pose_without_replaying_old_timestamps() {
+    let (mut trail, now) = walked(4);
+    let now_mark = Mark::Wall(now);
+    let told = trail.hear((2, 1), at(0.25), now_mark, false).unwrap();
+    assert_eq!(told.pose, at(0.25));
+    assert!(told.after.is_empty(), "too_fast 首次拉回也不应重放旧步子");
+    assert_eq!(sent(&trail), [(5, 0.25)]);
+    trail.retrace(&[]);
+    assert_eq!(sent(&trail), [(5, 0.25)]);
+    assert!(trail.record(at(0.5), now + STEP));
+    assert_eq!(sent(&trail), [(5, 0.25), (6, 0.5)]);
 }

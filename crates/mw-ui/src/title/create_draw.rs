@@ -55,14 +55,14 @@ impl CreatePage {
             body.contains(self.pointer.0, self.pointer.1)
                 && r.contains(self.pointer.0, self.pointer.1)
         };
-        let create_idx = 2 + self.available.indices().count();
+        let create_idx = 3 + self.available.indices().count();
 
         out.with_clip(body, |out| {
-            // 基本设置：种子输入 + 预设模式分段器。
+            // 基本设置：种子输入 + 游戏模式 + 预设模式分段器。
             let field = self.field();
             out.styled_text(
                 body.x,
-                field.y - 18.0,
+                field.y - 16.0,
                 crate::i18n::tr("ui.title.seed_label"),
                 FONT_CAPTION,
                 FontStyle::Semibold,
@@ -79,10 +79,35 @@ impl CreatePage {
                 hover(field),
             );
 
+            let mode = self.mode_segmented();
+            out.styled_text(
+                body.x,
+                mode.y - 16.0,
+                crate::i18n::tr("ui.title.mode_label"),
+                FONT_CAPTION,
+                FontStyle::Semibold,
+                Some(body.w - 8.0),
+                tokens.text_secondary,
+                Align::Left,
+            );
+            let mode_labels = [
+                crate::i18n::tr("ui.title.mode_survival"),
+                crate::i18n::tr("ui.title.mode_creative"),
+            ];
+            let mode_refs: Vec<&str> = mode_labels.iter().map(String::as_str).collect();
+            let mut mode_st = SegmentedState::new(usize::from(self.creative));
+            mode_st.focused = self.focus == Some(0);
+            if hover(mode) {
+                mode_st.hover = segment_rects(mode, 2)
+                    .iter()
+                    .position(|r| self.pointer.0 >= r.x && self.pointer.0 < r.right());
+            }
+            draw_segmented(out, mode, &mode_refs, &mode_st, reduced);
+
             let seg = self.profile_segmented();
             out.styled_text(
                 body.x,
-                seg.y - 18.0,
+                seg.y - 16.0,
                 crate::i18n::tr("ui.title.profile_label"),
                 FONT_CAPTION,
                 FontStyle::Semibold,
@@ -102,7 +127,7 @@ impl CreatePage {
                 WorldProfileKind::Expedition => 2,
             };
             let mut seg_st = SegmentedState::new(sel);
-            seg_st.focused = self.focus == Some(0);
+            seg_st.focused = self.focus == Some(1);
             if hover(seg) {
                 seg_st.hover = segment_rects(seg, 3)
                     .iter()
@@ -150,22 +175,30 @@ impl CreatePage {
             );
             let mut tog_st = ToggleState::new(self.flat && can_pick);
             tog_st.enabled = can_pick;
-            tog_st.focused = self.focus == Some(1);
+            tog_st.focused = self.focus == Some(2);
             tog_st.hover = hover(terrain_r);
             draw_toggle(out, tog_r, &tog_st, reduced);
             crate::draw::label_last_hint(out, UiRole::Toggle, || crate::i18n::tr(terrain_key));
 
             let note = match self.profile {
-                WorldProfileKind::Stable => self.flat.then_some("ui.title.terrain_flat_note"),
+                WorldProfileKind::Stable => {
+                    if self.flat {
+                        Some("ui.title.terrain_flat_note")
+                    } else if self.creative {
+                        Some("ui.title.mode_creative_note")
+                    } else {
+                        None
+                    }
+                }
                 WorldProfileKind::Test => Some("ui.title.profile_test_warn"),
                 WorldProfileKind::Expedition => Some("ui.title.profile_expedition_note"),
             };
             if let Some(key) = note {
-                let chip = Rect::new(body.x, terrain_r.bottom() + 6.0, body.w - 8.0, 22.0);
+                let chip = Rect::new(body.x, terrain_r.bottom() + 4.0, body.w - 8.0, 20.0);
                 out.fill_rounded(chip, card_r, tokens.func_power.bg);
                 out.frame_rounded(chip, card_r, tokens.func_power.border, 1.0);
                 out.icon(
-                    Rect::new(chip.x + 6.0, chip.y + 4.0, 14.0, 14.0),
+                    Rect::new(chip.x + 6.0, chip.y + 3.0, 14.0, 14.0),
                     IconKind::Warn,
                     tokens.func_power.fg,
                 );

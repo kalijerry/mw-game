@@ -211,7 +211,7 @@ pub(in crate::authority) fn build_state(
         presence: Default::default(),
         op_records: Default::default(),
         inspect_log: Default::default(),
-        players: crate::authority::players::Players::new(item_reg, recipes),
+        players: super::super::players::Players::for_world(item_reg, recipes, &save.meta.records),
         chests,
         vitals,
         diets,

@@ -17,10 +17,10 @@ impl CreatePage {
         hover: impl Fn(Rect) -> bool,
     ) {
         let tokens = out.look.tokens();
-        if create_idx > 2 {
+        if create_idx > 3 {
             out.styled_text(
                 body.x,
-                self.pack_button(0).y - 18.0,
+                self.pack_button(0).y - 16.0,
                 crate::i18n::tr("ui.title.packs_label"),
                 FONT_CAPTION,
                 FontStyle::Semibold,
@@ -32,7 +32,7 @@ impl CreatePage {
         for (slot, index) in self.available.indices().enumerate() {
             let r = self.pack_button(slot);
             let on = self.packs.get(index);
-            let focused = self.focus == Some(2 + slot);
+            let focused = self.focus == Some(3 + slot);
             let hovered = hover(r);
             out.fill_rounded(
                 r,
