@@ -1,8 +1,8 @@
 //! 离原点很远时，刷怪落点、安静区、地面设施和存读档要和原点处一样（Issue #2474）。
 
-use mw_mod_combat::host::{Cell, CombatHost, Ground};
+use mw_mod_combat::host::{Cell, CombatHost, Ground, Target};
 use mw_mod_combat::{CombatModule, CombatSnapshot, COMBAT_ID};
-use mw_runtime::{Coord, MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
+use mw_runtime::{ActorPose, Coord, MemoryStore, ModuleSet, RawCmd, World, WorldConfig};
 
 /// 一片全黑的平地。
 struct Flat;
@@ -16,17 +16,17 @@ impl Ground for Flat {
     }
 }
 
-/// 水平偏移；64 位下再加测超出 32 位的位置。
+/// 水平偏移；测试 0、±100 万、±20 亿和 ±999 亿。
 fn far() -> Vec<Coord> {
-    let blocks: &[i64] = if std::mem::size_of::<Coord>() > 4 {
-        &[0, 2_147_487_744, 99_900_000_000, -99_900_000_000]
-    } else {
-        &[0, 1_000_000_000, -1_000_000_000]
-    };
-    blocks
-        .iter()
-        .filter_map(|&v| Coord::try_from(v).ok())
-        .collect()
+    vec![
+        0,
+        1_000_000,
+        -1_000_000,
+        2_000_000_000,
+        -2_000_000_000,
+        99_900_000_000,
+        -99_900_000_000,
+    ]
 }
 
 /// 落点相对玩家的偏移与种类。
@@ -87,5 +87,61 @@ fn ground_sites_keep_their_cells_through_reload() {
         let sites = &next.snapshot::<CombatSnapshot>().unwrap().1.later.sites;
         assert!(sites.barricades.contains_key(&[off, 2, -off]));
         assert!(sites.sirens.contains_key(&[off, 3, -off]));
+    }
+}
+
+/// 相对于 `off` 的 `(off + 3, 64..66, -off)` 处立一堵薄墙，测试绕障/贴墙追击。
+struct Walled(Coord);
+
+impl Ground for Walled {
+    fn cell(&self, p: [Coord; 3]) -> Option<Cell> {
+        let wall = p[0] == self.0 + 3 && p[1] >= 64 && p[1] <= 65 && p[2] == -self.0;
+        Some(Cell::whole(p[1] < 64 || wall, false))
+    }
+    fn light(&self, _: [Coord; 3]) -> u8 {
+        0
+    }
+}
+
+fn chase_rel(off: Coord) -> ([Coord; 3], i32, bool) {
+    let mm = off * 1_000;
+    let mut host = CombatHost::new(7);
+    host.player_struck(0, 3);
+    let mut pose = ActorPose {
+        pos_mm: [mm + 6_000, 64_000, -mm],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
+    };
+    host.adopt(0, 1, "base:mob_wanderer", &pose);
+    let me = [Target {
+        key: 3,
+        pos_mm: [mm, -mm],
+        eye_y_mm: 65_620,
+    }];
+    let g = Walled(off);
+    let mut hit = false;
+    for step in 1..=20 {
+        let out = host.step_ai(step * 100, 100, &[(1, pose)], &me, &g);
+        assert_eq!(out.frozen, vec![1], "偏移 {off} 第 {step} 步丢失目标");
+        if let Some((_, next)) = out.poses.last() {
+            pose = *next;
+        }
+        if !out.hits.is_empty() {
+            hit = true;
+        }
+    }
+    (
+        [pose.pos_mm[0] - mm, pose.pos_mm[1], pose.pos_mm[2] + mm],
+        pose.yaw_mdeg,
+        hit,
+    )
+}
+
+#[test]
+fn mob_chase_pathfinding_matches_the_origin() {
+    let near = chase_rel(0);
+    assert!(near.0[0] < 6_000, "原点处敌怪应当朝目标移动：{near:?}");
+    for off in far() {
+        assert_eq!(chase_rel(off), near, "偏移 {off}");
     }
 }

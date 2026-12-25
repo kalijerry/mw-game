@@ -221,6 +221,8 @@ fn two_players_share_the_origin() {
 
 #[test]
 fn two_players_share_a_place_past_32_bits() {
+    play_at(1_000_000, -1_000_000);
+    play_at(2_000_000_000, -2_000_000_000);
     play_at(PAST_32_BITS, -PAST_32_BITS);
 }
 

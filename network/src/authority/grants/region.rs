@@ -66,12 +66,11 @@ impl Window {
 }
 
 impl Rule {
-    /// 整个世界可读可改，账号进服时用。
+    /// 整个世界可读可改，账号进服时用，三轴均不设人工边界。
     pub(super) fn everywhere() -> Self {
-        let [x, y, z] = bound();
         Self {
-            start: ChunkPos::new(-x, -y, -z),
-            end: ChunkPos::new(x, y, z),
+            start: ChunkPos::new(Coord::MIN, Coord::MIN, Coord::MIN),
+            end: ChunkPos::new(Coord::MAX, Coord::MAX, Coord::MAX),
             edit: true,
             deny: false,
         }

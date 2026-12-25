@@ -154,4 +154,19 @@ mod tests {
         assert_eq!(step_for(&RINGS, C, at(9), 4), 4);
         assert_eq!(step_for(&RINGS, C, at(8), 4), 2);
     }
+
+    #[test]
+    fn far_chunk_distances_do_not_overflow() {
+        let edge = 99_900_000_000_i64 / i64::from(mw_world::CHUNK_SIZE);
+        let c = ChunkPos::new(edge, 0, -edge);
+        let opp = ChunkPos::new(-edge, 0, edge);
+        assert_eq!(step_for(&RINGS, c, opp, 1), 4);
+        assert_eq!(step_for(&RINGS, c, ChunkPos::new(edge + 5, 0, -edge), 1), 1);
+        assert_eq!(step_for(&RINGS, c, ChunkPos::new(edge + 6, 0, -edge), 1), 2);
+        assert!(!bushy_at(3, c, opp, false));
+        assert!(bushy_at(3, c, ChunkPos::new(edge + 2, 0, -edge), false));
+        let cover = cover_rings(9);
+        assert_eq!(cover_at(&cover, c, opp, 0), 0);
+        assert_eq!(cover_at(&cover, c, ChunkPos::new(edge + 3, 0, -edge), 0), 3);
+    }
 }
