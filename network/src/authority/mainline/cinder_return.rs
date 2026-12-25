@@ -30,8 +30,10 @@ pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionI
     let (placed, seeded) = st.in_dim(target, |st| {
         let mut did_portal = false;
         if need_portal {
-            let _ = place_cinder_return_portal(st);
-            did_portal = true;
+            match place_cinder_return_portal(st) {
+                Ok(()) => did_portal = true,
+                Err(e) => eprintln!("mw-network: cinder return portal skipped: {e:#}"),
+            }
         }
         let did_guards = if need_guards {
             combat_boss::seed_cinder_guards(st)

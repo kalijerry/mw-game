@@ -79,20 +79,21 @@ impl MainlineHost {
             }
             None => MainlineLedger::new(),
         };
-        let rev = match store.read_state(REV_DOMAIN)? {
-            Some(bytes) => {
-                let raw: [u8; 8] = bytes
-                    .try_into()
-                    .map_err(|_| anyhow::anyhow!("{REV_DOMAIN} 长度无效"))?;
-                u64::from_le_bytes(raw)
+        let (rev, base_ms) = match store.read_state(REV_DOMAIN)? {
+            Some(bytes) if bytes.len() == 8 => (u64::from_le_bytes(bytes.try_into().unwrap()), 0),
+            Some(bytes) if bytes.len() == 16 => {
+                let rev = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+                let clock = u64::from_le_bytes(bytes[8..16].try_into().unwrap());
+                (rev, clock)
             }
-            None => 0,
+            Some(_) => anyhow::bail!("{REV_DOMAIN} 长度无效"),
+            None => (0, 0),
         };
         Ok(Self {
             rev,
             ledger,
             seed,
-            base_ms: 0,
+            base_ms,
             world_ms: 0,
             sentinel_hp: BTreeMap::new(),
             sentinel_next_ms: BTreeMap::new(),
@@ -113,7 +114,10 @@ impl MainlineHost {
         let encoded =
             encode_ledger(&self.ledger).map_err(|e| anyhow::anyhow!("encode {DOMAIN}: {e}"))?;
         store.write_state(DOMAIN, &encoded)?;
-        store.write_state(REV_DOMAIN, &self.rev.to_le_bytes())?;
+        let mut meta = [0u8; 16];
+        meta[..8].copy_from_slice(&self.rev.to_le_bytes());
+        meta[8..16].copy_from_slice(&self.clock().to_le_bytes());
+        store.write_state(REV_DOMAIN, &meta)?;
         Ok(())
     }
 
