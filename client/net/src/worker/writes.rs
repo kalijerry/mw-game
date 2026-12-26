@@ -65,6 +65,12 @@ impl Worker {
     }
 
     pub(super) async fn flush_queued_cmds(&mut self) {
+        self.send_queued(true).await;
+    }
+
+    /// 远端每完成一条串行操作就交回主循环，及时处理退服、位置确认和区块结果。
+    /// 暂停和正常关闭本机世界时仍须发完之前交来的所有操作。
+    pub(super) async fn send_queued(&mut self, drain: bool) {
         while self.connected && self.in_flight.is_none() && self.head_may_go() {
             let Some((prediction, cmd)) = self.queued_cmds.pop_front() else {
                 break;
@@ -98,6 +104,9 @@ impl Worker {
                 self.launch_swing(pending);
             } else {
                 self.send_op(pending).await;
+                if !drain {
+                    break;
+                }
             }
         }
     }
@@ -250,9 +259,8 @@ impl Worker {
             return;
         }
         if matches!(cmd, AuthorityCommand::Pickup { .. }) {
-            // 拾取会移除或减少掉落堆：立刻拉取回执区块，避免高速时钟下重复拾取已消失的掉落。
             if let CommandOutcome::Applied(receipt) = outcome {
-                self.fetch_chunk(receipt.chunk, false).await;
+                self.refresh_after_pickup(receipt.chunk).await;
             }
             return;
         }

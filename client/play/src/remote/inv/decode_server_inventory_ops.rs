@@ -1,6 +1,7 @@
 //! 从 `inv` 拆出：`decode_server_inventory`、`adopt_server_selection`、`remote_select_cmd` 等。
 
 use super::*;
+use glam::DVec3;
 
 /// 解码服务端发来的背包。物品键对不上或数据损坏时返回错误，调用方应保留原背包。
 pub fn decode_server_inventory(items: &ItemRegistry, data: &[u8]) -> Result<PlayerInv, String> {
@@ -42,23 +43,79 @@ impl VoxelGame {
 
     /// 玩家附近、近期没有请求过的掉落堆。同一堆在冷却内不重复发，服务端按先后决定归属。
     pub fn remote_pickups(&mut self, dt_ms: u32) -> Vec<RemoteCmd> {
-        let center = self.player.body.pos + glam::DVec3::new(0., 0.9, 0.);
-        let (Some(life), Some(edits)) = (&self.remote_life, &mut self.remote_edits) else {
+        self.remote_pickups_limited(dt_ms, usize::MAX)
+    }
+
+    /// 按掉落编号轮流挑选至多 `limit` 堆。没有额度时只更新冷却。
+    pub fn remote_pickups_limited(&mut self, dt_ms: u32, limit: usize) -> Vec<RemoteCmd> {
+        let Some(life) = &self.remote_life else {
             return Vec::new();
         };
-        let asked = &mut edits.sync.asked;
-        asked.retain(|id, left| {
+        let deck = if limit > 0 && !life.drop_meta.is_empty() {
+            self.deck_pose()
+        } else {
+            None
+        };
+        let Some(edits) = &mut self.remote_edits else {
+            return Vec::new();
+        };
+        let (space, feet) = match deck {
+            Some(d) => (Some(d.space), DVec3::from_array(d.feet.map(f64::from))),
+            None => (None, self.player.body.pos),
+        };
+        edits
+            .sync
+            .pickups(life, self.dims.active().as_str(), space, feet, dt_ms, limit)
+    }
+}
+
+impl Sync {
+    pub(in crate::remote) fn pickups(
+        &mut self,
+        life: &crate::remote_life::RemoteLife,
+        dim: &str,
+        space: Option<u32>,
+        feet: DVec3,
+        dt_ms: u32,
+        limit: usize,
+    ) -> Vec<RemoteCmd> {
+        let drops = &life.drop_meta;
+        self.asked.retain(|id, left| {
             *left = left.saturating_sub(dt_ms);
-            *left > 0 && life.drops.contains_key(id)
+            *left > 0 && drops.contains_key(id)
         });
+        if limit == 0 || drops.is_empty() {
+            return Vec::new();
+        }
+        // 载具或大环上的脚底与掉落都用舱内坐标，避免用两次不同姿态下的外层位置算距离。
+        let frame = space.map(|id| mw_mod_drops::DropLocation::in_space(dim, id).frame);
+        let frame = frame.as_deref().unwrap_or(mw_mod_drops::DEFAULT_FRAME);
+        let center = feet + DVec3::new(0., 0.9, 0.);
+        let near = f64::from(NEAR_M.max(self.magnet));
+        let reach = f64::from(mw_actions::reach::PICKUP_REACH.max(self.magnet));
+        let start = if limit == usize::MAX {
+            0
+        } else {
+            self.next_pickup
+        };
         let mut out = Vec::new();
-        for (id, (_, _, drop)) in &life.drops {
-            let at = glam::DVec3::from_array(drop.pos);
-            if at.distance(center) <= f64::from(NEAR_M.max(edits.sync.magnet))
-                && !asked.contains_key(id)
+        for (&id, drop) in drops.range(start..).chain(drops.range(..start)) {
+            if drop.dim != dim || drop.space_id != space || drop.frame != frame {
+                continue;
+            }
+            let at = DVec3::from_array(drop.local_pos_mm.map(|v| v as f64 / 1_000.));
+            if at.distance(center) <= near
+                && at.distance(feet) <= reach
+                && !self.asked.contains_key(&id)
             {
-                asked.insert(*id, ASK_AGAIN_MS);
-                out.push(RemoteCmd::Pickup { drop_id: *id });
+                self.asked.insert(id, ASK_AGAIN_MS);
+                out.push(RemoteCmd::Pickup { drop_id: id });
+                if limit != usize::MAX {
+                    self.next_pickup = id.wrapping_add(1);
+                }
+                if out.len() == limit {
+                    break;
+                }
             }
         }
         out

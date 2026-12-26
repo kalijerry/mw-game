@@ -133,16 +133,17 @@ pub(crate) fn run(
                     w.poll_presence().await;
                 }
                 if w.connected && !w.held {
-                    w.flush_queued_cmds().await;
+                    w.send_queued(w.client.session().is_local()).await;
                 }
                 if w.connected {
                     w.poll_presence().await;
                 }
-                if w.connected && !w.held {
+                // 分批发送不能让后交来的斜杠命令和聊天越过已经排好的普通写操作。
+                if w.connected && !w.held && !w.head_may_go() {
                     w.flush_srv_cmds().await;
-                }
-                if w.connected && !w.held {
-                    w.flush_chat().await;
+                    if w.connected {
+                        w.flush_chat().await;
+                    }
                 }
                 w.flush_window_queries().await;
                 w.flush_inspect_query().await;
@@ -150,6 +151,11 @@ pub(crate) fn run(
                     w.fetch_urgent().await;
                     w.sync_chunks().await;
                 }
+            }
+            // 队里还有能发的操作时直接回到收件处，不额外等一个轮询间隔。
+            if w.connected && !w.held && w.in_flight.is_none() && w.head_may_go() {
+                w.finish_polls().await;
+                continue;
             }
             // 有命令或有查询回来就马上再走一圈；别的活按固定间隔看一眼。
             tokio::select! {

@@ -17,6 +17,8 @@ struct State {
     trail: Trail,
     /// 发出去还没有结果的命令。
     asked: BTreeSet<PredictionId>,
+    /// 收到本次入场的位置确认后才能按附近的掉落堆发起自动拾取。
+    entered: bool,
 }
 
 pub(crate) struct Walk {
@@ -72,6 +74,20 @@ impl Walk {
 }
 
 impl NetSession {
+    /// 本帧可以主动请求拾取多少堆。远端写请求串行，等前一次命令有结论再按
+    /// 当前位置选下一堆，避免移动后仍在发旧请求。进程内会话无需等待网络往返。
+    pub fn auto_pickup_limit(&self) -> usize {
+        if self.walk.clock.is_some() {
+            return usize::MAX;
+        }
+        usize::from(
+            self.walk
+                .state
+                .lock()
+                .is_ok_and(|s| s.entered && s.asked.is_empty()),
+        )
+    }
+
     /// 画远处地形用的世界种子；服务端没给时为 `None`。
     pub fn far_land(&self) -> Option<FarLand> {
         self.source.land()
@@ -192,12 +208,16 @@ impl NetSession {
             return;
         };
         match ev {
-            SessionEvent::Spawn { .. } => state.trail.clear(),
+            SessionEvent::Spawn { .. } | SessionEvent::SceneClearing => {
+                state.entered = false;
+                state.trail.clear();
+            }
             SessionEvent::CommandAck { prediction, .. }
             | SessionEvent::CommandErr { prediction, .. } => {
                 state.asked.remove(prediction);
             }
             SessionEvent::StateChanged(now) if !matches!(now, SessionState::Connected { .. }) => {
+                state.entered = false;
                 state.asked.clear();
             }
             SessionEvent::Presence {
@@ -207,6 +227,7 @@ impl NetSession {
                 why,
                 ..
             } => {
+                state.entered = true;
                 let too_fast = matches!(why, Some(p) if p.rule == PullRule::TooFast);
                 *correction = state.trail.hear(*settled, *own, now, !too_fast);
                 if correction.is_some() {
