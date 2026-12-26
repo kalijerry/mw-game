@@ -75,3 +75,31 @@ async fn server_restart_discards_pending_and_still_queued_requests() {
     });
     assert_eq!(w.queued_srv_cmds.len(), 1);
 }
+
+#[tokio::test]
+async fn replacing_a_queued_swing_does_not_pull_a_new_write_before_chat() {
+    let (mut w, _rx) = worker();
+    let swing = || AuthorityCommand::Attack {
+        actor_id: 5,
+        seen: None,
+        at_ms: 0,
+    };
+    let key = |n: u64| PredictionId(n.try_into().unwrap());
+    w.queue_cmd(key(1), swing());
+    w.batch = Some(Batch {
+        writes: 1,
+        commands: 0,
+        messages: 1,
+    });
+    w.queue_cmd(
+        key(2),
+        AuthorityCommand::Pickup {
+            drop_id: 42,
+            expect_drop_rev: 0,
+        },
+    );
+    w.queue_cmd(key(3), swing());
+    assert_eq!(w.batch.as_ref().unwrap().writes, 0);
+    assert_eq!(w.queued_cmds[0].0, key(2));
+    assert_eq!(w.queued_cmds[1].0, key(3));
+}

@@ -216,3 +216,57 @@ async fn a_large_unload_sends_one_request_and_blocks_old_results() {
     w.install_one(result(last + 1)).await;
     assert!(w.views.contains_key(&pos));
 }
+
+#[tokio::test]
+async fn a_remote_pickup_refreshes_in_the_background_and_skips_pre_pickup_replies() {
+    use mw_network::authority::{CommandOutcome, CommandReceipt};
+    use std::sync::atomic::Ordering;
+
+    let mut rig = loopback_rig().await;
+    let w = &mut rig.w;
+    let pos = rig.origin;
+    w.fetch_chunk(pos, true).await;
+    let before = w.chunk_update_seq;
+    let last = w.scene_op.load(Ordering::Relaxed);
+    let (fetcher, mut requests) = fetcher::Fetcher::intercept();
+    w.fetcher = Some(fetcher);
+    let cmd = AuthorityCommand::Pickup {
+        drop_id: 7,
+        expect_drop_rev: 0,
+    };
+    let (op, _) = w.outbox.submit(cmd.encode().unwrap()).unwrap();
+    let pending = writes::Pending {
+        prediction: PredictionId(1.try_into().unwrap()),
+        op,
+        cmd,
+        scope: w.client.scope(),
+        retries: 0,
+    };
+    let receipt = CommandReceipt {
+        chunk: pos,
+        revision: 1,
+        placements: 0,
+    };
+    w.finish(pending, CommandOutcome::Applied(receipt)).await;
+    assert_eq!(w.scene_op.load(Ordering::Relaxed), last, "未同步读取");
+    let Ok(fetcher::Ask::Refresh(asked, base)) = requests.try_recv() else {
+        panic!("应当带原视图复查拾取所在区块");
+    };
+    assert_eq!(asked, pos);
+    assert_eq!(base.scene(), w.views[&pos].scene());
+    assert!(requests.try_recv().is_err());
+    let result = |op| fetcher::Done {
+        pos,
+        op,
+        result: Ok((mw_network::snapshot::Transfer::Full, (*base).clone())),
+    };
+    w.install_one(result(last)).await;
+    assert_eq!(w.chunk_update_seq, before);
+    w.install_one(result(last + 1)).await;
+    assert_eq!(w.chunk_update_seq, before + 1);
+
+    w.invalidate_scene(pos);
+    assert!(matches!(requests.try_recv(), Ok(fetcher::Ask::Forget(_))));
+    w.refresh_after_pickup(pos).await;
+    assert!(requests.try_recv().is_err(), "不拉回已撤销的区块");
+}

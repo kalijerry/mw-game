@@ -117,6 +117,13 @@ const INV_INTERVAL: Duration = Duration::from_millis(250);
 const CHUNK_COOLDOWN: Duration = Duration::from_secs(5);
 const LOOP_TICK: Duration = Duration::from_millis(20);
 
+/// 本轮收件时各队列的长度。分次发送时，后到的操作、指令和聊天留给下一批。
+struct Batch {
+    writes: usize,
+    commands: usize,
+    messages: usize,
+}
+
 struct Worker {
     cfg: RemoteConfig,
     client: Arc<LiveClient>,
@@ -129,6 +136,7 @@ struct Worker {
     source: Arc<RemoteChunkSource>,
     event_tx: mpsc::Sender<SessionEvent>,
     outbox: Outbox,
+    batch: Option<Batch>,
     queued_cmds: VecDeque<(crate::PredictionId, AuthorityCommand)>,
     in_flight: Option<writes::Pending>,
     swings: attacks::Swings,
@@ -220,6 +228,7 @@ impl Worker {
             outbox: Outbox::new(),
             srv_outbox: Outbox::new(),
             min_server_serial: 0,
+            batch: None,
             queued_cmds: VecDeque::new(),
             in_flight: None,
             swings: Default::default(),

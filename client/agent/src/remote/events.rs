@@ -194,7 +194,7 @@ impl RemoteLink {
         let mut cmds: Vec<RemoteCmd> = game.remote_select_cmd().into_iter().collect();
         cmds.extend(game.remote_use_cmds());
         cmds.extend(game.remote_attack_cmd());
-        cmds.extend(game.remote_pickups((dt * 1000.) as u32));
+        cmds.extend(game.remote_pickups_limited((dt * 1000.) as u32, session.auto_pickup_limit()));
         for cmd in cmds {
             let target = game.seen_target(&cmd);
             let tell = cmd.tell();

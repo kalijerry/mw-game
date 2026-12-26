@@ -47,6 +47,20 @@ impl Worker {
         }
     }
 
+    /// 拾取只改变掉落堆。联机时带原视图去后台复查，同一区块的待发请求会合并。
+    pub(super) async fn refresh_after_pickup(&mut self, pos: ChunkPos) {
+        if self.client.session().is_local() || self.fetcher.is_none() {
+            self.fetch_chunk(pos, false).await;
+            return;
+        }
+        // 已离开的区块无需拉回。已发出的旧回复不能把刚拾取的掉落堆重新装上。
+        if let (Some(fetcher), Some(view)) = (&self.fetcher, self.views.get(&pos)) {
+            self.barriers
+                .insert(pos, self.scene_op.load(Ordering::Relaxed));
+            let _ = fetcher.ask.send(Ask::Refresh(pos, Box::new(view.clone())));
+        }
+    }
+
     /// 马上重取整块。交给后台，下一条命令不必等它；没有后台任务（测试直接驱动）时原地取。
     pub(super) async fn refetch_now(&mut self, pos: ChunkPos) {
         if self.fetcher.is_some() {

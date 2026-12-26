@@ -106,6 +106,7 @@ pub(crate) fn run(
             while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
                     w.flush_ops().await;
+                    w.batch = None;
                 }
                 if !w.handle_msg(msg) {
                     w.leave_presence().await;
@@ -121,6 +122,7 @@ pub(crate) fn run(
             // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
             let _ = (&vehicles_watch, &helm_watch, &motions_watch, &records_watch);
             if !w.connected {
+                w.batch = None;
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
                         w.try_connect().await;
@@ -132,17 +134,27 @@ pub(crate) fn run(
                 if !w.presence.joined() {
                     w.poll_presence().await;
                 }
+                let mut batch = w.batch.take().unwrap_or(Batch {
+                    writes: w.queued_cmds.len(),
+                    commands: w.queued_srv_cmds.len(),
+                    messages: w.pending_chat.len(),
+                });
                 if w.connected && !w.held {
-                    w.flush_queued_cmds().await;
+                    let queued = w.queued_cmds.len();
+                    w.send_queued(w.client.session().is_local(), batch.writes)
+                        .await;
+                    batch.writes -= queued - w.queued_cmds.len();
                 }
                 if w.connected {
                     w.poll_presence().await;
                 }
                 if w.connected && !w.held {
-                    w.flush_srv_cmds().await;
-                }
-                if w.connected && !w.held {
-                    w.flush_chat().await;
+                    if batch.writes > 0 && w.head_may_go() {
+                        w.batch = Some(batch);
+                    } else {
+                        w.flush_srv_cmds(batch.commands).await;
+                        w.flush_chat(batch.messages).await;
+                    }
                 }
                 w.flush_window_queries().await;
                 w.flush_inspect_query().await;
@@ -150,6 +162,11 @@ pub(crate) fn run(
                     w.fetch_urgent().await;
                     w.sync_chunks().await;
                 }
+            }
+            // 队里还有能发的操作时直接回到收件处，不额外等一个轮询间隔。
+            if w.connected && !w.held && w.in_flight.is_none() && w.head_may_go() {
+                w.finish_polls().await;
+                continue;
             }
             // 有命令或有查询回来就马上再走一圈；别的活按固定间隔看一眼。
             tokio::select! {
