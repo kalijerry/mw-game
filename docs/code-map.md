@@ -140,6 +140,7 @@
 | `mw-player` | 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏 | [src/lib.rs](../crates/mw-player/src/lib.rs) | kalijerry |
 | `mw-vitals` | 玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包 | [src/lib.rs](../crates/mw-vitals/src/lib.rs) | kalijerry |
 | `mw-voyage` | 远行：生存里去外域采矿并运回家的规则 | [src/lib.rs](../crates/mw-voyage/src/lib.rs) | kalijerry |
+| `mw-weapon-training` | 独立训练局按游戏时刻处理观察点名、炮手确认、逐口放行和翻牌记账 | [src/lib.rs](../crates/mw-weapon-training/src/lib.rs) |  |
 | `mw-wear` | 工具与装备的耐久磨损 | [src/lib.rs](../crates/mw-wear/src/lib.rs) | kalijerry |
 
 ## 物品、建造与内容
