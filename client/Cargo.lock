@@ -2349,6 +2349,7 @@ dependencies = [
  "pollster",
  "wgpu",
  "wgpu-ffx",
+ "wgpu-ffx-shaders-spv",
 ]
 
 [[package]]

@@ -78,7 +78,7 @@ fn building_never_blocks_and_then_switches() {
 
 /// 不需要图形设备即可核对算法分派，实验路径只在显式指定时使用。
 #[test]
-fn a_missing_vendor_library_requests_general_even_on_an_unsupported_backend() {
+fn a_missing_vendor_library_requests_general_on_dx12() {
     let source = Source::general(Backend::Dx12);
     for method in [Method::General, Method::XessSr] {
         assert_eq!(source.method(method), Method::General);
@@ -96,7 +96,7 @@ fn an_unsupported_backend_scales_plainly_and_says_why() {
     };
     let p = Passes::new(&s.device);
     let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
-    for backend in [Backend::Gl, Backend::Dx12] {
+    for backend in [Backend::Gl, Backend::Noop] {
         let source = Source::general(backend);
         let why = source.general_missing(&s.device).unwrap();
         for method in [Method::General, Method::XessSr] {

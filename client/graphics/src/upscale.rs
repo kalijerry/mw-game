@@ -231,7 +231,7 @@ pub fn create(
         let made = system::System::new(device, linear)?;
         return Ok((Box::new(made), Method::General));
     }
-    debug_assert_eq!(source.backend, Backend::Vulkan);
+    debug_assert!(matches!(source.backend, Backend::Vulkan | Backend::Dx12));
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
     let made = Shared::new(device, queue, linear)?;
     Ok((Box::new(made), Method::General))

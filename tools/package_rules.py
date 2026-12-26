@@ -89,6 +89,7 @@ APPS = {
         "pollster",
         "wgpu",
         "wgpu-ffx",
+        "wgpu-ffx-shaders-spv",
     }),
     "mw-horizon": ("client/horizon", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-hudlayout": ("client/hudlayout", set()),
