@@ -100,7 +100,8 @@ fn coloured_sources_behind_a_wall_rebuild_tint_even_for_equal_strength() {
     let mut meshes: HashMap<_, _> = chunks()
         .map(|p| (p, FaceCullMesher.mesh(&w, &reg, p)))
         .collect();
-    for (i, id) in [blue, red, blue, red, AIR].into_iter().enumerate() {
+    // 右侧始终有一盏红灯，先换成蓝光再拆，避免把红光叠红光误判成变色。
+    for (i, id) in [blue, red, blue, red, blue, AIR].into_iter().enumerate() {
         let old = meshes[&side].clone();
         if i == 3 {
             w.set_block(at, id).unwrap();
@@ -118,6 +119,6 @@ fn coloured_sources_behind_a_wall_rebuild_tint_even_for_equal_strength() {
         for p in chunks() {
             assert_eq!(meshes[&p], FaceCullMesher.mesh(&w, &reg, p));
         }
-        assert_ne!(old, meshes[&side]);
+        assert!(old != meshes[&side], "第 {i} 次编辑应改变薄墙另一侧的色调");
     }
 }
