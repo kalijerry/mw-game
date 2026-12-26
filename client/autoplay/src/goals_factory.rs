@@ -18,8 +18,29 @@ const fn goal(
 
 /// 工业主线终局通关里程碑名。
 pub const FACTORY_ENDGAME_GOAL: &str = "终局通关";
+/// 工业主线时代 7 触发远外域远行调度的里程碑名。
+pub const FACTORY_FAR_VOYAGE_GOAL: &str = "钨板";
+/// 工业主线时代 7-8 涉及的终局配套工位。
+pub const FACTORY_ERA7_STATIONS: &[&str] = &[
+    "particle_collector",
+    "star_forge_core_controller",
+    "catalyst_forge_controller",
+];
 /// 工业主线时代总数。
 pub const FACTORY_ERA_COUNT: usize = 8;
+
+/// 判断当前里程碑是否需要先执行远外域远行调度。
+pub fn needs_far_voyage(era: &str, goal_name: &str) -> bool {
+    era == "智能" && goal_name == FACTORY_FAR_VOYAGE_GOAL
+}
+
+/// 返回指定时代需要接入配套布局检查的终局工位列表。
+pub fn era_rig_stations(era: &str) -> &'static [&'static str] {
+    match era {
+        "智能" | "超越" => FACTORY_ERA7_STATIONS,
+        _ => &[],
+    }
+}
 
 /// 工业/库网/终局主线全 8 时代里程碑（供 `mw-autoplay --mode factory` 使用）。
 pub const FACTORY_GOALS: &[Goal] = &[
@@ -128,5 +149,19 @@ mod tests {
         assert_eq!(last.name, FACTORY_ENDGAME_GOAL);
         assert!(last.items.contains(&("warp_gate_core", 1)));
         assert!(last.items.contains(&("star_core_fuel", 10)));
+    }
+
+    #[test]
+    fn far_voyage_dispatch_and_endgame_rigs_align() {
+        assert!(needs_far_voyage("智能", FACTORY_FAR_VOYAGE_GOAL));
+        assert!(!needs_far_voyage("石器", "工作台"));
+        assert!(!needs_far_voyage("超越", FACTORY_ENDGAME_GOAL));
+
+        assert!(era_rig_stations("石器").is_empty());
+        let stations = era_rig_stations("智能");
+        assert_eq!(stations, era_rig_stations("超越"));
+        for &station in stations {
+            assert!(crate::rigs::is_rig_station(station), "{station}");
+        }
     }
 }

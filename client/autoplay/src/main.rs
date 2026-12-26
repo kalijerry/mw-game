@@ -16,7 +16,7 @@ use mw_autoplay::batch::json::seed_to_json;
 use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
-use mw_autoplay::goals_factory::{FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
@@ -124,12 +124,22 @@ fn run_attempt(
         if g.era != "石器" {
             bot.kit();
         }
-        for (item, n) in g.items {
-            if let Err(e) = bot.get(item, *n) {
+        if opts.factory && needs_far_voyage(g.era, g.name) {
+            let console = bot.placed("voyage_console").unwrap_or_else(|| bot.cell());
+            if let Err(e) = bot.run_far_voyage_step(console, 0) {
                 let c = bot.cell();
                 stuck = Some(e);
                 stuck_pos = Some([c.x, c.y, c.z]);
-                break;
+            }
+        }
+        if stuck.is_none() {
+            for (item, n) in g.items {
+                if let Err(e) = bot.get(item, *n) {
+                    let c = bot.cell();
+                    stuck = Some(e);
+                    stuck_pos = Some([c.x, c.y, c.z]);
+                    break;
+                }
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {
