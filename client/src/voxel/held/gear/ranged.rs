@@ -1,11 +1,10 @@
 //! 弓、弩和箭。弓臂是几段短条，拉得越满每段弯得越多。
 
 use super::{bar, solid, Gear, CORD, FEATHER, HEAD, WOOD, WRAP};
+use crate::voxel::arrow_mesh::{arrow_parts, SHAFT};
 use crate::voxel::held::Quad;
 use glam::{Mat4, Vec3};
 
-/// 箭从尾到尖的长度。
-const ARROW: f32 = 0.62;
 /// 弓臂每段长度和段数。
 const SEGMENT: f32 = 0.125;
 const SEGMENTS: usize = 3;
@@ -16,14 +15,10 @@ const SHELF: f32 = 0.045;
 
 /// 尾在 `tail`、朝 +Z 的一支箭。
 fn arrow(out: &mut Vec<Quad>, tail: Vec3) {
-    let at = |d: f32| Mat4::from_translation(tail + Vec3::Z * d);
-    solid(out, at(ARROW / 2.), [0.018, 0.018, ARROW], WOOD);
-    // 箭头：一宽一窄两截，收出尖。
-    solid(out, at(ARROW + 0.014), [0.022, 0.066, 0.04], HEAD);
-    solid(out, at(ARROW + 0.048), [0.018, 0.032, 0.032], HEAD);
-    // 两片交叉的尾羽。
-    solid(out, at(0.085), [0.006, 0.075, 0.11], FEATHER);
-    solid(out, at(0.085), [0.075, 0.006, 0.11], FEATHER);
+    for (offset, size, image) in arrow_parts([WOOD, HEAD, FEATHER]) {
+        let at = Mat4::from_translation(tail + Vec3::Z * offset);
+        solid(out, at, size, image);
+    }
 }
 
 /// 一条弓臂：`side` 为 1 是上臂，-1 是下臂。返回弦挂的那一点。
@@ -64,7 +59,7 @@ pub(super) fn bow(draw: f32) -> Gear {
         quads: out,
         nock: Some(nock.to_array()),
         off_hand: None,
-        muzzle: loaded.then(|| (nock + Vec3::Z * ARROW).to_array()),
+        muzzle: loaded.then(|| (nock + Vec3::Z * SHAFT).to_array()),
     }
 }
 
@@ -126,7 +121,7 @@ pub(super) fn crossbow(draw: f32) -> Gear {
         quads: out,
         nock: Some(nock.to_array()),
         off_hand: Some([0., 0.045, 0.22]),
-        muzzle: loaded.then(|| (tail + Vec3::Z * ARROW).to_array()),
+        muzzle: loaded.then(|| (tail + Vec3::Z * SHAFT).to_array()),
     }
 }
 
