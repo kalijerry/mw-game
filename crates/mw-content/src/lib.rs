@@ -20,6 +20,7 @@ mod content_recipes;
 mod content_shell;
 mod content_unmade;
 mod copperworks_items;
+pub mod cross_pack_synergy;
 mod data;
 mod datacenter_items;
 mod defaults;
