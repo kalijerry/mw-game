@@ -18,9 +18,17 @@ use mw_world::BlockPos;
 use mw_worldgen::dimension::DimensionId;
 use mw_worldgen::mainline_cinder::cinder_citadel_guard_spawns;
 
+mod ai;
+
 const SENTINEL_AGGRO_RANGE: f64 = 24.0;
 const SENTINEL_HIT_RANGE: f64 = 2.6;
+const SENTINEL_SPEED_MM_S: i64 = 3_200;
+const SENTINEL_KNOCKBACK_MM_S: i32 = 4_200;
+const SENTINEL_KNOCKBACK_Y_MM_S: i32 = 2_400;
+const WARDEN_AGGRO_RANGE: f64 = 48.0;
 const WARDEN_HIT_RANGE: f64 = 6.0;
+const WARDEN_KNOCKBACK_MM_S: i32 = 6_000;
+const WARDEN_KNOCKBACK_Y_MM_S: i32 = 3_200;
 
 /// 首次抵达终境圣所时：预载竞技场与 4 根晶柱区块，若首领未击败则单次生成。
 pub(super) fn ensure_void_arrival(
@@ -44,12 +52,9 @@ pub(super) fn ensure_void_arrival(
             let spawn_chunk = BlockPos::new(0, 65, 0).chunk();
             st.wildlife.load(spawn_chunk);
             let pos_mm = [500, 65_000, 500];
-            if let Some(id) =
-                st.wildlife
-                    .spawn_with(ENTITY_SANCTUM_WARDEN, pos_mm, Residency::Persistent)
-            {
-                st.wildlife.freeze(id);
-            }
+            let _ = st
+                .wildlife
+                .spawn_with(ENTITY_SANCTUM_WARDEN, pos_mm, Residency::Persistent);
         }
     })?;
     if should_spawn {
@@ -75,7 +80,6 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
             st.wildlife
                 .spawn_with(ENTITY_RIFT_SENTINEL, pos_mm, Residency::Persistent)
         {
-            st.wildlife.freeze(id);
             st.mainline.sentinel_hp.insert(id, RIFT_SENTINEL_MAX_HP);
             spawned = true;
         }
@@ -96,6 +100,8 @@ pub(super) fn step_entities(st: &mut AuthorityState, now_ms: u64) -> Result<()> 
     }
 }
 
+pub(super) use ai::broadcast_dim_notice;
+
 /// 检查已驻留的 4 根护盾晶柱方块，若被破坏则同步掩码并写入交接日志。
 pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
     let Some(mut warden) = st.mainline.ledger.warden else {
@@ -104,7 +110,8 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
     if !warden.is_active() {
         return Ok(());
     }
-    let mut changed = false;
+    let prev_alive = warden.crystals_alive();
+    let (mut changed, mut shield_broken, mut entered_phase2) = (false, false, false);
     for (idx, pos) in void_sanctum_crystal_positions(VOID_ARENA_CENTER)
         .into_iter()
         .enumerate()
@@ -113,8 +120,13 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
             continue;
         }
         if let Some(name) = block_name_at(st, pos) {
-            if name != BLOCK_SANCTUM_CRYSTAL && warden.destroy_crystal(idx).destroyed {
-                changed = true;
+            if name != BLOCK_SANCTUM_CRYSTAL {
+                let out = warden.destroy_crystal(idx);
+                if out.destroyed {
+                    changed = true;
+                    shield_broken |= out.shield_broken;
+                    entered_phase2 |= out.entered_phase2;
+                }
             }
         }
     }
@@ -132,6 +144,12 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
             Digest(0),
         );
         ledger::commit_ledger(st, who, Ledger::Server, next, &[])?;
+        if prev_alive > 0 && shield_broken {
+            broadcast_dim_notice(st, "所有护盾晶柱已破碎，界核守卫护盾已解除！");
+        }
+        if entered_phase2 {
+            broadcast_dim_notice(st, "界核守卫进入二阶段：攻击速度与伤害大幅提升！");
+        }
     }
     Ok(())
 }
@@ -156,19 +174,37 @@ fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
         if dist > SENTINEL_AGGRO_RANGE {
             continue;
         }
+        if let Some(next_pose) = ai::chase_pose(
+            pose,
+            feet,
+            SENTINEL_SPEED_MM_S,
+            SENTINEL_HIT_RANGE,
+            ai::CHASE_STEP_MS,
+            |cell| ai::can_stand_at(st, cell, false),
+        ) {
+            st.wildlife.stride(id, next_pose);
+        }
+        let pose = st.wildlife.actor_record(id).map_or(pose, |rec| rec.pose);
+        let dist = dist_sq_mm(pose.pos_mm, feet).sqrt();
         if dist <= SENTINEL_HIT_RANGE
             && now_ms >= st.mainline.sentinel_next_ms.get(&id).copied().unwrap_or(0)
         {
             st.mainline
                 .sentinel_next_ms
                 .insert(id, now_ms.saturating_add(RIFT_SENTINEL_ATTACK_COOLDOWN_MS));
+            let knockback_mm_s = ai::compute_knockback_mm_s(
+                pose.pos_mm,
+                feet,
+                SENTINEL_KNOCKBACK_MM_S,
+                SENTINEL_KNOCKBACK_Y_MM_S,
+            );
             st.mainline.pending_hits.push(MobHit {
                 at_ms: now_ms,
                 mob: id,
                 player: target,
                 damage: RIFT_SENTINEL_DAMAGE,
                 attacker_pos_mm: pose.pos_mm,
-                knockback_mm_s: [0; 3],
+                knockback_mm_s,
             });
         }
     }
@@ -188,7 +224,8 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
         .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
         .collect();
     let active = st.wildlife.active_of(ENTITY_SANCTUM_WARDEN);
-    let (mob_id, mob_pos) = active.first().copied().unwrap_or((
+    let has_actor = !active.is_empty();
+    let (mob_id, mut mob_pos) = active.first().copied().unwrap_or((
         0,
         mw_runtime::ActorPose {
             pos_mm: [500, 65_000, 500],
@@ -199,19 +236,42 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
     let nearest = players
         .iter()
         .min_by(|a, b| dist_sq_mm(mob_pos.pos_mm, a.1).total_cmp(&dist_sq_mm(mob_pos.pos_mm, b.1)));
+    if has_actor {
+        if let Some(&(_, feet)) = nearest {
+            if dist_sq_mm(mob_pos.pos_mm, feet) <= WARDEN_AGGRO_RANGE * WARDEN_AGGRO_RANGE {
+                if let Some(next_pose) = ai::chase_pose(
+                    mob_pos,
+                    feet,
+                    warden.movement_speed_mm_s(),
+                    WARDEN_HIT_RANGE,
+                    ai::CHASE_STEP_MS,
+                    |cell| ai::can_stand_at(st, cell, true),
+                ) {
+                    st.wildlife.stride(mob_id, next_pose);
+                    mob_pos = next_pose;
+                }
+            }
+        }
+    }
     let in_range = nearest.is_some_and(|&(_, f)| {
         dist_sq_mm(mob_pos.pos_mm, f) <= WARDEN_HIT_RANGE * WARDEN_HIT_RANGE
     });
     let action = warden.advance(now_ms, in_range);
     st.mainline.ledger.warden = Some(warden);
-    if let (Some(&(target, _)), true, true) = (nearest, in_range, action.attack_damage > 0) {
+    if let (Some(&(target, feet)), true, true) = (nearest, in_range, action.attack_damage > 0) {
+        let knockback_mm_s = ai::compute_knockback_mm_s(
+            mob_pos.pos_mm,
+            feet,
+            WARDEN_KNOCKBACK_MM_S,
+            WARDEN_KNOCKBACK_Y_MM_S,
+        );
         st.mainline.pending_hits.push(MobHit {
             at_ms: now_ms,
             mob: mob_id,
             player: target,
             damage: action.attack_damage,
             attacker_pos_mm: mob_pos.pos_mm,
-            knockback_mm_s: [0; 3],
+            knockback_mm_s,
         });
     }
 }

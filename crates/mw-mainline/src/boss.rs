@@ -161,6 +161,15 @@ impl WardenState {
         (self.crystals_mask & ALL_CRYSTALS_MASK).count_ones() as u8
     }
 
+    /// 按当前阶段返回首领追击移动速度（毫米/秒）。
+    pub fn movement_speed_mm_s(&self) -> i64 {
+        match self.phase {
+            WardenPhase::Phase1 => 2_800,
+            WardenPhase::Phase2 => 3_400,
+            WardenPhase::Idle | WardenPhase::Defeated => 0,
+        }
+    }
+
     /// 摧毁指定编号（`0..4`）的晶柱；最后一枚摧毁时破盾并强化进入二阶段。
     pub fn destroy_crystal(&mut self, index: usize) -> CrystalOutcome {
         let before = self.crystals_mask;
