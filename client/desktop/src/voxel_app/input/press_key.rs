@@ -122,6 +122,19 @@ impl Play {
             Key::F13 => self.game.toggle_crawl(),
             Key::F9 => self.open_debugger(),
             Key::F7 => self.toggle_look_panel(),
+            Key::F8 if self.locked && !self.vui.ui.open() && self.overlay.victory_shown => {
+                let state = self.game.mainline_hud();
+                if self.game.is_pure_base_mainline() && state.victory {
+                    let screen = self.gui.egui_ctx().content_rect();
+                    let size = (screen.width(), screen.height());
+                    if let Some(summary) = state.summary {
+                        self.overlay.open_mainline_victory(size, summary);
+                    } else {
+                        self.overlay.open_mainline_credits(size);
+                    }
+                    self.sync_cursor();
+                }
+            }
             // 在搜索框里打字时 C 只是一个字母。
             Key::KeyC if !self.vui.ui.typing() => self.toggle_mode_key(),
             k => {

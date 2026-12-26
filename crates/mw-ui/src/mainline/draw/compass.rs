@@ -1,9 +1,12 @@
 //! 圣所线索方位标提取与紧凑绘制：纯 UI 层零依赖实现。
 
 use crate::draw::{Align, DrawList, FontStyle, Rect};
+use crate::i18n::{tr, tr_args, LangTable, BUILTIN_ZH_CN};
 use crate::measure::{FallbackMeasure, TextMeasure};
 use crate::skin::Look;
 use crate::tokens::{Radius, FONT_BODY, FONT_CAPTION};
+
+use std::sync::LazyLock;
 
 /// 从 `sanctum_hint` 文本提取的紧凑方位指示。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,70 +15,71 @@ pub(super) struct SanctumMarker {
     pub arrow: &'static str,
     /// 是否已抵达圣所范围。
     pub arrived: bool,
+    key: Option<&'static str>,
 }
 
-/// 从中文或英文方位线索提取方向箭头与抵达状态。
-///
-/// 复合方位（如「东北」「东南」「西南」「西北」）优先于单字方位匹配；
-/// 未识别的非空线索回退为通用菱形定位标 `◈`。
+// 权威端格式化的线索固定为中文，即使当前客户端使用英文或自定义语言。
+const MARKERS: [(&str, &str, &str); 10] = [
+    ("desk.hud.dir.n", "N", "↑"),
+    ("desk.hud.dir.ne", "NE", "↗"),
+    ("desk.hud.dir.e", "E", "→"),
+    ("desk.hud.dir.se", "SE", "↘"),
+    ("desk.hud.dir.s", "S", "↓"),
+    ("desk.hud.dir.sw", "SW", "↙"),
+    ("desk.hud.dir.w", "W", "←"),
+    ("desk.hud.dir.nw", "NW", "↖"),
+    ("ui.mainline.sanctum_arrived", "arrived", "◆"),
+    ("ui.mainline.sanctum_here", "here", "◆"),
+];
+static SERVER_WORDS: LazyLock<[String; MARKERS.len()]> = LazyLock::new(|| {
+    let zh = LangTable::from_text(BUILTIN_ZH_CN).expect("valid built-in language");
+    MARKERS.map(|(key, _, _)| zh.get(key).expect("built-in compass label").to_owned())
+});
+
+/// 只认开头的完整方位词，避免把线索里的地名误读成方位。
 pub(super) fn extract_sanctum_marker(hint: &str) -> SanctumMarker {
-    let text = hint.trim();
-    if text.contains("已抵达") || text.contains("此处") {
-        return SanctumMarker {
-            arrow: "◆",
-            arrived: true,
-        };
-    }
-    const ZH_DIRS: [(&str, &str); 8] = [
-        ("东北", "↗"),
-        ("东南", "↘"),
-        ("西南", "↙"),
-        ("西北", "↖"),
-        ("北", "↑"),
-        ("东", "→"),
-        ("南", "↓"),
-        ("西", "←"),
-    ];
-    for (word, arrow) in ZH_DIRS {
-        if text.contains(word) {
-            return SanctumMarker {
-                arrow,
-                arrived: false,
-            };
-        }
-    }
-    let head = text
-        .split(|c: char| c.is_whitespace() || c == '·' || c == '/' || c == '-')
+    let head = hint
+        .trim()
+        .split(|c: char| c.is_whitespace() || matches!(c, '·' | '/' | '-'))
         .next()
-        .unwrap_or("");
-    if head.eq_ignore_ascii_case("arrived") || head.eq_ignore_ascii_case("here") {
-        return SanctumMarker {
-            arrow: "◆",
-            arrived: true,
-        };
-    }
-    const EN_DIRS: [(&str, &str); 8] = [
-        ("NE", "↗"),
-        ("SE", "↘"),
-        ("SW", "↙"),
-        ("NW", "↖"),
-        ("N", "↑"),
-        ("E", "→"),
-        ("S", "↓"),
-        ("W", "←"),
-    ];
-    for (code, arrow) in EN_DIRS {
-        if head.eq_ignore_ascii_case(code) {
+        .unwrap_or_default();
+    for ((key, code, arrow), word) in MARKERS.into_iter().zip(SERVER_WORDS.iter()) {
+        if head == word || head.eq_ignore_ascii_case(code) {
             return SanctumMarker {
                 arrow,
-                arrived: false,
+                arrived: arrow == "◆",
+                key: Some(key),
             };
         }
     }
     SanctumMarker {
         arrow: "◈",
         arrived: false,
+        key: None,
     }
+}
+
+fn localized_hint(marker: SanctumMarker, hint: &str) -> String {
+    let Some(key) = marker.key else {
+        return hint.to_owned();
+    };
+    let dir = tr(key);
+    if marker.arrived {
+        return dir;
+    }
+    let Some((_, distance)) = hint.split_once('·') else {
+        return hint.to_owned();
+    };
+    let digits = distance
+        .trim()
+        .trim_end_matches(|c: char| !c.is_ascii_digit());
+    if digits.parse::<u64>().is_err() {
+        return hint.to_owned();
+    }
+    tr_args(
+        "ui.mainline.sanctum_distance",
+        &[("dir", &dir), ("n", digits)],
+    )
 }
 
 /// 在卡片内绘制带紧凑方向角标的圣所线索行，返回占用高度。
@@ -85,7 +89,10 @@ pub(super) fn measure_sanctum_row(
 ) -> (SanctumMarker, String, f32, f32, f32) {
     let measure = FallbackMeasure;
     let marker = extract_sanctum_marker(hint);
-    let label = crate::i18n::tr_args("ui.mainline.sanctum_hint", &[("hint", hint)]);
+    let label = tr_args(
+        "ui.mainline.sanctum_hint",
+        &[("hint", &localized_hint(marker, hint))],
+    );
     let badge_w = 18.0;
     let gap = 4.0;
     let line_h = measure.line_height(FontStyle::Regular, FONT_BODY);
@@ -190,6 +197,19 @@ mod tests {
             assert_eq!(m.arrow, arrow, "input={input}");
             assert_eq!(m.arrived, arrived, "input={input}");
         }
+    }
+
+    #[test]
+    fn server_directions_work_in_english() {
+        crate::i18n::with_override(crate::i18n::build_localizer("en_us", &[]), || {
+            let (marker, label, ..) = measure_sanctum_row("东北 · 320格", 300.);
+            assert_eq!(marker.arrow, "↗");
+            assert_eq!(label, "Sanctum: NE · 320 blocks");
+            assert_eq!(
+                measure_sanctum_row("已抵达圣所", 300.).1,
+                "Sanctum: Arrived"
+            );
+        });
     }
 
     #[test]
