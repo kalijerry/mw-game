@@ -4,6 +4,7 @@ use super::map_draw::{death_marker, local_marker, marker, pos, PIXEL};
 use super::map_view::MapView;
 use super::theme_bridge::HudPalette;
 use super::Overlay;
+use egui::text::{LayoutJob, TextWrapping};
 use egui::{Color32, FontId, Painter, Pos2, Rect};
 use mw_map::Viewport;
 use mw_mod_waypoints::Mark;
@@ -47,6 +48,39 @@ fn draw_mark_icon(p: &Painter, c: Pos2, color: Color32, death: bool, global: boo
     } else {
         marker(p, c, color);
     }
+}
+
+/// 名字与图标中心的水平间隔，含底色与文字之间的留白。
+const OFFSET: f32 = 8.;
+const PAD: f32 = 2.;
+
+/// 两侧有空间时优先向右写，贴边时换侧。避让范围包括名字底色。
+fn label_rect(rect: Rect, center: Pos2, size: egui::Vec2, taken: &[Rect]) -> Option<Rect> {
+    let top =
+        (center.y - 2. - size.y / 2.).clamp(rect.top(), (rect.bottom() - size.y).max(rect.top()));
+    let width = size.x + PAD * 2.;
+    [center.x + OFFSET - PAD, center.x - OFFSET + PAD - width]
+        .into_iter()
+        .map(|x| Rect::from_min_size(egui::pos2(x, top), egui::vec2(width, size.y)))
+        .find(|spot| {
+            rect.contains_rect(*spot) && !taken.iter().any(|other| other.intersects(*spot))
+        })
+}
+
+/// 只扣除与标签同高的面板，保留面板下方的地图宽度。
+fn free_band(mut map: Rect, c: Pos2, height: f32, panels: &[Rect]) -> Rect {
+    let mid = map.center().x;
+    for panel in panels {
+        if c.y + height / 2. < panel.top() || c.y - height / 2. - 2. > panel.bottom() {
+            continue;
+        }
+        if panel.center().x >= mid {
+            map.max.x = map.max.x.min(panel.left() - 1.);
+        } else {
+            map.min.x = map.min.x.max(panel.right() + 1.);
+        }
+    }
+    map
 }
 
 impl Overlay {
@@ -97,7 +131,7 @@ impl Overlay {
         near.into_iter().map(|(_, name)| name).collect()
     }
 
-    /// 画路标和家。名字互相压住时只写放得下的，鼠标指着的那个一定写。
+    /// 画路标和家。名字互相压住时优先写鼠标指着的那个。
     pub(super) fn draw_full_waypoints(
         &self,
         p: &Painter,
@@ -134,25 +168,53 @@ impl Overlay {
             draw_mark_icon(p, *c, *color, *death, *global);
         }
         let hover = self.map.hover.map(|(x, y)| Pos2::new(x, y));
-        let over = |c: Pos2| hover.is_some_and(|h| h.distance(c) <= REACH);
-        // 指着的先占位。
-        shown.sort_by_key(|(c, ..)| !over(*c));
-        let mut taken: Vec<Rect> = Vec::new();
+        let over = |c: Pos2| hover.is_some_and(|h| h.distance_sq(c) <= REACH * REACH);
+        // 距离最近的悬停标记先占位，其余保留原顺序。
+        if let Some(h) = hover {
+            let distance = |c: Pos2| {
+                if over(c) {
+                    c.distance_sq(h)
+                } else {
+                    f32::INFINITY
+                }
+            };
+            shown.sort_by(|a, b| distance(a.0).total_cmp(&distance(b.0)));
+        }
+        let mut taken: Vec<_> = self
+            .sidebar_rect(rect)
+            .into_iter()
+            .chain(self.claims_drawer_rect(rect))
+            .collect();
+        let panels = taken.len();
         for (c, color, _, _, name) in &shown {
-            let galley = p.layout_no_wrap(name.clone(), FontId::proportional(13.5), Color32::WHITE);
-            let size = galley.size();
-            let spot = Rect::from_min_size(*c + egui::vec2(8., -2. - size.y / 2.), size);
-            if taken.iter().any(|t| t.intersects(spot)) {
-                continue;
+            let font = FontId::proportional(13.5);
+            let mut galley = p.layout_no_wrap(name.clone(), font.clone(), Color32::WHITE);
+            let mut spot = label_rect(rect, *c, galley.size(), &taken);
+            // 悬停时再试面板边缘，在可用的宽度内省略过长的名字。
+            if spot.is_none() && over(*c) {
+                let h = galley.size().y;
+                let band = free_band(rect, *c, h, &taken[..panels]);
+                // 标记可能落在面板外侧的窄缝，名字放在面板朝地图中心的一边。
+                let x = c.x.max(band.left()).min(band.right());
+                let room = (band.right() - x).max(x - band.left()) - OFFSET - PAD;
+                if room < galley.size().x && room > 0. {
+                    let mut job = LayoutJob::simple_singleline(name.clone(), font, Color32::WHITE);
+                    job.wrap = TextWrapping::truncate_at_width(room.floor());
+                    galley = p.layout_job(job);
+                }
+                spot = label_rect(band, egui::pos2(x, c.y), galley.size(), &taken);
+                if spot.is_none() {
+                    let near = *c + egui::vec2(0., h + 4.);
+                    spot = label_rect(rect, near, galley.size(), &taken);
+                }
             }
+            let Some(spot) = spot else { continue };
             taken.push(spot);
-            let back = if over(*c) { *color } else { Color32::BLACK };
-            p.rect_filled(
-                spot.expand2(egui::vec2(2., 0.)),
-                0.,
-                back.gamma_multiply(0.6),
-            );
-            p.galley(spot.min, galley, Color32::WHITE);
+            p.rect_filled(spot, 0., Color32::from_black_alpha(192));
+            if over(*c) {
+                p.line_segment([spot.left_bottom(), spot.right_bottom()], (1., *color));
+            }
+            p.galley(spot.min + egui::vec2(PAD, 0.), galley, Color32::WHITE);
         }
     }
 
@@ -184,5 +246,51 @@ impl Overlay {
                 draw_mark_icon(p, c, color, death, global);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{pos2, vec2};
+
+    #[test]
+    fn edge_labels_stay_inside_the_map() {
+        let map = Rect::from_min_max(pos2(30., 40.), pos2(330., 220.));
+        for x in [35., 325.] {
+            for y in [40., 130., 220.] {
+                let tag = label_rect(map, pos2(x, y), vec2(90., 16.), &[]).unwrap();
+                assert!(map.contains_rect(tag));
+                assert!(if x < map.center().x {
+                    tag.left() > x
+                } else {
+                    tag.right() < x
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn a_label_beside_the_toolbar_moves_to_the_left() {
+        let map = Rect::from_min_max(pos2(36., 36.), pos2(604., 294.));
+        let panel = Rect::from_min_max(pos2(400., 44.), pos2(596., 286.));
+        let c = pos2(390., 130.);
+        let tag = label_rect(map, c, vec2(80., 16.), &[panel]).unwrap();
+        assert!(tag.right() < c.x);
+        for x in [390., 600.] {
+            let band = free_band(map, pos2(x, c.y), 16., &[panel]);
+            assert_eq!(band.right(), 399.);
+        }
+    }
+
+    #[test]
+    fn nearby_markers_cannot_overpaint_the_hovered_label() {
+        let map = Rect::from_min_size(Pos2::ZERO, vec2(360., 180.));
+        let tag = |x, taken: &[Rect]| label_rect(map, pos2(x, 90.), vec2(80., 16.), taken);
+        let hovered = tag(180., &[]).unwrap();
+        assert_eq!(hovered.left(), 186.);
+        let nearby = tag(181., &[hovered]).unwrap();
+        assert!(nearby.right() < hovered.left());
+        assert!(tag(182., &[hovered, nearby]).is_none());
     }
 }
