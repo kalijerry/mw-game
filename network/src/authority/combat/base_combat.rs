@@ -116,6 +116,34 @@ pub(in crate::authority) fn base_knockback_mm_s(
     [vx, vertical_mm_s, vz]
 }
 
+/// 判断物品键是否属于盾牌类（含 `base:shield_wood` / `shield_wood` 及 `shield_*` / `*_shield`）。
+#[must_use]
+pub(in crate::authority) fn is_shield_item_key(key: &str) -> bool {
+    let bare = key.strip_prefix("base:").unwrap_or(key);
+    bare == "shield_wood" || bare.starts_with("shield_") || bare.ends_with("_shield")
+}
+
+/// 综合核查持盾、朝向与耐久后结算一次敌怪命中，返回 `(实际承伤, 剩余耐久, 是否触发格挡)`。
+#[must_use]
+pub(in crate::authority) fn resolve_mob_hit_shield(
+    defender_yaw_rad: f64,
+    attacker_dx: f64,
+    attacker_dz: f64,
+    raw_dmg: u32,
+    holding_shield: bool,
+    shield_durability: u32,
+) -> (u32, u32, bool) {
+    if !holding_shield
+        || shield_durability == 0
+        || raw_dmg == 0
+        || !shield_blocks_hit(defender_yaw_rad, attacker_dx, attacker_dz, true)
+    {
+        return (raw_dmg, shield_durability, false);
+    }
+    let (taken, remaining) = resolve_shield_block(raw_dmg, shield_durability);
+    (taken, remaining, true)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,5 +227,38 @@ mod tests {
             [0, 2_000, 0]
         );
         assert_eq!(base_knockback_mm_s(1.0, 0.0, -500, 1_000), [0, 1_000, 0]);
+    }
+
+    #[test]
+    fn resolve_mob_hit_shield_checks_key_facing_and_durability() {
+        assert!(is_shield_item_key("shield_wood"));
+        assert!(is_shield_item_key("base:shield_wood"));
+        assert!(is_shield_item_key("base:shield_steel"));
+        assert!(is_shield_item_key("oak_shield"));
+        assert!(!is_shield_item_key("wooden_sword"));
+
+        // 朝北（yaw = 0 -> (0, -1)），正北来袭格挡并扣减耐久。
+        assert_eq!(
+            resolve_mob_hit_shield(0.0, 0.0, -2.0, 10, true, 100),
+            (3, 90, true)
+        );
+        assert_eq!(
+            resolve_mob_hit_shield(0.0, 0.0, -2.0, 3, true, 100),
+            (0, 97, true)
+        );
+        // 背击不格挡、不扣耐久。
+        assert_eq!(
+            resolve_mob_hit_shield(0.0, 0.0, 2.0, 10, true, 100),
+            (10, 100, false)
+        );
+        // 未持盾或耐久耗尽时不格挡。
+        assert_eq!(
+            resolve_mob_hit_shield(0.0, 0.0, -2.0, 10, false, 100),
+            (10, 100, false)
+        );
+        assert_eq!(
+            resolve_mob_hit_shield(0.0, 0.0, -2.0, 10, true, 0),
+            (10, 0, false)
+        );
     }
 }

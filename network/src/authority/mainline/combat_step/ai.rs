@@ -44,6 +44,7 @@ pub(super) fn can_stand_at(st: &AuthorityState, cell: [Coord; 3], void_arena: bo
 /// 基于攻击者到目标的水平方向计算非零击退速度向量（毫米/秒）。
 ///
 /// 若双方水平坐标完全重合，回退到确定性的 `+X` 方向推力，确保不会返回 `[0; 3]`。
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn compute_knockback_mm_s(
     attacker_mm: [Coord; 3],
     target_feet: [f64; 3],
