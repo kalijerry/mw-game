@@ -20,6 +20,7 @@ mod stats;
 pub(crate) mod summary;
 #[cfg(feature = "factory")]
 mod walk;
+mod world_view;
 
 pub use compare::run as compare;
 
@@ -44,19 +45,33 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     let first = &plan.cases[0];
     let mut gpu = Renderer::offscreen(first.size, compat)?;
     gpu.set_glow(first.glow)?;
-    let cfg = StreamConfig {
-        radius_h: plan.radius,
-        radius_v: 3,
-        lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
-        ..StreamConfig::default()
-    };
+    let cfg = plan.world_view.as_ref().map_or_else(
+        || StreamConfig {
+            radius_h: plan.radius,
+            radius_v: 3,
+            lod: vec![LodRing { from: 4, step: 2 }, LodRing { from: 6, step: 4 }],
+            ..StreamConfig::default()
+        },
+        // 本机宿主按脚底区块授权，流式加载以眼睛为中心。两者可能差一层。
+        |view| StreamConfig {
+            radius_v: view.stream.radius_v + 1,
+            ..view.stream.clone()
+        },
+    );
     let (models, problems) = crate::voxel_pack::models();
     problems.iter().for_each(|p| eprintln!("{p}"));
     let clock = Instant::now();
     let mut world = ToolWorld::create(&models, SEED, cfg)?;
     let world_took = clock.elapsed();
     let game = &mut world.game;
-    game.set_ground_cover(crate::voxel_app::cover_from_env());
+    if let Some(view) = &plan.world_view {
+        // 连接后立即用玩家的竖直半径发请求，不为宿主预留的范围多加载一层。
+        game.set_vertical_view(view.stream.radius_v);
+        game.set_bushy_leaves(view.bushy);
+        game.set_ground_cover(view.cover);
+    } else {
+        game.set_ground_cover(crate::voxel_app::cover_from_env());
+    }
     // 进世界按要测的最高档装配，那是这台机器上最慢的情况。
     let top = plan
         .cases
@@ -83,6 +98,7 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     crate::lab::apply(&mut gpu, game);
     let (series, notes, chunks_took) = route::run(&mut world, &mut gpu, &plan, dir)?;
     let mut head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
+    head.world_view = plan.world_view;
     head.entry = Some(entry::Entry {
         world: world_took,
         tiles: tiles_took,

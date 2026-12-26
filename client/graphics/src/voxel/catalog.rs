@@ -3,14 +3,17 @@ use super::pack::{ShaderPack, Tier};
 
 pub(crate) fn shader_sources() -> Vec<(String, String)> {
     let mut all = Vec::new();
-    for tier in [
+    for pack in [
         Tier::Baseline,
         Tier::Low,
         Tier::Medium,
         Tier::High,
         Tier::Top,
-    ] {
-        let pack = ShaderPack::builtin_for(tier);
+    ]
+    .into_iter()
+    .map(ShaderPack::builtin_for)
+    .chain([ShaderPack::fast_raster()])
+    {
         let varying = if pack.caps().deferred { "Solid" } else { "Out" };
         // 支不支持双源混合的显卡各用一种写法。
         for dual in [true, false] {

@@ -1,0 +1,151 @@
+//! 第一人称的手在墙前自己做深度测试。单采样档换手持物、调整窗口、切回普通档都不能留旧图。
+use glam::{Mat3, Vec3};
+use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex};
+use mw_graphics::voxel::{compose::Image, pack::ShaderPack, textures::TileSet};
+use mw_graphics::Renderer;
+use mw_scene::scene::Frame;
+use mw_scene::voxel::vertex::ChunkVertex;
+use mw_scene::voxel::ChunkMesh;
+
+/// 蓝墙紧贴镜头，比两片手部模型都近。
+fn wall() -> ChunkMesh {
+    let mut mesh = ChunkMesh::default();
+    for (x, y) in [(7., 7.), (9., 7.), (9., 9.), (7., 9.)] {
+        mesh.opaque.vertices.push(ChunkVertex {
+            pos: [x, y, 7.875],
+            normal: 4,
+            u: 0,
+            v: 0,
+            tile: 1,
+            block_light: 255,
+            sky_light: 0,
+            ao: 0,
+            flags: 0,
+        });
+    }
+    mesh.opaque.indices = vec![0, 1, 2, 0, 2, 3];
+    mesh
+}
+
+fn hand(r: &mut Renderer, key: u64, color: [u8; 4]) {
+    // 先画近处的三角形。投影重合的绿色背板不能盖住它。
+    let mut vertices = Vec::new();
+    for (z, image) in [(1., 0), (2., 1)] {
+        for (x, y) in [(-0.5, -0.4), (0.5, -0.4), (0., 0.5)] {
+            vertices.push(HandVertex {
+                pos: [x * z, y * z, -z],
+                normal: [0., 0., 1.],
+                uv: [0.5; 2],
+                image,
+            });
+        }
+    }
+    let images = [color, [0, 255, 0, 255]].map(|c| Image::new(1, 1, c.to_vec()).unwrap());
+    r.set_hand(Some(HandFrame {
+        vertices: &vertices,
+        key,
+        images: &images,
+        view_to_world: Mat3::IDENTITY,
+        light: HandLight {
+            block: 1.,
+            ..Default::default()
+        },
+    }));
+}
+
+/// 返回中心、左上角和红色边缘有没有部分覆盖的像素。
+fn shot(r: &mut Renderer) -> ([u8; 3], [u8; 3], bool) {
+    let path = std::env::temp_dir().join(format!("mw-hand-{}.png", std::process::id()));
+    let frame = Frame {
+        eye: Vec3::splat(8.).into(),
+        forward: -Vec3::Z,
+        up: Vec3::Y,
+        seconds: 1.,
+        landscape: &[],
+        structures: &[],
+        revision: 1,
+        moving: &[],
+        fov: 65.,
+        far: 0.,
+    };
+    let ctx = egui::Context::default();
+    let output = ctx.run_ui(Default::default(), |_| {});
+    r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
+    let file = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+    let mut reader = png::Decoder::new(file).read_info().unwrap();
+    let mut data = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut data).unwrap();
+    let _ = std::fs::remove_file(path);
+    let (w, h) = (info.width as usize, info.height as usize);
+    let at = (w * (h / 2) + w / 2) * 4;
+    let center = [data[at], data[at + 1], data[at + 2]];
+    let corner = [data[0], data[1], data[2]];
+    let edge = data.chunks_exact(4).any(|p| p[0] > 0 && p[0] < center[0]);
+    (center, corner, edge)
+}
+
+#[test]
+fn single_sample_hand_preserves_the_scene_and_has_its_own_depth() {
+    let Ok(mut r) = Renderer::offscreen([128, 96], false) else {
+        return;
+    };
+    let mut tiles = TileSet::placeholder(2);
+    for p in tiles.layers[1].chunks_exact_mut(4) {
+        p.copy_from_slice(&[0, 0, 255, 255]);
+    }
+    let basic = ShaderPack::builtin();
+    let fast = ShaderPack::fast_raster();
+    let regular_samples = r.samples();
+    r.enable_voxels(&tiles, &fast).unwrap();
+    assert!(!r.needs_unseen());
+    r.set_monitors(vec![mw_scene::voxel::monitor::Monitor {
+        cell: [1, 1, 1],
+        face: 0,
+        tile: [0, 0, 1, 1],
+        camera: [3, 2, 1],
+        look: 0,
+        range: 16,
+        live: true,
+    }]);
+    assert!(r.needs_unseen());
+    r.set_monitors(Vec::new());
+    assert!(!r.needs_unseen());
+    let (v, device) = r.voxels().unwrap();
+    v.upload(device, &[wall()]);
+    let (wall, corner, _) = shot(&mut r);
+    assert!(wall[2] > 80 && wall[0] == 0 && corner == wall);
+
+    let red = [255, 0, 0, 255];
+    hand(&mut r, 1, red);
+    let (front, outside, blended) = shot(&mut r);
+    assert_eq!(r.samples(), 1);
+    assert_eq!(outside, wall);
+    assert!(front[0] > 80 && front[1] == 0 && front[2] == 0);
+    assert!(!blended, "单采样边缘不应混入背景");
+    hand(&mut r, 2, [255, 255, 0, 255]);
+    let (changed, _, _) = shot(&mut r);
+    assert!(changed[0] > 80 && changed[1] > 80);
+    r.resize([160, 96]);
+    hand(&mut r, 1, red);
+    assert_eq!(shot(&mut r), (front, wall, false));
+
+    r.set_shader_pack(&basic).unwrap();
+    assert_eq!(r.samples(), regular_samples);
+    assert!(r.needs_unseen());
+    hand(&mut r, 1, red);
+    assert_eq!(shot(&mut r), (front, wall, true));
+    r.set_shader_pack(&fast).unwrap();
+    assert_eq!(r.samples(), 1);
+    hand(&mut r, 1, red);
+    assert_eq!(shot(&mut r), (front, wall, false));
+    r.set_hand(None);
+    assert_eq!(shot(&mut r).0, wall);
+
+    let mut broken = fast;
+    broken.source = "无效着色器".into();
+    r.enable_voxels(&tiles, &broken).unwrap();
+    let (v, _) = r.voxels().unwrap();
+    assert!(v.fallback().is_some() && !v.fast_raster());
+    assert_eq!(r.samples(), regular_samples);
+    assert!(r.needs_unseen());
+}

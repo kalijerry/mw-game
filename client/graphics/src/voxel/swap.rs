@@ -63,6 +63,11 @@ impl VoxelRenderer {
         self.caps().deferred
     }
 
+    /// 以实际安装的包为准，编译失败退回普通基础档时为假。
+    pub fn fast_raster(&self) -> bool {
+        self.caps().fast_raster
+    }
+
     /// 正在用的包能用哪些功能。
     pub(crate) fn caps(&self) -> pack::Caps {
         self.pack.caps()

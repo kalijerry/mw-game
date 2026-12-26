@@ -2,7 +2,6 @@ use super::*;
 
 #[test]
 fn low_tier_caps_effective_view_without_changing_saved_settings() {
-    use mw_graphics::voxel::pack::Tier;
     assert_eq!(
         effective_view(Tier::Low, 12, 10),
         (LOW_VIEW_CHUNKS, LOW_VIEW_CHUNKS)
@@ -18,6 +17,27 @@ fn low_tier_caps_effective_view_without_changing_saved_settings() {
     };
     assert_eq!(view_config_for(&s, 1).radius_h, LOW_VIEW_CHUNKS);
     assert_eq!(s.render_distance, 16);
+}
+
+#[test]
+fn fast_raster_preserves_full_view_and_saved_decorations() {
+    let s = mw_ui::Settings {
+        shaders: mw_ui::settings::ShaderTier::Low,
+        render_distance: 32,
+        detail_distance: 12,
+        bushy_leaves: true,
+        ground_cover: mw_ui::settings::GroundCover::Lush,
+        ..Default::default()
+    };
+    let saved = s.to_json();
+    let tier = startup_tier(Tier::Baseline, s.shaders, true);
+    let view = effective_view(tier, s.render_distance, crate::fast_raster::DETAIL_LIMIT);
+    assert_eq!(view, (32, 6));
+    assert_eq!(decorations(&s, true), (0, [0; 3], false));
+    assert_eq!(s.to_json(), saved);
+    assert_eq!(view_config_for(&s, 3).radius_h, LOW_VIEW_CHUNKS);
+    assert_eq!(decorations(&s, false).0, BUSHY_CHUNKS);
+    assert_eq!(decorations(&s, false).1, [5, 3, 0]);
 }
 
 #[cfg(feature = "factory")]

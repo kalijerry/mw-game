@@ -12,7 +12,7 @@ pub use crack::{clear_crack, local_dig, set_crack, set_cracks};
 pub use enable::{enable, install, prepare, source, Prepared};
 
 use glam::DVec3;
-use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::pack::Tier;
 use mw_graphics::Renderer;
 use mw_play::FrameOutput;
 use mw_scene::scene::outline::{self, LocalBox};
@@ -26,7 +26,7 @@ const RAIN_ROWS: i32 = 4;
 
 /// 游戏中换光影档位。失败时画面仍是原来那档。
 pub fn set_shaders(gpu: &mut Renderer, tier: Tier) -> Result<(), String> {
-    gpu.set_shader_pack(&ShaderPack::load(None, tier))
+    gpu.set_shader_pack(&crate::fast_raster::pack(tier))
 }
 
 /// 雾跟着流式加载的视距走：远处的粗网格不会停在雾带里半透明地飘着，
