@@ -35,6 +35,7 @@ fn shot(r: &mut Renderer, revision: u64, roof: bool, color: [u8; 3]) -> Vec<[u8;
         slab(&mut opaque, 4., [6., 6., 9., 9.]);
     }
     let lamp = Lamp {
+        panel: [0; 2],
         at: [7.5, 6.5, 7.5],
         color,
         level: 14,

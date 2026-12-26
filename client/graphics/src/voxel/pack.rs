@@ -85,6 +85,7 @@ macro_rules! layered_with {
             "shaders/top/leafage.wgsl",
             "shaders/top/puddles.wgsl",
             "shaders/top/flame.wgsl",
+            "shaders/top/panel_light.wgsl",
             "shaders/top/lamps.wgsl",
             "shaders/top/lamps_more.wgsl",
             "shaders/top/local_lights.wgsl",

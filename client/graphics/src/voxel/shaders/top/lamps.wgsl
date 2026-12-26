@@ -12,7 +12,7 @@ const LAMP_SIZE = 0.11;
 struct NearLamp {
     at: vec4<f32>,    // 世界坐标，w 照得到的格数
     color: vec4<f32>, // 线性颜色，w 淡入程度，0 不用
-    side: vec4<f32>,  // 嵌在地里、墙里的灯朝哪面发光，四面都照的是 0
+    side: vec4<f32>,  // 嵌在地里、墙里的灯朝哪面发光，四面都照的是 0。w 为宽 + 256 × 高
 }
 // 移动灯表与 lighting.rs 一致。灯号从 1 开始，两个区块共用一个向量。
 struct LocalLamp {
@@ -132,17 +132,20 @@ fn near_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     for (var k = 0; k < LAMP_COUNT; k++) {
         let lamp = near.lamps[k];
         if lamp.color.w <= 0. { continue; }
-        let to = lamp.at.xyz - world;
+        let center = lamp.at.xyz - world;
+        let to = panel_light(lamp, center, eye_to);
         let d = length(to);
         if d > lamp.at.w + 1. { continue; }
         known = max(known, lamp_known(lamp, to, block));
         bounced = bounce_of(bounced, lamp, to, block);
         // 叶片透光，背面来的灯也要算。
         if dot(face, to) <= 0. && s.thin <= 0. { continue; }
+        if lamp.side.w > 257. && dot(center, lamp.side.xyz) > 0.05 { continue; }
         let bright = lamp_bright(lamp, d);
         if bright < 1e-4 { continue; }
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
-        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - to));
+        // 灯影图的投影原点仍在板心，整块板共用一次可见性查询。
+        light += material_direct(s, v, to / max(d, 1e-3), lamp.color.rgb * bright * lamp_seen(k, side - center));
     }
     let more = more_lamps(s, v, eye_to, face, block, pixel, bounced);
     // 同一盏灯可能两边各算了几成，加起来才是全部。

@@ -24,6 +24,7 @@ fn scene(revision: u64, side: [i8; 3]) -> ChunkMesh {
         flags: 0,
     };
     let lamp = |at, level, side| Lamp {
+        panel: [0; 2],
         at,
         color: [255; 3],
         level,

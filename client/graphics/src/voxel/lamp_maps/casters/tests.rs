@@ -18,6 +18,7 @@ fn chunk(revision: u64) -> GpuChunk {
 
 fn lamp(at: [f32; 3], level: u8) -> Lamp {
     Lamp {
+        panel: [0; 2],
         at,
         level,
         color: [255; 3],
