@@ -5,17 +5,15 @@ name: 滚动测试版
 # 行号符号另存到 symbols 发布页（玩家的包不变大）。
 # 两轮可以同时跑：只有发布一步排队，旧提交不会盖掉新提交。
 # 在主干以外的分支手动运行只编译打包，产物挂在运行页面，不动任何发布。
-# 试玩自查未通过只报红，不拦发版。
+# Linux 客户端就绪即开始分组自查。失败报红，不拦发版；报告等发布成功后才能挂上。
 # 也可在 Actions 页面手动运行，勾选“强制”则无视是否有新提交。
 on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
     inputs:
-      force:
-        description: 强制构建
-        type: boolean
-        default: false
+      force: { description: 强制构建, type: boolean, default: false }
+      audit: { description: 分支试编也跑完整试玩自查（不发布）, type: boolean, default: false }
       windows_cross:
         description: Windows 版改在 Linux 上交叉编译（更快，帧数未经真机证明）
         type: boolean
@@ -33,6 +31,7 @@ jobs:
       build: ${{ steps.check.outputs.build }}
       publish: ${{ steps.check.outputs.publish }}
       stamp: ${{ steps.check.outputs.stamp }}
+      day: ${{ steps.check.outputs.day }}
     permissions:
       contents: write
       actions: read
@@ -60,22 +59,13 @@ jobs:
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
-          echo "stamp=$(date -u +%Y%m%d)-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          day=$(date -u +%Y%m%d)
+          echo "stamp=$day-${GITHUB_SHA::8}" >> "$GITHUB_OUTPUT"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
       - name: 新建草稿（旧版保持可下载）
         if: steps.check.outputs.build == 'true' && steps.check.outputs.publish == 'true'
         run: |
-          {
-            printf '**3afa7138 及更早版本建的世界在这一版打不开**（存档文件不会改动，要玩旧世界请保留旧版）。开服机和客户端要一起换。\n\n'
-            printf '滚动测试版，每日自动更新，**不稳定**。\n\n'
-            echo "- 提交：${{ github.sha }}"
-            echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M') UTC"
-            echo
-            echo "请整包解压到新的空文件夹，不要只换 exe：新程序配旧的 assets 文件夹会缺画面。"
-            echo "玩游戏下载 mw-nightly 包运行 mw-game；只开服下载 mw-server 包，说明在包里。开服机和客户端请用同一版一起更新，新旧版本不能混着联机。"
-            echo
-            echo "最近提交："
-            git log -n 15 --pretty='- %h %s' -- client crates apps assets network
-          } > notes.md
+          bash tools/nightly/notes.sh "$GITHUB_SHA"
           bash tools/nightly/release.sh stage "$STAGING_TAG" "$GITHUB_SHA"
   wiki:
     needs: prepare
@@ -89,8 +79,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - name: 准备工具链
         run: |
           rustup toolchain install 1.92.0 --profile minimal
@@ -105,10 +94,27 @@ jobs:
         if: needs.prepare.outputs.publish == 'true'
         run: gh release upload "$STAGING_TAG" "$asset" --clobber
 
-  build:
+  linux-client:
+    name: 编译 linux-x64-client
     needs: prepare
     if: needs.prepare.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { MW_BUILD: "${{ needs.prepare.outputs.stamp }}" }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false }
+      - uses: ./tools/nightly/build
+        with:
+          day: ${{ needs.prepare.outputs.day }}
+          publish: ${{ needs.prepare.outputs.publish }}
+          id: linux-x64-client
+          parts: client
+
+  build:
     name: 编译 ${{ matrix.id }}
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -116,7 +122,6 @@ jobs:
           - { id: windows-x64-client, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: client, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: windows-x64-server, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: server mcp relay, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
           - { id: windows-x64-inspector, os: "${{ inputs.windows_cross && 'ubuntu-24.04' || 'windows-2025' }}", parts: inspector, cross: "${{ inputs.windows_cross && 'yes' || 'no' }}" }
-          - { id: linux-x64-client, os: ubuntu-24.04, parts: client }
           - { id: linux-x64-server, os: ubuntu-24.04, parts: server mcp relay }
           - { id: linux-x64-inspector, os: ubuntu-24.04, parts: inspector }
           - { id: macos-arm64-client, os: macos-15, parts: client }
@@ -124,87 +129,21 @@ jobs:
           - { id: macos-arm64-inspector, os: macos-15, parts: inspector }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    env:
-      MW_BUILD: ${{ needs.prepare.outputs.stamp }}
-      PARTS: ${{ matrix.parts }}
-    defaults:
-      run:
-        shell: bash
+    env: { MW_BUILD: "${{ needs.prepare.outputs.stamp }}" }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false }
+      - uses: ./tools/nightly/build
         with:
-          persist-credentials: false
-      - name: 安装声卡开发包（仅 Linux）
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
-      - name: 准备工具链
-        run: |
-          rustup toolchain install 1.92.0 --profile minimal
-          rustup default 1.92.0
-      - name: 准备交叉编译（仅手动勾选时）
-        if: matrix.cross == 'yes'
-        run: bash tools/release/win_cross.sh "$GITHUB_ENV"
-      - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-          key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
-          restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
-      # 只缓存外部依赖的编译结果（见 prune_deps.sh），自家代码每次重新编译。
-      - name: 取回外部依赖的编译结果
-        id: deps
-        uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            client/target
-            network/target
-          key: publish-deps-v2-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
-          restore-keys: publish-deps-v2-${{ matrix.cross == 'yes' && 'cross-' || '' }}${{ matrix.id }}-
-      - name: 编译
-        run: |
-          mkdir -p bin
-          for part in $PARTS; do
-            MW_TRACE=1 MW_SYMBOLS="$PWD/symbols" MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
-          done
-          while IFS='=' read -r _ file; do
-            cp "$file" bin/
-          done < "$RUNNER_TEMP/built"
-          # 交叉编译没生效时编出来的是 Linux 程序，在这里就停。
-          if [[ "${{ matrix.id }}" == windows-* ]]; then ls bin/*.exe; fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: bin-${{ matrix.id }}
-          path: bin
-          retention-days: 1
-          if-no-files-found: error
-      # 故意崩溃一次，确认归档的符号能把报告还原到源码行。失败只报红，不拦发版。
-      - name: 核对崩溃报告能还原
-        if: matrix.parts == 'client' && matrix.cross != 'yes'
-        continue-on-error: true
-        run: MW_SYMBOLS="$PWD/symbols" bash tools/release/symbols.sh verify "$RUNNER_TEMP/built"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: sym-${{ matrix.id }}
-          path: symbols
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: 去掉自家代码的编译结果
-        if: steps.deps.outputs.cache-hit != 'true'
-        run: bash tools/release/prune_deps.sh client/target network/target
-      - name: 存下外部依赖的编译结果
-        if: steps.deps.outputs.cache-hit != 'true'
-        uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
-        with:
-          path: |
-            client/target
-            network/target
-          key: ${{ steps.deps.outputs.cache-primary-key }}
+          day: ${{ needs.prepare.outputs.day }}
+          publish: ${{ needs.prepare.outputs.publish }}
+          id: ${{ matrix.id }}
+          parts: ${{ matrix.parts }}
+          cross: ${{ matrix.cross || 'no' }}
+          token: ${{ github.token }}
 
   package:
-    needs: [prepare, build]
+    needs: [prepare, linux-client, build]
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -227,8 +166,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - name: 取回可执行文件并打包
         run: |
           gh run download "${{ github.run_id }}" --pattern "$BINS" --dir "$RUNNER_TEMP/parts"
@@ -253,6 +191,7 @@ jobs:
           path: |
             ${{ env.asset }}
             ${{ env.server_asset }}
+          compression-level: 0
           retention-days: 3
 
   publish:
@@ -272,29 +211,83 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - name: 草稿转为 nightly
         run: bash tools/nightly/release.sh publish "$STAGING_TAG" "$GITHUB_SHA"
       - name: 归档符号和还原工具
         run: bash tools/nightly/symbols.sh "${{ needs.prepare.outputs.stamp }}" "${{ github.run_id }}" "$GITHUB_SHA"
 
   audit:
-    # 发布之后再跑，不占发版时间；失败时报红并把结果补进发布说明。
-    needs: [build, publish]
-    if: ${{ !cancelled() && needs.publish.result == 'success' }}
-    name: 试玩自查
+    needs: [prepare, linux-client]
+    if: needs.prepare.outputs.publish == 'true' || inputs.audit
+    name: 试玩自查 ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [world, blocks-a, blocks-b]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
-      contents: write
+      contents: read
       actions: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false }
+      - name: 使用本次客户端试玩
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MW_AUDIT_ONLY: ${{ matrix.part }}
+          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+        run: bash tools/nightly/audit.sh run "${{ github.run_id }}"
+      - name: 保留各组报告与截图
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          persist-credentials: false
-      - name: 试玩自查并上传报告
-        run: bash tools/nightly/audit.sh "${{ github.run_id }}" "$GITHUB_SHA"
+          name: audit-${{ matrix.part }}
+          path: audit-out
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+
+  report:
+    needs: [prepare, audit, publish]
+    # 试编时发布任务跳过，分支只保留自查产物。失败项也必须出现在报告里。
+    if: >-
+      ${{ !cancelled() && (needs.audit.result == 'success' || needs.audit.result == 'failure') &&
+          (needs.publish.result == 'success' || needs.prepare.outputs.publish == 'false') }}
+    name: 汇总试玩自查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false }
+      - name: 合并本次三组结果
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ github.run_id }}" --pattern 'audit-*' --dir "$RUNNER_TEMP/results"
+          status=0
+          python3 -B tools/nightly/audit_report.py "$RUNNER_TEMP/results" "$GITHUB_SHA" || status=$?
+          test -f mw-audit-report.zip
+          if [[ "${{ needs.audit.result }}" != success ]]; then status=1; fi
+          echo "status=$status" >> "$GITHUB_ENV"
+      - name: 将报告附到对应的公开版
+        if: needs.prepare.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/nightly/audit.sh publish "$GITHUB_SHA" "$status"
+      - name: 保留试编报告
+        if: needs.prepare.outputs.publish == 'false'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mw-audit-report
+          path: mw-audit-report.zip
+          compression-level: 0
+          retention-days: 3
+          overwrite: true
+      - name: 检查自查结果
+        run: test "$status" = 0

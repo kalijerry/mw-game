@@ -1,0 +1,116 @@
+name: 滚动版原生编译
+description: 复用各平台编译、验收、符号和依赖缓存步骤，Linux 客户端可独立触发试玩。
+inputs:
+  id: { description: 产物标识, required: true }
+  parts: { description: 要编译的组件, required: true }
+  cross: { description: 是否交叉编译, default: 'no' }
+  day: { description: 缓存日期, required: true }
+  publish: { description: 主干发布可保存编译缓存, required: true }
+  token: { description: 下载编译缓存工具的只读令牌, default: '' }
+runs:
+  using: composite
+  steps:
+    - name: 安装声卡开发包（仅 Linux）
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libasound2-dev libudev-dev pkg-config
+    - name: 准备工具链
+      shell: bash
+      run: |
+        rustup toolchain install 1.92.0 --profile minimal
+        rustup default 1.92.0
+    - name: 准备交叉编译（仅手动勾选时）
+      if: inputs.cross == 'yes'
+      shell: bash
+      run: bash tools/release/win_cross.sh "$RUNNER_TEMP/compiler-env"
+    - uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+        key: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'client/Cargo.lock', 'network/Cargo.lock') }}
+        restore-keys: publish-src-v1-${{ runner.os }}-${{ runner.arch }}-
+    # 目标目录只保留外部依赖。自家代码仍交给编译器按内容和参数判断。
+    - name: 取回外部依赖的编译结果
+      id: deps
+      uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      with:
+        path: |
+          client/target
+          network/target
+        key: publish-deps-v2-${{ inputs.cross == 'yes' && 'cross-' || '' }}${{ inputs.id }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/Cargo.toml') }}
+        restore-keys: publish-deps-v2-${{ inputs.cross == 'yes' && 'cross-' || '' }}${{ inputs.id }}-
+    # 只给耗时最长的原生 Windows 客户端加内容缓存，避免挤掉外部依赖。
+    - name: 取回编译缓存
+      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes'
+      id: compiler
+      uses: actions/cache/restore@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      with:
+        path: .nightly-cache
+        key: nightly-rust-v1-${{ inputs.id }}-${{ inputs.day }}
+        restore-keys: nightly-rust-v1-${{ inputs.id }}-
+    - name: 准备编译缓存
+      if: inputs.id == 'windows-x64-client' && inputs.cross != 'yes'
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      shell: bash
+      run: bash tools/nightly/compiler_cache.sh "$RUNNER_TEMP/compiler-env"
+    - name: 编译
+      env:
+        PARTS: ${{ inputs.parts }}
+      shell: bash
+      run: |
+        if [[ -f "$RUNNER_TEMP/compiler-env" ]]; then
+          while IFS='=' read -r key value; do export "$key=$value"; done < "$RUNNER_TEMP/compiler-env"
+        fi
+        mkdir -p bin
+        for part in $PARTS; do
+          MW_TRACE=1 MW_SYMBOLS="$PWD/symbols" MW_OUTPUT="$RUNNER_TEMP/built" bash tools/release/native.sh "$part"
+        done
+        while IFS='=' read -r _ file; do
+          cp "$file" bin/
+        done < "$RUNNER_TEMP/built"
+        # 交叉编译没生效时编出来的是 Linux 程序，在这里就停。
+        if [[ "${{ inputs.id }}" == windows-* ]]; then ls bin/*.exe; fi
+        if [[ -n "${RUSTC_WRAPPER:-}" ]]; then
+          "$RUSTC_WRAPPER" --show-stats || true
+          "$RUSTC_WRAPPER" --stop-server || true
+        fi
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: bin-${{ inputs.id }}
+        path: bin
+        retention-days: 1
+        if-no-files-found: error
+    # 故意崩溃一次，确认归档的符号能把报告还原到源码行。失败只报红，不拦发版。
+    - name: 核对崩溃报告能还原
+      if: inputs.parts == 'client' && inputs.cross != 'yes'
+      continue-on-error: true
+      shell: bash
+      run: MW_SYMBOLS="$PWD/symbols" bash tools/release/symbols.sh verify "$RUNNER_TEMP/built"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: sym-${{ inputs.id }}
+        path: symbols
+        retention-days: 7
+        if-no-files-found: ignore
+    - name: 保存当日编译缓存
+      if: inputs.publish == 'true' && steps.compiler.outcome == 'success' && steps.compiler.outputs.cache-hit != 'true'
+      uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      with:
+        path: .nightly-cache
+        key: ${{ steps.compiler.outputs.cache-primary-key }}
+    - name: 去掉自家代码的编译结果
+      if: steps.deps.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash tools/release/prune_deps.sh client/target network/target
+    - name: 存下外部依赖的编译结果
+      if: steps.deps.outputs.cache-hit != 'true'
+      uses: actions/cache/save@1bd1e32a3bdc45362d1e726936510720a7c30a57
+      with:
+        path: |
+          client/target
+          network/target
+        key: ${{ steps.deps.outputs.cache-primary-key }}
