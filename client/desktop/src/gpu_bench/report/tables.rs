@@ -239,6 +239,11 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
         let state = if head.fast_raster { "开" } else { "关" };
         let _ = writeln!(out, "\n快速光栅{state}。");
     }
+    if head.chunk_culler {
+        out.push_str(
+            "\n已装上区块遮挡剔除。区块数和调用数按剔除前的单遍计划统计，设备支持时管线计数为两遍合计。\n",
+        );
+    }
     for note in &head.notes {
         let _ = write!(out, "\n> {note}\n");
     }

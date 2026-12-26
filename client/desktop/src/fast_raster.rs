@@ -13,6 +13,21 @@ fn requested(args: &[OsString], alternate_backend: bool) -> Result<bool, String>
     if alternate_backend {
         return Err("--fast-raster 只支持默认图形后端".into());
     }
+    if has("--lab") {
+        #[cfg(feature = "lab")]
+        let allowed = {
+            let mut switches = args.iter().enumerate().filter(|(_, v)| *v == "--lab");
+            let id = switches.next().and_then(|(i, _)| args.get(i + 1));
+            id.is_some_and(|s| s == mw_lab_occlusion::ID) && switches.next().is_none()
+        };
+        #[cfg(not(feature = "lab"))]
+        let allowed = false;
+        if !allowed || has("--frame-bench") {
+            return Err(
+                "--fast-raster 仅在实验版游戏或 --gpu-bench 支持 --lab occlusion-culling".into(),
+            );
+        }
+    }
     let conflicts = [
         "--low",
         "--medium",
@@ -28,7 +43,6 @@ fn requested(args: &[OsString], alternate_backend: bool) -> Result<bool, String>
         "--snapshot",
         "--gpu-compare",
         "--lab-bench",
-        "--lab",
         "--lab-list",
         "--lab-import",
     ];
@@ -81,6 +95,19 @@ mod tests {
         let cfg = mw_stream::StreamConfig::for_view(32, limit_detail(10, true) as i32, true);
         let steps: Vec<_> = cfg.lod.iter().map(|r| (r.from, r.step)).collect();
         assert_eq!(steps, [(6, 2), (13, 4)]);
+    }
+
+    #[test]
+    fn fast_accepts_only_the_occlusion_experiment_in_lab_builds() {
+        let args = |id: &str| ["--fast-raster".into(), "--lab".into(), OsString::from(id)];
+        assert_eq!(
+            requested(&args("occlusion-culling"), false).is_ok(),
+            cfg!(feature = "lab")
+        );
+        assert!(requested(&args("far-horizon"), false).is_err());
+        let mut mixed = args("occlusion-culling").to_vec();
+        mixed.extend(["--lab", "far-horizon"].map(OsString::from));
+        assert!(requested(&mixed, false).is_err());
     }
 
     #[test]

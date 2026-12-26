@@ -160,7 +160,7 @@ fn save(gpu: &mut Renderer, scene: &Scene, samples: Vec<Sample>) -> Result<PathB
         format!("在游戏里导出：{}。", scene.place),
         "只有一遍，适合看时间花在哪；要判断改动快了没有，用固定机位的 `--gpu-bench`。".into(),
     ];
-    let mut head = Head::new(gpu.gpu_report(), 1, scene.radius, notes);
+    let mut head = Head::new(gpu, 1, scene.radius, notes);
     if head.fast_raster && !fast {
         head.notes.push("请求了快速光栅，实际使用普通管线。".into());
     }

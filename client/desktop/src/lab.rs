@@ -49,6 +49,10 @@ pub fn start(args: &[OsString]) -> Result<bool, String> {
         eprintln!("上次带实验的运行没有正常结束，实验功能已全部关闭。");
     }
     for (key, on) in [("--lab", true), ("--lab-no", false)] {
+        // 上次异常时先按单遍启动，不能让同一条启动命令再次打开剔除。
+        if on && crate::fast_raster::enabled() && session.tripped() {
+            continue;
+        }
         if let Some(id) = value(args, key)? {
             let id = id.to_string_lossy();
             if !session.set(&id, on).map_err(io)? {
@@ -71,13 +75,14 @@ pub fn start(args: &[OsString]) -> Result<bool, String> {
         manage = true;
         import(Path::new(from), &dir)?;
     }
-    if manage {
+    if manage && !off {
         session.healthy().map_err(io)?;
     }
     let state = State {
         session,
         started: Instant::now(),
-        confirmed: manage,
+        // 强制全关的对照不确认上次实验是否正常。
+        confirmed: manage || off,
         listed: false,
     };
     STATE
@@ -120,6 +125,14 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         return;
     };
     let id = mw_lab_occlusion::ID;
+    if crate::fast_raster::enabled() {
+        // 实验版可能已保存其他档位的选择，快速档不混入超分和超远地形。
+        for item in EXPERIMENTS {
+            if item.id != id && s.session.active(item.id) {
+                s.session.fail(item.id, "快速光栅仅支持遮挡剔除实验");
+            }
+        }
+    }
     if !s.session.active(id) {
         gpu.remove_chunk_culler();
     } else if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
