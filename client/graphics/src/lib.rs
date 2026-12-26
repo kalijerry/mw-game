@@ -3,6 +3,7 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
 mod capture;
+pub mod debris;
 mod device;
 mod device_select;
 mod diagnostics;

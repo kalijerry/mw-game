@@ -14,7 +14,7 @@ use mw_player::CellVec;
 use mw_scene::voxel::ChunkMesh;
 use mw_ui::settings::Settings;
 use mw_world::{coord, BlockId, BlockPos, BlockRegistry, Coord};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 /// 炸药方块，没点着的和点着的。
 const CHARGES: [&str; 2] = ["base:tnt", "base:tnt_lit"];
@@ -30,12 +30,15 @@ const SEEN: f32 = 768.;
 thread_local! {
     /// 装着的通道从这里取画面；装不上时是 `Err`，重建渲染器前不再试。
     static LINK: RefCell<Option<Result<Shared, ()>>> = const { RefCell::new(None) };
+    // 同一帧可能先撤下再装回通道，不能只凭是否有 LINK 判断。
+    static GENERATION: Cell<u64> = const { Cell::new(0) };
 }
 
 /// 重建渲染器或换世界后从头来。
 pub fn reset(gpu: &mut Renderer) {
     gpu.remove_scene_effect(ID);
     LINK.set(None);
+    GENERATION.set(GENERATION.get().wrapping_add(1));
 }
 
 /// 每帧画之前调用：标准档以上装上，别的档撤掉。
@@ -67,6 +70,8 @@ fn link() -> Option<Shared> {
 pub struct BlastView {
     stage: Stage,
     chips: Chips,
+    generation: u64,
+    dimension: String,
     /// 这一帧由它画爆炸，通用粒子就不用再画。
     active: bool,
     /// 镜头离最近一次爆炸有多近，1 是就在跟前。
@@ -152,6 +157,14 @@ impl BlastView {
             }
             return;
         };
+        let dimension = game.active_dimension().as_str();
+        if self.generation != GENERATION.get() || self.dimension != dimension {
+            *self = Self {
+                generation: GENERATION.get(),
+                dimension: dimension.to_owned(),
+                ..Self::default()
+            };
+        }
         self.active = true;
         let solid = |p| solid(game, p);
         for event in events {
