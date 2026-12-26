@@ -6,6 +6,7 @@ mod on;
 #[cfg(feature = "combat")]
 pub(super) use on::*;
 
+pub(in crate::authority) mod base_combat;
 #[cfg(not(feature = "combat"))]
 mod off;
 #[cfg(not(feature = "combat"))]
