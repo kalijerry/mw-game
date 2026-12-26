@@ -18,44 +18,22 @@ const TIER: u8 = 6;
 
 pub(crate) type Inputs = &'static [(&'static str, u64)];
 
+macro_rules! drill {
+    ($o:literal, $c:literal, $d:literal, $b:literal) => {
+        ($o, 1, &[($c, 2), ($d, 1), ($b, 1)])
+    };
+}
+
 /// `(产出, 份数, 配料)`。
 pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
     // 区域取芯钻：各级用同级机壳、传动件和控制板。
-    (
-        "core_drill_t1",
-        1,
-        &[("casing_t1", 2), ("drive_t1", 1), ("control_board_t1", 1)],
-    ),
-    (
-        "core_drill_t2",
-        1,
-        &[("casing_t2", 2), ("drive_t2", 1), ("control_board_t2", 1)],
-    ),
-    (
-        "core_drill_t3",
-        1,
-        &[("casing_t3", 2), ("drive_t3", 1), ("control_board_t3", 1)],
-    ),
-    (
-        "core_drill_t4",
-        1,
-        &[("casing_t4", 2), ("drive_t4", 1), ("control_board_t4", 1)],
-    ),
-    (
-        "core_drill_t5",
-        1,
-        &[("casing_t5", 2), ("drive_t5", 1), ("control_board_t5", 1)],
-    ),
-    (
-        "core_drill_t6",
-        1,
-        &[("casing_t6", 2), ("drive_t6", 1), ("control_board_t6", 1)],
-    ),
-    (
-        "core_drill_t7",
-        1,
-        &[("casing_t7", 2), ("drive_t7", 1), ("control_board_t7", 1)],
-    ),
+    drill!("core_drill_t1", "casing_t1", "drive_t1", "control_board_t1"),
+    drill!("core_drill_t2", "casing_t2", "drive_t2", "control_board_t2"),
+    drill!("core_drill_t3", "casing_t3", "drive_t3", "control_board_t3"),
+    drill!("core_drill_t4", "casing_t4", "drive_t4", "control_board_t4"),
+    drill!("core_drill_t5", "casing_t5", "drive_t5", "control_board_t5"),
+    drill!("core_drill_t6", "casing_t6", "drive_t6", "control_board_t6"),
+    drill!("core_drill_t7", "casing_t7", "drive_t7", "control_board_t7"),
     // 结构与装饰块。
     ("deco_vault_pillar", 16, &[("stone", 8), ("iron_plate", 1)]),
     ("deco_vault_plinth", 16, &[("stone", 16)]),
@@ -247,14 +225,35 @@ pub const FORGE_RECIPES: &[(&str, u64, Inputs)] = &[
     ),
 ];
 
-/// 上表的配方行。
+/// 按结构件角色与最高用料档位区分工时/能耗。
+pub(crate) fn recipe_tier(made: &str, inputs: Inputs) -> u8 {
+    let suf = |k: &str| {
+        k.rsplit_once("_t")
+            .and_then(|(_, t)| t.parse().ok())
+            .filter(|t| (1..=7).contains(t))
+    };
+    if made.starts_with("deco_") || matches!(made, "fence_steel" | "star_fuel_feedstock") {
+        return 2;
+    }
+    if made == "star_forge_core_shell" {
+        return 4;
+    }
+    inputs
+        .iter()
+        .filter_map(|&(k, _)| suf(k))
+        .chain(suf(made))
+        .max()
+        .unwrap_or(TIER)
+}
+
+/// 上表的配方行，按档位计算 `time_ms` 与 `energy`。
 pub fn forge_recipes() -> Vec<Value> {
-    let time_ms = assembled_cost(TIER).time_ms;
     FORGE_RECIPES
         .iter()
         .chain(crate::endgame_resolver_recipes::RESOLVER_RECIPES)
         .chain(crate::endgame_catalyst_recipes::CATALYST_RECIPES)
         .map(|&(made, count, inputs)| {
+            let time_ms = assembled_cost(recipe_tier(made, inputs)).time_ms;
             let inputs: Vec<Value> = inputs
                 .iter()
                 .map(|&(item, n)| json!({"item": item, "count": n}))
@@ -269,4 +268,30 @@ pub fn forge_recipes() -> Vec<Value> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn recipes_scale_time_and_energy_by_tier() {
+        let rows = forge_recipes();
+        let f = |k: &str, s: &str| {
+            let r = rows.iter().find(|v| v["output"]["item"] == k).unwrap();
+            r[s].as_u64().unwrap()
+        };
+        assert!(f("deco_vault_plinth", "time_ms") < f("core_drill_t3", "time_ms"));
+        assert!(f("core_drill_t1", "time_ms") < f("core_drill_t5", "time_ms"));
+        assert!(f("core_drill_t5", "time_ms") < f("star_forge_smelt_bay", "time_ms"));
+        assert!(f("star_forge_smelt_bay", "time_ms") < f("star_forge_plasma_bay", "time_ms"));
+        assert!(f("star_forge_smelt_bay", "energy") < f("star_forge_plasma_bay", "energy"));
+        assert_eq!(
+            f("resolver_compress_ring_t1", "time_ms"),
+            f("core_drill_t3", "time_ms")
+        );
+        assert_eq!(
+            f("catalyst_precursor_t7", "time_ms"),
+            f("core_drill_t7", "time_ms")
+        );
+    }
 }
