@@ -21,6 +21,7 @@ impl ChunkStreamer {
             self.planned_at = self.center;
             self.load_cursor = 0;
             self.resume_visible_meshes();
+            self.recheck_light_range();
         }
         let edge = self.unload_edge(step, from);
         let planning = self.plan_gate.begin(moved, &self.world);
@@ -97,7 +98,15 @@ impl ChunkStreamer {
                     pos,
                     serial,
                     region,
-                } => self.apply_light(pos, serial, region),
+                } => {
+                    let current =
+                        self.waiting_light.has_parked() && self.lighting.get(&pos) == Some(&serial);
+                    self.apply_light(pos, serial, region);
+                    // 修订号过期时写回会重新标脏。迟到的旧任务不能替新一代报就绪。
+                    if current && self.world.light_settled(pos) && !self.world.light_dirty(pos) {
+                        self.waiting_light.lit(pos);
+                    }
+                }
                 Msg::Meshed {
                     pos,
                     serial,

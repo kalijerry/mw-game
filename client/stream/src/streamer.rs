@@ -53,7 +53,7 @@ pub struct ChunkStreamer {
     arrived: VecDeque<(ChunkPos, Chunk)>,
     wanting_mesh: mesh_queue::MeshQueue,
     interactive_dirty: HashSet<ChunkPos>,
-    waiting_light: BTreeSet<ChunkPos>,
+    waiting_light: light_wait::LightWait,
     light_hints: light_jobs::LightHints,
     light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
@@ -130,7 +130,7 @@ impl ChunkStreamer {
             arrived: VecDeque::new(),
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
             interactive_dirty: HashSet::new(),
-            waiting_light: BTreeSet::new(),
+            waiting_light: light_wait::LightWait::default(),
             light_hints: light_jobs::LightHints::default(),
             light_resume: 0,
             latest: HashMap::new(),
@@ -212,6 +212,7 @@ mod jobs_tests;
 mod light_busy;
 mod light_jobs;
 mod light_order;
+mod light_wait;
 mod mesh_jobs;
 mod mesh_queue;
 mod metrics;

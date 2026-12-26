@@ -21,6 +21,7 @@ fn edited_light_equals_full_flood_for_every_thread_count() {
     let blocks = [palette.stone, AIR, palette.water, palette.dirt, AIR];
     for threads in [1, 2, 4] {
         let mut s = streamer(9, threads, 2, 2);
+        s.set_light_wakeups(true);
         let mut shown = Shown::default();
         settle(&mut s, START, &mut shown);
         let mut rng = 0x2545_F491_4F6C_DD1D_u64;
@@ -36,6 +37,7 @@ fn edited_light_equals_full_flood_for_every_thread_count() {
                 s.world_mut().set_block_with(p, id, &reg);
             }
             settle(&mut s, START, &mut shown);
+            assert_eq!(s.light_work().parked, 0);
             let mut reference = World::new();
             let mut order: Vec<_> = s.world().loaded().collect();
             order.sort();
@@ -51,4 +53,43 @@ fn edited_light_equals_full_flood_for_every_thread_count() {
             }
         }
     }
+}
+
+/// 新的光照快照已送到后台，结果收取前又改动同一处。第一份快照必须整份作废。
+#[test]
+fn obsolete_flood_does_not_report_the_sky_ready() {
+    use mw_world::{Chunk, ChunkPos, LocalPos};
+
+    let mut reg = Registry::new();
+    let palette = Palette::register(&mut reg).unwrap();
+    let mut s = streamer(9, 1, 2, 2);
+    s.set_light_wakeups(true);
+    let at = ChunkPos::new(0, 0, 0);
+    let above = at.offset([1, 1, 1]);
+    let mut mixed = Chunk::default();
+    mixed.set(LocalPos::new(1, 1, 1), palette.stone);
+    for p in s.target_chunks(at.origin()) {
+        s.insert_remote(p, Chunk::default());
+    }
+    // 只排这两个，中心块先等斜上方，斜上方在下一帧收结果之前又被编辑。
+    let mut shown = Shown::default();
+    settle(&mut s, at.origin(), &mut shown);
+    for p in [at, above] {
+        s.insert_remote(p, mixed.clone());
+    }
+    s.update(at.origin());
+    assert_eq!(s.stats().lighting, 1);
+    assert_eq!(s.light_work().parked, 1);
+    s.world_mut().set_block(above.origin(), palette.stone);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while s.timings().worker_jobs[1] == 0 {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::yield_now();
+    }
+    s.update(at.origin());
+    assert_eq!(s.light_work().woken, 0);
+    assert!(!s.world().light_settled(above));
+    settle(&mut s, at.origin(), &mut shown);
+    assert!(s.world().light_settled(above) && s.world().light_settled(at));
+    assert_eq!(s.light_work().parked, 0);
 }
