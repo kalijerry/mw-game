@@ -79,7 +79,7 @@ fn triangle(v: [ChunkVertex; 3]) -> Result<(Rectangle, usize), &'static str> {
         (p[1][u] - p[0][u]) * (p[2][w] - p[0][w]) - (p[1][w] - p[0][w]) * (p[2][u] - p[0][u]);
     let surface = Surface {
         normal: first.normal,
-        reversed: (cross > 0) != first.normal.is_multiple_of(2),
+        reversed: (cross > 0) != (first.normal % 2 == 0),
         tile: first.tile,
         flags: first.flags,
     };
@@ -188,7 +188,7 @@ pub(super) fn compare(report: &mut Report, expected: &ChunkMesh, actual: &ChunkM
                 .find(|&s| want.get(s) != got.get(s))
                 .unwrap();
             let (mut pos, axis) = *key;
-            if surface.normal.is_multiple_of(2) {
+            if surface.normal % 2 == 0 {
                 pos[axis] -= 1;
             }
             report.add(
