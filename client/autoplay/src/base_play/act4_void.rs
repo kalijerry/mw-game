@@ -99,9 +99,15 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
     if bot.mainline_view().crystals_alive > 0 {
         break_all_crystals(bot)?;
     }
+    equip_best_weapon(bot);
+    eprintln!(
+        "    [界核守卫] 进场 csword={} slot={:?} held={:?}",
+        bot.have("crystal_sword"),
+        bot.slot_of("crystal_sword"),
+        bot.inv.held().map(|s| bot.items.get(s.item).key.clone())
+    );
     let prev = bot.in_fight;
     bot.in_fight = true;
-    equip_best_weapon(bot);
     let mut rounds = 0u32;
     while bot.mainline_view().boss_active {
         if bot.late() {

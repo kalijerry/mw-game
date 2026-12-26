@@ -128,8 +128,10 @@ pub(crate) fn equip_best_weapon(bot: &mut Bot) {
         "wooden_axe",
     ] {
         if bot.slot_of(k).is_some() {
-            let _ = bot.hold(k);
-            return;
+            match bot.hold(k) {
+                Ok(()) => return,
+                Err(e) => eprintln!("    [武器] 装备 {k} 失败：{e}"),
+            }
         }
     }
 }
