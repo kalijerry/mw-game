@@ -62,19 +62,14 @@ impl RainCover {
             for x in ex - half..ex + half {
                 let here = kind(x, z);
                 let low = if here == Precipitation::None {
-                    SHELTERED
+                    None
                 } else {
-                    lowest(ey, |y| open([x, y, z]) == Some(true))
+                    lowest(ey, |y| open([x, y, z]))
                 };
-                let below = if low == SHELTERED {
-                    0.
-                } else {
-                    sink([x, low as Coord, z])
-                };
-                self.heights[slot(x, z)] = low - below;
+                self.heights[slot(x, z)] = low.map_or(SHELTERED, |y| y as f32 - sink([x, y, z]));
                 let bit = 1 << x.rem_euclid(side);
                 let row = &mut self.snow[z.rem_euclid(side) as usize];
-                if low != SHELTERED && here.at_height(low as Coord) == Precipitation::Snow {
+                if low.is_some_and(|y| here.at_height(y) == Precipitation::Snow) {
                     *row |= bit;
                 } else {
                     *row &= !bit;
@@ -106,24 +101,16 @@ impl RainCover {
     }
 }
 
-/// 当作从上往下只会由露天变成不露天，用二分找分界。水底下有空房间时可能找错，雨会落进去。
-fn lowest(eye: Coord, open: impl Fn(Coord) -> bool) -> f32 {
-    let (mut shut, mut clear) = (eye - coord(REACH), eye + coord(REACH));
-    if !open(clear) {
-        return SHELTERED;
-    }
-    if open(shut) {
-        return shut as f32;
-    }
-    while clear - shut > 1 {
-        let mid = shut + (clear - shut) / 2;
-        if open(mid) {
-            clear = mid;
-        } else {
-            shut = mid;
+/// 天光能照进水层下的空气，雨雪却应停在水面。只走到首个遮挡，途中遇到未知格就整列暂缓。
+fn lowest(eye: Coord, open: impl Fn(Coord) -> Option<bool>) -> Option<Coord> {
+    let mut low = None;
+    for y in (eye - coord(REACH)..=eye + coord(REACH)).rev() {
+        if !open(y)? {
+            break;
         }
+        low = Some(y);
     }
-    clear as f32
+    low
 }
 
 #[cfg(test)]
