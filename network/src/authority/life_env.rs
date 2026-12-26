@@ -53,9 +53,23 @@ impl AuthorityState {
             _ => calm,
         };
         env.max_air_ms = max_air_ms;
-        env.fire_resist = self.players.state.core(player.0).map_or(0, |c| {
+        let base_fire_resist = self.players.state.core(player.0).map_or(0, |c| {
             c.active().loadout(self.players.registry()).fire_resist()
         });
+        env.fire_resist = self.status_effects(player).map_or(base_fire_resist, |fx| {
+            if adjusted_fire_damage(1, fx) == 0 {
+                100
+            } else {
+                base_fire_resist
+            }
+        });
+        if env.head_in_water
+            && self
+                .status_effects(player)
+                .is_some_and(|fx| !should_drown(0, fx))
+        {
+            env.head_in_water = false;
+        }
         env.regen_percent = self.diet_buffs(player).regen_percent();
         env
     }
@@ -122,8 +136,100 @@ pub(super) fn redo_environment(
     Ok(())
 }
 
+impl AuthorityState {
+    /// 为玩家施加或刷新定时状态效果。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn apply_status_effect(
+        &mut self,
+        player: PlayerId,
+        kind: StatusKind,
+        amplifier: u8,
+        duration_ms: u64,
+    ) -> bool {
+        self.vitals
+            .effects
+            .entry(player.0)
+            .or_default()
+            .apply(kind, amplifier, duration_ms)
+    }
+
+    /// 只读查询玩家当前生效中的定时状态效果容器。
+    pub(super) fn status_effects(&self, player: PlayerId) -> Option<&StatusEffects> {
+        self.vitals.effects.get(&player.0)
+    }
+
+    /// 可变获取玩家定时状态效果容器（不存在时自动创建）。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn status_effects_mut(&mut self, player: PlayerId) -> &mut StatusEffects {
+        self.vitals.effects.entry(player.0).or_default()
+    }
+
+    /// 按游戏时间推进玩家定时状态效果并结算再生/中毒生命变化。
+    pub(super) fn tick_status_effects(
+        &mut self,
+        player: PlayerId,
+        elapsed_ms: u64,
+        now: u64,
+    ) -> anyhow::Result<()> {
+        use mw_runtime::action::Stage;
+        use mw_runtime::Domain;
+        let Some(rec) = self.vitals.rec(player.0).copied() else {
+            return Ok(());
+        };
+        let max_hp = self.vitals.state.config().max_health;
+        let delta = {
+            let Some(fx) = self.vitals.effects.get_mut(&player.0) else {
+                return Ok(());
+            };
+            let (_, delta) = apply_effect_tick_hp(rec.health(), max_hp, elapsed_ms, fx);
+            if fx.is_empty() {
+                self.vitals.effects.remove(&player.0);
+            }
+            delta
+        };
+        if delta == 0 {
+            return Ok(());
+        }
+        let op = if delta > 0 {
+            mw_mod_vitals::Op::Heal {
+                amount: delta as u32,
+            }
+        } else {
+            if self.creative(player) {
+                return Ok(());
+            }
+            mw_mod_vitals::Op::Damage {
+                amount: (-delta) as u32,
+                cause: mw_mod_vitals::DamageSource::Command,
+            }
+        };
+        let intent = mw_mod_vitals::Intent {
+            player: player.0,
+            expect_rev: None,
+            op,
+        };
+        let checked = mw_mod_vitals::VitalsDomain::check(&self.vitals.state, &intent)
+            .map_err(|r| anyhow::anyhow!("status effect rejected: {r:?}"))?;
+        let mut stage = mw_mod_vitals::VitalsStage::default();
+        mw_mod_vitals::VitalsDomain::apply(&self.vitals.state, &mut stage, &checked.plan)
+            .map_err(|r| anyhow::anyhow!("status effect rejected: {r:?}"))?;
+        if !stage.is_empty() {
+            let part = self.vitals.part(player.0, &stage, None);
+            let who = (player, mw_session::OpId(0), now, mw_session::Digest(0));
+            self.log_parts(
+                super::handoff::Ledger::Server,
+                who,
+                mw_journal::Handoff::None,
+                vec![part],
+                &[],
+            )?;
+            self.vitals.commit(player.0, stage, None, now);
+        }
+        Ok(())
+    }
+}
+
 /// 按定时状态效果修正火焰与岩浆伤害：防火生效时免疫（返回 `0`），否则原样返回。
-#[allow(dead_code)]
 pub(super) fn adjusted_fire_damage(raw_dmg: u32, effects: &StatusEffects) -> u32 {
     if effects.fire_damage_multiplier() == 0.0 {
         0
@@ -133,7 +239,6 @@ pub(super) fn adjusted_fire_damage(raw_dmg: u32, effects: &StatusEffects) -> u32
 }
 
 /// 按定时状态效果修正跌落伤害：缓降生效时免摔伤（返回 `0`），否则原样返回。
-#[allow(dead_code)]
 pub(super) fn adjusted_fall_damage(raw_dmg: u32, effects: &StatusEffects) -> u32 {
     if effects.fall_damage_negated() {
         0
@@ -143,7 +248,6 @@ pub(super) fn adjusted_fall_damage(raw_dmg: u32, effects: &StatusEffects) -> u32
 }
 
 /// 判断氧气耗尽后是否应当溺水：水下呼吸生效时免溺水，否则仅在 `air == 0` 时溺水。
-#[allow(dead_code)]
 pub(super) fn should_drown(air: u32, effects: &StatusEffects) -> bool {
     air == 0 && !effects.has(StatusKind::WaterBreathing)
 }
@@ -153,7 +257,6 @@ pub(super) fn should_drown(air: u32, effects: &StatusEffects) -> bool {
 /// - 中毒扣血对存活目标（`hp > 0`）最低保留 `1` HP，不直接致死；
 /// - `hp == 0` 时仍推进效果计时但不改变生命值；
 /// - `delta` 为相对入参 `hp` 的有符号净变化量。
-#[allow(dead_code)]
 pub(super) fn apply_effect_tick_hp(
     hp: u32,
     max_hp: u32,

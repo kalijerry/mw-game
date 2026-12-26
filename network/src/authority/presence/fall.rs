@@ -98,6 +98,9 @@ impl AuthorityState {
                 fell.max(0.0).floor() as u32,
             );
         }
+        if let Some(fx) = self.status_effects(id) {
+            amount = crate::authority::life_env::adjusted_fall_damage(amount, fx);
+        }
         if amount == 0 || self.creative(id) {
             return;
         }
