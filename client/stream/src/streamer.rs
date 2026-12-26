@@ -74,8 +74,10 @@ pub struct ChunkStreamer {
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
     planned_at: ChunkPos,
-    /// 创建时是否开了粗网格；细节距离再大把环清空时也要记得。
-    lod_enabled: bool,
+    /// 兼容 `set_view`：创建时未配置分环的工具始终用完整网格。
+    initially_tiered: bool,
+    /// 上次核对步长后改过分环，清空分环也要核对一次。
+    lod_changed: bool,
     load_offsets: Vec<[i32; 3]>,
     offsets_radii: (i32, i32),
     offsets_lead: [i32; 3],
@@ -102,7 +104,7 @@ impl ChunkStreamer {
         let pool = Pool::new(cfg.threads);
         cfg.threads = pool.threads();
         let (tx, rx) = channel();
-        let lod_enabled = !cfg.lod.is_empty();
+        let initially_tiered = !cfg.lod.is_empty();
         let offsets_radii = (cfg.radius_h, cfg.radius_v);
         let load_offsets = ChunkLoader::sorted_offsets(offsets_radii.0, offsets_radii.1);
         let clean_cache = crate::clean_cache::CacheSlot::new(cfg.clean_cache_bytes, &*registry);
@@ -137,7 +139,8 @@ impl ChunkStreamer {
             lead: [0; 3],
             tiered_at: ChunkPos::new(Coord::MIN, 0, 0),
             planned_at: ChunkPos::new(Coord::MIN, 0, 0),
-            lod_enabled,
+            initially_tiered,
+            lod_changed: false,
             load_offsets,
             offsets_radii,
             offsets_lead: [0; 3],

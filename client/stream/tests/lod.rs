@@ -25,6 +25,35 @@ fn count(shown: &Shown, near: bool, centre: Coord) -> usize {
 }
 
 #[test]
+fn changing_player_detail_restores_the_original_meshes_and_seams() {
+    let at = BlockPos::new(8, 70, 8);
+    let mut shown = Shown::default();
+    let mut s = streamer_lod(7, 3, 5, 2, Vec::new());
+    let sizes = |shown: &Shown| {
+        shown
+            .meshes
+            .iter()
+            .map(|(k, m)| (*k, [m.opaque.vertices.len(), m.translucent.vertices.len()]))
+            .collect::<BTreeMap<_, _>>()
+    };
+    settle(&mut s, at, &mut shown);
+    let fine = sizes(&shown);
+    let far = count(&shown, false, 0);
+    let builds = shown.builds.clone();
+    // 工具显式指定了空环，沿用原接口时保持全细节。
+    s.set_view(5, 3);
+    settle(&mut s, at, &mut shown);
+    assert_eq!(shown.builds, builds);
+
+    s.set_player_view(5, 3);
+    settle(&mut s, at, &mut shown);
+    assert!(count(&shown, false, 0) < far);
+    s.set_player_view(5, 5);
+    settle(&mut s, at, &mut shown);
+    assert_eq!(sizes(&shown), fine);
+}
+
+#[test]
 fn far_chunks_use_far_fewer_vertices_than_a_fine_mesh_of_the_same_ground() {
     let at = BlockPos::new(8, 70, 8);
     let (mut fine, mut coarse) = (Shown::default(), Shown::default());
