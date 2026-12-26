@@ -179,7 +179,10 @@ pub fn models() -> (Models, Vec<String>) {
             if !rigs.is_empty() {
                 models.add_rigs(&blocks, &rigs)?;
             }
-            let warnings = load_entity_models(&dir, &mut models);
+            let mut warnings = load_entity_models(&dir, &mut models);
+            for layer in stack_dirs() {
+                load_wardrobe(&layer, &mut models, &mut warnings);
+            }
             Ok((models, warnings))
         });
     match built {
@@ -208,6 +211,36 @@ pub(super) fn load_entity_models(dir: &Path, models: &mut Models) -> Vec<String>
         );
     }
     warnings
+}
+
+/// 衣橱是独立的纯数据叠层，不需要把下层的方块表和整套人物重新打包。
+fn load_wardrobe(dir: &Path, models: &mut Models, warnings: &mut Vec<String>) {
+    use mw_scene::voxel::figure::wardrobe::MAX_WARDROBE_BYTES;
+    use std::io::{ErrorKind, Read};
+    let path = dir.join("models/wardrobe.json");
+    // 叠层清单无效时，造型也要跟贴图一起跳过。
+    if !path.is_file()
+        || !fs::read_to_string(dir.join("pack.json"))
+            .is_ok_and(|m| mw_scene::voxel::resource::parse_manifest(&m).is_ok())
+    {
+        return;
+    }
+    let mut text = String::new();
+    let read = fs::File::open(&path).and_then(|f| {
+        f.take(MAX_WARDROBE_BYTES as u64 + 1)
+            .read_to_string(&mut text)
+    });
+    match read {
+        Ok(_) => warnings.extend(
+            models
+                .figures
+                .add_wardrobe(&text)
+                .into_iter()
+                .map(|e| format!("{}：{e}", path.display())),
+        ),
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        Err(e) => warnings.push(format!("{}：{e}", path.display())),
+    }
 }
 
 #[cfg(all(test, feature = "factory"))]

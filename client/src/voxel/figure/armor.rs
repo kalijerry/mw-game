@@ -203,6 +203,7 @@ mod tests {
             sky_light: 255,
             held_outline: Vec::new(),
             model: None,
+            outfit: None,
         };
         figure_meshes(&[draw], 1).pop().unwrap().opaque
     }

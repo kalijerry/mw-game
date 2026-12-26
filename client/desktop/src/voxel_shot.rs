@@ -184,7 +184,7 @@ pub fn run(
                     let game = stage.game();
                     match kind {
                         "yard" => yard::build(game),
-                        "figures" => figures::stage(game),
+                        "figures" | "wardrobe" => figures::stage(game),
                         "blocks" => yard::gallery(game),
                         "glass" => yard::glass(game),
                         "glass_seams" => yard::glass_seams(game),

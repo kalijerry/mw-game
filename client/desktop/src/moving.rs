@@ -5,13 +5,14 @@ mod creatures;
 mod crowd_bench;
 mod held_outline;
 mod keep;
+mod outfit;
 
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_scene::voxel::figure::{figure_meshes, FigureDraw, Person, Style, Walkers};
+use mw_scene::voxel::figure::{Dresser, FigureDraw, Person, Walkers};
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::{Crowd, Viewpoint};
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
@@ -29,41 +30,57 @@ pub struct People {
     pub holding: BTreeMap<u64, String>,
 }
 
-/// 外观。`MW_FIGURE=smith|ranger|suit` 换着看。
-fn style() -> Style {
-    static PICKED: std::sync::OnceLock<Style> = std::sync::OnceLock::new();
-    *PICKED.get_or_init(|| {
-        let name = std::env::var("MW_FIGURE").unwrap_or_default();
-        let found = Style::ALL.into_iter().find(|s| s.key() == name);
-        found.unwrap_or_default()
-    })
-}
-
 /// 玩家的步子和拼网格。
 #[derive(Default)]
 pub struct Cast {
     walkers: Walkers,
+    choice: outfit::Choice,
+    dresser: Dresser,
     revision: u64,
     /// 手持物品的轮廓，和第一人称的手出自同一套模型。
     outline: held_outline::Outline,
 }
 
 impl Cast {
-    #[cfg(target_os = "macos")]
-    pub(crate) fn build(
+    /// 只有离屏摆拍才会给所有样板同时试穿。
+    pub(crate) fn preview() -> Self {
+        let mut cast = Self::default();
+        cast.choice.preview = true;
+        cast
+    }
+
+    /// 离屏样板只上传最后一帧，预热不写显卡。
+    pub(crate) fn preview_step(&mut self, game: &VoxelGame, people: &People, dt: f32) {
+        self.build(game, people, dt, Vec::new(), false);
+    }
+
+    fn build(
         &mut self,
         game: &VoxelGame,
         people: &People,
         dt: f32,
         others: Vec<ChunkMesh>,
+        shadows: bool,
     ) -> (Vec<ChunkMesh>, Vec<ChunkMesh>) {
         self.revision += 1;
         let all: Vec<Person> = people.seen.iter().chain(&people.unseen).copied().collect();
-        let style = style();
+        // 步态始终推进。没有画面需要第一人称全身时，跳过其网格。
+        let count = if shadows {
+            all.len()
+        } else {
+            people.seen.len()
+        };
+        let book = game.figure_book();
         let mut draws: Vec<FigureDraw> = all
             .iter()
             .zip(self.walkers.update(dt, &all))
-            .map(|(&person, pose)| game.figure_draw(person, pose, style))
+            .take(count)
+            .map(|(&person, pose)| {
+                let (style, outfit) = self.choice.worn(book, person.id);
+                let mut draw = game.figure_draw(person, pose, style);
+                draw.outfit = outfit;
+                draw
+            })
             .collect();
         for draw in &mut draws {
             if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
@@ -71,11 +88,10 @@ impl Cast {
                 draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
             }
         }
-        let unseen = draws.split_off(people.seen.len());
-        (
-            actor_mesh::merge_dynamic(others, figure_meshes(&draws, self.revision)),
-            figure_meshes(&unseen, self.revision),
-        )
+        let (seen, unseen) = self
+            .dresser
+            .meshes(&draws, people.seen.len(), self.revision, dt);
+        (actor_mesh::merge_dynamic(others, seen), unseen)
     }
 
     /// 把玩家和 `others`（掉落物、生物等）一起交给渲染器。第一人称的自己另交，只投影子和进倒影。
@@ -87,32 +103,10 @@ impl Cast {
         dt: f32,
         others: Vec<ChunkMesh>,
     ) {
-        self.revision += 1;
-        let all: Vec<Person> = people.seen.iter().chain(&people.unseen).copied().collect();
-        // 步态始终连续。没有画面要用第一人称全身时，只跳过拼装和上传它的网格。
-        let count = if gpu.needs_unseen() {
-            all.len()
-        } else {
-            people.seen.len()
-        };
-        let style = style();
-        let mut draws: Vec<FigureDraw> = all
-            .iter()
-            .zip(self.walkers.update(dt, &all))
-            .take(count)
-            .map(|(&person, pose)| game.figure_draw(person, pose, style))
-            .collect();
-        for draw in &mut draws {
-            if matches!(draw.person.held, Some(drops::DropShape::Sprite { .. })) {
-                let key = people.holding.get(&draw.person.id);
-                draw.held_outline = key.map_or_else(Vec::new, |k| self.outline.of(k));
-            }
-        }
-        let unseen = draws.split_off(people.seen.len());
-        let meshes = actor_mesh::merge_dynamic(others, figure_meshes(&draws, self.revision));
+        let (meshes, unseen) = self.build(game, people, dt, others, gpu.needs_unseen());
         if let Some((voxels, device)) = gpu.voxels() {
             voxels.set_dynamic(device, &meshes);
-            voxels.set_unseen(device, &figure_meshes(&unseen, self.revision));
+            voxels.set_unseen(device, &unseen);
         }
     }
 }
@@ -192,7 +186,7 @@ impl Moving {
         self.drops(None, game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
-        let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others);
+        let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others, true);
         let machines = self.pose_machines(game, frame, frustum);
         (dynamic, unseen, machines)
     }

@@ -1,21 +1,25 @@
 //! 玩家形象：分节的盒子人，单机第三人称和联机的其他玩家共用。
 //!
-//! 这里只有纯数据和纯函数。输入是一个人此刻站在哪、朝哪、在做什么（[`Person`]），
-//! [`Walkers`] 按实际挪动算出姿势，[`figure_meshes`] 拼成普通的区块网格，
+//! 输入是一个人此刻站在哪、朝哪、在做什么（[`Person`]），
+//! [`Walkers`] 按实际挪动算出姿势，[`Dresser`] 推进配饰动画并拼成普通区块网格，
 //! 走掉落物和生物同一条动态路径，所以受光、投影和倒影都与地形一致。
 
 mod armor;
+mod drape;
 mod gait;
 mod mesh;
 pub mod pack;
 mod style;
+pub mod wardrobe;
 
 pub use armor::ArmorTiles;
+pub use drape::Dresser;
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
 pub(in crate::voxel) use mesh::{push_box, Skin};
 pub use pack::{FigureBook, FigureModel, FigurePart};
 pub use style::{Bone, BoneSpec, Style, TILE_NAMES};
+pub use wardrobe::Outfit;
 
 #[cfg(test)]
 mod pack_tests;

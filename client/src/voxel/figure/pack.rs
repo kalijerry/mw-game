@@ -1,12 +1,13 @@
 //! 从材质包 `models/players.json` 读取人物部件表与骨骼定义。
 
 use super::style::{builtin_bones, Bone, BoneSpec, Style, BONE_NAMES, TILE_NAMES};
+use super::wardrobe::Outfit;
 use crate::voxel::model_json::{
     parse_box, parse_faces, parse_header, parse_uv, parse_vec3, topo_order,
 };
 use crate::voxel::models::Models;
 use serde_json::{Map, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// 材质包里定义的单个人物部件（单位 1/40 格）。
@@ -45,6 +46,7 @@ pub struct FigureModel {
 #[derive(Clone, Debug, Default)]
 pub struct FigureBook {
     models: [Option<Arc<FigureModel>>; Style::ALL.len()],
+    pub(super) wardrobe: BTreeMap<String, Arc<Outfit>>,
 }
 
 impl FigureBook {
@@ -100,16 +102,16 @@ impl Models {
     /// 读取 `models/players.json` 覆写人物部件表；返回需记录的警告，无效条目自动回退。
     pub fn add_figures(&mut self, json: &str) -> Vec<String> {
         let (book, warnings) = FigureBook::parse(json);
-        self.figures = book;
+        self.figures.models = book.models;
         warnings
     }
 }
 
-fn style_from_key(key: &str) -> Option<Style> {
+pub(super) fn style_from_key(key: &str) -> Option<Style> {
     Style::ALL.into_iter().find(|s| s.key() == key)
 }
 
-fn bone_from_key(key: &str) -> Option<Bone> {
+pub(super) fn bone_from_key(key: &str) -> Option<Bone> {
     let idx = BONE_NAMES.iter().position(|&n| n == key)?;
     Some(match idx {
         0 => Bone::Hips,
@@ -212,18 +214,26 @@ fn apply_bones(bones: &mut [BoneSpec; Bone::COUNT], val: &Value) -> Result<(), S
 
 fn parse_part(val: &Value, label: &str) -> Result<FigurePart, String> {
     let obj = val.as_object().ok_or_else(|| format!("{label} 须为对象"))?;
+    let parent_name = obj
+        .get("parent")
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("{label} 缺少 parent"))?;
+    let bone =
+        bone_from_key(parent_name).ok_or_else(|| format!("{label} 未知父骨骼 {parent_name}"))?;
+    parse_part_on(obj, label, bone)
+}
+
+pub(super) fn parse_part_on(
+    obj: &Map<String, Value>,
+    label: &str,
+    bone: Bone,
+) -> Result<FigurePart, String> {
     let name = obj
         .get("name")
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| format!("{label} 缺少 name"))?
         .to_owned();
-    let parent_name = obj
-        .get("parent")
-        .and_then(Value::as_str)
-        .ok_or_else(|| format!("{label} ({name}) 缺少 parent"))?;
-    let bone = bone_from_key(parent_name)
-        .ok_or_else(|| format!("{label} ({name}) 未知父骨骼 {parent_name}"))?;
     let (lo, hi) = parse_box(obj, &format!("{label} ({name})"))?;
     let pivot = match obj.get("pivot") {
         Some(v) => Some(parse_vec3(v, &format!("{label} ({name}).pivot"))?),
