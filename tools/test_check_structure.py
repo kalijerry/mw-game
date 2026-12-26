@@ -40,6 +40,11 @@ class SourceTests(unittest.TestCase):
 class PackageTests(unittest.TestCase):
     root = Path.cwd().resolve()
 
+    def test_training_is_a_standalone_rule(self):
+        name = "mw-weapon-training"
+        self.assertEqual(checks.PACKAGES[name], (f"crates/{name}", {"mw-coord"}))
+        self.assertFalse(checks.TEST_ONLY.get(name))
+
     def test_registered_crate_boundaries(self):
         for owner, (directory, allowed) in checks.PACKAGES.items():
             if not directory.startswith("crates/"):

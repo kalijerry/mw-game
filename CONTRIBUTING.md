@@ -160,6 +160,7 @@ python3 -B -m unittest discover -s tools
 | `mw-bench` | `mw-core` |
 | `mw-mcp` | `mw-playtest`、`mw-telemetry` |
 | `mw-playtest` | `mw-coord`、`serde`、`serde_json` |
+| `mw-weapon-training` | 仅 `mw-coord`，独立训练规则 |
 | `mw-wear` | 无 |
 | `mw-simulator` | `mw-core`、`mw-industry` |
 | `mw-session` | 无 |

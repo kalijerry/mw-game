@@ -144,6 +144,7 @@ CRATES = {
     "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-gates", "mw-items", "mw-oredist", "mw-world", "mw-worldgen"}),
     "mw-village": ("crates/mw-village", {"mw-behavior", "mw-coord", "serde", "serde_json"}),
     "mw-vitals": ("crates/mw-vitals", set()),
+    "mw-weapon-training": ("crates/mw-weapon-training", {"mw-coord"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),

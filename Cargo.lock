@@ -2567,6 +2567,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-weapon-training"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-wear"
 version = "0.2.0"
 dependencies = [
