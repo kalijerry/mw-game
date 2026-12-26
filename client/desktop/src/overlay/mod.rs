@@ -46,6 +46,7 @@ mod init;
 mod keys;
 mod light_grid;
 mod magic;
+pub(crate) use magic::hud_view as magic_hud_view;
 mod mainline;
 pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
@@ -240,9 +241,7 @@ pub struct Overlay {
     pub(crate) expedition_collapsed: bool,
     pub(crate) factory_victory_shown: bool,
     magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
-    #[cfg(test)]
     magic_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    #[cfg(test)]
     magic_victory_shown: bool,
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
     #[cfg_attr(not(test), allow(dead_code))]

@@ -20,7 +20,6 @@ impl Overlay {
         let expedition_victory_shown = expedition::load_victory_shown(files.as_deref());
         let expedition_collapsed = expedition::load_collapsed(files.as_deref());
         let factory_victory_shown = factory_victory::load_factory_victory_shown(files.as_deref());
-        #[cfg(test)]
         let magic_victory_shown = magic::load_victory_shown(files.as_deref());
         let bio_victory_shown = bio::load_bio_victory_shown(files.as_deref());
         let mut map_store = map_store::MapStore::new(files.clone());
@@ -105,9 +104,7 @@ impl Overlay {
             expedition_collapsed,
             factory_victory_shown,
             magic_victory: RefCell::new(None),
-            #[cfg(test)]
             magic_victory_action: RefCell::new(None),
-            #[cfg(test)]
             magic_victory_shown,
             bio_victory: RefCell::new(None),
             bio_victory_action: RefCell::new(None),
