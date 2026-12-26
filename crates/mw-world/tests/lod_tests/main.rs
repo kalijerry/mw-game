@@ -192,3 +192,58 @@ fn fine_chunk_next_to_coarse_chunk_draws_its_boundary_faces() {
     let other = |m: &ChunkMesh| m.opaque.vertices.iter().filter(|v| v.face == 1).count();
     assert_eq!(other(&plain), other(&seamed));
 }
+
+/// 不提供区块引用，强制逐格读方块。
+struct ByBlock<'a>(&'a World);
+
+impl BlockAccess for ByBlock<'_> {
+    fn block(&self, pos: BlockPos) -> Option<BlockId> {
+        self.0.block(pos)
+    }
+    fn light(&self, pos: BlockPos) -> Light {
+        self.0.light(pos)
+    }
+}
+
+#[test]
+fn compressed_neighbors_match_per_block_mesh_across_negative_seams() {
+    let r = registry();
+    let mut w = World::new();
+    for x in -2..=0 {
+        for z in -2..=0 {
+            for y in -1..=1 {
+                let c = ChunkPos::new(x, y, z);
+                let o = c.origin();
+                let mut chunk = Chunk::default();
+                for dx in 0..16 {
+                    for dz in 0..16 {
+                        let h = (o.x + dx + o.z + dz).rem_euclid(12);
+                        for dy in 0..16 {
+                            let p = BlockPos::new(o.x + dx, o.y + dy, o.z + dz);
+                            let id = match p.y {
+                                v if v < h => STONE,
+                                v if v < 7 => WATER,
+                                _ => AIR,
+                            };
+                            chunk.set(p.local(), id);
+                        }
+                    }
+                }
+                w.insert_chunk(c, chunk);
+            }
+        }
+    }
+    // 一根贴着边界、树冠跨过区块顶面的细柱。邻区仍有收拢行，改过的区块可写。
+    for y in 0..17 {
+        w.set_block(BlockPos::new(-1, y, -1), STONE);
+    }
+    w.set_block(BlockPos::new(-1, 17, -1), BlockId(3));
+    FloodLight.update(&mut w, &r);
+    let c = ChunkPos::new(-1, 0, -1);
+    for step in [1, 2, 4, 8, 16] {
+        let m = LodMesher::new(step);
+        let expected = m.mesh(&ByBlock(&w), &r, c);
+        assert!(!expected.opaque.is_empty());
+        assert_eq!(m.mesh(&w, &r, c), expected, "粗格边长 {step}");
+    }
+}

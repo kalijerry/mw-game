@@ -66,12 +66,13 @@ impl ChunkMesher for LodMesher {
             return out;
         }
         let mut votes = Votes::new(&near, s, base);
+        // 每层只访问并完整覆盖左上角 n × n 格，合并后整张表可直接复用。
+        let mut mask: [[Cell; MAX]; MAX] = [[None; MAX]; MAX];
         for face in Face::ALL {
             let (nv, u, v) = face.axes();
             let axis = |d: [i32; 3]| d.iter().position(|&c| c != 0).unwrap();
             let (an, au, av) = (axis(nv), axis(u), axis(v));
             for layer in 0..n {
-                let mut mask: [[Cell; MAX]; MAX] = [[None; MAX]; MAX];
                 for (j, row) in mask.iter_mut().enumerate().take(n) {
                     for (i, slot) in row.iter_mut().enumerate().take(n) {
                         let mut c = [0i32; 3];
@@ -128,7 +129,8 @@ impl LodMesher {
     /// 粗格 `cell` 朝 `face` 的面；被遮住或是空气则为 `None`。
     fn face_cell(&self, near: &Near, votes: &mut Votes, cell: [Coord; 3], face: Face) -> Cell {
         let (world, registry) = (near.world, near.registry);
-        let id = votes.cell(cell);
+        let current = votes.cell(cell);
+        let id = current.id;
         if id == AIR {
             return None;
         }
@@ -138,9 +140,10 @@ impl LodMesher {
             cell[1] + coord(nv[1]),
             cell[2] + coord(nv[2]),
         ];
-        let nid = votes.cell(nb);
-        let translucent = registry.is_translucent(id);
-        if registry.is_opaque(nid) || (translucent && nid == id) {
+        let neighbor = votes.cell(nb);
+        let nid = neighbor.id;
+        let translucent = current.translucent;
+        if neighbor.opaque || (translucent && nid == id) {
             return None;
         }
         let liquid = registry.is_liquid(id);
@@ -153,7 +156,7 @@ impl LodMesher {
         let surface = match face {
             Face::PosY => sunk,
             Face::NegY => false,
-            _ => sunk && votes.cell(above) != id,
+            _ => sunk && votes.cell(above).id != id,
         };
         let drop = if surface {
             lod_liquid::drop(near, cell, id, self.step)
@@ -163,7 +166,7 @@ impl LodMesher {
         let mut info = face_info(near, id, cell, face, self.step);
         let seen = crate::lod_surface::shown(self.step, near, cell, face, id);
         info.texture = far_texture(registry, seen, face, || {
-            votes.cell([nb[0], nb[1] - 1, nb[2]])
+            votes.cell([nb[0], nb[1] - 1, nb[2]]).id
         });
         // 压在冰下的液面不起伏，与细网格一致。
         info.flags &= lod_lid::calm(registry, nid);
