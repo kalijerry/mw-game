@@ -128,10 +128,16 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             let md = bot.turn_to(aim).0;
             let mut inp = FrameInput {
                 mouse_delta: md,
-                attack_held: dist < 4.5,
+                attack_held: dist < 4.8,
                 ..FrameInput::default()
             };
-            inp.movement.forward = if dist > 3.2 { 1.0 } else { -0.3 };
+            inp.movement.forward = if dist > 4.2 {
+                0.8
+            } else if dist < 3.4 {
+                -0.8
+            } else {
+                0.0
+            };
             bot.tick(inp);
         }
         rounds += 1;

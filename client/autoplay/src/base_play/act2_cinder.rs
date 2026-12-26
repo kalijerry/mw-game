@@ -148,6 +148,9 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
 /// 踏入 `base:cinder_portal` 进入 `base:cinder_rift` 并记下安全返程门坐标。
 pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<(), Stuck> {
     if !in_dim(bot, "cinder_rift") {
+        if bot.have("berry") < 8 && bot.cell().y >= 50 {
+            let _ = bot.get("berry", 12);
+        }
         let portal = memo
             .overworld_portal
             .or_else(|| {
@@ -202,7 +205,7 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
         safe_tidy(bot);
         eat_if_hurt(bot);
         if let Some((pos, height, dist)) = nearest_actor(bot, "base:rift_sentinel") {
-            if dist > 3.2 {
+            if dist > 4.8 {
                 bridge_toward(bot, pos, 46, 6)?;
             } else {
                 fight_sentinel(bot, pos, height)?;
@@ -241,7 +244,7 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
     }
 
     let portal = memo.cinder_return.ok_or("丢失炽隙返程门记忆")?;
-    bridge_toward(bot, mid(portal), portal.y, 140)?;
+    bridge_toward(bot, mid(portal), 46, 140)?;
     walk_into_portal(bot, portal, "overworld")?;
     reset_sense_after_dim_switch(bot);
     refresh_mainline(bot, 15);
@@ -265,30 +268,25 @@ fn fight_sentinel(bot: &mut Bot, pos: Vec3, height: f32) -> Result<(), Stuck> {
         let Some((cur_pos, cur_h, dist)) = nearest_actor(bot, "base:rift_sentinel") else {
             break;
         };
-        if bot.health < 12 && bot.have("berry") > 0 {
-            let away = (bot.feet() - cur_pos).with_y(0.0).normalize_or(Vec3::Z);
-            let safe = cur_pos + away * 6.0;
-            let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
-            let mut back = FrameInput {
-                mouse_delta: md,
-                ..FrameInput::default()
-            };
-            back.movement.forward = 1.0;
-            for _ in 0..10 {
-                bot.tick(back);
-            }
+        if bot.health < 14 && bot.have("berry") > 0 {
             eat_if_hurt(bot);
             equip_best_weapon(bot);
-            continue;
         }
         let aim = cur_pos + Vec3::Y * (cur_h * 0.6).max(height * 0.5);
         let mouse_delta = bot.turn_to(aim).0;
         let mut inp = FrameInput {
             mouse_delta,
-            attack_held: dist < 4.2,
+            attack_held: dist < 4.8,
             ..FrameInput::default()
         };
-        inp.movement.forward = if dist > 2.7 { 1.0 } else { -0.2 };
+        inp.movement.forward = if dist > 4.2 {
+            0.8
+        } else if dist < 3.4 {
+            -0.8
+        } else {
+            0.0
+        };
+        inp.movement.sneak = true;
         bot.tick(inp);
         if dist > 6.0 && (cur_pos - pos).length() > 4.0 {
             break;

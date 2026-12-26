@@ -19,6 +19,9 @@ pub(crate) fn bridge_toward(
         if bot.game.active_dimension_slug() != start_dim {
             return Ok(());
         }
+        if bot.health < 14 && bot.have("berry") > 0 {
+            super::common::eat_if_hurt(bot);
+        }
         let me = bot.cell();
         let dx = goal.x - (me.x as f32 + 0.5);
         let dz = goal.z - (me.z as f32 + 0.5);
