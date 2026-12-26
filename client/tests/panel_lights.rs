@@ -135,23 +135,34 @@ fn wall_panels_use_the_two_tangent_axes() {
 }
 
 #[test]
-fn a_hole_in_a_wall_does_not_turn_adjacent_lights_up_or_down() {
-    let lights = ceiling(|w, pos, r| {
-        for x in 2..7 {
-            for y in 2..5 {
-                w.set_block(pos.origin().offset([x, y, 9]), AIR);
-                w.set_block(
-                    pos.origin().offset([x, y, 10]),
-                    r.lookup("base:lamp").unwrap(),
-                );
-            }
+fn a_hole_in_a_wall_or_ceiling_keeps_all_four_neighbours_facing_out() {
+    // 分别在两面竖墙和水平板上挖孔。灯板只有三格高，孔的两侧也有背板。
+    for (normal, u, v, depth) in [(0, 2, 1, 10), (1, 0, 2, 3), (2, 0, 1, 10)] {
+        for direction in [-1i8, 1] {
+            let point = |col, row, delta| {
+                let mut at = [0; 3];
+                at[normal] = depth + delta;
+                at[u] = col;
+                at[v] = row;
+                at
+            };
+            let lights = ceiling(|w, pos, r| {
+                let lamp = r.lookup("base:lamp").unwrap();
+                let world = |at| pos.origin().offset(at);
+                for col in 2..7 {
+                    for row in 2..5 {
+                        w.set_block(world(point(col, row, i32::from(direction))), AIR);
+                        w.set_block(world(point(col, row, 0)), lamp);
+                    }
+                }
+                w.set_block(world(point(4, 3, 0)), AIR);
+            });
+            let area: usize = lights
+                .iter()
+                .filter(|l| l.at[1] < 6. && l.side[normal] == direction)
+                .map(|l| usize::from(l.panel[0]) * usize::from(l.panel[1]))
+                .sum();
+            assert_eq!(area, 14, "normal={normal}, direction={direction}");
         }
-        w.set_block(pos.origin().offset([4, 3, 10]), AIR);
-    });
-    let area: usize = lights
-        .iter()
-        .filter(|light| light.side == [0, 0, -1])
-        .map(|light| usize::from(light.panel[0]) * usize::from(light.panel[1]))
-        .sum();
-    assert_eq!(area, 14);
+    }
 }

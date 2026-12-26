@@ -99,7 +99,7 @@ fn free_edge(lamp: &Lamp, other: &Lamp) -> bool {
 
 /// 整格的灯 `at` 朝哪几边亮。六面里至少四面挡住才算嵌着，只朝露出来的那面；嵌在地板里、
 /// 上下两面都露着的，两边各算一盏。摆在地上的灯四周都亮。
-/// 拐角处优先保留有背板的一面，拆灯留下的孔不会把旁边一格的灯转向。
+/// 拐角处优先保留沿墙面连续露出的一面，拆灯留下的孔不会把旁边一格的灯转向。
 fn shown_sides(
     world: &dyn BlockAccess,
     at: BlockPos,
@@ -125,8 +125,25 @@ fn shown_sides(
     };
     match open.as_slice() {
         [one, two] if *two == one.map(|v| -v) => open,
-        [one, two] if !backed(*one) && backed(*two) => vec![*two],
-        [one] | [one, _] => vec![*one],
+        [one, two] => {
+            // 沿两面的交线各看左右一格。整面墙前是空的，朝缺口看两侧仍是灯。
+            // 一样开阔时优先有实体背板的朝向，再沿用上面的方向顺序。
+            let edge = (0..3).find(|&a| one[a] == 0 && two[a] == 0).unwrap();
+            let score = |side: [i8; 3]| {
+                let mut beside = side;
+                beside[edge] = -1;
+                let left = u8::from(!shut(&beside));
+                beside[edge] = 1;
+                let right = u8::from(!shut(&beside));
+                (left + right, backed(side))
+            };
+            vec![if score(*two) > score(*one) {
+                *two
+            } else {
+                *one
+            }]
+        }
+        [one] => vec![*one],
         _ => vec![[0; 3]],
     }
 }
