@@ -1,24 +1,34 @@
-//! 恒星熔炉用到的宿主编号与暂定配方。
+//! 恒星熔炉用到的宿主编号与配方表。
 
 use mw_endgame::star_forge::Bay;
 
-/// 一批熔炼时长（暂定）。
+/// 一批熔炼时长。
 pub const BATCH_MS: u32 = 10_000;
 /// 熔炼要求的核温（设计篇 L14）。
 pub const SMELT_TEMP: u32 = 7_000;
-/// 一批熔融金属、等离子或它的原料气的量，毫升（暂定，与熔化炉一锭 100 一致）。
+/// 一批熔融金属、等离子或它的原料气的量，毫升（与熔化炉一锭 100 一致）。
 pub const BATCH_ML: u32 = 100;
 
-/// 熔炼舱收的料与做出的锭（暂定）。矿石做出的热锭与冶炼炉的现有热锭表一致；
-/// 催化合金锭重熔成星熔合金锭。
-pub const STAR_FORGE_SMELT: [(&str, &str); 3] = [
+/// 熔炼舱收的料与做出的锭。基础矿石做热锭，催化合金锭重熔为星熔合金锭，
+/// 致密铁核直炼热钢，远外域钨/钛矿块直炼对应金属锭。
+pub const STAR_FORGE_SMELT: [(&str, &str); 6] = [
     ("iron_ore", "hot_iron_ingot"),
     ("copper_ore", "hot_copper_ingot"),
     ("catalyst_alloy_ingot", "stellar_alloy_ingot"),
+    ("dense_core_iron", "hot_steel"),
+    ("ore_chunk_tungsten", "ingot_tungsten"),
+    ("ore_chunk_titanium", "ingot_titanium"),
 ];
-/// 熔融舱收的矿与做出的熔融金属（暂定）。
-const MELT: [(&str, &str); 2] = [("iron_ore", "molten_iron"), ("copper_ore", "molten_copper")];
-/// 等离子舱的原料气与产物（暂定，等离子流进来前先用现有流体）。
+/// 熔融舱收的矿与做出的熔融金属。
+const MELT: [(&str, &str); 6] = [
+    ("iron_ore", "molten_iron"),
+    ("copper_ore", "molten_copper"),
+    ("nickel_ore", "molten_nickel"),
+    ("ore_gold", "molten_gold"),
+    ("ore_chunk_tungsten", "molten_tungsten"),
+    ("ore_chunk_titanium", "molten_titanium"),
+];
+/// 等离子舱的高温转化配方：在燃烧档 3 下将氢气电离为热等离子体。
 const PLASMA: (&str, &str) = ("hydrogen", "hot_plasma");
 
 /// 宿主编号：燃料与三种舱的配方。
@@ -60,5 +70,30 @@ impl StarForgeIds {
             Bay::Melt => &self.melt,
             Bay::Plasma => &[],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashSet;
+
+    #[test]
+    fn smelt_and_melt_tables_have_unique_inputs_and_resolve() {
+        let smelt_inputs: HashSet<&str> = STAR_FORGE_SMELT.iter().map(|&(i, _)| i).collect();
+        let melt_inputs: HashSet<&str> = MELT.iter().map(|&(i, _)| i).collect();
+        assert_eq!(smelt_inputs.len(), STAR_FORGE_SMELT.len());
+        assert_eq!(melt_inputs.len(), MELT.len());
+        assert!(STAR_FORGE_SMELT.contains(&("dense_core_iron", "hot_steel")));
+        assert!(STAR_FORGE_SMELT.contains(&("ore_chunk_tungsten", "ingot_tungsten")));
+        assert!(MELT.contains(&("ore_chunk_titanium", "molten_titanium")));
+
+        let ids = StarForgeIds::resolve(|_| Some(1), |_| Some(2));
+        assert_eq!(ids.smelt.len(), STAR_FORGE_SMELT.len());
+        assert_eq!(ids.melt.len(), MELT.len());
+        assert_eq!(ids.plasma, Some((2, 2)));
+        assert_eq!(ids.ores(Bay::Smelt).len(), STAR_FORGE_SMELT.len());
+        assert_eq!(ids.ores(Bay::Melt).len(), MELT.len());
+        assert!(ids.ores(Bay::Plasma).is_empty());
     }
 }
