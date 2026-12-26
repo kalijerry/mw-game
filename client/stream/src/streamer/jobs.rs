@@ -1,5 +1,7 @@
 //! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
+mod coverage;
+
 use super::budget::Budget;
 use super::depth::Kind;
 use super::*;
@@ -121,6 +123,9 @@ impl ChunkStreamer {
         let center = self.center;
         let limit = self.max_generating();
         let mut batch = Vec::new();
+        if self.load_cursor == 0 && self.generating.len() < limit {
+            self.load_cursor = self.covered_prefix();
+        }
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;
