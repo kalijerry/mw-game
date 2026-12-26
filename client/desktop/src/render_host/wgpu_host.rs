@@ -22,12 +22,12 @@ use std::{
 use winit::window::Window;
 
 /// 持有 `mw_graphics::Renderer` 的 `wgpu` 渲染宿主适配器。
-pub(crate) struct WgpuHost(Renderer);
+pub(crate) struct WgpuHost(Renderer, bool);
 
 impl WgpuHost {
     /// 包装已创建的 `mw_graphics::Renderer`。
-    pub(crate) fn new(renderer: Renderer) -> Self {
-        Self(renderer)
+    pub(crate) fn new(renderer: Renderer, overridden: bool) -> Self {
+        Self(renderer, overridden)
     }
 }
 
@@ -36,6 +36,9 @@ impl RenderHost for WgpuHost {
         "wgpu"
     }
 
+    fn backend_override(&self) -> bool {
+        self.1
+    }
     fn resize(&mut self, size: [u32; 2]) {
         self.0.resize(size);
     }

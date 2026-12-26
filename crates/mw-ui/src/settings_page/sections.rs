@@ -20,6 +20,8 @@ pub(super) enum ControlKind {
 pub(super) enum EffectBadge {
     /// 下次进入世界时生效。
     NextWorld,
+    /// 重启游戏后生效。
+    NextStart,
 }
 
 impl EffectBadge {
@@ -27,6 +29,7 @@ impl EffectBadge {
     pub(super) const fn label_key(self) -> &'static str {
         match self {
             Self::NextWorld => "settings.badge.next_world",
+            Self::NextStart => "settings.badge.next_start",
         }
     }
 }
@@ -86,6 +89,7 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         Field::UiStyle
         | Field::UiBrightness
         | Field::Shaders
+        | Field::GraphicsBackend
         | Field::Particles
         | Field::SceneHints
         | Field::GroundCover
@@ -111,6 +115,7 @@ pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
 /// 字段的生效时机徽标。
 pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
+        Field::GraphicsBackend => Some(EffectBadge::NextStart),
         Field::BlockPack
         | Field::TextureSize
         | Field::ThreadAuto
@@ -138,6 +143,8 @@ pub(super) fn describe_entry(
                 return (crate::i18n::tr("settings.lock.comfort_blur"), None, true);
             }
             let key = match *f {
+                Field::GraphicsBackend if cfg!(target_os = "macos") => "settings.desc.native_metal",
+                Field::GraphicsBackend => "settings.desc.graphics_backend",
                 Field::ReducedMotion => "settings.desc.reduced_motion",
                 Field::PrivacyMode => "settings.desc.privacy_mode",
                 Field::KeepDeathHistory => "settings.desc.keep_death_history",

@@ -60,6 +60,9 @@ impl Settings {
             Field::GlobalLight => on_off(self.global_light),
             Field::DepthBlur => on_off(self.depth_blur),
             Field::Shaders => crate::i18n::tr(self.shaders.label_key()),
+            Field::GraphicsBackend => {
+                crate::i18n::tr(self.graphics_backend.for_platform().label_key())
+            }
             Field::GroundCover => crate::i18n::tr(self.ground_cover.label_key()),
             Field::Particles => crate::i18n::tr(self.particles.label_key()),
             Field::SceneHints => crate::i18n::tr(self.scene_hints.label_key()),

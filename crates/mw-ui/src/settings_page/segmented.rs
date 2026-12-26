@@ -2,7 +2,8 @@
 
 use crate::keybinds::accessibility::HoldMode;
 use crate::settings::{
-    Field, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier, UiBrightness, UiStyle,
+    Field, GraphicsBackend, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier,
+    UiBrightness, UiStyle,
 };
 
 /// 返回分段器字段的选项文案列表与当前选中下标。
@@ -44,6 +45,13 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .position(|&t| t == s.shaders)
                 .unwrap_or(0);
             Some((labels, idx))
+        }
+        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+            let labels = GraphicsBackend::CHOICES
+                .iter()
+                .map(|b| tr(b.label_key()))
+                .collect();
+            Some((labels, s.graphics_backend.index()))
         }
         Field::Particles => {
             let labels = ParticleDensity::ALL
@@ -111,6 +119,11 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
         Field::Shaders => {
             let t = idx.min(ShaderTier::ALL.len() - 1) as f32 / (ShaderTier::ALL.len() - 1) as f32;
             s.set_fraction(Field::Shaders, t);
+        }
+        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+            if let Some(&backend) = GraphicsBackend::CHOICES.get(idx) {
+                s.graphics_backend = backend;
+            }
         }
         Field::Particles => {
             let t = idx.min(ParticleDensity::ALL.len() - 1) as f32

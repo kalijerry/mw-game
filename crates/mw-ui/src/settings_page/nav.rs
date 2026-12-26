@@ -86,7 +86,14 @@ impl SettingsPage {
                     if let Some((labels, cur)) = segmented_options(*f, s) {
                         let seg_r = Self::segmented_rect(cell_r);
                         let rects = segment_rects(seg_r, labels.len());
-                        let next = if at.1 < seg_r.y {
+                        let next = if *f == Field::GraphicsBackend {
+                            // 点击标题或当前后端不应意外切到另一个后端。
+                            let Some(hit) = rects.iter().position(|r| r.contains(at.0, at.1))
+                            else {
+                                return Outcome::None;
+                            };
+                            hit
+                        } else if at.1 < seg_r.y {
                             (cur + 1) % labels.len()
                         } else {
                             let hit = rects
@@ -170,6 +177,7 @@ impl SettingsPage {
 
     /// 相对切换设置页签并把焦点放在新页签首个控件上。
     pub fn switch_tab(&mut self, size: (f32, f32), delta: isize, s: &Settings) {
+        self.hovered = None;
         let len = TABS.len() as isize;
         let next = ((self.tab as isize + delta).rem_euclid(len)) as usize;
         if next != self.tab {
@@ -183,6 +191,7 @@ impl SettingsPage {
 
     /// 按方向移动当前页网格焦点，并自动滚动以确保焦点行在视口内。
     pub fn nav(&mut self, size: (f32, f32), dir: NavDir, s: &Settings) -> usize {
+        self.hovered = None;
         let g = self.geo(size, s);
         let entries = self.entries(s);
         let len = entries.len();

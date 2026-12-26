@@ -20,6 +20,7 @@ impl Play {
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。
     pub(super) fn init_settings(&mut self) {
+        crate::render_host::fill_backend(&mut self.vui.ui.ui.settings, &*self.gpu);
         self.vui
             .ui
             .ui

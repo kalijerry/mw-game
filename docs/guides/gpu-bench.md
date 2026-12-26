@@ -11,6 +11,8 @@ mw-game --gpu-bench 结果目录 --high --glow --toggles             # 再逐项
 mw-game --gpu-compare 旧/gpu-bench.json 新/gpu-bench.json 旧2/gpu-bench.json   # 对比，写到新报告旁边的 gpu-compare.md
 ```
 
+游戏内跑分使用当前窗口的图形接口。修改后端偏好后，要重启游戏才会切换。Windows 下可给 `--gpu-bench` 加 `--backend=vulkan` 或 `--backend=dx12`。指定的接口无法启用时停止测试，报告不混入其他接口的成绩。`--compat` 仍强制 DX12 并关闭多重采样。原生 Metal 宿主暂不提供游戏内跑分。
+
 不开窗口，不受垂直同步影响。处理器侧的逐阶段耗时另见[帧阶段基准](frame-bench.md)。跑的时候不要同时开别的占显卡的程序。
 
 ## 普通世界的远视距与快速光栅

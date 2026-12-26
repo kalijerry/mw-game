@@ -172,6 +172,7 @@ impl Settings {
             Field::GlobalLight => self.global_light as u8 as f32,
             Field::DepthBlur => self.depth_blur as u8 as f32,
             Field::Shaders => self.shaders.fraction(),
+            Field::GraphicsBackend => self.graphics_backend.fraction(),
             Field::GroundCover => self.ground_cover.fraction(),
             Field::Particles => self.particles.fraction(),
             Field::SceneHints => self.scene_hints.fraction(),

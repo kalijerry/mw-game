@@ -1,5 +1,42 @@
-//! 图形设备呈现模式、可选特性与多重间接绘制能力判定。
+//! 图形设备选择、呈现模式、可选特性与多重间接绘制能力判定。
 use wgpu::*;
+
+/// Windows 的图形后端偏好。首选不可用时尝试另一种后端，其他平台沿用默认选择。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BackendPreference {
+    /// 保持原来的顺序，在 Windows 上先尝试 Vulkan。
+    #[default]
+    Auto,
+    Vulkan,
+    /// 仅优先使用 DX12，不改变多重采样等画质设置。
+    Dx12,
+}
+
+impl BackendPreference {
+    pub(crate) fn resolve(self, compat: bool) -> (Backends, Self) {
+        if cfg!(target_os = "macos") {
+            (Backends::METAL, Self::Auto)
+        } else if cfg!(windows) && compat {
+            (Backends::DX12, Self::Dx12)
+        } else {
+            let preference = if cfg!(windows) { self } else { Self::Auto };
+            (Backends::VULKAN | Backends::DX12, preference)
+        }
+    }
+
+    /// 软件设备排在所有显卡之后。同一后端的显卡优先选独显。
+    pub(crate) fn rank(self, backend: Backend, kind: DeviceType) -> (bool, bool, bool) {
+        let fallback = match self {
+            Self::Auto | Self::Vulkan => backend == Backend::Dx12,
+            Self::Dx12 => backend != Backend::Dx12,
+        };
+        (
+            kind == DeviceType::Cpu,
+            fallback,
+            kind != DeviceType::DiscreteGpu,
+        )
+    }
+}
 
 /// 渲染初始化时向适配器按需申请的可选特性集。
 pub(crate) const OPTIONAL_FEATURES: Features = crate::gpu_timer::FEATURES
@@ -38,6 +75,74 @@ pub(crate) fn supports_mdi(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hardware_then_backend_then_discrete() {
+        use BackendPreference::{Auto, Dx12, Vulkan};
+        use DeviceType::{Cpu, DiscreteGpu, IntegratedGpu};
+        for (preference, first, second) in [
+            (Auto, Backend::Vulkan, Backend::Dx12),
+            (Vulkan, Backend::Vulkan, Backend::Dx12),
+            (Dx12, Backend::Dx12, Backend::Vulkan),
+        ] {
+            let rank = |api, kind| preference.rank(api, kind);
+            assert!(rank(first, DiscreteGpu) < rank(first, IntegratedGpu));
+            assert!(rank(first, IntegratedGpu) < rank(second, DiscreteGpu));
+            assert!(rank(second, IntegratedGpu) < rank(first, Cpu));
+        }
+    }
+
+    #[test]
+    fn only_compat_restricts_windows_to_dx12() {
+        use BackendPreference::{Auto, Dx12, Vulkan};
+        for preference in [Auto, Vulkan, Dx12] {
+            if cfg!(windows) {
+                assert_eq!(preference.resolve(true), (Backends::DX12, Dx12));
+                assert_eq!(
+                    preference.resolve(false),
+                    (Backends::VULKAN | Backends::DX12, preference)
+                );
+            } else {
+                assert_eq!(preference.resolve(false), Auto.resolve(false));
+                assert_eq!(preference.resolve(true), Auto.resolve(false));
+            }
+        }
+    }
+
+    /// 两种后端都有显卡时，模拟首选后端的基础管线创建失败。
+    #[cfg(windows)]
+    #[test]
+    fn failed_pipeline_preparation_tries_the_other_hardware_backend() {
+        use crate::{device::Screen, UpscaleMethod};
+        let size = [32, 32];
+        let method = UpscaleMethod::General;
+        for (compat, api) in [(false, "vulkan"), (true, "dx12")] {
+            let Ok(s) = Screen::open(None, size, compat, method) else {
+                return;
+            };
+            if s.gpu.backend != api || s.gpu.device_type == "cpu" {
+                return;
+            }
+        }
+        for (preference, first, fallback) in [
+            (BackendPreference::Dx12, "dx12", "vulkan"),
+            (BackendPreference::Vulkan, "vulkan", "dx12"),
+        ] {
+            let mut tried = false;
+            let (chosen, ()) =
+                Screen::open_with_preference(None, size, false, method, preference, |s| {
+                    if s.gpu.backend == first {
+                        tried = true;
+                        return Err("模拟基础管线创建失败".into());
+                    }
+                    Ok(())
+                })
+                .expect("另一后端可用");
+            assert!(tried);
+            assert_eq!(chosen.gpu.backend, fallback);
+            assert_ne!(chosen.gpu.device_type, "cpu");
+        }
+    }
 
     #[test]
     fn unsynchronised_prefers_immediate_then_mailbox() {

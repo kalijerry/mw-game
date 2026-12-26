@@ -32,6 +32,7 @@ use winit::window::Window;
 /// 持有 `mw_metal::Renderer` 的原生 Metal 渲染宿主适配器。
 pub(crate) struct MetalHost {
     pub(super) renderer: Renderer,
+    pub(super) overridden: bool,
     pub(super) time_of_day: f32,
     pub(super) fog_end: f32,
     pub(super) window_size: [u32; 2],
@@ -52,6 +53,9 @@ impl MetalHost {
 impl RenderHost for MetalHost {
     fn backend_name(&self) -> &'static str {
         "metal"
+    }
+    fn backend_override(&self) -> bool {
+        self.overridden
     }
     fn resize(&mut self, size: [u32; 2]) {
         let safe_size = [size[0].max(1), size[1].max(1)];

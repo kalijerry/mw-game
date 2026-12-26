@@ -122,7 +122,12 @@ impl PerfScene {
     }
 
     fn start(&mut self, depth: Depth) {
-        match Run::start(depth, self.compat) {
+        if self.shell.gpu.backend_name() == "metal" {
+            self.screen.view = PerfView::Failed(mw_ui::i18n::tr("desk.perf.native_metal"));
+            return;
+        }
+        let active = self.shell.gpu.gpu_info().backend;
+        match Run::start(depth, self.compat, &active) {
             Ok(run) => {
                 self.run = Some(run);
                 self.follow();
