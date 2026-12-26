@@ -30,6 +30,7 @@ impl VoxelRenderer {
         self.shadow_on = false;
         self.fog = [90., 150.];
         self.hand_lamp = [0.; 4];
+        self.local_lights.clear();
         self.sky_override = None;
         self.cloud_clock = Default::default();
         self.rain = rain::Rain::default();

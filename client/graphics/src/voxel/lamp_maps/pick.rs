@@ -176,7 +176,7 @@ fn rank(lamp: &Lamp, eye: Vec3) -> f32 {
 }
 
 /// 灯的线性颜色。指定了颜色的灯和火光一样亮，只是颜色不同。
-fn tint(lamp: &Lamp) -> Vec3 {
+pub(in crate::voxel) fn tint(lamp: &Lamp) -> Vec3 {
     let luma = Vec3::new(0.2126, 0.7152, 0.0722);
     let strength = f32::from(lamp.level) / 14.;
     let color = if lamp.color == [255; 3] {

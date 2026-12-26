@@ -226,6 +226,9 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     }
     let gloom = 1. + LAMP_IN_GLOOM * day.cloud.w * lit.x * day.sun_light.w;
     c += lamps.light * ao * gloom;
+    if near.area.w > 0. {
+        c += local_lights(skin, v, to, face) * ao;
+    }
     c += skin.albedo * held_light(world, skin.n, lit.y) * ao;
     // 这一项不跟着提亮：灯自己的框架紧挨着光源，提亮了会和灯窗糊成一片。
     c += lamps.rest * ao * skin_f0(skin) * mat.z * mat.z * LAMP_SHINE;

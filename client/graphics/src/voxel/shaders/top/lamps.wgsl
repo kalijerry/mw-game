@@ -14,10 +14,19 @@ struct NearLamp {
     color: vec4<f32>, // 线性颜色，w 淡入程度，0 不用
     side: vec4<f32>,  // 嵌在地里、墙里的灯朝哪面发光，四面都照的是 0
 }
+// 移动灯表与 lighting.rs 一致。灯号从 1 开始，两个区块共用一个向量。
+struct LocalLamp {
+    at: vec4<f32>,    // 渲染原点下的位置、照射半径
+    power: vec4<f32>, // 线性光强、内角余弦
+    axis: vec4<f32>,  // 出射方向、外角余弦，点光为 -1
+}
 struct NearLamps {
     faces: array<mat4x4<f32>, 6>, // 以灯为原点的六面投影
     lamps: array<NearLamp, LAMP_COUNT>,
     more: array<NearLamp, LAMP_MORE>, // 没有图的灯，`color.w` 是图那边没算到的几成，0 是清单到头
+    area: vec4<f32>,
+    moving: array<LocalLamp, 128>,
+    bins: array<vec4<u32>, 384>,
 }
 @group(2) @binding(0) var<uniform> near: NearLamps;
 @group(2) @binding(1) var lamp_maps: texture_depth_2d_array;
