@@ -188,7 +188,13 @@ class NativeRelease(unittest.TestCase):
     def windows_files(self):
         self.package_files()
         self.env.update(RUNNER_OS="Windows", EXE="bin/program", SRV="bin/program", MCP="bin/program")
-        self.script("bin/7z", 'python3 -m zipfile -c "$3" "$4"')
+        self.script("bin/7z", r"""
+if [[ "$3" != mw-server-* ]]; then
+    [[ "$3" == -mcu=on ]] || exit 1
+    shift
+fi
+python3 -m zipfile -c "$3" "$4"
+""")
         self.script("bin/gh", r"""
 set -eu
 [[ "$1" == api && "$3" == --jq && "$4" == .download_url ]]
@@ -222,6 +228,7 @@ if [[ "${CORRUPT:-}" == "$name" ]]; then echo corrupt >> "$2"; fi
             for path in ["libxess.dll", "licenses/XeSS/LICENSE.txt", "licenses/XeSS/third-party-programs.txt"]:
                 self.assertEqual(z.read(f"{folder}/{path}"), Path(path).name.encode())
             self.assertNotIn(f"{folder}/mw_nss.dll", z.namelist())
+            self.assertIn(b"licenses/XeSS/", z.read(f"{folder}/第三方许可证.txt"))
             self.assertIn(hashlib.sha256(b"libxess.dll").hexdigest().encode(), z.read(f"{folder}/BUILD.txt"))
         with zipfile.ZipFile(self.root / "mw-server-windows-x64.zip") as z:
             self.assertFalse(any("xess" in name.lower() or name.endswith(".dll") for name in z.namelist()))

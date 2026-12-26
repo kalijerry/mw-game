@@ -23,7 +23,8 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
     if [[ -n "${AGENT:-}" ]]; then cp "$AGENT" "$d/mw-agent.exe"; fi
     bash tools/release/windows_upscale.sh "$d"
-    7z a -tzip "$d.zip" "./$d" > /dev/null
+    # 固定中文文件名编码，确保跨系统解压也能找到说明和许可索引。
+    7z a -tzip -mcu=on "$d.zip" "./$d" > /dev/null
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
     cp "$MCP" "$d/mw-mcp"
