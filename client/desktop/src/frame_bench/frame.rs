@@ -36,7 +36,7 @@ pub fn run(dir: &Path, compat: bool, tier: Tier) -> Result<(), String> {
             }
             all.push(samples);
         }
-        text += &report::rows(name, rig.gpu.voxel_stats(), &all);
+        text += &report::rows(name, rig.gpu.voxel_stats(), &all, motion == Motion::Edit);
         for i in [0, frames / 2, frames - 1] {
             rig.frame(case, i.saturating_sub(1), None, None)?;
             let file = dir.join(format!("{name}-{i}.png"));
@@ -67,11 +67,15 @@ impl Rig {
         let forward = Mat3::from_rotation_y(-yaw) * Vec3::new(0., -0.12, -1.).normalize();
         let walked = if motion == Motion::Walk { t * 0.1 } else { 0. };
         let eye = self.eye + Vec3::new(0.3, 0., -1.) * walked;
+        let mut upload = None;
         if motion == Motion::Edit && !self.near.is_empty() {
             let n = i % self.near.len();
             self.near[n].revision += 1 << 32;
             if let Some((voxels, device)) = self.gpu.voxels() {
+                // 只量重传调用，预热帧和截图帧都不采样。
+                let start = samples.is_some().then(Instant::now);
                 voxels.upload(device, &self.near[n..=n]);
+                upload = start.map(|t| t.elapsed());
             }
         }
         let perf = ("Immediate", 4.2, None);
@@ -122,7 +126,7 @@ impl Rig {
         let layout = t0.elapsed();
         self.gpu.draw(&frame, &self.ctx, full, file)?;
         if let Some(samples) = samples {
-            samples.push(layout, self.gpu.draw_times());
+            samples.push(layout, self.gpu.draw_times(), upload);
         }
         self.gpu.wait_idle()
     }
