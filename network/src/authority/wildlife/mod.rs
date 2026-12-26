@@ -1,6 +1,8 @@
 //! 实时服的底座生物与天气。仅模拟线程推进和存档，网络线程只递交授权请求。
 mod admin;
 mod adrift;
+#[allow(dead_code)]
+pub mod base_ecology;
 mod blast;
 mod cadence;
 #[cfg(test)]
