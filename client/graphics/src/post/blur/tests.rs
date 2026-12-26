@@ -5,6 +5,8 @@ use crate::device::Screen;
 use crate::pipeline::DEPTH;
 use crate::upscale::Method;
 
+mod world;
+
 const SIDE: u32 = 512;
 /// 左右两块的分界列。焦点在画面中间，落在右边那块上。
 const EDGE: u32 = 200;
