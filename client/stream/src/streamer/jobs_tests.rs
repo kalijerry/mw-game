@@ -30,6 +30,34 @@ fn test_streamer(threads: usize, rh: i32, rv: i32) -> ChunkStreamer {
 }
 
 #[test]
+fn stationary_full_range_plans_once_until_its_coordinates_change() {
+    let mut s = test_streamer(1, 2, 1);
+    let eye = BlockPos::new(8, 8, 8);
+    for &offset in &s.load_offsets {
+        s.world
+            .insert_chunk(eye.chunk().offset(offset), Chunk::default());
+    }
+    s.update(eye);
+    assert!(s.plan_gate.complete.is_some());
+    assert_eq!(s.plan_gate.scans, 1);
+
+    // 替换同一坐标的内容、消费事件都不需要重查加载范围。
+    s.world.insert_chunk(eye.chunk(), Chunk::default());
+    let _ = s.world.drain_events();
+    for _ in 0..24 {
+        s.update(eye);
+    }
+    assert_eq!(s.plan_gate.scans, 1);
+    assert_eq!(s.load_cursor, s.load_offsets.len());
+
+    s.set_view(3, 2);
+    s.update(eye);
+    assert_eq!(s.plan_gate.scans, 2);
+    assert!(s.plan_gate.complete.is_none());
+    assert!(!s.generating.is_empty());
+}
+
+#[test]
 fn cursor_resets_when_crossing_chunk_boundary_and_set_view() {
     let mut s = test_streamer(1, 3, 2);
     let _ = s.update(BlockPos::new(8, 8, 8));

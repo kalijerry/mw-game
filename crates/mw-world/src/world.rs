@@ -66,11 +66,26 @@ pub struct Light {
 /// 世界里按行去重存放，读出的是 [`LightRows`]。
 pub type LightData = Box<[u8; CHUNK_VOLUME]>;
 
+/// 已加载坐标集合的标记。不同世界或增删过坐标后，旧标记都不再匹配。
+pub struct LoadedStamp(Arc<()>);
+
+impl LoadedStamp {
+    /// 只检查坐标集合，原地改块、替换内容和重算光照都不影响结果。
+    pub fn matches(&self, world: &World) -> bool {
+        world
+            .loaded_stamp
+            .as_ref()
+            .is_some_and(|stamp| Arc::ptr_eq(stamp, &self.0))
+    }
+}
+
 /// 单个世界。同一时刻只应有一个写入者，见运行架构。
 #[derive(Default)]
 pub struct World {
     /// 区块用 `Arc` 存放：后台任务的快照共享同一份数据，主线程写入时才按需复制（写时复制）。
     pub(crate) chunks: ChunkMap<Arc<Chunk>>,
+    // 仅在有调用方需要比对时分配一次，连续增删区块不分配。
+    loaded_stamp: Option<Arc<()>>,
     pub(crate) events: Vec<WorldEvent>,
     pub(crate) dirty: BTreeSet<ChunkPos>,
     pub(crate) light: ChunkMap<Arc<LightRows>>,
@@ -142,6 +157,12 @@ impl World {
     /// 已加载区块数。
     pub fn loaded_count(&self) -> usize {
         self.chunks.len()
+    }
+
+    /// 记住这一次的已加载坐标集合，不复制坐标，也不依赖变更事件的消费时机。
+    pub fn loaded_stamp(&mut self) -> LoadedStamp {
+        let stamp = self.loaded_stamp.get_or_insert_with(Arc::default);
+        LoadedStamp(Arc::clone(stamp))
     }
 
     /// 已加载区块的坐标，顺序不定。
