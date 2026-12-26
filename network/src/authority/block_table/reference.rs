@@ -35,6 +35,7 @@ pub(in crate::authority) fn build_reference() -> Result<Registry, String> {
     // 铭刻附魔设施与典籍书架追加在末尾，不扰动既有方块编号。
     mw_sandbox::enchant::register_enchant_blocks(&mut reg)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut reg)?;
+    mw_sandbox::utility_blocks::register_utility_blocks(&mut reg)?;
     Ok(reg)
 }
 
