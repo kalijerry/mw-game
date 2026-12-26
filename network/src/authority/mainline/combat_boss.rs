@@ -1,12 +1,14 @@
 //! 底座主线实体与首领近战结算：优先于 `#[cfg(feature = "combat")]` 拦截主线敌怪与首领。
 
 use super::combat_step::sync_crystals;
-use super::ledger;
+use super::{block_name_at, ledger};
+use crate::authority::combat::base_combat::{apply_fall_crit, is_fall_crit};
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::handoff::Ledger;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use anyhow::{bail, Context, Result};
+use mw_coord::Coord;
 use mw_journal::Handoff;
 use mw_mainline::{
     melee_damage, portal_pit_cells, void_sanctum_crystal_positions, BLOCK_RETURN_PORTAL,
@@ -87,8 +89,7 @@ fn attack_sentinel(
     actor_id: u64,
 ) -> Result<CommandReceipt> {
     let (player, _, now, _) = who;
-    let (pose, held) = prepare_hit(st, ticket, player, now, actor_id)?;
-    let raw = melee_damage(held.as_deref());
+    let (pose, raw) = prepare_hit(st, ticket, player, now, actor_id)?;
     let hp = st
         .mainline
         .sentinel_hp
@@ -145,13 +146,13 @@ fn attack_warden(
     actor_id: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, now, _) = who;
-    let (pose, held) = prepare_hit(st, ticket, player, now, actor_id)?;
+    let (pose, raw) = prepare_hit(st, ticket, player, now, actor_id)?;
     sync_crystals(st)?;
     let mut next_ledger = st.mainline.ledger.clone();
     let Some(mut warden) = next_ledger.warden else {
         bail!("sanctum warden state missing");
     };
-    let hit = warden.apply_hit(melee_damage(held.as_deref()));
+    let hit = warden.apply_hit(raw);
     next_ledger.warden = Some(warden);
     let chunk = crate::coords::chunk_of_mm(pose.pos_mm);
     let (mut terrain_payload, mut touched, mut trophy_stage) = (None, BTreeSet::new(), None);
@@ -247,7 +248,7 @@ fn prepare_hit(
     player: PlayerId,
     now: u64,
     actor_id: u64,
-) -> Result<(ActorPose, Option<String>)> {
+) -> Result<(ActorPose, u32)> {
     st.ensure_player(player, ticket, now)?;
     let clock = st.mainline.clock();
     if let Some(&until) = st.mainline.player_swing_ms.get(&player.0) {
@@ -271,5 +272,26 @@ fn prepare_hit(
         .core(player)
         .and_then(|c| c.active().held())
         .map(|s| st.players.registry().get(s.item).key.clone());
-    Ok((rec.pose, held))
+    let crit = player_is_falling_crit(st, player, feet);
+    if crit {
+        let _ = st.chat.tell(player, "下落暴击！".into());
+    }
+    Ok((
+        rec.pose,
+        apply_fall_crit(melee_damage(held.as_deref()), crit),
+    ))
+}
+
+fn player_is_falling_crit(st: &AuthorityState, player: PlayerId, feet: [f64; 3]) -> bool {
+    let vel_y = f64::from(st.player_rel_vel(player)[1]);
+    let (x, z) = (feet[0].floor() as Coord, feet[2].floor() as Coord);
+    let feet_blk = block_name_at(st, [x, feet[1].floor() as Coord, z]);
+    let below_blk = block_name_at(st, [x, (feet[1] - 0.05).floor() as Coord, z]);
+    let in_water = matches!(feet_blk.as_deref(), Some(n) if n.contains("water"));
+    let climbing = feet_blk
+        .as_deref()
+        .is_some_and(mw_world::walk::is_climbable);
+    let on_ground =
+        !matches!(below_blk.as_deref(), Some(n) if n == "base:air" || n.contains("water"));
+    is_fall_crit(on_ground, vel_y, in_water, climbing)
 }

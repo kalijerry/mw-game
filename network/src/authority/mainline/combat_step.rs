@@ -1,34 +1,32 @@
 //! 底座主线实体播种、晶柱破盾实时同步与确定性 AI/回血步进。
 
 use super::{block_name_at, is_creative, ledger};
-use crate::authority::combat::MobHit;
-use crate::authority::handoff::Ledger;
-use crate::authority::state::AuthorityState;
+use crate::authority::combat::{base_combat as bc, MobHit};
+use crate::authority::{handoff::Ledger, state::AuthorityState, writers::MAINLINE};
 use anyhow::{bail, Result};
 use mw_coord::Coord;
+use mw_journal::Handoff;
 use mw_mainline::{
     void_sanctum_crystal_positions, MainlineLedger, WardenState, BLOCK_SANCTUM_CRYSTAL,
     CINDER_RIFT_DIM, ENTITY_RIFT_SENTINEL, ENTITY_SANCTUM_WARDEN, MS_CRYSTALS_BROKEN,
     RIFT_SENTINEL_ATTACK_COOLDOWN_MS, RIFT_SENTINEL_DAMAGE, RIFT_SENTINEL_MAX_HP,
     VOID_ARENA_CENTER, VOID_SANCTUM_DIM,
 };
+use mw_mod_player::Op;
 use mw_runtime::Residency;
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::BlockPos;
-use mw_worldgen::dimension::DimensionId;
-use mw_worldgen::mainline_cinder::cinder_citadel_guard_spawns;
+use mw_worldgen::{dimension::DimensionId, mainline_cinder::cinder_citadel_guard_spawns};
 
 mod ai;
 
 const SENTINEL_AGGRO_RANGE: f64 = 24.0;
 const SENTINEL_HIT_RANGE: f64 = 2.6;
 const SENTINEL_SPEED_MM_S: i64 = 3_200;
-const SENTINEL_KNOCKBACK_MM_S: i32 = 4_200;
-const SENTINEL_KNOCKBACK_Y_MM_S: i32 = 2_400;
+const SENTINEL_KB: (i32, i32) = (4_200, 2_400);
 const WARDEN_AGGRO_RANGE: f64 = 48.0;
 const WARDEN_HIT_RANGE: f64 = 6.0;
-const WARDEN_KNOCKBACK_MM_S: i32 = 6_000;
-const WARDEN_KNOCKBACK_Y_MM_S: i32 = 3_200;
+const WARDEN_KB: (i32, i32) = (6_000, 3_200);
 
 /// 首次抵达终境圣所时：预载竞技场与 4 根晶柱区块，若首领未击败则单次生成。
 pub(super) fn ensure_void_arrival(
@@ -40,24 +38,24 @@ pub(super) fn ensure_void_arrival(
     if !st.dims.is_mounted(target) {
         bail!("void_sanctum dimension not mounted");
     }
-    let should_spawn = !next_ledger.warden_defeated && !next_ledger.warden_spawned;
+    let spawn = !next_ledger.warden_defeated && !next_ledger.warden_spawned;
     st.in_dim(target, |st| {
-        for cell in void_sanctum_crystal_positions(VOID_ARENA_CENTER)
+        for c in void_sanctum_crystal_positions(VOID_ARENA_CENTER)
             .into_iter()
             .chain([VOID_ARENA_CENTER, [0, 65, 18]])
         {
-            let _ = st.ensure_resident(BlockPos::new(cell[0], cell[1], cell[2]).chunk());
+            let _ = st.ensure_resident(BlockPos::new(c[0], c[1], c[2]).chunk());
         }
-        if should_spawn {
-            let spawn_chunk = BlockPos::new(0, 65, 0).chunk();
-            st.wildlife.load(spawn_chunk);
-            let pos_mm = [500, 65_000, 500];
-            let _ = st
-                .wildlife
-                .spawn_with(ENTITY_SANCTUM_WARDEN, pos_mm, Residency::Persistent);
+        if spawn {
+            st.wildlife.load(BlockPos::new(0, 65, 0).chunk());
+            let _ = st.wildlife.spawn_with(
+                ENTITY_SANCTUM_WARDEN,
+                [500, 65_000, 500],
+                Residency::Persistent,
+            );
         }
     })?;
-    if should_spawn {
+    if spawn {
         next_ledger.warden_spawned = true;
         next_ledger.warden = Some(WardenState::spawn(now_ms));
     }
@@ -91,11 +89,7 @@ pub(super) fn seed_cinder_guards(st: &mut AuthorityState) -> bool {
 pub(super) fn step_entities(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
     match st.cur_dim.as_str() {
         CINDER_RIFT_DIM => step_sentinels(st, now_ms),
-        VOID_SANCTUM_DIM => {
-            sync_crystals(st)?;
-            step_warden(st, now_ms);
-            Ok(())
-        }
+        VOID_SANCTUM_DIM => sync_crystals(st).map(|()| step_warden(st, now_ms)),
         _ => Ok(()),
     }
 }
@@ -104,12 +98,9 @@ pub(super) use ai::broadcast_dim_notice;
 
 /// 检查已驻留的 4 根护盾晶柱方块，若被破坏则同步掩码并写入交接日志。
 pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
-    let Some(mut warden) = st.mainline.ledger.warden else {
+    let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
         return Ok(());
     };
-    if !warden.is_active() {
-        return Ok(());
-    }
     let prev_alive = warden.crystals_alive();
     let (mut changed, mut shield_broken, mut entered_phase2) = (false, false, false);
     for (idx, pos) in void_sanctum_crystal_positions(VOID_ARENA_CENTER)
@@ -119,158 +110,182 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
         if (warden.crystals_mask & (1u8 << idx)) == 0 {
             continue;
         }
-        if let Some(name) = block_name_at(st, pos) {
-            if name != BLOCK_SANCTUM_CRYSTAL {
-                let out = warden.destroy_crystal(idx);
-                if out.destroyed {
-                    changed = true;
-                    shield_broken |= out.shield_broken;
-                    entered_phase2 |= out.entered_phase2;
-                }
-            }
+        if block_name_at(st, pos).is_some_and(|n| n != BLOCK_SANCTUM_CRYSTAL) {
+            let out = warden.destroy_crystal(idx);
+            changed |= out.destroyed;
+            shield_broken |= out.destroyed && out.shield_broken;
+            entered_phase2 |= out.destroyed && out.entered_phase2;
         }
     }
-    if changed {
-        let mut next = st.mainline.ledger.clone();
-        if warden.crystals_alive() == 0 {
-            next.mark_milestone(MS_CRYSTALS_BROKEN)
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
-        }
-        next.warden = Some(warden);
-        let who = (
-            PlayerId(crate::authority::writers::MAINLINE),
-            OpId(st.mainline.rev + 1),
-            st.world.now_ms(),
-            Digest(0),
-        );
-        ledger::commit_ledger(st, who, Ledger::Server, next, &[])?;
-        if prev_alive > 0 && shield_broken {
-            broadcast_dim_notice(st, "所有护盾晶柱已破碎，界核守卫护盾已解除！");
-        }
-        if entered_phase2 {
-            broadcast_dim_notice(st, "界核守卫进入二阶段：攻击速度与伤害大幅提升！");
-        }
+    if !changed {
+        return Ok(());
+    }
+    let mut next = st.mainline.ledger.clone();
+    if warden.crystals_alive() == 0 {
+        next.mark_milestone(MS_CRYSTALS_BROKEN)
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+    }
+    next.warden = Some(warden);
+    let w = (
+        PlayerId(MAINLINE),
+        OpId(st.mainline.rev + 1),
+        st.world.now_ms(),
+        Digest(0),
+    );
+    ledger::commit_ledger(st, w, Ledger::Server, next, &[])?;
+    if prev_alive > 0 && shield_broken {
+        broadcast_dim_notice(st, "所有护盾晶柱已破碎，界核守卫护盾已解除！");
+    }
+    if entered_phase2 {
+        broadcast_dim_notice(st, "界核守卫进入二阶段：攻击速度与伤害大幅提升！");
     }
     Ok(())
 }
 
-fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
-    let players: Vec<_> = st
-        .online_feet()
+fn hostile_targets(st: &AuthorityState) -> Vec<(PlayerId, [f64; 3])> {
+    st.online_feet()
         .into_iter()
         .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
-        .collect();
-    if players.is_empty() {
-        return Ok(());
+        .collect()
+}
+
+fn nearest_and_chase(
+    st: &mut AuthorityState,
+    players: &[(PlayerId, [f64; 3])],
+    mob: Option<u64>,
+    mut pose: mw_runtime::ActorPose,
+    (aggro, hit_r, spd): (f64, f64, i64),
+    void_arena: bool,
+) -> (Option<(PlayerId, [f64; 3])>, mw_runtime::ActorPose) {
+    let near = players
+        .iter()
+        .copied()
+        .min_by(|a, b| dist_sq_mm(pose.pos_mm, a.1).total_cmp(&dist_sq_mm(pose.pos_mm, b.1)));
+    if let (Some(id), Some((_, feet))) = (mob, near) {
+        if dist_sq_mm(pose.pos_mm, feet) <= aggro * aggro {
+            let can = |cell| ai::can_stand_at(st, cell, void_arena);
+            if let Some(next) = ai::chase_pose(pose, feet, spd, hit_r, ai::CHASE_STEP_MS, can) {
+                st.wildlife.stride(id, next);
+                pose = next;
+            }
+        }
     }
+    (near, pose)
+}
+
+fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
+    let players = hostile_targets(st);
     for (id, pose) in st.wildlife.active_of(ENTITY_RIFT_SENTINEL) {
-        let Some(&(target, feet)) = players
-            .iter()
-            .min_by(|a, b| dist_sq_mm(pose.pos_mm, a.1).total_cmp(&dist_sq_mm(pose.pos_mm, b.1)))
+        let rng = (
+            SENTINEL_AGGRO_RANGE,
+            SENTINEL_HIT_RANGE,
+            SENTINEL_SPEED_MM_S,
+        );
+        let (Some((t, feet)), pose) = nearest_and_chase(st, &players, Some(id), pose, rng, false)
         else {
             continue;
         };
-        let dist = dist_sq_mm(pose.pos_mm, feet).sqrt();
-        if dist > SENTINEL_AGGRO_RANGE {
-            continue;
-        }
-        if let Some(next_pose) = ai::chase_pose(
-            pose,
-            feet,
-            SENTINEL_SPEED_MM_S,
-            SENTINEL_HIT_RANGE,
-            ai::CHASE_STEP_MS,
-            |cell| ai::can_stand_at(st, cell, false),
-        ) {
-            st.wildlife.stride(id, next_pose);
-        }
-        let pose = st.wildlife.actor_record(id).map_or(pose, |rec| rec.pose);
-        let dist = dist_sq_mm(pose.pos_mm, feet).sqrt();
-        if dist <= SENTINEL_HIT_RANGE
-            && now_ms >= st.mainline.sentinel_next_ms.get(&id).copied().unwrap_or(0)
-        {
-            st.mainline
-                .sentinel_next_ms
-                .insert(id, now_ms.saturating_add(RIFT_SENTINEL_ATTACK_COOLDOWN_MS));
-            let knockback_mm_s = ai::compute_knockback_mm_s(
-                pose.pos_mm,
-                feet,
-                SENTINEL_KNOCKBACK_MM_S,
-                SENTINEL_KNOCKBACK_Y_MM_S,
+        let ready = now_ms >= st.mainline.sentinel_next_ms.get(&id).copied().unwrap_or(0);
+        if ready && dist_sq_mm(pose.pos_mm, feet) <= SENTINEL_HIT_RANGE * SENTINEL_HIT_RANGE {
+            let next_ms = now_ms.saturating_add(RIFT_SENTINEL_ATTACK_COOLDOWN_MS);
+            st.mainline.sentinel_next_ms.insert(id, next_ms);
+            queue_mob_hit(
+                st,
+                (now_ms, id, t),
+                (pose.pos_mm, feet),
+                RIFT_SENTINEL_DAMAGE,
+                SENTINEL_KB,
             );
-            st.mainline.pending_hits.push(MobHit {
-                at_ms: now_ms,
-                mob: id,
-                player: target,
-                damage: RIFT_SENTINEL_DAMAGE,
-                attacker_pos_mm: pose.pos_mm,
-                knockback_mm_s,
-            });
         }
     }
     Ok(())
 }
 
 fn step_warden(st: &mut AuthorityState, now_ms: u64) {
-    let Some(mut warden) = st.mainline.ledger.warden else {
+    let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
         return;
     };
-    if !warden.is_active() {
-        return;
-    }
-    let players: Vec<_> = st
-        .online_feet()
-        .into_iter()
-        .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
-        .collect();
+    let players = hostile_targets(st);
     let active = st.wildlife.active_of(ENTITY_SANCTUM_WARDEN);
-    let has_actor = !active.is_empty();
-    let (mob_id, mut mob_pos) = active.first().copied().unwrap_or((
-        0,
-        mw_runtime::ActorPose {
-            pos_mm: [500, 65_000, 500],
-            vel_mm_s: [0; 3],
-            yaw_mdeg: 0,
-        },
-    ));
-    let nearest = players
-        .iter()
-        .min_by(|a, b| dist_sq_mm(mob_pos.pos_mm, a.1).total_cmp(&dist_sq_mm(mob_pos.pos_mm, b.1)));
-    if has_actor {
-        if let Some(&(_, feet)) = nearest {
-            if dist_sq_mm(mob_pos.pos_mm, feet) <= WARDEN_AGGRO_RANGE * WARDEN_AGGRO_RANGE {
-                if let Some(next_pose) = ai::chase_pose(
-                    mob_pos,
-                    feet,
-                    warden.movement_speed_mm_s(),
-                    WARDEN_HIT_RANGE,
-                    ai::CHASE_STEP_MS,
-                    |cell| ai::can_stand_at(st, cell, true),
-                ) {
-                    st.wildlife.stride(mob_id, next_pose);
-                    mob_pos = next_pose;
-                }
-            }
-        }
-    }
-    let in_range = nearest.is_some_and(|&(_, f)| {
-        dist_sq_mm(mob_pos.pos_mm, f) <= WARDEN_HIT_RANGE * WARDEN_HIT_RANGE
-    });
+    let fb = mw_runtime::ActorPose {
+        pos_mm: [500, 65_000, 500],
+        vel_mm_s: [0; 3],
+        yaw_mdeg: 0,
+    };
+    let (mob_id, pose) = active.first().copied().unwrap_or((0, fb));
+    let rng = (
+        WARDEN_AGGRO_RANGE,
+        WARDEN_HIT_RANGE,
+        warden.movement_speed_mm_s(),
+    );
+    let (near, pose) = nearest_and_chase(
+        st,
+        &players,
+        (!active.is_empty()).then_some(mob_id),
+        pose,
+        rng,
+        true,
+    );
+    let in_range = near
+        .is_some_and(|(_, f)| dist_sq_mm(pose.pos_mm, f) <= WARDEN_HIT_RANGE * WARDEN_HIT_RANGE);
     let action = warden.advance(now_ms, in_range);
     st.mainline.ledger.warden = Some(warden);
-    if let (Some(&(target, feet)), true, true) = (nearest, in_range, action.attack_damage > 0) {
-        let knockback_mm_s = ai::compute_knockback_mm_s(
-            mob_pos.pos_mm,
-            feet,
-            WARDEN_KNOCKBACK_MM_S,
-            WARDEN_KNOCKBACK_Y_MM_S,
+    if let (Some((t, feet)), true, true) = (near, in_range, action.attack_damage > 0) {
+        queue_mob_hit(
+            st,
+            (now_ms, mob_id, t),
+            (pose.pos_mm, feet),
+            action.attack_damage,
+            WARDEN_KB,
         );
+    }
+}
+
+fn queue_mob_hit(
+    st: &mut AuthorityState,
+    (now_ms, mob, player): (u64, u64, PlayerId),
+    (attacker_pos_mm, feet): ([Coord; 3], [f64; 3]),
+    raw_dmg: u32,
+    kb: (i32, i32),
+) {
+    let dx = attacker_pos_mm[0] as f64 / 1_000.0 - feet[0];
+    let dz = attacker_pos_mm[2] as f64 / 1_000.0 - feet[2];
+    let yaw = st.player_pose(player).map_or(0.0, |p| f64::from(p.yaw));
+    let reg = st.players.registry();
+    let dur = st
+        .players
+        .core(player)
+        .and_then(|c| c.active().held())
+        .filter(|s| bc::is_shield_item_key(&reg.get(s.item).key))
+        .and_then(|s| reg.tool_durability(s))
+        .map_or(0, |d| d.0);
+    let (damage, rem, blocked) = bc::resolve_mob_hit_shield(yaw, dx, dz, raw_dmg, dur > 0, dur);
+    if blocked {
+        let amount = dur.saturating_sub(rem);
+        if let (true, Ok(stage)) = (
+            amount > 0,
+            st.players.plan(player, Op::WearHeld { amount }, None),
+        ) {
+            let parts: Vec<_> = st.player_part(player, &stage).into_iter().collect();
+            let who = (player, OpId(0), now_ms, Digest(0));
+            if !parts.is_empty()
+                && st
+                    .log_parts(Ledger::Server, who, Handoff::None, parts, &[])
+                    .is_ok()
+            {
+                st.players.commit_player(player, stage, st.world.now_ms());
+            }
+        }
+        let _ = st.chat.tell(player, "盾牌格挡！".into());
+    }
+    if damage > 0 {
+        let knockback_mm_s = bc::base_knockback_mm_s(-dx, -dz, kb.0, kb.1);
         st.mainline.pending_hits.push(MobHit {
             at_ms: now_ms,
-            mob: mob_id,
-            player: target,
-            damage: action.attack_damage,
-            attacker_pos_mm: mob_pos.pos_mm,
+            mob,
+            player,
+            damage,
+            attacker_pos_mm,
             knockback_mm_s,
         });
     }
