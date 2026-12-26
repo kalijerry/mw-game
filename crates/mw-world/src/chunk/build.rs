@@ -14,6 +14,10 @@ impl Chunk {
     /// `cells` 的长度不是 [`CHUNK_VOLUME`] 时。
     pub fn from_cells(cells: &[BlockId]) -> Self {
         assert_eq!(cells.len(), CHUNK_VOLUME, "一个区块的格数");
+        // 全空气连临时表也不用建；全石头仍须保留逐格写入留下的第 0 项空气。
+        if cells.iter().all(|&b| b == AIR) {
+            return Self::default();
+        }
         let mut palette = vec![AIR];
         let mut counts = vec![0u32];
         // 相邻格多半相同，按连续段处理：一段只查一次调色板。
@@ -43,12 +47,7 @@ impl Chunk {
             }
             Arc::new(Cells::Packed(data))
         });
-        Self {
-            palette,
-            counts,
-            data,
-            revision,
-        }
+        Self::from_parts(palette, counts, data, revision)
     }
 }
 

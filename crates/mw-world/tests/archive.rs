@@ -154,3 +154,26 @@ fn full_palette_with_high_ids_survives_a_registry_rebuild() {
     assert_eq!(recovered.chunk.non_air(), 1);
     assert!(recovered.chunk.heap_bytes() < 600);
 }
+
+#[test]
+fn uniform_v1_keeps_its_revision_across_edit_compact_and_reload() {
+    let r = registry(&["ore"]);
+    let mut old = raw_v1();
+    let start = old.len() - 2 * CHUNK_VOLUME;
+    for slot in old[start..].chunks_exact_mut(2) {
+        slot.copy_from_slice(&1u16.to_le_bytes());
+    }
+    let mut c = decode(&old, &r).unwrap().chunk;
+    assert_eq!(c.uniform(), Some(BlockId(1)));
+    assert_eq!(c.revision(), 42);
+    assert_eq!(c.heap_bytes(), 0);
+    let p = LocalPos::from_index(42);
+    c.set(p, AIR);
+    c.set(p, BlockId(1));
+    let bytes = encode(POS, &c, &r).unwrap();
+    c.compact();
+    assert_eq!(c.revision(), 44);
+    assert_eq!(c.non_air(), CHUNK_VOLUME);
+    assert_eq!(bytes, encode(POS, &c, &r).unwrap());
+    assert_eq!(decode(&bytes, &r).unwrap().chunk, c);
+}
