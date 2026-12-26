@@ -111,6 +111,69 @@ pub fn pay(need: u64, coke: u32, coal: u32) -> Option<(u32, u32)> {
     Some(((use_coke + extra) as u32, use_coal as u32))
 }
 
+/// 航线燃料档位：普通（煤/焦炭）、高能燃料、星核燃料。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum FuelTier {
+    /// 普通燃料：煤（1 份）、焦炭（2 份）。
+    Standard,
+    /// 高能燃料（8 份）。
+    HighEnergy,
+    /// 星核燃料（32 份）。
+    StarCore,
+}
+
+fn strip_base_prefix(item_key: &str) -> &str {
+    item_key.strip_prefix("base:").unwrap_or(item_key)
+}
+
+impl FuelTier {
+    /// 根据物品键识别燃料档位（兼容可选的 `base:` 前缀）。
+    pub fn of_item(item_key: &str) -> Option<Self> {
+        match strip_base_prefix(item_key) {
+            "coal" | "coke" => Some(Self::Standard),
+            "high_energy_fuel" => Some(Self::HighEnergy),
+            "star_core_fuel" => Some(Self::StarCore),
+            _ => None,
+        }
+    }
+
+    /// 档位等级序号（1 普通 / 2 高能 / 3 星核）。
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::Standard => 1,
+            Self::HighEnergy => 2,
+            Self::StarCore => 3,
+        }
+    }
+}
+
+/// 按物品键换算单件燃料提供的航行燃料份数；非航行燃料返回 `None`。
+///
+/// 兼容可选的 `base:` 前缀：
+/// - `coal`：1 份（[`FuelTier::Standard`]）
+/// - `coke`：2 份（[`FuelTier::Standard`]）
+/// - `high_energy_fuel`：8 份（[`FuelTier::HighEnergy`]）
+/// - `star_core_fuel`：32 份（[`FuelTier::StarCore`]）
+pub fn fuel_value_units(item_key: &str) -> Option<u64> {
+    match strip_base_prefix(item_key) {
+        "coal" => Some(1),
+        "coke" => Some(2),
+        "high_energy_fuel" => Some(8),
+        "star_core_fuel" => Some(32),
+        _ => None,
+    }
+}
+
+/// 计算给定燃料库存列表合计能提供的航行燃料份数（忽略非燃料物品）。
+pub fn total_fuel_units(stock: &[(&str, u32)]) -> u64 {
+    stock.iter().fold(0u64, |acc, &(item, count)| {
+        let add = fuel_value_units(item)
+            .unwrap_or(0)
+            .saturating_mul(u64::from(count));
+        acc.saturating_add(add)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +207,58 @@ mod tests {
         assert_eq!(pay(160, 10, 200), Some((10, 140)));
         assert_eq!(pay(5, 3, 0), Some((3, 0)));
         assert_eq!(pay(160, 79, 1), None);
+    }
+
+    #[test]
+    fn fuel_tiers_and_unit_values_match_spec() {
+        assert_eq!(FuelTier::of_item("coal"), Some(FuelTier::Standard));
+        assert_eq!(FuelTier::of_item("base:coke"), Some(FuelTier::Standard));
+        assert_eq!(
+            FuelTier::of_item("high_energy_fuel"),
+            Some(FuelTier::HighEnergy)
+        );
+        assert_eq!(
+            FuelTier::of_item("base:star_core_fuel"),
+            Some(FuelTier::StarCore)
+        );
+        assert_eq!(FuelTier::of_item("ore_tungsten"), None);
+
+        assert!(FuelTier::Standard < FuelTier::HighEnergy);
+        assert!(FuelTier::HighEnergy < FuelTier::StarCore);
+        assert_eq!(
+            (
+                FuelTier::Standard.rank(),
+                FuelTier::HighEnergy.rank(),
+                FuelTier::StarCore.rank()
+            ),
+            (1, 2, 3)
+        );
+
+        assert_eq!(fuel_value_units("coal"), Some(1));
+        assert_eq!(fuel_value_units("base:coal"), Some(1));
+        assert_eq!(fuel_value_units("coke"), Some(2));
+        assert_eq!(fuel_value_units("base:coke"), Some(2));
+        assert_eq!(fuel_value_units("high_energy_fuel"), Some(8));
+        assert_eq!(fuel_value_units("base:high_energy_fuel"), Some(8));
+        assert_eq!(fuel_value_units("star_core_fuel"), Some(32));
+        assert_eq!(fuel_value_units("base:star_core_fuel"), Some(32));
+        assert_eq!(fuel_value_units("stone"), None);
+    }
+
+    #[test]
+    fn total_fuel_units_aggregates_mixed_tiers_and_ignores_non_fuel() {
+        let stock = [
+            ("coal", 10),
+            ("base:coke", 5),
+            ("high_energy_fuel", 3),
+            ("base:star_core_fuel", 2),
+            ("ore_titanium", 99),
+        ];
+        // 10*1 + 5*2 + 3*8 + 2*32 = 10 + 10 + 24 + 64 = 108
+        assert_eq!(total_fuel_units(&stock), 108);
+        assert_eq!(total_fuel_units(&[]), 0);
+        assert!(
+            total_fuel_units(&[("star_core_fuel", 5)]) >= Ship::of_console(CONSOLE).unwrap().fuel()
+        );
     }
 }
