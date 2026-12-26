@@ -3,8 +3,34 @@
 use super::*;
 use mw_world::BlockRegistry;
 
+/// 同一遗物箱的最大连续失败/重试上限。
+pub(crate) const MAX_GRAVE_ATTEMPTS: u32 = 2;
+
+/// 判定是否应放弃当前遗物箱并返回放弃原因。
+pub(crate) fn grave_abandon_reason(
+    tries: u32,
+    died: bool,
+    near_lava: bool,
+    lava_deaths: u32,
+    max_attempts: u32,
+) -> Option<&'static str> {
+    if lava_deaths >= 2 {
+        return Some("连续死于岩浆");
+    }
+    if near_lava {
+        return Some("附近有岩浆");
+    }
+    if died {
+        return Some("取箱途中死亡，视为高危");
+    }
+    if tries.saturating_add(1) >= max_attempts {
+        return Some("超过重试上限");
+    }
+    None
+}
+
 impl Bot {
-    /// 死过的话，天亮后回去拿遗物箱；若附近有岩浆或连续死于岩浆≥2次则放弃继续发育。
+    /// 死过的话，天亮后回去拿遗物箱；高危（岩浆、取箱死亡）或超过重试上限则放弃并回退重建基础工具。
     pub fn fetch_grave(&mut self) {
         if self.resting || self.dark() {
             return;
@@ -21,24 +47,37 @@ impl Bot {
             return;
         };
         let (dim, at, tries) = self.graves.remove(idx);
+        let max_attempts = MAX_GRAVE_ATTEMPTS.min(MOST_TRIPS);
         if self.grave_near_lava(at) {
             self.diary
                 .note(format!("遗物箱附近有岩浆，放弃 {},{},{}", at.x, at.y, at.z));
             return;
         }
+        let deaths_before = self.diary.all.deaths;
+        let graves_before = self.graves.len();
         self.resting = true;
-        if let Err(e) = self.empty_grave(at) {
+        let res = self.empty_grave(at);
+        self.resting = false;
+        let died = self.diary.all.deaths > deaths_before;
+        if let Err(e) = &res {
             self.diary.note(format!("遗物箱没拿到：{e}"));
-            if self.lava_deaths < 2 && !self.grave_near_lava(at) && tries + 1 < MOST_TRIPS {
-                self.graves.push((dim, at, tries + 1));
-            } else if self.grave_near_lava(at) {
+        }
+        if died || res.is_err() {
+            let near_lava = self.grave_near_lava(at);
+            if let Some(reason) =
+                grave_abandon_reason(tries, died, near_lava, self.lava_deaths, max_attempts)
+            {
+                if died && self.graves.len() > graves_before {
+                    self.graves.truncate(graves_before);
+                }
                 self.diary.note(format!(
-                    "遗物箱附近有岩浆，不再重试 {},{},{}",
-                    at.x, at.y, at.z
+                    "放弃高危遗物箱 {},{},{}（{}），回退重建基础工具",
+                    at.x, at.y, at.z, reason
                 ));
+            } else {
+                self.graves.push((dim, at, tries + 1));
             }
         }
-        self.resting = false;
     }
 
     /// 检查遗物箱周围 2 格立方范围内是否存在岩浆方块。
@@ -90,5 +129,38 @@ impl Bot {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{grave_abandon_reason, MAX_GRAVE_ATTEMPTS};
+
+    #[test]
+    fn abandons_when_attempts_reach_cap() {
+        assert_eq!(
+            grave_abandon_reason(0, false, false, 0, MAX_GRAVE_ATTEMPTS),
+            None
+        );
+        assert_eq!(
+            grave_abandon_reason(MAX_GRAVE_ATTEMPTS - 1, false, false, 0, MAX_GRAVE_ATTEMPTS),
+            Some("超过重试上限")
+        );
+    }
+
+    #[test]
+    fn abandons_on_death_or_lava() {
+        assert_eq!(
+            grave_abandon_reason(0, true, false, 0, MAX_GRAVE_ATTEMPTS),
+            Some("取箱途中死亡，视为高危")
+        );
+        assert_eq!(
+            grave_abandon_reason(0, false, true, 0, MAX_GRAVE_ATTEMPTS),
+            Some("附近有岩浆")
+        );
+        assert_eq!(
+            grave_abandon_reason(0, false, false, 2, MAX_GRAVE_ATTEMPTS),
+            Some("连续死于岩浆")
+        );
     }
 }
