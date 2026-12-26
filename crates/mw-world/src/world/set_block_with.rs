@@ -12,7 +12,7 @@ impl World {
         id: BlockId,
         registry: &dyn BlockRegistry,
     ) -> Option<BlockId> {
-        self.write_block(pos, id, |old, new| {
+        let old = self.write_block(pos, id, |old, new| {
             let opt = |b| {
                 (
                     registry.is_opaque(b),
@@ -21,7 +21,13 @@ impl World {
                 )
             };
             opt(old) != opt(new)
-        })
+        })?;
+        if old != id && crate::bulk_edit::recoloured(registry, old, id) {
+            for n in pos.chunk().neighbors26() {
+                self.mark_mesh_dirty(n);
+            }
+        }
+        Some(old)
     }
 
     /// 放入整块区块（新生成或从存档读出）。同一位置已有区块时替换。

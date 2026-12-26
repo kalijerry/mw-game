@@ -209,6 +209,11 @@ impl ChunkStreamer {
         }
         let mut shared = self.world.share_around(pos, 1);
         let edited = self.estimate_stale(&mut shared, interactive);
+        if shared.iter().any(|p| p.lit.is_none()) {
+            self.estimated_mesh.insert(pos);
+        } else {
+            self.estimated_mesh.remove(&pos);
+        }
         let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         let above = self.world.sky_cover(pos, &shared, top);
         let step = self.step_at(pos);

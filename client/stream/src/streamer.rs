@@ -64,6 +64,8 @@ pub struct ChunkStreamer {
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
     light_busy: light_busy::LightBusy,
+    /// 最近派发的网格用过估光，精确光写回时不能只按新旧边界判断。
+    estimated_mesh: HashSet<ChunkPos>,
     live: HashSet<ChunkPos>,
     revoked: Vec<[Coord; 3]>,
     serial: u64,
@@ -139,6 +141,7 @@ impl ChunkStreamer {
             meshing: 0,
             lighting: HashMap::new(),
             light_busy: light_busy::LightBusy::default(),
+            estimated_mesh: HashSet::new(),
             live: HashSet::new(),
             revoked: Vec::new(),
             serial: 0,

@@ -9,11 +9,23 @@ use crate::block::{BlockId, BlockRegistry, AIR};
 use crate::coords::{ChunkPos, LocalPos};
 use crate::world::{World, WorldEvent};
 
+/// 同级灯换色时亮度没有变化，不能等到光照写回才刷新色调。
+pub(crate) fn recoloured(registry: &dyn BlockRegistry, old: BlockId, new: BlockId) -> bool {
+    registry.has_coloured_light()
+        && registry.emission(old) > 0
+        && registry.emission(old) == registry.emission(new)
+        && registry.emission_color(old) != registry.emission_color(new)
+}
+
 /// 落在区块边缘的格子会被哪些方向的相邻区块采样到，27 个方向各占一位。
 #[derive(Default)]
-struct Reach(u32);
+pub(crate) struct Reach(u32);
 
 impl Reach {
+    pub(crate) fn all() -> Self {
+        Self((1 << 27) - 1)
+    }
+
     /// 低边、内部、高边：各轴上这一格够得到的方向，三位依次对应 -1、0、+1。
     fn axis(v: u8) -> u32 {
         match v {
@@ -23,7 +35,7 @@ impl Reach {
         }
     }
 
-    fn add(&mut self, p: LocalPos) {
+    pub(crate) fn add(&mut self, p: LocalPos) {
         let (x, y, z) = (Self::axis(p.x), Self::axis(p.y), Self::axis(p.z));
         for dy in (0..3).filter(|d| (y >> d) & 1 == 1) {
             for dz in (0..3).filter(|d| (z >> d) & 1 == 1) {
@@ -32,10 +44,15 @@ impl Reach {
         }
     }
 
-    fn chunks(&self, c: ChunkPos) -> impl Iterator<Item = ChunkPos> + '_ {
-        (0i32..27)
-            .filter(|i| (self.0 >> i) & 1 == 1)
-            .map(move |i| c.offset([i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1]))
+    pub(crate) fn chunks(
+        self,
+        c: ChunkPos,
+        extra: impl Fn(ChunkPos) -> bool,
+    ) -> impl Iterator<Item = ChunkPos> {
+        (0..27).filter_map(move |i| {
+            let p = c.offset([i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1]);
+            ((self.0 >> i) & 1 != 0 || extra(p)).then_some(p)
+        })
     }
 }
 
@@ -87,8 +104,11 @@ impl World {
                 old,
                 new: id,
             });
-            if !relight && last != Some((old, id)) {
-                relight = light(old) != light(id);
+            if last != Some((old, id)) {
+                relight = relight || light(old) != light(id);
+                if recoloured(registry, old, id) {
+                    reach = Reach::all();
+                }
                 last = Some((old, id));
             }
             reach.add(p);
@@ -101,7 +121,7 @@ impl World {
         for pos in uncut.into_iter().flatten() {
             self.set_cut(pos, 0);
         }
-        for n in reach.chunks(chunk) {
+        for n in reach.chunks(chunk, |_| false) {
             if self.chunks.contains_key(&n) {
                 self.dirty.insert(n);
             }
