@@ -81,8 +81,10 @@ impl MiniState {
             let rect = Rect::from_center_size(screen.center(), Vec2::splat(big));
             return (rect, blocks);
         }
-        let right = (o.offset[0] as f32).min(screen.width() - side);
-        let top = (o.offset[1] as f32).min(screen.height() - side);
+        // 拖到边缘或缩窗时给边框和方位字留位置，不改写保存的偏移。
+        let inset = |offset: i32, span: f32| (offset as f32).max(9.).min(span - side - 9.);
+        let right = inset(o.offset[0], screen.width());
+        let top = inset(o.offset[1], screen.height());
         let min = Pos2::new(screen.right() - side - right, screen.top() + top);
         (Rect::from_min_size(min, Vec2::splat(side)), span)
     }
@@ -190,8 +192,7 @@ impl Overlay {
         if self.mini.enlarged {
             return 12.;
         }
-        let below = Pos2::new(rect.center().x, rect.bottom() + 8.);
-        let bottom = self.draw_map_info(p, stage, pal, info, below) + 4.;
+        let bottom = self.draw_map_info(p, stage, pal, info, rect) + 4.;
         let up_right = rect.center().x > screen.center().x && rect.top() < screen.center().y;
         if up_right {
             bottom

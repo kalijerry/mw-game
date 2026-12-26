@@ -1,4 +1,4 @@
-//! 小地图下方的信息栏：坐标、群系、光照、时间、镜头角度，每行能单独开关（默认只有坐标）。
+//! 小地图旁的信息栏：坐标、群系、光照、时间、镜头角度，每行能单独开关（默认只有坐标）。
 
 use super::hud::{facing, HudInfo};
 use super::stage::{from_layout, to_layout};
@@ -30,6 +30,29 @@ impl InfoBar {
 
 const PAD: egui::Vec2 = egui::vec2(8., 4.);
 const GAP: f32 = 2.;
+
+/// 默认贴在地图下方，靠底时翻到上方。矮屏幕上两边都放不下时改用较宽的一侧。
+fn info_rect(screen: Rect, map: Rect, size: egui::Vec2) -> Rect {
+    let bounds = screen.shrink(4.);
+    let left = map.center().x - size.x / 2.;
+    let below = map.bottom() + 8.;
+    let above = map.top() - 8. - size.y;
+    let mut pos = if below + size.y <= bounds.bottom() {
+        Pos2::new(left, below)
+    } else if above >= bounds.top() {
+        Pos2::new(left, above)
+    } else {
+        let x = if map.center().x > bounds.center().x {
+            map.left() - 8. - size.x
+        } else {
+            map.right() + 8.
+        };
+        Pos2::new(x, map.center().y - size.y / 2.)
+    };
+    pos.x = pos.x.min(bounds.right() - size.x).max(bounds.left());
+    pos.y = pos.y.min(bounds.bottom() - size.y).max(bounds.top());
+    Rect::from_min_size(pos, size)
+}
 
 /// 一天里的小时数（0 至 24）写成时间。
 fn clock_text(fraction: f32, hour12: bool) -> String {
@@ -93,14 +116,14 @@ impl Overlay {
         lines
     }
 
-    /// 从 `top`（水平居中，不出屏幕）往下写几行，返回用掉的底边。
+    /// 按实际行高摆放信息栏，返回地图与信息栏共同占用的底边。
     pub(super) fn draw_map_info(
         &self,
         p: &Painter,
         stage: &mut Stage,
         pal: &HudPalette,
         info: &HudInfo,
-        top: Pos2,
+        map: Rect,
     ) -> f32 {
         let lines: Vec<_> = self
             .info_lines(info, self.info.show)
@@ -108,14 +131,12 @@ impl Overlay {
             .map(|t| p.layout_no_wrap(t, mono_font(12.), pal.text_primary))
             .collect();
         if lines.is_empty() {
-            return top.y - 4.;
+            return map.bottom() + 4.;
         }
         let w = lines.iter().map(|g| g.size().x).fold(0., f32::max);
         let h: f32 = lines.iter().map(|g| g.size().y + GAP).sum::<f32>() - GAP;
         let size = egui::vec2(w, h) + PAD * 2.;
-        let screen = from_layout(stage.screen());
-        let left = (top.x - size.x / 2.).min(screen.right() - 4. - size.x);
-        let outer = Rect::from_min_size(Pos2::new(left.max(screen.left() + 4.), top.y), size);
+        let outer = info_rect(from_layout(stage.screen()), map, size);
         paint_hud_skin(
             p,
             outer,
@@ -132,13 +153,98 @@ impl Overlay {
             p.galley(at, g, pal.text_primary);
         }
         stage.reserve("coords", Layer::Hud, to_layout(outer));
-        outer.bottom()
+        outer.bottom().max(map.bottom() + 4.)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn draw(ctx: &egui::Context, o: &Overlay, size: egui::Vec2) -> Stage {
+        let screen = Rect::from_min_size(Pos2::ZERO, size);
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            ..Default::default()
+        };
+        let mut stage = Stage::new(to_layout(screen), 4.);
+        let info = super::super::tests_stage::empty_info(mw_ui::skin::Look::Dark);
+        let pal = HudPalette::for_look(info.look);
+        let _ = ctx.run_ui(raw, |root| {
+            let p = root.ctx().layer_painter(egui::LayerId::background());
+            o.draw_minimap(root.ctx(), &p, &pal, &info, &mut stage);
+        });
+        stage
+    }
+
+    fn visible_pair(stage: &Stage) -> (Rect, Rect) {
+        let get = |id: &str| {
+            let entry = stage.entries().iter().find(|e| e.id == id).unwrap();
+            assert!(entry.rect.inside(&stage.screen()), "{id} 越界 {entry:?}");
+            from_layout(entry.rect)
+        };
+        let map = get("minimap");
+        let bar = get("coords");
+        assert!(!map.intersects(bar), "{map:?} 与 {bar:?} 重叠");
+        (map, bar)
+    }
+
+    #[test]
+    fn minimap_info_follows_all_corners_and_window_shrinks() {
+        let ctx = egui::Context::default();
+        let mut o = Overlay::new(None);
+        o.info.light = Some((4, 12));
+        let desktop = egui::vec2(1280., 800.);
+        let compact = egui::vec2(640., 360.);
+        let (map, bar) = visible_pair(&draw(&ctx, &o, desktop));
+        assert!(bar.top() > map.bottom());
+        let single_line = bar.height();
+        for all in [false, true] {
+            o.info.show = MapInfo {
+                biome: all,
+                light: all,
+                time: all,
+                angle: all,
+                ..Default::default()
+            };
+            for offset in [[0, 0], [1280, 0], [0, 800], [1280, 800]] {
+                o.mini.opts.offset = offset;
+                for size in [desktop, compact] {
+                    let (map, bar) = visible_pair(&draw(&ctx, &o, size));
+                    assert_eq!(bar.height() > single_line * 2., all);
+                    if offset[1] == 0 {
+                        assert!(bar.top() > map.bottom());
+                    } else {
+                        assert!(bar.bottom() < map.top());
+                    }
+                    assert_eq!(o.mini.opts.offset, offset);
+                }
+            }
+        }
+        // 大号小地图在矮屏垂直居中时，上下均放不下五行信息。
+        o.mini.opts.size = 3;
+        o.mini.opts.offset = [12, 82];
+        let short = egui::vec2(640., 300.);
+        let (map, bar) = visible_pair(&draw(&ctx, &o, short));
+        assert!(bar.right() < map.left());
+        o.mini.opts.offset = [640, 82];
+        let (map, bar) = visible_pair(&draw(&ctx, &o, short));
+        assert!(bar.left() > map.right());
+    }
+
+    #[test]
+    fn enlarged_map_and_disabled_info_do_not_reserve_a_bar() {
+        let ctx = egui::Context::default();
+        let mut o = Overlay::new(None);
+        let size = egui::vec2(960., 600.);
+        o.mini.enlarged = true;
+        assert!(draw(&ctx, &o, size).entries().is_empty());
+        o.mini.enlarged = false;
+        o.info.show.coords = false;
+        let stage = draw(&ctx, &o, size);
+        assert_eq!(stage.entries().len(), 1);
+        assert_eq!(stage.entries()[0].id, "minimap");
+    }
 
     #[test]
     fn clock_reads_in_both_styles() {
