@@ -5,7 +5,7 @@
 //! 水与熔岩接触规则（通过 `Registry::set_fluid_contact` 登记）：
 //! - 熔岩源邻接水（含顶面水落）变成火山玻璃 `volcanic_glass`；
 //! - 流动熔岩邻接水（含顶面水落）变成冷却玄武岩 `cooled_basalt`。
-//! 深层裂隙岩 `base:rift_stone` 由世界生成阶段 `mainline_ore` 在熔岩湖边缘确定性转化。
+//!   深层裂隙岩 `base:rift_stone` 由世界生成阶段 `mainline_ore` 在熔岩湖边缘确定性转化。
 
 use crate::access::{ChunkAccess, SIZE};
 use crate::generator::{GenCtx, Stage};
