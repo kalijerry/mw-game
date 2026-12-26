@@ -187,7 +187,7 @@ fn stale_drops_cannot_queue_repeated_pickups_ahead_of_manual_actions() {
 }
 
 #[test]
-fn later_writes_do_not_overtake_a_waiting_server_command() {
+fn each_batch_sends_its_server_command_and_chat_after_its_writes() {
     let (yard, config) = setup();
     let session = join(&yard, config);
     session.hold(true);
@@ -195,10 +195,11 @@ fn later_writes_do_not_overtake_a_waiting_server_command() {
         session.send(select(slot)).unwrap();
     }
     session.send_server_command("/give sand 1");
+    session.send_chat("first");
     session.hold(false);
 
     let mut confirmed = 0;
-    let mut replied = false;
+    let mut replies = Vec::new();
     wait_for(&session, |ev| match ev {
         SessionEvent::CommandAck { .. } => {
             confirmed += 1;
@@ -207,17 +208,22 @@ fn later_writes_do_not_overtake_a_waiting_server_command() {
                 for slot in 4..=6 {
                     session.send(select(slot)).unwrap();
                 }
+                session.send_server_command("/give sand 1");
+                session.send_chat("second");
             }
-            confirmed == 6
+            false
         }
         SessionEvent::ServerCommandResult { .. } => {
-            assert_eq!(confirmed, 3, "指令应在两批普通操作之间处理");
-            replied = true;
+            replies.push(confirmed);
             false
+        }
+        SessionEvent::ChatMessage { text, .. } if text == "first" || text == "second" => {
+            assert_eq!(confirmed, if text == "first" { 3 } else { 6 });
+            text == "second"
         }
         SessionEvent::CommandErr { error, .. } => panic!("{error}"),
         _ => false,
     });
-    assert!(replied);
+    assert_eq!(replies, [3, 6]);
     session.disconnect();
 }

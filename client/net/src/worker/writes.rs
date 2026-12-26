@@ -60,18 +60,21 @@ impl Worker {
             return;
         }
         self.flush_queued_cmds().await;
-        self.flush_srv_cmds().await;
-        self.flush_chat().await;
+        self.flush_srv_cmds(self.queued_srv_cmds.len()).await;
+        self.flush_chat(self.pending_chat.len()).await;
     }
 
     pub(super) async fn flush_queued_cmds(&mut self) {
-        self.send_queued(true).await;
+        self.send_queued(true, self.queued_cmds.len()).await;
     }
 
     /// 远端每完成一条串行操作就交回主循环，及时处理退服、位置确认和区块结果。
     /// 暂停和正常关闭本机世界时仍须发完之前交来的所有操作。
-    pub(super) async fn send_queued(&mut self, drain: bool) {
-        while self.connected && self.in_flight.is_none() && self.head_may_go() {
+    pub(super) async fn send_queued(&mut self, drain: bool, count: usize) {
+        for _ in 0..count {
+            if !self.connected || self.in_flight.is_some() || !self.head_may_go() {
+                break;
+            }
             let Some((prediction, cmd)) = self.queued_cmds.pop_front() else {
                 break;
             };
