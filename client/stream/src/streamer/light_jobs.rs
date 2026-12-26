@@ -167,11 +167,15 @@ impl ChunkStreamer {
 
     pub(super) fn request_light(&mut self) {
         self.waiting_light.extend(self.world.take_light_dirty());
-        if self.waiting_light.is_empty() || self.lighting.len() >= self.max_lighting() {
+        self.waiting_light.retry();
+        if self.waiting_light.ready.is_empty() || self.lighting.len() >= self.max_lighting() {
             return;
         }
         let cursor = std::mem::take(&mut self.light_resume);
-        let order = LightOrder::new(&self.waiting_light, cursor, |p| self.light_order(p));
+        self.waiting_light.work.ranked += self.waiting_light.ready.len() as u64;
+        let ready = self.waiting_light.ready.keys().copied();
+        let order = LightOrder::new(ready, cursor, |p| self.light_order(p));
+        let mut parked = 0;
         let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
@@ -194,10 +198,18 @@ impl ChunkStreamer {
                 break;
             }
             if misses >= MIN_MISSES && scan.spent() {
-                self.light_resume = i;
+                self.light_resume = i.saturating_sub(parked);
                 break;
             }
-            if self.light_conflicts(pos) || self.missing_light_neighbour(pos) {
+            self.waiting_light.work.scanned += 1;
+            if self.light_conflicts(pos) {
+                misses += 1;
+                continue;
+            }
+            if self.missing_light_neighbour(pos) {
+                if let Some(n) = self.light_hints.get(pos, Check::Neighbour) {
+                    parked += self.waiting_light.park(pos, n, false);
+                }
                 misses += 1;
                 continue;
             }
@@ -217,14 +229,19 @@ impl ChunkStreamer {
                         }
                     }
                     handled += 1;
-                    self.waiting_light.remove(&pos);
+                    self.waiting_light.ready.remove(&pos);
+                    self.waiting_light.lit(pos);
                     continue;
                 }
                 PlainLight::Waiting => {
+                    parked += self.waiting_light.park(pos, pos.offset([0, 1, 0]), true);
                     misses += 1;
                     continue;
                 }
                 PlainLight::No if self.waits_for_sky(pos) => {
+                    if let Some(n) = self.light_hints.get(pos, Check::Sky) {
+                        parked += self.waiting_light.park(pos, n, true);
+                    }
                     misses += 1;
                     continue;
                 }
@@ -232,7 +249,7 @@ impl ChunkStreamer {
             }
             handled += 1;
             budget -= 1;
-            self.waiting_light.remove(&pos);
+            self.waiting_light.ready.remove(&pos);
             self.serial += 1;
             let serial = self.serial;
             self.lighting.insert(pos, serial);

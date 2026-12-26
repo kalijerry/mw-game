@@ -16,7 +16,13 @@ fn top_sky(m: &ChunkMesh) -> u8 {
 
 #[test]
 fn chunks_are_never_shown_dark_and_settle_to_the_exact_light_while_moving() {
-    let mut s = streamer(9, 3, 4, 3);
+    for threads in [1, 2, 4] {
+        check_trip(threads);
+    }
+}
+
+fn check_trip(threads: usize) {
+    let mut s = streamer(9, threads, 4, 3);
     let start = BlockPos::new(8, 72, 8);
     let mut first: HashMap<[i64; 3], u8> = HashMap::new();
     let mut last = HashMap::new();
@@ -45,6 +51,8 @@ fn chunks_are_never_shown_dark_and_settle_to_the_exact_light_while_moving() {
         std::thread::sleep(Duration::from_millis(1));
         assert!(begun.elapsed() < Duration::from_secs(60), "{:?}", s.stats());
     }
+    assert_eq!(s.light_work().parked, 0);
+    assert!(s.target_chunks(end).iter().all(|&p| s.is_chunk_loaded(p)));
     let bright: Vec<_> = last.iter().filter(|(_, &v)| v == 255).collect();
     assert!(bright.len() > 40, "露天区块太少，测试没有意义");
     for (key, _) in bright {

@@ -3,6 +3,7 @@
 use mw_coord::Coord;
 use mw_world::ChunkPos;
 use std::cmp::Reverse;
+#[cfg(test)]
 use std::collections::BTreeSet;
 
 /// 各组内按加权水平距离、高度降序、坐标升序取出，坐标能打破所有平局。
@@ -77,13 +78,13 @@ pub(super) struct LightOrder {
 impl LightOrder {
     /// 只在本帧取一次键。下一帧视线、中心和编辑状态都可能变化。
     pub(super) fn new(
-        waiting: &BTreeSet<ChunkPos>,
+        waiting: impl ExactSizeIterator<Item = ChunkPos>,
         cursor: usize,
         key: impl Fn(ChunkPos) -> (bool, i64, Reverse<Coord>, ChunkPos),
     ) -> Self {
         let mut edits = Vec::new();
         let mut loads = Vec::with_capacity(waiting.len());
-        for &pos in waiting {
+        for pos in waiting {
             let (loading, distance, height, at) = key(pos);
             let group = if loading { &mut loads } else { &mut edits };
             group.push(Reverse((distance, height, at)));
@@ -120,7 +121,7 @@ mod tests {
         list.sort_by_cached_key(|&p| key(p));
         let edited = list.partition_point(|&p| !key(p).0);
         let resume = cursor.clamp(edited, list.len());
-        let order = LightOrder::new(waiting, cursor, key);
+        let order = LightOrder::new(waiting.iter().copied(), cursor, key);
         assert_eq!((order.edited, order.resume), (edited, resume));
         let mut turn = order.turn();
         for i in (0..edited).chain(resume..list.len()) {
@@ -170,12 +171,12 @@ mod tests {
         let waiting: BTreeSet<_> = (0..600).map(|x| ChunkPos::new(x, 0, 0)).collect();
         let edit = ChunkPos::new(599, 0, 0);
         let key = |p: ChunkPos| (p != edit, p.x * p.x, Reverse(p.y), p);
-        let mut turn = LightOrder::new(&waiting, 0, key).turn();
+        let mut turn = LightOrder::new(waiting.iter().copied(), 0, key).turn();
         assert_eq!(turn.next(), Some((0, edit)));
         // 连续 192 个加载项都在等光照，扫描预算在检查下一项之前耗尽。
         let (cursor, next) = turn.nth(192).unwrap();
         assert_eq!((cursor, next), (193, ChunkPos::new(192, 0, 0)));
-        let mut resumed = LightOrder::new(&waiting, cursor, key).turn();
+        let mut resumed = LightOrder::new(waiting.iter().copied(), cursor, key).turn();
         assert_eq!(resumed.next(), Some((0, edit)));
         assert_eq!(resumed.next(), Some((cursor, next)));
     }
