@@ -100,21 +100,11 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
         break_all_crystals(bot)?;
     }
     equip_best_weapon(bot);
-    eprintln!(
-        "    [界核守卫] 进场 csword={} berry={} slot={:?} held={:?}",
-        bot.have("crystal_sword"),
-        bot.have("berry"),
-        bot.slot_of("crystal_sword"),
-        bot.inv.held().map(|s| bot.items.get(s.item).key.clone())
-    );
     let prev = bot.in_fight;
     bot.in_fight = true;
     let mut rounds = 0u32;
     let mut retreat = true;
     let mut safe_ticks = 0u32;
-    let mut last_hp = bot.health;
-    let mut last_boss = bot.mainline_view().boss_hp;
-    let mut last_held = bot.inv.held().map(|s| bot.items.get(s.item).key.clone());
     while bot.mainline_view().boss_active {
         if bot.late() {
             bot.in_fight = prev;
@@ -125,12 +115,6 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             ));
         }
         if !in_dim(bot, "void_sanctum") {
-            eprintln!(
-                "    [界核守卫] 离开虚空圣所 r={rounds} dim={} hp={} boss={}",
-                bot.game.active_dimension_slug(),
-                bot.health,
-                bot.mainline_view().boss_hp
-            );
             bot.in_fight = prev;
             enter_void_sanctum(bot)?;
             bot.in_fight = true;
@@ -199,29 +183,6 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             safe_ticks = 0;
         }
         rounds += 1;
-        let cur_held = bot.inv.held().map(|s| bot.items.get(s.item).key.clone());
-        let cur_boss = bot.mainline_view().boss_hp;
-        if rounds <= 160
-            && (cur_held != last_held || bot.health != last_hp || cur_boss != last_boss)
-        {
-            eprintln!(
-                "    [界核守卫] Δ r={rounds} dist={dist:.2} hp={last_hp}->{} boss={last_boss}->{cur_boss} held={last_held:?}->{cur_held:?} csword={}",
-                bot.health,
-                bot.have("crystal_sword")
-            );
-            last_hp = bot.health;
-            last_boss = cur_boss;
-            last_held = cur_held;
-        }
-        if rounds.is_multiple_of(120) {
-            let held = bot.inv.held().map(|s| bot.items.get(s.item).key.clone());
-            eprintln!(
-                "    [界核守卫] r={rounds} dist={dist:.2} hp={} boss={}/{} held={held:?}",
-                bot.health,
-                bot.mainline_view().boss_hp,
-                bot.mainline_view().boss_max_hp
-            );
-        }
         if rounds > 1800 {
             bot.in_fight = prev;
             return Err("与界核守卫交战超过 1800 拍仍未分胜负".into());

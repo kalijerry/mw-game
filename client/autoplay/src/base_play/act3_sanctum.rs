@@ -127,7 +127,6 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
         let stand = ped.offset([0, 1, 0]);
         march_chamber_to(bot, stand, 2.2)?;
         if let Err(e) = use_item_on_block(bot, "sanctum_key", ped) {
-            eprintln!("    [门座] 点亮 {:?} me={:?} 重试：{e}", ped, bot.cell());
             if e.contains("看不见") && (bot.cell().y > 25 || bot.cell().y < 24) {
                 for _ in 0..64 {
                     if bot.cell().y >= 66 || !super::mine_nav::climb_one(bot) {
