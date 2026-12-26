@@ -1,6 +1,6 @@
 //! 区块流式加载诊断追踪测试：阶段流转、等待上传确认与未开启开销。
 
-use mw_stream::{ChunkStreamer, StreamChunkStage, StreamConfig};
+use mw_stream::{ChunkStreamer, StreamChunkStage, StreamConfig, StreamDiagEvent};
 use mw_world::{
     BlockDef, BlockId, BlockPos, Chunk, ChunkPos, ChunkSource, FaceCullMesher, Registry,
 };
@@ -65,6 +65,9 @@ fn tracks_wait_upload_and_transitions_to_shown_after_mark_uploaded() {
     assert!(saw_wait_upload || s.chunk_stage_at(target).stage == StreamChunkStage::Shown);
     let info = s.chunk_stage_at(target);
     assert_eq!(info.stage, StreamChunkStage::Shown);
+    assert!(s
+        .drain_diag_events()
+        .contains(&StreamDiagEvent::Stage(target, StreamChunkStage::WaitMesh)));
     assert!(info.total_us > 0);
     assert!(info.steps_us[StreamChunkStage::WaitUpload.index()].is_some());
 }
@@ -85,7 +88,6 @@ fn diag_pipeline_skips_unrequested_and_has_minimal_disabled_overhead() {
 
 #[test]
 fn remote_insert_empty_and_events_track_without_regressing_shown() {
-    use mw_stream::StreamDiagEvent;
     let mut s = make_streamer(2, 1);
     s.set_diag_enabled(true);
 

@@ -205,10 +205,16 @@ impl ChunkStreamer {
             match self.world.settle_plain_light(pos, &*self.registry) {
                 PlainLight::Settled => {
                     self.groups.lit(pos);
-                    if self.world.chunk(pos).is_some_and(|c| c.is_empty()) {
-                        self.diag.mark(pos, StreamChunkStage::Shown);
-                    } else if !self.draws(pos) {
-                        self.diag.mark(pos, StreamChunkStage::WaitMesh);
+                    // 已完成的网格可能没有可见面。单独补光不会派发网格任务，
+                    // 只有首次建网格需要在这里开始计时，后续重建在派工时打点。
+                    if self.diag.enabled() && !self.is_chunk_meshed(pos) {
+                        if self.world.chunk(pos).is_some_and(|c| c.is_empty())
+                            || !self.needs_mesh(pos)
+                        {
+                            self.diag.mark(pos, StreamChunkStage::Shown);
+                        } else if !self.live.contains(&pos) {
+                            self.diag.mark(pos, StreamChunkStage::WaitMesh);
+                        }
                     }
                     handled += 1;
                     self.waiting_light.remove(&pos);

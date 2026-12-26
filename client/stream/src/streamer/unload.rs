@@ -13,8 +13,8 @@ const MAX_PENDING: usize = 8 * PER_FRAME;
 impl ChunkStreamer {
     /// 新计划已包含仍在视距外的旧队尾。折返或保留范围变化后，不再照旧计划移出。
     pub(super) fn start_unload(&mut self, mut list: Vec<ChunkPos>, step: bool) -> Vec<ChunkPos> {
-        // 连续跨列也要结清上一次的边界，不能把补光无限推迟。
-        self.release_boundary_light();
+        // 连续跨列或折返时也要结清上一次的边界。
+        self.release_boundary();
         self.pending_unload.clear();
         if step && list.len() > PER_FRAME {
             let first = PER_FRAME.max(list.len().saturating_sub(MAX_PENDING));
@@ -35,28 +35,28 @@ impl ChunkStreamer {
     }
 
     pub(super) fn unload_slice(&mut self, list: &[ChunkPos], out: &mut StreamUpdate) {
-        if self.pending_unload.is_empty() {
-            self.release_boundary_light();
-            if !list.is_empty() {
-                self.unload(list, out);
-            }
-            return;
+        if !list.is_empty() {
+            // 先收走玩家编辑等已有任务。移出后新增的补光恰好覆盖仍在场的面邻块。
+            self.waiting_light.extend(self.world.take_light_dirty());
+            self.unload(list, out);
+            self.boundary_light.extend(self.world.take_light_dirty());
         }
-        // 先取走此前的脏块，玩家编辑等原有任务照常推进。只有这次移出区块
-        // 新产生的补光需要等，避免给下一批就要移走的邻块计算光照和网格。
-        self.waiting_light.extend(self.world.take_light_dirty());
-        self.unload(list, out);
-        self.boundary_light.extend(self.world.take_light_dirty());
+        if self.pending_unload.is_empty() {
+            self.release_boundary();
+        }
     }
 
-    fn release_boundary_light(&mut self) {
-        if !self.boundary_light.is_empty() {
-            let world = &self.world;
-            self.waiting_light.extend(
-                self.boundary_light
-                    .drain(..)
-                    .filter(|&p| world.is_loaded(p)),
-            );
+    fn release_boundary(&mut self) {
+        for pos in self.boundary_light.drain(..) {
+            let Some(chunk) = self.world.chunk(pos) else {
+                continue;
+            };
+            self.waiting_light.insert(pos);
+            // 实心块的亮度可能完全不变，但原来被邻块遮住的面已经露出来了。
+            // 等整批卸载后再入队，由常规队列去重并处理视距外的加载票。
+            if !chunk.is_empty() {
+                self.wanting_mesh.insert(pos);
+            }
         }
     }
 }
