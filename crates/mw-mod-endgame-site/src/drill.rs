@@ -24,11 +24,15 @@ pub type Vein = Vec<(u32, u32)>;
 const OWNER: &str = "endgame_drill";
 const TIER: u8 = 5;
 
+/// 按矿根方块及其世界上下文覆盖矿脉成分；返回 `None` 时回退到静态 `veins` 表。
+type VeinPicker = Box<dyn Fn(&World, BlockPos, BlockId) -> Option<Vein> + Send + Sync>;
+
 /// 批量钻机站点。
 pub struct DrillSite {
     /// 每档的方块，四个朝向都算。
     blocks: BTreeMap<BlockId, u8>,
     veins: BTreeMap<BlockId, Vein>,
+    picker: Option<VeinPicker>,
     /// 钻机位置与等级。
     tracked: BTreeMap<BlockPos, u8>,
     pub(crate) units: DrillClient,
@@ -56,10 +60,20 @@ impl DrillSite {
         Self {
             blocks,
             veins,
+            picker: None,
             tracked: BTreeMap::new(),
             units,
             pending: BTreeMap::new(),
         }
+    }
+
+    /// 安装按世界上下文选择矿脉的回调，用于区分共用同一 `BlockId` 的矿根（如 `ore_root_8`）。
+    pub fn with_vein_picker(
+        mut self,
+        picker: impl Fn(&World, BlockPos, BlockId) -> Option<Vein> + Send + Sync + 'static,
+    ) -> Self {
+        self.picker = Some(Box::new(picker));
+        self
     }
 
     /// 某格钻机还没搬走的产出，`(物品编号, 件数)`。位置上没有运转的钻机返回 `None`。
@@ -123,10 +137,12 @@ impl DrillSite {
         rows.retain(|pos, _| self.tracked.contains_key(pos));
         for (&pos, &tier) in &self.tracked {
             // 下方区块没加载时保持现状；加载到了而不是矿根就停。
-            let Some(below) = world.block(pos.offset([0, -1, 0])) else {
+            let root = pos.offset([0, -1, 0]);
+            let Some(below) = world.block(root) else {
                 continue;
             };
-            let Some(vein) = self.veins.get(&below) else {
+            let picked = self.picker.as_ref().and_then(|f| f(world, root, below));
+            let Some(vein) = picked.as_ref().or_else(|| self.veins.get(&below)) else {
                 rows.remove(&pos);
                 continue;
             };
@@ -196,5 +212,73 @@ impl DrillSite {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_world::{BlockDef, Registry};
+
+    #[test]
+    fn vein_picker_distinguishes_uranium_from_tungsten_on_shared_root() {
+        let mut reg = Registry::new();
+        let drill_id = reg.register(BlockDef::solid(DRILL_BLOCKS[0], 1)).unwrap();
+        let root8 = reg.register(BlockDef::solid("base:ore_root_8", 1)).unwrap();
+        let uranium = reg
+            .register(BlockDef::solid("base:ore_uranium", 1))
+            .unwrap();
+        let tungsten = reg
+            .register(BlockDef::solid("base:ore_tungsten", 1))
+            .unwrap();
+
+        let (item_w, item_u) = (10u32, 20u32);
+        let veins = BTreeMap::from([(root8, vec![(item_w, 7), (11, 2), (12, 1)])]);
+        let mut factory = Factory::new(mw_machine::Plant::new(
+            mw_power::Grid::new(mw_power::GridSpec::default()),
+            Box::new(mw_power::FlowAllocator),
+        ));
+        let mut site =
+            DrillSite::install(&mut factory, &reg, veins).with_vein_picker(move |w, root, b| {
+                let adj = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];
+                let u = adj
+                    .iter()
+                    .filter(|&&d| w.block(root.offset(d)) == Some(uranium))
+                    .count();
+                let t = adj
+                    .iter()
+                    .filter(|&&d| w.block(root.offset(d)) == Some(tungsten))
+                    .count();
+                (b == root8 && u > t).then(|| vec![(item_u, 7), (21, 2), (22, 1)])
+            });
+
+        let p_u = BlockPos::new(10, 5, 10);
+        let p_w = BlockPos::new(20, 5, 10);
+        let mut world = World::new();
+        world.insert_chunk(p_u.chunk(), mw_world::Chunk::default());
+        world.insert_chunk(p_w.chunk(), mw_world::Chunk::default());
+        world.set_block(p_u.offset([0, -1, 0]), root8);
+        world.set_block(p_u.offset([1, -1, 0]), uranium);
+        world.set_block(p_u, drill_id);
+        world.set_block(p_w.offset([0, -1, 0]), root8);
+        world.set_block(p_w.offset([1, -1, 0]), tungsten);
+        world.set_block(p_w, drill_id);
+
+        let events = [
+            WorldEvent::BlockChanged {
+                pos: p_u,
+                old: BlockId(0),
+                new: drill_id,
+            },
+            WorldEvent::BlockChanged {
+                pos: p_w,
+                old: BlockId(0),
+                new: drill_id,
+            },
+        ];
+        site.apply(&mut factory, &world, &events);
+
+        assert_eq!(site.held(p_u), Some(vec![(item_u, 0), (21, 0), (22, 0)]));
+        assert_eq!(site.held(p_w), Some(vec![(item_w, 0), (11, 0), (12, 0)]));
     }
 }
