@@ -54,6 +54,7 @@ pub struct ChunkStreamer {
     wanting_mesh: mesh_queue::MeshQueue,
     interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
+    light_hints: light_jobs::LightHints,
     light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途、即将建）的网格的合并步长，1 为细网格。
@@ -128,6 +129,7 @@ impl ChunkStreamer {
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
             interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
+            light_hints: light_jobs::LightHints::default(),
             light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
