@@ -1,9 +1,10 @@
-//! 第一人称的手和手里的东西：单独一张多重采样图层，叠在成品画面上。
+//! 第一人称的手和手里的东西。快速光栅档可直接叠到成品画面，其余情况用多重采样图层。
 //!
 //! 画在场景、超分、景深和插帧之后、界面之前，所以不会穿墙、不拖影、不被虚化；
 //! 生成帧上叠同一张图层。受光用体素渲染器这一帧的天空与太阳数据，见 `shader.wgsl`。
 //!
 //! 调用方每帧给一次视图空间里的三角形和贴图（[`HandFrame`]），不给就不画。
+mod direct;
 mod layer;
 mod pipelines;
 
@@ -108,6 +109,8 @@ impl Renderer {
         encoder: &mut CommandEncoder,
         targets: [Option<&TextureView>; 2],
     ) {
+        let direct =
+            self.generation.is_none() && self.voxel.as_ref().is_some_and(|v| v.fast_raster());
         let count = self.hand.count;
         let (Some(kit), Some(uniform), Some(voxels)) =
             (&mut self.hand.kit, self.hand.pending, &self.voxel)
@@ -127,20 +130,21 @@ impl Renderer {
         let s = &self.screen;
         let exposure = self.stage.post.as_ref().map(|p| p.exposure());
         let (globals, day) = voxels.light_buffers();
-        kit.draw(
-            &s.device,
-            &s.queue,
-            encoder,
-            pipelines::Draw {
-                size: s.size,
-                uniform: bytemuck::bytes_of(&uniform),
-                globals,
-                day,
-                exposure,
-                count,
-                targets,
-            },
-        );
+        let draw = pipelines::Draw {
+            size: s.size,
+            uniform: bytemuck::bytes_of(&uniform),
+            globals,
+            day,
+            exposure,
+            count,
+            targets,
+        };
+        match targets {
+            [Some(view), None] if direct && view.texture().sample_count() == 1 => {
+                kit.draw_direct(&s.device, &s.queue, encoder, draw, view);
+            }
+            _ => kit.draw(&s.device, &s.queue, encoder, draw),
+        }
     }
 }
 

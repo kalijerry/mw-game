@@ -75,7 +75,15 @@ impl Rig {
             }
         }
         let perf = ("Immediate", 4.2, None);
-        let mut hud = crate::voxel_app::hud_info(&self.world.game, &self.vui.ui, None, perf);
+        let immersion = view::Immersion::at(&self.world.game, eye.as_dvec3());
+        immersion.apply(&mut self.gpu);
+        let mut hud = crate::voxel_app::hud_info(
+            &self.world.game,
+            &self.vui.ui,
+            None,
+            perf,
+            immersion.in_lava,
+        );
         if matches!(panel, Panel::Moving | Panel::Debug) {
             (hud.pos, hud.yaw) = (eye.as_dvec3(), yaw);
         }
@@ -104,7 +112,7 @@ impl Rig {
             revision: 1,
             moving: &[],
             fov: 0.,
-            far: 0.,
+            far: (self.world.game.view_distance() as f32 * 16. * 1.5).max(220.),
         };
         let overlay = &self.overlay;
         let t0 = Instant::now();

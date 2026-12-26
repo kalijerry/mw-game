@@ -67,7 +67,7 @@ impl Rig {
         let radius_h = number("MW_BENCH_RADIUS", 12) as i32;
         let cfg = StreamConfig {
             radius_h,
-            lod: mw_stream::rings_for(radius_h, 10),
+            lod: mw_stream::rings_for(radius_h, crate::fast_raster::detail(10) as i32),
             threads: 2,
             ..StreamConfig::default()
         };

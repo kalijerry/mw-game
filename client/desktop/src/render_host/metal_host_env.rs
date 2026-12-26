@@ -66,13 +66,6 @@ pub(super) fn update_weather(
     }
 }
 
-/// 同步镜头所在处的水下或熔岩浸没状态到 Metal 渲染器。
-pub(super) fn set_submerged(renderer: &mut Renderer, game: &VoxelGame, eye: DVec3) {
-    let over = game.submerged_at(eye);
-    let in_lava = game.head_in_lava(eye);
-    renderer.set_submerged(map_submerged(over, eye.y as f32, in_lava));
-}
-
 /// 退出世界回到标题或性能测试页时清理天气与浸没残留。
 pub(super) fn clear_env(renderer: &mut Renderer) {
     renderer.set_sky_override(None);

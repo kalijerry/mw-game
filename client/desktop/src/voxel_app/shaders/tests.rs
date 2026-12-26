@@ -2,6 +2,18 @@ use super::*;
 use mw_graphics::voxel::{pack::ShaderPack, textures::TileSet};
 
 #[test]
+fn fast_raster_overrides_saved_tiers_and_uses_native_resolution() {
+    for setting in ShaderTier::ALL {
+        assert_eq!(startup_tier(Tier::Baseline, setting, true), Tier::Baseline);
+        assert_eq!(startup_tier(Tier::Baseline, setting, false), tier(setting));
+    }
+    assert_eq!(startup_tier(Tier::High, ShaderTier::Low, false), Tier::High);
+    let q = host::FAST_RASTER;
+    assert_eq!(q.scale, 1.);
+    assert!(!q.temporal && !q.glow && !q.depth_blur);
+}
+
+#[test]
 fn the_layered_tiers_fall_back_to_the_lowest_without_room() {
     let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
         return;

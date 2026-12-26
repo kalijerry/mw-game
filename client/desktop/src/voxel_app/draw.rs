@@ -67,6 +67,9 @@ impl Play {
             || self
                 .overlay
                 .sync_expedition_victory(&mut self.game, logical_size)
+            || self
+                .overlay
+                .sync_magic_victory(self.game.magic_hud_mut(), logical_size)
         {
             self.sync_cursor();
         }
@@ -75,18 +78,31 @@ impl Play {
             self.overlay.feed_victory_egui(&raw.events, t, logical_size);
             raw.events.clear();
         }
+        if self.overlay.magic_victory_open() {
+            let t = raw.time.unwrap_or(seconds as f64);
+            self.overlay
+                .feed_magic_victory_egui(&raw.events, t, logical_size);
+            raw.events.clear();
+        }
         self.update_hand(&out, &input, camera, dt);
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
             self.gpu.gpu_ms(),
         );
-        let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
+        let (at, forward, up) = self.shaken_view(&out);
+        let immersion = view::Immersion::at(&self.game, at);
+        let mut hud = status::hud_info(
+            &self.game,
+            &self.vui.ui,
+            notice.as_deref(),
+            perf,
+            immersion.in_lava,
+        );
         self.finish_hud(&mut hud, &out);
         hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
-        let (at, forward, up) = self.shaken_view(&out);
-        self.gpu.set_submerged(&self.game, at);
+        self.gpu.set_submerged(immersion);
         self.gpu.set_spectacles(&self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
