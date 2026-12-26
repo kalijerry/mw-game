@@ -9,7 +9,7 @@ use crate::convert::part;
 use crate::snapshot::Snapshot;
 use mw_coord::coord;
 use mw_scene::voxel::lamps::lamps_in;
-use mw_world::{estimate_open, estimate_sky, CoarseView, LodMesher, SharedChunk};
+use mw_world::{estimate_open, CoarseView, LodMesher, SharedChunk};
 
 impl ChunkStreamer {
     /// 让这些区块在下一次 `update` 里重建网格，方块没变但画法变了时用（如整体模型登记或撤销）。
@@ -65,18 +65,6 @@ impl ChunkStreamer {
             }
         }
         edited
-    }
-
-    /// `pos` 周围还有光照没算完的区块时，取它们上方直到加载顶端的区块，供网格任务估算直射天光。
-    fn unlit_cover(&self, pos: ChunkPos, around: &[SharedChunk]) -> Vec<SharedChunk> {
-        if around.iter().all(|p| p.lit.is_some()) {
-            return Vec::new();
-        }
-        let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
-        (pos.y + 3..=top + 1)
-            .step_by(3)
-            .flat_map(|y| self.world.share_around(ChunkPos::new(pos.x, y, pos.z), 1))
-            .collect()
     }
 
     /// 后台网格化并发上限（显式标记的玩家交互编辑可旁路）。
@@ -201,7 +189,8 @@ impl ChunkStreamer {
         }
         let mut shared = self.world.share_around(pos, 1);
         let edited = self.estimate_stale(&mut shared);
-        let above = self.unlit_cover(pos, &shared);
+        let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
+        let above = self.world.sky_cover(pos, &shared, top);
         let step = self.step_at(pos);
         self.mesh_step.insert(pos, step);
         let detail = self.finishes.settle(self.center, pos, step);
@@ -227,7 +216,7 @@ impl ChunkStreamer {
         let job: crate::pool::Job = Box::new(move || {
             mw_trace::zone!("区块.网格");
             let t = Instant::now();
-            estimate_sky(&mut shared, &above, &*registry);
+            above.estimate(&mut shared, &*registry);
             // 只有成批换上和玩家改动这类网格要传开；加载途中的不值得花这个时间。
             if interactive {
                 estimate_open(&mut shared, &edited, &*registry);
