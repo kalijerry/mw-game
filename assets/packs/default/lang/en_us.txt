@@ -3822,6 +3822,8 @@ ui.vault.dispatch.already_stocked = Targets already in stock; no duplicate order
 ui.vault.tip.slot_missing = Missing: {name} ({have}/{need})
 ui.vault.tip.batch_hint = Filled via Shift+; Shift+click output to craft up to ×{n}
 item.anvil = Anvil
+item.blast_furnace = Blast Furnace
+item.smoker = Smoker
 
 desk.vhud.unit_speed = blk/s
 desk.vhud.alt = ALT

@@ -95,6 +95,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:anvil",
+      "texture": "item/anvil"
+    },
+    {
       "key": "base:apiary_module_humid",
       "texture": "item/parcel"
     },
@@ -733,6 +737,10 @@
     {
       "key": "base:blank_scroll",
       "texture": "item/blank_scroll"
+    },
+    {
+      "key": "base:blast_furnace",
+      "texture": "item/blast_furnace"
     },
     {
       "key": "base:blister_copper",
@@ -8065,6 +8073,10 @@
     {
       "key": "base:smelting_furnace_t1",
       "texture": "item/smelting_furnace_t1"
+    },
+    {
+      "key": "base:smoker",
+      "texture": "item/smoker"
     },
     {
       "key": "base:snow",

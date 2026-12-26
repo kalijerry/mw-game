@@ -1,0 +1,30 @@
+{
+ "items": [
+  {
+   "key": "anvil",
+   "name": "锻砧",
+   "category": "block",
+   "max_stack": 64,
+   "color": 4671306
+  }
+ ],
+ "recipes": [
+  {
+   "id": "anvil",
+   "station": "workbench",
+   "shape": [
+    "III",
+    " I ",
+    "III"
+   ],
+   "key": {
+    "I": "iron_ingot"
+   },
+   "output": {
+    "item": "anvil",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}
