@@ -47,6 +47,10 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
             }
         }
     }
+    // 在地表长途行进前顺手补足浆果（84 个），供第四幕界核守卫战 20 击全程回血。
+    if bot.cell().y >= 55 && bot.have("berry") < 84 && bot.mainline_view().pedestals_lit < 4 {
+        let _ = bot.get("berry", 84);
+    }
     // 1) 按定位器方位长距离导航直到看见圣所砖。
     let mut marches = 0u32;
     loop {

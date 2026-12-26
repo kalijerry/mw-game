@@ -101,8 +101,9 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
     }
     equip_best_weapon(bot);
     eprintln!(
-        "    [界核守卫] 进场 csword={} slot={:?} held={:?}",
+        "    [界核守卫] 进场 csword={} berry={} slot={:?} held={:?}",
         bot.have("crystal_sword"),
+        bot.have("berry"),
         bot.slot_of("crystal_sword"),
         bot.inv.held().map(|s| bot.items.get(s.item).key.clone())
     );
@@ -164,7 +165,8 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
                 refresh_mainline(bot, 2);
                 equip_best_weapon(bot);
                 safe_ticks += 1;
-                if safe_ticks >= 6 {
+                let need_heal = bot.health <= 11 && safe_ticks < 40;
+                if safe_ticks >= 6 && !need_heal {
                     retreat = false;
                     safe_ticks = 0;
                 }
