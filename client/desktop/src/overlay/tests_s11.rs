@@ -127,7 +127,7 @@ fn full_map_claim_edit_toggles_claim_and_unclaim_on_clicked_chunk() {
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
-        has_xp: false,
+        xp_total: None,
         look_rect: None,
         touch_rects: Vec::new(),
         combat: None,

@@ -125,7 +125,11 @@ pub(super) fn shake_offset(time: f64, idx: u32, art: f32, bar: u8) -> f32 {
     }
 }
 
+const SATURATION_GOLD: Color32 = Color32::from_rgb(245, 200, 66);
+
 fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView, st: &VitalsStyle<'_>) {
+    let side = CELLS as f32 * art;
+    let bar_h = (art * 0.75).max(1.0);
     for i in (0..u32::from(h.max).div_ceil(PER_ICON)).rev() {
         let dy = if h.shaking && !st.reduced_motion {
             shake_offset(st.time, i, art, h.bar)
@@ -142,6 +146,22 @@ fn drumsticks(p: &Painter, right: f32, y: f32, art: f32, h: &HungerView, st: &Vi
         };
         if !paint_vital_sprite(p, at, art, elem, st) {
             vitals_icons::draw(p, at, art, &DRUMSTICK, fill, FOOD_TONES, st.pal.is_light);
+        }
+        let sat = super::vitals_layout::saturation_fraction(h.saturation, i);
+        if sat > 0.0 {
+            let icon_rect = Rect::from_min_size(at, egui::vec2(side, side));
+            let gold = SATURATION_GOLD.linear_multiply(0.92);
+            if sat >= 0.999 {
+                let stroke = Stroke::new((art * 0.5).max(1.0), gold);
+                p.rect_stroke(icon_rect.expand(0.5), 0.0, stroke, StrokeKind::Outside);
+            } else {
+                let w = (side * sat).max(art * 0.5).min(side);
+                let rim = Rect::from_min_size(
+                    Pos2::new(icon_rect.right() - w, icon_rect.bottom()),
+                    egui::vec2(w, bar_h),
+                );
+                p.rect_filled(rim, 0.0, gold);
+            }
         }
     }
 }
@@ -227,12 +247,22 @@ impl Overlay {
         scale: f32,
         v: &VitalsView,
         hunger: Option<&HungerView>,
-        has_xp: bool,
+        xp_ratio: Option<f32>,
         hurt_flash: f32,
         reduced_motion: bool,
     ) {
         if pal.look == mw_ui::skin::Look::Glass {
-            super::vitals_glass::draw(p, pal, hotbar, scale, v, hunger, has_xp, reduced_motion);
+            super::vitals_glass::draw(
+                p,
+                pal,
+                hotbar,
+                scale,
+                v,
+                hunger,
+                xp_ratio,
+                hurt_flash,
+                reduced_motion,
+            );
             return;
         }
         let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
@@ -243,7 +273,10 @@ impl Overlay {
             reduced_motion,
             hurt_flash,
         };
-        let r = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
+        let r = vitals_rects_for(hotbar, scale, art, v, hunger, xp_ratio.is_some());
+        if let Some(rect) = r.xp {
+            super::vitals_layout::draw_xp_bar(p, rect, xp_ratio, pal, skin);
+        }
         hearts(p, r.hearts.min, art, v, &st);
         if let Some(rect) = r.armor {
             armor_bar(p, rect.min, art, v, &st);

@@ -3,6 +3,10 @@
 use crate::{gameui::GameUi, overlay::HudInfo, survival::Mode};
 use mw_play::VoxelGame;
 
+fn hud_xp(mode: Mode, progress: mw_items::PlayerProgress) -> Option<u64> {
+    (mode != Mode::Creative && progress.total_xp_earned > 0).then_some(progress.total_xp_earned)
+}
+
 pub fn hud_info<'a>(
     game: &VoxelGame,
     ui: &GameUi,
@@ -46,7 +50,7 @@ pub fn hud_info<'a>(
         extra: Vec::new(),
         look: ui.ui.settings.look(),
         reduced_motion: ui.ui.settings.accessibility.reduced_motion,
-        has_xp: false,
+        xp_total: hud_xp(ui.mode(), game.player_progress()),
         look_rect: ui.look_bounds(),
         touch_rects: Vec::new(),
         combat: None,
@@ -103,6 +107,16 @@ pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
             ("profile", &profile),
         ],
     )
+}
+
+#[test]
+fn xp_uses_lifetime_earnings_and_hides_in_creative() {
+    let mut progress = mw_items::PlayerProgress::default();
+    assert_eq!(hud_xp(Mode::Survival, progress), None);
+    progress.award_xp(75);
+    assert!(progress.spend_xp(75));
+    assert_eq!(hud_xp(Mode::Survival, progress), Some(75));
+    assert_eq!(hud_xp(Mode::Creative, progress), None);
 }
 
 #[test]

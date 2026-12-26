@@ -23,8 +23,35 @@ pub(super) fn row_width(n: u32, art: f32, pitch: f32) -> f32 {
     }
 }
 
+/// 每升一个显示等级所需的累计历练点数（与 `PlayerProgress::display_level` 一致）。
+pub(super) const XP_PER_LEVEL: u64 = 50;
+
+/// 计算当前等级内的历练条填充比例（0.0..=1.0）。
+pub(super) fn xp_fill_ratio(total_xp_earned: u64) -> f32 {
+    (total_xp_earned % XP_PER_LEVEL) as f32 / XP_PER_LEVEL as f32
+}
+
+/// 计算第 `idx` 个饱腹图标对应的饱和度余量比例（`0.0..=1.0`）。
+pub(super) fn saturation_fraction(saturation_milli: u32, idx: u32) -> f32 {
+    let per_icon_milli = PER_ICON * 1_000;
+    let rem = saturation_milli
+        .saturating_sub(idx.saturating_mul(per_icon_milli))
+        .min(per_icon_milli);
+    rem as f32 / per_icon_milli as f32
+}
+
+/// 经验条矩形，复用 `mw_ui::hud::XP_LIFT` 与 `XP_HEIGHT` 的预留槽位。
+pub(super) fn xp_bar_rect(hotbar: Rect, scale: f32) -> Rect {
+    let y = hotbar.top() - mw_ui::hud::XP_LIFT * scale;
+    Rect::from_min_size(
+        Pos2::new(hotbar.left(), y),
+        egui::vec2(hotbar.width(), mw_ui::hud::XP_HEIGHT * scale),
+    )
+}
+
 /// 各条占的矩形，布局与绘制分开，方便测试。
 pub(super) struct VitalsRects {
+    pub xp: Option<Rect>,
     pub hearts: Rect,
     pub armor: Option<Rect>,
     pub hunger: Option<Rect>,
@@ -43,7 +70,7 @@ pub(super) fn vitals_rects(
     vitals_rects_for(hotbar, scale, art, v, hunger, true)
 }
 
-/// 按是否存在有效历练条计算生命/护甲/饱腹/进食/氧气各行矩形。
+/// 按是否存在有效历练条计算经验/生命/护甲/饱腹/进食/氧气各行矩形。
 pub(super) fn vitals_rects_for(
     hotbar: Rect,
     scale: f32,
@@ -53,6 +80,7 @@ pub(super) fn vitals_rects_for(
     has_xp: bool,
 ) -> VitalsRects {
     let icon = CELLS as f32 * art;
+    let xp = has_xp.then(|| xp_bar_rect(hotbar, scale));
     let lift = if has_xp { LIFT_WITH_XP } else { LIFT_NO_XP };
     let y = hotbar.top() - lift * scale - icon;
     let hearts = Rect::from_min_size(
@@ -91,10 +119,97 @@ pub(super) fn vitals_rects_for(
     };
     let air = (v.air_ms < v.max_air_ms).then(|| right_row(10, air_y, PITCH));
     VitalsRects {
+        xp,
         hearts,
         armor,
         hunger: hunger_rect,
         eating,
         air,
+    }
+}
+
+const XP_SEGMENTS: usize = 18;
+
+/// 绘制快捷栏上方的历练经验槽（复用 `LIFT_WITH_XP` / `XP_LIFT` 预留位置）。
+pub(super) fn draw_xp_bar(
+    p: &egui::Painter,
+    rect: Rect,
+    ratio: Option<f32>,
+    pal: &super::theme_bridge::HudPalette,
+    skin: Option<&mw_uipaint::GuiSkin>,
+) {
+    let skinned =
+        skin.is_some_and(|s| s.paint_element_for_look(p, rect, "bar_xp_bg", pal.look, 2.0));
+    if !skinned {
+        p.rect_filled(rect, pal.r1, pal.surface_recessed);
+    }
+    if let Some(f) = ratio.map(|v| v.clamp(0.0, 1.0)).filter(|&v| v > 0.0) {
+        let inner = rect.shrink(1.5);
+        let fill_w = (inner.width() * f).floor();
+        if fill_w > 0.0 {
+            let fill = Rect::from_min_size(inner.min, egui::vec2(fill_w, inner.height()));
+            if !skin
+                .is_some_and(|s| s.paint_element_for_look(p, fill, "bar_xp_fill", pal.look, 2.0))
+            {
+                p.rect_filled(fill, pal.r1, pal.accent);
+            }
+        }
+    }
+    let inner = rect.shrink(1.5);
+    let tick = pal.border_default.linear_multiply(0.6);
+    let stroke = egui::Stroke::new(1.0_f32, tick);
+    for i in 1..XP_SEGMENTS {
+        let x = inner.left() + (inner.width() * i as f32 / XP_SEGMENTS as f32).round();
+        p.line_segment(
+            [Pos2::new(x, inner.top()), Pos2::new(x, inner.bottom())],
+            stroke,
+        );
+    }
+    if !skinned {
+        p.rect_stroke(
+            rect,
+            pal.r1,
+            egui::Stroke::new(1.0_f32, pal.border_default),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn xp_bar_sits_between_hotbar_and_vitals_when_present() {
+        let hotbar = Rect::from_min_size(Pos2::new(100.0, 600.0), egui::vec2(360.0, 40.0));
+        let v = VitalsView::default();
+        let with_xp = vitals_rects_for(hotbar, 2.0, 4.0, &v, None, true);
+        let xp = with_xp.xp.expect("有历练时应预留经验条矩形");
+        assert!(xp.bottom() <= hotbar.top());
+        assert!(with_xp.hearts.bottom() <= xp.top());
+        assert_eq!(xp.left(), hotbar.left());
+        assert_eq!(xp.right(), hotbar.right());
+
+        let no_xp = vitals_rects_for(hotbar, 2.0, 4.0, &v, None, false);
+        assert!(no_xp.xp.is_none());
+        assert!(no_xp.hearts.bottom() > with_xp.hearts.bottom());
+    }
+
+    #[test]
+    fn xp_fill_ratio_wraps_every_fifty_points() {
+        assert!((xp_fill_ratio(0) - 0.0).abs() < 1e-6);
+        assert!((xp_fill_ratio(25) - 0.5).abs() < 1e-6);
+        assert!((xp_fill_ratio(50) - 0.0).abs() < 1e-6);
+        assert!((xp_fill_ratio(75) - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn saturation_fraction_maps_milli_points_per_drumstick() {
+        assert_eq!(saturation_fraction(0, 0), 0.0);
+        assert!((saturation_fraction(1_000, 0) - 0.5).abs() < 1e-6);
+        assert_eq!(saturation_fraction(2_000, 0), 1.0);
+        assert_eq!(saturation_fraction(2_000, 1), 0.0);
+        assert!((saturation_fraction(5_000, 2) - 0.5).abs() < 1e-6);
+        assert_eq!(saturation_fraction(20_000, 9), 1.0);
     }
 }

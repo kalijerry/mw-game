@@ -37,7 +37,7 @@ fn draw_at(o: &Overlay, size: (f32, f32)) {
         extra: Vec::new(),
         look: mw_ui::skin::Look::Dark,
         reduced_motion: false,
-        has_xp: false,
+        xp_total: None,
         look_rect: None,
         touch_rects: Vec::new(),
         combat: None,
