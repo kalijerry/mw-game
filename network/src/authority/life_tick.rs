@@ -82,6 +82,7 @@ impl AuthorityState {
         let act = self.diets.take_activity(player.0);
         let plan = self.plan_tick(player, QUANTUM_MS as u32, env, act)?;
         self.commit_hurt(plan, (player, OpId(0), now, Digest(0)), Ledger::Server, &[])?;
+        self.tick_status_effects(player, QUANTUM_MS, now)?;
         Ok(())
     }
 }

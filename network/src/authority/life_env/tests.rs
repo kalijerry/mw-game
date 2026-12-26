@@ -111,3 +111,156 @@ fn combined_regeneration_and_poison_is_deterministic_across_splits() {
     }
     assert_eq!((hp_step, total_delta), (hp_whole, delta_whole));
 }
+
+fn effect_test_host(feet: [f64; 3], health: u32) -> super::super::state::AuthorityState {
+    use super::super::state::AuthorityState;
+    use super::super::terrain::TerrainModule;
+    use mw_mod_diet::{Intensity, PlayerDiet};
+    use mw_mod_vitals::VitalsRec;
+    use mw_runtime::{ModuleSet, WorldConfig};
+    use mw_session::PlayerId;
+    use mw_world::{Chunk, ChunkPos, LocalPos, NameTable};
+    use std::sync::Arc;
+
+    let names = Arc::new(NameTable::from_names(
+        ["air", "stone", "lava", "water", "chest"]
+            .map(|n| format!("base:{n}"))
+            .into(),
+    ));
+    let mut chunk = Chunk::default();
+    for x in 0..16 {
+        for z in 0..16 {
+            chunk.set(LocalPos::new(x, 0, z), mw_world::BlockId(1));
+        }
+    }
+    for y in [1, 2] {
+        chunk.set(LocalPos::new(3, y, 3), mw_world::BlockId(2));
+        chunk.set(LocalPos::new(5, y, 3), mw_world::BlockId(3));
+    }
+    let mut set = ModuleSet::new();
+    set.add(TerrainModule::new(
+        (*names).clone(),
+        [(ChunkPos::new(0, 0, 0), chunk)].into(),
+    ));
+    let world = set.build(WorldConfig::default()).unwrap();
+    let mut st = AuthorityState::for_test(
+        world,
+        names.clone(),
+        names,
+        Default::default(),
+        Default::default(),
+    );
+    let p = PlayerId(1);
+    st.admit_player(p, None, feet, 0);
+    st.grants
+        .grant(
+            super::super::grants::hash_ticket(&[p.0 as u8; 32]),
+            p,
+            1,
+            ChunkPos::new(0, 0, 0),
+        )
+        .unwrap();
+    st.stand_for_test(p, feet);
+    st.diets
+        .state
+        .insert(p.0, PlayerDiet::new(Intensity::Standard));
+    let cfg = st.vitals.state.config().clone();
+    let mut rec = VitalsRec::fresh(&cfg);
+    rec.snap.health = health;
+    st.vitals.state.insert(p.0, rec, 0);
+    st.active_players.insert(p, 0);
+    st
+}
+
+#[test]
+fn host_fire_resist_negates_lava_and_fire_damage() {
+    use mw_mod_vitals::DamageSource;
+    use mw_session::PlayerId;
+
+    let p = PlayerId(1);
+    let mut st = effect_test_host([3.5, 1.0, 3.5], 20);
+    assert_eq!(st.surroundings(p).fire_resist, 0);
+
+    assert!(st.apply_status_effect(p, StatusKind::FireResist, 0, 5_000));
+    assert_eq!(st.surroundings(p).fire_resist, 100);
+    assert!(!st.plan_hurt(p, 6, DamageSource::Fire).unwrap().hit_landed);
+    assert!(!st.plan_hurt(p, 4, DamageSource::Lava).unwrap().hit_landed);
+
+    st.tick_status_effects(p, 5_000, 5_000).unwrap();
+    assert!(st.status_effects(p).is_none());
+    assert_eq!(st.surroundings(p).fire_resist, 0);
+    assert!(st.plan_hurt(p, 6, DamageSource::Fire).unwrap().hit_landed);
+}
+
+#[test]
+fn host_slow_falling_negates_fall_damage() {
+    use mw_mod_vitals::DamageSource;
+    use mw_session::PlayerId;
+
+    let p = PlayerId(1);
+    let mut st = effect_test_host([1.5, 1.0, 1.5], 20);
+    assert!(st.plan_hurt(p, 8, DamageSource::Fall).unwrap().hit_landed);
+
+    assert!(st.apply_status_effect(p, StatusKind::SlowFalling, 0, 3_000));
+    assert!(!st.plan_hurt(p, 8, DamageSource::Fall).unwrap().hit_landed);
+
+    st.tick_status_effects(p, 3_000, 3_000).unwrap();
+    assert!(st.plan_hurt(p, 8, DamageSource::Fall).unwrap().hit_landed);
+}
+
+#[test]
+fn host_water_breathing_prevents_drowning() {
+    use mw_mod_vitals::DamageSource;
+    use mw_session::PlayerId;
+
+    let p = PlayerId(1);
+    let mut st = effect_test_host([5.5, 1.0, 3.5], 20);
+    assert!(st.surroundings(p).head_in_water);
+    assert!(
+        st.plan_hurt(p, 2, DamageSource::Drowning)
+            .unwrap()
+            .hit_landed
+    );
+
+    st.status_effects_mut(p)
+        .apply(StatusKind::WaterBreathing, 0, 4_000);
+    assert!(!st.surroundings(p).head_in_water);
+    assert!(
+        !st.plan_hurt(p, 2, DamageSource::Drowning)
+            .unwrap()
+            .hit_landed
+    );
+
+    st.tick_status_effects(p, 4_000, 4_000).unwrap();
+    assert!(st.surroundings(p).head_in_water);
+    assert!(
+        st.plan_hurt(p, 2, DamageSource::Drowning)
+            .unwrap()
+            .hit_landed
+    );
+}
+
+#[test]
+fn host_regeneration_heals_via_tick_and_caps_at_max() {
+    use mw_session::PlayerId;
+
+    let p = PlayerId(1);
+    let mut st = effect_test_host([1.5, 1.0, 1.5], 18);
+    st.apply_status_effect(p, StatusKind::Regeneration, 0, 10_000);
+    st.tick_status_effects(p, 10_000, 10_000).unwrap();
+    assert_eq!(st.vitals.rec(p.0).unwrap().health(), 20);
+    assert!(st.status_effects(p).is_none());
+}
+
+#[test]
+fn host_poison_damages_via_tick_and_leaves_one_hp() {
+    use mw_session::PlayerId;
+
+    let p = PlayerId(1);
+    let mut st = effect_test_host([1.5, 1.0, 1.5], 5);
+    st.apply_status_effect(p, StatusKind::Poison, 0, 10_000);
+    st.tick_status_effects(p, 10_000, 10_000).unwrap();
+    assert_eq!(st.vitals.rec(p.0).unwrap().health(), 1);
+    assert!(!st.vitals.rec(p.0).unwrap().is_dead());
+    assert!(st.status_effects(p).is_none());
+}

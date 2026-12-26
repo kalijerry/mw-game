@@ -57,6 +57,8 @@ pub(super) struct VitalsHost {
     hurt_seq: BTreeMap<u64, u64>,
     /// 每名玩家近期已生效的受击记录（最多 4 条，按由旧到新排）；不落盘，重生或下线清空。
     recent_hurts: BTreeMap<u64, VecDeque<PlayerHurtSync>>,
+    /// 每名玩家生效中的定时状态效果；不落盘。
+    pub(super) effects: BTreeMap<u64, mw_mod_vitals::StatusEffects>,
 }
 
 impl Default for VitalsHost {
@@ -79,6 +81,7 @@ impl VitalsHost {
             nourish: BTreeMap::new(),
             hurt_seq: BTreeMap::new(),
             recent_hurts: BTreeMap::new(),
+            effects: BTreeMap::new(),
         }
     }
 

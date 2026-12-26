@@ -73,6 +73,19 @@ impl AuthorityState {
         if core.mode == Mode::Creative && cause != DamageSource::Command {
             return Ok(HurtPlan::default());
         }
+        if let Some(fx) = self.status_effects(player) {
+            let amount = match cause {
+                DamageSource::Fire | DamageSource::Lava => {
+                    super::life_env::adjusted_fire_damage(amount, fx)
+                }
+                DamageSource::Fall => super::life_env::adjusted_fall_damage(amount, fx),
+                DamageSource::Drowning if !super::life_env::should_drown(0, fx) => 0,
+                _ => amount,
+            };
+            if amount == 0 {
+                return Ok(HurtPlan::default());
+            }
+        }
         let (amount, wear_raw) = super::death_armor::mitigate_damage(self, player, amount, cause);
         self.plan_hit(player, LifeAction::Damage { amount, cause }, wear_raw)
     }
