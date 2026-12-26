@@ -69,13 +69,6 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
             }
         }
     }
-    eprintln!(
-        "    [裂隙门] 开始搭门，origin=({},{},{})，rift_stone={}",
-        origin.x,
-        origin.y,
-        origin.z,
-        bot.have("rift_stone")
-    );
     for (u, v) in EDGES {
         let cell = origin.offset([u, v, 0]);
         if bot.name(cell) == "base:rift_stone" {
@@ -113,10 +106,6 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                 bot.place_firmly("rift_stone", cell)?;
             }
         }
-        eprintln!(
-            "    [裂隙门] 已摆 ({u},{v})，剩 rift_stone={}",
-            bot.have("rift_stone")
-        );
     }
     for v in 1..=3 {
         for u in 1..=2 {
@@ -171,15 +160,21 @@ pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<()
         walk_into_portal(bot, portal, "cinder_rift")?;
     }
     reset_sense_after_dim_switch(bot);
-    let returns = find_loaded_blocks(
-        bot,
-        "base:cinder_portal",
-        bot.cell(),
-        16,
-        bot.cell().y - 4,
-        bot.cell().y + 6,
-    );
-    memo.cinder_return = returns.into_iter().next();
+    for _ in 0..8 {
+        let returns = find_loaded_blocks(
+            bot,
+            "base:cinder_portal",
+            bot.cell(),
+            16,
+            bot.cell().y - 4,
+            bot.cell().y + 6,
+        );
+        if let Some(p) = returns.into_iter().next() {
+            memo.cinder_return = Some(p);
+            break;
+        }
+        bot.wait(0.4);
+    }
     if memo.cinder_return.is_none() {
         return Err("进入炽隙维度后未找到原点安全返程门".into());
     }
@@ -247,6 +242,7 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
 
     let portal = memo.cinder_return.ok_or("丢失炽隙返程门记忆")?;
     bridge_toward(bot, mid(portal), 46, 140)?;
+    super::bridge::drop_to_portal(bot, portal, "overworld");
     walk_into_portal(bot, portal, "overworld")?;
     reset_sense_after_dim_switch(bot);
     refresh_mainline(bot, 15);

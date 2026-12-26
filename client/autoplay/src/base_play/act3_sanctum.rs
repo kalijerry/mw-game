@@ -13,6 +13,11 @@ use mw_world::{BlockPos, Coord};
 /// 合成 `sanctum_locator` 与 4 把 `sanctum_key`，使用定位器获取圣所方向提示。
 pub(crate) fn craft_and_locate_sanctum(bot: &mut Bot) -> Result<(), Stuck> {
     safe_tidy(bot);
+    for k in ["cinder_shard", "rift_dust", "deep_crystal"] {
+        if bot.have(k) > 0 {
+            bot.book.mark_stocked(&bot.items, k);
+        }
+    }
     if bot.have("sanctum_locator") == 0 {
         bot.get("sanctum_locator", 1)?;
     }

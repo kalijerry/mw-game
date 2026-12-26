@@ -134,6 +134,20 @@ fn walk_one_safe(bot: &mut Bot, target: BlockPos) {
     }
 }
 
+/// 从高架桥上安全挖开脚下临时垫脚石，落回传送门高度。
+pub(crate) fn drop_to_portal(bot: &mut Bot, portal: BlockPos, want_dim: &str) {
+    for _ in 0..8 {
+        if bot.cell().y <= portal.y + 1 || in_dim(bot, want_dim) {
+            break;
+        }
+        let below = bot.cell().offset([0, -1, 0]);
+        if !matches!(bot.name(below), "base:cinder_portal" | "base:rift_stone") {
+            let _ = clear_cell(bot, below);
+        }
+        bot.wait(0.2);
+    }
+}
+
 /// 走入并右键触发传送门方块，直到切换到目标维度 `want_dim`。
 pub(crate) fn walk_into_portal(
     bot: &mut Bot,
