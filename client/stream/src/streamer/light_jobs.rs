@@ -4,6 +4,7 @@
 use super::budget::Budget;
 use super::depth::Kind;
 use super::jobs::{track, SNAPSHOT_BUDGET};
+use super::light_order::LightOrder;
 use super::*;
 use std::cmp::Reverse;
 
@@ -108,19 +109,16 @@ impl ChunkStreamer {
         if self.waiting_light.is_empty() || self.lighting.len() >= self.max_lighting() {
             return;
         }
-        let mut list: Vec<ChunkPos> = self.waiting_light.iter().copied().collect();
-        list.sort_by_cached_key(|p| self.light_order(*p));
+        let cursor = std::mem::take(&mut self.light_resume);
+        let order = LightOrder::new(&self.waiting_light, cursor, |p| self.light_order(p));
         let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
         let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));
         let max_lighting = self.max_lighting();
-        // 编辑过的每帧都看，加载中的从上一帧停下的地方接着看，轮完再从最近处开始。
-        let edited = list.partition_point(|p| self.world.light_settled(*p));
-        let resume = std::mem::take(&mut self.light_resume).clamp(edited, list.len());
-        let turn = (0..edited).chain(resume..list.len());
+        let (edited, resume) = (order.edited, order.resume);
         let mut batch: Vec<crate::pool::Job> = Vec::new();
-        for (i, pos) in turn.map(|i| (i, list[i])) {
+        for (i, pos) in order.turn() {
             if !self.world.is_loaded(pos) {
                 self.waiting_light.remove(&pos);
                 continue;
