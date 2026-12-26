@@ -99,7 +99,8 @@ impl ChunkStreamer {
                     serial,
                     region,
                 } => {
-                    let current = self.lighting.get(&pos) == Some(&serial);
+                    let current =
+                        self.waiting_light.has_parked() && self.lighting.get(&pos) == Some(&serial);
                     self.apply_light(pos, serial, region);
                     // 修订号过期时写回会重新标脏。迟到的旧任务不能替新一代报就绪。
                     if current && self.world.light_settled(pos) && !self.world.light_dirty(pos) {

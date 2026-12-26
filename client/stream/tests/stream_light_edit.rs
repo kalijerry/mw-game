@@ -21,6 +21,7 @@ fn edited_light_equals_full_flood_for_every_thread_count() {
     let blocks = [palette.stone, AIR, palette.water, palette.dirt, AIR];
     for threads in [1, 2, 4] {
         let mut s = streamer(9, threads, 2, 2);
+        s.set_light_wakeups(true);
         let mut shown = Shown::default();
         settle(&mut s, START, &mut shown);
         let mut rng = 0x2545_F491_4F6C_DD1D_u64;
@@ -62,6 +63,7 @@ fn obsolete_flood_does_not_report_the_sky_ready() {
     let mut reg = Registry::new();
     let palette = Palette::register(&mut reg).unwrap();
     let mut s = streamer(9, 1, 2, 2);
+    s.set_light_wakeups(true);
     let at = ChunkPos::new(0, 0, 0);
     let above = at.offset([1, 1, 1]);
     let mut mixed = Chunk::default();

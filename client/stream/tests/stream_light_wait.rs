@@ -44,6 +44,7 @@ fn stream(hosted: bool) -> ChunkStreamer {
 #[test]
 fn late_terrain_recheck_survives_turns_tickets_and_reloads() {
     let mut s = stream(false);
+    s.set_light_wakeups(true);
     let p = HOME.offset([2, 0, 0]);
     let side = p.offset([1, 0, 0]);
     for n in p.neighbors26() {
@@ -89,6 +90,7 @@ fn late_terrain_recheck_survives_turns_tickets_and_reloads() {
 #[test]
 fn sky_rechecks_the_second_layer_after_plain_settlement_then_unload() {
     let mut s = stream(true);
+    s.set_light_wakeups(true);
     let a = HOME.offset([-1, 1, -1]);
     let b = HOME.offset([1, 2, 1]);
     for p in [a, b] {
@@ -116,6 +118,7 @@ fn sky_rechecks_the_second_layer_after_plain_settlement_then_unload() {
 #[test]
 fn a_missing_notification_still_allows_progress() {
     let mut s = stream(true);
+    s.set_light_wakeups(true);
     let up = HOME.offset([0, 1, 0]);
     s.insert_remote(up, Chunk::default());
     let _ = s.world_mut().take_light_dirty();
@@ -138,7 +141,9 @@ fn a_missing_notification_still_allows_progress() {
 fn a_stalled_frontier_does_not_reenter_the_order_every_frame() {
     let run = |enabled| {
         let mut s = stream(false);
-        s.set_light_wakeups(enabled);
+        if enabled {
+            s.set_light_wakeups(true);
+        }
         for x in -1..=1 {
             for z in -1..=1 {
                 s.insert_remote(ChunkPos::new(x, 0, z), Chunk::default());
@@ -154,4 +159,23 @@ fn a_stalled_frontier_does_not_reenter_the_order_every_frame() {
     let new = run(true);
     assert_eq!(old, (9 * 32, 9 * 32));
     assert!(new.0 <= 9 * 5 && new.1 <= 9 * 5, "{new:?}");
+}
+
+#[test]
+fn disabling_wakeups_returns_blocked_work_to_the_default_queue() {
+    let mut s = stream(true);
+    let up = HOME.offset([0, 1, 0]);
+    s.insert_remote(up, Chunk::default());
+    let _ = s.world_mut().take_light_dirty();
+    s.insert_remote(HOME, Chunk::default());
+    s.update(HOME.origin());
+    assert_eq!(s.light_work().parked, 0);
+    s.set_light_wakeups(true);
+    s.update(HOME.origin());
+    assert_eq!(s.light_work().parked, 1);
+    s.set_light_wakeups(false);
+    assert_eq!(s.light_work().parked, 0);
+    s.revoke(up);
+    s.update(HOME.origin());
+    assert!(s.world().light_settled(HOME));
 }

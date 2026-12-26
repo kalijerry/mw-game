@@ -56,13 +56,17 @@ pub(super) struct LightWait {
     by_need: HashMap<Need, u32>,
     cursor: Option<ChunkPos>,
     frames: u8,
-    hints_only: bool,
+    pub(super) wakeups: bool,
     pub(super) work: LightWork,
 }
 
 impl LightWait {
     pub(super) fn contains(&self, p: &ChunkPos) -> bool {
-        self.ready.contains_key(p) || self.parked.contains_key(p)
+        self.ready.contains_key(p) || (self.has_parked() && self.parked.contains_key(p))
+    }
+
+    pub(super) fn has_parked(&self) -> bool {
+        !self.parked.is_empty()
     }
 
     pub(super) fn is_empty(&self) -> bool {
@@ -76,9 +80,11 @@ impl LightWait {
 
     /// 新块、替换和编辑都会标脏。撤销自己的旧等待，唤醒等此处地形的任务。
     pub(super) fn insert(&mut self, p: ChunkPos) {
-        self.cancel(p);
         self.ready.insert(p, false);
-        self.wake(Need::Terrain(p));
+        if self.has_parked() {
+            self.cancel(p);
+            self.wake(Need::Terrain(p));
+        }
     }
 
     pub(super) fn extend(&mut self, dirty: Vec<ChunkPos>) {
@@ -90,16 +96,20 @@ impl LightWait {
     /// 卸载后，上方的旧天光依赖可能已不再需要。
     pub(super) fn remove(&mut self, p: &ChunkPos) {
         self.ready.remove(p);
-        self.cancel(*p);
-        self.lit(*p);
+        if self.has_parked() {
+            self.cancel(*p);
+            self.lit(*p);
+        }
     }
 
     pub(super) fn lit(&mut self, p: ChunkPos) {
-        self.wake(Need::Sky(p));
+        if self.has_parked() {
+            self.wake(Need::Sky(p));
+        }
     }
 
     pub(super) fn park(&mut self, p: ChunkPos, n: ChunkPos, sky: bool) -> usize {
-        if self.hints_only || self.parked.len() >= LIMIT {
+        if !self.wakeups || self.parked.len() >= LIMIT {
             return 0;
         }
         let need = if sky { Need::Sky(n) } else { Need::Terrain(n) };
@@ -142,8 +152,11 @@ impl LightWait {
 
     /// 允许调用方直接改世界。即使没有装卸通知，也按坐标轮转，每八帧最多重查一小段。
     pub(super) fn retry(&mut self) {
+        if self.parked.is_empty() {
+            return;
+        }
         self.frames = self.frames.wrapping_add(1);
-        if self.parked.is_empty() || self.frames % 8 != 0 {
+        if self.frames % 8 != 0 {
             return;
         }
         let start = self.cursor.map_or(Unbounded, Excluded);
@@ -159,10 +172,10 @@ impl LightWait {
 }
 
 impl ChunkStreamer {
-    /// 切换光照调度对照策略。默认按依赖唤醒，关闭后仅用提示逐帧复核。
+    /// 试用按依赖唤醒的调度策略。默认仍用提示逐帧复核，关闭时待查任务全部归队。
     pub fn set_light_wakeups(&mut self, enabled: bool) {
         let queue = &mut self.waiting_light;
-        queue.hints_only = !enabled;
+        queue.wakeups = enabled;
         if !enabled {
             for p in std::mem::take(&mut queue.parked).into_keys() {
                 queue.ready.insert(p, false);
@@ -202,11 +215,18 @@ mod tests {
     use super::*;
     use mw_coord::Coord;
 
+    fn enabled_queue() -> LightWait {
+        LightWait {
+            wakeups: true,
+            ..LightWait::default()
+        }
+    }
+
     #[test]
     fn each_dependency_releases_only_its_own_positions() {
         let n = ChunkPos::new(-5_000_000_000, 8, 5_000_000_000);
         for sky in [false, true] {
-            let mut q = LightWait::default();
+            let mut q = enabled_queue();
             let mut count = 0;
             for y in if sky { -2..=-1 } else { -1..=1 } {
                 for x in -1..=1 {
@@ -241,7 +261,7 @@ mod tests {
 
     #[test]
     fn full_index_keeps_overflow_ready_and_rotates_retries() {
-        let mut q = LightWait::default();
+        let mut q = enabled_queue();
         for x in 0..=LIMIT {
             let p = ChunkPos::new(x as Coord, 0, 0);
             q.insert(p);

@@ -23,6 +23,7 @@ fn chunks_are_never_shown_dark_and_settle_to_the_exact_light_while_moving() {
 
 fn check_trip(threads: usize) {
     let mut s = streamer(9, threads, 4, 3);
+    s.set_light_wakeups(true);
     let start = BlockPos::new(8, 72, 8);
     let mut first: HashMap<[i64; 3], u8> = HashMap::new();
     let mut last = HashMap::new();

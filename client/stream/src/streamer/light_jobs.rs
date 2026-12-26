@@ -165,6 +165,16 @@ impl ChunkStreamer {
         self.facing = facing;
     }
 
+    fn park_hint(&mut self, pos: ChunkPos, check: Check) -> usize {
+        if !self.waiting_light.wakeups {
+            return 0;
+        }
+        match self.light_hints.get(pos, check) {
+            Some(n) => self.waiting_light.park(pos, n, check == Check::Sky),
+            None => 0,
+        }
+    }
+
     pub(super) fn request_light(&mut self) {
         self.waiting_light.extend(self.world.take_light_dirty());
         self.waiting_light.retry();
@@ -207,9 +217,7 @@ impl ChunkStreamer {
                 continue;
             }
             if self.missing_light_neighbour(pos) {
-                if let Some(n) = self.light_hints.get(pos, Check::Neighbour) {
-                    parked += self.waiting_light.park(pos, n, false);
-                }
+                parked += self.park_hint(pos, Check::Neighbour);
                 misses += 1;
                 continue;
             }
@@ -239,9 +247,7 @@ impl ChunkStreamer {
                     continue;
                 }
                 PlainLight::No if self.waits_for_sky(pos) => {
-                    if let Some(n) = self.light_hints.get(pos, Check::Sky) {
-                        parked += self.waiting_light.park(pos, n, true);
-                    }
+                    parked += self.park_hint(pos, Check::Sky);
                     misses += 1;
                     continue;
                 }

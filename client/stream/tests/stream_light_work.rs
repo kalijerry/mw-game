@@ -5,12 +5,12 @@ use mw_world::{
     BlockDef, BlockId, Chunk, ChunkPos, ChunkSource, FaceCullMesher, LightRows, LocalPos, Registry,
     CHUNK_VOLUME,
 };
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
 const SEED: u64 = 4623;
 
-struct Sky(bool);
+struct Sky(Option<mpsc::Sender<ChunkPos>>);
 
 impl ChunkSource for Sky {
     fn generate(&self, p: ChunkPos) -> Chunk {
@@ -22,8 +22,17 @@ impl ChunkSource for Sky {
         chunk
     }
 
+    fn try_generate(&self, p: ChunkPos) -> Option<Chunk> {
+        if let Some(requests) = &self.0 {
+            requests.send(p).unwrap();
+            None
+        } else {
+            Some(self.generate(p))
+        }
+    }
+
     fn deferred(&self) -> bool {
-        self.0
+        self.0.is_some()
     }
 }
 
@@ -49,13 +58,13 @@ fn run(hosted: bool, wakeups: bool, large: bool) -> Vec<(ChunkPos, LightRows)> {
     };
     let mut reg = Registry::new();
     reg.register(BlockDef::solid("base:stone", 1)).unwrap();
-    let mut s = ChunkStreamer::new(
-        Arc::new(Sky(hosted)),
-        Arc::new(reg),
-        Arc::new(FaceCullMesher),
-        cfg,
-    );
-    s.set_light_wakeups(wakeups);
+    let (requests, rx) = mpsc::channel();
+    let source = Arc::new(Sky(hosted.then_some(requests)));
+    let mut s = ChunkStreamer::new(source.clone(), Arc::new(reg), Arc::new(FaceCullMesher), cfg);
+    if wakeups {
+        s.set_light_wakeups(true);
+    }
+    let mut pending = Vec::new();
     let start = Instant::now();
     let mut rss_peak = None;
     let mut at = ChunkPos::new(0, 0, 0);
@@ -67,11 +76,20 @@ fn run(hosted: bool, wakeups: bool, large: bool) -> Vec<(ChunkPos, LightRows)> {
             s.set_facing([-1., 0.]);
             at = at.offset([-1, 0, 0]);
         }
+        if hosted {
+            // 请求当帧返回空，隔一帧再由宿主回送，走权威快照的安装入口。
+            for p in pending.drain(..) {
+                if !s.is_chunk_loaded(p) {
+                    s.insert_remote(p, source.generate(p));
+                }
+            }
+            pending.extend(rx.try_iter());
+        }
         s.update(at.origin());
         if frame % 16 == 0 {
             rss_peak = rss_peak.max(rss_kib());
         }
-        if frame >= 20 && s.is_idle() {
+        if frame >= 20 && pending.is_empty() && s.is_idle() {
             s.update(at.origin());
             if s.is_idle() {
                 break;
@@ -85,17 +103,21 @@ fn run(hosted: bool, wakeups: bool, large: bool) -> Vec<(ChunkPos, LightRows)> {
         std::thread::sleep(Duration::from_millis(1));
     }
     let elapsed = start.elapsed();
+    let dispatch = s.timings().light;
     let mut waits = s.wait_samples().1.to_vec();
     waits.sort_unstable();
     let p95 = waits[waits.len() * 95 / 100];
     let work = s.light_work();
     eprintln!(
-        "seed={SEED} hosted={hosted} wakeups={wakeups} {work:?} mesh_p95_us={p95} loaded={} elapsed={elapsed:?} rss_peak_kib={:?}",
+        "seed={SEED} hosted={hosted} wakeups={wakeups} {work:?} mesh_p95_us={p95} loaded={} light_dispatch={dispatch:?} elapsed={elapsed:?} rss_peak_kib={:?}",
         s.stats().loaded,
         rss_peak.max(rss_kib())
     );
     assert_eq!(work.parked, 0);
     assert!(work.peak <= 8192);
+    if !wakeups {
+        assert_eq!(work.peak, 0);
+    }
     // 以目标视野为准，保留圈可能因各线程到达顺序而不同。
     let open = LightRows::new(&[0xf0; CHUNK_VOLUME]);
     s.target_chunks(at.origin())
