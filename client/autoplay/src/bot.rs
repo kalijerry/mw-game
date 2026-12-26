@@ -66,6 +66,8 @@ pub struct Bot {
     pub(crate) in_fight: bool,
     /// 和够不着的怪僵住以后，到这个时刻前不再理它，累计秒数。
     pub(crate) truce: f64,
+    /// 下次自动进食最早时刻，累计秒数。
+    pub(crate) eat_cooldown: f64,
     /// 上一帧的血量。
     pub(crate) health: u32,
     /// 接着的进程内服务。
@@ -108,6 +110,7 @@ impl Bot {
             held_attack: false,
             in_fight: false,
             truce: 0.0,
+            eat_cooldown: 0.0,
             health: 0,
             link,
         }
@@ -190,6 +193,9 @@ impl Bot {
             );
         }
         self.breathe();
+        if !self.in_fight && !died {
+            self.eat_if_needed();
+        }
         // 被远处射中也要还手，不能干站着挨打。
         let calm = self.diary.all.total() < self.truce;
         if !self.in_fight

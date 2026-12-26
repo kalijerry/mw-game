@@ -9,6 +9,8 @@ use crate::chunk_map::ChunkMap;
 use crate::coords::{BlockPos, ChunkPos, Face, CHUNK_VOLUME};
 use crate::light_rows::LightRows;
 pub use crate::world_event::WorldEvent;
+#[cfg(test)]
+mod remove_tests;
 mod set_block_with;
 
 /// 只读查询。未加载区块返回 `None`，调用方自行决定如何处理。

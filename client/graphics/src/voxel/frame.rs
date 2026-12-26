@@ -10,6 +10,7 @@ use mw_scene::voxel::sky::SkyState;
 use std::time::{Duration, Instant};
 use wgpu::*;
 mod draw_opaque;
+mod near_first;
 
 /// 区块准备各段在时间线里的名字，次序同 [`crate::DrawDetail`]。
 const PREPARE: [&str; 4] = [
@@ -143,6 +144,12 @@ impl VoxelRenderer {
         let change = self
             .selection
             .update(&self.chunks, view.steady, eye, &mut lap);
+        if change == Change::Rebuilt && self.fast_raster() {
+            near_first::near_first(&mut self.selection.opaque, |slot| {
+                super::select::distance_sq(&self.chunks, slot, eye)
+            });
+            lap(2);
+        }
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
             let s = &self.selection;
             args.opaque

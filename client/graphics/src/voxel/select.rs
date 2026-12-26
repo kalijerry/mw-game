@@ -178,6 +178,11 @@ impl Selection {
                 seen.or(table.chunk(cmd.first_instance).sheets)
             })
     }
+    /// 画法切换后重新生成页段，仍可沿用视锥剔除与距离顺序。
+    pub(super) fn invalidate_plan(&mut self) {
+        self.planned = None;
+    }
+
     /// 批计划每重建一次加一。
     pub fn revision(&self) -> u64 {
         self.revision

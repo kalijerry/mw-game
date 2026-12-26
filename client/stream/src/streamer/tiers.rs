@@ -4,6 +4,9 @@ use super::jobs::neighbours;
 use super::*;
 use crate::lod::step_for;
 
+#[cfg(test)]
+mod tests;
+
 impl ChunkStreamer {
     /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
     /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
@@ -61,16 +64,26 @@ impl ChunkStreamer {
         if !changed && self.cfg.lod.is_empty() {
             return;
         }
+        // 以实际的旧步长为准，包含观察点、保留区和滞后环中的细网格。
+        // 任意细网格的 26 邻块，水平两轴距中心都不会超过最远细块再加一。
+        let center = self.center;
+        let reach = |p: ChunkPos| p.x.abs_diff(center.x).max(p.z.abs_diff(center.z));
+        let mut fine_reach = 0;
         let stale: Vec<(ChunkPos, i32)> = self
             .mesh_step
             .iter()
-            .map(|(p, s)| (*p, self.step_at(*p), *s))
-            .filter(|(_, new, old)| new != old)
-            .map(|(p, new, _)| (p, new))
+            .filter_map(|(&p, &old)| {
+                if old == 1 {
+                    fine_reach = fine_reach.max(reach(p).saturating_add(1));
+                }
+                let new = step_for(&self.cfg.lod, self.detail_center(p), p, old);
+                (new != old).then_some((p, new))
+            })
             .collect();
         // 先找出贴着变更区的细邻块，边界面要跟着变。刚从粗变细的已经在 stale 里。
         let fine_next_to = stale
             .iter()
+            .filter(|(p, _)| reach(*p) <= fine_reach)
             .flat_map(|(p, _)| neighbours(*p))
             .filter(|n| self.mesh_step.get(n).copied() == Some(1));
         for pos in stale.iter().map(|(p, _)| *p).chain(fine_next_to) {

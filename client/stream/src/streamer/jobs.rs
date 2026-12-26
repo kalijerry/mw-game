@@ -1,5 +1,7 @@
 //! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
+mod coverage;
+
 use super::budget::Budget;
 use super::depth::Kind;
 use super::*;
@@ -77,14 +79,12 @@ impl ChunkStreamer {
     /// 棱角相邻的区块，等齐了再算光照和网格，避免同一区块在加载期间反复重建。
     pub(super) fn neighbours_present(&self, p: ChunkPos) -> bool {
         self.source.deferred()
-            || p.neighbors26()
-                .into_iter()
-                .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
+            || neighbours(p).all(|n| self.world.is_loaded(n) || !self.within(n, 0))
     }
 
     /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。
     pub(super) fn ready(&self, p: ChunkPos) -> bool {
-        self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
+        !self.light_busy.contains(p) && self.neighbours_present(p)
     }
 
     /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
@@ -121,6 +121,9 @@ impl ChunkStreamer {
         let center = self.center;
         let limit = self.max_generating();
         let mut batch = Vec::new();
+        if self.load_cursor == 0 && self.generating.len() < limit {
+            self.load_cursor = self.covered_prefix();
+        }
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;

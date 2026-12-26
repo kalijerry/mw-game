@@ -23,6 +23,9 @@ impl VoxelRenderer {
         self.pipelines = built;
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
+        if self.fast_raster() != pack.caps().fast_raster {
+            self.selection.invalidate_plan();
+        }
         self.pack = pack.clone();
         // 新的包不一定会合批画生物，等宿主按它重新交。
         self.creatures.clear();
