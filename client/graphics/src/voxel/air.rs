@@ -1,5 +1,5 @@
-//! 最高档的雾、光柱和云影。先在云底铺一张云影图；场景画完后半分辨率沿视线走一遍，
-//! 再按深度放大盖上去。着色器在 `shaders/top/shade.wgsl` 和 `shaders/top/air.wgsl`。
+//! 分层画法的雾、光柱和云影。先在云底铺一张云影图；场景画完后半分辨率沿视线走一遍，
+//! 再按深度放大盖上去。局部灯束只画在其投影内，见 `shaders/top/air_beams.wgsl`。
 use super::effects::Effects;
 use super::VoxelRenderer;
 use crate::grid::VoxelGrid;
@@ -20,6 +20,7 @@ pub(super) struct Layout {
 pub(crate) struct Pipelines {
     march: RenderPipeline,
     cover: RenderPipeline,
+    beams: RenderPipeline,
 }
 
 /// 一张按绘制尺寸减半的贴图。
@@ -82,6 +83,7 @@ impl Layout {
         device: &Device,
         module: &ShaderModule,
         lighting: &PipelineLayout,
+        lit: &PipelineLayout,
         output: Output,
     ) -> Pipelines {
         let make = |layout, entry, format, blend| {
@@ -127,6 +129,8 @@ impl Layout {
         Pipelines {
             march: make(lighting, "march_air_fs", HALF, None),
             cover: make(&self.cover, "cover_air_fs", output.format, Some(over)),
+            // 光束只加光，片元返回的透过率恒为 1，保持原有颜色与透明度。
+            beams: make(lit, "air_beams_fs", output.format, Some(over)),
         }
     }
 }
@@ -205,5 +209,17 @@ impl VoxelRenderer {
         pass.set_bind_group(2, &geometry.air.group, &[]);
         pass.set_bind_group(3, &shadow.group, &[]);
         pass.draw(0..3, 0..1);
+        // 复用雾的合成通道，只在光锥投影内按原分辨率裁深度，细栅栏也不会漏光。
+        if let Some(lamps) = &shadow.lamps {
+            if let Some(bounds) = lamps.beams {
+                let size = color.texture().size();
+                let [x, y, w, h] = bounds.pixels(size.width, size.height);
+                pass.set_scissor_rect(x, y, w, h);
+                pass.set_pipeline(&air.beams);
+                pass.set_bind_group(2, &lamps.group, &[]);
+                pass.set_bind_group(3, &shadow.group, &[]);
+                pass.draw(0..3, 0..1);
+            }
+        }
     }
 }

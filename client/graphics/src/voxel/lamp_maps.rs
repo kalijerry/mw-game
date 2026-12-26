@@ -58,6 +58,7 @@ pub(super) struct LampMaps {
     lamps: Buffer,
     whole: TextureView,
     pub group: BindGroup,
+    pub beams: Option<lighting::BeamBounds>,
     /// 和灯影绑在同一组。
     pub stained: Stained,
     roster: Roster,
@@ -139,6 +140,7 @@ impl LampMaps {
             lamps,
             whole,
             group,
+            beams: None,
             stained,
             roster: Roster::default(),
             order: NearFar::default(),
@@ -156,6 +158,7 @@ impl VoxelRenderer {
         eye: Vec3,
         timer: Option<&GpuTimer>,
     ) {
+        let tier = self.tier();
         let wanted = self.effects.has(Effects::LAMP) && self.effects.has(Effects::SHADOW);
         let Some(maps) = self.shadow.as_mut().and_then(|s| s.lamps.as_mut()) else {
             return;
@@ -170,11 +173,20 @@ impl VoxelRenderer {
             lamps: [Entry::zeroed(); LAMPS],
             local: [0.; 4],
         };
+        maps.beams = None;
         if self.effects.has(Effects::LAMP) {
-            if let Some((area, table)) =
+            if let Some((area, mut table)) =
                 lighting::gather(self.origin, eye, &self.local_lights, &mut self.spaces)
             {
                 block.local = area;
+                if self.effects.has(Effects::SHAFTS) {
+                    maps.beams = table.prepare_beams(
+                        tier,
+                        eye,
+                        Mat4::from_cols_array(&self.globals_now.eye_proj),
+                        self.particles.smoke(),
+                    );
+                }
                 self.queue
                     .write_buffer(&maps.lamps, HEADER, bytemuck::bytes_of(&table));
             }

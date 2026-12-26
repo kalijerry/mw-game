@@ -69,3 +69,47 @@ fn cells_keep_strongest_eight_without_spilling_into_neighbours() {
     assert_eq!(&table.fine[sub / 2][2..], &[0x04030201, 0x08070605]);
     assert_eq!(table.cells.iter().filter(|p| **p != [0; 4]).count(), 1);
 }
+
+#[test]
+fn air_only_uses_projected_spots_and_intersecting_smoke() {
+    use crate::voxel::pack::Tier;
+    use glam::Mat4;
+
+    let spot = |direction| LocalLight {
+        beam: Beam::Spot {
+            direction,
+            inner: 0.1,
+            outer: 0.2,
+        },
+        ..source()
+    };
+    let eye = Vec3::new(1000., 12., -900.);
+    let proj = Mat4::perspective_rh(std::f32::consts::FRAC_PI_2, 1., 0.1, 100.);
+    let mut base = Table::zeroed();
+    base.sources[0] = source().pack(eye).unwrap();
+    base.sources[1] = spot(Vec3::Z).pack(eye).unwrap();
+    assert!(base
+        .prepare_beams(Tier::Top, eye, proj, std::iter::empty())
+        .is_none());
+    base.sources[2..7].fill(spot(Vec3::NEG_Z).pack(eye).unwrap());
+    let smoke = [
+        ((eye - Vec3::X).extend(0.2).to_array(), 1.),
+        ((eye - Vec3::Z).extend(0.4).to_array(), 0.25),
+        ((eye - 6. * Vec3::Z).extend(0.4).to_array(), 1.),
+    ];
+    for (tier, ids) in [
+        (Tier::Low, [3, 0, 0, 0]),
+        (Tier::Medium, [3, 4, 0, 0]),
+        (Tier::High, [3, 4, 5, 0]),
+        (Tier::Top, [3, 4, 5, 6]),
+    ] {
+        let mut table = base;
+        let region = table
+            .prepare_beams(tier, eye, proj, smoke.into_iter())
+            .unwrap();
+        assert_eq!(region.pixels(100, 100), [39, 39, 22, 22]);
+        assert_eq!(table.beams, ids);
+        assert_eq!(table.smoke[0], [0., 0., -1., 0.2]);
+        assert_eq!(table.smoke[1], [0.; 4]);
+    }
+}

@@ -27,6 +27,8 @@ struct NearLamps {
     area: vec4<f32>,
     moving: array<LocalLamp, 128>,
     bins: array<vec4<u32>, 384>,
+    beams: vec4<u32>, // 当前画面投进空气的聚光灯号，0 到头
+    smoke: array<vec4<f32>, 8>, // 相对眼睛的烟团中心和随透明度缩小的半径
 }
 @group(2) @binding(0) var<uniform> near: NearLamps;
 @group(2) @binding(1) var lamp_maps: texture_depth_2d_array;

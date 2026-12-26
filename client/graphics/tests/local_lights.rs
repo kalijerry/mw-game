@@ -199,7 +199,9 @@ fn moving_lights_follow_their_sources_and_stop_at_walls() {
     r.follow(world(8., 10., -2.));
     let (v, device) = r.voxels().unwrap();
     assert_eq!(v.tier(), Tier::High, "未启用高档光影");
+    // 这里只比较地面的受光。朝上的灯也会照亮空中的雾，另见 air_beams。
     v.effects = Effects::ALL
+        .without(Effects::SHAFTS)
         .without(Effects::CLOUDS)
         .without(Effects::EXPOSURE)
         .without(Effects::BLOOM);

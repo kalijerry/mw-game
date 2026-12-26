@@ -21,6 +21,17 @@ pub(super) struct Particles {
     parts: Option<Parts>,
 }
 
+impl Particles {
+    /// 烟粒子的画面位置、半边长和不透明度。分层空气据此局部增强散射。
+    pub(super) fn smoke(&self) -> impl Iterator<Item = ([f32; 4], f32)> + '_ {
+        let smoke = mw_scene::voxel::particles::ParticleSprite::Smoke;
+        self.instances
+            .iter()
+            .filter(move |p| p.meta[0] == 2 && p.meta[1] == u32::from(smoke.layer()))
+            .map(|p| (p.pos_size, p.color[3]))
+    }
+}
+
 impl VoxelRenderer {
     /// 上传本帧待绘制粒子列表；传空切片则本帧跳过粒子通道。
     pub fn set_particles(&mut self, particles: &[Particle]) {
