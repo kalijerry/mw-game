@@ -26,6 +26,7 @@ pub fn torn(
         Some(Body::Fill(link)) => Some(link),
         _ => None,
     };
+    let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
     for &(pos, old, new) in changes {
         if old == new {
             continue;
@@ -34,13 +35,17 @@ pub fn torn(
             Some(Body::Home(cells)) if body(new) != body(old) && world.block(pos) == Some(new) => {
                 for cell in cells.iter() {
                     let at = pos.offset(cell.at);
-                    if fill_of(at) == Some(cell.link) {
-                        clear.insert([at.x, at.y, at.z]);
+                    let xyz = [at.x, at.y, at.z];
+                    // 同一刻拆旧再摆新，换向或移位后可能共用相同的占位方块。
+                    // 沿最终快照找得到合法主格的仍属新机，删掉会导致下一刻整台倒下。
+                    if fill_of(at) == Some(cell.link)
+                        && trace(xyz, cell.link, look, &body).is_none()
+                    {
+                        clear.insert(xyz);
                     }
                 }
             }
             Some(Body::Fill(link)) if fill_of(pos) != Some(link) => {
-                let look = |p: [Coord; 3]| world.block(BlockPos::new(p[0], p[1], p[2]));
                 let Some(home) = trace([pos.x, pos.y, pos.z], link, look, &body) else {
                     continue;
                 };
