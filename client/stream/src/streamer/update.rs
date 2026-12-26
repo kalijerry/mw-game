@@ -24,6 +24,10 @@ impl ChunkStreamer {
             }
         }
         self.timings.plan += t.elapsed();
+        // 先核对分环，避免同一帧收回按旧设置建出的网格。
+        let t = Instant::now();
+        self.retier();
+        self.timings.meshes += t.elapsed();
         // 先卸载再收结果：刚卸载的区块若有网格在这一帧做完，就不会撤下又重新上屏。
         let t = Instant::now();
         self.collect(&mut out);
@@ -40,7 +44,6 @@ impl ChunkStreamer {
         self.request_light();
         self.timings.light += t.elapsed();
         let t = Instant::now();
-        self.retier();
         self.step_group(&mut out);
         self.request_meshes(&mut out);
         self.timings.meshes += t.elapsed();
