@@ -14,6 +14,7 @@ use std::time::Instant;
 mod cranes;
 mod decks;
 mod kinds;
+mod lamps;
 #[cfg(feature = "factory")]
 mod lines;
 mod looks;
@@ -85,6 +86,7 @@ pub(crate) struct RigStands {
     chunks: BTreeMap<ChunkPos, BTreeMap<BlockPos, Spot>>,
     opened: Option<Instant>,
     moving: spectacles::Moving,
+    lamps: lamps::Lamps,
     #[cfg(feature = "factory")]
     lines: Option<lines::Lines>,
     #[cfg(feature = "factory")]
@@ -235,6 +237,10 @@ impl VoxelGame {
             .rigs
             .note(self.dim.streamer.world(), &kinds, events);
         self.dim.rigs.kinds = Some(kinds);
+        self.dim
+            .rigs
+            .lamps
+            .note(&*self.registry, self.dim.streamer.world(), events);
         #[cfg(feature = "factory")]
         self.find_lines(events);
     }

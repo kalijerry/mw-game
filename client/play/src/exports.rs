@@ -148,3 +148,4 @@ pub use {
 
 #[cfg(feature = "factory")]
 pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};
+pub use mw_packs::lamps::Fixture as ControlledFixture;

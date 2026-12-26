@@ -37,6 +37,7 @@ pub use mw_mod_husbandry::{
     HusbandrySnapshot as ApiaryView, APIARY_SITES_ID, NEAR_BLOCKS as APIARY_PROBES,
 };
 mod intent;
+pub mod lamps;
 #[cfg(feature = "logistics")]
 mod logistics;
 #[cfg(feature = "machine")]
