@@ -147,25 +147,10 @@ pub(crate) fn next_state(cells: &Cells, pos: BlockPos) -> Option<BlockId> {
     if cur_fluid.is_none() && !replaceable(reg, cur) {
         return None;
     }
-    let at = |d: [i32; 3]| cells.block(pos.offset(d));
-    let fluid_at = |d: [i32; 3]| at(d).and_then(|id| reg.fluid(id));
     // 接触反应只作用于已有的流体。
     if let Some(info) = cur_fluid {
-        if let Some(def) = reg.fluid_kind(info.kind) {
-            for c in &def.contacts {
-                if ALL6
-                    .iter()
-                    .filter_map(|&d| fluid_at(d))
-                    .any(|f| f.kind == c.other)
-                {
-                    let to = if info.is_source() {
-                        c.on_source
-                    } else {
-                        c.on_flow
-                    };
-                    return (to != cur).then_some(to);
-                }
-            }
+        if let Some(next) = resolve_contact(cells, pos, cur, info, reg) {
+            return next;
         }
         if info.is_source() {
             return None;
@@ -180,6 +165,33 @@ pub(crate) fn next_state(cells: &Cells, pos: BlockPos) -> Option<BlockId> {
         return None;
     }
     (target != cur).then_some(target)
+}
+
+/// 流体接触反应：按固定顺序 `ALL6` 检查六个邻格（含顶面 `[0, 1, 0]`）。
+/// 命中异类流体时，源方块转为 `on_source`，流动方块转为 `on_flow`。
+fn resolve_contact(
+    cells: &Cells,
+    pos: BlockPos,
+    cur: BlockId,
+    info: FluidInfo,
+    reg: &dyn BlockRegistry,
+) -> Option<Option<BlockId>> {
+    let def = reg.fluid_kind(info.kind)?;
+    for c in &def.contacts {
+        if ALL6
+            .iter()
+            .filter_map(|&d| cells.block(pos.offset(d)).and_then(|id| reg.fluid(id)))
+            .any(|f| f.kind == c.other)
+        {
+            let to = if info.is_source() {
+                c.on_source
+            } else {
+                c.on_flow
+            };
+            return Some((to != cur).then_some(to));
+        }
+    }
+    None
 }
 
 /// 邻居供给的最大液位，两个相邻的源夹住且下方稳固时升为源。
@@ -228,3 +240,6 @@ fn best_supply(cells: &Cells, pos: BlockPos, reg: &dyn BlockRegistry) -> Option<
     }
     Some(b)
 }
+
+#[cfg(test)]
+mod tests;
