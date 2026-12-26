@@ -1,5 +1,7 @@
 //! 底座四幕主线 HUD 绘制：幕数进度卡、界核守卫首领血条与 4 枚护盾晶柱槽位。
 
+mod compass;
+
 use super::{act_hint_key, act_title_key, MainlineHudView};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::measure::{FallbackMeasure, TextMeasure};
@@ -67,11 +69,8 @@ pub fn draw_act_card(
         FontStyle::Regular,
         FONT_BODY,
     );
-    if !view.sanctum_hint.is_empty() {
-        let extra =
-            crate::i18n::tr_args("ui.mainline.sanctum_hint", &[("hint", &view.sanctum_hint)]);
-        body_lines.extend(wrap_lines(&extra, inner_w, FontStyle::Regular, FONT_BODY));
-    }
+    let sanctum_row = (!view.sanctum_hint.is_empty())
+        .then(|| compass::measure_sanctum_row(&view.sanctum_hint, inner_w));
     if view.pedestals_lit > 0 || act == 3 {
         let lit = view.pedestals_lit.min(CRYSTAL_TOTAL).to_string();
         body_lines.push(crate::i18n::tr_args(
@@ -86,9 +85,19 @@ pub fn draw_act_card(
     let title_h = measure.line_height(FontStyle::Semibold, FONT_TITLE);
     let body_h = measure.line_height(FontStyle::Regular, FONT_BODY);
     let cap_h = measure.line_height(FontStyle::Semibold, FONT_CAPTION);
-    let card_h = CARD_PAD_Y * 2.0 + cap_h + 2.0 + title_h + 3.0 + body_h * body_lines.len() as f32;
+    let sanctum_h = sanctum_row.as_ref().map_or(0.0, |r| r.4 + 2.0);
+    let card_h = CARD_PAD_Y * 2.0
+        + cap_h
+        + 2.0
+        + title_h
+        + 3.0
+        + sanctum_h
+        + body_h * body_lines.len() as f32;
     let mut widest = measure.width(&header, FontStyle::Semibold, FONT_CAPTION);
     widest = widest.max(measure.width(&title, FontStyle::Semibold, FONT_TITLE));
+    if let Some(r) = &sanctum_row {
+        widest = widest.max(r.3);
+    }
     for line in &body_lines {
         widest = widest.max(measure.width(line, FontStyle::Regular, FONT_BODY));
     }
@@ -133,6 +142,9 @@ pub fn draw_act_card(
         Align::Left,
     );
     ty += title_h + 3.0;
+    if sanctum_row.is_some() {
+        ty += compass::draw_sanctum_row(out, tx, ty, inner_w, &view.sanctum_hint) + 2.0;
+    }
     for line in &body_lines {
         out.styled_text(
             tx,

@@ -187,7 +187,11 @@ impl Overlay {
             return;
         }
         if info.pure_base {
-            if let Some(view) = info.mainline.as_ref().filter(|_| !self.debug) {
+            if let Some(view) = info
+                .mainline
+                .as_ref()
+                .filter(|_| !info.creative && !self.debug)
+            {
                 self.draw_mainline_act(ctx, stage, info, view);
             }
             return;
@@ -223,5 +227,38 @@ impl Overlay {
             &tr(KEYS[step]),
             400.,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests_stage::empty_info;
+    use super::*;
+
+    #[test]
+    fn pure_base_mainline_act_hidden_in_creative_mode() {
+        let ctx = egui::Context::default();
+        let pal = HudPalette::for_look(mw_ui::skin::Look::Dark);
+        let mut info = empty_info(mw_ui::skin::Look::Dark);
+        info.pure_base = true;
+        info.creative = true;
+        info.mainline = Some(mw_ui::mainline::MainlineHudView {
+            act: 2,
+            ..Default::default()
+        });
+        let o = Overlay::new(None);
+        let screen = Rect::from_min_size(Pos2::ZERO, egui::vec2(1280.0, 800.0));
+        let raw = egui::RawInput {
+            screen_rect: Some(screen),
+            ..Default::default()
+        };
+        let _ = ctx.run_ui(raw, |root| {
+            let p = root
+                .ctx()
+                .layer_painter(egui::LayerId::new(egui::Order::Foreground, "goal".into()));
+            let mut stage = Stage::new(to_layout(screen), 4.0);
+            o.draw_goal(root.ctx(), &p, &mut stage, &pal, &info);
+            assert!(stage.entries().iter().all(|e| e.id != "mainline_act"));
+        });
     }
 }

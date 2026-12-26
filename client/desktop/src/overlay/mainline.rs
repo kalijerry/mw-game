@@ -72,9 +72,10 @@ impl Overlay {
         );
     }
 
-    /// 打开致谢页（供测试直接验证致谢语义树与交互）。
-    #[cfg(test)]
+    /// 直接打开致谢页（供暂停菜单或按键重看结算/致谢）。
     pub fn open_mainline_credits(&mut self, size: (f32, f32)) {
+        self.active_victory_track
+            .set(Some(mw_ui::VictoryTrack::BaseMainline));
         self.mainline_victory.borrow_mut().open_credits(size);
     }
 
@@ -266,4 +267,22 @@ fn new_list(look: mw_ui::skin::Look) -> DrawList {
     list.set_look(look);
     list.set_collect_semantics(crate::agent::active());
     list
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mainline_credits_replay_entry_sets_track_and_opens_credits() {
+        let mut overlay = Overlay::new(None);
+        assert!(!overlay.victory_open());
+        overlay.open_mainline_credits((800.0, 600.0));
+        assert!(overlay.victory_open());
+        assert!(overlay.victory_in_credits());
+        assert_eq!(
+            overlay.last_victory_track(),
+            Some(mw_ui::VictoryTrack::BaseMainline)
+        );
+    }
 }
