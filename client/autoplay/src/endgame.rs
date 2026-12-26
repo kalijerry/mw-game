@@ -1,7 +1,5 @@
 //! 工业终局流程：星际微粒收集、致密核压缩、星核燃料合成、跃迁门搭建装料与五档 10 秒点火。
-//!
-//! 规则常量与 `crates/mw-endgame/src/warp_gate.rs` 及 `crates/mw-content/src/endgame_warp_recipes.rs` 一致；
-//! 世界坐标统一使用 64 位 [`Coord`] 与 [`BlockPos`]。
+//! 规则常量与 `crates/mw-endgame/src/warp_gate.rs` 及 `crates/mw-content/src/endgame_warp_recipes.rs` 一致。
 
 use crate::bot::{Bot, Stuck};
 use mw_world::BlockPos;
@@ -246,6 +244,16 @@ pub fn parse_factory_victory_notice(text: &str) -> Option<(u64, Vec<String>)> {
     Some((at_ms, medals))
 }
 
+fn victory_since(told: &[String], first: usize) -> Option<u64> {
+    told.iter().skip(first).find_map(|text| {
+        let (at, medals) = parse_factory_victory_notice(text)?;
+        medals
+            .iter()
+            .any(|m| m == "base:medal_warp_gate")
+            .then_some(at)
+    })
+}
+
 impl Bot {
     /// 执行终局跃迁门搭建、五档供电、装料与 10 秒充能点火流程（供命令行入口调用）。
     pub fn run_factory_ignition(&mut self) -> Result<EndgamePlan, Stuck> {
@@ -277,13 +285,13 @@ impl Bot {
             plan.load_segment(seg);
         }
         self.obtain(STAR_CORE_FUEL, WARP_FUEL_REQUIRED, depth + 1)?;
-        self.feed(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED)?;
-        plan.load_fuel(WARP_FUEL_REQUIRED);
-
-        let charge_secs = (WARP_CHARGE_MS / 1_000) as f32;
-        self.wait(charge_secs + 1.0);
-        let now_ms = (self.diary.all.total() * 1_000.0) as u64;
-        plan.advance_charge(WARP_CHARGE_MS, now_ms);
+        let first = self.link.net.told.len();
+        plan.load_fuel(self.feed(gate_pos, STAR_CORE_FUEL, WARP_FUEL_REQUIRED)?);
+        self.frames_until(|l| victory_since(&l.net.told, first).is_some());
+        let at = victory_since(&self.link.net.told, first).ok_or("未收到跃迁门通关通知")?;
+        plan.victory_at_ms = Some(at);
+        plan.charge_ms = WARP_CHARGE_MS;
+        plan.phase = EndgamePhase::Victory;
         Ok(plan)
     }
 }

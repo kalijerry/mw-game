@@ -86,3 +86,15 @@ fn parses_factory_victory_notice_format() {
     assert_eq!(parse_factory_victory_notice("other:123:x"), None);
     assert_eq!(parse_factory_victory_notice("factory_victory:bad:x"), None);
 }
+
+#[test]
+fn ignition_requires_a_new_warp_medal_notice() {
+    let mut told = vec![String::from("factory_victory:12:base:medal_warp_gate")];
+    let first = told.len();
+    assert_eq!(victory_since(&told, first), None);
+    told.push("factory_victory:23:other".into());
+    told.push("factory_victory:bad:base:medal_warp_gate".into());
+    assert_eq!(victory_since(&told, first), None);
+    told.push("factory_victory:456:other,base:medal_warp_gate".into());
+    assert_eq!(victory_since(&told, first), Some(456));
+}
