@@ -24,6 +24,7 @@ mod op_codec;
 mod order;
 mod pocket;
 mod ports;
+pub mod power_bridge;
 mod providers;
 mod region;
 mod remote;
