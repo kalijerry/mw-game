@@ -100,6 +100,75 @@ pub fn overclock_unlocked(drive_tier: u8, device_level: u8) -> bool {
     drive_tier > device_level
 }
 
+/// Percent added to processing speed per drive tier above the device level.
+pub const OVERCLOCK_SPEED_STEP_PCT: u32 = 50;
+/// Percent added to power draw per drive tier above the device level.
+pub const OVERCLOCK_POWER_STEP_PCT: u32 = 100;
+
+/// Deterministic overclock multiplier plan derived from drive and device tiers.
+///
+/// The step percentages are integer rules pending final balance tuning in the
+/// shard design notes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OverclockPlan {
+    /// Whether overclocking is unlocked (`drive_tier > device_level`).
+    pub unlocked: bool,
+    /// Drive tiers above `device_level`, clamped to [`MAX_COMPONENT_TIER`].
+    pub extra_tiers: u8,
+    /// Speed multiplier in percent (`100` = 1x).
+    pub speed_percent: u32,
+    /// Power draw multiplier in percent (`100` = 1x).
+    pub power_percent: u32,
+}
+
+impl OverclockPlan {
+    /// Unmodified 1x baseline plan used when overclock is not unlocked.
+    pub const fn baseline() -> Self {
+        Self {
+            unlocked: false,
+            extra_tiers: 0,
+            speed_percent: 100,
+            power_percent: 100,
+        }
+    }
+
+    /// Applies the speed multiplier to `base_duration_ms` with ceiling integer
+    /// division and saturation so non-zero durations never collapse to zero.
+    pub fn scale_duration_ms(&self, base_duration_ms: u64) -> u64 {
+        if base_duration_ms == 0 {
+            return 0;
+        }
+        let speed = u128::from(self.speed_percent.max(1));
+        let scaled = (u128::from(base_duration_ms) * 100).div_ceil(speed);
+        scaled.max(1).min(u128::from(u64::MAX)) as u64
+    }
+
+    /// Applies the power multiplier to `base_power` with ceiling integer
+    /// division and saturation.
+    pub fn scale_power(&self, base_power: u64) -> u64 {
+        let scaled = (u128::from(base_power) * u128::from(self.power_percent)).div_ceil(100);
+        scaled.min(u128::from(u64::MAX)) as u64
+    }
+}
+
+/// Computes the deterministic overclock plan for a machine with `device_level`
+/// and a drive of `drive_tier`. Falls back to the 1x baseline when locked.
+pub fn compute_overclock(drive_tier: u8, device_level: u8) -> OverclockPlan {
+    if !overclock_unlocked(drive_tier, device_level) {
+        return OverclockPlan::baseline();
+    }
+    let extra_tiers = drive_tier
+        .saturating_sub(device_level)
+        .min(MAX_COMPONENT_TIER);
+    let steps = u32::from(extra_tiers);
+    OverclockPlan {
+        unlocked: true,
+        extra_tiers,
+        speed_percent: 100 + steps * OVERCLOCK_SPEED_STEP_PCT,
+        power_percent: 100 + steps * OVERCLOCK_POWER_STEP_PCT,
+    }
+}
+
 /// Tier of pressing and forming processes an actuator of `actuator_tier` can run.
 pub fn forming_tier(actuator_tier: u8) -> u8 {
     actuator_tier.min(MAX_COMPONENT_TIER)
@@ -134,5 +203,59 @@ pub fn file_rods(ingots: u32) -> HandCraft {
         batches: rods,
         made: rods,
         ingots_left: ingots - rods * FILE_INGOTS_PER_ROD,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compute_overclock_falls_back_to_baseline_when_locked() {
+        for (drive, device) in [(0, 0), (1, 1), (2, 3), (3, 3), (7, 7)] {
+            let plan = compute_overclock(drive, device);
+            assert_eq!(plan, OverclockPlan::baseline());
+            assert!(!plan.unlocked);
+            assert_eq!(plan.extra_tiers, 0);
+            assert_eq!(plan.scale_duration_ms(1_000), 1_000);
+            assert_eq!(plan.scale_power(250), 250);
+        }
+    }
+
+    #[test]
+    fn compute_overclock_scales_speed_and_power_monotonically() {
+        let mut prev = OverclockPlan::baseline();
+        for extra in 1..=MAX_COMPONENT_TIER {
+            let plan = compute_overclock(extra, 0);
+            assert!(plan.unlocked);
+            assert_eq!(plan.extra_tiers, extra);
+            assert_eq!(plan.speed_percent, 100 + u32::from(extra) * 50);
+            assert_eq!(plan.power_percent, 100 + u32::from(extra) * 100);
+            assert!(plan.speed_percent > prev.speed_percent);
+            assert!(plan.power_percent > prev.power_percent);
+            // Total energy per batch (power / speed) grows with extra tiers.
+            let prev_energy_lhs = u128::from(prev.power_percent) * u128::from(plan.speed_percent);
+            let next_energy_lhs = u128::from(plan.power_percent) * u128::from(prev.speed_percent);
+            assert!(next_energy_lhs > prev_energy_lhs);
+            prev = plan;
+        }
+    }
+
+    #[test]
+    fn compute_overclock_clamps_extreme_delta_and_saturates_math() {
+        let plan = compute_overclock(u8::MAX, 0);
+        assert!(plan.unlocked);
+        assert_eq!(plan.extra_tiers, MAX_COMPONENT_TIER);
+        assert_eq!(plan.speed_percent, 450);
+        assert_eq!(plan.power_percent, 800);
+
+        assert_eq!(plan.scale_duration_ms(0), 0);
+        assert_eq!(plan.scale_duration_ms(1), 1);
+        assert_eq!(plan.scale_duration_ms(u64::MAX), 4_099_276_460_824_344_804);
+        assert_eq!(plan.scale_power(u64::MAX), u64::MAX);
+
+        let one_up = compute_overclock(4, 3);
+        assert_eq!(one_up.scale_duration_ms(1_000), 667);
+        assert_eq!(one_up.scale_power(30), 60);
     }
 }
