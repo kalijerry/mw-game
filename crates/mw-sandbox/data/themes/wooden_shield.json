@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "key": "shield_wood",
+   "name": "木盾",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 11831894,
+   "durability": 100
+  }
+ ],
+ "recipes": [
+  {
+   "id": "shield_wood",
+   "station": "workbench",
+   "shape": [
+    "PSP",
+    "PPP",
+    " P "
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "shield_wood",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

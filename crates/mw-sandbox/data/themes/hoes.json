@@ -1,0 +1,107 @@
+{
+ "items": [
+  {
+   "key": "wooden_hoe",
+   "name": "木锄",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 10516544,
+   "durability": 60
+  },
+  {
+   "key": "stone_hoe",
+   "name": "石锄",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 9539988,
+   "durability": 100
+  },
+  {
+   "key": "copper_hoe",
+   "name": "铜锄",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658,
+   "durability": 140
+  },
+  {
+   "key": "iron_hoe",
+   "name": "铁锄",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564,
+   "durability": 250
+  }
+ ],
+ "recipes": [
+  {
+   "id": "wooden_hoe",
+   "station": "workbench",
+   "shape": [
+    "PP",
+    " S",
+    " S"
+   ],
+   "key": {
+    "P": "plank",
+    "S": "stick"
+   },
+   "output": {
+    "item": "wooden_hoe",
+    "count": 1
+   }
+  },
+  {
+   "id": "stone_hoe",
+   "station": "workbench",
+   "shape": [
+    "CC",
+    " S",
+    " S"
+   ],
+   "key": {
+    "C": "cobble",
+    "S": "stick"
+   },
+   "output": {
+    "item": "stone_hoe",
+    "count": 1
+   }
+  },
+  {
+   "id": "copper_hoe",
+   "station": "workbench",
+   "shape": [
+    "II",
+    " S",
+    " S"
+   ],
+   "key": {
+    "I": "copper_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "copper_hoe",
+    "count": 1
+   }
+  },
+  {
+   "id": "iron_hoe",
+   "station": "workbench",
+   "shape": [
+    "II",
+    " S",
+    " S"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "S": "stick"
+   },
+   "output": {
+    "item": "iron_hoe",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

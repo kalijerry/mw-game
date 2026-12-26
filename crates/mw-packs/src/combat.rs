@@ -7,28 +7,9 @@ use mw_mod_combat::host;
 /// 战斗包。
 pub(crate) struct Combat;
 
-/// 战斗包独有物品声明（四阶剑已由基础沙盒先登记时使用，避免重复键报错）。
-const COMBAT_UNIQUE_ITEMS_JSON: &str = r#"{
-  "items": [
-    {"key": "bone", "name": "骨头", "category": "material", "max_stack": 64, "color": 15263960}
-  ]
-}"#;
-
 impl PackContent for Combat {
     fn append_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        let swords_present = [
-            host::WOODEN_SWORD,
-            host::STONE_SWORD,
-            host::COPPER_SWORD,
-            host::IRON_SWORD,
-        ]
-        .iter()
-        .all(|k| catalog.has_item(k));
-        if swords_present {
-            catalog.append(COMBAT_UNIQUE_ITEMS_JSON, r#"{"recipes":[]}"#)
-        } else {
-            catalog.append(host::COMBAT_ITEMS_JSON, host::COMBAT_RECIPES_JSON)
-        }
+        catalog.append(host::COMBAT_ITEMS_JSON, host::COMBAT_RECIPES_JSON)
     }
 
     fn actor_kinds(&self) -> Vec<ActorKind> {
