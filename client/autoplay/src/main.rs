@@ -16,10 +16,22 @@ use mw_autoplay::batch::json::seed_to_json;
 use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
-use mw_autoplay::goals_factory::FACTORY_GOALS;
+use mw_autoplay::goals_factory::{FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
+
+fn default_target(opts: &Opts) -> &str {
+    let fallback = if opts.factory {
+        FACTORY_ENDGAME_GOAL
+    } else {
+        "铁粉"
+    };
+    opts.need
+        .as_deref()
+        .or(opts.until.as_deref())
+        .unwrap_or(fallback)
+}
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -69,11 +81,7 @@ fn run_attempt(
     if start_idx > 0 {
         eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
     }
-    let target = opts
-        .need
-        .as_deref()
-        .or(opts.until.as_deref())
-        .unwrap_or("铁粉");
+    let target = default_target(opts);
     let run_clock = Instant::now();
     for (idx, g) in goals.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
@@ -92,6 +100,13 @@ fn run_attempt(
                 stuck = Some(e);
                 stuck_pos = Some([c.x, c.y, c.z]);
                 break;
+            }
+        }
+        if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {
+            if let Err(e) = bot.run_factory_ignition() {
+                let c = bot.cell();
+                stuck = Some(e);
+                stuck_pos = Some([c.x, c.y, c.z]);
             }
         }
         let leg_wall = leg_clock.elapsed().as_secs_f64();
@@ -135,11 +150,7 @@ fn run_single(opts: &Opts) -> Result<(), String> {
     if opts.save.is_some() && opts.retries > 1 {
         return Err("--save 仅支持 --retries 1".to_owned());
     }
-    let target = opts
-        .need
-        .as_deref()
-        .or(opts.until.as_deref())
-        .unwrap_or("铁粉");
+    let target = default_target(opts);
     let mut attempts = Vec::new();
     let mut last_report = String::new();
     for attempt in 1..=opts.retries {
@@ -184,11 +195,7 @@ fn run_single(opts: &Opts) -> Result<(), String> {
 }
 
 fn run_batch(seeds: &[i64], opts: &Opts) -> Result<(), String> {
-    let target = opts
-        .need
-        .as_deref()
-        .or(opts.until.as_deref())
-        .unwrap_or("铁粉");
+    let target = default_target(opts);
     let mut results = Vec::new();
     for &seed in seeds {
         let mut attempts = Vec::new();

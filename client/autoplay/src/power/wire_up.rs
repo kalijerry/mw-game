@@ -4,7 +4,7 @@ use super::*;
 
 impl Bot {
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
-    pub(super) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
+    pub(crate) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
         let line = wire_line_for(station);
         for (i, item) in line.iter().enumerate() {
             if let Err(e) = self.obtain(item, 1, depth + 1) {
