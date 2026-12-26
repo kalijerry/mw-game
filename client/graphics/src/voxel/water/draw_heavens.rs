@@ -15,7 +15,7 @@ impl VoxelRenderer {
         self.draw_surface_overlays(pass);
     }
 
-    /// 水面和它前后的冰与玻璃、能量光束和雨。`color`、`depth` 是场景的颜色和深度。
+    /// 水面和它前后的冰与玻璃、半透明特效。`color`、`depth` 是场景的颜色和深度。
     pub(crate) fn draw_water(
         &self,
         encoder: &mut CommandEncoder,
@@ -109,12 +109,8 @@ impl VoxelRenderer {
         if self.sheets().wet || self.water.far.is_some() {
             self.draw_clear(encoder, [color, depth], Side::BeforeWater, timer);
         }
-        begin(encoder, false, &|pass| {
-            self.draw_plumes(pass);
-            self.draw_energy(pass);
-            self.draw_rain(pass);
-        });
-        // 光束、水汽和雨要按冰后面的深度画，冰的深度最后才写。
+        // 半透明特效要按冰后面的深度画，冰的深度最后才写。
+        begin(encoder, false, &|pass| self.draw_translucent_effects(pass));
         self.settle_clear(encoder, depth);
         if let Some(t) = timer {
             t.mark(encoder, "translucent");
