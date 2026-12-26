@@ -17,6 +17,7 @@
 
 | 组 | 篇目 |
 | --- | --- |
+| 武器与防务 | [独立训练与潮汐港验收](weapon-training.md) · 手持、单格和多格并列，设计边界见[决策 0017](../../decisions/0017-weapon-training.md) |
 | 工具与护甲 | `modular-tools.md` 组装工具、`tool-mastery.md` 工具熟练度、`tool-material-traits.md` 材料特性推导、`tool-extra-slots.md` 改装槽扩展、`modular-armor.md` 组装护甲 |
 | 装备与随身 | `powered-suit.md` 充能动力服、`accessory-slots.md` 饰品栏、`accessory-trinkets.md` 饰品与配方折扣、`offhand-slot.md` 副手、`dual-wield-combat.md` 双持与格挡、`expedition-pack.md` 远行背囊、`backpacks.md` 分级背包、`field-bedroll.md` 睡袋 |
 | 建造工具 | `drawbridge.md` 伸缩桥与方块装置、`area-builder.md` 区域建造器、`builder-wand.md` 延展建造杖、`blueprint-build.md` 蓝图施工 |
