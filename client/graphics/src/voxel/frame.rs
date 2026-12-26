@@ -25,12 +25,12 @@ impl VoxelRenderer {
     /// 剔除用不抖动的矩阵，画面静止时选择结果才能沿用。
     pub(crate) fn prepare(
         &mut self,
-        device: &Device,
-        queue: &Queue,
+        (device, queue): (&Device, &Queue),
         view: &View,
         eye: Vec3,
         seconds: f32,
         sky: &SkyState,
+        extra_cubes: bool,
     ) {
         let mut sky = *self.sky_override.as_ref().unwrap_or(sky);
         if self.caps().deferred {
@@ -70,7 +70,7 @@ impl VoxelRenderer {
             inv_view_proj: view.raster.inverse().to_cols_array(),
             eye_time: eye.extend(seconds).to_array(),
             sun: f(sky.sun_dir, sky.daylight),
-            fog: f(fog_rgb, self.effects.packed()),
+            fog: f(fog_rgb, self.packed_effects(extra_cubes)),
             range: [
                 fog_range[0],
                 fog_range[1],

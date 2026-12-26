@@ -43,6 +43,8 @@ const FX_EXPOSURE = 256u;
 const FX_RAIN = 512u;
 // 材质图的凹凸，只有最高档有。
 const FX_RELIEF = 1024u;
+// 静态场景试验，默认关闭。
+const FX_SPLIT_BEAM = 2048u;
 
 fn on(effect: u32) -> bool {
     return (u32(g.fog.w) & effect) != 0u;

@@ -41,14 +41,39 @@ fn beam_span(lamp: LocalLamp, o: vec3<f32>, dir: vec3<f32>, reach: f32) -> vec2<
     return vec2(start, end);
 }
 
+fn beam_hit(cell: vec3<i32>, o: vec3<f32>, start: vec3<f32>, require_ready: bool) -> Met {
+    let aim = -o - start;
+    let d = length(aim);
+    return walk_grid_checked(start, aim / max(d, 1e-5), 0., d, cell, require_ready);
+}
+
+// x 管近半段，y 管远半段。任一条射线遇到网格缺口或走完步数，整段沿用原来的中点判断。
+fn beam_visibility(lamp: LocalLamp, o: vec3<f32>, dir: vec3<f32>, span: vec2<f32>) -> vec2<bool> {
+    let cell = vec3<i32>(floor(lamp.at.xyz));
+    let centre = (span.x + span.y) * 0.5;
+    if on(FX_SPLIT_BEAM) {
+        var lit = vec2(true);
+        for (var k = 0; k < 2; k++) {
+            let t = (span[k] + centre) * 0.5;
+            let hit = beam_hit(cell, o, t * dir, true);
+            if hit.unsure || hit.end == MET_LIMIT { break; }
+            lit[k] = hit.end == MET_NOTHING;
+            if k == 1 { return lit; }
+        }
+    }
+    let hit = beam_hit(cell, o, centre * dir, false);
+    return vec2(hit.end == MET_NOTHING);
+}
+
 // 烟粒子是朝向眼睛的面片。直接求视线穿过烟团的位置，细小的烟团无需增加沿程取样数。
-fn beam_smoke(lamp: LocalLamp, dir: vec3<f32>, span: vec2<f32>) -> f32 {
+fn beam_smoke(lamp: LocalLamp, dir: vec3<f32>, span: vec2<f32>, lit: vec2<bool>) -> f32 {
     var haze = 0.;
     for (var k = 0; k < 8; k++) {
         let puff = near.smoke[k];
         if puff.w <= 0. { break; }
         let t = dot(dir, puff.xyz);
         if t < span.x || t > span.y { continue; }
+        if !select(lit.x, lit.y, t >= (span.x + span.y) * 0.5) { continue; }
         let delta = puff.xyz - t * dir;
         let r = max(0., 1. - dot(delta, delta) / (puff.w * puff.w));
         if r <= 0. { continue; }
@@ -77,22 +102,22 @@ fn beam_glow(lamp: LocalLamp, dir: vec3<f32>, reach: f32) -> f32 {
         let integral = (atan(end * scale) - atan(0.35 * scale)) / scale;
         let weight = smoothstep(lamp.axis.w, lamp.power.w, cosine);
         return integral * weight * beam_density(g.eye_time.y) +
-            beam_smoke(lamp, dir, vec2(0.35, min(reach, lamp.at.w)));
+            beam_smoke(lamp, dir, vec2(0.35, min(reach, lamp.at.w)), vec2(true));
     }
 
     let span = beam_span(lamp, o, dir, reach);
     if span.y <= span.x { return 0.; }
     let centre = (span.x + span.y) * 0.5;
     // 侧看时，镜头到光束的距离和灯到光束的距离不同。网格可用时再查一次侧向遮挡。
+    var lit = vec2(true);
     if BEAM_TRACE > 0 && tracing.steps > 0. && tracing.lamps > 0. && on(FX_SHADOW) {
-        let aim = -o - centre * dir;
-        let d = length(aim);
-        let hit = walk_grid(centre * dir, aim / max(d, 1e-5), 0., d, vec3<i32>(floor(lamp.at.xyz)));
-        if hit.end != MET_NOTHING { return 0.; }
+        lit = beam_visibility(lamp, o, dir, span);
+        if !any(lit) { return 0.; }
     }
     let step = (span.y - span.x) / f32(BEAM_STEPS);
     var sum = 0.;
     for (var k = 0; k < BEAM_STEPS; k++) {
+        if !select(lit.x, lit.y, 2 * k >= BEAM_STEPS) { continue; }
         let t = span.x + (f32(k) + 0.5) * step;
         sum += local_weight(lamp, g.eye_time.xyz + t * dir, vec3(0.), 1.);
     }
@@ -100,7 +125,7 @@ fn beam_glow(lamp: LocalLamp, dir: vec3<f32>, reach: f32) -> f32 {
     // 横看时视线只穿过很短一段光束，按夹角正弦的平方补亮，沿轴瞄准时保持原亮度。
     let cosine = dot(dir, lamp.axis.xyz);
     let side = 1. + 17. * (1. - cosine * cosine);
-    let light = sum * step * density * side + beam_smoke(lamp, dir, span);
+    let light = sum * step * density * side + beam_smoke(lamp, dir, span, lit);
     return light * (1. - smoothstep(48., 56., centre));
 }
 
