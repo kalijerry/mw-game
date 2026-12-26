@@ -117,7 +117,7 @@ pub fn run(
     #[cfg(feature = "lab")]
     crate::lab::apply(&mut gpu, game);
     let (series, notes, chunks_took) = route::run(&mut world, &mut gpu, &plan, dir)?;
-    let mut head = report::Head::new(gpu.gpu_report(), plan.rounds, plan.radius, notes);
+    let mut head = report::Head::new(&gpu, plan.rounds, plan.radius, notes);
     head.world_view = plan.world_view;
     head.entry = Some(entry::Entry {
         world: world_took,

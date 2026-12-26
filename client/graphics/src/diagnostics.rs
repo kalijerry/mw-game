@@ -18,6 +18,11 @@ impl Renderer {
         Ok(())
     }
 
+    /// 当前是否成功装上了区块遮挡剔除器。
+    pub fn has_chunk_culler(&self) -> bool {
+        self.culler.is_some()
+    }
+
     /// 撤掉剔除器，回到单遍绘制。
     pub fn remove_chunk_culler(&mut self) {
         self.culler = None;

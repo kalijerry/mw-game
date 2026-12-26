@@ -15,6 +15,9 @@ use crate::rows::ROW;
 use crate::world::{BlockAccess, Light, World};
 use crate::world_share::SharedChunk;
 
+mod cover;
+pub use cover::SkyCover;
+
 /// 一层 16×16 格的天光。
 type Layer = [u8; 256];
 /// 开阔天空和全黑。
@@ -64,18 +67,29 @@ pub fn estimate_sky(
     above: &[SharedChunk],
     registry: &dyn BlockRegistry,
 ) {
+    let chunks = above.iter().map(|p| (p.pos, Arc::clone(&p.chunk)));
+    estimate(parts, chunks, registry);
+}
+
+fn estimate(
+    parts: &mut [SharedChunk],
+    above: impl IntoIterator<Item = (ChunkPos, Arc<Chunk>)>,
+    registry: &dyn BlockRegistry,
+) {
     if parts.iter().all(|p| p.lit.is_some()) {
         return;
     }
     let mut columns: HashMap<(Coord, Coord), Vec<Entry>> = HashMap::new();
-    let mut add = |pos: ChunkPos, at: Option<usize>, chunk: &Arc<Chunk>| {
+    let mut add = |pos: ChunkPos, at: Option<usize>, chunk: Arc<Chunk>| {
         let column = columns.entry((pos.x, pos.z)).or_default();
-        column.push((pos.y, at, Arc::clone(chunk)));
+        column.push((pos.y, at, chunk));
     };
     for (i, p) in parts.iter().enumerate() {
-        add(p.pos, Some(i), &p.chunk);
+        add(p.pos, Some(i), Arc::clone(&p.chunk));
     }
-    above.iter().for_each(|p| add(p.pos, None, &p.chunk));
+    for (pos, chunk) in above {
+        add(pos, None, chunk);
+    }
     for column in columns.values_mut() {
         column.sort_by_key(|c| std::cmp::Reverse(c.0));
         // 最低的待估区块以下不影响结果。

@@ -3,7 +3,7 @@
 use super::{shaders::startup_tier, Play};
 use crate::overlay::HudInfo;
 use mw_graphics::voxel::pack::Tier;
-use mw_stream::{rings_for, StreamConfig};
+use mw_stream::StreamConfig;
 
 impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
@@ -248,11 +248,9 @@ fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamCo
         effective_view(tier, settings.render_distance, settings.detail_distance);
     let threads = chunk_threads.max(1);
     StreamConfig {
-        radius_h,
-        lod: rings_for(radius_h, detail),
         threads,
         max_generating: threads * 4,
-        ..StreamConfig::default()
+        ..StreamConfig::for_view(radius_h, detail, fast)
     }
 }
 

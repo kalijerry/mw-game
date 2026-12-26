@@ -100,16 +100,23 @@ impl Bot {
         }
         self.await_server();
         // 虚拟时钟推进极快：发完睡觉后给服务端环境广播留一点墙钟时间，避免误判未睡着而挖洞干等整夜。
-        for _ in 0..80 {
+        for _ in 0..120 {
             if !self.dark() {
                 break;
             }
             self.raw_frame(&mw_player::FrameInput::default(), 0.0);
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
-        if self.dark() && self.link.net.told.len() > told_before {
-            let said = self.link.net.told[told_before..].join("；");
-            return Err(format!("服务端回复：{said}"));
+        if self.dark() {
+            if self.link.net.told.len() > told_before {
+                let said = self.link.net.told[told_before..].join("；");
+                return Err(format!("服务端回复：{said}"));
+            }
+            let dist = self.eye().distance(crate::path::mid(spot));
+            return Err(format!(
+                "等待服务端跳夜超时（{}，距离 {dist:.2}m，无回复）",
+                self.name(spot)
+            ));
         }
         Ok(())
     }
@@ -140,7 +147,7 @@ impl Bot {
         };
         let mut slept = false;
         let mut last_err = String::new();
-        for _ in 0..4 {
+        for _ in 0..2 {
             if self.diary.all.deaths > deaths || !self.is_sleep_spot(spot) {
                 break;
             }
@@ -148,11 +155,20 @@ impl Bot {
                 slept = true;
                 break;
             }
-            if let Err(e) = self.use_sleep_spot(spot) {
-                last_err = e;
+            match self.use_sleep_spot(spot) {
+                Ok(()) => slept = !self.dark(),
+                Err(e) => {
+                    let rejected = e.starts_with("服务端回复：");
+                    last_err = e;
+                    if rejected {
+                        break;
+                    }
+                }
             }
-            self.wait(0.3);
-            slept = !self.dark();
+            if !slept {
+                self.wait(0.3);
+                slept = !self.dark();
+            }
             if slept {
                 break;
             }
@@ -172,7 +188,7 @@ impl Bot {
         if slept {
             Ok(())
         } else if last_err.is_empty() {
-            Err(format!("右键 {item} 没睡着"))
+            Err(format!("右键 {item} 没睡着（过夜点已消失或被中断）"))
         } else {
             Err(format!("右键 {item} 没睡着：{last_err}"))
         }
@@ -199,6 +215,7 @@ impl Bot {
             if self.diary.all.deaths > deaths {
                 return Err("在地里等天亮时死了".into());
             }
+            self.eat_if_needed();
             self.wait(1.0);
         }
         Ok(())
@@ -263,6 +280,9 @@ impl Bot {
             if k != "wooden_sword" || !self.armed() {
                 lack.extend(self.get(k, 1).err());
             }
+        }
+        if self.best_food().is_none() && self.items.id("berry").is_some() {
+            let _ = self.get("berry", 1);
         }
         for e in lack {
             self.diary.note(format!("家当没备齐：{e}"));

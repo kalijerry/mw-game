@@ -118,8 +118,8 @@ pub use gravity::{Fall, Gravity};
 pub use greedy::GreedyMesher;
 pub use hull::{hull_top_mm, Hull, HullCell};
 pub use light::{
-    apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine, PlainLight,
-    RegionLight,
+    apply_region, compute_region, estimate_open, estimate_sky, FloodLight, LightEngine,
+    LightSnapshot, PlainLight, RegionLight,
 };
 pub use light_rows::LightRows;
 pub use links::ChunkCuts;
