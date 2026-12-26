@@ -100,11 +100,8 @@ impl ChunkStreamer {
         };
         if !batch.sent {
             batch.waited += 1;
-            let calm = batch.dark.is_empty()
-                && batch
-                    .chunks
-                    .iter()
-                    .all(|p| !self.light_busy.contains_key(p));
+            let calm =
+                batch.dark.is_empty() && batch.chunks.iter().all(|p| !self.light_busy.contains(*p));
             if calm || batch.waited > LIGHT_PATIENCE {
                 self.send_batch(&mut batch);
             }

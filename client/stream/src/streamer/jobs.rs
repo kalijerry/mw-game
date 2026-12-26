@@ -84,7 +84,7 @@ impl ChunkStreamer {
 
     /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。
     pub(super) fn ready(&self, p: ChunkPos) -> bool {
-        self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
+        !self.light_busy.contains(p) && self.neighbours_present(p)
     }
 
     /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。

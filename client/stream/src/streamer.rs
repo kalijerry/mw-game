@@ -62,7 +62,7 @@ pub struct ChunkStreamer {
     finishes: finishes::Finishes,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
-    light_busy: HashMap<ChunkPos, u32>,
+    light_busy: light_busy::LightBusy,
     live: HashSet<ChunkPos>,
     revoked: Vec<[Coord; 3]>,
     serial: u64,
@@ -130,7 +130,7 @@ impl ChunkStreamer {
             finishes: finishes::Finishes::default(),
             meshing: 0,
             lighting: HashMap::new(),
-            light_busy: HashMap::new(),
+            light_busy: light_busy::LightBusy::default(),
             live: HashSet::new(),
             revoked: Vec::new(),
             serial: 0,
@@ -198,6 +198,7 @@ mod group;
 mod jobs;
 #[cfg(test)]
 mod jobs_tests;
+mod light_busy;
 mod light_jobs;
 mod light_order;
 mod mesh_jobs;
