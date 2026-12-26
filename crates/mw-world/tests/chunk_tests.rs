@@ -21,7 +21,7 @@ fn coords_handle_negatives() {
 #[test]
 fn uniform_chunk_uses_no_data() {
     let c = Chunk::filled(BlockId(3));
-    assert_eq!(c.heap_bytes(), 6);
+    assert_eq!(c.heap_bytes(), 0);
     assert_eq!(c.get(LocalPos::new(5, 5, 5)), BlockId(3));
     assert!(Chunk::default().is_empty());
 }
@@ -61,6 +61,43 @@ fn compact_returns_to_uniform() {
     assert_eq!(c.revision(), rev);
     c.set(p, AIR);
     c.compact();
-    assert_eq!(c.heap_bytes(), 6);
+    assert_eq!(c.heap_bytes(), 0);
     assert!(c.is_empty());
+}
+
+#[test]
+fn full_replacement_compacts_to_the_last_live_id() {
+    let rock = BlockId(70_000);
+    let mut c = Chunk::from_cells(&[rock; CHUNK_VOLUME]);
+    assert_eq!(c.palette(), &[AIR, rock]);
+    assert_eq!(c.revision(), CHUNK_VOLUME as u64);
+    assert_eq!(c.present().collect::<Vec<_>>(), [rock]);
+    let before = c.clone();
+    c.compact();
+    assert_eq!(c.uniform(), Some(rock));
+    assert_eq!(c.palette(), &[rock]);
+    assert_eq!(c.non_air(), CHUNK_VOLUME);
+    assert_eq!(c.revision(), before.revision());
+    before.differences(&c, |_, _, _| panic!("压紧改变了方块"));
+
+    let p = LocalPos::from_index(CHUNK_VOLUME - 1);
+    let mut edited = c.clone();
+    assert_eq!(edited.set(p, AIR), rock);
+    assert!(edited.condense());
+    let shared = edited.clone();
+    assert_eq!(edited.set(p, rock), AIR);
+    edited.compact();
+    assert_eq!(edited.uniform(), Some(rock));
+    assert_eq!(edited.revision(), c.revision() + 2);
+    assert_eq!(shared.non_air(), CHUNK_VOLUME - 1);
+    assert!(shared.is_condensed());
+    let mut changes = Vec::new();
+    c.differences(&shared, |i, was, now| changes.push((i, was, now)));
+    assert_eq!(changes, [(CHUNK_VOLUME - 1, rock, AIR)]);
+
+    c.remap_blocks(|_| AIR);
+    assert_eq!(c.uniform(), Some(AIR));
+    assert_eq!(c.non_air(), 0);
+    assert_eq!(c.revision(), before.revision());
+    assert!(c.iter().all(|(_, id)| id == AIR));
 }
