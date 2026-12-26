@@ -124,3 +124,33 @@ fn malformed_and_player_mounts_leave_the_terrain_untouched() {
     assert!(sys.snapshot_dirty.is_empty());
     assert!(sys.fresh.is_empty());
 }
+
+#[test]
+fn compact_decode_matches_ordered_writes_across_width_changes() {
+    for n in [1, 2, 3, 4, 5, 16, 17, SLOTS - 1, SLOTS] {
+        for has_air in [false, true] {
+            // 逆序访问调色板，空气放在表尾。无空气时内部多一项。
+            let mut body = vec![(n - 1) as u8];
+            for i in 0..n {
+                let id = n - i - usize::from(has_air);
+                body.extend((id as u32).to_le_bytes());
+            }
+            let mut reference = Chunk::default();
+            for i in 0..CHUNK_VOLUME {
+                if n > 1 {
+                    body.push((n - 1 - i % n) as u8);
+                }
+                let id = i % n + usize::from(!has_air);
+                reference.set(LocalPos::from_index(i), BlockId(id as u32));
+            }
+            let mut actual = decode(COMPACT, &body, SLOTS + 1).unwrap();
+            assert_eq!(actual, reference, "{n} {has_air}");
+            assert_eq!(actual.condense(), reference.condense());
+            assert_eq!(actual, reference);
+            let p = LocalPos::from_index(CHUNK_VOLUME - 1);
+            let next = BlockId((SLOTS + 1) as u32);
+            assert_eq!(actual.set(p, next), reference.set(p, next));
+            assert_eq!(actual, reference);
+        }
+    }
+}
