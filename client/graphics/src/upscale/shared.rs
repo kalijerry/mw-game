@@ -1,7 +1,8 @@
 //! 各家显卡通用的时域放大，由 `wgpu-ffx` 提供。
 //!
-//! 着色器以 SPIR-V 直接交给驱动：其中一步用到 `wgpu` 的转换器不接受的贴图一致性修饰，
-//! 所以目前只在 Vulkan 上可用。其他后端由 [`Shared::missing`] 给出原因，改用普通放大。
+//! Vulkan 使用库自带的直通管线。Windows DX12 复用同一套着色器和输入，单独适配金字塔的一致性声明。
+#[cfg(windows)]
+mod dx12;
 use super::{dilate::Dilate, Inputs, Upscaler};
 use crate::pipeline::{Output, DEPTH};
 use crate::targets::{texture, MOTION, REACTIVE, WIDE};
@@ -25,8 +26,7 @@ const UNITS: f32 = 10.;
 
 pub struct Shared {
     device: Device,
-    context: FsrContext,
-    view: FsrView,
+    engine: Engine,
     sizes: [[u32; 2]; 2],
     dilate: Dilate,
     scratch: Scratch,
@@ -40,10 +40,42 @@ struct Scratch {
     previous: Buffer,
 }
 
+enum Engine {
+    Vulkan(Box<(FsrContext, FsrView)>),
+    #[cfg(windows)]
+    Dx12(Box<dx12::Dx12>),
+}
+
+impl Engine {
+    fn new(
+        device: &Device,
+        queue: &Queue,
+        linear: bool,
+        sizes: [[u32; 2]; 2],
+    ) -> Result<Self, String> {
+        #[cfg(windows)]
+        if device.adapter_info().backend == Backend::Dx12 {
+            return dx12::Dx12::new(device, linear, sizes)
+                .map(Box::new)
+                .map(Self::Dx12);
+        }
+        let context = FsrContext::new(FsrContextInfo {
+            device: device.clone(),
+            flags: if linear {
+                FsrContextFlags::HIGH_DYNAMIC_RANGE
+            } else {
+                FsrContextFlags::empty()
+            },
+        });
+        let view = context.create_view(queue, sizes[0], sizes[1]);
+        Ok(Self::Vulkan(Box::new((context, view))))
+    }
+}
+
 impl Shared {
     /// 设备缺什么；`None` 表示可用。
     pub fn missing(device: &Device, backend: Backend) -> Option<&'static str> {
-        if backend != Backend::Vulkan {
+        if backend != Backend::Vulkan && !(cfg!(windows) && backend == Backend::Dx12) {
             Some("当前图形后端不支持超分")
         } else if !device.features().contains(FEATURES)
             || device.limits().max_storage_textures_per_shader_stage < STORAGE_TEXTURES
@@ -57,20 +89,10 @@ impl Shared {
     /// 编译管线，并用一组小贴图完整跑两帧。任何校验、内部编译或显存错误都在这里返回，不会留到正式画面。
     pub fn new(device: &Device, queue: &Queue, linear: bool) -> Result<Self, String> {
         crate::guarded(device, || {
-            let context = FsrContext::new(FsrContextInfo {
-                device: device.clone(),
-                flags: if linear {
-                    FsrContextFlags::HIGH_DYNAMIC_RANGE
-                } else {
-                    FsrContextFlags::empty()
-                },
-            });
             let sizes = [[SMALLEST; 2], [SMALLEST * 2; 2]];
-            let view = context.create_view(queue, sizes[0], sizes[1]);
             let mut made = Self {
                 device: device.clone(),
-                context,
-                view,
+                engine: Engine::new(device, queue, linear, sizes)?,
                 sizes,
                 dilate: Dilate::new(device),
                 scratch: Scratch::new(device, sizes[0]),
@@ -144,7 +166,11 @@ impl Upscaler for Shared {
     }
 
     fn resize(&mut self, queue: &Queue, render: [u32; 2], display: [u32; 2]) {
-        self.view.resize(queue, render, display);
+        match &mut self.engine {
+            Engine::Vulkan(engine) => engine.1.resize(queue, render, display),
+            #[cfg(windows)]
+            Engine::Dx12(engine) => engine.resize(&self.device, render, display),
+        }
         self.sizes = [render, display];
         self.scratch = Scratch::new(&self.device, render);
     }
@@ -187,9 +213,14 @@ impl Upscaler for Shared {
             view_space_to_meters_factor: 1. / UNITS,
             flags: FsrDispatchFlags::empty(),
         };
-        self.context
-            .dispatch(&mut self.view, encoder, &info)
-            .map_err(|e| e.to_string())?;
+        match &mut self.engine {
+            Engine::Vulkan(engine) => engine
+                .0
+                .dispatch(&mut engine.1, encoder, &info)
+                .map_err(|e| e.to_string())?,
+            #[cfg(windows)]
+            Engine::Dx12(engine) => engine.record(&self.device, encoder, &info),
+        }
         Ok(None)
     }
 }

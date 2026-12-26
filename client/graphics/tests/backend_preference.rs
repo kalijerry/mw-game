@@ -53,7 +53,9 @@ fn check_dx12_samples(r: &Renderer) {
 
 #[test]
 fn preference_keeps_an_available_gpu_and_reports_the_active_backend() {
+    let required = std::env::var_os("MW_REQUIRE_DX12_UPSCALE").is_some();
     let Ok(r) = Renderer::offscreen(SIZE, false) else {
+        assert!(!required, "要求实测 DX12，但没有可用设备");
         return;
     };
     let auto = r.gpu_report().clone();
@@ -68,6 +70,9 @@ fn preference_keeps_an_available_gpu_and_reports_the_active_backend() {
             gpu.name,
             r.samples()
         );
+        if required && preference == BackendPreference::Dx12 {
+            assert_eq!(gpu.backend, "dx12");
+        }
         if auto.device_type != "cpu" {
             assert_ne!(gpu.device_type, "cpu");
         }
@@ -79,7 +84,7 @@ fn preference_keeps_an_available_gpu_and_reports_the_active_backend() {
         if gpu.backend == "dx12" {
             #[cfg(windows)]
             check_dx12_samples(&r);
-            // DX12 不支持通用时域超分。回退到普通放大时不能换后端或偷偷启用自研。
+            // 同一设备上开启时域超分应改用单采样。能力不足时保留比例和失败原因。
             r.set_quality(Quality {
                 scale: 0.5,
                 temporal: true,
@@ -88,8 +93,35 @@ fn preference_keeps_an_available_gpu_and_reports_the_active_backend() {
             draw(&mut r);
             assert_eq!(r.gpu_report().backend, "dx12");
             assert_eq!(r.render_size().0, [160, 128]);
-            assert!(r.render_size().1.is_some());
-            assert_eq!(r.upscale_method(), None);
+            if let Some(why) = r.render_size().1 {
+                eprintln!("DX12 通用超分不可用：{why}");
+                assert_eq!(r.upscale_method(), None);
+                assert!(!why.contains("当前图形后端不支持超分"));
+                assert!(!required, "{why}");
+                continue;
+            }
+            assert_eq!(
+                r.upscale_method(),
+                Some(mw_graphics::UpscaleMethod::General)
+            );
+            assert_eq!(r.samples(), 1);
+            for (scale, sharpness) in [(0.5, 0.), (0.67, 0.3), (1., 1.), (0.5, 0.3)] {
+                r.set_quality(Quality {
+                    scale,
+                    sharpness,
+                    temporal: true,
+                    ..Default::default()
+                });
+                for _ in 0..2 {
+                    draw(&mut r);
+                    let size = SIZE.map(|n| (n as f32 * scale).round() as u32);
+                    assert_eq!(r.render_size(), (size, None));
+                    assert_eq!(
+                        r.upscale_method(),
+                        Some(mw_graphics::UpscaleMethod::General)
+                    );
+                }
+            }
         } else {
             draw(&mut r);
         }
