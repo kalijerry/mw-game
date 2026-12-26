@@ -179,9 +179,10 @@ fn boundary_light_and_mesh_wait_until_completion_or_replanning() {
     for replan in [false, true] {
         let (mut s, _, _) = crossing();
         let neighbor = HOME.offset([1, 0, 0]);
+        let opposite = HOME.offset([2, 0, 0]);
         let edited = HOME.offset([0, 1, 0]);
         let tail = HOME.offset([-1, 0, 0]);
-        for p in [HOME, edited, tail] {
+        for p in [HOME, opposite, edited, tail] {
             s.world.insert_chunk(p, Chunk::default());
         }
         s.world.insert_chunk(neighbor, Chunk::filled(BlockId(1)));
@@ -195,11 +196,17 @@ fn boundary_light_and_mesh_wait_until_completion_or_replanning() {
         assert!(!s.waiting_light.contains(&neighbor));
         assert!(!s.wanting_mesh.contains(&neighbor));
         assert!(s.boundary_light.contains(&neighbor));
+        // 同一块的另一侧下一帧才移出，不能在边界里再记一次。
+        let count = s.boundary_light.len();
+        s.unload_slice(&[opposite], &mut out);
+        assert_eq!(s.boundary_light.len(), count);
+        assert!(s.boundary_light.contains(&tail));
         if replan {
             s.start_unload(Vec::new(), false);
             assert!(s.waiting_light.contains(&tail));
         } else {
             s.revoke(tail);
+            assert!(!s.boundary_light.contains(&tail));
             let last = s.resume_unload();
             assert!(last.is_empty());
             s.unload_slice(&last, &mut out);

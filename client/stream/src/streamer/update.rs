@@ -20,14 +20,20 @@ impl ChunkStreamer {
         if moved {
             self.planned_at = self.center;
             self.load_cursor = 0;
+            self.resume_visible_meshes();
         }
         let edge = self.unload_edge(step, from);
         let planning = self.plan_gate.begin(moved, &self.world);
-        let unload = if planning {
-            let unload = self.planned_unload(edge);
+        if planning {
+            self.retry_watched();
             if self.load_cursor >= self.load_offsets.len() {
                 self.load_cursor = 0;
             }
+        }
+        // 原地重试缺块时继续原有的卸载计划。切勿每八帧再排序数万块和释放临时边界。
+        let replan = planning && (moved || self.pending_unload.is_empty());
+        let unload = if replan {
+            let unload = self.planned_unload(edge);
             self.start_unload(unload, step)
         } else {
             self.resume_unload()
@@ -45,10 +51,8 @@ impl ChunkStreamer {
         self.metrics.record_peaks(self.stats());
         let t = Instant::now();
         // 只认同一次规划里从头走完的整圈。分帧推进时，前面经过的区块可能已被撤销。
-        let full_scan = planning
-            && self.pending_unload.is_empty()
-            && self.load_cursor == 0
-            && !self.has_watch();
+        let full_scan =
+            replan && self.pending_unload.is_empty() && self.load_cursor == 0 && !self.has_watch();
         self.request_generation_cursor();
         // 请求失败也要等收结果才离开 generating，所以下轮仍会按原节奏查缺补漏。
         if full_scan && self.load_cursor == self.load_offsets.len() && self.generating.is_empty() {

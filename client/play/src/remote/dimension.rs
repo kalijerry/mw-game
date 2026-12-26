@@ -12,8 +12,8 @@ impl VoxelGame {
             return;
         };
         edits.clear_scene();
+        self.suspend_remote();
         self.reset_remote_life();
-        self.fx.reset_remote_hurt();
         if dim != self.dims.active() {
             self.drop_selection();
         }
