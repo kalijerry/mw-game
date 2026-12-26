@@ -38,7 +38,14 @@ impl Renderer {
         let voxels = self.voxel.as_mut().filter(|v| v.has_chunks()).map(|v| {
             v.use_wide_pipelines(wide);
             v.set_far_sea(far_sea);
-            v.prepare(&s.device, &s.queue, view, eye, frame.seconds, &sky);
+            v.prepare(
+                (&s.device, &s.queue),
+                view,
+                eye,
+                frame.seconds,
+                &sky,
+                fixed.any(),
+            );
             v.paint_heavens(&s.device, encoder);
             if let Some(day) = v.daylight() {
                 let lit = Lit::by_day(day);

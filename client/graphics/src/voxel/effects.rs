@@ -28,8 +28,9 @@ impl Effects {
     pub const RAIN: Self = Self(512);
     /// 材质图的凹凸，标准档以上才有。
     pub const RELIEF: Self = Self(1024);
-    /// 全部打开，默认值。
+    /// 全部常规效果打开，默认值。分段光束只供静态场景试验，另行开启。
     pub const ALL: Self = Self(2047);
+    const SPLIT_BEAM: Self = Self(2048);
 
     /// 关掉 `other` 里的效果。
     #[must_use]
@@ -40,11 +41,32 @@ impl Effects {
     pub(crate) fn has(self, other: Self) -> bool {
         self.0 & other.0 == other.0
     }
+}
 
-    /// 写进全局量的值。单精度浮点能准确表示 24 位以内的整数，开关不能超过 24 项。
-    pub(super) fn packed(self) -> f32 {
-        debug_assert!(self.0 < 1 << 24);
-        self.0 as f32
+impl super::VoxelRenderer {
+    /// 仅供静态场景对照。高和最高档侧看聚光灯时，分近、远两段查询方块遮挡。
+    /// 默认关闭。调用方应同步写入沿途的区块（含空气），存在独立结构或运动模型时自动退回。
+    pub fn set_split_beam_occlusion(&mut self, enabled: bool) {
+        self.split_beam_occlusion = enabled;
+    }
+
+    /// 单精度浮点能准确表示 24 位以内的整数，开关不能超过 24 项。
+    pub(super) fn packed_effects(&self, extra_cubes: bool) -> f32 {
+        let mut bits = self.effects.0;
+        // 独立结构、玩家和运动模型可能写入主视图深度，却没有写入灯到雾之间的体素网格。
+        if self.split_beam_occlusion
+            && !extra_cubes
+            && self.spaces.all.is_empty()
+            && !self.dynamic.has_draw()
+            && !self.unseen.has_draw()
+            && !self.creatures.has_draw()
+            && !self.parts.casts()
+            && self.parts.draws() == 0
+        {
+            bits |= Effects::SPLIT_BEAM.0;
+        }
+        debug_assert!(bits < 1 << 24);
+        bits as f32
     }
 }
 

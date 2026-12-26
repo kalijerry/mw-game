@@ -167,7 +167,7 @@ impl VoxelGrid {
     }
 
     /// 每槽位一项：`vec4<i32>`（区块坐标和占用格数）加 `vec4<u32>`（前两个是小块掩码，
-    /// 第三个为 1 表示内容还没写进来）。
+    /// 第三个为 1 表示内容还没写进来，第四个为 1 表示已写且无需等待，仍须核对区块坐标）。
     pub fn slots(&self) -> &Buffer {
         &self.slots
     }
@@ -225,6 +225,9 @@ impl VoxelGrid {
     pub fn expect(&mut self, queue: &Queue, chunk: [i32; 3]) {
         let at = slot(chunk);
         if self.held[at as usize] == Some(chunk) {
+            // 常规追踪仍可沿用旧内容，分段光束只认本次更新完成的槽位。
+            let ready = (u64::from(at) + 1) * SLOT_BYTES - 4;
+            queue.write_buffer(&self.slots, ready, &[0; 4]);
             return;
         }
         self.record(queue, at, chunk, 0, 0, true);
@@ -255,7 +258,18 @@ impl VoxelGrid {
     ) {
         let offset = u64::from(at) * SLOT_BYTES;
         let (low, high) = (mask as i32, (mask >> 32) as i32);
-        let record = [x, y, z, filled, low, high, i32::from(waiting), 0];
+        // 新缓冲全零，不能把尚未写过的 0 号槽位误认成原点处已知的空气。
+        let ready = !waiting && x != i32::MAX;
+        let record = [
+            x,
+            y,
+            z,
+            filled,
+            low,
+            high,
+            i32::from(waiting),
+            i32::from(ready),
+        ];
         queue.write_buffer(&self.slots, offset, bytemuck::cast_slice(&record));
     }
 }
