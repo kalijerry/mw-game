@@ -210,8 +210,8 @@ impl RenderHost for WgpuHost {
         hand.update(&mut self.0, game, view);
     }
 
-    fn set_submerged(&mut self, game: &VoxelGame, eye: DVec3) {
-        crate::voxel_view::set_submerged(&mut self.0, game, eye);
+    fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        state.apply(&mut self.0);
     }
 
     fn set_spectacles(&mut self, game: &VoxelGame, dt: f32) {
