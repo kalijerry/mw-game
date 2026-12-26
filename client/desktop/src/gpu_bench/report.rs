@@ -5,7 +5,7 @@ use super::compare::{judge, Verdict};
 use super::entry::{Entry, Machine};
 use super::stats::{blocks, summary, Sample, Summary, CPU, FRAME};
 use super::world_view::WorldView;
-use mw_graphics::{GpuMemory, GpuReport, PageUse, Renderer};
+use mw_graphics::{GpuMemory, PageUse, Renderer};
 use serde_json::{json, Map, Value};
 use std::{fs, path::Path};
 
@@ -96,6 +96,7 @@ pub(super) struct Head {
     pub radius: i32,
     pub world_view: Option<WorldView>,
     pub fast_raster: bool,
+    pub chunk_culler: bool,
     pub transient_saves_memory: bool,
     pub notes: Vec<String>,
     pub machine: Machine,
@@ -104,9 +105,11 @@ pub(super) struct Head {
 }
 
 impl Head {
-    pub fn new(gpu: &GpuReport, rounds: usize, radius: i32, notes: Vec<String>) -> Self {
+    pub fn new(renderer: &Renderer, rounds: usize, radius: i32, notes: Vec<String>) -> Self {
+        let gpu = renderer.gpu_report();
         Self {
             adapter: gpu.name.clone(),
+            chunk_culler: renderer.has_chunk_culler(),
             backend: gpu.backend.clone(),
             driver: gpu.driver_info.clone(),
             build: crate::build_tag(),
@@ -254,6 +257,7 @@ pub(super) fn to_json(head: &Head, series: &[Series]) -> Value {
         "world_view": head.world_view.is_some(),
         "view": head.world_view.as_ref().map(WorldView::to_json),
         "fast_raster": head.fast_raster,
+        "chunk_culler": head.chunk_culler,
         "transient_saves_memory": head.transient_saves_memory,
         "notes": head.notes,
         "machine": head.machine.to_json(),

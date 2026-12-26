@@ -68,7 +68,7 @@ impl ChunkCuller for Occlusion {
         self.buffers.fit_pyramid(device, queue, depth.size);
         let b = &self.buffers;
         let p = &self.pipelines;
-        let params = buffers::Params::new(frame, depth.size, b.levels().len() as u32, OVERHANG);
+        let params = buffers::Params::new(frame, depth.size, b.levels(), OVERHANG);
         queue.write_buffer(&b.params, 0, bytemuck::bytes_of(&params));
         let (reduce, down) = p.pyramid_groups(device, b, depth);
         let test = p.test_group(device, b, frame.origins);
