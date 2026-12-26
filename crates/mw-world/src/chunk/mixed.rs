@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 impl Mixed {
     /// 空气或实心块第一次写入不同值。直接填入两种数量，避免把单项向量各扩容一次。
+    /// 展开只发生一次，让分配和升位宽都留在日常写格的路径外。
+    #[cold]
     pub(super) fn first(i: usize, old: BlockId, id: BlockId) -> Self {
         let mut data = Packed::new(1);
         data.set(i, 1);
@@ -16,12 +18,17 @@ impl Mixed {
         }
     }
 
+    #[inline]
     pub(super) fn set(&mut self, i: usize, id: BlockId) -> BlockId {
         // 升位宽不改变已有下标，旧下标读一次就够。
         let old_idx = self.data.get(i);
         let old = self.palette[old_idx];
         if old != id {
-            let new_idx = self.index_of(id);
+            let new_idx = self
+                .palette
+                .iter()
+                .position(|&b| b == id)
+                .unwrap_or_else(|| self.add(id));
             Cells::writable_arc(&mut self.data).set(i, new_idx);
             self.counts[old_idx] -= 1;
             self.counts[new_idx] += 1;
@@ -29,11 +36,9 @@ impl Mixed {
         old
     }
 
-    /// 查找或加入调色板项，必要时升位宽。
-    fn index_of(&mut self, id: BlockId) -> usize {
-        if let Some(i) = self.palette.iter().position(|&b| b == id) {
-            return i;
-        }
+    /// 加入新调色板项，必要时升位宽。
+    #[cold]
+    fn add(&mut self, id: BlockId) -> usize {
         self.palette.push(id);
         self.counts.push(0);
         let need = bits_for(self.palette.len());
