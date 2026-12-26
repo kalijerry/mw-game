@@ -3,6 +3,7 @@
 //! 模型和动作在 `mw_scene::voxel::held`（不碰材质包和显卡），贴图和形状在 [`assets`]，
 //! 画法在 `mw_graphics::viewmodel`。这里只做接线。
 pub(crate) mod assets;
+mod fixtures;
 mod floodlight;
 
 use assets::{Assets, Thing};
@@ -42,6 +43,7 @@ pub struct View<'a> {
 #[derive(Default)]
 pub struct Hand {
     motion: HandMotion,
+    lights: Vec<mw_graphics::voxel::lighting::LocalLight>,
     /// 读不出材质包时只提示一次，不画手。
     assets: Option<Option<Assets>>,
     /// 正在显示的东西：键和它的网格、贴图。
@@ -146,8 +148,14 @@ impl Hand {
 
     pub fn update(&mut self, gpu: &mut Renderer, game: &VoxelGame, view: View<'_>) {
         let sun_dir = gpu.voxels().and_then(|(v, _)| {
-            let spot = if v.layered() { view.floodlight() } else { None };
-            v.set_local_lights(spot.as_slice());
+            self.lights.clear();
+            if v.layered() {
+                self.lights.extend(view.floodlight());
+                game.circuit_lamps(view.eye, |id, at, fixture, now| {
+                    self.lights.push(fixtures::project(id, at, fixture, now));
+                });
+            }
+            v.set_local_lights(&self.lights);
             v.sky_override.map(|s| Vec3::from(s.sun_dir))
         });
         let (lamp, step) = self.step_hand(game, view, sun_dir);

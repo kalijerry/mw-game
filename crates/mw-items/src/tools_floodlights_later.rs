@@ -186,10 +186,15 @@ pub struct Beam {
     pub invert: bool,
 }
 
+/// 供电或总开关关闭时熄灭。未接线时忽略反相，接线时遵循电路输入。
+pub fn lamp_enabled(enabled: bool, signal: Option<bool>, invert: bool) -> bool {
+    enabled && signal.is_none_or(|s| s != invert)
+}
+
 impl Beam {
     /// 是否开灯：没有接信号线（`None`）时只看通电；接了信号则信号为真时亮，反相后信号为假时亮。
     pub fn is_on(&self, powered: bool, signal: Option<bool>) -> bool {
-        powered && signal.is_none_or(|s| s != self.invert)
+        lamp_enabled(powered, signal, self.invert)
     }
 
     /// 被照亮的格子；只有直射模式有确定几何（自灯前一格起 32 格，3×3 截面），锥形返回 `None`。
