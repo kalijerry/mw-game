@@ -149,7 +149,7 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             equip_best_weapon(bot);
         }
         if retreat {
-            if dist < 6.3 {
+            if dist < 6.4 {
                 let aim = pos + Vec3::Y * (height * 0.5);
                 let md = bot.turn_to(aim).0;
                 let mut inp = FrameInput {
@@ -163,7 +163,8 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
                 refresh_mainline(bot, 2);
                 equip_best_weapon(bot);
                 safe_ticks += 1;
-                if safe_ticks >= 3 {
+                let need_heal = bot.health <= 10 && safe_ticks < 20;
+                if safe_ticks >= 3 && !need_heal {
                     retreat = false;
                     safe_ticks = 0;
                 }
