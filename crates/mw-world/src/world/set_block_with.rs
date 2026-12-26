@@ -44,21 +44,45 @@ impl World {
 
     /// 移出区块并交还内容，供调用方保存。
     pub fn remove_chunk(&mut self, pos: ChunkPos) -> Option<Chunk> {
+        let (chunk, _) = self.detach(pos)?;
+        self.relight_neighbors(pos);
+        Some(chunk)
+    }
+
+    /// 成批移出区块。按输入顺序返回实际移出的坐标、内容和移出前的修改标志。
+    /// 缺失或重复的位置不会产生额外的返回项或事件。
+    pub fn remove_chunks(&mut self, positions: &[ChunkPos]) -> Vec<(ChunkPos, Chunk, bool)> {
+        let mut removed = Vec::with_capacity(positions.len().min(self.loaded_count()));
+        for &pos in positions {
+            if let Some((chunk, modified)) = self.detach(pos) {
+                removed.push((pos, chunk, modified));
+            }
+        }
+        // 一起卸载的邻块无需先丢弃编辑基线、排队算光，再立即从队列移除。
+        for &(pos, _, _) in &removed {
+            self.relight_neighbors(pos);
+        }
+        removed
+    }
+
+    fn detach(&mut self, pos: ChunkPos) -> Option<(Chunk, bool)> {
         let chunk = self.chunks.remove(&pos)?;
         self.events.push(WorldEvent::ChunkUnloaded(pos));
         self.dirty.remove(&pos);
         self.light.remove(&pos);
         self.light_rev.remove(&pos);
         self.lit.remove(&pos);
-        self.modified.remove(&pos);
+        let modified = self.modified.remove(&pos);
         self.light_dirty.remove(&pos);
-        // 邻居失去这个区块的光，需要重算。
-        for f in Face::ALL {
-            let n = pos.neighbor(f);
-            self.mark_light_dirty(n);
-        }
         // 没有快照还抓着它就直接拿走，否则复制一份。
-        Some(Arc::try_unwrap(chunk).unwrap_or_else(|shared| (*shared).clone()))
+        let chunk = Arc::try_unwrap(chunk).unwrap_or_else(|shared| (*shared).clone());
+        Some((chunk, modified))
+    }
+
+    fn relight_neighbors(&mut self, pos: ChunkPos) {
+        for face in Face::ALL {
+            self.mark_light_dirty(pos.neighbor(face));
+        }
     }
 
     /// 把全部已加载区块里的方块编号按 `remap` 换算（读档后、世界开始使用前调用）。

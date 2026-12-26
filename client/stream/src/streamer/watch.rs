@@ -124,9 +124,9 @@ impl ChunkStreamer {
         cache_clean: bool,
         out: &mut StreamUpdate,
     ) {
-        for &pos in list {
-            let modified = self.world.is_modified(pos);
-            if let Some(chunk) = self.world.remove_chunk(pos) {
+        // 传送或缩小视距时也限制临时区块的数量，保持缓存和存档的交还顺序。
+        for batch in list.chunks(1024) {
+            for (pos, chunk, modified) in self.world.remove_chunks(batch) {
                 if modified {
                     self.clean_cache.remove(pos);
                     out.evicted.push((pos, chunk));
@@ -136,6 +136,9 @@ impl ChunkStreamer {
                     self.clean_cache.remove(pos);
                 }
             }
+        }
+        // 撤销请求还可能只有在途任务，未加载的位置也要清理。
+        for &pos in list {
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
             self.finishes.forget(pos);
