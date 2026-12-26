@@ -61,6 +61,28 @@ fn death_vignette_mesh(screen: Rect) -> Option<Mesh> {
     Some(mesh)
 }
 
+/// 死亡提示的结构化标志（替代绘制路径里的散落字符串判断）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct DeathHintFlags {
+    /// 是否提示遗物箱已生成。
+    pub has_relic: bool,
+}
+
+/// 从死亡原因文本解析结构化提示标志，保留对既有中文/英文文本的兼容行为。
+pub(super) fn parse_death_hints(cause: &str) -> DeathHintFlags {
+    let has_relic = cause.contains("遗物") || cause.to_ascii_lowercase().contains("relic");
+    DeathHintFlags { has_relic }
+}
+
+/// 生成死亡界面的重生点提示文案，避免误导玩家。
+pub(super) fn death_respawn_hint(has_bed: Option<bool>) -> &'static str {
+    match has_bed {
+        Some(true) => "将在已绑定的床铺处重生",
+        Some(false) => "将在世界出生点重生（床铺未绑定或已失效）",
+        None => "将在已绑定的床铺或世界出生点重生",
+    }
+}
+
 impl Overlay {
     /// 取走死亡界面按钮产生的动作。
     pub fn take_death_action(&mut self) -> Option<DeathAction> {
@@ -99,7 +121,7 @@ impl Overlay {
             bp.add(Shape::mesh(mesh));
         }
         let card_w = (screen.width() - 32.0).clamp(240.0, 380.0);
-        let card_h = 204.0_f32.min((screen.height() - 24.0).max(164.0));
+        let card_h = 224.0_f32.min((screen.height() - 24.0).max(180.0));
         let card = Rect::from_center_size(screen.center(), egui::vec2(card_w, card_h));
         let focused = self.death_focus.get();
 
@@ -152,7 +174,8 @@ impl Overlay {
                     mono_font(12.5),
                     pal.text_secondary,
                 );
-                if cause.contains("遗物") || cause.to_ascii_lowercase().contains("relic") {
+                let hints = parse_death_hints(cause);
+                if hints.has_relic {
                     p.text(
                         Pos2::new(card.center().x, card.top() + 118.0),
                         Align2::CENTER_CENTER,
@@ -161,6 +184,14 @@ impl Overlay {
                         pal.power,
                     );
                 }
+                let respawn_y = card.top() + if hints.has_relic { 138.0 } else { 122.0 };
+                p.text(
+                    Pos2::new(card.center().x, respawn_y),
+                    Align2::CENTER_CENTER,
+                    death_respawn_hint(None),
+                    FontId::proportional(11.5),
+                    pal.text_secondary,
+                );
 
                 let btn_gap = 12.0;
                 let btn_w = (card_w - 48.0 - btn_gap) * 0.5;
@@ -201,5 +232,36 @@ impl Overlay {
                     *self.death_action.borrow_mut() = Some(DeathAction::ReturnToTitle);
                 }
             });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{death_respawn_hint, parse_death_hints, DeathHintFlags};
+
+    #[test]
+    fn parse_death_hints_detects_relic_compatibly() {
+        assert_eq!(
+            parse_death_hints("摔死（遗物）"),
+            DeathHintFlags { has_relic: true }
+        );
+        assert_eq!(
+            parse_death_hints("Fall (Relic saved)"),
+            DeathHintFlags { has_relic: true }
+        );
+        assert_eq!(
+            parse_death_hints("摔死"),
+            DeathHintFlags { has_relic: false }
+        );
+    }
+
+    #[test]
+    fn death_respawn_hint_covers_bed_world_and_unknown() {
+        assert_eq!(death_respawn_hint(Some(true)), "将在已绑定的床铺处重生");
+        assert_eq!(
+            death_respawn_hint(Some(false)),
+            "将在世界出生点重生（床铺未绑定或已失效）"
+        );
+        assert_eq!(death_respawn_hint(None), "将在已绑定的床铺或世界出生点重生");
     }
 }
