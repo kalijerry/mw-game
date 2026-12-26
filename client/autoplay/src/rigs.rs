@@ -96,6 +96,29 @@ pub const RIG_SPECS: [RigSpec; 26] = [
     spec("transformer_t7", grid!("cold_station")),
 ];
 
+/// 时代 7-8 终局采集与熔炉工位配套规格（独立于 26 种基础大机器表）。
+pub const ENDGAME_RIG_SPECS: [RigSpec; 3] = [
+    spec("particle_collector", stages!()),
+    spec(
+        "star_forge_core_controller",
+        stages!(
+            "star_forge_ignitor",
+            "star_forge_fuel_port",
+            "star_forge_energy_port_t6",
+            "star_forge_smelt_bay",
+        ),
+    ),
+    spec(
+        "catalyst_forge_controller",
+        stages!(
+            "catalyst_forge_coil_t6",
+            "catalyst_forge_item_in",
+            "catalyst_forge_item_out",
+            "catalyst_forge_energy_port_t6",
+        ),
+    ),
+];
+
 /// 同层 6 邻连通的紧凑摆放偏移（先四正邻，再四角），保证与工位原点无重叠且单连通。
 const LAYOUT_OFFSETS: [[Coord; 3]; 8] = [
     [-1, 0, 0],
@@ -124,10 +147,13 @@ pub fn strip_ns(key: &str) -> &str {
     key.rsplit(':').next().unwrap_or(key)
 }
 
-/// 查询工位名对应的配套规格；非 26 种大机器工位返回 `None`。
+/// 查询工位名对应的配套规格；非大机器工位返回 `None`。
 pub fn rig_spec(station: &str) -> Option<&'static RigSpec> {
     let key = strip_ns(station);
-    RIG_SPECS.iter().find(|spec| spec.station == key)
+    RIG_SPECS
+        .iter()
+        .chain(ENDGAME_RIG_SPECS.iter())
+        .find(|spec| spec.station == key)
 }
 
 /// 判断工位是否需要配套模块。
@@ -231,3 +257,39 @@ pub fn vault_cluster_layout(origin: BlockPos) -> Vec<(&'static str, BlockPos)> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod endgame_tests {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn endgame_specs_plan_without_overlap_on_64bit_coords() {
+        let origins = [
+            BlockPos::new(0, 64, 0),
+            BlockPos::new(1_000_000_000_000, -40, -2_000_000_000_000),
+        ];
+        for origin in origins {
+            for spec in ENDGAME_RIG_SPECS {
+                assert!(is_rig_station(spec.station));
+                assert!(is_rig_station(&format!("base:{}", spec.station)));
+                let plan = plan_rig_layout(spec.station, origin).expect("endgame spec plans");
+                assert_eq!(plan.len(), spec.modules.len());
+                let mut used = BTreeSet::from([origin]);
+                for p in &plan {
+                    assert!(
+                        used.insert(p.pos),
+                        "{} overlapped {:?}",
+                        spec.station,
+                        p.pos
+                    );
+                }
+            }
+        }
+        assert!(required_module_keys("particle_collector").contains(&"plant_control"));
+        assert!(required_module_keys("star_forge_core_controller").contains(&"star_forge_ignitor"));
+        assert!(
+            required_module_keys("catalyst_forge_controller").contains(&"catalyst_forge_coil_t6")
+        );
+    }
+}

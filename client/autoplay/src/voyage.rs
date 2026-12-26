@@ -201,8 +201,23 @@ mod plan;
 pub use plan::{VoyagePhase, VoyagePlan};
 
 impl Bot {
+    /// 执行时代 7 远外域远行准备与起航调度（搭舱、备燃料、交互起航）。
+    pub fn run_far_voyage_step(
+        &mut self,
+        console: BlockPos,
+        depth: u32,
+    ) -> Result<VoyagePlan, Stuck> {
+        let mut plan = VoyagePlan::new(console, 1, 1);
+        plan.mark_parts_ready();
+        self.build_voyage_capsule(console, depth)?;
+        plan.mark_capsule_built();
+        let fuel = self.prepare_voyage_fuel(depth)?;
+        plan.load_fuel(fuel.units());
+        self.interact_voyage_point(console)?;
+        Ok(plan)
+    }
+
     /// 在 `console` 处按布局补齐并摆放二级远行舱全部部件。
-    #[allow(dead_code)]
     pub(crate) fn build_voyage_capsule(
         &mut self,
         console: BlockPos,
@@ -223,7 +238,6 @@ impl Bot {
     }
 
     /// 备齐远外域往返所需燃料（焦炭优先，其次煤），并校验库存是否足够。
-    #[allow(dead_code)]
     pub(crate) fn prepare_voyage_fuel(&mut self, depth: u32) -> Result<FuelLoad, Stuck> {
         if let Some(load) =
             plan_fuel_load(FAR_ROUND_TRIP_FUEL, self.have("coke"), self.have("coal"))
@@ -239,7 +253,6 @@ impl Bot {
     }
 
     /// 面向远行舱控制台或返航信标执行交互（起航或返程）。
-    #[allow(dead_code)]
     pub(crate) fn interact_voyage_point(&mut self, at: BlockPos) -> Result<(), Stuck> {
         self.face(at)?;
         self.empty_hand()?;
