@@ -57,8 +57,10 @@ pub struct HudInfo<'a> {
     pub look: Look,
     /// 「减弱动态效果」无障碍设置。
     pub reduced_motion: bool,
-    /// 累计历练。创造模式或尚未获得历练时为 None，收回体征条间距。
+    /// 累计历练（创造模式或为 0 时为 None，收回间距）及对应等级与进度比例（0.0..=1.0）。
     pub xp_total: Option<u64>,
+    pub xp_level: u32,
+    pub xp_ratio: f32,
     /// `mw-ui::look_card` 占用的逻辑矩形（登记进 `Stage` 防撞）。
     pub look_rect: Option<Rect>,
     /// 现有触屏按钮边界矩形（仅 `touch.seen()` 时填入并登记进 `Stage`）。
@@ -86,6 +88,14 @@ pub struct HudInfo<'a> {
     pub magic: Option<mw_ui::magic_hud::MagicHudView>,
     /// 只读农牧生态进度 HUD 视图（未同步时为 `None`）。
     pub bio: Option<mw_ui::bio_hud::BioHudView>,
+}
+
+impl HudInfo<'_> {
+    /// 按 `mw_mod_player::xp_level` 曲线把累计历练换算为 `(等级, 进度比例)`。
+    pub(crate) fn xp_level_progress(total_xp: u64) -> (u32, f32) {
+        use super::vitals_layout::{level_from_xp, level_progress_ratio};
+        (level_from_xp(total_xp), level_progress_ratio(total_xp))
+    }
 }
 
 /// 八方位名称。
@@ -128,31 +138,16 @@ fn draw_prompt_chip(
     screen: Rect,
     hint: &str,
 ) {
-    let galley = p.layout_no_wrap(
-        hint.to_owned(),
-        FontId::proportional(12.0),
-        pal.text_secondary,
-    );
-    let outer = Rect::from_min_size(Pos2::ZERO, galley.size() + super::goal::LABEL_PAD * 2.0);
-    let want = Rect::from_min_size(
-        Pos2::new(
-            screen.right() - 12.0 - outer.width(),
-            screen.bottom() - 12.0 - outer.height(),
-        ),
-        outer.size(),
-    );
-    let placed = super::stage::from_layout(stage.place(
-        "prompt_hint",
-        Layer::Info,
-        super::stage::to_layout(want),
-        Shift::Up,
-    ));
+    let pad = super::goal::LABEL_PAD;
+    let color = pal.text_secondary;
+    let g = p.layout_no_wrap(hint.to_owned(), FontId::proportional(12.0), color);
+    let sz = g.size() + pad * 2.0;
+    let min = Pos2::new(screen.right() - 12.0 - sz.x, screen.bottom() - 12.0 - sz.y);
+    let want = super::stage::to_layout(Rect::from_min_size(min, sz));
+    let placed =
+        super::stage::from_layout(stage.place("prompt_hint", Layer::Info, want, Shift::Up));
     paint_hud_skin(p, placed, pal, skin, "panel_hud", pal.r1, None);
-    p.galley(
-        placed.min + super::goal::LABEL_PAD,
-        galley,
-        pal.text_secondary,
-    );
+    p.galley(placed.min + pad, g, color);
 }
 
 impl Overlay {
@@ -223,6 +218,7 @@ impl Overlay {
                 draw_prompt_chip(&p, &mut stage, &pal, info.skin.as_deref(), screen, hint);
             }
             if let Some(v) = info.vitals.as_ref().filter(|v| !v.dead) {
+                let xp_ratio = info.xp_total.map(|_| info.xp_ratio.clamp(0.0, 1.0));
                 self.draw_vitals(
                     &p,
                     &pal,
@@ -231,7 +227,8 @@ impl Overlay {
                     info.gui_scale.max(0.5),
                     v,
                     info.hunger.as_ref(),
-                    info.xp_total.map(super::vitals_layout::xp_fill_ratio),
+                    xp_ratio,
+                    info.xp_level,
                     info.hurt_flash,
                     info.reduced_motion,
                 );
