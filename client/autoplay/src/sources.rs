@@ -275,7 +275,10 @@ mod tests {
         assert_eq!(ways["crude_oil"][0].out, 1000);
         assert_eq!(
             ways["crude_oil"][0].how,
-            How::Machine("pump_rig_t2".into(), "fluid:src:pump_rig_t2:crude_oil".into())
+            How::Machine(
+                "pump_rig_t2".into(),
+                "fluid:src:pump_rig_t2:crude_oil".into()
+            )
         );
         assert!(ways["nitrogen"][0].inputs.is_empty());
         assert_eq!(ways["oxygen"].len(), 2);
