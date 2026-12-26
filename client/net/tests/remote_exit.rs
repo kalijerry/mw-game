@@ -185,3 +185,39 @@ fn stale_drops_cannot_queue_repeated_pickups_ahead_of_manual_actions() {
     );
     session.disconnect();
 }
+
+#[test]
+fn later_writes_do_not_overtake_a_waiting_server_command() {
+    let (yard, config) = setup();
+    let session = join(&yard, config);
+    session.hold(true);
+    for slot in 1..=3 {
+        session.send(select(slot)).unwrap();
+    }
+    session.send_server_command("/give sand 1");
+    session.hold(false);
+
+    let mut confirmed = 0;
+    let mut replied = false;
+    wait_for(&session, |ev| match ev {
+        SessionEvent::CommandAck { .. } => {
+            confirmed += 1;
+            if confirmed == 1 {
+                // 第一批还没发完，模拟玩家继续操作。
+                for slot in 4..=6 {
+                    session.send(select(slot)).unwrap();
+                }
+            }
+            confirmed == 6
+        }
+        SessionEvent::ServerCommandResult { .. } => {
+            assert_eq!(confirmed, 3, "指令应在两批普通操作之间处理");
+            replied = true;
+            false
+        }
+        SessionEvent::CommandErr { error, .. } => panic!("{error}"),
+        _ => false,
+    });
+    assert!(replied);
+    session.disconnect();
+}

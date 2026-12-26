@@ -99,6 +99,7 @@ pub(crate) fn run(
         let mut records_watch = w.watch_op_records();
         w.emit(SessionEvent::StateChanged(SessionState::Connecting));
         let (mut first, mut closed) = (None, false);
+        let mut before_chat = 0usize;
         let Some(mut swung) = w.swings.rx.take() else {
             return;
         };
@@ -106,6 +107,7 @@ pub(crate) fn run(
             while let Some(msg) = first.take().or_else(|| cmd_rx.try_recv().ok()) {
                 if matches!(msg, WorkerMsg::Hold(true) | WorkerMsg::Finish) {
                     w.flush_ops().await;
+                    before_chat = 0;
                 }
                 if !w.handle_msg(msg) {
                     w.leave_presence().await;
@@ -121,6 +123,7 @@ pub(crate) fn run(
             // 保留四个任务句柄直至会话结束或代理切换时被替换并中止旧任务。
             let _ = (&vehicles_watch, &helm_watch, &motions_watch, &records_watch);
             if !w.connected {
+                before_chat = 0;
                 if let Some(at) = w.next_retry_at {
                     if Instant::now() >= at {
                         w.try_connect().await;
@@ -133,13 +136,21 @@ pub(crate) fn run(
                     w.poll_presence().await;
                 }
                 if w.connected && !w.held {
+                    // 只让收到聊天或指令时已在队中的操作先发。持续挖掘时新操作不能一直插队。
+                    let queued = w.queued_cmds.len();
+                    if before_chat == 0
+                        && !(w.queued_srv_cmds.is_empty() && w.pending_chat.is_empty())
+                    {
+                        before_chat = queued;
+                    }
                     w.send_queued(w.client.session().is_local()).await;
+                    before_chat = before_chat.saturating_sub(queued - w.queued_cmds.len());
                 }
                 if w.connected {
                     w.poll_presence().await;
                 }
-                // 分批发送不能让后交来的斜杠命令和聊天越过已经排好的普通写操作。
-                if w.connected && !w.held && !w.head_may_go() {
+                if w.connected && !w.held && (before_chat == 0 || !w.head_may_go()) {
+                    before_chat = 0;
                     w.flush_srv_cmds().await;
                     if w.connected {
                         w.flush_chat().await;
