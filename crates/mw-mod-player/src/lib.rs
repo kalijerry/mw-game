@@ -25,6 +25,7 @@ mod rec;
 mod section_ops;
 mod stage;
 mod system;
+pub mod xp_level;
 
 use mw_items::ItemRegistry;
 use mw_runtime::{BuildError, Builder, Module};
@@ -38,6 +39,7 @@ pub use read::PlayerRead;
 pub use rec::StackRec;
 pub use stage::PlayerStage;
 pub use system::{PlayerSystem, PlayersSnapshot};
+pub use xp_level::{level_from_xp, level_progress_ratio, xp_for_level, xp_to_next_level};
 
 /// 玩家域模块与系统共用的稳定标识。
 pub const PLAYER_ID: &str = "base:player";

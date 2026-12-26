@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod anvil;
 pub mod catalog;
 pub mod codec;
 mod error;
@@ -20,6 +21,11 @@ pub mod runtime_effects;
 pub mod synergy;
 pub mod types;
 
+pub use anvil::{
+    combine_repair, material_repair, prior_work_penalty, validate_custom_name, AnvilError,
+    RepairPlan, COMBINE_BASE_XP, COMBINE_BONUS_PERCENT, MATERIAL_REPAIR_BASE_XP,
+    MATERIAL_REPAIR_PERCENT, MAX_CUSTOM_NAME_CHARS,
+};
 pub use catalog::{
     base_xp_value, curse_count, find_enchant, is_curse, regular_count, EnchantDef, CATALOG,
 };
