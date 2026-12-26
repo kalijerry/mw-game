@@ -196,8 +196,9 @@ fn citadel_block(
     pal: CinderPalette,
 ) -> mw_world::BlockId {
     let half = CINDER_CITADEL_HALF;
-    let is_pier =
-        (dx.abs() >= half - 1 && dz.abs() >= half - 1) || (dx.abs() <= 1 && dz.abs() <= 1);
+    let ax = dx.abs();
+    let az = dz.abs();
+    let is_pier = (ax >= half - 1 && az >= half - 1) || (ax <= 1 && az <= 1);
     if y == CINDER_CITADEL_Y {
         return pal.rift;
     }
@@ -211,17 +212,41 @@ fn citadel_block(
     if y >= ceil {
         return pal.basalt;
     }
-    // 甲板上方至少留出 10 格净空，仅保留低矮胸墙与四角望柱。
-    let is_edge = dx.abs() == half || dz.abs() == half;
-    let is_gate = (dx.abs() <= 1 && dz.abs() == half) || (dz.abs() <= 1 && dx.abs() == half);
-    if y == CINDER_CITADEL_Y + 1 && is_edge && !is_gate {
-        return pal.rift;
+    let dy = y - CINDER_CITADEL_Y;
+    // 四角双层柱墩与冠顶，形成清晰堡垒轮廓。
+    if ax == half && az == half {
+        return match dy {
+            1..=7 => pal.basalt,
+            8 => pal.rift,
+            _ => AIR,
+        };
     }
-    if dx.abs() == half - 1
-        && dz.abs() == half - 1
-        && (CINDER_CITADEL_Y + 1..=CINDER_CITADEL_Y + 6).contains(&y)
-    {
-        return pal.rift;
+    if ax == half - 1 && az == half - 1 {
+        return match dy {
+            1..=6 => pal.rift,
+            7 => pal.basalt,
+            _ => AIR,
+        };
+    }
+    if ((ax == half && az == half - 1) || (az == half && ax == half - 1)) && (1..=2).contains(&dy) {
+        return pal.basalt;
+    }
+    if ((ax == half - 1 && az == half - 2) || (az == half - 1 && ax == half - 2)) && dy == 6 {
+        return pal.basalt;
+    }
+    // 四向回廊拱门：宽 3 高 3 净空，两侧玄武岩门柱与上方裂隙岩拱券。
+    let is_edge = ax == half || az == half;
+    let edge_off = if ax == half { az } else { ax };
+    if is_edge {
+        return match (edge_off, dy) {
+            (2, 1..=4) => pal.basalt,
+            (2, 5) => pal.rift,
+            (1, 4..=5) => pal.rift,
+            (0, 5..=6) => pal.rift,
+            (3..=8, 1) => pal.rift,
+            (5 | 7, 2) => pal.rift,
+            _ => AIR,
+        };
     }
     AIR
 }
@@ -237,5 +262,34 @@ pub fn cinder_rift_world(seed: i64, palette: Palette, blocks: MainlineBlocks) ->
         deposits: Box::new(deposits),
         stages: vec![Box::new(CinderRiftStage { blocks })],
         columns: Default::default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::palette::BlockId;
+
+    #[test]
+    fn citadel_has_corner_columns_archways_and_clear_guards() {
+        let pal = CinderPalette {
+            basalt: BlockId(2),
+            deep: BlockId(3),
+            rift: BlockId(9),
+        };
+        let h = CINDER_CITADEL_HALF;
+        let y0 = CINDER_CITADEL_Y;
+        assert_eq!(citadel_block(h, h, y0 + 1, 24, 100, pal), pal.basalt);
+        assert_eq!(citadel_block(h, h, y0 + 8, 24, 100, pal), pal.rift);
+        assert_eq!(citadel_block(h - 1, h - 1, y0 + 6, 24, 100, pal), pal.rift);
+        assert_eq!(
+            citadel_block(h - 1, h - 1, y0 + 7, 24, 100, pal),
+            pal.basalt
+        );
+        assert_eq!(citadel_block(2, h, y0 + 3, 24, 100, pal), pal.basalt);
+        assert_eq!(citadel_block(0, h, y0 + 2, 24, 100, pal), AIR);
+        assert_eq!(citadel_block(0, h, y0 + 5, 24, 100, pal), pal.rift);
+        assert_eq!(citadel_block(6, 0, y0, 24, 100, pal), pal.rift);
+        assert_eq!(citadel_block(6, 0, y0 + 1, 24, 100, pal), AIR);
     }
 }
