@@ -90,6 +90,8 @@ impl Rig {
         )?;
         view::fit_fog(&mut gpu, radius_h);
         place::stand(&mut world, source)?;
+        // 机位已定。等待远景时沿用桌面的上报间隔，避免每次轮询都发送完整区块清单。
+        world.use_desktop_sync();
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
         let mut rig = Self {
