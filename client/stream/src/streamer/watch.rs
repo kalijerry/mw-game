@@ -154,6 +154,7 @@ impl ChunkStreamer {
         for &pos in list {
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
+            self.estimated_mesh.remove(&pos);
             self.finishes.forget(pos);
             self.wanting_mesh.remove(&pos);
             self.deferred_mesh.remove(&pos);

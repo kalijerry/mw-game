@@ -9,7 +9,7 @@ use super::*;
 use std::cmp::Reverse;
 
 use mw_coord::{delta, Coord};
-use mw_world::{apply_region, PlainLight};
+use mw_world::PlainLight;
 
 #[cfg(test)]
 mod tests;
@@ -70,16 +70,22 @@ impl ChunkStreamer {
         }
         self.lighting.remove(&pos);
         self.groups.lit(pos);
-        for changed in apply_region(&mut self.world, pos, *region) {
+        // 粗网格可能越过第一层到粗格内部取光，估光网格也不能用旧精确值作基线。
+        let wide = |p| {
+            self.estimated_mesh.contains(&p) || self.mesh_step.get(&p).is_some_and(|&step| step > 1)
+        };
+        let changed = mw_world::light::apply_region_with_mesh(
+            &mut self.world,
+            &*self.registry,
+            pos,
+            *region,
+            wide,
+        );
+        for changed in changed {
             self.groups.lit(changed);
-            self.world.mark_mesh_dirty(changed);
             if !self.draws(changed) {
                 self.diag.mark(changed, StreamChunkStage::WaitMesh);
             }
-            changed
-                .neighbors26()
-                .into_iter()
-                .for_each(|n| self.world.mark_mesh_dirty(n));
         }
     }
 

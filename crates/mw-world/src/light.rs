@@ -24,7 +24,7 @@ mod plain;
 mod scratch;
 mod seed;
 mod snapshot;
-pub use apply::apply_region;
+pub use apply::{apply_region, apply_region_with_mesh};
 pub use estimate::{estimate_sky, SkyCover};
 pub use open::estimate_open;
 pub use plain::PlainLight;
@@ -72,14 +72,8 @@ impl LightEngine for FloodLight {
             if !world.is_loaded(c) {
                 continue;
             }
-            for ch in relight_region(world, registry, c) {
-                changed_total += 1;
-                world.mark_mesh_dirty(ch);
-                // 顶点光照在面角上平滑，会采样到棱角相邻的区块。
-                ch.neighbors26()
-                    .into_iter()
-                    .for_each(|n| world.mark_mesh_dirty(n));
-            }
+            let result = compute_region(world, registry, c);
+            changed_total += apply_region_with_mesh(world, registry, c, result, |_| false).len();
         }
     }
 }
@@ -102,16 +96,6 @@ pub struct RegionLight {
     pub levels: [Option<LightRows>; 27],
     /// 算光照时各区块的 [`World::light_revision`]，写回前与世界当前值核对。
     pub revisions: [u64; 27],
-}
-
-/// 同步重算 `center` 周围的 3×3×3 区块，返回光照改变的区块。
-fn relight_region(
-    world: &mut World,
-    registry: &dyn BlockRegistry,
-    center: ChunkPos,
-) -> Vec<ChunkPos> {
-    let result = compute_region(world, registry, center);
-    apply_region(world, center, result)
 }
 
 /// 只读地算出 `center` 周围 3×3×3 区块的光照，不写回世界。
