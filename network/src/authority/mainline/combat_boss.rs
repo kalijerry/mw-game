@@ -224,6 +224,12 @@ fn attack_warden(
     for cc in touched {
         st.mark_chunk_dirty(cc);
     }
+    if hit.entered_phase2 {
+        super::combat_step::broadcast_dim_notice(
+            st,
+            "界核守卫进入二阶段：攻击速度与伤害大幅提升！",
+        );
+    }
     if hit.defeated {
         st.wildlife.kill(actor_id);
         let _ = st
