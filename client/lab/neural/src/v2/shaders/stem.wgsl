@@ -80,10 +80,16 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
             let rp = id.xy * 2u + vec2(dx, dy);
             let here = vec2<i32>(rp);
             let ridx = rp.y * frame.render.x + rp.x;
-            let center = low(here);
+            // 只有历史失效时才用 3×3 邻域重建初始颜色。正常帧只需中心样本。
+            var center: vec3<f32>;
             var near: array<vec3<f32>, 9>;
-            for (var t = 0u; t < 9u; t++) {
-                near[t] = low(here + vec2(i32(t % 3u) - 1, i32(t / 3u) - 1));
+            if frame.reset != 0u {
+                for (var t = 0u; t < 9u; t++) {
+                    near[t] = low(here + vec2(i32(t % 3u) - 1, i32(t / 3u) - 1));
+                }
+                center = near[4];
+            } else {
+                center = low(here);
             }
             for (var s = 0u; s < 4u; s++) {
                 let out_p = rp * 2u + vec2(s % 2u, s / 2u);

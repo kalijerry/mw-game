@@ -77,10 +77,13 @@ pub fn compose(feat_channels: usize, correct: bool) -> String {
     } else {
         ""
     };
+    // 特征和最终混合使用同一组通用超分颜色，只采样和映射一次。
     let fill_head_general = if correct {
-        "for (var s = 0u; s < 4u; s++) {\n\
+        "var candidates: array<vec3<f32>, 4>;\n\
+         for (var s = 0u; s < 4u; s++) {\n\
              let out_p = id.xy * 2u + vec2(s % 2u, s / 2u);\n\
-             let gcol = (shown(textureLoad(general, out_p, 0).rgb) - center) * 4.;\n\
+             candidates[s] = shown(textureLoad(general, out_p, 0).rgb);\n\
+             let gcol = (candidates[s] - center) * 4.;\n\
              hin[off + 15u + s] = gcol.r;\n\
              hin[off + 19u + s] = gcol.g;\n\
              hin[off + 23u + s] = gcol.b;\n\
@@ -93,8 +96,7 @@ pub fn compose(feat_channels: usize, correct: bool) -> String {
          if frame.reset != 0u { mixes.x -= 20.; }\n\
          mixes = exp(mixes - max(mixes.x, max(mixes.y, mixes.z)));\n\
          mixes /= mixes.x + mixes.y + mixes.z;\n\
-         let other = shown(textureLoad(general, out_p, 0).rgb);\n\
-         y = past * mixes.x + current * mixes.y + other * mixes.z;"
+         y = past * mixes.x + current * mixes.y + candidates[s] * mixes.z;"
     } else {
         "var mixes = vec2(head[9u][s], head[10u][s]);\n\
          if frame.reset != 0u { mixes.x -= 20.; }\n\
