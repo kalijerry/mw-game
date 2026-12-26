@@ -31,9 +31,7 @@ impl ChunkStreamer {
         } else {
             self.resume_unload()
         };
-        if !unload.is_empty() {
-            self.unload(&unload, &mut out);
-        }
+        self.unload_slice(&unload, &mut out);
         self.timings.plan += t.elapsed();
         // 先核对分环，避免同一帧收回按旧设置建出的网格。
         let t = Instant::now();

@@ -173,3 +173,36 @@ fn repeated_steps_bound_the_queue_and_replace_the_old_order() {
     assert_eq!(first, plan[..2 * PER_FRAME]);
     assert!(s.pending_unload.iter().eq(&plan[2 * PER_FRAME..]));
 }
+
+#[test]
+fn only_new_boundary_lighting_waits_and_replanning_releases_it() {
+    for replan in [false, true] {
+        let (mut s, _, _) = crossing();
+        let neighbor = HOME.offset([1, 0, 0]);
+        let edited = HOME.offset([0, 1, 0]);
+        let tail = HOME.offset([-1, 0, 0]);
+        for p in [HOME, neighbor, edited, tail] {
+            s.world.insert_chunk(p, Chunk::default());
+        }
+        let _ = s.world.take_light_dirty();
+        s.world.mark_light_dirty(edited);
+        s.pending_unload.push_back(tail);
+        let mut out = super::StreamUpdate::default();
+        s.unload_slice(&[HOME], &mut out);
+        assert!(s.waiting_light.contains(&edited));
+        assert!(!s.waiting_light.contains(&neighbor));
+        assert!(s.boundary_light.contains(&neighbor));
+        if replan {
+            s.start_unload(Vec::new(), false);
+            assert!(s.waiting_light.contains(&tail));
+        } else {
+            s.revoke(tail);
+            let last = s.resume_unload();
+            assert!(last.is_empty());
+            s.unload_slice(&last, &mut out);
+            assert!(!s.waiting_light.contains(&tail));
+        }
+        assert!(s.waiting_light.contains(&neighbor));
+        assert!(s.boundary_light.is_empty());
+    }
+}
