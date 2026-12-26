@@ -6,6 +6,8 @@
 use super::state::AuthorityState;
 use mw_coord::Coord;
 use mw_session::PlayerId;
+use mw_worldgen::dimension::DimensionId;
+use std::collections::BTreeSet;
 
 /// 离开躺下位置超过这么远（米）算起身。
 const WAKE_DISTANCE: f64 = 1.5;
@@ -16,6 +18,14 @@ pub(super) struct Sleeper {
     bed: [Coord; 3],
     feet: Option<[f64; 3]>,
     health: u32,
+}
+
+fn format_sleep_notice(asleep: usize, total: usize) -> String {
+    format!("已入睡 {asleep}/{total} 名玩家，全部入睡后跳过黑夜")
+}
+
+fn format_wake_notice(asleep: usize, total: usize) -> String {
+    format!("已起身，当前 {asleep}/{total} 名玩家已入睡")
 }
 
 impl AuthorityState {
@@ -36,6 +46,29 @@ impl AuthorityState {
         !moved && self.health_of(player) >= s.health && super::exec_respawn::bed_stands(self, s.bed)
     }
 
+    fn dim_online_players(&self, dim: &DimensionId) -> Vec<PlayerId> {
+        self.online_players()
+            .into_iter()
+            .map(PlayerId)
+            .filter(|&p| &self.dims.current(p).dim == dim)
+            .collect()
+    }
+
+    fn sleep_progress_in_dim(&self, dim: &DimensionId) -> (Vec<PlayerId>, usize, usize) {
+        let peers = self.dim_online_players(dim);
+        let asleep = peers.iter().filter(|&&p| self.still_asleep(p)).count();
+        let total = peers.len();
+        (peers, asleep, total)
+    }
+
+    fn broadcast_sleep_notice(&mut self, peers: &[PlayerId], msg: &str) {
+        for &p in peers {
+            if let Err(e) = self.chat.tell(p, msg.into()) {
+                eprintln!("mw-network: sleep progress notice skipped: {e:#}");
+            }
+        }
+    }
+
     /// `player` 现在躺下后，是否同维度在线的人全都睡着了。其他维度的玩家不参与。
     pub(super) fn all_asleep_with(&self, player: PlayerId) -> bool {
         let dim = self.dims.current(player).dim;
@@ -48,22 +81,110 @@ impl AuthorityState {
 
     /// 睡觉命令通过后记下这名玩家；白天用床只绑定重生点，不算躺下。跳夜后全体起身。
     pub(super) fn note_sleep(&mut self, player: PlayerId, bed: [Coord; 3], skipped: bool) {
+        let dim = self.dims.current(player).dim;
         if skipped {
             self.sleepers.clear();
+            let others: Vec<PlayerId> = self
+                .dim_online_players(&dim)
+                .into_iter()
+                .filter(|&p| p != player)
+                .collect();
+            if !others.is_empty() {
+                self.broadcast_sleep_notice(&others, "全部玩家已入睡，黑夜已跳过");
+            }
         } else if self.wildlife.is_night() {
+            let was_asleep = self.still_asleep(player);
             let sleeper = Sleeper {
                 bed,
                 feet: self.player_feet(player),
                 health: self.health_of(player),
             };
             self.sleepers.insert(player, sleeper);
+            if !was_asleep {
+                let (peers, asleep, total) = self.sleep_progress_in_dim(&dim);
+                let msg = format_sleep_notice(asleep, total);
+                self.broadcast_sleep_notice(&peers, &msg);
+            }
         }
     }
 
-    /// 天亮后旧的躺下记录作废。
+    /// 天亮后旧的躺下记录作废；入夜期间检测到玩家起身时向同维玩家播报最新进度（幂等不刷屏）。
     pub(super) fn wake_at_day(&mut self) {
-        if !self.sleepers.is_empty() && !self.wildlife.is_night() {
-            self.sleepers.clear();
+        if self.sleepers.is_empty() {
+            return;
         }
+        if !self.wildlife.is_night() {
+            self.sleepers.clear();
+            return;
+        }
+        let online = self.online_players();
+        let woken: Vec<PlayerId> = self
+            .sleepers
+            .keys()
+            .copied()
+            .filter(|p| !online.contains(&p.0) || !self.still_asleep(*p))
+            .collect();
+        if woken.is_empty() {
+            return;
+        }
+        let mut dims = BTreeSet::new();
+        for p in woken {
+            self.sleepers.remove(&p);
+            dims.insert(self.dims.current(p).dim);
+        }
+        for dim in dims {
+            let (peers, asleep, total) = self.sleep_progress_in_dim(&dim);
+            if !peers.is_empty() {
+                let msg = format_wake_notice(asleep, total);
+                self.broadcast_sleep_notice(&peers, &msg);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{format_sleep_notice, format_wake_notice, Sleeper};
+    use crate::authority::state::AuthorityState;
+    use mw_runtime::{ModuleSet, WorldConfig};
+    use mw_session::PlayerId;
+    use mw_world::NameTable;
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, RwLock};
+
+    #[test]
+    fn sleep_and_wake_messages_include_counts() {
+        assert_eq!(
+            format_sleep_notice(1, 3),
+            "已入睡 1/3 名玩家，全部入睡后跳过黑夜"
+        );
+        assert_eq!(format_wake_notice(0, 2), "已起身，当前 0/2 名玩家已入睡");
+    }
+
+    #[test]
+    fn wake_at_day_removes_stale_sleeper_once_and_does_not_spam() {
+        let world = ModuleSet::new().build(WorldConfig::default()).unwrap();
+        let empty = Arc::new(NameTable::from_names(Vec::new()));
+        let mut st = AuthorityState::for_test(
+            world,
+            empty.clone(),
+            empty,
+            Arc::new(RwLock::new(BTreeMap::new())),
+            BTreeMap::new(),
+        );
+        let p = PlayerId(1);
+        st.sleepers.insert(
+            p,
+            Sleeper {
+                bed: [0, 64, 0],
+                feet: Some([0.0, 64.0, 0.0]),
+                health: 20,
+            },
+        );
+        st.wake_at_day();
+        assert!(st.sleepers.is_empty());
+        // 第二次调用应为空操作，不重复播报。
+        st.wake_at_day();
+        assert!(st.sleepers.is_empty());
     }
 }
