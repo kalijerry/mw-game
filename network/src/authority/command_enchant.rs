@@ -2,6 +2,8 @@
 //!
 //! 客户端不提交 `world_seed`；服务端统一使用自身权威 `world_seed` 与环境共鸣阵扫描结果。
 
+#[cfg_attr(not(test), allow(dead_code))]
+pub(super) mod anvil;
 pub(super) mod armor;
 mod armor_hit;
 
