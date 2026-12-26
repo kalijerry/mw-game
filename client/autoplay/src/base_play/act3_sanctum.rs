@@ -104,20 +104,32 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
                 bot.mainline_view().pedestals_lit
             ));
         }
+        if bot.have("sanctum_key") == 0 {
+            return Err(format!(
+                "缺少 sanctum_key，无法点亮剩余门座（{}/4）",
+                bot.mainline_view().pedestals_lit
+            ));
+        }
         let peds = find_loaded_blocks(bot, "base:sanctum_pedestal", bot.cell(), 16, 20, 28);
-        let Some(ped) = peds.first().copied() else {
+        if peds.is_empty() {
             descend_sanctum_shaft(bot)?;
             rounds += 1;
             if rounds > 6 {
                 return Err("在圣所密室内找不到未点亮的门座".into());
             }
             continue;
-        };
+        }
+        let ped = peds[rounds as usize % peds.len()];
         let stand = ped.offset([0, 1, 0]);
         march_chamber_to(bot, stand, 2.2)?;
         if let Err(e) = use_item_on_block(bot, "sanctum_key", ped) {
-            eprintln!("    [门座] 点亮 {:?} 重试：{e}", ped);
-            if e.contains("看不见") && bot.cell().y > 25 {
+            eprintln!("    [门座] 点亮 {:?} me={:?} 重试：{e}", ped, bot.cell());
+            if e.contains("看不见") && (bot.cell().y > 25 || bot.cell().y < 24) {
+                for _ in 0..64 {
+                    if bot.cell().y >= 66 || !super::mine_nav::climb_one(bot) {
+                        break;
+                    }
+                }
                 let _ = descend_sanctum_shaft(bot);
             }
             let _ = bot.go(mid(stand), &move |_, p| mid(p).distance(mid(stand)) <= 2.2);
