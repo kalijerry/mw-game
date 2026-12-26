@@ -1,22 +1,17 @@
 //! `wgpu` 后端的画质、超分与插帧装配辅助（从 `wgpu_host.rs` 拆分以维持单文件行数上限）。
 
-use super::{HostQuality, HostQualityOutcome, HostUpscaleMethod};
+use super::{HostQuality, HostQualityOutcome};
 use mw_graphics::{
     framegen::{Extrapolator, FrameGenerator, MetalFxInterpolator},
     DepthBlur, Quality, Renderer, UpscaleMethod,
 };
 
-fn to_wgpu_upscale(method: HostUpscaleMethod) -> UpscaleMethod {
-    match method {
-        HostUpscaleMethod::Ai => UpscaleMethod::Ai,
-        HostUpscaleMethod::General => UpscaleMethod::General,
-        HostUpscaleMethod::Own => UpscaleMethod::Own,
-        HostUpscaleMethod::XessSr => UpscaleMethod::XessSr,
-    }
-}
-
-/// 将桌面端 [`HostQuality`] 原样转发给 `mw_graphics::Renderer`（零行为变更）。
-pub(super) fn apply_quality(gpu: &mut Renderer, q: HostQuality) -> HostQualityOutcome {
+/// 将桌面端 [`HostQuality`] 转交给渲染器。旧的内置算法统一使用通用超分。
+pub(super) fn apply_quality(
+    gpu: &mut Renderer,
+    q: HostQuality,
+    method: UpscaleMethod,
+) -> HostQualityOutcome {
     let glow_error = gpu.set_glow(q.glow).err();
     gpu.set_depth_blur(if q.depth_blur {
         DepthBlur::Background
@@ -27,7 +22,7 @@ pub(super) fn apply_quality(gpu: &mut Renderer, q: HostQuality) -> HostQualityOu
         scale: q.scale,
         temporal: q.temporal,
         sharpness: q.sharpness,
-        method: to_wgpu_upscale(q.method),
+        method,
     });
     HostQualityOutcome { glow_error }
 }
@@ -51,6 +46,12 @@ pub(super) fn install_frame_generator(
                 }
             }
         }
-        Box::new(Extrapolator::new(device))
+        // 仅显式选择时开启多帧外推；原生插值仍使用自身的时序。
+        let factor = match std::env::var("MW_FRAMEGEN_FACTOR").as_deref() {
+            Ok("3") => 3,
+            Ok("4") => 4,
+            _ => 2,
+        };
+        Box::new(Extrapolator::with_factor(device, factor))
     })
 }

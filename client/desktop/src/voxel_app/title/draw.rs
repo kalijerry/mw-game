@@ -42,6 +42,7 @@ impl TitleScene {
                 .chain(std::mem::take(&mut pad_events))
             {
                 let was_listening = self.title.listening_key();
+                let previous_backend = self.title.settings().graphics_backend;
                 let actions = self.title.event(&ev);
                 if was_listening
                     && !self.title.listening_key()
@@ -83,6 +84,10 @@ impl TitleScene {
                         TitleAction::SettingsChanged(s) => {
                             storage::sync_locale(&s.locale);
                             self.sync_sfx_settings(&s);
+                            // 玩家可能直接关闭窗口重启，不再经过“完成”。
+                            if s.graphics_backend != previous_backend {
+                                self.save_title_settings();
+                            }
                         }
                         TitleAction::DismissCrashBanner { file_name } => {
                             if let Err(e) = crate::diag::acknowledge_crash(&file_name) {

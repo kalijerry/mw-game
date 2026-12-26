@@ -15,7 +15,6 @@ use std::path::Path;
 const BIO_VICTORY_FILE: &str = "bio_victory.txt";
 
 /// 将 `mw-play` 只读农牧进度状态转为 `mw-ui` 纯展示视图快照。
-#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn bio_hud_view(
     state: &mw_play::bio_hud::BioHudState,
     collapsed: bool,
@@ -52,7 +51,6 @@ pub(super) fn load_bio_victory_shown(files: Option<&Path>) -> bool {
 }
 
 impl Overlay {
-    #[cfg_attr(not(test), allow(dead_code))]
     fn persist_bio_victory_shown(&self) {
         if let Some(dir) = self.files.as_deref() {
             let _ = std::fs::write(dir.join(BIO_VICTORY_FILE), "1");
@@ -65,14 +63,12 @@ impl Overlay {
     }
 
     /// 打开农牧生态通关结算浮层（复用 [`VictoryOverlay`] 与 `VictoryTrack::Pack("bio")`）。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn open_bio_victory(&mut self, size: (f32, f32), view: &BioHudView) {
         let summary = build_bio_victory_summary(view);
         *self.bio_victory.borrow_mut() = Some(VictoryOverlay::new(size, summary));
     }
 
     /// 同步农牧通关标志；首次触发弹窗时返回 `true` 以便宿主释放鼠标。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn sync_bio_victory(
         &mut self,
         state: &mut mw_play::bio_hud::BioHudState,
@@ -95,7 +91,6 @@ impl Overlay {
     }
 
     /// 投递 `egui` 输入事件至农牧通关结算浮层。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn feed_bio_victory_egui(&mut self, events: &[egui::Event], time: f64, size: (f32, f32)) {
         let mut slot = self.bio_victory.borrow_mut();
         let Some(overlay) = slot.as_mut() else {
@@ -126,13 +121,11 @@ impl Overlay {
     }
 
     /// 取走农牧通关结算浮层产生的最新动作。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn take_bio_victory_action(&mut self) -> Option<VictoryAction> {
         self.bio_victory_action.borrow_mut().take()
     }
 
     /// 取走农牧通关结算浮层积攒的界面音效事件。
-    #[allow(dead_code)]
     pub fn take_bio_victory_sounds(&mut self) -> Vec<UiSound> {
         self.bio_victory
             .borrow_mut()

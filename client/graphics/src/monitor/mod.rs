@@ -112,6 +112,11 @@ impl Monitors {
 }
 
 impl Renderer {
+    /// 第一人称的自己只会出现在阴影、倒影和监控里。快速光栅只剩监控需要它。
+    pub fn needs_unseen(&self) -> bool {
+        !self.monitors.wanted.is_empty() || self.voxel.as_ref().is_some_and(|v| !v.fast_raster())
+    }
+
     /// 这一帧有哪些监控屏在放画面。位置是世界坐标。
     pub fn set_monitors(&mut self, monitors: Vec<Monitor>) {
         self.monitors.wanted = monitors;

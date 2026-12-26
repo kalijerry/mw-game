@@ -111,13 +111,17 @@ mod tests {
             series("2560x1440/high+glow/67%/own", 6.),
             series("2560x1440/high+glow/no_msaa", 1.),
             series("2560x1440/low", 2.),
+            series("2560x1440/high+glow/67%", 8.),
         ];
         let json = format!(r#"{{"adapter":"卡","series":[{}]}}"#, list.join(","));
         let got = parse(&json).unwrap();
         assert_eq!(got.sizes, [[2560, 1440], [3840, 2160]]);
-        assert_eq!(got.rows.len(), 2);
+        assert_eq!(got.rows.len(), 3);
         assert_eq!(got.rows[0].fps, [Some(200.), Some(100.)]);
         assert!(got.rows[0].own && got.rows[0].scale == 67);
         assert_eq!(got.rows[1].fps, [Some(500.), None]);
+        // 旧报告中同一比例的自研和通用成绩要分开算。
+        assert!(!got.rows[2].own && got.rows[2].scale == 67);
+        assert_eq!(got.rows[2].fps, [Some(125.), None]);
     }
 }

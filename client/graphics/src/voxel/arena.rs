@@ -5,9 +5,10 @@
 //! fixed size; a part larger than a page gets a page of its own.
 //! Empty pages are released on `free` while keeping one spare empty page to
 //! avoid thrashing buffer allocations at streaming boundaries.
+use super::layers::LayerTable;
 use super::range_alloc::RangeAlloc;
 use crate::memory::PageUse;
-use mw_scene::voxel::vertex::VERTEX_BYTES;
+use mw_scene::voxel::vertex::{ChunkVertex, VERTEX_BYTES};
 use wgpu::*;
 
 #[cfg(test)]
@@ -25,6 +26,12 @@ pub struct Slice {
     /// Offset of the part's first vertex, passed as `base_vertex`.
     pub base_vertex: u32,
     pub vertex_count: u32,
+}
+
+impl Slice {
+    fn byte_offset(&self) -> u64 {
+        u64::from(self.base_vertex) * VERTEX_BYTES as u64
+    }
 }
 
 struct PageSlot<T> {
@@ -168,9 +175,8 @@ impl Arena {
         }
     }
 
-    /// Copies a part into a page with room, reusing empty slots or creating one.
-    pub fn alloc(&mut self, device: &Device, queue: &Queue, vertex_bytes: &[u8]) -> Slice {
-        let vertex_count = (vertex_bytes.len() / VERTEX_BYTES) as u32;
+    /// 先确定写入区间，扩页时先提交旧页到新页的复制。
+    fn reserve(&mut self, device: &Device, queue: &Queue, vertex_count: u32) -> Slice {
         let (page, base_vertex) = self.pool.alloc_with(vertex_count, |size, old| {
             let page = device.create_buffer(&BufferDescriptor {
                 label: Some(self.label),
@@ -186,16 +192,40 @@ impl Arena {
             }
             page
         });
-        queue.write_buffer(
-            self.pool.get(page),
-            u64::from(base_vertex) * VERTEX_BYTES as u64,
-            vertex_bytes,
-        );
         Slice {
             page,
             base_vertex,
             vertex_count,
         }
+    }
+
+    /// 已经打包好的合批网格直接写入顶点页。
+    pub fn alloc(&mut self, device: &Device, queue: &Queue, vertex_bytes: &[u8]) -> Slice {
+        let count = (vertex_bytes.len() / VERTEX_BYTES) as u32;
+        let slice = self.reserve(device, queue, count);
+        queue.write_buffer(self.pool.get(slice.page), slice.byte_offset(), vertex_bytes);
+        slice
+    }
+
+    /// 区块顶点直接打包到暂存区。视图在返回前释放，下一次扩页会带上这次写入。
+    pub(super) fn alloc_vertices<'a>(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        layers: &LayerTable,
+        vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>,
+    ) -> Option<Slice> {
+        let count = u32::try_from(vertices.len()).expect("单段顶点数超出范围");
+        let size = BufferSize::new(u64::from(count) * VERTEX_BYTES as u64)?;
+        let slice = self.reserve(device, queue, count);
+        let page = self.pool.get(slice.page);
+        let offset = slice.byte_offset();
+        if let Some(mut view) = queue.write_buffer_with(page, offset, size) {
+            layers.pack_into(vertices, view.slice(..));
+        } else {
+            queue.write_buffer(page, offset, &layers.pack(vertices));
+        }
+        Some(slice)
     }
 
     /// 释放一个切片；所在页空闲且已有备用空页时立即释放 GPU 缓冲。

@@ -5,63 +5,17 @@ mod preview;
 #[cfg(target_os = "macos")]
 mod scene;
 
-use std::env;
+mod selection;
+pub(crate) use selection::resolve_backend;
 use std::ffi::OsString;
 #[cfg(target_os = "macos")]
 use std::path::Path;
 
-/// 桌面客户端可选的图形后端；默认始终为 `Wgpu`，重启即可回退。
+/// 离线对照工具选择的渲染宿主。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RenderBackend {
     Wgpu,
     Metal,
-}
-
-/// 结合命令行参数与环境变量 `MW_BACKEND` 解析目标渲染后端。
-pub(crate) fn resolve_backend(args: &[OsString]) -> Result<RenderBackend, String> {
-    let env_val = env::var("MW_BACKEND").ok();
-    parse_backend(args, env_val.as_deref())
-}
-
-/// 纯函数解析：`--backend=metal` / `--backend metal` 优先于 `MW_BACKEND`。
-pub(crate) fn parse_backend(
-    args: &[OsString],
-    env_val: Option<&str>,
-) -> Result<RenderBackend, String> {
-    let mut cli_choice: Option<String> = None;
-    let mut i = 0;
-    while i < args.len() {
-        let Some(arg) = args[i].to_str() else {
-            i += 1;
-            continue;
-        };
-        if let Some(val) = arg.strip_prefix("--backend=") {
-            cli_choice = Some(val.to_string());
-        } else if arg == "--backend" {
-            let next = args
-                .get(i + 1)
-                .and_then(|v| v.to_str())
-                .ok_or_else(|| "--backend 需要参数：wgpu 或 metal".to_string())?;
-            cli_choice = Some(next.to_string());
-            i += 1;
-        }
-        i += 1;
-    }
-    if let Some(raw) = cli_choice {
-        return parse_backend_name(&raw);
-    }
-    if let Some(raw) = env_val.map(str::trim).filter(|s| !s.is_empty()) {
-        return parse_backend_name(raw);
-    }
-    Ok(RenderBackend::Wgpu)
-}
-
-fn parse_backend_name(raw: &str) -> Result<RenderBackend, String> {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "wgpu" => Ok(RenderBackend::Wgpu),
-        "metal" => Ok(RenderBackend::Metal),
-        other => Err(format!("未知渲染后端 `{other}`，仅支持 wgpu 或 metal")),
-    }
 }
 
 /// 校验 `--backend=metal` 暂不支持的离线基准与审计参数。
@@ -205,40 +159,6 @@ mod tests {
 
     fn os(items: &[&str]) -> Vec<OsString> {
         items.iter().map(OsString::from).collect()
-    }
-
-    #[test]
-    fn backend_defaults_to_wgpu() {
-        assert_eq!(parse_backend(&[], None), Ok(RenderBackend::Wgpu));
-        assert_eq!(parse_backend(&[], Some("")), Ok(RenderBackend::Wgpu));
-        assert_eq!(
-            parse_backend(&os(&["--smoke"]), None),
-            Ok(RenderBackend::Wgpu)
-        );
-    }
-
-    #[test]
-    fn backend_parses_cli_and_env() {
-        assert_eq!(
-            parse_backend(&os(&["--backend=metal"]), None),
-            Ok(RenderBackend::Metal)
-        );
-        assert_eq!(
-            parse_backend(&os(&["--backend", "wgpu"]), Some("metal")),
-            Ok(RenderBackend::Wgpu)
-        );
-        assert_eq!(
-            parse_backend(&os(&["--backend", "METAL"]), None),
-            Ok(RenderBackend::Metal)
-        );
-        assert_eq!(parse_backend(&[], Some("metal")), Ok(RenderBackend::Metal));
-    }
-
-    #[test]
-    fn backend_rejects_invalid_or_missing_values() {
-        assert!(parse_backend(&os(&["--backend=vulkan"]), None).is_err());
-        assert!(parse_backend(&os(&["--backend"]), None).is_err());
-        assert!(parse_backend(&[], Some("unknown")).is_err());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 """同一批序列上给各种结果打分。指标定义沿用 ../evaluate.py。
 
-用法：python3 score.py 数据目录 [--model 名字=权重.pt …] [--pred 名字=目录 …] [--out 结果.json]
+用法：python3 score.py 数据目录 [--model 名字=权重.pt或.mwnn …] [--pred 名字=目录 …] [--out 结果.json]
 
 自研（own）和通用（general）两条基线总是会算。外部结果用 --pred 交进来：
 目录里每段一个 <序列名>.npy，形状 (帧, 高, 宽, 3)，值域为 data.shown 映射后的 [0,1]。
@@ -19,8 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from evaluate import metrics  # noqa: E402
 
 from data import KEYS, clips, frames, load, shown  # noqa: E402
-from model import restore  # noqa: E402
-from model_v2 import is_v2_state, restore_v2  # noqa: E402
+from pretrained import load_model  # noqa: E402
 
 
 def run(model, seq):
@@ -66,9 +65,7 @@ def main():
     models = {}
     for item in a.model:
         name, path = item.split("=", 1)
-        state = torch.load(path, map_location="cpu", weights_only=True)
-        net = restore_v2(state) if is_v2_state(state) else restore(state)
-        models[name] = net
+        models[name] = load_model(path)
     table = {}
     for path in clips(a.data):
         seq = load(path, (*KEYS, "own"))

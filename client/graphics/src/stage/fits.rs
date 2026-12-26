@@ -20,7 +20,16 @@ impl Stage {
         display: [u32; 2],
         at_once: bool,
     ) -> bool {
-        self.scale.step(self.quality.scale, Instant::now(), at_once);
+        let before = self.scale.used();
+        let scale = self.scale.step(self.quality.scale, Instant::now(), at_once);
+        // 外置算法可能只拒绝某个输入尺寸。等拖动结束再重试，避免沿用旧比例再次失败。
+        if (scale != before || self.targets.display != display)
+            && matches!(self.quality.method, Method::XessSr | Method::Nss)
+            && self.refused.is_some()
+        {
+            self.refused = None;
+            self.restart();
+        }
         if self.fits(display) {
             return false;
         }

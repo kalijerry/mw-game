@@ -31,12 +31,14 @@ impl Play {
         let (game, settings) = (&self.game, &self.vui.ui.ui.settings);
         let (time, size) = (self.gpu.time_of_day(), self.window.inner_size());
         let scene = || {
+            let fast = crate::fast_raster::enabled();
+            let scale = if fast { 100 } else { settings.upscale.scale() };
             let player = game.player();
             let (at, look) = (player.body.pos, &player.look);
             Scene {
                 size: size.into(),
-                scale: f32::from(settings.upscale.scale()) / 100.,
-                glow: settings.glow,
+                scale: f32::from(scale) / 100.,
+                glow: !fast && settings.glow,
                 radius: game.view_distance(),
                 place: format!(
                     "坐标 {:.1} {:.1} {:.1}，水平角 {:.0}°，俯仰 {:.2}，一天的 {:.0}%，超分{}",
@@ -46,7 +48,7 @@ impl Play {
                     look.yaw.to_degrees(),
                     look.pitch,
                     time * 100.,
-                    if settings.upscale.temporal() {
+                    if !fast && settings.upscale.temporal() {
                         "开"
                     } else {
                         "关"

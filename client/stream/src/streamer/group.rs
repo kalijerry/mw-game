@@ -31,6 +31,11 @@ impl Groups {
         self.held.contains(pos) || self.next.contains(pos)
     }
 
+    /// 只有已经发给当前批次的任务必须留到整批换上。下一批尚未发送。
+    pub(super) fn requested(&self, pos: &ChunkPos) -> Option<&u64> {
+        self.open.as_ref()?.asked.get(pos)
+    }
+
     /// 这块的光照刚写好。
     pub(super) fn lit(&mut self, pos: ChunkPos) {
         if let Some(batch) = &mut self.open {
@@ -95,11 +100,8 @@ impl ChunkStreamer {
         };
         if !batch.sent {
             batch.waited += 1;
-            let calm = batch.dark.is_empty()
-                && batch
-                    .chunks
-                    .iter()
-                    .all(|p| !self.light_busy.contains_key(p));
+            let calm =
+                batch.dark.is_empty() && batch.chunks.iter().all(|p| !self.light_busy.contains(*p));
             if calm || batch.waited > LIGHT_PATIENCE {
                 self.send_batch(&mut batch);
             }

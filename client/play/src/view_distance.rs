@@ -18,7 +18,7 @@ fn sim_bounds(view_chunks: u32) -> (u32, u32) {
 impl VoxelGame {
     /// 运行中改视距（水平半径，区块）和细节距离（这个范围内用完整网格）。
     pub fn set_view_distance(&mut self, radius_h: i32, detail: i32) {
-        self.dim.streamer.set_view(radius_h, detail);
+        self.dim.streamer.set_player_view(radius_h, detail);
     }
 
     /// 运行中设定模拟距离（水平半径，区块）；自动收敛到视距与服务端上限内。

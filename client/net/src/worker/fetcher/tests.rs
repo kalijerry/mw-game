@@ -1,6 +1,16 @@
 use super::queue::{Queue, BATCH, NEAR_BATCH, RECENT};
 use super::*;
 
+impl Fetcher {
+    /// 让工作线程照常发请求，测试逐条核对，不启动真实下载。
+    pub(in crate::worker) fn intercept() -> (Self, mpsc::UnboundedReceiver<Ask>) {
+        let (ask, requests) = mpsc::unbounded_channel();
+        let (_, done) = mpsc::unbounded_channel();
+        let task = tokio::spawn(async {});
+        (Self { ask, done, task }, requests)
+    }
+}
+
 fn online(at: ChunkPos, view: [u8; 2]) -> Queue {
     let mut q = Queue::default();
     q.view = view;
@@ -78,7 +88,7 @@ fn forgotten_and_failed_chunks_are_dropped_or_cooled() {
     q.want(a, now);
     q.want(b, now);
     assert_eq!(q.next_new().len(), 2);
-    q.handle(Ask::Forget(a));
+    q.handle(Ask::Forget(vec![a]));
     assert!(!q.finish(a, None, now), "卸载掉的区块结果不要");
     assert!(q.finish(b, Some((Duration::from_secs(1), CooldownKind::Busy)), now));
     q.want(b, now);
@@ -146,10 +156,27 @@ fn forget_cancels_cooling_retry() {
         Some((Duration::from_millis(250), CooldownKind::Busy)),
         now
     ));
-    q.handle(Ask::Forget(p));
+    q.handle(Ask::Forget(vec![p]));
     q.expire(now + Duration::from_secs(1));
     assert!(!q.wanted.contains(&p));
     assert!(!q.urgent.contains(&p));
+}
+
+#[test]
+fn a_batch_forgets_queued_and_flying_chunks_without_reordering_survivors() {
+    let mut q = online(ChunkPos::new(0, 0, 0), [12, 6]);
+    let now = Instant::now();
+    let [a, b, c, d, e] = [1, 2, 3, 4, 5].map(|x| ChunkPos::new(x, 0, 0));
+    q.want(a, now);
+    assert_eq!(q.next_new(), [a]);
+    q.want(b, now);
+    for pos in [e, c, d] {
+        q.handle(Ask::Urgent(pos));
+    }
+    q.handle(Ask::Forget(vec![c, a, b]));
+    assert!(!q.finish(a, None, now));
+    assert!(q.next_new().is_empty());
+    assert_eq!(q.next_urgent(), [e, d]);
 }
 
 #[test]
@@ -194,7 +221,7 @@ fn an_edited_chunk_is_refetched_ahead_of_downloads_and_after_the_stale_one() {
     let p = ChunkPos::new(1, 0, 0);
     q.want(p, now);
     assert_eq!(q.next_new(), [p]);
-    q.handle(Ask::Forget(p));
+    q.handle(Ask::Forget(vec![p]));
     q.handle(Ask::Urgent(p));
     assert!(q.next_urgent().is_empty(), "旧的那份还在路上");
     assert!(!q.finish(p, None, now));

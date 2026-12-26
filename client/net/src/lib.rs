@@ -74,6 +74,7 @@ pub const MAX_MOVE_QTY: u32 = mw_network::authority::MAX_MOVE_QTY;
 
 mod event;
 mod session_craft;
+mod session_events;
 mod session_life;
 mod session_move;
 mod session_open;
@@ -217,37 +218,6 @@ impl NetSession {
     /// `plan` 要求服务端顺带算一份下单计划。
     pub fn query_vault(&self, pos: [Coord; 3], plan: Option<PlanAsk>) {
         let _ = self.cmd_tx.send(WorkerMsg::QueryVault(pos, plan));
-    }
-
-    /// 同步客户端当前已加载区块集合，供后台轮询增量更新。
-    pub fn set_loaded_chunks(&self, chunks: Vec<ChunkPos>) {
-        let ack_seq = self.chunk_update_seq.load(Ordering::Relaxed);
-        let _ = self
-            .cmd_tx
-            .send(WorkerMsg::SetLoadedChunks { chunks, ack_seq });
-    }
-
-    /// 非阻塞排空当前所有已到达的联机事件。
-    pub fn poll_events(&self) -> Vec<SessionEvent> {
-        let Ok(rx) = self.event_rx.lock() else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        while let Ok(mut ev) = rx.try_recv() {
-            self.track_walk(&mut ev);
-            self.note_delivered(&ev);
-            match &ev {
-                SessionEvent::Spawn { .. } => {
-                    self.spawn_serial.fetch_add(1, Ordering::Relaxed);
-                }
-                SessionEvent::ChunkUpdated { .. } => {
-                    self.chunk_update_seq.fetch_add(1, Ordering::Relaxed);
-                }
-                _ => {}
-            }
-            out.push(ev);
-        }
-        out
     }
 
     /// 主动重置退避并立即重新连接服务端。

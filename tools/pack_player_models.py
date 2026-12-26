@@ -136,7 +136,12 @@ def player_models():
 
 
 def write_player_models(out):
-    """Writes `models/players.json` inside resource pack directory `out`."""
+    """生成基础人物，并随包分发手写的衣橱原稿。"""
     dest = Path(out) / "models" / "players.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(player_models(), indent=2) + "\n", encoding="utf-8")
+    # 和手绘贴图一样，默认包中的造型与动画文件本身就是原稿。就地生成时不重写。
+    source = Path(__file__).resolve().parent.parent / "assets/packs/default/models/wardrobe.json"
+    wardrobe = dest.with_name("wardrobe.json")
+    if wardrobe.resolve() != source.resolve():
+        wardrobe.write_bytes(source.read_bytes())

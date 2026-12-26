@@ -2,7 +2,7 @@
 
 use crate::keybinds::accessibility::HoldMode;
 use crate::settings::{
-    Field, GroundCover, NeuralModel, ParticleDensity, SceneHintMode, Settings, ShaderTier,
+    Field, GraphicsBackend, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier,
     UiBrightness, UiStyle, UpscaleMethod,
 };
 
@@ -46,36 +46,16 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .unwrap_or(0);
             Some((labels, idx))
         }
-        Field::UpscaleMethod => {
-            let mut methods = vec![UpscaleMethod::Own, UpscaleMethod::General];
-            if s.upscale.xess_installed {
-                methods.push(UpscaleMethod::XessSr);
-            }
-            methods.push(UpscaleMethod::Ai);
-            methods.push(UpscaleMethod::Neural);
-            let labels = methods
+        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+            let labels = GraphicsBackend::CHOICES
                 .iter()
-                .map(|m| {
-                    tr(match m {
-                        UpscaleMethod::Own => "settings.val.upscale_own",
-                        UpscaleMethod::General => "settings.val.upscale_general",
-                        UpscaleMethod::XessSr => "settings.val.upscale_xess",
-                        UpscaleMethod::Ai => "settings.val.upscale_ai",
-                        UpscaleMethod::Neural => "settings.val.upscale_neural",
-                    })
-                })
+                .map(|b| tr(b.label_key()))
                 .collect();
-            let cur = s.upscale.method();
-            let idx = methods.iter().position(|&m| m == cur).unwrap_or(0);
-            Some((labels, idx))
+            Some((labels, s.graphics_backend.index()))
         }
-        Field::NeuralModel => {
-            let labels = vec![
-                tr(NeuralModel::V2.label_key()),
-                tr(NeuralModel::V1.label_key()),
-            ];
-            let idx = usize::from(s.upscale.neural_model == NeuralModel::V1);
-            Some((labels, idx))
+        Field::UpscaleMethod if UpscaleMethod::CHOICES.len() > 1 => {
+            let labels = UpscaleMethod::CHOICES.iter().map(|m| m.label()).collect();
+            Some((labels, s.upscale.method.index()))
         }
         Field::Particles => {
             let labels = ParticleDensity::ALL
@@ -144,25 +124,15 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
             let t = idx.min(ShaderTier::ALL.len() - 1) as f32 / (ShaderTier::ALL.len() - 1) as f32;
             s.set_fraction(Field::Shaders, t);
         }
-        Field::UpscaleMethod => {
-            let mut methods = vec![UpscaleMethod::Own, UpscaleMethod::General];
-            if s.upscale.xess_installed {
-                methods.push(UpscaleMethod::XessSr);
+        Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+            if let Some(&backend) = GraphicsBackend::CHOICES.get(idx) {
+                s.graphics_backend = backend;
             }
-            methods.push(UpscaleMethod::Ai);
-            methods.push(UpscaleMethod::Neural);
-            let target = methods[idx.min(methods.len() - 1)];
-            let on = s.upscale.temporal();
-            s.upscale.method = target;
-            s.upscale.temporal =
-                Some(on || matches!(target, UpscaleMethod::Ai | UpscaleMethod::Neural));
         }
-        Field::NeuralModel if s.upscale.method() == UpscaleMethod::Neural => {
-            s.upscale.neural_model = if idx == 0 {
-                NeuralModel::V2
-            } else {
-                NeuralModel::V1
-            };
+        Field::UpscaleMethod if UpscaleMethod::CHOICES.len() > 1 => {
+            if let Some(&method) = UpscaleMethod::CHOICES.get(idx) {
+                s.upscale.method = method;
+            }
         }
         Field::Particles => {
             let t = idx.min(ParticleDensity::ALL.len() - 1) as f32

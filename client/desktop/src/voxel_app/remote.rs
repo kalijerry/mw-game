@@ -110,6 +110,7 @@ impl Play {
             scroll: 0,
             slot: None,
             attack: false,
+            attack_pressed: false,
             shot: false,
             pick: false,
             using: false,

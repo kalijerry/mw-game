@@ -47,10 +47,24 @@ impl Worker {
         }
     }
 
+    /// 拾取只改变掉落堆。联机时带原视图去后台复查，同一区块的待发请求会合并。
+    pub(super) async fn refresh_after_pickup(&mut self, pos: ChunkPos) {
+        if self.client.session().is_local() || self.fetcher.is_none() {
+            self.fetch_chunk(pos, false).await;
+            return;
+        }
+        // 已离开的区块无需拉回。已发出的旧回复不能把刚拾取的掉落堆重新装上。
+        if let (Some(fetcher), Some(view)) = (&self.fetcher, self.views.get(&pos)) {
+            self.barriers
+                .insert(pos, self.scene_op.load(Ordering::Relaxed));
+            let _ = fetcher.ask.send(Ask::Refresh(pos, Box::new(view.clone())));
+        }
+    }
+
     /// 马上重取整块。交给后台，下一条命令不必等它；没有后台任务（测试直接驱动）时原地取。
     pub(super) async fn refetch_now(&mut self, pos: ChunkPos) {
         if self.fetcher.is_some() {
-            self.stop_fetching(pos);
+            self.stop_fetching(&[pos]);
             if let Some(fetcher) = &self.fetcher {
                 let _ = fetcher.ask.send(Ask::Urgent(pos));
             }
@@ -62,12 +76,16 @@ impl Worker {
         }
     }
 
-    /// 让后台这个区块在途和排队的结果作废。
-    pub(super) fn stop_fetching(&mut self, pos: ChunkPos) {
+    /// 同一批撤销共用操作号上限，只唤醒下载任务一次，避免每个坐标都重扫待取队列。
+    pub(super) fn stop_fetching(&mut self, positions: &[ChunkPos]) {
+        if positions.is_empty() {
+            return;
+        }
         if let Some(fetcher) = &self.fetcher {
+            let last = self.scene_op.load(Ordering::Relaxed);
             self.barriers
-                .insert(pos, self.scene_op.load(Ordering::Relaxed));
-            let _ = fetcher.ask.send(Ask::Forget(pos));
+                .extend(positions.iter().map(|&pos| (pos, last)));
+            let _ = fetcher.ask.send(Ask::Forget(positions.to_vec()));
         }
     }
 

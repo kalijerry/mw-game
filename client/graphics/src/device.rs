@@ -1,4 +1,4 @@
-use crate::device_select::{pick_mode, supports_mdi, OPTIONAL_FEATURES};
+use crate::device_select::{pick_mode, supports_mdi, BackendPreference, OPTIONAL_FEATURES};
 use crate::pipeline::{Output, DEPTH};
 use crate::upscale::shared::{FEATURES as UPSCALE, STORAGE_TEXTURES};
 use crate::upscale::{open_device, Method, Source};
@@ -14,6 +14,7 @@ pub struct GpuReport {
     pub vendor_id: u32,
     pub device_id: u32,
     pub device_type: String,
+    /// 实际初始化成功的后端，如 `vulkan`、`dx12`、`metal`。
     pub backend: String,
     pub driver: String,
     pub driver_info: String,
@@ -46,26 +47,41 @@ pub struct Screen {
 }
 
 impl Screen {
+    #[cfg(test)]
     pub fn open(
         target: Option<SurfaceTarget<'static>>,
         size: [u32; 2],
         compat: bool,
         method: Method,
     ) -> Result<Self, String> {
-        let backends = if cfg!(target_os = "macos") {
-            Backends::METAL
-        } else if cfg!(windows) && compat {
-            Backends::DX12
-        } else {
-            Backends::VULKAN | Backends::DX12
-        };
+        Self::open_with_preference(
+            target,
+            size,
+            compat,
+            method,
+            BackendPreference::Auto,
+            |_| Ok(()),
+        )
+        .map(|(screen, ())| screen)
+    }
+
+    /// 设备、基础管线和窗口都准备成功后才选定后端。失败时窗口仍可交给下一个候选。
+    pub fn open_with_preference<T>(
+        target: Option<SurfaceTarget<'static>>,
+        size: [u32; 2],
+        compat: bool,
+        method: Method,
+        preference: BackendPreference,
+        mut prepare: impl FnMut(&Self) -> Result<T, String>,
+    ) -> Result<(Self, T), String> {
+        let (backends, preference) = preference.resolve(compat);
         let instance = Instance::new(InstanceDescriptor {
             backends,
             // DX12 靠此通道把 first_instance 写入着色器可见的根常量，发布构建也必须开启。
             flags: InstanceFlags::default() | InstanceFlags::VALIDATION_INDIRECT_CALL,
             ..InstanceDescriptor::new_without_display_handle()
         });
-        let surface = target
+        let mut surface = target
             .map(|t| instance.create_surface(t))
             .transpose()
             .map_err(|e| e.to_string())?;
@@ -73,56 +89,72 @@ impl Screen {
         choices.retain(|a| surface.as_ref().is_none_or(|s| a.is_surface_supported(s)));
         choices.sort_by_key(|adapter| {
             let info = adapter.get_info();
-            (
-                info.device_type == DeviceType::Cpu,
-                info.backend == Backend::Dx12,
-                info.device_type != DeviceType::DiscreteGpu,
-            )
+            preference.rank(info.backend, info.device_type)
         });
-        let (adapter, device, queue, upscalers) = choices
-            .into_iter()
-            .find_map(|adapter| {
-                // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
-                // 一页最多 2048 层；再多的贴图放第二页（见 voxel::layers::PAGES）。
-                let desc = DeviceDescriptor {
-                    required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
-                    required_limits: Limits {
-                        max_texture_array_layers: adapter
-                            .limits()
-                            .max_texture_array_layers
-                            .clamp(256, 2048),
-                        // 区块网格和原点缓冲按显卡能给的要，默认值只有 256 MB / 128 MB。
-                        max_buffer_size: adapter.limits().max_buffer_size,
-                        max_storage_buffer_binding_size: adapter
-                            .limits()
-                            .max_storage_buffer_binding_size,
-                        // 时域超分的一步要同时写很多张贴图，默认只许 4 张。
-                        max_storage_textures_per_shader_stage: adapter
-                            .limits()
-                            .max_storage_textures_per_shader_stage
-                            .min(STORAGE_TEXTURES),
-                        ..Limits::default()
-                    },
-                    ..DeviceDescriptor::default()
-                };
-                match open_device(&adapter, &desc, method) {
-                    Ok((device, queue, source)) => Some((adapter, device, queue, source)),
-                    Err(e) => {
-                        eprintln!("设备初始化失败 {e}");
-                        None
-                    }
+        let mut start = |adapter: &Adapter| -> Result<_, String> {
+            let mut screen =
+                Self::on_adapter(&instance, surface.as_ref(), adapter, size, compat, method)?;
+            let ready = prepare(&screen)?;
+            if let (Some((slot, config)), Some(s)) = (&mut screen.surface, &surface) {
+                crate::guarded(&screen.device, || s.configure(&screen.device, config))?;
+                *slot = surface.take();
+            }
+            Ok((screen, ready))
+        };
+        let mut failure = "没有可用的图形设备，请检查显卡驱动".to_string();
+        for adapter in choices {
+            match start(&adapter) {
+                Ok(ready) => return Ok(ready),
+                Err(why) => {
+                    let info = adapter.get_info();
+                    eprintln!("{} {:?} 初始化失败：{why}", info.name, info.backend);
+                    failure = why;
                 }
-            })
-            .ok_or("没有可用的图形设备，请检查显卡驱动")?;
+            }
+        }
+        Err(failure)
+    }
+
+    fn on_adapter(
+        instance: &Instance,
+        surface: Option<&Surface<'static>>,
+        adapter: &Adapter,
+        size: [u32; 2],
+        compat: bool,
+        method: Method,
+    ) -> Result<Self, String> {
+        // 方块贴图一块一层放进纹理数组，默认的 256 层不够用，按显卡能给的来要，
+        // 一页最多 2048 层；再多的贴图放第二页（见 voxel::layers::PAGES）。
+        let desc = DeviceDescriptor {
+            required_features: adapter.features() & OPTIONAL_FEATURES.union(UPSCALE),
+            required_limits: Limits {
+                max_texture_array_layers: adapter
+                    .limits()
+                    .max_texture_array_layers
+                    .clamp(256, 2048),
+                // 区块网格和原点缓冲按显卡能给的要，默认值只有 256 MB / 128 MB。
+                max_buffer_size: adapter.limits().max_buffer_size,
+                max_storage_buffer_binding_size: adapter.limits().max_storage_buffer_binding_size,
+                // 时域超分的一步要同时写很多张贴图，默认只许 4 张。
+                max_storage_textures_per_shader_stage: adapter
+                    .limits()
+                    .max_storage_textures_per_shader_stage
+                    .min(STORAGE_TEXTURES),
+                ..Limits::default()
+            },
+            ..DeviceDescriptor::default()
+        };
+        let (device, queue, upscalers) =
+            open_device(adapter, &desc, method).map_err(|e| e.to_string())?;
         let limits = device.limits();
         let size = size.map(|v| v.clamp(1, limits.max_texture_dimension_2d));
         let mut format = TextureFormat::Rgba8Unorm;
         let mut modes = Vec::new();
         let surface = if let Some(s) = surface {
             let mut config = s
-                .get_default_config(&adapter, size[0], size[1])
+                .get_default_config(adapter, size[0], size[1])
                 .ok_or("无法配置窗口")?;
-            let caps = s.get_capabilities(&adapter);
+            let caps = s.get_capabilities(adapter);
             let formats = caps.formats.clone();
             format = formats
                 .into_iter()
@@ -135,8 +167,7 @@ impl Screen {
             }
             modes = caps.present_modes;
             config.present_mode = pick_mode(true, &modes);
-            s.configure(&device, &config);
-            Some((Some(s), config))
+            Some((None, config))
         } else {
             None
         };
@@ -214,7 +245,7 @@ impl Screen {
             format,
             samples,
             upscalers,
-            instance,
+            instance: instance.clone(),
             surface,
             borrower: None,
             modes,

@@ -6,7 +6,7 @@ use super::{
     HostQualityOutcome, HostShaderTier, HostUpscaleMethod, HostVoxelStats, RenderHost,
 };
 use glam::DVec3;
-use mw_graphics::Renderer;
+use mw_graphics::{Renderer, UpscaleMethod};
 use mw_net::DigMark;
 use mw_play::{FrameOutput, FxEvent, VoxelGame};
 use mw_scene::{
@@ -22,12 +22,11 @@ use std::{
 use winit::window::Window;
 
 /// 持有 `mw_graphics::Renderer` 的 `wgpu` 渲染宿主适配器。
-pub(crate) struct WgpuHost(Renderer);
+pub(crate) struct WgpuHost(Renderer, bool, UpscaleMethod);
 
 impl WgpuHost {
-    /// 包装已创建的 `mw_graphics::Renderer`。
-    pub(crate) fn new(renderer: Renderer) -> Self {
-        Self(renderer)
+    pub(crate) fn new(renderer: Renderer, overridden: bool, startup: UpscaleMethod) -> Self {
+        Self(renderer, overridden, startup)
     }
 }
 
@@ -36,6 +35,9 @@ impl RenderHost for WgpuHost {
         "wgpu"
     }
 
+    fn backend_override(&self) -> bool {
+        self.1
+    }
     fn resize(&mut self, size: [u32; 2]) {
         self.0.resize(size);
     }
@@ -210,8 +212,8 @@ impl RenderHost for WgpuHost {
         hand.update(&mut self.0, game, view);
     }
 
-    fn set_submerged(&mut self, game: &VoxelGame, eye: DVec3) {
-        crate::voxel_view::set_submerged(&mut self.0, game, eye);
+    fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        state.apply(&mut self.0);
     }
 
     fn set_spectacles(&mut self, game: &VoxelGame, dt: f32) {
@@ -252,13 +254,13 @@ impl RenderHost for WgpuHost {
     }
 
     fn apply_quality(&mut self, q: HostQuality) -> HostQualityOutcome {
-        quality::apply_quality(&mut self.0, q)
+        quality::apply_quality(&mut self.0, q, self.2)
+    }
+    fn startup_upscale(&self) -> HostUpscaleMethod {
+        map::map_upscale(self.2)
     }
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         self.0.upscale_method().map(map::map_upscale)
-    }
-    fn upscale_refused(&self) -> Option<&str> {
-        self.0.upscale_refused()
     }
     fn generating(&self) -> bool {
         self.0.generating()

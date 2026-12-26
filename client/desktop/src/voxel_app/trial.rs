@@ -150,7 +150,7 @@ impl Play {
         // 玩家自己的视距更远就不缩。改设置会回到玩家的视距。
         let settings = &self.vui.ui.ui.settings;
         let radius = (settings.render_distance as i32).max(view.chunks.0);
-        let detail = settings.detail_distance as i32;
+        let detail = crate::fast_raster::detail(settings.detail_distance) as i32;
         self.game.set_view_distance(radius, detail);
         self.gpu.fit_fog(radius);
     }

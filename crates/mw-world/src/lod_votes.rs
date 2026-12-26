@@ -9,8 +9,21 @@ use mw_coord::{coord, Coord};
 /// 树冠下面最多补几格柱子。
 const CROWN_PILLAR: i32 = 2;
 
-/// 投票结果，和格里看得见的方块数。
-type Vote = (BlockId, u32);
+/// 最多 16³ 格。顺便记下底层是否可能有树干，空处不用逐列再读一遍。
+#[derive(Clone, Copy)]
+struct Vote {
+    id: BlockId,
+    filled: u16,
+    trunk: bool,
+}
+
+/// 六个面都要用的遮挡信息，补柱后只查一次。
+#[derive(Clone, Copy)]
+pub(crate) struct Voted {
+    pub(crate) id: BlockId,
+    pub(crate) opaque: bool,
+    pub(crate) translucent: bool,
+}
 
 /// 一次网格生成里已算出的粗格。每个粗格会被它自己和六个邻居反复查询。
 ///
@@ -22,7 +35,7 @@ pub(crate) struct Votes<'a> {
     low: [Coord; 3],
     side: usize,
     /// 补柱之后的代表方块。
-    cells: Vec<Option<BlockId>>,
+    cells: Vec<Option<Voted>>,
     /// 只投票、不补柱的结果。
     raw: Vec<Option<Vote>>,
     /// 投票时的计票：方块、格数、最高出现在哪层。留着重用，不必每格分配。
@@ -45,35 +58,50 @@ impl<'a> Votes<'a> {
         }
     }
 
+    #[inline]
     fn index(&self, cell: [Coord; 3]) -> usize {
-        let [x, y, z]: [usize; 3] = std::array::from_fn(|a| (cell[a] - self.low[a]) as usize);
+        let x = (cell[0] - self.low[0]) as usize;
+        let y = (cell[1] - self.low[1]) as usize;
+        let z = (cell[2] - self.low[2]) as usize;
         debug_assert!(x < self.side && z < self.side, "粗格超出存放范围");
         (y * self.side + z) * self.side + x
     }
 
     /// 粗格的代表方块：先投票；投出空气时，若正上方不远处是随风摆动的植被（树冠），
     /// 就用它代替，让树冠下面补出一根柱子，而不是悬在半空。柱子最多补 [`CROWN_PILLAR`] 格。
-    pub(crate) fn cell(&mut self, cell: [Coord; 3]) -> BlockId {
+    #[inline]
+    pub(crate) fn cell(&mut self, cell: [Coord; 3]) -> Voted {
         let at = self.index(cell);
-        if let Some(id) = self.cells[at] {
-            return id;
+        if let Some(cached) = self.cells[at] {
+            return cached;
         }
+        self.fill(cell, at)
+    }
+
+    fn fill(&mut self, cell: [Coord; 3], at: usize) -> Voted {
         let id = self.pillar_or_vote(cell);
-        self.cells[at] = Some(id);
-        id
+        let voted = Voted {
+            id,
+            opaque: self.near.registry.is_opaque(id),
+            translucent: self.near.registry.is_translucent(id),
+        };
+        self.cells[at] = Some(voted);
+        voted
     }
 
     fn pillar_or_vote(&mut self, cell: [Coord; 3]) -> BlockId {
         let (near, step) = (self.near, self.step);
-        let (id, filled) = self.raw_vote(cell);
+        let Vote { id, filled, trunk } = self.raw_vote(cell);
         if id != AIR {
             return id;
         }
-        if let Some(trunk) = crate::lod_trunk::under_crown(step, near, cell) {
-            return trunk;
+        if trunk {
+            if let Some(id) = crate::lod_trunk::under_crown(step, near, cell) {
+                return id;
+            }
         }
         for up in 1..=CROWN_PILLAR {
-            let (above, _) = self.raw_vote([cell[0], cell[1] + coord(up), cell[2]]);
+            let above = self.raw_vote([cell[0], cell[1] + coord(up), cell[2]]).id;
             if above == AIR {
                 continue;
             }
@@ -83,7 +111,7 @@ impl<'a> Votes<'a> {
             break;
         }
         // 贯穿整格的至少有一条边那么多块，空格子不用细看。
-        let worth = filled >= step as u32;
+        let worth = filled >= step as u16;
         let thin = worth.then(|| crate::lod_thin::within(step, near, cell));
         thin.flatten().unwrap_or(AIR)
     }
@@ -110,39 +138,58 @@ impl<'a> Votes<'a> {
         let same = slot.and_then(|slot| slot.uniform());
         if let Some(only) = same {
             if !only.is(bit::FAR) {
-                return (AIR, 0);
+                return Vote {
+                    id: AIR,
+                    filled: 0,
+                    trunk: only.seen != AIR && only.is(bit::FAR_OPAQUE),
+                };
             }
-            return (lod_lid::shown(s, self.near, cell, only.seen), all);
+            return Vote {
+                id: lod_lid::shown(s, self.near, cell, only.seen),
+                filled: all as u16,
+                trunk: false,
+            };
         }
         let tally = &mut self.tally;
         tally.clear();
         let from = low.local();
-        for k in 0..s * s * s {
-            let (dx, dz, dy) = (k % s, k / s % s, k / (s * s));
-            let at = match slot {
-                Some(slot) => slot.at(LocalPos::new(
-                    from.x + dx as u8,
-                    from.y + dy as u8,
-                    from.z + dz as u8,
-                )),
-                None => self.near.at(low.offset([dx, dy, dz])),
-            };
-            if !at.is(bit::FAR) {
-                continue;
-            }
-            match tally.iter_mut().find(|t| t.0 == at.seen) {
-                Some(t) => (t.1, t.2) = (t.1 + 1, dy),
-                None => tally.push((at.seen, 1, dy)),
+        let mut trunk = false;
+        for dy in 0..s {
+            for dz in 0..s {
+                for dx in 0..s {
+                    let at = match slot {
+                        Some(slot) => slot.at(LocalPos::new(
+                            from.x + dx as u8,
+                            from.y + dy as u8,
+                            from.z + dz as u8,
+                        )),
+                        None => self.near.at(low.offset([dx, dy, dz])),
+                    };
+                    trunk |= dy == 0 && at.seen != AIR && at.is(bit::FAR_OPAQUE);
+                    if !at.is(bit::FAR) {
+                        continue;
+                    }
+                    match tally.iter_mut().find(|t| t.0 == at.seen) {
+                        Some(t) => (t.1, t.2) = (t.1 + 1, dy),
+                        None => tally.push((at.seen, 1, dy)),
+                    }
+                }
             }
         }
         let solid: u32 = tally.iter().map(|t| t.1).sum();
-        if all > 2 * solid {
-            return (AIR, solid);
+        let id = if all > 2 * solid {
+            AIR
+        } else {
+            let most = tally
+                .iter()
+                .max_by_key(|&&(id, n, top)| (n, top, std::cmp::Reverse(id.0)))
+                .map_or(AIR, |t| t.0);
+            lod_lid::shown(s, self.near, cell, most)
+        };
+        Vote {
+            id,
+            filled: solid as u16,
+            trunk,
         }
-        let most = tally
-            .iter()
-            .max_by_key(|&&(id, n, top)| (n, top, std::cmp::Reverse(id.0)))
-            .map_or(AIR, |t| t.0);
-        (lod_lid::shown(s, self.near, cell, most), solid)
     }
 }

@@ -11,7 +11,7 @@ use mw_mod_endgame_site::{
     StarForgeIds, StarForgeSite, Vein,
 };
 use mw_save::StateStore;
-use mw_world::{BlockId, BlockPos, BlockRegistry, Registry};
+use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Registry};
 use mw_worldgen::ores::ScatteredDeposits;
 use mw_worldgen::palette::{Palette, ORE_NAMES};
 use std::collections::BTreeMap;
@@ -49,21 +49,23 @@ const ORE_ITEMS: [&str; 8] = [
     "quartz",
 ];
 
-/// 扩展本土与外域矿石方块短名对应的物品键。
-const EXTENDED_ORE_ITEMS: [(&str, &str); 9] = [
-    ("ore_gold", "ore_gold"),
-    ("ore_lead", "ore_lead"),
-    ("ore_silver", "ore_silver"),
-    ("ore_bauxite", "ore_bauxite"),
-    ("ore_chromium", "ore_chromium"),
-    ("ore_uranium", "ore_uranium"),
-    ("ore_titanium", "ore_titanium"),
-    ("ore_tungsten", "ore_tungsten"),
-    ("ore_iridium", "ore_iridium"),
+/// 扩展本土与外域矿石方块短名（物品键与方块短名相同）。
+const EXTENDED_ORE_ITEMS: [&str; 9] = [
+    "ore_gold",
+    "ore_lead",
+    "ore_silver",
+    "ore_bauxite",
+    "ore_chromium",
+    "ore_uranium",
+    "ore_titanium",
+    "ore_tungsten",
+    "ore_iridium",
 ];
 
 /// 外域矿根成分（对齐 `mw-oredist` 的 `near`/`far`/`deep` 矿表）；主矿在宿主的物品表里不存在时跳过该矿根。
-/// 注：`far.json` 的 `far_uranium` 也共用 `ore_root_8`，当前 `DrillSite` 仅按方块编号索引，优先映射该区特产 `far_tungsten`。
+/// `far.json` 的 `far_uranium` 与 `far_tungsten` 共用 `ore_root_8`，由 [`install_drills`] 按相邻矿块区分。
+const FAR_URANIUM_VEIN: &[(&str, u32)] =
+    &[("ore_uranium", 7), ("ore_nickel", 2), ("ore_sulfur", 1)];
 const OUTER_ROOT_VEINS: [(&str, &[(&str, u32)]); 6] = [
     (
         "base:ore_root_5",
@@ -99,10 +101,7 @@ fn ore_item_key(name: &str) -> Option<&'static str> {
             return Some(ORE_ITEMS[at]);
         }
     }
-    EXTENDED_ORE_ITEMS
-        .iter()
-        .find(|(b, _)| *b == short)
-        .map(|(_, item)| *item)
+    EXTENDED_ORE_ITEMS.into_iter().find(|&b| b == short)
 }
 
 /// 把外域矿根 `ore_root_5..=10` 的成分追加进 `out`，缺主矿物品键时不登记。
@@ -156,7 +155,31 @@ fn veins(industry: &Industry, registry: &Registry) -> BTreeMap<BlockId, Vein> {
 /// 把批量钻机客户端装进工厂。
 pub(crate) fn install_drills(industry: &mut Industry, registry: &Registry) -> DrillSite {
     let veins = veins(industry, registry);
-    DrillSite::install(&mut industry.shop.factory, registry, veins)
+    let item_id = |b: &str| ore_item_key(b).and_then(|k| industry.items().id(k).map(|i| i.0));
+    let u_vein: Vein = item_id("ore_uranium").map_or_else(Vec::new, |_| {
+        FAR_URANIUM_VEIN
+            .iter()
+            .filter_map(|&(b, w)| Some((item_id(b)?, w)))
+            .collect()
+    });
+    let (root8, u_blk, w_blk) = (
+        registry.lookup("base:ore_root_8"),
+        registry.lookup("base:ore_uranium"),
+        registry.lookup("base:ore_tungsten"),
+    );
+    let site = DrillSite::install(&mut industry.shop.factory, registry, veins);
+    let (Some(r8), Some(ub), false) = (root8, u_blk, u_vein.is_empty()) else {
+        return site;
+    };
+    site.with_vein_picker(move |world, root, below| {
+        let (mut u, mut w) = (0usize, 0usize);
+        for d in [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]] {
+            let b = world.block(root.offset(d));
+            u += usize::from(b == Some(ub));
+            w += usize::from(w_blk.is_some() && b == w_blk);
+        }
+        (below == r8 && u > w).then(|| u_vein.clone())
+    })
 }
 
 /// 解析出宿主编号，把恒星熔炉客户端装进工厂。
@@ -171,18 +194,13 @@ pub(crate) fn install_star_forges(industry: &mut Industry, registry: &Registry) 
 impl FactoryState {
     /// `p` 处成形的储能塔或解析炉的读数。
     pub fn endgame_view(&self, p: BlockPos) -> Option<EndgameView> {
-        let factory = &self.industry.shop.factory;
-        (self
-            .vault_towers
-            .reading(factory, p)
-            .map(EndgameView::Tower))
-        .or_else(|| {
-            self.resolvers
-                .reading(factory, p)
-                .map(EndgameView::Resolver)
-        })
-        .or_else(|| self.catalyst_forges.reading(p).map(EndgameView::Catalyst))
-        .or_else(|| self.warp_gates.reading(p).map(EndgameView::WarpGate))
+        let f = &self.industry.shop.factory;
+        self.vault_towers
+            .reading(f, p)
+            .map(EndgameView::Tower)
+            .or_else(|| self.resolvers.reading(f, p).map(EndgameView::Resolver))
+            .or_else(|| self.catalyst_forges.reading(p).map(EndgameView::Catalyst))
+            .or_else(|| self.warp_gates.reading(p).map(EndgameView::WarpGate))
     }
 
     /// 没有配方的机器为什么闲着：熔炉的口（29）由控制器取放料，其余是还没放料（1）。

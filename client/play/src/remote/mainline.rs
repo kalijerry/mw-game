@@ -28,6 +28,7 @@ fn mainline_use_target(
     action_opens_block: bool,
     feet: [mw_world::Coord; 3],
 ) -> Option<([mw_world::Coord; 3], u8)> {
+    let held_bare = held_bare.map(|k| k.strip_prefix("base:").unwrap_or(k));
     if held_bare == Some(ITEM_SANCTUM_LOCATOR) && !action_opens_block {
         return Some(hit_cell.unwrap_or((feet, 2)));
     }

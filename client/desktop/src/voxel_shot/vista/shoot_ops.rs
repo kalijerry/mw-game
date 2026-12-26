@@ -23,7 +23,12 @@ pub fn shoot(
         World::Saved(dir) => pairs::request(dir, at, fly, tier, steps)?,
         World::New(_) => None,
     };
-    let mut gpu = Renderer::offscreen(size, compat)?;
+    let method = std::env::var("MW_UPSCALE")
+        .ok()
+        .map(|request| quality::device_method(&request))
+        .transpose()?
+        .unwrap_or_default();
+    let mut gpu = Renderer::offscreen_with_method(size, compat, method)?;
     if let Some(tracing) = tracing() {
         gpu.set_tracing(tracing);
     }

@@ -7,23 +7,17 @@ use super::stage::{from_layout, to_layout};
 use super::{HudInfo, Overlay};
 use egui::{Id, LayerId, Order, Pos2, Rect, Vec2};
 use mw_hudlayout::{Layer, Shift, Stage};
-#[cfg(test)]
 use mw_ui::magic_hud::{
-    build_magic_victory_summary, MagicHudView, MagicVictorySummaryInput, MagicWarpAlert,
+    build_magic_victory_summary, draw_magic_hud_card, draw_magic_warp_banner, MagicHudView,
+    MagicVictorySummaryInput, MagicWarpAlert,
 };
-use mw_ui::magic_hud::{draw_magic_hud_card, draw_magic_warp_banner};
-use mw_ui::DrawList;
-#[cfg(test)]
-use mw_ui::{VictoryAction, VictoryOverlay};
+use mw_ui::{DrawList, UiSound, VictoryAction, VictoryOverlay};
 use mw_uipaint::{paint_with_skin, FlatIcons};
-#[cfg(test)]
 use std::path::Path;
 
-#[cfg(test)]
 const MAGIC_VICTORY_FILE: &str = "magic_victory.txt";
 
 /// 读取存档目录中的「已弹过魔法通关结算」标记（缺失或异常视为 `false`）。
-#[cfg(test)]
 pub(super) fn load_victory_shown(files: Option<&Path>) -> bool {
     files
         .and_then(|dir| std::fs::read_to_string(dir.join(MAGIC_VICTORY_FILE)).ok())
@@ -31,7 +25,6 @@ pub(super) fn load_victory_shown(files: Option<&Path>) -> bool {
 }
 
 /// 将 `mw-play` 只读魔法进度快照转换为 `mw-ui` 展示视图。
-#[cfg(test)]
 pub(crate) fn hud_view(state: &mw_play::MagicHudState, collapsed: bool) -> Option<MagicHudView> {
     if !state.active() {
         return None;
@@ -75,7 +68,6 @@ fn new_list(look: mw_ui::skin::Look) -> DrawList {
 }
 
 impl Overlay {
-    #[cfg(test)]
     fn persist_magic_victory_shown(&self) {
         if let Some(dir) = self.files.as_deref() {
             let _ = std::fs::write(dir.join(MAGIC_VICTORY_FILE), "1");
@@ -88,7 +80,6 @@ impl Overlay {
     }
 
     /// 打开魔法主线通关结算浮层（`VictoryTrack::Pack("magic")`）。
-    #[cfg(test)]
     pub fn open_magic_victory(&mut self, size: (f32, f32), summary: mw_play::MagicVictorySummary) {
         let data = build_magic_victory_summary(MagicVictorySummaryInput {
             settled_at_ms: summary.settled_at_ms,
@@ -103,7 +94,6 @@ impl Overlay {
     }
 
     /// 同步 `mw_play::MagicHudState` 中的通关结算触发标记，幂等弹出一次。
-    #[cfg(test)]
     pub fn sync_magic_victory(
         &mut self,
         state: &mut mw_play::MagicHudState,
@@ -123,7 +113,6 @@ impl Overlay {
     }
 
     /// 投递 `egui` 输入事件至魔法通关结算浮层；点击继续或返回标题后永久不再自动重弹。
-    #[cfg(test)]
     pub fn feed_magic_victory_egui(&mut self, events: &[egui::Event], time: f64, size: (f32, f32)) {
         let mut slot = self.magic_victory.borrow_mut();
         let Some(overlay) = slot.as_mut() else {
@@ -154,9 +143,17 @@ impl Overlay {
     }
 
     /// 取走魔法通关结算浮层产生的最新动作。
-    #[cfg(test)]
     pub fn take_magic_victory_action(&mut self) -> Option<VictoryAction> {
         self.magic_victory_action.borrow_mut().take()
+    }
+
+    /// 取走魔法通关结算浮层积攒的界面音效事件。
+    pub fn take_magic_victory_sounds(&mut self) -> Vec<UiSound> {
+        self.magic_victory
+            .borrow_mut()
+            .as_mut()
+            .map(VictoryOverlay::take_sounds)
+            .unwrap_or_default()
     }
 
     /// 在左侧避让既有 `Stage` 元素绘制魔法进度引导卡片。

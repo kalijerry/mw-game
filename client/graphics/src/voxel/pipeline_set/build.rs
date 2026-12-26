@@ -1,6 +1,20 @@
 //! 编译整组管线。管线彼此独立，分到多个线程上一起编。
 use super::*;
+use crate::voxel::pack::Caps;
 use std::thread::ScopedJoinHandle;
+
+#[cfg(test)]
+mod tests;
+
+// 快速光栅只在这两种窗口或离屏格式下确定直写显示颜色。线性亮度和时域超分用宽格式。
+fn color_constants(caps: Caps, format: TextureFormat) -> &'static [(&'static str, f64)] {
+    use TextureFormat::{Bgra8Unorm, Rgba8Unorm};
+    if caps.fast_raster && matches!(format, Bgra8Unorm | Rgba8Unorm) {
+        &[("direct_display", 1.)]
+    } else {
+        &[]
+    }
+}
 
 impl Layouts {
     /// 编译整组管线。着色器有错时返回原因，不影响正在用的那组。
@@ -45,6 +59,7 @@ impl Layouts {
             let mesh: &[_] = &[VERTICES];
             let posed: &[_] = &[VERTICES, INSTANCES];
             let herd: &[_] = &[VERTICES, JOINTS, CREATURES];
+            let constants = color_constants(caps, output.format);
             let make = |label, layout, (vs, fs), buffers: &[VertexBufferLayout], blend: bool| {
                 let sky = buffers.is_empty();
                 device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -81,7 +96,10 @@ impl Layouts {
                             blend: blend.then_some(BlendState::ALPHA_BLENDING),
                             write_mask: ColorWrites::ALL,
                         })],
-                        compilation_options: Default::default(),
+                        compilation_options: PipelineCompilationOptions {
+                            constants,
+                            ..Default::default()
+                        },
                     }),
                     cache: None,
                     multiview_mask: None,

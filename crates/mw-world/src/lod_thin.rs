@@ -11,14 +11,14 @@ use mw_coord::{coord, Coord};
 /// 至少连续这么长才算，格。
 const LONG: usize = 12;
 
-struct Look<'a> {
-    near: &'a Near<'a>,
+struct Look<'a, 'w> {
+    near: &'a Near<'w>,
     /// 粗格边长；细的意思是不超过它的一半。
     step: i32,
     base: [Coord; 3],
 }
 
-impl Look<'_> {
+impl Look<'_, '_> {
     fn filled(&self, p: [Coord; 3]) -> bool {
         let at = self.near.at(BlockPos::new(p[0], p[1], p[2]));
         at.is(bit::FAR) && at.seen != AIR

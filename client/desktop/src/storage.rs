@@ -3,6 +3,7 @@ mod first_run;
 mod folder;
 mod fonts;
 mod locale;
+mod outfit;
 mod roots;
 mod settings;
 mod worlds;
@@ -10,6 +11,7 @@ mod worlds;
 pub use bookmarks::{load_bookmarks, save_bookmarks};
 pub use folder::{open_folder, open_save_folder};
 pub use locale::{apply_locale, sync_locale};
+pub(crate) use outfit::{load_outfit, save_outfit};
 pub use settings::save_settings;
 #[cfg(test)]
 pub(crate) use worlds::to_world_entry;
@@ -132,7 +134,6 @@ pub fn load_settings() -> (mw_ui::Settings, Option<String>) {
     let (mut settings, problem) = read_settings();
     crate::extensions::build().install(settings.keys.keymap_mut());
     fill_appearance(&mut settings.appearance);
-    settings.upscale.xess_installed = mw_graphics::xess_installed();
     (settings, problem)
 }
 

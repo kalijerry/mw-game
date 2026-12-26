@@ -32,6 +32,7 @@ use winit::window::Window;
 /// 持有 `mw_metal::Renderer` 的原生 Metal 渲染宿主适配器。
 pub(crate) struct MetalHost {
     pub(super) renderer: Renderer,
+    pub(super) overridden: bool,
     pub(super) time_of_day: f32,
     pub(super) fog_end: f32,
     pub(super) window_size: [u32; 2],
@@ -52,6 +53,9 @@ impl MetalHost {
 impl RenderHost for MetalHost {
     fn backend_name(&self) -> &'static str {
         "metal"
+    }
+    fn backend_override(&self) -> bool {
+        self.overridden
     }
     fn resize(&mut self, size: [u32; 2]) {
         let safe_size = [size[0].max(1), size[1].max(1)];
@@ -195,8 +199,9 @@ impl RenderHost for MetalHost {
     ) {
         env::update_weather(&mut self.renderer, w, g, eye, dt);
     }
-    fn set_submerged(&mut self, g: &VoxelGame, eye: DVec3) {
-        env::set_submerged(&mut self.renderer, g, eye);
+    fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        self.renderer
+            .set_submerged(env::map_submerged(state.water, state.eye_y, state.in_lava));
     }
     fn has_breach_texture(&self) -> bool {
         self.renderer.has_breach_texture()
@@ -248,9 +253,6 @@ impl RenderHost for MetalHost {
     }
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         self.quality.upscale_method(&self.renderer)
-    }
-    fn upscale_refused(&self) -> Option<&str> {
-        self.quality.upscale_refused(&self.renderer)
     }
     fn generating(&self) -> bool {
         self.renderer.frame_interpolation()

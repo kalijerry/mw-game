@@ -18,16 +18,23 @@ pub struct Params {
     levels: u32,
     overhang: f32,
     pad: [f32; 3],
+    /// 每层的起点和行宽。统一缓冲数组元素按 16 字节对齐。
+    layout: [[u32; 4]; MAX_LEVELS as usize],
 }
 
 impl Params {
-    pub fn new(frame: &CullFrame<'_>, size: [u32; 2], levels: u32, overhang: f32) -> Self {
+    pub fn new(frame: &CullFrame<'_>, size: [u32; 2], levels: &[Level], overhang: f32) -> Self {
+        let mut layout = [[0; 4]; MAX_LEVELS as usize];
+        for (slot, level) in layout.iter_mut().zip(levels) {
+            *slot = [level.offset, level.size[0], 0, 0];
+        }
         Self {
             eye_proj: frame.eye_proj.to_cols_array(),
             eye: frame.eye.extend(0.).to_array(),
             size: size.map(|v| v as f32),
             count: frame.commands.len() as u32,
-            levels,
+            levels: levels.len() as u32,
+            layout,
             overhang,
             pad: [0.; 3],
         }
@@ -45,13 +52,14 @@ pub struct Level {
     pad: [u32; 2],
 }
 
-/// 第 0 层是画面的一半，逐层减半（向上取整）直到 1×1。
+/// 第 0 层每边缩小到四分之一，逐层减半（向上取整）直到 1×1。
 pub fn layout(screen: [u32; 2]) -> Vec<Level> {
     let mut out: Vec<Level> = Vec::new();
     let mut from = screen;
     let (mut offset, mut source) = (0, 0);
     loop {
-        let size = from.map(|v| v.div_ceil(2).max(1));
+        let scale = if out.is_empty() { 4 } else { 2 };
+        let size = from.map(|v| v.div_ceil(scale).max(1));
         out.push(Level {
             offset,
             source,
@@ -193,7 +201,7 @@ impl Buffers {
         }
         queue.write_buffer(&self.commands, 0, bytemuck::cast_slice(frame.commands));
         // 第一遍只用到条数，测试用的全局量在第二遍整份重写。
-        let params = Params::new(frame, self.screen, self.levels.len() as u32, 0.);
+        let params = Params::new(frame, self.screen, &self.levels, 0.);
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&params));
     }
 

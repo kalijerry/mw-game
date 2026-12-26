@@ -110,7 +110,8 @@ impl ChunkStreamer {
 
     /// 玩家周围已全部加载、网格化并已交出。
     pub fn is_idle(&self) -> bool {
-        self.generating.is_empty()
+        self.pending_unload.is_empty()
+            && self.generating.is_empty()
             && self.arrived.is_empty()
             && self.wanting_mesh.is_empty()
             && self.meshing == 0

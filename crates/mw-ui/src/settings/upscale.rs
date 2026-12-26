@@ -1,9 +1,6 @@
 //! 渲染比例、超分与插帧。界面始终按原生分辨率绘制，这里只管场景。
 
-mod methods;
-
 use super::{Field, FrameGenLive};
-pub use methods::{NeuralModel, UpscaleMethod};
 use serde::{Deserialize, Serialize};
 
 /// 渲染比例的范围和步长，百分比。
@@ -12,6 +9,61 @@ const SCALE: (u8, u8, u8) = (35, 100, 5);
 const STEPS: u8 = (SCALE.1 - SCALE.0) / SCALE.2 + 1;
 /// 降低渲染比例时是否默认打开超分。
 const AUTO: bool = true;
+
+/// 启动时选择的时域超分算法。旧模型会隐式打开超分，迁移开关前需要区分它们。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", from = "serde_json::Value")]
+pub enum UpscaleMethod {
+    /// 默认的通用算法。
+    #[default]
+    General,
+    /// 可选的厂商运行库。独立存盘值防止旧设置自动启用外置库。
+    #[serde(rename = "xess_sr_v2")]
+    XessSr,
+    /// 神经采样的均衡档。
+    NssMid,
+    /// 旧的实验性时域模型，仅用于迁移。
+    Ai,
+    /// 旧的神经修正模型，仅用于迁移。
+    Neural,
+}
+
+impl From<serde_json::Value> for UpscaleMethod {
+    fn from(value: serde_json::Value) -> Self {
+        match value.as_str() {
+            Some("ai") => Self::Ai,
+            Some("neural") => Self::Neural,
+            Some("xess_sr_v2") => Self::XessSr,
+            Some("nss_mid") => Self::NssMid,
+            _ => Self::General,
+        }
+    }
+}
+
+impl UpscaleMethod {
+    pub(crate) const CHOICES: &'static [Self] = if cfg!(target_os = "windows") {
+        &[Self::General, Self::XessSr, Self::NssMid]
+    } else {
+        &[Self::General]
+    };
+
+    /// 设备初始化前按目标平台筛选，其他平台仍保留原始偏好。
+    pub fn for_platform(self) -> Self {
+        Self::CHOICES[self.index()]
+    }
+
+    pub(crate) fn index(self) -> usize {
+        Self::CHOICES.iter().position(|&v| v == self).unwrap_or(0)
+    }
+
+    pub(crate) fn label(self) -> String {
+        crate::i18n::tr(match self {
+            Self::XessSr => "settings.val.upscale_xess",
+            Self::NssMid => "settings.val.upscale_nss_mid",
+            _ => "settings.val.upscale_general",
+        })
+    }
+}
 
 /// 场景的绘制分辨率和放大方式。
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -31,15 +83,16 @@ pub struct UpscaleSettings {
     pub temporal: Option<bool>,
     /// 超分的锐化强度，0 到 1。
     pub sharpness: f32,
-    /// 玩家选的算法；能不能用见 [`Self::method`]。
+    /// 下次启动使用的超分算法偏好。
     pub method: UpscaleMethod,
-    /// 选用“神经修正”时使用的网络版本，默认第二代。
-    pub neural_model: NeuralModel,
+    /// 本次启动时请求的算法，可能与玩家刚选的不同。
+    #[serde(skip)]
+    pub startup_method: Option<UpscaleMethod>,
+    /// 当前实际使用的时域算法。未启用或普通放大时为 `None`。
+    #[serde(skip)]
+    pub active_method: Option<UpscaleMethod>,
     /// 玩家是否打开插帧；实际取值见 [`Self::generating`]。
     pub generate: bool,
-    /// 游戏旁边有没有 XeSS-SR 的库文件，由客户端读设置时填。没有就选不到它。
-    #[serde(skip)]
-    pub xess_installed: bool,
     /// 插帧此刻的状况，由客户端每帧填；不在世界里或没开时为 `None`。
     #[serde(skip)]
     pub live: Option<FrameGenLive>,
@@ -57,66 +110,42 @@ impl Default for UpscaleSettings {
             needs_smoothing: false,
             temporal: None,
             sharpness: 0.3,
-            method: UpscaleMethod::Own,
-            neural_model: NeuralModel::V2,
+            method: UpscaleMethod::default(),
+            startup_method: None,
+            active_method: None,
             generate: false,
-            xess_installed: false,
             live: None,
         }
     }
 }
 
 impl UpscaleSettings {
-    /// AI 只支持每边两倍放大。切走或关掉超分时恢复玩家原来的渲染比例。
-    pub fn ai_active(&self) -> bool {
-        self.method == UpscaleMethod::Ai && self.temporal != Some(false)
-    }
-
-    /// 自研神经修正超分是否处于启用态。
-    pub fn neural_active(&self) -> bool {
-        self.method == UpscaleMethod::Neural && self.temporal != Some(false)
-    }
-
-    /// 当前是否锁定在每边 50% 渲染比例（A模型或神经修正）。
-    pub fn fixed_half_scale(&self) -> bool {
-        self.ai_active() || self.neural_active()
-    }
-
-    /// 当前选择的算法是否属于神经网络超分（A模型或神经修正）。
-    pub fn model_method(&self) -> bool {
-        matches!(self.method, UpscaleMethod::Ai | UpscaleMethod::Neural)
-    }
-
-    fn selected_scale(&self) -> Option<u8> {
-        if self.fixed_half_scale() {
-            Some(50)
+    /// 分组标题报告实际算法；待重启的选项只改变选中项，不改变当前状态。
+    pub(crate) fn active_label(&self) -> Option<String> {
+        let startup = self.startup_method?;
+        let current = match (self.temporal(), self.active_method) {
+            (false, _) => crate::i18n::tr("settings.val.off"),
+            (true, None) => crate::i18n::tr("settings.upscale.inactive"),
+            (true, Some(active)) => active.label(),
+        };
+        let key = if self.method.for_platform() != startup {
+            "settings.upscale.pending"
+        } else if self.temporal() && self.active_method.is_some_and(|m| m != startup) {
+            "settings.upscale.fallback"
         } else {
-            self.scale
-        }
+            "settings.upscale.active"
+        };
+        Some(crate::i18n::tr_args(key, &[("method", &current)]))
     }
 
-    /// AI / 神经修正不用旧算法的锐化和插帧。保留存盘值，切回旧算法时再用。
-    pub(crate) fn locked(&self, field: Field) -> bool {
-        match field {
-            Field::RenderScale => self.fixed_half_scale(),
-            Field::FrameGen | Field::Sharpness => self.model_method(),
-            Field::NeuralModel => self.method() != UpscaleMethod::Neural,
-            _ => false,
-        }
-    }
-
-    /// 当前算法实际用的锐化强度。
+    /// 通用算法的锐化强度，选择外置算法时保留。
     pub fn sharpness(&self) -> f32 {
-        if self.locked(Field::Sharpness) {
-            0.
-        } else {
-            self.sharpness
-        }
+        self.sharpness
     }
 
     /// 实际用的渲染比例，百分比。
     pub fn scale(&self) -> u8 {
-        self.selected_scale().unwrap_or(self.auto_scale)
+        self.scale.unwrap_or(self.auto_scale)
     }
 
     /// 是否用时域超分补细节。玩家没选过时，比例低于 100 就打开；
@@ -126,27 +155,13 @@ impl UpscaleSettings {
         self.temporal.unwrap_or(self.needs_smoothing || lowered)
     }
 
-    /// 该用的算法：库文件不在时按自研的，选择仍然保留。
-    /// 替玩家打开抗锯齿时用自研的，它在哪种显卡上都能用。
-    pub fn method(&self) -> UpscaleMethod {
-        match self.method {
-            UpscaleMethod::Ai | UpscaleMethod::Neural => self.method,
-            _ if self.temporal.is_none() && self.needs_smoothing => UpscaleMethod::Own,
-            UpscaleMethod::XessSr if !self.xess_installed => UpscaleMethod::Own,
-            method => method,
-        }
-    }
-
     /// 是否插帧。生成画面要用超分的运动信息，超分关着时不插。
     pub fn generating(&self) -> bool {
-        self.generate && self.temporal() && !self.locked(Field::FrameGen)
+        self.generate && self.temporal()
     }
 
     /// 打开插帧时连超分一起打开。
     pub(super) fn toggle_generate(&mut self) {
-        if self.locked(Field::FrameGen) {
-            return;
-        }
         self.generate = !self.generating();
         if self.generate && !self.temporal() {
             self.temporal = Some(true);
@@ -162,26 +177,12 @@ impl UpscaleSettings {
         self.temporal = Some(!self.temporal());
     }
 
-    pub(super) fn toggle_method(&mut self) {
-        // 玩家动手选了算法，开关也跟着定下来，不再替他做主。
-        let (on, now) = (self.temporal(), self.method());
-        self.method = match now {
-            UpscaleMethod::General => UpscaleMethod::Ai,
-            UpscaleMethod::Ai => UpscaleMethod::Neural,
-            UpscaleMethod::Neural => UpscaleMethod::Own,
-            UpscaleMethod::Own if self.xess_installed => UpscaleMethod::XessSr,
-            UpscaleMethod::Own | UpscaleMethod::XessSr => UpscaleMethod::General,
-        };
-        self.temporal = Some(on || self.model_method());
-    }
-
-    pub(super) fn toggle_neural_model(&mut self) {
-        if !self.locked(Field::NeuralModel) {
-            self.neural_model = self.neural_model.next();
-        }
-    }
-
     pub(super) fn clamped(mut self) -> Self {
+        // 旧模型靠固定的 50% 比例隐式开启超分。只迁移开关，沿用玩家保存的比例。
+        if matches!(self.method, UpscaleMethod::Ai | UpscaleMethod::Neural) {
+            self.temporal.get_or_insert(true);
+            self.method = UpscaleMethod::General;
+        }
         self.scale = self.scale.map(|s| s.clamp(SCALE.0, SCALE.1));
         self.sharpness = if self.sharpness.is_finite() {
             self.sharpness.clamp(0.0, 1.0)
@@ -195,15 +196,15 @@ impl UpscaleSettings {
     pub(super) fn fraction(&self, f: Field) -> Option<f32> {
         match f {
             Field::RenderScale => {
-                let step = self
-                    .selected_scale()
-                    .map_or(STEPS, |s| (s - SCALE.0) / SCALE.2);
+                let step = self.scale.map_or(STEPS, |s| (s - SCALE.0) / SCALE.2);
                 Some(f32::from(step) / f32::from(STEPS))
             }
             Field::Upscale => Some(f32::from(self.temporal())),
+            Field::UpscaleMethod => {
+                let last = UpscaleMethod::CHOICES.len() - 1;
+                Some(self.method.index() as f32 / last.max(1) as f32)
+            }
             Field::FrameGen => Some(f32::from(self.generating())),
-            Field::UpscaleMethod => Some(f32::from(self.method() != UpscaleMethod::General)),
-            Field::NeuralModel => Some(f32::from(self.neural_model == NeuralModel::V2)),
             Field::Sharpness => Some(self.sharpness()),
             _ => None,
         }
@@ -211,16 +212,19 @@ impl UpscaleSettings {
 
     /// 按滑块位置写入，返回字段是否归这里管。
     pub(super) fn set_fraction(&mut self, f: Field, t: f32) -> bool {
-        if self.locked(f) {
-            return true;
-        }
         match f {
             Field::RenderScale => {
                 let step = (t * f32::from(STEPS)).round() as u8;
                 self.scale = (step < STEPS).then(|| SCALE.0 + step * SCALE.2);
             }
             Field::Sharpness => self.sharpness = (t * 20.0).round() / 20.0,
-            Field::Upscale | Field::UpscaleMethod | Field::NeuralModel | Field::FrameGen => {}
+            Field::UpscaleMethod => {
+                let methods = UpscaleMethod::CHOICES;
+                if methods.len() > 1 {
+                    self.method = methods[(t * (methods.len() - 1) as f32).round() as usize];
+                }
+            }
+            Field::Upscale | Field::FrameGen => {}
             _ => return false,
         }
         true
@@ -228,7 +232,7 @@ impl UpscaleSettings {
 
     pub(super) fn value_text(&self, f: Field) -> Option<String> {
         match f {
-            Field::RenderScale => Some(match self.selected_scale() {
+            Field::RenderScale => Some(match self.scale {
                 Some(scale) => format!("{scale}%"),
                 None => crate::i18n::tr_args(
                     "settings.val.scale_auto",
@@ -240,20 +244,12 @@ impl UpscaleSettings {
             } else {
                 "settings.val.off"
             })),
+            Field::UpscaleMethod => Some(self.method.for_platform().label()),
             Field::FrameGen => Some(match (self.generating(), self.live) {
                 (false, _) => crate::i18n::tr("settings.val.off"),
                 (true, None) => crate::i18n::tr("settings.val.on"),
                 (true, Some(live)) => live.brief(),
             }),
-            Field::UpscaleMethod => Some(crate::i18n::tr(match self.method() {
-                UpscaleMethod::Ai => "settings.val.upscale_ai",
-                UpscaleMethod::General => "settings.val.upscale_general",
-                UpscaleMethod::Neural => "settings.val.upscale_neural",
-                UpscaleMethod::Own => "settings.val.upscale_own",
-                UpscaleMethod::XessSr => "settings.val.upscale_xess",
-            })),
-            Field::NeuralModel => Some(crate::i18n::tr(self.neural_model.label_key())),
-            Field::Sharpness if self.locked(f) => Some(crate::i18n::tr("settings.val.off")),
             Field::Sharpness => Some(format!("{}%", (self.sharpness * 100.0).round())),
             _ => None,
         }

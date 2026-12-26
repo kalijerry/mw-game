@@ -4,18 +4,37 @@ use super::jobs::neighbours;
 use super::*;
 use crate::lod::step_for;
 
+#[cfg(test)]
+mod tests;
+
 impl ChunkStreamer {
     /// 运行中改视距和细节距离：水平半径和粗网格环一起换，下一次 `update` 起生效，
     /// 已加载的区块按新环重新网格化，超出新半径的区块随后卸载。
     /// 创建时没有开粗网格的流式加载保持关闭。
     pub fn set_view(&mut self, radius_h: i32, detail: i32) {
+        self.configure_view(radius_h, detail, self.initially_tiered);
+    }
+
+    /// 玩家调整视距时按当前设置重新分环，即使开局时细节距离覆盖了整个视距。
+    pub fn set_player_view(&mut self, radius_h: i32, detail: i32) {
+        self.configure_view(radius_h, detail, true);
+    }
+
+    fn configure_view(&mut self, radius_h: i32, detail: i32, tiered: bool) {
         let radius_h = radius_h.max(2);
-        self.cfg.radius_h = radius_h;
-        self.cfg.lod = if self.lod_enabled {
-            crate::lod::rings_for(radius_h, detail)
+        let lod = if tiered {
+            crate::lod::view_rings(radius_h, detail, self.cfg.early_far_lod)
         } else {
             Vec::new()
         };
+        if self.cfg.lod != lod {
+            self.cfg.lod = lod;
+            self.lod_changed = true;
+        }
+        if self.cfg.radius_h == radius_h {
+            return;
+        }
+        self.cfg.radius_h = radius_h;
         self.loader.radius_h = radius_h;
         self.refresh_load_offsets();
         self.load_cursor = 0;
@@ -34,34 +53,48 @@ impl ChunkStreamer {
         self.planned_at = ChunkPos::new(Coord::MIN, 0, 0);
     }
 
-    /// 玩家换了区块后，步长变了的区块重新网格化。
+    /// 玩家换了区块或调整了分环后，步长变了的区块重新网格化。
     pub(super) fn retier(&mut self) {
-        if self.center == self.tiered_at {
+        let changed = std::mem::take(&mut self.lod_changed);
+        if !changed && self.center == self.tiered_at {
             return;
         }
         self.tiered_at = self.center;
         self.retier_finishes();
-        if self.cfg.lod.is_empty() {
+        if !changed && self.cfg.lod.is_empty() {
             return;
         }
+        // 以实际的旧步长为准，包含观察点、保留区和滞后环中的细网格。
+        // 任意细网格的 26 邻块，水平两轴距中心都不会超过最远细块再加一。
+        let center = self.center;
+        let reach = |p: ChunkPos| p.x.abs_diff(center.x).max(p.z.abs_diff(center.z));
+        let mut fine_reach = 0;
         let stale: Vec<(ChunkPos, i32)> = self
             .mesh_step
             .iter()
-            .map(|(p, s)| (*p, self.step_at(*p), *s))
-            .filter(|(_, new, old)| new != old)
-            .map(|(p, new, _)| (p, new))
+            .filter_map(|(&p, &old)| {
+                if old == 1 {
+                    fine_reach = fine_reach.max(reach(p).saturating_add(1));
+                }
+                let new = step_for(&self.cfg.lod, self.detail_center(p), p, old);
+                (new != old).then_some((p, new))
+            })
             .collect();
-        // 先把新步长都记下：近处的先重建，那时它要看得到远一点的邻居将变成什么样，
-        // 按旧的算就会留下一面朝着邻居的多余侧面，或者漏掉该有的。
-        self.mesh_step.extend(stale.iter().copied());
-        // 粗细切换后，贴着它的细区块要重新网格化，边界面才会跟着变。
-        let fine_next_to: Vec<ChunkPos> = stale
+        // 先找出贴着变更区的细邻块，边界面要跟着变。刚从粗变细的已经在 stale 里。
+        let fine_next_to = stale
             .iter()
+            .filter(|(p, _)| reach(*p) <= fine_reach)
             .flat_map(|(p, _)| neighbours(*p))
-            .filter(|n| self.mesh_step.get(n).copied() == Some(1))
-            .collect();
-        self.wanting_mesh.extend(stale.into_iter().map(|(p, _)| p));
-        self.wanting_mesh.extend(fine_next_to);
+            .filter(|n| self.mesh_step.get(n).copied() == Some(1));
+        for pos in stale.iter().map(|(p, _)| *p).chain(fine_next_to) {
+            // 改设置时丢弃在途的旧步长和旧接缝。成批改动仍要整批换上，之后再补。
+            if changed && self.meshing > 0 && self.latest.get(&pos) != self.groups.requested(&pos) {
+                self.latest.remove(&pos);
+            }
+            self.wanting_mesh.insert(pos);
+        }
+        // 任务派发前记全新步长，先重建的近处区块也要看到远处邻居将变成什么样。
+        self.mesh_step.extend(stale);
     }
 
     /// `pos` 该用的合并步长，区块每次换步长都先记进 `mesh_step`。

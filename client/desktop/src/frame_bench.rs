@@ -66,10 +66,12 @@ impl Rig {
         gpu.keep_offscreen_target();
         let radius_h = number("MW_BENCH_RADIUS", 12) as i32;
         let cfg = StreamConfig {
-            radius_h,
-            lod: mw_stream::rings_for(radius_h, 10),
             threads: 2,
-            ..StreamConfig::default()
+            ..StreamConfig::for_view(
+                radius_h,
+                crate::fast_raster::detail(10) as i32,
+                crate::fast_raster::enabled(),
+            )
         };
         let (models, problems) = crate::voxel_pack::models();
         problems.iter().for_each(|p| eprintln!("{p}"));
@@ -88,6 +90,8 @@ impl Rig {
         )?;
         view::fit_fog(&mut gpu, radius_h);
         place::stand(&mut world, source)?;
+        // 机位已定。等待远景时沿用桌面的上报间隔，避免每次轮询都发送完整区块清单。
+        world.use_desktop_sync();
         let ctx = egui::Context::default();
         crate::storage::fonts(&ctx);
         let mut rig = Self {

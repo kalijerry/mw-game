@@ -175,9 +175,11 @@ impl VoxelRenderer {
     }
 
     /// 这一帧画冰和玻璃要的东西；画面里没有时为 `None`。
-    fn thick(&self) -> Option<(&Clear, &pipelines::ClearPipelines)> {
-        let ready = self.clear.as_ref().zip(self.active().clear.as_ref());
-        ready.filter(|_| self.sheets().clear)
+    fn thick(&self) -> Option<(&Clear, &pipelines::ClearPipelines, Sheets)> {
+        let clear = self.clear.as_ref()?;
+        let pipelines = self.active().clear.as_ref()?;
+        let sheets = self.sheets();
+        sheets.clear.then_some((clear, pipelines, sheets))
     }
 
     fn draw_thick(

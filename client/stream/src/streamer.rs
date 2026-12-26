@@ -54,6 +54,7 @@ pub struct ChunkStreamer {
     wanting_mesh: mesh_queue::MeshQueue,
     interactive_dirty: HashSet<ChunkPos>,
     waiting_light: BTreeSet<ChunkPos>,
+    light_hints: light_jobs::LightHints,
     light_resume: usize,
     latest: HashMap<ChunkPos, u64>,
     /// 每个区块现有（或在途、即将建）的网格的合并步长，1 为细网格。
@@ -62,7 +63,7 @@ pub struct ChunkStreamer {
     finishes: finishes::Finishes,
     meshing: usize,
     lighting: HashMap<ChunkPos, u64>,
-    light_busy: HashMap<ChunkPos, u32>,
+    light_busy: light_busy::LightBusy,
     live: HashSet<ChunkPos>,
     revoked: Vec<[Coord; 3]>,
     serial: u64,
@@ -74,13 +75,21 @@ pub struct ChunkStreamer {
     tiered_at: ChunkPos,
     /// 上次规划时的中心区块，和规划节流。
     planned_at: ChunkPos,
-    /// 创建时是否开了粗网格；细节距离再大把环清空时也要记得。
-    lod_enabled: bool,
+    /// 兼容 `set_view`：创建时未配置分环的工具始终用完整网格。
+    initially_tiered: bool,
+    /// 上次核对步长后改过分环，清空分环也要核对一次。
+    lod_changed: bool,
     load_offsets: Vec<[i32; 3]>,
     offsets_radii: (i32, i32),
     offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
+    /// 本次规划仍待卸载的远区块，按规划顺序交还。
+    pending_unload: VecDeque<ChunkPos>,
+    /// 视距外跳过的网格任务，折返或改视距后还需要重新检查。
+    deferred_mesh: HashSet<ChunkPos>,
+    /// 卸载时仍在场的边界邻块。相邻区块分帧移出也只补一次光。
+    boundary_light: HashSet<ChunkPos>,
     depth: depth::Depth,
     watch: watch::Watch,
     tickets: tickets::Tickets,
@@ -102,7 +111,7 @@ impl ChunkStreamer {
         let pool = Pool::new(cfg.threads);
         cfg.threads = pool.threads();
         let (tx, rx) = channel();
-        let lod_enabled = !cfg.lod.is_empty();
+        let initially_tiered = !cfg.lod.is_empty();
         let offsets_radii = (cfg.radius_h, cfg.radius_v);
         let load_offsets = ChunkLoader::sorted_offsets(offsets_radii.0, offsets_radii.1);
         let clean_cache = crate::clean_cache::CacheSlot::new(cfg.clean_cache_bytes, &*registry);
@@ -122,13 +131,14 @@ impl ChunkStreamer {
             wanting_mesh: mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0)),
             interactive_dirty: HashSet::new(),
             waiting_light: BTreeSet::new(),
+            light_hints: light_jobs::LightHints::default(),
             light_resume: 0,
             latest: HashMap::new(),
             mesh_step: HashMap::new(),
             finishes: finishes::Finishes::default(),
             meshing: 0,
             lighting: HashMap::new(),
-            light_busy: HashMap::new(),
+            light_busy: light_busy::LightBusy::default(),
             live: HashSet::new(),
             revoked: Vec::new(),
             serial: 0,
@@ -137,12 +147,16 @@ impl ChunkStreamer {
             lead: [0; 3],
             tiered_at: ChunkPos::new(Coord::MIN, 0, 0),
             planned_at: ChunkPos::new(Coord::MIN, 0, 0),
-            lod_enabled,
+            initially_tiered,
+            lod_changed: false,
             load_offsets,
             offsets_radii,
             offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
+            pending_unload: VecDeque::new(),
+            deferred_mesh: HashSet::new(),
+            boundary_light: HashSet::new(),
             depth: depth::Depth::default(),
             watch: watch::Watch::default(),
             tickets: tickets::Tickets::default(),
@@ -195,7 +209,9 @@ mod group;
 mod jobs;
 #[cfg(test)]
 mod jobs_tests;
+mod light_busy;
 mod light_jobs;
+mod light_order;
 mod mesh_jobs;
 mod mesh_queue;
 mod metrics;
@@ -203,4 +219,5 @@ mod motion;
 mod report;
 mod tickets;
 mod tiers;
+mod unload;
 mod watch;

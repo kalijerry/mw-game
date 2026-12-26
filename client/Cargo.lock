@@ -2122,7 +2122,6 @@ dependencies = [
  "mw-items",
  "mw-keymap",
  "mw-lab",
- "mw-lab-neural",
  "mw-lab-occlusion",
  "mw-lab-reconstruction",
  "mw-local-host",
@@ -2350,6 +2349,7 @@ dependencies = [
  "pollster",
  "wgpu",
  "wgpu-ffx",
+ "wgpu-ffx-shaders-spv",
 ]
 
 [[package]]

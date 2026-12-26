@@ -1,12 +1,15 @@
 """离线验收发版入口，工具替身只写临时目录。"""
 
+import hashlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
 import tempfile
 import unittest
+import zipfile
 
 
 RELEASE = Path(__file__).parent / "release"
@@ -51,7 +54,8 @@ class NativeRelease(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = root = Path(temp.name)
         (root / "tools/release").mkdir(parents=True)
-        for script in ["native.sh", "symbols.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh", "server_package.sh", "开服说明.txt"]:
+        for script in ["native.sh", "symbols.sh", "smoke.sh", "assemble.sh", "prune_deps.sh", "package.sh",
+                       "windows_upscale.sh", "server_package.sh", "开服说明.txt"]:
             shutil.copy(RELEASE / script, root / "tools/release")
         for directory in ["client", "network", "bin"]:
             (root / directory).mkdir()
@@ -74,6 +78,12 @@ class NativeRelease(unittest.TestCase):
                                 cwd=self.root, env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode, expect, result.stderr)
 
+    def package_files(self):
+        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json",
+                  "assets/packs/relief/pack.json", "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
+            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / f).write_text("fixture")
+
     def test_isolation_and_linux_archive(self):
         for step in ["test", "client", "inspector", "agent", "server", "mcp", "relay"]:
             self.execute("native", step)
@@ -86,10 +96,7 @@ class NativeRelease(unittest.TestCase):
         self.assertIn("none build --release --locked -p mw-mcp --target-dir network/target", calls)
         self.assertIn("none build --release --locked -p mw-relayd --target-dir network/target", calls)
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
-                  "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
-            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / f).write_text("fixture")
+        self.package_files()
         self.execute("package", "bundle", "README.txt", "build test")
         with tarfile.open(self.root / "bundle.tar.gz") as archive:
             for name in ["mw-game", "mw-network", "mw-mcp", "mw-relayd", "mw-inspector", "mw-agent"]:
@@ -133,10 +140,7 @@ class NativeRelease(unittest.TestCase):
         self.assertNotIn("--target ", (self.root / "commands").read_text().splitlines()[0])
         self.env.update(x.split("=", 1) for x in (self.root / "env").read_text().splitlines())
         self.script("bin/ditto", 'test -x "$4/mw-mcp" || test -x "$4/mw-server"')
-        for f in ["assets/fonts/font", "assets/packs/default/index", "assets/packs/modern/pack.json", "assets/packs/relief/pack.json",
-                  "docs/guides/devtools.md", "README.txt", "THIRD_PARTY_LICENSES.txt"]:
-            (self.root / f).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / f).write_text("fixture")
+        self.package_files()
         self.execute("package", "bundle", "README.txt", "build test")
 
     def test_assemble_requires_each_binary_once(self):
@@ -180,3 +184,80 @@ class NativeRelease(unittest.TestCase):
             "EXE=client/target/release/mw-game.exe", "SRV=network/target/release/mw-network.exe",
             "MCP=network/target/release/mw-mcp.exe", "RELAY=network/target/release/mw-relayd.exe",
         ])
+
+    def windows_files(self):
+        self.package_files()
+        self.env.update(RUNNER_OS="Windows", EXE="bin/program", SRV="bin/program", MCP="bin/program")
+        self.script("bin/7z", r"""
+if [[ "$3" != mw-server-* ]]; then
+    [[ "$3" == -mcu=on ]] || exit 1
+    shift
+fi
+python3 -m zipfile -c "$3" "$4"
+""")
+        self.script("bin/gh", r"""
+set -eu
+[[ "$1" == api && "$3" == --jq && "$4" == .download_url ]]
+[[ "$2" =~ ^repos/intel/xess/contents/(bin/libxess\.dll|LICENSE\.txt|third-party-programs\.txt)\?ref=[0-9a-f]{40}$ ]]
+echo "${SITE:-https://artifacts.test}/${BASH_REMATCH[1]}"
+""")
+        self.script("bin/curl", r"""
+set -eu
+while [[ "$1" != --output ]]; do shift; done
+[[ "$3" == https://artifacts.test/* ]]
+name="${3##*/}"
+if [[ "${FAIL:-}" == "$name" ]]; then exit 22; fi
+printf '%s' "$name" > "$2"
+if [[ "${CORRUPT:-}" == "$name" ]]; then echo corrupt >> "$2"; fi
+""")
+        # 只替换临时副本的期望摘要，仍走真实校验和归档步骤。
+        script = self.root / "tools/release/windows_upscale.sh"
+        code = script.read_text()
+        for prefix, name in [('dll_sha=', 'libxess.dll'), ('fetch LICENSE.txt ', 'LICENSE.txt'),
+                             ('fetch third-party-programs.txt ', 'third-party-programs.txt')]:
+            digest = hashlib.sha256(name.encode()).hexdigest()
+            code, count = re.subn(re.escape(prefix) + r'[a-f0-9]{64}\b', prefix + digest, code)
+            self.assertEqual(count, 1)
+        script.write_text(code)
+
+    def test_windows_client_ships_runtime_with_both_notices_but_server_does_not(self):
+        self.windows_files()
+        folder = "mw-nightly-windows-x64"
+        self.execute("package", folder, "README.txt", "build test")
+        with zipfile.ZipFile(self.root / f"{folder}.zip") as z:
+            for path in ["libxess.dll", "licenses/XeSS/LICENSE.txt", "licenses/XeSS/third-party-programs.txt"]:
+                self.assertEqual(z.read(f"{folder}/{path}"), Path(path).name.encode())
+            self.assertNotIn(f"{folder}/mw_nss.dll", z.namelist())
+            self.assertIn(b"licenses/XeSS/", z.read(f"{folder}/第三方许可证.txt"))
+            self.assertIn(hashlib.sha256(b"libxess.dll").hexdigest().encode(), z.read(f"{folder}/BUILD.txt"))
+        with zipfile.ZipFile(self.root / "mw-server-windows-x64.zip") as z:
+            self.assertFalse(any("xess" in name.lower() or name.endswith(".dll") for name in z.namelist()))
+
+    def test_runtime_and_notices_are_mandatory(self):
+        self.windows_files()
+        for i, name in enumerate(["libxess.dll", "LICENSE.txt", "third-party-programs.txt"]):
+            for failure, status in [("FAIL", 22), ("CORRUPT", 1)]:
+                with self.subTest(name=name, failure=failure):
+                    folder = f"bundle-{failure}-{i}"
+                    self.env[failure] = name
+                    self.execute("package", folder, "README.txt", "build test", expect=status)
+                    del self.env[failure]
+                    self.assertFalse((self.root / folder / "libxess.dll").exists())
+                    self.assertFalse((self.root / f"{folder}.zip").exists())
+                    self.assertFalse((self.root / "env").exists())
+
+    def test_windows_refuses_stale_files(self):
+        self.windows_files()
+        (self.root / "bundle").mkdir()
+        (self.root / "old.zip").write_bytes(b"old")
+        for name in ["bundle", "old"]:
+            self.execute("package", name, "README.txt", "test", expect=1)
+        self.assertEqual((self.root / "old.zip").read_bytes(), b"old")
+        self.assertFalse((self.root / "env").exists())
+
+    def test_windows_requires_https(self):
+        self.windows_files()
+        self.env["SITE"] = "http://artifacts.test"
+        self.script("bin/curl", "exit 91")
+        self.execute("package", "insecure", "README.txt", "test", expect=1)
+        self.assertFalse((self.root / "env").exists())

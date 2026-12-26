@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 mod alert_hint;
 mod bio;
+pub(crate) use bio::bio_hud_view;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;
@@ -46,6 +47,7 @@ mod init;
 mod keys;
 mod light_grid;
 mod magic;
+pub(crate) use magic::hud_view as magic_hud_view;
 mod mainline;
 pub(crate) use mainline::hud_view as mainline_hud_view;
 mod map_aerial;
@@ -146,7 +148,7 @@ pub struct Overlay {
     pub peek: peek::Peeker,
     /// F3+L 锁真实帧、F3+K 开关插帧。
     pub gen_test: gen_test::GenTest,
-    /// 按过 F3+Y：实验版的超分对比切到下一项。
+    /// 按过 F3+Y：切换实验版的通用超分测试。
     pub upscale_next: bool,
     /// F6 开发者探针面板。
     pub probe_panel: bool,
@@ -240,14 +242,10 @@ pub struct Overlay {
     pub(crate) expedition_collapsed: bool,
     pub(crate) factory_victory_shown: bool,
     magic_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
-    #[cfg(test)]
     magic_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    #[cfg(test)]
     magic_victory_shown: bool,
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
-    #[cfg_attr(not(test), allow(dead_code))]
     bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bio_victory_shown: bool,
 }
 

@@ -54,7 +54,8 @@ impl TitleScene {
 
     pub fn new_with_notice(mut shell: Shell, extra: Option<String>) -> Result<Self, String> {
         shell.gpu.clear_world_residuals();
-        let (settings, problem) = storage::load_settings();
+        let (mut settings, problem) = storage::load_settings();
+        crate::render_host::fill_backend(&mut settings, &*shell.gpu);
         storage::apply_locale(&settings.locale);
         if let Some(p) = &problem {
             eprintln!("{p}");
@@ -73,7 +74,10 @@ impl TitleScene {
         title.set_build_info(format!(
             "{} · {}",
             crate::build_tag(),
-            shell.gpu.backend_name()
+            settings
+                .active_backend
+                .as_deref()
+                .unwrap_or(shell.gpu.backend_name())
         ));
         title.set_audio_devices(crate::sfx::Sfx::list_output_devices());
         for msg in extra.into_iter().chain(problem) {

@@ -151,13 +151,30 @@ fn film_curve(seen: vec3<f32>) -> vec3<f32> {
 // 图层编号带这一位的是火苗面片：法线那一栏放的是底色，只发光。
 const FLAME_IMAGE = 0x80000000u;
 
-@fragment fn fs(i: Out) -> @location(0) vec4<f32> {
+fn flame(i: Out) -> vec3<f32> {
+    let seed = floor(i.uv.x) * 7.1;
+    let f = flame_shape(i.uv, i.normal, seed, g.eye_time.w % 3600. + seed);
+    if f.a <= 0. { discard; }
+    return f.rgb;
+}
+
+// 单采样时手部直接写窗口，保留与 composite.wgsl 相同的颜色转换。
+override to_linear: bool = false;
+
+@fragment fn direct(i: Out) -> @location(0) vec4<f32> {
+    var c: vec3<f32>;
     if (i.image & FLAME_IMAGE) != 0u {
-        let seed = floor(i.uv.x) * 7.1;
-        let f = flame_shape(i.uv, i.normal, seed, g.eye_time.w % 3600. + seed);
-        if f.a <= 0. { discard; }
-        return vec4(f.rgb, 1.);
+        c = flame(i);
+    } else {
+        c = basic(textureSampleLevel(images, nearest, i.uv, i.image, 0.).rgb, normalize(i.normal));
     }
+    c = clamp(c, vec3(0.), vec3(1.));
+    if to_linear { c = pow(c, vec3(2.2)); }
+    return vec4(c, 1.);
+}
+
+@fragment fn fs(i: Out) -> @location(0) vec4<f32> {
+    if (i.image & FLAME_IMAGE) != 0u { return vec4(flame(i), 1.); }
     let tex = textureSample(images, nearest, i.uv, i.image).rgb;
     let n = normalize(i.normal);
     let seen = textureLoad(exposure, vec2(0), 0).r;

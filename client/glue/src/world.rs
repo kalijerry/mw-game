@@ -75,6 +75,10 @@ pub fn apply_world(
                 view.actors.into_iter().map(remote_actor),
             );
         }
+        SessionEvent::SceneClearing => {
+            game.suspend_remote();
+            game.reset_remote_life();
+        }
         SessionEvent::ChunkRevoked { pos } => game.revoke_remote_scene(pos),
         SessionEvent::DimensionChanged { scope } => {
             // 流式加载、网格、远端生物与预测随旧维度作废。

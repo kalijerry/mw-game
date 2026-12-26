@@ -12,8 +12,11 @@ use std::future::Future;
 use std::time::Instant;
 
 impl Worker {
-    pub(super) async fn flush_chat(&mut self) {
-        while self.connected {
+    pub(super) async fn flush_chat(&mut self, count: usize) {
+        for _ in 0..count {
+            if !self.connected {
+                break;
+            }
             let Some((msg_id, kind, text)) = self.pending_chat.front().cloned() else {
                 break;
             };
@@ -85,8 +88,11 @@ impl Worker {
         self.connected && self.last_chat_at.elapsed() >= self.poll_every(CHAT_POLL_INTERVAL)
     }
 
-    pub(super) async fn flush_srv_cmds(&mut self) {
-        while self.connected {
+    pub(super) async fn flush_srv_cmds(&mut self, count: usize) {
+        for _ in 0..count {
+            if !self.connected {
+                break;
+            }
             let Some(line) = self.queued_srv_cmds.pop_front() else {
                 break;
             };

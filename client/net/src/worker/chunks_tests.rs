@@ -114,6 +114,7 @@ async fn cooldown_preserves_views_and_clears_rejected_on_move() {
 async fn stale_set_loaded_chunks_does_not_revoke_inflight_chunk_updated() {
     let mut rig = loopback_rig().await;
     let origin = rig.origin;
+    let serial = rig.w.presence.spawn_serial;
 
     // 初始已加载并持有视图。
     rig.w.fetch_chunk(origin, true).await;
@@ -121,6 +122,7 @@ async fn stale_set_loaded_chunks_does_not_revoke_inflight_chunk_updated() {
     assert_eq!(first_seq, 1);
     let _ = rig.rx.try_iter().collect::<Vec<_>>();
     rig.w.handle_msg(WorkerMsg::SetLoadedChunks {
+        serial,
         chunks: vec![origin],
         ack_seq: first_seq,
     });
@@ -133,6 +135,7 @@ async fn stale_set_loaded_chunks_does_not_revoke_inflight_chunk_updated() {
 
     // 滞后的旧快照（ack_seq = 1，不含 origin）到达：不得误发 ChunkRevoked。
     rig.w.handle_msg(WorkerMsg::SetLoadedChunks {
+        serial,
         chunks: Vec::new(),
         ack_seq: first_seq,
     });
@@ -146,6 +149,7 @@ async fn stale_set_loaded_chunks_does_not_revoke_inflight_chunk_updated() {
 
     // 主线程消费 ChunkUpdated 后（ack_seq = 2）若确实卸载了 origin，则正常撤权清理。
     rig.w.handle_msg(WorkerMsg::SetLoadedChunks {
+        serial,
         chunks: Vec::new(),
         ack_seq: 2,
     });
@@ -154,4 +158,115 @@ async fn stale_set_loaded_chunks_does_not_revoke_inflight_chunk_updated() {
         .try_iter()
         .any(|e| matches!(e, SessionEvent::ChunkRevoked { pos: p } if p == origin)));
     assert!(!rig.w.views.contains_key(&origin));
+}
+
+#[tokio::test]
+async fn a_new_spawn_discards_the_old_loaded_window_and_late_reports() {
+    let mut rig = loopback_rig().await;
+    let w = &mut rig.w;
+    let old = w.presence.spawn_serial;
+    let ground = ChunkPos::new(0, 4, 0);
+    let sky = ChunkPos::new(0, 64, 0);
+    w.apply_loaded_chunks(vec![ground], 0);
+    w.refresh_start = 1;
+    w.install_spawn([0.5, 1024.0, 0.5]);
+    assert!(w.loaded.is_empty());
+    assert_eq!(w.refresh_start, 0);
+    w.handle_msg(WorkerMsg::SetLoadedChunks {
+        serial: old,
+        chunks: vec![ground],
+        ack_seq: 0,
+    });
+    w.handle_msg(WorkerMsg::SetLoadedChunks {
+        serial: w.presence.spawn_serial,
+        chunks: vec![sky],
+        ack_seq: 0,
+    });
+    assert_eq!(w.loaded, BTreeSet::from([sky]));
+    assert!(w.polls.forgotten.is_empty(), "旧窗已经随入场整批撤掉");
+}
+
+#[tokio::test]
+async fn a_large_unload_sends_one_request_and_blocks_old_results() {
+    let mut rig = loopback_rig().await;
+    let w = &mut rig.w;
+    let pos = rig.origin;
+    w.fetch_chunk(pos, true).await;
+    let view = w.views[&pos].clone();
+    let seq = w.chunk_update_seq;
+    let window: Vec<_> = (0..2048).map(|x| ChunkPos::new(x, 0, 0)).collect();
+    w.apply_loaded_chunks(window.clone(), seq);
+    let (fetcher, mut requests) = fetcher::Fetcher::intercept();
+    w.fetcher = Some(fetcher);
+    w.apply_loaded_chunks(Vec::new(), seq);
+    let Ok(fetcher::Ask::Forget(gone)) = requests.try_recv() else {
+        panic!("应当一次撤掉旧窗");
+    };
+    assert_eq!(gone, window);
+    assert!(requests.try_recv().is_err());
+    let last = w.scene_op.load(std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(w.barriers.len(), window.len());
+    let result = |op| fetcher::Done {
+        pos,
+        op,
+        result: Ok((mw_network::snapshot::Transfer::Full, view.clone())),
+    };
+    w.install_one(result(last)).await;
+    assert!(!w.views.contains_key(&pos));
+    w.install_one(result(last + 1)).await;
+    assert!(w.views.contains_key(&pos));
+}
+
+#[tokio::test]
+async fn a_remote_pickup_refreshes_in_the_background_and_skips_pre_pickup_replies() {
+    use mw_network::authority::{CommandOutcome, CommandReceipt};
+    use std::sync::atomic::Ordering;
+
+    let mut rig = loopback_rig().await;
+    let w = &mut rig.w;
+    let pos = rig.origin;
+    w.fetch_chunk(pos, true).await;
+    let before = w.chunk_update_seq;
+    let last = w.scene_op.load(Ordering::Relaxed);
+    let (fetcher, mut requests) = fetcher::Fetcher::intercept();
+    w.fetcher = Some(fetcher);
+    let cmd = AuthorityCommand::Pickup {
+        drop_id: 7,
+        expect_drop_rev: 0,
+    };
+    let (op, _) = w.outbox.submit(cmd.encode().unwrap()).unwrap();
+    let pending = writes::Pending {
+        prediction: PredictionId(1.try_into().unwrap()),
+        op,
+        cmd,
+        scope: w.client.scope(),
+        retries: 0,
+    };
+    let receipt = CommandReceipt {
+        chunk: pos,
+        revision: 1,
+        placements: 0,
+    };
+    w.finish(pending, CommandOutcome::Applied(receipt)).await;
+    assert_eq!(w.scene_op.load(Ordering::Relaxed), last, "未同步读取");
+    let Ok(fetcher::Ask::Refresh(asked, base)) = requests.try_recv() else {
+        panic!("应当带原视图复查拾取所在区块");
+    };
+    assert_eq!(asked, pos);
+    assert_eq!(base.scene(), w.views[&pos].scene());
+    assert!(requests.try_recv().is_err());
+    let result = |op| fetcher::Done {
+        pos,
+        op,
+        result: Ok((mw_network::snapshot::Transfer::Full, (*base).clone())),
+    };
+    w.install_one(result(last)).await;
+    assert_eq!(w.chunk_update_seq, before);
+    w.install_one(result(last + 1)).await;
+    assert_eq!(w.chunk_update_seq, before + 1);
+
+    w.invalidate_scene(pos);
+    assert!(matches!(requests.try_recv(), Ok(fetcher::Ask::Forget(_))));
+    w.refresh_after_pickup(pos).await;
+    assert!(requests.try_recv().is_err(), "不拉回已撤销的区块");
 }

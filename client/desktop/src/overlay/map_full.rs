@@ -100,39 +100,8 @@ impl Overlay {
             egui::vec2(rect.width(), top_bar_h),
         );
         paint_hud_panel(p, top_bar, pal, pal.r1, Some(pal.accent));
-        let mut header = tr_args(
-            "desk.map.you",
-            &[
-                (
-                    "x",
-                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.x)),
-                ),
-                (
-                    "y",
-                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.y)),
-                ),
-                (
-                    "z",
-                    &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", info.pos.z)),
-                ),
-            ],
-        );
-        if let Some(world) = self.hover_world(screen.width(), screen.height(), info) {
-            header.push_str("  ·  ");
-            header.push_str(&tr_args(
-                "desk.map.pointer",
-                &[
-                    (
-                        "x",
-                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.0)),
-                    ),
-                    (
-                        "z",
-                        &mw_ui::privacy::mask_text(self.privacy, format!("{:.0}", world.1)),
-                    ),
-                ],
-            ));
-        }
+        let pointer = self.hover_world(screen.width(), screen.height(), info);
+        let header = coordinates(self.privacy, info.pos, pointer);
         p.text(
             Pos2::new(top_bar.left() + 10.0, top_bar.center().y),
             Align2::LEFT_CENTER,
@@ -180,5 +149,61 @@ impl Overlay {
             ((w / PIXEL) as u32, (h / PIXEL) as u32),
         );
         Some(view.to_world((mx - x) / PIXEL, (my - y) / PIXEL))
+    }
+}
+
+/// 与小地图和右键菜单一样显示所在格，负坐标也向下取整。
+fn coordinates(hidden: bool, pos: glam::DVec3, pointer: Option<(f64, f64)>) -> String {
+    let axis = |v: f64| mw_ui::privacy::mask_axis(hidden, v.floor() as Coord);
+    let mut header = tr_args(
+        "desk.map.you",
+        &[
+            ("x", &axis(pos.x)),
+            ("y", &axis(pos.y)),
+            ("z", &axis(pos.z)),
+        ],
+    );
+    if let Some((x, z)) = pointer {
+        header.push_str("  ·  ");
+        header.push_str(&tr_args(
+            "desk.map.pointer",
+            &[("x", &axis(x)), ("z", &axis(z))],
+        ));
+    }
+    header
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::DVec3;
+
+    #[test]
+    fn player_and_pointer_show_the_containing_cell() {
+        let pos = DVec3::new(12.75, 70.9, -34.25);
+        let player = tr_args("desk.map.you", &[("x", "12"), ("y", "70"), ("z", "-35")]);
+        assert_eq!(coordinates(false, pos, None), player);
+        for (at, x, z) in [
+            ((-0.01, 0.99), "-1", "0"),
+            ((-2., 3.), "-2", "3"),
+            (
+                (4_294_967_296.75, -4_294_967_296.25),
+                "4294967296",
+                "-4294967297",
+            ),
+        ] {
+            let pointer = tr_args("desk.map.pointer", &[("x", x), ("z", z)]);
+            assert_eq!(
+                coordinates(false, pos, Some(at)),
+                format!("{player}  ·  {pointer}")
+            );
+        }
+    }
+
+    #[test]
+    fn privacy_masks_both_positions() {
+        let header = coordinates(true, DVec3::new(-8.1, 64., 7.9), Some((-3.1, 15.)));
+        assert_eq!(header.matches(mw_ui::privacy::HIDDEN_COORDS).count(), 5);
+        assert!(!header.contains(|c: char| c.is_ascii_digit()));
     }
 }

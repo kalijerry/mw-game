@@ -80,8 +80,8 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
     if resume && save.is_none() {
         return Err("--resume 需要配合 --save <目录> 使用".to_owned());
     }
-    if (factory || base) && seeds.is_some() {
-        return Err("--mode factory/base 暂不支持 --seeds 批跑".to_owned());
+    if base && seeds.is_some() {
+        return Err("--mode base 暂不支持 --seeds 批跑".to_owned());
     }
     Ok(Opts {
         factory,
@@ -190,4 +190,52 @@ pub(crate) fn load_checkpoint(dir: &Path) -> usize {
 
 pub(crate) fn store_checkpoint(dir: &Path, done: usize) -> Result<(), String> {
     write_file(&dir.join(CHECKPOINT_FILE), &done.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn argv(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn allows_factory_mode_with_seeds_batch() {
+        let opts = parse_opts(&argv(&[
+            "--mode",
+            "factory",
+            "--seeds",
+            "101,202,303",
+            "--need",
+            "终局通关",
+        ]))
+        .expect("factory batch must parse");
+        assert!(opts.factory);
+        assert_eq!(opts.seeds.as_deref(), Some(&[101, 202, 303][..]));
+        assert_eq!(opts.need.as_deref(), Some("终局通关"));
+        assert_eq!(opts.retries, 2);
+    }
+
+    #[test]
+    fn allows_factory_mode_with_default_seeds() {
+        let opts = parse_opts(&argv(&["--mode", "factory", "--seeds", "default"]))
+            .expect("default seeds must parse");
+        assert!(opts.factory);
+        assert!(opts.seeds.as_ref().is_some_and(|s| !s.is_empty()));
+    }
+
+    #[test]
+    fn base_uses_its_own_target_and_accepts_one_seed() {
+        let opts = parse_opts(&argv(&["--mode", "base", "--seed", "42"])).unwrap();
+        assert!(opts.base && !opts.factory);
+        assert_eq!(super::super::default_target(&opts), "通关");
+        assert!(parse_opts(&argv(&["--mode", "base", "--seeds", "42,43"])).is_err());
+    }
+
+    #[test]
+    fn rejects_unknown_mode_and_resume_without_save() {
+        assert!(parse_opts(&argv(&["--mode", "other"])).is_err());
+        assert!(parse_opts(&argv(&["--mode", "factory", "--resume"])).is_err());
+    }
 }

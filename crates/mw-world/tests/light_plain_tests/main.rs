@@ -1,6 +1,7 @@
 //! 免泛洪写好的区块光照与上屏前的天光估值：分批、乱序放入区块，逐格对照整区泛洪。
 
 use mw_world::*;
+mod sky_cover;
 mod the_estimate_matches_the_single_cell_version_ops;
 
 const STONE: BlockId = BlockId(1);

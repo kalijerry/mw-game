@@ -144,6 +144,7 @@ impl Renderer {
             v.draw_light(
                 &s.device,
                 (indirect, self.grid.as_ref()),
+                view.rays,
                 encoder,
                 single,
                 depth,

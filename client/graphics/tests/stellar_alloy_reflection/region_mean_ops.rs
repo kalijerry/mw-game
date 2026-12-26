@@ -47,9 +47,22 @@ fn offscreen_lamps_reflect_brightly_on_stellar_alloy_wall() {
 
 #[test]
 fn alloy_floor_reflection_matches_flat_surface_without_striping_or_blotches() {
+    // 保留原来的涂漆网格对照。桌面端按材质图绿色通道的均值换算，
+    // 合金的每个像素都是 255，网格中对应满金属度 15。
+    for metal in [0, 15] {
+        check_alloy_floor(metal);
+    }
+}
+
+fn check_alloy_floor(metal: u8) {
     let (Some(mut r), Some(mut ref_r)) = (setup(false, false), setup(false, true)) else {
         return;
     };
+    for gpu in [&mut r, &mut ref_r] {
+        let mut materials = build_scene(false).2;
+        materials[usize::from(ALLOY)].metal = metal;
+        gpu.grid_writer().unwrap().set_materials(materials);
+    }
     let (eye, fwd) = (Vec3::new(7.5, 3.2, 4.0), Vec3::new(0.0, -0.05, 1.0));
     let (px, ref_px) = (
         render_rgb(&mut r, eye, fwd),
@@ -63,7 +76,7 @@ fn alloy_floor_reflection_matches_flat_surface_without_striping_or_blotches() {
         .fold(0.0f64, f64::max);
     assert!(
         max_row_diff < 12.0,
-        "alloy floor diverges from uniform reference (max row diff {max_row_diff:.2})"
+        "合金地板与均匀参照的最大行亮度差为 {max_row_diff:.2}，网格金属度 {metal}"
     );
     let _ = render_rgb(&mut r, eye, Vec3::new(0.45, -0.05, 0.89));
     let back_px = render_rgb(&mut r, eye, fwd);
@@ -73,7 +86,7 @@ fn alloy_floor_reflection_matches_flat_surface_without_striping_or_blotches() {
     );
     assert!(
         (before - after).abs() < 8.0 && after > 30.0,
-        "alloy wall unstable after turn: before={before:.2} after={after:.2}"
+        "转回视角后合金墙亮度不稳，网格金属度 {metal}，之前 {before:.2}，之后 {after:.2}"
     );
 }
 

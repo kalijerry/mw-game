@@ -1,5 +1,7 @@
 //! 被掀飞的方块碎块：带真实贴图，落地弹两下，停一会儿缩没。
 
+mod preview;
+
 use glam::{Quat, Vec3};
 use mw_blastfx::{Blast, Dice};
 use mw_play::VoxelGame;
@@ -15,6 +17,7 @@ const MOST: usize = 900;
 const EACH: usize = 60;
 
 struct Chip {
+    id: u32,
     /// 从 `Chips::base` 量起。
     at: Vec3,
     vel: Vec3,
@@ -33,6 +36,8 @@ pub struct Chips {
     dice: Dice,
     tiles: Option<BTreeMap<String, [u16; 6]>>,
     revision: u64,
+    next_id: u32,
+    preview: preview::Preview,
 }
 
 impl Default for Chips {
@@ -43,6 +48,8 @@ impl Default for Chips {
             dice: Dice::new(11),
             tiles: None,
             revision: 0,
+            next_id: 1,
+            preview: preview::Preview::default(),
         }
     }
 }
@@ -77,12 +84,14 @@ impl Chips {
         let grow = if cell < 0.5 { 1. } else { 1.9 };
         // 几处分一批；成片连锁时每一下少掀几块，留出名额给后面的。
         let each = if cell < 0.5 { EACH } else { EACH / 2 };
-        let each = each.div_ceil(blasts.len());
+        let attempts = |limit: usize| (each * limit).div_ceil(MOST * blasts.len());
         for b in blasts {
             let at = (b.at - self.base.as_dvec3()).as_vec3();
             let reach = 3. + 3.2 * b.charges.max(1.).cbrt();
-            for _ in 0..each {
-                if self.all.len() >= MOST {
+            let mut tries = 0;
+            while tries < attempts(self.preview.limit()) {
+                tries += 1;
+                if self.all.len() >= self.preview.limit() {
                     return;
                 }
                 let way = self.dice.way();
@@ -94,11 +103,16 @@ impl Chips {
                     Some((k as f32 - 1., *known))
                 });
                 let Some((far, tiles)) = hit else { continue };
+                let center = at + way * far + Vec3::Y * 0.3;
+                if !self.preview.admit(center) {
+                    continue;
+                }
                 let dice = &mut self.dice;
                 let out = way * Vec3::new(1., 0.3, 1.) + Vec3::Y * dice.span(0.6, 1.5);
                 let go = (out + dice.way() * 0.35).normalize_or_zero();
                 self.all.push(Chip {
-                    at: at + way * far + Vec3::Y * 0.3,
+                    id: self.next_id,
+                    at: center,
                     vel: go * dice.span(7., 15.) * big.powf(0.42),
                     turn: Quat::from_scaled_axis(dice.way() * 3.),
                     spin: dice.way() * dice.span(3., 11.),
@@ -107,18 +121,36 @@ impl Chips {
                     age: 0.,
                     life: dice.span(3.5, 6.5) * big.powf(0.3),
                 });
+                self.next_id = self.next_id.wrapping_add(1).max(1);
             }
         }
     }
 
     pub fn step(&mut self, dt: f32, solid: &dyn Fn(CellVec) -> bool) {
         self.revision += 1;
+        if self.all.is_empty() || dt <= 0. {
+            return;
+        }
+        if !self.preview.advance(dt, self.base, &mut self.all, solid) {
+            // 实验档可能积累了上万块，回退当帧即恢复普通档预算。
+            self.all.truncate(MOST);
+            self.step_local(dt, solid);
+        }
+        self.all.retain_mut(|c| {
+            c.age += dt;
+            c.age < c.life
+        });
+        if self.all.is_empty() {
+            self.preview.clear();
+        }
+    }
+
+    fn step_local(&mut self, dt: f32, solid: &dyn Fn(CellVec) -> bool) {
         let base = self.base;
         let hard = |p: Vec3| solid(mw_player::cell_at(p.as_dvec3()) + base);
         // 每小步不超过六十分之一秒的四分之一，快的碎块才不会穿墙。
         let parts = (dt * 240.).ceil().clamp(1., 12.);
         for c in &mut self.all {
-            c.age += dt;
             if c.vel == Vec3::ZERO {
                 // 脚下被炸空了就接着掉。
                 if hard(c.at - Vec3::Y * (c.half + 0.05)) {
@@ -130,7 +162,6 @@ impl Chips {
                 c.fly(dt / parts, &hard);
             }
         }
-        self.all.retain(|c| c.age < c.life);
     }
 
     pub fn meshes(&self, game: &VoxelGame) -> Vec<ChunkMesh> {

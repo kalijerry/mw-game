@@ -32,8 +32,10 @@ fn leaving_the_world_takes_the_batched_creatures_along() {
     let actors: Vec<_> = actors.collect();
     game.apply_remote_wildlife(1, 1, Environment::new(24_000).unwrap(), actors);
     let draws = game.actor_draws(&game.actor_instances(1.));
-    Creatures::default().show(Some(&mut gpu), &draws, [0., 66., 0.], &[], 1);
+    let mut creatures = Creatures::default();
+    creatures.show(Some(&mut gpu), &draws, [0., 66., 0.], &[], 1);
     assert!(gpu.voxels().unwrap().0.creature_count() > 0);
+    assert!(creatures.frame.near.is_empty(), "低档不需要追踪倒影网格");
 
     clear_world_residuals(&mut gpu);
 

@@ -23,6 +23,9 @@ impl VoxelRenderer {
         self.pipelines = built;
         self.shadow = shadow;
         self.pack_origin = pack.origin.clone();
+        if self.fast_raster() != pack.caps().fast_raster {
+            self.selection.invalidate_plan();
+        }
         self.pack = pack.clone();
         // 新的包不一定会合批画生物，等宿主按它重新交。
         self.creatures.clear();
@@ -61,6 +64,11 @@ impl VoxelRenderer {
     /// 是不是先写几何贴图再打光的那套画法，内置的低档以上都是。
     pub fn layered(&self) -> bool {
         self.caps().deferred
+    }
+
+    /// 以实际安装的包为准，编译失败退回普通基础档时为假。
+    pub fn fast_raster(&self) -> bool {
+        self.caps().fast_raster
     }
 
     /// 正在用的包能用哪些功能。

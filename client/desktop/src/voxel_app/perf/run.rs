@@ -47,7 +47,7 @@ fn minutes(seconds: u64) -> String {
 }
 
 impl Run {
-    pub(super) fn start(depth: Depth, compat: bool) -> Result<Self, String> {
+    pub(super) fn start(depth: Depth, compat: bool, active: &str) -> Result<Self, String> {
         // 手机上程序是系统进程载入的库，没有能再开一份的可执行文件。
         if cfg!(target_os = "android") {
             return Err(mw_ui::i18n::tr("desk.perf.no_phone"));
@@ -58,7 +58,17 @@ impl Run {
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let mut command = Command::new(exe);
-        command.arg("--gpu-bench").arg(&dir).arg("--matrix");
+        // 游戏内只测通用超分，独立命令行仍可用原矩阵作算法对照。
+        command
+            .arg("--gpu-bench")
+            .arg(&dir)
+            .args(["--matrix", "--general-only"]);
+        // 用窗口实际使用的接口，不读取玩家尚未重启的选择，也不继承相冲突的环境偏好。
+        let backend = match active {
+            "dx12" | "vulkan" if cfg!(windows) => active,
+            _ => "wgpu",
+        };
+        command.arg(format!("--backend={backend}"));
         if matches!(depth, Depth::Quick) {
             command.arg("--quick");
         }

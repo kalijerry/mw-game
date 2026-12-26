@@ -1,9 +1,5 @@
-//! 桌面端渲染宿主抽象边界（遵循决策 0003 原则 3 与原则 5）。
-//!
-//! `Shell`、`TitleScene`、`LoadingScene`、`PerfScene` 与 `Play` 通过 [`RenderHost`]
-//! 驱动图形后端；分层光影、天气、阴影、手部、裂纹、粒子、监控屏、附着空间、超分、
-//! 插帧与调试窥视等高级能力提供默认空操作降级钩子。[`RenderHost::as_wgpu`] /
-//! [`RenderHost::as_wgpu_mut`] 仅供 `wgpu` 专属管线装卸与诊断采样使用。
+//! 桌面端共用的渲染宿主。可选效果由各后端实现，缺失时退回基础能力。
+//! 仅专属管线装卸与诊断采样可以通过 RenderHost::as_wgpu 访问底层渲染器。
 
 #[cfg(target_os = "macos")]
 mod metal_host;
@@ -22,7 +18,7 @@ mod wgpu_map;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use open::open_backend;
+pub(crate) use open::{fill_backend, open_backend, preference};
 pub(crate) use types::{
     HostCapabilities, HostDrawDetail, HostDrawTimes, HostGenerationMode, HostGenerationState,
     HostPassTime, HostPresented, HostQuality, HostQualityOutcome, HostShaderTier,
@@ -51,6 +47,10 @@ pub(crate) trait RenderHost {
 
     /// 返回当前后端标识（如 `"wgpu"`、`"metal"`），用于标题页标签与诊断展示。
     fn backend_name(&self) -> &'static str;
+    /// 本次启动用了覆盖存盘选项的参数。
+    fn backend_override(&self) -> bool {
+        false
+    }
 
     /// 调整窗口/交换链视口尺寸（物理像素）。
     fn resize(&mut self, size: [u32; 2]);
@@ -212,7 +212,7 @@ pub(crate) trait RenderHost {
     }
 
     /// 更新水下/熔岩浸没状态与水体折射参数。
-    fn set_submerged(&mut self, _game: &VoxelGame, _eye: DVec3) {}
+    fn set_submerged(&mut self, _state: crate::voxel_view::Immersion) {}
 
     /// 更新大型设备光束、白汽与监控屏。
     fn set_spectacles(&mut self, _game: &VoxelGame, _dt: f32) {}
@@ -251,12 +251,12 @@ pub(crate) trait RenderHost {
     fn apply_quality(&mut self, _quality: HostQuality) -> HostQualityOutcome {
         HostQualityOutcome::default()
     }
+    /// 创建图形设备时请求的算法。修改偏好不改变这台设备的能力。
+    fn startup_upscale(&self) -> HostUpscaleMethod {
+        HostUpscaleMethod::General
+    }
     /// 当前实际生效的超分算法。
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
-        None
-    }
-    /// 请求的超分算法被后端拒绝或回退时的原因。
-    fn upscale_refused(&self) -> Option<&str> {
         None
     }
     /// 当前是否装着插帧生成器。

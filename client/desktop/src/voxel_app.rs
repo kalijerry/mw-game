@@ -44,6 +44,8 @@ mod pick;
 pub(crate) mod players;
 mod quick;
 mod remote;
+#[cfg(feature = "factory")]
+pub(crate) const LOADED_SYNC_INTERVAL: std::time::Duration = remote::LOADED_SYNC_INTERVAL;
 mod remote_chat;
 mod remote_for;
 mod remote_inv;
@@ -90,6 +92,8 @@ pub(crate) struct Play {
     scroll: i32,
     slot: Option<usize>,
     attack: bool,
+    /// 攻击键按下过：按下和松开落在同一帧里时也要算一次。
+    attack_pressed: bool,
     /// 下一帧截图；中键则在下一帧选取准星对着的东西。
     shot: bool,
     pick: bool,

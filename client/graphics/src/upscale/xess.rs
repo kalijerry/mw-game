@@ -3,9 +3,9 @@
 //! 库自己往命令缓冲里录命令，`wgpu` 的编码器不能和底层调用混用，
 //! 因此每帧单开一个编码器，由调用方插在运动信息之后提交。
 //! 库要求初始化、录制和销毁都在同一个线程，所以上下文等到渲染线程第一次定尺寸时才建。
-use super::{Inputs, Upscaler, QUEUE};
+use super::{native_queue, Inputs, Upscaler};
 use ash::vk;
-use library::{check, Context, Execute, Init, Picture, Size, LDR, PRESETS, RESPONSIVE};
+use library::{check, Context, Execute, Init, Picture, Size, EXPOSURE, LDR, PRESETS, RESPONSIVE};
 use std::sync::Arc;
 use wgpu::hal::api::Vulkan;
 use wgpu::*;
@@ -17,10 +17,10 @@ pub use library::{installed, Library};
 pub use open::open;
 mod hand_over_ops;
 
-/// 初始化标志。显示空间的颜色要标明，线性亮度是库的默认输入。
+/// 线性亮度用后处理上一帧测好的曝光；显示空间已映射过，曝光固定为 1。
 fn flags(linear: bool) -> u32 {
     if linear {
-        RESPONSIVE
+        EXPOSURE | RESPONSIVE
     } else {
         LDR | RESPONSIVE
     }
@@ -44,8 +44,8 @@ unsafe impl Send for Xess {}
 /// 这一组尺寸用到的贴图和视图。库只拿到底层句柄，`wgpu` 不知道它们在用，
 /// 所以一直留到显卡做完、换尺寸或销毁时。
 struct Images {
-    textures: [Texture; 5],
     views: [TextureView; 5],
+    exposure: Option<TextureView>,
 }
 
 impl Xess {
@@ -89,7 +89,7 @@ impl Xess {
         self.idle()?;
         self.images = None;
         // 初始化时库会自己提交上传命令，不能和别的线程同时用队列。
-        let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+        let _queue = native_queue();
         let context = self.context()?;
         let (input, output) = (Size::from(render), Size::from(display));
         let api = &self.library.api;
@@ -125,6 +125,7 @@ impl Drop for Xess {
             if let Err(e) = self.idle() {
                 eprintln!("XeSS-SR 销毁前等待显卡失败：{e}");
             }
+            let _queue = native_queue();
             // SAFETY: 显卡已经空闲，之后不再使用这个上下文。
             unsafe { (self.library.api.destroy)(context) };
         }
@@ -133,23 +134,25 @@ impl Drop for Xess {
 
 impl Images {
     fn new(i: &Inputs<'_>) -> Self {
-        let textures = [i.color, i.motion, i.depth, i.reactive, i.result].map(Clone::clone);
-        let views = textures
-            .each_ref()
-            .map(|t| t.create_view(&Default::default()));
-        Self { textures, views }
+        let view = |t: &Texture| t.create_view(&Default::default());
+        Self {
+            views: [i.color, i.motion, i.depth, i.reactive, i.result].map(view),
+            exposure: i.exposure.map(view),
+        }
     }
 
     fn matches(&self, i: &Inputs<'_>) -> bool {
         let now = [i.color, i.motion, i.depth, i.reactive, i.result];
-        self.textures.iter().zip(now).all(|(a, b)| a == b)
+        self.exposure.as_ref().map(TextureView::texture) == i.exposure
+            && self.views.iter().map(TextureView::texture).eq(now)
     }
 
-    fn picture(&self, at: usize) -> Result<Picture, String> {
-        let (texture, view) = (&self.textures[at], &self.views[at]);
+    fn picture(view: &TextureView) -> Result<Picture, String> {
+        let texture = view.texture();
         let format = match texture.format() {
             TextureFormat::Rgba16Float => vk::Format::R16G16B16A16_SFLOAT,
             TextureFormat::Rg16Float => vk::Format::R16G16_SFLOAT,
+            TextureFormat::R16Float => vk::Format::R16_SFLOAT,
             TextureFormat::Depth32Float => vk::Format::D32_SFLOAT,
             TextureFormat::R8Unorm => vk::Format::R8_UNORM,
             other => return Err(format!("XeSS-SR 不接受 {other:?} 贴图")),

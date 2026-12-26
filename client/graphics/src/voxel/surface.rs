@@ -49,6 +49,12 @@ pub struct Surface {
 }
 
 impl Surface {
+    /// 与 medium_of、is_glass 一致。渗水和透光也占用这些位，按实际写入细节图的值判断。
+    pub(super) fn needs_ice(&self) -> bool {
+        let packed = thin_and_level(self);
+        packed & 8 != 0 && packed >> 4 != 0 && packed & 15 != 15
+    }
+
     pub fn new(map: Option<Vec<u8>>, texel: u32, blocks: u32, glow: Glow) -> Self {
         let map = map.unwrap_or_default();
         let glows = map.chunks_exact(4).any(|p| p[2] > 0);

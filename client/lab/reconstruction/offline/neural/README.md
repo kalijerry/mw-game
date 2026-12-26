@@ -1,6 +1,6 @@
 # 用游戏真实世界训练两倍超分网络
 
-跟踪 #2687。采样用游戏自己的世界生成、材质、昼夜和天气（`client/desktop` 的 `reconstruction` 开关），网络在开发机上用 CPU 训练。默认客户端和服务端不含模型和训练框架。权重与数据不进仓库。
+跟踪 #2687。采样用游戏自己的世界生成、材质、昼夜和天气（`client/desktop` 的 `reconstruction` 开关），网络在开发机上离线训练。仓库自带两份运行端权重，采样数据、新检查点和实验权重留在仓库外。
 
 ## 生成数据
 
@@ -64,6 +64,24 @@ python3 -B train_v2.py /tmp/data/train /tmp/v2_correct_lite.pt --route correct -
 python3 -B train_v2.py /tmp/data/train /tmp/v2_scratch_std.pt --route scratch --steps 4000
 python3 -B export_weights.py /tmp/v2_correct_std.pt /tmp/v2_correct_std.mwnn
 ```
+
+### 用随附权重微调或蒸馏
+
+在本目录运行，训练集与验证集按上文用不同种子采集。只用自有训练场景的高采样参考作真值，八景留给验收。小场景也可用训练集的 `--paired` 导出，验证集用普通导出。分别用 `pack.py` 压缩到不同目录，成功后原始目录会被删除。示例步数与学习率仅作起点。
+
+```sh
+base=../../../neural/weights/correct-tsr-v2.mwnn
+python3 -B train_v2.py /tmp/data/train /tmp/tuned.pt --route correct --init "$base" --lr 0.0001 --steps 500
+python3 -B train_v2.py /tmp/data/train /tmp/lite.pt --route scratch --lite --width 16,24 --teacher /tmp/tuned.pt --steps 4000
+python3 -B export_weights.py /tmp/lite.pt /tmp/lite.mwnn
+(cd .. && sh build.sh)
+python3 -B score.py /tmp/data/val --model base="$base" --model tuned=/tmp/tuned.pt --model lite=/tmp/lite.mwnn
+OMP_NUM_THREADS=1 python3 -B -m unittest test_pretrained test_v2
+```
+
+- `--init` 只载入同路线、同宽度、同层数的 V2 参数，优先取检查点中的 EMA。优化器、学习率计划和步数从头开始。继续中断的训练用 `--resume` 加完整检查点，两者互斥。
+- `--teacher` 与 `score.py --model` 接受本项目 V1/V2 的 `.mwnn` 或可信的 `.pt` 检查点，教师可与学生结构不同。运行端文件不含优化器状态。其他网络的权重需要匹配的模型实现与输入约定。
+- 同一网络微调主要改善重建质量。轻量版的帧率收益需在同一显卡、场景与渲染比例下测量，离线评分只比较画质。
 
 ### 规模、显存与小规模实训对照
 

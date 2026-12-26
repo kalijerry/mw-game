@@ -49,6 +49,17 @@ impl Play {
             eye: at,
             forward,
             up,
+            aim: if out.vitals.dead {
+                None
+            } else if self.shows_self() {
+                let way = self
+                    .game
+                    .space_view()
+                    .map_or_else(|| player.look.direction(), |(way, _)| way);
+                Some((out.camera.eye, way))
+            } else {
+                Some((at, forward))
+            },
             shown,
             input: motion,
         };

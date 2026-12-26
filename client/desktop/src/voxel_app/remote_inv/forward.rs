@@ -88,7 +88,10 @@ impl Wire<'_> {
         cmds.extend(self.game.remote_select_cmd());
         cmds.extend(self.game.remote_use_cmds());
         cmds.extend(self.game.remote_attack_cmd());
-        cmds.extend(self.game.remote_pickups((dt * 1000.) as u32));
+        cmds.extend(
+            self.game
+                .remote_pickups_limited((dt * 1000.) as u32, self.session.auto_pickup_limit()),
+        );
         for cmd in cmds {
             let tell = cmd.tell();
             let traced = self.session.ops().enabled();

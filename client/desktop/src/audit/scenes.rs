@@ -1,24 +1,33 @@
 //! 场景清单：先世界与背包，再逐个方块，再昼夜。
 
-use super::Audit;
+use super::{blocks::BlockSet, Audit};
 use crate::survival::Mode;
 use mw_player::FrameInput;
 use mw_ui::{Key, Screen};
 
 pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     a.set_hour(12.);
-    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("casting") {
-        return super::casting::scene(a);
-    }
-    #[cfg(feature = "factory")]
-    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("hall") {
-        return super::hall::scene(a);
-    }
-    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("parts") {
-        return super::parts::scene(a);
-    }
-    if std::env::var("MW_AUDIT_ONLY").as_deref() == Ok("blocks") {
-        return a.usable_blocks();
+    let only = std::env::var("MW_AUDIT_ONLY").unwrap_or_default();
+    match only.as_str() {
+        "casting" => return super::casting::scene(a),
+        #[cfg(feature = "factory")]
+        "hall" => return super::hall::scene(a),
+        "parts" => return super::parts::scene(a),
+        "blocks" => return a.usable_blocks(BlockSet::All),
+        "blocks-a" | "blocks-b" => {
+            // 独立运行时也从空手生存模式开始，先让界面完成第一次排版。
+            a.mode(Mode::Survival)?;
+            a.clear()?;
+            let (title, set) = if only == "blocks-a" {
+                ("上", BlockSet::First)
+            } else {
+                ("下", BlockSet::Second)
+            };
+            a.lines.push(format!("## 可交互方块（{title}）"));
+            a.shot(&format!("before-{only}"))?;
+            return a.usable_blocks(set);
+        }
+        _ => {}
     }
     a.lines.push("## 世界与界面".into());
     a.shot("01-world-day")?;
@@ -27,8 +36,10 @@ pub(super) fn all(a: &mut Audit) -> Result<(), String> {
     super::casting::scene(a)?;
     a.lines.push("## 放置".into());
     a.placement()?;
-    a.lines.push("## 可交互方块".into());
-    a.usable_blocks()?;
+    if only != "world" {
+        a.lines.push("## 可交互方块".into());
+        a.usable_blocks(BlockSet::All)?;
+    }
     super::parts::scene(a)?;
     a.lines.push("## 昼夜".into());
     if std::env::var_os("MW_AUDIT_SWEEP").is_some() {

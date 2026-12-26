@@ -1,5 +1,6 @@
 //! 有厚度的透明方块（冰和玻璃）：看得到后面，冰越厚越蓝，有色玻璃把后面染色；没有它时水面一点不变。没有能离屏渲染的设备时跳过。
 use glam::Vec3;
+use mw_graphics::voxel::effects::Effects;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::voxel::surface::Surface;
 use mw_graphics::voxel::textures::TileSet;
@@ -7,7 +8,7 @@ use mw_graphics::Renderer;
 use mw_scene::scene::{Cube, Frame};
 use mw_scene::voxel::glow::Inside;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
-use mw_scene::voxel::{ChunkMesh, MeshPart};
+use mw_scene::voxel::{ChunkMesh, MeshPart, Placement, SpaceId};
 
 const ICE: u16 = 2;
 const WATER: u16 = 1;
@@ -66,6 +67,16 @@ fn ground(revision: u64, clear: &[MeshPart]) -> ChunkMesh {
 
 /// 俯视地面拍一张，返回画面中间一块的平均颜色和整张图。
 fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh, moving: &[Cube]) -> ([f32; 3], Vec<u8>) {
+    capture(r, name, scene, moving, 4)
+}
+
+fn capture(
+    r: &mut Renderer,
+    name: &str,
+    scene: &ChunkMesh,
+    moving: &[Cube],
+    frames: usize,
+) -> ([f32; 3], Vec<u8>) {
     let (v, device) = r.voxels().expect("区块");
     v.upload(device, std::slice::from_ref(scene));
     let path = std::env::temp_dir().join(format!("mw-clear-{}-{name}.png", std::process::id()));
@@ -81,7 +92,7 @@ fn shot(r: &mut Renderer, name: &str, scene: &ChunkMesh, moving: &[Cube]) -> ([f
         fov: 50.,
         far: 0.,
     };
-    for _ in 0..4 {
+    for _ in 0..frames {
         let ctx = egui::Context::default();
         let output = ctx.run_ui(Default::default(), |_| {});
         r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
@@ -241,4 +252,48 @@ fn a_glass_frame_hides_whatever_is_behind_it() {
     // 边框只有几个像素宽，两侧的像素经过抗锯齿会混进一点后面的颜色。
     assert!(kept * 4 > frame * 3, "边框被后面盖住了：{kept} / {frame}");
     assert!(one != two, "后面那层没有画出来");
+}
+
+/// 主世界只有玻璃。运动空间带来的冰，出现的第一帧就要和同位置的静止冰一致。
+#[test]
+fn moving_ice_over_glass_appears_and_clears_in_one_frame() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    let ice = Inside {
+        tint: [207, 234, 246],
+        cloudy: 80,
+    };
+    let mut set = tiles(ice, 120);
+    let glass = 1;
+    set.layers[usize::from(glass)].fill(0);
+    set.surfaces[usize::from(glass)].inside = Some(Inside { cloudy: 0, ..ice });
+    let pane = ground(1, &[sheet(2., glass, 0)]);
+    let both = ground(2, &[sheet(2., glass, 0), sheet(5., ICE, 0)]);
+    let carried = ChunkMesh {
+        translucent: sheet(5., ICE, 0),
+        ..Default::default()
+    };
+    let id = SpaceId(1);
+    let fixed = Effects::ALL.without(Effects::SHADOW); // 运动结构不投染色阴影。
+    r.enable_voxels(&set, &ShaderPack::builtin_low()).unwrap();
+    for tier in [Tier::Low, Tier::Medium] {
+        if tier == Tier::Medium {
+            r.set_shader_pack(&ShaderPack::builtin_medium()).unwrap();
+        }
+        let (v, _) = r.voxels().unwrap();
+        assert_eq!(v.tier(), tier);
+        v.effects = fixed.without(Effects::EXPOSURE);
+        let (_, clear) = shot(&mut r, "pane", &pane, &[]);
+        let (v, device) = r.voxels().unwrap();
+        v.upload_space(device, id, std::slice::from_ref(&carried));
+        v.place_space(device, id, Placement::REST, true);
+        let (_, first) = capture(&mut r, "carried", &pane, &[], 1);
+        r.voxels().unwrap().0.remove_space(id);
+        let (_, gone) = capture(&mut r, "gone", &pane, &[], 1);
+        let (_, still) = shot(&mut r, "still", &both, &[]);
+        assert!(still != clear, "{tier:?} 参照画面没有冰");
+        assert!(first == still, "{tier:?} 运动空间的冰首帧不对");
+        assert!(gone == clear, "{tier:?} 移走冰以后玻璃没有还原");
+    }
 }

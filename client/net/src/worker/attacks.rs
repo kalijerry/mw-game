@@ -50,6 +50,12 @@ impl Worker {
         if is_swing(&cmd) {
             let stale = self.queued_cmds.iter().position(|(_, c)| is_swing(c));
             if let Some((dropped, _)) = stale.and_then(|i| self.queued_cmds.remove(i)) {
+                // 新挥击属于下一批。被替换的旧挥击不再占用当前批次的名额。
+                if let Some(batch) = &mut self.batch {
+                    if stale.is_some_and(|i| i < batch.writes) {
+                        batch.writes -= 1;
+                    }
+                }
                 self.emit(SessionEvent::CommandErr {
                     prediction: dropped,
                     op: None,

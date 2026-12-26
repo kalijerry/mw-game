@@ -61,18 +61,42 @@ impl Play {
         let (mut raw, camera) = (self.egui_input(), self.camera_view(&out));
         let k = self.window.scale_factor() as f32;
         let logical_size = (size.width as f32 / k, size.height as f32 / k);
-        if self
-            .overlay
-            .sync_mainline_victory(&mut self.game, logical_size)
-            || self
+        // 当前结算关闭后再取下一份，避免多个弹窗争用同一帧输入。
+        let victory_open = self.overlay.victory_open()
+            || self.overlay.magic_victory_open()
+            || self.overlay.bio_victory_open()
+            || self.overlay.combat_victory_open();
+        let opened = !victory_open
+            && (self
                 .overlay
-                .sync_expedition_victory(&mut self.game, logical_size)
-        {
+                .sync_mainline_victory(&mut self.game, logical_size)
+                || self
+                    .overlay
+                    .sync_expedition_victory(&mut self.game, logical_size)
+                || self
+                    .overlay
+                    .sync_magic_victory(self.game.magic_hud_mut(), logical_size)
+                || self
+                    .overlay
+                    .sync_bio_victory(self.game.bio_hud_mut(), logical_size)
+                || self.overlay.sync_combat_victory(&self.game, logical_size));
+        if opened {
             self.sync_cursor();
         }
-        if self.overlay.victory_open() {
+        if victory_open || opened {
             let t = raw.time.unwrap_or(seconds as f64);
-            self.overlay.feed_victory_egui(&raw.events, t, logical_size);
+            if self.overlay.victory_open() {
+                self.overlay.feed_victory_egui(&raw.events, t, logical_size);
+            } else if self.overlay.magic_victory_open() {
+                self.overlay
+                    .feed_magic_victory_egui(&raw.events, t, logical_size);
+            } else if self.overlay.bio_victory_open() {
+                self.overlay
+                    .feed_bio_victory_egui(&raw.events, t, logical_size);
+            } else if self.overlay.combat_victory_open() {
+                self.overlay
+                    .feed_combat_victory_egui(&raw.events, t, logical_size);
+            }
             raw.events.clear();
         }
         self.update_hand(&out, &input, camera, dt);
@@ -81,12 +105,19 @@ impl Play {
             self.display.frame_ms,
             self.gpu.gpu_ms(),
         );
-        let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
+        let (at, forward, up) = self.shaken_view(&out);
+        let immersion = view::Immersion::at(&self.game, at);
+        let mut hud = status::hud_info(
+            &self.game,
+            &self.vui.ui,
+            notice.as_deref(),
+            perf,
+            immersion.in_lava,
+        );
         self.finish_hud(&mut hud, &out);
         hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
-        let (at, forward, up) = self.shaken_view(&out);
-        self.gpu.set_submerged(&self.game, at);
+        self.gpu.set_submerged(immersion);
         self.gpu.set_spectacles(&self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
@@ -124,6 +155,7 @@ impl Play {
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);
+        let previous_backend = self.vui.ui.ui.settings.graphics_backend;
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
@@ -134,6 +166,10 @@ impl Play {
                 touch.inspect(|t| t.draw(c, look));
             })
         });
+        // 菜单在分发动作前就已更新设置。切换后端后直接关窗口重启也要生效。
+        if self.vui.ui.ui.settings.graphics_backend != previous_backend {
+            self.save_settings_now();
+        }
         self.finish_dock(dock_act.get());
         self.forward_remote_inventory(dt);
         let shot = self.shot_path();

@@ -43,25 +43,29 @@ pub struct Pace {
 }
 
 impl Pace {
-    /// 记一张真实帧，返回这一帧要不要生成。`steady` 为假表示画面不连续（传送、换画质）。
-    pub fn arrive(&mut self, now: Instant, steady: bool) -> bool {
+    /// 记一张真实帧，返回这一帧可生成的张数。`steady` 为假表示画面不连续（传送、换画质）。
+    pub fn arrive(&mut self, now: Instant, steady: bool, capacity: usize) -> usize {
         self.state = self.judge(now, steady);
-        self.state == State::Running && self.room()
+        if self.state != State::Running {
+            self.owed = 0.;
+            return 0;
+        }
+        self.room(capacity)
     }
 
     /// 真实帧一张不少地送，空位够才插：每张真实帧分到的空位不足一个时攒着，隔几帧插一张。
-    fn room(&mut self) -> bool {
-        let Some(hz) = self.limit else { return true };
-        let spare = (f64::from(hz) * ROOM * self.mean() - 1.).clamp(0., 1.);
+    fn room(&mut self, capacity: usize) -> usize {
+        let Some(hz) = self.limit else {
+            return capacity;
+        };
+        let spare = (f64::from(hz) * ROOM * self.mean() - 1.).clamp(0., capacity as f64);
         if spare == 0. {
             (self.owed, self.state) = (0., State::Full);
-            return false;
+            return 0;
         }
         self.owed += spare;
-        let due = self.owed >= 1.;
-        if due {
-            self.owed -= 1.;
-        }
+        let due = (self.owed.floor() as usize).min(capacity);
+        self.owed -= due as f64;
         due
     }
 
@@ -150,7 +154,7 @@ mod tests {
         gaps.iter()
             .map(|ms| {
                 *now += Duration::from_secs_f64(ms / 1000.);
-                pace.arrive(*now, true)
+                pace.arrive(*now, true, 1) != 0
             })
             .collect()
     }
@@ -174,6 +178,29 @@ mod tests {
     }
 
     #[test]
+    fn multiple_frames_share_the_refresh_budget_and_cut_guard() {
+        let (mut p, mut now) = (Pace::default(), Instant::now());
+        let mut step = |p: &mut Pace, steady| {
+            now += Duration::from_millis(10);
+            p.arrive(now, steady, 3)
+        };
+        for _ in 0..4 {
+            assert_eq!(step(&mut p, true), 0);
+        }
+        assert_eq!(step(&mut p, true), 3);
+        p.limit = Some(250);
+        // 每秒 100 张真实帧，刷新预算 237.5，每张还可以分到 1.375 张。
+        let count: usize = (0..80).map(|_| step(&mut p, true)).sum();
+        assert!((109..=110).contains(&count));
+        p.limit = Some(100);
+        assert_eq!(step(&mut p, true), 0);
+        assert_eq!(p.state(), State::Full);
+        p.limit = None;
+        assert_eq!(step(&mut p, false), 0);
+        assert_eq!(step(&mut p, true), 0);
+    }
+
+    #[test]
     fn waits_for_a_steady_rate_then_aims_for_the_middle() {
         let (mut p, mut now) = (Pace::default(), Instant::now());
         let made = run(&mut p, &mut now, &[10.; 8]);
@@ -189,7 +216,7 @@ mod tests {
         assert_eq!(run(&mut p, &mut now, &[150., 10.]), [false, false]);
         assert!(p.half().is_none());
         assert!(run(&mut p, &mut now, &[10.; 4])[3]);
-        assert!(!p.arrive(now + Duration::from_millis(10), false));
+        assert!(p.arrive(now + Duration::from_millis(10), false, 1) == 0);
     }
 
     #[test]
@@ -236,14 +263,14 @@ mod tests {
         let mut waits = Vec::new();
         for _ in 0..3 {
             // 60 赫兹垂直同步：一打开真实帧就减半。
-            while !p.arrive(now, true) {
+            while p.arrive(now, true, 1) == 0 {
                 now += Duration::from_micros(16_667);
             }
             run(&mut p, &mut now, &[33.3; 20]);
             let stopped = now;
             run(&mut p, &mut now, &[16.667; 20]);
             assert_eq!(p.state(), State::Struggling);
-            while !p.arrive(now, true) {
+            while p.arrive(now, true, 1) == 0 {
                 now += Duration::from_micros(16_667);
             }
             waits.push((now - stopped).as_secs());

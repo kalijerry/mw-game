@@ -1,8 +1,9 @@
 //! 体素局里跟出帧有关的设置：帧率上限、垂直同步、视距和线程。
 
-use super::Play;
+use super::{shaders::startup_tier, Play};
 use crate::overlay::HudInfo;
-use mw_stream::{rings_for, StreamConfig};
+use mw_graphics::voxel::pack::Tier;
+use mw_stream::StreamConfig;
 
 impl Play {
     /// 按设置里的帧率上限和窗口焦点补足这一帧的时间。
@@ -19,6 +20,7 @@ impl Play {
 
     /// 开局时枚举可用音频输出设备并应用已保存设置。
     pub(super) fn init_settings(&mut self) {
+        crate::render_host::fill_backend(&mut self.vui.ui.ui.settings, &*self.gpu);
         self.vui
             .ui
             .ui
@@ -39,11 +41,8 @@ impl Play {
         }
         let wanted = self.vui.ui.ui.settings.render_distance.max(2) as i32;
         let tier = self.active_tier();
-        let (capped, detail) = effective_view(
-            tier,
-            self.vui.ui.ui.settings.render_distance,
-            self.vui.ui.ui.settings.detail_distance,
-        );
+        let s = &self.vui.ui.ui.settings;
+        let (capped, detail) = effective_view(tier, s.render_distance, s.detail_distance);
         self.sync_host_range(capped);
         let Some(open) = self.net.as_ref().and_then(|n| n.open_radius()) else {
             return;
@@ -77,15 +76,14 @@ impl Play {
         self.apply_quality();
         let tier = self.active_tier();
         crate::probe::set(self.vui.ui.ui.settings.dev_tools, self.gpu.as_ref());
+        let fast = crate::fast_raster::enabled();
         let s = &self.vui.ui.ui.settings;
-        let (radius, _) = effective_view(tier, s.render_distance, s.detail_distance);
+        let (radius, detail) = effective_view(tier, s.render_distance, s.detail_distance);
         // 单机的本地宿主跟着设置走。
         self.sync_host_range(radius);
         let s = &self.vui.ui.ui.settings;
-        let vsync = s.vsync;
-        let (radius, detail) = effective_view(tier, s.render_distance, s.detail_distance);
-        let bushy = bushy_radius(s);
-        let cover = cover_range(s.shown_cover());
+        let vsync = s.vsync && !fast;
+        let (bushy, cover, carpet) = decorations(s, fast);
         let tilt = s.accessibility.tilts_with_vehicle();
         let wanted_device = s.output_device.clone();
         // 联机时服务端开放到哪就看到哪，雾和远景跟着收。
@@ -104,7 +102,6 @@ impl Play {
         );
         self.game.set_bushy_leaves(bushy);
         self.game.set_ground_cover(cover);
-        let carpet = s.block_pack != mw_ui::settings::BlockPack::Classic;
         self.game.set_ground_carpet(carpet);
         self.particles.set_density(s.particles);
         self.game.set_vehicle_tilt(tilt);
@@ -167,12 +164,13 @@ impl Play {
 /// 蓬松树叶的范围（区块）。再远叶簇只剩几个像素，换回方块树叶省显卡。
 pub(crate) const BUSHY_CHUNKS: i32 = 4;
 
-fn bushy_radius(settings: &mw_ui::Settings) -> i32 {
-    if settings.bushy_leaves {
-        BUSHY_CHUNKS
-    } else {
-        0
+fn decorations(s: &mw_ui::Settings, fast: bool) -> (i32, mw_stream::CoverRings, bool) {
+    if fast {
+        return (0, [0; 3], false);
     }
+    let bushy = if s.bushy_leaves { BUSHY_CHUNKS } else { 0 };
+    let carpet = s.block_pack != mw_ui::settings::BlockPack::Classic;
+    (bushy, cover_range(s.shown_cover()), carpet)
 }
 
 /// 各档装饰草的三圈范围（区块）。稀疏档不画到最密一档。
@@ -188,6 +186,9 @@ fn cover_range(level: mw_ui::settings::GroundCover) -> mw_stream::CoverRings {
 
 /// 截图与测速工具用的装饰草范围：环境变量 `MW_COVER` 写档位名，缺省为标准。
 pub(crate) fn cover_from_env() -> mw_stream::CoverRings {
+    if crate::fast_raster::enabled() {
+        return [0; 3];
+    }
     cover_range(std::env::var("MW_COVER").unwrap_or_default().into())
 }
 
@@ -229,35 +230,27 @@ fn desktop_budget(mode: mw_play::ThreadMode, available: usize) -> mw_play::Threa
 /// 低档光影面向低配设备，实际视距不超过该上限（区块）；不改动玩家已保存的设置值。
 pub(crate) const LOW_VIEW_CHUNKS: i32 = 8;
 
-/// 实际生效的 `(视距, 细节距离)`。低档时封顶 [`LOW_VIEW_CHUNKS`]，切回更高档后恢复设置值。
-pub(super) fn effective_view(
-    tier: mw_graphics::voxel::pack::Tier,
-    render_distance: u32,
-    detail_distance: u32,
-) -> (i32, i32) {
+/// 初次加载、改设置和服务端调整范围时使用同一套视距规则。
+fn effective_view(tier: Tier, render_distance: u32, detail_distance: u32) -> (i32, i32) {
     let mut radius = render_distance.max(2) as i32;
-    if tier == mw_graphics::voxel::pack::Tier::Low {
+    if tier == Tier::Low {
         radius = radius.min(LOW_VIEW_CHUNKS);
     }
-    let detail = (detail_distance as i32).min(radius);
+    let detail = (crate::fast_raster::detail(detail_distance) as i32).min(radius);
     (radius, detail)
 }
 
 /// 按给定设置与区块线程数构造流式加载配置。
 fn view_config_for(settings: &mw_ui::Settings, chunk_threads: usize) -> StreamConfig {
-    let tier = match settings.shaders {
-        mw_ui::settings::ShaderTier::Low => mw_graphics::voxel::pack::Tier::Low,
-        _ => mw_graphics::voxel::pack::Tier::Baseline,
-    };
+    let fast = crate::fast_raster::enabled();
+    let tier = startup_tier(Tier::Baseline, settings.shaders, fast);
     let (radius_h, detail) =
         effective_view(tier, settings.render_distance, settings.detail_distance);
     let threads = chunk_threads.max(1);
     StreamConfig {
-        radius_h,
-        lod: rings_for(radius_h, detail),
         threads,
         max_generating: threads * 4,
-        ..StreamConfig::default()
+        ..StreamConfig::for_view(radius_h, detail, fast)
     }
 }
 

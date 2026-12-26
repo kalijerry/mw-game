@@ -8,6 +8,8 @@ mod ai;
 #[cfg(test)]
 mod bench;
 mod dilate;
+#[cfg(windows)]
+mod nss;
 mod own;
 pub mod shared;
 
@@ -82,6 +84,9 @@ pub trait Upscaler: Send {
         inputs: &Inputs<'_>,
     ) -> Result<Option<CommandBuffer>, String>;
 
+    /// 独立的原生命令缓冲之后、场景后处理之前，允许再录制一次重建。
+    fn after_native(&mut self, _encoder: &mut CommandEncoder) {}
+
     /// 这一帧算好的运动与上一帧深度，录完 [`Self::record`] 后取。
     /// 算法不提供，或这一帧丢掉了历史时为 `None`。
     fn guides(&self) -> Option<Guides<'_>> {
@@ -89,16 +94,18 @@ pub trait Upscaler: Send {
     }
 }
 
-/// 玩家选的放大算法。
+/// 游戏与离屏工具请求的放大算法。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Method {
-    /// 各家显卡通用的，或系统自带的；用不了时自动改用自研的。
+    /// 通用或系统自带的算法。不可用时保留渲染比例，改用普通放大。
     #[default]
     General,
-    /// 自研的，按方块世界定制，任何后端都能用。
+    /// 自研时域算法，仅供离屏采样和实验显式选择。
     Own,
     /// 厂商的 XeSS-SR；用不了时自动改用通用的。
     XessSr,
+    /// 实验性的神经采样。仅在显式申请并成功初始化设备时启用。
+    Nss,
     /// 实验性的两倍时域重建，使用本作画面训练的内置参数。
     Ai,
 }
@@ -106,12 +113,30 @@ pub enum Method {
 /// 编译线程与渲染线程不能同时直接用图形队列时，靠它错开。
 static QUEUE: Mutex<()> = Mutex::new(());
 
+/// 底层库同步上传或等待设备空闲时，不能同时向同一队列提交或呈现。
+/// 不把后台的着色器编译、取窗口贴图和等待送出时间包含在呈现锁中。
+pub(crate) fn present_guard() -> std::sync::MutexGuard<'static, ()> {
+    static PRESENT: Mutex<()> = Mutex::new(());
+    PRESENT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn native_queue() -> (
+    std::sync::MutexGuard<'static, ()>,
+    std::sync::MutexGuard<'static, ()>,
+) {
+    let build = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    (build, present_guard())
+}
+
 /// 这台设备能用哪些算法，创建设备时就定下了。
 #[derive(Clone)]
 pub struct Source {
     pub backend: Backend,
     #[cfg(not(target_os = "macos"))]
     xess: Option<Arc<xess::Library>>,
+    #[cfg(windows)]
+    nss: Option<Arc<nss::Library>>,
     /// 想用厂商算法却没能准备好的原因。
     pub refused: Option<String>,
 }
@@ -122,6 +147,8 @@ impl Source {
             backend,
             #[cfg(not(target_os = "macos"))]
             xess: None,
+            #[cfg(windows)]
+            nss: None,
             refused: None,
         }
     }
@@ -137,14 +164,15 @@ impl Source {
         None
     }
 
-    /// 实际会用的算法。
-    fn method(&self, device: &Device, wanted: Method) -> Method {
-        match (wanted, self.vendor()) {
-            (Method::XessSr, Some(_)) => Method::XessSr,
-            (Method::Own, _) => Method::Own,
-            (Method::Ai, _) => Method::Ai,
-            _ if self.general_missing(device).is_some() => Method::Own,
-            _ => Method::General,
+    /// 厂商库未装载时直接试通用。实验算法只接受显式请求。
+    pub(crate) fn method(&self, wanted: Method) -> Method {
+        match wanted {
+            #[cfg(windows)]
+            Method::Nss if self.nss.is_none() => Method::General,
+            #[cfg(not(windows))]
+            Method::Nss => Method::General,
+            Method::XessSr if self.vendor().is_none() => Method::General,
+            _ => wanted,
         }
     }
 
@@ -175,8 +203,12 @@ pub fn open_device(
     let mut source = Source::general(adapter.get_info().backend);
     #[cfg(not(target_os = "macos"))]
     if method == Method::XessSr {
-        let tried = xess::Library::load()
-            .and_then(|library| Ok((xess::open(adapter, desc, &library)?, library)));
+        let tried = if source.backend == Backend::Vulkan {
+            xess::Library::load()
+                .and_then(|library| Ok((xess::open(adapter, desc, &library)?, library)))
+        } else {
+            Err("XeSS-SR 需要 Vulkan 后端".into())
+        };
         match tried {
             Ok(((device, queue), library)) => {
                 source.xess = Some(Arc::new(library));
@@ -189,6 +221,20 @@ pub fn open_device(
     if method == Method::XessSr {
         source.refused = Some("这个系统没有 XeSS-SR".into());
     }
+    if method == Method::Nss {
+        #[cfg(windows)]
+        match nss::open(adapter, desc) {
+            Ok((device, queue, library)) => {
+                source.nss = Some(Arc::new(library));
+                return Ok((device, queue, source));
+            }
+            Err(why) => source.refused = Some(why),
+        }
+        #[cfg(not(windows))]
+        {
+            source.refused = Some("当前系统没有神经采样运行库".into());
+        }
+    }
     if let Some(why) = &source.refused {
         eprintln!("改用通用超分：{why}");
     }
@@ -196,11 +242,12 @@ pub fn open_device(
     Ok((device, queue, source))
 }
 
-/// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
+/// 这台设备为什么用不了请求的算法；`None` 表示可以尝试创建。
 pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'static str> {
-    match source.method(device, method) {
+    match source.method(method) {
         Method::Ai | Method::Own => own::Own::missing(source.backend),
-        Method::General | Method::XessSr => None,
+        Method::General => source.general_missing(device),
+        Method::XessSr | Method::Nss => None,
     }
 }
 
@@ -213,11 +260,18 @@ pub fn create(
     method: Method,
     linear: bool,
 ) -> Result<(Box<dyn Upscaler>, Method), String> {
-    let method = source.method(device, method);
+    let method = source.method(method);
     #[cfg(not(target_os = "macos"))]
     if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
         let made = xess::Xess::new(device, library.clone(), linear);
         return Ok((Box::new(made), Method::XessSr));
+    }
+    #[cfg(windows)]
+    if let (Method::Nss, Some(library)) = (method, &source.nss) {
+        return Ok((
+            Box::new(nss::Nss::new(device, library.clone(), linear)?),
+            method,
+        ));
     }
     if method == Method::Ai {
         return Ok((Box::new(ai::Ai::new(device, queue, linear)?), Method::Ai));
@@ -225,23 +279,16 @@ pub fn create(
     if method == Method::Own {
         return Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own));
     }
+    if let Some(why) = source.general_missing(device) {
+        return Err(why.into());
+    }
     #[cfg(target_os = "macos")]
     if source.backend == Backend::Metal {
-        return match system::System::new(device, linear) {
-            Ok(made) => Ok((Box::new(made), Method::General)),
-            Err(why) => {
-                eprintln!("改用自研超分：{why}");
-                Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
-            }
-        };
+        let made = system::System::new(device, linear)?;
+        return Ok((Box::new(made), Method::General));
     }
-    debug_assert_eq!(source.backend, Backend::Vulkan);
+    debug_assert!(matches!(source.backend, Backend::Vulkan | Backend::Dx12));
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-    match Shared::new(device, queue, linear) {
-        Ok(made) => Ok((Box::new(made), Method::General)),
-        Err(why) => {
-            eprintln!("改用自研超分：{why}");
-            Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
-        }
-    }
+    let made = Shared::new(device, queue, linear)?;
+    Ok((Box::new(made), Method::General))
 }

@@ -41,13 +41,18 @@ impl VoxelRenderer {
         side: Side,
         timer: Option<&GpuTimer>,
     ) {
-        let Some((clear, p)) = self.thick() else {
+        let Some((clear, p, sheets)) = self.thick() else {
             return;
         };
-        clear.behind.copy(encoder, color, depth);
-        clear.soften.run(encoder, &clear.steps);
-        let from = [color, depth];
-        let [color, depth] = from.map(|t| t.create_view(&Default::default()));
+        // 玻璃仍读原图和深度，只有冰的折射需要缩小的各级。
+        let copy_behind = |encoder: &mut CommandEncoder| {
+            clear.behind.copy(encoder, color, depth);
+            if sheets.ice {
+                clear.soften.run(encoder, &clear.steps);
+            }
+        };
+        copy_behind(encoder);
+        let [color, depth] = [color, depth].map(|t| t.create_view(&Default::default()));
         if matches!(side, Side::BehindWater) {
             let far = Color {
                 r: NOTHING,
@@ -60,8 +65,7 @@ impl VoxelRenderer {
         // 一块冰后面还有一块时，后面的先画。不能按颜色留光时，最近的那块要读到后面那块，再复制一次。
         for (k, pipeline) in p.drawn[side as usize].iter().enumerate() {
             if k > 0 && !p.dual {
-                clear.behind.copy(encoder, from[0], from[1]);
-                clear.soften.run(encoder, &clear.steps);
+                copy_behind(encoder);
             }
             let mut pass = begin(encoder, &color, LoadOp::Load, &depth, false);
             if let Some(t) = timer {
@@ -81,9 +85,12 @@ impl VoxelRenderer {
     /// 镜头在水里时水下的通道靠深度认水面，不能改。
     pub(in super::super) fn settle_clear(&self, encoder: &mut CommandEncoder, depth: &Texture) {
         let light = self.geometry.as_ref().map(|g| &g.layers[pipelines::LIGHT]);
-        let Some(((clear, p), light)) = self.thick().zip(light).filter(|_| !self.is_sunk()) else {
+        let Some(((clear, p, sheets), light)) = self.thick().zip(light) else {
             return;
         };
+        if !sheets.ice || self.is_sunk() {
+            return;
+        }
         let depth = depth.create_view(&Default::default());
         let mut pass = begin(encoder, light, LoadOp::Load, &depth, true);
         self.draw_thick(&mut pass, &p.settle, clear, 1);

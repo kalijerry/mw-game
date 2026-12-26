@@ -120,6 +120,8 @@ pub enum SessionEvent {
         /// 清单到达的时刻。
         received: std::time::Instant,
     },
+    /// 清空整片旧场景。逐块撤销可能跨帧，立即停止使用旧的碰撞和交互状态。
+    SceneClearing,
     /// 区块撤权或卸载，丢弃对应的本地显示。
     ChunkRevoked {
         /// 失效的场景坐标。

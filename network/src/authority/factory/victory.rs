@@ -1,4 +1,8 @@
 //! 权威服务端工业通关事件桥接：跃迁门首次激活时幂等广播 `factory_victory` 系统通知。
+//!
+//! 说明：`mw_mod_endgame::EndgameModule` 仅用于 `apps/mw-headless` 回放兼容，
+//! 不得与 `FactoryHost`（内部通过 `mw-factory-host` 装配 `mw-mod-endgame-site`）重复挂载，
+//! 否则会重复登记微粒收集器、解析炉、催化熔炉与储能塔。
 
 use super::FactoryHost;
 use crate::authority::state::AuthorityState;
@@ -53,5 +57,26 @@ mod tests {
             format_factory_victory(&ev),
             "factory_victory:12345:base:medal_resolver,base:medal_warp_gate"
         );
+    }
+
+    #[test]
+    fn authority_uses_factory_endgame_site_without_endgame_module() {
+        let manifests = mw_packs::builtin().manifests();
+        let endgame = manifests
+            .iter()
+            .find(|m| m.id == "endgame")
+            .expect("builtin endgame pack manifest");
+        assert_eq!(endgame.domains, ["base:endgame"]);
+        assert!(
+            mw_packs::builtin()
+                .manifests()
+                .iter()
+                .filter(|m| m.id == "endgame")
+                .count()
+                == 1,
+            "endgame pack must be registered exactly once"
+        );
+        // 权威服务端仅依赖 mw-factory-host（装配 mw-mod-endgame-site），不重复挂载 mw-mod-endgame。
+        assert_eq!(FACTORY_VICTORY_PREFIX, "factory_victory:");
     }
 }

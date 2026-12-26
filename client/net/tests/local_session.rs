@@ -5,7 +5,7 @@ use mw_net::{
 };
 use mw_network::authority::{hash_ticket, AuthorityConfig, AuthorityGrants, AuthorityService};
 use mw_save::{ChunkStore, DirStore, WorldMeta};
-use mw_world::{BlockDef, Chunk, ChunkPos, LocalPos, Registry, AIR};
+use mw_world::{BlockDef, Chunk, ChunkPos, ChunkSource, LocalPos, Registry, AIR};
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -21,6 +21,10 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_with(&[])
+}
+
+fn rig_with(extra: &[ChunkPos]) -> Rig {
     let home = tempfile::tempdir().unwrap();
     let dir = home.path().join("world");
     let mut blocks = Registry::new();
@@ -33,9 +37,15 @@ fn rig() -> Rig {
         }
     }
     store.put(HOME, &floor);
+    let mut grants = AuthorityGrants::new();
+    for &pos in extra {
+        store.put(pos, &Chunk::default());
+        grants
+            .grant(hash_ticket(&TICKET), PlayerId(1), 1, pos)
+            .unwrap();
+    }
     store.flush().unwrap();
     drop(store);
-    let mut grants = AuthorityGrants::new();
     grants
         .grant(hash_ticket(&TICKET), PlayerId(1), 1, HOME)
         .unwrap();
@@ -120,4 +130,81 @@ fn an_unknown_ticket_gets_no_world() {
         }
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+#[test]
+fn chunk_burst_spans_frames_and_survives_partial_loaded_reports() {
+    let mut wanted = std::collections::BTreeSet::new();
+    for x in -5..=5 {
+        for y in 1..=5 {
+            for z in -5..=5 {
+                wanted.insert(ChunkPos::new(x, y, z));
+            }
+        }
+    }
+    let rig = rig_with(&wanted.iter().copied().collect::<Vec<_>>());
+    let session = join(&rig, TICKET);
+    wait(&session, "入场", |event| {
+        matches!(event, SessionEvent::Spawn { .. })
+    });
+    let source = session.chunk_source();
+    for &pos in &wanted {
+        source.try_generate(pos);
+    }
+    let timeout = Duration::from_secs(15);
+    let deadline = Instant::now() + timeout;
+    while session.chunk_stats().received < wanted.len() as u64 {
+        assert!(Instant::now() < deadline, "{:?}", session.chunk_stats());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // 下载完成后等待会话线程把结果交给主线程，再模拟两帧之间上报部分驻留集合。
+    session.sync_wildlife_now().recv_timeout(timeout).unwrap();
+    // 先把尚待主线程接收的区块计入后台驻留集合，过早确认它们会导致下一份清单误撤权。
+    session.set_loaded_chunks(vec![HOME]);
+    session.sync_wildlife_now().recv_timeout(timeout).unwrap();
+    let mut loaded = vec![HOME];
+    for turn in 0..2 {
+        let batch = session.poll_frame_events();
+        assert!(batch.len() <= 512);
+        for event in batch {
+            match event {
+                SessionEvent::ChunkUpdated { pos, .. } if wanted.remove(&pos) => loaded.push(pos),
+                SessionEvent::ChunkRevoked { pos } => panic!("不应撤回 {pos:?}"),
+                _ => {}
+            }
+        }
+        if turn == 0 {
+            assert!(loaded.len() > 1 && !wanted.is_empty());
+            session.set_loaded_chunks(loaded.clone());
+            session.sync_wildlife_now().recv_timeout(timeout).unwrap();
+        }
+    }
+    assert!(wanted.is_empty(), "未交付的区块数 {}", wanted.len());
+
+    // 整片场景离场时，先停下旧位置的交互，再分帧撤销，断线通知在最后。
+    session.disconnect();
+    let mut clearing = false;
+    let deadline = Instant::now() + timeout;
+    let mut remaining: std::collections::BTreeSet<_> = loaded.into_iter().collect();
+    remaining.remove(&HOME);
+    while Instant::now() < deadline {
+        let batch = session.poll_frame_events();
+        assert!(batch.len() <= 512);
+        for event in batch {
+            match event {
+                SessionEvent::SceneClearing => clearing = true,
+                SessionEvent::ChunkRevoked { pos } => {
+                    assert!(clearing);
+                    remaining.remove(&pos);
+                }
+                SessionEvent::StateChanged(SessionState::Disconnected { .. }) => {
+                    assert!(remaining.is_empty());
+                    return;
+                }
+                _ => {}
+            }
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("未收到断线通知");
 }

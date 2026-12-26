@@ -1,12 +1,18 @@
 import re
 import unittest
 
-from gen_licenses import MANIFESTS, ROOT, render
+from gen_licenses import MANIFESTS, ROOT, bundled_licenses, render
 
 LOCKED = re.compile(r'\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"\nsource = ')
 
 
 class CommittedFileTest(unittest.TestCase):
+    def test_bundled_licenses_are_in_the_committed_appendix(self):
+        text = (ROOT / "THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
+        header, _ = render([])
+        expected, _ = render([], bundled_licenses())
+        self.assertTrue(text.endswith(expected.removeprefix(header)), "请重新生成许可证附录")
+
     def test_every_locked_dependency_is_listed(self):
         text = (ROOT / "THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
         missing = []

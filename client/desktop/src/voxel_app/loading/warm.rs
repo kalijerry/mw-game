@@ -32,7 +32,7 @@ pub(super) struct Step {
 impl Warm {
     pub(super) fn step(&mut self, game: &mut VoxelGame, session: &NetSession) -> Step {
         let since = *self.since.get_or_insert_with(Instant::now);
-        for event in session.poll_events() {
+        for event in session.poll_frame_events() {
             match apply_world(game, session, event, None) {
                 Applied::Done => {}
                 Applied::Left(SessionEvent::HandshakeAccepted { .. }) => {}

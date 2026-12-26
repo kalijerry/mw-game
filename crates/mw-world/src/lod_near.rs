@@ -1,4 +1,4 @@
-//! 粗网格读方块用的邻域：目标区块和它的 26 个邻居，用到哪块才解开哪块。
+//! 粗网格读方块用的邻域：目标区块和它的 26 个邻居，用到哪块才读哪块。
 //!
 //! 一个粗格要看几十格方块，相邻粗格又反复看同一批。逐格问世界每次都要查哈希表、再查方块表；
 //! 这里把每种方块在远景里的样子各算一次，之后只是按下标取。
@@ -69,36 +69,48 @@ impl Far {
     }
 }
 
-/// 解开的一个区块。
-pub(crate) struct Slot {
-    /// 各调色板项的样子。
-    looks: Vec<Far>,
-    /// 逐格的调色板下标，整块同一种方块时没有。
-    cells: Option<Box<[u16; CHUNK_VOLUME]>>,
+/// 本块会遍历多次，整块解开。邻块只用到交界处的部分方块，直接查原有压缩下标。
+enum Cells<'a> {
+    Uniform,
+    Home(Box<[u16; CHUNK_VOLUME]>),
+    Neighbor(&'a Chunk),
 }
 
-impl Slot {
-    fn new(r: &dyn BlockRegistry, chunk: &Chunk) -> Slot {
+pub(crate) struct Slot<'a> {
+    looks: Vec<Far>,
+    cells: Cells<'a>,
+}
+
+impl<'a> Slot<'a> {
+    fn new(r: &dyn BlockRegistry, chunk: &'a Chunk, home: bool) -> Self {
         let looks = chunk.palette().iter().map(|&id| Far::new(r, id)).collect();
-        let cells = chunk.uniform().is_none().then(|| {
+        let cells = if chunk.uniform().is_some() {
+            Cells::Uniform
+        } else if home {
             let mut cells = Box::new([0u16; CHUNK_VOLUME]);
             for (r, row) in cells.chunks_exact_mut(16).enumerate() {
                 row.copy_from_slice(&chunk.palette_row(r));
             }
-            cells
-        });
-        Slot { looks, cells }
+            Cells::Home(cells)
+        } else {
+            Cells::Neighbor(chunk)
+        };
+        Self { looks, cells }
     }
 
     /// 整块同一种方块时返回它。
     pub(crate) fn uniform(&self) -> Option<Far> {
-        self.cells.is_none().then(|| self.looks[0])
+        matches!(self.cells, Cells::Uniform).then(|| self.looks[0])
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn at(&self, p: LocalPos) -> Far {
-        let code = self.cells.as_ref().map_or(0, |c| c[p.index()]);
-        self.looks[code as usize]
+        let code = match &self.cells {
+            Cells::Uniform => 0,
+            Cells::Home(cells) => cells[p.index()] as usize,
+            Cells::Neighbor(chunk) => chunk.palette_index(p.index()),
+        };
+        self.looks[code]
     }
 }
 
@@ -107,7 +119,7 @@ pub(crate) struct Near<'a> {
     pub(crate) world: &'a dyn BlockAccess,
     pub(crate) registry: &'a dyn BlockRegistry,
     corner: ChunkPos,
-    slots: [OnceCell<Option<Slot>>; 27],
+    slots: [OnceCell<Option<Slot<'a>>>; 27],
     /// 逐格问到过的方块。种类很少，顺着找就行。
     asked: RefCell<Vec<Far>>,
 }
@@ -127,9 +139,9 @@ impl<'a> Near<'a> {
         }
     }
 
-    /// `c` 解开后的内容；不在范围里或拿不到引用时为 `None`。
+    /// `c` 的调色板和下标；不在范围里或拿不到引用时为 `None`。
     #[inline]
-    pub(crate) fn slot(&self, c: ChunkPos) -> Option<&Slot> {
+    pub(crate) fn slot(&self, c: ChunkPos) -> Option<&Slot<'a>> {
         let [x, y, z] = [
             c.x - self.corner.x,
             c.y - self.corner.y,
@@ -138,12 +150,17 @@ impl<'a> Near<'a> {
         if [x, y, z].iter().any(|v| !(0..3).contains(v)) {
             return None;
         }
-        let slot = &self.slots[(y * 9 + z * 3 + x) as usize];
+        let index = (y * 9 + z * 3 + x) as usize;
+        let home = index == self.slots.len() / 2;
+        let slot = &self.slots[index];
         let open = || match self.world.chunk_ref(c) {
-            Some(chunk) => Some(Slot::new(self.registry, chunk)),
+            Some(chunk) => Some(Slot::new(self.registry, chunk, home)),
             None => {
                 let air = self.world.is_uniform_air(c);
-                air.then(|| Slot::new(self.registry, &Chunk::filled(AIR)))
+                air.then(|| Slot {
+                    looks: vec![Far::new(self.registry, AIR)],
+                    cells: Cells::Uniform,
+                })
             }
         };
         slot.get_or_init(open).as_ref()

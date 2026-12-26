@@ -92,6 +92,35 @@ impl Drop for Dir {
     }
 }
 
+/// 输入太小时应保留手动比例，不能悄悄切换算法或插帧。
+#[cfg(windows)]
+#[test]
+fn tiny_input_keeps_manual_scale_without_motion_or_generated_frames() {
+    let Ok(mut r) = Renderer::offscreen(SIZE, true) else {
+        return;
+    };
+    let dir = Dir(std::env::temp_dir().join(format!("mw-scale-{}", std::process::id())));
+    std::fs::create_dir_all(&dir.0).unwrap();
+    r.set_quality(Quality {
+        // 108 像素高，低于通用超分和插帧的输入下限。
+        scale: 0.4,
+        temporal: true,
+        method: mw_graphics::UpscaleMethod::General,
+        ..Quality::default()
+    });
+    r.set_frame_generator(|device| Box::new(Extrapolator::new(device)))
+        .expect("装上插帧");
+    for step in 0..3 {
+        draw(&mut r, step as f32, 0.02, &dir.0.join("real.png"));
+        assert_eq!(r.render_size().0, [192, 108]);
+        assert_eq!(r.upscale_method(), None);
+        assert!(!r.save_generated(&dir.0.join("made.png")).unwrap());
+    }
+    r.set_quality(Quality::default());
+    draw(&mut r, 3., 0.02, &dir.0.join("real.png"));
+    assert_eq!(r.render_size(), (SIZE, None));
+}
+
 #[test]
 fn the_extra_frame_lands_near_the_true_half_step() {
     let Some(mut r) = renderer(true) else { return };
@@ -143,4 +172,45 @@ fn nothing_is_made_without_motion_vectors_or_right_after_a_jump() {
     r.remove_frame_generator();
     draw(&mut r, 5001., 0., &path("real.png"));
     assert!(!r.generating());
+}
+
+#[test]
+fn each_quarter_frame_tracks_its_own_camera_and_resets_on_a_cut() {
+    let Some(mut r) = renderer(false) else { return };
+    r.set_frame_generator(|device| Box::new(Extrapolator::with_factor(device, 4)))
+        .expect("装上多帧外推");
+    let dir = Dir(std::env::temp_dir().join(format!("mw-framegen-four-{}", std::process::id())));
+    std::fs::create_dir_all(&dir.0).unwrap();
+    let path = |name: &str| dir.0.join(name);
+    let turn = 0.02;
+    for k in 0..=SETTLE {
+        draw(&mut r, k as f32, turn, &path("real.png"));
+    }
+    if !r.upscaling() {
+        assert!(!r.save_generated(&path("made.png")).unwrap());
+        return;
+    }
+    let real = load(&path("real.png"));
+    let mut previous = real.clone();
+    for phase in 0..3 {
+        assert!(r.save_generated_phase(&path("made.png"), phase).unwrap());
+        let made = load(&path("made.png"));
+        assert!(made != previous, "不同相位输出了同一张图");
+        let ahead = (phase + 1) as f32 / 4.;
+        let mut truth = renderer(false).unwrap();
+        for k in 0..=SETTLE {
+            draw(&mut truth, k as f32 + ahead, turn, &path("true.png"));
+        }
+        let want = load(&path("true.png"));
+        let (repeated, generated) = (error(&want, &real), error(&want, &made));
+        println!("转头 {ahead}：重复 {repeated:?}，生成 {generated:?}");
+        assert!(generated.0 < repeated.0);
+        assert!(generated.1 < repeated.1);
+        previous = made;
+    }
+    assert!(!r.save_generated_phase(&path("made.png"), 3).unwrap());
+    draw(&mut r, 5000., turn, &path("real.png"));
+    for phase in 0..3 {
+        assert!(!r.save_generated_phase(&path("made.png"), phase).unwrap());
+    }
 }

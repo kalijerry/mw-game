@@ -7,7 +7,7 @@ mod sweep;
 use super::shaders::report;
 use super::Play;
 use crate::render_host::{HostGenerationMode, HostGenerationState, HostPresented};
-use mw_ui::settings::{FrameGenLive, UpscaleMethod};
+use mw_ui::settings::FrameGenLive;
 use screen::Screen;
 use std::time::{Duration, Instant};
 use sweep::Sweep;
@@ -66,7 +66,7 @@ impl Play {
     /// 现在要不要插帧：测试时临时改过的优先，否则看设置。
     pub(super) fn wants_generation(&self) -> bool {
         let u = &self.vui.ui.ui.settings.upscale;
-        u.method() != UpscaleMethod::Ai && self.overlay.gen_test.wants(u.generating())
+        !crate::fast_raster::enabled() && self.overlay.gen_test.wants(u.generating())
     }
 
     /// 装上或撤掉插帧（经 [`crate::render_host::RenderHost`] 对 `wgpu` 与原生 `Metal` 统一生效）。
@@ -88,12 +88,17 @@ impl Play {
     /// 每帧一次：出错时关掉，处理 F3+K，告诉插帧屏幕上限，返回真实帧的上限（0 为不限）。
     /// 上限只来自玩家的设置和测试锁定，插帧自己不限。
     pub(super) fn pace_generation(&mut self) -> u32 {
+        if crate::fast_raster::enabled() {
+            self.overlay.gen_test.stop();
+            if self.overlay.debug {
+                self.generation.hz = self.generation.screen.hz(&self.window);
+            }
+            return 0;
+        }
         let settings = &self.vui.ui.ui.settings;
         let (setting, user) = (settings.upscale.generating(), settings.fps_cap);
         let vsync = settings.vsync;
-        if settings.upscale.method() == UpscaleMethod::Ai {
-            self.overlay.gen_test.cancel_flip();
-        } else if self.overlay.gen_test.apply_flip(setting) {
+        if self.overlay.gen_test.apply_flip(setting) {
             self.apply_quality();
         }
         if let Some(why) = self.gpu.frame_generation_problem().map(str::to_owned) {
@@ -203,11 +208,10 @@ impl Play {
         if let Some(hz) = self.generation.hz {
             parts.push(tr_args("desk.hud.dbg_screen", &[("hz", &hz.to_string())]));
         }
-        parts.push(tr(if self.vui.ui.ui.settings.upscale.model_method() {
-            "desk.hud.dbg_framegen_ai"
-        } else {
-            "desk.hud.dbg_framegen_keys"
-        }));
+        if crate::fast_raster::enabled() {
+            return parts.join(" · ");
+        }
+        parts.push(tr("desk.hud.dbg_framegen_keys"));
         parts.join(" · ")
     }
 

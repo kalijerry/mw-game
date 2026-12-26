@@ -10,6 +10,7 @@ use mw_scene::voxel::sky::SkyState;
 use std::time::{Duration, Instant};
 use wgpu::*;
 mod draw_opaque;
+mod near_first;
 
 /// 区块准备各段在时间线里的名字，次序同 [`crate::DrawDetail`]。
 const PREPARE: [&str; 4] = [
@@ -109,7 +110,10 @@ impl VoxelRenderer {
             let units = self.origin.units();
             shadow.clouds.drift(queue, units, since + local);
         }
-        queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
+        // 分层画法等附加通道给出本帧的间接光，再由 draw_light 一起写镜头。
+        if !self.caps().deferred {
+            queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
+        }
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
         let mut lap = |i: usize| {
@@ -140,6 +144,12 @@ impl VoxelRenderer {
         let change = self
             .selection
             .update(&self.chunks, view.steady, eye, &mut lap);
+        if change == Change::Rebuilt && self.fast_raster() {
+            near_first::near_first(&mut self.selection.opaque, |slot| {
+                super::select::distance_sq(&self.chunks, slot, eye)
+            });
+            lap(2);
+        }
         if let Some(args) = self.indirect.as_mut().filter(|_| change == Change::Rebuilt) {
             let s = &self.selection;
             args.opaque

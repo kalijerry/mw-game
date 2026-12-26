@@ -84,7 +84,7 @@ fn mean_p99(x: Summary) -> String {
 }
 
 /// 最高档把云影、水面和玻璃等单独打点，其他档位的水面计在半透明里。
-const BUDGET: [(&str, &[&str]); 9] = [
+const BUDGET: &[(&str, &[&str])] = &[
     ("阴影图与灯影", &["shadow", "shadow_far", "lamps"]),
     ("不透明方块", &["opaque"]),
     ("天空与云", &["clouds", "sky", "shade"]),
@@ -97,6 +97,7 @@ const BUDGET: [(&str, &[&str]); 9] = [
     ("全局光照", &["global light"]),
     ("超分", &["upscale"]),
     ("后处理", &["post"]),
+    ("插帧", &["framegen"]),
 ];
 
 /// 按帧预算表归类。先在每一帧里相加再求分位，所以不能拿步骤表的数字直接加出来。
@@ -231,6 +232,18 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
         "# 显卡耗时\n\n显卡 `{}`（{}，驱动 {}），版本 {}，走了 {} 遍。\n",
         head.adapter, head.backend, head.driver, head.build, head.rounds
     );
+    if let Some(view) = &head.world_view {
+        let _ = writeln!(out, "\n{}", view.note());
+    }
+    if head.fast_raster || head.world_view.is_some() {
+        let state = if head.fast_raster { "开" } else { "关" };
+        let _ = writeln!(out, "\n快速光栅{state}。");
+    }
+    if head.chunk_culler {
+        out.push_str(
+            "\n已装上区块遮挡剔除。区块数和调用数按剔除前的单遍计划统计，设备支持时管线计数为两遍合计。\n",
+        );
+    }
     for note in &head.notes {
         let _ = write!(out, "\n> {note}\n");
     }

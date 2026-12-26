@@ -75,6 +75,11 @@ impl Session {
         self.tripped
     }
 
+    /// 是否为本次运行强制关闭了所有实验。
+    pub fn forced_off(&self) -> bool {
+        self.off
+    }
+
     /// 登记过的实验。
     pub fn known(&self) -> &'static [Experiment] {
         self.known

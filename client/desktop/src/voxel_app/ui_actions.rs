@@ -140,7 +140,6 @@ impl Play {
                 if let Some(gpu) = self.gpu.as_wgpu_mut() {
                     crate::lab::toggle(row, on, gpu, &self.game);
                 }
-                self.shaders.installed_neural = crate::lab::upscale::neural_model();
                 self.vui.ui.ui.set_lab(crate::lab::rows());
                 self.apply_quality();
             }
@@ -164,7 +163,7 @@ impl Play {
         }
     }
 
-    /// 实验版每帧要做的事：记正常运行，响应 F3+Y 把超分对比切到下一项。
+    /// 实验版每帧要做的事：记正常运行，响应 F3+Y 切换通用超分测试。
     #[cfg(feature = "lab")]
     pub(super) fn serve_lab(&mut self) {
         crate::lab::frame(&mut self.vui.ui.ui);
@@ -172,9 +171,8 @@ impl Play {
             && self
                 .gpu
                 .as_wgpu_mut()
-                .is_some_and(|gpu| crate::lab::next_upscaler(gpu, &self.game))
+                .is_some_and(|gpu| crate::lab::toggle_upscale(gpu, &self.game))
         {
-            self.shaders.installed_neural = crate::lab::upscale::neural_model();
             self.vui.ui.ui.set_lab(crate::lab::rows());
             self.apply_quality();
         }

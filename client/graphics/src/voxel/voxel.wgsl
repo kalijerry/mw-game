@@ -163,8 +163,12 @@ fn outward(i: In, p: vec3<f32>, n: vec3<f32>) -> Out {
     return o;
 }
 
+// 仅快速光栅直写显示颜色时开启。其余管线仍按本帧的目标转换。
+override direct_display: bool = false;
+
 fn encode(c: vec3<f32>) -> vec4<f32> {
     let v = clamp(c, vec3(0.), vec3(1.));
+    if direct_display { return vec4(v, 1.); }
     return vec4(select(v, pow(v, vec3(2.2)), g.range.z > 0.5), 1.);
 }
 

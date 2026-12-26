@@ -91,12 +91,21 @@ def render(items, extra=()):
         where = "".join(f"[{r}]" for r in dict.fromkeys(refs)) or "见项目地址"
         index.append(f"{name} {version}  {spdx or '见正文'}  {url or ''}  {where}{holder}")
     out = ["mw-game 发布包使用的开源库及其许可证", "",
-           "字体的许可证见文末。", "", *index]
+           "字体和着色器的许可证见文末。", "", *index]
     for body, number in texts.items():
         out += ["", "=" * 72, f"[{number}]", "=" * 72, body]
     for title, body in extra:
         out += ["", "=" * 72, title, "=" * 72, body.replace("\r\n", "\n").strip()]
     return "\n".join(out) + "\n", missing
+
+
+def bundled_licenses():
+    """随客户端内置、没有列入依赖锁的字体和着色器。"""
+    return [
+        ("字体 MW Sans SC", (ROOT / "assets/fonts/OFL.txt").read_text(encoding="utf-8")),
+        ("神经采样前后处理着色器",
+         (ROOT / "client/graphics/src/upscale/nss/LICENSE.txt").read_text(encoding="utf-8")),
+    ]
 
 
 def main():
@@ -112,8 +121,7 @@ def main():
                  for f in license_files(Path(p["manifest_path"]).parent)]
         items.append((p["name"], p["version"], p["license"], p["repository"], files,
                       p["authors"]))
-    font = (ROOT / "assets/fonts/OFL.txt").read_text(encoding="utf-8")
-    text, missing = render(items, [("字体 MW Sans SC", font)])
+    text, missing = render(items, bundled_licenses())
     Path(sys.argv[1]).write_text(text, encoding="utf-8", newline="\n")
     for name in missing:
         # 不让打包失败，只提醒补标准文本。

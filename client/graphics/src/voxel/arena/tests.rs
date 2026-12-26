@@ -106,3 +106,61 @@ fn oversized_parts_get_their_own_page() {
     assert_eq!((huge.page, huge.base_vertex), (1, 0));
     assert_eq!(pool.reserved(), MIN_PAGE + MAX_PAGE * 3);
 }
+
+#[test]
+fn pending_upload_survives_growth_before_the_next_write() {
+    let Ok(r) = crate::Renderer::offscreen([16, 16], false) else {
+        return;
+    };
+    let (device, queue) = (&r.screen.device, &r.screen.queue);
+    let mut arena = Arena::new("test vertices", crate::voxel::quads::index_buffer(device));
+    let layers = LayerTable::default();
+    assert!(arena
+        .alloc_vertices(device, queue, &layers, std::iter::empty())
+        .is_none());
+    assert_eq!(arena.pages(), 0);
+
+    let a = ChunkVertex {
+        pos: [1., 2., 3.],
+        ..ChunkVertex::from_bytes(&[0; VERTEX_BYTES])
+    };
+    let b = ChunkVertex {
+        pos: [4., 5., 6.],
+        ..a
+    };
+    // 不手动提交第一段，扩页时必须先完成旧页写入，再复制到新页。
+    let first = arena
+        .alloc_vertices(
+            device,
+            queue,
+            &layers,
+            std::iter::repeat_n(&a, MIN_PAGE as usize),
+        )
+        .unwrap();
+    let next = arena
+        .alloc_vertices(device, queue, &layers, [b, a, b, b].iter())
+        .unwrap();
+    let packed = arena.alloc(device, queue, &layers.pack([a, b, a, b].iter()));
+    assert_eq!((first.page, first.base_vertex), (0, 0));
+    assert_eq!((next.page, next.base_vertex), (0, MIN_PAGE));
+    assert_eq!((packed.page, packed.base_vertex), (0, MIN_PAGE + 4));
+
+    // 只读回最终顶点页中跨越旧页边界的三个四边形。
+    let expected = layers.pack([a, a, a, a, b, a, b, b, a, b, a, b].iter());
+    let size = expected.len() as u64;
+    let read = device.create_buffer(&BufferDescriptor {
+        label: None,
+        size,
+        usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    let start = u64::from(MIN_PAGE - 4) * VERTEX_BYTES as u64;
+    encoder.copy_buffer_to_buffer(arena.pool.get(first.page), start, &read, 0, size);
+    queue.submit([encoder.finish()]);
+    read.slice(..)
+        .map_async(MapMode::Read, |r| r.expect("读回"));
+    device.poll(PollType::wait_indefinitely()).expect("等显卡");
+    assert_eq!(&*read.slice(..).get_mapped_range(), expected.as_slice());
+    read.unmap();
+}

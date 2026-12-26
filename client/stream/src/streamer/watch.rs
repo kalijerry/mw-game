@@ -10,6 +10,8 @@ use mw_coord::Coord;
 use mw_world::{BlockPos, ChunkLoader, ChunkPos};
 use std::collections::HashSet;
 
+mod edge;
+
 /// 观察点周围加载的最大水平半径（区块）。
 const RADIUS: i32 = 9;
 
@@ -22,6 +24,10 @@ pub(super) struct Watch {
 }
 
 impl ChunkStreamer {
+    pub(super) fn has_watch(&self) -> bool {
+        self.watch.at.is_some()
+    }
+
     /// 设置或撤销观察点（世界坐标）。可以每帧调用，所在区块没变时什么也不做。
     pub fn set_watch(&mut self, at: Option<BlockPos>) {
         let at = at.map(BlockPos::chunk);
@@ -103,13 +109,20 @@ impl ChunkStreamer {
         }
     }
 
-    /// 这次要卸载的区块：既离玩家远，也离观察点远。
-    pub(super) fn planned_unload(&mut self) -> Vec<ChunkPos> {
+    /// 旧视野还在分帧卸载时，观察点也照常重试缺块。
+    pub(super) fn retry_watched(&mut self) {
         if self.watch.cursor >= self.watch.offsets.len() {
             self.watch.cursor = 0;
         }
+    }
+
+    /// 这次要卸载的区块：既离玩家远，也离观察点远。
+    pub(super) fn planned_unload(&self, edge: Option<ChunkPos>) -> Vec<ChunkPos> {
         let slack = self.loader.hysteresis;
-        let mut list = self.loader.plan_unload(&self.world, self.center_block());
+        let mut list = match edge {
+            Some(from) => self.departing_chunks(from),
+            None => self.loader.plan_unload(&self.world, self.center_block()),
+        };
         list.retain(|p| !self.watched(*p, slack) && !self.is_ticketed(*p));
         list
     }
@@ -124,9 +137,9 @@ impl ChunkStreamer {
         cache_clean: bool,
         out: &mut StreamUpdate,
     ) {
-        for &pos in list {
-            let modified = self.world.is_modified(pos);
-            if let Some(chunk) = self.world.remove_chunk(pos) {
+        // 传送或缩小视距时也限制临时区块的数量，保持缓存和存档的交还顺序。
+        for batch in list.chunks(1024) {
+            for (pos, chunk, modified) in self.world.remove_chunks(batch) {
                 if modified {
                     self.clean_cache.remove(pos);
                     out.evicted.push((pos, chunk));
@@ -136,10 +149,15 @@ impl ChunkStreamer {
                     self.clean_cache.remove(pos);
                 }
             }
+        }
+        // 撤销请求还可能只有在途任务，未加载的位置也要清理。
+        for &pos in list {
             self.latest.remove(&pos);
             self.mesh_step.remove(&pos);
             self.finishes.forget(pos);
             self.wanting_mesh.remove(&pos);
+            self.deferred_mesh.remove(&pos);
+            self.boundary_light.remove(&pos);
             self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
             self.metrics.on_unloaded(pos);

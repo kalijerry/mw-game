@@ -11,7 +11,7 @@ pub use decode_server_inventory_ops::decode_server_inventory;
 
 /// 一次拾取请求在多久内不重复发出。
 const ASK_AGAIN_MS: u32 = 1_000;
-/// 本机判断“靠近”的半径，米。小于服务端的触达上限，避免被拒后反复重试。
+/// 身体中心附近自动拾取的半径，米。脚底到物品还须满足服务端的触达上限。
 const NEAR_M: f32 = 1.8;
 
 /// 本帧要发给服务端的命令。字段含义同联机背包命令。
@@ -220,6 +220,8 @@ pub(crate) struct Sync {
     /// 服务端已知的手持格；`None` 表示还没对过。
     pub(super) selected: Option<usize>,
     asked: BTreeMap<u64, u32>,
+    /// 有数量限制时从这个编号开始找，轮到末尾再从头找。
+    next_pickup: u64,
     /// 本帧选中、尚未发出的攻击目标。
     pub(super) attack: Option<u64>,
     /// 本帧攒下、尚未发出的使用类命令：进食、开门、睡觉。

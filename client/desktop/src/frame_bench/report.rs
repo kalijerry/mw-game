@@ -21,10 +21,13 @@ const PHASES: [&str; 12] = [
 
 /// 一轮里每个阶段的逐帧耗时，微秒。
 #[derive(Default)]
-pub struct Samples([Vec<f32>; PHASES.len()]);
+pub struct Samples {
+    phases: [Vec<f32>; PHASES.len()],
+    uploads: Vec<f32>,
+}
 
 impl Samples {
-    pub fn push(&mut self, layout: Duration, t: DrawTimes) {
+    pub fn push(&mut self, layout: Duration, t: DrawTimes, upload: Option<Duration>) {
         let d = t.detail;
         let layout = layout.as_secs_f32() * 1000.;
         let row = [
@@ -41,7 +44,11 @@ impl Samples {
             layout + t.hud,
             layout + t.scene + t.hud,
         ];
-        for (list, ms) in self.0.iter_mut().zip(row) {
+        // 重传在原有计时段之前发生，单列读数，保留“全部”的历史口径。
+        if let Some(cost) = upload {
+            self.uploads.push(cost.as_secs_f32() * 1_000_000.);
+        }
+        for (list, ms) in self.phases.iter_mut().zip(row) {
             list.push(ms * 1000.);
         }
     }
@@ -74,24 +81,38 @@ pub fn header(
     )
 }
 
-pub fn rows(name: &str, stats: Option<VoxelStats>, rounds: &[Samples]) -> String {
+fn phase_row<'a>(phase: &str, values: impl Iterator<Item = &'a Vec<f32>>) -> String {
+    let sorted: Vec<_> = values
+        .map(|list| {
+            let mut v = list.clone();
+            v.sort_by(f32::total_cmp);
+            v
+        })
+        .collect();
+    let of = |p| spread(sorted.iter().map(|v| at(v, p)).collect());
+    let ((p50, e50), (p99, e99), (max, _)) = (of(500), of(990), of(1000));
+    format!("| {phase} | {p50:.1} | {e50:.1} | {p99:.1} | {e99:.1} | {max:.1} |\n")
+}
+
+pub fn rows(name: &str, stats: Option<VoxelStats>, rounds: &[Samples], edit: bool) -> String {
     let s = stats.unwrap_or_default();
     let mut out = format!(
         "\n## {name}\n\n可见区块 {}，绘制调用 {}，缓冲页 {}\n\n| 阶段 | P50 | ± | P99 | ± | 最大 |\n|---|---:|---:|---:|---:|---:|\n",
         s.visible_chunks, s.draw_calls, s.arena_pages
     );
     for (i, phase) in PHASES.iter().enumerate() {
-        let sorted: Vec<Vec<f32>> = rounds
-            .iter()
-            .map(|r| {
-                let mut v = r.0[i].clone();
-                v.sort_by(f32::total_cmp);
-                v
-            })
-            .collect();
-        let of = |p| spread(sorted.iter().map(|v| at(v, p)).collect());
-        let ((p50, e50), (p99, e99), (max, _)) = (of(500), of(990), of(1000));
-        out += &format!("| {phase} | {p50:.1} | {e50:.1} | {p99:.1} | {e99:.1} | {max:.1} |\n");
+        out += &phase_row(phase, rounds.iter().map(|r| &r.phases[i]));
+    }
+    if edit {
+        let measured: usize = rounds.iter().map(|r| r.uploads.len()).sum();
+        let frames: usize = rounds.iter().map(|r| r.phases[0].len()).sum();
+        if measured > 0 {
+            let uploads = rounds.iter().map(|r| &r.uploads).filter(|v| !v.is_empty());
+            out += &phase_row("区块重传", uploads);
+        }
+        out += &format!(
+            "\n区块重传样本 {measured} / {frames}，只统计发生重传的帧和轮次，未计入“全部”。\n"
+        );
     }
     out
 }
@@ -106,5 +127,42 @@ mod tests {
         assert_eq!((at(&v, 500), at(&v, 990), at(&v, 1000)), (100., 198., 200.));
         assert_eq!(at(&[], 500), 0.);
         assert_eq!(spread(vec![5., 1., 3.]), (3., 2.));
+    }
+
+    #[test]
+    fn reuploads_exclude_empty_frames_and_leave_existing_totals_alone() {
+        let mut frames = Samples::default();
+        let draw = DrawTimes {
+            scene: 1.,
+            hud: 2.,
+            ..DrawTimes::default()
+        };
+        frames.push(Duration::from_millis(1), draw, None);
+        frames.push(
+            Duration::from_millis(1),
+            draw,
+            Some(Duration::from_micros(123)),
+        );
+        let mut blank = Samples::default();
+        blank.push(Duration::from_millis(1), draw, None);
+        let report = rows("edit-idle", None, &[blank, frames], true);
+        assert!(report.contains("区块重传样本 1 / 3"));
+        assert!(report.contains("| 区块重传 | 123.0 | 0.0 | 123.0 | 0.0 | 123.0 |"));
+        assert!(report.contains("| 全部 | 4000.0 | 0.0 | 4000.0 | 0.0 | 4000.0 |"));
+    }
+
+    #[test]
+    fn no_reupload_is_distinct_from_a_zero_duration_sample() {
+        let mut frames = Samples::default();
+        frames.push(Duration::ZERO, DrawTimes::default(), None);
+        let samples = std::slice::from_ref(&frames);
+        let report = rows("edit-idle", None, samples, true);
+        assert!(report.contains("区块重传样本 0 / 1"));
+        assert!(!report.contains("| 区块重传 |"));
+        assert!(!rows("still-idle", None, samples, false).contains("区块重传"));
+        frames.push(Duration::ZERO, DrawTimes::default(), Some(Duration::ZERO));
+        let report = rows("edit-idle", None, &[frames], true);
+        assert!(report.contains("区块重传样本 1 / 2"));
+        assert!(report.contains("| 区块重传 | 0.0 |"));
     }
 }

@@ -44,8 +44,16 @@ impl Worker {
     }
 
     pub(super) fn install_spawn(&mut self, feet: [f64; 3]) {
+        self.install_spawn_in(feet, None);
+    }
+
+    pub(super) fn install_spawn_in(&mut self, feet: [f64; 3], scope: Option<crate::DimScope>) {
         self.cooldowns.clear();
         self.reset_scenes();
+        // 让旧场景先按帧撤完。提前切维会在客户端同步再扫一次全部旧区块。
+        if let Some(scope) = scope {
+            self.emit(SessionEvent::DimensionChanged { scope });
+        }
         self.collision.clear();
         // 服务端还没确认过落点。确认之前视距外圈会被拒，第一次确认时要让下载任务立即再要。
         self.server_chunk_center = None;
@@ -150,10 +158,8 @@ impl Worker {
                 self.source.set_land(spawn.land);
                 self.source.set_map_rules(spawn.map_rules);
                 // 断线重连前换过维度（换维瞬间在途的位姿会被拒，走到这里），主线程也要知道。
-                if spawn.scope != before {
-                    self.emit(SessionEvent::DimensionChanged { scope: spawn.scope });
-                }
-                self.install_spawn(spawn.feet);
+                let changed = (spawn.scope != before).then_some(spawn.scope);
+                self.install_spawn_in(spawn.feet, changed);
                 self.connected = true;
                 self.attempt = 0;
                 self.backoff_ms = INITIAL_BACKOFF_MS;
@@ -216,7 +222,7 @@ impl Worker {
             return;
         }
         // 同一区块后台那份更早发出的回复不能盖掉这一份。
-        self.stop_fetching(pos);
+        self.stop_fetching(&[pos]);
         let again = result
             .as_ref()
             .ok()

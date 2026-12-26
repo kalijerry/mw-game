@@ -4,7 +4,8 @@ use super::case::Case;
 use super::compare::{judge, Verdict};
 use super::entry::{Entry, Machine};
 use super::stats::{blocks, summary, Sample, Summary, CPU, FRAME};
-use mw_graphics::{GpuMemory, GpuReport, PageUse, Renderer};
+use super::world_view::WorldView;
+use mw_graphics::{GpuMemory, PageUse, Renderer};
 use serde_json::{json, Map, Value};
 use std::{fs, path::Path};
 
@@ -93,6 +94,9 @@ pub(super) struct Head {
     pub rounds: usize,
     /// 视距，单位区块。
     pub radius: i32,
+    pub world_view: Option<WorldView>,
+    pub fast_raster: bool,
+    pub chunk_culler: bool,
     pub transient_saves_memory: bool,
     pub notes: Vec<String>,
     pub machine: Machine,
@@ -101,14 +105,18 @@ pub(super) struct Head {
 }
 
 impl Head {
-    pub fn new(gpu: &GpuReport, rounds: usize, radius: i32, notes: Vec<String>) -> Self {
+    pub fn new(renderer: &Renderer, rounds: usize, radius: i32, notes: Vec<String>) -> Self {
+        let gpu = renderer.gpu_report();
         Self {
             adapter: gpu.name.clone(),
+            chunk_culler: renderer.has_chunk_culler(),
             backend: gpu.backend.clone(),
             driver: gpu.driver_info.clone(),
             build: crate::build_tag(),
             rounds,
             radius,
+            world_view: None,
+            fast_raster: crate::fast_raster::enabled(),
             transient_saves_memory: gpu.transient_saves_memory,
             notes,
             machine: Machine::collect(),
@@ -139,6 +147,7 @@ pub(super) fn label(pass: &str) -> &str {
         "translucent" => "半透明",
         "upscale" => "超分",
         "post" => "后处理",
+        "framegen" => "插帧",
         "hud" => "界面",
         other => other,
     }
@@ -245,6 +254,10 @@ pub(super) fn to_json(head: &Head, series: &[Series]) -> Value {
         "build": head.build,
         "rounds": head.rounds,
         "radius": head.radius,
+        "world_view": head.world_view.is_some(),
+        "view": head.world_view.as_ref().map(WorldView::to_json),
+        "fast_raster": head.fast_raster,
+        "chunk_culler": head.chunk_culler,
         "transient_saves_memory": head.transient_saves_memory,
         "notes": head.notes,
         "machine": head.machine.to_json(),

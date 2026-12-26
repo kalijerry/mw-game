@@ -8,6 +8,7 @@ use super::scenery::build;
 use super::stations::{Station, ROUTE};
 use super::stats::Sample;
 use super::walk;
+use super::world_view::WorldView;
 use crate::tool_world::ToolWorld;
 use crate::voxel_view as view;
 use glam::Vec3;
@@ -32,6 +33,7 @@ struct Bench<'a> {
     gpu: &'a mut Renderer,
     base: Vec3,
     now: Option<Case>,
+    world_view: Option<&'a WorldView>,
 }
 
 impl Bench<'_> {
@@ -89,8 +91,8 @@ impl Bench<'_> {
             structures: &[],
             revision: 1,
             moving: &[],
-            fov: 0.,
-            far: 0.,
+            fov: self.world_view.map_or(0., |v| v.fov),
+            far: self.world_view.map_or(0., |v| v.far),
         };
         let full = ctx.run_ui(raw, |_| {});
         let redraws = |gpu: &Renderer| gpu.voxel_stats().map_or(0, |v| v.shadow_redraws);
@@ -180,6 +182,7 @@ pub(super) fn run(
         gpu,
         base: Vec3::ZERO,
         now: None,
+        world_view: plan.world_view.as_ref(),
     };
     // 飞行状态下服务端不管悬空的机位。
     bench.world.command("/gamemode creative")?;

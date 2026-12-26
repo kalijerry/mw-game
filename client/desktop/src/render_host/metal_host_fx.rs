@@ -83,6 +83,7 @@ impl MetalHost {
         let renderer = mw_metal::Renderer::window(&*window, safe_size, vsync)?;
         Ok(Self {
             renderer,
+            overridden: false,
             time_of_day: 0.5,
             fog_end: 0.0,
             window_size: safe_size,

@@ -39,6 +39,8 @@ pub enum Field {
     Vsync,
     /// 光影档位。
     Shaders,
+    /// 渲染后端偏好，下次启动时生效。
+    GraphicsBackend,
     /// 材质包（下次进世界生效）。
     BlockPack,
     /// 材质精度（下次进世界生效）。
@@ -58,10 +60,8 @@ pub enum Field {
     RenderScale,
     /// 时域超分开关。
     Upscale,
-    /// 超分算法。
+    /// 下次启动使用的超分算法。
     UpscaleMethod,
-    /// 自研神经修正模型版本。
-    NeuralModel,
     /// 超分锐化。
     Sharpness,
     /// 插帧。
@@ -153,6 +153,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::SpatialAudio, "settings.field.spatial_audio"),
     (Field::Vsync, "settings.field.vsync"),
     (Field::Shaders, "settings.field.shaders"),
+    (Field::GraphicsBackend, "settings.field.graphics_backend"),
     (Field::BlockPack, "settings.field.block_pack"),
     (Field::TextureSize, "settings.field.texture_size"),
     (Field::BushyLeaves, "settings.field.bushy_leaves"),
@@ -164,7 +165,6 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
     (Field::UpscaleMethod, "settings.field.upscale_method"),
-    (Field::NeuralModel, "settings.field.neural_model"),
     (Field::Sharpness, "settings.field.sharpness"),
     (Field::FrameGen, "settings.field.frame_gen"),
     (Field::FpsCap, "settings.field.fps_cap"),

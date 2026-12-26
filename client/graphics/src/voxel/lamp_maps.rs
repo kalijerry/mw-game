@@ -5,7 +5,7 @@ use super::effects::Effects;
 use super::facing::Facing;
 use super::select::{self, NearFar};
 use super::stained::Stained;
-use super::VoxelRenderer;
+use super::{lighting, VoxelRenderer};
 use crate::gpu_timer::GpuTimer;
 use crate::pipeline::DEPTH;
 use bytemuck::{Pod, Zeroable};
@@ -21,6 +21,7 @@ mod bindings;
 mod casters;
 mod cube;
 mod pick;
+pub(super) use pick::tint;
 
 /// 同时有影子的灯数。与 `EDGE` 都和着色器里的同名常量一致。
 const LAMPS: usize = 8;
@@ -29,6 +30,9 @@ const MORE: usize = 56;
 const EDGE: u32 = 256;
 /// 动态偏移要求的对齐。
 const STRIDE: u64 = 256;
+const HEADER: u64 = std::mem::size_of::<Block>() as u64;
+const BYTES: u64 = HEADER + std::mem::size_of::<lighting::Table>() as u64;
+const _: () = assert!(BYTES <= 16 * 1024);
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -36,6 +40,7 @@ struct Block {
     faces: [[f32; 16]; 6],
     lamps: [Entry; LAMPS],
     more: [Entry; MORE],
+    local: [f32; 4], // 移动灯分区的最小角和灯数，0 盏时不读后面的表
 }
 
 #[repr(C)]
@@ -109,7 +114,7 @@ impl LampMaps {
         };
         let layers = LAMPS as u32 * 6;
         let faces = buffer("voxel lamp faces", STRIDE * u64::from(layers));
-        let lamps = buffer("voxel lamps", std::mem::size_of::<Block>() as u64);
+        let lamps = buffer("voxel lamps", BYTES);
         let face_group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("lamp face"),
             layout: &layout.face,
@@ -163,7 +168,17 @@ impl VoxelRenderer {
             faces: turned.map(|m| m.to_cols_array()),
             more: [Entry::zeroed(); MORE],
             lamps: [Entry::zeroed(); LAMPS],
+            local: [0.; 4],
         };
+        if self.effects.has(Effects::LAMP) {
+            if let Some((area, table)) =
+                lighting::gather(self.origin, eye, &self.local_lights, &mut self.spaces)
+            {
+                block.local = area;
+                self.queue
+                    .write_buffer(&maps.lamps, HEADER, bytemuck::bytes_of(&table));
+            }
+        }
         if !wanted {
             self.queue
                 .write_buffer(&maps.lamps, 0, bytemuck::bytes_of(&block));

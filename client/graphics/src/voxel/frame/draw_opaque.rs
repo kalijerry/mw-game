@@ -58,7 +58,7 @@ impl VoxelRenderer {
         self.draw_air(pass, timer);
     }
 
-    /// 天空、半透明区块、能量光束和雨。
+    /// 天空、半透明区块和半透明特效。
     pub(crate) fn draw_air(&self, pass: &mut RenderPass<'_>, timer: Option<&GpuTimer>) {
         if let Some(t) = timer {
             t.open(pass);
@@ -77,13 +77,18 @@ impl VoxelRenderer {
             self.indirect.as_ref().map(|args| args.translucent.buffer()),
         );
         self.record_clear_spaces(pass, 2);
+        self.draw_translucent_effects(pass);
+        if let Some(t) = timer {
+            t.mark_pass(pass, "translucent");
+        }
+    }
+
+    /// 普通和分层光影共用同一绘制顺序，粒子在光束之后、雨丝之前。
+    pub(in super::super) fn draw_translucent_effects(&self, pass: &mut RenderPass<'_>) {
         self.draw_plumes(pass);
         self.draw_energy(pass);
         self.draw_particles(pass);
         self.draw_rain(pass);
-        if let Some(t) = timer {
-            t.mark_pass(pass, "translucent");
-        }
     }
 
     /// 本帧的剔除输入；没有间接多绘或没有不透明区块时为 `None`。

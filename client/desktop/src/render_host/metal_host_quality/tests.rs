@@ -18,12 +18,11 @@ fn report(temporal: bool, spatial: bool, interp: bool) -> MetalReport {
     }
 }
 
-fn quality(method: HostUpscaleMethod, temporal: bool, scale: f32) -> HostQuality {
+fn quality(temporal: bool, scale: f32) -> HostQuality {
     HostQuality {
         scale,
         temporal,
         sharpness: 0.3,
-        method,
         glow: false,
         depth_blur: false,
     }
@@ -50,35 +49,25 @@ fn upscale_request_and_refusal_fallback_behave_consistently() {
     let r_none = report(false, false, false);
 
     assert_eq!(
-        resolve_upscale_request(&quality(HostUpscaleMethod::Own, false, 0.67), &r_all),
+        resolve_upscale_request(&quality(false, 0.67), &r_all),
         (1.0, UpscaleMode::Off, None)
     );
-    assert_eq!(
-        resolve_upscale_request(&quality(HostUpscaleMethod::Ai, true, 0.5), &r_all),
-        (0.5, UpscaleMode::MetalFxTemporal, None)
-    );
-    let (_, mode, refused) =
-        resolve_upscale_request(&quality(HostUpscaleMethod::Ai, true, 0.5), &r_spatial);
-    assert_eq!(mode, UpscaleMode::MetalFxSpatial);
-    assert!(refused.is_some());
-    assert_eq!(
-        effective_upscale_method(Some(HostUpscaleMethod::Ai), mode, true),
-        Some(HostUpscaleMethod::Own)
-    );
-
-    let (_, x_mode, x_refused) =
-        resolve_upscale_request(&quality(HostUpscaleMethod::XessSr, true, 0.67), &r_all);
-    assert_eq!(x_mode, UpscaleMode::MetalFxTemporal);
-    assert!(x_refused.is_some());
-    assert_eq!(
-        effective_upscale_method(Some(HostUpscaleMethod::XessSr), x_mode, true),
-        Some(HostUpscaleMethod::Own)
-    );
-
-    let (sc, off_mode, off_refused) =
-        resolve_upscale_request(&quality(HostUpscaleMethod::Own, true, 0.67), &r_none);
-    assert_eq!((sc, off_mode), (1.0, UpscaleMode::Off));
-    assert!(off_refused.is_some());
+    for (report, expected) in [
+        (&r_all, UpscaleMode::MetalFxTemporal),
+        (&r_spatial, UpscaleMode::MetalFxSpatial),
+    ] {
+        let (scale, mode, refusal) = resolve_upscale_request(&quality(true, 0.67), report);
+        assert_eq!((scale, mode), (0.67, expected));
+        assert!(refusal.is_none());
+        assert_eq!(
+            effective_upscale_method(mode),
+            Some(HostUpscaleMethod::General)
+        );
+    }
+    let (scale, mode, refusal) = resolve_upscale_request(&quality(true, 0.67), &r_none);
+    assert_eq!((scale, mode), (1.0, UpscaleMode::Off));
+    assert!(refusal.is_some());
+    assert_eq!(effective_upscale_method(mode), None);
 }
 
 #[test]

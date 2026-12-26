@@ -34,7 +34,6 @@ pub fn run(
     seed: i64,
     until: Option<&str>,
     out: Option<&str>,
-    need: Option<&str>,
     clock_start: Instant,
     start_idx: usize,
     save_dir: Option<&std::path::Path>,
@@ -102,14 +101,7 @@ pub fn run(
             break;
         }
     }
-    let Some(need) = need else { return Ok(()) };
-    match bot.diary.legs.iter().find(|l| l.name == need) {
-        Some(l) => l
-            .stuck
-            .clone()
-            .map_or(Ok(()), |e| Err(format!("没做到“{need}”：{e}"))),
-        None => Err(format!("没有走到“{need}”这一步")),
-    }
+    Ok(())
 }
 
 fn dispatch_goal(bot: &mut Bot, memo: &mut BaseMemo, name: &str) -> Result<(), Stuck> {

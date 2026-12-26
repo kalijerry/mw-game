@@ -60,10 +60,15 @@ impl VoxelRenderer {
         &self,
         device: &Device,
         (indirect, grid): (Option<&TextureView>, Option<&VoxelGrid>),
+        mut rays: crate::view::Rays,
         encoder: &mut CommandEncoder,
         color: &TextureView,
         depth: &TextureView,
     ) {
+        // 同一提交里的主视图通道共用这次写入。平面倒影有独立镜头，始终不读主视图间接光。
+        rays.planes[3] = f32::from(indirect.is_some());
+        self.queue
+            .write_buffer(&self.lens, 0, bytemuck::bytes_of(&rays));
         let (Some(geometry), Some(pipeline), Some(shadow)) =
             (&self.geometry, &self.active().light, &self.shadow)
         else {

@@ -3,6 +3,7 @@
 //! GPU ownership ends here. Render inputs borrow a complete, read-only scene.
 mod blit;
 mod capture;
+pub mod debris;
 mod device;
 mod device_select;
 mod diagnostics;
@@ -44,6 +45,7 @@ pub mod voxel;
 
 pub use device::GpuReport;
 use device::Screen;
+pub use device_select::BackendPreference;
 pub use draw_times::{DrawDetail, DrawTimes};
 use geometry::{cube_mesh, Batch};
 pub use gpu_timer::{PassCounts, PassTime};
@@ -119,7 +121,19 @@ impl Renderer {
         compat: bool,
         method: UpscaleMethod,
     ) -> Result<Self, String> {
-        Self::new(Screen::open(Some(target.into()), size, compat, method)?)
+        Self::window_with_preference(target, size, compat, method, BackendPreference::Auto)
+    }
+
+    /// 按后端偏好打开窗口。Windows 兼容模式始终只用 DX12，且关闭多重采样。
+    /// 实际启用的后端见 [`Renderer::gpu_report`]。
+    pub fn window_with_preference(
+        target: impl Into<SurfaceTarget<'static>>,
+        size: [u32; 2],
+        compat: bool,
+        method: UpscaleMethod,
+        preference: BackendPreference,
+    ) -> Result<Self, String> {
+        Self::open(Some(target.into()), size, compat, method, preference)
     }
 
     /// Screenshots finished or failed since the last call; never waits. Call once a frame.
@@ -128,24 +142,52 @@ impl Renderer {
     }
 
     pub fn offscreen(size: [u32; 2], compat: bool) -> Result<Self, String> {
-        Self::new(Screen::open(None, size, compat, UpscaleMethod::General)?)
+        Self::offscreen_with_preference(size, compat, BackendPreference::Auto)
     }
 
-    fn new(screen: Screen) -> Result<Self, String> {
-        let device = &screen.device;
-        let (pipelines, stage, mesh, hud) = guarded(device, || {
-            let pipelines = Passes::new(device);
-            let stage = stage::Stage::new(
-                device,
-                screen.size,
-                screen.output(),
-                &pipelines.layouts,
-                screen.gpu.transient_saves_memory,
-            );
-            let mesh = cube_mesh(device);
-            let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
-            (pipelines, stage, mesh, hud)
-        })?;
+    /// 离屏测试和跑分与窗口使用同一套后端选择和回退规则。
+    pub fn offscreen_with_preference(
+        size: [u32; 2],
+        compat: bool,
+        preference: BackendPreference,
+    ) -> Result<Self, String> {
+        Self::open(None, size, compat, UpscaleMethod::General, preference)
+    }
+
+    /// 为离屏同帧对照按所选算法申请原生设备特性，调用方仍需逐帧核对实际算法。
+    pub fn offscreen_with_method(
+        size: [u32; 2],
+        compat: bool,
+        method: UpscaleMethod,
+    ) -> Result<Self, String> {
+        Self::open(None, size, compat, method, BackendPreference::Auto)
+    }
+
+    fn open(
+        target: Option<SurfaceTarget<'static>>,
+        size: [u32; 2],
+        compat: bool,
+        method: UpscaleMethod,
+        preference: BackendPreference,
+    ) -> Result<Self, String> {
+        let prepare = |screen: &Screen| {
+            let device = &screen.device;
+            guarded(device, || {
+                let pipelines = Passes::new(device);
+                let stage = stage::Stage::new(
+                    device,
+                    screen.size,
+                    screen.output(),
+                    &pipelines.layouts,
+                    screen.gpu.transient_saves_memory,
+                );
+                let mesh = cube_mesh(device);
+                let hud = egui_wgpu::Renderer::new(device, screen.format, Default::default());
+                (pipelines, stage, mesh, hud)
+            })
+        };
+        let (screen, (pipelines, stage, mesh, hud)) =
+            Screen::open_with_preference(target, size, compat, method, preference, prepare)?;
         Ok(Self {
             times: DrawTimes::default(),
             screen,

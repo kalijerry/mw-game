@@ -68,6 +68,7 @@ fn slot(c: vec2<i32>) -> u32 {
     if landed[index] == 0u {
         // 刚露出来的地方：由近到远一圈圈找，取最先碰到的那圈里最远的表面，延伸它的颜色。
         var farthest = 0xffffffffu;
+        var candidate = here;
         var reach = 1;
         for (var ring = 0u; ring < RINGS && farthest == 0xffffffffu; ring++) {
             for (var y = -1; y <= 1; y++) {
@@ -75,16 +76,40 @@ fn slot(c: vec2<i32>) -> u32 {
                     let i = slot(here + vec2(x, y) * reach);
                     if i == 0xffffffffu { continue; }
                     let key = landed[i];
-                    if key != 0u && key < farthest {
+                    // 等深时优先同行或同列，避免把邻行纹理带入横移的空洞。
+                    let axial = x == 0 || y == 0;
+                    if key != 0u && (key < farthest || (key == farthest && axial)) {
                         farthest = key;
                         index = i;
-                        base = (vec2<f32>(here + vec2(x, y) * reach) + 0.5) / size;
+                        candidate = here + vec2(x, y) * reach;
                     }
                 }
             }
             reach *= 2;
         }
         if farthest == 0xffffffffu { return textureSampleLevel(color, smooth_sampler, uv, 0.); }
+        // 第一圈可能只碰到正在离开的前景。沿它指向上一帧的方向跨过空洞，
+        // 至多走半帧的位移，遇到表面就停，只有更远的表面才能替换候选。
+        let back = p.ahead * unpack2x16float(moved[index]) * size;
+        let span = max(abs(back.x), abs(back.y));
+        if dot(back, vec2<f32>(here - candidate)) > 0. && span > 1. {
+            let limit = i32(ceil(min(span, 32.)));
+            for (var step = min(reach, limit); ; step = min(step * 2, limit)) {
+                let at_pixel = here + vec2<i32>(round(back / span * f32(step)));
+                let i = slot(at_pixel);
+                if i == 0xffffffffu { break; }
+                let key = landed[i];
+                if key != 0u {
+                    if key < farthest {
+                        candidate = at_pixel;
+                        index = i;
+                    }
+                    break;
+                }
+                if step >= limit { break; }
+            }
+        }
+        base = (vec2<f32>(candidate) + 0.5) / size;
     }
     let shift = p.ahead * unpack2x16float(moved[index]);
     // 从画面外进来的内容没有颜色可取，延伸边缘；按本像素的位置算，条纹才连续。

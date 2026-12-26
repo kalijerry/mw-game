@@ -3,7 +3,7 @@
 use super::gait::Pose;
 use super::pack::FigureModel;
 use super::style::{builtin_bones, Bone, BoneSpec, Style, DEFAULT_ORDER, TILE_NAMES, UNIT};
-use super::Person;
+use super::{Dresser, FigurePart, Outfit, Person};
 use crate::voxel::drops::{push_quads, DropShape, FACES};
 use crate::voxel::held::{self, Quad};
 use crate::voxel::mesh::{ChunkMesh, MeshPart};
@@ -29,6 +29,8 @@ pub struct FigureDraw {
     pub held_outline: Vec<Quad>,
     /// 来自材质包的部件表覆写；为 `None` 时使用内置表。
     pub model: Option<Arc<FigureModel>>,
+    /// 衣橱造型，共享定义；运动历史归各自的穿着者。
+    pub outfit: Option<Arc<Outfit>>,
 }
 
 /// 一只方块的六面贴图，顺序同 [`FACES`]：+X、-X、+Y、-Y、+Z（背后）、-Z（正面）。
@@ -157,33 +159,29 @@ fn push_held(out: &mut MeshPart, forearm: Affine3A, d: &FigureDraw, light: [u8; 
     push_quads(out, forearm * grip, &quads, &tiles, light);
 }
 
-fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
-    let p = &d.person;
-    let light = [d.block_light, d.sky_light];
-    let root =
-        Affine3A::from_rotation_translation(p.turn * Quat::from_rotation_y(-d.pose.yaw), feet);
-    let fore_r = if let Some(model) = d.model.as_deref() {
-        let frame = skeleton_with(&d.pose, &model.bones, &model.order);
+fn push_part(out: &mut MeshPart, transform: Affine3A, part: &FigurePart, d: &FigureDraw) {
+    let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
+    let at = transform * Affine3A::from_translation((lo + hi) / 2.);
+    let skin = Skin {
+        tiles: part.faces.map(|t| d.tiles[t as usize]),
+        glow: part.glow,
+        uv: part.uv,
+    };
+    push_box(out, at, (hi - lo) / 2., &skin, [d.block_light, d.sky_light]);
+}
+
+fn body(out: &mut MeshPart, root: Affine3A, d: &FigureDraw, frame: &PoseFrame) {
+    if let Some(model) = d.model.as_deref() {
         for part in &model.parts {
-            let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
             let idx = part.bone as usize;
             let bone_tf = match part.pivot {
                 Some(pivot) => frame.parent[idx] * about(pivot, frame.rot[idx]),
                 None => frame.world[idx],
             };
-            let at = root * bone_tf * Affine3A::from_translation((lo + hi) / 2.);
-            let skin = Skin {
-                tiles: part.faces.map(|t| d.tiles[t as usize]),
-                glow: part.glow,
-                uv: part.uv,
-            };
-            push_box(out, at, (hi - lo) / 2., &skin, light);
+            push_part(out, root * bone_tf, part, d);
         }
-        super::armor::push_armor(out, root, &frame, p.armor, light);
-        frame.world[Bone::ForeR as usize]
     } else {
-        let bones = builtin_bones();
-        let frame = skeleton_with(&d.pose, &bones, &DEFAULT_ORDER);
+        let light = [d.block_light, d.sky_light];
         for part in d.style.parts() {
             let (lo, hi) = (Vec3::from(part.lo) * UNIT, Vec3::from(part.hi) * UNIT);
             let tile = |t: super::style::Tile| d.tiles[t as usize];
@@ -202,14 +200,42 @@ fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw) {
             };
             push_box(out, at, (hi - lo) / 2., &skin, light);
         }
-        super::armor::push_armor(out, root, &frame, p.armor, light);
-        frame.world[Bone::ForeR as usize]
-    };
-    push_held(out, root * fore_r, d, light);
+    }
 }
 
-/// 所有人的网格，按所在区块分组；`revision` 每次要比上次大。
+fn push_figure(out: &mut MeshPart, feet: Vec3, d: &FigureDraw, motion: &mut Dresser, dt: f32) {
+    let p = &d.person;
+    let facing = p.turn * Quat::from_rotation_y(-d.pose.yaw);
+    let root = Affine3A::from_rotation_translation(facing, feet);
+    let frame = match d.model.as_deref() {
+        Some(model) => skeleton_with(&d.pose, &model.bones, &model.order),
+        None => skeleton_with(&d.pose, &builtin_bones(), &DEFAULT_ORDER),
+    };
+    if !d.outfit.as_ref().is_some_and(|item| item.replace) {
+        body(out, root, d, &frame);
+    }
+    if let Some(item) = &d.outfit {
+        let worn = motion.pose(item, p, dt, facing, &frame);
+        for (anchor, part) in &item.parts {
+            push_part(out, root * worn.transform(*anchor, &frame), part, d);
+        }
+    }
+    let light = [d.block_light, d.sky_light];
+    super::armor::push_armor(out, root, &frame, p.armor, light);
+    push_held(out, root * frame.world[Bone::ForeR as usize], d, light);
+}
+
+/// 所有人的静帧网格，按所在区块分组；连续动画使用 [`Dresser::meshes`]。
 pub fn figure_meshes(figures: &[FigureDraw], revision: u64) -> Vec<ChunkMesh> {
+    assemble(figures, revision, &mut Dresser::default(), 0.)
+}
+
+pub(super) fn assemble(
+    figures: &[FigureDraw],
+    revision: u64,
+    motion: &mut Dresser,
+    dt: f32,
+) -> Vec<ChunkMesh> {
     let mut by_chunk: BTreeMap<[i64; 3], ChunkMesh> = BTreeMap::new();
     for d in figures {
         let key = d
@@ -223,7 +249,13 @@ pub fn figure_meshes(figures: &[FigureDraw], revision: u64) -> Vec<ChunkMesh> {
             revision,
             ..ChunkMesh::default()
         });
-        push_figure(&mut mesh.opaque, (d.person.feet - origin).as_vec3(), d);
+        push_figure(
+            &mut mesh.opaque,
+            (d.person.feet - origin).as_vec3(),
+            d,
+            motion,
+            dt,
+        );
     }
     by_chunk.into_values().collect()
 }

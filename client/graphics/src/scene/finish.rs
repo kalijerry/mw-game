@@ -160,6 +160,7 @@ impl Renderer {
                 let rest = s.device.create_command_encoder(&Default::default());
                 earlier.push(std::mem::replace(encoder, rest).finish());
                 earlier.push(own);
+                kit.upscaler.after_native(encoder);
                 true
             }
             Err(why) => {

@@ -12,6 +12,20 @@ fn every_shader_the_renderer_builds_is_valid() {
         ("motion", crate::motion::SOURCE),
         ("upscale/dilate", include_str!("upscale/dilate.wgsl")),
         (
+            "upscale/nss/pre",
+            concat!(
+                include_str!("upscale/nss/common.wgsl"),
+                include_str!("upscale/nss/pre.wgsl")
+            ),
+        ),
+        (
+            "upscale/nss/post",
+            concat!(
+                include_str!("upscale/nss/common.wgsl"),
+                include_str!("upscale/nss/post.wgsl")
+            ),
+        ),
+        (
             "framegen/extrapolate",
             include_str!("framegen/extrapolate.wgsl"),
         ),

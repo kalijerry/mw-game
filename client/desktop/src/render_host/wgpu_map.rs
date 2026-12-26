@@ -27,6 +27,7 @@ pub(super) fn map_upscale(method: UpscaleMethod) -> HostUpscaleMethod {
         UpscaleMethod::General => HostUpscaleMethod::General,
         UpscaleMethod::Own => HostUpscaleMethod::Own,
         UpscaleMethod::XessSr => HostUpscaleMethod::XessSr,
+        UpscaleMethod::Nss => HostUpscaleMethod::Nss,
     }
 }
 

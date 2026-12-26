@@ -43,6 +43,19 @@ impl LightRows {
         (0..ROWS).flat_map(|r| self.row(r))
     }
 
+    /// 每格都恰好是这个光照字节。多种行必有差异，单行也可能沿 x 变化。
+    pub(crate) fn filled_with(&self, value: u8) -> bool {
+        self.index.is_none() && self.rows[0] == [value; ROW]
+    }
+
+    /// 方块光占每格的低四位。每种行至少出现一次，整块判定只需检查各行一次。
+    pub(crate) fn has_block_light(&self) -> bool {
+        const MASK: u128 = u128::from_ne_bytes([15; ROW]);
+        self.rows
+            .iter()
+            .any(|row| u128::from_ne_bytes(*row) & MASK != 0)
+    }
+
     /// 堆上占用的字节数，供监控使用。
     pub fn heap_bytes(&self) -> usize {
         self.index.as_ref().map_or(0, |i| i.len()) + self.rows.len() * ROW
@@ -56,5 +69,45 @@ impl Index<usize> for LightRows {
     #[inline]
     fn index(&self, i: usize) -> &u8 {
         &self.row(i / ROW)[i % ROW]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn compare(cells: &[u8; CHUNK_VOLUME]) {
+        let rows = LightRows::new(cells);
+        for value in [0, 0xF0, 0x07, 0xFF] {
+            assert_eq!(rows.filled_with(value), cells.iter().all(|&v| v == value));
+        }
+        assert_eq!(rows.has_block_light(), cells.iter().any(|&v| v & 15 != 0));
+    }
+
+    #[test]
+    fn uniform_and_repeated_rows_match_the_uncompressed_cells() {
+        for level in [0, 0xF0, 0x07, 0xFF] {
+            let mut cells = [level; CHUNK_VOLUME];
+            compare(&cells);
+            // 只有一种行，但这一行里有两种亮度。
+            for row in cells.chunks_exact_mut(ROW) {
+                row[ROW - 1] ^= 0x10;
+            }
+            compare(&cells);
+            cells[CHUNK_VOLUME - 1] ^= 1;
+            compare(&cells);
+        }
+    }
+
+    #[test]
+    fn every_row_can_be_distinct_and_only_the_last_cell_lit() {
+        let mut cells = [0; CHUNK_VOLUME];
+        for (r, row) in cells.chunks_exact_mut(ROW).enumerate() {
+            row[0] = (r as u8) << 4;
+            row[1] = (r as u8) & 0xF0;
+        }
+        compare(&cells);
+        cells[CHUNK_VOLUME - 1] = 0xF1;
+        compare(&cells);
     }
 }

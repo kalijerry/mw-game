@@ -1,5 +1,7 @@
 //! 流式加载的后台任务公共逻辑：范围判定、生成请求与结果放入世界。
 
+mod coverage;
+
 use super::budget::Budget;
 use super::depth::Kind;
 use super::*;
@@ -27,10 +29,30 @@ impl ChunkStreamer {
     /// 立即撤销地形、网格及在途结果。下一帧通知渲染器移除。
     pub fn revoke(&mut self, pos: ChunkPos) {
         let mut out = StreamUpdate::default();
+        // 撤销不经过分帧卸载。只撤回在途请求时，邻块的遮挡没有变化。
+        if self.world.is_loaded(pos) {
+            for face in mw_world::Face::ALL {
+                let n = pos.neighbor(face);
+                if self.world.chunk(n).is_none_or(|chunk| chunk.is_empty()) {
+                    continue;
+                }
+                // 远处保活的区块等走近后再建，避免被同帧的成批改动取走。
+                if self.is_ticketed(n) && !self.needs_mesh(n) {
+                    self.note_stale_ticket_mesh(n);
+                } else {
+                    self.world.mark_mesh_dirty(n);
+                }
+            }
+        }
         self.unload_with(&[pos], false, &mut out);
         self.lighting.remove(&pos);
         self.diag.remove(pos);
         self.revoked.extend(out.removed);
+    }
+
+    /// 整个场景正在撤销，停止加载旧视野时也要逐帧交还已撤掉的网格。
+    pub fn take_revoked(&mut self) -> Vec<[Coord; 3]> {
+        std::mem::take(&mut self.revoked)
     }
 
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
@@ -77,14 +99,12 @@ impl ChunkStreamer {
     /// 棱角相邻的区块，等齐了再算光照和网格，避免同一区块在加载期间反复重建。
     pub(super) fn neighbours_present(&self, p: ChunkPos) -> bool {
         self.source.deferred()
-            || p.neighbors26()
-                .into_iter()
-                .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
+            || neighbours(p).all(|n| self.world.is_loaded(n) || !self.within(n, 0))
     }
 
     /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。
     pub(super) fn ready(&self, p: ChunkPos) -> bool {
-        self.light_busy.get(&p).is_none_or(|n| *n == 0) && self.neighbours_present(p)
+        !self.light_busy.contains(p) && self.neighbours_present(p)
     }
 
     /// 若加载半径发生变化，重建预排序偏移表；未变化时直接复用缓存。
@@ -121,6 +141,9 @@ impl ChunkStreamer {
         let center = self.center;
         let limit = self.max_generating();
         let mut batch = Vec::new();
+        if self.load_cursor == 0 && self.generating.len() < limit {
+            self.load_cursor = self.covered_prefix();
+        }
         while self.generating.len() < limit && self.load_cursor < self.load_offsets.len() {
             let [dx, dy, dz] = self.load_offsets[self.load_cursor];
             self.load_cursor += 1;

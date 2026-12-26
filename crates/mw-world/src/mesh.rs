@@ -92,6 +92,8 @@ pub const FLAG_WAVING: u8 = 1;
 pub const FLAG_LIQUID_SURFACE: u8 = 2;
 /// 顶点标志：自发光方块，不受环境明暗影响。
 pub const FLAG_EMISSIVE: u8 = 4;
+/// 倾斜盒面的 `uv` 已按倾斜前的位置和面的朝向取好，按每格 32 步保留。
+pub const FLAG_FINE_UV: u8 = 8;
 /// 顶点标志：叶簇这类不贴着方块面的贴片，随风摆动。`uv` 以整张贴图为 1，渲染器直接用，不按位置推算。
 ///
 /// 标志只有六位，16 与水色共用；水不会随风摆动，所以叶簇固定带上 [`FLAG_WAVING`]，两位都在才算。

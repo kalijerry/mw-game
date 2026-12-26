@@ -49,6 +49,10 @@ pub fn start(args: &[OsString]) -> Result<bool, String> {
         eprintln!("上次带实验的运行没有正常结束，实验功能已全部关闭。");
     }
     for (key, on) in [("--lab", true), ("--lab-no", false)] {
+        // 上次异常时先按单遍启动，不能让同一条启动命令再次打开剔除。
+        if on && crate::fast_raster::enabled() && session.tripped() {
+            continue;
+        }
         if let Some(id) = value(args, key)? {
             let id = id.to_string_lossy();
             if !session.set(&id, on).map_err(io)? {
@@ -71,13 +75,14 @@ pub fn start(args: &[OsString]) -> Result<bool, String> {
         manage = true;
         import(Path::new(from), &dir)?;
     }
-    if manage {
+    if manage && !off {
         session.healthy().map_err(io)?;
     }
     let state = State {
         session,
         started: Instant::now(),
-        confirmed: manage,
+        // 强制全关的对照不确认上次实验是否正常。
+        confirmed: manage || off,
         listed: false,
     };
     STATE
@@ -120,6 +125,14 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
         return;
     };
     let id = mw_lab_occlusion::ID;
+    if crate::fast_raster::enabled() {
+        // 实验版可能已保存其他档位的选择，快速档不混入超分和超远地形。
+        for item in EXPERIMENTS {
+            if item.id != id && s.session.active(item.id) {
+                s.session.fail(item.id, "快速光栅仅支持遮挡剔除实验");
+            }
+        }
+    }
     if !s.session.active(id) {
         gpu.remove_chunk_culler();
     } else if let Err(why) = gpu.set_chunk_culler(|device| Box::new(Occlusion::new(device))) {
@@ -128,7 +141,7 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));
     crate::far_view::sync(gpu, game);
-    upscale::sync(&s.session, gpu);
+    upscale::sync(&s.session);
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
 }
@@ -159,14 +172,6 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
         if let Err(why) = s.session.set(e.id, on) {
             eprintln!("实验开关读写失败：{why}");
         }
-        // 超分对比的几项是单选。
-        if on && upscale::IDS.contains(&e.id) {
-            for other in upscale::IDS.iter().filter(|id| **id != e.id) {
-                if let Err(why) = s.session.set(other, false) {
-                    eprintln!("实验开关读写失败：{why}");
-                }
-            }
-        }
         // 重新打开后要再跑够一段时间才算正常。
         s.started = Instant::now();
         s.confirmed = false;
@@ -174,15 +179,20 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
     apply(gpu, game);
 }
 
-/// 超分对比开着时切到下一项。返回有没有切。
-pub fn next_upscaler(gpu: &mut Renderer, game: &VoxelGame) -> bool {
-    let Some(id) = upscale::next() else {
+/// 实验版 F3+Y 在通用超分测试与玩家自己的画质设置之间切换。
+pub fn toggle_upscale(gpu: &mut Renderer, game: &VoxelGame) -> bool {
+    let Some(row) = EXPERIMENTS.iter().position(|e| e.id == upscale::ID) else {
         return false;
     };
-    let Some(row) = EXPERIMENTS.iter().position(|e| e.id == id) else {
+    let Some(Ok(state)) = STATE.get().map(Mutex::lock) else {
         return false;
     };
-    toggle(row, true, gpu, game);
+    if state.session.forced_off() || crate::fast_raster::enabled() {
+        return false;
+    }
+    let on = !state.session.chosen(upscale::ID);
+    drop(state);
+    toggle(row, on, gpu, game);
     true
 }
 

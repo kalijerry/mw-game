@@ -146,6 +146,8 @@ pub(crate) enum HostUpscaleMethod {
     Own,
     /// 可选厂商超分。
     XessSr,
+    /// 外置的神经采样运行库。
+    Nss,
 }
 
 /// 插帧生成器的运行模式。
@@ -190,8 +192,6 @@ pub(crate) struct HostQuality {
     pub temporal: bool,
     /// 超分锐化强度（`0.0..=1.0`）。
     pub sharpness: f32,
-    /// 请求的超分算法。
-    pub method: HostUpscaleMethod,
     /// 是否启用光晕。
     pub glow: bool,
     /// 是否启用背景景深模糊。

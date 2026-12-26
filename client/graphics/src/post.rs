@@ -125,16 +125,12 @@ impl Post {
         let one = |label, format| {
             let output = Output { format, samples: 1 };
             let usage = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST;
+            #[cfg(test)]
+            let usage = usage | TextureUsages::COPY_SRC;
             targets::texture(device, label, [1, 1], output, targets::readable(usage))
         };
         let exposure = one("exposure", EXPOSURE);
-        // 第一帧还没测过光，超分先读到 1（半精度）。
-        queue.write_texture(
-            exposure.as_image_copy(),
-            &0x3c00u16.to_le_bytes(),
-            TexelCopyBufferLayout::default(),
-            exposure.size(),
-        );
+        init_exposure(queue, &exposure);
         Self {
             sampler: device.create_sampler(&SamplerDescriptor {
                 mag_filter: FilterMode::Linear,
@@ -167,13 +163,31 @@ impl Post {
         &self.exposure
     }
 
-    /// 下一帧直接跳到新曝光，不慢慢适应。换世界、传送之后用。
+    /// 超分在测光前读取上一帧的曝光，换世界时也要把这张贴图恢复到初值。
+    pub fn begin_world(&mut self, queue: &Queue) {
+        if self.adapted {
+            init_exposure(queue, &self.exposure);
+        }
+        self.reset();
+    }
+
+    /// 下一帧直接按当前画面测光和对焦，不慢慢适应。
     pub fn reset(&mut self) {
         self.adapted = false;
         if let Some(b) = &mut self.blur {
             b.reset();
         }
     }
+}
+
+/// 第一帧还没测过光，超分先读到 1（半精度）。
+fn init_exposure(queue: &Queue, exposure: &Texture) {
+    queue.write_texture(
+        exposure.as_image_copy(),
+        &0x3c00u16.to_le_bytes(),
+        TexelCopyBufferLayout::default(),
+        exposure.size(),
+    );
 }
 
 #[cfg(test)]

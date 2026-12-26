@@ -22,6 +22,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::GroundCover),
             // ② 光影与材质
             Cell::Field(Field::Shaders),
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
+            Cell::Field(Field::GraphicsBackend),
             Cell::Field(Field::BlockPack),
             Cell::Field(Field::TextureSize),
             Cell::Field(Field::Particles),
@@ -31,8 +33,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             // ③ 超分与帧生成
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
+            #[cfg(target_os = "windows")]
             Cell::Field(Field::UpscaleMethod),
-            Cell::Field(Field::NeuralModel),
             Cell::Field(Field::Sharpness),
             Cell::Field(Field::FrameGen),
             // ④ 帧率与测试

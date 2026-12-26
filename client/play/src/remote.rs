@@ -173,6 +173,8 @@ impl VoxelGame {
             generator: mw_worldgen::versioning::GeneratorPin::default(),
             mainline: Default::default(),
             expedition: Default::default(),
+            magic: Default::default(),
+            bio: Default::default(),
             in_hand: None,
             worn_armor: Default::default(),
         }

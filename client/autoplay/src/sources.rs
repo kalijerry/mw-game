@@ -21,7 +21,7 @@ fn dig_secs(name: &str) -> f64 {
 
 /// 自然长出来的方块。别的方块只能先摆下再挖，不算来源。
 fn is_wild(name: &str) -> bool {
-    const WILD: [&str; 25] = [
+    const WILD: [&str; 23] = [
         "stone",
         "dirt",
         "grass",
@@ -45,10 +45,24 @@ fn is_wild(name: &str) -> bool {
         "cooled_basalt",
         "specialty_red_crystal",
         "specialty_resin_vine",
+    ];
+    const NON_HOME_WILD: [&str; 6] = [
+        "ore_tungsten",
         "vault_ore_resonite",
         "vault_ore_resonite_charged",
+        "far_uranium",
+        "far_tungsten",
+        "stellar_particle",
     ];
     let n = name.trim_start_matches("base:");
+    if NON_HOME_WILD.contains(&n)
+        || n.starts_with("vault_ore_")
+        || n.starts_with("far_")
+        || n.starts_with("ore_realm_")
+        || n.starts_with("ore_complex_")
+    {
+        return false;
+    }
     let log = n == "log"
         || ["birch", "pine", "redwood", "steam"]
             .iter()
@@ -114,6 +128,56 @@ pub(crate) fn recipe_ways(
     }
 }
 
+/// 把 `StationBook` 里的流体配方（含无输入的 source 配方与多流体输入/输出配方）记入来源表。
+pub(crate) fn fluid_ways(ways: &mut BTreeMap<String, Vec<Way>>) {
+    let Ok(book) = mw_play::station_book() else {
+        return;
+    };
+    fluid_ways_from(book.fluids(), ways);
+}
+
+/// 解析流体配方集合；无输入且产出流体的视作 source 采集配方，多流体输入/输出逐个登记产物。
+pub(crate) fn fluid_ways_from(
+    fluids: &[mw_items::FluidRecipe],
+    ways: &mut BTreeMap<String, Vec<Way>>,
+) {
+    for r in fluids {
+        if r.fluids_out.is_empty() && r.items_out.is_empty() {
+            continue;
+        }
+        let secs = f64::from(r.time_ms.max(1)) / 1000.0;
+        let is_source = r.fluids_in.is_empty() && r.items_in.is_empty();
+        let mut inputs = Vec::with_capacity(r.items_in.len() + r.fluids_in.len());
+        if !is_source {
+            inputs.extend(r.items_in.iter().cloned());
+            inputs.extend(r.fluids_in.iter().cloned());
+        }
+        for (fluid, ml) in &r.fluids_out {
+            if *ml == 0 {
+                continue;
+            }
+            let tag = if is_source { "fluid:src:" } else { "fluid:" };
+            ways.entry(fluid.clone()).or_default().push(Way {
+                how: How::Machine(r.station.clone(), format!("{tag}{}:{fluid}", r.station)),
+                inputs: inputs.clone(),
+                out: *ml,
+                secs,
+            });
+        }
+        for (item, count) in &r.items_out {
+            if *count == 0 {
+                continue;
+            }
+            ways.entry(item.clone()).or_default().push(Way {
+                how: How::Machine(r.station.clone(), format!("fluid:{}:{item}", r.station)),
+                inputs: inputs.clone(),
+                out: *count,
+                secs,
+            });
+        }
+    }
+}
+
 /// 一炉同时出整套铸件；这里按其中一种记账，别的算白得。
 pub(crate) fn cast_ways(ways: &mut BTreeMap<String, Vec<Way>>) {
     use mw_play::casting::rules::{COPPER, LAYOUTS, TIN};
@@ -141,4 +205,87 @@ pub fn good_tin(layout: usize) -> u32 {
     (1..=MAX_TIN)
         .find(|&t| (l.good.0..=l.good.1).contains(&tin_permille(l.copper, t)))
         .unwrap_or(MAX_TIN)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_items::FluidRecipe;
+
+    #[test]
+    fn is_wild_excludes_cross_dim_and_vault_ores() {
+        for name in [
+            "base:stone",
+            "ore_iron",
+            "base:ore_copper",
+            "log_birch",
+            "bloom_gold",
+            "clay",
+        ] {
+            assert!(is_wild(name), "{name} should be wild");
+        }
+        for name in [
+            "ore_tungsten",
+            "base:ore_tungsten",
+            "vault_ore_resonite",
+            "base:vault_ore_resonite_charged",
+            "far_uranium",
+            "stellar_particle",
+            "base:far_tungsten",
+            "base:ore_realm_1",
+            "base:ore_complex_controller_t3",
+        ] {
+            assert!(!is_wild(name), "{name} must not be wild");
+        }
+    }
+
+    #[test]
+    fn fluid_ways_parses_source_and_multi_fluid_recipes() {
+        let fluids = vec![
+            FluidRecipe {
+                station: "pump_rig_t2".into(),
+                fluids_out: vec![("crude_oil".into(), 1000)],
+                time_ms: 2000,
+                ..Default::default()
+            },
+            FluidRecipe {
+                station: "air_separator_t3".into(),
+                fluids_out: vec![("nitrogen".into(), 1560), ("oxygen".into(), 420)],
+                time_ms: 2000,
+                ..Default::default()
+            },
+            FluidRecipe {
+                station: "electrolyzer_t4".into(),
+                fluids_in: vec![("water".into(), 8000)],
+                fluids_out: vec![("hydrogen".into(), 6400), ("oxygen".into(), 1600)],
+                time_ms: 2000,
+                ..Default::default()
+            },
+            FluidRecipe {
+                station: "foundry_controller_t3".into(),
+                fluids_in: vec![("molten_titanium".into(), 100)],
+                items_out: vec![("ingot_titanium".into(), 1)],
+                time_ms: 1000,
+                ..Default::default()
+            },
+        ];
+        let mut ways = BTreeMap::new();
+        fluid_ways_from(&fluids, &mut ways);
+        assert!(ways["crude_oil"][0].inputs.is_empty());
+        assert_eq!(ways["crude_oil"][0].out, 1000);
+        assert_eq!(
+            ways["crude_oil"][0].how,
+            How::Machine(
+                "pump_rig_t2".into(),
+                "fluid:src:pump_rig_t2:crude_oil".into()
+            )
+        );
+        assert!(ways["nitrogen"][0].inputs.is_empty());
+        assert_eq!(ways["oxygen"].len(), 2);
+        assert_eq!(ways["hydrogen"][0].inputs, vec![("water".into(), 8000)]);
+        assert_eq!(
+            ways["ingot_titanium"][0].inputs,
+            vec![("molten_titanium".into(), 100)]
+        );
+    }
 }

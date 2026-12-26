@@ -50,11 +50,7 @@ impl World {
         };
         if solid_dark(chunk, registry) {
             // 此前有光从这里传出去过（区块被替换），四周都要重算。
-            if self
-                .light
-                .get(&pos)
-                .is_some_and(|l| l.iter().any(|&v| v != 0))
-            {
+            if self.light.get(&pos).is_some_and(|l| !l.filled_with(0)) {
                 return PlainLight::No;
             }
             self.settle(pos, &DARK_CELLS);
@@ -73,8 +69,7 @@ impl World {
             return PlainLight::No;
         }
         // 留着旧的方块光：光源刚撤走，四周可能也有残光，要整区重算才能一起清掉。
-        let lamplit = |l: &Arc<LightRows>| l.iter().any(|&v| v & 15 != 0);
-        if self.light.get(&pos).is_some_and(lamplit) {
+        if self.light.get(&pos).is_some_and(|l| l.has_block_light()) {
             return PlainLight::No;
         }
         let above = pos.neighbor(Face::PosY);
@@ -95,10 +90,7 @@ impl World {
         if near.iter().any(|&n| self.chunk(n).is_some_and(emits)) {
             return PlainLight::No;
         }
-        let changed = self
-            .light
-            .get(&pos)
-            .is_none_or(|l| l.iter().any(|&v| v != OPEN));
+        let changed = self.light.get(&pos).is_none_or(|l| !l.filled_with(OPEN));
         self.settle(pos, &OPEN_CELLS);
         if changed {
             self.mark_mesh_dirty(pos);

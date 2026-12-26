@@ -43,13 +43,14 @@ impl Overlay {
         );
         self.privacy_rect.set(Some(rect));
         Area::new(Id::new("mw-map-privacy-btn"))
-            .order(Order::Foreground)
+            // 同一层的 Area 会先于 HUD 画笔合成，和侧栏一样放在地图上方。
+            .order(Order::Tooltip)
             .fixed_pos(rect.min)
             .show(ctx, |ui| {
                 ui.set_min_size(rect.size());
                 let resp = ui.allocate_rect(rect, egui::Sense::click());
                 let (fill, border, ink) = if self.privacy {
-                    (pal.accent, pal.accent, pal.bg_scrim)
+                    (pal.accent, pal.accent, pal.text_on_accent)
                 } else if resp.hovered() {
                     (pal.surface_recessed, pal.accent, pal.text_primary)
                 } else {
@@ -124,9 +125,63 @@ mod tests {
         assert!(!note.contains("-35"));
         assert!(note.contains("•••"));
         assert_eq!(o.clipboard.as_deref(), Some("12 70 -35"));
+    }
 
-        // 顶栏按钮切换请求只消费一次。
-        o.privacy_toggle.set(true);
+    #[test]
+    fn privacy_button_draws_above_the_map_header_and_clicks_once() {
+        use egui::{Event, PointerButton, RawInput, Shape};
+
+        let ctx = egui::Context::default();
+        let mut o = Overlay::new(None);
+        o.map.open_at_player();
+        let info = super::super::tests_minimap::info_at(glam::DVec3::ZERO);
+        let pal = HudPalette::for_look(info.look);
+        let draw = |o: &Overlay, time, events| {
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, egui::vec2(800., 500.))),
+                time: Some(time),
+                events,
+                ..Default::default()
+            };
+            ctx.run_ui(input, |ui| o.draw(ui.ctx(), &info)).shapes
+        };
+        // 首帧测量 Area，待渐显结束后检查最终合成顺序。
+        draw(&o, 0., vec![]);
+        for (time, privacy, ink) in [
+            (0.2, false, pal.text_secondary),
+            (0.3, true, pal.text_on_accent),
+        ] {
+            o.privacy = privacy;
+            let shapes = draw(&o, time, vec![]);
+            let rect = o.privacy_rect.get().unwrap();
+            let mut header_drawn = false;
+            let mut label_color = None;
+            for clipped in shapes {
+                match clipped.shape {
+                    Shape::Rect(r) if r.fill == pal.surface_hud && r.rect.contains_rect(rect) => {
+                        header_drawn = true;
+                    }
+                    Shape::Text(t) if rect.contains(t.pos) => {
+                        assert!(header_drawn, "顶栏背景遮住了隐私按钮");
+                        label_color = Some(t.galley.job.sections[0].format.color);
+                    }
+                    _ => {}
+                }
+            }
+            assert_eq!(label_color, Some(ink));
+        }
+
+        let pos = o.privacy_rect.get().unwrap().center();
+        draw(&o, 0.4, vec![Event::PointerMoved(pos)]);
+        for (time, pressed) in [(0.5, true), (0.6, false)] {
+            let event = Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            };
+            draw(&o, time, vec![event]);
+        }
         assert!(o.take_privacy_toggle());
         assert!(!o.take_privacy_toggle());
     }

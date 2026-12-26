@@ -23,12 +23,14 @@ mod open;
 mod plain;
 mod scratch;
 mod seed;
+mod snapshot;
 pub use apply::apply_region;
-pub use estimate::estimate_sky;
+pub use estimate::{estimate_sky, SkyCover};
 pub use open::estimate_open;
 pub use plain::PlainLight;
 use scratch::{with_scratch, LightScratch};
 use seed::{flood, seed_from_outside};
+pub use snapshot::LightSnapshot;
 
 use crate::block::BlockRegistry;
 use crate::coords::{ChunkPos, CHUNK_SIZE};

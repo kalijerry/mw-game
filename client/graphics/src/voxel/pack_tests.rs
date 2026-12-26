@@ -87,3 +87,15 @@ fn a_lower_tier_never_samples_more_than_the_next() {
         assert!(tier.contains(&("CLOUD_DRIFT", 0.)));
     }
 }
+
+#[test]
+fn fast_raster_has_its_own_forward_sampling_path() {
+    let fast = ShaderPack::fast_raster();
+    assert!(fast.is_builtin() && fast.caps().fast_raster);
+    assert_eq!(fast.tier, Tier::Baseline);
+    assert!(!fast.caps().deferred && !fast.caps().linear);
+    assert!(has_entry_points(&fast.source, fast.tier));
+    assert!(!fast.source.contains("smooth_sampler"));
+    assert!(!ShaderPack::builtin().caps().fast_raster);
+    assert!(BUILTIN.contains("smooth_sampler"));
+}

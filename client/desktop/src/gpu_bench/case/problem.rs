@@ -20,7 +20,8 @@ impl Case {
 
     /// 从 `now` 切到这份配置，只改不同的部分。返回渲染器用不了时的说明。
     pub fn apply(&self, gpu: &mut Renderer, now: Option<&Case>) -> Result<(), String> {
-        let msaa = |c: &Case| c.off != Some(Toggle::Msaa);
+        let fast = crate::fast_raster::enabled();
+        let msaa = |c: &Case| !fast && c.off != Some(Toggle::Msaa);
         if now.is_none_or(|n| n.tier != self.tier) {
             view::set_shaders(gpu, self.tier)?;
         }
@@ -35,9 +36,15 @@ impl Case {
             gpu.keep_offscreen_target();
         }
         gpu.set_quality(self.quality());
+        if fast && gpu.samples() != 1 {
+            return Err("快速光栅未使用单采样".into());
+        }
         let (voxels, _) = gpu.voxels().ok_or("体素渲染器未启用")?;
         if voxels.tier() != self.tier {
             return Err("实际光影档位与请求不符".into());
+        }
+        if voxels.fast_raster() != fast {
+            return Err("快速光栅的实际开关与请求不符".into());
         }
         voxels.effects = self.off.map_or(Effects::ALL, Toggle::effects);
         Ok(())

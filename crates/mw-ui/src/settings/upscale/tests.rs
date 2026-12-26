@@ -58,54 +58,17 @@ fn automatic_scale_follows_the_client_and_survives_saving() {
 }
 
 #[test]
-fn the_method_is_kept_by_name_but_needs_its_library() {
-    let mut s = Settings::default();
-    assert_eq!(s.upscale.method(), UpscaleMethod::Own);
-    s.toggle(Field::UpscaleMethod);
-    assert_eq!(s.upscale.method, UpscaleMethod::General, "没有库文件时跳过");
-    assert!(s.to_json().contains("\"general\""));
-    assert_eq!(
-        Settings::from_json(&s.to_json()).unwrap().upscale,
-        s.upscale
-    );
-
-    s.upscale.xess_installed = true;
-    s.toggle(Field::UpscaleMethod);
-    assert_eq!(s.upscale.method, UpscaleMethod::Ai);
-    s.toggle(Field::UpscaleMethod);
-    assert_eq!(s.upscale.method, UpscaleMethod::Neural);
-    s.toggle(Field::UpscaleMethod);
-    s.toggle(Field::UpscaleMethod);
-    assert!(s.to_json().contains("xess_sr"));
-    let mut back = Settings::from_json(&s.to_json()).unwrap();
-    assert_eq!(back.upscale.method, UpscaleMethod::XessSr);
-    assert_eq!(back.upscale.method(), UpscaleMethod::Own);
-    back.upscale.xess_installed = true;
-    assert_eq!(back.upscale.method(), UpscaleMethod::XessSr);
-    back.toggle(Field::UpscaleMethod);
-    assert_eq!(back.upscale.method, UpscaleMethod::General);
-    let s = Settings::from_json(r#"{"upscale": {"method": "later"}}"#).unwrap();
-    assert_eq!(s.upscale.method, UpscaleMethod::Own);
-}
-
-#[test]
-fn smoothing_is_on_when_the_shaders_need_it_until_the_player_chooses() {
-    let mut u = UpscaleSettings {
-        needs_smoothing: true,
-        ..Default::default()
-    };
-    assert!(u.temporal());
-    assert_eq!(u.method(), UpscaleMethod::Own);
-    // 换算法就是玩家在做主，开关保持打开。
-    u.toggle_method();
-    assert_eq!(
-        (u.temporal, u.method()),
-        (Some(true), UpscaleMethod::General)
-    );
-    u.toggle();
-    assert!(!u.temporal());
-    u = UpscaleSettings::default();
-    assert!(!u.temporal(), "其他档位照旧");
+fn smoothing_uses_general_until_the_player_turns_it_off() {
+    assert_eq!(Settings::default().upscale.method, UpscaleMethod::General);
+    let mut s =
+        Settings::from_json(r#"{"shaders":"high","upscale":{"method":"xess_sr"}}"#).unwrap();
+    assert_eq!(s.upscale.method, UpscaleMethod::General);
+    assert_eq!(s.upscale.temporal, None);
+    assert!(s.upscale.temporal());
+    s.toggle(Field::Upscale);
+    let back = Settings::from_json(&s.to_json()).unwrap();
+    assert_eq!(back.upscale.temporal, Some(false));
+    assert!(!back.upscale.temporal());
 }
 
 #[test]
@@ -125,85 +88,16 @@ fn generating_frames_brings_upscaling_along() {
 }
 
 #[test]
-fn selecting_ai_enables_temporal_without_replacing_other_preferences() {
-    let mut s = Settings::default();
-    s.upscale.temporal = Some(false);
-    s.upscale.scale = None;
-    s.upscale.auto_scale = 70;
-    s.upscale.sharpness = 0.65;
-    s.upscale.generate = true;
-    s.toggle(Field::UpscaleMethod);
-    assert!(!s.upscale.temporal());
-    s.toggle(Field::UpscaleMethod);
-    assert!(s.upscale.temporal() && s.upscale.ai_active());
-    assert_eq!(s.upscale.scale(), 50);
-    assert_eq!(s.value_text(Field::RenderScale), "50%");
-    assert_eq!(s.fraction(Field::RenderScale), 3. / f32::from(STEPS));
-    assert!(!s.upscale.generating());
-    assert_eq!(s.upscale.sharpness(), 0.);
-    assert_eq!(s.fraction(Field::Sharpness), 0.);
-    s.set_fraction(Field::RenderScale, 0.);
-    s.set_fraction(Field::Sharpness, 1.);
-    s.toggle(Field::FrameGen);
-    let mut back = Settings::from_json(&s.to_json()).unwrap();
-    assert_eq!(back.upscale.method(), UpscaleMethod::Ai);
-    assert_eq!(back.upscale.scale(), 50);
-    assert_eq!(back.upscale.scale, None);
-    back.toggle(Field::UpscaleMethod);
-    assert_eq!(back.upscale.method(), UpscaleMethod::Neural);
-    assert_eq!(back.upscale.neural_model, NeuralModel::V2);
-    back.toggle(Field::UpscaleMethod);
-    assert_eq!(back.upscale.method(), UpscaleMethod::Own);
-    assert!(back.upscale.generating());
-    assert_eq!(back.upscale.sharpness(), 0.65);
-    assert_eq!(back.upscale.scale(), 100);
-}
-
-#[test]
-fn turning_ai_off_restores_the_scale_and_keeps_the_method() {
-    let mut s = Settings::from_json(r#"{"upscale":{"method":"ai"}}"#).unwrap();
-    s.upscale.needs_smoothing = true;
-    assert_eq!(s.upscale.method(), UpscaleMethod::Ai);
-    assert!(s.upscale.temporal());
-    s.toggle(Field::Upscale);
-    assert_eq!(s.upscale.scale(), 100);
-    assert!(!s.upscale.ai_active());
-    s.toggle(Field::FrameGen);
-    assert!(!s.upscale.generate && !s.upscale.temporal());
-    s.set_fraction(Field::RenderScale, 0.);
-    assert_eq!(s.upscale.scale(), SCALE.0);
-    s.toggle(Field::Upscale);
-    assert!(s.upscale.ai_active());
-    assert_eq!(s.upscale.scale(), 50);
-}
-
-#[test]
-fn neural_defaults_to_v2_switches_to_v1_and_roundtrips() {
-    let mut s = Settings::default();
-    assert!(s.upscale.locked(Field::NeuralModel));
-    s.toggle(Field::NeuralModel);
-    assert_eq!(s.upscale.neural_model, NeuralModel::V2);
-
-    let mut s = Settings::from_json(r#"{"upscale":{"method":"neural","scale":80}}"#).unwrap();
-    assert_eq!(s.upscale.method(), UpscaleMethod::Neural);
-    assert_eq!(s.upscale.neural_model, NeuralModel::V2);
-    assert!(s.upscale.neural_active() && s.upscale.fixed_half_scale());
-    assert!(!s.upscale.locked(Field::NeuralModel));
-    assert!(s.upscale.locked(Field::RenderScale));
-    assert!(s.upscale.locked(Field::Sharpness));
-    assert!(s.upscale.locked(Field::FrameGen));
-    assert_eq!(s.upscale.scale(), 50);
-    assert_eq!(s.upscale.sharpness(), 0.);
-    assert!(!s.upscale.generating());
-
-    s.toggle(Field::NeuralModel);
-    assert_eq!(s.upscale.neural_model, NeuralModel::V1);
-    let back = Settings::from_json(&s.to_json()).unwrap();
-    assert_eq!(back.upscale.method(), UpscaleMethod::Neural);
-    assert_eq!(back.upscale.neural_model, NeuralModel::V1);
-
-    let mut off = back;
-    off.toggle(Field::Upscale);
-    assert!(!off.upscale.neural_active());
-    assert_eq!(off.upscale.scale(), 80);
+fn direct_legacy_values_cannot_reactivate_model_restrictions() {
+    for method in [UpscaleMethod::Ai, UpscaleMethod::Neural] {
+        let u = UpscaleSettings {
+            method,
+            temporal: Some(true),
+            generate: true,
+            ..Default::default()
+        };
+        assert!(u.generating());
+        assert_eq!(u.scale(), 100);
+        assert_eq!(u.sharpness(), 0.3);
+    }
 }

@@ -103,7 +103,6 @@ impl SettingsPage {
         let has_view = self.cells().contains(&Cell::Field(Field::RenderDistance));
         let key = match () {
             () if !has_view => return None,
-            () if s.upscale.ai_active() => "settings.view.ai",
             () if s.render_distance > HEAVY_VIEW_CHUNKS => "settings.view.heavy",
             () if s.upscale.blurry() => "settings.view.blurry",
             () => return None,

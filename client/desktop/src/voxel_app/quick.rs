@@ -16,7 +16,10 @@ impl Play {
         let active = self.locked && !self.overlay.focus(self.vui.ui.open()).captured();
         (down && active).then(|| self.note_press(a));
         match a {
-            mw_ui::Action::Attack => self.attack = down && active,
+            mw_ui::Action::Attack => {
+                self.attack = down && active;
+                self.attack_pressed |= down && active;
+            }
             mw_ui::Action::Use => {
                 self.using = down && active;
                 self.use_pressed |= down && active;

@@ -36,7 +36,7 @@ impl Play {
         if self.overlay.point_in_map_ui(self.cursor, screen) {
             return;
         }
-        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
+        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None), false);
         // 菜单和工具条上的点击归它们自己。
         if self.overlay.map_covered(self.cursor) {
             self.left_down = false;
@@ -124,7 +124,7 @@ impl Play {
         let size = self.window.inner_size();
         let k = self.window.scale_factor() as f32;
         let screen = (size.width as f32 / k, size.height as f32 / k);
-        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None));
+        let info = status::hud_info(&self.game, &self.vui.ui, None, ("", 0., None), false);
         let wp_out = self.overlay.apply_wp_ui(screen, &info);
         if let Some(note) = wp_out.note {
             self.push_notice(note);

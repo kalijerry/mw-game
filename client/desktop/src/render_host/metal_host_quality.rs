@@ -75,89 +75,33 @@ pub(super) fn resolve_upscale_request(
         return (1.0, UpscaleMode::Off, None);
     }
     let scale = q.scale.clamp(0.35, 1.0);
-    match q.method {
-        HostUpscaleMethod::Ai => {
-            if report.metalfx_temporal {
-                (scale, UpscaleMode::MetalFxTemporal, None)
-            } else if report.metalfx_spatial {
-                (
-                    scale,
-                    UpscaleMode::MetalFxSpatial,
-                    Some("当前设备不支持 MetalFX 时域超分，已回退到空间超分".into()),
-                )
-            } else {
-                (
-                    1.0,
-                    UpscaleMode::Off,
-                    Some("当前设备不支持 MetalFX 超分".into()),
-                )
-            }
-        }
-        HostUpscaleMethod::XessSr => {
-            if report.metalfx_temporal {
-                (
-                    scale,
-                    UpscaleMode::MetalFxTemporal,
-                    Some("Metal 后端不支持 XeSS-SR，已回退到 MetalFX 时域超分".into()),
-                )
-            } else if report.metalfx_spatial {
-                (
-                    scale,
-                    UpscaleMode::MetalFxSpatial,
-                    Some("Metal 后端不支持 XeSS-SR，已回退到 MetalFX 空间超分".into()),
-                )
-            } else {
-                (
-                    1.0,
-                    UpscaleMode::Off,
-                    Some("Metal 后端不支持 XeSS-SR 且当前设备不支持 MetalFX".into()),
-                )
-            }
-        }
-        HostUpscaleMethod::General | HostUpscaleMethod::Own => {
-            if report.metalfx_temporal {
-                (scale, UpscaleMode::MetalFxTemporal, None)
-            } else if report.metalfx_spatial {
-                (scale, UpscaleMode::MetalFxSpatial, None)
-            } else {
-                (
-                    1.0,
-                    UpscaleMode::Off,
-                    Some("当前设备不支持 MetalFX 超分".into()),
-                )
-            }
-        }
+    if report.metalfx_temporal {
+        (scale, UpscaleMode::MetalFxTemporal, None)
+    } else if report.metalfx_spatial {
+        (scale, UpscaleMode::MetalFxSpatial, None)
+    } else {
+        (
+            1.0,
+            UpscaleMode::Off,
+            Some("当前设备不支持 MetalFX 超分".into()),
+        )
     }
 }
 
-/// 将请求与实际生效的 MetalFX 模式映射回桌面端 [`HostUpscaleMethod`]。
-pub(super) fn effective_upscale_method(
-    requested: Option<HostUpscaleMethod>,
-    active: UpscaleMode,
-    refused: bool,
-) -> Option<HostUpscaleMethod> {
+/// 系统时域和空间放大都属于通用路径，按实际模式报告。
+pub(super) fn effective_upscale_method(active: UpscaleMode) -> Option<HostUpscaleMethod> {
     match active {
         UpscaleMode::Off => None,
-        UpscaleMode::MetalFxTemporal => Some(match requested {
-            Some(HostUpscaleMethod::Ai) => HostUpscaleMethod::Ai,
-            Some(HostUpscaleMethod::XessSr) => HostUpscaleMethod::Own,
-            Some(HostUpscaleMethod::General) => HostUpscaleMethod::General,
-            Some(HostUpscaleMethod::Own) | None => HostUpscaleMethod::Own,
-        }),
-        UpscaleMode::MetalFxSpatial => Some(match requested {
-            Some(HostUpscaleMethod::Ai) if refused => HostUpscaleMethod::Own,
-            Some(HostUpscaleMethod::XessSr) => HostUpscaleMethod::Own,
-            _ => HostUpscaleMethod::General,
-        }),
+        UpscaleMode::MetalFxTemporal | UpscaleMode::MetalFxSpatial => {
+            Some(HostUpscaleMethod::General)
+        }
     }
 }
 
-/// `MetalHost` 侧缓存的超分请求与拒绝/失败状态。
+/// `MetalHost` 侧缓存的超分失败原因。
 #[cfg(target_os = "macos")]
 #[derive(Default)]
 pub(super) struct MetalQualityState {
-    requested: Option<HostUpscaleMethod>,
-    refused: Option<String>,
     failed: Option<String>,
 }
 
@@ -169,14 +113,12 @@ impl MetalQualityState {
         q: HostQuality,
     ) -> HostQualityOutcome {
         let (scale, mode, pre_refused) = resolve_upscale_request(&q, renderer.report());
-        self.requested = q.temporal.then_some(q.method);
         renderer.set_upscale(scale, mode);
         let active = renderer.upscale_active_mode();
-        self.refused = pre_refused.or_else(|| renderer.upscale_refused().map(str::to_owned));
         let unavailable = (mode != UpscaleMode::Off && active == UpscaleMode::Off)
             || (q.temporal && mode == UpscaleMode::Off);
         self.failed = if unavailable {
-            self.refused.clone()
+            pre_refused.or_else(|| renderer.upscale_refused().map(str::to_owned))
         } else {
             None
         };
@@ -187,21 +129,7 @@ impl MetalQualityState {
         &self,
         renderer: &mw_metal::Renderer,
     ) -> Option<HostUpscaleMethod> {
-        let active = renderer.upscale_active_mode();
-        effective_upscale_method(
-            self.requested,
-            active,
-            self.upscale_refused(renderer).is_some(),
-        )
-    }
-
-    pub(super) fn upscale_refused<'a>(
-        &'a self,
-        renderer: &'a mw_metal::Renderer,
-    ) -> Option<&'a str> {
-        self.refused
-            .as_deref()
-            .or_else(|| renderer.upscale_refused())
+        effective_upscale_method(renderer.upscale_active_mode())
     }
 
     pub(super) fn upscale_failed(&self) -> Option<&str> {

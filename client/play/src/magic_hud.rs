@@ -240,3 +240,30 @@ impl MagicHudState {
         })
     }
 }
+
+impl crate::game::VoxelGame {
+    /// 只读访问魔法玩法包 HUD 状态。
+    pub fn magic_hud(&self) -> &MagicHudState {
+        &self.magic
+    }
+
+    /// 可变访问魔法玩法包 HUD 状态（供宿主同步通关弹窗标记）。
+    pub fn magic_hud_mut(&mut self) -> &mut MagicHudState {
+        &mut self.magic
+    }
+
+    /// 标记魔法通关结算已展示，避免重复弹出。
+    pub fn mark_magic_victory_shown(&mut self) {
+        self.magic.mark_victory_shown();
+    }
+
+    /// 从存档标志预置魔法 `victory_shown`。
+    pub fn seed_magic_victory_shown(&mut self, shown: bool) {
+        self.magic.seed_victory_shown(shown);
+    }
+
+    /// 取出首次魔法通关结算摘要并置位 `victory_shown`。
+    pub fn take_magic_victory_popup(&mut self) -> Option<MagicVictorySummary> {
+        self.magic.take_victory_popup()
+    }
+}

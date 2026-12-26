@@ -68,10 +68,17 @@ impl InputState {
         self.held.push((raw, mapped));
     }
 
-    /// 松开时取回按下时翻成的键。
-    pub fn release(&mut self, raw: KeyCode) -> Option<KeyCode> {
+    /// 自动重复沿用首次按下的映射，松开时取走它。首次按下仍由当前场景决定。
+    pub fn held_event(&mut self, raw: KeyCode, down: bool, repeat: bool) -> Option<KeyCode> {
+        if down && !repeat {
+            return None;
+        }
         let i = self.held.iter().position(|h| h.0 == raw)?;
-        Some(self.held.swap_remove(i).1)
+        Some(if down {
+            self.held[i].1
+        } else {
+            self.held.swap_remove(i).1
+        })
     }
 
     /// 失去焦点时松开的键收不到，全部忘掉。
@@ -97,6 +104,24 @@ mod tests {
             s.capture(KeyCode::ShiftLeft, false).as_deref(),
             Some("ShiftLeft")
         );
+    }
+
+    #[test]
+    fn repeats_and_release_keep_the_original_action_until_the_next_press() {
+        let mut s = InputState::default();
+        let raw = KeyCode::KeyW;
+        s.press(raw, KeyCode::KeyW);
+        // 上车后 W 改成了刹车。按住期间仍须松开原来的前进键。
+        for _ in 0..2 {
+            assert_eq!(s.held_event(raw, true, true), Some(KeyCode::KeyW));
+        }
+        assert_eq!(s.held_event(raw, false, false), Some(KeyCode::KeyW));
+        assert_eq!(s.held_event(raw, false, false), None);
+        assert_eq!(s.held_event(raw, true, false), None);
+        s.press(raw, KeyCode::Space);
+        assert_eq!(s.held_event(raw, true, true), Some(KeyCode::Space));
+        s.clear();
+        assert_eq!(s.held_event(raw, false, false), None);
     }
 
     #[test]

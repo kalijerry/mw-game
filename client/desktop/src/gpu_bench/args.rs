@@ -1,6 +1,7 @@
 //! 命令行参数转成要跑的配置清单。
 
 use super::case::{Case, Toggle};
+use super::world_view::WorldView;
 use mw_graphics::voxel::pack::Tier;
 use std::ffi::OsString;
 
@@ -19,6 +20,8 @@ pub(super) struct Plan {
     pub samples: usize,
     /// 视距，单位区块。
     pub radius: i32,
+    /// 对齐游戏的区块分环、竖直视距和镜头。留空沿用历史机位配置。
+    pub world_view: Option<WorldView>,
     /// 只跑这些机位；空为全部。
     pub only: Vec<String>,
 }
@@ -55,6 +58,12 @@ impl Plan {
         ]
         .into_iter()
         .find_map(|(key, tier)| has(key).then_some(tier));
+        let world_view = has("--world-view");
+        if world_view && (matrix || tier.is_some() || has("--glow") || has("--toggles")) {
+            return Err(
+                "--world-view 只测基础档，请去掉光影档位、--glow、--matrix 和 --toggles".into(),
+            );
+        }
         let size = value("--size")
             .map(|v| {
                 v.as_deref()
@@ -66,7 +75,7 @@ impl Plan {
             let sizes = size
                 .as_ref()
                 .map_or(MATRIX_SIZES.as_slice(), std::slice::from_ref);
-            matrix_cases(quick, sizes, tier)
+            matrix_cases(quick, sizes, tier, !has("--general-only"))
         } else {
             let size = size.unwrap_or(DEFAULT_SIZE);
             let tier = tier.unwrap_or(Tier::Baseline);
@@ -81,8 +90,10 @@ impl Plan {
         if radius > MAX_RADIUS {
             return Err(format!("--radius 最大 {MAX_RADIUS}"));
         }
+        let radius = (if world_view { radius.max(2) } else { radius }) as i32;
         Ok(Self {
-            radius: radius as i32,
+            radius,
+            world_view: world_view.then(|| WorldView::new(radius)),
             cases,
             rounds: number(
                 "--rounds",
@@ -105,9 +116,9 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例；低档以上缩小渲染时两种超分都测，再加单项开关。
+/// 各尺寸、各档位、各渲染比例与单项开关。默认加测自研超分，游戏测试页传 `--general-only` 关闭对照。
 /// `quick` 只留日常会用的组合：最低档原生，低档以上原生与 67%。
-fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case> {
+fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>, compare: bool) -> Vec<Case> {
     let mut cases = Vec::new();
     for tier in [
         Tier::Baseline,
@@ -128,8 +139,8 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case
         for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                // 单独测低档以上的某一档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
-                if fancy && (scale < 1. || only.is_some()) {
+                // 单独测低档以上的某一档时也量自研算法的原生时域抗锯齿，保留不抗锯齿的对照。
+                if compare && fancy && (scale < 1. || only.is_some()) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
                 } else {
@@ -157,6 +168,36 @@ mod tests {
     fn plan(text: &str) -> Result<Plan, String> {
         let args: Vec<_> = text.split_whitespace().map(OsString::from).collect();
         Plan::parse(&args)
+    }
+
+    #[test]
+    fn world_view_is_opt_in_and_follows_the_game_camera() {
+        assert!(plan("--radius 32").unwrap().world_view.is_none());
+        let p = plan("--world-view --radius 32").unwrap();
+        let view = p.world_view.unwrap();
+        assert_eq!((p.radius, view.stream.radius_v), (32, 6));
+        assert_eq!((view.fov, view.far), (75., 768.));
+        assert_eq!(view.stream.lod, mw_stream::rings_for(32, 10));
+        let small = plan("--world-view --radius 6").unwrap().world_view.unwrap();
+        assert_eq!(small.far, 220.);
+        assert!(small.stream.lod.is_empty());
+    }
+
+    #[test]
+    fn world_view_only_measures_the_baseline() {
+        for flag in [
+            "--matrix",
+            "--low",
+            "--medium",
+            "--high",
+            "--top",
+            "--glow",
+            "--toggles",
+        ] {
+            assert!(plan(&format!("--world-view {flag}")).is_err(), "{flag}");
+            assert!(plan(flag).is_ok(), "{flag}");
+        }
+        assert!(plan("--fast-raster --world-view --radius 32 --size 2560x1440").is_ok());
     }
 
     #[test]
@@ -222,6 +263,8 @@ mod tests {
     #[test]
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
+        let page = plan("--matrix --general-only").unwrap();
+        assert!(page.cases.iter().eq(p.cases.iter().filter(|c| !c.own)));
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
         assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 46);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
@@ -238,6 +281,8 @@ mod tests {
     #[test]
     fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
         let p = plan("--matrix --quick").unwrap();
+        let page = plan("--matrix --general-only --quick").unwrap();
+        assert!(page.cases.iter().eq(p.cases.iter().filter(|c| !c.own)));
         assert_eq!((p.cases.len(), p.rounds), (26, 2));
         assert!(p.cases.iter().all(|c| c.off.is_none()));
     }

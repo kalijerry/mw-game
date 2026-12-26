@@ -3,6 +3,7 @@
 //! 模型和动作在 `mw_scene::voxel::held`（不碰材质包和显卡），贴图和形状在 [`assets`]，
 //! 画法在 `mw_graphics::viewmodel`。这里只做接线。
 pub(crate) mod assets;
+mod floodlight;
 
 use assets::{Assets, Thing};
 use glam::{DVec3, Mat3, Mat4, Vec3};
@@ -31,7 +32,9 @@ pub struct View<'a> {
     pub eye: DVec3,
     pub forward: Vec3,
     pub up: Vec3,
-    /// 第三人称、指挥台、死亡、隐藏界面时不画手；手里的光源照样亮。
+    /// 探照灯跟随玩家的真实眼位和视线，独立于第三人称和指挥台镜头。死亡时熄灭。
+    pub aim: Option<(DVec3, Vec3)>,
+    /// 第三人称、指挥台、死亡、隐藏界面时不画手。普通手持点光沿用原有规则。
     pub shown: bool,
     pub input: held::Input,
 }
@@ -142,9 +145,11 @@ impl Hand {
     }
 
     pub fn update(&mut self, gpu: &mut Renderer, game: &VoxelGame, view: View<'_>) {
-        let sun_dir = gpu
-            .voxels()
-            .and_then(|(v, _)| v.sky_override.map(|s| Vec3::from(s.sun_dir)));
+        let sun_dir = gpu.voxels().and_then(|(v, _)| {
+            let spot = if v.layered() { view.floodlight() } else { None };
+            v.set_local_lights(spot.as_slice());
+            v.sky_override.map(|s| Vec3::from(s.sun_dir))
+        });
         let (lamp, step) = self.step_hand(game, view, sun_dir);
         if let Some((v, _)) = gpu.voxels() {
             v.hand_lamp = lamp;
