@@ -114,8 +114,12 @@ impl Play {
             && (held(Key::ControlLeft)
                 || touch.sprint
                 || pad.action_held_in(pad_binds, scene, Action::Sprint));
+        let attack_tap = std::mem::take(&mut self.attack_pressed);
         let attack_raw = active
-            && (self.attack || touch.dig || pad.action_held_in(pad_binds, scene, Action::Attack));
+            && (self.attack
+                || attack_tap
+                || touch.dig
+                || pad.action_held_in(pad_binds, scene, Action::Attack));
         let use_raw = active && (self.using || pad.action_held_in(pad_binds, scene, Action::Use));
         let sneak = self.pad.latch_update(
             access,
