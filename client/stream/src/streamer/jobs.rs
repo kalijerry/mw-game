@@ -29,6 +29,21 @@ impl ChunkStreamer {
     /// 立即撤销地形、网格及在途结果。下一帧通知渲染器移除。
     pub fn revoke(&mut self, pos: ChunkPos) {
         let mut out = StreamUpdate::default();
+        // 撤销不经过分帧卸载。只撤回在途请求时，邻块的遮挡没有变化。
+        if self.world.is_loaded(pos) {
+            for face in mw_world::Face::ALL {
+                let n = pos.neighbor(face);
+                if self.world.chunk(n).is_none_or(|chunk| chunk.is_empty()) {
+                    continue;
+                }
+                // 远处保活的区块等走近后再建，避免被同帧的成批改动取走。
+                if self.is_ticketed(n) && !self.needs_mesh(n) {
+                    self.note_stale_ticket_mesh(n);
+                } else {
+                    self.world.mark_mesh_dirty(n);
+                }
+            }
+        }
         self.unload_with(&[pos], false, &mut out);
         self.lighting.remove(&pos);
         self.diag.remove(pos);
