@@ -127,7 +127,11 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             .any(|k| bot.slot_of(k).is_some());
         if bot.health < 14 && has_food {
             let away = (bot.feet() - pos).with_y(0.0).normalize_or(Vec3::Z);
-            let safe = pos + away * 8.0;
+            let mut safe = pos + away * 7.5;
+            if safe.x.hypot(safe.z) > 16.0 {
+                let norm = safe.with_y(0.0).normalize_or(Vec3::Z);
+                safe = Vec3::new(norm.x * 16.0, safe.y, norm.z * 16.0);
+            }
             let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
             let mut inp = FrameInput {
                 mouse_delta: md,
@@ -137,49 +141,53 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             bot.tick(inp);
             eat_if_hurt(bot);
             equip_best_weapon(bot);
-        } else if rounds % 18 < 6 {
-            // 贴近至剑距内挥击（<4.8m）。
-            if dist > 4.6 {
-                let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 4.0;
-                if bot.go(pos, &reach).is_err() {
-                    let mut inp = FrameInput {
-                        mouse_delta: bot.turn_to(pos.with_y(bot.eye().y)).0,
-                        ..FrameInput::default()
-                    };
-                    inp.movement.forward = 1.0;
-                    inp.movement.jump = true;
-                    bot.tick(inp);
-                }
-            } else {
-                let aim = pos + Vec3::Y * (height * 0.5);
-                let (md, aimed) = bot.turn_to(aim);
-                let mut inp = FrameInput {
-                    mouse_delta: md,
-                    attack_held: aimed && (rounds % 18 == 0 || rounds % 18 == 3),
-                    ..FrameInput::default()
-                };
-                inp.movement.forward = if dist > 4.0 { 0.8 } else { 0.0 };
-                bot.tick(inp);
-            }
-        } else {
-            // 挥击后立刻退到 6.6m 外规避首领 400ms 前摇的 6.0m 范围重击。
+        } else if rounds % 14 >= 8 && dist < 6.6 {
+            // 挥击后短暂退到 6.6m 外规避首领 400ms 前摇的 6.0m 范围重击，并限制在岛内。
             let away = (bot.feet() - pos).with_y(0.0).normalize_or(Vec3::Z);
-            let safe = pos + away * 7.2;
+            let mut safe = pos + away * 7.0;
+            if safe.x.hypot(safe.z) > 16.0 {
+                let norm = Vec3::new(-pos.x, 0.0, -pos.z).normalize_or(Vec3::Z);
+                safe = Vec3::new(norm.x * 7.0, bot.feet().y, norm.z * 7.0);
+            }
             let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
             let mut inp = FrameInput {
                 mouse_delta: md,
                 ..FrameInput::default()
             };
-            inp.movement.forward = if dist < 6.6 { 1.0 } else { 0.0 };
+            inp.movement.forward = 1.0;
+            bot.tick(inp);
+        } else if dist > 4.4 {
+            let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 4.0;
+            if dist > 6.5 {
+                let _ = bot.go(pos, &reach);
+            } else {
+                let mut inp = FrameInput {
+                    mouse_delta: bot.turn_to(pos.with_y(bot.eye().y)).0,
+                    ..FrameInput::default()
+                };
+                inp.movement.forward = 1.0;
+                bot.tick(inp);
+            }
+        } else {
+            let aim = pos + Vec3::Y * (height * 0.5);
+            let (md, aimed) = bot.turn_to(aim);
+            let mut inp = FrameInput {
+                mouse_delta: md,
+                attack_held: aimed && rounds.is_multiple_of(3),
+                ..FrameInput::default()
+            };
+            inp.movement.forward = if dist > 4.0 { 0.8 } else { 0.0 };
             bot.tick(inp);
         }
         rounds += 1;
         if rounds.is_multiple_of(12) {
             refresh_mainline(bot, 2);
+            equip_best_weapon(bot);
         }
         if rounds.is_multiple_of(120) {
+            let held = bot.inv.held().map(|s| bot.items.get(s.item).key.clone());
             eprintln!(
-                "    [界核守卫] r={rounds} dist={dist:.2} hp={} boss={}/{}",
+                "    [界核守卫] r={rounds} dist={dist:.2} hp={} boss={}/{} held={held:?}",
                 bot.health,
                 bot.mainline_view().boss_hp,
                 bot.mainline_view().boss_max_hp

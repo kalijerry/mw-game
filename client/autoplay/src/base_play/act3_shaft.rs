@@ -8,9 +8,20 @@ use mw_world::{BlockPos, Coord};
 /// 沿终境圣所南侧螺旋阶梯竖井安全下行至 `y = 25` 密室入口。
 pub(super) fn descend_sanctum_shaft(bot: &mut Bot) -> Result<(), Stuck> {
     // 找已载入的高处 sanctum_brick（井口 4 角柱位于最高层 rim_y），精确确定竖井中心。
-    let top_bricks = find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 28, 35, 110);
+    let mut top_bricks = find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 28, 35, 110);
+    if top_bricks.is_empty() && bot.cell().y < 55 {
+        for _ in 0..64 {
+            if bot.cell().y >= 66 || !super::mine_nav::climb_one(bot) {
+                break;
+            }
+        }
+        top_bricks = find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 36, 35, 110);
+    }
     if top_bricks.is_empty() {
-        return Err("附近已载入区块未找到终境圣所入口竖井".into());
+        return Err(format!(
+            "附近已载入区块未找到终境圣所入口竖井（me={:?}）",
+            bot.cell()
+        ));
     }
     let rim_y = top_bricks.iter().map(|p| p.y).max().unwrap_or(70);
     let rim_bricks: Vec<_> = top_bricks
@@ -120,6 +131,11 @@ pub(super) fn descend_sanctum_shaft(bot: &mut Bot) -> Result<(), Stuck> {
     }
     // 从竖井底部出口（-Z 方向）步入密室。
     let doorway = BlockPos::new(shaft_center.x, 25, shaft_center.z - 3);
-    let _ = bot.go(mid(doorway), &move |_, p| p.z <= doorway.z);
+    if bot.go(mid(doorway), &move |_, p| p.z <= doorway.z).is_err() {
+        for dz in [-1, -2, -3] {
+            let p = BlockPos::new(shaft_center.x, 25, shaft_center.z + dz);
+            let _ = super::act3_sanctum::march_chamber_to(bot, p, 0.8);
+        }
+    }
     Ok(())
 }

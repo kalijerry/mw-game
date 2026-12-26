@@ -39,6 +39,14 @@ pub(crate) fn craft_and_locate_sanctum(bot: &mut Bot) -> Result<(), Stuck> {
 
 /// 沿 `sanctum_hint` 方位前往圣所，从南侧螺旋竖井下行至 `y=24..=32` 密室并点亮全部 4 座门座。
 pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
+    // 0) 若仍在地下（如裂隙门附近），先爬回地表再长途行进，避免坠入岩浆丢装备。
+    if bot.cell().y < 55 && !bot.mainline_view().sanctum_hint.contains("已抵达") {
+        for _ in 0..64 {
+            if bot.cell().y >= 66 || !super::mine_nav::climb_one(bot) {
+                break;
+            }
+        }
+    }
     // 1) 按定位器方位长距离导航直到看见圣所砖。
     let mut marches = 0u32;
     loop {
@@ -49,11 +57,15 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
         safe_tidy(bot);
         refresh_mainline(bot, 10);
         let hint = bot.mainline_view().sanctum_hint.clone();
-        if hint.contains("已抵达")
-            || !find_loaded_blocks(bot, "base:sanctum_pedestal", bot.cell(), 32, 20, 32).is_empty()
-            || !find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 24, 56, 96).is_empty()
-        {
+        let near_ped =
+            !find_loaded_blocks(bot, "base:sanctum_pedestal", bot.cell(), 32, 20, 32).is_empty();
+        let near_brick =
+            !find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 24, 56, 96).is_empty();
+        if hint.contains("已抵达") || near_ped || near_brick {
             break;
+        }
+        if marches.is_multiple_of(8) && bot.have("sanctum_locator") > 0 {
+            let _ = use_item_any(bot, "sanctum_locator");
         }
         let Some((dx, dz)) = parse_compass_dir(&hint) else {
             use_item_any(bot, "sanctum_locator")?;
@@ -78,11 +90,8 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
         }
     }
 
-    // 2) 进入南侧螺旋竖井并下行至密室地面 y=25（下井前顺手补足浆果）。
+    // 2) 进入南侧螺旋竖井并下行至密室地面 y=25。
     if bot.cell().y > 32 {
-        if bot.have("berry") < 12 && bot.cell().y >= 50 {
-            let _ = bot.get("berry", 16);
-        }
         descend_sanctum_shaft(bot)?;
     }
 
@@ -108,6 +117,9 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
         march_chamber_to(bot, stand, 2.2)?;
         if let Err(e) = use_item_on_block(bot, "sanctum_key", ped) {
             eprintln!("    [门座] 点亮 {:?} 重试：{e}", ped);
+            if e.contains("看不见") && bot.cell().y > 25 {
+                let _ = descend_sanctum_shaft(bot);
+            }
             let _ = bot.go(mid(stand), &move |_, p| mid(p).distance(mid(stand)) <= 2.2);
             let _ = use_item_on_block(bot, "sanctum_key", ped);
         }
