@@ -208,6 +208,8 @@ fn clear_world_residuals_resets_gpu_state() {
     if let Some((voxels, _)) = gpu.voxels() {
         voxels.hand_lamp = [1.0, 2.0, 3.0, 1.0];
         voxels.sky_override = Some(mw_scene::voxel::sky::DayCycle(0.5).state());
+        voxels.set_in_lava(true);
+        assert!(voxels.is_in_lava());
         voxels.set_submerged(Some(mw_scene::voxel::submerged::Submerged {
             surface: 63.0,
             sky: 1.0,
@@ -230,6 +232,7 @@ fn clear_world_residuals_resets_gpu_state() {
     let (voxels, _) = gpu.voxels().expect("voxel renderer");
     assert_eq!(voxels.hand_lamp, [0.0; 4]);
     assert!(voxels.sky_override.is_none());
+    assert!(!voxels.is_in_lava());
 }
 
 #[test]

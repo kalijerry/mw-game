@@ -249,12 +249,35 @@ pub fn precipitation_near(game: &mw_play::VoxelGame, eye: DVec3) -> Precipitatio
     game.precipitation_at(cell.x, cell.z).at_height(cell.y)
 }
 
-/// 告诉渲染器镜头 `eye` 是不是在水里。`eye` 要给真正画画面的位置，第三人称和指挥台的镜头不在玩家眼睛上。
-pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3) {
-    if let Some((voxels, _)) = gpu.voxels() {
-        voxels.set_submerged(game.submerged_at(eye));
-        voxels.set_in_lava(game.head_in_lava(eye));
+/// 场景雾和界面遮罩共用这一帧实际镜头所在处的液体状态。
+#[derive(Clone, Copy)]
+pub(crate) struct Immersion {
+    pub water: Option<mw_scene::voxel::submerged::Submerged>,
+    pub in_lava: bool,
+    #[cfg(target_os = "macos")]
+    pub eye_y: f32,
+}
+
+impl Immersion {
+    pub fn at(game: &mw_play::VoxelGame, eye: DVec3) -> Self {
+        Self {
+            water: game.submerged_at(eye),
+            in_lava: game.head_in_lava(eye),
+            #[cfg(target_os = "macos")]
+            eye_y: eye.y as f32,
+        }
     }
+
+    pub fn apply(self, gpu: &mut Renderer) {
+        if let Some((voxels, _)) = gpu.voxels() {
+            voxels.set_submerged(self.water);
+            voxels.set_in_lava(self.in_lava);
+        }
+    }
+}
+
+pub fn set_submerged(gpu: &mut Renderer, game: &mw_play::VoxelGame, eye: DVec3) {
+    Immersion::at(game, eye).apply(gpu);
 }
 
 /// 把环境快照转换为天空与日光参数交给体素渲染器，天气不过渡，也不画雨。检查和测速用。

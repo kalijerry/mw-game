@@ -81,12 +81,19 @@ impl Play {
             self.display.frame_ms,
             self.gpu.gpu_ms(),
         );
-        let mut hud = status::hud_info(&self.game, &self.vui.ui, notice.as_deref(), perf);
+        let (at, forward, up) = self.shaken_view(&out);
+        let immersion = view::Immersion::at(&self.game, at);
+        let mut hud = status::hud_info(
+            &self.game,
+            &self.vui.ui,
+            notice.as_deref(),
+            perf,
+            immersion.in_lava,
+        );
         self.finish_hud(&mut hud, &out);
         hud.hurt_flash = self.hurt.flash();
         let marks = self.frame_marks(&out, cargo);
-        let (at, forward, up) = self.shaken_view(&out);
-        self.gpu.set_submerged(&self.game, at);
+        self.gpu.set_submerged(immersion);
         self.gpu.set_spectacles(&self.game, dt);
         let ctx = self.gui.egui_ctx().clone();
         if !self.pad_ui.is_empty() {
