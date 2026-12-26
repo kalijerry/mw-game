@@ -255,10 +255,6 @@ pub(crate) trait RenderHost {
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         None
     }
-    /// 请求的超分算法被后端拒绝或回退时的原因。
-    fn upscale_refused(&self) -> Option<&str> {
-        None
-    }
     /// 当前是否装着插帧生成器。
     fn generating(&self) -> bool {
         false

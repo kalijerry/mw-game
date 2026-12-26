@@ -2,7 +2,7 @@
 
 use super::{Cell, Entry};
 use crate::draw::IconKind;
-use crate::settings::{Field, Settings, UiStyle, UpscaleMethod};
+use crate::settings::{Field, Settings, UiStyle};
 
 /// 设置项呈现的控件形态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,8 +86,6 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         Field::UiStyle
         | Field::UiBrightness
         | Field::Shaders
-        | Field::UpscaleMethod
-        | Field::NeuralModel
         | Field::Particles
         | Field::SceneHints
         | Field::GroundCover
@@ -101,12 +99,6 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
 
 /// 字段当前是否处于锁定态；若锁定则返回面向玩家的解释文案。
 pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
-    if f == Field::NeuralModel && s.upscale.method() != UpscaleMethod::Neural {
-        return Some(crate::i18n::tr("settings.lock.neural_model"));
-    }
-    if s.upscale.locked(f) {
-        return Some(crate::i18n::tr("settings.lock.ai_upscale"));
-    }
     if f == Field::UiBrightness && s.appearance.style == UiStyle::Classic {
         return Some(crate::i18n::tr("settings.lock.classic_brightness"));
     }
@@ -162,12 +154,9 @@ pub(super) fn describe_entry(
                 | Field::Glow
                 | Field::GlobalLight
                 | Field::DepthBlur => "settings.desc.shading",
-                Field::RenderScale
-                | Field::Upscale
-                | Field::UpscaleMethod
-                | Field::NeuralModel
-                | Field::Sharpness
-                | Field::FrameGen => "settings.desc.upscale",
+                Field::RenderScale | Field::Upscale | Field::Sharpness | Field::FrameGen => {
+                    "settings.desc.upscale"
+                }
                 Field::Vsync | Field::FpsCap | Field::ShowFps => "settings.desc.fps",
                 _ => tab_desc_key(tab),
             };

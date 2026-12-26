@@ -58,7 +58,11 @@ impl Run {
         std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let mut command = Command::new(exe);
-        command.arg("--gpu-bench").arg(&dir).arg("--matrix");
+        // 游戏内只测通用超分，独立命令行仍可用原矩阵作算法对照。
+        command
+            .arg("--gpu-bench")
+            .arg(&dir)
+            .args(["--matrix", "--general-only"]);
         if matches!(depth, Depth::Quick) {
             command.arg("--quick");
         }

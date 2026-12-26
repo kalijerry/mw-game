@@ -40,7 +40,11 @@ type Built = Result<(Kit, Option<PipelineSet>), String>;
 /// 时域超分的准备情况。
 enum Temporal {
     Off,
-    Building(Receiver<Built>, Instant),
+    Building {
+        job: Receiver<Built>,
+        started: Instant,
+        method: Method,
+    },
     Ready(Box<Kit>),
     Failed(String),
 }

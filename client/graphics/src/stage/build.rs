@@ -97,25 +97,20 @@ impl Stage {
         }
     }
 
-    /// 当前算法不能再用：厂商算法退到通用，实验或通用算法退到自研，替代算法失败才用普通放大。
+    /// 厂商和实验模型失败时试一次通用算法。通用算法失败后保持普通放大。
     pub fn fail(&mut self, why: String) {
         // 宿主装上的算法排在最前面：它在就先撤它。
         if self.drop_external(&why) {
             return;
         }
-        // 编译到一半失败时还没有成品，按玩家选的算。
+        // 厂商库缺失时编译的已经是通用算法，失败后不能再试一遍。
         let used = match &self.temporal {
             Temporal::Ready(kit) => kit.method,
+            Temporal::Building { method, .. } => *method,
             _ => self.quality.method,
         };
-        if used == Method::XessSr && self.refused.is_none() {
+        if matches!(used, Method::XessSr | Method::Ai) && self.refused.is_none() {
             eprintln!("改用通用超分：{why}");
-            self.refused = Some(why);
-            self.restart();
-            return;
-        }
-        if matches!(used, Method::General | Method::Ai) && self.refused.is_none() {
-            eprintln!("改用自研超分：{why}");
             self.refused = Some(why);
             self.restart();
             return;
@@ -138,10 +133,10 @@ impl Stage {
             return None;
         }
         if matches!(self.temporal, Temporal::Off) {
-            let method = match (&self.refused, self.quality.method) {
-                (Some(_), Method::XessSr) => Method::General,
-                (Some(_), Method::General | Method::Ai) => Method::Own,
-                _ => self.quality.method,
+            let method = if self.refused.is_some() {
+                Method::General
+            } else {
+                source.method(self.quality.method)
             };
             let external = self.external.factory.clone();
             let missing = match external {
@@ -153,23 +148,29 @@ impl Stage {
                 self.temporal = Temporal::Failed(why.into());
                 return None;
             }
-            self.temporal = Temporal::Building(
-                spawn(
+            self.temporal = Temporal::Building {
+                job: spawn(
                     device,
                     queue,
                     (source, method, self.linear()),
                     external,
                     recipe(),
                 ),
-                Instant::now(),
-            );
+                started: Instant::now(),
+                method,
+            };
         }
-        let Temporal::Building(job, started) = &self.temporal else {
+        let Temporal::Building {
+            job,
+            started,
+            method,
+        } = &self.temporal
+        else {
             return None;
         };
         let gone = || Err("编译线程意外退出".into());
         // 实验算法的管线准备不能一直阻塞离屏出图，也不能让窗口永久停在准备中。
-        let experimental = self.quality.method == Method::Ai && self.refused.is_none();
+        let experimental = *method == Method::Ai;
         let timeout = Duration::from_secs(45).saturating_sub(started.elapsed());
         let expired = || Err("实验超分准备超时".into());
         let built = if experimental && wait {

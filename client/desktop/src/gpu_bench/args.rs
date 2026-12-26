@@ -75,7 +75,7 @@ impl Plan {
             let sizes = size
                 .as_ref()
                 .map_or(MATRIX_SIZES.as_slice(), std::slice::from_ref);
-            matrix_cases(quick, sizes, tier)
+            matrix_cases(quick, sizes, tier, !has("--general-only"))
         } else {
             let size = size.unwrap_or(DEFAULT_SIZE);
             let tier = tier.unwrap_or(Tier::Baseline);
@@ -116,9 +116,9 @@ fn toggled(base: &Case) -> impl Iterator<Item = Case> + '_ {
         .map(|t| base.with(t))
 }
 
-/// 各尺寸、各档位、各渲染比例；低档以上缩小渲染时两种超分都测，再加单项开关。
+/// 各尺寸、各档位、各渲染比例与单项开关。默认加测自研超分，游戏测试页传 `--general-only` 关闭对照。
 /// `quick` 只留日常会用的组合：最低档原生，低档以上原生与 67%。
-fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case> {
+fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>, compare: bool) -> Vec<Case> {
     let mut cases = Vec::new();
     for tier in [
         Tier::Baseline,
@@ -139,8 +139,8 @@ fn matrix_cases(quick: bool, sizes: &[[u32; 2]], only: Option<Tier>) -> Vec<Case
         for &size in sizes {
             for &scale in scales {
                 let case = Case::new(size, tier, scale, fancy);
-                // 单独测低档以上的某一档时也量玩家默认的原生时域抗锯齿，保留不抗锯齿的对照。
-                if fancy && (scale < 1. || only.is_some()) {
+                // 单独测低档以上的某一档时也量自研算法的原生时域抗锯齿，保留不抗锯齿的对照。
+                if compare && fancy && (scale < 1. || only.is_some()) {
                     cases.push(case.clone());
                     cases.push(case.own_upscale());
                 } else {
@@ -263,6 +263,8 @@ mod tests {
     #[test]
     fn matrix_covers_sizes_tiers_and_scales_without_repeats() {
         let p = plan("--matrix").unwrap();
+        let page = plan("--matrix --general-only").unwrap();
+        assert!(page.cases.iter().eq(p.cases.iter().filter(|c| !c.own)));
         let mut keys: Vec<_> = p.cases.iter().map(Case::key).collect();
         assert_eq!(keys.iter().filter(|k| !k.contains("no_")).count(), 46);
         assert!(keys.contains(&"3840x2160/top+glow/67%/own".to_owned()));
@@ -279,6 +281,8 @@ mod tests {
     #[test]
     fn quick_matrix_skips_toggles_and_runs_fewer_rounds() {
         let p = plan("--matrix --quick").unwrap();
+        let page = plan("--matrix --general-only --quick").unwrap();
+        assert!(page.cases.iter().eq(p.cases.iter().filter(|c| !c.own)));
         assert_eq!((p.cases.len(), p.rounds), (26, 2));
         assert!(p.cases.iter().all(|c| c.off.is_none()));
     }

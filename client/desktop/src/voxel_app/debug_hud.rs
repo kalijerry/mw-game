@@ -8,7 +8,7 @@ impl Play {
         if let Some(text) = self.notices.current(now) {
             return Some(text.to_owned());
         }
-        // 超分对比开着时常驻一行算法和耗时。
+        // 通用超分测试期间常驻显示耗时。
         #[cfg(feature = "lab")]
         if let Some(wgpu) = self.gpu.as_wgpu() {
             if let Some(line) = crate::lab::upscale::line(wgpu) {

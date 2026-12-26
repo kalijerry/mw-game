@@ -7,14 +7,14 @@ mod host;
 mod start;
 mod status;
 
-use self::host::{from_host_tier, settle_host, to_host_upscale};
+use self::host::{from_host_tier, settle_host};
 pub(super) use start::{startup_tier, Starting};
 
 use super::Play;
 use crate::render_host::HostQuality;
 use crate::voxel_view as view;
-use mw_graphics::{voxel::pack::Tier, Quality, Renderer, UpscaleMethod};
-use mw_ui::settings::{self, Settings, ShaderTier};
+use mw_graphics::{voxel::pack::Tier, Renderer};
+use mw_ui::settings::{Settings, ShaderTier};
 
 /// 设置里最近一次应用过的光影选择。`--low` 这类参数只管开局，不改设置，
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
@@ -28,12 +28,6 @@ pub(super) struct Shaders {
     roomy: u64,
     /// 已经提示过超分用不了，重新打开超分前不再提示。
     warned: bool,
-    /// 已经提示过神经修正超分不可用。
-    neural_warned: bool,
-    /// 当前装在渲染器上的神经修正模型版本。
-    pub(super) installed_neural: Option<settings::NeuralModel>,
-    /// 已经提示过所选的超分方式用不了。
-    refusal_shown: Option<UpscaleMethod>,
     /// 这次运行里超分用不了，“自动”比例不再降，否则只剩发糊的普通放大。
     unavailable: bool,
     /// “自动”渲染比例的判断。
@@ -97,21 +91,6 @@ fn named(tier: Tier) -> ShaderTier {
         Tier::Medium => ShaderTier::Medium,
         Tier::High => ShaderTier::High,
         Tier::Top => ShaderTier::Top,
-    }
-}
-
-/// 设置里的超分方式对应渲染器的哪种算法。
-pub(super) fn method(settings: &Settings) -> UpscaleMethod {
-    if crate::fast_raster::enabled() {
-        return UpscaleMethod::Own;
-    }
-    match settings.upscale.method() {
-        settings::UpscaleMethod::Ai => UpscaleMethod::Ai,
-        settings::UpscaleMethod::General | settings::UpscaleMethod::Neural => {
-            UpscaleMethod::General
-        }
-        settings::UpscaleMethod::Own => UpscaleMethod::Own,
-        settings::UpscaleMethod::XessSr => UpscaleMethod::XessSr,
     }
 }
 
@@ -251,7 +230,6 @@ impl Play {
         let wants_gen = self.wants_generation();
         let size = self.window.inner_size().into();
         let traced = self.vui.ui.ui.settings.global_light;
-        let requested_method = method(&self.vui.ui.ui.settings);
         crate::global_light::set(traced);
         // 按实际启用的档位算，启动参数指定的也算在内。
         let tier = from_host_tier(self.gpu.active_tier());
@@ -261,29 +239,19 @@ impl Play {
         // 低档以上没有多重采样，玩家没选过时替他打开时域抗锯齿。
         s.upscale.needs_smoothing = layered;
         let u = s.upscale;
-        let glow = glow || u.neural_active();
-        #[cfg(feature = "lab")]
-        let glow = crate::lab::upscale::glow(glow);
         // 插帧要用超分的运动信息，测试时临时打开插帧也要它。
         let temporal = u.temporal() || wants_gen;
         self.shaders.warned &= u.temporal();
-        self.sync_neural_upscaler(u);
-        let quality = Quality {
+        let quality = HostQuality {
             scale: f32::from(u.scale()) / 100.,
             temporal,
             sharpness: u.sharpness(),
-            method: requested_method,
+            glow,
+            depth_blur,
         };
         #[cfg(feature = "lab")]
         let quality = crate::lab::upscale::quality(quality);
-        let outcome = self.gpu.apply_quality(HostQuality {
-            scale: quality.scale,
-            temporal: quality.temporal,
-            sharpness: quality.sharpness,
-            method: to_host_upscale(quality.method),
-            glow,
-            depth_blur,
-        });
+        let outcome = self.gpu.apply_quality(quality);
         if let Some(e) = outcome.glow_error {
             self.vui.ui.ui.settings.glow = false;
             crate::diag::log(mw_telemetry::Level::Error, "voxel_app", &e);

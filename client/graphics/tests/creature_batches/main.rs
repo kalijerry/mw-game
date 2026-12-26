@@ -132,10 +132,11 @@ fn check(x: i64, tier: Tier, looks: &[Option<Peek>]) {
         }
         step += 1;
     };
-    // 时域那几条管线在后台编译，两边都用上以后再比。
+    // 两边都已用上时域管线或都已退回普通放大，就可以比较。
     for _ in 0..600 {
         both(&mut sides);
-        if sides.iter().all(|s| s.r.upscaling() == tier.layered()) {
+        let failed = sides.iter().all(|s| s.r.render_size().1.is_some());
+        if failed || sides.iter().all(|s| s.r.upscaling() == tier.layered()) {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));

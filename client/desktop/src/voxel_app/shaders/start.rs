@@ -172,9 +172,6 @@ impl Starting {
                 roomy: 0,
                 auto: Default::default(),
                 warned: false,
-                neural_warned: false,
-                installed_neural: None,
-                refusal_shown: None,
                 unavailable: false,
             });
         };
@@ -202,10 +199,6 @@ impl Starting {
         crate::top_effects::reset(wgpu);
         #[cfg(feature = "lab")]
         crate::lab::apply(wgpu, game);
-        #[cfg(feature = "lab")]
-        let installed_neural = crate::lab::upscale::neural_model();
-        #[cfg(not(feature = "lab"))]
-        let installed_neural = None;
         #[cfg(not(feature = "lab"))]
         let _ = game;
         let mut got = wgpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
@@ -224,9 +217,6 @@ impl Starting {
             roomy: held(wgpu),
             auto: Default::default(),
             warned: false,
-            neural_warned: false,
-            installed_neural,
-            refusal_shown: None,
             unavailable: false,
         })
     }

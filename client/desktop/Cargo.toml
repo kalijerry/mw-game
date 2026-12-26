@@ -64,7 +64,6 @@ mw-radiance = { path = "../radiance" }
 mw-uipaint = { path = "../uipaint" }
 mw-keymap = { path = "../../crates/mw-keymap" }
 mw-lab = { path = "../../crates/mw-lab", optional = true }
-mw-lab-neural = { path = "../lab/neural" }
 mw-lab-occlusion = { path = "../lab/occlusion", optional = true }
 mw-ui = { path = "../../crates/mw-ui" }
 mw-telemetry = { path = "../../crates/mw-telemetry" }
