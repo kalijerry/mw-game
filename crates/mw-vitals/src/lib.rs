@@ -11,12 +11,14 @@
 //! 打到 1 点，不直接致死。
 
 mod config;
+mod effects;
 mod snapshot;
 mod source;
 mod state;
 mod types;
 
 pub use config::VitalsConfig;
+pub use effects::{ActiveEffect, EffectTick, StatusEffects, StatusKind};
 pub use snapshot::Snapshot;
 pub use source::DamageSource;
 pub use state::Vitals;
