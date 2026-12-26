@@ -11,6 +11,7 @@ fn ap(net: NetId, area: Area, at: Cell, boosters: u8, online: bool) -> AccessPoi
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn relay(
     net: NetId,
     from_area: Area,
@@ -81,7 +82,7 @@ fn cross_dim_relay_requires_pair_authorization_and_source_coverage() {
     );
     // 缺少反向中继失败。
     assert_eq!(
-        check_wireless_access_with_relay(&pts, &[fwd.clone()], 7, 2, [100, 64, 0], 42),
+        check_wireless_access_with_relay(&pts, std::slice::from_ref(&fwd), 7, 2, [100, 64, 0], 42),
         None
     );
     // 反向中继未授权该操作者也失败。
