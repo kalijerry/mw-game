@@ -47,6 +47,53 @@ pub enum RingCmd {
     Clear,
 }
 
+/// 世界难度等级（`/difficulty`）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Difficulty {
+    /// 和平。
+    Peaceful,
+    /// 简单。
+    Easy,
+    /// 普通（默认）。
+    #[default]
+    Normal,
+    /// 困难。
+    Hard,
+}
+
+impl Difficulty {
+    /// 指令里的规范名称。
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Peaceful => "peaceful",
+            Self::Easy => "easy",
+            Self::Normal => "normal",
+            Self::Hard => "hard",
+        }
+    }
+}
+
+/// `/locate` 支持的结构目标。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LocateTarget {
+    /// 地下终境圣所。
+    Sanctum,
+    /// 自然小村。
+    Village,
+}
+
+impl LocateTarget {
+    /// 指令里的规范名称。
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Sanctum => "sanctum",
+            Self::Village => "village",
+        }
+    }
+}
+
 /// 一条创造、调试或回家指令。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cheat {

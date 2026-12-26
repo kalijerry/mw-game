@@ -1,7 +1,52 @@
 //! 指令与一行文本互转。
 
-use crate::{Cheat, GameMode, RingCmd, SPEED_RANGE, TNT_SPEED_RANGE};
+use crate::{Cheat, Difficulty, GameMode, LocateTarget, RingCmd, SPEED_RANGE, TNT_SPEED_RANGE};
 use mw_vehicle_plan::PLANS;
+
+impl Difficulty {
+    /// 从难度单词解析（忽略大小写）。
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word.to_ascii_lowercase().as_str() {
+            "peaceful" => Some(Self::Peaceful),
+            "easy" => Some(Self::Easy),
+            "normal" => Some(Self::Normal),
+            "hard" => Some(Self::Hard),
+            _ => None,
+        }
+    }
+
+    /// 解析 `/difficulty` 参数：`Some(None)` 表示查询当前难度，`None` 表示参数非法。
+    #[must_use]
+    pub fn parse_args(args: &[&str]) -> Option<Option<Self>> {
+        match args {
+            [] => Some(None),
+            [word] => Self::from_word(word).map(Some),
+            _ => None,
+        }
+    }
+}
+
+impl LocateTarget {
+    /// 从目标单词解析（忽略大小写）。
+    #[must_use]
+    pub fn from_word(word: &str) -> Option<Self> {
+        match word.to_ascii_lowercase().as_str() {
+            "sanctum" => Some(Self::Sanctum),
+            "village" => Some(Self::Village),
+            _ => None,
+        }
+    }
+
+    /// 解析 `/locate` 参数。
+    #[must_use]
+    pub fn parse_args(args: &[&str]) -> Option<Self> {
+        match args {
+            [word] => Self::from_word(word),
+            _ => None,
+        }
+    }
+}
 
 fn switch(word: &str) -> Option<bool> {
     match word {
@@ -154,5 +199,41 @@ mod tests {
         assert_eq!(read("/tntspeed 0"), Some(None));
         assert_eq!(read("/diet strict"), Some(None));
         assert_eq!(read("/give stone"), None);
+    }
+
+    #[test]
+    fn difficulty_and_locate_parse_expected_words() {
+        assert_eq!(Difficulty::parse_args(&[]), Some(None));
+        assert_eq!(
+            Difficulty::parse_args(&["peaceful"]),
+            Some(Some(Difficulty::Peaceful))
+        );
+        assert_eq!(
+            Difficulty::parse_args(&["Easy"]),
+            Some(Some(Difficulty::Easy))
+        );
+        assert_eq!(
+            Difficulty::parse_args(&["NORMAL"]),
+            Some(Some(Difficulty::Normal))
+        );
+        assert_eq!(
+            Difficulty::parse_args(&["hard"]),
+            Some(Some(Difficulty::Hard))
+        );
+        assert_eq!(Difficulty::parse_args(&["brutal"]), None);
+        assert_eq!(Difficulty::parse_args(&["easy", "hard"]), None);
+        assert_eq!(Difficulty::default().word(), "normal");
+
+        assert_eq!(
+            LocateTarget::parse_args(&["sanctum"]),
+            Some(LocateTarget::Sanctum)
+        );
+        assert_eq!(
+            LocateTarget::parse_args(&["VILLAGE"]),
+            Some(LocateTarget::Village)
+        );
+        assert_eq!(LocateTarget::parse_args(&[]), None);
+        assert_eq!(LocateTarget::parse_args(&["unknown"]), None);
+        assert_eq!(LocateTarget::parse_args(&["sanctum", "extra"]), None);
     }
 }

@@ -24,6 +24,10 @@ pub(super) struct ServerWorldState {
     pub(super) web_done: Vec<(u64, crate::web::WebReceipt)>,
     /// `/tick` 停住世界的状态。
     pub(super) hold: super::srv_cmd::hold::Hold,
+    /// 当前世界难度（`/difficulty`）。
+    pub(super) difficulty: mw_cheats::Difficulty,
+    /// 难度变更修订号。
+    pub(super) difficulty_revision: u64,
 }
 
 pub(super) fn parse_setblock(args: &[&str]) -> Result<ServerCommand> {
@@ -227,4 +231,16 @@ pub(super) fn parse_waypoint(args: &[&str]) -> Result<ServerCommand> {
     let line = args.join(" ");
     ensure!(line.len() <= 200, "waypoint command too long");
     Ok(ServerCommand::Waypoint(line))
+}
+
+pub(super) fn parse_locate(args: &[&str]) -> Result<ServerCommand> {
+    let target =
+        mw_cheats::LocateTarget::parse_args(args).context("usage: /locate <sanctum|village>")?;
+    Ok(ServerCommand::Locate(target))
+}
+
+pub(super) fn parse_difficulty(args: &[&str]) -> Result<ServerCommand> {
+    let diff = mw_cheats::Difficulty::parse_args(args)
+        .context("usage: /difficulty [peaceful|easy|normal|hard]")?;
+    Ok(ServerCommand::Difficulty(diff))
 }

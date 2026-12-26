@@ -6,13 +6,14 @@ use super::srv_cmd_admin::{
     parse_ban, parse_explosives, parse_kick, parse_unban, parse_whitelist, WhitelistOp,
 };
 use super::srv_cmd_parse::{
-    parse_dim, parse_dock, parse_give, parse_kill, parse_setblock, parse_time, parse_tp,
-    parse_waypoint, parse_weather,
+    parse_difficulty, parse_dim, parse_dock, parse_give, parse_kill, parse_locate, parse_setblock,
+    parse_time, parse_tp, parse_waypoint, parse_weather,
 };
 use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
 use mw_session::PlayerId;
 use mw_world::ChunkPos;
+pub(super) mod extra;
 pub(super) mod hold;
 mod receipt;
 pub(super) mod summon;
@@ -131,6 +132,10 @@ pub enum ServerCommand {
     Summon(summon::SummonCmd),
     /// 停住、继续或单步推进整个世界。
     Tick(hold::TickOp),
+    /// 按世界种子确定性定位结构（终境圣所或自然小村）。
+    Locate(mw_cheats::LocateTarget),
+    /// 查询或设置服务端世界难度。
+    Difficulty(Option<mw_cheats::Difficulty>),
 }
 
 impl ServerCommand {
@@ -183,6 +188,8 @@ impl ServerCommand {
             "forceload" => super::srv_cmd_forceload::parse_forceload(&parts[1..]),
             "tick" => hold::parse(&parts[1..]),
             "summon" => summon::parse(&parts[1..]),
+            "locate" => parse_locate(&parts[1..]),
+            "difficulty" => parse_difficulty(&parts[1..]),
             other => bail!("unknown server command: {other}"),
         }
     }
@@ -195,8 +202,10 @@ impl ServerCommand {
             Self::Tp { .. } | Self::TpTo { .. } => CommandPerm::Tp,
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
-            Self::Cheat(_) | Self::Tick(_) => CommandPerm::Player,
-            Self::Summon(_) => CommandPerm::Creative,
+            Self::Cheat(_) | Self::Tick(_) | Self::Locate(_) | Self::Difficulty(None) => {
+                CommandPerm::Player
+            }
+            Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
             Self::Waypoint(_) | Self::Dock(_) => CommandPerm::Waypoint,
             Self::Claim(_) => CommandPerm::Claim,
             Self::Time(_) => CommandPerm::Time,
