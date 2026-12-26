@@ -174,6 +174,33 @@ impl BioHudState {
     }
 }
 
+impl crate::game::VoxelGame {
+    /// 只读访问农牧生态 HUD 状态。
+    pub fn bio_hud(&self) -> &BioHudState {
+        &self.bio
+    }
+
+    /// 可变访问农牧生态 HUD 状态（供宿主同步通关弹窗标记）。
+    pub fn bio_hud_mut(&mut self) -> &mut BioHudState {
+        &mut self.bio
+    }
+
+    /// 标记农牧通关结算已展示，避免重复弹出。
+    pub fn mark_bio_victory_shown(&mut self) {
+        self.bio.mark_victory_shown();
+    }
+
+    /// 从存档标志预置农牧 `victory_shown`。
+    pub fn seed_bio_victory_shown(&mut self, shown: bool) {
+        self.bio.seed_victory_shown(shown);
+    }
+
+    /// 取出首次农牧通关结算摘要并置位 `victory_shown`。
+    pub fn take_bio_victory_popup(&mut self) -> Option<BioVictorySummary> {
+        self.bio.take_victory_popup()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

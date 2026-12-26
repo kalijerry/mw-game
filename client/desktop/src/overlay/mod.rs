@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 mod alert_hint;
 mod bio;
+pub(crate) use bio::bio_hud_view;
 mod chat_draw;
 mod chat_hints;
 mod chat_layout;
@@ -245,9 +246,7 @@ pub struct Overlay {
     #[cfg(test)]
     magic_victory_shown: bool,
     bio_victory: RefCell<Option<mw_ui::VictoryOverlay>>,
-    #[cfg_attr(not(test), allow(dead_code))]
     bio_victory_action: RefCell<Option<mw_ui::VictoryAction>>,
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bio_victory_shown: bool,
 }
 

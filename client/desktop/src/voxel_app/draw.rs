@@ -67,12 +67,21 @@ impl Play {
             || self
                 .overlay
                 .sync_expedition_victory(&mut self.game, logical_size)
+            || self
+                .overlay
+                .sync_bio_victory(self.game.bio_hud_mut(), logical_size)
         {
             self.sync_cursor();
         }
         if self.overlay.victory_open() {
             let t = raw.time.unwrap_or(seconds as f64);
             self.overlay.feed_victory_egui(&raw.events, t, logical_size);
+            raw.events.clear();
+        }
+        if self.overlay.bio_victory_open() {
+            let t = raw.time.unwrap_or(seconds as f64);
+            self.overlay
+                .feed_bio_victory_egui(&raw.events, t, logical_size);
             raw.events.clear();
         }
         self.update_hand(&out, &input, camera, dt);

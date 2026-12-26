@@ -84,6 +84,8 @@ pub struct VoxelGame {
     pub(crate) mainline: crate::mainline_hud::MainlineHudState,
     /// 从权威服务端或单机宿主同步的废城探险只读 HUD 状态。
     pub(crate) expedition: crate::expedition_hud::ExpeditionHudState,
+    /// 从权威服务端或单机宿主同步的农牧生态只读 HUD 状态。
+    pub(crate) bio: crate::bio_hud::BioHudState,
 }
 
 impl VoxelGame {
