@@ -21,9 +21,10 @@ impl ChunkStreamer {
             self.planned_at = self.center;
             self.load_cursor = 0;
         }
+        let edge = self.unload_edge(step, from);
         let planning = self.plan_gate.begin(moved, &self.world);
         let unload = if planning {
-            let unload = self.planned_unload();
+            let unload = self.planned_unload(edge);
             if self.load_cursor >= self.load_offsets.len() {
                 self.load_cursor = 0;
             }

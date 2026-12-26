@@ -10,6 +10,8 @@ use mw_coord::Coord;
 use mw_world::{BlockPos, ChunkLoader, ChunkPos};
 use std::collections::HashSet;
 
+mod edge;
+
 /// 观察点周围加载的最大水平半径（区块）。
 const RADIUS: i32 = 9;
 
@@ -108,12 +110,15 @@ impl ChunkStreamer {
     }
 
     /// 这次要卸载的区块：既离玩家远，也离观察点远。
-    pub(super) fn planned_unload(&mut self) -> Vec<ChunkPos> {
+    pub(super) fn planned_unload(&mut self, edge: Option<ChunkPos>) -> Vec<ChunkPos> {
         if self.watch.cursor >= self.watch.offsets.len() {
             self.watch.cursor = 0;
         }
         let slack = self.loader.hysteresis;
-        let mut list = self.loader.plan_unload(&self.world, self.center_block());
+        let mut list = match edge {
+            Some(from) => self.departing_chunks(from),
+            None => self.loader.plan_unload(&self.world, self.center_block()),
+        };
         list.retain(|p| !self.watched(*p, slack) && !self.is_ticketed(*p));
         list
     }
