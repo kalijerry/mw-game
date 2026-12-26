@@ -24,7 +24,7 @@ mod plain;
 mod scratch;
 mod seed;
 pub use apply::apply_region;
-pub use estimate::estimate_sky;
+pub use estimate::{estimate_sky, SkyCover};
 pub use open::estimate_open;
 pub use plain::PlainLight;
 use scratch::{with_scratch, LightScratch};
