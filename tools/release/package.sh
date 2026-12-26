@@ -2,6 +2,11 @@
 # 从仓库根目录调用，参数为成品目录、随包说明文件、构建记录。
 set -euo pipefail
 d="${1:?缺少成品目录}"
+# 7z 会更新现有归档并保留旧条目，拒绝把本地实验库或旧版文件带进新包。
+if [[ "$RUNNER_OS" == Windows && ( -e "$d" || -e "$d.zip" ) ]]; then
+    echo "请使用新的 Windows 客户端输出目录和归档名：$d" >&2
+    exit 1
+fi
 mkdir -p "$d/assets/packs"
 cp -r assets/packs/default assets/packs/modern assets/packs/relief "$d/assets/packs/"
 cp -r assets/fonts "$d/assets/"
@@ -17,6 +22,7 @@ if [[ "$RUNNER_OS" == Windows ]]; then
     if [[ -n "${RELAY:-}" ]]; then cp "$RELAY" "$d/mw-relayd.exe"; fi
     if [[ -n "${INSPECTOR:-}" ]]; then cp "$INSPECTOR" "$d/mw-inspector.exe"; fi
     if [[ -n "${AGENT:-}" ]]; then cp "$AGENT" "$d/mw-agent.exe"; fi
+    bash tools/release/windows_upscale.sh "$d"
     7z a -tzip "$d.zip" "./$d" > /dev/null
     echo "asset=$d.zip" >> "$MW_OUTPUT"
 else
