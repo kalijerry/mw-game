@@ -33,18 +33,14 @@ impl Choice {
     }
 
     fn cycle(&mut self, book: &FigureBook) -> (String, String) {
-        let mut ids = Style::ALL
-            .into_iter()
-            .map(Style::key)
-            .chain(book.outfits().map(|(id, _)| id));
-        let current =
-            if book.outfit(&self.id).is_some() || Style::ALL.iter().any(|s| s.key() == self.id) {
-                &self.id
-            } else {
-                Style::default().key()
-            };
-        ids.find(|id| *id == current);
-        let next = ids.next().unwrap_or(Style::default().key());
+        // 只在按键时拼一次列表，让内置项与当前包的标识使用同一借用范围。
+        let mut ids: Vec<&str> = Vec::new();
+        for style in Style::ALL {
+            ids.push(style.key());
+        }
+        ids.extend(book.outfits().map(|(id, _)| id));
+        let current = ids.iter().position(|&id| id == self.id).unwrap_or(0);
+        let next = ids[(current + 1) % ids.len()];
         self.id = next.into();
         let name = match book.outfit(next) {
             Some(item) => item.name.clone(),
