@@ -3,12 +3,13 @@
 mod scene;
 
 use glam::{DVec3, Vec3};
+use mw_graphics::grid::Tracing;
 use mw_graphics::peek::Peek;
 use mw_graphics::voxel::pack::{ShaderPack, Tier};
 use mw_graphics::{Quality, Renderer};
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_mesh::actor_meshes;
-use mw_scene::voxel::creature::herd::Herd;
+use mw_scene::voxel::creature::herd::{CreatureFrame, Herd};
 use mw_scene::voxel::monitor::Monitor;
 use scene::{crowd, land, tiles};
 use std::path::Path;
@@ -32,11 +33,12 @@ impl Side {
         let draws = crowd(x, step);
         let eye = DVec3::new(x as f64 + 8., 4.5, -7.);
         r.follow(eye);
+        let mirror = r.creature_mirror_reach(eye.to_array());
         let (v, device) = r.voxels().expect("区块");
         let revision = u64::from(step) + 1;
         if let Some(herd) = &mut self.herd {
             assert!(v.draws_creatures(), "内置的着色器都会合批画");
-            let (mirror, mut frame) = (v.mirror_reach(eye.to_array()), Default::default());
+            let mut frame = CreatureFrame::default();
             let rest = herd.pose(&draws, mirror, &[eye.to_array()], revision, &mut frame);
             assert!(rest.is_empty(), "这几种都能合批");
             v.set_creatures(device, herd, &frame);
@@ -98,6 +100,7 @@ fn check(x: i64, tier: Tier, looks: &[Option<Peek>]) {
     let Some(mut r) = renderer(x, tier) else {
         return;
     };
+    assert!(tier != Tier::Top || r.creature_mirror_reach([x as f64, 0., 0.]).is_some());
     let screen = Monitor {
         cell: [x + 4, 4, -2],
         face: 0,
@@ -174,6 +177,44 @@ fn the_baseline_tier_looks_the_same() {
 }
 
 #[test]
+fn planar_reflections_without_tracing_look_the_same() {
+    check(0, Tier::Medium, &[None]);
+}
+
+#[test]
+fn only_traced_reflections_need_nearby_creature_meshes() {
+    let Some(mut r) = renderer(0, Tier::Medium) else {
+        return;
+    };
+    let eye = [8., 4.5, -7.];
+    let draws = crowd(0, 0);
+    let (mut herd, mut frame) = (Herd::default(), CreatureFrame::default());
+    let mirror = r.creature_mirror_reach(eye);
+    assert!(mirror.is_none());
+    assert!(herd.pose(&draws, mirror, &[eye], 1, &mut frame).is_empty());
+    assert!(frame.near.is_empty());
+    assert_eq!(frame.instances.len(), draws.len());
+    let plain = frame.clone();
+    let mut near = None;
+    let on = Some(Tracing::default());
+    for tracing in [on, Some(Tracing::OFF), on, None] {
+        r.set_tracing(tracing);
+        let mirror = r.creature_mirror_reach(eye);
+        assert_eq!(mirror.is_some(), tracing == on);
+        assert!(herd.pose(&draws, mirror, &[eye], 1, &mut frame).is_empty());
+        assert_eq!(frame.instances, plain.instances);
+        assert_eq!(frame.runs, plain.runs);
+        if tracing == on {
+            assert!(frame.near.iter().any(|m| !m.is_empty()));
+            let first = near.get_or_insert_with(|| frame.near.clone());
+            assert!(*first == frame.near, "重新开启时近处网格应恢复");
+        } else {
+            assert!(frame.near.is_empty());
+        }
+    }
+}
+
+#[test]
 fn far_creatures_render_with_simple_lod_across_boundary() {
     let Some(mut r) = renderer(0, Tier::Low) else {
         return;
@@ -182,8 +223,8 @@ fn far_creatures_render_with_simple_lod_across_boundary() {
     r.follow(eye);
     let mut herd = Herd::default();
     let mut full_herd = Herd::default();
-    let mut frame = mw_scene::voxel::creature::herd::CreatureFrame::default();
-    let mut full_frame = mw_scene::voxel::creature::herd::CreatureFrame::default();
+    let mut frame = CreatureFrame::default();
+    let mut full_frame = CreatureFrame::default();
     let path = std::env::temp_dir().join(format!("mw-herd-lod-{}.png", std::process::id()));
     let view = |step: u32| Frame {
         eye,
@@ -218,8 +259,8 @@ fn far_creatures_render_with_simple_lod_across_boundary() {
             d.actor.pos[2] += shift;
         }
         draws[0].actor.pos[2] = z_move;
+        let mirror = r.creature_mirror_reach(eye.to_array());
         let (v, device) = r.voxels().expect("区块");
-        let mirror = v.mirror_reach(eye.to_array());
         let revision = step as u64 + 1;
         let rest = herd.pose(&draws, mirror, &[eye.to_array()], revision, &mut frame);
         assert!(rest.is_empty());

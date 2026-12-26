@@ -166,13 +166,24 @@ fn before<'a>(
     })
 }
 
+impl crate::Renderer {
+    /// 拼生物网格前按当前档位和显式追踪设置查询。平面倒影直接画实例，不用近处网格。
+    pub fn creature_mirror_reach(&self, eye: [f64; 3]) -> Option<MirrorReach> {
+        if self.tracing().steps == 0 {
+            return None;
+        }
+        self.voxel.as_ref()?.mirror_reach(eye)
+    }
+}
+
 impl VoxelRenderer {
     /// 能不能合批画生物。资源包自带的着色器不会，那时生物要当动态模型交上来。
     pub fn draws_creatures(&self) -> bool {
         self.pipelines.creatures.is_some()
     }
 
-    /// 逐光线的倒影要哪些近处的面，填 [`CreatureFrame::near`] 用。没有这种倒影时为 `None`。
+    /// 分层管线支持的倒影范围。按本帧实际需求填 [`CreatureFrame::near`] 用
+    /// [`crate::Renderer::creature_mirror_reach`]。
     pub fn mirror_reach(&self, eye: [f64; 3]) -> Option<MirrorReach> {
         self.layered().then_some(MirrorReach {
             eye,
