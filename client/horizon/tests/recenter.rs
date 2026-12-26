@@ -121,6 +121,66 @@ fn only_exposed_strips_are_sampled_and_the_whole_field_matches() {
     }
 }
 
+#[test]
+fn interrupted_windows_keep_complete_rows_and_discard_partial_writes() {
+    const ALL: usize = SIZE * SIZE;
+    let mut sampler = Field::sampler();
+    let far = 68_719_476_736;
+    let home = Field::origin_around([-far, far]);
+    let east = Field::origin_around([-far + 400, far]);
+    let next = Field::origin_around([-far + 800, far - 404]);
+    let calls = AtomicUsize::new(0);
+    let counted = |x, z| {
+        calls.fetch_add(1, Ordering::Relaxed);
+        landscape(x, z)
+    };
+    let take = || calls.swap(0, Ordering::Relaxed);
+    // 冷启动中断后继续，最多丢掉每个线程尚未提交的一行。
+    assert!(sampler
+        .recenter_until(home, || calls.load(Ordering::Relaxed) >= 8192, counted)
+        .is_none());
+    let partial = take();
+    assert!((8192..8192 + 8 * 32).contains(&partial));
+    compare(
+        &sampler.recenter(home, counted),
+        &Field::build(home, landscape),
+    );
+    assert!((ALL..=ALL + 8 * SIZE).contains(&(partial + take())));
+
+    // 横移刚开始便折返，所有旧行必须完好，不能再采任何格。
+    assert!(sampler
+        .recenter_until(east, || calls.load(Ordering::Relaxed) > 0, counted)
+        .is_none());
+    let turn = take();
+    assert!((1..=8 * 32).contains(&turn));
+    compare(
+        &sampler.recenter(home, counted),
+        &Field::build(home, landscape),
+    );
+    assert_eq!(take(), 0);
+
+    // 中途继续向东并跨过循环行边界，再回到起点。每张交付图都与全量一致。
+    assert!(sampler
+        .recenter_until(east, || calls.load(Ordering::Relaxed) >= 4096, counted)
+        .is_none());
+    let interrupted = take();
+    compare(
+        &sampler.recenter(next, counted),
+        &Field::build(next, landscape),
+    );
+    let direct = ALL - (SIZE - 200) * (SIZE - 101);
+    let spent = interrupted + take();
+    assert!((direct..=direct + 4096 + 8 * 32).contains(&spent));
+    let sequential = 100 * SIZE + ALL - (SIZE - 100) * (SIZE - 101);
+    assert!(spent < sequential);
+    eprintln!("横移折返采样 {turn}，连续横移采样 {spent}，依次完成两次换图需 {sequential}");
+    compare(
+        &sampler.recenter(home, counted),
+        &Field::build(home, landscape),
+    );
+    assert_eq!(take(), direct);
+}
+
 // 只量合成地形的后台换图，包括整张水色邻域计算，不把计数器和对照耗时算进去。
 fn measure() {
     let mut sampler = Field::sampler();
