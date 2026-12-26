@@ -79,17 +79,26 @@ impl Bot {
 
     /// 赤手空拳或者血不多了，打不过。
     fn weak(&self) -> bool {
-        self.health < 8 || !self.armed()
+        should_flee(self.health, self.armed())
     }
 
     /// 背着怪跑开。敌怪比人慢，跑直线就能甩掉。
     fn flee(&mut self) {
+        self.truce = flee_truce_until(self.diary.all.total(), self.truce);
         let was = std::mem::replace(&mut self.diary.doing, Doing::Fight);
         let deaths = self.diary.all.deaths;
+        let mut anchor = self.feet();
         for i in 0..200 {
             let Some(a) = self.threat(14.0) else { break };
             if self.diary.all.deaths > deaths {
                 break;
+            }
+            if i > 0 && i % 40 == 0 {
+                let moved = (self.feet() - anchor).with_y(0.0).length();
+                if moved < 0.35 {
+                    break;
+                }
+                anchor = self.feet();
             }
             let away = (self.feet() - Vec3::from(a.pos))
                 .with_y(0.0)
@@ -102,10 +111,11 @@ impl Bot {
                 ..FrameInput::default()
             };
             input.movement.forward = 1.0;
-            input.movement.sprint = true;
+            input.movement.sprint = self.game.hunger_view().bar > 6;
             input.movement.jump = true;
             self.tick(input);
         }
+        self.truce = flee_truce_until(self.diary.all.total(), self.truce);
         self.diary.doing = was;
     }
 
@@ -123,7 +133,7 @@ impl Bot {
         let mut hidden = 0;
         for round in 0..300 {
             if round == 299 {
-                self.truce = self.diary.all.total() + TRUCE;
+                self.truce = flee_truce_until(self.diary.all.total(), self.truce);
             }
             let Some(a) = self.foe_in_sight(11.0) else {
                 // 躲到拐角后面了，等两下看它出不出来。
@@ -134,7 +144,11 @@ impl Bot {
                 self.tick(FrameInput::default());
                 continue;
             };
-            if self.diary.all.deaths > deaths || self.weak() {
+            if self.diary.all.deaths > deaths {
+                break;
+            }
+            if self.weak() {
+                self.truce = flee_truce_until(self.diary.all.total(), self.truce);
                 break;
             }
             let mid = Vec3::from(a.pos) + Vec3::Y * a.height * 0.6;
@@ -151,5 +165,95 @@ impl Bot {
         }
         self.diary.doing = was;
         self.in_fight = false;
+    }
+
+    /// 背包里饱腹度最高的食物：`(key, satiety, eat_ms)`。
+    pub(crate) fn best_food(&self) -> Option<(String, u32, u32)> {
+        self.inv
+            .inv
+            .slots()
+            .iter()
+            .flatten()
+            .filter_map(|s| {
+                let d = self.items.get(s.item);
+                let f = d.food.as_ref().filter(|f| f.satiety > 0)?;
+                Some((d.key.clone(), f.satiety, f.eat_duration_ms()))
+            })
+            .max_by_key(|(_, sat, _)| *sat)
+    }
+
+    /// 饥饿或低血且背包有食物时自动进食。
+    pub(crate) fn eat_if_needed(&mut self) -> bool {
+        let now = self.diary.all.total();
+        if now < self.eat_cooldown {
+            return false;
+        }
+        let h = self.game.hunger_view();
+        let low = h.max > 0 && (h.bar <= 14 || (self.health > 0 && self.health < 14 && h.bar < h.max));
+        let Some((key, _, eat_ms)) = low.then(|| self.best_food()).flatten() else {
+            return false;
+        };
+        // 先设冷却防止 tick() 重入，若吃掉则保持短冷却避免连吃浪费。
+        self.eat_cooldown = now + 15.0;
+        let prev = self.inv.selected;
+        let before = self.have(&key);
+        let deaths = self.diary.all.deaths;
+        if self.hold(&key).is_ok() {
+            let frames = (eat_ms as f32 / (DT * 1000.0)).ceil() as u32 + 4;
+            for _ in 0..frames {
+                if self.diary.all.deaths > deaths || self.have(&key) < before {
+                    break;
+                }
+                self.tick(FrameInput {
+                    use_held: true,
+                    ..FrameInput::default()
+                });
+            }
+            self.await_server();
+        }
+        let _ = self.hold_slot(prev);
+        self.have(&key) < before
+    }
+}
+
+/// 血量偏低或赤手空拳时应先避战。
+fn should_flee(health: u32, armed: bool) -> bool {
+    health < 8 || !armed
+}
+
+/// 逃跑或超时脱离后至少冷静到 `now + TRUCE`，不缩短已有冷却。
+fn flee_truce_until(now: f64, current: f64) -> f64 {
+    current.max(now + TRUCE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{flee_truce_until, should_flee, TRUCE};
+
+    #[test]
+    fn flee_truce_sets_cooldown_and_never_shortens_existing() {
+        let first = flee_truce_until(100.0, 0.0);
+        assert_eq!(first, 100.0 + TRUCE);
+        // 已有更长冷却时不缩短。
+        assert_eq!(flee_truce_until(110.0, 200.0), 200.0);
+        // 冷却过后重新设置。
+        assert_eq!(flee_truce_until(210.0, 200.0), 210.0 + TRUCE);
+    }
+
+    #[test]
+    fn flee_cooldown_blocks_reentry_until_elapsed() {
+        let truce = flee_truce_until(50.0, 0.0);
+        assert!(50.0 < truce);
+        assert!(50.0 + TRUCE - 0.05 < truce);
+        assert!(!(50.0 + TRUCE < truce));
+    }
+
+    #[test]
+    fn should_flee_matches_low_health_or_unarmed() {
+        assert!(should_flee(7, true));
+        assert!(should_flee(20, false));
+        assert!(should_flee(0, false));
+        assert!(!should_flee(8, true));
+        assert!(!should_flee(20, true));
     }
 }

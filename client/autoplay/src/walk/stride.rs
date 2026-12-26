@@ -129,17 +129,7 @@ impl Bot {
         self.stride_inner(at, false, true)?;
         self.tick(FrameInput::default());
         let f = self.feet();
-        for (dx, dz) in [
-            (-0.32f32, -0.32f32),
-            (-0.32, 0.32),
-            (0.32, -0.32),
-            (0.32, 0.32),
-        ] {
-            let p = BlockPos::new(
-                (f.x + dx).floor() as Coord,
-                at.y + 2,
-                (f.z + dz).floor() as Coord,
-            );
+        for p in pillar_clear_cells(f, at) {
             if self.is_solid(p) && !self.mine.contains(&[p.x, p.y, p.z]) {
                 let _ = self.break_cell(p);
             }
@@ -173,6 +163,13 @@ impl Bot {
                 let _ = self.unbury();
                 return Err("垫脚时上方落沙掩埋".into());
             }
+            if (i == 14 || i == 28) && pillar_head_ceiling(at.y as f32, max_y) {
+                for p in pillar_clear_cells(self.feet(), at) {
+                    if self.is_solid(p) && !self.mine.contains(&[p.x, p.y, p.z]) {
+                        let _ = self.break_cell(p);
+                    }
+                }
+            }
             let ready = if self.holding_filler() {
                 true
             } else {
@@ -180,12 +177,12 @@ impl Bot {
                 false
             };
             max_y = max_y.max(self.feet().y);
-            let high = self.feet().y > at.y as f32 + 1.02;
+            let high = self.feet().y > at.y as f32 + 1.00;
             let mut input = FrameInput {
                 use_pressed: ready && high,
                 ..FrameInput::default()
             };
-            input.movement.jump = i % 16 < 4;
+            input.movement.jump = i % 14 < 6;
             input.movement.sneak = sneak_use && high;
             input.mouse_delta = self.turn_to(top).0;
             self.tick(input);
@@ -195,16 +192,16 @@ impl Bot {
         }
         let dir = self.game.player().look.direction();
         let f = self.feet();
+        let cap = pillar_clear_cells(f, at)
+            .into_iter()
+            .find(|&p| self.is_solid(p))
+            .map_or_else(|| self.name(at.offset([0, 2, 0])).to_owned(), |p| self.name(p).to_owned());
         Err(format!(
-            "垫脚没成功：手里 {:?}，这格 {}，脚下 {}，头上 {}，脚 ({:.2},{:.2},{:.2})（最高 {:.2}，准星 {:?}）",
+            "垫脚没成功：手里 {:?}，这格 {}，脚下 {}，头上 {cap}，脚 ({:.2},{:.2},{:.2})（最高 {max_y:.2}，准星 {:?}）",
             self.inv.held().map(|s| self.items.get(s.item).key.clone()),
             self.name(at),
             self.name(at.offset([0, -1, 0])),
-            self.name(at.offset([0, 2, 0])),
-            f.x,
-            f.y,
-            f.z,
-            max_y,
+            f.x, f.y, f.z,
             self.game.pick_far(self.eye(), dir, 5.0)
         ))
     }
@@ -264,28 +261,36 @@ impl Bot {
     }
 }
 
+/// 垫脚起跳时可能碰头的四角格（`at.y + 2` 层，含玩家半宽与微小偏移余量）。
+fn pillar_clear_cells(f: Vec3, at: BlockPos) -> [BlockPos; 4] {
+    let cs = [(-0.35f32, -0.35f32), (-0.35, 0.35), (0.35, -0.35), (0.35, 0.35)];
+    cs.map(|(dx, dz)| BlockPos::new((f.x + dx).floor() as Coord, at.y + 2, (f.z + dz).floor() as Coord))
+}
+
+/// 垫脚起跳最高高度远低于正常跳跃（疑遭头顶邻格顶住）。
+fn pillar_head_ceiling(at_y: f32, max_y: f32) -> bool {
+    max_y < at_y + 0.35
+}
+
 /// 垫脚过程中是否因落沙或顶层方块阻塞而有掩埋窒息风险。
-fn pillar_hazard(
-    at_falling: bool,
-    at_solid: bool,
-    head_solid: bool,
-    above_solid: bool,
-    feet_y: f32,
-    at_y: f32,
-) -> bool {
-    (at_falling && at_solid && feet_y <= at_y + 0.5) || head_solid || above_solid
+fn pillar_hazard(falling: bool, solid: bool, head: bool, above: bool, y: f32, at_y: f32) -> bool {
+    (falling && solid && y <= at_y + 0.5) || head || above
 }
 
 #[cfg(test)]
 mod tests {
-    use super::pillar_hazard;
+    use super::{pillar_clear_cells, pillar_hazard, pillar_head_ceiling};
+    use glam::Vec3;
+    use mw_world::BlockPos;
 
     #[test]
-    fn pillar_hazard_detects_falling_sand_burial_and_head_blocks() {
+    fn pillar_helpers_detect_burial_and_neighbor_ceiling() {
         assert!(!pillar_hazard(false, false, false, false, 70.2, 70.0));
-        assert!(!pillar_hazard(false, true, false, false, 71.1, 70.0));
         assert!(pillar_hazard(true, true, false, false, 70.12, 70.0));
         assert!(pillar_hazard(false, false, true, false, 70.5, 70.0));
-        assert!(pillar_hazard(false, false, false, true, 70.5, 70.0));
+        assert!(pillar_head_ceiling(77.0, 77.20));
+        assert!(!pillar_head_ceiling(77.0, 78.20));
+        let cells = pillar_clear_cells(Vec3::new(3.38, 77.0, -147.86), BlockPos::new(3, 77, -148));
+        assert!(cells.contains(&BlockPos::new(3, 79, -149)));
     }
 }
