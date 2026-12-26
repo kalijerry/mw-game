@@ -51,15 +51,29 @@ impl LayerTable {
         self
     }
 
+    fn vertex_bytes(&self, mut v: ChunkVertex) -> [u8; VERTEX_BYTES] {
+        v.tile = self.layer(v.tile);
+        v.to_bytes()
+    }
+
     /// 按上传字节布局打包顶点，贴图字段换成层号。
     pub fn pack<'a>(&self, vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>) -> Vec<u8> {
         let mut out = Vec::with_capacity(vertices.len() * VERTEX_BYTES);
-        for v in vertices {
-            let mut v = *v;
-            v.tile = self.layer(v.tile);
-            out.extend_from_slice(&v.to_bytes());
+        for &v in vertices {
+            out.extend_from_slice(&self.vertex_bytes(v));
         }
         out
+    }
+
+    /// 按同一布局逐顶点填满只写的上传暂存区。
+    pub(super) fn pack_into<'a>(
+        &self,
+        vertices: impl ExactSizeIterator<Item = &'a ChunkVertex>,
+        target: wgpu::WriteOnly<'_, [u8]>,
+    ) {
+        let (slots, rest) = target.into_chunks::<VERTEX_BYTES>();
+        debug_assert!(rest.is_empty());
+        slots.write_iter(vertices.map(|&v| self.vertex_bytes(v)));
     }
 }
 
@@ -166,6 +180,59 @@ mod tests {
             layers: values.iter().map(|&v| vec![v; 4]).collect(),
             surfaces: vec![],
         }
+    }
+
+    #[test]
+    fn direct_and_buffered_packing_preserve_order_and_remap_only_tiles() {
+        let layers = LayerTable(vec![0, 1, 2, 1]).paged(2);
+        let a = ChunkVertex {
+            pos: [-3.25, 0.125, 17.],
+            normal: 3,
+            u: 241,
+            v: 5,
+            tile: 2,
+            block_light: 19,
+            sky_light: 227,
+            ao: 2,
+            flags: 7,
+        };
+        let b = ChunkVertex {
+            tile: 3,
+            block_light: 64,
+            ..a
+        };
+        let c = ChunkVertex {
+            tile: u16::MAX,
+            pos: [1., 2., 3.],
+            ..a
+        };
+        let order = [c, a, b, a];
+        let second = ChunkVertex {
+            tile: PAGE as u16,
+            ..a
+        };
+        let expected = [
+            ChunkVertex { tile: 0, ..c },
+            second,
+            ChunkVertex { tile: 1, ..b },
+            second,
+        ]
+        .map(|v| v.to_bytes());
+        assert_eq!(
+            layers.pack(order.iter()).as_slice(),
+            expected.as_flattened()
+        );
+
+        let mut bytes = [0xab; 4 * VERTEX_BYTES + 8];
+        let end = 4 + 4 * VERTEX_BYTES;
+        layers.pack_into(order.iter(), wgpu::WriteOnly::from_mut(&mut bytes[4..end]));
+        layers.pack_into(
+            std::iter::empty(),
+            wgpu::WriteOnly::from_mut(&mut bytes[..0]),
+        );
+        assert_eq!(&bytes[4..end], expected.as_flattened());
+        assert_eq!(bytes[..4], [0xab; 4]);
+        assert_eq!(bytes[end..], [0xab; 4]);
     }
 
     #[test]

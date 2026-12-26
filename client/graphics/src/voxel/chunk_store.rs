@@ -40,14 +40,18 @@ fn upload_part(
     part: &MeshPart,
     (liquids, layers): (&Liquids, &LayerTable),
 ) -> Option<Slice> {
-    (part.is_valid() && !part.is_empty()).then(|| {
-        // 一个区块里不再逐面排远近。人多半从水上往下看，水先画，冰和玻璃才不会被水盖住。
-        // 最高档另有通道，不受这里的先后影响。
-        let mut faces: Vec<[u32; 4]> = quads(part).collect();
-        faces.sort_by_key(|q| !liquids.is_wet(&part.vertices[q[0] as usize], layers));
-        let order: Vec<u32> = faces.into_iter().flatten().collect();
-        arena.alloc(device, queue, &pack(part, &order, layers))
-    })
+    if part.is_empty() || !part.is_valid() {
+        return None;
+    }
+    // 一个区块里不再逐面排远近。人多半从水上往下看，水先画，冰和玻璃才不会被水盖住。
+    // 最高档另有通道，不受这里的先后影响。
+    let mut faces: Vec<[u32; 4]> = quads(part).collect();
+    faces.sort_by_key(|q| !liquids.is_wet(&part.vertices[q[0] as usize], layers));
+    let vertices = faces
+        .as_flattened()
+        .iter()
+        .map(|&i| &part.vertices[i as usize]);
+    arena.alloc_vertices(device, queue, layers, vertices)
 }
 
 /// 不透明部分先按面朝向排好再上传。
@@ -58,13 +62,13 @@ fn upload_opaque(
     part: &MeshPart,
     layers: &LayerTable,
 ) -> Option<(Slice, FaceGroups)> {
-    (part.is_valid() && !part.is_empty()).then(|| {
-        let (order, faces) = facing::arrange(part);
-        (
-            arena.alloc(device, queue, &pack(part, &order, layers)),
-            faces,
-        )
-    })
+    if part.is_empty() || !part.is_valid() {
+        return None;
+    }
+    let (order, faces) = facing::arrange(part);
+    let vertices = order.iter().map(|&i| &part.vertices[i as usize]);
+    let slice = arena.alloc_vertices(device, queue, layers, vertices)?;
+    Some((slice, faces))
 }
 
 /// 归还区块在不透明、半透明两个大缓冲里占的区间。
@@ -75,11 +79,6 @@ pub(super) fn release([opaque, translucent]: [&mut Arena; 2], chunk: &GpuChunk) 
     if let Some(s) = &chunk.translucent {
         translucent.free(s);
     }
-}
-
-/// 按 `order` 里的顶点号依次打包。
-fn pack(part: &MeshPart, order: &[u32], layers: &LayerTable) -> Vec<u8> {
-    layers.pack(order.iter().map(|&i| &part.vertices[i as usize]))
 }
 
 impl VoxelRenderer {
