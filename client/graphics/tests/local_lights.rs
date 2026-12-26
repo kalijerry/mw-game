@@ -229,6 +229,17 @@ fn moving_lights_follow_their_sources_and_stop_at_walls() {
     assert_eq!(brighter(&away, &dark), 0, "背面透光");
     let point = set(&[lamp(1, Beam::Point)], "point");
     assert!(brighter(&point, &cone) > 200, "聚光与点光范围相同");
+    // 同位置同亮度的第九盏灯触发细分，每处仍应恰好取八盏。
+    let tied: Vec<_> = (0..9)
+        .map(|id| LocalLight {
+            intensity: 0.25,
+            ..lamp(id, Beam::Point)
+        })
+        .collect();
+    let eight = set(&tied[..8], "eight");
+    assert!(brighter(&eight, &dark) > 200);
+    let nine = set(&tied, "nine");
+    assert_eq!(brighter(&eight, &nine) + brighter(&nine, &eight), 0);
     plate(&mut r, true);
     assert!(brighter(&point, &shot(&mut r, "shadow")) > 200, "板下无影");
     plate(&mut r, false);
