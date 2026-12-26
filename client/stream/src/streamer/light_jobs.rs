@@ -40,22 +40,7 @@ impl ChunkStreamer {
     /// 光照任务以 `pos` 为中心，会改写 3×3×3 区块，网格采样还会读外扩 1 圈，
     /// 因此 5×5×5 范围内的网格都要等它完成。
     pub(super) fn bump_busy(&mut self, pos: ChunkPos, up: bool) {
-        for dy in -2..=2 {
-            for dz in -2..=2 {
-                for dx in -2..=2 {
-                    let p = ChunkPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
-                    let n = self.light_busy.entry(p).or_default();
-                    if up {
-                        *n += 1;
-                    } else {
-                        *n -= 1;
-                        if *n == 0 {
-                            self.light_busy.remove(&p);
-                        }
-                    }
-                }
-            }
-        }
+        self.light_busy.update(pos, up);
     }
 
     /// 两个光照任务各自的写入范围都是 3×3×3，中心距 `L∞ ≤ 2` 时写入范围可能重叠。
