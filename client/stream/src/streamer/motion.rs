@@ -64,13 +64,67 @@ fn lead_chunks(v: [f32; 3], max_h: i32, max_v: i32) -> [i32; 3] {
     [to(v[0], max_h), to(v[1], max_v), to(v[2], max_h)]
 }
 
-/// 按离优先点的距离重排加载偏移。
-pub(super) fn sort_toward(offsets: &mut [[i32; 3]], lead: [i32; 3]) {
-    offsets.sort_by_key(|o| {
-        (0..3)
-            .map(|i| i64::from(o[i] - lead[i]).pow(2))
-            .sum::<i64>()
-    });
+/// 首次前瞻才保存中心顺序。同距时始终沿用中心距离、x、y、z 的顺序。
+#[derive(Default)]
+pub(super) struct OffsetCache {
+    base: Vec<[i32; 3]>,
+    starts: Vec<usize>,
+    #[cfg(test)]
+    pub(super) bucket_passes: usize,
+}
+
+impl OffsetCache {
+    pub(super) fn order(&mut self, out: &mut [[i32; 3]], (h, v): (i32, i32), lead: [i32; 3]) {
+        if lead == [0; 3] {
+            if !self.base.is_empty() {
+                out.copy_from_slice(&self.base);
+            }
+            return;
+        }
+        if self.base.is_empty() {
+            self.base.extend_from_slice(out);
+        }
+
+        // 用包围盒最远角给距离平方定上界。缩小视距后仍可能带着旧前瞻点，
+        // 细长范围也可能很稀疏。桶数超过偏移数时回退，避免超线性空间。
+        let mut bins = 1_u64;
+        for (radius, shift) in [h, v, h].into_iter().zip(lead) {
+            let extent = radius.max(0) as u64 + u64::from(shift.unsigned_abs());
+            bins = bins.saturating_add(extent * extent);
+        }
+        let distance = |p: &[i32; 3]| {
+            (0..3)
+                .map(|i| (i64::from(p[i]) - i64::from(lead[i])).unsigned_abs().pow(2))
+                .sum::<u64>()
+        };
+        if bins > out.len() as u64 {
+            out.copy_from_slice(&self.base);
+            out.sort_by_key(distance);
+            return;
+        }
+
+        #[cfg(test)]
+        {
+            self.bucket_passes += 1;
+        }
+        let starts = &mut self.starts;
+        starts.clear();
+        starts.resize(bins as usize, 0);
+        for p in &self.base {
+            starts[distance(p) as usize] += 1;
+        }
+        let mut next = 0;
+        for count in &mut *starts {
+            let size = *count;
+            *count = next;
+            next += size;
+        }
+        for p in &self.base {
+            let slot = &mut starts[distance(p) as usize];
+            out[*slot] = *p;
+            *slot += 1;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -83,7 +137,7 @@ mod tests {
         assert_eq!(lead_chunks([100.0, 0.0, 0.0], 6, 3), [5, 0, 0]);
         assert_eq!(lead_chunks([0.0, -200.0, 0.0], 6, 3), [0, -3, 0]);
         let mut offsets = vec![[-2, 0, 0], [0, 0, 0], [4, 0, 0]];
-        sort_toward(&mut offsets, [5, 0, 0]);
+        OffsetCache::default().order(&mut offsets, (4, 0), [5, 0, 0]);
         assert_eq!(offsets, vec![[4, 0, 0], [0, 0, 0], [-2, 0, 0]]);
     }
 }
