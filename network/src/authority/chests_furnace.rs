@@ -5,14 +5,14 @@
 //! 装载时一律从装载那一刻起算（存档前已统一补算过）。补算不改容器修订：命令按内容核对，
 //! 读取方拿到的是补算后的内容。
 
-#[cfg_attr(not(test), allow(dead_code))]
 pub(in crate::authority) mod furnace_kind;
 
+use self::furnace_kind::FurnaceKind;
 use super::chests::ChestHost;
 use super::chests_view::ChestSnap;
 use mw_coord::Coord;
 use mw_fleet::pocketed;
-use mw_items::RecipeRegistry;
+use mw_items::{ItemRegistry, Kind as RecipeKind, Recipe, RecipeRegistry};
 use mw_mod_containers::{ContainersStage, Write};
 use mw_space_store::SpaceKey;
 use mw_world::BlockPos;
@@ -26,8 +26,12 @@ pub(super) const FURNACES_STATE: &str = "furnaces";
 #[derive(Default)]
 pub(super) struct FurnaceSim {
     recipes: Option<Arc<RecipeRegistry>>,
+    blast_recipes: Option<Arc<RecipeRegistry>>,
+    smoker_recipes: Option<Arc<RecipeRegistry>>,
     /// 各炉已算到的游戏时间；没登记的炉子按 `epoch` 起算。
     clock: BTreeMap<[Coord; 3], u64>,
+    /// 各炉的方块炉型；未登记的默认按 [`FurnaceKind::Standard`] 处理。
+    kinds: BTreeMap<[Coord; 3], FurnaceKind>,
     epoch: u64,
     /// 漏斗已经跑到的周期号；装载后第一刻只记下，不补跑停服期间。
     pub(super) hopper_slot: Option<u64>,
@@ -40,6 +44,52 @@ impl FurnaceSim {
     pub(super) fn recipes(&self) -> Option<&RecipeRegistry> {
         self.recipes.as_deref()
     }
+
+    fn recipes_for(&self, kind: FurnaceKind) -> Option<&Arc<RecipeRegistry>> {
+        match kind {
+            FurnaceKind::Standard => self.recipes.as_ref(),
+            FurnaceKind::Blast => self.blast_recipes.as_ref(),
+            FurnaceKind::Smoker => self.smoker_recipes.as_ref(),
+        }
+    }
+}
+
+fn filtered_recipes(
+    items: &ItemRegistry,
+    base: &RecipeRegistry,
+    kind: FurnaceKind,
+) -> Arc<RecipeRegistry> {
+    let mut reg = RecipeRegistry::default();
+    for r in base.at_station("furnace") {
+        let RecipeKind::Process {
+            inputs,
+            time_ms,
+            energy,
+        } = &r.kind
+        else {
+            continue;
+        };
+        if inputs.is_empty()
+            || !inputs
+                .iter()
+                .all(|s| kind.accepts_input(&items.get(s.item).key))
+        {
+            continue;
+        }
+        let time_ms = u32::try_from(kind.cook_duration_ms(u64::from(*time_ms))).unwrap_or(u32::MAX);
+        let kind = RecipeKind::Process {
+            inputs: inputs.clone(),
+            time_ms,
+            energy: *energy,
+        };
+        let _ = reg.add(Recipe {
+            id: r.id.clone(),
+            station: r.station.clone(),
+            kind,
+            output: r.output,
+        });
+    }
+    Arc::new(reg)
 }
 
 impl ChestHost {
@@ -47,9 +97,37 @@ impl ChestHost {
     pub(super) fn with_sim(mut self, recipes: Arc<RecipeRegistry>, now_ms: u64) -> Self {
         self.containers
             .set_pairs(mw_mod_containers::pairs(&recipes));
+        let items = self.containers.items();
+        self.sim.blast_recipes = Some(filtered_recipes(items, &recipes, FurnaceKind::Blast));
+        self.sim.smoker_recipes = Some(filtered_recipes(items, &recipes, FurnaceKind::Smoker));
         self.sim.recipes = Some(recipes);
         self.sim.epoch = now_ms;
         self
+    }
+
+    /// 按方块名登记 `pos` 处的炉型；非熔炉方块返回 `None`。
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn register_furnace_block(
+        &mut self,
+        pos: [Coord; 3],
+        block_name: &str,
+    ) -> Option<FurnaceKind> {
+        let kind = FurnaceKind::from_block_name(block_name)?;
+        if kind == FurnaceKind::Standard {
+            self.sim.kinds.remove(&pos);
+        } else {
+            self.sim.kinds.insert(pos, kind);
+        }
+        Some(kind)
+    }
+
+    /// 查询 `pos` 处的炉型；未登记的一律按 [`FurnaceKind::Standard`] 处理。
+    pub(super) fn furnace_kind(&self, pos: [Coord; 3]) -> FurnaceKind {
+        self.sim
+            .kinds
+            .get(&pos)
+            .copied()
+            .unwrap_or(FurnaceKind::Standard)
     }
 
     fn behind(&self, pos: [Coord; 3], now_ms: u64) -> u64 {
@@ -59,7 +137,7 @@ impl ChestHost {
 
     /// 把 `pos` 处的熔炉补算到 `now_ms`。
     pub(super) fn catch_up(&mut self, pos: [Coord; 3], now_ms: u64) {
-        let Some(recipes) = self.sim.recipes.clone() else {
+        let Some(recipes) = self.sim.recipes_for(self.furnace_kind(pos)).cloned() else {
             return;
         };
         if !self.containers.get(pos).is_some_and(|c| c.is_furnace()) {
@@ -83,12 +161,8 @@ impl ChestHost {
 
     /// 存档前：全部熔炉补算到 `now_ms`。
     pub(super) fn catch_up_all(&mut self, now_ms: u64) {
-        let all: Vec<_> = self
-            .containers
-            .iter()
-            .filter(|(_, c)| c.is_furnace())
-            .map(|(p, _)| *p)
-            .collect();
+        let it = self.containers.iter().filter(|(_, c)| c.is_furnace());
+        let all: Vec<_> = it.map(|(p, _)| *p).collect();
         for pos in all {
             self.catch_up(pos, now_ms);
         }
@@ -96,11 +170,15 @@ impl ChestHost {
 
     /// 空间拆掉前：里面的熔炉补算到 `now_ms`，还给人的是烧到这一刻的东西。
     pub(super) fn catch_up_in(&mut self, space: SpaceKey, now_ms: u64) {
-        let inside = |[x, y, z]: &[Coord; 3]| {
-            pocketed(BlockPos::new(*x, *y, *z)).is_some_and(|(key, _)| key == space)
+        let inside = |&[x, y, z]: &[Coord; 3]| {
+            pocketed(BlockPos::new(x, y, z)).is_some_and(|(key, _)| key == space)
         };
-        let all = self.containers.iter().map(|(p, _)| *p);
-        let all: Vec<_> = all.filter(inside).collect();
+        let all: Vec<_> = self
+            .containers
+            .iter()
+            .map(|(p, _)| *p)
+            .filter(inside)
+            .collect();
         for pos in all {
             self.catch_up(pos, now_ms);
         }
@@ -115,6 +193,7 @@ impl ChestHost {
                 }
                 Write::Remove => {
                     self.sim.clock.remove(pos);
+                    self.sim.kinds.remove(pos);
                 }
                 Write::Image(_) | Write::Drawer(..) | Write::Disposal(_) => {}
             }
@@ -123,18 +202,21 @@ impl ChestHost {
 
     /// 搬了家的熔炉接着原来的时间算。
     pub(super) fn after_moves(&mut self, moves: &[mw_mod_containers::Move]) {
-        let clock = &mut self.sim.clock;
-        let lifted: Vec<_> = moves
-            .iter()
-            .filter_map(|(from, to)| Some((*to, clock.remove(from)?)))
-            .collect();
-        clock.extend(lifted);
+        fn shift<V>(m: &mut BTreeMap<[Coord; 3], V>, moves: &[mw_mod_containers::Move]) {
+            let v: Vec<_> = moves
+                .iter()
+                .filter_map(|(a, b)| Some((*b, m.remove(a)?)))
+                .collect();
+            m.extend(v);
+        }
+        shift(&mut self.sim.clock, moves);
+        shift(&mut self.sim.kinds, moves);
     }
 
     /// `real` 处容器的副本，当成在 `shown`；熔炉已补算到 `now_ms`。
     pub(super) fn snap_as(&self, real: [Coord; 3], shown: [Coord; 3], now_ms: u64) -> ChestSnap {
         let mut snap = ChestSnap::copy_as(&self.containers, &[(real, shown)]);
-        if let Some(recipes) = &self.sim.recipes {
+        if let Some(recipes) = self.sim.recipes_for(self.furnace_kind(real)) {
             snap.advance(shown, recipes, self.behind(real, now_ms));
         }
         snap
@@ -143,11 +225,60 @@ impl ChestHost {
     /// 只含 `cells` 处容器的副本，其中的熔炉已补算到 `now_ms`。
     pub(super) fn snap_at(&self, cells: &[[Coord; 3]], now_ms: u64) -> ChestSnap {
         let mut snap = self.snap(cells);
-        if let Some(recipes) = &self.sim.recipes {
-            for &pos in cells {
+        for &pos in cells {
+            if let Some(recipes) = self.sim.recipes_for(self.furnace_kind(pos)) {
                 snap.advance(pos, recipes, self.behind(pos, now_ms));
             }
         }
         snap
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_items::ItemStack;
+    use mw_mod_containers::{Burn, Chest, ContainersRead, FURNACE_OUTPUT_SLOT};
+
+    #[test]
+    fn furnace_kind_routes_recipes_and_scales_speed_on_host() {
+        let (items, recipes) = mw_sandbox::builtin().unwrap();
+        let (items, recipes) = (Arc::new(items), Arc::new(recipes));
+        let p: [Coord; 3] = [0, 1, 0];
+        let (f, b) = (Some("base:furnace"), Some("base:blast_furnace"));
+        let s = Some("base:smoker");
+        let cases = [
+            (f, "iron_ore", "iron_ingot", 2_000, 4_000, 0, 1),
+            (None, "raw_fish", "cooked_fish", 1_500, 3_000, 0, 1),
+            (b, "iron_ore", "iron_ingot", 2_000, 4_000, 1, 1),
+            (b, "raw_fish", "cooked_fish", 1_500, 3_000, 0, 0),
+            (s, "raw_fish", "cooked_fish", 1_500, 3_000, 1, 1),
+            (s, "iron_ore", "iron_ingot", 2_000, 4_000, 0, 0),
+        ];
+        for (block, input, output, t_half, t_full, at_half, at_full) in cases {
+            let mut h = ChestHost::new(items.clone()).with_sim(recipes.clone(), 0);
+            let inp = Some(ItemStack::new(items.id(input).unwrap(), 1));
+            let fuel = Some(ItemStack::new(items.id("coal").unwrap(), 1));
+            let slots = vec![inp, None, fuel, None];
+            h.containers
+                .insert(p, Chest::furnace(slots, Burn::default(), items.clone()));
+            if let Some(name) = block {
+                assert!(h.register_furnace_block(p, name).is_some());
+            }
+            let out = items.id(output).unwrap();
+            let cnt = |c: Option<&Chest>| {
+                c.and_then(|x| x.slots()[FURNACE_OUTPUT_SLOT as usize])
+                    .filter(|s| s.item == out)
+                    .map_or(0, |s| s.count)
+            };
+            let s1 = h.snap_at(&[p], t_half);
+            let s2 = h.snap_as(p, [9, 9, 9], t_half);
+            assert_eq!(cnt(s1.chest(p)), at_half, "{block:?} {input}");
+            assert_eq!(cnt(s2.chest([9, 9, 9])), at_half);
+            h.catch_up(p, t_half);
+            assert_eq!(cnt(h.containers.get(p)), at_half);
+            h.catch_up(p, t_full);
+            assert_eq!(cnt(h.containers.get(p)), at_full);
+        }
     }
 }
