@@ -11,6 +11,9 @@ use mw_coord::coord;
 use mw_scene::voxel::lamps::lamps_in;
 use mw_world::{estimate_open, CoarseView, LodMesher, SharedChunk};
 
+#[cfg(test)]
+mod tests;
+
 impl ChunkStreamer {
     /// 让这些区块在下一次 `update` 里重建网格，方块没变但画法变了时用（如整体模型登记或撤销）。
     pub fn remesh(&mut self, chunks: impl IntoIterator<Item = ChunkPos>) {
@@ -53,8 +56,23 @@ impl ChunkStreamer {
     }
 
     /// 改过方块、新光照还没算完的区块按估值画：爆炸掏出来的面不会先黑一阵。
-    /// 返回其中手头还有旧亮度的，那些亮度可以再往新打开的格子传。
-    fn estimate_stale(&self, parts: &mut [SharedChunk]) -> Vec<ChunkPos> {
+    /// 交互和成批任务还要把旧亮度往新打开的格子传，返回需要传播的区块。
+    fn estimate_stale(&self, parts: &mut [SharedChunk], interactive: bool) -> Vec<ChunkPos> {
+        if !interactive {
+            // 常规任务已通过 ready，整个快照内都没有在途光照。只需让排队中的
+            // 旧基线也参与直射天光估算，尚无基线的区块本来就会估算。
+            debug_assert!(parts.iter().all(|p| !self.lighting.contains_key(&p.pos)));
+            if !self.waiting_light.is_empty() {
+                for p in parts {
+                    if p.lit.is_some() && self.waiting_light.contains(&p.pos) {
+                        p.lit = None;
+                    }
+                }
+            }
+            return Vec::new();
+        }
+
+        // 成批任务等得太久会带着在途光照派发，两处都要查。
         let mut edited = Vec::new();
         for p in parts {
             if self.waiting_light.contains(&p.pos) || self.lighting.contains_key(&p.pos) {
@@ -185,7 +203,7 @@ impl ChunkStreamer {
             self.diag.mark(pos, StreamChunkStage::WaitMesh);
         }
         let mut shared = self.world.share_around(pos, 1);
-        let edited = self.estimate_stale(&mut shared);
+        let edited = self.estimate_stale(&mut shared, interactive);
         let top = self.center.y + coord(self.cfg.radius_v) + coord(self.loader.hysteresis);
         let above = self.world.sky_cover(pos, &shared, top);
         let step = self.step_at(pos);
