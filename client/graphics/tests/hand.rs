@@ -145,6 +145,8 @@ fn single_sample_hand_preserves_the_scene_and_has_its_own_depth() {
     broken.source = "无效着色器".into();
     r.enable_voxels(&tiles, &broken).unwrap();
     let (v, _) = r.voxels().unwrap();
+    // 两种包同属基础档，实机报告要能区分退回后的普通管线。
+    assert_eq!(v.tier(), basic.tier);
     assert!(v.fallback().is_some() && !v.fast_raster());
     assert_eq!(r.samples(), regular_samples);
     assert!(r.needs_unseen());
