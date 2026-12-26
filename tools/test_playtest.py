@@ -276,5 +276,22 @@ class PlaytestPipelineTests(unittest.TestCase):
                 self.assertFalse(matches(line, rules), f"样例报告第 {idx} 行命中命名规则")
 
 
+    def test_packs_trial_validation_and_agent_command(self):
+        base = {"id": "x", "title": "t", "goal": "g"}
+        self.assertIsNone(pt_runner.validate_mission(base)["packs"])
+        self.assertFalse(pt_runner.validate_mission(base)["trial"])
+        self.assertEqual(pt_runner.validate_mission({**base, "packs": " Sandbox "})["packs"], "sandbox")
+        self.assertEqual(pt_runner.validate_mission({**base, "packs": "default", "trial": True})["trial"], True)
+        for bad in ({"packs": ""}, {"packs": "   "}, {"packs": "other"}, {"packs": 1}, {"trial": "yes"}, {"trial": 1}):
+            with self.assertRaises(ValueError):
+                pt_runner.validate_mission({**base, **bad})
+        self.assertEqual(pt_runner.build_agent_command("mw-agent", 9001, base), ["mw-agent", "--port", "9001"])
+        full = pt_runner.validate_mission({**base, "packs": "sandbox", "trial": True})
+        cmd = pt_runner.build_agent_command("mw-agent", 9002, full)
+        self.assertEqual(cmd, ["mw-agent", "--port", "9002", "--packs", "sandbox", "--trial"])
+        self.assertNotIn("--playtest", cmd)
+        self.assertFalse(any(arg.startswith("--probe-port") for arg in cmd))
+
+
 if __name__ == "__main__":
     unittest.main()

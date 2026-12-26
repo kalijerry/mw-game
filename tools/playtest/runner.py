@@ -36,8 +36,8 @@ SPLIT_MCP_ROLES = ("player", "oracle")
 __all__ = [
     "DEFAULT_MAX_OBS_BYTES", "DEFAULT_MAX_SCREENSHOTS", "DEFAULT_MAX_SHOT_EDGE",
     "SPLIT_MCP_ROLES", "ObservationTracker", "PlaytestOrchestrator", "RunLimits",
-    "attribute_gap", "build_compact_observation", "build_game_command", "build_mcp_command",
-    "check_budget", "diff_ui_tree", "effective_clock_mode", "flatten_ui",
+    "attribute_gap", "build_agent_command", "build_compact_observation", "build_game_command",
+    "build_mcp_command", "check_budget", "diff_ui_tree", "effective_clock_mode", "flatten_ui",
     "limits_from_mission", "load_mission", "load_persona", "main",
     "normalize_clock_mode", "validate_mission", "validate_persona",
 ]
@@ -59,6 +59,17 @@ def build_game_command(
     ]
     if mission.get("seed") is not None:
         cmd.append(f"--seed={mission['seed']}")
+    return cmd
+
+
+def build_agent_command(bin_path: str, port: int, mission: dict[str, Any]) -> list[str]:
+    """构造无头代理启动参数（不传 --playtest 或 --probe-port）。"""
+    cmd = [bin_path, "--port", str(port)]
+    packs = mission.get("packs")
+    if isinstance(packs, str) and packs.strip():
+        cmd.extend(["--packs", packs.strip().lower()])
+    if mission.get("trial"):
+        cmd.append("--trial")
     return cmd
 
 

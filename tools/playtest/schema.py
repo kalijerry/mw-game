@@ -9,6 +9,7 @@ from typing import Any
 
 VALID_PROFILES = ("authentic", "dev")
 VALID_CLOCK_MODES = ("realtime", "think_pause")
+VALID_PACKS = ("default", "sandbox")
 DEFAULT_MAX_SHOT_EDGE = 1280
 DEFAULT_MAX_SCREENSHOTS = 24
 DEFAULT_MAX_OBS_BYTES = 16 * 1024
@@ -20,7 +21,8 @@ DEFAULT_BUDGET = {
 }
 MISSION_KEYS = {
     "id", "title", "goal", "profile", "clock_mode", "multiplayer",
-    "perf_sensitive", "seed", "budget", "checkpoints", "success_criteria",
+    "perf_sensitive", "seed", "packs", "trial", "budget", "checkpoints",
+    "success_criteria",
 }
 PERSONA_KEYS = {
     "id", "name", "experience_level", "play_style",
@@ -107,6 +109,14 @@ def validate_mission(data: dict[str, Any]) -> dict[str, Any]:
     seed = data.get("seed")
     if seed is not None and (not is_int(seed) or seed < 0):
         raise ValueError("剧本字段 seed 必须为非负整数或 null")
+    packs = data.get("packs")
+    if packs is not None:
+        if not isinstance(packs, str) or packs.strip().lower() not in VALID_PACKS:
+            raise ValueError(f"剧本字段 packs 仅允许 {VALID_PACKS} 或 null，收到：{packs!r}")
+        packs = packs.strip().lower()
+    trial = data.get("trial", False)
+    if not isinstance(trial, bool):
+        raise ValueError("剧本字段 trial 必须为布尔值")
     budget_raw = data.get("budget", DEFAULT_BUDGET)
     if not isinstance(budget_raw, dict):
         raise ValueError("剧本字段 budget 必须为对象")
@@ -129,6 +139,8 @@ def validate_mission(data: dict[str, Any]) -> dict[str, Any]:
         "multiplayer": multiplayer,
         "perf_sensitive": perf_sensitive,
         "seed": seed,
+        "packs": packs,
+        "trial": trial,
         "budget": budget,
         "checkpoints": checkpoints,
         "success_criteria": criteria,
