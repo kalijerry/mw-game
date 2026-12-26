@@ -11,6 +11,7 @@
 import argparse
 import copy
 import math
+from pathlib import Path
 import random
 import time
 
@@ -18,8 +19,9 @@ import torch
 from torch.nn import functional as F
 
 from data import clips, frames, load
-from model import dilate, restore as restore_v1
-from model_v2 import TsrV2Net, _grid, _sample_scaled, count_v2, is_v2_state, restore_v2
+from model import dilate
+from model_v2 import TsrV2Net, _grid, _sample_scaled, count_v2
+from pretrained import initialize_v2, load_model
 
 
 def pick_device(choice):
@@ -88,11 +90,11 @@ class EMA:
 
 
 def load_teacher(path, device):
-    state = torch.load(path, map_location="cpu", weights_only=True)
-    if is_v2_state(state):
-        return restore_v2(state).to(device), True
+    model = load_model(path)
+    if isinstance(model, TsrV2Net):
+        return model.to(device), True
     # V1 参考实现内置张量固定在 CPU，跨设备蒸馏时将其留在 CPU。
-    return restore_v1(state), False
+    return model, False
 
 
 def move_batch(seq, device):
@@ -205,8 +207,15 @@ def main():
     p.add_argument("--teacher", help="蒸馏教师检查点（兼容 V1 / V2）")
     p.add_argument("--kd-weight", type=float, default=0.5)
     p.add_argument("--log-every", type=int, default=100)
-    p.add_argument("--resume")
+    start = p.add_mutually_exclusive_group()
+    start.add_argument("--resume", help="继续完整训练检查点，包括优化器与步数")
+    start.add_argument("--init", help="从同构 V2 的 .mwnn 或 .pt 权重开始新一轮微调")
     a = p.parse_args()
+    if a.resume and Path(a.resume).suffix.lower() == ".mwnn":
+        p.error("运行端权重没有训练状态，请用 --init")
+    for source in (a.init, a.teacher):
+        if source and Path(source).resolve() == Path(a.out).resolve():
+            p.error("请将检查点输出到初始权重和教师文件以外的位置")
 
     device = pick_device(a.device)
     amp_dtype = pick_amp(device, a.amp)
@@ -216,6 +225,8 @@ def main():
     width = tuple(map(int, a.width.split(",")))
     multi_scale = not a.lite
     model = TsrV2Net(a.route == "correct", width, multi_scale=multi_scale).to(device)
+    if a.init:
+        initialize_v2(model, a.init)
     ema = EMA(model, decay=a.ema_decay)
     teacher, t_is_v2 = load_teacher(a.teacher, device) if a.teacher else (None, False)
     params = sum(x.numel() for x in model.parameters())
