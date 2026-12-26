@@ -9,7 +9,7 @@ use super::*;
 use std::cmp::Reverse;
 
 use mw_coord::{delta, Coord};
-use mw_world::{apply_region, compute_region, PlainLight};
+use mw_world::{apply_region, PlainLight};
 
 /// 一帧里至少看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
 pub(super) const MIN_MISSES: usize = 192;
@@ -170,8 +170,7 @@ impl ChunkStreamer {
             let serial = self.serial;
             self.lighting.insert(pos, serial);
             self.bump_busy(pos, true);
-            // 主线程只收集共享指针，5×5×5 的小世界到工作线程里再拼。
-            let shared = self.world.share_around(pos, 2);
+            let snapshot = self.world.snapshot_light(pos);
             let (registry, tx, ns) = (
                 Arc::clone(&self.registry),
                 self.tx.clone(),
@@ -180,8 +179,7 @@ impl ChunkStreamer {
             batch.push(Box::new(move || {
                 mw_trace::zone!("区块.光照");
                 let t = Instant::now();
-                let mini = World::from_shared(shared);
-                let region = Box::new(compute_region(&mini, &*registry, pos));
+                let region = Box::new(snapshot.compute(&*registry));
                 track(&ns, 1, t);
                 let _ = tx.send(Msg::Lit {
                     pos,
