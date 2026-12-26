@@ -63,6 +63,9 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
     let clock = Instant::now();
     let mut world = ToolWorld::create(&models, SEED, cfg)?;
     let world_took = clock.elapsed();
+    if plan.world_view.is_some() {
+        world.use_desktop_sync();
+    }
     let game = &mut world.game;
     if let Some(view) = &plan.world_view {
         // 连接后立即用玩家的竖直半径发请求，不为宿主预留的范围多加载一层。

@@ -20,7 +20,7 @@ impl Bench<'_> {
         let mut calm = 0;
         let mut loaded = 0;
         let mut pending = String::new();
-        let mut reported = false;
+        let mut next_report = start + Duration::from_secs(10);
         while calm < 30 {
             if Instant::now() >= deadline {
                 return Err(format!("等区块稳定超时{pending}"));
@@ -46,7 +46,7 @@ impl Bench<'_> {
             };
             // 服务端的两批回复之间也可能空闲。只在安静后核对全视距，避免每帧遍历几万个区块。
             // 缺块反复重试时可能始终没有安静的 30 帧，也要能看到卡在哪。
-            let diagnose = !reported && start.elapsed() >= Duration::from_secs(10);
+            let diagnose = Instant::now() >= next_report;
             if self.world_view.is_some() && (calm == 30 || diagnose) {
                 let game = &self.world.game;
                 let targets = game.target_chunks();
@@ -57,7 +57,7 @@ impl Bench<'_> {
                         "（目标 {}，已加载 {present}，已网格化 {meshed}）",
                         targets.len()
                     );
-                    if !reported {
+                    if diagnose {
                         let chunk = |at| {
                             let cell = mw_player::cell_at(at);
                             BlockPos::new(cell.x, cell.y, cell.z).chunk()
@@ -66,11 +66,11 @@ impl Bench<'_> {
                         let eye = chunk(game.player().camera().eye);
                         eprintln!("等待普通世界区块{pending}，脚底 {feet:?}，视点 {eye:?}，生成 {}，待网格化 {}，网格化 {}，光照 {}",
                             s.generating, s.waiting_to_mesh, s.meshing, s.lighting);
-                        reported = true;
                     }
                     calm = 0;
-                } else if diagnose {
-                    reported = true;
+                }
+                if diagnose {
+                    next_report = Instant::now() + Duration::from_secs(15);
                 }
             }
             if calm == 0 {
