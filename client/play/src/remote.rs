@@ -173,6 +173,7 @@ impl VoxelGame {
             mainline: Default::default(),
             expedition: Default::default(),
             magic: Default::default(),
+            bio: Default::default(),
             in_hand: None,
             worn_armor: Default::default(),
         }

@@ -100,6 +100,22 @@ impl Play {
                 }
             }
         }
+        let bio_sounds = self.overlay.take_bio_victory_sounds();
+        self.overlay.sfx.play_ui_sounds(bio_sounds);
+        if let Some(action) = self.overlay.take_bio_victory_action() {
+            match action {
+                mw_ui::VictoryAction::OpenCredits => {}
+                mw_ui::VictoryAction::ContinuePlay => {
+                    self.game.mark_bio_victory_shown();
+                    self.sync_cursor();
+                }
+                mw_ui::VictoryAction::ReturnTitle => {
+                    self.game.mark_bio_victory_shown();
+                    self.save_on_exit();
+                    self.leave = true;
+                }
+            }
+        }
     }
 
     /// 执行死亡界面「立即重生」或「返回标题」。
