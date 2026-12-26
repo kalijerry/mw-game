@@ -146,7 +146,9 @@ fn turn_or_teleport_never_stretches_the_spring() {
     let offset = tip(&mut motion, &draw, dt) + Vec3::Y - draw.person.turn * Vec3::Y;
     assert!((offset.length() - 0.5).abs() < 1e-4);
     assert!(offset.angle_between(Vec3::X).to_degrees() < 25.01);
-    assert!(tip(&mut motion, &draw, 1.).abs_diff_eq(Vec3::X * 1.5 - Vec3::Y, 1e-5));
+    // tip 以原关节为原点。换回脚底坐标后，静止末端 (0, 0.5, 0) 绕 Z 正转至 (-0.5, 0, 0)。
+    let settled = tip(&mut motion, &draw, 1.) + Vec3::Y;
+    assert!(settled.abs_diff_eq(Vec3::NEG_X * 0.5, 1e-5));
 }
 
 #[test]
