@@ -143,7 +143,7 @@ impl LightWait {
     /// 允许调用方直接改世界。即使没有装卸通知，也按坐标轮转，每八帧最多重查一小段。
     pub(super) fn retry(&mut self) {
         self.frames = self.frames.wrapping_add(1);
-        if self.parked.is_empty() || !self.frames.is_multiple_of(8) {
+        if self.parked.is_empty() || self.frames % 8 != 0 {
             return;
         }
         let start = self.cursor.map_or(Unbounded, Excluded);

@@ -16,7 +16,7 @@ impl ChunkSource for Sky {
     fn generate(&self, p: ChunkPos) -> Chunk {
         let key = (p.x as u64).wrapping_mul(73) ^ (p.z as u64).wrapping_mul(269) ^ SEED;
         let mut chunk = Chunk::default();
-        if p.y == 2 && key.is_multiple_of(79) {
+        if p.y == 2 && key % 79 == 0 {
             chunk.set(LocalPos::new(8, 0, 8), BlockId(1));
         }
         chunk

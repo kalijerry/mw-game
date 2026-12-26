@@ -83,14 +83,15 @@ impl LightOrder {
         key: impl Fn(ChunkPos) -> (bool, i64, Reverse<Coord>, ChunkPos),
     ) -> Self {
         let mut edits = Vec::new();
-        let mut loads = Vec::with_capacity(waiting.len());
+        let total = waiting.len();
+        let mut loads = Vec::with_capacity(total);
         for pos in waiting {
             let (loading, distance, height, at) = key(pos);
             let group = if loading { &mut loads } else { &mut edits };
             group.push(Reverse((distance, height, at)));
         }
         let edited = edits.len();
-        let resume = cursor.clamp(edited, waiting.len());
+        let resume = cursor.clamp(edited, total);
         Self {
             edited,
             resume,
