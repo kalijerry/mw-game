@@ -59,6 +59,14 @@ impl Play {
             crate::probe::bundle_key(&format!("{raw:?}"), down, repeat);
         }
         self.input.track(raw, down);
+        // 切场景后先处理原来按住的键，避免连发改写映射或新场景吞掉松开。
+        // 输入框仍按原始键处理文字连发。
+        if !down || !typing {
+            if let Some(k) = self.input.held_event(raw, down, repeat) {
+                self.press_key(k, text, repeat, down);
+                return;
+            }
+        }
         if self.command_key(raw, down, repeat) {
             return;
         }
@@ -102,11 +110,10 @@ impl Play {
         if down && self.bound_key(&chord, &at, repeat) {
             return;
         }
-        let released = if down { None } else { self.input.release(raw) };
-        let Some(k) = released.or_else(|| self.translate_key(raw, &chord, &at)) else {
+        let Some(k) = self.translate_key(raw, &chord, &at) else {
             return;
         };
-        if down {
+        if down && !repeat {
             self.input.press(raw, k);
         }
         self.press_key(k, text, repeat, down);
