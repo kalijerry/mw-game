@@ -1,7 +1,9 @@
 //! 区块里的灯：发光方块在哪里、多亮、什么颜色。随网格一起交给后端，给灯投影子和上色用。
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, ChunkPos, LocalPos};
 
-/// 发光方块按边长这么多格的小块归拢。
+mod panels;
+
+/// 点光按边长这么多格的小块归拢。
 const CELL: usize = 4;
 /// 一个小块里不超过这么多个发光方块时各算一盏，再多就合成一盏：
 /// 岩浆湖之类不会把清单撑爆，挨着的两支火把也不会合到中间的墙里。
@@ -21,6 +23,8 @@ pub struct Lamp {
     pub level: u8,
     /// 嵌着的灯朝哪边亮，是个轴向单位向量；四周都亮的是零。
     pub side: [i8; 3],
+    /// 发光面的格数，按 X、Y、Z 顺序略过法线轴。四面都亮的点光是 [0, 0]。
+    pub panel: [u8; 2],
 }
 
 /// 区块 `pos` 里的灯。没有发光方块的区块只看一眼调色板。`world` 要带着相邻的区块。
@@ -52,37 +56,50 @@ pub fn lamps_in(world: &dyn BlockAccess, pos: ChunkPos, registry: &dyn BlockRegi
             color: registry.emission_color(id),
             level,
             side,
+            panel: [0; 2],
         }));
     }
-    cells.into_iter().flat_map(gathered).collect()
-}
-
-/// 一个小块里的灯合成几盏。朝不同方向亮的分开合，地板上下两面都有光时不会只剩一面；
-/// 嵌着的挨在一起就合，省下灯影的名额。只要有一个没嵌着，这一片就是立着或悬着的，都按中心算。
-fn gathered(mut cell: Vec<Lamp>) -> Vec<Lamp> {
-    if cell.iter().any(|l| l.side == [0; 3]) {
-        cell.iter_mut().for_each(|l| l.side = [0; 3]);
-        cell.dedup();
-    }
-    cell.sort_by_key(|l| l.side);
-    let mut out = Vec::new();
-    for group in cell.chunk_by(|a, b| a.side == b.side) {
-        let apart = if group[0].side == [0; 3] { APART } else { 1 };
-        if group.len() > apart {
-            out.push(merged(group));
-        } else {
-            out.extend_from_slice(group);
+    let mut lights = Vec::new();
+    let mut panels = panels::Panels::default();
+    for cell in cells {
+        let start = lights.len();
+        let mixed = cell.iter().any(|l| l.side == [0; 3]);
+        for faces in cell.chunk_by(|a, b| a.at == b.at) {
+            let mut lamp = faces[0];
+            // 悬空的一片发光方块，中间上下两面露着、边缘四面都亮，仍按点光聚合。
+            // 只认同面相邻且同色同亮的边缘，隔墙的火把不改变嵌灯的方向。
+            if faces.len() == 2 && mixed && cell.iter().any(|l| free_edge(&lamp, l)) {
+                lamp.side = [0; 3];
+            }
+            if lamp.side == [0; 3] {
+                lights.push(lamp);
+            } else {
+                for &face in faces {
+                    panels.add(face);
+                }
+            }
+        }
+        if lights.len() - start > APART {
+            let lamp = merged(&lights[start..]);
+            lights.truncate(start);
+            lights.push(lamp);
         }
     }
-    for lamp in &mut out {
-        lamp.at = [0, 1, 2].map(|a| lamp.at[a] + f32::from(lamp.side[a]) * OUT);
+    panels.append_to(&mut lights);
+    lights
+}
+
+fn free_edge(lamp: &Lamp, other: &Lamp) -> bool {
+    if other.side != [0; 3] || other.color != lamp.color || other.level != lamp.level {
+        return false;
     }
-    out
+    let delta = [0, 1, 2].map(|i| (other.at[i] - lamp.at[i]).abs());
+    delta.iter().sum::<f32>() == 1. && (0..3).all(|i| lamp.side[i] == 0 || delta[i] == 0.)
 }
 
 /// 整格的灯 `at` 朝哪几边亮。六面里至少四面挡住才算嵌着，只朝露出来的那面；嵌在地板里、
 /// 上下两面都露着的，两边各算一盏。摆在地上的灯四周都亮。
-/// 拐角处露着相邻两面时只取一面，先上下后左右，光源不会挪进旁边的方块里。
+/// 拐角处优先保留有背板的一面，拆灯留下的孔不会把旁边一格的灯转向。
 fn shown_sides(
     world: &dyn BlockAccess,
     at: BlockPos,
@@ -101,8 +118,14 @@ fn shown_sides(
         id.is_some_and(|id| registry.is_opaque(id))
     };
     let open: Vec<_> = SIDES.into_iter().filter(|side| !shut(side)).collect();
+    let backed = |side: [i8; 3]| {
+        world
+            .block(at.offset(side.map(|v| -i32::from(v))))
+            .is_some_and(|id| registry.is_opaque(id) && registry.emission(id) == 0)
+    };
     match open.as_slice() {
         [one, two] if *two == one.map(|v| -v) => open,
+        [one, two] if !backed(*one) && backed(*two) => vec![*two],
         [one] | [one, _] => vec![*one],
         _ => vec![[0; 3]],
     }

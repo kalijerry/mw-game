@@ -164,7 +164,9 @@ fn entry(lamp: &Lamp, part: f32) -> Entry {
     Entry {
         at: Vec3::from(lamp.at).extend(f32::from(lamp.level)).into(),
         color: tint(lamp).extend(part).into(),
-        side: Vec3::from(lamp.side.map(f32::from)).extend(0.).into(),
+        side: Vec3::from(lamp.side.map(f32::from))
+            .extend(f32::from(u16::from_le_bytes(lamp.panel)))
+            .into(),
     }
 }
 
@@ -195,6 +197,7 @@ mod tests {
     #[test]
     fn lamps_facing_away_wait_behind_the_others() {
         let lamp = |side| Lamp {
+            panel: [0; 2],
             at: [0.; 3],
             color: [255; 3],
             level: 14,
@@ -209,6 +212,7 @@ mod tests {
     #[test]
     fn a_fading_map_and_the_list_add_up_to_one_lamp() {
         let lamp = |x: f32| Lamp {
+            panel: [0; 2],
             at: [x, 0., 0.],
             color: [255; 3],
             level: 14,
@@ -238,6 +242,7 @@ mod tests {
     #[test]
     fn coloured_lamps_are_as_bright_as_fire() {
         let lamp = |color| Lamp {
+            panel: [0; 2],
             at: [0.; 3],
             color,
             level: 14,

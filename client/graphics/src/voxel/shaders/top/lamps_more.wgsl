@@ -47,7 +47,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     for (var k = 0u; k < LAMP_MORE; k++) {
         let lamp = near.more[k];
         if lamp.color.w <= 0. { break; }
-        let to = lamp.at.xyz - world;
+        let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let w = lamp_weight(lamp, to, face, s.thin);
         sum.bounced = bounce_of(sum.bounced, lamp, to, block);
         if w <= 0. {
@@ -83,7 +83,7 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
             let lamp = near.more[k];
             if lamp.color.w <= 0. { break; }
             if any(keep & (which == vec4(k)) & (best > vec4(0.))) { continue; }
-            let to = lamp.at.xyz - world;
+            let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
             let w = lamp_weight(lamp, to, face, s.thin);
             if w <= 0. { continue; }
             sum.known = max(sum.known, lamp_known(lamp, to, block));
@@ -106,12 +106,13 @@ fn more_lamps(s: Skin, v: vec3<f32>, eye_to: vec3<f32>, face: vec3<f32>, block: 
     for (var j = 0; j < PICKED; j++) {
         if !keep[j] || best[j] <= 0. || gain[j] <= 0. { continue; }
         let lamp = near.more[which[j]];
-        let to = lamp.at.xyz - world;
+        let to = panel_light(lamp, lamp.at.xyz - world, eye_to);
         let d = length(to);
         let dir = to / max(d, 1e-3);
         sum.known = max(sum.known, min(gain[j], 1.) * lamp_known(lamp, to, block));
         let side = face * select(-0.04, 0.04, dot(face, to) > 0.);
-        let aim = to - side + lamp_spot(dir, pixel, f32(j));
+        // 以板心查遮挡，和共用一张灯影图时一致。
+        let aim = lamp.at.xyz - world - side + lamp_spot(dir, pixel, f32(j));
         let far = length(aim);
         let met = walk_grid(eye_to + side, aim / max(far, 1e-3), 0., far, vec3<i32>(floor(lamp.at.xyz)));
         if met.end == MET_BLOCK { continue; }

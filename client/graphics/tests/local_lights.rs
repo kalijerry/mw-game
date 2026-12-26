@@ -119,6 +119,7 @@ fn vehicle(r: &mut Renderer, dark: &[u16]) {
         key: [1, 0, 0],
         revision: 1,
         lamps: vec![Lamp {
+            panel: [0; 2],
             at: [0.5; 3],
             side: [0, -1, 0],
             color: [255, 192, 112],
