@@ -73,7 +73,8 @@ impl Bot {
             };
             (short + w.secs) / f64::from(w.out) + (station + hunt) / f64::from(n)
         };
-        let is_fluid_way = |w: &Way| matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"));
+        let is_fluid_way =
+            |w: &Way| matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"));
         ways.sort_by(|a, b| {
             is_fluid_way(a)
                 .cmp(&is_fluid_way(b))

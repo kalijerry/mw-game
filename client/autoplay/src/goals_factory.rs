@@ -122,9 +122,7 @@ mod tests {
         assert_eq!(eras.len(), FACTORY_ERA_COUNT);
         assert_eq!(
             eras,
-            vec![
-                "石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越"
-            ]
+            vec!["石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越"]
         );
         let last = FACTORY_GOALS.last().expect("non-empty goals");
         assert_eq!(last.name, FACTORY_ENDGAME_GOAL);

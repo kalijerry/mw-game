@@ -136,12 +136,7 @@ pub fn plan_drill_layout(outcrop: BlockPos) -> Vec<VoyagePlacement> {
             pos: BlockPos::new(outcrop.x, outcrop.y + 3, outcrop.z),
         },
     ];
-    for [dx, dz] in [
-        [1 as Coord, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-    ] {
+    for [dx, dz] in [[1 as Coord, 0], [-1, 0], [0, 1], [0, -1]] {
         out.push(VoyagePlacement {
             item: VOYAGE_STRUT,
             pos: BlockPos::new(outcrop.x + dx, outcrop.y + 1, outcrop.z + dz),
@@ -157,7 +152,11 @@ pub fn plan_cargo_port_layout(cargo_console: BlockPos) -> Vec<VoyagePlacement> {
         for dz in -1 as Coord..=1 {
             out.push(VoyagePlacement {
                 item: VOYAGE_PAD,
-                pos: BlockPos::new(cargo_console.x + dx, cargo_console.y - 1, cargo_console.z + dz),
+                pos: BlockPos::new(
+                    cargo_console.x + dx,
+                    cargo_console.y - 1,
+                    cargo_console.z + dz,
+                ),
             });
         }
     }
@@ -170,7 +169,11 @@ pub fn plan_cargo_port_layout(cargo_console: BlockPos) -> Vec<VoyagePlacement> {
             for dy in 0 as Coord..3 {
                 out.push(VoyagePlacement {
                     item: VOYAGE_RAIL,
-                    pos: BlockPos::new(cargo_console.x + dx, cargo_console.y + dy, cargo_console.z + dz),
+                    pos: BlockPos::new(
+                        cargo_console.x + dx,
+                        cargo_console.y + dy,
+                        cargo_console.z + dz,
+                    ),
                 });
             }
         }
@@ -222,11 +225,9 @@ impl Bot {
     /// 备齐远外域往返所需燃料（焦炭优先，其次煤），并校验库存是否足够。
     #[allow(dead_code)]
     pub(crate) fn prepare_voyage_fuel(&mut self, depth: u32) -> Result<FuelLoad, Stuck> {
-        if let Some(load) = plan_fuel_load(
-            FAR_ROUND_TRIP_FUEL,
-            self.have("coke"),
-            self.have("coal"),
-        ) {
+        if let Some(load) =
+            plan_fuel_load(FAR_ROUND_TRIP_FUEL, self.have("coke"), self.have("coal"))
+        {
             return Ok(load);
         }
         let need_coal = FAR_ROUND_TRIP_FUEL.saturating_sub(u64::from(self.have("coke")) * 2);

@@ -39,7 +39,13 @@ fn fuel_load_prefers_coke_and_rejects_shortfall() {
     assert_eq!(load.units(), FAR_ROUND_TRIP_FUEL);
 
     let mixed = plan_fuel_load(FAR_ROUND_TRIP_FUEL, 20, 150).expect("mixed");
-    assert_eq!(mixed, FuelLoad { coke: 20, coal: 120 });
+    assert_eq!(
+        mixed,
+        FuelLoad {
+            coke: 20,
+            coal: 120
+        }
+    );
     assert_eq!(mixed.units(), FAR_ROUND_TRIP_FUEL);
 
     let round_up = plan_fuel_load(5, 3, 0).expect("extra coke covers odd unit");

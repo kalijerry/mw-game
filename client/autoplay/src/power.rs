@@ -190,19 +190,12 @@ impl Bot {
     }
 
     /// 有电缆没发电机：在电缆边上补一台对应档位的发电机。
-    fn add_engine(
-        &mut self,
-        station: &str,
-        cables: &[BlockPos],
-        depth: u32,
-    ) -> Result<(), Stuck> {
+    fn add_engine(&mut self, station: &str, cables: &[BlockPos], depth: u32) -> Result<(), Stuck> {
         let engine = generator_for_tier(station_tier(station));
         self.obtain(engine, 1, depth + 1)?;
         let spots = cables.iter().flat_map(|c| FLAT.map(|d| c.offset(d)));
         for p in spots.collect::<Vec<_>>() {
-            if self.stands(p)
-                && self.reach_to_place(p).is_ok()
-                && self.place_at(engine, p).is_ok()
+            if self.stands(p) && self.reach_to_place(p).is_ok() && self.place_at(engine, p).is_ok()
             {
                 return Ok(());
             }
