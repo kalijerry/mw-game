@@ -104,3 +104,32 @@ fn sprint_swimming_lies_flat_and_rises_when_it_stops() {
     run(&mut p, &v, MoveInput::default(), 0.2);
     assert_eq!(p.body.posture(), Posture::Standing);
 }
+
+#[test]
+fn sprint_swimming_crosses_a_flooded_one_block_tunnel() {
+    let mut v = tunnel();
+    v.water_box(CellVec::new(-3, 0, -40), CellVec::new(3, 3, 3));
+    let mut p = Player::new([0.5, 0.0, 0.5], PlayerConfig::default());
+    let swim = MoveInput {
+        sprint: true,
+        ..AHEAD
+    };
+    // 按位置检查洞内姿态，避免把具体泳速固定成验收条件。
+    let mut inside = false;
+    for _ in 0..(6.0 / DT) as u32 {
+        p.body.step(&v, &p.cfg, 0.0, &swim, DT);
+        if (-7.0..-2.0).contains(&p.body.pos.z) {
+            inside = true;
+            assert_eq!(p.body.posture(), Posture::Prone);
+            assert!(
+                p.body.pos.y >= 0.0 && p.body.pos.y + f64::from(Posture::Prone.height()) <= 1.0
+            );
+        }
+        if p.body.pos.z < -9.0 {
+            break;
+        }
+    }
+    assert!(inside && p.body.pos.z < -9.0, "{:?}", p.body.pos);
+    run(&mut p, &v, MoveInput::default(), 0.2);
+    assert_eq!(p.body.posture(), Posture::Standing);
+}
