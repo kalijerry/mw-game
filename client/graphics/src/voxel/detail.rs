@@ -15,6 +15,17 @@ pub struct Detail {
 }
 
 impl Tier {
+    /// 每帧允许向空气投光的局部聚光灯数。
+    pub(super) fn beam_limit(self) -> usize {
+        match self {
+            Self::Baseline => 0,
+            Self::Low => 1,
+            Self::Medium => 2,
+            Self::High => 3,
+            Self::Top => 4,
+        }
+    }
+
     /// 这一档画多细。只有先写几何贴图的档位用得上。
     pub fn detail(self) -> Detail {
         let top = Detail {

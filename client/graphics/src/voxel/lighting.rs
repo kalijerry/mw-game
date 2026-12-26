@@ -6,7 +6,9 @@ use crate::origin::Origin;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Vec3};
 
+mod beams;
 mod bins;
+pub(super) use beams::BeamBounds;
 #[cfg(test)]
 mod tests;
 
@@ -109,6 +111,8 @@ pub(super) struct Table {
     sources: [Entry; LIMIT],
     cells: [[u32; 4]; 256],
     fine: [[u32; 4]; 128],
+    beams: [u32; 4],
+    smoke: [[f32; 4]; 8],
 }
 
 pub(super) fn gather(

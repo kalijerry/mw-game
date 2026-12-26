@@ -191,9 +191,11 @@ impl Layouts {
                         &[MIRROR]
                     ))
                 });
-                let air = caps
-                    .deferred
-                    .then(|| job!(self.air.pipelines(device, &module, &self.lighting, output)));
+                let air = caps.deferred.then(|| {
+                    job!(self
+                        .air
+                        .pipelines(device, &module, &self.lighting, &self.lit, output))
+                });
                 let shadow = shadowed.then(|| {
                     job!(match caps.deferred {
                         true => depth_only("block_shadow_vs", Some("leafy_shadow_fs"), mesh),
