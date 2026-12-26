@@ -72,6 +72,7 @@ fn step_cell(c: Cell, dir: Cell) -> Cell {
 /// 根据当前供电与伸出状态规划活塞的原子推拉移动清单。
 ///
 /// `origin` 为 64 位活塞本体坐标，`face` 为 [`FACES`] 索引（0..6）；返回 `Ok(None)` 表示无需动作。
+/// 收回时查询应忽略活塞自身的伸出头。若目标格另有方块，只收回活塞，不拉入方块。
 pub fn plan_piston_push(
     origin: Cell,
     face: usize,
@@ -124,7 +125,7 @@ pub fn plan_piston_push(
     }
 
     let mut moves = Vec::new();
-    if sticky {
+    if sticky && query_block(head).is_none() {
         let pull_from = step_cell(head, dir);
         if let Some(block_id) = query_block(pull_from).filter(|&id| is_movable(id)) {
             moves.push(PistonMove {

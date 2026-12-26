@@ -137,6 +137,22 @@ fn piston_sticky_retract_and_idle_states() {
         }]
     );
 
+    world.insert(cell(0, 0, 1), 7);
+    let occupied = plan_piston_push(
+        cell(0, 0, 0),
+        4,
+        true,
+        false,
+        true,
+        |c| world.get(&c).copied(),
+        |_| true,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(occupied.action, PistonAction::Retract);
+    assert!(occupied.moves.is_empty());
+    world.remove(&cell(0, 0, 1));
+
     world.insert(cell(0, 0, 2), 99);
     let blocked_pull = plan_piston_push(
         cell(0, 0, 0),
