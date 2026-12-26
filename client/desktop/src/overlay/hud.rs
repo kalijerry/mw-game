@@ -57,8 +57,8 @@ pub struct HudInfo<'a> {
     pub look: Look,
     /// 「减弱动态效果」无障碍设置。
     pub reduced_motion: bool,
-    /// 是否存在有效历练进度（无历练时隐藏空经验槽并收回体征条间距）。
-    pub has_xp: bool,
+    /// 累计历练。创造模式或尚未获得历练时为 None，收回体征条间距。
+    pub xp_total: Option<u64>,
     /// `mw-ui::look_card` 占用的逻辑矩形（登记进 `Stage` 防撞）。
     pub look_rect: Option<Rect>,
     /// 现有触屏按钮边界矩形（仅 `touch.seen()` 时填入并登记进 `Stage`）。
@@ -231,7 +231,7 @@ impl Overlay {
                     info.gui_scale.max(0.5),
                     v,
                     info.hunger.as_ref(),
-                    info.has_xp,
+                    info.xp_total.map(super::vitals_layout::xp_fill_ratio),
                     info.hurt_flash,
                     info.reduced_motion,
                 );

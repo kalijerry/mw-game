@@ -39,7 +39,7 @@ fn sample_info(look: Look) -> HudInfo<'static> {
         extra: Vec::new(),
         look,
         reduced_motion: false,
-        has_xp: false,
+        xp_total: None,
         look_rect: None,
         touch_rects: Vec::new(),
         combat: None,
