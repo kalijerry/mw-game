@@ -3,13 +3,59 @@
 
 use super::budget::Budget;
 use super::depth::Kind;
-use super::jobs::{track, SNAPSHOT_BUDGET};
+use super::jobs::{neighbours, track, SNAPSHOT_BUDGET};
 use super::light_order::LightOrder;
 use super::*;
 use std::cmp::Reverse;
 
 use mw_coord::{delta, Coord};
 use mw_world::{apply_region, PlainLight};
+
+#[cfg(test)]
+mod tests;
+
+/// 只提示先查哪一块，不缓存就绪结论。用完整坐标核对，撞槽只会丢掉旧提示。
+/// 每个流固定 2048 个槽，阻塞位置距中心每轴最多两块，只存相对偏移。
+const SLOTS: usize = 2048;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Check {
+    Neighbour,
+    Sky,
+}
+
+#[derive(Clone, Copy)]
+struct Hint {
+    pos: ChunkPos,
+    check: Check,
+    offset: [i8; 3],
+}
+
+pub(super) struct LightHints(Box<[Option<Hint>]>);
+
+impl Default for LightHints {
+    fn default() -> Self {
+        Self(vec![None; SLOTS].into_boxed_slice())
+    }
+}
+
+impl LightHints {
+    fn slot(p: ChunkPos) -> usize {
+        let x = (p.x as usize).wrapping_mul(73);
+        let y = (p.y as usize).wrapping_mul(269);
+        (x ^ y ^ p.z as usize) % SLOTS
+    }
+
+    fn get(&self, p: ChunkPos, check: Check) -> Option<ChunkPos> {
+        let h = self.0[Self::slot(p)]?;
+        (h.pos == p && h.check == check).then(|| p.offset(h.offset.map(i32::from)))
+    }
+
+    fn remember(&mut self, pos: ChunkPos, check: Check, n: ChunkPos) {
+        let offset = [n.x - pos.x, n.y - pos.y, n.z - pos.z].map(|d| d as i8);
+        self.0[Self::slot(pos)] = Some(Hint { pos, check, offset });
+    }
+}
 
 /// 一帧里至少看多少个暂时还不能算的区块。加载时等邻居的可能有几千个，逐个检查比算还贵。
 pub(super) const MIN_MISSES: usize = 192;
@@ -72,16 +118,46 @@ impl ChunkStreamer {
         (loading, dist.saturating_mul(weight), Reverse(p.y), p)
     }
 
+    /// 和 neighbours_present 一样，宿主送块时不等邻居。视距、观察点和票都可能已变。
+    fn missing_light_neighbour(&mut self, p: ChunkPos) -> bool {
+        if self.source.deferred() {
+            return false;
+        }
+        let missing = |n| !self.world.is_loaded(n) && self.within(n, 0);
+        if self
+            .light_hints
+            .get(p, Check::Neighbour)
+            .is_some_and(missing)
+        {
+            return true;
+        }
+        let Some(n) = neighbours(p).find(|&n| missing(n)) else {
+            return false;
+        };
+        self.light_hints.remember(p, Check::Neighbour, n);
+        true
+    }
+
     /// 新放入的区块要等上方两层先算好：计算范围的顶面从那里取天光，提前算只会得到一片黑，
     /// 之后还要重来。编辑引起的重算不等，立即进行。
-    fn waits_for_sky(&self, p: ChunkPos) -> bool {
-        !self.world.light_settled(p)
-            && (1..=2).any(|dy| {
-                (0..9).any(|i| {
-                    let n = ChunkPos::new(p.x + i % 3 - 1, p.y + dy, p.z + i / 3 - 1);
-                    self.world.is_loaded(n) && !self.world.light_settled(n)
-                })
-            })
+    fn waits_for_sky(&mut self, p: ChunkPos) -> bool {
+        if self.world.light_settled(p) {
+            return false;
+        }
+        let dark = |n| !self.world.light_settled(n) && self.world.is_loaded(n);
+        if self.light_hints.get(p, Check::Sky).is_some_and(dark) {
+            return true;
+        }
+        for dy in 1..=2 {
+            for i in 0..9 {
+                let n = ChunkPos::new(p.x + i % 3 - 1, p.y + dy, p.z + i / 3 - 1);
+                if dark(n) {
+                    self.light_hints.remember(p, Check::Sky, n);
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     /// 告诉调度玩家的水平朝向 `[x, z]`，视野内的光照先算。全零表示不分前后。
@@ -121,7 +197,7 @@ impl ChunkStreamer {
                 self.light_resume = i;
                 break;
             }
-            if self.light_conflicts(pos) || !self.neighbours_present(pos) {
+            if self.light_conflicts(pos) || self.missing_light_neighbour(pos) {
                 misses += 1;
                 continue;
             }
