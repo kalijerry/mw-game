@@ -12,17 +12,27 @@ impl ChunkStreamer {
         self.depth.tick(t, &self.worker_ns);
         self.pace_jump(from, t);
         let moved = self.center != self.planned_at;
+        // 改视距、观察点或保留集合会令 planned_at 失效，即便这一帧恰好跨了一列。
+        let step = moved
+            && self.planned_at == from
+            && self.center.y == from.y
+            && self.center.dist_sq(from) == 1;
         if moved {
             self.planned_at = self.center;
             self.load_cursor = 0;
         }
         let planning = self.plan_gate.begin(moved, &self.world);
-        if planning {
+        let unload = if planning {
             let unload = self.planned_unload();
-            self.unload(&unload, &mut out);
             if self.load_cursor >= self.load_offsets.len() {
                 self.load_cursor = 0;
             }
+            self.start_unload(unload, step)
+        } else {
+            self.resume_unload()
+        };
+        if !unload.is_empty() {
+            self.unload(&unload, &mut out);
         }
         self.timings.plan += t.elapsed();
         // 先核对分环，避免同一帧收回按旧设置建出的网格。
@@ -36,7 +46,10 @@ impl ChunkStreamer {
         self.metrics.record_peaks(self.stats());
         let t = Instant::now();
         // 只认同一次规划里从头走完的整圈。分帧推进时，前面经过的区块可能已被撤销。
-        let full_scan = planning && self.load_cursor == 0 && !self.has_watch();
+        let full_scan = planning
+            && self.pending_unload.is_empty()
+            && self.load_cursor == 0
+            && !self.has_watch();
         self.request_generation_cursor();
         // 请求失败也要等收结果才离开 generating，所以下轮仍会按原节奏查缺补漏。
         if full_scan && self.load_cursor == self.load_offsets.len() && self.generating.is_empty() {
