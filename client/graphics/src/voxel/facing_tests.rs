@@ -7,7 +7,7 @@ use mw_scene::voxel::MeshPart;
 use std::ops::Range;
 
 /// 一格方块的六个面。
-fn cube(part: &mut MeshPart, at: Vec3, flags: u8) {
+pub(super) fn cube(part: &mut MeshPart, at: Vec3, flags: u8) {
     for (normal, n) in NORMALS.iter().enumerate() {
         let n = Vec3::from(n.map(|v| v as f32));
         let u = n.yzx().abs();
