@@ -112,7 +112,7 @@ impl Rig {
             revision: 1,
             moving: &[],
             fov: 0.,
-            far: 0.,
+            far: (self.world.game.view_distance() as f32 * 16. * 1.5).max(220.),
         };
         let overlay = &self.overlay;
         let t0 = Instant::now();

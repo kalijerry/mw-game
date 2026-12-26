@@ -138,7 +138,10 @@ fn sample(gpu: &Renderer, redrew_shadow: bool) -> Sample {
 }
 
 fn save(gpu: &mut Renderer, scene: &Scene, samples: Vec<Sample>) -> Result<PathBuf, String> {
-    let tier = gpu.voxels().map_or(Tier::Baseline, |(v, _)| v.tier());
+    // 快速包可能编译失败而退回同一档位的普通管线，不能只看档位或启动参数。
+    let (tier, fast) = gpu.voxels().map_or((Tier::Baseline, false), |(v, _)| {
+        (v.tier(), v.fast_raster())
+    });
     let case = Case::new(scene.size, tier, scene.scale, scene.glow);
     let stats = gpu.voxel_stats().unwrap_or_default();
     let series = Series {
@@ -157,7 +160,11 @@ fn save(gpu: &mut Renderer, scene: &Scene, samples: Vec<Sample>) -> Result<PathB
         format!("在游戏里导出：{}。", scene.place),
         "只有一遍，适合看时间花在哪；要判断改动快了没有，用固定机位的 `--gpu-bench`。".into(),
     ];
-    let head = Head::new(gpu.gpu_report(), 1, scene.radius, notes);
+    let mut head = Head::new(gpu.gpu_report(), 1, scene.radius, notes);
+    if head.fast_raster && !fast {
+        head.notes.push("请求了快速光栅，实际使用普通管线。".into());
+    }
+    head.fast_raster = fast;
     let stamp = crate::storage::unix_now().to_string();
     let dir = crate::storage::directory()?.join("gpu-live").join(stamp);
     report::write(&dir, &head, &[series])?;

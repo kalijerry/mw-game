@@ -42,6 +42,16 @@ pub(in crate::voxel_app) struct Starting {
     asked: Tier,
 }
 
+pub(in crate::voxel_app) fn startup_tier(forced: Tier, setting: ShaderTier, fast: bool) -> Tier {
+    if fast {
+        Tier::Baseline
+    } else if forced == Tier::Baseline {
+        tier(setting)
+    } else {
+        forced
+    }
+}
+
 impl Shaders {
     /// 开始打开体素渲染器。想用的档位不可用时渲染器自己会用最低档。
     pub(in crate::voxel_app) fn begin(
@@ -50,11 +60,9 @@ impl Shaders {
         forced: Tier,
         setting: ShaderTier,
     ) -> Result<Starting, String> {
-        let asked = if forced == Tier::Baseline {
-            tier(setting)
-        } else {
-            forced
-        };
+        let fast = crate::fast_raster::enabled();
+        let asked = startup_tier(forced, setting, fast);
+        let forced = fast || forced != Tier::Baseline;
         let caps = gpu.capabilities();
         let Some(wgpu) = caps.shader_tiers.then(|| gpu.as_wgpu_mut()).flatten() else {
             let (blocks, names) = (game.tile_blocks(), game.tile_names());
@@ -82,7 +90,7 @@ impl Shaders {
             return Ok(Starting {
                 task,
                 setting,
-                forced: forced != Tier::Baseline,
+                forced,
                 want: Tier::Baseline,
                 asked,
             });
@@ -111,7 +119,7 @@ impl Shaders {
         Ok(Starting {
             task,
             setting,
-            forced: forced != Tier::Baseline,
+            forced,
             want,
             asked,
         })

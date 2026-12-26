@@ -19,6 +19,7 @@ mod diag;
 mod dual_bench;
 mod extensions;
 mod far_view;
+mod fast_raster;
 #[cfg(feature = "factory")]
 mod frame_bench;
 mod gameui;
@@ -93,6 +94,7 @@ fn run() -> Result<(), String> {
     let has = |key: &str| args.iter().any(|v| v == key);
     let backend = metal_backend::resolve_backend(&args)?;
     let is_metal = backend == metal_backend::RenderBackend::Metal;
+    fast_raster::configure(&args, is_metal)?;
     if is_metal {
         if let Some(i) = args.iter().position(|v| v == "--dual-bench") {
             let dir = args.get(i + 1).ok_or("--dual-bench 需要输出目录")?;

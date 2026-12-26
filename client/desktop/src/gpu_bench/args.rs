@@ -1,6 +1,7 @@
 //! 命令行参数转成要跑的配置清单。
 
 use super::case::{Case, Toggle};
+use super::world_view::WorldView;
 use mw_graphics::voxel::pack::Tier;
 use std::ffi::OsString;
 
@@ -19,6 +20,8 @@ pub(super) struct Plan {
     pub samples: usize,
     /// 视距，单位区块。
     pub radius: i32,
+    /// 对齐游戏的区块分环、竖直视距和镜头。留空沿用历史机位配置。
+    pub world_view: Option<WorldView>,
     /// 只跑这些机位；空为全部。
     pub only: Vec<String>,
 }
@@ -55,6 +58,12 @@ impl Plan {
         ]
         .into_iter()
         .find_map(|(key, tier)| has(key).then_some(tier));
+        let world_view = has("--world-view");
+        if world_view && (matrix || tier.is_some() || has("--glow") || has("--toggles")) {
+            return Err(
+                "--world-view 只测基础档，请去掉光影档位、--glow、--matrix 和 --toggles".into(),
+            );
+        }
         let size = value("--size")
             .map(|v| {
                 v.as_deref()
@@ -81,8 +90,10 @@ impl Plan {
         if radius > MAX_RADIUS {
             return Err(format!("--radius 最大 {MAX_RADIUS}"));
         }
+        let radius = (if world_view { radius.max(2) } else { radius }) as i32;
         Ok(Self {
-            radius: radius as i32,
+            radius,
+            world_view: world_view.then(|| WorldView::new(radius)),
             cases,
             rounds: number(
                 "--rounds",
@@ -157,6 +168,36 @@ mod tests {
     fn plan(text: &str) -> Result<Plan, String> {
         let args: Vec<_> = text.split_whitespace().map(OsString::from).collect();
         Plan::parse(&args)
+    }
+
+    #[test]
+    fn world_view_is_opt_in_and_follows_the_game_camera() {
+        assert!(plan("--radius 32").unwrap().world_view.is_none());
+        let p = plan("--world-view --radius 32").unwrap();
+        let view = p.world_view.unwrap();
+        assert_eq!((p.radius, view.stream.radius_v), (32, 6));
+        assert_eq!((view.fov, view.far), (75., 768.));
+        assert_eq!(view.stream.lod, mw_stream::rings_for(32, 10));
+        let small = plan("--world-view --radius 6").unwrap().world_view.unwrap();
+        assert_eq!(small.far, 220.);
+        assert!(small.stream.lod.is_empty());
+    }
+
+    #[test]
+    fn world_view_only_measures_the_baseline() {
+        for flag in [
+            "--matrix",
+            "--low",
+            "--medium",
+            "--high",
+            "--top",
+            "--glow",
+            "--toggles",
+        ] {
+            assert!(plan(&format!("--world-view {flag}")).is_err(), "{flag}");
+            assert!(plan(flag).is_ok(), "{flag}");
+        }
+        assert!(plan("--fast-raster --world-view --radius 32 --size 2560x1440").is_ok());
     }
 
     #[test]

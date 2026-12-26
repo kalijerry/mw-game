@@ -9,7 +9,7 @@ use crate::Renderer;
 fn mode(caps: Caps, glow: bool) -> Mode {
     Mode {
         linear: caps.deferred || glow && caps.linear,
-        single: caps.deferred,
+        single: caps.deferred || caps.fast_raster,
     }
 }
 

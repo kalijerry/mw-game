@@ -37,7 +37,7 @@ impl Shell {
             window.inner_size().into(),
             compat,
             method,
-            settings.vsync,
+            settings.vsync && !crate::fast_raster::enabled(),
         )?;
         crate::probe::attach_gpu(&*gpu);
         let ctx = egui::Context::default();

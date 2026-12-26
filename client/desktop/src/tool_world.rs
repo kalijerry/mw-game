@@ -33,6 +33,8 @@ const CRUISE: f32 = 120.;
 /// 一个停住的临时世界。字段按此顺序析构：先关服务端，再删目录。
 pub(crate) struct ToolWorld {
     net: Headless,
+    /// 普通世界基准沿用游戏上报完整区块清单的间隔。其余工具每帧上报。
+    next_sync: Option<Instant>,
     pub(crate) game: VoxelGame,
     items: Arc<ItemRegistry>,
     inv: PlayerInv,
@@ -79,6 +81,7 @@ impl ToolWorld {
         inv.sync(&items);
         let mut world = Self {
             net,
+            next_sync: None,
             game,
             items,
             inv,
@@ -88,6 +91,10 @@ impl ToolWorld {
         };
         world.wait("spawn", |w| w.game.remote_ready())?;
         Ok(world)
+    }
+
+    pub(crate) fn use_desktop_sync(&mut self) {
+        self.next_sync = Some(Instant::now());
     }
 
     /// 走一帧：收服务端的东西，推进画面这边，再把自己的位置报回去。
@@ -114,7 +121,11 @@ impl ToolWorld {
             self.game.player_mut().teleport(held);
         }
         let out = self.game.frame(input, dt);
-        self.net.send(&mut self.game, dt);
+        let sync = self
+            .next_sync
+            .as_mut()
+            .is_none_or(|next| sync_due(next, Instant::now()));
+        self.net.send_frame(&mut self.game, dt, sync);
         out
     }
 
@@ -265,4 +276,23 @@ impl Backlog {
             self.meshes.insert(wide, mesh);
         }
     }
+}
+
+fn sync_due(next: &mut Instant, now: Instant) -> bool {
+    if now < *next {
+        return false;
+    }
+    *next = now + crate::voxel_app::LOADED_SYNC_INTERVAL;
+    true
+}
+
+#[test]
+fn loaded_list_is_immediate_then_paced_without_catch_up() {
+    let t = Instant::now();
+    let mut next = t;
+    assert!(sync_due(&mut next, t));
+    assert!(!sync_due(&mut next, t + Duration::from_millis(249)));
+    assert!(sync_due(&mut next, t + Duration::from_millis(250)));
+    assert!(sync_due(&mut next, t + Duration::from_secs(3)));
+    assert!(!sync_due(&mut next, t + Duration::from_secs(3)));
 }
