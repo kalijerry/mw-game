@@ -1,7 +1,7 @@
 //! 材质图在显存里的纹理数组，分页和层号与颜色数组相同，只有最高档建。
 use super::clear::media;
 use super::geometry_group::Traced;
-use super::layers::{pages, PAGES};
+use super::layers::{pages, PAGE, PAGES};
 use super::pack::ShaderPack;
 use super::surface::{mips, Surface, SurfaceMips};
 use super::textures::{array_view, page, TileArray, TileSet};
@@ -21,17 +21,42 @@ struct SurfaceStore {
     media: [[f32; 4]; media::MOST + 1],
 }
 
+/// 介质编号分配完再按显卡实际页长建表。顶点里的第二页仍从 PAGE 起算。
+pub(super) struct IceLayers([Vec<bool>; PAGES]);
+
+impl IceLayers {
+    fn new(store: &SurfaceStore) -> Self {
+        Self(
+            pages(&store.layers, store.per_page)
+                .map(|page| page.iter().map(|(s, _)| s.needs_ice()).collect()),
+        )
+    }
+
+    /// 认不出的层保留完整绘制。
+    pub fn contains(&self, layer: u16) -> bool {
+        let layer = usize::from(layer);
+        self.0
+            .get(layer / PAGE)
+            .and_then(|page| page.get(layer % PAGE))
+            .copied()
+            .unwrap_or(true)
+    }
+}
+
 /// 最高档的贴图绑定组。第一次用到时才上传材质，之后留着，来回换档不用重传。
 pub(super) struct Surfaces {
     store: SurfaceStore,
+    pub ice: IceLayers,
     tiles: TileArray,
     group: Option<BindGroup>,
 }
 
 impl Surfaces {
     pub fn new(set: &TileSet, tiles: TileArray, per_page: usize) -> Self {
+        let store = SurfaceStore::new(set, per_page);
         Self {
-            store: SurfaceStore::new(set, per_page),
+            ice: IceLayers::new(&store),
+            store,
             tiles,
             group: None,
         }
@@ -191,5 +216,61 @@ impl SurfaceStore {
             per_page,
             layers,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{IceLayers, Surface, SurfaceStore, TileSet};
+    use crate::voxel::{layers, water::Liquids};
+    use mw_scene::voxel::glow::{Inside, Soaks};
+    use mw_scene::voxel::vertex::{flags, ChunkVertex};
+    use mw_scene::voxel::MeshPart;
+
+    #[test]
+    fn ice_follows_the_packed_material_across_pages_and_replacements() {
+        let mut set = TileSet::placeholder(4);
+        set.surfaces = vec![Surface::default(); 4];
+        let glass = Inside {
+            tint: [255, 80, 80],
+            cloudy: 0,
+        };
+        set.surfaces[1].inside = Some(glass);
+        set.surfaces[2].inside = Some(Inside { cloudy: 1, ..glass });
+        // 透光和渗水位组合后也会进入着色器的冰分支。
+        set.surfaces[3].soaks = Soaks::Turf;
+        set.surfaces[3].translucency = 128;
+        let layers = layers::dedupe(&set, 4).table.paged(2);
+        let ice = IceLayers::new(&SurfaceStore::new(&set, 2));
+        assert!(!ice.contains(layers.layer(0)));
+        assert!(!ice.contains(layers.layer(1)));
+        assert!(ice.contains(layers.layer(2)));
+        assert!(ice.contains(layers.layer(3)));
+        assert!(ice.contains(2) && ice.contains(u16::MAX));
+
+        let mut part = MeshPart::default();
+        let mut liquids = Liquids::default();
+        liquids.know(&[2], &layers);
+        let vertex = |tile, flags| ChunkVertex {
+            tile,
+            flags,
+            pos: [0.; 3],
+            normal: 2,
+            u: 0,
+            v: 0,
+            block_light: 0,
+            sky_light: 0,
+            ao: 0,
+        };
+        part.vertices.extend([vertex(1, 0), vertex(2, 0)]);
+        let wet_glass = liquids.sort(&part, &layers, &ice);
+        assert!(wet_glass.clear && wet_glass.wet && !wet_glass.ice);
+        part.vertices.push(vertex(2, flags::EMISSIVE));
+        let mixed = liquids.sort(&part, &layers, &ice);
+        assert!(mixed.ice && wet_glass.or(mixed).ice);
+
+        set.surfaces[2].inside = Some(glass);
+        let swapped = IceLayers::new(&SurfaceStore::new(&set, 2));
+        assert!(!liquids.sort(&part, &layers, &swapped).ice);
     }
 }
