@@ -7,6 +7,21 @@ use glam::{DVec3, Vec3};
 use mw_player::FrameInput;
 use mw_world::{BlockPos, BlockRegistry, Coord};
 
+/// 检查目标格 3×3×3 邻域内是否存在岩浆。
+pub(crate) fn has_lava_3x3(bot: &Bot, at: BlockPos) -> bool {
+    (-1..=1).any(|dy| (-1..=1).any(|dz| (-1..=1).any(|dx| is_lava(bot, at.offset([dx, dy, dz])))))
+}
+
+/// 判断目标格至少有一面暴露在空气中（遵守玩家视线规则）。
+pub(crate) fn has_exposed_face(bot: &Bot, at: BlockPos) -> bool {
+    crate::sense::SIDES.into_iter().any(|d| {
+        bot.game
+            .block(at.offset(d))
+            .and_then(|id| bot.game.registry().def(id))
+            .is_some_and(|def| !def.solid && !def.liquid)
+    })
+}
+
 pub(crate) use super::tidy::{hold_bridge_block, safe_tidy};
 
 /// 请求权威端刷新 `MWM2` 只读主线 HUD 快照，并推进若干空拍等待到达。

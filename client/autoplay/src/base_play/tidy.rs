@@ -56,7 +56,7 @@ pub(crate) fn safe_tidy(bot: &mut Bot) {
         let keep_one = matches!(key, "cobble" | "deep_stone");
         while bot.inv.inv.slots().iter().filter(|s| s.is_none()).count() < 8 {
             let total = bot.have(key);
-            if total == 0 || (keep_one && total <= 96) {
+            if total == 0 || (keep_one && total <= 128) {
                 break;
             }
             let Some(slot) = bot.slot_of(key) else { break };
@@ -64,6 +64,9 @@ pub(crate) fn safe_tidy(bot: &mut Bot) {
                 break;
             }
             let count = bot.inv.held().map_or(0, |s| s.count);
+            if count == 0 {
+                break;
+            }
             let aim = bot.game.throw_aim();
             let _ = bot.click(Action::Throw {
                 from: mw_play::FROM_HELD,

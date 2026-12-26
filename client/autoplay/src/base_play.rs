@@ -41,6 +41,17 @@ pub fn run(
     common::refresh_mainline(bot, 60);
     for g in BASE_GOALS {
         bot.kept.clear();
+        if g.name != "基础生存工具" {
+            for (k, n) in [
+                ("rift_stone", 16),
+                ("cinder_shard", 8),
+                ("rift_dust", 8),
+                ("sanctum_key", 4),
+                ("sanctum_trophy", 2),
+            ] {
+                bot.kept.insert(k.to_owned(), n);
+            }
+        }
         bot.chasing.clear();
         bot.sense.trips.clear();
         bot.deadline = bot.diary.all.total() + f64::from(g.minutes) * 60.0;

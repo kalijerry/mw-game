@@ -153,21 +153,37 @@ impl Bot {
         self.weed(at)?;
         self.hold(item)?;
         let old = self.game.block(at);
+        let mut faces = Vec::new();
+        let eye = self.eye();
         for d in crate::sense::SIDES {
             let base = at.offset(d);
             if !self.is_solid(base) {
                 continue;
             }
             let n = Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32);
-            let point = mid(at) + n * 0.52;
-            let dir = (point - self.eye()).normalize_or_zero();
-            if self.game.pick_far(self.eye(), dir, 5.0) != Some([base.x, base.y, base.z]) {
+            let face_center = mid(at) + n * 0.5;
+            if (eye - face_center).dot(n) >= -0.05 {
                 continue;
             }
-            // 视线要落在朝着 `at` 的那一面上。
-            if dir.dot(n) <= 0.05 {
+            let point = face_center + n * 0.02;
+            let dir = (point - eye).normalize_or_zero();
+            if self.game.pick_far(eye, dir, 5.0) != Some([base.x, base.y, base.z]) {
                 continue;
             }
+            // 视线要落在朝着 `at` 的那一面上，且交点不在边缘。
+            let dot = dir.dot(n);
+            if dot <= 0.05 {
+                continue;
+            }
+            let t = (face_center - eye).dot(n) / dot;
+            let hit = eye + dir * t;
+            if (hit - face_center).abs().max_element() > 0.45 {
+                continue;
+            }
+            faces.push((dot, base, point));
+        }
+        faces.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (_, base, point) in faces {
             self.aim(point);
             let deaths = self.diary.all.deaths;
             for _ in 0..3 {
@@ -184,21 +200,22 @@ impl Bot {
                 let had_before = self.have(item);
                 let (mouse_delta, aimed) = self.turn_to(point);
                 if !aimed {
-                    let mut turn_only = FrameInput {
+                    self.tick(FrameInput {
                         mouse_delta,
                         ..FrameInput::default()
-                    };
-                    turn_only.movement.sneak = true;
-                    self.tick(turn_only);
+                    });
                     continue;
                 }
-                let mut input = FrameInput {
+                let eye_now = self.eye();
+                let dir_now = (point - eye_now).normalize_or_zero();
+                if self.game.pick_far(eye_now, dir_now, 5.0) != Some([base.x, base.y, base.z]) {
+                    break;
+                }
+                self.tick(FrameInput {
                     mouse_delta,
                     use_pressed: true,
                     ..FrameInput::default()
-                };
-                input.movement.sneak = true;
-                self.tick(input);
+                });
                 self.settle();
                 // 流水退走也会让这格变样，要真放上了东西才算。
                 let now = self.name(at);
@@ -225,7 +242,7 @@ impl Bot {
                         self.book.own(&self.items, item);
                         return Ok(());
                     }
-                    break;
+                    return Err(format!("{item} 放偏了，未落在 {},{},{}", at.x, at.y, at.z));
                 }
             }
         }

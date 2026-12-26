@@ -79,7 +79,7 @@ fn run_attempt(
             &mut bot,
             seed,
             opts.until.as_deref(),
-            opts.out.as_deref(),
+            opts.out.as_deref().and_then(Path::to_str),
             opts.need.as_deref(),
             run_clock,
         );

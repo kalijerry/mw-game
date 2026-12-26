@@ -3,8 +3,8 @@
 use super::bridge::{bridge_toward, walk_into_portal};
 use super::common::{
     clear_cell, eat_if_hurt, equip_best_weapon, find_loaded_blocks, in_dim, is_lava, nearest_actor,
-    refresh_mainline, reset_sense_after_dim_switch, solid_block_under, use_item_on_block,
-    wait_mainline,
+    refresh_mainline, reset_sense_after_dim_switch, safe_tidy, solid_block_under,
+    use_item_on_block, wait_mainline,
 };
 use super::BaseMemo;
 use crate::bot::{Bot, Stuck};
@@ -28,7 +28,7 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
     let origin = me.offset([2, 0, -1]);
     // 先清理门框及其南北两侧操作空间。
     for dz in -2..=2 {
-        for dy in 0..=5 {
+        for dy in 0..=6 {
             for dx in -1..=4 {
                 let p = origin.offset([dx, dy, dz]);
                 if is_lava(bot, p) {
@@ -41,7 +41,7 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
     }
     // 确保整排门基与操作地面稳固。
     for dx in -1..=4 {
-        for dz in -1..=1 {
+        for dz in -2..=1 {
             let floor = origin.offset([dx, -1, dz]);
             if !solid_block_under(bot, floor) {
                 let _ = bot.place_at("cobble", floor);
@@ -89,13 +89,19 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                 let _ = bot.place_at("cobble", under);
             }
         }
-        if bot.place_at("rift_stone", cell).is_err() {
+        if let Err(e) = bot.place_at("rift_stone", cell) {
+            eprintln!("    [裂隙门] 首次摆 ({u},{v}) 失败：{e}");
             bot.await_server();
             if bot.name(cell) == "base:rift_stone" {
                 continue;
             }
-            // 抬高站位到与待摆行相近的高度后重试（纯粹玩家搭脚手架操作）。
-            let want_y = origin.y + mw_world::Coord::from(v) - 1;
+            // 在门前（z = -2）同列 u 按行高站到临时脚手架（eye.y > cell.y）再试。
+            let stand_base = origin.offset([u, 0, -2]);
+            let want_y = origin.y + mw_world::Coord::from(v.saturating_sub(1));
+            let reach_base = move |_: &Bot, p: BlockPos| {
+                p.x == stand_base.x && p.z == stand_base.z && p.y >= origin.y
+            };
+            let _ = bot.go(mid(stand_base), &reach_base);
             for _ in 0..4 {
                 if bot.cell().y >= want_y {
                     break;
@@ -104,7 +110,10 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                     break;
                 }
             }
-            bot.place_firmly("rift_stone", cell)?;
+            if let Err(e2) = bot.place_at("rift_stone", cell) {
+                eprintln!("    [裂隙门] 脚手架摆 ({u},{v}) 失败：{e2}");
+                bot.place_firmly("rift_stone", cell)?;
+            }
         }
         eprintln!(
             "    [裂隙门] 已摆 ({u},{v})，剩 rift_stone={}",
@@ -117,6 +126,15 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
         }
     }
     let trigger = origin.offset([1, 0, 0]);
+    let stand_front = origin.offset([1, 0, -1]);
+    clear_cell(bot, stand_front);
+    clear_cell(bot, stand_front.offset([0, 1, 0]));
+    let reach_front = move |_: &Bot, p: BlockPos| {
+        (p.x - stand_front.x).abs() <= 1
+            && (p.z - stand_front.z).abs() <= 1
+            && (p.y - stand_front.y).abs() <= 1
+    };
+    let _ = bot.go(mid(stand_front), &reach_front);
     use_item_on_block(bot, "rift_igniter", trigger)?;
     let lit = wait_mainline(bot, 15, |h| h.act >= 2);
     let portal_cell = origin.offset([1, 1, 0]);
@@ -181,33 +199,40 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
         if !in_dim(bot, "cinder_rift") {
             enter_cinder_rift(bot, memo)?;
         }
+        safe_tidy(bot);
         eat_if_hurt(bot);
         if let Some((pos, height, dist)) = nearest_actor(bot, "base:rift_sentinel") {
             if dist > 3.2 {
-                bridge_toward(bot, pos, 44, 6)?;
+                bridge_toward(bot, pos, 46, 6)?;
             } else {
                 fight_sentinel(bot, pos, height)?;
+                eprintln!(
+                    "    [炽隙守卫] shard={}/{NEED} dust={}/{NEED} hp={}",
+                    bot.have("cinder_shard"),
+                    bot.have("rift_dust"),
+                    bot.health
+                );
             }
             continue;
         }
         // 在已载入区块里寻找裂隙堡垒甲板（排除原点平台）。
         if let Some(deck) = find_citadel_deck(bot, home) {
-            bridge_toward(bot, mid(deck), deck.y, 12)?;
+            bridge_toward(bot, mid(deck), 46, 12)?;
             continue;
         }
-        // 四向探测桥：每次向一个主方向延伸 12 格（高度 y=44）。
+        // 四向探测桥：在返程门顶梁（y=44）之上 y=46 探测，避免误触东侧返程门。
         let [dx, dz] = match dir_idx % 4 {
-            0 => [1, 0],
-            1 => [-1, 0],
-            2 => [0, 1],
-            _ => [0, -1],
+            0 => [-1, 0],
+            1 => [0, 1],
+            2 => [0, -1],
+            _ => [1, 0],
         };
         let target = Vec3::new(
             home.x as f32 + dx as f32 * (36.0 + (explored / 4) as f32 * 16.0),
-            44.5,
+            46.5,
             home.z as f32 + dz as f32 * (36.0 + (explored / 4) as f32 * 16.0),
         );
-        bridge_toward(bot, target, 44, 16)?;
+        bridge_toward(bot, target, 46, 16)?;
         dir_idx += 1;
         explored += 1;
         if explored > 24 {
@@ -236,10 +261,26 @@ fn fight_sentinel(bot: &mut Bot, pos: Vec3, height: f32) -> Result<(), Stuck> {
     let prev = bot.in_fight;
     bot.in_fight = true;
     equip_best_weapon(bot);
-    for _ in 0..60 {
+    for _ in 0..80 {
         let Some((cur_pos, cur_h, dist)) = nearest_actor(bot, "base:rift_sentinel") else {
             break;
         };
+        if bot.health < 12 && bot.have("berry") > 0 {
+            let away = (bot.feet() - cur_pos).with_y(0.0).normalize_or(Vec3::Z);
+            let safe = cur_pos + away * 6.0;
+            let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
+            let mut back = FrameInput {
+                mouse_delta: md,
+                ..FrameInput::default()
+            };
+            back.movement.forward = 1.0;
+            for _ in 0..10 {
+                bot.tick(back);
+            }
+            eat_if_hurt(bot);
+            equip_best_weapon(bot);
+            continue;
+        }
         let aim = cur_pos + Vec3::Y * (cur_h * 0.6).max(height * 0.5);
         let mouse_delta = bot.turn_to(aim).0;
         let mut inp = FrameInput {

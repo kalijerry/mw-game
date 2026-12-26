@@ -16,6 +16,7 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
         }
         safe_tidy(bot);
         eat_if_hurt(bot);
+        super::act1_mine::make_local_stone_pick(bot);
         let [dx, dz] = cardinal(dir);
         let me = bot.cell();
         let next = me.offset([dx, -1, dz]);
@@ -27,7 +28,11 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
         if hazard {
             dir = (dir + 1) % 4;
             attempts += 1;
-            if attempts > 16 {
+            if attempts.is_multiple_of(4) {
+                let mut h = dir;
+                let _ = tunnel_one_step(bot, &mut h);
+            }
+            if attempts > 40 {
                 return Err("四周皆为岩浆，无法继续下挖".into());
             }
             continue;
@@ -69,24 +74,6 @@ pub(crate) fn descend_stair(bot: &mut Bot, target_y: Coord) -> Result<(), Stuck>
     Ok(())
 }
 
-/// 在主巷道两侧各掘 3 格 1×2 支洞以合法暴露邻近岩壁（不透视未暴露矿脉）。
-pub(crate) fn poke_sides(bot: &mut Bot, heading: usize) {
-    let me = bot.cell();
-    for side in [(heading + 1) % 4, (heading + 3) % 4] {
-        let [dx, dz] = cardinal(side);
-        for d in 1..=3 {
-            let p = me.offset([dx * d, 0, dz * d]);
-            let h = me.offset([dx * d, 1, dz * d]);
-            if is_lava(bot, p) || is_lava(bot, h) || is_near_lava(bot, p) {
-                break;
-            }
-            if !try_dig(bot, h) || !try_dig(bot, p) {
-                break;
-            }
-        }
-    }
-}
-
 /// 判断目标格任一相邻面是否存在岩浆（防止挖穿岩浆湖，同时不因下方深处岩浆误封路径）。
 pub(crate) fn is_near_lava(bot: &Bot, at: BlockPos) -> bool {
     crate::sense::SIDES
@@ -120,39 +107,104 @@ pub(crate) fn tunnel_one_step(bot: &mut Bot, heading: &mut usize) -> bool {
     step_into(bot, front)
 }
 
-/// 优先朝未访问方向掘进一格（防止遇阻后 180° 折返重复走空巷道）。
-pub(crate) fn step_tunnel_unvisited(
-    bot: &mut Bot,
-    heading: &mut usize,
-    visited: &mut std::collections::HashSet<(Coord, Coord)>,
-) -> bool {
-    let me = bot.cell();
-    visited.insert((me.x, me.z));
-    let order = [
-        *heading,
-        (*heading + 1) % 4,
-        (*heading + 3) % 4,
-        (*heading + 2) % 4,
-    ];
-    for cand in order {
-        let [dx, dz] = cardinal(cand);
-        if visited.contains(&(me.x + Coord::from(dx), me.z + Coord::from(dz))) {
-            continue;
-        }
-        let mut try_h = cand;
-        if tunnel_one_step(bot, &mut try_h) {
-            *heading = cand;
-            return true;
+/// 螺旋网格步进状态：每推进 `leg_len` 格转向并每隔两段递增 8 格，避免在 3 格宽巷道内反复梳挖。
+pub(crate) struct TunnelPlan {
+    pub(crate) heading: usize,
+    pub(crate) leg_steps: u32,
+    pub(crate) leg_len: u32,
+    pub(crate) turns: u32,
+    pub(crate) visited: std::collections::HashSet<(Coord, Coord)>,
+}
+
+impl TunnelPlan {
+    pub(crate) fn new(heading: usize) -> Self {
+        Self {
+            heading: heading % 4,
+            leg_steps: 0,
+            leg_len: 16,
+            turns: 0,
+            visited: std::collections::HashSet::new(),
         }
     }
-    tunnel_one_step(bot, heading)
+
+    pub(crate) fn advance_turn(&mut self) {
+        self.heading = (self.heading + 1) % 4;
+        self.leg_steps = 0;
+        self.turns += 1;
+        if self.turns.is_multiple_of(2) {
+            self.leg_len = (self.leg_len + 8).min(64);
+        }
+    }
+
+    pub(crate) fn step(&mut self, bot: &mut Bot) -> bool {
+        let me = bot.cell();
+        self.visited.insert((me.x, me.z));
+        if self.leg_steps >= self.leg_len {
+            self.advance_turn();
+        }
+        let order = [self.heading, (self.heading + 1) % 4, (self.heading + 3) % 4];
+        for cand in order {
+            let [dx, dz] = cardinal(cand);
+            if self
+                .visited
+                .contains(&(me.x + Coord::from(dx), me.z + Coord::from(dz)))
+            {
+                continue;
+            }
+            let mut try_h = cand;
+            if tunnel_one_step(bot, &mut try_h) {
+                if cand != self.heading {
+                    self.heading = cand;
+                    self.leg_steps = 1;
+                    self.turns += 1;
+                    if self.turns.is_multiple_of(2) {
+                        self.leg_len = (self.leg_len + 8).min(64);
+                    }
+                } else {
+                    self.leg_steps += 1;
+                }
+                return true;
+            }
+        }
+        // 邻格都访问过时，沿当前主方向脱出已挖区，绝不 180° 折返梳挖。
+        let mut h = self.heading;
+        if tunnel_one_step(bot, &mut h) {
+            self.leg_steps += 1;
+            return true;
+        }
+        false
+    }
+}
+
+/// 在主巷道两侧各掘 3 格 1×2 支洞以合法暴露邻近岩壁（不透视未暴露矿脉），并标记为已探区域。
+pub(crate) fn poke_sides_mark(
+    bot: &mut Bot,
+    heading: usize,
+    visited: &mut std::collections::HashSet<(Coord, Coord)>,
+) {
+    let me = bot.cell();
+    for side in [(heading + 1) % 4, (heading + 3) % 4] {
+        let [dx, dz] = cardinal(side);
+        for d in 1..=3 {
+            let p = me.offset([dx * d, 0, dz * d]);
+            let h = me.offset([dx * d, 1, dz * d]);
+            if is_lava(bot, p) || is_lava(bot, h) || is_near_lava(bot, p) {
+                break;
+            }
+            if !try_dig(bot, h) || !try_dig(bot, p) {
+                break;
+            }
+            visited.insert((p.x, p.z));
+        }
+    }
 }
 
 /// 平直走入相邻格 `target`（最长 1.5 秒）。
 pub(crate) fn step_into(bot: &mut Bot, target: BlockPos) -> bool {
     let goal = mid(target);
     for _ in 0..30 {
-        if bot.cell() == target {
+        let cur = bot.cell();
+        if cur == target {
             return true;
         }
         let mouse_delta = bot.turn_to(goal.with_y(bot.eye().y)).0;
@@ -161,7 +213,7 @@ pub(crate) fn step_into(bot: &mut Bot, target: BlockPos) -> bool {
             ..FrameInput::default()
         };
         input.movement.forward = 1.0;
-        if target.y > bot.cell().y {
+        if target.y > cur.y {
             input.movement.jump = true;
         }
         bot.tick(input);
@@ -179,19 +231,30 @@ pub(crate) fn climb_one(bot: &mut Bot) -> bool {
     let Ok(brick) = super::common::hold_bridge_block(bot) else {
         return false;
     };
-    let mut inp = FrameInput::default();
-    inp.movement.jump = true;
-    for _ in 0..10 {
+    let floor_top = mid(me.offset([0, -1, 0])) + glam::Vec3::Y * 0.48;
+    bot.aim(floor_top);
+    let _ = bot.hold(&brick);
+    for _ in 0..16 {
+        let md = bot.turn_to(floor_top).0;
+        let above = bot.feet().y >= me.y as f32 + 1.02;
+        let mut inp = FrameInput {
+            mouse_delta: md,
+            use_pressed: above,
+            ..FrameInput::default()
+        };
+        inp.movement.jump = true;
         bot.tick(inp);
-        if bot.cell().y > me.y {
-            let _ = bot.place_at(&brick, me);
-            return bot.cell().y > me.y;
+        if above {
+            bot.await_server();
+            if solid_block_under(bot, me) {
+                return true;
+            }
         }
     }
-    false
+    solid_block_under(bot, me) || bot.cell().y > me.y
 }
 
-/// 四向水平单位向量（`+X`, `+Z`, `-X`, `-Z`）。
+/// 四向水平单位向量（`+X`, `+Z`, `-X`, `-Z`），相对偏移量。
 pub(crate) fn cardinal(idx: usize) -> [i32; 2] {
     match idx % 4 {
         0 => [1, 0],

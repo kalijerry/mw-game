@@ -14,7 +14,11 @@ pub(crate) fn bridge_toward(
     bridge_y: Coord,
     max_steps: u32,
 ) -> Result<(), Stuck> {
+    let start_dim = bot.game.active_dimension_slug().to_owned();
     for _ in 0..max_steps {
+        if bot.game.active_dimension_slug() != start_dim {
+            return Ok(());
+        }
         let me = bot.cell();
         let dx = goal.x - (me.x as f32 + 0.5);
         let dz = goal.z - (me.z as f32 + 0.5);
@@ -27,7 +31,7 @@ pub(crate) fn bridge_toward(
             [0, if dz > 0.0 { 1 } else { -1 }]
         };
         if me.y < bridge_y {
-            pillar_up_one(bot)?;
+            super::mine_nav::climb_one(bot);
             continue;
         }
         let next = me.offset([step_dir[0], 0, step_dir[1]]);
@@ -35,55 +39,79 @@ pub(crate) fn bridge_toward(
         clear_cell(bot, next.offset([0, 1, 0]));
         clear_cell(bot, next);
         if !solid_block_under(bot, floor) {
-            place_bridge_floor(bot, me.offset([0, -1, 0]), step_dir)?;
+            place_bridge_floor(bot, me.offset([0, -1, 0]), step_dir, &start_dim)?;
+        }
+        if bot.game.active_dimension_slug() != start_dim {
+            return Ok(());
         }
         walk_one_safe(bot, next);
     }
     Ok(())
 }
 
-fn pillar_up_one(bot: &mut Bot) -> Result<(), Stuck> {
-    let me = bot.cell();
-    clear_cell(bot, me.offset([0, 2, 0]));
-    hold_bridge_block(bot)?;
-    let aim = mid(me.offset([0, -1, 0])) + Vec3::Y * 0.45;
-    bot.aim(aim);
-    let mouse_delta = bot.turn_to(aim).0;
-    let mut input = FrameInput {
-        mouse_delta,
-        use_pressed: true,
-        ..FrameInput::default()
-    };
-    input.movement.jump = true;
-    for _ in 0..8 {
-        bot.tick(input);
-        input.use_pressed = true;
-        if bot.cell().y > me.y {
-            break;
-        }
+fn place_bridge_floor(
+    bot: &mut Bot,
+    support: BlockPos,
+    dir: [i32; 2],
+    start_dim: &str,
+) -> Result<(), Stuck> {
+    if bot.game.active_dimension_slug() != start_dim {
+        return Ok(());
     }
-    bot.await_server();
-    Ok(())
-}
-
-fn place_bridge_floor(bot: &mut Bot, support: BlockPos, dir: [i32; 2]) -> Result<(), Stuck> {
     let target = support.offset([dir[0], 0, dir[1]]);
-    let key = hold_bridge_block(bot)?;
-    let face_pt = mid(support) + Vec3::new(dir[0] as f32 * 0.48, 0.05, dir[1] as f32 * 0.48);
-    // 潜行移至边缘，再对支撑块侧面右键搭出下一块地板。
-    for _ in 0..6 {
-        let mut inp = FrameInput {
-            mouse_delta: bot.turn_to(face_pt).0,
-            use_pressed: true,
-            ..FrameInput::default()
-        };
-        inp.movement.sneak = true;
-        bot.tick(inp);
-        bot.await_server();
-        if solid_block_under(bot, target) {
+    if solid_block_under(bot, target) {
+        return Ok(());
+    }
+    let _key = hold_bridge_block(bot)?;
+    let dir_v = Vec3::new(dir[0] as f32, 0.0, dir[1] as f32);
+    let face_pt = mid(support) + dir_v * 0.48;
+    // 先移到 `support` 朝 `target` 的外缘并潜行防坠（视角回头瞄向 `support` 外侧面）。
+    for _ in 0..24 {
+        if bot.game.active_dimension_slug() != start_dim {
             return Ok(());
         }
+        let past = (bot.feet() - mid(support)).dot(dir_v);
+        if past >= 0.65 {
+            break;
+        }
+        let edge_pt = mid(support) + dir_v * 1.2;
+        let mut inp = FrameInput {
+            mouse_delta: bot.turn_to(edge_pt.with_y(bot.eye().y)).0,
+            ..FrameInput::default()
+        };
+        inp.movement.forward = 1.0;
+        inp.movement.sneak = true;
+        bot.tick(inp);
     }
+    for _ in 0..16 {
+        if bot.game.active_dimension_slug() != start_dim {
+            return Ok(());
+        }
+        let (md, aimed) = bot.turn_to(face_pt);
+        let past = (bot.feet() - mid(support)).dot(dir_v);
+        let mut inp = FrameInput {
+            mouse_delta: md,
+            use_pressed: aimed && past > 0.50,
+            ..FrameInput::default()
+        };
+        inp.movement.forward = if past <= 0.65 { -0.8 } else { 0.0 };
+        inp.movement.sneak = true;
+        bot.tick(inp);
+        if inp.use_pressed {
+            bot.await_server();
+            if bot.game.active_dimension_slug() != start_dim {
+                return Ok(());
+            }
+            if solid_block_under(bot, target) {
+                return Ok(());
+            }
+        }
+    }
+    if bot.game.active_dimension_slug() != start_dim {
+        return Ok(());
+    }
+    // 兜底：若 `face_pt` 视角略偏，改用通用放置逻辑（不强行抛错，交由调用方重试）。
+    let key = hold_bridge_block(bot)?;
     bot.place_at(&key, target)
 }
 
