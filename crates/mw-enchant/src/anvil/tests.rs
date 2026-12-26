@@ -10,7 +10,8 @@ fn prior_work_penalty_grows_and_saturates() {
     assert_eq!(prior_work_penalty(3), 7);
     assert_eq!(prior_work_penalty(4), 15);
     assert_eq!(prior_work_penalty(62), (1u64 << 62) - 1);
-    assert_eq!(prior_work_penalty(63), u64::MAX);
+    assert_eq!(prior_work_penalty(63), u64::MAX / 2);
+    assert_eq!(prior_work_penalty(64), u64::MAX);
     assert_eq!(prior_work_penalty(u32::MAX), u64::MAX);
 }
 
@@ -43,6 +44,10 @@ fn combine_repair_handles_high_prior_work_without_overflow() {
 
 #[test]
 fn combine_repair_rejects_invalid_inputs() {
+    assert_eq!(
+        combine_repair(3, 1, 0, 0, 0),
+        Err(AnvilError::NothingToRepair)
+    );
     assert_eq!(
         combine_repair(0, 0, 0, 0, 0),
         Err(AnvilError::ZeroMaxDurability)

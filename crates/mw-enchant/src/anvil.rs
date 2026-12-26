@@ -82,9 +82,7 @@ pub struct RepairPlan {
 
 /// 根据历史加工次数计算附加历练惩罚：`2^prior_work - 1`（防溢出封顶）。
 pub const fn prior_work_penalty(prior_work: u32) -> u64 {
-    if prior_work == 0 {
-        0
-    } else if prior_work >= 63 {
+    if prior_work >= u64::BITS {
         u64::MAX
     } else {
         (1u64 << prior_work) - 1
@@ -117,9 +115,6 @@ pub fn combine_repair(
             max: max_durability,
         });
     }
-    if primary_durability == max_durability {
-        return Err(AnvilError::NothingToRepair);
-    }
 
     let bonus = ((max_durability as u64) * (COMBINE_BONUS_PERCENT as u64) / 100) as u32;
     let new_durability = (primary_durability as u64)
@@ -127,6 +122,9 @@ pub fn combine_repair(
         .saturating_add(bonus as u64)
         .min(max_durability as u64) as u32;
     let restored = new_durability.saturating_sub(primary_durability);
+    if restored == 0 {
+        return Err(AnvilError::NothingToRepair);
+    }
 
     let primary_pen = prior_work_penalty(primary_prior_work);
     let secondary_pen = prior_work_penalty(secondary_prior_work);
