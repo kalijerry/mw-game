@@ -15,8 +15,22 @@ pub struct StreamConfig {
     pub max_snapshots: usize,
     /// 远处区块的粗网格环，按 `from` 升序。空表示全部用细网格。
     pub lod: Vec<crate::LodRing>,
+    /// 大视距下提早进入合并 4 格的远景环。运行中调节视距时沿用，默认关闭。
+    pub early_far_lod: bool,
     /// 单机干净区块 LRU 缓存的内存预算（字节）；`0` 表示关闭。
     pub clean_cache_bytes: usize,
+}
+
+impl StreamConfig {
+    /// 按玩家视距和完整细节距离设置初始分环。视距较小时也记住以后拉远的分环策略。
+    pub fn for_view(radius_h: i32, detail: i32, early_far_lod: bool) -> Self {
+        Self {
+            radius_h,
+            lod: crate::lod::view_rings(radius_h, detail, early_far_lod),
+            early_far_lod,
+            ..Self::default()
+        }
+    }
 }
 
 pub(crate) fn clamp_default_threads(cores: usize) -> usize {
@@ -36,6 +50,7 @@ impl Default for StreamConfig {
             max_generating: threads * 4,
             max_snapshots: 24,
             lod: Vec::new(),
+            early_far_lod: false,
             clean_cache_bytes: crate::default_clean_cache_bytes(),
         }
     }

@@ -1,6 +1,6 @@
 //! 固定机位可选择与普通游戏相同的视距和镜头，不读写玩家的设置文件。
 
-use mw_stream::{rings_for, CoverRings, StreamConfig};
+use mw_stream::{CoverRings, StreamConfig};
 use serde_json::{json, Value};
 
 pub(super) struct WorldView {
@@ -20,11 +20,7 @@ impl WorldView {
             && !crate::fast_raster::enabled()
             && std::env::var("MW_LEAVES").as_deref() != Ok("0");
         Self {
-            stream: StreamConfig {
-                radius_h: radius,
-                lod: rings_for(radius, detail),
-                ..StreamConfig::default()
-            },
+            stream: StreamConfig::for_view(radius, detail, crate::fast_raster::enabled()),
             fov: settings.fov,
             far: (radius as f32 * 16. * 1.5).max(220.),
             bushy: if bushy {

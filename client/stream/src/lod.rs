@@ -15,6 +15,10 @@ pub struct LodRing {
 /// 从 `detail` 起合并 2 格；细节距离之外还有 6 个区块以上时，再在中间起合并 4 格。
 /// 细节距离够大（几乎覆盖整个加载范围）就没有粗网格。半径 14、细节距离 7 得到 7 和 10。
 pub fn rings_for(radius_h: i32, detail: i32) -> Vec<LodRing> {
+    view_rings(radius_h, detail, false)
+}
+
+pub(crate) fn view_rings(radius_h: i32, detail: i32, early_far_lod: bool) -> Vec<LodRing> {
     let detail = detail.max(2);
     if detail >= radius_h - 1 {
         return Vec::new();
@@ -24,10 +28,14 @@ pub fn rings_for(radius_h: i32, detail: i32) -> Vec<LodRing> {
         step: 2,
     }];
     if radius_h - detail >= 6 {
-        rings.push(LodRing {
-            from: detail + (radius_h - detail) / 2,
-            step: 4,
-        });
+        let mut from = detail + (radius_h - detail) / 2;
+        if early_far_lod {
+            // 快速档完整细节最多 6 圈。16 视距以内沿用原分环，之后每多 8 圈，
+            // 第二环最远再往外移 1 圈。两环之间至少保留原有的 3 圈过渡。
+            let limit = 11 + (radius_h - 16).max(0) / 8;
+            from = from.min(limit.max(detail + 3));
+        }
+        rings.push(LodRing { from, step: 4 });
     }
     rings
 }
@@ -109,6 +117,32 @@ mod tests {
 
     fn at(x: i32) -> ChunkPos {
         ChunkPos::new(coord(x), 0, 0)
+    }
+
+    #[test]
+    fn early_far_ring_keeps_the_near_ring_and_normal_views() {
+        for detail in 2..=6 {
+            for radius in 2..=16 {
+                assert_eq!(view_rings(radius, detail, true), rings_for(radius, detail));
+            }
+        }
+        let starts = |radius, detail, early| {
+            view_rings(radius, detail, early)
+                .into_iter()
+                .map(|ring| (ring.from, ring.step))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(starts(32, 10, false), [(10, 2), (21, 4)]);
+        assert_eq!(starts(32, 6, false), [(6, 2), (19, 4)]);
+        assert_eq!(starts(32, 4, true), [(4, 2), (13, 4)]);
+        for (radius, far) in [(16, 11), (24, 12), (32, 13), (40, 14)] {
+            assert_eq!(starts(radius, 6, true), [(6, 2), (far, 4)]);
+        }
+        let rings = view_rings(32, 6, true);
+        assert_eq!(step_for(&rings, C, at(12), 2), 2);
+        assert_eq!(step_for(&rings, C, at(13), 2), 4);
+        assert_eq!(step_for(&rings, C, at(12), 4), 4);
+        assert_eq!(step_for(&rings, C, at(11), 4), 2);
     }
 
     #[test]
