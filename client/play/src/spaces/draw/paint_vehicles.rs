@@ -129,7 +129,8 @@ impl SpaceHost {
                     revision: self.painter.revision,
                     opaque,
                     translucent,
-                    lamps: Vec::new(),
+                    // 有车轮或桨时 Shell 不提供整块数据。灯要从原空间取，随网格一起更新。
+                    lamps: mw_scene::voxel::lamps::lamps_in(shell.space, c, shell.registry),
                 };
                 if level == 0 {
                     self.armor_draw.deform_chunk(key, c, &mut cm);
