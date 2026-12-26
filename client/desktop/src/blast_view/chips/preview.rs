@@ -209,6 +209,30 @@ mod tests {
         assert!(boxes.is_empty());
     }
 
+    #[cfg(feature = "factory")]
+    #[test]
+    fn turning_particles_off_clears_the_live_mesh() {
+        use crate::blast_view::{BlastView, Shared, LINK};
+        use mw_ui::settings::{ParticleDensity, Settings};
+
+        let game = crate::test_game::blank(&Default::default());
+        let mut view = BlastView {
+            active: true,
+            ..BlastView::default()
+        };
+        view.chips.all.push(sample(1));
+        assert!(!view.meshes(&game).is_empty());
+        let settings = Settings {
+            particles: ParticleDensity::Off,
+            ..Settings::default()
+        };
+        LINK.set(Some(Ok(Shared::default())));
+        view.update(&game, &[], &settings, glam::DVec3::ZERO, Vec3::X, 0.01);
+        LINK.set(None);
+        assert!(!view.active());
+        assert!(view.meshes(&game).is_empty());
+    }
+
     #[test]
     fn fallback_limits_work_and_ages_once() {
         let mut chips = Chips {

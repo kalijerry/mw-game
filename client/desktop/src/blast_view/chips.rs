@@ -1,12 +1,12 @@
 //! 被掀飞的方块碎块：带真实贴图，落地弹两下，停一会儿缩没。
 
+mod fracture;
 mod preview;
 
 use glam::{Quat, Vec3};
 use mw_blastfx::{Blast, Dice};
 use mw_play::VoxelGame;
 use mw_player::CellVec;
-use mw_scene::voxel::vertex::{turned_normal, ChunkVertex};
 use mw_scene::voxel::{ChunkMesh, CHUNK};
 use mw_world::{coord, BlockPos, BlockRegistry, Coord};
 use std::collections::BTreeMap;
@@ -53,22 +53,6 @@ impl Default for Chips {
         }
     }
 }
-
-/// 每面的外法线、向右、向上。
-const FACES: [[Vec3; 3]; 6] = [
-    [Vec3::X, Vec3::NEG_Z, Vec3::Y],
-    [Vec3::NEG_X, Vec3::Z, Vec3::Y],
-    [Vec3::Y, Vec3::X, Vec3::NEG_Z],
-    [Vec3::NEG_Y, Vec3::X, Vec3::Z],
-    [Vec3::Z, Vec3::X, Vec3::Y],
-    [Vec3::NEG_Z, Vec3::NEG_X, Vec3::Y],
-];
-const CORNERS: [(f32, f32, [u8; 2]); 4] = [
-    (-1., -1., [0, 1]),
-    (1., -1., [1, 1]),
-    (1., 1., [1, 0]),
-    (-1., 1., [0, 0]),
-];
 
 impl Chips {
     /// 从爆炸四周的方块上掀起一批，贴图照那些方块。`cell` 是烟的格子边长，越大飞得越猛。
@@ -164,9 +148,10 @@ impl Chips {
         }
     }
 
-    pub fn meshes(&self, game: &VoxelGame) -> Vec<ChunkMesh> {
+    pub fn meshes(&self, game: &VoxelGame, eye: glam::DVec3) -> Vec<ChunkMesh> {
         let mut all: BTreeMap<[Coord; 3], ChunkMesh> = BTreeMap::new();
         let size = coord(CHUNK);
+        let mut cuts = fracture::Budget::new(eye - self.base.as_dvec3());
         for c in &self.all {
             let half = c.half * ((c.life - c.age) / 0.5).clamp(0., 1.);
             let block = mw_player::cell_at(c.at.as_dvec3()) + self.base;
@@ -178,7 +163,8 @@ impl Chips {
                 revision: self.revision,
                 ..ChunkMesh::default()
             });
-            c.draw(mesh, near, half, light);
+            cuts.shape(c.id, c.at)
+                .draw(mesh, near, half, light, c.turn, c.tiles);
         }
         all.into_values().collect()
     }
@@ -212,28 +198,5 @@ impl Chip {
             self.vel *= Vec3::new(-0.3, 1., -0.3);
         }
         self.turn = (Quat::from_scaled_axis(self.spin * h) * self.turn).normalize();
-    }
-
-    fn draw(&self, mesh: &mut ChunkMesh, at: Vec3, half: f32, (block, sky): (u8, u8)) {
-        let part = &mut mesh.opaque;
-        for ([out, right, up], tile) in FACES.into_iter().zip(self.tiles) {
-            let normal = turned_normal(self.turn * out);
-            let first = part.vertices.len() as u32;
-            for (x, y, [u, v]) in CORNERS {
-                let p = at + self.turn * ((out + right * x + up * y) * half);
-                part.vertices.push(ChunkVertex {
-                    pos: p.to_array(),
-                    normal,
-                    u,
-                    v,
-                    tile,
-                    block_light: block * 17,
-                    sky_light: sky * 17,
-                    ao: 0,
-                    flags: 0,
-                });
-            }
-            part.indices.extend([0, 1, 2, 0, 2, 3].map(|k| first + k));
-        }
     }
 }

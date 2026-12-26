@@ -70,6 +70,7 @@ fn link() -> Option<Shared> {
 pub struct BlastView {
     stage: Stage,
     chips: Chips,
+    eye: DVec3,
     generation: u64,
     dimension: String,
     /// 这一帧由它画爆炸，通用粒子就不用再画。
@@ -166,6 +167,7 @@ impl BlastView {
             };
         }
         self.active = true;
+        self.eye = eye;
         let solid = |p| solid(game, p);
         for event in events {
             let FxEvent::Boom { boom } = event else {
@@ -200,7 +202,7 @@ impl BlastView {
 
     /// 掀飞的碎块，和掉落物一起交给渲染器。
     pub fn meshes(&self, game: &VoxelGame) -> Vec<ChunkMesh> {
-        self.chips.meshes(game)
+        self.chips.meshes(game, self.eye)
     }
 
     /// 爆炸把镜头震偏一点，给出震过的朝向。
