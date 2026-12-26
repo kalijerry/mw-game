@@ -6,7 +6,7 @@ use mw_horizon::{Bed, Cell as Spot, Feed, Field, Horizon, CELL, ID, REACH};
 use mw_play::{FarTerrain, VoxelGame};
 use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{channel, sync_channel, Receiver, Sender};
 use std::sync::Arc;
 
 /// 离上次中心超过这么远（方块）就重算。
@@ -40,19 +40,22 @@ fn worker(
     colors: Arc<BlockColors>,
 ) -> Result<(Sender<[Coord; 2]>, Receiver<Field>), String> {
     let (ask, asked) = channel::<[Coord; 2]>();
-    let (done, ready) = channel();
+    let (done, ready) = sync_channel(1);
     std::thread::Builder::new()
         .name("horizon".into())
         .spawn(move || {
+            // 取样图和生成器、颜色表、回传通道同寿命，换世界时一并丢弃。
+            let mut sampler = Field::sampler();
             while let Ok(mut center) = asked.recv() {
                 while let Ok(newer) = asked.try_recv() {
                     center = newer;
                 }
                 let origin = Field::origin_around(center.map(i64::from));
                 let span = (REACH * 2.) as i64;
+                // 整平索引包含边缘外的小村，树冠查询只依赖当前格的世界坐标。
                 let hamlets =
                     terrain.hamlet_clearings(origin, [origin[0] + span, origin[1] + span]);
-                let field = Field::build(origin, |x, z| {
+                let field = sampler.recenter(origin, |x, z| {
                     let paint = |name: &str, shade: u16| {
                         let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
@@ -127,7 +130,7 @@ pub fn reset(gpu: &mut Renderer) {
 /// 世界给不出远处地表时什么也不画。
 pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
     let top = gpu.voxels().is_some_and(|(v, _)| v.layered());
-    let want = top || FORCED.get();
+    let want = (top || FORCED.get()) && game.active_dimension().is_main();
     let installed = STATE.with_borrow(Option::is_some);
     if want && !installed && !FAILED.get() {
         if let Some(terrain) = game.far_terrain() {
@@ -175,6 +178,7 @@ fn frame(game: &VoxelGame) {
         };
         let at = here(game);
         if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
+            state.feed.borrow_mut().field = None;
             state.center = at;
             state.waiting = state.ask.send(at).is_ok();
         }
@@ -186,7 +190,9 @@ fn frame(game: &VoxelGame) {
         inbox.fog = fog_range(radius);
         // 近处水面比整格低 0.225。
         inbox.sea = (FarTerrain::SEA + 1) as f32 - 0.225;
-        if let Ok(field) = state.ready.try_recv() {
+        // 计算期间可能又跨过了阈值，只接收仍在请求的那张图。
+        let origin = Field::origin_around(state.center);
+        if let Some(field) = state.ready.try_iter().find(|f| f.origin == origin) {
             inbox.field = Some(field);
             state.waiting = false;
         }
@@ -207,7 +213,8 @@ pub fn ready(gpu: &mut Renderer, game: &VoxelGame) {
 fn wait(game: &VoxelGame) {
     STATE.with_borrow_mut(|state| {
         if let Some(state) = state.as_mut().filter(|s| s.waiting) {
-            if let Ok(field) = state.ready.recv() {
+            let origin = Field::origin_around(state.center);
+            if let Some(field) = state.ready.iter().find(|f| f.origin == origin) {
                 state.feed.borrow_mut().field = Some(field);
                 state.waiting = false;
             }

@@ -37,30 +37,86 @@ pub struct Bed {
 /// 取样最多用几个线程。只占一半核心，剩下的留给区块载入。
 const SAMPLERS: usize = 8;
 
-/// 整张的取样结果，按 `x + z * SIZE` 排列。
-fn sample(origin: [i64; 2], column: &(impl Fn(i64, i64) -> Cell + Sync)) -> Vec<Cell> {
+/// 一个世界的一张原始采样图，只在后台线程持有，换世界或取样规则时重新创建。
+pub struct Sampler {
+    origin: Option<[i64; 2]>,
+    cells: Vec<Cell>,
+}
+
+impl Sampler {
+    /// 按对齐的世界坐标复用交叠格。相同坐标的取样结果必须与窗口位置无关。
+    pub fn recenter(
+        &mut self,
+        origin: [i64; 2],
+        column: impl Fn(i64, i64) -> Cell + Sync,
+    ) -> Field {
+        let shift = self.origin.take().and_then(|old| {
+            let offset = |i: usize| {
+                let d = origin[i].checked_sub(old[i])?;
+                let step = i64::from(CELL);
+                (d % step == 0 && d.unsigned_abs() < step as u64 * SIZE as u64)
+                    .then_some((d / step) as isize)
+            };
+            Some([offset(0)?, offset(1)?])
+        });
+        if let Some([dx, dz]) = shift {
+            // 每轴分成保留段和新露出的段。按行连续搬一次，中间跨过的无效列随后覆盖。
+            let split = |d: isize| {
+                let n = d.unsigned_abs();
+                if d >= 0 {
+                    (0..SIZE - n, SIZE - n..SIZE)
+                } else {
+                    (n..SIZE, 0..n)
+                }
+            };
+            let (x, new_x) = split(dx);
+            let (z, new_z) = split(dz);
+            let src = dz.max(0) as usize * SIZE + dx.max(0) as usize;
+            let dst = z.start * SIZE + x.start;
+            let len = (z.len() - 1) * SIZE + x.len();
+            self.cells.copy_within(src..src + len, dst);
+            sample(&mut self.cells, origin, 0..SIZE, new_z, &column);
+            sample(&mut self.cells, origin, new_x, z, &column);
+        } else {
+            sample(&mut self.cells, origin, 0..SIZE, 0..SIZE, &column);
+        }
+        self.origin = Some(origin);
+        // 水色邻域在图边截断，移动后即使地形没变也要重算。
+        Field::assemble(origin, self.cells.iter().copied())
+    }
+}
+
+/// 只在指定矩形内按行分工，沿任一方向移动都能用到全部采样线程。
+fn sample(
+    cells: &mut [Cell],
+    origin: [i64; 2],
+    x: std::ops::Range<usize>,
+    z: std::ops::Range<usize>,
+    column: &(impl Fn(i64, i64) -> Cell + Sync),
+) {
+    if x.is_empty() || z.is_empty() {
+        return;
+    }
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
     let threads = (cores / 2).clamp(1, SAMPLERS);
-    let rows = SIZE.div_ceil(threads);
+    let rows = z.len().div_ceil(threads);
     let span = i64::from(CELL);
     let at = |o: i64, i: usize| o + i as i64 * span + span / 2;
-    let empty = Cell {
-        top: 0.,
-        color: [0; 3],
-        water: None,
-    };
-    let mut cells = vec![empty; SIZE * SIZE];
+    let strip = &mut cells[z.start * SIZE..z.end * SIZE];
     std::thread::scope(|scope| {
-        for (band, part) in cells.chunks_mut(rows * SIZE).enumerate() {
+        for (band, part) in strip.chunks_mut(rows * SIZE).enumerate() {
+            let x = x.clone();
+            let first = z.start + band * rows;
             scope.spawn(move || {
-                for (i, cell) in part.iter_mut().enumerate() {
-                    let i = band * rows * SIZE + i;
-                    *cell = column(at(origin[0], i % SIZE), at(origin[1], i / SIZE));
+                for (i, row) in part.chunks_mut(SIZE).enumerate() {
+                    let wz = at(origin[1], first + i);
+                    for (j, cell) in row[x.clone()].iter_mut().enumerate() {
+                        *cell = column(at(origin[0], x.start + j), wz);
+                    }
                 }
             });
         }
     });
-    cells
 }
 
 /// 一整片远景。各表都按 `x + z * SIZE` 排列。
@@ -86,9 +142,27 @@ impl Field {
         center.map(|v| v.div_euclid(cell) * cell - SIZE as i64 / 2 * cell)
     }
 
+    /// 创建一个空的滑动窗口，供同一取样源连续换图使用。
+    pub fn sampler() -> Sampler {
+        let empty = Cell {
+            top: 0.,
+            color: [0; 3],
+            water: None,
+        };
+        Sampler {
+            origin: None,
+            cells: vec![empty; SIZE * SIZE],
+        }
+    }
+
     /// 按 `column` 逐格取样，它收到格子中心的世界坐标。分行交给几个线程并行取样。
     pub fn build(origin: [i64; 2], column: impl Fn(i64, i64) -> Cell + Sync) -> Self {
-        let cells = sample(origin, &column);
+        let mut cells = Self::sampler().cells;
+        sample(&mut cells, origin, 0..SIZE, 0..SIZE, &column);
+        Self::assemble(origin, cells)
+    }
+
+    fn assemble(origin: [i64; 2], cells: impl IntoIterator<Item = Cell>) -> Self {
         let mut heights = Vec::with_capacity(SIZE * SIZE);
         let mut colors = Vec::with_capacity(SIZE * SIZE);
         let mut beds = Vec::with_capacity(SIZE * SIZE);
@@ -117,31 +191,39 @@ impl Field {
 /// 每格四周 `around` 格以内的水，图外的不算。`tones` 是每格的水色编号，不是水的没有。
 /// 给出第 1 到 3 种水色在水里各占几成，和水面一共占几成。
 fn waters_around(tones: &[Option<u8>], side: usize, around: usize) -> Vec<[u8; 4]> {
-    // 左上角到每格的累计数，多一行一列零。四种水色各数各的。
+    // 每一行仍用四角累计数核对整块邻域。最远只回看 2*around+1 行，旧行循环覆盖。
     let wide = side + 1;
-    let mut sums = vec![[0u32; 4]; wide * wide];
+    let rows = (2 * around + 2).min(wide);
+    let index = |x: usize, z: usize| (z % rows) * wide + x;
+    let mut sums = vec![[0u32; 4]; wide * rows];
+    let span = |i: usize| (i.saturating_sub(around), (i + around + 1).min(side));
+    let mut next = 0;
+    let mut out = Vec::with_capacity(side * side);
     for z in 0..side {
-        let mut row = [0; 4];
-        for x in 0..side {
-            if let Some(tone) = tones[z * side + x] {
-                row[usize::from(tone & 3)] += 1;
+        let (z0, z1) = span(z);
+        for r in next..z1 {
+            let mut row = [0; 4];
+            for x in 0..side {
+                if let Some(tone) = tones[r * side + x] {
+                    row[usize::from(tone & 3)] += 1;
+                }
+                let above = sums[index(x + 1, r)];
+                sums[index(x + 1, r + 1)] = std::array::from_fn(|k| above[k] + row[k]);
             }
-            let above = sums[z * wide + x + 1];
-            sums[(z + 1) * wide + x + 1] = std::array::from_fn(|k| above[k] + row[k]);
+        }
+        next = z1;
+        let at = |x, z| sums[index(x, z)];
+        for x in 0..side {
+            let (x0, x1) = span(x);
+            let [a, b, c, d] = [at(x1, z1), at(x0, z0), at(x0, z1), at(x1, z0)];
+            let near: [u32; 4] = std::array::from_fn(|k| a[k] + b[k] - c[k] - d[k]);
+            let wet: u32 = near.iter().sum();
+            let part = |n: u32, of: usize| (n as f32 / of.max(1) as f32 * 255.).round() as u8;
+            let [_, first, second, third] = near.map(|n| part(n, wet as usize));
+            out.push([first, second, third, part(wet, (x1 - x0) * (z1 - z0))]);
         }
     }
-    let span = |i: usize| (i.saturating_sub(around), (i + around + 1).min(side));
-    let one = |i: usize| {
-        let ((x0, x1), (z0, z1)) = (span(i % side), span(i / side));
-        let at = |x: usize, z: usize| sums[z * wide + x];
-        let [a, b, c, d] = [at(x1, z1), at(x0, z0), at(x0, z1), at(x1, z0)];
-        let near: [u32; 4] = std::array::from_fn(|k| a[k] + b[k] - c[k] - d[k]);
-        let wet: u32 = near.iter().sum();
-        let part = |n: u32, of: usize| (n as f32 / of.max(1) as f32 * 255.).round() as u8;
-        let [_, first, second, third] = near.map(|n| part(n, wet as usize));
-        [first, second, third, part(wet, (x1 - x0) * (z1 - z0))]
-    };
-    (0..side * side).map(one).collect()
+    out
 }
 
 /// 下一级：每 2×2 取最大值，保证上层不低于它盖住的任何一格。
