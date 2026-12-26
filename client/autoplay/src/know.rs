@@ -93,6 +93,14 @@ impl Book {
         }
     }
 
+    /// 标记已持有但无常规采集/合成配方的物品（如首领掉落材料），使其参与后续配方估价。
+    pub fn mark_stocked(&mut self, items: &ItemRegistry, key: &str) {
+        if !self.cost.get(key).is_some_and(|c| c.is_finite()) {
+            self.cost.insert(key.to_owned(), 1.0);
+            self.price(items);
+        }
+    }
+
     /// 这条做法出的东西。
     pub fn product(&self, w: &Way) -> Option<String> {
         self.ways

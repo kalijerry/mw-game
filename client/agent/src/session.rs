@@ -35,6 +35,8 @@ pub struct OpenOptions {
     pub dir: Option<PathBuf>,
     /// 新建普通世界时使用超平坦预设。
     pub flat: bool,
+    /// 新建世界的玩法包模式（默认 `default`，纯底座传 `sandbox`）。
+    pub packs: crate::args::PackMode,
     /// 试玩运行模式；默认 [`AgentProfile::Dev`] 兼容既有入口，显式传 `Authentic` 时关作弊。
     pub profile: AgentProfile,
     /// 可选确定性 JSONL 回放输出路径。
@@ -87,6 +89,8 @@ pub struct Session {
     _temp_dir: TempDir,
     /// 当前会话时钟模式。
     clock_mode: ClockMode,
+    /// 当前会话的玩法包选择。
+    packs: crate::args::PackMode,
 }
 
 impl Session {
@@ -129,6 +133,7 @@ impl Session {
             replay,
             _temp_dir: TempDir(temp_dir),
             clock_mode,
+            packs: opts.packs,
         };
         if session.is_remote() {
             session.await_ground();
@@ -161,6 +166,11 @@ impl Session {
     /// 当前会话使用的时钟模式。
     pub const fn clock_mode(&self) -> ClockMode {
         self.clock_mode
+    }
+
+    /// 当前会话的玩法包模式。
+    pub const fn packs(&self) -> crate::args::PackMode {
+        self.packs
     }
 
     /// 推进一帧，时间增量为 `dt`（传 `0.0` 时不推进游戏时间，仅处理区块流与待办动作）。

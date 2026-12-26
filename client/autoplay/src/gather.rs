@@ -86,7 +86,7 @@ impl Bot {
             return Err("要挖的格没载入".into());
         };
         let req = self.game.registry().harvest(id);
-        if let Some((slot, _)) = req.and_then(|r| self.best_tool(r.kind)) {
+        if let Some((slot, _)) = req.and_then(|r| self.fit_tool(r.kind, r.min_tier)) {
             self.hold_slot(slot)?;
         } else if self
             .inv

@@ -23,7 +23,7 @@ pub mod schemas;
 pub mod session;
 pub mod window;
 
-pub use args::Args;
+pub use args::{Args, PackMode};
 pub use dispatch::handle;
 pub use host::FRAME as HOST_FRAME_INTERVAL;
 pub use mw_playtest::{AgentProfile, EgocentricState, McpRole, ReplayFrame, ToolPolicy};

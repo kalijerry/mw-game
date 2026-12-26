@@ -14,6 +14,8 @@ use std::time::{Duration, Instant};
 mod save;
 
 const USE: u8 = 5;
+/// 本地宿主每隔多少活动帧刷新一次只读 `MWM2` 主线快照。
+const MAINLINE_POLL_FRAMES: u32 = 10;
 /// 走时间的一帧至少占的墙钟时间（16 ms）。
 pub const FRAME: Duration = Duration::from_millis(16);
 
@@ -29,6 +31,7 @@ pub(crate) struct Host {
     pub(crate) played_ms: u64,
     last: Instant,
     cheats: bool,
+    mainline_polls: u32,
 }
 
 impl Host {
@@ -39,12 +42,14 @@ impl Host {
     ) -> Result<(Self, VoxelGame), String> {
         let cheats = crate::profile::cheats_enabled(profile);
         let (net, game) = Headless::open(dir, cfg, cheats)?;
+        net.request_mainline();
         let host = Self {
             link: Link::Local(net),
             opening: None,
             played_ms: 0,
             last: Instant::now(),
             cheats,
+            mainline_polls: 0,
         };
         Ok((host, game))
     }
@@ -60,8 +65,22 @@ impl Host {
             played_ms: 0,
             last: Instant::now(),
             cheats: false,
+            mainline_polls: 0,
         };
         Ok((host, game))
+    }
+
+    pub(crate) fn request_mainline(&self) {
+        if let Link::Local(l) = &self.link {
+            l.request_mainline();
+        }
+    }
+
+    pub(crate) fn mainline_view<'a>(&self, game: &'a VoxelGame) -> &'a mw_play::MainlineHudState {
+        match &self.link {
+            Link::Local(l) => l.mainline_view(game),
+            Link::Remote(_) => game.mainline_hud(),
+        }
     }
 
     pub(crate) fn prepare_save_dir(
@@ -142,6 +161,13 @@ impl Host {
             Link::Local(net) => Self::after_local(&mut self.opening, net, game, out, dt),
         };
         if dt > 0.0 {
+            if let Link::Local(net) = &self.link {
+                self.mainline_polls += 1;
+                if self.mainline_polls >= MAINLINE_POLL_FRAMES {
+                    self.mainline_polls = 0;
+                    net.request_mainline();
+                }
+            }
             self.played_ms += (f64::from(dt) * 1000.0).round() as u64;
             std::thread::sleep(FRAME.saturating_sub(self.last.elapsed()));
             self.last = Instant::now();

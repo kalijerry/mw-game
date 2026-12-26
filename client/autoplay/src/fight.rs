@@ -49,7 +49,19 @@ impl Bot {
         let framed = out.died.as_ref().map(|d| (d.source, d.relic));
         if let Some((source, relic)) = framed.or(told) {
             self.diary.note(format!("死因：{source:?}"));
-            self.graves.extend(relic.map(|at| (at, 0)));
+            if source == mw_play::DamageSource::Lava {
+                self.lava_deaths = self.lava_deaths.saturating_add(1);
+            } else {
+                self.lava_deaths = 0;
+            }
+            if self.lava_deaths >= 2 {
+                self.diary
+                    .note(format!("连续死于岩浆 {} 次，放弃遗物箱", self.lava_deaths));
+                self.graves.clear();
+            } else if let Some(at) = relic {
+                let dim = self.game.active_dimension_slug().to_owned();
+                self.graves.push((dim, at, 0));
+            }
         }
     }
 

@@ -37,18 +37,36 @@ pub(crate) struct Link {
 }
 
 impl Link {
-    /// 建好新世界后交给进程内服务开。
+    /// 建好新世界后交给进程内服务开（默认包含完整玩法包）。
+    #[allow(dead_code)]
     pub(crate) fn open(
         dir: &Path,
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
+        Self::open_mode(dir, seed, cfg, false)
+    }
+
+    /// 按指定模式建好新世界并交给进程内服务开；`pure_base = true` 时传入 `packs: Some(vec![])`。
+    pub(crate) fn open_mode(
+        dir: &Path,
+        seed: i64,
+        cfg: StreamConfig,
+        pure_base: bool,
+    ) -> Result<(Self, VoxelGame), String> {
         // 目录里已有世界就接着玩，没有才建。
         if !dir.join("world.txt").exists() {
-            mw_local_host::create(dir, &NewWorldSpec::new(seed))?;
+            let mut spec = NewWorldSpec::new(seed);
+            if pure_base {
+                spec.packs = Some(Vec::new());
+            }
+            mw_local_host::create(dir, &spec)?;
         }
         let (mut net, game) = Headless::open(dir, cfg, false)?;
         net.enable_virtual_clock();
+        if pure_base {
+            net.request_mainline();
+        }
         let link = Self {
             net,
             dir: dir.to_owned(),

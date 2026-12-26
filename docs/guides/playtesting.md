@@ -24,7 +24,7 @@
 
 ### 1. 校验任务剧本与玩家画像
 
-内置任务剧本在 `tools/playtest/missions/`（6 份：`01_onboarding` 至 `06_visual_theme_breakpoints`），玩家画像在 `tools/playtest/personas/`（4 份：`novice`、`builder`、`explorer`、`a11y_focused`）。
+内置任务剧本在 `tools/playtest/missions/`（7 份：`01_onboarding` 至 `07_base_mainline_victory`），玩家画像在 `tools/playtest/personas/`（4 份：`novice`、`builder`、`explorer`、`a11y_focused`）。
 
 ```bash
 python3 -B tools/playtest/runner.py \
@@ -45,9 +45,12 @@ MW_PROBE_DIR=/tmp/mw-playtest-probe \
 # 脚本回放与确定性 JSONL 旁路录制
 mw-agent --playtest-profile authentic --flat --seed 17 \
   --replay-out /tmp/run1.jsonl --script /tmp/loop.jsonl
+# 纯底座（零玩法包）四幕主线试玩
+MW_PROBE_DIR=/tmp/mw-playtest-base \
+  mw-agent --playtest-profile authentic --packs sandbox --seed 2026 --port 0
 ```
 
-无头 `authentic` 模式下本地权威宿主强制 `cheats=false`，且拒绝 `--creative` 与 `agent.world(creative=true)`。
+无头 `authentic` 模式下本地权威宿主强制 `cheats=false`，且拒绝 `--creative` 与 `agent.world(creative=true)`。`agent.state` 额外暴露来自权威 `MWM2` 快照的只读 `mainline_hud` 字段（不含任何未探索坐标或内部实体 ID）。
 
 ### 3. 桌面双后端运行（`wgpu` / `metal`）
 

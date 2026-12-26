@@ -22,17 +22,21 @@ impl Bot {
         self.game.environment_view().is_night
     }
 
-    /// 头顶有土石盖着。树叶不算。
+    /// 头顶有土石盖着（或已深入地下 `y <= 58`）。树叶不算。
     pub fn covered(&self) -> bool {
         let c = self.cell();
-        self.game
-            .surface_below(c.x, c.z, c.y + 60, 60)
-            .is_some_and(|y| y > c.y && !self.name(BlockPos::new(c.x, y, c.z)).contains("leaves"))
+        if c.y <= 58 {
+            return true;
+        }
+        (1..=60).any(|dy| {
+            let p = c.offset([0, dy, 0]);
+            self.is_solid(p) && !self.name(p).contains("leaves")
+        })
     }
 
     /// 天黑时还在地面上，就先把夜过了再说。过不去也不拦着，照旧赶路。
     pub fn mind_night(&mut self) {
-        if self.resting || !self.dark() || self.covered() {
+        if self.skip_night_wait || self.resting || !self.dark() || self.covered() {
             return;
         }
         self.resting = true;
