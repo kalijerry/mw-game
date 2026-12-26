@@ -219,7 +219,7 @@ impl VoxelGame {
     /// 最多送出 128 盏，优先近区块。基础画法可直接跳过这次读取。
     pub fn circuit_lamps(&self, eye: DVec3, mut emit: impl FnMut(u64, DVec3, Fixture, u64)) {
         let lamps = &self.dim.rigs.lamps;
-        if !self.remote_ready() || lamps.chunks.is_empty() {
+        if !self.remote_ready() || !self.landed() || lamps.chunks.is_empty() {
             return;
         }
         let [x, y, z] = eye.floor().to_array().map(|v| v as Coord);

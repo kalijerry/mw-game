@@ -58,6 +58,10 @@ fn circuit_controls_fixed_rotating_and_warning_lenses() -> Result<(), String> {
         assert_eq!(lamps(&b), first);
     }
 
+    // 重连时先收到碰撞区块，等载具清单的冻结帧不能沿用上一个场景的灯。
+    b.game.await_vehicles();
+    assert!(b.game.remote_ready() && !b.game.landed());
+    assert!(lamps(&b).is_empty());
     b.close(&dir)?;
     let mut b = Stepper::open(&dir, view())?;
     b.beats_until("重连后恢复灯组", 80, |b| lamps(b) == first)?;
