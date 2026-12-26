@@ -125,7 +125,12 @@ impl ChunkStreamer {
             };
             if !self.needs_mesh(pos) {
                 self.interactive_dirty.remove(&pos);
-                self.note_stale_ticket_mesh(pos);
+                if self.is_ticketed(pos) {
+                    self.note_stale_ticket_mesh(pos);
+                } else {
+                    // 迟到的区块可能在卸载计划排好后才插入，队尾清空时仍在场。
+                    self.deferred_mesh.insert(pos);
+                }
                 self.diag.mark(pos, StreamChunkStage::Shown);
                 continue;
             }

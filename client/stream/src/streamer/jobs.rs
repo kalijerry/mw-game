@@ -50,6 +50,11 @@ impl ChunkStreamer {
         self.revoked.extend(out.removed);
     }
 
+    /// 整个场景正在撤销，停止加载旧视野时也要逐帧交还已撤掉的网格。
+    pub fn take_revoked(&mut self) -> Vec<[Coord; 3]> {
+        std::mem::take(&mut self.revoked)
+    }
+
     /// 这个流要被换走（例如玩家换了维度）时调用：取走渲染器上现有的全部网格键，由调用方交给
     /// 渲染器移除。区块与在途结果保留，换回后用 [`Self::remesh_all`] 重新出网格。
     pub fn withdraw_meshes(&mut self) -> Vec<[Coord; 3]> {

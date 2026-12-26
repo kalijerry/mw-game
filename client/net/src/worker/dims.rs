@@ -1,7 +1,6 @@
 //! 换维：权威端推进玩家的 `dim_epoch` 后，旧代次的请求被拒、迟到的回复被丢弃。
 //! 这里重新取得当前作用域，清掉旧维度的客户端缓存，并把新作用域交给主线程。
 use super::Worker;
-use crate::SessionEvent;
 use mw_network::{dimension::DimScope, RequestError};
 
 impl Worker {
@@ -27,13 +26,12 @@ impl Worker {
         true
     }
 
-    /// 旧维度的区块、视图、生物镜像和待取队列一律作废，发出 [`SessionEvent::DimensionChanged`]，
+    /// 旧维度的区块、视图、生物镜像和待取队列一律作废，发出 [`crate::SessionEvent::DimensionChanged`]，
     /// 随后按新维度里的落点重新等待碰撞区块（同入场：`Spawn` 事件，位姿上报暂停到主线程就绪）。
     pub(super) fn dimension_changed(&mut self, scope: DimScope, feet: [f64; 3]) {
         self.reset_actors();
-        self.emit(SessionEvent::DimensionChanged { scope });
         // 服务端换维时已经清掉在场，旧租约作废：就绪后立刻重新入场，不等某个请求被拒。
         self.presence.lease = 0;
-        self.install_spawn(feet);
+        self.install_spawn_in(feet, Some(scope));
     }
 }

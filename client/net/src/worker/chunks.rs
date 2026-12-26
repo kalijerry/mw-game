@@ -86,8 +86,7 @@ impl Worker {
             next.insert(pos);
         }
         let old = std::mem::replace(&mut self.loaded, next);
-        for pos in old.difference(&self.loaded).copied().collect::<Vec<_>>() {
-            self.invalidate_scene(pos);
-        }
+        let removed: Vec<_> = old.difference(&self.loaded).copied().collect();
+        self.invalidate_scenes(&removed);
     }
 }

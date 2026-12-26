@@ -9,17 +9,27 @@ use std::time::{Duration, Instant};
 
 impl Worker {
     pub(super) fn invalidate_scene(&mut self, pos: ChunkPos) {
-        self.stop_fetching(pos);
-        self.pending_installs.remove(&pos);
-        self.wildlife.forget(pos);
-        self.polls.forgotten.push(pos);
-        let cached = self.source.remove_cached(pos);
-        if self.views.remove(&pos).is_some() || cached {
-            self.emit(SessionEvent::ChunkRevoked { pos });
+        self.invalidate_scenes(&[pos]);
+    }
+
+    pub(super) fn invalidate_scenes(&mut self, positions: &[ChunkPos]) {
+        self.stop_fetching(positions);
+        for &pos in positions {
+            self.pending_installs.remove(&pos);
+            self.wildlife.forget(pos);
+            self.polls.forgotten.push(pos);
+            let cached = self.source.remove_cached(pos);
+            if self.views.remove(&pos).is_some() || cached {
+                self.emit(SessionEvent::ChunkRevoked { pos });
+            }
         }
     }
+
     pub(super) fn reset_scenes(&mut self) {
         self.polls.restart();
+        // Clear 已经撤掉整窗，新落点的第一份清单无需再与旧窗逐块求差。
+        self.loaded.clear();
+        self.refresh_start = 0;
         self.pending_installs.clear();
         self.wildlife = Default::default();
         self.decks = Default::default();
@@ -29,6 +39,9 @@ impl Worker {
             let _ = fetcher.ask.send(super::fetcher::Ask::Clear);
             // 已经交回、还没装的是旧场景的。装进来的若是“没有变化”，这一块就再也不会报给主线程。
             while fetcher.done.try_recv().is_ok() {}
+        }
+        if !self.views.is_empty() {
+            self.emit(SessionEvent::SceneClearing);
         }
         for pos in std::mem::take(&mut self.views).into_keys() {
             self.emit(SessionEvent::ChunkRevoked { pos });
@@ -105,9 +118,7 @@ impl Worker {
         }
         match result {
             Ok(denied) => {
-                for pos in denied {
-                    self.invalidate_scene(pos);
-                }
+                self.invalidate_scenes(&denied);
                 // 先送死亡序号，确保客户端在移除生物前拿到最后渲染位姿。
                 if !deaths.is_empty() {
                     self.emit(SessionEvent::ActorDeaths(deaths));

@@ -97,7 +97,7 @@ mod tests {
             diag.mark(p, ChunkStage::Requested);
         }
         let _ = q.next_new();
-        q.handle(Ask::Forget(forgot));
+        q.handle(Ask::Forget(vec![forgot]));
         let batch = vec![
             Done {
                 pos: rej,

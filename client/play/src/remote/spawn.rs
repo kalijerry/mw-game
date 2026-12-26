@@ -82,7 +82,10 @@ impl VoxelGame {
             let eye = cell_at(camera.eye);
             self.dim.streamer.update(BlockPos::new(eye.x, eye.y, eye.z))
         } else {
-            Default::default()
+            mw_stream::StreamUpdate {
+                removed: self.dim.streamer.take_revoked(),
+                ..Default::default()
+            }
         };
         // 冻结时事件留给恢复后的第一帧处理，界面先看到同一批。
         let waiting = self.dim.streamer.world().pending_events().to_vec();

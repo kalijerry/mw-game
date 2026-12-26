@@ -109,11 +109,15 @@ impl ChunkStreamer {
         }
     }
 
-    /// 这次要卸载的区块：既离玩家远，也离观察点远。
-    pub(super) fn planned_unload(&mut self, edge: Option<ChunkPos>) -> Vec<ChunkPos> {
+    /// 旧视野还在分帧卸载时，观察点也照常重试缺块。
+    pub(super) fn retry_watched(&mut self) {
         if self.watch.cursor >= self.watch.offsets.len() {
             self.watch.cursor = 0;
         }
+    }
+
+    /// 这次要卸载的区块：既离玩家远，也离观察点远。
+    pub(super) fn planned_unload(&self, edge: Option<ChunkPos>) -> Vec<ChunkPos> {
         let slack = self.loader.hysteresis;
         let mut list = match edge {
             Some(from) => self.departing_chunks(from),
@@ -152,6 +156,8 @@ impl ChunkStreamer {
             self.mesh_step.remove(&pos);
             self.finishes.forget(pos);
             self.wanting_mesh.remove(&pos);
+            self.deferred_mesh.remove(&pos);
+            self.boundary_light.remove(&pos);
             self.interactive_dirty.remove(&pos);
             self.waiting_light.remove(&pos);
             self.metrics.on_unloaded(pos);
