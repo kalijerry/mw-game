@@ -20,7 +20,7 @@ impl ChunkStreamer {
     fn configure_view(&mut self, radius_h: i32, detail: i32, tiered: bool) {
         let radius_h = radius_h.max(2);
         let lod = if tiered {
-            crate::lod::rings_for(radius_h, detail)
+            crate::lod::view_rings(radius_h, detail, self.cfg.early_far_lod)
         } else {
             Vec::new()
         };

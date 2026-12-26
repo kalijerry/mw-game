@@ -78,9 +78,9 @@ mod tests {
         assert_eq!(limit_detail(10, false), 10);
         assert_eq!(limit_detail(10, true), 6);
         assert_eq!(limit_detail(4, true), 4);
-        let rings = mw_stream::rings_for(32, limit_detail(10, true) as i32);
-        let steps: Vec<_> = rings.iter().map(|r| (r.from, r.step)).collect();
-        assert_eq!(steps, [(6, 2), (19, 4)]);
+        let cfg = mw_stream::StreamConfig::for_view(32, limit_detail(10, true) as i32, true);
+        let steps: Vec<_> = cfg.lod.iter().map(|r| (r.from, r.step)).collect();
+        assert_eq!(steps, [(6, 2), (13, 4)]);
     }
 
     #[test]

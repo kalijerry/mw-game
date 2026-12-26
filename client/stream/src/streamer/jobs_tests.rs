@@ -117,6 +117,36 @@ fn a_player_can_start_with_no_rings_then_change_detail_without_moving() {
 }
 
 #[test]
+fn early_far_ring_survives_a_small_start_and_live_view_changes() {
+    let cfg = StreamConfig {
+        threads: 1,
+        ..StreamConfig::for_view(4, 4, true)
+    };
+    assert!(cfg.lod.is_empty());
+    let mut s = ChunkStreamer::new(
+        Arc::new(EmptySrc),
+        Arc::new(Registry::new()),
+        Arc::new(FaceCullMesher),
+        cfg,
+    );
+    let tracked = [5, 6, 12, 13].map(|x| ChunkPos::new(x, 0, 0));
+    s.mesh_step.extend(tracked.map(|p| (p, 1)));
+    for (radius, detail, expected) in [
+        (32, 6, [1, 2, 2, 4]),
+        (32, 32, [1; 4]),
+        (24, 6, [1, 2, 4, 4]),
+        (14, 14, [1; 4]),
+        (32, 6, [1, 2, 2, 4]),
+    ] {
+        s.set_player_view(radius, detail);
+        s.retier();
+        assert_eq!(s.cfg.lod, StreamConfig::for_view(radius, detail, true).lod);
+        assert_eq!(tracked.map(|p| s.mesh_step[&p]), expected);
+        assert_eq!(s.view_radii(), (radius, 6));
+    }
+}
+
+#[test]
 fn switching_to_full_detail_discards_an_old_job_before_collecting_it() {
     for next_batch in [false, true] {
         let mut s = test_streamer(1, 3, 1);
