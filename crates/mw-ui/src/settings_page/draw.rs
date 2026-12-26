@@ -98,23 +98,27 @@ impl SettingsPage {
                             continue;
                         }
                         let mut width = g.viewport.w - 4.0;
-                        if *key == "settings.group.shading" {
-                            if let Some(actual) = s.active_backend_label() {
-                                let limit = (crate::widgets::text_width_at(&actual, FONT_MICRO)
-                                    + 4.)
-                                    .min(width * 0.6);
-                                out.styled_text(
-                                    g.viewport.right() - 2.,
-                                    y + 6.,
-                                    actual,
-                                    FONT_MICRO,
-                                    FontStyle::Regular,
-                                    Some(limit),
-                                    tokens.text_secondary,
-                                    Align::Right,
-                                );
-                                width -= limit + 6.;
+                        let status = match *key {
+                            "settings.group.shading" => s.active_backend_label(),
+                            "settings.group.upscale" if cfg!(target_os = "windows") => {
+                                s.upscale.active_label()
                             }
+                            _ => None,
+                        };
+                        if let Some(actual) = status {
+                            let limit = (crate::widgets::text_width_at(&actual, FONT_MICRO) + 4.)
+                                .min(width * 0.6);
+                            out.styled_text(
+                                g.viewport.right() - 2.,
+                                y + 6.,
+                                actual,
+                                FONT_MICRO,
+                                FontStyle::Regular,
+                                Some(limit),
+                                tokens.text_secondary,
+                                Align::Right,
+                            );
+                            width -= limit + 6.;
                         }
                         out.styled_text(
                             g.viewport.x + 2.0,

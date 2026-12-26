@@ -221,6 +221,7 @@ impl Settings {
             | Field::AudioUi
             | Field::RenderScale
             | Field::Upscale
+            | Field::UpscaleMethod
             | Field::FrameGen
             | Field::Sharpness
             | Field::UiStyle

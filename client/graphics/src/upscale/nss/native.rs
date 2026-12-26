@@ -78,7 +78,8 @@ impl Library {
                 backend: *file.get(b"nssDp4aGetBackend\0").map_err(err)?,
                 _file: file,
                 matrix: false,
-                mid: std::env::var("MW_NSS_QUALITY").as_deref() == Ok("mid"),
+                // 游戏菜单只提供轻量档，高档保留给显式指定的对照实验。
+                mid: std::env::var("MW_NSS_QUALITY").as_deref() != Ok("high"),
             })
         }
     }

@@ -146,16 +146,44 @@ fn compatibility_takes_priority_over_vulkan() {
 #[test]
 fn optional_temporal_methods_keep_the_scale_and_reveal_fallback() {
     use mw_graphics::UpscaleMethod::{General, Nss, XessSr};
+    // 35% 下两边也要超过时域管线的 128 像素门槛，才能实际测试比例被拒绝。
+    let size = [640, 480];
     let require = std::env::var_os("MW_REQUIRE_EXPERIMENTAL_SR").is_some();
-    let Ok(control) = Renderer::offscreen(SIZE, false) else {
+    let Ok(control) = Renderer::offscreen(size, false) else {
         assert!(!require, "需要可用的图形设备");
         return;
     };
     let backend = control.gpu_report().backend.clone();
     drop(control);
     for method in [XessSr, Nss] {
-        let mut r = Renderer::offscreen_with_method(SIZE, false, method).unwrap();
+        let mut r = Renderer::offscreen_with_method(size, false, method).unwrap();
         assert_eq!(r.gpu_report().backend, backend);
+        if require && method == Nss {
+            // 比例过低会被神经采样拒绝，这一帧先拉伸，下一帧改用通用超分。
+            r.set_quality(Quality {
+                method,
+                scale: 0.35,
+                temporal: true,
+                ..Default::default()
+            });
+            draw(&mut r);
+            assert!(r
+                .upscale_refused()
+                .is_some_and(|reason| reason.contains("50%")));
+            draw(&mut r);
+            assert_eq!(r.render_size(), ([224, 168], None));
+            assert_eq!(r.upscale_method(), Some(General));
+            r.set_quality(Quality {
+                method,
+                scale: 0.67,
+                temporal: true,
+                ..Default::default()
+            });
+            draw(&mut r);
+            draw(&mut r);
+            assert_eq!(r.upscale_method(), Some(Nss));
+            assert_eq!(r.upscale_refused(), None);
+        }
         for scale in [0.5, 0.67, 0.5] {
             r.set_quality(Quality {
                 method,
@@ -167,7 +195,7 @@ fn optional_temporal_methods_keep_the_scale_and_reveal_fallback() {
                 draw(&mut r);
                 assert_eq!(
                     r.render_size().0,
-                    SIZE.map(|v| (v as f32 * scale).round() as u32)
+                    size.map(|v| (v as f32 * scale).round() as u32)
                 );
                 match r.upscale_method() {
                     Some(used) if used == method => {
@@ -186,5 +214,22 @@ fn optional_temporal_methods_keep_the_scale_and_reveal_fallback() {
                 }
             }
         }
+    }
+}
+
+/// 兼容模式即使缺库也应直接报告后端不符，不尝试加载其他后端的运行库。
+#[cfg(windows)]
+#[test]
+fn compatibility_rejects_optional_methods_before_loading_their_libraries() {
+    use mw_graphics::UpscaleMethod::{Nss, XessSr};
+    if Renderer::offscreen(SIZE, true).is_err() {
+        return;
+    }
+    for method in [XessSr, Nss] {
+        let r = Renderer::offscreen_with_method(SIZE, true, method).unwrap();
+        assert_eq!(r.gpu_report().backend, "dx12");
+        assert!(r
+            .upscale_refused()
+            .is_some_and(|reason| reason.contains("Vulkan")));
     }
 }

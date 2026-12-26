@@ -1,8 +1,8 @@
 //! 创建窗口时解析渲染偏好。宿主存活期间只报告实际设备，不跟着菜单的下次启动选项变化。
 
-use super::{RenderHost, WgpuHost};
+use super::{HostUpscaleMethod, RenderHost, WgpuHost};
 use mw_graphics::{BackendPreference, Renderer, UpscaleMethod};
-use mw_ui::settings::{GraphicsBackend, Settings};
+use mw_ui::settings::{GraphicsBackend, Settings, UpscaleMethod as Choice};
 use std::sync::Arc;
 use winit::window::Window;
 
@@ -28,16 +28,33 @@ fn name(host: &dyn RenderHost) -> String {
 pub(crate) fn fill_backend(settings: &mut Settings, host: &dyn RenderHost) {
     settings.active_backend = Some(name(host));
     settings.backend_override = host.backend_override();
+    settings.upscale.startup_method = Some(host.startup_upscale().choice());
+    settings.upscale.active_method = host.upscale_method().map(HostUpscaleMethod::choice);
 }
 
-/// 仅在进程启动时选用外置超分。设置文件仍只保存开关、比例等通用参数。
-pub(super) fn experiment() -> UpscaleMethod {
-    static METHOD: std::sync::OnceLock<UpscaleMethod> = std::sync::OnceLock::new();
-    *METHOD.get_or_init(|| match std::env::var("MW_EXPERIMENTAL_SR").as_deref() {
-        Ok("xess") => UpscaleMethod::XessSr,
-        Ok("nss") => UpscaleMethod::Nss,
-        _ => UpscaleMethod::General,
-    })
+impl HostUpscaleMethod {
+    /// UI 分别报告创建设备时请求的算法和当前真正出图的算法。
+    pub(crate) fn choice(self) -> Choice {
+        match self {
+            Self::XessSr => Choice::XessSr,
+            Self::Nss => Choice::NssMid,
+            Self::General | Self::Own | Self::Ai => Choice::General,
+        }
+    }
+}
+
+/// 设备特性在创建窗口时确定。诊断启动参数只覆盖本次运行，不写入设置。
+fn startup_upscale(saved: Choice, experiment: Option<&str>) -> UpscaleMethod {
+    match experiment {
+        Some("xess") => UpscaleMethod::XessSr,
+        Some("nss") => UpscaleMethod::Nss,
+        Some("general") => UpscaleMethod::General,
+        _ => match saved.for_platform() {
+            Choice::XessSr => UpscaleMethod::XessSr,
+            Choice::NssMid => UpscaleMethod::Nss,
+            _ => UpscaleMethod::General,
+        },
+    }
 }
 
 fn open_metal(
@@ -83,9 +100,10 @@ pub(crate) fn open_backend(
             Err(why) => eprintln!("原生 Metal 启动失败，尝试默认后端：{why}"),
         }
     }
-    let gpu =
-        Renderer::window_with_preference(window, size, compat, experiment(), preference(choice))?;
-    let host = WgpuHost::new(gpu, overridden);
+    let experiment = std::env::var("MW_EXPERIMENTAL_SR").ok();
+    let method = startup_upscale(settings.upscale.method, experiment.as_deref());
+    let gpu = Renderer::window_with_preference(window, size, compat, method, preference(choice))?;
+    let host = WgpuHost::new(gpu, overridden, method);
     let actual = name(&host);
     let fallback = match choice {
         GraphicsBackend::Auto => false,

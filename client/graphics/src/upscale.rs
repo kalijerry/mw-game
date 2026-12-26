@@ -203,8 +203,12 @@ pub fn open_device(
     let mut source = Source::general(adapter.get_info().backend);
     #[cfg(not(target_os = "macos"))]
     if method == Method::XessSr {
-        let tried = xess::Library::load()
-            .and_then(|library| Ok((xess::open(adapter, desc, &library)?, library)));
+        let tried = if source.backend == Backend::Vulkan {
+            xess::Library::load()
+                .and_then(|library| Ok((xess::open(adapter, desc, &library)?, library)))
+        } else {
+            Err("XeSS-SR 需要 Vulkan 后端".into())
+        };
         match tried {
             Ok(((device, queue), library)) => {
                 source.xess = Some(Arc::new(library));

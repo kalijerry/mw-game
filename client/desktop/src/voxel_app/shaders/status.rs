@@ -7,10 +7,25 @@ impl Play {
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(in crate::voxel_app) fn watch_quality(&mut self) {
+        let settings = &mut self.vui.ui.ui.settings;
         if crate::fast_raster::enabled() {
+            settings.upscale.active_method = None;
             return;
         }
-        let settings = &self.vui.ui.ui.settings;
+        let actual = self.gpu.upscale_method();
+        settings.upscale.active_method = actual.map(HostUpscaleMethod::choice);
+        if !self.shaders.warned
+            && settings.upscale.temporal()
+            && actual == Some(HostUpscaleMethod::General)
+            && matches!(
+                self.gpu.startup_upscale(),
+                HostUpscaleMethod::Nss | HostUpscaleMethod::XessSr
+            )
+        {
+            self.shaders.warned = true;
+            self.set_notice(mw_ui::i18n::tr("desk.upscale.fallback_general"));
+            return;
+        }
         let asked = settings.upscale.temporal == Some(true);
         let automatic = settings.upscale.scale.is_none();
         if automatic && !self.shaders.unavailable && self.gpu.render_size().1.is_some() {
@@ -41,7 +56,12 @@ impl Play {
             match self.gpu.upscale_method() {
                 Some(HostUpscaleMethod::Ai) => "ai",
                 Some(HostUpscaleMethod::XessSr) => "xess",
-                Some(HostUpscaleMethod::Nss) => "nss",
+                Some(HostUpscaleMethod::Nss)
+                    if std::env::var("MW_NSS_QUALITY").as_deref() == Ok("high") =>
+                {
+                    "nss"
+                }
+                Some(HostUpscaleMethod::Nss) => "nss_mid",
                 Some(HostUpscaleMethod::Own) => "own",
                 Some(HostUpscaleMethod::General) => "on",
                 None if problem.is_some() => "failed",

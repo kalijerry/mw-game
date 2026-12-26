@@ -3,11 +3,15 @@
 use super::{HostQuality, HostQualityOutcome};
 use mw_graphics::{
     framegen::{Extrapolator, FrameGenerator, MetalFxInterpolator},
-    DepthBlur, Quality, Renderer,
+    DepthBlur, Quality, Renderer, UpscaleMethod,
 };
 
 /// 将桌面端 [`HostQuality`] 转交给渲染器。旧的内置算法统一使用通用超分。
-pub(super) fn apply_quality(gpu: &mut Renderer, q: HostQuality) -> HostQualityOutcome {
+pub(super) fn apply_quality(
+    gpu: &mut Renderer,
+    q: HostQuality,
+    method: UpscaleMethod,
+) -> HostQualityOutcome {
     let glow_error = gpu.set_glow(q.glow).err();
     gpu.set_depth_blur(if q.depth_blur {
         DepthBlur::Background
@@ -18,7 +22,7 @@ pub(super) fn apply_quality(gpu: &mut Renderer, q: HostQuality) -> HostQualityOu
         scale: q.scale,
         temporal: q.temporal,
         sharpness: q.sharpness,
-        method: super::open::experiment(),
+        method,
     });
     HostQualityOutcome { glow_error }
 }

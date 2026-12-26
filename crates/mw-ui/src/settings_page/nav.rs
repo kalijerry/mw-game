@@ -86,8 +86,8 @@ impl SettingsPage {
                     if let Some((labels, cur)) = segmented_options(*f, s) {
                         let seg_r = Self::segmented_rect(cell_r);
                         let rects = segment_rects(seg_r, labels.len());
-                        let next = if *f == Field::GraphicsBackend {
-                            // 点击标题或当前后端不应意外切到另一个后端。
+                        let next = if matches!(*f, Field::GraphicsBackend | Field::UpscaleMethod) {
+                            // 重启项只响应明确的选项点击。
                             let Some(hit) = rects.iter().position(|r| r.contains(at.0, at.1))
                             else {
                                 return Outcome::None;

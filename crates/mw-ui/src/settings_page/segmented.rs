@@ -3,7 +3,7 @@
 use crate::keybinds::accessibility::HoldMode;
 use crate::settings::{
     Field, GraphicsBackend, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier,
-    UiBrightness, UiStyle,
+    UiBrightness, UiStyle, UpscaleMethod,
 };
 
 /// 返回分段器字段的选项文案列表与当前选中下标。
@@ -52,6 +52,10 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .map(|b| tr(b.label_key()))
                 .collect();
             Some((labels, s.graphics_backend.index()))
+        }
+        Field::UpscaleMethod if UpscaleMethod::CHOICES.len() > 1 => {
+            let labels = UpscaleMethod::CHOICES.iter().map(|m| m.label()).collect();
+            Some((labels, s.upscale.method.index()))
         }
         Field::Particles => {
             let labels = ParticleDensity::ALL
@@ -123,6 +127,11 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
         Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
             if let Some(&backend) = GraphicsBackend::CHOICES.get(idx) {
                 s.graphics_backend = backend;
+            }
+        }
+        Field::UpscaleMethod if UpscaleMethod::CHOICES.len() > 1 => {
+            if let Some(&method) = UpscaleMethod::CHOICES.get(idx) {
+                s.upscale.method = method;
             }
         }
         Field::Particles => {
