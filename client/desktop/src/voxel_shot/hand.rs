@@ -48,6 +48,7 @@ pub fn place(
         eye: frame.eye,
         forward: frame.forward,
         up: frame.up,
+        aim: Some((frame.eye, frame.forward)),
         shown: true,
         input,
     };

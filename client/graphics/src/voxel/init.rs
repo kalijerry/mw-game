@@ -104,6 +104,7 @@ impl VoxelRenderer {
             prepare_times: Default::default(),
             fog: [90., 150.],
             hand_lamp: [0.; 4],
+            local_lights: Vec::new(),
             sky_override: None,
             environment: Default::default(),
             cloud_clock: Default::default(),

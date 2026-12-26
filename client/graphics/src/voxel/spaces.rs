@@ -80,6 +80,7 @@ pub(super) fn place_buffer(device: &Device, queue: &Queue) -> Buffer {
 
 pub(super) struct Space {
     pub table: ChunkTable,
+    light_slots: (u64, Vec<u32>),
     /// 不透明的面，倒影里找它用。
     pub faces: super::movers::Faces,
     /// 还没摆放过、或藏起来的格子不画。
@@ -126,6 +127,7 @@ impl Space {
         let batch = SpaceBatch::new(device, layout, zero_origins, &place_buffer, mdi);
         Self {
             table: ChunkTable::default(),
+            light_slots: Default::default(),
             faces: Default::default(),
             place: None,
             ring: None,
@@ -144,6 +146,29 @@ impl Space {
             translucent_chunks: 0,
             batch,
         }
+    }
+
+    /// 只在区块表变化时找有灯的槽位。大环的顶点经过弯曲，不能套刚体变换。
+    pub fn light_chunks(
+        &mut self,
+    ) -> impl Iterator<Item = ([i64; 3], &[mw_scene::voxel::lamps::Lamp])> {
+        let table = &self.table;
+        let (version, slots) = &mut self.light_slots;
+        if *version != table.version() {
+            *version = table.version();
+            slots.clear();
+            slots.extend((0..table.len() as u32).filter(|&s| !table.chunk(s).lamps.is_empty()));
+        }
+        let bend = self.ring.is_some();
+        slots
+            .iter()
+            .take(if bend { 0 } else { slots.len() })
+            .map(|&s| {
+                (
+                    table.keys()[s as usize].map(i64::from),
+                    table.chunk(s).lamps.as_slice(),
+                )
+            })
     }
 
     /// 换渲染原点：摆放的位置跟着挪。

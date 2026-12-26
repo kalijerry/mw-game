@@ -37,6 +37,7 @@ mod indirect;
 mod init;
 mod lamp_maps;
 pub mod layers;
+pub mod lighting;
 mod mirror;
 pub(crate) mod monitor;
 mod motion;
@@ -180,6 +181,7 @@ pub struct VoxelRenderer {
     shadow_on: bool,
     /// 手里拿着的光源：世界坐标和亮度 0..1。每帧由调用方给，亮度 0 时画面和没有它一样。
     pub hand_lamp: [f64; 4],
+    local_lights: Vec<lighting::LocalLight>,
     /// Distance where fog starts and ends, in blocks.
     pub fog: [f32; 2],
     /// Optional sky override derived from the authoritative environment snapshot.
