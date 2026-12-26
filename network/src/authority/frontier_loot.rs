@@ -74,9 +74,9 @@ pub(in crate::authority) fn chest_site_id(seed: i64, pos: [Coord; 3]) -> u64 {
         mw_sites::SITE_VERSION,
         seed,
         CHEST_POS_SALT,
-        i64::from(pos[0]),
-        i64::from(pos[1]),
-        i64::from(pos[2]),
+        pos[0],
+        pos[1],
+        pos[2],
     )
 }
 
