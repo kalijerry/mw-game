@@ -107,7 +107,20 @@ fn health_trail(p: &Painter, now: f32, reduced_motion: bool) -> f32 {
     })
 }
 
-/// 画生命、护甲、饱腹、进食和氧气。
+/// 计算玻璃外观生命条受击脉冲叠加的透明度（0..=140）。
+pub(super) fn hurt_pulse_alpha(hurt_flash: f32, reduced_motion: bool) -> u8 {
+    if reduced_motion || hurt_flash <= 0.05 {
+        return 0;
+    }
+    (hurt_flash.clamp(0.0, 1.0) * 140.0).round() as u8
+}
+
+/// 计算饱和度余量相对饱腹上限的比例（`0.0..=1.0`）。
+pub(super) fn saturation_ratio(saturation_milli: u32, max_food: u8) -> f32 {
+    ratio(saturation_milli, u32::from(max_food).saturating_mul(1_000))
+}
+
+/// 画生命、护甲、饱腹、进食、氧气和经验槽。
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw(
     p: &Painter,
@@ -117,16 +130,29 @@ pub(super) fn draw(
     v: &VitalsView,
     hunger: Option<&HungerView>,
     has_xp: bool,
+    hurt_flash: f32,
     reduced_motion: bool,
 ) {
     let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
     let rects = vitals_rects_for(hotbar, scale, art, v, hunger, has_xp);
+    if let Some(r) = rects.xp {
+        super::vitals_layout::draw_xp_bar(p, r, None, pal, None);
+    }
     let half = hotbar.width() * 0.5 - 8.0 * scale;
     let left = |r: Rect| Rect::from_min_size(r.min, Vec2::new(half, r.height()));
     let right = |r: Rect| {
         let min = Pos2::new(hotbar.right() - half, r.top());
         Rect::from_min_size(min, Vec2::new(half, r.height()))
     };
+    let health_row = left(rects.hearts);
+    let hurt_alpha = hurt_pulse_alpha(hurt_flash, reduced_motion);
+    if hurt_alpha > 0 {
+        p.rect_filled(
+            health_row.expand(1.5),
+            pal.r1,
+            Color32::from_white_alpha(hurt_alpha),
+        );
+    }
     let health = ratio(v.health, v.max_health);
     let color = if v.burning {
         Color32::from_rgb(0xfb, 0x92, 0x3c)
@@ -141,7 +167,7 @@ pub(super) fn draw(
         max: v.max_health,
         trail: health_trail(p, health, reduced_motion),
     };
-    paint_bar(p, left(rects.hearts), scale, &bar, pal);
+    paint_bar(p, health_row, scale, &bar, pal);
     let plain = |icon, color, now, max| Bar {
         icon,
         tones: tones(color),
@@ -157,8 +183,20 @@ pub(super) fn draw(
     }
     if let (Some(h), Some(r)) = (hunger, rects.hunger) {
         let (now, max) = (u32::from(h.bar), u32::from(h.max));
+        let row = right(r);
         let bar = plain(&vitals_icons::DRUMSTICK, pal.power, now, max);
-        paint_bar(p, right(r), scale, &bar, pal);
+        paint_bar(p, row, scale, &bar, pal);
+        let sat = saturation_ratio(h.saturation, h.max);
+        if sat > 0.0 {
+            let icon = vitals_icons::CELLS as f32 * art;
+            let track_l = row.left() + icon + 5.0 * scale;
+            let track_r = (row.right() - 40.0 * scale).max(track_l);
+            let trim_w = (track_r - track_l) * sat;
+            let trim_y = row.center().y + 4.0 * scale + 1.0;
+            let trim =
+                Rect::from_min_size(Pos2::new(track_l, trim_y), Vec2::new(trim_w, 1.5 * scale));
+            p.rect_filled(trim, scale, Color32::from_rgb(245, 200, 66));
+        }
     }
     if let (Some(h), Some(r)) = (hunger, rects.eating) {
         let row = right(r);
@@ -192,5 +230,21 @@ mod tests {
     fn ratio_handles_empty_and_overfull() {
         assert_eq!(ratio(3, 0), 0.0);
         assert_eq!(ratio(30, 20), 1.0);
+    }
+
+    #[test]
+    fn hurt_pulse_respects_threshold_clamping_and_reduced_motion() {
+        assert_eq!(hurt_pulse_alpha(0.05, false), 0);
+        assert_eq!(hurt_pulse_alpha(0.5, false), 70);
+        assert_eq!(hurt_pulse_alpha(1.5, false), 140);
+        assert_eq!(hurt_pulse_alpha(0.9, true), 0);
+    }
+
+    #[test]
+    fn saturation_ratio_clamps_to_max_food_milli() {
+        assert_eq!(saturation_ratio(0, 20), 0.0);
+        assert!((saturation_ratio(5_000, 20) - 0.25).abs() < 1e-6);
+        assert_eq!(saturation_ratio(25_000, 20), 1.0);
+        assert_eq!(saturation_ratio(1_000, 0), 0.0);
     }
 }

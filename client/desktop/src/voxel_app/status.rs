@@ -46,7 +46,10 @@ pub fn hud_info<'a>(
         extra: Vec::new(),
         look: ui.ui.settings.look(),
         reduced_motion: ui.ui.settings.accessibility.reduced_motion,
-        has_xp: false,
+        has_xp: {
+            let p = game.player_progress();
+            ui.mode() != Mode::Creative && (p.total_xp_earned > 0 || p.xp > 0)
+        },
         look_rect: ui.look_bounds(),
         touch_rects: Vec::new(),
         combat: None,
