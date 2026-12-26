@@ -77,9 +77,7 @@ impl ChunkStreamer {
     /// 棱角相邻的区块，等齐了再算光照和网格，避免同一区块在加载期间反复重建。
     pub(super) fn neighbours_present(&self, p: ChunkPos) -> bool {
         self.source.deferred()
-            || p.neighbors26()
-                .into_iter()
-                .all(|n| self.world.is_loaded(n) || !self.within(n, 0))
+            || neighbours(p).all(|n| self.world.is_loaded(n) || !self.within(n, 0))
     }
 
     /// 邻居齐全，且周围没有未完成的光照任务时，才网格化。

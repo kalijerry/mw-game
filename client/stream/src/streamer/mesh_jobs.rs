@@ -48,7 +48,7 @@ impl ChunkStreamer {
     /// 已经在屏上，而周围光照还没算完：等算完一次重建，不用中间结果反复重建。
     /// 还没上过屏的不等，先用估值画出来。
     fn shown_and_unsettled(&self, pos: ChunkPos) -> bool {
-        let unsettled = |p| self.world.is_loaded(p) && !self.world.light_settled(p);
+        let unsettled = |p| !self.world.light_settled(p) && self.world.is_loaded(p);
         self.live.contains(&pos) && (unsettled(pos) || neighbours(pos).any(unsettled))
     }
 
@@ -92,9 +92,9 @@ impl ChunkStreamer {
         self.wanting_mesh.extend(self.world.take_dirty());
         self.interactive_dirty
             .retain(|p| self.wanting_mesh.contains(p));
-        if !self.interactive_dirty.is_empty() {
-            self.wanting_mesh.recall();
-        }
+        let now = Instant::now();
+        self.wanting_mesh
+            .begin_scan(now, !self.interactive_dirty.is_empty());
         let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
         let mut budget = snapshots;
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
@@ -157,8 +157,8 @@ impl ChunkStreamer {
                     continue;
                 }
                 unready.push(pos);
-                let cut = self.interactive_dirty.is_empty() && scan.spent();
-                if cut && unready.len() >= MIN_MISSES {
+                if unready.len() >= MIN_MISSES && self.interactive_dirty.is_empty() && scan.spent()
+                {
                     resume = true;
                     break;
                 }
@@ -177,10 +177,7 @@ impl ChunkStreamer {
             .submit_boxed_batch(crate::pool::Priority::Interactive, interactive_jobs);
         self.pool
             .submit_boxed_batch(crate::pool::Priority::Urgent, urgent_jobs);
-        unready.into_iter().for_each(|p| self.wanting_mesh.park(p));
-        if !resume {
-            self.wanting_mesh.recall();
-        }
+        self.wanting_mesh.end_scan(now, unready, resume);
         self.wanting_mesh.extend(deferred);
         let s = self.stats();
         self.metrics.record_peaks(s);
