@@ -41,9 +41,11 @@ pub fn take(
     steps: u32,
     path: &Path,
 ) -> Result<(), String> {
+    // 对照截图让原生参考也走完整的预热和镜头轨迹。
+    let warm = shot.temporal || std::env::var_os("MW_SR_REPORT").is_some();
     if steps > 0 {
         // 不带历史的画法只画要存的那几帧。
-        let first = if shot.temporal { steps } else { KEPT - 1 };
+        let first = if warm { steps } else { KEPT - 1 };
         let generate = shot.temporal && std::env::var_os("MW_FRAMEGEN").is_some();
         if generate {
             gpu.set_frame_generator(|device| Box::new(Extrapolator::new(device)))?;
@@ -56,7 +58,7 @@ pub fn take(
     }
     // 离屏时只有要存图才真的画，所以热身的几帧也存，随后被盖掉。
     // 时域放大要攒够样本，静止多画几帧；别的画法一帧就够。
-    for ahead in (1..=if shot.temporal { SETTLED } else { 0 }).rev() {
+    for ahead in (1..=if warm { SETTLED } else { 0 }).rev() {
         draw(gpu, (at, cubes), shot, (0., ahead as f32), path)?;
     }
     draw(gpu, (at, cubes), shot, (0., 0.), path)

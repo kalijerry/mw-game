@@ -18,10 +18,14 @@ pub(super) fn hand_over(encoder: &mut CommandEncoder, images: &Images) {
         })],
         ..Default::default()
     });
-    let textures = images.textures.iter().enumerate();
+    let textures = images
+        .views
+        .iter()
+        .chain(&images.exposure)
+        .map(TextureView::texture);
     encoder.transition_resources(
         std::iter::empty(),
-        textures.map(|(at, texture)| TextureTransition {
+        textures.enumerate().map(|(at, texture)| TextureTransition {
             texture,
             selector: None,
             state: if at == 4 {
@@ -82,17 +86,30 @@ impl Upscaler for Xess {
     ) -> Result<Option<CommandBuffer>, String> {
         let [input, _] = self.ready.clone()?;
         let context = self.context.ok_or("XeSS-SR 还没有创建")?;
+        if self.linear != i.exposure.is_some()
+            || i.exposure.is_some_and(|t| {
+                t.width() != 1 || t.height() != 1 || t.format() != TextureFormat::R16Float
+            })
+        {
+            return Err("XeSS-SR 的曝光贴图与颜色模式不匹配".into());
+        }
         if !self.images.as_ref().is_some_and(|own| own.matches(i)) {
             self.idle()?;
             self.images = Some(Images::new(i));
         }
         let images = self.images.as_ref().ok_or("贴图没有备好")?;
         let params = Execute {
-            color: images.picture(0)?,
-            velocity: images.picture(1)?,
-            depth: images.picture(2)?,
-            responsive: images.picture(3)?,
-            output: images.picture(4)?,
+            color: Images::picture(&images.views[0])?,
+            velocity: Images::picture(&images.views[1])?,
+            depth: Images::picture(&images.views[2])?,
+            exposure: images
+                .exposure
+                .as_ref()
+                .map(Images::picture)
+                .transpose()?
+                .unwrap_or_default(),
+            responsive: Images::picture(&images.views[3])?,
+            output: Images::picture(&images.views[4])?,
             jitter: i.jitter,
             exposure_scale: 1.,
             reset: u32::from(i.reset),

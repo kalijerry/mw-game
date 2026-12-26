@@ -1,9 +1,5 @@
-//! 桌面端渲染宿主抽象边界（遵循决策 0003 原则 3 与原则 5）。
-//!
-//! `Shell`、`TitleScene`、`LoadingScene`、`PerfScene` 与 `Play` 通过 [`RenderHost`]
-//! 驱动图形后端；分层光影、天气、阴影、手部、裂纹、粒子、监控屏、附着空间、超分、
-//! 插帧与调试窥视等高级能力提供默认空操作降级钩子。[`RenderHost::as_wgpu`] /
-//! [`RenderHost::as_wgpu_mut`] 仅供 `wgpu` 专属管线装卸与诊断采样使用。
+//! 桌面端共用的渲染宿主。可选效果由各后端实现，缺失时退回基础能力。
+//! 仅专属管线装卸与诊断采样可以通过 RenderHost::as_wgpu 访问底层渲染器。
 
 #[cfg(target_os = "macos")]
 mod metal_host;
@@ -254,6 +250,10 @@ pub(crate) trait RenderHost {
     /// 应用画质、超分与后处理设置。
     fn apply_quality(&mut self, _quality: HostQuality) -> HostQualityOutcome {
         HostQualityOutcome::default()
+    }
+    /// 创建图形设备时请求的算法。修改偏好不改变这台设备的能力。
+    fn startup_upscale(&self) -> HostUpscaleMethod {
+        HostUpscaleMethod::General
     }
     /// 当前实际生效的超分算法。
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {

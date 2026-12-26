@@ -2,7 +2,7 @@
 
 use super::{Cell, Entry};
 use crate::draw::IconKind;
-use crate::settings::{Field, Settings, UiStyle};
+use crate::settings::{Field, Settings, UiStyle, UpscaleMethod};
 
 /// 设置项呈现的控件形态。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -90,6 +90,7 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
         | Field::UiBrightness
         | Field::Shaders
         | Field::GraphicsBackend
+        | Field::UpscaleMethod
         | Field::Particles
         | Field::SceneHints
         | Field::GroundCover
@@ -103,6 +104,15 @@ pub(super) fn control_kind(f: Field) -> ControlKind {
 
 /// 字段当前是否处于锁定态；若锁定则返回面向玩家的解释文案。
 pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
+    if f == Field::Sharpness
+        && s.upscale.temporal()
+        && matches!(
+            s.upscale.active_method,
+            Some(UpscaleMethod::XessSr | UpscaleMethod::NssMid)
+        )
+    {
+        return Some(crate::i18n::tr("settings.lock.upscale_sharpness"));
+    }
     if f == Field::UiBrightness && s.appearance.style == UiStyle::Classic {
         return Some(crate::i18n::tr("settings.lock.classic_brightness"));
     }
@@ -115,7 +125,7 @@ pub(super) fn lock_reason(f: Field, s: &Settings) -> Option<String> {
 /// 字段的生效时机徽标。
 pub(super) fn effect_badge(f: Field) -> Option<EffectBadge> {
     match f {
-        Field::GraphicsBackend => Some(EffectBadge::NextStart),
+        Field::GraphicsBackend | Field::UpscaleMethod => Some(EffectBadge::NextStart),
         Field::BlockPack
         | Field::TextureSize
         | Field::ThreadAuto
@@ -145,6 +155,12 @@ pub(super) fn describe_entry(
             let key = match *f {
                 Field::GraphicsBackend if cfg!(target_os = "macos") => "settings.desc.native_metal",
                 Field::GraphicsBackend => "settings.desc.graphics_backend",
+                Field::UpscaleMethod
+                    if s.upscale.method == UpscaleMethod::NssMid && s.upscale.scale() < 50 =>
+                {
+                    "settings.desc.upscale_min_scale"
+                }
+                Field::UpscaleMethod => "settings.desc.upscale_method",
                 Field::ReducedMotion => "settings.desc.reduced_motion",
                 Field::PrivacyMode => "settings.desc.privacy_mode",
                 Field::KeepDeathHistory => "settings.desc.keep_death_history",

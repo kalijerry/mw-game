@@ -60,6 +60,8 @@ pub enum Field {
     RenderScale,
     /// 时域超分开关。
     Upscale,
+    /// 下次启动使用的超分算法。
+    UpscaleMethod,
     /// 超分锐化。
     Sharpness,
     /// 插帧。
@@ -162,6 +164,7 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::DepthBlur, "settings.field.depth_blur"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
+    (Field::UpscaleMethod, "settings.field.upscale_method"),
     (Field::Sharpness, "settings.field.sharpness"),
     (Field::FrameGen, "settings.field.frame_gen"),
     (Field::FpsCap, "settings.field.fps_cap"),

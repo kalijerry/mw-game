@@ -31,6 +31,8 @@ pub fn line(gpu: &Renderer) -> Option<String> {
     }
     let name = match gpu.upscale_method() {
         Some(UpscaleMethod::General) => "通用超分",
+        Some(UpscaleMethod::XessSr) => "厂商超分",
+        Some(UpscaleMethod::Nss) => "神经采样",
         _ if gpu.render_size().1.is_some() => "通用超分不可用",
         _ => "通用超分准备中",
     };

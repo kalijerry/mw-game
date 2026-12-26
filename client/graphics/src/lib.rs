@@ -153,6 +153,15 @@ impl Renderer {
         Self::open(None, size, compat, UpscaleMethod::General, preference)
     }
 
+    /// 为离屏同帧对照按所选算法申请原生设备特性，调用方仍需逐帧核对实际算法。
+    pub fn offscreen_with_method(
+        size: [u32; 2],
+        compat: bool,
+        method: UpscaleMethod,
+    ) -> Result<Self, String> {
+        Self::open(None, size, compat, method, BackendPreference::Auto)
+    }
+
     fn open(
         target: Option<SurfaceTarget<'static>>,
         size: [u32; 2],

@@ -40,7 +40,7 @@ fn migrated_options_are_editable_by_mouse_and_keyboard() {
 }
 
 #[test]
-fn graphics_tab_keeps_only_the_four_upscale_controls() {
+fn graphics_tab_offers_the_algorithm_selector_only_on_windows() {
     let page = SettingsPage::default();
     let cells = page.cells();
     let index = |f| cells.iter().position(|c| *c == Cell::Field(f)).unwrap();
@@ -49,6 +49,8 @@ fn graphics_tab_keeps_only_the_four_upscale_controls() {
         &[
             Cell::Field(Field::RenderScale),
             Cell::Field(Field::Upscale),
+            #[cfg(target_os = "windows")]
+            Cell::Field(Field::UpscaleMethod),
             Cell::Field(Field::Sharpness),
             Cell::Field(Field::FrameGen),
         ]
