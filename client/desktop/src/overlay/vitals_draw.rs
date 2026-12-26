@@ -248,6 +248,7 @@ impl Overlay {
         v: &VitalsView,
         hunger: Option<&HungerView>,
         xp_ratio: Option<f32>,
+        xp_level: u32,
         hurt_flash: f32,
         reduced_motion: bool,
     ) {
@@ -260,6 +261,7 @@ impl Overlay {
                 v,
                 hunger,
                 xp_ratio,
+                xp_level,
                 hurt_flash,
                 reduced_motion,
             );
@@ -275,7 +277,8 @@ impl Overlay {
         };
         let r = vitals_rects_for(hotbar, scale, art, v, hunger, xp_ratio.is_some());
         if let Some(rect) = r.xp {
-            super::vitals_layout::draw_xp_bar(p, rect, xp_ratio, pal, skin);
+            let lv = xp_ratio.map(|_| xp_level);
+            super::vitals_layout::draw_xp_bar(p, rect, xp_ratio, lv, pal, skin);
         }
         hearts(p, r.hearts.min, art, v, &st);
         if let Some(rect) = r.armor {

@@ -1,7 +1,7 @@
 //! 生存体征条布局计算（从 `vitals_draw.rs` 拆出，方便单元测试与复用）。
 
 use super::vitals_icons::CELLS;
-use egui::{Pos2, Rect};
+use egui::{Align2, Color32, Pos2, Rect, Stroke, StrokeKind};
 use mw_play::{HungerView, VitalsView};
 
 /// 有历练条时图标行底边到快捷栏上沿的距离。
@@ -23,12 +23,65 @@ pub(super) fn row_width(n: u32, art: f32, pitch: f32) -> f32 {
     }
 }
 
-/// 每升一个显示等级所需的累计历练点数（与 `PlayerProgress::display_level` 一致）。
-pub(super) const XP_PER_LEVEL: u64 = 50;
+/// 与 `mw_mod_player::xp_level` 对齐的分段递增历练等级曲线（零墙钟、确定性饱和整数运算）。
+pub(crate) const fn xp_to_next_level(level: u32) -> u64 {
+    let l = level as u64;
+    if l <= 15 {
+        2 * l + 7
+    } else if l <= 30 {
+        5 * l - 38
+    } else {
+        9u64.saturating_mul(l).saturating_sub(158)
+    }
+}
 
-/// 计算当前等级内的历练条填充比例（0.0..=1.0）。
-pub(super) fn xp_fill_ratio(total_xp_earned: u64) -> f32 {
-    (total_xp_earned % XP_PER_LEVEL) as f32 / XP_PER_LEVEL as f32
+/// 达到指定等级所需的累计总历练点数（与 `mw_mod_player::xp_level::xp_for_level` 对齐）。
+pub(crate) const fn xp_for_level(level: u32) -> u64 {
+    let l = level as u128;
+    let total = if l <= 16 {
+        l * l + 6 * l
+    } else if l <= 31 {
+        let n = l - 16;
+        352 + (5 * n * n + 79 * n) / 2
+    } else {
+        let m = l - 31;
+        1507 + (9 * m * m + 233 * m) / 2
+    };
+    if total > u64::MAX as u128 {
+        u64::MAX
+    } else {
+        total as u64
+    }
+}
+
+/// 由累计总历练点数反查当前等级（与 `mw_mod_player::xp_level::level_from_xp` 对齐）。
+pub(crate) fn level_from_xp(total_xp: u64) -> u32 {
+    let (mut lo, mut hi): (u32, u32) = (0, u32::MAX);
+    while lo < hi {
+        let mid = lo + (hi - lo).div_ceil(2);
+        if xp_for_level(mid) <= total_xp {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    lo
+}
+
+/// 计算当前等级内的历练条填充比例（`0.0..=1.0`，与 `mw_mod_player::xp_level::level_progress_ratio` 对齐）。
+pub(crate) fn level_progress_ratio(total_xp: u64) -> f32 {
+    let level = level_from_xp(total_xp);
+    let need = if level == u32::MAX {
+        return 1.0;
+    } else {
+        xp_to_next_level(level)
+    };
+    let into = total_xp.saturating_sub(xp_for_level(level)).min(need);
+    if need == 0 {
+        1.0
+    } else {
+        (into as f64 / need as f64).clamp(0.0, 1.0) as f32
+    }
 }
 
 /// 计算第 `idx` 个饱腹图标对应的饱和度余量比例（`0.0..=1.0`）。
@@ -97,22 +150,20 @@ pub(super) fn vitals_rects_for(
         let w = row_width(n, art, pitch);
         Rect::from_min_size(Pos2::new(hotbar.right() - w, y), egui::vec2(w, icon))
     };
-    let hunger_rect = hunger
+    let eating_active = hunger.is_some_and(|h| h.max > 0 && h.eating > 0.0);
+    let hunger = hunger
         .filter(|h| h.max > 0)
         .map(|h| right_row(u32::from(h.max).div_ceil(PER_ICON), y, FOOD_PITCH));
-    let eating = hunger
-        .filter(|h| h.max > 0 && h.eating > 0.0)
-        .and(hunger_rect)
-        .map(|hr| {
-            let bar_h = (2.5 * art).max(4.0);
-            Rect::from_min_size(
-                Pos2::new(hr.left(), hr.top() - bar_h - art),
-                egui::vec2(hr.width(), bar_h),
-            )
-        });
+    let eating = hunger.filter(|_| eating_active).map(|hr| {
+        let bar_h = (2.5 * art).max(4.0);
+        Rect::from_min_size(
+            Pos2::new(hr.left(), hr.top() - bar_h - art),
+            egui::vec2(hr.width(), bar_h),
+        )
+    });
     let air_y = if let Some(er) = eating {
         er.top() - icon - art
-    } else if hunger_rect.is_some() {
+    } else if hunger.is_some() {
         y - icon - art
     } else {
         y
@@ -122,7 +173,7 @@ pub(super) fn vitals_rects_for(
         xp,
         hearts,
         armor,
-        hunger: hunger_rect,
+        hunger,
         eating,
         air,
     }
@@ -130,11 +181,12 @@ pub(super) fn vitals_rects_for(
 
 const XP_SEGMENTS: usize = 18;
 
-/// 绘制快捷栏上方的历练经验槽（复用 `LIFT_WITH_XP` / `XP_LIFT` 预留位置）。
+/// 绘制快捷栏上方的历练经验槽与等级数字（复用 `LIFT_WITH_XP` / `XP_LIFT` 预留位置）。
 pub(super) fn draw_xp_bar(
     p: &egui::Painter,
     rect: Rect,
     ratio: Option<f32>,
+    level: Option<u32>,
     pal: &super::theme_bridge::HudPalette,
     skin: Option<&mw_uipaint::GuiSkin>,
 ) {
@@ -143,8 +195,8 @@ pub(super) fn draw_xp_bar(
     if !skinned {
         p.rect_filled(rect, pal.r1, pal.surface_recessed);
     }
+    let inner = rect.shrink(1.5);
     if let Some(f) = ratio.map(|v| v.clamp(0.0, 1.0)).filter(|&v| v > 0.0) {
-        let inner = rect.shrink(1.5);
         let fill_w = (inner.width() * f).floor();
         if fill_w > 0.0 {
             let fill = Rect::from_min_size(inner.min, egui::vec2(fill_w, inner.height()));
@@ -155,9 +207,7 @@ pub(super) fn draw_xp_bar(
             }
         }
     }
-    let inner = rect.shrink(1.5);
-    let tick = pal.border_default.linear_multiply(0.6);
-    let stroke = egui::Stroke::new(1.0_f32, tick);
+    let stroke = Stroke::new(1.0_f32, pal.border_default.linear_multiply(0.6));
     for i in 1..XP_SEGMENTS {
         let x = inner.left() + (inner.width() * i as f32 / XP_SEGMENTS as f32).round();
         p.line_segment(
@@ -166,12 +216,27 @@ pub(super) fn draw_xp_bar(
         );
     }
     if !skinned {
-        p.rect_stroke(
-            rect,
-            pal.r1,
-            egui::Stroke::new(1.0_f32, pal.border_default),
-            egui::StrokeKind::Inside,
+        let border = Stroke::new(1.0_f32, pal.border_default);
+        p.rect_stroke(rect, pal.r1, border, StrokeKind::Inside);
+    }
+    if let Some(lv) = level {
+        let font = super::theme_bridge::mono_font((rect.height() * 1.1).clamp(10.0, 14.0));
+        let (label, at, a) = (
+            lv.to_string(),
+            Pos2::new(rect.center().x, rect.top() - 1.0),
+            Align2::CENTER_BOTTOM,
         );
+        let g = p.layout_no_wrap(label.clone(), font.clone(), pal.text_primary);
+        let badge = a.anchor_size(at, g.size()).expand2(egui::vec2(4.0, 0.5));
+        p.rect_filled(badge, pal.r1, Color32::from_black_alpha(180));
+        p.text(
+            at + egui::vec2(1.0, 1.0),
+            a,
+            &label,
+            font.clone(),
+            Color32::from_black_alpha(220),
+        );
+        p.text(at, a, label, font, pal.accent);
     }
 }
 
@@ -185,22 +250,41 @@ mod tests {
         let v = VitalsView::default();
         let with_xp = vitals_rects_for(hotbar, 2.0, 4.0, &v, None, true);
         let xp = with_xp.xp.expect("有历练时应预留经验条矩形");
-        assert!(xp.bottom() <= hotbar.top());
-        assert!(with_xp.hearts.bottom() <= xp.top());
-        assert_eq!(xp.left(), hotbar.left());
-        assert_eq!(xp.right(), hotbar.right());
-
+        assert!(xp.bottom() <= hotbar.top() && with_xp.hearts.bottom() <= xp.top());
+        assert_eq!((xp.left(), xp.right()), (hotbar.left(), hotbar.right()));
         let no_xp = vitals_rects_for(hotbar, 2.0, 4.0, &v, None, false);
-        assert!(no_xp.xp.is_none());
-        assert!(no_xp.hearts.bottom() > with_xp.hearts.bottom());
+        assert!(no_xp.xp.is_none() && no_xp.hearts.bottom() > with_xp.hearts.bottom());
     }
 
     #[test]
-    fn xp_fill_ratio_wraps_every_fifty_points() {
-        assert!((xp_fill_ratio(0) - 0.0).abs() < 1e-6);
-        assert!((xp_fill_ratio(25) - 0.5).abs() < 1e-6);
-        assert!((xp_fill_ratio(50) - 0.0).abs() < 1e-6);
-        assert!((xp_fill_ratio(75) - 0.5).abs() < 1e-6);
+    fn xp_curve_matches_mod_player_boundaries() {
+        assert_eq!((level_from_xp(0), level_progress_ratio(0)), (0, 0.0));
+        assert!((level_progress_ratio(3) - 3.0 / 7.0).abs() < 1e-6);
+        assert_eq!((level_from_xp(7), level_progress_ratio(7)), (1, 0.0));
+        assert_eq!((xp_for_level(16), xp_for_level(31)), (352, 1507));
+        assert_eq!(
+            (level_from_xp(u64::MAX), level_progress_ratio(u64::MAX)),
+            (u32::MAX, 1.0)
+        );
+    }
+
+    #[test]
+    fn draw_xp_bar_renders_ratio_fill_and_level_number() {
+        let ctx = egui::Context::default();
+        let pal = super::super::theme_bridge::HudPalette::for_look(mw_ui::skin::Look::Dark);
+        let rect = Rect::from_min_size(Pos2::new(100.0, 500.0), egui::vec2(200.0, 10.0));
+        let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            draw_xp_bar(ui.painter(), rect, Some(0.5), Some(12), &pal, None);
+        });
+        let filled_w = out.shapes.iter().find_map(|s| match &s.shape {
+            egui::Shape::Rect(r) if r.fill == pal.accent => Some(r.rect.width()),
+            _ => None,
+        });
+        assert_eq!(filled_w, Some((rect.shrink(1.5).width() * 0.5).floor()));
+        assert!(out
+            .shapes
+            .iter()
+            .any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.job.text == "12")));
     }
 
     #[test]

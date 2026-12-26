@@ -130,13 +130,15 @@ pub(super) fn draw(
     v: &VitalsView,
     hunger: Option<&HungerView>,
     xp_ratio: Option<f32>,
+    xp_level: u32,
     hurt_flash: f32,
     reduced_motion: bool,
 ) {
     let art = art_size(mw_ui::hud::ART * scale, p.ctx().pixels_per_point());
     let rects = vitals_rects_for(hotbar, scale, art, v, hunger, xp_ratio.is_some());
     if let Some(r) = rects.xp {
-        super::vitals_layout::draw_xp_bar(p, r, xp_ratio, pal, None);
+        let lv = xp_ratio.map(|_| xp_level);
+        super::vitals_layout::draw_xp_bar(p, r, xp_ratio, lv, pal, None);
     }
     let half = hotbar.width() * 0.5 - 8.0 * scale;
     let left = |r: Rect| Rect::from_min_size(r.min, Vec2::new(half, r.height()));

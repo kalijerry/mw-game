@@ -7,6 +7,16 @@ fn hud_xp(mode: Mode, progress: mw_items::PlayerProgress) -> Option<u64> {
     (mode != Mode::Creative && progress.total_xp_earned > 0).then_some(progress.total_xp_earned)
 }
 
+fn hud_xp_state(mode: Mode, progress: mw_items::PlayerProgress) -> (Option<u64>, u32, f32) {
+    match hud_xp(mode, progress) {
+        Some(total) => {
+            let (level, ratio) = HudInfo::xp_level_progress(total);
+            (Some(total), level, ratio)
+        }
+        None => (None, 0, 0.0),
+    }
+}
+
 pub fn hud_info<'a>(
     game: &VoxelGame,
     ui: &GameUi,
@@ -17,6 +27,7 @@ pub fn hud_info<'a>(
     let player = game.player();
     let body = &player.body;
     let stats = game.stats();
+    let (xp_total, xp_level, xp_ratio) = hud_xp_state(ui.mode(), game.player_progress());
     HudInfo {
         pos: body.pos,
         biome: game.biome_label_at(mw_player::cell_at(body.pos)),
@@ -50,7 +61,9 @@ pub fn hud_info<'a>(
         extra: Vec::new(),
         look: ui.ui.settings.look(),
         reduced_motion: ui.ui.settings.accessibility.reduced_motion,
-        xp_total: hud_xp(ui.mode(), game.player_progress()),
+        xp_total,
+        xp_level,
+        xp_ratio,
         look_rect: ui.look_bounds(),
         touch_rects: Vec::new(),
         combat: None,
@@ -113,10 +126,16 @@ pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
 fn xp_uses_lifetime_earnings_and_hides_in_creative() {
     let mut progress = mw_items::PlayerProgress::default();
     assert_eq!(hud_xp(Mode::Survival, progress), None);
+    assert_eq!(hud_xp_state(Mode::Survival, progress), (None, 0, 0.0));
     progress.award_xp(75);
     assert!(progress.spend_xp(75));
     assert_eq!(hud_xp(Mode::Survival, progress), Some(75));
+    let (total, level, ratio) = hud_xp_state(Mode::Survival, progress);
+    assert_eq!(total, Some(75));
+    assert_eq!(level, 6);
+    assert!((ratio - 3.0 / 19.0).abs() < 1e-6);
     assert_eq!(hud_xp(Mode::Creative, progress), None);
+    assert_eq!(hud_xp_state(Mode::Creative, progress), (None, 0, 0.0));
 }
 
 #[test]
