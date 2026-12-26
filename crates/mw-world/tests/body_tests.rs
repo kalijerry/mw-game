@@ -110,6 +110,56 @@ fn turning_moves_the_cells_and_removing_clears_them() {
 }
 
 #[test]
+fn torn_keeps_shared_cells_when_two_edits_land_in_one_tick() {
+    let k = kit();
+    let home = BlockPos::new(0, 0, 0);
+    let south = BlockId(k.mill.0 + 2);
+    let mut w = world();
+    // 镜像只看到北向换成南向。两台共用上方的占位格，最终快照里它仍然完好。
+    w.set_block_with(home, south, &k.reg);
+    settle(&mut w, &k.reg);
+    let body = |b| k.reg.body(b).cloned();
+    let swap = (home, k.mill, south);
+    let change = body::torn(&w, body, &[swap]);
+    assert!(change.clear.is_empty(), "{change:?}");
+    assert!(change.fallen.is_empty());
+
+    // 如果还有旧机独占的格子，只清掉它。
+    let old = home.offset([1, 0, 0]);
+    let fill = body::fill_block(&k.reg, [1, 0, 0]).unwrap();
+    w.set_block_with(old, fill, &k.reg);
+    assert_eq!(body::torn(&w, body, &[swap]).clear, [old]);
+
+    // 真拆掉新机的一角时，依旧倒下并只退一台。
+    let top = home.offset([0, 1, 0]);
+    let before = w.block(top).unwrap();
+    w.set_block_with(top, AIR, &k.reg);
+    let broken = body::torn(&w, body, &[(top, before, AIR)]);
+    assert_eq!(broken.fallen, [(home, south)]);
+    assert!(broken.clear.contains(&home));
+}
+
+#[test]
+fn torn_follows_shared_links_to_a_different_home() {
+    let mut reg = Registry::new();
+    let mill = reg
+        .register_body(BlockDef::solid("base:mill", 1), &[[3, 0, 0], [6, 0, 0]])
+        .unwrap();
+    let old = BlockPos::new(-3, 0, 0);
+    let new = BlockPos::new(0, 0, 0);
+    let shared = BlockPos::new(3, 0, 0);
+    let mut w = world();
+    w.set_block_with(new, mill, &reg);
+    settle(&mut w, &reg);
+    // 旧机的远格与新机的近格共用同一种占位方块，退三格能找到新主格。
+    assert_eq!(home_of(&w, &reg, shared), Some((new, mill)));
+    let changes = [(old, mill, AIR), (new, w.block(shared).unwrap(), mill)];
+    let result = body::torn(&w, |b| reg.body(b).cloned(), &changes);
+    assert!(result.clear.is_empty(), "{result:?}");
+    assert!(result.fallen.is_empty());
+}
+
+#[test]
 fn a_taken_cell_is_left_alone() {
     let k = kit();
     let mut w = world();
