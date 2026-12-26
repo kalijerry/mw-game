@@ -1122,6 +1122,7 @@ desk.hud.upscale.on = 开（通用）
 desk.hud.upscale.ai = 开（A模型）
 desk.hud.upscale.own = 开（自研）
 desk.hud.upscale.xess = 开（XeSS-SR）
+desk.hud.upscale.nss = 开（神经采样）
 desk.hud.upscale.off = 关
 desk.hud.upscale.waiting = 准备中
 desk.hud.upscale.failed = 用不了

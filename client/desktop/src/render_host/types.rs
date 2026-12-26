@@ -146,6 +146,8 @@ pub(crate) enum HostUpscaleMethod {
     Own,
     /// 可选厂商超分。
     XessSr,
+    /// 外置的神经采样运行库。
+    Nss,
 }
 
 /// 插帧生成器的运行模式。

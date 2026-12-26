@@ -140,3 +140,51 @@ fn compatibility_takes_priority_over_vulkan() {
     assert_eq!(r.samples(), 1);
     draw(&mut r);
 }
+
+/// 无外置库时验证正常退路，配置实验环境后同时覆盖实际管线和重建历史。
+#[cfg(windows)]
+#[test]
+fn optional_temporal_methods_keep_the_scale_and_reveal_fallback() {
+    use mw_graphics::UpscaleMethod::{General, Nss, XessSr};
+    let require = std::env::var_os("MW_REQUIRE_EXPERIMENTAL_SR").is_some();
+    let Ok(control) = Renderer::offscreen(SIZE, false) else {
+        assert!(!require, "需要可用的图形设备");
+        return;
+    };
+    let backend = control.gpu_report().backend.clone();
+    drop(control);
+    for method in [XessSr, Nss] {
+        let mut r = Renderer::offscreen_with_method(SIZE, false, method).unwrap();
+        assert_eq!(r.gpu_report().backend, backend);
+        for scale in [0.5, 0.67, 0.5] {
+            r.set_quality(Quality {
+                method,
+                scale,
+                temporal: true,
+                ..Default::default()
+            });
+            for _ in 0..2 {
+                draw(&mut r);
+                assert_eq!(
+                    r.render_size().0,
+                    SIZE.map(|v| (v as f32 * scale).round() as u32)
+                );
+                match r.upscale_method() {
+                    Some(used) if used == method => {
+                        assert_eq!(r.upscale_refused(), None);
+                        assert_eq!(r.samples(), 1);
+                    }
+                    actual => {
+                        assert!(
+                            !require,
+                            "{method:?} 回退到 {actual:?}，{:?}",
+                            r.upscale_refused()
+                        );
+                        assert!(r.upscale_refused().is_some());
+                        assert!(actual == Some(General) || r.render_size().1.is_some());
+                    }
+                }
+            }
+        }
+    }
+}

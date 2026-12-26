@@ -71,6 +71,11 @@ fn structures_match_the_sdk_headers() {
 
 #[test]
 fn a_frame_reaches_the_library_with_the_right_parameters() {
+    check_frame(false);
+    check_frame(true);
+}
+
+fn check_frame(linear: bool) {
     let _turn = turn(0);
     let Some((device, queue, library)) = device() else {
         return;
@@ -85,11 +90,18 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
         let [color, motion, depth, reactive] =
             [WIDE, MOTION, DEPTH, REACTIVE].map(|f| image(f, RENDER, none));
         let result = image(WIDE, DISPLAY, TextureUsages::STORAGE_BINDING);
-        let mut upscaler = Xess::new(&device, library, false);
+        let exposure = image(crate::post::EXPOSURE, [1, 1], none);
+        let mut upscaler = Xess::new(&device, library, linear);
         for reset in [true, false] {
             upscaler.resize(&queue, RENDER, DISPLAY);
             let mut encoder = device.create_command_encoder(&Default::default());
-            let inputs = inputs([&color, &depth, &motion, &reactive, &result], reset);
+            let mut inputs = inputs([&color, &depth, &motion, &reactive, &result], reset);
+            if linear {
+                assert!(upscaler.record(&mut encoder, &inputs).is_err());
+                inputs.exposure = Some(&color);
+                assert!(upscaler.record(&mut encoder, &inputs).is_err());
+                inputs.exposure = Some(&exposure);
+            }
             let own = upscaler.record(&mut encoder, &inputs).expect("录制");
             queue.submit([encoder.finish(), own.expect("单独的命令缓冲")]);
         }
@@ -99,8 +111,9 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
     log(|l| {
         let want = ["create", "init", "execute", "init", "execute", "destroy"];
         assert_eq!(l.steps, want, "上下文只建一次，最后销毁");
-        assert_eq!((l.init.preset, l.init.flags), (102, LDR | RESPONSIVE));
-        assert_eq!(flags(true), RESPONSIVE, "线性亮度不标成显示空间");
+        assert_eq!(l.init.preset, 102);
+        let want = if linear { EXPOSURE } else { LDR };
+        assert_eq!(l.init.flags, want | RESPONSIVE);
         assert_eq!(l.init.output, Size::from(DISPLAY));
         assert_eq!(l.scale, RENDER.map(|v| v as f32));
         let e = &l.execute;
@@ -108,7 +121,13 @@ fn a_frame_reaches_the_library_with_the_right_parameters() {
         assert_eq!((e.jitter, e.exposure_scale), ([0.25, -0.125], 1.));
         assert_eq!([e.output.width, e.output.height], DISPLAY);
         assert_eq!(e.depth.range.aspect_mask, vk::ImageAspectFlags::DEPTH);
-        assert_eq!(e.exposure.image, vk::Image::null());
+        if linear {
+            assert_ne!(e.exposure.image, vk::Image::null());
+            assert_eq!(e.exposure.format, vk::Format::R16_SFLOAT);
+            assert_eq!([e.exposure.width, e.exposure.height], [1, 1]);
+        } else {
+            assert_eq!(e.exposure.image, vk::Image::null());
+        }
     });
 }
 

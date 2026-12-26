@@ -67,6 +67,8 @@ pub struct Execute {
 
 /// 输入颜色在显示空间，不再做色调映射。
 pub const LDR: u32 = 1 << 6;
+/// 从单像素贴图读取场景曝光。
+pub const EXPOSURE: u32 = 1 << 2;
 /// 提供反应遮罩。
 pub const RESPONSIVE: u32 = 1 << 3;
 /// 质量预设，从原生抗锯齿到放大三倍；放大越多越靠后。

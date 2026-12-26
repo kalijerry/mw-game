@@ -30,6 +30,16 @@ pub(crate) fn fill_backend(settings: &mut Settings, host: &dyn RenderHost) {
     settings.backend_override = host.backend_override();
 }
 
+/// 仅在进程启动时选用外置超分。设置文件仍只保存开关、比例等通用参数。
+pub(super) fn experiment() -> UpscaleMethod {
+    static METHOD: std::sync::OnceLock<UpscaleMethod> = std::sync::OnceLock::new();
+    *METHOD.get_or_init(|| match std::env::var("MW_EXPERIMENTAL_SR").as_deref() {
+        Ok("xess") => UpscaleMethod::XessSr,
+        Ok("nss") => UpscaleMethod::Nss,
+        _ => UpscaleMethod::General,
+    })
+}
+
 fn open_metal(
     window: Arc<Window>,
     size: [u32; 2],
@@ -73,13 +83,8 @@ pub(crate) fn open_backend(
             Err(why) => eprintln!("原生 Metal 启动失败，尝试默认后端：{why}"),
         }
     }
-    let gpu = Renderer::window_with_preference(
-        window,
-        size,
-        compat,
-        UpscaleMethod::General,
-        preference(choice),
-    )?;
+    let gpu =
+        Renderer::window_with_preference(window, size, compat, experiment(), preference(choice))?;
     let host = WgpuHost::new(gpu, overridden);
     let actual = name(&host);
     let fallback = match choice {

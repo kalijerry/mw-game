@@ -53,7 +53,10 @@ impl<'a> Batch<'a> {
             self.shared.reset_gaps();
             return Ok(None);
         };
-        real.present();
+        {
+            let _guard = crate::upscale::present_guard();
+            real.present();
+        }
         self.shared.real.fetch_add(1, Ordering::Relaxed);
         let Some(((image, after), rest)) = pair.extra.split_first() else {
             return Ok(None);
@@ -108,7 +111,10 @@ impl<'a> Batch<'a> {
                 std::hint::spin_loop();
             }
         }
-        frame.present();
+        {
+            let _guard = crate::upscale::present_guard();
+            frame.present();
+        }
         let sent = Instant::now();
         self.shared.generated.fetch_add(1, Ordering::Relaxed);
         sent

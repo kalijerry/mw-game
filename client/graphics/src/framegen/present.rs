@@ -202,6 +202,7 @@ impl Window {
                     last = None;
                     shared.reset_gaps();
                     self.config = config;
+                    let _guard = crate::upscale::present_guard();
                     self.surface.configure(&self.device, &self.config);
                 }
                 Order::Show(pair) => {
@@ -219,6 +220,7 @@ impl Window {
         let frame = match self.surface.get_current_texture() {
             Frame::Success(t) | Frame::Suboptimal(t) => t,
             Frame::Lost | Frame::Outdated => {
+                let _guard = crate::upscale::present_guard();
                 self.surface.configure(&self.device, &self.config);
                 return Ok(None);
             }
@@ -229,7 +231,9 @@ impl Window {
         let mut encoder = self.device.create_command_encoder(&Default::default());
         self.blit
             .draw(&self.device, &mut encoder, image, &view, false);
-        self.queue.submit([encoder.finish()]);
+        let commands = encoder.finish();
+        let _guard = crate::upscale::present_guard();
+        self.queue.submit([commands]);
         Ok(Some(frame))
     }
 

@@ -41,6 +41,7 @@ impl Play {
             match self.gpu.upscale_method() {
                 Some(HostUpscaleMethod::Ai) => "ai",
                 Some(HostUpscaleMethod::XessSr) => "xess",
+                Some(HostUpscaleMethod::Nss) => "nss",
                 Some(HostUpscaleMethod::Own) => "own",
                 Some(HostUpscaleMethod::General) => "on",
                 None if problem.is_some() => "failed",

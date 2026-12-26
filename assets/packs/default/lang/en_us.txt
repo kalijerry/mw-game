@@ -1122,6 +1122,7 @@ desk.hud.upscale.on = On (General)
 desk.hud.upscale.ai = on (Model A)
 desk.hud.upscale.own = on (built-in)
 desk.hud.upscale.xess = on (XeSS-SR)
+desk.hud.upscale.nss = On (Neural sampling)
 desk.hud.upscale.off = off
 desk.hud.upscale.waiting = preparing
 desk.hud.upscale.failed = unavailable

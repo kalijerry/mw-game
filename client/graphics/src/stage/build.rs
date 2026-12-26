@@ -109,7 +109,7 @@ impl Stage {
             Temporal::Building { method, .. } => *method,
             _ => self.quality.method,
         };
-        if matches!(used, Method::XessSr | Method::Ai) && self.refused.is_none() {
+        if matches!(used, Method::XessSr | Method::Nss | Method::Ai) && self.refused.is_none() {
             eprintln!("改用通用超分：{why}");
             self.refused = Some(why);
             self.restart();
@@ -170,7 +170,7 @@ impl Stage {
         };
         let gone = || Err("编译线程意外退出".into());
         // 实验算法的管线准备不能一直阻塞离屏出图，也不能让窗口永久停在准备中。
-        let experimental = *method == Method::Ai;
+        let experimental = matches!(method, Method::Nss | Method::Ai | Method::XessSr);
         let timeout = Duration::from_secs(45).saturating_sub(started.elapsed());
         let expired = || Err("实验超分准备超时".into());
         let built = if experimental && wait {
