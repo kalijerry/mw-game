@@ -50,6 +50,7 @@ const RAW_FOODS: &[&str] = &[
 
 impl FurnaceKind {
     /// 返回炉型对应的纯底座方块名。
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(in crate::authority) const fn block_name(self) -> &'static str {
         match self {
             Self::Standard => "base:furnace",
