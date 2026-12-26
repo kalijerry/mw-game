@@ -110,17 +110,18 @@ fn mainline_blocks_append_after_existing_and_keep_ids_stable() {
 
 #[test]
 fn mainline_theme_appends_items_and_recipes_without_shifting_prefix() {
-    assert_eq!(THEMES.last().unwrap().0, "mainline");
+    assert_eq!(THEMES[22].0, "mainline");
     let (items, recipes) = builtin().unwrap();
     let known: Vec<&str> = include_str!("known_items.txt").lines().collect();
     for (idx, key) in known.iter().take(12).enumerate() {
         assert_eq!(items.get(ItemId(idx as u32)).key, *key);
     }
 
-    let total = items.len();
+    // 主线之前的 22 个主题共 275 件物品。新工具接在主线之后。
+    const MAINLINE_START: usize = 275;
     for (offset, key) in MAINLINE_ITEMS.iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("missing {key}"));
-        assert_eq!(id.0 as usize, total - MAINLINE_ITEMS.len() + offset);
+        assert_eq!(id.0 as usize, MAINLINE_START + offset);
     }
 
     let pick = items.get(items.id("crystal_pick").unwrap());

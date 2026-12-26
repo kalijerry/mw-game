@@ -1586,6 +1586,7 @@ item.cooled_basalt = 冷却玄武岩
 item.tnt = 炸药
 item.wooden_door = 木门
 item.bed = 床
+item.shield_wood = 木盾
 item.wooden_sword = 木剑
 item.stone_sword = 石剑
 item.copper_sword = 铜剑

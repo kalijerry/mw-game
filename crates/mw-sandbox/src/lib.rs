@@ -30,10 +30,25 @@ pub use themes::THEMES;
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
-/// 追加基础沙盒的物品和配方。组合多个包时，全部追加完再分配编号。
+/// 追加基础沙盒的原有物品和配方。装完内置玩法包后再调 [`append_tool_tail`]。
 pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
-    for (_, data) in THEMES {
-        catalog.append(data, data)?;
+    for (name, data) in THEMES {
+        if themes::tool_group(name).is_none() {
+            catalog.append(data, data)?;
+        }
+    }
+    Ok(())
+}
+
+/// 末尾补齐未由内置玩法包提供的剑、锄和木盾，已有整套工具及配方沿用原顺序。
+pub fn append_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
+    for (name, data) in THEMES {
+        let Some(keys) = themes::tool_group(name) else {
+            continue;
+        };
+        if !keys.iter().all(|key| catalog.has_item(key)) {
+            catalog.append(data, data)?;
+        }
     }
     Ok(())
 }
@@ -42,5 +57,6 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
 pub fn builtin() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = Catalog::default();
     append_items(&mut catalog)?;
+    append_tool_tail(&mut catalog)?;
     catalog.build()
 }

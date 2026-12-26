@@ -64,6 +64,7 @@ fn catalog_in_order(
             if enable_factory {
                 mw_voyage::blocks::append_items(catalog)?;
             }
+            mw_sandbox::append_tool_tail(catalog)?;
             let mut late = packs.iter().filter(|p| last(p.as_ref()));
             late.try_for_each(|p| p.register_items(catalog))
         },

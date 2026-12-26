@@ -30,6 +30,7 @@ async fn custom_pack_full_lifecycle_tx_rollback_uninstall_and_recover() -> Resul
     assert!(auth.requirements().ordered_ids().contains(&PACK_ID));
     let mut catalog = mw_items::Catalog::default();
     mw_sandbox::append_items(&mut catalog).unwrap();
+    mw_sandbox::append_tool_tail(&mut catalog).unwrap();
     lantern_pack().0.append_items(&mut catalog).unwrap();
     let (items, _) = catalog.build().unwrap();
 

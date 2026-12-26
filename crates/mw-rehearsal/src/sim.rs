@@ -76,6 +76,7 @@ pub fn catalog(plan: &PackPlan) -> Result<(ItemRegistry, RecipeRegistry), String
     mw_packs::builtin()
         .append_late_items(plan, &mut c, &known)
         .map_err(|e| format!("{e:?}"))?;
+    mw_sandbox::append_tool_tail(&mut c).map_err(|e| format!("{e:?}"))?;
     c.build().map_err(|e| format!("{e:?}"))
 }
 

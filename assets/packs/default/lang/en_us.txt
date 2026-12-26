@@ -1586,6 +1586,7 @@ item.cooled_basalt = Cooled Basalt
 item.tnt = Blasting Charge
 item.wooden_door = Wooden Door
 item.bed = Bed
+item.shield_wood = Wooden Shield
 item.wooden_sword = Wooden Sword
 item.stone_sword = Stone Sword
 item.copper_sword = Copper Sword

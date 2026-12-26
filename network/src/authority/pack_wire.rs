@@ -88,6 +88,7 @@ pub(super) fn build_ordered(
                 if plan.contains("machine") {
                     mw_voyage::blocks::append_items(catalog)?;
                 }
+                mw_sandbox::append_tool_tail(catalog)?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
             },

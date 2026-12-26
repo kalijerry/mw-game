@@ -128,6 +128,7 @@ pub fn default_export() -> Result<Value, String> {
     packs
         .append_late_items(&plan, &mut catalog, &known)
         .map_err(|e| format!("{e:?}"))?;
+    mw_sandbox::append_tool_tail(&mut catalog).map_err(|e| format!("{e:?}"))?;
     let (items, recipes) = catalog.build().map_err(|e| format!("{e:?}"))?;
     Ok(export(&items, &recipes))
 }
