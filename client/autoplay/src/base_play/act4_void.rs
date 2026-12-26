@@ -103,8 +103,9 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
     let prev = bot.in_fight;
     bot.in_fight = true;
     let mut rounds = 0u32;
-    let mut retreat = true;
-    let mut safe_ticks = 0u32;
+    // 沿用原先 12 拍的退让时间。首领会追近，不能等它连续站在攻击范围外。
+    const RECOVER: f64 = 0.6;
+    let mut resume_at = bot.diary.all.total() + RECOVER;
     while bot.mainline_view().boss_active {
         if bot.late() {
             bot.in_fight = prev;
@@ -119,8 +120,7 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             enter_void_sanctum(bot)?;
             bot.in_fight = true;
             equip_best_weapon(bot);
-            retreat = true;
-            safe_ticks = 0;
+            resume_at = bot.diary.all.total() + RECOVER;
         }
         let Some((pos, height, dist)) = nearest_actor(bot, "base:sanctum_warden") else {
             refresh_mainline(bot, 10);
@@ -133,28 +133,23 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             eat_if_hurt(bot);
             equip_best_weapon(bot);
         }
-        if retreat {
-            if dist < 6.3 {
-                let aim = pos + Vec3::Y * (height * 0.5);
-                let md = bot.turn_to(aim).0;
-                let mut inp = FrameInput {
-                    mouse_delta: md,
-                    ..FrameInput::default()
-                };
-                inp.movement.forward = -1.0;
-                inp.movement.sprint = true;
-                bot.tick(inp);
-                safe_ticks = 0;
-            } else {
-                refresh_mainline(bot, 2);
-                equip_best_weapon(bot);
-                safe_ticks += 1;
-                let need_heal = bot.health <= 11 && safe_ticks < 40;
-                if safe_ticks >= 6 && !need_heal {
-                    retreat = false;
-                    safe_ticks = 0;
+        if bot.diary.all.total() < resume_at {
+            bot.request_mainline();
+            let feet = bot.feet();
+            let mut inp = FrameInput::default();
+            if feet.x.hypot(feet.z) > 18.0 {
+                // 浮岛边缘留出击退余量，先转身再朝场内跑。
+                let (turn, ready) = bot.turn_to(Vec3::Y * bot.eye().y);
+                inp.mouse_delta = turn;
+                if ready {
+                    inp.movement.forward = 1.;
+                    inp.movement.sprint = true;
                 }
+            } else if dist < 6.3 {
+                inp.mouse_delta = bot.turn_to(pos + Vec3::Y * (height * 0.5)).0;
+                inp.movement.forward = -1.;
             }
+            bot.tick(inp);
         } else if dist > 5.48 {
             let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 6.2;
             if dist > 7.5 {
@@ -179,8 +174,9 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             };
             inp.movement.forward = -1.0;
             bot.tick(inp);
-            retreat = true;
-            safe_ticks = 0;
+            if aimed {
+                resume_at = bot.diary.all.total() + RECOVER;
+            }
         }
         rounds += 1;
         if rounds > 1800 {

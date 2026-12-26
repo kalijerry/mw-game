@@ -95,10 +95,8 @@ pub(crate) fn tunnel_one_step(bot: &mut Bot, heading: &mut usize) -> bool {
     if !try_dig(bot, head) || !try_dig(bot, front) {
         return false;
     }
-    if !solid_block_under(bot, floor) {
-        if bot.place_at("cobble", floor).is_err() || !solid_block_under(bot, floor) {
-            return false;
-        }
+    if !solid_block_under(bot, floor) && bot.place_at("cobble", floor).is_err() {
+        return false;
     }
     // 禁止踏入下方紧邻岩浆或未封底的空洞，杜绝从 y=16 坠入 y=13 岩浆池。
     if !solid_block_under(bot, floor) || is_lava(bot, floor) {

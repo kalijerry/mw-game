@@ -188,10 +188,11 @@ pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<()
 /// 探索并搭桥前往裂隙堡垒，击杀 `base:rift_sentinel` 凑齐至少 5 份碎片与裂隙尘后安全返主世界。
 pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> Result<(), Stuck> {
     const NEED: u32 = 5;
-    let mut dir_idx = 0usize;
-    let mut explored = 0u32;
+    let (mut dir_idx, mut explored) = (0usize, 0u32);
+    if memo.cinder_return.is_none() {
+        enter_cinder_rift(bot, memo)?;
+    }
     let home = bot.cell();
-
     while bot.have("cinder_shard") < NEED || bot.have("rift_dust") < NEED {
         if bot.late() {
             return Err(format!(

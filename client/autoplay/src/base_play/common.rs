@@ -270,22 +270,14 @@ pub(crate) fn ensure_surface_for_workbench(bot: &mut Bot) {
     }
 }
 
-/// 返回当前是否是夜里/怪物多的时候。
-#[allow(dead_code)]
-pub(crate) fn check_deadline(bot: &Bot, label: &str) -> Result<(), Stuck> {
-    if bot.late() {
-        return Err(format!("超过时限：{label}"));
-    }
-    Ok(())
-}
-
 /// 切换维度后 `mine`/`placed_as` 会清空；就近登记工作台，若地下无工作台且缺木料则爬回地表。
 pub(crate) fn remember_nearby_workbench(bot: &mut Bot) {
     if bot.placed("workbench").is_some() {
         return;
     }
     let me = bot.cell();
-    for p in find_loaded_blocks(bot, "base:workbench", me, 32, me.y - 16, me.y + 16) {
+    let nearby = find_loaded_blocks(bot, "base:workbench", me, 32, me.y - 16, me.y + 16);
+    if let Some(p) = nearby.first() {
         bot.mine.insert([p.x, p.y, p.z]);
         bot.placed_as.insert([p.x, p.y, p.z], "workbench".into());
         return;

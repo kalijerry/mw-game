@@ -152,16 +152,17 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
 
 /// 从 `sanctum_hint`（如 `"东北 · 312格"`）提取水平单位方向向量 `(dx, dz)`（`-Z` 北，`+X` 东）。
 pub(crate) fn parse_compass_dir(hint: &str) -> Option<(f32, f32)> {
+    const D: f32 = std::f32::consts::FRAC_1_SQRT_2;
     let dir = hint.split('·').next()?.trim();
     let v = match dir {
         "北" => (0.0, -1.0),
-        "东北" => (0.7071, -0.7071),
+        "东北" => (D, -D),
         "东" => (1.0, 0.0),
-        "东南" => (0.7071, 0.7071),
+        "东南" => (D, D),
         "南" => (0.0, 1.0),
-        "西南" => (-0.7071, 0.7071),
+        "西南" => (-D, D),
         "西" => (-1.0, 0.0),
-        "西北" => (-0.7071, -0.7071),
+        "西北" => (-D, -D),
         _ => return None,
     };
     Some(v)
@@ -207,7 +208,7 @@ mod tests {
 
     #[test]
     fn parses_all_eight_compass_hints() {
-        let d = 0.7071;
+        let d = 0.5_f32.sqrt();
         for (h, e) in [
             ("北 · 312格", Some((0.0, -1.0))),
             ("东北 · 280格", Some((d, -d))),
