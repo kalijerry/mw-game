@@ -8,7 +8,7 @@ mod start;
 mod status;
 
 use self::host::{from_host_tier, settle_host, to_host_upscale};
-pub(super) use start::Starting;
+pub(super) use start::{startup_tier, Starting};
 
 use super::Play;
 use crate::render_host::HostQuality;
@@ -20,7 +20,7 @@ use mw_ui::settings::{self, Settings, ShaderTier};
 /// 所以要记住设置本身的值，改别的选项时才不会把它换掉。
 pub(super) struct Shaders {
     setting: ShaderTier,
-    /// 本次开局是否由命令行参数（`--low`、`--medium`、`--high`、`--top`）临时指定光影档位。
+    /// 本次开局是否由命令行参数临时指定光影档位。
     forced: bool,
     /// 开局时想用的档位没能启用，实际用的是这一档，还没告诉玩家。
     settled: Option<ShaderTier>,
@@ -102,6 +102,9 @@ fn named(tier: Tier) -> ShaderTier {
 
 /// 设置里的超分方式对应渲染器的哪种算法。
 pub(super) fn method(settings: &Settings) -> UpscaleMethod {
+    if crate::fast_raster::enabled() {
+        return UpscaleMethod::Own;
+    }
     match settings.upscale.method() {
         settings::UpscaleMethod::Ai => UpscaleMethod::Ai,
         settings::UpscaleMethod::General | settings::UpscaleMethod::Neural => {
@@ -145,6 +148,9 @@ impl Shaders {
 impl Play {
     /// 设置里的光影改了就当场换，世界不重新加载。启用失败时同步写回可用档位。
     pub(super) fn apply_shaders(&mut self) {
+        if crate::fast_raster::enabled() {
+            return;
+        }
         if let Some(gpu) = self.gpu.as_wgpu_mut() {
             // 在低档以上的几档之间换，旧的那份会还掉，不用再试占一整份。
             let taken = held(gpu) > 0;
@@ -232,6 +238,14 @@ impl Play {
 
     /// 光晕、渲染比例和超分交给渲染宿主（统一覆盖 `wgpu` 与原生 `Metal`）。
     pub(super) fn apply_quality(&mut self) {
+        if crate::fast_raster::enabled() {
+            crate::global_light::set(false);
+            self.gpu.remove_frame_generator();
+            if let Some(e) = self.gpu.apply_quality(host::FAST_RASTER).glow_error {
+                report(&e);
+            }
+            return;
+        }
         let glow = self.vui.ui.ui.settings.glow;
         let depth_blur = self.vui.ui.ui.settings.shows_depth_blur();
         let wants_gen = self.wants_generation();

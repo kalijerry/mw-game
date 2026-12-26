@@ -212,7 +212,7 @@ pub(crate) trait RenderHost {
     }
 
     /// 更新水下/熔岩浸没状态与水体折射参数。
-    fn set_submerged(&mut self, _game: &VoxelGame, _eye: DVec3) {}
+    fn set_submerged(&mut self, _state: crate::voxel_view::Immersion) {}
 
     /// 更新大型设备光束、白汽与监控屏。
     fn set_spectacles(&mut self, _game: &VoxelGame, _dt: f32) {}

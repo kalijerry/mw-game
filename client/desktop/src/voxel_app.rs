@@ -44,6 +44,8 @@ mod pick;
 pub(crate) mod players;
 mod quick;
 mod remote;
+#[cfg(feature = "factory")]
+pub(crate) const LOADED_SYNC_INTERVAL: std::time::Duration = remote::LOADED_SYNC_INTERVAL;
 mod remote_chat;
 mod remote_for;
 mod remote_inv;

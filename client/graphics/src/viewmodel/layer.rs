@@ -1,8 +1,8 @@
 //! 手的图层：按窗口尺寸备好多重采样颜色和深度，画一遍，再叠到各个成品画面上。
-use super::pipelines::{texture, Draw, Kit, Layer, LAYER, SAMPLES};
+use super::pipelines::{texture, Draw, Kit, Layer, Layered, LAYER, SAMPLES};
 use wgpu::*;
 
-impl Kit {
+impl Layered {
     fn fit(&mut self, device: &Device, size: [u32; 2]) {
         if self.layer.as_ref().is_some_and(|l| l.size == size) {
             return;
@@ -35,7 +35,9 @@ impl Kit {
             shown,
         });
     }
+}
 
+impl Kit {
     pub fn draw(
         &mut self,
         device: &Device,
@@ -43,8 +45,14 @@ impl Kit {
         encoder: &mut CommandEncoder,
         d: Draw<'_>,
     ) {
-        self.fit(device, d.size);
-        let (Some((_, images)), Some(layer)) = (&self.images, &self.layer) else {
+        if let Some(direct) = &mut self.direct {
+            direct.release();
+        }
+        let layered = self
+            .layered
+            .get_or_insert_with(|| Layered::new(device, self.window));
+        layered.fit(device, d.size);
+        let (Some((_, images)), Some(layer)) = (&self.images, &layered.layer) else {
             return;
         };
         queue.write_buffer(&self.uniform, 0, d.uniform);
@@ -68,7 +76,7 @@ impl Kit {
         let entry = |binding, resource| BindGroupEntry { binding, resource };
         let group = device.create_bind_group(&BindGroupDescriptor {
             label: Some("hand"),
-            layout: &self.model.get_bind_group_layout(0),
+            layout: &layered.model.get_bind_group_layout(0),
             entries: &[
                 entry(0, self.uniform.as_entire_binding()),
                 entry(1, d.globals.as_entire_binding()),
@@ -99,7 +107,7 @@ impl Kit {
                 ),
                 ..Default::default()
             });
-            pass.set_pipeline(&self.model);
+            pass.set_pipeline(&layered.model);
             pass.set_bind_group(0, &group, &[]);
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..d.count, 0..1);
@@ -119,7 +127,7 @@ impl Kit {
                 })],
                 ..Default::default()
             });
-            pass.set_pipeline(&self.composite);
+            pass.set_pipeline(&layered.composite);
             pass.set_bind_group(0, &layer.shown, &[]);
             pass.draw(0..3, 0..1);
         }

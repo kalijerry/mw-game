@@ -168,6 +168,11 @@ impl Headless {
 
     /// 一帧之后：上报位姿，把这一帧的改动和操作发出去。
     pub fn send(&mut self, game: &mut VoxelGame, dt: f32) {
+        self.send_frame(game, dt, true);
+    }
+
+    /// 与 [`Self::send`] 相同，允许调用方按桌面节奏单独控制完整区块清单的上报。
+    pub fn send_frame(&mut self, game: &mut VoxelGame, dt: f32, sync_loaded: bool) {
         if !game.remote_ready() {
             return;
         }
@@ -191,7 +196,9 @@ impl Headless {
             }),
             ..Default::default()
         }));
-        self.session.set_loaded_chunks(game.loaded_chunks());
+        if sync_loaded {
+            self.session.set_loaded_chunks(game.loaded_chunks());
+        }
         // 和桌面端一样每帧交出手里已有的载具和按键，服务端才会回载具画面。
         self.session.ask_vehicles(game.vehicle_ask());
         self.session.steer(game.helm_ask());

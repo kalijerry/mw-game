@@ -8,6 +8,7 @@ pub fn hud_info<'a>(
     ui: &GameUi,
     notice: Option<&'a str>,
     perf: (&'a str, f32, Option<f32>),
+    in_lava: bool,
 ) -> HudInfo<'a> {
     let player = game.player();
     let body = &player.body;
@@ -39,7 +40,7 @@ pub fn hud_info<'a>(
         prompt_hint: None,
         dash: Vec::new(),
         vehicle_hud: None,
-        in_lava: game.head_in_lava(player.camera().eye),
+        in_lava,
         hurt_flash: 0.,
         command_card_top: None,
         extra: Vec::new(),
@@ -58,7 +59,7 @@ pub fn hud_info<'a>(
         pure_base: game.is_pure_base_mainline(),
         mainline: crate::overlay::mainline_hud_view(game.mainline_hud()),
         expedition: crate::overlay::expedition_hud_view(game.expedition_hud()),
-        magic: None,
+        magic: crate::overlay::magic_hud_view(game.magic_hud(), false),
         bio: None,
     }
 }
@@ -102,4 +103,38 @@ pub fn threads_line(game: &VoxelGame, auto: bool) -> String {
             ("profile", &profile),
         ],
     )
+}
+
+#[test]
+fn lava_veil_follows_the_rendered_camera_across_view_changes() {
+    use crate::voxel_view::Immersion;
+    use mw_player::{cell_at, ViewMode};
+    use mw_world::{BlockPos, BlockRegistry, AIR};
+
+    let mut game = crate::test_world::standing();
+    let ui = GameUi::new(mw_ui::Settings::default()).unwrap();
+    let lava = game.registry().lookup("base:lava").unwrap();
+    let eye = game.player().camera().eye;
+    let camera = |game: &VoxelGame, mode| game.render_view(mode, eye, glam::Vec3::Z).0;
+    let block = |at| {
+        let p = cell_at(at);
+        BlockPos::new(p.x, p.y, p.z)
+    };
+    let head = block(eye);
+    let back = block(camera(&game, ViewMode::Back));
+    assert_ne!(head, back);
+    let check = |game: &VoxelGame, mode, expected| {
+        let state = Immersion::at(game, camera(game, mode));
+        let hud = hud_info(game, &ui, None, ("", 0., None), state.in_lava);
+        assert_eq!(hud.in_lava, expected, "{mode:?}");
+        assert_eq!(hud.pos, game.player().body.pos);
+    };
+
+    game.set_block(head, lava).unwrap();
+    check(&game, ViewMode::First, true);
+    check(&game, ViewMode::Back, false);
+    game.set_block(head, AIR).unwrap();
+    game.set_block(back, lava).unwrap();
+    check(&game, ViewMode::Back, true);
+    check(&game, ViewMode::First, false);
 }

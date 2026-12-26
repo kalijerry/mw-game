@@ -195,8 +195,9 @@ impl RenderHost for MetalHost {
     ) {
         env::update_weather(&mut self.renderer, w, g, eye, dt);
     }
-    fn set_submerged(&mut self, g: &VoxelGame, eye: DVec3) {
-        env::set_submerged(&mut self.renderer, g, eye);
+    fn set_submerged(&mut self, state: crate::voxel_view::Immersion) {
+        self.renderer
+            .set_submerged(env::map_submerged(state.water, state.eye_y, state.in_lava));
     }
     fn has_breach_texture(&self) -> bool {
         self.renderer.has_breach_texture()
