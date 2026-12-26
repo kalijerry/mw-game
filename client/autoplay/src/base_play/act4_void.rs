@@ -149,7 +149,7 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             equip_best_weapon(bot);
         }
         if retreat {
-            if dist < 6.4 {
+            if dist < 6.3 {
                 let aim = pos + Vec3::Y * (height * 0.5);
                 let md = bot.turn_to(aim).0;
                 let mut inp = FrameInput {
@@ -157,25 +157,26 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
                     ..FrameInput::default()
                 };
                 inp.movement.forward = -1.0;
+                inp.movement.sprint = true;
                 bot.tick(inp);
                 safe_ticks = 0;
             } else {
                 refresh_mainline(bot, 2);
                 equip_best_weapon(bot);
                 safe_ticks += 1;
-                let need_heal = bot.health <= 10 && safe_ticks < 20;
-                if safe_ticks >= 3 && !need_heal {
+                if safe_ticks >= 6 {
                     retreat = false;
                     safe_ticks = 0;
                 }
             }
-        } else if dist > 5.35 {
-            let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 5.4;
+        } else if dist > 5.48 {
+            let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 6.2;
             if dist > 7.5 {
                 let _ = bot.go(pos, &reach);
             } else {
+                let aim = pos + Vec3::Y * (height * 0.5);
                 let mut inp = FrameInput {
-                    mouse_delta: bot.turn_to(pos.with_y(bot.eye().y)).0,
+                    mouse_delta: bot.turn_to(aim).0,
                     ..FrameInput::default()
                 };
                 inp.movement.forward = 1.0;
@@ -192,10 +193,8 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             };
             inp.movement.forward = -1.0;
             bot.tick(inp);
-            if aimed {
-                retreat = true;
-                safe_ticks = 0;
-            }
+            retreat = true;
+            safe_ticks = 0;
         }
         rounds += 1;
         let cur_held = bot.inv.held().map(|s| bot.items.get(s.item).key.clone());
