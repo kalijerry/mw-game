@@ -1,0 +1,31 @@
+{
+ "items": [
+  {
+   "key": "smoker",
+   "name": "烤食炉",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7886396
+  }
+ ],
+ "recipes": [
+  {
+   "id": "smoker",
+   "station": "workbench",
+   "shape": [
+    " L ",
+    "LFL",
+    " L "
+   ],
+   "key": {
+    "L": "log",
+    "F": "furnace"
+   },
+   "output": {
+    "item": "smoker",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

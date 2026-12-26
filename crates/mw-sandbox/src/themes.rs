@@ -36,14 +36,20 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "swords"
     "hoes"
     "wooden_shield"
+    "blast_furnace"
+    "smoker"
+    "anvil"
 };
 
-// 农耕和战斗包原本就各自注册整套工具。等它们完成登记后再补缺，保留历史编号。
+// 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
 pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
     match theme {
         "swords" => Some(&["wooden_sword", "stone_sword", "copper_sword", "iron_sword"]),
         "hoes" => Some(&["wooden_hoe", "stone_hoe", "copper_hoe", "iron_hoe"]),
         "wooden_shield" => Some(&["shield_wood"]),
+        "blast_furnace" => Some(&["blast_furnace"]),
+        "smoker" => Some(&["smoker"]),
+        "anvil" => Some(&["anvil"]),
         _ => None,
     }
 }

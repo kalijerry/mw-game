@@ -3822,6 +3822,8 @@ ui.vault.dispatch.already_stocked = 目标物品库网已有现货，无需重�
 ui.vault.tip.slot_missing = 缺料：{name}（{have}/{need}）
 ui.vault.tip.batch_hint = 已按 Shift+ 填入配方，Shift+点击成品批量制作（最多 ×{n}）
 item.anvil = 锻砧
+item.blast_furnace = 炼矿炉
+item.smoker = 烤食炉
 
 desk.vhud.unit_speed = 格/秒
 desk.vhud.alt = 高度

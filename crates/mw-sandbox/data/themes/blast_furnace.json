@@ -1,0 +1,32 @@
+{
+ "items": [
+  {
+   "key": "blast_furnace",
+   "name": "炼矿炉",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5921375
+  }
+ ],
+ "recipes": [
+  {
+   "id": "blast_furnace",
+   "station": "workbench",
+   "shape": [
+    "III",
+    "IFI",
+    "CCC"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "F": "furnace",
+    "C": "cobble"
+   },
+   "output": {
+    "item": "blast_furnace",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}
