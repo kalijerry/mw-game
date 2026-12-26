@@ -20,6 +20,7 @@ fn render(style: Style, pose: Pose, model: Option<Arc<FigureModel>>) -> MeshPart
         sky_light: 240,
         held_outline: Vec::new(),
         model,
+        outfit: None,
     };
     figure_meshes(&[draw], 1).pop().unwrap().opaque
 }

@@ -9,6 +9,8 @@ use winit::keyboard::KeyCode as Key;
 pub enum Press {
     /// 叠加界面没用上，交给游戏。
     Pass,
+    /// 局内按下 Shift 加视角键，交给宿主切换本机形象。
+    CycleOutfit,
     /// 用掉了。`submitted` 是聊天框提交出来的东西，由窗口循环交给命令执行。
     Used(Option<Submitted>),
 }
@@ -157,6 +159,7 @@ impl Overlay {
                 self.f3_down = true;
                 self.f3_combo = false;
             }
+            Key::F5 if shift => return Press::CycleOutfit,
             Key::F5 => self.view = self.view.next(),
             Key::F6 => self.probe_panel = !self.probe_panel,
             Key::Tab if self.net.is_some() => self.show_players = true,
@@ -228,6 +231,27 @@ mod tests {
     fn shift_tab_maps_to_back_tab() {
         assert_eq!(chat_key(Key::Tab, false), Some(ChatKey::Tab));
         assert_eq!(chat_key(Key::Tab, true), Some(ChatKey::BackTab));
+    }
+
+    #[test]
+    fn changing_outfit_consumes_one_play_press_without_moving_the_camera() {
+        let mut o = Overlay::new(None);
+        let view = o.view;
+        let change = |o: &mut Overlay, repeat, playing| {
+            matches!(
+                o.key_with_shift(Key::F5, None, repeat, playing, true),
+                Press::CycleOutfit
+            )
+        };
+        assert!(change(&mut o, false, true));
+        assert!(!change(&mut o, true, true));
+        assert!(!change(&mut o, false, false));
+        o.map.open = true;
+        assert!(!change(&mut o, false, true));
+        o.map.open = false;
+        o.chat.open("");
+        assert!(!change(&mut o, false, true));
+        assert_eq!(o.view, view);
     }
 
     #[test]

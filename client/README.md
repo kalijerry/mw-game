@@ -26,11 +26,18 @@ mw-game 是第一人称体素工业沙盒，本机单人运行，无需联网。
 | 一键搭建（创造） | 空手右键没搭完的多方块控制器，清单上点“一键搭建”，几秒内整座放下缺的方块，不要工程仓 |
 | 派飞行机搭建（单机生存） | 控制器 8 格内放工程仓；同一按钮让飞行机每趟运 64 格，材料从工程仓、它 8 格内的箱子、以及 8 格内库网终端所在的网络取；缺料时暂停并提示；C 撤销 |
 | 地图 | 右上角小地图；M 打开全屏地图（拖动平移、滚轮缩放、右键加路标、左键点停靠点传送、空格回到自己） |
+| 视角与衣橱 | F5 切换第一人称、背面和正面，Shift + F5 轮换本机造型 |
 | HUD | F1 隐藏全部，F3 调试信息，C 切换生存与创造 |
 
 常用命令：`/help`、`/gamemode creative`、`/tp ~ ~10 ~`、`/tp spawn`、`/sethome`、`/home`、`/time set noon`、`/give 物品 数量`、`/fly`、`/speed 2`、`/pos`、`/waypoint add 名字`、`/map`、`/cheats on`（生存模式也能用 /give、/clear 和飞行）。区域体素雕刻（需创造模式或开启作弊）：`//` 或 `/edit`（别名 `/e`），如 `//pos1`、`//pos2`、`//set`、`//replace`、`//walls`、`//copy`、`//rotate`、`//paste`、`//sphere`、`//cyl`、`//pyramid`、`//smooth`、`//drain`、`//undo`、`//redo`、`//wand`、`//brush`（`//help` 查看全部子命令）。`/help` 列出全部。
 
 存档默认在用户数据目录的 `mw-game/worlds/`（每个世界一个目录，旧版的 `voxel-world` 也会列出），`MW_SAVE_DIR` 可改目录，设了 `MW_NO_SAVE` 则不存档。材质包默认读 `assets/packs/default`，`MW_PACK` 可指向别的材质包。`MW_SEED` 指定世界种子。
+
+## 角色衣橱
+
+步行时按 F5 看背面，再按一次看正面。按 Shift + F5 依次换上锻炉技师、拓荒者、外勤服、曙翼巡航和绯穗行者。试着转身或跑两步急停，观察翼梢和飘带。改键后用 Shift 加视角键，建议把视角绑到单键。驾驶时左 Shift 可能是下车键。
+
+选择保存在本机数据目录的 `outfit.txt`，进不同世界也能沿用。联机时只有自己看到这次换装。第一人称的手、装备属性和碰撞范围保持原样。用 `MW_FIGURE=dawnwing` 或 `MW_FIGURE=redleaf` 可指定启动造型。[制作自己的角色包](../docs/design/art/wardrobe.md)。
 
 ## 功能试玩
 

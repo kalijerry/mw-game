@@ -24,13 +24,28 @@ impl Play {
         }
         let in_play = self.locked && !self.vui.ui.open();
         let chat_was_open = self.overlay.chat.is_open();
-        let press = self
-            .overlay
-            .key_with_shift(k, text, repeat, in_play, self.input.shift());
+        // 玩家把视角本身绑成带 Shift 的组合时，优先保留切换视角。
+        let mut shift = self.input.shift();
+        if k == Key::F5 && shift {
+            let binding = self.vui.ui.ui.settings.keys.key(mw_ui::Action::CameraView);
+            let (_, _, bound_shift, main) = mw_keymap::split_chord(binding);
+            shift = !bound_shift && !matches!(main, "ShiftLeft" | "ShiftRight");
+        }
+        let view = self.overlay.view;
+        let press = self.overlay.key_with_shift(k, text, repeat, in_play, shift);
+        if view != self.overlay.view && self.overlay.view == mw_player::ViewMode::Back {
+            let binding = self.vui.ui.ui.settings.keys.key(mw_ui::Action::CameraView);
+            let (ctrl, alt, shift, main) = mw_keymap::split_chord(binding);
+            if !(ctrl || alt || shift || matches!(main, "ShiftLeft" | "ShiftRight")) {
+                let key = mw_ui::keybinds::key_label(binding);
+                self.push_notice(mw_ui::i18n::tr_args("desk.outfit.hint", &[("key", &key)]));
+            }
+        }
         if !chat_was_open && self.overlay.chat.is_open() {
             self.load_chat_names();
         }
         match press {
+            Press::CycleOutfit => self.cycle_outfit(),
             Press::Used(Some(sent)) => {
                 if self.net.is_some() {
                     self.submit_remote(sent);
@@ -45,6 +60,22 @@ impl Play {
             Press::Pass if !repeat => self.key_down(k),
             Press::Pass => {}
         }
+    }
+
+    fn cycle_outfit(&mut self) {
+        let (id, name) = self.moving.cycle_outfit(&self.game);
+        let binding = self.vui.ui.ui.settings.keys.key(mw_ui::Action::CameraView);
+        let key = mw_ui::keybinds::key_label(binding);
+        let message = match crate::storage::save_outfit(&id) {
+            Ok(()) => {
+                mw_ui::i18n::tr_args("desk.outfit.changed", &[("key", &key), ("name", &name)])
+            }
+            Err(reason) => mw_ui::i18n::tr_args(
+                "desk.outfit.unsaved",
+                &[("reason", &reason), ("name", &name)],
+            ),
+        };
+        self.push_notice(message);
     }
 
     /// 按过信息栏设置键：打开设置的“界面”页，放开鼠标。

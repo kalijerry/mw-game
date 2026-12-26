@@ -147,6 +147,8 @@ impl Stage {
         moving.draw(gpu, game, &out.actors, &frame);
         if env::var("MW_DEMO").as_deref() == Ok("figures") {
             figures::lineup(gpu, game);
+        } else if env::var("MW_DEMO").as_deref() == Ok("wardrobe") {
+            figures::wardrobe(gpu, game, frame.seconds);
         }
         let full = ctx.run_ui(raw, |ui| {
             mw_graphics::players::draw_names(ui.ctx(), &frame, &names)

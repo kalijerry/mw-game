@@ -10,6 +10,7 @@ fn draw(style: Style, person: Person, pose: Pose) -> FigureDraw {
         sky_light: 255,
         held_outline: Vec::new(),
         model: None,
+        outfit: None,
     }
 }
 

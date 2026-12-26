@@ -1,0 +1,90 @@
+//! 局内只给自己换装。离屏试衣允许把同款套在不同姿势的样板上。
+
+use super::Moving;
+use mw_play::VoxelGame;
+use mw_scene::voxel::figure::{FigureBook, Outfit, Style};
+use std::sync::Arc;
+
+pub(super) struct Choice {
+    id: String,
+    pub preview: bool,
+}
+
+impl Default for Choice {
+    fn default() -> Self {
+        let id = std::env::var("MW_FIGURE")
+            .ok()
+            .or_else(crate::storage::load_outfit)
+            .unwrap_or_default();
+        Self { id, preview: false }
+    }
+}
+
+impl Choice {
+    pub fn worn(&self, book: &FigureBook, person: u64) -> (Style, Option<Arc<Outfit>>) {
+        if person != 0 && !self.preview {
+            return (Style::default(), None);
+        }
+        if let Some(item) = book.outfit(&self.id) {
+            return (item.style, Some(item.clone()));
+        }
+        let style = Style::ALL.into_iter().find(|s| s.key() == self.id);
+        (style.unwrap_or_default(), None)
+    }
+
+    fn cycle(&mut self, book: &FigureBook) -> (String, String) {
+        let mut ids = Style::ALL
+            .into_iter()
+            .map(Style::key)
+            .chain(book.outfits().map(|(id, _)| id));
+        let current =
+            if book.outfit(&self.id).is_some() || Style::ALL.iter().any(|s| s.key() == self.id) {
+                &self.id
+            } else {
+                Style::default().key()
+            };
+        ids.find(|id| *id == current);
+        let next = ids.next().unwrap_or(Style::default().key());
+        self.id = next.into();
+        let name = match book.outfit(next) {
+            Some(item) => item.name.clone(),
+            None => mw_ui::i18n::tr(&format!("desk.outfit.{next}")),
+        };
+        (self.id.clone(), name)
+    }
+}
+
+impl Moving {
+    /// 循环切换本机形象，返回供本地偏好保存的标识和通知里显示的名称。
+    pub(crate) fn cycle_outfit(&mut self, game: &VoxelGame) -> (String, String) {
+        self.cast.choice.cycle(game.figure_book())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_outfit_falls_back_and_switches_never_restyle_peers() {
+        let mut book = FigureBook::default();
+        let json = include_str!("../../../../assets/packs/default/models/wardrobe.json");
+        assert!(book.add_wardrobe(json).is_empty());
+        let mut choice = Choice {
+            id: "gone".into(),
+            preview: false,
+        };
+        assert_eq!(choice.worn(&book, 0).0, Style::Smith);
+        for id in ["ranger", "suit", "dawnwing", "redleaf", "smith"] {
+            assert_eq!(choice.cycle(&book).0, id);
+            let (style, item) = choice.worn(&book, 0);
+            assert_eq!(item.is_some(), book.outfit(id).is_some());
+            if item.is_none() {
+                assert_eq!(style.key(), id);
+            }
+            let (other, remote) = choice.worn(&book, 42);
+            assert_eq!(other, Style::Smith);
+            assert!(remote.is_none());
+        }
+    }
+}

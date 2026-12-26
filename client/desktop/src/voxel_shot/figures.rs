@@ -52,7 +52,7 @@ pub(super) fn stage(game: &mut VoxelGame) {
 }
 
 /// `at` 处脚下第一块实心方块的顶面。
-fn ground(game: &VoxelGame, at: Vec3) -> f32 {
+fn ground(game: &VoxelGame, at: glam::DVec3) -> f64 {
     let top = at.y.floor() as Coord + 3;
     let solid = |y: &Coord| {
         let p = BlockPos::new(at.x.floor() as Coord, *y, at.z.floor() as Coord);
@@ -62,7 +62,7 @@ fn ground(game: &VoxelGame, at: Vec3) -> f32 {
     (top - 12..top)
         .rev()
         .find(solid)
-        .map_or(at.y, |y| y as f32 + 1.)
+        .map_or(at.y, |y| y as f64 + 1.)
 }
 
 /// 一排摆姿势的人，动作走到稳定后画进 `gpu`。
@@ -83,17 +83,18 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
         (2.2, to_me + 0.3, 0., |p| p.grounded = Some(false)),
         (3.3, to_me - 0.6, 0., |p| p.acting = true),
     ];
-    let mut walking = crate::moving::Cast::default();
+    let mut walking = crate::moving::Cast::preview();
     for step in 0..=STEPS {
         let left = (STEPS - step) as f32 * STEP;
         let seen = cast
             .iter()
             .enumerate()
             .map(|(i, &(dx, yaw, speed, set))| {
-                let mut at = me.body.pos.as_vec3() + front * 5.6 + right * dx;
+                let mut at = me.body.pos + (front * 5.6 + right * dx).as_dvec3();
                 at.y = ground(game, at);
                 let way = Vec3::new(yaw.sin(), 0., -yaw.cos());
-                let mut p = Person::standing(i as u64 + 1, at - way * speed * left, yaw);
+                let mut p =
+                    Person::standing(i as u64 + 1, at - (way * speed * left).as_dvec3(), yaw);
                 p.grounded = Some(true);
                 set(&mut p);
                 if p.grounded == Some(false) {
@@ -108,6 +109,40 @@ pub(super) fn lineup(gpu: &mut Renderer, game: &VoxelGame) {
             unseen: Some(game.own_person(false)),
             holding: [(7, "base:tool_pickaxe".into())].into(),
         };
-        walking.show(gpu, game, &people, STEP, Vec::new());
+        if step == STEPS {
+            walking.show(gpu, game, &people, STEP, Vec::new());
+        } else {
+            walking.preview_step(game, &people, STEP);
+        }
     }
+}
+
+/// 在同一机位比较造型正面与背面。按固定步长推进到给定时刻，重复截图可复现。
+pub(super) fn wardrobe(gpu: &mut Renderer, game: &VoxelGame, seconds: f32) {
+    let me = game.player();
+    let front = (me.look.direction() * Vec3::new(1., 0., 1.)).normalize_or_zero();
+    let right = front.cross(Vec3::Y);
+    let mut people = crate::moving::People::default();
+    for (id, dx, yaw) in [(1, -1.08, PI - 0.2), (2, 1.08, 0.25)] {
+        let mut at = me.body.pos + (front * 2.9 + right * dx).as_dvec3();
+        at.y = ground(game, at);
+        let mut p = Person::standing(id, at, me.look.yaw + yaw);
+        p.grounded = Some(true);
+        people.seen.push(p);
+    }
+    let mut cast = crate::moving::Cast::preview();
+    let steps = (seconds.clamp(0., 10.) / STEP).round() as u32;
+    if steps > 0 {
+        cast.preview_step(game, &people, 0.);
+        for _ in 1..steps {
+            cast.preview_step(game, &people, STEP);
+        }
+    }
+    cast.show(
+        gpu,
+        game,
+        &people,
+        if steps > 0 { STEP } else { 0. },
+        Vec::new(),
+    );
 }

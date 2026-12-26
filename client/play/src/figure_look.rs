@@ -3,11 +3,16 @@
 use crate::game::VoxelGame;
 use glam::DVec3;
 use mw_scene::voxel::drops::DropShape;
-use mw_scene::voxel::figure::{FigureDraw, Person, Pose, Style, TILE_NAMES};
+use mw_scene::voxel::figure::{FigureBook, FigureDraw, Person, Pose, Style, TILE_NAMES};
 use mw_scene::voxel::held;
 use mw_world::BlockPos;
 
 impl VoxelGame {
+    /// 当前材质包的角色目录，选择状态由桌面端各自保存。
+    pub fn figure_book(&self) -> &FigureBook {
+        &self.models.figures
+    }
+
     /// 本机玩家此刻的样子。`acting`：正在挖或打。联机时的其他玩家另由宿主拼。
     pub fn own_person(&self, acting: bool) -> Person {
         let player = self.player();
@@ -121,6 +126,7 @@ impl VoxelGame {
             sky_light: light.sky * 17,
             held_outline: Vec::new(),
             model: self.models.figures.get(style),
+            outfit: None,
         }
     }
 }
