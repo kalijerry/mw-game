@@ -135,9 +135,7 @@ impl Renderer {
         v.rebase(self.origin);
         self.voxel = Some(*v);
         self.voxel_source = source;
-        // 网格的材质表记着旧贴图的层号，下次要用时重建。
-        self.grid = None;
-        self.stage.restart();
+        self.begin_voxel_world();
         Ok(origin)
     }
 
@@ -152,9 +150,18 @@ impl Renderer {
         };
         v.forget_world(&self.screen.device);
         v.rebase(self.origin);
+        self.begin_voxel_world();
+        true
+    }
+
+    /// 新装和复用渲染器都要清掉上一世界的历史。只重建超分管线时保留曝光和焦点。
+    fn begin_voxel_world(&mut self) {
+        // 网格的材质表记着旧贴图的层号，下次要用时重建。
         self.grid = None;
         self.stage.restart();
-        true
+        if let Some(post) = &mut self.stage.post {
+            post.begin_world(&self.screen.queue);
+        }
     }
 
     /// 游戏中换着色器包，世界和贴图不重传。失败时返回原因，画面继续用原来那套。
