@@ -73,7 +73,12 @@ impl Bot {
             };
             (short + w.secs) / f64::from(w.out) + (station + hunt) / f64::from(n)
         };
-        ways.sort_by(|a, b| price(a).total_cmp(&price(b)));
+        let is_fluid_way = |w: &Way| matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"));
+        ways.sort_by(|a, b| {
+            is_fluid_way(a)
+                .cmp(&is_fluid_way(b))
+                .then_with(|| price(a).total_cmp(&price(b)))
+        });
         let mut why = String::new();
         for w in ways.iter().take(3) {
             match self.follow(item, w, n, depth) {
@@ -173,6 +178,9 @@ impl Bot {
             How::Grid(id) => self.craft(id, lots, depth),
             How::Smelt(_) => self.smelt(&w.inputs, lots, w.secs, depth),
             How::Cast(i) => self.cast(*i, depth),
+            How::Machine(station, id) if id.starts_with("fluid:") => {
+                Err(format!("{station} 的流体配方（{id}）暂未接入自动管线执行"))
+            }
             How::Machine(station, _) => self.process(station, w, lots, depth),
             How::Melt(from, to, _) => self.pour(from, to, w, lots, depth),
             How::Dig(..) => Ok(()),

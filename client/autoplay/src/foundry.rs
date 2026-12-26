@@ -8,18 +8,20 @@ use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 /// 自动玩家会搭的化料机器。
-const MELTERS: [&str; 2] = ["melter_t2", "electrolyzer_t3"];
+const MELTERS: [&str; 3] = ["melter_t2", "electrolyzer_t3", "electrolyzer_t4"];
 /// 浇铸用的机器。
-const CASTER: &str = "caster_t2";
+const CASTERS: [&str; 2] = ["caster_t2", "foundry_controller_t3"];
 /// 找地方时离脚下最远几格。
 const REACH: i32 = 7;
 
 /// 电缆行从化料机那头数起，依次摆什么。
 fn wires(from: &str) -> [&'static str; 4] {
-    if from == "electrolyzer_t3" {
-        ["cable_t3", "transformer_t3", "cable_t2", "generator_t2"]
-    } else {
-        ["cable_t2", "cable_t2", "cable_t2", "generator_t2"]
+    let tier = crate::power::station_tier(from);
+    let cable = crate::power::cable_for_tier(tier);
+    let gen = crate::power::generator_for_tier(tier);
+    match crate::power::transformer_for_tier(tier) {
+        Some(xf) => [cable, xf, crate::power::cable_for_tier(2), gen],
+        None => [cable, cable, cable, gen],
     }
 }
 
@@ -43,8 +45,9 @@ pub(crate) fn parts(from: &str, to: &str) -> Vec<(String, u32)> {
     out.into_iter().map(|(k, n)| (k.to_owned(), n)).collect()
 }
 
-/// 把“化料”和“浇铸”两条流体配方接成一条做法。读不到流体配方就一条也没有。
+/// 把“化料”和“浇铸”两条流体配方接成一条做法，并登记 source 与多流体化学配方。
 pub(crate) fn ways(ways: &mut BTreeMap<String, Vec<Way>>) {
+    crate::sources::fluid_ways(ways);
     let Ok(book) = mw_play::station_book() else {
         return;
     };
@@ -56,7 +59,10 @@ pub(crate) fn ways(ways: &mut BTreeMap<String, Vec<Way>>) {
         let ([(ore, per)], [(fluid, ml)]) = (&m.items_in[..], &m.fluids_out[..]) else {
             continue;
         };
-        for c in fluids.iter().filter(|c| c.station == CASTER) {
+        for c in fluids
+            .iter()
+            .filter(|c| CASTERS.contains(&c.station.as_str()))
+        {
             let ([(want, need)], Some((item, out))) = (&c.fluids_in[..], c.items_out.first())
             else {
                 continue;
@@ -69,7 +75,7 @@ pub(crate) fn ways(ways: &mut BTreeMap<String, Vec<Way>>) {
             let mut inputs = vec![(ore.clone(), per * times)];
             inputs.extend(c.items_in.iter().cloned());
             ways.entry(item.clone()).or_default().push(Way {
-                how: How::Melt(m.station.clone(), CASTER.to_owned(), item.clone()),
+                how: How::Melt(m.station.clone(), c.station.clone(), item.clone()),
                 inputs,
                 out: *out,
                 secs: f64::from(m.time_ms * times + c.time_ms) / 1000.0,
@@ -221,5 +227,32 @@ impl Bot {
             }
         }
         Err(why)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wires_and_parts_match_melter_tier() {
+        assert_eq!(
+            wires("melter_t2"),
+            ["cable_t2", "cable_t2", "cable_t2", "generator_t2"]
+        );
+        assert_eq!(
+            wires("electrolyzer_t3"),
+            ["cable_t3", "transformer_t3", "cable_t2", "generator_t2"]
+        );
+        assert_eq!(
+            wires("electrolyzer_t4"),
+            ["cable_t4", "transformer_t4", "cable_t2", "generator_t2"]
+        );
+        let p = parts("electrolyzer_t4", "foundry_controller_t3");
+        assert!(p.contains(&("electrolyzer_t4".into(), 1)));
+        assert!(p.contains(&("foundry_controller_t3".into(), 1)));
+        assert!(p.contains(&("transformer_t4".into(), 1)));
+        assert!(p.contains(&("cable_t4".into(), 1)));
+        assert!(p.contains(&("generator_t2".into(), 1)));
     }
 }
