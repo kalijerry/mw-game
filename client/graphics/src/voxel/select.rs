@@ -2,11 +2,15 @@
 //!
 //! 顺序约定与 `batch` 里的参照排序相同：不透明按（页、近到远、坐标），半透明按（远到近、坐标）。
 //! 只按距离排一次，不透明再按页分桶，半透明和玻璃边框单遍倒着读。
-use super::batch::{BatchPlan, DrawIndexedIndirectArgs, PageRun};
+use super::batch::{BatchPlan, DrawIndexedIndirectArgs};
 use super::chunk_table::{ChunkTable, Sheets};
 use super::facing::Facing;
 use super::quads::{self, Sides};
 use glam::{Mat4, Vec3, Vec4};
+
+mod opaque;
+#[cfg(test)]
+mod opaque_tests;
 
 /// 由近到远的槽位表。每项高 32 位是距离平方的位模式，低 32 位是槽位号；
 /// 非负浮点数的位模式与数值同序，可以直接当整数排。
@@ -63,11 +67,11 @@ pub(super) fn distance_sq(table: &ChunkTable, slot: u32, eye: Vec3) -> f32 {
     let o = table.origins()[slot as usize];
     (Vec3::new(o[0], o[1], o[2]) + Vec3::splat(8.)).distance_squared(eye)
 }
-/// 排不透明计划时复用的缓冲。
+/// 只给用到的页留命令缓冲，按页号递增保存。
 #[derive(Default)]
 pub(super) struct Scratch {
-    cmds: Vec<(u32, DrawIndexedIndirectArgs)>,
-    heads: Vec<u32>,
+    pages: Vec<(u32, Vec<DrawIndexedIndirectArgs>)>,
+    lookup: Vec<usize>,
 }
 /// 不透明计划：页号从小到大，页内由近到远。
 pub(super) fn plan_opaque(
@@ -78,44 +82,16 @@ pub(super) fn plan_opaque(
     plan: &mut BatchPlan,
 ) {
     plan.clear();
-    let Scratch { cmds, heads } = scratch;
-    cmds.clear();
-    heads.clear();
     for slot in order.slots() {
         let chunk = table.chunk(slot);
         let Some(part) = &chunk.opaque else { continue };
-        let o = table.origins()[slot as usize];
-        let origin = Vec3::new(o[0], o[1], o[2]);
+        let origin = Vec3::from_slice(&table.origins()[slot as usize]);
         chunk.faces.spans(origin, facing, |span, sides| {
-            let page = part.page as usize;
-            if heads.len() <= page {
-                heads.resize(page + 1, 0);
-            }
-            for cmd in quads::commands(part.base_vertex, span, sides, slot) {
-                heads[page] += 1;
-                cmds.push((part.page, cmd));
-            }
+            let page = scratch.page(part.page);
+            quads::commands(part.base_vertex, span, sides, slot).for_each(|cmd| page.push(cmd));
         });
     }
-    let mut first = 0;
-    for (page, head) in heads.iter_mut().enumerate() {
-        let count = std::mem::replace(head, first);
-        if count > 0 {
-            let run = PageRun {
-                page: page as u32,
-                first_cmd: first,
-                cmd_count: count,
-            };
-            plan.runs.push(run);
-        }
-        first += count;
-    }
-    plan.cmds.resize(first as usize, Default::default());
-    for (page, cmd) in cmds.iter() {
-        let head = &mut heads[*page as usize];
-        plan.cmds[*head as usize] = *cmd;
-        *head += 1;
-    }
+    scratch.finish(plan);
 }
 /// 严格由远到近（等距按坐标升序）遍历可见半透明网格命令。
 fn visit_translucent(
