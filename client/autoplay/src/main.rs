@@ -75,15 +75,21 @@ fn run_attempt(
         .unwrap_or(if opts.base { "通关" } else { "铁粉" });
     let run_clock = Instant::now();
     if opts.base {
-        let _ = mw_autoplay::base_play::run(
+        let start_idx = if opts.resume { load_checkpoint(dir) } else { 0 };
+        let save_dir = opts.save.is_some().then_some(dir);
+        let res = mw_autoplay::base_play::run(
             &mut bot,
             seed,
             opts.until.as_deref(),
             opts.out.as_deref().and_then(Path::to_str),
             opts.need.as_deref(),
             run_clock,
+            start_idx,
+            save_dir,
         );
-        bot.save()?;
+        if opts.save.is_none() || res.is_ok() {
+            bot.save()?;
+        }
         std::fs::write(dir.join("places.txt"), bot.places()).map_err(|e| e.to_string())?;
         let report = bot.diary.report(seed);
         let outcome = from_diary(

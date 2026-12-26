@@ -6,6 +6,7 @@
 mod act1_mine;
 mod act2_cinder;
 mod act3_sanctum;
+mod act3_shaft;
 mod act4_void;
 mod bridge;
 mod common;
@@ -35,19 +36,23 @@ pub fn run(
     out: Option<&str>,
     need: Option<&str>,
     clock_start: Instant,
+    start_idx: usize,
+    save_dir: Option<&std::path::Path>,
 ) -> Result<(), String> {
     let mut memo = BaseMemo::default();
     bot.skip_night_wait = true;
     common::refresh_mainline(bot, 60);
-    for g in BASE_GOALS {
+    if start_idx > 0 {
+        eprintln!("从检查点续跑：跳过已完成的前 {start_idx} 个里程碑");
+    }
+    for (idx, g) in BASE_GOALS.iter().enumerate().skip(start_idx) {
         bot.kept.clear();
         if g.name != "基础生存工具" {
-            for (k, n) in [
-                ("rift_stone", 16),
-                ("sanctum_key", 4),
-                ("sanctum_trophy", 2),
-            ] {
+            for (k, n) in [("rift_stone", 16), ("sanctum_trophy", 2)] {
                 bot.kept.insert(k.to_owned(), n);
+            }
+            if g.name != "定位终境圣所" {
+                bot.kept.insert("sanctum_key".to_owned(), 4);
             }
             if g.name == "击败炽隙守卫" {
                 bot.kept.insert("cinder_shard".to_owned(), 8);
@@ -83,6 +88,15 @@ pub fn run(
                 ));
             }
             std::fs::write(path, report).map_err(|e| format!("写不了 {path}：{e}"))?;
+        }
+        if !failed {
+            if let Some(dir) = save_dir {
+                std::fs::create_dir_all(dir)
+                    .map_err(|e| format!("创建目录 {} 失败：{e}", dir.display()))?;
+                std::fs::write(dir.join("checkpoint.txt"), (idx + 1).to_string())
+                    .map_err(|e| format!("写检查点失败：{e}"))?;
+                bot.save()?;
+            }
         }
         if until == Some(g.name) || failed {
             break;

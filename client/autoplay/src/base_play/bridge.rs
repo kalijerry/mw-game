@@ -155,7 +155,7 @@ pub(crate) fn walk_into_portal(
     want_dim: &str,
 ) -> Result<(), Stuck> {
     let target = mid(portal);
-    for _ in 0..80 {
+    for i in 0..160u32 {
         if in_dim(bot, want_dim) {
             return Ok(());
         }
@@ -163,10 +163,11 @@ pub(crate) fn walk_into_portal(
         let dist = bot.feet().distance(target);
         let mut inp = FrameInput {
             mouse_delta,
-            use_pressed: dist < 4.5,
+            use_pressed: dist < 4.5 && i.is_multiple_of(4),
             ..FrameInput::default()
         };
-        inp.movement.forward = if dist > 0.4 { 1.0 } else { 0.0 };
+        inp.movement.forward = if dist > 0.3 { 1.0 } else { 0.0 };
+        inp.movement.jump = dist > 0.8 && bot.cell().y < portal.y;
         bot.tick(inp);
         if in_dim(bot, want_dim) {
             return Ok(());

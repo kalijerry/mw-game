@@ -243,6 +243,31 @@ pub(crate) fn is_lava(bot: &Bot, p: BlockPos) -> bool {
         .is_some_and(|d| d.liquid && d.name.contains("lava"))
 }
 
+/// 若地下缺工作台且无原木/木板，先原地搭柱升至地表以便合法砍树合成工作台。
+pub(crate) fn ensure_surface_for_workbench(bot: &mut Bot) {
+    let has_bench = bot.have("workbench") > 0
+        || !find_loaded_blocks(
+            bot,
+            "base:workbench",
+            bot.cell(),
+            12,
+            bot.cell().y - 4,
+            bot.cell().y + 4,
+        )
+        .is_empty();
+    let has_wood = bot.have("log") > 0 || bot.have("plank") >= 4;
+    if has_bench || has_wood || bot.cell().y >= 60 {
+        return;
+    }
+    let mut tries = 0u32;
+    while bot.cell().y < 68 && tries < 80 {
+        if !super::mine_nav::climb_one(bot) {
+            break;
+        }
+        tries += 1;
+    }
+}
+
 /// 返回当前是否是夜里/怪物多的时候。
 #[allow(dead_code)]
 pub(crate) fn check_deadline(bot: &Bot, label: &str) -> Result<(), Stuck> {
@@ -250,4 +275,24 @@ pub(crate) fn check_deadline(bot: &Bot, label: &str) -> Result<(), Stuck> {
         return Err(format!("超过时限：{label}"));
     }
     Ok(())
+}
+
+/// 切换维度后 `mine`/`placed_as` 会清空；就近登记工作台，若地下无工作台且缺木料则爬回地表。
+pub(crate) fn remember_nearby_workbench(bot: &mut Bot) {
+    if bot.placed("workbench").is_some() {
+        return;
+    }
+    let me = bot.cell();
+    for p in find_loaded_blocks(bot, "base:workbench", me, 32, me.y - 16, me.y + 16) {
+        bot.mine.insert([p.x, p.y, p.z]);
+        bot.placed_as.insert([p.x, p.y, p.z], "workbench".into());
+        return;
+    }
+    if bot.have("workbench") == 0 && bot.have("plank") < 4 && bot.have("log") == 0 {
+        for _ in 0..64 {
+            if bot.cell().y >= 66 || !super::mine_nav::climb_one(bot) {
+                break;
+            }
+        }
+    }
 }

@@ -14,7 +14,11 @@ use mw_world::BlockPos;
 /// 踏入 `base:sanctum_portal` 进入终境虚空圣所并等待首领与 4 根晶柱同步。
 pub(crate) fn enter_void_sanctum(bot: &mut Bot) -> Result<(), Stuck> {
     if !in_dim(bot, "void_sanctum") {
-        let portals = find_loaded_blocks(bot, "base:sanctum_portal", bot.cell(), 16, 20, 28);
+        let mut portals = find_loaded_blocks(bot, "base:sanctum_portal", bot.cell(), 16, 20, 28);
+        if portals.is_empty() {
+            super::act3_sanctum::travel_and_light_pedestals(bot)?;
+            portals = find_loaded_blocks(bot, "base:sanctum_portal", bot.cell(), 16, 20, 28);
+        }
         let portal = portals
             .into_iter()
             .next()
@@ -58,21 +62,29 @@ pub(crate) fn break_all_crystals(bot: &mut Bot) -> Result<(), Stuck> {
             }
             continue;
         };
-        // 站到柱脚外侧（尽量远离中心首领）。
+        // 站到柱脚外侧 2 格（远离中心首领且避开不可破坏的晶柱底座）。
         let stand = if crystal.x.abs() >= crystal.z.abs() {
-            crystal.offset([crystal.x.signum() as i32, -3, 0])
+            crystal.offset([(crystal.x.signum() * 2) as i32, -3, 0])
         } else {
-            crystal.offset([0, -3, crystal.z.signum() as i32])
+            crystal.offset([0, -3, (crystal.z.signum() * 2) as i32])
         };
-        bridge_toward(bot, mid(stand), 65, 40)?;
-        // 晶柱高 y=68，站在 y=65 时距离眼睛 y=66.62 约 2.1m，直接抬头敲碎（若太高再垫 1 格）。
-        if bot.feet().distance(mid(crystal)) > 4.2 {
-            let _ = hold_bridge_block(bot);
-            let mut inp = FrameInput::default();
-            inp.movement.jump = true;
-            bot.tick(inp);
+        let reach = move |_: &Bot, p: BlockPos| {
+            let d = mid(p) - mid(stand);
+            d.x.hypot(d.z) <= 1.6
+        };
+        if bot.go(mid(stand), &reach).is_err() {
+            let _ = bridge_toward(bot, mid(stand), 65, 32);
         }
-        bot.break_cell(crystal)?;
+        // 晶柱高 y=68，若从地面视线被柱顶遮挡则垫 1 格（eyes=67.62）。
+        if bot.sight_on(crystal).is_none() || bot.feet().distance(mid(crystal)) > 4.2 {
+            let _ = super::mine_nav::climb_one(bot);
+            let _ = hold_bridge_block(bot);
+        }
+        if let Err(e) = bot.break_cell(crystal) {
+            eprintln!("    [破晶柱] 尝试敲 {:?} 失败：{e}", crystal);
+            let _ = super::mine_nav::climb_one(bot);
+            let _ = bot.break_cell(crystal);
+        }
         refresh_mainline(bot, 15);
         attempts += 1;
         if attempts > 16 {
@@ -110,10 +122,12 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             refresh_mainline(bot, 10);
             continue;
         };
-        if bot.health < 10 {
-            // 暂退到 7 格以外吃食物回血再进场。
+        let has_food = ["berry", "cooked_meat", "bread", "apple"]
+            .into_iter()
+            .any(|k| bot.slot_of(k).is_some());
+        if bot.health < 14 && has_food {
             let away = (bot.feet() - pos).with_y(0.0).normalize_or(Vec3::Z);
-            let safe = pos + away * 7.5;
+            let safe = pos + away * 8.0;
             let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
             let mut inp = FrameInput {
                 mouse_delta: md,
@@ -123,30 +137,57 @@ pub(crate) fn defeat_warden(bot: &mut Bot) -> Result<(), Stuck> {
             bot.tick(inp);
             eat_if_hurt(bot);
             equip_best_weapon(bot);
+        } else if rounds % 18 < 6 {
+            // 贴近至剑距内挥击（<4.8m）。
+            if dist > 4.6 {
+                let reach = move |_: &Bot, p: BlockPos| mid(p).distance(pos) <= 4.0;
+                if bot.go(pos, &reach).is_err() {
+                    let mut inp = FrameInput {
+                        mouse_delta: bot.turn_to(pos.with_y(bot.eye().y)).0,
+                        ..FrameInput::default()
+                    };
+                    inp.movement.forward = 1.0;
+                    inp.movement.jump = true;
+                    bot.tick(inp);
+                }
+            } else {
+                let aim = pos + Vec3::Y * (height * 0.5);
+                let (md, aimed) = bot.turn_to(aim);
+                let mut inp = FrameInput {
+                    mouse_delta: md,
+                    attack_held: aimed && (rounds % 18 == 0 || rounds % 18 == 3),
+                    ..FrameInput::default()
+                };
+                inp.movement.forward = if dist > 4.0 { 0.8 } else { 0.0 };
+                bot.tick(inp);
+            }
         } else {
-            let aim = pos + Vec3::Y * (height * 0.5);
-            let md = bot.turn_to(aim).0;
+            // 挥击后立刻退到 6.6m 外规避首领 400ms 前摇的 6.0m 范围重击。
+            let away = (bot.feet() - pos).with_y(0.0).normalize_or(Vec3::Z);
+            let safe = pos + away * 7.2;
+            let md = bot.turn_to(safe.with_y(bot.eye().y)).0;
             let mut inp = FrameInput {
                 mouse_delta: md,
-                attack_held: dist < 4.8,
                 ..FrameInput::default()
             };
-            inp.movement.forward = if dist > 4.2 {
-                0.8
-            } else if dist < 3.4 {
-                -0.8
-            } else {
-                0.0
-            };
+            inp.movement.forward = if dist < 6.6 { 1.0 } else { 0.0 };
             bot.tick(inp);
         }
         rounds += 1;
         if rounds.is_multiple_of(12) {
             refresh_mainline(bot, 2);
         }
-        if rounds > 1200 {
+        if rounds.is_multiple_of(120) {
+            eprintln!(
+                "    [界核守卫] r={rounds} dist={dist:.2} hp={} boss={}/{}",
+                bot.health,
+                bot.mainline_view().boss_hp,
+                bot.mainline_view().boss_max_hp
+            );
+        }
+        if rounds > 1800 {
             bot.in_fight = prev;
-            return Err("与界核守卫交战超过 1200 拍仍未分胜负".into());
+            return Err("与界核守卫交战超过 1800 拍仍未分胜负".into());
         }
     }
     bot.in_fight = prev;
@@ -173,7 +214,10 @@ pub(crate) fn return_and_confirm_victory(bot: &mut Bot) -> Result<(), Stuck> {
             .into_iter()
             .next()
             .ok_or("击败首领后在竞技场找不到 base:return_portal")?;
-        bridge_toward(bot, mid(portal), 65, 40)?;
+        let reach = move |_: &Bot, p: BlockPos| mid(p).distance(mid(portal)) <= 2.5;
+        if bot.go(mid(portal), &reach).is_err() {
+            bridge_toward(bot, mid(portal), 65, 40)?;
+        }
         walk_into_portal(bot, portal, "overworld")?;
         reset_sense_after_dim_switch(bot);
     }

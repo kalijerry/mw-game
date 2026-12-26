@@ -1,24 +1,27 @@
 //! 第三幕：合成 `sanctum_locator` 与 4 把 `sanctum_key`，按定位器提示方位前往终境圣所，沿南侧螺旋竖井下行并点亮 4 座门座。
 
+use super::act3_shaft::descend_sanctum_shaft;
 use super::common::{
-    eat_if_hurt, find_loaded_blocks, refresh_mainline, safe_tidy, solid_block_under, use_item_any,
-    use_item_on_block, wait_mainline,
+    eat_if_hurt, find_loaded_blocks, refresh_mainline, safe_tidy, use_item_any, use_item_on_block,
+    wait_mainline,
 };
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use glam::Vec3;
 use mw_player::FrameInput;
-use mw_world::{BlockPos, Coord};
+use mw_world::BlockPos;
 
 /// 合成 `sanctum_locator` 与 4 把 `sanctum_key`，使用定位器获取圣所方向提示。
 pub(crate) fn craft_and_locate_sanctum(bot: &mut Bot) -> Result<(), Stuck> {
     safe_tidy(bot);
+    super::common::remember_nearby_workbench(bot);
     for k in ["cinder_shard", "rift_dust", "deep_crystal"] {
         if bot.have(k) > 0 {
             bot.book.mark_stocked(&bot.items, k);
         }
     }
     if bot.have("sanctum_locator") == 0 {
+        super::common::ensure_surface_for_workbench(bot);
         bot.get("sanctum_locator", 1)?;
     }
     if bot.have("sanctum_key") < 4 {
@@ -75,8 +78,11 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
         }
     }
 
-    // 2) 进入南侧螺旋竖井并下行至密室地面 y=25。
+    // 2) 进入南侧螺旋竖井并下行至密室地面 y=25（下井前顺手补足浆果）。
     if bot.cell().y > 32 {
+        if bot.have("berry") < 12 && bot.cell().y >= 50 {
+            let _ = bot.get("berry", 16);
+        }
         descend_sanctum_shaft(bot)?;
     }
 
@@ -99,8 +105,12 @@ pub(crate) fn travel_and_light_pedestals(bot: &mut Bot) -> Result<(), Stuck> {
             continue;
         };
         let stand = ped.offset([0, 1, 0]);
-        march_chamber_to(bot, stand, 3.0)?;
-        use_item_on_block(bot, "sanctum_key", ped)?;
+        march_chamber_to(bot, stand, 2.2)?;
+        if let Err(e) = use_item_on_block(bot, "sanctum_key", ped) {
+            eprintln!("    [门座] 点亮 {:?} 重试：{e}", ped);
+            let _ = bot.go(mid(stand), &move |_, p| mid(p).distance(mid(stand)) <= 2.2);
+            let _ = use_item_on_block(bot, "sanctum_key", ped);
+        }
         refresh_mainline(bot, 15);
         rounds += 1;
         if rounds > 20 {
@@ -130,66 +140,6 @@ pub(crate) fn parse_compass_dir(hint: &str) -> Option<(f32, f32)> {
     Some(v)
 }
 
-fn descend_sanctum_shaft(bot: &mut Bot) -> Result<(), Stuck> {
-    // 找已载入的高处 sanctum_brick（井口在地面之上），并走进中央竖井。
-    let top_bricks = find_loaded_blocks(bot, "base:sanctum_brick", bot.cell(), 28, 35, 110);
-    if top_bricks.is_empty() {
-        return Err("附近已载入区块未找到终境圣所入口竖井".into());
-    }
-    let min_x = top_bricks.iter().map(|p| p.x).min().unwrap_or(0);
-    let max_x = top_bricks.iter().map(|p| p.x).max().unwrap_or(0);
-    let max_z = top_bricks.iter().map(|p| p.z).max().unwrap_or(0);
-    let rim_y = top_bricks.iter().map(|p| p.y).max().unwrap_or(70);
-    let shaft_center = BlockPos::new((min_x + max_x) / 2, rim_y, max_z - 2);
-    // 先抵达竖井南口外侧并走上阶梯环。
-    let mouth = shaft_center.offset([0, 0, 2]);
-    let reach_mouth =
-        move |_: &Bot, p: BlockPos| (p.x - mouth.x).abs() <= 2 && (p.z - mouth.z).abs() <= 2;
-    let _ = bot.go(mid(mouth), &reach_mouth);
-    // 顺着 8 格螺旋阶梯一格一格安全下行至 y=25（避免直接坠井摔死）。
-    const RING: [(Coord, Coord); 8] = [
-        (0, -1),
-        (1, -1),
-        (1, 0),
-        (1, 1),
-        (0, 1),
-        (-1, 1),
-        (-1, 0),
-        (-1, -1),
-    ];
-    let mut stuck_count = 0u32;
-    while bot.cell().y > 26 {
-        if bot.late() {
-            return Err("沿圣所螺旋竖井下行超时".into());
-        }
-        let me = bot.cell();
-        let next_step = RING
-            .iter()
-            .filter_map(|&(rx, rz)| {
-                let c = BlockPos::new(shaft_center.x + rx, me.y - 1, shaft_center.z + rz);
-                let floor = c.offset([0, -1, 0]);
-                (solid_block_under(bot, floor) && !solid_block_under(bot, c)).then_some(c)
-            })
-            .min_by_key(|c| (c.x - me.x).abs() + (c.z - me.z).abs());
-        if let Some(next) = next_step {
-            super::act1_mine::step_into(bot, next);
-            stuck_count = 0;
-        } else {
-            // 兜底：若找不到相邻下行阶梯，则向竖井中心靠一步后继续。
-            let fall = BlockPos::new(shaft_center.x, me.y - 1, shaft_center.z);
-            super::act1_mine::step_into(bot, fall);
-            stuck_count += 1;
-            if stuck_count > 60 {
-                return Err("无法继续沿着圣所螺旋阶梯下行".into());
-            }
-        }
-    }
-    // 从竖井底部出口（-Z 方向）步入密室。
-    let doorway = BlockPos::new(shaft_center.x, 25, shaft_center.z - 3);
-    let _ = bot.go(mid(doorway), &move |_, p| p.z <= doorway.z);
-    Ok(())
-}
-
 fn march_surface_step(bot: &mut Bot, goal: Vec3, ticks: u32) {
     for _ in 0..ticks {
         let me = bot.feet();
@@ -207,7 +157,7 @@ fn march_surface_step(bot: &mut Bot, goal: Vec3, ticks: u32) {
     }
 }
 
-fn march_chamber_to(bot: &mut Bot, target: BlockPos, dist: f32) -> Result<(), Stuck> {
+pub(super) fn march_chamber_to(bot: &mut Bot, target: BlockPos, dist: f32) -> Result<(), Stuck> {
     let aim = mid(target);
     for _ in 0..60 {
         if bot.feet().distance(aim) <= dist {
@@ -230,14 +180,19 @@ mod tests {
 
     #[test]
     fn parses_all_eight_compass_hints() {
-        assert_eq!(parse_compass_dir("北 · 312格"), Some((0.0, -1.0)));
-        assert_eq!(parse_compass_dir("东北 · 280格"), Some((0.7071, -0.7071)));
-        assert_eq!(parse_compass_dir("东 · 300格"), Some((1.0, 0.0)));
-        assert_eq!(parse_compass_dir("东南 · 400格"), Some((0.7071, 0.7071)));
-        assert_eq!(parse_compass_dir("南 · 256格"), Some((0.0, 1.0)));
-        assert_eq!(parse_compass_dir("西南 · 320格"), Some((-0.7071, 0.7071)));
-        assert_eq!(parse_compass_dir("西 · 333格"), Some((-1.0, 0.0)));
-        assert_eq!(parse_compass_dir("西北 · 512格"), Some((-0.7071, -0.7071)));
-        assert_eq!(parse_compass_dir("已抵达圣所"), None);
+        let d = 0.7071;
+        for (h, e) in [
+            ("北 · 312格", Some((0.0, -1.0))),
+            ("东北 · 280格", Some((d, -d))),
+            ("东 · 300格", Some((1.0, 0.0))),
+            ("东南 · 400格", Some((d, d))),
+            ("南 · 256格", Some((0.0, 1.0))),
+            ("西南 · 320格", Some((-d, d))),
+            ("西 · 333格", Some((-1.0, 0.0))),
+            ("西北 · 512格", Some((-d, -d))),
+            ("已抵达圣所", None),
+        ] {
+            assert_eq!(parse_compass_dir(h), e, "{h}");
+        }
     }
 }

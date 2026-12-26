@@ -160,14 +160,14 @@ pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<()
         walk_into_portal(bot, portal, "cinder_rift")?;
     }
     reset_sense_after_dim_switch(bot);
-    for _ in 0..8 {
+    for _ in 0..16 {
         let returns = find_loaded_blocks(
             bot,
             "base:cinder_portal",
             bot.cell(),
-            16,
-            bot.cell().y - 4,
-            bot.cell().y + 6,
+            24,
+            bot.cell().y - 8,
+            bot.cell().y + 10,
         );
         if let Some(p) = returns.into_iter().next() {
             memo.cinder_return = Some(p);
@@ -176,7 +176,11 @@ pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<()
         bot.wait(0.4);
     }
     if memo.cinder_return.is_none() {
-        return Err("进入炽隙维度后未找到原点安全返程门".into());
+        return Err(format!(
+            "进入炽隙维度后未找到原点安全返程门（dim={} cell={:?}）",
+            bot.game.active_dimension_slug(),
+            bot.cell()
+        ));
     }
     Ok(())
 }
@@ -250,12 +254,11 @@ pub(crate) fn hunt_sentinels_and_return(bot: &mut Bot, memo: &mut BaseMemo) -> R
 }
 
 fn find_citadel_deck(bot: &Bot, origin: BlockPos) -> Option<BlockPos> {
-    let candidates = find_loaded_blocks(bot, "base:rift_stone", bot.cell(), 80, 44, 46);
-    candidates.into_iter().find(|p| {
-        let dx = p.x - origin.x;
-        let dz = p.z - origin.z;
-        dx * dx + dz * dz > 20 * 20
-    })
+    let me = bot.cell();
+    let d2 = |a: BlockPos, b: BlockPos| (a.x - b.x).pow(2) + (a.z - b.z).pow(2);
+    find_loaded_blocks(bot, "base:rift_stone", me, 80, 44, 46)
+        .into_iter()
+        .find(|&p| d2(p, origin) > 400 && d2(p, me) > 64)
 }
 
 fn fight_sentinel(bot: &mut Bot, pos: Vec3, height: f32) -> Result<(), Stuck> {
