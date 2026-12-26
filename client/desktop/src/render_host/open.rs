@@ -12,9 +12,9 @@ fn open_wgpu(
     window: Arc<Window>,
     size: [u32; 2],
     compat: bool,
-    method: mw_graphics::UpscaleMethod,
 ) -> Result<Box<dyn RenderHost>, String> {
-    let gpu = mw_graphics::Renderer::window(window, size, compat, method)?;
+    let gpu =
+        mw_graphics::Renderer::window(window, size, compat, mw_graphics::UpscaleMethod::General)?;
     Ok(Box::new(WgpuHost::new(gpu)))
 }
 
@@ -42,11 +42,10 @@ pub(crate) fn open_backend(
     window: Arc<Window>,
     size: [u32; 2],
     compat: bool,
-    method: mw_graphics::UpscaleMethod,
     vsync: bool,
 ) -> Result<Box<dyn RenderHost>, String> {
     match backend {
-        RenderBackend::Wgpu => open_wgpu(window, size, compat, method),
+        RenderBackend::Wgpu => open_wgpu(window, size, compat),
         RenderBackend::Metal => open_metal(window, size, vsync),
     }
 }

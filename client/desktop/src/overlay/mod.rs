@@ -148,7 +148,7 @@ pub struct Overlay {
     pub peek: peek::Peeker,
     /// F3+L 锁真实帧、F3+K 开关插帧。
     pub gen_test: gen_test::GenTest,
-    /// 按过 F3+Y：实验版的超分对比切到下一项。
+    /// 按过 F3+Y：切换实验版的通用超分测试。
     pub upscale_next: bool,
     /// F6 开发者探针面板。
     pub probe_panel: bool,

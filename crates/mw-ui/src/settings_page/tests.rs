@@ -8,33 +8,75 @@ use crate::settings::Field;
 use crate::ui_audio::UiSound;
 
 #[test]
-fn locked_ai_options_ignore_mouse_and_keyboard() {
+fn migrated_options_are_editable_by_mouse_and_keyboard() {
     let mut page = SettingsPage::default();
-    let mut s = Settings::from_json(r#"{"upscale":{"method":"ai"}}"#).unwrap();
-    let before = s.upscale;
-    let size = (960., 720.);
-    let g = page.geo(size, &s);
+    let mut s = Settings::from_json(r#"{"upscale":{"method":"ai","temporal":null}}"#).unwrap();
+    let g = page.geo((960., 720.), &s);
     let entries = page.entries(&s);
-    for field in [Field::FrameGen, Field::Sharpness, Field::RenderScale] {
-        let index = page
-            .cells()
+    for field in [Field::RenderScale, Field::Sharpness, Field::FrameGen] {
+        let index = entries
             .iter()
-            .position(|c| *c == Cell::Field(field))
+            .position(|e| *e == Entry::Cell(Cell::Field(field)))
             .unwrap();
         page.ensure_entry_visible(&g, &entries, index);
         let cell = page.cell_rect_in(&g, &entries, index).unwrap();
         assert_eq!(
-            page.press(&g, (cell.x + 1., cell.y + 1.), &mut s),
-            Outcome::None
+            page.press(&g, (cell.x + 6., cell.y + 24.), &mut s),
+            Outcome::Changed
         );
-        assert_eq!(page.dragging, None);
-        let mut focus = GridFocus::new(g.cols, page.cells().len(), true);
-        focus.index = index;
-        page.focus = Some(focus);
-        assert_eq!(page.confirm_focus(&mut s), Outcome::None);
+        page.dragging = None;
+        if field == Field::FrameGen {
+            assert!(s.upscale.generating());
+            let mut focus = GridFocus::new(g.cols, entries.len(), true);
+            focus.index = index;
+            page.focus = Some(focus);
+            assert_eq!(page.confirm_focus(&mut s), Outcome::Changed);
+            assert!(!s.upscale.generating());
+        }
     }
-    assert_eq!(s.upscale, before);
-    assert_eq!(page.take_sounds(), vec![UiSound::Denied; 6]);
+    assert_eq!(s.upscale.scale(), 35);
+    assert_eq!(s.upscale.sharpness(), 0.);
+    assert!(!page.take_sounds().contains(&UiSound::Denied));
+}
+
+#[test]
+fn graphics_tab_keeps_only_the_four_upscale_controls() {
+    let page = SettingsPage::default();
+    let cells = page.cells();
+    let index = |f| cells.iter().position(|c| *c == Cell::Field(f)).unwrap();
+    assert_eq!(
+        &cells[index(Field::RenderScale)..index(Field::Vsync)],
+        &[
+            Cell::Field(Field::RenderScale),
+            Cell::Field(Field::Upscale),
+            Cell::Field(Field::Sharpness),
+            Cell::Field(Field::FrameGen),
+        ]
+    );
+}
+
+#[test]
+fn locked_brightness_still_ignores_mouse_and_keyboard() {
+    let mut page = SettingsPage::default();
+    page.show_interface();
+    let mut s = Settings::default();
+    s.appearance.style = crate::settings::UiStyle::Classic;
+    let g = page.geo((960., 720.), &s);
+    let entries = page.entries(&s);
+    let index = entries
+        .iter()
+        .position(|e| *e == Entry::Cell(Cell::Field(Field::UiBrightness)))
+        .unwrap();
+    let cell = page.cell_rect_in(&g, &entries, index).unwrap();
+    assert_eq!(
+        page.press(&g, (cell.x + 1., cell.y + 1.), &mut s),
+        Outcome::None
+    );
+    let mut focus = GridFocus::new(g.cols, entries.len(), true);
+    focus.index = index;
+    page.focus = Some(focus);
+    assert_eq!(page.confirm_focus(&mut s), Outcome::None);
+    assert_eq!(page.take_sounds(), vec![UiSound::Denied; 2]);
 }
 
 #[test]

@@ -48,6 +48,7 @@ fn forced_off_keeps_the_choice_and_the_marker() {
         .set("a", true)
         .unwrap();
     let s = Session::start(&d, KNOWN, true).unwrap();
+    assert!(s.forced_off());
     assert!(s.chosen("a") && !s.active("a") && !s.tripped());
     assert!(Session::start(&d, KNOWN, false).unwrap().tripped());
 }

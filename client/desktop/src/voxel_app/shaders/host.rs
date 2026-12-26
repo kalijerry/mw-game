@@ -1,8 +1,8 @@
 //! 渲染宿主无关的档位与超分枚举转换辅助（从 `shaders.rs` 拆分）。
 
 use super::{report, steps, tier};
-use crate::render_host::{HostQuality, HostShaderTier, HostUpscaleMethod, RenderHost};
-use mw_graphics::{voxel::pack::Tier, UpscaleMethod};
+use crate::render_host::{HostQuality, HostShaderTier, RenderHost};
+use mw_graphics::voxel::pack::Tier;
 use mw_ui::settings::ShaderTier;
 
 /// 仅传给渲染宿主，保留设置页和存盘中的画质选项。
@@ -10,7 +10,6 @@ pub(super) const FAST_RASTER: HostQuality = HostQuality {
     scale: 1.,
     temporal: false,
     sharpness: 0.,
-    method: HostUpscaleMethod::Own,
     glow: false,
     depth_blur: false,
 };
@@ -32,15 +31,6 @@ pub(super) fn from_host_tier(tier: HostShaderTier) -> Tier {
         HostShaderTier::Medium => Tier::Medium,
         HostShaderTier::High => Tier::High,
         HostShaderTier::Top => Tier::Top,
-    }
-}
-
-pub(super) fn to_host_upscale(m: UpscaleMethod) -> HostUpscaleMethod {
-    match m {
-        UpscaleMethod::Ai => HostUpscaleMethod::Ai,
-        UpscaleMethod::General => HostUpscaleMethod::General,
-        UpscaleMethod::Own => HostUpscaleMethod::Own,
-        UpscaleMethod::XessSr => HostUpscaleMethod::XessSr,
     }
 }
 

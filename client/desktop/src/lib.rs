@@ -32,7 +32,6 @@ mod hurt_view;
 mod lab;
 mod metal_backend;
 mod moving;
-mod neural_upscale;
 mod overlay;
 pub mod particles;
 mod probe;

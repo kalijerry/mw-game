@@ -89,13 +89,13 @@ pub trait Upscaler: Send {
     }
 }
 
-/// 玩家选的放大算法。
+/// 游戏与离屏工具请求的放大算法。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Method {
-    /// 各家显卡通用的，或系统自带的；用不了时自动改用自研的。
+    /// 通用或系统自带的算法。不可用时保留渲染比例，改用普通放大。
     #[default]
     General,
-    /// 自研的，按方块世界定制，任何后端都能用。
+    /// 自研时域算法，仅供离屏采样和实验显式选择。
     Own,
     /// 厂商的 XeSS-SR；用不了时自动改用通用的。
     XessSr,
@@ -137,14 +137,11 @@ impl Source {
         None
     }
 
-    /// 实际会用的算法。
-    fn method(&self, device: &Device, wanted: Method) -> Method {
-        match (wanted, self.vendor()) {
-            (Method::XessSr, Some(_)) => Method::XessSr,
-            (Method::Own, _) => Method::Own,
-            (Method::Ai, _) => Method::Ai,
-            _ if self.general_missing(device).is_some() => Method::Own,
-            _ => Method::General,
+    /// 厂商库未装载时直接试通用。实验算法只接受显式请求。
+    pub(crate) fn method(&self, wanted: Method) -> Method {
+        match wanted {
+            Method::XessSr if self.vendor().is_none() => Method::General,
+            _ => wanted,
         }
     }
 
@@ -196,11 +193,12 @@ pub fn open_device(
     Ok((device, queue, source))
 }
 
-/// 这台设备为什么用不了时域放大；`None` 表示有算法可用。
+/// 这台设备为什么用不了请求的算法；`None` 表示可以尝试创建。
 pub fn missing(device: &Device, source: &Source, method: Method) -> Option<&'static str> {
-    match source.method(device, method) {
+    match source.method(method) {
         Method::Ai | Method::Own => own::Own::missing(source.backend),
-        Method::General | Method::XessSr => None,
+        Method::General => source.general_missing(device),
+        Method::XessSr => None,
     }
 }
 
@@ -213,7 +211,7 @@ pub fn create(
     method: Method,
     linear: bool,
 ) -> Result<(Box<dyn Upscaler>, Method), String> {
-    let method = source.method(device, method);
+    let method = source.method(method);
     #[cfg(not(target_os = "macos"))]
     if let (Method::XessSr, Some(library)) = (method, source.vendor()) {
         let made = xess::Xess::new(device, library.clone(), linear);
@@ -225,23 +223,16 @@ pub fn create(
     if method == Method::Own {
         return Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own));
     }
+    if let Some(why) = source.general_missing(device) {
+        return Err(why.into());
+    }
     #[cfg(target_os = "macos")]
     if source.backend == Backend::Metal {
-        return match system::System::new(device, linear) {
-            Ok(made) => Ok((Box::new(made), Method::General)),
-            Err(why) => {
-                eprintln!("改用自研超分：{why}");
-                Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
-            }
-        };
+        let made = system::System::new(device, linear)?;
+        return Ok((Box::new(made), Method::General));
     }
     debug_assert_eq!(source.backend, Backend::Vulkan);
     let _queue = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-    match Shared::new(device, queue, linear) {
-        Ok(made) => Ok((Box::new(made), Method::General)),
-        Err(why) => {
-            eprintln!("改用自研超分：{why}");
-            Ok((Box::new(own::Own::new(device, queue, linear)?), Method::Own))
-        }
-    }
+    let made = Shared::new(device, queue, linear)?;
+    Ok((Box::new(made), Method::General))
 }

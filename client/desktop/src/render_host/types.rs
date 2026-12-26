@@ -190,8 +190,6 @@ pub(crate) struct HostQuality {
     pub temporal: bool,
     /// 超分锐化强度（`0.0..=1.0`）。
     pub sharpness: f32,
-    /// 请求的超分算法。
-    pub method: HostUpscaleMethod,
     /// 是否启用光晕。
     pub glow: bool,
     /// 是否启用背景景深模糊。

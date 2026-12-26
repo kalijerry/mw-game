@@ -30,13 +30,11 @@ impl Shell {
         let dark = window.theme() == Some(winit::window::Theme::Dark);
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
         let settings = crate::storage::load_settings().0;
-        let method = super::super::shaders::method(&settings);
         let gpu = open_backend(
             backend,
             window.clone(),
             window.inner_size().into(),
             compat,
-            method,
             settings.vsync && !crate::fast_raster::enabled(),
         )?;
         crate::probe::attach_gpu(&*gpu);

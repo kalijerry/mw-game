@@ -65,9 +65,27 @@ fn building_never_blocks_and_then_switches() {
     assert!(fit(&mut stage, &s, size));
     assert!(!fit(&mut stage, &s, [64, 64]), "窗口太小时不用");
     assert!(fit(&mut stage, &s, size));
+    stage.fail("通用录制失败".into());
+    assert_eq!(stage.method(), None, "旧贴图还在也不算启用");
+    assert_eq!(stage.problem(), Some("通用录制失败"));
+    assert_eq!(stage.refused(), None);
+    advance(&mut stage, &s, &p, &s.upscalers);
+    assert!(!fit(&mut stage, &s, size));
     stage.set_quality(Quality::default());
     assert!(!fit(&mut stage, &s, size));
     assert!(stage.targets.scene.is_none(), "原生比例直接画到窗口");
+}
+
+/// 不需要图形设备即可核对算法分派，实验路径只在显式指定时使用。
+#[test]
+fn a_missing_vendor_library_requests_general_even_on_an_unsupported_backend() {
+    let source = Source::general(Backend::Dx12);
+    for method in [Method::General, Method::XessSr] {
+        assert_eq!(source.method(method), Method::General);
+    }
+    for method in [Method::Own, Method::Ai] {
+        assert_eq!(source.method(method), method);
+    }
 }
 
 #[test]
@@ -78,16 +96,69 @@ fn an_unsupported_backend_scales_plainly_and_says_why() {
     };
     let p = Passes::new(&s.device);
     let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
-    stage.set_quality(ON);
-    advance(&mut stage, &s, &p, &Source::general(Backend::Gl));
-    assert!(stage.problem().is_some());
-    assert!(!fit(&mut stage, &s, size));
-    assert_eq!(stage.targets.render, [256, 256]);
+    for backend in [Backend::Gl, Backend::Dx12] {
+        let source = Source::general(backend);
+        let why = source.general_missing(&s.device).unwrap();
+        for method in [Method::General, Method::XessSr] {
+            stage.set_quality(Quality { method, ..ON });
+            assert_eq!(upscale::missing(&s.device, &source, method), Some(why));
+            let made = upscale::create(&s.device, &s.queue, &source, method, true);
+            assert_eq!(made.err().as_deref(), Some(why));
+            advance(&mut stage, &s, &p, &source);
+            assert_eq!(stage.problem(), Some(why));
+            assert!(!fit(&mut stage, &s, size));
+            assert_eq!(stage.targets.render, [256, 256], "保留手动比例");
+            assert_eq!(stage.method(), None);
+            assert!(stage.guides().is_none());
+            assert!(stage.kit().is_none());
+        }
+    }
 }
 
-/// 通用算法用不了的后端自动用自研的；游戏里改选算法、窗口没变时也要换得过去。
+/// 通用管线创建失败后，自动比例恢复为原生时也不能反复启动编译线程。
 #[test]
-fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
+fn a_failed_general_build_stays_plain_until_reenabled() {
+    let size = [512, 512];
+    let Ok(s) = Screen::open(None, size, false, Method::General) else {
+        return;
+    };
+    let p = Passes::new(&s.device);
+    let mut stage = Stage::new(&s.device, size, s.output(), &p.layouts, false);
+    for method in [Method::General, Method::XessSr] {
+        let request = Quality { method, ..ON };
+        stage.set_quality(request);
+        let (send, job) = std::sync::mpsc::channel();
+        stage.temporal = Temporal::Building {
+            job,
+            started: Instant::now(),
+            method: Method::General,
+        };
+        assert!(send.send(Err("通用管线创建失败".into())).is_ok());
+        for scale in [0.5, 1., 1.] {
+            stage.set_quality(Quality { scale, ..request });
+            stage.advance(
+                &s.device,
+                &s.queue,
+                &s.upscalers,
+                || panic!("重复编译"),
+                true,
+            );
+            assert_eq!(stage.problem(), Some("通用管线创建失败"));
+            assert_eq!(stage.refused(), None);
+            assert!(!fit(&mut stage, &s, size));
+            assert_eq!(stage.targets.render, crate::targets::scaled(size, scale));
+            assert_eq!(stage.method(), None);
+        }
+        stage.set_quality(Quality::default());
+        stage.set_quality(request);
+        assert!(matches!(stage.temporal, Temporal::Off));
+        assert_eq!(stage.problem(), None);
+    }
+}
+
+/// 离屏采样仍能显式选择自研算法，窗口尺寸不变时也能切换。
+#[test]
+fn explicit_own_can_be_switched_to() {
     let size = [512, 512];
     let Ok(s) = Screen::open(None, size, false, crate::UpscaleMethod::General) else {
         return;
@@ -106,9 +177,8 @@ fn own_upscaler_covers_other_backends_and_can_be_switched_to() {
         stage.method()
     };
     let other = Source::general(Backend::Dx12);
-    assert_eq!(run(Method::General, &other), Some(Method::Own));
+    assert_eq!(run(Method::Own, &other), Some(Method::Own));
     if s.upscalers.general_missing(&s.device).is_none() {
-        assert_eq!(run(Method::Own, &s.upscalers), Some(Method::Own));
         assert_eq!(run(Method::General, &s.upscalers), Some(Method::General));
         assert_eq!(run(Method::Own, &s.upscalers), Some(Method::Own));
     }
@@ -132,17 +202,25 @@ fn ai_timeout_falls_back_and_does_not_stick_to_the_next_selection() {
             method: Method::Ai,
             ..ON
         });
-        let (_send, receive) = std::sync::mpsc::channel();
-        stage.temporal = Temporal::Building(receive, Instant::now() - Duration::from_secs(60));
+        let (_send, job) = std::sync::mpsc::channel();
+        stage.temporal = Temporal::Building {
+            job,
+            started: Instant::now() - Duration::from_secs(60),
+            method: Method::Ai,
+        };
         stage.advance(&s.device, &s.queue, &s.upscalers, recipe, wait);
         assert_eq!(stage.refused(), Some("实验超分准备超时"));
         assert_eq!(stage.method(), None);
         stage.advance(&s.device, &s.queue, &s.upscalers, recipe, true);
-        assert!(fit(&mut stage, &s, size));
-        assert_eq!(stage.method(), Some(Method::Own));
-        assert_eq!(stage.problem(), None);
-        stage.fail("自研也不可用".into());
-        assert_eq!(stage.problem(), Some("自研也不可用"));
+        if let Some(why) = s.upscalers.general_missing(&s.device) {
+            assert_eq!(stage.problem(), Some(why));
+        } else {
+            assert!(fit(&mut stage, &s, size));
+            assert_eq!(stage.method(), Some(Method::General));
+            assert_eq!(stage.problem(), None);
+            stage.fail("通用也不可用".into());
+            assert_eq!(stage.problem(), Some("通用也不可用"));
+        }
         assert!(!fit(&mut stage, &s, size));
         stage.set_quality(Quality::default());
         assert_eq!(stage.refused(), None);

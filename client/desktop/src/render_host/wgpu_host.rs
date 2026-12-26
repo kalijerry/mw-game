@@ -257,9 +257,6 @@ impl RenderHost for WgpuHost {
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         self.0.upscale_method().map(map::map_upscale)
     }
-    fn upscale_refused(&self) -> Option<&str> {
-        self.0.upscale_refused()
-    }
     fn generating(&self) -> bool {
         self.0.generating()
     }

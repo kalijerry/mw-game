@@ -92,6 +92,36 @@ impl Drop for Dir {
     }
 }
 
+/// 兼容模式走不支持通用时域超分的后端。手动比例保留，不能悄悄切换算法或插帧。
+#[cfg(windows)]
+#[test]
+fn unsupported_general_keeps_manual_scale_without_motion_or_generated_frames() {
+    let Ok(mut r) = Renderer::offscreen(SIZE, true) else {
+        return;
+    };
+    let dir = Dir(std::env::temp_dir().join(format!("mw-scale-{}", std::process::id())));
+    std::fs::create_dir_all(&dir.0).unwrap();
+    r.set_quality(Quality {
+        scale: 0.5,
+        temporal: true,
+        method: mw_graphics::UpscaleMethod::General,
+        ..Quality::default()
+    });
+    r.set_frame_generator(|device| Box::new(Extrapolator::new(device)))
+        .expect("装上插帧");
+    for step in 0..3 {
+        draw(&mut r, step as f32, 0.02, &dir.0.join("real.png"));
+        let (size, why) = r.render_size();
+        assert_eq!(size, SIZE.map(|n| n / 2));
+        assert!(why.is_some());
+        assert_eq!(r.upscale_method(), None);
+        assert!(!r.save_generated(&dir.0.join("made.png")).unwrap());
+    }
+    r.set_quality(Quality::default());
+    draw(&mut r, 3., 0.02, &dir.0.join("real.png"));
+    assert_eq!(r.render_size(), (SIZE, None));
+}
+
 #[test]
 fn the_extra_frame_lands_near_the_true_half_step() {
     let Some(mut r) = renderer(true) else { return };

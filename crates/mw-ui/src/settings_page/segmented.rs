@@ -2,8 +2,7 @@
 
 use crate::keybinds::accessibility::HoldMode;
 use crate::settings::{
-    Field, GroundCover, NeuralModel, ParticleDensity, SceneHintMode, Settings, ShaderTier,
-    UiBrightness, UiStyle, UpscaleMethod,
+    Field, GroundCover, ParticleDensity, SceneHintMode, Settings, ShaderTier, UiBrightness, UiStyle,
 };
 
 /// 返回分段器字段的选项文案列表与当前选中下标。
@@ -44,37 +43,6 @@ pub(super) fn segmented_options(f: Field, s: &Settings) -> Option<(Vec<String>, 
                 .iter()
                 .position(|&t| t == s.shaders)
                 .unwrap_or(0);
-            Some((labels, idx))
-        }
-        Field::UpscaleMethod => {
-            let mut methods = vec![UpscaleMethod::Own, UpscaleMethod::General];
-            if s.upscale.xess_installed {
-                methods.push(UpscaleMethod::XessSr);
-            }
-            methods.push(UpscaleMethod::Ai);
-            methods.push(UpscaleMethod::Neural);
-            let labels = methods
-                .iter()
-                .map(|m| {
-                    tr(match m {
-                        UpscaleMethod::Own => "settings.val.upscale_own",
-                        UpscaleMethod::General => "settings.val.upscale_general",
-                        UpscaleMethod::XessSr => "settings.val.upscale_xess",
-                        UpscaleMethod::Ai => "settings.val.upscale_ai",
-                        UpscaleMethod::Neural => "settings.val.upscale_neural",
-                    })
-                })
-                .collect();
-            let cur = s.upscale.method();
-            let idx = methods.iter().position(|&m| m == cur).unwrap_or(0);
-            Some((labels, idx))
-        }
-        Field::NeuralModel => {
-            let labels = vec![
-                tr(NeuralModel::V2.label_key()),
-                tr(NeuralModel::V1.label_key()),
-            ];
-            let idx = usize::from(s.upscale.neural_model == NeuralModel::V1);
             Some((labels, idx))
         }
         Field::Particles => {
@@ -143,26 +111,6 @@ pub(super) fn apply_segmented(f: Field, idx: usize, s: &mut Settings) -> bool {
         Field::Shaders => {
             let t = idx.min(ShaderTier::ALL.len() - 1) as f32 / (ShaderTier::ALL.len() - 1) as f32;
             s.set_fraction(Field::Shaders, t);
-        }
-        Field::UpscaleMethod => {
-            let mut methods = vec![UpscaleMethod::Own, UpscaleMethod::General];
-            if s.upscale.xess_installed {
-                methods.push(UpscaleMethod::XessSr);
-            }
-            methods.push(UpscaleMethod::Ai);
-            methods.push(UpscaleMethod::Neural);
-            let target = methods[idx.min(methods.len() - 1)];
-            let on = s.upscale.temporal();
-            s.upscale.method = target;
-            s.upscale.temporal =
-                Some(on || matches!(target, UpscaleMethod::Ai | UpscaleMethod::Neural));
-        }
-        Field::NeuralModel if s.upscale.method() == UpscaleMethod::Neural => {
-            s.upscale.neural_model = if idx == 0 {
-                NeuralModel::V2
-            } else {
-                NeuralModel::V1
-            };
         }
         Field::Particles => {
             let t = idx.min(ParticleDensity::ALL.len() - 1) as f32

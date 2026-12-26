@@ -119,7 +119,8 @@ impl Renderer {
 
     /// 上一帧是否真的走了时域超分；还在后台编译、用不了或窗口太小时为假。
     pub fn upscaling(&self) -> bool {
-        self.stage.targets.temporal.is_some()
+        // 录制失败的当帧仍持有时域贴图，实际已改用普通放大。
+        self.stage.method().is_some()
     }
 
     /// 装上或撤掉宿主自己的超分算法，当场生效；见 [`crate::UpscalerFactory`]。

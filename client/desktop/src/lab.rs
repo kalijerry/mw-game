@@ -128,7 +128,7 @@ pub fn apply(gpu: &mut Renderer, game: &VoxelGame) {
     }
     crate::far_view::force(s.session.active(mw_horizon::ID));
     crate::far_view::sync(gpu, game);
-    upscale::sync(&s.session, gpu);
+    upscale::sync(&s.session);
     drop(s);
     crate::voxel_view::fit_fog(gpu, game.view_distance());
 }
@@ -159,14 +159,6 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
         if let Err(why) = s.session.set(e.id, on) {
             eprintln!("实验开关读写失败：{why}");
         }
-        // 超分对比的几项是单选。
-        if on && upscale::IDS.contains(&e.id) {
-            for other in upscale::IDS.iter().filter(|id| **id != e.id) {
-                if let Err(why) = s.session.set(other, false) {
-                    eprintln!("实验开关读写失败：{why}");
-                }
-            }
-        }
         // 重新打开后要再跑够一段时间才算正常。
         s.started = Instant::now();
         s.confirmed = false;
@@ -174,15 +166,20 @@ pub fn toggle(row: usize, on: bool, gpu: &mut Renderer, game: &VoxelGame) {
     apply(gpu, game);
 }
 
-/// 超分对比开着时切到下一项。返回有没有切。
-pub fn next_upscaler(gpu: &mut Renderer, game: &VoxelGame) -> bool {
-    let Some(id) = upscale::next() else {
+/// 实验版 F3+Y 在通用超分测试与玩家自己的画质设置之间切换。
+pub fn toggle_upscale(gpu: &mut Renderer, game: &VoxelGame) -> bool {
+    let Some(row) = EXPERIMENTS.iter().position(|e| e.id == upscale::ID) else {
         return false;
     };
-    let Some(row) = EXPERIMENTS.iter().position(|e| e.id == id) else {
+    let Some(Ok(state)) = STATE.get().map(Mutex::lock) else {
         return false;
     };
-    toggle(row, true, gpu, game);
+    if state.session.forced_off() || crate::fast_raster::enabled() {
+        return false;
+    }
+    let on = !state.session.chosen(upscale::ID);
+    drop(state);
+    toggle(row, on, gpu, game);
     true
 }
 

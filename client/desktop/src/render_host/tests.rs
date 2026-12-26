@@ -138,7 +138,6 @@ fn baseline_host_degrades_optional_hooks_safely() {
     assert!(!host.is_layered());
     assert!(!host.has_breach_texture());
     assert_eq!(host.upscale_method(), None);
-    assert_eq!(host.upscale_refused(), None);
     assert!(!host.generating());
     assert_eq!(host.frame_generation_problem(), None);
     assert_eq!(host.generation_state(), None);

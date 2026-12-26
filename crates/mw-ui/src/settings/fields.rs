@@ -58,10 +58,6 @@ pub enum Field {
     RenderScale,
     /// 时域超分开关。
     Upscale,
-    /// 超分算法。
-    UpscaleMethod,
-    /// 自研神经修正模型版本。
-    NeuralModel,
     /// 超分锐化。
     Sharpness,
     /// 插帧。
@@ -163,8 +159,6 @@ pub const FIELDS: &[(Field, &str)] = &[
     (Field::DepthBlur, "settings.field.depth_blur"),
     (Field::RenderScale, "settings.field.render_scale"),
     (Field::Upscale, "settings.field.upscale"),
-    (Field::UpscaleMethod, "settings.field.upscale_method"),
-    (Field::NeuralModel, "settings.field.neural_model"),
     (Field::Sharpness, "settings.field.sharpness"),
     (Field::FrameGen, "settings.field.frame_gen"),
     (Field::FpsCap, "settings.field.fps_cap"),

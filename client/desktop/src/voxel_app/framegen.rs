@@ -66,9 +66,7 @@ impl Play {
     /// 现在要不要插帧：测试时临时改过的优先，否则看设置。
     pub(super) fn wants_generation(&self) -> bool {
         let u = &self.vui.ui.ui.settings.upscale;
-        !crate::fast_raster::enabled()
-            && !u.model_method()
-            && self.overlay.gen_test.wants(u.generating())
+        !crate::fast_raster::enabled() && self.overlay.gen_test.wants(u.generating())
     }
 
     /// 装上或撤掉插帧（经 [`crate::render_host::RenderHost`] 对 `wgpu` 与原生 `Metal` 统一生效）。
@@ -100,9 +98,7 @@ impl Play {
         let settings = &self.vui.ui.ui.settings;
         let (setting, user) = (settings.upscale.generating(), settings.fps_cap);
         let vsync = settings.vsync;
-        if settings.upscale.model_method() {
-            self.overlay.gen_test.cancel_flip();
-        } else if self.overlay.gen_test.apply_flip(setting) {
+        if self.overlay.gen_test.apply_flip(setting) {
             self.apply_quality();
         }
         if let Some(why) = self.gpu.frame_generation_problem().map(str::to_owned) {
@@ -215,11 +211,7 @@ impl Play {
         if crate::fast_raster::enabled() {
             return parts.join(" · ");
         }
-        parts.push(tr(if self.vui.ui.ui.settings.upscale.model_method() {
-            "desk.hud.dbg_framegen_ai"
-        } else {
-            "desk.hud.dbg_framegen_keys"
-        }));
+        parts.push(tr("desk.hud.dbg_framegen_keys"));
         parts.join(" · ")
     }
 

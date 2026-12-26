@@ -37,22 +37,16 @@ fn a_failed_tier_steps_down_one_at_a_time() {
 }
 
 #[test]
-fn ai_is_explicit_and_uses_half_resolution() {
-    let settings = Settings::from_json(r#"{"upscale":{"method":"ai","scale":80}}"#).unwrap();
-    assert_eq!(method(&settings), UpscaleMethod::Ai);
-    assert!(settings.upscale.temporal());
-    assert_eq!(settings.upscale.scale(), 50);
-    assert_eq!(settings.upscale.sharpness(), 0.);
-}
-
-#[test]
-fn neural_defaults_to_v2_and_locks_half_resolution() {
-    let settings = Settings::from_json(r#"{"upscale":{"method":"neural","scale":80}}"#).unwrap();
-    assert_eq!(method(&settings), UpscaleMethod::General);
-    assert_eq!(settings.upscale.neural_model, settings::NeuralModel::V2);
-    assert!(settings.upscale.temporal());
-    assert_eq!(settings.upscale.scale(), 50);
-    assert_eq!(settings.upscale.sharpness(), 0.);
+fn legacy_algorithms_switch_to_general_without_forcing_scale_or_sharpness() {
+    for old in ["own", "ai", "neural", "xess_sr", "general"] {
+        let json = format!(
+            r#"{{"upscale":{{"method":"{old}","temporal":true,"scale":80,"sharpness":0.4}}}}"#
+        );
+        let settings = Settings::from_json(&json).unwrap();
+        assert!(settings.upscale.temporal());
+        assert_eq!(settings.upscale.scale(), 80);
+        assert_eq!(settings.upscale.sharpness(), 0.4);
+    }
 }
 
 fn state(setting: ShaderTier, forced: bool, settled: Option<ShaderTier>) -> Shaders {
@@ -62,9 +56,6 @@ fn state(setting: ShaderTier, forced: bool, settled: Option<ShaderTier>) -> Shad
         settled,
         roomy: 0,
         warned: false,
-        neural_warned: false,
-        installed_neural: None,
-        refusal_shown: None,
         unavailable: false,
         auto: Default::default(),
     }

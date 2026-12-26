@@ -250,9 +250,6 @@ impl RenderHost for MetalHost {
     fn upscale_method(&self) -> Option<HostUpscaleMethod> {
         self.quality.upscale_method(&self.renderer)
     }
-    fn upscale_refused(&self) -> Option<&str> {
-        self.quality.upscale_refused(&self.renderer)
-    }
     fn generating(&self) -> bool {
         self.renderer.frame_interpolation()
     }
