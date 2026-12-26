@@ -75,7 +75,7 @@ impl ChunkStreamer {
             .filter(|n| self.mesh_step.get(n).copied() == Some(1));
         for pos in stale.iter().map(|(p, _)| *p).chain(fine_next_to) {
             // 改设置时丢弃在途的旧步长和旧接缝。成批改动仍要整批换上，之后再补。
-            if changed && self.meshing > 0 && !self.groups.holds(&pos) {
+            if changed && self.meshing > 0 && self.latest.get(&pos) != self.groups.requested(&pos) {
                 self.latest.remove(&pos);
             }
             self.wanting_mesh.insert(pos);

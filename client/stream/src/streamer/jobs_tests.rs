@@ -90,20 +90,27 @@ fn a_player_can_start_with_no_rings_then_change_detail_without_moving() {
 
 #[test]
 fn switching_to_full_detail_discards_an_old_job_before_collecting_it() {
-    let mut s = test_streamer(1, 3, 1);
-    let p = ChunkPos::new(6, 0, 0);
-    s.world.insert_chunk(p, Chunk::filled(mw_world::BlockId(1)));
-    s.set_player_view(12, 6);
-    s.retier();
-    let (_, job) = s.prepare_mesh_job(p, false);
-    assert_eq!(s.mesh_step[&p], 2);
-    s.set_player_view(12, 12);
-    job();
-    let out = s.update(BlockPos::new(8, 8, 8));
-    assert_eq!(s.meshing, 0);
-    assert!(out.meshes.is_empty() && !s.is_chunk_meshed(p));
-    assert_eq!(s.mesh_step[&p], 1);
-    assert!(s.wanting_mesh.contains(&p), "等邻居到齐后补细网格");
+    for next_batch in [false, true] {
+        let mut s = test_streamer(1, 3, 1);
+        let p = ChunkPos::new(6, 0, 0);
+        s.world.insert_chunk(p, Chunk::filled(mw_world::BlockId(1)));
+        s.set_player_view(12, 6);
+        s.retier();
+        let (_, job) = s.prepare_mesh_job(p, false);
+        assert_eq!(s.mesh_step[&p], 2);
+        if next_batch {
+            s.world.mark_mesh_dirty(p);
+            s.swap_together();
+            assert!(s.groups.holds(&p));
+        }
+        s.set_player_view(12, 12);
+        job();
+        let out = s.update(BlockPos::new(8, 8, 8));
+        assert_eq!(s.meshing, 0);
+        assert!(out.meshes.is_empty() && !s.is_chunk_meshed(p));
+        assert_eq!(s.mesh_step[&p], 1);
+        assert!(s.wanting_mesh.contains(&p), "等邻居到齐后补细网格");
+    }
 }
 
 #[test]
