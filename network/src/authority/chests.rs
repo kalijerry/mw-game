@@ -38,6 +38,11 @@ pub(super) struct ChestHost {
     pub(super) sim: super::chests_furnace::FurnaceSim,
     /// 箱子域的页账本。
     pages: PageLedger,
+    /// 已标记为 `"frontier"` 战利品箱、等待首次打开填充的坐标与来源描述符。
+    pub(super) loot_chests:
+        std::collections::BTreeMap<[Coord; 3], super::frontier_loot::FrontierChestKind>,
+    /// 已完成首次战利品填充的宝箱坐标账本，确保重复打开不刷物。
+    pub(super) loot_ledger: super::frontier_loot::LootChestLedger,
 }
 
 impl ChestHost {
@@ -50,6 +55,8 @@ impl ChestHost {
             saved: 0,
             sim: Default::default(),
             pages: Default::default(),
+            loot_chests: Default::default(),
+            loot_ledger: Default::default(),
         }
     }
 
@@ -91,6 +98,8 @@ impl ChestHost {
             saved: rev,
             sim: Default::default(),
             pages,
+            loot_chests: Default::default(),
+            loot_ledger: Default::default(),
         })
     }
 

@@ -241,5 +241,48 @@ pub(in crate::authority) fn collect_site_ids(
     Ok(ids)
 }
 
+/// 玩家首次打开标记为 `"frontier"` 战利品箱坐标时调用：确定性填充物品并标脏以便落盘；
+/// 重复打开或容器已有物品时幂等跳过，不刷物不覆盖。
+pub(in crate::authority) fn maybe_fill_on_open(
+    st: &mut super::state::AuthorityState,
+    pos: [Coord; 3],
+    kind: FrontierChestKind,
+) -> Result<LootFillOutcome, String> {
+    let seed = st.world_info.0;
+    let preset = st.world_info.2.clone();
+    let now_ms = st.world.now_ms();
+    let ext = mw_sites::SitePackExt::default();
+    let chests = &mut st.dim.chests;
+    let outcome = try_fill_loot_chest(
+        &preset,
+        seed,
+        pos,
+        kind,
+        &ext,
+        &mut chests.loot_ledger,
+        &mut chests.containers,
+        now_ms,
+    )?;
+    if matches!(outcome, LootFillOutcome::Filled(_)) {
+        chests.mark_external();
+    }
+    Ok(outcome)
+}
+
+/// 若 `pos` 已登记为待填充的 `"frontier"` 战利品箱，则执行首次填充并移除待办标记。
+pub(in crate::authority) fn maybe_fill_registered_on_open(
+    st: &mut super::state::AuthorityState,
+    pos: [Coord; 3],
+) -> Result<Option<LootFillOutcome>, String> {
+    let Some(kind) = st.chests.loot_chests.get(&pos).copied() else {
+        return Ok(None);
+    };
+    let outcome = maybe_fill_on_open(st, pos, kind)?;
+    st.chests.loot_chests.remove(&pos);
+    Ok(Some(outcome))
+}
+
+#[cfg(test)]
+mod open_tests;
 #[cfg(test)]
 mod tests;

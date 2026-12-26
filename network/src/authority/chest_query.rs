@@ -110,7 +110,7 @@ fn encode_one(
 
 /// 在模拟线程上鉴权并读取。区块不在该玩家授权范围内一律拒绝，不区分有无容器。
 pub(super) fn answer(
-    st: &AuthorityState,
+    st: &mut AuthorityState,
     ticket: &[u8; 32],
     pos: [Coord; 3],
 ) -> Result<ChestSnapshot> {
@@ -124,10 +124,14 @@ pub(super) fn answer(
         .grants
         .authorize(ticket, super::command::chunk_of_block(&pos))
         .context("chest access denied")?;
-    let locks = &st.chests.containers.locks;
-    ensure!(locks.allows(pos, player.0), "容器已上锁");
+    ensure!(
+        st.chests.containers.locks.allows(pos, player.0),
+        "容器已上锁"
+    );
+    super::frontier_loot::maybe_fill_registered_on_open(st, pos)
+        .map_err(|e| anyhow::anyhow!("frontier loot fill failed: {e}"))?;
     let mut snap = st.chests.query(pos, st.world.now_ms())?;
-    if let Some(access) = locks.get(pos) {
+    if let Some(access) = st.chests.containers.locks.get(pos) {
         snap.data = snap.data.map(|data| access.owner_window(data, player.0));
     }
     Ok(snap)
