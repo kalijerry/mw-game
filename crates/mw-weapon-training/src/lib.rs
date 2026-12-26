@@ -7,9 +7,12 @@
 
 use std::collections::VecDeque;
 
+pub mod assembly;
 /// 潮汐港的分步练习。
 pub mod drill;
 mod firing;
+pub mod mount;
+pub mod sight;
 mod types;
 
 pub use types::*;

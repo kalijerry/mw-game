@@ -1,7 +1,8 @@
-//! 潮汐港八发演练。加 --play 逐步决策，不加参数输出标准局。
+//! 潮汐港八发演练。--play 逐步决策，--yard 对照不同装配和平台。
 
 use mw_weapon_training::{
-    drill::{replay, Disconnect, Route, Step},
+    assembly::Layout,
+    drill::{replay, trial, Disconnect, Obstacle, Route, Step, QUAY, SHIP, TANK},
     Outcome, Policy, Reject,
 };
 use std::io::{self, Write};
@@ -71,15 +72,44 @@ fn choice(prompt: &str) -> io::Result<bool> {
     }
 }
 
+fn yard() -> io::Result<()> {
+    println!("潮汐港　/　同一堵墙，同一艘靶船。每行独立开局，只确认一次。");
+    for (station, pose) in [("岸座", QUAY), ("车头抬高", TANK), ("船体左移并横摇", SHIP)]
+    {
+        println!("\n{station}");
+        for (name, layout) in [
+            ("高处手持", Layout::Handheld),
+            ("墙孔机关", Layout::Wall),
+            ("四节长炮", Layout::Long),
+            ("双联短炮", Layout::Twin),
+        ] {
+            let step = trial(layout, pose, Obstacle::Wall)
+                .map_err(|e| io::Error::other(format!("装配失败 {e:?}")))?;
+            let [left, right] = step
+                .confirmation
+                .ok_or_else(|| io::Error::other("缺少确认"))?
+                .map_err(|e| io::Error::other(format!("请求被拒 {e:?}")))?;
+            let result = if layout == Layout::Twin {
+                format!("左口 {}　右口 {}", describe(left), describe(right))
+            } else {
+                describe(left)
+            };
+            println!("{name}　{result}　翻牌 {}", step.ledger.flipped);
+        }
+    }
+    Ok(())
+}
+
 fn run() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
     let play = match (args.next().as_deref(), args.next()) {
         (Some("--play"), None) => true,
+        (Some("--yard"), None) => return yard(),
         (None, None) => false,
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "可选参数为 --play",
+                "可选参数为 --play 或 --yard",
             ))
         }
     };

@@ -98,6 +98,8 @@ pub enum Supply {
 /// 本次请求无法执行的原因。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reject {
+    /// 场景装配不完整，或安装点与姿态不合法。
+    InvalidSetup,
     /// 非本职操作或席位已撤销。
     Unauthorized,
     /// 本代炮手已经处理过此号或更大的请求号。

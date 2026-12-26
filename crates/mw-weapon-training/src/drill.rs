@@ -1,13 +1,13 @@
 //! 潮汐港六步演练。场景只提供外部输入，逐口结果、到靶和账目由训练局计算。
 
+mod site;
+
 use crate::{
-    Aim, Device, Gate, Impact, Ledger, Outcome, Policy, Reject, Role, Select, Side, Supply,
+    assembly::Layout, Aim, Impact, Ledger, Outcome, Policy, Reject, Role, Select, Side, Supply,
     Training, COOLDOWN_TICKS, FLIGHT_TICKS, SIGHT_TICKS,
 };
-use mw_coord::Coord;
-
-const BUOY: [Coord; 3] = [12, 1, -16];
-const WALL: [Coord; 3] = [3, 1, -4];
+use site::Station;
+pub use site::{trial, Obstacle, QUAY, SHIP, TANK};
 
 /// 货列过境时，断线与发射提交的先后。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -74,48 +74,38 @@ fn finish(
 
 /// 从相同的八发库存开始，按选定分支重放。用游戏时刻而非画面帧数推进。
 pub fn replay(route: Route) -> Result<[Step; 6], Reject> {
-    let mut t = Training::new(Device::Twin, 3, 2);
-    let observer = t.take_seat(Role::Observer);
-    let gunner = t.take_seat(Role::Gunner);
-    t.set_target(Some(BUOY));
-    t.observe(Some(BUOY));
-    t.aim_at(Some(BUOY));
+    let (mut station, observer, gunner) = Station::new(Layout::Twin, QUAY)?;
+    let t = station.refresh(Obstacle::Clear, Some(Side::Right))?;
     let denied = t.fire(observer, 1, Aim::Direct, Select::Both, Policy::Ready);
     let shot = t.fire(gunner, 1, Aim::Direct, Select::Right, Policy::Ready);
-    let clear = finish(&mut t, Some(shot), Some(denied))?;
+    let clear = finish(t, Some(shot), Some(denied))?;
 
     t.load(gunner, 2, Side::Right, Supply::Rack)?;
-    t.observe(Some(BUOY));
+    let t = station.refresh(Obstacle::Wall, None)?;
     let mark = t.designate(observer)?;
-    t.set_gate(Side::Left, Gate::Blocked(WALL));
     let shot = t.fire(gunner, 3, Aim::Marked(mark), Select::Both, route.wall);
     // 船在弹抵达前离开原位。出膛与翻牌是两件事。
     t.set_target(None);
-    let wall = finish(&mut t, Some(shot), None)?;
+    let wall = finish(t, Some(shot), None)?;
 
-    t.set_gate(Side::Left, Gate::Open);
-    t.observe(None);
-    t.aim_at(None);
+    let t = station.refresh(Obstacle::Island, None)?;
     t.advance_to(t.now() + SIGHT_TICKS + 1)?;
     let stale = t.fire(gunner, 4, Aim::Marked(mark), Select::Both, Policy::Ready);
-    let island = finish(&mut t, Some(stale), None)?;
+    let island = finish(t, Some(stale), None)?;
 
     if !t.loaded(Side::Right) {
         t.load(gunner, 5, Side::Right, Supply::Rack)?;
     }
-    t.observe(Some(BUOY));
-    t.set_target(Some(BUOY));
+    let t = station.refresh(Obstacle::Train, None)?;
     let aim = Aim::Marked(t.designate(observer)?);
-    t.set_gate(Side::Left, Gate::Forbidden);
     let fire = |t: &mut Training| t.fire(gunner, 6, aim, Select::Both, Policy::Ready);
-    let committed = (route.disconnect == Disconnect::After).then(|| fire(&mut t));
+    let committed = (route.disconnect == Disconnect::After).then(|| fire(t));
     t.leave(gunner);
-    let delayed = fire(&mut t);
-    let rail = finish(&mut t, committed, Some(delayed))?;
+    let delayed = fire(t);
+    let rail = finish(t, committed, Some(delayed))?;
 
-    t.set_gate(Side::Left, Gate::Open);
     let local = t.take_seat(Role::Gunner);
-    t.aim_at(Some(BUOY));
+    let t = station.refresh(Obstacle::Clear, Some(Side::Left))?;
     let hand = route
         .manual
         .then(|| t.fire(local, 1, Aim::Direct, Select::Left, Policy::Ready));
@@ -123,12 +113,12 @@ pub fn replay(route: Route) -> Result<[Step; 6], Reject> {
     if !t.loaded(Side::Right) {
         t.load(local, 2, Side::Right, Supply::Box)?;
     }
-    let outage = finish(&mut t, hand, None)?;
+    let outage = finish(t, hand, None)?;
 
     t.leave(local);
     t.take_seat(Role::Gunner);
-    t.observe(Some(BUOY));
+    let t = station.refresh(Obstacle::Clear, None)?;
     t.designate(observer)?;
-    let reconnect = finish(&mut t, None, None)?;
+    let reconnect = finish(t, None, None)?;
     Ok([clear, wall, island, rail, outage, reconnect])
 }
