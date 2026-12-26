@@ -16,6 +16,11 @@ const fn goal(
     }
 }
 
+/// 工业主线终局通关里程碑名。
+pub const FACTORY_ENDGAME_GOAL: &str = "终局通关";
+/// 工业主线时代总数。
+pub const FACTORY_ERA_COUNT: usize = 8;
+
 /// 工业/库网/终局主线全 8 时代里程碑（供 `mw-autoplay --mode factory` 使用）。
 pub const FACTORY_GOALS: &[Goal] = &[
     // 时代 1：石器
@@ -96,8 +101,34 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("超越", "跃迁门核心", &[("warp_gate_core", 1)], 360),
     goal(
         "超越",
-        "终局通关",
+        FACTORY_ENDGAME_GOAL,
         &[("warp_gate_core", 1), ("star_core_fuel", 10)],
         180,
     ),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn covers_all_eight_eras_and_ends_with_victory_goal() {
+        let mut eras = Vec::new();
+        for g in FACTORY_GOALS {
+            if eras.last() != Some(&g.era) {
+                eras.push(g.era);
+            }
+        }
+        assert_eq!(eras.len(), FACTORY_ERA_COUNT);
+        assert_eq!(
+            eras,
+            vec![
+                "石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越"
+            ]
+        );
+        let last = FACTORY_GOALS.last().expect("non-empty goals");
+        assert_eq!(last.name, FACTORY_ENDGAME_GOAL);
+        assert!(last.items.contains(&("warp_gate_core", 1)));
+        assert!(last.items.contains(&("star_core_fuel", 10)));
+    }
+}

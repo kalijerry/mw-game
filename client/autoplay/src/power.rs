@@ -161,7 +161,7 @@ impl Bot {
     }
 
     /// 顺着电缆摸一遍，返回这台机器连着的电缆和发电机（兼容 `cable_t*` 与 `generator_t*`）。
-    fn grid(&self, at: BlockPos) -> (Vec<BlockPos>, Vec<BlockPos>) {
+    pub(crate) fn grid(&self, at: BlockPos) -> (Vec<BlockPos>, Vec<BlockPos>) {
         let (mut cables, mut engines) = (Vec::<BlockPos>::new(), Vec::new());
         let mut next = vec![at];
         while let Some(p) = next.pop() {

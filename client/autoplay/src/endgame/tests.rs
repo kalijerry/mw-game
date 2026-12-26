@@ -1,0 +1,88 @@
+use super::*;
+use std::collections::BTreeSet;
+
+#[test]
+fn endgame_site_layout_and_power_line_are_consistent() {
+    let origin = BlockPos::new(-10_000_000_000_i64, 68, 25_000_000_000_i64);
+    let layout = EndgamePlan::site_layout(origin);
+    assert_eq!(layout.len(), 4);
+    let unique: BTreeSet<_> = layout.iter().map(|(_, p)| *p).collect();
+    assert_eq!(unique.len(), 4);
+    let keys: Vec<_> = layout.iter().map(|(k, _)| *k).collect();
+    assert_eq!(
+        keys,
+        vec![
+            PARTICLE_COLLECTOR,
+            DENSE_COMPRESSOR,
+            STAR_FUEL_SYNTHESIZER,
+            WARP_GATE_CORE
+        ]
+    );
+    assert_eq!(
+        EndgamePlan::power_line(),
+        vec!["cable_t5", "transformer_t5", "cable_t2", "generator_t2"]
+    );
+}
+
+#[test]
+fn endgame_state_machine_requires_tier_five_segments_fuel_and_ten_seconds() {
+    let gate = BlockPos::new(1_000_000_000, 64, -1_000_000_000);
+    let mut plan = EndgamePlan::new(gate);
+    assert_eq!(plan.phase, EndgamePhase::CollectParticles);
+
+    plan.record_particles(1);
+    assert_eq!(plan.phase, EndgamePhase::CompressCore);
+    plan.record_dense_core(1);
+    assert_eq!(plan.phase, EndgamePhase::SynthesizeFuel);
+    plan.record_fuel(9);
+    assert_eq!(plan.phase, EndgamePhase::SynthesizeFuel);
+    plan.record_fuel(1);
+    assert_eq!(plan.phase, EndgamePhase::CraftSegments);
+    plan.mark_segments_ready();
+    assert_eq!(plan.phase, EndgamePhase::PlaceWarpGate);
+    plan.mark_gate_placed(gate);
+    assert_eq!(plan.phase, EndgamePhase::WireTierFivePower);
+
+    // 四档供电不能进入装料与充能阶段。
+    plan.set_grid_tier(4);
+    assert_eq!(plan.phase, EndgamePhase::WireTierFivePower);
+    plan.set_grid_tier(5);
+    assert_eq!(plan.phase, EndgamePhase::LoadGate);
+    assert_eq!(plan.missing_gate_loads().len(), 5);
+
+    for seg in WARP_SEGMENTS {
+        assert!(plan.load_segment(seg));
+    }
+    assert!(!plan.load_segment("unknown_segment"));
+    assert_eq!(plan.phase, EndgamePhase::LoadGate);
+    plan.load_fuel(WARP_FUEL_REQUIRED);
+    assert!(plan.missing_gate_loads().is_empty());
+    assert_eq!(plan.phase, EndgamePhase::ChargeGate);
+
+    // 充能中途降档时进度冻结且不会误判胜利。
+    assert!(!plan.advance_charge(4_000, 4_000));
+    assert_eq!(plan.charge_ms, 4_000);
+    plan.set_grid_tier(4);
+    assert!(!plan.advance_charge(10_000, 14_000));
+    assert_eq!(plan.charge_ms, 4_000);
+    assert!(!plan.is_victory());
+
+    // 恢复五档供电后补满 10 秒即触发通关。
+    plan.set_grid_tier(5);
+    assert!(plan.advance_charge(6_000, 20_000));
+    assert!(plan.is_victory());
+    assert_eq!(plan.victory_at_ms, Some(20_000));
+}
+
+#[test]
+fn parses_factory_victory_notice_format() {
+    assert_eq!(
+        parse_factory_victory_notice("factory_victory:12345:warp_gate,star_forge"),
+        Some((
+            12_345,
+            vec!["warp_gate".to_owned(), "star_forge".to_owned()]
+        ))
+    );
+    assert_eq!(parse_factory_victory_notice("other:123:x"), None);
+    assert_eq!(parse_factory_victory_notice("factory_victory:bad:x"), None);
+}

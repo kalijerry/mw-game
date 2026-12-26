@@ -4,7 +4,7 @@ use super::*;
 
 impl Bot {
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
-    pub(super) fn wire_up(
+    pub(crate) fn wire_up(
         &mut self,
         station: &str,
         at: BlockPos,
