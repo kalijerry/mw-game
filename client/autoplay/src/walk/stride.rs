@@ -195,7 +195,10 @@ impl Bot {
         let cap = pillar_clear_cells(f, at)
             .into_iter()
             .find(|&p| self.is_solid(p))
-            .map_or_else(|| self.name(at.offset([0, 2, 0])).to_owned(), |p| self.name(p).to_owned());
+            .map_or_else(
+                || self.name(at.offset([0, 2, 0])).to_owned(),
+                |p| self.name(p).to_owned(),
+            );
         Err(format!(
             "垫脚没成功：手里 {:?}，这格 {}，脚下 {}，头上 {cap}，脚 ({:.2},{:.2},{:.2})（最高 {max_y:.2}，准星 {:?}）",
             self.inv.held().map(|s| self.items.get(s.item).key.clone()),
@@ -263,8 +266,19 @@ impl Bot {
 
 /// 垫脚起跳时可能碰头的四角格（`at.y + 2` 层，含玩家半宽与微小偏移余量）。
 fn pillar_clear_cells(f: Vec3, at: BlockPos) -> [BlockPos; 4] {
-    let cs = [(-0.35f32, -0.35f32), (-0.35, 0.35), (0.35, -0.35), (0.35, 0.35)];
-    cs.map(|(dx, dz)| BlockPos::new((f.x + dx).floor() as Coord, at.y + 2, (f.z + dz).floor() as Coord))
+    let cs = [
+        (-0.35f32, -0.35f32),
+        (-0.35, 0.35),
+        (0.35, -0.35),
+        (0.35, 0.35),
+    ];
+    cs.map(|(dx, dz)| {
+        BlockPos::new(
+            (f.x + dx).floor() as Coord,
+            at.y + 2,
+            (f.z + dz).floor() as Coord,
+        )
+    })
 }
 
 /// 垫脚起跳最高高度远低于正常跳跃（疑遭头顶邻格顶住）。

@@ -189,7 +189,8 @@ impl Bot {
             return false;
         }
         let h = self.game.hunger_view();
-        let low = h.max > 0 && (h.bar <= 14 || (self.health > 0 && self.health < 14 && h.bar < h.max));
+        let low =
+            h.max > 0 && (h.bar <= 14 || (self.health > 0 && self.health < 14 && h.bar < h.max));
         let Some((key, _, eat_ms)) = low.then(|| self.best_food()).flatten() else {
             return false;
         };
