@@ -100,14 +100,19 @@ impl Queue {
                     self.urgent.push(pos);
                 }
             }
-            Ask::Forget(pos) => {
-                self.urgent.retain(|p| *p != pos);
-                self.wanted.remove(&pos);
-                self.recent.remove(&pos);
-                self.cooling.remove(&pos);
-                self.refresh.retain(|(p, _)| *p != pos);
-                if let Some(flight) = self.flying.get_mut(&pos) {
-                    flight.discard();
+            Ask::Forget(mut positions) => {
+                // 两条有序队列各扫一遍，保留未撤销区块的相对顺序。
+                positions.sort_unstable();
+                self.urgent.retain(|p| positions.binary_search(p).is_err());
+                self.refresh
+                    .retain(|(p, _)| positions.binary_search(p).is_err());
+                for pos in positions {
+                    self.wanted.remove(&pos);
+                    self.recent.remove(&pos);
+                    self.cooling.remove(&pos);
+                    if let Some(flight) = self.flying.get_mut(&pos) {
+                        flight.discard();
+                    }
                 }
             }
             Ask::Clear => {

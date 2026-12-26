@@ -78,6 +78,7 @@ pub(crate) enum WorkerMsg {
         line: String,
     },
     SetLoadedChunks {
+        serial: u64,
         chunks: Vec<ChunkPos>,
         ack_seq: u64,
     },

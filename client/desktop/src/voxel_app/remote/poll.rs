@@ -100,7 +100,7 @@ impl Play {
         let Some(session) = self.net.as_ref() else {
             return;
         };
-        for ev in session.poll_events() {
+        for ev in session.poll_frame_events() {
             crate::probe::bundle_msg(
                 mw_net::optrace::bundle::MsgDir::Rx,
                 event_tag(&ev),
@@ -153,6 +153,7 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::PipeCargo(_) => "pipe_cargo",
         SessionEvent::DeckBlocks { .. } => "deck_blocks",
         SessionEvent::Decks { .. } => "decks",
+        SessionEvent::SceneClearing => "scene_clear",
         SessionEvent::ChunkRevoked { .. } => "chunk_revoke",
         SessionEvent::Presence { .. } => "presence",
         SessionEvent::Held(_) => "held",

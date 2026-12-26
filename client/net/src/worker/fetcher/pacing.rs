@@ -38,7 +38,12 @@ impl Pacing {
     pub(super) fn handle(&mut self, ask: &Ask) {
         match ask {
             Ask::Clear | Ask::Spawn { .. } => *self = Self::default(),
-            Ask::Forget(pos) | Ask::Urgent(pos) => {
+            Ask::Forget(positions) => {
+                for pos in positions {
+                    self.busy_streaks.remove(pos);
+                }
+            }
+            Ask::Urgent(pos) => {
                 self.busy_streaks.remove(pos);
             }
             _ => {}
@@ -114,7 +119,7 @@ mod tests {
             p.on_result(pos, busy, false).unwrap().0,
             Duration::from_millis(250)
         );
-        p.handle(&Ask::Forget(pos));
+        p.handle(&Ask::Forget(vec![pos]));
         assert_eq!(
             p.on_result(pos, busy, false).unwrap().0,
             Duration::from_millis(250)

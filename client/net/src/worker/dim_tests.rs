@@ -91,7 +91,12 @@ async fn stale_epoch_clears_caches_and_the_old_write_is_reported_not_executed() 
         e,
         SessionEvent::DimensionChanged { scope } if scope.epoch == old.epoch + 1
     )));
-    assert!(events
+    let index = |test: fn(&SessionEvent) -> bool| events.iter().position(test).unwrap();
+    let clearing = index(|e| matches!(e, SessionEvent::SceneClearing));
+    let dim = index(|e| matches!(e, SessionEvent::DimensionChanged { .. }));
+    let spawn = index(|e| matches!(e, SessionEvent::Spawn { .. }));
+    assert!(clearing < dim && dim < spawn);
+    assert!(events[clearing..dim]
         .iter()
         .any(|e| matches!(e, SessionEvent::ChunkRevoked { pos: p } if *p == pos)));
     assert!(w.views.is_empty());

@@ -34,8 +34,8 @@ pub(super) enum Ask {
     Refresh(ChunkPos, Box<View>),
     /// 刚改过的区块，插到所有下载前面取整块。
     Urgent(ChunkPos),
-    /// 主线程卸载了它，在途的结果也不要了。
-    Forget(ChunkPos),
+    /// 主线程卸载了一批区块，整批在途的结果都不要了。
+    Forget(Vec<ChunkPos>),
     /// 断线、换维度：清空并暂停，直到下一次 `Spawn`。
     Clear,
     /// 切换到新的客户端实例（例如接入本机弱网转发代理）。
@@ -234,11 +234,9 @@ async fn run(
                     inputs.flow.entered();
                 }
                 pacing.handle(&ask);
-                let forgot = if let Ask::Forget(pos) = ask {
-                    Some(pos)
-                } else {
-                    None
-                };
+                if let Ask::Forget(positions) = &ask {
+                    inputs.diag.remove_batch(positions);
+                }
                 let cleared = queue.handle(ask);
                 let dropped = queue.take_dropped();
                 if cleared {
@@ -247,9 +245,6 @@ async fn run(
                     refresh = JoinSet::new();
                     urgent = JoinSet::new();
                 } else {
-                    if let Some(pos) = forgot {
-                        inputs.diag.remove(pos);
-                    }
                     inputs.diag.remove_batch(&dropped);
                 }
             }

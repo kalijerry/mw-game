@@ -68,10 +68,7 @@ fn start_server(
     (addr, auth, handle)
 }
 
-fn wait_for<F>(session: &NetSession, timeout: Duration, mut pred: F)
-where
-    F: FnMut(&SessionEvent) -> bool,
-{
+fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&SessionEvent) -> bool) {
     let deadline = Instant::now() + timeout;
     let mut seen: Vec<String> = Vec::new();
     while Instant::now() < deadline {
@@ -98,6 +95,7 @@ where
                 SessionEvent::Vehicles(f) => format!("Vehicles({})", f.vehicles.len()),
                 SessionEvent::Motions(m) => format!("Motions({})", m.len()),
                 SessionEvent::PipeCargo(m) => format!("PipeCargo({})", m.cargo.len()),
+                SessionEvent::SceneClearing => "SceneClearing".into(),
                 SessionEvent::ChunkRevoked { pos } => format!("Revoked({pos:?})"),
                 SessionEvent::Roster { players, .. } => format!("Roster({})", players.len()),
                 SessionEvent::Inventory { revision, .. } => format!("Inventory({revision})"),

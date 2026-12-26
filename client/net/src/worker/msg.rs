@@ -32,8 +32,15 @@ impl Worker {
                 self.cooldowns.clear();
                 self.emit(SessionEvent::StateChanged(SessionState::Connecting));
             }
-            WorkerMsg::SetLoadedChunks { chunks, ack_seq } => {
-                self.apply_loaded_chunks(chunks, ack_seq);
+            WorkerMsg::SetLoadedChunks {
+                serial,
+                chunks,
+                ack_seq,
+            } => {
+                // 传送后主线程可能还没收到新落点，旧清单不能撤掉新场景的区块。
+                if self.connected && serial == self.presence.spawn_serial {
+                    self.apply_loaded_chunks(chunks, ack_seq);
+                }
             }
             WorkerMsg::RefreshChunks(chunks) => self.vehicles.refresh(chunks),
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
