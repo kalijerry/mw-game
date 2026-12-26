@@ -199,6 +199,7 @@ mod jobs;
 #[cfg(test)]
 mod jobs_tests;
 mod light_jobs;
+mod light_order;
 mod mesh_jobs;
 mod mesh_queue;
 mod metrics;
