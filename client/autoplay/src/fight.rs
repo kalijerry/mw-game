@@ -246,7 +246,7 @@ mod tests {
         let truce = flee_truce_until(50.0, 0.0);
         assert!(50.0 < truce);
         assert!(50.0 + TRUCE - 0.05 < truce);
-        assert!(!(50.0 + TRUCE < truce));
+        assert!(truce <= 50.0 + TRUCE);
     }
 
     #[test]
