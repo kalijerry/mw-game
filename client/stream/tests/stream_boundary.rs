@@ -1,5 +1,7 @@
 //! 补光和卸载后的网格状态。用实心地层区分没有面可画和仍在等网格。
 
+mod mesh_diff;
+
 use mw_scene::voxel::ChunkMesh;
 use mw_stream::{ChunkStreamer, StreamChunkStage, StreamConfig};
 use mw_world::{
@@ -145,6 +147,34 @@ impl ChunkSource for Seam {
     }
 }
 
+// 先在原处重建，再移动到下一步。同一视点、同一分环，确保比较期间没有换区块或改光照。
+fn check_edge(s: &mut ChunkStreamer, eye: BlockPos, p: ChunkPos, batch: &[ChunkMesh]) {
+    let key = [p.x, p.y, p.z];
+    let stamp = s.world_mut().loaded_stamp();
+    let before = s.world().share_around(p, 1);
+    s.remesh([p]);
+    let rebuilt = settle(s, eye);
+    assert!(stamp.matches(s.world()), "加载集合改变，不能对照");
+    let after = s.world().share_around(p, 1);
+    let core = before.iter().position(|c| c.pos == p).unwrap();
+    let empty = ChunkMesh {
+        key,
+        ..Default::default()
+    };
+    let actual = batch.iter().rfind(|m| m.key == key).unwrap_or(&empty);
+    let reference = rebuilt.iter().rfind(|m| m.key == key).unwrap_or(&empty);
+    mesh_diff::check(reference, actual, (&after[core].chunk, &before[core].chunk));
+    for (a, b) in before.iter().zip(&after) {
+        assert_eq!(a.pos, b.pos);
+        assert!(Arc::ptr_eq(&a.chunk, &b.chunk), "方块代次变化 {:?}", a.pos);
+        assert_eq!(
+            a.light_revision, b.light_revision,
+            "邻接光照变化 {:?}",
+            a.pos
+        );
+    }
+}
+
 #[test]
 fn outer_two_steps_at_radius_32() {
     let mut reg = Registry::new();
@@ -169,14 +199,17 @@ fn outer_two_steps_at_radius_32() {
         assert!(s.is_chunk_loaded(p.offset([-1, 0, 0])));
         assert!(s.is_chunk_meshed(p) && !s.draws(p));
     }
-    let first = settle(&mut s, ChunkPos::new(4, 4, 5).origin());
+    let edge = ChunkPos::new(4, 4, 5).origin();
+    let first = settle(&mut s, edge);
     assert!(!s.is_chunk_loaded(a.offset([-1, 0, 0])));
     assert!(s.is_chunk_loaded(b.offset([-1, 0, 0])));
-    assert!(s.draws(a) && !s.draws(b));
+    let first_draws = s.draws(a) && !s.draws(b);
+    check_edge(&mut s, edge, a, &first);
+    assert!(first_draws);
     let here = ChunkPos::new(4, 4, 6).origin();
     let second = settle(&mut s, here);
     assert!(!s.is_chunk_loaded(b.offset([-1, 0, 0])));
-    assert!(s.draws(a) && s.draws(b));
+    let second_draws = s.draws(a) && s.draws(b);
     for p in [a, b] {
         // 完成后可能已被有限容量的诊断表淘汰。
         assert!(matches!(
@@ -185,14 +218,6 @@ fn outer_two_steps_at_radius_32() {
         ));
     }
 
-    // 两次自动重建都应与在相同邻接条件下从头重建得到的几何一致。
-    s.remesh([a, b]);
-    let rebuilt = settle(&mut s, here);
-    for (p, batch) in [(a, first), (b, second)] {
-        let key = [p.x, p.y, p.z];
-        let mesh = batch.iter().rfind(|m| m.key == key).unwrap();
-        let reference = rebuilt.iter().find(|m| m.key == key).unwrap();
-        assert!(!mesh.opaque.is_empty());
-        assert_eq!(mesh.opaque, reference.opaque);
-    }
+    check_edge(&mut s, here, b, &second);
+    assert!(second_draws);
 }
