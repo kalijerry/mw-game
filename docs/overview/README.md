@@ -114,7 +114,7 @@ flowchart TB
 | --- | --- | --- |
 | Cargo 工作区 | 3 | 根工作区 191 个；network/ 1 个；client/ 28 个 |
 | 本地 Cargo 包总数 | 220 | `crates/` 181（含 48 个 `mw-mod-*` 接线包）、`apps/` 10、`client/` 28、`network/` 1 |
-| 内部直接依赖边 | 941 | 运行期 `[dependencies]` 864 条，`dev`/`build` 77 条（含目标条件依赖） |
+| 内部直接依赖边 | 940 | 运行期 `[dependencies]` 863 条，`dev`/`build` 77 条（含目标条件依赖） |
 <!-- arch-overview:end -->
 
 物品与配方拆分见[各包数据表](content-and-packs.md)，逐包入口与说明见[代码地图](../code-map.md)。
