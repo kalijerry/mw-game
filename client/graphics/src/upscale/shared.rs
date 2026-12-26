@@ -30,6 +30,7 @@ pub struct Shared {
     sizes: [[u32; 2]; 2],
     dilate: Dilate,
     scratch: Scratch,
+    size_error: Option<&'static str>,
 }
 
 /// 算法要求调用方提供的中间资源，外加一张扩张过的运动贴图。
@@ -75,7 +76,7 @@ impl Engine {
 impl Shared {
     /// 设备缺什么；`None` 表示可用。
     pub fn missing(device: &Device, backend: Backend) -> Option<&'static str> {
-        if backend != Backend::Vulkan && !(cfg!(windows) && backend == Backend::Dx12) {
+        if !(backend == Backend::Vulkan || cfg!(windows) && backend == Backend::Dx12) {
             Some("当前图形后端不支持超分")
         } else if !device.features().contains(FEATURES)
             || device.limits().max_storage_textures_per_shader_stage < STORAGE_TEXTURES
@@ -96,6 +97,7 @@ impl Shared {
                 sizes,
                 dilate: Dilate::new(device),
                 scratch: Scratch::new(device, sizes[0]),
+                size_error: None,
             };
             made.rehearse(queue, linear).map(|()| made)
         })?
@@ -166,6 +168,23 @@ impl Upscaler for Shared {
     }
 
     fn resize(&mut self, queue: &Queue, render: [u32; 2], display: [u32; 2]) {
+        // resize 接口没有返回值。先核对上一帧深度的缓冲与调度上限，失败交给 record 走统一回退。
+        let limits = self.device.limits();
+        let pixels = u64::from(render[0]) * u64::from(render[1]);
+        let buffer_limit = limits
+            .max_storage_buffer_binding_size
+            .min(limits.max_buffer_size);
+        let max_groups = u64::from(limits.max_compute_workgroups_per_dimension);
+        self.size_error = if pixels * 4 > buffer_limit {
+            Some("通用超分的深度缓冲超过设备上限")
+        } else if matches!(self.engine, Engine::Vulkan(_)) && pixels.div_ceil(512) > max_groups {
+            Some("通用超分的深度清理超过设备调度上限")
+        } else {
+            None
+        };
+        if self.size_error.is_some() {
+            return;
+        }
         match &mut self.engine {
             Engine::Vulkan(engine) => engine.1.resize(queue, render, display),
             #[cfg(windows)]
@@ -180,6 +199,9 @@ impl Upscaler for Shared {
         encoder: &mut CommandEncoder,
         i: &Inputs<'_>,
     ) -> Result<Option<CommandBuffer>, String> {
+        if let Some(why) = self.size_error {
+            return Err(why.into());
+        }
         let [render_size, upscale_size] = self.sizes;
         let own = &self.scratch;
         self.dilate

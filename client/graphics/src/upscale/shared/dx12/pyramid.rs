@@ -3,7 +3,7 @@ use wgpu::naga::{
     self, back::hlsl, front::spv, valid, AddressSpace, MemoryDecorations, ShaderStage,
 };
 
-pub fn pyramid_hlsl(words: &[u32]) -> Result<String, String> {
+pub(super) fn pyramid_hlsl(words: &[u32], inputs: u32) -> Result<String, String> {
     let mut module = spv::Frontend::new(words.iter().copied(), &spv::Options::default())
         .parse()
         .map_err(|e| e.to_string())?;
@@ -31,9 +31,9 @@ pub fn pyramid_hlsl(words: &[u32]) -> Result<String, String> {
     }
     // wgpu 29 的 DX12 根签名按资源类别分别从 0 编号，包含未被使用的槽。
     // 两种布局均以 t0..tN 开头，随后为原子缓冲 u0 和贴图，最后是常量 b0。
-    let (start, target) = match (counter, mip) {
-        (Some(2), Some(9)) => (2, " : register(u7);"),
-        (Some(4), Some(10)) => (4, " : register(u6);"),
+    let (start, target) = match (inputs, counter, mip) {
+        (2, Some(2), Some(9)) => (2, " : register(u7);"),
+        (4, Some(4), Some(10)) => (4, " : register(u6);"),
         _ => return Err("无法识别金字塔的绑定布局".into()),
     };
     let mut opts = hlsl::Options {

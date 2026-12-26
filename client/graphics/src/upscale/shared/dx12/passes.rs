@@ -35,8 +35,8 @@ impl Passes {
             r#"
             @group(0) @binding(0) var<storage, read_write> depth: array<f32>;
             @compute @workgroup_size(128)
-            fn main(@builtin(global_invocation_id) id: vec3u) {
-                let base = id.x * 4u;
+            fn main(@builtin(global_invocation_id) id: vec3u, @builtin(num_workgroups) grid: vec3u) {
+                let base = (id.x + id.y * grid.x * 128u) * 4u;
                 for (var j = base; j < min(base + 4u, arrayLength(&depth)); j++) {
                     depth[j] = 1.0;
                 }
@@ -76,12 +76,13 @@ impl Pass {
     }
 
     fn pyramid(d: &Device, name: &str, bytes: &[u8], inputs: u32) -> Result<Self, String> {
-        let source = super::pyramid::pyramid_hlsl(&util::make_spirv_raw(bytes))?;
+        let source = super::pyramid::pyramid_hlsl(&util::make_spirv_raw(bytes), inputs)?;
         // SAFETY: 只接收锁定版本的内置计算着色器。转换时核对一致性声明和入口，
         // 这里和调度使用同一套连续寄存器布局，保留未写入的下采样层。
         let module = unsafe {
             d.create_shader_module_passthrough(ShaderModuleDescriptorPassthrough {
                 label: Some(name),
+                num_workgroups: (256, 1, 1),
                 hlsl: Some(source.into()),
                 ..Default::default()
             })

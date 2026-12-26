@@ -67,10 +67,13 @@ impl Dx12 {
             label: Some("temporal upscale"),
             timestamp_writes: None,
         });
+        // 超宽窗口的清理可能超过一维调度上限。多出的线程由着色器检查实际缓冲长度。
+        let groups = (w * height).div_ceil(512);
+        let rows = groups.div_ceil(d.limits().max_compute_workgroups_per_dimension);
         p.clear.run(
             d,
             &mut pass,
-            [(w * height).div_ceil(512), 1],
+            [groups.div_ceil(rows), rows],
             &[(0, previous())],
         );
         p.prepare.run(
