@@ -6,6 +6,8 @@
 
 use mw_gates::access::flight_fuel;
 
+pub use crate::manifest::{CargoManifest, ManifestError, KNOWN_ORES};
+
 /// 一座钻机出一块矿要多少游戏毫秒。
 pub const ORE_MS: u64 = 2_000;
 /// 发射节拍，毫秒。
@@ -26,6 +28,13 @@ pub struct Pod {
     pub arrive_ms: u64,
     /// 份数。
     pub cargo: u32,
+}
+
+impl Pod {
+    /// 核对多矿种货单总量是否与当前无类型标量 `cargo` 一致。
+    pub fn reconcile_manifest(&self, manifest: &CargoManifest) -> Result<(), ManifestError> {
+        manifest.verify_total(self.cargo)
+    }
 }
 
 /// 一处外域发射台的账。
@@ -107,6 +116,11 @@ impl Freight {
     /// 在路上或停靠的总份数。
     pub fn in_transit(&self) -> u32 {
         self.pods.iter().map(|p| p.cargo).sum()
+    }
+
+    /// 核对多矿种货单总量是否与当前无类型标量 `hold` 一致。
+    pub fn reconcile_hold(&self, manifest: &CargoManifest) -> Result<(), ManifestError> {
+        manifest.verify_total(self.hold)
     }
 
     pub(crate) fn encode(&self, out: &mut Vec<u8>) {
@@ -199,5 +213,34 @@ mod tests {
         f.advance(PERIOD_MS * 20, 2, |_| true);
         assert_eq!(f.pods.len(), MAX_PODS);
         assert_eq!(f.hold, HOLD_CAPACITY);
+    }
+
+    #[test]
+    fn reconciles_manifest_with_legacy_scalars() {
+        let mut f = Freight::default();
+        f.set_drills(0, 1);
+        f.advance(600_000, 2, |_| true);
+        let pod = f.pods[0];
+        let mut pod_manifest = CargoManifest::new();
+        pod_manifest
+            .load("ore_tungsten", 200, POD_CAPACITY)
+            .unwrap();
+        pod_manifest.load("ore_uranium", 100, POD_CAPACITY).unwrap();
+        assert_eq!(pod.reconcile_manifest(&pod_manifest), Ok(()));
+
+        pod_manifest.load("ore_titanium", 1, POD_CAPACITY).unwrap();
+        assert_eq!(
+            pod.reconcile_manifest(&pod_manifest),
+            Err(ManifestError::TotalMismatch {
+                expected: 300,
+                actual: 301
+            })
+        );
+
+        f.advance(700_000, 2, |_| true);
+        assert_eq!(f.hold, 50);
+        let hold_manifest =
+            CargoManifest::from_scalar("ore_tungsten", f.hold, HOLD_CAPACITY).unwrap();
+        assert_eq!(f.reconcile_hold(&hold_manifest), Ok(()));
     }
 }
