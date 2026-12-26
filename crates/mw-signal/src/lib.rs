@@ -14,6 +14,7 @@
 #![deny(missing_docs)]
 
 mod activity;
+mod actuators;
 mod cells;
 mod chip;
 mod part;
@@ -25,6 +26,10 @@ mod sweep;
 mod topology;
 
 pub use activity::Activity;
+pub use actuators::{
+    plan_piston_push, DispenserState, NotePitch, ObserverState, PistonAction, PistonMove,
+    PistonPlan, PistonReject, OBSERVER_PULSE_TICKS, PISTON_PUSH_LIMIT,
+};
 pub use cells::FACES;
 pub use chip::{Chip, Design};
 use mw_coord::Coord;
