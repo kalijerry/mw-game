@@ -7,14 +7,31 @@ use mw_play::{FarTerrain, VoxelGame};
 use mw_world::{coord, Coord};
 use std::cell::{Cell, RefCell};
 use std::sync::mpsc::{channel, sync_channel, Receiver, Sender};
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
+
+type Request = ([Coord; 2], Weak<()>);
+
+struct Requests {
+    send: Sender<Request>,
+    current: Arc<()>,
+}
+
+impl Requests {
+    // 只有当前请求持有强引用。换世界丢弃整个状态时也会取消后台取样。
+    fn send(&mut self, center: [Coord; 2]) -> bool {
+        self.current = Arc::new(());
+        self.send
+            .send((center, Arc::downgrade(&self.current)))
+            .is_ok()
+    }
+}
 
 /// 离上次中心超过这么远（方块）就重算。
 const RECENTER: i32 = 384;
 
 struct State {
     feed: Feed,
-    ask: Sender<[Coord; 2]>,
+    ask: Requests,
     ready: Receiver<Field>,
     center: [Coord; 2],
     /// 要了一张还没收到。
@@ -38,24 +55,29 @@ fn colors(game: &VoxelGame) -> BlockColors {
 fn worker(
     terrain: FarTerrain,
     colors: Arc<BlockColors>,
-) -> Result<(Sender<[Coord; 2]>, Receiver<Field>), String> {
-    let (ask, asked) = channel::<[Coord; 2]>();
+) -> Result<(Requests, Receiver<Field>), String> {
+    let (ask, asked) = channel::<Request>();
     let (done, ready) = sync_channel(1);
     std::thread::Builder::new()
         .name("horizon".into())
         .spawn(move || {
             // 取样图和生成器、颜色表、回传通道同寿命，换世界时一并丢弃。
             let mut sampler = Field::sampler();
-            while let Ok(mut center) = asked.recv() {
+            while let Ok(mut request) = asked.recv() {
                 while let Ok(newer) = asked.try_recv() {
-                    center = newer;
+                    request = newer;
                 }
-                let origin = Field::origin_around(center.map(i64::from));
+                let (center, token) = request;
+                let expired = || token.strong_count() == 0;
+                if expired() {
+                    continue;
+                }
+                let origin = Field::origin_around(center);
                 let span = (REACH * 2.) as i64;
                 // 整平索引包含边缘外的小村，树冠查询只依赖当前格的世界坐标。
                 let hamlets =
                     terrain.hamlet_clearings(origin, [origin[0] + span, origin[1] + span]);
-                let field = sampler.recenter(origin, |x, z| {
+                let Some(field) = sampler.recenter_until(origin, expired, |x, z| {
                     let paint = |name: &str, shade: u16| {
                         let color = colors.get(name).unwrap_or([128; 3]);
                         color.map(|v| (u16::from(v) * shade / 100) as u8)
@@ -98,14 +120,22 @@ fn worker(
                             }
                         }
                     }
-                });
-                if done.send(field).is_err() {
+                }) else {
+                    continue;
+                };
+                if !expired() && done.send(field).is_err() {
                     break;
                 }
             }
         })
         .map_err(|e| format!("远景线程起不来：{e}"))?;
-    Ok((ask, ready))
+    Ok((
+        Requests {
+            send: ask,
+            current: Arc::new(()),
+        },
+        ready,
+    ))
 }
 
 fn here(game: &VoxelGame) -> [Coord; 2] {
@@ -149,7 +179,7 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
 }
 
 fn install(gpu: &mut Renderer, game: &VoxelGame, terrain: FarTerrain) -> Result<(), String> {
-    let (ask, ready) = worker(terrain, Arc::new(colors(game)))?;
+    let (mut ask, ready) = worker(terrain, Arc::new(colors(game)))?;
     let feed = Feed::default();
     let own = feed.clone();
     gpu.set_scene_effect(ID, |device| Box::new(Horizon::new(device, own)))?;
@@ -180,7 +210,7 @@ fn frame(game: &VoxelGame) {
         if (0..2).any(|i| (at[i] - state.center[i]).abs() > coord(RECENTER)) {
             state.feed.borrow_mut().field = None;
             state.center = at;
-            state.waiting = state.ask.send(at).is_ok();
+            state.waiting = state.ask.send(at);
         }
         let radius = game.view_distance();
         let mut inbox = state.feed.borrow_mut();

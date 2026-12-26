@@ -37,87 +37,16 @@ pub struct Bed {
 /// 取样最多用几个线程。只占一半核心，剩下的留给区块载入。
 const SAMPLERS: usize = 8;
 
-/// 一个世界的一张原始采样图，只在后台线程持有，换世界或取样规则时重新创建。
-pub struct Sampler {
-    origin: Option<[i64; 2]>,
-    cells: Vec<Cell>,
-}
+// 本包不依赖世界库，保持与桌面传入的 Coord 同宽。
+type Coord = i64;
 
-impl Sampler {
-    /// 按对齐的世界坐标复用交叠格。相同坐标的取样结果必须与窗口位置无关。
-    pub fn recenter(
-        &mut self,
-        origin: [i64; 2],
-        column: impl Fn(i64, i64) -> Cell + Sync,
-    ) -> Field {
-        let shift = self.origin.take().and_then(|old| {
-            let offset = |i: usize| {
-                let d = origin[i].checked_sub(old[i])?;
-                let step = i64::from(CELL);
-                (d % step == 0 && d.unsigned_abs() < step as u64 * SIZE as u64)
-                    .then_some((d / step) as isize)
-            };
-            Some([offset(0)?, offset(1)?])
-        });
-        if let Some([dx, dz]) = shift {
-            // 每轴分成保留段和新露出的段。按行连续搬一次，中间跨过的无效列随后覆盖。
-            let split = |d: isize| {
-                let n = d.unsigned_abs();
-                if d >= 0 {
-                    (0..SIZE - n, SIZE - n..SIZE)
-                } else {
-                    (n..SIZE, 0..n)
-                }
-            };
-            let (x, new_x) = split(dx);
-            let (z, new_z) = split(dz);
-            let src = dz.max(0) as usize * SIZE + dx.max(0) as usize;
-            let dst = z.start * SIZE + x.start;
-            let len = (z.len() - 1) * SIZE + x.len();
-            self.cells.copy_within(src..src + len, dst);
-            sample(&mut self.cells, origin, 0..SIZE, new_z, &column);
-            sample(&mut self.cells, origin, new_x, z, &column);
-        } else {
-            sample(&mut self.cells, origin, 0..SIZE, 0..SIZE, &column);
-        }
-        self.origin = Some(origin);
-        // 水色邻域在图边截断，移动后即使地形没变也要重算。
-        Field::assemble(origin, self.cells.iter().copied())
-    }
-}
-
-/// 只在指定矩形内按行分工，沿任一方向移动都能用到全部采样线程。
-fn sample(
-    cells: &mut [Cell],
-    origin: [i64; 2],
-    x: std::ops::Range<usize>,
-    z: std::ops::Range<usize>,
-    column: &(impl Fn(i64, i64) -> Cell + Sync),
-) {
-    if x.is_empty() || z.is_empty() {
-        return;
-    }
+fn sampler_threads() -> usize {
     let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let threads = (cores / 2).clamp(1, SAMPLERS);
-    let rows = z.len().div_ceil(threads);
-    let span = i64::from(CELL);
-    let at = |o: i64, i: usize| o + i as i64 * span + span / 2;
-    let strip = &mut cells[z.start * SIZE..z.end * SIZE];
-    std::thread::scope(|scope| {
-        for (band, part) in strip.chunks_mut(rows * SIZE).enumerate() {
-            let x = x.clone();
-            let first = z.start + band * rows;
-            scope.spawn(move || {
-                for (i, row) in part.chunks_mut(SIZE).enumerate() {
-                    let wz = at(origin[1], first + i);
-                    for (j, cell) in row[x.clone()].iter_mut().enumerate() {
-                        *cell = column(at(origin[0], x.start + j), wz);
-                    }
-                }
-            });
-        }
-    });
+    (cores / 2).clamp(1, SAMPLERS)
 }
+
+mod sampler;
+pub use sampler::Sampler;
 
 /// 一整片远景。各表都按 `x + z * SIZE` 排列。
 pub struct Field {
@@ -150,7 +79,7 @@ impl Field {
             water: None,
         };
         Sampler {
-            origin: None,
+            origins: vec![None; SIZE],
             cells: vec![empty; SIZE * SIZE],
         }
     }
@@ -158,7 +87,22 @@ impl Field {
     /// 按 `column` 逐格取样，它收到格子中心的世界坐标。分行交给几个线程并行取样。
     pub fn build(origin: [i64; 2], column: impl Fn(i64, i64) -> Cell + Sync) -> Self {
         let mut cells = Self::sampler().cells;
-        sample(&mut cells, origin, 0..SIZE, 0..SIZE, &column);
+        let rows = SIZE.div_ceil(sampler_threads());
+        let step = Coord::from(CELL);
+        let at = |o: Coord, i: usize| o + i as Coord * step + step / 2;
+        std::thread::scope(|scope| {
+            for (band, part) in cells.chunks_mut(rows * SIZE).enumerate() {
+                let column = &column;
+                scope.spawn(move || {
+                    for (i, row) in part.chunks_mut(SIZE).enumerate() {
+                        let z = at(origin[1], band * rows + i);
+                        for (j, cell) in row.iter_mut().enumerate() {
+                            *cell = column(at(origin[0], j), z);
+                        }
+                    }
+                });
+            }
+        });
         Self::assemble(origin, cells)
     }
 
