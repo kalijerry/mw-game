@@ -37,6 +37,8 @@ impl GpuChunk {
 pub(super) struct Sheets {
     /// 冰和玻璃。
     pub clear: bool,
+    /// 冰等会散射的介质，是 clear 的子集。
+    pub ice: bool,
     /// 水。发光的液体算在上一种里。
     pub wet: bool,
 }
@@ -45,6 +47,7 @@ impl Sheets {
     pub fn or(self, other: Self) -> Self {
         Self {
             clear: self.clear || other.clear,
+            ice: self.ice || other.ice,
             wet: self.wet || other.wet,
         }
     }

@@ -1,6 +1,7 @@
 //! 认出哪些贴图层是液体。
 use crate::voxel::chunk_table::Sheets;
 use crate::voxel::layers::LayerTable;
+use crate::voxel::surface_array::IceLayers;
 use mw_scene::voxel::vertex::{flags, ChunkVertex};
 use mw_scene::voxel::MeshPart;
 
@@ -22,12 +23,21 @@ impl Liquids {
         v.flags & flags::EMISSIVE == 0 && liquid()
     }
 
-    /// 这块网格里有没有水、有没有别的半透明方块。
-    pub fn sort(&self, part: &MeshPart, layers: &LayerTable) -> Sheets {
-        part.vertices.iter().fold(Sheets::default(), |seen, v| {
-            let wet = self.is_wet(v, layers);
-            seen.or(Sheets { clear: !wet, wet })
-        })
+    /// 上传时一次认出水、其他半透明面和其中要画冰的面。
+    pub fn sort(&self, part: &MeshPart, layers: &LayerTable, ice: &IceLayers) -> Sheets {
+        let mut seen = Sheets::default();
+        for v in &part.vertices {
+            if self.is_wet(v, layers) {
+                seen.wet = true;
+            } else {
+                seen.clear = true;
+                seen.ice = seen.ice || ice.contains(layers.layer(v.tile));
+            }
+            if seen.wet && seen.ice {
+                break;
+            }
+        }
+        seen
     }
 
     /// 预先记下液体用的贴图。整片封冻的水没有露天的液面，靠网格里的标志认不出来。
