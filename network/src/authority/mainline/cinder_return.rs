@@ -23,7 +23,7 @@ pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionI
         bail!("cinder_rift dimension not mounted");
     }
     let need_portal = !st.mainline.cinder_return_placed;
-    let need_guards = !st.mainline.guards_seeded;
+    let need_guards = !st.mainline.guards_seeded || st.mainline.sentinel_hp.is_empty();
     if !need_portal && !need_guards {
         return Ok(());
     }
