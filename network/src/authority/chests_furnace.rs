@@ -5,6 +5,9 @@
 //! 装载时一律从装载那一刻起算（存档前已统一补算过）。补算不改容器修订：命令按内容核对，
 //! 读取方拿到的是补算后的内容。
 
+#[cfg_attr(not(test), allow(dead_code))]
+pub(in crate::authority) mod furnace_kind;
+
 use super::chests::ChestHost;
 use super::chests_view::ChestSnap;
 use mw_coord::Coord;
