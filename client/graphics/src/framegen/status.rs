@@ -79,7 +79,7 @@ impl Renderer {
         Some(self.presenter()?.presented())
     }
 
-    /// 真实帧画好到生成帧送出、生成帧送出到下一张真实帧画好，各隔多少毫秒（平滑过）。
+    /// 真实帧画好到首张生成帧送出、末张生成帧送出到下一张真实帧画好，各隔多少毫秒（平滑过）。
     /// 两个数接近才是均匀的。还没送过生成帧时为 `None`。
     pub fn presented_gaps(&self) -> Option<[f32; 2]> {
         self.presenter()?.gaps()

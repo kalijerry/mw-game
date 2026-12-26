@@ -84,7 +84,7 @@ fn mean_p99(x: Summary) -> String {
 }
 
 /// 最高档把云影、水面和玻璃等单独打点，其他档位的水面计在半透明里。
-const BUDGET: [(&str, &[&str]); 9] = [
+const BUDGET: &[(&str, &[&str])] = &[
     ("阴影图与灯影", &["shadow", "shadow_far", "lamps"]),
     ("不透明方块", &["opaque"]),
     ("天空与云", &["clouds", "sky", "shade"]),
@@ -97,6 +97,7 @@ const BUDGET: [(&str, &[&str]); 9] = [
     ("全局光照", &["global light"]),
     ("超分", &["upscale"]),
     ("后处理", &["post"]),
+    ("插帧", &["framegen"]),
 ];
 
 /// 按帧预算表归类。先在每一帧里相加再求分位，所以不能拿步骤表的数字直接加出来。

@@ -106,7 +106,7 @@ impl Renderer {
     pub(crate) fn draw_hand(
         &mut self,
         encoder: &mut CommandEncoder,
-        targets: [Option<&TextureView>; 2],
+        targets: (&TextureView, &[TextureView]),
     ) {
         let count = self.hand.count;
         let (Some(kit), Some(uniform), Some(voxels)) =

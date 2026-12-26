@@ -5,11 +5,11 @@ use std::time::{Duration, Instant};
 use wgpu::*;
 
 impl Renderer {
-    /// 记录界面通道；有生成帧时在它上面用同一份网格再叠一次。返回回调附带的命令缓冲，和网格化、上传、记录三段耗时。
+    /// 真实帧和所有生成帧共用同一份界面网格。返回回调附带的命令缓冲，和网格化、上传、记录三段耗时。
     pub(crate) fn draw_hud(
         &mut self,
         encoder: &mut CommandEncoder,
-        (target, extra_target): (&TextureView, Option<&TextureView>),
+        (target, generated): (&TextureView, &[TextureView]),
         ctx: &egui::Context,
         shapes: Vec<egui::epaint::ClippedShape>,
         pixels_per_point: f32,
@@ -33,7 +33,7 @@ impl Renderer {
         };
         let t2 = Instant::now();
         mw_trace::past("draw.hud.upload", t1, t2);
-        for view in [Some(target), extra_target].into_iter().flatten() {
+        for view in std::iter::once(target).chain(generated) {
             let pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("hud"),
                 color_attachments: &[Some(RenderPassColorAttachment {

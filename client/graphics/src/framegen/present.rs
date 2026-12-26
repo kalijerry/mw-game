@@ -1,20 +1,20 @@
 //! 呈现线程：独占窗口画面，按节奏把真实帧和生成帧送出去，主线程不必等。
 //!
 //! 图形库只有一条命令队列，先提交的先画。推算的画面必须在主线程提交下一帧之前就铺到窗口贴图上，
-//! 否则显卡占满时它要等下一帧画完才能送出，等于没插。所以两张画面的铺放命令一起排进队列后，
-//! 主线程才能提交下一帧（[`Presenter::wait_turn`]）；录制不用等。
+//! 否则显卡占满时它要等下一帧画完才能送出。主线程可以同时录制，提交时等最后一张铺好
+//! （[`Presenter::wait_turn`]）。如果它提前录完，多帧模式放弃还没铺的生成帧。
 //! 送出的时刻从显卡真正画完那一刻算起，不从提交算起。
+mod batch;
+
 use super::Presented;
 use crate::blit::Blit;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use batch::Batch;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use wgpu::*;
-
-/// 等到最后这一小段改成忙等，避开系统计时的粗糙。
-const SPIN: Duration = Duration::from_micros(1500);
 
 /// 每隔这么久看一眼显卡画完没有。
 const PEEK: Duration = Duration::from_micros(200);
@@ -28,8 +28,8 @@ const BREAK: Duration = Duration::from_secs(1);
 pub struct Pair {
     pub slot: usize,
     pub real: TextureView,
-    /// 生成帧，和真实帧送出后隔多久送它。
-    pub extra: Option<(TextureView, Duration)>,
+    /// 按送出顺序排列的生成帧，每个偏移都从同一张真实帧算起。
+    pub extra: Vec<(TextureView, Duration)>,
 }
 
 enum Order {
@@ -40,6 +40,8 @@ enum Order {
 
 #[derive(Default)]
 struct Shared {
+    /// 下一张真实帧已经录好，正在等提交机会。
+    waiting: AtomicBool,
     real: AtomicU64,
     generated: AtomicU64,
     /// 真实帧到生成帧、生成帧到真实帧的平均间隔，微秒；0 表示还没有。
@@ -48,6 +50,12 @@ struct Shared {
 }
 
 impl Shared {
+    fn reset_gaps(&self) {
+        for gap in &self.gaps {
+            gap.store(0, Ordering::Relaxed);
+        }
+    }
+
     /// 把一次间隔并进平均值。断开过的不算。
     fn note(&self, which: usize, gap: Duration) {
         if gap > BREAK {
@@ -118,7 +126,11 @@ impl Presenter {
     /// 等上一帧要铺的画面都排进命令队列，每帧提交前调用一次。
     pub fn wait_turn(&self) {
         // 线程停了的话，下一次 `free_slot` 会报告原因。
-        let _ = self.turn.recv();
+        if self.turn.try_recv().is_err() {
+            self.shared.waiting.store(true, Ordering::Relaxed);
+            let _ = self.turn.recv();
+            self.shared.waiting.store(false, Ordering::Relaxed);
+        }
     }
 
     pub fn show(&self, pair: Pair) {
@@ -187,36 +199,14 @@ impl Window {
             match order {
                 Order::Stop => return Ok(()),
                 Order::Configure(config) => {
+                    last = None;
+                    shared.reset_gaps();
                     self.config = config;
                     self.surface.configure(&self.device, &self.config);
                 }
                 Order::Show(pair) => {
-                    if self.lay(&pair.real)?.map(SurfaceTexture::present).is_some() {
-                        shared.real.fetch_add(1, Ordering::Relaxed);
-                    }
-                    let extra = match &pair.extra {
-                        Some((image, after)) => self.lay(image)?.map(|frame| (frame, *after)),
-                        None => None,
-                    };
-                    // 要在放行主线程之前登记，不然会把下一帧也算进去。
-                    let drawn = extra.is_some().then(|| self.drawn());
-                    let _ = turn.send(());
-                    if let (Some((frame, after)), Some(drawn)) = (extra, drawn) {
-                        let at = self.wait_drawn(&drawn);
-                        if let Some(last) = last {
-                            shared.note(1, at.saturating_duration_since(last));
-                        }
-                        wait_until(at + after);
-                        frame.present();
-                        last = Some(Instant::now());
-                        shared.note(0, at.elapsed());
-                        shared.generated.fetch_add(1, Ordering::Relaxed);
-                    }
-                    if pair.extra.is_none() {
-                        // 中间空了几帧，不算进两种间隔。
-                        last = None;
-                    }
-                    let _ = done.send(pair.slot);
+                    let mut batch = Batch::new(pair.slot, shared, turn, done);
+                    last = batch.show(self, &pair, last)?;
                 }
             }
         }
@@ -253,9 +243,10 @@ impl Window {
     }
 
     /// 等显卡画完。不用图形库的阻塞等待：它等的时候占着锁，主线程提交不了下一帧。
-    fn wait_drawn(&self, drawn: &Receiver<Instant>) -> Instant {
+    fn wait_drawn(&self, drawn: &Receiver<Instant>, batch: &mut Batch<'_>) -> Instant {
         let start = Instant::now();
         while start.elapsed() < LOST {
+            batch.release_if_waiting();
             let _ = self.device.poll(PollType::Poll);
             match drawn.try_recv() {
                 Ok(at) => return at,
@@ -264,14 +255,5 @@ impl Window {
             }
         }
         Instant::now()
-    }
-}
-
-fn wait_until(due: Instant) {
-    if let Some(rest) = due.checked_duration_since(Instant::now() + SPIN) {
-        std::thread::sleep(rest);
-    }
-    while Instant::now() < due {
-        std::hint::spin_loop();
     }
 }

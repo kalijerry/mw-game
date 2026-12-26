@@ -144,3 +144,44 @@ fn nothing_is_made_without_motion_vectors_or_right_after_a_jump() {
     draw(&mut r, 5001., 0., &path("real.png"));
     assert!(!r.generating());
 }
+
+#[test]
+fn each_quarter_frame_tracks_its_own_camera_and_resets_on_a_cut() {
+    let Some(mut r) = renderer(false) else { return };
+    r.set_frame_generator(|device| Box::new(Extrapolator::with_factor(device, 4)))
+        .expect("装上多帧外推");
+    let dir = Dir(std::env::temp_dir().join(format!("mw-framegen-four-{}", std::process::id())));
+    std::fs::create_dir_all(&dir.0).unwrap();
+    let path = |name: &str| dir.0.join(name);
+    let turn = 0.02;
+    for k in 0..=SETTLE {
+        draw(&mut r, k as f32, turn, &path("real.png"));
+    }
+    if !r.upscaling() {
+        assert!(!r.save_generated(&path("made.png")).unwrap());
+        return;
+    }
+    let real = load(&path("real.png"));
+    let mut previous = real.clone();
+    for phase in 0..3 {
+        assert!(r.save_generated_phase(&path("made.png"), phase).unwrap());
+        let made = load(&path("made.png"));
+        assert!(made != previous, "不同相位输出了同一张图");
+        let ahead = (phase + 1) as f32 / 4.;
+        let mut truth = renderer(false).unwrap();
+        for k in 0..=SETTLE {
+            draw(&mut truth, k as f32 + ahead, turn, &path("true.png"));
+        }
+        let want = load(&path("true.png"));
+        let (repeated, generated) = (error(&want, &real), error(&want, &made));
+        println!("转头 {ahead}：重复 {repeated:?}，生成 {generated:?}");
+        assert!(generated.0 < repeated.0);
+        assert!(generated.1 < repeated.1);
+        previous = made;
+    }
+    assert!(!r.save_generated_phase(&path("made.png"), 3).unwrap());
+    draw(&mut r, 5000., turn, &path("real.png"));
+    for phase in 0..3 {
+        assert!(!r.save_generated_phase(&path("made.png"), phase).unwrap());
+    }
+}

@@ -104,7 +104,8 @@ impl Kit {
             pass.set_vertex_buffer(0, self.vertices.slice(..));
             pass.draw(0..d.count, 0..1);
         }
-        for view in d.targets.into_iter().flatten() {
+        let (target, generated) = d.targets;
+        for view in std::iter::once(target).chain(generated) {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("hand composite"),
                 color_attachments: &[Some(RenderPassColorAttachment {

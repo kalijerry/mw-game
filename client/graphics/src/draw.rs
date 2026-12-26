@@ -41,17 +41,16 @@ impl Renderer {
             let local = cubes.frame(self.origin, frame);
             let mut earlier = self.scene(&mut encoder, &local, clean.as_ref().unwrap_or(&target));
             let made = self.generate(&mut encoder, &mut earlier, &local, &target);
-            self.draw_hand(&mut encoder, [Some(&target), made.as_ref()]);
+            if let Some(t) = self.screen.timer.as_ref().filter(|_| clean.is_some()) {
+                t.mark(&mut encoder, "framegen");
+            }
+            let targets = (&target, made.as_deref().unwrap_or_default());
+            self.draw_hand(&mut encoder, targets);
             let scene = t1.elapsed();
             mw_trace::past("draw.scene", t1, t1 + scene);
             let t2 = Instant::now();
-            let (extra, hud_parts) = self.draw_hud(
-                &mut encoder,
-                (&target, made.as_ref()),
-                ctx,
-                out.shapes,
-                out.pixels_per_point,
-            );
+            let (extra, hud_parts) =
+                self.draw_hud(&mut encoder, targets, ctx, out.shapes, out.pixels_per_point);
             let hud = t2.elapsed();
             let s = &self.screen;
             let window = window.filter(|_| copy_out);

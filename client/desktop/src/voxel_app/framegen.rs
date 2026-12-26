@@ -7,7 +7,7 @@ mod sweep;
 use super::shaders::report;
 use super::Play;
 use crate::render_host::{HostGenerationMode, HostGenerationState, HostPresented};
-use mw_ui::settings::{FrameGenLive, UpscaleMethod};
+use mw_ui::settings::FrameGenLive;
 use screen::Screen;
 use std::time::{Duration, Instant};
 use sweep::Sweep;
@@ -66,7 +66,7 @@ impl Play {
     /// 现在要不要插帧：测试时临时改过的优先，否则看设置。
     pub(super) fn wants_generation(&self) -> bool {
         let u = &self.vui.ui.ui.settings.upscale;
-        u.method() != UpscaleMethod::Ai && self.overlay.gen_test.wants(u.generating())
+        !u.model_method() && self.overlay.gen_test.wants(u.generating())
     }
 
     /// 装上或撤掉插帧（经 [`crate::render_host::RenderHost`] 对 `wgpu` 与原生 `Metal` 统一生效）。
@@ -91,7 +91,7 @@ impl Play {
         let settings = &self.vui.ui.ui.settings;
         let (setting, user) = (settings.upscale.generating(), settings.fps_cap);
         let vsync = settings.vsync;
-        if settings.upscale.method() == UpscaleMethod::Ai {
+        if settings.upscale.model_method() {
             self.overlay.gen_test.cancel_flip();
         } else if self.overlay.gen_test.apply_flip(setting) {
             self.apply_quality();

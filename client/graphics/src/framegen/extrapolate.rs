@@ -1,4 +1,4 @@
-//! 默认的生成器：按运动信息把刚画完的一帧往前推半个间隔，不等下一帧，所以不压后真实帧。
+//! 默认的生成器：按运动信息将刚画完的一帧外推到指定时刻，不等下一帧，所以不压后真实帧。
 //!
 //! 两步计算加一步绘制，只用核心规范的功能，各图形后端通用：
 //!
@@ -7,7 +7,7 @@
 //! 3. `fs`：每个输出像素取落点上的运动，回到真实帧取颜色。没有像素落到的地方是刚露出来的背景，
 //!    延伸旁边最远那个表面的颜色。
 //!
-//! 已知简化：假定下半个间隔里运动不变，突然转向时那一张会偏；倒影、影子和半透明跟着所在表面走；
+//! 已知简化：假定整个间隔里运动不变，突然转向时越往后越容易偏；倒影、影子和半透明跟着所在表面走；
 //! 画面边缘露出的部分只能延伸边缘颜色。
 
 use super::{FrameGenerator, GenerateInputs};
@@ -16,12 +16,18 @@ use wgpu::*;
 
 /// 与 `extrapolate.wgsl` 的 `Params` 一致。
 #[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
+#[derive(Clone, Copy, PartialEq, Pod, Zeroable)]
 struct Params {
     render: [u32; 2],
     display: [f32; 2],
     ahead: f32,
     pad: f32,
+}
+
+// 同一次提交前的多次队列写入都会先于绘制生效，每个相位需要自己的参数。
+struct Phase {
+    uniform: Buffer,
+    last: Option<Params>,
 }
 
 /// 落点上的深度和运动，每个绘制像素各四字节。
@@ -37,14 +43,19 @@ pub struct Extrapolator {
     land: ComputePipeline,
     claim: ComputePipeline,
     draw: Option<(TextureFormat, RenderPipeline)>,
-    params: Buffer,
+    phases: Vec<Phase>,
     sampler: Sampler,
     landed: Option<Landed>,
 }
 
 impl Extrapolator {
-    /// 编译计算步骤；绘制步骤等知道窗口格式后再编译。
+    /// 默认在两张真实帧之间生成一张画面。
     pub fn new(device: &Device) -> Self {
+        Self::with_factor(device, 2)
+    }
+
+    /// 倍数含真实帧，限制在 2 至 4。落点缓冲由各相位顺序复用。
+    pub fn with_factor(device: &Device, factor: usize) -> Self {
         let module = device.create_shader_module(include_wgsl!("extrapolate.wgsl"));
         let compute = |name| {
             device.create_compute_pipeline(&ComputePipelineDescriptor {
@@ -60,12 +71,17 @@ impl Extrapolator {
             land: compute("land"),
             claim: compute("claim"),
             draw: None,
-            params: device.create_buffer(&BufferDescriptor {
-                label: Some("frame generation"),
-                size: size_of::<Params>() as u64,
-                usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }),
+            phases: (1..factor.clamp(2, 4))
+                .map(|_| Phase {
+                    uniform: device.create_buffer(&BufferDescriptor {
+                        label: Some("frame generation"),
+                        size: size_of::<Params>() as u64,
+                        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+                        mapped_at_creation: false,
+                    }),
+                    last: None,
+                })
+                .collect(),
             sampler: device.create_sampler(&SamplerDescriptor {
                 mag_filter: FilterMode::Linear,
                 min_filter: FilterMode::Linear,
@@ -120,6 +136,10 @@ impl Landed {
 }
 
 impl FrameGenerator for Extrapolator {
+    fn max_generated(&self) -> usize {
+        self.phases.len()
+    }
+
     fn record(
         &mut self,
         device: &Device,
@@ -128,6 +148,21 @@ impl FrameGenerator for Extrapolator {
         i: &GenerateInputs<'_>,
         out: &TextureView,
     ) -> Result<Option<CommandBuffer>, String> {
+        self.record_phase(device, queue, encoder, i, out, 0)
+    }
+
+    fn record_phase(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        i: &GenerateInputs<'_>,
+        out: &TextureView,
+        phase: usize,
+    ) -> Result<Option<CommandBuffer>, String> {
+        if phase >= self.phases.len() {
+            return Err("插帧相位超出已配置的范围".into());
+        }
         if self.landed.as_ref().is_none_or(|l| l.render != i.render) {
             self.landed = Some(Landed::new(device, i.render));
         }
@@ -143,7 +178,11 @@ impl FrameGenerator for Extrapolator {
             ahead: i.ahead,
             pad: 0.,
         };
-        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&params));
+        let slot = &mut self.phases[phase];
+        if slot.last != Some(params) {
+            queue.write_buffer(&slot.uniform, 0, bytemuck::bytes_of(&params));
+            slot.last = Some(params);
+        }
         encoder.clear_buffer(&landed.depths, 0, None);
         let bound = |binding, resource| BindGroupEntry { binding, resource };
         let group = |layout: BindGroupLayout, entries: &[BindGroupEntry<'_>]| {
@@ -153,7 +192,7 @@ impl FrameGenerator for Extrapolator {
                 entries,
             })
         };
-        let params = bound(0, self.params.as_entire_binding());
+        let params = bound(0, slot.uniform.as_entire_binding());
         let depth = bound(1, BindingResource::TextureView(i.depth));
         let motion = bound(2, BindingResource::TextureView(i.motion));
         let depths = bound(3, landed.depths.as_entire_binding());

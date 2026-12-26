@@ -51,6 +51,12 @@ pub(super) fn install_frame_generator(
                 }
             }
         }
-        Box::new(Extrapolator::new(device))
+        // 仅显式选择时开启多帧外推；原生插值仍使用自身的时序。
+        let factor = match std::env::var("MW_FRAMEGEN_FACTOR").as_deref() {
+            Ok("3") => 3,
+            Ok("4") => 4,
+            _ => 2,
+        };
+        Box::new(Extrapolator::with_factor(device, factor))
     })
 }

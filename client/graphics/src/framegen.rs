@@ -1,8 +1,8 @@
-//! 生成帧接口：两张真实帧之间多送一张算出来的画面。默认没有装生成器，画面与呈现方式不变。
+//! 生成帧接口：两张真实帧之间最多送三张算出来的画面。默认没有装生成器，画面与呈现方式不变。
 //!
 //! 装上后，场景先画到一张不含界面的贴图，界面分别叠到真实帧和生成帧上，所以文字和准星
-//! 不参与生成。两张画面交给单独的呈现线程（[`present`]）：真实帧马上送出，生成帧隔半个
-//! 间隔再送，不压后真实帧。
+//! 不参与生成。画面交给单独的呈现线程（[`present`]）：真实帧马上送出，生成帧按预测
+//! 间隔等分送出，默认生成一张。
 //!
 //! 生成器要用到运动信息，所以只有走时域超分（含比例 100% 时的抗锯齿）的帧才会生成；
 //! 真实帧率太低、刚卡过、刚传送时也只送真实帧，见 [`pace`]。
@@ -73,6 +73,25 @@ pub trait FrameGenerator {
         out: &TextureView,
     ) -> Result<Option<CommandBuffer>, String>;
 
+    /// 每张真实帧最多能生成几张。装配时确定，渲染器最多接受三张。
+    fn max_generated(&self) -> usize {
+        1
+    }
+
+    /// 在同一提交内录制从零起的第 `phase` 张，目标时刻见 `inputs.ahead`。
+    /// 支持多张的实现必须分别保存各次录制的参数。
+    fn record_phase(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        encoder: &mut CommandEncoder,
+        inputs: &GenerateInputs<'_>,
+        out: &TextureView,
+        _phase: usize,
+    ) -> Result<Option<CommandBuffer>, String> {
+        self.record(device, queue, encoder, inputs, out)
+    }
+
     /// 场景发生跳变或中断时丢弃内部历史，避免跨镜头插值。
     fn reset(&mut self) {}
 }
@@ -88,7 +107,7 @@ pub(crate) struct Generation {
     pace: Pace,
     state: State,
     /// 这一帧录了生成画面。
-    generated: bool,
+    generated: usize,
     last_at: Option<Instant>,
 }
 
@@ -116,7 +135,7 @@ impl Renderer {
             slot: 0,
             pace: Pace::default(),
             state: State::default(),
-            generated: false,
+            generated: 0,
             last_at: None,
         });
         Ok(())
@@ -136,7 +155,16 @@ impl Renderer {
 
     /// 离屏时把刚生成的那张画面写成图片。这一帧没有生成时返回 `false`。
     pub fn save_generated(&self, path: &std::path::Path) -> Result<bool, String> {
-        let Some(g) = self.generation.as_ref().filter(|g| g.generated) else {
+        self.save_generated_phase(path, 0)
+    }
+
+    /// 保存本次绘制生成的第 `phase` 张画面（从零开始）。该时刻未生成时返回 `false`。
+    pub fn save_generated_phase(
+        &self,
+        path: &std::path::Path,
+        phase: usize,
+    ) -> Result<bool, String> {
+        let Some(g) = self.generation.as_ref().filter(|g| phase < g.generated) else {
             return Ok(false);
         };
         let Some(images) = &g.images else {
@@ -144,7 +172,7 @@ impl Renderer {
         };
         let s = &self.screen;
         let mut encoder = s.device.create_command_encoder(&Default::default());
-        let image = &images.slots[g.slot].extra.texture;
+        let image = &images.slots[g.slot].extra[phase].texture;
         let copy = crate::capture::Readback::record(&s.device, &mut encoder, image);
         s.queue.submit([encoder.finish()]);
         copy.save_now(&s.device, path).map(|()| true)
@@ -154,7 +182,7 @@ impl Renderer {
     /// 呈现线程已停下时撤掉生成器，这一帧照常直接画。
     pub(crate) fn begin_generation(&mut self) -> Option<(TextureView, Option<Texture>)> {
         let g = self.generation.as_mut()?;
-        g.generated = false;
+        g.generated = 0;
         if let Some(p) = &g.presenter {
             match p.free_slot() {
                 Ok(slot) => g.slot = slot,
@@ -167,7 +195,8 @@ impl Renderer {
         }
         let s = &self.screen;
         if g.images.as_ref().is_none_or(|i| i.size != s.size) {
-            g.images = Some(Images::new(&s.device, s.size, s.format));
+            let capacity = g.generator.max_generated().clamp(1, 3);
+            g.images = Some(Images::new(&s.device, s.size, s.format, capacity));
         }
         let images = g.images.as_ref()?;
         let real = &images.slots[g.slot].real.texture;
