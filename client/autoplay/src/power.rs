@@ -3,7 +3,12 @@
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use mw_world::BlockPos;
+mod tier;
 mod wire_up;
+
+pub(crate) use tier::{
+    cable_for_tier, generator_for_tier, station_tier, transformer_for_tier, wire_line_for,
+};
 
 /// 一次最多给发电机添几件燃料。
 const FUEL: u32 = 24;
@@ -45,7 +50,7 @@ impl Bot {
             None => {
                 self.obtain(station, 1, depth + 1)?;
                 self.keep(station, 1);
-                let spot = self.wired_spot(depth);
+                let spot = self.wired_spot(station, depth);
                 self.release(station, 1);
                 match spot? {
                     Some(p) => {
@@ -59,9 +64,9 @@ impl Bot {
         };
         let (cables, engines) = self.grid(at);
         if cables.is_empty() {
-            self.wire_up(at, depth)?;
+            self.wire_up(station, at, depth)?;
         } else if engines.is_empty() {
-            self.add_engine(&cables, depth)?;
+            self.add_engine(station, &cables, depth)?;
         }
         self.stoke(at, depth)?;
         Ok(at)
@@ -184,14 +189,13 @@ impl Bot {
             || self.free("generator_t2") > 0
     }
 
-    /// 有电缆没发电机：在电缆边上补一台。
-    fn add_engine(&mut self, cables: &[BlockPos], depth: u32) -> Result<(), Stuck> {
-        self.obtain("generator", 1, depth + 1)?;
+    /// 有电缆没发电机：在电缆边上补一台对应档位的发电机。
+    fn add_engine(&mut self, station: &str, cables: &[BlockPos], depth: u32) -> Result<(), Stuck> {
+        let engine = generator_for_tier(station_tier(station));
+        self.obtain(engine, 1, depth + 1)?;
         let spots = cables.iter().flat_map(|c| FLAT.map(|d| c.offset(d)));
         for p in spots.collect::<Vec<_>>() {
-            if self.stands(p)
-                && self.reach_to_place(p).is_ok()
-                && self.place_at("generator", p).is_ok()
+            if self.stands(p) && self.reach_to_place(p).is_ok() && self.place_at(engine, p).is_ok()
             {
                 return Ok(());
             }
@@ -199,14 +203,19 @@ impl Bot {
         Err("电缆边上没地方摆发电机".into())
     }
 
-    /// 电缆旁边还能摆机器的空格；电缆周围满了就再接一节。
-    fn wired_spot(&mut self, depth: u32) -> Result<Option<BlockPos>, Stuck> {
+    /// 对应档位电缆旁边还能摆机器的空格；电缆周围满了就再接一节。
+    fn wired_spot(&mut self, station: &str, depth: u32) -> Result<Option<BlockPos>, Stuck> {
+        let cable_item = cable_for_tier(station_tier(station));
+        let same_tier = |name: &str| {
+            let key = name.rsplit(':').next().unwrap_or(name);
+            key == cable_item || (cable_item == "cable" && key == "cable_t1")
+        };
         for _ in 0..4 {
-            let Some(cable) = self.placed("cable").or_else(|| {
+            let Some(cable) = self.placed(cable_item).or_else(|| {
                 self.mine
                     .iter()
                     .map(|p| BlockPos::new(p[0], p[1], p[2]))
-                    .find(|p| is_cable_name(self.name(*p)))
+                    .find(|p| same_tier(self.name(*p)))
             }) else {
                 return Ok(None);
             };
@@ -214,7 +223,7 @@ impl Bot {
                 .mine
                 .iter()
                 .map(|p| BlockPos::new(p[0], p[1], p[2]))
-                .filter(|p| is_cable_name(self.name(*p)) && mid(*p).distance(mid(cable)) < 12.0)
+                .filter(|p| same_tier(self.name(*p)) && mid(*p).distance(mid(cable)) < 12.0)
                 .collect();
             let free: Vec<BlockPos> = near
                 .iter()
@@ -228,9 +237,9 @@ impl Bot {
             let Some(p) = free.first().copied() else {
                 return Ok(None);
             };
-            self.obtain("cable", 1, depth + 1)?;
+            self.obtain(cable_item, 1, depth + 1)?;
             self.reach_to_place(p)?;
-            self.place_at("cable", p)?;
+            self.place_at(cable_item, p)?;
         }
         Ok(None)
     }

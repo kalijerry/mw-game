@@ -3,25 +3,35 @@
 use super::*;
 
 impl Bot {
-    /// 在机器旁边接一节电缆和一台发电机。
-    pub(super) fn wire_up(&mut self, at: BlockPos, depth: u32) -> Result<(), Stuck> {
-        self.obtain("cable", 1, depth + 1)?;
-        self.keep("cable", 1);
-        let got = self.obtain("generator", 1, depth + 1);
-        self.release("cable", 1);
-        got?;
+    /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
+    pub(super) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
+        let line = wire_line_for(station);
+        for (i, item) in line.iter().enumerate() {
+            if let Err(e) = self.obtain(item, 1, depth + 1) {
+                for prev in &line[..i] {
+                    self.release(prev, 1);
+                }
+                return Err(e);
+            }
+            self.keep(item, 1);
+        }
         self.face(at)?;
         for d in FLAT {
-            let c = at.offset(d);
-            let g = c.offset(d);
-            if !(self.stands(c) && self.stands(g)) {
+            let cells: Vec<BlockPos> = (1..=line.len())
+                .map(|step| at.offset([d[0] * step as i32, 0, d[2] * step as i32]))
+                .collect();
+            if !cells.iter().all(|p| self.stands(*p)) {
                 continue;
             }
-            self.reach_to_place(c)?;
-            self.place_at("cable", c)?;
-            self.reach_to_place(g)?;
-            self.place_at("generator", g)?;
+            for (item, p) in line.iter().zip(cells) {
+                self.release(item, 1);
+                self.reach_to_place(p)?;
+                self.place_at(item, p)?;
+            }
             return Ok(());
+        }
+        for item in &line {
+            self.release(item, 1);
         }
         Err(format!("{} 旁边没地方接电", self.name(at)))
     }
