@@ -4824,7 +4824,7 @@
     },
     {
       "key": "base:iron_sword",
-      "texture": "item/parcel"
+      "texture": "item/iron_sword"
     },
     {
       "key": "base:iron_tube",
@@ -7932,7 +7932,7 @@
     },
     {
       "key": "base:shield_wood",
-      "texture": "item/parcel"
+      "texture": "item/shield_wood"
     },
     {
       "key": "base:shock_powder",
@@ -10096,7 +10096,7 @@
     },
     {
       "key": "base:wooden_hoe",
-      "texture": "item/parcel"
+      "texture": "item/wooden_hoe"
     },
     {
       "key": "base:wooden_pick",
@@ -10108,7 +10108,7 @@
     },
     {
       "key": "base:wooden_sword",
-      "texture": "item/parcel"
+      "texture": "item/wooden_sword"
     },
     {
       "key": "base:wool",
