@@ -89,8 +89,7 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                 let _ = bot.place_at("cobble", under);
             }
         }
-        if let Err(e) = bot.place_at("rift_stone", cell) {
-            eprintln!("    [裂隙门] 首次摆 ({u},{v}) 失败：{e}");
+        if bot.place_at("rift_stone", cell).is_err() {
             bot.await_server();
             if bot.name(cell) == "base:rift_stone" {
                 continue;
@@ -110,8 +109,7 @@ pub(crate) fn build_and_ignite_portal(bot: &mut Bot, memo: &mut BaseMemo) -> Res
                     break;
                 }
             }
-            if let Err(e2) = bot.place_at("rift_stone", cell) {
-                eprintln!("    [裂隙门] 脚手架摆 ({u},{v}) 失败：{e2}");
+            if bot.place_at("rift_stone", cell).is_err() {
                 bot.place_firmly("rift_stone", cell)?;
             }
         }
@@ -166,6 +164,10 @@ pub(crate) fn enter_cinder_rift(bot: &mut Bot, memo: &mut BaseMemo) -> Result<()
                 .next()
             })
             .ok_or("找不到已点燃的 base:cinder_portal")?;
+        if bot.feet().distance(mid(portal)) > 4.0 {
+            let reach = move |_: &Bot, p: BlockPos| mid(p).distance(mid(portal)) <= 4.0;
+            let _ = bot.go(mid(portal), &reach);
+        }
         walk_into_portal(bot, portal, "cinder_rift")?;
     }
     reset_sense_after_dim_switch(bot);

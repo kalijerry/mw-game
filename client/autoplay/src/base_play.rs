@@ -44,12 +44,14 @@ pub fn run(
         if g.name != "基础生存工具" {
             for (k, n) in [
                 ("rift_stone", 16),
-                ("cinder_shard", 8),
-                ("rift_dust", 8),
                 ("sanctum_key", 4),
                 ("sanctum_trophy", 2),
             ] {
                 bot.kept.insert(k.to_owned(), n);
+            }
+            if g.name == "击败炽隙守卫" {
+                bot.kept.insert("cinder_shard".to_owned(), 8);
+                bot.kept.insert("rift_dust".to_owned(), 8);
             }
         }
         bot.chasing.clear();

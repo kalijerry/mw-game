@@ -59,7 +59,8 @@ impl Bot {
                     .note(format!("连续死于岩浆 {} 次，放弃遗物箱", self.lava_deaths));
                 self.graves.clear();
             } else if let Some(at) = relic {
-                self.graves.push((at, 0));
+                let dim = self.game.active_dimension_slug().to_owned();
+                self.graves.push((dim, at, 0));
             }
         }
     }

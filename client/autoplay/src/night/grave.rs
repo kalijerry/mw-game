@@ -16,9 +16,11 @@ impl Bot {
             }
             return;
         }
-        let Some((at, tries)) = self.graves.pop() else {
+        let cur_dim = self.game.active_dimension_slug().to_owned();
+        let Some(idx) = self.graves.iter().rposition(|(d, _, _)| d == &cur_dim) else {
             return;
         };
+        let (dim, at, tries) = self.graves.remove(idx);
         if self.grave_near_lava(at) {
             self.diary
                 .note(format!("遗物箱附近有岩浆，放弃 {},{},{}", at.x, at.y, at.z));
@@ -28,7 +30,7 @@ impl Bot {
         if let Err(e) = self.empty_grave(at) {
             self.diary.note(format!("遗物箱没拿到：{e}"));
             if self.lava_deaths < 2 && !self.grave_near_lava(at) && tries + 1 < MOST_TRIPS {
-                self.graves.push((at, tries + 1));
+                self.graves.push((dim, at, tries + 1));
             } else if self.grave_near_lava(at) {
                 self.diary.note(format!(
                     "遗物箱附近有岩浆，不再重试 {},{},{}",

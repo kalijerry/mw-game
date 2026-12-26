@@ -53,7 +53,7 @@ pub struct Bot {
     /// 正在备家当。
     pub kitting: bool,
     /// 还没取回的遗物箱，和去过几次。
-    pub graves: Vec<(BlockPos, u32)>,
+    pub graves: Vec<(String, BlockPos, u32)>,
     /// 连续死于岩浆的次数。
     pub(crate) lava_deaths: u32,
     /// 纯底座主线试玩时跳过过夜等待（避免反复干等天亮耗时 10 分钟）。
