@@ -7,8 +7,8 @@ use super::{
     backdrop::TitleBackdrop, loading::LoadingScene, pacer::Pacer, perf::PerfScene,
     title::TitleScene, Play,
 };
-use crate::metal_backend::RenderBackend;
 use crate::render_host::RenderHost;
+use mw_ui::settings::GraphicsBackend;
 use std::{path::PathBuf, sync::Arc};
 use winit::{
     application::ApplicationHandler,
@@ -84,7 +84,7 @@ pub(super) struct App {
     pub(super) scene: Option<Scene>,
     error: Option<String>,
     compat: bool,
-    backend: RenderBackend,
+    backend: Option<GraphicsBackend>,
     pub(super) tier: mw_graphics::voxel::pack::Tier,
     /// 系统收回了窗口（手机切到后台），见 `lifecycle.rs`。
     pub(super) asleep: bool,
@@ -137,7 +137,7 @@ impl ApplicationHandler for App {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.scene.is_none() {
             match Shell::open_sized_with_backend(events, self.compat, [1280., 800.], self.backend)
-                .and_then(TitleScene::new)
+                .and_then(|(shell, notice)| TitleScene::new_with_notice(shell, notice))
             {
                 Ok(t) => self.scene = Some(Scene::Title(Box::new(t))),
                 Err(e) => self.fail(events, e),
@@ -218,14 +218,14 @@ pub fn run(
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
 ) -> Result<(), String> {
-    run_with_backend(windows, compat, tier, RenderBackend::Wgpu)
+    run_with_backend(windows, compat, tier, None)
 }
 
 pub(crate) fn run_with_backend(
     windows: EventLoop<()>,
     compat: bool,
     tier: mw_graphics::voxel::pack::Tier,
-    backend: RenderBackend,
+    backend: Option<GraphicsBackend>,
 ) -> Result<(), String> {
     let mut app = App {
         scene: None,

@@ -89,10 +89,15 @@ fn run() -> Result<(), String> {
         "mw_desktop",
         &format!("starting {}", build_tag()),
     );
-    let args: Vec<_> = env::args_os().skip(1).collect();
+    let mut args: Vec<_> = env::args_os().skip(1).collect();
+    let command = metal_backend::resolve_backend(&mut args)?;
     let has = |key: &str| args.iter().any(|v| v == key);
-    let backend = metal_backend::resolve_backend(&args)?;
-    let is_metal = backend == metal_backend::RenderBackend::Metal;
+    let is_metal = command == Some(mw_ui::settings::GraphicsBackend::NativeMetal);
+    let backend = if is_metal {
+        metal_backend::RenderBackend::Metal
+    } else {
+        metal_backend::RenderBackend::Wgpu
+    };
     fast_raster::configure(&args, is_metal)?;
     if is_metal {
         if let Some(i) = args.iter().position(|v| v == "--dual-bench") {
@@ -128,7 +133,12 @@ fn run() -> Result<(), String> {
     }
     if let Some(i) = args.iter().position(|v| v == "--gpu-bench") {
         let dir = args.get(i + 1).ok_or("--gpu-bench 需要输出目录")?;
-        return gpu_bench::run(Path::new(dir), &args, has("--compat"));
+        return gpu_bench::run(
+            Path::new(dir),
+            &args,
+            has("--compat"),
+            render_host::preference(command.unwrap_or_default()),
+        );
     }
     if let Some(i) = args.iter().position(|v| v == "--gpu-compare") {
         let (Some(old), Some(new)) = (args.get(i + 1), args.get(i + 2)) else {
@@ -169,7 +179,7 @@ fn run() -> Result<(), String> {
         agent::init(agent_on);
         probe::init(agent_on || probe::enabled(&args));
         let windows = winit::event_loop::EventLoop::new().map_err(|e| e.to_string())?;
-        voxel_app::run_with_backend(windows, has("--compat"), tier, backend)
+        voxel_app::run_with_backend(windows, has("--compat"), tier, command)
     }
 }
 

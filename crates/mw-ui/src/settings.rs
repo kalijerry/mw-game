@@ -8,6 +8,7 @@ mod block_pack;
 mod control;
 mod cover;
 mod fields;
+mod graphics_backend;
 mod light_grid;
 mod live;
 mod map_info;
@@ -27,6 +28,7 @@ pub use appearance::{Appearance, UiBrightness, UiStyle};
 pub use block_pack::BlockPack;
 pub use cover::GroundCover;
 pub use fields::{Field, FIELDS, FPS_CAPS};
+pub use graphics_backend::GraphicsBackend;
 pub use light_grid::{LightField, LightGrid};
 pub use live::FrameGenLive;
 pub use map_info::{InfoField, MapInfo};
@@ -89,6 +91,14 @@ pub struct Settings {
     pub vsync: bool,
     /// 光影档位。
     pub shaders: ShaderTier,
+    /// 下次启动时首选的渲染后端，跨平台读取时用 [`GraphicsBackend::for_platform`]。
+    pub graphics_backend: GraphicsBackend,
+    /// 本次启动实际使用的图形接口，由客户端在初始化完成后填入。
+    #[serde(skip)]
+    pub active_backend: Option<String>,
+    /// 本次启动是否有外部指定的后端优先于玩家设置。
+    #[serde(skip)]
+    pub backend_override: bool,
     /// 材质包，下次进世界生效。
     pub block_pack: BlockPack,
     /// 材质精度，像素；0 或不归当前包时用默认档，见 [`Settings::pack_size`]。
@@ -187,6 +197,9 @@ impl Default for Settings {
             master_volume: 0.8,
             vsync: true,
             shaders: ShaderTier::default(),
+            graphics_backend: GraphicsBackend::Auto,
+            active_backend: None,
+            backend_override: false,
             block_pack: BlockPack::default(),
             texture_size: 0,
             bushy_leaves: true,

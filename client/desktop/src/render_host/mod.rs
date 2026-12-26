@@ -22,7 +22,7 @@ mod wgpu_map;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use open::open_backend;
+pub(crate) use open::{fill_backend, open_backend, preference};
 pub(crate) use types::{
     HostCapabilities, HostDrawDetail, HostDrawTimes, HostGenerationMode, HostGenerationState,
     HostPassTime, HostPresented, HostQuality, HostQualityOutcome, HostShaderTier,
@@ -51,6 +51,10 @@ pub(crate) trait RenderHost {
 
     /// 返回当前后端标识（如 `"wgpu"`、`"metal"`），用于标题页标签与诊断展示。
     fn backend_name(&self) -> &'static str;
+    /// 本次启动用了覆盖存盘选项的参数。
+    fn backend_override(&self) -> bool {
+        false
+    }
 
     /// 调整窗口/交换链视口尺寸（物理像素）。
     fn resize(&mut self, size: [u32; 2]);

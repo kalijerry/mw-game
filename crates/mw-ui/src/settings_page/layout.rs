@@ -22,6 +22,8 @@ pub const TABS: [(&str, &[Cell]); 6] = [
             Cell::Field(Field::GroundCover),
             // ② 光影与材质
             Cell::Field(Field::Shaders),
+            #[cfg(any(target_os = "windows", target_os = "macos"))]
+            Cell::Field(Field::GraphicsBackend),
             Cell::Field(Field::BlockPack),
             Cell::Field(Field::TextureSize),
             Cell::Field(Field::Particles),

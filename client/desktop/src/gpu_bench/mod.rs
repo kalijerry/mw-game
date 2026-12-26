@@ -40,10 +40,27 @@ use std::{ffi::OsString, path::Path};
 const SEED: i64 = 42;
 
 #[cfg(feature = "factory")]
-pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
+pub fn run(
+    dir: &Path,
+    args: &[OsString],
+    compat: bool,
+    preference: mw_graphics::BackendPreference,
+) -> Result<(), String> {
     let plan = args::Plan::parse(args)?;
     let first = &plan.cases[0];
-    let mut gpu = Renderer::offscreen(first.size, compat)?;
+    let mut gpu = Renderer::offscreen_with_preference(first.size, compat, preference)?;
+    // 子进程不能把备用后端的耗时算到窗口实际使用的接口上。
+    let expected = match preference {
+        mw_graphics::BackendPreference::Auto => None,
+        mw_graphics::BackendPreference::Dx12 => Some("dx12"),
+        mw_graphics::BackendPreference::Vulkan => Some("vulkan"),
+    };
+    let actual = &gpu.gpu_report().backend;
+    if !compat && expected.is_some_and(|api| api != actual) {
+        return Err(format!(
+            "指定的图形接口不可用，当前接口为 {actual}，已停止跑分"
+        ));
+    }
     gpu.set_glow(first.glow)?;
     let cfg = plan.world_view.as_ref().map_or_else(
         || StreamConfig {
@@ -115,6 +132,11 @@ pub fn run(dir: &Path, args: &[OsString], compat: bool) -> Result<(), String> {
 
 /// 固定机位里有工厂方块，纯底座构建不带这项测速。
 #[cfg(not(feature = "factory"))]
-pub fn run(_dir: &Path, _args: &[OsString], _compat: bool) -> Result<(), String> {
+pub fn run(
+    _dir: &Path,
+    _args: &[OsString],
+    _compat: bool,
+    _preference: mw_graphics::BackendPreference,
+) -> Result<(), String> {
     Err("--gpu-bench 需要带工厂内容的构建".into())
 }

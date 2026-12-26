@@ -155,6 +155,7 @@ impl Play {
         let (paused_card, overlay, look) = (self.vui.ui.paused(), &self.overlay, hud.look);
         self.vui.ui.set_touch(self.touch.seen());
         let dock_act = std::cell::Cell::new(None);
+        let previous_backend = self.vui.ui.ui.settings.graphics_backend;
         let full = timed("ui", || {
             self.vui.run(&mut self.game, &ctx, raw, &|c| {
                 mw_graphics::players::draw_names(c, &frame, &avatars);
@@ -165,6 +166,10 @@ impl Play {
                 touch.inspect(|t| t.draw(c, look));
             })
         });
+        // 菜单在分发动作前就已更新设置。切换后端后直接关窗口重启也要生效。
+        if self.vui.ui.ui.settings.graphics_backend != previous_backend {
+            self.save_settings_now();
+        }
         self.finish_dock(dock_act.get());
         self.forward_remote_inventory(dt);
         let shot = self.shot_path();

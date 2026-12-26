@@ -1,5 +1,6 @@
 //! 把滑块位置写回设置项。
 use super::*;
+use crate::settings::GraphicsBackend;
 
 impl Settings {
     /// 按 0..=1 的滑块比例写入设置值（按步长取整）。
@@ -25,6 +26,9 @@ impl Settings {
             Field::Sensitivity => self.sensitivity = ((0.1 + t * 2.9) * 20.0).round() / 20.0,
             Field::GuiScale => self.gui_scale = (t * 3.0).round(), // 自动、1×、2×、3×
             Field::Volume => self.master_volume = (t * 20.0).round() / 20.0,
+            Field::GraphicsBackend if GraphicsBackend::CHOICES.len() > 1 => {
+                self.graphics_backend = GraphicsBackend::at(t);
+            }
             Field::Shaders => {
                 self.shaders = ShaderTier::at(t);
                 self.upscale.needs_smoothing = self.shaders.needs_smoothing();
@@ -44,7 +48,8 @@ impl Settings {
             }
             Field::SimThreads => self.sim_threads = threads_at(t),
             Field::ChunkThreads => self.chunk_threads = threads_at(t),
-            Field::Vsync
+            Field::GraphicsBackend
+            | Field::Vsync
             | Field::Glow
             | Field::GlobalLight
             | Field::DepthBlur

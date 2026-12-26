@@ -2,8 +2,8 @@
 
 use super::super::pacer::Pacer;
 use super::Shell;
-use crate::metal_backend::RenderBackend;
 use crate::render_host::open_backend;
+use mw_ui::settings::GraphicsBackend;
 use std::sync::Arc;
 use winit::{dpi::LogicalSize, event_loop::ActiveEventLoop, window::Window};
 
@@ -13,15 +13,16 @@ impl Shell {
         compat: bool,
         size: [f64; 2],
     ) -> Result<Self, String> {
-        Self::open_sized_with_backend(events, compat, size, RenderBackend::Wgpu)
+        Self::open_sized_with_backend(events, compat, size, Some(GraphicsBackend::Auto))
+            .map(|(shell, _)| shell)
     }
 
     pub(crate) fn open_sized_with_backend(
         events: &ActiveEventLoop,
         compat: bool,
         size: [f64; 2],
-        backend: RenderBackend,
-    ) -> Result<Self, String> {
+        backend: Option<GraphicsBackend>,
+    ) -> Result<(Self, Option<String>), String> {
         let attrs = Window::default_attributes()
             .with_title(format!("mw-game {}", crate::build_tag()))
             .with_inner_size(LogicalSize::new(size[0], size[1]))
@@ -30,12 +31,12 @@ impl Shell {
         let dark = window.theme() == Some(winit::window::Theme::Dark);
         crate::storage::SYSTEM_DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
         let settings = crate::storage::load_settings().0;
-        let gpu = open_backend(
-            backend,
+        let (gpu, notice) = open_backend(
             window.clone(),
             window.inner_size().into(),
+            &settings,
+            backend,
             compat,
-            settings.vsync && !crate::fast_raster::enabled(),
         )?;
         crate::probe::attach_gpu(&*gpu);
         let ctx = egui::Context::default();
@@ -56,14 +57,17 @@ impl Shell {
         sfx.set_focused(window.has_focus());
         window.request_redraw();
         let pacer = Pacer::new();
-        Ok(Self {
-            window,
-            gui,
-            gpu,
-            pacer,
-            sfx,
-            skin,
-            backdrop: None,
-        })
+        Ok((
+            Self {
+                window,
+                gui,
+                gpu,
+                pacer,
+                sfx,
+                skin,
+                backdrop: None,
+            },
+            notice,
+        ))
     }
 }

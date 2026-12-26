@@ -97,13 +97,32 @@ impl SettingsPage {
                         if y + HEADER_H < g.viewport.y || y > g.viewport.bottom() {
                             continue;
                         }
+                        let mut width = g.viewport.w - 4.0;
+                        if *key == "settings.group.shading" {
+                            if let Some(actual) = s.active_backend_label() {
+                                let limit = (crate::widgets::text_width_at(&actual, FONT_MICRO)
+                                    + 4.)
+                                    .min(width * 0.6);
+                                out.styled_text(
+                                    g.viewport.right() - 2.,
+                                    y + 6.,
+                                    actual,
+                                    FONT_MICRO,
+                                    FontStyle::Regular,
+                                    Some(limit),
+                                    tokens.text_secondary,
+                                    Align::Right,
+                                );
+                                width -= limit + 6.;
+                            }
+                        }
                         out.styled_text(
                             g.viewport.x + 2.0,
                             y + 5.0,
                             crate::i18n::tr(key),
                             FONT_CAPTION,
                             FontStyle::Semibold,
-                            Some(g.viewport.w - 4.0),
+                            Some(width),
                             tokens.accent_primary.fg,
                             Align::Left,
                         );
