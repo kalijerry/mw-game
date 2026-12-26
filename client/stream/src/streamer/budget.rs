@@ -28,13 +28,32 @@ impl Budget {
 #[derive(Default)]
 pub(super) struct PlanGate {
     frames: u32,
+    pub(super) complete: Option<mw_world::world::LoadedStamp>,
+    #[cfg(test)]
+    pub(super) scans: usize,
 }
 
 /// 没换区块时，两次规划之间最多隔的帧数。
 const PLAN_EVERY: u32 = 8;
 
 impl PlanGate {
-    pub(super) fn due(&mut self, moved: bool) -> bool {
+    /// 移动、改范围或更换保留集合会令 moved 为真，即使世界里还没增删区块。
+    pub(super) fn begin(&mut self, moved: bool, world: &mw_world::World) -> bool {
+        if !self.due(moved) {
+            return false;
+        }
+        if !moved && self.complete.as_ref().is_some_and(|s| s.matches(world)) {
+            return false;
+        }
+        self.complete = None;
+        #[cfg(test)]
+        {
+            self.scans += 1;
+        }
+        true
+    }
+
+    fn due(&mut self, moved: bool) -> bool {
         self.frames += 1;
         if moved || self.frames >= PLAN_EVERY {
             self.frames = 0;

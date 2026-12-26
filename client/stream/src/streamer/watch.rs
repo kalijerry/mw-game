@@ -22,6 +22,10 @@ pub(super) struct Watch {
 }
 
 impl ChunkStreamer {
+    pub(super) fn has_watch(&self) -> bool {
+        self.watch.at.is_some()
+    }
+
     /// 设置或撤销观察点（世界坐标）。可以每帧调用，所在区块没变时什么也不做。
     pub fn set_watch(&mut self, at: Option<BlockPos>) {
         let at = at.map(BlockPos::chunk);

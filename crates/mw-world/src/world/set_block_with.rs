@@ -28,7 +28,9 @@ impl World {
     /// 存放时收拢相同的行（[`Chunk::condense`]），首次写入时自动展开。
     pub fn insert_chunk(&mut self, pos: ChunkPos, mut chunk: Chunk) {
         chunk.condense();
-        self.chunks.insert(pos, Arc::new(chunk));
+        if self.chunks.insert(pos, Arc::new(chunk)).is_none() {
+            self.loaded_stamp = None;
+        }
         self.lit.remove(&pos);
         self.bump_light_revision(pos);
         self.events.push(WorldEvent::ChunkLoaded(pos));
@@ -45,6 +47,7 @@ impl World {
     /// 移出区块并交还内容，供调用方保存。
     pub fn remove_chunk(&mut self, pos: ChunkPos) -> Option<Chunk> {
         let chunk = self.chunks.remove(&pos)?;
+        self.loaded_stamp = None;
         self.events.push(WorldEvent::ChunkUnloaded(pos));
         self.dirty.remove(&pos);
         self.light.remove(&pos);
