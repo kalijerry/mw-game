@@ -143,6 +143,7 @@ impl VoxelGame {
             used || self.pick_remote_tool(input.use_pressed, out.target, survival.as_deref());
         let used =
             used || self.pick_remote_compass(input.use_pressed, out.action, survival.as_deref());
+        let used = used || self.pick_remote_mainline(input.use_pressed, &out, survival.as_deref());
         #[cfg(feature = "vault")]
         let used = used
             || self.pick_remote_ore_compass(

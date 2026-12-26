@@ -115,11 +115,11 @@ fn attack_sentinel(
     let drops = vec![
         Op::Give {
             key: ResKey::plain(ITEM_CINDER_SHARD.to_owned()),
-            count: 1,
+            count: 2,
         },
         Op::Give {
             key: ResKey::plain(ITEM_RIFT_DUST.to_owned()),
-            count: 1,
+            count: 2,
         },
     ];
     let stage = st.players.plan_all(player, drops)?;
