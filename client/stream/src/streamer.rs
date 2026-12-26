@@ -83,6 +83,10 @@ pub struct ChunkStreamer {
     offsets_lead: [i32; 3],
     load_cursor: usize,
     plan_gate: budget::PlanGate,
+    /// 本次规划仍待卸载的远区块，按规划顺序交还。
+    pending_unload: VecDeque<ChunkPos>,
+    /// 本批卸载新标记的邻块。等边界稳定后只为仍在场的区块补光。
+    boundary_light: Vec<ChunkPos>,
     depth: depth::Depth,
     watch: watch::Watch,
     tickets: tickets::Tickets,
@@ -146,6 +150,8 @@ impl ChunkStreamer {
             offsets_lead: [0; 3],
             load_cursor: 0,
             plan_gate: budget::PlanGate::default(),
+            pending_unload: VecDeque::new(),
+            boundary_light: Vec::new(),
             depth: depth::Depth::default(),
             watch: watch::Watch::default(),
             tickets: tickets::Tickets::default(),
@@ -208,4 +214,5 @@ mod motion;
 mod report;
 mod tickets;
 mod tiers;
+mod unload;
 mod watch;
