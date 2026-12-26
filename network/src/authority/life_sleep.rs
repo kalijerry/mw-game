@@ -84,14 +84,14 @@ impl AuthorityState {
         let dim = self.dims.current(player).dim;
         if skipped {
             self.sleepers.clear();
-            let others: Vec<PlayerId> = self
-                .dim_online_players(&dim)
-                .into_iter()
-                .filter(|&p| p != player)
-                .collect();
-            if !others.is_empty() {
-                self.broadcast_sleep_notice(&others, "全部玩家已入睡，黑夜已跳过");
+            // 跳夜时最后一名玩家也要收到人数，单人直接看到 1/1。
+            let mut peers = self.dim_online_players(&dim);
+            if !peers.contains(&player) {
+                peers.push(player);
             }
+            let total = peers.len();
+            let msg = format!("已入睡 {total}/{total} 名玩家，黑夜已跳过");
+            self.broadcast_sleep_notice(&peers, &msg);
         } else if self.wildlife.is_night() {
             let was_asleep = self.still_asleep(player);
             let sleeper = Sleeper {
@@ -161,17 +161,33 @@ mod tests {
         assert_eq!(format_wake_notice(0, 2), "已起身，当前 0/2 名玩家已入睡");
     }
 
-    #[test]
-    fn wake_at_day_removes_stale_sleeper_once_and_does_not_spam() {
+    fn test_state() -> AuthorityState {
         let world = ModuleSet::new().build(WorldConfig::default()).unwrap();
         let empty = Arc::new(NameTable::from_names(Vec::new()));
-        let mut st = AuthorityState::for_test(
+        AuthorityState::for_test(
             world,
             empty.clone(),
             empty,
             Arc::new(RwLock::new(BTreeMap::new())),
             BTreeMap::new(),
-        );
+        )
+    }
+
+    #[test]
+    fn solo_skip_reports_full_count_once_to_the_sleeper() {
+        let mut st = test_state();
+        let p = PlayerId(1);
+        st.note_sleep(p, [0, 64, 0], true);
+        st.wake_at_day();
+        let batch = st.chat.poll_since(p, 0, 4);
+        assert_eq!(batch.messages.len(), 1);
+        assert_eq!(batch.messages[0].text, "已入睡 1/1 名玩家，黑夜已跳过");
+        assert!(!st.chat.has_since(PlayerId(2), 0));
+    }
+
+    #[test]
+    fn wake_at_day_removes_stale_sleeper_once_and_does_not_spam() {
+        let mut st = test_state();
         let p = PlayerId(1);
         st.sleepers.insert(
             p,
