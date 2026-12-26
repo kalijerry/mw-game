@@ -109,7 +109,10 @@ impl VoxelRenderer {
             let units = self.origin.units();
             shadow.clouds.drift(queue, units, since + local);
         }
-        queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
+        // 分层画法等附加通道给出本帧的间接光，再由 draw_light 一起写镜头。
+        if !self.caps().deferred {
+            queue.write_buffer(&self.lens, 0, bytemuck::bytes_of(&view.rays));
+        }
         let mut times = [Duration::ZERO; 4];
         let mut mark = Instant::now();
         let mut lap = |i: usize| {
