@@ -113,6 +113,7 @@ impl Play {
 
     fn clear_held_actions(&mut self) {
         self.attack = false;
+        self.attack_pressed = false;
         self.using = false;
         self.use_pressed = false;
         self.pick = false;
