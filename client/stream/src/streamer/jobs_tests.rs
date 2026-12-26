@@ -53,6 +53,67 @@ fn cursor_resets_when_crossing_chunk_boundary_and_set_view() {
 }
 
 #[test]
+fn a_player_can_start_with_no_rings_then_change_detail_without_moving() {
+    let mut s = test_streamer(1, 3, 1);
+    let at = |x| ChunkPos::new(x, 0, 0);
+    let tracked = [at(0), at(5), at(6), at(19)];
+    s.mesh_step.extend(tracked.map(|p| (p, 1)));
+    s.retier();
+
+    s.set_player_view(32, 6);
+    s.set_player_view(32, 6);
+    s.retier();
+    assert_eq!(tracked.map(|p| s.mesh_step[&p]), [1, 1, 2, 4]);
+    let take_queue =
+        |s: &mut ChunkStreamer| std::iter::from_fn(|| s.wanting_mesh.pop()).collect::<Vec<_>>();
+    assert_eq!(take_queue(&mut s), [at(5), at(6), at(19)]);
+
+    // 同一帧多次调节，按最后一次设置重建，不能漏掉步长不变的细邻块。
+    s.load_cursor = 13;
+    s.set_player_view(32, 10);
+    s.set_player_view(32, 32);
+    s.set_player_view(32, 32);
+    s.retier();
+    assert_eq!(tracked.map(|p| s.mesh_step[&p]), [1; 4]);
+    assert_eq!(take_queue(&mut s), [at(5), at(6), at(19)]);
+    assert_eq!(s.load_cursor, 13);
+    s.set_player_view(32, 32);
+    assert!(!s.lod_changed);
+    s.retier();
+    assert!(s.wanting_mesh.is_empty());
+
+    s.set_player_view(32, 10);
+    s.retier();
+    assert_eq!(tracked.map(|p| s.mesh_step[&p]), [1, 1, 1, 2]);
+    assert_eq!(take_queue(&mut s), [at(19)]);
+}
+
+#[test]
+fn switching_to_full_detail_discards_an_old_job_before_collecting_it() {
+    for next_batch in [false, true] {
+        let mut s = test_streamer(1, 3, 1);
+        let p = ChunkPos::new(6, 0, 0);
+        s.world.insert_chunk(p, Chunk::filled(mw_world::BlockId(1)));
+        s.set_player_view(12, 6);
+        s.retier();
+        let (_, job) = s.prepare_mesh_job(p, false);
+        assert_eq!(s.mesh_step[&p], 2);
+        if next_batch {
+            s.world.mark_mesh_dirty(p);
+            s.swap_together();
+            assert!(s.groups.holds(&p));
+        }
+        s.set_player_view(12, 12);
+        job();
+        let out = s.update(BlockPos::new(8, 8, 8));
+        assert_eq!(s.meshing, 0);
+        assert!(out.meshes.is_empty() && !s.is_chunk_meshed(p));
+        assert_eq!(s.mesh_step[&p], 1);
+        assert!(s.wanting_mesh.contains(&p), "等邻居到齐后补细网格");
+    }
+}
+
+#[test]
 fn max_meshing_caps_non_interactive_while_interactive_bypasses() {
     let mut s = test_streamer(1, 3, 2);
     s.center = ChunkPos::new(0, 0, 0);

@@ -5,7 +5,7 @@ use crate::block::{BlockDef, BlockId};
 use crate::coords::{BlockPos, Face};
 use crate::face::Sampler;
 use crate::flame_mesh::mesh_flames;
-use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_WAVING};
+use crate::mesh::{ChunkMesh, Vertex, FLAG_EMISSIVE, FLAG_FINE_UV, FLAG_WAVING};
 use crate::parts::{connection_mask, parts_boxes, PartBox};
 use crate::state::{Aabb, Shape, UNITS};
 use crate::tilt::Tilt;
@@ -191,6 +191,18 @@ pub fn mesh_boxes(s: &Sampler, pos: BlockPos, local: [i32; 3], id: BlockId, out:
     }
 }
 
+/// 与直立盒面取同一片贴图。侧面从外看向右、向下，顶底面沿 +X、+Z。
+fn box_uv(face: Face, corner: [u8; 3]) -> [f32; 2] {
+    let [x, y, z] = corner.map(|c| f32::from(c) / f32::from(UNITS));
+    match face {
+        Face::PosX => [1. - z, 1. - y],
+        Face::NegX => [z, 1. - y],
+        Face::PosY | Face::NegY => [x, z],
+        Face::PosZ => [x, 1. - y],
+        Face::NegZ => [1. - x, 1. - y],
+    }
+}
+
 /// 倾斜的盒子：六个面都输出（不做邻居遮挡），顶点按倾斜转过，贴图仍按转之前的位置取。
 /// 法线编号用转之前的面，光照取方块自己所在格。
 fn mesh_tilted(
@@ -223,14 +235,14 @@ fn mesh_tilted(
             let p = pb.tilt.apply(c.map(f32::from));
             mesh.vertices.push(Vertex {
                 pos: [0, 1, 2].map(|k| local[k] as f32 + p[k] / UNITS as f32),
-                uv: [c[ua] as f32 / UNITS as f32, c[va] as f32 / UNITS as f32],
+                uv: box_uv(face, c),
                 face: fi as u8,
                 texture: pb.textures[fi],
                 ao: 0,
                 sky_light: sky,
                 block_light: block,
                 tint,
-                flags,
+                flags: flags | FLAG_FINE_UV,
             });
         }
         mesh.indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));

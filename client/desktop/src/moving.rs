@@ -89,10 +89,17 @@ impl Cast {
     ) {
         self.revision += 1;
         let all: Vec<Person> = people.seen.iter().chain(&people.unseen).copied().collect();
+        // 步态始终连续。没有画面要用第一人称全身时，只跳过拼装和上传它的网格。
+        let count = if gpu.needs_unseen() {
+            all.len()
+        } else {
+            people.seen.len()
+        };
         let style = style();
         let mut draws: Vec<FigureDraw> = all
             .iter()
             .zip(self.walkers.update(dt, &all))
+            .take(count)
             .map(|(&person, pose)| game.figure_draw(person, pose, style))
             .collect();
         for draw in &mut draws {

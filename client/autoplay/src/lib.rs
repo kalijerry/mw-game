@@ -8,7 +8,8 @@
 //! - [`sources`] 把配方翻成做法，[`know`] 给每样东西估价；[`goals`] 是要依次做到的里程碑。
 //! - [`bot`] 是身体，[`hands`] 是背包；[`path`] 找路，[`walk`] 照着走。
 //! - [`sense`] 记见闻，[`sight`] 判断看不看得见；[`search`] 找东西，[`gather`] 挖。
-//! - [`make`] 合成，[`furnace`] 烧炼，[`plant`] 摆设备，[`mold`] 想铸造的槽，[`power`] 接电，[`machine`] 用机器。
+//! - [`make`] 合成，[`furnace`] 烧炼，[`plant`] 摆设备，[`mold`] 想铸造的槽，[`power`] 接电，[`rigs`] 大机器配套与库网站点，[`machine`] 用机器。
+//! - [`voyage`] 规划远外域航行与采钨/铀，[`endgame`] 负责终局微粒、致密核、星核燃料与跃迁门点火。
 //! - `link` 接进程内服务，`station` 读写机器。
 //! - [`fight`] 应付敌怪，[`night`] 过夜和收尸；[`diary`] 记账并写报告，[`batch`] 做多种子汇总与门禁判定。
 #![warn(missing_docs)]
@@ -16,6 +17,7 @@
 pub mod batch;
 pub mod bot;
 pub mod diary;
+pub mod endgame;
 pub mod fight;
 mod foundry;
 pub mod furnace;
@@ -32,6 +34,7 @@ pub mod night;
 pub mod path;
 pub mod plant;
 pub mod power;
+pub mod rigs;
 pub mod search;
 pub mod sense;
 mod server;
@@ -40,5 +43,6 @@ pub mod sources;
 mod stash;
 mod station;
 mod swim;
+pub mod voyage;
 pub mod walk;
 mod wind;

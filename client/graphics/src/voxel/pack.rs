@@ -20,15 +20,21 @@
 //! 像素运动信息由渲染器自己的着色器生成，包无需输出。
 use std::path::Path;
 
-pub const BUILTIN: &str = concat!(
-    include_str!("voxel.wgsl"),
-    include_str!("shaders/creature_pose.wgsl"),
-    include_str!("shaders/creature.wgsl"),
-    include_str!("shaders/dry_hull.wgsl"),
-    include_str!("shaders/tile_smooth.wgsl"),
-    include_str!("shaders/flame_shape.wgsl"),
-    include_str!("shaders/flame.wgsl")
-);
+macro_rules! forward_with {
+    ($sampling:literal) => {
+        concat!(
+            include_str!("voxel.wgsl"),
+            include_str!("shaders/creature_pose.wgsl"),
+            include_str!("shaders/creature.wgsl"),
+            include_str!("shaders/dry_hull.wgsl"),
+            include_str!($sampling),
+            include_str!("shaders/flame_shape.wgsl"),
+            include_str!("shaders/flame.wgsl")
+        )
+    };
+}
+pub const BUILTIN: &str = forward_with!("shaders/tile_smooth.wgsl");
+const FAST_RASTER: &str = forward_with!("shaders/tile_fast.wgsl");
 /// 各档由各效果的文件拼成。天空和方块着色共用，后面的文件给出这一档自己的阴影和云。
 macro_rules! shared_with {
     ($($own:literal),+) => {
@@ -151,8 +157,8 @@ pub struct ShaderPack {
     pub tier: Tier,
     /// Where the source came from, for logs.
     pub origin: String,
-    /// 随程序带的着色器，不是资源包里的。
-    builtin: bool,
+    /// 只有随程序带的着色器能启用额外的渲染功能。
+    builtin: Option<Caps>,
 }
 
 /// 着色器包用到的渲染器功能。资源包自带的着色器不认识这些功能，一律没有。
@@ -166,6 +172,8 @@ pub struct Caps {
     pub far_shadow: bool,
     /// 不透明物体先写几何贴图，再统一打光；场景固定单采样、线性亮度。
     pub deferred: bool,
+    /// 快速光栅固定单采样，允许第一人称模型直接画进场景。
+    pub fast_raster: bool,
 }
 
 impl Caps {
@@ -175,76 +183,72 @@ impl Caps {
         cloud_sheet: true,
         far_shadow: true,
         deferred: true,
+        fast_raster: false,
     };
 }
 
 impl ShaderPack {
     pub fn builtin() -> Self {
+        Self::builtin_for(Tier::Baseline)
+    }
+
+    /// 单次取色的内置基础档。与资源包及普通基础档分开选择。
+    pub fn fast_raster() -> Self {
         Self {
-            source: BUILTIN.into(),
+            source: FAST_RASTER.into(),
             tier: Tier::Baseline,
-            origin: "内置基础档".into(),
-            builtin: true,
+            origin: "内置快速光栅".into(),
+            builtin: Some(Caps {
+                fast_raster: true,
+                ..Caps::default()
+            }),
         }
     }
 
     pub fn builtin_low() -> Self {
-        Self {
-            source: BUILTIN_LOW.into(),
-            tier: Tier::Low,
-            origin: "内置低档".into(),
-            builtin: true,
-        }
+        Self::builtin_for(Tier::Low)
     }
 
     pub fn builtin_high() -> Self {
-        Self {
-            source: BUILTIN_HIGH.into(),
-            tier: Tier::High,
-            origin: "内置高档".into(),
-            builtin: true,
-        }
+        Self::builtin_for(Tier::High)
     }
 
     pub fn builtin_medium() -> Self {
-        Self {
-            source: BUILTIN_MEDIUM.into(),
-            tier: Tier::Medium,
-            origin: "内置标准档".into(),
-            builtin: true,
-        }
+        Self::builtin_for(Tier::Medium)
+    }
+
+    pub fn builtin_top() -> Self {
+        Self::builtin_for(Tier::Top)
     }
 
     /// 是不是随程序带的。
     pub fn is_builtin(&self) -> bool {
-        self.builtin
+        self.builtin.is_some()
     }
 
     /// 渲染器能为这个包做哪些事。
     pub fn caps(&self) -> Caps {
-        match self.tier {
-            tier if tier.layered() && self.builtin => Caps::LAYERED,
-            _ => Caps::default(),
-        }
+        self.builtin.unwrap_or_default()
     }
 
-    pub fn builtin_top() -> Self {
-        Self {
-            source: BUILTIN_TOP.into(),
-            tier: Tier::Top,
-            origin: "内置最高档".into(),
-            builtin: true,
-        }
-    }
-
-    /// Built-in pack for a tier.
     pub fn builtin_for(tier: Tier) -> Self {
-        match tier {
-            Tier::Baseline => Self::builtin(),
-            Tier::Low => Self::builtin_low(),
-            Tier::Medium => Self::builtin_medium(),
-            Tier::High => Self::builtin_high(),
-            Tier::Top => Self::builtin_top(),
+        let (source, origin) = match tier {
+            Tier::Baseline => (BUILTIN, "内置基础档"),
+            Tier::Low => (BUILTIN_LOW, "内置低档"),
+            Tier::Medium => (BUILTIN_MEDIUM, "内置标准档"),
+            Tier::High => (BUILTIN_HIGH, "内置高档"),
+            Tier::Top => (BUILTIN_TOP, "内置最高档"),
+        };
+        let caps = if tier.layered() {
+            Caps::LAYERED
+        } else {
+            Caps::default()
+        };
+        Self {
+            source: source.into(),
+            tier,
+            origin: origin.into(),
+            builtin: Some(caps),
         }
     }
 
@@ -269,7 +273,7 @@ impl ShaderPack {
                     source,
                     tier,
                     origin: format!("{}/{name}", dir.display()),
-                    builtin: false,
+                    builtin: None,
                 };
             }
         }

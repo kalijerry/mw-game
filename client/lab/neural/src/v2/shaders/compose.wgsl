@@ -75,11 +75,11 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if any(id.xy >= frame.render) { return; }
     let here = vec2<i32>(id.xy);
     let pixel = id.y * frame.render.x + id.x;
-    let center = low(here);
     var near: array<vec3<f32>, 9>;
     for (var t = 0u; t < 9u; t++) {
         near[t] = low(here + vec2(i32(t % 3u) - 1, i32(t / 3u) - 1));
     }
+    let center = near[4];
     var past_arr: array<vec3<f32>, 4>;
     var hin: array<f32, 60>;
     for (var i = 0u; i < 60u; i++) { hin[i] = 0.; }

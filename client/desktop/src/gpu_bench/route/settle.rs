@@ -3,6 +3,7 @@
 use super::Bench;
 use crate::voxel_view as view;
 use mw_player::FrameInput;
+use mw_world::BlockPos;
 use std::time::{Duration, Instant};
 
 const SETTLE_LIMIT: Duration = Duration::from_secs(300);
@@ -18,9 +19,11 @@ impl Bench<'_> {
         let mut busy_until = Duration::ZERO;
         let mut calm = 0;
         let mut loaded = 0;
+        let mut pending = String::new();
+        let mut next_report = start + Duration::from_secs(10);
         while calm < 30 {
             if Instant::now() >= deadline {
-                return Err("等区块稳定超时".to_string());
+                return Err(format!("等区块稳定超时{pending}"));
             }
             let mut out = self.world.frame(&FrameInput::default(), 0.);
             let quiet = out.meshes.is_empty();
@@ -34,13 +37,42 @@ impl Bench<'_> {
                 self.gpu.flush();
             }
             // 区块是服务端陆续发来的，个数不再变才算到齐。
-            let now = self.world.game.loaded_chunks().len();
+            let now = s.loaded;
             let arriving = std::mem::replace(&mut loaded, now) != now;
             calm = if quiet && !spaces && !busy && !arriving {
                 calm + 1
             } else {
                 0
             };
+            // 服务端的两批回复之间也可能空闲。只在安静后核对全视距，避免每帧遍历几万个区块。
+            // 缺块反复重试时可能始终没有安静的 30 帧，也要能看到卡在哪。
+            let diagnose = Instant::now() >= next_report;
+            if self.world_view.is_some() && (calm == 30 || diagnose) {
+                let game = &self.world.game;
+                let targets = game.target_chunks();
+                let (ready, present, meshed) =
+                    mw_play::bench::probe::all_targets_ready(game, &targets);
+                if !ready || !game.stream_is_idle() {
+                    pending = format!(
+                        "（目标 {}，已加载 {present}，已网格化 {meshed}）",
+                        targets.len()
+                    );
+                    if diagnose {
+                        let chunk = |at| {
+                            let cell = mw_player::cell_at(at);
+                            BlockPos::new(cell.x, cell.y, cell.z).chunk()
+                        };
+                        let feet = chunk(game.player().body.pos);
+                        let eye = chunk(game.player().camera().eye);
+                        eprintln!("等待普通世界区块{pending}，脚底 {feet:?}，视点 {eye:?}，生成 {}，待网格化 {}，网格化 {}，光照 {}",
+                            s.generating, s.waiting_to_mesh, s.meshing, s.lighting);
+                    }
+                    calm = 0;
+                }
+                if diagnose {
+                    next_report = Instant::now() + Duration::from_secs(15);
+                }
+            }
             if calm == 0 {
                 busy_until = start.elapsed();
             }

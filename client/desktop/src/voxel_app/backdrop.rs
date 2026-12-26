@@ -210,6 +210,7 @@ pub(crate) fn clear_world_residuals(gpu: &mut Renderer) {
         voxels.set_crack(None);
         voxels.set_breach(&[]);
         voxels.set_submerged(None);
+        voxels.set_in_lava(false);
         voxels.hand_lamp = [0.; 4];
         voxels.set_rain(0., &RainCover::default(), 0.);
         voxels.sky_override = None;

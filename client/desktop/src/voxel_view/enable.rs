@@ -3,7 +3,7 @@
 
 use super::fit;
 use crate::block_colors::BlockColors;
-use mw_graphics::voxel::pack::{ShaderPack, Tier};
+use mw_graphics::voxel::pack::Tier;
 use mw_graphics::{BuiltVoxels, Renderer, VoxelBuilder};
 use mw_scene::voxel::environment::EnvironmentPack;
 use std::collections::hash_map::DefaultHasher;
@@ -46,7 +46,7 @@ pub fn prepare(
         crate::probe::timed("load.tiles", || fit::fitting_tiles(builder, blocks, named));
     let tiles_took = start.elapsed();
     let colors = BlockColors::from_tiles(blocks, &set);
-    let pack = ShaderPack::load(None, tier);
+    let pack = crate::fast_raster::pack(tier);
     let voxels = crate::probe::timed("load.renderer", || builder.build(&set, &pack))?
         .from_source(source(blocks, named));
     Ok(Prepared {

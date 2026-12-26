@@ -7,6 +7,9 @@ out.mkdir(parents=True, exist_ok=True)
 for man in sorted(src.rglob('manifest.json')):
     m = json.loads(man.read_text()); W, H = m['display']; w, h = m['render']
     r = {k: [] for k in ('color','depth','motion','reactive','reference','general','own')}
+    # 小场景的配对训练序列只有通用输入；评分仍要求两条基线。
+    if m.get('split') == 'train' and m.get('paired') is True:
+        del r['own']
     for i, f in enumerate(m['frames']):
         p = man.parent / f'{i:04d}'
         def rd(n, t, ww, hh, c): return np.fromfile(p/n, t).reshape(hh, ww, c)
@@ -17,7 +20,8 @@ for man in sorted(src.rglob('manifest.json')):
         r['reactive'].append(rd('reactive.r8','u1',w,h,1)[...,0])
         r['reference'].append(rd('reference.rgb32f','<f4',W,H,3).astype(np.float16))
         r['general'].append(rd('general.rgba16f','<f2',W,H,4)[...,:3])
-        r['own'].append(rd('own.rgba16f','<f2',W,H,4)[...,:3])
+        if 'own' in r:
+            r['own'].append(rd('own.rgba16f','<f2',W,H,4)[...,:3])
     name = f"{m['scene']}-{m['seed']}-{m['path']}"
     folder = out / (name + '.tmp')
     folder.mkdir(exist_ok=True)

@@ -19,6 +19,7 @@ impl Bot {
         depth: u32,
     ) -> Result<(), Stuck> {
         let at = self.powered(station, depth)?;
+        self.ensure_rig_modules(station, at, depth)?;
         // 上一批留下的成品和余料会占住格子，也会让这台机器做成别的东西。
         self.collect(at)?;
         self.unload(at)?;
@@ -201,5 +202,47 @@ impl Bot {
         }
         self.settle();
         Ok(())
+    }
+
+    /// 为需要配套柜的大机器补齐 `Control` / `Power` / `Stage` 配套块。
+    /// 非大机器工位直接返回 `Ok(())`。
+    pub(crate) fn ensure_rig_modules(
+        &mut self,
+        station: &str,
+        at: BlockPos,
+        depth: u32,
+    ) -> Result<(), Stuck> {
+        let Some(plan) = crate::rigs::plan_rig_layout(station, at) else {
+            return Ok(());
+        };
+        for item in plan {
+            if self.rig_module_present(item.item, item.pos) {
+                continue;
+            }
+            self.obtain(item.item, 1, depth + 1)?;
+            self.keep(item.item, 1);
+            let res = self.place_rig_module(item.item, item.pos);
+            self.release(item.item, 1);
+            res?;
+        }
+        Ok(())
+    }
+
+    /// 检查 `pos` 是否已放置指定的配套或库网方块。
+    pub(crate) fn rig_module_present(&self, item: &str, pos: BlockPos) -> bool {
+        let want = crate::rigs::strip_ns(item);
+        crate::rigs::strip_ns(self.name(pos)) == want
+            || self
+                .placed_as
+                .get(&[pos.x, pos.y, pos.z])
+                .is_some_and(|k| crate::rigs::strip_ns(k) == want)
+    }
+
+    /// 若 `pos` 处被占用先平整出空间，再稳定摆下指定配套或库网方块。
+    pub(crate) fn place_rig_module(&mut self, item: &str, pos: BlockPos) -> Result<(), Stuck> {
+        if !self.stands(pos) {
+            self.level(&[pos])?;
+        }
+        self.place_firmly(item, pos)
     }
 }

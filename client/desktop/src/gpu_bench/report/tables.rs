@@ -231,6 +231,13 @@ pub(super) fn markdown(head: &Head, series: &[Series]) -> String {
         "# 显卡耗时\n\n显卡 `{}`（{}，驱动 {}），版本 {}，走了 {} 遍。\n",
         head.adapter, head.backend, head.driver, head.build, head.rounds
     );
+    if let Some(view) = &head.world_view {
+        let _ = writeln!(out, "\n{}", view.note());
+    }
+    if head.fast_raster || head.world_view.is_some() {
+        let state = if head.fast_raster { "开" } else { "关" };
+        let _ = writeln!(out, "\n快速光栅{state}。");
+    }
     for note in &head.notes {
         let _ = write!(out, "\n> {note}\n");
     }

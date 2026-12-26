@@ -40,6 +40,9 @@ impl Play {
     /// 每帧看一眼超分有没有启用失败。只在玩家自己打开时提示，且只提示一次；
     /// 设置保留，换台电脑或驱动后仍可用。
     pub(in crate::voxel_app) fn watch_quality(&mut self) {
+        if crate::fast_raster::enabled() {
+            return;
+        }
         let settings = &self.vui.ui.ui.settings;
         let fixed = settings.upscale.fixed_half_scale();
         let asked = fixed || settings.upscale.temporal == Some(true);
@@ -99,7 +102,9 @@ impl Play {
     pub(in crate::voxel_app) fn resolution_line(&self) -> String {
         let ([w, h], problem) = self.gpu.render_size();
         let u = &self.vui.ui.ui.settings.upscale;
-        let state = if u.neural_active() {
+        let state = if crate::fast_raster::enabled() {
+            "off"
+        } else if u.neural_active() {
             match self.gpu.as_wgpu() {
                 Some(wgpu) if wgpu.external_upscaling() => match u.neural_model {
                     NeuralModel::V2 => "neural_v2",

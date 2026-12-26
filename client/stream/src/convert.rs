@@ -57,6 +57,7 @@ mod tests {
         assert_eq!(FLAG_WAVING, flags::SWAY);
         assert_eq!(FLAG_LIQUID_SURFACE, flags::LIQUID);
         assert_eq!(FLAG_EMISSIVE, flags::EMISSIVE);
+        assert_eq!(mw_world::mesh::FLAG_FINE_UV, flags::FINE_UV);
         assert_eq!(FLAG_CARD, flags::CARD);
         assert_eq!(FLAG_FLAME, flags::FLAME);
         assert_eq!(FLAG_INNER_LEAF, flags::INNER_LEAF);

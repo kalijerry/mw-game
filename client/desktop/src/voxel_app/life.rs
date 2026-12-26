@@ -84,6 +84,38 @@ impl Play {
                 }
             }
         }
+        let magic_sounds = self.overlay.take_magic_victory_sounds();
+        self.overlay.sfx.play_ui_sounds(magic_sounds);
+        if let Some(action) = self.overlay.take_magic_victory_action() {
+            match action {
+                mw_ui::VictoryAction::OpenCredits => {}
+                mw_ui::VictoryAction::ContinuePlay => {
+                    self.game.mark_magic_victory_shown();
+                    self.sync_cursor();
+                }
+                mw_ui::VictoryAction::ReturnTitle => {
+                    self.game.mark_magic_victory_shown();
+                    self.save_on_exit();
+                    self.leave = true;
+                }
+            }
+        }
+        let bio_sounds = self.overlay.take_bio_victory_sounds();
+        self.overlay.sfx.play_ui_sounds(bio_sounds);
+        if let Some(action) = self.overlay.take_bio_victory_action() {
+            match action {
+                mw_ui::VictoryAction::OpenCredits => {}
+                mw_ui::VictoryAction::ContinuePlay => {
+                    self.game.mark_bio_victory_shown();
+                    self.sync_cursor();
+                }
+                mw_ui::VictoryAction::ReturnTitle => {
+                    self.game.mark_bio_victory_shown();
+                    self.save_on_exit();
+                    self.leave = true;
+                }
+            }
+        }
         let combat_sounds = self.overlay.take_combat_victory_sounds();
         self.overlay.sfx.play_ui_sounds(combat_sounds);
         if let Some(action) = self.overlay.take_combat_victory_action() {

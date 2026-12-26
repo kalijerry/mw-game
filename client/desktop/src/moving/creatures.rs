@@ -47,12 +47,12 @@ impl Creatures {
         monitors: &[Monitor],
         revision: u64,
     ) -> Vec<ChunkMesh> {
+        let mirror = gpu.as_deref().and_then(|r| r.creature_mirror_reach(eye));
         let voxels = gpu.and_then(Renderer::voxels);
         let Some((voxels, device)) = voxels.filter(|(v, _)| v.draws_creatures()) else {
             let draws = game.actor_draws_selected(actors, kept, anims);
             return actor_meshes(&draws, revision);
         };
-        let mirror = voxels.mirror_reach(eye);
         self.fill_detail_eyes(eye, monitors);
         let rest = game.pose_actors(
             actors,
@@ -78,11 +78,11 @@ impl Creatures {
         monitors: &[Monitor],
         revision: u64,
     ) -> Vec<ChunkMesh> {
+        let mirror = gpu.as_deref().and_then(|r| r.creature_mirror_reach(eye));
         let voxels = gpu.and_then(Renderer::voxels);
         let Some((voxels, device)) = voxels.filter(|(v, _)| v.draws_creatures()) else {
             return actor_meshes(draws, revision);
         };
-        let mirror = voxels.mirror_reach(eye);
         self.fill_detail_eyes(eye, monitors);
         let rest = self
             .herd

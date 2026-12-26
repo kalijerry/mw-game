@@ -1,4 +1,4 @@
-//! 附加通道的三个挂点：主通道前备料，天空前画进场景并写深度，场景画完后叠加。
+//! 附加通道：主通道前备料，打光前提供间接光，天空前画进场景并写深度，场景画完后叠加。
 //! 没有能离屏渲染的设备时自动跳过。
 use glam::Vec3;
 use mw_graphics::effect::{FrameInputs, GeometryInputs, SceneEffect, SceneInputs};
@@ -187,4 +187,85 @@ fn far_scenery_hides_the_sky_but_not_the_ground() {
             );
         }
     }
+}
+
+/// 只有第二帧有间接光。贴图和缺省贴图同样大，地面在视线前方约五格。
+#[derive(Default)]
+struct Flash {
+    frame: usize,
+    map: Option<TextureView>,
+}
+
+impl SceneEffect for Flash {
+    fn light(&mut self, d: &Device, _: &Queue, enc: &mut CommandEncoder, _: &GeometryInputs<'_>) {
+        self.frame += 1;
+        self.map = None;
+        if self.frame != 2 {
+            return;
+        }
+        let texture = d.create_texture(&TextureDescriptor {
+            label: Some("indirect flash"),
+            size: Extent3d::default(),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: TextureFormat::Rgba16Float,
+            usage: TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&Default::default());
+        let red = Color {
+            r: 4.,
+            a: 5.,
+            ..Color::BLACK
+        };
+        let target = RenderPassColorAttachment {
+            view: &view,
+            depth_slice: None,
+            resolve_target: None,
+            ops: Operations {
+                load: LoadOp::Clear(red),
+                store: StoreOp::Store,
+            },
+        };
+        enc.begin_render_pass(&RenderPassDescriptor {
+            color_attachments: &[Some(target)],
+            ..Default::default()
+        });
+        self.map = Some(view);
+    }
+
+    fn indirect(&self) -> Option<&TextureView> {
+        self.map.as_ref()
+    }
+}
+
+#[test]
+fn single_pixel_indirect_light_only_affects_the_frame_that_provides_it() {
+    let Ok(mut r) = Renderer::offscreen(SIZE, false) else {
+        return;
+    };
+    r.enable_voxels(&TileSet::placeholder(4), &ShaderPack::builtin_medium())
+        .expect("标准档");
+    let (v, device) = r.voxels().expect("区块");
+    assert_eq!(v.tier(), Tier::Medium);
+    let mut dark = ground();
+    for vertex in &mut dark.opaque.vertices {
+        vertex.sky_light = 0;
+    }
+    v.upload(device, &[dark]);
+    v.effects = [Effects::EXPOSURE, Effects::BLOOM, Effects::SHAFTS]
+        .into_iter()
+        .fold(Effects::ALL, Effects::without);
+    r.set_scene_effect("flash", |_| Box::<Flash>::default())
+        .expect("装上");
+    let floor = |r: &mut Renderer| pixel(&shot(r, "flash"), (80, 90));
+    let before = floor(&mut r);
+    let lit = floor(&mut r);
+    let after = floor(&mut r);
+    assert!(
+        lit[0] > before[0] && lit[0] > lit[2],
+        "{before:?} → {lit:?}"
+    );
+    assert_eq!(after, before, "间接光撤掉的当帧，地面应恢复");
 }

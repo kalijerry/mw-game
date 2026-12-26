@@ -58,6 +58,12 @@ impl Finishes {
 impl ChunkStreamer {
     /// 玩家换了区块或范围变了：画法要变、且真有那种方块的区块重新网格化。
     pub(super) fn retier_finishes(&mut self) {
+        if self.finishes.bushy_radius == 0
+            && self.finishes.cover_rings == [0; 3]
+            && self.finishes.drawn.is_empty()
+        {
+            return;
+        }
         let changed: Vec<ChunkPos> = self
             .mesh_step
             .iter()

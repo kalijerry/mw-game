@@ -47,4 +47,79 @@ impl Bot {
     pub(crate) fn set_recipe(&mut self, at: BlockPos, id: u32) -> Result<(), Stuck> {
         self.order(at, CHOOSE, &format!("recipe:{id}"), 1)
     }
+
+    /// 判断 `at` 处是否为库网基础站点方块。
+    #[allow(dead_code)]
+    pub(crate) fn is_vault_station_at(&self, at: BlockPos) -> bool {
+        crate::rigs::is_vault_station(self.name(at))
+    }
+
+    /// 判断 `at` 处是否为可访问的库网终端。
+    #[allow(dead_code)]
+    pub(crate) fn is_vault_terminal_at(&self, at: BlockPos) -> bool {
+        crate::rigs::is_vault_terminal(self.name(at))
+    }
+
+    /// 判断 `at` 处是否为库网盘架。
+    #[allow(dead_code)]
+    pub(crate) fn is_vault_rack_at(&self, at: BlockPos) -> bool {
+        crate::rigs::is_vault_rack(self.name(at))
+    }
+
+    /// 查找距离当前位置最近的已摆放库网基础站点（如 `vault_hub_core`、`vault_rack`、`vault_term`）。
+    #[allow(dead_code)]
+    pub(crate) fn placed_vault_station(&self, kind: &str) -> Option<BlockPos> {
+        let want = crate::rigs::strip_ns(kind);
+        let me = self.feet();
+        self.mine
+            .iter()
+            .map(|p| BlockPos::new(p[0], p[1], p[2]))
+            .filter(|&p| {
+                let live = crate::rigs::strip_ns(self.name(p));
+                let remembered = self
+                    .placed_as
+                    .get(&[p.x, p.y, p.z])
+                    .map(|s| crate::rigs::strip_ns(s));
+                live == want || remembered == Some(want)
+            })
+            .min_by(|a, b| {
+                crate::path::mid(*a)
+                    .distance(me)
+                    .total_cmp(&crate::path::mid(*b).distance(me))
+            })
+    }
+
+    /// 在 `origin` 处补齐最小可用库网基础站点簇（控制核 + 盘架 + 终端）。
+    #[allow(dead_code)]
+    pub(crate) fn ensure_vault_cluster(
+        &mut self,
+        origin: BlockPos,
+        depth: u32,
+    ) -> Result<Vec<(&'static str, BlockPos)>, Stuck> {
+        let layout = crate::rigs::vault_cluster_layout(origin);
+        for &(item, pos) in &layout {
+            if self.rig_module_present(item, pos) {
+                continue;
+            }
+            self.obtain(item, 1, depth + 1)?;
+            self.keep(item, 1);
+            let res = self.place_rig_module(item, pos);
+            self.release(item, 1);
+            res?;
+        }
+        Ok(layout)
+    }
+
+    /// 面向并访问库网终端，返回终端窗口内容（若服务端未返回窗口则为 `Ok(None)`）。
+    #[allow(dead_code)]
+    pub(crate) fn access_vault_terminal(
+        &mut self,
+        at: BlockPos,
+    ) -> Result<Option<MachineWindow>, Stuck> {
+        if !self.is_vault_terminal_at(at) {
+            return Err(format!("{} 不是库网终端", self.name(at)));
+        }
+        self.face(at)?;
+        Ok(self.window(at))
+    }
 }

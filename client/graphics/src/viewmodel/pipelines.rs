@@ -1,4 +1,4 @@
-//! 手的两条管线，和每帧要换的顶点、贴图数组。画图层与叠图见 `layer`。
+//! 手部管线、顶点和贴图数组。直写和多重采样共用同一份模型数据。
 use super::{HandVertex, Uniform, IMAGE};
 use crate::voxel::compose::Image;
 use wgpu::*;
@@ -30,15 +30,21 @@ pub(super) struct Layer {
     pub shown: BindGroup,
 }
 
+pub(super) struct Layered {
+    pub model: RenderPipeline,
+    pub composite: RenderPipeline,
+    pub layer: Option<Layer>,
+}
+
 pub(super) struct Kit {
-    pub(super) model: RenderPipeline,
-    pub(super) composite: RenderPipeline,
+    pub(super) window: TextureFormat,
+    pub(super) layered: Option<Layered>,
+    pub(super) direct: Option<super::direct::Direct>,
     pub(super) uniform: Buffer,
     pub(super) vertices: Buffer,
     pub(super) images: Option<(u64, TextureView)>,
     pub(super) sampler: Sampler,
     pub(super) one: TextureView,
-    pub(super) layer: Option<Layer>,
 }
 
 pub(super) fn texture(
@@ -67,53 +73,61 @@ pub(super) fn texture(
         .create_view(&Default::default())
 }
 
-impl Kit {
-    pub fn new(device: &Device, window: TextureFormat) -> Self {
-        let model = {
-            let module = device.create_shader_module(ShaderModuleDescriptor {
-                label: Some("hand"),
-                source: ShaderSource::Wgsl(SOURCE.into()),
-            });
-            let attributes =
-                vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Uint32];
-            device.create_render_pipeline(&RenderPipelineDescriptor {
-                label: Some("hand"),
-                layout: None,
-                vertex: VertexState {
-                    module: &module,
-                    entry_point: Some("vs"),
-                    buffers: &[VertexBufferLayout {
-                        array_stride: std::mem::size_of::<HandVertex>() as u64,
-                        step_mode: VertexStepMode::Vertex,
-                        attributes: &attributes,
-                    }],
-                    compilation_options: Default::default(),
+pub(super) fn model(device: &Device, format: TextureFormat, samples: u32) -> RenderPipeline {
+    let module = device.create_shader_module(ShaderModuleDescriptor {
+        label: Some("hand"),
+        source: ShaderSource::Wgsl(SOURCE.into()),
+    });
+    let attributes =
+        vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2, 3 => Uint32];
+    device.create_render_pipeline(&RenderPipelineDescriptor {
+        label: Some("hand"),
+        layout: None,
+        vertex: VertexState {
+            module: &module,
+            entry_point: Some("vs"),
+            buffers: &[VertexBufferLayout {
+                array_stride: std::mem::size_of::<HandVertex>() as u64,
+                step_mode: VertexStepMode::Vertex,
+                attributes: &attributes,
+            }],
+            compilation_options: Default::default(),
+        },
+        primitive: PrimitiveState {
+            cull_mode: Some(Face::Back),
+            ..Default::default()
+        },
+        depth_stencil: Some(DepthStencilState {
+            format: TextureFormat::Depth32Float,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(CompareFunction::Less),
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: MultisampleState {
+            count: samples,
+            ..Default::default()
+        },
+        fragment: Some(FragmentState {
+            module: &module,
+            entry_point: Some(if samples == 1 { "direct" } else { "fs" }),
+            targets: &[Some(format.into())],
+            compilation_options: PipelineCompilationOptions {
+                constants: if format.is_srgb() {
+                    &[("to_linear", 1.)]
+                } else {
+                    &[]
                 },
-                primitive: PrimitiveState {
-                    cull_mode: Some(Face::Back),
-                    ..Default::default()
-                },
-                depth_stencil: Some(DepthStencilState {
-                    format: TextureFormat::Depth32Float,
-                    depth_write_enabled: Some(true),
-                    depth_compare: Some(CompareFunction::Less),
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: MultisampleState {
-                    count: SAMPLES,
-                    ..Default::default()
-                },
-                fragment: Some(FragmentState {
-                    module: &module,
-                    entry_point: Some("fs"),
-                    targets: &[Some(LAYER.into())],
-                    compilation_options: Default::default(),
-                }),
-                cache: None,
-                multiview_mask: None,
-            })
-        };
+                ..Default::default()
+            },
+        }),
+        cache: None,
+        multiview_mask: None,
+    })
+}
+
+impl Layered {
+    pub(super) fn new(device: &Device, window: TextureFormat) -> Self {
         let composite = {
             let module = device.create_shader_module(include_wgsl!("composite.wgsl"));
             let constants = [("to_linear", f64::from(u8::from(window.is_srgb())))];
@@ -146,6 +160,16 @@ impl Kit {
                 multiview_mask: None,
             })
         };
+        Self {
+            model: model(device, LAYER, SAMPLES),
+            composite,
+            layer: None,
+        }
+    }
+}
+
+impl Kit {
+    pub fn new(device: &Device, window: TextureFormat) -> Self {
         let buffer = |label, size, usage| {
             device.create_buffer(&BufferDescriptor {
                 label: Some(label),
@@ -167,11 +191,11 @@ impl Kit {
             uniform: buffer("hand uniform", size, BufferUsages::UNIFORM),
             vertices: buffer("hand vertices", 64 * 1024, BufferUsages::VERTEX),
             sampler: device.create_sampler(&Default::default()),
-            model,
-            composite,
+            window,
+            layered: None,
+            direct: None,
             images: None,
             one,
-            layer: None,
         }
     }
 

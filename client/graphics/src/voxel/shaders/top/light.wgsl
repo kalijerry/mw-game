@@ -10,7 +10,7 @@ struct Lens {
     corner: vec4<f32>, // 画面左上角方向，沿视线前进一格时的位移
     right: vec4<f32>,  // 横穿整幅画面的位移
     down: vec4<f32>,
-    planes: vec4<f32>, // x 近裁剪面，y 远裁剪面；画水中倒影时 z 是真的视点高出多少，平时为 0
+    planes: vec4<f32>, // xy 近远裁剪面，z 倒影中真实视点高出多少（平时为 0），w 有间接光输入时为 1
 }
 @group(0) @binding(1) var<uniform> lens: Lens;
 
@@ -154,7 +154,15 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 云洞里的草坡被漫开的光照成一片，不是一片片草叶各亮各的。
     if lit.w > 0. { skin.n = normalize(skin.n + vec3(0., 1.6 * day.cloud.w * (1. - under_clouds()), 0.)); }
     let ahead = ahead_of(textureLoad(depth_map, p, 0));
-    let traced = indirect_light(at.xy, ahead);
+    let sky = sky_on(skin.n);
+    var traced = vec4(0.);
+    var tilt = 1.;
+    // 附加通道也能提供有效的 1×1 贴图，不能按尺寸判断。
+    if lens.planes.w > 0. {
+        traced = indirect_light(at.xy, ahead);
+        // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
+        tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
+    }
     // 顶点带来的遮蔽只有四级、只管一格；光追算过大处以后它只留一半，近处交给逐像素的。
     var ao = mix(shape.z, sqrt(shape.z), traced.a);
     if lit.w <= 0. { ao = min(ao, contact(to, v, face, ahead, at.xy)); }
@@ -162,9 +170,6 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     if canopy > 0. { ao = mix(ao, max(ao, CANOPY_LEAST) * clumped(to), canopy); }
     let lamps = near_lamps(skin, v, to, face, lit.y, at.xy);
     // 倒影里的屋子按全部灯光算，照到面上的扣掉逐盏算过的那部分。
-    // 光追按面的朝向给出天光，凹凸的那点差别按天空的明暗补上。
-    let sky = sky_on(skin.n);
-    let tilt = clamp(bright_of(sky) / max(bright_of(sky_on(face)), 1e-4), 0.5, 1.5);
     // 没有光追时粗略补：竖着的面有一半对着地面，看不到那么多天，换成晒着的地面反上来的暖光，不然背阴的白墙偏蓝。
     var untraced = sky;
     if GROUND_GLOW > 0. {

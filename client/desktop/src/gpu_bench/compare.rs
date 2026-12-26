@@ -59,6 +59,25 @@ fn blocks(series: &Value, column: &str) -> Vec<f32> {
     each.map(|v| v as f32).collect()
 }
 
+fn enabled(report: &Value, key: &str) -> bool {
+    report[key].as_bool().unwrap_or(false)
+}
+
+/// 保留同一机位普通与快速光栅的配对，避免把视距或镜头不同的结果当作提速。
+fn check_views(olds: &[Value], new: &Value) -> Result<(), String> {
+    for old in olds {
+        if old["radius"] != new["radius"]
+            || enabled(old, "world_view") != enabled(new, "world_view")
+        {
+            return Err("视距或机位设置不同，请保持 --radius 与 --world-view 一致".into());
+        }
+        if enabled(old, "fast_raster") != enabled(&olds[0], "fast_raster") {
+            return Err("两份旧报告的快速光栅开关不同".into());
+        }
+    }
+    Ok(())
+}
+
 struct Row {
     place: String,
     pass: String,
@@ -137,6 +156,16 @@ fn markdown(olds: &[Value], new: &Value) -> String {
         builds.join("、"),
         field(new, "build")
     );
+    let fast = |r: &Value| enabled(r, "fast_raster");
+    if fast(new) || olds.iter().any(fast) {
+        let state = |r: &Value| if fast(r) { "开" } else { "关" };
+        let _ = writeln!(
+            out,
+            "\n快速光栅从{}到{}，比较的是整套画面设置。",
+            state(&olds[0]),
+            state(new)
+        );
+    }
     if !sure {
         out.push_str(
             "\n> 只有两份报告，排除不了两次运行之间的整体漂移，所以结论都写“可能”。\
@@ -183,7 +212,9 @@ fn markdown(olds: &[Value], new: &Value) -> String {
 pub fn run(old: &Path, new: &Path, again: Option<&Path>) -> Result<(), String> {
     let olds = [Some(old), again].into_iter().flatten();
     let olds: Vec<_> = olds.map(load).collect::<Result<_, _>>()?;
-    let md = markdown(&olds, &load(new)?);
+    let after = load(new)?;
+    check_views(&olds, &after)?;
+    let md = markdown(&olds, &after);
     let out = new.with_file_name("gpu-compare.md");
     fs::write(&out, &md).map_err(|e| format!("写入对比失败：{e}"))?;
     println!("{md}");
@@ -221,6 +252,17 @@ mod tests {
             "station": "pool", "case": "1x1/high",
             "ms": {"frame": {"blocks": [9., 9., 9., 9.]}, "sky": {"blocks": [sky, sky, sky, sky]}},
         }]})
+    }
+
+    #[test]
+    fn compare_requires_the_same_view_and_matching_baselines() {
+        let old = json!({"radius": 32, "world_view": true});
+        let fast = json!({"radius": 32, "world_view": true, "fast_raster": true});
+        let before = std::slice::from_ref(&old);
+        assert!(check_views(before, &fast).is_ok());
+        assert!(check_views(before, &json!({"radius": 32})).is_err());
+        assert!(check_views(before, &json!({"radius": 9, "world_view": true})).is_err());
+        assert!(check_views(&[old, fast.clone()], &fast).is_err());
     }
 
     #[test]

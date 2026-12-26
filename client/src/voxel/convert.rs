@@ -18,9 +18,8 @@ pub struct RawVertex {
     pub sky_light: u8,
     pub block_light: u8,
     pub flags: u8,
-    /// Texture coordinates over the whole tile, read only for
-    /// [`flags::CARD`] quads; all others derive theirs from the position.
-    /// On a water surface: how far it drops per block along +X and +Z.
+    /// Tile coordinates for cards, flames and faces marked [`flags::FINE_UV`].
+    /// Water surfaces carry flow along +X and +Z instead.
     pub uv: [f32; 2],
 }
 
@@ -35,9 +34,9 @@ fn right_axis(face: u8) -> (usize, f32) {
     }
 }
 
-/// A card (leaf or flame) keeps its own texture coordinates, in 1/32 tile steps. The whole part
-/// of `u` survives: grass cards keep their level there, see [`card_rank`].
-fn card_vertex(v: &RawVertex) -> ChunkVertex {
+/// Keep supplied coordinates in 1/32 tile steps, including the integer part
+/// of `u` where grass cards keep their level (see [`card_rank`]).
+fn uv_vertex(v: &RawVertex) -> ChunkVertex {
     let step = |c: f32| (c * FINE_UV_STEPS).round().clamp(0., 255.) as u8;
     ChunkVertex {
         pos: v.pos,
@@ -64,7 +63,7 @@ pub fn card_rank(v: &ChunkVertex) -> u8 {
 }
 
 /// Builds a part from quads (four consecutive vertices each) and a triangle
-/// list. Texture coordinates are derived from the positions, in blocks: `u`
+/// list. Unless supplied, texture coordinates are derived from positions: `u`
 /// grows to the right and `v` downwards on side faces, and along +X and +Z on
 /// top and bottom faces, both starting at 0 in the quad's own corner. A quad
 /// spanning several blocks therefore repeats the tile once per block. A
@@ -72,8 +71,10 @@ pub fn card_rank(v: &ChunkVertex) -> u8 {
 pub fn to_part(vertices: &[RawVertex], indices: &[u32]) -> MeshPart {
     let mut out = Vec::with_capacity(vertices.len());
     for quad in vertices.chunks(4) {
-        if flags::is_card(quad[0].flags) || flags::is_flame(quad[0].flags) {
-            out.extend(quad.iter().map(card_vertex));
+        let bits = quad[0].flags;
+        let supplied = bits & (flags::FINE_UV | flags::LIQUID) == flags::FINE_UV;
+        if supplied || flags::is_card(bits) || flags::is_flame(bits) {
+            out.extend(quad.iter().map(uv_vertex));
             continue;
         }
         let whole = quad.len() == 4;
