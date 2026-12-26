@@ -6,6 +6,8 @@ use mw_coord::Coord;
 use mw_items::ItemRegistry;
 use mw_runtime::{PackPlan, StateStore};
 
+// 纯底座确定性战斗辅助（下落暴击、盾牌格挡、击退向量）见同级模块 `combat::base_combat`。
+
 pub(in crate::authority) struct CombatServer(std::convert::Infallible);
 
 impl CombatServer {
