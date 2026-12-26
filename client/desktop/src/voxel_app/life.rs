@@ -116,6 +116,18 @@ impl Play {
                 }
             }
         }
+        let combat_sounds = self.overlay.take_combat_victory_sounds();
+        self.overlay.sfx.play_ui_sounds(combat_sounds);
+        if let Some(action) = self.overlay.take_combat_victory_action() {
+            match action {
+                mw_ui::VictoryAction::OpenCredits => {}
+                mw_ui::VictoryAction::ContinuePlay => self.sync_cursor(),
+                mw_ui::VictoryAction::ReturnTitle => {
+                    self.save_on_exit();
+                    self.leave = true;
+                }
+            }
+        }
     }
 
     /// 执行死亡界面「立即重生」或「返回标题」。

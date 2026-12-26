@@ -64,7 +64,8 @@ impl Play {
         // 当前结算关闭后再取下一份，避免多个弹窗争用同一帧输入。
         let victory_open = self.overlay.victory_open()
             || self.overlay.magic_victory_open()
-            || self.overlay.bio_victory_open();
+            || self.overlay.bio_victory_open()
+            || self.overlay.combat_victory_open();
         let opened = !victory_open
             && (self
                 .overlay
@@ -77,7 +78,8 @@ impl Play {
                     .sync_magic_victory(self.game.magic_hud_mut(), logical_size)
                 || self
                     .overlay
-                    .sync_bio_victory(self.game.bio_hud_mut(), logical_size));
+                    .sync_bio_victory(self.game.bio_hud_mut(), logical_size)
+                || self.overlay.sync_combat_victory(&self.game, logical_size));
         if opened {
             self.sync_cursor();
         }
@@ -91,6 +93,9 @@ impl Play {
             } else if self.overlay.bio_victory_open() {
                 self.overlay
                     .feed_bio_victory_egui(&raw.events, t, logical_size);
+            } else if self.overlay.combat_victory_open() {
+                self.overlay
+                    .feed_combat_victory_egui(&raw.events, t, logical_size);
             }
             raw.events.clear();
         }

@@ -20,11 +20,8 @@ use std::collections::BTreeSet;
 #[derive(Default)]
 pub(super) struct CombatVictoryState {
     overlay: Option<VictoryOverlay>,
-    #[cfg_attr(not(test), allow(dead_code))]
     shown_runs: BTreeSet<u64>,
-    #[cfg_attr(not(test), allow(dead_code))]
     action: Option<VictoryAction>,
-    #[cfg_attr(not(test), allow(dead_code))]
     sounds: Vec<UiSound>,
 }
 
@@ -125,7 +122,6 @@ impl Overlay {
     }
 
     /// 幂等打开战斗试炼通关结算浮层；同一 `run_id` 已弹过时返回 `false` 不重复弹窗。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn open_combat_victory(
         &mut self,
         size: (f32, f32),
@@ -147,7 +143,6 @@ impl Overlay {
     }
 
     /// 同步 `VoxelGame` 中的战斗试炼通关摘要；首次触发弹窗时返回 `true`。
-    #[allow(dead_code)]
     pub fn sync_combat_victory(&mut self, game: &mw_play::VoxelGame, size: (f32, f32)) -> bool {
         let Some(summary) = game.combat_victory_summary() else {
             return false;
@@ -156,7 +151,6 @@ impl Overlay {
     }
 
     /// 投递 `egui` 输入事件至战斗通关结算浮层。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn feed_combat_victory_egui(
         &mut self,
         events: &[egui::Event],
@@ -202,13 +196,11 @@ impl Overlay {
     }
 
     /// 取走战斗通关结算浮层产生的最新动作。
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn take_combat_victory_action(&mut self) -> Option<VictoryAction> {
         self.combat_victory.borrow_mut().action.take()
     }
 
     /// 取走战斗通关结算浮层积攒的界面音效。
-    #[allow(dead_code)]
     pub fn take_combat_victory_sounds(&mut self) -> Vec<UiSound> {
         std::mem::take(&mut self.combat_victory.borrow_mut().sounds)
     }
