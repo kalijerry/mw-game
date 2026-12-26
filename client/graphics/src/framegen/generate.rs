@@ -10,7 +10,7 @@ impl Renderer {
         earlier: &mut Vec<CommandBuffer>,
         frame: &mw_scene::scene::Frame<'_>,
         target: &TextureView,
-    ) -> Option<TextureView> {
+    ) -> Option<Vec<TextureView>> {
         let g = self.generation.as_mut()?;
         let images = g.images.as_ref()?;
         let s = &self.screen;
@@ -26,7 +26,10 @@ impl Renderer {
             .replace(now)
             .filter(|_| !offscreen)
             .map_or(1000. / 60., |t| (now - t).as_secs_f32() * 1000.);
-        let paced = g.pace.arrive(now, steady);
+        let slot = &images.slots[g.slot];
+        let capacity = slot.extra.len();
+        let paced = g.pace.arrive(now, steady, capacity);
+        let count = if offscreen { capacity } else { paced };
         g.state = State::NoMotion;
         let (_, targets) = self.stage.kit()?;
         let temporal = targets.temporal.as_ref()?;
@@ -35,7 +38,7 @@ impl Renderer {
             g.generator.reset();
             return None;
         }
-        if !(paced || offscreen) {
+        if count == 0 {
             // 跳过的帧不进生成器的历史。
             g.generator.reset();
             return None;
@@ -44,45 +47,48 @@ impl Renderer {
         if self.voxel.as_ref().is_some_and(|v| v.caps().deferred) {
             lens.far = crate::view::DISTANT;
         }
-        let slot = &images.slots[g.slot];
-        let inputs = GenerateInputs {
-            color: clean,
-            color_texture: &images.clean.texture,
-            depth: &targets.depth.view,
-            depth_texture: &targets.depth.texture,
-            motion: &temporal.motion.view,
-            motion_texture: &temporal.motion.texture,
-            out_texture: &slot.extra.texture,
-            render: targets.render,
-            display: targets.display,
-            ahead: 0.5,
-            delta_ms,
-            near: crate::view::NEAR,
-            far: lens.far,
-            fovy: lens.fovy,
-            aspect: lens.aspect,
-            jitter: [0., 0.],
-            reset: !steady,
-            format: s.format,
-        };
-        let out = slot.extra.view.clone();
-        match g
-            .generator
-            .record(&s.device, &s.queue, encoder, &inputs, &out)
-        {
-            Ok(None) => {}
-            Ok(Some(own)) => {
-                let rest = s.device.create_command_encoder(&Default::default());
-                earlier.push(std::mem::replace(encoder, rest).finish());
-                earlier.push(own);
+        let mut views = Vec::with_capacity(count);
+        for (phase, image) in slot.extra.iter().take(count).enumerate() {
+            let inputs = GenerateInputs {
+                color: clean,
+                color_texture: &images.clean.texture,
+                depth: &targets.depth.view,
+                depth_texture: &targets.depth.texture,
+                motion: &temporal.motion.view,
+                motion_texture: &temporal.motion.texture,
+                out_texture: &image.texture,
+                render: targets.render,
+                display: targets.display,
+                ahead: (phase + 1) as f32 / (count + 1) as f32,
+                delta_ms,
+                near: crate::view::NEAR,
+                far: lens.far,
+                fovy: lens.fovy,
+                aspect: lens.aspect,
+                jitter: [0., 0.],
+                reset: !steady,
+                format: s.format,
+            };
+            let out = image.view.clone();
+            match g
+                .generator
+                .record_phase(&s.device, &s.queue, encoder, &inputs, &out, phase)
+            {
+                Ok(None) => {}
+                Ok(Some(own)) => {
+                    let rest = s.device.create_command_encoder(&Default::default());
+                    earlier.push(std::mem::replace(encoder, rest).finish());
+                    earlier.push(own);
+                }
+                Err(why) => {
+                    self.generation_problem = Some(why);
+                    return None;
+                }
             }
-            Err(why) => {
-                self.generation_problem = Some(why);
-                return None;
-            }
+            views.push(out);
         }
-        g.generated = true;
-        Some(out)
+        g.generated = count;
+        Some(views)
     }
 
     /// 提交这一帧的命令之前调用：等呈现线程把上一帧要铺的画面都排进命令队列，返回等了多久。
@@ -99,13 +105,17 @@ impl Renderer {
         let Some(g) = &self.generation else { return };
         if let (Some(p), Some(images)) = (&g.presenter, &g.images) {
             let slot = &images.slots[g.slot];
+            let mut extra = Vec::with_capacity(g.generated);
+            if let Some(half) = g.pace.half() {
+                for (phase, image) in slot.extra.iter().take(g.generated).enumerate() {
+                    let after = half.mul_f64(2. * (phase + 1) as f64 / (g.generated + 1) as f64);
+                    extra.push((image.view.clone(), after));
+                }
+            }
             p.show(Pair {
                 slot: g.slot,
                 real: slot.real.view.clone(),
-                extra: (g.generated)
-                    .then(|| g.pace.half())
-                    .flatten()
-                    .map(|after| (slot.extra.view.clone(), after)),
+                extra,
             });
         }
         if self.generation_problem.is_some() {

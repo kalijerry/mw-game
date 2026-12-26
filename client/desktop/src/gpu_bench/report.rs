@@ -144,6 +144,7 @@ pub(super) fn label(pass: &str) -> &str {
         "translucent" => "半透明",
         "upscale" => "超分",
         "post" => "后处理",
+        "framegen" => "插帧",
         "hud" => "界面",
         other => other,
     }

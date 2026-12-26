@@ -9,7 +9,7 @@ pub(super) const SLOTS: usize = 2;
 /// 一份待送出的画面，都已叠好界面。
 pub(super) struct Slot {
     pub real: Image,
-    pub extra: Image,
+    pub extra: Vec<Image>,
 }
 
 pub(super) struct Images {
@@ -20,7 +20,12 @@ pub(super) struct Images {
 }
 
 impl Images {
-    pub(super) fn new(device: &Device, size: [u32; 2], format: TextureFormat) -> Self {
+    pub(super) fn new(
+        device: &Device,
+        size: [u32; 2],
+        format: TextureFormat,
+        capacity: usize,
+    ) -> Self {
         let output = Output { format, samples: 1 };
         let base = TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_SRC;
         let can_store = format != TextureFormat::Bgra8Unorm
@@ -39,7 +44,9 @@ impl Images {
             slots: (0..SLOTS)
                 .map(|_| Slot {
                     real: make("real frame", base),
-                    extra: make("generated frame", extra_usage),
+                    extra: (0..capacity)
+                        .map(|_| make("generated frame", extra_usage))
+                        .collect(),
                 })
                 .collect(),
         }

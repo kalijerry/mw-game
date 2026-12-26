@@ -107,7 +107,7 @@ impl Renderer {
     pub(crate) fn draw_hand(
         &mut self,
         encoder: &mut CommandEncoder,
-        targets: [Option<&TextureView>; 2],
+        targets: (&TextureView, &[TextureView]),
     ) {
         let direct =
             self.generation.is_none() && self.voxel.as_ref().is_some_and(|v| v.fast_raster());
@@ -140,7 +140,7 @@ impl Renderer {
             targets,
         };
         match targets {
-            [Some(view), None] if direct && view.texture().sample_count() == 1 => {
+            (view, []) if direct && view.texture().sample_count() == 1 => {
                 kit.draw_direct(&s.device, &s.queue, encoder, draw, view);
             }
             _ => kit.draw(&s.device, &s.queue, encoder, draw),

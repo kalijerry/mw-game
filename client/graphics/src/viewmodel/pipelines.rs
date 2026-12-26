@@ -19,7 +19,7 @@ pub(super) struct Draw<'a> {
     pub day: &'a Buffer,
     pub exposure: Option<&'a Texture>,
     pub count: u32,
-    pub targets: [Option<&'a TextureView>; 2],
+    pub targets: (&'a TextureView, &'a [TextureView]),
 }
 
 pub(super) struct Layer {
