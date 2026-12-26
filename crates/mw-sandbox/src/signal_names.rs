@@ -27,3 +27,69 @@ pub(crate) fn signal_item(name: &str) -> Option<&str> {
     let mode = SIGNAL_MODES.iter().find(|(mode, _)| *mode == name);
     Some(mode.map_or(name, |(_, item)| item))
 }
+
+/// 普通活塞标准键名。
+#[allow(dead_code)]
+pub(crate) const PISTON_KEY: &str = "piston";
+
+/// 粘性活塞标准键名。
+#[allow(dead_code)]
+pub(crate) const STICKY_PISTON_KEY: &str = "sticky_piston";
+
+/// 侦测器标准键名。
+#[allow(dead_code)]
+pub(crate) const OBSERVER_KEY: &str = "observer";
+
+/// 投掷器标准键名。
+#[allow(dead_code)]
+pub(crate) const DISPENSER_KEY: &str = "dispenser";
+
+/// 音符盒标准键名。
+#[allow(dead_code)]
+pub(crate) const NOTE_BLOCK_KEY: &str = "note_block";
+
+/// 全部 5 类信号执行器标准键名。
+#[allow(dead_code)]
+pub(crate) const ACTUATOR_KEYS: [&str; 5] = [
+    PISTON_KEY,
+    STICKY_PISTON_KEY,
+    OBSERVER_KEY,
+    DISPENSER_KEY,
+    NOTE_BLOCK_KEY,
+];
+
+/// 判断方块名或标准键名（忽略朝向与 `_on`/`_busy` 状态后缀）是否属于信号执行器。
+#[allow(dead_code)]
+pub(crate) fn is_actuator_key(name: &str) -> bool {
+    let Some(base) = signal_item(name) else {
+        return false;
+    };
+    ACTUATOR_KEYS.contains(&base)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn actuator_keys_match_and_strip_suffixes() {
+        for key in ACTUATOR_KEYS {
+            assert!(is_actuator_key(key), "expected actuator key: {key}");
+        }
+        assert!(is_actuator_key("piston:north"));
+        assert!(is_actuator_key("sticky_piston:up"));
+        assert!(is_actuator_key("observer_on:east"));
+        assert!(is_actuator_key("dispenser_busy:south"));
+        assert!(is_actuator_key("note_block_on"));
+        assert!(!is_actuator_key("indicator_lamp_red"));
+        assert!(!is_actuator_key("stone"));
+        assert!(!is_actuator_key(""));
+    }
+
+    #[test]
+    fn existing_signal_modes_unchanged() {
+        assert_eq!(signal_item("indicator_lamp_yellow"), Some("indicator_lamp"));
+        assert_eq!(signal_item("signal_gate_xor:west"), Some("signal_gate"));
+        assert_eq!(signal_item("clock_block_10_on"), Some("clock_block"));
+    }
+}
