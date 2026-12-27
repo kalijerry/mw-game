@@ -39,7 +39,7 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `steam_line` | 发整件大机器、锅炉、蒸汽机和料，代玩自己摆线经传动轴带动，炼焦、熄焦、炼铁铸锭（见下节） |
 | `steel_line` | 发机器、创造电源和料，高炉铁水加空分氧气进转炉，铸出钢锭 |
 | `aluminum_line` | 发机器、电和原料，铝土矿到铝板，阳极块用二档装配机 |
-| `tungsten_plate` | 发机器、创造电源、钨精矿和硫粉，代玩自己摆泵接管，做出钨板（见下节） |
+| `tungsten_plate` | 发机器、创造电源、钨精矿和硫粉，代玩自己摆泵接管，做出钨粉（见下节） |
 | `rubber_line` | 发机器、电源、副产火炬和料，十台机器带支线做出硫化橡胶板 |
 | `two_fluids` | 发机器、创造电源和料，两路流体进一台铸造厂做出五档机壳 |
 | `two_fluids_coal` | 同上，电换成发的发电机、变压器和煤 |
@@ -100,7 +100,7 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 
 `--works steel_line` 是炼钢的验收：高炉出铁水进转炉，空分机的氧气从北面支线进去，钢水接铸锭模。用创造电源接电，不走蒸汽传动（蒸汽版面还排不了支线）。
 
-`--works tungsten_plate` 是这套摆线的验收：浸出、还原、烧结、浇铸四步都走到，料和机器是作弊发的。
+`--works tungsten_plate` 是这套摆线的验收：浸出和钨还原炉还原两步走到，料和机器是作弊发的。
 
 ## 多种子验收与工作流
 

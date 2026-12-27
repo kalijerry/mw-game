@@ -4,13 +4,14 @@ use crate::bot::{Bot, Stuck};
 use crate::know::Way;
 
 /// 发下去的东西：线上的机器、管子、电缆电源和两样矿料。
-const KIT: [(&str, u32); 14] = [
+const KIT: [(&str, u32); 15] = [
     ("water_pump_t1", 1),
     ("mixer_t2", 1),
     ("chem_controller_t5", 1),
     ("electrolyzer_t1", 1),
     ("air_separator_t2", 1),
     ("foundry_controller_t5", 2),
+    ("tungsten_reducer_t5", 1),
     ("fluid_pipe", 4),
     ("cable", 4),
     ("cable_t2", 4),
@@ -21,20 +22,20 @@ const KIT: [(&str, u32); 14] = [
     ("iron_pick", 1),
 ];
 
-/// 要几块钨板。
+/// 要几份钨粉。钨粉到钨锭现在要走很长的一串工序，这条线只验到还原炉。
 const WANT: u32 = 4;
 
 impl Bot {
-    /// 发料，做出钨板，返回件数。
+    /// 发料，做出钨粉，返回件数。
     pub(super) fn run_tungsten(&mut self) -> Result<u32, Stuck> {
         self.stock(&KIT)?;
-        self.get("plate_tungsten", WANT)?;
-        Ok(self.have("plate_tungsten"))
+        self.get("powder_tungsten", WANT)?;
+        Ok(self.have("powder_tungsten"))
     }
 }
 
 /// 两路流体：熔钛从西边来，氮气从北边来。
-const TWO: [(&str, u32); 11] = [
+const TWO: [(&str, u32); 12] = [
     ("foundry_controller_t3", 2),
     ("air_separator_t2", 1),
     ("fluid_pipe", 3),
@@ -43,6 +44,7 @@ const TWO: [(&str, u32); 11] = [
     ("creative_source", 3),
     ("titanium_sponge", 10),
     ("casing_t4", 1),
+    ("welded_case_t5", 1),
     ("cover_pump_t0", 1),
     ("iron_pick", 1),
     ("cable", 3),
@@ -133,9 +135,10 @@ impl Bot {
             .iter()
             .find(|w| needs("molten_titanium", w) && needs("nitrogen", w))
             .ok_or("五档机壳没有两路流体的做法")?;
-        self.keep("casing_t4", 1);
+        let parts = ["casing_t4", "welded_case_t5"];
+        parts.iter().for_each(|p| self.keep(p, 1));
         let done = self.run_fluid(way, 1, 0);
-        self.release("casing_t4", 1);
+        parts.iter().for_each(|p| self.release(p, 1));
         done?;
         Ok(self.have("casing_t5"))
     }
