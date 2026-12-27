@@ -20,3 +20,5 @@ DOMAINS = {
     "性能与诊断": "bench telemetry trace trace-model crashdump sampler stack symbols symbolize mcp playtest rehearsal rehearsal-web seed-preview",
     "网页控制台": "console",
 }
+# 单独追加的词（少和别的包撞同一行）。
+DOMAINS["工业与机器"] += " extraction"
