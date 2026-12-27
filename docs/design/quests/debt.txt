@@ -24,6 +24,3 @@ light:log_pipe_top
 machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
-endgame:control_t7
-endgame:drive_t7
-machine:ir_l_cable6
