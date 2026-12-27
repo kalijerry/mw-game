@@ -1,6 +1,6 @@
 # 管道与面件（logistics:pipes）
 
-共 25 个任务。本文件由任务数据生成，不要手改。
+共 26 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -29,3 +29,4 @@
 | logistics:pipes_node | 传输节点 | logistics:pipes_extractor | 放置 transfer_node ×1 | 经验 10；wire ×6 |
 | logistics:pipes_sorter | 分拣管 | logistics:pipes_valve、logistics:pipes_filter | 放置 pipe_sorter ×1 | 经验 10；plate_brass ×6 |
 | logistics:pipes_boost | 节点提速件 | logistics:pipes_node | 合成 transfer_boost_kit ×1 | 经验 10 |
+| logistics:pipes_retriever | 取回节点 | logistics:pipes_node | 放置 transfer_retriever ×1 | 经验 10；part_extract_head ×1 |

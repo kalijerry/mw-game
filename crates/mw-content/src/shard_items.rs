@@ -47,7 +47,7 @@ mod refinery_recipes;
 mod replaced;
 mod report;
 mod research_recipes;
-mod retired;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
