@@ -48,6 +48,8 @@ pub struct WorldEntry {
     pub display_name: String,
     /// 世界种子；元数据损坏时为 `None`。
     pub seed: Option<i64>,
+    /// 轻量版世界，列表详情里标出来。
+    pub light: bool,
     /// 存档健康状态。
     pub health: WorldHealthBadge,
     /// 有效备份数量。
