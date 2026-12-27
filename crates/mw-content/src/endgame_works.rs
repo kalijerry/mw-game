@@ -1,5 +1,6 @@
 //! 全厂统筹的设备和跨维度胶囊（暂定数值）：统筹台、厂务口、打包器、拆包器和它们的半成品。
 //! 规则在 `mw-works`，这里登记物品和装配配方。整条线是支线，跃迁门不吃它。
+//! 配料不用库网包的物品：没装库网时，这张表也要能装配。
 
 use crate::endgame_forge_recipes::Inputs;
 use crate::shard_items::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
@@ -25,17 +26,9 @@ const STEPS: [(&str, u64, Inputs); 13] = [
     (
         "works_link_card",
         2,
-        &[("control_board_t5", 1), ("vault_circuit_path", 2)],
+        &[("control_board_t5", 1), ("ic_g2", 2)],
     ),
-    (
-        "works_solver",
-        1,
-        &[
-            ("control_board_t6", 1),
-            ("vault_circuit_orch", 4),
-            ("ic_g3", 2),
-        ],
-    ),
+    ("works_solver", 1, &[("control_board_t6", 1), ("ic_g3", 4)]),
     (
         "works_desk",
         1,
@@ -43,7 +36,7 @@ const STEPS: [(&str, u64, Inputs); 13] = [
             ("casing_t6", 2),
             ("works_solver", 1),
             ("works_link_card", 2),
-            ("vault_term", 1),
+            ("control_board_t5", 1),
         ],
     ),
     (
@@ -53,8 +46,7 @@ const STEPS: [(&str, u64, Inputs); 13] = [
             ("casing_t5", 1),
             ("actuator_t5", 1),
             ("works_link_card", 1),
-            ("vault_port_in", 1),
-            ("vault_port_out", 1),
+            ("drive_t5", 1),
         ],
     ),
     (
@@ -95,7 +87,7 @@ const STEPS: [(&str, u64, Inputs); 13] = [
     (
         "capsule_beacon",
         4,
-        &[("control_board_t4", 1), ("vault_circuit_path", 1)],
+        &[("control_board_t4", 1), ("ic_g2", 1)],
     ),
     (
         "bulk_capsule_t5",
