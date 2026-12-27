@@ -12,6 +12,7 @@ macro_rules! given {
 given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
+    "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
@@ -30,6 +31,14 @@ given! {
     "ore_chromium" World "world"; "ore_uranium" World "world";
     "ore_gold" World "world"; "ore_lead" World "world"; "ore_silver" World "world";
     "ore_titanium" World "world"; "ore_iridium" World "world";
+    "regolith_t1" World "world"; "regolith_t2" World "world"; "regolith_t3" World "world";
+    "slag_rock" World "world"; "glassy_rock" World "world"; "vacuum_dust" World "world";
+    "specialty_near_spore_bloom" World "world"; "specialty_near_rime_flower" World "world";
+    "specialty_far_ash_cap" World "world"; "specialty_far_slag_bloom" World "world";
+    "specialty_deep_glow_lichen" World "world";
+    "ore_reef_crystal" World "world"; "ore_reef_slag" World "world";
+    "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
+    "specialty_reef_tundra" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";
@@ -98,6 +107,7 @@ given! {
     "produce_wheat" Farm "crop"; "produce_barley" Farm "crop"; "produce_rye" Farm "crop";
     "produce_rice" Farm "crop"; "produce_maize" Farm "crop"; "produce_coffee" Farm "crop";
     "produce_cocoa" Farm "crop";
+    "produce_peanut" Farm "crop"; "produce_sunseed" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
     "echo_shard" Mob "echo_shard";

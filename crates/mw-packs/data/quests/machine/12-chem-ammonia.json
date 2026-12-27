@@ -729,6 +729,140 @@
      "count": 32
     }
    ]
+  },
+  {
+   "id": "machine:bone_acid",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "骨粉制磷酸",
+    "en": "Phosphoric acid from bone"
+   },
+   "desc": {
+    "zh": "骨粉加硫酸和水出磷酸，同时副产石膏。石膏没接走机器会停，做墙或送处理炉。",
+    "en": "Bone meal, sulfuric acid and water give phosphoric acid and gypsum. Take the gypsum away or the reactor stops."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:phosphoric_acid",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:compound_fertilizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨磷复合肥",
+    "en": "Compound fertilizer"
+   },
+   "desc": {
+    "zh": "磷酸通氨出浓肥，田里和温室比单一肥料顶用。",
+    "en": "Ammonia and phosphoric acid make rich fertilizer for fields and greenhouses."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "machine:bone_acid"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:fertilizer_rich",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:gypsum_wall",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "石膏抹墙",
+    "en": "Gypsum plaster"
+   },
+   "desc": {
+    "zh": "装配机用石膏配木板出白灰墙，不用先化熟石灰。",
+    "en": "An assembler turns gypsum and planks into plaster wall without slaking lime."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "machine:bone_acid"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:lime_plaster_wall",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rich_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "浓肥供货",
+    "en": "Rich fertilizer stock"
+   },
+   "desc": {
+    "zh": "复合肥线稳定后定期交货。",
+    "en": "Once the compound line is steady, deliver regularly."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "machine:compound_fertilizer"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer_rich",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 16
+    }
+   ]
   }
  ]
 }

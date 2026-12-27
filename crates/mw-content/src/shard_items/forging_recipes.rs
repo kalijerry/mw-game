@@ -28,6 +28,9 @@ pub const FORGE_ROD_OUTPUT: u32 = 1;
 /// 锻杆暂定工时，单位毫秒。
 pub const FORGE_ROD_MS: u64 = 2_000;
 
+/// 蒸汽锤工位名：和锻砧同一套料率，接传动轴自己打。
+pub const HAMMER_STATION: &str = "steam_hammer_t3";
+
 /// 可在锻砧上锻打的铁器/过渡金属：`(金属短名, 锭键, 板键, 杆键)`。
 /// 覆盖基础十种材料（copper/tin/lead/zinc/bronze/iron/gold/silver/nickel/steel）
 /// 以及蒸汽过渡所需的黄铜（brass）。
@@ -45,35 +48,39 @@ const METALS: &[(&str, &str, &str, &str)] = &[
     ("steel", "ingot_steel", "plate_steel", "rod_steel"),
 ];
 
-/// 生成锻砧的锻板与锻杆配方。`exists` 判断物品键是否已登记，缺料的条目跳过。
+/// 生成锻砧与蒸汽锤的锻板、锻杆配方。`exists` 判断物品键是否已登记，缺料的条目跳过。
 pub fn forging_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    let Some(b) = station_balance(ANVIL_STATION) else {
-        return Vec::new();
-    };
-    let mut out = Vec::with_capacity(METALS.len() * 2);
-    for &(metal, ingot, plate, rod) in METALS {
-        if !exists(ingot) {
+    let mut out = Vec::with_capacity(METALS.len() * 4);
+    // 锻砧的编号保持原样，蒸汽锤的另加前缀。
+    for (station, tag, speed) in [(ANVIL_STATION, "forge", 1), (HAMMER_STATION, "hammer", 2)] {
+        let Some(b) = station_balance(station) else {
             continue;
-        }
-        if exists(plate) {
-            out.push(json!({
-                "id": format!("{PROVISIONAL_PREFIX}forge_{metal}_plate"),
-                "station": ANVIL_STATION,
-                "inputs": [{"item": ingot, "count": FORGE_PLATE_INGOTS}],
-                "output": {"item": plate, "count": FORGE_PLATE_OUTPUT},
-                "time_ms": FORGE_PLATE_MS,
-                "energy": energy_for(b, FORGE_PLATE_MS),
-            }));
-        }
-        if exists(rod) {
-            out.push(json!({
-                "id": format!("{PROVISIONAL_PREFIX}forge_{metal}_rod"),
-                "station": ANVIL_STATION,
-                "inputs": [{"item": ingot, "count": FORGE_ROD_INGOTS}],
-                "output": {"item": rod, "count": FORGE_ROD_OUTPUT},
-                "time_ms": FORGE_ROD_MS,
-                "energy": energy_for(b, FORGE_ROD_MS),
-            }));
+        };
+        let (plate_ms, rod_ms) = (FORGE_PLATE_MS / speed, FORGE_ROD_MS / speed);
+        for &(metal, ingot, plate, rod) in METALS {
+            if !exists(ingot) {
+                continue;
+            }
+            if exists(plate) {
+                out.push(json!({
+                    "id": format!("{PROVISIONAL_PREFIX}{tag}_{metal}_plate"),
+                    "station": station,
+                    "inputs": [{"item": ingot, "count": FORGE_PLATE_INGOTS}],
+                    "output": {"item": plate, "count": FORGE_PLATE_OUTPUT},
+                    "time_ms": plate_ms,
+                    "energy": energy_for(b, plate_ms),
+                }));
+            }
+            if exists(rod) {
+                out.push(json!({
+                    "id": format!("{PROVISIONAL_PREFIX}{tag}_{metal}_rod"),
+                    "station": station,
+                    "inputs": [{"item": ingot, "count": FORGE_ROD_INGOTS}],
+                    "output": {"item": rod, "count": FORGE_ROD_OUTPUT},
+                    "time_ms": rod_ms,
+                    "energy": energy_for(b, rod_ms),
+                }));
+            }
         }
     }
     out
