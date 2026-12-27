@@ -68,6 +68,8 @@ pub(super) struct Panel {
     pub(super) text: String,
     pub(super) devices: Vec<Device>,
     pub(super) message: Option<String>,
+    // 仅在程序变化时更新提示，避免每帧生成发送文本。保存仍核对最终内容。
+    setting_error: Option<String>,
     /// 这一帧要发出的设置文本。
     pub(super) out: Vec<String>,
 }
@@ -77,10 +79,14 @@ impl Panel {
         self.devices.clear();
         self.text.clear();
         self.message = None;
+        self.setting_error = None;
         for line in config {
             if let Some(source) = line.strip_prefix(PROGRAM) {
                 match from_luau(source) {
-                    Ok(p) => self.text = self.print(&p.program, names),
+                    Ok(p) => {
+                        self.text = self.print(&p.program, names);
+                        self.setting_error = Self::setting(&p.program).err();
+                    }
                     Err(e) => self.message = Some(e.to_string()),
                 }
             } else if let Some((at, label)) = line.strip_prefix(AT).and_then(|r| r.split_once(':'))
@@ -126,6 +132,7 @@ impl Panel {
             Ok(program) => {
                 self.luau = luau;
                 self.text = self.print(&program, names);
+                self.setting_error = Self::setting(&program).err();
                 self.message = None;
             }
             Err(e) => self.message = Some(e.to_string()),
@@ -142,32 +149,66 @@ impl Panel {
             .collect()
     }
 
+    fn setting(program: &Program) -> Result<String, String> {
+        let setting = format!("{PROGRAM}{}", to_luau(program));
+        mw_net::AuthorityCommand::check_factory_setting(&setting).map_err(|e| e.to_string())?;
+        Ok(setting)
+    }
+
+    fn edited(&mut self, names: &dyn Names) {
+        self.message = None;
+        self.setting_error = self.parse(names).ok().and_then(|p| Self::setting(&p).err());
+    }
+
     /// 改过的名字和整份程序排进发送队列。
     pub(super) fn save(&mut self, names: &dyn Names) {
+        let program = match self.parse(names) {
+            Ok(program) => program,
+            Err(e) => {
+                self.message = Some(e.to_string());
+                return;
+            }
+        };
+        let setting = match Self::setting(&program) {
+            Ok(setting) => setting,
+            Err(e) => {
+                self.setting_error = Some(e);
+                return;
+            }
+        };
+        self.setting_error = None;
+        let mut changes = Vec::new();
         for d in &mut self.devices {
-            let label = d.label.trim().to_owned();
-            if label != d.saved {
-                self.out
-                    .push(format!("{NAME}{},{},{}:{label}", d.at.x, d.at.y, d.at.z));
-                d.saved = label;
+            let label = d.label.trim();
+            if label == d.saved {
+                continue;
             }
-        }
-        match self.parse(names) {
-            Ok(program) => {
-                self.out.push(format!("{PROGRAM}{}", to_luau(&program)));
-                let missing: Vec<_> = program
-                    .labels()
-                    .into_iter()
-                    .filter(|l| !self.devices.iter().any(|d| d.saved == *l))
-                    .collect();
-                self.message = Some(if missing.is_empty() {
-                    tr("ui.controller.saved")
-                } else {
-                    tr_args("ui.controller.missing", &[("names", &missing.join("、"))])
-                });
+            if label.chars().count() > mw_program::MAX_LABEL {
+                self.message = Some(format!("设备名最多 {} 个字符", mw_program::MAX_LABEL));
+                return;
             }
-            Err(e) => self.message = Some(e.to_string()),
+            let spec = format!("{NAME}{},{},{}:{label}", d.at.x, d.at.y, d.at.z);
+            if let Err(e) = mw_net::AuthorityCommand::check_factory_setting(&spec) {
+                self.message = Some(e.to_string());
+                return;
+            }
+            changes.push((&mut d.saved, label, spec));
         }
+        for (saved, label, spec) in changes {
+            label.clone_into(saved);
+            self.out.push(spec);
+        }
+        self.out.push(setting);
+        let missing: Vec<_> = program
+            .labels()
+            .into_iter()
+            .filter(|l| !self.devices.iter().any(|d| d.saved == *l))
+            .collect();
+        self.message = Some(if missing.is_empty() {
+            tr("ui.controller.saved")
+        } else {
+            tr_args("ui.controller.missing", &[("names", &missing.join("、"))])
+        });
     }
 }
 

@@ -72,12 +72,15 @@ impl Panel {
                     for d in &mut self.devices {
                         let empty_warn = d.label.trim().is_empty() && !missing.is_empty();
                         ui.horizontal(|ui| {
-                            ui.add(
+                            let edit = ui.add(
                                 egui::TextEdit::singleline(&mut d.label)
                                     .char_limit(mw_program::MAX_LABEL)
                                     .hint_text(tr("ui.controller.name_hint"))
                                     .desired_width(156.0),
                             );
+                            if edit.changed() {
+                                self.message = None;
+                            }
                             let coord_tag = format!("[{}, {}, {}]", d.at.x, d.at.y, d.at.z);
                             egui::Frame::new()
                                 .fill(c32(tokens.surface_base))
@@ -135,13 +138,16 @@ impl Panel {
                 .id_salt("controller_program")
                 .max_height(210.0)
                 .show(ui, |ui| {
-                    ui.add(
+                    let edit = ui.add(
                         egui::TextEdit::multiline(&mut self.text)
                             .code_editor()
                             .char_limit(mw_program::MAX_TEXT)
                             .desired_rows(11)
                             .desired_width(f32::INFINITY),
                     );
+                    if edit.changed() {
+                        self.edited(names);
+                    }
                 });
         });
 
@@ -156,7 +162,9 @@ impl Panel {
         );
 
         ui.add_space(4.0);
-        let (sem, status_text) = if let Some(msg) = &self.message {
+        let (sem, status_text) = if let Some(error) = &self.setting_error {
+            (tokens.func_danger, error.clone())
+        } else if let Some(msg) = &self.message {
             let is_err = parsed.is_err() || !missing.is_empty();
             (
                 if is_err {

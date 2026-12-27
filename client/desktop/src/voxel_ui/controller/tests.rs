@@ -79,3 +79,54 @@ fn unmatched_labels_highlight_missing_devices_before_save() {
     let prog = panel.parse(&names).unwrap();
     assert_eq!(panel.unmatched_labels(&prog), vec!["成品箱".to_owned()]);
 }
+
+#[test]
+fn oversized_program_keeps_draft_and_pending_name_changes() {
+    let items = items();
+    let names = ItemNames::new(&items);
+    let line = format!("  move(\"{}\", \"{}\")\n", "a".repeat(24), "b".repeat(24));
+    let text = format!("every(1, function()\n{}end)\n", line.repeat(64));
+    let mut panel = Panel {
+        text: text.clone(),
+        luau: true,
+        devices: vec![device(1, "旧名")],
+        ..Panel::default()
+    };
+    panel.devices[0].label = "新名".into();
+    assert_eq!(to_luau(&panel.parse(&names).unwrap()), text);
+    panel.edited(&names);
+    assert!(panel.setting_error.as_ref().unwrap().contains("4056"));
+    panel.save(&names);
+    assert!(panel.setting_error.as_ref().unwrap().contains("4056"));
+    assert!(panel.out.is_empty());
+    assert_eq!(panel.text, text);
+    assert_eq!(panel.devices[0].saved, "旧名");
+    assert_eq!(panel.devices[0].label, "新名");
+
+    panel.text = format!("every(1, function()\n{line}end)\n");
+    panel.edited(&names);
+    assert!(panel.setting_error.is_none());
+    panel.save(&names);
+    assert_eq!(panel.out.len(), 2);
+}
+
+#[test]
+fn oversized_second_label_does_not_queue_the_first_rename() {
+    let items = items();
+    let names = ItemNames::new(&items);
+    let mut panel = Panel {
+        text: PROGRAM_TEXT.into(),
+        devices: vec![device(1, "甲"), device(2, "乙")],
+        out: vec!["原有设置".into()],
+        ..Panel::default()
+    };
+    panel.devices[0].label = "铁料箱".into();
+    for len in [mw_program::MAX_LABEL + 1, 4096] {
+        panel.devices[1].label = "铜".repeat(len);
+        panel.save(&names);
+        assert!(panel.message.as_ref().unwrap().contains("设备名"));
+        assert_eq!(panel.out, ["原有设置"]);
+        assert_eq!(panel.devices[0].saved, "甲");
+        assert_eq!(panel.devices[1].saved, "乙");
+    }
+}
