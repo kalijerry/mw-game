@@ -16706,8 +16706,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_drop_teal_t3",
-        "side": "tech_pearl_machine_drop_teal_t3",
+        "front": "tech_pearl_machine_mix_teal_t3",
+        "side": "tech_pearl_machine_mix_teal_t3",
         "up": "tech_pearl_top_t3"
       },
       "model": "faces"
