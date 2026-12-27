@@ -104,7 +104,7 @@ def registered_items():
 
 
 # Items that the content crates register in code or under another kind.
-MORE_ITEMS = ("dry_lumber", "veneer", "plywood", "fiberboard", "treated_timber", "bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
+MORE_ITEMS = ("dry_lumber", "veneer", "plywood", "fiberboard", "treated_timber", "bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot", "rail_loco_steam", "rail_loco_diesel", "rail_loco_electric", "rail_wagon_bulk", "rail_wagon_tank", "rail_wagon_cold", "rail_wagon_container", "rail_wagon_long",
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
               "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
