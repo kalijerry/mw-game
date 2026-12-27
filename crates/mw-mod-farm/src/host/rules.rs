@@ -65,7 +65,9 @@ pub struct FarmHost {
     pub(super) book: WaterBook,
     pub(super) saplings: Saplings,
     pub(super) wild_plants: WildPlants,
-    /// 各野生蜂巢上次被舀的时刻。
+    /// 各耕地上次收获的作物和连续收获次数。
+    pub(super) history: super::save_extras::History,
+    /// 上次采蜂的时刻。
     pub(super) scooped: BTreeMap<BlockPos, u64>,
 }
 
@@ -93,6 +95,7 @@ impl FarmHost {
             book: WaterBook::default(),
             saplings: Saplings::default(),
             wild_plants: WildPlants::default(),
+            history: BTreeMap::new(),
             scooped: BTreeMap::new(),
         }
     }
@@ -104,6 +107,7 @@ impl FarmHost {
         self.wild_plants = WildPlants::default();
         self.site.clear();
         self.scooped.clear();
+        self.history.clear();
         let fresh = empty_farm(&self.site);
         let Some(bytes) = bytes else {
             self.farm = fresh;
@@ -114,6 +118,7 @@ impl FarmHost {
         self.wild_plants = saved.wild_plants;
         self.farm = saved.farm;
         self.book.cache = saved.cache;
+        self.history = saved.extras.history;
         self.scooped = saved.extras.scooped.into_iter().collect();
         for (pos, until) in saved.extras.watered {
             self.site.set_watered(pos, until);
@@ -132,6 +137,7 @@ impl FarmHost {
             &self.saplings,
             &self.wild_plants,
             &Extras {
+                history: self.history.clone(),
                 watered: self.site.watered(),
                 scooped: self.scooped.iter().map(|(p, at)| (*p, *at)).collect(),
             },

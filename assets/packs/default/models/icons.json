@@ -451,6 +451,10 @@
       "texture": "item/biome_surface_wetland"
     },
     {
+      "key": "base:bioplastic_resin",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:blade_axe_bone",
       "texture": "item/parcel"
     },
@@ -1184,6 +1188,10 @@
     },
     {
       "key": "base:canister_copper",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:canvas",
       "texture": "item/parcel"
     },
     {
@@ -2907,6 +2915,10 @@
       "texture": "item/crossbow"
     },
     {
+      "key": "base:crude_enzyme",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:crusher",
       "texture": "item/crusher"
     },
@@ -2973,6 +2985,10 @@
     {
       "key": "base:daylight_sensor",
       "texture": "item/daylight_sensor"
+    },
+    {
+      "key": "base:dead_cells",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:death_compass",
@@ -3851,6 +3867,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:drive_belt",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:drive_shaft",
       "texture": "item/drive_shaft"
     },
@@ -3971,6 +3991,10 @@
       "texture": "item/egg"
     },
     {
+      "key": "base:electrode_array",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:electrode_coil",
       "texture": "item/wire"
     },
@@ -4020,6 +4044,10 @@
     },
     {
       "key": "base:env_scanner",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:enzyme_prep",
       "texture": "item/parcel"
     },
     {
@@ -4227,6 +4255,10 @@
       "texture": "item/circuit"
     },
     {
+      "key": "base:filter_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:filter_t1",
       "texture": "item/parcel"
     },
@@ -4241,6 +4273,10 @@
     {
       "key": "base:fine_blank",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:fine_yarn",
+      "texture": "item/wire"
     },
     {
       "key": "base:fines_aluminum",
@@ -4697,6 +4733,10 @@
     {
       "key": "base:gearbox",
       "texture": "item/gearbox"
+    },
+    {
+      "key": "base:gel_scaffold",
+      "texture": "item/parcel"
     },
     {
       "key": "base:generator",
@@ -5219,6 +5259,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:high_level_waste",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hive_frame_climate",
       "texture": "item/parcel"
     },
@@ -5333,6 +5377,10 @@
     {
       "key": "base:indicator_lamp",
       "texture": "item/indicator_lamp"
+    },
+    {
+      "key": "base:industrial_strain",
+      "texture": "item/parcel"
     },
     {
       "key": "base:infused_axe_t2",
@@ -5481,6 +5529,10 @@
     {
       "key": "base:inscription_table",
       "texture": "item/inscription_table"
+    },
+    {
+      "key": "base:insulating_tape",
+      "texture": "item/parcel"
     },
     {
       "key": "base:insulating_varnish",
@@ -6007,6 +6059,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:mature_tissue",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:measure_tape",
       "texture": "item/parcel"
     },
@@ -6393,6 +6449,10 @@
     {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
+    },
+    {
+      "key": "base:neural_tissue",
+      "texture": "item/parcel"
     },
     {
       "key": "base:nickel_master_alloy",
@@ -7843,6 +7903,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:processor_predict",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:processor_schedule",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:processor_vision",
+      "texture": "item/circuit"
+    },
+    {
       "key": "base:produce_bamboo",
       "texture": "item/produce_bamboo"
     },
@@ -8155,6 +8227,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:raw_tissue",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:realgar",
       "texture": "item/iron_dust"
     },
@@ -8372,6 +8448,10 @@
     },
     {
       "key": "base:resonator_gas",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:retted_fiber",
       "texture": "item/parcel"
     },
     {
@@ -8751,6 +8831,10 @@
       "texture": "item/ruin_door_t3"
     },
     {
+      "key": "base:ruin_drive",
+      "texture": "item/ruin_drive"
+    },
+    {
       "key": "base:ruin_floor",
       "texture": "item/ruin_floor"
     },
@@ -8763,8 +8847,20 @@
       "texture": "item/ruin_marker"
     },
     {
+      "key": "base:ruin_pattern",
+      "texture": "item/ruin_pattern"
+    },
+    {
       "key": "base:ruin_pillar",
       "texture": "item/ruin_pillar"
+    },
+    {
+      "key": "base:ruin_pump",
+      "texture": "item/ruin_pump"
+    },
+    {
+      "key": "base:ruin_relay",
+      "texture": "item/ruin_relay"
     },
     {
       "key": "base:ruin_scrap_board",
@@ -8797,6 +8893,10 @@
     {
       "key": "base:ruin_stair",
       "texture": "item/ruin_stair"
+    },
+    {
+      "key": "base:ruin_trace",
+      "texture": "item/ruin_trace"
     },
     {
       "key": "base:rune_blank",
@@ -9080,6 +9180,10 @@
     },
     {
       "key": "base:seed_wheat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:seeded_scaffold",
       "texture": "item/parcel"
     },
     {
@@ -11293,6 +11397,10 @@
     {
       "key": "base:vinegar",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:vitrified_waste",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:void_glass_plate",

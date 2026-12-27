@@ -220,6 +220,15 @@ link	base:beam_source_proton	3ff
 link	base:beam_splitter	c00003ff
 link	base:beam_turntable	c00003ff
 link	base:bedrock	c0000000
+link	base:bio_bonder	3ff
+link	base:bio_centrifuge	3ff
+link	base:bio_chromatograph	3ff
+link	base:bio_fermenter	3ff
+link	base:bio_inspector	3ff
+link	base:bio_perfusion	3ff
+link	base:bio_seed_tank	3ff
+link	base:bio_seeder	3ff
+link	base:bio_sterilizer	3ff
 link	base:biome_surface_birch	c0000000
 link	base:biome_surface_blossom	c0000000
 link	base:biome_surface_boreal	c0000000
@@ -683,6 +692,8 @@ link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
 link	base:crusher_t4	3ff
 link	base:crusher_t5	3ff
+link	base:cryo_pipe	c00003ff
+link	base:cryo_pipe_vacuum	c00003ff
 link	base:crystal_laser	3ff
 link	base:crystal_puller_t5	3ff
 link	base:culture_controller_t2	c00003ff
@@ -699,7 +710,9 @@ link	base:daylight_sensor	f000000
 link	base:daylight_sensor_inverted	f000000
 link	base:dc_bench_optical	3ff
 link	base:dc_bench_t6	3ff
+link	base:dc_rack_neural	3ff
 link	base:dc_rack_optical	3ff
+link	base:dc_rack_predictive	3ff
 link	base:dc_rack_t6	3ff
 link	base:dc_switch_t6	3ff
 link	base:dc_tower_t6	3ff
@@ -1078,6 +1091,7 @@ link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:heat_recovery_t2	c00003ff
+link	base:helium_refrigerator_t6	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1303,8 +1317,6 @@ link	base:outcrop_titanium	c0000000
 link	base:outcrop_tungsten	c0000000
 link	base:pack_ice	80000000
 link	base:panel	c00003ff
-link	base:parcel_packer	c00003ff
-link	base:parcel_unpacker	c00003ff
 link	base:particle_array_cell	c00003ff
 link	base:particle_array_controller	c00003ff
 link	base:particle_array_energy_port	c00003ff
@@ -1320,6 +1332,7 @@ link	base:pcb_mounter_t5	3ff
 link	base:pcb_press_t4	3ff
 link	base:pcb_printer_t4	3ff
 link	base:pcb_reflow_t4	3ff
+link	base:pcb_tester_neural	3ff
 link	base:pcb_tester_t4	3ff
 link	base:pcb_tester_t5	3ff
 link	base:permafrost	c0000000
@@ -1365,6 +1378,7 @@ link	base:plant_terminal_air	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
 link	base:plant_terminal_beam	c00003ff
+link	base:plant_terminal_bio	c00003ff
 link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_composite	c00003ff
@@ -1615,6 +1629,7 @@ link	base:sand	c0000000
 link	base:sandstone	c0000000
 link	base:sap_tap	c00003ff
 link	base:sawmill_t1	3ff
+link	base:sc_magnet	c00003ff
 link	base:scaffold	3ff
 link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff

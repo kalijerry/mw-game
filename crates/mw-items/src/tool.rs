@@ -21,6 +21,8 @@ pub enum ToolKind {
     Shears,
     /// 鹤嘴锄：斧和铲的活都能干。
     Mattock,
+    /// 多用工具：镐、斧、铲的活都能干。
+    Multi,
 }
 
 /// 物品的工具规格。
