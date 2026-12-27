@@ -24,6 +24,8 @@ pub(super) fn add(book: &mut Book<'_>) {
     for (returned, ship) in modules {
         add(returned, ship, &needs);
     }
+    // 来历卡最多十格：塔架和转运台随发射台一起建，能发出舱段就已经有了，这里不再列。
+    needs.retain(|part| !matches!(*part, "launch_tower_t6" | "crawler_dock_t6"));
     needs.extend(modules.map(|(_, ship)| ship));
     needs.extend(["orb_power_ship", "orb_ice_ship"]);
     add("orb_crystal", "orb_crystal_ship", &needs);
