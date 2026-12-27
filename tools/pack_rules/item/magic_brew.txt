@@ -1,0 +1,6 @@
+potion_heat_long|potion_heat_splash | flask crystal
+potion_breath_long|potion_breath_splash|potion_swift_long|potion_swift_splash|potion_swift_strong | flask water
+potion_hardy_long|potion_hardy_splash|potion_hardy_strong | flask copper
+potion_light_long|potion_light_splash|potion_light_strong | flask amber
+potion_forage_long|potion_forage_splash|potion_forage_strong | flask vine
+brew_dregs | flask ~coal

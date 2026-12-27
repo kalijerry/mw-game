@@ -143,6 +143,19 @@ pub fn produce(res: &Reservoir, current: u32, base: u32, method: Method, age: u3
     }
 }
 
+/// 抽油机按某种办法从这块田取液时，每周期产量的百分数；0 表示出不了液。
+///
+/// 超出 100 的部分同样从储量里扣，所以增产也让田衰减得更快。
+pub fn lift_percent(res: &Reservoir, current: u32, method: Method) -> u32 {
+    match method {
+        Method::Natural if !res.flows_naturally(current) => 0,
+        Method::Natural => 100,
+        Method::Water => 130,
+        Method::GasLift => 110,
+        Method::Fracture => 200,
+    }
+}
+
 /// 同一块田上打了 `wells` 口井时能采出的储量百分数：井越密，总采收越低。
 pub fn recovery_percent(wells: u32) -> u32 {
     100u32

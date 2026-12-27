@@ -256,3 +256,40 @@ fn a_chip_asks_the_server_only_for_what_would_work() {
     assert_eq!(notes.len(), 5);
     assert!(!game.pick_remote_chip(at(1), &mut notes));
 }
+
+#[test]
+fn an_invitation_aimed_at_a_usable_block_goes_to_that_block() {
+    let mut game = remote();
+    let items = ItemRegistry::from_json(
+        r#"{"items":[{"key":"village_invite","name":"村民邀请函","category":"other"}]}"#,
+    )
+    .unwrap();
+    let mut inv = PlayerInv::new();
+    inv.sync(&items);
+    let invite = items.id(crate::village::INVITE_ITEM).unwrap();
+    inv.inv.set(0, Some(ItemStack::new(invite, 4)));
+    inv.select(0);
+    let s = Survival {
+        inv: &mut inv,
+        items: &items,
+        mode: Mode::Survival,
+    };
+    let press = FrameInput {
+        use_pressed: true,
+        ..Default::default()
+    };
+    let view = mw_player::WorldView::new(game.dim.streamer.world(), &*game.registry);
+    let mut out = game.player.update(&view, &press, 0.0);
+    let cell = CellVec::new(4, 3, 3);
+    out.target = Some(mw_player::Hit {
+        cell,
+        normal: CellVec::Y,
+        distance: 2.0,
+    });
+    out.action = Some(UseAction::Use(cell));
+    assert!(!game.pick_remote_villager(&press, &out, Some(&s)));
+    assert!(game.remote_use_cmds().is_empty(), "机器的右键不能请来村民");
+    out.action = None;
+    assert!(game.pick_remote_villager(&press, &out, Some(&s)));
+    assert_eq!(game.remote_use_cmds().len(), 1);
+}

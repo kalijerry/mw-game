@@ -32,6 +32,11 @@ pub enum FreeModel {
     Heat { num: u32, den: u32 },
     /// Gusts from [`crate::wind::wind_permille`], nothing without an open sky.
     Wind,
+    /// Tidal current: the water around it sets the peak, game time the share of it
+    /// (see [`crate::tide::tide_permille`]). Works only near sea level `sea`.
+    Tide { sea: i32, num: u32, den: u32 },
+    /// Waste heat: a quarter of the power drawn by the running machines on its six faces.
+    Recover,
     /// Full output while a draught animal stands close by, nothing otherwise. The
     /// host says where the animals are, see [`crate::PowerBlocks::refresh_harness`].
     Harness,
@@ -59,6 +64,8 @@ impl FreeModel {
             FreeModel::Wind => crate::wind::wind_permille(ms),
             FreeModel::Flow { .. }
             | FreeModel::Heat { .. }
+            | FreeModel::Tide { .. }
+            | FreeModel::Recover
             | FreeModel::Harness
             | FreeModel::Constant => 0,
         }

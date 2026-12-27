@@ -71,6 +71,7 @@ impl Stage for SpecialtyStage {
             }
         }
         crate::specialty_wild::place(ctx, chunk);
+        crate::vents::place(ctx, chunk);
     }
 }
 
