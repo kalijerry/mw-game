@@ -118,12 +118,14 @@ def xray_room():
 
 
 def film_room():
-    """The same booth with a film cassette under the pipe and a row of developing tanks outside. 5 x 4 x 4."""
-    solids = [box(6, 4, 8, 58, 56, 11, "graphite"), box(6, 4, 53, 58, 56, 56, "graphite"), box(6, 4, 11, 9, 56, 53, "graphite"),
-              box(9, 4, 11, 54, 10, 53, "gray"), box(9, 52, 11, 54, 56, 53, "graphite"), box(14, 10, 26, 50, 18, 38, "steel"),
-              drum("x", (0, 24, 32), 5, (12, 52), "bright", sides=12), box(22, 18, 28, 40, 19, 36, "white"),
-              *[box(62, 4, z, 76, 18, z + 10, "steel_rivet", up="water") for z in (14, 28, 42)], *[drum("y", (32, 0, 32), 3, (34, 52), "gray", sides=10)]]
-    return made((5, 4, 4), solids, group([box(28, 56, 30, 36, 60, 34, "red", glow=True)], when=RUN))
+    """A lead-lined booth with a film belt round the pipe, a tube on a side arm and a developing tank. 5 x 4 x 4."""
+    solids = [box(6, 4, 8, 74, 56, 11, "graphite"), box(6, 4, 53, 74, 56, 56, "graphite"), box(71, 4, 11, 74, 56, 53, "graphite"),
+              box(9, 4, 11, 71, 10, 53, "gray"), box(9, 52, 11, 71, 56, 53, "graphite"), box(22, 10, 26, 64, 18, 38, "steel"),
+              drum("x", (0, 24, 32), 5, (18, 68), "bright", sides=12), drum("x", (0, 24, 32), 6, (40, 48), "soot", sides=12),
+              box(10, 10, 14, 22, 24, 24, "white"), box(11, 23, 15, 21, 24.6, 23, "water"), box(34, 56, 28, 46, 60, 36, "hazard"), *console(20, 26, 58)]
+    tube = [box(40, 38, 26, 48, 50, 38, "white"), drum("y", (44, 0, 32), 3, (32, 38), "gray", sides=10)]
+    strips = [box(a, 26, 18.5, a + 3, 34, 19.5, "graphite") for a in (11, 15, 19)]
+    return made((5, 4, 4), solids, group(tube), *moving(strips, (0, 1, 0), -6, 12), group([box(36, 60, 30, 44, 62, 34, "red", glow=True)], when=RUN))
 
 
 def screen():

@@ -1,16 +1,17 @@
 //! 反物质在工厂运行态里的接线：打靶点吃束流，磁阱吃配电柜和深冷，读数和存档。
 
 use mw_antimatter::{TrapSize, Use};
-use mw_mod_antimatter::{AntimatterSite, Cell, TrapView, Utilities};
+use mw_mod_antimatter::{AntimatterSite, Cell, DockView, TrapView, Utilities};
 use mw_world::{BlockPos, BlockRegistry};
 
 use crate::FactoryState;
 
 /// 反物质用的方块，不带 `base:`。
-const BLOCKS: [(&str, Cell); 4] = [
+const BLOCKS: [(&str, Cell); 5] = [
     ("antimatter_target", Cell::Target),
     ("antimatter_trap_small", Cell::Trap(TrapSize::Small)),
     ("antimatter_trap_large", Cell::Trap(TrapSize::Large)),
+    ("antimatter_dock", Cell::Dock),
     ("plant_power", Cell::Power),
 ];
 
@@ -65,5 +66,10 @@ impl FactoryState {
     /// `pos` 是磁阱时它的存量和后备电；否则为 `None`。
     pub fn antimatter_trap(&self, pos: BlockPos) -> Option<TrapView> {
         self.antimatter.trap(pos)
+    }
+
+    /// `pos` 是转运台时它手里的瓶；否则为 `None`。
+    pub fn antimatter_dock(&self, pos: BlockPos) -> Option<DockView> {
+        self.antimatter.dock(pos)
     }
 }

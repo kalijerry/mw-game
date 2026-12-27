@@ -37,8 +37,8 @@ const MACHINES: [Entry; 27] = [
     ("weld_dye_t4", "着色探伤台", &frame(16, 4, 4)),
     ("weld_ut_t4", "超声扫查轨", &frame(24, 32, 0)),
     ("weld_rt_t4", "射线探伤室", &frame(48, 32, 8)),
+    ("weld_film_t4", "胶片探伤室", &frame(48, 24, 12)),
     ("weld_rt_source_t4", "放射源探伤室", &frame(32, 16, 4)),
-    ("weld_film_t4", "胶片射线室", &frame(40, 24, 8)),
     (
         "weld_lead_screen",
         "铅屏蔽墙段",

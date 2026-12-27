@@ -17,7 +17,7 @@
 | machine:weld_rt | 射线查管道 | machine:weld_shield | 放置 weld_rt_t4 ×1 | prep_pipe ×4 |
 | machine:weld_boiler | 焊一台高压锅炉 | machine:weld_pressure、machine:weld_pipe_out | 交付 hp_boiler ×1 | firebrick ×16 |
 | machine:weld_pipe_fix | 管口返修 | machine:weld_rt | 放置 weld_repair_pipe_t4 ×1 | welding_wire ×8 |
-| machine:weld_film_room | 胶片射线室 | machine:weld_rt | 放置 weld_film_t4 ×1 | xray_film ×4 |
+| machine:weld_film | 用胶片照管口 | machine:weld_rt | 放置 weld_film_t4 ×1 | prep_pipe ×8 |
 | machine:weld_supply | 承压件常供 | machine:weld_boiler | 交付 pressure_weld ×56 | stick_electrode ×32 |
 | machine:weld_pipe_out | 合格环焊管段 | machine:weld_pipe_fix | 交付 sound_pipe ×12 | pipe ×8 |
-| machine:weld_film_run | 片子里的银 | machine:weld_film_room | 交付 powder_silver ×2 | powder_sulfur ×8 |
+| machine:weld_film_run | 片子里的银 | machine:weld_film | 交付 powder_silver ×2 | powder_sulfur ×8 |

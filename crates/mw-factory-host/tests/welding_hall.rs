@@ -58,14 +58,15 @@ fn thick_plate_becomes_rated_welds_and_flaws_are_rewelded() {
 
 /// 氩弧焊管和射线探伤。`apart` 时射线室摆在最东头、中间空开，否则紧挨着焊机。
 fn pipes(apart: bool) -> Works {
-    radiograph(apart, "weld_rt_t4", &[], &[])
+    pipes_with("weld_rt_t4", apart, &[], &[])
 }
 
-fn radiograph(
+/// 同一排工位，`station` 换成哪一间探伤室，另备它要的料。
+fn pipes_with(
+    station: &'static str,
     apart: bool,
-    booth: &'static str,
-    extra: &[(&'static str, u32)],
-    liquids: &[(&'static str, u32)],
+    items: &[(&'static str, u32)],
+    fluids: &[(&'static str, u32)],
 ) -> Works {
     let mut row = vec![
         "weld_pipe_beveler_t4",
@@ -73,7 +74,7 @@ fn radiograph(
         "plant_power",
         "weld_tig_t4",
     ];
-    let room = ["plant_power", "weld_lead_screen", booth, "plant_control"];
+    let room = ["plant_power", "weld_lead_screen", station, "plant_control"];
     let rest = ["weld_repair_pipe_t4", "plant_control", "plant_power"];
     if apart {
         row.extend(rest);
@@ -83,11 +84,16 @@ fn radiograph(
         row.extend(room);
         row.extend(rest);
     }
-    let mut items = vec![("plate_stainless", 32), ("pipe", 32), ("welding_wire", 16)];
-    items.extend_from_slice(extra);
-    let mut fluids = vec![("argon", 6_000)];
-    fluids.extend_from_slice(liquids);
-    raise("plant_terminal_welding", &row, &items, &fluids, 0, ("", 0))
+    let stock = [("plate_stainless", 32), ("pipe", 32), ("welding_wire", 16)];
+    let gas = [("argon", 6_000)];
+    raise(
+        "plant_terminal_welding",
+        &row,
+        &[&stock, items].concat(),
+        &[&gas, fluids].concat(),
+        1,
+        ("", 0),
+    )
 }
 
 /// 射线室挨着焊机就停着；隔开以后 16 段管先过 4 批探伤，放行合格管段。
@@ -104,18 +110,17 @@ fn the_radiography_room_must_stand_apart() {
     assert!(apart.made("sound_pipe") >= 12, "{:?}", view(&apart));
 }
 
-/// 胶片射线室吃胶片和定影液，同样的时间放行得更多，废定影液留着回收银。
+/// 胶片室 8 段放行 7 段，耗胶片和定影液、出废液；没有胶片就不开工。
 #[test]
-fn the_film_booth_trades_film_and_fixer_for_speed() {
-    let mut plain = pipes(true);
-    plain.hall.run(200_000);
-    let mut film = radiograph(
-        true,
-        "weld_film_t4",
-        &[("xray_film", 8)],
-        &[("fixer", 2_000)],
-    );
-    film.hall.run(200_000);
-    let (a, b) = (plain.made("sound_pipe"), film.made("sound_pipe"));
-    assert!(b > a, "{a} {b} {:?}", view(&film));
+fn film_passes_more_pipe_and_uses_up_film_and_fixer() {
+    let fixer = [("fixer", 1_000)];
+    let mut works = pipes_with("weld_film_t4", true, &[("xray_film", 4)], &fixer);
+    works.hall.run(400_000);
+    assert!(works.made("sound_pipe") >= 14, "{:?}", view(&works));
+    assert_eq!(works.made("xray_film"), 0);
+    assert_eq!(works.drained("spent_fixer"), 1_000);
+
+    let mut bare = pipes_with("weld_film_t4", true, &[], &fixer);
+    bare.hall.run(400_000);
+    assert_eq!(bare.made("sound_pipe"), 0);
 }

@@ -868,6 +868,38 @@
    ]
   },
   {
+   "id": "machine:weld_film",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "用胶片照管口",
+    "en": "Radiograph on film"
+   },
+   "desc": {
+    "zh": "胶片误判少，八段放行七段；每批耗两张胶片和半桶定影液，废液能回收银。",
+    "en": "Film misreads less: seven of eight joints pass. Each batch uses two films and half a bucket of fixer, and the spent fixer gives silver back."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "machine:weld_rt"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_film_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
    "id": "machine:weld_pipe_fix",
    "chapter": "machine:weld_ndt",
    "title": {
@@ -928,71 +960,6 @@
     {
      "type": "item",
      "item": "pipe",
-     "count": 8
-    }
-   ]
-  },
-  {
-   "id": "machine:weld_film_room",
-   "chapter": "machine:weld_ndt",
-   "title": {
-    "zh": "胶片射线室",
-    "en": "Film radiography booth"
-   },
-   "desc": {
-    "zh": "胶片一次照满整圈焊缝，比扫描探伤室快一倍，要胶片和定影液。",
-    "en": "A film reads the whole seam at once, twice as fast, at the cost of film and fixer."
-   },
-   "pos": [
-    5,
-    6
-   ],
-   "requires": [
-    "machine:weld_rt"
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "weld_film_t4"
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "xray_film",
-     "count": 4
-    }
-   ]
-  },
-  {
-   "id": "machine:weld_film_run",
-   "chapter": "machine:weld_ndt",
-   "title": {
-    "zh": "片子里的银",
-    "en": "Silver from the films"
-   },
-   "desc": {
-    "zh": "冲片剩下的废定影液别倒掉，送去化工控制器攒够四升回收银粉。",
-    "en": "Keep the spent fixer. The chemical controller recovers silver from four litres of it."
-   },
-   "pos": [
-    6,
-    6
-   ],
-   "requires": [
-    "machine:weld_film_room"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "powder_silver",
-     "count": 2
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "powder_sulfur",
      "count": 8
     }
    ]
@@ -1064,6 +1031,39 @@
     }
    ],
    "repeat_ms": 600000
+  },
+  {
+   "id": "machine:weld_film_run",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "片子里的银",
+    "en": "Silver from the films"
+   },
+   "desc": {
+    "zh": "冲片剩下的废定影液别倒掉，送去化工控制器攒够四升回收银粉。",
+    "en": "Keep the spent fixer. The chemical controller recovers silver from four litres of it."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "requires": [
+    "machine:weld_film"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_silver",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 8
+    }
+   ]
   }
  ]
 }
