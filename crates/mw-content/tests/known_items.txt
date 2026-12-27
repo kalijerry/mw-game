@@ -92,7 +92,6 @@ bag_pouch
 bag_single
 barricade
 battery
-battery_charge_slot
 battery_pack_t1
 battery_pack_t2
 battery_t2
@@ -264,7 +263,6 @@ cactus_flower
 campfire
 candle
 canister_copper
-capacitor_pack_t3
 capsule_homing
 capsule_t2
 capsule_t3
@@ -340,7 +338,6 @@ catwalk_steel
 catwalk_titanium
 catwalk_wood
 ceiling_lamp
-cell_disposable_t0
 cell_t1
 cell_t1_empty
 cell_t2
@@ -473,7 +470,6 @@ concrete
 conduit_cover
 conduit_fluid_press
 conduit_panel
-config_card
 constant_water_tank
 container_lock
 control_board_t0
@@ -500,7 +496,6 @@ cooled_basalt
 cooler_t2
 cooler_t3
 cooler_t4
-cooling_jacket
 cooling_rack
 cooling_steel
 cooling_tower
@@ -669,7 +664,6 @@ dense_lattice_ingot
 dense_lattice_plate
 dense_overflow_tap
 dense_progress_board
-descaling_brush
 desk_bell
 detector_handheld
 detector_t1
@@ -1149,7 +1143,6 @@ gate_base_camo
 gate_core_crystal
 gate_dial_crystal
 gate_segment
-gauge_probe
 gear
 gear_aluminum
 gear_brass
@@ -1204,7 +1197,6 @@ greenhouse_t4
 grid_diode
 grid_label
 grid_meter
-grid_scanner
 grid_switch
 grinding_ball
 grindstone
@@ -1880,7 +1872,6 @@ powder_titanium
 powder_tungsten
 powder_uranium
 powder_zinc
-power_goggles
 precision_kit
 press
 press_t2
@@ -2088,7 +2079,6 @@ rope
 rope_bridge
 rope_ladder
 rotor_feeder_t3
-rotor_puller
 route_desk_block
 route_mod_desk
 route_mod_extract_t0
