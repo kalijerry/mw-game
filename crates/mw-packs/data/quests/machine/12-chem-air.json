@@ -79,39 +79,6 @@
    ]
   },
   {
-   "id": "machine:ar_precool",
-   "chapter": "machine:chem_air",
-   "title": {
-    "zh": "预冷",
-    "en": "Precooling"
-   },
-   "desc": {
-    "zh": "压缩空气过水冷却，塔前必经。",
-    "en": "Water precools the air before the tower."
-   },
-   "pos": [
-    2,
-    2
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made_fluid:chilled_air",
-     "count": 8000
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "fluid_pipe_t2",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:ar_compress"
-   ]
-  },
-  {
    "id": "machine:ar_liquid_n",
    "chapter": "machine:chem_air",
    "title": {
@@ -140,9 +107,7 @@
      "count": 8
     }
    ],
-   "requires": [
-    "machine:ar_precool"
-   ]
+   "requires": ["machine:ar_compress"]
   },
   {
    "id": "machine:ar_argon",
@@ -173,42 +138,7 @@
      "count": 8
     }
    ],
-   "requires": [
-    "machine:ar_precool"
-   ]
-  },
-  {
-   "id": "machine:ar_grind",
-   "chapter": "machine:chem_air",
-   "title": {
-    "zh": "深冷磨胶",
-    "en": "Cryogenic milling"
-   },
-   "desc": {
-    "zh": "液氮把橡胶冻脆了磨成粉。",
-    "en": "Freeze rubber brittle with liquid nitrogen and mill it."
-   },
-   "pos": [
-    4,
-    0
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made:powder_rubber",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "plate_rubber",
-     "count": 8
-    }
-   ],
-   "requires": [
-    "machine:ar_liquid_n"
-   ]
+   "requires": ["machine:ar_compress"]
   },
   {
    "id": "machine:ar_recover",
