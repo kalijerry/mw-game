@@ -20,6 +20,11 @@ fn state() -> AuthorityState {
     host.set_plan(plan());
     let mut st = host_state_with(Some(host), &[("base:route_node", NODE)]);
     st.sync_factory().unwrap();
+    // 网页装不了模块：先把节点上要用的装好。
+    let host = st.factory.as_mut().unwrap();
+    for spec in ["route:add:desk", "route:add:maintain:copper_dust:1"] {
+        host.state.industry.configure(NODE, spec).unwrap();
+    }
     st
 }
 
@@ -74,7 +79,11 @@ fn an_offline_player_with_web_permission_orders_and_targets() {
     let mut st = state();
     allowed(&mut st);
     assert!(st.players.core(PLAYER).is_none(), "the player is offline");
-    run(&mut st, PLAYER, op(Kind::Configure, "route:add:desk")).unwrap();
+    // 网页装不了模块，节点内容不变。
+    assert_eq!(
+        run(&mut st, PLAYER, op(Kind::Configure, "route:kits:1")).unwrap_err(),
+        "not_installed"
+    );
     run(
         &mut st,
         PLAYER,
@@ -132,7 +141,12 @@ fn no_permission_no_grant_or_a_forbidden_setting_changes_nothing() {
 fn a_banned_player_loses_web_access_at_once() {
     let mut st = state();
     allowed(&mut st);
-    run(&mut st, PLAYER, op(Kind::Configure, "route:add:desk")).unwrap();
+    run(
+        &mut st,
+        PLAYER,
+        op(Kind::Configure, "route:order:copper_dust:4"),
+    )
+    .unwrap();
     st.grants.ban(PLAYER);
     assert_eq!(
         run(
@@ -153,7 +167,6 @@ fn the_journal_replays_web_ops_to_the_same_factory_state() {
     st.handoff = Some(HandoffLog::open(dir.path()).unwrap());
     allowed(&mut st);
     for action in [
-        op(Kind::Configure, "route:add:desk"),
         op(Kind::Configure, "route:order:copper_dust:4"),
         target("copper_dust", 5),
         target("copper_dust", 9),
@@ -180,7 +193,12 @@ fn a_snapshot_needs_write_access_and_loads_into_a_rehearsal() {
     st.grants.grant_command(PLAYER, CommandPerm::Web);
     assert_eq!(err(&mut st), "partial_access");
     allowed(&mut st);
-    run(&mut st, PLAYER, op(Kind::Configure, "route:add:desk")).unwrap();
+    run(
+        &mut st,
+        PLAYER,
+        op(Kind::Configure, "route:order:copper_dust:4"),
+    )
+    .unwrap();
     let bytes = st.web_snapshot(PLAYER).unwrap();
     let snap = mw_rehearsal::Snapshot::decode(&bytes).unwrap();
     let preview = mw_rehearsal::Rehearsal::load(&snap).unwrap();
