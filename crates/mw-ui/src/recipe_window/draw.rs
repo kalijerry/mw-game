@@ -46,6 +46,11 @@ fn cell(out: &mut DrawList, reg: &ItemRegistry, r: Rect, c: &Cell, hover: bool) 
     }
 }
 
+/// 编号带 `shardm_lab_` 的是研究完成后才能用的做法，约定见内容包的研究配方表。
+fn needs_research(recipe: &str) -> bool {
+    recipe.starts_with("shardm_lab_")
+}
+
 fn recipe_card(
     out: &mut DrawList,
     reg: &ItemRegistry,
@@ -79,11 +84,17 @@ fn recipe_card(
     } else {
         place.rect.right() - 8.0
     };
-    if card.shapeless {
+    // 研究做法是加工配方，不会同时无序，和“无序”共用这个角。
+    let research = card.recipe.as_deref().is_some_and(needs_research);
+    if card.shapeless || research {
         out.styled_text(
             right,
             place.rect.y + 8.0,
-            crate::i18n::tr("ui.lookup.shapeless"),
+            crate::i18n::tr(if research {
+                "ui.lookup.needs_research"
+            } else {
+                "ui.lookup.shapeless"
+            }),
             FONT_MICRO,
             FontStyle::Regular,
             Some(76.0),

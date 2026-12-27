@@ -39,7 +39,8 @@
 | `pack_surface_rules` | 每张方块贴图用哪种材质 | surface_kinds、tech_surfaces |
 | `pack_surfaces` | 写出材质图，给有屏幕的方块写 `emission` | palette、surface_rules、tech_blocks |
 | `pack_items` | 物品图标总表 | palette、iso、icons_survival |
-| `pack_item_rules` | 成族物品的规则表：名字对应外形、颜色、符号 | 无 |
+| `pack_item_rules` | 成族物品的规则表：名字对应外形、颜色、符号 | `pack_item_rules_wide` |
+| `pack_item_rules_wide` | 规则表末尾按整族匹配的宽规则 | 无 |
 | `pack_item_forms`、`pack_item_forms_soft` | 成族物品的外形（硬质零件、容器与软质物品） | palette |
 | `pack_item_looks` | 按规则表画出图标 | item_rules、item_forms、icon_kit、glyphs、food |
 | `pack_extra` | 其余方块贴图与管线贴图总表 | palette、terrain、machines、tubes |

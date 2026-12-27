@@ -61,6 +61,9 @@ fn steps() -> Vec<Step> {
         need.push(s.block.trim_start_matches("base:").to_owned());
         all.push((need, vec![], names(s.outputs), vec![]));
     }
+    let (parts, feeds, plasma) = mw_content::survival::PLASMA_STEP;
+    let own = |list: &[&str]| list.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+    all.push((own(parts), own(feeds), vec![], own(plasma)));
     all
 }
 

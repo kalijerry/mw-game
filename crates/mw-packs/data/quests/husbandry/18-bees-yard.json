@@ -1,0 +1,811 @@
+{
+ "chapters": [
+  {
+   "id": "husbandry:bee_yard",
+   "title": {
+    "zh": "工业蜂场",
+    "en": "Industrial yard"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "apiary_industrial_t3",
+   "order": 42
+  }
+ ],
+ "quests": [
+  {
+   "id": "husbandry:yard_industrial",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "工业蜂场",
+    "en": "Industrial apiary"
+   },
+   "desc": {
+    "zh": "比木箱多模块槽和用电，催新品系和量产都靠它。",
+    "en": "Adds module slots and power draw over the wooden hive; both breeding and bulk run on it."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_industrial_t3",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_first_spin"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_yield",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "增产模块",
+    "en": "Yield module"
+   },
+   "desc": {
+    "zh": "产量升、最多叠三个，耗电跟着涨。",
+    "en": "More output, stacks to three, more power."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_yield",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_life",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "延寿模块",
+    "en": "Life module"
+   },
+   "desc": {
+    "zh": "蜂王活得久，换王的人工少。",
+    "en": "Queens last longer, fewer swaps."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_life",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_temp",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "调温模块",
+    "en": "Temperature module"
+   },
+   "desc": {
+    "zh": "把温度拉向蜂王的适宜段，远地品系不用搬家。",
+    "en": "Pulls temperature toward the queen, so distant lines need no moving."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_temp",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_humid",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "调湿模块",
+    "en": "Humidity module"
+   },
+   "desc": {
+    "zh": "和调温配着用，沙漠里也能养沼泽蜂。",
+    "en": "Pairs with temperature: keep marsh bees in a desert."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_humid",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_loop",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "循环模块",
+    "en": "Loop module"
+   },
+   "desc": {
+    "zh": "自动续代，适合纯种量产线，别装在育种箱上。",
+    "en": "Carries the line on by itself; good for pure bulk hives, bad for breeding."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_loop",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_mutate",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "增变模块",
+    "en": "Mutation module"
+   },
+   "desc": {
+    "zh": "配稀有品系时省很多代，要喂诱变剂。",
+    "en": "Saves many generations on rare crosses; needs mutagen."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_mutate",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_stable",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "稳定模块",
+    "en": "Stability module"
+   },
+   "desc": {
+    "zh": "量产箱防止性状跑偏。",
+    "en": "Keeps bulk hives from drifting."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_stable",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    6
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_sieve",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "筛粉模块",
+    "en": "Sieve module"
+   },
+   "desc": {
+    "zh": "从产出里另收花粉团。",
+    "en": "Collects pollen clusters on the side."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_sieve",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    7
+   ]
+  },
+  {
+   "id": "husbandry:yard_module_pollinate",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "授粉模块",
+    "en": "Pollination module"
+   },
+   "desc": {
+    "zh": "让蜂场顺带照看周围作物。",
+    "en": "Lets the yard look after nearby crops."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "apiary_module_pollinate",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    8
+   ]
+  },
+  {
+   "id": "husbandry:yard_climate_frame",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "控温湿的蜂框",
+    "en": "Climate frames"
+   },
+   "desc": {
+    "zh": "没电的前期用蜂框顶温湿，代价是有寿命。",
+    "en": "Before power, frames cover temperature and humidity, but they wear out."
+   },
+   "tasks": [
+    {
+     "type": "craft",
+     "item": [
+      "hive_frame_climate",
+      "hive_frame_humid"
+     ],
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_hive_frame"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    0,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:yard_mutagen",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "诱变剂",
+    "en": "Mutagen"
+   },
+   "desc": {
+    "zh": "异变蜂离心直接出诱变剂，比机器做省料。",
+    "en": "Mutant combs spin straight into mutagen."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mutagen",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:yard_module_mutate"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:yard_fluids",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "二档离心出液体",
+    "en": "Fluid spinning"
+   },
+   "desc": {
+    "zh": "乳白、油润、酒香三种巢要带出液罐的二档离心机。",
+    "en": "Milky, oily and boozy combs need the second-tier centrifuge with a tank."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "centrifuge_t2",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "husbandry:bee_milk",
+    "husbandry:bee_oil",
+    "husbandry:bee_ferment"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    0,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:yard_two",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "第二座蜂场",
+    "en": "A second yard"
+   },
+   "desc": {
+    "zh": "一座育种一座量产，互不打断。",
+    "en": "One to breed, one to produce."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    1,
+    9
+   ]
+  },
+  {
+   "id": "husbandry:yard_row",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "八箱成排",
+    "en": "A row of eight"
+   },
+   "desc": {
+    "zh": "成排以后用管线收巢，离心机跟着扩。",
+    "en": "Pipe the combs out and scale the centrifuges to match."
+   },
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3",
+     "count": 8
+    },
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:yard_two"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 120
+    }
+   ],
+   "pos": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_beeswax",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂蜡库存",
+    "en": "Wax stock"
+   },
+   "desc": {
+    "zh": "蜡是密封和蜡烛的底料。",
+    "en": "Wax feeds sealing and candles."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "beeswax",
+     "count": 128
+    }
+   ],
+   "requires": [
+    "husbandry:bee_wax",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    1,
+    10
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_propolis",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂胶库存",
+    "en": "Propolis stock"
+   },
+   "desc": {
+    "zh": "花蜜、洞穴、蜂胶三种蜂都出。",
+    "en": "Nectar, cave and propolis bees all make it."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "propolis",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "husbandry:bee_resinous",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    1,
+    11
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_royal_jelly",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "王浆供应",
+    "en": "Royal jelly"
+   },
+   "desc": {
+    "zh": "延寿模块和后续品系都吃王浆。",
+    "en": "Life modules consume it."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "royal_jelly",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "husbandry:bee_sovereign",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    1,
+    12
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_pollen_cluster",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "花粉团",
+    "en": "Pollen clusters"
+   },
+   "desc": {
+    "zh": "花粉蜂或筛粉模块两条路任选。",
+    "en": "Pollen bees or a sieve module, your choice."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "pollen_cluster",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "husbandry:bee_pollener",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    1,
+    13
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_honey",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜜的大宗供应",
+    "en": "Bulk honey"
+   },
+   "desc": {
+    "zh": "菌种、驯化剂和菜肴都要蜜，这条线值得多开几箱。",
+    "en": "Strains, acclimators and dishes all want honey."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "honey",
+     "count": 256
+    }
+   ],
+   "requires": [
+    "husbandry:bee_nectarine",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "pos": [
+    1,
+    14
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_fiber",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂场出纤维",
+    "en": "Fiber from bees"
+   },
+   "desc": {
+    "zh": "纤丝蜂省掉一块麻田。",
+    "en": "Flax bees replace a fiber field."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fiber",
+     "count": 128
+    }
+   ],
+   "requires": [
+    "husbandry:bee_flax",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    1,
+    15
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_glue",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂场出胶",
+    "en": "Glue from bees"
+   },
+   "desc": {
+    "zh": "胶黏蜂供装配线。",
+    "en": "Gluey bees supply assembly."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "glue",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "husbandry:bee_gluey",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    1,
+    16
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_paper",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂场出纸",
+    "en": "Paper from bees"
+   },
+   "desc": {
+    "zh": "纸浆蜂给蓝图和包装供纸。",
+    "en": "Pulp bees supply paper."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "paper",
+     "count": 128
+    }
+   ],
+   "requires": [
+    "husbandry:bee_pulp",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    1,
+    17
+   ]
+  },
+  {
+   "id": "husbandry:yard_stock_lye",
+   "chapter": "husbandry:bee_yard",
+   "title": {
+    "zh": "蜂场出碱",
+    "en": "Lye from bees"
+   },
+   "desc": {
+    "zh": "碱露蜂补化工线的零头。",
+    "en": "Caustic bees top up the chemical line."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "lye",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "husbandry:bee_caustic",
+    "husbandry:yard_industrial"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    1,
+    18
+   ]
+  }
+ ]
+}
