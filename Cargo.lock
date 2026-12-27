@@ -2501,6 +2501,7 @@ dependencies = [
  "mw-filter",
  "mw-items",
  "mw-keymap",
+ "mw-quest",
  "mw-sandbox",
  "serde",
  "serde_json",
