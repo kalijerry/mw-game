@@ -15,6 +15,11 @@ pub const FIBER_REACH: u64 = 4;
 /// 一台交换机柜有几个光口，也就是最多带几台光互连机柜（暂定）。
 pub const SWITCH_PORTS: usize = 8;
 
+/// 机柜到本间交换机柜的网线最长几格（三轴距离之和），超了只给一半算力（暂定）。
+pub const CABLE_REACH: u64 = 24;
+/// 水平四面里挨着几台机柜就算没有过道：热风排不出去，只给一半算力（暂定）。
+pub const CROWDED_SIDES: usize = 3;
+
 /// 宿主对厂房的查询。
 pub trait Halls {
     /// `pos` 这个方块所在的机房终端。
@@ -36,6 +41,8 @@ pub struct Tally {
     pub optical: u32,
     /// 接上了光纤的光互连机柜数。
     pub linked: u32,
+    /// 在跑但摆得不好（挤在一起或网线太长）而只给一半算力的机柜数。
+    pub throttled: u32,
     /// 给库网的算力份数。
     pub units: u32,
     /// 给库网的订单调度路数。
@@ -128,7 +135,10 @@ impl DataSite {
             tally.optical += u32::from(self.optical.contains(&rack));
             tally.linked += fast;
             tally.running += running;
-            tally.units += running * (UNITS_PER_RACK + fast * (UNITS_PER_LINKED - UNITS_PER_RACK));
+            let slow = u32::from(running == 1 && self.badly_placed(rack, hall, halls));
+            let full = UNITS_PER_RACK + fast * (UNITS_PER_LINKED - UNITS_PER_RACK);
+            tally.throttled += slow;
+            tally.units += running * (full >> slow);
             // 接上光纤的一台在订单调度上顶两台。
             tally.slots += running * (1 + fast);
         }
@@ -139,6 +149,26 @@ impl DataSite {
             t.slots = t.slots / SLOT_RACKS / halved;
         }
         out
+    }
+
+    /// 机柜摆得好不好：四面里挤了 [`CROWDED_SIDES`] 台以上，或本间有交换机柜但最近的一台
+    /// 超出 [`CABLE_REACH`]。只看位置，换掉一台只影响它和它的邻居。
+    fn badly_placed(&self, rack: BlockPos, hall: BlockPos, halls: &dyn Halls) -> bool {
+        let sides = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        let taken = sides.iter().filter(|&&(x, z)| {
+            let next = rack.offset([x, 0, z]);
+            self.racks.contains(&next) || self.optical.contains(&next)
+        });
+        if taken.count() >= CROWDED_SIDES {
+            return true;
+        }
+        let mut reach = self
+            .switches
+            .iter()
+            .filter(|&&s| halls.hall_of(s) == Some(hall))
+            .map(|&s| distance(rack, s))
+            .peekable();
+        reach.peek().is_some() && reach.all(|d| d > CABLE_REACH)
     }
 
     /// 接上光纤的光互连机柜：从本间交换机柜出发，一跳不超过 [`FIBER_REACH`]，

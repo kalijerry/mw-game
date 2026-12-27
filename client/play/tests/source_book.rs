@@ -50,7 +50,7 @@ fn sources_come_from_real_tables() {
         }
     }
     assert!(book.uses("coal").iter().any(|u| u.product.is_none()));
-    let zh = include_str!("../../../assets/packs/default/lang/zh_cn.txt");
+    let zh = mw_core::i18n::BUILTIN_ZH_CN;
     for id in items.ids() {
         for s in book.of(&items.get(id).key) {
             let line = format!("\n{} = ", s.note);

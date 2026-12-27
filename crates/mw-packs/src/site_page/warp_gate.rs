@@ -240,10 +240,7 @@ mod tests {
             crane.blocked = Some(WarpGateBlocked::NoCrane(side));
             all.push(crane);
         }
-        for lang in [
-            include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
-            include_str!("../../../../assets/packs/default/lang/en_us.txt"),
-        ] {
+        for lang in [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US] {
             for r in &all {
                 for (key, v) in &page(r).rows {
                     let line = match v {

@@ -2019,6 +2019,10 @@
       "texture": "item/cold_exchanger_t4"
     },
     {
+      "key": "base:cold_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:collector_satellite",
       "texture": "item/parcel"
     },
@@ -6299,6 +6303,10 @@
       "texture": "item/leaf_vine"
     },
     {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:leather",
       "texture": "item/parcel"
     },
@@ -6599,6 +6607,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:marked_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:mask_blank",
       "texture": "item/parcel"
     },
@@ -6787,6 +6799,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:memory_stick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:milk",
       "texture": "item/milk"
     },
@@ -6817,6 +6833,14 @@
     {
       "key": "base:mixed_chips",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:mlb_4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mlb_8",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mob_archer_arm",
@@ -9059,6 +9083,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:psu_module",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:pt_catalyst",
       "texture": "item/iron_dust"
     },
@@ -10295,12 +10323,24 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_bare",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:server_mainboard",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:server_node",
       "texture": "item/parcel"
     },
     {
       "key": "base:server_node_optical",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:server_reject",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:servo_motor",
@@ -10935,6 +10975,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11349,6 +11393,10 @@
     {
       "key": "base:ti_sapphire",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tin_ore",
@@ -13161,6 +13209,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",
