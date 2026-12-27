@@ -48,3 +48,9 @@ pub const SHEARS_HARVEST: [&str; 18] = [
     "base:grass_tuft",
     "base:tall_grass",
 ];
+
+/// 嫁接刀从树叶上取苗：必出这棵树的树苗。不是树叶或物品表里没有树苗时返回 `None`。
+pub fn graft_sapling(items: &mw_items::ItemRegistry, block: &str) -> Option<&'static str> {
+    let (_, sapling) = LEAF_SAPLINGS.iter().find(|(leaf, _)| *leaf == block)?;
+    items.id(sapling).map(|_| *sapling)
+}

@@ -373,7 +373,7 @@
 
 智能时代。菌种由通用培养基起步，不用养蜂和种地。分批发酵在化工控制器上做，换产品快；连续线在生物厂房里做，产量高但一套只出一种。缺蒸汽、压缩空气或营养液只停在当前这一步，补上接着做，料不会坏。厂房要洁净度 90 和排风。培养出的神经组织接上电极后按用途训练成排产、图像检测或预测维护处理器，改用途要重新训练。副产各有去处：废培养液进沼气，死细胞做肥料或饲料，层析废液回收盐。生物塑料和酶给化工省能耗，都是支线做法，不是任何主线材料的唯一来源。数值都是暂定。
 
-设备和材料登记在 `crates/mw-content/src/bio_items.rs`，流体配方在 `data/bio_chem.json`：
+设备和材料登记在 `crates/mw-content/src/bio_items.rs`，流体和流体配方在 `data/topics/bio.json`：
 
 - 生物厂房终端（`plant_terminal_bio`）：围合厂房的终端。
 - `bio_sterilizer`、`bio_seed_tank`、`bio_fermenter`、`bio_centrifuge`、`bio_chromatograph`：灭菌、接种、连续发酵、离心、层析。

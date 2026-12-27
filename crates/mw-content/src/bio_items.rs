@@ -1,6 +1,6 @@
 //! 生物制造和神经处理器的设备、厂内中间料和用途配方（数量全部暂定）。
 //!
-//! 工序在 `mw-factory-host` 的生物制造厂、数据中心和电路板厂，分批发酵和废液处理在 `data/bio_chem.json`。
+//! 工序在 `mw-factory-host` 的生物制造厂、数据中心和电路板厂，分批发酵和废液处理在 `data/topics/bio.json`。
 //! 处理器训练成排产、图像检测还是预测维护由玩家在装配机上选；改用途要再花一台服务器的算力重训。
 
 use crate::whole_machines::{parts, parts_t6, Entry, Good, Topic, Use};

@@ -18,6 +18,7 @@ mod content;
 mod content_bus;
 mod content_cooler;
 mod content_fluid_gen;
+mod content_lent;
 mod content_lines;
 mod content_recipes;
 mod content_shell;

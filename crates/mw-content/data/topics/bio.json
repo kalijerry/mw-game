@@ -1,5 +1,18 @@
 {
   "flare": ["biogas"],
   "dump_fluids": ["spent_broth", "chrom_waste"],
-  "dump_items": ["dead_cells"]
+  "dump_items": ["dead_cells"],
+  "fluids": ["sterile_medium", "enzyme_broth", "lactic_broth", "spent_broth", "chrom_waste", "biogas"],
+  "fluid_recipes": [
+  {"key": "brew_nutrient_plain", "station": "chem_controller", "min_tier": 6, "items": [["log", 2]], "inputs": [["distilled_water", 1000], ["ammonia", 250]], "outputs": [["nutrient", 1000]], "time_ms": 8000, "energy": 160},
+  {"key": "culture_strain", "station": "chem_controller", "min_tier": 6, "inputs": [["nutrient", 500], ["compressed_air", 500]], "outputs": [], "item_outputs": [["industrial_strain", 2]], "time_ms": 40000, "energy": 400},
+  {"key": "ferment_enzyme_batch", "station": "chem_controller", "min_tier": 6, "items": [["industrial_strain", 1]], "inputs": [["nutrient", 1000], ["steam", 500]], "outputs": [["enzyme_broth", 1000]], "time_ms": 32000, "energy": 640},
+  {"key": "ferment_lactic_batch", "station": "chem_controller", "min_tier": 6, "items": [["industrial_strain", 1], ["log", 1]], "inputs": [["nutrient", 1000], ["steam", 500]], "outputs": [["lactic_broth", 1000]], "time_ms": 32000, "energy": 640},
+  {"key": "polymerize_lactic", "station": "chem_controller", "min_tier": 6, "inputs": [["lactic_broth", 1000]], "outputs": [["spent_broth", 500]], "item_outputs": [["bioplastic_resin", 4]], "time_ms": 8000, "energy": 160},
+  {"key": "digest_spent_broth", "station": "chem_controller", "inputs": [["spent_broth", 1000]], "outputs": [["biogas", 500]], "time_ms": 8000, "energy": 40},
+  {"key": "boil_biogas", "station": "gas_boiler", "inputs": [["biogas", 400], ["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0},
+  {"key": "evaporate_chrom_waste", "station": "chem_controller", "inputs": [["chrom_waste", 1000]], "outputs": [], "item_outputs": [["salt", 1]], "time_ms": 8000, "energy": 240},
+  {"key": "make_bisphenol_enzyme", "station": "chem_controller", "min_tier": 6, "items": [["enzyme_prep", 1]], "inputs": [["phenol", 2400], ["acetone", 1200]], "outputs": [["bisphenol", 3600]], "time_ms": 12000, "energy": 240},
+  {"key": "make_epoxy_enzyme", "station": "chem_controller", "min_tier": 6, "items": [["enzyme_prep", 1]], "inputs": [["bisphenol", 2000], ["propylene", 1000]], "outputs": [["epoxy_liquid", 3000]], "time_ms": 12000, "energy": 240}
+]
 }
