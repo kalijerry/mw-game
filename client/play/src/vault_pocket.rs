@@ -1,8 +1,10 @@
 //! 手持随身终端右键：找附近的无线接入点，当作右键了它。带着它直接右键终端则绑定并充电。
+//! 手持万象仪对空右键：再开最近开过的那个终端（解没解锁、够不够得着由服务端裁定）。
 
 use crate::game::VoxelGame;
 use crate::remote::WindowAsk;
 use crate::survival::Survival;
+use mw_player::{FrameInput, FrameOutput as PlayerOutput};
 use mw_vault_host::{distance_squared, in_reach_of_point, POCKET_ITEM, POCKET_RADIUS, POINT_BLOCK};
 use mw_world::{BlockAccess, BlockPos, BlockRegistry, Coord};
 
@@ -43,9 +45,35 @@ impl VoxelGame {
         out
     }
 
+    /// 这一帧靠带着的东西开库网：随身终端找接入点，万象仪开上次那个。
+    pub(crate) fn ask_carried_vault(
+        &mut self,
+        input: &FrameInput,
+        out: &PlayerOutput,
+        survival: Option<&Survival<'_>>,
+        ask: &mut WindowAsk,
+        notes: &mut Vec<String>,
+    ) {
+        if let Some(at) = ask.vault {
+            self.utility.vault_last = Some(at);
+        }
+        if !input.use_pressed {
+            return;
+        }
+        let holds_omni = survival.is_some_and(|s| {
+            let held = s.inv.held();
+            held.is_some_and(|h| s.items.get(h.item).key == mw_omni::ITEM)
+        });
+        if holds_pocket(survival) {
+            self.ask_pocket(ask, notes);
+        } else if holds_omni && out.target.is_none() {
+            ask.vault = self.utility.vault_last;
+        }
+    }
+
     /// 联机：没有别的窗口要开时，取最近的接入点交给服务端核对（本机不知道在不在线）。
     /// 够得着的范围里一个接入点都没有时直接提示。
-    pub(crate) fn ask_pocket(&self, ask: &mut WindowAsk, notes: &mut Vec<String>) {
+    fn ask_pocket(&self, ask: &mut WindowAsk, notes: &mut Vec<String>) {
         let others = [ask.chest, ask.furnace, ask.opened, ask.tank, ask.vault];
         if !ask.bench && others.iter().all(Option::is_none) {
             ask.vault = self.points_near().into_iter().next();

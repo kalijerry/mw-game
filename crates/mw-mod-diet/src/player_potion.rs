@@ -1,7 +1,7 @@
 //! 玩家身上的药剂计时：喝、到点、并进增益、存取。药效表在 `mw_diet::POTIONS`。
 
 use crate::PlayerDiet;
-use mw_diet::{potion_index, Buffs, POTIONS, POTION_MS};
+use mw_diet::{potion_index, Buffs, Ward, POTIONS, POTION_MS, WARDS};
 
 impl PlayerDiet {
     /// 是药剂就开始计时并返回真。药剂不算一餐；同一种再喝一瓶重新计时。
@@ -26,6 +26,14 @@ impl PlayerDiet {
         self.potions
             .iter()
             .fold(buffs, |b, p| b.merged(POTIONS[usize::from(p.0)].1))
+    }
+
+    /// 生效中的药剂此刻是否挡着这类伤害。
+    pub fn warded(&self, ward: Ward) -> bool {
+        self.potions.iter().any(|p| {
+            let key = POTIONS[usize::from(p.0)].0;
+            WARDS.contains(&(key, ward))
+        })
     }
 
     /// 最早到点的药剂还有多久。
@@ -58,6 +66,17 @@ impl PlayerDiet {
 mod potion_tests {
     use super::*;
     use mw_diet::DietRules;
+
+    #[test]
+    fn breath_and_heat_potions_ward_until_they_run_out() {
+        let mut d = PlayerDiet::fresh();
+        assert!(!d.warded(Ward::Breath));
+        assert!(d.eat_food("base:potion_breath", 0, 0, true, &[]));
+        assert!(d.warded(Ward::Breath) && !d.warded(Ward::Heat));
+        assert!(d.eat_food("base:potion_heat", 0, 0, true, &[]));
+        d.advance(u64::from(POTION_MS));
+        assert!(!d.warded(Ward::Breath) && !d.warded(Ward::Heat));
+    }
 
     #[test]
     fn drinking_times_out_and_survives_a_save() {

@@ -60,3 +60,17 @@ fn dismantle_returns_what_was_put_in() {
         "items:base:brew_base_hardy,base:brew_mod_amplify,base:brew_mod_extend"
     );
 }
+
+#[test]
+fn concentrate_gives_two_bottles_of_forage() {
+    let mut c = BrewCauldron::place(&[]).unwrap();
+    c.edit("base", &["forage"]).unwrap();
+    c.edit("add", &["concentrate"]).unwrap();
+    assert!(c.edit("add", &["concentrate"]).is_err()); // 只能加一份
+    assert_eq!(c.view().fits, [2, 1, 1, 0]);
+    assert_eq!(
+        say(c.edit("finish", &[]).unwrap()),
+        "base:potion_forage 1 0 0 2"
+    );
+    assert_eq!(c.view().ready, Some(("base:potion_forage", 2)));
+}

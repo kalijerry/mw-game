@@ -54,6 +54,39 @@ fn early_machines_use_linkages_instead_of_relays() {
     }
 }
 
+/// 蒸汽时代及以前没有电缆：那时的机器经传动轴，电缆只进电气设备。
+#[test]
+fn nothing_up_to_the_steam_age_is_built_from_cable_except_electrics() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let wired = |out: &str| {
+        let makers = recipes.makers(items.id(out).unwrap());
+        assert!(!makers.is_empty(), "{out} 没有配方");
+        makers.iter().any(|r| {
+            r.ingredients()
+                .iter()
+                .any(|s| items.get(s.item).key.starts_with("cable"))
+        })
+    };
+    for k in [
+        "water_pump_t0",
+        "boiler_small_t0",
+        "boiler_brick_controller_t2",
+        "steam_engine_t0",
+        "steam_engine_t1",
+        "steam_engine_t2",
+        "press_t2",
+        "crusher_t2",
+        "crusher_t3",
+        "furnace_t2",
+        "assembler_t3",
+    ] {
+        assert!(!wired(k), "{k} 不该要电缆");
+    }
+    for k in ["generator_t2", "transformer_t2"] {
+        assert!(wired(k), "{k} 是电气设备，应当要电缆");
+    }
+}
+
 /// 机器壳用自己时代的金属：早的不能要后面的料，晚的不能还用铁。
 #[test]
 fn shells_are_built_from_the_metal_of_their_era() {

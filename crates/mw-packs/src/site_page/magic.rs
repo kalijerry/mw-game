@@ -7,8 +7,10 @@ use mw_runtime::sites::SiteViews;
 use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
 
-const BASES: [&str; 5] = ["swift", "light", "hardy", "keen", "deft"];
-const MODS: [&str; 3] = ["extend", "amplify", "spread"];
+const BASES: [&str; 8] = [
+    "swift", "light", "hardy", "keen", "deft", "breath", "heat", "forage",
+];
+const MODS: [&str; 4] = ["extend", "amplify", "spread", "concentrate"];
 
 type Rows = Vec<(Cow<'static, str>, SiteValue)>;
 

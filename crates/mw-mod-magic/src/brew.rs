@@ -3,7 +3,7 @@
 //! 规则取自 `mw-rites::magic_ritual_circles_1` 的 `Brew`（基料占 2 点，延时 1 点，增强与扩散各 2 点，
 //! 容量 6 点）。规则对象没有只读访问器，站点自己记“基料加修饰清单”，读档时重放，不改规则库。
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
-//! - `base swift|light|hardy|keen|deft`：放入基料，一锅一个；
+//! - `base swift|light|hardy|keen|deft|breath|heat`：放入基料，一锅一个；
 //! - `add delay|boost|spread`：加修饰，超容量拒绝且不改釜内状态；
 //! - `finish`：出药并清釜，输出 `药剂标识 时长倍数 强度加值 范围(0/1) 瓶数`；药瓶随后进出货盘
 //!   （时长、强度与范围暂不随物品保存）。上一锅的药没出完且基料不同时拒绝；
@@ -21,17 +21,21 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const BREW_ID: &str = "base:brew_cauldron_site";
 
-const BASES: [(&str, Base); 5] = [
+const BASES: [(&str, Base); 8] = [
     ("swift", Base::Swift),
     ("light", Base::Light),
     ("hardy", Base::Hardy),
     ("keen", Base::Keen),
     ("deft", Base::Deft),
+    ("breath", Base::Breath),
+    ("heat", Base::Heat),
+    ("forage", Base::Forage),
 ];
-const MODS: [(&str, Mod, &str); 3] = [
+const MODS: [(&str, Mod, &str); 4] = [
     ("delay", Mod::Delay, "base:brew_mod_extend"),
     ("boost", Mod::Boost, "base:brew_mod_amplify"),
     ("spread", Mod::Spread, "base:brew_mod_spread"),
+    ("concentrate", Mod::Concentrate, "base:brew_mod_concentrate"),
 ];
 
 /// 熬釜的只读视图。
@@ -43,8 +47,8 @@ pub struct BrewView {
     pub used: u32,
     /// 已加的修饰个数。
     pub mods: usize,
-    /// 还能收几件延时、增强、扩散修饰。
-    pub fits: [u32; 3],
+    /// 还能收几件延时、增强、扩散、浓缩修饰。
+    pub fits: [u32; 4],
     /// 出了药还没搬走的药剂标识与瓶数。
     pub ready: Option<(&'static str, u32)>,
 }
@@ -234,7 +238,7 @@ impl Site for BrewCauldron {
             base: self.base.map(|b| BASES[b].1.id()),
             used: self.brew.used(),
             mods: self.mods.len(),
-            fits: [self.fits(0), self.fits(1), self.fits(2)],
+            fits: std::array::from_fn(|i| self.fits(i)),
             ready: self.ready.map(|(b, n)| (BASES[b].1.potion_id(), n)),
         }
     }

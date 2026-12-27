@@ -101,7 +101,7 @@ fn logic_part(key: &str, tier: u8) -> &'static str {
 
 fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Value> {
     let tier = shell_tier(key);
-    let cable = format!("cable_t{tier}");
+    let cable = link_part(key, tier);
     let cells: Vec<char> = if key.starts_with("solar_panel") {
         // 四块上一档面板在四角，四个边格放继电器，电缆居中。
         return Some(json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"),
@@ -178,6 +178,27 @@ const SHAFT_DRIVEN: &[&str] = &[
     "roaster_t3",
 ];
 
+/// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
+const ELECTRIC: &[&str] = &[
+    "generator",
+    "turbine",
+    "transformer",
+    "battery",
+    "solar_panel",
+];
+/// 蒸汽时代的档位。
+const STEAM_ERA: u8 = 3;
+
+/// 这台机器造的时候用什么传力：电缆，或蒸汽时代及以前的传动轴。
+fn link_part(key: &str, tier: u8) -> String {
+    let electric = ELECTRIC.iter().any(|w| key.contains(w));
+    if electric || shell_era(key) > STEAM_ERA {
+        format!("cable_t{tier}")
+    } else {
+        "drive_shaft".to_owned()
+    }
+}
+
 /// 电气时代的传感和开关器件用真空管做逻辑件，不用继电器。
 const TUBE_LOGIC: &[&str] = &["sensor_stock", "threshold_switch"];
 
@@ -185,13 +206,13 @@ fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
     let (plate, gear) = era_metal(shell_era(key));
-    let cable = format!("cable_t{tier}");
+    let part = link_part(key, tier);
     let (logic, link) = if SHAFT_DRIVEN.contains(&key) {
         ("linkage", "drive_shaft")
     } else if TUBE_LOGIC.iter().any(|k| key.starts_with(k)) {
-        ("vacuum_tube", cable.as_str())
+        ("vacuum_tube", part.as_str())
     } else {
-        ("circuit", cable.as_str())
+        ("circuit", part.as_str())
     };
     let inputs = [
         (plate, c.plates),

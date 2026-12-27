@@ -204,7 +204,6 @@ link	base:beam_sink	c00003ff
 link	base:beam_splitter	c00003ff
 link	base:beam_turntable	c00003ff
 link	base:bedrock	c0000000
-link	base:bench_linked	3ff
 link	base:biome_surface_birch	c0000000
 link	base:biome_surface_blossom	c0000000
 link	base:biome_surface_boreal	c0000000
@@ -774,7 +773,6 @@ link	base:drawer_hub	c00003ff
 link	base:drawer_hub_relay	c00003ff
 link	base:drawer_slim_2	c00003ff
 link	base:drawer_slim_4	c00003ff
-link	base:drawer_trim	c00003ff
 link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
@@ -894,6 +892,7 @@ link	base:fission_steam_port_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
+link	base:flotation_t3	c00003ff
 link	base:flower_azure	3ff
 link	base:flower_cyan	3ff
 link	base:flower_green	3ff
@@ -932,7 +931,6 @@ link	base:frame_slope	c00003ff
 link	base:frame_stair	c00003ff
 link	base:frame_stamper_t5	3ff
 link	base:free_essence_vent	c00003ff
-link	base:freq_barrel	c00003ff
 link	base:freq_chest	3ff
 link	base:freq_vault_harmony	c00003ff
 link	base:fuel_basin_controller_t6	c00003ff
@@ -1430,7 +1428,6 @@ link	base:relay_port	c00003ff
 link	base:relay_reader	c00003ff
 link	base:relief_table	3ff
 link	base:remote_station	c00003ff
-link	base:remote_window	c00003ff
 link	base:replicator	c00003ff
 link	base:research_bench_t3	3ff
 link	base:research_bench_t5	3ff
@@ -1500,7 +1497,6 @@ link	base:rod_spooler	3ff
 link	base:rope_bridge	3ff
 link	base:rope_ladder	3ff
 link	base:rotor_feeder_t3	c00003ff
-link	base:route_bridge	c00003ff
 link	base:route_desk_block	3ff
 link	base:route_node	c00003ff
 link	base:ruin_brick	c0000000
@@ -1740,7 +1736,6 @@ link	base:tower_controller_t5	c00003ff
 link	base:tower_layer	c00003ff
 link	base:training_dummy	3ff
 link	base:transfer_node	c00003ff
-link	base:transfer_node_fluid	c00003ff
 link	base:transfer_retriever	c00003ff
 link	base:transformer_t1	3ff
 link	base:transformer_t2	3ff

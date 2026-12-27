@@ -1,9 +1,8 @@
-//! 机器配方的暂定平衡表（待平衡，暂定值）。
+//! 机器配方的暂定平衡表（待平衡，暂定值）。后续平衡只改本文件，不改装配逻辑。
 //!
 //! 分片只给出机器名与输入输出，没有能耗和工时。装配时由此表按工位补齐。
 //! 参照已有一档配方：能耗恰为工时每 50 毫秒一份乘以功率档，一档设备功率为 1；
 //! 如压板 3000 毫秒耗 60，线材拉丝 1000 毫秒耗 20，二档线缆 4000 毫秒耗 80。
-//! 所有数值集中在这里，后续平衡只改本文件，不改装配逻辑。
 mod station_balance_ops;
 pub use station_balance_ops::assembled_cost;
 pub use station_balance_ops::energy_for;
@@ -151,6 +150,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         tier: 1,
         power: 1,
         default_ms: 6000,
+    },
+    // 生物模拟舱：分片给的是 30 秒一周期。
+    StationBalance {
+        station: "sim_pod_t4",
+        tier: 4,
+        power: 4,
+        default_ms: 30000,
     },
     // 农业物品机器（分片未给耗时与功率，全部暂定）：锯木台一档功率，晾晒架与织机是手工设备不耗电，纺车一档功率。
     StationBalance {

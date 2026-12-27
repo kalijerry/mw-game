@@ -59,6 +59,8 @@ impl UseKind {
 /// 这个手持物能不能开垦。
 pub fn is_hoe(held: &str) -> bool {
     [WOODEN_HOE, STONE_HOE, COPPER_HOE, BRONZE_HOE, IRON_HOE].contains(&held)
+        // 灌质钢锄由魔法内容登记。
+        || matches!(held, "infused_hoe_t2" | "infused_hoe_t3")
 }
 
 /// 按目标方块名与手持物键名分类交互，不查农田状态。

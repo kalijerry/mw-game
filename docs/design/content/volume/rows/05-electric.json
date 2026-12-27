@@ -27,20 +27,20 @@
       "name": "橡胶与绝缘",
       "chain": "胶汁或石油 → 生胶 → 硫化 → 电缆包覆和密封件",
       "quests": {"step": 12, "process": 16, "line": 10, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 4838
     },
     {
       "name": "真空管",
       "chain": "玻壳 → 灯丝 → 抽真空 → 封装 → 老化筛选",
       "quests": {"step": 12, "process": 16, "line": 12, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 4839
     },
     {
       "name": "石油进主线",
       "chain": "钻采 → 脱盐 → 常压分馏 → 裂解 → 燃料和化工原料",
-      "quests": {"step": 10, "process": 16, "line": 16, "plant": 4},
+      "quests": {"step": 11, "process": 18, "line": 19, "plant": 4},
       "state": "部分",
       "issue": 4877
     },

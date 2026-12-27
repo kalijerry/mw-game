@@ -39,3 +39,16 @@ fn a_low_bar_is_announced_and_sprinting_refused() {
     let starving = crate::i18n::tr("play.hunger.starving");
     assert!(out.notices.contains(&starving), "{:?}", out.notices);
 }
+
+#[test]
+fn potions_from_the_server_speed_up_walking_and_digging() {
+    let mut game = remote();
+    let mut diet = mw_mod_diet::PlayerDiet::fresh();
+    for key in ["base:potion_light", "base:potion_swift"] {
+        assert!(diet.eat_food(key, 0, 0, true, &[]));
+    }
+    game.apply_remote_status(&format!("20 15000\n{}", diet.text()));
+    game.wear_effects(None);
+    assert!(game.player.cfg.gear_scale > 1.19);
+    assert!(game.player.cfg.mine_scale > 1.14);
+}
