@@ -22741,6 +22741,17 @@
       },
       "model": "faces"
     },
+    "base:mask_writer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_beam_violet_t5",
+        "side": "tech_hull_control_beam_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "etch_cluster"
+    },
     "base:mass_tank_t0": {
       "faces": {
         "down": "tank_top",

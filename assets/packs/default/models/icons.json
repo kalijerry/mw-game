@@ -5391,6 +5391,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:mask_blank",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:mass_tank_upgrade_t0",
       "texture": "item/parcel"
     },
@@ -6437,6 +6441,10 @@
     {
       "key": "base:permafrost",
       "texture": "item/permafrost"
+    },
+    {
+      "key": "base:photomask",
+      "texture": "item/parcel"
     },
     {
       "key": "base:pine_sprout",
