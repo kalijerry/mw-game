@@ -15,8 +15,13 @@ pub use settings::{Rules, Settings};
 type Overrides = (&'static str, &'static str);
 
 /// 轻量版的配方差异，按顺序应用。新增主题文件在这里加一行。
-const LIGHT_RECIPES: &[Overrides] =
-    &[("", include_str!("../data/editions/light/recipes/base.json"))];
+const LIGHT_RECIPES: &[Overrides] = &[
+    ("", include_str!("../data/editions/light/recipes/base.json")),
+    (
+        "",
+        include_str!("../data/editions/light/recipes/hammer.json"),
+    ),
+];
 
 /// 轻量版的任务层，每个文件是一层任务书。新增章节文件在这里加一行。
 const LIGHT_QUESTS: &[&str] = &[];
