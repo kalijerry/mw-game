@@ -24,7 +24,3 @@ light:log_pipe_top
 machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
-# 信息、智能、超越各写了一条同族升档，合起来超过两条
-endgame:control_t7
-endgame:drive_t7
-machine:ir_l_cable6
