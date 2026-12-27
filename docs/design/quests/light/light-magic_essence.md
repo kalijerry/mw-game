@@ -1,6 +1,6 @@
 # 谐质与注谐（light:magic_essence）
 
-共 30 个任务。本文件由任务数据生成，不要手改。
+共 31 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -15,6 +15,7 @@
 | light:m_field | 看清谐场 | light:m_furnace | 放置 essence_field_meter ×1 | 石英 ×8 |
 | light:m_table | 注谐台落位 | light:m_furnace | 放置 infusion_table_t1 ×1 | 石英 ×4 |
 | light:m_inf_alloys | 注谐特种料（可选） | light:m_inf_steel | 持有 infusion_table_t2 ×1；持有 ingot_stainless ×8；持有 catalyst ×16 | harmony_alloy_ingot ×2 |
+| light:m_decay | 蚀钢镐（可选） | light:m_inf_tool | 持有 decay_steel_pickaxe_t4 ×1 | rod_bronze ×4 |
 | light:m_auto_herb | 药草链入网 | light:m_extract | 放置 vault_port_in ×1；持有 herb_bundle ×64 | 植物纤维 ×4 |
 | light:m_supply_herb | 常备：药草精供货（可选） | light:m_extract | 交付 herb_extract ×8 | 玻璃 ×4 |
 | light:m_line | 拆解产线 | light:m_bank | 放置 essence_furnace ×3；放置 essence_pipe ×16 | resonance_crystal ×8 |

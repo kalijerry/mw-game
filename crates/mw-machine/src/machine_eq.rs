@@ -36,6 +36,7 @@ impl PartialEq for Machine {
             && self.turn == other.turn
             && self.warm_half_ms == other.warm_half_ms
             && self.residue == other.residue
+            && self.crowded == other.crowded
             && self.world_input == other.world_input
             && self.world_blocked == other.world_blocked
             && self.controlled == other.controlled
