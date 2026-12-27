@@ -6,6 +6,7 @@ import re
 import sys
 
 from i18n_rules import PLAYER_VISIBLE_FILES
+from lang_tables import merge_lang
 
 ROOT = Path(__file__).resolve().parent.parent
 MIGRATED_DIRS = (
@@ -70,8 +71,8 @@ def check_packs(root: Path = ROOT) -> list[str]:
             errors.append(f"missing language pack: {path.relative_to(root)}")
     if errors:
         return errors
-    zh, zh_err = parse_lang_text(zh_path.read_text(encoding="utf-8"), f"{PACK_DIR}/zh_cn.txt")
-    en, en_err = parse_lang_text(en_path.read_text(encoding="utf-8"), f"{PACK_DIR}/en_us.txt")
+    zh, zh_err = merge_lang("zh_cn", parse_lang_text, root)
+    en, en_err = merge_lang("en_us", parse_lang_text, root)
     errors.extend(zh_err)
     errors.extend(en_err)
     for key in sorted(set(zh) - set(en)):
@@ -251,9 +252,8 @@ def check_items_coverage(root: Path = ROOT) -> list[str]:
     ]
     if not items:
         return [] if not (root / ITEMS_DIR).is_dir() else [f"{ITEMS_DIR}: no items found"]
-    pack_root = root / PACK_DIR
-    zh, _ = parse_lang_text((pack_root / "zh_cn.txt").read_text(encoding="utf-8"), "zh_cn.txt")
-    en, _ = parse_lang_text((pack_root / "en_us.txt").read_text(encoding="utf-8"), "en_us.txt")
+    zh, _ = merge_lang("zh_cn", parse_lang_text, root)
+    en, _ = merge_lang("en_us", parse_lang_text, root)
     errors: list[str] = []
     for it in items:
         key = f"item.{it['key']}"
