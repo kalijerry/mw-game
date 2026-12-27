@@ -109,6 +109,9 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
+/// 谐木苗床。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::garden::{Garden, GARDEN_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,

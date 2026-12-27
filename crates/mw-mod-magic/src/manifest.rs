@@ -35,5 +35,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         BEAM_ID,
         LATTICE_ID,
         PLANTER_ID,
+        crate::garden::GARDEN_ID,
     ],
 };

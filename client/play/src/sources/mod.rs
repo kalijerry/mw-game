@@ -1,6 +1,7 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
 mod drops;
+mod garden;
 mod given;
 mod infusion;
 mod kitchen;
@@ -29,6 +30,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     kitchen::add(&mut b);
     plants(&mut b);
     infusion::add(&mut b);
+    garden::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
