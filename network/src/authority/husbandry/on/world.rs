@@ -34,7 +34,14 @@ pub(super) struct ServerPasture<'a> {
     pub wildlife: &'a mut Wildlife,
     pub land: Land,
     pub pending_drops: Vec<(PenPos, String, u32)>,
+    /// 现在是不是白天。
+    pub day: bool,
+    /// 在线玩家的脚下位置；补群不贴着人出现。
+    pub people: Vec<[f64; 3]>,
 }
+
+/// 补群离任何玩家至少这么多格（水平）。
+const KEEP_AWAY: f64 = 24.0;
 
 impl PastureHost for ServerPasture<'_> {
     fn loaded(&self, pos: PenPos) -> bool {
@@ -55,6 +62,10 @@ impl PastureHost for ServerPasture<'_> {
             .map(|c| c.get(at.local()));
         found.is_some_and(|b| self.land.grounds.contains(&b.0))
             && mw_mod_husbandry::host::wild_surface(self.land.seed, pos)
+    }
+    fn restock_spot(&self, pos: PenPos) -> bool {
+        let far = |p: &[f64; 3]| (pos[0] as f64 - p[0]).hypot(pos[2] as f64 - p[2]) >= KEEP_AWAY;
+        self.day && self.people.iter().all(far)
     }
     fn strays(&self) -> Vec<Stray> {
         self.wildlife

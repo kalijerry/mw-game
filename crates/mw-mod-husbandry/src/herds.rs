@@ -1,6 +1,6 @@
 //! 野外动物群：按世界种子从区块列里挑少数几列，首次装载到地表时放一小群。
 //! 牲畜只站草地；野生动物按列中心的生态挑种类（规则在 `mw_fauna`）。
-//! 放过的区块列记进养殖状态，重新装载不会再放。
+//! 放过的区块列记进养殖状态，重新装载不会再放；群没了以后由低频的补群放回来。
 
 use crate::coords;
 use crate::host::{Cell, PastureHost, PenPos};
@@ -8,7 +8,7 @@ use crate::pasture::PASTURE_SPECIES;
 use mw_genome::{Dec, Enc};
 use mw_runtime::{coord, hash_bits, Coord};
 use mw_world::{ChunkPos, CHUNK_SIZE};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// 平均每这么多个区块列有一群野生牲畜。
 const HERD_ONE_IN: u64 = 48;
@@ -16,6 +16,14 @@ const HERD_ONE_IN: u64 = 48;
 const HERD_SIZE: usize = 2;
 /// 正在模拟的野生动物到这个数就不再放新群，种类再多也不拖慢推进。
 pub const MAX_ACTIVE_WILD: usize = 64;
+/// 隔这么久（游戏时间）查一次要不要补群，每次最多补一群。
+pub const RESTOCK_EVERY_MS: u64 = 300_000;
+/// 列中心这么多格内还有同种动物就不算打光。
+const RESTOCK_NEAR: Coord = 48;
+/// 活动的野生牲畜到这个数就不再补。
+const MAX_ACTIVE_LIVESTOCK: usize = 32;
+/// 一次补群最多细看几个区块列，扫地面的开销有上限。
+const RESTOCK_TRIES: usize = 4;
 
 /// 已经放过牲畜群的区块列。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -53,11 +61,21 @@ fn herd_of(seed: u64, x: Coord, z: Coord) -> Option<(&'static str, usize, bool)>
     found.map(|a| (a.kind.as_str(), a.herd, true))
 }
 
+/// 列中心附近还有没有这种动物。
+fn still_around(strays: &[crate::host::Stray], species: &str, (x, z): (Coord, Coord)) -> bool {
+    let mid = |c: Coord| (c * coord(CHUNK_SIZE) + coord(CHUNK_SIZE / 2)) * 1_000;
+    let near = |a: Coord, b: Coord| (a - b).abs() <= RESTOCK_NEAR * 1_000;
+    strays
+        .iter()
+        .any(|s| s.species == species && near(s.pos_mm[0], mid(x)) && near(s.pos_mm[2], mid(z)))
+}
+
 /// 区块内可站立的地面：脚下合适、上面 `clear` 格空着（上方区块未装载按空处理）。
 fn grounds(
     chunk: ChunkPos,
     host: &dyn PastureHost,
     (count, wild, clear): (usize, bool, i32),
+    allowed: &dyn Fn(PenPos) -> bool,
 ) -> Vec<PenPos> {
     let floor = |p: PenPos| match wild {
         true => host.wild_ground(p),
@@ -72,6 +90,9 @@ fn grounds(
             for y in (0..CHUNK_SIZE).rev() {
                 let p = [base[0] + coord(x), base[1] + coord(y), base[2] + coord(z)];
                 if floor(p) && (1..=clear).all(|up| open([p[0], p[1] + coord(up), p[2]])) {
+                    if !allowed(p) {
+                        break;
+                    }
                     if out.len() == count {
                         return out;
                     }
@@ -82,6 +103,11 @@ fn grounds(
         }
     }
     out
+}
+
+/// 站在地面方块 `p` 上的位置，毫米。
+fn above(p: PenPos) -> [Coord; 3] {
+    [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500]
 }
 
 /// 现在正在模拟的野生动物数。
@@ -116,13 +142,63 @@ impl Herds {
                 room = MAX_ACTIVE_WILD.saturating_sub(active);
             }
             let want = (count.min(room), wild, headroom(species));
-            for p in grounds(chunk, host, want) {
-                let pos_mm = [p[0] * 1_000 + 500, (p[1] + 1) * 1_000, p[2] * 1_000 + 500];
-                if host.spawn(species, pos_mm).is_some() {
+            for p in grounds(chunk, host, want, &|_| true) {
+                if host.spawn(species, above(p)).is_some() {
                     self.placed.insert(column);
                     if let Some(n) = wild_count.as_mut().filter(|_| wild) {
                         *n += 1;
                     }
+                }
+            }
+        }
+    }
+
+    /// 在已装载的区块里给一个打光了的区块列补一群，种类仍按那一列的地区定。
+    /// `pass` 是第几次补群，决定从哪一列看起；位置要过 [`PastureHost::restock_spot`]。
+    pub fn restock(
+        &self,
+        pass: u64,
+        loaded: impl Iterator<Item = ChunkPos>,
+        host: &mut dyn PastureHost,
+    ) {
+        let seed = host.seed();
+        let mut columns: BTreeMap<(Coord, Coord), Vec<ChunkPos>> = BTreeMap::new();
+        for chunk in loaded.filter(|c| self.placed.contains(&(c.x, c.z))) {
+            columns.entry((chunk.x, chunk.z)).or_default().push(chunk);
+        }
+        if columns.is_empty() {
+            return;
+        }
+        let strays = host.strays();
+        let count = |wild: bool| {
+            let kind = |s: &&crate::host::Stray| match wild {
+                true => mw_fauna::animal(&s.species).is_some(),
+                false => PASTURE_SPECIES.contains(&s.species.as_str()),
+            };
+            strays.iter().filter(kind).count()
+        };
+        let start = (mix(seed ^ pass, 0, 0) >> 16) as usize % columns.len();
+        let order = columns.iter().skip(start).chain(columns.iter().take(start));
+        let empty = order.filter_map(|(&column, chunks)| {
+            let (species, size, wild) = herd_of(seed, column.0, column.1)?;
+            let cap = if wild {
+                MAX_ACTIVE_WILD
+            } else {
+                MAX_ACTIVE_LIVESTOCK
+            };
+            let want = size.min(cap.saturating_sub(count(wild)));
+            let gone = want > 0 && !still_around(&strays, species, column);
+            gone.then_some((species, (want, wild, headroom(species)), chunks))
+        });
+        for (species, want, chunks) in empty.take(RESTOCK_TRIES) {
+            for &chunk in chunks {
+                let spots = grounds(chunk, host, want, &|p| host.restock_spot(p));
+                let mut placed = false;
+                for p in spots {
+                    placed |= host.spawn(species, above(p)).is_some();
+                }
+                if placed {
+                    return;
                 }
             }
         }
