@@ -1,1 +1,0 @@
-play.factory.wait.port_limit_upgrade = Port power limit: the recipe needs {need}/s, this port takes {cap}/s; use a tier {tier} machine

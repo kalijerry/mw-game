@@ -8,7 +8,7 @@ mod reach_kit;
 use std::collections::BTreeSet;
 
 use mw_items::{ItemRegistry, ItemStack, RecipeRegistry};
-use reach_kit::{add, add_byproducts, enriched, given, plant_made, poured};
+use reach_kit::{add, add_byproducts, dense_made, enriched, given, plant_made, poured};
 
 /// 还没有来源的料：`(物品, 归谁补)`。
 const MISSING: &[(&str, &str)] = &[];
@@ -61,6 +61,7 @@ fn every_ingredient_has_a_source() {
     given(&items, &mut recipes);
     poured(&items, &mut recipes);
     plant_made(&items, &mut recipes);
+    dense_made(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
     let new: Vec<_> = found.difference(&listed).collect();

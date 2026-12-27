@@ -9,7 +9,7 @@ use mw_content::survival::{reachable_from, RAW};
 use mw_items::source::Way;
 use mw_items::{Grid, ItemRegistry, ItemStack, Kind, RecipeRegistry};
 use mw_play::given_sources;
-use reach_kit::{add, add_byproducts, enriched, plant_made, poured};
+use reach_kit::{add, add_byproducts, dense_made, enriched, plant_made, poured};
 
 const SIEVE: &str = include_str!("../../../crates/mw-packs/data/editions/sky/recipes/sieve.json");
 
@@ -26,6 +26,7 @@ fn catalog() -> (ItemRegistry, RecipeRegistry) {
     enriched(&items, &mut recipes);
     poured(&items, &mut recipes);
     plant_made(&items, &mut recipes);
+    dense_made(&items, &mut recipes);
     (items, recipes)
 }
 
