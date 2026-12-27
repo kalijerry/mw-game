@@ -153,3 +153,35 @@ sinter_machine 4 3 2
 
 ####
 ####
+
+water_softener 2 3 2
+##
+##
+
+##
+##
+
+##
+##
+
+hp_boiler 3 3 2
+###
+###
+
+###
+###
+
+###
+###
+
+reducing_station 2 2 1
+##
+
+##
+
+steam_dryer 3 2 2
+###
+###
+
+###
+###

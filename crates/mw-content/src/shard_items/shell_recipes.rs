@@ -191,6 +191,7 @@ const SHAFT_DRIVEN: &[&str] = &[
     "sieve_t2",
     "shaking_table_t2",
     "jig_t3",
+    "steam_hammer_t3",
     "roaster_t3",
 ];
 
