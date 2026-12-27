@@ -26,7 +26,9 @@ pub const PORT_PERIOD_MS: u64 = 500;
 pub const PORT_BATCH: u32 = 4;
 /// 一次调用最多补跑的拍数，停顿更久的部分不补。
 const MAX_CATCH_UP: u64 = 20;
-const VERSION: u8 = 2;
+/// 在这个时长内推进，即使起点落在两拍之间，也不会因补算上限漏拍。
+pub const PORT_CATCH_UP_MS: u64 = MAX_CATCH_UP * PORT_PERIOD_MS;
+const VERSION: u8 = 3;
 const IMPORT: &str = "base:vault_port_in";
 pub(crate) const EXPORT: &str = "base:vault_port_out";
 
@@ -61,8 +63,8 @@ pub(crate) struct Ports {
 impl Ports {
     /// 走过 `dt_ms` 后该跑的拍数。
     pub(crate) fn beats(&mut self, dt_ms: u64) -> u64 {
-        self.carry_ms += dt_ms;
-        let beats = self.carry_ms / PORT_PERIOD_MS;
+        self.carry_ms += dt_ms % PORT_PERIOD_MS;
+        let beats = dt_ms / PORT_PERIOD_MS + self.carry_ms / PORT_PERIOD_MS;
         self.carry_ms %= PORT_PERIOD_MS;
         beats.min(MAX_CATCH_UP)
     }
@@ -88,12 +90,14 @@ impl Ports {
         for (pos, &fluid) in &self.fluids {
             w.pos(*pos).u32(fluid);
         }
+        w.u64(self.carry_ms);
         w.finish()
     }
 
     pub(crate) fn load(bytes: &[u8], items: &ItemRegistry) -> Result<Self, String> {
         let mut r = Reader::new(bytes);
-        if r.u8()? != VERSION {
+        let version = r.u8()?;
+        if !matches!(version, 2 | VERSION) {
             return Err("导出口存档版本不认识".into());
         }
         let mut out = Self::default();
@@ -108,6 +112,13 @@ impl Ports {
         for _ in 0..r.u32()? {
             let pos = r.pos()?;
             out.fluids.insert(pos, r.u32()?);
+        }
+        // 旧档只保存了过滤器，沿用从整拍计时的行为。
+        if version == VERSION {
+            out.carry_ms = r.u64()?;
+            if out.carry_ms >= PORT_PERIOD_MS {
+                return Err("库网接口余时越界".into());
+            }
         }
         Ok(out)
     }
@@ -142,6 +153,19 @@ impl VaultNet {
     /// 记下的摆放里 `pos` 是不是库网接口。联机命令用它认导出口。
     pub(crate) fn is_port(&mut self, pos: BlockPos) -> bool {
         self.port_positions().contains(&pos)
+    }
+
+    /// 下一段的（工厂推进毫秒，接口推进毫秒）。宿主先推进工厂，再用后者调用
+    /// [`Self::tick_ports`]，避免较早的拍取到后来才生产的货。超过补算上限时，
+    /// 工厂仍走完全部时间，接口跳过最早的整拍。没有接口或没跨拍时只需一段。
+    pub fn port_step(&mut self, remaining_ms: u64) -> (u64, u64) {
+        let next = PORT_PERIOD_MS - self.ports.carry_ms;
+        if remaining_ms <= next || !self.has_ports() {
+            return (remaining_ms, remaining_ms);
+        }
+        let later = (remaining_ms - next) / PORT_PERIOD_MS;
+        let skip = later.saturating_sub(MAX_CATCH_UP - 1);
+        (next + skip * PORT_PERIOD_MS, next)
     }
 
     /// 导入导出口按游戏时间走 `dt_ms`，返回是否搬动过东西。
@@ -182,8 +206,17 @@ impl VaultNet {
         moved
     }
 
+    /// 复用拓扑缓存查询，重放时没有接口的工厂不需要跟着心跳推进。
+    pub fn has_ports(&mut self) -> bool {
+        !self.cached_ports().is_empty()
+    }
+
     /// 网络里全部导入导出口的位置。
     pub fn port_positions(&mut self) -> Vec<BlockPos> {
+        self.cached_ports().to_vec()
+    }
+
+    fn cached_ports(&mut self) -> &[BlockPos] {
         let site = self.network.site();
         if self.ports.at.0 != site.revision() {
             let at = site
@@ -193,6 +226,6 @@ impl VaultNet {
                 .collect();
             self.ports.at = (site.revision(), at);
         }
-        self.ports.at.1.clone()
+        &self.ports.at.1
     }
 }

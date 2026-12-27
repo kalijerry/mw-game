@@ -86,6 +86,33 @@ impl AuthorityState {
         Ok(())
     }
 
+    /// 仅在日志已跨过接口补算窗口时调用。没有接口的工厂仍一次推进至下条操作。
+    pub(super) fn replay_port_beat(&mut self, beat: u64) -> Result<()> {
+        self.advance_ports_quiet(beat)?;
+        for dim in self.extra_dims() {
+            self.in_dim(&dim, |st| st.advance_ports_quiet(beat))??;
+        }
+        Ok(())
+    }
+
+    fn advance_ports_quiet(&mut self, beat: u64) -> Result<()> {
+        let Some(f) = self.factory.as_ref().filter(|f| f.clock_ms() < beat) else {
+            return Ok(());
+        };
+        let snap = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?
+            .1;
+        if f.port_mirror_stale(snap.log.end()) {
+            self.sync_factory()?;
+        }
+        if self.factory.as_mut().is_some_and(|f| f.has_vault_ports()) {
+            self.advance_factory_quiet(beat)?;
+        }
+        Ok(())
+    }
+
     /// 库网口挨着的熔炉补算到 `ms`，口搬走和送进的东西才按现在的燃烧状态算。
     fn catch_up_port_furnaces(&mut self, ms: u64) {
         let near = self.factory.as_mut().map(|f| f.vault_port_neighbors());
