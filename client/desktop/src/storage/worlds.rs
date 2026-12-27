@@ -62,6 +62,7 @@ pub(crate) fn to_world_entry(parent: &Path, s: mw_save::manage::WorldSummary) ->
         slug: s.slug,
         display_name: s.display_name,
         seed: s.seed,
+        light: mw_play::read_saved_pack_config(&dir).edition == mw_play::Edition::Light,
         health,
         backup_count,
         backups,

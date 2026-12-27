@@ -57,7 +57,7 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::registry_setup::{
-    build_physics_with, default_blocks, default_items, physics_registry,
+    build_physics_with, default_blocks, default_items, edition_items, physics_registry,
 };
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
