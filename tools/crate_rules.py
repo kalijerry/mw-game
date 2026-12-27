@@ -16,6 +16,7 @@ CRATES = {
     "mw-cheats": ("crates/mw-cheats", {"mw-vehicle-plan"}),
     "mw-circuit": ("crates/mw-circuit", {"mw-sandbox", "mw-save", "mw-signal", "mw-world"}),
     "mw-claims": ("crates/mw-claims", {"mw-world", "serde", "serde_json"}),
+    "mw-cold": ("crates/mw-cold", {"mw-coord"}),
     "mw-combat": ("crates/mw-combat", {"mw-coord", "mw-physics", "serde", "serde_json"}),
     "mw-command": ("crates/mw-command", {"glam", "mw-coord"}),
     "mw-console": ("crates/mw-console", {"mw-coord", "serde", "serde_json"}),
