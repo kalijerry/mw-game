@@ -235,16 +235,16 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
-    /// 站点上可记任务的累计数：按按钮时看仪式和温室，放东西时（`button` 为空）看工程单和种子库。
+    /// 站点上可记任务的累计数。`what` 是按下的按钮，或放进去的物品。
     pub(in crate::authority) fn quest_tally(
         &self,
         pos: [Coord; 3],
-        button: Option<&str>,
+        what: Result<&str, &str>,
     ) -> Option<(String, u64)> {
         let sim = self.state.sites.as_ref()?.sim();
-        match button {
-            Some(button) => mw_packs::quests::press_tally(sim, pos, button),
-            None => mw_packs::quests::hand_tally(sim, pos),
+        match what {
+            Ok(button) => mw_packs::quests::press_tally(sim, pos, button),
+            Err(item) => mw_packs::quests::hand_tally(sim, pos, item),
         }
     }
 

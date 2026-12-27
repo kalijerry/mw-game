@@ -85,7 +85,7 @@ impl mw_factory_host::WorldAccess for Circle {
 fn only_a_rite_that_goes_through_raises_the_quest_tally() {
     let (mut host, _) = host_with_block("base:ritual_altar");
     let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
-    let tally = |host: &FactoryHost| host.quest_tally(at, Some("rite_calm")).expect("祭台有次数");
+    let tally = |host: &FactoryHost| host.quest_tally(at, Ok("rite_calm")).expect("祭台有次数");
     assert_eq!(tally(&host), ("magic:rite_calm".to_owned(), 0));
     // 没有法阵也没有供奉物：按钮按得下去，仪式不成。
     run(&mut host, Kind::Configure, "site:rite_calm", 1);
@@ -98,23 +98,26 @@ fn only_a_rite_that_goes_through_raises_the_quest_tally() {
     }
     run(&mut host, Kind::Configure, "site:rite_calm", 1);
     assert_eq!(tally(&host).1, 1);
-    let wet = host.quest_tally(at, Some("rite_irrigate")).map(|t| t.0);
+    let wet = host.quest_tally(at, Ok("rite_irrigate")).map(|t| t.0);
     assert_eq!(wet.as_deref(), Some("magic:rite_wet"));
-    assert_eq!(host.quest_tally(at, Some("power_on")), None);
+    assert_eq!(host.quest_tally(at, Ok("power_on")), None);
 }
 
 #[test]
 fn greenhouse_work_raises_the_quest_tally_only_when_it_happens() {
     let (mut host, _) = host_with_block("base:greenhouse_t3");
     let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
-    let stored = |host: &FactoryHost| host.quest_tally(at, None).expect("种子库");
-    let pressed = |host: &FactoryHost, key: &str| host.quest_tally(at, Some(key)).expect("温室");
+    let stored = |host: &FactoryHost| host.quest_tally(at, Err("seed_wheat")).expect("种子库");
+    let pressed = |host: &FactoryHost, key: &str| host.quest_tally(at, Ok(key)).expect("温室");
     assert_eq!(stored(&host), ("farm:seed_bank".to_owned(), 0));
     run(&mut host, Kind::Insert, "seed_wheat", 1);
     assert_eq!(stored(&host).1, 1);
     assert_eq!(pressed(&host, "breed"), ("farm:breed".to_owned(), 1));
     assert_eq!(pressed(&host, "synth").0, "farm:synth");
-    let modules = pressed(&host, "add_growth");
-    assert_eq!(modules, ("farm:gh_module".to_owned(), 0));
-    assert_eq!(host.quest_tally(at, Some("unbank")), None);
+    let module = "greenhouse_module_growth_t3";
+    let put = |host: &FactoryHost| host.quest_tally(at, Err(module)).expect("模块");
+    assert_eq!(put(&host), ("farm:gh_module".to_owned(), 0));
+    run(&mut host, Kind::Insert, module, 1);
+    assert_eq!(put(&host).1, 1);
+    assert_eq!(host.quest_tally(at, Ok("unbank")), None);
 }
