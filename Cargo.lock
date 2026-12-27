@@ -1882,6 +1882,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",

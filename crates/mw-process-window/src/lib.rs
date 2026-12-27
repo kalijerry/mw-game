@@ -24,6 +24,12 @@ pub const WINDOW_SCALE: Scale = Scale {
     steps: &[(90, 1000), (70, 875), (50, 750)],
 };
 
+/// 声明了窗口的配方在没有工艺卡时的良率读数：出八分之七。
+pub const UNTUNED: Reading = Reading {
+    scale: &WINDOW_SCALE,
+    value: 70,
+};
+
 /// 三个可调参数。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Axis {
@@ -166,6 +172,11 @@ impl Library {
 
     pub fn card(&self, recipe: &str) -> Option<&Card> {
         self.cards.get(recipe)
+    }
+
+    /// 按配方键的字典序列出全部卡，供存档和界面使用。
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &Card)> {
+        self.cards.iter().map(|(key, card)| (key.as_str(), card))
     }
 
     /// 换做这条配方要停多久：库里有卡只要四分之一。
