@@ -109,6 +109,7 @@ impl FactoryState {
         self.cold.apply(factory, world, events);
         self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
+        self.heat_links.apply(factory, world, events);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
@@ -192,6 +193,7 @@ impl FactoryState {
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
+        self.prime_antimatter_uses();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         // 抽水机开工时账本自己结到那一刻；这里只把剩下的时间补齐。
         if let Some(wells) = &self.industry.wells {

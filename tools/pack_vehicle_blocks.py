@@ -10,6 +10,7 @@ HULL, STEEL, WOOD = RAMPS["hull"], RAMPS["steel"], RAMPS["wood"]
 COAL, COPPER, AMBER, GLOW = RAMPS["coal"], RAMPS["copper"], RAMPS["amber"], RAMPS["glow"]
 CREAM = RAMPS["pearl"]
 RED = [(92, 28, 30, 255), (134, 42, 40, 255), (172, 58, 50, 255), (204, 88, 72, 255)]
+HULLS = (("aluminum", "pearl"), ("titanium", "steel"), ("composite", "slate"))
 
 
 def _plate(size, ramp, bolts=True):
@@ -200,7 +201,7 @@ def vehicle_tiles(size=16):
         "vehicle_tyre": _tyre(size), "vehicle_hub": _hub(size), "vehicle_engine_side": _engine_side(size),
         "vehicle_engine_front": _engine_front(size), "vehicle_blade": _blade(size), "vehicle_cloth": _cloth(size),
         "vehicle_seat": _seat(size), "vehicle_dash": _dash(size), "vehicle_skin": _skin(size),
-        "vehicle_flame": _flame(size),
+        "vehicle_flame": _flame(size), **{f"vehicle_hull_{n}": _plate(size, RAMPS[m]).image() for n, m in HULLS},
         "dock_out_front": _dock_front(size, AMBER, True), "dock_out_side": _dock_side(size, AMBER),
         "dock_in_front": _dock_front(size, GLOW, False), "dock_in_side": _dock_side(size, GLOW),
         "dock_fluid_out_front": _fluid_front(size, AMBER, True), "dock_fluid_out_side": _dock_side(size, AMBER),
@@ -289,6 +290,7 @@ def vehicle_blocks():
         "vehicle_envelope": {"feature": "factory", "model": "faces", "faces": {"all": "vehicle_cloth"}},
         "vehicle_burner": _entry(_burner(), "vehicle_brass", light={"color": "#ffb25a", "level": 8}),
         "vehicle_gyro": _entry(_gyro(), "vehicle_brass"),
+        **{f"vehicle_hull_{n}": {"feature": "factory", "model": "faces", "faces": {"all": f"vehicle_hull_{n}"}} for n, _ in HULLS},
         "dock_out": _dock("dock_out"),
         "dock_in": _dock("dock_in"),
         "vehicle_motor": _entry(_motor(), "vehicle_motor_side", "vehicle_motor_front"),

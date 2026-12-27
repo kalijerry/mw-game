@@ -6,6 +6,7 @@ use crate::deck::{DeckContactReport, RingDeck};
 use crate::drive::Controls;
 use crate::grid::Grid;
 use crate::hydro::HydroStatus;
+use crate::lightweight::draw_factor;
 use crate::memory::Memory;
 use crate::sampling::CraftMotion;
 use crate::terrain::{chunk_of, Terrain};
@@ -142,7 +143,7 @@ impl World {
         let effort = if rests {
             0.0
         } else {
-            c.works.effort(&c.controls)
+            c.works.effort(&c.controls) * draw_factor(c.mass, c.works.saved)
         };
         (c.works.motors(), effort)
     }

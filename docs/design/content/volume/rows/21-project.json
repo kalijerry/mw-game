@@ -12,21 +12,21 @@
       "name": "合同与规格",
       "chain": "看图纸 → 拆成分项 → 定规格 → 送样 → 签批次",
       "quests": {"step": 6, "process": 6, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
       "name": "联合交付",
       "chain": "多厂分项 → 成套装箱 → 码头或货场交货 → 验收",
       "quests": {"step": 4, "process": 6, "line": 8, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
       "name": "区域建设项目",
       "chain": "跨海大桥、港口扩建、远方电站、矿区铁路分期交付",
       "quests": {"step": 4, "process": 4, "line": 10, "plant": 4},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
