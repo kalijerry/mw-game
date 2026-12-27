@@ -38,6 +38,16 @@ class TableTest(unittest.TestCase):
             finally:
                 table.TABLE = before
 
+    def test_fits_file_names_real_blocks(self):
+        blocks = [b for row in table.load() for b in row["blocks"]]
+        room = json.loads(table.FITS.read_text(encoding="utf-8"))
+        self.assertEqual(set(room) - {b["name"] for b in blocks}, set())
+        self.assertTrue(all(r["basis"] in table.BASES and r["fits"] >= 0 for r in room.values()))
+
+    def test_blocks_without_a_fit_are_left_out_of_the_sum(self):
+        blocks = [{"room": {"fits": 7}}, {"room": None}]
+        self.assertEqual(table.fits(blocks), 7)
+
     def test_written_quests_are_counted_by_file_name(self):
         with tempfile.TemporaryDirectory() as root:
             pack = Path(root) / "machine"
