@@ -38,6 +38,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 纯碱：化工控制器脱碳的副产（玻璃厂另有整套做法）。
+        "soda_ash",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
         "titanium_sponge",
         "magnesium",
