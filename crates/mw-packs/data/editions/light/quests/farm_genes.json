@@ -303,6 +303,108 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "light:g_seed_bank",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "种子入库",
+    "en": "Fill the seed bank"
+   },
+   "desc": {
+    "zh": "在温室页面把小麦种子存进种子库，杂交和定向合成都从库里挑亲本。",
+    "en": "Store wheat seed in the greenhouse bank; breeding and synthesis pick parents from it."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:p_green"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:seed_bank",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_breed",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "温室杂交",
+    "en": "Cross in the greenhouse"
+   },
+   "desc": {
+    "zh": "温室先把作物选成小麦，库里有两粒以上就能杂交，留性状总和高的继续种。",
+    "en": "Choose wheat in the greenhouse; with two or more seeds banked you can cross them and keep the higher totals."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:g_seed_bank"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:breed",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:g_synth",
+   "chapter": "light:farm_genes",
+   "title": {
+    "zh": "定向合成",
+    "en": "Directed synthesis"
+   },
+   "desc": {
+    "zh": "想要的性状杂不出来时做定向合成，再拿合成种子铺满温室。",
+    "en": "When crossing will not give the traits you want, synthesize them and fill the greenhouse."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "light:g_breed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "farm:synth",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

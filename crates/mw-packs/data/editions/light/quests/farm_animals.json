@@ -164,8 +164,8 @@
     "en": "Fleece to yarn"
    },
    "desc": {
-    "zh": "纺车吃绒毛、棉絮或草纤维。",
-    "en": "The spinner takes fleece, cotton or fibre."
+    "zh": "绒毛、棉絮或草纤维放进纺车纺成纱，接上漏斗就能一直纺。",
+    "en": "Fleece, cotton or grass fiber spins into yarn; add hoppers and it keeps going."
    },
    "pos": [
     1,
@@ -180,9 +180,9 @@
      "block": "spinner"
     },
     {
-     "type": "have",
-     "item": "yarn",
-     "count": 24
+     "type": "signal",
+     "key": "made:yarn",
+     "count": 48
     }
    ],
    "rewards": [
@@ -478,6 +478,78 @@
      "count": 4
     }
    ]
+  },
+  {
+   "id": "light:l_weave_line",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "纺织连线",
+    "en": "Spin and weave line"
+   },
+   "desc": {
+    "zh": "纺车出的纱直接接进织机，白布成批供装备和村庄用。",
+    "en": "Feed the spinner straight into the loom for cloth in bulk, for gear and the village."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:l_fleece"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:cloth",
+     "count": 64
+    },
+    {
+     "type": "place",
+     "block": "loom"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_cotton",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:l_tanning",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "鞣制生皮",
+    "en": "Tanning hides"
+   },
+   "desc": {
+    "zh": "生皮配熟石灰或草木灰进鞣缸，出熟皮做背包和护具。",
+    "en": "Hides with slaked lime or plant ash go in the tanning vat, for leather to craft packs and armor."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "light:l_meat"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:tanned_leather",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }
