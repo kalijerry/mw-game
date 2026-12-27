@@ -39,6 +39,7 @@ mod presence_keepalive;
 mod presence_meta;
 mod presence_publish;
 mod presence_push;
+mod quest;
 #[cfg(test)]
 mod resync_tests;
 mod run;
@@ -68,6 +69,11 @@ use tokio::sync::mpsc as tokio_mpsc;
 pub(crate) enum WorkerMsg {
     /// 末项是主线程发出时的时刻（毫秒）。
     SendCmd(PredictionId, SessionCmd, u64),
+    /// 取任务书状态，可顺带执行一个操作。
+    Quest {
+        have: u64,
+        command: Option<crate::QuestCommand>,
+    },
     SendChat {
         serial: u64,
         kind: ChatKind,
@@ -150,6 +156,7 @@ struct Worker {
     vehicles: vehicles::State,
     queued_vault: Option<([Coord; 3], Option<crate::PlanAsk>)>,
     queued_inspect: Option<mw_optrace::history::HistoryTarget>,
+    quests: quest::Queue,
     pending_chat: VecDeque<(u64, ChatKind, String)>,
     next_chat_id: u64,
     chat_cursor: u64,
@@ -239,6 +246,7 @@ impl Worker {
             queued_machines: VecDeque::new(),
             vehicles: Default::default(),
             queued_vault: None,
+            quests: Default::default(),
             queued_inspect: None,
             pending_chat: VecDeque::new(),
             // 新客户端实例不能复用同一玩家在服务端去重缓冲中的旧编号。

@@ -4388,5 +4388,6 @@ ui.quest.task.kill = Defeat {what}
 ui.quest.task.visit = Reach {what}
 ui.quest.task.signal = Complete {what}
 ui.quest.task.check = Confirm when done
-ui.quest.offline = Quest progress is not connected yet
+ui.quest.completed = Quest complete: {title}
+ui.quest.failed = That quest action did not go through
 hud.chain_count = Mine {n} blocks
