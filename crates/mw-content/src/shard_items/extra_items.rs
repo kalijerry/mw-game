@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 mod catalytic_items;
+mod driveworks;
 mod electric_items;
 mod machining;
 mod motor;

@@ -14355,6 +14355,16 @@
       "model": "faces",
       "rig": "die_bonder"
     },
+    "base:die_press_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
     "base:digger_final_t4": {
       "emission": 0.35,
       "faces": {
@@ -18696,6 +18706,16 @@
       },
       "model": "faces"
     },
+    "base:forge_furnace_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -21518,6 +21538,16 @@
         "front": "tech_brass_port_heat_amber_t2",
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:heat_treat_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
       },
       "model": "faces"
     },

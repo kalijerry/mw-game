@@ -1155,6 +1155,10 @@
       "texture": "item/bow"
     },
     {
+      "key": "base:brake_t4",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:bran",
       "texture": "item/iron_dust"
     },
@@ -2645,6 +2649,10 @@
     {
       "key": "base:core_drill_t7",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:coupling_t4",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:cover_fluid_meter",
@@ -4935,6 +4943,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:forging_die",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:forging_flash",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:forging_steel",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:former_t1",
       "texture": "item/former_t1"
     },
@@ -5067,12 +5087,20 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:gear_blank",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:gear_brass",
       "texture": "item/gear"
     },
     {
       "key": "base:gear_bronze",
       "texture": "item/gear"
+    },
+    {
+      "key": "base:gear_carburized",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gear_chromium",
@@ -5089,6 +5117,14 @@
     {
       "key": "base:gear_gold",
       "texture": "item/gear"
+    },
+    {
+      "key": "base:gear_ground",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:gear_hobbed",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gear_iron",
@@ -5127,6 +5163,10 @@
       "texture": "item/gear"
     },
     {
+      "key": "base:gear_tempered",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:gear_tin",
       "texture": "item/gear"
     },
@@ -5149,6 +5189,10 @@
     {
       "key": "base:gearbox",
       "texture": "item/gearbox"
+    },
+    {
+      "key": "base:gearbox_t4",
+      "texture": "item/parcel"
     },
     {
       "key": "base:gel_scaffold",
@@ -5377,6 +5421,10 @@
     {
       "key": "base:guide_book",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:guide_rail",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:gypsum",
@@ -5759,6 +5807,10 @@
       "texture": "item/hopper"
     },
     {
+      "key": "base:hot_billet",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:hot_coke",
       "texture": "item/iron_ore"
     },
@@ -5785,6 +5837,18 @@
     {
       "key": "base:hot_slab",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:housing_cast",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:housing_faced",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:housing_machined",
+      "texture": "item/plate"
     },
     {
       "key": "base:hts_annealed",
@@ -10181,6 +10245,10 @@
     {
       "key": "base:servo_motor",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:shaft_tempered",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:shaft_workshop",

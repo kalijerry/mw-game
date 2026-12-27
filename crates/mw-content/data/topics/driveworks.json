@@ -1,0 +1,14 @@
+{
+  "names": {
+    "forge_furnace_t3": "锻造加热炉",
+    "die_press_t3": "模锻压力机",
+    "heat_treat_t3": "热处理炉"
+  },
+  "fluids": [
+    "quench_oil",
+    "spent_quench_oil"
+  ],
+  "dump_fluids": [
+    "spent_quench_oil"
+  ]
+}

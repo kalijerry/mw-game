@@ -140,6 +140,9 @@ impl LineParts {
                 "mill" => 1,
                 "drill" => 2,
                 "grinder" => 3,
+                "furnace" => 4,
+                "press" => 5,
+                "heat" => 6,
                 _ => return Err(ContentError(format!("未知的机床种类 {}", t.kind))),
             };
             // 只装了旧方块的宿主没有这些机床，跳过。
@@ -152,7 +155,9 @@ impl LineParts {
 
     pub(crate) fn install(&self, factory: &mut Factory) {
         for &(b, kind) in &self.tools {
-            factory.cables.register_machine_tool(b, kind, kind != 0);
+            factory
+                .cables
+                .register_machine_tool(b, kind, !matches!(kind, 0 | 4));
         }
         for &(b, seal) in &self.baths {
             factory.cables.register_bath(b, seal);
