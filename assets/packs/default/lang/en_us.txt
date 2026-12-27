@@ -213,6 +213,7 @@ ui.cover.source = Reads
 ui.cover.source.stock = Stock
 ui.cover.source.progress = Progress
 ui.cover.source.working = Running
+ui.cover.outlet = Source tank (2 for oxygen)
 ui.cover.threshold = Threshold
 ui.cover.items = Items
 ui.cover.filter = Filter by
