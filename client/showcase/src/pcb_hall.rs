@@ -96,10 +96,7 @@ pub const SAMPLE: Sample = Sample {
         (CHIPS, "ic_g2", 512),
         (FRAMES, "plate_titanium", 256),
     ],
-    fluids: &[
-        (ACID, "sulfur_solution", 40_000),
-        (TIN, "molten_tin", 40_000),
-    ],
+    fluids: &[(ACID, "sulfuric_acid", 40_000), (TIN, "molten_tin", 40_000)],
     product: (BOARDS, "control_board_t3"),
     warm_ms: 180_000,
     views:

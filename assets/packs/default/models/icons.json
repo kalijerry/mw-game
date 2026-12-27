@@ -5795,6 +5795,10 @@
       "texture": "item/nickel_ore"
     },
     {
+      "key": "base:nitro_compound",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:node_cap",
       "texture": "item/parcel"
     },
