@@ -1,0 +1,114 @@
+{
+  "chapters": [],
+  "quests": [
+    {
+      "id": "base:build_tile",
+      "chapter": "base:build",
+      "title": {
+        "zh": "瓷砖",
+        "en": "Ceramic tile"
+      },
+      "desc": {
+        "zh": "土窑烧黏土出釉陶砖，加砂出瓷砖。做洁净地面和外墙饰面。",
+        "en": "The earth kiln glazes clay, or clay with sand. For clean floors and facades."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "base:build_brick"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "ceramic_tile",
+            "tile_ceramic"
+          ],
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:build_concrete",
+      "chapter": "base:build",
+      "title": {
+        "zh": "混凝土",
+        "en": "Concrete"
+      },
+      "desc": {
+        "zh": "装配机直接拌砂石；掺水泥的配方出得多，建好水泥线后改用它。",
+        "en": "The assembler mixes sand and cobble. The cement recipe yields more once you have a cement line."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "base:build_stone"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "concrete",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cobble",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "base:build_paint",
+      "chapter": "base:build",
+      "title": {
+        "zh": "涂料",
+        "en": "Paint"
+      },
+      "desc": {
+        "zh": "白涂料是底色，加染料调色。机器和墙面分色好认。",
+        "en": "White is the base; add dye. Colour marks machines and walls."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "base:build_carpet"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "paint_white",
+            "paint_black",
+            "paint_red",
+            "paint_orange",
+            "paint_yellow",
+            "paint_green",
+            "paint_blue",
+            "paint_purple"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}
