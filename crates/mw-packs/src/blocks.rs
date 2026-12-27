@@ -94,8 +94,7 @@ impl PackContent for Blocks {
     }
 
     fn finish_items(&self, catalog: &mut Catalog) -> Result<(), DataError> {
-        crate::vehicle::eras::finish(catalog)?;
-        crate::vehicle::hull::finish(catalog)
+        crate::vehicle::finish_items(catalog)
     }
 }
 
