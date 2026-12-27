@@ -27,6 +27,7 @@ given! {
     "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
+    "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
