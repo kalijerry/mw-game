@@ -25,6 +25,14 @@ const LIGHT_RECIPES: &[Overrides] = &[
         "vault",
         include_str!("../data/editions/light/recipes/vault.json"),
     ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/materials.json"),
+    ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/machines.json"),
+    ),
 ];
 
 /// 轻量版的任务层，每个文件是一层任务书。新增章节文件在这里加一行。
