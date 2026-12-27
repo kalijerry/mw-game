@@ -213,6 +213,9 @@ impl Content {
             }
             known
         });
+        // 挂具线的槽和部件同样只接方块表里有的。
+        d.baths.retain(|b| blocks.lookup(&b.block).is_some());
+        d.bath_parts.retain(|p| blocks.lookup(&p.block).is_some());
         let mut out = Self::from_def(
             d,
             items,
