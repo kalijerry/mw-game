@@ -1,0 +1,1221 @@
+{
+ "chapters": [
+  {
+   "id": "husbandry:bee_ores",
+   "title": {
+    "zh": "矿物蜂",
+    "en": "Ore bees"
+   },
+   "group": {
+    "zh": "蜜蜂与基因",
+    "en": "Bees and genes"
+   },
+   "icon": "comb_ore_iron",
+   "order": 41
+  }
+ ],
+ "quests": [
+  {
+   "id": "husbandry:bee_ore_iron",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "赤铁息蜂",
+    "en": "Iron Bees"
+   },
+   "desc": {
+    "zh": "矿脉蜂配驯养蜂，每代 7% 出赤铁息蜂，前提是蜂箱四格内摆铁矿石。喜温度 2、湿度 1。产赤铁息蜂巢。离心得铁碎粉。",
+    "en": "Cross lodekin bees with tended bees: 7% per generation, needs iron ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore iron. Spins into fines iron."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_iron",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_mineral",
+    "husbandry:bee_cultured"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    3,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_cultured",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "驯养蜂",
+    "en": "Tended Bees"
+   },
+   "desc": {
+    "zh": "原野蜂配谷籽蜂，每代 9% 出驯养蜂。喜温度 2、湿度 1。产驯养蜂巢。离心得蜂蜡。",
+    "en": "Cross field bees with seed bees: 9% per generation. Prefers temperature 2, humidity 1. Makes comb cultured. Spins into beeswax."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_cultured",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_field",
+    "husbandry:bee_seed"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    0,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_stone",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "岩心蜂",
+    "en": "Stonecore Bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配洞穴蜂，每代 8% 出岩心蜂。喜温度 2、湿度 1。产岩心蜂巢。离心得gravel。",
+    "en": "Cross tended bees with deep bees: 8% per generation. Prefers temperature 2, humidity 1. Makes comb stone. Spins into gravel."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_stone",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cultured",
+    "husbandry:bee_deep"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_mineral",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "矿脉蜂",
+    "en": "Lodekin Bees"
+   },
+   "desc": {
+    "zh": "岩心蜂配骨质蜂，每代 6% 出矿脉蜂，前提是蜂箱四格内摆煤矿石。喜温度 2、湿度 1。产矿脉蜂巢。离心得炉渣。",
+    "en": "Cross stonecore bees with bone bees: 6% per generation, needs coal ore within four blocks. Prefers temperature 2, humidity 1. Makes comb mineral. Spins into slag."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_mineral",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_stone",
+    "husbandry:bee_bone"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    2,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_arid",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "旱地蜂",
+    "en": "Aridfield Bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配骨质蜂，每代 8% 出旱地蜂。喜温度 3、湿度 0。产旱地蜂巢。离心得sand。",
+    "en": "Cross tended bees with bone bees: 8% per generation. Prefers temperature 3, humidity 0. Makes comb arid. Spins into sand."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_arid",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cultured",
+    "husbandry:bee_bone"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_humus",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "沃土蜂",
+    "en": "Loamkin Bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配腐熟蜂，每代 8% 出沃土蜂。喜温度 2、湿度 2。产沃土蜂巢。离心得骨粉。",
+    "en": "Cross tended bees with compost bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb humus. Spins into bone meal."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_humus",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cultured",
+    "husbandry:bee_compost"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_coalseam",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "煤脉蜂",
+    "en": "Coalseam Bees"
+   },
+   "desc": {
+    "zh": "矿脉蜂配琥珀蜂，每代 7% 出煤脉蜂，前提是蜂箱四格内摆煤矿石。喜温度 2、湿度 1。产煤脉蜂巢。离心得coal。",
+    "en": "Cross lodekin bees with amber bees: 7% per generation, needs coal ore within four blocks. Prefers temperature 2, humidity 1. Makes comb coalseam. Spins into coal."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_coalseam",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_mineral",
+    "husbandry:bee_amber"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    3,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_brimstone",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "硫磺蜂",
+    "en": "Brimstone Bees"
+   },
+   "desc": {
+    "zh": "矿脉蜂配旱地蜂，每代 6% 出硫磺蜂，前提是蜂箱四格内摆硫矿石。喜温度 3、湿度 0。产硫磺蜂巢。离心得sulfur。",
+    "en": "Cross lodekin bees with aridfield bees: 6% per generation, needs sulfur ore within four blocks. Prefers temperature 3, humidity 0. Makes comb brimstone. Spins into sulfur."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_brimstone",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_mineral",
+    "husbandry:bee_arid"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    3,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_brine",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "盐霜蜂",
+    "en": "Saltrime Bees"
+   },
+   "desc": {
+    "zh": "岩心蜂配霜晶蜂，每代 7% 出盐霜蜂。喜温度 1、湿度 1。产盐霜蜂巢。离心得盐。",
+    "en": "Cross stonecore bees with frost bees: 7% per generation. Prefers temperature 1, humidity 1. Makes comb brine. Spins into salt."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_brine",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_stone",
+    "husbandry:bee_frost"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    2,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_crystal",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "晶石蜂",
+    "en": "Crystalline Bees"
+   },
+   "desc": {
+    "zh": "矿脉蜂配霜晶蜂，每代 5% 出晶石蜂，前提是蜂箱四格内摆石英矿石。喜温度 1、湿度 1。产晶石蜂巢。离心得quartz。",
+    "en": "Cross lodekin bees with frost bees: 5% per generation, needs quartz ore within four blocks. Prefers temperature 1, humidity 1. Makes comb crystal. Spins into quartz."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_crystal",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_mineral",
+    "husbandry:bee_frost"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    3,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_kaolin",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "陶土蜂",
+    "en": "Kaolin Bees"
+   },
+   "desc": {
+    "zh": "岩心蜂配沼泽蜂，每代 8% 出陶土蜂。喜温度 2、湿度 2。产陶土蜂巢。离心得clay。",
+    "en": "Cross stonecore bees with marsh bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb kaolin. Spins into clay."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_kaolin",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_stone",
+    "husbandry:bee_marsh"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    2,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_chalk",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "灰岩蜂",
+    "en": "Limecrust Bees"
+   },
+   "desc": {
+    "zh": "岩心蜂配林荫蜂，每代 8% 出灰岩蜂。喜温度 2、湿度 1。产灰岩蜂巢。离心得limestone。",
+    "en": "Cross stonecore bees with shade bees: 8% per generation. Prefers temperature 2, humidity 1. Makes comb chalk. Spins into limestone."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_chalk",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_stone",
+    "husbandry:bee_shade"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_cinder",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "余烬蜂",
+    "en": "Cinder Bees"
+   },
+   "desc": {
+    "zh": "煤脉蜂配旱地蜂，每代 6% 出余烬蜂。喜温度 3、湿度 0。产余烬蜂巢。离心得灰。",
+    "en": "Cross coalseam bees with aridfield bees: 6% per generation. Prefers temperature 3, humidity 0. Makes comb cinder. Spins into ash."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_cinder",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_coalseam",
+    "husbandry:bee_arid"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_kiln",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "窑火蜂",
+    "en": "Kilnfire Bees"
+   },
+   "desc": {
+    "zh": "余烬蜂配琥珀蜂，每代 6% 出窑火蜂。喜温度 3、湿度 0。产窑火蜂巢。离心得charcoal。",
+    "en": "Cross cinder bees with amber bees: 6% per generation. Prefers temperature 3, humidity 0. Makes comb kiln. Spins into charcoal."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_kiln",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_cinder",
+    "husbandry:bee_amber"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    5,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_briny",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "卤泉蜂",
+    "en": "Brinewell Bees"
+   },
+   "desc": {
+    "zh": "盐霜蜂配晶石蜂，每代 4% 出卤泉蜂。喜温度 2、湿度 1。产卤泉蜂巢。离心得锂盐。",
+    "en": "Cross saltrime bees with crystalline bees: 4% per generation. Prefers temperature 2, humidity 1. Makes comb briny. Spins into lithium salt."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_briny",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_brine",
+    "husbandry:bee_crystal"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_copper",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "赤铜息蜂",
+    "en": "Copperbreath Bees"
+   },
+   "desc": {
+    "zh": "赤铁息蜂配驯养蜂，每代 5% 出赤铜息蜂，前提是蜂箱四格内摆铜矿石。喜温度 2、湿度 1。产赤铜息蜂巢。离心得铜碎粉。",
+    "en": "Cross iron bees with tended bees: 5% per generation, needs copper ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore copper. Spins into fines copper."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_copper",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_iron",
+    "husbandry:bee_cultured"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_tin",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "白锡息蜂",
+    "en": "Tinbreath Bees"
+   },
+   "desc": {
+    "zh": "赤铁息蜂配灰岩蜂，每代 5% 出白锡息蜂，前提是蜂箱四格内摆锡矿石。喜温度 2、湿度 1。产白锡息蜂巢。离心得锡碎粉。",
+    "en": "Cross iron bees with limecrust bees: 5% per generation, needs tin ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore tin. Spins into fines tin."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_tin",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_iron",
+    "husbandry:bee_chalk"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_lead",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "青铅息蜂",
+    "en": "Leadbreath Bees"
+   },
+   "desc": {
+    "zh": "白锡息蜂配林荫蜂，每代 5% 出青铅息蜂，前提是蜂箱四格内摆铅矿石。喜温度 2、湿度 1。产青铅息蜂巢。离心得铅碎粉。",
+    "en": "Cross tinbreath bees with shade bees: 5% per generation, needs lead ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore lead. Spins into fines lead."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_lead",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_tin",
+    "husbandry:bee_shade"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    5,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_zinc",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "锌白息蜂",
+    "en": "Zincbreath Bees"
+   },
+   "desc": {
+    "zh": "赤铜息蜂配霜晶蜂，每代 5% 出锌白息蜂，前提是蜂箱四格内摆锌矿石。喜温度 2、湿度 1。产锌白息蜂巢。离心得锌碎粉。",
+    "en": "Cross copperbreath bees with frost bees: 5% per generation, needs zinc ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore zinc. Spins into fines zinc."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_zinc",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_copper",
+    "husbandry:bee_frost"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    5,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_nickel",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "镍灰息蜂",
+    "en": "Nickelbreath Bees"
+   },
+   "desc": {
+    "zh": "赤铁息蜂配洞穴蜂，每代 5% 出镍灰息蜂，前提是蜂箱四格内摆镍矿石。喜温度 2、湿度 1。产镍灰息蜂巢。离心得镍碎粉。",
+    "en": "Cross iron bees with deep bees: 5% per generation, needs nickel ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore nickel. Spins into fines nickel."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_nickel",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_iron",
+    "husbandry:bee_deep"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_silver",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "银辉息蜂",
+    "en": "Silverbreath Bees"
+   },
+   "desc": {
+    "zh": "青铅息蜂配晶石蜂，每代 4% 出银辉息蜂，前提是蜂箱四格内摆银矿石。喜温度 1、湿度 1。产银辉息蜂巢。离心得银碎粉。",
+    "en": "Cross leadbreath bees with crystalline bees: 4% per generation, needs silver ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore silver. Spins into fines silver."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_silver",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_lead",
+    "husbandry:bee_crystal"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    6,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_gold",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "金黄息蜂",
+    "en": "Goldbreath Bees"
+   },
+   "desc": {
+    "zh": "赤铜息蜂配琥珀蜂，每代 4% 出金黄息蜂，前提是蜂箱四格内摆金矿石。喜温度 2、湿度 1。产金黄息蜂巢。离心得金碎粉。",
+    "en": "Cross copperbreath bees with amber bees: 4% per generation, needs gold ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore gold. Spins into fines gold."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_gold",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_copper",
+    "husbandry:bee_amber"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    5,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_bauxite",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "铝华息蜂",
+    "en": "Bauxitebreath Bees"
+   },
+   "desc": {
+    "zh": "陶土蜂配赤铁息蜂，每代 5% 出铝华息蜂，前提是蜂箱四格内摆铝土矿石。喜温度 3、湿度 1。产铝华息蜂巢。离心得铝碎粉。",
+    "en": "Cross kaolin bees with iron bees: 5% per generation, needs bauxite within four blocks. Prefers temperature 3, humidity 1. Makes comb ore bauxite. Spins into fines aluminum."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_bauxite",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_kaolin",
+    "husbandry:bee_ore_iron"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_chromium",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "铬绿息蜂",
+    "en": "Chromebreath Bees"
+   },
+   "desc": {
+    "zh": "镍灰息蜂配蓝彩蜂，每代 3% 出铬绿息蜂，前提是蜂箱四格内摆铬矿石。喜温度 2、湿度 1。产铬绿息蜂巢。离心得铬碎粉。",
+    "en": "Cross nickelbreath bees with dye blue bees: 3% per generation, needs chromium ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore chromium. Spins into fines chromium."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_chromium",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_nickel",
+    "husbandry:bee_dye_red"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    5,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_titanium",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "钛青息蜂",
+    "en": "Titanbreath Bees"
+   },
+   "desc": {
+    "zh": "铝华息蜂配铬绿息蜂，每代 3% 出钛青息蜂，前提是蜂箱四格内摆铝土矿石。喜温度 2、湿度 1。产钛青息蜂巢。离心得钛碎粉。",
+    "en": "Cross bauxitebreath bees with chromebreath bees: 3% per generation, needs bauxite within four blocks. Prefers temperature 2, humidity 1. Makes comb ore titanium. Spins into fines titanium."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_titanium",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_bauxite",
+    "husbandry:bee_ore_chromium"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    6,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_tungsten",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "钨铁息蜂",
+    "en": "Tungstenbreath Bees"
+   },
+   "desc": {
+    "zh": "钛青息蜂配窑火蜂，每代 2.5% 出钨铁息蜂，前提是蜂箱四格内摆钨矿石。喜温度 3、湿度 0。产钨铁息蜂巢。离心得钨碎粉。",
+    "en": "Cross titanbreath bees with kilnfire bees: 2.5% per generation, needs tungsten ore within four blocks. Prefers temperature 3, humidity 0. Makes comb ore tungsten. Spins into fines tungsten."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_tungsten",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_titanium",
+    "husbandry:bee_kiln"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    7,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_uranium",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "铀光息蜂",
+    "en": "Uraniumbreath Bees"
+   },
+   "desc": {
+    "zh": "青铅息蜂配硫磺蜂，每代 2.5% 出铀光息蜂，前提是蜂箱四格内摆铀矿石。喜温度 2、湿度 1。产铀光息蜂巢。离心得铀碎粉。",
+    "en": "Cross leadbreath bees with brimstone bees: 2.5% per generation, needs uranium ore within four blocks. Prefers temperature 2, humidity 1. Makes comb ore uranium. Spins into fines uranium."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_uranium",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_lead",
+    "husbandry:bee_brimstone"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    6,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_ore_platinum",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "铂光息蜂",
+    "en": "Platinumbreath Bees"
+   },
+   "desc": {
+    "zh": "钨铁息蜂配银辉息蜂，每代 2% 出铂光息蜂，前提是蜂箱四格内摆钨矿石。喜温度 1、湿度 1。产铂光息蜂巢。离心得铂碎粉。",
+    "en": "Cross tungstenbreath bees with silverbreath bees: 2% per generation, needs tungsten ore within four blocks. Prefers temperature 1, humidity 1. Makes comb ore platinum. Spins into fines platinum."
+   },
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_platinum",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_tungsten",
+    "husbandry:bee_ore_silver"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "pos": [
+    8,
+    0
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_coal",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "种出来的煤",
+    "en": "Grown coal"
+   },
+   "desc": {
+    "zh": "煤脉蜂离心出煤。和矿机比很慢，但不耗矿脉。",
+    "en": "Coalseam combs spin into coal. Slow next to a drill, but it never runs out."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "coal",
+     "count": 64
+    }
+   ],
+   "requires": [
+    "husbandry:bee_coalseam"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    4,
+    6
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_stone",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "石料自给",
+    "en": "Self-supplying stone"
+   },
+   "desc": {
+    "zh": "岩心蜂出沙砾，矿脉蜂出炉渣，炉渣能接回收线。",
+    "en": "Stone bees give gravel; mineral bees give slag for the recovery line."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gravel",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "slag",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "husbandry:bee_stone",
+    "husbandry:bee_mineral"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_common",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "可再生的铁和铜",
+    "en": "Renewable iron and copper"
+   },
+   "desc": {
+    "zh": "矿蜂每箱只给细粉，一批一件，靠多开箱提量。",
+    "en": "Ore bees trickle fines; scale by running more hives."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_iron",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "fines_copper",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_iron",
+    "husbandry:bee_ore_copper"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    5,
+    5
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_soft",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "锡铅锌三线",
+    "en": "Tin, lead and zinc"
+   },
+   "desc": {
+    "zh": "三种蜂各要守着自己的矿石，分场摆箱。",
+    "en": "Each needs its own ore nearby, so lay out separate yards."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_tin",
+     "count": 24
+    },
+    {
+     "type": "submit",
+     "item": "fines_lead",
+     "count": 24
+    },
+    {
+     "type": "submit",
+     "item": "fines_zinc",
+     "count": 24
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_tin",
+    "husbandry:bee_ore_lead",
+    "husbandry:bee_ore_zinc"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ],
+   "pos": [
+    6,
+    3
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_noble",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "贵金属细水长流",
+    "en": "A trickle of precious metal"
+   },
+   "desc": {
+    "zh": "银和金的蜂产得最慢，适合长期挂着不管。",
+    "en": "Silver and gold bees are the slowest; leave them running."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_silver",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "fines_gold",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_silver",
+    "husbandry:bee_ore_gold"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 80
+    }
+   ],
+   "pos": [
+    7,
+    1
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_alloy",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "合金料",
+    "en": "Alloying metals"
+   },
+   "desc": {
+    "zh": "镍和铬供不锈与高温合金，钛走结构件。",
+    "en": "Nickel and chromium feed stainless and heat alloys; titanium goes to structures."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_nickel",
+     "count": 24
+    },
+    {
+     "type": "submit",
+     "item": "fines_chromium",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "fines_titanium",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_nickel",
+    "husbandry:bee_ore_chromium",
+    "husbandry:bee_ore_titanium"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 100
+    }
+   ],
+   "pos": [
+    7,
+    2
+   ]
+  },
+  {
+   "id": "husbandry:bee_renew_apex",
+   "chapter": "husbandry:bee_ores",
+   "title": {
+    "zh": "后期稀料",
+    "en": "Endgame scarcities"
+   },
+   "desc": {
+    "zh": "钨、铀、铂三种蜂是矿蜂树的末端，配到这里等于把稀料变成时间问题。",
+    "en": "Tungsten, uranium and platinum close the tree: scarcity becomes a matter of time."
+   },
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fines_tungsten",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "fines_uranium",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "fines_platinum",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "husbandry:bee_ore_tungsten",
+    "husbandry:bee_ore_uranium",
+    "husbandry:bee_ore_platinum"
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 160
+    }
+   ],
+   "pos": [
+    9,
+    0
+   ]
+  }
+ ]
+}
