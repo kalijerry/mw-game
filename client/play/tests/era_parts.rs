@@ -12,7 +12,10 @@ const ERAS: &[(&str, &[&str])] = &[
     ("铁器", &["iron_ingot"]),
     ("蒸汽", &["ingot_steel", "ingot_brass"]),
     ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
-    ("信息", &["ingot_titanium", "boule_silicon", "ic_g2"]),
+    (
+        "信息",
+        &["ingot_titanium", "boule_silicon", "ic_g2", "server_node"],
+    ),
     ("智能", &["ingot_tungsten", "ic_g3", "orb_reference"]),
     (
         "超越",
@@ -128,6 +131,14 @@ fn no_main_line_part_needs_a_side_line() {
     );
     let lost = lost(&steps);
     assert!(lost.is_empty(), "主线必经的料只能靠支线拿到：{lost:?}");
+}
+
+/// 时代末的大工程要收服务器，而钨是下一个时代的入口：完整版做服务器一路都不许碰钨。
+#[test]
+fn a_server_can_be_built_without_tungsten() {
+    let mut steps = steps(false);
+    steps.retain(|(need, _, _, _)| !need.iter().any(|k| k.contains("tungsten")));
+    assert!(reached(&steps).contains("server_node"));
 }
 
 /// 重核热线吃的料和设备都从矿石来，不靠它自己的产物；主线部件也不靠它。

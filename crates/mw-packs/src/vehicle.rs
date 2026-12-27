@@ -66,6 +66,12 @@ pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
     hull::register_blocks(registry)
 }
 
+/// 全部物品声明完以后的收尾：按在场的材料换配料、登记轻蒙皮。
+pub fn finish_items(catalog: &mut Catalog) -> Result<(), DataError> {
+    eras::finish(catalog)?;
+    hull::finish(catalog)
+}
+
 /// 部件的放置物品与暂定配方（待平衡），只用基础材料。装了工业材料时，
 /// 发动机这些由 [`eras`] 换成各自时代的料。
 pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {

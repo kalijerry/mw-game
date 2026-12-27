@@ -92,7 +92,7 @@ mod rigs;
 mod river_store;
 mod river_use;
 mod rules;
-pub use card::{LineCard, SideTank, StorageCard};
+pub use card::{CoolingCard, LineCard, SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
