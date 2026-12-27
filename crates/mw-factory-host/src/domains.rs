@@ -21,6 +21,8 @@ pub const HIGHBAY: &str = "workshop_highbay";
 pub const WORKS: &str = "workshop_works";
 /// 机房算力出口。
 pub const DATACENTER: &str = "workshop_datacenter";
+/// 束线。
+pub const BEAM: &str = "workshop_beam";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 

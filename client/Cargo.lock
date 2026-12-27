@@ -1906,6 +1906,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-beam"
+version = "0.2.0"
+
+[[package]]
 name = "mw-behavior"
 version = "0.2.0"
 dependencies = [
@@ -2231,6 +2235,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-beam",
  "mw-camera",
  "mw-circuit",
  "mw-controller",
@@ -2239,6 +2244,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-beam",
  "mw-mod-camera",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
@@ -2632,6 +2638,15 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-beam"
+version = "0.2.0"
+dependencies = [
+ "mw-beam",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -3208,6 +3223,7 @@ dependencies = [
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
+ "mw-beam",
  "mw-command",
  "mw-content",
  "mw-crew",
@@ -3215,6 +3231,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-beam",
  "mw-mod-blocks",
  "mw-mod-camera",
  "mw-mod-claims",

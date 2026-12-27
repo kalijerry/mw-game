@@ -80,6 +80,16 @@ impl PowerBlocks {
                 out.push((i, power));
             }
         }
+        let tide = crate::tide::tide_permille(ms);
+        for (&pos, &cap) in &self.tides {
+            let Some(&Terminal::Source(i, _)) = self.at.get(&pos) else {
+                continue;
+            };
+            let power = cap * tide / 1000;
+            if grid.free_output(i) != power {
+                out.push((i, power));
+            }
+        }
         out
     }
 
@@ -88,9 +98,19 @@ impl PowerBlocks {
         self.sky.mask(pos).is_some_and(|m| m != 0)
     }
 
-    /// Whether any sun-driven source exists, so the factory knows to step by seconds.
+    /// Whether any source changes with game time, so the factory steps by seconds.
     pub fn has_sun(&self) -> bool {
-        !self.sky.is_empty()
+        !self.sky.is_empty() || !self.tides.is_empty() || !self.recovery.is_empty()
+    }
+
+    /// Recovery units with their grid source and ceiling.
+    pub(crate) fn recovery_units(&self) -> impl Iterator<Item = (BlockPos, usize, Power)> + '_ {
+        self.recovery.iter().filter_map(|&pos| {
+            let &Terminal::Source(i, block) = self.at.get(&pos)? else {
+                return None;
+            };
+            Some((pos, i, self.generators.get(&block)?.max_output))
+        })
     }
 
     /// Whether `pos` holds a creative source.
