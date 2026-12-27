@@ -8,7 +8,7 @@ pub(super) const NANO_SHOP: HallPrint = HallPrint {
     terminal_block: "plant_terminal_nano",
     terminal: [1, 1, 6],
     last: [58, 8, 9],
-    shell: shell,
+    shell,
     rooms: None,
     fixtures: &[
         ([3, 1, 2], "plant_control"),

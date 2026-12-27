@@ -9,7 +9,7 @@ pub(super) const COMPOSITE_SHOP: HallPrint = HallPrint {
     terminal_block: "plant_terminal_composite",
     terminal: [1, 1, 16],
     last: [92, 7, 18],
-    shell: shell,
+    shell,
     rooms: None,
     fixtures: &[
         ([5, 1, 2], "comp_prepreg_t6"),
