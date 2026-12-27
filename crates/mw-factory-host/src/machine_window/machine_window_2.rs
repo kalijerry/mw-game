@@ -56,11 +56,7 @@ impl FactoryState {
                 if code == 3 && ind.shop.factory.cables.touches_source(pos) {
                     code = 9;
                 }
-                // 接口限流时带上“要多少:最多收多少:换几档”，提示里直接说怎么办。
-                let port = ind.read_machine(pos, |m| m.port_shortfall()).flatten();
-                let port = port.filter(|_| w == Wait::PortLimit);
-                let spec = port.map(|(need, cap, tier)| format!("{need}:{cap}:{tier}"));
-                (WindowState::Paused, code, spec, vec![])
+                (WindowState::Paused, code, None, vec![])
             }
             Some(Diagnosis::TierTooLow) => (WindowState::Idle, 2, None, vec![]),
             Some(Diagnosis::Missing(list)) => {

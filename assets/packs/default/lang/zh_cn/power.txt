@@ -1,1 +1,0 @@
-play.factory.wait.port_limit_upgrade = 接口功率不足：配方要 {need}/秒，本机最多收 {cap}/秒，换 {tier} 档机器

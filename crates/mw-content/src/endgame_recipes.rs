@@ -1,13 +1,12 @@
-//! 终局机器配方的暂定接入（待平衡、待设计）：致密压缩机与星核燃料合成器。
+//! 终局机器配方的暂定接入（待平衡、待设计）：致密核的解封、批量设备与星核燃料合成器。
 //!
-//! 数量与工时取自分片（`endgame-cls-dense-core`、`endgame-cls-component-1`）；分片没给的由本文件补，全部暂定：
-//! - 吸收的物品形态：金属取锭，石英、硫、煤、树脂取粉，红晶取红晶本体，一份对应一个物品；
-//!   玄武岩粉（`basalt_dust`）原先没有物品，现由本文件登记（见 [`basalt_item_rows`]），来源是
+//! 致密核改走多步链，物品和配方在 [`crate::endgame_dense_works`]；这里只留解封器、钻机和并行熔炉。
+//! 分片里“每秒吸收、轮转”的压法和一万份的目标数留给轻量版，写在它的配方覆盖里。
+//! 合成器的数量取自分片 `endgame-cls-component-1`；分片没给的由本文件补，全部暂定：
+//! - 玄武岩粉（`basalt_dust`）原先没有物品，由本文件登记（见 [`basalt_item_rows`]），来源是
 //!   压碎机粉碎冷却玄武岩方块（`cooled_basalt`，熔岩遇水所成），暂定一块出两份、4 秒。
 //! - 合成器耗时分片写 `pending`，这里取 20 秒；功率档见 `balance`。机器的电口档位按五档（电网最高有电源的一档，
 //!   与洁净车间高档控制器同样的做法），分片写的六档没有同档电源。
-//! - 压缩机按一整批（目标份数）一次吸入再出一颗核；分片的“每秒吸收 100 份、轮转”规则（`Compressor`）
-//!   留待规则接线，因此输入口容量按批量放大（见 `shell_machines.json`）。
 //!
 //! 配方编号带 `shardm_endgame_` 前缀，便于整体检索与替换。
 
@@ -24,23 +23,8 @@ pub const SYNTH_STATION: &str = "star_fuel_synthesizer";
 pub const UNSEAL_STATION: &str = "dense_core_unsealer";
 /// 解封一颗核的暂定工时，毫秒。
 const UNSEAL_MS: u64 = 10_000;
-/// 解封返还目标数量的百分之几，与分片 `refund_percent_of_target` 一致。
-const UNSEAL_PERCENT: u64 = 50;
 /// 合成器的暂定工时，毫秒（分片写 `pending`）。
 const SYNTH_MS: u64 = 20_000;
-
-/// 材料名到吸收物品键；没有对应物品的返回 `None`。
-fn absorbed_item(material: &str) -> Option<String> {
-    match material {
-        "iron" | "copper" | "tin" | "zinc" | "lead" | "nickel" | "gold" => {
-            Some(format!("ingot_{material}"))
-        }
-        "quartz" | "sulfur" | "coal" | "resin" => Some(format!("powder_{material}")),
-        "red_crystal" => Some("red_crystal".to_owned()),
-        "basalt_dust" => Some("basalt_dust".to_owned()),
-        _ => None,
-    }
-}
 
 fn stack(key: &str, n: u64) -> Value {
     json!({"item": key, "count": n})
@@ -65,36 +49,36 @@ pub const DRILL_KEYS: [&str; 3] = ["bulk_drill_t1", "bulk_drill_t2", "bulk_drill
 const DRILL_STATION: &str = "assembler";
 /// 装配机不在平衡表里：每件固定 4 秒、一档功率（暂定）。
 pub(crate) const ASSEMBLE_MS: u64 = 4_000;
-/// 三档批量钻机的暂定装配配方 `(产出, 配料)`：致密核做主料，高档吃低档。
+/// 三档批量钻机的暂定装配配方 `(产出, 配料)`：承重向致密核做主料，高档吃低档。
 const DRILL_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
     (
         "bulk_drill_t1",
-        [("dense_core_iron", 1), ("dense_core_copper", 1)],
+        [("bearing_core_iron", 1), ("bearing_core_copper", 1)],
     ),
     (
         "bulk_drill_t2",
-        [("bulk_drill_t1", 4), ("dense_core_coal", 1)],
+        [("bulk_drill_t1", 4), ("bearing_core_coal", 1)],
     ),
     (
         "bulk_drill_t3",
-        [("bulk_drill_t2", 4), ("dense_core_quartz", 1)],
+        [("bulk_drill_t2", 4), ("bearing_core_quartz", 1)],
     ),
 ];
 /// 三档并行熔炉炉膛段的物品与方块键；加料塔和出锭段在 `rig_stage_items`。
 pub const BULK_FURNACE_KEYS: [&str; 3] = ["bulk_furnace_t1", "bulk_furnace_t2", "bulk_furnace_t3"];
-/// 并行熔炉的暂定装配配方，每项 `(产出, 配料)`。
+/// 并行熔炉的暂定装配配方，用导热向致密核，每项 `(产出, 配料)`。
 const BULK_FURNACE_RECIPES: [(&str, [(&str, u64); 2]); 3] = [
     (
         "bulk_furnace_t1",
-        [("dense_core_nickel", 1), ("dense_core_zinc", 1)],
+        [("thermal_core_nickel", 1), ("thermal_core_zinc", 1)],
     ),
     (
         "bulk_furnace_t2",
-        [("bulk_furnace_t1", 4), ("dense_core_tin", 1)],
+        [("bulk_furnace_t1", 4), ("thermal_core_tin", 1)],
     ),
     (
         "bulk_furnace_t3",
-        [("bulk_furnace_t2", 4), ("dense_core_gold", 1)],
+        [("bulk_furnace_t2", 4), ("thermal_core_gold", 1)],
     ),
 ];
 
@@ -112,57 +96,29 @@ pub fn bulk_drill_item_rows() -> Vec<Value> {
 
 /// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
 pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
-    let mut out = Vec::new();
-    let mut unseal = Vec::new();
+    let mut out = crate::endgame_dense_works::recipes();
     let group = ENDGAME_GROUPS
         .iter()
         .find(|g| g.name == "endgame-cls-dense-core")
         .ok_or_else(|| DataError("缺少 endgame-cls-dense-core 分组".into()))?;
     let shard = load_shard(group.json).map_err(|e| DataError(e.to_string()))?;
     if let Some(b) = station_balance(COMPRESSOR_STATION) {
+        // 多做的核能拆回一半的料，做错了不至于全废。
         for e in shard.entries.iter().filter(|e| e.kind == "item") {
-            let Some(r) = e
-                .fields
-                .get("recipes")
-                .and_then(Value::as_array)
-                .and_then(|l| l.first())
-            else {
-                continue;
-            };
-            let input = r["inputs"].get(0);
-            let (Some(material), Some(n), Some(ms)) = (
-                input.and_then(|i| i.get(0)).and_then(Value::as_str),
-                input.and_then(|i| i.get(1)).and_then(Value::as_u64),
-                r["ms"].as_u64(),
-            ) else {
-                continue;
-            };
-            let Some(item) = absorbed_item(material) else {
-                continue;
-            };
             let core = e.id.trim_start_matches("base:");
+            let Some((powder, n)) = crate::endgame_dense_works::refund(core) else {
+                continue;
+            };
             out.push(json!({
-                "id": format!("{PROVISIONAL_PREFIX}endgame_dense_{core}"),
-                "station": COMPRESSOR_STATION,
-                "output": stack(core, 1),
-                "inputs": [stack(&item, n)],
-                "time_ms": ms,
-                "energy": energy_for(b, ms),
-            }));
-            // 多压的核能拆回一半原料，压错了不至于全废。
-            unseal.push(json!({
                 "id": format!("{PROVISIONAL_PREFIX}endgame_unseal_{core}"),
                 "station": UNSEAL_STATION,
-                "output": stack(&item, n * UNSEAL_PERCENT / 100),
+                "output": stack(&powder, n),
                 "inputs": [stack(core, 1)],
                 "time_ms": UNSEAL_MS,
                 "energy": energy_for(b, UNSEAL_MS),
             }));
         }
     }
-    // 同一工位里工时短的排前面：窗口默认先看到跑得快的配方。
-    out.sort_by_key(|r: &Value| r["time_ms"].as_u64().unwrap_or(0));
-    out.append(&mut unseal);
     // 玄武岩粉的来源：压碎机粉碎冷却玄武岩（暂定 1 块出 2 份、4 秒）。
     if let Some(b) = station_balance(BASALT_STATION) {
         out.push(json!({
@@ -229,6 +185,7 @@ pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError>
     let mut items = basalt_item_rows();
     items.extend(bulk_drill_item_rows());
     items.extend(bulk_furnace_item_rows());
+    items.extend(crate::endgame_dense_works::item_rows());
     items.extend(crate::endgame_scale::item_rows());
     items.extend(crate::endgame_warp_recipes::item_rows());
     items.extend(crate::endgame_degenerate::item_rows());

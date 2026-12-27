@@ -1093,6 +1093,24 @@
    "output_cap": 64
   },
   {
+   "block": "base:dense_press",
+   "station": "dense_press",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 5000,
+   "output_cap": 2000
+  },
+  {
+   "block": "base:constraint_furnace",
+   "station": "constraint_furnace",
+   "tier": 5,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 2000
+  },
+  {
    "block": "base:quantum_cabinet",
    "station": "quantum_cabinet",
    "tier": 6,

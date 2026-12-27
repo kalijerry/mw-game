@@ -7,6 +7,7 @@ mod built;
 mod command;
 mod contract;
 mod custom;
+mod dense_works;
 mod gate;
 mod gear;
 mod hot_line;

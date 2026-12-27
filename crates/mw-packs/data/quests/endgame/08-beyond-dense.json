@@ -23,8 +23,8 @@
         "en": "Dense compressor"
       },
       "desc": {
-        "zh": "一万份原料压成一枚核。之后的账都按核来算。",
-        "en": "Ten thousand units into one core. Every later bill is written in cores."
+        "zh": "一万锭压一个粗致密坯，没有取向，只有核架还吃它。真正的致密核要走净粉和分级压制。",
+        "en": "Ten thousand ingots into one coarse compact. It has no orientation and only frames take it. Real cores need clean powder and staged pressing."
       },
       "pos": [
         0,
@@ -47,15 +47,15 @@
       ]
     },
     {
-      "id": "endgame:core_iron",
+      "id": "endgame:compacts",
       "chapter": "endgame:beyond_dense",
       "title": {
-        "zh": "铁致密核",
-        "en": "Iron dense core"
+        "zh": "核架的三种大料",
+        "en": "Bulk stock for frames"
       },
       "desc": {
-        "zh": "一万铁锭一枚。供料不足时压缩机只会空转。",
-        "en": "Ten thousand ingots each. Starve the compressor and it just idles."
+        "zh": "铁、铜、锡每架各要十六个粗坯，三组钻机和冶炼各供一种，压缩机不会断料。",
+        "en": "Each frame takes sixteen compacts of iron, copper and tin. Give every metal its own drills and smelters so the compressor never starves."
       },
       "pos": [
         2,
@@ -67,40 +67,17 @@
       "tasks": [
         {
           "type": "have",
-          "item": "dense_core_iron",
+          "item": "bulk_compact_iron",
           "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "coal",
-          "count": 32
-        }
-      ]
-    },
-    {
-      "id": "endgame:core_copper",
-      "chapter": "endgame:beyond_dense",
-      "title": {
-        "zh": "铜致密核",
-        "en": "Copper dense core"
-      },
-      "desc": {
-        "zh": "铜和铁是同一量级的消耗。",
-        "en": "Copper is consumed on the same scale as iron."
-      },
-      "pos": [
-        4,
-        0
-      ],
-      "requires": [
-        "endgame:compressor"
-      ],
-      "tasks": [
+        },
         {
           "type": "have",
-          "item": "dense_core_copper",
+          "item": "bulk_compact_copper",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "bulk_compact_tin",
           "count": 1
         }
       ],
@@ -108,39 +85,6 @@
         {
           "type": "item",
           "item": "copper_ingot",
-          "count": 32
-        }
-      ]
-    },
-    {
-      "id": "endgame:core_tin",
-      "chapter": "endgame:beyond_dense",
-      "title": {
-        "zh": "锡致密核",
-        "en": "Tin dense core"
-      },
-      "desc": {
-        "zh": "单开一组钻机给锡。",
-        "en": "Give tin its own drill group."
-      },
-      "pos": [
-        6,
-        0
-      ],
-      "requires": [
-        "endgame:compressor"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "dense_core_tin",
-          "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "coal",
           "count": 32
         }
       ]
@@ -157,7 +101,7 @@
         "en": "A tenth of a vein each, and the bill asks for half as much."
       },
       "pos": [
-        8,
+        4,
         0
       ],
       "requires": [
@@ -166,80 +110,15 @@
       "tasks": [
         {
           "type": "have",
-          "item": "dense_core_zinc",
+          "item": "bulk_compact_zinc",
           "count": 1
         },
         {
           "type": "have",
-          "item": "dense_core_nickel",
+          "item": "bulk_compact_nickel",
           "count": 1
         }
       ]
-    },
-    {
-      "id": "endgame:core_far",
-      "chapter": "endgame:beyond_dense",
-      "title": {
-        "zh": "石英、硫与煤",
-        "en": "Quartz, sulfur and coal"
-      },
-      "desc": {
-        "zh": "这三种不进核架，多压的交给队伍，换扩建时的余量。",
-        "en": "These three stay out of the frame. Hand in spares to build up a reserve."
-      },
-      "pos": [
-        10,
-        0
-      ],
-      "requires": [
-        "endgame:compressor"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "dense_core_quartz",
-          "count": 1
-        },
-        {
-          "type": "submit",
-          "item": "dense_core_sulfur",
-          "count": 1
-        },
-        {
-          "type": "submit",
-          "item": "dense_core_coal",
-          "count": 1
-        }
-      ],
-      "repeat_ms": 600000,
-      "optional": true
-    },
-    {
-      "id": "endgame:core_gold",
-      "chapter": "endgame:beyond_dense",
-      "title": {
-        "zh": "金致密核",
-        "en": "Gold dense core"
-      },
-      "desc": {
-        "zh": "金不进核架。压出第一个就交上来，证明金矿线接得上压缩机。",
-        "en": "Gold stays out of the frame. Hand in the first core to prove the gold line reaches the compressor."
-      },
-      "pos": [
-        0,
-        2
-      ],
-      "requires": [
-        "endgame:compressor"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "dense_core_gold",
-          "count": 1
-        }
-      ],
-      "optional": true
     },
     {
       "id": "endgame:frame",
@@ -249,17 +128,15 @@
         "en": "Dense frame"
       },
       "desc": {
-        "zh": "五种金属核第一次合流。",
-        "en": "The first place all five metal cores meet."
+        "zh": "五种粗坯第一次合流，一架要六十四个。",
+        "en": "All five compacts meet here, sixty-four to a frame."
       },
       "pos": [
         2,
         2
       ],
       "requires": [
-        "endgame:core_iron",
-        "endgame:core_copper",
-        "endgame:core_tin",
+        "endgame:compacts",
         "endgame:core_side"
       ],
       "tasks": [
@@ -326,39 +203,6 @@
           "type": "have",
           "item": "dense_matrix",
           "count": 1
-        }
-      ]
-    },
-    {
-      "id": "endgame:unseal",
-      "chapter": "endgame:beyond_dense",
-      "title": {
-        "zh": "拆开致密核",
-        "en": "Unseal a core"
-      },
-      "desc": {
-        "zh": "压多了的核能拆回一半原料，铁核拆出五千锭。急着用料时比再挖快。",
-        "en": "A spare core breaks back into half of what went in, five thousand ingots for iron. Faster than digging when you are short."
-      },
-      "pos": [
-        2,
-        4
-      ],
-      "requires": [
-        "endgame:core_iron"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "dense_core_unsealer",
-          "count": 1
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "coal",
-          "count": 64
         }
       ]
     }

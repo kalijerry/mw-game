@@ -89,6 +89,8 @@ pub struct FactoryState {
     pub gravity: mw_mod_endgame_site::GravitySite,
     /// 重核热线。
     pub hot_line: mw_mod_decay::DecaySite,
+    /// 分级压机和约束烧结炉。
+    pub dense_works: mw_mod_dense::DenseSite,
     /// 量子机。
     pub quantum: mw_mod_quantum::QuantumSite,
     /// 压板线：排成线的压板机整批压。
@@ -161,12 +163,7 @@ impl FactoryState {
     ) -> Result<(Self, u64), String> {
         let shop = Workshop::with_catalog(registry, items, recipes)?;
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
-        industry.register_remote_use();
-        industry.register_switch_use();
-        industry.register_diode_use();
-        industry.register_river_use();
-        industry.register_priority_use(registry);
-        industry.register_creative_use();
+        industry.register_uses(registry);
         industry.bind_blocks(registry);
         crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
@@ -229,6 +226,7 @@ impl FactoryState {
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
         let hot_line = crate::endgame_hot_line::install(&mut industry, registry);
         let quantum = crate::endgame_quantum::install(&mut industry, registry);
+        let dense_works = crate::endgame_dense_works::install(&mut industry, registry);
         let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
@@ -269,6 +267,7 @@ impl FactoryState {
                 warp_gates,
                 gravity,
                 hot_line,
+                dense_works,
                 quantum,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 extraction,
