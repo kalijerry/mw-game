@@ -2,6 +2,16 @@
  "group": "power-grid-transmission",
  "entries": [
   {
+   "id": "base:zone_breaker",
+   "kind": "block",
+   "tier": 2,
+   "fields": {
+    "class": "line",
+    "trips_after_short_s": 5,
+    "purpose": "缺电时整网跳开，黑启动分区合闸"
+   }
+  },
+  {
    "id": "base:transformer_t1",
    "kind": "block",
    "tier": 1,

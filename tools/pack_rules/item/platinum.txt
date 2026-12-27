@@ -3,3 +3,6 @@ anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_conce
 light_earth_mix|heavy_earth_mix|oxide_neodymium|oxide_cerium|oxide_dysprosium|oxide_yttrium | dust violet
 magnet_blank|magnet_rare_earth | plate slate
 motor_rare_earth | coil steel
+pt_catalyst|spent_pt_catalyst|oxide_praseodymium|oxide_samarium | dust violet
+oriented_compact|magnet_samarium | plate slate
+magnetic_bearing | coil steel

@@ -244,7 +244,8 @@ impl Factory {
     ) -> Result<(), &'static str> {
         let has_sun = self.power.has_sun();
         let has_daylight = self.machines.has_daylight_machines();
-        if !has_sun && !has_daylight {
+        let has_breakers = self.cables.has_breakers();
+        if !has_sun && !has_daylight && !has_breakers {
             return advance(&mut self.plant, target_ms);
         }
         if has_daylight && target_ms <= self.plant.now_ms() {
@@ -257,11 +258,19 @@ impl Factory {
                 self.sync_daylight(t);
             }
             let mut next = target_ms;
+            if has_breakers {
+                if t % 1000 == 0 {
+                    self.check_breakers();
+                }
+                next = next.min((t / 1000 * 1000).saturating_add(1000));
+            }
             if has_sun {
                 let second = t / 1000 * 1000;
                 let mut changed = self.power.free_changes(self.plant.grid(), second);
                 if t == second {
                     changed.extend(self.recovery_changes());
+                    let boilers = self.combined_cycle_changes(t / 1000);
+                    self.apply_combined_cycle(boilers);
                 }
                 if !changed.is_empty() {
                     let grid = self.plant.grid_mut();

@@ -1,0 +1,9 @@
+{
+ "fluid_recipes": [
+  {"key": "leach_zinc", "station": "chem_controller", "items": [["roasted_zinc", 4]], "inputs": [["sulfuric_acid", 1000]], "outputs": [["zinc_sulfate", 1000]], "item_outputs": [["leach_residue", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "electrowin_zinc", "station": "electrolyzer_t3", "inputs": [["zinc_sulfate", 1000]], "outputs": [["sulfuric_acid", 800]], "item_outputs": [["ingot_zinc", 6]], "time_ms": 12000, "energy": 480},
+  {"key": "refine_lead_anode", "station": "electrolyzer_t3", "items": [["anode_lead", 8]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["ingot_lead", 10], ["lead_slime", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "refine_nickel_anode", "station": "electrolyzer_t3", "items": [["anode_nickel", 8]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["ingot_nickel", 10], ["anode_slime", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "strip_lead_slime", "station": "chem_controller", "items": [["lead_slime", 4]], "inputs": [["sulfuric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_silver", 2], ["powder_gold", 1]], "time_ms": 8000, "energy": 160}
+ ]
+}

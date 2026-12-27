@@ -34,6 +34,7 @@ fn fluid_color(key: &str) -> Color {
         "phosphoric_acid" => 0xd0b890,
         "persulfate_liquor" => 0xb0c8d8,
         "hydrogen_peroxide" => 0xc8e8f8,
+        "zinc_sulfate" => 0xb8d0d8,
         "nitration_mix" => 0xc8a050,
         "nitrobenzene" => 0xd8c870,
         "aniline" => 0xa87848,

@@ -202,3 +202,13 @@ fn every_route_recipe_is_registered() {
         .collect();
     assert_eq!(missing, Vec::<&str>::new());
 }
+
+#[test]
+fn a_different_reagent_floats_a_different_metal() {
+    let zinc = batch(
+        "base:flotation_t3",
+        &[("washed_lead", 8), ("reagent_activator", 1)],
+        &["concentrate_zinc", "powder_silver"],
+    );
+    assert_eq!(zinc, [5, 1]);
+}
