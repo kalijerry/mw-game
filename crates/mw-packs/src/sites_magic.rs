@@ -28,7 +28,7 @@ pub(crate) fn bind(
         });
     }
     modules.add(mw_mod_magic::InfusionTableModule);
-    for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2"]) {
+    for (block, tier) in mw_mod_magic::TABLE_BLOCKS.into_iter().zip(["1", "2", "3"]) {
         sites.push(PackSite {
             block,
             target: mw_mod_magic::TABLE_ID,
