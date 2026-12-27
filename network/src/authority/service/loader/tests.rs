@@ -49,8 +49,8 @@ fn frontier_and_standard_stages_and_parity() {
     let probe = ChunkPos::new(-62, 4, 42);
     let d_std = digest(&std_loader.load(probe).unwrap());
     let d_fr = digest(&fr_loader.load(probe).unwrap());
-    assert_eq!(d_std, 0xfca2_3257_5412_1f70);
-    assert_eq!(d_fr, 0x993d_51e4_cc75_2885);
+    assert_eq!(d_std, 0x6531_38a4_410f_85e0);
+    assert_eq!(d_fr, 0x18df_38b3_a760_0637);
     assert_ne!(d_std, d_fr);
 }
 

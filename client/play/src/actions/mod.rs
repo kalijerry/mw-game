@@ -1,5 +1,6 @@
 //! 单机动作的残留类型与铭刻运行期状态。联机局的动作由服务端裁决，本机只发送请求。
 
+pub(crate) mod chain;
 pub(crate) mod enchant;
 pub(crate) mod enchant_break;
 pub(crate) mod enchant_break_plan;

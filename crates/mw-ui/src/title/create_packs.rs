@@ -4,9 +4,42 @@ use crate::draw::{Align, Corners, DrawList, FontStyle, Rect};
 use crate::title::create::CreatePage;
 use crate::title::PackSelection;
 use crate::tokens::{Radius, FONT_BODY, FONT_CAPTION};
-use crate::widgets::draw_focus_ring;
+use crate::widgets::{draw_focus_ring, draw_segmented, segment_rects, SegmentedState};
 
 impl CreatePage {
+    /// 版本二选一，排在最上面：建好后不能改。
+    pub(super) fn draw_edition(
+        &self,
+        out: &mut DrawList,
+        reduced: bool,
+        hover: impl Fn(Rect) -> bool,
+    ) {
+        let seg = self.edition_segmented();
+        out.styled_text(
+            seg.x,
+            seg.y - 16.0,
+            crate::i18n::tr("ui.title.edition_label"),
+            FONT_CAPTION,
+            FontStyle::Semibold,
+            Some(seg.w),
+            out.look.tokens().text_secondary,
+            Align::Left,
+        );
+        let labels = [
+            crate::i18n::tr("ui.title.edition_full"),
+            crate::i18n::tr("ui.title.edition_light"),
+        ];
+        let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let mut state = SegmentedState::new(usize::from(self.light));
+        state.focused = self.focus == Some(0);
+        if hover(seg) {
+            state.hover = segment_rects(seg, 2)
+                .iter()
+                .position(|r| self.pointer.0 >= r.x && self.pointer.0 < r.right());
+        }
+        draw_segmented(out, seg, &refs, &state, reduced);
+    }
+
     /// 绘制可选玩法包开关卡片列表并记录 `Toggle` 语义提示。
     pub(super) fn draw_pack_cards(
         &self,
@@ -17,7 +50,7 @@ impl CreatePage {
         hover: impl Fn(Rect) -> bool,
     ) {
         let tokens = out.look.tokens();
-        if create_idx > 3 {
+        if create_idx > 4 {
             out.styled_text(
                 body.x,
                 self.pack_button(0).y - 16.0,
@@ -32,7 +65,7 @@ impl CreatePage {
         for (slot, index) in self.available.indices().enumerate() {
             let r = self.pack_button(slot);
             let on = self.packs.get(index);
-            let focused = self.focus == Some(3 + slot);
+            let focused = self.focus == Some(4 + slot);
             let hovered = hover(r);
             out.fill_rounded(
                 r,

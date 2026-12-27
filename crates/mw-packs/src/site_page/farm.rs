@@ -100,7 +100,7 @@ fn device(view: &FarmDeviceView) -> SitePage {
         "pond" | "large_pond" | "trap" if view.pending > 0 => {
             Some(format!("fish_raw ×{}", view.pending))
         }
-        "sap_tap" if view.pending >= 4 => Some(format!("resin ×{}", view.pending / 4)),
+        "sap_tap" if view.pending >= 4 => Some(format!("syrup_maple ×{}", view.pending / 4)),
         "nursery" if view.pending > 0 => Some(format!("sapling ×{}", view.pending)),
         _ => None,
     };
