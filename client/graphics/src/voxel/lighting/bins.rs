@@ -5,6 +5,9 @@ use super::{Entry, Table, LIMIT};
 use bytemuck::Zeroable;
 use glam::Vec3;
 
+#[cfg(test)]
+mod tests;
+
 const EDGE: f32 = 16.;
 const SIDE: usize = 8;
 const PER_CELL: usize = 8;
@@ -93,22 +96,22 @@ impl Table {
     // 为超过八盏灯的区块预留 256 个子区。灯最密的区域优先细分，
     // 名额用完仍能靠区块自己的列表照明。灯号不超过 128，故 255 可用来标记索引。
     fn divide(&mut self, start: Vec3, masks: &[u128]) {
+        // 稀疏格直接写入。密格等名额确定后只写子表入口或粗格灯号。
         let mut dense = Vec::new();
         for (i, &mask) in masks.iter().enumerate().filter(|(_, m)| **m != 0) {
             if mask.count_ones() > PER_CELL as u32 {
                 dense.push(i);
+                continue;
             }
-            let centre = start + (coords(i, SIDE) + Vec3::splat(0.5)) * EDGE;
-            let ids = self.nearest(centre, EDGE * 0.5, mask);
-            let j = 2 * (i % 2);
-            self.cells[i / 2][j..j + 2].copy_from_slice(&ids);
+            self.coarse(start, i, mask);
         }
         dense.sort_unstable_by_key(|&i| (std::cmp::Reverse(masks[i].count_ones()), i));
         let mut next = 0;
         for (rank, &i) in dense.iter().enumerate() {
             let left = 2 * self.fine.len() - next;
             if left < 8 {
-                break;
+                self.coarse(start, i, masks[i]);
+                continue;
             }
             let side = if left >= 64 + 8 * (dense.len() - rank - 1) {
                 4
@@ -130,7 +133,16 @@ impl Table {
         }
     }
 
+    fn coarse(&mut self, start: Vec3, i: usize, mask: u128) {
+        let centre = start + (coords(i, SIDE) + Vec3::splat(0.5)) * EDGE;
+        let ids = self.nearest(centre, EDGE * 0.5, mask);
+        let j = 2 * (i % 2);
+        self.cells[i / 2][j..j + 2].copy_from_slice(&ids);
+    }
+
     fn nearest(&self, centre: Vec3, half: f32, mut mask: u128) -> [u32; 2] {
+        #[cfg(test)]
+        tests::record(mask);
         let mut best = Cell::default();
         while mask != 0 {
             let i = mask.trailing_zeros() as usize;
