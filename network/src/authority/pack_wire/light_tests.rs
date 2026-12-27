@@ -1,13 +1,19 @@
 //! 轻量版的可达性：在服务端的完整玩法包上装配轻量版配方，核对各阶段做得出什么。
 
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_packs::survival::{reachable_from, HOME_RAW, VAULT_RAW};
 use std::collections::BTreeSet;
 
-/// 轻量版里从本土原料和库网矿出发、只用 `allowed` 准许的工位拿得到的物品键。
-fn light_reach(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
+/// 轻量版在全部内置玩法包上装配出的物品和配方。
+fn light_build() -> (ItemRegistry, RecipeRegistry) {
     let mut ordered = mw_packs::builtin().manifests();
     ordered.extend(mw_packs::Edition::Light.manifest());
-    let (items, recipes) = super::build(&mw_runtime::PackPlan { ordered }).unwrap();
+    super::build(&mw_runtime::PackPlan { ordered }).unwrap()
+}
+
+/// 轻量版里从本土原料和库网矿出发、只用 `allowed` 准许的工位拿得到的物品键。
+fn light_reach(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
+    let (items, recipes) = light_build();
     let raw = HOME_RAW
         .split_whitespace()
         .chain(VAULT_RAW.split_whitespace());
@@ -42,4 +48,18 @@ fn first_chapter_reaches_auto_ordering() {
         assert!(have.contains(key), "第一章做不出 {key}");
     }
     assert!(!have.contains("boule_silicon"), "不该依赖四档电解槽");
+}
+
+/// 发电机一做出来就能接线：开局的电机和电缆只用铁和铜，不绕去做黄铜。
+#[test]
+fn first_power_needs_no_brass() {
+    let (items, recipes) = light_build();
+    for key in ["generator", "cable"] {
+        let makers = recipes.makers(items.id(key).unwrap());
+        assert!(!makers.is_empty(), "{key} 没有配方");
+        for stack in makers.iter().flat_map(|r| r.ingredients()) {
+            let used = &items.get(stack.item).key;
+            assert!(!used.contains("brass"), "{key} 用了 {used}");
+        }
+    }
 }
