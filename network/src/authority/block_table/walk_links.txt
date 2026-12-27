@@ -530,7 +530,6 @@ link	base:centrifuge_t4	3ff
 link	base:ceramic_tile	c00003ff
 link	base:chaff_burner	c00003ff
 link	base:chamber_oxidizer_port_t3	c00003ff
-link	base:charge_dock	c00003ff
 link	base:charge_pad_t1	3ff
 link	base:charge_pad_t3	3ff
 link	base:charge_priority_controller	c00003ff
@@ -772,7 +771,6 @@ link	base:drawer_slim_4	c00003ff
 link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
-link	base:drop_collector	c00003ff
 link	base:dry_store_controller_t6	c00003ff
 link	base:dry_store_controller_t6_lit	c00003ff
 link	base:dry_store_controller_t6_ready	c00003ff
@@ -1019,7 +1017,6 @@ link	base:harmony_wood_planks	c00003ff
 link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
-link	base:heal_pad	3ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1154,7 +1151,6 @@ link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
 link	base:mob_sensor	cf000000
-link	base:mod_bench	3ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
@@ -1693,7 +1689,6 @@ link	base:structure_shell_t4	c00003ff
 link	base:structure_shell_t5	c00003ff
 link	base:structure_shell_t6	c00003ff
 link	base:structure_shell_t7	c00003ff
-link	base:surveyor_stake	c00003ff
 link	base:tank	c00003ff
 link	base:tank_blast	c00003ff
 link	base:tank_cell_t1	c00003ff
@@ -1725,7 +1720,6 @@ link	base:tower_controller_t3	c00003ff
 link	base:tower_controller_t4	c00003ff
 link	base:tower_controller_t5	c00003ff
 link	base:tower_layer	c00003ff
-link	base:training_dummy	3ff
 link	base:transfer_node	c00003ff
 link	base:transfer_retriever	c00003ff
 link	base:transformer_t1	3ff

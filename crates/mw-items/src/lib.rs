@@ -20,6 +20,7 @@ pub mod data;
 pub mod enchant;
 pub mod enchant_stats;
 pub mod expand;
+mod field_gear;
 pub mod fill_plan;
 pub mod flow;
 pub mod food;

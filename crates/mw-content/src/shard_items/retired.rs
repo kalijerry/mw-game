@@ -213,6 +213,28 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 工具线：重复档位、已有界面或设施替代的物件和没有可用动作的空壳。
+    "turret_upgrade_rate",
+    "guide_book",
+    "warp_shard",
+    "atlas",
+    "death_compass",
+    "trinket_antidote_ring",
+    "pack_workbench",
+    "wand_copper",
+    "wand_steel",
+    "frame_tool",
+    "pedometer",
+    "machete",
+    "suit_battery_t4",
+    "suit_drill_t4",
+    "tool_spear",
+    "surveyor_stake",
+    "drop_collector",
+    "mod_bench",
+    "charge_dock",
+    "training_dummy",
+    "heal_pad",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
