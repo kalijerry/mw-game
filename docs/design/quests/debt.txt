@@ -21,19 +21,12 @@ light:vlt_core
 light:vlt_core_up
 light:log_pipe_top
 # 蜜蜂与基因
-husbandry:yard_stock_glue
-culture:vat_row
-husbandry:bee_lines
-husbandry:bee_ores
-husbandry:bee_yard
-culture:gene_lab
-culture:strains
 # 化工
 machine:first_lye
 machine:salt_cell
 machine:hydrogen_supply
 # 魔法
-magic:route_stainless
+# 升档
 endgame:control_t7
 endgame:drive_t7
 machine:ir_l_cable6

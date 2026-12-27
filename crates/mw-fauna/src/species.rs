@@ -39,6 +39,8 @@ pub struct Animal {
     pub habitats: Vec<Biome>,
     /// 出现权重：同一生态里按它的比例挑种类。
     pub weight: u32,
+    /// 类群：记录所在数据文件的名字（`hoofed`、`ground_birds` 等）。
+    pub group: &'static str,
 }
 
 /// 文件里的一条记录；造型相关字段（名字、配色、体型）由生成脚本读，这里忽略。
@@ -63,7 +65,7 @@ fn common() -> u32 {
 }
 
 impl Animal {
-    fn from_record(r: Record) -> Result<Self, String> {
+    fn from_record(r: Record, group: &'static str) -> Result<Self, String> {
         let habitats = r
             .biomes
             .iter()
@@ -86,14 +88,18 @@ impl Animal {
             herd: r.herd,
             habitats,
             weight: r.weight,
+            group,
         })
     }
 }
 
-fn parse(name: &str, json: &str) -> Result<Vec<Animal>, String> {
+fn parse(name: &'static str, json: &str) -> Result<Vec<Animal>, String> {
     let records: Vec<Record> =
         serde_json::from_str(json).map_err(|e| format!("data/{name}.json：{e}"))?;
-    records.into_iter().map(Animal::from_record).collect()
+    records
+        .into_iter()
+        .map(|r| Animal::from_record(r, name))
+        .collect()
 }
 
 /// 随程序编进来的数据，读不出来是打包错误；`data_files_parse` 测试先拦住。

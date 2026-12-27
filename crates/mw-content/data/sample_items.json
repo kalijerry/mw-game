@@ -1,0 +1,17 @@
+{
+  "items": [
+    {"key": "archive_bird", "name": "禽类档案", "category": "material", "max_stack": 64, "color": 14204552},
+    {"key": "archive_hoofed", "name": "蹄类档案", "category": "material", "max_stack": 64, "color": 11701864},
+    {"key": "archive_predator", "name": "猛兽档案", "category": "material", "max_stack": 64, "color": 13135930},
+    {"key": "archive_shore", "name": "滨水生物档案", "category": "material", "max_stack": 64, "color": 5278394},
+    {"key": "archive_beast", "name": "小兽档案", "category": "material", "max_stack": 64, "color": 9071178}
+  ],
+  "pod": [
+    ["creature_archive", "bone_shard", 3],
+    ["archive_bird", "feather", 2],
+    ["archive_hoofed", "hide", 2],
+    ["archive_predator", "bone", 2],
+    ["archive_shore", "fish_raw", 1],
+    ["archive_beast", "raw_meat", 2]
+  ]
+}

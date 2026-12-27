@@ -128,6 +128,17 @@ const ROWS: &[Row] = &[
             ("H", "part_extract_head"),
         ],
     ),
+    (
+        "transfer_retriever",
+        1,
+        &["BHB", " S ", "BQB"],
+        &[
+            ("B", "plate_brass"),
+            ("Q", "pipe"),
+            ("S", "drive_shaft"),
+            ("H", "part_extract_head"),
+        ],
+    ),
 ];
 
 /// 缺料或缺产物的那一条跳过。

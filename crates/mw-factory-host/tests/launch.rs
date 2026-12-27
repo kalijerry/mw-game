@@ -1,73 +1,13 @@
 //! 整座发射场走工厂宿主：火箭和推进剂从货格进、任务带回来的东西从货格出；缺件、没电、命令和存档。
 
 mod hall_kit;
+mod range_kit;
 
-use hall_kit::Hall;
 use mw_factory_host::{FactoryState, Motion, RocketAct};
 use mw_mod_launch::{Phase, SiteStall};
 use mw_save::DirStore;
-use mw_world::{coord, BlockPos, Chunk, ChunkPos, AIR, CHUNK_SIZE};
-
-const PAD: BlockPos = BlockPos::new(60, 8, 30);
-const TOWER: BlockPos = BlockPos::new(60, 8, 50);
-const DOCK: BlockPos = BlockPos::new(20, 8, 30);
-const DESK: BlockPos = BlockPos::new(40, 8, 60);
-
-struct Range(Hall);
-
-impl Range {
-    fn open(store: Option<&mut DirStore>) -> Self {
-        let mut hall = Hall::open(store);
-        let span = 100 / coord(CHUNK_SIZE) + 2;
-        for x in -1..=span {
-            for (y, z) in (-1..4).flat_map(|y| (-1..=span).map(move |z| (y, z))) {
-                hall.world
-                    .insert_chunk(ChunkPos::new(x, y, z), Chunk::filled(AIR));
-            }
-        }
-        Self(hall)
-    }
-
-    fn built() -> Self {
-        let mut r = Self::open(None);
-        let site = [
-            (PAD, "launch_pad_t6"),
-            (TOWER, "launch_tower_t6"),
-            (DOCK, "crawler_dock_t6"),
-            (DESK, "launch_desk_t6"),
-        ];
-        for (at, block) in site {
-            r.0.put(at, block);
-        }
-        // 控制台五格宽，线缆贴在它右边；加注和倒计时用电多，一台电源带不动。
-        let cable = DESK.offset([3, 0, 0]);
-        r.0.put(cable, "cable_t6");
-        for side in [[1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]] {
-            r.0.put(cable.offset(side), "creative_source");
-        }
-        r.0.run(100);
-        r
-    }
-
-    fn give(&mut self, at: BlockPos, key: &str, n: u32) {
-        let item = self.0.item(key);
-        let put = |m: &mut mw_machine::Machine| m.input.insert(item, n);
-        assert_eq!(self.0.state.industry.with_machine(at, put), Some(n));
-    }
-
-    fn stall(&self) -> Option<SiteStall> {
-        self.0.state.launch_view(PAD).unwrap().stall
-    }
-
-    fn phase(&self) -> Phase {
-        self.0.state.launch_view(PAD).unwrap().state.phase
-    }
-
-    fn acts(&self) -> Vec<RocketAct> {
-        let marks = self.0.state.rocket_marks([PAD.x, PAD.y, PAD.z], 64);
-        marks.iter().map(|m| m.act).collect()
-    }
-}
+use mw_world::AIR;
+use range_kit::{Range, DESK, DOCK, PAD, TOWER};
 
 #[test]
 fn a_rocket_put_in_the_dock_flies_and_brings_its_cargo_back() {
@@ -163,6 +103,6 @@ fn a_saved_range_carries_on_with_the_mission_in_flight() {
 
 #[test]
 fn every_rocket_has_a_name_for_the_page() {
-    let known: Vec<_> = (0..4).map(FactoryState::rocket_key).collect();
-    assert!(known[..3].iter().all(Option::is_some) && known[3].is_none());
+    let known: Vec<_> = (0..13).map(FactoryState::rocket_key).collect();
+    assert!(known[..12].iter().all(Option::is_some) && known[12].is_none());
 }
