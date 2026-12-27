@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mw_coord::{delta, gap_sq};
 
 use crate::route::RoutePlan;
-use crate::station::{Equipment, Rules, Stall, StationView, MAX_LINE, MAX_SLOT};
+use crate::station::{Equipment, Rules, Stall, StationView, MAX_LINE};
 use crate::stock::{Cargo, Loco, Wagon};
 use crate::track::{Rail, Track, WAYS};
 use crate::train::{Phase, Train};
@@ -22,6 +22,8 @@ type Surveys = BTreeMap<(Pos, Pos), Option<(Arc<[Pos]>, RoutePlan)>>;
 pub(crate) struct Station {
     pub line: u16,
     pub slot: u16,
+    pub full: bool,
+    pub priority: bool,
     /// 不入档，每秒重算。
     pub stall: Option<Stall>,
 }
@@ -188,17 +190,6 @@ impl Railway {
         true
     }
 
-    /// 设发车间隔（秒），0 是装满或等够了就走。
-    pub fn set_slot(&mut self, at: Pos, slot: u16) -> bool {
-        match self.stations.get_mut(&at) {
-            Some(s) if slot <= MAX_SLOT => {
-                s.slot = slot;
-                true
-            }
-            _ => false,
-        }
-    }
-
     /// 车站边上的轨格：四面同层或低一层。
     pub(crate) fn platform(&self, at: Pos) -> Option<Pos> {
         [0i64, -1].into_iter().find_map(|dy| {
@@ -284,6 +275,9 @@ impl Railway {
         Some(StationView {
             line: station.line,
             slot: station.slot,
+            full: station.full,
+            priority: station.priority,
+            streak: train.map_or(0, |(_, t)| t.streak),
             partner: self.partner(at),
             train: train.map(|(_, t)| {
                 let cars = t.cars.iter().map(|c| (c.wagon, c.loaded())).collect();

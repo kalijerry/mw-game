@@ -59,6 +59,9 @@ impl Railway {
                     waited: 0,
                     ash: 0,
                     unloading: false,
+                    last_departure: 0,
+                    streak: 0,
+                    halted: false,
                 },
             );
         }
@@ -175,20 +178,28 @@ impl Railway {
         };
         let spare = train.limit - train.weight();
         let full = train.cars.iter().all(|c| c.room(spare) == 0);
-        let slot = u64::from(self.stations.get(&here).map_or(0, |s| s.slot));
+        let (slot, wait_full) = self
+            .stations
+            .get(&here)
+            .map_or((0, false), |s| (u64::from(s.slot), s.full));
         let train = self.trains.get(&home)?;
         // 回程空车也走；起点站有货才发，省燃料。
         let worth = train.away || train.loaded() > 0;
-        let on_time = if slot > 0 {
-            (self.clock / crate::STATION_TICKS) % slot == 0
+        let due = slot == 0 || (self.clock / crate::STATION_TICKS) % slot == 0;
+        let ready = if wait_full {
+            full && train.loaded() > 0
         } else {
-            (full && train.loaded() > 0) || train.waited >= PATIENCE
+            slot > 0 || (full && train.loaded() > 0) || train.waited >= PATIENCE
         };
-        if train.cars.is_empty() || !worth || !on_time || train.waited < shunting {
+        if train.cars.is_empty() || !worth || !due || !ready || train.waited < shunting {
             // 回程捎不捎货都行，缺设备只在起点站提。
             return blocked.filter(|_| !train.away);
         }
-        self.depart(home, here, goal, &fuel, io)
+        let stall = self.depart(home, here, goal, &fuel, io);
+        if stall.is_none() {
+            self.departed(home, here, full);
+        }
+        stall
     }
 
     /// 从 `from` 到 `goal` 的线路和它的条件；铁轨不变就用上次量的。
