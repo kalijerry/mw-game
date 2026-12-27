@@ -17,6 +17,7 @@ pub(super) fn plain_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         station_recipes::station_recipes(exists),
         car_recipes::car_recipes(exists),
         alum_recipes::alum_recipes(exists),
+        polymer_recipes::polymer_recipes(exists),
         era_recipes::era_recipes(exists),
         forging_recipes::forging_recipes(exists),
         suit_recipes::suit_recipes(exists),

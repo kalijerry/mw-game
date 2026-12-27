@@ -158,7 +158,6 @@ link	base:area_leveler	c00003ff
 link	base:area_lighter	c00003ff
 link	base:area_placer	c00003ff
 link	base:area_planter	c00003ff
-link	base:armor_stand	3ff
 link	base:array_cell_blank	c00003ff
 link	base:array_cell_t3	c00003ff
 link	base:array_cell_t4	c00003ff
@@ -426,7 +425,6 @@ link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
-link	base:bridge_arm	c00003ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -631,6 +629,7 @@ link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
 link	base:crop_synth_t4	c00003ff
+link	base:crucible_furnace	c00003ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
@@ -742,8 +741,6 @@ link	base:dock_power	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
-link	base:door_gate_controller	c00003ff
-link	base:door_lock	3ff
 link	base:door_saloon	3ff
 link	base:door_shutter	3ff
 link	base:door_shutter_open	3ff
@@ -887,6 +884,7 @@ link	base:fission_plating	c00003ff
 link	base:fission_rod_port	c00003ff
 link	base:fission_signal_port_t3	c00003ff
 link	base:fission_steam_port_t3	c00003ff
+link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
@@ -919,12 +917,6 @@ link	base:foundry_controller_t6	c00003ff
 link	base:fractionator_t2	3ff
 link	base:fractionator_t3	3ff
 link	base:frame_bench	3ff
-link	base:frame_inner_corner	c00003ff
-link	base:frame_layer	c00003ff
-link	base:frame_outer_corner	c00003ff
-link	base:frame_slab	c00003ff
-link	base:frame_slope	c00003ff
-link	base:frame_stair	c00003ff
 link	base:frame_stamper_t5	3ff
 link	base:free_essence_vent	c00003ff
 link	base:freq_chest	3ff
@@ -967,7 +959,6 @@ link	base:fusion_ring_segment_t7_ready	c00003ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
-link	base:gate_segment	c00003ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
@@ -994,6 +985,7 @@ link	base:glass_temperer_t4	3ff
 link	base:glass_white	80000000
 link	base:glass_yellow	80000000
 link	base:glassy_rock	c0000000
+link	base:glazed_brick_wall	c00003ff
 link	base:grain_mill	c00003ff
 link	base:grand_turbine_controller_t6	c00003ff
 link	base:grand_turbine_controller_t6_lit	c00003ff
@@ -1037,7 +1029,6 @@ link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
-link	base:ignition_port	c00003ff
 link	base:incinerator_large_controller_t3	c00003ff
 link	base:incinerator_large_controller_t3_lit	c00003ff
 link	base:incinerator_large_controller_t3_ready	c00003ff
@@ -1103,6 +1094,10 @@ link	base:life_altar_rune_orb	c00003ff
 link	base:life_altar_rune_speed	c00003ff
 link	base:life_reactor	c00003ff
 link	base:lift_pad	3ff
+link	base:lime_floor_tile	c00003ff
+link	base:lime_kiln	c00003ff
+link	base:lime_pit	c00003ff
+link	base:lime_plaster_wall	c00003ff
 link	base:limestone	c0000000
 link	base:line_casing_t1	c00003ff
 link	base:line_casing_t2	c00003ff
@@ -1131,7 +1126,6 @@ link	base:longhaul_pipe_item	c00003ff
 link	base:longhaul_port_fluid	c00003ff
 link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
-link	base:mailbox	3ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
 link	base:mask_writer_t5	3ff
@@ -1163,6 +1157,8 @@ link	base:mod_bench	3ff
 link	base:mold_press_t5	3ff
 link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
+link	base:mortar_brick_wall	c00003ff
+link	base:mortar_cobble_wall	c00003ff
 link	base:moss_stone	c0000000
 link	base:mutagen_chamber_t4	c00003ff
 link	base:mutagen_maker_t3	c00003ff
@@ -1232,7 +1228,6 @@ link	base:pcb_reflow_t4	3ff
 link	base:pcb_tester_t4	3ff
 link	base:pcb_tester_t5	3ff
 link	base:permafrost	c0000000
-link	base:phase_frame	c00003ff
 link	base:picture_frame	3ff
 link	base:pipe_check	3ff
 link	base:pipe_direct	c00003ff
@@ -1305,6 +1300,8 @@ link	base:plasma_vaporizer	c00003ff
 link	base:plate_brick	c00003ff
 link	base:plate_casing	c00003ff
 link	base:player_sensor	cf000000
+link	base:polished_limestone	c00003ff
+link	base:polished_stone	c00003ff
 link	base:pool_core_controller_t6	c00003ff
 link	base:pool_core_controller_t6_lit	c00003ff
 link	base:pool_core_controller_t6_ready	c00003ff
@@ -1425,7 +1422,6 @@ link	base:reinforced_glass_t3	800003ff
 link	base:reinforced_glass_t4	800003ff
 link	base:relay_port	c00003ff
 link	base:relay_reader	c00003ff
-link	base:relief_table	3ff
 link	base:remote_station	c00003ff
 link	base:replicator	c00003ff
 link	base:research_bench_t3	3ff
@@ -1507,7 +1503,6 @@ link	base:ruin_floor	c0000000
 link	base:ruin_pillar	c0000000
 link	base:ruin_sealed_archive	c0000000
 link	base:ruin_stair	c0000000
-link	base:safe	3ff
 link	base:sampler_t2	c00003ff
 link	base:sanctum_brick	c0000000
 link	base:sanctum_pedestal	c0000000
@@ -1557,6 +1552,7 @@ link	base:ship_rudder_t4	3ff
 link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
+link	base:sieve	c00003ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
@@ -1959,6 +1955,7 @@ link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
 link	base:washer_t4	3ff
+link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff

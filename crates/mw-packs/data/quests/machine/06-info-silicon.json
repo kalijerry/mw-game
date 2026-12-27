@@ -46,6 +46,39 @@
       ]
     },
     {
+      "id": "machine:si_distill",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "氯硅烷精馏",
+        "en": "Distil the chlorosilane"
+      },
+      "desc": {
+        "zh": "提纯硅靠的是精馏。粗三氯氢硅进分馏塔，出纯料和残渣；纯料才能沉积出多晶硅。",
+        "en": "Silicon gets its purity from distillation. Crude trichlorosilane goes through the fractionator, and only the clean cut deposits polysilicon."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:si_raw"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:trichlorosilane",
+          "count": 800
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 16
+        }
+      ]
+    },
+    {
       "id": "machine:si_tcs",
       "chapter": "machine:info_silicon",
       "title": {
@@ -61,7 +94,7 @@
         0
       ],
       "requires": [
-        "machine:si_raw"
+        "machine:si_distill"
       ],
       "tasks": [
         {

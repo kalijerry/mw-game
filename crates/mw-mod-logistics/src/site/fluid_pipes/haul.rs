@@ -26,7 +26,7 @@ impl FluidPipes {
         for (run, link) in gone {
             let alike = matches!(
                 run.ends,
-                (End::Machine(_), End::Machine(_)) | (End::Tank(..), End::Tank(..))
+                (End::Machine(..), End::Machine(..)) | (End::Tank(..), End::Tank(..))
             );
             flipped.extend(moves.flipped(&run.chain, alike));
             let left = moves.park(&mut self.parked, &run.chain, link.line.capture());

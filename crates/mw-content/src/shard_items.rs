@@ -42,6 +42,7 @@ mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
+mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
@@ -161,7 +162,6 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-
     let items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
@@ -205,7 +205,6 @@ pub fn append_shard_items(
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }
-
     // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
     extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 

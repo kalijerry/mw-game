@@ -1447,6 +1447,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:chloride_residue",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:chocolate",
       "texture": "item/chocolate"
     },
@@ -3791,6 +3795,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:epoxy_resin",
+      "texture": "item/epoxy_resin"
+    },
+    {
       "key": "base:essence_cell_t1",
       "texture": "item/parcel"
     },
@@ -4119,6 +4127,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flint",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:floodlight_fuel",
       "texture": "item/parcel"
     },
@@ -4415,6 +4427,14 @@
       "texture": "item/glass_blue"
     },
     {
+      "key": "base:glass_fiber",
+      "texture": "item/glass_fiber"
+    },
+    {
+      "key": "base:glass_fiber_sheet",
+      "texture": "item/glass_fiber_sheet"
+    },
+    {
       "key": "base:glass_gob",
       "texture": "item/iron_ore"
     },
@@ -4489,6 +4509,10 @@
     {
       "key": "base:glassy_rock",
       "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glazed_brick",
+      "texture": "item/parcel"
     },
     {
       "key": "base:glider",
@@ -5003,6 +5027,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_arsenic_copper",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_brass",
       "texture": "item/copper_ingot"
     },
@@ -5032,6 +5060,10 @@
     },
     {
       "key": "base:ingot_lead",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ingot_leaded_bronze",
       "texture": "item/copper_ingot"
     },
     {
@@ -5289,6 +5321,10 @@
     {
       "key": "base:life_orb_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:lime_mortar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:limestone",
@@ -6223,6 +6259,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pane_polycarbonate",
+      "texture": "item/pane_polycarbonate"
+    },
+    {
       "key": "base:panel_array",
       "texture": "item/parcel"
     },
@@ -6907,6 +6947,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:polyimide_film",
+      "texture": "item/polyimide_film"
+    },
+    {
       "key": "base:polysilicon",
       "texture": "item/iron_ore"
     },
@@ -7351,6 +7395,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quicklime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:rack_cabinet",
       "texture": "item/rack_cabinet"
     },
@@ -7469,6 +7517,10 @@
     {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:realgar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realm_ground_1",
@@ -8419,6 +8471,10 @@
       "texture": "item/sheet_glass_yellow"
     },
     {
+      "key": "base:sheet_polyethylene",
+      "texture": "item/sheet_polyethylene"
+    },
+    {
       "key": "base:shield_bronze",
       "texture": "item/parcel"
     },
@@ -8541,6 +8597,10 @@
     {
       "key": "base:slag_rock",
       "texture": "item/slag_rock"
+    },
+    {
+      "key": "base:slaked_lime",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:slice_glass",
@@ -9421,6 +9481,10 @@
     {
       "key": "base:tube_platinum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_polypropylene",
+      "texture": "item/tube_polypropylene"
     },
     {
       "key": "base:tube_resin",

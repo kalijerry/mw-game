@@ -5,7 +5,6 @@ use crate::diary::Doing;
 use glam::{DVec3, Vec3};
 use mw_play::{FrameOutput, VoxelGame};
 use mw_player::FrameInput;
-use mw_world::{BlockPos, BlockRegistry};
 
 /// 打了十五秒还没分出胜负，多半够不着，先不理它这么久，秒。
 const TRUCE: f64 = 45.0;
@@ -180,20 +179,6 @@ impl Bot {
         self.in_fight = false;
     }
 
-    /// 没吃的就顺手采眼前的浆果。有的地方走多远也没有灌木，专门出去找会把时限耗光。
-    pub(crate) fn forage(&mut self) {
-        let Some(shrub) = self.game.registry().lookup("base:shrub") else {
-            return;
-        };
-        let me = self.feet();
-        let near = self.sense.known(&self.game, shrub, me, 1);
-        // 二十四格以内才算顺手。
-        let close = |p: &BlockPos| crate::path::mid(*p).distance(me) < 24.0;
-        if self.best_food().is_none() && near.first().is_some_and(close) {
-            let _ = self.get("berry", 1);
-        }
-    }
-
     /// 背包里饱腹度最高的食物：`(key, satiety, eat_ms)`。
     pub(crate) fn best_food(&self) -> Option<(String, u32, u32)> {
         self.inv
@@ -216,8 +201,8 @@ impl Bot {
             return false;
         }
         let h = self.game.hunger_view();
-        let low =
-            h.max > 0 && (h.bar <= 14 || (self.health > 0 && self.health < 14 && h.bar < h.max));
+        let low = h.max > 0
+            && (h.bar <= 14 || (self.health > 0 && self.health < 20 && h.bar < HEAL_FOOD));
         let Some((key, _, eat_ms)) = low.then(|| self.best_food()).flatten() else {
             return false;
         };
@@ -245,6 +230,9 @@ impl Bot {
 }
 
 /// 血量偏低或赤手空拳时应先避战。
+/// 饱食度不低于这个数才会自然回血。
+const HEAL_FOOD: u8 = 18;
+
 fn should_flee(health: u32, armed: bool) -> bool {
     health < 8 || !armed
 }

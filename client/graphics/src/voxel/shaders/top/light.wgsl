@@ -49,8 +49,6 @@ const REED_LOW = 2.2;
 const DAWN_TIPS = 0.5;
 // 晨霭里直射光另乘的金色。
 const DAWN_GOLD = vec3(1.55, 1.36, 0.98);
-// 金色的傍晚，直接晒着的墙是沉沉的橙红，不和天边抢亮。
-const DUSK_BEAM = vec3(0.30, 0.225, 0.20);
 // 云洞照亮草坡时，草地把这几成日光反到旁边竖着的面上，带着泥和草的暖色。
 const SLOPE_BOUNCE = vec3(0.105, 0.095, 0.060);
 // 看面前这么多格处晒不晒得到太阳，要躲开这个面自己的影子。
@@ -59,8 +57,8 @@ const SLOPE_AHEAD = 1.5;
 const RUDDY_SHADE = vec3(2.0, 1.7, 1.5);
 const NIGHT_LEAF = vec3(0.34, 0.42, 0.50); // 月光下草叶的颜色和亮度
 const MOON_GLOSS = 0.12; // 月光在干石头上的反光最多加这么亮
-// 金色的傍晚，背着太阳的地方沉下去，带一点砖红。
-const GOLD_SHADE = vec3(0.86, 0.66, 0.50);
+// 金色的傍晚，背着太阳的地方乘上它：四面的霞光把暗处托起来一些，看得见细节，也不另外染黄。
+const GOLD_SHADE = vec3(1.35, 1.25, 1.32);
 // 太阳低又全阴时，草坪的底色乘上它。
 const LAWN_LIFT = vec3(0.9, 1.5, 1.3);
 
@@ -181,7 +179,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     let lit_room = surrounding(skin.n, vec4(0., lit.yzw), ao) + from_sky * (ao * crown);
     // 晨霭里直射光是金的，背阴处只剩蓝天照着，偏冷；两边一冷一暖，影子才看得出来。
     let dawn = smoothstep(0.0010, 0.0035, day.haze.x) * day.haze.w * (1. - day.cloud.w) * (1. - day.haze.z) * smoothstep(0.2, 0.4, g.sun.y);
-    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning()) * mix(vec3(1.), GOLD_SHADE, golden())
+    let room = lit_room * mix(vec3(1.), SHADE_BLUE, dawn) * mix(vec3(1.), RUDDY_SHADE, burning()) * mix(vec3(1.), GOLD_SHADE, golden() * golden())
         + slope_bounce(world, face, lit.x) * ao
         + max(leaked_in(skin.albedo, lit.x) - from_sky, vec3(0.)) * (canopy * ao * crown);
     let around = room - (lamp_light(lit.y) - lamps.rest) * ao;
@@ -194,7 +192,7 @@ fn slope_bounce(p: vec3<f32>, face: vec3<f32>, sky: f32) -> vec3<f32> {
     // 天光传不到的地方太阳也照不到，阴影图之外靠它挡住漏光。
     let sun = day.main_light.rgb * smoothstep(0.35, 0.95, lit.x) * mix(1., ao, select(0.25, 0.5, lit.w > 0.)) * shape.a;
     if sun.r + sun.b > 1e-5 && (dot(face, g.sun.xyz) > 0. || lit.w > 0.) {
-        let beam = sun * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn) * mix(vec3(1.), DUSK_BEAM, golden());
+        let beam = dusk_beam(sun) * sunlit(shadow_place(world, face), world) * beyond_shadows(to) * ground_shade(world) * sun_tint(world) * mix(vec3(1.), DAWN_GOLD, dawn);
         // 湿的侧面从水里往上看，斜斜映着太阳，白成一条，把灯窗的颜色都盖住了；倒影里除了金属都只留散开的光。
         // 再粗就会带上布料那样的绒毛光。
         var plain = skin;

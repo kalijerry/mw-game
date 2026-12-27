@@ -24,6 +24,7 @@ impl QuestHost {
 
     /// 安全边界持久化；从没有过进度的世界不写这个域。
     pub(in crate::authority) fn save(&self, store: &mut dyn StateStore) -> Result<()> {
+        self.made.save(store)?;
         if self.rev == 0 && self.ledger == Ledger::default() {
             return Ok(());
         }
