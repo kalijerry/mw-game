@@ -4,9 +4,9 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
-from pack_item_rules_wide import WIDE_RULES
+from pack_item_rules_wide import COKE_RULES, WIDE_RULES
 
-RULES = """
+RULES = COKE_RULES + """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
@@ -94,7 +94,7 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine|nickel_matte|red_mud | lump copper
+rocket_engine|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
 rocket_booster_used|drill_bit_heavy | ingot bronze

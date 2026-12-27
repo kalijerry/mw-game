@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 mod orbital;
+mod specialty;
+mod specialty_mix;
 
 /// 基础熔炉的工位名。
 const HEARTH: &str = "furnace";
@@ -25,6 +27,85 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     // 钨不直接出锭：先碎成精矿，再经化工浸出、氢还原和烧结（`shell_chem.json`）。
     ("crusher", "ore_tungsten", 1, "tungsten_concentrate", 4000),
     ("separator_t3", "ore_iridium", 1, "mat_iridium", 8000),
+    // 外域地表：玻化岩是现成的玻璃料，钛矿碎成矿块给大型熔炉用。
+    ("furnace", "glassy_rock", 1, "glass", 4000),
+    ("crusher", "ore_titanium", 1, "ore_chunk_titanium", 4000),
+    // 钨矿另可洗成原矿块，给大型熔炉用；主线仍走粉碎出精矿。
+    ("washer_t1", "ore_tungsten", 1, "ore_chunk_tungsten", 4000),
+    // 外域特产植物：粉碎出可用的采集料，料的去处见 `suit_recipes`。
+    (
+        "crusher",
+        "specialty_near_spore_bloom",
+        1,
+        "harvest_near_spore",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_near_rime_flower",
+        1,
+        "harvest_near_rime",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_far_ash_cap",
+        1,
+        "harvest_far_ash",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_far_slag_bloom",
+        1,
+        "harvest_far_slag",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_deep_glow_lichen",
+        1,
+        "harvest_deep_glow",
+        2000,
+    ),
+    // 浮礁带：两种礁矿和三种特产。
+    (
+        "crusher",
+        "ore_reef_crystal",
+        1,
+        "ore_chunk_reef_crystal",
+        4000,
+    ),
+    ("crusher", "ore_reef_slag", 1, "ore_chunk_reef_slag", 4000),
+    (
+        "crusher",
+        "specialty_reef_crystal",
+        1,
+        "harvest_reef_crystal",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_reef_slag",
+        1,
+        "harvest_reef_slag",
+        2000,
+    ),
+    (
+        "crusher",
+        "specialty_reef_tundra",
+        1,
+        "harvest_reef_tundra",
+        2000,
+    ),
+    (
+        "furnace",
+        "ore_chunk_reef_crystal",
+        1,
+        "mat_reef_crystal",
+        4000,
+    ),
+    ("furnace", "ore_chunk_reef_slag", 1, "mat_reef_slag", 4000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。
     ("furnace_t2", "alum_liquor", 2, "alumina", 4000),
@@ -38,6 +119,22 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("crusher", "charcoal", 1, "powder_carbon", 2000),
     // 六档机壳要把钨锭打成粉再烧结。
     ("crusher", "ingot_tungsten", 1, "powder_tungsten", 4000),
+    // 七档部件的半成品：钨铂粉压坯、烧结坯精锻，转子坯上车床磨圆。烧结和浇注在化工表里。
+    (
+        "press",
+        "tungsten_platinum_powder",
+        8,
+        "tungsten_platinum_green",
+        6000,
+    ),
+    (
+        "forming_controller_t2",
+        "tungsten_platinum_billet",
+        1,
+        "tungsten_platinum_shell",
+        8000,
+    ),
+    ("lathe_t1", "rotor_blank", 1, "rotor_ground", 8000),
     ("crusher", "ore_sulfur", 1, "powder_sulfur", 2000),
     ("crusher", "quartz", 1, "powder_quartz", 2000),
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),
@@ -102,5 +199,9 @@ pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             let id = format!("{PROVISIONAL_PREFIX}source_{input}_to_{output}");
             build_row(id, station, input, count, output, time_ms)
         });
-    base.chain(ores).chain(orbital::recipes(exists)).collect()
+    base.chain(ores)
+        .chain(orbital::recipes(exists))
+        .chain(specialty::recipes(exists))
+        .chain(specialty_mix::recipes(exists))
+        .collect()
 }

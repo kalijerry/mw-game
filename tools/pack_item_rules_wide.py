@@ -2,6 +2,15 @@
 
 Same line format as there. These come last, so any narrower name above wins."""
 
+# 焦化与耐火材料：要排在宽泛的砖类规则前面，所以单独给出。
+COKE_RULES = """
+fireclay | dust bronze
+grog | lump amber
+green_fireclay_brick | bricks wood
+(green_)?silica_brick | bricks pearl
+magnesia | dust pearl
+magnesia_brick | bricks bronze"""
+
 WIDE_RULES = """\
 vehicle_drone|glider | emblem teal fan
 vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber

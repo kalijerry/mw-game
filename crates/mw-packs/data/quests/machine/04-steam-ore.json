@@ -1,0 +1,286 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_steam",
+   "title": {
+    "zh": "蒸汽选矿",
+    "en": "Steam-age dressing"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "jig_t3",
+   "order": 119
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:steam_jig",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "跳汰机",
+    "en": "Jig"
+   },
+   "desc": {
+    "zh": "筛分矿不洗直接跳汰：五份出四份精矿。少一道水洗，收率也低一些。",
+    "en": "Jig sized ore without washing: five make four concentrate. One step fewer, slightly less recovery."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "jig_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_jig_lead",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "铅里带银",
+    "en": "Silver with the lead"
+   },
+   "desc": {
+    "zh": "跳汰每种矿带一样伴生。缺银就跳汰铅矿。",
+    "en": "Each ore jigs out its own by-product. Short of silver, jig lead."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:steam_jig"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "powder_silver",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_jig_copper",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "铜里带金",
+    "en": "Gold with the copper"
+   },
+   "desc": {
+    "zh": "缺金就跳汰铜矿，金粉进熔炉成锭。",
+    "en": "Short of gold, jig copper and smelt the gold powder."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:steam_jig"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "powder_gold",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_roaster",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "焙烧炉",
+    "en": "Roaster"
+   },
+   "desc": {
+    "zh": "铜、铅、锌、镍的精矿先焙烧脱硫，再熔能多出锭。",
+    "en": "Roast copper, lead, zinc and nickel concentrate to drive off sulfur; the calcine smelts richer."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:steam_jig"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "roaster_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_calcine",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "焙砂",
+    "en": "Calcine"
+   },
+   "desc": {
+    "zh": "焙砂进熔炉，四份出五锭，直接熔精矿只出四锭。",
+    "en": "Four calcine smelt into five ingots, where raw concentrate gives four."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:steam_roaster"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "roasted_copper",
+      "roasted_lead",
+      "roasted_zinc",
+      "roasted_nickel"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_sulfur",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "硫收下来",
+    "en": "Catch the sulfur"
+   },
+   "desc": {
+    "zh": "焙烧赶出的硫是浮选药剂和制酸的原料。",
+    "en": "The sulfur driven off feeds flotation reagent and the acid works."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:steam_roaster"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_sulfur",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000
+  },
+  {
+   "id": "machine:steam_lead",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "焙出来的铅",
+    "en": "Lead from calcine"
+   },
+   "desc": {
+    "zh": "用焙砂熔一批铅锭，和直接熔精矿比一比产量。",
+    "en": "Smelt a batch of lead from calcine and compare the yield with raw concentrate."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:steam_calcine"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ingot_lead",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:steam_feed",
+   "chapter": "machine:ore_steam",
+   "title": {
+    "zh": "跳汰机供料",
+    "en": "Feed the jig"
+   },
+   "desc": {
+    "zh": "跳汰吃筛分矿。让筛分机一直供得上，按批交一次样。",
+    "en": "The jig eats sized ore. Keep the sieve ahead of it and hand in samples by the batch."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "machine:steam_jig"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "sized_zinc",
+      "sized_lead"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tailings",
+     "count": 32
+    }
+   ],
+   "repeat_ms": 1200000
+  }
+ ]
+}

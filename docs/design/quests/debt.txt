@@ -12,3 +12,5 @@ logistics:pipes_hopper
 endgame:control_t7
 endgame:drive_t7
 machine:ir_l_cable6
+machine:a_bronze
+machine:ir_p_melt

@@ -5,6 +5,8 @@
 use mw_coord::Coord;
 use std::collections::BTreeMap;
 mod effective;
+mod relics;
+pub use relics::drawback;
 
 /// 槽类。扩展内容只能声明使用这 5 种。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -105,6 +107,12 @@ const MAGIC_CHARMS: [(&str, &str, u32); 5] = [
     ("base:charm_nourish", CLASS_NOURISH, 1),
     ("base:potion_breath", CLASS_BREATH, 200),
 ];
+/// 工装手套戴在戒指格上，加快挖掘（百分比）。
+const WORK_GLOVES: [(&str, u32); 3] = [
+    ("base:work_gloves_t1", 10),
+    ("base:work_gloves_t2", 20),
+    ("base:work_gloves_t3", 30),
+];
 /// 戴进头部饰品槽的呼吸装备与倍率。
 const BREATH_HEAD_GEAR: [(&str, u32); 2] =
     [("base:module_gill", 300), ("base:armor_mod_breath", 300)];
@@ -139,6 +147,14 @@ pub fn trinket(id: &str) -> Option<Trinket> {
             id: id.to_owned(),
             slot: SlotKind::Head,
             class: CLASS_BREATH.to_owned(),
+            value,
+        });
+    }
+    if let Some(&(_, value)) = WORK_GLOVES.iter().find(|c| c.0 == id) {
+        return Some(Trinket {
+            id: id.to_owned(),
+            slot: SlotKind::Ring,
+            class: CLASS_DIG.to_owned(),
             value,
         });
     }

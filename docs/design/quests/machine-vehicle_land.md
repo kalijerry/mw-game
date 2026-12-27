@@ -1,6 +1,6 @@
 # 车与船（machine:vehicle_land）
 
-共 13 个任务。本文件由任务数据生成，不要手改。
+共 20 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -17,3 +17,10 @@
 | machine:vehicle_land_charge | 停车充电 | machine:vehicle_land_motor、machine:vehicle_land_docks | 放置 dock_power ×2 | cable_t1 ×16；battery_pack_t1 ×1 |
 | machine:vehicle_land_fluid | 液体装卸 | machine:vehicle_land_docks | 放置 dock_fluid_out ×1；放置 dock_fluid_in ×1 | 玻璃 ×8；桶 ×2 |
 | machine:vehicle_land_digger | 工程车下线 | machine:vehicle_land_truck | 持有 vehicle_kit_digger ×1 | 储物箱 ×4；plate_steel ×8 |
+| machine:vehicle_land_haul_first | 第一车货 | machine:vehicle_land_docks | vehicle:hauled ×64 | 储物箱 ×2；铁锭 ×16 |
+| machine:vehicle_land_road_first | 第一次上路 | machine:vehicle_land_wheel | vehicle:travel_land ×256 | vehicle_wheel ×2；plate_steel ×4 |
+| machine:vehicle_land_sea_first | 离岸 | machine:vehicle_land_propeller | vehicle:travel_water ×256 | 木板 ×32；齿轮 ×4 |
+| machine:vehicle_land_haul_bulk | 整批运输 | machine:vehicle_land_haul_first | vehicle:hauled ×1024 | 漏斗 ×4；plate_steel ×16 |
+| machine:vehicle_land_road_long | 长途勘路 | machine:vehicle_land_road_first | vehicle:travel_land ×4096 | vehicle_engine ×2；rod_steel ×8 |
+| machine:vehicle_land_sea_long | 远航 | machine:vehicle_land_sea_first | vehicle:travel_water ×4096 | vehicle_propeller ×2；铜锭 ×16 |
+| machine:vehicle_land_contract | 运输合同 | machine:vehicle_land_haul_bulk | vehicle:hauled ×512 | 齿轮 ×16；铜锭 ×16 |

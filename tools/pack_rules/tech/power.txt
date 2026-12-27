@@ -1,0 +1,6 @@
+# 电力：装叶片的风机和两种储能。
+flywheel | pearl machine battery amber
+salt_heat_store | pearl machine battery amber
+wind_turbine_composite | pearl machine fan frost
+wind_turbine_metal | pearl machine fan frost
+wind_turbine_wood | pearl machine fan frost

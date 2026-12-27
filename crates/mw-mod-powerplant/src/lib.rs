@@ -19,6 +19,7 @@ mod appearance;
 mod balance;
 mod basin;
 mod boiler;
+mod breeder;
 mod client;
 mod device;
 mod dry_store;

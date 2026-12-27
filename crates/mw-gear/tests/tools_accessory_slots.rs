@@ -182,3 +182,21 @@ fn breath_gear_scales_max_air_duration() {
     l.equip(trinket("base:armor_mod_breath").unwrap()).unwrap();
     assert_eq!(l.breath_ms(15_000), 45_000);
 }
+
+#[test]
+fn ranked_relics_cost_something_and_charms_do_not() {
+    use mw_gear::tools_accessory_slots::{drawback, trinket, Loadout};
+    assert_eq!(drawback("base:trinket_featherfall_charm"), None);
+    let mut worn = Loadout::default();
+    worn.equip(trinket("base:trinket_miner_ring_3").unwrap())
+        .unwrap();
+    assert_eq!(worn.dig_efficiency(1000), 1300);
+    assert_eq!(worn.speed(1000), 920, "掘进戒指走得慢");
+    worn.equip(trinket("base:trinket_swift_belt_3").unwrap())
+        .unwrap();
+    assert_eq!(worn.speed(1000), 1120, "加成和代价相抵");
+    assert_eq!(worn.fall_damage(10), 12, "疾行腰带摔得重");
+    worn.equip(trinket("base:trinket_featherfall_charm").unwrap())
+        .unwrap();
+    assert_eq!(worn.fall_damage(10), 6);
+}

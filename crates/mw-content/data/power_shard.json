@@ -79,6 +79,30 @@
    "free": "wind"
   },
   {
+   "block": "base:wind_turbine_wood",
+   "tier": 0,
+   "width": 1,
+   "max_output": 8,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_metal",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
+   "block": "base:wind_turbine_composite",
+   "tier": 2,
+   "width": 1,
+   "max_output": 72,
+   "priority": 1,
+   "free": "wind"
+  },
+  {
    "block": "base:geothermal_well_t1",
    "tier": 1,
    "width": 1,
@@ -114,6 +138,10 @@
    "priority": 1,
    "free": "constant"
   }
+ ],
+ "storages": [
+  {"block": "base:flywheel_t2", "tier": 2, "width": 4, "capacity_units": 3600, "leak": 4, "charge": "any", "priority": 2},
+  {"block": "base:salt_heat_store_t3", "tier": 3, "width": 1, "capacity_units": 9000000, "leak": 1, "charge": "any", "priority": 3}
  ],
  "diodes": [
   "base:grid_diode"
@@ -294,8 +322,10 @@
    "out_ml": 4000,
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500
    }
   },
   {
@@ -308,8 +338,10 @@
    "out_ml": 16000,
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
-    "fuel_oil": 3600
+    "fuel_oil": 3600,
+    "diesel": 4500
    }
   },
   {
@@ -818,6 +850,7 @@
    "time_ms": 20000,
    "energy": 0
   },
+  {"key": "boil_diesel", "station": "boiler_liquid", "inputs": [["water", 1500], ["diesel", 40]], "outputs": [["steam", 1500]], "time_ms": 25000, "energy": 0},
   {"key": "recover_exhaust", "station": "boiler_liquid", "inputs": [["water", 600], ["exhaust_gas", 600]], "outputs": [["steam", 600]], "time_ms": 10000, "energy": 0},
   {
    "key": "vent_steam",

@@ -38,6 +38,8 @@ pub struct Bot {
     pub(crate) seed: i64,
     /// 自己摆下的方块，找路时不许挖穿。
     pub mine: BTreeSet<[Coord; 3]>,
+    /// 建好的厂房占的两角（含）：里面的方块一概不挖，拆了墙和门厂房就停工。
+    pub(crate) built: Option<[BlockPos; 2]>,
     /// 各处摆的是什么，走远了没载入也记得。
     pub placed_as: BTreeMap<[Coord; 3], String>,
     /// 搭好的熔铸线：化料的和浇铸的各是什么，化料机在哪。
@@ -101,6 +103,7 @@ impl Bot {
             kept: BTreeMap::new(),
             seed: 0,
             mine: BTreeSet::new(),
+            built: None,
             placed_as: BTreeMap::new(),
             foundries: Vec::new(),
             last: None,
