@@ -38,8 +38,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 5
+          "type": "item",
+          "item": "plank",
+          "count": 8
         }
       ]
     },
@@ -69,8 +70,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -100,8 +102,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 15
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
         }
       ]
     },
@@ -162,8 +165,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
         }
       ]
     },
@@ -224,8 +228,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
         }
       ]
     },

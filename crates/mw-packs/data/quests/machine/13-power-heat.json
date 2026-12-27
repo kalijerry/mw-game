@@ -38,8 +38,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "coal",
+          "count": 16
         }
       ]
     },
@@ -73,8 +74,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 15
+          "type": "item",
+          "item": "iron_plate",
+          "count": 6
         }
       ]
     },
@@ -104,8 +106,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 6
         }
       ]
     },
@@ -164,8 +167,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 15
+          "type": "item",
+          "item": "coal",
+          "count": 32
         }
       ]
     },
@@ -292,8 +296,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 20
+          "type": "item",
+          "item": "iron_plate",
+          "count": 12
         }
       ]
     },
@@ -320,8 +325,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 6
         }
       ]
     },
@@ -391,8 +397,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
         }
       ]
     }

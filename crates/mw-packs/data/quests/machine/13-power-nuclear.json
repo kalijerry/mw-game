@@ -38,8 +38,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
         }
       ]
     },
@@ -74,8 +75,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
         }
       ]
     },
@@ -105,8 +107,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 80
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 16
         }
       ]
     },
@@ -167,8 +170,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 40
+          "type": "item",
+          "item": "ingot_lead",
+          "count": 8
         }
       ]
     },
