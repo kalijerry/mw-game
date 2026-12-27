@@ -52,6 +52,7 @@ fn block(key: String, look: LogisticsLook) -> LogisticsBlock {
 /// 提供放置物品的物流方块，按登记顺序排列。
 pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     let mut blocks = world_blocks();
+    blocks.retain(|b| !crate::shard_items::retired::LEGACY.contains(&b.key.as_str()));
     blocks.retain(|b| !crate::shard_items::retired::BREEDING.contains(&b.key.as_str()));
     blocks
 }

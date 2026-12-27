@@ -26,6 +26,12 @@
 {"key": "crack_dichloroethane", "station": "tower_t3", "inputs": [["dichloroethane", 1000]], "outputs": [["vinyl_chloride", 500], ["hydrogen_chloride", 500]], "time_ms": 8000, "energy": 640},
 {"key": "cast_vinyl_plate", "station": "caster_t2", "inputs": [["vinyl_chloride", 250]], "outputs": [], "item_outputs": [["plate_plastic", 2]], "time_ms": 4000, "energy": 160},
 {"key": "convert_sulfur_two_pass", "station": "chem_controller", "min_tier": 4, "inputs": [["sulfur_dioxide", 3600], ["water", 2000]], "outputs": [["converter_gas", 4000]], "time_ms": 16000, "energy": 1280},
-{"key": "absorb_converter_gas", "station": "tower_t3", "inputs": [["converter_gas", 4000]], "outputs": [["sulfuric_acid", 4000], ["sulfur_dioxide", 400]], "time_ms": 8000, "energy": 640}
+{"key": "absorb_converter_gas", "station": "tower_t3", "inputs": [["converter_gas", 4000]], "outputs": [["sulfuric_acid", 4000], ["sulfur_dioxide", 400]], "time_ms": 8000, "energy": 640},
+{"key": "acidulate_bone", "station": "chem_controller", "items": [["bone_meal", 4]], "inputs": [["sulfuric_acid", 1000], ["water", 500]], "outputs": [["phosphoric_acid", 1000]], "item_outputs": [["gypsum", 2]], "time_ms": 8000, "energy": 160},
+{"key": "fertilizer_compound", "station": "chem_controller", "inputs": [["ammonia", 500], ["phosphoric_acid", 500]], "outputs": [], "item_outputs": [["fertilizer_rich", 4]], "time_ms": 6000, "energy": 240},
+{"key": "electrolyze_persulfate", "station": "electrolyzer_t4", "inputs": [["sulfuric_acid", 1000]], "outputs": [["persulfate_liquor", 1000], ["hydrogen", 500]], "time_ms": 8000, "energy": 960},
+{"key": "hydrolyze_persulfate", "station": "tower_t3", "inputs": [["persulfate_liquor", 1000]], "outputs": [["hydrogen_peroxide", 400], ["sulfuric_acid", 800]], "time_ms": 8000, "energy": 640},
+{"key": "leach_tailings", "station": "chem_controller", "items": [["tailings", 8]], "inputs": [["sulfuric_acid", 500], ["hydrogen_peroxide", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["powder_copper", 2]], "time_ms": 10000, "energy": 400},
+{"key": "concentrate_peroxide_oxidizer", "station": "chem_controller", "inputs": [["hydrogen_peroxide", 1000]], "outputs": [], "item_outputs": [["oxidizer", 1]], "time_ms": 8000, "energy": 320}
   ]
 }

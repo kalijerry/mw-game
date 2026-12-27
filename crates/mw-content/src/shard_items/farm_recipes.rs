@@ -101,6 +101,14 @@ const ROWS: &[Row] = &[
         8_000,
     ),
     row(
+        "dry_pulp",
+        "drying_rack",
+        ("wood_pulp", 1),
+        ("paper", 2),
+        None,
+        8_000,
+    ),
+    row(
         "spin_fleece",
         "spinner",
         ("fleece", 1),

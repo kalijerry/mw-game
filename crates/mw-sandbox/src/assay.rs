@@ -5,6 +5,7 @@
 use mw_world::{BlockId, BlockPos};
 
 use crate::campfire::FLAMES;
+use crate::deposit::{province, Province, RICH_BELOW_Y};
 
 /// 条痕板的物品键。
 pub const STREAK_PLATE: &str = "streak_plate";
@@ -24,6 +25,10 @@ pub struct Finding {
     pub toward: Option<&'static str>,
     /// 深浅。
     pub depth: &'static str,
+    /// 矿的重心所在的矿区。
+    pub province: Province,
+    /// 重心是否低到富矿的高度，和挖掘时带伴生的判定一致（见 [`crate::deposit`]）。
+    pub rich: bool,
 }
 
 /// 敲 `at` 这一格。范围里没有能认的矿返回 `None`。
@@ -57,6 +62,8 @@ pub fn assay(
     (n > 0).then(|| Finding {
         ore,
         toward: toward(x / n, z / n),
+        province: province(at.x + x / n, at.z + z / n),
+        rich: at.y - down / n < RICH_BELOW_Y,
         depth: match down / n {
             ..=11 => "浅处",
             12..=27 => "中层",
@@ -91,9 +98,15 @@ pub fn describe(found: Option<Finding>) -> String {
         return "条痕板上没留下颜色：这附近没有能认出来的矿".into();
     };
     let ore = NAMES[f.ore];
-    match f.toward {
+    let place = match f.toward {
         Some(dir) => format!("条痕显出{ore}：多半在{dir}边的{}", f.depth),
         None => format!("条痕显出{ore}：就在脚下的{}", f.depth),
+    };
+    let (area, extra) = (f.province.name(), f.province.extra_name());
+    if f.rich {
+        format!("{place}。{area}的富矿，带{extra}")
+    } else {
+        format!("{place}。{area}，这一层是贫矿，往下的富矿带{extra}")
     }
 }
 
@@ -117,6 +130,14 @@ mod tests {
         assert_eq!((found.toward, found.depth), (None, "浅处"));
         let found = at(&[[-20, -15, 2]]).unwrap();
         assert_eq!((found.toward, found.depth), (Some("西"), "中层"));
+    }
+
+    #[test]
+    fn grade_and_province_match_what_mining_gives() {
+        let found = at(&[[1, -3, 2]]).unwrap();
+        assert!(found.rich);
+        assert_eq!(found.province, Province::Sulfide);
+        assert!(describe(Some(found)).ends_with("硫化矿区的富矿，带硫"));
     }
 
     #[test]
