@@ -41,6 +41,8 @@ pub(super) fn current_rev(st: &mut AuthorityState, rec: &Record, name: &str) -> 
         Ok(st.wildlife.village.rev)
     } else if name == super::voyage_ledger::DOMAIN {
         Ok(st.voyage.rev)
+    } else if name == super::supply::DOMAIN {
+        Ok(st.supply.rev)
     } else if name == super::quest::DOMAIN {
         Ok(super::quest::current_rev(st))
     } else if name == super::mainline::ledger::DOMAIN {
