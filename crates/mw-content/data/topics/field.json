@@ -1,5 +1,5 @@
-//! 与既有工具重复或没有使用动作的物件。
-pub(super) const FIELD: &[&str] = &[
+{
+  "retired": [
     "turret_upgrade_rate",
     "guide_book",
     "warp_shard",
@@ -14,5 +14,14 @@ pub(super) const FIELD: &[&str] = &[
     "machete",
     "suit_battery_t4",
     "suit_drill_t4",
-    "tool_spear",
-];
+    "tool_spear"
+  ],
+  "unbuilt": [
+    "surveyor_stake",
+    "drop_collector",
+    "mod_bench",
+    "charge_dock",
+    "training_dummy",
+    "heal_pad"
+  ]
+}
