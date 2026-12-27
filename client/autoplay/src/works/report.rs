@@ -15,7 +15,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 3] = [
+const WORKS: [(&str, &str, &str, &str); 4] = [
+    (
+        "tungsten_plate",
+        "智能",
+        "流体线出钨板（作弊发机器、电源和矿料）",
+        "",
+    ),
     (
         "chip_shop",
         "信息",
@@ -44,6 +50,7 @@ impl Bot {
         let done = match id {
             "catalyst_forge" => self.run_forge(seed),
             "particle_collector" => self.run_collector(),
+            "tungsten_plate" => self.run_tungsten(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
         let total = &self.diary.all;

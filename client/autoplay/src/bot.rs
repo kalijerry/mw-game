@@ -34,6 +34,8 @@ pub struct Bot {
     pub sense: Sense,
     /// 已经留给某个目标、不能挪用的料。
     pub kept: BTreeMap<String, u32>,
+    /// 世界种子，找地下水脉用；接进程内服务时客户端的世界里读不到。
+    pub(crate) seed: i64,
     /// 自己摆下的方块，找路时不许挖穿。
     pub mine: BTreeSet<[Coord; 3]>,
     /// 各处摆的是什么，走远了没载入也记得。
@@ -97,6 +99,7 @@ impl Bot {
             diary: Diary::default(),
             sense,
             kept: BTreeMap::new(),
+            seed: 0,
             mine: BTreeSet::new(),
             placed_as: BTreeMap::new(),
             foundries: Vec::new(),
