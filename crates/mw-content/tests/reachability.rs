@@ -18,7 +18,8 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver geothermal_vent \
+    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
+    ore_iridium geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -90,6 +91,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .map(|h| h.0.to_owned()),
         )
         .collect();
+    // 浇铸等流体配方产出的物品不在单产物配方表里。
+    let book = mw_content::station_book().unwrap();
+    let poured: std::collections::BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     let mut sourceless = 0;
     for id in items.ids() {
         let d = items.get(id);
@@ -98,7 +106,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             continue;
         }
         assert!(
-            raw.contains(&d.key.as_str())
+            poured.contains(d.key.as_str())
+                || raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()

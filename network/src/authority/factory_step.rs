@@ -25,6 +25,7 @@ impl AuthorityState {
         self.land_factory_drop()?;
         self.land_torn_machines();
         self.land_factory_looks();
+        super::quest::made::sample(self);
         Ok(())
     }
 
