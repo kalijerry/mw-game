@@ -6363,6 +6363,10 @@
       "texture": "item/leaf_vine"
     },
     {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:leather",
       "texture": "item/parcel"
     },
@@ -6660,6 +6664,10 @@
     },
     {
       "key": "base:map_chart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:marked_shell",
       "texture": "item/parcel"
     },
     {
@@ -11003,6 +11011,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11417,6 +11429,10 @@
     {
       "key": "base:ti_sapphire",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tin_ore",
@@ -13157,6 +13173,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",

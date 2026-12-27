@@ -36,7 +36,7 @@ pub(crate) struct Topic {
     pub fluids: Vec<String>,
     /// 新流体配方，写法同 `air_chem.json` 里的 `fluid_recipes`。
     pub fluid_recipes: Vec<serde_json::Value>,
-    /// 流体配方用的新设备，写法同 `shell_chem.json` 里的 `machines`。
+    /// 主题自带的设备，写法同 `air_chem.json` 里的 `machines`。
     pub machines: Vec<serde_json::Value>,
     /// 设备兼作的工具，写法同 `shell_chem.json` 里的 `tools`。
     pub tools: Vec<serde_json::Value>,
@@ -101,6 +101,7 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
                 ));
             }
         }
+        all.machines.extend(topic.machines);
         all.given.extend(topic.given);
         all.names.extend(topic.names);
         all.retired.extend(topic.retired);
@@ -110,7 +111,6 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
         all.dump_items.extend(topic.dump_items);
         all.fluids.extend(topic.fluids);
         all.fluid_recipes.extend(topic.fluid_recipes);
-        all.machines.extend(topic.machines);
         all.tools.extend(topic.tools);
     }
     Ok(all)

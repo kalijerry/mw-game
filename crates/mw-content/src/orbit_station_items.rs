@@ -1,4 +1,5 @@
 //! 轨道站装配链。舱段和试样由发射场交接，只有地面装配在这里登记。
+//! 四型舱段先要一只试过压的舱壳（`orbital_works_items.rs`）；轻量版保留一步装配。
 
 use crate::whole_machines::{Entry, Topic};
 
@@ -56,7 +57,7 @@ pub(crate) const TOPIC: Topic = Topic {
         make!(
             "orb_hub",
             1,
-            ("orb_ring", 4),
+            ("tight_shell", 1),
             ("actuator_t6", 2),
             ("control_board_t6", 1)
         ),
@@ -65,6 +66,7 @@ pub(crate) const TOPIC: Topic = Topic {
         make!(
             "orb_grid",
             1,
+            ("tight_shell", 1),
             ("orb_bus", 2),
             ("battery_pack_t2", 2),
             ("drive_t6", 1)
@@ -74,8 +76,8 @@ pub(crate) const TOPIC: Topic = Topic {
         make!(
             "orb_air",
             1,
+            ("tight_shell", 1),
             ("orb_stack", 2),
-            ("plate_titanium", 8),
             ("ic_g3", 1)
         ),
         make!("orb_air_ship", 1, ("rocket_carrier", 1), ("orb_air", 1)),
@@ -83,6 +85,7 @@ pub(crate) const TOPIC: Topic = Topic {
         make!(
             "orb_lab",
             1,
+            ("tight_shell", 1),
             ("orb_isolator", 3),
             ("casing_t6", 1),
             ("control_board_t6", 1)

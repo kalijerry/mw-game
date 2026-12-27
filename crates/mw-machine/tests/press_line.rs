@@ -148,12 +148,14 @@ fn pieces_are_as_long_as_the_cells_they_take() {
     let (reg, _, parts) = world();
     for hull in hulls() {
         // 图要读得出来，并且四边占满尺寸：画面按尺寸转向，占格浅了，朝南放就会错开。
+        // 高度不随朝向转，细杆和只在上面走的部件可以不占格，所以只要求不超出。
         let mut cells = hull.cells();
         cells.push([0; 3]);
-        for k in 0..3 {
-            let far = cells.iter().map(|c| c[k] + hull.home()[k]).max();
-            assert_eq!(far, Some(hull.size[k] - 1), "{} 的图", hull.block);
+        let far = |k: usize| cells.iter().map(|c| c[k] + hull.home()[k]).max();
+        for k in [0, 2] {
+            assert_eq!(far(k), Some(hull.size[k] - 1), "{} 的图", hull.block);
         }
+        assert!(far(1) < Some(hull.size[1]), "{} 的图", hull.block);
         let block = reg.lookup(&format!("base:{}", hull.block));
         let Some(part) = block.and_then(|b| parts.of(b)) else {
             continue;

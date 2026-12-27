@@ -12,9 +12,9 @@
   "dump_items": ["处理炉处理的固体"],
   "given": [["物品键", "World", "说明的语言条目后缀"]],
   "fluids": ["新流体键"],
+  "machines": [{ "block": "base:方块名", "station": "工位", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [] }],
   "fluid_recipes": [{ "key": "配方名", "station": "工位", "inputs": [["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0 }],
-  "machines": [{ "block": "base:设备名", "station": "工位", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64 }],
-  "tools": [{ "block": "base:设备名", "kind": "工具类别" }]
+  "tools": [{ "block": "base:方块名", "kind": "工具类别" }]
 }
 ```
 
