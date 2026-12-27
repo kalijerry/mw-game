@@ -10,6 +10,9 @@ pub const CONTRACT_BOOKS: [&str; 3] = [
     include_str!("../data/contracts/flagship.json"),
 ];
 
+/// 区域项目建成后的用途，规则在 `mw-megaproject`。
+pub const CONTRACT_SERVICES: &str = include_str!("../data/contracts/services.json");
+
 /// 编号、名字和配料。蒸汽时代就做得出。
 const MACHINES: [Entry; 3] = [
     (

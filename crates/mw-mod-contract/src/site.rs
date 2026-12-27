@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_contract::{Board, Book, Depot, OfficeView, Pos, SiteView};
+use mw_megaproject::{Lines, Services};
 use mw_world::{gap_sq, BlockId, BlockPos, BlockRegistry};
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +28,8 @@ struct Saved {
     version: u32,
     board: Board,
     seen: Seen,
+    #[serde(default)]
+    lines: Lines,
 }
 
 /// 一个世界里的全部工程合同。
@@ -35,6 +38,8 @@ pub struct ContractSite {
     pub(crate) book: Book,
     pub(crate) board: Board,
     pub(crate) seen: Seen,
+    services: Services,
+    lines: Lines,
     pub(crate) desk_blocks: BTreeSet<BlockId>,
     pub(crate) bench_blocks: BTreeSet<BlockId>,
     /// 工地台各朝向的方块，和朝向编号。
@@ -63,6 +68,7 @@ impl ContractSite {
         let [desk, bench, site] = names;
         Self {
             book,
+            services: Services::parse(mw_content::CONTRACT_SERVICES).unwrap_or_default(),
             desk_blocks: turns(desk).map(|t| t.0).collect(),
             bench_blocks: turns(bench).map(|t| t.0).collect(),
             site_blocks: turns(site).collect(),
@@ -110,6 +116,7 @@ impl ContractSite {
     /// 按游戏时间推进。
     pub fn advance(&mut self, ms: u64, depot: &mut dyn Depot) {
         self.board.advance(&self.book, ms, depot);
+        self.lines.advance(&self.services, &self.board, ms, depot);
     }
 
     /// `desk` 处合同台的现状。
@@ -153,6 +160,11 @@ impl ContractSite {
             )
     }
 
+    /// 站在 `desk` 旁能乘建成的干线到哪：项目名和另一端台子。
+    pub fn ride(&self, desk: BlockPos) -> Option<(String, BlockPos)> {
+        Lines::ride(&self.services, &self.board, key(desk)).map(|(id, to)| (id, at(to)))
+    }
+
     /// 等着长出来的方块。
     pub fn builds(&self) -> impl Iterator<Item = (BlockPos, &str)> + '_ {
         let all = self.board.builds().iter();
@@ -176,6 +188,7 @@ impl ContractSite {
             version: 1,
             board: self.board.clone(),
             seen: self.seen.clone(),
+            lines: self.lines.clone(),
         };
         serde_json::to_vec(&saved).unwrap_or_default()
     }
@@ -186,7 +199,7 @@ impl ContractSite {
         if saved.version != 1 {
             return Err(format!("不认识的合同存档版本 {}", saved.version));
         }
-        (self.board, self.seen) = (saved.board, saved.seen);
+        (self.board, self.seen, self.lines) = (saved.board, saved.seen, saved.lines);
         Ok(())
     }
 }

@@ -29,6 +29,9 @@ pub struct Board {
     pub(crate) offices: Vec<(Pos, Office)>,
     pub(crate) sites: Vec<(Pos, SiteDesk)>,
     pub(crate) active: BTreeMap<String, Progress>,
+    /// 建成的区域项目。
+    #[serde(default)]
+    pub(crate) finished: BTreeMap<String, crate::Finished>,
     /// 办完过几次。
     pub(crate) done: BTreeMap<String, u64>,
     /// 还没长出来的方块。
