@@ -69,6 +69,7 @@ mod optics_host;
 mod outage;
 mod output_tally;
 mod pipe_cycle;
+mod pipe_fault;
 mod pipe_window;
 mod pipes_run;
 mod plan_sheet;
@@ -161,7 +162,7 @@ pub use launch::LaunchHudSummary;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, CROWDED_IDLE,
     NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
-    SINK_EMPTY_IDLE,
+    PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
