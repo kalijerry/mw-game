@@ -336,6 +336,7 @@ chaff_burner
 chair
 chamber_oxidizer_port_t3
 charcoal
+fuel_cell
 tnt
 charge_dock
 charge_pad_t1
@@ -2714,3 +2715,10 @@ workbench
 wrench
 yarn
 zinc_ore
+film_polyethylene
+pipe_polyethylene
+shell_copolymer
+prepreg_glass
+epoxy_heat_resin
+board_composite
+board_composite_heat

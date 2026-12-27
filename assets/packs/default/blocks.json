@@ -19665,6 +19665,16 @@
         ]
       }
     },
+    "base:heat_recovery_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t2",
+        "front": "tech_brass_port_heat_amber_t2",
+        "side": "tech_brass_port_heat_amber_t2",
+        "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
     "base:herb_distillery": {
       "emission": 0.35,
       "faces": {
@@ -48302,6 +48312,16 @@
       },
       "model": "faces"
     },
+    "base:tidal_turbine_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t2",
+        "front": "tech_hull_port_turbine_teal_t2",
+        "side": "tech_hull_port_turbine_teal_t2",
+        "up": "tech_hull_top_t2"
+      },
+      "model": "faces"
+    },
     "base:tier_plaque": {
       "emission": 0.35,
       "faces": {
@@ -53403,6 +53423,16 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:water_mill": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:water_press_t4": {
       "emission": 0.35,
