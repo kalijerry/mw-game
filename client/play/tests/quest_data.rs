@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-use mw_packs::quests::{default_layers, Book, Known};
-use mw_play::source_book;
+use mw_packs::quests::{default_layers, Book, Known, Layer};
+use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[];
@@ -17,18 +17,27 @@ struct Game {
 }
 
 impl Game {
-    fn load() -> Self {
-        let (items, recipes) = mw_play::default_items().expect("默认物品表");
+    fn load(edition: Edition) -> Self {
+        let (items, recipes) = mw_play::edition_items(edition).expect("物品表");
         let sources = source_book(&items, &recipes);
         let raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
         let made: BTreeSet<_> = recipes.all().iter().map(|r| r.output.item).collect();
+        // 化工、铸造一类的产物只登记在流体配方里。
+        let book = mw_content::station_book().expect("流体配方表");
+        let poured: BTreeSet<&str> = (book.fluids().iter())
+            .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+            .collect();
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
         };
         for id in items.ids() {
             let key = items.get(id).key.clone();
-            if made.contains(&id) || raw.contains(key.as_str()) || !sources.of(&key).is_empty() {
+            if made.contains(&id)
+                || poured.contains(key.as_str())
+                || raw.contains(key.as_str())
+                || !sources.of(&key).is_empty()
+            {
                 game.obtainable.insert(key.clone());
             }
             game.items.insert(key);
@@ -68,8 +77,28 @@ fn default_quests_are_completable_and_listed() {
             assert!(ids.insert(q.id.clone()), "任务标识重复：{}", q.id);
         }
     }
-    let (book, mut problems) = Book::build(&layers);
-    problems.extend(book.audit(&Game::load()));
+    check(&layers, Edition::Full, "docs/design/quests");
+}
+
+#[test]
+fn light_edition_quests_are_completable_and_listed() {
+    let mut layers = default_layers(|_| true).expect("章节文件读得出");
+    let mut ids = BTreeSet::new();
+    for text in Edition::Light.quest_layers() {
+        let layer = Layer::from_json(text).expect("轻量版章节文件读得出");
+        for q in &layer.quests {
+            assert!(q.id.starts_with("light:"), "标识要以 light: 开头：{}", q.id);
+            assert!(ids.insert(q.id.clone()), "任务标识重复：{}", q.id);
+        }
+        layers.push(layer);
+    }
+    check(&layers, Edition::Light, "docs/design/quests/light");
+}
+
+/// 叠成一本书，核对断链、成环和拿不到的物品，再核对或重写 `dir` 下的任务表。
+fn check(layers: &[Layer], edition: Edition, dir: &str) {
+    let (book, mut problems) = Book::build(layers);
+    problems.extend(book.audit(&Game::load(edition)));
     assert!(problems.is_empty(), "{problems:#?}");
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -79,7 +108,7 @@ fn default_quests_are_completable_and_listed() {
         .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))
         .collect();
     let name = |k: &str| names.get(k).copied().unwrap_or(k).to_owned();
-    let dir = root.join("docs/design/quests");
+    let dir = root.join(dir);
     let write = std::env::var_os("MW_WRITE_QUESTS").is_some();
     for (chapter, count) in book.chapters().iter().zip(book.counts()) {
         println!("{} {}：{} 个任务", count.group, count.id, count.quests);

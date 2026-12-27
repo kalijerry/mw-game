@@ -59,6 +59,7 @@ pub(super) fn create(
     profile: mw_play::WorldProfile,
     creative: bool,
     packs: Option<mw_ui::PackSelection>,
+    edition: mw_play::Edition,
     preset: Option<&str>,
 ) -> Result<(), String> {
     let mut config = packs.map_or_else(mw_play::PackConfig::default, |p| {
@@ -70,14 +71,18 @@ pub(super) fn create(
     config.enable_farm &= cfg!(feature = "farm");
     config.enable_husbandry &= cfg!(feature = "husbandry");
     config.enable_combat &= cfg!(feature = "combat");
+    config.edition = edition;
     let ids = mw_play::resolve_pack_plan(&config)?
         .ordered
         .iter()
+        // 版本单独交给服务端，不算可选的玩法包。
+        .filter(|m| mw_play::Edition::of_packs([m.id]) == mw_play::Edition::Full)
         .map(|m| m.id.to_owned())
         .collect();
     let mut spec = mw_local_host::NewWorldSpec {
         profile,
         creative,
+        edition,
         packs: Some(ids),
         ..mw_local_host::NewWorldSpec::new(seed)
     };
