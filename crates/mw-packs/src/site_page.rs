@@ -11,6 +11,8 @@ mod apiary;
 mod bay;
 #[cfg(feature = "magic")]
 mod beam;
+#[cfg(feature = "plant")]
+mod beamline;
 mod blocks;
 #[cfg(feature = "magic")]
 mod charger;
@@ -76,6 +78,8 @@ mod works;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
+#[cfg(feature = "plant")]
+pub use beamline::beam_page;
 pub use blocks::has_site_page;
 #[cfg(feature = "plant")]
 pub use compute::compute_page;

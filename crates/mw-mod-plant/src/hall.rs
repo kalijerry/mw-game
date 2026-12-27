@@ -42,6 +42,8 @@ pub(crate) struct Hall {
     pub off_lane: BTreeSet<BlockPos>,
     /// 玩家关掉的控制柜。
     pub off: BTreeSet<BlockPos>,
+    /// 宿主停着的工位，见 `PlantSite::hold`；不入档。
+    pub held: BTreeSet<BlockPos>,
     pub open_doors: BTreeSet<BlockPos>,
     pub air: Air,
     pub line: Line,
@@ -87,6 +89,7 @@ impl Hall {
             rigs: Rigs::default(),
             off_lane: BTreeSet::new(),
             off: BTreeSet::new(),
+            held: BTreeSet::new(),
             open_doors: BTreeSet::new(),
             air: Air::default(),
             line: Line::new(Port::default(), Port::default(), BUFFER),
@@ -157,6 +160,7 @@ impl Hall {
         catalog: &Catalog,
         mut devices: BTreeMap<BlockPos, usize>,
     ) {
+        devices.retain(|pos, _| !self.held.contains(pos));
         let key = |p: BlockPos| [p.x, p.y, p.z];
         self.off_lane = crate::lane::off_lane(catalog, &self.pieces);
         let mut idle = self.rigs.idle();
