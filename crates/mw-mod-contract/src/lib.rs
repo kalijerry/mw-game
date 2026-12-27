@@ -23,7 +23,7 @@ pub fn builtin_book() -> Result<Book, mw_contract::BookError> {
 }
 
 /// 任务书认的计数名：[`ContractSite::take_milestones`] 报的每一项前面加 `contract:`。
-pub const SIGNALS: [&str; 46] = [
+pub const SIGNALS: [&str; 62] = [
     "contract:signed",
     "contract:sample",
     "contract:batch",
@@ -70,6 +70,22 @@ pub const SIGNALS: [&str; 46] = [
     "contract:phase:sky_array:4",
     "contract:phase:sky_array:5",
     "contract:done:sky_array",
+    "contract:phase:era_electric:1",
+    "contract:phase:era_electric:2",
+    "contract:phase:era_electric:3",
+    "contract:done:era_electric",
+    "contract:phase:era_info:1",
+    "contract:phase:era_info:2",
+    "contract:phase:era_info:3",
+    "contract:done:era_info",
+    "contract:phase:era_smart:1",
+    "contract:phase:era_smart:2",
+    "contract:phase:era_smart:3",
+    "contract:phase:era_smart:4",
+    "contract:done:era_smart",
+    "contract:done:era_plan_info_print",
+    "contract:done:era_plan_smart_print",
+    "contract:done:era_plan_beyond_print",
 ];
 
 /// 玩法包静态清单。

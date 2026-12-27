@@ -10,7 +10,7 @@ Data = namedtuple("Data", "names ways raws sources halls")
 Plan = namedtuple("Plan", "batches need raw")
 
 HAND = ("hand", "workbench")
-# 和 client/play/tests/era_parts.rs 的支线前缀一致，测试会核对。
+# 和 client/play/tests/era_parts/main.rs 的支线前缀一致，测试会核对。
 SIDE = tuple(
     "infusion_ brew_ ritual_ harmony_ inscri potion_ charm_ resonance_crystal bee_ comb_ "
     "wild_hive apiary pollen hive_ produce_ syrup_ culture_ vault_growth rift_ cinder_ "

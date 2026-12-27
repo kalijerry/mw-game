@@ -38,6 +38,8 @@ pub(super) struct Layout {
     pub(super) bulk: Vec<[i32; 3]>,
     /// 接支线时，最后几件是各支线的那节管：摆它之前先在两头的机器上贴泵件指定罐号。
     pub(super) links: Vec<Link>,
+    /// 通火炬的立管：管的位置和它抽机器的第几个输出罐。
+    pub(super) vents: Vec<([i32; 3], u8)>,
     /// 经变压器升压的电力线：大件先摆、最后拆。
     pub(super) boosted: bool,
 }
@@ -84,6 +86,7 @@ impl Bot {
         }
         let mut pieces = Vec::new();
         let mut homes = Vec::new();
+        let mut vents = Vec::new();
         // 两侧要摆发电机时机器隔开三格，免得两列电网连上。
         let beside = line.sides.iter().flat_map(|s| &s.stages);
         let mut stages = beside.chain(&line.main);
@@ -104,8 +107,10 @@ impl Bot {
         let rows = make_room(&mut xs, &spans, gap);
         for (side, row) in line.sides.iter().zip(&rows) {
             self.row(&side.stages, (row, -2, -1), &mut pieces, &mut homes);
+            self.flares(&side.stages, row, -2, &mut pieces, &mut vents);
         }
         self.row(&line.main, (&xs, 0, 1), &mut pieces, &mut homes);
+        self.flares(&line.main, &xs, 0, &mut pieces, &mut vents);
         let mut bulk = Vec::new();
         for (cells, &x) in shapes.iter().zip(&xs) {
             let others = cells.iter().filter(|&&c| c != [0, 0, 0]);
@@ -125,6 +130,7 @@ impl Bot {
             homes,
             boiler: None,
             bulk,
+            vents,
             links: line
                 .sides
                 .iter()
@@ -138,6 +144,31 @@ impl Bot {
             plan.pieces.push(pipe);
         }
         plan
+    }
+
+    /// 要接火炬的机器：顶上立一节管，火炬贴在管子侧面。
+    /// 支线的火炬朝北、主线的朝南，两排挨着时互不相贴。
+    fn flares(
+        &self,
+        line: &[Stage],
+        xs: &[i32],
+        z: i32,
+        pieces: &mut Vec<Piece>,
+        vents: &mut Vec<([i32; 3], u8)>,
+    ) {
+        for (stage, &x) in line.iter().zip(xs) {
+            let Some(outlet) = stage.vent else {
+                continue;
+            };
+            let cells = self.footprint(&stage.machine);
+            let above = cells.iter().filter(|c| c[0] == 0 && c[2] == 0);
+            let y = above.map(|c| c[1]).max().unwrap_or(0) + 1;
+            // 火炬先摆：贴着细管点不准，垫块整方块贴着它摆，再换成管子。
+            let side = if z < 0 { -1 } else { 1 };
+            pieces.push((super::vent::FLARE.to_owned(), [x, y, z + side]));
+            pieces.push(("fluid_pipe".to_owned(), [x, y, z]));
+            vents.push(([x, y, z], outlet));
+        }
     }
 
     /// 一排机器：按 `xs` 摆在第 `z` 行，中间接管，电往 `south`（1 南、-1 北）接。

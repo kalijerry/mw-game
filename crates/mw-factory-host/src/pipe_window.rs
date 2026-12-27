@@ -115,10 +115,12 @@ impl FactoryState {
         let settings = industry.pipes().has_cell(pos)
             || industry.pipes().is_route(pos)
             || industry.inline.has(pos)
-            || industry.controllers.has(pos);
-        settings.then(|| PipeWindow {
-            rev,
-            lines: self.industry.config_of(pos),
+            || industry.controllers.has(pos)
+            || industry.regulators.has(pos);
+        settings.then(|| {
+            let mut lines = industry.config_of(pos);
+            lines.extend(industry.regulation_view(pos).map(|v| v.line()));
+            PipeWindow { rev, lines }
         })
     }
 }

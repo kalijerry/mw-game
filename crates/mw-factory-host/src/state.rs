@@ -44,6 +44,8 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    /// 园区管廊。
+    pub(crate) park: mw_mod_utility::UtilitySite,
     pub(crate) rail: crate::railway::Rail,
     pub(crate) haul: crate::haul::Haul,
     /// 工程合同。
@@ -166,6 +168,7 @@ impl FactoryState {
         let mut industry = Industry::from_workshop(shop).with_wells(seed);
         industry.register_uses(registry);
         industry.bind_blocks(registry);
+        industry.bind_stations(registry);
         crate::current::register_charge_ports(&mut industry.shop.factory, registry);
         let mut conduits = Conduits::new(registry);
         let mut tanks = Tanks::new(registry);
@@ -247,6 +250,7 @@ impl FactoryState {
                 rail,
                 haul,
                 contracts: crate::contract::Contracts::new(registry)?,
+                park: mw_mod_utility::UtilitySite::new(registry),
                 tether,
                 works: crate::works::WorksSite::new(registry),
                 launch,

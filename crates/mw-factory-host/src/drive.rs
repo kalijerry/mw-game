@@ -112,6 +112,7 @@ impl FactoryState {
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.park.apply(world, events);
         self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
         self.heat_links.apply(factory, world, events);
@@ -164,7 +165,8 @@ impl FactoryState {
     ) -> Result<(), String> {
         self.sliced(dt_ms, |state, mut ms| loop {
             state.hold_extraction();
-            let part = ms.min(state.apply_haste()).min(state.apply_cold());
+            let held = ms.min(state.apply_haste()).min(state.apply_cold());
+            let part = held.min(state.apply_park());
             state.step(part, pool, &mut phase)?;
             ms -= part;
             if ms == 0 {

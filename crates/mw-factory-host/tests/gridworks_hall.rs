@@ -35,3 +35,49 @@ fn clay_and_sand_become_insulators() {
     assert!(view.formed, "{view:?}");
     assert_eq!(works.made("insulator"), 60, "{view:?}");
 }
+
+const XFMR: [&str; 13] = [
+    "xfmr_oil_purifier_t4",
+    "xfmr_oil_filter_t4",
+    "plant_control",
+    "plant_power",
+    "xfmr_tank_welder_t4",
+    "xfmr_stacker_t4",
+    "plant_control",
+    "plant_power",
+    "xfmr_dryer_t4",
+    "xfmr_filler_t4",
+    "plant_control",
+    "plant_power",
+    "xfmr_test_bench_t4",
+];
+
+/// 油箱、器身、油三路合装：一炉油灌两台芯体。
+#[test]
+fn tank_core_and_oil_become_transformer_units() {
+    let items = [
+        ("clay", 8),
+        ("plate_steel", 12),
+        ("pipe", 4),
+        ("transformer_core", 2),
+        ("winding_copper", 4),
+        ("bushing_hv", 4),
+    ];
+    let fluids = [("lube_base", 6_000)];
+    let mut works = raise(
+        "plant_terminal_gridworks",
+        &XFMR,
+        &items,
+        &fluids,
+        1,
+        ("", 0),
+    );
+    works.hall.run(900_000);
+    let view = works
+        .hall
+        .state
+        .plant_view(works.hall.at(TERMINAL))
+        .unwrap();
+    assert!(view.formed, "{view:?}");
+    assert_eq!(works.made("transformer_unit"), 2, "{view:?}");
+}

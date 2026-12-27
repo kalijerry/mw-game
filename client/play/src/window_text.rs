@@ -146,6 +146,12 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         WindowState::Running if w.reason == COLD_SHORT => {
             cold_text(&w.reason_item, "play.factory.cold.slowed")
         }
+        WindowState::Running if w.reason == mw_factory_host::OIL_SHORT => {
+            let why = w.reason_item.split(',');
+            let why = why.map(|id| crate::i18n::tr(&format!("play.factory.oil.{id}")));
+            let why = why.collect::<Vec<_>>().join(" / ");
+            crate::i18n::tr_args("play.factory.oil.short", &[("why", &why)])
+        }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
             let reason = paused_text(w.reason);

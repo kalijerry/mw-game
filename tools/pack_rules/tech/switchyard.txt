@@ -1,0 +1,4 @@
+plant_terminal_switchyard | hull machine chip amber
+angle_mill_t4|angle_punch_t4|cabinet_bench_t4 | hull machine press amber
+angle_pickler_t4|galvanize_bath_t4 | hull control flame amber
+breaker_bench_t4|instr_winder_t4|relay_bench_t4|cabinet_test_t4 | hull port drop slate

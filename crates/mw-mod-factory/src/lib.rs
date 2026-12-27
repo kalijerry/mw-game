@@ -18,6 +18,7 @@ mod inline_spec;
 mod launch_op;
 mod notice;
 mod op;
+mod regulate_spec;
 mod route_op;
 mod route_program;
 mod route_remote;
@@ -44,6 +45,7 @@ pub use op::{
     FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG,
     SPECIMEN_REQUEST, USE_ITEM, VALVE_PREFIX,
 };
+pub use regulate_spec::{parse_regulate, regulate_item, REGULATE_MAX, REGULATE_PREFIX};
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{
     decode_program, encode_program, PROGRAM_BYTES_MAX, PROGRAM_KEY, PROGRAM_LINES_MAX,

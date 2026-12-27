@@ -65,6 +65,8 @@ mod magic_net;
 mod net_lab;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 mod overview;
+#[cfg(feature = "plant")]
+mod park;
 #[cfg(feature = "powerplant")]
 mod part;
 #[cfg(feature = "plant")]
@@ -115,6 +117,8 @@ pub use haul::haul_page;
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use overview::add_machine_rows;
+#[cfg(feature = "plant")]
+pub use park::park_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
