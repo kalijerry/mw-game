@@ -2202,6 +2202,7 @@ dependencies = [
  "mw-beam",
  "mw-command",
  "mw-content",
+ "mw-core",
  "mw-crew",
  "mw-decay",
  "mw-expedition",
@@ -2582,6 +2583,7 @@ dependencies = [
 name = "mw-sculpt"
 version = "0.2.0"
 dependencies = [
+ "mw-core",
  "mw-world",
 ]
 
