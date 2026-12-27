@@ -117,12 +117,13 @@ fn plants(b: &mut Book<'_>) {
 fn byproducts(b: &mut Book<'_>, recipes: &RecipeRegistry) {
     use mw_content::shard_items::{
         comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-        ore_grade_byproducts, recycle_byproducts,
+        ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
     };
     let exists = |k: &str| b.items.id(k).is_some();
     let all = [
         ore_byproducts(),
         ore_grade_byproducts(),
+        ore_route_byproducts(),
         farm_byproducts(&exists),
         era_byproducts(&exists),
         mix_byproducts(&exists),

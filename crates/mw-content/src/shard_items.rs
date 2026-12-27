@@ -39,6 +39,7 @@ mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
+mod ore_route_recipes;
 mod pack_owned;
 mod recycle_recipes;
 mod refinery_recipes;
@@ -84,6 +85,7 @@ pub use ore_grade_recipes::{
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
 };
 pub use ore_recipes::{ore_byproducts, ore_recipes};
+pub use ore_route_recipes::{ore_route_byproducts, ore_route_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
@@ -234,6 +236,7 @@ pub fn append_shard_items(
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
     recipes.extend(ore_grade_recipes(&all_known));
+    recipes.extend(ore_route_recipes(&all_known));
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
