@@ -82,6 +82,7 @@ impl Play {
         let focused = window.has_focus();
         overlay.sfx.set_focused(focused);
         window.request_redraw();
+        let rigs = crate::moving::stock::Stock::begin(&game);
         let now = Instant::now();
         crate::trace::entered();
         let mut play = Self {
@@ -103,7 +104,7 @@ impl Play {
             particles: Default::default(),
             blasts: Default::default(),
             hurt: Default::default(),
-            moving: Default::default(),
+            moving: crate::moving::Moving::stocked(rigs),
             hand: crate::hand::Hand::with_shelf(crate::hand::shelf::Shelf::open()),
             start: now,
             locked: false,
@@ -143,6 +144,7 @@ impl Play {
             peers: Default::default(),
             last_loaded_sync: now - LOADED_SYNC_INTERVAL,
             remote_inv: Default::default(),
+            quest_link: Default::default(),
             thread_auto: settings.thread_auto,
             command: Default::default(),
         };

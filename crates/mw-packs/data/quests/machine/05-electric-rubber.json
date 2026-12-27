@@ -310,6 +310,170 @@
         }
       ],
       "optional": true
+    },
+    {
+      "id": "machine:raw_rubber",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "凝出生胶",
+        "en": "Coagulating raw rubber"
+      },
+      "desc": {
+        "zh": "树脂在二档混合机里加水凝成生胶。配炼做胶比装配机直做省树脂。",
+        "en": "A tier 2 mixer coagulates resin with water into raw rubber. Compounding it uses far less resin than the direct recipe."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:resin"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "raw_rubber",
+          "count": 12
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:carbon_black",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "炭黑",
+        "en": "Carbon black"
+      },
+      "desc": {
+        "zh": "煤粉在二档熔炉里烧成炭黑，做补强料。",
+        "en": "A tier 2 furnace turns coal powder into carbon black, the reinforcing filler."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "carbon_black",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:compound",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "配炼胶料",
+        "en": "Compounding"
+      },
+      "desc": {
+        "zh": "生胶、炭黑和硫在装配机里配炼，三份生胶出四块橡胶板。三条料线要对上节拍。",
+        "en": "Compound raw rubber, carbon black and sulfur into four plates from three rubber. Balance the three feeds."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:raw_rubber",
+        "machine:carbon_black"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_rubber",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:gasket",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "橡胶垫圈",
+        "en": "Rubber gaskets"
+      },
+      "desc": {
+        "zh": "压板机把一块橡胶板冲成四个垫圈。四档驱动件和真空管都要它。",
+        "en": "The press punches four gaskets from one plate. Tier 4 drives and vacuum tubes need them."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rubber_gasket",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gasket_stock",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "垫圈备货",
+        "en": "Gasket stock"
+      },
+      "desc": {
+        "zh": "两条下游抢垫圈，交一批作缓冲。",
+        "en": "Two consumers compete for gaskets; keep a buffer."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "machine:gasket"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "rubber_gasket",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "carbon_black",
+          "count": 16
+        }
+      ],
+      "optional": true
     }
   ]
 }

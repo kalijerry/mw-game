@@ -7,20 +7,22 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 
+# 常驻自建机器的标签；临时机器的标签从仓库变量 CI_TEMP_RUNNER 传进来。
 LABEL = "mw-game"
 WORKFLOW = "basic.yml"
 MINUTES = 10
 
 
-def stuck(jobs, now, minutes=MINUTES):
+def stuck(jobs, now, minutes=MINUTES, labels=(LABEL,)):
     """有没有等自建机器超过时限、还没开始的任务。"""
     return any(
-        job["status"] == "queued" and LABEL in job.get("labels", [])
+        job["status"] == "queued" and set(labels) & set(job.get("labels", []))
         and (now - datetime.fromisoformat(job["created_at"].replace("Z", "+00:00"))).total_seconds() > minutes * 60
         for job in jobs
     )
@@ -55,12 +57,13 @@ def main():
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
     failed = 0
+    labels = tuple(filter(None, (LABEL, os.environ.get("CI_TEMP_RUNNER"))))
     for status in ("queued", "in_progress"):
         path = f"repos/{args.repo}/actions/workflows/{WORKFLOW}/runs?status={status}&per_page=100"
         for run in gh(path)["workflow_runs"]:
             base = f"repos/{args.repo}/actions/runs/{run['id']}"
             # 第二次尝试起已经在 托管机器上。
-            if run["run_attempt"] != 1 or not stuck(gh(f"{base}/jobs?per_page=100")["jobs"], now, args.minutes):
+            if run["run_attempt"] != 1 or not stuck(gh(f"{base}/jobs?per_page=100")["jobs"], now, args.minutes, labels):
                 continue
             print(f"改到 托管机器：{run['head_branch']} · {run['id']}", flush=True)
             if not args.dry_run and not move(base):

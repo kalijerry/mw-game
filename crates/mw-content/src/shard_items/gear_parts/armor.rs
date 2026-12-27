@@ -46,7 +46,12 @@ fn rows() -> Vec<Row> {
             &["W W", " W ", "W W"],
             &[("W", "wire_iron")],
         ),
-        row("lining_leather", 1, &["H H", "H H"], &[("H", "hide")]),
+        row(
+            "lining_leather",
+            1,
+            &["H H", " B ", "H H"],
+            &[("H", "tanned_leather"), ("B", "bone_shard")],
+        ),
         row("lining_cloth", 1, &["C C", "C C"], &[("C", "cloth")]),
         row(
             "lining_wire_mesh",
@@ -103,7 +108,7 @@ fn rows() -> Vec<Row> {
         ("feet", &["R R", "M M"]),
     ];
     for (material, item) in [
-        ("leather", "hide"),
+        ("leather", "tanned_leather"),
         ("bronze", "plate_bronze"),
         ("steel", "plate_steel"),
         ("titanium", "plate_titanium"),

@@ -147,7 +147,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             mw_content::logistics_blocks::logistics_blocks()
                 .into_iter()
                 // 工厂控制器与线缆由代码直接登记，不在分片计划里。
-                .filter(|b| b.key != "controller" && b.key != "control_cable")
+                .filter(|b| {
+                    !["controller", "control_cable", "dispatch_controller"]
+                        .contains(&b.key.as_str())
+                })
                 .map(|b| b.id),
         )
         // 同频箱已由代码登记方块，资源包补了它的贴图条目。
@@ -179,6 +182,12 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:ore_silver",
                 "base:ore_titanium",
                 "base:ore_iridium",
+                "base:ore_root_5",
+                "base:ore_root_6",
+                "base:ore_root_7",
+                "base:ore_root_8",
+                "base:ore_root_9",
+                "base:ore_root_10",
                 "base:ore_root_11",
                 "base:outcrop_bauxite",
                 "base:outcrop_chromium",
@@ -250,6 +259,12 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
         )
         .collect();
     assert!(wired.is_subset(&plan_ids));
+    // 停用的键只留在分片数据里。
+    catalog_ids.extend(
+        mw_content::retired_keys()
+            .map(|k| format!("base:{k}"))
+            .filter(|id| plan_ids.contains(id)),
+    );
     catalog_ids.extend(wired);
     assert_eq!(plan_ids, catalog_ids);
 }

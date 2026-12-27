@@ -1065,6 +1065,9 @@
   {"id": "base:glass_sheet", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:glass_blank", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:substrate_glass", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:mask_writer_t5", "kind": "block", "tier": 5, "fields": {"role": "hall_device", "makes": "base:photomask"}},
+  {"id": "base:mask_blank", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:photomask", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:plant_terminal_pcb", "kind": "block", "fields": {"role": "terminal", "hall": "pcb"}},
   {"id": "base:pcb_foil_mill_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:copper_foil"}},
   {"id": "base:pcb_press_t4", "kind": "block", "tier": 4, "fields": {"role": "hall_device", "makes": "base:pcb_laminate"}},
@@ -1101,6 +1104,9 @@
   {"id": "base:profile_aluminum", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:earth_kiln", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "earth_kiln", "role": "station"}},
   {"id": "base:grain_mill", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "grain_mill", "role": "station"}},
+  {"id": "base:tanning_vat", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "tanning_vat", "role": "station"}},
+  {"id": "base:bone_bench", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "bone_bench", "role": "station"}},
+  {"id": "base:tanned_leather", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

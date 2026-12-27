@@ -4,25 +4,26 @@ use crate::hub::{Frame, Telemetry};
 use crate::stats::{percentile, FrameStats};
 use serde_json::{json, Value};
 
-/// 默认卡顿阈值：中位帧时间的三倍，但不低于 20 毫秒。
+/// 默认卡顿阈值：中位帧干活时间的三倍，但不低于 20 毫秒。
 pub fn default_threshold_us(frames: &[Frame]) -> u64 {
-    let mut dt: Vec<u64> = frames.iter().map(|f| f.dt_us).collect();
-    dt.sort_unstable();
-    (percentile(&dt, 50.0) * 3).max(20_000)
+    let mut busy: Vec<u64> = frames.iter().map(Frame::busy_us).collect();
+    busy.sort_unstable();
+    (percentile(&busy, 50.0) * 3).max(20_000)
 }
 
 pub fn hitches(frames: &[Frame], threshold_us: u64) -> Vec<Value> {
     frames
         .iter()
-        .filter(|f| f.dt_us > threshold_us)
+        .filter(|f| f.busy_us() > threshold_us)
         .map(|f| {
             let worst = f.spans.iter().max_by_key(|s| s.1);
-let named: u64 = f.spans.iter().map(|s| s.1).sum();
+            let named: u64 = f.spans.iter().map(|s| s.1).sum();
             json!({
                 "frame": f.index, "t_ms": f.t_ms, "dt_ms": f.dt_us as f64 / 1000.0,
+                "busy_ms": f.busy_us() as f64 / 1000.0,
                 "worst_span": worst.map(|s| s.0),
                 "worst_span_ms": worst.map_or(0.0, |s| s.1 as f64 / 1000.0),
-                "unaccounted_ms": f.dt_us.saturating_sub(named) as f64 / 1000.0,
+                "unaccounted_ms": f.busy_us().saturating_sub(named) as f64 / 1000.0,
                 "spans_ms": f.spans.iter().map(|(n, u)| json!([n, *u as f64 / 1000.0])).collect::<Vec<_>>(),
             })
         })
@@ -94,25 +95,28 @@ pub fn diagnose(hub: &Telemetry, last: usize) -> Vec<String> {
         )];
     }
     let dts: Vec<u64> = frames.iter().map(|f| f.dt_us).collect();
-    let s = FrameStats::from_micros(&dts);
+    let fps = FrameStats::from_micros(&dts);
+    // 快慢只看干活的时间，限帧和切走窗口时的等待不算。
+    let busy: Vec<u64> = frames.iter().map(Frame::busy_us).collect();
+    let s = FrameStats::from_micros(&busy);
     let mut out = vec![format!(
-        "{} 帧：平均 {:.1} FPS（1% 低帧 {:.1}），帧时间 p50 {:.2} / p99 {:.2} / 最大 {:.2} 毫秒。",
-        s.count, s.fps, s.low1_fps, s.p50_ms, s.p99_ms, s.max_ms
+        "{} 帧：平均 {:.1} FPS（1% 低帧 {:.1}），干活时间 p50 {:.2} / p99 {:.2} / 最大 {:.2} 毫秒。",
+        fps.count, fps.fps, fps.low1_fps, s.p50_ms, s.p99_ms, s.max_ms
     )];
     if s.fps < 55.0 {
-        out.push(format!("平均帧率低于 55（{:.1}），整体偏慢。", s.fps));
+        out.push(format!("平均帧率低于 55（{:.1}），整体偏慢。", fps.fps));
     }
     let hits = hitches(&frames, default_threshold_us(&frames));
     if !hits.is_empty() {
         let worst = hits
             .iter()
-            .max_by(|a, b| a["dt_ms"].as_f64().total_cmp_opt(b["dt_ms"].as_f64()))
+            .max_by(|a, b| a["busy_ms"].as_f64().total_cmp_opt(b["busy_ms"].as_f64()))
             .unwrap();
         out.push(format!(
             "出现 {} 次卡顿（> 阈值），最严重第 {} 帧 {:.1} 毫秒，主要耗时分段：{}。",
             hits.len(),
             worst["frame"],
-            worst["dt_ms"].as_f64().unwrap_or(0.0),
+            worst["busy_ms"].as_f64().unwrap_or(0.0),
             worst["worst_span"]
         ));
     }
@@ -143,7 +147,7 @@ pub fn diagnose(hub: &Telemetry, last: usize) -> Vec<String> {
         .iter()
         .map(|f| f.spans.iter().map(|s| s.1).sum::<u64>())
         .sum();
-    let total: u64 = dts.iter().sum();
+    let total: u64 = busy.iter().sum();
     if !rows.is_empty() && total > 0 && (total.saturating_sub(named) as f64 / total as f64) > 0.4 {
         out.push(
             "超过 40% 的帧时间不在任何已记录分段内：可能在等垂直同步、呈现或未埋点的代码。".into(),
@@ -158,5 +162,27 @@ trait CmpOpt {
 impl CmpOpt for Option<f64> {
     fn total_cmp_opt(self, other: Option<f64>) -> std::cmp::Ordering {
         self.unwrap_or(0.0).total_cmp(&other.unwrap_or(0.0))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_neither_raises_nor_hides_a_hitch() {
+        let frame = |dt_us, idle_us| Frame {
+            dt_us,
+            idle_us,
+            ..Frame::default()
+        };
+        // 限到每秒 30 帧，每帧只干 7 毫秒；一帧真干了 84 毫秒，一帧是最小化 5 秒后回来。
+        let mut frames = vec![frame(33_300, 26_300); 200];
+        frames.push(frame(110_000, 26_000));
+        frames.push(frame(5_007_000, 5_000_000));
+        let hits = hitches(&frames, default_threshold_us(&frames));
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0]["busy_ms"], 84.0);
+        assert_eq!(hits[0]["unaccounted_ms"], 84.0);
     }
 }

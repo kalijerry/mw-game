@@ -51,6 +51,7 @@
   },
   {
    "id": "base:patrol",
+   "optional": true,
    "chapter": "base:gear",
    "title": {
     "zh": "清理营地周边",
@@ -70,7 +71,7 @@
    "tasks": [
     {
      "type": "kill",
-     "mob": "wanderer",
+     "mob": "mob_wanderer",
      "count": 10
     }
    ],
