@@ -117,7 +117,7 @@ pub use furnace_state::{FurnaceRunState, FurnaceState};
 pub use gate::{Gate, SourceGate};
 pub use haul::Haul;
 pub use inventory::Inventory;
-pub use machine::{Batch, Block, Machine};
+pub use machine::{Batch, Beam, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};

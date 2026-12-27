@@ -146,6 +146,7 @@ link	base:alum_precipitator_t4	3ff
 link	base:alum_press_t4	3ff
 link	base:alum_profile_press_t4	3ff
 link	base:animal_capstan	c00003ff
+link	base:annealing_lehr	3ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
@@ -591,6 +592,7 @@ link	base:cloth_yellow	c0000000
 link	base:clump_crust	c0000000
 link	base:clump_rock	c0000000
 link	base:coal_block	c00003ff
+link	base:coating_chamber	3ff
 link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:coke_oven	3ff
@@ -663,6 +665,7 @@ link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
 link	base:crusher_t4	3ff
 link	base:crusher_t5	3ff
+link	base:crystal_laser	3ff
 link	base:crystal_puller_t5	3ff
 link	base:culture_controller_t2	c00003ff
 link	base:culture_controller_t3	c00003ff
@@ -749,6 +752,7 @@ link	base:desulfur_ladle	3ff
 link	base:die_bonder_t5	3ff
 link	base:digger_final_t4	3ff
 link	base:dining_table	3ff
+link	base:diode_laser	3ff
 link	base:dirt	c0000000
 link	base:disenchant_basin	c0000000
 link	base:dispatch_cluster	c00003ff
@@ -991,6 +995,7 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_laser	3ff
 link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
@@ -1101,8 +1106,10 @@ link	base:inline_splitter	c00003ff
 link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
+link	base:interferometer	3ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:isolation_pad	3ff
 link	base:jacket_reactor_t4	c00003ff
 link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
@@ -1112,6 +1119,9 @@ link	base:kiln_port	c0000000
 link	base:kitchen_counter	3ff
 link	base:kitchen_floor	c00003ff
 link	base:lamp_post	3ff
+link	base:laser_cutter	3ff
+link	base:laser_marker	3ff
+link	base:laser_welder	3ff
 link	base:lathe_t1	3ff
 link	base:lathe_t2	3ff
 link	base:lathe_t3	3ff
@@ -1123,6 +1133,8 @@ link	base:launch_desk_t6	3ff
 link	base:launch_pad_t6	3ff
 link	base:launch_tower_t6	3ff
 link	base:leaf_burner	c00003ff
+link	base:lens_grinder	3ff
+link	base:lens_polisher	3ff
 link	base:lever	f000000
 link	base:lever_on	f000000
 link	base:life_altar_base	c00003ff
@@ -1190,6 +1202,9 @@ link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
 link	base:mill_furnace	3ff
 link	base:mill_stand	3ff
+link	base:mirror_crystal	3ff
+link	base:mirror_diode	3ff
+link	base:mirror_gas	3ff
 link	base:mixer_t1	3ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
@@ -1691,6 +1706,9 @@ link	base:source_shield_plate	c00003ff
 link	base:spent_rod_cask	c00003ff
 link	base:spike_stake	3ff
 link	base:spinner	3ff
+link	base:splitter_crystal	3ff
+link	base:splitter_diode	3ff
+link	base:splitter_gas	3ff
 link	base:sponge	c00003ff
 link	base:stability_press	c00003ff
 link	base:stack_bonder_t7	3ff

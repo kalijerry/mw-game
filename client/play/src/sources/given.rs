@@ -14,6 +14,7 @@ given! {
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
     "wet_sponge" Interact "sponge";
+    "vault_pedestal" Interact "vault_circuit";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
@@ -25,6 +26,7 @@ given! {
     "rocket_carrier" Plant "rocket";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
+    "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
