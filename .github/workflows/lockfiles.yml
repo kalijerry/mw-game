@@ -2,13 +2,9 @@ name: 锁文件检查
 # 三个工作区各有自己的锁文件。改了共享包依赖却漏更新下游锁文件时，几十秒内报出来，
 # 不必等各工作区的编译任务（网络快检在 PR 上也不随所有共享包触发）。
 on:
+  # 合并队列的必过检查，PR 上不按路径过滤。
   pull_request:
-    paths:
-      - '**/Cargo.toml'
-      - '**/Cargo.lock'
-      - '**/rust-toolchain.toml'
-      - 'tools/ci/rust.sh'
-      - '**/workflows/lockfiles.yml'
+  merge_group:
   push:
     branches: [main]
     paths:
