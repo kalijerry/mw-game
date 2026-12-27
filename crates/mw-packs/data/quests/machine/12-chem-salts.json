@@ -679,6 +679,363 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:ammonia_soda",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "氨碱法出纯碱",
+    "en": "Ammonia-soda ash"
+   },
+   "desc": {
+    "zh": "盐水通氨再加石灰石，出纯碱和母液，全程不冒氯气。母液加生石灰能把大部分氨要回来，用管子接回去。",
+    "en": "Ammoniated brine and limestone give soda ash with no chlorine. Quicklime wins most ammonia back from the liquor; pipe it round."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "requires": [
+    "machine:make_brine",
+    "machine:make_ammonia"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonium_liquor",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:lime_milk",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "化石灰乳",
+    "en": "Milk of lime"
+   },
+   "desc": {
+    "zh": "熟石灰兑水化成石灰乳，下一步用它把纯碱翻成烧碱。",
+    "en": "Slaked lime in water makes milk of lime, which turns soda ash into lye."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "machine:ammonia_soda"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lime_milk",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slaked_lime",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:causticize",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "苛化法制碱",
+    "en": "Causticized lye"
+   },
+   "desc": {
+    "zh": "纯碱加石灰乳出碱块。只缺碱、不想要氯的时候走这条，缺氯时还走电解。",
+    "en": "Soda ash and lime milk give lye. Use it when you need lye but no chlorine; electrolyze when you want chlorine."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "machine:lime_milk"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lime_milk",
+     "count": 8000
+    },
+    {
+     "type": "signal",
+     "key": "made:lye",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quicklime",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:soda_stock",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "纯碱备货",
+    "en": "Soda ash stock"
+   },
+   "desc": {
+    "zh": "玻璃和苛化都吃纯碱，定期交一批到仓里。",
+    "en": "Glass and causticizing both eat soda ash; stock it regularly."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "machine:ammonia_soda"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "soda_ash",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:dichloroethane",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "氯气接乙烯",
+    "en": "Chlorine meets ethylene"
+   },
+   "desc": {
+    "zh": "电解多出来的氯接上乙烯，反应成二氯乙烷。氯有了去处，电解槽就不会被它憋停。",
+    "en": "Surplus chlorine joins ethylene as dichloroethane, so the electrolyzer no longer stalls on it."
+   },
+   "pos": [
+    0,
+    7
+   ],
+   "requires": [
+    "machine:make_chlorine",
+    "machine:reactor"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:dichloroethane",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_crack",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "裂解出氯乙烯",
+    "en": "Crack to vinyl"
+   },
+   "desc": {
+    "zh": "精馏塔把二氯乙烷拆成氯乙烯和氯化氢。氯化氢也得接走：做盐酸，或送硅线。",
+    "en": "A tower cracks it into vinyl chloride and hydrogen chloride. Route the latter to acid or silicon."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "machine:dichloroethane"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:vinyl_chloride",
+     "count": 1000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_plate",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "浇塑料板",
+    "en": "Vinyl sheet"
+   },
+   "desc": {
+    "zh": "浇铸机把氯乙烯做成塑料板，电子件和整车线都要它。",
+    "en": "The caster turns vinyl chloride into plastic plate for electronics and vehicles."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "machine:vinyl_crack"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:plate_plastic",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_plastic",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:vinyl_supply",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "塑料板供货",
+    "en": "Plate supply"
+   },
+   "desc": {
+    "zh": "氯一直在出，就一直浇板、定期交货。",
+    "en": "While chlorine keeps coming, keep casting and deliver plate."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "machine:vinyl_plate"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_plastic",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:two_pass",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "两转两吸：转化",
+    "en": "Double contact"
+   },
+   "desc": {
+    "zh": "四档控制器少投一成二氧化硫先出转化气，不放催化剂。",
+    "en": "A tier 4 controller takes a tenth less sulfur dioxide and makes converter gas, with no catalyst."
+   },
+   "pos": [
+    0,
+    8
+   ],
+   "requires": [
+    "machine:make_sulfuric"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:converter_gas",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:double_absorption",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "两转两吸：吸收",
+    "en": "Second absorption"
+   },
+   "desc": {
+    "zh": "精馏塔吸收转化气出硫酸，没转化的二氧化硫从另一个口回到控制器。两个口都得接管，一个满了就停。",
+    "en": "A tower absorbs the gas into acid and returns unconverted sulfur dioxide. Pipe both outlets or it stops."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "machine:two_pass"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:converter_gas",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
   }
  ]
 }

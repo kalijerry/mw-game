@@ -5,6 +5,8 @@
 use mw_coord::Coord;
 use std::collections::BTreeMap;
 mod effective;
+mod relics;
+pub use relics::drawback;
 
 /// 槽类。扩展内容只能声明使用这 5 种。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
