@@ -78,10 +78,11 @@ impl TitleScene {
                             creative,
                             flat,
                             packs,
-                            light,
+                            edition,
                         } => {
-                            match create::launch(&seed_text, profile, creative, flat, packs, light)
-                            {
+                            match create::launch(
+                                &seed_text, profile, creative, flat, packs, edition,
+                            ) {
                                 Some(new) => launch = Some(new),
                                 None => self.push_toast(
                                     mw_ui::i18n::tr("desk.title.seed_out_of_range"),

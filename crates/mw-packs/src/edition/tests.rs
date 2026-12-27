@@ -35,6 +35,8 @@ fn shipped_data_parses() {
 
 #[test]
 fn settings_reject_unknown_keys() {
+    let sky = settings::parse(settings::SKY_JSON).unwrap();
+    assert_eq!(sky.goal, Edition::Sky.settings().goal);
     let light = settings::parse(settings::LIGHT_JSON).unwrap();
     assert_eq!(light.goal, Edition::Light.settings().goal);
     assert!(Edition::Full.settings().goal.is_none());

@@ -15,9 +15,11 @@ const CHAIN: [&str; 8] = [
 fn the_blade_line_is_reachable_and_needs_tungsten() {
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let reach = |skip: &str| {
-        // 树脂在世界里用刮刀采，钢板出自钢铁厂，这份配方表里都没有来源。
+        // 树脂在世界里用刮刀采，钢板出自钢铁厂，成品芯片出自封装厂（造钨还原炉要五档控制板），
+        // 这份配方表里都没有来源。
         let raw = mw_content::survival::RAW
             .split_whitespace()
+            .chain(mw_content::survival::PLANT_CHIPS.split_whitespace())
             .chain(["resin", "plate_steel"]);
         mw_content::survival::reachable_from(&items, &recipes, raw.filter(|k| *k != skip), |_| true)
             .unwrap()
