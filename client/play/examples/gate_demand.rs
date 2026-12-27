@@ -50,7 +50,7 @@ mod export {
             let inputs: Vec<(&str, u32)> = r
                 .ingredients()
                 .iter()
-                .map(|s| (items.get(s.item).key.as_str(), u32::from(s.count)))
+                .map(|s| (items.get(s.item).key.as_str(), s.count))
                 .collect();
             println!(
                 "recipe\t{}\t{}\t{}\t{ms}\t{energy}\t{}",
