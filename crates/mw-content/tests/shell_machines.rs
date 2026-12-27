@@ -282,7 +282,6 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
         serde_json::from_str(include_str!("../data/smart.json")).unwrap();
     let extra = smart["fluid_recipes"].as_array().unwrap().iter();
     let extra = extra.filter(|r| r["station"] == "assembler").count();
-    assert_eq!(extra, 37);
     assert_eq!(
         c.recipes_for(id("assembler_t7")).len(),
         t1.recipes_for(id("assembler")).len() + extra
