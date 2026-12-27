@@ -146,7 +146,9 @@ impl Audit {
             ..Default::default()
         };
         let ctx = self.ctx.clone();
-        let _ = self.vui.run(&mut self.game, &ctx, raw, &|_| {});
+        let full = self.vui.run(&mut self.game, &ctx, raw, &|_| {});
+        // 这一帧不画，但新字形的贴图更新要交给渲染器，不然截图里那个字是空的。
+        self.gpu.apply_egui_textures(full.textures_delta);
         let _ = self.vui.take_actions();
     }
 

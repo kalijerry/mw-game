@@ -1,8 +1,8 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
 use mw_factory_host::{
-    GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, CROWDED_IDLE, NO_HEAT_IDLE,
-    NO_RECIPE_IDLE, SINK_EMPTY_IDLE,
+    GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, CROWDED_IDLE, NIGHT_IDLE,
+    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, SINK_EMPTY_IDLE,
 };
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
@@ -64,6 +64,10 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         CROWDED_IDLE => crate::i18n::tr("play.factory.block.crowded"),
         NO_HEAT_IDLE => crate::i18n::tr("play.factory.source.no_heat"),
         SINK_EMPTY_IDLE => crate::i18n::tr("play.factory.block.sink_empty"),
+        NO_SURFACE_IDLE => crate::i18n::tr("play.factory.block.no_surface"),
+        NIGHT_IDLE => crate::i18n::tr("play.factory.block.night"),
+        NO_TIDE_IDLE => crate::i18n::tr("play.factory.source.no_tide"),
+        NO_WASTE_IDLE => crate::i18n::tr("play.factory.source.no_waste"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
 }
