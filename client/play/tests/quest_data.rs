@@ -48,8 +48,10 @@ const SIGNALS: &[&str] = &[
     "voyage:cargo_landed",
     "combat:elite_killed",
     "combat:hound_tamed",
-    "expedition:order_done",
 ];
+/// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
+/// 地图作者的自定义层不受这里限制。
+const MAP_ONLY: &[&str] = &["expedition:order_done"];
 
 /// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
 fn trade_signal(key: &str) -> bool {
@@ -61,6 +63,9 @@ fn trade_signal(key: &str) -> bool {
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    /// 机器配方做得出的物品和流体，`made:` 和 `made_fluid:` 计数只认这些。
+    machined: BTreeSet<String>,
+    piped: BTreeSet<String>,
     handmade: BTreeSet<String>,
 }
 
@@ -77,11 +82,21 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            machined: poured.iter().map(|k| (*k).to_owned()).collect(),
+            piped: (book.fluids().iter())
+                .flat_map(|r| r.fluids_out.iter().map(|(k, _)| k.clone()))
+                .collect(),
             handmade: (recipes.all().iter())
                 .filter(|r| r.is_grid() || r.station == "hand")
                 .map(|r| items.get(r.output.item).key.clone())
                 .collect(),
         };
+        // 在手上和熔炉里做的不算机器产出。
+        game.machined.extend(
+            (recipes.all().iter())
+                .filter(|r| r.station != "hand" && r.station != "workbench")
+                .map(|r| items.get(r.output.item).key.clone()),
+        );
         for id in items.ids() {
             let key = items.get(id).key.clone();
             if made.contains(&id)
@@ -114,7 +129,10 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k) || trade_signal(k)
+        let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
+        of("made:", &self.machined)
+            .or_else(|| of("made_fluid:", &self.piped))
+            .unwrap_or_else(|| SIGNALS.contains(&k) || trade_signal(k))
     }
 }
 
@@ -132,6 +150,21 @@ fn default_quests_are_completable_and_listed() {
         }
     }
     check(&layers, Edition::Full, "docs/design/quests");
+}
+
+/// 只在固定地图里有的计数不能混进普通世界的名单。
+#[test]
+fn map_only_signals_are_refused() {
+    let layer = Layer::from_json(
+        r#"{"chapters": [{"id": "base:x", "title": "x"}], "quests": [{"id": "base:a",
+        "chapter": "base:x", "title": "a",
+        "tasks": [{"type": "signal", "key": "expedition:order_done"}]}]}"#,
+    )
+    .expect("读得出");
+    let (book, _) = Book::build([&layer]);
+    let found = book.audit(&Game::load(mw_play::base_items().expect("底座物品表")));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(MAP_ONLY.iter().all(|k| !SIGNALS.contains(k)));
 }
 
 /// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。

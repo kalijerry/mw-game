@@ -412,6 +412,8 @@
     32000
    ]
   },
+  {"block": "base:flare_t3", "station": "flare_t3", "tier": 3, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [8000], "tanks_out": []},
+  {"block": "base:waste_disposer_t3", "station": "waste_disposer_t3", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [8000], "tanks_out": []},
   {
    "block": "base:melter_t2",
    "station": "melter_t2",

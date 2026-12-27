@@ -8,6 +8,7 @@ use serde_json::Value;
 
 mod electric_items;
 
+use super::polymer_recipes::polymer_item_rows;
 use super::{
     cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
 };
@@ -19,7 +20,11 @@ pub(super) fn push_extra_items(
     is_known: &impl Fn(&str) -> bool,
     report: &mut ShardReport,
 ) {
-    for (rows, hot) in [(hot_item_rows(), true), (mix_item_rows(), false)] {
+    for (rows, hot) in [
+        (hot_item_rows(), true),
+        (mix_item_rows(), false),
+        (polymer_item_rows(), false),
+    ] {
         for row in rows {
             let key = row["key"].as_str().unwrap_or_default().to_owned();
             if is_known(&key) || !shell_keys.insert(key) {
