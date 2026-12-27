@@ -27,7 +27,7 @@ const GOODS: [Good; 10] = [
     ("graphene_foil", "铜箔石墨烯", 0x8a_60_48),
     ("nanotube_short", "短纳米管", 0x22_24_28),
     ("nanotube_long", "长纳米管", 0x18_1a_22),
-    ("graphene_sheet", "石墨烯片", 0x50_58_64),
+    ("graphene_sheet", "石墨烯片", 0x505864),
     ("conductive_filler", "导电填料", 0x2c_30_38),
     ("nanotube_filament", "纳米管长丝", 0x60_68_80),
 ];

@@ -198,7 +198,7 @@ mod tests {
         let per_piece = |block: &str| {
             let step = PLANT.steps.iter().find(|s| s.block == block).unwrap();
             let made: u32 = step.outputs.iter().map(|&(_, n)| n).sum();
-            u64::from(step.power) * step.ms / u64::from(made)
+            step.power * step.ms / u64::from(made)
         };
         let mixed = per_piece("comp_autoclave_mixed_t6");
         assert!(mixed > per_piece("comp_autoclave_beam_t6"));
