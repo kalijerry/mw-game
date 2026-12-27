@@ -28,7 +28,7 @@
    },
    "pos": [
     0,
-    11
+    6
    ],
    "requires": [
     "light:b_seed"
@@ -56,12 +56,12 @@
     "en": "Stone bees"
    },
    "desc": {
-    "zh": "驯养蜂配洞穴蜂。出砂砾，也是矿蜂的起点。",
-    "en": "Cultivated crossed with deep. Gives gravel and opens the ore lines."
+    "zh": "驯养蜂配洞穴蜂。矿脉、灰岩、陶土、盐霜几系都从它分出，矿蜂的路从这里开始。",
+    "en": "Cultivated crossed with deep. Mineral, chalk, clay and salt lines all start here."
    },
    "pos": [
     1,
-    11
+    6
    ],
    "requires": [
     "light:x_cultured",
@@ -82,8 +82,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "pollen_cluster",
+     "count": 2
     }
    ]
   },
@@ -100,7 +100,7 @@
    },
    "pos": [
     2,
-    11
+    6
    ],
    "requires": [
     "light:x_stone",
@@ -121,8 +121,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
+     "item": "torch",
+     "count": 16
     }
    ]
   },
@@ -139,7 +139,7 @@
    },
    "pos": [
     1,
-    12
+    7
    ],
    "requires": [
     "light:x_cultured",
@@ -160,10 +160,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_humus",
@@ -178,7 +179,7 @@
    },
    "pos": [
     1,
-    10
+    5
    ],
    "requires": [
     "light:x_cultured",
@@ -202,7 +203,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_chalk",
@@ -217,7 +219,7 @@
    },
    "pos": [
     2,
-    12
+    7
    ],
    "requires": [
     "light:x_stone",
@@ -238,10 +240,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_kaolin",
@@ -256,7 +259,7 @@
    },
    "pos": [
     2,
-    10
+    5
    ],
    "requires": [
     "light:x_stone",
@@ -277,10 +280,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "beeswax",
-     "count": 4
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_brine",
@@ -290,12 +294,12 @@
     "en": "Salt bees"
    },
    "desc": {
-    "zh": "岩心配霜晶。出盐。",
-    "en": "Stone with frost. Gives salt."
+    "zh": "岩心配霜晶。盐做腌菜。",
+    "en": "Stone with frost. Salt for pickles."
    },
    "pos": [
     2,
-    13
+    8
    ],
    "requires": [
     "light:x_stone",
@@ -316,10 +320,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "pollen_cluster",
+     "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_crystal",
@@ -334,7 +339,7 @@
    },
    "pos": [
     3,
-    11
+    6
    ],
    "requires": [
     "light:x_mineral",
@@ -358,7 +363,8 @@
      "item": "resonance_crystal",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_coalseam",
@@ -373,7 +379,7 @@
    },
    "pos": [
     3,
-    12
+    7
    ],
    "requires": [
     "light:x_mineral",
@@ -394,10 +400,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_brimstone",
@@ -412,7 +419,7 @@
    },
    "pos": [
     3,
-    10
+    5
    ],
    "requires": [
     "light:x_mineral",
@@ -436,7 +443,8 @@
      "item": "pollen_cluster",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_cinder",
@@ -451,7 +459,7 @@
    },
    "pos": [
     4,
-    12
+    7
    ],
    "requires": [
     "light:x_coalseam",
@@ -472,10 +480,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_kiln",
@@ -490,7 +499,7 @@
    },
    "pos": [
     5,
-    12
+    7
    ],
    "requires": [
     "light:x_cinder",
@@ -511,10 +520,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_briny",
@@ -529,7 +539,7 @@
    },
    "pos": [
     4,
-    13
+    8
    ],
    "requires": [
     "light:x_brine",
@@ -550,10 +560,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "iron_ingot",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_iron",
@@ -568,7 +579,7 @@
    },
    "pos": [
     3,
-    13
+    8
    ],
    "requires": [
     "light:x_mineral",
@@ -589,8 +600,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "royal_jelly",
-     "count": 1
+     "item": "torch",
+     "count": 16
     }
    ]
   },
@@ -607,7 +618,7 @@
    },
    "pos": [
     4,
-    14
+    9
    ],
    "requires": [
     "light:x_ore_iron"
@@ -627,10 +638,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_common",
@@ -645,7 +657,7 @@
    },
    "pos": [
     4,
-    15
+    10
    ],
    "requires": [
     "light:x_ore_iron",
@@ -666,10 +678,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
+     "item": "royal_jelly",
+     "count": 1
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_precious",
@@ -684,7 +697,7 @@
    },
    "pos": [
     5,
-    15
+    10
    ],
    "requires": [
     "light:x_ore_common",
@@ -708,7 +721,8 @@
      "item": "royal_jelly",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_light",
@@ -723,7 +737,7 @@
    },
    "pos": [
     5,
-    16
+    11
    ],
    "requires": [
     "light:x_ore_common",
@@ -746,7 +760,8 @@
      "item": "royal_jelly",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_tungsten",
@@ -761,7 +776,7 @@
    },
    "pos": [
     6,
-    16
+    11
    ],
    "requires": [
     "light:x_ore_light",
@@ -782,10 +797,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "royal_jelly",
-     "count": 1
+     "item": "torch",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_ore_uranium",
@@ -800,7 +816,7 @@
    },
    "pos": [
     5,
-    14
+    9
    ],
    "requires": [
     "light:x_ore_common",
@@ -824,7 +840,8 @@
      "item": "royal_jelly",
      "count": 1
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_metals_in",
@@ -839,7 +856,7 @@
    },
    "pos": [
     5,
-    13
+    8
    ],
    "requires": [
     "light:x_ore_copper",
@@ -870,10 +887,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
+     "item": "iron_ingot",
+     "count": 16
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_flax",
@@ -883,12 +901,12 @@
     "en": "Flax bees"
    },
    "desc": {
-    "zh": "驯养配蚕丝。纤维做草束和绳，也是绒羽、棉铃、纸浆几系的亲本。",
-    "en": "Cultivated with silk. Parent of the down, boll and pulp lines."
+    "zh": "驯养配蚕丝。纤维做布袋、背带和鱼竿，也是毛茸、棉铃两系的亲本。",
+    "en": "Cultivated with silk. Fibre for pouches and rods; parent of the fleece and boll lines."
    },
    "pos": [
     1,
-    13
+    8
    ],
    "requires": [
     "light:x_cultured",
@@ -912,45 +930,8 @@
      "item": "mutagen",
      "count": 1
     }
-   ]
-  },
-  {
-   "id": "light:x_downy",
-   "chapter": "light:bees_more",
-   "title": {
-    "zh": "绒羽品系",
-    "en": "Down bees"
-   },
-   "desc": {
-    "zh": "亚麻配原野。出羽毛。",
-    "en": "Flax with meadow. Gives feathers."
-   },
-   "pos": [
-    2,
-    14
    ],
-   "requires": [
-    "light:x_flax"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "comb_downy",
-     "count": 8
-    },
-    {
-     "type": "have",
-     "item": "feather",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "beeswax",
-     "count": 4
-    }
-   ]
+   "optional": true
   },
   {
    "id": "light:x_fleecy",
@@ -960,15 +941,15 @@
     "en": "Fleece bees"
    },
    "desc": {
-    "zh": "绒羽配乳白。绒毛直接上纺车，不养牲畜也有布。",
-    "en": "Down with milk. Fleece for the spinner without livestock."
+    "zh": "亚麻配原野先出绒羽蜂，绒羽再配乳白。绒毛直接上纺车，不养牲畜也有布。",
+    "en": "Flax with meadow gives down bees, then cross with milk. Fleece for the spinner without livestock."
    },
    "pos": [
-    3,
-    14
+    2,
+    9
    ],
    "requires": [
-    "light:x_downy",
+    "light:x_flax",
     "light:b_milk"
    ],
    "tasks": [
@@ -989,7 +970,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_bolls",
@@ -1004,7 +986,7 @@
    },
    "pos": [
     2,
-    15
+    10
    ],
    "requires": [
     "light:x_flax",
@@ -1025,88 +1007,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
-    }
-   ]
-  },
-  {
-   "id": "light:x_pulp",
-   "chapter": "light:bees_more",
-   "title": {
-    "zh": "纸浆品系",
-    "en": "Pulp bees"
-   },
-   "desc": {
-    "zh": "亚麻配琥珀，旁边放树脂原木。出纸。",
-    "en": "Flax with amber beside resin logs. Gives paper."
-   },
-   "pos": [
-    2,
-    16
-   ],
-   "requires": [
-    "light:x_flax",
-    "light:b_amber"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "comb_pulp",
-     "count": 8
-    },
-    {
-     "type": "have",
-     "item": "paper",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
-    }
-   ]
-  },
-  {
-   "id": "light:x_gluey",
-   "chapter": "light:bees_more",
-   "title": {
-    "zh": "胶质品系",
-    "en": "Glue bees"
-   },
-   "desc": {
-    "zh": "琥珀配骨质。出胶。",
-    "en": "Amber with bone. Gives glue."
-   },
-   "pos": [
-    0,
-    12
-   ],
-   "requires": [
-    "light:b_amber",
-    "light:b_bone"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "comb_gluey",
-     "count": 8
-    },
-    {
-     "type": "have",
-     "item": "glue",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_caustic",
@@ -1121,7 +1026,7 @@
    },
    "pos": [
     5,
-    11
+    6
    ],
    "requires": [
     "light:x_cinder",
@@ -1142,10 +1047,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_sporing",
@@ -1160,7 +1066,7 @@
    },
    "pos": [
     2,
-    9
+    4
    ],
    "requires": [
     "light:x_humus",
@@ -1184,7 +1090,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_berried",
@@ -1199,7 +1106,7 @@
    },
    "pos": [
     2,
-    8
+    3
    ],
    "requires": [
     "light:x_humus",
@@ -1223,7 +1130,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_nectarine",
@@ -1238,7 +1146,7 @@
    },
    "pos": [
     1,
-    9
+    4
    ],
    "requires": [
     "light:x_cultured",
@@ -1262,7 +1170,8 @@
      "item": "pollen_cluster",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_pollener",
@@ -1277,7 +1186,7 @@
    },
    "pos": [
     2,
-    7
+    2
    ],
    "requires": [
     "light:x_nectarine",
@@ -1301,46 +1210,8 @@
      "item": "mutagen",
      "count": 1
     }
-   ]
-  },
-  {
-   "id": "light:x_resinous",
-   "chapter": "light:bees_more",
-   "title": {
-    "zh": "蜂胶品系",
-    "en": "Propolis bees"
-   },
-   "desc": {
-    "zh": "蜜露配琥珀，旁边放树脂原木。出蜂胶。",
-    "en": "Nectar line with amber beside resin logs."
-   },
-   "pos": [
-    2,
-    6
    ],
-   "requires": [
-    "light:x_nectarine",
-    "light:b_amber"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "comb_resinous",
-     "count": 8
-    },
-    {
-     "type": "have",
-     "item": "propolis",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
-    }
-   ]
+   "optional": true
   },
   {
    "id": "light:x_dew",
@@ -1355,7 +1226,7 @@
    },
    "pos": [
     0,
-    10
+    7
    ],
    "requires": [
     "light:b_start",
@@ -1379,7 +1250,8 @@
      "item": "mutagen",
      "count": 1
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_sovereign",
@@ -1394,7 +1266,7 @@
    },
    "pos": [
     2,
-    5
+    1
    ],
    "requires": [
     "light:x_nectarine",
@@ -1415,49 +1287,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
-    }
-   ]
-  },
-  {
-   "id": "light:x_snowy",
-   "chapter": "light:bees_more",
-   "title": {
-    "zh": "积雪品系",
-    "en": "Snow bees"
-   },
-   "desc": {
-    "zh": "霜晶配驯养。出雪。",
-    "en": "Frost with cultivated. Gives snow."
-   },
-   "pos": [
-    1,
-    14
-   ],
-   "requires": [
-    "light:x_cultured",
-    "light:b_frost"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "comb_snowy",
-     "count": 8
-    },
-    {
-     "type": "have",
-     "item": "snow",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_glacier",
@@ -1467,16 +1301,17 @@
     "en": "Glacier bees"
    },
    "desc": {
-    "zh": "积雪配晶石。冰晶量大，冻品和调温模块都用。",
-    "en": "Snow with crystal. Ice for frozen treats and climate modules."
+    "zh": "霜晶配驯养先出积雪蜂，积雪再配晶石。一巢四份冰晶，冻品和调温模块够用。",
+    "en": "Frost with cultivated gives snow bees, then cross with crystal. Ice for frozen treats and the climate module."
    },
    "pos": [
     4,
-    16
+    6
    ],
    "requires": [
-    "light:x_snowy",
-    "light:x_crystal"
+    "light:x_cultured",
+    "light:x_crystal",
+    "light:b_frost"
    ],
    "tasks": [
     {
@@ -1493,10 +1328,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 1
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_boggy",
@@ -1506,12 +1342,12 @@
     "en": "Bog bees"
    },
    "desc": {
-    "zh": "沼泽配沃土。稳定出泥炭。",
-    "en": "Marsh with humus. Steady peat."
+    "zh": "沼泽配沃土。泥炭能烧锅炉发电。",
+    "en": "Marsh with humus. Peat fuels the boiler."
    },
    "pos": [
     2,
-    4
+    0
    ],
    "requires": [
     "light:x_humus",
@@ -1535,7 +1371,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_nutrient",
@@ -1550,7 +1387,7 @@
    },
    "pos": [
     3,
-    9
+    4
    ],
    "requires": [
     "light:x_humus",
@@ -1574,7 +1411,8 @@
      "item": "strain_culture",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_mutant",
@@ -1589,7 +1427,7 @@
    },
    "pos": [
     6,
-    9
+    4
    ],
    "requires": [
     "light:x_nutrient",
@@ -1613,7 +1451,8 @@
      "item": "royal_jelly",
      "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_tinter",
@@ -1628,7 +1467,7 @@
    },
    "pos": [
     1,
-    8
+    9
    ],
    "requires": [
     "light:x_cultured",
@@ -1647,7 +1486,8 @@
      "item": "mutagen",
      "count": 1
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_white",
@@ -1657,12 +1497,12 @@
     "en": "White dye bees"
    },
    "desc": {
-    "zh": "调色配霜晶。白染料供村庄装饰。",
-    "en": "Tinter with frost. White dye for the village."
+    "zh": "调色配霜晶。白染料做白玻璃和涂料。",
+    "en": "Tinter with frost. White dye for glass and paint."
    },
    "pos": [
     2,
-    3
+    11
    ],
    "requires": [
     "light:x_tinter",
@@ -1683,10 +1523,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_black",
@@ -1696,12 +1537,12 @@
     "en": "Black dye bees"
    },
    "desc": {
-    "zh": "调色配煤脉。黑染料。",
-    "en": "Tinter with coal. Black dye."
+    "zh": "调色配煤脉。黑染料做黑玻璃和黑布。",
+    "en": "Tinter with coal. Black dye for glass and cloth."
    },
    "pos": [
     4,
-    8
+    11
    ],
    "requires": [
     "light:x_tinter",
@@ -1722,10 +1563,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "pollen_cluster",
-     "count": 2
+     "item": "honey",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:x_violet",
@@ -1735,12 +1577,12 @@
     "en": "Violet dye bees"
    },
    "desc": {
-    "zh": "赤彩配蓝彩，不用种花。营建核心那一路要紫染料。",
+    "zh": "赤彩配蓝彩，不用种花。紫染料做玻璃和布，营建核心那一路也要。",
     "en": "Red with blue, no flowers. The village core path wants violet dye."
    },
    "pos": [
     0,
-    13
+    5
    ],
    "requires": [
     "light:b_red",
@@ -1764,7 +1606,8 @@
      "item": "beeswax",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:i_build",
@@ -1779,7 +1622,7 @@
    },
    "pos": [
     0,
-    9
+    8
    ],
    "requires": [
     "light:b_yard",
@@ -1807,22 +1650,17 @@
     "en": "Powering up"
    },
    "desc": {
-    "zh": "接上任意电源，电不够就停工。先用原野蜂试产。",
+    "zh": "接上任意电源，电不够就停工。先用原野蜂试产一批。",
     "en": "Connect power; it stalls when short. Test with meadow bees."
    },
    "pos": [
     1,
-    7
+    10
    ],
    "requires": [
-    "light:i_build",
-    "light:m_furnace"
+    "light:i_build"
    ],
    "tasks": [
-    {
-     "type": "place",
-     "block": "apiary_industrial_t3"
-    },
     {
      "type": "have",
      "item": "comb_field",
@@ -1832,8 +1670,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
+     "item": "control_board_t1",
+     "count": 1
     }
    ]
   },
@@ -1850,7 +1688,7 @@
    },
    "pos": [
     1,
-    6
+    11
    ],
    "requires": [
     "light:i_build",
@@ -1869,7 +1707,8 @@
      "item": "pollen_cluster",
      "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:i_yield",
@@ -1884,7 +1723,7 @@
    },
    "pos": [
     2,
-    2
+    12
    ],
    "requires": [
     "light:i_power"
@@ -1899,8 +1738,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "beeswax",
-     "count": 8
+     "item": "royal_jelly",
+     "count": 1
     }
    ]
   },
@@ -1917,7 +1756,7 @@
    },
    "pos": [
     2,
-    1
+    13
    ],
    "requires": [
     "light:i_power",
@@ -1932,10 +1771,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
+     "item": "ice_shard",
+     "count": 4
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:i_climate",
@@ -1945,12 +1785,12 @@
     "en": "Climate control"
    },
    "desc": {
-    "zh": "自动把蜂场气候向蜂王适宜值挪一档，异地蜂在家也能养。",
-    "en": "Nudges the climate one step toward what the queen likes."
+    "zh": "调温要冰晶（霜晶蜂或冰川蜂），调湿要黏土（陶土蜂）。装上后气候向蜂王适宜值挪一档。",
+    "en": "Temperature needs ice from frost or glacier bees, humidity needs clay. Each nudges the climate one step."
    },
    "pos": [
     3,
-    7
+    10
    ],
    "requires": [
     "light:i_power",
@@ -1970,10 +1810,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "honey",
-     "count": 16
+     "item": "gear",
+     "count": 1
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:i_loop",
@@ -1988,7 +1829,7 @@
    },
    "pos": [
     2,
-    0
+    14
    ],
    "requires": [
     "light:i_power"
@@ -2002,8 +1843,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 2
+     "item": "iron_ingot",
+     "count": 16
     }
    ]
   },
@@ -2020,7 +1861,7 @@
    },
    "pos": [
     3,
-    0
+    14
    ],
    "requires": [
     "light:i_loop",
@@ -2045,8 +1886,8 @@
    "rewards": [
     {
      "type": "item",
-     "item": "royal_jelly",
-     "count": 2
+     "item": "iron_plate",
+     "count": 16
     }
    ]
   },
@@ -2063,7 +1904,7 @@
    },
    "pos": [
     4,
-    0
+    14
    ],
    "requires": [
     "light:i_hands_off",
@@ -2084,10 +1925,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "mutagen",
-     "count": 4
+     "item": "control_board_t1",
+     "count": 2
     }
-   ]
+   ],
+   "optional": true
   },
   {
    "id": "light:i_feed_core",
@@ -2102,7 +1944,7 @@
    },
    "pos": [
     5,
-    0
+    14
    ],
    "requires": [
     "light:i_bank",
@@ -2133,10 +1975,11 @@
    "rewards": [
     {
      "type": "item",
-     "item": "royal_jelly",
-     "count": 4
+     "item": "beeswax",
+     "count": 8
     }
-   ]
+   ],
+   "optional": true
   }
  ]
 }
