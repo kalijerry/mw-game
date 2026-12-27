@@ -5195,6 +5195,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:high_level_waste",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hive_frame_climate",
       "texture": "item/parcel"
     },
@@ -11197,6 +11201,10 @@
     {
       "key": "base:vinegar",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:vitrified_waste",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:void_glass_plate",
