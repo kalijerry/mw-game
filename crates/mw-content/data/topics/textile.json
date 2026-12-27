@@ -1,0 +1,43 @@
+{
+ "names": {
+  "bleach_effluent": "漂白废水"
+ },
+ "fluids": [
+  "bleach_effluent"
+ ],
+ "dump_fluids": [
+  "bleach_effluent"
+ ],
+ "fluid_recipes": [
+  {
+   "key": "bleach_chlorine",
+   "station": "chem_controller",
+   "items": [
+    [
+     "cloth",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "chlorine",
+     500
+    ]
+   ],
+   "outputs": [
+    [
+     "bleach_effluent",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "bleached_cloth",
+     8
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 80
+  }
+ ]
+}

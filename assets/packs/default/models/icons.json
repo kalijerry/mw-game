@@ -891,6 +891,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blister_copper",
       "texture": "item/iron_ore"
     },
