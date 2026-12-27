@@ -43,11 +43,12 @@ impl Title {
             rail.y + (rail.h * 0.11).clamp(32.0, 96.0) + 84.0
         };
         let footer_reserve = if compact { 44.0 } else { 64.0 };
-        let avail_h = (rail.bottom() - footer_reserve - header_bottom).max(160.0);
-        let gap = if compact { 5.0 } else { 9.0 };
-        let base_row = ((avail_h - gap * (ITEMS.len() as f32 - 1.0)) / ITEMS.len() as f32)
-            .clamp(24.0, if compact { 32.0 } else { 38.0 });
         let primary_extra = if self.has_save && !compact { 8.0 } else { 0.0 };
+        let avail_h = rail.bottom() - footer_reserve - header_bottom - primary_extra;
+        let rows = ITEMS.len() as f32;
+        let gap = ((avail_h - rows * 26.) / (rows - 1.)).clamp(2., if compact { 5. } else { 9. });
+        let base_row =
+            ((avail_h - gap * (rows - 1.)) / rows).clamp(20.0, if compact { 32.0 } else { 38.0 });
 
         let mut y = header_bottom;
         for idx in 0..i {
@@ -220,6 +221,10 @@ impl Title {
                 vec![]
             }
             5 => {
+                self.sounds.push(crate::ui_audio::UiSound::Click);
+                vec![TitleAction::FittingRoom]
+            }
+            6 => {
                 self.sounds.push(crate::ui_audio::UiSound::Back);
                 vec![TitleAction::Exit]
             }

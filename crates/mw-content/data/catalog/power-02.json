@@ -80,6 +80,24 @@
     {
       "file": "content",
       "section": "5",
+      "listed_as": "turbine_rotor_superalloy",
+      "ids": [
+        "base:turbine_rotor_superalloy"
+      ],
+      "name": "高温合金叶轮",
+      "kind": "item",
+      "class": "component",
+      "tier": "6",
+      "role": "最佳流量 3,200，峰值效率 92%，寿命 320 小时",
+      "origin": "large-turbines.md",
+      "phase": "first",
+      "existing": [
+        "base:turbine_rotor_superalloy"
+      ]
+    },
+    {
+      "file": "content",
+      "section": "5",
       "listed_as": "blade_wood",
       "ids": [
         "base:blade_wood"

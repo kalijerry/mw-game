@@ -15,11 +15,12 @@ pub const VALVE_DEFAULT_PERMILLE: u64 = 1_000;
 pub const WATER_PER_10_ML_STEAM: u64 = 9;
 
 /// 叶轮物品登记 id 与其能级，按能级升序，与 `ROTORS` 同序。
-pub const ROTOR_IDS: [(&str, u8); 4] = [
+pub const ROTOR_IDS: [(&str, u8); 5] = [
     ("base:turbine_rotor_iron", 2),
     ("base:turbine_rotor_steel", 3),
     ("base:turbine_rotor_titanium", 4),
     ("base:turbine_rotor_refractory", 5),
+    ("base:turbine_rotor_superalloy", 6),
 ];
 
 /// 按叶轮物品 id 查预设叶轮。

@@ -27,6 +27,7 @@ mod draw;
 pub struct TitleScene {
     shell: Shell,
     title: Title,
+    fitting: Option<crate::fitting::Window>,
     translator: Translator,
     points: (f32, f32),
     scale: f32,
@@ -101,6 +102,7 @@ impl TitleScene {
         }
         Ok(Self {
             title,
+            fitting: None,
             translator: Translator::new(scale),
             points: (0., 0.),
             scale,
