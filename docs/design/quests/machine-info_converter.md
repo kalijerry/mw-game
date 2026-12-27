@@ -1,12 +1,16 @@
 # 功率器件与直流输电（machine:info_converter）
 
-共 20 个任务。本文件由任务数据生成，不要手改。
+共 24 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
+| machine:cool_air | 风冷散热 | machine:rectifier_si | 合成 air_radiator ×2 | plate_aluminum ×4 |
 | machine:sic_powder | 合成碳化硅 | machine:si_raw | 机器产出 sic_powder ×16 | graphite_powder ×8 |
+| machine:cool_water | 水冷散热 | machine:cool_air | 持有 water_cooler ×1 | iron_plate ×6 |
 | machine:si_module | 硅功率模块 | machine:si_raw | 机器产出 power_module_si ×16 | iron_plate ×8 |
+| machine:cool_air_fit | 围着柜子放 | machine:cool_air | 放置 air_radiator ×2 | wire ×8 |
 | machine:sic_boule | 升华长晶 | machine:sic_powder | 机器产出 sic_boule ×2 | powder_silicon ×8 |
+| machine:cool_water_fit | 接上水管 | machine:cool_water | 放置 water_cooler ×1 | fluid_pipe ×8 |
 | machine:power_scrap | 拆坏模块（可选） | machine:si_module | 交付 power_scrap ×8 | copper_plate ×8 |
 | machine:sic_wafer | 切碳化硅片 | machine:sic_boule | 机器产出 sic_wafer ×16 | graphite_powder ×8 |
 | machine:sic_kerf | 回收磨料（可选） | machine:sic_wafer | 交付 sic_kerf ×32 | sic_powder ×16 |

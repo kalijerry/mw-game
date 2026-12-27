@@ -11,6 +11,7 @@ mod alloc;
 mod client;
 mod components;
 pub mod convert;
+pub mod cooling;
 mod forest;
 mod grid;
 mod mesh;
