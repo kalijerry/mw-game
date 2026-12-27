@@ -165,3 +165,15 @@ fn alloyers_share_one_alloy_list_and_conserve_mass() {
     assert_eq!(bronze.modes[0].duration_ms, 4000);
     assert_eq!(bronze.modes[0].power, 80 * 1000 / 4000);
 }
+
+#[test]
+fn shell_cables_follow_the_tier_capacity_table() {
+    let d: serde_json::Value = serde_json::from_str(mw_content::SHELL_JSON).unwrap();
+    let cables = d["cables"].as_array().unwrap();
+    assert_eq!(cables.len(), 8);
+    for (t, c) in cables.iter().enumerate() {
+        assert_eq!(c["block"], format!("base:cable_t{t}"));
+        assert_eq!(c["tier"], t);
+        assert_eq!(c["capacity"], mw_machine::TIER_CAPACITY[t]);
+    }
+}

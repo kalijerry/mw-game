@@ -1,4 +1,4 @@
-//! 钛、硅提纯链和盐氯线的中间物品。配方在壳化工表 `shell_chem.json`，选矿那一步在 `ore_recipes`。
+//! 钛、硅提纯链、盐氯线和铀富集线的中间物品。配方在壳化工表 `shell_chem.json`，选矿那一步在 `ore_recipes`。
 
 use std::collections::BTreeSet;
 
@@ -13,6 +13,9 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("raw_silicon", "工业硅", 0x6E_72_78),
     ("polysilicon", "多晶硅", 0x8E_98_A8),
     ("chloride_residue", "氯化残渣", 0x8A_86_6A),
+    ("yellowcake", "铀黄饼", 0xD8_C0_30),
+    ("depleted_uranium", "贫铀", 0x55_5E_52),
+    ("uranium_pellet", "铀燃料芯块", 0x3E_52_3A),
 ];
 
 /// 追加物品表里还没有的中间物品。

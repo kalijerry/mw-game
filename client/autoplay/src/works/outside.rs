@@ -5,12 +5,15 @@
 
 use super::Hall;
 use crate::bot::{Bot, Stuck};
+use mw_play::sorter_api::cover::{cover_item, CoverWant};
 
 /// 一座厂房墙外怎么接。
 pub(super) struct Spec {
     print: &'static str,
     /// 墙外依次摆下的东西。
     parts: &'static [([i32; 3], &'static str)],
+    /// 哪台机器的哪一面贴泵件、抽第几个输出罐（从 1 起）；面序号 0 至 5 是 ±x、±y、±z。
+    pumps_on: &'static [([i32; 3], u8, u8)],
     /// 往哪个进料口投什么、投多少。
     feeds: &'static [([i32; 3], &'static str, u32)],
     /// 出料口、成品、要几件。
@@ -36,12 +39,16 @@ const SPECS: [Spec; 1] = [Spec {
         ([-3, 1, 4], "still_t1"),
         ([-2, 1, 4], "fluid_pipe"),
         ([-1, 1, 4], "fluid_pipe"),
-        // 氢：水泵、电解机。管子只能从第一个输出罐取，氧气取不出来。
+        // 氢和氧：水泵、电解机。氢走默认的第一个输出罐；氧从南面贴泵件抽第二个。
         ([-5, 1, 6], "water_pump_t1"),
         ([-4, 1, 6], "fluid_pipe"),
         ([-3, 1, 6], "electrolyzer_t1"),
         ([-2, 1, 6], "fluid_pipe"),
         ([-1, 1, 6], "fluid_pipe"),
+        ([-3, 1, 7], "fluid_pipe"),
+        ([-3, 1, 8], "fluid_pipe"),
+        ([-2, 1, 8], "fluid_pipe"),
+        ([-1, 1, 8], "fluid_pipe"),
         // 两行之间走一条一档电缆，发电机都在西头：贴着管子的发电机会让管子多出一个端点。
         ([-3, 1, 5], "cable_t1"),
         ([-4, 1, 5], "cable_t1"),
@@ -63,7 +70,11 @@ const SPECS: [Spec; 1] = [Spec {
         ([41, 1, 6], "cable_t5"),
         ([42, 1, 6], "creative_source"),
     ],
-    feeds: &[([0, 1, 2], "polysilicon", 64)],
+    pumps_on: &[([-3, 1, 6], 4, 2)],
+    feeds: &[
+        ([0, 1, 2], "polysilicon", 64),
+        ([0, 1, 14], "mask_blank", 4),
+    ],
     product: ([40, 1, 9], "chip_g2", 8),
 }];
 
@@ -76,9 +87,22 @@ impl Bot {
         let id = hall.print.id;
         let spec = SPECS.iter().find(|s| s.print == id);
         let spec = spec.ok_or_else(|| format!("还不会给 {id} 接线"))?;
+        self.built = Some([hall.at([0, 0, 0]), hall.at(hall.print.last)]);
         for &(cell, item) in spec.parts {
             self.give(item, 1)?;
             self.place_firmly(item, hall.at(cell))?;
+        }
+        // 泵件要在发电前贴好，不然第二根管子会先抽到氢。
+        for &(cell, face, outlet) in spec.pumps_on {
+            let at = hall.at(cell);
+            let want = CoverWant::PumpAt {
+                pull: false,
+                tier: 0,
+                outlet,
+            };
+            self.give("cover_pump_t0", 1)?;
+            self.face(at)?;
+            self.configure(at, &cover_item(face, Some(&want)))?;
         }
         for &(cell, item) in spec.parts {
             // 厂房能量口是五档。

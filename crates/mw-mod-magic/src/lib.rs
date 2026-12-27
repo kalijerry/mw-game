@@ -37,6 +37,7 @@ mod infusion_gear;
 mod infusion_industry;
 mod intent;
 mod lattice;
+mod life_area;
 mod life_codec;
 mod life_core;
 mod life_modules;
