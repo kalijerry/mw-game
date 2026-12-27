@@ -2,7 +2,9 @@
 
 import unittest
 
-from merge_registries import add_both, resolve, PACKS_LIB
+import json
+
+from merge_registries import add_both, resolve, ICON_TABLE, PACKS_LIB
 
 BASE = "mod a;\nmod z;\n"
 
@@ -25,6 +27,14 @@ class AddOnlyMergeTest(unittest.TestCase):
         theirs = head + "pub use site_page::{\n    a,\n    c,\n    d,\n    e,\n};\n"
         merged = resolve(PACKS_LIB, base, ours, theirs)[PACKS_LIB]
         self.assertIn("    a,\n    b,\n    c,\n    d,\n    e,\n", merged)
+
+    def test_icon_entries_that_sort_next_to_each_other(self):
+        def table(*names):
+            icons = [{"key": n, "texture": n} for n in names]
+            return json.dumps({"format": 1, "cell": 16, "icons": icons}, indent=2) + "\n"
+
+        merged = resolve(ICON_TABLE, table("a", "z"), table("a", "mine", "z"), table("a", "main", "z"))
+        self.assertEqual(merged[ICON_TABLE], table("a", "main", "mine", "z"))
 
     def test_reexports_without_a_cfg_are_not_mixed_up(self):
         text = 'mod x;\npub use site_page::{a, b, c};\nfn f() {};\n#[cfg(y)]\npub use site_page::{d, e, f};\n'
