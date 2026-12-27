@@ -28,7 +28,15 @@ pub(crate) const TOPIC: Topic = Topic {
         ("ion_clean", "洗脱树脂", 0xA3_86_50),
     ],
     uses: &[
-        ("ion_elute", ("ion_clean", 4), &[("ion_spent", 4), ("salt", 1)]),
-        ("ion_reuse", ("ion_beads", 4), &[("ion_clean", 4), ("lye", 1)]),
+        (
+            "ion_elute",
+            ("ion_clean", 4),
+            &[("ion_spent", 4), ("salt", 1)],
+        ),
+        (
+            "ion_reuse",
+            ("ion_beads", 4),
+            &[("ion_clean", 4), ("lye", 1)],
+        ),
     ],
 };

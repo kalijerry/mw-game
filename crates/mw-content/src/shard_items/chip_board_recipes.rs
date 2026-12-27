@@ -11,7 +11,7 @@ const TIER_ABOVE_GENERATION: usize = 3;
 
 /// 芯片控制板配方。要排在不用芯片的配方前面：装配机默认取第一条开得了工的，放了芯片就该用上。
 pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
-    let mut recipes: Vec<_> = [5usize, 7]
+    [5usize, 7]
         .into_iter()
         .filter_map(|tier| {
             let chip = format!("ic_g{}", tier - TIER_ABOVE_GENERATION);
@@ -35,16 +35,7 @@ pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
                 })
             })
         })
-        .collect();
-    let data = include_str!("board_process.json");
-    let rows: Vec<Value> = serde_json::from_str(data).expect("电路板与过滤耗材配方");
-    recipes.extend(rows.into_iter().filter(|row| {
-        let output = row["output"]["item"].as_str().unwrap_or_default();
-        let inputs = row["inputs"].as_array().into_iter().flatten();
-        let mut keys = inputs.map(|s| s["item"].as_str().unwrap_or_default());
-        exists(output) && keys.all(exists)
-    }));
-    recipes
+        .collect()
 }
 
 /// 电路板和水处理的单机物料。

@@ -20,11 +20,13 @@ fn rinse_water_caps_yield_and_scrap_is_conserved() {
             "plant_control+plant_power",
             "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
         ];
-        let port = out(build(&mut hall, "plant_terminal_wafer", &["hydrogen"], &rows));
+        let far = build(&mut hall, "plant_terminal_wafer", &["hydrogen"], &rows);
+        let port = out(far);
         hall.put(BlockPos::new(4, 2, 4), rig);
         hall.flush();
         hall.run(120_000);
-        load(&mut hall, &[("wafer_g2", 1), (water, 1)], &[("hydrogen", 50)]);
+        let goods = [("wafer_g2", 1), (water, 1)];
+        load(&mut hall, &goods, &[("hydrogen", 50)]);
         hall.run(120_000);
         assert_eq!(hall.output(port, "chip_g2"), good, "{rig}");
         assert_eq!(hall.output(port, "fines_silicon"), 8 - good, "{rig}");
@@ -40,7 +42,16 @@ fn standalone_boards_and_the_water_cycle_are_reachable() {
     let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
     let mut raw: BTreeSet<_> = RAW.split_whitespace().collect();
     let standalone = reachable_from(&items, &recipes, raw.iter().copied(), |_| true).unwrap();
-    for key in ["pcb_soldered", "smd_rework", "smd_panel", "scrubber"] {
+    for key in [
+        "copper_foil",
+        "pcb_laminate",
+        "via_seed",
+        "smd_cap",
+        "pcb_soldered",
+        "smd_rework",
+        "smd_panel",
+        "scrubber",
+    ] {
         assert!(standalone.contains(key), "{key}");
     }
     let have = loop {
@@ -84,7 +95,8 @@ fn two_litres_make_twelve_polished_portions() {
         "plant_control+plant_power",
         "water_settler_t4+water_aerator_t4+water_filter_t4+plant_control+plant_power",
     ];
-    let port = out(build(&mut hall, "plant_terminal_water", &["water"], &rows));
+    let far = build(&mut hall, "plant_terminal_water", &["water"], &rows);
+    let port = out(far);
     let stations = ["ion_softener", "ion_membrane", "ion_exchange", "ion_polish"];
     for (x, rig) in (3..).zip(stations) {
         hall.put(BlockPos::new(x, 2, 4), rig);
