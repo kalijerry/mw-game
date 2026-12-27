@@ -52,7 +52,6 @@ from pack_gui import gui_tiles
 from pack_handdrawn import NAMES as HAND, NEW as HAND_ONLY, icons as hand_icons, item_originals, load as load_hand
 from pack_icon_kit import kit_icons
 from pack_icons32 import drawn32
-from pack_item_rules_wide import ORBIT_ITEMS
 from pack_item_looks import drop_icon, table_icons
 from pack_fluid_fields import FLUID_COLORS
 from pack_icons_native import conduit_icons, native_icons
@@ -121,7 +120,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "display_panel", "display_panel_fine",
               "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
               "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
-              "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable", *ORBIT_ITEMS,
+              "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
+              *("orb_" + k for k in "ring hub hub_ship datum bus grid grid_ship voltage stack air air_ship pressure isolator lab lab_ship blank rack battery power_ship flask ice ice_ship seed crucible crystal_ship crystal preform spool fiber_ship fiber charge ampoule alloy_ship alloy gauge reference".split()),
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
               "server_node", "server_node_optical",

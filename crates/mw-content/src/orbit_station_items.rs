@@ -1,6 +1,9 @@
 //! 轨道站装配链。舱段和试样由发射场交接，只有地面装配在这里登记。
 
-use crate::whole_machines::Topic;
+use crate::whole_machines::{Entry, Topic};
+
+// 复用发射场的四种设备，登记空表供资源工具读取。
+const MACHINES: [Entry; 0] = [];
 
 macro_rules! make {
     ($key:literal, $count:literal, $($part:expr),+ $(,)?) => {
@@ -9,7 +12,7 @@ macro_rules! make {
 }
 
 pub(crate) const TOPIC: Topic = Topic {
-    machines: &[],
+    machines: &MACHINES,
     goods: &[
         ("orb_ring", "捕获环", 0x71_aa_c6),
         ("orb_hub", "对接核心舱", 0xe1_b2_50),
