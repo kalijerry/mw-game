@@ -8,7 +8,7 @@ use mw_machine::{Dropped, Factory};
 use mw_mod_factory::RailSetting;
 use mw_mod_rail::{
     wagon_for, Cargo, RailSite, Rules, StationIo, StationView, TrainMark, Wagon, LOCOS, MAX_LINE,
-    MAX_SLOT, SUBSTATION_POWER, WAGONS,
+    MAX_NEED, MAX_SLOT, SUBSTATION_POWER, WAGONS,
 };
 use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
@@ -67,6 +67,23 @@ impl StationIo for Slots<'_> {
             }
         });
         got.unwrap_or(0)
+    }
+
+    fn arrived(&mut self, station: BlockPos3, cargo: Cargo) -> u64 {
+        let held = self.0.with_machine(at(station), |m| match cargo {
+            Cargo::Item(item) => {
+                let items = m.output.items().into_iter();
+                items.filter(|s| s.0 == item).map(|s| u64::from(s.1)).sum()
+            }
+            Cargo::Fluid(fluid) => m
+                .tanks_out
+                .iter()
+                .filter_map(|t| t.read().unwrap_or_else(|e| e.into_inner()).contents())
+                .filter(|c| c.0 == fluid)
+                .map(|c| u64::from(c.1))
+                .sum(),
+        });
+        held.unwrap_or(0)
     }
 
     fn put(&mut self, station: BlockPos3, cargo: Cargo, n: u64) -> u64 {
@@ -212,6 +229,8 @@ impl FactoryState {
             RailSetting::Line(n) => n <= MAX_LINE,
             RailSetting::Slot(n) => n <= MAX_SLOT,
             RailSetting::WaitFull(_) | RailSetting::Priority(_) => true,
+            RailSetting::Takes(n) => n <= WAGONS.len() as u16,
+            RailSetting::Need(n) => n <= MAX_NEED,
         };
         in_range && self.rail_view(pos).is_some()
     }
@@ -224,6 +243,8 @@ impl FactoryState {
             RailSetting::Slot(n) => site.set_slot(pos, n),
             RailSetting::WaitFull(on) => site.set_wait_full(pos, on),
             RailSetting::Priority(on) => site.set_priority(pos, on),
+            RailSetting::Takes(n) => site.set_takes(pos, n as u8),
+            RailSetting::Need(n) => site.set_need(pos, n),
         }
     }
 

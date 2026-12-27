@@ -169,6 +169,9 @@ impl Railway {
                 train.limit = 0;
                 train.unloading = true;
                 train.waited = 0;
+                if !train.away {
+                    self.next_stop(home);
+                }
             }
         }
     }
