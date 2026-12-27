@@ -155,7 +155,8 @@ impl Play {
         let mut raw_scroll = std::mem::take(&mut self.scroll);
         // 联机时只有服务端认的创造身份才能按高速飞，否则会被拉回。
         let creative = self.vui.ui.mode() == crate::survival::Mode::Creative;
-        self.game.set_cruise(self.net.is_none() || creative);
+        let fast = creative || self.game.omni_flight();
+        self.game.set_cruise(self.net.is_none() || fast);
         let alive = !self.game.vitals_view().dead;
         let pad_dash = scene == PadScene::Flight
             && pad.action_held_in(pad_binds, PadScene::Flight, Action::Dash);
