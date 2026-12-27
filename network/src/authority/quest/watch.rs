@@ -162,8 +162,11 @@ pub(in crate::authority) fn signal(st: &mut AuthorityState, player: PlayerId, ke
     record(st, player, Event::Signal(key, n));
 }
 
-/// 全服共有的事（发射台到货）：在线的每个队伍各记一次。
+/// 全服共有的事（发射台到货、跃迁门验收）：在线的每个队伍各记一次；`n` 为 0 不记。
 pub(in crate::authority) fn signal_online(st: &mut AuthorityState, key: &str, n: u32) {
+    if n == 0 {
+        return;
+    }
     let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
     let mut teams = std::collections::BTreeMap::new();
     for player in online {

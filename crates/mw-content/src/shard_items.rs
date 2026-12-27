@@ -161,6 +161,7 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
+    retired::legacy_aliases(catalog, &is_known);
     let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))

@@ -69,6 +69,8 @@ pub struct MachineWindow {
     pub faces: u16,
     /// 机器自带的小储罐，输入在前。
     pub tanks: Vec<crate::SideTank>,
+    /// 这台机器有专用页面时，页面的编码（`mw_packs::SitePage`），客户端改开那一页；没有为空。
+    pub page: Vec<u8>,
 }
 
 /// 窗口里列出的一条停摆记录。

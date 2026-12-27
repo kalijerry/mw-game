@@ -69,6 +69,27 @@
    },
    "state": "能做出",
    "issue": 4867
-  }
- ]
+  },
+    {
+      "name": "流域与梯级水库",
+      "chain": "坝址 → 蓄水 → 梯级电站 → 泄洪和生态流量 → 丰枯调度",
+      "quests": {"step": 5, "process": 6, "line": 5, "plant": 1},
+      "state": "没有",
+      "issue": 5281
+    },
+    {
+      "name": "联合循环",
+      "chain": "燃机 → 双压、三压余热锅炉 → 汽轮机 → 抽汽供热",
+      "quests": {"step": 3, "process": 6, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5281
+    },
+    {
+      "name": "黑启动与分区恢复",
+      "chain": "自启动机组 → 厂用电 → 逐区送电 → 并网同期",
+      "quests": {"step": 4, "process": 5, "line": 5, "plant": 0},
+      "state": "没有",
+      "issue": 5281
+    }
+  ]
 }
