@@ -1,0 +1,36 @@
+{
+ "machines": [
+  {"block": "base:zinc_bath", "station": "zinc_bath", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [16000], "tanks_out": [16000]},
+  {"block": "base:nickel_bath", "station": "nickel_bath", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [16000], "tanks_out": [16000]},
+  {"block": "base:chrome_bath", "station": "chrome_bath", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [16000], "tanks_out": [16000]},
+  {"block": "base:anodize_bath", "station": "anodize_bath", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [16000], "tanks_out": [16000]}
+ ],
+ "baths": [
+  {"block": "base:zinc_bath", "seal": false},
+  {"block": "base:nickel_bath", "seal": false},
+  {"block": "base:chrome_bath", "seal": false},
+  {"block": "base:anodize_bath", "seal": true}
+ ],
+ "bath_parts": [
+  {"block": "base:degrease_tank", "part": "degrease"},
+  {"block": "base:pickle_tank", "part": "pickle"},
+  {"block": "base:rinse_tank", "part": "rinse"},
+  {"block": "base:seal_tank", "part": "seal"},
+  {"block": "base:rack_hoist", "part": "hoist"}
+ ],
+ "fluid_recipes": [
+  {"key": "plate_zinc_coat", "station": "zinc_bath", "items": [["plate_steel", 8], ["ingot_zinc", 1], ["zinc_salt", 1], ["lye", 1], ["pickle_bath", 1]], "inputs": [["water", 8000]], "outputs": [["waste_water", 8000]], "item_outputs": [["galvanized_plate", 8], ["spent_pickle", 1]], "time_ms": 10000, "energy": 200},
+  {"key": "plate_nickel_coat", "station": "nickel_bath", "items": [["plate_steel", 8], ["ingot_nickel", 1], ["nickel_salt", 1], ["lye", 1], ["pickle_bath", 1]], "inputs": [["water", 8000]], "outputs": [["nickel_wastewater", 8000]], "item_outputs": [["nickel_plated_plate", 8], ["spent_pickle", 1]], "time_ms": 10000, "energy": 320},
+  {"key": "plate_chrome_coat", "station": "chrome_bath", "items": [["rod_steel", 8], ["ingot_chromium", 1], ["chrome_salt", 1], ["lye", 1], ["pickle_bath", 1]], "inputs": [["water", 8000]], "outputs": [["chrome_wastewater", 8000]], "item_outputs": [["chrome_roll", 4], ["spent_pickle", 1]], "time_ms": 10000, "energy": 480},
+  {"key": "anodize_aluminum", "station": "anodize_bath", "items": [["plate_aluminum", 8], ["anodize_electrolyte", 1], ["lye", 1]], "inputs": [["water", 8000]], "outputs": [["waste_water", 8000]], "item_outputs": [["anodized_plate", 8]], "time_ms": 10000, "energy": 400},
+  {"key": "make_zinc_salt", "station": "chem_controller", "items": [["ingot_zinc", 1]], "inputs": [["sulfuric_acid", 500]], "outputs": [], "item_outputs": [["zinc_salt", 4]], "time_ms": 6000, "energy": 120},
+  {"key": "make_nickel_salt", "station": "chem_controller", "items": [["ingot_nickel", 1]], "inputs": [["sulfuric_acid", 500]], "outputs": [], "item_outputs": [["nickel_salt", 4]], "time_ms": 6000, "energy": 120},
+  {"key": "make_chrome_salt", "station": "chem_controller", "items": [["ingot_chromium", 1]], "inputs": [["sulfuric_acid", 500]], "outputs": [], "item_outputs": [["chrome_salt", 4]], "time_ms": 6000, "energy": 120},
+  {"key": "make_anodize_electrolyte", "station": "chem_controller", "inputs": [["sulfuric_acid", 500], ["water", 1500]], "outputs": [], "item_outputs": [["anodize_electrolyte", 4]], "time_ms": 4000, "energy": 80},
+  {"key": "make_pickle_bath", "station": "chem_controller", "inputs": [["sulfuric_acid", 1000], ["water", 1000]], "outputs": [], "item_outputs": [["pickle_bath", 4]], "time_ms": 4000, "energy": 80},
+  {"key": "regenerate_pickle", "station": "chem_controller", "items": [["spent_pickle", 4]], "inputs": [["water", 1000]], "outputs": [["sulfuric_acid", 500]], "item_outputs": [["iron_salt", 2]], "time_ms": 8000, "energy": 240},
+  {"key": "reduce_chrome_wastewater", "station": "chem_controller", "items": [["iron_salt", 1], ["lye", 1]], "inputs": [["chrome_wastewater", 4000]], "outputs": [["waste_water", 4000]], "item_outputs": [["chrome_sludge", 1]], "time_ms": 6000, "energy": 120},
+  {"key": "precipitate_nickel_wastewater", "station": "chem_controller", "items": [["lye", 1]], "inputs": [["nickel_wastewater", 4000]], "outputs": [["waste_water", 4000]], "item_outputs": [["nickel_sludge", 1]], "time_ms": 6000, "energy": 120},
+  {"key": "recover_nickel_ions", "station": "chem_controller", "items": [["resin", 1]], "inputs": [["nickel_wastewater", 8000]], "outputs": [["waste_water", 8000]], "item_outputs": [["nickel_salt", 1]], "time_ms": 12000, "energy": 240}
+ ]
+}

@@ -1,0 +1,53 @@
+bone_bench 1 1 1
+#
+
+tanning_vat 1 1 1
+#
+
+lime_pit 1 1 1
+#
+
+lime_kiln 1 1 1
+#
+
+bloomery 1 1 1
+#
+
+crucible_furnace 1 1 1
+#
+
+wheel_blast 1 1 1
+#
+
+shaft_workshop 1 1 1
+#
+
+sieve 1 1 1
+#
+
+sieve_t2 1 1 1
+#
+
+shaking_table_t2 1 1 1
+#
+
+jig_t2 2 2 2
+##
+##
+
+##
+##
+
+flotation_t3 3 2 2
+###
+###
+
+###
+###
+
+roaster_t2 2 2 2
+##
+##
+
+##
+##
