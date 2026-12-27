@@ -1,0 +1,247 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_tube",
+      "title": {
+        "zh": "电气时代：真空管",
+        "en": "Electric era: vacuum tubes"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "vacuum_tube",
+      "order": 52
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:vacuum_tube",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "真空管",
+        "en": "Vacuum tubes"
+      },
+      "desc": {
+        "zh": "未老化管进二档熔炉老化，八支里筛掉一支，拆回一个玻壳。合格的才是真空管。",
+        "en": "Age the raw tubes in a tier 2 furnace; one in eight is screened out and its bulb recovered. The rest are vacuum tubes."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vacuum_tube",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:tube_unaged"
+      ]
+    },
+    {
+      "id": "machine:tube_boards",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "四档控制板",
+        "en": "Tier 4 control boards"
+      },
+      "desc": {
+        "zh": "一块四档控制板要两支真空管。先备足管子，板子产线才不会停。",
+        "en": "Each tier 4 board takes two tubes. Stock tubes so the board line does not stall."
+      },
+      "pos": [
+        1,
+        -1
+      ],
+      "requires": [
+        "machine:vacuum_tube"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "control_board_t4",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vacuum_tube",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_stock",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "备用管",
+        "en": "Spare tubes"
+      },
+      "desc": {
+        "zh": "交一批真空管作库存。控制件扩产时最先缺的就是它。",
+        "en": "Deliver a stock of tubes. They run short first when control parts scale up."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:tube_boards"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "vacuum_tube",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_supply",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "管子常供",
+        "en": "Tube supply"
+      },
+      "desc": {
+        "zh": "老管子线留一路长期供货，换下来的产能不浪费。",
+        "en": "Keep one lane supplying tubes so spare capacity is not wasted."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:tube_stock"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "vacuum_tube",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
+    },
+    {
+      "id": "machine:tube_bulb",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "吹玻壳",
+        "en": "Glass bulbs"
+      },
+      "desc": {
+        "zh": "成型机把一块玻璃做成两个玻壳。",
+        "en": "The former makes two bulbs from one glass."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_bulb",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_filament",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "阴极丝",
+        "en": "Cathode filament"
+      },
+      "desc": {
+        "zh": "镍线在拉丝机里再拉细成阴极丝。",
+        "en": "The wire drawer draws nickel wire down into cathode filament."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_filament",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_nickel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_unaged",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "抽真空封装",
+        "en": "Evacuate and seal"
+      },
+      "desc": {
+        "zh": "玻壳、阴极丝、铜板和橡胶垫圈在装配机里抽气封口。四路料缺一样就停。",
+        "en": "The assembler evacuates and seals bulb, filament, copper plate and gasket. Any missing feed stalls it."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:tube_bulb",
+        "machine:tube_filament"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_unaged",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rubber_gasket",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

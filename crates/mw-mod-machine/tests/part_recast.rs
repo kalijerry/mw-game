@@ -116,7 +116,12 @@ fn each_drive_tier_has_its_own_process() {
     drive(
         4,
         "base:caster_t2",
-        &[("gear_aluminum", 2), ("wire", 4), ("plate_rubber", 1)],
+        &[
+            ("gear_aluminum", 2),
+            ("wire", 4),
+            ("rubber_gasket", 2),
+            ("lubricating_grease", 1),
+        ],
         ("molten_aluminum", 200),
     );
     drive(

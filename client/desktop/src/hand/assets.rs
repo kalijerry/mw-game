@@ -2,6 +2,7 @@
 
 use glam::{Mat4, Vec3};
 use mw_graphics::voxel::{block_icon::icon_boxes, compose::Image, pack_load::PackStack};
+use mw_scene::voxel::figure::Style;
 use mw_scene::voxel::held::{self, Grip, Quad, ARM_IMAGES};
 use mw_scene::voxel::parts_spec::Templates;
 use serde_json::Value;
@@ -10,8 +11,6 @@ use std::collections::HashMap;
 /// 取方块面图时的边长与气候，和物品栏图标一致。
 const SIZE: u32 = 64;
 const CLIMATE: (f32, f32) = (0.6, 0.5);
-/// 手臂用哪一套皮肤贴图；包里没有时用中性色。
-const SKIN: &str = "base:player_smith";
 /// 中性的衣袖、手套、皮肤。
 const PLAIN: [[u8; 3]; 3] = [[104, 108, 118], [128, 98, 72], [198, 158, 130]];
 
@@ -59,19 +58,33 @@ impl Assets {
         table.into_iter().flat_map(|t| t.keys().cloned()).collect()
     }
 
-    /// 手臂的三张贴图，顺序同 [`ARM_IMAGES`]。
-    pub fn arm(&self) -> Vec<Image> {
-        let skin = |part: &str, plain: [u8; 3]| {
-            let drawn = self.icons.get(&format!("{SKIN}_{part}"));
-            drawn
+    /// 自制款可以只给一张袖子或手套。每个部位独立回退到第三人称基础款、默认款、纯色。
+    /// 可在 `textures/item/player_<造型标识>_<部位>.png` 分别提供 sleeve、glove 和 skin。
+    /// 手腕处的 cuff 可单独覆盖 skin，让袖口颜色独立于手套和衣袖。
+    pub(super) fn arm(&self, (id, style): (&str, Style)) -> [Image; 3] {
+        let read = |who: &str, part: &str| {
+            let key = format!("player_{who}_{part}");
+            self.icons
+                .get(&format!("base:{key}"))
                 .and_then(|name| self.stack.texture(name))
-                .map_or_else(|| flat(plain), Image::first_frame)
+                .or_else(|| self.stack.texture(&format!("item/{key}")))
         };
-        ARM_IMAGES
-            .iter()
-            .zip(PLAIN)
-            .map(|(p, c)| skin(p, c))
-            .collect()
+        std::array::from_fn(|i| {
+            let part = ARM_IMAGES[i];
+            let layer = |who: &str| {
+                if part == "skin" {
+                    read(who, "cuff").or_else(|| read(who, part))
+                } else {
+                    read(who, part)
+                }
+            };
+            (!id.is_empty())
+                .then_some(id)
+                .and_then(layer)
+                .or_else(|| layer(style.key()))
+                .or_else(|| layer(Style::default().key()))
+                .map_or_else(|| flat(PLAIN[i]), Image::first_frame)
+        })
     }
 
     /// 方块 `name`（带命名空间）。花草和带形状的方块按它们的样子，其余是整格小方块。
@@ -218,4 +231,24 @@ fn flat([r, g, b]: [u8; 3]) -> Image {
         height: 1,
         px: vec![r, g, b, 255],
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_custom_glove_does_not_replace_the_sleeve_or_skin() {
+    let mut assets = Assets::load().unwrap();
+    let [sleeve, _, skin] = assets.arm(("", Style::Ranger));
+    let [_, glove, _] = assets.arm(("", Style::Suit));
+    assets.icons.insert(
+        "base:player_sky_glove".into(),
+        "item/player_suit_glove".into(),
+    );
+    let look = ("sky", Style::Ranger);
+    assert_eq!(assets.arm(look), [sleeve.clone(), glove.clone(), skin]);
+    assets.icons.insert(
+        "base:player_sky_cuff".into(),
+        "item/player_smith_sleeve".into(),
+    );
+    let [cuff, _, _] = assets.arm(("", Style::Smith));
+    assert_eq!(assets.arm(look), [sleeve, glove, cuff]);
 }

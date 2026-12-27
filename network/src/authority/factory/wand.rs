@@ -16,7 +16,10 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::wand::{self, Edit, Focus};
 use mw_session::PlayerId;
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+
+mod light;
+mod spread;
 
 /// 把一格的改动翻成玩家意图。改动只会换掉原物品、改数量或拿走一件。
 fn op(views: &BaseViews<'_>, main: &Inventory, edit: Edit) -> Result<Op> {
@@ -103,6 +106,20 @@ pub(in crate::authority) fn plan_use(
     let gathered = (!at_charger)
         .then(|| gather(st, views, main, active.selected, pos))
         .flatten();
+    if let Some(lit) = (!at_charger)
+        .then(|| light::light(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(lit));
+    }
+    if let Some(done) = (!at_charger)
+        .then(|| spread::spread(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(done));
+    }
     let edits: Vec<Edit> = if let Some(edit) = gathered {
         vec![edit]
     } else if !at_charger {
@@ -235,13 +252,23 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
-    /// 站点按钮的任务信号和现有成功次数，见 [`mw_packs::quests::press_tally`]。
-    pub(in crate::authority) fn press_tally(
+    /// `pos` 处节点上装着的实物件；不是节点为空。
+    pub(in crate::authority) fn installed_modules(&self, pos: [Coord; 3]) -> Vec<String> {
+        let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
+        self.state.industry.installed_modules(at)
+    }
+
+    /// 站点上可记任务的累计数。`what` 是按下的按钮，或放进去的物品。
+    pub(in crate::authority) fn quest_tally(
         &self,
         pos: [Coord; 3],
-        button: &str,
+        what: Result<&str, &str>,
     ) -> Option<(String, u64)> {
-        mw_packs::quests::press_tally(self.state.sites.as_ref()?.sim(), pos, button)
+        let sim = self.state.sites.as_ref()?.sim();
+        match what {
+            Ok(button) => mw_packs::quests::press_tally(sim, pos, button),
+            Err(item) => mw_packs::quests::hand_tally(sim, pos, item),
+        }
     }
 
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。

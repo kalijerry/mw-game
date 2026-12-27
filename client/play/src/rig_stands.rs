@@ -5,7 +5,8 @@
 
 use crate::game::VoxelGame;
 use glam::Quat;
-use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
+use mw_scene::voxel::rig::crowd::{Crowd, Stand};
+use mw_scene::voxel::rig::{Look, Placed};
 use mw_world::{coord, hash_bits, BlockId, BlockPos, Chunk, ChunkPos, Coord, World};
 use mw_world::{WorldEvent, CHUNK_SIZE};
 use std::collections::{BTreeMap, HashMap};
@@ -245,10 +246,14 @@ impl VoxelGame {
         self.find_lines(events);
     }
 
-    /// 材质包里机器造型的形状库；没有造型时为空。
-    pub fn rig_crowd(&self) -> Option<mw_scene::voxel::rig::crowd::Crowd> {
+    /// 建材质包里机器造型的形状库；没有造型时为空。建一次要一两秒，返回的活要放到别的线程上做。
+    pub fn rig_crowd(&self) -> Option<impl FnOnce() -> Crowd + Send + 'static> {
+        if self.models.rigs.is_empty() {
+            return None;
+        }
         let slots = self.tile_names().into_iter().map(|(i, n)| (n, i)).collect();
-        (!self.models.rigs.is_empty()).then(|| self.models.rigs.crowd(&slots))
+        let rigs = self.models.rigs.clone();
+        Some(move || rigs.crowd(&slots))
     }
 }
 

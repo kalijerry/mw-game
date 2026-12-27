@@ -168,7 +168,15 @@ impl VaultNet {
         items: &ItemRegistry,
         dt_ms: u64,
     ) {
+        if let Some(factory) = factory.as_deref_mut() {
+            for want in factory.take_restocks() {
+                self.top_up(&want, items, Some(factory));
+            }
+        }
         self.tick_keeps(dt_ms, items, factory.as_deref());
+        if let Some(factory) = factory.as_deref_mut() {
+            self.tick_works(factory, items, dt_ms);
+        }
         self.tick_compute(dt_ms);
         if let Some(factory) = factory.as_deref_mut() {
             self.tick_machine_ports(factory, world, dt_ms);

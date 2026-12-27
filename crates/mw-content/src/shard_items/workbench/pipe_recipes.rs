@@ -128,6 +128,33 @@ const ROWS: &[Row] = &[
             ("H", "part_extract_head"),
         ],
     ),
+    (
+        "transfer_retriever",
+        1,
+        &["BHB", " S ", "BQB"],
+        &[
+            ("B", "plate_brass"),
+            ("Q", "pipe"),
+            ("S", "drive_shaft"),
+            ("H", "part_extract_head"),
+        ],
+    ),
+    (
+        "transfer_node_near",
+        1,
+        &[" G ", "VNV"],
+        &[("G", "gear"), ("V", "part_valve"), ("N", "transfer_node")],
+    ),
+    (
+        "transfer_node_even",
+        1,
+        &["VMV", " N "],
+        &[
+            ("M", "part_mesh"),
+            ("V", "part_valve"),
+            ("N", "transfer_node"),
+        ],
+    ),
 ];
 
 /// 缺料或缺产物的那一条跳过。

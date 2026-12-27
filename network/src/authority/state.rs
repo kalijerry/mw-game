@@ -80,6 +80,7 @@ pub(super) struct AuthorityState {
     pub(super) maker: Option<dim_new::Maker>,
     /// 额外维度定义里的出生点。
     pub(super) voyage: super::voyage_ledger::VoyageHost,
+    pub(super) supply: super::supply::SupplyHost,
     /// 底座四幕主线权威状态（全局单份，不随额外维度切换而换出）。
     pub(super) mainline: super::mainline::MainlineHost,
     pub(super) quest: super::quest::QuestHost,

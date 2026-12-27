@@ -1,7 +1,5 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
-//!
-//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
-//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
 
@@ -37,24 +35,28 @@ mod fuel_recipes;
 mod gear_parts;
 mod groups;
 mod hand_recipes;
+mod iron_age_recipes;
 mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod plain_recipes;
+mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
-mod replaced;
+pub(crate) mod replaced;
 mod report;
 mod research_recipes;
-mod retired;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod suit_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -82,6 +84,7 @@ pub use forging_recipes::{
 };
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
+pub use lab_recipes::sample_byproducts;
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
@@ -92,7 +95,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use research_recipes::research_recipe_ids;
-pub use retired::retired_keys;
+pub use retired::{is_retired, retired_keys};
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -143,7 +146,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
-                "item" if retired::is_retired(item_key(&e.id)) => {}
+                "item" if is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -159,7 +162,6 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-
     let mut items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
@@ -202,7 +204,6 @@ pub fn append_shard_items(
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }
-
     // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
     extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
@@ -254,21 +255,8 @@ pub fn append_shard_items(
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
-    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
-    recipes.extend(lab_recipes::lab_recipes(&all_known));
-    recipes.extend(controller_recipes::controller_recipes(&all_known));
-    recipes.extend(building_recipes::building_recipes(&all_known));
-    recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(workbench::workbench_recipes(&all_known));
-    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
-    recipes.extend(cell_recipes::cell_recipes(&all_known));
-    recipes.extend(station_recipes::station_recipes(&all_known));
-    recipes.extend(car_recipes::car_recipes(&all_known));
-    recipes.extend(alum_recipes::alum_recipes(&all_known));
-    // 小麦由农耕包登记。分片跳过同名物品，磨坊仍可使用已装入的收获物。
-    recipes.extend(era_recipes(&|k| all_known(k) || known.id(k).is_some()));
-    recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(gear_parts::recipes(&all_known));
+    let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
+    recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

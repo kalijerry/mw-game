@@ -10,7 +10,7 @@ impl Play {
             return Ok(());
         }
         let now = Instant::now();
-        crate::trace::begin(now, self.pacer.background());
+        crate::trace::begin(now);
         let dt = self.catch_up(now, self.pacer.background())?;
         begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
         self.poll_remote();
@@ -210,7 +210,7 @@ impl Play {
         self.finish_ui_frame(events);
         self.serve_keymap_request();
         self.watch_quality();
-        timed("pace", || self.limit_rate());
+        self.limit_rate();
         self.window.request_redraw();
         Ok(())
     }

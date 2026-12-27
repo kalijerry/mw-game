@@ -143,19 +143,17 @@ def fixture_blocks():
         "boardwalk_plank": deck((0, 14, 0, 16, 16, 5), (0, 14, 5.5, 16, 16, 10.5), (0, 14, 11, 16, 16, 16)),
         "rope_bridge": entry("planks", *[box(1, 1, z, 15, 2, z + 3, "planks") for z in (0.5, 4.5, 8.5, 12.5)],
                              box(0.5, 0, 0, 1.5, 1, 16, "rope"), box(14.5, 0, 0, 15.5, 1, 16, "rope")),
-        "scarecrow": stand("burlap", "hay_bale_side"), "training_dummy": stand("burlap", "target"), "armor_stand": stand("dark_wood", "dark_wood"),
+        "scarecrow": stand("burlap", "hay_bale_side"), "training_dummy": stand("burlap", "target"),
         "candle": candle(0), "deco_float_candle": candle(5), "deco_chandelier": chandelier(),
-        "fluorescent_tube": housed("lamp_white", (1, 14.5, 6, 15, 16, 10), (0.5, 12.5, 6.5, 2, 14.5, 9.5), (14, 12.5, 6.5, 15.5, 14.5, 9.5), (2, 12.5, 7, 14, 14, 9)),
-        "fluorescent_panel": housed("lamp_white", (0, 15, 0, 16, 16, 16), (1, 14, 1, 15, 15, 15)),
         "status_lamp": housed("lamp_green", (5, 0, 5, 11, 2, 11), (6, 2, 6, 10, 7, 10)),
         "alarm_lamp": housed("lamp_off", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "alarm_lamp_ready": housed("lamp_glow", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "alarm_lamp_lit": housed("lamp_red", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "flower_pot": pot(), "planter_box": planter(), "notice_board": board("notice_board"), "warning_sign": board("warning_sign"),
-        "mailbox": mailbox(), "composter": composter(), "spike_stake": spikes(),
+        "composter": composter(), "spike_stake": spikes(),
         "kitchen_counter": counter("table_top"), "sink": counter("sink_top"), "drying_rack": drying_rack(),
-        "door_airlock": cube("door_airlock", "metal_block"), "door_lock": cube("door_lock", "metal_block"),
-        "safe": cube("safe_front", "metal_block"), "target_block": cube("target", "target"),
+        "door_airlock": cube("door_airlock", "metal_block"),
+        "target_block": cube("target", "target"),
     }
     for metal in ("iron", "steel", "titanium"):
         b["catwalk_ladder_" + metal] = ladder("bar_" + metal)
@@ -193,7 +191,7 @@ def enchant_blocks():
         return {"model": "faces", "faces": {"up": top, "side": side, "down": bottom or side}}
     return {
         "inscription_table": cube("planks", "tech_stone_table_rune_a_violet_t2"),
-        "disenchant_basin": cube("deco_stone_brick", "tech_timber_table_level_down_teal"),
+        "disenchant_basin": cube("deco_stone_brick", "tech_timber_table_link_violet"),
         "fusion_forge": cube("iron_block", "tech_timber_table_merge_gold"),
         "archive_shelf": {"model": "faces", "faces": {"all": "tech_timber_table_book_glow"}},
     }

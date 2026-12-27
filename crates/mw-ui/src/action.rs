@@ -138,6 +138,14 @@ pub enum UiAction {
     DriveInsert {
         slot: usize,
     },
+    /// 磁盘驱动器窗口：这个盘位里的盘换下一档优先级。
+    DrivePriority {
+        slot: usize,
+    },
+    /// 磁盘驱动器窗口：这个盘位里的盘指定或解除指定种类。
+    DrivePartition {
+        slot: usize,
+    },
     /// 通用机柜窗口：点了这个插槽（插手上的部件，或拆下来，由外壳决定）。
     CabinetClick {
         slot: usize,

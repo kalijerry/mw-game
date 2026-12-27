@@ -208,3 +208,75 @@ fn chunk_burst_spans_frames_and_survives_partial_loaded_reports() {
     }
     panic!("未收到断线通知");
 }
+
+#[test]
+fn blocked_fall_redelivers_unchanged_ground_across_a_chunk_corner() {
+    use mw_net::PlayerPose;
+    use mw_network::authority::PullRule;
+    use std::collections::BTreeMap;
+
+    let neighbors = [
+        ChunkPos::new(-1, 0, 0),
+        ChunkPos::new(0, 0, -1),
+        ChunkPos::new(-1, 0, -1),
+    ];
+    let rig = rig_with(&neighbors);
+    let session = join(&rig, TICKET);
+    assert!(session.set_virtual_clock(true));
+    let mut old = BTreeMap::new();
+    let mut spawn = None;
+    wait(&session, "区块角上的四份基线", |event| {
+        match event {
+            SessionEvent::Spawn { feet } => {
+                spawn = Some(*feet);
+                for pos in neighbors.into_iter().chain([HOME]) {
+                    session.chunk_source().try_generate(pos);
+                }
+            }
+            SessionEvent::ChunkUpdated { pos, revision, .. } => {
+                old.insert(*pos, *revision);
+            }
+            _ => {}
+        }
+        spawn.is_some() && old.contains_key(&HOME) && neighbors.iter().all(|p| old.contains_key(p))
+    });
+    session.set_loaded_chunks(old.keys().copied().collect());
+    let send = |feet| {
+        session.advance_virtual_clock(50);
+        session.set_pose(Some(PlayerPose {
+            feet,
+            ..Default::default()
+        }));
+        session.flush_presence();
+    };
+    let corner = [0.125, 1.0, 0.125];
+    for feet in [spawn.unwrap(), corner] {
+        send(feet);
+        wait(&session, "服务端确认脚底", |event| {
+            matches!(event, SessionEvent::Presence { own, settled, .. }
+                if own.feet == feet && settled.0 > 0)
+        });
+    }
+
+    // 贴着区块角尝试下落 5 厘米。世界没有改块，差量查询不会再交付同版本。
+    send([corner[0], 0.95, corner[2]]);
+    let mut blocked = false;
+    wait(&session, "碰撞回退后重交四个区块", |event| {
+        match event {
+            SessionEvent::Presence {
+                why: Some(why),
+                correction: Some(c),
+                ..
+            } => {
+                assert_eq!(why.rule, PullRule::Blocked);
+                assert_eq!(c.pose.feet, corner);
+                blocked = true;
+            }
+            SessionEvent::ChunkUpdated { pos, revision, .. } if blocked => {
+                assert_eq!(old.remove(pos), Some(*revision));
+            }
+            _ => {}
+        }
+        blocked && old.is_empty()
+    });
+}

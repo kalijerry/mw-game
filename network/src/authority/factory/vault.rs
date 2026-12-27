@@ -24,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod blocks;
+mod supply;
 mod vault_apply;
 mod web;
 pub(in crate::authority) use vault_apply::current_rev;
@@ -71,6 +72,12 @@ impl FactoryHost {
         // 与工厂同一张物品表另取一份，编号一致。
         let items = tables.items.fresh();
         let mut net = VaultNet::new(registry);
+        // 旧档的装配卡自带产物，暂停工作台配方后也要阻止新订单继续消耗三档箱子。
+        if let Some(id) = items.id("pack_linked") {
+            if tables.recipes.makers(id).is_empty() {
+                net.suspend_assembly(id);
+            }
+        }
         let mut failed = net.load_state(store, &items);
         let rev = match store.read_state(REV_STATE) {
             Ok(None) => 0,

@@ -46,9 +46,7 @@ impl VoxelGame {
         }
         self.reset_remote_life();
         self.fx.reset_remote_hurt();
-        for pos in self.loaded_chunks() {
-            self.dim.streamer.revoke(pos);
-        }
+        self.dim.streamer.revoke_all();
         let feet = DVec3::from_array(feet);
         self.admin.spawn = feet;
         self.player.teleport(feet);

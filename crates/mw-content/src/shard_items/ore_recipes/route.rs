@@ -5,6 +5,8 @@
 //! 另有冶炼渣回收（钒、钴、镓、烟尘里的锌）、尾砂淘重砂、尾砂与赤泥制建材。
 //! 第二产出由 [`ore_route_byproducts`] 给出；编号带 `shardm_route_` 前缀。
 
+mod rough;
+
 use serde_json::{json, Value};
 
 use super::super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
@@ -144,9 +146,9 @@ fn other_rows() -> Vec<Row> {
         a("vanadium_gear", &[("ingot_steel", 4), ("powder_vanadium", 1)], ("gear_steel", 2)),
         row("cobalt_alloy", ASSEMBLER, &[("ingot_nickel", 4), ("ingot_chromium", 1), ("powder_cobalt", 1)], ("ingot_nichrome", 8), None, 5000),
         a("gallium_circuit", &[("wire", 4), ("glass", 2), ("powder_gallium", 1)], ("circuit", 6)),
-        a("germanium_lens", &[("glass", 4), ("powder_germanium", 1)], ("beam_lens_long", 2)),
+        a("germanium_parts", &[("wire", 4), ("powder_germanium", 1)], ("discrete_part", 8)),
         a("tailings_brick", &[("tailings", 4), ("clay", 1)], ("brick", 4)),
-        a("tailings_concrete", &[("tailings", 6), ("cement", 1)], ("concrete", 8)),
+        a("tailings_concrete", &[("tailings", 6), ("cobble", 2)], ("concrete", 8)),
         a("mud_brick", &[("red_mud", 4), ("clay", 1)], ("brick", 4)),
     ]
 }
@@ -156,6 +158,7 @@ fn rows() -> Vec<Row> {
         .iter()
         .flat_map(metal_rows)
         .chain(other_rows())
+        .chain(rough::rough_rows())
         .collect()
 }
 

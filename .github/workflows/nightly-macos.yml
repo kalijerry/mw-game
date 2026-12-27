@@ -1,0 +1,74 @@
+name: 滚动版 macOS 补传
+# macOS 机器常分不到，所以不让它挡发布：滚动版那一轮结束后在这里单独编（只出 Apple 芯片版），
+# 再补传到公开的 nightly。提交号和构建标记都从公开版读；已经有包就什么也不做。
+# 这里失败可直接重跑失败任务，或在 Actions 页面手动运行。
+on:
+  workflow_run:
+    workflows: [滚动测试版]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nightly-macos
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+      sha: ${{ steps.check.outputs.sha }}
+      stamp: ${{ steps.check.outputs.stamp }}
+      day: ${{ steps.check.outputs.day }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false }
+      - name: 看公开版缺不缺 macOS 包
+        id: check
+        run: MW_OUTPUT="$GITHUB_OUTPUT" bash tools/nightly/macos.sh check
+
+  build:
+    name: 编译 ${{ matrix.id }}
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: macos-arm64-client, parts: client }
+          - { id: macos-arm64-server, parts: server mcp relay }
+          - { id: macos-arm64-inspector, parts: inspector }
+    runs-on: macos-15
+    timeout-minutes: 60
+    env: { MW_BUILD: "${{ needs.check.outputs.stamp }}" }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false, ref: "${{ needs.check.outputs.sha }}" }
+      - uses: ./tools/nightly/build
+        with:
+          day: ${{ needs.check.outputs.day }}
+          publish: 'true'
+          id: ${{ matrix.id }}
+          parts: ${{ matrix.parts }}
+          token: ${{ github.token }}
+
+  package:
+    needs: [check, build]
+    name: mw-nightly-macos-arm64
+    runs-on: macos-15
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MW_BUILD: ${{ needs.check.outputs.stamp }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with: { persist-credentials: false, ref: "${{ needs.check.outputs.sha }}" }
+      - name: 打包并补传到公开版
+        run: bash tools/nightly/macos.sh attach "${{ needs.check.outputs.sha }}" "${{ github.run_id }}"

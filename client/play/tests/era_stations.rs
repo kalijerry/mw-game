@@ -133,3 +133,18 @@ fn grain_mill_grinds_barley_into_flour_and_bran_without_power() {
         [4, 1]
     );
 }
+
+#[test]
+fn grain_mill_grinds_stone_and_bone_without_power() {
+    for (input, output, count) in [
+        ("bone", "bone_meal", 3),
+        ("cobble", "gravel", 1),
+        ("gravel", "sand", 1),
+    ] {
+        assert_eq!(
+            run_unpowered("base:grain_mill", &[(input, 1)], 4.0, &[output]),
+            [count],
+            "{input} → {output}"
+        );
+    }
+}

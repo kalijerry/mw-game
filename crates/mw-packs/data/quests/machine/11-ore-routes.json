@@ -1,0 +1,288 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_routes",
+   "title": {
+    "zh": "多级选矿",
+    "en": "Three concentrating routes"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "flotation_t3",
+   "order": 120
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:route_reagent",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "浮选药剂",
+    "en": "Flotation reagent"
+   },
+   "desc": {
+    "zh": "木炭加硫粉配药剂，浮选每批要用一份。",
+    "en": "Charcoal and sulfur powder make the reagent; each flotation batch takes one."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "flotation_reagent",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "charcoal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:route_float",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "浮选机",
+    "en": "Flotation cell"
+   },
+   "desc": {
+    "zh": "第一条路：加药剂浮选。铜矿走这条带金。",
+    "en": "First route: flotation with reagent. Copper gives gold this way."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:route_reagent"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "flotation_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flotation_reagent",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:route_magnet",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "磁选",
+    "en": "Magnetic separation"
+   },
+   "desc": {
+    "zh": "第二条路：不用药剂，在尾砂分离机上磁选。",
+    "en": "Second route: magnetic separation on the tailings separator, no reagent."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "separator_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:route_heat",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "热离心",
+    "en": "Thermal centrifuge"
+   },
+   "desc": {
+    "zh": "第三条路：离心机热选，慢一些，带出的是另一样伴生。",
+    "en": "Third route: the centrifuge is slower and yields yet another by-product."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:route_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "concentrate_nickel",
+      "concentrate_zinc"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:route_first",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "三选一",
+    "en": "Pick a route"
+   },
+   "desc": {
+    "zh": "同一种矿走哪条路，看眼下缺什么伴生。",
+    "en": "Which route an ore takes depends on which by-product you lack."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:route_float",
+    "machine:route_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "concentrate_iron",
+      "concentrate_copper",
+      "concentrate_tin"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:route_smelt",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "熔精矿的烟尘",
+    "en": "Soot from smelting"
+   },
+   "desc": {
+    "zh": "两份精矿出两锭和一份烟尘，烟尘别扔，里面有锌。",
+    "en": "Two concentrate smelt to two ingots and soot; keep the soot for its zinc."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:route_first"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "soot",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:route_precious",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "贵矿精选",
+    "en": "Precious concentrate"
+   },
+   "desc": {
+    "zh": "金、银矿同样走三条路，伴生决定选哪条。",
+    "en": "Gold and silver ores take the same three routes; choose by the by-product."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:route_first"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "concentrate_gold",
+      "concentrate_silver"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flotation_reagent",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:route_supply",
+   "chapter": "machine:ore_routes",
+   "title": {
+    "zh": "精矿供货",
+    "en": "Concentrate orders"
+   },
+   "desc": {
+    "zh": "常备精矿，熔炉就不会断料。",
+    "en": "A standing stock of concentrate keeps furnaces fed."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:route_first"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "concentrate_iron",
+      "concentrate_copper"
+     ],
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 64
+    }
+   ],
+   "repeat_ms": 1200000
+  }
+ ]
+}

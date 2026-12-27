@@ -2,8 +2,8 @@
 
 use mw_items::{FluidRecipe, StationBook};
 
-use crate::content_shell::{ACID_CHEM_JSON, SHELL_CHEM_JSON};
-use crate::data::Tier1;
+use crate::content_shell::{ACID_CHEM_JSON, COKE_CHEM_JSON, SHELL_CHEM_JSON};
+use crate::data::{FluidRecipeDef, Tier1};
 use crate::{CHEM1_JSON, POWER_SHARD_JSON, SHELL_JSON, TIER1_JSON};
 
 /// 内置数据随程序编译，解析失败说明数据本身坏了，由返回值告知调用方。
@@ -15,6 +15,7 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         SHELL_JSON,
         SHELL_CHEM_JSON,
         ACID_CHEM_JSON,
+        COKE_CHEM_JSON,
         POWER_SHARD_JSON,
     ] {
         let d: Tier1 = serde_json::from_str(text)?;
@@ -27,20 +28,25 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
                 book.add_worker(extra, m.tier, item);
             }
         }
-        for r in d.fluid_recipes {
-            book.add_fluid(FluidRecipe {
-                station: r.station,
-                min_tier: r.min_tier,
-                fluids_in: r.inputs,
-                fluids_out: r.outputs,
-                items_in: r.items,
-                items_out: r.item_outputs,
-                time_ms: r.time_ms,
-                energy: r.energy,
-            });
-        }
+        d.fluid_recipes.into_iter().for_each(|r| add(&mut book, r));
+    }
+    for r in crate::chem_extra::extra_recipes()? {
+        add(&mut book, r);
     }
     Ok(book)
+}
+
+fn add(book: &mut StationBook, r: FluidRecipeDef) {
+    book.add_fluid(FluidRecipe {
+        station: r.station,
+        min_tier: r.min_tier,
+        fluids_in: r.inputs,
+        fluids_out: r.outputs,
+        items_in: r.items,
+        items_out: r.item_outputs,
+        time_ms: r.time_ms,
+        energy: r.energy,
+    });
 }
 
 #[cfg(test)]

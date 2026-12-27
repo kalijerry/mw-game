@@ -70,6 +70,7 @@ impl Stage for SpecialtyStage {
                 }
             }
         }
+        crate::specialty_wild::place(ctx, chunk);
     }
 }
 

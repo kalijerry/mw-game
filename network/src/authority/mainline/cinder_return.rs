@@ -107,7 +107,7 @@ pub(super) fn ensure_cinder_arrival(st: &mut AuthorityState, target: &DimensionI
                 PortalEnsureResult::Skipped
             }
         };
-        let did_guards = if need_guards {
+        let did_guards = if need_guards && !st.srv_world.peaceful() {
             combat_boss::seed_cinder_guards(st)
         } else {
             false

@@ -1,0 +1,890 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "引力加工与超导",
+        "en": "Gravity pressing"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "degenerate_matter",
+      "order": 83
+    },
+    {
+      "id": "endgame:beyond_vault",
+      "title": {
+        "zh": "储能塔",
+        "en": "Vault tower"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "vault_core",
+      "order": 85
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "熔星炉灰",
+        "en": "Star forge ash"
+      },
+      "desc": {
+        "zh": "熔炼舱喂煤致密核烧出炉灰，它是超导线圈的起点。",
+        "en": "Feed coal dense cores to the smelt bay. The ash starts the superconductor line."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "star_forge_ash",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:pressed_ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "压实炉灰",
+        "en": "Compressed ash"
+      },
+      "desc": {
+        "zh": "压缩机把四份炉灰压成一份，再送进引力压机。",
+        "en": "The compressor presses four ash into one, ready for the gravity press."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:ash"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "compressed_ash",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "约束环",
+        "en": "Confinement ring"
+      },
+      "desc": {
+        "zh": "约束环装在引力压机里，能压八批；失稳一次要多磨掉四批的量。",
+        "en": "The ring sits in the gravity press for eight batches. A collapse wears off four."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:casing_t7",
+        "endgame:catalyst_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "confinement_ring",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "简并料",
+        "en": "Degenerate matter"
+      },
+      "desc": {
+        "zh": "压机分十段加压，耗电一段比一段高。最后一段供不上电，三秒就失稳退料。",
+        "en": "The press works in ten stages, each drawing more power. Fall short for three seconds and it collapses, returning the charge."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:pressed_ash",
+        "endgame:ring",
+        "endgame:anchor_pair"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "degenerate_matter",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:superconductor",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "超导线圈",
+        "en": "Superconductor coil"
+      },
+      "desc": {
+        "zh": "七档线圈要二级简并料和超导线芯，用来做储能塔的七档能量口。",
+        "en": "Tier 7 coils take grade 2 matter and superconductor cores, and build the tier 7 port of the vault tower."
+      },
+      "pos": [
+        14,
+        3
+      ],
+      "requires": [
+        "endgame:degenerate_dense"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "superconductor_coil_t7",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:gravity_press",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "引力压机",
+        "en": "Gravity press"
+      },
+      "desc": {
+        "zh": "简并料只有它压得出来。放下后接五档以上电网，料和约束环从进料口送。",
+        "en": "Only this machine makes degenerate matter. Give it tier 5 power and feed charge and rings through its input."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "endgame:casing_t7",
+        "endgame:actuator_t7"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gravity_press",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:anchor_pair",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "第一对锚桩",
+        "en": "First anchor pair"
+      },
+      "desc": {
+        "zh": "锚桩放在压机同一层、隔一格的正对两侧，成对才有约束。一对够压一级料。",
+        "en": "Set anchors level with the press, one block away on opposite sides. Only pairs count, and one pair holds grade 1."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "endgame:gravity_press"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gravity_anchor",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:super_core",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "超导线芯",
+        "en": "Superconductor core"
+      },
+      "desc": {
+        "zh": "一级简并料拉成线芯，后面的线圈和约束环都从它绕起。",
+        "en": "Grade 1 matter drawn into cores. Every later coil and ring starts here."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "endgame:degenerate"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "superconductor_core",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "catalyst_alloy_wire",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring_dense",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "致密约束环",
+        "en": "Dense ring"
+      },
+      "desc": {
+        "zh": "压二级料要换二级环。高级环也能压低级料，不用来回换。",
+        "en": "Grade 2 needs a grade 2 ring. A better ring still presses lower grades, so there is no need to swap back."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "endgame:super_core"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "confinement_ring_t2",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate_dense",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "致密简并料",
+        "en": "Dense degenerate matter"
+      },
+      "desc": {
+        "zh": "二级料要三的约束强度，先补到三对锚桩。旁边八格内每多一台压机，强度就少一。",
+        "en": "Grade 2 needs a field strength of three, so build three anchor pairs. Each other press within eight blocks takes one away."
+      },
+      "pos": [
+        12,
+        2
+      ],
+      "requires": [
+        "endgame:ring_dense"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "degenerate_matter_t2",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:lattice",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "致密切片",
+        "en": "Dense lattice plate"
+      },
+      "desc": {
+        "zh": "二级料掺钨做成晶块，再上压力机压成切片，强锚桩和三级环都要它。",
+        "en": "Grade 2 matter and tungsten make lattice ingots, pressed into plates for stronger anchors and the grade 3 ring."
+      },
+      "pos": [
+        14,
+        1
+      ],
+      "requires": [
+        "endgame:degenerate_dense"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "dense_lattice_plate",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:coil_five",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "五档线圈",
+        "en": "Tier 5 coil"
+      },
+      "desc": {
+        "zh": "线芯绕上五档电缆。它给锚桩供场，一根锚桩顶两根。",
+        "en": "Cores wound with tier 5 cable. They power anchors that each count for two."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "endgame:super_core"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "superconductor_coil_t5",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:anchor_dense",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "压机挤进一间房",
+        "en": "Presses in one hall"
+      },
+      "desc": {
+        "zh": "致密锚桩一根顶两根，两对就有四的强度。多出来的强度抵得住旁边压机的干扰。",
+        "en": "A dense anchor counts double, so two pairs give a strength of four. The surplus lets several presses share one hall."
+      },
+      "pos": [
+        16,
+        0
+      ],
+      "requires": [
+        "endgame:lattice",
+        "endgame:coil_five"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gravity_anchor_t2",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:coil_six",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "六档线圈",
+        "en": "Tier 6 coil"
+      },
+      "desc": {
+        "zh": "六档线圈做三级约束环，也做场缓冲器，两处都省不掉。",
+        "en": "Tier 6 coils go into both the grade 3 ring and the field buffer."
+      },
+      "pos": [
+        12,
+        0
+      ],
+      "requires": [
+        "endgame:super_core"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "superconductor_coil_t6",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t6",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring_critical",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "临界约束环",
+        "en": "Critical ring"
+      },
+      "desc": {
+        "zh": "三级料压一批要两分钟，环磨完就停，手边多备一个。",
+        "en": "A grade 3 batch takes two minutes and the press stops when its ring wears out, so keep a spare."
+      },
+      "pos": [
+        16,
+        2
+      ],
+      "requires": [
+        "endgame:lattice",
+        "endgame:coil_six"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "confinement_ring_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate_critical",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "临界简并料",
+        "en": "Critical degenerate matter"
+      },
+      "desc": {
+        "zh": "约束强度要到四，还要吃星核燃料。最后一段耗电两千，先把储能备足。",
+        "en": "It needs a field strength of four and star core fuel. The last stage draws two thousand, so store power first."
+      },
+      "pos": [
+        18,
+        2
+      ],
+      "requires": [
+        "endgame:ring_critical",
+        "endgame:fuel"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "degenerate_matter_t3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "star_core_fuel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:field_buffer",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "场缓冲器",
+        "en": "Field buffer"
+      },
+      "desc": {
+        "zh": "放在压机正下方，断电能撑三十秒而不是三秒，电网抖一下不再白压。",
+        "en": "Placed right under the press, it holds the field for thirty seconds instead of three, so a power dip no longer wastes a batch."
+      },
+      "pos": [
+        20,
+        2
+      ],
+      "requires": [
+        "endgame:degenerate_critical"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "field_buffer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate_supply",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "常备简并料",
+        "en": "Standing supply"
+      },
+      "desc": {
+        "zh": "压机开起来就别停。每隔一阵交一批一级料，换回炉灰链用得上的煤。",
+        "en": "Keep the presses busy. Hand in grade 1 matter from time to time for coal that feeds the ash line."
+      },
+      "pos": [
+        8,
+        3
+      ],
+      "requires": [
+        "endgame:super_core"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "degenerate_matter",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ],
+      "repeat_ms": 3600000
+    },
+    {
+      "id": "endgame:vault_base",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "塔基外壳",
+        "en": "Tower footing"
+      },
+      "desc": {
+        "zh": "四角外壳缺一不可，先把塔基的位置定下来。",
+        "en": "All four corner shells are required. Set the footing first."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_shell",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_first_layer",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "第一层储能",
+        "en": "First layer"
+      },
+      "desc": {
+        "zh": "第一层放在核心正上方，没有它塔不成形。",
+        "en": "The first layer sits on the core. No layer, no tower."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_port",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "能量口",
+        "en": "Power port"
+      },
+      "desc": {
+        "zh": "核心正下方装能量口，电从这里进出。",
+        "en": "The port under the core is where power goes in and out."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:vault_base"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "vault_port_t3",
+            "vault_port_t4",
+            "vault_port_t5",
+            "vault_port_t6",
+            "vault_port_t7"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_stabilize",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "稳定器",
+        "en": "Stabilizers"
+      },
+      "desc": {
+        "zh": "缺一个稳定器塔就停止充放电，四面都要装。",
+        "en": "Any missing stabilizer halts the tower. Fit all four sides."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:vault_first_layer",
+        "endgame:vault_port"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_stabilizer",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_core_up",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "点亮塔心",
+        "en": "Light the core"
+      },
+      "desc": {
+        "zh": "装上核心，塔才开始储能，之后就是一层层往上加。",
+        "en": "Place the core to start storing, then add layers upward."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:vault_stabilize"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_core",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_mid",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "加到四层",
+        "en": "Four layers"
+      },
+      "desc": {
+        "zh": "层数越多存得越多，每层吃掉下面一层，最高能叠到第八层。",
+        "en": "Each layer is built from the one below, up to eight."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "endgame:vault_core_up"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_layer_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_signal",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "存量信号",
+        "en": "Stock signal"
+      },
+      "desc": {
+        "zh": "信号口装在塔核心同一层、两格以内，存量换成零到十五的信号，满塔自动停发电。",
+        "en": "Fit it level with the core, within two blocks. It turns the stock into a signal from 0 to 15, enough to stop generators at a full tower."
+      },
+      "pos": [
+        8,
+        3
+      ],
+      "requires": [
+        "endgame:vault_core_up"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_signal_port",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:vault_port_seven",
+      "chapter": "endgame:beyond_vault",
+      "title": {
+        "zh": "七档能量口",
+        "en": "Tier 7 port"
+      },
+      "desc": {
+        "zh": "换上七档能量口，塔才接得进七档电网，引力压机满负荷时靠它顶峰。",
+        "en": "The tier 7 port joins the tower to a tier 7 grid and carries gravity presses through their peak draw."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "endgame:vault_core_up",
+        "endgame:superconductor"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_t7",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

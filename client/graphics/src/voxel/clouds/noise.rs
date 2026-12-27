@@ -1,7 +1,8 @@
 //! 云的三维噪声：四面都能无缝平铺。两个通道，r 是大团块，g 是边缘的细节。
+use std::ops::Range;
 
-/// 边长，2 的幂。
-pub const EDGE: u32 = 64;
+/// 边长，2 的幂。最小的泡每个占 4 格；再小的贴图放大到云上会露出一格格的方块。
+pub const EDGE: u32 = 128;
 
 /// 整数哈希，取 0..1。
 fn hash(x: u32, y: u32, z: u32, salt: u32) -> f32 {
@@ -75,22 +76,43 @@ fn stretch(values: &[f32]) -> impl Iterator<Item = u8> + '_ {
         .map(move |v| ((v - low) / (high - low) * 255.).round() as u8)
 }
 
-/// 算出整张贴图，每个纹素两个字节。
+/// 算出整张贴图，每个纹素两个字节。各层互不相干，分给几个线程一起算。
 pub fn bake() -> Vec<u8> {
-    let [big, mid, small] = [4, 8, 16].map(Bubbles::new);
-    let count = (EDGE * EDGE * EDGE) as usize;
-    let (mut body, mut fluff) = (Vec::with_capacity(count), Vec::with_capacity(count));
-    for i in 0..EDGE * EDGE * EDGE {
-        let p = [i % EDGE, i / EDGE % EDGE, i / EDGE / EDGE].map(|v| v as f32 / EDGE as f32);
-        let (b, m, s) = (big.at(p), mid.at(p), small.at(p));
-        let soft = smooth(p, 4) * 0.6 + smooth(p, 8) * 0.4;
-        body.push(b * 0.5 + m * 0.2 + soft * 0.5);
-        fluff.push(m * 0.6 + s * 0.4);
-    }
+    let sizes = [4, 8, 16, 32].map(Bubbles::new);
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8)) as u32;
+    let share = EDGE.div_ceil(threads);
+    let slabs: Vec<_> = std::thread::scope(|scope| {
+        let slab = |k: u32| (k * share).min(EDGE)..((k + 1) * share).min(EDGE);
+        let sizes = &sizes;
+        let jobs: Vec<_> = (0..threads)
+            .map(|k| scope.spawn(move || layers(sizes, slab(k))))
+            .collect();
+        jobs.into_iter()
+            .map(|job| job.join().expect("算云的噪声"))
+            .collect()
+    });
+    let whole = |channel: usize| -> Vec<f32> {
+        let values = slabs.iter().flat_map(|slab| slab[channel].iter());
+        values.copied().collect()
+    };
+    let (body, fluff) = (whole(0), whole(1));
     stretch(&body)
         .zip(stretch(&fluff))
         .flat_map(|(a, b)| [a, b])
         .collect()
+}
+
+/// 竖直方向上几层的两个通道。
+fn layers([big, mid, small, tiny]: &[Bubbles; 4], range: Range<u32>) -> [Vec<f32>; 2] {
+    let mut out = [vec![], vec![]];
+    for i in range.start * EDGE * EDGE..range.end * EDGE * EDGE {
+        let p = [i % EDGE, i / EDGE % EDGE, i / EDGE / EDGE].map(|v| v as f32 / EDGE as f32);
+        let (b, m, s) = (big.at(p), mid.at(p), small.at(p));
+        let soft = smooth(p, 4) * 0.6 + smooth(p, 8) * 0.4;
+        out[0].push(b * 0.5 + m * 0.2 + soft * 0.5);
+        out[1].push(m * 0.5 + s * 0.32 + tiny.at(p) * 0.18);
+    }
+    out
 }
 
 #[cfg(test)]

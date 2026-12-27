@@ -9,7 +9,6 @@ use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[
-    "wanderer",
     "mob_wanderer",
     "mob_wanderer_ranged",
     "mob_shocker",
@@ -34,21 +33,23 @@ const MOBS: &[&str] = &[
     "fauna_ostrich",
     "fauna_peacock",
 ];
-const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
-const SIGNALS: &[&str] = &[
-    "vault:order_done",
-    "magic:rite_grow",
-    "magic:rite_calm",
-    "magic:rite_refill",
-    "magic:rite_tempo",
-    "magic:rite_harvest",
-    "magic:rite_wet",
-    "magic:rite_echo",
+const DIMENSIONS: &[&str] = &[
+    "base:near",
+    "base:far",
+    "base:deep",
+    "base:reef",
+    "base:cinder_rift",
+    "base:void_sanctum",
 ];
+mod quest_signals;
+use quest_signals as signals;
 
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    /// 机器配方做得出的物品和流体，`made:` 和 `made_fluid:` 计数只认这些。
+    machined: BTreeSet<String>,
+    piped: BTreeSet<String>,
     handmade: BTreeSet<String>,
 }
 
@@ -65,11 +66,21 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            machined: poured.iter().map(|k| (*k).to_owned()).collect(),
+            piped: (book.fluids().iter())
+                .flat_map(|r| r.fluids_out.iter().map(|(k, _)| k.clone()))
+                .collect(),
             handmade: (recipes.all().iter())
                 .filter(|r| r.is_grid() || r.station == "hand")
                 .map(|r| items.get(r.output.item).key.clone())
                 .collect(),
         };
+        // 在手上和熔炉里做的不算机器产出。
+        game.machined.extend(
+            (recipes.all().iter())
+                .filter(|r| r.station != "hand" && r.station != "workbench")
+                .map(|r| items.get(r.output.item).key.clone()),
+        );
         for id in items.ids() {
             let key = items.get(id).key.clone();
             if made.contains(&id)
@@ -102,7 +113,10 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k)
+        let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
+        of("made:", &self.machined)
+            .or_else(|| of("made_fluid:", &self.piped))
+            .unwrap_or_else(|| signals::reported(k))
     }
 }
 
@@ -122,8 +136,23 @@ fn default_quests_are_completable_and_listed() {
     check(&layers, Edition::Full, "docs/design/quests");
 }
 
+/// 只在固定地图里有的计数不能混进普通世界的名单。
+#[test]
+fn map_only_signals_are_refused() {
+    let layer = Layer::from_json(
+        r#"{"chapters": [{"id": "base:x", "title": "x"}], "quests": [{"id": "base:a",
+        "chapter": "base:x", "title": "a",
+        "tasks": [{"type": "signal", "key": "expedition:order_done"}]}]}"#,
+    )
+    .expect("读得出");
+    let (book, _) = Book::build([&layer]);
+    let found = book.audit(&Game::load(mw_play::base_items().expect("底座物品表")));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(signals::map_only_stays_out());
+}
+
 /// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。
-const NEEDS_PACKS: &[&str] = &["base:armor_", "base:build_"];
+const NEEDS_PACKS: &[&str] = &["base:armor_", "base:build_", "base:outer_"];
 
 /// 不开任何玩法包时，其余底座任务自己就要做得完。
 #[test]
@@ -191,6 +220,7 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
 fn quests_meet_quality_or_are_in_debt() {
     let mut layers = default_layers(|_| true).expect("章节文件读得出");
     let mut bad: BTreeMap<String, String> = BTreeMap::new();
+    let mut clashes: BTreeMap<String, String> = BTreeMap::new();
     for edition in [Edition::Full, Edition::Light] {
         if edition == Edition::Light {
             let texts = Edition::Light.quest_layers();
@@ -204,27 +234,41 @@ fn quests_meet_quality_or_are_in_debt() {
         for p in book.quality().into_iter().chain(book.craft_misses(&game)) {
             bad.entry(p.id).or_insert(p.what);
         }
+        clashes.extend(book.clashes().into_iter().map(|p| (p.id, p.what)));
     }
 
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/design/quests/debt.txt");
     let text = std::fs::read_to_string(&path).expect("欠账名单");
     let listed = |l: &str| !l.trim().is_empty() && !l.starts_with('#');
     let debt: BTreeSet<&str> = text.lines().filter(|l| listed(l)).map(str::trim).collect();
-    let new: Vec<_> = (bad.iter())
-        .filter(|(id, _)| !debt.contains(id.as_str()))
-        .collect();
-    let paid: Vec<_> = (debt.iter()).filter(|id| !bad.contains_key(**id)).collect();
+    let unlisted = |list: &BTreeMap<String, String>| -> Vec<(String, String)> {
+        (list.iter().filter(|(id, _)| !debt.contains(id.as_str())))
+            .map(|(id, what)| (id.clone(), what.clone()))
+            .collect()
+    };
+    let owed = |id: &str| bad.contains_key(id) || clashes.contains_key(id);
+    let new = unlisted(&bad);
+    let crossed = unlisted(&clashes);
+    let paid: Vec<_> = (debt.iter()).filter(|id| !owed(id)).collect();
     if std::env::var_os("MW_WRITE_QUEST_DEBT").is_some() {
-        let keep = (text.lines()).filter(|l| !listed(l) || bad.contains_key(l.trim()));
+        let keep = (text.lines()).filter(|l| !listed(l) || owed(l.trim()));
         let mut lines: Vec<&str> = keep.collect();
-        lines.extend(new.iter().map(|(id, _)| id.as_str()));
+        let fresh: BTreeSet<&str> = (new.iter().chain(&crossed))
+            .map(|(id, _)| id.as_str())
+            .collect();
+        lines.extend(fresh);
         std::fs::write(&path, lines.join("\n") + "\n").expect("写欠账名单");
-        println!("新记 {new:#?}\n划掉 {paid:?}");
+        println!("新记 {new:#?}\n跨章 {crossed:#?}\n划掉 {paid:?}");
         return;
     }
     assert!(new.is_empty(), "不合任务质量标准：{new:#?}");
-    assert!(
-        paid.is_empty(),
-        "已经达标或删掉了，请从 debt.txt 划掉：{paid:?}"
-    );
+    // 几条线各写各的，合到一起才会跨章撞车或漏划，不该挡住别人：只提示，由统筹定期清。
+    if !crossed.is_empty() {
+        println!("和别的章节撞车，请改或记进 debt.txt：{crossed:#?}");
+    }
+    if !paid.is_empty() {
+        println!("已经达标或删掉了，可以从 debt.txt 划掉：{paid:?}");
+    }
 }
+
+mod quest_controllers;

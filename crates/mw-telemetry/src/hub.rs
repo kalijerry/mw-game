@@ -15,7 +15,16 @@ pub struct Frame {
     /// 帧起点距启动的毫秒数。
     pub t_ms: u64,
     pub dt_us: u64,
+    /// 其中主动等待的部分：限帧、窗口失焦或看不见。
+    pub idle_us: u64,
     pub spans: Vec<(&'static str, u64)>,
+}
+
+impl Frame {
+    /// 干活用掉的微秒数。判断卡不卡看它，主动等待不算慢。
+    pub fn busy_us(&self) -> u64 {
+        self.dt_us.saturating_sub(self.idle_us)
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -105,6 +114,7 @@ impl Telemetry {
             index: g.frame_count,
             t_ms,
             dt_us,
+            idle_us: 0,
             spans: spans.to_vec(),
         };
         if g.frames.len() == g.cap {
@@ -119,14 +129,15 @@ impl Telemetry {
         }
     }
 
-    /// 每帧开头调用一次：封存上一帧，开始新一帧。
-    pub fn frame(&self) {
+    /// 每帧开头调用一次：封存上一帧，开始新一帧。`idle_us` 是上一帧里主动等待的微秒数。
+    pub fn frame(&self, idle_us: u64) {
         let now = Instant::now();
         let t_ms = self.uptime_ms();
         let mut g = self.lock();
         if let Some(prev) = g.last {
             let mut done = std::mem::take(&mut g.cur);
             done.dt_us = (now - prev).as_micros() as u64;
+            done.idle_us = idle_us.min(done.dt_us);
             if g.frames.len() == g.cap {
                 g.frames.pop_front();
             }
@@ -139,6 +150,15 @@ impl Telemetry {
             t_ms,
             ..Frame::default()
         };
+    }
+
+    /// 重新开始计帧。换世界时调用：停在菜单和加载页的时间不算进下一帧。
+    pub fn restart_frame(&self) {
+        let mut g = self.lock();
+        if g.last.is_some() {
+            g.last = Some(Instant::now());
+            g.cur.spans.clear();
+        }
     }
 
     pub fn span(&self, name: &'static str) -> SpanGuard<'_> {

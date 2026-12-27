@@ -235,8 +235,11 @@ pub(in crate::authority) fn run(
             st.land_spoil(at, item, count)?;
         }
     }
-    if matches!(strike, Strike::Killed { .. }) {
+    if let Strike::Killed { affixes, .. } = strike {
         st.wildlife.kill(actor_id);
+        if affixes > 0 {
+            crate::authority::quest::watch::signal(st, player, "combat:elite_killed", 1);
+        }
     } else {
         st.wildlife.mark_hurt(actor_id);
         if let Some(pose) = pushed {

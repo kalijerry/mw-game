@@ -1,0 +1,481 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_fission",
+      "title": {
+        "zh": "裂变与核燃料",
+        "en": "Fission and fuel"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "rod_uranium",
+      "order": 162
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:u_ore",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "铀粉",
+        "en": "Uranium powder"
+      },
+      "desc": {
+        "zh": "铀矿石在洗矿机里三份出一份铀粉。尾砂里也能分出铀，已经在跑选矿厂的可以先吃尾砂。",
+        "en": "Washing uranium ore gives powder three to one. Tailings from an ore plant carry uranium too."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "powder_uranium",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:u_ingot",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "铀锭",
+        "en": "Uranium ingots"
+      },
+      "desc": {
+        "zh": "熔铀要二档熔炉。离心机直接从尾砂出锭更省事，但吃尾砂吃得狠。",
+        "en": "A tier two furnace smelts it. Centrifuging tailings skips a step but eats a lot of them."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:u_ore"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_uranium",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_uranium",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:u_rod",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "铀杆",
+        "en": "Uranium rods"
+      },
+      "desc": {
+        "zh": "车床一锭出两根。裂变燃料棒和新燃料棒都从铀杆起步，按两种堆的胃口分配。",
+        "en": "A lathe cuts two rods from an ingot. Both reactor fuels start here."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:u_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "rod_uranium",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_uranium",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:u_leach",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "硝酸浸出",
+        "en": "Leach with acid"
+      },
+      "desc": {
+        "zh": "堆芯不烧天然铀。先用硝酸把铀粉溶出来，杂质留在外面。",
+        "en": "The big core will not burn natural uranium. Dissolve the powder in nitric acid first."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:u_ore"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:uranyl_solution",
+          "count": 1600
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:u_cake",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "沉出黄饼",
+        "en": "Precipitate yellowcake"
+      },
+      "desc": {
+        "zh": "浸出液通氨，铀沉成黄饼，好运好存。",
+        "en": "Ammonia drops the uranium out of solution as yellowcake, easy to move and store."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:u_leach"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "yellowcake",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:u_enrich",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "离心富集",
+        "en": "Spin it up"
+      },
+      "desc": {
+        "zh": "黄饼通氯变成气体，离心机分出浓的那一份，剩下的是贫铀，可以直接处置。",
+        "en": "Chlorine turns the cake into gas; the centrifuge keeps the rich cut and leaves depleted uranium to dispose of."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:u_cake"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:enriched_uranium_chloride",
+          "count": 400
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:u_pellet",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "烧结芯块",
+        "en": "Sinter pellets"
+      },
+      "desc": {
+        "zh": "浓缩气用氢还原烧成芯块，放出的氯化氢回收再用。两块装一根堆芯燃料棒。",
+        "en": "Hydrogen reduces the gas into pellets and gives back hydrogen chloride. Two pellets fill one core rod."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:u_enrich"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "uranium_pellet",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_uranium",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_core",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "堆芯燃料棒",
+        "en": "Core fuel rods"
+      },
+      "desc": {
+        "zh": "两根铀杆加一块钛板。裂变堆芯按时间烧棒，备棒量按堆芯里插了几根来算。",
+        "en": "Two uranium rods in a titanium sleeve. The core burns them on a clock, so stock by rod count."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:u_pellet"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "fission_fuel_rod",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_pool",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "新燃料棒",
+        "en": "Fresh pool rods"
+      },
+      "desc": {
+        "zh": "池式大堆芯用铁包壳的新燃料棒，和堆芯燃料棒不通用。想走大堆芯路线再开这条。",
+        "en": "The pool reactor takes its own iron-clad rods. Only build this line if you go that way."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:u_rod"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "fission_rod_fresh",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:core_shell",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "堆壳",
+        "en": "Core shell"
+      },
+      "desc": {
+        "zh": "堆壳围出五乘五的堆芯井，井口朝上敞开，燃料棒、慢化块和散热片从上面放进去。摆法决定出力和发热。",
+        "en": "The casing forms a five by five well, open at the top. Rods, moderators and sinks go in from above; layout sets output and heat."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:fuel_core"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fission_core_casing_t3",
+          "count": 24
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:core_buffer",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "散热的另一手",
+        "en": "More than heat sinks"
+      },
+      "desc": {
+        "zh": "井里除了散热片还能放两样：冷却剂缓存块应急吸一次热，加固板给堆壳加热容量。都占一根棒的位置。",
+        "en": "Besides sinks the well takes a coolant cell, which absorbs heat once, or plating, which raises shell capacity. Each costs a slot."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:core_shell"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "fission_coolant_cell",
+            "fission_plating"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_uranium",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:steam_port",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "蒸汽回路",
+        "en": "Steam loop"
+      },
+      "desc": {
+        "zh": "堆壳背面装进水口和蒸汽口，多余的热烧成蒸汽带走，密排布局不容易降功率。缺水时热照旧留在堆壳。",
+        "en": "A water inlet and steam ports on the back carry excess heat away as steam, so dense layouts throttle less."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:core_shell"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fission_steam_port_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:spent",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "乏燃料储运桶",
+        "en": "Spent rod cask"
+      },
+      "desc": {
+        "zh": "出池的冷却燃料棒放进储运桶存着，等后处理。它是大堆芯路线的一环。",
+        "en": "Cooled rods wait in casks for reprocessing, part of the pool reactor route."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:fuel_pool"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "spent_rod_cask"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:reactor_hall",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "反应堆厂房",
+        "en": "Reactor hall"
+      },
+      "desc": {
+        "zh": "池式大堆芯要盖在反应堆厂房里，厂房只管封闭和排风。走大堆芯路线先立它。",
+        "en": "The pool reactor sits inside its own hall, which provides enclosure and exhaust."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:core_shell"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plant_terminal_reactor"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ],
+      "optional": true
+    }
+  ]
+}

@@ -37,7 +37,15 @@
 {"id": "magic_work_hood_t3", "station": "workbench", "shapeless": ["work_hood_t2", "cloth", "cloth", "plate_steel", "plate_steel"], "output": {"item": "work_hood_t3", "count": 1}},
 {"id": "magic_potion_bottle", "station": "workbench", "shapeless": ["glass", "glass", "glass"], "output": {"item": "potion_bottle", "count": 3}},
 {"id": "magic_brew_base_breath", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "cloth"], "output": {"item": "brew_base_breath", "count": 1}},
+{"id": "magic_brew_base_forage", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "fiber"], "output": {"item": "brew_base_forage", "count": 1}},
+{"id": "magic_brew_mod_concentrate", "station": "workbench", "shapeless": ["herb_extract", "herb_extract", "resonance_crystal"], "output": {"item": "brew_mod_concentrate", "count": 1}},
+{"id": "magic_essence_generator_t2", "station": "workbench", "shapeless": ["essence_generator", "harmony_alloy_ingot", "harmony_alloy_ingot", "harmony_alloy_ingot", "harmony_alloy_ingot", "resonance_crystal", "resonance_crystal"], "output": {"item": "essence_generator_t2", "count": 1}},
 {"id": "magic_brew_base_heat", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "coke"], "output": {"item": "brew_base_heat", "count": 1}},
 {"id": "magic_infused_hoe_t2", "station": "workbench", "shapeless": ["infused_steel_ingot", "infused_steel_ingot", "rod_bronze", "rod_bronze"], "output": {"item": "infused_hoe_t2", "count": 1}},
-{"id": "magic_infused_hoe_t3", "station": "workbench", "shapeless": ["infused_hoe_t2", "infused_steel_ingot", "resonance_crystal"], "output": {"item": "infused_hoe_t3", "count": 1}}
+{"id": "magic_infused_hoe_t3", "station": "workbench", "shapeless": ["infused_hoe_t2", "infused_steel_ingot", "resonance_crystal"], "output": {"item": "infused_hoe_t3", "count": 1}},
+{"id": "magic_module_blank", "station": "workbench", "shapeless": ["cloth", "cloth", "plate_bronze", "plate_bronze"], "output": {"item": "module_blank", "count": 1}},
+{"id": "magic_module_pace", "station": "workbench", "shapeless": ["module_blank", "cloth", "cloth", "resonance_crystal"], "output": {"item": "module_pace", "count": 1}},
+{"id": "magic_module_speed", "station": "workbench", "shapeless": ["module_blank", "harmony_alloy_ingot", "harmony_alloy_ingot", "resonance_crystal"], "output": {"item": "module_speed", "count": 1}},
+{"id": "magic_module_range", "station": "workbench", "shapeless": ["module_blank", "resonance_crystal", "resonance_crystal", "resonance_crystal"], "output": {"item": "module_range", "count": 1}},
+{"id": "magic_wand_focus_fill", "station": "workbench", "shapeless": ["wand_focus_blank", "resonance_crystal", "resonance_crystal"], "output": {"item": "wand_focus_fill", "count": 1}}
 ]}

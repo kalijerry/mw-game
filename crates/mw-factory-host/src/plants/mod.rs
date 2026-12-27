@@ -36,8 +36,8 @@ mod survival_tests;
 mod water;
 
 use list::PLANTS;
-pub(crate) use lookup::halls_for;
-pub use lookup::{is_plant_piece, plant_steps, PlantStep};
+pub(crate) use lookup::{halls_for, plant_name};
+pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
@@ -94,6 +94,8 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 分级设备少出的件数返还成这种废料；空着表示不返还。
+    scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
     modules: &'static [Module],
 }
@@ -117,6 +119,7 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        scrap: "",
         modules: &[],
     };
 
@@ -216,6 +219,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });
         }

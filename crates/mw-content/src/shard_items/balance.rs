@@ -1,9 +1,8 @@
-//! 机器配方的暂定平衡表（待平衡，暂定值）。
+//! 机器配方的暂定平衡表（待平衡，暂定值）。后续平衡只改本文件，不改装配逻辑。
 //!
 //! 分片只给出机器名与输入输出，没有能耗和工时。装配时由此表按工位补齐。
 //! 参照已有一档配方：能耗恰为工时每 50 毫秒一份乘以功率档，一档设备功率为 1；
 //! 如压板 3000 毫秒耗 60，线材拉丝 1000 毫秒耗 20，二档线缆 4000 毫秒耗 80。
-//! 所有数值集中在这里，后续平衡只改本文件，不改装配逻辑。
 mod station_balance_ops;
 pub use station_balance_ops::assembled_cost;
 pub use station_balance_ops::energy_for;
@@ -21,6 +20,16 @@ pub struct StationBalance {
     pub power: u32,
     /// 分片未给工时时使用的默认工时，单位毫秒。
     pub default_ms: u64,
+}
+
+/// 不耗电、徒手或漏斗喂料的早期工位。
+const fn manual(station: &'static str, default_ms: u64) -> StationBalance {
+    StationBalance {
+        station,
+        tier: 0,
+        power: 0,
+        default_ms,
+    }
 }
 
 /// 游戏步长，单位毫秒；能耗按步计。
@@ -41,6 +50,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         tier: 1,
         power: 1,
         default_ms: 2500,
+    },
+    // 成型控制器自己的配方：只有整座多方块能做的精锻。
+    StationBalance {
+        station: "forming_controller_t2",
+        tier: 2,
+        power: 4,
+        default_ms: 8000,
     },
     StationBalance {
         station: "former_t1",
@@ -75,6 +91,30 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         default_ms: 5000,
     },
     // 浮选机：暂定与尾砂分离机同功率。
+    StationBalance {
+        station: "sieve_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "shaking_table_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 8000,
+    },
+    StationBalance {
+        station: "jig_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 4000,
+    },
+    StationBalance {
+        station: "roaster_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 6000,
+    },
     StationBalance {
         station: "flotation_t3",
         tier: 3,
@@ -128,6 +168,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 6000,
     },
+    // 生物模拟舱：分片给的是 30 秒一周期。
+    StationBalance {
+        station: "sim_pod_t4",
+        tier: 4,
+        power: 4,
+        default_ms: 30000,
+    },
     // 农业物品机器（分片未给耗时与功率，全部暂定）：锯木台一档功率，晾晒架与织机是手工设备不耗电，纺车一档功率。
     StationBalance {
         station: "sawmill_t1",
@@ -135,12 +182,7 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 12_000,
     },
-    StationBalance {
-        station: "drying_rack",
-        tier: 0,
-        power: 0,
-        default_ms: 8_000,
-    },
+    manual("drying_rack", 8_000),
     StationBalance {
         station: "spinner",
         tier: 1,
@@ -160,32 +202,31 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 14,
         default_ms: 7_000,
     },
-    StationBalance {
-        station: "loom",
-        tier: 0,
-        power: 0,
-        default_ms: 4_000,
-    },
+    manual("loom", 4_000),
     // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
+    manual("earth_kiln", 4_000),
+    manual("tanning_vat", 12_000),
+    manual("bloomery", 8_000),
     StationBalance {
-        station: "earth_kiln",
-        tier: 0,
-        power: 0,
-        default_ms: 4_000,
+        station: "wheel_blast",
+        tier: 1,
+        power: 1,
+        default_ms: 6_000,
     },
     StationBalance {
-        station: "grain_mill",
-        tier: 0,
-        power: 0,
-        default_ms: 3_000,
+        station: "shaft_workshop",
+        tier: 1,
+        power: 1,
+        default_ms: 6_000,
     },
+    manual("bone_bench", 4_000),
+    manual("lime_kiln", 10_000),
+    manual("lime_pit", 6_000),
+    manual("sieve", 4_000),
+    manual("crucible_furnace", 10_000),
+    manual("grain_mill", 3_000),
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
-    StationBalance {
-        station: "anvil",
-        tier: 0,
-        power: 0,
-        default_ms: 3_000,
-    },
+    manual("anvil", 3_000),
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
     StationBalance {
         station: "dense_compressor",
@@ -229,24 +270,7 @@ pub struct AssembledCost {
 
 /// 冷却器的暂定参数（待平衡，暂定值）。每块热锭的耗时与冷却液量取自分片
 /// `industry-structures-1` 的冷却器条目（5000 毫秒、30 毫升），这里不重复。
-pub mod cooler {
-    /// 冷却一块热锭期间的功率，单位每秒（待平衡）。
-    pub const POWER_PER_S: u64 = 8;
-    /// 冷却液输入罐与暖水输出罐的容量，毫升（待平衡）；与 `shell_machines.json` 的罐容一致。
-    pub const TANK_ML: u32 = 2000;
-    /// 冷却器配方编号起点，避开物品配方与流体配方的编号段。
-    pub const RECIPE_BASE: u32 = 200_000;
-
-    /// 第 `tier` 档（2 至 4）冷却器同时冷却的热锭块数，即机器的工位数（待平衡）：二档 1、三档 2、四档 4。
-    /// 与 `shell_machines.json` 里三档冷却器的 `slots` 一致。
-    pub const fn parallel(tier: u8) -> u32 {
-        match tier {
-            3 => 2,
-            4 => 4,
-            _ => 1,
-        }
-    }
-}
+pub mod cooler;
 
 /// 暖水回流（暂定，待平衡）：冷却器放出的暖水经流体管送进一档蒸馏釜（`still_t1`），
 /// 按 `chem1.json` 的配方 `recover_coolant` 恢复成冷却液，再经管送回冷却器。体积一比一，

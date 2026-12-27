@@ -85,4 +85,5 @@ fn a_space_that_never_holds_people_is_not_chosen_even_when_touched() {
     };
     assert_eq!(choose(None, false, &[wheel]), None);
     assert_eq!(choose(Some(9), false, &[wheel]), None);
+    assert_eq!(choose(Some(9), true, &[wheel]), None, "起飞帧仍有旧接触");
 }

@@ -51,6 +51,18 @@ impl Choice {
 }
 
 impl Moving {
+    /// 和本机第三人称共用选择。无效或已移除的造型不会覆盖默认手臂。
+    pub(crate) fn hand_outfit(&self, game: &VoxelGame) -> (&str, Style) {
+        let choice = &self.cast.choice;
+        let (style, outfit) = choice.worn(game.figure_book(), 0);
+        let id = if outfit.is_some() {
+            choice.id.as_str()
+        } else {
+            ""
+        };
+        (id, style)
+    }
+
     /// 循环切换本机形象，返回供本地偏好保存的标识和通知里显示的名称。
     pub(crate) fn cycle_outfit(&mut self, game: &VoxelGame) -> (String, String) {
         self.cast.choice.cycle(game.figure_book())
