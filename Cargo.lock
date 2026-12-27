@@ -1468,6 +1468,7 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-thermal",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -2665,6 +2666,10 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
 ]
+
+[[package]]
+name = "mw-tolerance"
+version = "0.2.0"
 
 [[package]]
 name = "mw-trace"
