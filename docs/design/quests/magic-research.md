@@ -1,6 +1,6 @@
 # 研究与谐质（magic:research）
 
-共 37 个任务。本文件由任务数据生成，不要手改。
+共 46 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -41,3 +41,12 @@
 | magic:export_port | 导出端口 | magic:import_port | 放置 essence_export_port ×1 | 经验 10 |
 | magic:terminal | 谐质终端 | magic:export_port | 放置 essence_terminal ×1 | 经验 30 |
 | magic:auto_workbench | 谐能自动工作台 | magic:terminal | 放置 essence_auto_workbench ×1 | 经验 20 |
+| magic:lab_guide | 图鉴分工 | magic:samples_base | 合成 harmony_guide ×1 | 植物纤维 ×4 |
+| magic:lab_vial | 瓶粉分仓 | magic:lab_guide | 合成 essence_vial ×1；持有 harmony_dust ×1 | 玻璃 ×4 |
+| magic:lab_field | 野外取样 | magic:lab_vial | 合成 field_surveyor ×1 | 石英 ×4 |
+| magic:lab_press | 整理观察记录 | magic:lab_field | 合成 data_press ×1；持有 research_sample ×1 | 煤块 ×4 |
+| magic:lab_copy | 给另一个小组留底 | magic:lab_field | 合成 replicator ×1；持有 replicate_template ×1 | 木板 ×4 |
+| magic:lab_handoff | 两地交接 | magic:lab_copy、magic:lab_press | 交付 sample_supplement ×1；交付 research_log ×1 | 植物纤维 ×4 |
+| magic:lab_gap | 泄放过量谐质 | magic:lab_vial | 合成 beam_sink ×1；持有 essence_vial ×1 | 玻璃 ×4 |
+| magic:lab_trip | 等量再启动 | magic:lab_gap | 合成 essence_hysteresis ×1 | 石英 ×4 |
+| magic:lab_guard | 交替投料 | magic:lab_trip、magic:lab_handoff | 合成 feed_mode_switch ×1 | 煤块 ×4 |

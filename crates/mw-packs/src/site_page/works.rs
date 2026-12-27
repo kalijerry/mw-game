@@ -213,10 +213,7 @@ mod tests {
             };
             pages.push(depot_page(&depot, name));
         }
-        for lang in [
-            include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
-            include_str!("../../../../assets/packs/default/lang/en_us.txt"),
-        ] {
+        for lang in [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US] {
             let has = |group: &str, key: &str| {
                 let key = key.split(':').next().unwrap_or(key);
                 let line = format!("ui.site.{group}.{key} = ");
