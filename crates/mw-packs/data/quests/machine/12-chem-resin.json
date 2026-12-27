@@ -749,8 +749,8 @@
     "en": "Heat epoxy"
    },
    "desc": {
-    "zh": "环氧液换二胺固化剂，按二比一配，耐得住高温。",
-    "en": "Cure liquid epoxy with diamine, two to one, for a resin that takes heat."
+    "zh": "固化好的树脂在浇铸机里灌二胺再固化一次，就耐得住高温。",
+    "en": "Cure resin a second time with diamine in the caster so it takes heat."
    },
    "pos": [
     8,
@@ -771,7 +771,7 @@
     }
    ],
    "requires": [
-    "machine:rs_epoxy_liquid",
+    "machine:rs_epoxy",
     "machine:rs_diamine"
    ]
   },

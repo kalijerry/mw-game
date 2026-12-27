@@ -82,16 +82,16 @@ fn each_grade_has_its_own_use_and_plastics_go_back_to_naphtha() {
 #[test]
 fn prepreg_and_heat_epoxy_make_the_two_boards() {
     let mut s = Stock::default();
-    s.add("epoxy_liquid", 750);
+    s.add("epoxy_liquid", 500);
     s.add("glass_fiber", 8);
     s.add("diamine", 250);
     let prepreg = [("epoxy_liquid", 250), ("glass_fiber", 4)];
     cast(&mut s, &prepreg, "prepreg_glass", 2);
     assemble(&mut s, &[("prepreg_glass", 4)], "board_composite");
     assert_eq!(s.has("board_composite"), 1);
-    s.add("epoxy_liquid", 250);
-    let cure = [("epoxy_liquid", 500), ("diamine", 250)];
-    chem(&mut s, &cure, "epoxy_heat_resin");
+    s.add("epoxy_resin", 2);
+    let cure = [("diamine", 250), ("epoxy_resin", 2)];
+    cast(&mut s, &cure, "epoxy_heat_resin", 1);
     s.add("glass_fiber_sheet", 2);
     let board = [("glass_fiber_sheet", 2), ("epoxy_heat_resin", 1)];
     assemble(&mut s, &board, "board_composite_heat");

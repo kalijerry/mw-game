@@ -12,7 +12,7 @@
   {"key": "cast_pipe_polyethylene", "station": "caster_t2", "inputs": [["hdpe_melt", 250]], "outputs": [], "time_ms": 3000, "energy": 120, "item_outputs": [["pipe_polyethylene", 1]]},
   {"key": "cast_shell_copolymer", "station": "caster_t2", "inputs": [["copolymer_melt", 250]], "outputs": [], "time_ms": 3000, "energy": 120, "item_outputs": [["shell_copolymer", 1]]},
   {"key": "make_prepreg", "station": "caster_t2", "inputs": [["epoxy_liquid", 250]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["glass_fiber", 4]], "item_outputs": [["prepreg_glass", 2]]},
-  {"key": "cure_heat_epoxy", "station": "chem_controller", "inputs": [["epoxy_liquid", 500], ["diamine", 250]], "outputs": [], "time_ms": 8000, "energy": 320, "item_outputs": [["epoxy_heat_resin", 2]]},
+  {"key": "cure_heat_epoxy", "station": "caster_t2", "inputs": [["diamine", 250]], "outputs": [], "time_ms": 8000, "energy": 320, "items": [["epoxy_resin", 2]], "item_outputs": [["epoxy_heat_resin", 2]]},
   {"key": "pyrolyze_sheet", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["sheet_polyethylene", 4]]},
   {"key": "pyrolyze_tube", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["tube_polypropylene", 4]]},
   {"key": "pyrolyze_film", "station": "chem_controller", "inputs": [], "outputs": [["naphtha", 500]], "time_ms": 8000, "energy": 240, "items": [["film_polyethylene", 8]]},

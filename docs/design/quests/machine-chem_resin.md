@@ -23,7 +23,7 @@
 | machine:rs_epoxy | 固化树脂 | machine:rs_epoxy_liquid | 机器产出 epoxy_resin ×16 | 玻璃 ×16 |
 | machine:rs_sheet | 玻纤板 | machine:rs_epoxy、machine:rs_fiber | 机器产出 glass_fiber_sheet ×32 | copper_plate ×8 |
 | machine:rs_prepreg | 预浸料 | machine:rs_epoxy_liquid、machine:rs_fiber | 机器产出 prepreg_glass ×16 | 玻璃 ×16 |
-| machine:rs_heat_epoxy | 耐热环氧 | machine:rs_epoxy_liquid、machine:rs_diamine | 机器产出 epoxy_heat_resin ×8 | copper_plate ×8 |
+| machine:rs_heat_epoxy | 耐热环氧 | machine:rs_epoxy、machine:rs_diamine | 机器产出 epoxy_heat_resin ×8 | copper_plate ×8 |
 | machine:rs_pcb_supply | 覆铜板备货 | machine:rs_sheet | 交付 pcb_laminate ×64 | ic_g2 ×4 |
 | machine:rs_board | 层压 | machine:rs_prepreg | 机器产出 board_composite ×8 | plate_aluminum ×4 |
 | machine:rs_heat_board | 耐热层压板 | machine:rs_heat_epoxy、machine:rs_sheet | 机器产出 board_composite_heat ×4 | copper_plate ×16 |
