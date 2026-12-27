@@ -169,6 +169,11 @@ fn station(key: &str) -> Value {
         ("circuit", (whole.circuits / 3).max(1)),
         (cable.as_str(), 1),
     ];
+    let mut inputs = inputs.to_vec();
+    if HEAVY_LIFT.contains(&key) {
+        // 吊大件靠电磁吊具。
+        inputs.push(("lifting_magnet", 1));
+    }
     assembler(
         &format!("{PROVISIONAL_PREFIX}shell_{key}"),
         key,
@@ -176,6 +181,9 @@ fn station(key: &str) -> Value {
         tier,
     )
 }
+
+/// 给厂房搬重件的工位。
+const HEAVY_LIFT: &[&str] = &["quay_crane_t4", "stacker_crane_t4"];
 
 /// 排风扇和它们一样按批做。
 const EXHAUST: Group = (&["plant_exhaust"], (4, &[("iron_plate", 4), ("gear", 2)]));

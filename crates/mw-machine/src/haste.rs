@@ -14,13 +14,24 @@ impl Machine {
         self.haste_pct
     }
 
+    /// 单机电机带来的提速百分比，由接线结果决定。
+    pub(crate) fn set_motor_boost(&mut self, pct: u32) {
+        self.motor_pct = pct;
+    }
+
+    /// 当前单机电机提速百分比，0 表示没有电机在带它。
+    pub fn motor_boost(&self) -> u32 {
+        self.motor_pct
+    }
+
     /// 按加速换算新批次的工时，向上取整。
     pub(crate) fn hastened(&self, mode: Mode) -> Mode {
-        if self.haste_pct == 0 {
+        let pct = self.haste_pct + self.motor_pct;
+        if pct == 0 {
             return mode;
         }
         let duration_ms =
-            (u128::from(mode.duration_ms) * 100).div_ceil(100 + u128::from(self.haste_pct)) as u64;
+            (u128::from(mode.duration_ms) * 100).div_ceil(100 + u128::from(pct)) as u64;
         Mode {
             duration_ms,
             ..mode

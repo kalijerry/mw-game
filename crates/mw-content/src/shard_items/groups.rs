@@ -171,6 +171,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("bio-misc"),
     group!("bio-themed-species"),
     group!("bio-wild-flora"),
+    group!("industry-electric-motor"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。

@@ -3586,12 +3586,8 @@
      1
     ],
     [
-     "gear_aluminum",
-     2
-    ],
-    [
-     "wire",
-     4
+     "motor_constant",
+     1
     ],
     [
      "rubber_gasket",
@@ -3624,6 +3620,10 @@
    "items": [
     [
      "drive_t4",
+     1
+    ],
+    [
+     "motor_speed",
      1
     ],
     [

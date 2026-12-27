@@ -8,6 +8,7 @@
 //! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
 mod information_shells;
+mod motor;
 
 use std::collections::BTreeSet;
 
@@ -232,8 +233,11 @@ fn assembled(key: &str) -> Value {
         (gear, c.gears),
         (logic, c.circuits),
         (link, 1),
-    ]
-    .map(|(item, count)| json!({"item": item, "count": count}));
+    ];
+    let inputs: Vec<_> = (inputs.into_iter())
+        .chain(motor::transformer_parts(key, tier > STEAM_ERA))
+        .map(|(item, count)| json!({"item": item, "count": count}))
+        .collect();
     json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
         "output": {"item": key, "count": 1}, "inputs": inputs,
         "time_ms": c.time_ms, "energy": energy_for_time(c.time_ms)})
@@ -263,7 +267,8 @@ pub fn shell_recipes(
         if NOT_CRAFTED.contains(&key.as_str()) {
             continue;
         }
-        if let Some(r) = line_stand(key).or_else(|| building_shell(key)) {
+        let listed = line_stand(key).or_else(|| building_shell(key));
+        if let Some(r) = listed.or_else(|| motor::shell(key)) {
             count.assembler += 1;
             out.push(r);
             continue;

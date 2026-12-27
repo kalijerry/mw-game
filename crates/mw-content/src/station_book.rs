@@ -30,6 +30,11 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         }
         d.fluid_recipes.into_iter().for_each(|r| add(&mut book, r));
     }
+    for m in crate::chem_extra::extra_machines()? {
+        book.add_station(&m.station, m.tier);
+        let item = m.block.strip_prefix("base:").unwrap_or(&m.block);
+        book.add_worker(&m.station, m.tier, item);
+    }
     for r in crate::chem_extra::extra_recipes()? {
         add(&mut book, r);
     }

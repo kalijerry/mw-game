@@ -1257,6 +1257,18 @@
 "material:glass",
 "material:clay"
 ],
+"industry-electric-motor": [
+"base:annealing_furnace",
+"base:lamination_punch",
+"base:enamel_tower",
+"base:vacuum_impregnator",
+"base:motor_test_bench",
+"base:magnetic_separator",
+"base:motor_unit",
+"base:motor_unit_low_loss",
+"base:motor_unit_heat",
+"base:motor_unit_furnace"
+],
 "industry-materials-1": [
 "base:press",
 "base:press_t2",

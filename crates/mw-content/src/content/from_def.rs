@@ -57,6 +57,7 @@ impl Content {
             out.lines.diodes.push(block(name)?);
         }
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
+        out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,

@@ -96,8 +96,8 @@ fn each_board_tier_has_its_own_process() {
         "control_board",
         7,
         foundry,
-        &[("wire_platinum", 8)],
-        ("molten_platinum", 200),
+        &[("ceramic_substrate", 1), ("wire_platinum", 8)],
+        ("molten_platinum", 100),
     );
 }
 
@@ -117,8 +117,7 @@ fn each_drive_tier_has_its_own_process() {
         4,
         "base:caster_t2",
         &[
-            ("gear_aluminum", 2),
-            ("wire", 4),
+            ("motor_constant", 1),
             ("rubber_gasket", 2),
             ("lubricating_grease", 1),
         ],
@@ -127,13 +126,17 @@ fn each_drive_tier_has_its_own_process() {
     drive(
         5,
         "base:electrolyzer_t3",
-        &[("gear_titanium", 2), ("rod_titanium", 1)],
+        &[
+            ("motor_speed", 1),
+            ("gear_titanium", 2),
+            ("rod_titanium", 1),
+        ],
         ("water", 1000),
     );
     drive(
         7,
         foundry,
-        &[("gear_platinum", 2), ("rod_platinum", 1)],
+        &[("rotor_ground", 1), ("gear_platinum", 2)],
         ("molten_platinum", 200),
     );
 }

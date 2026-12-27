@@ -132,7 +132,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "warp_logic", "warp_field_board", "warp_console", "warp_solver", "warp_aligner", "warp_rigger", "warp_hauler", "warp_pusher",
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
               "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick",
-              "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
+              "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease",
+              "ferrosilicon", "ingot_silicon_steel", "silicon_steel_hot", "silicon_sheet_thick", "silicon_sheet_thin", "silicon_sheet_motor", "silicon_sheet_motor_thin", "silicon_sheet_oriented", "stator_lamination", "rotor_lamination", "stator_lamination_thin", "rotor_lamination_thin", "silicon_scrap", "motor_core", "motor_core_thin", "transformer_core", "insulating_varnish", "heat_varnish", "silicone_varnish", "enameled_copper", "enameled_aluminum", "coil_copper", "coil_aluminum", "winding_untested_copper", "winding_untested_aluminum", "winding_copper", "winding_aluminum", "winding_heat", "winding_silicone", "motor_bearing", "motor_raw", "motor_constant", "motor_hoist", "motor_speed", "lifting_magnet")
 
 
 def shard_item_keys():

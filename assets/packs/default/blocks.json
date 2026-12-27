@@ -673,6 +673,16 @@
       "model": "faces",
       "rig": "alum_profile_press"
     },
+    "base:annealing_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -14921,6 +14931,16 @@
       "model": "faces",
       "rig": "cell_stack"
     },
+    "base:enamel_tower": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_pipe_copper",
+        "side": "tech_hull_machine_pipe_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:endgame_overview_screen": {
       "emission": 0.35,
       "faces": {
@@ -20609,6 +20629,16 @@
       },
       "model": "faces"
     },
+    "base:lamination_punch": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:lamp_post": {
       "emission": 0.35,
       "faces": {
@@ -22465,6 +22495,16 @@
       },
       "rig": "frame_loom"
     },
+    "base:magnetic_separator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_branch_water",
+        "side": "tech_pearl_machine_branch_water",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:map_frame": {
       "faces": {
         "all": "map_chart"
@@ -22904,6 +22944,264 @@
         "all": "moss_stone"
       },
       "model": "faces"
+    },
+    "base:motor_test_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_needle_gold",
+        "side": "tech_hull_machine_needle_gold",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:motor_unit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_pedestal_gear_copper",
+        "side": "tech_hull_pedestal_gear_copper",
+        "up": "tech_hull_top"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_hull_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side",
+              "down": "tech_hull_top",
+              "up": "tech_hull_pedestal_gear_copper"
+            },
+            "from": [
+              2,
+              12,
+              2
+            ],
+            "to": [
+              14,
+              16,
+              14
+            ]
+          }
+        ]
+      }
+    },
+    "base:motor_unit_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_pedestal_gear_copper",
+        "side": "tech_hull_pedestal_gear_copper",
+        "up": "tech_hull_top"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_hull_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side",
+              "down": "tech_hull_top",
+              "up": "tech_hull_pedestal_gear_copper"
+            },
+            "from": [
+              2,
+              12,
+              2
+            ],
+            "to": [
+              14,
+              16,
+              14
+            ]
+          }
+        ]
+      }
+    },
+    "base:motor_unit_heat": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_pedestal_gear_copper",
+        "side": "tech_hull_pedestal_gear_copper",
+        "up": "tech_hull_top"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_hull_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side",
+              "down": "tech_hull_top",
+              "up": "tech_hull_pedestal_gear_copper"
+            },
+            "from": [
+              2,
+              12,
+              2
+            ],
+            "to": [
+              14,
+              16,
+              14
+            ]
+          }
+        ]
+      }
+    },
+    "base:motor_unit_low_loss": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_pedestal_gear_copper",
+        "side": "tech_hull_pedestal_gear_copper",
+        "up": "tech_hull_top"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_hull_top"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              3,
+              15
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side"
+            },
+            "from": [
+              4,
+              3,
+              4
+            ],
+            "to": [
+              12,
+              12,
+              12
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_hull_side",
+              "down": "tech_hull_top",
+              "up": "tech_hull_pedestal_gear_copper"
+            },
+            "from": [
+              2,
+              12,
+              2
+            ],
+            "to": [
+              14,
+              16,
+              14
+            ]
+          }
+        ]
+      }
     },
     "base:mud": {
       "faces": {
@@ -49824,6 +50122,13 @@
     "base:vacuum_dust": {
       "faces": {
         "all": "vacuum_dust"
+      },
+      "model": "faces"
+    },
+    "base:vacuum_impregnator": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
