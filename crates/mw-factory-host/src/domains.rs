@@ -23,6 +23,8 @@ pub const WORKS: &str = "workshop_works";
 pub const DATACENTER: &str = "workshop_datacenter";
 /// 束线。
 pub const BEAM: &str = "workshop_beam";
+/// 神经机架算力出口。
+pub const BIOPROCESS: &str = "workshop_bioprocess";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 
@@ -49,6 +51,9 @@ pub const PRESS_LINE: &str = "workshop_press_line";
 
 /// 不进厂房的组件机器的状态域；旧存档没有它，按没有读入。
 pub const RIGS: &str = "workshop_rigs";
+
+/// 激光光路的状态域；旧存档没有它，按没有读入。
+pub const OPTICS: &str = "workshop_optics";
 
 /// 冷量网络的状态域；旧存档没有它，按没有读入。
 pub const COLD: &str = "workshop_cold";

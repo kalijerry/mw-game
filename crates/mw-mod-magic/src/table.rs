@@ -1,9 +1,9 @@
 //! 注谐台站点：一座台自带一个谐罐，按档位速率从罐里给一次注谐供料，随方块独立存档。
 //!
 //! 规则取自 `mw-magic::magic_infusion_interface`（速率 1 级 5 谐每秒、2 级 10 谐每秒）。
-//! 三级台接存储网络与机械臂，属于网络线，不在这里。
+//! 三级台每秒供料 20 谐，沿用加固罐。
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
-//! - `place 档位`：1 或 2；
+//! - `place 档位`：1 至 3；
 //! - `fill 谐质 数量`：往罐里灌，输出实际灌入量（4 字节小端），别种谐质或满罐不收；
 //! - `drain 数量`：从罐里取出，输出 `谐质=数量`（一罐只装一种，要换种先取空）；
 //! - `start 谐质 数量 …`：开始一次注谐，需求由宿主按配方给出；
@@ -101,7 +101,7 @@ pub(crate) fn tank_for(tier: u8) -> Tank {
 
 impl InfusionTable {
     fn build(tier: u8) -> Result<Self, String> {
-        let feeder = Feeder::for_tier(tier).ok_or("注谐台档位应为 1 或 2")?;
+        let feeder = Feeder::for_tier(tier).ok_or("注谐台档位应为 1 至 3")?;
         Ok(Self {
             tier,
             tank: tank_for(tier),

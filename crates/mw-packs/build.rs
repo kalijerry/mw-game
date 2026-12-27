@@ -13,6 +13,12 @@ fn main() {
         for file in fs::read_dir(pack.path()).into_iter().flatten().flatten() {
             if file.path().extension().is_some_and(|e| e == "json") {
                 let pack = pack.file_name().to_string_lossy().into_owned();
+                // 六厅的试炼要交工业件，章节文件按探险分组，随机器包装载。
+                let pack = if pack == "base" && file.file_name() == "19-explore-realm.json" {
+                    "machine".to_owned()
+                } else {
+                    pack
+                };
                 files.push((pack, file.path()));
             }
         }

@@ -21,12 +21,18 @@ AUTHORS = {"ZHANG DAWEI": "kalijerry", "kalijerry": "kalijerry", "HOTXIANG": "HO
 HEADER = """# 代码地图
 
 由 `python3 -B tools/code_map.py` 生成，不要手改。说明取自各包入口文件顶部的 `//!`，改那里再重新生成。
-负责人是提交历史里占三分之二以上的作者，占不到的留空。领域划分在 `tools/code_map_rules.py`。
+负责人是提交历史里占三分之二以上的作者，占不到的留空。领域划分写在各包清单的 `[package.metadata.code-map]`，老包在 `tools/code_map_rules.py`。
 模块之间怎么配合见[模块总览](overview/README.md)。
 """
 
 
+# 各包清单里自己声明的领域，`packages` 读清单时填。
+DECLARED = {}
+
+
 def domain(name):
+    if name in DECLARED:
+        return DECLARED[name] if DECLARED[name] in DOMAINS else None
     stem = name.removeprefix("mw-").removeprefix("mod-")
     for key in (stem, stem.split("-")[0]):
         for title, words in DOMAINS.items():
@@ -67,6 +73,9 @@ def packages(root):
         if "package" not in data:
             continue
         folder = manifest.parent
+        declared = data["package"].get("metadata", {}).get("code-map", {}).get("domain")
+        if declared:
+            DECLARED[data["package"]["name"]] = declared
         candidates = [data.get("lib", {}).get("path"), "src/lib.rs", "src/main.rs"]
         candidates += [item.get("path") for item in data.get("bin", [])]
         entry = next((folder / p for p in candidates if p and (folder / p).is_file()), None)
@@ -134,7 +143,8 @@ def errors(root):
     listed = rows(path.read_text(encoding="utf-8")) if path.is_file() else {}
     for name, folder, entry, text in found:
         if not domain(name):
-            yield f"{name} 认不出领域，请在 tools/code_map_rules.py 里加一个词"
+            yield (f"{name} 认不出领域，请在它的 Cargo.toml 里写 [package.metadata.code-map] "
+                   f"domain = \"领域名\"，可选：{'、'.join(DOMAINS)}")
         if not text:
             yield f"{entry or folder} 顶部缺少 //! 说明"
         if name not in listed:

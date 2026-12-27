@@ -12,6 +12,8 @@ use mw_save::{ChunkStore, DirStore, WorldMeta};
 use mw_session::{OpId, PlayerId};
 use mw_world::{BlockDef, BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 
+use tempfile::TempDir;
+
 const TICKET: [u8; 32] = [52; 32];
 const WATER: [Coord; 3] = [0, 0, 2];
 
@@ -40,8 +42,11 @@ async fn select(c: &LiveClient, op: u64, item: &str) -> Result<()> {
     Ok(())
 }
 
-#[tokio::test]
-async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
+/// 开一个服务端：地面铺在 `floor` 这一层，出生点站在它上面，`extra` 处另放一格。
+async fn serve(
+    floor: Coord,
+    extra: Option<([Coord; 3], &str)>,
+) -> Result<(TempDir, LiveClient, Registry)> {
     let home = tempfile::tempdir()?;
     let dir = home.path().join("save");
     let mut blocks = Registry::new();
@@ -51,7 +56,7 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
             .map_err(|e| anyhow!(e))?;
     }
     let meta = WorldMeta {
-        spawn: Some([0, 0, 0]),
+        spawn: Some([0, floor, 0]),
         seed: 11,
         ..WorldMeta::default()
     };
@@ -63,12 +68,21 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
     };
     for x in 0..16 {
         for z in 0..16 {
-            put([x, 0, z], "base:stone");
+            put([x, floor, z], "base:stone");
         }
     }
-    put(WATER, "base:water");
+    if let Some((at, name)) = extra {
+        put(at, name);
+    }
     store.begin_batch();
     store.put(ChunkPos::new(0, 0, 0), &chunk);
+    // 上面那个区块放一块石头，免得全空的区块不落盘。
+    let mut above = Chunk::default();
+    above.set(
+        LocalPos::new(12, 14, 12),
+        blocks.lookup("base:stone").expect("named"),
+    );
+    store.put(ChunkPos::new(0, 1, 0), &above);
     let mut modules = ModuleSet::new();
     modules.add(mw_mod_drops::DropsModule);
     modules
@@ -81,6 +95,7 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
     let id = Identity::load_or_create(&home.path().join("id"))?;
     let mut grants = AuthorityGrants::new();
     grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, ChunkPos::new(0, 0, 0))?;
+    grants.grant(hash_ticket(&TICKET), PlayerId(7), 1, ChunkPos::new(0, 1, 0))?;
     grants.grant_commands(PlayerId(7), [CommandPerm::Give]);
     let auth = AuthorityService::open(AuthorityConfig::new(&dir, grants))?;
     let server = Server::bind("127.0.0.1:0".parse()?, Mode::Auto, &id)
@@ -88,6 +103,25 @@ async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
         .with_authority(auth.clone());
     let c = LiveClient::new(server.local_addr(), Trust::Pinned(id.fingerprint()), TICKET);
     tokio::spawn(server.run());
+
+    Ok((home, c, blocks))
+}
+
+#[tokio::test]
+async fn pouring_into_the_next_chunk_keeps_the_connection() -> Result<()> {
+    // 地面是区块最上一层，倒出来的水落在上面那个区块。
+    let (_home, c, _) = serve(15, None).await?;
+    c.submit_server_command(Mode::Tcp, OpId(1), "/give bucket_water 1")
+        .await?;
+    select(&c, 2, "bucket_water").await?;
+    use_block(&c, 3, [3, 15, 2]).await?;
+    assert_eq!(held(&c, "bucket").await?.1, 1);
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_bucket_scoops_a_source_and_pours_it_elsewhere() -> Result<()> {
+    let (_home, c, blocks) = serve(0, Some((WATER, "base:water"))).await?;
 
     c.submit_server_command(Mode::Tcp, OpId(1), "/give bucket 2")
         .await?;

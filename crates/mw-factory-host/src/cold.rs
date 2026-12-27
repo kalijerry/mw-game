@@ -11,6 +11,13 @@ use crate::FactoryState;
 pub const COLD_SHORT: u8 = 31;
 
 impl FactoryState {
+    /// 查一批设备此刻有没有深冷（超导磁体分足了液氦），次序和 `devices` 一致。
+    ///
+    /// 规则见 `mw_mod_cold::ColdSite::cryo`；结果随游戏时间按秒更新。
+    pub fn cryo(&self, devices: &[BlockPos]) -> Vec<bool> {
+        self.cold.cryo(devices)
+    }
+
     /// 到点就重算冷量，返回这一步最多能走多久而冷量不变。
     pub(crate) fn apply_cold(&mut self) -> u64 {
         let now = self.industry.now_ms();

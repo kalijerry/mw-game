@@ -165,7 +165,6 @@ boiler_water_tank_t2
 bone
 bone_meal
 bone_shard
-bonsai
 boule_glass
 boule_quartz
 boule_silicon
@@ -384,7 +383,6 @@ cobble_stairs
 cocoa_powder
 coffee_ground
 coke
-cold_cabinet_t1
 collector_t1
 comb_amber
 comb_bone
@@ -449,7 +447,6 @@ cookware_earth_oven
 cookware_ferment_jar
 cookware_juicer
 cookware_pan
-cookware_slot
 cooled_basalt
 cooler_t2
 cooler_t3
@@ -490,14 +487,11 @@ crafting_crate
 cream
 creative_source
 creature_archive
-crop_breeder_t3
 crop_seed_blaze
 crop_seed_decay
 crop_seed_flow
 crop_seed_rigid
 crop_stick
-crop_stick_double
-crop_synth_t4
 crusher
 crusher_t2
 crusher_t3
@@ -509,10 +503,6 @@ culture_controller_t3
 culture_controller_t4
 culture_medium
 culture_sample
-culture_vat_port_fluid
-culture_vat_port_item
-culture_vat_port_power
-culture_vat_shell
 culture_vat_t3
 curtain
 cut_tool_t1
@@ -889,13 +879,10 @@ essence_valve
 essence_vial
 essence_workbench
 etched_board
-exchange_machine
 farm_frame
 farm_manager_t2
 farm_module_crop_t2
 farm_module_tree_t2
-farmland
-farmland_rich
 fastener_bronze
 fastener_plain
 fastener_steel
@@ -1173,7 +1160,6 @@ ic_wired
 ice
 ice_bloom
 ice_shard
-identify_bench
 incinerator_large_controller_t3
 incinerator_large_liner_t3
 incinerator_t1
@@ -1219,7 +1205,6 @@ ingot_titanium
 ingot_tungsten
 ingot_uranium
 ingot_zinc
-injector_array_t3
 injector_t2
 inline_filter
 inline_recipe_filter
@@ -1297,8 +1282,6 @@ key
 kiln_brick
 kiln_ctrl
 kiln_port
-kitchen_counter
-kitchen_floor
 labeler
 ladder_wood
 lamp_post
@@ -1365,7 +1348,6 @@ lining_cloth
 lining_leather
 lining_wire_mesh
 linkage
-liquefier_t2
 log
 log_birch
 log_citrus
@@ -1380,7 +1362,6 @@ log_redwood
 log_resin
 log_steam
 loom
-lunch_box
 machine_mover
 map_frame
 marble
@@ -1427,7 +1408,6 @@ metal_block
 mix_glass_batch
 mix_silicon_charge
 mix_sulfur_coal
-mixer_t1
 mixer_t2
 mixer_t3
 mixer_t4
@@ -1443,7 +1423,6 @@ moss_stone
 multi_tool_t3
 mutagen
 mutagen_chamber_t4
-mutagen_maker_t3
 nano_vial
 needle_shrub
 nickel_ore
@@ -1451,7 +1430,6 @@ node_cap
 node_core
 node_tuner_cap
 node_tuner_regen
-notice_board
 nursery_t2
 nut
 order_terminal_t1
@@ -1514,7 +1492,6 @@ particle_array_energy_port
 particle_array_output
 particle_array_shell
 particle_collector
-pattern_chest
 peat
 permafrost
 picture_frame
@@ -1577,7 +1554,6 @@ plant_terminal_wafer
 plant_truss
 plant_wall
 plant_window_band
-planter_box
 plasma_condenser
 plasma_tank
 plasma_turbine_casing_t5
@@ -1760,8 +1736,6 @@ pump_unit_large_t6
 pump_unit_t2
 pumped_station_controller_t2
 quartz
-quest_observe_station
-quest_submit_station
 rail
 rail_booster
 rain_catcher
@@ -1859,11 +1833,6 @@ resolver_stab_ring_t2
 resolver_stab_ring_t3
 resolver_status_panel
 resonance_crystal
-reward_bag_boost
-reward_bag_t1
-reward_bag_t2
-reward_bag_t3
-reward_bag_t4
 ritual_altar
 ritual_circle_mark
 ritual_circle_r3
@@ -1948,7 +1917,6 @@ sapling_resin
 sawdust
 sawmill_t1
 scaffold
-scarecrow
 scrubber
 sea_grass
 seed_bag_wild
@@ -1966,7 +1934,6 @@ seed_cocoa
 seed_coffee
 seed_cotton
 seed_cucumber
-seed_extractor_t1
 seed_fiber
 seed_flax
 seed_garlic
@@ -2033,7 +2000,6 @@ signal_wire_yellow
 silk_thread
 silt
 sim_pod_t4
-sink
 slag
 slag_rock
 slag_stack
@@ -2051,8 +2017,6 @@ smelter_controller_t4
 smelting_furnace_t1
 snare_trap
 snow
-soil_bog
-soil_humus
 solar_boiler_t0
 solar_crystal_slice
 solar_mount
@@ -2262,26 +2226,9 @@ transformer_t4
 transformer_t5
 transformer_t6
 transformer_t7
-trellis
 trim_tester_t5
-trophy_challenge_low_energy
-trophy_challenge_no_area_builder
-trophy_drill_max
-trophy_first_blueprint
-trophy_first_elite
-trophy_first_hover
-trophy_first_structure
-trophy_first_vault
-trophy_output_record
 trophy_plaque
 trophy_plinth
-trophy_shield_block
-trophy_tier_t1
-trophy_tier_t2
-trophy_tier_t3
-trophy_tier_t4
-trophy_tier_t5
-trophy_tier_t6
 tube_aluminum
 tube_brass
 tube_bronze
@@ -2475,9 +2422,6 @@ vault_resonite_charged
 vault_resonite_charged_seed
 vault_resonite_dust
 vault_resonite_seed
-vault_room_circuit
-vault_room_sequence
-vault_room_sweep
 vault_screen_stock
 vault_screen_swap
 vault_sensor_lux
@@ -2595,15 +2539,8 @@ water_pump_t4
 waterwheel_t0
 waterwheel_t1
 weather_sensor
-wild_bamboo_grove
 wild_berry_bush
-wild_cactus
-wild_cane_patch
-wild_fiber_grass
 wild_fruit
-wild_garden
-wild_grape_vine
-wild_herb_patch
 wild_hive_deep
 wild_hive_frost
 wild_hive_marsh
@@ -2667,3 +2604,7 @@ prepreg_glass
 epoxy_heat_resin
 board_composite
 board_composite_heat
+ore_fluorite
+gypsum
+sheet_ptfe
+uranium_tetrafluoride

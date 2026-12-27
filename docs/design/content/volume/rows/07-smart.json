@@ -4,7 +4,7 @@
   "written": 0,
   "measured": "未测",
   "gaps": [
-    "全时代只有约 115 种新做法",
+    "钨线与总装已接通，连续供料和返工耗时待代玩实测",
     "机器人不造也能整座搭",
     "进超越没有门槛"
   ],
@@ -13,7 +13,8 @@
       "name": "钨",
       "chain": "黑钨矿 → 碱浸 → 仲钨酸铵 → 氢还原 → 压制 → 垂熔",
       "quests": {"step": 6, "process": 12, "line": 12, "plant": 4},
-      "state": "部分",
+      "state": "补齐",
+      "gaps": ["待实测精矿供给与回收线的长期平衡"],
       "issue": 4813
     },
     {
@@ -27,7 +28,8 @@
       "name": "装配线总装",
       "chain": "分装 → 多工位同步供料 → 总装 → 检测返修",
       "quests": {"step": 8, "process": 12, "line": 20, "plant": 8},
-      "state": "部分",
+      "state": "补齐",
+      "gaps": ["待实测多工位连续供货和返工周转"],
       "issue": 4814
     },
     {
@@ -90,42 +92,42 @@
       "name": "纳米碳",
       "chain": "催化剂 → 气相沉积 → 剥离或纺丝 → 酸洗提纯 → 分级",
       "quests": {"step": 5, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
       "name": "铺层与固化",
       "chain": "预浸料 → 铺层设计 → 真空袋 → 热压罐 → 脱模",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
       "name": "结构件与检测",
       "chain": "承力件、导热件、导电件 → 超声检测 → 修补",
       "quests": {"step": 5, "process": 5, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
       "name": "无菌发酵与提取",
       "chain": "灭菌 → 接种 → 分批或连续发酵 → 离心 → 层析",
       "quests": {"step": 5, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {
       "name": "细胞支架与组织",
       "chain": "凝胶支架 → 接种 → 灌流培养 → 成熟检测",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {
       "name": "神经处理器",
       "chain": "电极阵列 → 接合 → 训练 → 装进机架 → 供养循环",
       "quests": {"step": 6, "process": 6, "line": 7, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {

@@ -7,6 +7,7 @@ use crate::shard_items::replaced::electric_byproducts;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
     ore_grade_byproducts, ore_route_byproducts, recycle_byproducts, sample_byproducts,
+    textile_byproducts,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
@@ -25,8 +26,11 @@ pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
 /// 冷却水与制冷的机器和工序。
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 
+/// 光学与激光的设备与配方。
+pub const OPTICS_CHEM_JSON: &str = include_str!("../data/optics_chem.json");
 /// 蒸汽时代软水、高压汽和烘干的设备与配方。
 pub const STEAM_WATER_JSON: &str = include_str!("../data/steam_water.json");
+pub(crate) const SMART_JSON: &str = include_str!("../data/smart.json");
 
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
@@ -50,6 +54,14 @@ impl Content {
     ) -> Result<Self, ContentError> {
         let mut d: Tier1 =
             serde_json::from_str(SHELL_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let smart: Tier1 =
+            serde_json::from_str(SMART_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(
+            smart
+                .fluid_recipes
+                .into_iter()
+                .filter(|r| r.station == "assembler"),
+        );
         let mut skipped = Vec::new();
         let mut keep = |name: &str| {
             let known = blocks.lookup(name).is_some();
@@ -103,6 +115,11 @@ impl Content {
         out.add_byproducts(
             items,
             recipes,
+            &textile_byproducts(&|k: &str| items.id(k).is_some()),
+        )?;
+        out.add_byproducts(
+            items,
+            recipes,
             &era_byproducts(&|k: &str| items.id(k).is_some()),
         )?;
         out.add_byproducts(
@@ -133,6 +150,10 @@ impl Content {
             serde_json::from_str(COKE_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(coke.machines);
         d.fluid_recipes.extend(coke.fluid_recipes);
+        let optics: Tier1 =
+            serde_json::from_str(OPTICS_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(optics.machines);
+        d.fluid_recipes.extend(optics.fluid_recipes);
         let cold: Tier1 =
             serde_json::from_str(COLD_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(cold.machines);
@@ -149,6 +170,14 @@ impl Content {
             crate::content_lent::lent_machines(&d).map_err(|e| ContentError(e.to_string()))?;
         let borrowed: Vec<_> = lent.iter().map(|m| m.block.clone()).collect();
         d.machines.extend(lent);
+        let smart: Tier1 =
+            serde_json::from_str(SMART_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(
+            smart
+                .fluid_recipes
+                .into_iter()
+                .filter(|r| r.station != "assembler"),
+        );
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();

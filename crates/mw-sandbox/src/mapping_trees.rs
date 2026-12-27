@@ -54,3 +54,18 @@ pub fn graft_sapling(items: &mw_items::ItemRegistry, block: &str) -> Option<&'st
     let (_, sapling) = LEAF_SAPLINGS.iter().find(|(leaf, _)| *leaf == block)?;
     items.id(sapling).map(|_| *sapling)
 }
+
+/// 嫁接刀偶尔另得一株原生木树苗（种不下去，是谐能的料）。
+pub const NATIVE_SAPLING: &str = "sapling";
+
+/// 这一格树叶嫁接时是否另得原生木树苗：约二十分之一，由坐标决定，重放不变。
+pub fn graft_native(
+    items: &mw_items::ItemRegistry,
+    pos: [mw_world::Coord; 3],
+) -> Option<&'static str> {
+    let mixed = pos.iter().fold(0x6a09_e667_f3bc_c909_u64, |h, &v| {
+        (h ^ u64::from(mw_world::hash_bits(v))).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    });
+    items.id(NATIVE_SAPLING)?;
+    ((mixed >> 32) % 20 == 0).then_some(NATIVE_SAPLING)
+}

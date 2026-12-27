@@ -4,6 +4,8 @@
 //! 一座厂房要几千到几万块结构件，所以它们不按机器壳的价钱一件一做，也不用电路。
 //! 规则按部件种类给：加一种结构件只要把方块名写进对应那一组。
 
+mod vault;
+
 use serde_json::{json, Value};
 
 use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
@@ -214,7 +216,7 @@ const LOOSE: [(&str, Batch<'static>); 4] = [
 /// 图纸里不是机器壳的方块：混凝土、护栏、梯架、灯和厂房门。缺料或缺产物的那一条跳过。
 pub(super) fn building_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
     let mut out = Vec::new();
-    for (key, batch) in LOOSE {
+    for (key, batch) in LOOSE.into_iter().chain(vault::BATCHES.iter().copied()) {
         if exists(key) && batch.1.iter().all(|i| exists(i.0)) {
             let id = format!("{PROVISIONAL_PREFIX}{key}");
             out.push(assembler(&id, key, batch, 1));

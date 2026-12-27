@@ -48,6 +48,7 @@ pub struct FactoryState {
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
     pub(crate) beams: crate::beam::BeamLines,
+    pub(crate) neural_racks: crate::bioprocess::NeuralRacks,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 控制台的停工信号。
@@ -82,6 +83,8 @@ pub struct FactoryState {
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
+    /// 激光光路：照到哪个工位、精度多少。
+    pub(crate) optics: mw_mod_machine::OpticsSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
     /// 断电记录仪。
@@ -217,6 +220,7 @@ impl FactoryState {
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
                 beams: crate::beam::BeamLines::new(registry),
+                neural_racks: crate::bioprocess::NeuralRacks::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
                 gauges: crate::gauges::Gauges::new(registry),
@@ -235,6 +239,7 @@ impl FactoryState {
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
                 star_forges,
+                optics: mw_mod_machine::OpticsSite::new(registry),
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

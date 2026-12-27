@@ -907,6 +907,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 dependencies = [
@@ -1160,6 +1167,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-beam",
+ "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
  "mw-mod-datacenter",
@@ -1412,6 +1420,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-bioprocess",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-blast"
 version = "0.2.0"
 dependencies = [
@@ -1646,6 +1663,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-optics",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -1912,6 +1930,13 @@ dependencies = [
 [[package]]
 name = "mw-omni"
 version = "0.2.0"
+
+[[package]]
+name = "mw-optics"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-optrace"

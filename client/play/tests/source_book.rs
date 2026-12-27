@@ -15,6 +15,10 @@ fn sources_come_from_real_tables() {
     assert!(has("iron_pick", Way::Structure));
     assert!(has("bone", Way::Mob));
     assert!(has("echo_shard", Way::Mob));
+    for n in 1..=6 {
+        assert!(has(&format!("realm_ground_{n}"), Way::World));
+        assert!(has(&format!("specialty_realm_{n}"), Way::World));
+    }
     assert!(has("raw_fish", Way::Interact));
     assert!(book
         .uses("stone")
@@ -119,4 +123,24 @@ fn reusable_launch_returns_a_booster_to_the_dock() {
                 .iter()
                 .all(|key| s.needs.iter().any(|need| need == *key))
     }));
+}
+
+#[cfg(feature = "factory")]
+#[test]
+fn circuit_prize_requires_a_board_and_a_working_circuit() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    let sources = book.of("vault_pedestal");
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].way, Way::Interact);
+    for key in [
+        "vault_board_circuit",
+        "vault_board_border",
+        "vault_source",
+        "vault_wire_straight",
+        "vault_lamp",
+    ] {
+        assert!(sources[0].needs.iter().any(|need| need == key));
+        assert!(!recipes.makers(items.id(key).unwrap()).is_empty());
+    }
 }

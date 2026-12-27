@@ -72,6 +72,15 @@ pub(super) fn execute_command(
     let plain = chain_origin(cmd);
     let chain = plain.is_some();
     let cmd = plain.as_ref().unwrap_or(cmd);
+    if super::quest::realm::sealed(st, player, cmd) {
+        let why = Refusal::of(RefuseRule::Occupied);
+        let saved = st.seal_not_executed(player, op, digest, why);
+        st.sessions.disconnected(player, now);
+        saved?;
+        st.chat
+            .tell(player, "矿厅仍封印，请在厅内交付试炼物资。".into())?;
+        return Err(crate::RequestError::Rejected.into());
+    }
     // 盘架、装配台、供料口和机柜里还有东西时不让拆：服务端还不会把它们掉出来。
     if let AuthorityCommand::Break { pos, .. } = cmd {
         if st.factory.as_mut().is_some_and(|f| f.vault_holds(*pos)) {

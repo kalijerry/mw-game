@@ -192,15 +192,16 @@ impl VoxelGame {
         if let Some(edits) = self.remote_edits.as_mut() {
             edits.install(pos, &mut chunk);
         }
-        // 一次改了许多格（爆炸、成批施工）的区块整批换上画面，零星改动照旧立即出。
-        let bulk = self.dim.streamer.world().chunk(pos).is_some_and(|old| {
-            let changed = old.iter().zip(chunk.iter()).filter(|(a, b)| a.1 != b.1);
-            changed.take(BULK_CELLS).count() == BULK_CELLS
-        });
-        self.note_remote_booms(pos, &chunk);
+        // 载具进出会重取整个包围盒，掉落变化也会捎上地形。先核销预测再比内容，
+        // 不能只看修订号。相同的方块无需重建光照、邻块网格和驾驶碰撞。
+        let changes = self.remote_changes(pos, &chunk);
+        if changes == Some(0) {
+            self.dim.streamer.confirm_remote(pos);
+            return;
+        }
         self.dim.streamer.insert_remote(pos, chunk);
         self.ground_arrived(pos);
-        if bulk {
+        if changes.is_some_and(|n| n >= BULK_CELLS) {
             self.dim.streamer.swap_together();
         }
     }

@@ -12,6 +12,7 @@ mod crops;
 use crops::CROPS;
 mod covers;
 pub(crate) use covers::LEGACY;
+pub(crate) mod vault;
 
 mod industry;
 pub(super) use industry::legacy_aliases;
@@ -144,34 +145,8 @@ const ENDGAME: &[&str] = &[
 
 /// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
 /// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
-pub(crate) const FARM: &[&str] = &[
-    "wild_nut_tree",
-    "wild_citrus_tree",
-    "wild_fruit_tree",
-    "wild_maple",
-    "wild_giant_tree",
-    "greenhouse_shell",
-    "greenhouse_slot",
-    "greenhouse_port_item",
-    "greenhouse_port_fluid",
-    "greenhouse_port_power",
-    "farm_port_item_t2",
-    "farm_port_fluid_t2",
-    "greenhouse_climate_module_t3",
-    "greenhouse_climate_module_t4",
-    "greenhouse_module_fert_t3",
-    "climate_hood_temp_up_t2",
-    "climate_hood_temp_down_t2",
-    "climate_hood_humid_up_t2",
-    "climate_hood_humid_down_t2",
-    "climate_probe",
-    "shade_hood",
-    "grow_lamp_t1",
-    "tender_t1",
-    "grain_bin",
-    "hay_bale",
-    "planks_resin",
-];
+mod farm;
+pub(crate) use farm::{BREEDING, FARM};
 
 /// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
 const DUPLICATES: &[&str] = &[
@@ -241,8 +216,22 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
 
 /// 主表里的停用名单；新停用的键写 `data/topics/` 的主题文件。
 const TABLES: &[&[&str]] = &[
-    OTHERS, LOGISTICS, OUTER, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT,
-    MAGIC, LEGACY, INDUSTRY,
+    OTHERS,
+    LOGISTICS,
+    OUTER,
+    TOOLING,
+    BIO,
+    POWER,
+    ENDGAME,
+    BIOME,
+    FARM,
+    BREEDING,
+    DUPLICATES,
+    UNBUILT,
+    MAGIC,
+    LEGACY,
+    INDUSTRY,
+    vault::VAULT_LEGACY,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。

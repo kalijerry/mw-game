@@ -55,15 +55,17 @@ mod tests {
     use crate::data::Tier1;
     use crate::{CHEM1_JSON, POWER_SHARD_JSON, SHELL_JSON, TIER1_JSON};
 
-    const TABLES: [&str; 9] = [
+    const TABLES: &[&str] = &[
         TIER1_JSON,
         CHEM1_JSON,
         SHELL_JSON,
         crate::content_shell::SHELL_CHEM_JSON,
         crate::content_shell::ACID_CHEM_JSON,
         crate::content_shell::COKE_CHEM_JSON,
+        crate::content_shell::OPTICS_CHEM_JSON,
         crate::content_shell::COLD_CHEM_JSON,
         crate::content_shell::STEAM_WATER_JSON,
+        crate::content_shell::SMART_JSON,
         POWER_SHARD_JSON,
     ];
 
@@ -83,7 +85,7 @@ mod tests {
     #[test]
     fn every_table_refers_to_registered_fluids_only() {
         let keys = keys().unwrap();
-        for text in TABLES {
+        for &text in TABLES {
             let d: Tier1 = serde_json::from_str(text).unwrap();
             let recipes = d
                 .fluid_recipes
@@ -103,7 +105,7 @@ mod tests {
 
     #[test]
     fn no_table_keeps_its_own_fluid_list() {
-        for text in TABLES {
+        for &text in TABLES {
             let v: serde_json::Value = serde_json::from_str(text).unwrap();
             assert!(v.get("fluids").is_none(), "流体只写在 data/fluids.json");
         }

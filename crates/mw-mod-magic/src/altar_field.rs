@@ -4,8 +4,8 @@
 //! 评分见 `ritual-circles.md`：同一种植物最多算 6 格，乘权重后求和。数值暂定，待平衡。
 //! 扫描范围先取半径 4、上下共四层；设计里的半径 8 要读的格数太多。
 
+use crate::altar_summon::Summon;
 use mw_rites::magic_ritual_circles_1::CIRCLES;
-use mw_rites::magic_ritual_circles_2::CIRCLE_MARK;
 use mw_rites::Plant;
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
@@ -72,6 +72,7 @@ fn layer(radius: i32, ys: std::ops::RangeInclusive<i32>) -> Vec<[i32; 3]> {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Field {
     pub out: Outbox,
+    pub summon: Summon,
     /// 距下次扫描还有多久。
     pub wait_ms: u64,
     /// 本轮扫描还没答复的读请求编号。
@@ -141,11 +142,14 @@ impl Field {
         let id: u32 = args.first().and_then(|a| a.parse().ok()).ok_or("缺编号")?;
         let (offsets, names) = self.out.take_read(args)?;
         if let Some(at) = self.rings.iter().position(|r| r.0 == id) {
-            let bit = 1 << self.rings.remove(at).1;
-            if names.iter().all(|n| n == CIRCLE_MARK) {
-                self.complete |= bit;
-            } else if names.iter().all(|n| n != UNREAD) {
-                self.complete &= !bit;
+            let i = usize::from(self.rings.remove(at).1);
+            if names.iter().all(|n| n != UNREAD) {
+                // 环上相对的两格在扫描序列中也正好镜像。
+                if self.summon.scan(i, &names) {
+                    self.complete |= 1 << i;
+                } else {
+                    self.complete &= !(1 << i);
+                }
             }
             self.write_queued();
             return Ok(None);
