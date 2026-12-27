@@ -19,7 +19,7 @@ WIRING = {
         "mw-claims", "mw-runtime", "mw-world",
     }),
     "mw-mod-combat": ("crates/mw-mod-combat", {
-        "mw-behavior", "mw-combat", "mw-runtime",
+        "mw-behavior", "mw-combat", "mw-gear", "mw-runtime",
     }),
     "mw-mod-culture": ("crates/mw-mod-culture", {
         "mw-culture", "mw-genome", "mw-husbandry", "mw-individual", "mw-runtime",

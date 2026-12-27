@@ -271,7 +271,7 @@ fn prepare_hit(
         .players
         .core(player)
         .and_then(|c| c.active().held())
-        .map(|s| st.players.registry().get(s.item).key.clone());
+        .map(|s| st.players.registry().weapon_key(s));
     let crit = player_is_falling_crit(st, player, feet);
     if crit {
         let _ = st.chat.tell(player, "下落暴击！".into());
