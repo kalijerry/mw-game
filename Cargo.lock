@@ -1173,6 +1173,7 @@ dependencies = [
  "mw-save",
  "mw-script",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
  "serde_json",
@@ -2029,6 +2030,7 @@ dependencies = [
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "serde",
  "serde_json",
@@ -2547,6 +2549,7 @@ dependencies = [
  "mw-save",
  "mw-vault",
  "mw-vault-site",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
  "serde_json",
@@ -2631,6 +2634,14 @@ dependencies = [
 name = "mw-wire"
 version = "0.2.0"
 dependencies = [
+ "mw-world",
+]
+
+[[package]]
+name = "mw-works"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
  "mw-world",
 ]
 

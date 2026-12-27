@@ -1,0 +1,6 @@
+# 超越时代：引力压机、锚桩、场缓冲器、统筹台和厂务口。
+works_desk | pearl machine screen teal
+works_gate | pearl machine box_in teal
+gravity_press | hull machine crystal violet
+gravity_anchor|gravity_anchor_t2 | hull shell tower violet
+field_buffer | hull machine tank teal
