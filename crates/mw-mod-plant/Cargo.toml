@@ -14,3 +14,4 @@ mw-plant-parts = { path = "../mw-plant-parts" }
 mw-power.workspace = true
 mw-runtime.workspace = true
 mw-world.workspace = true
+mw-yield = { path = "../mw-yield" }

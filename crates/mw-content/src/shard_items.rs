@@ -48,7 +48,7 @@ mod refinery_recipes;
 mod replaced;
 mod report;
 mod research_recipes;
-mod retired;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
@@ -82,6 +82,7 @@ pub use forging_recipes::{
 };
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
+pub use lab_recipes::sample_byproducts;
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,

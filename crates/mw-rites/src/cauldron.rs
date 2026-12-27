@@ -5,6 +5,8 @@ pub enum Mod {
     Delay,
     Boost,
     Spread,
+    /// 浓缩：一锅出两瓶。
+    Concentrate,
 }
 pub fn mod_cost(m: Mod) -> u32 {
     if m == Mod::Delay {

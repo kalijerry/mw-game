@@ -43,8 +43,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -75,8 +76,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -107,8 +109,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -139,8 +142,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -171,8 +175,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -203,8 +208,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -235,8 +241,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -267,8 +274,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -299,8 +307,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -331,8 +340,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -366,8 +376,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -398,8 +409,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -432,8 +444,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -464,8 +477,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -501,8 +515,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 120
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -534,8 +549,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -567,8 +583,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -600,8 +617,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -633,8 +651,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -666,8 +685,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
@@ -699,8 +719,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 2
     }
    ],
    "pos": [
@@ -716,8 +737,8 @@
     "en": "Glue from bees"
    },
    "desc": {
-    "zh": "胶黏蜂供装配线。",
-    "en": "Gluey bees supply assembly."
+    "zh": "胶黏蜂的胶直接喂装配线，攒一批交上去，省下熬胶的工序。",
+    "en": "Gluey bees feed assembly directly; hand in a batch and skip boiling glue."
    },
    "tasks": [
     {
@@ -732,8 +753,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
     }
    ],
    "pos": [
@@ -765,8 +787,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
     }
    ],
    "pos": [
@@ -798,8 +821,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 40
+     "type": "item",
+     "item": "glass",
+     "count": 8
     }
    ],
    "pos": [
