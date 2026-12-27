@@ -239,8 +239,16 @@ impl Pasture {
             .advance_to(now_ms, defs, &mut e.trough, 100, &Capacity(u32::MAX));
         for ev in events {
             match ev {
-                PenEvent::Produced { item, n, .. } => *e.produced.entry(item).or_default() += n,
+                PenEvent::Produced { item, n, .. } => {
+                    let made_by = defs
+                        .iter()
+                        .position(|d| d.products.iter().any(|p| p.0 == item));
+                    let extra =
+                        made_by.map_or(0, |i| e.extra_product(i as u16, defs[i].feed_micro));
+                    *e.produced.entry(item).or_default() += n + extra;
+                }
                 PenEvent::Born { species, .. } => {
+                    e.note_birth(species);
                     let Some(name) = PASTURE_SPECIES.get(species as usize) else {
                         continue;
                     };
