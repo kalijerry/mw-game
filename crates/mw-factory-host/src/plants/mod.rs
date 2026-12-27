@@ -36,8 +36,8 @@ mod survival_tests;
 mod water;
 
 use list::PLANTS;
-pub(crate) use lookup::halls_for;
-pub use lookup::{is_plant_piece, plant_steps, PlantStep};
+pub(crate) use lookup::{halls_for, plant_name};
+pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
 use mw_machine::{FluidIo, Mode, Recipe};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};

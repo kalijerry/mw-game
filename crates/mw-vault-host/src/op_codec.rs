@@ -85,6 +85,10 @@ impl VaultOp {
                 batches,
                 pull_player,
             } => encode_craft_recipe(&mut w, recipe_id, *batches, *pull_player),
+            Self::Supply(step) => {
+                w.u32(12);
+                step.write(&mut w);
+            }
             Self::ChainCraft { steps, pull_player } => {
                 encode_chain_craft(&mut w, steps, *pull_player);
             }
@@ -159,6 +163,7 @@ impl VaultOp {
             }
             10 => decode_craft_recipe(&mut r)?,
             11 => decode_chain_craft(&mut r)?,
+            12 => Self::Supply(crate::SupplyOp::read(&mut r)?),
             _ => return Err("未知库网操作".into()),
         };
         if !r.is_empty() {

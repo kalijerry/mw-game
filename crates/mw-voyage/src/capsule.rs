@@ -13,6 +13,8 @@ pub const CONSOLE: &str = "base:voyage_console";
 pub const CONSOLE_NEAR: &str = "base:voyage_console_near";
 /// 三级远行舱控制台，去深外域。
 pub const CONSOLE_DEEP: &str = "base:voyage_console_deep";
+/// 浮礁远行舱控制台。
+pub const CONSOLE_REEF: &str = "base:voyage_console_reef";
 /// 燃料罐。
 pub const TANK: &str = "base:voyage_tank";
 /// 舱体。

@@ -41,6 +41,7 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod plain_recipes;
 mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
@@ -55,6 +56,7 @@ mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
+mod suit_recipes;
 mod tool_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
@@ -93,7 +95,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use research_recipes::research_recipe_ids;
-pub use retired::retired_keys;
+pub use retired::{is_retired, retired_keys};
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -144,7 +146,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
-                "item" if retired::is_retired(item_key(&e.id)) => {}
+                "item" if is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -254,21 +256,7 @@ pub fn append_shard_items(
     recipes.extend(chip_board_recipes::chip_board_recipes(&all_known));
     report.component_recipes = append(&mut recipes, component_recipes(&all_known));
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
-    recipes.extend(drawer_recipes::drawer_recipes(&all_known));
-    recipes.extend(lab_recipes::lab_recipes(&all_known));
-    recipes.extend(controller_recipes::controller_recipes(&all_known));
-    recipes.extend(building_recipes::building_recipes(&all_known));
-    recipes.extend(set_recipes::set_recipes(&all_known));
-    recipes.extend(workbench::workbench_recipes(&all_known));
-    recipes.extend(refinery_recipes::refinery_recipes(&all_known));
-    recipes.extend(cell_recipes::cell_recipes(&all_known));
-    recipes.extend(station_recipes::station_recipes(&all_known));
-    recipes.extend(car_recipes::car_recipes(&all_known));
-    recipes.extend(alum_recipes::alum_recipes(&all_known));
-    recipes.extend(polymer_recipes::polymer_recipes(&all_known));
-    recipes.extend(era_recipes::era_recipes(&all_known));
-    recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(gear_parts::recipes(&all_known));
+    recipes.extend(plain_recipes::plain_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

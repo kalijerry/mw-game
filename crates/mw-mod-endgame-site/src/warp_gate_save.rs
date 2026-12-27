@@ -2,12 +2,13 @@
 
 use crate::warp_gate::WarpGateSite;
 use mw_endgame::endgame_cls_reward::Medals;
-use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState};
+use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WarpSegment};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
 /// 存档格式版本号。
-const SAVE_VERSION: u8 = 1;
+const SAVE_VERSION: u8 = 2;
 
 impl WarpGateSite {
     /// 编码跃迁门状态、通关记录与终局勋章簿。
@@ -31,7 +32,14 @@ impl WarpGateSite {
         }
         w.u32(all.len() as u32);
         for (pos, s) in all {
-            w.pos(pos).u8(s.segments_mask).u64(s.fuel).u64(s.charge_ms);
+            let c = s.commission;
+            w.pos(pos).u8(s.segments_mask).u64(s.fuel);
+            w.u8(c.checked)
+                .u8(c.testing.map_or(0, WarpSegment::bit))
+                .u8(u8::from(c.trial))
+                .u8(c.stage)
+                .u64(c.at_ms)
+                .u64(c.lapse_ms);
             match s.activated_at_ms {
                 Some(at) => {
                     w.u8(1).u64(at);
@@ -67,7 +75,24 @@ impl WarpGateSite {
             let pos = r.pos().map_err(cut)?;
             let segments_mask = r.u8().map_err(cut)?;
             let fuel = r.u64().map_err(cut)?;
-            let charge_ms = r.u64().map_err(cut)?;
+            let checked = r.u8().map_err(cut)?;
+            let testing = match r.u8().map_err(cut)? {
+                0 => None,
+                bit => Some(
+                    WarpSegment::ALL
+                        .into_iter()
+                        .find(|s| s.bit() == bit)
+                        .ok_or("跃迁门验收分段非法")?,
+                ),
+            };
+            let commission = Commission {
+                checked,
+                testing,
+                trial: r.u8().map_err(cut)? != 0,
+                stage: r.u8().map_err(cut)?,
+                at_ms: r.u64().map_err(cut)?,
+                lapse_ms: r.u64().map_err(cut)?,
+            };
             let activated_at_ms = match r.u8().map_err(cut)? {
                 0 => None,
                 1 => Some(r.u64().map_err(cut)?),
@@ -76,7 +101,7 @@ impl WarpGateSite {
             let saved = WarpGateSaved {
                 segments_mask,
                 fuel,
-                charge_ms,
+                commission,
                 activated_at_ms,
             };
             let mut probe = WarpGateState::new();

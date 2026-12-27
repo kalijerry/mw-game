@@ -44,6 +44,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "pack_upgrades"
     "hammers"
     "preserve"
+    "assay"
 };
 
 // 农耕、战斗和工厂包可能已各自登记工具或锻砧。等它们完成登记后再补缺，保留历史编号。
@@ -73,6 +74,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "dried_berry",
             "dried_mushroom",
         ]),
+        "assay" => Some(&["streak_plate"]),
         _ => None,
     }
 }
