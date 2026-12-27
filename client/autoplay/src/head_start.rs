@@ -56,6 +56,20 @@ impl Bot {
         Ok(at)
     }
 
+    /// 开局发东西：打开作弊后 `/give`，等背包收到。
+    pub(crate) fn give(&mut self, item: &str, n: u32) -> Result<(), Stuck> {
+        let had = self.have(item);
+        self.run_line("/cheats on".into())?;
+        self.run_line(format!("/give {item} {n}"))?;
+        for _ in 0..200 {
+            if self.have(item) >= had + n {
+                return Ok(());
+            }
+            self.tick(FrameInput::default());
+        }
+        Err(format!("/give {item} {n} 没收到"))
+    }
+
     /// 发一行指令，等它的回执。
     fn run_line(&mut self, line: String) -> Result<(), Stuck> {
         let seen = self.link.net.replies.len();

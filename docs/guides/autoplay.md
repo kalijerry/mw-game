@@ -23,7 +23,36 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 | `--save 目录` | 把存档留在这个新目录，并写下设备清单 `places.txt`（仅单种子且 `--retries 1`） |
 | `--from 里程碑` | 成品开局：前面里程碑的东西直接发下来（开作弊用 `/give`），从这步做起；用时不能和空手跑的比 |
 | `--loud` | 边玩边打印在做什么 |
+| `--works 项,项` | 不跑里程碑，只在超平坦世界里建厂并试着投产（见下节） |
 | `--rate N` | 最多按 N 倍速跑；不给就能多快就多快 |
+
+## 建整座厂
+
+`--works chip_shop` 走玩家的入口建一座厂房：把料放进工程仓和箱子，在终端上照图纸开工，飞行机搭完后在墙外摆水泵、蒸馏釜、电解机、发电机和管线，往进料口投料，等出料口出成品。代码在 `client/autoplay/src/works/`，每座厂墙外怎么接写在 `outside.rs` 的 `SPECS` 里。
+
+`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有三项：
+
+| 项 | 做到哪一步 |
+| --- | --- |
+| `chip_shop` | 照图纸建成芯片车间，蒸馏水和氢气送进厂；出不了裸片，氧气送不进去（#5074） |
+| `particle_collector` | 摆收集器、接电，取到星际微粒 |
+| `catalyst_forge` | 搭小型催化熔炉、酿催化液、投料，炼出星熔合金 |
+
+出明细表（写进 `docs/design/content/volume/autoplay/`）：
+
+```sh
+cargo run --release --locked -p mw-autoplay -- --mode factory --works chip_shop,particle_collector,catalyst_forge --json-out /tmp/works/seed.json
+cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --title "整座厂（建厂料、机器和投料开作弊发放）"
+```
+
+最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)。
+
+看结果时要记着：
+
+- 建厂的料、机器、煤和进料是开作弊直接发的，电源用创造电源（默认四档，代玩会右键调到要的档），用时不能当游戏时长。
+- 水泵只有装在地下水脉上才出水；代玩按世界种子算出水脉位置，玩家要靠勘探。
+- 五档以上的变压器是占地很大的整件，代玩还不会给它留地方，所以没走生存里的供电。
+- 长时间干等时代玩夜里会被怪打死，死亡和用时会因此偏高。
 
 ## 多种子验收与工作流
 

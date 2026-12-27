@@ -37,13 +37,14 @@ fn without_the_chemical_reactor_there_is_no_acid() {
 }
 
 /// 电气时代（四档）以前不通电也得能走，三档及以下的工序不许吃酸，免得和供电互相卡住。
-/// 制酸用的化工控制器本身除外。
+/// 制酸用的化工控制器本身除外；只进不出的废料处理工序不算吃酸。
 #[test]
 fn no_machine_before_tier_four_drinks_acid() {
     let book = mw_content::station_book().unwrap();
     for r in book.fluids() {
         let acid = r.fluids_in.iter().any(|(f, _)| f.ends_with("_acid"));
-        if !acid || r.station == "chem_controller" {
+        let disposal = r.fluids_out.is_empty() && r.items_out.is_empty();
+        if !acid || disposal || r.station == "chem_controller" {
             continue;
         }
         let tier = r

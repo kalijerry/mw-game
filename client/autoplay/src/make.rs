@@ -1,6 +1,7 @@
 //! 合成、烧炼、浇铸，以及“我要若干件某物”这件事本身：挑最省的做法，把缺的料逐层补齐。
 
 use crate::bot::{Bot, Stuck};
+use crate::endgame::PARTICLE_COLLECTOR;
 use crate::hands::inv;
 use crate::know::{How, Way};
 use mw_items::{Kind, Recipe};
@@ -179,6 +180,9 @@ impl Bot {
             How::Grid(id) => self.craft(id, lots, depth),
             How::Smelt(_) => self.smelt(&w.inputs, lots, w.secs, depth),
             How::Cast(i) => self.cast(*i, depth),
+            How::Machine(station, _) if station == PARTICLE_COLLECTOR => {
+                self.gather_particles(lots, depth)
+            }
             How::Machine(station, id) if id.starts_with("fluid:") => {
                 Err(format!("{station} 的流体配方（{id}）暂未接入自动管线执行"))
             }
