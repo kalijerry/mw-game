@@ -190,10 +190,7 @@ mod tests {
         lit.blocked = Some(WarpGateBlocked::AlreadyActivated);
         lit.activated_at_ms = Some(1);
         lit.voyage.running = true;
-        for lang in [
-            include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
-            include_str!("../../../../assets/packs/default/lang/en_us.txt"),
-        ] {
+        for lang in [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US] {
             for r in [reading(), trial, charge, hoist, crane, chill, cold, lit] {
                 for (key, v) in &page(&r).rows {
                     let line = match v {

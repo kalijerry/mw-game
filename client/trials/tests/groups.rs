@@ -2,10 +2,7 @@
 
 use std::collections::HashSet;
 
-const LANGS: [&str; 2] = [
-    include_str!("../../../assets/packs/default/lang/zh_cn.txt"),
-    include_str!("../../../assets/packs/default/lang/en_us.txt"),
-];
+const LANGS: [&str; 2] = [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US];
 
 fn has(lang: &str, key: &str) -> bool {
     lang.lines()
