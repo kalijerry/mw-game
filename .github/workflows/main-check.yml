@@ -1,8 +1,10 @@
 name: 主干编译
-# 合并队列在合入前已经把同一个结果整体编过，这里每天兜底一次（绕过队列的直接合入靠它发现）。
+# 每次合入后把主干整体编一遍：合并队列关着时，两个各自通过的 PR 合起来编不过靠这里发现。
+# 连着合入时只留最新一次排队：中间提交记成已取消，编不过时 main_check.py 从上次编过的提交起对半查，不会漏。
 on:
-  schedule:
-    - cron: '35 4 * * *'
+  push:
+    branches: [main]
+    paths: ['**/*.rs', '**/*.wgsl', '**/*.toml', '**/Cargo.lock', 'crates/**', 'client/**', 'network/**', 'assets/**', 'tools/ci/**', '**/workflows/main-check.yml']
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}
