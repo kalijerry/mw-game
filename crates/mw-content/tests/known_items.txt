@@ -63,7 +63,6 @@ armor_mod_breath
 armor_mod_featherfall
 armor_mod_fireproof
 armor_mod_step
-armor_stand
 array_cell_blank
 array_cell_t3
 array_cell_t4
@@ -204,7 +203,6 @@ brew_mod_concentrate
 brew_mod_extend
 brew_mod_spread
 brick
-bridge_arm
 bronze_axe
 bronze_bell
 bronze_pick
@@ -826,8 +824,6 @@ disposal_bin
 disposal_sink
 door_airlock
 door_bars
-door_gate_controller
-door_lock
 door_saloon
 door_shutter
 door_sliding
@@ -1085,13 +1081,7 @@ foundry_controller_t6
 fractionator_t2
 fractionator_t3
 frame_bench
-frame_inner_corner
-frame_layer
-frame_outer_corner
 frame_pack
-frame_slab
-frame_slope
-frame_stair
 frame_stamper_t5
 frame_tool
 free_essence_vent
@@ -1123,7 +1113,6 @@ gate_address_card
 gate_base_camo
 gate_core_crystal
 gate_dial_crystal
-gate_segment
 gear
 gear_aluminum
 gear_brass
@@ -1245,7 +1234,6 @@ ice
 ice_bloom
 ice_shard
 identify_bench
-ignition_port
 incinerator_large_controller_t3
 incinerator_large_liner_t3
 incinerator_t1
@@ -1485,7 +1473,6 @@ machine_hull_t5
 machine_hull_t6
 machine_hull_t7
 machine_mover
-mailbox
 map_frame
 marble
 mass_tank_t0
@@ -1645,7 +1632,6 @@ pattern_chest
 peat
 pedometer
 permafrost
-phase_frame
 picture_frame
 pine_sprout
 pipe
@@ -1952,7 +1938,6 @@ reinforced_glass_t4
 relay_binder
 relay_port
 relay_reader
-relief_table
 remote_station
 repair_paste_infused
 replicate_template
@@ -2073,7 +2058,6 @@ ruin_pillar
 ruin_stair
 rune_blank
 saddle
-safe
 salt
 sample_case
 sample_supplement

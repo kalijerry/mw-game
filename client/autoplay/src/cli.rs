@@ -30,6 +30,8 @@ pub(crate) struct Opts {
     pub(crate) from: Option<String>,
     /// 最多按几倍速跑；不给就能多快就多快。
     pub(crate) rate: Option<f64>,
+    /// 在超平坦世界里照这张厂房图纸建一座厂。
+    pub(crate) works: Option<String>,
 }
 
 fn flag_val<'a>(args: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
@@ -114,6 +116,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         resume,
         from: flag_val(args, "--from")?.map(str::to_owned),
         rate: parse_speed(args)?,
+        works: flag_val(args, "--works")?.map(str::to_owned),
         seed,
         seeds,
         retries,
