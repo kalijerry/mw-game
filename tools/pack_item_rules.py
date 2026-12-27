@@ -8,14 +8,14 @@ RULES = """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
-electrode_slurry | dust violet
+electrode_slurry|anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_concentrate|.*_earth_mix|oxide_.* | dust violet
 wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
 electrode_strip | plate violet
 cell_core | coil amber
 green_cell | cell slate
-body_panel | plate slate
+body_panel|magnet_blank|magnet_rare_earth | plate slate
 pcb_laminate | plate amber
 pcb_drilled | plate copper
 pcb_etched | plate teal
@@ -50,6 +50,12 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride | dust pearl
+raw_silicon | lump slate
+polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid
@@ -57,7 +63,7 @@ airframe_joined | plaque slate
 plane_untested | plaque bronze grid
 carbon_tow | plaque violet
 servo_motor | coil copper
-joint_reducer | coil steel
+joint_reducer|motor_rare_earth | coil steel
 flat_coil | plate copper grid
 joint_module | cell glass
 sensor_head | cell teal
@@ -94,9 +100,6 @@ rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-anode_slime|slime_residue|pgm_insoluble|rhodium_iridium_residue|rare_earth_concentrate|.*_earth_mix|oxide_.* | dust violet
-magnet_blank|magnet_rare_earth | plate slate
-motor_rare_earth | coil steel
 glass_batch | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water

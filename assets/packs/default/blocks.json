@@ -29867,10 +29867,45 @@
       "render": "cutout",
       "texture": "sapling_birch"
     },
+    "base:sapling_citrus": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_citrus"
+    },
+    "base:sapling_frost": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_frost"
+    },
+    "base:sapling_fruit": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_fruit"
+    },
+    "base:sapling_giant": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_giant"
+    },
+    "base:sapling_maple": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_maple"
+    },
+    "base:sapling_nut": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_nut"
+    },
     "base:sapling_oak": {
       "model": "cross",
       "render": "cutout",
       "texture": "sapling_oak"
+    },
+    "base:sapling_palm": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "sapling_palm"
     },
     "base:sapling_pine": {
       "model": "cross",

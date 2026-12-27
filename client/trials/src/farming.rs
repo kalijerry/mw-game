@@ -58,3 +58,21 @@ pub(crate) fn bees(scene: &mut Scene<'_>) -> Result<()> {
     settle(scene, 10)?;
     Ok(())
 }
+
+/// 基因工业：终端左、右、后各贴一台部件，两侧各一个野蜂巢供取样。
+pub(crate) fn genes(scene: &mut Scene<'_>) -> Result<()> {
+    for (x, z, block) in [
+        (0, -3, "gene_bank_t2"),
+        (-1, -3, "mutagen_chamber_t4"),
+        (1, -3, "template_writer_t4"),
+        (0, -4, "growth_vat_t5"),
+    ] {
+        scene.put(at(x, 1, z), block)?;
+    }
+    for (x, kind) in [(-4, "field"), (4, "shade")] {
+        let hive = &format!("wild_hive_{kind}");
+        fill(scene, x..=x, 1..=1, -3..=-3, hive)?;
+    }
+    settle(scene, 10)?;
+    Ok(())
+}

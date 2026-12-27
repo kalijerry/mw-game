@@ -111,6 +111,8 @@ pub fn endgame_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     let mut catalog = catalog_base()?;
     shard_items::append_shard_items(&mut catalog, &known, shard_items::INDUSTRY_GROUPS)?;
     shard_extra::append_extra_items(&mut catalog, &known, shard_items::ENDGAME_GROUPS)?;
+    // 跃迁门分段吃各大厂的成品。
+    whole_machines::append_goods(&mut catalog)?;
     endgame_recipes::append_endgame_recipes(&mut catalog)?;
     catalog.build()
 }

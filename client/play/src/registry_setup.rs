@@ -13,6 +13,16 @@ pub fn default_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
     build_catalog(&cfg, &[])
 }
 
+/// 指定版本、全部玩法包都开时的物品与配方表，给数据核对用。
+pub fn edition_items(
+    edition: mw_packs::Edition,
+) -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    let (mut cfg, _, _) =
+        crate::pack_manifest::prepare_pack_config(Default::default()).map_err(DataError)?;
+    cfg.edition = edition;
+    build_catalog(&cfg, &[])
+}
+
 /// 配方查询用的机器等级与流体配方。
 #[cfg(feature = "factory")]
 pub fn station_book() -> Result<mw_items::StationBook, String> {

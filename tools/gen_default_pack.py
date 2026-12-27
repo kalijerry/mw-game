@@ -104,9 +104,11 @@ def registered_items():
 
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
-              "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "basalt_dust",
+              "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit",
+              "titanium_sand", "titanium_sponge", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon",
               "anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth",
+              "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
               "water_sludge", "sludge_cake",

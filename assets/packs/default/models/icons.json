@@ -5095,6 +5095,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:magnesium",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:magnesium_chloride",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:magnet_blank",
       "texture": "item/plate"
     },
@@ -6535,6 +6543,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:polysilicon",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:potion_bottle",
       "texture": "item/parcel"
     },
@@ -7093,6 +7105,10 @@
     {
       "key": "base:raw_meat",
       "texture": "item/raw_meat"
+    },
+    {
+      "key": "base:raw_silicon",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:realm_ground_1",
@@ -8629,6 +8645,14 @@
     {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
+    },
+    {
+      "key": "base:titanium_sand",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:titanium_sponge",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:tnt",

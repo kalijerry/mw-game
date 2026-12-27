@@ -61,6 +61,15 @@ const RECIPES: &[OreRecipe] = &[
         side: Some(("tailings", 1)),
         time_ms: 3000,
     },
+    // 选钛：海砂里淘出钛砂。
+    OreRecipe {
+        tail: "wash_titanium_sand",
+        station: "washer_t1",
+        input: ("sand", 4),
+        main: ("titanium_sand", 1),
+        side: Some(("tailings", 3)),
+        time_ms: 3000,
+    },
     // 分离：4 份尾砂补收 1 份主产物（旧表的粉）。
     OreRecipe {
         tail: "separate_iron",

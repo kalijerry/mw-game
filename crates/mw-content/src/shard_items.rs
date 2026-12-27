@@ -43,6 +43,7 @@ mod ore_recipes;
 mod pack_owned;
 mod platinum_recipes;
 mod recycle_recipes;
+mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;

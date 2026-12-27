@@ -10,6 +10,10 @@ from pathlib import Path
 from check_structure import MAX_BYTES, MAX_LINES, SOURCE
 
 
+# 并发名额紧，每推一次重跑一整套（约十几个任务分钟）。
+PUSH_HINT = "提示：等这次检查跑完；没有冲突不要合主干，改动攒齐一次推。"
+
+
 class MergeTreeError(RuntimeError):
     """试合到最新主干时发生冲突、提交漂移或 git 失败，不能放行合并。"""
 
@@ -146,6 +150,7 @@ def quick(api, run, repo, number, pull, merging, known_red):
         print("按别处已知的红放行：" + "、".join(red))
     if waiting:
         print("检查没有全部通过：" + "、".join(waiting))
+        print(PUSH_HINT)
         return 2
     files = pr_files(api, repo, number)
     if unchecked(runs) and needs_basic(files):

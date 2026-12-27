@@ -18,6 +18,11 @@ impl WorldManager {
                 ("backup", backup_str),
             ],
         );
+        let info = if w.light {
+            format!("{}  {info}", crate::i18n::tr("ui.manage.light"))
+        } else {
+            info
+        };
         let (prev_b, next_b) = self.backup_nav_rects();
         let max_w = (prev_b.x - p.x - PAD - 8.0).max(40.0);
         out.styled_text(
