@@ -3149,6 +3149,7 @@ play.fluid.hydrogen_peroxide = Hydrogen peroxide
 play.fluid.nitration_mix = Nitration mix
 play.fluid.nitrobenzene = Nitrobenzene
 play.fluid.aniline = Aniline
+play.fluid.paint_base = Paint Base
 play.fluid.sulfonated_liquor = Sulfonated liquor
 play.fluid.shifted_gas = Shifted Gas
 play.fluid.enriched_fuel_t1 = Enriched Fuel T1
