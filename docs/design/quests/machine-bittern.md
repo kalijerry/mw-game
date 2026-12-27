@@ -15,7 +15,7 @@
 | machine:bt_bromine | 第一批溴 | machine:bt_stripper | 机器产出 bromine 2000 毫升 | 玻璃 ×8 |
 | machine:bt_eluate | 洗出锂卤水 | machine:bt_column | 机器产出 lithium_brine 4000 毫升 | soda_ash ×8 |
 | machine:bt_regenerate | 抢锂的代价 | machine:bt_column | 持有 li_sorbent_fouled ×4 | pipe ×8 |
-| machine:bt_retardant | 阻燃剂 | machine:bt_bromine | 持有 flame_retardant ×16 | copper_plate ×8 |
+| machine:bt_retardant | 阻燃剂 | machine:bt_bromine | 持有 bromine_retardant ×16 | copper_plate ×8 |
 | machine:bt_salt | 沉出锂盐 | machine:bt_eluate | 持有 lithium_salt ×16 | plate_steel ×8 |
 | machine:bt_tail | 尾卤回海 | machine:bt_stripper | 机器产出 tail_brine 8000 毫升 | salt ×16 |
 | machine:bt_laminate | 阻燃覆铜板 | machine:bt_retardant | 持有 pcb_laminate ×32 | glass_fiber ×8 |
