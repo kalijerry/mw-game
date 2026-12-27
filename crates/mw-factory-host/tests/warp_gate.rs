@@ -245,3 +245,25 @@ fn far_coord_warp_gate_round_trips_without_truncation() {
     let view = restored.state.warp_gates.reading(far).unwrap();
     assert_eq!((view.segments_mask, view.fuel), (0b0001, 7));
 }
+
+#[test]
+fn every_warp_segment_needs_tier_seven_parts_or_stellar_alloy() {
+    let (items, recipes) = mw_content::endgame_items().unwrap();
+    for key in [
+        "warp_seg_structure",
+        "warp_seg_power",
+        "warp_seg_control",
+        "warp_seg_assembly",
+    ] {
+        let id = items.id(key).unwrap();
+        for recipe in recipes.all().iter().filter(|r| r.output.item == id) {
+            let used: Vec<&str> = recipe
+                .ingredients()
+                .iter()
+                .map(|s| items.get(s.item).key.as_str())
+                .collect();
+            assert!(used.iter().any(|k| k.ends_with("_t7")), "{key}: {used:?}");
+            assert!(used.contains(&"stellar_alloy_ingot"), "{key}: {used:?}");
+        }
+    }
+}
