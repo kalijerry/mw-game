@@ -131,7 +131,7 @@ pub(super) const NEEDED_BY: &[(&str, &str, u32)] = &[
     ("wafer_stepper_t5", "powder_ruthenium", 4),
     ("wafer_saw_t6", "powder_osmium", 4),
     ("stacker_crane_t4", "motor_rare_earth", 2),
-    ("quay_crane_t4", "magnetic_bearing", 2),
+    ("stacker_crane_t4", "magnetic_bearing", 2),
 ];
 
 /// 给已生成的设备配方补上 [`NEEDED_BY`] 的料，再接上本文件的固体工序。

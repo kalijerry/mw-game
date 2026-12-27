@@ -10,7 +10,7 @@ fn every_rare_metal_has_a_machine_that_cannot_be_built_without_it() {
         ("wafer_stepper_t5", "powder_ruthenium"),
         ("wafer_saw_t6", "powder_osmium"),
         ("stacker_crane_t4", "motor_rare_earth"),
-        ("quay_crane_t4", "magnetic_bearing"),
+        ("stacker_crane_t4", "magnetic_bearing"),
     ] {
         let made = items.id(machine).unwrap_or_else(|| panic!("缺 {machine}"));
         let part_id = items.id(part).unwrap_or_else(|| panic!("缺 {part}"));
