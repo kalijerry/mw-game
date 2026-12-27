@@ -1,7 +1,7 @@
 {
   "name": "智能",
   "kind": "时代",
-  "written": 53,
+  "written": 0,
   "measured": "未测",
   "gaps": [
     "全时代只有约 115 种新做法",
@@ -55,7 +55,7 @@
       "name": "工业研究",
       "chain": "样品 → 算力 → 分支选题 → 解锁更省或更快的做法",
       "quests": {"step": 10, "process": 11, "line": 18, "plant": 5},
-      "state": "补齐",
+      "state": "部分",
       "issue": 4866
     },
     {
