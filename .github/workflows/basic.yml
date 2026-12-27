@@ -1,8 +1,9 @@
 name: 基本检查
 # PR：改到的包和直接依赖它们的包做格式、clippy、单元测试。主干：依赖变了才整体编译一次写缓存。
 on:
+  # 这是合并队列的必过检查，PR 上不能按路径过滤（没跑的必过检查会一直挂着）；没有要查的包时各步跳过。
   pull_request:
-    paths: ['**/*.rs', '**/*.wgsl', '**/Cargo.toml', '**/Cargo.lock', '**/rust-toolchain*', 'tools/ci/**', '**/workflows/basic.yml']
+  merge_group:
   push:
     branches: [main]
     paths: ['**/Cargo.lock', '**/rust-toolchain*', 'tools/ci/**', '**/workflows/basic.yml']
@@ -96,3 +97,13 @@ jobs:
             client/target/debug
             network/target/debug
           key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  # 分支规则只认这一个名字，矩阵增减不用改仓库设置。
+  passed:
+    name: 基本检查通过
+    needs: basic
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.basic.result }}" = success

@@ -153,9 +153,7 @@ impl NetSession {
         radius_h: u32,
         radius_v: u32,
     ) -> optrace::chunks::ChunkCapture {
-        let traffic = self.traffic.get().map(Arc::as_ref);
-        self.chunk_diag
-            .snapshot_with(center, radius_h, radius_v, &self.flow, traffic)
+        self.chunk_diag.snapshot(center, radius_h, radius_v)
     }
 
     /// 进服握手同步的服务端模拟距离上限（水平半径，区块）；未收到握手前为 `None`。

@@ -3,6 +3,33 @@
 use super::*;
 
 impl GameUi {
+    /// 只装资源，不送按键、不走界面时钟。没有经过加载页的入口由首帧补上。
+    pub(crate) fn prepare_assets(
+        &mut self,
+        ctx: &egui::Context,
+        blocks: impl FnOnce() -> Result<crate::block_icons::BlockIcons, String>,
+    ) {
+        if self.icons.is_none() {
+            let mut icons = crate::probe::timed("ui.icons", || {
+                PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items)
+            });
+            match blocks() {
+                // 画图用的整套方块贴图随图标来源留到退出世界（默认包约 6 MB，叠高清包约 28 MB）。
+                Ok(blocks) => icons.fill(move |name| {
+                    let icon = blocks.draw(&format!("base:{name}"))?;
+                    Some((icon.width as usize, icon.px))
+                }),
+                Err(e) => eprintln!("方块图标：{e}"),
+            }
+            self.icons = Some(icons);
+        }
+        if self.skin.is_none() {
+            self.skin = Some(Arc::new(crate::probe::timed("ui.skin", || {
+                crate::storage::gui_skin(ctx)
+            })));
+        }
+    }
+
     /// 同 [`run`](Self::run)，机器界面打开时用 `machine` 提供格子内容。
     pub fn run_with(&mut self, ctx: &egui::Context, machine: Option<&mut dyn MachineModel>) {
         let mut machine = machine;
@@ -10,15 +37,18 @@ impl GameUi {
         let points = (rect.width(), rect.height());
         // 自动档取放得下的最大整数倍；手动值放不下时降档。
         let scale = mw_ui::effective_scale(self.ui.settings.gui_scale, points);
-        let data = Data {
-            items: &self.items,
-            recipes: &self.recipes,
-        };
         if !self.active {
             // 别的面板接管后，关掉还开着的界面。
             self.ui.close();
             return;
         }
+        self.prepare_assets(ctx, || {
+            crate::probe::timed("ui.block_icons", crate::block_icons::BlockIcons::load)
+        });
+        let data = Data {
+            items: &self.items,
+            recipes: &self.recipes,
+        };
         if points != self.points || scale != self.scale {
             (self.points, self.scale) = (points, scale);
             self.translator.set_scale(scale);
@@ -53,21 +83,6 @@ impl GameUi {
                 }
             }
             self.actions.extend(got);
-        }
-        if self.icons.is_none() {
-            let mut icons = PackIcons::load(ctx, &crate::voxel_pack::stack_dirs(), &self.items);
-            match crate::block_icons::BlockIcons::load() {
-                // 画图用的整套方块贴图随图标来源留到退出世界（默认包约 6 MB，叠高清包约 28 MB）。
-                Ok(blocks) => icons.fill(move |name| {
-                    let icon = blocks.draw(&format!("base:{name}"))?;
-                    Some((icon.width as usize, icon.px))
-                }),
-                Err(e) => eprintln!("方块图标：{e}"),
-            }
-            self.icons = Some(icons);
-        }
-        if self.skin.is_none() {
-            self.skin = Some(Arc::new(crate::storage::gui_skin(ctx)));
         }
         self.bridge
             .sync(ctx, self.ui.settings.look(), self.skin.as_deref());
