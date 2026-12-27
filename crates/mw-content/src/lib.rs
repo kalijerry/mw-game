@@ -8,6 +8,7 @@
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
+mod additive_items;
 mod aircraft_items;
 mod antimatter_items;
 mod beam_items;
@@ -39,18 +40,22 @@ mod disposal_items;
 mod endgame_catalyst_recipes;
 mod endgame_degenerate;
 pub mod endgame_forge_recipes;
+mod endgame_gate;
 pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
 mod endgame_vault_parts;
 mod endgame_warp_parts;
+pub use endgame_warp_parts::GATE_PIECES;
 pub mod endgame_warp_recipes;
 mod endgame_works;
 mod fluids;
+mod gate_items;
 mod giant_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;
 mod optics_items;
+mod orbit_station_items;
 mod orbital_items;
 mod photovoltaic_items;
 mod power_shard;

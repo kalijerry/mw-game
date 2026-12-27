@@ -49,6 +49,10 @@ impl VoxelGame {
         self.swept = Some(pos);
         let Some(s) = survival else { return };
         let held = s.inv.held();
+        // 整体搬迁器自己处理这次右键；再当成往机器里放料，会开出一个机器已经被搬走的空窗口。
+        if held.is_some_and(|h| mw_sandbox::mover::is_mover(&s.items.get(h.item).key)) {
+            return;
+        }
         let wrench = held.is_some_and(|h| s.items.get(h.item).key == crate::arrow_use::ARROW_ITEM);
         // 扳手点管线设流向；管线不一定开得出窗口，单独认。
         let sneak = input.movement.sneak;

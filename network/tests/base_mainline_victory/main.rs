@@ -229,6 +229,7 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
     assert!(hud2.victory);
     assert_eq!(sum2.map(|s| s.clear_count), Some(1));
     assert_eq!(rig2.count_item(ITEM_SANCTUM_TROPHY).await?, 1);
+    helpers::repeat_shards(&rig2, base, guard_spawn).await?;
     // 再次进入圣所不重复刷首领，即使人工召唤同种首领再击打也不重复发奖。
     rig2.tp([anchor[0], anchor[1] + 1, anchor[2] + 3])
         .await
@@ -252,7 +253,7 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
     rig2.attack(extra_id).await.context("重启后额外守卫")?;
     assert_eq!(rig2.count_item(ITEM_SANCTUM_TROPHY).await?, 1);
     assert_eq!(rig2.hud().await?.1.map(|s| s.clear_count), Some(1));
-    helpers::repeat_shards(&rig2).await?;
+    assert_eq!(rig2.count_item("echo_shard").await?, 4);
     let _ = rig2.save_and_close()?;
     Ok(())
 }

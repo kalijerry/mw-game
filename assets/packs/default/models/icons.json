@@ -91,6 +91,98 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:am_aged_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_dense_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_dense_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_dense_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_dense_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_fine_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_green_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_green_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_green_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_joint_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_raw_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ti",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:annealed_strip",
       "texture": "item/plate"
     },
@@ -799,6 +891,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blister_copper",
       "texture": "item/iron_ore"
     },
@@ -1229,6 +1325,10 @@
     {
       "key": "base:carbon_tow",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cargo_liner",
+      "texture": "item/cargo_liner"
     },
     {
       "key": "base:cargo_pod",
@@ -4451,6 +4551,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flexspline",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:flexspline_blank",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:flint",
       "texture": "item/iron_dust"
     },
@@ -6553,6 +6661,150 @@
     {
       "key": "base:optical_scrap",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:orb_air",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_air_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_alloy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_alloy_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_ampoule",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_battery",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_blank",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_bus",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_charge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_crucible",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_crystal_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_datum",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_fiber",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_fiber_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_flask",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_gauge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_grid",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_grid_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_hub",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_hub_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_ice",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_ice_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_isolator",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_lab",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_lab_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_power_ship",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_preform",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_pressure",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_rack",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_reference",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_ring",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_seed",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_spool",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_stack",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:orb_voltage",
+      "texture": "item/parcel"
     },
     {
       "key": "base:ore_chunk_clump_a",
@@ -9811,8 +10063,28 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:stellar_bearing",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:stellar_core",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:stellar_particle",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:stellar_ribbon",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:stellar_ring_blank",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:stellar_ring_cryo",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:stick",
@@ -11619,6 +11891,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_cold",
+      "texture": "item/circuit"
+    },
+    {
       "key": "base:warp_console",
       "texture": "item/parcel"
     },
@@ -11635,8 +11911,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_grating",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:warp_hauler",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_hull",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_lifter",
+      "texture": "item/gear"
     },
     {
       "key": "base:warp_logic",
@@ -11663,7 +11951,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_seg_assembly_rework",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_seg_control",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_seg_control_rework",
       "texture": "item/circuit"
     },
     {
@@ -11671,7 +11967,19 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:warp_seg_power_rework",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:warp_seg_structure",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_seg_structure_light",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_seg_structure_rework",
       "texture": "item/parcel"
     },
     {

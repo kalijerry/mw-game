@@ -37,6 +37,7 @@ fn fluid_color(key: &str) -> Color {
         "nitration_mix" => 0xc8a050,
         "nitrobenzene" => 0xd8c870,
         "aniline" => 0xa87848,
+        "paint_base" => 0xd8d0c0,
         "sulfonated_liquor" => 0x885060,
         "shifted_gas" => 0x8fa0b0,
         _ => 0x3aa89a,

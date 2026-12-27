@@ -1,31 +1,14 @@
 //! 跃迁门电网客户端与共享状态：自动吸取分段与星核燃料、向五档以上电网申请充能功率并幂等触发通关。
 
+use crate::warp_gate_cargo::WarpGateIds;
 use mw_endgame::endgame_cls_reward::Medals;
-use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WarpSegment, WARP_POWER_TIER};
+use mw_endgame::warp_gate::commission::{Commission, SECTORS};
+use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WARP_POWER_TIER};
 use mw_machine::Machine;
 use mw_power::{build_topology, Grid, LoadReq, Port, Power, PowerClient};
 use mw_world::BlockPos;
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock, Weak};
-
-/// 跃迁门用到的宿主物品编号。
-#[derive(Clone, Copy, Debug, Default)]
-pub struct WarpGateIds {
-    /// 与 [`WarpSegment::ALL`] 同序的 4 个分段物品编号。
-    pub segments: [Option<u32>; 4],
-    /// 星核燃料物品编号。
-    pub fuel: Option<u32>,
-}
-
-impl WarpGateIds {
-    /// 把稳定键名解析为宿主物品编号。
-    pub fn resolve(item: impl Fn(&str) -> Option<u32>) -> Self {
-        Self {
-            segments: WarpSegment::ALL.map(|s| item(s.item_key())),
-            fuel: item("star_core_fuel"),
-        }
-    }
-}
 
 pub(crate) struct Row {
     pub state: WarpGateState,
@@ -70,29 +53,46 @@ impl Row {
     }
 
     pub fn pull_inputs(&mut self, ids: &WarpGateIds) {
-        if self.state.is_activated() {
-            return;
-        }
         let Some(m) = self.machine.as_ref().and_then(Weak::upgrade) else {
             return;
         };
         let mut m = m.write().unwrap_or_else(|e| e.into_inner());
-        for (idx, seg) in WarpSegment::ALL.into_iter().enumerate() {
-            if self.state.has_segment(seg) {
-                continue;
-            }
-            if let Some(id) = ids.segments[idx] {
-                if m.input.extract(id, 1) == 1 {
-                    self.state.install_segment(seg);
-                }
-            }
-        }
-        if let Some(fuel_id) = ids.fuel {
-            let have = m.input.count(fuel_id);
-            if have > 0 && m.input.extract(fuel_id, have) == have {
-                self.state.add_fuel(u64::from(have));
-            }
-        }
+        ids.exchange(&mut self.state, &mut m);
+    }
+}
+
+/// 跃迁门工程上次取走以来的进展，给任务书记账。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WarpMilestones {
+    /// 吊上去的分段数。
+    pub hoisted: u32,
+    /// 验收过的分段数。
+    pub checked: u32,
+    /// 试点火成功次数。
+    pub trials: u32,
+    /// 十二扇区全部校准完的次数。
+    pub calibrated: u32,
+    /// 点亮次数。
+    pub ignitions: u32,
+    /// 远航回港趟数。
+    pub voyages: u32,
+}
+
+impl WarpMilestones {
+    fn snapshot(state: &WarpGateState) -> (Commission, bool, u32) {
+        let done = state.voyage().done;
+        (*state.commission(), state.is_activated(), done)
+    }
+
+    fn add(&mut self, before: (Commission, bool, u32), state: &WarpGateState) {
+        let (old, lit, done) = before;
+        let new = state.commission();
+        self.hoisted += (new.hoisted & !old.hoisted).count_ones();
+        self.checked += (new.checked & !old.checked).count_ones();
+        self.trials += u32::from(new.trial && !old.trial);
+        self.calibrated += u32::from(new.sector == SECTORS && old.sector < SECTORS);
+        self.ignitions += u32::from(state.is_activated() && !lit);
+        self.voyages += state.voyage().done.saturating_sub(done);
     }
 }
 
@@ -103,8 +103,8 @@ pub(crate) struct Shared {
     pub medals: Medals,
     pub victory: Option<(BlockPos, u64)>,
     pub emitted: bool,
-    /// 还没被宿主取走的 `(验收过的分段数, 试点火次数)`；不存档。
-    pub milestones: (u32, u32),
+    /// 还没被宿主取走的工程进展；不存档。
+    pub milestones: WarpMilestones,
 }
 
 #[derive(Clone, Default)]
@@ -117,11 +117,9 @@ impl Shared {
     /// 走完各门的时间，有门激活就发勋章、记通关。
     pub fn elapse(&mut self, now_ms: u64) {
         for (&pos, row) in &mut self.rows {
-            let before = *row.state.commission();
+            let before = WarpMilestones::snapshot(&row.state);
             row.elapse(now_ms);
-            let after = row.state.commission();
-            self.milestones.0 += (after.checked & !before.checked).count_ones();
-            self.milestones.1 += u32::from(after.trial && !before.trial);
+            self.milestones.add(before, &row.state);
             self.medals.observe_warp_gate(&row.state);
             if let (None, Some(at)) = (self.victory, row.state.activated_at_ms()) {
                 self.victory = Some((pos, at));
@@ -171,7 +169,7 @@ impl PowerClient for Client {
         let st = self.shared.read().unwrap_or_else(|e| e.into_inner());
         st.rows
             .values()
-            .filter(|r| r.state.step().is_some())
+            .filter(|r| r.state.step().is_some() || r.state.is_activated())
             .map(|r| {
                 // 等料、等电时每个整秒看一次；其余还要停在换步和退步的那一刻。
                 let second = (now_ms / 1_000 + 1) * 1_000;

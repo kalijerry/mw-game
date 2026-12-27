@@ -3,8 +3,8 @@
 //! 两者共用一条窗口设置（`mw_mod_factory::valve_item`）和一组读数（现值、默认值、上限）。
 //! 开关型阀门上限记 1：现值 1 开、0 关；默认值 1 表示正由信号控制，手动按不动。
 
-use crate::FactoryState;
-use mw_machine::Factory;
+use crate::{FactoryState, NIGHT_IDLE, NO_SURFACE_IDLE};
+use mw_machine::{Factory, WorldInput};
 use mw_mod_powerplant::{Kind, PowerPlantSite};
 use mw_world::BlockPos;
 
@@ -44,7 +44,18 @@ pub(crate) fn set(site: &PowerPlantSite, factory: &mut Factory, pos: BlockPos, v
 
 impl FactoryState {
     /// 停机原因里的“开关件停机”（6）。手动关着的泄压阀不算停机故障，阀门按钮上已经写明。
+    /// 缺水面、缺日光在机器里同样算停机，这里分开报。
     pub(crate) fn switched(&self, pos: BlockPos) -> u8 {
+        let factory = &self.industry.shop.factory;
+        let lacking = factory.machines.machine_at(pos).and_then(|id| {
+            let machine = factory.plant.machine(id);
+            machine.world_input().filter(|_| machine.is_world_blocked())
+        });
+        match lacking {
+            Some(WorldInput::WaterSurface) => return NO_SURFACE_IDLE,
+            Some(WorldInput::Daylight) => return NIGHT_IDLE,
+            None => {}
+        }
         match self.industry.shop.factory.valve_state(pos) {
             Some((_, false)) => 0,
             _ => 6,

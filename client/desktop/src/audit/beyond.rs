@@ -121,18 +121,61 @@ fn gate(a: &mut Audit, at: At) -> Result<(), String> {
     let centre = at(16, 0, 0);
     put(a, centre, "warp_gate_core")?;
     put(a, centre.offset([0, 0, 1]), "cable_t5")?;
-    put(a, centre.offset([0, 0, 2]), "creative_source")?;
-    power(a, at(16, 0, 5), centre.offset([0, 0, 2]))?;
+    // 门四个方位外两格留给吊机，电源斜着接。
+    put(a, centre.offset([1, 0, 1]), "creative_source")?;
+    power(a, at(17, 0, 4), centre.offset([1, 0, 1]))?;
     face(a, at(16, 0, -2), centre)?;
     window(a, "空的跃迁门", "34-gate-empty")?;
+    // 四个方位的吊机：没有它们分段吊不上去。
+    for off in [[0, 0, -2], [2, 0, 0], [0, 0, 2], [-2, 0, 0]] {
+        put(a, centre.offset(off), "gate_crane")?;
+    }
     let parts = ["structure", "power", "control", "assembly"].map(|p| format!("warp_seg_{p}"));
     let parts: Vec<_> = parts.iter().map(|p| (p.as_str(), 1)).collect();
     feed(a, &parts)?;
     feed(a, &[("star_core_fuel", 10)])?;
     a.wait_secs(5.);
-    window(a, "验收中的跃迁门", "35-gate-checking")?;
+    window(a, "吊装中的跃迁门", "35-gate-hoisting")?;
+    a.wait_secs(30.);
+    window(a, "验收中的跃迁门", "36-gate-checking")?;
     face(a, at(19, 2, -4), centre)?;
-    a.shot("36-gate-around")
+    a.shot("37-gate-around")?;
+    gate_gear(a, at)
+}
+
+/// 门的工装和几台专用线摆成一排：看名字和外形，空手右键各开一次。
+fn gate_gear(a: &mut Audit, at: At) -> Result<(), String> {
+    let gear = [
+        "gate_crane",
+        "gate_chiller",
+        "gate_surge_bank",
+        "gate_line_steel",
+        "gate_line_ship",
+        "gate_line_robot",
+    ];
+    for (i, name) in gear.into_iter().enumerate() {
+        let x = 12 + 3 * i as i32;
+        put(a, at(x, 0, 10), name)?;
+        face(a, at(x, 0, 8), at(x, 0, 10))?;
+        a.shot(&format!("38-look-{name}"))?;
+        a.frame(&FrameInput {
+            slot_key: Some(8),
+            ..FrameInput::default()
+        });
+        a.frame(&FrameInput {
+            use_pressed: true,
+            ..FrameInput::default()
+        });
+        a.sync();
+        a.sync();
+        let open = a.vui.ui.ui.site_open() || a.window_open();
+        a.lines.push(format!("右键{name}开窗：{open}"));
+        if open {
+            a.shot(&format!("39-window-{name}"))?;
+            a.press(Key::Escape);
+        }
+    }
+    Ok(())
 }
 
 fn works(a: &mut Audit, at: At) -> Result<(), String> {
@@ -155,11 +198,11 @@ fn works(a: &mut Audit, at: At) -> Result<(), String> {
     }
     a.wait_secs(2.);
     face(a, at(26, 0, -2), desk)?;
-    window(a, "统筹台", "37-works-desk")?;
+    window(a, "统筹台", "40-works-desk")?;
     face(a, at(29, 0, -2), desk.offset([3, 0, 0]))?;
-    window(a, "打包器", "38-works-packer")?;
+    window(a, "打包器", "41-works-packer")?;
     face(a, at(24, 0, -2), desk.offset([-1, 0, 0]))?;
-    window(a, "拆包器", "39-works-unpacker")?;
+    window(a, "拆包器", "42-works-unpacker")?;
     face(a, at(29, 2, -4), desk.offset([1, 0, 0]))?;
-    a.shot("40-works-around")
+    a.shot("43-works-around")
 }

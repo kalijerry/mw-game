@@ -1,72 +1,35 @@
-//! 跃迁门（工业终局终点，见设计决议）：4 个分段、逐段验收、试点火和分级充能。
+//! 跃迁门（工业终局终点，见设计决议）：4 个分段逐段吊装和验收、试点火、扇区校准和分级充能，
+//! 点亮后接远航合同。
 //!
 //! 本模块为纯规则：只使用整数毫秒游戏时间，不读取墙钟或线程；与巨构分档提量
 //! （`endgame_scale`）解耦，使单人生存与自动代玩均可可达地完成跃迁门激活并触发通关。
 //!
-//! 每一步要多少电、断电怎么退见 [`commission`]。
+//! 每一步要多少电、要什么工装、断电怎么退见 [`commission`]；远航见 [`voyage`]。
 
 pub mod commission;
+mod fittings;
+mod segment;
+pub mod voyage;
 use commission::Commission;
 pub use commission::WarpStep;
+pub use segment::WarpSegment;
+use voyage::{Voyage, VOYAGE_MS, VOYAGE_POWER};
+
+/// 门周围摆着的工装。掩码的位同 [`WarpSegment::bit`]，表示那个方位上有没有。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Aids {
+    /// 摆了吊机的方位。
+    pub cranes: u8,
+    /// 摆了冷源车的方位。
+    pub chillers: u8,
+    /// 门顶有没有蓄能组（快充）。
+    pub surge: bool,
+}
 
 /// 激活一次跃迁门所需的星核燃料份数（单人生存与代玩可达）。
 pub const WARP_FUEL_REQUIRED: u64 = 10;
 /// 激活跃迁门所需的最低电网档位（五档为常规生存最高可发电档位，兼容六七档）。
 pub const WARP_POWER_TIER: u8 = 5;
-/// 跃迁门的 4 个模块化分段，分别对应不同工厂群的终局产出。
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum WarpSegment {
-    /// 结构段（水泥基座、钢铁骨架、铝环壳、光学窗与耐压舱）。
-    Structure,
-    /// 能源段（铜母线、核电主电源、光伏备电、储能环与密封燃料）。
-    Power,
-    /// 控制段（控制芯片、处理模组、控制板、指挥屏与解算核心）。
-    Control,
-    /// 施工段（装配机器人、运输车队、高空吊装与轨道段发射）。
-    Assembly,
-}
-
-impl WarpSegment {
-    /// 全部 4 个分段的固定顺序。
-    pub const ALL: [WarpSegment; 4] = [
-        WarpSegment::Structure,
-        WarpSegment::Power,
-        WarpSegment::Control,
-        WarpSegment::Assembly,
-    ];
-
-    /// 物品稳定键名（不含 `base:` 前缀）。
-    pub fn item_key(self) -> &'static str {
-        match self {
-            WarpSegment::Structure => "warp_seg_structure",
-            WarpSegment::Power => "warp_seg_power",
-            WarpSegment::Control => "warp_seg_control",
-            WarpSegment::Assembly => "warp_seg_assembly",
-        }
-    }
-
-    /// 完整物品标识（含 `base:` 前缀）。
-    pub fn item_id(self) -> &'static str {
-        match self {
-            WarpSegment::Structure => "base:warp_seg_structure",
-            WarpSegment::Power => "base:warp_seg_power",
-            WarpSegment::Control => "base:warp_seg_control",
-            WarpSegment::Assembly => "base:warp_seg_assembly",
-        }
-    }
-
-    /// 按稳定键名（允许带或不带 `base:` 前缀）反查分段。
-    pub fn from_item_key(key: &str) -> Option<Self> {
-        let bare = key.strip_prefix("base:").unwrap_or(key);
-        Self::ALL.into_iter().find(|s| s.item_key() == bare)
-    }
-
-    /// 分段在位掩码中的比特位。
-    pub fn bit(self) -> u8 {
-        1 << (self as u8)
-    }
-}
-
 /// 跃迁门当前未能推进充能或激活的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WarpGateBlocked {
@@ -84,6 +47,10 @@ pub enum WarpGateBlocked {
         /// 当前接入档位。
         have: u8,
     },
+    /// 这个分段的方位上没有吊机。
+    NoCrane(WarpSegment),
+    /// 这个分段的方位上没有冷源车。
+    NoChiller(WarpSegment),
     /// 当前未拿到满额供电。
     Unpowered,
     /// 已经激活完成（幂等终态）。
@@ -95,6 +62,12 @@ pub enum WarpGateBlocked {
 pub struct WarpGateSaved {
     /// 已安装分段的 4 位掩码（高 4 位须为 0）。
     pub segments_mask: u8,
+    /// 结构段是不是复合陶瓷轻段。
+    pub light: bool,
+    /// 走样退下来、还没搬出去的分段掩码。
+    pub rework: u8,
+    /// 远航合同进度。
+    pub voyage: Voyage,
     /// 已装入的星核燃料份数。
     pub fuel: u64,
     /// 验收、试点火与充能走到哪一步。
@@ -107,6 +80,10 @@ pub struct WarpGateSaved {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WarpGateState {
     segments_mask: u8,
+    light: bool,
+    rework: u8,
+    voyage: Voyage,
+    aids: Aids,
     fuel: u64,
     commission: Commission,
     activated_at_ms: Option<u64>,
@@ -183,16 +160,26 @@ impl WarpGateState {
         self.activated_at_ms
     }
 
-    /// 眼下该走的一步。装上一段就能先验收这一段；试点火和充能要等四段验收完、燃料装够。
+    /// 眼下该走的一步。装上一段就能先吊装验收这一段；试点火以后要等四段验收完、燃料装够。
     pub fn step(&self) -> Option<WarpStep> {
         if self.activated_at_ms.is_some() {
             return None;
         }
         let step = self.commission.step(self.segments_mask());
         step.filter(|s| {
-            matches!(s, WarpStep::Check(_))
+            matches!(s, WarpStep::Hoist(_) | WarpStep::Check(_))
                 || self.all_segments_installed() && self.fuel >= WARP_FUEL_REQUIRED
         })
+    }
+
+    /// 这一步实际要多少功率。
+    pub fn power_of(&self, step: WarpStep) -> u64 {
+        step.power_with(self.light, self.aids.surge)
+    }
+
+    /// 这一步实际要多久，毫秒。
+    pub fn duration_of(&self, step: WarpStep) -> u64 {
+        step.duration_with(self.light, self.aids.surge)
     }
 
     /// 眼下走不动的原因；返回 `None` 表示正在推进。
@@ -200,7 +187,7 @@ impl WarpGateState {
         if self.activated_at_ms.is_some() {
             return Some(WarpGateBlocked::AlreadyActivated);
         }
-        if self.step().is_none() {
+        let Some(step) = self.step() else {
             let missing = ALL_SEGMENTS_MASK & !self.segments_mask;
             return Some(if missing != 0 {
                 WarpGateBlocked::MissingSegments(missing)
@@ -208,6 +195,12 @@ impl WarpGateState {
                 WarpGateBlocked::Fuel {
                     missing: WARP_FUEL_REQUIRED.saturating_sub(self.fuel),
                 }
+            });
+        };
+        if let Some(side) = step.missing_aid(self.aids) {
+            return Some(match step {
+                WarpStep::Hoist(_) => WarpGateBlocked::NoCrane(side),
+                _ => WarpGateBlocked::NoChiller(side),
             });
         }
         if grid_tier < WARP_POWER_TIER {
@@ -221,25 +214,51 @@ impl WarpGateState {
 
     /// 在给定电网档位下当前需要申请的功率（每秒单位数）。
     pub fn power_demand(&self, grid_tier: u8) -> u64 {
-        let step = self.step().filter(|_| grid_tier >= WARP_POWER_TIER);
-        step.map_or(0, WarpStep::power)
+        if grid_tier < WARP_POWER_TIER {
+            return 0;
+        }
+        if self.voyage.running {
+            return VOYAGE_POWER;
+        }
+        let ready = |s: &WarpStep| s.missing_aid(self.aids).is_none();
+        self.step().filter(ready).map_or(0, |s| self.power_of(s))
     }
 
-    /// 照现在的条件，多少毫秒后要换步、退步或激活。
+    /// 照现在的条件，多少毫秒后要换步、退步、回港或激活。
     pub fn next_change_ms(&self, held: bool, buffered: bool) -> Option<u64> {
-        self.commission.next_change_ms(self.step()?, held, buffered)
+        if self.voyage.running {
+            return held.then(|| (VOYAGE_MS - self.voyage.at_ms).max(1));
+        }
+        let step = self.step()?;
+        let held = held && step.missing_aid(self.aids).is_none();
+        let duration = self.duration_of(step);
+        self.commission
+            .next_change_ms(step, duration, held, buffered)
     }
 
     /// 从 `from_ms` 起推进至多 `dt_ms` 毫秒，走到换步或退步就停下，返回没走完的毫秒数。
     ///
     /// `held` 是这段时间有没有拿足 [`Self::power_demand`] 的电。燃料到激活那一刻才扣。
     pub fn advance(&mut self, from_ms: u64, dt_ms: u64, held: bool, buffered: bool) -> u64 {
-        let Some(step) = self.step() else { return 0 };
         let Some(change) = self.next_change_ms(held, buffered) else {
             return 0;
         };
         let used = dt_ms.min(change);
-        if self.commission.pass(step, used, held, used == change) {
+        if self.voyage.running {
+            self.voyage.pass(used);
+            return dt_ms - used;
+        }
+        let Some(step) = self.step() else { return 0 };
+        let held = held && step.missing_aid(self.aids).is_none();
+        if let Some(seg) = self.commission.pass(step, used, held, used == change) {
+            // 吊到一半掉下来，尺寸走样：从门架上退下来返工。
+            self.segments_mask &= !seg.bit();
+            self.rework |= seg.bit();
+            if seg == WarpSegment::Structure {
+                self.light = false;
+            }
+        }
+        if self.commission.stage == commission::CHARGE_STAGES {
             self.fuel -= WARP_FUEL_REQUIRED;
             self.activated_at_ms = Some(from_ms + used);
         }
@@ -250,6 +269,9 @@ impl WarpGateState {
     pub fn save(&self) -> WarpGateSaved {
         WarpGateSaved {
             segments_mask: self.segments_mask(),
+            light: self.light,
+            rework: self.rework,
+            voyage: self.voyage,
             fuel: self.fuel,
             commission: self.commission,
             activated_at_ms: self.activated_at_ms,
@@ -261,7 +283,14 @@ impl WarpGateState {
         if saved.segments_mask & !ALL_SEGMENTS_MASK != 0 {
             return Err("跃迁门分段掩码含未知位".into());
         }
+        if saved.rework & !ALL_SEGMENTS_MASK != 0 {
+            return Err("跃迁门返工掩码含未知位".into());
+        }
         saved.commission.check(saved.segments_mask)?;
+        saved.voyage.check()?;
+        self.light = saved.light;
+        self.rework = saved.rework;
+        self.voyage = saved.voyage;
         self.segments_mask = saved.segments_mask;
         self.fuel = saved.fuel;
         self.commission = saved.commission;
