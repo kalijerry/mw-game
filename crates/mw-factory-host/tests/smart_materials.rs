@@ -24,17 +24,17 @@ const NANO: [&str; 14] = [
 ];
 
 /// 镍床 4 份出短管 32，酸洗回收 1 份镍粉，打成填料 32；铁床 4 份出长管 16，纺成 2 根长丝；
-/// 铜箔 8 张蚀出石墨烯 8 片和铜粉 4。
+/// 铜箔 12 张长出 12 张石墨烯箔，蚀一批（10 张）得 10 片和铜粉 1。
 #[test]
 fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     let items = [
         ("nano_catalyst_ni", 4),
         ("nano_catalyst_fe", 4),
-        ("copper_foil", 8),
+        ("copper_foil", 12),
         ("plate_plastic", 4),
     ];
     let fluids = [
-        ("light_gas", 5_000),
+        ("light_gas", 5_500),
         ("ethylene", 4_000),
         ("hydrochloric_acid", 2_000),
     ];
@@ -48,7 +48,8 @@ fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     assert!(view.formed, "{view:?}");
     assert_eq!(works.made("conductive_filler"), 32, "{view:?}");
     assert_eq!(works.made("nanotube_filament"), 2);
-    assert_eq!(works.made("graphene_sheet"), 8);
+    assert_eq!(works.made("graphene_sheet"), 10);
+    assert_eq!(works.made("copper_dust"), 1);
     assert_eq!(
         (works.made("powder_nickel"), works.made("iron_dust")),
         (1, 1)
