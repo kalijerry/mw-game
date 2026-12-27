@@ -1223,6 +1223,10 @@
       "texture": "item/brine_freezer_t4"
     },
     {
+      "key": "base:bromine_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
