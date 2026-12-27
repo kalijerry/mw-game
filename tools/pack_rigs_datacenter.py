@@ -70,6 +70,6 @@ def burnin():
 RIGS = {"dc_burnin": burnin, "dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch,
         "dc_neural_rack": neural_rack, "dc_predictive_rack": predictive_rack}
 # 换代的装配台和机柜沿用同一副骨架。
-BLOCKS = {**{f"{k}_t6": k for k in ("dc_bench", "dc_rack", "dc_tower", "dc_switch")}, "dc_burnin_t5": "dc_burnin", "dc_bench_optical": "dc_bench", "dc_bench_t5": "dc_bench", "dc_bench_sched": "dc_bench", "dc_rack_sched": "dc_rack", "dc_rack_optical": "dc_rack",
+BLOCKS = {**{f"{k}_t6": k for k in ("dc_bench", "dc_rack", "dc_tower", "dc_switch")}, "dc_burnin_t5": "dc_burnin", "dc_bench_optical": "dc_bench", "dc_bench_t5": "dc_bench", "dc_bench_sched": "dc_bench", "dc_rack_sched": "dc_rack", "dc_bench_accel": "dc_bench", "dc_rack_accel": "dc_rack", "dc_bench_air": "dc_bench", "dc_rack_air": "dc_rack", "dc_rack_optical": "dc_rack",
           "dc_rack_neural": "dc_neural_rack", "dc_rack_predictive": "dc_predictive_rack"}
 CELLS = "shape"

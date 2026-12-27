@@ -5,13 +5,13 @@ use super::AuthorityState;
 use anyhow::Result;
 use mw_factory_host::WarpMilestones;
 
-/// 每吊上一段报一次。
+/// 每吊上一个扇区报一次。
 const HOISTED: &str = "gate:segment_hoisted";
-/// 每验收过一个分段报一次。
+/// 每单独试过一个扇区报一次。
 const CHECKED: &str = "gate:segment_checked";
 /// 每次试点火成功报一次。
 const TRIAL: &str = "gate:trial";
-/// 十二扇区全部校准完报一次。
+/// 十二段全部试过、环合上时报一次。
 const CALIBRATED: &str = "gate:calibrated";
 /// 门点亮时报一次。
 const IGNITED: &str = "gate:ignited";
@@ -29,7 +29,7 @@ pub(super) fn progress(st: &mut AuthorityState) -> Result<()> {
             (HOISTED, m.hoisted),
             (CHECKED, m.checked),
             (TRIAL, m.trials),
-            (CALIBRATED, m.calibrated),
+            (CALIBRATED, m.closed),
             (IGNITED, m.ignitions),
             (VOYAGE, m.voyages),
         ];

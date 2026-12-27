@@ -9,9 +9,11 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod model;
 mod save;
 mod site;
 
+pub use model::{Model, AIR_CROWDED_SIDES, UNITS_PER_ACCEL};
 pub use site::{
     DataSite, Halls, Source, Tally, CABLE_REACH, CROWDED_SIDES, FIBER_REACH, SCHED_WEIGHT,
     SLOT_RACKS, SWITCH_PORTS, UNITS_PER_LINKED, UNITS_PER_RACK, UNITS_PER_SCHED,

@@ -145,12 +145,11 @@ pub const FACTORY_GOALS: &[Goal] = &[
     ),
     goal(
         "超越",
-        "跃迁门四分段",
+        "跃迁门扇区件",
         &[
-            ("warp_seg_structure", 1),
-            ("warp_seg_power", 1),
-            ("warp_seg_control", 1),
-            ("warp_seg_assembly", 1),
+            ("warp_sector_bearing_a", 4),
+            ("warp_sector_power_a", 4),
+            ("warp_sector_control_a", 4),
         ],
         360,
     ),
