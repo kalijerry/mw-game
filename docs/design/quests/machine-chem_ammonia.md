@@ -15,7 +15,7 @@
 | machine:gypsum_wall | 石膏抹墙 | machine:bone_acid | 机器产出 白灰墙 ×32 | 木板 ×32 |
 | machine:nitration | 混酸硝化 | machine:first_fertilizer | 持有 nitro_compound ×8 | 石灰岩 ×32 |
 | machine:fertilizer_supply | 长期供肥（可选） | machine:first_fertilizer | 交付 fertilizer ×128 | 经验 60 |
-| machine:make_ammonia | 合成氨 | machine:make_hydrogen、machine:make_nitrogen、machine:contact_catalyst | 机器产出 ammonia 4000 毫升 | catalyst ×8 |
+| machine:make_ammonia | 合成氨 | machine:make_hydrogen、machine:make_nitrogen、machine:contact_catalyst | 放置 chem_controller_t3 ×1；机器产出 ammonia 4000 毫升 | catalyst ×8 |
 | machine:water_shift | 变换 | machine:coke_gasify | 机器产出 shifted_gas 8000 毫升 | coke ×8 |
 | machine:rich_supply | 浓肥供货（可选） | machine:compound_fertilizer | 交付 fertilizer_rich ×32 | bone_meal ×16 |
 | machine:nitro_blasting | 硝化炸药 | machine:nitration | 合成 炸药 ×8 | 经验 40 |
