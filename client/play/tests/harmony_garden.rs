@@ -112,11 +112,10 @@ fn garden_and_steel_sources_are_visible_and_quests_are_listed() {
         .iter()
         .find(|c| c.id == "magic:decay")
         .unwrap();
-    let names: std::collections::BTreeMap<_, _> =
-        include_str!("../../../assets/packs/default/lang/zh_cn.txt")
-            .lines()
-            .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))
-            .collect();
+    let names: std::collections::BTreeMap<_, _> = mw_core::i18n::BUILTIN_ZH_CN
+        .lines()
+        .filter_map(|l| l.strip_prefix("item.")?.split_once(" = "))
+        .collect();
     assert_eq!(
         quests.table(chapter, &|k| names.get(k).copied().unwrap_or(k).to_owned()),
         include_str!("../../../docs/design/quests/magic-decay.md")

@@ -57,9 +57,19 @@ def switch():
     return rig((1, 2, 1), group(body + ports), links)
 
 
-RIGS = {"dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch,
+def burnin():
+    """An open burn-in frame: two shelves of bare servers under load with a warm exhaust hood. 2 x 2 x 2."""
+    posts = [box(x, 0, z, x + 2, 30, z + 2, "steel") for x in (0, 30) for z in (1, 29)]
+    shelves = [box(0, y, 1, 32, y + 1.4, 31, "steel_rivet") for y in (4, 16)]
+    servers = [box(x, y, 4, x + 12, y + 6, 28, "graphite") for x in (3, 17) for y in (5.4, 17.4)]
+    hood = [box(0, 30, 0, 32, 32, 32, "white", up="vent_white")]
+    hot = group([box(x + 1, y, 3.4, x + 11, y + 1.2, 4, "lamp_amber", glow=True) for x in (3, 17) for y in (7, 19)], when=RUN)
+    return rig((2, 2, 2), group(posts + shelves + servers + hood), hot)
+
+
+RIGS = {"dc_burnin": burnin, "dc_bench": bench, "dc_rack": rack, "dc_tower": tower, "dc_switch": switch,
         "dc_neural_rack": neural_rack, "dc_predictive_rack": predictive_rack}
 # 换代的装配台和机柜沿用同一副骨架。
-BLOCKS = {**{f"{k}_t6": k for k in ("dc_bench", "dc_rack", "dc_tower", "dc_switch")}, "dc_bench_optical": "dc_bench", "dc_rack_optical": "dc_rack",
+BLOCKS = {**{f"{k}_t6": k for k in ("dc_bench", "dc_rack", "dc_tower", "dc_switch")}, "dc_burnin_t5": "dc_burnin", "dc_bench_optical": "dc_bench", "dc_bench_t5": "dc_bench", "dc_rack_optical": "dc_rack",
           "dc_rack_neural": "dc_neural_rack", "dc_rack_predictive": "dc_predictive_rack"}
 CELLS = "shape"
