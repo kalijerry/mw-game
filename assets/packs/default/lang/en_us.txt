@@ -1843,6 +1843,7 @@ play.factory.reactor_unsheltered = Limited to a quarter power: needs a sealed, v
 play.factory.source.covered = Something overhead blocks it; keep the column above clear to the sky
 play.factory.source.lull = No wind or sunlight right now
 play.factory.source.no_flow = No flowing water beside it
+play.factory.source.no_heat = No lava beside it
 play.factory.source.no_fuel = Out of fuel
 play.factory.source.unused = No machine is using its power
 play.factory.plant.no_water = No water: check the pipes and tanks
