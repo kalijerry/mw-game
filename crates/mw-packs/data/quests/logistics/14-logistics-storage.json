@@ -488,6 +488,42 @@
       ]
     },
     {
+      "id": "logistics:storage_hub_relay",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "联柜延伸件",
+        "en": "Hub relay"
+      },
+      "desc": {
+        "zh": "抽屉墙超出联柜器够得着的范围时，接一个延伸件把远处的柜子也并进来。",
+        "en": "When the drawer wall outgrows the hub, a relay pulls the far cabinets into the same port."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "logistics:storage_hub"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drawer_hub_relay"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 4
+        }
+      ]
+    },
+    {
       "id": "logistics:storage_deeper",
       "chapter": "logistics:storage",
       "title": {
