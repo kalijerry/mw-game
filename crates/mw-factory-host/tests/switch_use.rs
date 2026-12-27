@@ -54,6 +54,27 @@ fn clicking_a_creative_source_steps_its_tier_around() {
 }
 
 #[test]
+fn a_placed_omni_instrument_supplies_the_highest_tier_and_can_match_a_lower_line() {
+    let mut reg = registry();
+    reg.register(mw_world::BlockDef::solid("base:omni_instrument", 0))
+        .unwrap();
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let omni = reg.lookup("base:omni_instrument").expect("omni block");
+    let mut world = World::new();
+    let at = BlockPos::new(1, 1, 1);
+    world.insert_chunk(at.chunk(), Chunk::filled(AIR));
+    world.set_block(at, omni);
+    let events = world.drain_events();
+    state.industry.apply(&world, &events);
+    let ind = &mut state.industry;
+    assert_eq!(ind.shop.factory.power.creative_tier(at), Some(7));
+    // 右键换档，去接低档的线缆。
+    assert!(ind.use_block(at));
+    assert_eq!(ind.shop.factory.power.creative_tier(at), Some(0));
+}
+
+#[test]
 fn clicking_a_one_way_valve_flips_it() {
     let reg = registry();
     let (items, recipes) = mw_content::default_items().unwrap();

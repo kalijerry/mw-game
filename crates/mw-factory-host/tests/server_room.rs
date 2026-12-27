@@ -43,9 +43,9 @@ fn progress_after(step_ms: u64) -> u64 {
 
     let sites = state.sites.as_mut().unwrap();
     for text in [
-        "tier_set 3",
-        "material_add control_board_t1 1",
-        "enqueue 1 research.press_t3",
+        "tier_set 5",
+        "material_add plate_titanium 1",
+        "enqueue 1 research.ti_plate",
     ] {
         sites.system_command(RESEARCH_ID, 1, text).unwrap();
     }
@@ -88,15 +88,15 @@ fn a_sample_in_the_bench_starts_its_research_and_others_stay() {
     let mut world = World::new();
     world.insert_chunk(ChunkPos::new(0, 0, 0), Chunk::filled(AIR));
     world.drain_events();
-    let bench = reg.lookup("base:research_bench_t3").unwrap();
+    let bench = reg.lookup("base:research_bench_t5").unwrap();
     world.set_block(ROOM, bench);
     let events = world.drain_events();
     let mut chests = Containers::new(&reg, 64);
     state.on_events(&world, &events, &mut chests);
 
     let id = |state: &FactoryState, key: &str| state.industry.items().id(key).unwrap().0;
-    // 组件流水线要先完成冲压工艺，它的样品（机壳）放进去用不上，应当留着。
-    let (board, casing) = (id(&state, "control_board_t1"), id(&state, "casing_t1"));
+    // 钛锭拉丝要先完成钛粉压板，它的样品（钛丝）放进去用不上，应当留着。
+    let (board, casing) = (id(&state, "plate_titanium"), id(&state, "wire_titanium"));
     state
         .industry
         .with_machine(ROOM, |m| {
@@ -110,10 +110,10 @@ fn a_sample_in_the_bench_starts_its_research_and_others_stay() {
     let sites = state.sites.as_ref().unwrap();
     let view = sites.snapshot::<ResearchSnapshot>().unwrap();
     assert_eq!(view.active_jobs.len(), 1);
-    assert_eq!(view.active_jobs[0].research, "research.press_t3");
+    assert_eq!(view.active_jobs[0].research, "research.ti_plate");
     let left = state
         .industry
         .with_machine(ROOM, |m| (m.input.count(board), m.input.count(casing)))
         .unwrap();
-    assert_eq!(left, (1, 1), "只取走一件控制板");
+    assert_eq!(left, (1, 1), "只取走一件钛板");
 }
