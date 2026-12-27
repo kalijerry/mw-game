@@ -90,8 +90,8 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "copper_rod_caster_t4",
             modules: &[Module::Control, Module::Power, Module::Loader],
-            inputs: &[("copper_cathode", 7)],
-            outputs: &[("copper_ingot", 7)],
+            inputs: &[("copper_cathode", 12)],
+            outputs: &[("copper_ingot", 12)],
             ms: 8_000,
             power: 80,
             ..STEP

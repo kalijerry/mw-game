@@ -77,12 +77,12 @@ pub const ALUM: Case = Case {
 };
 
 /// 两份料：16 矿配 4 沙、氧 800 得 24 冰铜；吹炼用氧 600；精炼用 2 煤、浇铸用水 1200 得 24 阳极；
-/// 电解 3 批（每批 8 块出 7 块）得 21 阴极铜，铸 21 锭，拉 10 批线，每批 5 根。
+/// 电解 3 批（每批 8 块出 7 块）得 21 阴极铜，够铸一批 12 锭，拉 6 批线，每批 5 根。
 pub const COPPER: Case = Case {
     print: "copper_shop",
     goods: &[("copper_ore", 16), ("sand", 4), ("coal", 2)],
     fluids: &[("oxygen", 1_400), ("water", 1_200), ("sulfuric_acid", 600)],
-    made: ("wire", 50),
+    made: ("wire", 30),
     ms: 360_000,
 };
 
