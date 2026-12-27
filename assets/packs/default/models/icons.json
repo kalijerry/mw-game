@@ -9803,6 +9803,14 @@
       "texture": "item/voyage_console"
     },
     {
+      "key": "base:voyage_console_deep",
+      "texture": "item/voyage_console_deep"
+    },
+    {
+      "key": "base:voyage_console_near",
+      "texture": "item/voyage_console_near"
+    },
+    {
       "key": "base:voyage_drill",
       "texture": "item/voyage_drill"
     },
