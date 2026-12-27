@@ -9,6 +9,7 @@ mod contract;
 mod custom;
 mod gate;
 mod gear;
+mod hot_line;
 mod journal;
 pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;

@@ -184,4 +184,5 @@ given! {
     "pv_cell_fine" Plant "solar";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
     "degenerate_matter" Plant "gravity_press"; "degenerate_matter_t2" Plant "gravity_press"; "degenerate_matter_t3" Plant "gravity_press";
+    "heavy_target_spent" Plant "hot_line"; "island_nuclide" Plant "hot_line"; "long_heavy_nuclide" Plant "hot_line"; "nuclide_shards" Plant "hot_line";
 }

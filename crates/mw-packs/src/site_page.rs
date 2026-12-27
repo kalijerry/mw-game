@@ -102,7 +102,7 @@ pub use contract::{contract_page, contract_site_page};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
-pub use endgame::endgame_page;
+pub use endgame::{endgame_page, hot_line_page};
 #[cfg(feature = "plant")]
 pub use haul::haul_page;
 #[cfg(feature = "plant")]
