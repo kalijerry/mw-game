@@ -1,6 +1,6 @@
 //! 轻量版的机器与材料：每台机器不靠整座厂房就做得出来，升档只多本档的料。
 
-use mw_content::survival::{reachable_from, FAR_RAW, HOME_RAW, VAULT_RAW};
+use mw_packs::survival::{reachable_from, FAR_RAW, HOME_RAW, VAULT_RAW};
 use mw_items::{ItemRegistry, RecipeRegistry};
 use std::collections::BTreeSet;
 
