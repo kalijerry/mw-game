@@ -16,6 +16,7 @@ fn essence_terminal_is_bound_and_modules_build() {
     for (block, tier) in [
         ("base:infusion_table_t1", "1"),
         ("base:infusion_table_t2", "2"),
+        ("base:infusion_table_t3", "3"),
     ] {
         let t = packs
             .sites

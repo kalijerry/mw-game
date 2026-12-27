@@ -1,6 +1,6 @@
 # 牲畜与产物（husbandry:livestock）
 
-共 20 个任务。本文件由任务数据生成，不要手改。
+共 23 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -23,4 +23,7 @@
 | husbandry:feeder | 饲料机 | husbandry:stock_feed | 放置 feeder_t1 ×1 | feed_mix ×8 |
 | husbandry:loom | 织机 | husbandry:spinner | 放置 loom ×1 | yarn ×6 |
 | husbandry:collector | 产物收集器 | husbandry:herd_milk、husbandry:herd_egg | 放置 collector_t1 ×1 | feed_mix ×8 |
+| husbandry:breed_first | 配上第一对 | husbandry:stock_feed | husbandry:bred ×1 | 饲料 ×8 |
 | husbandry:cloth_run | 布匹供货（可选） | husbandry:loom、husbandry:herd_fleece | 交付 cloth ×16 | 饲料 ×16 |
+| husbandry:breed_pedigree | 养出良种 | husbandry:breed_first、husbandry:feed_mix | husbandry:bred ×8 | feed_mix ×8 |
+| husbandry:collect_run | 一趟趟收成（可选） | husbandry:milk | husbandry:collect ×32 | feed_mix ×4 |

@@ -36,7 +36,10 @@ impl FactoryState {
             None | Some(Diagnosis::NoRecipe) => {
                 (WindowState::Idle, self.bare_reason(pos), None, vec![])
             }
-            Some(Diagnosis::Running) => (WindowState::Running, 0, None, vec![]),
+            Some(Diagnosis::Running) => {
+                let (code, note) = self.cold_note(pos).unwrap_or((0, None));
+                (WindowState::Running, code, note, vec![])
+            }
             Some(Diagnosis::NoPower(w)) => {
                 let mut code = wait_code(w, |i| ind.link_kind(i));
                 // 挨着水轮或风机还没电：那架没在转，或者正带着别的机器。
@@ -69,7 +72,12 @@ impl FactoryState {
             Some(Diagnosis::TankOccupied(f)) => (WindowState::Idle, 13, Some(fluid(f)), vec![]),
             Some(Diagnosis::Switched) => (WindowState::Idle, self.switched(pos), None, vec![]),
             Some(Diagnosis::Unserved) => {
-                let (code, part) = self.unserved_reason(pos);
+                let starved = self.cold.reading(pos).filter(|r| r.permille == 0);
+                let cold = starved.and_then(|_| self.cold_note(pos));
+                let (code, part) = match self.beam_reason(pos) {
+                    Some(code) => (code, None),
+                    None => cold.unwrap_or_else(|| self.unserved_reason(pos)),
+                };
                 (WindowState::Idle, code, part, vec![])
             }
         };

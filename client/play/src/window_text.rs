@@ -1,6 +1,8 @@
 //! 机器窗口内容的文字：准星信息行与联机窗口共用，状态与原因只在这里翻成中文。
 
-use mw_factory_host::{GridHealth, MachineWindow, PowerClass, WindowState, NO_RECIPE_IDLE};
+use mw_factory_host::{
+    GridHealth, MachineWindow, PowerClass, WindowState, COLD_SHORT, NO_RECIPE_IDLE,
+};
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
 fn paused_text(reason: u8) -> String {
@@ -53,9 +55,21 @@ fn idle_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         27 => missing_part_text(&w.reason_item, item),
         28 => output("play.factory.rig.no_stage", item(&w.reason_item)),
         29 => crate::i18n::tr("play.factory.block.forge_hatch"),
+        COLD_SHORT => cold_text(&w.reason_item, "play.factory.cold.stopped"),
         30 => crate::i18n::tr("play.factory.source.no_heat"),
+        32 => crate::i18n::tr("play.factory.beam.dark"),
+        33 => crate::i18n::tr("play.factory.beam.weak"),
+        34 => crate::i18n::tr("play.factory.beam.scattered"),
         _ => crate::i18n::tr("play.factory.block.no_recipe"),
     }
+}
+
+/// 缺冷量：`spec` 是“千分比:原因键”。
+fn cold_text(spec: &str, key: &str) -> String {
+    let (permille, cause) = spec.split_once(':').unwrap_or((spec, ""));
+    let pct = (permille.parse::<u16>().unwrap_or(0) / 10).to_string();
+    let why = crate::i18n::tr(&format!("play.factory.cold.{cause}"));
+    crate::i18n::tr_args(key, &[("pct", &pct), ("why", &why)])
 }
 
 /// 缺部件：部件的名字和该装在哪。`spec` 是“方块名@x y z”。
@@ -115,6 +129,9 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         return crate::i18n::tr("play.factory.idle_plain");
     }
     match w.state {
+        WindowState::Running if w.reason == COLD_SHORT => {
+            cold_text(&w.reason_item, "play.factory.cold.slowed")
+        }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
             let reason = paused_text(w.reason);
