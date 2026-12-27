@@ -42,7 +42,7 @@ const USES: [Use; 5] = [
     (
         "nano_catalyst_fe",
         ("nano_catalyst_fe", 4),
-        &[("alumina", 2), ("powder_iron", 2)],
+        &[("alumina", 2), ("iron_dust", 2)],
     ),
     // 石墨烯导热快，裂变堆的散热片不用整块金属。
     (

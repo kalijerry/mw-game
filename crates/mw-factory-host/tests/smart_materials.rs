@@ -78,7 +78,8 @@ fn raise(
     hall.run(100);
     for (&at, &(key, n)) in ins.iter().zip(items) {
         let id = hall.item(key);
-        let got = hall.state.industry.with_machine(at, |m| m.input.insert(id, n));
+        let put = |m: &mut Machine| m.input.insert(id, n);
+        let got = hall.state.industry.with_machine(at, put);
         assert_eq!(got, Some(n), "{key}");
     }
     let mut works = Works {
@@ -144,7 +145,7 @@ fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
     assert_eq!(works.made("conductive_filler"), 32, "{view:?}");
     assert_eq!(works.made("nanotube_filament"), 2);
     assert_eq!(works.made("graphene_sheet"), 8);
-    assert_eq!((works.made("powder_nickel"), works.made("powder_iron")), (1, 1));
+    assert_eq!((works.made("powder_nickel"), works.made("iron_dust")), (1, 1));
 }
 
 /// 做梁和做板的整条线，另有一台混装罐。

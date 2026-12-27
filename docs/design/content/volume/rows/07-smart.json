@@ -90,21 +90,21 @@
       "name": "纳米碳",
       "chain": "催化剂 → 气相沉积 → 剥离或纺丝 → 酸洗提纯 → 分级",
       "quests": {"step": 5, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
       "name": "铺层与固化",
       "chain": "预浸料 → 铺层设计 → 真空袋 → 热压罐 → 脱模",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
       "name": "结构件与检测",
       "chain": "承力件、导热件、导电件 → 超声检测 → 修补",
       "quests": {"step": 5, "process": 5, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5215
     },
     {
