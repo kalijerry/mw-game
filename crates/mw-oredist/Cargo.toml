@@ -10,3 +10,6 @@ mw-worldgen = { path = "../mw-worldgen" }
 mw-fluidfield.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }

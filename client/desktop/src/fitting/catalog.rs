@@ -49,7 +49,7 @@ impl Catalog {
             Ok(None)
         };
         let mut icons = HashMap::new();
-        if let Some(text) = optional(&base.join("models/icons.json"))? {
+        if let Some(text) = icon_table(base)? {
             let table: serde_json::Value =
                 serde_json::from_str(&text).map_err(|e| format!("models/icons.json · {e}"))?;
             for entry in table["icons"].as_array().into_iter().flatten() {
@@ -76,6 +76,15 @@ impl Catalog {
             tiles.insert(key, set);
         }
         Ok(Self { book, tiles })
+    }
+}
+
+/// 图标表：没有就当这个包没有图标。
+fn icon_table(dir: &Path) -> Result<Option<String>, String> {
+    match mw_pack_index::icons_json(dir) {
+        Ok(text) => Ok(Some(text)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("models/icons.json · {e}")),
     }
 }
 

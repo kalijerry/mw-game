@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 mw-world = { path = "../mw-world" }
 mw-fluidfield = { path = "../mw-fluidfield" }
+
+[dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
