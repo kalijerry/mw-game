@@ -137,6 +137,12 @@ const ROWS: &[Row] = &[
         &[("P", "plate_brass"), ("I", "iron_ingot"), ("C", "chest")],
     ),
     (
+        "drawer_hub_relay",
+        1,
+        &["PIP", " R ", "PIP"],
+        &[("P", "plank"), ("I", "iron_plate"), ("R", "iron_rod")],
+    ),
+    (
         "drawer_depth_kit",
         1,
         &["P P", "PIP"],

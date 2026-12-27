@@ -240,7 +240,7 @@ impl Pipes {
             .node_flights
             .keys()
             .copied()
-            .filter(|c| self.parts.get(c) != Some(&mw_logistics::conduit::Part::TransferNode))
+            .filter(|c| !self.parts.get(c).is_some_and(|p| p.is_transfer()))
             .collect();
         gone.into_iter()
             .flat_map(|c| {

@@ -55,6 +55,22 @@ const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
+    "route_ledger",
+    "overflow_void_kit",
+    "filter_card_tag",
+    "remote_accessor",
+    "remote_window",
+    "bench_linked",
+    "freq_barrel",
+    "transfer_node_fluid",
+    "route_bridge",
+    "label_plate",
+    "gauge_window",
+    "drawer_gauge_kit_t0",
+    "drawer_gauge_kit_t1",
+    "tool_label_key",
+    "drawer_trim",
+    "filter_card_wear",
     "part_cover_core_t1",
     "part_cover_core_t2",
     "part_cover_core_t3",
@@ -118,6 +134,7 @@ const BIO: &[&str] = &[
     "seed_ore_nickel",
     "seed_ore_gold",
     "bee_princess",
+    "wild_mushroom_patch",
     "skep",
     "wild_hive",
     "strain_template",
@@ -185,6 +202,11 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(UNBUILT)
             .map(|key| (*key).to_owned()),
     )
+}
+
+/// 删掉的物流件里原本带方块的，方块也不再登记。
+pub(crate) fn is_retired_logistics(key: &str) -> bool {
+    LOGISTICS.contains(&key)
 }
 
 pub(super) fn is_retired(key: &str) -> bool {
