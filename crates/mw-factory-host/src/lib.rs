@@ -88,6 +88,7 @@ mod pump_drive;
 mod pumped_store;
 mod radio_host;
 mod recipe_api;
+mod regulate;
 mod remote_use;
 mod residency;
 mod rigs;
@@ -140,6 +141,7 @@ mod state;
 mod state_save;
 mod station_view;
 mod stock_watch;
+pub use regulate::RegulationView;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
@@ -194,7 +196,8 @@ pub use mw_mod_factory::{
     RULE_PREFIX,
 };
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+    cover_item, inline_item, parse_cover, parse_inline, parse_regulate, regulate_item, CoverWant,
+    InlineWant, COVER_PREFIX, REGULATE_MAX,
 };
 pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};

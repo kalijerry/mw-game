@@ -8,7 +8,8 @@ use mw_world::{BlockPos, BlockRegistry};
 
 /// 设置文本的编解码，窗口和这里共用同一套。
 pub use mw_factory_host::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+    cover_item, inline_item, parse_cover, parse_inline, parse_regulate, regulate_item, CoverWant,
+    InlineWant, RegulationView, COVER_PREFIX, REGULATE_MAX,
 };
 
 /// 手持面件右键了机器、箱子或储罐的一个面。
@@ -44,6 +45,12 @@ impl VoxelGame {
         INLINE_WITH_SETTINGS
             .into_iter()
             .find(|n| name.split(':').take(2).eq(n.split(':')))
+    }
+
+    /// 这一格是不是过程调节器。
+    pub fn is_regulator(&self, p: BlockPos) -> bool {
+        let def = self.block(p).and_then(|id| self.registry().def(id));
+        def.is_some_and(|d| d.name.split(':').take(2).eq(["base", "process_regulator"]))
     }
 
     /// 这次右键若是手持面件点在宿主上，给出目标。
