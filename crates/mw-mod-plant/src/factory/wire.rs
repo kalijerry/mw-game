@@ -74,12 +74,14 @@ impl PlantFactory {
                     return;
                 }
                 for d in catalog.devices.iter().filter(|d| d.hall == hall) {
-                    let (side, goods) = match kind {
-                        PortKind::In => (&mut m.input, &d.recipe.inputs),
-                        _ => (&mut m.output, &d.recipe.outputs),
-                    };
-                    for &(item, _) in goods {
-                        side.set_capacity(item, PORT_CAP);
+                    for recipe in d.recipes() {
+                        let (side, goods) = match kind {
+                            PortKind::In => (&mut m.input, &recipe.inputs),
+                            _ => (&mut m.output, &recipe.outputs),
+                        };
+                        for &(item, _) in goods {
+                            side.set_capacity(item, PORT_CAP);
+                        }
                     }
                 }
             });

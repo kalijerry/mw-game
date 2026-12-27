@@ -1,6 +1,8 @@
 # 晶圆厂分选段的芯片。
 ic_burned
 photomask_dirty
+wafer_l1
+wafer_l1_ready
 wafer_g2_checked
 wafer_rework
 ic_g2_prime

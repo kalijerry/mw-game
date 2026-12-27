@@ -9,7 +9,7 @@ use mw_machine::{machine_bodies::hulls, Machine};
 use mw_world::{BlockPos, BlockRegistry};
 
 /// 4 份多晶硅拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
-/// 写 2 张掩模版；曝光 2 批（每批 4 片、1 张版，水 800）；刻蚀 8 批（氢 400），刻蚀机有工艺窗口，没固化工艺卡时每批 8 枚出 7 枚，共 56 枚。
+/// 写 4 张掩模版；两层各曝光 2 批（每批 4 片、1 张版，水共 1600），中间层间蚀刻 2 批（水 400）；刻蚀 8 批（氢 400），刻蚀机有工艺窗口，没固化工艺卡时每批 8 枚出 7 枚，共 56 枚。
 #[test]
 fn polysilicon_becomes_chips() {
     let mut hall = Hall::open(None);
@@ -17,9 +17,12 @@ fn polysilicon_becomes_chips() {
         "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
         "wafer_implanter_t5+wafer_implanter_t5+film_coater_t5+film_coater_t5+plant_control+plant_power",
         "mask_writer_t5+wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
+        "layer_etcher_t5+plant_control+plant_power",
     ];
     let fluids = [
         ("hydrogen", 600),
+        ("distilled_water", 1200),
+        // 单罐装不下两层曝光的水，分两个口进。
         ("distilled_water", 1200),
         ("oxygen", 200),
     ];
@@ -28,14 +31,14 @@ fn polysilicon_becomes_chips() {
     // 先等净化到顶再投料，良率才是满的。
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!((view.devices, view.cleanliness), (12, 100), "{view:?}");
+    assert_eq!((view.devices, view.cleanliness), (13, 100), "{view:?}");
     let goods = [
         ("polysilicon", 4),
         ("quartz_crucible", 2),
-        ("mask_blank", 2),
+        ("mask_blank", 4),
     ];
     load(&mut hall, &goods, &fluids);
-    hall.run(240_000);
+    hall.run(360_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(out, "chip_g2"), 56, "{view:?}");
     for kept in [
@@ -45,6 +48,8 @@ fn polysilicon_becomes_chips() {
         "wafer_doped",
         "wafer_filmed",
         "photomask",
+        "wafer_l1",
+        "wafer_l1_ready",
         "wafer_g2",
     ] {
         assert_eq!(hall.output(out, kept), 0, "{kept}");
@@ -217,9 +222,12 @@ fn chips_with_a_fixed_card(skip: bool) -> u32 {
         "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
         "wafer_implanter_t5+wafer_implanter_t5+film_coater_t5+film_coater_t5+plant_control+plant_power",
         "mask_writer_t5+wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
+        "layer_etcher_t5+plant_control+plant_power",
     ];
     let fluids = [
         ("hydrogen", 600),
+        ("distilled_water", 1200),
+        // 单罐装不下两层曝光的水，分两个口进。
         ("distilled_water", 1200),
         ("oxygen", 200),
     ];
@@ -241,7 +249,7 @@ fn chips_with_a_fixed_card(skip: bool) -> u32 {
     let goods = [
         ("polysilicon", 4),
         ("quartz_crucible", 2),
-        ("mask_blank", 2),
+        ("mask_blank", 4),
     ];
     load(&mut hall, &goods, &fluids);
     let mut waited = 0;
@@ -255,6 +263,6 @@ fn chips_with_a_fixed_card(skip: bool) -> u32 {
     hall.state
         .press_site(TERMINAL, "proc_fix_material")
         .unwrap();
-    hall.run(240_000);
+    hall.run(360_000);
     hall.output(out, "chip_g2")
 }
