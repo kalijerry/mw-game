@@ -877,6 +877,30 @@
    "energy": 40
   },
   {
+   "id": "asm_vacuum_tube",
+   "station": "assembler",
+   "inputs": [
+    {
+     "item": "glass",
+     "count": 1
+    },
+    {
+     "item": "wire",
+     "count": 2
+    },
+    {
+     "item": "copper_plate",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "vacuum_tube",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
    "id": "asm_press",
    "station": "assembler",
    "inputs": [

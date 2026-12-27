@@ -235,6 +235,15 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
+    /// 站点按钮的任务信号和现有成功次数，见 [`mw_packs::quests::press_tally`]。
+    pub(in crate::authority) fn press_tally(
+        &self,
+        pos: [Coord; 3],
+        button: &str,
+    ) -> Option<(String, u64)> {
+        mw_packs::quests::press_tally(self.state.sites.as_ref()?.sim(), pos, button)
+    }
+
     /// `pos` 处充谐台上的四种基谐；那里不是充谐台为 `None`。
     pub(in crate::authority) fn charger_stock(&self, pos: [Coord; 3]) -> Option<[u32; 4]> {
         mw_packs::charger_stock(self.state.sites.as_ref()?.sim(), pos)

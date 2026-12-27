@@ -78,6 +78,41 @@
    },
    "time_ms": 6000,
    "energy": 120
+  },
+  {
+   "id": "shardm_cable",
+   "station": "hand",
+   "shape": [
+    "W",
+    "W"
+   ],
+   "key": {
+    "W": "wire"
+   },
+   "output": {
+    "item": "cable",
+    "count": 4
+   }
+  },
+  {
+   "id": "shardm_asm_cable",
+   "station": "assembler",
+   "inputs": [
+    {
+     "item": "wire",
+     "count": 3
+    },
+    {
+     "item": "iron_plate",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "cable",
+    "count": 2
+   },
+   "time_ms": 2000,
+   "energy": 40
   }
  ],
  "add": [
