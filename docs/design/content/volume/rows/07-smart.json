@@ -190,7 +190,7 @@
       "name": "舱段制造与内装",
       "chain": "壁板 → 环焊 → 气密 → 管线、设备架、内饰 → 整舱联试",
       "quests": {"step": 0, "process": 6, "line": 5, "plant": 1},
-      "state": "有",
+      "state": "能做出",
       "issue": 5437
     },
     {
