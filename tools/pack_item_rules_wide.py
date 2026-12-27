@@ -29,5 +29,6 @@ drawer_convert | crate wood
 leather|tanned_leather | cloth copper
 quicklime|slaked_lime|lime_mortar | dust snow
 flint | dust slate
+streak_plate | plate violet
 realgar | dust copper
 """

@@ -1448,6 +1448,7 @@ desk.net.handshake_rejected = Pack manifest mismatch; entry refused: {error}
 item.log = Log
 item.plank = Plank
 item.stick = Stick
+item.streak_plate = Streak plate
 item.stone = Stone
 item.cobble = Cobblestone
 item.sand = Sand

@@ -1448,6 +1448,7 @@ desk.net.handshake_rejected = 玩法包清单不匹配，已拒绝进入世界�
 item.log = 原木
 item.plank = 木板
 item.stick = 木棒
+item.streak_plate = 条痕板
 item.stone = 岩石
 item.cobble = 碎石
 item.sand = 细沙
