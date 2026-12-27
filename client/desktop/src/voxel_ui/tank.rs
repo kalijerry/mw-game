@@ -11,7 +11,7 @@ use mw_ui::{TankRow, UiAction};
 use mw_world::BlockPos;
 
 /// 液体在液量条上的颜色；没单独定的用青色。
-fn fluid_color(key: &str) -> Color {
+pub(super) fn fluid_color(key: &str) -> Color {
     Color::rgb(match key {
         "water" => 0x2f6fd0,
         "crude_oil" => 0x4a3b33,

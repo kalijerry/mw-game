@@ -127,7 +127,7 @@ pub use {
         parse_rail, parse_rule, recipe_item, rule_item, switch_item, use_notice_key, valve_item,
         CameraActor, CameraActorKind, CameraScene, CameraView, CameraVolume, GeneratorFuel,
         GeneratorWindow, HallPrint, HaulSetting, Industry, MachineWindow, MissingRow, PipeWindow,
-        RailSetting, RecipeRow, RocketAct, RocketMark, TankCell, TankWindow, TetherMark,
+        RailSetting, RecipeRow, RocketAct, RocketMark, SideTank, TankCell, TankWindow, TetherMark,
         WindowState, FILTER_PREFIX, HALL_PRINTS, LAUNCH_PREFIX, LIST_PREFIX,
     },
     mw_logistics::tag_look::{TagLook, NAME_MAX},
