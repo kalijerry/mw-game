@@ -9,6 +9,9 @@
 //! 一条配方可有第二产出（尾砂、炉渣）。物品配方只有一个产出，第二产出由 [`ore_byproducts`]
 //! 给出，装配机器时并入机器配方。编号带 `shardm_ore_` 前缀。
 
+mod route;
+pub use route::{ore_route_byproducts, ore_route_recipes};
+
 use serde_json::{json, Value};
 
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};

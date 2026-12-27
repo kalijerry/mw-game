@@ -41,13 +41,13 @@ mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
-mod ore_route_recipes;
 mod pack_owned;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;
+mod research_recipes;
 mod retired;
 mod set_recipes;
 mod shell_era;
@@ -87,11 +87,11 @@ pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
 };
-pub use ore_recipes::{ore_byproducts, ore_recipes};
-pub use ore_route_recipes::{ore_route_byproducts, ore_route_recipes};
+pub use ore_recipes::{ore_byproducts, ore_recipes, ore_route_byproducts, ore_route_recipes};
 pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品（含战斗包的骨头）时分片不再追加
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
+pub use research_recipes::research_recipe_ids;
 pub use retired::retired_keys;
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
@@ -242,8 +242,7 @@ pub fn append_shard_items(
     let (shell, count) = shell_recipes(&new_shells, &all_known);
     report.recipes_added = recipes.len();
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
-    recipes.extend(ore_grade_recipes(&all_known));
-    recipes.extend(ore_route_recipes(&all_known));
+    recipes.extend([ore_grade_recipes(&all_known), ore_route_recipes(&all_known)].concat());
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
@@ -276,7 +275,8 @@ pub fn append_shard_items(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),
     )?;
-    replaced::apply(catalog, &all_known).map(|()| report)
+    replaced::apply(catalog, &all_known)?;
+    research_recipes::append(catalog, &all_known).map(|()| report)
 }
 
 /// 把一组配方接在后面，返回这组有几条。

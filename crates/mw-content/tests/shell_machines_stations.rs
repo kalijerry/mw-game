@@ -29,6 +29,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     // + 八种洗矿磁选 + 镍锍提钴/烟尘提锌/重砂磁选 3 = 22；
     // 熔炼 = 铁/铜/铅(炉渣) 3 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 + 铝土精矿 1 + 浸出渣 1
     // + 八种精矿熔炼 + 金粉/镍粉熔锭 2 = 24。
+    // 分离工位另有研究做法“炉渣快速回铬”1 条，共 23。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 20),
         (
@@ -38,7 +39,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
                 "separator_t5",
                 "separator_t6",
             ],
-            22,
+            23,
         ),
         (vec!["furnace_t2", "furnace_t3"], 24),
     ] {
@@ -139,8 +140,9 @@ fn alloyers_share_one_alloy_list_and_conserve_mass() {
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
     // 合金配方 6 条：青铜、黄铜、琥珀金、镍铬、不锈钢、焊料；一至五档共用。
+    // 另有不锈钢、镍铬两条研究快炼，共 8。
     for t in 1..=5 {
-        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 6, "t{t}");
+        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 8, "t{t}");
     }
     // 质量守恒：投入锭数等于产出锭数，不损耗。
     for r in c.recipes_for(id("alloyer_t3")) {

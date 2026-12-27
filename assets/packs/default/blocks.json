@@ -27935,6 +27935,147 @@
         ]
       }
     },
+    "base:research_bench_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top_t5",
+        "front": "tech_timber_side_t5",
+        "side": "tech_timber_side_t5",
+        "up": "tech_timber_table_book_glow_t5"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_timber_side_t5",
+              "down": "tech_timber_top_t5",
+              "up": "tech_timber_table_book_glow_t5"
+            },
+            "from": [
+              0,
+              12,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_timber_side_t5"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              12,
+              15
+            ]
+          }
+        ]
+      }
+    },
+    "base:research_bench_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top_t6",
+        "front": "tech_timber_side_t6",
+        "side": "tech_timber_side_t6",
+        "up": "tech_timber_table_book_glow_t6"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_timber_side_t6",
+              "down": "tech_timber_top_t6",
+              "up": "tech_timber_table_book_glow_t6"
+            },
+            "from": [
+              0,
+              12,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_timber_side_t6"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              12,
+              15
+            ]
+          }
+        ]
+      }
+    },
+    "base:research_bench_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top_t7",
+        "front": "tech_timber_side_t7",
+        "side": "tech_timber_side_t7",
+        "up": "tech_timber_table_book_glow_t7"
+      },
+      "feature": "factory",
+      "model": "faces",
+      "parts": {
+        "boxes": [
+          {
+            "faces": {
+              "all": "tech_timber_side_t7",
+              "down": "tech_timber_top_t7",
+              "up": "tech_timber_table_book_glow_t7"
+            },
+            "from": [
+              0,
+              12,
+              0
+            ],
+            "to": [
+              16,
+              16,
+              16
+            ]
+          },
+          {
+            "faces": {
+              "all": "tech_timber_side_t7"
+            },
+            "from": [
+              1,
+              0,
+              1
+            ],
+            "to": [
+              15,
+              12,
+              15
+            ]
+          }
+        ]
+      }
+    },
     "base:research_desk": {
       "emission": 0.35,
       "faces": {

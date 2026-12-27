@@ -7,8 +7,8 @@
 
 use serde_json::{json, Value};
 
-use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
-use super::ore_recipes::{FURNACE_STATION, SEPARATOR_STATION, WASHER_STATION};
+use super::super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
+use super::{FURNACE_STATION, SEPARATOR_STATION, WASHER_STATION};
 
 /// 浮选机工位键名。
 const FLOTATION: &str = "flotation_t3";
@@ -166,7 +166,7 @@ fn recipe_id(r: &Row) -> String {
 /// 装配机按固定功率计能耗，其余按工位平衡表。
 fn energy(r: &Row) -> Option<u64> {
     if r.station == ASSEMBLER {
-        return Some(super::energy_for_time(r.time_ms));
+        return Some(super::super::energy_for_time(r.time_ms));
     }
     Some(energy_for(station_balance(r.station)?, r.time_ms))
 }
