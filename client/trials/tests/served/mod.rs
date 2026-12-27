@@ -42,6 +42,11 @@ impl Served {
         Self { service, dir }
     }
 
+    /// 在开着的大地图里搭出一区。
+    pub fn raise(&self, id: &str) {
+        mw_trials::raise(&self.service, id).unwrap();
+    }
+
     /// 出生点脚下地面上方的一格。
     pub fn spawn(&self) -> [Coord; 3] {
         let meta = mw_save::read_world_meta(&self.dir).unwrap();
