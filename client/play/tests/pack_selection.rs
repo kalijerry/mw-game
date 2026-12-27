@@ -34,3 +34,19 @@ fn default_items_keep_the_pack_order() {
     assert!(index("wooden_hoe") < index(mw_play::FODDER_ITEM));
     assert!(index(mw_play::FODDER_ITEM) < index("wooden_sword"));
 }
+
+/// 服务端下发的清单里带轻量版时，本端装同一版配方，清单也原样对得上。
+#[cfg(feature = "factory")]
+#[test]
+fn the_server_edition_reaches_the_client() {
+    for edition in mw_play::Edition::ALL {
+        let cfg = mw_play::PackConfig {
+            edition,
+            ..Default::default()
+        };
+        let plan = resolve_pack_plan(&cfg).unwrap();
+        let required = mw_play::PackRequirements::from_plan(mw_play::ENGINE_VERSION, &plan);
+        let got = mw_play::pack_config_from_requirements(&required).unwrap();
+        assert_eq!(got.edition, edition);
+    }
+}
