@@ -17,6 +17,8 @@ mod charger;
 #[cfg(feature = "plant")]
 mod compute;
 #[cfg(feature = "plant")]
+mod contract;
+#[cfg(feature = "plant")]
 mod dock;
 #[cfg(feature = "machine")]
 mod endgame;
@@ -79,6 +81,8 @@ pub use bay::bay_page;
 pub use blocks::has_site_page;
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
+#[cfg(feature = "plant")]
+pub use contract::{contract_page, contract_site_page};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
