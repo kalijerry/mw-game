@@ -31,6 +31,9 @@ pub(crate) struct Entry {
     #[serde(default = "hand")]
     station: String,
     output: Amount,
+    /// 主产物之外固定一起出的东西，只有设备加工配方能写。
+    #[serde(default)]
+    extra: Vec<Amount>,
     shape: Option<Vec<String>>,
     key: Option<HashMap<char, String>>,
     pub(crate) shapeless: Option<Vec<String>>,
@@ -47,13 +50,55 @@ fn hand() -> String {
     "hand".into()
 }
 
+/// 同 [`parse`]，每条配方连同它的 `extra` 产物一起给出。
+pub(crate) fn parse_with_extras(
+    items: &ItemRegistry,
+    text: &str,
+) -> Result<Vec<(Recipe, Vec<ItemStack>)>, DataError> {
+    let file: File = serde_json::from_str(text)?;
+    if !file.insert_before.is_empty() {
+        return Err(DataError("分段配方表须通过 Catalog 组装".into()));
+    }
+    file.recipes
+        .into_iter()
+        .map(|e| build_with_extras(items, e))
+        .collect()
+}
+
+pub(crate) fn build_with_extras(
+    items: &ItemRegistry,
+    e: Entry,
+) -> Result<(Recipe, Vec<ItemStack>), DataError> {
+    let extra = e
+        .extra
+        .iter()
+        .map(|a| stack(items, &e.id, a))
+        .collect::<Result<Vec<_>, _>>()?;
+    let recipe = build(items, e)?;
+    if !extra.is_empty() && recipe.is_grid() {
+        return Err(DataError(format!(
+            "配方 {}：合成格配方不能带 extra",
+            recipe.id
+        )));
+    }
+    Ok((recipe, extra))
+}
+
 /// 解析独立配方表。涉及多表顺序时使用 [`crate::Catalog`]。
 pub fn parse(items: &ItemRegistry, text: &str) -> Result<Vec<Recipe>, DataError> {
     let file: File = serde_json::from_str(text)?;
     if !file.insert_before.is_empty() {
         return Err(DataError("分段配方表须通过 Catalog 组装".into()));
     }
-    file.recipes.into_iter().map(|e| build(items, e)).collect()
+    file.recipes
+        .into_iter()
+        .map(|e| {
+            if !e.extra.is_empty() {
+                return Err(DataError(format!("配方 {} 带 extra，须用注册表装入", e.id)));
+            }
+            build(items, e)
+        })
+        .collect()
 }
 
 fn lookup(items: &ItemRegistry, id: &str, key: &str) -> Result<ItemId, DataError> {
