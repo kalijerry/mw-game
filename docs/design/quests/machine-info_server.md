@@ -1,6 +1,6 @@
 # 服务器装配（machine:info_server）
 
-共 15 个任务。本文件由任务数据生成，不要手改。
+共 18 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -19,3 +19,6 @@
 | machine:srv_bare | 待老化整机 | machine:srv_bench | 持有 server_bare ×8 | plate_steel ×16 |
 | machine:srv_burnin | 整机老化架 | machine:srv_bare | 放置 dc_burnin_t5 ×1 | memory_stick ×4 |
 | machine:srv_ship | 交付服务器 | machine:srv_burnin | 交付 server_node ×8 | memory_stick ×4 |
+| machine:srv_sched_bench | 调度机装配台 | machine:srv_ship | 放置 dc_bench_sched ×1 | memory_stick ×4 |
+| machine:srv_sched_node | 调度型服务器 | machine:srv_sched_bench | 持有 server_node_sched ×2 | memory_stick ×4 |
+| machine:srv_sched_rack | 调度机柜 | machine:srv_sched_node | 放置 dc_rack_sched ×1 | plate_steel ×16 |

@@ -2,6 +2,7 @@
   "remove": [],
   "replace": [],
   "add": [
+    {"id": "light_sinter_tungsten", "station": "alloyer_t2", "inputs": [{"item": "powder_tungsten", "count": 1}], "output": {"item": "ingot_tungsten", "count": 1}, "time_ms": 5000, "energy": 100},
     {"id": "light_alloy_silicon", "station": "alloyer_t2", "inputs": [{"item": "sand", "count": 4}, {"item": "coal", "count": 1}], "output": {"item": "boule_silicon", "count": 1}, "time_ms": 5000, "energy": 100},
     {"id": "light_alloy_steel", "station": "alloyer_t1", "inputs": [{"item": "iron_ingot", "count": 3}, {"item": "coal", "count": 1}], "output": {"item": "ingot_steel", "count": 3}, "time_ms": 5000, "energy": 100},
     {"id": "light_alloy_aluminum", "station": "alloyer_t1", "inputs": [{"item": "clay", "count": 4}, {"item": "coal", "count": 1}], "output": {"item": "ingot_aluminum", "count": 1}, "time_ms": 5000, "energy": 100},

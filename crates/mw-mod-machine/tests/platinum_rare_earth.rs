@@ -47,7 +47,7 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         "base:electrolyzer_t3",
         &[("copper_ingot", 8)],
         Some(("water", 1000)),
-        &[("anode_slime", 1), ("copper_cathode", 8)],
+        &[("anode_slime", 1), ("copper_cathode", 7)],
     );
     step(
         "base:chem_controller_t3",

@@ -1,4 +1,5 @@
 //! 二到七档组件各走自己的工序，都以低一档同类组件作底坯。
+//! 四档驱动件改在装配机里总装，见 `driveworks` 测试。
 //! 七档控制板要先烧陶瓷基板，七档驱动件要先浇、磨转子，半成品的做法见 `mw-content` 的 `staged_reachability` 测试。
 //! 五档控制板只能用成品芯片装；六档控制板和驱动件是组件线上的多料总装，见 `mw-content` 的 `assembly_t6` 测试。
 
@@ -114,16 +115,6 @@ fn each_drive_tier_has_its_own_process() {
         ("molten_copper", 200),
     );
     drive(3, "base:caster_t2", &[("gear_brass", 2)], ("water", 1000));
-    drive(
-        4,
-        "base:caster_t2",
-        &[
-            ("motor_constant", 1),
-            ("rubber_gasket", 2),
-            ("lubricating_grease", 1),
-        ],
-        ("molten_aluminum", 200),
-    );
     drive(
         5,
         "base:electrolyzer_t3",

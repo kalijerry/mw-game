@@ -70,6 +70,9 @@ pub fn piece_page(view: &PieceView, name: impl Fn(Res) -> Option<(String, bool)>
         ("piece_missing".into(), why)
     });
     rows.extend(missing);
+    if view.unlinked {
+        rows.push(("piece_data".into(), key("piece_unlinked")));
+    }
     let mut row = |k: &'static str, v: SiteValue| rows.push((k.into(), v));
     let mut goods = |list: &[(Res, u64)], what: &'static str, held: &'static str| {
         for &(res, n) in list {

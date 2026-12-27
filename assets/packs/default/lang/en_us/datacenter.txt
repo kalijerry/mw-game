@@ -1,0 +1,2 @@
+ui.site.row.compute_sched = Scheduling racks: {v}
+ui.site.row.compute_throttled = Racks at half for bad placement: {v}

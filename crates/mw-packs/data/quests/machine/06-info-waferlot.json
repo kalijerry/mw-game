@@ -1,0 +1,189 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_waferlot",
+      "title": {
+        "zh": "信息时代：晶圆厂分选",
+        "en": "Information era: chip binning"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "ic_g2_prime",
+      "order": 73
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:burn_in",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "上老化炉",
+        "en": "Burn-in"
+      },
+      "desc": {
+        "zh": "封装厂里塑封坯进老化炉烘一遍，早期失效的当场暴露。比切筋测试慢得多，换来的是能分档。",
+        "en": "Burn in moulded parts before sorting."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "burn_in_oven_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_molded",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:prime_chips",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "分出优选芯片",
+        "en": "Prime chips"
+      },
+      "desc": {
+        "zh": "老化过的料进分选机，十六枚里四枚优选、十枚中档、两枚降级。只要中档就走切筋测试机，别白花工时。",
+        "en": "The sorter splits three grades."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chip_sorter_t5"
+        },
+        {
+          "type": "have",
+          "item": "ic_g2_prime",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 32
+        }
+      ],
+      "requires": [
+        "machine:burn_in"
+      ]
+    },
+    {
+      "id": "machine:down_chips",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "降级芯片别扔",
+        "en": "Down-graded chips"
+      },
+      "desc": {
+        "zh": "降级芯片装四档控制板和工业灯都够用，攒一批再装。",
+        "en": "Down-graded chips still build boards and lamps."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ic_g2_down",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 16
+        }
+      ],
+      "requires": [
+        "machine:prime_chips"
+      ]
+    },
+    {
+      "id": "machine:mask_clean",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "掩模洗了再用",
+        "en": "Clean the masks"
+      },
+      "desc": {
+        "zh": "曝过光的版是脏的。清洗机八张洗回七张，比一张张直写快得多；不想洗就送处理炉。",
+        "en": "Washing masks beats writing new ones."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mask_cleaner_t5"
+        },
+        {
+          "type": "have",
+          "item": "photomask",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "mask_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:wafer_gauge",
+      "chapter": "machine:info_waferlot",
+      "title": {
+        "zh": "先量再刻",
+        "en": "Gauge before etching"
+      },
+      "desc": {
+        "zh": "量过的曝光片进定尺刻蚀机，一片出十枚；偏了的去胶重新镀膜曝光。",
+        "en": "Gauged wafers yield more; bad ones are stripped."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_gauge_t5"
+        },
+        {
+          "type": "place",
+          "block": "trim_etcher_t5"
+        },
+        {
+          "type": "place",
+          "block": "resist_stripper_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_filmed",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

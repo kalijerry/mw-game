@@ -1,0 +1,13 @@
+{
+  "base:stw_heat_chamber": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_tank_amber",
+      "side": "tech_hull_machine_tank_amber",
+      "up": "tech_hull_top"
+    },
+    "model": "faces",
+    "rig": "stw_heat_chamber"
+  }
+}
