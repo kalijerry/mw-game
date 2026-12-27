@@ -1,7 +1,7 @@
-//! 把一条流体做法展成一条直线：从源头机器一级接一级流到出成品的那台。
+//! 把一条流体做法展成接管图：从源头机器一级接一级流到出成品的那台。
 //!
-//! 只读流体配方表，不认识世界和玩家。每一级至多进一种流体；进料要的流体只从
-//! 上一级的第一个输出罐取（管子默认只抽那一个）。
+//! 只读流体配方表，不认识世界和玩家。出成品的那台可以进两种流体，第二种另起一条支线；
+//! 更上游的每一级至多进一种。进料要的流体只从上一级的第一个输出罐取（管子默认只抽那一个）。
 
 use mw_items::FluidRecipe;
 use std::collections::BTreeSet;
@@ -21,6 +21,17 @@ pub(crate) struct Stage {
     pub(crate) out: u32,
 }
 
+/// 一条做法要摆的线。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Plan {
+    /// 主线，源头在前，出成品的那台在末尾。
+    pub(crate) main: Vec<Stage>,
+    /// 第二种流体的支线，源头在前；末尾那级接进主线末尾的机器。没有为空。
+    pub(crate) side: Vec<Stage>,
+    /// 出成品的那台跑一次要从支线进多少毫升。
+    pub(crate) side_ml: u32,
+}
+
 /// 查表要用到的几样东西。
 pub(crate) struct Catalog<'a> {
     /// 全部流体配方。
@@ -32,15 +43,6 @@ pub(crate) struct Catalog<'a> {
 }
 
 impl Catalog<'_> {
-    fn is_fluid(&self, key: &str) -> bool {
-        self.fluids.iter().any(|r| {
-            r.fluids_in
-                .iter()
-                .chain(&r.fluids_out)
-                .any(|(k, _)| k == key)
-        })
-    }
-
     /// 投料和机器加起来有多贵；进料流体另算。
     fn price(&self, r: &FluidRecipe) -> f64 {
         let items: f64 = r
@@ -51,13 +53,13 @@ impl Catalog<'_> {
         items + (self.cost)(&(self.machine)(r))
     }
 
-    /// 出 `product`、按 `inputs` 进料的那条直线。`busy` 是正在凑的东西，当料用就绕成圈了。
-    pub(crate) fn line(
+    /// 出 `product`、按 `inputs` 进料要摆的线。`busy` 是正在凑的东西，当料用就绕成圈了。
+    pub(crate) fn plan(
         &self,
         product: &str,
         inputs: &[(String, u32)],
         busy: &[String],
-    ) -> Result<Vec<Stage>, String> {
+    ) -> Result<Plan, String> {
         let same = |r: &&FluidRecipe| {
             let mine = r.items_in.iter().chain(&r.fluids_in);
             mine.eq(inputs.iter())
@@ -70,7 +72,70 @@ impl Catalog<'_> {
         let target = target.ok_or_else(|| format!("流体配方表里没有出 {product} 的这条做法"))?;
         let mut used: BTreeSet<String> = busy.iter().cloned().collect();
         used.insert(product.to_owned());
-        self.up(target, product, &mut used)
+        let [first, rest @ ..] = target.fluids_in.as_slice() else {
+            let main = self.up(target, product, &mut used)?;
+            return Ok(Plan {
+                main,
+                side: Vec::new(),
+                side_ml: 0,
+            });
+        };
+        if rest.len() > 1 {
+            return Err(format!("{product} 要三种以上流体进料，还不会接"));
+        }
+        let mut one = target.clone();
+        one.fluids_in = vec![first.clone()];
+        let main = self.up(&one, product, &mut used)?;
+        let (side, side_ml) = match rest.first() {
+            Some((fluid, ml)) => (self.source(fluid, &mut used)?, *ml),
+            None => (Vec::new(), 0),
+        };
+        Ok(Plan {
+            main,
+            side,
+            side_ml,
+        })
+    }
+
+    /// 整条线的机器和投料加起来有多贵。
+    fn total(&self, line: &[Stage]) -> f64 {
+        line.iter()
+            .map(|s| {
+                let items = s.items.iter();
+                let items: f64 = items.map(|(k, n)| (self.cost)(k) * f64::from(*n)).sum();
+                items + (self.cost)(&s.machine)
+            })
+            .sum()
+    }
+
+    /// 出 `fluid` 的最省的一条线，按整条线的价钱比：只看末级会挑中后面挂着一长串
+    /// 前级的做法。倒桶不算来源，桶里的东西还是这种流体做出来的。
+    fn source(&self, fluid: &str, used: &mut BTreeSet<String>) -> Result<Vec<Stage>, String> {
+        if !used.insert(fluid.to_owned()) {
+            return Err(format!("{fluid} 的做法绕成了圈"));
+        }
+        let bucket = format!("bucket_{fluid}");
+        let makers = self
+            .fluids
+            .iter()
+            .filter(|m| m.fluids_out.first().is_some_and(|(k, _)| k == fluid))
+            .filter(|m| m.items_in.iter().all(|(k, _)| *k != bucket))
+            .filter(|m| self.price(m).is_finite());
+        let mut why = format!("{fluid} 没有拿得到的来源");
+        let mut found: Option<(Vec<Stage>, f64)> = None;
+        for m in makers {
+            match self.up(m, fluid, used) {
+                Ok(line) => {
+                    let price = self.total(&line);
+                    if found.as_ref().is_none_or(|(_, was)| price < *was) {
+                        found = Some((line, price));
+                    }
+                }
+                Err(e) => why = e,
+            }
+        }
+        used.remove(fluid);
+        found.map(|(line, _)| line).ok_or(why)
     }
 
     /// 以 `r` 收尾的直线，源头在前。
@@ -97,33 +162,16 @@ impl Catalog<'_> {
             [(fluid, _)] => fluid,
             _ => return Err(format!("{product} 要两种流体进料，还不会接")),
         };
-        if !used.insert(fluid.clone()) {
-            return Err(format!("{fluid} 的做法绕成了圈"));
-        }
-        let mut makers: Vec<&FluidRecipe> = self
-            .fluids
-            .iter()
-            .filter(|m| m.fluids_out.first().is_some_and(|(k, _)| k == fluid))
-            .filter(|m| self.price(m).is_finite())
-            .collect();
-        makers.sort_by(|a, b| self.price(a).total_cmp(&self.price(b)));
-        let mut why = format!("{fluid} 没有拿得到的来源");
-        let mut found = None;
-        for m in makers {
-            match self.up(m, fluid, used) {
-                Ok(line) => {
-                    found = Some(line);
-                    break;
-                }
-                Err(e) => why = e,
-            }
-        }
-        used.remove(fluid);
-        let mut line = found.ok_or(why)?;
-        debug_assert!(line.iter().all(|s| self.is_fluid(&s.product)));
+        let mut line = self.source(fluid, used)?;
         line.push(stage);
         Ok(line)
     }
+}
+
+/// 支线末级要跑几次：主线末级做 `lots` 次，每次进 `ml` 毫升。
+pub(crate) fn side_lots(side: &[Stage], ml: u32, lots: u32) -> u32 {
+    side.last()
+        .map_or(0, |s| (ml * lots).div_ceil(s.out.max(1)))
 }
 
 /// 最后一级做 `lots` 次时，每一级各要跑几次。
