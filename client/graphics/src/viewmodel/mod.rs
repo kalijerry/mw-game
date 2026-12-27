@@ -153,6 +153,21 @@ mod tests {
     use super::*;
     use crate::voxel::{pack::ShaderPack, textures::TileSet};
 
+    /// 手和世界在黄昏里用同一套日光颜色，只有压暗的程度不同。
+    #[test]
+    fn the_hand_shares_the_dusk_light_with_the_world() {
+        let world = include_str!("../voxel/shaders/top/sky.wgsl");
+        for start in [
+            "const DUSK_WHITE",
+            "const DUSK_CALM",
+            "return (1. - smoothstep(0.12, 0.40, g.sun.y))",
+        ] {
+            let line = |text: &'static str| text.lines().find(|l| l.trim().starts_with(start));
+            assert!(line(world).is_some(), "{start}");
+            assert_eq!(line(world), line(SOURCE), "{start}");
+        }
+    }
+
     #[test]
     fn set_hand_none_clears_count_and_pending_uniform() {
         let Ok(mut gpu) = Renderer::offscreen([64, 64], false) else {
