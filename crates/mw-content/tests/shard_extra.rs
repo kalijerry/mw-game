@@ -138,7 +138,12 @@ fn no_key_collides_with_industry_shards_or_each_other() {
     assert_eq!(all.len(), 98 + 149 + 180 + 129);
 }
 
-const CUBES: [&str; 4] = ["plant_hvac", "plant_esd_floor", "flare_t3", "waste_disposer_t3"];
+const CUBES: [&str; 4] = [
+    "plant_hvac",
+    "plant_esd_floor",
+    "flare_t3",
+    "waste_disposer_t3",
+];
 
 #[test]
 fn blocks_register_after_existing_ones_and_skip_known() {
