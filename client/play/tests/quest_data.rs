@@ -3,12 +3,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_packs::quests::{default_layers, Book, Known, Layer};
 use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
-const MOBS: &[&str] = &[];
-const DIMENSIONS: &[&str] = &["base:far"];
+const MOBS: &[&str] = &["wanderer", "rift_sentinel", "sanctum_warden"];
+const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
 const SIGNALS: &[&str] = &[
     "vault:order_done",
     "magic:rite_grow",
@@ -27,8 +28,7 @@ struct Game {
 }
 
 impl Game {
-    fn load(edition: Edition) -> Self {
-        let (items, recipes) = mw_play::edition_items(edition).expect("物品表");
+    fn load((items, recipes): (ItemRegistry, RecipeRegistry)) -> Self {
         let sources = source_book(&items, &recipes);
         let raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
         let made: BTreeSet<_> = recipes.all().iter().map(|r| r.output.item).collect();
@@ -97,6 +97,20 @@ fn default_quests_are_completable_and_listed() {
     check(&layers, Edition::Full, "docs/design/quests");
 }
 
+/// 底座层里要靠工业玩法包的物品才做得完的章节；标识前缀。
+const NEEDS_PACKS: &[&str] = &["base:armor_", "base:build_"];
+
+/// 不开任何玩法包时，其余底座任务自己就要做得完。
+#[test]
+fn base_quests_work_without_packs() {
+    let layers = default_layers(|_| false).expect("章节文件读得出");
+    let (book, mut problems) = Book::build(&layers);
+    let found = book.audit(&Game::load(mw_play::base_items().expect("底座物品表")));
+    let own = |id: &str| !NEEDS_PACKS.iter().any(|p| id.starts_with(p));
+    problems.extend(found.into_iter().filter(|p| own(&p.id)));
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
 #[test]
 fn light_edition_quests_are_completable_and_listed() {
     let mut layers = default_layers(|_| true).expect("章节文件读得出");
@@ -115,7 +129,9 @@ fn light_edition_quests_are_completable_and_listed() {
 /// 叠成一本书，核对断链、成环和拿不到的物品，再核对或重写 `dir` 下的任务表。
 fn check(layers: &[Layer], edition: Edition, dir: &str) {
     let (book, mut problems) = Book::build(layers);
-    problems.extend(book.audit(&Game::load(edition)));
+    problems.extend(book.audit(&Game::load(
+        mw_play::edition_items(edition).expect("物品表"),
+    )));
     assert!(problems.is_empty(), "{problems:#?}");
     check_quality(&book);
 
