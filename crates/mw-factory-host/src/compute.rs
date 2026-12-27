@@ -12,8 +12,8 @@ use crate::FactoryState;
 /// 算力记号的物品键。
 const UNIT: &str = "compute_unit";
 
-/// 研究台档位，开题前报给研究系统。
-const BENCH_TIER: u8 = 3;
+/// 研究台的档位。开题前把所在研究台的档位报给研究系统，低档台开不了高档的题。
+const BENCH_TIERS: [u8; 4] = [3, 5, 6, 7];
 
 /// 按方块编号记下的一类机器位置。
 #[derive(Default)]
@@ -25,7 +25,8 @@ struct Placed {
 /// 已放置的机房控制器与研究台位置。不存档：读档后随方块事件重建。
 pub(crate) struct ComputeRooms {
     rooms: Placed,
-    benches: Placed,
+    /// 按档分开记，顺序同 `BENCH_TIERS`。
+    benches: [Placed; 4],
 }
 
 impl Placed {
@@ -74,33 +75,33 @@ impl ComputeRooms {
                     .map(|g| format!("base:server_room_controller_t{g}"))
                     .collect(),
             ),
-            benches: placed(vec!["base:research_bench_t3".into()]),
+            benches: BENCH_TIERS.map(|g| placed(vec![format!("base:research_bench_t{g}")])),
         }
     }
 
     pub(crate) fn apply(&mut self, world: &World, events: &[WorldEvent]) {
         self.rooms.apply(world, events);
-        self.benches.apply(world, events);
+        for benches in &mut self.benches {
+            benches.apply(world, events);
+        }
     }
 }
 
 impl FactoryState {
     /// 研究台里有能开题的样品就取一件开题。用不上的样品原样留着，玩家可以取回。
     fn drain_samples(&mut self) {
-        if self.compute.benches.at.is_empty() {
-            return;
-        }
         let Some(sites) = &mut self.sites else {
             return;
         };
-        for &pos in &self.compute.benches.at {
+        let benches = BENCH_TIERS.iter().zip(&self.compute.benches);
+        for (tier, &pos) in benches.flat_map(|(&t, b)| b.at.iter().map(move |p| (t, p))) {
             let Some(wanted) = sites
                 .snapshot::<ResearchSnapshot>()
                 .map(|s| s.wanted.clone())
             else {
                 return;
             };
-            for w in wanted {
+            for w in wanted.into_iter().filter(|w| w.tier <= tier) {
                 let Some(item) = self.industry.items().id(&w.sample).map(|i| i.0) else {
                     continue;
                 };
@@ -111,7 +112,7 @@ impl FactoryState {
                     continue;
                 }
                 let commands = [
-                    format!("tier_set {BENCH_TIER}"),
+                    format!("tier_set {tier}"),
                     format!("material_add {} 1", w.sample),
                     format!("enqueue {} {}", w.bench, w.research),
                 ];
@@ -126,8 +127,25 @@ impl FactoryState {
         }
     }
 
+    /// 把研究完成的做法告诉工场，没完成的研究配方机器不做。
+    fn open_researched(&mut self) {
+        let Some(view) = self
+            .sites
+            .as_ref()
+            .and_then(|s| s.snapshot::<ResearchSnapshot>())
+        else {
+            return;
+        };
+        let done = view
+            .unlocked_recipes
+            .iter()
+            .filter_map(|key| key.strip_prefix("recipe."));
+        self.industry.shop.set_researched(done);
+    }
+
     /// 研究台样品开题，再把机房输出里的算力单元投给研究系统。没装研究系统时算力直接作废。
     pub(crate) fn drain_compute(&mut self) {
+        self.open_researched();
         self.drain_samples();
         let Some(item) = self.industry.items().id(UNIT).map(|i| i.0) else {
             return;

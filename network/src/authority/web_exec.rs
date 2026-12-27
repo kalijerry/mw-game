@@ -14,7 +14,7 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::factory::run_factory_web;
 use mw_coord::{coord, Coord};
 use mw_journal::Handoff;
-use mw_mod_factory::{FactoryOp, Kind};
+use mw_mod_factory::{FactoryOp, FactoryRead, Kind};
 use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockPos, ChunkPos, CHUNK_SIZE};
 use serde_json::{json, Value};
@@ -50,6 +50,7 @@ impl AuthorityState {
         match &job.action {
             Action::Op(op) => {
                 let result = json!({"pos": op.pos, "item": op.item});
+                self.web_keeps_modules(player, op)?;
                 self.web_apply(player, op.clone(), Some(&job.receipt(result.clone())))?;
                 Ok(result)
             }
@@ -95,6 +96,10 @@ impl AuthorityState {
             item: spec,
             n: 1,
         };
+        // 网页不碰背包：没装维持模块的节点要先在游戏里装一个。
+        if old.is_none() && !self.is_creative(player) {
+            return Err(anyhow!("not_installed"));
+        }
         if let Some(i) = old {
             // 不带回执：停在拆和装之间时，重发应当继续装完。
             self.web_apply(player, configure(format!("route:del:{i}")), None)?;
@@ -105,6 +110,31 @@ impl AuthorityState {
                 let _ = self.web_apply(player, configure(line), None);
             }
             return Err(e);
+        }
+        Ok(())
+    }
+
+    fn is_creative(&self, player: PlayerId) -> bool {
+        let core = self.players.state.core(player.0);
+        core.is_some_and(|c| c.mode == mw_mod_player::Mode::Creative)
+    }
+
+    /// 装拆节点实物件的设置要动背包，网页上拒绝。
+    fn web_keeps_modules(&self, player: PlayerId, op: &FactoryOp) -> Result<()> {
+        // 没有授权的照旧由 `web_apply` 回 `no_access`，不在这里透露节点内容。
+        if !self.grants.may_edit(player, chunk_of(op.pos)) || self.is_creative(player) {
+            return Ok(());
+        }
+        let changed = self.factory.as_ref().and_then(|host| {
+            // 本来就不许的操作照旧回 `refused`。
+            run_factory_web(&host.view(), op.clone()).ok()?;
+            let (mut before, mut after) = host.view().module_change(op.pos, op.kind, &op.item)?;
+            before.sort();
+            after.sort();
+            Some(before != after)
+        });
+        if changed == Some(true) {
+            bail!("not_installed");
         }
         Ok(())
     }

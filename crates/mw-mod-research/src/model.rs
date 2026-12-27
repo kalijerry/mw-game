@@ -36,6 +36,8 @@ pub struct Wanted {
     pub sample: String,
     /// 开题时占用的研究台编号，每个节点固定不同。
     pub bench: u32,
+    /// 研究台至少要这一档。
+    pub tier: u8,
 }
 
 /// 研究解锁系统可跨线程读取的只读快照。

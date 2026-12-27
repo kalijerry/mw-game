@@ -1168,6 +1168,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -1699,6 +1700,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-crops",
  "mw-fauna",
  "mw-genome",
@@ -2222,6 +2224,9 @@ dependencies = [
 [[package]]
 name = "mw-research"
 version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "mw-ring"
