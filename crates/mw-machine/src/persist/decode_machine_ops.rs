@@ -56,6 +56,7 @@ pub(super) fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<Mach
     let mut valve_open = false;
     let mut faces = 0;
     let mut residue = None;
+    let mut crowded = false;
     let mut turn = Turn::default();
     while !r.is_empty() {
         match r.u8()? {
@@ -67,6 +68,7 @@ pub(super) fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<Mach
             6 => warm_odd = true,
             7 => valve_open = true,
             8 => residue = Some(r.u32()?),
+            9 => crowded = true,
             _ => return Err("机器配方选择标记非法".into()),
         }
     }
@@ -86,6 +88,7 @@ pub(super) fn decode_machine(bytes: &[u8], names: &dyn ItemNames) -> Result<Mach
         warm_odd,
         valve_open,
         residue,
+        crowded,
         tanks_in: tail.0,
         tanks_out: tail.1,
         reserved_out: tail.2,

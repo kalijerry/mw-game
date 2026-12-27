@@ -11,9 +11,9 @@ use crate::shard_items::ore_recipes::{FURNACE_STATION, SEPARATOR_STATION, WASHER
 
 const SIEVE: &str = "sieve_t2";
 const TABLE: &str = "shaking_table_t2";
-const JIG: &str = "jig_t3";
-const ROASTER: &str = "roaster_t3";
-const HAMMER: &str = "steam_hammer_t3";
+const JIG: &str = "jig_t2";
+const ROASTER: &str = "roaster_t2";
+const HAMMER: &str = "steam_hammer_t2";
 
 /// 能上筛分机的金属：原矿、筛分矿、洗矿、精矿、跳汰带出的伴生。
 #[rustfmt::skip]
