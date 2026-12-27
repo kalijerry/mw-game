@@ -13,6 +13,10 @@ given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
+    "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
+    "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter";
+    "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
+    "rocket_carrier" Plant "rocket";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
