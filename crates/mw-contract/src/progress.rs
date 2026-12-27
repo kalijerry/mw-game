@@ -102,6 +102,9 @@ pub(crate) struct Office {
     /// 翻到第几张。
     pub page: usize,
     pub benches: u8,
+    /// 有没有大件运出通道，宿主看过世界后告知。
+    #[serde(default)]
+    pub exit: bool,
     #[serde(skip)]
     pub powered: bool,
     /// 欠着没放进出货格的货款和退货。

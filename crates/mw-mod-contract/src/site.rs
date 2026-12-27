@@ -45,6 +45,8 @@ pub struct ContractSite {
     /// 工地台各朝向的方块，和朝向编号。
     pub(crate) site_blocks: BTreeMap<BlockId, u8>,
     pub(crate) water: BTreeSet<BlockId>,
+    /// 大件通道里允许有的方块：空气和钢轨。
+    pub(crate) passable: BTreeSet<BlockId>,
 }
 
 pub(crate) fn key(p: BlockPos) -> Pos {
@@ -73,6 +75,7 @@ impl ContractSite {
             bench_blocks: turns(bench).map(|t| t.0).collect(),
             site_blocks: turns(site).collect(),
             water: turns("water").map(|t| t.0).collect(),
+            passable: turns("air").chain(turns("rail")).map(|t| t.0).collect(),
             ..Self::default()
         }
     }
@@ -141,6 +144,8 @@ impl ContractSite {
             "contract_spec" => board.cycle_spec(book, at, arg),
             "contract_sample" => board.sample(book, at, arg),
             "contract_swap" => board.swap(book, at, arg),
+            // 人由联机服务端送过去，这里只认这次按得成。
+            "contract_ride" => Lines::ride(&self.services, board, at).is_some(),
             _ => false,
         }
     }
@@ -158,6 +163,7 @@ impl ContractSite {
                     | "contract_sample"
                     | "contract_swap"
             )
+            || verb == "contract_ride" && self.ride(desk).is_some()
     }
 
     /// 站在 `desk` 旁能乘建成的干线到哪：项目名和另一端台子。

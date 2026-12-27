@@ -28,6 +28,7 @@ fn state(s: OfficeState) -> &'static str {
         OfficeState::NoBench => "contract_no_bench",
         OfficeState::Gathering => "running",
         OfficeState::Shipping => "contract_shipping",
+        OfficeState::NoExit => "contract_no_exit",
     }
 }
 
@@ -97,6 +98,14 @@ fn lot(page: &mut Page, lot: &LotView) {
     add("contract_sample", lot.can_sample);
     add("contract_spec", lot.can_cycle);
     add("contract_swap", lot.swap.is_some());
+}
+
+/// 这张台子通着建成的干线时，页面上多一个乘车按钮。
+pub fn with_ride(mut page: SitePage, rides: bool) -> SitePage {
+    if rides {
+        page.actions.push(button("contract_ride".to_owned()));
+    }
+    page
 }
 
 /// 合同台页面。

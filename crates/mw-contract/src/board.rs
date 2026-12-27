@@ -120,6 +120,13 @@ impl Board {
         out
     }
 
+    /// 办事处有没有大件运出通道。
+    pub fn set_exit(&mut self, at: Pos, clear: bool) {
+        if let Some(office) = self.office_mut(at) {
+            office.exit = clear;
+        }
+    }
+
     /// 办事处旁有几座检测台。
     pub fn set_benches(&mut self, at: Pos, n: u8) {
         if let Some(office) = self.office_mut(at) {

@@ -104,6 +104,7 @@ mod tests {
             distance: 16,
             water: false,
             altitude: Some(90),
+            oversize: false,
             crate_item: "crate".to_owned(),
         };
         assert!(!fits(&rule, [0, 64, 0], [500, 89, 0], false));

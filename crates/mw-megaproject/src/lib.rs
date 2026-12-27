@@ -9,8 +9,10 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod exit;
 mod line;
 mod service;
 
+pub use exit::{exit_clear, HEIGHT, LENGTH, WIDTH};
 pub use line::Lines;
 pub use service::{Service, ServiceError, Services};

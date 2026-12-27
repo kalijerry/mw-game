@@ -194,6 +194,14 @@ impl Board {
             };
             let Some(at) = p.office else { continue };
             let phase = &c.phases[p.phase];
+            let narrow = c.site.as_ref().is_some_and(|s| s.oversize);
+            let open = self.offices.iter().any(|o| o.0 == at && o.1.exit);
+            if narrow && !open {
+                continue;
+            }
+            let Some(p) = self.active.get_mut(&id) else {
+                continue;
+            };
             match (&c.site, c.kind) {
                 (Some(rule), Kind::Project) => {
                     for lot in phase.lots.iter().filter(|l| l.specs.len() > 1) {
