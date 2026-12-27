@@ -6475,6 +6475,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:mining_charge",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:mix_glass_batch",
       "texture": "item/iron_dust"
     },
