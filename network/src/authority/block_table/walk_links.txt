@@ -889,6 +889,7 @@ link	base:fission_plating	c00003ff
 link	base:fission_rod_port	c00003ff
 link	base:fission_signal_port_t3	c00003ff
 link	base:fission_steam_port_t3	c00003ff
+link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
@@ -1956,6 +1957,7 @@ link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
 link	base:washer_t4	3ff
+link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff

@@ -24,6 +24,7 @@ pub(crate) fn extra_recipes() -> Result<Vec<FluidRecipeDef>, serde_json::Error> 
     for text in FILES {
         out.extend(serde_json::from_str::<Extra>(text)?.fluid_recipes);
     }
+    out.extend(crate::disposal::recipes()?);
     Ok(out)
 }
 
