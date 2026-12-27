@@ -136,6 +136,76 @@
    },
    "time_ms": 2000,
    "energy": 200
+  },
+  {
+   "id": "vault_core_form",
+   "station": "workbench",
+   "shapeless": [
+    "vault_resonite_charged",
+    "vault_proc_path",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_core_form",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_feed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_proc_count",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_port_feed",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_assembler",
+   "station": "workbench",
+   "shapeless": [
+    "assembler",
+    "vault_proc_count",
+    "vault_core_form",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_assembler",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_proc_shell",
+   "station": "workbench",
+   "shape": [
+    "IPI",
+    "PGP",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "plate",
+    "G": "glass"
+   },
+   "output": {
+    "item": "vault_proc_shell",
+    "count": 2
+   }
+  },
+  {
+   "id": "vault_proc_core_t1",
+   "station": "workbench",
+   "shapeless": [
+    "vault_proc_shell",
+    "vault_proc_path"
+   ],
+   "output": {
+    "item": "vault_proc_core_t1",
+    "count": 1
+   }
   }
  ],
  "add": [
