@@ -98,7 +98,7 @@ impl BeamSite {
                 Cell::ElectronSource => Particle::Electron,
                 _ => continue,
             };
-            for (pos, status) in self.from_source(source, particle) {
+            for (pos, status) in self.trace_source(source, particle) {
                 // 几个源喂到同一个终端时，取用得上的那个。
                 let best = out.entry(pos).or_insert(Err(Why::NoLine));
                 let better = match (status, *best) {
@@ -114,7 +114,7 @@ impl BeamSite {
         out
     }
 
-    fn from_source(&self, source: BlockPos, particle: Particle) -> Vec<(BlockPos, Status)> {
+    fn trace_source(&self, source: BlockPos, particle: Particle) -> Vec<(BlockPos, Status)> {
         let Some(&dir) = DIRS.iter().find(|&&d| self.beamline(source.offset(d))) else {
             return Vec::new();
         };
