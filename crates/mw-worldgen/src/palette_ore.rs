@@ -8,8 +8,9 @@ use crate::palette::{BlockId, Palette};
 use mw_world::{BlockDef, BlockRegistry, Registry, UNBREAKABLE};
 
 /// 扩展本土与外域矿石短名（不含 `base:` 与 `ore_` 前缀）。
-pub const EXTENDED_ORE_NAMES: [&str; 9] = [
+pub const EXTENDED_ORE_NAMES: [&str; 10] = [
     "gold", "lead", "silver", "bauxite", "chromium", "uranium", "titanium", "tungsten", "iridium",
+    "fluorite",
 ];
 
 /// 碎石带矿团稳定主键（与决策 0014 D5 及 `mw-mod-worldext` 一致）。
@@ -23,8 +24,8 @@ pub const EXTENDED_OUTCROP_NAMES: [&str; 6] = [
 /// 扩展矿石与可选地表征兆方块的可空编号表。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ExtendedOres {
-    /// 扩展矿石：`gold, lead, silver, bauxite, chromium, uranium, titanium, tungsten, iridium`。
-    pub ores: [Option<BlockId>; 9],
+    /// 扩展矿石，顺序同 [`EXTENDED_ORE_NAMES`]。
+    pub ores: [Option<BlockId>; 10],
     /// 浮礁/扩展矿根 11（`base:ore_root_11`）。
     pub ore_root_11: Option<BlockId>,
     /// 碎石带矿团甲至丁（`base:clump_ore_{a,b,c,d}`）。

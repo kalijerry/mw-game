@@ -148,7 +148,7 @@ pub(super) const IRON: &[Row] = &[
         "iron_plank2_log",
         "shaft_workshop",
         &[("log", 4)],
-        ("plank2", 0),
+        ("plank", 20),
         Some(("sawdust", 2)),
         6_000,
     ),

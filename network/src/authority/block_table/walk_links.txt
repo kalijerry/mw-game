@@ -1236,6 +1236,7 @@ link	base:ore_complex_controller_t5	c00003ff
 link	base:ore_complex_controller_t6	c00003ff
 link	base:ore_copper	c0000000
 link	base:ore_deep_crystal	c0000000
+link	base:ore_fluorite	c00003ff
 link	base:ore_iridium	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000

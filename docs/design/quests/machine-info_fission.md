@@ -13,7 +13,7 @@
 | machine:u_cake | 沉出黄饼 | machine:u_leach | 持有 yellowcake ×16 | coke ×8 |
 | machine:core_shell | 堆壳 | machine:fuel_core | 放置 fission_core_casing_t3 ×24 | plate_titanium ×16 |
 | machine:spent | 乏燃料储运桶（可选） | machine:fuel_pool | 放置 spent_rod_cask ×1 | plate_titanium ×8 |
-| machine:u_enrich | 离心富集 | machine:u_cake | 机器产出 enriched_uranium_chloride 400 毫升 | plate_titanium ×8 |
+| machine:u_enrich | 离心富集 | machine:u_cake | 机器产出 enriched_uranium_hexafluoride 400 毫升 | plate_titanium ×8 |
 | machine:core_buffer | 散热的另一手（可选） | machine:core_shell | 放置 fission_coolant_cell 或 fission_plating ×1 | rod_uranium ×8 |
 | machine:steam_port | 蒸汽回路 | machine:core_shell | 放置 fission_steam_port_t3 ×1 | pipe ×16 |
 | machine:reactor_hall | 反应堆厂房（可选） | machine:core_shell | 放置 plant_terminal_reactor ×1 | plate_titanium ×8 |
