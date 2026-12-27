@@ -33,7 +33,7 @@ impl EssenceNet {
         }
         let orphan = |t: &Tank| {
             t.share
-                .is_some_and(|p| !out.tanks.get(&p).is_some_and(|r| r.share.is_none()))
+                .is_some_and(|p| out.tanks.get(&p).is_none_or(|r| r.share.is_some()))
         };
         if out.tanks.values().any(orphan) {
             return Err("同频谐罐连着不存在的主罐".into());
