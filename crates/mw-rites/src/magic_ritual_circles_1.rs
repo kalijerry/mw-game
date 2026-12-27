@@ -188,6 +188,10 @@ pub enum Base {
     Keen,
     /// 巧手。
     Deft,
+    /// 水息。
+    Breath,
+    /// 耐热。
+    Heat,
 }
 impl Base {
     /// 基料物品标识。
@@ -198,6 +202,8 @@ impl Base {
             Self::Hardy => "base:brew_base_hardy",
             Self::Keen => "base:brew_base_keen",
             Self::Deft => "base:brew_base_deft",
+            Self::Breath => "base:brew_base_breath",
+            Self::Heat => "base:brew_base_heat",
         }
     }
     /// 产出药剂标识。
@@ -208,6 +214,8 @@ impl Base {
             Self::Hardy => "base:potion_hardy",
             Self::Keen => "base:potion_keen",
             Self::Deft => "base:potion_deft",
+            Self::Breath => "base:potion_breath",
+            Self::Heat => "base:potion_heat",
         }
     }
 }

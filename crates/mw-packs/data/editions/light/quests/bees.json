@@ -1577,6 +1577,45 @@
      "count": 16
     }
    ]
+  },
+  {
+   "id": "light:b_field_side",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂箱挨着田",
+    "en": "Hives beside the field"
+   },
+   "desc": {
+    "zh": "把蜂箱摆在作物架旁，装上授粉模块，一边产巢一边照看农田。",
+    "en": "Set hives by the crop sticks with pollination modules to serve both."
+   },
+   "requires": [
+    "light:b_md_pollinate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_wood",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "crop_stick",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 4
+    }
+   ],
+   "optional": true,
+   "pos": [
+    2,
+    12
+   ]
   }
  ]
 }

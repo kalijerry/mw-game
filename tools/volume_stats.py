@@ -16,16 +16,12 @@ import sys
 
 ERAS = ("石器", "青铜", "铁器", "蒸汽", "电气", "信息", "智能", "超越")
 HAND = ("hand", "workbench")
-# 主金属和关键原料属于哪个时代（时代表的约定，配方推不出来）。
+# 主金属和后期原料属于哪个时代（时代表的约定，配方推不出来）。只管时代，来源仍以导出的为准。
 FIXED = {
     "ingot_bronze": 1, "iron_ingot": 2, "ingot_steel": 3, "ingot_brass": 3,
     "ingot_aluminum": 4, "ingot_titanium": 5, "boule_silicon": 5,
     "ingot_tungsten": 6, "ingot_platinum": 7,
-}
-# 由地形矿脉或巨构直接给出的原料：来源表没有登记，或登记了但看不出时代。
-WORLD = {
-    "tin_ore": 0, "zinc_ore": 0, "nickel_ore": 0, "ore_tungsten": 6, "stellar_particle": 7,
-    "vault_ore_resonite": 5, "vault_ore_resonite_charged": 5,
+    "ore_tungsten": 6, "stellar_particle": 7, "vault_ore_resonite": 5, "vault_ore_resonite_charged": 5,
 }
 MATERIALS = frozenset(
     "iron copper bronze steel aluminum titanium tungsten platinum tin zinc nickel gold silver lead "
@@ -64,8 +60,7 @@ def tier(key):
 
 def eras(items, steps, sources):
     """反复推演到不再变化，返回（物品 → 时代，流体 → 时代）；不在表里的就是拿不到。"""
-    have = {k: v for k, v in WORLD.items() if k in items}
-    fluids = {"water": 0}
+    have, fluids = {}, {"water": 0}
     changed = True
     while changed:
         changed = False
@@ -75,7 +70,7 @@ def eras(items, steps, sources):
                 continue
             for key in step.out:
                 era = FIXED.get(key, max(need, tier(key)))
-                if key in items and key not in WORLD and have.get(key, 99) > era:
+                if key in items and have.get(key, 99) > era:
                     have[key], changed = era, True
             for key in step.out_fluids:
                 if fluids.get(key, 99) > need:
@@ -128,6 +123,25 @@ def missing(items, steps, sources):
     return [(key, *items[key]) for key in items if key not in have]
 
 
+def blockers(items, steps, sources, least=5):
+    """没有任何来源、却挡住很多物品的料：多半是漏登记来源。返回（键，补上后多出几件），多的在前。"""
+    have, _ = eras(items, steps, sources)
+    made = {k for step in steps + sources for k in step.out}
+    roots = {k for step in steps for k in step.items if k in items and k not in made}
+    found = []
+    for key in sorted(roots):
+        more, _ = eras(items, steps, sources + [Step(None, (), (), (key,), ())])
+        gain = len(more) - len(have) - 1
+        if gain >= least:
+            found.append((key, gain))
+    return sorted(found, key=lambda row: (-row[1], row[0]))
+
+
+def unknown_stations(items, steps):
+    """工序写了、物品表里却没有的工位；这些工序会整条算不进去。"""
+    return sorted({s.station for s in steps if s.station and s.station not in items})
+
+
 def main(argv):
     if not argv or argv[0].startswith("-"):
         print(__doc__)
@@ -145,6 +159,10 @@ def main(argv):
     total = [sum(r[i] for r in rows) for i in range(3)]
     print(f"| 合计 | {total[0]} | {total[1]} | {total[2]} |")
     print(f"\n登记 {len(data[0])} 件，生存里拿不到 {len(lost)} 件。")
+    for key, gain in blockers(*data):
+        print(f"没有来源却挡住 {gain} 件：{key}（{data[0][key][0]}）。先查是不是漏登记来源。")
+    if lost_stations := unknown_stations(data[0], data[1]):
+        print(f"工位不在物品表里，相关工序没算进去：{'、'.join(lost_stations)}")
     return 0
 
 

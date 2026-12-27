@@ -171,3 +171,23 @@ fn new_quest_takes_an_item_from_the_list() {
     assert_eq!(added.tasks.len(), 1, "手动确认让位给正经条件");
     assert!(added.tasks[0].key().starts_with("craft "));
 }
+
+#[test]
+fn chapters_of_one_group_sit_together() {
+    let book = r#"{"chapters": [
+      {"id": "base:a", "title": "甲章", "group": "底座", "order": 0},
+      {"id": "base:b", "title": "乙章", "group": "蜂", "order": 1},
+      {"id": "base:c", "title": "丙章", "group": "底座", "order": 2}]}"#;
+    let mut rig = Rig::new(false);
+    let mut snap = snapshot(false);
+    snap.book = Some(Layer::from_json(book).unwrap());
+    rig.ui.set_quests(&snap);
+    let y = |name| rig.find(name).unwrap().1;
+    assert!(y("甲章") < y("丙章") && y("丙章") < y("乙章"));
+    let heads = |name: &str| {
+        let cmds = rig.draw().cmds;
+        let text = |c: &&DrawCmd| matches!(c, DrawCmd::Text { text, .. } if text == name);
+        cmds.iter().filter(text).count()
+    };
+    assert_eq!(heads("底座"), 1);
+}
