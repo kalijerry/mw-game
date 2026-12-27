@@ -1,11 +1,12 @@
 //! 芯片车间样板：起步规模，每道工序一台，北排拉晶、切片、清洗、注入，南排镀膜、光刻、刻蚀。
-//! 西边供沙、氢气、蒸馏水和氧气，东边收裸片。
+//! 西边供多晶硅、掩模基板、氢气、蒸馏水和氧气，东边收裸片。
 
 use crate::running_hall::{Cell, Sample};
 use mw_world::BlockPos;
 
-/// 供料：沙的抽屉柜，三只罐。
+/// 供料：多晶硅和掩模基板的抽屉柜，三只罐。
 const SAND: Cell = [-4, 1, 2];
+const MASKS: Cell = [-4, 1, 14];
 const HYDROGEN: Cell = [-4, 1, 4];
 const WATER: Cell = [-4, 1, 6];
 const OXYGEN: Cell = [-4, 1, 8];
@@ -23,6 +24,10 @@ pub const SAMPLE: Sample = Sample {
         ([-3, 1, 2], "pipe_t0"),
         ([-2, 1, 2], "pipe_t0"),
         ([-1, 1, 2], "pipe_t0"),
+        (MASKS, "drawer_1"),
+        ([-3, 1, 14], "pipe_t0"),
+        ([-2, 1, 14], "pipe_t0"),
+        ([-1, 1, 14], "pipe_t0"),
         (HYDROGEN, "tank_t2"),
         ([-3, 1, 4], "fluid_pipe_t0"),
         ([-2, 1, 4], "fluid_pipe_t0"),
@@ -50,11 +55,14 @@ pub const SAMPLE: Sample = Sample {
     ],
     yard: &[],
     parked: &[],
-    arrows: &[([-3, 1, 2], [-2, 1, 2]), ([41, 1, 9], [42, 1, 9])],
-    goods: &[(SAND, "sand", 2_048)],
+    arrows: &[
+        ([-3, 1, 2], [-2, 1, 2]),
+        ([-3, 1, 14], [-2, 1, 14]),
+        ([41, 1, 9], [42, 1, 9])],
+    goods: &[(SAND, "polysilicon", 2_048), (MASKS, "mask_blank", 2_048)],
     fluids: &[
         (HYDROGEN, "hydrogen", 80_000),
-        (WATER, "distilled_water", 80_000),
+        (WATER, "distilled_water", 96_000),
         (OXYGEN, "oxygen", 80_000),
     ],
     product: (CHIPS, "chip_g2"),

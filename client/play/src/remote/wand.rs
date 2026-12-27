@@ -46,7 +46,13 @@ impl VoxelGame {
         // 搬运棒头点箱子交给服务端，不开箱。
         let gathers = wand(s.items, held).is_some_and(|(_, w)| w.focus == Some(Focus::Gather))
             && def.name.starts_with("base:chest");
-        if !charger && !mends && !gathers {
+        // 照明、换位、铺设棒头同样只点普通方块。
+        let builds = |f| matches!(f, Focus::Light | Focus::Swap | Focus::Fill);
+        let lights = wand(s.items, held).is_some_and(|(_, w)| w.focus.is_some_and(builds))
+            && !self
+                .block(pos)
+                .is_some_and(|id| self.registry.is_usable(id));
+        if !charger && !mends && !gathers && !lights {
             return false;
         }
         self.push_remote_use(RemoteCmd::ToolUse {

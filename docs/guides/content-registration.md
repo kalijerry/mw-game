@@ -64,7 +64,7 @@ let (items, recipes) = catalog.build()?;
 1. 写 `crates/mw-content/src/主题_items.rs`：设备的编号、中文名和配料写进 `[Entry; N]` 表，厂内流转的中间料写进 `[Good; N]` 表，最后导出 `TOPIC`。
 2. 在 `crates/mw-content/src/lib.rs` 加一行 `mod`，在 `whole_machines.rs` 的 `TOPICS` 按名字加一行。
 
-方块、物品、配方、玩法包、资源包外观和数量测试都从这张总表读，不用再改 `shard_extra.rs`、`endgame.rs`、`pack_shell_blocks.py`、`pack_registry_order.rs`。图标想用专门的画法，在 `tools/pack_plant_rules.py` 或 `tools/pack_tech_rules.py` 加一行；不写就用通用机壳。
+方块、物品、配方、玩法包、资源包外观和数量测试都从这张总表读，不用再改 `shard_extra.rs`、`endgame.rs`、`pack_shell_blocks.py`、`pack_registry_order.rs`。图标想用专门的画法，在 `tools/pack_rules/tech/<主题>.txt` 加一行；不写就用通用机壳。
 
 ### 加机器造型
 

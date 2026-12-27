@@ -163,10 +163,6 @@ fn wheel(key: &str) -> Option<Value> {
             json!({"C": "cobble", "F": "furnace"}),
         ),
         "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
-        "grindstone" => (
-            [" C ", "CSC", "P P"],
-            json!({"C": "cobble", "S": "stick", "P": "plank"}),
-        ),
         "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
         "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (
@@ -182,7 +178,14 @@ fn wheel(key: &str) -> Option<Value> {
 }
 
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
-const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
+const SHAFT_DRIVEN: &[&str] = &[
+    "washer_t1",
+    "alloyer_t1",
+    "sieve_t2",
+    "shaking_table_t2",
+    "jig_t3",
+    "roaster_t3",
+];
 
 /// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
 const ELECTRIC: &[&str] = &[

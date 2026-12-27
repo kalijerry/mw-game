@@ -4,8 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
 mod outer;
-use outer::OUTER;
+use {biome::BIOME, outer::OUTER};
 
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
@@ -53,7 +54,14 @@ const CROPS: &[&str] = &[
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
-const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
+const OTHERS: &[&str] = &[
+    "tool_wrench",
+    "tool_sword",
+    "tool_sickle",
+    "blueprint",
+    // 没有对应机制的通用热锭：小冶炼炉按矿种出热铁锭、热铜锭（#4876）。
+    "hot_ingot",
+];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
@@ -260,6 +268,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(BIOME)
             .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
@@ -280,6 +289,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || BIOME.contains(&key)
         || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
