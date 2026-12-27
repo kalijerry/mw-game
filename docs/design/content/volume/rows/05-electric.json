@@ -104,21 +104,21 @@
       "name": "循环冷却水",
       "chain": "补水软化 → 水池 → 泵 → 换热 → 冷却塔 → 排污",
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {
       "name": "制冷循环",
       "chain": "压缩 → 冷凝 → 节流 → 蒸发，冷媒充注和回收",
       "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {
       "name": "冷量用户",
       "chain": "盐水冷冻、热锭急冷、反应控温、冷库",
       "quests": {"step": 6, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5207
     },
     {

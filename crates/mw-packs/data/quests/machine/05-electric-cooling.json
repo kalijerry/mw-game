@@ -1,0 +1,804 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_cooling",
+      "title": {
+        "zh": "电气时代：冷却水与制冷",
+        "en": "Electric era: cooling water and refrigeration"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "cooling_tower_wet_t4",
+      "order": 57
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:cooling_tower",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "凉水塔",
+        "en": "Cooling tower"
+      },
+      "desc": {
+        "zh": "制冷机组和急冷槽的热要有地方去。凉水塔省电，代价是一直喝水。",
+        "en": "Chillers and quench tanks need somewhere to dump heat. A wet tower is frugal with power and thirsty for water."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cooling_tower_wet_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "linkage",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:cooling_water_pipe",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷却水回路",
+        "en": "Cooling water loop"
+      },
+      "desc": {
+        "zh": "冷却水走自己的一套管子，细管一张网最多带一千份冷量，再多要换总管。",
+        "en": "Cooling water has pipes of its own. A net fed through small pipe carries at most a thousand units, beyond that use mains."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:cooling_tower"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cooling_water_pipe",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:soft_water",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "软化补水",
+        "en": "Softened make-up water"
+      },
+      "desc": {
+        "zh": "水里加碱软化。软水进凉水塔，排污量只有生水的五分之一。",
+        "en": "Soften water with lye. A tower fed soft water blows down a fifth as much as on raw water."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:cooling_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:soft_water",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lye",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:blowdown",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "定量排污",
+        "en": "Blowdown"
+      },
+      "desc": {
+        "zh": "塔水越浓越结垢，浓水要排掉。排污水进废水线，装满了塔会停。",
+        "en": "Tower water concentrates and must be bled off. Route the blowdown to waste water or the tower stops when full."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:soft_water"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:waste_water",
+          "count": 2000
+        }
+      ]
+    },
+    {
+      "id": "machine:air_cooler",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "空冷器",
+        "en": "Air cooler"
+      },
+      "desc": {
+        "zh": "缺水的厂区用风来散热：一滴水不要，电耗是凉水塔的八倍。",
+        "en": "Where water is scarce, fans do the job: no water at all, at eight times the power of a tower."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "requires": [
+        "machine:cooling_tower"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "air_cooler_bank_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:river_intake",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "江水直流",
+        "en": "River intake"
+      },
+      "desc": {
+        "zh": "贴着水面建取水口，冷量最足、电最省，只是厂房得靠着水盖。",
+        "en": "An intake on open water gives the most cooling for the least power, but ties the plant to the shore."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:cooling_tower"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "river_intake_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cooling_water_main",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷却水总管",
+        "en": "Cooling water main"
+      },
+      "desc": {
+        "zh": "几台机组并到一张网上时，先用总管把流量放开。",
+        "en": "When several chillers share one net, open up the flow with a main first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:cooling_water_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cooling_water_main",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "linkage",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:quench_tank",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "急冷槽",
+        "en": "Quench tank"
+      },
+      "desc": {
+        "zh": "接上冷却水的急冷槽才能全速工作。热锭不经慢冷直接淬硬。",
+        "en": "A quench tank runs at full speed only on cooling water, hardening hot ingots straight from the furnace."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:cooling_water_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "quench_tank_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:quenched_iron",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "急冷硬铁",
+        "en": "Quenched iron"
+      },
+      "desc": {
+        "zh": "慢冷得软铁，急冷得硬铁锭，两样用处不同，按下游需要分流。",
+        "en": "Slow cooling gives soft iron and quenching gives hard ingots. Split the stream by what comes next."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:quench_tank"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:hard_iron_ingot",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:quenched_gear",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "硬铁齿轮",
+        "en": "Hard iron gears"
+      },
+      "desc": {
+        "zh": "四块硬铁锭做三个齿轮，比冲压省料，值得给急冷线留位置。",
+        "en": "Four hard ingots make three gears, leaner than stamping and worth the floor space."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:quenched_iron"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "gear",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:quenched_stainless",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "不锈钢急冷齿轮",
+        "en": "Quenched stainless gears"
+      },
+      "desc": {
+        "zh": "熔融不锈钢直接进急冷槽成齿轮，省掉一道铸锭。",
+        "en": "Cast molten stainless straight into gears in the quench tank and skip the ingot."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:quench_tank"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:gear_stainless",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:refrigerant",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "充装冷媒",
+        "en": "Charging refrigerant"
+      },
+      "desc": {
+        "zh": "用氨和钢板灌冷媒瓶。机组造好就充满，运行中不用补。",
+        "en": "Fill cylinders with ammonia. A chiller is charged when built and never needs topping up."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:cooling_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:refrigerant_cylinder",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chiller_water",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷水机组",
+        "en": "Water chiller"
+      },
+      "desc": {
+        "zh": "氨压缩机组从冷却水取冷，出冷水。冷却水不够时它出的冷也跟着打折。",
+        "en": "The ammonia chiller draws on cooling water and supplies chilled water. Starve it and its output drops in step."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:refrigerant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chiller_water_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cold_pipe",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷管",
+        "en": "Cold pipe"
+      },
+      "desc": {
+        "zh": "冷水走另一套管子。裸管每走一格都漏冷，冷站别离用户太远。",
+        "en": "Chilled water has its own pipe. Bare runs leak along every cell, so keep the station close."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:chiller_water"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cold_pipe",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:cold_pipe_lagged",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "保温冷管",
+        "en": "Lagged cold pipe"
+      },
+      "desc": {
+        "zh": "包上橡胶保温，漏冷降到五分之一。长管路值得，短管路不必。",
+        "en": "Rubber lagging cuts the leak to a fifth. Worth it on long runs, not on short ones."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "machine:cold_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cold_pipe_lagged",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:heat_recovery",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "余热回收",
+        "en": "Heat recovery"
+      },
+      "desc": {
+        "zh": "给机组通水，压缩机的热顺手烧成温水，给烘干和热水用户。",
+        "en": "Run water through the chiller and compressor heat comes out as warm water."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:chiller_water"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:warm_water",
+          "count": 4000
+        }
+      ]
+    },
+    {
+      "id": "machine:jacket_reactor",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "夹套反应釜",
+        "en": "Jacketed reactor"
+      },
+      "desc": {
+        "zh": "聚合放热，夹套通冷水才压得住。冷量不够时自动降负荷，不会出事故。",
+        "en": "Polymerization gives off heat that the chilled jacket holds down. Short of cold it just slows, never fails."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:cold_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "jacket_reactor_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "machine:jacket_polyethylene",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "控温聚乙烯",
+        "en": "Temperature-held polyethylene"
+      },
+      "desc": {
+        "zh": "控住温度的聚合，同样单体多出四分之一熔体。",
+        "en": "Holding the temperature gets a quarter more melt from the same monomer."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "requires": [
+        "machine:jacket_reactor"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:polyethylene_melt",
+          "count": 10000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cold_exchanger",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "深度冷却器",
+        "en": "Deep cooler"
+      },
+      "desc": {
+        "zh": "空分之前先用冷水把压缩空气降下来，比原来的做法快得多。",
+        "en": "Pre-cool compressed air with chilled water before separation, far quicker than the old way."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "machine:cold_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cold_exchanger_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:chilled_air_supply",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷空气供应",
+        "en": "Cold air supply"
+      },
+      "desc": {
+        "zh": "深度冷却器接上空分线，攒够一批冷空气。",
+        "en": "Feed the separation line from the deep cooler and build up a batch of chilled air."
+      },
+      "pos": [
+        6,
+        3
+      ],
+      "requires": [
+        "machine:cold_exchanger"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:chilled_air",
+          "count": 32000
+        }
+      ]
+    },
+    {
+      "id": "machine:chiller_brine",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "盐水机组",
+        "en": "Brine chiller"
+      },
+      "desc": {
+        "zh": "要零下的冷量换盐水机组。出力小、耗冷却水多，只给冷冻用。",
+        "en": "Sub-zero duty needs the brine chiller: less output and more cooling water, so save it for freezing."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "machine:refrigerant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chiller_brine_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cold_mains",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷总管布网",
+        "en": "Cold mains"
+      },
+      "desc": {
+        "zh": "扩产时先看是机组不够还是管径不够。管径不够就换总管。",
+        "en": "When expanding, check whether you lack chillers or pipe bore. If it is bore, lay a main."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "machine:chiller_brine"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cold_main_lagged",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:brine_freezer",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "盐水冷冻机",
+        "en": "Brine freezer"
+      },
+      "desc": {
+        "zh": "冷冻盐水接到冷冻机上，能做结晶分离和低温粉碎。",
+        "en": "Brine feeds the freezer for freeze crystallisation and cold grinding."
+      },
+      "pos": [
+        5,
+        5
+      ],
+      "requires": [
+        "machine:chiller_brine"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "brine_freezer_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "control_board_t4",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "machine:frozen_brine",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "冷冻析盐",
+        "en": "Freeze crystallisation"
+      },
+      "desc": {
+        "zh": "把卤水冻起来分出盐和淡水，比熬煮省电。",
+        "en": "Freeze brine to split it into salt and fresh water, cheaper than boiling."
+      },
+      "pos": [
+        6,
+        5
+      ],
+      "requires": [
+        "machine:brine_freezer"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:salt",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "salt",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:cryo_rubber",
+      "chapter": "machine:electric_cooling",
+      "title": {
+        "zh": "低温碎胶",
+        "en": "Cold-ground rubber"
+      },
+      "desc": {
+        "zh": "橡胶冻脆了再粉碎，胶粉可以回到配料里。",
+        "en": "Freeze rubber brittle and grind it, then feed the crumb back into compounding."
+      },
+      "pos": [
+        6,
+        6
+      ],
+      "requires": [
+        "machine:brine_freezer"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:powder_rubber",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    }
+  ]
+}

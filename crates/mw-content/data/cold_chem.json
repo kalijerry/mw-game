@@ -1,0 +1,30 @@
+{
+ "machines": [
+  {"block": "base:cooling_tower_wet_t4", "station": "cooling_tower", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:air_cooler_bank_t4", "station": "air_cooler", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": []},
+  {"block": "base:river_intake_t4", "station": "river_intake", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [], "tanks_out": [], "world_input": "water_surface"},
+  {"block": "base:chiller_water_t4", "station": "chiller", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:chiller_brine_t4", "station": "chiller", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:jacket_reactor_t4", "station": "jacket_reactor", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000, 2000], "tanks_out": [4000]},
+  {"block": "base:cold_exchanger_t4", "station": "cold_exchanger", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:quench_tank_t4", "station": "quench_tank", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:brine_freezer_t4", "station": "brine_freezer", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+ ],
+ "fluid_recipes": [
+  {"key": "soften_water", "station": "chem_controller", "items": [["lye", 1]], "inputs": [["water", 1000]], "outputs": [["soft_water", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "fill_refrigerant", "station": "chem_controller", "items": [["plate_steel", 1]], "inputs": [["ammonia", 500]], "outputs": [], "item_outputs": [["refrigerant_cylinder", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "tower_soft_water", "station": "cooling_tower", "inputs": [["soft_water", 100]], "outputs": [["waste_water", 20]], "time_ms": 10000, "energy": 200},
+  {"key": "tower_raw_water", "station": "cooling_tower", "inputs": [["water", 200]], "outputs": [["waste_water", 100]], "time_ms": 10000, "energy": 200},
+  {"key": "air_cool", "station": "air_cooler", "inputs": [], "outputs": [], "time_ms": 10000, "energy": 1600},
+  {"key": "river_cool", "station": "river_intake", "inputs": [], "outputs": [], "time_ms": 10000, "energy": 100},
+  {"key": "chill_with_heat_recovery", "station": "chiller", "inputs": [["water", 500]], "outputs": [["warm_water", 500]], "time_ms": 10000, "energy": 2400},
+  {"key": "chill", "station": "chiller", "inputs": [], "outputs": [], "time_ms": 10000, "energy": 2400},
+  {"key": "jacket_polymerize_ethylene", "station": "jacket_reactor", "inputs": [["ethylene", 1000], ["hydrogen", 50]], "outputs": [["polyethylene_melt", 1250]], "time_ms": 8000, "energy": 320},
+  {"key": "jacket_polymerize_propylene", "station": "jacket_reactor", "inputs": [["propylene", 1000], ["hydrogen", 50]], "outputs": [["polypropylene_melt", 1250]], "time_ms": 8000, "energy": 320},
+  {"key": "precool_air_refrigerated", "station": "cold_exchanger", "inputs": [["compressed_air", 1000]], "outputs": [["chilled_air", 1000]], "time_ms": 2000, "energy": 80},
+  {"key": "quench_iron", "station": "quench_tank", "items": [["hot_iron_ingot", 1]], "inputs": [], "outputs": [], "item_outputs": [["hard_iron_ingot", 1]], "time_ms": 2000, "energy": 40},
+  {"key": "quench_stainless_gear", "station": "quench_tank", "inputs": [["molten_stainless", 200]], "outputs": [], "item_outputs": [["gear_stainless", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "freeze_brine", "station": "brine_freezer", "inputs": [["brine", 1000]], "outputs": [["water", 800]], "item_outputs": [["salt", 1]], "time_ms": 8000, "energy": 160},
+  {"key": "freeze_grind_rubber", "station": "brine_freezer", "items": [["plate_rubber", 1]], "inputs": [], "outputs": [], "item_outputs": [["powder_rubber", 1]], "time_ms": 2000, "energy": 120}
+ ]
+}

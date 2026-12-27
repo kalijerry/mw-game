@@ -944,6 +944,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -1140,6 +1147,7 @@ version = "0.2.0"
 dependencies = [
  "mw-camera",
  "mw-circuit",
+ "mw-cold",
  "mw-controller",
  "mw-filter",
  "mw-gridstore",
@@ -1147,6 +1155,7 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-camera",
+ "mw-mod-cold",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
@@ -1417,6 +1426,15 @@ version = "0.2.0"
 dependencies = [
  "mw-claims",
  "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-cold",
+ "mw-machine",
  "mw-world",
 ]
 

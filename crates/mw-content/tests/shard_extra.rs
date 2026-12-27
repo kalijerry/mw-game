@@ -146,7 +146,22 @@ fn no_key_collides_with_industry_shards_or_each_other() {
     assert_eq!(all.len(), 98 + 143 + 175 + 129);
 }
 
-const CUBES: [&str; 4] = [
+const CUBES: [&str; 19] = [
+    "cooling_water_pipe",
+    "cooling_water_main",
+    "cold_pipe",
+    "cold_pipe_lagged",
+    "cold_main",
+    "cold_main_lagged",
+    "cooling_tower_wet_t4",
+    "air_cooler_bank_t4",
+    "river_intake_t4",
+    "chiller_water_t4",
+    "chiller_brine_t4",
+    "jacket_reactor_t4",
+    "cold_exchanger_t4",
+    "quench_tank_t4",
+    "brine_freezer_t4",
     "plant_hvac",
     "plant_esd_floor",
     "flare_t3",
@@ -165,7 +180,7 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     // 能转向的各多三个朝向：大型设备里只有终端和天仪控制器是一格不转向的，终局方块里有致密压缩机、
     // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
     let turning = { whole.iter() }
-        // 精密空调、防静电地板、火炬和废料处理炉是整格方块，没有造型，也不转向。
+        // 精密空调、防静电地板、火炬、废料处理炉和制冷设备是整格方块，没有造型，也不转向。
         .filter(|k| {
             !k.starts_with("plant_terminal_")
                 && **k != "gyro_forge_controller"
