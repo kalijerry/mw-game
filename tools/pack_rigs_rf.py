@@ -4,7 +4,7 @@ Band reads from the collar colour; whips are one cell, dishes are a wider bowl o
 from pack_rig_kit import box, drum, group, rig
 from pack_rigs_works import RUN
 
-BAND = {"low": "amber", "mid": "cyan", "high": "violet"}
+BAND = {"low": "copper", "mid": "cyan", "high": "violet"}
 
 
 def whip(band):
@@ -40,7 +40,7 @@ def tank(liquid):
         still = [box(1, 0, 1, 15, 3, 15, "stone"), box(2, 3, 2, 14, 12, 14, "graphite", up=liquid),
                  box(1, 11, 1, 15, 13, 3, "steel_rivet"), box(1, 11, 13, 15, 13, 15, "steel_rivet"),
                  drum("y", (13, 0, 13), 1.5, (13, 16), "steel", sides=8)]
-        return rig((1, 1, 1), group(still), group([box(6, 12, 6, 10, 12.4, 10, "amber", glow=True)], when=RUN))
+        return rig((1, 1, 1), group(still), group([box(6, 12, 6, 10, 12.4, 10, "lamp_amber", glow=True)], when=RUN))
     return make
 
 
@@ -56,13 +56,13 @@ def furnace(height, shell):
 
 def saw():
     still = [box(1, 0, 1, 15, 7, 15, "cast_rivet"), box(2, 7, 2, 4, 15, 4, "steel"), box(12, 7, 2, 14, 15, 4, "steel"),
-             drum("x", (0, 12, 8), 2.5, (3, 13), "bright", sides=12), box(5, 7, 6, 11, 9, 10, "slate")]
+             drum("x", (0, 12, 8), 2.5, (3, 13), "bright", sides=12), box(5, 7, 6, 11, 9, 10, "dull")]
     return rig((1, 1, 1), group(still), group([box(4, 9.4, 7.6, 12, 9.8, 8.4, "cyan", glow=True)], when=RUN))
 
 
 RIGS = {
     "soot_leacher": tank("water"),
-    "arsenic_fixer": tank("concrete"),
+    "arsenic_fixer": tank("stone"),
     "gaas_puller": furnace(2, "steel_rivet"),
     "epitaxy_reactor": furnace(1, "bright"),
     "gaas_saw": saw,
