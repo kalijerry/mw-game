@@ -1674,7 +1674,7 @@
   },
   {
    "key": "hydrogenate_silicon_tetrachloride",
-   "station": "chem_controller",
+   "station": "chem_controller", "min_tier": 3,
    "inputs": [
     [
      "silicon_tetrachloride",
