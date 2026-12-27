@@ -181,7 +181,7 @@
       "name": "合成气与氯平衡",
       "chain": "变换 → 脱碳 → 甲烷化或制醇；氯、碱、盐酸互相消纳",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {

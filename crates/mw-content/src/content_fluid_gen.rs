@@ -16,8 +16,11 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
-        for &(b, lined) in &self.races {
-            factory.power.register_race(b, lined);
+        for &(b, kind) in &self.races {
+            factory.power.register_race(b, kind);
+        }
+        if let Some(rule) = self.drought {
+            factory.power.register_drought(rule);
         }
         for &b in &self.heat_sources {
             factory.power.register_heat(b);

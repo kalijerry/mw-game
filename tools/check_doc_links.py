@@ -16,7 +16,7 @@ REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)")
 DOC_PATH = re.compile(r"(?<![\w./-])(docs/[\w./-]+\.md)\b")
 FENCE = re.compile(r"^\s*(```|~~~)")
 # 现做的总表，不进仓库（见 .gitignore）：正文可以提它的路径，Markdown 链接仍不许指过去。
-GENERATED = {"docs/code-map.md"}
+GENERATED = {"docs/code-map.md", "docs/design/content/volume/table.md"}
 SKIP_SCHEMES = ("http://", "https://", "mailto:", "data:", "tel:")
 TEXT_SUFFIXES = {".rs", ".py", ".yml", ".yaml", ".toml", ".sh", ".json", ".html", ".js"}
 
