@@ -26,7 +26,7 @@ pub use site::{
 /// 玩法包静态清单。
 pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     id: "tether",
-    version: mw_runtime::SemVer::new(0, 3, 0),
+    version: mw_runtime::SemVer::new(0, 2, 0),
     engine_min: mw_runtime::SemVer::new(0, 2, 0),
     deps: &[],
     conflicts: &[],
