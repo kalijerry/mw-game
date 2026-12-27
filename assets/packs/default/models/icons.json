@@ -9348,7 +9348,7 @@
     },
     {
       "key": "base:tube_bulb",
-      "texture": "item/iron_tube"
+      "texture": "item/parcel"
     },
     {
       "key": "base:tube_chromium",

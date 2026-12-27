@@ -13,6 +13,7 @@ separator_film | plaque glass
 electrode_slurry | dust violet
 carbon_black | dust ~coal
 rubber_gasket | ring ~coal
+tube_bulb|potion_bottle | flask glass
 tube_filament | coil ~copper
 tube_unaged | flask ~steel
 wet_coil | coil water
@@ -176,7 +177,6 @@ cookware_(clay_pot|ferment_jar) | pot copper
 cookware_board | plate wood
 cookware_pan | dial iron flame
 cookware_.*|mortar_pestle | pot slate
-tube_bulb|potion_bottle | flask glass
 (potion|brew_base|brew)_heat | flask crystal
 (potion|brew_base)_(breath|swift) | flask water
 (potion|brew_base)_(carry|hardy) | flask copper
