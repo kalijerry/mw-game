@@ -96,5 +96,11 @@
   "aromatic_nitride",
   "diamine",
   "dianhydride",
-  "polyimide_solution"
+  "polyimide_solution",
+  "brine",
+  "chlorine",
+  "hydrogen_chloride",
+  "titanium_tetrachloride",
+  "trichlorosilane",
+  "silicon_tetrachloride"
 ]

@@ -66,6 +66,7 @@ pub(super) enum SimRequest {
     SaveWritten(u64),
     Backup(PathBuf, u64, usize, mpsc::Sender<Result<String>>),
     Placements(mpsc::Sender<Result<u64>>),
+    ChainRules(mw_actions::chain::ChainRules),
     TakeSpilledFluids(mpsc::Sender<Result<Vec<super::factory::SpilledFluid>>>),
     Roster(mpsc::Sender<Result<RosterSnapshot>>),
     RosterQuery {
@@ -102,6 +103,12 @@ pub(super) enum SimRequest {
     VehicleQuery(super::vehicle_query::Query),
     Steer(super::vehicle_query::helm::Steer),
     MotionQuery(super::motion_query::Query),
+    Quest {
+        ticket: [u8; 32],
+        have: u64,
+        command: Option<mw_packs::quests::Command>,
+        reply: oneshot::Sender<Result<mw_packs::quests::Snapshot>>,
+    },
     MainlineQuery {
         ticket: [u8; 32],
         reply: oneshot::Sender<

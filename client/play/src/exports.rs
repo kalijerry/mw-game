@@ -57,7 +57,7 @@ pub use crate::physics_api::PhysicsProgress;
 pub use crate::pick::Pick;
 pub use crate::player_host::{PlayerHost, PlayerLoadError};
 pub use crate::registry_setup::{
-    build_physics_with, default_blocks, default_items, physics_registry,
+    build_physics_with, default_blocks, default_items, edition_items, physics_registry,
 };
 pub use crate::remote::{decode_server_inventory, RemoteClick, RemoteCmd, RemoteEnchant, Tell};
 pub use crate::remote_life::{RemoteActor, RemoteDrop};
@@ -74,6 +74,7 @@ pub use crate::survival::{Bindings, Hand, Mode, Survival};
 #[cfg(feature = "factory")]
 pub use crate::tag_plates::TagPlate;
 pub use mw_actions::base::locks as lock_ops;
+pub use mw_actions::chain::ChainRules;
 pub use mw_actions::enchant::{
     catalyst_item, station_block, EnchantOp, EnchantOutcome, EnchantStation, ResonanceSummary,
     RouteOffer,

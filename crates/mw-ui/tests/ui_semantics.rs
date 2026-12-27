@@ -59,6 +59,7 @@ fn title_exports_pills_badge_continue_label_and_bordered_exit() {
             slug: "main".into(),
             display_name: "主世界".into(),
             seed: Some(42),
+            light: false,
             health: WorldHealthBadge::Healthy,
             backup_count: 1,
             backups: vec![],
@@ -128,8 +129,14 @@ fn create_world_exports_profile_tabs_terrain_and_pack_toggles() {
     );
 
     let tabs: Vec<_> = hints.iter().filter(|h| h.role == UiRole::Tab).collect();
-    assert_eq!(tabs.len(), 5, "应包含游戏模式和世界类型两组标签: {tabs:?}");
+    assert_eq!(
+        tabs.len(),
+        7,
+        "应包含版本、游戏模式和世界类型三组标签: {tabs:?}"
+    );
     let want = [
+        ("完整版", true),
+        ("轻量版", false),
         ("生存", true),
         ("创造", false),
         ("稳定（单线程）", true),
@@ -158,7 +165,7 @@ fn create_world_exports_profile_tabs_terrain_and_pack_toggles() {
     }
 
     // 切到“废城探险”后，地形开关应标记为禁用态。
-    let exp_r = tabs[4].rect;
+    let exp_r = tabs[6].rect;
     t.event(&UiEvent::Move {
         x: exp_r.x + exp_r.w * 0.5,
         y: exp_r.y + exp_r.h * 0.5,

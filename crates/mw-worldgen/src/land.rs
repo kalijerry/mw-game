@@ -59,7 +59,24 @@ pub enum Species {
     Rain,
     /// 树脂树：暖湿林里零星长着，树干带一段能刮树脂的木头。
     Resin,
+    /// 坚果树。
+    Nut,
+    /// 柑橘树。
+    Citrus,
+    /// 糖枫，树干能接树液。
+    Maple,
+    /// 巨杉。
+    Giant,
+    /// 果木。
+    Fruit,
+    /// 寒杉。
+    Frost,
+    /// 暖榈。
+    Palm,
 }
+
+/// 坚果树起的各树种，顺序与 [`Species`] 一致；也是方块登记顺序。
+const GROVE: [&str; 7] = ["nut", "citrus", "maple", "giant", "fruit", "frost", "palm"];
 
 #[derive(Clone, Debug)]
 pub struct Land {
@@ -75,6 +92,8 @@ pub struct Land {
     pub log_resin: BlockId,
     /// 树叶，下标：赤杉、紫冠、金叶、雨林、树脂树。
     extra_leaves: [BlockId; 5],
+    /// [`GROVE`] 各树种的（原木，树叶）。
+    grove: [(BlockId, BlockId); 7],
 }
 
 impl Land {
@@ -124,7 +143,20 @@ impl Land {
                 },
             )?;
         }
+        let mut grove = [(mw_world::AIR, mw_world::AIR); 7];
+        for (slot, n) in grove.iter_mut().zip(GROVE) {
+            let log = adder.add(reg, &format!("log_{n}"), solid(1200))?;
+            let leaf = Kind {
+                shape: Shape::Cutout,
+                break_ms: 200,
+                sway: true,
+                light: None,
+                top_bottom: false,
+            };
+            *slot = (log, adder.add(reg, &format!("leaves_{n}"), leaf)?);
+        }
         Ok(Land {
+            grove,
             surfaces,
             topsoil_loam,
             logs,
@@ -151,6 +183,7 @@ impl Land {
             || self.extra_leaves.contains(&id)
             || id == self.log_redwood
             || id == self.log_resin
+            || self.grove.iter().any(|&(l, v)| id == l || id == v)
     }
 
     /// 该树种的（原木，树叶）。橡树用调色板里最早的两个方块，由调用方给出。
@@ -165,6 +198,13 @@ impl Land {
             Species::Golden => (self.logs[0], self.extra_leaves[2]),
             Species::Rain => (oak.0, self.extra_leaves[3]),
             Species::Resin => (oak.0, self.extra_leaves[4]),
+            Species::Nut => self.grove[0],
+            Species::Citrus => self.grove[1],
+            Species::Maple => self.grove[2],
+            Species::Giant => self.grove[3],
+            Species::Fruit => self.grove[4],
+            Species::Frost => self.grove[5],
+            Species::Palm => self.grove[6],
         }
     }
 }

@@ -5,12 +5,6 @@ gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to
 `speed`. Signs come from `pack_glyphs`."""
 
 RULES = """
-sheet_polyethylene | plaque snow
-tube_polypropylene | rod water
-epoxy_resin | sack amber
-glass_fiber | coil glass
-glass_fiber_sheet | plate teal grid
-polyimide_film | plaque amber
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
@@ -56,6 +50,12 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride | dust pearl
+raw_silicon | lump slate
+polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid
@@ -104,7 +104,7 @@ glass_batch | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
-pane_polycarbonate|glass_blank | plate glass
+glass_blank | plate glass
 substrate_glass | plate teal
 hull_plate | plate steel
 hull_block | plaque steel

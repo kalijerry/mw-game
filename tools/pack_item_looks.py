@@ -10,13 +10,14 @@ from pack_glyphs import sign_image
 from pack_icon_kit import dust, gear, ingot, lump, pick, plate, rod, tube
 from pack_item_forms import FORMS as HARD
 from pack_item_forms_soft import FORMS as SOFT
+from pack_chem_rules import CHEM_RULES
 from pack_item_rules import RULES as TABLE
 from pack_compose import derive_ramp
 from pack_palette import RAMPS
 
 KIT = {"dust": dust, "gear": gear, "ingot": ingot, "lump": lump, "pick": pick, "plate": plate, "rod": rod, "tube": tube}
 RULES = [(re.compile(pattern), *look.split()) for pattern, look in
-         (line.rsplit(" | ", 1) for line in TABLE.strip().splitlines())]
+         (line.rsplit(" | ", 1) for line in (CHEM_RULES + TABLE.lstrip()).strip().splitlines())]
 # Colors of materials without a ramp in the palette. Keys are words of item keys.
 COLORS = {
     "solder": "#8a929c", "bronze": "#b07a3a", "silver": "#c4ccd8", "brass": "#d0a848", "aluminum": "#b8c4cc", "stainless": "#9aa8b4",
