@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-pub(super) mod lining;
+pub(in crate::shard_items) mod lining;
 
 use lining::{rows, Row};
 

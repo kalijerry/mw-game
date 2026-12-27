@@ -4,6 +4,7 @@ use serde_json::Value;
 
 pub(super) mod acid_recipes;
 mod bio_recipes;
+pub(super) mod coke_recipes;
 mod control_recipes;
 mod defense_recipes;
 mod fixture_recipes;
@@ -39,6 +40,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         orchard_recipes::orchard_recipes(exists),
         flower_recipes::flower_recipes(exists),
         acid_recipes::acid_recipes(exists),
+        coke_recipes::coke_recipes(exists),
     ]
     .concat()
 }
