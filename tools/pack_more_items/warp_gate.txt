@@ -22,14 +22,17 @@ warp_lifter
 warp_sector_bearing_a
 warp_sector_bearing_m
 warp_sector_bearing_b
+warp_sector_bearing_pre
 warp_sector_bearing_rework
 warp_sector_power_a
 warp_sector_power_m
 warp_sector_power_b
+warp_sector_power_pre
 warp_sector_power_rework
 warp_sector_control_a
 warp_sector_control_m
 warp_sector_control_b
+warp_sector_control_pre
 warp_sector_control_rework
 warp_truss_b
 warp_footing_b
