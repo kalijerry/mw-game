@@ -1,3 +1,4 @@
 {"items": [
+  {"key": "uranium_tetrafluoride", "name": "四氟化铀", "category": "material", "max_stack": 64, "color": 4886618},
   {"key": "sheet_ptfe", "name": "聚四氟乙烯衬板", "category": "material", "max_stack": 64, "color": 14474460}
 ]}

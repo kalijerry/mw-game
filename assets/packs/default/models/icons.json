@@ -10095,6 +10095,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:uranium_tetrafluoride",
+      "texture": "item/uranium_tetrafluoride"
+    },
+    {
       "key": "base:vacuum_dust",
       "texture": "item/vacuum_dust"
     },

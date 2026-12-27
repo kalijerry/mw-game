@@ -2724,3 +2724,4 @@ board_composite_heat
 ore_fluorite
 gypsum
 sheet_ptfe
+uranium_tetrafluoride

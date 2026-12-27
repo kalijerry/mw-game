@@ -4,6 +4,9 @@ mod bench;
 
 use bench::stock::{run, Stock};
 
+/// 铀的工序耗电大，要三档控制器。
+const HOT: &str = "base:chem_controller_t3";
+
 fn chem(s: &mut Stock, inputs: &[(&str, u32)], out: &str) {
     run(s, "base:chem_controller_t2", 2, inputs, out, 1);
 }
@@ -29,4 +32,26 @@ fn fluorite_ends_as_lining_that_seals_and_lines_tanks() {
     s.add("cobble", 1);
     let concrete = [("gypsum", 2), ("sand", 1), ("cobble", 1)];
     run(&mut s, "base:assembler_t3", 3, &concrete, "concrete", 1);
+}
+
+#[test]
+fn yellowcake_is_fluorinated_enriched_and_gives_acid_back() {
+    let mut s = Stock::default();
+    s.add("yellowcake", 4);
+    s.add("hydrofluoric_acid", 400);
+    s.add("fluorine", 200);
+    let acid = [("yellowcake", 4), ("hydrofluoric_acid", 400)];
+    run(&mut s, HOT, 3, &acid, "uranium_tetrafluoride", 1);
+    let salt = [("uranium_tetrafluoride", 4), ("fluorine", 200)];
+    run(&mut s, HOT, 3, &salt, "uranium_hexafluoride", 1);
+    let gas = [("uranium_hexafluoride", 400)];
+    let out = "enriched_uranium_hexafluoride";
+    run(&mut s, "base:centrifuge_t3", 3, &gas, out, 1);
+    assert_eq!(s.has(out), 100);
+    assert_eq!(s.has("depleted_uranium"), 3);
+    s.add("hydrogen", 200);
+    let burn = [(out, 100), ("hydrogen", 200)];
+    let kiln = "base:foundry_controller_t3";
+    run(&mut s, kiln, 3, &burn, "uranium_pellet", 1);
+    assert_eq!(s.has("hydrofluoric_acid"), 300);
 }
