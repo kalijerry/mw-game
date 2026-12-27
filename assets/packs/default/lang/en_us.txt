@@ -2165,6 +2165,7 @@ ui.source.fishing = Fish with a rod
 ui.source.mob = Defeat hostile creatures
 ui.source.scoop = Scoop with an empty bucket
 ui.source.casting = Sand-bed casting
+ui.source.light_craft = Crafted in light edition worlds
 ui.source.sponge = From a soaked sponge
 ui.source.ruin_chest = Underground ruin chests
 ui.source.hut_chest = Frontier hut chests
