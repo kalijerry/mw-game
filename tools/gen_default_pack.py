@@ -105,7 +105,7 @@ def registered_items():
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound",
-              "titanium_sand", "titanium_sponge", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "basalt_dust",
+              "titanium_sand", "titanium_sponge", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "chloride_residue", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
@@ -120,7 +120,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
               "server_node",
-              "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate")
+              "warp_seg_structure", "warp_seg_power", "warp_seg_control", "warp_seg_assembly", "medal_warp_gate",
+              "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged")
 
 
 def shard_item_keys():

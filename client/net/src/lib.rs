@@ -66,6 +66,7 @@ pub use mw_network::authority::{Carried, DraftNames, GearOp};
 pub use mw_network::authority::{
     PlanAsk, RemoteLine, RemotePlan, TerminalView, VaultOp, MAX_ORDER_QTY, VAULT_CURSOR,
 };
+pub use mw_network::authority::{QuestCommand, QuestSnapshot};
 pub use mw_network::authority::{
     RemoteCabinet, RemoteCard, RemoteDisk, RemoteNamed, RemotePage, RemoteProvider,
 };
@@ -78,6 +79,7 @@ mod session_events;
 mod session_life;
 mod session_move;
 mod session_open;
+mod session_quest;
 mod session_trace;
 mod session_vehicle;
 pub use event::{CommandFailure, PredictionId, SessionEvent};

@@ -1,5 +1,4 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
-//!
 //! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
@@ -41,10 +40,11 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
-mod replaced;
+pub(crate) mod replaced;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;
@@ -203,7 +203,6 @@ pub fn append_shard_items(
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }
-
     // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
     extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
@@ -266,6 +265,7 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(polymer_recipes::polymer_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(gear_parts::recipes(&all_known));

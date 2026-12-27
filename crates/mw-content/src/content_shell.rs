@@ -3,6 +3,7 @@
 use crate::content::{Content, ContentError};
 use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
+use crate::shard_items::replaced::electric_byproducts;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
     ore_grade_byproducts, ore_route_byproducts, recycle_byproducts, sample_byproducts,
@@ -99,6 +100,11 @@ impl Content {
         out.add_byproducts(
             items,
             recipes,
+            &electric_byproducts(&|k: &str| items.id(k).is_some()),
+        )?;
+        out.add_byproducts(
+            items,
+            recipes,
             &sample_byproducts(&|k: &str| items.id(k).is_some()),
         )?;
         Ok(out)
@@ -111,8 +117,7 @@ impl Content {
         recipes: &RecipeRegistry,
         blocks: &dyn BlockRegistry,
     ) -> Result<Self, ContentError> {
-        let mut d: Tier1 =
-            serde_json::from_str(SHELL_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let mut d = crate::chem_extra::shell_chem_def().map_err(|e| ContentError(e.to_string()))?;
         let acid: Tier1 =
             serde_json::from_str(ACID_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.fluid_recipes.extend(acid.fluid_recipes);

@@ -1,0 +1,719 @@
+{
+ "chapters": [],
+ "quests": [
+  {
+   "id": "machine:robot_terminal",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "机器人厂",
+    "en": "Robot plant"
+   },
+   "desc": {
+    "zh": "整座照图搭建要靠施工机器人，第一台得亲手把厂盖起来。",
+    "en": "Whole builds need a builder robot, so the first plant goes up by hand."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "machine:component_line_t6"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_robot"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_floor",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "防静电地板",
+    "en": "Static-free floor"
+   },
+   "desc": {
+    "zh": "机器人厂每 200 格内部空间要一块。",
+    "en": "One tile for every 200 cells of hall."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "machine:robot_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_esd_floor"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_plastic",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_winder",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "电机绕线机",
+    "en": "Motor winder"
+   },
+   "desc": {
+    "zh": "铜线和钢板绕成伺服电机。",
+    "en": "Wire and steel plate become servo motors."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "machine:robot_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_winder_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_servo",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "伺服电机",
+    "en": "Servo motors"
+   },
+   "desc": {
+    "zh": "一个关节要一台电机。",
+    "en": "One motor per joint."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "machine:robot_winder"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "servo_motor",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_reducer_bench",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "减速器装配台",
+    "en": "Reducer bench"
+   },
+   "desc": {
+    "zh": "齿轮和杆装成减速器。",
+    "en": "Gears and rods make reducers."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "machine:robot_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_reducer_bench_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_reducer",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "关节减速器",
+    "en": "Joint reducers"
+   },
+   "desc": {
+    "zh": "关节靠它把电机的高转速换成大力矩。每台电机配一个，下一步装成关节。",
+    "en": "A joint trades motor speed for torque here. Fit one per motor, then build the joints."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "machine:robot_reducer_bench"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "joint_reducer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_joint_line",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "关节装配线",
+    "en": "Joint line"
+   },
+   "desc": {
+    "zh": "电机、减速器、铝板和控制板合成关节模组。",
+    "en": "Motor, reducer, plate and board make a joint."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "machine:robot_servo",
+    "machine:robot_reducer"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_joint_line_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_joint_stock",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "关节备货",
+    "en": "Joint stock"
+   },
+   "desc": {
+    "zh": "搬运机要 6 个关节，施工机要 16 个。",
+    "en": "A carrier takes 6 joints, a builder 16."
+   },
+   "pos": [
+    4,
+    7
+   ],
+   "requires": [
+    "machine:robot_joint_line"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "joint_module",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_head_bench",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "感知头装配台",
+    "en": "Sensor head bench"
+   },
+   "desc": {
+    "zh": "芯片、玻璃和塑料板装成机器人的眼睛。",
+    "en": "Chips, glass and plastic become the robot's eyes."
+   },
+   "pos": [
+    3,
+    9
+   ],
+   "requires": [
+    "machine:robot_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_head_bench_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_head",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "感知头",
+    "en": "Sensor heads"
+   },
+   "desc": {
+    "zh": "没有封装厂的芯片时，手装台能用控制板慢慢做。",
+    "en": "Without packaged chips, the hand bench builds them slowly from boards."
+   },
+   "pos": [
+    4,
+    9
+   ],
+   "requires": [
+    "machine:robot_head_bench"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sensor_head",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_plastic",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_carrier_line",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "搬运机总装线",
+    "en": "Carrier assembly"
+   },
+   "desc": {
+    "zh": "四条旋翼臂加两只抓手。",
+    "en": "Four rotor arms and two grippers."
+   },
+   "pos": [
+    5,
+    7
+   ],
+   "requires": [
+    "machine:robot_joint_stock",
+    "machine:robot_head"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_carrier_line_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_carrier_cage",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "悬停调试笼",
+    "en": "Hover cage"
+   },
+   "desc": {
+    "zh": "刚装好的搬运机先在笼里试飞。",
+    "en": "New carriers fly in the cage first."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "requires": [
+    "machine:robot_carrier_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_carrier_cage_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_carrier",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "第一台搬运机",
+    "en": "First carrier"
+   },
+   "desc": {
+    "zh": "放进工程仓，多一架飞行机。",
+    "en": "Put it in the depot for one more drone."
+   },
+   "pos": [
+    7,
+    7
+   ],
+   "requires": [
+    "machine:robot_carrier_cage"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "robot_carrier",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "battery_pack_t2",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_builder_line",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "施工机总装线",
+    "en": "Builder assembly"
+   },
+   "desc": {
+    "zh": "履带底盘加两条臂。",
+    "en": "A tracked base with two arms."
+   },
+   "pos": [
+    5,
+    9
+   ],
+   "requires": [
+    "machine:robot_joint_stock",
+    "machine:robot_head"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_builder_line_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_builder_course",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "行走调试道",
+    "en": "Test track"
+   },
+   "desc": {
+    "zh": "施工机走通了才能出厂。",
+    "en": "Builders leave once they can walk the track."
+   },
+   "pos": [
+    6,
+    9
+   ],
+   "requires": [
+    "machine:robot_builder_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_builder_course_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "joint_module",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_builder",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "第一台施工机",
+    "en": "First builder"
+   },
+   "desc": {
+    "zh": "有了它，工程单位才能照图整座搭建。",
+    "en": "With it the crew can raise a whole build from a drawing."
+   },
+   "pos": [
+    7,
+    9
+   ],
+   "requires": [
+    "machine:robot_builder_course"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "robot_builder",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "joint_module",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_depot",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "工程仓",
+    "en": "Work depot"
+   },
+   "desc": {
+    "zh": "机器人放在仓里出工，不会被当料用掉。",
+    "en": "Robots work from the depot and are never used up as material."
+   },
+   "pos": [
+    8,
+    9
+   ],
+   "requires": [
+    "machine:robot_builder"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "work_depot"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_command",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "指挥台",
+    "en": "Command post"
+   },
+   "desc": {
+    "zh": "站在台前圈地下令。",
+    "en": "Mark ground and give orders from here."
+   },
+   "pos": [
+    9,
+    9
+   ],
+   "requires": [
+    "machine:robot_depot"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "command_post"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_dispatch",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "调度控制器",
+    "en": "Dispatch controller"
+   },
+   "desc": {
+    "zh": "会看停工原因、向库网下单、开停机器。",
+    "en": "It reads why machines stall, orders from the vault and switches them."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "machine:control_board_t6"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dispatch_controller"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_cable",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_coil_printer",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "线圈印刷机",
+    "en": "Coil printer"
+   },
+   "desc": {
+    "zh": "铜箔直接印成扁平线圈。",
+    "en": "Foil is printed into flat coils."
+   },
+   "pos": [
+    5,
+    11
+   ],
+   "requires": [
+    "machine:robot_joint_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_coil_printer_t7"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_foil",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_direct_joint",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "直驱关节台",
+    "en": "Direct drive bench"
+   },
+   "desc": {
+    "zh": "不要减速器，一批出的关节多一倍。",
+    "en": "No reducer, and twice the joints per batch."
+   },
+   "pos": [
+    6,
+    11
+   ],
+   "requires": [
+    "machine:robot_coil_printer"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rb_direct_joint_t7"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:robot_fleet",
+   "chapter": "machine:smart",
+   "title": {
+    "zh": "扩充工程队",
+    "en": "Grow the crew"
+   },
+   "desc": {
+    "zh": "多出的搬运机交给队里备用。",
+    "en": "Hand spare carriers to the team."
+   },
+   "pos": [
+    8,
+    7
+   ],
+   "requires": [
+    "machine:robot_carrier"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "robot_carrier",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "joint_module",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

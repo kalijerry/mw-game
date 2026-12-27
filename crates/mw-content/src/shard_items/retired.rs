@@ -156,6 +156,37 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
+/// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
+pub(crate) const FARM: &[&str] = &[
+    "wild_nut_tree",
+    "wild_citrus_tree",
+    "wild_fruit_tree",
+    "wild_maple",
+    "wild_giant_tree",
+    "greenhouse_shell",
+    "greenhouse_slot",
+    "greenhouse_port_item",
+    "greenhouse_port_fluid",
+    "greenhouse_port_power",
+    "farm_port_item_t2",
+    "farm_port_fluid_t2",
+    "greenhouse_climate_module_t3",
+    "greenhouse_climate_module_t4",
+    "greenhouse_module_fert_t3",
+    "climate_hood_temp_up_t2",
+    "climate_hood_temp_down_t2",
+    "climate_hood_humid_up_t2",
+    "climate_hood_humid_down_t2",
+    "climate_probe",
+    "shade_hood",
+    "grow_lamp_t1",
+    "tender_t1",
+    "grain_bin",
+    "hay_bale",
+    "planks_resin",
+];
+
 /// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
 const DUPLICATES: &[&str] = &[
     "brush_paint",
@@ -182,6 +213,33 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
+    "relief_table",
+    "safe",
+    "mailbox",
+    "door_lock",
+    "armor_stand",
+    "bridge_arm",
+    "ignition_port",
+    "gate_segment",
+    "door_gate_controller",
+    "phase_frame",
+    "frame_slope",
+    "frame_inner_corner",
+    "frame_outer_corner",
+    "frame_slab",
+    "frame_stair",
+    "frame_layer",
+];
+
+/// 魔法线里重复或没有规则可接的（#4894 #4890）：缓冲、水行、踏阶和缝纫台的改装件做的是同一件事；
+/// 游戏没有负重上限，负重基料和药剂无处生效。
+const MAGIC: &[&str] = &[
+    "module_cushion",
+    "module_gill",
+    "module_step",
+    "brew_base_carry",
+    "potion_carry",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
@@ -189,44 +247,9 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
-/// 机壳和驱动件用 casing、drive 系列，控制板从一档开始。结构搭建直接读模板，
-/// 锉刀和探测器只有设计参数，世界黏土用 clay。保留分片供规则库查询。
-const INDUSTRY: &[&str] = &[
-    "file",
-    "prospector_t1",
-    "prospector_t2",
-    "prospector_t3",
-    "control_board_t0",
-    "ore_clay",
-    "blueprint_blank",
-    "blueprint_smelter",
-    "blueprint_forming",
-    "blueprint_foundry",
-    "blueprint_ore_complex",
-    "blueprint_chem",
-    "blueprint_tower",
-    "blueprint_assembly_line",
-    "blueprint_server_room",
-    "blueprint_culture",
-    "blueprint_compartment_tank",
-    "blueprint_beam",
-    "machine_hull_t0",
-    "machine_hull_t1",
-    "machine_hull_t2",
-    "machine_hull_t3",
-    "machine_hull_t4",
-    "machine_hull_t5",
-    "machine_hull_t6",
-    "machine_hull_t7",
-    "drive_unit_t0",
-    "drive_unit_t1",
-    "drive_unit_t2",
-    "drive_unit_t3",
-    "drive_unit_t4",
-    "drive_unit_t5",
-    "drive_unit_t6",
-    "drive_unit_t7",
-];
+mod industry;
+pub(super) use industry::legacy_aliases;
+use industry::INDUSTRY;
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
@@ -237,9 +260,11 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
             .chain(INDUSTRY)
+            .chain(MAGIC)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -255,25 +280,12 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
         || INDUSTRY.contains(&key)
+        || MAGIC.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))
-}
-
-/// 旧物品键只在有同档替代件时解析，不把零档升为一档。
-pub(super) fn legacy_aliases(catalog: &mut mw_items::Catalog, known: &impl Fn(&str) -> bool) {
-    for tier in 1..=7 {
-        for (old, new) in [("machine_hull", "casing"), ("drive_unit", "drive")] {
-            let target = format!("{new}_t{tier}");
-            if known(&target) {
-                catalog.alias(&format!("{old}_t{tier}"), &target);
-            }
-        }
-    }
-    if known("clay") {
-        catalog.alias("ore_clay", "clay");
-    }
 }

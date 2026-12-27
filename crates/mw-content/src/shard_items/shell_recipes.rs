@@ -139,7 +139,7 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         "key": parts, "output": {"item": key, "count": 1}}))
 }
 
-/// 水车、风车、土窑和磨坊在工作台上用早期材料做，不经装配机。
+/// 水车、风车和石器时代的工位在工作台上用早期材料做，不经装配机。
 fn wheel(key: &str) -> Option<Value> {
     let (shape, parts) = match key {
         "waterwheel_t0" => (
@@ -156,11 +156,24 @@ fn wheel(key: &str) -> Option<Value> {
         ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
+        "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
+        "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
+        "lime_kiln" => (
+            ["CCC", "C C", "CFC"],
+            json!({"C": "cobble", "F": "furnace"}),
+        ),
+        "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
+        "grindstone" => (
+            [" C ", "CSC", "P P"],
+            json!({"C": "cobble", "S": "stick", "P": "plank"}),
+        ),
+        "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
+        "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return None,
+        _ => return super::era_recipes::wall(key),
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",

@@ -12,6 +12,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("magnesium_chloride", "氯化镁", 0xE6_E2_D6),
     ("raw_silicon", "工业硅", 0x6E_72_78),
     ("polysilicon", "多晶硅", 0x8E_98_A8),
+    ("chloride_residue", "氯化残渣", 0x8A_86_6A),
 ];
 
 /// 追加物品表里还没有的中间物品。

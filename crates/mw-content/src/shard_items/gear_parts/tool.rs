@@ -32,8 +32,8 @@ fn rows() -> Vec<Row> {
     // 第二种料只有合金刃用：镍钢是钢锭掺镍锭。燧石刃用碎石打制。
     let materials: [(&str, &str, &str); 9] = [
         ("wood", "plank", "plank"),
-        ("flint", "cobble", "cobble"),
-        ("bone", "bone", "bone"),
+        ("flint", "flint", "flint"),
+        ("bone", "bone_shard", "bone_shard"),
         ("bronze", "ingot_bronze", "ingot_bronze"),
         ("iron", "iron_ingot", "iron_ingot"),
         ("steel", "ingot_steel", "ingot_steel"),

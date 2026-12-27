@@ -91,6 +91,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:anode_block",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:anode_butt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1159,6 +1167,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carbon_black",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:carbon_tow",
       "texture": "item/parcel"
     },
@@ -1433,6 +1445,10 @@
     {
       "key": "base:chitin",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:chloride_residue",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:chocolate",
@@ -3779,6 +3795,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:epoxy_resin",
+      "texture": "item/epoxy_resin"
+    },
+    {
       "key": "base:essence_cell_t1",
       "texture": "item/parcel"
     },
@@ -4107,6 +4127,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flint",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:floodlight_fuel",
       "texture": "item/parcel"
     },
@@ -4403,6 +4427,14 @@
       "texture": "item/glass_blue"
     },
     {
+      "key": "base:glass_fiber",
+      "texture": "item/glass_fiber"
+    },
+    {
+      "key": "base:glass_fiber_sheet",
+      "texture": "item/glass_fiber_sheet"
+    },
+    {
       "key": "base:glass_gob",
       "texture": "item/iron_ore"
     },
@@ -4477,6 +4509,10 @@
     {
       "key": "base:glassy_rock",
       "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glazed_brick",
+      "texture": "item/parcel"
     },
     {
       "key": "base:glider",
@@ -4991,6 +5027,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_arsenic_copper",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_brass",
       "texture": "item/copper_ingot"
     },
@@ -5020,6 +5060,10 @@
     },
     {
       "key": "base:ingot_lead",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ingot_leaded_bronze",
       "texture": "item/copper_ingot"
     },
     {
@@ -5279,6 +5323,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lime_mortar",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:limestone",
       "texture": "item/limestone"
     },
@@ -5408,6 +5456,10 @@
     },
     {
       "key": "base:map_chart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mask_blank",
       "texture": "item/parcel"
     },
     {
@@ -6071,6 +6123,10 @@
       "texture": "item/ore_gold"
     },
     {
+      "key": "base:ore_iridium",
+      "texture": "item/ore_iridium"
+    },
+    {
       "key": "base:ore_lead",
       "texture": "item/ore_lead"
     },
@@ -6081,6 +6137,10 @@
     {
       "key": "base:ore_sulfur",
       "texture": "item/ore_sulfur"
+    },
+    {
+      "key": "base:ore_titanium",
+      "texture": "item/ore_titanium"
     },
     {
       "key": "base:ore_tungsten",
@@ -6189,6 +6249,10 @@
     {
       "key": "base:paint_yellow",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:pane_polycarbonate",
+      "texture": "item/pane_polycarbonate"
     },
     {
       "key": "base:panel_array",
@@ -6457,6 +6521,10 @@
     {
       "key": "base:permafrost",
       "texture": "item/permafrost"
+    },
+    {
+      "key": "base:photomask",
+      "texture": "item/parcel"
     },
     {
       "key": "base:pine_sprout",
@@ -6869,6 +6937,10 @@
     {
       "key": "base:pollen_cluster",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:polyimide_film",
+      "texture": "item/polyimide_film"
     },
     {
       "key": "base:polysilicon",
@@ -7315,6 +7387,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quicklime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:rack_cabinet",
       "texture": "item/rack_cabinet"
     },
@@ -7427,8 +7503,16 @@
       "texture": "item/raw_meat"
     },
     {
+      "key": "base:raw_rubber",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:realgar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realm_ground_1",
@@ -7939,6 +8023,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:rubber_gasket",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:ruin_brick",
       "texture": "item/ruin_brick"
     },
@@ -8375,6 +8463,10 @@
       "texture": "item/sheet_glass_yellow"
     },
     {
+      "key": "base:sheet_polyethylene",
+      "texture": "item/sheet_polyethylene"
+    },
+    {
       "key": "base:shield_bronze",
       "texture": "item/parcel"
     },
@@ -8497,6 +8589,10 @@
     {
       "key": "base:slag_rock",
       "texture": "item/slag_rock"
+    },
+    {
+      "key": "base:slaked_lime",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:slice_glass",
@@ -8979,6 +9075,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:tanned_leather",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tar_residue",
       "texture": "item/parcel"
     },
@@ -9327,6 +9427,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:tube_bulb",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tube_chromium",
       "texture": "item/iron_tube"
     },
@@ -9337,6 +9441,10 @@
     {
       "key": "base:tube_electrum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_filament",
+      "texture": "item/wire"
     },
     {
       "key": "base:tube_gold",
@@ -9365,6 +9473,10 @@
     {
       "key": "base:tube_platinum",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_polypropylene",
+      "texture": "item/tube_polypropylene"
     },
     {
       "key": "base:tube_resin",
@@ -9401,6 +9513,10 @@
     {
       "key": "base:tube_tungsten",
       "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:tube_unaged",
+      "texture": "item/parcel"
     },
     {
       "key": "base:tube_uranium",
@@ -10265,6 +10381,14 @@
     {
       "key": "base:voyage_console",
       "texture": "item/voyage_console"
+    },
+    {
+      "key": "base:voyage_console_deep",
+      "texture": "item/voyage_console_deep"
+    },
+    {
+      "key": "base:voyage_console_near",
+      "texture": "item/voyage_console_near"
     },
     {
       "key": "base:voyage_drill",

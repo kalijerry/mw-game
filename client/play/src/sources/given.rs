@@ -10,7 +10,7 @@ macro_rules! given {
 }
 
 given! {
-    "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
+    "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
@@ -26,6 +26,7 @@ given! {
     "log_steam" World "world"; "limestone" World "world";
     "ore_chromium" World "world"; "ore_uranium" World "world";
     "ore_gold" World "world"; "ore_lead" World "world"; "ore_silver" World "world";
+    "ore_titanium" World "world"; "ore_iridium" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";

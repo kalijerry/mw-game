@@ -55,7 +55,11 @@ fn frame_length_sets_the_area_between_five_and_fifteen() {
 #[test]
 fn replant_costs_fertilizer_and_harvest_costs_water() {
     let mut w = placed(4);
-    assert!(submit(&mut w, 3, &format!("module {AT} add crop")));
+    assert!(submit(
+        &mut w,
+        3,
+        &format!("store {AT} farm_module_crop_t2 1")
+    ));
     assert!(submit(&mut w, 4, &format!("zone {AT} 0 base:crop_wheat")));
     assert_eq!(view(&w).planted, 0, "没有肥料不补种");
     assert!(submit(&mut w, 5, &format!("supply {AT} 9 0")));
@@ -71,8 +75,16 @@ fn replant_costs_fertilizer_and_harvest_costs_water() {
 #[test]
 fn zones_split_the_area_and_trees_give_logs_and_saplings_after_reload() {
     let mut w = placed(4);
-    assert!(submit(&mut w, 3, &format!("module {AT} add crop")));
-    assert!(submit(&mut w, 4, &format!("module {AT} add tree")));
+    assert!(submit(
+        &mut w,
+        3,
+        &format!("store {AT} farm_module_crop_t2 1")
+    ));
+    assert!(submit(
+        &mut w,
+        4,
+        &format!("store {AT} farm_module_tree_t2 1")
+    ));
     assert!(!submit(&mut w, 5, &format!("zone {AT} 0 base:sapling_oak")));
     assert!(submit(&mut w, 6, &format!("zone {AT} 1 base:sapling_oak")));
     assert!(submit(&mut w, 7, &format!("supply {AT} 4 1000")));
@@ -88,4 +100,21 @@ fn zones_split_the_area_and_trees_give_logs_and_saplings_after_reload() {
     assert_eq!(v.outputs["base:log"], 16);
     assert_eq!(v.outputs["base:sapling"], 4);
     assert_eq!((v.water_micro, v.planted), (880, 0));
+}
+
+#[test]
+fn modules_come_from_the_bag_and_go_back_to_it() {
+    let mut w = placed(4);
+    assert!(
+        !submit(&mut w, 3, &format!("module {AT} add crop")),
+        "不能凭空装"
+    );
+    assert!(submit(
+        &mut w,
+        4,
+        &format!("store {AT} farm_module_tree_t2 2")
+    ));
+    assert!(submit(&mut w, 5, &format!("module {AT} remove")));
+    assert_eq!(view(&w).zones.len(), 1);
+    assert_eq!(view(&w).outputs["base:farm_module_tree_t2"], 1);
 }

@@ -26,7 +26,7 @@
 | light:e_stones | 各地的石头（可选） | light:e_flora | 持有 石灰岩 或 砂岩 或 苔石 或 深层岩 或 冷却玄武岩 ×64 | 石台阶 ×16 |
 | light:e_fishing | 钓鱼（可选） | light:e_boat | 持有 鱼竿 ×1；持有 烤鱼 ×8 | 煤块 ×8 |
 | light:h_antler | 鹿角 | light:h_first、light:tool_bow | 击败 fauna_snow_elk 或 fauna_sika_deer ×2；持有 antler ×2 | 烤鱼 ×8 |
-| light:h_hound | 收一只工作犬 | light:h_fat、light:c_first_kill | 持有 fat ×3；放置 火把 ×8 | 骨头 ×8 |
+| light:h_hound | 收一只工作犬 | light:h_fat、light:c_first_kill | combat:hound_tamed ×1 | 骨头 ×8 |
 | light:hb_meat | 供货：鲜肉（可选） | light:h_first | 交付 raw_meat ×16 | 煤块 ×24；经验 10 |
 | light:pu_feed | 自动喂食（可选） | light:strap | 持有 自动喂食升级 ×1 | 火把 ×16 |
 | light:x_dry | 采样：旱地 | light:e_pack | 持有 干草原地表 或 高地地表 或 砾滩地表 ×8；持有 仙人掌 ×4 | 火把 ×24 |
