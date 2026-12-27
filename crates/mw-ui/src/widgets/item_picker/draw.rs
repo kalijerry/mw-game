@@ -11,6 +11,91 @@ use crate::widgets::scroll::ScrollViewport;
 
 use super::{ItemPickerState, PickerItem};
 
+const PAD: f32 = 6.0;
+const FOOTER: f32 = 20.0;
+
+/// 格子区的位置和排法。
+struct Grid {
+    view: Rect,
+    cols: usize,
+    content_h: f32,
+}
+
+impl Grid {
+    fn new(rect: Rect, top: f32, count: usize) -> Self {
+        let step = SLOT_MIN + SLOT_GAP;
+        let grid_h = (rect.bottom() - PAD - FOOTER - top).max(0.0);
+        let avail_w = (rect.w - PAD * 2.0 - 8.0).max(SLOT_MIN);
+        let cols = ((avail_w + SLOT_GAP) / step).floor().max(1.0) as usize;
+        let rows = count.div_ceil(cols);
+        let content_h = if rows == 0 {
+            0.0
+        } else {
+            rows as f32 * step - SLOT_GAP
+        };
+        let view = Rect::new(rect.x + PAD, top, (rect.w - PAD * 2.0).max(0.0), grid_h);
+        Self {
+            view,
+            cols,
+            content_h,
+        }
+    }
+}
+
+fn search_height(breakpoint: Breakpoint) -> f32 {
+    if breakpoint == Breakpoint::Compact {
+        28.0
+    } else {
+        24.0
+    }
+}
+
+fn grid_top(rect: Rect, state: &ItemPickerState, breakpoint: Breakpoint) -> f32 {
+    let top = rect.y + PAD + search_height(breakpoint) + 4.0;
+    if !state.categories.is_empty() && rect.h >= 84.0 {
+        top + 22.0 + 4.0
+    } else {
+        top
+    }
+}
+
+/// 点 `p` 落在哪个物品格子上，返回它在 `items` 里的下标。
+pub fn item_at(
+    rect: Rect,
+    items: &[PickerItem],
+    state: &ItemPickerState,
+    breakpoint: Breakpoint,
+    p: (f32, f32),
+) -> Option<usize> {
+    let filtered = state.filtered_indices(items);
+    let grid = Grid::new(rect, grid_top(rect, state, breakpoint), filtered.len());
+    if !grid.view.contains(p.0, p.1) {
+        return None;
+    }
+    let step = SLOT_MIN + SLOT_GAP;
+    let offset = state
+        .scroll
+        .clamp(0.0, (grid.content_h - grid.view.h).max(0.0));
+    let (x, y) = (p.0 - grid.view.x, p.1 - grid.view.y + offset);
+    let (col, row) = ((x / step) as usize, (y / step) as usize);
+    let inside = col < grid.cols && x % step <= SLOT_MIN && y % step <= SLOT_MIN;
+    inside
+        .then(|| filtered.get(row * grid.cols + col).copied())
+        .flatten()
+}
+
+/// 格子区最多能往下滚多少。
+pub fn max_scroll(
+    rect: Rect,
+    items: &[PickerItem],
+    state: &ItemPickerState,
+    breakpoint: Breakpoint,
+) -> f32 {
+    let count = state.filtered_indices(items).len();
+    let grid = Grid::new(rect, grid_top(rect, state, breakpoint), count);
+    (grid.content_h - grid.view.h).max(0.0)
+}
+
 /// 绘制统一模糊搜索物品选择器（零发声，槽位在所有断点均 ≥ 36×36pt）。
 ///
 /// 返回搜索框清空按钮命中矩形（当查询非空时存在）。
@@ -34,12 +119,8 @@ pub fn draw_item_picker(
     out.fill_rounded(rect, radius, tokens.surface_base);
     out.frame_rounded(rect, radius, tokens.border_default, 1.0);
 
-    let pad = 6.0;
-    let search_h = if breakpoint == Breakpoint::Compact {
-        28.0
-    } else {
-        24.0
-    };
+    let pad = PAD;
+    let search_h = search_height(breakpoint);
     let search_r = Rect::new(
         rect.x + pad,
         rect.y + pad,
@@ -77,24 +158,12 @@ pub fn draw_item_picker(
         top += tab_h + 4.0;
     }
 
-    let footer_h = 20.0;
-    let grid_h = (rect.bottom() - pad - footer_h - top).max(0.0);
     let filtered = state.filtered_indices(items);
     let slot_side = SLOT_MIN;
     let step = slot_side + SLOT_GAP;
-    let avail_w = (rect.w - pad * 2.0 - 8.0).max(slot_side);
-    let cols = ((avail_w + SLOT_GAP) / step).floor().max(1.0) as usize;
-    let rows = filtered.len().div_ceil(cols);
-    let content_h = if rows == 0 {
-        0.0
-    } else {
-        rows as f32 * step - SLOT_GAP
-    };
-
-    let mut vp = ScrollViewport::new(
-        Rect::new(rect.x + pad, top, (rect.w - pad * 2.0).max(0.0), grid_h),
-        content_h,
-    );
+    let grid = Grid::new(rect, top, filtered.len());
+    let cols = grid.cols;
+    let mut vp = ScrollViewport::new(grid.view, grid.content_h);
     vp.offset = state.scroll;
     vp.clamp();
 
@@ -149,7 +218,7 @@ pub fn draw_item_picker(
     });
 
     // 底部固定摘要栏（不依赖 Hover 即可读出当前选中物品全称与键名）。
-    let footer_y = rect.bottom() - pad - footer_h + 3.0;
+    let footer_y = rect.bottom() - pad - FOOTER + 3.0;
     let summary = filtered
         .get(state.focus.index)
         .map(|&i| format!("{} ({})", items[i].name, items[i].key))

@@ -23,9 +23,15 @@ fn make_once(
             let key = res_key(reg, s.with_count(1));
             l.push(key.clone(), Place::Inventory(player), -1);
             l.push(key, Place::Burn(Reason::Consume), 1);
+            // 合成手具磨损后换了附加数据：旧的记为消耗，新的记为产出。
+            if let Some(kept) = reg.after_craft(s).filter(|_| reg.is_grid_tool(s.item)) {
+                let key = res_key(reg, kept);
+                l.push(key.clone(), Place::Mint(Reason::Spawn), -1);
+                l.push(key, Place::Inventory(player), 1);
+            }
         }
     }
-    let out = g.craft_once(recipes)?;
+    let out = g.craft_once(reg, recipes)?;
     let (key, n) = (res_key(reg, out), i64::from(out.count));
     l.push(key.clone(), Place::Mint(Reason::Spawn), -n);
     l.push(key, Place::Inventory(player), n);

@@ -98,6 +98,15 @@ const LOGISTICS: &[&str] = &[
     "part_longhaul_core",
 ];
 
+/// 模块工具里和铸造台重复的样板、铸模，以及没有来源和去处的碎片。
+const TOOLING: &[&str] = &[
+    "pattern_mattock",
+    "pattern_cleaver",
+    "mold_mattock",
+    "mold_cleaver",
+    "tool_shard",
+];
+
 /// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
 /// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
 const BIO: &[&str] = &[
@@ -115,13 +124,30 @@ const BIO: &[&str] = &[
     "tool_genome_scanner",
 ];
 
+/// 电力线里没有对应规则、功能已在别处的件（#4867）：读数和改设置都在设备窗口与电网计量表里，
+/// 叶轮装上即用、不结垢，储能柜和一次性电池没有要接的东西。
+const POWER: &[&str] = &[
+    "battery_charge_slot",
+    "capacitor_pack_t3",
+    "cooling_jacket",
+    "grid_scanner",
+    "cell_disposable_t0",
+    "rotor_puller",
+    "gauge_probe",
+    "power_goggles",
+    "config_card",
+    "descaling_brush",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
         OTHERS
             .iter()
             .chain(LOGISTICS)
+            .chain(TOOLING)
             .chain(BIO)
+            .chain(POWER)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -129,7 +155,9 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || TOOLING.contains(&key)
         || BIO.contains(&key)
+        || POWER.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

@@ -39,7 +39,6 @@ impl Play {
             UiAction::ChainCraft(spec) => self.vui.queue_chain_craft(&self.game, spec),
             UiAction::SaveGame => self.save(),
             UiAction::Quest(command) => self.send_quest(command),
-            UiAction::QuestEdit => {}
             UiAction::QuestTracked => self.save_settings_now(),
             UiAction::LanOpen {
                 name,

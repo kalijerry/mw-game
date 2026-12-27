@@ -97,10 +97,7 @@ pub(in crate::authority) fn run(
     let snap = st.players.snap(player, st.player_feet(player));
     let core = snap.core(player.0).context("player missing")?;
     let feet = core.pose.pos;
-    let held = core
-        .active()
-        .held()
-        .map(|s| snap.registry().get(s.item).key.clone());
+    let held = core.active().held().map(|s| snap.registry().weapon_key(s));
     // 创造模式一下清除，不结算伤害和掉落。
     if core.mode == Mode::Creative {
         return clear(st, feet, actor_id, seen);
