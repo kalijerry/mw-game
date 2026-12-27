@@ -11527,6 +11527,17 @@
         ]
       }
     },
+    "base:dc_bench_optical": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
     "base:dc_bench_t6": {
       "emission": 0.35,
       "faces": {
@@ -11537,6 +11548,17 @@
       },
       "model": "faces",
       "rig": "dc_bench"
+    },
+    "base:dc_rack_optical": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_rack"
     },
     "base:dc_rack_t6": {
       "emission": 0.35,

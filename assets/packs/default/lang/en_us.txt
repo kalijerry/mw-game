@@ -3202,6 +3202,7 @@ structure.dock.star_forge_platform = Ground platform
 structure.dock.star_forge_ring_bridge = Ring boarding bridge
 ui.site.title.compute = Aggregation switch cabinet
 ui.site.row.compute_racks = Racks running / total: {v}
+ui.site.row.compute_optical = Optical racks linked / total: {v}
 ui.site.row.compute_units = Compute for the vault network: {v}
 ui.site.row.compute_slots = Order slots for the vault network: {v}
 ui.site.title.plant = Factory hall

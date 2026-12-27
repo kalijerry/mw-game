@@ -8487,6 +8487,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_node_optical",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:servo_motor",
       "texture": "item/wire"
     },
