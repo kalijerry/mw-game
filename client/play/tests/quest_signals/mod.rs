@@ -15,6 +15,10 @@ const SIGNALS: &[&str] = &[
     "combat:elite_killed",
     "combat:hound_tamed",
     "route:module",
+    "vehicle:travel_land",
+    "vehicle:travel_water",
+    "vehicle:travel_air",
+    "vehicle:hauled",
 ];
 
 /// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
