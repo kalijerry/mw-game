@@ -3401,6 +3401,16 @@
       },
       "model": "faces"
     },
+    "base:bone_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:bonsai": {
       "emission": 0.35,
       "faces": {
@@ -48073,6 +48083,16 @@
         "down": "tank_top",
         "side": "tank_side",
         "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:tanning_vat": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_bucket_violet",
+        "side": "tech_timber_carved_bucket_violet",
+        "up": "tech_timber_top"
       },
       "model": "faces"
     },

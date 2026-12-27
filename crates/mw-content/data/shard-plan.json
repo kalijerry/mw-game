@@ -1195,6 +1195,9 @@
 "base:profile_aluminum",
 "base:earth_kiln",
 "base:grain_mill",
+"base:tanning_vat",
+"base:bone_bench",
+"base:tanned_leather",
 "base:anvil"
 ],
 "industry-cls-machine-later": [
