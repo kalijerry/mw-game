@@ -35,6 +35,12 @@ pub(crate) fn bind(
             place_args: tier,
         });
     }
+    modules.add(mw_mod_magic::net_lab::LabModule);
+    sites.push(PackSite {
+        block: mw_mod_magic::net_lab::BLOCK,
+        target: mw_mod_magic::net_lab::ID,
+        place_args: "",
+    });
     modules.add(mw_mod_magic::MagicGearModule);
     modules.add(mw_mod_magic::ResearchDeskModule);
     // 研究与失稳/通关进度是团队共享的世界级系统，方块只是入口，不绑站点。

@@ -16,6 +16,8 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "magic")]
         mw_mod_magic::RESEARCH_BLOCK => true,
         #[cfg(feature = "magic")]
+        mw_mod_magic::net_lab::BLOCK => true,
+        #[cfg(feature = "magic")]
         mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
             true
         }

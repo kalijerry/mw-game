@@ -5,6 +5,7 @@ mod given;
 mod infusion;
 mod kitchen;
 mod loot;
+mod net_lab;
 
 pub use given::GIVEN_SOURCES;
 
@@ -29,6 +30,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     kitchen::add(&mut b);
     plants(&mut b);
     infusion::add(&mut b);
+    net_lab::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
