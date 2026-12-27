@@ -118,8 +118,7 @@ fn each_drive_tier_has_its_own_process() {
         4,
         "base:caster_t2",
         &[
-            ("gear_aluminum", 2),
-            ("wire", 4),
+            ("motor_constant", 1),
             ("rubber_gasket", 2),
             ("lubricating_grease", 1),
         ],
@@ -128,7 +127,11 @@ fn each_drive_tier_has_its_own_process() {
     drive(
         5,
         "base:electrolyzer_t3",
-        &[("gear_titanium", 2), ("rod_titanium", 1)],
+        &[
+            ("motor_speed", 1),
+            ("gear_titanium", 2),
+            ("rod_titanium", 1),
+        ],
         ("water", 1000),
     );
     drive(

@@ -159,6 +159,10 @@ given! {
     "ore_chunk_clump_a" Plant "orbit"; "ore_chunk_clump_b" Plant "orbit";
     "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
     "vehicle_drone_used" Plant "orbit";
+    "orb_datum" Plant "orbital_station"; "orb_voltage" Plant "orbital_station";
+    "orb_pressure" Plant "orbital_station"; "orb_blank" Plant "orbital_station";
+    "orb_crystal" Plant "orbital_station"; "orb_fiber" Plant "orbital_station";
+    "orb_alloy" Plant "orbital_station";
     "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
     "servo_motor" Plant "robot"; "joint_module" Plant "robot"; "sensor_head" Plant "robot";
     "pv_cell_fine" Plant "solar";

@@ -1,0 +1,1636 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_silicon",
+      "title": {
+        "zh": "电气时代：硅钢与铁芯",
+        "en": "Electric era: silicon steel and cores"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "silicon_sheet_motor",
+      "order": 57
+    },
+    {
+      "id": "machine:electric_winding",
+      "title": {
+        "zh": "电气时代：绕组与绝缘",
+        "en": "Electric era: windings and insulation"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "winding_copper",
+      "order": 58
+    },
+    {
+      "id": "machine:electric_motor",
+      "title": {
+        "zh": "电气时代：电机与电磁设备",
+        "en": "Electric era: motors and magnets"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "motor_constant",
+      "order": 59
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:ferrosilicon",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "配硅铁",
+        "en": "Ferrosilicon"
+      },
+      "desc": {
+        "zh": "石英、铁矿石和焦炭在合金炉里配出硅铁，硅钢靠它加硅。",
+        "en": "The alloyer makes ferrosilicon from quartz, iron ore and coke."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ferrosilicon",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "quartz",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:silicon_ingot",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "浇硅钢锭",
+        "en": "Silicon steel ingots"
+      },
+      "desc": {
+        "zh": "浇铸机里把硅铁兑进钢水，一批出四个硅钢锭。",
+        "en": "Cast ferrosilicon into molten steel for four ingots a batch."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:ferrosilicon"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:ingot_silicon_steel",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:silicon_hot_roll",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "热轧成带",
+        "en": "Hot rolled strip"
+      },
+      "desc": {
+        "zh": "压板机先把硅钢锭热轧成带，厚片薄片都从它来。",
+        "en": "The press rolls ingots into hot strip."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:silicon_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "silicon_steel_hot",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:silicon_thick",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "冷轧厚片",
+        "en": "Thick sheet"
+      },
+      "desc": {
+        "zh": "厚片一道轧成，省工，铁损大一些。",
+        "en": "Thick sheet takes one pass and wastes more power."
+      },
+      "pos": [
+        3,
+        -1
+      ],
+      "requires": [
+        "machine:silicon_hot_roll"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "silicon_sheet_thick",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:silicon_thin",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "冷轧薄片",
+        "en": "Thin sheet"
+      },
+      "desc": {
+        "zh": "成形机把带轧薄，片数多、铁损小，后面叠装要用更多片。",
+        "en": "The former rolls thinner sheet: less loss, more pieces to stack."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:silicon_hot_roll"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "silicon_sheet_thin",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:annealer",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "砌退火炉",
+        "en": "Annealing furnace"
+      },
+      "desc": {
+        "zh": "冷轧片要退火才能用，通什么气决定它是做电机还是做变压器。",
+        "en": "Annealing gas decides whether sheet serves motors or transformers."
+      },
+      "pos": [
+        4,
+        -1
+      ],
+      "requires": [
+        "machine:silicon_thick"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "annealing_furnace",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "brick",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:anneal_motor",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "氮气退火",
+        "en": "Anneal in nitrogen"
+      },
+      "desc": {
+        "zh": "厚片在氮气里退火成无取向片，转动的铁芯用它。",
+        "en": "Nitrogen annealing gives non-oriented sheet for rotating cores."
+      },
+      "pos": [
+        5,
+        -1
+      ],
+      "requires": [
+        "machine:annealer"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:silicon_sheet_motor",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:anneal_thin",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "薄片退火",
+        "en": "Anneal thin sheet"
+      },
+      "desc": {
+        "zh": "薄片同样在氮气里退火，做低损耗电机。",
+        "en": "Thin non-oriented sheet goes into low-loss motors."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:annealer",
+        "machine:silicon_thin"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:silicon_sheet_motor_thin",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:anneal_oriented",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "氢气退火取向",
+        "en": "Oriented sheet"
+      },
+      "desc": {
+        "zh": "薄片在氢气里慢慢退火得到取向片，只用来叠变压器铁芯。",
+        "en": "A slow hydrogen anneal orients thin sheet for transformer cores."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:annealer",
+        "machine:silicon_thin"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:silicon_sheet_oriented",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:punch",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "装冲片机",
+        "en": "Lamination punch"
+      },
+      "desc": {
+        "zh": "一次冲出定子片和转子片，冲下的边角要有地方放。",
+        "en": "The punch makes stator and rotor laminations plus scrap."
+      },
+      "pos": [
+        6,
+        -1
+      ],
+      "requires": [
+        "machine:anneal_motor"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "lamination_punch",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:laminations",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "冲出电机片",
+        "en": "Punch laminations"
+      },
+      "desc": {
+        "zh": "定子片和转子片按槽型冲出，同一张片的里外两圈。",
+        "en": "Stator and rotor laminations come out of the same sheet."
+      },
+      "pos": [
+        7,
+        -1
+      ],
+      "requires": [
+        "machine:punch"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:stator_lamination",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:silicon_scrap",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "边角回炉",
+        "en": "Remelt the scrap"
+      },
+      "desc": {
+        "zh": "冲片边角四份回电炉出一个硅钢锭，别让它堵住冲片机。",
+        "en": "Four scrap remelt into one ingot; a full output stops the punch."
+      },
+      "pos": [
+        7,
+        -2
+      ],
+      "requires": [
+        "machine:punch"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "silicon_scrap",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_silicon_steel",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_core",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "叠装压紧",
+        "en": "Stack the core"
+      },
+      "desc": {
+        "zh": "装配机把定子片和转子片叠齐压紧，就是电机铁芯。",
+        "en": "Stack and press laminations into a motor core."
+      },
+      "pos": [
+        8,
+        -1
+      ],
+      "requires": [
+        "machine:laminations"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_core",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_core_thin",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "低损耗铁芯",
+        "en": "Low-loss core"
+      },
+      "desc": {
+        "zh": "薄片叠的铁芯片数翻倍，换来的是长期省电。",
+        "en": "Thin laminations double the stacking work and save power."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "machine:motor_core",
+        "machine:anneal_thin"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_core_thin",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:transformer_core",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "变压器铁芯",
+        "en": "Transformer core"
+      },
+      "desc": {
+        "zh": "取向片叠成闭合铁芯，四档起的变压器都要它。",
+        "en": "Transformers from tier four need an oriented core."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "machine:anneal_oriented"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "transformer_core",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:transformer_wound",
+      "chapter": "machine:electric_silicon",
+      "title": {
+        "zh": "绕一台变压器",
+        "en": "Wound transformer"
+      },
+      "desc": {
+        "zh": "铁芯加两组铜绕组装成变压器，放到高低两段电缆之间。",
+        "en": "Core plus two windings makes a transformer; place it between voltages."
+      },
+      "pos": [
+        9,
+        1
+      ],
+      "requires": [
+        "machine:transformer_core",
+        "machine:winding_copper"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transformer_t5",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t4",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:varnish",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "熬绝缘漆",
+        "en": "Insulating varnish"
+      },
+      "desc": {
+        "zh": "树脂掺煤粉调成漆，漆包和浸漆都要用。",
+        "en": "Resin and coal powder make the varnish for wire and coils."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "insulating_varnish",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:enamel_tower",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "立漆包塔",
+        "en": "Enamelling tower"
+      },
+      "desc": {
+        "zh": "裸线过塔上漆烘干，绕成线圈才不会自己短路。",
+        "en": "Bare wire must be enamelled before it can be coiled."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:varnish"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "enamel_tower",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:enameled_copper",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "漆包铜线",
+        "en": "Enamelled copper"
+      },
+      "desc": {
+        "zh": "铜线过漆包塔。铜绕组体积小，价钱高。",
+        "en": "Copper windings are compact and costly."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:enamel_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:enameled_copper",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:coil_copper",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "绕铜线圈",
+        "en": "Wind copper coils"
+      },
+      "desc": {
+        "zh": "装配机把漆包线绕成线圈。",
+        "en": "The assembler winds enamelled wire into coils."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:enameled_copper"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "coil_copper",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:impregnator",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "装浸漆罐",
+        "en": "Vacuum impregnator"
+      },
+      "desc": {
+        "zh": "抽真空把漆吸进线圈再烘干。溶剂蒸气进出口罐，罐满就停。",
+        "en": "Vacuum pulls varnish into the coil; solvent fills the output tank."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:coil_copper"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vacuum_impregnator",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:impregnate",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "浸漆烘干",
+        "en": "Impregnate and bake"
+      },
+      "desc": {
+        "zh": "浸过漆的绕组还没测过，先别装电机。",
+        "en": "Freshly baked windings still need testing."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:impregnator"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:winding_untested_copper",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "insulating_varnish",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:test_bench",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "搭试车台",
+        "en": "Test bench"
+      },
+      "desc": {
+        "zh": "匝间测试和动平衡都在这台上做。",
+        "en": "Turn tests and balancing both happen here."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:impregnate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_test_bench",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:winding_copper",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "匝间测试",
+        "en": "Turn-to-turn test"
+      },
+      "desc": {
+        "zh": "八个绕组里固定筛掉一个短路的，拆回铜线。",
+        "en": "One winding in eight is shorted and stripped back to wire."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "machine:test_bench"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:winding_copper",
+          "count": 14
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:solvent",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "回收溶剂",
+        "en": "Recover the solvent"
+      },
+      "desc": {
+        "zh": "把废溶剂从浸漆罐出口接回进口，冷凝调回绝缘漆；不回收就送火炬。",
+        "en": "Pipe waste solvent back to make varnish again, or flare it."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:impregnate"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:waste_solvent",
+          "count": 2000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:enameled_aluminum",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "漆包铝线",
+        "en": "Enamelled aluminium"
+      },
+      "desc": {
+        "zh": "铝线便宜，同样的绕组要多用线，电机也要大一号机座。",
+        "en": "Aluminium is cheaper but needs more wire and a bigger frame."
+      },
+      "pos": [
+        2,
+        -1
+      ],
+      "requires": [
+        "machine:enamel_tower"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:enameled_aluminum",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_aluminum",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:winding_aluminum",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "铝绕组",
+        "en": "Aluminium windings"
+      },
+      "desc": {
+        "zh": "铝线圈浸漆、测试后得到铝绕组。",
+        "en": "Impregnate and test aluminium coils."
+      },
+      "pos": [
+        7,
+        -1
+      ],
+      "requires": [
+        "machine:enameled_aluminum",
+        "machine:test_bench"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "winding_aluminum",
+          "count": 7
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:heat_varnish",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "耐热漆",
+        "en": "Heat varnish"
+      },
+      "desc": {
+        "zh": "绝缘漆掺石英粉提到耐热级，热车间的电机要它。",
+        "en": "Quartz raises the insulation class for warm workshops."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:varnish"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "heat_varnish",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "quartz",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:winding_heat",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "耐热绕组",
+        "en": "Heat-proof winding"
+      },
+      "desc": {
+        "zh": "铜线圈浸耐热漆，可以放在熔化炉和浇铸机旁。",
+        "en": "These survive next to melters and casters."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:heat_varnish",
+        "machine:impregnator"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:winding_heat",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coil_copper",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:silicone_varnish",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "有机硅漆",
+        "en": "Silicone varnish"
+      },
+      "desc": {
+        "zh": "耐热漆再掺硅粉，是最高一级绝缘。",
+        "en": "Silicon powder gives the highest insulation class."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:heat_varnish"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "silicone_varnish",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:winding_silicone",
+      "chapter": "machine:electric_winding",
+      "title": {
+        "zh": "炉旁绕组",
+        "en": "Furnace-side winding"
+      },
+      "desc": {
+        "zh": "高炉、热风炉和转炉旁只有这一级绝缘扛得住。",
+        "en": "Only this class lasts beside blast furnaces and converters."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "machine:silicone_varnish",
+        "machine:impregnator"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:winding_silicone",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coil_copper",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:bearing",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "做轴承",
+        "en": "Bearings"
+      },
+      "desc": {
+        "zh": "钢杆车成圈，研磨球当滚珠。",
+        "en": "Rods make the races and grinding balls roll inside."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_bearing",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "grinding_ball",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_raw",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "定转子装配",
+        "en": "Assemble a motor"
+      },
+      "desc": {
+        "zh": "铁芯、绕组、轴承装进机座，还要做动平衡。",
+        "en": "Core, winding and bearings go into the frame, then balancing."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:bearing",
+        "machine:motor_core",
+        "machine:winding_copper"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_raw",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_constant",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "动平衡和试车",
+        "en": "Balance and run"
+      },
+      "desc": {
+        "zh": "试车台做完动平衡，恒速电机就能用了。",
+        "en": "Balanced on the bench, the constant-speed motor is ready."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:motor_raw"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:motor_constant",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_unit",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "拆轴换电机",
+        "en": "Swap shaft for motor"
+      },
+      "desc": {
+        "zh": "电机贴着接了电缆的机器放，它带的那台新批次快百分之十五，每批少耗电。传动轴带的机器用不上。",
+        "en": "Beside a cabled machine it runs new batches 15% faster at the same power."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:motor_constant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_unit",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_unit_rows",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "给整排配电机",
+        "en": "Motorise the line"
+      },
+      "desc": {
+        "zh": "一台电机只带一台机器，按物流重排时给每台留出电机和电缆的位置。",
+        "en": "One motor serves one machine; leave room for each."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:motor_unit"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_unit",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t3",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_low_loss",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "换低损耗铁芯",
+        "en": "Low-loss motor"
+      },
+      "desc": {
+        "zh": "薄片铁芯的电机快百分之三十，料和工都多。",
+        "en": "Thin laminations give 30% for more material and work."
+      },
+      "pos": [
+        4,
+        -1
+      ],
+      "requires": [
+        "machine:motor_unit",
+        "machine:motor_core_thin"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_unit_low_loss",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_heat",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "热车间电机",
+        "en": "Warm workshop motor"
+      },
+      "desc": {
+        "zh": "熔化炉、浇铸机、电炉旁要耐热级，普通电机带不动它们。",
+        "en": "Melters, casters and furnaces refuse ordinary motors."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:motor_unit",
+        "machine:winding_heat"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_unit_heat",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_furnace",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "炉旁电机",
+        "en": "Furnace-side motor"
+      },
+      "desc": {
+        "zh": "高炉、热风炉、转炉和铸造控制器旁用它。",
+        "en": "Use it beside blast furnaces, stoves, converters and foundries."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:motor_heat",
+        "machine:winding_silicone"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "motor_unit_furnace",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "firebrick",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_frame_al",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "铝绕组电机",
+        "en": "Aluminium motors"
+      },
+      "desc": {
+        "zh": "铝绕组配大机座，省铜不省铁，交一批恒速电机看看划不划算。",
+        "en": "Aluminium windings save copper at the cost of iron."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:winding_aluminum",
+        "machine:motor_raw"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "winding_aluminum",
+          "count": 7
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:drive_motor",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "电机进驱动件",
+        "en": "Motors in drive parts"
+      },
+      "desc": {
+        "zh": "四档驱动件现在吃一台恒速电机。",
+        "en": "A tier four drive now takes a constant-speed motor."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:motor_constant"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:drive_t4",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rubber_gasket",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_hoist",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "起重电机",
+        "en": "Hoist motor"
+      },
+      "desc": {
+        "zh": "恒速电机加绕组和减速齿轮，出力大、转得慢。",
+        "en": "Extra winding and gearing trade speed for lift."
+      },
+      "pos": [
+        3,
+        -2
+      ],
+      "requires": [
+        "machine:motor_constant"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_hoist",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:lifting_magnet",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "电磁吊具",
+        "en": "Lifting magnet"
+      },
+      "desc": {
+        "zh": "起重电机配线圈和钢板，码头吊和堆垛机都靠它搬重件。",
+        "en": "Quay and stacker cranes need it to carry heavy parts."
+      },
+      "pos": [
+        4,
+        -2
+      ],
+      "requires": [
+        "machine:motor_hoist"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "lifting_magnet",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_speed",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "调速电机",
+        "en": "Variable-speed motor"
+      },
+      "desc": {
+        "zh": "恒速电机配真空管做调速，五档驱动件要它。",
+        "en": "Tubes give speed control; tier five drives need it."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:motor_constant"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "motor_speed",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vacuum_tube",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:drive_speed",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "调速驱动件",
+        "en": "Speed-controlled drives"
+      },
+      "desc": {
+        "zh": "电解抛光的五档驱动件里装调速电机。",
+        "en": "Tier five drives are polished around a speed motor."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "machine:motor_speed",
+        "machine:drive_motor"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:drive_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_titanium",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:mag_separator",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "装磁选机",
+        "en": "Magnetic separator"
+      },
+      "desc": {
+        "zh": "冶炼渣和赤泥里还有铁，磁选出来接回选矿线。",
+        "en": "Slag and red mud still hold iron."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "machine:motor_constant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "magnetic_separator",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:mag_slag",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "磁选炉渣",
+        "en": "Separate slag"
+      },
+      "desc": {
+        "zh": "八份渣选出两份铁粉，废水要接走。",
+        "en": "Eight slag yield two iron dust plus waste water."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "machine:mag_separator"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:waste_water",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "slag",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:motor_supply",
+      "chapter": "machine:electric_motor",
+      "title": {
+        "zh": "电机供货",
+        "en": "Motor supply"
+      },
+      "desc": {
+        "zh": "整厂换电机要成批地出，攒够一批交上来。",
+        "en": "A whole plant needs motors by the batch."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:motor_unit_rows"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "motor_constant",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 16
+        }
+      ],
+      "repeat_ms": 1200000,
+      "optional": true
+    }
+  ]
+}

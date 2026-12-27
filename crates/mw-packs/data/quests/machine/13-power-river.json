@@ -1,0 +1,489 @@
+{
+ "chapters": [
+  {
+   "id": "machine:river_dam",
+   "title": {
+    "zh": "河坝水电",
+    "en": "River dams"
+   },
+   "group": {
+    "zh": "电力",
+    "en": "Power"
+   },
+   "icon": "reservoir_gauge",
+   "order": 137
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:river_gauge_build",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "造水位计",
+    "en": "Build a gauge"
+   },
+   "desc": {
+    "zh": "水库水位计是整座水电站的主控，先造一只。",
+    "en": "The gauge runs the whole station."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "reservoir_gauge",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:river_wall_first",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "备坝体",
+    "en": "Stack the wall"
+   },
+   "desc": {
+    "zh": "每块坝体最多挡十六格水，先备八块。",
+    "en": "Each wall block holds sixteen water cells."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:river_gauge_build"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dam_wall_block",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:river_gauge_place",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "定坝址",
+    "en": "Pick the site"
+   },
+   "desc": {
+    "zh": "找一片高处的水面，把水位计放在水边最低的位置。",
+    "en": "Set the gauge at the lowest edge of a high pool."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:river_wall_first"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "reservoir_gauge"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_wall_place",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "砌坝",
+    "en": "Raise the dam"
+   },
+   "desc": {
+    "zh": "从水位计接出坝体，沿水边砌过去。",
+    "en": "Run wall blocks from the gauge along the water."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:river_gauge_place"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dam_wall_block"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_turbine_place",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "装水轮机",
+    "en": "Fit a turbine"
+   },
+   "desc": {
+    "zh": "二级水轮发电机组贴着水位计放，接上线缆。",
+    "en": "Set a turbine beside the gauge and cable it."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:river_wall_place"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "turbine_unit_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_turbine_row",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "加机组",
+    "en": "More units"
+   },
+   "desc": {
+    "zh": "机组能接成串。丰水期多开一台，少泄掉一份水。交三台备用。",
+    "en": "Units chain up; fewer spills in the wet season."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:river_turbine_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "turbine_unit_t2",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_long_dam",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "长坝",
+    "en": "A longer dam"
+   },
+   "desc": {
+    "zh": "坝短了装不下整片水，交三十二块把库面围大。",
+    "en": "A short dam cannot hold the whole pool."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:river_wall_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dam_wall_block",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:river_dry_season",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "过枯水期",
+    "en": "Ride out the dry"
+   },
+   "desc": {
+    "zh": "枯水期来水只有平均的一半，备两只储能柜顶着。",
+    "en": "Dry season halves the inflow; keep storage."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:river_long_dam"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "battery_t2",
+      "battery_t3"
+     ],
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_cascade_gauge",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "下游第二级",
+    "en": "A second stage"
+   },
+   "desc": {
+    "zh": "上游放下来的水还能再用一次。九十六格内更低处再立一只水位计。",
+    "en": "Use the water again further down, within 96 blocks."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:river_turbine_row"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "reservoir_gauge",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:river_cascade_wall",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "下游筑坝",
+    "en": "Dam downstream"
+   },
+   "desc": {
+    "zh": "下游库只接上游的水，坝要接得住泄洪，备好砌坝的砂石。",
+    "en": "The lower pool must catch the spill; bring stone and sand."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "machine:river_cascade_gauge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sand",
+     "count": 64
+    },
+    {
+     "type": "have",
+     "item": "cobble",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:river_cascade_units",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "梯级出力",
+    "en": "Cascade output"
+   },
+   "desc": {
+    "zh": "下游也装上机组，两级一起排，出力大了换粗线。",
+    "en": "Two stages need a heavier line."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "machine:river_cascade_wall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cable_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_line_out",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "送电出山",
+    "en": "Bring it home"
+   },
+   "desc": {
+    "zh": "坝址离厂远，把线缆送过去。",
+    "en": "Dams sit far from the plant; haul cable."
+   },
+   "pos": [
+    8,
+    4
+   ],
+   "requires": [
+    "machine:river_turbine_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t2",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:river_spares",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "备件仓",
+    "en": "Spare parts"
+   },
+   "desc": {
+    "zh": "水电站常年运转，在坝上存一批备件。",
+    "en": "Stock spares at the dam."
+   },
+   "pos": [
+    10,
+    4
+   ],
+   "requires": [
+    "machine:river_line_out"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gear",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "iron_plate",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:river_all",
+   "chapter": "machine:river_dam",
+   "title": {
+    "zh": "梯级水电",
+    "en": "Cascade hydro"
+   },
+   "desc": {
+    "zh": "两级库、长坝、外送线都齐了，交一批高压线缆并网。",
+    "en": "Two pools, long walls and a line home."
+   },
+   "pos": [
+    12,
+    4
+   ],
+   "requires": [
+    "machine:river_cascade_units",
+    "machine:river_dry_season",
+    "machine:river_spares"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t3",
+     "count": 96
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

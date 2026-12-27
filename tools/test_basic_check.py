@@ -27,6 +27,19 @@ class BasicCheckTest(unittest.TestCase):
         changed = ["crates/core/README.md", "crates/core/data/items.json", "docs/guides/collaboration.md"]
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])
 
+    def test_queue_compiles_everything_and_skips_unit_tests(self):
+        changed = ["crates/core/src/lib.rs"]
+        self.assertEqual(basic.queue_commands(changed, KNOWN, "root", "lint"),
+                         [["cargo", "check", "--locked", "--workspace", "--all-targets"]])
+        self.assertEqual(basic.queue_commands(changed, KNOWN, "root", "test"), [])
+        self.assertEqual(basic.queue_commands(["docs/guides/collaboration.md", "README.md"], KNOWN, "root", "lint"), [])
+
+    def test_queue_keeps_the_content_smoke_tests(self):
+        changed = ["crates/mw-content/data/items.json"]
+        known = basic.packages()
+        self.assertTrue(basic.queue_commands(changed, known, "root", "test"))
+        self.assertTrue(basic.queue_commands(changed, known, "client", "test"))
+
     def test_toolchain_change_checks_the_whole_workspace(self):
         changed = ["client/rust-toolchain.toml"]
         self.assertEqual(basic.affected(changed, KNOWN, "client"), ["app"])
