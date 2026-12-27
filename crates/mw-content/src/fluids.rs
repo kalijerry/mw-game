@@ -82,7 +82,7 @@ mod tests {
                 .map(|(k, _)| k.as_str());
             let burners = d.fluid_generators.iter().flat_map(|g| {
                 let reagents = g.oxidizer.iter().chain(&g.product);
-                let fuels = g.fuels.iter().map(|(k, _)| k.as_str());
+                let fuels = g.fuels.keys().map(String::as_str);
                 fuels.chain(reagents.map(|r| r.fluid.as_str()))
             });
             for key in recipes.chain(burners) {
