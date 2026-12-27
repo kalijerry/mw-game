@@ -119,6 +119,7 @@ impl Hall {
         let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
         conditions.held = stuck.map(|(&r, _)| r).collect();
         self.line.advance(TICK_MS, &conditions);
+        self.gauge.record(&self.line, &conditions);
         let floor = Floor {
             catalog,
             ports: &self.ports,

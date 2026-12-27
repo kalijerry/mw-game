@@ -266,6 +266,7 @@ impl PlantSite {
             cleanliness: hall.air.percent(),
             required: hall.required,
             depth: hall.depth,
+            bottleneck: hall.gauge.found().cloned(),
             devices: groups().map(|g| g.devices()).sum(),
             busy: groups().map(|g| g.busy()).sum(),
             demand: hall.demand(),

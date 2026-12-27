@@ -9,6 +9,7 @@ use mw_process_window::Library;
 use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
+use crate::bottleneck::Gauge;
 use crate::catalog::Catalog;
 use crate::crew::Crew;
 use crate::haul::{Floor, Haul, LOAD};
@@ -64,6 +65,8 @@ pub(crate) struct Hall {
     pub aisles: Aisles,
     /// 岗位上有谁。
     pub crew: Crew,
+    /// 按实际记录找瓶颈；不入档。
+    pub gauge: Gauge,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
     /// 接到工艺库的机台，只有它们用得上卡；清点时重算，不入档。
@@ -116,6 +119,7 @@ impl Hall {
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
+            gauge: Gauge::default(),
             cards: Library::default(),
             linked: BTreeSet::new(),
             placed: BTreeMap::new(),
