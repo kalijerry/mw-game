@@ -17270,6 +17270,16 @@
       },
       "render": "cutout"
     },
+    "base:flywheel_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_battery_amber_t2",
+        "side": "tech_pearl_machine_battery_amber_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -29912,6 +29922,16 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:salt_heat_store_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_battery_amber_t3",
+        "side": "tech_pearl_machine_battery_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
     },
     "base:sampler_t2": {
       "emission": 0.35,

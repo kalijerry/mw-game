@@ -1093,6 +1093,7 @@ fluid_pipe_t6
 fluid_pipe_t7
 fluorescent_panel
 fluorescent_tube
+flywheel_t2
 former_t1
 former_t2
 former_t3
@@ -2125,6 +2126,7 @@ rune_blank
 saddle
 safe
 salt
+salt_heat_store_t3
 sample_case
 sample_supplement
 sampler_t2

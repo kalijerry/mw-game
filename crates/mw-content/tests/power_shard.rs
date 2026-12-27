@@ -20,6 +20,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "liquids",
             "machines",
             "shafts",
+            "storages",
             "transformers"
         ]
     );

@@ -139,6 +139,10 @@
    "free": "constant"
   }
  ],
+ "storages": [
+  {"block": "base:flywheel_t2", "tier": 2, "width": 4, "capacity_units": 3600, "leak": 4, "charge": "any", "priority": 2},
+  {"block": "base:salt_heat_store_t3", "tier": 3, "width": 1, "capacity_units": 9000000, "leak": 1, "charge": "any", "priority": 3}
+ ],
  "diodes": [
   "base:grid_diode"
  ],

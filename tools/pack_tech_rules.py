@@ -23,7 +23,7 @@ component_line_controller | hull control chip glow
 line_(casing|segment)|particle_array_shell | hull shell bricks glow
 assembler | pearl machine gear glow
 augment_pod | pearl machine person violet
-battery | pearl machine battery amber
+battery|flywheel|salt_heat_store | pearl machine battery amber
 beam_controller | hull control beam crystal
 beam_splitter | hull port split crystal
 beam_turntable | hull port swap crystal
