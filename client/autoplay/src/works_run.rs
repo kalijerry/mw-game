@@ -25,6 +25,9 @@ pub(crate) fn run_works(opts: &Opts, names: &str) -> Result<(), String> {
             let mut bot = Bot::spawn(dir, opts.seed, cfg.clone())?;
             bot.diary.loud = opts.loud;
             bot.set_rate(opts.rate);
+            if opts.peaceful {
+                bot.peaceful()?;
+            }
             bot.run_work(name, opts.seed)
         })?);
     }

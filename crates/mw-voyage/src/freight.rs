@@ -14,6 +14,18 @@ pub const ORE_MS: u64 = 2_000;
 pub const PERIOD_MS: u64 = 600_000;
 /// 一舱最多装多少份。
 pub const POD_CAPACITY: u32 = 400;
+/// 轻质货舱内衬的物品键。
+pub const LINER: &str = "cargo_liner";
+/// 垫了轻质货舱内衬的一舱最多装多少份。
+pub const LINED_CAPACITY: u32 = 600;
+/// 装舱时向发射台要的东西。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ask {
+    /// 这一班要烧的燃料份数。
+    Fuel(u64),
+    /// 一件货舱内衬。给得出就多装，燃料不另算。
+    Liner,
+}
 /// 发射台最多存多少份，满了钻机空转。
 pub const HOLD_CAPACITY: u32 = 4_000;
 /// 本土收不下时最多积压几舱，再多就不发射，免得白烧燃料。
@@ -80,14 +92,27 @@ impl Freight {
 
     /// 推进到 `now`。每到节拍装一舱，`pay` 按份数付燃料，付不出就这一班不发。
     pub fn advance(&mut self, now: u64, segments: u32, mut pay: impl FnMut(u64) -> bool) {
+        self.load(now, segments, |ask| match ask {
+            Ask::Fuel(units) => pay(units),
+            Ask::Liner => false,
+        });
+    }
+
+    /// 同 [`Self::advance`]，另外在存货装不进一舱时要内衬。
+    pub fn load(&mut self, now: u64, segments: u32, mut take: impl FnMut(Ask) -> bool) {
         if self.drills == 0 {
             return;
         }
         while self.next_ms <= now {
             let depart = self.next_ms;
             self.produce(depart);
-            let cargo = self.hold.min(POD_CAPACITY);
-            if cargo > 0 && self.pods.len() < MAX_PODS && pay(flight_fuel(segments, cargo)) {
+            let mut cargo = self.hold.min(POD_CAPACITY);
+            let fuel = Ask::Fuel(flight_fuel(segments, cargo));
+            if cargo > 0 && self.pods.len() < MAX_PODS && take(fuel) {
+                // 燃料付了才要内衬；没有多出来的货就不费内衬。
+                if self.hold > cargo && take(Ask::Liner) {
+                    cargo = self.hold.min(LINED_CAPACITY);
+                }
                 self.hold -= cargo;
                 self.pods.push(Pod {
                     arrive_ms: depart + u64::from(segments) * SEGMENT_MS,
@@ -162,6 +187,30 @@ impl Freight {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_liner_carries_half_as_much_again_on_the_same_fuel() {
+        let mut f = Freight::default();
+        f.set_drills(0, 3);
+        let mut asked = Vec::new();
+        f.load(PERIOD_MS, 2, |ask| {
+            asked.push(ask);
+            true
+        });
+        assert_eq!(asked, [Ask::Fuel(flight_fuel(2, POD_CAPACITY)), Ask::Liner]);
+        assert_eq!((f.pods[0].cargo, f.hold), (LINED_CAPACITY, 300));
+    }
+
+    #[test]
+    fn a_half_empty_pod_keeps_its_liner() {
+        let mut f = Freight::default();
+        f.set_drills(0, 1);
+        f.load(PERIOD_MS, 2, |ask| {
+            assert!(matches!(ask, Ask::Fuel(_)));
+            true
+        });
+        assert_eq!(f.pods[0].cargo, 300);
+    }
 
     /// 设计样例：远外域一座钻机，第 600 秒发 300 份、燃料 140，第 720 秒到。
     #[test]

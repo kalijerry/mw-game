@@ -19,6 +19,7 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "piece_stopped"
         | "piece_off"
         | "plant_off_lane"
+        | "plant_spark"
         | "piece_no_control"
         | "piece_no_power"
         | "piece_no_loader"

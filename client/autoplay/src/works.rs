@@ -12,6 +12,7 @@ mod light_omni;
 mod outside;
 mod particle;
 mod report;
+mod steam;
 mod supply;
 mod survey;
 mod tungsten;
