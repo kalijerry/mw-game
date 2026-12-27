@@ -93,6 +93,7 @@ WIRING = {
         "mw-logistics", "mw-machine", "mw-pathfind", "mw-power", "mw-runtime",
         "mw-world",
     }),
+    "mw-mod-cold": ("crates/mw-mod-cold", {"mw-cold", "mw-machine", "mw-runtime", "mw-world"}),
     "mw-mod-machine": ("crates/mw-mod-machine", {
         "mw-content", "mw-items", "mw-machine", "mw-plant-parts", "mw-power",
         "mw-power-opt", "mw-runtime", "mw-structure", "mw-world", "mw-yield",
@@ -164,12 +165,12 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-items", "mw-machine", "mw-magic", "mw-vault",
-        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-beam", "mw-beam", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
+        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-cold", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-beam", "mw-beam", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-physics", "mw-quest", "mw-runtime", "mw-works", "mw-world", "serde", "serde_json",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {
-        "mw-circuit", "mw-controller", "mw-filter", "mw-program", "mw-script",
-        "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
+        "mw-circuit", "mw-cold", "mw-controller", "mw-filter", "mw-program", "mw-script",
+        "mw-camera", "mw-gridstore", "mw-items", "mw-logistics", "mw-machine", "mw-mod-camera", "mw-mod-cold", "mw-mod-endgame-site", "mw-mod-factory", "mw-mod-fluidfield", "mw-mod-logistics", "mw-mod-machine",
         "mw-mod-plant", "mw-mod-power", "mw-mod-research", "mw-mod-powerplant", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-beam", "mw-beam", "mw-mod-storage", "mw-mod-structure", "mw-plant-hall", "mw-plant-line", "mw-power", "mw-runtime", "mw-save", "mw-vehicle-plan", "mw-works", "mw-world", "mw-worldgen",
     }),
     "mw-pack-host": ("apps/mw-pack-host", {"mw-runtime"}),

@@ -7,7 +7,7 @@ mod remote;
 
 pub use remote::MachineCmd;
 pub(super) use remote::RemoteMachine;
-pub(super) use remote::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
+pub(super) use remote::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE, KIND_WITHDRAW};
 
 use super::VoxelUi;
 use mw_play::VoxelGame;

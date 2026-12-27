@@ -27,6 +27,8 @@ mod distill;
 mod dye;
 mod enrich;
 mod furnace;
+pub mod garden;
+mod garden_codec;
 mod gate_rules;
 mod gates;
 mod gear;
