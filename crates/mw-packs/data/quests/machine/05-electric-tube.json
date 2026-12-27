@@ -23,12 +23,12 @@
         "en": "Vacuum tubes"
       },
       "desc": {
-        "zh": "玻璃、铜线和铜板在装配机里做成真空管。四档控制板要它。",
-        "en": "The assembler makes tubes from glass, wire and copper plate. Tier 4 control boards need them."
+        "zh": "未老化管进二档熔炉老化，八支里筛掉一支。合格的才是真空管。",
+        "en": "Age the raw tubes in a tier 2 furnace; one in eight is screened out. The rest are vacuum tubes."
       },
       "pos": [
-        0,
-        0
+        2,
+        1
       ],
       "tasks": [
         {
@@ -43,6 +43,9 @@
           "item": "glass",
           "count": 8
         }
+      ],
+      "requires": [
+        "machine:tube_unaged"
       ]
     },
     {
@@ -145,6 +148,100 @@
       ],
       "optional": true,
       "repeat_ms": 3600000
+    },
+    {
+      "id": "machine:tube_bulb",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "吹玻壳",
+        "en": "Glass bulbs"
+      },
+      "desc": {
+        "zh": "成型机把一块玻璃做成两个玻壳。",
+        "en": "The former makes two bulbs from one glass."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_bulb",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_filament",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "阴极丝",
+        "en": "Cathode filament"
+      },
+      "desc": {
+        "zh": "镍线在拉丝机里再拉细成阴极丝。",
+        "en": "The wire drawer draws nickel wire down into cathode filament."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_filament",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_nickel",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_unaged",
+      "chapter": "machine:electric_tube",
+      "title": {
+        "zh": "抽真空封装",
+        "en": "Evacuate and seal"
+      },
+      "desc": {
+        "zh": "玻壳、阴极丝、铜板和橡胶垫圈在装配机里抽气封口。四路料缺一样就停。",
+        "en": "The assembler evacuates and seals bulb, filament, copper plate and gasket. Any missing feed stalls it."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:tube_bulb",
+        "machine:tube_filament"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tube_unaged",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rubber_gasket",
+          "count": 4
+        }
+      ]
     }
   ]
 }
