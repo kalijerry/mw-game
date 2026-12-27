@@ -63,7 +63,7 @@ pub struct VisualMetrics {
     pub digest: u64,
 }
 
-const MAX_SAMPLES: usize = 4096;
+mod sampling;
 
 #[derive(Default)]
 struct RunLatch {
@@ -255,12 +255,12 @@ impl VisualDetector {
 }
 
 fn sample_frame(rgba: &[u8], count: usize) -> (Vec<u8>, f64, f64, u64) {
-    let stride = (count / MAX_SAMPLES).max(1);
-    let mut rgb = Vec::with_capacity((count / stride) * 3 + 3);
+    let indices = sampling::indices(count);
+    let mut rgb = Vec::with_capacity(indices.len() * 3);
     let (mut sl, mut sr, mut sg, mut sb, mut sr2, mut sg2, mut sb2) =
         (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let (mut hash, mut n) = (0xcbf2_9ce4_8422_2325u64, 0usize);
-    for idx in (0..count).step_by(stride) {
+    for idx in indices {
         let (r, g, b) = (rgba[idx * 4], rgba[idx * 4 + 1], rgba[idx * 4 + 2]);
         for byte in [r, g, b] {
             rgb.push(byte);
