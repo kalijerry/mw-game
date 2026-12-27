@@ -12,6 +12,7 @@ except ImportError:  # the naming job runs without the imaging library
 from gen_default_pack import MORE_ITEMS, shard_item_keys
 from pack_glyphs import SIGNS
 from pack_item_looks import RULES, WORD_SIGNS, look_of, table_icons
+from pack_tables import read_icons
 
 PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 
@@ -43,7 +44,7 @@ class ItemLooks(unittest.TestCase):
         self.assertLessEqual(named | set(WORD_SIGNS.values()), set(SIGNS))
 
     def test_dropped_items_point_at_shipped_icons(self):
-        icons = json.loads((PACK / "models/icons.json").read_text(encoding="utf-8"))["icons"]
+        icons = read_icons(PACK)
         missing = [i["texture"] for i in icons if not (PACK / "textures" / (i["texture"] + ".png")).is_file()]
         self.assertEqual(missing, [])
 

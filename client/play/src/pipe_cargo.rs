@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TrainMark,
-    Wagon, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TetherMark,
+    TrainMark, Wagon, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;
@@ -86,6 +86,21 @@ impl VoxelGame {
             (None, Some(factory)) => {
                 let at = cell_at(self.player().body.pos);
                 factory.rocket_marks(at.to_array(), SHIP_RADIUS)
+            }
+            (None, None) => Vec::new(),
+        };
+        marks.into_iter().map(|m| m.after(ms)).collect()
+    }
+
+    /// 附近的缆绳和爬升器。单机读本机工厂，联机是最近一次服务端回来的。
+    pub fn tethers(&self) -> Vec<TetherMark> {
+        let ms = self.since_marks();
+        let factory = self.dim.simulation.state().factory.as_ref();
+        let marks = match (&self.remote_life, factory) {
+            (Some(life), _) => life.marks.tethers.clone(),
+            (None, Some(factory)) => {
+                let at = cell_at(self.player().body.pos);
+                factory.tether_marks(at.to_array(), SHIP_RADIUS)
             }
             (None, None) => Vec::new(),
         };

@@ -12,7 +12,15 @@ pub(crate) fn mark_windows(registry: &mut Registry) -> Result<(), String> {
         .into_iter()
         .collect();
     registry.mark_usable(|name| {
-        name == crate::GRINDSTONE || machines.contains(name) || crate::has_site_page(name)
+        name == crate::GRINDSTONE || machines.contains(unfaced(name)) || crate::has_site_page(name)
     });
     Ok(())
+}
+
+/// 去掉朝向后缀：`base:spinner:east` 和 `base:spinner` 是同一台机器。
+fn unfaced(name: &str) -> &str {
+    match name.rsplit_once(':') {
+        Some((base, "east" | "south" | "west" | "up" | "down")) => base,
+        _ => name,
+    }
 }

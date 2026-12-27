@@ -63,11 +63,13 @@ pub struct Content {
     pub(crate) warmups: Vec<(BlockId, u64)>,
     /// 机器方块里要拉开距离的配方。
     pub(crate) standoffs: Vec<(BlockId, std::collections::BTreeSet<u32>)>,
+    pub(crate) heat_links: Vec<(BlockId, std::collections::BTreeSet<u32>)>,
     /// 机器方块的换产清洗表。
     pub(crate) flushes: Vec<(BlockId, std::collections::BTreeMap<u32, u64>)>,
     pub(crate) bulks: Vec<(BlockId, u32)>,
     pub(crate) world_inputs: Vec<(BlockId, mw_machine::WorldInput)>,
     pub(crate) controlled: Vec<BlockId>,
+    pub(crate) outfalls: Vec<BlockId>,
     pub(crate) recipes: BTreeMap<BlockId, Vec<Recipe>>,
     fluids: &'static [String],
     pub(crate) skipped: Vec<String>,

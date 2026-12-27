@@ -36,6 +36,7 @@ combat = ["mw-play/combat"]
 claims = ["dep:mw-mod-claims", "dep:mw-runtime"]
 
 [dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }
 mw-lab-reconstruction = { path = "../lab/reconstruction", optional = true }
 mw-scene.workspace = true
 mw-play = { path = "../play", default-features = false }

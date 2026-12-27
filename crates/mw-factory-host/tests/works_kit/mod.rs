@@ -10,6 +10,7 @@ pub const TERMINAL: BlockPos = BlockPos::new(2, 2, 12);
 pub struct Works {
     pub hall: Hall,
     fluids: Vec<BlockPos>,
+    drains: Vec<BlockPos>,
     out: BlockPos,
 }
 
@@ -37,13 +38,11 @@ pub fn raise(
             x += 1;
             continue;
         }
-        let hull = hulls().iter().find(|h| h.block == *name).unwrap();
-        let [w, h, d] = hull.size;
+        // 没有立体造型的设备占一格。
+        let hull = hulls().iter().find(|h| h.block == *name);
+        let ([w, h, d], home) = hull.map_or(([1, 1, 1], [0, 0, 0]), |h| (h.size, h.home()));
         let south = if *name == shift.0 { shift.1 } else { 0 };
-        hall.put(
-            BlockPos::new(coord(x + hull.home()[0]), 2, coord(3 + south)),
-            name,
-        );
+        hall.put(BlockPos::new(coord(x + home[0]), 2, coord(3 + south)), name);
         (x, high, deep) = (x + w, high.max(h), deep.max(d + south));
     }
     let far = BlockPos::new(coord(x + 2), coord(high + 3), coord(deep + 16));
@@ -71,9 +70,9 @@ pub fn raise(
         .iter()
         .map(|_| port(&mut hall, "port_fluid_in_t3"))
         .collect();
-    for _ in 0..drains {
-        port(&mut hall, "port_fluid_out_t3");
-    }
+    let drains = (0..drains)
+        .map(|_| port(&mut hall, "port_fluid_out_t3"))
+        .collect();
     let out = port(&mut hall, "port_item_out");
     for z in [5, 7, 9, 11] {
         hall.put(BlockPos::new(far.x, 2, z), "port_energy_t5");
@@ -92,6 +91,7 @@ pub fn raise(
     let mut works = Works {
         hall,
         fluids: taps,
+        drains,
         out,
     };
     works.fill(fluids);
@@ -110,5 +110,22 @@ impl Works {
 
     pub fn made(&self, key: &str) -> u32 {
         self.hall.output(self.out, key)
+    }
+
+    /// 流体出口里攒了多少这种流体。
+    #[allow(dead_code)]
+    pub fn drained(&self, key: &str) -> u32 {
+        let shop = &self.hall.state.industry;
+        let id = shop.shop.fluid_id(key).unwrap();
+        let held = |m: &Machine| {
+            let tanks = m.tanks_out.iter().map(|t| t.read().unwrap().contents());
+            tanks
+                .flatten()
+                .filter(|(f, _)| *f == id)
+                .map(|(_, n)| n)
+                .sum()
+        };
+        let each = |&at: &BlockPos| shop.read_machine(at, held).unwrap_or(0);
+        self.drains.iter().map(each).sum::<u32>()
     }
 }

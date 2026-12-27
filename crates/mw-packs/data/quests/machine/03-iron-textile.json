@@ -555,6 +555,234 @@
      "count": 4
     }
    ]
+  },
+  {
+   "id": "machine:tx_mill",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "天轴车间",
+    "en": "Line shaft shop"
+   },
+   "desc": {
+    "zh": "按一键图纸搭纺织车间：梳棉机和细纱机要排在一条直线上。",
+    "en": "Raise the textile shop from its plan; card and frame share one line shaft."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:tx_card"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_textile",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "textile_card_t3",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "textile_frame_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_mill_canvas",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "整厂帆布",
+    "en": "Mill canvas"
+   },
+   "desc": {
+    "zh": "沤好的纤维进厂，经并捻机和动力织机出帆布。",
+    "en": "Feed retted fiber and let the doubler and power loom turn it into canvas."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "machine:tx_mill"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "textile_doubler_t3",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "textile_loom_t3",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "canvas",
+     "count": 30
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "retted_fiber",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_wide",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "宽幅断头",
+    "en": "Wide and brittle"
+   },
+   "desc": {
+    "zh": "宽幅织机吃粗纱，出布快但断头多；要省纱就用手织机。",
+    "en": "The wide loom is fast on coarse yarn but breaks more of it; a hand loom wastes less."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "machine:tx_mill"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "textile_wide_loom_t3",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "cloth",
+     "count": 28
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "yarn",
+     "count": 24
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_mill_bleach",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "另起染整间",
+    "en": "Bleaching apart"
+   },
+   "desc": {
+    "zh": "漂白机要水，还得离梳棉机远远的。",
+    "en": "The bleaching vat needs water and must stand well clear of the card."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "requires": [
+    "machine:tx_wide"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "textile_bleach_vat_t3",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "bleached_cloth",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ash_plant",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_twill",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "斜纹耐磨",
+    "en": "Hard-wearing twill"
+   },
+   "desc": {
+    "zh": "装配机把粗纬细经交成斜纹布，可以直接打铺盖。",
+    "en": "Cross coarse weft with fine warp in the assembler; twill makes a bedroll without felt."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:tx_spin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "twill_cloth",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "yarn",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_rag",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "废布回浆",
+    "en": "Rags to pulp"
+   },
+   "desc": {
+    "zh": "用旧的滤布和剩布进破碎机打成浆，再晾成纸。",
+    "en": "Crush spent filter cloth or spare cloth back into pulp for paper."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:tx_filter"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:wood_pulp",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "paper",
+     "count": 16
+    }
+   ]
   }
  ]
 }

@@ -53,6 +53,8 @@ pub struct Depot {
     pub channel: u8,
     /// 同一张库网的代号：同一维度里代号相同就在同一张网。
     pub net: BlockPos,
+    /// 打包器：量子机算好了这个维度的航线。
+    pub routed: bool,
     /// 拆包器：这张网现在缺什么、缺多少。
     pub wants: Named,
 }
@@ -129,6 +131,7 @@ impl VaultNet {
         }
         found.retain(|f| self.is_depot(f.0));
         found.sort();
+        let routed = factory.routed();
         let leads = self.lead_desks(factory);
         let mut nets: Vec<BlockPos> = Vec::new();
         let mut out = Vec::new();
@@ -148,6 +151,7 @@ impl VaultNet {
                 packer,
                 channel,
                 net,
+                routed: packer && routed,
                 wants,
             });
         }

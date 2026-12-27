@@ -63,7 +63,8 @@ fn default_pack_files_parse() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     assert_eq!(parse_manifest(&read("pack.json")).unwrap().id, "default");
-    let blocks = parse_blocks(&read("blocks.json")).unwrap();
+    let blocks =
+        parse_blocks(&mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap()).unwrap();
     assert!(blocks.len() > 20 && blocks["base:water"].render == Render::Translucent);
     assert!(blocks.values().all(|b| (0..6).all(|f| b.face(f).is_some())));
 }

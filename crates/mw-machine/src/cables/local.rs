@@ -53,6 +53,9 @@ impl Factory {
         self.machines.bind(&mut self.plant, &net.attach);
         let tiers = self.driven_tiers(&net);
         self.apply_converters();
+        let panels = self.power.sun_panels();
+        let bonus = self.cables.converters.inverter_bonus(&net, &nodes, &panels);
+        self.power.set_inverter_bonus(bonus);
         let grid = self.plant.grid_mut();
         grid.defer_topology();
         grid.set_network(net.nodes, std::mem::take(&mut net.links));
@@ -146,6 +149,8 @@ impl Factory {
             || occupied(pos)
             || Face::ALL.iter().any(|&f| occupied(pos.neighbor(f)))
             || self.cables.bus.touches(pos)
+            // 剪断电缆会改变逆变站带的板数，得整张重接。
+            || self.cables.converters.has_station()
             || self.machines.has_parked(pos)
             || self.power.has_parked(pos)
             || [old, new]

@@ -252,7 +252,7 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "check_pack": set(),
-    "pack_digest": set(),
+    "pack_digest": set(), "pack_tables": set(),
     "pack_creatures": {"pack_canvas", "pack_fauna", "pack_palette"},
     "pack_creature_models": {"pack_creature_plans", "pack_fauna"}, "pack_creature_plans": {"pack_creature_extras", "pack_creature_models_wild", "pack_creature_plans_more"}, "pack_creature_extras": {"pack_creature_models_wild"}, "pack_creature_plans_more": {"pack_creature_models_wild"}, "pack_fauna": set(),
     "pack_creature_models_wild": set(),
@@ -268,6 +268,8 @@ ALLOWED = {
 }
 for user in ("pack_manifest", "gen_default_pack"):
     ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}
+for user in ("pack_block_icons", "pack_manifest", "pack_icons_index", "gen_default_pack", "check_pack"):
+    ALLOWED[user] |= {"pack_tables"}
 
 
 class BoundaryTests(unittest.TestCase):

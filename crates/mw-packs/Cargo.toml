@@ -20,6 +20,7 @@ machine = [
     "dep:mw-mod-decay",
     "dep:mw-mod-endgame-site",
     "dep:mw-mod-machine",
+    "dep:mw-mod-quantum",
     "dep:mw-radio",
     "dep:mw-works",
 ]
@@ -66,6 +67,7 @@ plant = [
     "dep:mw-mod-rail",
     "dep:mw-mod-seaport",
     "dep:mw-mod-tether",
+    "dep:mw-process-window",
 ]
 powerplant = ["dep:mw-mod-powerplant"]
 factory = [
@@ -129,6 +131,7 @@ mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
 mw-mod-plant = { path = "../mw-mod-plant", optional = true }
+mw-process-window = { path = "../mw-process-window", optional = true }
 mw-mod-launch = { path = "../mw-mod-launch", optional = true }
 mw-mod-seaport = { path = "../mw-mod-seaport", optional = true }
 mw-mod-rail = { path = "../mw-mod-rail", optional = true }
@@ -138,6 +141,7 @@ mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
 mw-decay = { workspace = true, optional = true }
 mw-mod-decay = { workspace = true, optional = true }
+mw-mod-quantum = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }
 mw-mod-tether = { path = "../mw-mod-tether", optional = true }
@@ -175,4 +179,5 @@ mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }
 
 [dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
 mw-vehicle-plan.workspace = true

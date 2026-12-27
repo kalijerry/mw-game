@@ -5,10 +5,14 @@ use std::collections::BTreeMap;
 use mw_antimatter::{Maker, Supply, Target, Trap, TrapSize};
 use mw_world::{BlockId, BlockPos, BlockRegistry, WorldEvent};
 
+use crate::dock::Run;
+
 /// 配电柜离磁阱最远几格（三轴各自不超过这个数）。
 const POWER_REACH: u64 = 2;
 /// 磁阱离打靶点最远几格。
 const TRAP_REACH: u64 = 4;
+/// 打靶点在这么近的转运台负责发瓶。
+const SOURCE_REACH: u64 = 8;
 /// 用反物质的设备离磁阱最远几格。
 const USE_REACH: u64 = 4;
 /// 打靶点收到束时的能量；束流终端保证了这个下限。
@@ -24,6 +28,8 @@ pub enum Cell {
     Trap(TrapSize),
     /// 配电柜。
     Power,
+    /// 转运台。
+    Dock,
 }
 
 /// 宿主给的外部条件。
@@ -52,13 +58,15 @@ pub struct AntimatterSite {
     pub(crate) cells: BTreeMap<BlockPos, Cell>,
     pub(crate) makers: BTreeMap<BlockPos, Maker>,
     pub(crate) traps: BTreeMap<BlockPos, Trap>,
+    /// 发瓶的转运台手里的瓶。
+    pub(crate) runs: BTreeMap<BlockPos, Run>,
     /// 不满一秒的余数。
     pub(crate) pending: u64,
     /// 累计排空掉的份数。
     pub(crate) dumped: u64,
 }
 
-fn near(a: BlockPos, b: BlockPos, reach: u64) -> bool {
+pub(crate) fn near(a: BlockPos, b: BlockPos, reach: u64) -> bool {
     a.x.abs_diff(b.x) <= reach && a.y.abs_diff(b.y) <= reach && a.z.abs_diff(b.z) <= reach
 }
 
@@ -91,6 +99,7 @@ impl AntimatterSite {
             }
             self.makers.remove(&pos);
             self.traps.remove(&pos);
+            self.runs.remove(&pos);
             match cell {
                 Some(cell) => self.insert(pos, cell),
                 None => {
@@ -109,7 +118,7 @@ impl AntimatterSite {
             Cell::Trap(size) => {
                 self.traps.insert(pos, Trap::new(size));
             }
-            Cell::Power => {}
+            Cell::Power | Cell::Dock => {}
         }
     }
 
@@ -165,6 +174,11 @@ impl AntimatterSite {
             }
             self.dumped += left;
         }
+        self.shuttle(TICK);
+    }
+
+    pub(crate) fn is_source(&self, dock: BlockPos) -> bool {
+        self.makers.keys().any(|&p| near(p, dock, SOURCE_REACH))
     }
 
     /// `pos` 是磁阱时给它的读数。

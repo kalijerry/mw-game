@@ -89,13 +89,18 @@ pub struct FactoryState {
     pub gravity: mw_mod_endgame_site::GravitySite,
     /// 重核热线。
     pub hot_line: mw_mod_decay::DecaySite,
+    /// 量子机。
+    pub quantum: mw_mod_quantum::QuantumSite,
     /// 压板线：排成线的压板机整批压。
     pub press_lines: mw_mod_machine::PressLineSite,
+    /// 多级萃取线接了几级。
+    pub extraction: mw_mod_machine::ExtractionSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
     /// 激光光路：照到哪个工位、精度多少。
     pub(crate) optics: mw_mod_machine::OpticsSite,
     pub(crate) standoff: mw_mod_machine::StandoffSite,
+    pub(crate) heat_links: mw_mod_machine::HeatLinkSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
     /// 天线、控制台和远端终端。
@@ -215,11 +220,13 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
+        let extraction = mw_mod_machine::ExtractionSite::new(registry, industry.items())?;
         let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
         let hot_line = crate::endgame_hot_line::install(&mut industry, registry);
+        let quantum = crate::endgame_quantum::install(&mut industry, registry);
         let warp_gates = crate::endgame_victory::install_warp_gates(&mut industry, registry);
         Ok((
             Self {
@@ -260,13 +267,16 @@ impl FactoryState {
                 warp_gates,
                 gravity,
                 hot_line,
+                quantum,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
+                extraction,
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
                 radio: mw_mod_machine::RadioSite::new(registry),
                 star_forges,
                 optics: mw_mod_machine::OpticsSite::new(registry),
                 standoff: mw_mod_machine::StandoffSite::new(registry),
+                heat_links: mw_mod_machine::HeatLinkSite::new(registry),
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
                 sites: None,

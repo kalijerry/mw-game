@@ -1223,6 +1223,10 @@
       "texture": "item/brine_freezer_t4"
     },
     {
+      "key": "base:bromine_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
@@ -1619,6 +1623,90 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:cer_ball_blank",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_brown",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_bearing",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_insert",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_ring_blank",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_brown",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_chip",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_ring_green",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_scrap",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_seal_ring",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_sheet_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_brown",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_green",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_offcut",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sic_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sic_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_slurry",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:ceramic_green",
       "texture": "item/plate"
     },
@@ -1717,6 +1805,10 @@
     {
       "key": "base:chiller_water_t4",
       "texture": "item/chiller_water_t4"
+    },
+    {
+      "key": "base:chip_carrier",
+      "texture": "item/circuit"
     },
     {
       "key": "base:chip_g2",
@@ -1925,6 +2017,10 @@
     {
       "key": "base:cold_exchanger_t4",
       "texture": "item/cold_exchanger_t4"
+    },
+    {
+      "key": "base:cold_plate",
+      "texture": "item/plate"
     },
     {
       "key": "base:collector_satellite",
@@ -2376,6 +2472,14 @@
     },
     {
       "key": "base:control_board_t7",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:control_harness",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:control_harness_mux",
       "texture": "item/circuit"
     },
     {
@@ -3223,6 +3327,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cylinder_liner",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:data_card",
       "texture": "item/circuit"
     },
@@ -3413,6 +3521,10 @@
     {
       "key": "base:detector_t3",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:diamond_grit",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:diode_chip",
@@ -4191,6 +4303,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_ice",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:dry_lumber",
       "texture": "item/plate"
     },
@@ -4508,6 +4624,10 @@
     },
     {
       "key": "base:film_split_gas",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_wafer",
       "texture": "item/parcel"
     },
     {
@@ -5287,6 +5407,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:ground_piston",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:guide_book",
       "texture": "item/parcel"
     },
@@ -5617,6 +5741,10 @@
     {
       "key": "base:held_wrap",
       "texture": "item/held_wrap"
+    },
+    {
+      "key": "base:helium3_charge",
+      "texture": "item/parcel"
     },
     {
       "key": "base:herb_bundle",
@@ -6047,6 +6175,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:iso_cooled",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_heat_source",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:iso_hot",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_hot_tracer",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:iso_raw_gauge",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_raw_heat",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iso_target",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:jacket_reactor_t4",
       "texture": "item/jacket_reactor_t4"
     },
@@ -6061,6 +6217,10 @@
     {
       "key": "base:joint_reducer",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:junction_wafer",
+      "texture": "item/parcel"
     },
     {
       "key": "base:key",
@@ -6143,6 +6303,10 @@
       "texture": "item/leaf_vine"
     },
     {
+      "key": "base:leaky_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:leather",
       "texture": "item/parcel"
     },
@@ -6203,6 +6367,22 @@
       "texture": "item/lever"
     },
     {
+      "key": "base:li_sorbent",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_fouled",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_loaded",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_spent",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:life_orb_t1",
       "texture": "item/parcel"
     },
@@ -6245,6 +6425,10 @@
     {
       "key": "base:limestone",
       "texture": "item/limestone"
+    },
+    {
+      "key": "base:limit_gauge",
+      "texture": "item/plate"
     },
     {
       "key": "base:liner_t1",
@@ -6395,6 +6579,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:magnesium_hydroxide",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:magnet_blank",
       "texture": "item/plate"
     },
@@ -6416,6 +6604,10 @@
     },
     {
       "key": "base:map_chart",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:marked_shell",
       "texture": "item/parcel"
     },
     {
@@ -6551,6 +6743,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:matched_piston",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:mature_tissue",
       "texture": "item/parcel"
     },
@@ -6603,6 +6799,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:memory_stick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:milk",
       "texture": "item/milk"
     },
@@ -6645,6 +6845,14 @@
     {
       "key": "base:mixed_chips",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:mlb_4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mlb_8",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mob_archer_arm",
@@ -6969,6 +7177,10 @@
     {
       "key": "base:naphthalene",
       "texture": "item/naphthalene"
+    },
+    {
+      "key": "base:ndt_source",
+      "texture": "item/parcel"
     },
     {
       "key": "base:needle_shrub",
@@ -7927,6 +8139,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:piston_blank",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:plane_untested",
       "texture": "item/parcel"
     },
@@ -8711,6 +8927,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:problem_tape",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:processor_predict",
       "texture": "item/circuit"
     },
@@ -8875,6 +9095,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:psu_module",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:pt_catalyst",
       "texture": "item/iron_dust"
     },
@@ -8895,6 +9119,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quantum_sensor",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:quantum_substrate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:quarry",
       "texture": "item/quarry"
     },
@@ -8905,6 +9137,18 @@
     {
       "key": "base:quartz_crucible",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:qubit_die",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:qubit_odd",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:qubit_pair",
+      "texture": "item/circuit"
     },
     {
       "key": "base:quench_tank_t4",
@@ -9053,6 +9297,10 @@
     {
       "key": "base:rare_earth_concentrate",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ratio_card",
+      "texture": "item/circuit"
     },
     {
       "key": "base:raw_fish",
@@ -9377,6 +9625,10 @@
     {
       "key": "base:river_intake_t4",
       "texture": "item/river_intake_t4"
+    },
+    {
+      "key": "base:ro_cartridge",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:roast_meat",
@@ -10083,12 +10335,24 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_bare",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:server_mainboard",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:server_node",
       "texture": "item/parcel"
     },
     {
       "key": "base:server_node_optical",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:server_reject",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:servo_motor",
@@ -10723,6 +10987,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:station_panel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:station_shuttle",
       "texture": "item/parcel"
     },
@@ -11139,6 +11407,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:tight_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tin_ore",
       "texture": "item/tin_ore"
     },
@@ -11309,6 +11581,10 @@
     {
       "key": "base:torch",
       "texture": "item/torch"
+    },
+    {
+      "key": "base:tracer_vial",
+      "texture": "item/parcel"
     },
     {
       "key": "base:transfer_boost_kit",
@@ -11660,6 +11936,10 @@
     },
     {
       "key": "base:turret_upgrade_rate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:twill_cloth",
       "texture": "item/parcel"
     },
     {
@@ -12869,6 +13149,10 @@
     {
       "key": "base:welded_member",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welded_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:welding_wire",

@@ -6,7 +6,6 @@ use mw_content::catalog::{check, load_dir, parse, CatalogFile, Entry, Phase};
 pub use rows::rows_of;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
     path::Path,
 };
 
@@ -38,7 +37,7 @@ pub fn files(catalog: &str) -> Vec<CatalogFile> {
 
 pub fn existing_ids() -> BTreeSet<String> {
     let blocks =
-        fs::read_to_string(Path::new(ROOT).join("../../assets/packs/default/blocks.json")).unwrap();
+        mw_pack_index::blocks_json(&Path::new(ROOT).join("../../assets/packs/default")).unwrap();
     let data: serde_json::Value = serde_json::from_str(&blocks).unwrap();
     let (items, _) = mw_content::default_items().unwrap();
     data["blocks"]

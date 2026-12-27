@@ -5,6 +5,7 @@
 
 use std::{collections::BTreeMap, sync::OnceLock};
 
+use mw_items::source::Way;
 use serde::Deserialize;
 
 /// `build.rs` 拼好的全部主题文件：每份前面是记录分隔符、文件名、单元分隔符。
@@ -35,6 +36,31 @@ pub(crate) struct Topic {
     pub fluids: Vec<String>,
     /// 新流体配方，写法同 `air_chem.json` 里的 `fluid_recipes`。
     pub fluid_recipes: Vec<serde_json::Value>,
+    /// 主题自带的设备，写法同 `air_chem.json` 里的 `machines`。
+    pub machines: Vec<serde_json::Value>,
+    /// 配方表之外由世界、工厂和站点直接给的料：`[物品键, 大类, 说明的语言条目后缀]`。
+    pub given: Vec<(String, String, String)>,
+}
+
+/// 主题文件里登记的直接来源：`(物品键, 大类, 说明的语言条目后缀)`。
+pub fn topic_given() -> impl Iterator<Item = (&'static str, Way, &'static str)> {
+    all().given.iter().map(|(item, way, note)| {
+        let way = parse_way(way).expect("读取主题文件时已核对");
+        (item.as_str(), way, note.as_str())
+    })
+}
+
+fn parse_way(name: &str) -> Option<Way> {
+    Some(match name {
+        "Mine" => Way::Mine,
+        "World" => Way::World,
+        "Structure" => Way::Structure,
+        "Mob" => Way::Mob,
+        "Farm" => Way::Farm,
+        "Interact" => Way::Interact,
+        "Plant" => Way::Plant,
+        _ => return None,
+    })
 }
 
 /// 全部主题文件合并后的总表。
@@ -58,12 +84,22 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
             .chain(topic.dump_items.iter().map(|key| ("废料处理", key)))
             .map(|(kind, key)| (kind, key.clone()))
             .chain(topic.fluids.iter().map(|key| ("流体", key.clone())))
-            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())));
+            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())))
+            .chain((topic.machines.iter()).map(|m| ("设备", m["block"].to_string())));
         for (kind, key) in keys {
             if let Some(first) = seen.insert((kind, key.clone()), *file) {
                 return Err(format!("{kind}键 {key} 重复：{first} 与 {file}"));
             }
         }
+        for (item, way, _) in &topic.given {
+            if parse_way(way).is_none() {
+                return Err(format!(
+                    "data/topics/{file}：{item} 的来源大类 {way} 不认识"
+                ));
+            }
+        }
+        all.machines.extend(topic.machines);
+        all.given.extend(topic.given);
         all.names.extend(topic.names);
         all.retired.extend(topic.retired);
         all.unbuilt.extend(topic.unbuilt);

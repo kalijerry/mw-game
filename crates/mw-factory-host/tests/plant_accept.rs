@@ -123,6 +123,7 @@ plants! {
     battery: BATTERY,
     display: DISPLAY,
     solar: SOLAR,
+    textile: TEXTILE,
     car: CAR,
     ship: SHIP,
     rocket: ROCKET,

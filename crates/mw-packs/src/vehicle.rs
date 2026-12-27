@@ -2,6 +2,7 @@
 //! 每种部件多重、起什么作用在 `mw-fleet`，靠方块名对上。
 
 pub(crate) mod eras;
+pub(crate) mod hull;
 
 use mw_items::{Catalog, DataError};
 use mw_world::{BlockDef, BlockRegistry, Registry, StateKind, TextureLayout};
@@ -40,7 +41,7 @@ const PLAIN: [&str; 5] = [
 ];
 
 /// 全部载具部件在方块表里占多少个编号，有正面的每种四个朝向。
-pub const IDS: usize = FACED.len() * 4 + PLAIN.len();
+pub const IDS: usize = FACED.len() * 4 + PLAIN.len() + hull::HULLS.len();
 
 /// 载具部件方块，追加到方块表末尾。已有同名方块时跳过。
 pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
@@ -62,7 +63,7 @@ pub fn register_blocks(registry: &mut Registry) -> Result<(), String> {
             registry.register(def)?;
         }
     }
-    Ok(())
+    hull::register_blocks(registry)
 }
 
 /// 部件的放置物品与暂定配方（待平衡），只用基础材料。装了工业材料时，

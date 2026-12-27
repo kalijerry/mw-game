@@ -12,7 +12,10 @@ const ERAS: &[(&str, &[&str])] = &[
     ("铁器", &["iron_ingot"]),
     ("蒸汽", &["ingot_steel", "ingot_brass"]),
     ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
-    ("信息", &["ingot_titanium", "boule_silicon", "ic_g2"]),
+    (
+        "信息",
+        &["ingot_titanium", "boule_silicon", "ic_g2", "server_node"],
+    ),
     ("智能", &["ingot_tungsten", "ic_g3", "orb_reference"]),
     (
         "超越",
@@ -130,6 +133,14 @@ fn no_main_line_part_needs_a_side_line() {
     assert!(lost.is_empty(), "主线必经的料只能靠支线拿到：{lost:?}");
 }
 
+/// 时代末的大工程要收服务器，而钨是下一个时代的入口：完整版做服务器一路都不许碰钨。
+#[test]
+fn a_server_can_be_built_without_tungsten() {
+    let mut steps = steps(false);
+    steps.retain(|(need, _, _, _)| !need.iter().any(|k| k.contains("tungsten")));
+    assert!(reached(&steps).contains("server_node"));
+}
+
 /// 重核热线吃的料和设备都从矿石来，不靠它自己的产物；主线部件也不靠它。
 #[test]
 fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
@@ -160,6 +171,39 @@ fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
     assert!(short.is_empty(), "热线开不了工，做不出：{short:?}");
     let lost = lost(&steps);
     assert!(lost.is_empty(), "主线必经的料只能靠热线拿到：{lost:?}");
+}
+
+/// 量子线从矿石做到装满一座塔；它的产物只让别处更省，主线部件不靠它。
+#[test]
+fn the_quantum_line_starts_from_ore_and_the_main_line_does_not_need_it() {
+    const NEEDS: [&str; 12] = [
+        "quantum_cabinet",
+        "quantum_annealer",
+        "dilution_stage",
+        "chip_mount",
+        "mu_panel",
+        "qubit_pair",
+        "qubit_odd",
+        "helium3_charge",
+        "control_harness",
+        "control_harness_mux",
+        "problem_tape",
+        "quantum_sensor",
+    ];
+    let mut steps = steps(true);
+    let without = |steps: &mut Vec<Step>, item: &str| {
+        let all = steps.len();
+        steps.retain(|(_, _, out, _)| !out.iter().any(|k| k == item));
+        assert!(all > steps.len(), "{item} 没登记来源");
+    };
+    without(&mut steps, "ratio_card");
+    let have = reached(&steps);
+    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    assert!(short.is_empty(), "量子机开不了工，做不出：{short:?}");
+    // 连芯片也没有，主线照样做得完。
+    without(&mut steps, "qubit_die");
+    let lost = lost(&steps);
+    assert!(lost.is_empty(), "主线必经的料只能靠量子线拿到：{lost:?}");
 }
 
 /// 反复推演，返回做得出的全部物品。

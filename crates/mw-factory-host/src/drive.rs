@@ -61,6 +61,7 @@ impl FactoryState {
         self.datacenters.apply(events);
         self.beams.apply(events);
         self.apply_hot_line(world, events);
+        self.apply_quantum(world, events);
         self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
@@ -104,11 +105,13 @@ impl FactoryState {
             });
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
+        self.extraction.apply(world, events);
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
         self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
+        self.heat_links.apply(factory, world, events);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
@@ -157,6 +160,7 @@ impl FactoryState {
         mut phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
         self.sliced(dt_ms, |state, mut ms| loop {
+            state.hold_extraction();
             let part = ms.min(state.apply_haste()).min(state.apply_cold());
             state.step(part, pool, &mut phase)?;
             ms -= part;
@@ -179,6 +183,7 @@ impl FactoryState {
         self.warp_gates.relink(&self.industry.shop.factory);
         self.gravity.relink(&self.industry.shop.factory);
         self.hot_line.relink(&self.industry.shop.factory);
+        self.quantum.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();

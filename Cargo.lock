@@ -1021,9 +1021,12 @@ name = "mw-content"
 version = "0.2.0"
 dependencies = [
  "mw-diet",
+ "mw-extraction",
  "mw-items",
  "mw-machine",
+ "mw-pack-index",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -1185,6 +1188,8 @@ dependencies = [
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
+ "mw-instrument",
+ "mw-isotope",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1206,6 +1211,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -1215,6 +1221,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-process-window",
  "mw-program",
  "mw-radio",
  "mw-runtime",
@@ -1406,6 +1413,10 @@ name = "mw-instrument"
 version = "0.2.0"
 
 [[package]]
+name = "mw-isotope"
+version = "0.2.0"
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -1463,6 +1474,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-millrace",
+ "mw-pack-index",
  "mw-payload",
  "mw-plating",
  "mw-player",
@@ -1972,6 +1984,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-quantum"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-quantum",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-rail"
 version = "0.2.0"
 dependencies = [
@@ -2111,6 +2134,7 @@ version = "0.2.0"
 dependencies = [
  "mw-machine",
  "mw-oredist",
+ "mw-pack-index",
  "mw-ruins",
  "mw-runtime",
  "mw-vault",
@@ -2143,6 +2167,7 @@ name = "mw-oredist"
 version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
+ "mw-pack-index",
  "mw-worldgen",
  "serde",
  "serde_json",
@@ -2153,6 +2178,13 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -2200,6 +2232,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
@@ -2212,7 +2245,9 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
+ "mw-pack-index",
  "mw-physics",
+ "mw-process-window",
  "mw-quest",
  "mw-radio",
  "mw-runtime",
@@ -2368,6 +2403,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-quantum"
+version = "0.2.0"
+
+[[package]]
 name = "mw-quest"
 version = "0.2.0"
 dependencies = [
@@ -2490,6 +2529,10 @@ dependencies = [
  "mw-telemetry",
  "rayon",
 ]
+
+[[package]]
+name = "mw-saltworks"
+version = "0.2.0"
 
 [[package]]
 name = "mw-sampler"
@@ -2750,6 +2793,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-items",
+ "mw-pack-index",
  "mw-world",
  "mw-worldgen",
  "mw-zone",
@@ -2885,6 +2929,7 @@ name = "mw-worldgen"
 version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
+ "mw-pack-index",
  "mw-world",
 ]
 

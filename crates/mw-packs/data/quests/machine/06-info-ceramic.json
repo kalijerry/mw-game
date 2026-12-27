@@ -1,0 +1,949 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ceramic_powder",
+   "title": {
+    "zh": "陶瓷粉体与成形",
+    "en": "Ceramic powders and forming"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "cer_sin_powder",
+   "order": 195
+  },
+  {
+   "id": "machine:ceramic_fired",
+   "title": {
+    "zh": "陶瓷烧结与精加工",
+    "en": "Ceramic firing and finishing"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "cer_bearing",
+   "order": 196
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:cer_hall",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "开陶瓷车间",
+    "en": "Open the ceramics hall"
+   },
+   "desc": {
+    "zh": "球磨出粉，窑炉有火，磨床溅火花：出粉的工位要离后两样十格开外。",
+    "en": "Mills make dust; kilns and grinders make fire. Keep them ten blocks apart."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_ceramic"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_hood",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "装除尘罩",
+    "en": "Fit a dust hood"
+   },
+   "desc": {
+    "zh": "每台球磨机旁都要有除尘罩，几台挨着可以合用。",
+    "en": "Every mill needs a dust hood beside it. Touching mills can share."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:cer_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_dust_hood"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_sin",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "氮化硅粉",
+    "en": "Silicon nitride powder"
+   },
+   "desc": {
+    "zh": "硅粉在氮气里烧成氮化硅，以后做轴承球。",
+    "en": "Silicon powder fired in nitrogen becomes silicon nitride for bearing balls."
+   },
+   "pos": [
+    2,
+    -2
+   ],
+   "requires": [
+    "machine:cer_hall"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_sin_powder",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_silicon",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_sic",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "碳化硅粉",
+    "en": "Silicon carbide powder"
+   },
+   "desc": {
+    "zh": "石英粉和焦炭在电炉里炼，耗电多。",
+    "en": "Quartz and coke in an electric furnace. It draws a lot of power."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:cer_hall"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_sic_powder",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_zr",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "氧化锆粉",
+    "en": "Zirconia powder"
+   },
+   "desc": {
+    "zh": "锆砂用碱浸出，再加镁稳定，烧的时候才不会开裂。",
+    "en": "Zircon sand is leached with lye and stabilised with magnesium so it will not crack."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:cer_hall"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_zr_powder",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lye",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_granule",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "球磨造粒",
+    "en": "Mill and granulate"
+   },
+   "desc": {
+    "zh": "磨细的粉拌上树脂黏结剂造粒，才压得实。",
+    "en": "Fine powder is bound with resin into granules that press well."
+   },
+   "pos": [
+    3,
+    -2
+   ],
+   "requires": [
+    "machine:cer_sin",
+    "machine:cer_hood"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_sin_granule",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_slurry",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "制流延浆",
+    "en": "Make casting slurry"
+   },
+   "desc": {
+    "zh": "氧化锆加水和黏结剂磨成浆，走流延。",
+    "en": "Zirconia milled with water and binder into a slurry for tape casting."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:cer_zr",
+    "machine:cer_hood"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_zr_slurry",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_iso",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "等静压球坯",
+    "en": "Press balls isostatically"
+   },
+   "desc": {
+    "zh": "四面均匀加压，慢，但球烧出来不偏。",
+    "en": "Even pressure from all sides: slow, but the balls stay true."
+   },
+   "pos": [
+    4,
+    -2
+   ],
+   "requires": [
+    "machine:cer_granule"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_ball_green",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_sin_granule",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_dry",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "干压环坯",
+    "en": "Dry press rings"
+   },
+   "desc": {
+    "zh": "环的形状简单，干压几秒一批。",
+    "en": "Rings are simple enough to dry press in seconds."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:cer_sic",
+    "machine:cer_hood"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_ring_green",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_sic_powder",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_cast",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "流延刀片坯",
+    "en": "Cast insert sheets"
+   },
+   "desc": {
+    "zh": "浆料刮成薄带，烘干冲片。",
+    "en": "The slurry is cast into a thin tape, dried and punched."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:cer_slurry"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_sheet_green",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_zr_powder",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_burnout",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "慢排胶",
+    "en": "Burn out slowly"
+   },
+   "desc": {
+    "zh": "黏结剂要慢慢烧掉，废气接火炬；接不走炉子就停。",
+    "en": "Burn the binder out slowly and pipe the gas to a flare, or the kiln stops."
+   },
+   "pos": [
+    5,
+    -2
+   ],
+   "requires": [
+    "machine:cer_iso"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_ball_brown",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ball_green",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_burnout_fast",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "快排胶",
+    "en": "Burn out fast"
+   },
+   "desc": {
+    "zh": "快排炉时间不到一半，每批裂两个球。赶工时再用。",
+    "en": "The fast kiln takes under half the time and cracks two balls a batch."
+   },
+   "pos": [
+    5,
+    -3
+   ],
+   "requires": [
+    "machine:cer_burnout"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_debind_ball_fast"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ball_green",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_gas",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "气氛烧结",
+    "en": "Gas pressure sintering"
+   },
+   "desc": {
+    "zh": "氮气里慢烧，一炉八个，有一个会变形。",
+    "en": "Slow firing in nitrogen: eight balls, one warps."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:cer_burnout"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_ball_blank",
+     "count": 7
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ball_brown",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_hot",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "热压烧结",
+    "en": "Hot pressing"
+   },
+   "desc": {
+    "zh": "一炉只出两个，不废件，耗电大。缺磨料废不起时用。",
+    "en": "Only two at a time and no rejects, but it draws heavy power."
+   },
+   "pos": [
+    0,
+    -2
+   ],
+   "requires": [
+    "machine:cer_gas"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_sinter_hot"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ball_brown",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_ring_fire",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "常压烧环",
+    "en": "Fire the rings"
+   },
+   "desc": {
+    "zh": "碳化硅环常压烧就够，窑长、一炉多。",
+    "en": "Silicon carbide rings only need a long pressureless kiln."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "machine:cer_dry"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_ring_blank",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ring_green",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_sheet_fire",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "烧刀片",
+    "en": "Fire the inserts"
+   },
+   "desc": {
+    "zh": "刀片坯同样先排胶再烧结，两段炉排在一条线上。",
+    "en": "Sheets are burnt out and then sintered; keep both kilns in one line."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "requires": [
+    "machine:cer_cast"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_sheet_blank",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_sheet_green",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_diamond",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "合成金刚石",
+    "en": "Make diamond grit"
+   },
+   "desc": {
+    "zh": "石墨在铁熔剂里高压高温结晶，只用来磨。",
+    "en": "Graphite crystallises in an iron solvent under pressure. It is for grinding."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:cer_gas"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "diamond_grit",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "graphite_powder",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_bearing",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "磨轴承",
+    "en": "Grind bearings"
+   },
+   "desc": {
+    "zh": "毛坯要磨到尺寸才能装。车间越干净，超差越少。",
+    "en": "Blanks are ground to size. A cleaner hall means fewer rejects."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:cer_diamond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_bearing",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "diamond_grit",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_lean",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "小余量磨削",
+    "en": "Lean grinding"
+   },
+   "desc": {
+    "zh": "小余量省一半磨料和时间，一批少出一套。",
+    "en": "A small allowance saves grit and time but yields one set fewer."
+   },
+   "pos": [
+    2,
+    -2
+   ],
+   "requires": [
+    "machine:cer_bearing"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_grind_ball_lean"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ball_blank",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_seal",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "磨密封环",
+    "en": "Lap the seal rings"
+   },
+   "desc": {
+    "zh": "端面磨平才封得住。",
+    "en": "The faces must be flat to seal."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:cer_ring_fire",
+    "machine:cer_diamond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_seal_ring",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "diamond_grit",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_tool",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "磨刀片",
+    "en": "Grind inserts"
+   },
+   "desc": {
+    "zh": "开出刃口的氧化锆刀片用来切钛。",
+    "en": "Edged zirconia inserts cut titanium."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:cer_sheet_fire",
+    "machine:cer_diamond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cer_insert",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "diamond_grit",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_crush",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "废件回收",
+    "en": "Recover rejects"
+   },
+   "desc": {
+    "zh": "烧坏和超差的件破碎成碳化硅粗料。",
+    "en": "Broken and out-of-size parts are crushed back to silicon carbide."
+   },
+   "pos": [
+    3,
+    -3
+   ],
+   "requires": [
+    "machine:cer_bearing"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_crusher"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_scrap",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_motor",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "陶瓷轴承电机",
+    "en": "Ceramic bearing motors"
+   },
+   "desc": {
+    "zh": "装陶瓷轴承的电机，同样的线多绕两台。",
+    "en": "Ceramic bearings let the same wire wind two more motors."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:cer_bearing"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cer_bearing",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "servo_motor",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_pump",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "陶瓷密封泵",
+    "en": "Ceramic seal pumps"
+   },
+   "desc": {
+    "zh": "密封环顶替大半钢件做循环泵组。",
+    "en": "Seal rings replace most of the steel in a circulation pump."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:cer_seal"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cer_seal_ring",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t4",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_gear",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "陶瓷刀切钛",
+    "en": "Cut titanium"
+   },
+   "desc": {
+    "zh": "陶瓷刀片切钛齿轮，钛板省四分之一。",
+    "en": "Ceramic inserts cut titanium gears from fewer plates."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:cer_tool"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cer_insert",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_chip",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "崩边料回磨",
+    "en": "Remill the chips"
+   },
+   "desc": {
+    "zh": "干压会崩掉一圈边，没烧过的料磨回去就是造粒料。",
+    "en": "Dry pressing chips the edges. Unfired material mills straight back to granules."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:cer_dry"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_remill_sic"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_offcut",
+   "chapter": "machine:ceramic_powder",
+   "title": {
+    "zh": "边角料回浆",
+    "en": "Reslurry offcuts"
+   },
+   "desc": {
+    "zh": "冲片剩下的边角加水重新成浆。",
+    "en": "Punching offcuts go back into slurry with water."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:cer_cast"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_remill_zr"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_zr_powder",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:cer_gas_fire",
+   "chapter": "machine:ceramic_fired",
+   "title": {
+    "zh": "废气烧环",
+    "en": "Fire with waste gas"
+   },
+   "desc": {
+    "zh": "排胶废气接进炉子当燃料，烧环省三分之二的电。",
+    "en": "Burnout gas fuels this kiln and saves two thirds of its power."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:cer_ring_fire"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cer_sinter_ring_gas"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cer_ring_brown",
+     "count": 8
+    }
+   ]
+  }
+ ]
+}

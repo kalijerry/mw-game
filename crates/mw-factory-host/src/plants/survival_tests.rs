@@ -35,16 +35,24 @@ pub(super) fn survival_table() -> (ItemRegistry, RecipeRegistry) {
     mw_content::plant_items_with(&extra).unwrap()
 }
 
-/// 配方表拿得到的东西，再加上设备和投料都齐了的厂房工序产物，推到不动点。
+/// 配方表拿得到的东西，再加上设备和投料都齐了的工位配方和厂房工序产物，推到不动点。
 /// 只看物品，不看流体、电力和洁净度。
 pub(super) fn have_with_plants(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeSet<String> {
     let mut raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
     // 尾砂是洗矿副产，不在单产物配方表里，当外部供料（重砂从它淘出来）。
     raw.insert("tailings");
+    let stations = mw_content::station_book().unwrap();
     loop {
         let seeds = raw.iter().copied();
         let have = mw_content::survival::reachable_from(items, recipes, seeds, |_| true).unwrap();
         let before = raw.len();
+        for f in stations.fluids() {
+            let station = stations.worker(f).unwrap_or(&f.station);
+            if have.contains(station) && f.items_in.iter().all(|(k, _)| have.contains(k)) {
+                let made = f.items_out.iter().map(|(k, _)| k.as_str());
+                raw.extend(made.filter_map(|k| items.id(k).map(|i| items.get(i).key.as_str())));
+            }
+        }
         for step in plant_steps() {
             if have.contains(step.block) && step.inputs.iter().all(|(k, _)| have.contains(*k)) {
                 let made = step.outputs.iter().map(|(k, _)| *k);

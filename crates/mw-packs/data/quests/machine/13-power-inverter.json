@@ -1,0 +1,268 @@
+{
+ "quests": [
+  {
+   "id": "machine:cool_air",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "风冷散热",
+    "en": "Air cooling"
+   },
+   "desc": {
+    "zh": "一台整流柜或变频器带超过两台设备就会过热，省的电打折扣。贴一台风冷多带一台。",
+    "en": "A cabinet feeding more than two machines runs hot and saves less. Each air radiator carries one more."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:rectifier_si"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "air_radiator",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cool_air_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "围着柜子放",
+    "en": "Fit the radiators"
+   },
+   "desc": {
+    "zh": "散热器贴在柜子的面上，面是有限的，设备和散热器要抢。",
+    "en": "Radiators sit on the cabinet faces, which the machines also want."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:cool_air"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "air_radiator",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:cool_water",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "水冷散热",
+    "en": "Water cooling"
+   },
+   "desc": {
+    "zh": "水冷一台多带四台，只占一个面。",
+    "en": "One water cooler carries four more machines from a single face."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "machine:cool_air"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "water_cooler",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "machine:cool_water_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "接上水管",
+    "en": "Plumb it in"
+   },
+   "desc": {
+    "zh": "水冷散热器要贴着流体管才起作用。",
+    "en": "A water cooler only works with a fluid pipe against it."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:cool_water"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "water_cooler",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fluid_pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:string_inv",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "组串小逆变器",
+    "en": "String inverter"
+   },
+   "desc": {
+    "zh": "贴着一块光伏板放，这块板多发百分之六。",
+    "en": "Against a solar panel, it lifts that one panel by six percent."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:cool_water_fit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "solar_inverter",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:string_inv_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "一板一台",
+    "en": "One per panel"
+   },
+   "desc": {
+    "zh": "各管各的，拆一台只影响一块板。",
+    "en": "Each minds its own panel; losing one touches no other."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:string_inv"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "solar_inverter",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:station_inv",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "集中逆变站",
+    "en": "Central inverter"
+   },
+   "desc": {
+    "zh": "接在电网上，网里每块板多发百分之十二。",
+    "en": "On the grid, it lifts every panel wired to it by twelve percent."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:string_inv"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "central_inverter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:station_inv_fit",
+   "chapter": "machine:info_converter",
+   "title": {
+    "zh": "接到电网入口",
+    "en": "Wire it in"
+   },
+   "desc": {
+    "zh": "带得多了要贴风冷或水冷，拆了整片一起掉回去。",
+    "en": "Many panels need coolers beside it; pull it and they all fall back."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:station_inv"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "central_inverter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "air_radiator",
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

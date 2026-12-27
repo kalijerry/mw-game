@@ -8,10 +8,15 @@ use super::BusRun;
 use super::CableMap;
 use crate::Factory;
 use mw_power::convert::{demand_permille, harmonic_capacity, Converter, LoadClass};
+use mw_power::cooling::{cooled, heat_capacity, Cooler};
+use mw_power::inverter::Inverter;
 use mw_power::{Link, LinkKind};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod inverters;
+mod readout;
+pub use readout::Cooling;
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +25,12 @@ mod tests;
 pub enum ConverterBlock {
     Cabinet(Converter),
     Filter,
+    /// 贴着变流柜给它散热。
+    Cooler(Cooler),
+    /// 水冷散热器要贴着它才有循环水。
+    Pipe,
+    /// 光伏逆变器。
+    Inverter(Inverter),
     /// 受变流柜影响的用电设备。
     Load(LoadClass),
 }
@@ -28,6 +39,8 @@ pub enum ConverterBlock {
 pub(super) struct Converters {
     kinds: BTreeMap<BlockId, ConverterBlock>,
     at: BTreeMap<BlockPos, ConverterBlock>,
+    /// 每座逆变站上次算到的接线板数。
+    served: BTreeMap<BlockPos, usize>,
 }
 
 impl Converters {
@@ -68,11 +81,41 @@ impl Converters {
         changed
     }
 
+    /// 贴着 `pos` 的散热器能带多少热。
+    fn heat_at(&self, pos: BlockPos) -> usize {
+        let coolers = Face::ALL.iter().filter_map(|&f| {
+            let q = pos.neighbor(f);
+            match self.at.get(&q) {
+                Some(&ConverterBlock::Cooler(c)) => {
+                    Some((c, self.beside(q).any(|b| b == ConverterBlock::Pipe)))
+                }
+                _ => None,
+            }
+        });
+        heat_capacity(coolers)
+    }
+
+    /// 柜此刻带几台设备、散得掉几台的热。
+    fn cooling(&self, cabinet: BlockPos) -> (usize, usize) {
+        let load = self
+            .beside(cabinet)
+            .filter(|b| matches!(b, ConverterBlock::Load(_)))
+            .count();
+        (load, self.heat_at(cabinet))
+    }
+
     /// 柜和滤波组的位置。用电设备本身已经在机器清单里，不重复报。
     pub(super) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at
             .iter()
-            .filter(|(_, k)| !matches!(k, ConverterBlock::Load(_)))
+            .filter(|(_, k)| {
+                matches!(
+                    k,
+                    ConverterBlock::Cabinet(_)
+                        | ConverterBlock::Filter
+                        | ConverterBlock::Inverter(_)
+                )
+            })
             .map(|(&p, _)| p)
     }
 
@@ -97,7 +140,12 @@ impl Converters {
         let noisy: Vec<BlockPos> = self
             .at
             .iter()
-            .filter(|(_, k)| matches!(k, ConverterBlock::Cabinet(_)))
+            .filter(|(_, k)| {
+                matches!(
+                    k,
+                    ConverterBlock::Cabinet(_) | ConverterBlock::Inverter(Inverter::Central)
+                )
+            })
             .map(|(&p, _)| p)
             .filter(|&p| !self.has_filter(p))
             .collect();
@@ -144,11 +192,15 @@ impl Converters {
             let ConverterBlock::Load(class) = kind else {
                 return None;
             };
-            let cabinets = self.beside(pos).filter_map(|b| match b {
-                ConverterBlock::Cabinet(c) => Some(c),
-                _ => None,
+            let permille = Face::ALL.iter().filter_map(|&f| {
+                let q = pos.neighbor(f);
+                let Some(&ConverterBlock::Cabinet(c)) = self.at.get(&q) else {
+                    return None;
+                };
+                let (heat, capacity) = self.cooling(q);
+                Some(cooled(demand_permille(class, [c]), heat, capacity))
             });
-            Some((pos, demand_permille(class, cabinets)))
+            Some((pos, permille.min().unwrap_or(1000)))
         })
     }
 }
@@ -162,6 +214,11 @@ fn root(parent: &mut [usize], mut n: usize) -> usize {
 }
 
 impl CableMap {
+    /// `pos` 处变流柜或逆变站的散热读数。
+    pub fn cooling_at(&self, pos: BlockPos) -> Option<Cooling> {
+        self.converters.readout(pos)
+    }
+
     /// Turn the length derating of alternating busbars off or back on.
     pub fn set_flat_busbars(&mut self, flat: bool) {
         self.layout = None;

@@ -10,7 +10,8 @@ use mw_world::BlockPos;
 /// 首字节标记。
 const TAG: u8 = b'E';
 const LINE_TAG: u8 = b'L';
-const QUARRY_TAG: u8 = b'Q';
+const COOLING_TAG: u8 = b'Q';
+const QUARRY_TAG: u8 = b'M';
 
 /// 机器自带的一个小储罐。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -131,7 +132,7 @@ pub struct QuarryCard {
 impl QuarryCard {
     /// 这段字节是不是采石机内容。
     pub fn is_quarry(bytes: &[u8]) -> bool {
-        bytes.first() == Some(&QUARRY_TAG)
+        bytes.len() == 2 && bytes[0] == QUARRY_TAG
     }
 
     /// 编码为规范字节。
@@ -225,5 +226,60 @@ impl FactoryState {
     /// 按版本规则开关长母线降容。
     pub fn set_flat_busbars(&mut self, flat: bool) {
         self.industry.shop.factory.cables.set_flat_busbars(flat);
+    }
+}
+
+/// 变流柜或逆变站带了多少、散热带得动多少。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CoolingCard {
+    /// 是逆变站（按光伏板数）。
+    pub station: bool,
+    /// 现在带的数目。
+    pub load: u64,
+    /// 散热带得动的数目。
+    pub capacity: u64,
+}
+
+impl CoolingCard {
+    /// 这段字节是不是散热读数。
+    pub fn is_cooling(bytes: &[u8]) -> bool {
+        bytes.first() == Some(&COOLING_TAG)
+    }
+
+    /// 编码为规范小端字节。
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = vec![COOLING_TAG, u8::from(self.station)];
+        out.extend(self.load.to_le_bytes());
+        out.extend(self.capacity.to_le_bytes());
+        out
+    }
+
+    /// 解码并拒绝错误标记与长度不符。
+    pub fn decode(bytes: &[u8]) -> Result<Self, String> {
+        if !Self::is_cooling(bytes) || bytes.len() != 18 || bytes[1] > 1 {
+            return Err("不是散热读数".into());
+        }
+        let at = |i: usize| {
+            let mut v = [0; 8];
+            v.copy_from_slice(&bytes[i..i + 8]);
+            u64::from_le_bytes(v)
+        };
+        Ok(Self {
+            station: bytes[1] == 1,
+            load: at(2),
+            capacity: at(10),
+        })
+    }
+}
+
+impl FactoryState {
+    /// `pos` 处变流柜或逆变站的散热读数。
+    pub fn cooling_card(&self, pos: BlockPos) -> Option<CoolingCard> {
+        let c = self.industry.shop.factory.cables.cooling_at(pos)?;
+        Some(CoolingCard {
+            station: c.station,
+            load: c.load as u64,
+            capacity: c.capacity as u64,
+        })
     }
 }

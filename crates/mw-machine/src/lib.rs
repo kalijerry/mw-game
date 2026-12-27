@@ -94,6 +94,7 @@ mod produced;
 mod recipe;
 mod recovery;
 mod remote;
+mod sea_intake;
 pub mod solar;
 mod state;
 pub mod tide;
@@ -103,8 +104,8 @@ pub mod wind;
 mod world_input;
 
 pub use cables::{
-    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, GridHealth, Network, DOCK_CAPACITY,
-    MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
+    BusBlock, BusRun, CableKind, CableMap, ConverterBlock, Cooling, GridHealth, Network,
+    DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY, REMOTE_UPKEEP, TIER_CAPACITY,
 };
 pub use cooling::{Cooler, CoolerSpec, CoolingRack, CoolingRackState};
 pub use diagnosis::{Diagnosis, Resource, Shortfall};

@@ -28,14 +28,14 @@
       "name": "首领与阶段",
       "chain": "侦察 → 备战 → 首战 → 可重复的材料来源",
       "quests": {"step": 18, "process": 8, "line": 2, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4873
     },
     {
       "name": "外域与封印区",
       "chain": "远行舱分级 → 环境防护 → 前哨 → 特产精炼",
       "quests": {"step": 18, "process": 9, "line": 3, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4873
     },
     {

@@ -13,6 +13,8 @@ mod bay;
 mod beam;
 #[cfg(feature = "plant")]
 mod beamline;
+#[cfg(feature = "plant")]
+mod bench;
 mod blocks;
 mod buttons;
 #[cfg(feature = "magic")]
@@ -86,11 +88,13 @@ mod wire;
 mod works;
 
 #[cfg(feature = "plant")]
-pub use antimatter::antimatter_page;
+pub use antimatter::{antimatter_dock_page, antimatter_page};
 #[cfg(feature = "plant")]
 pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
+#[cfg(feature = "plant")]
+pub use bench::add_bench;
 pub use blocks::has_site_page;
 pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
@@ -100,7 +104,7 @@ pub use contract::{contract_page, contract_site_page, with_ride};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
-pub use endgame::{endgame_page, hot_line_page};
+pub use endgame::{endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]

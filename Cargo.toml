@@ -14,6 +14,8 @@ mw-beam = { path = "crates/mw-beam" }
 mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-decay = { path = "crates/mw-decay" }
 mw-mod-decay = { path = "crates/mw-mod-decay" }
+mw-quantum = { path = "crates/mw-quantum" }
+mw-mod-quantum = { path = "crates/mw-mod-quantum" }
 mw-antimatter = { path = "crates/mw-antimatter" }
 mw-mine = { path = "crates/mw-mine" }
 mw-mod-antimatter = { path = "crates/mw-mod-antimatter" }
@@ -102,6 +104,7 @@ mw-content = { path = "crates/mw-content" }
 mw-research = { path = "crates/mw-research" }
 mw-industry = { path = "crates/mw-industry" }
 mw-migrate = { path = "crates/mw-migrate" }
+mw-isotope = { path = "crates/mw-isotope" }
 mw-items = { path = "crates/mw-items" }
 mw-circuit = { path = "crates/mw-circuit" }
 mw-signal = { path = "crates/mw-signal" }

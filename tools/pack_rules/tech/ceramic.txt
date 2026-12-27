@@ -1,0 +1,8 @@
+plant_terminal_ceramic | hull machine chip amber
+cer_nitrider|cer_carbide_furnace|cer_zirconia_reactor | hull control flame amber
+cer_mill_sin|cer_mill_sic|cer_mill_zr|cer_crusher|cer_remill_sic|cer_remill_zr | hull control coil amber
+cer_press_iso|cer_press_dry|cer_caster|cer_diamond_press | hull control press amber
+cer_debind_ball|cer_debind_ball_fast|cer_debind_ring|cer_debind_sheet | hull control flame teal
+cer_sinter_gas|cer_sinter_hot|cer_sinter_ring|cer_sinter_ring_gas|cer_sinter_sheet | hull control flame steel
+cer_grind_ball|cer_grind_ball_lean|cer_grind_ring|cer_grind_insert | hull machine saw teal
+cer_dust_hood | hull port drop steel

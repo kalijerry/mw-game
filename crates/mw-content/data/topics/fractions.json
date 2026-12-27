@@ -1,0 +1,18 @@
+{
+ "names": {"lube_base": "润滑基础油"},
+ "dump_fluids": ["lube_base"],
+ "fluids": ["lube_base"],
+ "fluid_recipes": [
+  {"key": "vacuum_deep_k1", "station": "vacuum_tower", "inputs": [["residue_k1", 1000]], "outputs": [["wax_oil", 500], ["lube_base", 150], ["bitumen", 350]], "time_ms": 8000, "energy": 640},
+  {"key": "vacuum_deep_k2", "station": "vacuum_tower", "inputs": [["residue_k2", 1000]], "outputs": [["wax_oil", 600], ["lube_base", 150], ["bitumen", 250]], "time_ms": 8000, "energy": 640},
+  {"key": "vacuum_deep_k3", "station": "vacuum_tower", "inputs": [["residue_k3", 1000]], "outputs": [["wax_oil", 650], ["lube_base", 180], ["bitumen", 170]], "time_ms": 8000, "energy": 640},
+  {"key": "vacuum_deep_k4", "station": "vacuum_tower", "inputs": [["residue_k4", 1000]], "outputs": [["wax_oil", 450], ["lube_base", 150], ["bitumen", 400]], "time_ms": 8000, "energy": 640},
+  {"key": "blend_grease_lube", "station": "mixer_t2", "items": [["clay", 1]], "inputs": [["lube_base", 250]], "outputs": [], "item_outputs": [["lubricating_grease", 4]], "time_ms": 6000, "energy": 240},
+  {"key": "quench_iron_oil", "station": "chem_controller", "items": [["hot_iron_ingot", 4]], "inputs": [["lube_base", 250]], "outputs": [], "item_outputs": [["hard_iron_ingot", 4]], "time_ms": 4000, "energy": 80},
+  {"key": "absorb_benzene", "station": "chem_controller", "inputs": [["coal_gas", 2000], ["light_oil", 200]], "outputs": [["benzene", 400]], "time_ms": 8000, "energy": 320},
+  {"key": "cement_gasket", "station": "chem_controller", "items": [["plate_rubber", 1]], "inputs": [["gasoline", 250]], "outputs": [], "item_outputs": [["rubber_gasket", 8]], "time_ms": 4000, "energy": 80},
+  {"key": "gasoline_paint_base", "station": "chem_controller", "items": [["resin", 2]], "inputs": [["gasoline", 500]], "outputs": [["paint_base", 1000]], "time_ms": 8000, "energy": 320},
+  {"key": "diesel_blasting_charge", "station": "chem_controller", "items": [["fertilizer_rich", 4]], "inputs": [["diesel", 250]], "outputs": [], "item_outputs": [["tnt", 4]], "standoff": true, "time_ms": 8000, "energy": 320},
+  {"key": "coat_well_casing", "station": "chem_controller", "items": [["pipeline_plate", 1]], "inputs": [["bitumen", 250]], "outputs": [], "item_outputs": [["well_casing", 8]], "time_ms": 4000, "energy": 80}
+ ]
+}

@@ -60,7 +60,7 @@ fn the_printed_shop_makes_blades() {
         let named = print.fixtures.iter().filter(|f| f.1 == name);
         named.map(|f| at(print, f.0)).collect()
     };
-    let items = [("superalloy_ingot", 32), ("titanium_sponge", 8)];
+    let items = [("superalloy_ingot", 48), ("titanium_sponge", 8)];
     for (pos, (key, n)) in cells("port_item_in").into_iter().zip(items) {
         let id = hall.item(key);
         let got = hall

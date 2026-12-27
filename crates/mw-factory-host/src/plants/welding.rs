@@ -207,6 +207,30 @@ pub(super) const PLANT: Plant = Plant {
             isolated: true,
             ..STEP
         },
+        // 胶片比荧光屏看得清，不把好管口误判成缺陷，返修少一半；要耗胶片和定影液，废液回收银。
+        Step {
+            block: "weld_film_t4",
+            inputs: &[("weld_pipe", 8), ("xray_film", 2)],
+            fluids_in: &[("fixer", 500)],
+            outputs: &[("sound_pipe", 7), ("flawed_pipe_weld", 1)],
+            fluids_out: &[("spent_fixer", 500)],
+            ms: 64_000,
+            power: 160,
+            modules: SHIELDED,
+            isolated: true,
+            ..STEP
+        },
+        // 用密封射线源的探伤室：省电，一只源照完一批，冲洗一炉久一倍。
+        Step {
+            block: "weld_rt_source_t4",
+            inputs: &[("weld_pipe", 16), ("ndt_source", 1)],
+            outputs: &[("sound_pipe", 12), ("flawed_pipe_weld", 4)],
+            ms: 256_000,
+            power: 20,
+            modules: SHIELDED,
+            isolated: true,
+            ..STEP
+        },
         // 返修：刨开补焊，回到原来那道探伤前面再过一遍。
         Step {
             block: "weld_repair_thick_t4",

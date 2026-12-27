@@ -536,39 +536,6 @@
    ]
   },
   {
-   "id": "machine:am_blades",
-   "chapter": "machine:additive",
-   "title": {
-    "zh": "交付叶片",
-    "en": "Ship printed blades"
-   },
-   "desc": {
-    "zh": "大型燃机转子要一批叶片，打印线顶不顶得上看有几台打印机。",
-    "en": "A turbine rotor needs a batch of blades. Printer count sets the pace."
-   },
-   "pos": [
-    4,
-    0
-   ],
-   "requires": [
-    "machine:am_scan_blade"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "turbine_blade",
-     "count": 32
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "plate_titanium",
-     "count": 16
-    }
-   ]
-  },
-  {
    "id": "machine:am_injector_print",
    "chapter": "machine:additive",
    "title": {
@@ -906,39 +873,6 @@
     {
      "type": "item",
      "item": "am_coarse_ti",
-     "count": 8
-    }
-   ]
-  },
-  {
-   "id": "machine:am_spare_stock",
-   "chapter": "machine:additive",
-   "title": {
-    "zh": "补件入库",
-    "en": "Stock the spares"
-   },
-   "desc": {
-    "zh": "工程仓里常备一批钛齿轮，现场抢修用得上。",
-    "en": "Keep titanium gears in the depot for field repairs."
-   },
-   "pos": [
-    2,
-    8
-   ],
-   "requires": [
-    "machine:am_spares"
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "gear_titanium",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "titanium_sponge",
      "count": 8
     }
    ]

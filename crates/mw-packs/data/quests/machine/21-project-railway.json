@@ -1117,72 +1117,6 @@
    ]
   },
   {
-   "id": "machine:rail_network",
-   "chapter": "machine:rail_signal",
-   "title": {
-    "zh": "三条线路",
-    "en": "Three lines"
-   },
-   "desc": {
-    "zh": "多条线路共用干线时，靠线路号分开、靠信号错开。",
-    "en": "Lines sharing a trunk are told apart by number and kept apart by signals."
-   },
-   "pos": [
-    6,
-    0
-   ],
-   "requires": [
-    "machine:rail_blocks"
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "rail_station",
-     "count": 6
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "plate_brass",
-     "count": 16
-    }
-   ]
-  },
-  {
-   "id": "machine:rail_double",
-   "chapter": "machine:rail_signal",
-   "title": {
-    "zh": "复线",
-    "en": "Double track"
-   },
-   "desc": {
-    "zh": "车多到会让站老排队时，改成去回各走一股。车会靠右走。",
-    "en": "When loops keep queueing, give each direction its own track. Trains keep right."
-   },
-   "pos": [
-    6,
-    1
-   ],
-   "requires": [
-    "machine:rail_blocks"
-   ],
-   "tasks": [
-    {
-     "type": "place",
-     "block": "rail_track",
-     "count": 1024
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "rail_track",
-     "count": 128
-    }
-   ]
-  },
-  {
    "id": "machine:rail_timetable",
    "chapter": "machine:rail_signal",
    "title": {
@@ -1462,7 +1396,7 @@
     0
    ],
    "requires": [
-    "machine:rail_network"
+    "machine:rail_blocks"
    ],
    "tasks": [
     {
@@ -1495,7 +1429,7 @@
     1
    ],
    "requires": [
-    "machine:rail_network"
+    "machine:rail_blocks"
    ],
    "tasks": [
     {
