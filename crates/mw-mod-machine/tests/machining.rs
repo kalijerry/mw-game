@@ -101,7 +101,7 @@ fn a_finer_grinder_loses_no_bearings() {
     assert_eq!(balls("base:grinder_g2"), (8, 0));
 }
 
-/// 车床上的工序得真的开得了工。
+/// 车床上的工序得真的开得了工。一级车床吃发电机和普通电缆。
 #[test]
 fn the_lathe_turns_its_blanks() {
     for (input, n, out) in [
@@ -110,7 +110,7 @@ fn the_lathe_turns_its_blanks() {
         ("pipe", 2, "bearing_ring"),
         ("rod_iron", 4, "piston_blank"),
     ] {
-        let mut lathe = shop("base:lathe_t2", None);
+        let mut lathe = fuelled_lathe();
         let item = lathe.items().id(input).unwrap().0;
         lathe
             .with_machine(HOME, |m| ItemIo::insert(m, item, n))
@@ -118,4 +118,28 @@ fn the_lathe_turns_its_blanks() {
         lathe.advance(30_000).unwrap();
         assert!(count(&mut lathe, out) > 0, "{out}");
     }
+}
+
+fn fuelled_lathe() -> Workshop {
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
+    let mut shop = Workshop::new(&reg).unwrap();
+    let mut world = World::new();
+    world.insert_chunk(HOME.chunk(), Chunk::filled(AIR));
+    world.drain_events();
+    let generator = BlockPos::new(0, 1, 4);
+    for (pos, name) in [
+        (generator, "base:generator"),
+        (BlockPos::new(1, 1, 4), "base:cable"),
+        (HOME, "base:lathe_t1"),
+    ] {
+        world.set_block(pos, reg.lookup(name).unwrap());
+    }
+    let events = world.drain_events();
+    shop.factory.on_events(&world, &events);
+    let coal = shop.items().id("coal").unwrap().0;
+    let f = &mut shop.factory;
+    f.power.insert_fuel(f.plant.grid_mut(), generator, coal, 8);
+    shop
 }
