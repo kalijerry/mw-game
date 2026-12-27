@@ -23,26 +23,27 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 每个工位的配方条数由 ore_recipes 与 ore_grade_recipes 独立数出：
-    // 洗选 = 铁/铜粉 2 + 铁/铜矿块 2 + 锡/锌/铅/银/铬/铀 6 + 海砂选钛 1 = 11；
-    // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7 = 11；
-    // 熔炼 = 铁/铜/铅(炉渣) 3 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 + 铝土精矿 1 + 浸出渣 1 = 14。
-    // 分离工位另有研究做法“炉渣快速回铬”1 条，共 12。
-    for (blocks, want) in [
-        (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 11),
-        (
-            vec![
-                "separator_t3",
-                "separator_t4",
-                "separator_t5",
-                "separator_t6",
-            ],
-            12,
-        ),
-        (vec!["furnace_t2", "furnace_t3"], 14),
+    // 同一工位的各档机器看到同一张配方表。不写条数：加配方不用改这里，删配方由 known_recipes.txt 拦。
+    for blocks in [
+        vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"],
+        vec![
+            "separator_t3",
+            "separator_t4",
+            "separator_t5",
+            "separator_t6",
+        ],
+        vec!["furnace_t2", "furnace_t3"],
     ] {
-        for b in blocks {
-            assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
+        let list = |b: &str| {
+            c.recipes_for(id(b))
+                .iter()
+                .map(|r| r.id)
+                .collect::<Vec<_>>()
+        };
+        let first = list(blocks[0]);
+        assert!(!first.is_empty(), "{}", blocks[0]);
+        for b in &blocks[1..] {
+            assert_eq!(list(b), first, "{b}");
         }
     }
     // 洗选：3 份粉分出 2 份粉与 1 份尾砂，3000 毫秒，一档功率 1：每 50 毫秒一份，共 60 单位。
@@ -137,10 +138,17 @@ fn alloyers_share_one_alloy_list_and_conserve_mass() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 合金配方 6 条：青铜、黄铜、琥珀金、镍铬、不锈钢、焊料；一至五档共用。
-    // 另有不锈钢、镍铬两条研究快炼，共 8。
-    for t in 1..=5 {
-        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 8, "t{t}");
+    // 一至五档合金炉共用一张配方表。
+    let list = |t: u32| {
+        let block = id(&format!("alloyer_t{t}"));
+        c.recipes_for(block)
+            .iter()
+            .map(|r| r.id)
+            .collect::<Vec<_>>()
+    };
+    assert!(!list(1).is_empty());
+    for t in 2..=5 {
+        assert_eq!(list(t), list(1), "t{t}");
     }
     // 质量守恒：投入锭数等于产出锭数，不损耗。
     for r in c.recipes_for(id("alloyer_t3")) {

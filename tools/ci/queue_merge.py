@@ -5,7 +5,7 @@
 
 import time
 
-from quick_merge import CONFLICT, PUSH_HINT, mergeable, not_green, split_red
+from quick_merge import PUSH_HINT, mergeable, not_green, split_red
 
 # 进队列后最多等这么久；超时不会撤出队列。
 WAIT_SECONDS = 20 * 60
@@ -56,7 +56,7 @@ def queue(api, run, repo, number, pull, merging, known_red, sleep=time.sleep):
         print(PUSH_HINT)
         return 2
     if mergeable(api, repo, number, pull) is False:
-        print(CONFLICT)
+        print("和最新主干有冲突，先同步主干")
         return 2
     commands = enqueue_commands(repo, number)
     if not merging:
