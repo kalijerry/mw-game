@@ -4,7 +4,7 @@ use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use mw_world::BlockPos;
 mod stepup;
-mod tier;
+pub(crate) mod tier;
 mod wire_up;
 
 pub(crate) use tier::{cable_for_tier, generator_for_tier, station_tier, wire_line_for};
