@@ -525,6 +525,14 @@
 
 厂内流转的料：氮化硅粉（`cer_sin_powder`）、碳化硅粉（`cer_sic_powder`）、稳定氧化锆粉（`cer_zr_powder`）、氮化硅造粒料（`cer_sin_granule`）、碳化硅造粒料（`cer_sic_granule`）、氧化锆流延浆（`cer_zr_slurry`）、轴承球生坯（`cer_ball_green`）、密封环生坯（`cer_ring_green`）、刀片流延生坯（`cer_sheet_green`）、排胶球坯（`cer_ball_brown`）、排胶环坯（`cer_ring_brown`）、排胶片坯（`cer_sheet_brown`）、烧结球毛坯（`cer_ball_blank`）、烧结环毛坯（`cer_ring_blank`）、烧结片毛坯（`cer_sheet_blank`）、陶瓷轴承（`cer_bearing`）、碳化硅密封环（`cer_seal_ring`）、陶瓷切削刀片（`cer_insert`）、金刚石磨料（`diamond_grit`）、环坯崩边料（`cer_ring_chip`）、流延边角料（`cer_sheet_offcut`）、陶瓷废件（`cer_scrap`）。
 
+## 41 电网器材厂
+
+电气时代的车间，做高压绝缘子。黏土和沙磨成瓷泥，制坯、干燥、上灰釉、烧成，过耐压试验；16 件里固定有 1 件不合格，碎瓷磨回瓷泥。设备和料登记在 `crates/mw-content/src/gridworks_items.rs`，工序在 `crates/mw-factory-host/src/plants/gridworks.rs`，图纸是 `gridworks_hall`。数值都是暂定。
+
+绝缘子不再能在装配机里一步做出，轻量版保留原做法。户外绝缘子串和瓷套管在装配机里装。
+
+厂里另一条线做油浸变压器芯体：润滑基础油过白土精制成变压器油；油箱焊接、铁芯套绕组、真空干燥、装瓷套管并真空注油、试验。注油冲洗下来的脏油接滤油机收回八成，没接就去火炬。完整版的四、五档变压器机器壳改用试验合格的芯体（四档 1 个、五档 2 个），轻量版保留原做法。
+
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。

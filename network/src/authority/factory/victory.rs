@@ -6,7 +6,7 @@
 
 use super::FactoryHost;
 use crate::authority::state::AuthorityState;
-use mw_factory_host::{FactoryVictory, HotMilestones, QuantumDone, WarpMilestones};
+use mw_factory_host::{DenseDone, FactoryVictory, HotMilestones, QuantumDone, WarpMilestones};
 
 /// 系统消息前缀，客户端可据此弹出 `VictoryOverlay`（`VictoryTrack::FactoryWarpGate`）。
 pub(in crate::authority) const FACTORY_VICTORY_PREFIX: &str = "factory_victory:";
@@ -20,6 +20,11 @@ impl FactoryHost {
     /// 取走跃迁门新验收过的分段数和试点火成功次数。
     pub(in super::super) fn take_warp_gate_milestones(&mut self) -> WarpMilestones {
         self.state.take_warp_gate_milestones()
+    }
+
+    /// 取走分级压机和约束烧结炉的进展。
+    pub(in super::super) fn take_dense_done(&mut self) -> DenseDone {
+        self.state.dense_works.take_done()
     }
 
     /// 取走量子机的进展。

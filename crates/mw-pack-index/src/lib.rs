@@ -89,7 +89,8 @@ fn merged(
         let part = parse(&file, &fs::read_to_string(&file)?)?;
         add(&mut root, part).map_err(|why| bad(&file, why))?;
     }
-    Ok(Value::Object(root).to_string())
+    // 带缩进输出，和主表一样：有些用例按文本找条目。
+    Ok(format!("{:#}", Value::Object(root)))
 }
 
 #[cfg(test)]
@@ -112,6 +113,8 @@ mod tests {
             .map(|i| &i["key"])
             .collect();
         assert_eq!(keys, ["a", "b", "c"]);
+        // 有的检查按行找条目，排版要和主表一致。
+        assert!(icons_json(&dir).unwrap().contains("\n      \"key\": \"b\""));
         fs::write(dir.join("models/icons/a.json"), r#"{"key":"a"}"#).unwrap();
         assert!(icons_json(&dir)
             .unwrap_err()

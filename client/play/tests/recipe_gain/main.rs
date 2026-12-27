@@ -53,3 +53,19 @@ fn the_search_passes_a_lossy_loop() {
     let back = step(&[("cathode", 1)], &[("ingot", 1)]);
     assert!(gaining_sets(&[refine, back]).is_empty());
 }
+
+#[test]
+fn a_reused_carrier_mines_but_never_multiplies() {
+    let sea = step(&[], &[("~bittern", 1_000)]);
+    let load = step(
+        &[("li_sorbent", 1), ("~bittern", 1_000)],
+        &[("li_sorbent_loaded", 1)],
+    );
+    let wash = step(
+        &[("li_sorbent_loaded", 1)],
+        &[("li_sorbent", 1), ("~lithium_brine", 500)],
+    );
+    assert!(gaining_sets(&[sea, load, wash]).is_empty());
+    let grow = step(&[("li_sorbent", 1)], &[("li_sorbent", 2)]);
+    assert_eq!(gaining_sets(&[grow]).len(), 1);
+}

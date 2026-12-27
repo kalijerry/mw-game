@@ -1,0 +1,583 @@
+{
+ "chapters": [
+  {
+   "id": "machine:electric_gridworks",
+   "title": {
+    "zh": "区域电网器材",
+    "en": "Grid equipment"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "insulator_hv",
+   "order": 170
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:grid_works",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "开电网器材厂",
+    "en": "Open the grid works"
+   },
+   "desc": {
+    "zh": "区域电网要成批的瓷件。这座厂只用钢板、铜线和管子就能建，不等芯片。",
+    "en": "The regional grid needs porcelain by the batch. This hall is built from steel plate, copper wire and pipe, with no chips."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_gridworks"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:grid_body",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "磨瓷泥、压湿坯",
+    "en": "Mill porcelain and press blanks"
+   },
+   "desc": {
+    "zh": "黏土掺沙磨成瓷泥，再压成湿坯。",
+    "en": "Mill clay with sand, then press blanks."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_press_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_green",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_dry",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "干燥上釉",
+    "en": "Dry and glaze"
+   },
+   "desc": {
+    "zh": "湿坯先干透再上釉，草木灰釉就够用。",
+    "en": "Dry the blanks, then glaze them with ash glaze."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_glazer_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_glazed",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ash_glaze",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:grid_body"
+   ]
+  },
+  {
+   "id": "machine:grid_fire",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "烧一窑",
+    "en": "Fire a kiln"
+   },
+   "desc": {
+    "zh": "烧成最慢，想快就多立一座窑。",
+    "en": "Firing is the slow step. Add a kiln to go faster."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_kiln_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_fired",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_dry"
+   ]
+  },
+  {
+   "id": "machine:grid_hipot",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "过耐压",
+    "en": "Pass the high-voltage test"
+   },
+   "desc": {
+    "zh": "每 16 件总有 1 件击穿。合格的就是绝缘子。",
+    "en": "One in sixteen breaks down. The rest are insulators."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hipot_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "insulator",
+     "count": 15
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_fire"
+   ]
+  },
+  {
+   "id": "machine:grid_scrap",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "碎瓷回炉",
+    "en": "Recycle the breakage"
+   },
+   "desc": {
+    "zh": "碎瓷掺一点黏土磨回瓷泥，料不丢。",
+    "en": "Mill the shards with a little clay back into porcelain."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "porcelain_crusher_t4"
+    },
+    {
+     "type": "submit",
+     "item": "porcelain_scrap",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_hipot"
+   ]
+  },
+  {
+   "id": "machine:grid_string",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "胶装户外串",
+    "en": "Assemble outdoor strings"
+   },
+   "desc": {
+    "zh": "户外要更长的爬电距离：在装配机里把几只绝缘子用钢脚和混凝土胶装成串。",
+    "en": "Outdoors needs a longer creepage path: cement several insulators into a string in an assembler."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "insulator_hv",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_hipot"
+   ]
+  },
+  {
+   "id": "machine:grid_bushing",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装瓷套管",
+    "en": "Build porcelain bushings"
+   },
+   "desc": {
+    "zh": "导线穿过变压器箱壁要套管，也在装配机里做。变压器用户外串和套管可以省料。",
+    "en": "A lead needs a bushing to pass through a tank wall, also built in an assembler. Strings and bushings let transformers use less metal."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "bushing_hv",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_string"
+   ]
+  },
+  {
+   "id": "machine:grid_oil",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "精制变压器油",
+    "en": "Refine transformer oil"
+   },
+   "desc": {
+    "zh": "润滑基础油过一遍白土，出绝缘用的变压器油。",
+    "en": "Run lube base stock through clay to get insulating oil."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_oil_purifier_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_tank",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "焊油箱",
+    "en": "Weld tanks"
+   },
+   "desc": {
+    "zh": "钢板和管子焊成油箱，散热管一起上。",
+    "en": "Weld plate and pipe into a tank with its radiator tubes."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_tank_welder_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_tank",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_stack",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "叠器身",
+    "en": "Stack the active part"
+   },
+   "desc": {
+    "zh": "铁芯套上绕组就是器身，纸绝缘这时还含着潮气。",
+    "en": "Fit windings onto the core. The paper insulation still holds moisture."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_stacker_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_active_wet",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "winding_copper",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_tank"
+   ]
+  },
+  {
+   "id": "machine:grid_vacdry",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "真空干燥",
+    "en": "Vacuum dry"
+   },
+   "desc": {
+    "zh": "受潮的器身进真空罐烘透，不干燥不能注油。",
+    "en": "Bake the damp active part in a vacuum vessel before any oil goes in."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_dryer_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_active",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "transformer_core",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:grid_stack"
+   ]
+  },
+  {
+   "id": "machine:grid_fill",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "真空注油",
+    "en": "Fill under vacuum"
+   },
+   "desc": {
+    "zh": "器身装箱、装上瓷套管，再灌变压器油。冲洗下来的脏油要接走。",
+    "en": "Tank the part, fit the bushings and fill with oil. Pipe away the dirty flushing oil."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_filler_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_filled",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bushing_hv",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:grid_vacdry",
+    "machine:grid_oil",
+    "machine:grid_bushing"
+   ]
+  },
+  {
+   "id": "machine:grid_refilter",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "脏油回炼",
+    "en": "Refilter dirty oil"
+   },
+   "desc": {
+    "zh": "脏油过滤后回到注油机，能省下大部分新油。不接滤油机就烧掉。",
+    "en": "Filtered oil goes back to the filler and saves most of the fresh oil. Without a filter it is flared."
+   },
+   "pos": [
+    10,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_oil_filter_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_fill"
+   ]
+  },
+  {
+   "id": "machine:grid_xtest",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "试验芯体",
+    "en": "Test the cores"
+   },
+   "desc": {
+    "zh": "注好油的芯体过试验台，合格才能进变压器。",
+    "en": "Filled cores pass the test bench before they go into a transformer."
+   },
+   "pos": [
+    12,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_test_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_unit",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_fill"
+   ]
+  },
+  {
+   "id": "machine:grid_t4",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装四档变压器",
+    "en": "Build a tier 4 transformer"
+   },
+   "desc": {
+    "zh": "用试验合格的芯体装一台四档变压器。",
+    "en": "Build a tier 4 transformer around a tested core."
+   },
+   "pos": [
+    14,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "transformer_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:grid_xtest"
+   ]
+  }
+ ]
+}

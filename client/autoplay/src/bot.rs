@@ -82,6 +82,8 @@ pub struct Bot {
     pub(crate) health: u32,
     /// 接着的进程内服务。
     pub(crate) link: Box<Link>,
+    /// 摆东西时蹲着：贴着机器摆，不蹲会变成开它的窗口。
+    pub(crate) sneaking: bool,
 }
 
 /// 做不下去的原因。
@@ -128,6 +130,7 @@ impl Bot {
             eat_cooldown: 0.0,
             health: 0,
             link,
+            sneaking: false,
         }
     }
 

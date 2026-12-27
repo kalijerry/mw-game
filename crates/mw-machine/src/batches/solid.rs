@@ -29,7 +29,8 @@ impl Machine {
             self.output.reserve(item, qty);
             outputs[i] = (item, qty);
         }
-        let mode = self.hastened(recipe.modes[order.mode]);
+        let mut mode = self.hastened(recipe.modes[order.mode]);
+        mode.duration_ms += self.take_setup(recipe.id);
         self.batches = Batches::Simple(Single {
             seq: self.next_seq,
             recipe_id: recipe.id,

@@ -7,14 +7,27 @@
 use super::flows::Flow;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// 反复使用的载体（按键名前缀）：从取之不尽的料里提东西，用完洗干净接着用。
+/// 提出来的算开采；载体自己仍是有限的，多出一个照样报。
+const CARRIERS: &[&str] = &["li_sorbent"];
+
 /// 凭空可得的东西：不投料的做法出的，以及投料全在这里面的做法出的。
+/// 载体进几个出几个时只是过一下手，不算投料。
 fn free_things(all: &[Flow]) -> BTreeSet<&str> {
+    let carrier = |k: &str| CARRIERS.iter().any(|c| k.starts_with(c));
+    let held = |list: &[(String, u32)]| -> u32 {
+        let carried = list.iter().filter(|(k, _)| carrier(k));
+        carried.map(|(_, n)| n).sum()
+    };
     let mut free = BTreeSet::new();
     loop {
         let before = free.len();
         for f in all {
-            if f.inputs.iter().all(|(k, _)| free.contains(k.as_str())) {
-                free.extend(f.outputs.iter().map(|(k, _)| k.as_str()));
+            let kept = held(&f.inputs) == held(&f.outputs);
+            let fed = |k: &str| free.contains(k) || (kept && carrier(k));
+            if f.inputs.iter().all(|(k, _)| fed(k)) {
+                let made = f.outputs.iter().map(|(k, _)| k.as_str());
+                free.extend(made.filter(|k| !carrier(k)));
             }
         }
         if free.len() == before {
@@ -68,6 +81,10 @@ fn components<'a>(all: &'a [Flow], free: &BTreeSet<&str>) -> Vec<BTreeSet<&'a st
 }
 
 /// 在一个分量里求解；有增殖就返回用到的做法下标。
+///
+/// 单纯形：每样东西一行（用掉的不超过做出的），右端都是零，所以要找的就是一条
+/// 收益为正、哪一行都拦不住的射线。右端改记一列各不相同的小数来挑出基行（字典序法），
+/// 免得在原地打转。
 fn solve(all: &[Flow], free: &BTreeSet<&str>, part: &BTreeSet<&str>) -> Option<Vec<usize>> {
     let limited = |k: &str| !free.contains(k);
     let usable: Vec<usize> = (0..all.len())
@@ -80,8 +97,7 @@ fn solve(all: &[Flow], free: &BTreeSet<&str>, part: &BTreeSet<&str>) -> Option<V
         })
         .collect();
     let row: BTreeMap<&str, usize> = part.iter().enumerate().map(|(r, &k)| (k, r)).collect();
-    // 每样东西一行（用掉的不超过做出的），最后一行限住总开工数。
-    let (m, n) = (row.len() + 1, usable.len());
+    let (m, n) = (row.len(), usable.len());
     let width = n + m + 1;
     let mut t = vec![vec![0.0f64; width]; m];
     let mut gain = vec![0.0f64; width];
@@ -104,26 +120,26 @@ fn solve(all: &[Flow], free: &BTreeSet<&str>, part: &BTreeSet<&str>) -> Option<V
         let scale = t.iter().fold(1.0f64, |s, line| s.max(line[c].abs()));
         t.iter_mut().for_each(|line| line[c] /= scale);
         gain[c] /= scale;
-        t[m - 1][c] = 1.0;
     }
     for (r, line) in t.iter_mut().enumerate() {
         line[n + r] = 1.0;
+        line[width - 1] = 1.0 + (r * 7919 % m) as f64 / m as f64;
     }
-    t[m - 1][width - 1] = 1.0;
     let mut basis: Vec<usize> = (n..n + m).collect();
-    // 单纯形。先挑涨得最快的列；久了还没动静就改按最小下标挑，免得打转。
-    // 目标一离开零就说明能增殖。
-    for turn in 0.. {
-        let mut rising = (0..width - 1).filter(|&c| gain[c] > 1e-9);
-        let enter = if turn < 4 * width {
-            rising.max_by(|&a, &b| gain[a].total_cmp(&gain[b]))?
-        } else {
-            rising.next()?
+    loop {
+        let rising = (0..width - 1).filter(|&c| gain[c] > 1e-9);
+        let enter = rising.max_by(|&a, &b| gain[a].total_cmp(&gain[b]))?;
+        let ratio = |r: usize| t[r][width - 1] / t[r][enter];
+        let leave = (0..m)
+            .filter(|&r| t[r][enter] > 1e-9)
+            .min_by(|&a, &b| ratio(a).total_cmp(&ratio(b)));
+        let Some(leave) = leave else {
+            // 这一列想开多少开多少，跟着它涨的做法合起来就是增殖组合。
+            let along = (0..m).filter(|&r| basis[r] < n && t[r][enter] < -1e-9);
+            let mut used: Vec<usize> = along.map(|r| usable[basis[r]]).collect();
+            used.extend(usable.get(enter));
+            return Some(used);
         };
-        let leave = (0..m).filter(|&r| t[r][enter] > 1e-9).min_by(|&a, &b| {
-            let ratio = |r: usize| t[r][width - 1] / t[r][enter];
-            ratio(a).total_cmp(&ratio(b)).then(basis[a].cmp(&basis[b]))
-        })?;
         let pivot = t[leave][enter];
         t[leave].iter_mut().for_each(|v| *v /= pivot);
         // 表很稀，只动主元行里非零的那些列。
@@ -138,13 +154,7 @@ fn solve(all: &[Flow], free: &BTreeSet<&str>, part: &BTreeSet<&str>) -> Option<V
             }
         }
         basis[leave] = enter;
-        // 右端列在目标行里记的是负的收益。
-        if gain[width - 1] < -1e-9 {
-            let used = (0..m).filter(|&r| basis[r] < n && t[r][width - 1] > 1e-9);
-            return Some(used.map(|r| usable[basis[r]]).collect());
-        }
     }
-    None
 }
 
 /// 全部增殖组合。一个分量报一个，修掉再跑看有没有下一个。

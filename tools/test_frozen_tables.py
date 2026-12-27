@@ -19,6 +19,7 @@ TABLES = ("names-zh.json", "disposal.json", "fluids.json")
 LISTS = (
     ("client/play/src/sources/given.rs", r'"([^"]+)" [A-Z]\w+ "[^"]+";', TOPICS + " 的 given"),
     ("crates/mw-content/src/chem_extra.rs", r'include_str!\("(\.\./data/[^"]+)"\)', TOPICS + " 的 fluid_recipes"),
+    ("crates/mw-content/src/content_shell.rs", r'include_str!\("(\.\./data/[^"]+)"\)', TOPICS + " 的 machines 和 fluid_recipes"),
     *(
         (f"{LANG_DIR}/{locale}.txt", KEY, f"新词条写 {LANG_DIR}/{locale}/<主题>.txt（已经写了就运行 python3 -B tools/lang_tables.py move <主题>）")
         for locale in LOCALES
