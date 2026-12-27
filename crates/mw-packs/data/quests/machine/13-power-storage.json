@@ -125,6 +125,136 @@
           "amount": 50
         }
       ]
+    },
+    {
+      "id": "machine:first_battery",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "第一台储能",
+        "en": "First battery"
+      },
+      "desc": {
+        "zh": "蓄电池把富余的免费电存起来，风停了、天黑了机器还能接着转。",
+        "en": "A battery keeps spare free power so machines carry on when the wind drops or night falls."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "battery"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:battery_bank",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "储能柜组",
+        "en": "Battery cabinets"
+      },
+      "desc": {
+        "zh": "储能柜容量大得多，也要接同档线缆。只收免费电，不会白烧燃料。",
+        "en": "Cabinets hold far more and need cable of their tier. They only take free power, so no fuel is wasted."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "battery_t2",
+            "battery_t3"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:first_battery"
+      ]
+    },
+    {
+      "id": "machine:flywheel",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "飞轮顶峰值",
+        "en": "Flywheel for peaks"
+      },
+      "desc": {
+        "zh": "飞轮几秒就能吐出大功率，存得很少还一直漏。放在耗电忽高忽低的机器旁边。",
+        "en": "A flywheel delivers high power for seconds only and keeps leaking. Put it beside machines with spiky demand."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "flywheel_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:first_battery"
+      ]
+    },
+    {
+      "id": "machine:salt_store",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "熔盐过夜",
+        "en": "Salt store for the night"
+      },
+      "desc": {
+        "zh": "熔盐储能罐容量极大、出力平缓，燃料机组的富余电也收。和飞轮一长一短配着用。",
+        "en": "The molten salt store holds a great deal at a modest rate and takes surplus from fuel plants too. Pair it with a flywheel."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "salt_heat_store_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 6
+        }
+      ],
+      "requires": [
+        "machine:battery_bank",
+        "machine:flywheel"
+      ]
     }
   ]
 }
