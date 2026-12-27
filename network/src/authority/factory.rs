@@ -142,6 +142,7 @@ mod docks;
 mod domain;
 mod furnaces;
 pub(super) mod layout_card;
+mod life_collector;
 pub(super) mod link;
 mod open;
 mod plant_pages;
@@ -222,3 +223,5 @@ mod vacuum_tests;
 mod vacuum_use_tests;
 #[cfg(test)]
 mod valve_tests;
+#[cfg(test)]
+mod wand_tests;

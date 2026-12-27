@@ -14,11 +14,12 @@ use mw_thermal::power_large_turbines::{
 use mw_thermal::{Turbine, TurbineIo};
 
 /// 叶轮物品键（不带 `base:` 前缀），与 `ROTOR_IDS` 同序，能级升序。
-pub const ROTOR_KEYS: [&str; 4] = [
+pub const ROTOR_KEYS: [&str; 5] = [
     "turbine_rotor_iron",
     "turbine_rotor_steel",
     "turbine_rotor_titanium",
     "turbine_rotor_refractory",
+    "turbine_rotor_superalloy",
 ];
 
 /// 大型汽轮机的状态。

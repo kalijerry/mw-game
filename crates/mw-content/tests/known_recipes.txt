@@ -22,10 +22,6 @@ assembler assembly_line_controller_t5 1
 assembler assembly_line_controller_t6 1
 assembler assembly_line_controller_t7 1
 assembler battery 1
-assembler beam_controller_t4 1
-assembler beam_controller_t5 1
-assembler beam_controller_t6 1
-assembler beam_controller_t7 1
 assembler boiler_brick_controller_t2 1
 assembler boiler_firebox_liquid_t2 1
 assembler boiler_firebox_t2 1
@@ -181,7 +177,7 @@ assembler grid_diode 1
 assembler grid_label 1
 assembler grid_meter 1
 assembler grid_switch 1
-workbench grindstone 1
+assembler grindstone 1
 assembler hand_crank_t0 1
 assembler hazard_plate 1
 assembler incinerator_large_controller_t3 1

@@ -23,15 +23,21 @@ pub(super) fn controller_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         "key": {"I": "iron_ingot", "W": "signal_wire", "C": "chest"},
         "output": {"item": "controller", "count": 1}}),
     ];
-    // 六档：在工厂控制器上加两块六档控制板和钨板。
-    if ["dispatch_controller", "control_board_t6", "plate_tungsten"]
-        .iter()
-        .all(|key| exists(key))
+    // 六档：在工厂控制器上加六档控制板、光模块和钨板。
+    if [
+        "dispatch_controller",
+        "control_board_t6",
+        "plate_tungsten",
+        "optical_module",
+    ]
+    .iter()
+    .all(|key| exists(key))
     {
         out.push(
             json!({"id": format!("{PROVISIONAL_PREFIX}dispatch_controller"),
-            "station": "workbench", "shape": ["PBP", "PCP", "PBP"],
-            "key": {"P": "plate_tungsten", "B": "control_board_t6", "C": "controller"},
+            "station": "workbench", "shape": ["PBP", "MCM", "PBP"],
+            "key": {"P": "plate_tungsten", "B": "control_board_t6", "M": "optical_module",
+                "C": "controller"},
             "output": {"item": "dispatch_controller", "count": 1}}),
         );
     }

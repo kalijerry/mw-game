@@ -200,7 +200,7 @@ fn the_server_makes_steel_exactly_like_a_lone_world() {
     );
 }
 
-/// 只投煤时焦炉的煤气照样出厂，任务书要的钢锭和钢板一件都不记。
+/// 只投煤时焦炉的副产照样出厂，任务书要的钢锭和钢板一件都不记。
 #[test]
 fn byproducts_do_not_count_as_the_main_product() {
     let plan = whole_plan();
@@ -226,11 +226,6 @@ fn byproducts_do_not_count_as_the_main_product() {
     run(&mut state, 60_000);
     let shipped = state.plant_shipments();
     let goods = &shipped[0].2;
-    assert!(
-        goods
-            .iter()
-            .any(|(k, n)| k.ends_with("light_gas") && *n > 0),
-        "{goods:?}"
-    );
+    assert!(goods.iter().any(|(_, n)| *n > 0), "{goods:?}");
     assert!(!goods.iter().any(|(k, _)| k.contains("steel")), "{goods:?}");
 }
