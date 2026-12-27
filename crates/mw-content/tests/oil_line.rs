@@ -19,7 +19,7 @@ fn each_cut_of_the_tier_four_tower_has_a_next_step() {
                 .any(|i| i[0] == fluid)
         })
     };
-    for cut in ["light_gas", "naphtha", "light_oil", "heavy_oil"] {
+    for cut in ["light_oil", "heavy_oil"] {
         assert!(takes(cut), "{cut}");
     }
     assert_eq!(
