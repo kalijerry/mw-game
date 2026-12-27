@@ -1,0 +1,35 @@
+beam_source_proton 1 1 1
+#
+
+beam_source_electron 1 1 1
+#
+
+beam_pipe 1 1 1
+#
+
+beam_cavity 1 1 1
+#
+
+beam_quad 1 1 1
+#
+
+beam_bend_t1 1 1 1
+#
+
+beam_bend_t2 1 1 1
+#
+
+beam_junction 1 1 1
+#
+
+beam_implanter 1 1 1
+#
+
+beam_lithography 1 1 1
+#
+
+beam_isotope 1 1 1
+#
+
+beam_radiography 1 1 1
+#
