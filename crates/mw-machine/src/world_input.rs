@@ -5,6 +5,7 @@
 
 use crate::entities::BlockEntities;
 use crate::factory::Factory;
+use crate::sea_intake::touches_water_surface;
 use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
 
@@ -25,6 +26,8 @@ pub enum WorldInput {
     WaterSurface,
     /// Needs daytime on the factory clock ([`crate::solar::is_daylight`]).
     Daylight,
+    /// Needs a water surface at sea level with no outfall nearby.
+    Sea,
 }
 
 impl WorldInput {
@@ -33,6 +36,7 @@ impl WorldInput {
         match key {
             "water_surface" => Some(Self::WaterSurface),
             "daylight" => Some(Self::Daylight),
+            "sea" => Some(Self::Sea),
             _ => None,
         }
     }
@@ -79,7 +83,7 @@ impl BlockEntities {
         if let Some(input) = input {
             self.pending_world.insert(pos);
             match input {
-                WorldInput::WaterSurface => {
+                WorldInput::WaterSurface | WorldInput::Sea => {
                     self.water_machines.insert(pos);
                 }
                 WorldInput::Daylight => {
@@ -92,11 +96,16 @@ impl BlockEntities {
     pub(crate) fn untrack_world_machine(&mut self, pos: BlockPos) {
         self.water_machines.remove(&pos);
         self.daylight_machines.remove(&pos);
+        self.untrack_outfall(pos);
         self.pending_world.remove(&pos);
     }
 }
 
-fn is_water_surface(world: &dyn BlockAccess, liquids: &BTreeSet<BlockId>, p: BlockPos) -> bool {
+pub(crate) fn is_water_surface(
+    world: &dyn BlockAccess,
+    liquids: &BTreeSet<BlockId>,
+    p: BlockPos,
+) -> bool {
     let Some(block) = world.block(p) else {
         return false;
     };
@@ -121,22 +130,6 @@ pub(crate) fn has_adjacent_water_surface(
     FACES
         .into_iter()
         .any(|d| is_water_surface(world, liquids, pos.offset(d)))
-}
-
-fn touches_water_surface(pos: BlockPos, event: &WorldEvent) -> bool {
-    match *event {
-        WorldEvent::BlockChanged { pos: p, .. } => {
-            (p.x - pos.x).abs() <= 1
-                && (p.z - pos.z).abs() <= 1
-                && p.y >= pos.y - 1
-                && p.y <= pos.y + 2
-        }
-        WorldEvent::ChunkLoaded(c) => {
-            let here = pos.chunk();
-            (c.x - here.x).abs() <= 1 && (c.y - here.y).abs() <= 1 && (c.z - here.z).abs() <= 1
-        }
-        WorldEvent::ChunkUnloaded(_) => false,
-    }
 }
 
 impl Factory {
@@ -200,6 +193,7 @@ impl Factory {
                     !has_adjacent_water_surface(world, self.power.liquids(), pos)
                 }
                 Some(WorldInput::Daylight) => !crate::solar::is_daylight(now_ms),
+                Some(WorldInput::Sea) => !self.sea_open(world, pos),
                 None => continue,
             };
             updates.push((id, blocked));
@@ -213,7 +207,11 @@ impl Factory {
                 let Some(id) = self.machines.machine_at(pos) else {
                     continue;
                 };
-                updates.push((id, !has_adjacent_water_surface(world, liquids, pos)));
+                let blocked = match self.plant.machine(id).world_input() {
+                    Some(WorldInput::Sea) => !self.sea_open(world, pos),
+                    _ => !has_adjacent_water_surface(world, liquids, pos),
+                };
+                updates.push((id, blocked));
             }
         }
         for (id, blocked) in updates {
@@ -242,7 +240,8 @@ impl Factory {
         target_ms: u64,
         mut advance: impl FnMut(&mut crate::Plant, u64) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
-        let has_sun = self.power.has_sun();
+        let has_dry = self.power.has_droughts();
+        let has_sun = self.power.has_sun() || has_dry;
         let has_daylight = self.machines.has_daylight_machines();
         let has_breakers = self.cables.has_breakers();
         if !has_sun && !has_daylight && !has_breakers {
@@ -271,6 +270,10 @@ impl Factory {
                     changed.extend(self.recovery_changes());
                     let boilers = self.combined_cycle_changes(t / 1000);
                     self.apply_combined_cycle(boilers);
+                }
+                if has_dry {
+                    let grid = self.plant.grid();
+                    changed.extend(self.power.drought_changes(grid, second));
                 }
                 if !changed.is_empty() {
                     let grid = self.plant.grid_mut();

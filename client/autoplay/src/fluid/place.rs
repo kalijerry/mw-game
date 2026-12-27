@@ -8,14 +8,15 @@ use mw_world::BlockPos;
 
 /// 找空地时离脚下最远几格。
 const REACH: i32 = 12;
-/// 支线从北面进末级机器：贴泵件的面号，和这条线要进的第二个进料罐。
+/// 支线从北面进主线机器：两头贴泵件的面号，和主线机器要进的第二个进料罐。
 const NORTH_FACE: u8 = 5;
+const SOUTH_FACE: u8 = 4;
 const SECOND_TANK: u8 = 2;
 
 impl Bot {
     /// 找地方把整条线摆下，返回西头机器的位置。
     pub(super) fn lay(&mut self, plan: &Layout, wet: bool) -> Result<BlockPos, Stuck> {
-        let origin = if wet && plan.linked {
+        let origin = if wet && !plan.links.is_empty() {
             // 两排各有水泵：按各自的位置找水脉。
             let pumps = plan.pieces.iter().filter(|p| p.0.starts_with("water_pump"));
             let wells: Vec<_> = pumps.map(|p| [p.1[0] + 2, p.1[2] + 4]).collect();
@@ -43,13 +44,20 @@ impl Bot {
                 false => Ok(()),
             };
             // 倒完水先原地摆：一走动，水坑就可能被当成路垫上。
-            let link = plan.linked && i + 1 == plan.pieces.len();
+            // 接支线的管排在最后，一条支线一节。
+            let first_link = plan.pieces.len() - plan.links.len();
+            let link = i.checked_sub(first_link).map(|n| plan.links[n]);
             let done = pit.and_then(|()| match big {
                 _ if is_big(item) => self.place_link(item, at, [0, 0, d[2].signum()]),
-                _ if link => {
+                _ if link.is_some() => {
+                    let outlet = link.map_or(1, |l| l.outlet);
                     let target = at.offset([0, 0, 1]);
-                    let inlet = self.second_inlet(target);
-                    inlet.and_then(|()| self.place_firmly(item, at))
+                    let inlet = self.pump_cover(target, NORTH_FACE, true, SECOND_TANK);
+                    let out = inlet.and_then(|()| match outlet {
+                        1 => Ok(()),
+                        n => self.pump_cover(at.offset([0, 0, -1]), SOUTH_FACE, false, n),
+                    });
+                    out.and_then(|()| self.place_firmly(item, at))
                 }
                 true => self.place_facing_north(item, at),
                 false if item == SHORE_PUMP => self.place_on_water(item, at),
@@ -68,15 +76,21 @@ impl Bot {
         Ok(origin)
     }
 
-    /// 流体管默认只进第一个进料罐：在接管面贴抽入泵，把这根管指到第二个。
-    fn second_inlet(&mut self, target: BlockPos) -> Result<(), Stuck> {
+    /// 流体管默认走第一个罐：在接管面贴泵件，把这根管指到第 `outlet` 个进料罐或输出罐。
+    fn pump_cover(
+        &mut self,
+        machine: BlockPos,
+        face: u8,
+        pull: bool,
+        outlet: u8,
+    ) -> Result<(), Stuck> {
         let want = CoverWant::PumpAt {
-            pull: true,
+            pull,
             tier: 0,
-            outlet: SECOND_TANK,
+            outlet,
         };
-        self.face(target)?;
-        self.configure(target, &cover_item(NORTH_FACE, Some(&want)))
+        self.face(machine)?;
+        self.configure(machine, &cover_item(face, Some(&want)))
     }
 
     /// 整机主格以外的格也记成自己的：走路和清理时不许挖，挖掉一格整件就没了。
@@ -123,12 +137,16 @@ impl Bot {
         done
     }
 
+    fn go_south(&mut self, at: BlockPos) -> Result<(), Stuck> {
+        let goal = crate::path::mid(at.offset([0, 0, 2]));
+        self.go(goal, &move |_, p| {
+            (p.x - at.x).abs() <= 1 && (at.z + 1..=at.z + 2).contains(&p.z)
+        })
+    }
+
     /// 机器后面的件从南面摆：站在里侧摆，容易把自己圈在机器和传动中间。
     fn place_from_south(&mut self, item: &str, at: BlockPos) -> Result<(), Stuck> {
-        let goal = crate::path::mid(at.offset([0, 0, 2]));
-        let south = self.go(goal, &move |_, p| {
-            (p.x - at.x).abs() <= 1 && (at.z + 1..=at.z + 2).contains(&p.z)
-        });
+        let south = self.go_south(at);
         match south.and_then(|()| self.place_at(item, at)) {
             Ok(()) => Ok(()),
             Err(_) => self.place_firmly(item, at),
@@ -174,6 +192,10 @@ impl Bot {
                 // 整机从北面拆：正面朝着这边，别的格挡不着。
                 self.go_north(at).and_then(|()| self.uproot(at, item))
             } else {
+                // 南面那列电从南面拆：整件机器挡着北边看过来的视线。走不到就原地试。
+                if d[2] > 0 {
+                    let _ = self.go_south(at);
+                }
                 self.uproot(at, item)
             };
             done.map_err(|e| format!("拆 {item}：{e}"))?;

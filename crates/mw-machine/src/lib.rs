@@ -94,6 +94,7 @@ mod produced;
 mod recipe;
 mod recovery;
 mod remote;
+mod sea_intake;
 pub mod solar;
 mod state;
 pub mod tide;
@@ -122,6 +123,7 @@ pub use inventory::Inventory;
 pub use machine::{Batch, Beam, Block, Machine};
 pub use machine_blocks::{machine_block_glow, machine_block_names, register_machine_blocks};
 pub use motors::{MotorsSave, MOTORS_DOMAIN};
+pub use mw_millrace::Drought;
 pub use mw_plating::{Fault, Part, Rack};
 pub use persist::{MachinesSave, MACHINES_DOMAIN};
 pub use persist_line::{LineStatesSave, LINE_STATES_DOMAIN};
@@ -132,7 +134,9 @@ pub use plant::{
     DistrictStats, OrderSelector, ParallelStats, Plant, ProductionCursor, ProductionDelta,
     ProductionMirror, ProductionOverview, ProductionRow, RegionalFreight,
 };
-pub use power_blocks::{FuelSpec, GeneratorKind, PowerBlocks, SiteKind, SiteSpec, StorageKind};
+pub use power_blocks::{
+    FuelSpec, GeneratorKind, PowerBlocks, RaceBlock, SiteKind, SiteSpec, StorageKind,
+};
 pub use power_view::{GeneratorView, SourceStall, StorageView, Trend};
 pub use probe::MachineProbe;
 pub use produced::Produced;

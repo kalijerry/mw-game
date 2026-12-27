@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 
 /// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
 pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                            nickel_ore quartz ore_sulfur clay grass ore_bauxite ore_fluorite limestone \
+                            nickel_ore quartz ore_sulfur clay grass ore_bauxite ore_fluorite ore_apatite limestone \
                             flower_red flower_blue bloom_gold bloom_white resin";
 
 /// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
@@ -44,7 +44,7 @@ pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (
 // heavy_sand 是世界里的沉积点和选矿副产物直接给的料。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                        nickel_ore quartz ore_sulfur ore_tungsten ore_silver ore_titanium ore_iridium \
-                       clay grass ore_bauxite ore_fluorite limestone vault_ore_resonite vault_ore_resonite_charged \
+                       clay grass ore_bauxite ore_fluorite ore_apatite limestone vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white resin stellar_particle heavy_sand";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。
@@ -88,8 +88,10 @@ pub fn reachable_with_fluids<'a>(
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
-            // 多方块控制器的工位名不带档位，任何一档造得出来就行。
-            let station = has(&r.station) || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)));
+            // 多方块控制器的工位名不带档位，任何一档造得出来就行；分馏塔的工位名和方块名不同，查工位表。
+            let station = has(&r.station)
+                || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)))
+                || book.worker(r).is_some_and(&has);
             if allowed(&r.station)
                 && station
                 && r.items_in.iter().all(|(k, _)| has(k))

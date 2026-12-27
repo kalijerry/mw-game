@@ -23,6 +23,8 @@ pub const HIGHBAY: &str = "workshop_highbay";
 pub const RAIL: &str = "workshop_rail";
 /// 大件运输。
 pub const HAUL: &str = "workshop_haul";
+/// 缆绳锚点和放缆进度。
+pub const TETHER: &str = "workshop_tether";
 /// 统筹台、厂务口、打包器和拆包器。
 pub const WORKS: &str = "workshop_works";
 /// 机房算力出口。
@@ -56,8 +58,12 @@ pub const WARP_GATE: &str = "workshop_warp_gate";
 pub const GRAVITY_PRESS: &str = "workshop_gravity_press";
 /// 重核热线的状态域；旧存档没有它，按没有设备读入。
 pub const HOT_LINE: &str = "workshop_hot_line";
+/// 量子机的状态域；旧存档没有它，按没有设备读入。
+pub const QUANTUM: &str = "workshop_quantum";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
 pub const PRESS_LINE: &str = "workshop_press_line";
+/// 多级萃取线的状态域；旧存档没有它，按没有读入。
+pub const EXTRACTION: &str = "workshop_extraction";
 
 /// 不进厂房的组件机器的状态域；旧存档没有它，按没有读入。
 pub const RIGS: &str = "workshop_rigs";
@@ -67,6 +73,11 @@ pub const OPTICS: &str = "workshop_optics";
 
 /// 冷量网络的状态域；旧存档没有它，按没有读入。
 pub const COLD: &str = "workshop_cold";
+
+/// 无线链路的状态域；旧存档没有它，按没有天线读入。
+pub const RADIO: &str = "workshop_radio";
+/// 库存传感器和阈值开关的读数与档位。
+pub const STOCK: &str = "workshop_stock";
 
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(

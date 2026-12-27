@@ -52,8 +52,8 @@ CI 没有优先级队列。急修、提速和修复类 PR 每次推送后运行 
 
 ## 合并与同步主干
 
-- 落后主干不用同步。合并走 `python3 -B tools/premerge.py PR号 --merge`，只有它报冲突时才同步主干；名称表 `names-zh.json` 冲突时运行 `python3 -B tools/merge_names.py`。某个 PR 反复被别的合入撞上时，给它挂 `ci:next`：改到同一批文件的内容 PR 在 `premerge.py` 里会被拦下等它，修复类不拦，同一时间只认一个，其余按挂标签先后排队，轮到时起算 30 分钟；它有冲突或检查失败时先失去让路，检查在跑时照样受保护（挂 `ci:urgent` 的修主干红不看这条）；进了合并队列后它不再挡别人。生成文件（`blocks.json`、`icons.json`、`walk_links.txt`）冲突时不要手工解：解完其他文件后运行 `python3 -B tools/merge_generated.py`。改动攒齐一次推：每推一次整套检查重跑，并发名额紧。主干开了合并队列时它把 PR 送进队列，见 [CONTRIBUTING.md](../../CONTRIBUTING.md) 第 4 节。
-- 内容类 PR（任务、配方、物品）攒到一条支线，或约 100 个任务、二三十件物品再开，减少检查次数。修复类仍单独开小 PR，不夹在内容里。已经开着的 PR 照常合，不用重拆或合并。
+- 落后主干不用同步。合并走 `python3 -B tools/premerge.py PR号 --merge`，只有它报冲突时才同步主干；名称表 `names-zh.json` 冲突时运行 `python3 -B tools/merge_names.py`。某个 PR 反复被别的合入撞上时，给它挂 `ci:next`：改到同一批文件的内容 PR 在 `premerge.py` 里会被拦下等它，修复类不拦。挂了标签的 PR 只有自己检查全绿、没有冲突时才挡别人，最多挡 10 分钟；没绿不挡。同一时间只认一个（按挂标签先后），进了合并队列后不再挡别人。生成文件（`blocks.json`、`icons.json`、`walk_links.txt`）冲突时不要手工解：解完其他文件后运行 `python3 -B tools/merge_generated.py`。改动攒齐一次推：每推一次整套检查重跑，并发名额紧。主干开了合并队列时它把 PR 送进队列，见 [CONTRIBUTING.md](../../CONTRIBUTING.md) 第 4 节。
+- 内容类 PR（任务、配方、物品）做完一段能玩的就开、就合，不攒满一整张单。每段要能独立玩到、有用处、测试齐、带上自己的任务；只登记名字的零碎改动不单独开。修复类仍单独开小 PR，不夹在内容里。已经开着的 PR 照常合，不用重拆或合并。
 - 新增或改名必过检查时，工作流要同时支持 `merge_group` 事件、PR 上不按路径过滤，否则队列会一直等它。
 - PR 上的“基本检查”只查改到的包和直接依赖者；更远的依赖者编不过由主干合入后的检查发现。没开队列时拿不准可加 `--full`。
 - 集成测试和玩法测试只在 RC 上跑：合并前在本机跑 `python3 -B tools/ci/local.py`，它只挑和改动有关的几个，不要整包跑。

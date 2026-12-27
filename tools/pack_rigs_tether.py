@@ -1,0 +1,44 @@
+"""The tether's ground anchor: a footing that holds the cable and the drum that pays it out."""
+from pack_rig_kit import box, drum, group, lamp, rig, spin
+from pack_rigs_works import RUN
+
+ICONS = True  # read once icons are drawn from rigs
+
+
+def tether_anchor_t6():
+    """A heavy footing with four braced legs, a winch drum and the cable rising from its middle."""
+    footing = [box(0, 0, 0, 16, 2, 16, "stone"), box(1, 2, 1, 15, 3, 15, "steel_rivet")]
+    legs = [box(x, 3, z, x + 2.5, 9, z + 2.5, "cast_rivet") for x in (1.5, 12) for z in (1.5, 12)]
+    collar = [box(3, 9, 3, 13, 10.5, 13, "hazard"), drum("y", (8, 0, 8), 2.5, (10.5, 13), "bright", sides=12), box(7.4, 3, 7.4, 8.6, 16, 8.6, "graphite")]
+    winch = [drum("x", (0, 6, 4), 2.4, (4.5, 11.5), "coil", "cast", sides=12), box(3.8, 3, 3, 4.8, 8, 5, "cast"), box(11.2, 3, 3, 12.2, 8, 5, "cast")]
+    reel = [drum("x", (0, 6, 12), 2.4, (4.5, 11.5), "graphite", "cast", sides=12), box(3.8, 3, 11, 4.8, 8, 13, "cast"), box(11.2, 3, 11, 12.2, 8, 13, "cast")]
+    turning = [drum("x", (0, 6, 4), 1, (11.5, 13.5), "bright", sides=8), box(13.5, 5, 3.6, 14.5, 9, 4.4, "hazard")]
+    return rig((1, 1, 1), group(footing + legs + collar + winch + reel), group(turning, spin("x", (13, 6, 4), 1200), when=RUN),
+               group(turning, when=["idle", "fault"]), *lamp(14, 3, 14))
+
+
+def tether_cable():
+    """One segment's worth of cable: a thin ribbon sixteen blocks tall with a collar where segments join."""
+    ribbon = [box(7, 0, 7.6, 9, 256, 8.4, "graphite"), box(7.8, 0, 7.4, 8.2, 256, 8.6, "steel")]
+    return rig((1, 16, 1), group(ribbon + [box(6.4, 0, 6.8, 9.6, 2, 9.2, "bright")]))
+
+
+def tether_climber_car():
+    """The climber: two clamping frames around the ribbon, drive wheels and a lamp on each side."""
+    frames = [box(x, y, z, x + 14, y + 3, z + 4, "hazard") for y in (20, 40) for z in (10, 34) for x in (17,)]
+    posts = [box(x, 20, z, x + 3, 43, z + 3, "cast_rivet") for x in (17, 28) for z in (10, 35)]
+    wheels = [drum("x", (0, y, z), 3.5, (20, 28), "coil", "cast", sides=10) for y in (27, 37) for z in (19.5, 28.5)]
+    motors = [box(10, 24, 18, 17, 40, 30, "steel_rivet"), box(31, 24, 18, 38, 40, 30, "steel_rivet")]
+    return rig((3, 3, 3), group(frames + posts + wheels + motors), *lamp(24, 45, 11))
+
+
+def tether_climber_pod():
+    """The cargo pod hung under the frames."""
+    pod = [drum("y", (24, 0, 36), 9, (2, 18), "bright", "steel_rivet", sides=12), box(15, 8, 28, 33, 10, 45, "hazard")]
+    return rig((3, 3, 3), group(pod + [box(22, 18, 34, 26, 20, 38, "cast")]))
+
+
+LOOSE = ("tether_cable", "tether_climber_car", "tether_climber_pod")
+RIGS = {"tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable,
+        "tether_climber_car": tether_climber_car, "tether_climber_pod": tether_climber_pod}
+BLOCKS = {"tether_anchor_t6": "tether_anchor_t6"}

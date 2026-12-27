@@ -9,7 +9,7 @@ use crate::order::Io;
 use crate::site::Net;
 use crate::{Floor, Item};
 
-/// 一次给一座厂送够做多久的料，毫秒；最慢的一环送双份。
+/// 一次给一座厂送够做多久的料，毫秒；最慢的一环送双份，算好了排产时各多一份。
 const LOT_MS: u64 = 20_000;
 
 /// 厂务口从库网领出来、进料口还没收下的料。
@@ -29,7 +29,7 @@ impl Desk {
                 line.waiting = true;
                 continue;
             };
-            let lots = if Some(key) == slowest { 2 } else { 1 };
+            let lots = if Some(key) == slowest { 2 } else { 1 } + u64::from(net.scheduled);
             let lot = lot(line.left, line.ms);
             if line.in_work >= lot * lots {
                 line.waiting = false;

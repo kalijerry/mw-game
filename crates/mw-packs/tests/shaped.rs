@@ -61,11 +61,8 @@ fn shaped_blocks_keep_ids_and_only_walk_through_pieces_stop_blocking() {
 
 #[test]
 fn every_shaped_block_has_parts_in_the_default_pack() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    );
-    let text = std::fs::read_to_string(path).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default");
+    let text = mw_pack_index::blocks_json(std::path::Path::new(path)).unwrap();
     for sh in mw_mod_blocks::SHAPED {
         let head = format!("\"base:{}\": {{", sh.key);
         let at = text

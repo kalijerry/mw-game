@@ -87,8 +87,8 @@ pub fn summarize(layout: &Layout) -> Summary {
     Summary {
         power: r.power_x2 / 2,
         shell_heat: r.shell_heat_x24 / 24,
-        rods: count(Cell::Rod),
+        rods: count(Cell::Rod) + count(Cell::ZircRod),
         sinks: count(Cell::Sink),
-        moderators: count(Cell::Moderator),
+        moderators: count(Cell::Moderator) + count(Cell::Graphite),
     }
 }

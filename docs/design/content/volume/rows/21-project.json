@@ -2,7 +2,7 @@
   "name": "大工程与协作",
   "kind": "支线",
   "written": 0,
-  "measured": "未测",
+  "measured": "量不了：首件备料按估价超过 9 小时",
   "gaps": [
     "大件运输（#5370）写了 20/22 条。铁路长大件、合同整装交货和跃迁门分段还没接",
     "各厂做完就停在自己的库房里，没有需要几座厂一起交货的工程",
@@ -13,21 +13,21 @@
       "name": "合同与规格",
       "chain": "看图纸 → 拆成分项 → 定规格 → 送样 → 签批次",
       "quests": {"step": 6, "process": 6, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
       "name": "联合交付",
       "chain": "多厂分项 → 成套装箱 → 码头或货场交货 → 验收",
       "quests": {"step": 4, "process": 6, "line": 8, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
       "name": "区域建设项目",
       "chain": "跨海大桥、港口扩建、远方电站、矿区铁路分期交付",
       "quests": {"step": 4, "process": 4, "line": 10, "plant": 4},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5267
     },
     {
@@ -97,21 +97,21 @@
       "name": "闭环生保",
       "chain": "供氧 → 除碳 → 水回收 → 种植舱 → 应急储备",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
       "name": "就地取材",
       "chain": "当地矿石和冰 → 建材、燃料、金属 → 自扩建",
       "quests": {"step": 4, "process": 7, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
       "name": "供应线与分工",
       "chain": "补给窗口 → 往返配载 → 前哨专精 → 前哨互供",
       "quests": {"step": 4, "process": 4, "line": 9, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5271
     },
     {
@@ -127,6 +127,27 @@
       "quests": {"step": 2, "process": 5, "line": 3, "plant": 0},
       "state": "能做出",
       "issue": 5370
+    },
+    {
+      "name": "工位换代",
+      "chain": "评估瓶颈 → 做改造包 → 停一条线 → 换设备 → 试产",
+      "quests": {"step": 0, "process": 3, "line": 8, "plant": 0},
+      "state": "没有",
+      "issue": 5439
+    },
+    {
+      "name": "物流与能源改造",
+      "chain": "改搬运线 → 接余热、变频和集中空压 → 全厂重新配平",
+      "quests": {"step": 0, "process": 3, "line": 7, "plant": 0},
+      "state": "没有",
+      "issue": 5439
+    },
+    {
+      "name": "时代大工程",
+      "chain": "看清单 → 分头生产 → 送样 → 分期交货 → 工地长成 → 领工艺图纸",
+      "quests": {"step": 0, "process": 1, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5449
     }
   ]
 }

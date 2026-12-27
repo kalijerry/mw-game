@@ -25,6 +25,7 @@ pub struct Rig {
     pub factory: FactoryState,
     pub chests: Containers,
     pub circuit: Site,
+    pub blocks: Registry,
     pub now: u64,
     /// 先推进工厂还是先推进电路，不该影响结果。
     pub factory_first: bool,
@@ -57,6 +58,7 @@ impl Rig {
             factory,
             chests: Containers::new(&reg, 64),
             circuit: Site::new(),
+            blocks: reg,
             now: 0,
             factory_first: false,
         };
@@ -77,6 +79,13 @@ impl Rig {
         let ind = &mut self.factory.industry;
         ind.with_machine(machine, |m| m.input.insert(ore, n))
             .unwrap();
+    }
+
+    /// 在世界里放一个方块。
+    pub fn place(&mut self, at: BlockPos, name: &str) {
+        let block = self.blocks.lookup(name).unwrap();
+        self.world.set_block(at, block);
+        self.feed();
     }
 
     pub fn fill_chest(&mut self, count: u32) {

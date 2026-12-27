@@ -1,9 +1,6 @@
 //! 工厂运行态读写各状态域的总入口；每个域的字节格式归各自的模块。
 
-use crate::domains::{
-    load_domain, ANTIMATTER, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HAUL, HIGHBAY, LAUNCH,
-    PLANT_HALLS, POWERPLANTS, RAIL, SEAPORT, SMELTER_IO, STORAGE, THERMAL,
-};
+use crate::domains::*;
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
 
@@ -38,6 +35,7 @@ impl FactoryState {
         load_domain(store, LAUNCH, "发射场状态", |b| self.launch.load(b));
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
         self.load_hot_line(store);
+        self.load_quantum(store);
         load_domain(store, ANTIMATTER, "反物质状态", |b| {
             self.antimatter.load(b)
         });
@@ -47,12 +45,16 @@ impl FactoryState {
         load_domain(store, BIOPROCESS, "神经机架状态", |b| {
             self.neural_racks.load(b)
         });
+        load_domain(store, STOCK, "库存传感器状态", |b| {
+            self.industry.stock.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
         load_domain(store, HAUL, "大件运输状态", |b| self.haul.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
             self.contracts.load(b)
         });
+        load_domain(store, TETHER, "缆绳状态", |b| self.tether.load(b));
         load_domain(store, STORAGE, "储能阵列状态", |b| {
             self.storage.load(b)
         });
@@ -79,6 +81,9 @@ impl FactoryState {
     /// 保存全部工厂域，返回失败的域与原因。
     pub fn save_domains(&mut self, store: &mut dyn StateStore) -> Vec<String> {
         let mut failed = self.industry.save_state(store);
+        if let Err(e) = store.write_state(STOCK, &self.industry.stock.save()) {
+            failed.push(format!("{STOCK}：{e}"));
+        }
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);
         }
@@ -118,6 +123,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(BIOPROCESS, &self.neural_racks.save()) {
             failed.push(format!("{BIOPROCESS}：{e}"));
+        }
+        if let Err(e) = store.write_state(TETHER, &self.tether.save()) {
+            failed.push(format!("{TETHER}：{e}"));
         }
         if let Err(e) = store.write_state(HIGHBAY, &self.highbay.save()) {
             failed.push(format!("{HIGHBAY}：{e}"));

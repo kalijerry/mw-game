@@ -119,10 +119,6 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
-fn load(path: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(path).expect("读 JSON")).expect("解析 JSON")
-}
-
 /// 复制默认材质包，再按倍数添加方块定义、模型和贴图。
 pub fn write_pack(from: &Path, to: &Path, base: Base, mult: usize) {
     let _ = fs::remove_dir_all(to);
@@ -130,7 +126,8 @@ pub fn write_pack(from: &Path, to: &Path, base: Base, mult: usize) {
     let extra = mult - 1;
     let block_png = pngs(&from.join("textures/block"));
     let item_png = pngs(&from.join("textures/item"));
-    let mut blocks = load(&from.join("blocks.json"));
+    let merged = mw_pack_index::blocks_json(from).expect("读方块表");
+    let mut blocks: Value = serde_json::from_str(&merged).expect("解析方块表");
     let table: &mut Map<String, Value> = blocks["blocks"].as_object_mut().expect("blocks");
     // 现有带立体部件的方块占比照搬到合成方块上。
     let total = table.len();
@@ -156,8 +153,12 @@ pub fn write_pack(from: &Path, to: &Path, base: Base, mult: usize) {
         }
         table.insert(format!("base:syn_b_{i}"), look);
     }
+    // 小文件已经并进主表，复制过来的要删掉，不然算重复登记。
+    let _ = fs::remove_dir_all(to.join("blocks"));
+    let _ = fs::remove_dir_all(to.join("models/icons"));
     fs::write(to.join("blocks.json"), blocks.to_string()).expect("写 blocks.json");
-    let mut icons = load(&from.join("models/icons.json"));
+    let merged = mw_pack_index::icons_json(from).expect("读图标表");
+    let mut icons: Value = serde_json::from_str(&merged).expect("解析图标表");
     let list = icons["icons"].as_array_mut().expect("icons");
     // 图标数按现有图标数的倍数；编号避开和方块同名的物品。
     for i in (base.blocks * extra..).take(item_png.len() * extra) {

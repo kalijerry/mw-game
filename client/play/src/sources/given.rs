@@ -1,11 +1,23 @@
 //! 配方表之外由世界、工厂和站点直接给的料。可达性测试和物品来源查询共用。
+//!
+//! 下面的旧表只减不增：新的来源写 `mw-content` 主题文件的 `given`。
+
+use std::sync::OnceLock;
 
 use mw_items::source::Way;
 
+/// 旧表加上主题文件里登记的全部直接来源：`(物品, 大类, 说明的语言条目后缀)`。
+pub fn given_sources() -> &'static [(&'static str, Way, &'static str)] {
+    static ALL: OnceLock<Vec<(&str, Way, &str)>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let old = LEGACY.iter().copied();
+        old.chain(mw_content::topic_given()).collect()
+    })
+}
+
 macro_rules! given {
     ($($item:literal $way:ident $note:literal;)*) => {
-        /// `(物品, 大类, 说明的语言条目后缀)`。
-        pub const GIVEN_SOURCES: &[(&str, Way, &str)] = &[$(($item, Way::$way, $note)),*];
+        const LEGACY: &[(&str, Way, &str)] = &[$(($item, Way::$way, $note)),*];
     };
 }
 
@@ -35,6 +47,8 @@ given! {
     "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
+    "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";
+    "sky_array_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
@@ -46,15 +60,23 @@ given! {
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
     "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
+    "wood_chip" Plant "paper"; "mech_pulp" Plant "paper"; "brown_stock" Plant "paper"; "kraft_pulp" Plant "paper";
+    "bleached_pulp" Plant "paper"; "insulation_stock" Plant "paper"; "board_stock" Plant "paper"; "wet_web" Plant "paper";
+    "pressed_web" Plant "paper"; "lime_mud" Plant "paper"; "green_smelt" Plant "paper"; "filter_paper" Plant "paper";
+    "insulation_paper" Plant "paper"; "kraft_board" Plant "paper"; "drawing_paper" Plant "paper"; "printed_label" Plant "paper";
     "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
     "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
     "sound_pipe" Plant "welding";
+    "cer_bearing" Plant "ceramic"; "cer_seal_ring" Plant "ceramic"; "cer_insert" Plant "ceramic";
+    "cer_scrap" Plant "ceramic";
+    "cer_ring_chip" Plant "ceramic"; "cer_sheet_offcut" Plant "ceramic"; "diamond_grit" Plant "ceramic";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";
     "lens_scrap" Plant "lens_inspection";
+    "iso_heat_source" Plant "isotope"; "ndt_source" Plant "isotope"; "tracer_vial" Plant "isotope";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
@@ -70,6 +92,7 @@ given! {
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
     "ore_fluorite" World "world";
+    "ore_apatite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";
@@ -185,4 +208,5 @@ given! {
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
     "degenerate_matter" Plant "gravity_press"; "degenerate_matter_t2" Plant "gravity_press"; "degenerate_matter_t3" Plant "gravity_press";
     "heavy_target_spent" Plant "hot_line"; "island_nuclide" Plant "hot_line"; "long_heavy_nuclide" Plant "hot_line"; "nuclide_shards" Plant "hot_line";
+    "ratio_card" Plant "quantum"; "foil_aluminum" Plant "alumworks"; "wafer_blank" Plant "plant";
 }

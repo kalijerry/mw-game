@@ -1,8 +1,9 @@
-"""models/icons.json: the sorted list of item icons the renderer packs into its
+"""The icon table: the sorted list of item icons the renderer packs into its
 icon atlas. Keys are the texture file names with the `base:` namespace; an item
 without a readable icon simply has no entry."""
-import json
 from pathlib import Path
+
+from pack_tables import write_icon_table
 
 
 def write_icons(out, size, stand_ins):
@@ -11,6 +12,4 @@ def write_icons(out, size, stand_ins):
     out = Path(out)
     icons = [{"key": "base:" + p.stem, "texture": "item/" + stand_ins.get(p.stem, p.stem)}
              for p in sorted((out / "textures" / "item").glob("*.png"))]
-    path = out / "models" / "icons.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"format": 1, "cell": size, "icons": icons}, indent=2) + "\n", encoding="utf-8")
+    write_icon_table(out, size, icons)

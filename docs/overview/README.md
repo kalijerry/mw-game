@@ -1,6 +1,6 @@
 # mw-game 模块总览（内部开发用）
 
-**依据**　总览的模块规模由 `tools/check_arch_overview.py` 直接从三个工作区 `Cargo.toml` 核对；运行时与玩法包接线口径对照[玩法装配与回放](../guides/wiring.md)，逐包入口与说明见[代码地图](../code-map.md)。凡写“已接入桌面”，指能从桌面客户端 `mw-desktop` / `mw-play` 一路依赖并使用。写“已接入运行时”，指经 `mw-runtime` / `mw-mod-*` 接入 `mw-headless`（命令、存档与回放就绪，桌面界面按需另接）。写“未接线”，指目前没有任何包在正式依赖中引用它。
+**依据**　总览的模块规模由 `python3 -B tools/check_arch_overview.py --print` 从三个工作区 `Cargo.toml` 现算；运行时与玩法包接线口径对照[玩法装配与回放](../guides/wiring.md)，逐包入口与说明见代码地图（`python3 -B tools/code_map.py`）。凡写“已接入桌面”，指能从桌面客户端 `mw-desktop` / `mw-play` 一路依赖并使用。写“已接入运行时”，指经 `mw-runtime` / `mw-mod-*` 接入 `mw-headless`（命令、存档与回放就绪，桌面界面按需另接）。写“未接线”，指目前没有任何包在正式依赖中引用它。
 
 ## 游戏是什么
 
@@ -10,8 +10,8 @@ mw-game 是第一人称体素沙盒底座，丰富的内容以模组（玩法包
 
 | 文件 | 内容 |
 | --- | --- |
-| [../code-map.md](../code-map.md) | 全部包按领域的总表：做什么、入口文件、负责人（脚本生成） |
-| 本页 | 总览、分层图、依赖方向、工作区规模（自动核对） |
+| 代码地图 | 全部包按领域的总表：做什么、入口文件、负责人。运行 `python3 -B tools/code_map.py` 现做出 `docs/code-map.md` |
+| 本页 | 总览、分层图、依赖方向、工作区规模 |
 | [modules-world.md](modules-world.md) | 世界、生成、存档与运行时底座层的包（早期分册基线） |
 | [modules-industry.md](modules-industry.md) | 电力、机器、物流、库网、终局、魔法与产线验证包（早期分册基线） |
 | [modules-rules.md](modules-rules.md) | 生物、成长、战斗、经济、掉落与载荷等规则库，以及内容数据与界面模型（早期分册基线） |
@@ -107,17 +107,9 @@ flowchart TB
 
 ## 规模速览
 
-<!-- arch-overview:start -->
-以下数字由 `python3 -B tools/check_arch_overview.py` 从各工作区 `Cargo.toml` 自动核对，请勿手改：
+包数、依赖边数随时在变，不写在这里。运行 `python3 -B tools/check_arch_overview.py --print` 查看。
 
-| 指标 | 数值 | 说明 |
-| --- | --- | --- |
-| Cargo 工作区 | 3 | 根工作区 215 个；network/ 1 个；client/ 28 个 |
-| 本地 Cargo 包总数 | 244 | `crates/` 205（含 54 个 `mw-mod-*` 接线包）、`apps/` 10、`client/` 28、`network/` 1 |
-| 内部直接依赖边 | 1004 | 运行期 `[dependencies]` 924 条，`dev`/`build` 80 条（含目标条件依赖） |
-<!-- arch-overview:end -->
-
-物品与配方拆分见[各包数据表](content-and-packs.md)，逐包入口与说明见[代码地图](../code-map.md)。
+物品与配方拆分见[各包数据表](content-and-packs.md)，逐包入口与说明见代码地图。
 
 ## 怎么用这套文档讨论
 

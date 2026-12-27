@@ -1,0 +1,9 @@
+# 化合物半导体与射频的中间料。
+arsenic_oxide | dust pearl
+arsenic_cake | lump slate
+gaas_ingot|gaas_offcut | lump slate
+gaas_wafer|gaas_epi | plaque slate grid
+rf_die | plaque violet
+rf_module | plaque copper grid
+waveguide|feed_line | plaque amber
+reflector_panel | plaque glass

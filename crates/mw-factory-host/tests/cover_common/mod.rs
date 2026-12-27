@@ -50,6 +50,8 @@ pub fn registry() -> Registry {
     mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
     mw_content::shard_blocks::register_glow_twins(&mut reg).unwrap();
     mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+    let endgame = mw_content::shard_items::ENDGAME_GROUPS;
+    mw_content::shard_extra::register_extra_blocks(&mut reg, endgame).unwrap();
     for name in mw_mod_structure::KILN_BLOCKS {
         reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
     }

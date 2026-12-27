@@ -1021,9 +1021,12 @@ name = "mw-content"
 version = "0.2.0"
 dependencies = [
  "mw-diet",
+ "mw-extraction",
  "mw-items",
  "mw-machine",
+ "mw-pack-index",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -1181,9 +1184,12 @@ dependencies = [
  "mw-content",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
+ "mw-instrument",
+ "mw-isotope",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1206,15 +1212,19 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-process-window",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -1407,6 +1417,10 @@ name = "mw-instrument"
 version = "0.2.0"
 
 [[package]]
+name = "mw-isotope"
+version = "0.2.0"
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -1464,6 +1478,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-millrace",
+ "mw-pack-index",
  "mw-payload",
  "mw-plating",
  "mw-player",
@@ -1471,6 +1486,7 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-thermal",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -1537,6 +1553,15 @@ version = "0.2.0"
 dependencies = [
  "mw-playtest",
  "mw-telemetry",
+ "serde_json",
+]
+
+[[package]]
+name = "mw-megaproject"
+version = "0.2.0"
+dependencies = [
+ "mw-contract",
+ "serde",
  "serde_json",
 ]
 
@@ -1677,6 +1702,7 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
  "mw-contract",
+ "mw-megaproject",
  "mw-runtime",
  "mw-world",
  "serde",
@@ -1897,6 +1923,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -1961,6 +1988,17 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-thermal",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-quantum"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-quantum",
+ "mw-runtime",
  "mw-world",
 ]
 
@@ -2047,6 +2085,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-thermal"
 version = "0.2.0"
 dependencies = [
@@ -2095,6 +2142,7 @@ version = "0.2.0"
 dependencies = [
  "mw-machine",
  "mw-oredist",
+ "mw-pack-index",
  "mw-ruins",
  "mw-runtime",
  "mw-vault",
@@ -2127,6 +2175,7 @@ name = "mw-oredist"
 version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
+ "mw-pack-index",
  "mw-worldgen",
  "serde",
  "serde_json",
@@ -2137,6 +2186,13 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -2185,6 +2241,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
@@ -2192,12 +2249,16 @@ dependencies = [
  "mw-mod-settle",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-thermal",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
+ "mw-pack-index",
  "mw-physics",
+ "mw-process-window",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
@@ -2351,6 +2412,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-quantum"
+version = "0.2.0"
+
+[[package]]
 name = "mw-quest"
 version = "0.2.0"
 dependencies = [
@@ -2369,6 +2434,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2466,6 +2538,10 @@ dependencies = [
  "mw-telemetry",
  "rayon",
 ]
+
+[[package]]
+name = "mw-saltworks"
+version = "0.2.0"
 
 [[package]]
 name = "mw-sampler"
@@ -2680,6 +2756,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-tolerance"
+version = "0.2.0"
+
+[[package]]
 name = "mw-trace"
 version = "0.2.0"
 
@@ -2722,6 +2802,7 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-items",
+ "mw-pack-index",
  "mw-world",
  "mw-worldgen",
  "mw-zone",
@@ -2857,6 +2938,7 @@ name = "mw-worldgen"
 version = "0.2.0"
 dependencies = [
  "mw-fluidfield",
+ "mw-pack-index",
  "mw-world",
 ]
 

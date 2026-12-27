@@ -32,6 +32,16 @@ fn amount(list: &Value, known: &impl Fn(&str) -> bool) -> Result<Vec<(String, u6
 /// 转换后的配方：工位、输入、单一产出、工时、能耗（徒手为 0）、是否暂定。
 pub(super) type Converted = (String, Vec<(String, u64)>, (String, u64), u64, u64, bool);
 
+/// 拆解损耗：`(工位, 投料, 投料件数, 产出件数)`。
+///
+/// 分片里的拆解按份额守恒；这几样在生产端有增产（压延、拉线、激光切割），
+/// 回收端照守恒返还就能绕一圈刷料，所以在这里扣掉。
+const RECOVERY_LOSS: &[(&str, &str, u64, u64)] = &[
+    ("crusher", "copper_plate", 4, 3),
+    ("crusher", "wire", 2, 2),
+    ("crusher", "gear_titanium", 1, 2),
+];
+
 /// 把分片里的一条配方转成 [`Converted`]；不能接入时返回原因。
 pub(super) fn convert(
     recipe: &Value,
@@ -53,7 +63,7 @@ pub(super) fn convert(
         Some(_) => return Err("配方格式不符"),
     };
     let station = machine.map_or(HAND_STATION, |b| b.station).to_owned();
-    let inputs = amount(obj.get("inputs").ok_or("配方格式不符")?, known)?;
+    let mut inputs = amount(obj.get("inputs").ok_or("配方格式不符")?, known)?;
     let mut outputs = amount(obj.get("outputs").ok_or("配方格式不符")?, known)?;
     if inputs.is_empty() {
         return Err("没有输入");
@@ -68,6 +78,15 @@ pub(super) fn convert(
         (None, None) => 0,
     };
     let energy = machine.map_or(0, |b| energy_for(b, time));
+    if let [(key, need)] = &mut inputs[..] {
+        let row = RECOVERY_LOSS
+            .iter()
+            .find(|(s, k, ..)| *s == station && k == key);
+        if let Some(&(.., cost, back)) = row {
+            *need = cost;
+            outputs[0].1 = back;
+        }
+    }
     Ok((
         station,
         inputs,

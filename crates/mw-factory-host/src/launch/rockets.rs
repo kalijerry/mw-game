@@ -115,6 +115,24 @@ fn rows() -> impl Iterator<Item = (Option<mw_mod_launch::Cargo>, &'static Row)> 
     )
 }
 
+/// 每种发射任务的账：火箭加推进剂换返回件。
+pub(crate) fn launch_work() -> impl Iterator<Item = crate::Work> {
+    rows().map(|(_, r)| {
+        let booster = r.booster.map(|k| (k, 1));
+        let gains = (0..r.batches).flat_map(|_| r.gains.iter().map(|&(k, n)| (k, n as u32)));
+        crate::Work {
+            block: "launch_desk_t6",
+            terminal: "launch_pad_t6",
+            inputs: vec![(r.rocket, 1), ("propellant_can", r.cans as u32)],
+            fluids_in: Vec::new(),
+            outputs: gains.chain(booster).collect(),
+            fluids_out: Vec::new(),
+            ms: r.mission_ms,
+            power: 0,
+        }
+    })
+}
+
 pub(super) fn models(items: &ItemRegistry) -> Vec<Model> {
     let id = |key: &str| items.id(key).map(|i| i.0);
     rows()

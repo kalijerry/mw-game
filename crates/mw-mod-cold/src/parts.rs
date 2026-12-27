@@ -75,7 +75,7 @@ const fn user(grade: Grade, demand: u64, priority: u8) -> ColdKind {
 }
 
 /// 全部方块（不带 `base:`）和用途。
-pub const CATALOG: [(&str, ColdKind); 22] = [
+pub const CATALOG: [(&str, ColdKind); 24] = [
     (
         "cooling_water_pipe",
         pipe(Line::Water, Bore::Small, Wrap::Bare),
@@ -115,6 +115,8 @@ pub const CATALOG: [(&str, ColdKind); 22] = [
         },
     ),
     ("jacket_reactor_t4", user(Grade::Chilled, 300, 0)),
+    ("quantum_cabinet", user(Grade::Chilled, 300, 0)),
+    ("quantum_annealer", user(Grade::Chilled, 100, 0)),
     ("cold_exchanger_t4", user(Grade::Chilled, 400, 1)),
     ("quench_tank_t4", user(Grade::CoolingWater, 250, 1)),
     ("brine_freezer_t4", user(Grade::Brine, 300, 1)),

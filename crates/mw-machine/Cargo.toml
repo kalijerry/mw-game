@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-tolerance = { path = "../mw-tolerance" }
 mw-plating.workspace = true
 mw-items.workspace = true
 mw-sandbox.workspace = true
@@ -21,6 +22,7 @@ serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
 glam.workspace = true
 mw-industry.workspace = true
 mw-player.workspace = true

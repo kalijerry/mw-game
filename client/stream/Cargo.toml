@@ -12,4 +12,5 @@ mw-scene.workspace = true
 mw-trace = { path = "../../crates/mw-trace" }
 
 [dev-dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }
 mw-worldgen = { path = "../../crates/mw-worldgen" }

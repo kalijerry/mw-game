@@ -206,6 +206,11 @@ impl Launches {
         self.flights.iter().filter(move |f| f.pad == at).copied()
     }
 
+    /// 不经火箭直接往轨道站交一批货（升降机用）；条件不足返回假。
+    pub fn supply(&mut self, cargo: crate::Cargo) -> bool {
+        self.orbit.deliver(cargo)
+    }
+
     /// 按游戏时间推进。
     pub fn advance(&mut self, ms: u64) {
         self.rest += ms;

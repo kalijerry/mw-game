@@ -5,10 +5,11 @@ use mw_items::{Catalog, DataError};
 mod cable;
 mod core_fuel;
 mod electric_process;
-pub(crate) use electric_process::electric_byproducts;
+pub use electric_process::electric_byproducts;
 mod generator;
 mod hauling;
 mod insulation;
+mod machining;
 mod motor;
 mod photomask;
 mod plating;
@@ -36,5 +37,6 @@ pub(super) fn apply(
     well_drilling::add_drilling(catalog, exists)?;
     motor::wind_motors(catalog, exists)?;
     plating::smelt_sludge(catalog, exists)?;
+    machining::add_machining(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

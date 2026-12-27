@@ -4,6 +4,7 @@
 //! frequency and save/reload point yields identical industrial state.
 
 use crate::machine::{Beam, Block, Machine};
+use crate::recipe::{ItemId, Recipe};
 use crate::world_input::WorldInput;
 
 /// 升温期间每毫秒增加的半毫秒热度（冷到满耗时等于 `warmup_ms`；暂定待平衡）。
@@ -89,6 +90,7 @@ impl Machine {
 
     pub(crate) fn is_blocked(&self) -> bool {
         self.paused
+            || self.remote_off
             || self.unserved
             || self.held
             || self.world_blocked
@@ -106,9 +108,34 @@ impl Machine {
         }
     }
 
+    /// 无线遥控停机或放开，库存和进度都留着。与开关件各管各的。
+    pub fn set_remote_off(&mut self, off: bool) {
+        self.remote_off = off;
+    }
+
+    /// 是不是被无线遥控停着。
+    pub fn is_remote_off(&self) -> bool {
+        self.remote_off
+    }
+
     /// 旁边缺配套就停着，库存和做到一半的进度都留着。
     pub fn set_unserved(&mut self, unserved: bool) {
         self.unserved = unserved;
+    }
+
+    /// 这些出料的工序现在不许开新批次（下了单也算缺配套），别的工序照常；在做的批次不受影响。
+    pub fn set_withheld(&mut self, outputs: Vec<Vec<ItemId>>) {
+        self.withheld = outputs;
+    }
+
+    /// [`Machine::set_withheld`] 给的那份。
+    pub fn withheld(&self) -> &[Vec<ItemId>] {
+        &self.withheld
+    }
+
+    pub(crate) fn is_withheld(&self, recipe: &Recipe) -> bool {
+        let same = |w: &Vec<ItemId>| w.iter().copied().eq(recipe.outputs.iter().map(|o| o.0));
+        self.withheld.iter().any(same)
     }
 
     /// 照到这台机器上的激光；`None` 是不靠激光的机器或还没解过光路。只影响之后开工的批次。

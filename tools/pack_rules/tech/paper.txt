@@ -1,0 +1,8 @@
+plant_terminal_paper | hull machine chip steel
+paper_chipper_t5|paper_grinder_t5 | hull machine saw steel
+paper_digester_t5|paper_recovery_boiler_t5|paper_lime_kiln_t5 | hull control flame amber
+paper_washer_t5|paper_saveall_t5|paper_blender_t5 | hull port drop teal
+paper_bleach_chlorine_t5|paper_bleach_oxygen_t5|paper_evaporator_t5|paper_causticizer_t5 | hull control flame violet
+paper_beater_free_t5|paper_beater_fine_t5 | hull control coil violet
+paper_former_t5|paper_press_t5|paper_dryer_fast_t5|paper_dryer_slow_t5|paper_sheet_mould_t5|paper_board_machine_t5 | hull control press teal
+paper_printer_t5 | hull control screen glow

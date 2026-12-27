@@ -12,6 +12,7 @@ mod beam;
 mod bio;
 mod car;
 mod cement;
+mod ceramic;
 #[cfg(test)]
 mod chip_gate_tests;
 mod composite;
@@ -20,11 +21,13 @@ mod datacenter;
 mod display;
 mod gate;
 mod glass;
+mod isotope;
 mod list;
 mod lookup;
 mod nano;
 mod nuclear;
 mod pack;
+mod paper;
 mod pcb;
 mod precision;
 mod refinery;
@@ -38,16 +41,19 @@ mod steel;
 mod step;
 #[cfg(test)]
 mod survival_tests;
+mod textile;
 mod water;
 mod welding;
 
 use list::PLANTS;
 pub(crate) use lookup::{halls_for, plant_name};
-pub use lookup::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
+mod work;
+pub use lookup::{is_plant_piece, plant_flows, plant_makes, plant_names, plant_steps, PlantStep};
 use mw_mod_plant::{Catalog, DeviceSpec, Module, Part, Res, Span};
 use mw_plant_hall::{HallType, Need};
 use mw_world::{BlockId, BlockRegistry};
 use step::{Goods, Step, Zone};
+pub(crate) use work::plant_work;
 
 use crate::Industry;
 use std::collections::BTreeSet;
@@ -151,7 +157,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 Zone::Dust => {
                     out.dusty.insert(out.devices.len());
                 }
-                Zone::Heat => {
+                Zone::Heat | Zone::Finish => {
                     out.hot.insert(out.devices.len());
                 }
             }

@@ -57,11 +57,13 @@ impl FactoryState {
         let items = self.industry.items();
         out.extend(self.haul.apply(items, world, events));
         out.extend(self.contracts.apply(&self.industry, world, events));
+        out.extend(self.tether.apply(world, events));
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
         self.beams.apply(events);
         self.apply_hot_line(world, events);
+        self.apply_quantum(world, events);
         self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
@@ -105,10 +107,13 @@ impl FactoryState {
             });
         self.star_forges.relink(factory);
         self.press_lines.apply(factory, world, events);
+        self.extraction.apply(world, events);
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
+        self.heat_links.apply(factory, world, events);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
@@ -157,6 +162,7 @@ impl FactoryState {
         mut phase: impl FnMut(&'static str) + Send,
     ) -> Result<(), String> {
         self.sliced(dt_ms, |state, mut ms| loop {
+            state.hold_extraction();
             let part = ms.min(state.apply_haste()).min(state.apply_cold());
             state.step(part, pool, &mut phase)?;
             ms -= part;
@@ -179,6 +185,7 @@ impl FactoryState {
         self.warp_gates.relink(&self.industry.shop.factory);
         self.gravity.relink(&self.industry.shop.factory);
         self.hot_line.relink(&self.industry.shop.factory);
+        self.quantum.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();
@@ -188,9 +195,11 @@ impl FactoryState {
         self.highbay.sync_loads(&mut self.industry.shop.factory);
         self.rail.sync_loads(&mut self.industry.shop.factory);
         self.contracts.sync_loads(&mut self.industry.shop.factory);
+        self.tether.sync_loads(&mut self.industry.shop.factory);
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
+        self.prime_antimatter_uses();
         self.industry.advance_shop_scheduled(dt_ms, pool, phase)?;
         // 抽水机开工时账本自己结到那一刻；这里只把剩下的时间补齐。
         if let Some(wells) = &self.industry.wells {
@@ -204,6 +213,8 @@ impl FactoryState {
         self.rail.advance(&mut self.industry, dt_ms);
         self.haul.advance(&mut self.industry, dt_ms);
         self.contracts.advance(&mut self.industry, dt_ms);
+        self.tether
+            .advance(&mut self.industry, &mut self.launch, dt_ms);
         self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();

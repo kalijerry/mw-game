@@ -1,0 +1,17 @@
+{
+  "names": {
+    "mill_g1": "一级铣床",
+    "mill_g2": "二级铣床",
+    "drill_g1": "一级钻床",
+    "drill_g2": "二级钻床",
+    "grinder_g1": "一级平面磨床",
+    "grinder_g2": "二级平面磨床"
+  },
+  "dump_fluids": [
+    "dirty_coolant"
+  ],
+  "fluids": [
+    "cutting_coolant",
+    "dirty_coolant"
+  ]
+}

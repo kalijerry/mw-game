@@ -1,18 +1,23 @@
 //! 外域前哨：每秒结算各站的生保账，舱室里的人有庇护；右键控制台看账、取成品。
 //!
 //! 设备怎样算、舱室怎样认在 `mw_voyage::outpost`。这里只读世界和背包、提交改动。
-//! 区块没载着的站停着不算账：没人的站不需要生保。
+//! 区块没载着的站停着不算账：没人的站不需要生保。货运回程捎的冰加进这里的净水账。
 
+use super::super::voyage_freight::take;
 use super::super::{handoff::Ledger, state::AuthorityState, voyage_ledger::SiteKey};
 use super::{name_at, refuse, CommandReceipt, TerrainSnapshot, TERRAIN_ID};
 use anyhow::{anyhow, Result};
 use mw_coord::Coord;
+use mw_items::ItemId;
 use mw_journal::Handoff;
+use mw_mod_containers::Chest;
 use mw_mod_player::Op;
 use mw_session::{Digest, OpId, PlayerId};
+use mw_voyage::link;
 use mw_voyage::outpost::{self, Interior, Status, Tally, CONSOLE, REACH};
 use mw_world::{BlockAccess, BlockId, BlockPos};
 use mw_worldgen::dimension::DimensionId;
+use std::collections::BTreeMap;
 
 /// 读当前维度已载入的地形。
 struct Loaded<'a>(&'a TerrainSnapshot);
@@ -75,6 +80,8 @@ impl AuthorityState {
     /// 每秒一次：各前哨走一秒账。
     pub(in crate::authority) fn step_outposts(&mut self) -> Result<()> {
         let keys: Vec<SiteKey> = self.voyage.outposts.keys().cloned().collect();
+        // 这一秒读得到控制台的站，才参加互供。
+        let mut live = Vec::new();
         for key in keys {
             let dim = DimensionId::parse(&key.0).map_err(|e| anyhow!(e))?;
             if !self.dims.is_mounted(&dim) {
@@ -99,6 +106,7 @@ impl AuthorityState {
                 continue;
             };
             let status = site.advance(1000, &step);
+            live.push(key.clone());
             match room {
                 Some(room) if !matches!(status, Status::Evacuate(_)) => {
                     self.voyage.rooms.insert(key, room);
@@ -108,7 +116,40 @@ impl AuthorityState {
                 }
             }
         }
+        self.share_outposts(&live);
         Ok(())
+    }
+
+    /// 同一外域的前哨之间匀水和氧，规则在 `mw_voyage::link`。
+    fn share_outposts(&mut self, live: &[SiteKey]) {
+        let mut dims: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+        for (key, site) in &mut self.voyage.outposts {
+            if live.contains(key) {
+                dims.entry(key.0.as_str()).or_default().push((key.1, site));
+            }
+        }
+        dims.values_mut().for_each(|sites| link::share(sites));
+    }
+
+    /// `dim` 有 `pods` 舱货到了家：空舱飞回去时从本土箱子里捎冰给那边的前哨。
+    /// 返回捎走几块。
+    pub(in crate::authority) fn resupply_outposts(
+        &mut self,
+        dim: &str,
+        pods: u32,
+        chests: &mut [([Coord; 3], Chest)],
+        ice: Option<ItemId>,
+    ) -> u32 {
+        let Some(ice) = ice.filter(|_| pods > 0) else {
+            return 0;
+        };
+        let held: u32 = chests.iter().map(|c| c.1.count_of(ice.0)).sum();
+        let sites = self.voyage.outposts.iter_mut().filter(|(k, _)| k.0 == dim);
+        let mut sites: Vec<_> = sites.map(|(_, site)| site).collect();
+        let load = held.min(pods.saturating_mul(outpost::ICE_PAYLOAD));
+        let used = outpost::resupply(&mut sites, load);
+        take(chests, Some(ice), used);
+        used
     }
 
     /// `feet` 处是不是某座还撑得住的前哨舱室。
@@ -138,7 +179,8 @@ pub(super) fn use_console(
     let mut site = old.unwrap_or_else(outpost::fresh);
     let status = site.status(u32::from(room.is_some()));
     let (coal, dried) = outpost::harvest(&mut site);
-    let gives = [("coal", coal), ("dried_berry", dried)];
+    let food = outpost::crop(st.cur_dim.as_str());
+    let gives = [("coal", coal), (food, dried)];
     let ops: Vec<Op> = gives
         .into_iter()
         .filter(|g| g.1 > 0)
@@ -183,11 +225,16 @@ pub(super) fn use_console(
         "舱室没有围严，站里没有庇护"
     };
     let text = format!(
-        "{sealed}；{}。氧 {}，水 {}，电 {}。取出煤 {coal}、浆果干 {dried}。",
+        "{sealed}；{}。氧 {}，水 {}，电 {}。取出煤 {coal}、{} {dried}。",
         line(status),
         site.oxygen,
         site.water,
         tally.step(st.cur_dim.as_str(), 0).power,
+        if food == "dried_berry" {
+            "浆果干"
+        } else {
+            "菇干"
+        },
     );
     st.chat.tell(player, text)?;
     Ok(())

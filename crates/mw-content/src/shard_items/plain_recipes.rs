@@ -26,6 +26,9 @@ pub(super) fn plain_recipes(
         suit_recipes::suit_recipes(exists),
         gear_parts::recipes(exists),
         catalytic_recipes::catalytic_recipes(exists),
+        special_steel_recipes::special_steel_recipes(exists),
+        superheavy_recipes::superheavy_recipes(exists),
+        quantum_recipes::quantum_recipes(exists),
     ]
     .concat()
 }

@@ -2,6 +2,9 @@
 //!
 //! 发货按钮的键就是要发的设置文本（`bay:<物品键>`，空键停发），客户端原样发给操作台。
 
+pub(super) mod tether;
+pub use tether::tether_page;
+
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_highbay::{Stall, Stock, WarehouseView};
 

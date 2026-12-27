@@ -1029,9 +1029,11 @@ name = "mw-content"
 version = "0.2.0"
 dependencies = [
  "mw-diet",
+ "mw-extraction",
  "mw-items",
  "mw-machine",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -1172,6 +1174,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-extraction"
+version = "0.2.0"
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
@@ -1182,8 +1188,11 @@ dependencies = [
  "mw-cold",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-gridstore",
+ "mw-instrument",
+ "mw-isotope",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1206,15 +1215,19 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-process-window",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -1339,6 +1352,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-instrument"
+version = "0.2.0"
+
+[[package]]
+name = "mw-isotope"
+version = "0.2.0"
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -1392,6 +1413,7 @@ dependencies = [
  "mw-sandbox",
  "mw-save",
  "mw-thermal",
+ "mw-tolerance",
  "mw-world",
  "serde",
  "serde_json",
@@ -1436,6 +1458,15 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-map",
+]
+
+[[package]]
+name = "mw-megaproject"
+version = "0.2.0"
+dependencies = [
+ "mw-contract",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1555,6 +1586,7 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
  "mw-contract",
+ "mw-megaproject",
  "mw-runtime",
  "mw-world",
  "serde",
@@ -1758,6 +1790,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -1826,6 +1859,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-quantum"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-quantum",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-rail"
 version = "0.2.0"
 dependencies = [
@@ -1888,6 +1932,15 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-sandbox",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
  "mw-world",
 ]
 
@@ -1985,6 +2038,7 @@ dependencies = [
  "mw-omni",
  "mw-optrace",
  "mw-pack-host",
+ "mw-pack-index",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
@@ -1992,6 +2046,7 @@ dependencies = [
  "mw-player-db",
  "mw-player-store",
  "mw-portmap",
+ "mw-radio",
  "mw-rehearsal",
  "mw-ring",
  "mw-ruins",
@@ -2062,6 +2117,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "mw-packs"
 version = "0.2.0"
 dependencies = [
@@ -2102,15 +2164,19 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
+ "mw-process-window",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-works",
@@ -2243,6 +2309,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-quantum"
+version = "0.2.0"
+
+[[package]]
 name = "mw-quest"
 version = "0.2.0"
 dependencies = [
@@ -2261,6 +2331,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2328,6 +2405,10 @@ dependencies = [
  "mw-telemetry",
  "rayon",
 ]
+
+[[package]]
+name = "mw-saltworks"
+version = "0.2.0"
 
 [[package]]
 name = "mw-sandbox"
@@ -2465,7 +2546,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-tether"
+version = "0.2.0"
+
+[[package]]
 name = "mw-thermal"
+version = "0.2.0"
+
+[[package]]
+name = "mw-tolerance"
 version = "0.2.0"
 
 [[package]]

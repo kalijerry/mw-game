@@ -1,4 +1,4 @@
-//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器和重核热线。
+//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器、重核热线和量子机。
 //!
 //! 照玩家的摆法接上五档电，右键喂料、开窗，压机要真的开始加压，跃迁门要真的开始验收。
 
@@ -21,10 +21,12 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     press(a, &at)?;
     gate(a, &at)?;
     works(a, &at)?;
-    hot_line::scene(a, &at)
+    hot_line::scene(a, &at)?;
+    quantum::scene(a, &at)
 }
 
 mod hot_line;
+mod quantum;
 
 type At<'a> = &'a dyn Fn(i32, i32, i32) -> BlockPos;
 
@@ -163,10 +165,12 @@ fn gate_gear(a: &mut Audit, at: At) -> Result<(), String> {
         "gate_line_robot",
     ];
     for (i, name) in gear.into_iter().enumerate() {
-        let x = 12 + 3 * i as i32;
-        put(a, at(x, 0, 10), name)?;
-        face(a, at(x, 0, 8), at(x, 0, 10))?;
+        // 专用线占 7 格宽，一台台隔开摆。
+        let x = 10 + 10 * i as i32;
+        put(a, at(x, 0, 14), name)?;
+        face(a, at(x, 3, 6), at(x, 1, 14))?;
         a.shot(&format!("38-look-{name}"))?;
+        face(a, at(x, 0, 12), at(x, 0, 14))?;
         a.frame(&FrameInput {
             slot_key: Some(8),
             ..FrameInput::default()

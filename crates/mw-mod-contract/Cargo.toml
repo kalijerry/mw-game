@@ -11,6 +11,7 @@ serde_json.workspace = true
 mw-runtime.workspace = true
 mw-content.workspace = true
 mw-contract = { path = "../mw-contract" }
+mw-megaproject = { path = "../mw-megaproject" }
 mw-world.workspace = true
 
 [package.metadata.code-map]

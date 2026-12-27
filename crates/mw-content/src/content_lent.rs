@@ -12,7 +12,8 @@ pub(crate) fn lent_machines(d: &Tier1) -> Result<Vec<MachineDef>, serde_json::Er
     for text in [CHEM1_JSON, SHELL_JSON] {
         let other: Tier1 = serde_json::from_str(text)?;
         out.extend(other.machines.into_iter().filter(|m| {
-            d.fluid_recipes.iter().any(|r| r.station == m.station)
+            // 并行控制器顶的工位（`also`）有流体配方，控制器也要借。
+            (d.fluid_recipes.iter()).any(|r| r.station == m.station || m.also.contains(&r.station))
                 && !d.machines.iter().any(|own| own.station == m.station)
         }));
     }
@@ -41,6 +42,9 @@ mod tests {
         let timber = parse(crate::content_shell::TIMBER_CHEM_JSON);
         chem.machines.extend(timber.machines);
         chem.fluid_recipes.extend(timber.fluid_recipes);
+        let sea = parse(crate::shard_items::seawater_recipes::json());
+        chem.machines.extend(sea.machines);
+        chem.fluid_recipes.extend(sea.fluid_recipes);
         let water = parse(STEAM_WATER_JSON);
         chem.machines.extend(water.machines);
         chem.fluid_recipes.extend(water.fluid_recipes);
@@ -69,5 +73,24 @@ mod tests {
             }
         }
         assert!(lost.is_empty(), "装不上任何设备：{lost:#?}");
+    }
+
+    /// 一级机器登记在 `tier1.json`，化工表借不到它：写给这种工位的流体配方，一级机器开不了工，
+    /// 高档的却能做，很难发现。这类工序要写成单机配方。
+    #[test]
+    fn no_fluid_recipe_skips_the_first_tier_machine() {
+        let first = parse(TIER1_JSON);
+        let mut lost = Vec::new();
+        for (name, d) in tables() {
+            for r in d.fluid_recipes.iter().filter(|r| r.min_tier <= 1) {
+                let serves = |m: &&crate::data::MachineDef| m.station == r.station;
+                if let Some(m) = first.machines.iter().find(serves) {
+                    if !d.machines.iter().any(|own| own.block == m.block) {
+                        lost.push(format!("{name}: {} @ {}", r.key, r.station));
+                    }
+                }
+            }
+        }
+        assert!(lost.is_empty(), "一级机器开不了工：{lost:#?}");
     }
 }

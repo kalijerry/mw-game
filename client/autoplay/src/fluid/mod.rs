@@ -51,6 +51,8 @@ impl Bot {
             let cheat = self.free(layout::FREE_SOURCE) > 0;
             let cost = |k: &str| match k {
                 SHORE_PUMP if cheat => f64::INFINITY,
+                // 手里现成的不用再做。
+                _ if self.free(k) > 0 => 0.0,
                 _ => self.book.cost(k),
             };
             let catalog = Catalog {
@@ -62,10 +64,16 @@ impl Bot {
         };
         // 前面几级要投的料先备齐；最后一级的料由调用方备好了。
         let counts = runs(&plan.main, lots);
-        let side = runs(&plan.side, side_lots(&plan.side, plan.side_ml, lots));
+        // 各条支线的次数接在一起，顺序同 `plan.sides`。
+        let side: Vec<u32> = plan
+            .sides
+            .iter()
+            .flat_map(|s| runs(&s.stages, side_lots(&s.stages, s.ml, counts[s.join])))
+            .collect();
         let mut upstream: BTreeMap<String, u32> = BTreeMap::new();
         let above = plan.main.iter().zip(&counts).take(plan.main.len() - 1);
-        for (stage, n) in above.chain(plan.side.iter().zip(&side)) {
+        let beside = plan.sides.iter().flat_map(|s| &s.stages).zip(&side);
+        for (stage, n) in above.chain(beside) {
             for (k, c) in &stage.items {
                 *upstream.entry(k.clone()).or_default() += c * n;
             }

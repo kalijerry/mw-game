@@ -2,26 +2,43 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark};
+use mw_factory_host::{
+    CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TetherMark, TrainMark,
+};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
 impl FactoryHost {
+    /// 从 `at` 旁边的磁阱给回本土的货舱取一份推进剂；不够返回 `false`。
+    pub(in crate::authority) fn take_freight_propellant(&mut self, at: BlockPos) -> bool {
+        self.state.take_freight_propellant(at)
+    }
+
     /// `at` 处厂房终端、厂内设备或港口调度台的页面，单独放着的设备说该放到哪；都不是为 `None`。
     pub(super) fn plant_page(&self, at: BlockPos) -> Option<SitePage> {
         let state = &self.state;
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
+            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            if let Some(bench) = state.process_bench(at) {
+                mw_packs::add_bench(&mut page, &bench);
+            }
+            return Some(page);
         }
         if let Some(view) = state.contract_view(at) {
-            return Some(mw_packs::contract_page(&view));
+            let rides = state.contract_ride(at).is_some();
+            return Some(mw_packs::with_ride(mw_packs::contract_page(&view), rides));
         }
         if let Some(view) = state.contract_site_view(at) {
-            return Some(mw_packs::contract_site_page(&view));
+            let rides = state.contract_ride(at).is_some();
+            let page = mw_packs::contract_site_page(&view);
+            return Some(mw_packs::with_ride(page, rides));
         }
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
+        }
+        if let Some(view) = state.tether_view(at) {
+            return Some(mw_packs::tether_page(&view));
         }
         if let Some(view) = state.antimatter_trap(at) {
             return Some(mw_packs::antimatter_page(&view));
@@ -76,7 +93,9 @@ impl FactoryHost {
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
         let hot = self.state.hot_line_view(at);
         let hot = hot.map(|view| mw_packs::hot_line_page(&view));
-        hot.or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?)))
+        let quantum = || Some(mw_packs::quantum_page(&self.state.quantum_view(at)?));
+        let endgame = || Some(mw_packs::endgame_page(&self.state.endgame_view(at)?));
+        hot.or_else(quantum).or_else(endgame)
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，
@@ -148,5 +167,14 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<RocketMark> {
         self.state.rocket_marks(center, radius)
+    }
+
+    /// `center` 附近的缆绳和爬升器。
+    pub(in crate::authority) fn tether_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<TetherMark> {
+        self.state.tether_marks(center, radius)
     }
 }

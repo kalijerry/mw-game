@@ -8,11 +8,14 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+mod carbon_items;
 mod catalytic_items;
 mod electric_items;
+mod machining;
 mod motor;
 mod photonic;
 mod plating;
+mod special_steel_items;
 mod superalloy;
 mod well_items;
 
@@ -54,9 +57,11 @@ pub(super) fn push_extra_items(
         .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())
         .chain(super::ore_recipes::selective_item_rows())
+        .chain(super::mine_recipes::item_rows())
         .chain(superalloy::superalloy_item_rows())
         .chain(photonic::photonic_item_rows())
         .chain(super::superheavy_recipes::item_rows())
+        .chain(super::quantum_recipes::item_rows())
         .chain(super::textile_recipes::item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
@@ -74,6 +79,8 @@ pub(super) fn push_extra_items(
     electric_items::push_electric_items(items, shell_keys, is_known);
     well_items::push_well_items(items, shell_keys, is_known);
     catalytic_items::push_catalytic_items(items, shell_keys, is_known);
+    special_steel_items::push_special_steel_items(items, shell_keys, is_known);
+    carbon_items::push_carbon_items(items, shell_keys, is_known);
     // 钨处理线和总装线。
     for (key, name, color, icon) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

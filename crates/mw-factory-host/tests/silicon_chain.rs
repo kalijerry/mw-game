@@ -9,7 +9,7 @@ use mw_machine::Machine;
 use mw_world::BlockPos;
 
 /// 4 份多晶硅拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
-/// 写 2 张掩模版；曝光 2 批（每批 4 片、1 张版，水 800）；刻蚀 8 批（氢 400），全程满洁净时每批 8 枚，共 64 枚。
+/// 写 2 张掩模版；曝光 2 批（每批 4 片、1 张版，水 800）；刻蚀 8 批（氢 400），刻蚀机有工艺窗口，没固化工艺卡时每批 8 枚出 7 枚，共 56 枚。
 #[test]
 fn polysilicon_becomes_chips() {
     let mut hall = Hall::open(None);
@@ -37,7 +37,7 @@ fn polysilicon_becomes_chips() {
     load(&mut hall, &goods, &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!(hall.output(out, "chip_g2"), 64, "{view:?}");
+    assert_eq!(hall.output(out, "chip_g2"), 56, "{view:?}");
     for kept in [
         "boule_silicon",
         "wafer_blank",
@@ -161,4 +161,55 @@ fn tungsten_and_assembly_close_their_loops() {
     ];
     let missing: Vec<_> = goals.into_iter().filter(|k| !have.contains(*k)).collect();
     assert!(missing.is_empty(), "生存里做不出：{missing:?}");
+}
+
+/// 在终端上把刻蚀机调到窗口中心、试产一批、固化成卡：试产吃掉一片，其余每片出满 8 枚。
+/// 同样 8 片，试产吃掉 1 片，剩下 7 片每片出满 8 枚，共 56 枚（不固化时 7 片只出 49 枚）。
+#[test]
+fn a_fixed_card_brings_the_etchers_back_to_full_yield() {
+    let mut hall = Hall::open(None);
+    let devices = [
+        "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
+        "wafer_implanter_t5+wafer_implanter_t5+film_coater_t5+film_coater_t5+plant_control+plant_power",
+        "mask_writer_t5+wafer_stepper_t5+wafer_etcher_t5+wafer_etcher_t5+plant_control+plant_power",
+    ];
+    let fluids = [
+        ("hydrogen", 600),
+        ("distilled_water", 1200),
+        ("oxygen", 200),
+    ];
+    let names = fluids.map(|f| f.0);
+    let out = out(build(&mut hall, "plant_terminal_wafer", &names, &devices));
+    hall.run(120_000);
+    let window = mw_process_window::Window::of("wafer_etcher_t5#2");
+    let start = hall.state.process_bench(TERMINAL).unwrap().settings;
+    for (axis, name) in ["temp", "takt", "feed"].iter().enumerate() {
+        let (now, want) = (start.0[axis], window.0[axis]);
+        let dir = if now < want { "up" } else { "down" };
+        for _ in 0..now.abs_diff(want) {
+            let key = format!("proc_{name}_{dir}");
+            hall.state.press_site(TERMINAL, &key).unwrap();
+        }
+    }
+    hall.state.press_site(TERMINAL, "proc_trial").unwrap();
+    let goods = [
+        ("polysilicon", 4),
+        ("quartz_crucible", 2),
+        ("mask_blank", 2),
+    ];
+    load(&mut hall, &goods, &fluids);
+    let mut waited = 0;
+    while hall.state.process_bench(TERMINAL).unwrap().waiting {
+        hall.run(1_000);
+        waited += 1;
+        assert!(waited < 240, "料一直没到试产台");
+    }
+    let bench = hall.state.process_bench(TERMINAL).unwrap();
+    assert_eq!(bench.trial.map(|t| t.score), Some(100), "{bench:?}");
+    hall.state
+        .press_site(TERMINAL, "proc_fix_material")
+        .unwrap();
+    hall.run(240_000);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    assert_eq!(hall.output(out, "chip_g2"), 56, "{view:?}");
 }

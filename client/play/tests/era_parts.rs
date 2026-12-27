@@ -162,6 +162,39 @@ fn the_hot_line_starts_from_ore_and_the_main_line_does_not_need_it() {
     assert!(lost.is_empty(), "主线必经的料只能靠热线拿到：{lost:?}");
 }
 
+/// 量子线从矿石做到装满一座塔；它的产物只让别处更省，主线部件不靠它。
+#[test]
+fn the_quantum_line_starts_from_ore_and_the_main_line_does_not_need_it() {
+    const NEEDS: [&str; 12] = [
+        "quantum_cabinet",
+        "quantum_annealer",
+        "dilution_stage",
+        "chip_mount",
+        "mu_panel",
+        "qubit_pair",
+        "qubit_odd",
+        "helium3_charge",
+        "control_harness",
+        "control_harness_mux",
+        "problem_tape",
+        "quantum_sensor",
+    ];
+    let mut steps = steps(true);
+    let without = |steps: &mut Vec<Step>, item: &str| {
+        let all = steps.len();
+        steps.retain(|(_, _, out, _)| !out.iter().any(|k| k == item));
+        assert!(all > steps.len(), "{item} 没登记来源");
+    };
+    without(&mut steps, "ratio_card");
+    let have = reached(&steps);
+    let short: Vec<_> = NEEDS.iter().filter(|k| !have.contains(**k)).collect();
+    assert!(short.is_empty(), "量子机开不了工，做不出：{short:?}");
+    // 连芯片也没有，主线照样做得完。
+    without(&mut steps, "qubit_die");
+    let lost = lost(&steps);
+    assert!(lost.is_empty(), "主线必经的料只能靠量子线拿到：{lost:?}");
+}
+
 /// 反复推演，返回做得出的全部物品。
 fn reached(steps: &[Step]) -> BTreeSet<&str> {
     let mut have = BTreeSet::<&str>::new();
@@ -196,6 +229,36 @@ fn lost(steps: &[Step]) -> Vec<String> {
         .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
     lost.extend(parts.filter(|k| !have.contains(k.as_str())));
     lost
+}
+
+#[test]
+fn every_contract_item_is_made_on_the_main_line() {
+    let main_line = steps(false);
+    let have = reached(&main_line);
+    // 货格里报的是正式物品键；清单里写别名，这项货就永远交不齐。
+    let items = mw_play::default_items().unwrap().0;
+    let mut missing = BTreeSet::new();
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        for lot in contract.phases.iter().flat_map(|p| &p.lots) {
+            let wanted = lot.specs.iter().flat_map(|s| s.items.keys());
+            missing.extend(
+                wanted
+                    .chain(lot.swap.keys())
+                    .filter(|k| {
+                        let real = items.id(k).map(|id| items.get(id).key.as_str());
+                        real != Some(k.as_str())
+                            || (!have.contains(k.as_str()) && !lot.swap.contains_key(*k))
+                    })
+                    .cloned(),
+            );
+        }
+    }
+    // 货款写错键名会一直欠着发不出来。
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        let paid = contract.phases.iter().flat_map(|p| p.reward.keys());
+        missing.extend(paid.filter(|k| items.id(k).is_none()).cloned());
+    }
+    assert!(missing.is_empty(), "合同要的货主线做不出来：{missing:?}");
 }
 
 #[test]

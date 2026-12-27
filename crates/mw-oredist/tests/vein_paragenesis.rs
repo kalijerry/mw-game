@@ -105,10 +105,10 @@ fn legacy_json_without_vein_table_still_parses() {
 
 #[test]
 fn no_poor_or_rich_ore_block_variants_and_blast_cap_holds() {
-    let blocks = std::fs::read_to_string(concat!(
+    let blocks = mw_pack_index::blocks_json(std::path::Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    ))
+        "/../../assets/packs/default"
+    )))
     .unwrap();
     for line in blocks.lines() {
         let t = line.trim();

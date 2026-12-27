@@ -86,6 +86,7 @@ impl FactoryState {
             self.press_lines.load(b)
         });
         self.press_lines.relink(&mut self.industry.shop.factory);
+        self.load_extraction(store);
         load_domain(store, RIGS, "组件机器状态", |b| {
             self.rigs.load(&mut self.industry.shop.factory, b)
         });
@@ -94,6 +95,7 @@ impl FactoryState {
         });
         self.load_gravity(store);
         self.load_warp_gate(store);
+        self.load_radio(store);
     }
 
     /// 写出终局设备的各个域，失败的记进 `failed`。
@@ -114,8 +116,11 @@ impl FactoryState {
             }
         }
         self.save_gravity(store, failed);
+        self.save_extraction(store, failed);
         self.save_hot_line(store, failed);
+        self.save_quantum(store, failed);
         self.save_warp_gate(store, failed);
+        self.save_radio(store, failed);
     }
 }
 /// 终局页面按钮键的前缀；后面接节点键。
@@ -132,7 +137,9 @@ impl FactoryState {
         node(key).is_some_and(|n| self.catalyst_forges.toggle_node(p, n))
             || self.press_gravity(p, key)
             || self.press_hot_line(p, key)
+            || self.press_quantum(p, key)
             || self.press_works(p, key)
+            || self.press_radio(p, key)
             || self.press_contract(p, key)
     }
 
@@ -144,15 +151,24 @@ impl FactoryState {
                 .reading(p)
                 .is_some_and(|r| r.can_toggle(n));
         }
+        if let Some(op) = crate::process::bench_op(key) {
+            return self.plant.site.can_operate(p, op);
+        }
         self.gravity_pressable(p, key)
             || self.hot_line_pressable(p, key)
+            || self.quantum_pressable(p, key)
             || self.works_pressable(p, key)
+            || self.radio_pressable(p, key)
             || self.contract_pressable(p, key)
             || self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
     }
 
     /// 按下 `p` 处页面上的按钮。窗口和进程内布景都走这里。
     pub fn press_site(&mut self, p: BlockPos, key: &str) -> Result<(), String> {
+        if let Some(op) = crate::process::bench_op(key) {
+            let done = self.plant.site.operate(p, op);
+            return done.then_some(()).ok_or_else(|| "现在做不了这一步".into());
+        }
         if self.press_endgame(p, key) {
             return Ok(());
         }

@@ -30,6 +30,7 @@ impl Content {
             bus: vec![],
             liquids: vec![],
             races: vec![],
+            drought: None,
             heat_sources: vec![],
             vents: vec![],
             manual: vec![],
@@ -40,9 +41,11 @@ impl Content {
             warmups: vec![],
             flushes: vec![],
             standoffs: vec![],
+            heat_links: vec![],
             bulks: vec![],
             world_inputs: vec![],
             controlled: vec![],
+            outfalls: vec![],
             recipes: BTreeMap::new(),
             fluids,
             skipped: vec![],
@@ -63,6 +66,7 @@ impl Content {
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
         out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         out.lines.plating(&d.baths, &d.bath_parts, &block)?;
+        out.lines.tooling(&d.tools, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,
@@ -101,11 +105,21 @@ impl Content {
             .iter()
             .map(|n| block(n))
             .collect::<Result<_, _>>()?;
-        for (list, lined) in [(&d.earth_races, false), (&d.lined_races, true)] {
+        for (list, kind) in [
+            (&d.earth_races, mw_machine::RaceBlock::Earth),
+            (&d.lined_races, mw_machine::RaceBlock::Lined),
+            (&d.reservoirs, mw_machine::RaceBlock::Pond),
+        ] {
             for name in list {
-                out.races.push((block(name)?, lined));
+                out.races.push((block(name)?, kind));
             }
         }
+        out.drought = d.drought.map(|r| mw_machine::Drought {
+            after_ms: r.after_minutes * 60_000,
+            pond_ms: r.pond_minutes * 60_000,
+            max_ponds: r.max_ponds,
+            percent: r.percent,
+        });
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
@@ -145,12 +159,15 @@ impl Content {
             out.lines.load(&m.station, id);
             let mut flush = std::collections::BTreeMap::new();
             let mut standoff = std::collections::BTreeSet::new();
+            let mut heat = std::collections::BTreeSet::new();
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
             }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
-                if r.station != m.station
+                // 并行控制器顶几种工位（`also`），那几种的带流体配方也要接。
+                let here = r.station == m.station || m.also.contains(&r.station);
+                if !here
                     || m.tier < r.min_tier
                     || !crate::content_unmade::known(r, items, &mut out.unmade)
                 {
@@ -167,6 +184,9 @@ impl Content {
                 }
                 if r.standoff {
                     standoff.insert(fluid_base + n as u32);
+                }
+                if r.heat_linked {
+                    heat.insert(fluid_base + n as u32);
                 }
                 list.push(Recipe {
                     id: fluid_base + n as u32,
@@ -197,6 +217,9 @@ impl Content {
             }
             if !standoff.is_empty() {
                 out.standoffs.push((id, standoff));
+            }
+            if !heat.is_empty() {
+                out.heat_links.push((id, heat));
             }
             out.recipes.insert(id, list);
         }
