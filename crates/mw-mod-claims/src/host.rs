@@ -75,6 +75,11 @@ impl ClaimsHost {
         self.inner.permissions.memberships()
     }
 
+    /// 这个坐标所在地块归哪个队。
+    pub fn team_at(&self, pos: BlockPos) -> Option<TeamId> {
+        self.inner.permissions.owner_at(pos)
+    }
+
     /// 某玩家在指定方块坐标上能否执行放置或破坏操作（未圈区块允许）。
     pub fn can_edit(&self, player: PlayerId, pos: BlockPos) -> bool {
         self.inner.permissions.check(player, pos, Action::Place) == Verdict::Allow
