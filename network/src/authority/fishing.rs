@@ -78,6 +78,8 @@ impl Angling {
 pub(super) enum Used {
     Quiet(CommandReceipt),
     Commit(Box<Planned>),
+    /// 整体搬迁：背包、地形和工厂里停放的内容一起提交。
+    Move(Box<(Planned, mw_mod_factory::FactoryStage)>),
 }
 
 impl Used {
@@ -90,6 +92,7 @@ impl Used {
         match self {
             Used::Quiet(receipt) => Ok(receipt),
             Used::Commit(p) => super::exec_act_commit::commit(st, who, cmd, *p),
+            Used::Move(m) => super::exec_act_commit::commit_move(st, who, cmd, m.0, m.1),
         }
     }
 }
@@ -121,6 +124,9 @@ pub(super) fn hook(
         return Ok(Some(used));
     }
     if let Some(used) = super::factory::layout_card::plan_use(st, views, player, pos)? {
+        return Ok(Some(used));
+    }
+    if let Some(used) = super::factory::mover::plan_use(st, views, player, (pos, face))? {
         return Ok(Some(used));
     }
     if let Some(used) = super::factory::wand::plan_use(st, views, player, pos)? {

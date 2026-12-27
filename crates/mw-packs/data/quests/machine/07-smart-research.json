@@ -569,43 +569,6 @@
       ]
     },
     {
-      "id": "machine:ir_p_melt",
-      "chapter": "machine:industry_research",
-      "title": {
-        "zh": "不锈钢快炼",
-        "en": "Fast stainless melt"
-      },
-      "desc": {
-        "zh": "合金炉一批出得更多，前提是铬供得上。",
-        "en": "Bigger alloy batches, if chromium keeps up."
-      },
-      "pos": [
-        8,
-        -2
-      ],
-      "requires": [
-        "machine:ir_choose"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "ingot_stainless",
-          "count": 10
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 50
-        },
-        {
-          "type": "item",
-          "item": "ingot_nickel",
-          "count": 16
-        }
-      ]
-    },
-    {
       "id": "machine:ir_p_slag",
       "chapter": "machine:industry_research",
       "title": {
@@ -621,7 +584,7 @@
         -2
       ],
       "requires": [
-        "machine:ir_p_melt"
+        "machine:ir_choose"
       ],
       "tasks": [
         {
@@ -812,7 +775,12 @@
       "tasks": [
         {
           "type": "submit",
-          "item": "gear_titanium",
+          "item": "wire_titanium",
+          "count": 64
+        },
+        {
+          "type": "submit",
+          "item": "rod_titanium",
           "count": 64
         }
       ],
@@ -899,81 +867,6 @@
           "type": "item",
           "item": "ingot_chromium",
           "count": 16
-        }
-      ]
-    },
-    {
-      "id": "machine:ir_l_board",
-      "chapter": "machine:industry_research",
-      "title": {
-        "zh": "控制板供料线",
-        "en": "Board supply line"
-      },
-      "desc": {
-        "zh": "金丝、钛板、芯片三路同时到装配机。",
-        "en": "Gold wire, titanium plate and chips arrive together."
-      },
-      "pos": [
-        10,
-        1
-      ],
-      "requires": [
-        "machine:ir_board_lab",
-        "machine:ir_p_amber"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "control_board_t5",
-          "count": 48
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 200
-        },
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 32
-        }
-      ]
-    },
-    {
-      "id": "machine:ir_l_cable",
-      "chapter": "machine:industry_research",
-      "title": {
-        "zh": "金芯电缆线",
-        "en": "Gold-core cable line"
-      },
-      "desc": {
-        "zh": "扩电网前换掉老电缆配方。",
-        "en": "Switch before the next grid expansion."
-      },
-      "pos": [
-        12,
-        1
-      ],
-      "requires": [
-        "machine:ir_l_board"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "cable_t5",
-          "count": 16
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 200
-        },
-        {
-          "type": "item",
-          "item": "circuit",
-          "count": 32
         }
       ]
     },
@@ -1213,39 +1106,6 @@
       ]
     },
     {
-      "id": "machine:ir_l_cable6",
-      "chapter": "machine:industry_research",
-      "title": {
-        "zh": "钨芯电缆线",
-        "en": "Tungsten-core cable line"
-      },
-      "desc": {
-        "zh": "钨丝和电路两路供料先排稳。",
-        "en": "Keep tungsten wire and circuit feeds steady."
-      },
-      "pos": [
-        14,
-        4
-      ],
-      "requires": [
-        "machine:ir_l_w",
-        "machine:ir_l_cable"
-      ],
-      "tasks": [
-        {
-          "type": "submit",
-          "item": "cable_t6",
-          "count": 16
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 200
-        }
-      ]
-    },
-    {
       "id": "machine:ir_l_bus6",
       "chapter": "machine:industry_research",
       "title": {
@@ -1363,7 +1223,9 @@
       ],
       "requires": [
         "machine:ir_l_pt",
-        "machine:ir_l_cable6"
+        "machine:ir_l_w",
+        "machine:ir_board_lab",
+        "machine:ir_p_amber"
       ],
       "tasks": [
         {
@@ -1503,7 +1365,9 @@
         4
       ],
       "requires": [
-        "machine:ir_l_cable6",
+        "machine:ir_l_w",
+        "machine:ir_board_lab",
+        "machine:ir_p_amber",
         "machine:ir_l_bus6"
       ],
       "tasks": [

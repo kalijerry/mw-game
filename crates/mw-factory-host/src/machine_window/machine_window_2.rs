@@ -34,7 +34,17 @@ impl FactoryState {
         let fluid = |id: u32| ind.fluid_key(id).unwrap_or_default().to_owned();
         let (state, reason, reason_item, missing) = match diagnosis {
             None | Some(Diagnosis::NoRecipe) => {
-                (WindowState::Idle, self.bare_reason(pos), None, vec![])
+                let recipes = ind.shop.recipes_at(pos);
+                let sink = !recipes.is_empty()
+                    && recipes.iter().all(|r| {
+                        r.outputs.is_empty() && r.fluids.outputs.is_empty() && !r.fluids.source
+                    });
+                let code = if sink {
+                    SINK_EMPTY_IDLE
+                } else {
+                    self.bare_reason(pos)
+                };
+                (WindowState::Idle, code, None, vec![])
             }
             Some(Diagnosis::Running) => {
                 let (code, note) = self.cold_note(pos).unwrap_or((0, None));

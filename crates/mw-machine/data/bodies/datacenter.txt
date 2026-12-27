@@ -5,7 +5,7 @@ dc_bench_t6 dc_bench_optical 3 2 2
 ##.
 ###
 
-dc_rack_t6 dc_rack_optical 1 3 2
+dc_rack_t6 dc_rack_optical dc_rack_neural dc_rack_predictive 1 3 2
 #
 #
 
