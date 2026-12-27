@@ -52,11 +52,17 @@ impl VoxelUi {
             return self.press_research(game, &action.key);
         }
         if let Some((_, item, n)) = transfer(&action.key) {
-            let put = mw_play::parse_put(&action.key).is_some();
+            let kind = if mw_play::parse_put(&action.key).is_some() {
+                KIND_INSERT
+            } else if mw_play::parse_draw(&action.key).is_some() {
+                KIND_WITHDRAW
+            } else {
+                KIND_TAKE
+            };
             if remote {
                 self.local.machine_cmds.push(MachineCmd {
                     pos: [pos.x, pos.y, pos.z],
-                    kind: if put { KIND_INSERT } else { KIND_TAKE },
+                    kind,
                     item: item.to_owned(),
                     count: n,
                 });

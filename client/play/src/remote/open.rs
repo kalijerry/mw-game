@@ -99,6 +99,12 @@ impl VoxelGame {
         }
     }
 
+    /// 这一格右键是直接拨动而不是开窗，即使服务端说得出它的读数：目前只有创造电源。
+    pub fn switches_on_use(&self, at: BlockPos) -> bool {
+        let source = self.registry.lookup("base:creative_source");
+        source.is_some() && self.block(at) == source
+    }
+
     /// 这一格是不是储罐；工厂包没编进来时永远不是。
     fn vault_here(&self, id: mw_world::BlockId) -> bool {
         #[cfg(feature = "vault")]
