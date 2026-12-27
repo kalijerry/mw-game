@@ -95,7 +95,7 @@ mod rigs;
 mod river_store;
 mod river_use;
 mod rules;
-pub use card::{CoolingCard, LineCard, SideTank, StorageCard};
+pub use card::{CoolingCard, LineCard, QuarryCard, SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use gridline::GridCard;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};

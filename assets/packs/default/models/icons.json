@@ -6931,6 +6931,18 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:mine_fan",
+      "texture": "item/mine_fan"
+    },
+    {
+      "key": "base:mine_hoist",
+      "texture": "item/mine_hoist"
+    },
+    {
+      "key": "base:mine_pump",
+      "texture": "item/mine_pump"
+    },
+    {
       "key": "base:mine_rail_crate",
       "texture": "item/parcel"
     },

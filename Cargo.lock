@@ -1589,6 +1589,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mine"
+version = "0.2.0"
+
+[[package]]
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
@@ -1924,6 +1928,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-mine",
  "mw-pathfind",
  "mw-power",
  "mw-runtime",

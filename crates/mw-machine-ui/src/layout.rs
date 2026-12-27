@@ -3,44 +3,135 @@
 use std::collections::BTreeMap;
 
 use mw_items::{Inventory, ItemId, ItemRegistry, ItemStack};
+use mw_ui::draw::Color;
 use mw_ui::machine::{GaugeKind, GaugeSpec, MachineSpec, SlotRole, SlotSpec};
 use mw_ui::Rect;
 
-/// 输入格和输出格的数量，各排成两行两列。
+/// 不知道机器用几格时的输入格数。
 pub const IN_SLOTS: usize = 4;
-/// 输出格的数量。
+/// 不知道机器用几格时的输出格数。
 pub const OUT_SLOTS: usize = 4;
 
-/// 机器窗口的槽位与量表布局：左四格输入、右四格输出，中间进度条，左侧供电条。
-pub fn layout(title: &str) -> MachineSpec {
-    let slot = |col: usize, row: usize, base: f32, role| SlotSpec {
-        x: base + col as f32 * 39.0,
-        y: 6.0 + row as f32 * 39.0,
-        role,
+/// 窗口上的一个液槽。
+pub struct TankCell {
+    /// 是否为输出罐。
+    pub output: bool,
+    /// 液体颜色；空罐给纯黑。
+    pub color: Color,
+    /// 槽下写的液体名。
+    pub name: String,
+}
+
+/// 物品格间距。
+const PITCH: f32 = 39.0;
+/// 液槽的宽与高（下面另有两行字）。
+const TANK: (f32, f32) = (24.0, 56.0);
+/// 一排液槽连字占的高。
+const TANK_ROW: f32 = 84.0;
+/// 机器区的最小高度。
+const MIN_HEIGHT: f32 = 90.0;
+/// 单排物品格的顶，格子中线对着进度条。
+const ONE_ROW_TOP: f32 = 17.0;
+/// 进度条左右两端。
+const BAR: (f32, f32) = (136.0, 216.0);
+
+/// 一侧几列几行物品格。
+fn grid(n: usize) -> (usize, usize) {
+    let cols = match n {
+        0 => return (0, 0),
+        1 => 1,
+        2..=4 => 2,
+        _ => 3,
     };
+    (cols, n.div_ceil(cols))
+}
+
+/// 一侧内容的高：物品格在上，液槽每排两个在下。
+fn side_height(items: usize, tanks: usize) -> f32 {
+    grid(items).1 as f32 * PITCH + tanks.div_ceil(2) as f32 * TANK_ROW
+}
+
+/// 机器窗口的槽位与量表布局：四格输入、四格输出。不知道机器用几格时用它。
+pub fn layout(title: &str) -> MachineSpec {
+    sized_layout(title, IN_SLOTS, OUT_SLOTS, &[])
+}
+
+/// 按这台机器用到的格数和液槽摆版面：左边进料、中间进度条、右边产物，最左是供电条。
+///
+/// `spec.slots` 先是 `inputs` 个输入格，再是 `outputs` 个输出格；
+/// `spec.gauges` 先是进度和供电，之后按 `tanks` 的顺序每槽一个。
+pub fn sized_layout(title: &str, inputs: usize, outputs: usize, tanks: &[TankCell]) -> MachineSpec {
+    let of = |output: bool| tanks.iter().filter(|t| t.output == output).count();
+    let need = [
+        side_height(inputs, of(false)),
+        side_height(outputs, of(true)),
+    ];
+    let height = (need[0].max(need[1]) + 12.0).max(MIN_HEIGHT);
     let mut slots = Vec::new();
-    for i in 0..IN_SLOTS {
-        slots.push(slot(i % 2, i / 2, 40.0, SlotRole::Input));
+    let mut gauges = vec![
+        GaugeSpec {
+            rect: Rect::new(BAR.0, 30.0, BAR.1 - BAR.0, 10.0),
+            kind: GaugeKind::Progress,
+            label: mw_ui::i18n::tr("ui.machine.gauge_progress"),
+        },
+        GaugeSpec {
+            rect: Rect::new(10.0, 6.0, 12.0, height - 12.0),
+            kind: GaugeKind::Energy,
+            label: mw_ui::i18n::tr("ui.machine.gauge_power"),
+        },
+    ];
+    let mut cells = Vec::new();
+    for (output, count, have) in [(false, inputs, need[0]), (true, outputs, need[1])] {
+        let (cols, rows) = grid(count);
+        // 进料靠着进度条的左端，产物靠着右端。
+        let width = cols as f32 * PITCH - 3.0;
+        let left = if output {
+            BAR.1 + 16.0
+        } else {
+            BAR.0 - 16.0 - width
+        };
+        // 只有一排格子时和进度条对齐，否则上下居中。
+        let top = if rows == 1 && of(output) == 0 {
+            ONE_ROW_TOP
+        } else {
+            6.0_f32.max(((height - have) / 2.0).floor())
+        };
+        let role = if output {
+            SlotRole::Output
+        } else {
+            SlotRole::Input
+        };
+        for i in 0..count {
+            slots.push(SlotSpec {
+                x: left + (i % cols) as f32 * PITCH,
+                y: top + (i / cols) as f32 * PITCH,
+                role,
+            });
+        }
+        let y = top + rows as f32 * PITCH;
+        let side: Vec<_> = tanks.iter().filter(|t| t.output == output).collect();
+        let pitch = if output { 52.0 } else { 46.0 };
+        let across = side.len().min(2) as f32;
+        let start = if output {
+            BAR.1 + 16.0
+        } else {
+            BAR.0 - 16.0 - across * pitch
+        };
+        for (i, tank) in side.into_iter().enumerate() {
+            let x = start + (i % 2) as f32 * pitch + (pitch - TANK.0) / 2.0;
+            cells.push(GaugeSpec {
+                rect: Rect::new(x, y + (i / 2) as f32 * TANK_ROW, TANK.0, TANK.1),
+                kind: GaugeKind::Fluid(tank.color),
+                label: tank.name.clone(),
+            });
+        }
     }
-    for i in 0..OUT_SLOTS {
-        slots.push(slot(i % 2, i / 2, 232.0, SlotRole::Output));
-    }
+    gauges.append(&mut cells);
     MachineSpec {
         title: title.to_string(),
-        height: 90.0,
+        height,
         slots,
-        gauges: vec![
-            GaugeSpec {
-                rect: Rect::new(136.0, 30.0, 80.0, 10.0),
-                kind: GaugeKind::Progress,
-                label: mw_ui::i18n::tr("ui.machine.gauge_progress"),
-            },
-            GaugeSpec {
-                rect: Rect::new(10.0, 6.0, 12.0, 78.0),
-                kind: GaugeKind::Energy,
-                label: mw_ui::i18n::tr("ui.machine.gauge_power"),
-            },
-        ],
+        gauges,
     }
 }
 
