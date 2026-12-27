@@ -1,0 +1,15 @@
+{
+ "group": "industry-electric-motor",
+ "entries": [
+  {"id": "base:annealing_furnace", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:lamination_punch", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:enamel_tower", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:vacuum_impregnator", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:motor_test_bench", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:magnetic_separator", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:motor_unit", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:motor_unit_low_loss", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:motor_unit_heat", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:motor_unit_furnace", "kind": "block", "tier": 3, "fields": {"class": "machine"}}
+ ]
+}

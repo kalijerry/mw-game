@@ -18,9 +18,11 @@ fn table_holds_fuel_generators_and_transformers() {
             "gearboxes",
             "generators",
             "heat_sources",
+            "hot_machines",
             "lined_races",
             "liquids",
             "machines",
+            "motors",
             "shafts",
             "storages",
             "transformers"

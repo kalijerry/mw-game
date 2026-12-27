@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
+use super::super::balance::press_line::{press_line_part, STAND_PERCENT};
 use super::super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX};
 
 const TIER: u8 = 5;
@@ -48,6 +49,18 @@ pub(super) fn information_machine(
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
         "output": {"item": key, "count": 1}, "inputs": inputs,
+        "time_ms": time_ms, "energy": energy_for_time(time_ms)}),
+    )
+}
+
+/// 五档压板机是压板线的主机架，造价同一台加装机架，不从四档压板机升级。
+pub(super) fn line_stand(key: &str) -> Option<Value> {
+    let inputs = (key == "press_t5").then(|| press_line_part(STAND_PERCENT))?;
+    let time_ms = assembled_cost(5).time_ms;
+    Some(
+        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
+        "output": {"item": key, "count": 1},
+        "inputs": inputs.map(|(item, count)| json!({"item": item, "count": count})),
         "time_ms": time_ms, "energy": energy_for_time(time_ms)}),
     )
 }
