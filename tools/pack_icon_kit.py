@@ -7,6 +7,7 @@ buckets, pickaxes) shares one silhouette. Rules: docs/design/art/item-icons.md."
 import math
 
 from pack_canvas import Canvas
+from pack_icon_tube import vacuum_tube
 from pack_palette import RAMPS, rgb
 
 CLEAR = (0, 0, 0, 0)
@@ -238,24 +239,6 @@ def linkage(size):
     c.poly(_ring(7, 4.5, 2.7), r[0])
     c.poly(_ring(7, 4.5, 2.1), w[2])
     c.poly(_ring(7, 4.5, 1), w[4])
-    return c.image()
-
-
-def vacuum_tube(size):
-    """真空管：浅蓝玻璃泡里立着铜灯丝和一片屏极，下面是铜帽底座和两根引脚。"""
-    r, w = _r("iron"), RAMPS["amber"]
-    c = Canvas(size)
-    glass, shine = "#bcdce8", "#ecfaff"
-    c.poly([(4, 11), (4, 4), (6, 1.5), (10, 1.5), (12, 4), (12, 11)], r[0])
-    c.poly([(5, 11), (5, 4.4), (6.4, 2.5), (9.6, 2.5), (11, 4.4), (11, 11)], glass)
-    c.rect(6, 4, 7, 8, shine)
-    c.rect(7.5, 5, 8.5, 11, w[2])
-    c.rect(7, 4.5, 10, 5.5, w[3])
-    c.rect(9, 6, 10, 11, r[2])
-    c.rect(4, 10.5, 12, 13, r[0])
-    c.rect(5, 11, 11, 12.4, w[1])
-    for x in (6, 9):
-        c.rect(x, 13, x + 1, 15, r[0])
     return c.image()
 
 
