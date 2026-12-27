@@ -220,12 +220,8 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         );
         let key = r.id.trim_start_matches("shardm_shell_");
         // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
-        if key.starts_with("waterwheel")
-            || key == "wind_hub"
-            || key == "earth_kiln"
-            || key == "grain_mill"
-            || key == "anvil"
-        {
+        let plain = ["wind_hub", "earth_kiln", "grain_mill", "anvil"];
+        if key.starts_with("waterwheel") || plain.contains(&key) {
             continue;
         }
         let tier = shell_tier(key);
