@@ -1,0 +1,55 @@
+{
+ "names": {
+  "plant_terminal_paper": "造纸厂终端",
+  "paper_chipper_t5": "削片机",
+  "paper_grinder_t5": "磨木机",
+  "paper_digester_t5": "蒸煮锅",
+  "paper_washer_t5": "洗浆机",
+  "paper_bleach_chlorine_t5": "氯漂塔",
+  "paper_bleach_oxygen_t5": "氧漂塔",
+  "paper_beater_free_t5": "滤纸打浆成型机",
+  "paper_beater_fine_t5": "细打浆机",
+  "paper_blender_t5": "配浆池",
+  "paper_evaporator_t5": "黑液蒸发器",
+  "paper_recovery_boiler_t5": "碱回收炉",
+  "paper_causticizer_t5": "苛化槽",
+  "paper_lime_kiln_t5": "白泥回转窑",
+  "paper_former_t5": "纸机网部",
+  "paper_press_t5": "纸机压榨部",
+  "paper_dryer_fast_t5": "高速烘缸",
+  "paper_dryer_slow_t5": "慢速烘缸",
+  "paper_sheet_mould_t5": "特种纸抄纸机",
+  "paper_board_machine_t5": "纸板机",
+  "paper_saveall_t5": "白水回收机",
+  "paper_printer_t5": "印刷机",
+  "wood_chip": "木片",
+  "mech_pulp": "机械浆",
+  "brown_stock": "粗浆",
+  "kraft_pulp": "本色化学浆",
+  "bleached_pulp": "漂白浆",
+  "insulation_stock": "细打浆料",
+  "board_stock": "纸板浆料",
+  "wet_web": "湿纸页",
+  "pressed_web": "压榨纸页",
+  "lime_mud": "白泥",
+  "green_smelt": "绿液熔渣",
+  "filter_paper": "滤纸",
+  "insulation_paper": "绝缘纸",
+  "kraft_board": "牛皮纸板",
+  "drawing_paper": "图纸纸",
+  "printed_label": "印刷标签"
+ },
+ "fluids": [
+  "white_liquor",
+  "black_liquor",
+  "heavy_liquor",
+  "white_water"
+ ],
+ "dump_fluids": [
+  "black_liquor",
+  "white_water"
+ ],
+ "fluid_recipes": [
+  {"key": "make_white_liquor", "station": "chem_controller", "items": [["lye", 2]], "inputs": [["water", 2000]], "outputs": [["white_liquor", 2000]], "time_ms": 4000, "energy": 80}
+ ]
+}

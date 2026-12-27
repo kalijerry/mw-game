@@ -1144,6 +1144,7 @@
   {"id": "base:animal_capstan", "kind": "block", "tier": 0, "fields": {"role": "generator"}},
   {"id": "base:earth_race", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:lined_race", "kind": "block", "fields": {"role": "panel"}},
+  {"id": "base:reservoir", "kind": "block", "fields": {"role": "panel"}},
   {"id": "base:overshot_wheel", "kind": "block", "tier": 1, "fields": {"role": "generator"}},
   {"id": "base:trip_hammer", "kind": "block", "tier": 1, "fields": {"role": "station", "station": "trip_hammer", "class": "machine"}},
   {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}

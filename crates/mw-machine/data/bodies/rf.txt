@@ -1,0 +1,43 @@
+soot_leacher 1 1 1
+#
+
+arsenic_fixer 1 1 1
+#
+
+gaas_puller 1 2 1
+#
+
+#
+
+epitaxy_reactor 1 1 1
+#
+
+gaas_saw 1 1 1
+#
+
+rf_bench 1 1 1
+#
+
+antenna_low 1 1 1
+#
+
+antenna_mid 1 1 1
+#
+
+antenna_high 1 1 1
+#
+
+dish_low 1 1 1
+#
+
+dish_mid 1 1 1
+#
+
+dish_high 1 1 1
+#
+
+radio_console 1 1 1
+#
+
+radio_terminal 1 1 1
+#

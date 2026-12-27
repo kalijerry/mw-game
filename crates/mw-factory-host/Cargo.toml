@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+mw-radio = { path = "../mw-radio" }
 mw-circuit = { path = "../mw-circuit" }
 mw-cold = { path = "../mw-cold" }
 mw-controller.workspace = true
@@ -43,6 +44,7 @@ mw-mod-decay.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
+mw-mod-tether = { path = "../mw-mod-tether" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }
 mw-mod-power.workspace = true

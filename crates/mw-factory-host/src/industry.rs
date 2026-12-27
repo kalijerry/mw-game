@@ -38,6 +38,8 @@ pub struct Industry {
     pub(crate) pending_remote: Option<mw_world::BlockPos>,
     /// 最近一次使用方块的提示语键；单机客户端取走后显示，联机服务端不用。
     pub(crate) notice: Option<&'static str>,
+    /// 河坝水位读数（站点本身在工厂状态里）。
+    pub(crate) river_gauges: mw_mod_storage::RiverGauges,
 }
 
 impl Industry {
@@ -85,6 +87,7 @@ impl Industry {
             ],
             pending_remote: None,
             notice: None,
+            river_gauges: Default::default(),
         }
     }
 

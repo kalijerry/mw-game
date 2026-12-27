@@ -1212,10 +1212,12 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -1748,6 +1750,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -1882,6 +1885,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -1982,6 +1994,7 @@ dependencies = [
  "mw-player-db",
  "mw-player-store",
  "mw-portmap",
+ "mw-radio",
  "mw-rehearsal",
  "mw-ring",
  "mw-ruins",
@@ -2096,10 +2109,12 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-works",
@@ -2250,6 +2265,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -2452,6 +2474,10 @@ dependencies = [
  "mw-trace",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-tether"
+version = "0.2.0"
 
 [[package]]
 name = "mw-thermal"
