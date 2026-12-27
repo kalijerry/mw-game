@@ -13,6 +13,7 @@ mod aircraft_items;
 mod antimatter_items;
 mod beam_items;
 mod bio_items;
+mod board_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;

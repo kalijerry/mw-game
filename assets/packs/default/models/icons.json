@@ -115,6 +115,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:am_dense_blisk",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:am_dense_exchanger",
       "texture": "item/parcel"
     },
@@ -145,6 +149,10 @@
     {
       "key": "base:am_green_blade",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_blisk",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:am_green_exchanger",
@@ -1371,6 +1379,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carded_sliver",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cargo_liner",
       "texture": "item/cargo_liner"
     },
@@ -1861,6 +1873,10 @@
     {
       "key": "base:coke",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:coked_cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:cold_exchanger_t4",
@@ -2561,6 +2577,10 @@
     {
       "key": "base:cover_valve",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cracking_catalyst",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:crafter",
@@ -5523,6 +5543,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:hot_cracking_catalyst",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hot_ingot",
       "texture": "item/copper_ingot"
     },
@@ -8013,6 +8037,10 @@
     {
       "key": "base:plot_door_relink",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:ply_yarn",
+      "texture": "item/wire"
     },
     {
       "key": "base:plywood",
@@ -11175,6 +11203,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:turbine_rotor_blisk",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_blisk_worn",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -11189,6 +11225,10 @@
     {
       "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy_worn",
+      "texture": "item/plate"
     },
     {
       "key": "base:turbine_rotor_titanium",

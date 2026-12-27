@@ -1,11 +1,12 @@
 //! 增材制造厂的设备、中间料和用法（数量全部暂定）。工序归厂房那一侧。
 //!
 //! 金属先在惰性气体里雾化成粉，筛成细粉和粗粉；打印坯经热等静压闭合孔洞，再做断层扫描。
+//! 整体叶轮和装配叶轮性能一样，区别在磨坏以后：装配的换叶片，整体的只能回炉。
 
 use crate::whole_machines::{parts_t6, Entry, Good, Topic, Use};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 27] = [
+const MACHINES: [Entry; 30] = [
     (
         "plant_terminal_additive",
         "增材车间终端",
@@ -53,10 +54,13 @@ const MACHINES: [Entry; 27] = [
     ("am_scan_exchanger", "换热器断层扫描台", &parts_t6(32, 8, 8)),
     ("am_scan_shell", "关节壳断层扫描台", &parts_t6(32, 8, 8)),
     ("am_inert_station", "惰性气体手套箱", &parts_t6(16, 2, 2)),
+    ("am_print_blisk", "整体叶轮打印机", &parts_t6(64, 16, 6)),
+    ("am_hip_blisk", "叶轮热等静压炉", &parts_t6(64, 8, 4)),
+    ("am_scan_blisk", "叶轮断层扫描台", &parts_t6(32, 8, 8)),
 ];
 
 /// 厂内流转的料和成品。
-const GOODS: [Good; 23] = [
+const GOODS: [Good; 28] = [
     ("am_raw_ti", "钛雾化粉", 0x9a_a0_a6),
     ("am_raw_ni", "镍合金雾化粉", 0x8e_93_86),
     ("am_raw_al", "铝雾化粉", 0xc8_ce_d4),
@@ -80,10 +84,19 @@ const GOODS: [Good; 23] = [
     ("am_injector", "打印喷注器", 0xc8_b4_8c),
     ("am_exchanger", "微通道换热芯", 0xd4_dc_e4),
     ("am_joint_shell", "一体化关节壳", 0xb8_bc_c4),
+    ("am_green_blisk", "叶轮打印坯", 0x84_80_70),
+    ("am_dense_blisk", "致密叶轮坯", 0x9c_98_8a),
+    ("turbine_rotor_blisk", "整体高温合金叶轮", 0xd8_d0_bc),
+    (
+        "turbine_rotor_superalloy_worn",
+        "磨损的高温合金叶轮",
+        0x8a_84_74,
+    ),
+    ("turbine_rotor_blisk_worn", "磨损的整体叶轮", 0x7a_74_68),
 ];
 
 /// 装配机里的做法：打印件把几个零件合成一件。原来的做法都不变。
-const USES: [Use; 3] = [
+const USES: [Use; 5] = [
     // 喷注器的几十条流道一次打出来，发动机少用一半钛板和铜板。
     (
         "engine_printed",
@@ -109,6 +122,18 @@ const USES: [Use; 3] = [
             ("servo_motor", 4),
             ("control_board_t5", 1),
         ],
+    ),
+    // 装配叶轮磨坏的只是叶片，换两片就能接着用。
+    (
+        "rotor_rebladed",
+        ("turbine_rotor_superalloy", 1),
+        &[("turbine_rotor_superalloy_worn", 1), ("turbine_blade", 2)],
+    ),
+    // 整体叶轮换不了叶片，只能拆了回炉。
+    (
+        "blisk_remelted",
+        ("superalloy_ingot", 4),
+        &[("turbine_rotor_blisk_worn", 1)],
     ),
 ];
 

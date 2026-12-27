@@ -50,7 +50,9 @@ given! {
     "bleached_pulp" Plant "paper"; "insulation_stock" Plant "paper"; "board_stock" Plant "paper"; "wet_web" Plant "paper";
     "pressed_web" Plant "paper"; "lime_mud" Plant "paper"; "green_smelt" Plant "paper"; "filter_paper" Plant "paper";
     "insulation_paper" Plant "paper"; "kraft_board" Plant "paper"; "drawing_paper" Plant "paper"; "printed_label" Plant "paper";
+    "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
+    "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "lens_scrap" Plant "lens_inspection";

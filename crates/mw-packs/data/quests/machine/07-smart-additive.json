@@ -942,6 +942,107 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:am_blisk_print",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "整体叶轮打印机",
+    "en": "Blisk printer"
+   },
+   "desc": {
+    "zh": "叶片和轮盘一次打成，省掉逐级做轮芯。一只要十六份镍合金细粉。",
+    "en": "Blades and disc come out as one piece, with no stack of hubs. Each takes sixteen lots of fine nickel powder."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "machine:am_scan_blade"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_print_blisk"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_blisk_hip",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "压实整轮",
+    "en": "Press the blisk"
+   },
+   "desc": {
+    "zh": "整轮也要热等静压和断层扫描，超差的整只作废。",
+    "en": "The whole wheel is pressed and scanned too, and a reject is lost whole."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "machine:am_blisk_print"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "am_hip_blisk"
+    },
+    {
+     "type": "place",
+     "block": "am_scan_blisk"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "am_fine_ni",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:am_blisk",
+   "chapter": "machine:additive",
+   "title": {
+    "zh": "两只整体叶轮",
+    "en": "Two printed rotors"
+   },
+   "desc": {
+    "zh": "一只装进大型汽轮机，一只备着。磨坏的旧轮退回控制器出料格：整体的只能拆了回炉，工作台拼的换两片叶片还能用。",
+    "en": "One for the large turbine and one spare. A worn wheel comes back to the controller output: a printed one can only be scrapped, a bladed one takes two new blades."
+   },
+   "pos": [
+    3,
+    9
+   ],
+   "requires": [
+    "machine:am_blisk_hip"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "turbine_rotor_blisk",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "turbine_blade",
+     "count": 2
+    }
+   ]
   }
  ]
 }
