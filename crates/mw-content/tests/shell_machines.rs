@@ -43,7 +43,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
-        // 创造电源、天然矿石和炼钢中间态不给任何合成配方。
+        // 创造电源、天然矿石、炼钢中间态和未接线的束能腔不给任何合成配方。
         if NOT_CRAFTED.contains(&s.key.as_str()) {
             assert!(makers.is_empty());
             continue;
