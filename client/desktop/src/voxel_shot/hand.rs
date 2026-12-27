@@ -6,6 +6,7 @@ use mw_graphics::Renderer;
 use mw_items::ItemStack;
 use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
+use mw_scene::voxel::figure::Style;
 use mw_scene::voxel::held::Input;
 use std::path::Path;
 
@@ -39,10 +40,12 @@ pub fn place(
     gpu: &mut Renderer,
     game: &VoxelGame,
     frame: &Frame<'_>,
+    outfit: (&str, Style),
     key: &str,
     input: Input,
 ) -> Result<(), String> {
     let view = View {
+        outfit,
         held: stack(game, key)?,
         items: game.items(),
         eye: frame.eye,
@@ -57,7 +60,12 @@ pub fn place(
 }
 
 /// 一张静态图里的手。
-pub fn still(gpu: &mut Renderer, game: &VoxelGame, frame: &Frame<'_>) -> Result<(), String> {
+pub fn still(
+    gpu: &mut Renderer,
+    game: &VoxelGame,
+    frame: &Frame<'_>,
+    outfit: (&str, Style),
+) -> Result<(), String> {
     let Ok(key) = std::env::var("MW_HAND") else {
         return Ok(());
     };
@@ -70,7 +78,7 @@ pub fn still(gpu: &mut Renderer, game: &VoxelGame, frame: &Frame<'_>) -> Result<
         draw: draw.unwrap_or(0.),
         ..Input::default()
     };
-    place(&mut Hand::loaded(), gpu, game, frame, &key, input)
+    place(&mut Hand::loaded(), gpu, game, frame, outfit, &key, input)
 }
 
 /// 按脚本逐帧画进 `dir`。`draw` 用当前的手画一张。
@@ -78,11 +86,15 @@ pub fn film(
     gpu: &mut Renderer,
     game: &VoxelGame,
     frame: &Frame<'_>,
+    outfit: (&str, Style),
     dir: &Path,
     mut draw: impl FnMut(&mut Renderer, &Path) -> Result<(), String>,
 ) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let mut hand = Hand::loaded();
+    if std::env::var("MW_HAND_OUTFITS").as_deref() == Ok("1") {
+        return outfits(gpu, game, frame, dir, draw, &mut hand);
+    }
     let mut index = 0;
     for (key, seconds, attack, eating) in SCRIPT {
         for _ in 0..(seconds * FPS).round() as u32 {
@@ -92,10 +104,46 @@ pub fn film(
                 dt: 1. / FPS,
                 ..Input::default()
             };
-            place(&mut hand, gpu, game, frame, key, input)?;
+            place(&mut hand, gpu, game, frame, outfit, key, input)?;
             draw(gpu, &dir.join(format!("{index:04}.png")))?;
             index += 1;
         }
+    }
+    Ok(())
+}
+
+/// 在同一帧、同一只手上切换形象。前两张都空手，第二张只步进一次，检查换装是否即时生效。
+fn outfits(
+    gpu: &mut Renderer,
+    game: &VoxelGame,
+    frame: &Frame<'_>,
+    dir: &Path,
+    mut draw: impl FnMut(&mut Renderer, &Path) -> Result<(), String>,
+    hand: &mut Hand,
+) -> Result<(), String> {
+    let custom = game
+        .figure_book()
+        .outfit("dawnwing")
+        .ok_or("缺少曙翼巡航造型")?;
+    for (name, id, style, item) in [
+        ("smith-empty", "", Style::Smith, "empty"),
+        ("dawnwing-empty", "dawnwing", custom.style, "empty"),
+        ("dawnwing-stone", "dawnwing", custom.style, "stone"),
+        ("ranger-sword", "", Style::Ranger, "iron_sword"),
+        ("suit-bow", "", Style::Suit, "bow"),
+        ("ranger-bread", "", Style::Ranger, "bread"),
+    ] {
+        let input = Input {
+            dt: 0.05,
+            draw: if item == "bow" { 1. } else { 0. },
+            eating: item == "bread",
+            ..Input::default()
+        };
+        // 等换物的收手、抬手动作走完。换装本身不触发换物。
+        for _ in 0..if item == "empty" { 1 } else { 12 } {
+            place(hand, gpu, game, frame, (id, style), item, input)?;
+        }
+        draw(gpu, &dir.join(format!("{name}.png")))?;
     }
     Ok(())
 }
