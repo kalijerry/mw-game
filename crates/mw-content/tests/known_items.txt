@@ -2740,6 +2740,9 @@ wafer_g2
 wafer_g3
 wafer_g4
 wafer_implanter_t5
+mask_writer_t5
+mask_blank
+photomask
 wafer_saw_t5
 wafer_saw_t6
 wafer_saw_t7

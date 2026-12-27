@@ -7,6 +7,7 @@ mod core_fuel;
 mod generator;
 mod hauling;
 mod insulation;
+mod photomask;
 mod vault_ordering;
 mod vault_silicon;
 mod wafer_scrap;
@@ -19,6 +20,7 @@ pub(super) fn apply(
     vault_silicon::press_from_boules(catalog, exists)?;
     vault_ordering::wait_for_chips(catalog, exists)?;
     core_fuel::fill_with_uranium(catalog, exists)?;
+    photomask::coat_blanks(catalog, exists)?;
     wafer_scrap::crush_fines(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
     cable::wait_for_brass(catalog, exists)?;
