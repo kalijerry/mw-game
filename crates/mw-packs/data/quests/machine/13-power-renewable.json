@@ -264,6 +264,138 @@
           "amount": 10
         }
       ]
+    },
+    {
+      "id": "machine:first_blades",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "削一副叶片",
+        "en": "First blades"
+      },
+      "desc": {
+        "zh": "木板和木棍就能做木叶片。三片叶片加一台风机，拼成装叶片的风机。",
+        "en": "Planks and sticks make wooden blades. Three blades and a wind turbine hub build a fitted turbine."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "blade_wood"
+          ],
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 12
+        }
+      ],
+      "requires": [
+        "machine:wind"
+      ]
+    },
+    {
+      "id": "machine:wood_turbine",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "低压风机",
+        "en": "Low voltage turbine"
+      },
+      "desc": {
+        "zh": "木叶片风机能级最低，出力不大，但能直接接最低一档的线，省一台变压器。",
+        "en": "The wooden turbine is weak but sits at the lowest tier, so it feeds the first cables without a transformer."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_turbine_wood"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:first_blades"
+      ]
+    },
+    {
+      "id": "machine:composite_turbine",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "复合叶片风机",
+        "en": "Composite turbine"
+      },
+      "desc": {
+        "zh": "铝板叶片让风机升到二档，满风出力是原来风机的三倍，适合接中压电网。",
+        "en": "Aluminium blades take the turbine to tier two with three times the output of the plain hub, for a medium voltage grid."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wind_turbine_composite"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:wood_turbine",
+        "machine:solar"
+      ]
+    },
+    {
+      "id": "machine:solar_t3",
+      "chapter": "machine:power_renewable",
+      "title": {
+        "zh": "高能级光伏",
+        "en": "Higher tier solar"
+      },
+      "desc": {
+        "zh": "三级光伏板出力是二级的四倍，只能接同档线缆，白天给高压机器直接供电。",
+        "en": "A tier three panel gives four times a tier two one and needs cable of its own tier."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_panel_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:solar"
+      ]
     }
   ]
 }

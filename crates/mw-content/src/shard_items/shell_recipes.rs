@@ -154,6 +154,10 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        k if k.starts_with("wind_turbine_") => (
+            [" B ", " H ", "B B"],
+            json!({"B": k.replace("wind_turbine", "blade"), "H": "wind_hub"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
