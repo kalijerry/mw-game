@@ -148,11 +148,6 @@ bloom_pink
 flower_red
 flower_violet
 bloom_white
-blueprint_catalyst_forge
-blueprint_particle_array
-blueprint_resolver
-blueprint_star_forge
-blueprint_vault
 boardwalk_plank
 boat
 bog_flower
@@ -812,13 +807,7 @@ electrolyzer_t1
 electrolyzer_t2
 electrolyzer_t3
 electrolyzer_t4
-endgame_manual
 endgame_overview_screen
-endgame_trophy_full_atlas
-endgame_trophy_low_burn
-endgame_trophy_steady_resolve
-endgame_trophy_tower_full
-endgame_trophy_zero_waste
 energy_port_t1_w1
 energy_port_t1_w2
 energy_port_t1_w4
@@ -1392,11 +1381,6 @@ mat_shield_lead_alloy
 mat_thruster_alloy
 measure_tape
 raw_meat
-medal_catalyst_forge
-medal_particle_array
-medal_resolver
-medal_star_forge
-medal_vault
 melter_t2
 melter_t3
 melter_t4
@@ -1688,7 +1672,6 @@ primal_alloy_tube
 primal_alloy_wire
 primal_cell_core
 primal_converge_core
-primal_medal
 primal_ring_core
 primal_stabilizer_core
 produce_bamboo

@@ -1033,6 +1033,13 @@
       "model": "faces",
       "rig": "annealing_lehr"
     },
+    "base:anodize_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -9323,6 +9330,13 @@
       },
       "model": "faces"
     },
+    "base:chrome_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:cinder_portal": {
       "faces": {
         "all": "cinder_portal"
@@ -12550,7 +12564,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_neural_rack"
     },
     "base:dc_rack_optical": {
       "emission": 0.35,
@@ -12572,7 +12586,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "dc_rack"
+      "rig": "dc_predictive_rack"
     },
     "base:dc_rack_t6": {
       "emission": 0.35,
@@ -13778,6 +13792,13 @@
     "base:deep_stone": {
       "faces": {
         "all": "deep_stone"
+      },
+      "model": "faces"
+    },
+    "base:degrease_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
@@ -24594,6 +24615,13 @@
       "render": "cutout",
       "texture": "needle_shrub"
     },
+    "base:nickel_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
+    },
     "base:node_core": {
       "emission": 0.35,
       "faces": {
@@ -25234,7 +25262,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "pcb_flying_probe"
+      "rig": "pcb_vision_probe"
     },
     "base:pcb_tester_t4": {
       "emission": 0.35,
@@ -25336,6 +25364,13 @@
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
+      },
+      "model": "faces"
+    },
+    "base:pickle_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
       },
       "model": "faces"
     },
@@ -26930,8 +26965,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top",
-        "front": "tech_hull_machine_drop_crystal",
-        "side": "tech_hull_machine_drop_crystal",
+        "front": "tech_hull_machine_drop_teal",
+        "side": "tech_hull_machine_drop_teal",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -28734,6 +28769,16 @@
       "feature": "factory",
       "model": "faces"
     },
+    "base:rack_hoist": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_press_steel",
+        "side": "tech_hull_machine_press_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:rail": {
       "faces": {
         "all": "bar_iron"
@@ -30214,6 +30259,13 @@
       },
       "model": "faces",
       "rig": "ring_injector"
+    },
+    "base:rinse_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     },
     "base:ritual_altar": {
       "emission": 0.35,
@@ -32012,6 +32064,13 @@
       "render": "cutout",
       "sway": true,
       "texture": "sea_grass"
+    },
+    "base:seal_tank": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     },
     "base:seed_extractor_t1": {
       "emission": 0.35,
@@ -56216,6 +56275,13 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:zinc_bath": {
+      "emission": 0.35,
+      "faces": {
+        "all": "tech_hull_shell_amber"
+      },
+      "model": "faces"
     }
   }
 }

@@ -5,7 +5,7 @@
 use serde::Deserialize;
 
 use crate::content_shell::SHELL_CHEM_JSON;
-use crate::data::{FluidRecipeDef, MachineDef, Tier1};
+use crate::data::{BathDef, BathPartDef, FluidRecipeDef, MachineDef, Tier1};
 
 /// 追加配方的数据文件，顺序即编号顺序。
 const FILES: &[&str] = &[
@@ -18,6 +18,7 @@ const FILES: &[&str] = &[
     include_str!("../data/roast_chem.json"),
     include_str!("../data/fluorine_chem.json"),
     include_str!("../data/motor_chem.json"),
+    include_str!("../data/plating_chem.json"),
 ];
 
 #[derive(Deserialize)]
@@ -25,6 +26,10 @@ struct Extra {
     #[serde(default)]
     machines: Vec<MachineDef>,
     fluid_recipes: Vec<FluidRecipeDef>,
+    #[serde(default)]
+    baths: Vec<BathDef>,
+    #[serde(default)]
+    bath_parts: Vec<BathPartDef>,
 }
 
 /// 只在追加文件里的配方。
@@ -54,5 +59,10 @@ pub(crate) fn shell_chem_def() -> Result<Tier1, serde_json::Error> {
     let mut d: Tier1 = serde_json::from_str(SHELL_CHEM_JSON)?;
     d.machines.extend(extra_machines()?);
     d.fluid_recipes.extend(extra_recipes()?);
+    for text in FILES {
+        let extra: Extra = serde_json::from_str(text)?;
+        d.baths.extend(extra.baths);
+        d.bath_parts.extend(extra.bath_parts);
+    }
     Ok(d)
 }
