@@ -218,7 +218,7 @@ link	base:biome_surface_redwood	c0000000
 link	base:biome_surface_riverbank	c0000000
 link	base:biome_surface_snow_ridge	c0000000
 link	base:biome_surface_wetland	c0000000
-link	base:bloomery	c00003ff
+link	base:bloomery	3ff
 link	base:blue_ice	80000000
 link	base:boardwalk_plank	3ff
 link	base:body_0_0_0	3ff
@@ -421,7 +421,7 @@ link	base:boiler_firebox_liquid_t2	c00003ff
 link	base:boiler_firebox_t2	c00003ff
 link	base:boiler_small_t0	3ff
 link	base:boiler_water_tank_t2	c00003ff
-link	base:bone_bench	c00003ff
+link	base:bone_bench	3ff
 link	base:bonsai	c00003ff
 link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
@@ -632,7 +632,7 @@ link	base:creative_source	c00003ff
 link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
 link	base:crop_synth_t4	c00003ff
-link	base:crucible_furnace	c00003ff
+link	base:crucible_furnace	3ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
@@ -774,6 +774,7 @@ link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
 link	base:drop_collector	c00003ff
+link	base:dry_quencher	3ff
 link	base:dry_store_controller_t6	c00003ff
 link	base:dry_store_controller_t6_lit	c00003ff
 link	base:dry_store_controller_t6_ready	c00003ff
@@ -892,7 +893,7 @@ link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
-link	base:flotation_t3	c00003ff
+link	base:flotation_t3	3ff
 link	base:flower_azure	3ff
 link	base:flower_cyan	3ff
 link	base:flower_green	3ff
@@ -965,9 +966,11 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
+link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
 link	base:geothermal_vent	c00003ff
 link	base:geothermal_well_t1	c00003ff
@@ -1073,7 +1076,7 @@ link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
-link	base:jig_t3	c00003ff
+link	base:jig_t3	3ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1108,8 +1111,8 @@ link	base:life_altar_rune_speed	c00003ff
 link	base:life_reactor	c00003ff
 link	base:lift_pad	3ff
 link	base:lime_floor_tile	c00003ff
-link	base:lime_kiln	c00003ff
-link	base:lime_pit	c00003ff
+link	base:lime_kiln	3ff
+link	base:lime_pit	3ff
 link	base:lime_plaster_wall	c00003ff
 link	base:limestone	c0000000
 link	base:line_casing_t1	c00003ff
@@ -1380,6 +1383,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
@@ -1499,7 +1503,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
-link	base:roaster_t3	c00003ff
+link	base:roaster_t3	3ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1543,8 +1547,8 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
-link	base:shaft_workshop	c00003ff
-link	base:shaking_table_t2	c00003ff
+link	base:shaft_workshop	3ff
+link	base:shaking_table_t2	3ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1569,8 +1573,8 @@ link	base:ship_rudder_t4	3ff
 link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
-link	base:sieve	c00003ff
-link	base:sieve_t2	c00003ff
+link	base:sieve	3ff
+link	base:sieve_t2	3ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
@@ -1614,6 +1618,7 @@ link	base:signal_switch	c00003ff
 link	base:silt	c0000000
 link	base:sim_pod_t4	c00003ff
 link	base:sink	3ff
+link	base:sinter_machine	3ff
 link	base:skep	3ff
 link	base:slag_rock	c0000000
 link	base:slag_stack	c00003ff
@@ -1724,7 +1729,7 @@ link	base:tank_cell_t3	c00003ff
 link	base:tank_cell_t4	c00003ff
 link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
-link	base:tanning_vat	c00003ff
+link	base:tanning_vat	3ff
 link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:thermal_pile	c00003ff
@@ -1991,7 +1996,7 @@ link	base:weather_sensor	c00003ff
 link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
-link	base:wheel_blast	c00003ff
+link	base:wheel_blast	3ff
 link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff

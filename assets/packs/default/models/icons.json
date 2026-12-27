@@ -799,6 +799,10 @@
       "texture": "item/bloom_white"
     },
     {
+      "key": "base:bloomery",
+      "texture": "item/bloomery"
+    },
+    {
       "key": "base:blown_flask",
       "texture": "item/parcel"
     },
@@ -921,6 +925,10 @@
     {
       "key": "base:bone",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:bone_bench",
+      "texture": "item/bone_bench"
     },
     {
       "key": "base:bone_meal",
@@ -2843,6 +2851,10 @@
       "texture": "item/crossbow"
     },
     {
+      "key": "base:crucible_furnace",
+      "texture": "item/crucible_furnace"
+    },
+    {
       "key": "base:crusher",
       "texture": "item/crusher"
     },
@@ -4279,6 +4291,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flotation_t3",
+      "texture": "item/flotation_t3"
+    },
+    {
       "key": "base:flour_barley",
       "texture": "item/flour_barley"
     },
@@ -5379,6 +5395,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:jig_t3",
+      "texture": "item/jig_t3"
+    },
+    {
       "key": "base:joint_module",
       "texture": "item/parcel"
     },
@@ -5519,8 +5539,16 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:lime_kiln",
+      "texture": "item/lime_kiln"
+    },
+    {
       "key": "base:lime_mortar",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:lime_pit",
+      "texture": "item/lime_pit"
     },
     {
       "key": "base:limestone",
@@ -8075,6 +8103,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:roaster_t3",
+      "texture": "item/roaster_t3"
+    },
+    {
       "key": "base:robot_arm",
       "texture": "item/robot_arm"
     },
@@ -8727,6 +8759,14 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:shaft_workshop",
+      "texture": "item/shaft_workshop"
+    },
+    {
+      "key": "base:shaking_table_t2",
+      "texture": "item/shaking_table_t2"
+    },
+    {
       "key": "base:shears",
       "texture": "item/shears"
     },
@@ -8837,6 +8877,14 @@
     {
       "key": "base:shroom_red",
       "texture": "item/shroom_red"
+    },
+    {
+      "key": "base:sieve",
+      "texture": "item/sieve"
+    },
+    {
+      "key": "base:sieve_t2",
+      "texture": "item/sieve_t2"
     },
     {
       "key": "base:sigil_compress",
@@ -9529,6 +9577,10 @@
     {
       "key": "base:tanned_leather",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:tanning_vat",
+      "texture": "item/tanning_vat"
     },
     {
       "key": "base:tar_residue",
@@ -11177,6 +11229,10 @@
     {
       "key": "base:wet_coil",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:wheel_blast",
+      "texture": "item/wheel_blast"
     },
     {
       "key": "base:wild_berry_bush",

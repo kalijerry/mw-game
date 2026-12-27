@@ -3195,7 +3195,8 @@
         "side": "tech_brass_machine_flame_amber",
         "up": "tech_brass_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "bloomery"
     },
     "base:blue_ice": {
       "faces": {
@@ -3343,7 +3344,8 @@
         "side": "tech_stone_carved_ring_steel",
         "up": "tech_stone_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "bone_bench"
     },
     "base:bonsai": {
       "emission": 0.35,
@@ -11246,7 +11248,8 @@
         "side": "tech_brass_machine_flame_amber",
         "up": "tech_brass_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "crucible_furnace"
     },
     "base:crusher": {
       "faces": {
@@ -16635,7 +16638,8 @@
         "side": "tech_pearl_machine_mix_teal_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "flotation_t3"
     },
     "base:flower_azure": {
       "model": "cross",
@@ -18965,12 +18969,8 @@
       "model": "faces"
     },
     "base:glazed_brick_wall": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "glazed_brick_wall"
       },
       "model": "faces"
     },
@@ -20514,7 +20514,8 @@
         "side": "tech_pearl_machine_wash_water_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "jig_t3"
     },
     "base:kiln_brick": {
       "faces": {
@@ -22227,12 +22228,8 @@
       "render": "cutout"
     },
     "base:lime_floor_tile": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "lime_floor_tile"
       },
       "model": "faces"
     },
@@ -22244,7 +22241,8 @@
         "side": "tech_stone_carved_ring_steel",
         "up": "tech_stone_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "lime_kiln"
     },
     "base:lime_pit": {
       "emission": 0.35,
@@ -22254,15 +22252,12 @@
         "side": "tech_stone_carved_ring_steel",
         "up": "tech_stone_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "lime_pit"
     },
     "base:lime_plaster_wall": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "lime_plaster_wall"
       },
       "model": "faces"
     },
@@ -22940,22 +22935,14 @@
       }
     },
     "base:mortar_brick_wall": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "mortar_brick_wall"
       },
       "model": "faces"
     },
     "base:mortar_cobble_wall": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "mortar_cobble_wall"
       },
       "model": "faces"
     },
@@ -25687,22 +25674,14 @@
       "model": "faces"
     },
     "base:polished_limestone": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "polished_limestone"
       },
       "model": "faces"
     },
     "base:polished_stone": {
-      "emission": 0.35,
       "faces": {
-        "down": "tech_stone_top",
-        "front": "tech_stone_carved_ring_steel",
-        "side": "tech_stone_carved_ring_steel",
-        "up": "tech_stone_top"
+        "all": "polished_stone"
       },
       "model": "faces"
     },
@@ -28799,7 +28778,8 @@
         "side": "tech_pearl_machine_pot_amber_t3",
         "up": "tech_pearl_top_t3"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "roaster_t3"
     },
     "base:robot_arm": {
       "faces": {
@@ -30375,7 +30355,8 @@
         "side": "tech_stone_carved_ring_steel",
         "up": "tech_stone_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "shaft_workshop"
     },
     "base:shaking_table_t2": {
       "emission": 0.35,
@@ -30385,7 +30366,8 @@
         "side": "tech_pearl_machine_wash_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "shaking_table_t2"
     },
     "base:sheet_glass": {
       "faces": {
@@ -31191,7 +31173,8 @@
         "side": "tech_pearl_machine_wash_water",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "sieve"
     },
     "base:sieve_t2": {
       "emission": 0.35,
@@ -31201,7 +31184,8 @@
         "side": "tech_pearl_machine_wash_water_t2",
         "up": "tech_pearl_top_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "sieve_t2"
     },
     "base:signal_cable": {
       "emission": 0.35,
@@ -48248,7 +48232,8 @@
         "side": "tech_timber_carved_bucket_violet",
         "up": "tech_timber_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "tanning_vat"
     },
     "base:target_block": {
       "faces": {
@@ -53602,7 +53587,8 @@
         "side": "tech_brass_machine_flame_amber",
         "up": "tech_brass_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "wheel_blast"
     },
     "base:wild_bamboo_grove": {
       "model": "cross",
