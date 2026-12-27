@@ -7,6 +7,7 @@ mod command;
 mod custom;
 mod gate;
 mod journal;
+pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;
 mod step;
 pub(in crate::authority) mod sync;
@@ -50,6 +51,8 @@ pub(in crate::authority) struct QuestHost {
     teams: BTreeMap<PlayerId, u64>,
     /// 本进程内下过、还没做完的库网订单：(维度, 订单号) 到下单人。
     orders: BTreeMap<(String, u64), PlayerId>,
+    /// 机器产量的读数和归属。
+    made: made::Made,
 }
 
 impl Default for QuestHost {
@@ -67,6 +70,7 @@ impl Default for QuestHost {
             next_step_ms: 0,
             teams: BTreeMap::new(),
             orders: BTreeMap::new(),
+            made: Default::default(),
         }
     }
 }
@@ -85,6 +89,7 @@ impl QuestHost {
             ..Self::default()
         };
         host.load(store)?;
+        host.made.load(store)?;
         Ok(host)
     }
 

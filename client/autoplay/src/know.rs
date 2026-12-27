@@ -76,6 +76,7 @@ impl Book {
         recipe_ways(items, game.recipes(), &mut ways);
         cast_ways(&mut ways);
         foundry::ways(&mut ways);
+        crate::collector::ways(&mut ways);
         let mut book = Self {
             ways,
             cost: BTreeMap::new(),

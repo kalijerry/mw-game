@@ -17,8 +17,13 @@ pub fn is_barrier(name: &str) -> bool {
 
 /// 可以顺着爬的方块。
 pub fn is_climbable(name: &str) -> bool {
-    name == "base:ladder_wood" || name.starts_with("base:ladder_wood:")
+    matches!(name, SCAFFOLD | "base:rope_ladder")
+        || name == "base:ladder_wood"
+        || name.starts_with("base:ladder_wood:")
 }
+
+/// 脚手架：不挡身体，从里面爬上爬下。
+const SCAFFOLD: &str = "base:scaffold";
 
 /// 把挡人盒子拉到栅栏高度。
 pub fn raise_barrier(b: Aabb) -> Aabb {
@@ -53,7 +58,7 @@ pub fn walk_boxes(
         .name
         .strip_suffix("_open")
         .is_some_and(|n| THIN_DOORS.contains(&n));
-    if open_door {
+    if open_door || def.name == SCAFFOLD {
         return Some(Vec::new());
     }
     if matches!(def.shape, Shape::Full) {
@@ -64,4 +69,17 @@ pub fn walk_boxes(
         true => boxes.into_iter().map(raise_barrier).collect(),
         false => boxes,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_climbable;
+
+    #[test]
+    fn scaffold_and_rope_ladder_are_climbable() {
+        for name in ["base:ladder_wood", "base:scaffold", "base:rope_ladder"] {
+            assert!(is_climbable(name), "{name}");
+        }
+        assert!(!is_climbable("base:rope_bridge"));
+    }
 }
