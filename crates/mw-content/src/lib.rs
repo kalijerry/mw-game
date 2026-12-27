@@ -8,6 +8,7 @@
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
+mod additive_items;
 mod aircraft_items;
 mod beam_items;
 mod bio_items;
