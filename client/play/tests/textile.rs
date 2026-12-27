@@ -23,6 +23,11 @@ fn industrial_cloth_is_reachable_from_wild_fiber_and_feeds_existing_products() {
         ("drive_belt", "conveyor"),
         ("canvas", "vehicle_wing"),
         ("cloth", "bleached_cloth"),
+        ("retted_fiber", "carded_sliver"),
+        ("carded_sliver", "fine_yarn"),
+        ("fine_yarn", "ply_yarn"),
+        ("ply_yarn", "canvas"),
+        ("bleached_cloth", "cloth_blue"),
         ("bleached_cloth", "glider"),
     ] {
         assert!(uses(input, output), "缺 {input} → {output}");
@@ -36,6 +41,8 @@ fn industrial_cloth_is_reachable_from_wild_fiber_and_feeds_existing_products() {
         "insulating_tape",
         "drive_belt",
         "bleached_cloth",
+        "carded_sliver",
+        "ply_yarn",
     ]
     .into_iter()
     .filter(|k| !have.contains(*k))

@@ -41,10 +41,11 @@ pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (
 
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
+// heavy_sand 是世界里的沉积点和选矿副产物直接给的料。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
                        nickel_ore quartz ore_sulfur ore_tungsten ore_silver ore_titanium ore_iridium \
                        clay grass ore_bauxite ore_fluorite limestone vault_ore_resonite vault_ore_resonite_charged \
-                       flower_red flower_blue bloom_gold bloom_white resin stellar_particle";
+                       flower_red flower_blue bloom_gold bloom_white resin stellar_particle heavy_sand";
 
 /// 从 [`RAW`] 和水出发，连同流体配方能拿到的全部物品键。
 /// 工业满桶由化工控制器灌装，随流体配方推导。创造存储盘与发射回收件不作为原料。

@@ -74,10 +74,15 @@ impl Factory {
         if !self.cables.is_meter_at(pos) {
             return None;
         }
+        Some(match self.cable_node(pos) {
+            Some(node) => self.health_of(node),
+            None => GridHealth::default(),
+        })
+    }
+
+    /// Supply and demand of the grid that `home` is a node of.
+    pub(crate) fn health_of(&self, home: usize) -> GridHealth {
         let mut health = GridHealth::default();
-        let Some(meter) = self.cable_node(pos) else {
-            return Some(health);
-        };
         let grid = self.plant.grid();
         let (spec, topology) = (grid.spec(), grid.topology());
         let mut parent: Vec<usize> = (0..spec.nodes).collect();
@@ -85,7 +90,10 @@ impl Factory {
             let (a, b) = (root(&mut parent, link.a), root(&mut parent, link.b));
             parent[a.max(b)] = a.min(b);
         }
-        let home = root(&mut parent, meter);
+        if home >= spec.nodes {
+            return health;
+        }
+        let home = root(&mut parent, home);
         for p in self.machines.positions() {
             let Some(id) = self.machines.machine_at(p) else {
                 continue;
@@ -103,6 +111,6 @@ impl Factory {
                 health.shed = Some(health.shed.map_or(class, |c| c.min(class)));
             }
         }
-        Some(health)
+        health
     }
 }

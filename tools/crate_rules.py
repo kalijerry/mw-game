@@ -73,7 +73,7 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),
@@ -158,7 +158,7 @@ CRATES = {
         "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-works", "mw-world",
     }),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-coord", "mw-vault", "mw-world"}),
-    "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-gates", "mw-items", "mw-oredist", "mw-ruins", "mw-world", "mw-worldgen"}),
+    "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-enclosure", "mw-gates", "mw-items", "mw-life-support", "mw-oredist", "mw-ruins", "mw-world", "mw-worldgen"}),
     "mw-village": ("crates/mw-village", {"mw-behavior", "mw-coord", "serde", "serde_json"}),
     "mw-vitals": ("crates/mw-vitals", set()),
     "mw-weapon-training": ("crates/mw-weapon-training", {"mw-coord"}),

@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 mod bus;
 mod bus_api;
 mod bus_rules;
+mod converters;
 mod diode;
 mod drive;
 mod extra;
@@ -39,8 +40,9 @@ pub struct Network {
     pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
-pub use bus::{BusBlock, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus::{BusBlock, BusRun, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
+pub use converters::ConverterBlock;
 pub use health::GridHealth;
 
 #[derive(Default)]
@@ -57,6 +59,9 @@ pub struct CableMap {
     diodes: diode::Diodes,
     meters: meter::Meters,
     bus: bus::Bus,
+    converters: converters::Converters,
+    /// 这一局是否关掉交流母线的长度降容。
+    flat_busbars: bool,
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
     layout: Option<local::Layout>,
@@ -212,6 +217,7 @@ impl CableMap {
             .chain(self.transformers.positions())
             .chain(self.diodes.positions())
             .chain(self.bus.positions())
+            .chain(self.converters.positions())
     }
 
     pub fn len(&self) -> usize {
@@ -237,6 +243,7 @@ impl CableMap {
                     changed |= self.plating.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
+                    changed |= self.converters.set(pos, new);
                     self.meters.set(pos, new);
                 }
                 WorldEvent::ChunkLoaded(c) => {
@@ -249,6 +256,7 @@ impl CableMap {
                         changed |= self.plating.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
+                        changed |= self.converters.reconcile(c, chunk);
                         self.meters.reconcile(c, chunk);
                     }
                 }

@@ -37,3 +37,33 @@ pub fn chip_board_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         })
         .collect()
 }
+
+/// 电路板和水处理的单机物料。
+pub(super) fn materials() -> impl Iterator<Item = Value> {
+    [
+        ("via_bit", "微孔钻头", "iron_rod"),
+        ("via_seed", "沉铜底层", "iron_plate"),
+        ("via_copper", "孔壁电镀", "plate"),
+        ("via_resist", "抗蚀图膜", "plate"),
+        ("via_ink", "阻焊油墨", "bucket_crude_oil"),
+        ("smd_resistor", "碳膜电阻", "wire"),
+        ("smd_cap", "叠层电容", "plate"),
+        ("smd_choke", "绕线电感", "gear"),
+        ("smd_diode", "硅二极管", "circuit"),
+        ("smd_tape", "定位料带", "wire"),
+        ("smd_loaded", "贴装板", "circuit"),
+        ("smd_warm", "均温板", "circuit"),
+        ("smd_hot", "峰温焊板", "circuit"),
+        ("smd_fault", "虚焊板", "iron_plate"),
+        ("smd_stripped", "拆焊底板", "plate"),
+        ("smd_rework", "返修板", "circuit"),
+        ("smd_panel", "控制面板", "circuit"),
+        ("ion_fibre", "反渗透膜", "wire"),
+        ("ion_beads", "离子交换树脂", "iron_dust"),
+    ]
+    .into_iter()
+    .map(|(key, name, icon)| {
+        json!({"key": key, "name": name, "category": "material",
+            "max_stack": super::DEFAULT_STACK, "color": 0x47_97_87, "icon": icon})
+    })
+}

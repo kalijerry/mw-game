@@ -1,0 +1,9 @@
+plant_terminal_welding | hull machine chip amber
+weld_bevel_mill_t4|weld_shear_t4|weld_pipe_beveler_t4 | hull machine saw amber
+weld_coater_t4|weld_wire_drawer_t4|weld_flux_mixer_t4 | hull control press amber
+weld_oven_t4|weld_stub_t4|weld_preheat_t4|weld_anneal_t4 | hull control flame amber
+weld_co2_t4 | hull port drop slate
+weld_arc_t4|weld_arc_cold_t4|weld_saw_t4|weld_mig_t4|weld_tig_t4 | hull machine coil cyan
+weld_repair_thick_t4|weld_repair_thin_t4|weld_repair_pipe_t4 | hull machine saw cyan
+weld_sample_t4|weld_dye_t4|weld_ut_t4|weld_rt_t4 | hull control chip cyan
+weld_lead_screen | hull machine press slate

@@ -18,6 +18,7 @@ mod battery_recipes;
 mod bee_combs;
 mod building_recipes;
 mod car_recipes;
+mod catalytic_recipes;
 mod cell_recipes;
 mod charge_recipes;
 mod chem;
