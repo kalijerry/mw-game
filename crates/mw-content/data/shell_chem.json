@@ -215,6 +215,28 @@
    "tanks_out": []
   },
   {
+   "block": "base:contract_desk",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:contract_site",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
    "block": "base:tether_anchor_t6",
    "station": "plant_port",
    "tier": 6,
@@ -7110,6 +7132,66 @@
    ],
    "time_ms": 10000,
    "energy": 1600
+  },
+  {
+   "key": "bore_soft_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_soft", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_soft_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_soft_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_soft", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_soft_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_medium_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_medium", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_medium_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_medium_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_medium", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_medium_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_hard_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_hard", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_hard_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_hard_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_hard", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_hard_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
   }
  ]
 }

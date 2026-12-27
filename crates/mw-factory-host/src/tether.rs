@@ -14,7 +14,7 @@ use crate::{FactoryState, Industry};
 const ANCHOR: &str = "tether_anchor_t6";
 const SEGMENT: &str = "tether_segment";
 /// 用电登记的序号从这里起，与探头、站点、港口、仓库、发射场错开。
-const SEQ_BASE: u32 = 1 << 24;
+const SEQ_BASE: u32 = 1 << 25;
 
 /// 一个世界里的缆绳锚点连同它们的用电登记。
 pub(crate) struct Tether {

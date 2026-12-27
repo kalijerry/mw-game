@@ -15,12 +15,17 @@ pub enum ToolKind {
     Shears,
     /// 鹤嘴锄：斧和铲的活都能干，只作手持工具，不作方块门槛。
     Mattock,
+    /// 多用工具：镐、斧、铲的活都能干，只作手持工具，不作方块门槛。
+    Multi,
 }
 
 impl ToolKind {
     /// 手持这类工具能否顶 `need` 类门槛。
     pub fn serves(self, need: ToolKind) -> bool {
-        self == need || (self == Self::Mattock && matches!(need, Self::Axe | Self::Shovel))
+        let dig = matches!(need, Self::Axe | Self::Shovel);
+        self == need
+            || (self == Self::Mattock && dig)
+            || (self == Self::Multi && (dig || need == Self::Pickaxe))
     }
 }
 
@@ -156,5 +161,13 @@ mod tests {
         assert!(!can_harvest(pick_t3, copper_pick));
         assert!(can_harvest(shears_req, shears));
         assert!(!can_harvest(shears_req, iron_axe));
+    }
+
+    #[test]
+    fn the_multi_tool_serves_pick_axe_and_shovel() {
+        for need in [ToolKind::Pickaxe, ToolKind::Axe, ToolKind::Shovel] {
+            assert!(ToolKind::Multi.serves(need), "{need:?}");
+        }
+        assert!(!ToolKind::Multi.serves(ToolKind::Shears));
     }
 }

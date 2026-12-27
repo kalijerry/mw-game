@@ -860,6 +860,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-board"
 version = "0.2.0"
 dependencies = [
@@ -1025,6 +1032,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-contract"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-controller"
 version = "0.2.0"
 dependencies = [
@@ -1164,8 +1179,10 @@ dependencies = [
  "mw-logistics",
  "mw-machine",
  "mw-mod-beam",
+ "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
+ "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
@@ -1367,6 +1384,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-instrument"
+version = "0.2.0"
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [
@@ -1398,6 +1419,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-life-support"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -1416,6 +1444,7 @@ dependencies = [
  "mw-industry",
  "mw-items",
  "mw-logistics",
+ "mw-millrace",
  "mw-payload",
  "mw-player",
  "mw-power",
@@ -1500,6 +1529,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-millrace"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
@@ -1520,6 +1556,15 @@ name = "mw-mod-beam"
 version = "0.2.0"
 dependencies = [
  "mw-beam",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-bioprocess",
  "mw-runtime",
  "mw-world",
 ]
@@ -1594,6 +1639,18 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-contract"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-contract",
+ "mw-runtime",
+ "mw-world",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1896,6 +1953,7 @@ dependencies = [
  "mw-gridstore",
  "mw-machine",
  "mw-power",
+ "mw-river",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -2049,6 +2107,7 @@ dependencies = [
  "mw-mod-chronicle",
  "mw-mod-claims",
  "mw-mod-combat",
+ "mw-mod-contract",
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-diet",
@@ -2310,6 +2369,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-river"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ruins"

@@ -330,6 +330,10 @@
    ],
    "tasks": [
     {
+     "type": "place",
+     "block": "chem_controller_t3"
+    },
+    {
      "type": "signal",
      "key": "made_fluid:ammonia",
      "count": 4000

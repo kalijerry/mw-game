@@ -1,9 +1,8 @@
 //! 工厂运行态读写各状态域的总入口；每个域的字节格式归各自的模块。
 
 use crate::domains::{
-    load_domain, BEAM, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS, POWERPLANTS, SEAPORT, SMELTER_IO,
-    TETHER,
-    STORAGE, THERMAL,
+    load_domain, BEAM, BIOPROCESS, CONTRACT, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS, POWERPLANTS,
+    SEAPORT, SMELTER_IO, STORAGE, TETHER, THERMAL,
 };
 use crate::{residency, structure_shapes, FactoryState};
 use mw_save::StateStore;
@@ -41,7 +40,13 @@ impl FactoryState {
         load_domain(store, DATACENTER, "机房状态", |b| {
             self.datacenters.load(b)
         });
+        load_domain(store, BIOPROCESS, "神经机架状态", |b| {
+            self.neural_racks.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
+        load_domain(store, CONTRACT, "工程合同状态", |b| {
+            self.contracts.load(b)
+        });
         load_domain(store, TETHER, "缆绳状态", |b| self.tether.load(b));
         load_domain(store, STORAGE, "储能阵列状态", |b| {
             self.storage.load(b)
@@ -53,6 +58,7 @@ impl FactoryState {
         self.load_outage(store);
         self.load_meters(store);
         self.load_pumped(store);
+        self.load_river(store);
         if let Some(sites) = &mut self.sites {
             if let Err(e) = sites.load(store) {
                 eprintln!("存档里的站点状态读不出，已跳过：{e}");
@@ -102,11 +108,17 @@ impl FactoryState {
         if let Err(e) = store.write_state(DATACENTER, &self.datacenters.save()) {
             failed.push(format!("{DATACENTER}：{e}"));
         }
+        if let Err(e) = store.write_state(BIOPROCESS, &self.neural_racks.save()) {
+            failed.push(format!("{BIOPROCESS}：{e}"));
+        }
         if let Err(e) = store.write_state(TETHER, &self.tether.save()) {
             failed.push(format!("{TETHER}：{e}"));
         }
         if let Err(e) = store.write_state(HIGHBAY, &self.highbay.save()) {
             failed.push(format!("{HIGHBAY}：{e}"));
+        }
+        if let Err(e) = store.write_state(CONTRACT, &self.contracts.save()) {
+            failed.push(format!("{CONTRACT}：{e}"));
         }
         if let Err(e) = store.write_state(LAUNCH, &self.launch.save()) {
             failed.push(format!("{LAUNCH}：{e}"));
@@ -122,6 +134,7 @@ impl FactoryState {
         self.save_outage(store, &mut failed);
         self.save_meters(store, &mut failed);
         self.save_pumped(store, &mut failed);
+        self.save_river(store, &mut failed);
         if let Some(sites) = &self.sites {
             if let Err(e) = sites.save(store) {
                 failed.push(e);

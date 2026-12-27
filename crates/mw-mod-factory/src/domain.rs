@@ -31,6 +31,9 @@ fn plan_of(view: &dyn FactoryRead, stage: &FactoryStage, op: &FactoryOp) -> Resu
     if op.n == 0 {
         return Err(Reject::Invalid("数量须为正"));
     }
+    if op.kind == Kind::Haul {
+        return Err(Reject::Invalid("整体搬迁只能用搬迁器"));
+    }
     if op.kind == Kind::Use {
         if !view.usable(op.pos) {
             return Err(Reject::Missing);
@@ -105,7 +108,7 @@ pub fn check_in(view: &dyn FactoryRead, intent: &Intent) -> Result<Checked<Plan>
     // 选配方、使用方块与设置管件不动库存，不记账。
     if !matches!(
         plan.op.kind,
-        Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade
+        Kind::Choose | Kind::Use | Kind::Configure | Kind::Upgrade | Kind::Haul
     ) {
         ledger.push(
             ResKey::plain(plan.op.item.clone()),

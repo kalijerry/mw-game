@@ -138,37 +138,39 @@ impl ColdSite {
         let mut out = BTreeMap::new();
         record(&mut out, &self.pipes(Line::Water), &sources, &loads, &at);
 
-        let (mut sources, mut loads, mut at) = (Vec::new(), Vec::new(), Vec::new());
-        for (pos, kind) in machines() {
-            match kind {
-                ColdKind::Chiller {
-                    grade, capacity, ..
-                } if running(pos) => {
-                    let water = out.get(&pos).map_or(0, |r: &ColdReading| r.permille);
-                    let capacity = capacity * u64::from(water) / 1000;
-                    sources.push(Source {
-                        at: cell(pos),
-                        grade,
-                        capacity,
-                    });
-                }
-                ColdKind::User {
-                    grade,
-                    demand,
-                    priority,
-                } if grade != Grade::CoolingWater => {
-                    loads.push(Load {
-                        at: cell(pos),
+        for line in [Line::Cold, Line::Cryo] {
+            let (mut sources, mut loads, mut at) = (Vec::new(), Vec::new(), Vec::new());
+            for (pos, kind) in machines() {
+                match kind {
+                    ColdKind::Chiller {
+                        grade, capacity, ..
+                    } if Line::of(grade) == line && running(pos) => {
+                        let water = out.get(&pos).map_or(0, |r: &ColdReading| r.permille);
+                        let capacity = capacity * u64::from(water) / 1000;
+                        sources.push(Source {
+                            at: cell(pos),
+                            grade,
+                            capacity,
+                        });
+                    }
+                    ColdKind::User {
                         grade,
                         demand,
                         priority,
-                    });
-                    at.push(pos);
+                    } if Line::of(grade) == line => {
+                        loads.push(Load {
+                            at: cell(pos),
+                            grade,
+                            demand,
+                            priority,
+                        });
+                        at.push(pos);
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
+            record(&mut out, &self.pipes(line), &sources, &loads, &at);
         }
-        record(&mut out, &self.pipes(Line::Cold), &sources, &loads, &at);
         out
     }
 }

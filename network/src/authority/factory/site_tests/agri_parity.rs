@@ -134,6 +134,10 @@ fn kitchen_ships_later_dish_to_tray_and_pages_categories() {
         chunks,
     };
     host.step(&snap, &revs, 0).unwrap();
+    // “装蒸笼”任务靠这个计数：炊具不是方块，装进灶台记一次。
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let ware = |host: &FactoryHost| host.quest_tally(at, Err("cookware_steamer")).expect("灶台");
+    assert_eq!(ware(&host), ("kitchen:ware/cookware_steamer".to_owned(), 0));
     let sites = host.state_mut().sites.as_mut().unwrap();
     sites
         .command(
@@ -143,6 +147,9 @@ fn kitchen_ships_later_dish_to_tray_and_pages_categories() {
             "cookware_steamer 1",
         )
         .unwrap();
+    host.step(&snap, &revs, 500).unwrap();
+    assert_eq!(ware(&host).1, 1);
+    let sites = host.state_mut().sites.as_mut().unwrap();
     let views = sites.snapshot::<mw_mod_diet::KitchenSnapshot>().unwrap();
     let k = views
         .get(&mw_runtime::BlockPos::new(

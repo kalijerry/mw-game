@@ -15,6 +15,8 @@ pub const PLANT_HALLS: &str = "workshop_plant_halls";
 pub const SEAPORT: &str = "workshop_seaport";
 /// 发射场：发射台、配套和天上的飞行。
 pub const LAUNCH: &str = "workshop_launch";
+/// 工程合同：合同进度、台子和待建方块。
+pub const CONTRACT: &str = "workshop_contract";
 /// 立体仓库。
 pub const HIGHBAY: &str = "workshop_highbay";
 /// 缆绳锚点和放缆进度。
@@ -25,6 +27,8 @@ pub const WORKS: &str = "workshop_works";
 pub const DATACENTER: &str = "workshop_datacenter";
 /// 束线。
 pub const BEAM: &str = "workshop_beam";
+/// 神经机架算力出口。
+pub const BIOPROCESS: &str = "workshop_bioprocess";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 

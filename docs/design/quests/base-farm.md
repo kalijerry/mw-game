@@ -11,6 +11,6 @@
 | base:cooked_fish | 烤鱼 | base:fishing_rod | 持有 烤鱼 ×6 | 煤块 ×6 |
 | base:roast_meat | 烤肉 | base:berries | 持有 烤肉 ×4 | 浆果 ×8 |
 | base:fish_stock | 公用口粮（可选） | base:cooked_fish | 交付 烤鱼 ×12 | 煤块 ×4 |
-| base:icebox | 摆冰盒（可选） | base:cooked_fish | 放置 冰盒 ×1 | 经验 10 |
-| base:steamer | 架蒸笼（可选） | base:roast_meat | 放置 蒸笼 ×1 | 经验 10 |
+| base:icebox | 装冰盒（可选） | base:cooked_fish | kitchen:ware/cookware_icebox ×1 | 经验 10 |
+| base:steamer | 装蒸笼（可选） | base:roast_meat | kitchen:ware/cookware_steamer ×1 | 经验 10 |
 | base:village | 村民邀请函 | base:roast_meat | 合成 村民邀请函 ×1 | 木板 ×16 |

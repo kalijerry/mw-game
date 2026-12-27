@@ -10,6 +10,7 @@ use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
 mod aircraft_items;
 mod beam_items;
+mod bio_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
@@ -25,6 +26,7 @@ mod content_lines;
 mod content_recipes;
 mod content_shell;
 mod content_unmade;
+mod contract_items;
 mod copperworks_items;
 pub mod cross_pack_synergy;
 mod data;
@@ -67,6 +69,7 @@ mod shard_extra_textile;
 pub mod shard_items;
 mod steam_water_items;
 // 设计清单的验收用。
+pub use contract_items::CONTRACT_BOOKS;
 pub use shard_items::retired_keys;
 pub mod shard_names;
 mod station_book;
