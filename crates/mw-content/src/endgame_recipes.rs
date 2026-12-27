@@ -202,6 +202,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     out.push(crate::superheavy_items::anchor_recipe());
     out.extend(crate::endgame_vault_parts::recipes());
     out.extend(crate::endgame_works::recipes());
+    out.extend(crate::resolver_atlas::recipes());
     Ok(out)
 }
 

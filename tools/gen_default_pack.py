@@ -27,7 +27,6 @@ from pack_mainline import mainline_tiles
 from pack_mainline_icons import mainline_icons
 from pack_vehicle_kits import vehicle_kit_icons
 from pack_expedition_blocks import expedition_tiles
-from pack_rule_files import topic_keys
 from pack_rack import rack_icons, rack_tiles
 from pack_building_blocks import building_tiles
 from pack_glass import glass_tiles
@@ -93,6 +92,7 @@ from pack_surfaces import maps, with_emission, write_maps
 from pack_specialty import specialty_tiles
 from pack_flora_specialty import flora_specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
+from pack_rule_files import topic_keys
 
 def registered_items():
     """Items of the content crates; a data dependency only, nothing from their code."""
@@ -105,7 +105,9 @@ def registered_items():
 
 
 # Items that the content crates register in code or under another kind.
-MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot", "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
+MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot", "rail_loco_steam", "rail_loco_diesel", "rail_loco_electric", "rail_wagon_bulk", "rail_wagon_tank", "rail_wagon_cold", "rail_wagon_container", "rail_wagon_long",
+              "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
+              "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
               "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "lithium_target", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
@@ -113,11 +115,9 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "confinement_ring_t2", "confinement_ring_t3", "degenerate_matter_t2", "degenerate_matter_t3",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
-              "water_sludge", "sludge_cake",
-              "cement_feed", "raw_meal", "hot_meal", "calcined_meal", "clinker_hot", "clinker", "cement",
+              "water_sludge", "sludge_cake", "cement_feed", "raw_meal", "hot_meal", "calcined_meal", "clinker_hot", "clinker", "cement",
               "silicon_brick", "pv_junction", "pv_cell", "pv_junction_coated", "pv_cell_fine",
-              "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin",
-              "display_panel", "display_panel_fine",
+              "panel_filmed", "panel_exposed", "panel_array", "panel_cell", "panel_module", "panel_lit", "panel_thin", "display_panel", "display_panel_fine",
               "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
               "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
@@ -136,7 +136,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
 # 铂族分离、稀土磁钢、纺织（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
                "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "bleached_cloth", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge", "ferrosilicon", "ingot_silicon_steel", "silicon_steel_hot", "silicon_sheet_thick", "silicon_sheet_thin", "silicon_sheet_motor", "silicon_sheet_motor_thin", "silicon_sheet_oriented", "stator_lamination", "rotor_lamination", "stator_lamination_thin", "rotor_lamination_thin", "silicon_scrap", "motor_core", "motor_core_thin", "transformer_core", "insulating_varnish", "heat_varnish", "silicone_varnish", "enameled_copper", "enameled_aluminum", "coil_copper", "coil_aluminum", "winding_untested_copper", "winding_untested_aluminum", "winding_copper", "winding_aluminum", "winding_heat", "winding_silicone", "motor_bearing", "motor_raw", "motor_constant", "motor_hoist", "motor_speed", "lifting_magnet")
-MORE_ITEMS += tuple(topic_keys("item", "superheavy"))
+MORE_ITEMS += (*topic_keys("item", "superheavy"),)
 
 
 def shard_item_keys():
