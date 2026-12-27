@@ -139,6 +139,7 @@ fn run_inner(
         }
         ServerCommand::Forceload(op) => super::srv_cmd_forceload::execute_forceload(st, player, op),
         ServerCommand::Tick(op) => super::srv_cmd::hold::run(st, player, *op),
+        ServerCommand::Quests(op) => super::srv_cmd::quests::run(st, player, *op),
         ServerCommand::Summon(cmd) => super::srv_cmd::summon::run(st, player, cmd),
         ServerCommand::Locate(target) => super::srv_cmd::extra::run_locate(st, player, *target),
         ServerCommand::Difficulty(diff) => super::srv_cmd::extra::run_difficulty(st, *diff),

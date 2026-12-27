@@ -170,6 +170,7 @@ fn multi_target_group_is_byte_deterministic_and_tracks_fluid_byproducts() {
         items_out: vec![("iron_nugget".into(), 2)],
         time_ms: 800,
         energy: 15,
+        ..Default::default()
     };
     let book = FlowBook::new(&it, &r, &[fluid]);
     let mut group = RecipeGroup::new("g1", "Starter", GroupMode::ChainMode);

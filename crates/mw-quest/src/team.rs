@@ -78,7 +78,15 @@ impl Progress {
                 let have = mine.claimed.entry(player).or_default();
                 *have = (*have).max(round);
             }
+            mine.told.extend(&theirs.told);
         }
+    }
+
+    /// 任务做完后每名玩家只提示一次：该提示时记下并返回完成时的游戏毫秒。
+    pub fn announce(&mut self, id: &str, player: u64) -> Option<u64> {
+        let entry = self.entries.get_mut(id)?;
+        let done_at = entry.done_at?;
+        entry.told.insert(player).then_some(done_at)
     }
 
     /// 和 `old` 不一样的任务记录，宿主写日志只记这一份。
@@ -127,6 +135,8 @@ impl Progress {
             Command::Check { quest } => {
                 self.check(find(quest)?, now_ms);
             }
+            // 改书不动进度，由宿主处理。
+            Command::Edit { .. } => {}
         }
         Ok(out)
     }

@@ -1,13 +1,12 @@
-"""16x16 icons indexed by item keys from content packs. Block items are small
-isometric cubes composed from the block's own tiles; materials and tools are
-drawn from the ramps."""
+"""16x16 icons indexed by item keys from content packs. Block items are small isometric
+cubes composed from the block's own tiles; materials and tools are drawn from the ramps."""
 from pack_buckets import bucket_icons
 from pack_casting import bell_icon
 from pack_archery import archery_icons
 from pack_fishing import fishing_icons
 from pack_fluid_fields import survey_icons
 from pack_glass import glass_icons
-from pack_hand_tools import axe, shears, shovel
+from pack_hand_tools import axe, hammer, shears, shovel
 from pack_icons_survival import survival_icons
 from pack_icons_tier1 import tier1_icons
 from pack_iso import iso_cube
@@ -287,6 +286,7 @@ def item_icons(tiles):
         "wooden_axe": axe("wood"), "copper_axe": axe("copper"), "iron_axe": axe("iron"),
         "wooden_shovel": shovel("wood"), "copper_shovel": shovel("copper"), "iron_shovel": shovel("iron"),
         "shears": shears(), "compost": compost(), "village_invite": invite_icon(),
+        "copper_hammer": hammer("copper"), "iron_hammer": hammer("iron"),
         "bed": bed_icon(),
         "boat": boat(),
     }

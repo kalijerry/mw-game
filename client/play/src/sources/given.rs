@@ -11,7 +11,7 @@ macro_rules! given {
 
 given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
-    "hide" Mob "mob";
+    "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
@@ -77,12 +77,14 @@ given! {
     "produce_cocoa" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
-    "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world";
+    "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
+    "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";
+    "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
     "battery_pack_t2" Plant "battery";

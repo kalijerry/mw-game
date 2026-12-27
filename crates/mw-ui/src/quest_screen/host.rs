@@ -60,13 +60,6 @@ impl Ui {
         }
     }
 
-    /// 打开或关上编辑入口（仅管理员）。
-    pub fn set_quest_editable(&mut self, on: bool) {
-        if let Some(screen) = &mut self.quests {
-            screen.editable = on;
-        }
-    }
-
     /// 任务里点物品换到配方页；配方页关掉时回到任务书。
     pub(crate) fn quest_lookup(
         &mut self,

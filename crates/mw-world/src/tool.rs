@@ -13,6 +13,15 @@ pub enum ToolKind {
     Shovel,
     /// 剪刀：适用于树叶与藤蔓。
     Shears,
+    /// 鹤嘴锄：斧和铲的活都能干，只作手持工具，不作方块门槛。
+    Mattock,
+}
+
+impl ToolKind {
+    /// 手持这类工具能否顶 `need` 类门槛。
+    pub fn serves(self, need: ToolKind) -> bool {
+        self == need || (self == Self::Mattock && matches!(need, Self::Axe | Self::Shovel))
+    }
 }
 
 /// 方块的采集门槛：需要对应工具类别与最低等级才能按正常速度挖掘并掉落。
@@ -60,7 +69,7 @@ pub fn effective_break_ms(
     }
     match req {
         Some(r) => match tool {
-            Some(t) if t.kind == r.kind && t.tier >= r.min_tier => {
+            Some(t) if t.kind.serves(r.kind) && t.tier >= r.min_tier => {
                 let speed = u64::from(t.speed_pct.max(100));
                 let ms = (u64::from(base_ms) * 100) / speed;
                 Some(ms.max(u64::from(MIN_BREAK_MS)) as u32)
@@ -77,7 +86,7 @@ pub fn can_harvest(req: Option<HarvestReq>, tool: Option<MiningTool>) -> bool {
     match req {
         None => true,
         Some(r) => {
-            r.min_tier == 0 || tool.is_some_and(|t| t.kind == r.kind && t.tier >= r.min_tier)
+            r.min_tier == 0 || tool.is_some_and(|t| t.kind.serves(r.kind) && t.tier >= r.min_tier)
         }
     }
 }

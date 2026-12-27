@@ -30,8 +30,8 @@ impl QuestScreen {
             if self.marks.quests[to].concealed || self.marks.quests[from].concealed {
                 continue;
             }
-            let a = self.screen(layout, super::geom::at(self.model.quests[from].pos));
-            let b = self.screen(layout, super::geom::at(self.model.quests[to].pos));
+            let a = self.screen(layout, super::geom::at(self.place_of(from)));
+            let b = self.screen(layout, super::geom::at(self.place_of(to)));
             let span = Rect::new(
                 a.0.min(b.0) - 2.0,
                 a.1.min(b.1) - 2.0,

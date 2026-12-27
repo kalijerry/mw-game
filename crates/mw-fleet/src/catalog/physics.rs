@@ -207,6 +207,8 @@ fn fallback_block_physics(def: &BlockDef) -> BlockPhysicsDef {
             watertight: false,
             per_cell_mass_override: None,
         },
-        Some(ToolKind::Axe) | None => BlockPhysicsDef::for_family(MaterialFamily::Wood),
+        Some(ToolKind::Axe | ToolKind::Mattock) | None => {
+            BlockPhysicsDef::for_family(MaterialFamily::Wood)
+        }
     }
 }

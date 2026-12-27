@@ -1,0 +1,27 @@
+{
+ "items": [
+  {
+   "key": "copper_hammer",
+   "name": "铜矿锤",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 14850658,
+   "durability": 64,
+   "grid_tool": true
+  },
+  {
+   "key": "iron_hammer",
+   "name": "铁矿锤",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 13817564,
+   "durability": 256,
+   "grid_tool": true
+  }
+ ],
+ "recipes": [],
+ "sources": {
+  "copper_hammer": "轻量版世界里合成",
+  "iron_hammer": "轻量版世界里合成"
+ }
+}
