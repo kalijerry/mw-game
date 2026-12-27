@@ -52,6 +52,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "anode_butt",
         // 生胶：混合机按流体配方凝出。
         "raw_rubber",
+        "refining_slag",
         "chloride_residue",
         // 铀富集线：化工控制器、离心机和铸造控制器按流体配方产出。
         "yellowcake",
