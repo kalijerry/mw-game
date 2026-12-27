@@ -1555,7 +1555,9 @@
   "top_gas",
   "waste_water",
   "settled_water",
-  "treated_water"
+  "treated_water",
+  "heavy_water",
+  "lithium_brine"
  ],
  "fluid_recipes": [
   {

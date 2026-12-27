@@ -71,7 +71,9 @@
   "top_gas",
   "waste_water",
   "settled_water",
-  "treated_water"
+  "treated_water",
+  "heavy_water",
+  "lithium_brine"
  ],
  "machines": [
   {
@@ -1090,6 +1092,30 @@
    ],
    "time_ms": 8000,
    "energy": 1280
+  },
+  {
+   "key": "leach_lithium_brine",
+   "station": "electrolyzer_t4",
+   "items": [
+    [
+     "clay",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     1000
+    ]
+   ],
+   "outputs": [
+    [
+     "lithium_brine",
+     500
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
   },
   {
    "key": "split_water_t2",
@@ -5703,6 +5729,64 @@
    ],
    "time_ms": 6000,
    "energy": 120
+  },
+  {
+   "key": "enrich_heavy_water",
+   "station": "electrolyzer_t4",
+   "inputs": [
+    [
+     "distilled_water",
+     4000
+    ]
+   ],
+   "outputs": [
+    [
+     "heavy_water",
+     100
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "split_fusion_feed_a",
+   "station": "electrolyzer_t4",
+   "inputs": [
+    [
+     "heavy_water",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "fusion_feed_a",
+     100
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 320
+  },
+  {
+   "key": "make_fusion_feed_b",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "lithium_brine",
+     500
+    ],
+    [
+     "hydrogen",
+     100
+    ]
+   ],
+   "outputs": [
+    [
+     "fusion_feed_b",
+     100
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
   },
   {
    "key": "brew_nutrient",
