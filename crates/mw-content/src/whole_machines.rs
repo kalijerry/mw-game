@@ -33,6 +33,7 @@ const TOPICS: &[Topic] = &[
     crate::disposal_items::TOPIC,
     crate::gate_items::TOPIC,
     crate::giant_items::TOPIC,
+    crate::isotope_items::TOPIC,
     crate::nanocarbon_items::TOPIC,
     crate::tether_items::TOPIC,
     crate::optics_items::TOPIC,

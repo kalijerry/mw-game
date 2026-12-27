@@ -1,0 +1,86 @@
+//! `MWG1` 回复里的缆绳段：`数量 u32 · 每个 [根部 3×坐标 · 总段数 u8 · 已放 u8 · 有车 u8 ·
+//! 单程毫秒 u32 · 已走毫秒 u32 · 在走 u8]`，小端。
+
+use anyhow::{ensure, Context, Result};
+use mw_factory_host::TetherMark;
+
+use crate::cells;
+
+/// 回复里最多带多少根缆。
+pub const MAX_TETHERS: usize = 16;
+const POS: usize = cells::BYTES;
+const ENTRY: usize = POS + 3 + 4 + 4 + 1;
+pub(crate) const MAX_TETHER_BYTES: usize = 4 + MAX_TETHERS * ENTRY;
+
+/// 编码为规范小端字节，超出上限的部分丢掉。
+pub fn encode_tethers(marks: &[TetherMark]) -> Vec<u8> {
+    let marks = &marks[..marks.len().min(MAX_TETHERS)];
+    let mut out = Vec::with_capacity(4 + marks.len() * ENTRY);
+    out.extend((marks.len() as u32).to_le_bytes());
+    for m in marks {
+        out.extend(cells::bytes(m.base));
+        out.extend([m.segments, m.lowered, u8::from(m.climber)]);
+        out.extend(m.total_ms.to_le_bytes());
+        out.extend(m.gone_ms.to_le_bytes());
+        out.push(u8::from(m.moving));
+    }
+    out
+}
+
+/// 解出缆绳段，返回它和后面剩下的字节；拒绝超量、截断和越界的值。
+pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
+    let (head, rest) = bytes.split_at_checked(4).context("truncated tethers")?;
+    let n = u32::from_le_bytes(head.try_into()?) as usize;
+    ensure!(n <= MAX_TETHERS, "too many tethers");
+    let (body, rest) = rest
+        .split_at_checked(n * ENTRY)
+        .context("truncated tethers")?;
+    let marks = body.chunks_exact(ENTRY).map(|raw| {
+        let tail = &raw[POS..];
+        let total_ms = u32::from_le_bytes(tail[3..7].try_into()?);
+        let gone_ms = u32::from_le_bytes(tail[7..11].try_into()?);
+        ensure!(
+            tail[1] <= tail[0]
+                && tail[2] < 2
+                && tail[11] < 2
+                && gone_ms <= total_ms.saturating_mul(2),
+            "invalid tether"
+        );
+        Ok(TetherMark {
+            base: cells::only(&raw[..POS])?,
+            segments: tail[0],
+            lowered: tail[1],
+            climber: tail[2] == 1,
+            total_ms,
+            gone_ms,
+            moving: tail[11] == 1,
+        })
+    });
+    Ok((marks.collect::<Result<_>>()?, rest))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tethers_round_trip_and_bad_bytes_are_refused() {
+        let mark = TetherMark {
+            base: [-700, 65, 9],
+            segments: 38,
+            lowered: 38,
+            climber: true,
+            total_ms: 2_280_000,
+            gone_ms: 3_000_000,
+            moving: true,
+        };
+        let mut bytes = encode_tethers(&[mark]);
+        bytes.push(7);
+        let (got, rest) = decode_tethers(&bytes).unwrap();
+        assert_eq!((got, rest), (vec![mark], &[7u8][..]));
+        for cut in [2, 20, bytes.len() - 3] {
+            assert!(decode_tethers(&bytes[..cut]).is_err());
+        }
+        assert!(decode_tethers(&u32::MAX.to_le_bytes()).is_err());
+    }
+}

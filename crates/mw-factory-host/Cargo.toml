@@ -15,6 +15,7 @@ mw-filter.workspace = true
 mw-mod-research.workspace = true
 mw-gridstore.workspace = true
 mw-instrument = { path = "../mw-instrument" }
+mw-isotope.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
 mw-machine.workspace = true

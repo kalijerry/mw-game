@@ -67,6 +67,7 @@ mod park;
 mod part;
 #[cfg(feature = "plant")]
 mod piece;
+#[cfg(feature = "plant")]
 mod plant;
 #[cfg(feature = "magic")]
 mod planter;
@@ -116,6 +117,7 @@ pub use park::park_page;
 pub use part::part_page;
 #[cfg(feature = "plant")]
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
+#[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use radio::{radio_antenna_page, radio_console_page, radio_terminal_page, RadioStation};
