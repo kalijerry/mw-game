@@ -1149,7 +1149,7 @@ link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
 link	base:isolation_pad	3ff
 link	base:jacket_reactor_t4	c00003ff
-link	base:jig_t3	c00003ff
+link	base:jig_t2	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1610,7 +1610,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
-link	base:roaster_t3	c00003ff
+link	base:roaster_t2	c00003ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1805,7 +1805,7 @@ link	base:steam_dryer	3ff
 link	base:steam_engine_t0	3ff
 link	base:steam_engine_t1	3ff
 link	base:steam_engine_t2	3ff
-link	base:steam_hammer_t3	c00003ff
+link	base:steam_hammer_t2	c00003ff
 link	base:steam_relief_valve_t0	3ff
 link	base:steam_superheater_t3	c00003ff
 link	base:steam_tank_t0	3ff

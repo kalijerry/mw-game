@@ -373,8 +373,8 @@
    "output_cap": 64
   },
   {
-   "block": "base:jig_t3",
-   "station": "jig_t3",
+   "block": "base:jig_t2",
+   "station": "jig_t2",
    "tier": 2,
    "slots": 1,
    "width": 1,
@@ -382,8 +382,8 @@
    "output_cap": 64
   },
   {
-   "block": "base:steam_hammer_t3",
-   "station": "steam_hammer_t3",
+   "block": "base:steam_hammer_t2",
+   "station": "steam_hammer_t2",
    "tier": 2,
    "slots": 1,
    "width": 1,
@@ -391,8 +391,8 @@
    "output_cap": 64
   },
   {
-   "block": "base:roaster_t3",
-   "station": "roaster_t3",
+   "block": "base:roaster_t2",
+   "station": "roaster_t2",
    "tier": 2,
    "slots": 1,
    "width": 1,

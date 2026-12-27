@@ -10,7 +10,7 @@
     "zh": "矿物处理",
     "en": "Ore processing"
    },
-   "icon": "jig_t3",
+   "icon": "jig_t2",
    "order": 119
   }
  ],
@@ -33,7 +33,7 @@
    "tasks": [
     {
      "type": "place",
-     "block": "jig_t3"
+     "block": "jig_t2"
     }
    ],
    "rewards": [
@@ -130,7 +130,7 @@
    "tasks": [
     {
      "type": "place",
-     "block": "roaster_t3"
+     "block": "roaster_t2"
     }
    ],
    "rewards": [
@@ -290,7 +290,7 @@
     "en": "Steam hammer"
    },
    "desc": {
-    "zh": "接上传动轴，砸矿比筛分机快一半，但少出一份、不带尾砂。赶产量用它，省矿用筛分机。",
+    "zh": "用传动轴接二档蒸汽机带它，砸矿比筛分机快一半，但少出一份、不带尾砂。赶产量用它，省矿用筛分机。",
     "en": "On a drive shaft it sizes ore half again as fast as the sieve, for one piece less and no tailings."
    },
    "pos": [
@@ -300,7 +300,7 @@
    "tasks": [
     {
      "type": "place",
-     "block": "steam_hammer_t3"
+     "block": "steam_hammer_t2"
     }
    ],
    "rewards": [

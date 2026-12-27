@@ -148,9 +148,9 @@ const SHAFT_DRIVEN: &[&str] = &[
     "alloyer_t1",
     "sieve_t2",
     "shaking_table_t2",
-    "jig_t3",
-    "steam_hammer_t3",
-    "roaster_t3",
+    "jig_t2",
+    "steam_hammer_t2",
+    "roaster_t2",
 ];
 
 /// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
