@@ -62,21 +62,21 @@
       "name": "硅钢与铁芯",
       "chain": "硅铁合金 → 热轧 → 冷轧 → 退火取向 → 冲片 → 叠装",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5205
     },
     {
       "name": "绕组与绝缘",
       "chain": "铜线或铝线 → 漆包 → 绕线 → 浸漆 → 烘干 → 匝间测试",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5205
     },
     {
       "name": "电机与电磁设备",
       "chain": "定转子装配 → 平衡 → 试车 → 单机驱动、磁选、电磁吊",
       "quests": {"step": 6, "process": 6, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5205
     },
     {

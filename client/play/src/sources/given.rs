@@ -31,6 +31,8 @@ given! {
     "ingot_steel" Plant "steelworks";
     "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
+    "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
+    "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
@@ -157,6 +159,10 @@ given! {
     "ore_chunk_clump_a" Plant "orbit"; "ore_chunk_clump_b" Plant "orbit";
     "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
     "vehicle_drone_used" Plant "orbit";
+    "orb_datum" Plant "orbital_station"; "orb_voltage" Plant "orbital_station";
+    "orb_pressure" Plant "orbital_station"; "orb_blank" Plant "orbital_station";
+    "orb_crystal" Plant "orbital_station"; "orb_fiber" Plant "orbital_station";
+    "orb_alloy" Plant "orbital_station";
     "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
     "servo_motor" Plant "robot"; "joint_module" Plant "robot"; "sensor_head" Plant "robot";
     "pv_cell_fine" Plant "solar";

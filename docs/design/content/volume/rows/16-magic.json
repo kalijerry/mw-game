@@ -22,7 +22,7 @@
       "name": "熬釜药剂",
       "chain": "基料 → 熬煮 → 增效或延时 → 灌装",
       "quests": {"step": 14, "process": 12, "line": 4, "plant": 0},
-      "state": "部分",
+      "state": "补齐",
       "issue": 4870
     },
     {

@@ -52,6 +52,7 @@ fn fresh(reg: &Registry) -> LaunchSite {
         desk: "desk",
     };
     let model = Model {
+        cargo: None,
         rocket: ROCKET,
         cans: 4,
         mission_ms: 60_000,
