@@ -23,6 +23,11 @@ pub fn edition_items(
     build_catalog(&cfg, &[])
 }
 
+/// 不启用任何玩法包时的物品与配方表：默认任务书的底座层按它核对。
+pub fn base_items() -> Result<(ItemRegistry, RecipeRegistry), DataError> {
+    build_catalog(&PackConfig::sandbox_only(), &[])
+}
+
 /// 配方查询用的机器等级与流体配方。
 #[cfg(feature = "factory")]
 pub fn station_book() -> Result<mw_items::StationBook, String> {
