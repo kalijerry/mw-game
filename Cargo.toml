@@ -81,6 +81,8 @@ mw-settle = { path = "crates/mw-settle" }
 mw-player-store = { path = "crates/mw-player-store" }
 mw-plating = { path = "crates/mw-plating" }
 mw-power = { path = "crates/mw-power" }
+mw-tolerance = { path = "crates/mw-tolerance" }
+mw-yield = { path = "crates/mw-yield" }
 mw-husbandry = { path = "crates/mw-husbandry" }
 mw-bridge = { path = "crates/mw-bridge" }
 mw-magic = { path = "crates/mw-magic" }

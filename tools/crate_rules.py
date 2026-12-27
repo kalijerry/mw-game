@@ -146,6 +146,7 @@ CRATES = {
     "mw-symbols": ("crates/mw-symbols", {"addr2line", "iced-x86", "mw-optrace", "mw-stack", "object", "pdb-addr2line"}),
     "mw-telemetry": ("crates/mw-telemetry", {"mw-coord", "mw-trace", "serde_json"}),
     "mw-thermal": ("crates/mw-thermal", set()),
+    "mw-tolerance": ("crates/mw-tolerance", {"mw-yield"}),
     "mw-trace": ("crates/mw-trace", set()),
     "mw-trace-model": ("crates/mw-trace-model", {"mw-optrace", "mw-trace"}),
     "mw-transport": ("crates/mw-transport", {"glam", "mw-coord", "mw-physics", "mw-player"}),
