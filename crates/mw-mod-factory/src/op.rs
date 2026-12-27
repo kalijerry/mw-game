@@ -192,6 +192,26 @@ pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
+/// 发运场的一项设置。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HaulSetting {
+    /// `hjob:<号>`：发哪一种大件。
+    Job(u8),
+    /// `hparts:<段数>`：拆成几段运。
+    Parts(u8),
+}
+
+/// 发运场设置文本的读法。
+pub fn parse_haul(item: &str) -> Option<HaulSetting> {
+    let (head, value) = item.split_once(':')?;
+    let n: u8 = value.parse().ok()?;
+    match head {
+        "hjob" => Some(HaulSetting::Job(n)),
+        "hparts" => Some(HaulSetting::Parts(n)),
+        _ => None,
+    }
+}
+
 /// 货运车站的一项设置。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RailSetting {

@@ -1,0 +1,684 @@
+{
+ "chapters": [
+  {
+   "id": "machine:haul_route",
+   "title": {
+    "zh": "超限件与路线",
+    "en": "Oversize routes"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "haul_flatbed",
+   "order": 31
+  },
+  {
+   "id": "machine:haul_lift",
+   "title": {
+    "zh": "吊装与预拼",
+    "en": "Lifting and assembly"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "haul_crane",
+   "order": 32
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:haul_yard",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "超限件发运场",
+    "en": "The oversize yard"
+   },
+   "desc": {
+    "zh": "主变压器组和整段船体进不了背包和管道。料和车进发运场的进货格，件在场里拼好直接上车。",
+    "en": "Transformer banks and hull sections fit no inventory or pipe. Feed materials and a carrier into the yard."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_yard",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_pad",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "就位座",
+    "en": "Setting-down pad"
+   },
+   "desc": {
+    "zh": "件运到离发运场最近、路接得通的就位座，成品从它的出货格取走。",
+    "en": "Loads go to the nearest pad a route reaches. Take the product from its output."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:haul_yard"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_pad",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "stone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_road",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "一条宽路",
+    "en": "A wide road"
+   },
+   "desc": {
+    "zh": "路要在同一高度、前后左右相连。件有多宽，路就得多宽，头顶也不能有东西挡。",
+    "en": "Keep the road level and connected. It must be as wide as the load, with headroom above."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:haul_pad"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_road",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gravel",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_flatbed",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "公路平板车",
+    "en": "Road flatbed"
+   },
+   "desc": {
+    "zh": "平板车放进发运场进货格就能用，不消耗。它载重小，超重的件要换车或拆段。",
+    "en": "A flatbed in the yard's input is used, not consumed. Heavy loads need a bigger one or splitting."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:haul_yard"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "haul_flatbed",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_first",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "第一组主变压器",
+    "en": "First transformer bank"
+   },
+   "desc": {
+    "zh": "整组运到就位只用台架上造四台的四分之三料。发不出去时，发运场页面会说缺什么、卡在哪一格。",
+    "en": "A whole bank costs three quarters of four bench-built ones. The yard page names what blocks it."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:haul_road",
+    "machine:haul_flatbed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:delivered/transformer",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_deck",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "钢桥面",
+    "en": "Steel deck"
+   },
+   "desc": {
+    "zh": "路面悬空就是桥。普通路面托不住重车，跨沟过河要铺钢桥面，或者把下面垫实。",
+    "en": "A road over air is a bridge. Span gaps with steel deck, or fill underneath."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:haul_first"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_deck",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_heavy_bed",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "重型液压车",
+    "en": "Heavy hydraulic trailer"
+   },
+   "desc": {
+    "zh": "载重翻倍，但车自己也重、转弯大、走得慢。桥面和弯道要跟着放宽。",
+    "en": "Twice the payload, but heavier, slower and wider turning. Bridges and bends must keep up."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:haul_first"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "haul_flatbed_heavy",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_buoys",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "标出航道",
+    "en": "Mark a channel"
+   },
+   "desc": {
+    "zh": "浮标连成的航道走驳船。水上没有弯道和桥面限制，只怕头顶的桥。",
+    "en": "A line of buoys carries barges. No bend or bridge limits, only what hangs overhead."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:haul_first"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_buoy",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_barge",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "甲板驳船",
+    "en": "Deck barge"
+   },
+   "desc": {
+    "zh": "驳船装得最多，什么件都放得下，代价是两头都要临水。",
+    "en": "A barge carries the most, but both ends need water."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:haul_buoys"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "haul_barge",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_by_water",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "走水路",
+    "en": "By water"
+   },
+   "desc": {
+    "zh": "把大件装上驳船运到对岸的就位座。",
+    "en": "Ship a load by barge to a pad across the water."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "machine:haul_barge"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:water",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_by_road",
+   "chapter": "machine:haul_route",
+   "title": {
+    "zh": "常走的大件路",
+    "en": "A working heavy road"
+   },
+   "desc": {
+    "zh": "公路运到八批。路修好以后，大件就是定期往返的货。",
+    "en": "Land eight loads by road."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:haul_first"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:road",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gravel",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_crane",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "桅杆吊",
+    "en": "Derrick crane"
+   },
+   "desc": {
+    "zh": "就位点离吊机越远，能吊的越轻。站得太近支腿又压着就位座。",
+    "en": "The farther the pad, the lighter the lift. Too close and the footing is in the way."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_crane",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_big_crane",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "重型吊机",
+    "en": "Heavy crane"
+   },
+   "desc": {
+    "zh": "够得远、吊得重，一台就能吊整组变压器。",
+    "en": "Longer reach and more capacity: one lifts a whole transformer bank."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:haul_crane"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_crane_heavy",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_tandem",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "两台抬吊",
+    "en": "Tandem lift"
+   },
+   "desc": {
+    "zh": "一台吊不动时，旁边再立一台，两台各按八成额定合起来吊。",
+    "en": "When one cannot lift it, add a second. Each works at four fifths of its rating."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:haul_crane"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:tandem",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_cradles",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "支座吊具",
+    "en": "Cradles"
+   },
+   "desc": {
+    "zh": "拆段运时每段要一套吊具，就位后退到就位座出货格，用带子送回发运场。",
+    "en": "Each section needs a cradle. They come back out of the pad, so belt them home."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "haul_cradle",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_jigs",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "预拼场",
+    "en": "Assembly area"
+   },
+   "desc": {
+    "zh": "现场拼装要胎架，段数越多要的越多，摆在就位座八格以内。",
+    "en": "Site assembly needs jigs within eight blocks of the pad, more for more sections."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:haul_cradles"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "haul_jig",
+     "count": 5
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_split",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "拆开运过去",
+    "en": "Send it in sections"
+   },
+   "desc": {
+    "zh": "段越多每段越轻越短，老桥和窄弯也过得去，代价是多跑几趟、现场多拼几道缝。",
+    "en": "Smaller sections pass weak bridges and tight turns, at the price of more trips and joints."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:haul_jigs"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:split",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_section",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "整段合拢",
+    "en": "Whole hull section"
+   },
+   "desc": {
+    "zh": "整段预制比船台合拢少用五件涂装分段。件又长又高，路和吊机都要按它量。",
+    "en": "A whole section uses five fewer painted blocks than the slipway. Measure road and cranes for it."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:haul_big_crane"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:delivered/section",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_section_more",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "批量整段",
+    "en": "Sections in series"
+   },
+   "desc": {
+    "zh": "八段整段运到位。吊机位和路不用拆，接着供船厂合拢和跃迁门用钢。",
+    "en": "Land eight whole sections. Keep the road and cranes; the shipyard and warp gate draw on them."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:haul_section"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:delivered/section",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:haul_banks",
+   "chapter": "machine:haul_lift",
+   "title": {
+    "zh": "一片变电场",
+    "en": "A substation's worth"
+   },
+   "desc": {
+    "zh": "整组变压器运到八批。",
+    "en": "Land eight transformer banks."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:haul_big_crane"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "haul:delivered/transformer",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}

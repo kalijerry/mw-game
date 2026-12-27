@@ -1210,6 +1210,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-haul",
  "mw-mod-highbay",
  "mw-mod-launch",
  "mw-mod-logistics",
@@ -1321,6 +1322,13 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
  "mw-worldgen",
+]
+
+[[package]]
+name = "mw-heavyhaul"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -1735,6 +1743,15 @@ dependencies = [
  "mw-gear",
  "mw-runtime",
  "mw-wear",
+]
+
+[[package]]
+name = "mw-mod-haul"
+version = "0.2.0"
+dependencies = [
+ "mw-heavyhaul",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -2168,6 +2185,7 @@ dependencies = [
  "mw-mod-farm",
  "mw-mod-fluidfield",
  "mw-mod-gear",
+ "mw-mod-haul",
  "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-launch",

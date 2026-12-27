@@ -59,7 +59,7 @@ pub fn has_site_page(block: &str) -> bool {
             true
         }
         #[cfg(feature = "plant")]
-        b if super::rail::is_block(b) => true,
+        b if super::rail::is_block(b) || super::haul::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if super::launch::is_block(b) => true,
         #[cfg(feature = "powerplant")]

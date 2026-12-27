@@ -9,6 +9,7 @@ mw-endgame
 mw-filter
 mw-fluidfield
 mw-gridstore
+mw-heavyhaul
 mw-instrument
 mw-isotope
 mw-items
