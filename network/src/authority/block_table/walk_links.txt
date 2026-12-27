@@ -717,10 +717,7 @@ link	base:deco_wall	c00003ff
 link	base:deep_stone	c0000000
 link	base:dense_atlas_terminal	c00003ff
 link	base:dense_compressor	3ff
-link	base:dense_core_shelf	c00003ff
 link	base:dense_core_unsealer	c00003ff
-link	base:dense_overflow_tap	c00003ff
-link	base:dense_progress_board	c00003ff
 link	base:desk_bell	3ff
 link	base:desulfur_ladle	3ff
 link	base:die_bonder_t5	3ff
@@ -869,6 +866,7 @@ link	base:fence_gate_steel_open	400003ff
 link	base:fence_gate_wood	40000000
 link	base:fence_gate_wood_open	40000000
 link	base:ferment_vat	c00003ff
+link	base:field_buffer	c00003ff
 link	base:film_coater_t5	3ff
 link	base:fish_pond_t1	c00003ff
 link	base:fish_pond_t3	c00003ff
@@ -902,6 +900,7 @@ link	base:flower_rose	3ff
 link	base:flower_teal	3ff
 link	base:flower_yellow	3ff
 link	base:fluid_gauge	c00003ff
+link	base:flywheel_t2	c00003ff
 link	base:former_t1	3ff
 link	base:former_t2	3ff
 link	base:former_t3	3ff
@@ -995,6 +994,9 @@ link	base:grand_turbine_controller_t6_lit	c00003ff
 link	base:grand_turbine_controller_t6_ready	c00003ff
 link	base:grass	c0000000
 link	base:gravel	c0000000
+link	base:gravity_anchor	c00003ff
+link	base:gravity_anchor_t2	c00003ff
+link	base:gravity_press	c00003ff
 link	base:greenhouse_t3	c00003ff
 link	base:greenhouse_t4	c00003ff
 link	base:grid_diode	c00003ff
@@ -1067,6 +1069,7 @@ link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1490,6 +1493,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
+link	base:roaster_t3	c00003ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1507,6 +1511,7 @@ link	base:ruin_floor	c0000000
 link	base:ruin_pillar	c0000000
 link	base:ruin_sealed_archive	c0000000
 link	base:ruin_stair	c0000000
+link	base:salt_heat_store_t3	c00003ff
 link	base:sampler_t2	c00003ff
 link	base:sanctum_brick	c0000000
 link	base:sanctum_pedestal	c0000000
@@ -1532,6 +1537,7 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
+link	base:shaking_table_t2	c00003ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1557,6 +1563,7 @@ link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
 link	base:sieve	c00003ff
+link	base:sieve_t2	c00003ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
@@ -1780,7 +1787,6 @@ link	base:vault_bulk_core_fluid	c00003ff
 link	base:vault_ceiling	c00003ff
 link	base:vault_ceiling_cracked	c00003ff
 link	base:vault_cell_bench	c00003ff
-link	base:vault_charge_dock	c00003ff
 link	base:vault_charger	c00003ff
 link	base:vault_condenser	c00003ff
 link	base:vault_core	c00003ff
@@ -1797,7 +1803,6 @@ link	base:vault_crystal_ribbed_slab	3ff
 link	base:vault_crystal_ribbed_stairs	3ff
 link	base:vault_floor	c00003ff
 link	base:vault_floor_cracked	c00003ff
-link	base:vault_flow_gate	c00003ff
 link	base:vault_frame	c00003ff
 link	base:vault_glass	800003ff
 link	base:vault_glass_lit	c00003ff
@@ -1831,7 +1836,6 @@ link	base:vault_line_trunk_red	8
 link	base:vault_line_trunk_yellow	8
 link	base:vault_ore_resonite	c00003ff
 link	base:vault_ore_resonite_charged	c00003ff
-link	base:vault_panel	c00003ff
 link	base:vault_panel_lit_bright	c00003ff
 link	base:vault_panel_lit_dark	c00003ff
 link	base:vault_pedestal	3ff
@@ -1990,6 +1994,9 @@ link	base:wild_hive	3ff
 link	base:wild_mushroom_patch	3ff
 link	base:wind_hub	3ff
 link	base:wind_tower_segment	c00003ff
+link	base:wind_turbine_composite	3ff
+link	base:wind_turbine_metal	3ff
+link	base:wind_turbine_wood	3ff
 link	base:wire_bonder_t5	3ff
 link	base:wire_drawer_t1	3ff
 link	base:wire_drawer_t2	3ff
@@ -2007,7 +2014,9 @@ link	base:works_blast_furnace	3ff
 link	base:works_casting_house	3ff
 link	base:works_coke_oven	3ff
 link	base:works_converter	3ff
+link	base:works_desk	c00003ff
 link	base:works_dust_catcher	3ff
+link	base:works_gate	c00003ff
 link	base:works_hot_stove	3ff
 link	base:works_ladle_furnace	3ff
 link	base:works_skip_hoist	3ff

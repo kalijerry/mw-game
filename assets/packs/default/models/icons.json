@@ -1155,7 +1155,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:capsule_beacon",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:capsule_homing",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:capsule_shell",
       "texture": "item/parcel"
     },
     {
@@ -1319,6 +1327,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:catch_ring",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:cell_core",
       "texture": "item/wire"
     },
@@ -1359,8 +1371,16 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:ceramic_green",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:ceramic_shell",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ceramic_substrate",
+      "texture": "item/plate"
     },
     {
       "key": "base:chair",
@@ -1996,6 +2016,14 @@
     },
     {
       "key": "base:confinement_ring",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:confinement_ring_t2",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:confinement_ring_t3",
       "texture": "item/parcel"
     },
     {
@@ -2908,6 +2936,14 @@
     },
     {
       "key": "base:degenerate_matter",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:degenerate_matter_t2",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:degenerate_matter_t3",
       "texture": "item/parcel"
     },
     {
@@ -5015,6 +5051,10 @@
       "texture": "item/hopper"
     },
     {
+      "key": "base:hot_coke",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:hot_copper_ingot",
       "texture": "item/copper_ingot"
     },
@@ -5357,6 +5397,10 @@
     {
       "key": "base:lathe_t1",
       "texture": "item/lathe_t1"
+    },
+    {
+      "key": "base:launch_rail",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:lavender",
@@ -8119,6 +8163,14 @@
       "texture": "item/rope_ladder"
     },
     {
+      "key": "base:rotor_blank",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:rotor_ground",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:rotor_puller",
       "texture": "item/parcel"
     },
@@ -8761,6 +8813,10 @@
     {
       "key": "base:silt",
       "texture": "item/silt"
+    },
+    {
+      "key": "base:sinter",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:sized_copper",
@@ -9819,6 +9875,22 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:tungsten_platinum_billet",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tungsten_platinum_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tungsten_platinum_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tungsten_platinum_shell",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:turbine_blade",
       "texture": "item/plate"
     },
@@ -10843,6 +10915,54 @@
       "texture": "item/warehouse"
     },
     {
+      "key": "base:warp_aligner",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_bus",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_console",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_field_board",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_footing",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:warp_fuel_gland",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_hauler",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_logic",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_pusher",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_reserve",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_rigger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_ring_rail",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:warp_seg_assembly",
       "texture": "item/parcel"
     },
@@ -10861,6 +10981,22 @@
     {
       "key": "base:warp_shard",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_solver",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_trickle",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:warp_truss",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_window",
+      "texture": "item/plate"
     },
     {
       "key": "base:washed_coal",
@@ -11113,6 +11249,14 @@
     {
       "key": "base:workbench",
       "texture": "item/workbench"
+    },
+    {
+      "key": "base:works_link_card",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:works_solver",
+      "texture": "item/circuit"
     },
     {
       "key": "base:wrench",

@@ -73,6 +73,8 @@ fn the_pressure_loop_trades_catalyst_for_tier_and_power() {
         .filter(|r| r.fluids_out.iter().any(|(f, _)| f == "ammonia"))
         // 母液回收是把循环里的氨要回来，不算新合成。
         .filter(|r| r.fluids_in.iter().all(|(f, _)| f != "ammonium_liquor"))
+        // 焦炉煤气洗涤只是顺带回收一点氨，不算合成做法。
+        .filter(|r| r.station != "gas_scrubber")
         .collect();
     let [plain, looped] = ammonia[..] else {
         panic!("氨应有催化与升压两种做法");

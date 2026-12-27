@@ -133,7 +133,6 @@ pub(in crate::authority) fn build_state(
     let circuit = crate::authority::circuit::CircuitHost::open(&mut store, &block_names)?;
     let main = mw_worldgen::dimension::DimensionId::main();
     let decks = crate::authority::decks::Decks::open_in(&mut store, &save.blocks, main.as_str())?;
-    let voyage = crate::authority::voyage_ledger::VoyageHost::open(&mut store)?;
     let mainline = crate::authority::mainline::MainlineHost::open(&mut store, save.meta.seed)?;
     let combat = crate::authority::combat::open(
         &packs.plan,
@@ -268,7 +267,8 @@ pub(in crate::authority) fn build_state(
         parked: BTreeMap::new(),
         maker: None,
         dim_spawns: BTreeMap::new(),
-        voyage,
+        voyage: crate::authority::voyage_ledger::VoyageHost::open(&mut store)?,
+        supply: crate::authority::supply::SupplyHost::open(&mut store)?,
         mainline,
         loaders: BTreeMap::new(),
         dwell: mw_world::DwellTracker::new(cfg.dwell_retain_ms),

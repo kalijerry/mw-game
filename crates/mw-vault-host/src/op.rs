@@ -62,6 +62,8 @@ pub enum VaultOp {
         /// 物品登记键与件数，每种至多一行。
         items: Vec<(String, u32)>,
     },
+    /// 跨维度供料的一步，作用在打包器或拆包器上。只由服务端发起，玩家发来的一律拒绝。
+    Supply(crate::SupplyOp),
     /// 在终端的合成区做成品：料从网络里扣，成品进背包。整件事由服务端拆成 [`VaultOp::Draw`] 和背包差量，
     /// 库网自己不认它。
     Craft {
@@ -107,6 +109,7 @@ impl VaultNet {
     pub fn op_target(&mut self, at: BlockPos, op: &VaultOp) -> bool {
         match op {
             VaultOp::Gear(gear) => self.gear_target(at, gear),
+            VaultOp::Supply(_) => self.is_depot(at),
             VaultOp::CutFace { .. } => matches!(self.site().role_at(at), Some(Role::Line(..))),
             _ => self.is_terminal(at) && self.site().online(at),
         }
@@ -127,11 +130,15 @@ impl VaultNet {
             let face = Face::ALL.get(usize::from(*face));
             return face.is_some_and(|&f| self.toggle_cut(term, f).is_some());
         }
+        if let VaultOp::Supply(step) = op {
+            return self.supply_apply(term, step, items);
+        }
         if !self.site().online(term) {
             return false;
         }
         match op {
             VaultOp::Gear(_)
+            | VaultOp::Supply(_)
             | VaultOp::CutFace { .. }
             | VaultOp::Craft { .. }
             | VaultOp::CraftRecipe { .. }

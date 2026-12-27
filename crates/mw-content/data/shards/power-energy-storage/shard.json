@@ -212,6 +212,8 @@
     "count_per_cabinet": 8
    },
    "tier": 3
-  }
+  },
+  {"id": "base:flywheel_t2", "kind": "block", "fields": {"capacity_units": 3600, "self_discharge_per_s": 4, "ports": 4}, "tier": 2},
+  {"id": "base:salt_heat_store_t3", "kind": "block", "fields": {"capacity_units": 9000000, "self_discharge_per_s": 1, "ports": 1}, "tier": 3}
  ]
 }
