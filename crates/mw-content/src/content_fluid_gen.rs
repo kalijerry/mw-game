@@ -188,6 +188,9 @@ impl Content {
         for &(b, ms) in &self.warmups {
             factory.machines.set_warmup(b, ms);
         }
+        for (b, flush) in &self.flushes {
+            factory.machines.set_flush(*b, flush.clone());
+        }
         for &(b, n) in &self.bulks {
             factory.machines.set_bulk(b, n);
         }

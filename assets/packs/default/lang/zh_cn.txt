@@ -3119,6 +3119,7 @@ play.fluid.hydrogen_peroxide = 双氧水
 play.fluid.nitration_mix = 硝化液
 play.fluid.nitrobenzene = 硝基苯
 play.fluid.aniline = 苯胺
+play.fluid.paint_base = 涂料基料
 play.fluid.sulfonated_liquor = 磺化液
 play.fluid.shifted_gas = 变换气
 play.fluid.enriched_fuel_t1 = 浓缩燃料 T1

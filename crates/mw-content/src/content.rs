@@ -58,6 +58,8 @@ pub struct Content {
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,
+    /// 机器方块的换产清洗表。
+    pub(crate) flushes: Vec<(BlockId, std::collections::BTreeMap<u32, u64>)>,
     pub(crate) bulks: Vec<(BlockId, u32)>,
     pub(crate) world_inputs: Vec<(BlockId, mw_machine::WorldInput)>,
     pub(crate) controlled: Vec<BlockId>,
