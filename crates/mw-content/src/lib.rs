@@ -73,6 +73,7 @@ mod rf_items;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;
+mod seawater_items;
 pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;

@@ -2001,6 +2001,7 @@ play.factory.missing.separator = ,
 play.factory.block.switched_off = Switched off: signal too weak
 play.factory.block.no_surface = No open water next to it
 play.factory.block.night = Waiting for daylight
+play.factory.block.no_sea = Needs sea water, with no outfall within 8 blocks
 play.factory.beam.dark = No laser reaches it: the beam leaves the front of a laser and travels straight
 play.factory.beam.weak = Beam too weak: split and turn it less, or use a stronger laser
 play.factory.beam.scattered = Beam too poor: use the matching laser, move presses and crushers away, or set isolation pads

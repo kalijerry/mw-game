@@ -4133,6 +4133,28 @@
       "model": "faces",
       "rig": "brine_freezer_t4"
     },
+    "base:brine_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "brine_reactor"
+    },
+    "base:bromine_stripper": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bromine_stripper"
+    },
     "base:bronze_bell": {
       "faces": {
         "all": "bronze_cast"
@@ -12746,6 +12768,17 @@
       },
       "model": "faces",
       "rig": "crystal_laser"
+    },
+    "base:crystal_pan": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "crystal_pan"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -24408,6 +24441,17 @@
       },
       "model": "faces"
     },
+    "base:lithium_column": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "lithium_column"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
@@ -31937,6 +31981,17 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:ro_unit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ro_unit"
+    },
     "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
@@ -32919,6 +32974,17 @@
       },
       "model": "faces"
     },
+    "base:salt_pan": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "salt_pan"
+    },
     "base:sampler_t2": {
       "emission": 0.35,
       "faces": {
@@ -33356,11 +33422,55 @@
       "model": "faces",
       "rig": "scrap_sorter"
     },
+    "base:sea_distiller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_distiller"
+    },
+    "base:sea_evaporator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_evaporator"
+    },
     "base:sea_grass": {
       "model": "cross",
       "render": "cutout",
       "sway": true,
       "texture": "sea_grass"
+    },
+    "base:sea_intake": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_intake"
+    },
+    "base:sea_outfall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_outfall"
     },
     "base:seal_tank": {
       "emission": 0.35,
