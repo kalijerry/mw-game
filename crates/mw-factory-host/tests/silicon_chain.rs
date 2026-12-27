@@ -103,3 +103,57 @@ fn cleaning_water_drains_away_or_is_collected() {
         }
     }
 }
+
+/// 满洁净时五档量具每批分出一件，六档量具八件全收。
+#[test]
+fn feed_inspection_conserves_the_batch() {
+    for (device, good) in [("line_casing_t5", 7), ("line_casing_t6", 8)] {
+        let mut hall = Hall::open(None);
+        let devices = [
+            "plant_control+plant_power",
+            "frame_stamper_t5+die_bonder_t5+wire_bonder_t5+mold_press_t5+plant_control+plant_power",
+        ];
+        let port = out(build(&mut hall, "plant_terminal_pack", &[], &devices));
+        hall.put(BlockPos::new(4, 2, 4), device);
+        hall.flush();
+        hall.run(120_000);
+        load(&mut hall, &[("bench_pending", 8)], &[]);
+        hall.run(120_000);
+        assert_eq!(hall.output(port, "bench_pass"), good);
+        assert_eq!(hall.output(port, "bench_reject"), 8 - good);
+    }
+}
+
+/// 钢厂和封装厂也参与推导，不把钢、成品芯片或检测合格件当原料。
+#[test]
+fn tungsten_and_assembly_close_their_loops() {
+    use mw_content::survival::{reachable_from, RAW};
+    use std::collections::BTreeSet;
+
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let mut raw: BTreeSet<_> = RAW.split_whitespace().collect();
+    let have = loop {
+        let seeds = raw.iter().copied();
+        let have = reachable_from(&items, &recipes, seeds, |_| true).unwrap();
+        let before = raw.len();
+        for step in mw_factory_host::plant_steps() {
+            if have.contains(step.block) && step.inputs.iter().all(|(k, _)| have.contains(*k)) {
+                let made = step.outputs.iter().map(|(k, _)| *k);
+                raw.extend(made.filter(|k| items.id(k).is_some()));
+            }
+        }
+        if before == raw.len() {
+            break have;
+        }
+    };
+    let goals = [
+        "w_filament",
+        "w_reclaim",
+        "bench_pending",
+        "bench_reseal",
+        "bench_pass",
+        "bench_rack",
+    ];
+    let missing: Vec<_> = goals.into_iter().filter(|k| !have.contains(*k)).collect();
+    assert!(missing.is_empty(), "生存里做不出：{missing:?}");
+}

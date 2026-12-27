@@ -17,6 +17,8 @@ pub const SHELL_CHEM_JSON: &str = include_str!("../data/shell_chem.json");
 /// 酸、碱、氨与硝酸的配方，都在化工控制器上做，并入化工行为映射。
 pub const ACID_CHEM_JSON: &str = include_str!("../data/acid_chem.json");
 
+pub(crate) const SMART_JSON: &str = include_str!("../data/smart.json");
+
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
 
@@ -39,6 +41,14 @@ impl Content {
     ) -> Result<Self, ContentError> {
         let mut d: Tier1 =
             serde_json::from_str(SHELL_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let smart: Tier1 =
+            serde_json::from_str(SMART_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(
+            smart
+                .fluid_recipes
+                .into_iter()
+                .filter(|r| r.station == "assembler"),
+        );
         let mut skipped = Vec::new();
         let mut keep = |name: &str| {
             let known = blocks.lookup(name).is_some();
@@ -119,6 +129,14 @@ impl Content {
         let acid: Tier1 =
             serde_json::from_str(ACID_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.fluid_recipes.extend(acid.fluid_recipes);
+        let smart: Tier1 =
+            serde_json::from_str(SMART_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.fluid_recipes.extend(
+            smart
+                .fluid_recipes
+                .into_iter()
+                .filter(|r| r.station != "assembler"),
+        );
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();
