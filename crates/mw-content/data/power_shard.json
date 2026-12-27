@@ -291,6 +291,8 @@
    "max_output": 30,
    "priority": 3,
    "tank_ml": 4000,
+   "out_ml": 4000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
     "fuel_oil": 3600
@@ -303,6 +305,8 @@
    "max_output": 90,
    "priority": 3,
    "tank_ml": 16000,
+   "out_ml": 16000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
     "fuel_oil": 3600
@@ -814,6 +818,7 @@
    "time_ms": 20000,
    "energy": 0
   },
+  {"key": "recover_exhaust", "station": "boiler_liquid", "inputs": [["water", 600], ["exhaust_gas", 600]], "outputs": [["steam", 600]], "time_ms": 10000, "energy": 0},
   {
    "key": "vent_steam",
    "station": "steam_relief",

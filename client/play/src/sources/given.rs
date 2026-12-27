@@ -11,7 +11,7 @@ macro_rules! given {
 
 given! {
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
-    "hide" Mob "mob";
+    "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
@@ -80,6 +80,7 @@ given! {
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
+    "resonance_crystal" Interact "infusion"; "harmony_alloy_ingot" Interact "infusion";
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";

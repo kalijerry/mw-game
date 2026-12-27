@@ -1433,6 +1433,9 @@ link	base:remote_station	c00003ff
 link	base:remote_window	c00003ff
 link	base:replicator	c00003ff
 link	base:research_bench_t3	3ff
+link	base:research_bench_t5	3ff
+link	base:research_bench_t6	3ff
+link	base:research_bench_t7	3ff
 link	base:research_desk	3ff
 link	base:reservoir_gauge	c00003ff
 link	base:reservoir_intake	c00003ff

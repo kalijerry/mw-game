@@ -2047,6 +2047,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:copper_hammer",
+      "texture": "item/copper_hammer"
+    },
+    {
       "key": "base:copper_helmet",
       "texture": "item/copper_helmet"
     },
@@ -5017,6 +5021,10 @@
     {
       "key": "base:iron_dust",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:iron_hammer",
+      "texture": "item/iron_hammer"
     },
     {
       "key": "base:iron_helmet",

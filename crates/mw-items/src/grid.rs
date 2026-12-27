@@ -110,11 +110,17 @@ impl Grid {
         self.find(recipes).map(|r| r.output)
     }
 
-    /// 取走一份成品：每个非空格减一件，返回成品。
-    pub fn craft_once(&mut self, recipes: &RecipeRegistry) -> Option<ItemStack> {
+    /// 取走一份成品：每个非空格减一件（合成手具改为扣耐久），返回成品。
+    pub fn craft_once(
+        &mut self,
+        reg: &ItemRegistry,
+        recipes: &RecipeRegistry,
+    ) -> Option<ItemStack> {
         let out = self.find(recipes)?.output;
         for i in 0..self.cells.len() {
-            self.cells.take_from(i, 1);
+            if let Some(s) = self.cells.get(i) {
+                self.cells.set(i, reg.after_craft(s));
+            }
         }
         Some(out)
     }
@@ -131,7 +137,7 @@ impl Grid {
             if n >= 64 || !inv.can_fit(reg, out) {
                 break;
             }
-            self.craft_once(recipes);
+            self.craft_once(reg, recipes);
             inv.insert(reg, out);
             n += 1;
         }

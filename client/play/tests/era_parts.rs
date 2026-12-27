@@ -1,0 +1,99 @@
+//! 每个时代的核心部件都要能从世界里挖得到的料一路做出来，不给任何外部供料。
+//!
+//! 和 `mw-content` 的可达性测试不同，这里把整厂工序、流体配方和它们的设备都算进去：
+//! 芯片、铝、硫酸这类料在几座厂之间互相供料时，锁成环就会失败。
+
+use mw_items::source::Way;
+use std::collections::BTreeSet;
+
+/// 时代 → 主材料和专属件；一到七档的四种组件另外逐档核对。
+const ERAS: &[(&str, &[&str])] = &[
+    ("青铜", &["ingot_bronze"]),
+    ("铁器", &["iron_ingot"]),
+    ("蒸汽", &["ingot_steel", "ingot_brass"]),
+    ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
+    ("信息", &["ingot_titanium", "boule_silicon", "ic_g2"]),
+    ("智能", &["ingot_tungsten", "ic_g3"]),
+    ("超越", &["ingot_platinum", "stellar_alloy_ingot"]),
+];
+const PARTS: [&str; 4] = ["casing", "control_board", "drive", "actuator"];
+
+/// 一道工序：要的物品（含设备）、要的流体、出的物品、出的流体。
+type Step = (Vec<String>, Vec<String>, Vec<String>, Vec<String>);
+
+fn steps() -> Vec<Step> {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let sources = mw_play::source_book(&items, &recipes);
+    let stations = mw_play::station_book().unwrap();
+    let keys = |list: &[(String, u32)]| list.iter().map(|(k, _)| k.clone()).collect::<Vec<_>>();
+    let mut all: Vec<Step> = Vec::new();
+    for id in items.ids() {
+        let key = &items.get(id).key;
+        // 箱子和怪物掉的不算，只认挖得到、种得出、做得成的。
+        let earned = |w: Way| !matches!(w, Way::Structure | Way::Mob);
+        for s in sources.of(key).iter().filter(|s| earned(s.way)) {
+            all.push((s.needs.clone(), vec![], vec![key.clone()], vec![]));
+        }
+    }
+    for r in recipes.all() {
+        let mut need: Vec<String> = (r.ingredients().iter())
+            .map(|s| items.get(s.item).key.clone())
+            .collect();
+        if r.station != "hand" {
+            need.push(r.station.clone());
+        }
+        let out = items.get(r.output.item).key.clone();
+        all.push((need, vec![], vec![out], vec![]));
+    }
+    for f in stations.fluids() {
+        let mut need = keys(&f.items_in);
+        need.push(stations.worker(f).unwrap_or(&f.station).to_owned());
+        all.push((
+            need,
+            keys(&f.fluids_in),
+            keys(&f.items_out),
+            keys(&f.fluids_out),
+        ));
+    }
+    for s in mw_factory_host::plant_steps() {
+        let names = |list: &[(&str, u32)]| list.iter().map(|(k, _)| k.to_string()).collect();
+        let mut need: Vec<String> = names(s.inputs);
+        need.push(s.block.trim_start_matches("base:").to_owned());
+        all.push((need, vec![], names(s.outputs), vec![]));
+    }
+    let (parts, feeds, plasma) = mw_content::survival::PLASMA_STEP;
+    let own = |list: &[&str]| list.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+    all.push((own(parts), own(feeds), vec![], own(plasma)));
+    all
+}
+
+#[test]
+fn every_era_makes_its_own_parts_from_the_ground_up() {
+    let steps = steps();
+    let mut have = BTreeSet::<&str>::new();
+    let mut fluids = BTreeSet::from(["water"]);
+    loop {
+        let before = (have.len(), fluids.len());
+        for (need, pour, out, drain) in &steps {
+            if need.iter().all(|k| have.contains(k.as_str()))
+                && pour.iter().all(|k| fluids.contains(k.as_str()))
+            {
+                have.extend(out.iter().map(String::as_str));
+                fluids.extend(drain.iter().map(String::as_str));
+            }
+        }
+        if before == (have.len(), fluids.len()) {
+            break;
+        }
+    }
+    let mut lost: Vec<String> = (ERAS.iter())
+        .flat_map(|(era, keys)| keys.iter().map(move |k| (*era, *k)))
+        .filter(|(_, k)| !have.contains(k))
+        .map(|(era, k)| format!("{era}：{k}"))
+        .collect();
+    let parts = PARTS
+        .iter()
+        .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
+    lost.extend(parts.filter(|k| !have.contains(k.as_str())));
+    assert!(lost.is_empty(), "从矿石做不出来：{lost:?}");
+}

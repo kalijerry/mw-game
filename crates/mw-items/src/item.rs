@@ -96,6 +96,9 @@ pub struct ItemDef {
     /// 不挖掘但会用坏的物品（弓、弩）的最大耐久；损耗与工具记在同一处。
     #[serde(default)]
     pub durability: Option<u32>,
+    /// 合成手具：合成时扣一点耐久、留在原格，见 [`ItemRegistry::after_craft`]。
+    #[serde(default)]
+    pub grid_tool: bool,
 }
 
 impl ItemDef {

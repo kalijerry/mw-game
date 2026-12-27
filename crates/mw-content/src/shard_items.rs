@@ -15,7 +15,6 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod alum_recipes;
-mod armor_part_recipes;
 mod balance;
 mod battery_recipes;
 mod bee_combs;
@@ -35,6 +34,7 @@ mod extra_items;
 mod farm_recipes;
 mod forging_recipes;
 mod fuel_recipes;
+mod gear_parts;
 mod groups;
 mod hand_recipes;
 mod lab_recipes;
@@ -173,7 +173,7 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            armor_part_recipes::frame_item(key, item)
+            gear_parts::frame_item(key, item)
         })
         .collect();
     report.items_added = items.len();
@@ -268,7 +268,7 @@ pub fn append_shard_items(
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
-    recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
+    recipes.extend(gear_parts::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

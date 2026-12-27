@@ -70,7 +70,7 @@ mod shell_machine_line {
         for (i, c) in cells.iter().enumerate() {
             grid.cells.set(i, c.map(|item| ItemStack::new(item, 1)));
         }
-        let made = grid.craft_once(&recipes).expect("材料齐全应能合成");
+        let made = grid.craft_once(&items, &recipes).expect("材料齐全应能合成");
         assert_eq!(items.get(made.item).key, "press_t2");
 
         // 工场按内容注册表的编号运转（不含农牧包），灌料和数成品要用同一份编号。

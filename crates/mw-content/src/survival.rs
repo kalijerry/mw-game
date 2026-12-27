@@ -23,14 +23,18 @@ pub const SITE_RAW: &str = "stellar_particle";
 /// 六、七档控制板另有不用芯片的配方，当外部供料反而会绕开钨和铂。
 pub const PLANT_CHIPS: &str = "ic_g2";
 
-/// 点着一代聚变环、接上等离子涡轮要摆的方块。两种聚变料齐了才有等离子：热等离子进涡轮，
-/// 冷却等离子从涡轮出口接走。这两步是发电设备做的，不在配方表里。
-const FUSION_PARTS: [&str; 4] = [
-    "fusion_ring_controller_t5",
-    "fusion_ring_segment_t5",
-    "fusion_magnet_t5",
-    "plasma_turbine_controller_t5",
-];
+/// 发电设备出的流体不在配方表里：`(要摆的方块, 要的流体, 出的流体)`。
+/// 点着一代聚变环、接上等离子涡轮，热等离子进涡轮，冷却等离子从涡轮出口接走。
+pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (
+    &[
+        "fusion_ring_controller_t5",
+        "fusion_ring_segment_t5",
+        "fusion_magnet_t5",
+        "plasma_turbine_controller_t5",
+    ],
+    &["fusion_feed_a", "fusion_feed_b"],
+    &["hot_plasma", "cooled_plasma"],
+);
 
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
@@ -98,13 +102,10 @@ pub fn reachable_with_fluids<'a>(
             }
         }
         let built = |k: &&str| items.id(k).is_some_and(|i| have.contains(&i));
-        if allowed(FUSION_PARTS[0])
-            && FUSION_PARTS.iter().all(built)
-            && ["fusion_feed_a", "fusion_feed_b"]
-                .iter()
-                .all(|f| fluids.contains(f))
+        let (parts, feeds, plasma) = PLASMA_STEP;
+        if allowed(parts[0]) && parts.iter().all(built) && feeds.iter().all(|f| fluids.contains(f))
         {
-            fluids.extend(["hot_plasma", "cooled_plasma"]);
+            fluids.extend(plasma);
         }
         if (have.len(), fluids.len()) == before {
             break;
