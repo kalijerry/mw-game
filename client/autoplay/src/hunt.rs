@@ -42,10 +42,11 @@ impl Bot {
             .filter(|(p, h)| {
                 let to = *p + Vec3::Y * h * 0.6 - eye;
                 p.distance(me) < within
-                    && self
-                        .game
-                        .pick_far(eye, to.normalize_or_zero(), to.length())
-                        .is_none()
+                    && (self.sense.all
+                        || self
+                            .game
+                            .pick_far(eye, to.normalize_or_zero(), to.length())
+                            .is_none())
             })
             .min_by(|a, b| a.0.distance(me).total_cmp(&b.0.distance(me)))
     }
