@@ -16,6 +16,6 @@
 | machine:winding_heat | 耐热绕组 | machine:heat_varnish、machine:impregnator | 机器产出 winding_heat ×4 | coil_copper ×4 |
 | machine:winding_silicone | 炉旁绕组 | machine:silicone_varnish、machine:impregnator | 机器产出 winding_silicone ×4 | coil_copper ×4 |
 | machine:test_bench | 搭试车台 | machine:impregnate | 放置 motor_test_bench ×1 | iron_plate ×8 |
-| machine:solvent | 回收溶剂 | machine:impregnate | 机器产出 waste_solvent 2000 毫升 | pipe ×8 |
+| machine:solvent | 回收溶剂 | machine:impregnate | 机器产出 insulating_varnish ×2，用waste_solvent | pipe ×8 |
 | machine:winding_aluminum | 铝绕组 | machine:enameled_aluminum、machine:test_bench | 持有 winding_aluminum ×7 | wire_aluminum ×8 |
 | machine:winding_copper | 匝间测试 | machine:test_bench | 机器产出 winding_copper ×14 | wire ×16 |
