@@ -56,7 +56,6 @@ KILN_PARTS = {"kiln_ctrl": "smelting_furnace_t1", "kiln_brick": "ruin_brick",
               "kiln_port": "vault_tunnel_power"}
 
 ICON_SOURCES = {name: "item/" + source for name, source in KILN_PARTS.items()}
-ICON_SOURCES["echo_chestplate"] = "item/crystal_chestplate"
 
 SPECIAL_PIPES = {"pipe_extractor": "lamp_green", "pipe_filter": "lamp_grow", "pipe_fork": "lamp_white",
                  "pipe_limiter": "lamp_glow", "pipe_sorter": "lamp_red",
