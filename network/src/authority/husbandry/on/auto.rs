@@ -6,7 +6,9 @@ use crate::authority::writers;
 use anyhow::Result;
 use mw_coord::Coord;
 use mw_mod_containers::{supply_put, supply_take, ContainersStage};
-use mw_mod_husbandry::host::{COLLECTOR_BLOCK, FEEDER_BLOCK, FEED_MIX_ITEM, FEED_MIX_UNITS, FODDER_ITEM};
+use mw_mod_husbandry::host::{
+    COLLECTOR_BLOCK, FEEDER_BLOCK, FEED_MIX_ITEM, FEED_MIX_UNITS, FODDER_ITEM,
+};
 use mw_session::{Digest, OpId, PlayerId};
 use std::collections::BTreeMap;
 
@@ -57,7 +59,12 @@ impl AuthorityState {
     }
 
     fn feed_from(&mut self, trough: [Coord; 3], boxes: &[[Coord; 3]]) -> Result<()> {
-        if !self.dim.husbandry.as_ref().is_some_and(|p| p.host.hungry(trough)) {
+        if !self
+            .dim
+            .husbandry
+            .as_ref()
+            .is_some_and(|p| p.host.hungry(trough))
+        {
             return Ok(());
         }
         for item in [FEED_MIX_ITEM, FODDER_ITEM] {

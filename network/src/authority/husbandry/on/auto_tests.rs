@@ -42,12 +42,7 @@ impl PastureHost for OneCow {
 }
 
 fn rig() -> AuthorityState {
-    let names = [
-        "base:air",
-        TROUGH_BLOCK,
-        FEEDER_BLOCK,
-        COLLECTOR_BLOCK,
-    ];
+    let names = ["base:air", TROUGH_BLOCK, FEEDER_BLOCK, COLLECTOR_BLOCK];
     let names = Arc::new(NameTable::from_names(
         names.iter().map(|s| s.to_string()).collect(),
     ));
@@ -128,11 +123,24 @@ fn a_feeder_draws_from_its_chest_and_a_collector_fills_its_chest() {
     assert_eq!(stock(&st, FEED_BOX, "fodder"), 1);
 
     let pens = st.husbandry.as_mut().unwrap();
-    pens.host
-        .step(60_000, &[], Interval { from: 0, to: 60_000 }, &mut OneCow);
+    pens.host.step(
+        60_000,
+        &[],
+        Interval {
+            from: 0,
+            to: 60_000,
+        },
+        &mut OneCow,
+    );
     let made = pens.host.produced(TROUGH);
     assert_eq!(made[0].0, "milk");
     st.tend_pens().unwrap();
     assert_eq!(stock(&st, OUT_BOX, "milk"), made[0].1);
-    assert!(st.husbandry.as_ref().unwrap().host.produced(TROUGH).is_empty());
+    assert!(st
+        .husbandry
+        .as_ref()
+        .unwrap()
+        .host
+        .produced(TROUGH)
+        .is_empty());
 }

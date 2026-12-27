@@ -17,8 +17,7 @@ impl HusbandryHost {
     /// 栏里有牲畜且饲槽余量不足一份。
     pub fn hungry(&self, pos: PenPos) -> bool {
         self.pasture().pen(pos).is_some_and(|e| {
-            e.pen.occupied() > 0
-                && e.trough.0.get(FODDER).copied().unwrap_or(0) < FODDER_UNIT_MICRO
+            e.pen.occupied() > 0 && e.trough.0.get(FODDER).copied().unwrap_or(0) < FODDER_UNIT_MICRO
         })
     }
 
