@@ -145,7 +145,9 @@ impl Content {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
             }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
-                if r.station != m.station
+                // 并行控制器顶几种工位（`also`），那几种的带流体配方也要接。
+                let here = r.station == m.station || m.also.contains(&r.station);
+                if !here
                     || m.tier < r.min_tier
                     || !crate::content_unmade::known(r, items, &mut out.unmade)
                 {
