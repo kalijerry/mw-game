@@ -142,6 +142,10 @@ impl Tether {
         );
     }
 
+    pub(crate) fn views(&self) -> impl Iterator<Item = (BlockPos, AnchorView)> + '_ {
+        self.site.views()
+    }
+
     pub(crate) fn save(&self) -> Vec<u8> {
         self.site.save()
     }

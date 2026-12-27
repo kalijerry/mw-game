@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
+from pack_tables import read_blocks
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "assets/packs/default"
@@ -36,7 +37,7 @@ def tile(name):
 
 def build():
     """返回（图集，索引）。第 0 格是找不到贴图时用的灰格。"""
-    blocks = json.loads((PACK / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+    blocks = read_blocks(PACK)
     tiles = [Image.new("RGBA", (TILE, TILE), (140, 140, 148, 255))]
     index, table = {}, {}
 

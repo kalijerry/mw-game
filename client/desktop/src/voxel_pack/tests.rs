@@ -67,7 +67,7 @@ fn see_through_blocks_have_fitted_pick_boxes() {
     let (models, problems) = super::models();
     assert!(problems.is_empty(), "{problems:?}");
     let dir = super::pack_dir().unwrap();
-    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let blocks = mw_pack_index::blocks_json(&dir).unwrap();
     let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
     let stack = pack_load::PackStack::new(vec![pack_load::load_dir(&dir).unwrap()]);
     let clear = |name: &str| {
@@ -164,7 +164,7 @@ fn the_modern_pack_replaces_the_look_and_keeps_every_block() {
 #[test]
 fn small_blocks_have_small_models_in_the_pack() {
     let dir = super::pack_dir().unwrap();
-    let blocks = std::fs::read_to_string(dir.join("blocks.json")).unwrap();
+    let blocks = mw_pack_index::blocks_json(&dir).unwrap();
     let root: serde_json::Value = serde_json::from_str(&blocks).unwrap();
     for key in [
         "sapling_oak",
@@ -186,7 +186,7 @@ fn small_blocks_have_small_models_in_the_pack() {
 fn blocks_that_look_different_do_not_share_a_texture_id() {
     let (models, _) = super::models();
     let game = crate::test_game::blank(&models);
-    let blocks = std::fs::read_to_string(super::pack_dir().unwrap().join("blocks.json")).unwrap();
+    let blocks = mw_pack_index::blocks_json(&super::pack_dir().unwrap()).unwrap();
     let table: serde_json::Value = serde_json::from_str(&blocks).unwrap();
     let registry = game.registry();
     let mut owners = std::collections::BTreeMap::new();

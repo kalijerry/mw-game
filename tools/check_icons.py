@@ -3,13 +3,15 @@ import json
 from pathlib import Path
 
 from PIL import Image
+from pack_tables import read_icons
 
 
 def check_icons(pack, errors, size):
     """models/icons.json: sorted unique keys, each texture present at the pack tile size."""
     try:
         data = json.loads((Path(pack) / "models" / "icons.json").read_text(encoding="utf-8"))
-    except ValueError as err:
+        data["icons"] = read_icons(pack)
+    except (ValueError, KeyError) as err:
         errors.append(f"icons.json: {err}")
         return
     if data.get("cell") != size:

@@ -38,7 +38,8 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "machine")]
         b if super::endgame::is_block(b)
             || super::works::is_block(b)
-            || super::endgame::is_hot_line(b) =>
+            || super::endgame::is_hot_line(b)
+            || super::endgame::is_quantum(b) =>
         {
             true
         }

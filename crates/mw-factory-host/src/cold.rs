@@ -24,6 +24,7 @@ impl FactoryState {
         let factory = &mut self.industry.shop.factory;
         self.cold.tick(factory, now);
         factory.set_cable_capacity(self.cold.cables());
+        self.cool_quantum();
         self.cold.slice_left(now)
     }
 

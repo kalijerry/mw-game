@@ -8,6 +8,7 @@ use mw_world::{BlockDef, BlockPos, Chunk, World};
 pub const ORE: u32 = 1;
 pub const PLATE: u32 = 2;
 pub const MOTOR: u32 = 3;
+pub const GEAR: u32 = 4;
 /// 比一台电机要的板还少，一份料得分几次塞。
 const PORT: u64 = 3;
 
@@ -22,6 +23,14 @@ pub fn plate_step() -> Step {
         fluids_out: Vec::new(),
         ms: 1_000,
         units: 1,
+    }
+}
+
+/// 1 矿 → 1 齿轮，1 秒。
+pub fn gear_step() -> Step {
+    Step {
+        outputs: vec![(GEAR, 1)],
+        ..plate_step()
     }
 }
 
@@ -52,6 +61,8 @@ pub struct Rig {
     pub stock: BTreeMap<u32, u64>,
     pub restocks: BTreeMap<u32, u64>,
     pub feeds: BTreeMap<BlockPos, BlockPos>,
+    /// 算好了排产。
+    pub scheduled: bool,
 }
 
 struct Hands<'a> {
@@ -133,6 +144,7 @@ impl Rig {
             stock: BTreeMap::new(),
             restocks: BTreeMap::new(),
             feeds: BTreeMap::new(),
+            scheduled: false,
         };
         rig.add_floor(1, plate_step());
         rig.add_floor(2, motor_step());
@@ -188,7 +200,11 @@ impl Rig {
                 continue;
             }
             let floors = self.plants.iter().map(|p| p.floor.clone()).collect();
-            let net = Net { desk: DESK, floors };
+            let net = Net {
+                desk: DESK,
+                floors,
+                scheduled: self.scheduled,
+            };
             let mut hands = Hands {
                 plants: &mut self.plants,
                 stock: &mut self.stock,

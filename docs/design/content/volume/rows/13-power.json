@@ -110,7 +110,7 @@
       "name": "并网与散热",
       "chain": "光伏、电池 → 直流母线 → 逆变并网 → 滤波和冷却",
       "quests": {"step": 2, "process": 6, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5372
     },
     {

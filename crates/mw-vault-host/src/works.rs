@@ -132,6 +132,7 @@ impl VaultNet {
             }
         }
         let floors = factory.works_floors();
+        let scheduled = factory.scheduled();
         let nets: Vec<Net> = (leads.iter())
             .map(|&desk| {
                 let mine = floors.iter().cloned().filter_map(|mut floor| {
@@ -142,6 +143,7 @@ impl VaultNet {
                 Net {
                     desk,
                     floors: mine.collect(),
+                    scheduled,
                 }
             })
             .collect();
