@@ -132,8 +132,8 @@ pub fn write(hub: &Telemetry) -> String {
     }
     if let Some(diag) = chunk_diag() {
         let cap = diag.snapshot_current();
-        if !cap.chunks.is_empty() {
-            append_chunks(hub, &cap, &mut report);
+        if !cap.chunks.is_empty() || cap.traffic != Default::default() {
+            append_chunks(&cap, &mut report);
         }
     }
     super::inspect::append_diag(&mut report);
@@ -145,13 +145,9 @@ const MAX_CHUNK_ROWS: usize = 64;
 const MAX_IMPORTANT_CHUNKS: usize = 24;
 const MAX_IMPORTANT_HOTSPOTS: usize = 8;
 
-fn append_chunks(
-    hub: &Telemetry,
-    cap: &mw_net::optrace::chunks::ChunkCapture,
-    report: &mut Report,
-) {
+fn append_chunks(cap: &mw_net::optrace::chunks::ChunkCapture, report: &mut Report) {
     use mw_net::optrace::chunks::{ChunkRecord, ChunkStage};
-    let gauge = |name: &str| hub.gauge_value(name).unwrap_or(0.0) as u64;
+    let traffic = cap.traffic;
     let tracked = cap.chunks.len();
     let shown = cap
         .chunks
@@ -168,17 +164,23 @@ fn append_chunks(
             .field("radius_v", cap.radius_v)
             .field("tracked", tracked)
             .field("shown", shown)
-            .field("asked", gauge("chunks.asked"))
-            .field("received", gauge("chunks.received"))
-            .field("unreadable", gauge("chunks.unreadable"))
-            .field("rejected", gauge("chunks.rejected"))
-            .field("busy", gauge("chunks.busy"))
-            .field("failed", gauge("chunks.failed"))
-            .field("queued", gauge("chunks.queued"))
-            .field("flying", gauge("chunks.flying"))
-            .field("cooling", gauge("chunks.cooling"))
+            .field("asked", traffic.asked)
+            .field("received", traffic.received)
+            .field("unreadable", traffic.unreadable)
+            .field("rejected", traffic.rejected)
+            .field("busy", traffic.busy)
+            .field("failed", traffic.failed)
+            .field("queued", traffic.queued)
+            .field("flying", traffic.flying)
+            .field("cooling", traffic.cooling)
+            .field("bytes_received", traffic.bytes_received)
+            .field("slowest_us", traffic.slowest_us)
             .field("basis", "measured"),
     );
+    if tracked == 0 {
+        report.push("chunks", Line::no_data("chunk", "还没有区块阶段记录"));
+        return;
+    }
     let mut active: Vec<&ChunkRecord> = cap
         .chunks
         .iter()

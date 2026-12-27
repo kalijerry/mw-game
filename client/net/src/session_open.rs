@@ -60,7 +60,7 @@ impl NetSession {
         let shared = Arc::clone(&traffic);
         let flow = Arc::<crate::flow::ChunkFlow>::default();
         let worker_flow = Arc::clone(&flow);
-        let chunk_diag = Arc::<ChunkDiag>::default();
+        let chunk_diag = Arc::new(ChunkDiag::for_session(flow.clone(), traffic.clone()));
         let worker_diag = Arc::clone(&chunk_diag);
         let inspect = InspectFeed::new();
         let worker_inspect = inspect.clone();
