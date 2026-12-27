@@ -53,7 +53,7 @@ pub use gather::{
 pub use kind::{use_kind, UseKind};
 pub use light::{has_adjacent_water, has_growth_light, has_water_within};
 pub use mw_crops::plant::{CompostResult, PlantBlock};
-pub use mw_crops::PlotState;
+pub use mw_crops::{mineral_fiber, PlotState};
 pub use probe::{Readout, Stall, SOIL_PROBE};
 pub use rules::{empty_farm, CropDrops, Env, FarmHost, Stepped};
 pub use sapling::{
