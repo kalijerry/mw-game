@@ -66,6 +66,7 @@ plant = [
     "dep:mw-mod-rail",
     "dep:mw-mod-seaport",
     "dep:mw-mod-tether",
+    "dep:mw-process-window",
 ]
 powerplant = ["dep:mw-mod-powerplant"]
 factory = [
@@ -129,6 +130,7 @@ mw-mod-fluidfield = { workspace = true, optional = true }
 mw-mod-logistics = { workspace = true, optional = true }
 mw-mod-machine = { workspace = true, optional = true }
 mw-mod-plant = { path = "../mw-mod-plant", optional = true }
+mw-process-window = { path = "../mw-process-window", optional = true }
 mw-mod-launch = { path = "../mw-mod-launch", optional = true }
 mw-mod-seaport = { path = "../mw-mod-seaport", optional = true }
 mw-mod-rail = { path = "../mw-mod-rail", optional = true }

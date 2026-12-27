@@ -33,19 +33,35 @@ pub struct PlantStep {
     pub inputs: &'static [(&'static str, u32)],
     /// 产物与件数。
     pub outputs: &'static [(&'static str, u32)],
+    /// 投入的流体与毫升数。
+    pub fluids_in: &'static [(&'static str, u32)],
+    /// 产出的流体与毫升数。
+    pub fluids_out: &'static [(&'static str, u32)],
 }
 
 /// 全部整厂工序里出物品的那些，供物品来源查询。
 pub fn plant_steps() -> impl Iterator<Item = PlantStep> {
-    PLANTS
-        .iter()
-        .flat_map(|p| p.all_steps())
-        .filter(|s| !s.outputs.is_empty())
-        .map(|s| PlantStep {
-            block: s.block,
-            inputs: s.inputs,
-            outputs: s.outputs,
-        })
+    all_flows().filter(|s| !s.outputs.is_empty()).map(view)
+}
+
+/// 全部整厂工序的投料与产出，连只出流体的也算，供配平核对。
+/// 按图纸总装载具的工序不在内：它的用料写在图纸上。
+pub fn plant_flows() -> impl Iterator<Item = PlantStep> {
+    all_flows().filter(|s| s.vehicle.0.is_empty()).map(view)
+}
+
+fn all_flows() -> impl Iterator<Item = &'static Step> {
+    PLANTS.iter().flat_map(|p| p.all_steps())
+}
+
+fn view(s: &Step) -> PlantStep {
+    PlantStep {
+        block: s.block,
+        inputs: s.inputs,
+        outputs: s.outputs,
+        fluids_in: s.fluids_in,
+        fluids_out: s.fluids_out,
+    }
 }
 
 /// 厂房类型编号对应的类型名。

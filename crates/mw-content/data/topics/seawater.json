@@ -1,0 +1,22 @@
+{
+  "names": {
+    "seawater": "海水",
+    "sea_concentrate": "淡化浓水",
+    "bittern": "苦卤",
+    "li_free_bittern": "提锂后苦卤",
+    "demag_bittern": "脱镁苦卤",
+    "spent_bittern": "脱镁提锂卤水",
+    "tail_brine": "尾卤",
+    "bromine": "溴"
+  },
+  "fluids": [
+    "seawater",
+    "sea_concentrate",
+    "bittern",
+    "li_free_bittern",
+    "demag_bittern",
+    "spent_bittern",
+    "tail_brine",
+    "bromine"
+  ]
+}

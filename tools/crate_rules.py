@@ -22,6 +22,7 @@ CRATES = {
     "mw-cold": ("crates/mw-cold", {"mw-coord"}),
     "mw-decay": ("crates/mw-decay", {"mw-coord"}),
     "mw-river": ("crates/mw-river", set()),
+    "mw-saltworks": ("crates/mw-saltworks", set()),
     "mw-combat": ("crates/mw-combat", {"mw-coord", "mw-physics", "serde", "serde_json"}),
     "mw-command": ("crates/mw-command", {"glam", "mw-coord"}),
     "mw-console": ("crates/mw-console", {"mw-coord", "serde", "serde_json"}),
@@ -33,7 +34,7 @@ CRATES = {
     "mw-console-series": ("crates/mw-console-series", set()),
     "mw-construct": ("crates/mw-construct", {"mw-coord", "mw-structure", "mw-world"}),
     "mw-content": ("crates/mw-content", {
-        "mw-diet", "mw-items", "mw-machine", "mw-power", "mw-sandbox", "mw-vault", "mw-world", "serde",
+        "mw-diet", "mw-items", "mw-machine", "mw-power", "mw-saltworks", "mw-sandbox", "mw-vault", "mw-world", "serde",
         "serde_json",
     }),
     "mw-contract": ("crates/mw-contract", {"serde", "serde_json"}),

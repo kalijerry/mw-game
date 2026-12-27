@@ -75,7 +75,8 @@ impl PowerBlocks {
                     FreeModel::Sun => self.weather.dimmed(pos, permille),
                     _ => permille,
                 };
-                g.max_output * permille / 1000
+                let bonus = self.inverted.get(&pos).copied().unwrap_or(0);
+                g.max_output * permille * Power::from(1000 + bonus) / 1_000_000
             } else {
                 0
             };
@@ -95,6 +96,25 @@ impl PowerBlocks {
             }
         }
         out
+    }
+
+    /// 晒太阳发电的方块。
+    pub(crate) fn sun_panels(&self) -> Vec<BlockPos> {
+        self.sky
+            .panels()
+            .filter_map(|(pos, _)| {
+                let &Terminal::Source(_, block) = self.at.get(&pos)? else {
+                    return None;
+                };
+                let free = self.generators.get(&block)?.free?;
+                matches!(free, FreeModel::Sun).then_some(pos)
+            })
+            .collect()
+    }
+
+    /// 换上这一版电网里各块板的逆变增益。
+    pub(crate) fn set_inverter_bonus(&mut self, bonus: BTreeMap<BlockPos, u32>) {
+        self.inverted = bonus;
     }
 
     /// Whether something overhead is known to block the sky above `pos`.

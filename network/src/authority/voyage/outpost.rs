@@ -13,9 +13,11 @@ use mw_journal::Handoff;
 use mw_mod_containers::Chest;
 use mw_mod_player::Op;
 use mw_session::{Digest, OpId, PlayerId};
+use mw_voyage::link;
 use mw_voyage::outpost::{self, Interior, Status, Tally, CONSOLE, REACH};
 use mw_world::{BlockAccess, BlockId, BlockPos};
 use mw_worldgen::dimension::DimensionId;
+use std::collections::BTreeMap;
 
 /// 读当前维度已载入的地形。
 struct Loaded<'a>(&'a TerrainSnapshot);
@@ -78,6 +80,8 @@ impl AuthorityState {
     /// 每秒一次：各前哨走一秒账。
     pub(in crate::authority) fn step_outposts(&mut self) -> Result<()> {
         let keys: Vec<SiteKey> = self.voyage.outposts.keys().cloned().collect();
+        // 这一秒读得到控制台的站，才参加互供。
+        let mut live = Vec::new();
         for key in keys {
             let dim = DimensionId::parse(&key.0).map_err(|e| anyhow!(e))?;
             if !self.dims.is_mounted(&dim) {
@@ -102,6 +106,7 @@ impl AuthorityState {
                 continue;
             };
             let status = site.advance(1000, &step);
+            live.push(key.clone());
             match room {
                 Some(room) if !matches!(status, Status::Evacuate(_)) => {
                     self.voyage.rooms.insert(key, room);
@@ -111,7 +116,19 @@ impl AuthorityState {
                 }
             }
         }
+        self.share_outposts(&live);
         Ok(())
+    }
+
+    /// 同一外域的前哨之间匀水和氧，规则在 `mw_voyage::link`。
+    fn share_outposts(&mut self, live: &[SiteKey]) {
+        let mut dims: BTreeMap<&str, Vec<_>> = BTreeMap::new();
+        for (key, site) in &mut self.voyage.outposts {
+            if live.contains(key) {
+                dims.entry(key.0.as_str()).or_default().push((key.1, site));
+            }
+        }
+        dims.values_mut().for_each(|sites| link::share(sites));
     }
 
     /// `dim` 有 `pods` 舱货到了家：空舱飞回去时从本土箱子里捎冰给那边的前哨。

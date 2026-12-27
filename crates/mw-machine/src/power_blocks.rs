@@ -83,6 +83,8 @@ pub struct PowerBlocks {
     site: site_terminal::Terminals,
     drive: drive::Driven,
     weather: free::Weather,
+    /// 光伏板因逆变器多出的千分比。
+    inverted: BTreeMap<BlockPos, u32>,
 }
 
 mod control;

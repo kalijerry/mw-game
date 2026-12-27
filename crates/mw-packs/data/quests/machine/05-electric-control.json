@@ -335,6 +335,73 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:stock_sensor",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "不装面件也能读库存",
+        "en": "Stock sensor"
+      },
+      "desc": {
+        "zh": "库存传感器贴着箱子或储罐放，按装了几成往信号线送 0 到 15。一个能同时读六面。",
+        "en": "Set it against chests or tanks. It puts 0 to 15 on a wire by how full they are, reading all six sides."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "machine:cover_signal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "sensor_stock",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:threshold_refill",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "补到九成就停",
+        "en": "Refill band"
+      },
+      "desc": {
+        "zh": "阈值开关贴着成品箱，拉线到机器的开关件：低于下线开工，到九成停，中间不来回跳。右键换档；两组线共用一仓料时给不要紧的那组选让路档。",
+        "en": "Set a threshold switch against the product chest and wire it to a switch cover: it starts when low and stops at 90%. Right click for other bands; give the less urgent line a spare band so it yields first."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "machine:stock_sensor",
+        "machine:cover_switch"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "threshold_switch",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 16
+        }
+      ]
     }
   ]
 }

@@ -1025,6 +1025,7 @@ dependencies = [
  "mw-machine",
  "mw-pack-index",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -1186,6 +1187,7 @@ dependencies = [
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",
+ "mw-instrument",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -1216,6 +1218,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-process-window",
  "mw-program",
  "mw-radio",
  "mw-runtime",
@@ -2220,6 +2223,7 @@ dependencies = [
  "mw-mod-worldext",
  "mw-pack-index",
  "mw-physics",
+ "mw-process-window",
  "mw-quest",
  "mw-radio",
  "mw-runtime",
@@ -2497,6 +2501,10 @@ dependencies = [
  "mw-telemetry",
  "rayon",
 ]
+
+[[package]]
+name = "mw-saltworks"
+version = "0.2.0"
 
 [[package]]
 name = "mw-sampler"

@@ -10,6 +10,7 @@ mw-items
 mw-machine
 mw-magic
 mw-physics
+mw-process-window
 mw-quest
 mw-radio
 mw-runtime

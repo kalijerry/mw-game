@@ -7,6 +7,8 @@ use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef, ToolD
 use mw_machine::Part;
 use mw_machine::{ConverterBlock, Factory};
 use mw_power::convert::{Converter, LoadClass};
+use mw_power::cooling::Cooler;
+use mw_power::inverter::Inverter;
 use mw_world::BlockId;
 
 #[derive(Default)]
@@ -62,6 +64,11 @@ impl LineParts {
             "rectifier_carbide" => ConverterBlock::Cabinet(Converter::RectifierCarbide),
             "drive" => ConverterBlock::Cabinet(Converter::Drive),
             "filter" => ConverterBlock::Filter,
+            "cooler_air" => ConverterBlock::Cooler(Cooler::Air),
+            "cooler_water" => ConverterBlock::Cooler(Cooler::Water),
+            "coolant_pipe" => ConverterBlock::Pipe,
+            "inverter_string" => ConverterBlock::Inverter(Inverter::String),
+            "inverter_central" => ConverterBlock::Inverter(Inverter::Central),
             other => return Err(ContentError(format!("unknown converter kind {other}"))),
         };
         self.converters.push((block, kind));
