@@ -8,6 +8,7 @@ CRATES = {
     "mw-armor": ("crates/mw-armor", {"mw-physics"}),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
+    "mw-bioprocess": ("crates/mw-bioprocess", {"mw-coord"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
     "mw-camera": ("crates/mw-camera", {"mw-coord"}),

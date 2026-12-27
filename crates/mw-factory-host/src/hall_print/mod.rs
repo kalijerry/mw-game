@@ -8,6 +8,7 @@
 mod alum_hall;
 mod alum_shop;
 mod battery;
+mod bio;
 mod car_hall;
 mod car_shop;
 mod cement_shop;

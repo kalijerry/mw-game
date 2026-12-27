@@ -9,6 +9,7 @@
 mod aboard;
 mod alarms;
 mod arrow_spec;
+mod bioprocess;
 mod block_spots;
 mod blueprints;
 mod camera;

@@ -120,5 +120,11 @@
   "shifted_gas",
   "uranyl_solution",
   "uranium_chloride",
-  "enriched_uranium_chloride"
+  "enriched_uranium_chloride",
+  "sterile_medium",
+  "enzyme_broth",
+  "lactic_broth",
+  "spent_broth",
+  "chrom_waste",
+  "biogas"
 ]

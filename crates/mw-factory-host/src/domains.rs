@@ -19,6 +19,8 @@ pub const LAUNCH: &str = "workshop_launch";
 pub const HIGHBAY: &str = "workshop_highbay";
 /// 机房算力出口。
 pub const DATACENTER: &str = "workshop_datacenter";
+/// 神经机架算力出口。
+pub const BIOPROCESS: &str = "workshop_bioprocess";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。
 pub const STORAGE: &str = "workshop_storage";
 

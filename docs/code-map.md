@@ -137,7 +137,7 @@
 | `mw-mod-player` | 玩家域接线模块（背包段）：两套背包、模式、选中格、权威位姿与个人重生点 | [src/lib.rs](../crates/mw-mod-player/src/lib.rs) | kalijerry |
 | `mw-mod-vitals` | 体征域：每个玩家的生命、氧气、死亡序号与自然回复计时 | [src/lib.rs](../crates/mw-mod-vitals/src/lib.rs) | kalijerry |
 | `mw-mod-waypoints` | 路标接线：每个玩家一本路标簿，规则取自 `mw_items::tools_map_waypoints`，单机与服务端共用 | [src/lib.rs](../crates/mw-mod-waypoints/src/lib.rs) | kalijerry |
-| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面 | [src/lib.rs](../crates/mw-omni/src/lib.rs) | kalijerry |
+| `mw-omni` | 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面；插入核心解锁复制样本和随身打开库网（见 `Record`） | [src/lib.rs](../crates/mw-omni/src/lib.rs) | kalijerry |
 | `mw-player` | 第一人称玩家手感：固定步长移动、体素碰撞、射线、挖掘、放置和快捷栏 | [src/lib.rs](../crates/mw-player/src/lib.rs) | kalijerry |
 | `mw-vitals` | 玩家生命值、氧气和伤害规则：整数点数、整数毫秒，不依赖任何包 | [src/lib.rs](../crates/mw-vitals/src/lib.rs) | kalijerry |
 | `mw-voyage` | 远行：生存里去外域采矿并运回家的规则 | [src/lib.rs](../crates/mw-voyage/src/lib.rs) | kalijerry |
@@ -175,6 +175,7 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
+| `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) |  |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
@@ -183,6 +184,7 @@
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
+| `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) |  |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -203,7 +205,7 @@
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
-| `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) |  |
+| `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力
 

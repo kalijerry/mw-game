@@ -903,6 +903,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-camera"
 version = "0.2.0"
 dependencies = [
@@ -1146,6 +1153,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
@@ -1384,6 +1392,15 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-bioprocess"
+version = "0.2.0"
+dependencies = [
+ "mw-bioprocess",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]

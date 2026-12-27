@@ -1,0 +1,1040 @@
+{
+ "chapters": [
+  {
+   "id": "machine:bio",
+   "title": {
+    "zh": "生物制造与神经处理器",
+    "en": "Biofabrication and neural processors"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "enzyme_prep",
+   "order": 75
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:bio_terminal",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "立一座生物制造厂",
+    "en": "Raise a bio plant"
+   },
+   "desc": {
+    "zh": "活的料怕脏：终端放下后按图纸围车间，洁净度不到九成不开工。过滤单元和排风扇都在屋顶。",
+    "en": "Living cultures need a clean room. Place the terminal and print the shop; it will not start below ninety percent cleanliness."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_bio",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_medium",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "不靠农牧的培养基",
+    "en": "Medium without a farm"
+   },
+   "desc": {
+    "zh": "化工控制器用原木、氨和蒸馏水直接配营养液，培养线从这里起步，不用等蜂场和牲畜。",
+    "en": "A chemical controller mixes nutrient from logs, ammonia and distilled water, so no hives or livestock are needed."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:bio_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nutrient",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_sterilizer",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "灭菌再接种",
+    "en": "Sterilise first"
+   },
+   "desc": {
+    "zh": "营养液和蒸汽进灭菌罐出无菌培养基。蒸汽断了它就停在原地，料不会坏，接上接着走。",
+    "en": "Nutrient and steam make sterile medium. If steam stops the vessel simply waits and nothing spoils."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:bio_medium"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_sterilizer",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_seed",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "扩培第一批菌株",
+    "en": "Grow the first strain"
+   },
+   "desc": {
+    "zh": "菌种扩培罐还要一路压缩空气。三条管路缺哪一路，窗口会写明。",
+    "en": "The seed tank also wants compressed air. Its window names whichever of the lines is missing."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:bio_sterilizer"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_seed_tank",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_strain",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "菌株备货",
+    "en": "A stock of strain"
+   },
+   "desc": {
+    "zh": "扩出来的菌株留给连续发酵和接种台，多出来的能拿去开分批发酵。",
+    "en": "Strain feeds the continuous fermenter and the seeding bench; spares can start batch runs."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:bio_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "industrial_strain",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_fermenter",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "连续发酵罐",
+    "en": "Continuous fermenter"
+   },
+   "desc": {
+    "zh": "连续发酵产量高，但只出酶液。想换产物就得回化工控制器分批做。",
+    "en": "Continuous fermentation is fast but only makes enzyme broth. Switching product means going back to batches."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:bio_seed"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_fermenter",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_batch_lactic",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "分批换产：乳酸",
+    "en": "Switch to lactic batches"
+   },
+   "desc": {
+    "zh": "同一台化工控制器选乳酸配方，菌株加原木做乳酸发酵液。分批慢，但说换就换。",
+    "en": "Pick the lactic recipe on a chemical controller. Batches are slow, but you can switch any time."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "machine:bio_strain"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lactic_broth",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_plastic",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "生物塑料粒",
+    "en": "Bioplastic pellets"
+   },
+   "desc": {
+    "zh": "乳酸发酵液聚合成塑料粒，可以压塑料板和耐蚀管，省一条裂解线。",
+    "en": "Lactic broth polymerises into pellets for plate and lined pipe without a cracking line."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "machine:bio_batch_lactic"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:bioplastic_resin",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_plastic_use",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "塑料板交货",
+    "en": "Deliver bio plate"
+   },
+   "desc": {
+    "zh": "塑料粒在装配机压成塑料板。交一批进队伍仓库，算把这条路走通。",
+    "en": "Press pellets into plate in an assembler and hand a batch in."
+   },
+   "pos": [
+    14,
+    2
+   ],
+   "requires": [
+    "machine:bio_plastic"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plate_plastic",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_centrifuge",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "离心分出粗酶",
+    "en": "Spin out crude enzyme"
+   },
+   "desc": {
+    "zh": "离心机把酶液分成粗酶和失活细胞，剩下的发酵废液要接走，堵住就停。",
+    "en": "The centrifuge splits broth into crude enzyme and spent cells. Pipe the spent broth away or it stops."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "requires": [
+    "machine:bio_fermenter"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_centrifuge",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_biogas",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "废液变沼气",
+    "en": "Broth to biogas"
+   },
+   "desc": {
+    "zh": "发酵废液在化工控制器消化成沼气，烧给燃气锅炉回收蒸汽；不想用就送火炬或处理炉。",
+    "en": "Digest spent broth into biogas for the gas boiler, or burn and dispose of it."
+   },
+   "pos": [
+    12,
+    -2
+   ],
+   "requires": [
+    "machine:bio_centrifuge"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:biogas",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "firebrick",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_cells",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "失活细胞堆肥",
+    "en": "Compost spent cells"
+   },
+   "desc": {
+    "zh": "失活细胞在装配机压成肥料或配合饲料，不浪费一格仓库。",
+    "en": "Turn spent cells into fertiliser or feed instead of storing them."
+   },
+   "pos": [
+    14,
+    -2
+   ],
+   "requires": [
+    "machine:bio_centrifuge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fertilizer",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_column",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "层析提纯",
+    "en": "Purify on the column"
+   },
+   "desc": {
+    "zh": "层析柱用蒸馏水把粗酶洗成酶制剂，出层析废液。",
+    "en": "The column washes crude enzyme into a clean preparation and leaves column waste."
+   },
+   "pos": [
+    14,
+    0
+   ],
+   "requires": [
+    "machine:bio_centrifuge"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_chromatograph",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_enzyme",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "第一批酶制剂",
+    "en": "First enzyme preparation"
+   },
+   "desc": {
+    "zh": "酶制剂给化工降能耗，也是凝胶支架的胶联料。",
+    "en": "Enzyme lowers the power bill of chemistry and cross-links scaffolds."
+   },
+   "pos": [
+    16,
+    0
+   ],
+   "requires": [
+    "machine:bio_column"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "enzyme_prep",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_salt",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "废液回收盐",
+    "en": "Recover the salt"
+   },
+   "desc": {
+    "zh": "层析废液蒸干回收盐，盐又能回电解。",
+    "en": "Evaporate column waste to get salt back for electrolysis."
+   },
+   "pos": [
+    16,
+    -2
+   ],
+   "requires": [
+    "machine:bio_column"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:salt",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_lowtemp",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "酶法低温合成",
+    "en": "Cool chemistry with enzyme"
+   },
+   "desc": {
+    "zh": "放一份酶制剂手动选酶法配方做双酚，用电只有原来的四分之一。环氧同理。",
+    "en": "Put enzyme in and pick the enzyme recipe for bisphenol at a quarter of the power; epoxy works the same way."
+   },
+   "pos": [
+    18,
+    -2
+   ],
+   "requires": [
+    "machine:bio_enzyme"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:bisphenol",
+     "count": 10800
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_scaffold",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "凝胶支架",
+    "en": "Gel scaffolds"
+   },
+   "desc": {
+    "zh": "装配机用玻璃纤维和酶制剂做支架，组织就长在上面。",
+    "en": "Glass fibre and enzyme make the frame that tissue grows on."
+   },
+   "pos": [
+    18,
+    0
+   ],
+   "requires": [
+    "machine:bio_enzyme"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gel_scaffold",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "industrial_strain",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_seeder",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "支架接种",
+    "en": "Seed the scaffolds"
+   },
+   "desc": {
+    "zh": "接种台要支架、菌株和无菌培养基。",
+    "en": "The seeding bench takes scaffolds, strain and sterile medium."
+   },
+   "pos": [
+    20,
+    0
+   ],
+   "requires": [
+    "machine:bio_scaffold"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_seeder",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gel_scaffold",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_perfusion",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "灌流培养",
+    "en": "Perfusion culture"
+   },
+   "desc": {
+    "zh": "培养架一直灌营养液、排废液，一批要两分钟。要产量就多摆几架，泵组一台带四个。",
+    "en": "Racks need constant nutrient and drainage and take two minutes a batch. Add racks for output; one pump serves four."
+   },
+   "pos": [
+    22,
+    0
+   ],
+   "requires": [
+    "machine:bio_seeder"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_perfusion",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_inspect",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "成熟检测",
+    "en": "Maturity check"
+   },
+   "desc": {
+    "zh": "检测台按洁净度定合格数，车间越干净废品越少，不靠运气。",
+    "en": "The inspector passes a count set by cleanliness, not by luck."
+   },
+   "pos": [
+    24,
+    0
+   ],
+   "requires": [
+    "machine:bio_perfusion"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_inspector",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_tissue",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "成熟组织",
+    "en": "Mature tissue"
+   },
+   "desc": {
+    "zh": "合格组织是接合台的半边料。",
+    "en": "Passed tissue is one half of the bonding stage."
+   },
+   "pos": [
+    26,
+    0
+   ],
+   "requires": [
+    "machine:bio_inspect"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mature_tissue",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire_platinum",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_electrode",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "电极阵列",
+    "en": "Electrode arrays"
+   },
+   "desc": {
+    "zh": "铂线、耐热膜和成品芯片做电极阵列，接住组织发出的信号。",
+    "en": "Platinum wire, heat-resistant film and a chip make the arrays that read the tissue."
+   },
+   "pos": [
+    26,
+    2
+   ],
+   "requires": [
+    "machine:bio_inspect"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "electrode_array",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polyimide_film",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_bond",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "接合成神经组织",
+    "en": "Bond neural tissue"
+   },
+   "desc": {
+    "zh": "接合台把组织长到电极上，还要营养液养着。",
+    "en": "The bonder grows tissue onto the arrays while feeding it."
+   },
+   "pos": [
+    28,
+    0
+   ],
+   "requires": [
+    "machine:bio_tissue",
+    "machine:bio_electrode"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bio_bonder",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_train",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "训练成排产",
+    "en": "Train for scheduling"
+   },
+   "desc": {
+    "zh": "神经组织片加一台服务器在装配机上训练，服务器的算力就花在这里。用途是你选的。",
+    "en": "Train tissue in an assembler by spending a server's compute on it. You choose the purpose."
+   },
+   "pos": [
+    30,
+    0
+   ],
+   "requires": [
+    "machine:bio_bond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "processor_schedule",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "server_node",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_rack",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "第一架神经机架",
+    "en": "First neural rack"
+   },
+   "desc": {
+    "zh": "放进数据中心，要电、数据线够得着交换机柜、营养液和排废四路齐全。算力少，订单调度多。",
+    "en": "It goes in the data centre and needs power, a data link, nutrient and drainage. Little compute, many order slots."
+   },
+   "pos": [
+    32,
+    0
+   ],
+   "requires": [
+    "machine:bio_train"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_rack_neural",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t6",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_loop",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "八架分两组",
+    "en": "Eight racks in two loops"
+   },
+   "desc": {
+    "zh": "四架以上紧挨着走同一条供养回路，每架多给算力，但一架停全停。八架中间留一格空隙分两组，停一架只丢一半。",
+    "en": "Four or more racks side by side share a loop and give more compute, but one stoppage halts them all. Leave a gap to split eight into two groups."
+   },
+   "pos": [
+    34,
+    0
+   ],
+   "requires": [
+    "machine:bio_rack"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_rack_neural",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "processor_schedule",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_dispatch",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "省电路的调度控制器",
+    "en": "Leaner dispatch controller"
+   },
+   "desc": {
+    "zh": "两个排产处理器顶两个光模块，光子线没铺开也能做调度控制器。",
+    "en": "Two scheduling processors replace two optical modules in the dispatch controller."
+   },
+   "pos": [
+    32,
+    2
+   ],
+   "requires": [
+    "machine:bio_train"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dispatch_controller",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_cable",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_vision",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "改训图像检测",
+    "en": "Train for vision"
+   },
+   "desc": {
+    "zh": "激光源配服务器训成图像检测；已经训过排产的可以拿服务器重训。",
+    "en": "Train for vision with a laser source, or retrain a scheduling processor with another server."
+   },
+   "pos": [
+    30,
+    2
+   ],
+   "requires": [
+    "machine:bio_bond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "processor_vision",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "laser_source",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_tester",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "神经视觉检测台",
+    "en": "Neural vision tester"
+   },
+   "desc": {
+    "zh": "装在电路板厂里，出主板和五档检测台一样快，只要四分之一的电。",
+    "en": "In the board works it passes boards as fast as the tier five tester on a quarter of the power."
+   },
+   "pos": [
+    32,
+    4
+   ],
+   "requires": [
+    "machine:bio_vision"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "pcb_tester_neural",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g2",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_predict",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "改训预测维护",
+    "en": "Train for prediction"
+   },
+   "desc": {
+    "zh": "信号线配服务器训成预测维护，提前认出故障苗头。",
+    "en": "Train with signal wire and a server so it spots trouble early."
+   },
+   "pos": [
+    30,
+    -2
+   ],
+   "requires": [
+    "machine:bio_bond"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "processor_predict",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "signal_wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:bio_predict_rack",
+   "chapter": "machine:bio",
+   "title": {
+    "zh": "让服务器多活一倍",
+    "en": "Servers that last twice as long"
+   },
+   "desc": {
+    "zh": "预测维护机柜算普通机柜，但一台服务器能服役两倍时间，装配线轻松一半。",
+    "en": "A predictive rack counts as a normal one, but each server lasts twice as long."
+   },
+   "pos": [
+    32,
+    -2
+   ],
+   "requires": [
+    "machine:bio_predict"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_rack_predictive",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "server_node",
+     "count": 2
+    }
+   ]
+  }
+ ]
+}

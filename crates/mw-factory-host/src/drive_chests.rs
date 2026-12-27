@@ -65,6 +65,7 @@ impl FactoryState {
         out.extend(self.seaport.apply(world, device_events));
         out.extend(self.highbay.apply(world, device_events));
         self.datacenters.apply(device_events);
+        self.neural_racks.apply(device_events);
         out.extend(self.launch.apply(world, device_events));
         let mut chests = WithTrays {
             chests,
