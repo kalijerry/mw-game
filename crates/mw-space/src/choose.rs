@@ -51,8 +51,8 @@ pub fn choose<Id: Copy + Ord>(
     candidates: &[Candidate<Id>],
 ) -> Option<Id> {
     let here = candidates.iter().find(|c| Some(c.id) == current);
-    // 原来的空间没了（被拆或没加载）时不能算站稳。
-    if grounded && (current.is_none() || here.is_some()) {
+    // 原来的空间已消失或起飞后不再留人时，上一帧的接触不能继续锁定它。
+    if grounded && (current.is_none() || here.is_some_and(|c| c.hold != Hold::Never)) {
         return current;
     }
     if let Some(c) = best(

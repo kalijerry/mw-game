@@ -99,12 +99,20 @@ pub(super) fn hook(
     st: &mut AuthorityState,
     views: &BaseViews<'_>,
     player: PlayerId,
-    (pos, face): ([Coord; 3], u8),
+    (pos, face, look): ([Coord; 3], u8, u8),
     expect_rev: u64,
 ) -> Result<Option<Used>> {
     if let Some(p) = super::hand_use::bucket::plan_use(st, views, player, (pos, face), expect_rev)?
     {
         return Ok(Some(Used::Commit(Box::new(p))));
+    }
+    // 普通放置带朝向，潜行贴着砂轮搭建时不能扣掉手上的方块。
+    if look == mw_world::LOOK_NONE {
+        if let Some(used) =
+            super::hand_use::grindstone::plan_use(st, views, player, pos, expect_rev)?
+        {
+            return Ok(Some(used));
+        }
     }
     if let Some(used) = super::hand_use::ruin_door::plan_use(st, views, player, pos, expect_rev)? {
         return Ok(Some(used));

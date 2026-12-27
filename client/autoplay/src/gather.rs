@@ -159,6 +159,7 @@ impl Bot {
                 self.kit();
             }
             self.tidy()?;
+            self.forage();
             // 镐挖着挖着会断，断了先补一把。
             let need = self
                 .game

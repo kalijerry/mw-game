@@ -117,8 +117,7 @@ impl Content {
         recipes: &RecipeRegistry,
         blocks: &dyn BlockRegistry,
     ) -> Result<Self, ContentError> {
-        let mut d: Tier1 =
-            serde_json::from_str(SHELL_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let mut d = crate::chem_extra::shell_chem_def().map_err(|e| ContentError(e.to_string()))?;
         let acid: Tier1 =
             serde_json::from_str(ACID_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.fluid_recipes.extend(acid.fluid_recipes);
