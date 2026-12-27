@@ -76,6 +76,30 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     },
     // 浮选机：暂定与尾砂分离机同功率。
     StationBalance {
+        station: "sieve_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 3000,
+    },
+    StationBalance {
+        station: "shaking_table_t2",
+        tier: 2,
+        power: 1,
+        default_ms: 8000,
+    },
+    StationBalance {
+        station: "jig_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 4000,
+    },
+    StationBalance {
+        station: "roaster_t3",
+        tier: 3,
+        power: 2,
+        default_ms: 6000,
+    },
+    StationBalance {
         station: "flotation_t3",
         tier: 3,
         power: 2,

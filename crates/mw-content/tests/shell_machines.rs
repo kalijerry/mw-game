@@ -192,6 +192,8 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
     want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
+    let rough = "sieve_t2 shaking_table_t2 jig_t3 roaster_t3";
+    want_mapped.extend(rough.split(' ').map(String::from));
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
     let forge = "item_in item_out catalyst_in residue_out";

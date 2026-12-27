@@ -215,10 +215,20 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
             .into_iter()
             .map(|e| e.id)
             .filter(|id| {
-                ["base:washed_", "base:concentrate_"]
-                    .iter()
-                    .any(|p| id.starts_with(p))
+                [
+                    "base:washed_",
+                    "base:concentrate_",
+                    "base:sized_",
+                    "base:roasted_",
+                ]
+                .iter()
+                .any(|p| id.starts_with(p))
                     || [
+                        "base:sieve_t2",
+                        "base:shaking_table_t2",
+                        "base:jig_t3",
+                        "base:roaster_t3",
+                        "base:granulated_slag",
                         "base:flotation_t3",
                         "base:flotation_reagent",
                         "base:nickel_matte",

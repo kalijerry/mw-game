@@ -20652,6 +20652,16 @@
       },
       "model": "faces"
     },
+    "base:jig_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_wash_water_t3",
+        "side": "tech_pearl_machine_wash_water_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:kiln_brick": {
       "faces": {
         "all": "ruin_brick"
@@ -28923,6 +28933,16 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:roaster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -30518,6 +30538,16 @@
       },
       "model": "faces"
     },
+    "base:shaking_table_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:sheet_glass": {
       "faces": {
         "all": "glass"
@@ -31313,6 +31343,16 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shrub"
+    },
+    "base:sieve_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
     },
     "base:signal_cable": {
       "emission": 0.35,

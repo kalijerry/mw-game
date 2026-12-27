@@ -8,9 +8,9 @@ from pack_item_rules_wide import WIDE_RULES
 
 RULES = """
 shock_powder | sack ~leaf
-lithium_salt | dust water
+lithium_salt|powder_cobalt | dust water
 separator_film | plaque glass
-electrode_slurry | dust violet
+electrode_slurry|powder_vanadium | dust violet
 wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
@@ -32,8 +32,8 @@ body_wet | plaque water
 body_painted | plaque amber
 lye | dust snow
 alum_liquor | dust bronze
-alum_hydroxide | dust pearl
-alumina | dust glass
+alum_hydroxide|powder_gallium | dust pearl
+alumina|powder_germanium | dust glass
 foil_aluminum | plaque ~steel
 profile_aluminum | rod ~steel
 cement_feed | dust bronze
@@ -43,7 +43,7 @@ clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
 copper_charge | sack bronze
-copper_matte | lump slate
+copper_matte|nickel_matte | lump slate
 blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
@@ -89,7 +89,7 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine|nickel_matte|red_mud | lump copper
+rocket_engine|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
 rocket_booster_used | ingot bronze
@@ -122,7 +122,7 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand|roasted_.*|granulated_slag | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
@@ -136,7 +136,7 @@ ruin_scrap_valve|part_valve | plaque iron valve
 ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.* | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.*|sized_.* | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
 red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet

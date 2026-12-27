@@ -42,7 +42,7 @@
       "chain": "蒸汽锤 → 跳汰 → 焙烧脱硫，收硫",
       "quests": {"step": 9, "process": 10, "line": 5, "plant": 1},
       "state": "部分",
-      "issue": 4861
+      "issue": 5029
     },
     {
       "name": "耐火材料与炉衬",

@@ -169,7 +169,14 @@ fn wheel(key: &str) -> Option<Value> {
 }
 
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
-const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
+const SHAFT_DRIVEN: &[&str] = &[
+    "washer_t1",
+    "alloyer_t1",
+    "sieve_t2",
+    "shaking_table_t2",
+    "jig_t3",
+    "roaster_t3",
+];
 
 /// 电气时代的传感和开关器件用真空管做逻辑件，不用继电器。
 const TUBE_LOGIC: &[&str] = &["sensor_stock", "threshold_switch"];
