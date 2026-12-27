@@ -47,6 +47,8 @@ given! {
     "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
+    "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";
+    "sky_array_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";

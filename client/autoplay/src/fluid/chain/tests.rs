@@ -139,3 +139,38 @@ fn a_direct_source_beats_a_cheap_last_machine_with_a_long_tail() {
     let names: Vec<_> = line.iter().map(|s| s.machine.as_str()).collect();
     assert_eq!(names, ["separator", "oven"]);
 }
+
+/// 炼钢的样子：中间一级进铁水和氧气，氧气出在分离机的第二个罐。
+#[test]
+fn a_middle_stage_takes_a_branch_from_a_second_tank() {
+    let fluids = vec![
+        recipe("furnace", &[], &[("ore", 6)], &[("iron", 500)], &[]),
+        recipe(
+            "separator",
+            &[],
+            &[],
+            &[("nitrogen", 800), ("oxygen", 200)],
+            &[],
+        ),
+        recipe(
+            "converter",
+            &[("iron", 500), ("oxygen", 200)],
+            &[],
+            &[("steel", 500)],
+            &[],
+        ),
+        recipe("mould", &[("steel", 500)], &[], &[], &[("ingot", 5)]),
+    ];
+    let machine = |r: &FluidRecipe| r.station.clone();
+    let cost = |_: &str| 1.0;
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let plan = book.plan("ingot", &inputs(&[("steel", 500)]), &[]).unwrap();
+    let names = |l: &[Stage]| l.iter().map(|s| s.machine.clone()).collect::<Vec<_>>();
+    assert_eq!(names(&plan.main), ["furnace", "converter", "mould"]);
+    assert_eq!(names(&plan.side), ["separator"]);
+    assert_eq!((plan.join, plan.side_outlet, plan.side_ml), (1, 2, 200));
+}

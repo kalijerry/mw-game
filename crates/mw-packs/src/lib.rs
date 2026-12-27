@@ -208,6 +208,7 @@ pub use site_page::{
     plant_page,
     rail_page,
     tether_page,
+    with_ride,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
