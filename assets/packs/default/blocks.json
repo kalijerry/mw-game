@@ -12948,7 +12948,7 @@
       "faces": {
         "down": "deco_stone_brick",
         "side": "deco_stone_brick",
-        "up": "tech_timber_table_level_down_teal"
+        "up": "tech_timber_table_link_violet"
       },
       "model": "faces"
     },
