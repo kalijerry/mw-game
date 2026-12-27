@@ -1,0 +1,556 @@
+{
+ "chapters": [
+  {
+   "id": "farm:orchard",
+   "title": {
+    "zh": "果树与林木",
+    "en": "Orchard and woodland"
+   },
+   "group": {
+    "zh": "农牧与厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "sapling",
+   "order": 2
+  }
+ ],
+ "quests": [
+  {
+   "id": "farm:shears",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "剪叶取苗",
+    "en": "Snip saplings"
+   },
+   "desc": {
+    "zh": "拆树叶有机会掉树苗，特种树要走远些才找得到。",
+    "en": "Leaves can drop saplings; rare trees grow farther out."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine"
+     ],
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:plant",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "栽下树苗",
+    "en": "Plant a sapling"
+   },
+   "desc": {
+    "zh": "树苗种在土上，过一阵长成整棵树。",
+    "en": "A sapling on soil grows into a tree."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "farm:shears"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:grove",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "寻特种树",
+    "en": "Find a rare grove"
+   },
+   "desc": {
+    "zh": "坚果、柑橘、枫、果树等成片长在特定地带，带一株苗回来。",
+    "en": "Rare trees grow in groves; bring a sapling home."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "farm:plant"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sapling_nut",
+      "sapling_citrus",
+      "sapling_maple",
+      "sapling_fruit"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:rare_plant",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "移栽特种树",
+    "en": "Transplant it"
+   },
+   "desc": {
+    "zh": "特种树种在家门口，以后采果和取汁不用再跑远路。",
+    "en": "Grow the rare tree at home to skip the long trip."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "farm:grove"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "sapling_nut",
+      "sapling_citrus",
+      "sapling_maple",
+      "sapling_fruit"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:fruit",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "树上的果子",
+    "en": "Fruit from leaves"
+   },
+   "desc": {
+    "zh": "拆果树、柑橘和坚果树的叶子掉果子，比掉树苗常见。",
+    "en": "Fruit leaves drop fruit more often than saplings."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "farm:rare_plant"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "nut",
+      "citrus",
+      "wild_fruit"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:fruit_stock",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "果子供货",
+    "en": "Fruit supply"
+   },
+   "desc": {
+    "zh": "多余的果子交上去，做点心和沙拉都用得着。",
+    "en": "Spare fruit goes to the pantry for sweets and salads."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "farm:fruit"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "nut",
+      "citrus",
+      "wild_fruit"
+     ],
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "farm:tap",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "装汁嘴",
+    "en": "Fit a sap tap"
+   },
+   "desc": {
+    "zh": "汁嘴水平贴着枫原木放，树液自己往里滴。",
+    "en": "A tap beside a maple log collects sap on its own."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "farm:rare_plant"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sap_tap",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sapling",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "farm:syrup",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "熬枫糖浆",
+    "en": "Maple syrup"
+   },
+   "desc": {
+    "zh": "四份树液熬出一件糖浆，从汁嘴的出货里拿。",
+    "en": "Four shares of sap make one syrup from the tap."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "farm:tap"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "syrup_maple",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "farm:syrup_supply",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "糖浆供货",
+    "en": "Syrup supply"
+   },
+   "desc": {
+    "zh": "多装几个汁嘴，糖浆就能稳定交货。",
+    "en": "More taps make a steady syrup delivery."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "farm:syrup"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "syrup_maple",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  },
+  {
+   "id": "farm:nursery",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "苗圃",
+    "en": "Nursery"
+   },
+   "desc": {
+    "zh": "苗圃放进两种树苗、浇上水，自己育出新苗。",
+    "en": "Load two saplings and water; the nursery raises more."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "farm:plant"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nursery_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:seedlings",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "批量育苗",
+    "en": "Raise seedlings"
+   },
+   "desc": {
+    "zh": "育出的苗攒一批，够铺一片树场。",
+    "en": "Collect enough saplings to lay out a plantation."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "farm:nursery"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:plantation",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "铺开树场",
+    "en": "Plantation"
+   },
+   "desc": {
+    "zh": "成片栽下去，木头不用再进野林砍。",
+    "en": "Plant a whole stand and stop logging the wild."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "farm:seedlings"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine",
+      "sapling_maple"
+     ],
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "farm:fell",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "轮伐",
+    "en": "Harvest the stand"
+   },
+   "desc": {
+    "zh": "树场长成后整片放倒，回收的苗再种回去。",
+    "en": "Fell the grown stand and replant from its drops."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "farm:plantation"
+   ],
+   "tasks": [
+    {
+     "type": "break",
+     "block": [
+      "log",
+      "log_birch",
+      "log_pine"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sapling",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:sawmill",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "锯木台",
+    "en": "Sawmill"
+   },
+   "desc": {
+    "zh": "锯木台出板比手工多四分之一，还多出锯末。",
+    "en": "A sawmill gets a quarter more planks, plus sawdust."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "farm:fell"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sawmill_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:planks",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "成批出板",
+    "en": "Plank supply"
+   },
+   "desc": {
+    "zh": "树场的原木锯成板交货，建材不愁。",
+    "en": "Saw the stand's logs into planks and deliver them."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "farm:sawmill"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "plank",
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000,
+   "optional": true
+  }
+ ]
+}

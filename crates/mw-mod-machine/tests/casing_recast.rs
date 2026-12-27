@@ -167,6 +167,7 @@ fn a_seventh_tier_casing_is_infused_with_platinum_and_star_particles() {
     let (mut shop, spot) = powered("base:foundry_controller_t3", 3);
     let platinum = shop.fluid_id("molten_platinum").unwrap();
     let base = shop.items().id("casing_t6").unwrap().0;
+    let shell = shop.items().id("tungsten_platinum_shell").unwrap().0;
     let particle = shop.items().id("stellar_particle").unwrap().0;
     let out = shop.items().id("casing_t7").unwrap().0;
     let want = shop
@@ -177,8 +178,9 @@ fn a_seventh_tier_casing_is_infused_with_platinum_and_star_particles() {
         .id;
     shop.set_recipe_choice(spot, Some(want)).unwrap();
     shop.with_machine(spot, |m| {
-        m.tanks_in[0].write().unwrap().fill(platinum, 800).unwrap();
+        m.tanks_in[0].write().unwrap().fill(platinum, 400).unwrap();
         ItemIo::insert(m, base, 1);
+        ItemIo::insert(m, shell, 1);
         ItemIo::insert(m, particle, 4)
     })
     .unwrap();

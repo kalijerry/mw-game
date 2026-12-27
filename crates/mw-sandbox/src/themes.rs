@@ -44,6 +44,7 @@ pub const THEMES: &[(&str, &str)] = themes! {
     "pack_upgrades"
     "hammers"
     "preserve"
+    "assay"
     "ruins"
 };
 
@@ -75,6 +76,7 @@ pub(crate) fn tool_group(theme: &str) -> Option<&'static [&'static str]> {
             "dried_berry",
             "dried_mushroom",
         ]),
+        "assay" => Some(&["streak_plate"]),
         _ => None,
     }
 }

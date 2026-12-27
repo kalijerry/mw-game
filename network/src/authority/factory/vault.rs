@@ -24,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod blocks;
+mod supply;
 mod vault_apply;
 mod web;
 pub(in crate::authority) use vault_apply::current_rev;
