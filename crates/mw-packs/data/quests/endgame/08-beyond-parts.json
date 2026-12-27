@@ -502,15 +502,15 @@
         "en": "Tier 7 actuator"
       },
       "desc": {
-        "zh": "只能在组件线上总装，四件一批。",
-        "en": "Assembled only on the component line, four at a time."
+        "zh": "关节靠渗氮柔轮减速。组件线上拿四件六档执行件配柔轮和润滑脂，一批四件。",
+        "en": "Tier 7 joints run on nitrided flexsplines. The component line builds four at once from tier 6 actuators, flexsplines and grease."
       },
       "pos": [
         6,
         6
       ],
       "requires": [
-        "endgame:platinum_forms"
+        "endgame:flexspline"
       ],
       "tasks": [
         {
@@ -545,6 +545,138 @@
           "type": "place",
           "block": "component_line_controller_t7",
           "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:flexspline",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "渗氮柔轮",
+        "en": "Nitrided flexspline"
+      },
+      "desc": {
+        "zh": "铂板旋压成薄壁杯，再进铸造厂通氮气渗硬，薄而不裂。",
+        "en": "Spin platinum plate into a thin cup, then harden it with nitrogen in the foundry."
+      },
+      "pos": [
+        4,
+        8
+      ],
+      "requires": [
+        "endgame:platinum_forms"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:flexspline",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_platinum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring_cryo",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "深冷环坯",
+        "en": "Cryo-treated ring"
+      },
+      "desc": {
+        "zh": "星熔合金锻成环坯，泡液氮把尺寸稳住，之后磨削才不走样。",
+        "en": "Forge stellar alloy into rings and soak them in liquid nitrogen so they hold size when ground."
+      },
+      "pos": [
+        6,
+        8
+      ],
+      "requires": [
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:stellar_ring_cryo",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lubricating_grease",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:bearing",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "星熔轴承",
+        "en": "Stellar bearing"
+      },
+      "desc": {
+        "zh": "两只深冷环配润滑脂在车床上研磨成套，结构段和施工段靠它转动。",
+        "en": "Lap two cold-treated rings with grease. The structure and assembly segments turn on these."
+      },
+      "pos": [
+        8,
+        8
+      ],
+      "requires": [
+        "endgame:ring_cryo"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stellar_bearing",
+          "count": 6
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "casing_t5",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:magnet",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "星熔磁芯",
+        "en": "Stellar core"
+      },
+      "desc": {
+        "zh": "熔料在氩气里急冷成带，绕上铂线在电解机里磁场退火，能源段和控制段要用。",
+        "en": "Quench the melt into ribbon under argon, wind it with platinum wire and anneal it. Power and control need these."
+      },
+      "pos": [
+        10,
+        8
+      ],
+      "requires": [
+        "endgame:stellar"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stellar_core",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_platinum",
+          "count": 8
         }
       ]
     }
