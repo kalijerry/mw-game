@@ -68,6 +68,8 @@ impl<W: BlockAccess, R: BlockRegistry> VoxelView for WorldView<'_, W, R> {
             "sand" | "red_sand" | "gravel" => Surface::Sand,
             "clay" | "silt" => Surface::Mud,
             "snow" => Surface::Snow,
+            "asphalt_road" => Surface::Road,
+            "modified_road" => Surface::PavedRoad,
             _ => Surface::Plain,
         }
     }
