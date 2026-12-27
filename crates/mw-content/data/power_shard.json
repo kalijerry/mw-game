@@ -144,6 +144,22 @@
    "free": "recover"
   },
   {
+   "block": "base:hrsg_double_t3",
+   "tier": 3,
+   "width": 1,
+   "max_output": 200,
+   "priority": 1,
+   "free": "hrsg:2"
+  },
+  {
+   "block": "base:hrsg_triple_t4",
+   "tier": 4,
+   "width": 1,
+   "max_output": 500,
+   "priority": 1,
+   "free": "hrsg:3"
+  },
+  {
    "block": "base:hand_crank_t0",
    "tier": 0,
    "width": 1,
@@ -198,7 +214,7 @@
   {"block": "base:tunnel_kiln", "class": 2},
   {"block": "base:gas_boiler", "class": 2},
   {"block": "base:annealing_furnace", "class": 2},
-  {"block": "base:roaster_t3", "class": 2},
+  {"block": "base:roaster_t2", "class": 2},
   {"block": "base:hot_stove", "class": 3},
   {"block": "base:iron_blast_furnace", "class": 3},
   {"block": "base:desulfur_ladle", "class": 3},
@@ -237,6 +253,8 @@
   }
  ],
  "cables": [
+  {"block": "base:sc_cable_ln2_t6", "tier": 6, "capacity": 3000},
+  {"block": "base:sc_cable_lhe_t6", "tier": 6, "capacity": 3000},
   {
    "block": "base:energy_port_t1_w1",
    "tier": 1,
@@ -357,6 +375,12 @@
    "tier": 7,
    "capacity": 81000,
    "switch": true
+  },
+  {
+   "block": "base:zone_breaker",
+   "tier": 7,
+   "capacity": 81000,
+   "breaker": true
   },
   {
    "block": "base:grid_meter",

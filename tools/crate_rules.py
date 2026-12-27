@@ -52,6 +52,7 @@ CRATES = {
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-coord", "mw-endgame", "mw-power"}),
     "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-extraction": ("crates/mw-extraction", set()),
+    "mw-heavyhaul": ("crates/mw-heavyhaul", set()),
     "mw-filter": ("crates/mw-filter", set()),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-fauna": ("crates/mw-fauna", {"mw-worldgen", "serde", "serde_json"}),
@@ -72,7 +73,7 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),

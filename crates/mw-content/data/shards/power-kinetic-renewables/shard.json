@@ -92,6 +92,26 @@
    "tier": 2
   },
   {
+   "id": "base:hrsg_double_t3",
+   "kind": "block",
+   "fields": {
+    "exhaust_permille": 400,
+    "warm_s": 90,
+    "needs": "running_generator"
+   },
+   "tier": 3
+  },
+  {
+   "id": "base:hrsg_triple_t4",
+   "kind": "block",
+   "fields": {
+    "exhaust_permille": 460,
+    "warm_s": 240,
+    "needs": "running_generator"
+   },
+   "tier": 4
+  },
+  {
    "id": "base:blade_wood",
    "kind": "item",
    "fields": {

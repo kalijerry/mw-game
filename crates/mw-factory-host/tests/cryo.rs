@@ -135,3 +135,30 @@ fn only_a_fed_magnet_keeps_the_device_beside_it_cold() {
     s.step();
     assert_eq!(s.state.cryo(&devices), [false, false, false]);
 }
+
+#[test]
+fn a_superconducting_cable_only_carries_its_rating_while_cold() {
+    let mut s = Site::new();
+    s.powered(1, "cooling_tower_wet_t4");
+    s.put(at(2, 4), "cooling_water_main");
+    s.put(at(3, 4), "cooling_water_main");
+    s.powered_t6(4, "nitrogen_liquefier_t6");
+    for x in 5..=8 {
+        s.put(at(x, 4), "cryo_pipe_vacuum");
+    }
+    let cable = at(7, 5);
+    s.put(cable, "sc_cable_ln2_t6");
+    s.fill(1, "water", 4000);
+    let carries = |s: &Site| s.state.industry.shop.factory.cable_capacity(cable);
+    s.step();
+    assert_eq!(carries(&s), Some(3_000), "没装氮气");
+    s.fill(4, "nitrogen", 4000);
+    s.step();
+    assert_eq!(carries(&s), Some(54_000));
+    let cut = at(6, 4);
+    s.world.set_block(cut, AIR);
+    let events = s.world.drain_events();
+    s.state.on_events(&s.world, &events, &mut s.chests);
+    s.step();
+    assert_eq!(carries(&s), Some(3_000));
+}

@@ -1151,6 +1151,40 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:m_decay",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "蚀钢镐",
+    "en": "Decay steel pickaxe"
+   },
+   "desc": {
+    "zh": "蚀钢锭配三级灌质钢镐做成四级蚀钢镐，接着往深处挖。",
+    "en": "Combine decay steel with a tier three infused pickaxe for the tier four decay pickaxe."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "light:m_inf_tool"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "decay_steel_pickaxe_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_bronze",
+     "count": 4
+    }
+   ],
+   "optional": true
   }
  ]
 }

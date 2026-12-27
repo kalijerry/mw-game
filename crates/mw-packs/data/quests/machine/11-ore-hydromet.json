@@ -1,0 +1,417 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_hydromet",
+   "title": {
+    "zh": "浮选药剂与电解",
+    "en": "Reagents and refining"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "lead_slime",
+   "order": 125
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:activator",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "换一种药剂",
+    "en": "Another reagent"
+   },
+   "desc": {
+    "zh": "黄药捞本金属。活化剂让铅矿洗矿浮出锌精矿、带出银，锌矿洗矿反过来出铅、带出锗。",
+    "en": "Activator floats zinc out of washed lead with silver, or lead out of washed zinc with germanium."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "reagent_activator",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:activated_zinc",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "铅矿里要锌",
+    "en": "Zinc from lead ore"
+   },
+   "desc": {
+    "zh": "缺锌又有铅矿时，用活化剂浮出锌精矿交一批。",
+    "en": "Short of zinc but rich in lead: float zinc concentrate and ship it."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "concentrate_zinc",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "powder_silver",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_zinc",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:activator"
+   ]
+  },
+  {
+   "id": "machine:depressant",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "压住不要的",
+    "en": "Depress the rest"
+   },
+   "desc": {
+    "zh": "抑制剂把铁矿反浮选，精矿多两成半但什么伴生都没有。",
+    "en": "Depressant runs iron in reverse: a quarter more concentrate, no by-product."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "reagent_depressant",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nickel_split",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "镍铜分离",
+    "en": "Split nickel ore"
+   },
+   "desc": {
+    "zh": "抑制剂压住镍，镍矿洗矿浮出铜精矿和钴。",
+    "en": "With nickel held down, washed nickel gives copper concentrate and cobalt."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "concentrate_copper",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "powder_cobalt",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_nickel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:depressant"
+   ]
+  },
+  {
+   "id": "machine:cast_nickel",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "镍阳极",
+    "en": "Nickel anodes"
+   },
+   "desc": {
+    "zh": "焙砂不直接炼锭，铸成阳极板去电解。",
+    "en": "Cast the calcine into anodes for refining."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:anode_nickel",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nickel_slime",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "槽底的贵货",
+    "en": "What settles below"
+   },
+   "desc": {
+    "zh": "电解镍阳极，出的锭不少，还多一份阳极泥，铂族从这里来。",
+    "en": "Refining nickel anodes keeps the metal and adds slime for the platinum line."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "anode_slime",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:cast_nickel"
+   ]
+  },
+  {
+   "id": "machine:cast_lead",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "铅阳极",
+    "en": "Lead anodes"
+   },
+   "desc": {
+    "zh": "铅焙砂同样能铸板电解。",
+    "en": "Lead calcine casts into anodes too."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:anode_lead",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:lead_slime",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "铅阳极泥",
+    "en": "Lead slime"
+   },
+   "desc": {
+    "zh": "电解铅攒下的泥里有金和银。",
+    "en": "Lead refining leaves a slime holding gold and silver."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "lead_slime",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:cast_lead"
+   ]
+  },
+  {
+   "id": "machine:lead_precious",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "从泥里提金银",
+    "en": "Silver and gold back"
+   },
+   "desc": {
+    "zh": "化工控制器里用硫酸处理铅阳极泥，提出银粉和金粉交货。",
+    "en": "Strip the lead slime with acid and ship the silver and gold."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_silver",
+     "count": 16
+    },
+    {
+     "type": "submit",
+     "item": "powder_gold",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_gold",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:lead_slime"
+   ]
+  },
+  {
+   "id": "machine:zinc_leach",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "酸浸锌焙砂",
+    "en": "Leach the calcine"
+   },
+   "desc": {
+    "zh": "锌焙砂用硫酸浸出成硫酸锌溶液，剩下浸出渣。",
+    "en": "Acid turns zinc calcine into sulfate liquor and leaves a residue."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "leach_residue",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "brick",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:zinc_winning",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "电积锌",
+    "en": "Win the zinc"
+   },
+   "desc": {
+    "zh": "硫酸锌溶液进电解机出锭，四份焙砂得六锭，比熔炉多一锭，酸还能回八成。",
+    "en": "Electrowinning gives six ingots per four calcine and returns most of the acid."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ingot_zinc",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:zinc_leach"
+   ],
+   "optional": true,
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:residue_germanium",
+   "chapter": "machine:ore_hydromet",
+   "title": {
+    "zh": "渣里提锗",
+    "en": "Germanium from residue"
+   },
+   "desc": {
+    "zh": "浸出渣攒够八份加碱液，再提一点锗。",
+    "en": "Eight residues and lye give a little more germanium."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_germanium",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "discrete_part",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:zinc_leach"
+   ]
+  }
+ ]
+}

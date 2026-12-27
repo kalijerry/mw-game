@@ -1,0 +1,624 @@
+{
+ "chapters": [
+  {
+   "id": "machine:cryo",
+   "title": {
+    "zh": "智能时代：低温与超导",
+    "en": "Smart era: cryogenics and superconductors"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "sc_magnet",
+   "order": 78
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:helium_separator",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "提氦塔",
+    "en": "Helium separator"
+   },
+   "desc": {
+    "zh": "裂解和空分剩下的轻气里混着一点氦。提氦塔专门把它分出来，大部分气体只能白白过一遍。",
+    "en": "The light gas left over from cracking holds a little helium. The separator takes it out; most of the gas just passes through."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "helium_separator_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:first_helium",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "第一罐氦",
+    "en": "First helium"
+   },
+   "desc": {
+    "zh": "轻气要过很多才攒得出一点氦，先存够一批再开冷站。",
+    "en": "It takes a lot of light gas to gather a little helium. Bank a batch before starting the cold plant."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:helium_separator"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:helium",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "linkage",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:helium_loss",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "跑掉的氦",
+    "en": "Boil-off"
+   },
+   "desc": {
+    "zh": "氦制冷机每跑一轮只收回九成，剩下的进了回收管。没地方放它就停机。",
+    "en": "Each refrigerator cycle gets back nine parts in ten; the rest goes to the recovery line. With nowhere to put it the machine stops."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:first_helium"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:helium_spent",
+     "count": 500
+    }
+   ]
+  },
+  {
+   "id": "machine:helium_purifier",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "氦纯化",
+    "en": "Purification"
+   },
+   "desc": {
+    "zh": "回收的脏氦纯化后能回去接着用，比重新提氦省得多。不回收就只能烧掉。",
+    "en": "Cleaned-up return gas goes straight back into the cycle and is far cheaper than new helium. Otherwise it is flared."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:helium_loss"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "helium_purifier_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nitrogen_liquefier",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "液氮机组",
+    "en": "Nitrogen liquefier"
+   },
+   "desc": {
+    "zh": "液氮比液氦便宜得多，超导电缆走液氮时载流低一半，冷站也小得多。",
+    "en": "Liquid nitrogen is far cheaper than liquid helium. A cable run on it carries half as much but needs a much smaller plant."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nitrogen_liquefier_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "linkage",
+     "count": 6
+    }
+   ]
+  },
+  {
+   "id": "machine:tape_coater",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "镀膜机",
+    "en": "Tape coater"
+   },
+   "desc": {
+    "zh": "超导层只有薄薄一层，要在金属基带上一层层长出来。",
+    "en": "The superconducting layer is very thin and is grown layer by layer on a metal tape."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tape_coater_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_nickel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_substrate",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "金属基带",
+    "en": "Metal substrate"
+   },
+   "desc": {
+    "zh": "镍合金基带要平整耐热，后面每一步都长在它上面。",
+    "en": "A flat, heat-tolerant nickel alloy strip. Every later step grows on top of it."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:tape_coater"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hts_substrate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_buffer",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "缓冲层",
+    "en": "Buffer layer"
+   },
+   "desc": {
+    "zh": "先铺一层氧化镁，挡住金属往超导层里扩散。",
+    "en": "A magnesium oxide layer comes first, keeping the metal from diffusing into the superconductor."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:hts_substrate"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:hts_buffered",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "magnesium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_film",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "沉积超导层",
+    "en": "Deposition"
+   },
+   "desc": {
+    "zh": "钇、铜一起沉积到缓冲层上。钇来自稀土分离的重组分。",
+    "en": "Yttrium and copper are laid onto the buffer. The yttrium comes from the heavy cut of rare earth separation."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:hts_buffer"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:hts_film",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:oxygen_anneal",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "充氧退火",
+    "en": "Oxygen anneal"
+   },
+   "desc": {
+    "zh": "膜刚长出来还不超导，要在炉里吸足氧。",
+    "en": "A fresh film does not superconduct yet. It has to take up oxygen in a furnace."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:hts_film"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "oxygen_anneal_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_fast",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "空气退火",
+    "en": "Annealing in air"
+   },
+   "desc": {
+    "zh": "用压缩空气退火很快，出来的带材载流低一档，做电缆走液氮够用。",
+    "en": "Annealing in compressed air is quick and gives the lower grade, good enough for a nitrogen cable."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:oxygen_anneal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:hts_annealed",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_silver",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_slow",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "纯氧慢退火",
+    "en": "Slow oxygen anneal"
+   },
+   "desc": {
+    "zh": "纯氧里慢慢退，时间是四倍，换来高载流带材。磁体只认这一种。",
+    "en": "Four times as long in pure oxygen buys high-current tape. Magnets take only this kind."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:oxygen_anneal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:hts_annealed_high",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_silver",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:hts_tape",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "分切镀银",
+    "en": "Slit and plate"
+   },
+   "desc": {
+    "zh": "镀上银、切成窄带，一张膜带出四条超导带材和一点边角。",
+    "en": "Plated with silver and slit narrow, one film gives four lengths of tape and some scrap."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:hts_fast"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hts_tape",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:tape_recovery",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "边角回收",
+    "en": "Scrap recovery"
+   },
+   "desc": {
+    "zh": "边角用硝酸溶开能回收钇和银，稀土紧张时很值。",
+    "en": "Dissolving scrap in nitric acid gives back yttrium and silver, worth it when rare earths are short."
+   },
+   "pos": [
+    7,
+    2
+   ],
+   "requires": [
+    "machine:hts_tape"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxide_yttrium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:cable_ln2",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "液氮超导电缆",
+    "en": "Nitrogen cable"
+   },
+   "desc": {
+    "zh": "每一格电缆都要挨着液氮管分到冷量，才能过五万四的电；断了冷就只剩三千。",
+    "en": "Each cable block needs cold from an adjacent nitrogen pipe to carry 54,000; without it only 3,000 gets through."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "machine:hts_tape",
+    "machine:nitrogen_liquefier"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sc_cable_ln2_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cryo_pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:cable_run",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "一段主干",
+    "en": "A trunk run"
+   },
+   "desc": {
+    "zh": "短距离大电流才划算。长线的漏冷和机组耗电会吃掉省下的铜。",
+    "en": "It pays over short heavy-current runs. On long ones leakage and plant power eat what you save."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:cable_ln2"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sc_cable_ln2_t6",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cryo_pipe_vacuum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:tape_high",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "高载流带材",
+    "en": "High-current tape"
+   },
+   "desc": {
+    "zh": "高载流带材留给液氦电缆和磁体。",
+    "en": "Keep high-current tape for helium cables and magnets."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "machine:hts_slow"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "hts_tape_high",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:cable_lhe",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "液氦超导电缆",
+    "en": "Helium cable"
+   },
+   "desc": {
+    "zh": "同样一格能过十万八，代价是整套氦系统。",
+    "en": "The same block carries 108,000, at the price of a whole helium system."
+   },
+   "pos": [
+    7,
+    3
+   ],
+   "requires": [
+    "machine:tape_high",
+    "machine:first_helium"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sc_cable_lhe_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cryo_pipe_vacuum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:magnet_from_tape",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "超导磁体",
+    "en": "Superconducting magnet"
+   },
+   "desc": {
+    "zh": "磁体绕高载流带材，再用液氦管冷下来才起作用。",
+    "en": "A magnet is wound from high-current tape and only works once a helium pipe has cooled it."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "requires": [
+    "machine:tape_high",
+    "machine:helium_purifier"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "sc_magnet",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t6",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:magnet_beam",
+   "chapter": "machine:cryo",
+   "title": {
+    "zh": "束线磁铁",
+    "en": "Beam magnets"
+   },
+   "desc": {
+    "zh": "一台超导磁体能拆成束流装置要用的弯转磁铁和聚焦磁铁，比常规做法省料。",
+    "en": "A superconducting magnet can be turned into bending and focusing magnets for the accelerator with less material."
+   },
+   "pos": [
+    9,
+    3
+   ],
+   "requires": [
+    "machine:magnet_from_tape"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:beam_quad",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}
