@@ -1,0 +1,7 @@
+well_bit_soft
+well_bit_medium
+well_bit_hard
+well_mud_light
+well_mud_heavy
+well_casing
+well_gauge

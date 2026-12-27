@@ -1,0 +1,11 @@
+anode_slime
+slime_residue
+pgm_insoluble
+rhodium_iridium_residue
+powder_palladium
+powder_rhodium
+powder_iridium
+powder_osmium
+powder_ruthenium
+pt_catalyst
+spent_pt_catalyst

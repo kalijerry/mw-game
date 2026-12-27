@@ -91,6 +91,34 @@
       "quests": {"step": 4, "process": 5, "line": 5, "plant": 0},
       "state": "部分",
       "issue": 5281
+    },
+    {
+      "name": "辐照与冷却",
+      "chain": "靶件制造 → 堆内或束流辐照 → 水池冷却 → 屏蔽转运",
+      "quests": {"step": 3, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5371
+    },
+    {
+      "name": "热室拆解与用途",
+      "chain": "远程切割 → 溶解分离 → 分装 → 热源、射线源、示踪剂",
+      "quests": {"step": 2, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5371
+    },
+    {
+      "name": "并网与散热",
+      "chain": "光伏、电池 → 直流母线 → 逆变并网 → 滤波和冷却",
+      "quests": {"step": 2, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5372
+    },
+    {
+      "name": "轻量化载具",
+      "chain": "换蒙皮和骨架 → 称重 → 重算油耗、载重和航程",
+      "quests": {"step": 1, "process": 5, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5372
     }
   ]
 }
