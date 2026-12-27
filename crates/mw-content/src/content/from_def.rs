@@ -29,6 +29,7 @@ impl Content {
             lines: Default::default(),
             bus: vec![],
             liquids: vec![],
+            races: vec![],
             heat_sources: vec![],
             vents: vec![],
             manual: vec![],
@@ -37,6 +38,7 @@ impl Content {
             storages: vec![],
             machines: vec![],
             warmups: vec![],
+            flushes: vec![],
             bulks: vec![],
             world_inputs: vec![],
             controlled: vec![],
@@ -58,6 +60,7 @@ impl Content {
             out.lines.diodes.push(block(name)?);
         }
         out.lines.mechanical(&d.shafts, &d.gearboxes, &block)?;
+        out.lines.motors(&d.motors, &d.hot_machines, &block)?;
         for g in &d.generators {
             let fuel = match &g.fuel {
                 None => None,
@@ -96,6 +99,11 @@ impl Content {
             .iter()
             .map(|n| block(n))
             .collect::<Result<_, _>>()?;
+        for (list, lined) in [(&d.earth_races, false), (&d.lined_races, true)] {
+            for name in list {
+                out.races.push((block(name)?, lined));
+            }
+        }
         for t in &d.transformers {
             out.transformers.push((block(&t.block)?, t.high_tier));
         }
@@ -129,6 +137,7 @@ impl Content {
             };
             out.machines.push((id, kind));
             out.record_machine_traits(id, m)?;
+            let mut flush = std::collections::BTreeMap::new();
             let mut list = machine_recipes(recipes, &m.station, m.tier)?;
             for extra in &m.also {
                 list.extend(machine_recipes(recipes, extra, m.tier)?);
@@ -146,6 +155,9 @@ impl Content {
                 let side = |v: &[(String, u32)]| -> Result<Vec<(u32, u32)>, ContentError> {
                     v.iter().map(|(k, ml)| Ok((fluid(k)?, *ml))).collect()
                 };
+                if r.flush_ms > 0 {
+                    flush.insert(fluid_base + n as u32, u64::from(r.flush_ms));
+                }
                 list.push(Recipe {
                     id: fluid_base + n as u32,
                     min_tier: m.tier,
@@ -170,6 +182,9 @@ impl Content {
                     }],
                 });
             }
+            if !flush.is_empty() {
+                out.flushes.push((id, flush));
+            }
             out.recipes.insert(id, list);
         }
         Ok(out)
@@ -192,6 +207,14 @@ impl Content {
         self.storages
             .iter()
             .for_each(|&(b, k)| factory.power.register_storage(b, k));
+    }
+
+    /// 这种机器方块换产要清洗的配方（配方号到清洗毫秒数）；不用洗的为 `None`。
+    pub fn flush_for(&self, block: BlockId) -> Option<&std::collections::BTreeMap<u32, u64>> {
+        self.flushes
+            .iter()
+            .find(|(b, _)| *b == block)
+            .map(|(_, f)| f)
     }
 
     /// Recipes the machine block can run, in table order.

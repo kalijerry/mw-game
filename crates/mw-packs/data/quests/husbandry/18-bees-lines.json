@@ -978,14 +978,14 @@
     "en": "Pulpwing Bees"
    },
    "desc": {
-    "zh": "纤丝蜂配琥珀蜂，每代 6% 出纸浆蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产纸浆蜂巢。离心得纸。离心后交 16 个纸。",
-    "en": "Cross flaxen bees with amber bees: 6% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb pulp. Spins into paper. Spin and hand in 16 paper."
+    "zh": "纤丝蜂配琥珀蜂，每代 6% 出纸浆蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产纸浆蜂巢。攒四块蜂巢，离心就能得纸。",
+    "en": "Cross flaxen bees with amber bees: 6% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb pulp. Save four combs; they spin into paper."
    },
    "tasks": [
     {
-     "type": "submit",
-     "item": "paper",
-     "count": 16
+     "type": "have",
+     "item": "comb_pulp",
+     "count": 4
     }
    ],
    "requires": [

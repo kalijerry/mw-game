@@ -11,8 +11,10 @@ pub(super) fn source_state(g: &GeneratorView) -> (WindowState, u8) {
         Some(SourceStall::Lull) => 9,
         Some(SourceStall::NoFlow) => 10,
         Some(SourceStall::NoFuel) => 11,
-        Some(SourceStall::NoHeat) => 30,
+        Some(SourceStall::NoHeat) => super::NO_HEAT_IDLE,
         Some(SourceStall::NoAnimal) => 35,
+        Some(SourceStall::NoTide) => super::NO_TIDE_IDLE,
+        Some(SourceStall::NoWaste) => super::NO_WASTE_IDLE,
         None => 12,
     };
     (WindowState::Idle, reason)

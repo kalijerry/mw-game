@@ -1,7 +1,7 @@
 {"chapters":[
 {"id":"magic:brew","title":{"zh":"熬釜","en":"Brewing"},"group":{"zh":"魔法","en":"Magic"},"icon":"brew_cauldron","order":161}
 ],"quests":[
-{"id":"magic:brew_cauldron","chapter":"magic:brew","title":{"zh":"支起熬釜","en":"Set up the cauldron"},"desc":{"zh":"一锅一个基料，出药不会失败。","en":"One base per pot, and a brew never fails."},"pos":[0,0],"tasks":[{"type":"place","block":"brew_cauldron"}],"rewards":[{"type":"item","item":"glass","count":6}]},
+{"id":"magic:brew_cauldron","chapter":"magic:brew","title":{"zh":"支起熬釜","en":"Set up the cauldron"},"desc":{"zh":"一锅一个基料；瓶型修饰只能选一种，浓缩要最后加。","en":"One base per pot; only one bottle modifier, and concentrate goes in last."},"pos":[0,0],"tasks":[{"type":"place","block":"brew_cauldron"}],"rewards":[{"type":"item","item":"glass","count":6}]},
 {"id":"magic:brew_bottle","chapter":"magic:brew","title":{"zh":"药瓶","en":"Potion bottles"},"desc":{"zh":"玻璃吹的瓶，新基料要装在里面。","en":"Glass bottles; the newer bases are mixed in them."},"pos":[1,0],"requires":["magic:brew_cauldron"],"tasks":[{"type":"have","item":"potion_bottle"}],"rewards":[{"type":"item","item":"cloth","count":2}]},
 {"id":"magic:brew_hardy","chapter":"magic:brew","title":{"zh":"坚韧药剂","en":"Hardy potion"},"desc":{"zh":"摔得轻，回血快，撑三分钟。","en":"Softer falls and faster healing for three minutes."},"pos":[1,1],"requires":["magic:brew_cauldron"],"tasks":[{"type":"have","item":"potion_hardy"}],"rewards":[{"type":"xp","amount":30}]},
 {"id":"magic:brew_breath","chapter":"magic:brew","title":{"zh":"水息药剂","en":"Water breathing potion"},"desc":{"zh":"三分钟内头在水里不掉气。","en":"No air is lost under water for three minutes."},"pos":[2,0],"requires":["magic:brew_bottle"],"tasks":[{"type":"have","item":"potion_breath"}],"rewards":[{"type":"item","item":"coke","count":4}]},

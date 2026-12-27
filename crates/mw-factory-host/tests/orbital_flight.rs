@@ -29,3 +29,39 @@ fn a_miner_lands_in_two_batches() {
     assert_eq!(r.0.output(DOCK, "vehicle_drone_used"), 4);
     assert_eq!(r.0.output(DOCK, "station_shuttle"), 2);
 }
+
+#[test]
+fn station_docks_out_of_order_and_waits_for_both_supplies() {
+    let mut r = Range::built();
+    let send = |r: &mut Range, key, cans| {
+        r.give(DOCK, key, 1);
+        r.give(PAD, "propellant_can", cans);
+        r.0.run(300_000);
+    };
+    let station = |r: &Range| r.0.state.launch_view(PAD).unwrap().state.orbit;
+    send(&mut r, "orb_crystal_ship", 6);
+    send(&mut r, "orb_power_ship", 6);
+    send(&mut r, "orb_ice_ship", 6);
+    for (ship, sample) in [
+        ("orb_lab_ship", "orb_blank"),
+        ("orb_grid_ship", "orb_voltage"),
+        ("orb_air_ship", "orb_pressure"),
+        ("orb_hub_ship", "orb_datum"),
+    ] {
+        assert!(!station(&r).ready());
+        assert_eq!(r.0.output(DOCK, "orb_crystal"), 0);
+        send(&mut r, ship, 32);
+        assert_eq!(r.0.output(DOCK, sample), 1);
+    }
+    assert!(station(&r).ready());
+    assert_eq!(r.0.output(DOCK, "orb_crystal"), 4);
+    send(&mut r, "orb_fiber_ship", 6);
+    assert_eq!(r.0.output(DOCK, "orb_fiber"), 8);
+    send(&mut r, "orb_alloy_ship", 6);
+    assert_eq!(r.0.output(DOCK, "orb_alloy"), 0);
+    assert_eq!(station(&r).power, 1);
+    send(&mut r, "orb_ice_ship", 6);
+    assert_eq!(r.0.output(DOCK, "orb_alloy"), 2);
+    assert_eq!(station(&r).power, 0);
+    assert_eq!(station(&r).oxygen, 1);
+}
