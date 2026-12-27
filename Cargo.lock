@@ -1181,6 +1181,7 @@ dependencies = [
  "mw-content",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-fluidfield",
  "mw-gridstore",

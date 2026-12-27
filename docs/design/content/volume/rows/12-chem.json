@@ -28,56 +28,56 @@
       "name": "裂解与塑料",
       "chain": "石脑油 → 烯烃 → 分离 → 聚合 → 三种用途不同的塑料",
       "quests": {"step": 10, "process": 20, "line": 16, "plant": 3},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4864
     },
     {
       "name": "树脂与特种聚合物",
       "chain": "苯酚、丙酮 → 环氧 → 玻纤板；二胺加二酐 → 耐热膜",
       "quests": {"step": 8, "process": 16, "line": 12, "plant": 2},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4864
     },
     {
       "name": "空分与低温",
       "chain": "压缩 → 预冷 → 精馏 → 氧、氮、氩；液化后作冷源",
       "quests": {"step": 6, "process": 12, "line": 10, "plant": 3},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4864
     },
     {
       "name": "焦油与生物质",
       "chain": "焦油 → 分馏 → 苯、萘、酚；秸秆 → 发酵 → 醇和沼气",
       "quests": {"step": 6, "process": 12, "line": 9, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 4865
     },
     {
       "name": "残油、沥青和废液",
       "chain": "减压 → 焦化或铺路；废酸再生；废水分级回用",
       "quests": {"step": 7, "process": 12, "line": 12, "plant": 2},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4865
     },
     {
       "name": "有机中间体",
       "chain": "硝化 → 还原 → 磺化 → 偶合，副产酸循环",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5278
     },
     {
       "name": "染料、胶粘剂与涂料",
       "chain": "中间体 → 染料、环氧胶、绝缘漆、防腐漆",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5278
     },
     {
       "name": "感光材料与工业炸药",
       "chain": "银盐乳剂 → 胶片 → 冲印；硝铵 → 乳化炸药 → 定向爆破",
       "quests": {"step": 5, "process": 7, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5278
     },
     {

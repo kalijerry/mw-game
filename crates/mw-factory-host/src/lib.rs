@@ -195,6 +195,8 @@ pub use output_tally::{MachineOutput, PlantShipment};
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
+mod demand_work;
+pub use demand_work::{all_work, Work};
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};
