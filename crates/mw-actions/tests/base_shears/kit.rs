@@ -27,6 +27,7 @@ pub fn reg(with_farm: bool) -> Arc<ItemRegistry> {
         let farm = r#"{"items":[
             {"key":"sapling_oak","name":"橡树苗","category":"material","max_stack":64,"color":1},
             {"key":"sapling_birch","name":"白桦树苗","category":"material","max_stack":64,"color":1},
+            {"key":"sapling","name":"原生木树苗","category":"material","max_stack":64,"color":1},
             {"key":"tool_grafter","name":"嫁接刀","category":"tool","max_stack":1,"color":1},
             {"key":"seed_wheat","name":"麦种","category":"material","max_stack":64,"color":1}
         ]}"#;

@@ -119,3 +119,25 @@ fn sawdust_carbonizes_into_charcoal_and_wood_tar() {
     run(&mut s, FOUNDRY, 3, &[("sawdust", 8)], "tar_oil", 1);
     assert_eq!(s.has("charcoal"), 2);
 }
+
+#[test]
+fn coke_oven_tar_dries_into_tower_feed() {
+    let mut s = Stock::default();
+    s.add("coal_tar", 1000);
+    run(&mut s, TOWER2, 2, &[("coal_tar", 1000)], "tar_oil", 1);
+    assert_eq!(s.has("tar_oil"), 800);
+}
+
+#[test]
+fn solvent_wash_gets_more_naphthalene_and_the_solvent_comes_back() {
+    let mut s = Stock::default();
+    for _ in 0..4 {
+        s.add("naphthalene_oil", 500);
+        s.add("xylene", 250);
+        let wash = [("naphthalene_oil", 500), ("xylene", 250)];
+        run(&mut s, CHEM, 2, &wash, "waste_solvent", 1);
+    }
+    assert_eq!(s.has("naphthalene"), 12);
+    run(&mut s, TOWER2, 2, &[("waste_solvent", 1000)], "xylene", 1);
+    assert_eq!(s.has("xylene"), 800);
+}

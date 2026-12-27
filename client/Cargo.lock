@@ -1980,6 +1980,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -2238,6 +2245,7 @@ dependencies = [
  "mw-beam",
  "mw-camera",
  "mw-circuit",
+ "mw-cold",
  "mw-controller",
  "mw-filter",
  "mw-gridstore",
@@ -2246,6 +2254,7 @@ dependencies = [
  "mw-machine",
  "mw-mod-beam",
  "mw-mod-camera",
+ "mw-mod-cold",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
@@ -2683,6 +2692,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-cold",
+ "mw-machine",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-combat"
 version = "0.2.0"
 dependencies = [
@@ -2874,6 +2893,7 @@ dependencies = [
  "mw-content",
  "mw-items",
  "mw-machine",
+ "mw-optics",
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
@@ -3189,6 +3209,13 @@ dependencies = [
 [[package]]
 name = "mw-omni"
 version = "0.2.0"
+
+[[package]]
+name = "mw-optics"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-optrace"

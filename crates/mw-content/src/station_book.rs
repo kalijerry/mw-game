@@ -2,7 +2,10 @@
 
 use mw_items::{FluidRecipe, StationBook};
 
-use crate::content_shell::{ACID_CHEM_JSON, COKE_CHEM_JSON, SHELL_CHEM_JSON, STEAM_WATER_JSON};
+use crate::content_shell::{
+    ACID_CHEM_JSON, COKE_CHEM_JSON, COLD_CHEM_JSON, OPTICS_CHEM_JSON, SHELL_CHEM_JSON,
+    STEAM_WATER_JSON,
+};
 use crate::data::{FluidRecipeDef, Tier1};
 use crate::{CHEM1_JSON, POWER_SHARD_JSON, SHELL_JSON, TIER1_JSON};
 
@@ -16,6 +19,8 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         SHELL_CHEM_JSON,
         ACID_CHEM_JSON,
         COKE_CHEM_JSON,
+        OPTICS_CHEM_JSON,
+        COLD_CHEM_JSON,
         STEAM_WATER_JSON,
         crate::content_shell::BUCKET_CHEM_JSON,
         POWER_SHARD_JSON,

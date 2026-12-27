@@ -27,6 +27,7 @@ given! {
     "rocket_carrier" Plant "rocket";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
+    "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
@@ -112,6 +113,7 @@ given! {
     "produce_peanut" Farm "crop"; "produce_sunseed" Farm "crop";
     "egg" Farm "livestock"; "fleece" Farm "livestock"; "raw_meat" Farm "livestock";
     "milk" Farm "livestock"; "berry" Farm "crop"; "bone" Mob "mob";
+    "echo_shard" Mob "echo_shard";
     "cinder_shard" Mob "mob"; "rift_dust" Mob "mob"; "deep_crystal" World "world"; "ore_bauxite" World "world";
     "raw_fish" Interact "fishing";
     "herb_extract" Plant "still";
