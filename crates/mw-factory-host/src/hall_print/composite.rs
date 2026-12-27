@@ -1,0 +1,81 @@
+//! 复合材料车间：做长梁的工位在北排拉成一条直线，做板和胶接的在南排；屋顶铺过滤单元。
+//! 进出料和氮气在南墙，接电在东墙。
+
+use super::{HallPrint, PrintCell};
+
+/// 图纸。
+pub(super) const COMPOSITE_SHOP: HallPrint = HallPrint {
+    id: "composite_shop",
+    terminal_block: "plant_terminal_composite",
+    terminal: [1, 1, 16],
+    last: [92, 7, 18],
+    shell: shell,
+    rooms: None,
+    fixtures: &[
+        ([5, 1, 2], "comp_prepreg_t6"),
+        ([10, 1, 2], "plant_control"),
+        ([12, 1, 2], "plant_power"),
+        ([17, 1, 2], "comp_layup_uni_t6"),
+        ([22, 1, 2], "comp_vacuum_table"),
+        ([25, 1, 2], "plant_control"),
+        ([27, 1, 2], "plant_power"),
+        ([33, 1, 2], "comp_autoclave_beam_t6"),
+        ([39, 1, 2], "comp_pressure_station"),
+        ([44, 1, 2], "comp_autoclave_mixed_t6"),
+        ([48, 1, 2], "plant_control"),
+        ([50, 1, 2], "plant_power"),
+        ([56, 1, 2], "comp_trim_beam_t6"),
+        ([62, 1, 2], "plant_loader"),
+        ([65, 1, 2], "plant_control"),
+        ([67, 1, 2], "plant_power"),
+        ([73, 1, 2], "comp_ndt_beam_t6"),
+        ([5, 1, 9], "comp_layup_quasi_t6"),
+        ([10, 1, 9], "comp_vacuum_table"),
+        ([13, 1, 9], "plant_control"),
+        ([15, 1, 9], "plant_power"),
+        ([20, 1, 9], "comp_autoclave_panel_t6"),
+        ([24, 1, 9], "comp_pressure_station"),
+        ([27, 1, 9], "plant_control"),
+        ([29, 1, 9], "plant_power"),
+        ([33, 1, 9], "comp_trim_panel_t6"),
+        ([38, 1, 9], "plant_loader"),
+        ([41, 1, 9], "plant_control"),
+        ([43, 1, 9], "plant_power"),
+        ([47, 1, 9], "comp_ndt_panel_t6"),
+        ([52, 1, 9], "comp_repair_t6"),
+        ([55, 1, 9], "comp_chopper_t6"),
+        ([58, 1, 9], "plant_control"),
+        ([60, 1, 9], "plant_power"),
+        ([66, 1, 9], "comp_wing_bond_t6"),
+        ([72, 1, 9], "plant_loader"),
+        ([77, 1, 9], "comp_tank_bond_t6"),
+        ([81, 1, 9], "plant_control"),
+        ([83, 1, 9], "plant_power"),
+        ([87, 1, 9], "comp_blade_bond_t6"),
+        ([3, 1, 18], "port_item_in"),
+        ([5, 1, 18], "port_item_in"),
+        ([7, 1, 18], "port_item_in"),
+        ([9, 1, 18], "port_item_in"),
+        ([11, 1, 18], "port_fluid_in_t4"),
+        ([13, 1, 18], "port_item_out"),
+        ([16, 1, 18], "cleanroom_door"),
+        ([16, 2, 18], "cleanroom_door"),
+        ([92, 1, 3], "port_energy_t6"),
+        ([92, 1, 5], "port_energy_t6"),
+        ([92, 1, 7], "port_energy_t6"),
+        ([92, 1, 9], "port_energy_t6"),
+        ([92, 1, 11], "port_energy_t6"),
+        ([92, 1, 13], "port_energy_t6"),
+    ],
+};
+
+/// 屋顶隔行铺过滤单元，保铺层要的洁净度。
+fn shell([x, y, z]: PrintCell) -> &'static str {
+    match y {
+        0 => "cleanroom_panel",
+        7 if z % 7 == 4 && x % 4 == 2 => "plant_exhaust",
+        7 if z % 2 == 1 => "plant_filter_t3",
+        7 => "plant_roof",
+        _ => "plant_wall",
+    }
+}
