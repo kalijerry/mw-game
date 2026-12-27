@@ -3134,7 +3134,6 @@ play.fluid.enzyme_broth = 酶发酵液
 play.fluid.lactic_broth = 乳酸发酵液
 play.fluid.spent_broth = 发酵废液
 play.fluid.chrom_waste = 层析废液
-play.fluid.biogas = 沼气
 play.fluid.molten_aluminum = 熔融铝
 play.fluid.molten_brass = 熔融黄铜
 play.fluid.molten_bronze = 熔融青铜

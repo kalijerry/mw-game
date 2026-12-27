@@ -3134,7 +3134,6 @@ play.fluid.enzyme_broth = Enzyme Broth
 play.fluid.lactic_broth = Lactic Broth
 play.fluid.spent_broth = Spent Broth
 play.fluid.chrom_waste = Column Waste
-play.fluid.biogas = Biogas
 play.fluid.molten_aluminum = Molten Aluminum
 play.fluid.molten_brass = Molten Brass
 play.fluid.molten_bronze = Molten Bronze
