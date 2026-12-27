@@ -1,14 +1,11 @@
 # 已合入但还不合任务质量标准的章节和任务，一行一个标识。
 # 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，不许新增；总表的“合格任务”不计这些。
-# 底座起步：#4827 会整章换掉
-base:start
-base:wooden_pick
-base:furnace
-base:copper_pick
 # 营造、护甲
 base:build
 base:armor
 base:armor_f_bronze
+# 和 base:hunt 都是打游荡者
+base:patrol
 # 物流与库网
 logistics:pipes
 logistics:storage
