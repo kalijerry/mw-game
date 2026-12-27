@@ -1,6 +1,6 @@
 //! 把玩家命令换成任务事件：执行前记下需要的样子，成功后对比或上报。
 
-use super::team_key;
+use super::{gear, team_key};
 use crate::authority::command::AuthorityCommand;
 use crate::authority::mainline::block_name_at;
 use crate::authority::state::AuthorityState;
@@ -19,6 +19,8 @@ pub(in crate::authority) enum Watch {
     Station([Coord; 3], Option<String>, (String, u64)),
     /// 调度节点改设置前装着的件。
     Modules([Coord; 3], Vec<String>),
+    /// 背包操作前已装和散着的部件。
+    Gear(gear::Parts),
 }
 
 fn bare(key: &str) -> &str {
@@ -53,6 +55,7 @@ pub(in crate::authority) fn before(
             .wildlife
             .kind_name(*actor_id)
             .map_or(Watch::None, |kind| Watch::Attacked(*actor_id, kind)),
+        AuthorityCommand::Inv { .. } => Watch::Gear(gear::snapshot(st, player)),
         _ => Watch::None,
     }
 }
@@ -122,6 +125,11 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
             let now = st.factory.as_ref();
             let now = now.map_or_else(Vec::new, |f| f.installed_modules(pos));
             for key in module_signals(&had, &now) {
+                record(st, player, Event::Signal(&key, 1));
+            }
+        }
+        Watch::Gear(had) => {
+            for key in gear::signals(&had, &gear::snapshot(st, player)) {
                 record(st, player, Event::Signal(&key, 1));
             }
         }
