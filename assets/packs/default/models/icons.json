@@ -243,6 +243,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:ash_glaze",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:ash_plant",
       "texture": "item/iron_dust"
     },
@@ -791,6 +795,10 @@
       "texture": "item/bloom_white"
     },
     {
+      "key": "base:blown_flask",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:blowtorch",
       "texture": "item/parcel"
     },
@@ -1229,6 +1237,10 @@
     {
       "key": "base:cart",
       "texture": "item/cart"
+    },
+    {
+      "key": "base:case_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:casing_t1",
@@ -4571,6 +4583,10 @@
       "texture": "item/glass_green"
     },
     {
+      "key": "base:glass_melt",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:glass_orange",
       "texture": "item/glass_orange"
     },
@@ -4728,6 +4744,10 @@
     },
     {
       "key": "base:hammer",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:hand_bellows",
       "texture": "item/parcel"
     },
     {
@@ -5285,6 +5305,10 @@
     {
       "key": "base:iron_block",
       "texture": "item/iron_block"
+    },
+    {
+      "key": "base:iron_bloom",
+      "texture": "item/plate"
     },
     {
       "key": "base:iron_boots",
@@ -6721,6 +6745,10 @@
     {
       "key": "base:photomask",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:pig_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:pine_sprout",
@@ -8528,6 +8556,10 @@
     },
     {
       "key": "base:seed_melon",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:seed_oil",
       "texture": "item/parcel"
     },
     {
@@ -11273,6 +11305,10 @@
     {
       "key": "base:wrench",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:wrought_iron",
+      "texture": "item/plate"
     },
     {
       "key": "base:yarn",
