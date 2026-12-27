@@ -53,6 +53,8 @@ pub enum Stall {
     SwitchedOff,
     /// 有做长件的工位没排在同一条直线上，停着。
     OffLane,
+    /// 粉尘工位离熔炼、热压设备太近。
+    Spark,
     /// 缺这种料。
     Input(Res),
     /// 这种产物没处放：出口堵住，或厂里后道用不完。

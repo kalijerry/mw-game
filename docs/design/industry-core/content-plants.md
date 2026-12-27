@@ -411,6 +411,44 @@
 - 贮箱胶接工装（`comp_tank_bond_t6`）：厂房内设备，板、梁和铝板胶接成火箭贮箱。
 
 厂内流转的料：碳纤维预浸料（`prepreg`）、装袋梁坯（`bagged_beam`）、装袋板坯（`bagged_panel`）、固化梁坯（`cured_beam`）、固化板坯（`cured_panel`）、待检梁（`trimmed_beam`）、待检板（`trimmed_panel`）、复合材料承力梁（`composite_beam`）、复合材料蒙皮板（`composite_panel`）、带缺陷层压件（`flawed_laminate`）、复合材料边角料（`composite_offcut`）、磨碎短纤（`chopped_fiber`）。
+
+## 39 增材车间
+
+智能时代的车间。进料是海绵钛、高温合金锭、铝锭、氩气和氮气。金属先雾化成粉，筛成细粉和粗粉：细粉打内部流道，粗粉打得快。打印坯经热等静压闭合孔洞，再做断层扫描，扫描良率看开工时的洁净度，废件回炉。打印用保守参数，还没接工艺窗口。设备和料登记在 `crates/mw-content/src/additive_items.rs`，工序在 `crates/mw-factory-host/src/plants/additive.rs`。数值都是暂定。
+
+布局规则：筛分机、回收筛和掺混机是粉尘工位，雾化塔和热等静压炉是热源。粉尘工位主格离任何热源主格的水平距离（两个方向取大的）不到 10 格就停机，终端报“粉末工位离熔炼和热压设备太近”。规则在 `crates/mw-mod-plant`。
+
+用处：扫描台出的叶片就是涂层燃机叶片；喷注器让火箭发动机省一半钛板和铜板；换热芯做裂变堆热均衡块；一体关节壳让关节模组不再要减速器；补件打印机直接出钛齿轮。原来的做法都不变。一体件没有单独的损坏和维修规则。
+
+- 增材车间终端（`plant_terminal_additive`）：围合厂房的终端，洁净达标就开工。
+- 钛气雾化塔（`am_atomizer_ti`）：厂房内热源设备，海绵钛在氩气里雾化成粉。
+- 镍合金气雾化塔（`am_atomizer_ni`）：厂房内热源设备，高温合金锭用氩氮混合气雾化。
+- 铝气雾化塔（`am_atomizer_al`）：厂房内热源设备，铝锭在氮气里雾化。
+- 钛粉筛分机（`am_sieve_ti`）：粉尘工位，钛粉分细粗，超差的回炉。
+- 镍粉筛分机（`am_sieve_ni`）：粉尘工位，镍合金粉分细粗。
+- 铝粉筛分机（`am_sieve_al`）：粉尘工位，铝粉分细粗。
+- 镍旧粉回收筛（`am_recover_ni`）：粉尘工位，镍旧粉回筛成细粉，有损耗。
+- 钛旧粉回收筛（`am_recover_ti`）：粉尘工位，钛旧粉回筛成细粗两份。
+- 新旧粉掺混机（`am_blender_ni`）：粉尘工位，旧粉掺粗粉接着用。
+- 叶片打印机（`am_print_blade`）：厂房内设备，细粉打带冷却流道的叶片坯。
+- 掺旧粉叶片打印机（`am_print_blade_aged`）：厂房内设备，掺旧粉打叶片坯，出坯少一件。
+- 喷注器打印机（`am_print_injector`）：厂房内设备，打整体喷注器坯。
+- 换热器细粉打印机（`am_print_exchanger`）：厂房内设备，细粉打换热芯，慢而省粉。
+- 换热器粗粉打印机（`am_print_exchanger_fast`）：厂房内设备，粗粉打换热芯，快而费粉。
+- 关节壳细粉打印机（`am_print_shell`）：厂房内设备，细粉打关节壳。
+- 关节壳粗粉打印机（`am_print_shell_fast`）：厂房内设备，粗粉打关节壳。
+- 补件打印机（`am_print_gear`）：厂房内设备，粗粉直接打钛齿轮补件。
+- 叶片热等静压炉（`am_hip_blade`）：厂房内热源设备，叶片坯热等静压。
+- 喷注器热等静压炉（`am_hip_injector`）：厂房内热源设备，喷注器坯热等静压。
+- 换热器热等静压炉（`am_hip_exchanger`）：厂房内热源设备，换热器坯热等静压。
+- 关节壳热等静压炉（`am_hip_shell`）：厂房内热源设备，关节壳坯热等静压。
+- 叶片断层扫描台（`am_scan_blade`）：厂房内设备，断层扫描出燃机叶片。
+- 喷注器断层扫描台（`am_scan_injector`）：厂房内设备，断层扫描出喷注器。
+- 换热器断层扫描台（`am_scan_exchanger`）：厂房内设备，断层扫描出换热芯。
+- 关节壳断层扫描台（`am_scan_shell`）：厂房内设备，断层扫描出关节壳。
+- 惰性气体手套箱（`am_inert_station`）：筛分机和掺混机旁的手套箱模块。
+
+厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）。
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。
