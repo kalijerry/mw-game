@@ -476,6 +476,105 @@
         }
       ],
       "optional": true
+    },
+    {
+      "id": "machine:u_dissolve",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "溶开乏燃料",
+        "en": "Dissolve spent rods"
+      },
+      "desc": {
+        "zh": "泡凉的乏燃料棒里还有不少铀。化工控制器用硝酸把它整根溶掉。",
+        "en": "Cooled rods still hold plenty of uranium. Dissolve them in nitric acid in the chemical controller."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "machine:spent"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:spent_fuel_liquor",
+          "count": 1600
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:u_partition",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "分出铀来",
+        "en": "Pull the uranium back"
+      },
+      "desc": {
+        "zh": "离心机把溶解液分成铀液和高放残渣。铀液回到沉黄饼那一步，两根旧棒够装一根新棒。",
+        "en": "The centrifuge splits the liquor into uranium solution and waste. The solution goes back to yellowcake; two old rods make one new one."
+      },
+      "pos": [
+        6,
+        3
+      ],
+      "requires": [
+        "machine:u_dissolve"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "high_level_waste",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_uranium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:u_vitrify",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "把残渣封进玻璃",
+        "en": "Seal it in glass"
+      },
+      "desc": {
+        "zh": "高放残渣不能直接扔。和玻璃一起熔成固化块，废料处理炉才收。",
+        "en": "Raw waste cannot be dumped. Melt it into glass blocks and the disposal furnace will take them."
+      },
+      "pos": [
+        7,
+        3
+      ],
+      "requires": [
+        "machine:u_partition"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vitrified_waste",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
     }
   ]
 }
