@@ -49,7 +49,10 @@ impl GridlineSite {
     }
 }
 
-fn read(r: &mut Reader<'_>) -> Option<(Vec<(Pos, Cell)>, Vec<Run>)> {
+/// 读出的方块和线路。
+type Parts = (Vec<(Pos, Cell)>, Vec<Run>);
+
+fn read(r: &mut Reader<'_>) -> Option<Parts> {
     if r.take()? != [VERSION] {
         return None;
     }
