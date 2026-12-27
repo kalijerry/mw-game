@@ -175,12 +175,11 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) |  |
+| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
-| `mw-tether` | 轨道升降机规则：缆绳分段试验、爬升器班次和会车、沿线供能（还没接进游戏） | [src/lib.rs](../crates/mw-tether/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
@@ -202,10 +201,11 @@
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
+| `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) |  |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
-| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) |  |
+| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) | kalijerry |
 | `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力
@@ -273,6 +273,7 @@
 | `mw-space-fall` | 附着空间（轨道大环、旋转居住舱、方块载具）重力方块真实物理下落纯规则库 | [src/lib.rs](../crates/mw-space-fall/src/lib.rs) | kalijerry |
 | `mw-space-store` | 附着空间里的方块：存放、成批搬运和存档 | [src/lib.rs](../crates/mw-space-store/src/lib.rs) | kalijerry |
 | `mw-space-walk` | 人在附着空间里：看到什么方块、跟着谁走、怎么上下、被撞到怎么让开 | [src/lib.rs](../crates/mw-space-walk/src/lib.rs) |  |
+| `mw-tether` | 轨道升降机的规则：缆绳分段试验和下放、爬升器班次、沿线供能 | [src/lib.rs](../crates/mw-tether/src/lib.rs) | kalijerry |
 | `mw-vehicle` | 方块拼成的载具：把一堆方块当成一个有重量、重心、浮力和升力的整体来推进 | [src/lib.rs](../crates/mw-vehicle/src/lib.rs) |  |
 | `mw-vehicle-plan` | 现成载具的图纸：每种车由哪些方块拼成，对应哪件“整车”物品 | [src/lib.rs](../crates/mw-vehicle-plan/src/lib.rs) |  |
 
