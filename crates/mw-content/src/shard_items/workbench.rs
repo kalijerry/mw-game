@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+pub(super) mod acid_recipes;
 mod bio_recipes;
 mod control_recipes;
 mod defense_recipes;
@@ -35,6 +36,7 @@ pub(super) fn workbench_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         logistics_part_recipes::logistics_part_recipes(exists),
         bio_recipes::bio_recipes(exists),
         orchard_recipes::orchard_recipes(exists),
+        acid_recipes::acid_recipes(exists),
     ]
     .concat()
 }

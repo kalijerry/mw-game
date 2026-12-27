@@ -73,6 +73,7 @@ impl Content {
                 buffer: g.max_output * BUFFER_SECONDS * MILLI,
                 oxidizer: reagent(&g.oxidizer)?,
                 product: reagent(&g.product)?,
+                vent: g.product.as_ref().is_some_and(|p| p.vent),
             };
             let mut tanks_in = vec![g.tank_ml];
             if g.oxidizer.is_some() {

@@ -1,0 +1,246 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_ammonia",
+   "title": {
+    "zh": "合成氨与硝化",
+    "en": "Ammonia and nitration"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "fertilizer",
+   "order": 111
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:hydrogen_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "制氢",
+    "en": "Hydrogen"
+   },
+   "desc": {
+    "zh": "合成氨三份氢配一份氮。电解水直接出氢和氧，没电富余时也可用轻气重整。",
+    "en": "Ammonia takes three parts hydrogen to one nitrogen. Split water, or reform light gas to save power."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "electrolyzer_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nitrogen_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "分离空气",
+    "en": "Split air"
+   },
+   "desc": {
+    "zh": "空分机不耗料，出氮和氧。氮去合成氨，氧去烧硫和氧化氨。",
+    "en": "The air separator needs no feed. Nitrogen goes to synthesis, oxygen to sulfur and ammonia oxidation."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "air_separator_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:first_fertilizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "第一批肥料",
+    "en": "First fertilizer"
+   },
+   "desc": {
+    "zh": "氨配硝酸一批出八份肥料，配硫酸出六份但少一道氧化。",
+    "en": "Ammonia with nitric acid gives 8 fertilizer; with sulfuric acid 6, but skips the oxidation step."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:hydrogen_supply",
+    "machine:nitrogen_supply",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fertilizer",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nitration",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "混酸硝化",
+    "en": "Nitration"
+   },
+   "desc": {
+    "zh": "硝酸加硫酸硝化煤粉得硝化中间体。出来的废酸要用石灰石中和，不处理会堵住出口。",
+    "en": "Mixed acid nitrates coal dust. Neutralize the spent acid with limestone or the output backs up."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:first_fertilizer"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "nitro_compound",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:nitro_blasting",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝化炸药",
+    "en": "Nitrated blasting charge"
+   },
+   "desc": {
+    "zh": "硝化中间体配沙在工作台做炸药，一次八个，适合开大坑。",
+    "en": "Nitro compound and sand craft eight charges at once, for large excavations."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:nitration"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "tnt",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 40
+    }
+   ]
+  },
+  {
+   "id": "machine:fertilizer_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "长期供肥",
+    "en": "Fertilizer order"
+   },
+   "desc": {
+    "zh": "成片农场要肥料不断。定期交一批，检查氢、氮和催化剂哪样先断。",
+    "en": "Large farms need steady fertilizer. Ship batches and watch which of hydrogen, nitrogen or catalyst runs out."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:first_fertilizer"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "fertilizer",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ]
+  },
+  {
+   "id": "machine:nitro_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "长期交硝化料",
+    "en": "Nitro order"
+   },
+   "desc": {
+    "zh": "硝化线稳定后定期交货，废酸和石灰石要一起跟上。",
+    "en": "Once nitration runs steadily, ship batches; limestone for the spent acid has to keep pace."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:nitration"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "nitro_compound",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
+  }
+ ]
+}

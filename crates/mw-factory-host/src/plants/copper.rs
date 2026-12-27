@@ -80,6 +80,7 @@ pub(super) const PLANT: Plant = Plant {
             block: "copper_cell_t4",
             modules: &[Module::Control, Module::Power],
             inputs: &[("copper_anode", 2)],
+            fluids_in: &[("sulfuric_acid", 50)],
             outputs: &[("copper_cathode", 2)],
             ms: 16_000,
             power: 60,
