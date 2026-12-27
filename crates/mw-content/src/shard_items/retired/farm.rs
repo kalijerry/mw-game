@@ -1,6 +1,6 @@
 //! 由农耕宿主自行提供或没有独立交互的分片条目。
 
-pub(crate) const FARM: &[&str] = &[
+pub(crate) const BREEDING: &[&str] = &[
     // 农耕宿主自行登记耕地、作物架与纤维草。其余占位件没有独立交互。
     "lunch_box",
     "tool_grafter",
@@ -38,6 +38,9 @@ pub(crate) const FARM: &[&str] = &[
     "sink",
     "cookware_slot",
     "wild_fiber_grass",
+];
+
+pub(crate) const FARM: &[&str] = &[
     "wild_nut_tree",
     "wild_citrus_tree",
     "wild_fruit_tree",

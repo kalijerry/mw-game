@@ -49,8 +49,15 @@ fn block(key: String, look: LogisticsLook) -> LogisticsBlock {
     }
 }
 
-/// 全部已接线的物流方块，按登记顺序排列。
+/// 提供放置物品的物流方块，按登记顺序排列。
 pub fn logistics_blocks() -> Vec<LogisticsBlock> {
+    let mut blocks = world_blocks();
+    blocks.retain(|b| !crate::shard_items::retired::BREEDING.contains(&b.key.as_str()));
+    blocks
+}
+
+/// 保留兼容方块，避免旧世界中后续方块编号错位。
+fn world_blocks() -> Vec<LogisticsBlock> {
     let mut out = Vec::new();
     for t in 1..=3 {
         out.push(block(format!("chest_t{t}"), LogisticsLook::Chest));
@@ -164,7 +171,7 @@ pub fn register_where(
 ) -> Result<Vec<BlockId>, String> {
     let mut slots = reg.texture_slots();
     let mut ids = Vec::new();
-    for b in logistics_blocks() {
+    for b in world_blocks() {
         if !wanted(&b.key) || reg.lookup(&b.id).is_some() {
             continue;
         }

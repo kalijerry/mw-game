@@ -159,7 +159,7 @@ const POWER: &[&str] = &[
 /// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
 /// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
 mod farm;
-pub(crate) use farm::FARM;
+pub(crate) use farm::{BREEDING, FARM};
 
 /// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
 const DUPLICATES: &[&str] = &[
@@ -204,6 +204,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(BIO)
             .chain(POWER)
             .chain(FARM)
+            .chain(BREEDING)
             .chain(DUPLICATES)
             .chain(UNBUILT)
             .map(|key| (*key).to_owned()),
@@ -222,6 +223,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || BIO.contains(&key)
         || POWER.contains(&key)
         || FARM.contains(&key)
+        || BREEDING.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
         || key

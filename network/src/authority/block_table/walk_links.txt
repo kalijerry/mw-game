@@ -421,6 +421,7 @@ link	base:boiler_firebox_t2	c00003ff
 link	base:boiler_small_t0	3ff
 link	base:boiler_water_tank_t2	c00003ff
 link	base:bone_bench	c00003ff
+link	base:bonsai	c00003ff
 link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
@@ -460,6 +461,7 @@ link	base:cable_junction	c00003ff
 link	base:cable_support	c00003ff
 link	base:cactus	c0000000
 link	base:camera_probe	c00003ff
+link	base:candle	3ff
 link	base:car_dash_line_t4	3ff
 link	base:car_dash_line_t5	3ff
 link	base:car_engine_line_t4	3ff
@@ -574,6 +576,7 @@ link	base:clump_rock	c0000000
 link	base:coal_block	c00003ff
 link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
+link	base:cold_cabinet_t1	c00003ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
@@ -598,6 +601,7 @@ link	base:constant_water_tank	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
 link	base:conveyor	3ff
+link	base:cookware_slot	c00003ff
 link	base:coolant_pump	3ff
 link	base:cooled_basalt	c0000000
 link	base:cooler_t2	3ff
@@ -624,7 +628,9 @@ link	base:crafter	cf000000
 link	base:crafting_crate	c00003ff
 link	base:crawler_dock_t6	3ff
 link	base:creative_source	c00003ff
+link	base:crop_breeder_t3	c00003ff
 link	base:crop_stick	c00003ff
+link	base:crop_synth_t4	c00003ff
 link	base:crusher	3ff
 link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
@@ -634,6 +640,10 @@ link	base:crystal_puller_t5	3ff
 link	base:culture_controller_t2	c00003ff
 link	base:culture_controller_t3	c00003ff
 link	base:culture_controller_t4	c00003ff
+link	base:culture_vat_port_fluid	c00003ff
+link	base:culture_vat_port_item	c00003ff
+link	base:culture_vat_port_power	c00003ff
+link	base:culture_vat_shell	c00003ff
 link	base:culture_vat_t3	c00003ff
 link	base:dam_wall_block	c00003ff
 link	base:data_press	c00003ff
@@ -847,6 +857,7 @@ link	base:exp_sluice	3ff
 link	base:farm_frame	c00003ff
 link	base:farm_manager_t2	c00003ff
 link	base:farmland	c0000000
+link	base:farmland_rich	c00003ff
 link	base:feast_table	3ff
 link	base:feed_mode_switch	c00003ff
 link	base:feeder_t1	c00003ff
@@ -1021,6 +1032,7 @@ link	base:hot_medium_cooler	3ff
 link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:ice	80000000
+link	base:identify_bench	3ff
 link	base:ignition_port	c00003ff
 link	base:incinerator_large_controller_t3	c00003ff
 link	base:incinerator_large_controller_t3_lit	c00003ff
@@ -1044,6 +1056,7 @@ link	base:infusion_frame_t3	c00003ff
 link	base:infusion_table_t1	3ff
 link	base:infusion_table_t2	3ff
 link	base:infusion_table_t3	3ff
+link	base:injector_array_t3	c00003ff
 link	base:injector_t2	c00003ff
 link	base:inline_filter	c00003ff
 link	base:inline_recipe_filter	c00003ff
@@ -1057,6 +1070,8 @@ link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
 link	base:kiln_port	c0000000
+link	base:kitchen_counter	3ff
+link	base:kitchen_floor	c00003ff
 link	base:lamp_post	3ff
 link	base:lathe_t1	3ff
 link	base:lathe_t2	3ff
@@ -1093,6 +1108,7 @@ link	base:line_casing_t5	c00003ff
 link	base:line_casing_t6	c00003ff
 link	base:line_casing_t7	c00003ff
 link	base:line_segment	c00003ff
+link	base:liquefier_t2	c00003ff
 link	base:log	c0000000
 link	base:log_birch	c0000000
 link	base:log_citrus	c0000000
@@ -1133,6 +1149,7 @@ link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
 link	base:mill_furnace	3ff
 link	base:mill_stand	3ff
+link	base:mixer_t1	3ff
 link	base:mixer_t2	3ff
 link	base:mixer_t3	3ff
 link	base:mixer_t4	3ff
@@ -1143,6 +1160,7 @@ link	base:monitor_screen	c00003ff
 link	base:moon_sensor	f000000
 link	base:moss_stone	c0000000
 link	base:mutagen_chamber_t4	c00003ff
+link	base:mutagen_maker_t3	c00003ff
 link	base:node_core	c00003ff
 link	base:notice_board	3ff
 link	base:nursery_t2	c00003ff
@@ -1269,6 +1287,7 @@ link	base:plant_terminal_water	c00003ff
 link	base:plant_truss	3ff
 link	base:plant_wall	c00003ff
 link	base:plant_window_band	3ff
+link	base:planter_box	3ff
 link	base:plasma_condenser	c00003ff
 link	base:plasma_tank	c00003ff
 link	base:plasma_turbine_casing_t5	c00003ff
@@ -1491,8 +1510,10 @@ link	base:sandstone	c0000000
 link	base:sap_tap	c00003ff
 link	base:sawmill_t1	3ff
 link	base:scaffold	3ff
+link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff
 link	base:scrap_sorter	3ff
+link	base:seed_extractor_t1	c00003ff
 link	base:seed_loader	3ff
 link	base:semifluid_generator_t1	c00003ff
 link	base:sensor_stock	c00003ff
@@ -1571,6 +1592,7 @@ link	base:signal_pin_on	f000000
 link	base:signal_switch	c00003ff
 link	base:silt	c0000000
 link	base:sim_pod_t4	c00003ff
+link	base:sink	3ff
 link	base:skep	3ff
 link	base:slag_rock	c0000000
 link	base:slag_stack	c00003ff
@@ -1595,6 +1617,8 @@ link	base:smelter_controller_t4_ready	c00003ff
 link	base:smelting_furnace_t1	3ff
 link	base:snare_trap	c00003ff
 link	base:snow	c0000000
+link	base:soil_bog	c00003ff
+link	base:soil_humus	c00003ff
 link	base:solar_boiler_t0	3ff
 link	base:solar_mount	c00003ff
 link	base:solar_panel_t1	3ff
@@ -1711,6 +1735,7 @@ link	base:transformer_t4	3ff
 link	base:transformer_t5	3ff
 link	base:transformer_t6	3ff
 link	base:transformer_t7	3ff
+link	base:trellis	3ff
 link	base:trim_tester_t5	3ff
 link	base:trophy_plaque	3ff
 link	base:trophy_plinth	3ff
@@ -1942,7 +1967,13 @@ link	base:weather_sensor	c00003ff
 link	base:weld_cooler	3ff
 link	base:weld_saw	3ff
 link	base:wet_sponge	c00003ff
+link	base:wild_bamboo_grove	3ff
+link	base:wild_cactus	3ff
+link	base:wild_cane_patch	3ff
 link	base:wild_fruit	3ff
+link	base:wild_garden	3ff
+link	base:wild_grape_vine	3ff
+link	base:wild_herb_patch	3ff
 link	base:wild_hive	3ff
 link	base:wild_mushroom_patch	3ff
 link	base:wind_hub	3ff
