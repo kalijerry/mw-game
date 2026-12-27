@@ -1,0 +1,69 @@
+{
+  "name": "信息",
+  "kind": "时代",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "钛和硅都是一步电解",
+    "芯片可以绕过",
+    "核燃料棒不含铀"
+  ],
+  "blocks": [
+    {
+      "name": "钛",
+      "chain": "钛砂 → 氯化 → 精馏 → 镁还原 → 真空蒸馏 → 熔铸，氯和镁循环",
+      "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
+      "state": "部分",
+      "issue": 4802
+    },
+    {
+      "name": "硅到单晶",
+      "chain": "石英 → 工业硅 → 氯硅烷 → 精馏 → 多晶 → 拉单晶",
+      "quests": {"step": 6, "process": 12, "line": 12, "plant": 3},
+      "state": "部分",
+      "issue": 4804
+    },
+    {
+      "name": "光刻与芯片",
+      "chain": "掩模 → 涂胶 → 曝光 → 蚀刻 → 掺杂 → 切割 → 封装测试，良率看洁净度和套刻",
+      "quests": {"step": 14, "process": 22, "line": 24, "plant": 6},
+      "state": "部分",
+      "issue": 4806
+    },
+    {
+      "name": "电路板与贴片",
+      "chain": "覆铜板 → 钻孔 → 电镀 → 蚀刻 → 阻焊 → 贴片 → 回流焊",
+      "quests": {"step": 12, "process": 16, "line": 16, "plant": 4},
+      "state": "部分",
+      "issue": 4878
+    },
+    {
+      "name": "洁净车间与超纯水",
+      "chain": "软化 → 反渗透 → 离子交换 → 超纯水；新风 → 过滤 → 洁净度分级",
+      "quests": {"step": 8, "process": 10, "line": 12, "plant": 3},
+      "state": "部分",
+      "issue": 4878
+    },
+    {
+      "name": "库网与下单",
+      "chain": "终端 → 导入导出 → 模板 → 自动下单 → 算力分配",
+      "quests": {"step": 16, "process": 14, "line": 14, "plant": 3},
+      "state": "能做出",
+      "issue": 4808
+    },
+    {
+      "name": "裂变与核燃料",
+      "chain": "铀矿 → 黄饼 → 转化 → 富集 → 芯块 → 燃料棒 → 后处理",
+      "quests": {"step": 10, "process": 14, "line": 16, "plant": 5},
+      "state": "部分",
+      "issue": 4807
+    },
+    {
+      "name": "聚变点火",
+      "chain": "重水 → 氘；锂增殖 → 氚；约束 → 点火 → 取热",
+      "quests": {"step": 8, "process": 10, "line": 14, "plant": 3},
+      "state": "部分",
+      "issue": 4800
+    }
+  ]
+}

@@ -11,6 +11,7 @@ use super::{farm, husbandry};
 use anyhow::Result;
 use mw_items::{Catalog, ItemRegistry, RecipeRegistry};
 use mw_packs::server::ServerPacks;
+use mw_packs::Edition;
 use mw_runtime::{ActorSpec, PackPlan, StateStore};
 use mw_world::{BlockRegistry, Registry};
 use std::sync::Arc;
@@ -89,6 +90,9 @@ pub(super) fn build_ordered(
                     mw_voyage::blocks::append_items(catalog)?;
                 }
                 mw_sandbox::append_tool_tail(catalog)?;
+                // 版本的配方差异打在全部内置内容之上。
+                let ids = plan.ordered.iter().map(|m| m.id);
+                Edition::of_packs(ids).apply(catalog, |pack| plan.contains(pack))?;
                 // 自定义包接在全部内置内容之后。
                 custom.append_items(catalog)
             },
