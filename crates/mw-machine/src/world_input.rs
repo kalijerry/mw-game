@@ -9,7 +9,7 @@ use mw_world::{BlockAccess, BlockId, BlockPos, World, WorldEvent};
 use std::collections::BTreeSet;
 
 /// 六个正交邻格偏移。
-const FACES: [[i32; 3]; 6] = [
+pub(crate) const FACES: [[i32; 3]; 6] = [
     [1, 0, 0],
     [-1, 0, 0],
     [0, 1, 0],
@@ -259,7 +259,10 @@ impl Factory {
             let mut next = target_ms;
             if has_sun {
                 let second = t / 1000 * 1000;
-                let changed = self.power.free_changes(self.plant.grid(), second);
+                let mut changed = self.power.free_changes(self.plant.grid(), second);
+                if t == second {
+                    changed.extend(self.recovery_changes());
+                }
                 if !changed.is_empty() {
                     let grid = self.plant.grid_mut();
                     for (source, power) in changed {

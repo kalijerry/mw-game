@@ -123,6 +123,8 @@ pub struct Palette {
     pub specialty: [BlockId; 3],
     /// 其余地貌带的特产，顺序同 [`crate::specialty_wild::WILD`]。
     pub wild: [BlockId; 15],
+    /// 天然喷气孔，见 [`crate::vents`]。
+    pub vent: BlockId,
     pub decor: Decor,
     /// 本土地貌带的地表、沃壤和各树种的木材。
     pub land: crate::land::Land,
@@ -242,6 +244,7 @@ impl Palette {
                 specialty
             },
             wild: [mw_world::AIR; 15],
+            vent: mw_world::AIR,
             decor: Decor::register(reg, &mut adder)?,
             land: crate::land::Land::register(reg, &mut adder)?,
             markers: crate::fluid_markers::Markers::register(reg, &mut adder)?,
@@ -261,6 +264,7 @@ impl Palette {
             };
             p.wild[i] = adder.add(reg, &format!("specialty_{n}"), kind)?;
         }
+        p.vent = adder.add(reg, "geothermal_vent", solid(UNBREAKABLE))?;
         p.outer.register_far(reg, &mut adder)?;
         register_snow_layer(reg, &mut adder)?;
         Ok(p)
