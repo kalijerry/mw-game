@@ -83,6 +83,7 @@ impl Play {
         overlay.sfx.set_focused(focused);
         window.request_redraw();
         let now = Instant::now();
+        crate::trace::entered();
         let mut play = Self {
             window,
             gui,
