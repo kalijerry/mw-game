@@ -1435,6 +1435,7 @@ dependencies = [
  "mw-industry",
  "mw-items",
  "mw-logistics",
+ "mw-millrace",
  "mw-payload",
  "mw-player",
  "mw-power",
@@ -1516,6 +1517,13 @@ dependencies = [
  "mw-coord",
  "mw-save",
  "mw-world",
+]
+
+[[package]]
+name = "mw-millrace"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -1925,6 +1933,7 @@ dependencies = [
  "mw-gridstore",
  "mw-machine",
  "mw-power",
+ "mw-river",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -2337,6 +2346,10 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-river"
+version = "0.2.0"
 
 [[package]]
 name = "mw-ruins"

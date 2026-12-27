@@ -11,6 +11,7 @@ fn class_key(kind: ToolKind) -> &'static str {
         ToolKind::Shovel => "shovel",
         ToolKind::Shears => "shears",
         ToolKind::Mattock => "mattock",
+        ToolKind::Multi => "multi",
     }
 }
 

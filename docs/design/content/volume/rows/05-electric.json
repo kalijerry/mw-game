@@ -183,6 +183,20 @@
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
       "state": "没有",
       "issue": 5280
+    },
+    {
+      "name": "焊材与焊法",
+      "chain": "药皮焊条 → 手工电弧 → 埋弧、气保焊 → 预热和焊后热处理",
+      "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
+      "state": "没有",
+      "issue": 5314
+    },
+    {
+      "name": "探伤与返修",
+      "chain": "着色、超声、射线 → 评级 → 刨开补焊 → 复检",
+      "quests": {"step": 3, "process": 8, "line": 4, "plant": 0},
+      "state": "没有",
+      "issue": 5314
     }
   ]
 }

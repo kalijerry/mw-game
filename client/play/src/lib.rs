@@ -121,6 +121,7 @@ pub mod bio_hud;
 pub mod expedition_hud;
 #[cfg(feature = "vault")]
 mod hive_locator;
+mod instrument;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;
@@ -225,6 +226,8 @@ pub mod vehicles;
 mod view_distance;
 pub mod village;
 mod water_tone;
+#[cfg(feature = "factory")]
+mod well_survey;
 #[cfg(all(test, feature = "factory"))]
 mod wells;
 mod whole_machine;

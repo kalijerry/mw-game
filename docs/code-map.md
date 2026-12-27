@@ -178,7 +178,7 @@
 | --- | --- | --- | --- |
 | `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) | kalijerry |
 | `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) | kalijerry |
-| `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) |  |
+| `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) | kalijerry |
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
@@ -190,8 +190,9 @@
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
+| `mw-millrace` | 水渠送水：给一张水渠格子表，算每架轮子分到多少水、落多深 | [src/lib.rs](../crates/mw-millrace/src/lib.rs) |  |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
-| `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) |  |
+| `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) | kalijerry |
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
@@ -228,6 +229,7 @@
 | `mw-mod-storage` | 储能结构的接线模块：成形的储能阵列在电网里登记成一个储能，存量随存档保留 | [src/lib.rs](../crates/mw-mod-storage/src/lib.rs) | kalijerry |
 | `mw-power` | 确定性电网：拓扑、分配和结算 | [src/lib.rs](../crates/mw-power/src/lib.rs) | kalijerry |
 | `mw-power-opt` | 电网整数调度，支持分组和电量均衡 | [src/lib.rs](../crates/mw-power-opt/src/lib.rs) | kalijerry |
+| `mw-river` | 梯级水库的纯规则：来水、蓄水、发电、生态流量、泄洪和泥沙 | [src/lib.rs](../crates/mw-river/src/lib.rs) |  |
 
 ## 物流、库网与自动化
 

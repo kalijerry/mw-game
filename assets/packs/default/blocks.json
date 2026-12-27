@@ -15597,6 +15597,16 @@
       },
       "model": "faces"
     },
+    "base:earth_race": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:electrolyzer_t1": {
       "faces": {
         "down": "electrolyzer_t1_top",
@@ -23149,6 +23159,16 @@
       },
       "model": "faces"
     },
+    "base:lined_race": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:liquefier_t2": {
       "emission": 0.35,
       "faces": {
@@ -24345,6 +24365,16 @@
       },
       "model": "faces"
     },
+    "base:overshot_wheel": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:pack_ice": {
       "faces": {
         "all": "pack_ice"
@@ -24359,26 +24389,6 @@
     "base:panel": {
       "faces": {
         "all": "plate"
-      },
-      "model": "faces"
-    },
-    "base:parcel_packer": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_box_in_violet",
-        "side": "tech_pearl_machine_box_in_violet",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:parcel_unpacker": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_gift_violet",
-        "side": "tech_pearl_machine_gift_violet",
-        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
@@ -50583,6 +50593,16 @@
       },
       "model": "faces",
       "rig": "trim_tester"
+    },
+    "base:trip_hammer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:trophy_plaque": {
       "faces": {

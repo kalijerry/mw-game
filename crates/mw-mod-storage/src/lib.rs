@@ -14,18 +14,22 @@
 //!
 //! [`PumpedSite`] 是抽水蓄能站（控制器、机组、上水库），见 `pumped` 模块说明。
 //!
-//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-structure`、`mw-gridstore`、`mw-world`。
+//! [`RiverSite`] 是河坝水电站（水位计、坝体、水轮机组），见 `river` 模块说明。
+//!
+//! 只依赖底座与规则库：`mw-machine`、`mw-power`、`mw-structure`、`mw-gridstore`、`mw-river`、`mw-world`。
 //! 宿主把结构识别的结果以闭包交给 [`StorageSite::apply`]。
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
 mod parts;
 mod pumped;
+mod river;
 mod save;
 mod site;
 
 pub use parts::{Part, Parts};
 pub use pumped::{PumpedReadout, PumpedSite};
+pub use river::{RiverReadout, RiverSite};
 pub use site::StorageSite;
 
 /// 玩法包静态清单，供依赖解析与离线冲突检查使用。
@@ -36,5 +40,5 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
     deps: &[],
     conflicts: &[],
     namespaces: &["storage"],
-    domains: &["workshop_storage", "workshop_pumped"],
+    domains: &["workshop_storage", "workshop_pumped", "workshop_river"],
 };

@@ -62,6 +62,7 @@ mod meter_log;
 mod modules;
 mod monitor;
 mod motion;
+mod mover;
 mod optics_host;
 mod outage;
 mod output_tally;
@@ -82,6 +83,7 @@ mod recipe_api;
 mod remote_use;
 mod residency;
 mod rigs;
+mod river_store;
 mod rules;
 pub use card::{SideTank, StorageCard};
 pub use docks::DockSpot;
@@ -149,7 +151,8 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_RECIPE_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_HEAT_IDLE,
+    NO_RECIPE_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;

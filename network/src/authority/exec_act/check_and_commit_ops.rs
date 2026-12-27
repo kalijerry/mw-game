@@ -187,8 +187,13 @@ pub(super) fn check_and_commit(
             super::super::fishing::hook(st, &views, player, (pos, face, look), expect_rev)?
         {
             // 有些右键会改到点中区块之外（区域封存盘），写到的区块都要有编辑权。
-            if let super::super::fishing::Used::Commit(p) = &done {
-                super::super::exec_act_commit::may_write(st, ticket, &p.outcome.stages.terrain)?;
+            let written = match &done {
+                super::super::fishing::Used::Commit(p) => Some(&p.outcome.stages.terrain),
+                super::super::fishing::Used::Move(m) => Some(&m.0.outcome.stages.terrain),
+                super::super::fishing::Used::Quiet(_) => None,
+            };
+            if let Some(terrain) = written {
+                super::super::exec_act_commit::may_write(st, ticket, terrain)?;
             }
             let receipt = done.finish(st, who, cmd)?;
             if let Some(tx) = use_tx {

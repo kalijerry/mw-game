@@ -345,39 +345,6 @@
    ]
   },
   {
-   "id": "machine:hammer_plate",
-   "chapter": "machine:ore_steam",
-   "title": {
-    "zh": "机器锻板",
-    "en": "Forged by machine"
-   },
-   "desc": {
-    "zh": "锻砧上一下下敲的板，蒸汽锤自己打：三锭两板，投锭就走。",
-    "en": "The hammer forges plates on its own: three ingots make two plates."
-   },
-   "pos": [
-    1,
-    6
-   ],
-   "requires": [
-    "machine:steam_hammer"
-   ],
-   "tasks": [
-    {
-     "type": "signal",
-     "key": "made:iron_plate",
-     "count": 8
-    }
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "iron_ingot",
-     "count": 8
-    }
-   ]
-  },
-  {
    "id": "machine:hammer_rod",
    "chapter": "machine:ore_steam",
    "title": {
@@ -393,7 +360,7 @@
     6
    ],
    "requires": [
-    "machine:hammer_plate"
+    "machine:steam_hammer"
    ],
    "tasks": [
     {
