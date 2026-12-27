@@ -80,6 +80,6 @@ impl Blocks {
                 }
             }
         }
-        (!seen.is_empty()).then(|| seen.len() as u64)
+        (!seen.is_empty()).then_some(seen.len() as u64)
     }
 }
