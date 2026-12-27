@@ -48,15 +48,20 @@ pub(crate) fn generator_for_tier(tier: u8) -> &'static str {
     }
 }
 
-/// 从机器旁往外接电的元件序列；3 档及以上通过对应档位变压器从 `generator_t2` 升压。
+/// 从机器旁往外接电的元件序列。变压器只连相邻两档，3 档及以上从 `generator_t2`
+/// 起一档一台往上升：本档电缆、本档变压器、低一档电缆……直到二档电缆和发电机。
+///
+/// 五档以上的变压器还要配套柜和整件空地，这里只给出接线顺序。
 pub(crate) fn wire_line_for(station: &str) -> Vec<&'static str> {
     let tier = station_tier(station);
-    let cable = cable_for_tier(tier);
-    let gen = generator_for_tier(tier);
-    match transformer_for_tier(tier) {
-        Some(xf) => vec![cable, xf, cable_for_tier(2), gen],
-        None => vec![cable, gen],
+    let mut line = Vec::new();
+    for step in (3..=tier).rev() {
+        line.push(cable_for_tier(step));
+        line.extend(transformer_for_tier(step));
     }
+    line.push(cable_for_tier(tier.min(2)));
+    line.push(generator_for_tier(tier));
+    line
 }
 
 #[cfg(test)]
@@ -83,7 +88,18 @@ mod tests {
         assert_eq!(wire_line_for("melter_t2"), vec!["cable_t2", "generator_t2"]);
         assert_eq!(
             wire_line_for("electrolyzer_t4"),
-            vec!["cable_t4", "transformer_t4", "cable_t2", "generator_t2"]
+            vec![
+                "cable_t4",
+                "transformer_t4",
+                "cable_t3",
+                "transformer_t3",
+                "cable_t2",
+                "generator_t2"
+            ]
+        );
+        assert_eq!(
+            wire_line_for("electrolyzer_t3"),
+            vec!["cable_t3", "transformer_t3", "cable_t2", "generator_t2"]
         );
     }
 }

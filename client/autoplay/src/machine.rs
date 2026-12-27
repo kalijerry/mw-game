@@ -179,7 +179,7 @@ impl Bot {
     }
 
     /// 走到紧挨着 `at` 的一格。
-    fn beside(&mut self, at: BlockPos) -> Result<(), Stuck> {
+    pub(crate) fn beside(&mut self, at: BlockPos) -> Result<(), Stuck> {
         let near = move |bot: &Bot, p: BlockPos| {
             let d = (p.x - at.x).abs() + (p.z - at.z).abs();
             d == 1 && p.y == at.y && bot.stands(p)
