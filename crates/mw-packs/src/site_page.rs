@@ -99,7 +99,7 @@ pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
 #[cfg(feature = "plant")]
-pub use contract::{contract_page, contract_site_page};
+pub use contract::{contract_page, contract_site_page, with_ride};
 #[cfg(feature = "plant")]
 pub use dock::dock_page;
 #[cfg(feature = "machine")]

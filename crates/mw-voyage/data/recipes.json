@@ -405,6 +405,102 @@
     "item": "outpost_ice_melter",
     "count": 1
    }
+  },
+  {
+   "id": "outpost_glass_dust",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "vacuum_dust",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "glass",
+    "count": 1
+   },
+   "time_ms": 6000,
+   "energy": 0
+  },
+  {
+   "id": "outpost_glass_rock",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "glassy_rock",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "glass",
+    "count": 2
+   },
+   "time_ms": 8000,
+   "energy": 0
+  },
+  {
+   "id": "outpost_sinter_slag",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "slag_rock",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "stone",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "outpost_soil_t1",
+   "station": "workbench",
+   "shape": [
+    "RI",
+    "RR"
+   ],
+   "key": {
+    "R": "regolith_t1",
+    "I": "ice"
+   },
+   "output": {
+    "item": "dirt",
+    "count": 3
+   }
+  },
+  {
+   "id": "outpost_soil_t2",
+   "station": "workbench",
+   "shape": [
+    "RI",
+    "RR"
+   ],
+   "key": {
+    "R": "regolith_t2",
+    "I": "ice"
+   },
+   "output": {
+    "item": "dirt",
+    "count": 3
+   }
+  },
+  {
+   "id": "outpost_soil_t3",
+   "station": "workbench",
+   "shape": [
+    "RI",
+    "RR"
+   ],
+   "key": {
+    "R": "regolith_t3",
+    "I": "ice"
+   },
+   "output": {
+    "item": "dirt",
+    "count": 3
+   }
   }
  ]
 }
