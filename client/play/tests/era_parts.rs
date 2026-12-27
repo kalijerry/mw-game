@@ -187,6 +187,11 @@ fn every_contract_item_is_made_on_the_main_line() {
             );
         }
     }
+    // 货款写错键名会一直欠着发不出来。
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        let paid = contract.phases.iter().flat_map(|p| p.reward.keys());
+        missing.extend(paid.filter(|k| items.id(k).is_none()).cloned());
+    }
     assert!(missing.is_empty(), "合同要的货主线做不出来：{missing:?}");
 }
 
