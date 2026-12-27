@@ -1,6 +1,6 @@
 # 工厂：物流（light:fac_logistics）
 
-共 72 个任务。本文件由任务数据生成，不要手改。
+共 73 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | light:log_conveyor | 传送带线 | light:log_buffered_line | 放置 传送带 ×16；放置 储物箱 ×2 | 铁锭 ×4 |
 | light:log_rail | 铺轨道 | light:log_buffered_line | 放置 铁轨 ×32 | 铁锭 ×5 |
 | light:log_supply_chest | 供应储物箱 | light:log_buffered_line | 交付 储物箱 ×8 | 铁锭 ×16 |
+| light:log_highbay | 立体仓库（可选） | light:log_push_up | 放置 warehouse_desk_t4 ×1；放置 stacker_crane_t4 ×1；放置 high_rack_t4 ×4 | iron_plate ×8 |
 | light:log_chest_big | 大储物箱（可选） | light:log_chest3 | 持有 chest_t2 或 chest_t3 ×1 | plate_steel ×4 |
 | light:log_blast | 防爆柜和防爆罐（可选） | light:log_chest3 | 持有 chest_blast ×1；持有 tank_blast ×1 | 经验 11 |
 | light:log_drawer_wall | 抽屉墙 | light:log_chest3 | 放置 drawer_1 ×8 | 铁锭 ×4 |
@@ -27,7 +28,7 @@
 | light:log_supply_rail | 供应铁轨 | light:log_rail | 交付 铁轨 ×32 | 铁锭 ×16 |
 | light:log_drawer_hub | 自动归柜 | light:log_drawer_wall | 放置 drawer_hub ×1；放置 漏斗 ×1 | plate_brass ×4 |
 | light:log_drawer_split | 分格柜（可选） | light:log_drawer_wall | 持有 drawer_2 或 drawer_4 或 drawer_slim_2 或 drawer_slim_4 ×1 | 经验 14 |
-| light:log_pipe_top | 高档物品管（可选） | light:log_pipe2 | 持有 pipe_t3 或 pipe_t4 或 pipe_t5 或 pipe_t6 或 pipe_t7 ×32 | plate_titanium ×4 |
+| light:log_pipe_top | 高档物品管（可选） | light:log_pipe2 | 放置 pipe_t3 或 pipe_t4 或 pipe_t5 或 pipe_t6 或 pipe_t7 ×16 | plate_titanium ×4 |
 | light:log_extract | 抽取管 | light:log_drive | 持有 pipe_extractor ×1 | iron_rod ×4 |
 | light:log_tank | 供水站 | light:log_fluid | 放置 tank ×1；放置 fluid_pipe ×8；放置 water_pump_t1 ×1 | iron_plate ×4 |
 | light:log_fluid2 | 流体管 三档（可选） | light:log_fluid | 持有 fluid_pipe_t2 ×32 | copper_plate ×4 |

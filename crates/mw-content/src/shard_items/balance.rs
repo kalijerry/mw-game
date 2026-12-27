@@ -188,6 +188,18 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         default_ms: 4_000,
     },
     StationBalance {
+        station: "tanning_vat",
+        tier: 0,
+        power: 0,
+        default_ms: 12_000,
+    },
+    StationBalance {
+        station: "bone_bench",
+        tier: 0,
+        power: 0,
+        default_ms: 4_000,
+    },
+    StationBalance {
         station: "grain_mill",
         tier: 0,
         power: 0,

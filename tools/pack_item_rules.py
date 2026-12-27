@@ -233,6 +233,8 @@ wafer_blank | dial slate wafer
 wafer_clean | dial water wafer
 wafer_doped | dial crystal wafer
 wafer_filmed | dial teal wafer
+mask_blank | dial slate wafer
+photomask | dial violet wafer
 lead_frame | plaque copper grid
 ic | card gold chip
 ic_mounted | card copper chip

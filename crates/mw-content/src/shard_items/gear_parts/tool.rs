@@ -33,7 +33,7 @@ fn rows() -> Vec<Row> {
     let materials: [(&str, &str, &str); 9] = [
         ("wood", "plank", "plank"),
         ("flint", "cobble", "cobble"),
-        ("bone", "bone", "bone"),
+        ("bone", "bone_shard", "bone_shard"),
         ("bronze", "ingot_bronze", "ingot_bronze"),
         ("iron", "iron_ingot", "iron_ingot"),
         ("steel", "ingot_steel", "ingot_steel"),
