@@ -4,7 +4,9 @@
 
 use std::collections::BTreeSet;
 
-use super::{shared, PLANTS};
+use mw_items::{ItemRegistry, RecipeRegistry};
+
+use super::{plant_steps, shared, PLANTS};
 use crate::hall_print::HALL_PRINTS;
 
 /// 图纸上的方块名对应哪种物品：去掉朝向；点亮的灯放的是灯本身。
@@ -27,11 +29,36 @@ fn plant_blocks() -> BTreeSet<&'static str> {
     out
 }
 
+/// 生存模式下的整张物品表和配方表。
+pub(super) fn survival_table() -> (ItemRegistry, RecipeRegistry) {
+    let extra = super::tests::vehicle_items();
+    mw_content::plant_items_with(&extra).unwrap()
+}
+
+/// 配方表拿得到的东西，再加上设备和投料都齐了的厂房工序产物，推到不动点。
+/// 只看物品，不看流体、电力和洁净度。
+pub(super) fn have_with_plants(items: &ItemRegistry, recipes: &RecipeRegistry) -> BTreeSet<String> {
+    let mut raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
+    loop {
+        let seeds = raw.iter().copied();
+        let have = mw_content::survival::reachable_from(items, recipes, seeds, |_| true).unwrap();
+        let before = raw.len();
+        for step in plant_steps() {
+            if have.contains(step.block) && step.inputs.iter().all(|(k, _)| have.contains(*k)) {
+                let made = step.outputs.iter().map(|(k, _)| *k);
+                raw.extend(made.filter(|k| items.id(k).is_some()));
+            }
+        }
+        if raw.len() == before {
+            return have;
+        }
+    }
+}
+
 #[test]
 fn every_plant_block_can_be_built_in_survival() {
-    let extra = super::tests::vehicle_items();
-    let (items, recipes) = mw_content::plant_items_with(&extra).unwrap();
-    let have = mw_content::survival::reachable(&items, &recipes, |_| true).unwrap();
+    let (items, recipes) = survival_table();
+    let have = have_with_plants(&items, &recipes);
     let lost: Vec<_> = plant_blocks()
         .into_iter()
         .filter(|b| !have.contains(*b))

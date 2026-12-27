@@ -49,6 +49,8 @@ pub struct VoxelGame {
     pub(crate) workers: mw_runtime::WorldWorkers,
     pub(crate) admin: Admin,
     pub(crate) life: Life,
+    pub(crate) omni_carried: bool,
+    pub(crate) omni_cushion: mw_omni::Cushion,
     pub(crate) utility: crate::utility::UtilityState, // 实用方块的本机临时状态
     pub(crate) env: crate::environment::EnvState,
     pub(crate) times: crate::step_times::StepTimes,
