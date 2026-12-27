@@ -18,7 +18,8 @@ use std::path::Path;
 
 mod served;
 pub(crate) use served::put_blocks;
-pub use served::stage;
+pub use served::{stage, stage_at};
+mod shift;
 
 /// 区块边长。
 const SIZE: Coord = 16;
