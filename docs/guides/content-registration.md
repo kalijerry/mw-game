@@ -105,7 +105,7 @@ let (items, recipes) = catalog.build()?;
 
 ## 连接清单不随内容 PR 提交
 
-内容 PR **不要带** `network/src/authority/block_table/walk_links.txt`（几乎每张都改它，合一张撞一片）。本机跑 `walk_shapes` 测试时可照常设 `MW_WRITE_SHAPES=1`，提交前用 `git checkout origin/main -- network/src/authority/block_table/walk_links.txt` 还原；同目录的 `walk_shapes.txt` 照旧提交。清单由专人每天单独开一张只含它的 PR 重新生成，打滚动版和发版前必做。
+内容 PR **不要带** `network/src/authority/block_table/walk_links.txt`（几乎每张都改它，合一张撞一片）。本机跑 `walk_shapes` 测试时可照常设 `MW_WRITE_SHAPES=1`，提交前用 `git checkout origin/main -- network/src/authority/block_table/walk_links.txt` 还原；同目录的 `walk_shapes.txt` 照旧提交。清单由守主干集成测试的那条线每天单独开一张只含它的 PR 重新生成，打滚动版和发版前必做。
 
 清单过期期间，新方块旁的栅栏、玻璃板和管线臂在权威端还不算数：客户端照样画出来并挡人，权威端只会更宽松，不会把玩家拉回。
 
