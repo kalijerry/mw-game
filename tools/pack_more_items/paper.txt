@@ -1,0 +1,16 @@
+wood_chip
+mech_pulp
+brown_stock
+kraft_pulp
+bleached_pulp
+insulation_stock
+board_stock
+wet_web
+pressed_web
+lime_mud
+green_smelt
+filter_paper
+insulation_paper
+kraft_board
+drawing_paper
+printed_label

@@ -1,0 +1,2 @@
+tether_anchor_t6 1 1 1
+#

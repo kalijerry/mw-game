@@ -207,6 +207,7 @@
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
 | `mw-mod-factory` | 工厂域：窗口里“放入机器、加燃料、取走成品”的意图、核对与暂存差量 | [src/lib.rs](../crates/mw-mod-factory/src/lib.rs) | kalijerry |
 | `mw-mod-highbay` | 立体仓库的接线模块：在世界里认出操作台、堆垛机和货架 | [src/lib.rs](../crates/mw-mod-highbay/src/lib.rs) | kalijerry |
+| `mw-mod-tether` | 轨道升降机的接线模块：认出缆绳锚点，按游戏时间把缆段放下来 | [src/lib.rs](../crates/mw-mod-tether/src/lib.rs) | kalijerry |
 | `mw-mod-launch` | 发射场的接线模块：在世界里认出发射台、塔架、转运坞和发射控制台，配成一套 | [src/lib.rs](../crates/mw-mod-launch/src/lib.rs) | kalijerry |
 | `mw-mod-machine` | 加工机器、熔炉与冷却架接线模块 | [src/lib.rs](../crates/mw-mod-machine/src/lib.rs) | kalijerry |
 | `mw-mod-plant` | 巨型工厂厂房的接线模块：在世界里认出厂房终端，成形后按游戏时间运转整厂 | [src/lib.rs](../crates/mw-mod-plant/src/lib.rs) | kalijerry |
@@ -223,6 +224,7 @@
 | `mw-process-window` | 工艺窗口和数字工艺卡：重点配方有三个可调参数，试产找到窗口后固化成卡 | [src/lib.rs](../crates/mw-process-window/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
+| `mw-radio` | 无线链路规则：塔和塔之间通不通、能传什么、谁干扰谁 | [src/lib.rs](../crates/mw-radio/src/lib.rs) |  |
 | `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) | kalijerry |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |

@@ -49,7 +49,8 @@ pub struct Content {
     pub(crate) bus: Vec<(BlockId, mw_machine::BusBlock)>,
     pub(crate) liquids: Vec<BlockId>,
     /// 水渠方块和它是否衬砌。
-    pub(crate) races: Vec<(BlockId, bool)>,
+    pub(crate) races: Vec<(BlockId, mw_machine::RaceBlock)>,
+    pub(crate) drought: Option<mw_machine::Drought>,
     pub(crate) heat_sources: Vec<BlockId>,
     /// Natural steam vents, when the block table has them.
     pub(crate) vents: Vec<BlockId>,

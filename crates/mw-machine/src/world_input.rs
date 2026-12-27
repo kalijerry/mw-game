@@ -242,7 +242,8 @@ impl Factory {
         target_ms: u64,
         mut advance: impl FnMut(&mut crate::Plant, u64) -> Result<(), &'static str>,
     ) -> Result<(), &'static str> {
-        let has_sun = self.power.has_sun();
+        let has_dry = self.power.has_droughts();
+        let has_sun = self.power.has_sun() || has_dry;
         let has_daylight = self.machines.has_daylight_machines();
         let has_breakers = self.cables.has_breakers();
         if !has_sun && !has_daylight && !has_breakers {
@@ -271,6 +272,10 @@ impl Factory {
                     changed.extend(self.recovery_changes());
                     let boilers = self.combined_cycle_changes(t / 1000);
                     self.apply_combined_cycle(boilers);
+                }
+                if has_dry {
+                    let grid = self.plant.grid();
+                    changed.extend(self.power.drought_changes(grid, second));
                 }
                 if !changed.is_empty() {
                     let grid = self.plant.grid_mut();

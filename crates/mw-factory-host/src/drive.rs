@@ -55,6 +55,7 @@ impl FactoryState {
         out.extend(self.highbay.apply(world, events));
         out.extend(self.rail.apply(world, events));
         out.extend(self.contracts.apply(&self.industry, world, events));
+        out.extend(self.tether.apply(world, events));
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
@@ -106,6 +107,7 @@ impl FactoryState {
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
     }
 
@@ -186,6 +188,7 @@ impl FactoryState {
         self.highbay.sync_loads(&mut self.industry.shop.factory);
         self.rail.sync_loads(&mut self.industry.shop.factory);
         self.contracts.sync_loads(&mut self.industry.shop.factory);
+        self.tether.sync_loads(&mut self.industry.shop.factory);
         self.works.sync_loads(&mut self.industry.shop.factory);
         self.launch.sync_loads(&mut self.industry.shop.factory);
         let before = self.industry.now_ms();
@@ -201,6 +204,8 @@ impl FactoryState {
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);
         self.contracts.advance(&mut self.industry, dt_ms);
+        self.tether
+            .advance(&mut self.industry, &mut self.launch, dt_ms);
         self.works.settle_power();
         self.launch.advance(&mut self.industry, dt_ms);
         self.drain_compute();

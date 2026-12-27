@@ -150,6 +150,7 @@ pub(super) mod mover;
 mod open;
 mod plant_pages;
 mod power_pages;
+mod radio_pages;
 mod rehearsal;
 mod replayed_returns;
 mod rules;

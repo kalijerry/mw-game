@@ -24,6 +24,8 @@ pub(crate) struct Opts {
     pub(crate) peaceful: bool,
     /// `--mode factory` 时走工业八时代里程碑表。
     pub(crate) factory: bool,
+    /// `--mode side` 时走支线量时表。
+    pub(crate) side: bool,
     /// `--mode base` 时走纯底座（零玩法包）四幕主线试玩。
     pub(crate) base: bool,
     /// `--edition light` 时开轻量版世界，走轻量版里程碑表。
@@ -91,18 +93,19 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
             BatchGate::default().min_first_try_rate,
         )?,
     };
+    let side = flag_val(args, "--mode")? == Some("side");
     let (factory, base) = match flag_val(args, "--mode")? {
-        None => (false, false),
+        None | Some("side") => (false, false),
         Some("factory") => (true, false),
         Some("base") => (false, true),
-        Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base）")),
+        Some(other) => return Err(format!("未知 --mode：{other}（支持：factory、base、side）")),
     };
     let light = match flag_val(args, "--edition")? {
         None | Some("full") => false,
         Some("light") => true,
         Some(other) => return Err(format!("未知 --edition：{other}（支持：full、light）")),
     };
-    if light && (factory || base) {
+    if light && (factory || base || side) {
         return Err("--edition light 不能和 --mode 一起用".to_owned());
     }
     let resume = args.iter().any(|a| a == "--resume");
@@ -115,6 +118,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
     }
     Ok(Opts {
         factory,
+        side,
         base,
         light,
         resume,

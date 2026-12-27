@@ -47,6 +47,7 @@ pub struct FactoryState {
     pub(crate) rail: crate::railway::Rail,
     /// 工程合同。
     pub(crate) contracts: crate::contract::Contracts,
+    pub(crate) tether: crate::tether::Tether,
     /// 全厂统筹。
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
@@ -96,6 +97,8 @@ pub struct FactoryState {
     pub(crate) standoff: mw_mod_machine::StandoffSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
+    /// 天线、控制台和远端终端。
+    pub radio: mw_mod_machine::RadioSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -155,6 +158,7 @@ impl FactoryState {
         industry.register_remote_use();
         industry.register_switch_use();
         industry.register_diode_use();
+        industry.register_river_use();
         industry.register_priority_use(registry);
         industry.register_creative_use();
         industry.bind_blocks(registry);
@@ -201,6 +205,7 @@ impl FactoryState {
         let powerplants = PowerPlantSite::install(&mut industry.shop.factory, registry, ids);
         let pumped = PumpedSite::install(&mut industry.shop.factory, registry);
         let river = RiverSite::install(&mut industry.shop.factory, registry);
+        industry.river_gauges = river.gauges();
         let endgame = EndgameSite::install(&mut industry.shop.factory, registry);
         let catalog = crate::plants::catalog(registry, &industry);
         let plant = PlantFactory::install(&mut industry.shop.factory, catalog);
@@ -209,6 +214,7 @@ impl FactoryState {
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
         let rail = crate::railway::Rail::new(registry, &industry);
+        let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
@@ -230,6 +236,7 @@ impl FactoryState {
                 highbay: crate::highbay::HighBay::new(registry),
                 rail,
                 contracts: crate::contract::Contracts::new(registry)?,
+                tether,
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
@@ -255,6 +262,7 @@ impl FactoryState {
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
+                radio: mw_mod_machine::RadioSite::new(registry),
                 star_forges,
                 optics: mw_mod_machine::OpticsSite::new(registry),
                 standoff: mw_mod_machine::StandoffSite::new(registry),

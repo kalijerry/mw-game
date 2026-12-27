@@ -1,0 +1,5 @@
+fission_fuel_rod_zr | hull control coil glow
+fission_graphite | stone carved ring coal
+fission_control_boron | hull control press coal
+fission_control_hafnium | hull control press steel
+fission_shield | hull port snow slate

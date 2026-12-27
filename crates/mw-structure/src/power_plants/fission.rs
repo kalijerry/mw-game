@@ -28,6 +28,16 @@ pub const SINK_BLOCK: &str = "base:fission_heat_sink";
 pub const PLATING_BLOCK: &str = "base:fission_plating";
 /// 冷却剂缓存块方块：放进堆芯井的一格，应急吸热一次。
 pub const COOLANT_CELL_BLOCK: &str = "base:fission_coolant_cell";
+/// 锆包壳燃料棒方块。
+pub const ZIRC_ROD_BLOCK: &str = "base:fission_fuel_rod_zr";
+/// 核级石墨慢化块方块。
+pub const GRAPHITE_BLOCK: &str = "base:fission_graphite";
+/// 碳化硼控制棒方块。
+pub const BORON_CONTROL_BLOCK: &str = "base:fission_control_boron";
+/// 铪控制棒方块。
+pub const HAFNIUM_CONTROL_BLOCK: &str = "base:fission_control_hafnium";
+/// 含硼屏蔽块方块。
+pub const SHIELD_BLOCK: &str = "base:fission_shield";
 /// 堆芯蒸汽口方块：把散热片带不走的热烧成蒸汽。
 pub const STEAM_PORT_BLOCK: &str = "base:fission_steam_port_t3";
 /// 进水口相对控制器的位置，设备朝北。
@@ -35,6 +45,8 @@ pub const FISSION_WATER_CELL: [i32; 3] = [0, 0, 6];
 /// 两个蒸汽口相对控制器的位置，设备朝北。
 pub const FISSION_STEAM_CELLS: [[i32; 3]; 2] = [[-2, 0, 6], [2, 0, 6]];
 
+/// 成形前必须都已登记的方块。堆芯井里选放的材料方块不在内：只登记在带整机内容的包清单里，
+/// 缺了它们堆芯照样能用。
 pub(super) fn block_names() -> Vec<String> {
     let mut out = vec![CONTROLLER.to_owned(), CASING.to_owned()];
     out.extend(

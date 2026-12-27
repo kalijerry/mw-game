@@ -1,0 +1,159 @@
+//! 缆绳锚点在工厂运行态里的接线：事件、用电、进货格、存档和查询。
+//!
+//! 锚点是一台没有配方的普通机器，所以管道、分拣和漏斗按机器的规则往它的进货格里送缆段。
+
+use mw_items::ItemRegistry;
+use mw_machine::{Dropped, Factory};
+use mw_mod_launch::Cargo;
+use mw_mod_tether::{AnchorIo, AnchorView, Pod, TetherSite};
+use mw_world::{BlockPos, BlockRegistry, World, WorldEvent};
+
+use crate::camera_power::CameraLoads;
+use crate::launch::Launch;
+use crate::{FactoryState, Industry};
+
+/// 锚点方块和缆段、爬升器、货舱物品，不带 `base:`。
+const ANCHOR: &str = "tether_anchor_t6";
+const SEGMENT: &str = "tether_segment";
+const CLIMBER: &str = "tether_climber";
+const PODS: [(&str, Pod); 2] = [
+    ("tether_pod_power", Pod::Power),
+    ("tether_pod_water", Pod::Water),
+];
+/// 用电登记的序号从这里起，与探头、站点、港口、仓库、发射场错开。
+const SEQ_BASE: u32 = 1 << 25;
+
+/// 一个世界里的缆绳锚点连同它们的用电登记。
+pub(crate) struct Tether {
+    site: TetherSite,
+    loads: CameraLoads,
+    items: Items,
+}
+
+#[derive(Clone, Copy)]
+struct Items {
+    segment: Option<u32>,
+    climber: Option<u32>,
+    pods: [Option<u32>; 2],
+}
+
+struct Slots<'a> {
+    industry: &'a mut Industry,
+    launch: &'a mut Launch,
+    items: Items,
+}
+
+impl Slots<'_> {
+    fn take_one(&mut self, anchor: BlockPos, item: Option<u32>) -> bool {
+        let Some(item) = item else {
+            return false;
+        };
+        let got = self
+            .industry
+            .with_machine(anchor, |m| m.input.extract(item, 1));
+        got.unwrap_or(0) == 1
+    }
+}
+
+impl AnchorIo for Slots<'_> {
+    fn take_segment(&mut self, anchor: BlockPos) -> bool {
+        self.take_one(anchor, self.items.segment)
+    }
+
+    fn take_climber(&mut self, anchor: BlockPos) -> bool {
+        self.take_one(anchor, self.items.climber)
+    }
+
+    fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod> {
+        let pods = self.items.pods;
+        let mut found = PODS.iter().zip(pods);
+        found
+            .find(|(_, item)| self.take_one(anchor, *item))
+            .map(|(&(_, pod), _)| pod)
+    }
+
+    fn deliver(&mut self, pod: Pod) {
+        // 电池和水随时都收。
+        let cargo = match pod {
+            Pod::Power => Cargo::Batteries,
+            Pod::Water => Cargo::Water,
+        };
+        self.launch.supply(cargo);
+    }
+}
+
+impl Tether {
+    pub(crate) fn new(blocks: &dyn BlockRegistry, items: &ItemRegistry) -> Self {
+        Self {
+            site: TetherSite::new(blocks, ANCHOR),
+            loads: CameraLoads::skipping(SEQ_BASE),
+            items: {
+                let id = |key: &str| items.id(key).map(|i| i.0);
+                Items {
+                    segment: id(SEGMENT),
+                    climber: id(CLIMBER),
+                    pods: PODS.map(|(key, _)| id(key)),
+                }
+            },
+        }
+    }
+
+    /// 喂世界事件；拆掉的锚点把缆段、爬升器和没送到的货舱掉出来。
+    pub(crate) fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        let gone = self.site.apply(world, events).into_iter();
+        let ids = self.items;
+        gone.filter_map(|g| {
+            let mut items = Vec::new();
+            let mut add = |id: Option<u32>, n: u32| {
+                items.extend(id.filter(|_| n > 0).map(|id| (id, n)));
+            };
+            add(ids.segment, g.segments);
+            add(ids.climber, u32::from(g.climber));
+            for (&(_, pod), id) in PODS.iter().zip(ids.pods) {
+                add(id, u32::from(g.pod == Some(pod)));
+            }
+            (!items.is_empty()).then(|| Dropped {
+                pos: g.pos,
+                items,
+                fluids: Vec::new(),
+            })
+        })
+        .collect()
+    }
+
+    /// 推进前把用电申请对齐。
+    pub(crate) fn sync_loads(&mut self, factory: &mut Factory) {
+        self.loads.sync(factory, self.site.demands());
+    }
+
+    /// 电网结算之后调用。
+    pub(crate) fn advance(&mut self, industry: &mut Industry, launch: &mut Launch, ms: u64) {
+        for (anchor, on) in self.loads.results() {
+            self.site.set_power(anchor, on);
+        }
+        let items = self.items;
+        self.site.advance(
+            ms,
+            &mut Slots {
+                industry,
+                launch,
+                items,
+            },
+        );
+    }
+
+    pub(crate) fn save(&self) -> Vec<u8> {
+        self.site.save()
+    }
+
+    pub(crate) fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.site.load(bytes)
+    }
+}
+
+impl FactoryState {
+    /// `pos` 处缆绳锚点的状态；不是锚点为 `None`。
+    pub fn tether_view(&self, pos: BlockPos) -> Option<AnchorView> {
+        self.tether.site.view(pos)
+    }
+}
