@@ -17,16 +17,37 @@ impl Bot {
         }
         self.face(at)?;
         for d in FLAT {
-            let cells: Vec<BlockPos> = (1..=line.len())
-                .map(|step| at.offset([d[0] * step as i32, 0, d[2] * step as i32]))
-                .collect();
-            if !cells.iter().all(|p| self.stands(*p)) {
+            let links = self.wire_plan(station, d);
+            let spot = |step: i32| at.offset([d[0] * step, 0, d[2] * step]);
+            let mut cells = links.iter().flat_map(|l| {
+                let base = spot(l.step);
+                self.link_cells(l.item, d)
+                    .into_iter()
+                    .filter(|c| c[1] == 0)
+                    .map(move |c| base.offset(c))
+            });
+            if !cells.all(|p| self.stands(p)) {
                 continue;
             }
-            for (item, p) in line.iter().zip(cells) {
-                self.release(item, 1);
-                self.reach_to_place(p)?;
-                self.place_at(item, p)?;
+            let big = links.iter().any(|l| l.item.starts_with("transformer"));
+            if big {
+                // 大件要从正后方放，机器挡着视线：先挪开，大件摆完、远的在前，再放回来。
+                self.uproot(at, station)?;
+            }
+            let mut order = links.clone();
+            order.sort_by_key(|l| (!l.item.starts_with("transformer"), -l.step));
+            let mut down = !big;
+            for l in order {
+                if !down && !l.item.starts_with("transformer") {
+                    self.place_firmly(station, at)?;
+                    down = true;
+                }
+                self.release(l.item, 1);
+                let p = spot(l.step);
+                if !l.item.starts_with("transformer") {
+                    self.reach_to_place(p)?;
+                }
+                self.place_link(l.item, p, d)?;
             }
             return Ok(());
         }
@@ -66,10 +87,14 @@ impl Bot {
     /// 发电机快没燃料就添一把。
     pub(crate) fn stoke(&mut self, machine: BlockPos, depth: u32) -> Result<(), Stuck> {
         self.face(machine)?;
-        match self.grid(machine).1.first().copied() {
-            Some(at) => self.refuel(at, depth),
-            None => Ok(()),
+        for at in self.grid(machine).1 {
+            // 并排的发电机隔着别的方块瞄不准，先挨过去。
+            if self.beside(at).is_err() {
+                self.face(at)?;
+            }
+            self.refuel(at, depth)?;
         }
+        Ok(())
     }
 
     /// 给这台发电机添燃料。

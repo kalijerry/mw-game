@@ -6,6 +6,7 @@
 mod chain;
 mod drive;
 mod layout;
+mod place;
 mod run;
 mod water;
 

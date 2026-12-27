@@ -3,12 +3,11 @@
 use crate::bot::{Bot, Stuck};
 use crate::path::mid;
 use mw_world::BlockPos;
+mod stepup;
 mod tier;
 mod wire_up;
 
-pub(crate) use tier::{
-    cable_for_tier, generator_for_tier, station_tier, transformer_for_tier, wire_line_for,
-};
+pub(crate) use tier::{cable_for_tier, generator_for_tier, station_tier, wire_line_for};
 
 /// 一次最多给发电机添几件燃料。
 const FUEL: u32 = 24;
@@ -25,6 +24,11 @@ fn is_tiered(key: &str, prefix: &str) -> bool {
 pub(crate) fn is_cable_name(name: &str) -> bool {
     let key = crate::rigs::strip_ns(name);
     key == "cable" || is_tiered(key, "cable_t")
+}
+
+/// 判断方块名是否为变压器（`transformer_t1..`）。
+fn is_transformer_name(name: &str) -> bool {
+    is_tiered(crate::rigs::strip_ns(name), "transformer_t")
 }
 
 /// 判断方块名是否为固体燃料发电机（`generator` 或 `generator_t0..=generator_t9`）。
@@ -164,13 +168,26 @@ impl Bot {
     pub(crate) fn grid(&self, at: BlockPos) -> (Vec<BlockPos>, Vec<BlockPos>) {
         let (mut cables, mut engines) = (Vec::<BlockPos>::new(), Vec::new());
         let mut next = vec![at];
+        let mut seen = Vec::new();
         while let Some(p) = next.pop() {
+            // 变压器只靠电缆连别的东西：从它身上只走向电缆和它自己别的格。
+            let home = self.game.machine_home(p);
+            let through = is_transformer_name(self.name(home));
             for q in FLAT.iter().map(|d| p.offset(*d)) {
-                let name = self.name(q);
+                // 整机的占位格按主格认。
+                let other = self.game.machine_home(q);
+                let name = self.name(other);
                 if is_cable_name(name) && !cables.contains(&q) {
                     cables.push(q);
                     next.push(q);
-                } else if p != at && is_generator_name(name) && !engines.contains(&q) {
+                } else if is_transformer_name(name) && !seen.contains(&q) {
+                    if through && other != home {
+                        continue;
+                    }
+                    // 变压器把两档电缆连起来，穿过去才找得到低压侧的发电机。
+                    seen.push(q);
+                    next.push(q);
+                } else if p != at && !through && is_generator_name(name) && !engines.contains(&q) {
                     engines.push(q);
                 }
             }

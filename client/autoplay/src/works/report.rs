@@ -15,7 +15,7 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 7] = [
+const WORKS: [(&str, &str, &str, &str); 9] = [
     (
         "steam_line",
         "蒸汽",
@@ -32,6 +32,18 @@ const WORKS: [(&str, &str, &str, &str); 7] = [
         "two_fluids",
         "智能",
         "两路流体进一台铸造厂出五档机壳（作弊发机器、电源和料）",
+        "",
+    ),
+    (
+        "two_fluids_coal",
+        "智能",
+        "同上，烧煤供电经三档变压器（作弊发机器、发电机和料）",
+        "",
+    ),
+    (
+        "step_up",
+        "智能",
+        "两级变压器带动四档粉碎机（作弊发机器、发电机和料）",
         "",
     ),
     ("chip_shop", "信息", "芯片车间出裸片（作弊发料）", ""),
@@ -60,7 +72,9 @@ impl Bot {
             "light_omni" => self.run_light_omni(),
             "particle_collector" => self.run_collector(),
             "tungsten_plate" => self.run_tungsten(),
-            "two_fluids" => self.run_two_fluids(),
+            "two_fluids" => self.run_two_fluids(false),
+            "two_fluids_coal" => self.run_two_fluids(true),
+            "step_up" => self.run_step_up(),
             "steam_line" => self.run_steam(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
