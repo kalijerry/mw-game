@@ -4131,6 +4131,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:flint",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:floodlight_fuel",
       "texture": "item/parcel"
     },
@@ -4509,6 +4513,10 @@
     {
       "key": "base:glassy_rock",
       "texture": "item/glassy_rock"
+    },
+    {
+      "key": "base:glazed_brick",
+      "texture": "item/parcel"
     },
     {
       "key": "base:glider",
@@ -5027,6 +5035,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:ingot_arsenic_copper",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:ingot_brass",
       "texture": "item/copper_ingot"
     },
@@ -5056,6 +5068,10 @@
     },
     {
       "key": "base:ingot_lead",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:ingot_leaded_bronze",
       "texture": "item/copper_ingot"
     },
     {
@@ -5316,6 +5332,10 @@
     },
     {
       "key": "base:light_earth_mix",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:lime_mortar",
       "texture": "item/iron_dust"
     },
     {
@@ -7431,6 +7451,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quicklime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:rack_cabinet",
       "texture": "item/rack_cabinet"
     },
@@ -7553,6 +7577,10 @@
     {
       "key": "base:raw_silicon",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:realgar",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realm_ground_1",
@@ -8633,6 +8661,10 @@
     {
       "key": "base:slag_rock",
       "texture": "item/slag_rock"
+    },
+    {
+      "key": "base:slaked_lime",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:slice_glass",

@@ -156,7 +156,10 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     }
     // 关掉水面效果时只剩平的、不反光的水体；远处和掠射角按距离自适应降采样，width 会自动放大保住预滤波。
     let lively = on(FX_WATER);
-    let far_cap = select(select(select(TAPS_WAVE, 4, far >= 32.), 2, far >= 80.), 1, far >= 160.);
+    // 换档的地方错开成一条宽带，水面上才没有分界线。
+    let speck = grain(i.clip.xy + 5.588238 * f32(g.origin.w)) - 0.5;
+    let away_by = far * (1. + 0.4 * speck);
+    let far_cap = select(select(select(TAPS_WAVE, 4, far >= 32.), 2, away_by >= 80.), 1, away_by >= 160.);
     let max_taps = min(select(TAPS_WAVE, TAPS_RUN, any(i.flow != vec2(0.))), far_cap);
     let taps = select(0, clamp(i32(ceil(len / max(minor, 0.002))), 1, max_taps), lively);
     // 比像素略宽，正好卡在像素边界上的短波才不会闪。
@@ -186,15 +189,19 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
     if lively && i.wet == 1u { level = on_planar(i.world.y); }
     let origin = planar_start(level, i.world);
     let still = reflect(to / far, up);
+    // 远处一个像素只取一两次波形，只看正反两档的话，岸上的东西会映出错开的两份，边缘像方块。
+    let tilts = select(2, 4, taps == 1);
+    let dither = select(0., speck, taps <= 2);
     for (var k = 0; k < taps; k++) {
         let at = place + major * ((f32(k) + 0.5) / f32(taps) - 0.5);
         var s = running(at, width, calm, i.flow, band);
         if rain > 0. { s = pelted(s, i.near.xz + at - place, far, width, rain); }
         leans[k] = s;
         if sunny { sparkle += glints(s, at, width, v, sun, spread, sea); }
-        // 看不清的起伏也会把倒影抬高：在左右两档坡度上各看一次天。
-        for (var e = -1; e <= 1; e += 2) {
-            let lean = s.at + away * f32(e) * sqrt(s.rest);
+        // 看不清的起伏也会把倒影抬高：在几档坡度上各看一次天。
+        for (var e = 0; e < tilts; e++) {
+            let rough = away * sqrt(s.rest);
+            let lean = s.at + rough * tilt_of(e, tilts, 0.);
             let n = normalize(vec3(-lean.x, 1., -lean.y));
             // 朝着眼睛的波面看得更多。
             let w = max(dot(n, v), 0.);
@@ -205,8 +212,15 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
             let f = mirror_share(w, sea);
             var d = frame * r;
             d.y = abs(d.y);
+            let upward = d;
             var open = 1.;
             if level >= 0 {
+                // 岸的轮廓分明，档与档之间要错开才连得上；天空本来就平缓，错开只会添噪点。
+                if dither != 0. {
+                    let near_by = s.at + rough * tilt_of(e, tilts, dither);
+                    d = frame * reflect(-v, normalize(vec3(-near_by.x, 1., -near_by.y)));
+                    d.y = abs(d.y);
+                }
                 let seen = planar_seen(level, i.world, gathered(d, still, far), origin);
                 planar_sum += seen.color * f * w;
                 known += seen.inside * f * w;
@@ -214,7 +228,7 @@ fn water_seen(i: Water, sea: f32, below: vec4<f32>) -> WaterSeen {
                 open = 1. - seen.color.a;
             }
             // 还差一点云的细节也看不出，用糊一级的环境贴图省得远处闪。
-            if open != 0. { sky += gloomy(sky_mirror(d, 0.03), d) * open * f * w; }
+            if open != 0. { sky += gloomy(sky_mirror(upward, 0.03), upward) * open * f * w; }
             mean += lean * w;
             bumpy += dot(lean, lean) * w;
             weight += w;

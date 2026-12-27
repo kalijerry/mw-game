@@ -101,14 +101,15 @@ impl Horizon {
             entry(0, frame.as_entire_binding()),
             entry(2, height),
             entry(3, color),
+            entry(4, BindingResource::TextureView(&self.textures.bed_view)),
+            entry(6, BindingResource::TextureView(&self.textures.ground_view)),
+            entry(7, BindingResource::TextureView(&self.textures.tree_view)),
         ];
         match target {
             Target::Over(depth) => entries.push(entry(1, BindingResource::TextureView(depth))),
             Target::Scene => {
-                let maps = [&self.textures.bed_view, &self.textures.water_view];
-                for (binding, map) in (4..).zip(maps) {
-                    entries.push(entry(binding, BindingResource::TextureView(map)));
-                }
+                let waters = BindingResource::TextureView(&self.textures.water_view);
+                entries.push(entry(5, waters));
             }
         }
         device.create_bind_group(&BindGroupDescriptor {
