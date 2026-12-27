@@ -187,6 +187,22 @@ pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
+/// 货运车站线路号的前缀：`rline:<号>`，0 是停用。
+pub const RAIL_LINE_PREFIX: &str = "rline:";
+
+/// 货运车站发车间隔的前缀：`rslot:<秒>`，0 是装满就走。
+pub const RAIL_SLOT_PREFIX: &str = "rslot:";
+
+/// 线路号设置文本的读法。
+pub fn parse_rail_line(item: &str) -> Option<u16> {
+    item.strip_prefix(RAIL_LINE_PREFIX)?.parse().ok()
+}
+
+/// 发车间隔设置文本的读法。
+pub fn parse_rail_slot(item: &str) -> Option<u16> {
+    item.strip_prefix(RAIL_SLOT_PREFIX)?.parse().ok()
+}
+
 /// 立体仓库发货单的前缀：`bay:<物品键>`，空键是停发，作用在仓库操作台上。
 pub const BAY_PREFIX: &str = "bay:";
 

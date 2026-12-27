@@ -139,6 +139,12 @@ impl Railway {
         }
     }
 
+    /// 全部装卸设备和变电所的位置。
+    pub fn fixtures(&self) -> impl Iterator<Item = Pos> + '_ {
+        let equipment = self.equipment.keys().copied();
+        equipment.chain(self.substations.keys().copied())
+    }
+
     /// 全部车站。
     pub fn stations(&self) -> impl Iterator<Item = Pos> + '_ {
         self.stations.keys().copied()

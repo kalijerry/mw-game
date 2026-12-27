@@ -112,6 +112,7 @@ WIRING = {
     }),
     "mw-mod-launch": ("crates/mw-mod-launch", {"mw-launch", "mw-runtime", "mw-world"}),
     "mw-mod-seaport": ("crates/mw-mod-seaport", {"mw-runtime", "mw-sea-lane", "mw-world"}),
+    "mw-mod-rail": ("crates/mw-mod-rail", {"mw-runtime", "mw-railway", "mw-world"}),
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-datacenter": ("crates/mw-mod-datacenter", {"mw-runtime", "mw-world"}),
     "mw-mod-storage": ("crates/mw-mod-storage", {
@@ -163,7 +164,7 @@ WIRING = {
     }),
     "mw-packs": ("crates/mw-packs", {
         "mw-command", "mw-construct", "mw-content", "mw-crew", "mw-items", "mw-machine", "mw-magic", "mw-vault",
-        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-datacenter", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
+        "mw-mod-endgame-site", "mw-mod-automation", "mw-mod-blocks", "mw-mod-camera", "mw-mod-chronicle", "mw-mod-claims", "mw-mod-combat", "mw-mod-culture", "mw-mod-diet", "mw-mod-drops", "mw-mod-economy", "mw-mod-endgame", "mw-mod-expedition", "mw-expedition", "mw-mod-farm", "mw-mod-fluidfield", "mw-mod-gates", "mw-mod-gear", "mw-mod-gridstore", "mw-mod-husbandry", "mw-mod-logistics", "mw-mod-machine", "mw-mod-magic", "mw-mod-plant", "mw-mod-power", "mw-mod-powerplant", "mw-mod-reactor", "mw-mod-research", "mw-mod-seaport", "mw-mod-launch", "mw-mod-highbay", "mw-mod-rail", "mw-mod-datacenter", "mw-mod-settle", "mw-mod-structure", "mw-mod-survey", "mw-mod-thermal", "mw-mod-vault", "mw-mod-waypoints", "mw-mod-worldext",
         "mw-physics", "mw-quest", "mw-runtime", "mw-works", "mw-world", "serde", "serde_json",
     }),
     "mw-factory-host": ("crates/mw-factory-host", {

@@ -1,0 +1,182 @@
+//! 铁路在工厂运行态里的接线：事件、变电所用电、车站的进出货格和储罐、存档与只读查询。
+//!
+//! 车站是一台没有配方的普通机器，所以管道、传送带和漏斗按机器的规则进出它的货格和储罐；
+//! 铁路推进时从进货格取货装车，到站卸进出货格。
+
+use mw_items::{ItemId, ItemRegistry};
+use mw_machine::{Dropped, Factory};
+use mw_mod_rail::{
+    wagon_for, Cargo, RailSite, Rules, StationIo, StationView, TrainMark, Wagon, LOCOS,
+    SUBSTATION_POWER, WAGONS,
+};
+use mw_world::{BlockPos, BlockRegistry, Coord, World, WorldEvent};
+
+use crate::camera_power::CameraLoads;
+use crate::{FactoryState, Industry};
+
+/// 用电登记的序号从这里起，与别的登记表错开。
+const SEQ_BASE: u32 = 1 << 25;
+
+/// 一个世界里的铁路连同变电所的用电登记。
+pub(crate) struct Rail {
+    site: RailSite,
+    loads: CameraLoads,
+}
+
+/// 车站的进出货口。
+struct Slots<'a>(&'a mut Industry);
+
+impl StationIo for Slots<'_> {
+    fn stock(&mut self, station: BlockPos3) -> Vec<(Cargo, u64)> {
+        let held = self.0.with_machine(at(station), |m| {
+            let items = m.input.items().into_iter();
+            let mut out: Vec<(Cargo, u64)> =
+                items.map(|(i, n)| (Cargo::Item(i), u64::from(n))).collect();
+            for tank in &m.tanks_in {
+                let tank = tank.read().unwrap_or_else(|e| e.into_inner());
+                if let Some((fluid, n)) = tank.contents() {
+                    out.push((Cargo::Fluid(fluid), u64::from(n)));
+                }
+            }
+            out
+        });
+        // 两个进液罐装着同一种时合成一条。
+        let mut merged = std::collections::BTreeMap::new();
+        for (cargo, n) in held.unwrap_or_default() {
+            *merged.entry(cargo).or_insert(0) += n;
+        }
+        merged.into_iter().collect()
+    }
+
+    fn take(&mut self, station: BlockPos3, cargo: Cargo, n: u64) -> u64 {
+        let mut left = u32::try_from(n).unwrap_or(u32::MAX);
+        let got = self.0.with_machine(at(station), |m| match cargo {
+            Cargo::Item(item) => u64::from(m.input.extract(item, left)),
+            Cargo::Fluid(fluid) => {
+                let mut got = 0;
+                for tank in &m.tanks_in {
+                    let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
+                    if tank.contents().is_some_and(|c| c.0 == fluid) {
+                        let n = tank.drain(left).map_or(0, |c| c.1);
+                        left -= n;
+                        got += u64::from(n);
+                    }
+                }
+                got
+            }
+        });
+        got.unwrap_or(0)
+    }
+
+    fn put(&mut self, station: BlockPos3, cargo: Cargo, n: u64) -> u64 {
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        let put = self.0.with_machine(at(station), |m| match cargo {
+            Cargo::Item(item) => m.output.insert(item, n),
+            Cargo::Fluid(fluid) => m.tanks_out.first().map_or(0, |tank| {
+                let mut tank = tank.write().unwrap_or_else(|e| e.into_inner());
+                tank.fill(fluid, n).unwrap_or(0)
+            }),
+        });
+        u64::from(put.unwrap_or(0))
+    }
+
+    fn class(&self, item: u32) -> Wagon {
+        let items = self.0.items();
+        let def = items.get(ItemId(item));
+        wagon_for(&def.key, def.food.is_some())
+    }
+}
+
+type BlockPos3 = [Coord; 3];
+
+fn at(p: BlockPos3) -> BlockPos {
+    BlockPos::new(p[0], p[1], p[2])
+}
+
+/// 物品和流体编号；没登记的记 0，对应的车和燃料认不出。
+fn rules(items: &ItemRegistry, fluid: impl Fn(&str) -> Option<u32>) -> Rules {
+    let item = |k: &str| items.id(k).map_or(0, |i| i.0);
+    Rules {
+        locos: LOCOS.map(item),
+        wagons: WAGONS.map(item),
+        coal: item("coal"),
+        ash: item("ash"),
+        water: fluid("water").unwrap_or(0),
+        diesel: fluid("diesel").unwrap_or(0),
+    }
+}
+
+impl Rail {
+    pub(crate) fn new(blocks: &dyn BlockRegistry, industry: &Industry) -> Self {
+        let rules = rules(industry.items(), |k| industry.shop.fluid_id(k));
+        Self {
+            site: RailSite::new(blocks, rules),
+            loads: CameraLoads::skipping(SEQ_BASE),
+        }
+    }
+
+    /// 喂世界事件，返回拆掉的车站名下的货和车辆。
+    pub(crate) fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        let gone = self.site.apply(world, events).into_iter();
+        gone.map(|(pos, stock)| {
+            let mut out = Dropped {
+                pos,
+                items: Vec::new(),
+                fluids: Vec::new(),
+            };
+            for (cargo, n) in stock {
+                let n = u32::try_from(n).unwrap_or(u32::MAX);
+                match cargo {
+                    Cargo::Item(i) => out.items.push((i, n)),
+                    Cargo::Fluid(f) => out.fluids.push((f, n)),
+                }
+            }
+            out
+        })
+        .collect()
+    }
+
+    /// 推进前把变电所的用电申请对齐。
+    pub(crate) fn sync_loads(&mut self, factory: &mut Factory) {
+        let demands = self.site.substations().map(|p| (p, SUBSTATION_POWER));
+        self.loads.sync(factory, demands.collect());
+    }
+
+    /// 电网结算之后调用：先收下供电结果，再推进列车。
+    pub(crate) fn advance(&mut self, industry: &mut Industry, ms: u64) {
+        for (substation, on) in self.loads.results() {
+            self.site.set_powered(substation, on);
+        }
+        self.site.advance(ms, &mut Slots(industry));
+    }
+
+    pub(crate) fn save(&self) -> Vec<u8> {
+        self.site.save()
+    }
+
+    pub(crate) fn load(&mut self, bytes: &[u8]) -> Result<(), String> {
+        self.site.load(bytes)
+    }
+}
+
+impl FactoryState {
+    /// `pos` 处货运车站的状态；不是车站为 `None`。
+    pub fn rail_view(&self, pos: BlockPos) -> Option<StationView> {
+        self.rail.site.view(pos)
+    }
+
+    /// 设车站的线路号，0 是停用；不是车站、号太大或车还在外面返回 `false`。
+    pub fn set_rail_line(&mut self, pos: BlockPos, line: u16) -> bool {
+        self.rail.site.set_line(pos, line)
+    }
+
+    /// 设车站的发车间隔秒数，0 是装满就走。
+    pub fn set_rail_slot(&mut self, pos: BlockPos, slot: u16) -> bool {
+        self.rail.site.set_slot(pos, slot)
+    }
+
+    /// `center` 水平 `radius` 格以内的列车，画面用。
+    pub fn train_marks(&self, center: [Coord; 3], radius: i32) -> Vec<TrainMark> {
+        self.rail.site.marks(center, radius)
+    }
+}

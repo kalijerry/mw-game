@@ -22,6 +22,8 @@ pub const COKE_CHEM_JSON: &str = include_str!("../data/coke_chem.json");
 
 /// 蒸汽时代软水、高压汽和烘干的设备与配方。
 pub const STEAM_WATER_JSON: &str = include_str!("../data/steam_water.json");
+/// 铁路货运车站的进出货口。
+const RAIL_JSON: &str = include_str!("../data/shell_rail.json");
 
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
@@ -136,6 +138,9 @@ impl Content {
             crate::content_lent::lent_machines(&d).map_err(|e| ContentError(e.to_string()))?;
         let borrowed: Vec<_> = lent.iter().map(|m| m.block.clone()).collect();
         d.machines.extend(lent);
+        let rail: Tier1 =
+            serde_json::from_str(RAIL_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(rail.machines);
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();
