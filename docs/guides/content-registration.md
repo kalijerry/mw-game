@@ -14,7 +14,7 @@
 
 ## 按主题分文件的登记
 
-新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
+新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`；要让生成器画图标的物品名写进 `tools/pack_more_items/<主题>.txt`（一行一个名字），不要在 `gen_default_pack.py` 里加。每个主题只改自己的文件，几条线并行时不会撞在一起。
 
 ## 自选物品与配方
 
