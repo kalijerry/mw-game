@@ -15,12 +15,14 @@ mod car;
 mod cement;
 #[cfg(test)]
 mod chip_gate_tests;
+mod composite;
 mod copper;
 mod datacenter;
 mod display;
 mod glass;
 mod list;
 mod lookup;
+mod nano;
 mod nuclear;
 mod pack;
 mod pcb;
@@ -99,6 +101,8 @@ struct Step {
     scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
     modules: &'static [Module],
+    /// 做长件的工位：同一厂房里这些工位要排在一条直线上。
+    long: bool,
 }
 
 /// 按名字查编号；有一个查不到就整行作废。
@@ -122,6 +126,7 @@ impl Step {
         graded: false,
         scrap: "",
         modules: &[],
+        long: false,
     };
 
     fn recipe(&self, industry: &Industry) -> Option<Recipe> {
@@ -214,6 +219,9 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 let id = BlockId(id.0 + turn);
                 out.parts.insert(id, part);
                 out.spans.insert(id, Span::of(blocks, id));
+            }
+            if step.long {
+                out.long.insert(out.devices.len());
             }
             out.devices.push(DeviceSpec {
                 hall,
