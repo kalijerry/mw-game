@@ -134,6 +134,7 @@ impl VoxelGame {
             _ => false,
         };
         let used = used || rang;
+        let used = used || self.pick_remote_deposit(&input, out.target, survival.as_deref());
         #[cfg(feature = "factory")]
         let used = used || self.pick_remote_card(out.action, survival.as_deref());
         let used = used || self.pick_remote_kit(out.action, survival.as_deref());

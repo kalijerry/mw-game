@@ -5,6 +5,7 @@
 
 mod command;
 mod journal;
+pub(in crate::authority) mod orders;
 mod step;
 pub(in crate::authority) mod sync;
 pub(in crate::authority) mod watch;
@@ -43,6 +44,8 @@ pub(in crate::authority) struct QuestHost {
     next_step_ms: u64,
     /// 本进程内见过的玩家所在队，换队时才合并进度。
     teams: BTreeMap<PlayerId, u64>,
+    /// 本进程内下过、还没做完的库网订单：(维度, 订单号) 到下单人。
+    orders: BTreeMap<(String, u64), PlayerId>,
 }
 
 impl Default for QuestHost {
@@ -57,6 +60,7 @@ impl Default for QuestHost {
             world_ms: 0,
             next_step_ms: 0,
             teams: BTreeMap::new(),
+            orders: BTreeMap::new(),
         }
     }
 }

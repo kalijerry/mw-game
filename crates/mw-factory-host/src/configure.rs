@@ -19,7 +19,7 @@ use mw_mod_logistics::site::{CoverCfg, Covers, ENTRY_SLOT};
 use mw_world::BlockPos;
 
 /// 解析后的设置。
-enum Parsed {
+pub(crate) enum Parsed {
     /// 入口过滤，物品是登记键。
     Filter(Vec<u32>),
     /// 分拣名单：出口序号与物品。
@@ -55,7 +55,7 @@ impl Industry {
             .collect()
     }
 
-    fn parse_config(&self, spec: &str) -> Result<Parsed, String> {
+    pub(crate) fn parse_config(&self, spec: &str) -> Result<Parsed, String> {
         if let Some(faces) = parse_faces(spec) {
             return Ok(Parsed::Faces(faces));
         }
