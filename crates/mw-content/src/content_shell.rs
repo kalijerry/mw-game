@@ -28,6 +28,8 @@ pub const TIMBER_CHEM_JSON: &str = include_str!("../data/timber_chem.json");
 /// 冷却水与制冷的机器和工序。
 pub const COLD_CHEM_JSON: &str = include_str!("../data/cold_chem.json");
 
+/// 服务器部件的机器和工序。
+pub const SERVER_CHEM_JSON: &str = include_str!("../data/server_chem.json");
 /// 光学与激光的设备与配方。
 pub const OPTICS_CHEM_JSON: &str = include_str!("../data/optics_chem.json");
 /// 蒸汽时代软水、高压汽和烘干的设备与配方。
@@ -167,6 +169,10 @@ impl Content {
             serde_json::from_str(COKE_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(coke.machines);
         d.fluid_recipes.extend(coke.fluid_recipes);
+        let server: Tier1 =
+            serde_json::from_str(SERVER_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
+        d.machines.extend(server.machines);
+        d.fluid_recipes.extend(server.fluid_recipes);
         let optics: Tier1 =
             serde_json::from_str(OPTICS_CHEM_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(optics.machines);

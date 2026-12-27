@@ -1875,6 +1875,10 @@
       "texture": "item/cold_exchanger_t4"
     },
     {
+      "key": "base:cold_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:collector_satellite",
       "texture": "item/parcel"
     },
@@ -6459,6 +6463,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:memory_stick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:milk",
       "texture": "item/milk"
     },
@@ -6477,6 +6485,14 @@
     {
       "key": "base:mix_sulfur_coal",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:mlb_4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:mlb_8",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mob_archer_arm",
@@ -8679,6 +8695,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:psu_module",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:pt_catalyst",
       "texture": "item/iron_dust"
     },
@@ -9872,6 +9892,10 @@
     },
     {
       "key": "base:separator_film",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:server_mainboard",
       "texture": "item/parcel"
     },
     {

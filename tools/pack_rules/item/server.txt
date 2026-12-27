@@ -1,0 +1,5 @@
+# 服务器部件。
+mlb|server_mainboard | plaque leaf
+memory_stick | plaque herb
+psu_module | ingot slate
+cold_plate | plate copper

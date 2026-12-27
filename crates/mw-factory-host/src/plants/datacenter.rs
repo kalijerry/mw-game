@@ -1,4 +1,4 @@
-//! 数据中心：贴片厂的主板、封装厂的芯片和钢板装成服务器，上架通电、液冷，热水进冷却塔凉下来再用。
+//! 数据中心：主板、内存条、电源模块、冷板和钢板装成服务器，上架通电、液冷，热水进冷却塔凉下来再用。
 //! 正在跑的机柜经汇聚交换机柜给库网供算力；换代的光互连机柜要接得上光纤才多给（见 `mw-mod-datacenter`）。
 //! 数值都是暂定。
 //!
@@ -40,7 +40,14 @@ pub(super) const PLANT: Plant = Plant {
     steps: &[
         Step {
             block: "dc_bench_t6",
-            inputs: &[("control_board_t5", 1), ("ic_g3", 2), ("plate_steel", 2)],
+            // 主板、内存、电源、冷板各走一条支路，在这里汇流。轻量版另有一步拼装的配方。
+            inputs: &[
+                ("server_mainboard", 1),
+                ("memory_stick", 4),
+                ("psu_module", 2),
+                ("cold_plate", 2),
+                ("plate_steel", 2),
+            ],
             outputs: &[("server_node", 1)],
             ms: 10_000,
             power: 60,

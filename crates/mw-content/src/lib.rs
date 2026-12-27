@@ -56,6 +56,7 @@ mod giant_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;
 mod optics_items;
+mod server_items;
 mod orbit_station_items;
 mod orbital_items;
 mod photovoltaic_items;

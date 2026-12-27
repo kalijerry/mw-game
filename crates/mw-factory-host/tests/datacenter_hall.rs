@@ -62,7 +62,13 @@ fn servers_are_built_racked_cooled_and_counted_as_compute() {
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert!(view.formed && view.missing.is_empty(), "{view:?}");
     assert!(hall.state.hall_compute().values().all(|c| c.1 == 0));
-    for (key, n) in [("control_board_t5", 4), ("ic_g3", 8), ("plate_steel", 8)] {
+    for (key, n) in [
+        ("server_mainboard", 4),
+        ("memory_stick", 16),
+        ("psu_module", 8),
+        ("cold_plate", 8),
+        ("plate_steel", 8),
+    ] {
         let id = hall.item(key);
         let put = |m: &mut Machine| m.input.insert(id, n);
         assert_eq!(hall.state.industry.with_machine(IN, put), Some(n));
