@@ -132,6 +132,7 @@ impl Content {
             }
             for (n, r) in d.fluid_recipes.iter().enumerate() {
                 if r.station != m.station
+                    || m.tier < r.min_tier
                     || !crate::content_unmade::known(r, items, &mut out.unmade)
                 {
                     continue;

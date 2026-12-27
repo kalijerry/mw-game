@@ -216,6 +216,10 @@ pub fn append_shard_items(
                     continue;
                 }
             };
+            // 钨件只能在五档铸造厂热成形（`shell_chem.json`），压板机和车床做不了。
+            if ["plate_tungsten", "gear_tungsten", "rod_tungsten"].contains(&out.0.as_str()) {
+                continue;
+            }
             let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
             if !seen.insert(sig) {
                 *report.recipes_skipped.entry("重复配方").or_default() += 1;
