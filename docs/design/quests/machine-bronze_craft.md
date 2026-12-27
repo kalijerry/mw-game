@@ -1,6 +1,6 @@
 # 青铜手艺（machine:bronze_craft）
 
-共 24 个任务。本文件由任务数据生成，不要手改。
+共 25 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -28,3 +28,4 @@
 | machine:bc_brick_wall | 灰浆砌砖（可选） | machine:bc_mortar | 合成 灰浆砖墙 ×1 | brick ×8 |
 | machine:bc_floor | 铺灰浆石砖地（可选） | machine:bc_mortar | 合成 石灰地砖 ×1 | 岩石 ×8 |
 | machine:bc_glazed_wall | 砌釉面砖墙（可选） | machine:bc_glaze | 合成 釉面砖墙 ×1 | 细沙 ×16 |
+| machine:bc_capstan | 套上畜力（可选） | machine:bc_mill | 放置 畜力转盘 ×1 | 木板 ×16 |

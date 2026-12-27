@@ -16,7 +16,7 @@ pub const RANGE_T3: i64 = 160;
 pub const HANDHELD_TIER: u8 = 1;
 
 /// 可生成露头的全部主矿与外域/浮礁矿短名（不含 `base:ore_` 前缀）。
-const OUTCROP_ORES: [&str; 19] = [
+const OUTCROP_ORES: [&str; 20] = [
     "iron",
     "copper",
     "coal",
@@ -36,6 +36,7 @@ const OUTCROP_ORES: [&str; 19] = [
     "iridium",
     "reef_crystal",
     "reef_slag",
+    "fluorite",
 ];
 
 /// `v1` 晚置阶段（`late-placement-v1`）冻结的 11 种主矿露头短名；其余矿种回退至 `outcrop_generic`。

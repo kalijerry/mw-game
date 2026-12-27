@@ -1722,6 +1722,30 @@
    "energy": 160
   },
   {
+     "key": "enrich_uranium",
+     "station": "centrifuge_t2",
+     "inputs": [
+        [
+           "uranium_hexafluoride",
+           400
+        ]
+     ],
+     "outputs": [
+        [
+           "enriched_uranium_hexafluoride",
+           100
+        ]
+     ],
+     "item_outputs": [
+        [
+           "depleted_uranium",
+           3
+        ]
+     ],
+     "time_ms": 16000,
+     "energy": 1600
+  },
+  {
    "key": "mix_clay_slurry",
    "station": "mixer_t2",
    "inputs": [
