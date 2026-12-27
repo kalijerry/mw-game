@@ -105,12 +105,14 @@ impl FluidPipes {
                 continue;
             }
             let run = &self.runs[i];
-            if let End::Machine(_, outlet) = run.ends.0 {
-                if outlet != tanks_store.outlet(run.chain.source, run.chain.cells[0]) {
-                    continue;
-                }
-            }
-            if !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
+            // 即使管边区块未载全，旧线也不能绕过本次选罐。储罐方块只有 1 号。
+            let selected = tanks_store.outlet(run.chain.source, run.chain.cells[0]);
+            let same_source = match run.ends.0 {
+                End::Machine(_, outlet) => outlet == selected,
+                End::Tank(..) => selected.unwrap_or(1) == 1,
+            };
+            if !same_source
+                || !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
                 || !end_alive(factory, tanks_store, run.ends.1, run.chain.target)
             {
                 continue;
