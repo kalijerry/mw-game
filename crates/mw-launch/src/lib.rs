@@ -10,6 +10,8 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+mod orbit;
+pub use orbit::{Cargo, Orbit};
 mod pad;
 mod save;
 mod yard;
@@ -31,6 +33,8 @@ pub const TICK_MS: u64 = 50;
 /// 一种火箭。存档只记它在表里的序号，所以表的先后不能改。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {
+    /// 每批货在轨道站的交接，普通飞行不经过轨道站。
+    pub cargo: Option<Cargo>,
     /// 火箭的货物编号，载荷已经装在里面。
     pub rocket: u32,
     /// 飞一次要多少罐推进剂。

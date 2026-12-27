@@ -5,7 +5,7 @@ use std::fmt;
 use crate::pad::Pad;
 use crate::{Flight, Launches, Model, Phase, Pos, Stock};
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 /// 没有值的刻数。
 const NONE: u64 = u64::MAX;
 
@@ -53,6 +53,9 @@ impl Launches {
             out.extend([f.kind, u8::from(f.booster)]);
             word(&mut out, f.left);
         }
+        out.push(self.orbit.modules);
+        word(&mut out, self.orbit.power);
+        word(&mut out, self.orbit.oxygen);
         out
     }
 
@@ -99,7 +102,8 @@ impl Reader<'_> {
     }
 
     fn fill(&mut self, out: &mut Launches) -> Option<()> {
-        if self.take()? != [VERSION] {
+        let [version] = self.take()?;
+        if !matches!(version, 1 | VERSION) {
             return None;
         }
         out.rest = self.word()?;
@@ -119,6 +123,17 @@ impl Reader<'_> {
                 booster: self.flag()?,
                 left: self.word()?,
             });
+        }
+        if version == VERSION {
+            let [modules] = self.take()?;
+            if modules > 15 {
+                return None;
+            }
+            out.orbit = crate::Orbit {
+                modules,
+                power: self.word()?,
+                oxygen: self.word()?,
+            };
         }
         Some(())
     }

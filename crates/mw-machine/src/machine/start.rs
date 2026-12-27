@@ -27,7 +27,8 @@ impl Machine {
                 self.output.reserve(item, k);
             }
             let fluid_out = self.take_fluids(&order.recipe);
-            let mode = self.hastened(order.recipe.modes[order.mode]);
+            let mut mode = self.hastened(order.recipe.modes[order.mode]);
+            mode.duration_ms += self.take_flush(order.recipe.id);
             self.batches.general().push(Batch {
                 seq: self.next_seq,
                 recipe_id: order.recipe.id,
