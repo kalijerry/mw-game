@@ -11,3 +11,17 @@ pub(in crate::authority) mod base_combat;
 mod off;
 #[cfg(not(feature = "combat"))]
 pub(super) use off::*;
+
+/// 自然生成和指令召唤用同一份判断。战斗包的工作犬和瞬移幼体都不攻击玩家。
+pub(super) fn is_hostile(kind: &str) -> bool {
+    #[cfg(feature = "combat")]
+    if mw_mod_combat::host::MOB_KINDS.contains(&kind)
+        && kind != mw_mod_combat::host::MOB_BLINKER_KIND
+    {
+        return true;
+    }
+    matches!(
+        kind,
+        mw_mainline::ENTITY_RIFT_SENTINEL | mw_mainline::ENTITY_SANCTUM_WARDEN
+    )
+}

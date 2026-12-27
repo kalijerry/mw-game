@@ -1451,6 +1451,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:chloride_residue",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:chocolate",
       "texture": "item/chocolate"
     },
