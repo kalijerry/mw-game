@@ -12,3 +12,5 @@ ui.regulator.effect.steady = steady
 ui.regulator.effect.plain = normal
 ui.regulator.effect.degraded = unstable
 ui.regulator.effect.tripped = tripped
+play.factory.panel.run = Control room: starting up
+play.factory.panel.stop = Control room: shutting down

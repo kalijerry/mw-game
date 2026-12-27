@@ -28,6 +28,7 @@ mod compute;
 mod configure;
 mod configure_route;
 mod console_alarm;
+mod control_room;
 mod controllers;
 pub use cold::COLD_SHORT;
 pub use controllers::Restock;

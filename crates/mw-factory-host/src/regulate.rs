@@ -189,41 +189,53 @@ impl Regulators {
 
 impl Industry {
     /// 旁边第一台能调节的机器和它的工艺。
-    fn regulated_by(&self, pos: BlockPos) -> Option<(BlockPos, Process)> {
+    /// 旁边第一台能调节的机器：它占的那一格、编号和工艺。
+    fn regulated_by(&self, pos: BlockPos) -> Option<(BlockPos, usize, Process)> {
         neighbors(pos).into_iter().find_map(|at| {
             let block = self.read_machine(at, |machine| machine.recipe_block())??;
-            Some((at, *self.regulators.kinds.get(&block)?))
+            let id = self.shop.factory.machines.machine_at(at)?;
+            Some((at, id, *self.regulators.kinds.get(&block)?))
         })
     }
 
-    /// 按调节器现在的旋钮给旁边机器设系数。
+    /// 按调节器现在的旋钮给旁边机器设系数；控制室停着的机器系数归零。
     pub(crate) fn run_regulators(&mut self, world: &World, events: &[WorldEvent]) {
         self.regulators.note(world, events);
-        let mut wanted = BTreeMap::new();
+        self.panels.note(world, events);
         let mut seen = BTreeMap::new();
+        let mut loops = Vec::new();
+        // 占好几格的机器可能贴着几个调节器，按机器编号去重。
+        let mut wanted = BTreeMap::new();
         for pos in self.regulators.spots.positions() {
-            let Some((at, process)) = self.regulated_by(pos) else {
+            let Some((at, id, process)) = self.regulated_by(pos) else {
                 continue;
             };
             seen.insert(pos, process);
+            loops.push((pos, id));
             if let Some(knobs) = self.regulators.knobs(pos) {
                 wanted
-                    .entry(at)
-                    .or_insert_with(|| judge(process, knobs).1.rates());
+                    .entry(id)
+                    .or_insert_with(|| (at, judge(process, knobs).1.rates()));
             }
         }
         self.regulators.seen = seen;
-        for &at in &self.regulators.applied {
-            if !wanted.contains_key(&at) {
-                self.shop
-                    .with_machine(at, |machine| machine.set_regulation(1000, 1000));
+        for id in self.panels.held(&loops, self.now_ms()) {
+            let dial = loops.iter().find(|l| l.1 == id);
+            if let Some((at, ..)) = dial.and_then(|l| self.regulated_by(l.0)) {
+                wanted.insert(id, (at, (0, 0)));
             }
         }
-        for (&at, &(speed, power)) in &wanted {
+        let set: BTreeSet<BlockPos> = wanted.values().map(|w| w.0).collect();
+        // 先复原再设：同一台机器换了一格记着时不会被复原盖掉。
+        for &at in self.regulators.applied.difference(&set) {
+            self.shop
+                .with_machine(at, |machine| machine.set_regulation(1000, 1000));
+        }
+        for &(at, (speed, power)) in wanted.values() {
             self.shop
                 .with_machine(at, |machine| machine.set_regulation(speed, power));
         }
-        self.regulators.applied = wanted.into_keys().collect();
+        self.regulators.applied = set;
     }
 
     /// 这一格调节器眼下的情况；那里不是调节器为 `None`。

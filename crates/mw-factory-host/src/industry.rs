@@ -35,6 +35,7 @@ pub struct Industry {
     /// 库存传感器和阈值开关。
     pub(crate) stock: crate::stock_watch::StockWatch,
     pub(crate) regulators: crate::regulate::Regulators,
+    pub(crate) panels: crate::control_room::Panels,
     /// 工厂控制器。
     pub(crate) controllers: crate::controllers::Controllers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
@@ -63,6 +64,7 @@ impl Industry {
         self.controllers.bind_blocks(blocks);
         self.stock.bind(blocks);
         self.regulators.bind(blocks);
+        self.panels.bind(blocks);
     }
 
     /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
@@ -89,12 +91,14 @@ impl Industry {
             feeders,
             stock: Default::default(),
             regulators: Default::default(),
+            panels: Default::default(),
             controllers: Default::default(),
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,
                 crate::pipe_cycle::HANDLER,
                 crate::stock_watch::HANDLER,
+                crate::control_room::HANDLER,
             ],
             pending_remote: None,
             notice: None,
