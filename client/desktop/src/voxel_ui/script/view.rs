@@ -1,6 +1,6 @@
 //! 筛选脚本窗口的「暮锻曜仪」工控视图层（零裸 `egui::Window` + 首批匹配物品预览行）。
 
-use super::{Panel, MAX_SOURCE};
+use super::Panel;
 use crate::gameui::GameUi;
 use crate::voxel_ui::external_chrome::{
     c32, code_well_frame, console_button, show_console_modal, status_strip, BtnTone,
@@ -64,22 +64,17 @@ impl Panel {
                 });
         });
         let used = self.text.len();
+        let limit = self.source_limit();
         let usage = tr_args(
             "ui.script.bytes",
-            &[
-                ("used", &used.to_string()),
-                ("limit", &MAX_SOURCE.to_string()),
-            ],
+            &[("used", &used.to_string()), ("limit", &limit.to_string())],
         );
-        let meter = if used > MAX_SOURCE {
+        let meter = if used > limit {
             usage
         } else {
             tr_args(
                 "ui.script.remaining",
-                &[
-                    ("usage", &usage),
-                    ("left", &(MAX_SOURCE - used).to_string()),
-                ],
+                &[("usage", &usage), ("left", &(limit - used).to_string())],
             )
         };
         ui.add(egui::Label::new(meter).wrap());

@@ -52,39 +52,65 @@ fn valid_script_populates_bounded_matched_item_preview_list() {
     assert!(p.preview_items().is_empty());
 }
 
+fn source(unit: &str, bytes: usize) -> String {
+    let prefix = "function accept(item) return true end\n--";
+    let room = bytes - prefix.len();
+    format!(
+        "{prefix}{}{}",
+        unit.repeat(room / unit.len()),
+        " ".repeat(room % unit.len())
+    )
+}
+
 #[test]
-fn byte_boundaries_match_the_sandbox_and_preserve_the_draft() {
+fn sandbox_boundary_alone_does_not_guarantee_delivery() {
     let items = items();
     for unit in ["x", "锭", "a锭", "🌱"] {
-        let prefix = "function accept(item) return true end\n--";
-        let room = 4095 - prefix.len();
-        let draft = format!(
-            "{prefix}{}{}",
-            unit.repeat(room / unit.len()),
-            " ".repeat(room % unit.len())
-        );
-        let mut p = panel(Some(1), &draft);
         for bytes in 4095..=4097 {
-            assert_eq!(p.text.len(), bytes);
-            let rule = format!("{SCRIPT_PREFIX}{}", p.text);
+            let draft = source(unit, bytes);
+            assert_eq!(draft.len(), bytes);
+            let rule = format!("{SCRIPT_PREFIX}{draft}");
             assert_eq!(select_rule(&items, &rule).is_ok(), bytes <= 4096);
-            if bytes == 4097 {
-                let before = p.text.clone();
-                assert!(!p.save(&items));
-                assert_eq!(p.text, before);
-                assert!(p.out.is_none());
-                assert!(p.preview_items().is_empty());
-                assert!(p.checked.is_none());
-                p.text.pop();
-                assert!(p.save(&items));
-                assert!(!p.preview_items().is_empty());
-                let fixed = rule.strip_suffix('x').unwrap();
-                assert_eq!(p.out, Some(rule_item(Some(1), fixed)));
-            } else {
-                assert!(p.save(&items));
-                assert_eq!(p.out.take(), Some(rule_item(Some(1), &rule)));
-                p.text.push('x');
-            }
+            let mut p = panel(None, &draft);
+            assert!(!p.save(&items));
+            assert_eq!(p.text, draft);
+            assert!(p.out.is_none());
+        }
+    }
+}
+
+#[test]
+fn full_command_boundary_preserves_drafts_and_allows_correction() {
+    let items = items();
+    for (exit, limit) in [
+        (None, 4044),
+        (Some(1), 4045),
+        (Some(12), 4044),
+        (Some(123), 4043),
+    ] {
+        for unit in ["x", "锭", "a锭", "🌱"] {
+            let draft = source(unit, limit);
+            let mut p = panel(exit, &draft);
+            assert_eq!(p.source_limit(), limit);
+            let spec = rule_item(exit, &format!("{SCRIPT_PREFIX}{draft}"));
+            assert_eq!(spec.len() + 40, 4096);
+            assert!(p.save(&items));
+            assert_eq!(p.out.take().as_ref(), Some(&spec));
+            assert!(!p.preview_items().is_empty());
+
+            p.text.push('x');
+            let (pos, _) = p.target.unwrap();
+            assert!(!budget::command_fits(pos, format!("{spec}x")));
+            assert!(!p.save(&items));
+            assert_eq!(p.text, format!("{draft}x"));
+            assert!(p.out.is_none());
+            assert!(p.preview_items().is_empty());
+            assert!(p.checked.is_none());
+
+            p.text.pop();
+            assert!(p.save(&items));
+            assert_eq!(p.out, Some(spec));
+            assert!(!p.preview_items().is_empty());
         }
     }
 }
@@ -95,7 +121,8 @@ fn size_error_takes_priority_until_the_broken_draft_fits() {
     let mut p = panel(None, "function accept(item) return");
     let syntax = p.check(&items).unwrap_err();
     let broken = p.text.clone();
-    p.text.push_str(&" ".repeat(4097 - broken.len()));
+    let padding = p.source_limit() + 1 - broken.len();
+    p.text.push_str(&" ".repeat(padding));
     let over = tr_args("ui.script.over_limit", &[("over", "1")]);
     assert_ne!(syntax, over);
     assert_eq!(p.check(&items), Err(over));

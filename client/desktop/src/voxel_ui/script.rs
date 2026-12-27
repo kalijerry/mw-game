@@ -3,6 +3,7 @@
 //! 视图层见 `script/view.rs`（采用「暮锻曜仪」工控模态外框与首批匹配物品预览行，
 //! 彻底移除裸 `egui::Window`）。
 
+mod budget;
 mod view;
 
 use super::machine::{MachineCmd, KIND_CONFIGURE};
@@ -24,6 +25,7 @@ pub(super) struct Panel {
     /// 正在编辑的格子和出口（`None` 是入口）。
     pub(super) target: Option<(BlockPos, Option<u8>)>,
     pub(super) text: String,
+    limit: std::sync::OnceLock<usize>,
     /// 上次检查过的文本和结果，没改动就不重跑。
     checked: Option<(String, Result<usize, String>)>,
     /// 与 `checked` 同步缓存的首批匹配物品（供预览行渲染）。
@@ -34,10 +36,18 @@ pub(super) struct Panel {
 }
 
 impl Panel {
+    fn source_limit(&self) -> usize {
+        let Some((pos, exit)) = self.target else {
+            return 0;
+        };
+        *self.limit.get_or_init(|| budget::source_limit(pos, exit))
+    }
+
     pub(super) fn check(&mut self, items: &ItemRegistry) -> Result<usize, String> {
         // 超长粘贴保留在编辑框内，避免复制整份草稿或复用上次的预览。
-        if self.text.len() > MAX_SOURCE {
-            let over = self.text.len() - MAX_SOURCE;
+        let limit = self.source_limit();
+        if self.text.len() > limit {
+            let over = self.text.len() - limit;
             self.checked = None;
             self.preview.clear();
             return Err(tr_args(
@@ -47,15 +57,23 @@ impl Panel {
         }
         if self.checked.as_ref().is_none_or(|c| c.0 != self.text) {
             let rule = format!("{SCRIPT_PREFIX}{}", self.text);
-            let result = match select_rule(items, &rule) {
-                Ok(ids) => {
-                    let count = ids.len();
-                    self.preview = ids.into_iter().take(PREVIEW_LIMIT).map(ItemId).collect();
-                    Ok(count)
-                }
-                Err(e) => {
-                    self.preview.clear();
-                    Err(e)
+            let Some((pos, exit)) = self.target else {
+                return Err(tr("ui.script.command_failed"));
+            };
+            let result = if !budget::command_fits(pos, rule_item(exit, &rule)) {
+                self.preview.clear();
+                Err(tr("ui.script.command_failed"))
+            } else {
+                match select_rule(items, &rule) {
+                    Ok(ids) => {
+                        let count = ids.len();
+                        self.preview = ids.into_iter().take(PREVIEW_LIMIT).map(ItemId).collect();
+                        Ok(count)
+                    }
+                    Err(e) => {
+                        self.preview.clear();
+                        Err(e)
+                    }
                 }
             };
             self.checked = Some((self.text.clone(), result));
