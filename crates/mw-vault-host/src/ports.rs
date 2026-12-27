@@ -164,7 +164,7 @@ impl VaultNet {
                 let here = [pos.x, pos.y, pos.z];
                 match world.block_name(here) {
                     Some(IMPORT) => {
-                        moved |= self.import(pos, world, items);
+                        moved |= self.import(pos, world, items, tanks.as_mut());
                         if let Some(t) = tanks.as_mut() {
                             moved |= self.import_fluid(pos, &|a, b| world.allows(a, b), t);
                         }
