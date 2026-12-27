@@ -83,7 +83,8 @@ impl Generators {
             add_names(t, &mut names);
         }
         let mut extra = Vec::new();
-        for name in names {
+        // 区域表也可能用到后期方块（如远外域铜脉里的金）：留给下面登记，免得编号提前又列两遍。
+        for name in names.iter().filter(|n| !LATE.contains(&n.as_str())) {
             let id = format!("base:{name}");
             if blocks.lookup(&id).is_none() {
                 blocks.register(BlockDef::solid(&id, 0))?;
