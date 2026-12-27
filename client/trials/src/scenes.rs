@@ -18,6 +18,6 @@ pub(crate) const SKY_TOWERS_STAND: [i32; 2] = [-52, 120];
 
 /// 双塔天桥。进场站在南面空地上抬头看，往前走进左边的塔就是升降台。
 pub(crate) fn sky_towers(scene: &mut mw_network::authority::Scene<'_>) -> anyhow::Result<()> {
-    mw_showcase::sky_towers::stage(scene)?;
+    mw_showcase::sky_towers::stage_at(scene, crate::hosted::origin())?;
     Ok(())
 }

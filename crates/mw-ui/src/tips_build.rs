@@ -44,7 +44,7 @@ pub fn draw_item_tooltip(
     let mut rows = Vec::new();
     let mut need_div = false;
 
-    if let Some(armor) = &def.armor {
+    if let Some(armor) = &reg.armor_spec(stack) {
         need_div = true;
         rows.push(RichTipRow::IconLine {
             icon: IconKind::Lock,
@@ -124,7 +124,18 @@ pub fn draw_item_tooltip(
         });
     }
 
-    for module in reg.work_modules(stack) {
+    let parts = reg.modular_armor(stack);
+    if parts.as_ref().is_some_and(|w| w.guard().is_none()) {
+        need_div = true;
+        rows.push(RichTipRow::IconLine {
+            icon: IconKind::Info,
+            color: tokens.text_secondary,
+            text: crate::i18n::tr("ui.tips.armor_assemble"),
+            mono: false,
+        });
+    }
+    let parts = parts.map(|w| w.parts()).unwrap_or_default();
+    for module in parts.into_iter().chain(reg.work_modules(stack)) {
         if let Some(id) = reg.id(&module) {
             need_div = true;
             rows.push(RichTipRow::IconLine {
