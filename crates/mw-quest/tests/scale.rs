@@ -10,6 +10,9 @@ impl Known for All {
     fn obtainable(&self, k: &str) -> bool {
         k != "locked"
     }
+    fn handmade(&self, _: &str) -> bool {
+        true
+    }
     fn mob(&self, _: &str) -> bool {
         true
     }

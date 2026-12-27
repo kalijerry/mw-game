@@ -420,8 +420,8 @@
    },
    "tasks": [
     {
-     "type": "craft",
-     "item": "centrifuge_t2",
+     "type": "place",
+     "block": "centrifuge_t2",
      "count": 1
     }
    ],

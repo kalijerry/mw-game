@@ -20,9 +20,20 @@ pub(crate) struct Model {
     by_id: HashMap<String, usize>,
 }
 
+/// 同一分组的章节排在一起：组按它第一个章节的先后，组内保持书里的顺序。
+fn grouped(chapters: &[Chapter]) -> Vec<Chapter> {
+    let mut first: HashMap<&str, usize> = HashMap::new();
+    for (i, c) in chapters.iter().enumerate() {
+        first.entry(c.group.get("zh")).or_insert(i);
+    }
+    let mut out = chapters.to_vec();
+    out.sort_by_key(|c| first[c.group.get("zh")]);
+    out
+}
+
 impl Model {
     pub(crate) fn new(book: &Book) -> Self {
-        let chapters = book.chapters().to_vec();
+        let chapters = grouped(book.chapters());
         let quests: Vec<Quest> = book.quests().cloned().collect();
         let by_id: HashMap<String, usize> = quests
             .iter()

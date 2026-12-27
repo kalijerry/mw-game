@@ -177,6 +177,50 @@
    ]
   },
   {
+   "id": "light:hammer",
+   "chapter": "light:first_order_road",
+   "title": {
+    "zh": "矿锤",
+    "en": "Ore hammer"
+   },
+   "desc": {
+    "zh": "粉碎机之前就能一份矿敲出两份粉，早做早省。锤子耗耐久，不随合成消失。",
+    "en": "Two dust from one ore before you own a crusher. It wears down but is not used up by crafting."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:copper"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "copper_hammer",
+      "iron_hammer"
+     ]
+    },
+    {
+     "type": "craft",
+     "item": [
+      "copper_dust",
+      "iron_dust"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ore",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
    "id": "light:copper_pick",
    "chapter": "light:first_order_road",
    "title": {
