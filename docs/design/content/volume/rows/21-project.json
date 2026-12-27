@@ -126,6 +126,20 @@
       "quests": {"step": 2, "process": 5, "line": 3, "plant": 0},
       "state": "没有",
       "issue": 5370
+    },
+    {
+      "name": "工位换代",
+      "chain": "评估瓶颈 → 做改造包 → 停一条线 → 换设备 → 试产",
+      "quests": {"step": 0, "process": 3, "line": 8, "plant": 0},
+      "state": "没有",
+      "issue": 5439
+    },
+    {
+      "name": "物流与能源改造",
+      "chain": "改搬运线 → 接余热、变频和集中空压 → 全厂重新配平",
+      "quests": {"step": 0, "process": 3, "line": 7, "plant": 0},
+      "state": "没有",
+      "issue": 5439
     }
   ]
 }
