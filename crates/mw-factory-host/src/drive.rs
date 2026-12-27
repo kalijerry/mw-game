@@ -110,6 +110,7 @@ impl FactoryState {
         self.park.apply(world, events);
         self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
+        self.heat_links.apply(factory, world, events);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。

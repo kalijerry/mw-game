@@ -79,4 +79,23 @@ mod tests {
         }
         assert!(lost.is_empty(), "装不上任何设备：{lost:#?}");
     }
+
+    /// 一级机器登记在 `tier1.json`，化工表借不到它：写给这种工位的流体配方，一级机器开不了工，
+    /// 高档的却能做，很难发现。这类工序要写成单机配方。
+    #[test]
+    fn no_fluid_recipe_skips_the_first_tier_machine() {
+        let first = parse(TIER1_JSON);
+        let mut lost = Vec::new();
+        for (name, d) in tables() {
+            for r in d.fluid_recipes.iter().filter(|r| r.min_tier <= 1) {
+                let serves = |m: &&crate::data::MachineDef| m.station == r.station;
+                if let Some(m) = first.machines.iter().find(serves) {
+                    if !d.machines.iter().any(|own| own.block == m.block) {
+                        lost.push(format!("{name}: {} @ {}", r.key, r.station));
+                    }
+                }
+            }
+        }
+        assert!(lost.is_empty(), "一级机器开不了工：{lost:#?}");
+    }
 }

@@ -13,6 +13,8 @@ mod bay;
 mod beam;
 #[cfg(feature = "plant")]
 mod beamline;
+#[cfg(feature = "plant")]
+mod bench;
 mod blocks;
 mod buttons;
 #[cfg(feature = "magic")]
@@ -65,7 +67,6 @@ mod park;
 mod part;
 #[cfg(feature = "plant")]
 mod piece;
-#[cfg(feature = "plant")]
 mod plant;
 #[cfg(feature = "magic")]
 mod planter;
@@ -93,6 +94,8 @@ pub use antimatter::antimatter_page;
 pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
+#[cfg(feature = "plant")]
+pub use bench::add_bench;
 pub use blocks::has_site_page;
 pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
@@ -113,7 +116,6 @@ pub use park::park_page;
 pub use part::part_page;
 #[cfg(feature = "plant")]
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
-#[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use radio::{radio_antenna_page, radio_console_page, radio_terminal_page, RadioStation};
