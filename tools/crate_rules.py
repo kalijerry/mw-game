@@ -35,7 +35,7 @@ CRATES = {
     "mw-console-series": ("crates/mw-console-series", set()),
     "mw-construct": ("crates/mw-construct", {"mw-coord", "mw-structure", "mw-world"}),
     "mw-content": ("crates/mw-content", {
-        "mw-diet", "mw-items", "mw-machine", "mw-power", "mw-saltworks", "mw-sandbox", "mw-vault", "mw-world", "serde",
+        "mw-diet", "mw-extraction", "mw-items", "mw-machine", "mw-power", "mw-saltworks", "mw-sandbox", "mw-vault", "mw-world", "serde",
         "serde_json",
     }),
     "mw-contract": ("crates/mw-contract", {"serde", "serde_json"}),
