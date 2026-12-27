@@ -266,6 +266,7 @@ impl PlantSite {
             cleanliness: hall.air.percent(),
             required: hall.required,
             depth: hall.depth,
+            bottleneck: hall.gauge.found().cloned(),
             // 轮着做几份配方的设备在几个组里，按台数。
             devices: hall.placed.len() as u64,
             busy: groups().map(|g| g.busy()).sum(),
