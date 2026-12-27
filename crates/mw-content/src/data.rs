@@ -5,9 +5,6 @@ use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 pub struct Tier1 {
-    /// Fluid keys. A fluid's id is its position here plus one.
-    #[serde(default)]
-    pub fluids: Vec<String>,
     #[serde(default)]
     pub fluid_recipes: Vec<FluidRecipeDef>,
     #[serde(default)]
