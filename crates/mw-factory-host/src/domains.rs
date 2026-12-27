@@ -21,6 +21,8 @@ pub const UTILITY: &str = "workshop_utility";
 pub const CONTRACT: &str = "workshop_contract";
 /// 立体仓库。
 pub const HIGHBAY: &str = "workshop_highbay";
+/// 架空线路。
+pub const GRIDLINE: &str = "workshop_gridline";
 /// 铁路：轨道、车站、装卸设备和列车。
 pub const RAIL: &str = "workshop_rail";
 /// 缆绳锚点和放缆进度。

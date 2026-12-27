@@ -97,6 +97,7 @@ mod river_use;
 mod rules;
 pub use card::{CoolingCard, LineCard, SideTank, StorageCard};
 pub use docks::DockSpot;
+pub use gridline::GridCard;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
 pub use mw_logistics::tag_look::TagLook;
@@ -116,6 +117,7 @@ pub use mw_mod_utility::{
 };
 pub use park::park_class;
 mod datacenter;
+mod gridline;
 mod highbay;
 mod launch;
 mod railway;

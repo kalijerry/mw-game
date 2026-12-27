@@ -50,6 +50,7 @@ pub(crate) enum Content {
     Storage(mw_factory_host::StorageCard),
     Line(mw_factory_host::LineCard),
     Cooling(mw_factory_host::CoolingCard),
+    Grid(mw_factory_host::GridCard),
     #[cfg(feature = "farm")]
     Farm(mw_mod_farm::host::FarmCard),
 }
@@ -72,9 +73,9 @@ impl VoxelGame {
             || self.tank_here(pos)
             || self.farm_here(block)
             || self.fluid_pipe_here(block)
-            // 母线、变流柜和逆变站不能右键，降容和超带要在准星上说明。
+            // 母线、出线间隔、变流柜和逆变站不能右键，状态要在准星上说明。
             || self.registry().def(block).is_some_and(|d| {
-                ["busbar", "rectifier_", "frequency_drive", "central_inverter"]
+                ["busbar", "line_bay", "rectifier_", "frequency_drive", "central_inverter"]
                     .iter()
                     .any(|k| d.name.contains(k))
             });
@@ -113,7 +114,7 @@ impl VoxelGame {
     /// 装下服务端回的 `pos` 处窗口内容；不是机器也不是储罐就清掉。
     pub fn install_looked_machine(&mut self, pos: BlockPos, data: Option<&[u8]>) {
         use mw_factory_host::{
-            CoolingCard, LineCard, MachineWindow, PipeWindow, StorageCard, TankWindow,
+            CoolingCard, GridCard, LineCard, MachineWindow, PipeWindow, StorageCard, TankWindow,
         };
         let split = data.and_then(|d| PipeWindow::split_covers(d).ok());
         let readout = split.as_ref().and_then(|(lines, _)| readout_of(pos, lines));
@@ -134,6 +135,9 @@ impl VoxelGame {
             }
             if CoolingCard::is_cooling(d) {
                 return CoolingCard::decode(d).ok().map(Content::Cooling);
+            }
+            if GridCard::is_grid(d) {
+                return GridCard::decode(d).ok().map(Content::Grid);
             }
             let machine = MachineWindow::decode(d).ok()?;
             Some(Content::Machine(Box::new(machine)))

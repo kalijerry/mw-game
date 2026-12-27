@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
-use mw_factory_host::{CoolingCard, LineCard, StorageCard};
+use mw_factory_host::{CoolingCard, GridCard, LineCard, StorageCard};
 use mw_world::BlockPos;
 
 /// 毫单位换成整单位。
@@ -22,6 +22,9 @@ impl VoxelGame {
         }
         if let Some(Content::Cooling(c)) = self.looked_content(pos) {
             return cooling_lines(*c);
+        }
+        if let Some(Content::Grid(g)) = self.looked_content(pos) {
+            return grid_lines(*g);
         }
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
@@ -46,6 +49,9 @@ impl VoxelGame {
         }
         if let Some(c) = factory.cooling_card(pos) {
             return cooling_lines(c);
+        }
+        if let Some(g) = factory.grid_card(pos) {
+            return grid_lines(g);
         }
         factory
             .storage_card(pos)
@@ -100,6 +106,46 @@ fn cooling_lines(c: CoolingCard) -> Vec<LookLine> {
             "play.power.too_hot",
             &[("pct", &pct)],
         )));
+    }
+    rows
+}
+
+/// 出线间隔：线路通没通、投运到几成、有没有第二回。
+fn grid_lines(g: GridCard) -> Vec<LookLine> {
+    const KEYS: [&str; 8] = [
+        "play.grid.commissioning",
+        "play.grid.no_gantry",
+        "play.grid.no_switchgear",
+        "play.grid.no_transformer",
+        "play.grid.blocked",
+        "play.grid.broken",
+        "play.grid.no_far_bay",
+        "play.grid.far_bay",
+    ];
+    let [x, y, z] = g.at.map(|v| v.to_string());
+    let (length, towers) = (g.length.to_string(), g.towers.to_string());
+    let key = match KEYS.get(usize::from(g.code)) {
+        Some(_) if g.code == 0 && g.progress >= 1000 => "play.grid.live",
+        Some(key) => key,
+        None => return Vec::new(),
+    };
+    let pct = (g.progress / 10).to_string();
+    let args = [
+        ("x", x.as_str()),
+        ("y", &y),
+        ("z", &z),
+        ("length", &length),
+        ("towers", &towers),
+        ("pct", &pct),
+    ];
+    let mut rows = vec![LookLine::brief(crate::i18n::tr_args(key, &args))];
+    if g.code == 0 && g.progress >= 1000 {
+        let ring = if g.ring {
+            "play.grid.ring"
+        } else {
+            "play.grid.single"
+        };
+        rows.push(LookLine::detail(crate::i18n::tr_args(ring, &[])));
     }
     rows
 }

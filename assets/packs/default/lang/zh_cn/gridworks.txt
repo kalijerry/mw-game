@@ -1,2 +1,13 @@
 ui.site.act.print_gridworks_hall = 图纸：电网器材厂
 ui.source.gridworks = 电网器材厂
+play.grid.commissioning = 放线和试送电 {pct}%（{length} 格，{towers} 基塔）
+play.grid.live = 线路已送电（{length} 格，{towers} 基塔）
+play.grid.ring = 双回在运，停一回另一回照送
+play.grid.single = 单回，断一处对面就停
+play.grid.no_gantry = 正对着的 4 格内没有终端塔
+play.grid.no_switchgear = 背离线路一侧缺开关柜
+play.grid.no_transformer = 开关柜后面缺变压器
+play.grid.blocked = 间隔两侧的检修通道被占
+play.grid.broken = 线在 {x}, {y}, {z} 那基塔断了：超档距、没对齐或缺转角塔
+play.grid.no_far_bay = 末端塔 {x}, {y}, {z} 前面没有间隔
+play.grid.far_bay = 对面 {x}, {y}, {z} 的间隔摆得不对

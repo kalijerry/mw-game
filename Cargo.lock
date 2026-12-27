@@ -1206,6 +1206,7 @@ dependencies = [
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-gridline",
  "mw-mod-highbay",
  "mw-mod-launch",
  "mw-mod-logistics",
@@ -1303,6 +1304,13 @@ version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-gridline"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
@@ -1858,6 +1866,15 @@ dependencies = [
  "mw-gear",
  "mw-runtime",
  "mw-wear",
+]
+
+[[package]]
+name = "mw-mod-gridline"
+version = "0.2.0"
+dependencies = [
+ "mw-gridline",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]

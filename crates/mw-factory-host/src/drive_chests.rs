@@ -71,6 +71,7 @@ impl FactoryState {
         out.extend(self.plant_events(world, device_events));
         out.extend(self.seaport.apply(world, device_events));
         out.extend(self.highbay.apply(world, device_events));
+        self.gridline.apply(world, device_events);
         out.extend(self.rail.apply(world, device_events));
         out.extend(self.contracts.apply(&self.industry, world, device_events));
         out.extend(self.tether.apply(world, device_events));

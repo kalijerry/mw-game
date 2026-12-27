@@ -132,6 +132,7 @@ CRATES = {
     "mw-save": ("crates/mw-save", {"mw-coord", "mw-world"}),
     "mw-sea-lane": ("crates/mw-sea-lane", {"mw-coord"}),
     "mw-high-bay": ("crates/mw-high-bay", {"mw-coord"}),
+    "mw-gridline": ("crates/mw-gridline", {"mw-coord"}),
     "mw-tether": ("crates/mw-tether", set()),
     "mw-railway": ("crates/mw-railway", {"mw-coord"}),
     "mw-script": ("crates/mw-script", {"mlua", "mw-filter"}),
