@@ -11,8 +11,7 @@ shock_powder | sack ~leaf
 fireclay | dust bronze
 grog | lump amber
 green_fireclay_brick | bricks wood
-green_silica_brick | bricks glass
-silica_brick | bricks pearl
+(green_)?silica_brick | bricks pearl
 magnesia | dust pearl
 magnesia_brick | bricks bronze
 lithium_salt | dust water
