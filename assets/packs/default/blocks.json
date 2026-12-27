@@ -8649,16 +8649,6 @@
       },
       "model": "faces"
     },
-    "base:charge_dock": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_plug_amber",
-        "side": "tech_pearl_machine_plug_amber",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
     "base:charge_pad_t1": {
       "emission": 0.35,
       "faces": {
@@ -15548,16 +15538,6 @@
       },
       "render": "cutout"
     },
-    "base:drop_collector": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_box_in_violet",
-        "side": "tech_pearl_machine_box_in_violet",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
     "base:dry_bush": {
       "model": "cross",
       "render": "cutout",
@@ -20824,38 +20804,6 @@
         ]
       }
     },
-    "base:heal_pad": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_pad_heart_crystal",
-        "side": "tech_hull_pad_heart_crystal",
-        "up": "tech_hull_top"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_hull_side",
-              "down": "tech_hull_top",
-              "up": "tech_hull_pad_heart_crystal"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              2,
-              16
-            ]
-          }
-        ]
-      }
-    },
     "base:heat_recovery_t2": {
       "emission": 0.35,
       "faces": {
@@ -24168,53 +24116,6 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
-    },
-    "base:mod_bench": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_side",
-        "side": "tech_pearl_side",
-        "up": "tech_pearl_table_gear_violet"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_pearl_side",
-              "down": "tech_pearl_top",
-              "up": "tech_pearl_table_gear_violet"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_pearl_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
     },
     "base:modified_road": {
       "emission": 0.35,
@@ -49908,16 +49809,6 @@
       },
       "model": "faces"
     },
-    "base:surveyor_stake": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_eye_gold",
-        "side": "tech_hull_machine_eye_gold",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
-    },
     "base:table": {
       "faces": {
         "all": "table_top"
@@ -51004,93 +50895,6 @@
         "all": "tech_hull_shell_teal"
       },
       "model": "faces"
-    },
-    "base:training_dummy": {
-      "faces": {
-        "all": "burlap"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              3,
-              0,
-              3
-            ],
-            "to": [
-              13,
-              1,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              7,
-              1,
-              7
-            ],
-            "to": [
-              9,
-              6,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "burlap"
-            },
-            "from": [
-              5,
-              5,
-              6
-            ],
-            "to": [
-              11,
-              11,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "burlap"
-            },
-            "from": [
-              1,
-              8.5,
-              7
-            ],
-            "to": [
-              15,
-              10.5,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "target"
-            },
-            "from": [
-              5.5,
-              11,
-              5.5
-            ],
-            "to": [
-              10.5,
-              16,
-              10.5
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
     },
     "base:transfer_node": {
       "emission": 0.35,
