@@ -77,11 +77,11 @@ pub struct Catalog {
     pub drains: BTreeSet<Res>,
     /// 做长件的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::lane`]。
     pub long: BTreeSet<usize>,
-    /// 放射线的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::exclusion`]。
+/// 放射线的设备，值是 [`Catalog::devices`] 的下标；见 [`crate::exclusion`]。
     pub isolated: BTreeSet<usize>,
-    /// 敞开处理金属粉的工序（下标同 `devices`），离热源近了停工。
+    /// 敞开处理粉料的工序（下标同 `devices`），离 `hot` 里的工序近了停工。
     pub dusty: BTreeSet<usize>,
-    /// 熔炼、热压这类热源工序。
+    /// 粉尘工序要避开的工序：熔炼、热压、窑炉和精加工。
     pub hot: BTreeSet<usize>,
     /// 快洗工位按所用水质能达到的洁净度上限。
     pub rinse_limits: BTreeMap<String, u8>,
