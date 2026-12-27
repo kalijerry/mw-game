@@ -14,5 +14,3 @@ base:ruins_rail
 base:ruins_sorting
 base:ruins_stock
 base:ruins_water
-machine:river_all
-machine:river_turbine_place

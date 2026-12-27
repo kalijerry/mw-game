@@ -319,8 +319,8 @@
     "en": "Cascade output"
    },
    "desc": {
-    "zh": "下游也装上机组，上游放下来的水再发一次电。",
-    "en": "Add units downstream so the same water makes power twice."
+    "zh": "下游也装上机组，上游放下来的水再发一次电，出力大了换粗线。",
+    "en": "Add units downstream so the same water makes power twice, then fit a heavier line."
    },
    "pos": [
     12,
@@ -334,6 +334,10 @@
      "type": "place",
      "block": "turbine_unit_t2",
      "count": 2
+    },
+    {
+     "type": "place",
+     "block": "cable_t3"
     }
    ],
    "rewards": [
@@ -423,8 +427,8 @@
     "en": "Cascade hydro"
    },
    "desc": {
-    "zh": "两级库、长坝、外送线都齐了，交一批高压线缆并网。",
-    "en": "Two pools, long walls and a line home."
+    "zh": "两级库、长坝、外送线都齐了，装上升压变压器，再交一批高压线缆并网。",
+    "en": "Two pools, long walls and a line home. Set a step-up transformer and hand in heavy cable."
    },
    "pos": [
     12,
@@ -436,6 +440,10 @@
     "machine:river_spares"
    ],
    "tasks": [
+    {
+     "type": "place",
+     "block": "transformer_t3"
+    },
     {
      "type": "submit",
      "item": "cable_t3",

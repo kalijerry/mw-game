@@ -15,5 +15,5 @@
 | machine:river_turbine_row | 加机组 | machine:river_turbine_place | 交付 turbine_unit_t2 ×3 | 齿轮 ×32 |
 | machine:river_cascade_wall | 下游筑坝 | machine:river_cascade_gauge | 持有 细沙 ×64；持有 碎石 ×128 | circuit ×16 |
 | machine:river_spares | 备件仓 | machine:river_line_out | 交付 齿轮 ×64；交付 iron_plate ×64 | circuit ×16 |
-| machine:river_cascade_units | 梯级出力 | machine:river_cascade_wall | 放置 turbine_unit_t2 ×2 | circuit ×32 |
-| machine:river_all | 梯级水电 | machine:river_cascade_units、machine:river_long_dam、machine:river_spares | 交付 cable_t3 ×96 | cable_t4 ×16 |
+| machine:river_cascade_units | 梯级出力 | machine:river_cascade_wall | 放置 turbine_unit_t2 ×2；放置 cable_t3 ×1 | circuit ×32 |
+| machine:river_all | 梯级水电 | machine:river_cascade_units、machine:river_long_dam、machine:river_spares | 放置 transformer_t3 ×1；交付 cable_t3 ×96 | cable_t4 ×16 |
