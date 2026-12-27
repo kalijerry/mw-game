@@ -1375,6 +1375,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-instrument"
+version = "0.2.0"
+
+[[package]]
 name = "mw-items"
 version = "0.2.0"
 dependencies = [

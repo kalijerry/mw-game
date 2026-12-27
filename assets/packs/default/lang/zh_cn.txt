@@ -2321,6 +2321,7 @@ ui.source.clear = 清掉草丛时得到
 ui.source.seed = 清掉草丛时偶尔得到
 ui.source.sapling = 打树叶时偶尔掉落
 ui.source.crop = 种在耕地上收获
+ui.source.fiber_seed = 采集野生纤维草有机会获得，用移栽铲挖取必得
 ui.source.wild_plant = 打掉结果的野生植物
 ui.source.resin = 用刮刀刮树脂原木
 ui.source.fishing = 拿钓鱼竿钓

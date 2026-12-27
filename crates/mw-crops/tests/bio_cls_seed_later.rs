@@ -197,8 +197,8 @@ fn bag_traits_feed_cross_inheritance() {
     let a = seed_bag("coffee", tr(6, 10, 14)).unwrap().traits;
     let b = seed_bag("coffee", tr(10, 4, 14)).unwrap().traits;
     // 两株成熟：概率 1000，掷 500 通过；取亲本；作物选择；三项性状取平均 8、7、14，
-    // 漂移掷 7000 为 +1：9、8、15（抗性不超过 15）。
+    // 漂移掷 7000 时前两项各加一。双亲抗性同为 14，达到稳定阈值，子代仍为 14。
     let mut r = SeqRoller::new(&[500, 0, 0, 0, 7000, 7000, 7000]);
     let kid = try_cross(&t, &[m(1, a), m(2, b)], &Open, &mut r).unwrap();
-    assert_eq!(kid.traits, tr(9, 8, 15));
+    assert_eq!(kid.traits, tr(9, 8, 14));
 }
