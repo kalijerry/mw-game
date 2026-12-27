@@ -1,0 +1,16 @@
+heavy_salt
+heavy_feed_pure
+target_backing
+heavy_target_thin
+heavy_target_medium
+heavy_target_thick
+heavy_target_spent
+ampoule_shell
+light_ion_ampoule
+neutron_capsule
+island_nuclide
+long_heavy_nuclide
+nuclide_shards
+superheavy_alloy_ingot
+superheavy_plate
+superheavy_weight

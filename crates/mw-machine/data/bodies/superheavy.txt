@@ -1,0 +1,20 @@
+heavy_target_station 1 1 1
+#
+
+nuclide_splitter 1 1 1
+#
+
+nuclide_latch 1 1 1
+#
+
+nuclide_fixer 1 1 1
+#
+
+transfer_tube 1 1 1
+#
+
+transfer_tube_t7 1 1 1
+#
+
+target_cooler 1 1 1
+#
