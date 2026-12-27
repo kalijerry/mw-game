@@ -1,0 +1,62 @@
+{
+  "name": "电气",
+  "kind": "时代",
+  "written": 0,
+  "measured": "从成品开局跑 4 个种子，1 个做过二级发电机，其余停在备料",
+  "gaps": [
+    "铝一步从黏土电解",
+    "石油产物只有几处要",
+    "没有本时代的电子元件"
+  ],
+  "blocks": [
+    {
+      "name": "发电与配电",
+      "chain": "发电机 → 升压 → 电缆 → 降压 → 分回路和保险",
+      "quests": {"step": 14, "process": 14, "line": 12, "plant": 2},
+      "state": "部分",
+      "issue": 4789
+    },
+    {
+      "name": "铝",
+      "chain": "铝土矿 → 碱溶 → 沉淀 → 煅烧 → 熔盐电解，赤泥另走",
+      "quests": {"step": 8, "process": 14, "line": 10, "plant": 2},
+      "state": "部分",
+      "issue": 4837
+    },
+    {
+      "name": "橡胶与绝缘",
+      "chain": "胶汁或石油 → 生胶 → 硫化 → 电缆包覆和密封件",
+      "quests": {"step": 12, "process": 16, "line": 10, "plant": 1},
+      "state": "没有",
+      "issue": 4838
+    },
+    {
+      "name": "真空管",
+      "chain": "玻壳 → 灯丝 → 抽真空 → 封装 → 老化筛选",
+      "quests": {"step": 12, "process": 16, "line": 12, "plant": 1},
+      "state": "没有",
+      "issue": 4839
+    },
+    {
+      "name": "石油进主线",
+      "chain": "钻采 → 脱盐 → 常压分馏 → 裂解 → 燃料和化工原料",
+      "quests": {"step": 10, "process": 16, "line": 16, "plant": 4},
+      "state": "部分",
+      "issue": 4877
+    },
+    {
+      "name": "过滤、信号与集中看管",
+      "chain": "过滤 → 信号联锁 → 全厂停工原因一处看完",
+      "quests": {"step": 14, "process": 14, "line": 14, "plant": 3},
+      "state": "部分",
+      "issue": 4840
+    },
+    {
+      "name": "不锈钢与电热合金",
+      "chain": "铬铁和镍铁 → 精炼脱碳 → 不锈钢；镍铬丝 → 电炉升温",
+      "quests": {"step": 15, "process": 20, "line": 16, "plant": 2},
+      "state": "部分",
+      "issue": 4877
+    }
+  ]
+}

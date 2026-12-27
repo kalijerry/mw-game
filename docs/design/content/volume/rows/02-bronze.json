@@ -1,0 +1,47 @@
+{
+  "name": "青铜",
+  "kind": "时代",
+  "written": 0,
+  "measured": "4/8 个种子做到青铜锭，各里程碑中位用时合计约 16 分钟",
+  "gaps": [
+    "合金只有一种配比",
+    "没有灰浆、石磨、畜力"
+  ],
+  "blocks": [
+    {
+      "name": "铜锡冶炼",
+      "chain": "露头 → 手选 → 熔炼 → 铜锡配比",
+      "quests": {"step": 15, "process": 6, "line": 0, "plant": 0},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "砂床浇铸",
+      "chain": "木模 → 翻砂 → 浇铸 → 清砂 → 回炉边角",
+      "quests": {"step": 20, "process": 8, "line": 2, "plant": 0},
+      "state": "能做出",
+      "issue": 4788
+    },
+    {
+      "name": "合金选择",
+      "chain": "锡青铜、铅青铜、砷铜各有长处：硬、好铸、好锻",
+      "quests": {"step": 15, "process": 6, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 4875
+    },
+    {
+      "name": "陶与灰浆",
+      "chain": "石灰岩 → 石灰窑 → 熟石灰 → 灰浆 → 蓄水和窑体",
+      "quests": {"step": 12, "process": 5, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 4875
+    },
+    {
+      "name": "畜力与石磨",
+      "chain": "牲口或水流 → 转轴 → 石磨 → 筛分粮食和矿",
+      "quests": {"step": 18, "process": 7, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 4875
+    }
+  ]
+}
