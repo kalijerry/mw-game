@@ -1165,6 +1165,7 @@ link	base:hopper_south	f000000
 link	base:hopper_west	f000000
 link	base:hot_medium_cooler	3ff
 link	base:hot_medium_generator	c00003ff
+link	base:hot_press	3ff
 link	base:hot_steel	c00003ff
 link	base:hot_stove	3ff
 link	base:hp_boiler	3ff
@@ -1279,6 +1280,7 @@ link	base:longhaul_pipe_item	c00003ff
 link	base:longhaul_port_fluid	c00003ff
 link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
+link	base:lumber_kiln	3ff
 link	base:magnetic_separator	c00003ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
@@ -1527,6 +1529,7 @@ link	base:press_t2	3ff
 link	base:press_t3	3ff
 link	base:press_t4	3ff
 link	base:press_t5	3ff
+link	base:pressure_impregnator	3ff
 link	base:pressure_plate_steel	3ff
 link	base:pressure_plate_wood	f000000
 link	base:pressure_plate_wood_on	f000000
@@ -2137,6 +2140,7 @@ link	base:vehicle_propeller	3ff
 link	base:vehicle_rotor	3ff
 link	base:vehicle_wheel	3ff
 link	base:vehicle_wing	3ff
+link	base:veneer_lathe	3ff
 link	base:volcanic_glass	c0000000
 link	base:voyage_beacon	c0000000
 link	base:voyage_cargo_console	c0000000
@@ -2213,6 +2217,7 @@ link	base:wire_drawer_t3	3ff
 link	base:wire_drawer_t4	3ff
 link	base:wire_drawer_t5	3ff
 link	base:wireless_lever	3ff
+link	base:wood_retort	3ff
 link	base:wooden_door_lower_closed	f000000
 link	base:wooden_door_lower_open	f000000
 link	base:wooden_door_upper_closed	f000000

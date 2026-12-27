@@ -19,6 +19,7 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         SHELL_CHEM_JSON,
         ACID_CHEM_JSON,
         COKE_CHEM_JSON,
+        crate::content_shell::TIMBER_CHEM_JSON,
         OPTICS_CHEM_JSON,
         COLD_CHEM_JSON,
         STEAM_WATER_JSON,
