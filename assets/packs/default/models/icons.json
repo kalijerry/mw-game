@@ -5591,6 +5591,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:omni_instrument",
+      "texture": "item/omni_instrument"
+    },
+    {
       "key": "base:ore_chunk_clump_a",
       "texture": "item/iron_ore"
     },

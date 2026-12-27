@@ -1626,6 +1626,7 @@ item.stone_hoe = Stone Hoe
 item.copper_hoe = Copper Hoe
 item.iron_hoe = Iron Hoe
 item.trough = Trough
+item.omni_instrument = Omni Instrument
 item.pen_fence = Pen Fence
 item.fodder = Fodder
 item.milk = Milk
