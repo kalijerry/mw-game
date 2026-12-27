@@ -26,17 +26,31 @@ pub fn default_layers(enabled: impl Fn(&str) -> bool) -> Result<Vec<Layer>, Stri
 
 /// 站点按钮对应的任务信号，以及页面上现有的累计数。按钮按下前后各取一次，数变多才算成功。
 ///
-/// 认环境祭台的仪式按钮和温室的杂交、合成；其他按钮和其他位置返回 `None`。
+/// 认环境祭台的仪式、温室的杂交合成和调温调湿，以及温室、农场设备的施肥浇水；
+/// 其他按钮和其他位置返回 `None`。
 pub fn press_tally(
     world: &mw_runtime::World,
     pos: [mw_runtime::Coord; 3],
     button: &str,
 ) -> Option<(String, u64)> {
     let page = crate::describe_site(world, pos)?;
+    let supplied = match button {
+        "fertilize" => Some(("farm:fertilize", "farm_fertilizer")),
+        "irrigate" => Some(("farm:water", "farm_water_micro")),
+        "water" => Some(("farm:water", "farm_water")),
+        _ => None,
+    };
+    if let Some((signal, row)) = supplied {
+        return Some((signal.to_owned(), number(&page, row)?));
+    }
     if page.kind.starts_with("greenhouse_") {
         let (signal, count) = match button {
             "breed" => ("farm:breed", seeds(&page)?),
             "synth" => ("farm:synth", seeds(&page)?),
+            "warmer" => ("farm:shift_temp", shift(&page, 0, 1)?),
+            "cooler" => ("farm:shift_temp", shift(&page, 0, -1)?),
+            "wetter" => ("farm:shift_humid", shift(&page, 1, 1)?),
+            "drier" => ("farm:shift_humid", shift(&page, 1, -1)?),
             _ => return None,
         };
         return Some((signal.to_owned(), count));
@@ -46,6 +60,17 @@ pub fn press_tally(
     // 引水仪式的按钮键是 irrigate，任务里按它的效果叫 wet。
     let ritual = if ritual == "irrigate" { "wet" } else { ritual };
     Some((format!("magic:rite_{ritual}"), count))
+}
+
+/// 温室现在的温度（`axis` 为 0）或湿度（1）偏移，按按钮方向取正，垫高到非负好比较。
+fn shift(page: &crate::SitePage, axis: usize, dir: i64) -> Option<u64> {
+    match &page.rows.iter().find(|(key, _)| key == "farm_shift")?.1 {
+        crate::SiteValue::Text(text) => {
+            let value: i64 = text.split(" / ").nth(axis)?.parse().ok()?;
+            u64::try_from(100 + value * dir).ok()
+        }
+        _ => None,
+    }
 }
 
 fn number(page: &crate::SitePage, row: &str) -> Option<u64> {
