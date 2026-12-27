@@ -45,6 +45,7 @@ extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "econ
 all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "expedition", "area"]
 
 [dependencies]
+mw-quest = { path = "../mw-quest" }
 mw-items.workspace = true
 serde.workspace = true
 serde_json.workspace = true

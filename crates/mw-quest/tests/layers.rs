@@ -78,3 +78,12 @@ fn mistakes_are_reported_and_worked_around() {
     assert_eq!(book.quest("base:after").unwrap().requires, ["base:bench"]);
     assert!(Layer::from_json(r#"{"quest": []}"#).is_err());
 }
+
+#[test]
+fn the_merged_book_survives_the_trip_to_the_window() {
+    let (book, _) = Book::build([&layer(BASE)]);
+    let sent = book.to_layer().to_json();
+    let (seen, problems) = Book::build([&layer(&sent)]);
+    assert!(problems.is_empty());
+    assert_eq!(seen, book);
+}
