@@ -66,3 +66,53 @@ fn the_whole_line_is_reachable_from_ore() {
         assert!(!no_ore.contains(k), "{k} 不用钨矿就能做");
     }
 }
+
+#[test]
+fn ore_supplies_filament_and_repairs_require_reinspection() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let raw = mw_content::survival::RAW.split_whitespace();
+    let have = mw_content::survival::reachable_from(&items, &recipes, raw, |_| true).unwrap();
+    assert!(have.contains("w_filament"));
+    let book = mw_content::station_book().unwrap();
+    let retest = book
+        .fluids()
+        .iter()
+        .find(|r| r.items_in == [("bench_reseal".into(), 1)])
+        .unwrap();
+    assert_eq!(retest.items_out, [("bench_pending".into(), 1)]);
+}
+
+/// 线控制器四路齐套才开批。八件全合格可并成两组，正好装一架。
+#[test]
+fn four_feeds_make_one_rack_after_full_inspection() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    register_shell_blocks(&mut reg).unwrap();
+    let shell = Content::load_shell(&items, &recipes, &reg).unwrap();
+    let line = reg.lookup("base:assembly_line_controller_t6").unwrap();
+    let id = |key: &str| items.id(key).unwrap().0;
+    let find = |key: &str| {
+        shell
+            .recipes_for(line)
+            .iter()
+            .find(|r| r.outputs[0].0 == id(key) && r.inputs.len() > 1)
+            .unwrap()
+    };
+    let batch = find("bench_pending");
+    let feeds = [
+        "bench_electrics",
+        "bench_mechanics",
+        "bench_jig",
+        "bench_harness",
+    ];
+    assert_eq!(batch.inputs, feeds.map(|key| (id(key), 8)));
+    assert_eq!(batch.outputs, [(id("bench_pending"), 8)]);
+    assert_eq!(batch.modes[0].duration_ms, 16_000);
+    let bank = find("bench_bank");
+    assert_eq!(bank.inputs, [(id("bench_pass"), 4), (id("bench_bus"), 1)]);
+    assert_eq!(bank.outputs, [(id("bench_bank"), 1)]);
+    let rack = find("bench_rack");
+    assert_eq!(rack.inputs, [(id("bench_bank"), 2), (id("bench_frame"), 2)]);
+    assert_eq!(rack.outputs, [(id("bench_rack"), 1)]);
+}

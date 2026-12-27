@@ -28,6 +28,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
     assert!(items.len() > 20 && recipes.all().len() > 15);
     // 底座物品的来处写在主题文件的 sources 里。
     let base = base_sources();
+    let book = mw_content::station_book().unwrap();
+    let poured: std::collections::BTreeSet<_> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(key, _)| key.clone()))
+        .filter(|key| key.starts_with("w_") || key.starts_with("bench_"))
+        .collect();
     let raw = [
         // 库网：矿脉方块只能开采，创造盘只来自创造模式。
         "vault_ore_resonite",
@@ -45,6 +52,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "polysilicon",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 由封装厂的进给总成检测工位产出。
+        "bench_pass",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
@@ -94,6 +103,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         assert!(
             raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
+                || poured.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()
                 // 蜂巢由蜂箱产出，品系能否配出由蜂场线的测试核对。
