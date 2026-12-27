@@ -265,18 +265,9 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
 }
 
 mod field;
+use field::FIELD;
 const GROUPS: &[&[&str]] = &[
-    OTHERS,
-    LOGISTICS,
-    TOOLING,
-    BIO,
-    POWER,
-    BIOME,
-    field::FIELD,
-    FARM,
-    DUPLICATES,
-    UNBUILT,
-    MAGIC,
+    OTHERS, LOGISTICS, TOOLING, BIO, POWER, BIOME, FIELD, FARM, DUPLICATES, UNBUILT, MAGIC,
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
