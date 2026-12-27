@@ -43,6 +43,7 @@ mw-mod-antimatter.workspace = true
 mw-mod-beam.workspace = true
 mw-decay.workspace = true
 mw-mod-decay.workspace = true
+mw-mod-dense.workspace = true
 mw-mod-quantum.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }

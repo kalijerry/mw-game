@@ -30,6 +30,10 @@ impl Bot {
         for link in &plan.links {
             *need.entry(INLET_COVER).or_default() += 1 + u32::from(link.outlet > 1);
         }
+        let covers = plan.vents.iter().filter(|v| v.1 > 1).count() as u32;
+        if covers > 0 {
+            *need.entry(INLET_COVER).or_default() += covers;
+        }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
         // 支线在前：源头先投料。顺序和版面里的主格一致。

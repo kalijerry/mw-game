@@ -1278,6 +1278,11 @@
 "material:glass",
 "material:clay"
 ],
+"industry-electric-driveworks": [
+"base:forge_furnace_t3",
+"base:die_press_t3",
+"base:heat_treat_t3"
+],
 "industry-steam-machining": [
 "base:mill_g1",
 "base:mill_g2",

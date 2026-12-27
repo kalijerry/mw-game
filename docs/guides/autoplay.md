@@ -32,13 +32,15 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 
 `--works chip_shop` 走玩家的入口建一座厂房：把料放进工程仓和箱子，在终端上照图纸开工，飞行机搭完后在墙外摆水泵、蒸馏釜、电解机、发电机和管线，往进料口投料，等出料口出成品。代码在 `client/autoplay/src/works/`，每座厂墙外怎么接写在 `outside.rs` 的 `SPECS` 里。
 
-`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有十项：
+`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有十三项：
 
 | 项 | 做到哪一步 |
 | --- | --- |
 | `steam_line` | 发整件大机器、锅炉、蒸汽机和料，代玩自己摆线经传动轴带动，炼焦、熄焦、炼铁铸锭（见下节） |
 | `steel_line` | 发机器、创造电源和料，高炉铁水加空分氧气进转炉，铸出钢锭 |
+| `aluminum_line` | 发机器、电和原料，铝土矿到铝板，阳极块用二档装配机 |
 | `tungsten_plate` | 发机器、创造电源、钨精矿和硫粉，代玩自己摆泵接管，做出钨板（见下节） |
+| `rubber_line` | 发机器、电源、副产火炬和料，十台机器带支线做出硫化橡胶板 |
 | `two_fluids` | 发机器、创造电源和料，两路流体进一台铸造厂做出五档机壳 |
 | `two_fluids_coal` | 同上，电换成发的发电机、变压器和煤 |
 | `step_up` | 发机器、两级变压器、发电机和矿料，给四档粉碎机供电磨出铁粉 |
@@ -55,7 +57,7 @@ cargo run --release --locked -p mw-autoplay -- --mode factory --works chip_shop,
 cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --title "整座厂（建厂料、机器和投料开作弊发放）"
 ```
 
-最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)，炼钢线见[炼钢线明细表](../design/content/volume/autoplay/steel.md)。代玩的死亡单独列在[打怪和生存失败](../design/content/volume/autoplay/survival.md)。
+最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)，炼钢线见[炼钢线明细表](../design/content/volume/autoplay/steel.md)，铝线见[铝线明细表](../design/content/volume/autoplay/aluminum.md)。代玩的死亡单独列在[打怪和生存失败](../design/content/volume/autoplay/survival.md)。
 
 看结果时要记着：
 
@@ -70,6 +72,8 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 代玩做流体配方（`client/autoplay/src/fluid/`）时把机器摆成一行：源头在西头，中间接流体管，每台机器身后单独接一列电（蒸汽时代改用传动，见后）。投料、取到成品后整行拆掉，罐里剩下的流体不会堵住下一种做法，机器也能接着用。进料流体缺多少，上游几级就按比例多跑几次。
 
 线上有一台机器要进两种流体时（不限末级，一条线只分叉一次），第二种走北面的一条支线，代玩在接管面贴一件抽入泵指到 2 号进料罐（不贴的话管子只进 1 号罐）。支线末端的流体出在第二个输出罐时（空分机、电解机的氧气），那一头也贴一件泵指到 2 号罐。占好几格的机器按占格错开，电接在整件背后。多方块控制器蹲下右键没有快捷取件，取不到时代玩改用窗口取。
+
+机器另一种用不上的可燃气攒得过多（估计到 2000 毫升）时整台会停，代玩在它顶上立一节管、管侧贴一座副产火炬（`fluid/vent.rs`）。火炬和立管要蹲着摆，要抽的不是第一个罐时机器顶面再贴一件泵。出成品的那台不接，不可燃的气还没有处理办法。
 
 现在不会的：
 
@@ -87,6 +91,7 @@ cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --t
 没有创造电源、机器又都在一档以内时，线改由蒸汽机带（`fluid/drive.rs`、`fluid/layout.rs`）：机器正面朝北排成一行，背后是传动轴的变速箱，再往南一行是蒸汽机、锅炉和零档取水机。取水机脚下挖一格坑，用桶倒水。几条摆法上的规矩：
 
 - 一档机器要一档蒸汽机，零档蒸汽机带不动。
+- 配方功率超过机器接口（10×3^档）时，代玩改挑能带动的更高一档机器。
 - 焦炉、高炉这些是整件大机器，占地按它朝北时的格子算；要站到北面摆、开窗和拆。
 - 整件的每一格都记成代玩自己的：走路时挖掉任何一格，整件就没了。
 - 水坑临到摆取水机才倒水，不然走过时会被随手垫上。

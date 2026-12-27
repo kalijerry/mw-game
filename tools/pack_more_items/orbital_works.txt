@@ -4,3 +4,10 @@ welded_shell
 tight_shell
 leaky_shell
 marked_shell
+heat_shell
+pipe_run
+equipment_rack
+trim_panel
+trim_scrap
+general_bay
+proven_bay

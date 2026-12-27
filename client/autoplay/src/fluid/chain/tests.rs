@@ -217,3 +217,35 @@ fn two_stages_in_a_row_each_take_a_branch() {
     let joins: Vec<_> = plan.sides.iter().map(|s| (s.join, s.ml)).collect();
     assert_eq!(joins, [(1, 500), (2, 500)]);
 }
+
+/// 电解机只取一种气时，另一种估计装不下就要接火炬。
+#[test]
+fn the_unused_gas_of_a_long_run_is_flared() {
+    let fluids = vec![
+        recipe("pump", &[], &[], &[("water", 1000)], &[]),
+        recipe(
+            "cell",
+            &[("water", 1000)],
+            &[],
+            &[("hydrogen", 2000), ("oxygen", 1000)],
+            &[],
+        ),
+        recipe("burner", &[("hydrogen", 1000)], &[], &[], &[("chip", 1)]),
+        recipe("flare_t3", &[("oxygen", 1000)], &[], &[], &[]),
+    ];
+    let machine = |r: &FluidRecipe| r.station.clone();
+    let cost = |_: &str| 1.0;
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let mut plan = book
+        .plan("chip", &inputs(&[("hydrogen", 1000)]), &[])
+        .unwrap();
+    crate::fluid::vent::open(&mut plan, &[1, 1, 1], &[]);
+    assert_eq!(plan.main[1].vent, None);
+    crate::fluid::vent::open(&mut plan, &[4, 4, 8], &[]);
+    let vents: Vec<_> = plan.main.iter().map(|s| s.vent).collect();
+    assert_eq!(vents, [None, Some(2), None]);
+}

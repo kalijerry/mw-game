@@ -42,12 +42,15 @@ const ROWS: &[Row] = &[
     ),
 ];
 
-/// 电气时代起的变压器另要取向硅钢铁芯和两组铜绕组。
+/// 电气时代起的变压器另要芯体：四、五档用电网器材厂试验过的整件，更高档还是铁芯加绕组。
 pub(super) fn transformer_parts(key: &str, electric: bool) -> Vec<(&'static str, u32)> {
-    if electric && key.starts_with("transformer_t") {
-        vec![("transformer_core", 1), ("winding_copper", 2)]
-    } else {
-        Vec::new()
+    match key {
+        "transformer_t4" => vec![("transformer_unit", 1)],
+        "transformer_t5" => vec![("transformer_unit", 2)],
+        _ if electric && key.starts_with("transformer_t") => {
+            vec![("transformer_core", 1), ("winding_copper", 2)]
+        }
+        _ => Vec::new(),
     }
 }
 

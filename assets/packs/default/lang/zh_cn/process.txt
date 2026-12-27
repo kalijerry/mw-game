@@ -1,0 +1,6 @@
+ui.site.row.proc_link = 数据线：{v}
+ui.site.row.proc_unlinked = 没接工艺库的这种机台：{v} 台
+ui.site.value.proc_no_library = 厂房里没有工艺库，卡固化不了
+ui.site.value.proc_linked = 已接到工艺库
+ui.site.value.piece_unlinked = 没接工艺库，按没卡的良率跑
+ui.site.row.piece_data = 工艺卡：{v}

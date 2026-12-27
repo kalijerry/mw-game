@@ -1,4 +1,4 @@
-//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器、重核热线和量子机。
+//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器、重核热线、量子机和致密核。
 //!
 //! 照玩家的摆法接上五档电，右键喂料、开窗，压机要真的开始加压，跃迁门要真的开始验收。
 
@@ -22,9 +22,11 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     gate(a, &at)?;
     works(a, &at)?;
     hot_line::scene(a, &at)?;
-    quantum::scene(a, &at)
+    quantum::scene(a, &at)?;
+    dense::scene(a, &at)
 }
 
+mod dense;
 mod hot_line;
 mod quantum;
 
