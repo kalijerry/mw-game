@@ -1,6 +1,6 @@
 # 能量与祭坛（light:magic_flux）
 
-共 31 个任务。本文件由任务数据生成，不要手改。
+共 32 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -17,6 +17,7 @@
 | light:f_bank | 发生区成形 | light:f_g_chaff、light:f_g_leaf、light:f_g_compost、light:f_g_ash、light:f_g_slag、light:f_g_decay、light:f_g_thermal | 放置 chaff_burner 或 leaf_burner 或 compost_burner 或 ash_burner 或 slag_stack 或 decay_stack 或 thermal_pile ×8 | 石英 ×4 |
 | light:f_beam | 隔空送能 | light:f_g_chaff、light:f_g_leaf、light:f_g_compost、light:f_g_ash、light:f_g_slag、light:f_g_decay、light:f_g_thermal | 放置 beam_relay ×4 | 石英 ×4 |
 | light:f_lattice | 元胞阵发电 | light:f_g_chaff、light:f_g_leaf、light:f_g_compost、light:f_g_ash、light:f_g_slag、light:f_g_decay、light:f_g_thermal | 放置 lattice_core ×1；合成 lattice_cell ×32 | 石英 ×12 |
+| light:f_g_blaze | 谐能发电机（可选） | light:f_reactor | 放置 essence_generator ×1 | 石英 ×8 |
 | light:a_level | 区域整地 | light:f_bank、light:f_beam | 放置 area_leveler ×1 | iron_plate ×16 |
 | light:a_grow | 区域催长 | light:f_bank、light:f_beam | 放置 area_grower ×1 | seed_coffee ×4 |
 | light:f_rune_orb | 宝珠符文 | light:f_altar | 持有 life_altar_rune_orb ×2 | rune_blank ×4 |

@@ -1,7 +1,7 @@
 //! 火炬和废料处理炉的工序：没人接走的副产物在这里烧掉或处理掉，什么都拿不回来。
 //!
 //! 名单在 `data/disposal.json`：气体和油类进 `flare`，废酸废水进 `dump_fluids`，固体进 `dump_items`。
-//! 新做出一种副产物的内容线只需要往对应名单里加键。两台设备本身在 [`crate::disposal_items`]。
+//! 新做出一种副产物的内容线在 `data/topics/` 自己的主题文件里登记。两台设备本身在 [`crate::disposal_items`]。
 
 use serde::Deserialize;
 use serde_json::json;
@@ -29,7 +29,20 @@ struct List {
 
 /// 按名单逐条生成只进不出的工序。
 pub(crate) fn recipes() -> Result<Vec<FluidRecipeDef>, serde_json::Error> {
-    let list: List = serde_json::from_str(LIST)?;
+    let mut list: List = serde_json::from_str(LIST)?;
+    let topics = crate::topics::all();
+    for (main, added) in [
+        (&mut list.flare, &topics.flare),
+        (&mut list.dump_fluids, &topics.dump_fluids),
+        (&mut list.dump_items, &topics.dump_items),
+    ] {
+        main.extend(added.iter().cloned());
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    let keys = list.flare.iter().chain(&list.dump_fluids);
+    for key in keys.chain(&list.dump_items) {
+        assert!(seen.insert(key), "废料处理名单里 {key} 重复");
+    }
     let fluid = |station: &str, key: &str| {
         json!({"key": format!("{station}_{key}"), "station": station,
             "inputs": [[key, BATCH_ML]], "outputs": [], "time_ms": TIME_MS, "energy": 0})

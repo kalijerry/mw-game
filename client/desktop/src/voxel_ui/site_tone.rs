@@ -42,13 +42,44 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "launch_bay_full"
         | "bay_no_crane"
         | "bay_no_rack"
-        | "bay_full" => Tone::Blocked,
+        | "bay_full"
+        | "gravity_halted"
+        | "gravity_field_lost"
+        | "gravity_power_lost"
+        | "gravity_output_full"
+        | "gravity_field_weak"
+        | "works_no_power"
+        | "works_spare" => Tone::Blocked,
         "launch_roll" | "launch_fuel" | "launch_count" | "launch_climb" | "launch_landing"
-        | "busy" | "running" | "placed_ok" | "research_ready" => Tone::Running,
-        "launch_no_rocket" | "launch_no_fuel" | "launch_held" | "zone_none" | "piece_waiting"
-        | "piece_lone" | "piece_idle" | "plant_checking" | "plant_dirty" | "plant_input"
-        | "dock_no_route" | "station_no_fuel" | "station_no_water" | "station_no_steam"
-        | "station_no_rotor" | "station_no_coolant" => Tone::Waiting,
+        | "warp_checking" | "warp_trial" | "warp_charging" | "busy" | "running" | "placed_ok"
+        | "research_ready" => Tone::Running,
+        "launch_no_rocket"
+        | "launch_no_fuel"
+        | "launch_held"
+        | "zone_none"
+        | "piece_waiting"
+        | "piece_lone"
+        | "piece_idle"
+        | "plant_checking"
+        | "plant_dirty"
+        | "plant_input"
+        | "dock_no_route"
+        | "station_no_fuel"
+        | "station_no_water"
+        | "station_no_steam"
+        | "station_no_rotor"
+        | "station_no_coolant"
+        | "gravity_ring"
+        | "gravity_items"
+        | "gravity_power"
+        | "gravity_venting"
+        | "works_no_floor"
+        | "works_no_maker"
+        | "works_short"
+        | "warp_missing_segments"
+        | "warp_missing_fuel"
+        | "warp_power_tier"
+        | "warp_unpowered" => Tone::Waiting,
         _ => Tone::Quiet,
     }
 }

@@ -37,7 +37,9 @@ pub mod endgame_recipes;
 mod endgame_resolver_recipes;
 mod endgame_scale;
 mod endgame_vault_parts;
+mod endgame_warp_parts;
 pub mod endgame_warp_recipes;
+mod endgame_works;
 mod fluids;
 mod giant_items;
 pub mod logistics_blocks;
@@ -63,6 +65,7 @@ pub mod shard_names;
 mod station_book;
 mod steelworks_items;
 pub mod survival;
+mod topics;
 mod waterworks_items;
 pub mod whole_machines;
 
