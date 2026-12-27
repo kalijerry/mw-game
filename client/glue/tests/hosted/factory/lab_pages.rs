@@ -76,7 +76,11 @@ fn research_board_page_names_the_sample_it_wants() {
     let p = site(b);
     put(b, "base:compute_rack");
     assert_eq!(page(b, p).unwrap().kind, "industry_research");
-    assert_eq!(value(b, p, "ir_next"), text("冲压工艺（控制板 T1）"));
+    // 还没做任何研究时列出各分支的头一项和它要的样品。
+    assert_eq!(
+        value(b, p, "ir_next"),
+        text("铬粉挤杆（铬杆），琥珀金直拉丝（琥珀金线），不锈钢粉压板（不锈钢板），钛粉压板（钛板）")
+    );
     assert_eq!(value(b, p, "ir_job"), key("empty"));
 }
 

@@ -125,6 +125,7 @@ impl AuthorityState {
         let mut next = self.voyage.stations.clone();
         let before = self.home_chests();
         let mut chests = before.clone();
+        let mut landed = 0u32;
         for ship in SHIPS {
             let Some(station) = next.get_mut(ship.dimension) else {
                 continue;
@@ -145,7 +146,7 @@ impl AuthorityState {
                 pay(&mut chests, items.id("coke"), items.id("coal"), need)
             });
             if let Some(ore) = ship.ore.and_then(|o| items.id(o)) {
-                station
+                landed += station
                     .freight
                     .deliver(now, |cargo| store(&mut chests, ore, cargo));
             }
@@ -179,6 +180,9 @@ impl AuthorityState {
         self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;
         self.chests.commit(stage, world_ms);
         self.voyage.apply(next);
+        if landed > 0 {
+            super::quest::watch::signal_online(self, "voyage:cargo_landed", landed);
+        }
         Ok(())
     }
 

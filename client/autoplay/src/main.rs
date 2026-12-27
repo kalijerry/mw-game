@@ -18,6 +18,7 @@ use mw_autoplay::batch::{build_seed_result, from_diary, AttemptOutcome};
 use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
+use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
@@ -27,6 +28,8 @@ fn default_target(opts: &Opts) -> &str {
         FACTORY_ENDGAME_GOAL
     } else if opts.base {
         "通关"
+    } else if opts.light {
+        LIGHT_ORDER_GOAL
     } else {
         "铁粉"
     };
@@ -44,7 +47,7 @@ fn main() -> Result<(), String> {
     }
     if opts.plan.is_some() {
         let item = opts.plan.as_deref().unwrap();
-        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item));
+        return with_temp_dir(opts.seed, 0, |d| run_plan(d, opts.seed, item, opts.light));
     }
     if let Some(seeds) = &opts.seeds {
         if opts.save.is_some() {
@@ -55,13 +58,17 @@ fn main() -> Result<(), String> {
     run_single(&opts)
 }
 
-fn run_plan(dir: &Path, seed: i64, item: &str) -> Result<(), String> {
+fn run_plan(dir: &Path, seed: i64, item: &str, light: bool) -> Result<(), String> {
     let cfg = StreamConfig {
         radius_h: 5,
         radius_v: 3,
         ..StreamConfig::default()
     };
-    let bot = Bot::spawn(dir, seed, cfg)?;
+    let bot = if light {
+        Bot::spawn_light(dir, seed, cfg)?
+    } else {
+        Bot::spawn(dir, seed, cfg)?
+    };
     tree::plan(&bot, item, 0);
     Ok(())
 }
@@ -79,6 +86,8 @@ fn run_attempt(
     };
     let mut bot = if opts.base {
         Bot::spawn_base(dir, seed, cfg)?
+    } else if opts.light {
+        Bot::spawn_light(dir, seed, cfg)?
     } else {
         Bot::spawn(dir, seed, cfg)?
     };
@@ -111,7 +120,11 @@ fn run_attempt(
         );
         return Ok((outcome, report));
     }
-    let goals = if opts.factory { FACTORY_GOALS } else { GOALS };
+    let goals = match (opts.factory, opts.light) {
+        (true, _) => FACTORY_GOALS,
+        (_, true) => LIGHT_GOALS,
+        _ => GOALS,
+    };
     if let Some(from) = opts.from.as_deref().filter(|_| start_idx == 0) {
         start_idx = bot.start_from(goals, from)?;
     }
@@ -145,6 +158,13 @@ fn run_attempt(
                     stuck_pos = Some([c.x, c.y, c.z]);
                     break;
                 }
+            }
+        }
+        if stuck.is_none() && opts.light && g.name == LIGHT_ORDER_GOAL {
+            if let Err(e) = bot.run_first_order() {
+                let c = bot.cell();
+                stuck = Some(e);
+                stuck_pos = Some([c.x, c.y, c.z]);
             }
         }
         if stuck.is_none() && opts.factory && g.name == FACTORY_ENDGAME_GOAL {
