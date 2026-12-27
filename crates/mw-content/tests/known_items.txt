@@ -111,8 +111,6 @@ bee_queen
 beeswax
 berry
 biomass
-biome_compass
-biome_guide
 biome_surface_birch
 biome_surface_blossom
 biome_surface_boreal
@@ -1196,7 +1194,6 @@ home_anchor
 honey
 hopper
 hot_copper_ingot
-hot_ingot
 hot_iron_ingot
 hot_medium_cooler
 hot_medium_generator
@@ -1280,7 +1277,6 @@ drill_bit
 drill_fluid
 fluid_canister
 display_frame
-frost_moss
 fuel_cell
 gas_canister
 medium_focus_a
@@ -1314,16 +1310,12 @@ ore_chunk_tungsten
 ore_chunk_zinc
 oxidizer
 red_crystal
-vine_sap
 ruin_scrap_board
 ruin_scrap_casing
 ruin_scrap_coil
 ruin_scrap_gear
 ruin_scrap_motor
 ruin_scrap_valve
-seed_crystal_cluster
-seed_frost_moss
-seed_resin_vine
 harvest_deep_glow
 harvest_far_ash
 harvest_far_slag
@@ -1457,7 +1449,6 @@ mat_clump_a
 mat_clump_b
 mat_clump_c
 mat_clump_d
-mat_frost_core
 mat_gate_lattice
 mat_insulating_foam
 mat_iridium
@@ -1467,10 +1458,8 @@ mat_realm_3
 mat_realm_4
 mat_realm_5
 mat_realm_6
-mat_red_crystal
 mat_reef_crystal
 mat_reef_slag
-mat_resin
 mat_seal_gasket
 mat_shield_lead_alloy
 mat_silver
@@ -2339,9 +2328,6 @@ tool_rock_saw_t2
 tool_rock_saw_t3
 tool_sampling_needle
 tool_scraper
-tool_sickle_t0
-tool_sickle_t1
-tool_sickle_t2
 tool_soil_probe
 tool_spear
 tool_transplant_spade

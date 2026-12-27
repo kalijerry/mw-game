@@ -12,6 +12,7 @@ mod aircraft_items;
 pub mod catalog;
 mod cement_items;
 mod chem_extra;
+mod coke_items;
 mod content;
 mod content_bus;
 mod content_cooler;
