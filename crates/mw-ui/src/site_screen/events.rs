@@ -18,7 +18,7 @@ impl SiteScreen {
 
     fn scroll(&mut self, by: i64) {
         match &self.view {
-            SiteView::Blueprint(v) => blueprint::scroll(self, v.items.len(), by),
+            SiteView::Blueprint(v) => blueprint::scroll(self, v.notes.len() + v.items.len(), by),
             SiteView::General(_) => {
                 let max = self.rows.len().saturating_sub(self.shown) as i64;
                 self.first = (self.first as i64 + by).clamp(0, max) as usize;

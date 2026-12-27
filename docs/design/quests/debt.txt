@@ -6,6 +6,7 @@
 # 蜜蜂与基因
 # 化工
 # 魔法
+magic:route_plastic
 # 升档
 base:ruins_gear
 base:ruins_lamps
@@ -13,12 +14,7 @@ base:ruins_rail
 base:ruins_sorting
 base:ruins_stock
 base:ruins_water
-machine:bio_dispatch
-machine:bio_salt
-machine:cycle_salt
-machine:first_fertilizer
-machine:rs_bisphenol
-machine:tar_biogas
-machine:tx_vat
-machine:waste_milk
-magic:route_plastic
+machine:am_blades
+machine:am_spare_stock
+machine:rail_double
+machine:rail_network

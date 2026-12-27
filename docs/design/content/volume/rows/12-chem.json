@@ -97,30 +97,30 @@
     {
       "name": "制浆与回收",
       "chain": "木片 → 机械浆或化学浆 → 洗浆 → 黑液燃烧 → 碱回收",
-      "quests": {"step": 3, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
+      "state": "能做出",
       "issue": 5315
     },
     {
       "name": "抄纸与工业用纸",
       "chain": "漂白 → 打浆 → 抄纸烘干 → 滤纸、绝缘纸、纸箱 → 印刷",
-      "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
+      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
+      "state": "能做出",
+      "issue": 5315
+    },
+    {
+      "name": "磷矿与两种磷酸",
+      "chain": "采矿浮选 → 湿法磷酸和石膏，或电炉黄磷 → 热法磷酸",
+      "quests": {"step": 4, "process": 7, "line": 3, "plant": 0},
       "state": "没有",
-      "issue": 5315
+      "issue": 5375
     },
     {
-      "name": "制浆与回收",
-      "chain": "削片 → 机械浆 / 蒸煮 → 洗浆、漂白；黑液 → 蒸发 → 回收炉 → 苛化回碱",
-      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
-      "state": "能做出",
-      "issue": 5315
-    },
-    {
-      "name": "抄纸与工业用纸",
-      "chain": "打浆 → 网部 → 压榨 → 烘缸；滤纸、绝缘纸、纸板、绘图纸和标签",
-      "quests": {"step": 5, "process": 6, "line": 3, "plant": 1},
-      "state": "能做出",
-      "issue": 5315
+      "name": "磷酸盐与用途",
+      "chain": "中和、结晶 → 磷肥、水处理剂、阻燃剂、金属磷化液",
+      "quests": {"step": 3, "process": 8, "line": 2, "plant": 0},
+      "state": "没有",
+      "issue": 5375
     }
   ]
 }
