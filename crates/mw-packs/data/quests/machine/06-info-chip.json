@@ -1,0 +1,876 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_chips",
+      "title": {
+        "zh": "晶圆、封装与主板",
+        "en": "Wafers, packaging and boards"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "ic_g2",
+      "order": 161
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:fab_terminal",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "晶圆厂立项",
+        "en": "Found the wafer fab"
+      },
+      "desc": {
+        "zh": "晶圆工位只在成形的厂房里开工。终端定下厂房类型，壳体、排风和洁净度都按它核对。",
+        "en": "Wafer stations only run inside a formed hall. The terminal sets the hall type that shell, exhaust and cleanliness are checked against."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "machine:ti_plate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plant_terminal_wafer"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:fab_clean",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "洁净围护",
+        "en": "Clean envelope"
+      },
+      "desc": {
+        "zh": "晶圆厂要求洁净度九十。墙、灯板、门围出空间，过滤单元按体积配，厂房越大要的越多，先算好尺寸再砌。",
+        "en": "The fab demands cleanliness 90. Filters scale with volume, so size the hall before you wall it."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:fab_terminal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cleanroom_wall",
+          "count": 32
+        },
+        {
+          "type": "place",
+          "block": [
+            "plant_filter_t2",
+            "plant_filter_t3"
+          ],
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:saw",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "切片",
+        "en": "Slice"
+      },
+      "desc": {
+        "zh": "五档锯一根出四片。以后换六档、七档锯线，同样的晶锭多出一两片，扩产时先换锯比多拉晶锭便宜。",
+        "en": "The tier five saw gets four wafers a boule. Higher saws get more from the same crystal."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:boule",
+        "machine:fab_terminal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_saw_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "boule_silicon",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:cleaner",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "清洗",
+        "en": "Wash"
+      },
+      "desc": {
+        "zh": "清洗吃蒸馏水并排废水。出液口接到净水厂能收回大部分，不接就直接排掉。",
+        "en": "Washing drinks distilled water and dumps waste water. Pipe it to a treatment plant to recover most of it."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:saw"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_cleaner_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:implant",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "掺杂",
+        "en": "Implant"
+      },
+      "desc": {
+        "zh": "掺杂和后面的镀膜、刻蚀工位小，节拍也短不了，两台才顶得上一台光刻机。",
+        "en": "Implanters are small stations; plan two of them per stepper."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:cleaner"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_implanter_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_clean",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:coater",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "镀膜",
+        "en": "Film"
+      },
+      "desc": {
+        "zh": "镀膜要通氧气，四片一批。批量工位前面留缓存，否则掺杂机会跟着堵。",
+        "en": "Coating takes oxygen and works in batches of four. Buffer ahead of it."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:implant"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "film_coater_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_doped",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:stepper",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "光刻机",
+        "en": "Stepper"
+      },
+      "desc": {
+        "zh": "整条线的节拍由光刻决定。先数清自己有几台光刻机，再倒推前后各要几台。",
+        "en": "The stepper sets the pace. Count steppers first, then size everything else around them."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:coater"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_stepper_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_filmed",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:yellow",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "黄光区",
+        "en": "Yellow room"
+      },
+      "desc": {
+        "zh": "光刻区用黄光板件单独围出来，方便和其他工段分开看管。它是厂房里的一段，不另立终端。",
+        "en": "The litho bay gets its own amber panels. It is part of the hall, not a separate one."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:stepper"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "yellowroom_ceiling",
+          "count": 8
+        },
+        {
+          "type": "place",
+          "block": "yellowroom_wall",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:exposed",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "曝光片",
+        "en": "Exposed wafers"
+      },
+      "desc": {
+        "zh": "曝光要纯水。水断了光刻机就空转，蒸馏线的富余量留足。",
+        "en": "Exposure needs pure water. Keep the still ahead of demand."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "machine:stepper"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wafer_g2",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_filmed",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:etch",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "刻蚀机",
+        "en": "Etcher"
+      },
+      "desc": {
+        "zh": "一片曝光片最多出八枚裸片，洁净度越高废片越少。多放过滤单元换来的是实打实的良率。",
+        "en": "One exposed wafer yields up to eight dies, fewer in a dirty hall. Extra filtering buys yield."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "machine:exposed"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "wafer_etcher_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_g2",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:die",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "裸片",
+        "en": "Bare dies"
+      },
+      "desc": {
+        "zh": "裸片还不能用，要送封装厂焊到引线框上。两座厂之间用管线或库网搬都行。",
+        "en": "Bare dies still need packaging. Haul them by pipe or by the storage network."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "machine:etch"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "chip_g2",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_g2",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:pack_terminal",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "封装厂立项",
+        "en": "Found the packaging hall"
+      },
+      "desc": {
+        "zh": "封装怕灰但比光刻宽松，要求洁净度八十。可以另盖一座低一级的厂房，省过滤单元。",
+        "en": "Packaging is less fussy at cleanliness 80, so a cheaper second hall pays off."
+      },
+      "pos": [
+        9,
+        0
+      ],
+      "requires": [
+        "machine:die"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plant_terminal_pack"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lead_frame",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:frame",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "冲引线框",
+        "en": "Stamp lead frames"
+      },
+      "desc": {
+        "zh": "一块铜板冲八个框，一台冲框机能喂好几台贴片机。",
+        "en": "One copper plate stamps eight frames; one stamper feeds several bonders."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "machine:pack_terminal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "frame_stamper_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:bond",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "贴片与键合",
+        "en": "Attach and bond"
+      },
+      "desc": {
+        "zh": "裸片先贴到框上，再用铜线键合。两道各四个一批，节拍对齐就不用中间缓存。",
+        "en": "Dies are attached, then wired with copper. Both work in fours, so matched pacing needs no buffer."
+      },
+      "pos": [
+        11,
+        0
+      ],
+      "requires": [
+        "machine:frame"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "die_bonder_t5"
+        },
+        {
+          "type": "place",
+          "block": "wire_bonder_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lead_frame",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:mold",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "塑封与测试",
+        "en": "Mold and test"
+      },
+      "desc": {
+        "zh": "塑封吃细沙做填料，切筋测试后才算成品芯片。",
+        "en": "Molding uses fine sand as filler; trim and test turns it into a finished chip."
+      },
+      "pos": [
+        12,
+        0
+      ],
+      "requires": [
+        "machine:bond"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mold_press_t5"
+        },
+        {
+          "type": "place",
+          "block": "trim_tester_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:chips",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "成品芯片",
+        "en": "Finished chips"
+      },
+      "desc": {
+        "zh": "五档控制板、车载仪表、显示模组都要它。建议设成库网的常备订单，低于定量就补。",
+        "en": "Tier five boards, dashboards and displays all need them. Put a standing order on it."
+      },
+      "pos": [
+        13,
+        0
+      ],
+      "requires": [
+        "machine:mold"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ic_g2",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:mounter",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "芯片贴装机",
+        "en": "Chip mounter"
+      },
+      "desc": {
+        "zh": "电气时代的焊接线路板加芯片和钛板，做成主板半成品。原来的电路板厂直接加两个工位，不用另起。",
+        "en": "Soldered boards gain chips and titanium. Extend the board plant you already have with two stations."
+      },
+      "pos": [
+        14,
+        0
+      ],
+      "requires": [
+        "machine:chips"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pcb_mounter_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:tester",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "飞针测试",
+        "en": "Flying probe"
+      },
+      "desc": {
+        "zh": "测过的主板一批出八块控制板。这是五档控制板量产的路线，装配机手工配只适合开头几块。",
+        "en": "Tested boards come out eight control boards at a time. Hand assembly is only for the first few."
+      },
+      "pos": [
+        15,
+        0
+      ],
+      "requires": [
+        "machine:mounter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pcb_tester_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:board5",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "控制板量产",
+        "en": "Boards in volume"
+      },
+      "desc": {
+        "zh": "一台五档大机器要几十块控制板。到这一步，五档机器可以成排铺开了。",
+        "en": "A large tier five machine takes dozens of boards. Now tier five can spread out."
+      },
+      "pos": [
+        16,
+        0
+      ],
+      "requires": [
+        "machine:tester"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "control_board_t5",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:fab_utilities",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "厂房配套",
+        "en": "Hall utilities"
+      },
+      "desc": {
+        "zh": "每个工位都要挨着控制柜和配电柜，清洗和刻蚀的废气还要排风扇。柜子沿工位排一列最省地方。",
+        "en": "Every station must touch a control and a power cabinet, and washing and etching need exhaust fans."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:fab_terminal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "plant_exhaust",
+          "count": 2
+        },
+        {
+          "type": "place",
+          "block": "plant_control",
+          "count": 4
+        },
+        {
+          "type": "place",
+          "block": "plant_power",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:fab_entry",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "洁净门与灯板",
+        "en": "Doors and lights"
+      },
+      "desc": {
+        "zh": "门和灯板补齐围护。开工前看厂房终端，它会告诉你还缺哪里。",
+        "en": "Doors and ceiling panels finish the envelope. The terminal tells you what is still missing."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:fab_clean"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cleanroom_door"
+        },
+        {
+          "type": "place",
+          "block": "cleanroom_ceiling",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:air_shower",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "风淋门",
+        "en": "Air shower"
+      },
+      "desc": {
+        "zh": "进出洁净区的门厅。厂房进出频繁时装上。",
+        "en": "An entry lock for a busy clean hall."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:fab_entry"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "air_shower"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:water_loop",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "纯水供给",
+        "en": "Water supply"
+      },
+      "desc": {
+        "zh": "清洗和光刻都要蒸馏水，抽水机到蒸馏器要按用量配。这是整座晶圆厂最容易被忽略的一根管子。",
+        "en": "Washing and lithography both take distilled water. Size pump and still to match; this is the easiest pipe to forget."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:cleaner"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "water_pump_t1",
+            "water_pump_t2",
+            "water_pump_t3",
+            "water_pump_t4"
+          ]
+        },
+        {
+          "type": "place",
+          "block": "still_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "pipe",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:wafer_buffer",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "曝光片缓冲",
+        "en": "Exposed wafer buffer"
+      },
+      "desc": {
+        "zh": "光刻是最贵的一台，别让它等后面。刻蚀前攒一仓曝光片，刻蚀机坏节拍时光刻照常转。",
+        "en": "Never let the stepper wait. Buffer exposed wafers ahead of the etchers."
+      },
+      "pos": [
+        14,
+        1
+      ],
+      "requires": [
+        "machine:die",
+        "machine:chips"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wafer_g2",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wafer_filmed",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:chip_order",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "芯片验收",
+        "en": "Prove the chip line"
+      },
+      "desc": {
+        "zh": "一次交出两百五十六颗成品芯片。后面的控制板、仪表和库网装配台都要从这条线拿。",
+        "en": "Hand over 256 chips. Boards, dashboards and storage assemblers all draw on this line."
+      },
+      "pos": [
+        14,
+        2
+      ],
+      "requires": [
+        "machine:chips"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ic_g2",
+          "count": 256
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    }
+  ]
+}

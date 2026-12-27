@@ -1,0 +1,561 @@
+{
+  "chapters": [
+    {
+      "id": "vault:info_order",
+      "title": {
+        "zh": "库网下单与算力",
+        "en": "Orders and compute"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "vault_assembler",
+      "order": 165
+    }
+  ],
+  "quests": [
+    {
+      "id": "vault:o_assembler",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "自动装配台",
+        "en": "Auto assembler"
+      },
+      "desc": {
+        "zh": "装配卡由它直接执行。没有它终端只能存取，下不了单。",
+        "en": "It runs assembly cards. Without it the network only stores."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_assembler"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_card_term",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "编码终端",
+        "en": "Pattern terminal"
+      },
+      "desc": {
+        "zh": "选一条配方生成草稿写进空白卡。替代原料会默认填库存最多的那种，确认前看一眼。",
+        "en": "Draft a card from a recipe. Check the substitute it fills in before confirming."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_term_card"
+        },
+        {
+          "type": "have",
+          "item": "vault_rcard_blank",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_asm_cards",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "装配工艺卡",
+        "en": "Assembly cards"
+      },
+      "desc": {
+        "zh": "常用件先写卡：齿轮、线、板一类的中间件有卡，上层订单才展得开。",
+        "en": "Card the intermediates first; big orders can only expand through them."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "vault:o_assembler",
+        "vault:o_card_term"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_rcard_asm",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_rcard_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_feed",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "供料口",
+        "en": "Feed port"
+      },
+      "desc": {
+        "zh": "加工卡插在供料口上，它把原料整批推给相邻机器，上一批没吃完不推下一批。",
+        "en": "Processing cards sit in feed ports, which push whole batches into the machine beside them."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "vault:o_card_term"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_feed"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_proc_cards",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "加工工艺卡",
+        "en": "Processing cards"
+      },
+      "desc": {
+        "zh": "钛线和晶圆线的机器都能挂卡。流体和物品一起检查，放不下就整批不推。",
+        "en": "Titanium and wafer machines can be carded. Fluids and items are checked together."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "vault:o_feed"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_rcard_proc",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_rcard_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_first",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "第一单",
+        "en": "First order"
+      },
+      "desc": {
+        "zh": "在终端下单，先看已有、需加工、缺口三列再确认。",
+        "en": "Order from the terminal; read what is on hand, to be made and missing before confirming."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "vault:o_asm_cards",
+        "vault:o_proc_cards"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "vault:order_done"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_rcard_blank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_buffer",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "暂存块",
+        "en": "Buffers"
+      },
+      "desc": {
+        "zh": "任务量是所有步骤输入件数之和，超过暂存总量下不了单。",
+        "en": "A job's size is the sum of all step inputs and must fit the buffers."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_proc_buffer_t1",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_buffer_up",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "高档暂存",
+        "en": "Large buffers"
+      },
+      "desc": {
+        "zh": "整批订五档机器时换高档暂存块。",
+        "en": "For ordering whole tier five machines in one job."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "vault:o_buffer"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "vault_proc_buffer_t3",
+            "vault_proc_buffer_t4"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_parallel",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "并行处理核",
+        "en": "Parallel cores"
+      },
+      "desc": {
+        "zh": "一级核一次只派一批。多路核让同一深度的工序同时开工，前提是机器也够。",
+        "en": "More ways run steps of the same depth at once, if you have the machines."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "vault_proc_core_t2",
+            "vault_proc_core_t3"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_monitor",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "任务监视",
+        "en": "Job monitor"
+      },
+      "desc": {
+        "zh": "卡单时看它：回流超时会给出机器的等待原因。",
+        "en": "When a job stalls it shows why the machine is waiting."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_proc_monitor"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:o_stock_screen",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "库存屏",
+        "en": "Stock screens"
+      },
+      "desc": {
+        "zh": "把钛板、芯片这类瓶颈件的数量挂上墙。",
+        "en": "Put bottleneck stock like plate and chips on the wall."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_screen_stock",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "vault:o_restock",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "补货接口",
+        "en": "Restock port"
+      },
+      "desc": {
+        "zh": "常备件交给补货接口，库存掉下去自动补。",
+        "en": "Let it keep standing stock topped up."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_restock"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_speed",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "加速卡",
+        "en": "Speed cards"
+      },
+      "desc": {
+        "zh": "导入导出跟不上机器节拍时插。",
+        "en": "For ports that cannot keep up with machines."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "vault:o_restock"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_card_speed",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "vault:o_tunnel",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "隧道到厂区",
+        "en": "Tunnels to the plants"
+      },
+      "desc": {
+        "zh": "晶圆厂离主网远时用隧道拉物品和电，省一长串线。",
+        "en": "Tunnels carry items and power to a distant plant."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "vault:o_feed"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_tunnel_item",
+          "count": 2
+        },
+        {
+          "type": "place",
+          "block": "vault_tunnel_power",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:o_secure",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "权限",
+        "en": "Permissions"
+      },
+      "desc": {
+        "zh": "多人共用一张网时设谁能取、谁能下单。",
+        "en": "On shared networks, set who may take and who may order."
+      },
+      "pos": [
+        4,
+        5
+      ],
+      "requires": [
+        "vault:o_first"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_term_secure"
+        },
+        {
+          "type": "have",
+          "item": "vault_pass_card"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_silicon",
+          "count": 4
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "vault:o_server",
+      "chapter": "vault:info_order",
+      "title": {
+        "zh": "机房",
+        "en": "Server room"
+      },
+      "desc": {
+        "zh": "机房的机柜给研究提供算力，研究一章的进度靠它。",
+        "en": "Racks in the server room supply compute for research."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "vault:o_parallel"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "server_room_controller_t5"
+        },
+        {
+          "type": "place",
+          "block": "compute_rack",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    }
+  ]
+}

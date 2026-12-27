@@ -1,0 +1,318 @@
+{
+  "chapters": [
+    {
+      "id": "machine:info_silicon",
+      "title": {
+        "zh": "单晶硅",
+        "en": "Monocrystal silicon"
+      },
+      "group": {
+        "zh": "信息时代",
+        "en": "Information age"
+      },
+      "icon": "boule_silicon",
+      "order": 161
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:si_raw",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "工业硅",
+        "en": "Metallurgical silicon"
+      },
+      "desc": {
+        "zh": "沙子加焦炭在铸造炉里还原，得到的是工业硅，纯度远不够拉单晶。想省焦炭的话，石英粉和碳粉混料是另一条路。",
+        "en": "Reducing sand with coke gives metallurgical silicon, far too dirty for crystal. A quartz and carbon blend is the other route."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "raw_silicon",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:si_tcs",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "提纯成多晶硅",
+        "en": "Purify to polysilicon"
+      },
+      "desc": {
+        "zh": "工业硅和氯化氢做成三氯硅烷，再用氢还原沉积出多晶硅。氯化氢由氯气和氢气合成，盐水电解能同时给出两样。",
+        "en": "Silicon and hydrogen chloride give trichlorosilane, which hydrogen reduces to polysilicon. Brine electrolysis supplies both gases."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:si_raw"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "polysilicon",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "raw_silicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:si_recycle",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "回收四氯化硅",
+        "en": "Recycle the tetrachloride"
+      },
+      "desc": {
+        "zh": "还原炉排出的四氯化硅加氢能变回三氯硅烷。接回去以后硅和氯的损耗小得多，不接就要多备工业硅。",
+        "en": "Silicon tetrachloride from the reactor hydrogenates back to trichlorosilane. Close that loop to stop bleeding feedstock."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:si_tcs"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "polysilicon",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "raw_silicon",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:si_blend",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "硅还原混料",
+        "en": "Charge blend"
+      },
+      "desc": {
+        "zh": "石英粉和碳粉按一比一混料，是焦炭路线之外的另一种进料。手上石英富余时用它。",
+        "en": "Quartz and carbon powder blend into an alternative furnace charge. Use it when quartz is plentiful."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:si_raw"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "mix_silicon_charge",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:si_recycle_place",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "化工控制器",
+        "en": "Chemical controller"
+      },
+      "desc": {
+        "zh": "氯化氢合成和四氯化硅加氢都在化工控制器上做。一台轮换会让还原炉断料，连续生产要分开。",
+        "en": "Hydrogen chloride and the tetrachloride return both run here. Give each its own for continuous output."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:si_tcs"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "chem_controller_t2",
+            "chem_controller_t3",
+            "chem_controller_t4",
+            "chem_controller_t5"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:puller",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "单晶炉",
+        "en": "Crystal puller"
+      },
+      "desc": {
+        "zh": "两份多晶硅拉一根晶锭，要通氢气。硅晶锭现在只有这一个来源，库网的硅板也从这里切。",
+        "en": "Two polysilicon make one boule under hydrogen. It is the only source of boules, including the ones the storage network slices."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:si_tcs"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "crystal_puller_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "polysilicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:boule",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "第一根晶锭",
+        "en": "First boules"
+      },
+      "desc": {
+        "zh": "单晶炉节拍最慢的几道之一。晶锭有两个去处：切原片做芯片，或者压成硅板喂库网，别让一头抽干。",
+        "en": "Boules feed both the chip line and the storage network. Do not let one starve the other."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:puller"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "boule_silicon",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "polysilicon",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:si_stock",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "多晶硅验收",
+        "en": "Prove the polysilicon line"
+      },
+      "desc": {
+        "zh": "交出六十四块多晶硅。氯和氢的回收没接好的话，这一步会卡得很明显。",
+        "en": "Hand over 64 polysilicon. An open chlorine loop shows up right here."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:si_recycle"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "polysilicon",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:si_boule_stock",
+      "chapter": "machine:info_silicon",
+      "title": {
+        "zh": "晶锭库存",
+        "en": "Boule stock"
+      },
+      "desc": {
+        "zh": "芯片、硅板和光伏晶片都能从晶锭出。攒一仓再分配，下游改产时不至于等单晶炉。",
+        "en": "Chips, storage wafers and solar slices all start from boules. Keep a buffer so downstream changes never wait on the puller."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:si_stock",
+        "machine:puller"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "boule_silicon",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "polysilicon",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}
