@@ -20,7 +20,7 @@ def size(value):
 
 # 旧登记清单：(文件, 一条的写法, 2026-12-27 时的条数, 新条目写哪里)。
 LISTS = (
-    ("client/play/src/sources/given.rs", r'"[^"]+" [A-Z]\w+ "[^"]+";', 369, "data/topics/<主题>.json 的 given"),
+    ("client/play/src/sources/given.rs", r'"[^"]+" [A-Z]\w+ "[^"]+";', 374, "data/topics/<主题>.json 的 given"),
     ("crates/mw-content/src/chem_extra.rs", r'include_str!\("\.\./data/', 13, "data/topics/<主题>.json 的 fluid_recipes"),
 )
 
