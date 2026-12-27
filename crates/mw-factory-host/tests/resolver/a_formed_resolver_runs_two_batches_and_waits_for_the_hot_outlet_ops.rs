@@ -83,6 +83,8 @@ fn a_batch_survives_save_and_load_with_its_remainder() {
     assert_eq!(r.outputs(), [0, 0, 0]);
     r.run(2000);
     assert_eq!(r.outputs(), [420, 210, 10]);
+    let mark = r.item("star_mark_crystal");
+    assert_eq!(r.with(OUTPUT, |m| m.output.count(mark)), 1);
     r.drain_hot();
     r.gas(100_000);
     r.run(602_000);
@@ -127,4 +129,25 @@ fn sample_yields_scale_with_structure_level() {
     assert!(sample_yields_for_level(6)[0].1 > sample_yields_for_level(5)[0].1);
     assert!(sample_yields_for_level(7)[0].1 > sample_yields_for_level(6)[0].1);
     assert!(sample_yields_for_level(7)[0].1 <= 4096);
+}
+
+#[test]
+fn ascending_samples_are_locked_at_start_and_earn_extra_marks() {
+    for single in [false, true] {
+        let mut s = Site::open(None);
+        s.build(single);
+        let mark = s.item("star_mark_crystal");
+        s.samples(1, 1);
+        s.gas(100_000);
+        s.run(1000);
+        s.samples(2, 1);
+        s.run(600_000);
+        assert_eq!(s.with(OUTPUT, |m| m.output.count(mark)), 1);
+        for expected in [3, 4] {
+            s.drain_hot();
+            s.gas(100_000);
+            s.run(601_000);
+            assert_eq!(s.with(OUTPUT, |m| m.output.count(mark)), expected);
+        }
+    }
 }
