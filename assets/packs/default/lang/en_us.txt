@@ -389,6 +389,7 @@ ui.tips.module = Module: {name}
 ui.tips.armor_defense = Armor +{defense}
 ui.tips.armor_toughness = Armor toughness +{toughness}
 ui.tips.armor_assemble = Wear it, then click it with plates, a lining and a fastener
+ui.tips.tool_assemble = Click it with a matching blade; a fastener binds it for durability
 ui.tips.armor_knockback = Knockback resistance +{pct}%
 ui.tips.source = Base game
 ui.tips.food_stats = Food +{satiety} · Saturation +{sat}

@@ -389,6 +389,7 @@ ui.tips.module = 改装件：{name}
 ui.tips.armor_defense = 护甲 +{defense}
 ui.tips.armor_toughness = 护甲韧性 +{toughness}
 ui.tips.armor_assemble = 穿上后拿甲片、衬里、扣件依次点它
+ui.tips.tool_assemble = 拿对应的刃部点它装上，扣件可当箍件加耐久
 ui.tips.armor_knockback = 击退抗性 +{pct}%
 ui.tips.source = 本体
 ui.tips.food_stats = 饱食 +{satiety} · 饱和 +{sat}
