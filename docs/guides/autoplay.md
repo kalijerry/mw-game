@@ -54,7 +54,7 @@ cargo run --release --locked -p mw-autoplay -- --mode factory --works chip_shop,
 cd .. && python3 -B tools/playtest/autoplay_table.py /tmp/works --name works --title "整座厂（建厂料、机器和投料开作弊发放）"
 ```
 
-最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)。
+最近一次结果见[整座厂明细表](../design/content/volume/autoplay/works.md)，蒸汽传动线见[蒸汽线明细表](../design/content/volume/autoplay/steam.md)。代玩的死亡单独列在[打怪和生存失败](../design/content/volume/autoplay/survival.md)。
 
 看结果时要记着：
 
