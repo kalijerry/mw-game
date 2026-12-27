@@ -101,6 +101,8 @@ def blocks():
     b["ore_silver"] = cube("ore_tin")
     b["ore_titanium"] = cube("outcrop_titanium")
     b["ore_iridium"] = cube("outcrop_iridium")
+    for kind in ("crystal", "slag"):
+        b[f"ore_reef_{kind}"] = cube(f"outcrop_reef_{kind}")
     b["ore_root_11"] = {**cube("ore_root_8"), "light": {"level": 3, "color": "#ffb25a"}}
     for ore in ("bauxite", "chromium", "uranium"):
         b[f"outcrop_{ore}"] = cube(f"ore_{ore}")

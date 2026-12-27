@@ -796,6 +796,9 @@ link	base:electrolyzer_t2	3ff
 link	base:electrolyzer_t3	3ff
 link	base:electrolyzer_t4	3ff
 link	base:endgame_overview_screen	c00003ff
+link	base:energy_cluster_crystal	c0000000
+link	base:energy_cluster_slag	c0000000
+link	base:energy_cluster_tundra	c0000000
 link	base:energy_port_t1_w1	c00003ff
 link	base:energy_port_t1_w2	c00003ff
 link	base:energy_port_t1_w4	c00003ff
@@ -1191,6 +1194,8 @@ link	base:ore_iridium	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000
 link	base:ore_quartz	c0000000
+link	base:ore_reef_crystal	c0000000
+link	base:ore_reef_slag	c0000000
 link	base:ore_root_0	c0000000
 link	base:ore_root_1	c0000000
 link	base:ore_root_10	c0000000
@@ -1938,6 +1943,7 @@ link	base:voyage_cargo_console	c0000000
 link	base:voyage_console	c0000000
 link	base:voyage_console_deep	c0000000
 link	base:voyage_console_near	c0000000
+link	base:voyage_console_reef	c0000000
 link	base:voyage_drill	c0000000
 link	base:voyage_hull	c0000000
 link	base:voyage_mast	c0000000

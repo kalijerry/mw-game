@@ -1,0 +1,894 @@
+{
+ "chapters": [
+  {
+   "id": "base:outer",
+   "title": {
+    "zh": "外域与浮礁",
+    "en": "Outer regions and reefs"
+   },
+   "group": {
+    "zh": "探险",
+    "en": "Exploration"
+   },
+   "icon": "voyage_console",
+   "order": 190
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:outer_materials",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "三种防护料",
+    "en": "Three protective materials"
+   },
+   "desc": {
+    "zh": "防护服要隔热、密封和屏蔽三种料。外域的特产粉碎后能换到更省料的做法。",
+    "en": "A suit needs insulation, sealing and shielding stock. Outer harvests later give cheaper recipes."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mat_insulating_foam",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "mat_seal_gasket",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "mat_shield_lead_alloy",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:outer_core",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "防护服主体",
+    "en": "Suit core"
+   },
+   "desc": {
+    "zh": "没有主体，其余部件一概不起作用。部件放在背包里就生效。",
+    "en": "Without the core no other part works. Parts work from your inventory."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:outer_materials"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_helmet"
+    },
+    {
+     "type": "craft",
+     "item": "suit_core"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:outer_near_parts",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "隔热与密封",
+    "en": "Insulation and seal"
+   },
+   "desc": {
+    "zh": "近外域又冷又稀薄，这两件让额度掉得慢得多。",
+    "en": "The near region is cold with thin air; these two slow the quota drain."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:outer_core"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_insulation"
+    },
+    {
+     "type": "craft",
+     "item": "suit_seal"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_seal_gasket",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:outer_near_adapters",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "舱的适配件",
+    "en": "Capsule adapters"
+   },
+   "desc": {
+    "zh": "近外域控制台要吃一套隔热套和密封壳。",
+    "en": "The near console takes an insulation adapter and a sealed adapter."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "base:outer_materials"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "adapter_insulation"
+    },
+    {
+     "type": "craft",
+     "item": "adapter_sealed"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:outer_near_pad",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "近外域控制台",
+    "en": "Near console"
+   },
+   "desc": {
+    "zh": "照远行舱的搭法放好控制台，右键出发，燃料用焦炭或煤。",
+    "en": "Build the capsule around the console, then right-click to launch on coke or coal."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "base:outer_near_adapters"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "voyage_console_near"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:outer_near_visit",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "第一次离开本土",
+    "en": "First trip out"
+   },
+   "desc": {
+    "zh": "抵达处立着返航信标，右键它回家。控制台周围六格是庇护处。",
+    "en": "A return beacon marks the landing. Right-click it to go home; six blocks around a console are shelter."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "base:outer_near_pad",
+    "base:outer_near_parts"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:near"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:outer_regolith",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "就地取材",
+    "en": "Build with what is there"
+   },
+   "desc": {
+    "zh": "风化层四块压回四个圆石，在外域扩前哨不用从家里背料。",
+    "en": "Regolith presses back into cobble, so outposts need no hauling from home."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "base:outer_near_visit"
+   ],
+   "tasks": [
+    {
+     "type": "break",
+     "block": "regolith_t1",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cobble",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_near_supply",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "近外域采样供货",
+    "en": "Near harvest supply"
+   },
+   "desc": {
+    "zh": "把孢子花和霜华粉碎成采集料，可以反复交。",
+    "en": "Crush spore blooms and rime flowers and hand in the harvest, again and again."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "base:outer_near_visit"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "harvest_near_spore",
+     "count": 8
+    },
+    {
+     "type": "submit",
+     "item": "harvest_near_rime",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_seal_gasket",
+     "count": 4
+    },
+    {
+     "type": "item",
+     "item": "mat_insulating_foam",
+     "count": 4
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "base:outer_gauge",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "额度读得见",
+    "en": "Read the quota"
+   },
+   "desc": {
+    "zh": "带着额度表，每掉四分之一报一次数，知道什么时候该回头。",
+    "en": "With the gauge every lost quarter is reported, so you know when to turn back."
+   },
+   "pos": [
+    4,
+    -1
+   ],
+   "requires": [
+    "base:outer_near_parts"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_gauge"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:outer_packs",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "补给包备在身上",
+    "en": "Carry recharge packs"
+   },
+   "desc": {
+    "zh": "额度不足四分之一时自动用掉一个。",
+    "en": "One is used automatically when the quota drops below a quarter."
+   },
+   "pos": [
+    5,
+    -1
+   ],
+   "requires": [
+    "base:outer_gauge"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "suit_recharge_pack",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:outer_homing",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "回舱信号器",
+    "en": "Homing capsule"
+   },
+   "desc": {
+    "zh": "带着它，额度耗尽只退回返航点，不必回本土重付燃料。",
+    "en": "With it, running out returns you to the beacon instead of home, saving fuel."
+   },
+   "pos": [
+    6,
+    -1
+   ],
+   "requires": [
+    "base:outer_packs"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "capsule_homing"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:outer_shield",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "第一层屏蔽",
+    "en": "First shielding"
+   },
+   "desc": {
+    "zh": "远外域和浮礁带有辐射，先做一级屏蔽件和屏蔽层。",
+    "en": "The far region and the reefs are irradiated: make the first shield part and adapter."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "base:outer_near_visit"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_shield_t1"
+    },
+    {
+     "type": "craft",
+     "item": "adapter_shield_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_shield_lead_alloy",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:outer_far_pad",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "远外域控制台",
+    "en": "Far console"
+   },
+   "desc": {
+    "zh": "往返两段，燃料要得比近外域多一倍。",
+    "en": "Two segments each way, twice the fuel of the near region."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "base:outer_shield"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "voyage_console"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_far_visit",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "热而无气",
+    "en": "Hot and airless"
+   },
+   "desc": {
+    "zh": "远外域出钨。前哨就是多摆的一座控制台。",
+    "en": "The far region holds tungsten. An extra console there makes an outpost."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "base:outer_far_pad"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:far"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_slag",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "熔渣岩",
+    "en": "Slag rock"
+   },
+   "desc": {
+    "zh": "熔渣岩同样能压回圆石。",
+    "en": "Slag rock presses back into cobble too."
+   },
+   "pos": [
+    9,
+    1
+   ],
+   "requires": [
+    "base:outer_far_visit"
+   ],
+   "tasks": [
+    {
+     "type": "break",
+     "block": "slag_rock",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cobble",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_far_supply",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "远外域供货",
+    "en": "Far harvest supply"
+   },
+   "desc": {
+    "zh": "灰烬菇做补给包，渣花做屏蔽合金，富余的可以反复交。",
+    "en": "Ash caps make recharge packs and slag blooms make shielding; hand in the surplus."
+   },
+   "pos": [
+    9,
+    0
+   ],
+   "requires": [
+    "base:outer_far_visit"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "harvest_far_ash",
+     "count": 8
+    },
+    {
+     "type": "submit",
+     "item": "harvest_far_slag",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 4
+    }
+   ],
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "base:outer_reef_pad",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "浮礁带",
+    "en": "To the reefs"
+   },
+   "desc": {
+    "zh": "浮礁带只有浮礁和虚空，掉下去会受伤。",
+    "en": "The reef belt is islands over the void, and falling hurts."
+   },
+   "pos": [
+    7,
+    2
+   ],
+   "requires": [
+    "base:outer_shield"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "voyage_console_reef"
+    },
+    {
+     "type": "visit",
+     "dimension": "base:reef"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "reef_bridge_plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_reef_bridge",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "搭桥",
+    "en": "Bridge the gap"
+   },
+   "desc": {
+    "zh": "栈桥板铺出去，才到得了别的礁。",
+    "en": "Lay bridge planks to reach the other islands."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "base:outer_reef_pad"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "reef_bridge_plank",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "reef_bridge_plank",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_reef_tap",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "从能量簇取电",
+    "en": "Tap a cluster"
+   },
+   "desc": {
+    "zh": "带着汲能器右键能量簇，把空电池充满。取一次簇就空了，要等它回满。",
+    "en": "Right-click a cluster with the tap to fill an empty cell. The cluster then needs time to recover."
+   },
+   "pos": [
+    9,
+    2
+   ],
+   "requires": [
+    "base:outer_reef_pad"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "handheld_tap"
+    },
+    {
+     "type": "submit",
+     "item": "cell_t1",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cell_t1_empty",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_reef_supply",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "三礁特产",
+    "en": "Three reef harvests"
+   },
+   "desc": {
+    "zh": "三种礁各长一种，逼着你把桥搭过去。",
+    "en": "Each kind of reef grows its own, so the bridges have to reach all three."
+   },
+   "pos": [
+    9,
+    3
+   ],
+   "requires": [
+    "base:outer_reef_bridge"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "harvest_reef_crystal",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "harvest_reef_slag",
+     "count": 4
+    },
+    {
+     "type": "submit",
+     "item": "harvest_reef_tundra",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_shield_two",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "二级屏蔽",
+    "en": "Second shielding"
+   },
+   "desc": {
+    "zh": "用浮礁的两种矿料做二级屏蔽件和屏蔽层，深外域控制台要它。",
+    "en": "Both reef minerals go into the second shield part and adapter, which the deep console needs."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "base:outer_reef_supply"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_shield_t2"
+    },
+    {
+     "type": "craft",
+     "item": "adapter_shield_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_insulating_foam",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_deep_pad",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "深外域控制台",
+    "en": "Deep console"
+   },
+   "desc": {
+    "zh": "往返三段，是最远也最贵的一趟。",
+    "en": "Three segments each way: the farthest and dearest trip."
+   },
+   "pos": [
+    11,
+    0
+   ],
+   "requires": [
+    "base:outer_shield_two",
+    "base:outer_far_visit"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "voyage_console_deep"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coke",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "base:outer_shield_three",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "三级屏蔽",
+    "en": "Third shielding"
+   },
+   "desc": {
+    "zh": "深外域辐射最强，三级屏蔽件要铱料，先带着二级去挖矿。",
+    "en": "The deep region is the harshest. The third shield needs iridium, mined while wearing the second."
+   },
+   "pos": [
+    12,
+    1
+   ],
+   "requires": [
+    "base:outer_deep_pad"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "suit_shield_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_deep_visit",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "走到最远处",
+    "en": "Reach the deep"
+   },
+   "desc": {
+    "zh": "深外域出铱，长着辉苔。",
+    "en": "The deep region holds iridium and glow lichen."
+   },
+   "pos": [
+    12,
+    0
+   ],
+   "requires": [
+    "base:outer_deep_pad"
+   ],
+   "tasks": [
+    {
+     "type": "visit",
+     "dimension": "base:deep"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:outer_deep_supply",
+   "chapter": "base:outer",
+   "title": {
+    "zh": "辉苔供货",
+    "en": "Glow lichen supply"
+   },
+   "desc": {
+    "zh": "辉苔做出的补给包一次出得最多。",
+    "en": "Glow lichen makes recharge packs in the largest batches."
+   },
+   "pos": [
+    13,
+    0
+   ],
+   "requires": [
+    "base:outer_deep_visit"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "harvest_deep_glow",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "suit_recharge_pack",
+     "count": 8
+    }
+   ],
+   "repeat_ms": 3600000
+  }
+ ]
+}

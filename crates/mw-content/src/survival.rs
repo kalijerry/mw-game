@@ -16,7 +16,7 @@ pub const VAULT_RAW: &str = "vault_ore_resonite vault_ore_resonite_charged";
 pub const FAR_RAW: &str = "ore_tungsten";
 
 /// 近外域和深外域矿石：须先坐对应舱级的远行舱抵达。
-pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium";
+pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium ore_reef_crystal ore_reef_slag";
 
 /// 终局站点产物：由微粒收集器产出，不走常规配方表。
 pub const SITE_RAW: &str = "stellar_particle";
