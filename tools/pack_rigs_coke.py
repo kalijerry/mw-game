@@ -115,6 +115,40 @@ def sinter_machine():
     return rig((4, 3, 2), group(still), group(bed, when=RUN), *puffs((52, 40, 16), 8, 3, 3, 3, tex="smoke", drift=(3, -2)))
 
 
+def water_softener():
+    """Two resin columns beside the open tub the salt is stirred in."""
+    still = [box(0, 0, 4, 32, 3, 28, "stone")]
+    for x in (8, 22):
+        still += [drum("y", (x, 0, 11), 5.5, (3, 38), "cast_rivet", "brass", sides=14), drum("y", (x, 0, 11), 1.5, (38, 42), "brass", sides=8)]
+    still += [box(6, 40, 10, 24, 42, 12, "brass"), drum("y", (16, 0, 23), 5, (3, 14), "brick", hollow=3, sides=12)]
+    return rig((2, 3, 2), group(still))
+
+
+def hp_boiler():
+    """A thick riveted drum over a long hearth, banded for the pressure, with a brass dome."""
+    still = [box(2, 0, 4, 46, 16, 28, "brick"), box(16, 2, 3, 32, 12, 4, "cast_rivet"), drum("x", (0, 26, 16), 11, (4, 44), "cast_rivet", "graphite", sides=18),
+             *[drum("x", (0, 26, 16), 11.8, (x, x + 3), "steel_rivet", sides=18) for x in (8, 22, 37)], drum("y", (24, 0, 16), 5, (36, 44), "brass", sides=12),
+             *chimney(41, 24, 16, 48, 3)]
+    fire = [box(19, 4, 2.4, 29, 10, 3, "hot", glow=True)]
+    return rig((3, 3, 2), group(still), group(fire, when=RUN), *puffs((41, 48, 24), 12, 3, 3, 3, tex="smoke", drift=(3, -2)))
+
+
+def reducing_station():
+    """A header pipe stepping down through a wheel valve into a fatter one."""
+    still = [box(2, 0, 6, 6, 14, 10, "steel_rivet"), box(26, 0, 6, 30, 14, 10, "steel_rivet"), drum("x", (0, 12, 8), 2.5, (0, 14), "brass", sides=10),
+             drum("x", (0, 12, 8), 4, (18, 32), "cast_rivet", "brass", sides=14), box(12, 8, 4, 20, 16, 12, "cast_rivet"),
+             drum("y", (16, 0, 8), 1, (16, 22), "bright", sides=6), drum("y", (16, 0, 8), 5, (22, 23.5), "hazard", hollow=3.5, sides=14)]
+    return rig((2, 2, 1), group(still))
+
+
+def steam_dryer():
+    """A brick drying shed with racks behind an open front and steam coils along the floor."""
+    still = [box(0, 0, 28, 48, 28, 32, "brick"), box(0, 0, 0, 4, 28, 28, "brick"), box(44, 0, 0, 48, 28, 28, "brick"), box(0, 28, 0, 48, 31, 32, "brick", up="stone"),
+             *[box(6, y, 6, 42, y + 1, 26, "steel") for y in (10, 19)], *[drum("x", (0, 3, z), 1.5, (4, 44), "brass", sides=8) for z in (8, 14, 20)]]
+    racks = [box(8 + 9 * k, y, 8, 14 + 9 * k, y + 3, 24, "stone") for k in range(4) for y in (11, 20)]
+    return rig((3, 2, 2), group([*still, *racks]), *puffs((24, 31, 16), 8, 3, 3, 3, tex="puff"))
+
+
 def ingot_mould():
     """A bench of iron moulds filled one after another."""
     still = [box(2, 0, 4, 46, 8, 28, "brick"), box(1, 8, 3, 47, 11, 29, "cast_rivet")]
@@ -125,6 +159,7 @@ def ingot_mould():
 
 RIGS = {name: make for name, make in (("steam_coke_oven", coke_oven), ("gas_boiler", gas_boiler), ("tunnel_kiln", tunnel_kiln), ("hot_stove", hot_stove),
                                       ("iron_blast_furnace", blast_furnace), ("desulfur_ladle", desulfur_ladle), ("steel_converter", converter), ("acid_converter", converter), ("ingot_mould", ingot_mould),
-                                      ("quench_tower", quench_tower), ("dry_quencher", dry_quencher), ("gas_scrubber", gas_scrubber), ("sinter_machine", sinter_machine))}
+                                      ("quench_tower", quench_tower), ("dry_quencher", dry_quencher), ("gas_scrubber", gas_scrubber), ("sinter_machine", sinter_machine),
+                                      ("water_softener", water_softener), ("hp_boiler", hp_boiler), ("reducing_station", reducing_station), ("steam_dryer", steam_dryer))}
 # 造型名要全主题唯一：钢铁厂已经用了 coke_oven。
 BLOCKS = {name.removeprefix("steam_"): name for name in RIGS}
