@@ -27,9 +27,8 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     // 洗选 = 铁/铜粉 2 + 铁/铜矿块 2 + 锡/锌/铅/银/铬/铀 6 + 八种原矿水洗 + 细沙淘重砂 1 = 19；
     // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7
     // + 八种洗矿磁选 + 镍锍提钴/烟尘提锌/重砂磁选 3 = 22；
-    // 熔炼 = 铁/铜/铅(炉渣)/钨 4 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3
-    // + 八种精矿熔炼 + 金粉/镍粉熔锭 2；
-    // 主干另加 1（铝从铝土矿做），共 24。
+    // 熔炼 = 铁/铜/铅(炉渣) 3 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 + 铝土精矿 1
+    // + 八种精矿熔炼 + 金粉/镍粉熔锭 2 = 23。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 19),
         (
@@ -41,7 +40,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
             ],
             22,
         ),
-        (vec!["furnace_t2", "furnace_t3"], 24),
+        (vec!["furnace_t2", "furnace_t3"], 23),
     ] {
         for b in blocks {
             assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");

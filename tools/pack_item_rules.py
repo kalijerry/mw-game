@@ -82,7 +82,7 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine | lump copper
+rocket_engine|nickel_matte|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
 rocket_booster_used | ingot bronze
@@ -118,8 +118,7 @@ warp_seg_assembly | plaque violet gear
 washed_.* | lump ~slate
 concentrate_.*|heavy_sand | dust ~steel
 flotation_reagent | sack amber
-nickel_matte|red_mud | lump copper
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
