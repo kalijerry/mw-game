@@ -116,6 +116,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 服务端现在上报的信号（其他键名还不会被记上）：
 
+- `made:<物品键>`、`made_fluid:<流体键>`：机器产出，见下一节。
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
@@ -126,3 +127,16 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
 
 击败类条件（`kill`）近战和弓弩都算。
+
+### 机器产出
+
+工厂里的机器做完一批就按这批的产量累计，物品按件，流体按毫升。写法：
+
+```json
+{"type": "signal", "key": "made_fluid:sulfur_dioxide", "count": 16000}
+{"type": "signal", "key": "made:steel_ingot", "count": 64}
+```
+
+- 只算解锁之后做出来的。手工、工作台合成和不接工厂的炉子不算（合成用 `craft`）。
+- 记给最后放置或操作那台机器的人所在的队伍；没记到人时记给所在地块的队伍，再不然全服只有一队在线就记给它。
+- 全队没有人在线时不记。机器很多时分批读，计数会晚几秒到。
