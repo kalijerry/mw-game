@@ -188,6 +188,9 @@ impl Loader {
                     mw_worldgen::FLAT_PRESET => {
                         Ok(mw_worldgen::WorldGen::flat(seed, palette.clone()))
                     }
+                    mw_worldgen::SKYBLOCK_PRESET => {
+                        Ok(mw_worldgen::WorldGen::skyblock(seed, palette.clone()))
+                    }
                     mw_ruins::PLOT_PRESET => mw_ruins::plot_dim_world(seed, palette.clone()),
                     _ => match mw_voyage::capsule::Ship::of_preset(preset) {
                         Some(ship) => (ship.world)(seed, palette.clone()),

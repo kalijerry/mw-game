@@ -53,3 +53,17 @@ fn light_needs_the_industry_packs() {
     };
     assert!(create_world_with(&tmp.path().join("world"), &spec).is_err());
 }
+
+#[test]
+fn a_sky_world_always_uses_the_island_preset() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().join("world");
+    let spec = NewWorldSpec {
+        edition: Edition::Sky,
+        ..NewWorldSpec::new(7)
+    };
+    assert_eq!(create_world_with(&dir, &spec)?, [0, 64, 0]);
+    let meta = mw_save::read_world_meta(&dir)?;
+    assert_eq!(meta.records["generator.preset"], "skyblock");
+    Ok(())
+}

@@ -1,0 +1,1 @@
+ui.title.edition_sky = 空岛版

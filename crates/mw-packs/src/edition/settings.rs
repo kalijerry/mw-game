@@ -26,6 +26,8 @@ pub struct Rules {
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");
 
+pub(super) const SKY_JSON: &str = include_str!("../../data/editions/sky/edition.json");
+
 pub(super) fn parse(json: &str) -> Result<Settings, serde_json::Error> {
     serde_json::from_str(json)
 }
@@ -39,4 +41,9 @@ pub(super) fn light() -> &'static Settings {
     static LIGHT: OnceLock<Settings> = OnceLock::new();
     // 写错的文件由本包测试拦下，这里不会走到默认值。
     LIGHT.get_or_init(|| parse(LIGHT_JSON).unwrap_or_default())
+}
+
+pub(super) fn sky() -> &'static Settings {
+    static SKY: OnceLock<Settings> = OnceLock::new();
+    SKY.get_or_init(|| parse(SKY_JSON).unwrap_or_default())
 }

@@ -70,6 +70,7 @@ pub mod rare_ore;
 pub mod realm;
 mod relief;
 pub mod scatter;
+pub mod skyblock;
 pub mod smooth_noise;
 pub mod spawn;
 pub mod specialty;
@@ -138,6 +139,7 @@ pub use newworld::{
     decode_overrides, encode_overrides, new_world, new_world_with, restore_world, NewWorld,
 };
 pub use palette::Palette;
+pub use skyblock::SKYBLOCK_PRESET;
 pub use spawn::{find_spawn, Reject, Spawn, SpawnFailure, SpawnPreset};
 pub use starter::{check_starter_v2, starter_ores_v2, starter_sites, StarterOre, StarterV2Report};
 pub use vista::Vista;
