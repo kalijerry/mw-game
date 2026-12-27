@@ -40,6 +40,7 @@
   {"key": "precool_air_refrigerated", "station": "cold_exchanger", "inputs": [["compressed_air", 1000]], "outputs": [["chilled_air", 1000]], "time_ms": 2000, "energy": 80},
   {"key": "quench_iron", "station": "quench_tank", "items": [["hot_iron_ingot", 1]], "inputs": [], "outputs": [], "item_outputs": [["hard_iron_ingot", 1]], "time_ms": 2000, "energy": 40},
   {"key": "quench_stainless_gear", "station": "quench_tank", "inputs": [["molten_stainless", 200]], "outputs": [], "item_outputs": [["gear_stainless", 1]], "time_ms": 4000, "energy": 80},
+  {"key": "cryomill_resin", "station": "jacket_reactor", "items": [["powder_resin", 32]], "inputs": [["liquid_nitrogen", 600]], "outputs": [["nitrogen", 600]], "item_outputs": [["clean_resin", 30], ["fines_resin", 2]], "time_ms": 8000, "energy": 640},
   {"key": "freeze_brine", "station": "brine_freezer", "inputs": [["brine", 1000]], "outputs": [["water", 800]], "item_outputs": [["salt", 1]], "time_ms": 8000, "energy": 160},
   {"key": "freeze_grind_rubber", "station": "brine_freezer", "items": [["plate_rubber", 1]], "inputs": [], "outputs": [], "item_outputs": [["powder_rubber", 1]], "time_ms": 2000, "energy": 120}
  ]

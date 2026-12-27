@@ -39,6 +39,7 @@ impl FactoryState {
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
         self.load_hot_line(store);
         self.load_quantum(store);
+        self.load_dense_works(store);
         load_domain(store, ANTIMATTER, "反物质状态", |b| {
             self.antimatter.load(b)
         });

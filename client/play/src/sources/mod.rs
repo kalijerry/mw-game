@@ -1,5 +1,6 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
+mod dense;
 mod drops;
 mod garden;
 mod given;
@@ -38,6 +39,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
         ],
         "vault_circuit",
     );
+    dense::add(&mut b);
     drops::add(&mut b);
     loot::add(&mut b);
     kitchen::add(&mut b);

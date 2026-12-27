@@ -89,8 +89,13 @@ impl FactoryHost {
         let hot = self.state.hot_line_view(at);
         let hot = hot.map(|view| mw_packs::hot_line_page(&view));
         let quantum = || Some(mw_packs::quantum_page(&self.state.quantum_view(at)?));
+        let dense = || {
+            Some(mw_packs::dense_works_page(
+                &self.state.dense_works.reading(at)?,
+            ))
+        };
         let endgame = || Some(mw_packs::endgame_page(&self.state.endgame_view(at)?));
-        hot.or_else(quantum).or_else(endgame)
+        hot.or_else(quantum).or_else(dense).or_else(endgame)
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，

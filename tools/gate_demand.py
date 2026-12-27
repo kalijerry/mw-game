@@ -103,7 +103,7 @@ def scale(data, raws, pick, targets, peak):
 def without_compression(data, raws, targets):
     """把致密核的压缩倍数当成 1 再算一遍，看总量有多少是靠倍数堆出来的。"""
     plain = [
-        w._replace(inputs={k: 1 for k in w.inputs}) if w.station == "dense_compressor" else w
+        w._replace(inputs={k: 1 for k in w.inputs}) if w.station in ("dense_compressor", "dense_press") else w
         for w in data.ways
     ]
     flat = data._replace(ways=plain)

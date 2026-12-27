@@ -10692,6 +10692,17 @@
       },
       "model": "faces"
     },
+    "base:constraint_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "constraint_furnace"
+    },
     "base:contract_bench": {
       "emission": 0.35,
       "faces": {
@@ -14354,6 +14365,17 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:dense_press": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "staged_press"
     },
     "base:desk_bell": {
       "faces": {
@@ -30921,6 +30943,17 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:relief_oven": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "relief_oven"
     },
     "base:remote_station": {
       "emission": 0.35,

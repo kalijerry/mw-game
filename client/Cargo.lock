@@ -2291,6 +2291,7 @@ dependencies = [
  "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
@@ -2853,6 +2854,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-dense"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -3408,6 +3420,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-diet",
  "mw-mod-economy",
  "mw-mod-endgame",

@@ -196,13 +196,13 @@ pub use site_page::{
     rail_page, tether_page, with_ride, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
+pub use site_page::{dense_works_page, endgame_page, hot_line_page, quantum_page};
+#[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
 pub use site_page::{
     describe_site, has_site_page, parse_draw, parse_put, parse_take, site_action, SiteAction,
     SitePage, SiteValue,
 };
-#[cfg(feature = "machine")]
-pub use site_page::{endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(all(feature = "machine", feature = "powerplant"))]
