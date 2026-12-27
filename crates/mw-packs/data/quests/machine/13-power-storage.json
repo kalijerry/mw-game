@@ -49,8 +49,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 30
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
         }
       ]
     },
@@ -81,8 +82,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 30
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
         }
       ]
     },

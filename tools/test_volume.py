@@ -27,14 +27,16 @@ class TableTest(unittest.TestCase):
         self.assertEqual(table.quests(block), 9)
         self.assertEqual(table.hours(block), 1 + 5 + 4 + 10)
 
-    def test_written_count_alone_does_not_make_the_table_stale(self):
-        rows = table.load()
-        before = table.render(rows)
-        rows[0]["written"] += 7
-        self.assertNotEqual(table.render(rows), before)
-        self.assertEqual(table.stable(table.render(rows)), table.stable(before))
-        rows[0]["gaps"] = ["改了"]
-        self.assertNotEqual(table.stable(table.render(rows)), table.stable(before))
+    def test_a_stale_table_does_not_fail_the_check(self):
+        before = table.TABLE
+        with tempfile.TemporaryDirectory() as root:
+            table.TABLE = Path(root) / "table.md"
+            table.TABLE.write_text("旧总表", encoding="utf-8")
+            try:
+                self.assertEqual(table.main(["--check"]), 0)
+                self.assertEqual(table.TABLE.read_text(encoding="utf-8"), "旧总表")
+            finally:
+                table.TABLE = before
 
     def test_written_quests_are_counted_by_file_name(self):
         with tempfile.TemporaryDirectory() as root:

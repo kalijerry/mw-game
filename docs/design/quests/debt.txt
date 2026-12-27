@@ -9,11 +9,6 @@ base:copper_pick
 base:build
 base:armor
 base:armor_f_bronze
-# 电力：奖励全是经验
-machine:power_renewable
-machine:power_heat
-machine:power_grid
-machine:power_nuclear
 # 物流与库网
 logistics:pipes
 logistics:storage

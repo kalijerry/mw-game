@@ -62,7 +62,7 @@ python3 -B tools/volume_stats.py /tmp/volume.tsv --missing
 
 ## 怎么回填
 
-每条线只改 `rows/` 里自己那个文件，再运行 `python3 -B tools/volume_table.py` 重写总表，两个文件一起提交。总表冲突时取主干那份，重新生成。
+每条线只改 `rows/` 里自己那个文件，再运行 `python3 -B tools/volume_table.py --check` 核对写法。`table.md` 由统筹总单的人定期统一重写，各线的提交不要带上它；和主干冲突时取主干那份就行。
 
 - 已写任务自动数：任务书章节的文件名以这一行的文件名开头，例如 `machine/05-electric-aluminum.json` 算进电气。只写任务时不必重写总表，统筹会定期更新这一栏。
 - 合格任务是其中符合[质量标准](../../../guides/quest-format.md#质量标准)的；记在 `docs/design/quests/debt.txt` 里的章节和任务不算。是否达到 3,000 个只看合格任务。

@@ -1,13 +1,13 @@
 """把完整版内容体量的分行数据汇成总表。
 
-每个时代和支线一个文件：docs/design/content/volume/rows/*.json。各线只改自己那一行，再运行：
+每个时代和支线一个文件：docs/design/content/volume/rows/*.json。各线只改自己那一行。
+总表由统筹的人定期统一重写，普通提交不用带上，免得各线互相冲突：
+    python3 -B tools/volume_table.py --check  # 核对各行写法，且总量达标
     python3 -B tools/volume_table.py          # 重写总表
-    python3 -B tools/volume_table.py --check  # 核对总表是最新的，且总量达标
 """
 
 import json
 from pathlib import Path
-import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,24 +122,15 @@ def render(rows):
     return "\n".join(out)
 
 
-def stable(text):
-    """去掉已写、合格任务两栏再比对：写任务的提交不必顺带重写总表，免得各线互相撞。"""
-    return re.sub(r"^(\| (?:时代|支线|合计) \|[^|]*\|[^|]*\|) \d+ \| \d+ \|", r"\1", text, flags=re.M)
-
-
 def main(argv):
     rows = load()
-    text = render(rows)
     count, time = totals(rows)
     if "--check" not in argv:
-        TABLE.write_text(text, encoding="utf-8")
+        TABLE.write_text(render(rows), encoding="utf-8")
         print(f"{count} 个任务，约 {time:.0f} 小时。")
         return 0
     if count < MIN_QUESTS or time < MIN_HOURS:
         print(f"总量不够：{count} 个任务、{time:.0f} 小时，至少要 {MIN_QUESTS} 个、{MIN_HOURS} 小时")
-        return 1
-    if not TABLE.is_file() or stable(TABLE.read_text(encoding="utf-8")) != stable(text):
-        print("总表过期，请运行 python3 -B tools/volume_table.py")
         return 1
     return 0
 
