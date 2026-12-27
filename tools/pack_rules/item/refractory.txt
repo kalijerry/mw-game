@@ -1,3 +1,7 @@
 w_forged | ingot amber
 die_forged | plate amber
 die_tungsten | ring steel
+casing_blank | plate slate
+casing_off | plate amber
+drive_off | ring amber
+actuator_off | flask amber

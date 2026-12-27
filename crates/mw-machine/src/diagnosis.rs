@@ -53,6 +53,8 @@ pub enum Diagnosis {
     Unserved,
     /// 这条配方要隔离区，旁边挤着别的机器。
     Crowded,
+    /// 附近冷热不稳，指定的做法做不了。
+    Unsteady,
 }
 
 impl Machine {
@@ -80,6 +82,7 @@ impl Machine {
             Err(Block::Switched) => Diagnosis::Switched,
             Err(Block::Unserved) => Diagnosis::Unserved,
             Err(Block::Crowded) => Diagnosis::Crowded,
+            Err(Block::Unsteady) => Diagnosis::Unsteady,
             Err(Block::MissingInput(_) | Block::MissingFluid(_)) => match &self.order {
                 Some(order) => self.blocked_on(&order.recipe),
                 None => Diagnosis::NoRecipe,

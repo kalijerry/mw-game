@@ -183,7 +183,7 @@
       "name": "精密总装与红晶",
       "chain": "超精磨 → 恒温选配 → 总装 → 检定；水热釜长红晶",
       "quests": {"step": 0, "process": 6, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5436
     },
     {

@@ -64,7 +64,7 @@ pub struct BlockEntities {
     /// 机器方块的换产清洗表；没登记的机器换配方不用洗。
     flushes: BTreeMap<BlockId, std::sync::Arc<BTreeMap<u32, u64>>>,
     /// 机器方块里要拉开距离的配方。
-    standoffs: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
+    standoffs: BTreeMap<BlockId, std::sync::Arc<crate::Standoff>>,
     heat_links: BTreeMap<BlockId, std::sync::Arc<std::collections::BTreeSet<u32>>>,
     pub(crate) bodies: crate::bodies::Bodies,
     /// 机器方块一批并几份配方；没登记的是一份。
@@ -107,8 +107,8 @@ impl BlockEntities {
         self.flushes.insert(block, std::sync::Arc::new(flush));
     }
 
-    /// 给机器方块设要拉开距离的配方。
-    pub fn set_standoff(&mut self, block: BlockId, recipes: std::collections::BTreeSet<u32>) {
+    /// 给机器方块设挑环境的配方。
+    pub fn set_standoff(&mut self, block: BlockId, recipes: crate::Standoff) {
         self.standoffs.insert(block, std::sync::Arc::new(recipes));
     }
 

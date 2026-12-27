@@ -282,6 +282,8 @@ pub struct FluidRecipeDef {
     /// 要和别的机器拉开距离、中间隔土堤才能开工。
     #[serde(default)]
     pub standoff: bool,
+    /// `true` 只在恒温时做，`false` 只在附近有热源时做（降级做法）。
+    pub steady: Option<bool>,
     /// 四面挨着铸造厂控制器时借它的热，工时缩到四分之三。
     #[serde(default)]
     pub heat_linked: bool,

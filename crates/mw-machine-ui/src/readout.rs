@@ -19,6 +19,7 @@ pub(crate) fn status_text(status: Status) -> String {
         Status::Idle(Block::FluidFull(_)) => "停摆：流体槽已满".into(),
         Status::Idle(Block::Unserved) => "停机：旁边缺配套的柜子".into(),
         Status::Idle(Block::Crowded) => "停机：离别的机器太近".into(),
+        Status::Idle(Block::Unsteady) => "停机：冷热条件不对".into(),
         Status::Idle(Block::Switched) => "停机：开关件信号不够".into(),
     }
 }
@@ -37,7 +38,8 @@ pub(crate) fn tone(status: Status) -> Tone {
             | Block::OutputFull(_)
             | Block::FluidFull(_)
             | Block::Unserved
-            | Block::Crowded,
+            | Block::Crowded
+            | Block::Unsteady,
         ) => Tone::Blocked,
     }
 }

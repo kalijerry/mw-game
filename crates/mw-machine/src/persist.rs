@@ -149,6 +149,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if s.crowded {
         w.u8(9);
     }
+    // 附近有热源，标记 10。
+    if s.unsteady {
+        w.u8(10);
+    }
     w.finish()
 }
 

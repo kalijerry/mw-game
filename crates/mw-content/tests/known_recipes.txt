@@ -412,7 +412,6 @@ component_line_controller_t3 control_board_t1 1
 component_line_controller_t3 drive_t1 1
 component_line_controller_t4 actuator_t4 1
 component_line_controller_t5 actuator_t5 1
-component_line_controller_t6 actuator_t6 1
 component_line_controller_t7 actuator_t7 1
 crusher copper_dust 5
 crusher fines_aluminum 2

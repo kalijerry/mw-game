@@ -96,6 +96,7 @@ mod recovery;
 mod remote;
 mod sea_intake;
 pub mod solar;
+mod standoff;
 mod state;
 pub mod tide;
 mod turn;
@@ -154,3 +155,4 @@ pub fn append_items(catalog: &mut mw_items::Catalog) -> Result<(), mw_items::Dat
         include_str!("../data/recipes.json"),
     )
 }
+pub use standoff::Standoff;
