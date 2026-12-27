@@ -4,7 +4,7 @@
 //! 标“提议”的数值在分片里标 `provisional`，说明列没给的返回 `None`。
 
 use crate::tools_accessory_slots::{
-    CLASS_BREATH, CLASS_DIG, CLASS_FALL, CLASS_FIRE, CLASS_REACH, CLASS_SPEED,
+    CLASS_BREATH, CLASS_DIG, CLASS_FALL, CLASS_FIRE, CLASS_JUMP, CLASS_REACH, CLASS_SPEED,
 };
 
 /// 缝纫台做 1 件工装外套用的布匹数。
@@ -144,13 +144,15 @@ pub fn reinforcement(garment: Garment, tier: u8) -> Option<(&'static str, u32)> 
 }
 
 /// 工装收的改装件：物品名、效果类、数值。数值取自同名饰品与缓降护符。
-pub const WORK_MODULES: [(&str, &str, u32); 6] = [
+pub const WORK_MODULES: [(&str, &str, u32); 7] = [
     ("armor_mod_breath", CLASS_BREATH, 300),
     ("armor_mod_featherfall", CLASS_FALL, 50),
     ("armor_mod_fireproof", CLASS_FIRE, 50),
     ("module_pace", CLASS_SPEED, 15),
     ("module_speed", CLASS_DIG, 20),
     ("module_range", CLASS_REACH, 1),
+    // 起跳速度加两成二，跳得高约五成。
+    ("module_spring", CLASS_JUMP, 22),
 ];
 
 /// 在已装 `installed` 的工装上再装 `module`：最多 [`MODULE_SLOTS`] 个，不重复。

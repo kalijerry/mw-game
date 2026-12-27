@@ -233,13 +233,20 @@ const UNBUILT: &[&str] = &[
 ];
 
 /// 魔法线里重复或没有规则可接的（#4894 #4890）：缓冲、水行、踏阶和缝纫台的改装件做的是同一件事；
-/// 游戏没有负重上限，负重基料和药剂无处生效。
+/// 游戏没有负重上限，负重基料和药剂无处生效；六个采掘类工具模块和铭刻词条做的是同一件事
+/// （连锁、耐久、丰采、自熔、原样、修补）。
 const MAGIC: &[&str] = &[
     "module_cushion",
     "module_gill",
     "module_step",
     "brew_base_carry",
     "potion_carry",
+    "module_fell",
+    "module_save",
+    "module_yield",
+    "module_smelt",
+    "module_precise",
+    "module_mend",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。

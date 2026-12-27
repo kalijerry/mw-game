@@ -29,6 +29,11 @@ impl Loadout {
         base_milli * (100 + self.effective(CLASS_SPEED).unwrap_or(0)) / 100
     }
 
+    /// 起跳速度（千分之一倍率），没有弹跳件为 1000。
+    pub fn jump_scale(&self) -> u32 {
+        1000 + self.effective(CLASS_JUMP).unwrap_or(0) * 10
+    }
+
     /// 挖掘效率：基础值加上挖掘加成，向下取整。
     pub fn dig_efficiency(&self, base: u32) -> u32 {
         base * (100 + self.effective(CLASS_DIG).unwrap_or(0)) / 100

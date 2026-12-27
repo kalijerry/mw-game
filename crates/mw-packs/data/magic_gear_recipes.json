@@ -47,5 +47,6 @@
 {"id": "magic_module_pace", "station": "workbench", "shapeless": ["module_blank", "cloth", "cloth", "resonance_crystal"], "output": {"item": "module_pace", "count": 1}},
 {"id": "magic_module_speed", "station": "workbench", "shapeless": ["module_blank", "harmony_alloy_ingot", "harmony_alloy_ingot", "resonance_crystal"], "output": {"item": "module_speed", "count": 1}},
 {"id": "magic_module_range", "station": "workbench", "shapeless": ["module_blank", "resonance_crystal", "resonance_crystal", "resonance_crystal"], "output": {"item": "module_range", "count": 1}},
-{"id": "magic_wand_focus_fill", "station": "workbench", "shapeless": ["wand_focus_blank", "resonance_crystal", "resonance_crystal"], "output": {"item": "wand_focus_fill", "count": 1}}
+{"id": "magic_wand_focus_fill", "station": "workbench", "shapeless": ["wand_focus_blank", "resonance_crystal", "resonance_crystal"], "output": {"item": "wand_focus_fill", "count": 1}},
+{"id": "magic_module_spring", "station": "workbench", "shapeless": ["module_blank", "copper_ingot", "copper_ingot", "fiber", "fiber"], "output": {"item": "module_spring", "count": 1}}
 ]}
