@@ -280,6 +280,151 @@
           "amount": 5
         }
       ]
+    },
+    {
+      "id": "machine:drive_shaft",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "传动轴",
+        "en": "Drive shafts"
+      },
+      "desc": {
+        "zh": "有些早期机器靠轴传动力。传动轴沿直线把动力送出去，不用电缆。",
+        "en": "Some early machines run off shafts. A drive shaft carries power along a straight line without cable."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drive_shaft",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:first_cable"
+      ]
+    },
+    {
+      "id": "machine:gearbox",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "齿轮箱转向",
+        "en": "Gearbox corner"
+      },
+      "desc": {
+        "zh": "传动轴不会拐弯。齿轮箱让动力换方向，一台水车就能带两排机器。",
+        "en": "Shafts cannot turn. A gearbox changes direction so one wheel can drive two rows."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gearbox"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:drive_shaft"
+      ]
+    },
+    {
+      "id": "machine:busbar",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "母线干线",
+        "en": "Busbar trunk"
+      },
+      "desc": {
+        "zh": "母线的容量远超电缆，两端各要一个端站。长距离大功率输电用它。",
+        "en": "A busbar carries far more than cable and needs a terminal at each end. Use it for bulk transmission."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "busbar_t4",
+          "count": 4
+        },
+        {
+          "type": "place",
+          "block": [
+            "busbar_terminal_t1",
+            "busbar_terminal_t2",
+            "busbar_terminal_t3",
+            "busbar_terminal_t4"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ],
+      "requires": [
+        "machine:transformer"
+      ]
+    },
+    {
+      "id": "machine:bus_relay",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "母线中继",
+        "en": "Busbar relay"
+      },
+      "desc": {
+        "zh": "线路要拐弯或跨越地形时，用中继塔把母线接力下去，不必整条铺直。",
+        "en": "Where the trunk has to bend or cross terrain, relay towers pass it on."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "busbar_relay_t4",
+            "busbar_relay_t6",
+            "busbar_relay_t7"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 4
+        }
+      ],
+      "requires": [
+        "machine:busbar",
+        "machine:priority"
+      ]
     }
   ]
 }

@@ -900,6 +900,7 @@ link	base:flower_rose	3ff
 link	base:flower_teal	3ff
 link	base:flower_yellow	3ff
 link	base:fluid_gauge	c00003ff
+link	base:flywheel_t2	c00003ff
 link	base:former_t1	3ff
 link	base:former_t2	3ff
 link	base:former_t3	3ff
@@ -1510,6 +1511,7 @@ link	base:ruin_floor	c0000000
 link	base:ruin_pillar	c0000000
 link	base:ruin_sealed_archive	c0000000
 link	base:ruin_stair	c0000000
+link	base:salt_heat_store_t3	c00003ff
 link	base:sampler_t2	c00003ff
 link	base:sanctum_brick	c0000000
 link	base:sanctum_pedestal	c0000000
@@ -1992,6 +1994,9 @@ link	base:wild_hive	3ff
 link	base:wild_mushroom_patch	3ff
 link	base:wind_hub	3ff
 link	base:wind_tower_segment	c00003ff
+link	base:wind_turbine_composite	3ff
+link	base:wind_turbine_metal	3ff
+link	base:wind_turbine_wood	3ff
 link	base:wire_bonder_t5	3ff
 link	base:wire_drawer_t1	3ff
 link	base:wire_drawer_t2	3ff
