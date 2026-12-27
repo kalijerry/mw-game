@@ -1,6 +1,6 @@
 # 器物、熬釜与仪式（light:magic_craft）
 
-共 41 个任务。本文件由任务数据生成，不要手改。
+共 44 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -39,9 +39,12 @@
 | light:w_extend | 延时修饰 | light:w_cauldron | 持有 brew_mod_extend ×4 | herb_extract ×4 |
 | light:w_amplify | 增强修饰 | light:w_cauldron | 持有 brew_mod_amplify ×4 | 石英 ×8 |
 | light:w_spread | 扩散修饰 | light:w_cauldron | 持有 brew_mod_spread ×4 | herb_extract ×4 |
+| light:w_armor | 谐织护甲（可选） | light:w_sew | 持有 harmony_helmet_t1 ×1；持有 harmony_chest_t1 ×1；持有 harmony_legs_t1 ×1；持有 harmony_boots_t1 ×1 | cloth ×8 |
 | light:w_fc_gather | 搬运棒头 | light:w_charge | 持有 wand_focus_gather ×1 | 铜锭 ×8 |
 | light:w_fc_mend | 修补棒头 | light:w_charge | 持有 wand_focus_mend ×1 | 铁锭 ×8 |
 | light:w_wand_up | 谐导棒升级 | light:w_charge、light:m_alloy_stock | 持有 wand_t2 或 wand_t3 ×1 | herb_bundle ×4 |
 | light:w_supply | 常备：基料供货（可选） | light:w_bases | 交付 brew_base_swift 或 brew_base_light 或 brew_base_hardy 或 brew_base_keen 或 brew_base_deft ×4 | 植物纤维 ×16 |
 | light:w_fc_grow | 催长棒头 | light:w_charge | 持有 wand_focus_grow ×1 | bone_meal ×8 |
 | light:w_kit | 远行药包 | light:w_bases、light:w_extend、light:w_shield | 持有 brew_base_hardy 或 brew_base_keen ×4；持有 brew_mod_extend ×4；持有 charm_shield 或 charm_nourish ×1 | bread ×4 |
+| light:w_base_env | 潜水与耐热基料（可选） | light:w_bases | 持有 brew_base_breath ×4；持有 brew_base_heat ×4 | herb_extract ×8 |
+| light:w_base_forage | 采集基料（可选） | light:w_bases | 持有 brew_base_forage ×8 | potion_bottle ×8 |

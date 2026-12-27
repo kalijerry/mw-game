@@ -1,0 +1,30 @@
+{
+ "sources": {},
+ "items": [
+  {
+   "key": "streak_plate",
+   "name": "条痕板",
+   "category": "tool",
+   "max_stack": 1,
+   "color": 15263976
+  }
+ ],
+ "recipes": [
+  {
+   "id": "streak_plate",
+   "station": "workbench",
+   "shape": [
+    "CC",
+    "F "
+   ],
+   "key": {
+    "C": "cobble",
+    "F": "fiber"
+   },
+   "output": {
+    "item": "streak_plate",
+    "count": 1
+   }
+  }
+ ]
+}

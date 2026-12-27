@@ -124,6 +124,8 @@ given! {
     "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
     "vehicle_drone_used" Plant "orbit";
     "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket";
+    "servo_motor" Plant "robot"; "joint_module" Plant "robot"; "sensor_head" Plant "robot";
     "pv_cell_fine" Plant "solar";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
+    "degenerate_matter" Plant "gravity_press"; "degenerate_matter_t2" Plant "gravity_press"; "degenerate_matter_t3" Plant "gravity_press";
 }

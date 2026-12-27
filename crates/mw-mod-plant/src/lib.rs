@@ -16,6 +16,7 @@ mod hall;
 mod haul;
 mod quality;
 mod rank;
+mod roster;
 mod running;
 mod save;
 mod shelter;
@@ -33,6 +34,7 @@ pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};
 pub use mw_plant_line::Res;
 pub use mw_plant_parts::{Module, Span, STATIONS_PER_MODULE};
+pub use roster::{Process, Roll};
 pub use site::{PlantSite, CELLS_PER_TICK};
 pub use view::{HallIo, HallView, PieceView, PortKind, Stall};
 

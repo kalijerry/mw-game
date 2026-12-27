@@ -377,6 +377,39 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "base:streak_plate",
+   "chapter": "base:start",
+   "title": {
+    "zh": "条痕板",
+    "en": "Streak plate"
+   },
+   "desc": {
+    "zh": "拿它敲地面，看脚下哪种矿最多、偏哪一边、埋多深，少挖冤枉道。",
+    "en": "Knock the ground to learn which ore lies below, which way and how deep."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "base:campfire"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "streak_plate"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

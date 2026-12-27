@@ -328,6 +328,39 @@
           "count": 1
         }
       ]
+    },
+    {
+      "id": "endgame:unseal",
+      "chapter": "endgame:beyond_dense",
+      "title": {
+        "zh": "拆开致密核",
+        "en": "Unseal a core"
+      },
+      "desc": {
+        "zh": "压多了的核能拆回一半原料，铁核拆出五千锭。急着用料时比再挖快。",
+        "en": "A spare core breaks back into half of what went in, five thousand ingots for iron. Faster than digging when you are short."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "endgame:core_iron"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "dense_core_unsealer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
     }
   ]
 }
