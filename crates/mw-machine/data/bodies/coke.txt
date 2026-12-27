@@ -179,7 +179,7 @@ reducing_station 2 2 1
 
 ##
 
-dryer 3 2 2
+steam_dryer 3 2 2
 ###
 ###
 

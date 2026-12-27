@@ -47515,7 +47515,8 @@
         "side": "tech_hull_port_turbine_frost",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "steam_dryer"
     },
     "base:steam_engine_t0": {
       "faces": {

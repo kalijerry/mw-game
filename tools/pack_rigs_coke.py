@@ -162,4 +162,5 @@ RIGS = {name: make for name, make in (("steam_coke_oven", coke_oven), ("gas_boil
                                       ("quench_tower", quench_tower), ("dry_quencher", dry_quencher), ("gas_scrubber", gas_scrubber), ("sinter_machine", sinter_machine),
                                       ("water_softener", water_softener), ("hp_boiler", hp_boiler), ("reducing_station", reducing_station), ("steam_dryer", steam_dryer))}
 # 造型名要全主题唯一：钢铁厂已经用了 coke_oven。
-BLOCKS = {name.removeprefix("steam_"): name for name in RIGS}
+# 只有焦炉的造型名带前缀；蒸汽烘房的方块键本来就叫 steam_dryer。
+BLOCKS = {("coke_oven" if name == "steam_coke_oven" else name): name for name in RIGS}
