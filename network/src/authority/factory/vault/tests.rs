@@ -204,6 +204,7 @@ mod cursor;
 mod datacenter;
 mod dispatch;
 mod external;
+mod farm_outputs;
 mod fluid;
 mod gear;
 mod orders;

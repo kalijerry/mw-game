@@ -1,6 +1,6 @@
 //! 在 [`Containers`] 上跑一个漏斗周期或一批合成，结果写成暂存差量，供服务端记日志后提交。
 
-use super::{step_hoppers, HopperWorld, HOPPER_SLOTS};
+use super::{step_with_output, HopperWorld, TakeOutput, HOPPER_SLOTS};
 use crate::crafter::craft_at;
 use crate::dock::step_docks;
 use crate::{Containers, ContainersStage, Write};
@@ -51,6 +51,17 @@ pub fn hopper_stage<'a>(
     halted: impl Fn([Coord; 3]) -> bool,
     docks: &[([Coord; 3], [Coord; 3])],
 ) -> ContainersStage {
+    hopper_stage_with_output(state, name, halted, docks, &mut |_, _| None)
+}
+
+/// 和 [`hopper_stage`] 相同，另外从宿主出货盘预留成品；宿主须把扣货与容器差量一同提交。
+pub fn hopper_stage_with_output<'a>(
+    state: &'a Containers,
+    name: impl Fn([Coord; 3]) -> Option<&'a str>,
+    halted: impl Fn([Coord; 3]) -> bool,
+    docks: &[([Coord; 3], [Coord; 3])],
+    take: &mut TakeOutput<'_>,
+) -> ContainersStage {
     let hoppers: Vec<[Coord; 3]> = state
         .iter()
         .filter(|(_, c)| c.slots().len() == HOPPER_SLOTS)
@@ -63,7 +74,7 @@ pub fn hopper_stage<'a>(
         changed: BTreeMap::new(),
     };
     let items = state.items().clone();
-    step_hoppers(&mut world, &hoppers, &items);
+    step_with_output(&mut world, &hoppers, &items, take);
     step_docks(&mut world, docks, &items);
     world.finish()
 }

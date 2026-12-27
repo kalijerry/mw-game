@@ -849,6 +849,14 @@
    ],
    "time_ms": 10000,
    "energy": 0
+  },
+  {
+   "key": "vent_oxygen",
+   "station": "steam_relief",
+   "inputs": [["oxygen", 1000]],
+   "outputs": [],
+   "time_ms": 2000,
+   "energy": 0
   }
  ]
 }

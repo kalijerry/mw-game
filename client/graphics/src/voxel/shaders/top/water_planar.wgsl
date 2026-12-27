@@ -216,3 +216,9 @@ fn planar_seen(k: i32, start: vec3<f32>, dir: vec3<f32>, origin: PlanarStart) ->
     // 盖雾按取颜色的四个像素里最近的算，不然草叶边上会蒙上一块灰。
     return Mirrored(color * inside, inside, nearest_reach(k, at.xy, start, dir));
 }
+
+// 看不清的起伏分成 `count` 档时第 `k` 档偏几个标准差，各档一样常见；`dither` 在档内错开，-0.5 到 0.5。
+fn tilt_of(k: i32, count: i32, dither: f32) -> f32 {
+    if count == 2 { return f32(2 * k - 1) + dither; }
+    return array(-1.36, -0.38, 0.38, 1.36)[k] + 0.8 * dither;
+}

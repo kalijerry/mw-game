@@ -4,8 +4,10 @@ mod common;
 
 use common::*;
 use mw_items::ItemStack;
-use mw_mod_containers::hopper::{step_hoppers, HopperWorld, HOPPER_BLOCKS};
-use mw_mod_containers::{Containers, Intent, Kind};
+use mw_mod_containers::hopper::{
+    hopper_stage_with_output, step_hoppers, HopperWorld, HOPPER_BLOCKS, HOPPER_SLOTS,
+};
+use mw_mod_containers::{commit, Containers, Intent, Kind};
 use mw_runtime::{from_i64, shift, Coord};
 
 fn far() -> impl Iterator<Item = Coord> {
@@ -89,5 +91,37 @@ fn a_hopper_moves_items_down_far_from_the_origin() {
             [0, 0, 1],
             "{x}"
         );
+    }
+}
+
+/// 远坐标站点只在漏斗未被信号停住、邻块已加载并且有空位时预留一件。
+#[test]
+fn far_output_is_reserved_once_and_only_visible_after_commit() {
+    for x in far() {
+        let hopper = [x, 64, -x];
+        let above = shift(hopper, [0, 1, 0]);
+        let table = items();
+        let one = ItemStack::new(table.id("gear").unwrap(), 1);
+        let mut state = Containers::new(table);
+        state.set_slots(hopper, vec![None; HOPPER_SLOTS]);
+        for (loaded, halted) in [(false, false), (true, true), (true, false)] {
+            let name = |pos| match pos {
+                p if p == hopper => Some(HOPPER_BLOCKS[4]),
+                p if p == above && loaded => Some("test:output"),
+                _ => None,
+            };
+            let mut reserved = 0;
+            let stage =
+                hopper_stage_with_output(&state, name, |_| halted, &[], &mut |pos, fits| {
+                    assert_eq!(pos, above);
+                    assert!(fits(one));
+                    reserved += 1;
+                    Some(one)
+                });
+            assert_eq!(reserved, u32::from(loaded && !halted));
+            assert_eq!(state.get(hopper).unwrap().slots()[0], None);
+            commit(&mut state, stage, 0);
+        }
+        assert_eq!(state.get(hopper).unwrap().slots()[0], Some(one));
     }
 }

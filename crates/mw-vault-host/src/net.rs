@@ -32,6 +32,8 @@ pub struct VaultNet {
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
+    /// 当前内容包暂停装配的成品。只约束新计划，不改存档里的卡和订单。
+    pub(crate) paused_assemblies: std::collections::BTreeSet<Key>,
     pub(crate) orders: order::Orders,
     pub(crate) keeps: crate::keep::Keeps,
     /// 跨维度供料记在这张网上的事。
@@ -86,6 +88,7 @@ impl VaultNet {
             network: Network::new(blocks),
             pending: Vec::new(),
             providers: Providers::default(),
+            paused_assemblies: Default::default(),
             orders: Default::default(),
             keeps: Default::default(),
             supply: Default::default(),
