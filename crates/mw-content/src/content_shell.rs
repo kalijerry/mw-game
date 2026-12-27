@@ -94,7 +94,7 @@ impl Content {
     }
 
     /// 机器壳的化工行为映射：化工控制器的裂解与分馏塔控制器按层数收集。
-    /// 流体表与一档化工内容相同，编号接在其后；与 [`Self::load_shell`] 并用。
+    /// 流体编号与一档化工内容共用，配方编号接在其后；与 [`Self::load_shell`] 并用。
     pub fn load_shell_chem(
         items: &ItemRegistry,
         recipes: &RecipeRegistry,

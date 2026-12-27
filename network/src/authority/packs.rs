@@ -3,6 +3,7 @@
 use super::service::AuthorityConfig;
 use anyhow::{anyhow, ensure, Context, Result};
 use mw_pack_host::{profile_packs, ACTIVE_KEY};
+use mw_packs::Edition;
 use mw_runtime::{
     resolve_packs, MissingPackPolicy, PackError, PackPlan, PackRequirements, SavedPacks, World,
     ENGINE_VERSION, SAVED_PACKS_RECORD_KEY,
@@ -58,6 +59,15 @@ impl Resolved {
                 !cfg.restore_packs || selected.is_some_and(|s| s.version_of(m.id).is_some())
             })
             .chain(cfg.server_packs.manifests())
+            // 版本是世界的属性，不随服务端给的包清单变，只看存档记录。
+            .chain(
+                Edition::of_packs(
+                    selected
+                        .into_iter()
+                        .flat_map(|s| s.iter().map(|(id, _)| id)),
+                )
+                .manifest(),
+            )
             .collect::<Vec<_>>();
         let plan = resolve_packs(ENGINE_VERSION, &manifest)
             .map_err(|e| anyhow!("invalid authority pack plan: {e:?}"))?;

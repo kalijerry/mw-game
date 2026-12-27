@@ -2,6 +2,7 @@
 
 mod drops;
 mod given;
+mod infusion;
 mod kitchen;
 mod loot;
 
@@ -27,6 +28,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     loot::add(&mut b);
     kitchen::add(&mut b);
     plants(&mut b);
+    infusion::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。

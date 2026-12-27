@@ -137,7 +137,7 @@ impl ItemRegistry {
 
     /// 返回护甲的 `(剩余耐久, 最大耐久)`；非护甲返回 `None`。
     pub fn armor_durability(&self, stack: ItemStack) -> Option<(u32, u32)> {
-        let spec = self.get(stack.item).armor?;
+        let spec = self.armor_spec(stack)?;
         Some((
             spec.max_durability.saturating_sub(self.armor_wear(stack)),
             spec.max_durability,
@@ -146,7 +146,7 @@ impl ItemRegistry {
 
     /// 对护甲扣除 `amount` 点耐久：非护甲原样返回，耗尽时返回 `None`。
     pub fn damage_armor(&self, stack: ItemStack, amount: u32) -> Option<ItemStack> {
-        let Some(spec) = self.get(stack.item).armor else {
+        let Some(spec) = self.armor_spec(stack) else {
             return Some(stack);
         };
         let new_wear = self.armor_wear(stack).saturating_add(amount);
