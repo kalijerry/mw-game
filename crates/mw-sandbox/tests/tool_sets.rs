@@ -62,6 +62,6 @@ fn wooden_shield_pattern_makes_one_shield() {
         grid.cells
             .set(slot, Some(ItemStack::new(items.id(key).unwrap(), 1)));
     }
-    let made = grid.craft_once(&recipes).unwrap();
+    let made = grid.craft_once(&items, &recipes).unwrap();
     assert_eq!(made, ItemStack::new(items.id("shield_wood").unwrap(), 1));
 }

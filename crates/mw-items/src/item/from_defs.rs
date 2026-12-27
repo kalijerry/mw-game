@@ -26,6 +26,9 @@ impl ItemRegistry {
             if def.durability.is_some() && def.max_stack != 1 {
                 return Err(DataError(format!("会用坏的 {} 堆叠上限必须为 1", def.key)));
             }
+            if def.grid_tool && def.durability.is_none() {
+                return Err(DataError(format!("合成手具 {} 必须写明耐久", def.key)));
+            }
             if let Some(spec) = def.armor {
                 if def.max_stack != 1 {
                     return Err(DataError(format!("护甲 {} 的堆叠上限必须为 1", def.key)));

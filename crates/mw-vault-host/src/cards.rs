@@ -89,6 +89,12 @@ pub fn assembled(recipes: &RecipeRegistry, draft: &PatternDraft) -> Option<ItemS
     g.find(recipes).map(|r| r.output)
 }
 
+/// 摆放里有没有合成手具。库网的合成卡会把配料全部吃掉，所以带手具的摆放不能写成卡。
+fn uses_grid_tool(items: &ItemRegistry, draft: &PatternDraft) -> bool {
+    let mut cells = draft.inputs.iter().flatten();
+    cells.any(|&(k, _)| (k as usize) < items.len() && items.is_grid_tool(ItemId(k)))
+}
+
 /// 编码终端摆好的内容对应的卡。
 pub fn card_of(recipes: &RecipeRegistry, draft: &PatternDraft) -> Result<Card, PatternError> {
     let (kind, inputs, outputs) = if draft.processing {
@@ -140,6 +146,9 @@ pub fn written_card(
     recipes: &RecipeRegistry,
     draft: &PatternDraft,
 ) -> Option<ItemStack> {
+    if !draft.processing && uses_grid_tool(items, draft) {
+        return None;
+    }
     let card = card_of(recipes, draft).ok()?;
     card_stack(items, encode_card(&card, &ItemNames(items)).ok()?)
 }
