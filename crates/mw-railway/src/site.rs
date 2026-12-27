@@ -42,6 +42,8 @@ pub struct Railway {
     pub(crate) clock: u64,
     /// 不满一刻的零头，毫秒。
     pub(crate) rest: u64,
+    /// 还没取走的交货记录。
+    pub(crate) delivered: crate::Delivered,
 }
 
 pub(crate) fn within(a: Pos, b: Pos, reach: i32) -> bool {

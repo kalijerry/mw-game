@@ -89,6 +89,13 @@ impl StationIo for Slots<'_> {
 
 type BlockPos3 = [Coord; 3];
 
+/// 流体多少毫升算一件。
+const FLUID_PIECE: u64 = 100;
+
+fn clamp(n: u64) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
 fn at(p: BlockPos3) -> BlockPos {
     BlockPos::new(p[0], p[1], p[2])
 }
@@ -160,6 +167,36 @@ impl Rail {
 }
 
 impl FactoryState {
+    /// 取走铁路上次以来的交货，换成任务计数：`rail:hauled`（件，流体每 100 毫升算一件）、
+    /// 按货分开的 `rail:hauled/<键>` 和按机车分开的 `rail:trip/<机车>`。
+    pub fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
+        let got = self.rail.site.take_delivered();
+        let mut out = Vec::new();
+        let mut total = 0u64;
+        for (cargo, n) in got.cargo {
+            let (key, n) = match cargo {
+                Cargo::Item(item) => (self.item_key(item), n),
+                Cargo::Fluid(fluid) => {
+                    let key = self.industry.fluid_key(fluid).map(str::to_owned);
+                    (key, n.div_ceil(FLUID_PIECE))
+                }
+            };
+            total += n;
+            if let Some(key) = key {
+                out.push((format!("rail:hauled/{key}"), clamp(n)));
+            }
+        }
+        if total > 0 {
+            out.push(("rail:hauled".to_owned(), clamp(total)));
+        }
+        for (name, n) in ["steam", "diesel", "electric"].into_iter().zip(got.trips) {
+            if n > 0 {
+                out.push((format!("rail:trip/{name}"), n));
+            }
+        }
+        out
+    }
+
     /// `pos` 处货运车站的状态；不是车站为 `None`。
     pub fn rail_view(&self, pos: BlockPos) -> Option<StationView> {
         self.rail.site.view(pos)

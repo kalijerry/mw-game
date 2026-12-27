@@ -115,6 +115,10 @@ impl Known for Game {
     fn signal(&self, k: &str) -> bool {
         let of = |prefix, set: &BTreeSet<String>| k.strip_prefix(prefix).map(|v| set.contains(v));
         of("made:", &self.machined)
+            .or_else(|| {
+                let good = k.strip_prefix("rail:hauled/")?;
+                Some(self.items.contains(good) || self.piped.contains(good))
+            })
             .or_else(|| of("made_fluid:", &self.piped))
             .unwrap_or_else(|| signals::reported(k))
     }

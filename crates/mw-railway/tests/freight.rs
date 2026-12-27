@@ -45,6 +45,27 @@ fn a_block_train_carries_ore_and_drops_ash() {
 }
 
 #[test]
+fn only_long_hauls_are_counted_as_delivered() {
+    for (length, counted) in [(200, 3000), (100, 0)] {
+        let (mut r, a, _) = straight(length);
+        let mut yard = Yard::default();
+        yard.steam_train(a, BULK, 3);
+        yard.fuel(a);
+        yard.give(a, ORE, 3000);
+        run(&mut r, &mut yard, 400);
+        let got = r.take_delivered();
+        assert_eq!(
+            got.cargo.get(&Cargo::Item(ORE)).copied().unwrap_or(0),
+            counted,
+            "{length} 格"
+        );
+        assert_eq!(got.trips[0] > 0, counted > 0);
+        assert_eq!(got.trips[1..], [0, 0]);
+        assert_eq!(r.take_delivered(), Default::default(), "取过就清");
+    }
+}
+
+#[test]
 fn any_step_size_gives_the_same_state() {
     let build = || {
         let (r, a, _) = straight(150);

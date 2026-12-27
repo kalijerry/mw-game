@@ -72,6 +72,11 @@ impl FactoryHost {
         self.state.ship_marks(center, radius)
     }
 
+    /// 铁路上次以来交货换成的任务计数。
+    pub(in crate::authority) fn take_rail_signals(&mut self) -> Vec<(String, u32)> {
+        self.state.take_rail_signals()
+    }
+
     /// `center` 水平 `radius` 格以内的列车。
     pub(in crate::authority) fn train_marks(
         &self,

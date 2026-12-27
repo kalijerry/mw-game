@@ -24,6 +24,10 @@ const SIGNALS: &[&str] = &[
     "vehicle:travel_water",
     "vehicle:travel_air",
     "vehicle:hauled",
+    "rail:hauled",
+    "rail:trip/steam",
+    "rail:trip/diesel",
+    "rail:trip/electric",
     "farm:breed",
     "farm:synth",
     "farm:seed_bank",
@@ -53,6 +57,12 @@ const ROUTE_MODULES: [&str; 10] = [
 fn module_signal(key: &str) -> bool {
     key.strip_prefix("route:module/")
         .is_some_and(|name| ROUTE_MODULES.contains(&name))
+}
+
+/// 按货分开记的铁路运量：`rail:hauled/<物品或流体键>`；键是否存在由任务测试另查。
+fn rail_signal(key: &str) -> bool {
+    key.strip_prefix("rail:hauled/")
+        .is_some_and(|name| !name.is_empty())
 }
 
 /// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
@@ -108,6 +118,7 @@ fn gear_signal(key: &str) -> bool {
 pub(super) fn reported(key: &str) -> bool {
     SIGNALS.contains(&key)
         || trade_signal(key)
+        || rail_signal(key)
         || module_signal(key)
         || built_signal(key)
         || gear_signal(key)

@@ -2,12 +2,17 @@
 
 use std::collections::BTreeSet;
 
-use crate::site::Railway;
-use crate::station::{Equipment, Stall, StationIo};
+use crate::site::{within, Railway};
+use crate::station::{Delivered, Equipment, Stall, StationIo, HAUL_DISTANCE};
 use crate::stock::{Cargo, Loco, Wagon};
 use crate::Pos;
 
 impl Railway {
+    /// 取走上次以来的交货记录。
+    pub fn take_delivered(&mut self) -> Delivered {
+        std::mem::take(&mut self.delivered)
+    }
+
     /// 到站先卸空；没卸完时返回 `Err`，带上卡住的原因（正在卸为 `None`）。
     pub(crate) fn unload(
         &mut self,
@@ -17,6 +22,8 @@ impl Railway {
         io: &mut dyn StationIo,
     ) -> Result<(), Option<Stall>> {
         let ash = Cargo::Item(self.rules.ash);
+        let other = self.partner(home);
+        let far = other.is_some_and(|p| !within(home, p, HAUL_DISTANCE - 1));
         let Some(train) = self.trains.get_mut(&home) else {
             return Err(None);
         };
@@ -42,6 +49,9 @@ impl Railway {
             for (&cargo, n) in car.load.iter_mut() {
                 let put = io.put(here, cargo, (*n).min(budget));
                 *n -= put;
+                if far && put > 0 {
+                    *self.delivered.cargo.entry(cargo).or_default() += put;
+                }
                 budget -= put;
                 moved |= put > 0;
             }
@@ -50,6 +60,9 @@ impl Railway {
         train.unloading = train.loaded() > 0;
         if train.unloading {
             return Err(stall.or((!moved).then_some(Stall::OutputFull)));
+        }
+        if far && moved {
+            self.delivered.trips[train.loco as usize] += 1;
         }
         Ok(())
     }

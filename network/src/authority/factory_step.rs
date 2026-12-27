@@ -26,7 +26,18 @@ impl AuthorityState {
         self.land_torn_machines();
         self.land_factory_looks();
         super::quest::made::sample(self);
+        self.report_rail();
         Ok(())
+    }
+
+    /// 铁路跨线卸下的货记给在线的每支队伍。
+    fn report_rail(&mut self) {
+        let Some(host) = &mut self.factory else {
+            return;
+        };
+        for (key, n) in host.take_rail_signals() {
+            super::quest::watch::signal_online(self, &key, n);
+        }
     }
 
     /// 跨拍时也先推进物流和箱子修订，与重放顺序一致。退货和外观仍只在世界刻末提交。

@@ -180,6 +180,11 @@ impl RailSite {
         self.railway.set_powered(key(substation), on);
     }
 
+    /// 取走上次以来的交货记录。
+    pub fn take_delivered(&mut self) -> mw_railway::Delivered {
+        self.railway.take_delivered()
+    }
+
     /// `center` 水平 `radius` 格以内的列车。
     pub fn marks(&self, center: [mw_runtime::Coord; 3], radius: i32) -> Vec<TrainMark> {
         self.railway.marks(center, radius)
