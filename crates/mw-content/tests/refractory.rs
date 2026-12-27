@@ -47,3 +47,29 @@ fn each_step_runs_on_its_machine_and_the_die_saves_stock() {
     let rod = find("base:press_t5", "rod_tungsten");
     assert!(rod.outputs[0].1 > (24 + 4) * 2);
 }
+
+#[test]
+fn the_fitting_line_has_a_good_and_a_degraded_way_for_each_part() {
+    let (items, recipes) = mw_content::default_items().unwrap();
+    let mut reg = Registry::new();
+    mw_machine::register_machine_blocks(&mut reg).unwrap();
+    register_shell_blocks(&mut reg).unwrap();
+    let chem = Content::load_shell_chem(&items, &recipes, &reg).unwrap();
+    let line = reg.lookup("base:component_line_controller_t6").unwrap();
+    let id = |key: &str| items.id(key).unwrap().0;
+    let find = |out: &str| {
+        let list = chem.recipes_for(line);
+        (list.iter().position(|r| r.outputs[0].0 == id(out)))
+            .unwrap_or_else(|| panic!("组件线缺 {out}"))
+    };
+    for part in ["casing", "drive", "actuator"] {
+        let good = find(&format!("{part}_t6"));
+        let off = find(&format!("{part}_off_t6"));
+        let list = chem.recipes_for(line);
+        assert_eq!(list[good].inputs, list[off].inputs, "{part} 两条用料要一样");
+        // 同料时恒温做法排在前面，不恒温时它被跳过。
+        assert!(good < off);
+    }
+    // 驱动件的料里含执行件那一套，五样齐了要先做驱动件。
+    assert!(find("drive_t6") < find("actuator_t6"));
+}
