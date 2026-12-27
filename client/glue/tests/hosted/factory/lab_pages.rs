@@ -57,11 +57,23 @@ fn farm_machines_have_pages_and_buttons_work() {
     let b = &mut w.bench;
     let p = site(b);
     put(b, "base:farm_manager_t2");
-    for button in ["add_crop", "zone0"] {
-        press(b, p, button);
-        run_ms(b, 150);
-    }
+    give(b, "farm_module_crop_t2", 1);
+    act(b, p, INSERT, "farm_module_crop_t2", 1);
+    b.until("模块离开背包", |b| {
+        b.count("farm_module_crop_t2") == 0
+    })
+    .unwrap();
+    press(b, p, "zone0");
+    run_ms(b, 150);
     assert_eq!(value(b, p, "farm_zone0"), key("crop_wheat"));
+    // 拆下的模块经出货盘回到背包。
+    press(b, p, "remove_module");
+    run_ms(b, 1250);
+    act(b, p, TAKE, "farm_module_crop_t2", 1);
+    b.until("模块回到背包", |b| {
+        b.count("farm_module_crop_t2") == 1
+    })
+    .unwrap();
     put(b, "base:air");
     put(b, "base:nursery_t2");
     press(b, p, "water");

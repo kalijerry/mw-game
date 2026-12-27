@@ -28,6 +28,12 @@ impl Site for FarmManager {
                 }
             }
             "module" => self.module(args)?,
+            "store" => {
+                let [item, n] = args else {
+                    return Err("应给出物品名与数量".into());
+                };
+                self.install(item, n)?;
+            }
             "zone" => self.choose(args)?,
             "supply" => {
                 let [f, w] = args else {
