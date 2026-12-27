@@ -14,7 +14,7 @@
     "item": "vault_circuit_path",
     "count": 1
    },
-   "time_ms": 900,
+   "time_ms": 1000,
    "energy": 25
   },
   {
@@ -38,7 +38,7 @@
     "item": "vault_proc_path",
     "count": 1
    },
-   "time_ms": 1200,
+   "time_ms": 1000,
    "energy": 40
   },
   {
@@ -54,7 +54,7 @@
     "item": "vault_circuit_count",
     "count": 1
    },
-   "time_ms": 900,
+   "time_ms": 1000,
    "energy": 25
   },
   {
@@ -78,7 +78,7 @@
     "item": "vault_proc_count",
     "count": 1
    },
-   "time_ms": 1200,
+   "time_ms": 1000,
    "energy": 40
   },
   {
@@ -94,7 +94,7 @@
     "item": "vault_circuit_orch",
     "count": 1
    },
-   "time_ms": 900,
+   "time_ms": 1000,
    "energy": 25
   },
   {
@@ -118,7 +118,7 @@
     "item": "vault_proc_orch",
     "count": 1
    },
-   "time_ms": 1200,
+   "time_ms": 1000,
    "energy": 40
   },
   {
