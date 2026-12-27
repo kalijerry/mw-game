@@ -46,6 +46,7 @@ impl FactoryState {
         });
         self.load_works(store);
         self.load_endgame(store);
+        self.load_optics(store);
         self.load_cold(store);
         self.load_outage(store);
         self.load_meters(store);
@@ -112,6 +113,7 @@ impl FactoryState {
         }
         self.save_works(store, &mut failed);
         self.save_endgame(store, &mut failed);
+        self.save_optics(store, &mut failed);
         self.save_cold(store, &mut failed);
         self.save_outage(store, &mut failed);
         self.save_meters(store, &mut failed);

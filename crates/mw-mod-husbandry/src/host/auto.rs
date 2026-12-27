@@ -3,6 +3,7 @@
 
 use super::{HusbandryHost, PastureHost, PenPos};
 use crate::pasture::{FODDER, FODDER_UNIT_MICRO};
+use crate::pasture_quality::RICH;
 
 /// 饲料机方块：贴着饲槽放，从自己旁边的箱子取料。
 pub const FEEDER_BLOCK: &str = "base:feeder_t1";
@@ -21,6 +22,18 @@ impl HusbandryHost {
         })
     }
 
+    /// 记下配合饲料的余量，产出与育种按它加成。
+    fn enrich(&mut self, pos: PenPos) {
+        let trough = &mut self.sys.pasture_mut().ensure(pos).trough;
+        *trough.0.entry(RICH.into()).or_default() += FODDER_UNIT_MICRO * FEED_MIX_UNITS;
+    }
+
+    /// 把一份配合饲料添进饲槽，同样不开始繁殖。
+    pub fn stock_mix(&mut self, pos: PenPos) {
+        self.enrich(pos);
+        self.stock_feed(pos, FEED_MIX_UNITS);
+    }
+
     /// 只往饲槽里添 `units` 份饲料；不替玩家开始繁殖，下一步推进时被吃掉。
     pub fn stock_feed(&mut self, pos: PenPos, units: u32) {
         let trough = &mut self.sys.pasture_mut().ensure(pos).trough;
@@ -29,6 +42,7 @@ impl HusbandryHost {
 
     /// 放入一份配合饲料；调用方已经扣掉它。
     pub fn feed_mixed(&mut self, pos: PenPos, now: u64, host: &mut dyn PastureHost) {
+        self.enrich(pos);
         for _ in 0..FEED_MIX_UNITS {
             self.sys.pasture_mut().add_fodder(pos, now, host);
         }

@@ -252,10 +252,10 @@ impl FactoryHost {
         mw_packs::arm_card(self.state.sites.as_ref()?.sim(), pos)
     }
 
-    /// `pos` 处节点上装着的实物件；不是节点为空。
+    /// `pos` 处节点上装着的实物件，加上贴着的面件（`cover_<种类>`）。
     pub(in crate::authority) fn installed_modules(&self, pos: [Coord; 3]) -> Vec<String> {
         let at = mw_world::BlockPos::new(pos[0], pos[1], pos[2]);
-        self.state.industry.installed_modules(at)
+        self.state.industry.mounted_parts(at)
     }
 
     /// 站点上可记任务的累计数。`what` 是按下的按钮，或放进去的物品。

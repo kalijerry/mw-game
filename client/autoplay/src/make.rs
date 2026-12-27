@@ -2,6 +2,7 @@
 
 use crate::bot::{Bot, Stuck};
 use crate::endgame::PARTICLE_COLLECTOR;
+use crate::fluid::is_fluid_way;
 use crate::hands::inv;
 use crate::know::{How, Way};
 use mw_items::{Kind, Recipe};
@@ -15,6 +16,8 @@ pub use craft::boxed;
 const DEEPEST: u32 = 24;
 /// 一次合成最多做几份，受合成格堆叠和一次取成品的上限限制。
 const MOST_BATCH: u32 = 64;
+/// 排做法时流体配方的价钱乘几。
+const FLUID_WEIGHT: f64 = 4.0;
 
 impl Bot {
     /// 弄到若干件没被留用的 `item`。
@@ -74,13 +77,9 @@ impl Bot {
             };
             (short + w.secs) / f64::from(w.out) + (station + hunt) / f64::from(n)
         };
-        let is_fluid_way =
-            |w: &Way| matches!(&w.how, How::Machine(_, id) if id.starts_with("fluid:"));
-        ways.sort_by(|a, b| {
-            is_fluid_way(a)
-                .cmp(&is_fluid_way(b))
-                .then_with(|| price(a).total_cmp(&price(b)))
-        });
+        // 摆管线又慢又费东西：流体做法要便宜好几倍才先用。
+        let weighed = |w: &Way| price(w) * if is_fluid_way(w) { FLUID_WEIGHT } else { 1.0 };
+        ways.sort_by(|a, b| weighed(a).total_cmp(&weighed(b)));
         let mut why = String::new();
         for w in ways.iter().take(3) {
             match self.follow(item, w, n, depth) {
@@ -116,10 +115,11 @@ impl Bot {
         while self.free(item) < n {
             let before = self.free(item);
             let lots = (n - before).div_ceil(w.out).min(self.batch(w));
-            self.supply(&w.inputs, lots, depth)?;
+            let inputs = self.solid_inputs(w);
+            self.supply(&inputs, lots, depth)?;
             let deaths = self.diary.all.deaths;
             let done = self.carry_out(w, lots, depth);
-            for (k, c) in &w.inputs {
+            for (k, c) in &inputs {
                 self.release(k, c * lots);
             }
             // 半路死了丢了料，重新备一遍。
@@ -139,8 +139,13 @@ impl Bot {
     }
 
     fn batch(&self, w: &Way) -> u32 {
-        let bulky = w.inputs.iter().map(|(_, c)| *c).max().unwrap_or(1);
-        (MOST_BATCH / bulky.max(1)).max(1)
+        let inputs = self.solid_inputs(w);
+        let bulky = inputs.iter().map(|(_, c)| *c).max().unwrap_or(1);
+        let most = (MOST_BATCH / bulky.max(1)).max(1);
+        match is_fluid_way(w) {
+            true => most.min(crate::fluid::MOST_RUNS),
+            false => most,
+        }
     }
 
     /// 备齐 `lots` 份料并留用。后备的料会挪用先备的时，留用让它另找来源。
@@ -183,9 +188,7 @@ impl Bot {
             How::Machine(station, _) if station == PARTICLE_COLLECTOR => {
                 self.gather_particles(lots, depth)
             }
-            How::Machine(station, id) if id.starts_with("fluid:") => {
-                Err(format!("{station} 的流体配方（{id}）暂未接入自动管线执行"))
-            }
+            How::Machine(..) if is_fluid_way(w) => self.run_fluid(w, lots, depth),
             How::Machine(station, _) => self.process(station, w, lots, depth),
             How::Melt(from, to, _) => self.pour(from, to, w, lots, depth),
             How::Dig(..) => Ok(()),
