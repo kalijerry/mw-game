@@ -252,19 +252,7 @@ async fn pure_base_completes_four_acts_and_persists_victory_idempotently() -> Re
     rig2.attack(extra_id).await.context("重启后额外守卫")?;
     assert_eq!(rig2.count_item(ITEM_SANCTUM_TROPHY).await?, 1);
     assert_eq!(rig2.hud().await?.1.map(|s| s.clear_count), Some(1));
-    assert_eq!(rig2.count_item("echo_shard").await?, 2);
-    // 重启后连续击败两只炽隙守卫，验证世界解锁与可重复掉落。
-    for expected in [3, 4] {
-        let msg = rig2
-            .srv(&format!("/summon {ENTITY_RIFT_SENTINEL} 3 65 0 persistent"))
-            .await?;
-        let id = msg.strip_prefix("summoned ").unwrap().parse()?;
-        for _ in 0..4 {
-            rig2.tick(9)?;
-            rig2.attack(id).await?;
-        }
-        assert_eq!(rig2.count_item("echo_shard").await?, expected);
-    }
+    helpers::repeat_shards(&rig2).await?;
     let _ = rig2.save_and_close()?;
     Ok(())
 }

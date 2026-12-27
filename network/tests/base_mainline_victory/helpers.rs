@@ -87,3 +87,21 @@ pub async fn warden_position(rig: &super::Rig, id: u64) -> Result<[Coord; 3]> {
         .map(|a| a.pos_mm)
         .context("圣所内找不到原首领")
 }
+
+pub async fn repeat_shards(rig: &super::Rig) -> Result<()> {
+    use super::ENTITY_RIFT_SENTINEL;
+    assert_eq!(rig.count_item("echo_shard").await?, 2);
+    // 重启后连续击败两只炽隙守卫，验证世界解锁与可重复掉落。
+    for expected in [3, 4] {
+        let msg = rig
+            .srv(&format!("/summon {ENTITY_RIFT_SENTINEL} 3 65 0 persistent"))
+            .await?;
+        let id = msg.strip_prefix("summoned ").unwrap().parse()?;
+        for _ in 0..4 {
+            rig.tick(9)?;
+            rig.attack(id).await?;
+        }
+        assert_eq!(rig.count_item("echo_shard").await?, expected);
+    }
+    Ok(())
+}
