@@ -52,6 +52,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "anode_butt",
         // 生胶：混合机按流体配方凝出。
         "raw_rubber",
+        "chloride_residue",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。

@@ -109,7 +109,9 @@
   "trichlorosilane",
   "silicon_tetrachloride",
   "hydrochloric_acid",
+  "exhaust_gas",
+  "crude_titanium_tetrachloride",
+  "crude_trichlorosilane",
   "syngas",
-  "shifted_gas",
-  "exhaust_gas"
+  "shifted_gas"
 ]
