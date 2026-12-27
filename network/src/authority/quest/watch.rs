@@ -17,6 +17,8 @@ pub(in crate::authority) enum Watch {
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
     Station([Coord; 3], Option<String>, (String, u64)),
+    /// 调度节点改设置前装着的件。
+    Modules([Coord; 3], Vec<String>),
 }
 
 fn bare(key: &str) -> &str {
@@ -59,13 +61,39 @@ fn station(st: &AuthorityState, pos: [Coord; 3], kind: u8, item: &str) -> Watch 
     let button = match kind == mw_mod_factory::Kind::Configure.code() {
         true => match item.strip_prefix(mw_factory_host::SITE_SPEC) {
             Some(button) => Some(button.to_owned()),
-            None => return Watch::None,
+            None => return modules(st, pos),
         },
         false => None,
     };
     let tally = st.factory.as_ref();
     let tally = tally.and_then(|f| f.quest_tally(pos, button.as_deref()));
     tally.map_or(Watch::None, |t| Watch::Station(pos, button, t))
+}
+
+fn modules(st: &AuthorityState, pos: [Coord; 3]) -> Watch {
+    let factory = st.factory.as_ref();
+    factory.map_or(Watch::None, |f| {
+        Watch::Modules(pos, f.installed_modules(pos))
+    })
+}
+
+/// 这次新插进节点的模块各记一次 `route:module` 和 `route:module/<模块名>`。
+fn module_signals(before: &[String], after: &[String]) -> Vec<String> {
+    let mut had = before.to_vec();
+    let mut out = Vec::new();
+    for item in after {
+        if let Some(i) = had.iter().position(|k| k == item) {
+            had.swap_remove(i);
+        } else if let Some(name) = item.strip_prefix("route_mod_") {
+            out.push("route:module".to_owned());
+            out.push(format!("route:module/{name}"));
+            // 抽出模块分档，另记一个不带档位的，任务不挑档。
+            if name.starts_with("extract_t") {
+                out.push("route:module/extract".to_owned());
+            }
+        }
+    }
+    out
 }
 
 /// 命令成功后调用。
@@ -88,6 +116,13 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
             let now = now.and_then(|f| f.quest_tally(pos, button.as_deref()));
             if now.is_some_and(|(_, now)| now > had) {
                 record(st, player, Event::Signal(&signal, 1));
+            }
+        }
+        Watch::Modules(pos, had) => {
+            let now = st.factory.as_ref();
+            let now = now.map_or_else(Vec::new, |f| f.installed_modules(pos));
+            for key in module_signals(&had, &now) {
+                record(st, player, Event::Signal(&key, 1));
             }
         }
         Watch::Attacked(id, kind) => {
@@ -132,4 +167,22 @@ pub(super) fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>
     let now = st.quest.clock();
     let host = &mut st.quest;
     host.ledger.team_mut(team).record(&host.book, event, now);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::module_signals;
+
+    #[test]
+    fn only_newly_inserted_modules_count() {
+        let keys = |list: &[&str]| list.iter().map(|k| (*k).to_owned()).collect::<Vec<_>>();
+        let had = keys(&["route_slot_kit", "route_mod_supply"]);
+        let now = keys(&["route_slot_kit", "route_mod_supply", "route_mod_supply"]);
+        let want = keys(&["route:module", "route:module/supply"]);
+        assert_eq!(module_signals(&had, &now), want);
+        assert!(module_signals(&now, &had).is_empty());
+        let extract = module_signals(&[], &keys(&["route_mod_extract_t2"]));
+        assert!(extract.contains(&"route:module/extract".to_owned()));
+        assert!(module_signals(&[], &keys(&["route_slot_kit"])).is_empty());
+    }
 }

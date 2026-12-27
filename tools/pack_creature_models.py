@@ -186,6 +186,49 @@ _SHOCKER = _parts([
     ("tail", "tail", [-3, 16, 10], [3, 22, 17], "trim"),
 ])
 
+_CRAWLER = _parts([
+    ("belly", "body", [-14, 7, -14], [14, 15, 14], "under"),
+    ("shell", "body", [-17, 12, -17], [17, 21, 17], "coat"),
+    ("ridge", "body", [-13, 21, -13], [13, 27, 13], "trim"),
+    ("cap", "body", [-8, 27, -8], [8, 31, 8], "accent"),
+    ("head", "head", [-9, 9, -26], [9, 23, -12], "under"),
+    ("eye_l", "head", [-7, 15, -27], [-4, 19, -26], "eye"),
+    ("foot_f_l", "leg_fl", [-14, 0, -14], [-7, 12, -6], "under"),
+    ("toe_f_l", "leg_fl", [-13, 0, -15], [-8, 3, -14], "dark"),
+    ("foot_b_l", "leg_bl", [-14, 0, 6], [-7, 12, 14], "under"),
+    ("toe_b_l", "leg_bl", [-13, 0, 5], [-8, 3, 6], "dark"),
+    ("eye_r", "head", [4, 15, -27], [7, 19, -26], "eye"),
+    ("foot_f_r", "leg_fr", [7, 0, -14], [14, 12, -6], "under"),
+    ("toe_f_r", "leg_fr", [8, 0, -15], [13, 3, -14], "dark"),
+    ("foot_b_r", "leg_br", [7, 0, 6], [14, 12, 14], "under"),
+    ("toe_b_r", "leg_br", [8, 0, 5], [13, 3, 6], "dark"),
+])
+
+_GLIDER = _parts([
+    ("body", "body", [-12, 6, -9], [12, 36, 10], "coat"),
+    ("bib", "body", [-9, 8, -10], [9, 33, -9], "under"),
+    ("head", "head", [-10, 34, -11], [10, 52, 8], "coat"),
+    ("beak", "head", [-3, 37, -16], [3, 41, -11], "accent"),
+    ("eye_l", "head", [-8, 41, -12], [-4, 46, -11], "eye"),
+    ("foot_l", "leg_fl", [-10, 0, -10], [-2, 7, 3], "accent"),
+    ("arm_l", "body", [-16, 19, -6], [-12, 32, 1], "dark"),
+    ("rib0_l", "wing_l", [-18, 34, 2], [-9, 38, 7], "dark"),
+    ("film0_l", "wing_l", [-18, 15, 3], [-9, 34, 6], "trim"),
+    ("rib1_l", "wing_l", [-27, 40, 2], [-18, 44, 7], "dark"),
+    ("film1_l", "wing_l", [-27, 22, 3], [-18, 40, 6], "trim"),
+    ("rib2_l", "wing_l", [-36, 46, 2], [-27, 50, 7], "dark"),
+    ("film2_l", "wing_l", [-36, 29, 3], [-27, 46, 6], "trim"),
+    ("eye_r", "head", [4, 41, -12], [8, 46, -11], "eye"),
+    ("foot_r", "leg_fr", [2, 0, -10], [10, 7, 3], "accent"),
+    ("arm_r", "body", [12, 19, -6], [16, 32, 1], "dark"),
+    ("rib0_r", "wing_r", [9, 34, 2], [18, 38, 7], "dark"),
+    ("film0_r", "wing_r", [9, 15, 3], [18, 34, 6], "trim"),
+    ("rib1_r", "wing_r", [18, 40, 2], [27, 44, 7], "dark"),
+    ("film1_r", "wing_r", [18, 22, 3], [27, 40, 6], "trim"),
+    ("rib2_r", "wing_r", [27, 46, 2], [36, 50, 7], "dark"),
+    ("film2_r", "wing_r", [27, 29, 3], [36, 46, 6], "trim"),
+])
+
 _BLINKER = _parts([
     ("leg_l", "leg_fl", [-5, 0, -2], [-1.5, 26, 2], "coat"),
     ("leg_r", "leg_fr", [1.5, 0, -2], [5, 26, 2], "coat"),
@@ -233,6 +276,8 @@ def creature_models():
             "fleece": {"lie_drop": 11.5, "bones": _bones([28, -16], [25, 16], 16, -9.75, 9.25), "parts": _FLEECE},
             "shocker": {"lie_drop": 11, "bones": _bones([34, -2], [19, 10], 15, -7, 7), "parts": _SHOCKER},
             "blinker": {"lie_drop": 22, "bones": _bones([47, 0], [30, 3], 26, 0, 0), "parts": _BLINKER},
+            "crawler": {"lie_drop": 10, "bones": _bones([17, -12], [12, 14], 11, -10, 10), "parts": _CRAWLER},
+            "glider": {"lie_drop": 16, "bones": _bones([35, -2], [12, 8], 10, 0, 0, 31), "parts": _GLIDER},
             **wild,
         },
     }

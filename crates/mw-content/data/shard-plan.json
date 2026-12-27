@@ -1198,6 +1198,25 @@
 "base:tanning_vat",
 "base:bone_bench",
 "base:tanned_leather",
+"base:lime_kiln",
+"base:lime_pit",
+"base:sieve",
+"base:lime_plaster_wall",
+"base:mortar_brick_wall",
+"base:mortar_cobble_wall",
+"base:lime_floor_tile",
+"base:quicklime",
+"base:slaked_lime",
+"base:lime_mortar",
+"base:glazed_brick",
+"base:flint",
+"base:crucible_furnace",
+"base:polished_stone",
+"base:polished_limestone",
+"base:ingot_leaded_bronze",
+"base:ingot_arsenic_copper",
+"base:realgar",
+"base:glazed_brick_wall",
 "base:anvil"
 ],
 "industry-cls-machine-later": [
@@ -2370,7 +2389,8 @@
 "base:turbine_rotor_iron",
 "base:turbine_rotor_steel",
 "base:turbine_rotor_titanium",
-"base:turbine_rotor_refractory"
+"base:turbine_rotor_refractory",
+"base:turbine_rotor_superalloy"
 ],
 "power-long-range-transmission": [
 "base:energy_port_t1_w2",

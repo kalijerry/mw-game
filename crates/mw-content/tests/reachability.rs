@@ -38,6 +38,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 纯碱：化工控制器脱碳的副产（玻璃厂另有整套做法）。
+        "soda_ash",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
         "titanium_sponge",
         "magnesium",
@@ -50,9 +52,18 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "anode_butt",
         // 生胶：混合机按流体配方凝出。
         "raw_rubber",
+        "refining_slag",
         "chloride_residue",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
+        "nickel_master_alloy",
+        "superalloy_ingot",
+        "wax_pattern",
+        "ceramic_shell",
+        "cast_blade",
+        "gating_scrap",
+        "turbine_blade",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
