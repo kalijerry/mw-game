@@ -121,6 +121,7 @@ pub mod bio_hud;
 pub mod expedition_hud;
 #[cfg(feature = "vault")]
 mod hive_locator;
+mod instrument;
 #[cfg(feature = "factory")]
 mod look_power;
 mod look_remote;

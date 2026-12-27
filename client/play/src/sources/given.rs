@@ -22,6 +22,7 @@ given! {
     "wet_sponge" Interact "sponge";
     "vault_pedestal" Interact "vault_circuit";
     "ingot_steel" Plant "steelworks";
+    "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
@@ -30,6 +31,8 @@ given! {
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter"; "server_node_optical" Plant "datacenter";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
+    "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
+    "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "lens_scrap" Plant "lens_inspection";
@@ -47,6 +50,7 @@ given! {
     "ore_reef_crystal" World "world"; "ore_reef_slag" World "world";
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
+    "ore_fluorite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";
@@ -132,6 +136,7 @@ given! {
     "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
+    "bench_pass" Plant "plant";
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";

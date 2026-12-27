@@ -31,6 +31,9 @@ impl Hall {
                 false => Stall::DoorOpen,
             });
         }
+        if !self.off_lane.is_empty() {
+            return Some(Stall::OffLane);
+        }
         if self.line.groups().next().is_none() {
             if self.rigs.switched_off() {
                 return Some(Stall::SwitchedOff);

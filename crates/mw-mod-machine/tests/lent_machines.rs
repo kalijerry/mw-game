@@ -15,8 +15,8 @@ fn offers(device: &str, tier: u8, inputs: &[(&str, u32)], key: &str) -> bool {
 
 #[test]
 fn borrowed_machines_run_the_chemistry_table() {
-    let uranium = [("uranium_chloride", 400)];
-    let out = "enriched_uranium_chloride";
+    let uranium = [("uranium_hexafluoride", 400)];
+    let out = "enriched_uranium_hexafluoride";
     assert!(offers("base:centrifuge_t3", 3, &uranium, out));
     let titanium = [("crude_titanium_tetrachloride", 420)];
     let out = "titanium_tetrachloride";
@@ -53,9 +53,9 @@ fn borrowing_does_not_repeat_recipes() {
 #[test]
 fn borrowed_recipes_finish_a_batch() {
     let mut s = Stock::default();
-    s.add("uranium_chloride", 400);
-    let gas = [("uranium_chloride", 400)];
-    let out = "enriched_uranium_chloride";
+    s.add("uranium_hexafluoride", 400);
+    let gas = [("uranium_hexafluoride", 400)];
+    let out = "enriched_uranium_hexafluoride";
     run(&mut s, "base:centrifuge_t3", 3, &gas, out, 1);
     assert_eq!(s.has("depleted_uranium"), 3);
     s.add("crude_trichlorosilane", 240);

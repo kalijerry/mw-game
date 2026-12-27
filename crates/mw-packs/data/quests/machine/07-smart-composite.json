@@ -1,0 +1,1003 @@
+{
+ "chapters": [
+  {
+   "id": "machine:nanocarbon",
+   "title": {
+    "zh": "纳米碳",
+    "en": "Nanocarbon"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "nanotube_filament",
+   "order": 75
+  },
+  {
+   "id": "machine:composite",
+   "title": {
+    "zh": "复合材料",
+    "en": "Composites"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "composite_beam",
+   "order": 76
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:nano_hall",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "开纳米碳厂",
+    "en": "Open the nano hall"
+   },
+   "desc": {
+    "zh": "沉积炉的尾气要排风扇抽走。厂房离裂解气源近，省一长串气管。",
+    "en": "Furnace exhaust needs fans. Build near the cracker to keep gas lines short."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_nano"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_cat_ni",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "备镍催化剂床",
+    "en": "Nickel catalyst beds"
+   },
+   "desc": {
+    "zh": "镍床长短管，一床八份。酸洗能收回一半镍，断料前先备一批。",
+    "en": "Nickel beds grow short tubes. Washing returns half the metal, so stock a first batch."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:nano_hall"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "nano_catalyst_ni",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_nickel",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_short",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "短管沉积",
+    "en": "Short tubes"
+   },
+   "desc": {
+    "zh": "轻气过镍床出短管，又快又多，放出的氢要接走，接不走整炉停。",
+    "en": "Light gas over nickel makes short tubes fast. Pipe the hydrogen away or the furnace stops."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:nano_cat_ni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nano_cvd_short_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "nano_catalyst_ni",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_short_wash",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "洗掉短管的渣",
+    "en": "Wash short tubes"
+   },
+   "desc": {
+    "zh": "盐酸把催化剂溶出来，镍粉回到催化剂线，废酸送去中和或处理。",
+    "en": "Hydrochloric acid strips the catalyst. Nickel loops back; send the spent acid to treatment."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:nano_short"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nano_wash_short_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_nickel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_filler",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "导电填料",
+    "en": "Conductive filler"
+   },
+   "desc": {
+    "zh": "短管打进塑料里就导电。六档线缆掺了它，护套不再要电路板。",
+    "en": "Short tubes make plastic conduct. Tier six cable sheathed with it needs no circuits."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:nano_short_wash"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "conductive_filler",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_plastic",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_cable",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "填料线缆",
+    "en": "Filled cable"
+   },
+   "desc": {
+    "zh": "用填料换掉电路板做六档电缆，省下的电路板留给控制板。",
+    "en": "Trade filler for circuits on tier six cable and keep the circuits for control boards."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:nano_filler"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "cable_t6",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sheet_polyethylene",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_long",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "长管阵列炉",
+    "en": "Long tube forest"
+   },
+   "desc": {
+    "zh": "乙烯过铁床长成直立阵列，比短管慢三倍，但长得够纺丝。",
+    "en": "Ethylene over iron grows an upright forest: three times slower, long enough to spin."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:nano_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nano_cvd_long_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "nano_catalyst_fe",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_long_wash",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "长管酸洗",
+    "en": "Wash long tubes"
+   },
+   "desc": {
+    "zh": "长管单独洗，混进短管就纺不成丝。铁粉回收，酸接出去。",
+    "en": "Wash long tubes apart from short ones. Iron comes back and the acid leaves by pipe."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:nano_long"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nano_wash_long_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_spin",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "纺出长丝",
+    "en": "Spin filament"
+   },
+   "desc": {
+    "zh": "八根长管并成一股长丝。这是往后轨道缆绳的料，也能直接做预浸料。",
+    "en": "Eight long tubes become one filament, the stuff of orbital cable and of prepreg."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:nano_long_wash"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "nanotube_filament",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "nano_catalyst_fe",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_stock",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "长丝存底",
+    "en": "Filament reserve"
+   },
+   "desc": {
+    "zh": "缆绳要的长丝很多，趁线在跑先交一批存着。",
+    "en": "Cables will want a great deal of filament. Bank some while the line runs."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:nano_spin"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "nanotube_filament",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_graphene",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "石墨烯炉",
+    "en": "Graphene furnace"
+   },
+   "desc": {
+    "zh": "轻气在铜箔上铺出单层碳。铜箔是模板，之后蚀掉回收。",
+    "en": "Light gas lays a single carbon layer on copper foil, which is etched off later."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:nano_hall"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nano_cvd_graphene_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_foil",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_etch",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "蚀掉铜箔",
+    "en": "Etch the foil"
+   },
+   "desc": {
+    "zh": "盐酸把铜溶掉，石墨烯片留下，铜以粉回收。",
+    "en": "Acid dissolves the copper and leaves graphene. The copper returns as powder."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "machine:nano_graphene"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "graphene_sheet",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_foil",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_electrode",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "石墨烯电芯",
+    "en": "Graphene cells"
+   },
+   "desc": {
+    "zh": "石墨烯直接当电极，电芯不用配浆、涂布和辊压。",
+    "en": "Graphene works as the electrode itself, skipping slurry, coating and calendering."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:nano_etch"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "battery_cell",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "separator_film",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nano_sink",
+   "chapter": "machine:nanocarbon",
+   "title": {
+    "zh": "石墨烯散热片",
+    "en": "Graphene heat sinks"
+   },
+   "desc": {
+    "zh": "裂变堆的散热片用石墨烯做，省整块金属。",
+    "en": "Reactor heat sinks made with graphene save solid metal."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "machine:nano_etch"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fission_heat_sink",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_hall",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "开复合材料厂",
+    "en": "Open the composite hall"
+   },
+   "desc": {
+    "zh": "铺层怕灰，洁净度九成才开工，九十九成检测才满产。",
+    "en": "Layup hates dust: work starts at ninety percent clean and full yield needs ninety nine."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_composite"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_prepreg",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "做预浸料",
+    "en": "Make prepreg"
+   },
+   "desc": {
+    "zh": "碳纤维束浸环氧。束来自飞机厂的碳化炉，也可以用长丝顶替。",
+    "en": "Soak carbon tow from the aircraft carbonizer in epoxy, or use nanotube filament instead."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:comp_hall"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "prepreg",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "epoxy_resin",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_uni",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "单向铺层",
+    "en": "Unidirectional layup"
+   },
+   "desc": {
+    "zh": "纤维全朝一边，料省一半时间也省，只能做沿长向受力的梁。",
+    "en": "All fibres one way: less material and time, but only good for loads along the beam."
+   },
+   "pos": [
+    2,
+    -1
+   ],
+   "requires": [
+    "machine:comp_prepreg"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_layup_uni_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polyimide_film",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_quasi",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "多向铺层",
+    "en": "Multiaxial layup"
+   },
+   "desc": {
+    "zh": "几个方向交错铺，费料费时，做出来的板哪个方向都扛得住。",
+    "en": "Plies at several angles cost more but the panel takes load from any direction."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:comp_prepreg"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_layup_quasi_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "polyimide_film",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_clave_beam",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "长件热压罐",
+    "en": "Beam autoclave"
+   },
+   "desc": {
+    "zh": "梁件要排成一条直线走到检测，摆歪的工位会停。",
+    "en": "Beam stations must sit on one straight line, or the stray ones stop."
+   },
+   "pos": [
+    3,
+    -1
+   ],
+   "requires": [
+    "machine:comp_uni"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_autoclave_beam_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_clave_panel",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "板件热压罐",
+    "en": "Panel autoclave"
+   },
+   "desc": {
+    "zh": "整炉一种件最省电，代价是要攒够一炉才开。",
+    "en": "One shape per load is the cheapest cure, at the price of waiting for a full load."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:comp_quasi"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_autoclave_panel_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_clave_mixed",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "混装热压罐",
+    "en": "Mixed load autoclave"
+   },
+   "desc": {
+    "zh": "梁和板一起进炉，不用等料，但每件耗电是整炉的两倍。小批量用它。",
+    "en": "Cure both shapes together without waiting, at twice the power per piece. For small runs."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:comp_uni",
+    "machine:comp_quasi"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_autoclave_mixed_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prepreg",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_ndt_beam",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "探伤出梁",
+    "en": "Inspected beams"
+   },
+   "desc": {
+    "zh": "超声扫过才算承力梁，灰大的厂房废品多。",
+    "en": "A beam counts once ultrasound passes it. Dusty halls scrap more."
+   },
+   "pos": [
+    5,
+    -1
+   ],
+   "requires": [
+    "machine:comp_clave_beam"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "composite_beam",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prepreg",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_ndt_panel",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "探伤出板",
+    "en": "Inspected panels"
+   },
+   "desc": {
+    "zh": "板件过水槽扫描，合格的做蒙皮，不合格的送修补台。",
+    "en": "Panels are scanned in water. Good ones become skin, bad ones go to repair."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:comp_clave_panel"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "composite_panel",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prepreg",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_repair",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "修补缺陷件",
+    "en": "Patch the flaws"
+   },
+   "desc": {
+    "zh": "四件坏的补成三块板。补过的不能再当梁用。",
+    "en": "Four flawed parts patch into three panels. A patched part never serves as a beam."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:comp_ndt_panel"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_repair_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "epoxy_resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_chop",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "边角料磨短纤",
+    "en": "Chop the offcuts"
+   },
+   "desc": {
+    "zh": "脱模切下的边料磨碎，当电路板基材的填料。",
+    "en": "Grind the trim into short fibre and use it to fill circuit board stock."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "machine:comp_ndt_panel"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_chopper_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "epoxy_resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_board_fill",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "短纤基材",
+    "en": "Filled board stock"
+   },
+   "desc": {
+    "zh": "短纤加环氧压成玻纤板的替身，电路板线照收。",
+    "en": "Short fibre and epoxy press into board stock the circuit line accepts."
+   },
+   "pos": [
+    7,
+    3
+   ],
+   "requires": [
+    "machine:comp_chop"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "glass_fiber_sheet",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "epoxy_resin",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_wing",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "胶接机翼",
+    "en": "Bonded wings"
+   },
+   "desc": {
+    "zh": "梁做主梁、板做蒙皮胶在一起，一次出二十四格机翼，不用布和木棍。",
+    "en": "Bond a beam spar to panel skins for twenty four wing cells, no cloth or sticks."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "machine:comp_ndt_beam",
+    "machine:comp_ndt_panel"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_wing_bond_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "composite_panel",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_blade",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "胶接桨叶",
+    "en": "Bonded propellers"
+   },
+   "desc": {
+    "zh": "桨叶只受长向力，两根单向梁就是一具推进桨。",
+    "en": "A blade is loaded along its length, so two unidirectional beams make a propeller."
+   },
+   "pos": [
+    7,
+    -1
+   ],
+   "requires": [
+    "machine:comp_ndt_beam"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "comp_blade_bond_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "composite_beam",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_tank",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "胶接贮箱",
+    "en": "Bonded rocket tank"
+   },
+   "desc": {
+    "zh": "复合贮箱用板做筒、梁做环框，内衬一层铝，火箭厂的钛料省下来。",
+    "en": "Panel barrel, beam frames and an aluminium liner spare the rocket plant its titanium."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:comp_wing"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rocket_tank",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "composite_panel",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:comp_supply",
+   "chapter": "machine:composite",
+   "title": {
+    "zh": "交付结构件",
+    "en": "Ship structures"
+   },
+   "desc": {
+    "zh": "大宗订单：一批梁和板。热压罐怎么分炉决定交得多快。",
+    "en": "A bulk order of beams and panels. How you load the ovens sets the pace."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:comp_ndt_beam",
+    "machine:comp_ndt_panel"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "composite_panel",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "carbon_tow",
+     "count": 32
+    }
+   ]
+  }
+ ]
+}

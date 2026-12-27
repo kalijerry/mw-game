@@ -6,7 +6,7 @@ use crate::game::VoxelGame;
 use crate::survival::Survival;
 use mw_fluidfield::reservoir::{Bit, Mud, Reservoir};
 use mw_fluidfield::FieldMap;
-use mw_player::{FrameInput, FrameOutput};
+use mw_player::{FrameInput, Hit};
 use mw_worldgen::LatticeFields;
 
 impl VoxelGame {
@@ -14,7 +14,7 @@ impl VoxelGame {
     pub(crate) fn pick_well_survey(
         &mut self,
         input: &FrameInput,
-        out: &FrameOutput,
+        target: Option<Hit>,
         survival: Option<&Survival<'_>>,
         notes: &mut Vec<String>,
     ) -> bool {
@@ -22,7 +22,7 @@ impl VoxelGame {
         if held.is_none_or(|d| d.key != "well_gauge") {
             return false;
         }
-        let Some(hit) = out.target.filter(|_| input.use_pressed) else {
+        let Some(hit) = target.filter(|_| input.use_pressed) else {
             return false;
         };
         let field = LatticeFields::new(self.land_seed())
