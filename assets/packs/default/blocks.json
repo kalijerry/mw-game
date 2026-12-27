@@ -21855,7 +21855,7 @@
       "model": "faces",
       "rig": "jacket_reactor_t4"
     },
-    "base:jig_t3": {
+    "base:jig_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
@@ -21864,7 +21864,7 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces",
-      "rig": "jig_t3"
+      "rig": "jig_t2"
     },
     "base:kiln_brick": {
       "faces": {
@@ -30737,7 +30737,7 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
-    "base:roaster_t3": {
+    "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
@@ -30746,7 +30746,7 @@
         "up": "tech_pearl_top_t3"
       },
       "model": "faces",
-      "rig": "roaster_t3"
+      "rig": "roaster_t2"
     },
     "base:robot_arm": {
       "faces": {
@@ -49606,7 +49606,7 @@
       "model": "faces",
       "rig": "steam_generator"
     },
-    "base:steam_hammer_t3": {
+    "base:steam_hammer_t2": {
       "emission": 0.35,
       "faces": {
         "down": "tech_pearl_top_t3",
