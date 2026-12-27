@@ -167,6 +167,39 @@ const ENDGAME: &[&str] = &[
     "dense_core_shelf",
 ];
 
+/// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
+const DUPLICATES: &[&str] = &[
+    "brush_paint",
+    "glow_brush",
+    "spray_can",
+    "scraper",
+    "paint_uv",
+    "chalk",
+    "blueprint_sheet",
+    "blueprint_scanner",
+    "blueprint_book",
+    "lamp_bulb",
+    "filament",
+    "mantle",
+    "floodlight_fuel",
+];
+
+/// 背后的功能没有做、做了也和现有物品重复的：换外观的刻刀、书信、喷灯和它的背包
+/// 液罐；荧光灯和吸顶灯、灯带只差耗电数字。
+const UNBUILT: &[&str] = &[
+    "chisel",
+    "letter",
+    "blowtorch",
+    "canister_copper",
+    "fluorescent_tube",
+    "fluorescent_panel",
+];
+
+/// 键在 [`UNBUILT`] 里：连方块形态也不登记。
+pub(crate) fn is_unbuilt(key: &str) -> bool {
+    UNBUILT.contains(&key)
+}
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -177,6 +210,8 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(BIO)
             .chain(POWER)
             .chain(ENDGAME)
+            .chain(DUPLICATES)
+            .chain(UNBUILT)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -194,6 +229,8 @@ pub fn is_retired(key: &str) -> bool {
         || BIO.contains(&key)
         || POWER.contains(&key)
         || ENDGAME.contains(&key)
+        || DUPLICATES.contains(&key)
+        || UNBUILT.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))
