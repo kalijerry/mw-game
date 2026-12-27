@@ -1176,7 +1176,10 @@
       "tier": "2",
       "role": "最适温度温：培养罐内把鲜奶转成奶酪凝乳，批量供给厨房；不消耗，放入菌种位",
       "origin": "补充",
-      "phase": "later"
+      "phase": "later",
+      "existing": [
+        "base:strain_lactic"
+      ]
     },
     {
       "file": "content-supplement",

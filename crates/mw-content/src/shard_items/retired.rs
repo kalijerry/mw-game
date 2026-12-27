@@ -6,10 +6,47 @@
 
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
-    "wheat", "rye", "rice", "maize", "carrot", "cabbage", "potato", "bean", "pumpkin", "tomato",
-    "chili", "melon", "berry", "fiber", "coffee", "tea", "hops", "grape", "cane", "flax", "bamboo",
-    "cactus", "glowcap", "cocoa", "peanut", "cucumber", "garlic", "leek", "beet", "barley",
-    "cotton", "sunseed", "herb", "shroom",
+    "wheat",
+    "rye",
+    "rice",
+    "maize",
+    "carrot",
+    "cabbage",
+    "potato",
+    "bean",
+    "pumpkin",
+    "tomato",
+    "chili",
+    "melon",
+    "berry",
+    "fiber",
+    "coffee",
+    "tea",
+    "hops",
+    "grape",
+    "cane",
+    "flax",
+    "bamboo",
+    "cactus",
+    "glowcap",
+    "cocoa",
+    "peanut",
+    "cucumber",
+    "garlic",
+    "leek",
+    "beet",
+    "barley",
+    "cotton",
+    "sunseed",
+    "herb",
+    "shroom",
+    "ore_iron",
+    "ore_copper",
+    "ore_tin",
+    "ore_lead",
+    "ore_zinc",
+    "ore_nickel",
+    "ore_gold",
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
@@ -40,17 +77,38 @@ const LOGISTICS: &[&str] = &[
     "vault_upgrade_t6",
 ];
 
+/// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
+/// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
+const BIO: &[&str] = &[
+    "seed_ore_iron",
+    "seed_ore_copper",
+    "seed_ore_tin",
+    "seed_ore_lead",
+    "seed_ore_zinc",
+    "seed_ore_nickel",
+    "seed_ore_gold",
+    "bee_princess",
+    "skep",
+    "wild_hive",
+    "strain_template",
+    "tool_genome_scanner",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS
-        .iter()
-        .map(|crop| format!("crop_{crop}"))
-        .chain(OTHERS.iter().chain(LOGISTICS).map(|key| (*key).to_owned()))
+    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
+        OTHERS
+            .iter()
+            .chain(LOGISTICS)
+            .chain(BIO)
+            .map(|key| (*key).to_owned()),
+    )
 }
 
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || BIO.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

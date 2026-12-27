@@ -1567,24 +1567,128 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_arid",
+      "texture": "item/comb_arid"
+    },
+    {
+      "key": "base:comb_berried",
+      "texture": "item/comb_berried"
+    },
+    {
+      "key": "base:comb_boggy",
+      "texture": "item/comb_boggy"
+    },
+    {
+      "key": "base:comb_bolls",
+      "texture": "item/comb_bolls"
+    },
+    {
       "key": "base:comb_bone",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_brimstone",
+      "texture": "item/comb_brimstone"
+    },
+    {
+      "key": "base:comb_brine",
+      "texture": "item/comb_brine"
+    },
+    {
+      "key": "base:comb_briny",
+      "texture": "item/comb_briny"
+    },
+    {
+      "key": "base:comb_caustic",
+      "texture": "item/comb_caustic"
+    },
+    {
+      "key": "base:comb_chalk",
+      "texture": "item/comb_chalk"
+    },
+    {
+      "key": "base:comb_cinder",
+      "texture": "item/comb_cinder"
+    },
+    {
+      "key": "base:comb_coalseam",
+      "texture": "item/comb_coalseam"
     },
     {
       "key": "base:comb_compost",
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_crystal",
+      "texture": "item/comb_crystal"
+    },
+    {
+      "key": "base:comb_cultured",
+      "texture": "item/comb_cultured"
+    },
+    {
       "key": "base:comb_deep",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_dew",
+      "texture": "item/comb_dew"
+    },
+    {
+      "key": "base:comb_downy",
+      "texture": "item/comb_downy"
+    },
+    {
+      "key": "base:comb_dye_azure",
+      "texture": "item/comb_dye_azure"
+    },
+    {
+      "key": "base:comb_dye_black",
+      "texture": "item/comb_dye_black"
     },
     {
       "key": "base:comb_dye_blue",
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_dye_cyan",
+      "texture": "item/comb_dye_cyan"
+    },
+    {
+      "key": "base:comb_dye_green",
+      "texture": "item/comb_dye_green"
+    },
+    {
+      "key": "base:comb_dye_lime",
+      "texture": "item/comb_dye_lime"
+    },
+    {
+      "key": "base:comb_dye_magenta",
+      "texture": "item/comb_dye_magenta"
+    },
+    {
+      "key": "base:comb_dye_orange",
+      "texture": "item/comb_dye_orange"
+    },
+    {
       "key": "base:comb_dye_red",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_dye_rose",
+      "texture": "item/comb_dye_rose"
+    },
+    {
+      "key": "base:comb_dye_teal",
+      "texture": "item/comb_dye_teal"
+    },
+    {
+      "key": "base:comb_dye_violet",
+      "texture": "item/comb_dye_violet"
+    },
+    {
+      "key": "base:comb_dye_white",
+      "texture": "item/comb_dye_white"
     },
     {
       "key": "base:comb_dye_yellow",
@@ -1599,12 +1703,44 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_flax",
+      "texture": "item/comb_flax"
+    },
+    {
+      "key": "base:comb_fleecy",
+      "texture": "item/comb_fleecy"
+    },
+    {
       "key": "base:comb_frost",
       "texture": "item/parcel"
     },
     {
       "key": "base:comb_fruit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_glacier",
+      "texture": "item/comb_glacier"
+    },
+    {
+      "key": "base:comb_gluey",
+      "texture": "item/comb_gluey"
+    },
+    {
+      "key": "base:comb_herbal",
+      "texture": "item/comb_herbal"
+    },
+    {
+      "key": "base:comb_humus",
+      "texture": "item/comb_humus"
+    },
+    {
+      "key": "base:comb_kaolin",
+      "texture": "item/comb_kaolin"
+    },
+    {
+      "key": "base:comb_kiln",
+      "texture": "item/comb_kiln"
     },
     {
       "key": "base:comb_marsh",
@@ -1615,12 +1751,36 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_mineral",
+      "texture": "item/comb_mineral"
+    },
+    {
+      "key": "base:comb_mutant",
+      "texture": "item/comb_mutant"
+    },
+    {
       "key": "base:comb_nectar",
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_nectarine",
+      "texture": "item/comb_nectarine"
+    },
+    {
+      "key": "base:comb_nutrient",
+      "texture": "item/comb_nutrient"
+    },
+    {
       "key": "base:comb_oil",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_ore_bauxite",
+      "texture": "item/comb_ore_bauxite"
+    },
+    {
+      "key": "base:comb_ore_chromium",
+      "texture": "item/comb_ore_chromium"
     },
     {
       "key": "base:comb_ore_copper",
@@ -1643,12 +1803,44 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_ore_platinum",
+      "texture": "item/comb_ore_platinum"
+    },
+    {
+      "key": "base:comb_ore_silver",
+      "texture": "item/comb_ore_silver"
+    },
+    {
       "key": "base:comb_ore_tin",
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_ore_titanium",
+      "texture": "item/comb_ore_titanium"
+    },
+    {
+      "key": "base:comb_ore_tungsten",
+      "texture": "item/comb_ore_tungsten"
+    },
+    {
+      "key": "base:comb_ore_uranium",
+      "texture": "item/comb_ore_uranium"
+    },
+    {
       "key": "base:comb_ore_zinc",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_pollener",
+      "texture": "item/comb_pollener"
+    },
+    {
+      "key": "base:comb_pulp",
+      "texture": "item/comb_pulp"
+    },
+    {
+      "key": "base:comb_resinous",
+      "texture": "item/comb_resinous"
     },
     {
       "key": "base:comb_seed",
@@ -1663,8 +1855,28 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:comb_snowy",
+      "texture": "item/comb_snowy"
+    },
+    {
+      "key": "base:comb_sovereign",
+      "texture": "item/comb_sovereign"
+    },
+    {
+      "key": "base:comb_sporing",
+      "texture": "item/comb_sporing"
+    },
+    {
+      "key": "base:comb_stone",
+      "texture": "item/comb_stone"
+    },
+    {
       "key": "base:comb_sugar",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:comb_tinter",
+      "texture": "item/comb_tinter"
     },
     {
       "key": "base:comb_wax",
@@ -8420,11 +8632,11 @@
     },
     {
       "key": "base:strain_acetic",
-      "texture": "item/parcel"
+      "texture": "item/strain_acetic"
     },
     {
       "key": "base:strain_cellulose",
-      "texture": "item/parcel"
+      "texture": "item/strain_cellulose"
     },
     {
       "key": "base:strain_culture",
@@ -8436,11 +8648,11 @@
     },
     {
       "key": "base:strain_fixer",
-      "texture": "item/parcel"
+      "texture": "item/strain_fixer"
     },
     {
       "key": "base:strain_lactic",
-      "texture": "item/parcel"
+      "texture": "item/strain_lactic"
     },
     {
       "key": "base:strain_leach",

@@ -90,6 +90,12 @@ impl Hive {
             ..Self::wood(id, seed)
         })
     }
+    /// 换一套模块。寿命类效果只对之后放入的蜂王生效。
+    pub fn set_mods(&mut self, m: Mods) -> Result<(), String> {
+        m.validate()?;
+        self.mods = m;
+        Ok(())
+    }
     pub fn insert_queen(&mut self, q: Queen, r: &BeeRules) -> Result<(), String> {
         if self.active.is_some() {
             return Err("queen already present".into());
