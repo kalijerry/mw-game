@@ -229,7 +229,13 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         }
         let tier = shell_tier(key);
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
-        assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
+        // 正中偏上那一格是传力件：电缆，或蒸汽时代及以前非电气机器的传动轴。
+        let shaft = items.id("drive_shaft").unwrap();
+        let count = |part| cells.iter().flatten().filter(|&&c| c == part).count();
+        assert_eq!(count(cable) + count(shaft), 1, "{key}");
+        if count(shaft) == 1 {
+            assert!(tier < 4, "{key} 是电气时代起的机器，应当用电缆");
+        }
         if !key.starts_with("solar_panel") {
             // 二、三档加工机用联动件，电气时代起和储能用继电器。
             let early = tier < 4 && !key.starts_with("battery");
