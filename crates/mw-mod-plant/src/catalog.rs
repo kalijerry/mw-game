@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::Shell;
-use mw_machine::Recipe;
+use mw_machine::{ItemId, Recipe};
 use mw_plant_hall::{Capability, HallType};
 use mw_plant_line::Res;
 use mw_plant_parts::{Module, Piece, Rigs, Role, Span};
@@ -22,6 +22,8 @@ pub struct DeviceSpec {
     pub recipe: Recipe,
     /// 首个产出是否按开工时的洁净度定片数。
     pub graded: bool,
+    /// 分级设备没达到满产时，少出的件数换成哪种可回收废料；`None` 表示不返还。
+    pub scrap: Option<ItemId>,
     /// 旁边要挨着哪些配套组件才开工；空着表示这一块就是整台。
     pub modules: Vec<Module>,
 }

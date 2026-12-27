@@ -118,7 +118,7 @@ impl Pipes {
     fn node_cells(&self) -> Vec<BlockPos> {
         self.parts
             .iter()
-            .filter(|(_, p)| **p == Part::TransferNode)
+            .filter(|(_, p)| p.is_transfer())
             .map(|(&c, _)| c)
             .collect()
     }
@@ -145,7 +145,7 @@ impl Pipes {
 
     /// 这一格是不是传输节点。
     pub fn is_node(&self, cell: BlockPos) -> bool {
-        self.parts.get(&cell) == Some(&Part::TransferNode)
+        self.parts.get(&cell).is_some_and(|p| p.is_transfer())
     }
 
     /// 一个节点装的提速件数。
@@ -239,8 +239,10 @@ impl Pipes {
             if !dests.is_empty() {
                 cfg.ptr %= dests.len() as u32;
             }
+            let fetches = self.parts.get(&cell) == Some(&Part::Retriever);
             runs.push(NodeRun {
                 pos: cell,
+                home: fetches.then_some(found.source),
                 source,
                 dests,
                 cfg,
@@ -250,7 +252,7 @@ impl Pipes {
             });
         }
         self.node_cfg
-            .retain(|c, _| self.parts.get(c) == Some(&Part::TransferNode));
+            .retain(|c, _| self.parts.get(c).is_some_and(|p| p.is_transfer()));
         self.nodes.write().unwrap_or_else(|e| e.into_inner()).runs = runs;
         self.settle_flights()
     }
