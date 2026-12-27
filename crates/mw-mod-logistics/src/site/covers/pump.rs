@@ -1,6 +1,6 @@
 //! 泵件：贴在机器或储罐一个面上，和相邻的机器或储罐之间按 250 毫秒一拍搬液体。
 //!
-//! 机器取第一个输出罐当来源、第一个输入罐当目标，和流体管一致。搬运规则在
+//! 来源按泵件设置选输出罐，目标取第一个输入罐。搬运规则在
 //! `mw_logistics::logistics_machine_covers::PumpCover`，放不下的液体不会被抽走。
 
 use super::cfg::STEP;
@@ -63,9 +63,14 @@ fn open(
     world: &World,
     pos: BlockPos,
     source: bool,
+    outlet: u8,
 ) -> Option<Shared<Tank>> {
+    let slot = if source { usize::from(outlet - 1) } else { 0 };
     if let Some(id) = factory.machines.machine_at(pos) {
-        return factory.machine_tank(id, source, 0);
+        return factory.machine_tank(id, source, slot);
+    }
+    if slot != 0 {
+        return None;
     }
     tanks.tank_at(world, pos)
 }
@@ -77,14 +82,18 @@ impl Covers {
         let mut set = self.fluids.write().unwrap_or_else(|e| e.into_inner());
         for &(pos, face) in &self.pending.keys {
             let old = set.0.remove(&(pos, face));
-            let Some(cfg @ &CoverCfg::Pump { tier, pull }) = self.cfg.get(&(pos, face)) else {
-                continue;
-            };
             let other = pos.offset(STEP[usize::from(face)]);
-            let Some(host) = open(factory, tanks, world, pos, !pull) else {
+            let Some(cfg @ &CoverCfg::Pump { tier, pull, outlet }) = self.cfg.get(&(pos, face))
+            else {
+                tanks.set_outlet(pos, other, None);
                 continue;
             };
-            let Some(far) = open(factory, tanks, world, other, pull) else {
+            // 对面是管格时只选罐，管线仍用自己的时钟与流量预算，不能再额外泵一份。
+            tanks.set_outlet(pos, other, (!pull).then_some(outlet));
+            let Some(host) = open(factory, tanks, world, pos, !pull, outlet) else {
+                continue;
+            };
+            let Some(far) = open(factory, tanks, world, other, pull, outlet) else {
                 continue;
             };
             let dir = if pull {

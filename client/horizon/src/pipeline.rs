@@ -29,34 +29,52 @@ pub(crate) struct Pipeline {
     pub(crate) format: TextureFormat,
 }
 
+/// 最高档的入口。
+const FAR_TOP: &str = "@fragment\nfn far_top(";
+
 /// 拼好的着色器源码。多重采样时深度贴图类型不同。
-pub fn source(samples: u32) -> String {
+/// `early` 让最高档先比深度再追踪，要显卡支持；写出的深度不会比三角形更近，画面不变。
+pub fn source(samples: u32, early: bool) -> String {
     let kind = if samples > 1 {
         "texture_depth_multisampled_2d"
     } else {
         "texture_depth_2d"
     };
+    let shader = include_str!("shader.wgsl");
+    let shader = if early {
+        shader.replace(
+            FAR_TOP,
+            &format!("@early_depth_test(greater_equal)\n{FAR_TOP}"),
+        )
+    } else {
+        shader.into()
+    };
     format!(
         "@group(0) @binding(1) var depth: {kind};\n\
          fn depth_at(p: vec2<i32>) -> f32 {{ return textureLoad(depth, p, 0); }}\n\
-         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}",
+         fn depth_size() -> vec2<u32> {{ return textureDimensions(depth); }}\n{}\n{}\n{}",
         mw_graphics::effect::WATER_BODY,
-        include_str!("shader.wgsl")
+        include_str!("cell.wgsl"),
+        shader
     )
 }
 
 impl Pipeline {
     pub(crate) fn new(device: &Device, samples: u32, format: TextureFormat, top: bool) -> Self {
+        let early = top
+            && device
+                .features()
+                .contains(Features::SHADER_EARLY_DEPTH_TEST);
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("horizon"),
-            source: ShaderSource::Wgsl(source(samples).into()),
+            source: ShaderSource::Wgsl(source(samples, early).into()),
         });
         let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
             label: Some("horizon"),
             layout: None,
             vertex: VertexState {
                 module: &module,
-                entry_point: Some("corner"),
+                entry_point: Some(if top { "corner_top" } else { "corner" }),
                 compilation_options: Default::default(),
                 buffers: &[],
             },
@@ -120,9 +138,12 @@ mod shader_tests {
 
     #[test]
     fn every_shader_is_valid() {
-        let sources: Vec<String> = [1, 4].map(super::source).into();
+        let sources: Vec<String> = [1, 4].map(|n| super::source(n, false)).into();
         for (i, source) in sources.iter().enumerate() {
             validate(source).unwrap_or_else(|e| panic!("第 {i} 份：\n{e}"));
+            let early = super::source([1, 4][i], true);
+            validate(&early).unwrap_or_else(|e| panic!("第 {i} 份，先比深度：\n{e}"));
+            assert_ne!(&early, source);
         }
         let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let missing = unlisted(&src, &sources).expect("读源码目录");
