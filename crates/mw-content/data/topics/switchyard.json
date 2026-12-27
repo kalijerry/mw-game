@@ -1,0 +1,24 @@
+{
+  "given": [
+    [
+      "steel_galvanized",
+      "Plant",
+      "switchyard"
+    ],
+    [
+      "punch_offcut",
+      "Plant",
+      "switchyard"
+    ],
+    [
+      "switch_cabinet",
+      "Plant",
+      "switchyard"
+    ],
+    [
+      "switch_cabinet_miswired",
+      "Plant",
+      "switchyard"
+    ]
+  ]
+}
