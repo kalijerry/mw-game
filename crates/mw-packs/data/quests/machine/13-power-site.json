@@ -1,0 +1,528 @@
+{
+ "chapters": [
+  {
+   "id": "machine:site_power",
+   "title": {
+    "zh": "看地方发电",
+    "en": "Power by place"
+   },
+   "group": {
+    "zh": "电力",
+    "en": "Power"
+   },
+   "icon": "tidal_turbine_t2",
+   "order": 136
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:site_tidal_build",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "造潮汐机",
+    "en": "Build a tidal turbine"
+   },
+   "desc": {
+    "zh": "潮汐机吃的是海水涨落，先在工作台装一台。",
+    "en": "A tidal turbine lives off the sea; assemble one first."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tidal_turbine_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_tidal_place",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "海边下水",
+    "en": "Into the surf"
+   },
+   "desc": {
+    "zh": "放在海平面上下两格、周围有水的地方，离海远了不转。",
+    "en": "Set it within two blocks of sea level with water around."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:site_tidal_build"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tidal_turbine_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_tidal_array",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "潮汐阵",
+    "en": "Tidal row"
+   },
+   "desc": {
+    "zh": "水格越多出力越高，十格水满发。多造三台交去铺一排。",
+    "en": "More water means more output. Ship three more."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:site_tidal_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tidal_turbine_t2",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_tidal_buffer",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "平潮储能",
+    "en": "Ride out slack water"
+   },
+   "desc": {
+    "zh": "每五分钟有一次停潮，配上储能柜才不断电。",
+    "en": "Slack water comes every five minutes; store for it."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:site_tidal_array"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "battery_t2",
+      "battery_t3"
+     ],
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_vent_find",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "寻找喷气孔",
+    "en": "Find the vents"
+   },
+   "desc": {
+    "zh": "蒸林地表有成对的地热热源区，也就是喷气孔，挖不走，电站要建过去。",
+    "en": "Steam forests hide paired geothermal vents; build where they are."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "geothermal_well_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t1",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_vent_well",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "架在喷气孔上",
+    "en": "Tap a vent"
+   },
+   "desc": {
+    "zh": "地热井挨着喷气孔就出电。先把线缆带到蒸林去。",
+    "en": "A well beside a vent makes power. Bring cable to the forest."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:site_vent_find"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t1",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_vent_reinject",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "回灌",
+    "en": "Reinject"
+   },
+   "desc": {
+    "zh": "喷气孔的热水结垢，井边放一格水回灌才不打六折。",
+    "en": "Vent brine scales; a water cell beside the well stops the cut."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:site_vent_well"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "bucket_water",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "geothermal_well_t1",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_vent_station",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "蒸林电站",
+    "en": "Steam forest station"
+   },
+   "desc": {
+    "zh": "熔岩井到三十就封顶，双喷气孔加回灌能到四十。再交三口井铺一处。",
+    "en": "Lava caps at thirty; two vents with water reach forty."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:site_vent_reinject"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "geothermal_well_t1",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t2",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_heat_build",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "余热回收机",
+    "en": "Heat recovery"
+   },
+   "desc": {
+    "zh": "贴着正在加工的机器放，回收它耗电的四分之一。",
+    "en": "Beside a working machine it returns a quarter of the draw."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "heat_recovery_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_heat_place",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "贴墙回收",
+    "en": "Against the line"
+   },
+   "desc": {
+    "zh": "六个面挨着的机器都算，停机就没电。",
+    "en": "Every face counts; an idle line gives nothing."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "machine:site_heat_build"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "heat_recovery_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_heat_line",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "一线四收",
+    "en": "Four on the line"
+   },
+   "desc": {
+    "zh": "再交三台插进生产线，机器越密越好。",
+    "en": "Ship three more into the lines; dense lines recover more."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:site_heat_place"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "heat_recovery_t2",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_supply_tidal",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "给海边送料",
+    "en": "Haul to the coast"
+   },
+   "desc": {
+    "zh": "海边电站的维护件要从主厂运过去。",
+    "en": "The coastal plant needs parts from home."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "requires": [
+    "machine:site_tidal_array"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t2",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "gear",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_supply_vent",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "给蒸林送料",
+    "en": "Haul to the steam forest"
+   },
+   "desc": {
+    "zh": "蒸林远，一趟把线和板带够。",
+    "en": "It is a long way; bring wire and plates."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "machine:site_vent_station"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "wire",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "iron_plate",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:site_supply_line",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "产线扩建",
+    "en": "Grow the line"
+   },
+   "desc": {
+    "zh": "回收机省下的电接着扩产，交一批零件。",
+    "en": "Spend the recovered power on more output."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "machine:site_heat_line"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "circuit",
+     "count": 32
+    },
+    {
+     "type": "submit",
+     "item": "drive_shaft",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:site_all",
+   "chapter": "machine:site_power",
+   "title": {
+    "zh": "看地方发电",
+    "en": "Power by place"
+   },
+   "desc": {
+    "zh": "三处电站并进一张网，交一批高压线缆。",
+    "en": "Tie all three sites into one grid."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "requires": [
+    "machine:site_tidal_array",
+    "machine:site_vent_station",
+    "machine:site_heat_line"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "cable_t3",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t3",
+     "count": 32
+    }
+   ]
+  }
+ ]
+}

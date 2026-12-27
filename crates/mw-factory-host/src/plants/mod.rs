@@ -10,6 +10,7 @@ mod air;
 mod alum;
 mod assembly;
 mod battery;
+mod beam;
 mod car;
 mod cement;
 #[cfg(test)]

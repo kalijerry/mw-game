@@ -194,4 +194,12 @@ fn one_order_keeps_two_steel_halls_busy() {
     let used = (200 - yard.stock("coal"), 300 - yard.stock("iron_ore"));
     assert!((32..=48).contains(&used.0), "{used:?}");
     assert!((48..=72).contains(&used.1), "{used:?}");
+
+    // 把跑完的工厂交给服务端：下一次巡查时任务书打勾。
+    let (_dir, mut st) = server();
+    st.quests_for_test(&["works:order_done"]);
+    assert!(!st.quest_done_for_test("works:order_done"));
+    st.factory = Some(yard.host);
+    crate::authority::quest::step(&mut st).unwrap();
+    assert!(st.quest_done_for_test("works:order_done"));
 }

@@ -175,11 +175,14 @@ fn a_capsule_feeds_the_other_dimension_and_returns() {
     let dir = tempfile::tempdir().unwrap();
     let main = DimensionId::main();
     let mut st = stocked(dir.path());
+    st.quests_for_test(&[LANDED]);
     run(&mut st, 10);
+    assert!(!st.quest_done_for_test(LANDED), "还在路上不算送到");
     assert_eq!(stock(&mut st, &far(), "iron_ingot"), 2_000);
     assert_eq!(stock(&mut st, &main, "iron_ingot"), 0);
     run(&mut st, 60);
     assert_eq!(stock(&mut st, &main, "iron_ingot"), 1_000);
+    assert!(st.quest_done_for_test(LANDED), "送到了任务书打勾");
     assert_eq!(stock(&mut st, &far(), T5), 0);
     run(&mut st, 65);
     assert_eq!(stock(&mut st, &far(), T5), 1);

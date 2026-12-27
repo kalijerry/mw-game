@@ -1,6 +1,6 @@
 # 外域与浮礁（base:outer）
 
-共 25 个任务。本文件由任务数据生成，不要手改。
+共 26 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -11,6 +11,7 @@
 | base:outer_near_pad | 近外域控制台 | base:outer_near_adapters | 放置 近外域控制台 ×1 | coke ×16 |
 | base:outer_gauge | 额度读得见 | base:outer_near_parts | 合成 suit_gauge ×1 | suit_recharge_pack ×2 |
 | base:outer_near_visit | 第一次离开本土 | base:outer_near_pad、base:outer_near_parts | 抵达 base:near | suit_recharge_pack ×2 |
+| base:outer_fuel_cell | 装填航段燃料 | base:outer_near_pad | 交付 fuel_cell ×4 | oxidizer ×8 |
 | base:outer_packs | 补给包备在身上 | base:outer_gauge | 持有 suit_recharge_pack ×8 | plate_aluminum ×8 |
 | base:outer_near_supply | 近外域采样供货 | base:outer_near_visit | 交付 harvest_near_spore ×8；交付 harvest_near_rime ×8 | mat_seal_gasket ×4；mat_insulating_foam ×4 |
 | base:outer_regolith | 就地取材 | base:outer_near_visit | 挖掘 regolith_t1 ×32 | 碎石 ×32 |
