@@ -137,9 +137,9 @@ async fn the_server_toggles_rotates_and_chisels_only_with_its_own_conditions() -
     assert_eq!(moved.pose.feet, mw_wire::wire_feet([0.5, 1.0, 1.4]));
     assert!(click(c, 4, UNDERFOOT).await.is_err());
     assert!(click(c, 5, CRACKED).await.is_err());
-    // 导线转一次：导线与谜题灯两格一起改。
+    // 导线转一次：转动导线、点灯、边框变奖励台共三格。
     let turned = click(c, 6, WIRE).await?;
-    assert_eq!(turned.placements, open.placements + 2);
+    assert_eq!(turned.placements, open.placements + 3);
     u.auth.save_at_boundary(&dir)?;
     assert_eq!(on_disk(WOOD)?, "base:door_wood_open");
     assert_eq!(on_disk(STEEL)?, "base:door_steel");
