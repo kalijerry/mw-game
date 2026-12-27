@@ -5,6 +5,9 @@ use mw_items::expand::UPGRADE_SLOTS;
 use mw_items::player::{HOTBAR, PLAYER_SLOTS};
 use mw_items::player_trinkets::TRINKET_SLOTS;
 
+mod bag;
+pub(crate) use bag::Bag;
+
 use crate::draw::Rect;
 use crate::slots::{Region, Target};
 use crate::theme::*;
@@ -27,7 +30,9 @@ pub(crate) struct Layout {
     pub diet_box: Option<Rect>,
     /// 窄屏下饮食面板以覆层形式盖在装备侧翼之上。
     pub compact_diet: bool,
-    /// 挂在最左侧的收纳包小窗。
+    /// 背包升级小窗，背着背包时挂在最左侧。
+    pub up_box: Option<Rect>,
+    /// 收纳包小窗。
     pub pack_box: Option<Rect>,
     /// 随身界面里的动态装备人物框。
     pub figure: Option<Rect>,
@@ -68,7 +73,7 @@ fn slot(x: f32, y: f32) -> Rect {
 
 /// 标准布局入口（默认收起饮食面板），供 `tallest_panel` / `widest_panel` 与工作台复用。
 pub(crate) fn layout(size: (f32, f32), dim: usize, capacity: usize, pack: usize) -> Layout {
-    layout_with_diet(size, dim, capacity, pack, dim == 2, false)
+    layout_with_diet(size, dim, capacity, pack, dim == 2, false, Bag::default())
 }
 
 /// 完整布局计算，支持生存随身背包的饮食营养平衡面板展开与窄屏安全折算。
@@ -79,6 +84,7 @@ pub(crate) fn layout_with_diet(
     pack: usize,
     show_diet_tab: bool,
     diet_open: bool,
+    bag: Bag,
 ) -> Layout {
     let main_rows = main_rows(capacity);
     let width = 9.0 * STEP + 2.0 * PAD;
@@ -95,13 +101,19 @@ pub(crate) fn layout_with_diet(
         + PAD;
     let equip_side = if personal { equip_w + BOX_GAP } else { 0.0 };
     let pack_side = if pack > 0 { pack_w + BOX_GAP } else { 0.0 };
+    let up_side = if bag.slots > 0 {
+        bag.size().0 + BOX_GAP
+    } else {
+        0.0
+    };
     let want_diet = diet_tab && diet_open;
     let inline_diet =
-        want_diet && size.0 >= width + equip_side + pack_side + DIET_W + BOX_GAP + 16.0;
+        want_diet && size.0 >= width + equip_side + pack_side + up_side + DIET_W + BOX_GAP + 16.0;
     let diet_side = if inline_diet { DIET_W + BOX_GAP } else { 0.0 };
-    let side = pack_side + diet_side + equip_side;
+    let side = up_side + pack_side + diet_side + equip_side;
     let outer_h = height
         .max(if pack > 0 { pack_h } else { 0.0 })
+        .max(if bag.slots > 0 { bag.size().1 } else { 0.0 })
         .max(if personal { equip_h } else { 0.0 });
     let rect = Rect::new(
         ((size.0 - width - side) / 2.0).floor().max(0.0),
@@ -110,13 +122,15 @@ pub(crate) fn layout_with_diet(
         outer_h,
     );
     let window = Rect::new(rect.x + side, rect.y, width, height);
-    let pack_box = (pack > 0).then(|| Rect::new(rect.x, rect.y, pack_w, pack_h));
+    let up_box = (bag.slots > 0).then(|| Rect::new(rect.x, rect.y, bag.size().0, bag.size().1));
+    let left = rect.x + up_side;
+    let pack_box = (pack > 0).then(|| Rect::new(left, rect.y, pack_w, pack_h));
     let equip_box =
-        personal.then(|| Rect::new(rect.x + pack_side + diet_side, rect.y, equip_w, equip_h));
+        personal.then(|| Rect::new(left + pack_side + diet_side, rect.y, equip_w, equip_h));
     let compact_diet = want_diet && !inline_diet;
     let diet_box = if inline_diet {
         Some(Rect::new(
-            rect.x + pack_side,
+            left + pack_side,
             rect.y,
             DIET_W,
             height.min(344.0),
@@ -229,7 +243,11 @@ pub(crate) fn layout_with_diet(
             }
         }
     }
+    if let Some(b) = up_box.filter(|_| !compact_diet) {
+        bag.place(b, &mut slots);
+    }
     Layout {
+        up_box,
         rect,
         window,
         equip_box,
@@ -249,16 +267,21 @@ pub(crate) fn layout_with_diet(
 /// 背包扩到最大时，最高的那个界面（背包或机器窗口）的高度。
 /// 外壳窗口比它矮时应缩小界面，免得面板超出屏幕。
 pub fn tallest_panel() -> f32 {
-    let inventory = layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36).rect.h;
+    let inventory = layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36)
+        .rect
+        .h
+        .max(Bag::LARGEST.size().1);
     inventory.max(machine_height(140.0, PLAYER_SLOTS + 3 * 9))
 }
 
 /// 背包扩到最大时，最宽的那个界面的宽度。
 pub fn widest_panel() -> f32 {
-    layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36)
+    let side = Bag::LARGEST.size().0 + BOX_GAP;
+    let widest = layout((0.0, 0.0), 3, PLAYER_SLOTS + 3 * 9, 36)
         .rect
         .w
-        .max(layout((0.0, 0.0), 2, PLAYER_SLOTS + 3 * 9, 36).rect.w)
+        .max(layout((0.0, 0.0), 2, PLAYER_SLOTS + 3 * 9, 36).rect.w);
+    widest + side
 }
 
 /// 机器窗口里主背包的行数，至少三行。

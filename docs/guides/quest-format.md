@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | `have` | `item`、`count` | 背包里同时持有，不收走；达到过就一直算数 |
 | `submit` | `item`、`count` | 交出并收走，可分多次、多人凑齐 |
-| `craft` | `item`、`count` | 解锁后合成 |
+| `craft` | `item`、`count` | 解锁后手工合成（随身或工作台）；机器做出来的不算，改用 `place` 或 `have` |
 | `place` / `break` | `block`、`count` | 解锁后放置或挖掘 |
 | `kill` | `mob`、`count` | 解锁后击败 |
 | `visit` | `dimension`、`at`、`radius` | 到过某维度；`at` 写 `[x, z]` 时要走到附近 |
@@ -112,4 +112,6 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 进度按队伍记在世界里，没入队的玩家各记各的，入队时并进队伍。挖掘、放置、手工合成和近战击败在命令成功时记；持有物品、到达位置和可重复任务的冷却每秒巡查一次。领奖和交付同背包改动一起写进交接日志。
 
-还没接的：工分奖励（领取时不发）、弓箭击败、玩法包的信号条件。
+还没接的：工分奖励（领取时不发）、弓箭击败。
+
+服务端现在上报的信号只有 `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。

@@ -67,6 +67,7 @@ impl Factory {
                 || self.cables.is_transformer(id)
                 || self.cables.is_diode(id)
                 || self.cables.is_bus(id)
+                || self.cables.is_drive_part(id)
                 || self.machines.is_machine(id)
                 || self.power.is_terminal(id)
         };

@@ -15,3 +15,8 @@ machine:smart
 light:workbench
 light:copper_pick
 light:silicon
+# 电力：奖励全是经验
+machine:power_renewable
+machine:power_heat
+machine:power_grid
+machine:power_nuclear

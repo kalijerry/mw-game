@@ -17,6 +17,7 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
         return Ok(());
     }
     st.quest.next_step_ms = now + EVERY_MS;
+    super::orders::finished(st)?;
     let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
     for player in online {
         let team = team_key(st, player);

@@ -39,7 +39,7 @@ const ITEMS: [(&str, &str, &str, u32, u32); 6] = [
     ("medal_warp_gate", "跃迁门勋章", "material", 1, 0xF5_D0_61),
 ];
 
-/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件和星熔合金，走完超越时代才能点火）。
+/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件、星熔合金和各大厂的成品）。
 pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
     (
         "warp_seg_structure",
@@ -47,7 +47,10 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[
             ("casing_t7", 2),
             ("stellar_alloy_ingot", 4),
-            ("plate_steel", 8),
+            ("plate_steel", 32),
+            ("concrete", 64),
+            ("profile_aluminum", 32),
+            ("substrate_glass", 16),
         ],
     ),
     (
@@ -56,7 +59,10 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[
             ("drive_t7", 2),
             ("stellar_alloy_ingot", 2),
-            ("battery_t2", 1),
+            ("copper_busbar", 32),
+            ("battery_pack_t2", 4),
+            ("solar_panel_t3", 4),
+            ("plate_rubber", 32),
             ("star_core_fuel", 2),
         ],
     ),
@@ -66,7 +72,10 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[
             ("control_board_t7", 2),
             ("stellar_alloy_ingot", 2),
-            ("quartz", 4),
+            ("ic_g4", 8),
+            ("control_board_t5", 8),
+            ("display_panel_fine", 4),
+            ("server_node", 2),
         ],
     ),
     (
@@ -76,6 +85,9 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
             ("actuator_t7", 2),
             ("casing_t7", 1),
             ("stellar_alloy_ingot", 2),
+            ("robot_builder", 1),
+            ("robot_carrier", 1),
+            ("rocket_carrier", 1),
         ],
     ),
     (

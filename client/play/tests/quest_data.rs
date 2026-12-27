@@ -9,11 +9,12 @@ use mw_play::{source_book, Edition};
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[];
 const DIMENSIONS: &[&str] = &["base:far"];
-const SIGNALS: &[&str] = &[];
+const SIGNALS: &[&str] = &["vault:order_done"];
 
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    handmade: BTreeSet<String>,
 }
 
 impl Game {
@@ -30,6 +31,10 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            handmade: (recipes.all().iter())
+                .filter(|r| r.is_grid() || r.station == "hand")
+                .map(|r| items.get(r.output.item).key.clone())
+                .collect(),
         };
         for id in items.ids() {
             let key = items.get(id).key.clone();
@@ -52,6 +57,9 @@ impl Known for Game {
     }
     fn obtainable(&self, k: &str) -> bool {
         self.obtainable.contains(k)
+    }
+    fn handmade(&self, k: &str) -> bool {
+        self.handmade.contains(k)
     }
     fn mob(&self, k: &str) -> bool {
         MOBS.contains(&k)
