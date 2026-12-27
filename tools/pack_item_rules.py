@@ -8,6 +8,13 @@ from pack_item_rules_wide import WIDE_RULES
 
 RULES = """
 shock_powder | sack ~leaf
+fireclay | dust bronze
+grog | lump amber
+green_fireclay_brick | bricks wood
+green_silica_brick | bricks glass
+silica_brick | bricks pearl
+magnesia | dust pearl
+magnesia_brick | bricks bronze
 lithium_salt | dust water
 separator_film | plaque glass
 electrode_slurry | dust violet

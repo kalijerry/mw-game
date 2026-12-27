@@ -90,6 +90,7 @@ def ingot_mould():
     return rig((3, 1, 2), group(still), group(melt, when=RUN))
 
 
-RIGS = {name: make for name, make in (("coke_oven", coke_oven), ("gas_boiler", gas_boiler), ("tunnel_kiln", tunnel_kiln), ("hot_stove", hot_stove),
+RIGS = {name: make for name, make in (("steam_coke_oven", coke_oven), ("gas_boiler", gas_boiler), ("tunnel_kiln", tunnel_kiln), ("hot_stove", hot_stove),
                                       ("iron_blast_furnace", blast_furnace), ("desulfur_ladle", desulfur_ladle), ("steel_converter", converter), ("acid_converter", converter), ("ingot_mould", ingot_mould))}
-BLOCKS = {name: name for name in RIGS}
+# 造型名要全主题唯一：钢铁厂已经用了 coke_oven。
+BLOCKS = {name.removeprefix("steam_"): name for name in RIGS}
