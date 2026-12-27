@@ -155,6 +155,8 @@ pub const NIGHT_IDLE: u8 = 39;
 pub const NO_TIDE_IDLE: u8 = 40;
 /// 余热回收机六个面上没有在用电的机器。
 pub const NO_WASTE_IDLE: u8 = 41;
+/// 危险工序旁边挤着别的机器。
+pub const CROWDED_IDLE: u8 = 42;
 
 #[cfg(test)]
 mod wait_tests;
