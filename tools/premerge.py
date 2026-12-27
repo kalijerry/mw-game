@@ -204,6 +204,7 @@ def main():
                 print("按别处已知的红放行：" + "、".join(red))
             if waiting:
                 print("检查没有全部通过：" + "、".join(waiting))
+                print(quick_merge.PUSH_HINT)
                 return 2
             if not combine(main_sha, head):
                 print("和最新主干有冲突，先同步主干")

@@ -102,6 +102,12 @@ pub(super) enum SimRequest {
     VehicleQuery(super::vehicle_query::Query),
     Steer(super::vehicle_query::helm::Steer),
     MotionQuery(super::motion_query::Query),
+    Quest {
+        ticket: [u8; 32],
+        have: u64,
+        command: Option<mw_packs::quests::Command>,
+        reply: oneshot::Sender<Result<mw_packs::quests::Snapshot>>,
+    },
     MainlineQuery {
         ticket: [u8; 32],
         reply: oneshot::Sender<
