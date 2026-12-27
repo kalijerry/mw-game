@@ -36,6 +36,7 @@ fn the_title_offers_every_entry_and_reports_choices() {
         assert!(texts.iter().any(|x| x == want), "缺少 {want}");
     }
     assert_eq!(click(&mut t, "继续游戏"), vec![TitleAction::Continue]);
+    assert_eq!(click(&mut t, "试衣间"), vec![TitleAction::FittingRoom]);
     assert_eq!(click(&mut t, "退出游戏"), vec![TitleAction::Exit]);
     // 点“新建世界”先进新建页，页里点“创建世界”才产出动作。
     assert!(click(&mut t, "新建世界").is_empty());

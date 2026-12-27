@@ -20,6 +20,12 @@ use serde_json::{json, Value};
 pub const COMPRESSOR_STATION: &str = "dense_compressor";
 /// 星核燃料合成器工位名。
 pub const SYNTH_STATION: &str = "star_fuel_synthesizer";
+/// 致密核解封器工位名。
+pub const UNSEAL_STATION: &str = "dense_core_unsealer";
+/// 解封一颗核的暂定工时，毫秒。
+const UNSEAL_MS: u64 = 10_000;
+/// 解封返还目标数量的百分之几，与分片 `refund_percent_of_target` 一致。
+const UNSEAL_PERCENT: u64 = 50;
 /// 合成器的暂定工时，毫秒（分片写 `pending`）。
 const SYNTH_MS: u64 = 20_000;
 
@@ -107,6 +113,7 @@ pub fn bulk_drill_item_rows() -> Vec<Value> {
 /// 终局机器配方，输入物品须已登记（调用方保证终局物品已追加）。
 pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     let mut out = Vec::new();
+    let mut unseal = Vec::new();
     let group = ENDGAME_GROUPS
         .iter()
         .find(|g| g.name == "endgame-cls-dense-core")
@@ -142,10 +149,20 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
                 "time_ms": ms,
                 "energy": energy_for(b, ms),
             }));
+            // 多压的核能拆回一半原料，压错了不至于全废。
+            unseal.push(json!({
+                "id": format!("{PROVISIONAL_PREFIX}endgame_unseal_{core}"),
+                "station": UNSEAL_STATION,
+                "output": stack(&item, n * UNSEAL_PERCENT / 100),
+                "inputs": [stack(core, 1)],
+                "time_ms": UNSEAL_MS,
+                "energy": energy_for(b, UNSEAL_MS),
+            }));
         }
     }
     // 同一工位里工时短的排前面：窗口默认先看到跑得快的配方。
     out.sort_by_key(|r: &Value| r["time_ms"].as_u64().unwrap_or(0));
+    out.append(&mut unseal);
     // 玄武岩粉的来源：压碎机粉碎冷却玄武岩（暂定 1 块出 2 份、4 秒）。
     if let Some(b) = station_balance(BASALT_STATION) {
         out.push(json!({
@@ -183,6 +200,7 @@ pub fn endgame_recipes() -> Result<Vec<Value>, DataError> {
     out.extend(crate::endgame_warp_recipes::recipes());
     out.extend(crate::endgame_degenerate::recipes());
     out.extend(crate::endgame_vault_parts::recipes());
+    out.extend(crate::endgame_works::recipes());
     out.extend(crate::resolver_atlas::recipes());
     Ok(out)
 }
@@ -213,6 +231,7 @@ pub fn append_endgame_recipes(catalog: &mut Catalog) -> Result<usize, DataError>
     items.extend(crate::endgame_scale::item_rows());
     items.extend(crate::endgame_warp_recipes::item_rows());
     items.extend(crate::endgame_degenerate::item_rows());
+    items.extend(crate::endgame_works::item_rows());
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

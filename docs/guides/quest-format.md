@@ -48,7 +48,7 @@
 
 ## 奖励
 
-`{"type":"item","item":…,"count":…}`、`{"type":"xp","amount":…}`、`{"type":"coins","amount":…}`，以及多选一 `{"type":"choice","options":[{"item":…,"count":…}]}`。进度全队共享，奖励每人各领一份。默认任务的奖励不要给主线下一步必须自己做出的首件。
+`{"type":"item","item":…,"count":…}`、`{"type":"xp","amount":…}`、`{"type":"coins","amount":…}`，以及多选一 `{"type":"choice","options":[{"item":…,"count":…}]}`。进度全队共享，奖励每人各领一份。工分进领奖人自己的钱袋，和村民交易用的是同一个。默认任务的奖励不要给主线下一步必须自己做出的首件。
 
 ## 质量标准
 
@@ -69,7 +69,7 @@
 | 完成条件重复 | 同一章里不许；和别的章节重复只提示，由统筹记账。持有和合成算同一种；数量差 8 倍以上算备料，可重复任务不查 |
 | 逐档 | 抹掉档位号后条件相同的，最多两条。同一章里超过算失败，几章合起来超过只提示 |
 | 文字 | 标题中英文都有，不是键名；中文说明至少 9 个字，不等于标题 |
-| 奖励 | 5 条以上的章节，至少一半给物品。工分现在不发，不算 |
+| 奖励 | 5 条以上的章节，至少一半给物品。工分不算物品 |
 | 用起来 | 8 条以上的章节，至少四分之一是放置、交付、击败、抵达、挖掘、上报计数或可重复；可重复的最多顶一半。`group` 是“主线”的章节不查，放置只在解锁后计数，不逼人拆了重摆 |
 
 第 5 条、说明是否属实、逐品种凑数靠人看；测试另会打印条件可能重叠的任务，供人核对。已合入但不达标的记在 [`debt.txt`](../design/quests/debt.txt)，改好就划掉，漏划只提示、不算失败。写新任务时不许往里加；只有统筹同步主干时用 `MW_WRITE_QUEST_DEBT=1` 重跑 `quest_data` 自动记账。总表的“合格任务”不计名单里的章节和任务。
@@ -112,19 +112,29 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 进度按队伍记在世界里，没入队的玩家各记各的，入队时并进队伍。挖掘、放置、手工合成和近战击败在命令成功时记；持有物品、到达位置和可重复任务的冷却每秒巡查一次。领奖和交付同背包改动一起写进交接日志。
 
-还没接的：工分奖励（领取时不发）。
-
 服务端现在上报的信号（其他键名还不会被记上）：
 
 - `made:<物品键>`、`made_fluid:<流体键>`：机器产出，见下一节。
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
+- `route:module`：往调度节点插进一块模块记一次。只算某一种时用 `route:module/<模块名>`：`receive`、`supply`、`maintain`、`desk`、`extract_t0` 至 `extract_t2`（任一档另记 `extract`）、`sweep`、`terminus`。扩位件不算。
+- `gate:segment_checked`、`gate:trial`：跃迁门每验收过一段、每次试点火成功记一次。
+- `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
+- `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
+- `supply:landed`：一颗物料胶囊送到拆包器记一次。以上几样归全服，在线的每支队伍各记一份。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
+- `gear:install/<名>`：把部件装进重劈刀胚、鹤嘴锄胚或穿着的护甲胚记一次。名是类别 `mattock_blade`、`cleaver_blade`、`plate`、`lining`、`fastener`、`mod`，或部件物品名（如 `armor_mod_step`）。拿回早先装好的不算。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。
 - `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
 - `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
+- `vehicle:travel_land`、`vehicle:travel_water`、`vehicle:travel_air`：开着载具走过的格数，每 32 格记一次，记给驾驶员。踩着油门或升降、进了最近没到过的地方才算。
+- `vehicle:hauled`：在地面站台装车、开出 128 格以外卸到另一个站台的件数。送到过某处的货再从那一带装走不算。
+- `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
+- `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
+- `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
+- `bee:specimen_take`、`bee:specimen_put`：从蜂箱或实验室取出、放入一只蜂记一次。
 
 击败类条件（`kill`）近战和弓弩都算。
 

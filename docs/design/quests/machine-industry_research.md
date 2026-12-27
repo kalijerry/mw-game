@@ -47,4 +47,4 @@
 | machine:ir_l_act | 省料执行件线 | machine:ir_l_ti | 交付 actuator_t5 ×32 | 经验 200；rod_titanium ×32 |
 | machine:ir_f_pt | 铂材厂 | machine:ir_l_cable7、machine:ir_l_act7 | 交付 plate_platinum ×128；交付 actuator_t7 ×64 | 经验 600 |
 | machine:ir_f_ti | 钛材分厂 | machine:ir_l_ti、machine:ir_l_act | 交付 plate_titanium ×256；交付 rod_titanium ×256 | 经验 600 |
-| machine:ir_f_top | 超越装备厂 | machine:ir_f_pt | 交付 assembly_line_controller_t7 ×2；交付 beam_controller_t7 ×2 | 经验 600 |
+| machine:ir_f_top | 超越装备厂 | machine:ir_f_pt | 交付 assembly_line_controller_t7 ×2；交付 component_line_controller_t7 ×2 | 经验 600 |

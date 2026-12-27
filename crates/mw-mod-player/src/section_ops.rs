@@ -68,6 +68,10 @@ pub(crate) fn guarded(
     let before = p.clone();
     let factor = p.stack_factor(reg);
     let done = f(p).and_then(|()| {
+        let next = p.stack_factor(reg);
+        if next < factor && !p.counts_fit(reg, next) {
+            return Err(Reject::Invalid("请先拆开超过卸核后上限的物品堆"));
+        }
         if p.fit(reg).is_empty() {
             Ok(())
         } else {

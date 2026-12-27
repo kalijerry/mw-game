@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""自建机器掉线或排满时，让等了太久的任务改在 托管机器上跑。
+"""自建机器掉线或排满时，让等了太久的任务改在托管机器上跑。
+
+同一标签只要有任务正在跑，就说明机器在线、只是在排队：托管机器的并发同样排满，挪过去多半更慢，
+所以要等到 30 分钟才挪；没有任务在跑的标签按掉线算，10 分钟就挪。
 
 用法：python3 -B tools/ci/runner_fallback.py 所有者/仓库 [--minutes 10] [--dry-run]
 做法是取消那次运行、只重跑没成功的任务；basic.yml 见到第二次尝试就用 托管机器。
@@ -17,6 +20,13 @@ from datetime import datetime, timezone
 LABEL = "mw-game"
 WORKFLOW = "basic.yml"
 MINUTES = 10
+# 机器在线时最多等这么久。
+LONGEST = 30
+
+
+def offline(jobs, labels):
+    """这些标签里没有任何任务正在跑的那几个。"""
+    return set(labels) - {label for job in jobs if job["status"] == "in_progress" for label in job.get("labels", [])}
 
 
 def stuck(jobs, now, minutes=MINUTES, labels=(LABEL,)):
@@ -35,6 +45,11 @@ def gh(*args, check=True):
             sys.exit(f"接口调用失败：{' '.join(args)}\n{done.stderr.strip()}")
         return None
     return json.loads(done.stdout) if done.stdout.strip() else {}
+
+
+def overdue(jobs, now, minutes, down, labels):
+    """该挪了没有：掉线的标签等过 minutes 分钟，在线的等过 LONGEST 分钟。"""
+    return stuck(jobs, now, minutes, down) or stuck(jobs, now, LONGEST, labels)
 
 
 def move(base):
@@ -58,17 +73,21 @@ def main():
     now = datetime.now(timezone.utc)
     failed = 0
     labels = tuple(filter(None, (LABEL, os.environ.get("CI_TEMP_RUNNER"))))
+    runs = []
     for status in ("queued", "in_progress"):
         path = f"repos/{args.repo}/actions/workflows/{WORKFLOW}/runs?status={status}&per_page=100"
         for run in gh(path)["workflow_runs"]:
             base = f"repos/{args.repo}/actions/runs/{run['id']}"
-            # 第二次尝试起已经在 托管机器上。
-            if run["run_attempt"] != 1 or not stuck(gh(f"{base}/jobs?per_page=100")["jobs"], now, args.minutes, labels):
-                continue
-            print(f"改到 托管机器：{run['head_branch']} · {run['id']}", flush=True)
-            if not args.dry_run and not move(base):
-                print(f"没能重跑：gh api -X POST {base}/rerun-failed-jobs", flush=True)
-                failed += 1
+            runs.append((run, base, gh(f"{base}/jobs?per_page=100")["jobs"]))
+    known, down = labels, offline([job for _, _, jobs in runs for job in jobs], labels)
+    for run, base, jobs in runs:
+        # 第二次尝试起已经在托管机器上。
+        if run["run_attempt"] != 1 or not overdue(jobs, now, args.minutes, down, known):
+            continue
+        print(f"改到托管机器：{run['head_branch']} · {run['id']}", flush=True)
+        if not args.dry_run and not move(base):
+            print(f"没能重跑：gh api -X POST {base}/rerun-failed-jobs", flush=True)
+            failed += 1
     return 1 if failed else 0
 
 

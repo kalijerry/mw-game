@@ -274,3 +274,25 @@ fn the_magnet_pulls_drops_that_were_out_of_reach() {
     })
     .unwrap();
 }
+
+#[test]
+fn expedition_pack_keeps_its_storage_and_upgrade_after_reopening() {
+    let World {
+        bench: mut b,
+        dir,
+        _tmp,
+    } = world(2026);
+    b.hold("pack_expedition", 1).unwrap();
+    let from = find(&b, "pack_expedition");
+    click(&mut b, Region::Player, from);
+    click(&mut b, Region::Back, 0);
+    b.until("远行背囊装上了", |b| b.inv.pack.len() == 24)
+        .unwrap();
+    install(&mut b, UpgradeKind::Pickup);
+    b.close(&dir).unwrap();
+    let mut b = Stepper::open(&dir, view()).unwrap();
+    b.until("重开后背囊和升级都保留", |b| {
+        b.inv.pack.len() == 24 && fitted(b) == [UpgradeKind::Pickup]
+    })
+    .unwrap();
+}

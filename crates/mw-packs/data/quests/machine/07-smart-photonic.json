@@ -1,0 +1,324 @@
+{
+ "chapters": [
+  {
+   "id": "machine:photonic",
+   "title": {
+    "zh": "光子芯片",
+    "en": "Photonics"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "optical_module",
+   "order": 73
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:photon_quartz",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "备石英开线",
+    "en": "Stock quartz"
+   },
+   "desc": {
+    "zh": "光纤、波导和激光源都从石英来，先交一批石英粉，别等线开了才发现断料。",
+    "en": "Fiber, waveguides and lasers all start from quartz, so bank powder before opening the line."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_quartz",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slice_quartz",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_preform",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "光纤预制棒",
+    "en": "Fiber preforms"
+   },
+   "desc": {
+    "zh": "化工控制器在氧气里把石英粉沉积成棒，一根能拉十六段光纤。",
+    "en": "A chemical controller deposits quartz powder into a rod under oxygen. One rod draws sixteen lengths of fiber."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:photon_quartz"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "fiber_preform",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_fiber",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "拉制光纤",
+    "en": "Draw fiber"
+   },
+   "desc": {
+    "zh": "铸造厂在氮气里把预制棒拉成丝。封装每批要十六段，先攒几批。",
+    "en": "A foundry draws the rod under nitrogen. Each packaging batch takes sixteen lengths."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:photon_preform"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "optical_fiber",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber_preform",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_blank",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "波导晶片",
+    "en": "Waveguide wafers"
+   },
+   "desc": {
+    "zh": "石英切片上再长一层芯层。切片要先有石英晶锭和切片机。",
+    "en": "Grow a core layer on quartz slices. The slices need a quartz boule and a saw first."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:photon_quartz"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "waveguide_blank",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "slice_quartz",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_etch",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "刻写光路",
+    "en": "Write the waveguides"
+   },
+   "desc": {
+    "zh": "用硫溶液把芯层刻出光路。硫溶液和钨线抢着用，供给要加大。",
+    "en": "Etch the light paths with sulfur solution. The tungsten line wants the same solution, so scale it up."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:photon_blank"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "waveguide_chip",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "waveguide_blank",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_laser",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "激光源",
+    "en": "Laser sources"
+   },
+   "desc": {
+    "zh": "铂做电极，银做热沉，在铸造厂里长出发光层。铂来得慢，废件别扔。先交一批备货。",
+    "en": "Platinum electrodes and silver heat sinks, grown in a foundry. Platinum is slow to come by, so keep the scrap. Bank a batch first."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "machine:photon_quartz"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "laser_source",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_silver",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_package",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "光电共封装",
+    "en": "Co-packaging"
+   },
+   "desc": {
+    "zh": "芯片、激光源、光纤和五档控制板封在一起。五档化工控制器对不准，八件坏一件；六档满产。废件送进化工控制器能拆回铂和石英。",
+    "en": "Chip, laser, fiber and a tier 5 board in one package. A tier 5 controller misaligns one in eight; tier 6 spoils none. Rejects break down into platinum and quartz in a chemical controller."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:photon_fiber",
+    "machine:photon_etch",
+    "machine:photon_laser"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "optical_module",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "laser_source",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_dispatch",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "给调度装光路",
+    "en": "Light up dispatch"
+   },
+   "desc": {
+    "zh": "调度控制器要两个光模块。装上它，缺料会自动下单。",
+    "en": "The dispatch controller takes two optical modules. Once placed it orders missing inputs for you."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:photon_package"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "dispatch_controller"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_fiber",
+     "count": 16
+    },
+    {
+     "type": "xp",
+     "amount": 80
+    }
+   ]
+  },
+  {
+   "id": "machine:photon_supply",
+   "chapter": "machine:photonic",
+   "title": {
+    "zh": "光模块供货",
+    "en": "Module supply"
+   },
+   "desc": {
+    "zh": "定期交一批光模块，检验这条线能不能长期满产。",
+    "en": "Hand in modules on a schedule to prove the line keeps up."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:photon_package"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "optical_module",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 4
+    },
+    {
+     "type": "xp",
+     "amount": 120
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 14400000
+  }
+ ]
+}

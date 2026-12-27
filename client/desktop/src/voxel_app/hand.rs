@@ -44,6 +44,7 @@ impl Play {
             && !self.command.active()
             && !out.vitals.dead;
         let view = View {
+            outfit: self.moving.hand_outfit(&self.game),
             held,
             items: ui.items(),
             eye: at,

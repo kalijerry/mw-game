@@ -32,6 +32,8 @@
 //! 催化熔炉（[`CatalystSite`]，域 `workshop_catalyst_forge`）：小型结构成形后，从物品口取锭、从催化液口取催化液，
 //! 合金送到物品出口、残液送到残液出口；每个口是单独的机器，各开各的窗口。汇聚阵列（`converge_array`）与再生单元（`regen_units`）已接入，数值暂定。
 //!
+//! 引力压机（[`GravitySite`]，域 `workshop_gravity_press`）：锚桩成对拉住约束场，功率逐段升高，断场太久就失稳停机。
+//!
 //! 批量钻机（[`DrillSite`]，域 `workshop_bulk_drill`）放在矿根正上方按成分整批出矿，规则在 `mw-oredist::bulk_drill`。
 //!
 //! 只依赖底座与规则库：`mw-oredist`、`mw-machine`、`mw-power`、`mw-world`、`mw-structure`、`mw-endgame`、`mw-endgame-grid`，
@@ -51,6 +53,10 @@ mod client;
 mod drill;
 mod drill_save;
 mod drill_unit;
+mod gravity;
+mod gravity_charges;
+mod gravity_row;
+mod gravity_save;
 mod resolver;
 mod resolver_client;
 mod resolver_parts;
@@ -68,6 +74,7 @@ mod star_forge_state;
 mod vault;
 mod vault_parts;
 mod vault_save;
+mod vault_signal;
 mod view;
 mod warp_gate;
 mod warp_gate_client;
@@ -79,14 +86,18 @@ pub use catalyst_smelts::{CatalystSmelt, CATALYST_SMELTS};
 pub use client::HOLD_MAX;
 pub use drill::{DrillSite, Vein, DRILL_BLOCKS, DRILL_POWER};
 pub use drill_unit::DRILL_HOLD_MAX;
+pub use gravity::{GravityReading, GravitySite, FIELD_BUFFER, GRAVITY_ANCHORS, GRAVITY_PRESS};
+pub use gravity_charges::{GravityIds, GRAVITY_CHARGES, GRAVITY_RINGS};
+pub use gravity_row::{GravityWait, GRAVITY_POWER_TIER};
 pub use mw_endgame::catalyst_milestones::{
     Node, Nodes, BATCH_STEPS, FED_STEPS, FULL_STEPS, NODE_COST,
 };
 pub use mw_endgame::endgame_cls_reward::{Medal, Medals};
+pub use mw_endgame::gravity::{Grade, Phase, Press, Ring, RING_LIFE, STAGES};
 pub use mw_endgame::resolver::Blocked;
+pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES};
 pub use mw_endgame::warp_gate::{
-    WarpGateBlocked, WarpGatePhase, WarpSegment, WARP_CHARGE_MS, WARP_FUEL_REQUIRED,
-    WARP_POWER_PER_S, WARP_POWER_TIER,
+    WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
 };
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{
@@ -99,6 +110,7 @@ pub use star_forge_ids::STAR_FORGE_SMELT;
 pub use star_forge_ids::{StarForgeIds, BATCH_MS};
 pub use vault::{TowerReading, TowerStatus, VaultSite};
 pub use vault_parts::VaultParts;
+pub use vault_signal::{VaultSignals, VAULT_SIGNAL_PORT};
 pub use view::EndgameView;
 pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
 pub use warp_gate_client::WarpGateIds;
@@ -119,5 +131,6 @@ pub const MANIFEST: mw_runtime::PackManifest = mw_runtime::PackManifest {
         "workshop_star_forge",
         "workshop_catalyst_forge",
         "workshop_warp_gate",
+        "workshop_gravity_press",
     ],
 };

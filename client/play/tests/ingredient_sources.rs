@@ -77,6 +77,21 @@ fn enriched(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     }
 }
 
+/// 浇铸、铸造控制器这类流体配方出的物品，单产物配方表里没有：按同样的工位和进料补成配方。
+/// 流体本身出不出得来由各自的整链测试管。
+fn poured(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
+    let book = mw_content::station_book().unwrap();
+    for (i, r) in book.fluids().iter().enumerate() {
+        let stack = |(k, n): &(String, u32)| Some(ItemStack::new(items.id(k)?, *n));
+        let inputs: Option<Vec<_>> = r.items_in.iter().map(stack).collect();
+        let Some(inputs) = inputs else { continue };
+        for (j, out) in r.items_out.iter().filter_map(stack).enumerate() {
+            let id = format!("poured_{i}_{j}");
+            add(recipes, id, &r.station, inputs.clone(), out);
+        }
+    }
+}
+
 fn given(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     for (i, &(key, ..)) in GIVEN_SOURCES.iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
@@ -131,6 +146,7 @@ fn every_ingredient_has_a_source() {
     add_byproducts(&items, &mut recipes);
     enriched(&items, &mut recipes);
     given(&items, &mut recipes);
+    poured(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
     let new: Vec<_> = found.difference(&listed).collect();
