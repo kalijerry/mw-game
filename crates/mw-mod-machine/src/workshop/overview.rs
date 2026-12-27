@@ -40,7 +40,7 @@ impl MachineStall {
             Diagnosis::OutputBlocked(_) => Self::OutputBlocked,
             Diagnosis::FluidBlocked(_) | Diagnosis::TankOccupied(_) => Self::Tank,
             Diagnosis::TierTooLow => Self::Tier,
-            Diagnosis::Unserved | Diagnosis::Crowded => Self::Unserved,
+            Diagnosis::Unserved | Diagnosis::Crowded | Diagnosis::Unsteady => Self::Unserved,
             Diagnosis::Switched => Self::Switched,
             Diagnosis::NoRecipe => Self::Empty,
         })

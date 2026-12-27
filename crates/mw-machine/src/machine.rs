@@ -28,6 +28,8 @@ pub enum Block {
     Unserved,
     /// 这条配方要隔离区，现在旁边挤着别的机器。
     Crowded,
+    /// 这条配方要恒温，现在附近有热源（或反过来：降级做法只在不恒温时走）。
+    Unsteady,
 }
 
 /// A running batch. Its recipe, mode and reserved outputs are fixed at start, so a
@@ -117,9 +119,11 @@ pub struct Machine {
     /// 釜里上一批留下的残料是哪条配方的，入档保存。
     pub(crate) residue: Option<u32>,
     /// 要和别的机器拉开距离才能开工的配方号，由方块种类给定。
-    pub(crate) standoff: std::sync::Arc<std::collections::BTreeSet<u32>>,
+    pub(crate) standoff: std::sync::Arc<crate::Standoff>,
     /// 隔离区里挤着别的机器，见 [`Machine::set_crowded`]；入档保存。
     pub(crate) crowded: bool,
+    /// 附近有热源，见 [`Machine::set_unsteady`]；入档保存。
+    pub(crate) unsteady: bool,
     pub(crate) heat_recipes: std::sync::Arc<std::collections::BTreeSet<u32>>,
     /// 旁边有没有热源，见 [`Machine::set_heat_linked`]；不入档，区块载入时重算。
     pub(crate) heat_linked: bool,
@@ -174,6 +178,7 @@ impl Machine {
             residue: None,
             standoff: Default::default(),
             crowded: false,
+            unsteady: false,
             heat_recipes: Default::default(),
             heat_linked: false,
             world_input: None,
@@ -256,8 +261,11 @@ impl Machine {
         if order.recipe.min_tier > self.tier {
             return Err(Block::TierTooLow);
         }
-        if self.crowded && self.standoff.contains(&order.recipe.id) {
+        if self.crowded && self.standoff.crowd.contains(&order.recipe.id) {
             return Err(Block::Crowded);
+        }
+        if !self.suits_climate(order.recipe.id) {
+            return Err(Block::Unsteady);
         }
         let free = self.slots.saturating_sub(self.batches.len()) as u64;
         if free == 0 {

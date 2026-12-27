@@ -1,5 +1,8 @@
 //! 任务书里 `signal` 条件能用的计数名。
 
+mod world_keys;
+pub use world_keys::{DIMENSIONS, MOBS};
+
 const SIGNALS: &[&str] = &[
     "vault:order_done",
     "park:high_steam",

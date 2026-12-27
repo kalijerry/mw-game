@@ -39,6 +39,8 @@ const DEEP_ONLY: [(&str, &str); 3] = [
 ];
 /// 矿根方块 `ore_root_0` 起的个数。
 const ROOTS: u8 = 12;
+/// 刷石机出的物品键。
+const COBBLE: &str = "cobble";
 /// 充填料与爆破药包的物品键。
 const BACKFILL: &str = "backfill";
 const CHARGE: &str = "mining_charge";
@@ -80,6 +82,7 @@ impl Conveyor {
             .cells
             .iter()
             .filter(|(p, c)| c.digs && c.slots[1].is_none() && set.moving.contains(p))
+            .filter(|(p, _)| !set.makers.contains(p))
             .map(|(&p, c)| (p, c.back(p), is_deep(c.dug)))
             .collect();
         for (pos, back, deep) in hungry {
@@ -129,6 +132,11 @@ impl Conveyor {
             let first = now_ms + interval_ms(DIG_MS, cell.dug, services);
             let due = set.due.entry(pos).or_insert(first);
             if now_ms < *due {
+                continue;
+            }
+            if set.makers.contains(&pos) {
+                cell.slots[0] = item(COBBLE);
+                *due = now_ms + DIG_MS;
                 continue;
             }
             let mut blasted = false;
