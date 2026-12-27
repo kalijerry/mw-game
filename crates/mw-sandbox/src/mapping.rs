@@ -62,9 +62,8 @@ pub const RENAMED: [(&str, &str, bool); 41] = [
 ///
 /// 各地貌带的地表只是换了外观的泥土，挖下来都归成泥土：走几个地方就攒十来种只差颜色的土，
 /// 一种占一格，背包很快就满。
-pub const DROP_OVERRIDES: [(&str, &str); 16] = [
+pub const DROP_OVERRIDES: [(&str, &str); 15] = [
     ("base:stone", "cobble"),
-    ("base:specialty_red_crystal", "red_crystal"),
     ("base:biome_surface_lavender", "dirt"),
     ("base:biome_surface_blossom", "dirt"),
     ("base:biome_surface_redwood", "dirt"),

@@ -54,9 +54,11 @@ impl Bot {
         let stuck = done.err().map(|why| {
             // 报错后面跟着各个口的现状，表里只留第一句。
             let first = why.split('。').next().unwrap_or_default();
+            // 已知原因只说明“出不了货”，别的地方卡住不能算在它头上。
             match known {
                 "" => first.to_owned(),
-                known => format!("{first}（{known}）"),
+                known if first.contains("只出") => format!("{first}（{known}）"),
+                _ => first.to_owned(),
             }
         });
         Ok(Outcome {

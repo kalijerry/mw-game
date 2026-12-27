@@ -26,7 +26,8 @@ struct HubStore {
 }
 
 impl HubStore {
-    /// 范围内的抽屉柜（三轴最大距离），按坐标顺序取前 [`HUB_MAX_CABINETS`] 个。
+    /// 范围内的抽屉柜（三轴最大距离），按坐标顺序取前 [`HUB_MAX_CABINETS`] 个，
+    /// 再按收货顺序从高到低排，同级仍按坐标。
     fn members(&self) -> Vec<Shared<Chest>> {
         let near = |p: &BlockPos| {
             (p.x - self.hub.x)
@@ -36,12 +37,15 @@ impl HubStore {
                 <= coord(self.reach)
         };
         let roster = self.roster.read().unwrap_or_else(|e| e.into_inner());
-        roster
+        let mut members: Vec<Shared<Chest>> = roster
             .iter()
             .filter(|(p, _)| near(p))
             .take(HUB_MAX_CABINETS)
             .map(|(_, c)| c.clone())
-            .collect()
+            .collect();
+        // 占着写锁的是推送方自己的源柜，反正会跳过，当普通处理。
+        members.sort_by_cached_key(|c| std::cmp::Reverse(c.try_read().map_or(0, |c| c.rank())));
+        members
     }
 }
 

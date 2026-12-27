@@ -1,4 +1,4 @@
-//! 电气时代铝、橡胶和真空管三条链的中间物品。配方在壳化工表和 `replaced/electric_process.rs`。
+//! 电气时代铝、橡胶、真空管和不锈钢几条链的中间物品。配方在壳化工表和 `replaced/electric_process.rs`。
 
 use std::collections::BTreeSet;
 
@@ -14,6 +14,12 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("tube_bulb", "玻壳", 0xBF_DC_E4),
     ("tube_filament", "阴极丝", 0xB9_B4_A4),
     ("tube_unaged", "未老化管", 0x8F_A0_A8),
+    ("ferrochrome", "铬铁", 0x7C_8A_96),
+    ("ferronickel", "镍铁", 0x8A_8A_72),
+    ("refining_slag", "精炼渣", 0x5E_58_50),
+    ("stainless_strip", "不锈钢热带", 0x70_6A_68),
+    ("annealed_strip", "退火钢带", 0x9A_A0_A8),
+    ("heating_element", "电热元件", 0xC8_6A_3A),
 ];
 
 /// 追加物品表里还没有的中间物品。

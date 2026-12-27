@@ -47,6 +47,6 @@ fn it_never_wears_and_survives_a_save() {
     assert!(!t.worn() && !t.wear_warning());
     assert_eq!(Turbine::decode(&t.encode()), Ok(t.clone()));
     let mut bad = t.encode();
-    bad[2] = 5;
+    bad[2] = mw_thermal::ROTORS.len() as u8 + 1;
     assert!(Turbine::decode(&bad).is_err());
 }
