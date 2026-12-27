@@ -32,5 +32,6 @@ pub(super) const PLANTS: &[&Plant] = &[
     &beam::PLANT,
     &textile::PLANT,
     &welding::PLANT,
+    &gridworks::PLANT,
     &paper::PLANT,
 ];

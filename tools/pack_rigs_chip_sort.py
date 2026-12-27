@@ -29,6 +29,18 @@ def chip_sorter():
     return rig((4, 3, 3), group(solids), rest, head, lamp(56, 40, 40))
 
 
-RIGS = {"burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
-BLOCKS = {"burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
+def mask_cleaner():
+    """A spin-rinse bowl under a clear hood with a mask carousel beside it. 3 x 3 x 3."""
+    solids = [
+        *cabinet(0, 0, 8, 48, 18, 48), drum("y", (24, 0, 28), 16, (18, 22), "steel", sides=28),
+        box(6, 40, 40, 42, 44, 46, "white"), box(8, 18, 42, 11, 40, 45, "bright"), box(37, 18, 42, 40, 40, 45, "bright"),
+        box(8, 41, 39.6, 40, 43, 40, "cyan", glow=True),
+    ]
+    plate = group([drum("y", (24, 0, 28), 11, (22, 23), "graphite", sides=20), box(18, 23, 22, 30, 24, 34, "bright")], spin("y", (24, 23, 28), 8), when=RUN)
+    rest = group([box(34, 18, 12, 44, 24, 18, "graphite")])
+    return rig((3, 3, 3), group(solids), rest, plate, lamp(42, 44, 42))
+
+
+RIGS = {"mask_cleaner": mask_cleaner, "burn_in_oven": burn_in_oven, "chip_sorter": chip_sorter}
+BLOCKS = {"mask_cleaner_t5": "mask_cleaner", "burn_in_oven_t5": "burn_in_oven", "chip_sorter_t5": "chip_sorter"}
 CELLS = "shape"

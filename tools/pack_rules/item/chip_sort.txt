@@ -1,4 +1,5 @@
 # 晶圆厂分选段的芯片。
 ic_burned | card copper
+photomask_dirty | plate slate
 ic_prime | card amber
 ic_down | card slate

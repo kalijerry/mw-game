@@ -1,12 +1,23 @@
 {
  "machines": [
   {"block": "base:stw_ring_welder", "station": "stw_ring_welder", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
-  {"block": "base:stw_leak_chamber", "station": "stw_leak_chamber", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
+  {"block": "base:stw_leak_chamber", "station": "stw_leak_chamber", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_heat_chamber", "station": "stw_heat_chamber", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_fit_bay", "station": "stw_fit_bay", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_system_bench", "station": "stw_system_bench", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
  ],
  "fluid_recipes": [
   {"key": "weld_station_shell", "station": "stw_ring_welder", "items": [["station_panel", 4], ["orb_ring", 2]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["welded_shell", 4]], "time_ms": 48000, "energy": 2880},
   {"key": "test_station_shell", "station": "stw_leak_chamber", "items": [["welded_shell", 4]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["tight_shell", 3], ["leaky_shell", 1]], "time_ms": 32000, "energy": 960},
   {"key": "sniff_station_leak", "station": "stw_leak_chamber", "items": [["leaky_shell", 1]], "inputs": [["helium", 100]], "outputs": [], "item_outputs": [["marked_shell", 1]], "time_ms": 8000, "energy": 240},
-  {"key": "patch_station_shell", "station": "stw_ring_welder", "items": [["marked_shell", 1], ["rod_titanium", 1]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["welded_shell", 1]], "time_ms": 8000, "energy": 480}
+  {"key": "patch_station_shell", "station": "stw_ring_welder", "items": [["marked_shell", 1], ["rod_titanium", 1]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["welded_shell", 1]], "time_ms": 8000, "energy": 480},
+  {"key": "heat_test_shell", "station": "stw_heat_chamber", "items": [["tight_shell", 4]], "inputs": [["coolant", 1000]], "outputs": [], "item_outputs": [["heat_shell", 3], ["marked_shell", 1]], "time_ms": 40000, "energy": 2400},
+  {"key": "outfit_general_bay", "station": "stw_fit_bay", "items": [["heat_shell", 1], ["pipe_run", 3], ["equipment_rack", 4], ["trim_panel", 6]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["general_bay", 1], ["trim_scrap", 2]], "time_ms": 30000, "energy": 900},
+  {"key": "prove_general_bay", "station": "stw_system_bench", "items": [["general_bay", 1]], "inputs": [["nitrogen", 200]], "outputs": [], "item_outputs": [["proven_bay", 1]], "time_ms": 24000, "energy": 720},
+  {"key": "fit_dedicated_hub", "station": "stw_system_bench", "items": [["heat_shell", 1], ["pipe_run", 2], ["equipment_rack", 2], ["trim_panel", 3], ["actuator_t6", 2], ["control_board_t6", 1]], "inputs": [["nitrogen", 200]], "outputs": [], "item_outputs": [["orb_hub", 1], ["trim_scrap", 1]], "time_ms": 90000, "energy": 2700},
+  {"key": "fit_dedicated_grid", "station": "stw_system_bench", "items": [["heat_shell", 1], ["pipe_run", 2], ["equipment_rack", 2], ["trim_panel", 3], ["orb_bus", 2], ["battery_pack_t2", 2], ["drive_t6", 1]], "inputs": [["nitrogen", 200]], "outputs": [], "item_outputs": [["orb_grid", 1], ["trim_scrap", 1]], "time_ms": 90000, "energy": 2700},
+  {"key": "fit_dedicated_air", "station": "stw_system_bench", "items": [["heat_shell", 1], ["pipe_run", 2], ["equipment_rack", 2], ["trim_panel", 3], ["orb_stack", 2], ["ic_g3", 1]], "inputs": [["nitrogen", 200]], "outputs": [], "item_outputs": [["orb_air", 1], ["trim_scrap", 1]], "time_ms": 90000, "energy": 2700},
+  {"key": "fit_dedicated_lab", "station": "stw_system_bench", "items": [["heat_shell", 1], ["pipe_run", 2], ["equipment_rack", 2], ["trim_panel", 3], ["orb_isolator", 3], ["casing_t6", 1], ["control_board_t6", 1]], "inputs": [["nitrogen", 200]], "outputs": [], "item_outputs": [["orb_lab", 1], ["trim_scrap", 1]], "time_ms": 90000, "energy": 2700},
+  {"key": "recycle_trim_scrap", "station": "stw_fit_bay", "items": [["trim_scrap", 4]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["trim_panel", 1]], "time_ms": 8000, "energy": 240}
  ]
 }

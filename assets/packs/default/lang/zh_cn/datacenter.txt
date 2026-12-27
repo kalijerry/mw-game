@@ -1,0 +1,2 @@
+ui.site.row.compute_sched = 调度机柜：{v}
+ui.site.row.compute_throttled = 摆位不好只给一半的机柜：{v}
