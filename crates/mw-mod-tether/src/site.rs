@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::climb::{one_way, Haul, Pod};
+use crate::climb::{Haul, Pod};
 use mw_tether::{Anchor, Cable, Segment};
-use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, Coord, World, WorldEvent};
+use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 缆的设计载重，公斤（暂定）。
 pub const DESIGN_KG: u32 = 40_000;
@@ -17,11 +17,6 @@ const SEGMENT: Segment = Segment {
     strands: 3,
     quality: 1_000,
 };
-/// 到这个高度算山顶（暂定）。
-const PEAK: Coord = 110;
-/// 水平这么多格以内有水算海上平台。
-const SHORE: i32 = 3;
-
 pub(crate) type Pos = [Coord; 3];
 
 /// 锚点的进货口：宿主接到管道能碰到的库存上。
@@ -113,8 +108,8 @@ impl State {
 /// 一个世界里的全部缆绳锚点。
 #[derive(Clone, Debug, Default)]
 pub struct TetherSite {
-    anchor_blocks: BTreeSet<BlockId>,
-    water: BTreeSet<BlockId>,
+    pub(crate) anchor_blocks: BTreeSet<BlockId>,
+    pub(crate) water: BTreeSet<BlockId>,
     pub(crate) anchors: BTreeMap<Pos, State>,
 }
 
@@ -122,7 +117,7 @@ pub(crate) fn key(p: BlockPos) -> Pos {
     [p.x, p.y, p.z]
 }
 
-fn at(p: Pos) -> BlockPos {
+pub(crate) fn at(p: Pos) -> BlockPos {
     BlockPos::new(p[0], p[1], p[2])
 }
 
@@ -140,47 +135,6 @@ impl TetherSite {
             anchor_blocks: all(anchor).collect(),
             water: all("water").collect(),
             anchors: BTreeMap::new(),
-        }
-    }
-
-    /// 喂世界变化；返回拆掉的锚点名下的东西。
-    pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Scrapped> {
-        let mut dropped = Vec::new();
-        for event in events {
-            if let WorldEvent::BlockChanged { pos, new, .. } = *event {
-                if !self.anchor_blocks.contains(&new) {
-                    if let Some(gone) = self.anchors.remove(&key(pos)) {
-                        let held = u32::from(gone.running.is_some());
-                        let top = one_way(gone.cable.anchor().segments());
-                        dropped.push(Scrapped {
-                            pos,
-                            segments: gone.cable.lowered() + held,
-                            climber: gone.climber,
-                            pod: gone.haul.filter(|h| h.ms < top).map(|h| h.pod),
-                        });
-                    }
-                } else if !self.anchors.contains_key(&key(pos)) {
-                    let state = State::new(self.site_of(world, pos));
-                    self.anchors.insert(key(pos), state);
-                }
-            }
-        }
-        dropped
-    }
-
-    fn site_of(&self, world: &World, pos: BlockPos) -> Anchor {
-        let wet = (-SHORE..=SHORE).any(|x| {
-            (-SHORE..=SHORE).any(|z| {
-                let near = world.block(pos.offset([x, -1, z]));
-                near.is_some_and(|id| self.water.contains(&id))
-            })
-        });
-        if wet {
-            Anchor::Sea
-        } else if pos.y >= PEAK {
-            Anchor::Mountain
-        } else {
-            Anchor::Plain
         }
     }
 

@@ -9715,21 +9715,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 5.0,
+          "bar": 4.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_light",
-          "hi": 12,
-          "hit": 11.0,
-          "lo": 4,
-          "lot": 5.0,
+          "hi": 13,
+          "hit": 12.0,
+          "lo": 3,
+          "lot": 4.0,
           "rail": "rig_steel",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 5
     },
     "base:cold_main_lagged": {
       "arm": "rig_cyan",
@@ -9738,46 +9738,23 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 4.0,
+          "bar": 3.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_white",
-          "hi": 13,
-          "hit": 12.0,
-          "lo": 3,
-          "lot": 4.0,
+          "hi": 14,
+          "hit": 13.0,
+          "lo": 2,
+          "lot": 3.0,
           "rail": "rig_white",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 5
+      "radius_px": 6
     },
     "base:cold_pipe": {
-      "arm": "rig_cyan",
-      "core": "rig_cyan",
-      "feature": "factory",
-      "model": "connector",
-      "parts": {
-        "params": {
-          "bar": 7.0,
-          "c0": 7.0,
-          "c1": 9.0,
-          "core": "rig_cyan",
-          "glow": "rig_light",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
-          "rail": "rig_steel",
-          "ring": "tube_ring_t1"
-        },
-        "template": "conduit_1"
-      },
-      "radius_px": 2
-    },
-    "base:cold_pipe_lagged": {
       "arm": "rig_cyan",
       "core": "rig_cyan",
       "feature": "factory",
@@ -9788,17 +9765,40 @@
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
-          "glow": "rig_white",
+          "glow": "rig_light",
           "hi": 11,
           "hit": 10.0,
           "lo": 5,
           "lot": 6.0,
-          "rail": "rig_white",
+          "rail": "rig_steel",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
       "radius_px": 3
+    },
+    "base:cold_pipe_lagged": {
+      "arm": "rig_cyan",
+      "core": "rig_cyan",
+      "feature": "factory",
+      "model": "connector",
+      "parts": {
+        "params": {
+          "bar": 5.0,
+          "c0": 7.0,
+          "c1": 9.0,
+          "core": "rig_cyan",
+          "glow": "rig_white",
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
+          "rail": "rig_white",
+          "ring": "tube_ring_t1"
+        },
+        "template": "conduit_1"
+      },
+      "radius_px": 4
     },
     "base:cold_station": {
       "emission": 0.35,
@@ -11119,21 +11119,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 5.0,
+          "bar": 4.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_water",
           "glow": "rig_cyan",
-          "hi": 12,
-          "hit": 11.0,
-          "lo": 4,
-          "lot": 5.0,
+          "hi": 13,
+          "hit": 12.0,
+          "lo": 3,
+          "lot": 4.0,
           "rail": "rig_green",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 5
     },
     "base:cooling_water_pipe": {
       "arm": "rig_water",
@@ -11142,21 +11142,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 7.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_water",
           "glow": "rig_cyan",
-          "hi": 10,
-          "hit": 9.0,
-          "lo": 6,
-          "lot": 7.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_green",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 2
+      "radius_px": 3
     },
     "base:copper_anode_furnace_t4": {
       "emission": 0.35,

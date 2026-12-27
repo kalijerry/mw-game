@@ -10,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod climb;
+mod events;
 mod save;
 mod site;
 mod view;
