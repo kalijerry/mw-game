@@ -1031,6 +1031,39 @@
     }
    ],
    "repeat_ms": 600000
+  },
+  {
+   "id": "machine:weld_film_run",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "片子里的银",
+    "en": "Silver from the films"
+   },
+   "desc": {
+    "zh": "冲片剩下的废定影液别倒掉，送去化工控制器攒够四升回收银粉。",
+    "en": "Keep the spent fixer. The chemical controller recovers silver from four litres of it."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "requires": [
+    "machine:weld_film"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_silver",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 8
+    }
+   ]
   }
  ]
 }

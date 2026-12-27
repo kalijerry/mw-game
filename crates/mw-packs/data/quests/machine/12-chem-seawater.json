@@ -132,8 +132,8 @@
     "en": "Gypsum in cement"
    },
    "desc": {
-    "zh": "装配机里四份水泥掺一份石膏能出五份。",
-    "en": "In the assembler, four cement and one gypsum make five cement."
+    "zh": "装配机里四份熟料掺一份石膏能出六份水泥。",
+    "en": "In the assembler, four clinker and one gypsum make six cement."
    },
    "pos": [
     2,

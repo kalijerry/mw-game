@@ -178,6 +178,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     // 变流与直流输电：追加在末尾。
     group!("power-conversion"),
     group!("industry-steam-machining"),
+    group!("industry-electric-driveworks"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。
