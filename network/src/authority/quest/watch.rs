@@ -72,7 +72,7 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
     }
 }
 
-fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>) {
+pub(super) fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>) {
     let team = team_key(st, player);
     let now = st.quest.clock();
     let host = &mut st.quest;
