@@ -5,7 +5,7 @@
 
 use super::plan::Plan;
 use super::pool::CENTRE_Z;
-use super::{BASIN_ID, BRICK_BOILER_ID, DRY_STORE_ID, GRAND_TURBINE_ID, POOL_ID};
+use super::{BASIN_ID, BRICK_BOILER_ID, DRY_STORE_ID, FUEL_CELL_ID, GRAND_TURBINE_ID, POOL_ID};
 
 /// 一种部件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -32,10 +32,14 @@ pub enum PlantPart {
     BoilerFirebox,
     /// 砖砌锅炉的水箱，和火箱一样多。
     BoilerTank,
+    /// 燃料电池的一代电解质单元。
+    CellStack,
+    /// 燃料电池的二代电解质单元，效率更高，和一代共用那三格。
+    CellStackHigh,
 }
 
 /// 全部部件，编号按此顺序，只能往后加。
-pub const PLANT_PARTS: [PlantPart; 11] = [
+pub const PLANT_PARTS: [PlantPart; 13] = [
     PlantPart::TurbineHp,
     PlantPart::TurbineLp,
     PlantPart::TurbineGenerator,
@@ -47,6 +51,8 @@ pub const PLANT_PARTS: [PlantPart; 11] = [
     PlantPart::StoreCrane,
     PlantPart::BoilerFirebox,
     PlantPart::BoilerTank,
+    PlantPart::CellStack,
+    PlantPart::CellStackHigh,
 ];
 
 impl PlantPart {
@@ -64,6 +70,8 @@ impl PlantPart {
             Self::StoreCrane => "base:cask_crane_t6",
             Self::BoilerFirebox => "base:boiler_firebox_t2",
             Self::BoilerTank => "base:boiler_water_tank_t2",
+            Self::CellStack => "base:fuel_cell_stack_t3",
+            Self::CellStackHigh => "base:fuel_cell_stack_t4",
         }
     }
 
@@ -77,6 +85,7 @@ impl PlantPart {
             Self::BasinPump | Self::BasinHoist => BASIN_ID,
             Self::StoreCrane => DRY_STORE_ID,
             Self::BoilerFirebox | Self::BoilerTank => BRICK_BOILER_ID,
+            Self::CellStack | Self::CellStackHigh => FUEL_CELL_ID,
         }
     }
 
@@ -96,6 +105,7 @@ impl PlantPart {
             Self::StoreCrane => &[[0, 0, 8]],
             Self::BoilerFirebox => &[[-1, 0, 1], [0, 0, 1], [1, 0, 1]],
             Self::BoilerTank => &[[-1, 1, 1], [0, 1, 1], [1, 1, 1]],
+            Self::CellStack | Self::CellStackHigh => &[[-1, 0, 1], [0, 0, 1], [1, 0, 1]],
         }
     }
 }
