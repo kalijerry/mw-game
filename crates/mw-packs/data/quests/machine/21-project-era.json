@@ -1,0 +1,371 @@
+{
+ "chapters": [
+  {
+   "id": "machine:era",
+   "title": {
+    "zh": "时代大工程",
+    "en": "Era projects"
+   },
+   "group": {
+    "zh": "协作",
+    "en": "Cooperation"
+   },
+   "icon": "contract_site",
+   "order": 96
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:era_grid_insulators",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "电网第一期：绝缘子和铁塔",
+    "en": "Grid phase 1: insulators and towers"
+   },
+   "desc": {
+    "zh": "区域电网是电气时代末尾必做的工程。第一期要高压绝缘子、铁塔的焊接构件和铝型材，再加隔振基座。",
+    "en": "The regional grid closes the electric era. Phase one takes high-voltage insulators, welded tower members, aluminium profiles and isolation pads."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "machine:ct_sign"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_electric:1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:era_grid_transformers",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "电网第二期：变压器",
+    "en": "Grid phase 2: transformers"
+   },
+   "desc": {
+    "zh": "四档变压器、检漏合格的油管和三档控制板分别出自几座厂，一期一期建，工地上会长出实物。",
+    "en": "Tier-four transformers, leak-tested piping and tier-three control boards come from different plants. The site grows as phases finish."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:era_grid_insulators"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_electric:2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:era_grid_done",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "区域电网合龙",
+    "en": "The regional grid is closed"
+   },
+   "desc": {
+    "zh": "交发电机组、抢修车辆和供电电缆，电网建成，领到信息图纸。造第一台光刻机要把图纸装进去。",
+    "en": "Deliver a generating set, repair vehicles and feed cable to finish the grid and receive the information-era plan. The first wafer stepper needs it."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:era_grid_transformers"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:done:era_electric"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:era_print_info",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "加印信息图纸",
+    "en": "Reprint the information plan"
+   },
+   "desc": {
+    "zh": "图纸用掉了不用重做工程：合同台上签加印单，交纸和煤就能再拿一张。",
+    "en": "No need to rebuild the project: sign a print order at the desk and hand in paper and coal."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:era_grid_done"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:done:era_plan_info_print"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "paper",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:era_fab_chips",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "晶圆厂第一期：水和真空",
+    "en": "Fab phase 1: water and vacuum"
+   },
+   "desc": {
+    "zh": "信息时代末尾的晶圆厂投产。第一期先把超纯水、真空泵、陶瓷轴承和滤纸备齐。",
+    "en": "The fab commissioning closes the information era. Phase one readies ultrapure water, vacuum pumps, ceramic bearings and filter paper."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:era_grid_done"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_info:1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:era_fab_masks",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "晶圆厂第二期：光学和芯片",
+    "en": "Fab phase 2: optics and chips"
+   },
+   "desc": {
+    "zh": "掩模、光刻物镜和二代芯片一起交。优选芯片交得少，普通芯片要多交，按自己的良率挑。",
+    "en": "Masks, lithography objectives and second-generation chips. Selected chips need far fewer than ordinary ones, so pick by your yield."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:era_fab_chips"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_info:2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 48
+    }
+   ]
+  },
+  {
+   "id": "machine:era_fab_done",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "晶圆厂投产",
+    "en": "The fab goes live"
+   },
+   "desc": {
+    "zh": "服务器、供电设备、屏幕和光模块交齐，领到智能图纸，给下一时代的入口设备用。",
+    "en": "Hand in servers, power gear, screens and optical modules to receive the smart-era plan."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:era_fab_masks"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:done:era_info"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:era_station_cabins",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "轨道站一期：枢纽和供电舱",
+    "en": "Station phase 1: hub and power cabins"
+   },
+   "desc": {
+    "zh": "智能时代末尾扩建轨道站，分四期。第一期的枢纽舱和供电舱要几座厂一起出。",
+    "en": "The station expansion closes the smart era in four phases. Hub and power cabins come from several plants."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:era_fab_done"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_smart:1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:era_station_crew",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "轨道站二期：机器人班组",
+    "en": "Station phase 2: robot crews"
+   },
+   "desc": {
+    "zh": "施工或搬运机器人任选一种成班交付，再配上进料台，装箱和货场要排得开。",
+    "en": "Ship a crew of builder or carrier robots with bench feeds; make room to pack and stage them."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "machine:era_station_cabins"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:phase:era_smart:2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:era_station_done",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "轨道站扩建完成",
+    "en": "The station expansion is done"
+   },
+   "desc": {
+    "zh": "电网舱和超导带交完，再交实验舱和光量子服务器，轨道站建成，领到超越图纸。",
+    "en": "Deliver the grid cabin and superconducting tape, then the lab cabin and optical servers, to finish the station and receive the beyond-era plan."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:era_station_crew"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "contract:done:era_smart"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_tungsten",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:era_reducer",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "钨还原炉",
+    "en": "Tungsten reducer"
+   },
+   "desc": {
+    "zh": "氧化钨只能在这台炉子里用氢气还原成钨粉。装配它要智能图纸，智能时代的钨件都从这里开始。",
+    "en": "Only this furnace reduces tungsten oxide with hydrogen. Building it takes the smart-era plan."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:era_fab_done"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tungsten_reducer_t5"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tungsten_oxide",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

@@ -172,24 +172,116 @@ fn a_charged_quarry_is_faster_and_loses_every_fourth_cell() {
     );
 }
 
-/// 明采段只有 32 层；垫上充填料才往下挖，挖掉的矿换成石头。
+/// 采石机下面接上三层空区块。
+fn deep_world() -> Fx {
+    let mut fx = Fx::new(true);
+    for y in [0, -1, -2] {
+        fx.world
+            .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
+    }
+    fx.world.drain_events();
+    fx
+}
+
+/// 第 39 层的两格铁矿：一格在矿柱位置上，一格不在。
+const PILLAR: BlockPos = BlockPos::new(8, -20, 8);
+const STOPE: BlockPos = BlockPos::new(7, -20, 8);
+
+/// 深部默认按房柱法采，矿柱留着；垫上充填料才连矿柱一起采，挖掉的换成石头。
 #[test]
-fn backfill_takes_the_quarry_below_the_open_pit() {
-    for (fed, want) in [(false, 0), (true, 1)] {
-        let mut fx = Fx::new(true);
-        for y in [0, -1, -2] {
-            fx.world
-                .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
-        }
-        fx.world.drain_events();
-        let deep = BlockPos::new(8, -20, 8);
-        fx.put(deep, "base:ore_iron");
+fn deep_ore_keeps_its_pillars_unless_backfilled() {
+    for (fed, ore, left) in [(false, 1, "base:ore_iron"), (true, 2, "base:stone")] {
+        let mut fx = deep_world();
+        fx.put(PILLAR, "base:ore_iron");
+        fx.put(STOPE, "base:ore_iron");
         if fed {
             feed(&mut fx, "backfill", 4);
         }
-        fx.run(1500);
-        assert_eq!(fx.count("iron_ore"), want);
-        let left = if fed { "base:stone" } else { "base:ore_iron" };
-        assert!(fx.is(deep, left));
+        fx.run(2000);
+        assert_eq!(fx.count("iron_ore"), ore);
+        assert!(fx.is(PILLAR, left));
+        assert!(!fx.is(STOPE, "base:ore_iron"));
     }
+}
+
+/// 深部用药包是分段采法：矿柱上的矿也炸下来，但每三格采丢一格。
+#[test]
+fn sublevel_mining_takes_the_pillar_and_loses_some_ore() {
+    let mut fx = deep_world();
+    fx.put(PILLAR, "base:ore_iron");
+    fx.put(STOPE, "base:ore_iron");
+    feed(&mut fx, "mining_charge", 40);
+    fx.run(2000);
+    assert_eq!(fx.count("iron_ore"), 1);
+    assert!(fx.world.block(PILLAR) == Some(AIR));
+    assert!(fx.world.block(STOPE) == Some(AIR));
+}
+
+/// 井口旁装一台有水车带着的扇风机，同样的时间里挖得到更深处。
+#[test]
+fn a_driven_fan_keeps_the_deep_layers_at_full_speed() {
+    for (fan, want) in [(false, 0), (true, 1)] {
+        let mut fx = deep_world();
+        fx.put(STOPE, "base:ore_iron");
+        if fan {
+            fx.put(BlockPos::new(8, 20, 7), "base:mine_fan");
+            fx.put(BlockPos::new(8, 20, 6), "base:waterwheel_t1");
+            for (x, y, z) in [(8, 21, 6), (7, 20, 6), (9, 20, 6), (8, 20, 5)] {
+                fx.put(BlockPos::new(x, y, z), "base:water");
+            }
+            fx.settle();
+        }
+        fx.run(1400);
+        assert_eq!(fx.count("iron_ore"), want);
+        let lack = fx.ind.conveyor.mine_lack(AT);
+        assert_eq!(lack.is_some_and(|(no_fan, _)| no_fan), !fan);
+    }
+}
+
+/// 轻量版不分层：深部只在垫了充填料时挖，也不报缺设备。
+#[test]
+fn simple_mining_stops_at_the_deep_layers_without_backfill() {
+    let mut fx = deep_world();
+    fx.ind.conveyor.set_simple_mining(true);
+    fx.put(STOPE, "base:ore_iron");
+    fx.run(2000);
+    assert!(fx.is(STOPE, "base:ore_iron"));
+    assert_eq!(fx.ind.conveyor.mine_lack(AT), None);
+}
+
+/// 装一台设备和带它的水车，水车除设备那一面外浸在水里。
+fn driven_gear(fx: &mut Fx, name: &str, at: BlockPos, wheel: BlockPos) {
+    fx.put(at, name);
+    fx.put(wheel, "base:waterwheel_t1");
+    for [dx, dy, dz] in [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1]] {
+        let side = wheel.offset([dx, dy, dz]);
+        if fx.world.block(side) == Some(AIR) {
+            fx.put(side, "base:water");
+        }
+    }
+}
+
+/// 井下破碎机配上提升机，深部挖到同一格用的时间更短。
+#[test]
+fn a_crusher_beside_a_hoist_reaches_deep_ore_sooner() {
+    let steps = [false, true].map(|crusher| {
+        let mut fx = deep_world();
+        fx.put(STOPE, "base:ore_iron");
+        let fan = (BlockPos::new(8, 20, 7), BlockPos::new(8, 20, 6));
+        driven_gear(&mut fx, "base:mine_fan", fan.0, fan.1);
+        let hoist = (BlockPos::new(7, 20, 7), BlockPos::new(6, 20, 7));
+        driven_gear(&mut fx, "base:mine_hoist", hoist.0, hoist.1);
+        if crusher {
+            let at = (BlockPos::new(9, 20, 7), BlockPos::new(10, 20, 7));
+            driven_gear(&mut fx, "base:mine_crusher", at.0, at.1);
+        }
+        fx.settle();
+        let mut steps = 0;
+        while fx.is(STOPE, "base:ore_iron") && steps < 3000 {
+            fx.run(10);
+            steps += 10;
+        }
+        steps
+    });
+    assert!(steps[1] < steps[0] && steps[0] < 3000, "{steps:?}");
 }

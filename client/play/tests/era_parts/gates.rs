@@ -1,0 +1,100 @@
+//! 时代大工程：图纸是下一时代的入口，工程要的货不依赖下一时代，轻量版不变。
+
+use mw_packs::Edition;
+use std::collections::BTreeMap;
+
+use super::{lost, reached, steps, Step};
+
+/// 按时代先后的三项工程和各自结给的图纸。
+const PROJECTS: [(&str, &str); 3] = [
+    ("era_electric", "era_plan_info"),
+    ("era_info", "era_plan_smart"),
+    ("era_smart", "era_plan_beyond"),
+];
+
+/// 一项工程要交的全部货（每个分项按第一种做法）。
+fn goods(id: &str) -> Vec<String> {
+    let book = mw_factory_host::builtin_book().unwrap();
+    let phases = &book.get(id).unwrap().phases;
+    let lots = phases.iter().flat_map(|p| &p.lots);
+    let items = lots.flat_map(|l| l.specs[0].items.keys());
+    items.cloned().collect()
+}
+
+/// 把工程算作一步：货齐了，加上三种台子，就拿到图纸。
+pub(super) fn projects() -> Vec<Step> {
+    let one = |(id, plan): (&str, &str)| {
+        let mut need = goods(id);
+        need.extend(["contract_desk", "contract_bench", "contract_site"].map(String::from));
+        (need, vec![], vec![plan.to_string()], vec![])
+    };
+    PROJECTS.into_iter().map(one).collect()
+}
+
+/// 去掉某张图纸的来源后，这些下一时代的核心部件全部做不出；放回后什么都不缺。
+#[test]
+fn without_a_plan_the_next_era_does_not_start() {
+    assert!(lost(&steps(true)).is_empty());
+    let gates: [(&str, &[&str]); 2] = [("era_plan_info", &INFO), ("era_plan_smart", &SMART)];
+    for (plan, keys) in gates {
+        let mut all = steps(true);
+        all.retain(|(_, _, out, _)| !out.iter().any(|k| k == plan));
+        let lost = lost(&all);
+        for key in keys {
+            assert!(lost.iter().any(|k| k == key), "{key} 绕过了 {plan}");
+        }
+    }
+}
+
+const INFO: [&str; 4] = [
+    "信息：ic_g2",
+    "control_board_t5",
+    "control_board_t6",
+    "control_board_t7",
+];
+const SMART: [&str; 5] = [
+    "智能：ingot_tungsten",
+    "智能：ic_g3",
+    "智能：orb_reference",
+    "casing_t6",
+    "control_board_t6",
+];
+
+#[test]
+fn a_project_needs_nothing_from_behind_its_own_plan() {
+    for (i, (id, _)) in PROJECTS.into_iter().enumerate() {
+        let mut all = steps(false);
+        let later: Vec<&str> = PROJECTS[i..].iter().map(|p| p.1).collect();
+        all.retain(|(_, _, out, _)| !out.iter().any(|k| later.contains(&k.as_str())));
+        let have = reached(&all);
+        let short: Vec<_> = goods(id)
+            .into_iter()
+            .filter(|k| !have.contains(k.as_str()))
+            .collect();
+        assert!(short.is_empty(), "{id} 会锁死，做不出：{short:?}");
+    }
+}
+
+/// 三档光刻机每一种做法在完整版都要图纸，轻量版去掉图纸后一模一样。
+#[test]
+fn the_light_edition_builds_the_same_machines_without_a_plan() {
+    let inputs = |edition| {
+        let (items, recipes) = mw_play::edition_items(edition).unwrap();
+        let mut out = BTreeMap::new();
+        for key in ["wafer_stepper_t5", "wafer_stepper_t6", "wafer_stepper_t7"] {
+            for made in recipes.makers(items.id(key).unwrap()) {
+                let parts = made.ingredients();
+                let named = parts
+                    .iter()
+                    .map(|s| (items.get(s.item).key.clone(), s.count));
+                out.insert(made.id.clone(), named.collect::<BTreeMap<_, _>>());
+            }
+        }
+        out
+    };
+    let mut full = inputs(Edition::Full);
+    for (id, parts) in &mut full {
+        assert_eq!(parts.remove("era_plan_info"), Some(1), "{id} 不要图纸");
+    }
+    assert_eq!(full, inputs(Edition::Light));
+}

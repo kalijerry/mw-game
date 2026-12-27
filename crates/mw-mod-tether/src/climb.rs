@@ -1,4 +1,8 @@
 //! 通缆后的爬升器班次：装一舱货上行到轨道站交付，再空车下来。
+//!
+//! 缆上只有一条道，两车只能在会车站交错。锚点按固定班表发车：装了几座会车站，就把一个
+//! 来回（上行加下行）等分成几加一班，第 `i` 台爬升器只在第 `i` 班的时刻离地。这样任意两车
+//! 只会在会车站的高度相遇。只有一台爬升器时不用等班次，有货就走。
 
 use mw_tether::{Climber, Direction, Trip};
 use mw_world::BlockPos;
@@ -7,6 +11,10 @@ use crate::site::{AnchorIo, State};
 
 /// 一舱货的重量，公斤（暂定）。
 pub const POD_KG: u32 = 10_000;
+/// 一根缆最多装几座会车站；再多爬升器连自重带货超过缆的承重。
+pub const MAX_STATIONS: u8 = 2;
+/// 一根缆最多跑几台爬升器。
+pub const MAX_CLIMBERS: usize = MAX_STATIONS as usize + 1;
 
 /// 爬升器能往轨道站送的货舱。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,14 +23,38 @@ pub enum Pod {
     Power,
     /// 水舱。
     Water,
+    /// 长晶舱：上去做一批微重力加工，带晶片下来。
+    Crystal,
+    /// 拉丝舱：带低损光纤下来。
+    Fiber,
+    /// 熔滴舱：带均质合金下来。
+    Alloy,
+}
+
+impl Pod {
+    /// 要在站上加工、带货下来的舱。
+    pub fn processes(self) -> bool {
+        matches!(self, Pod::Crystal | Pod::Fiber | Pod::Alloy)
+    }
+}
+
+/// 下行车上的东西。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Down {
+    /// 这种舱在站上加工出来的成品。
+    Goods,
+    /// 站上收不下，原舱带回。
+    Pod,
 }
 
 /// 正在跑的一班车。
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Haul {
     pub(crate) pod: Pod,
-    /// 从发车起走过的毫秒：先上行，交货后下行。
+    /// 从发车起走过的毫秒：先上行，交货后下行；停在一个来回上表示落地等卸货。
     pub(crate) ms: u64,
+    /// 下行带着的东西。
+    pub(crate) back: Option<Down>,
 }
 
 /// 单程毫秒。
@@ -37,110 +69,134 @@ pub(crate) fn one_way(segments: u32) -> u64 {
 }
 
 impl State {
-    /// 上行时耗电，下行和等货不耗电。
-    pub(crate) fn hauling_up(&self) -> bool {
-        let top = one_way(self.cable.anchor().segments());
-        self.haul.is_some_and(|h| h.ms < top)
+    fn top(&self) -> u64 {
+        one_way(self.cable.anchor().segments())
     }
 
-    /// 通缆后按游戏时间跑车；分几步推进结果一致。
-    pub(crate) fn run(&mut self, at: BlockPos, mut left: u64, io: &mut dyn AnchorIo) {
-        if !self.climber {
-            self.climber = io.take_climber(at);
+    /// 正在上行的车数；只有上行耗电。
+    pub(crate) fn hauling_up(&self) -> u64 {
+        let top = self.top();
+        self.cars.iter().flatten().filter(|h| h.ms < top).count() as u64
+    }
+
+    /// 正在下行的车数；落地等卸货的不算。
+    pub(crate) fn hauling_down(&self) -> u64 {
+        let top = self.top();
+        let cars = self.cars.iter().flatten();
+        cars.filter(|h| h.ms >= top && h.ms < top * 2).count() as u64
+    }
+
+    /// 落地的车卸货；锚点出货格放不下就等着，让过发车时刻。
+    fn unload(&mut self, at: BlockPos, io: &mut dyn AnchorIo) {
+        let landed = self.top() * 2;
+        for slot in &mut self.cars {
+            let done = slot.is_some_and(|h| {
+                h.ms == landed && h.back.is_none_or(|back| io.unload(at, h.pod, back))
+            });
+            if done {
+                *slot = None;
+            }
         }
-        let top = one_way(self.cable.anchor().segments());
-        while self.climber && left > 0 {
-            if self.haul.is_none() {
-                self.haul = io.take_pod(at).map(|pod| Haul { pod, ms: 0 });
+    }
+
+    /// 离第 `car` 台下一个发车时刻还有多少毫秒。
+    fn until_slot(&self, car: usize) -> u64 {
+        if self.climbers <= 1 {
+            return 0;
+        }
+        let round = self.top() * 2;
+        let slot = round / (u64::from(self.stations) + 1) * car as u64;
+        (slot + round - self.clock) % round
+    }
+
+    /// 车都在地面时装上进货格里等着的会车站和爬升器。
+    fn fit(&mut self, at: BlockPos, io: &mut dyn AnchorIo) {
+        if self.cars.iter().any(Option::is_some) {
+            return;
+        }
+        self.core = self.core || io.take_core(at);
+        while self.stations < MAX_STATIONS && io.take_station(at) {
+            self.stations += 1;
+        }
+        while self.climbers <= self.stations && io.take_climber(at) {
+            self.climbers += 1;
+        }
+    }
+
+    /// 进货格里有装得上的东西：先停发，等车都回到地面。
+    fn refit_waiting(&self, at: BlockPos, io: &mut dyn AnchorIo) -> bool {
+        let station = self.stations < MAX_STATIONS && io.has_station(at);
+        let core = !self.core && io.has_core(at);
+        station || core || (self.climbers <= self.stations && io.has_climber(at))
+    }
+
+    /// 通缆后按游戏时间跑车；分几步推进结果一致。上行缺电时全线停住，班表不错位。
+    pub(crate) fn run(&mut self, at: BlockPos, mut left: u64, io: &mut dyn AnchorIo) {
+        let top = self.top();
+        loop {
+            self.unload(at, io);
+            self.fit(at, io);
+            if self.climbers == 0 {
+                return;
             }
-            let Some(haul) = self.haul.as_mut() else {
-                break;
-            };
-            let up = haul.ms < top;
-            if up && !self.powered {
-                break;
+            let hold = self.refit_waiting(at, io);
+            for car in 0..usize::from(self.climbers) {
+                if !hold && self.cars[car].is_none() && self.until_slot(car) == 0 {
+                    self.cars[car] = io.take_pod(at).map(|pod| Haul {
+                        pod,
+                        ms: 0,
+                        back: None,
+                    });
+                }
             }
-            let end = if up { top } else { top * 2 };
-            let step = left.min(end - haul.ms);
+            if left == 0 || (self.demand() > 0 && !self.powered) {
+                return;
+            }
+            // 走到下一件事：某车到顶、某车落地，或某台空车的发车时刻。
+            let mut step = left;
+            let mut any = false;
+            for car in 0..usize::from(self.climbers) {
+                let next = match self.cars[car] {
+                    Some(h) if h.ms < top * 2 => {
+                        any = true;
+                        if h.ms < top {
+                            top - h.ms
+                        } else {
+                            top * 2 - h.ms
+                        }
+                    }
+                    Some(_) => continue,
+                    None => match self.until_slot(car) {
+                        0 => continue,
+                        wait => wait,
+                    },
+                };
+                step = step.min(next);
+            }
+            // 全在地面又没货：只走班表的钟。
+            if !any && self.climbers == 1 {
+                self.unload(at, io);
+                return;
+            }
             left -= step;
-            haul.ms += step;
-            if haul.ms == top {
-                io.deliver(haul.pod);
-            } else if haul.ms == top * 2 {
-                self.haul = None;
+            self.clock = (self.clock + step) % (top * 2);
+            for haul in self.cars.iter_mut().flatten() {
+                if haul.ms == top * 2 {
+                    continue;
+                }
+                haul.ms += step;
+                if haul.ms == top {
+                    let taken = io.deliver(haul.pod);
+                    haul.back = match (taken, haul.pod.processes()) {
+                        (true, true) => Some(Down::Goods),
+                        (true, false) => None,
+                        (false, _) => Some(Down::Pod),
+                    };
+                }
             }
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use mw_tether::Anchor;
-
-    use super::*;
-
-    struct Yard {
-        pods: u32,
-        delivered: u32,
-    }
-
-    impl AnchorIo for Yard {
-        fn take_segment(&mut self, _: BlockPos) -> bool {
-            false
-        }
-        fn take_climber(&mut self, _: BlockPos) -> bool {
-            true
-        }
-        fn take_pod(&mut self, _: BlockPos) -> Option<Pod> {
-            self.pods = self.pods.checked_sub(1)?;
-            Some(Pod::Water)
-        }
-        fn deliver(&mut self, _: Pod) {
-            self.delivered += 1;
-        }
-    }
-
-    fn anchored() -> State {
-        let mut s = State::new(Anchor::Plain);
-        (0..Anchor::Plain.segments()).for_each(|_| s.lower_one());
-        s
-    }
-
-    #[test]
-    fn each_pod_is_delivered_once_however_time_is_cut() {
-        let top = one_way(Anchor::Plain.segments());
-        for step in [top * 6, 7_000] {
-            let mut s = anchored();
-            let mut yard = Yard {
-                pods: 2,
-                delivered: 0,
-            };
-            for _ in 0..(top * 6).div_ceil(step) {
-                s.run(BlockPos::new(0, 0, 0), step, &mut yard);
-            }
-            assert_eq!((yard.pods, yard.delivered), (0, 2));
-            assert!(s.haul.is_none());
-        }
-    }
-
-    #[test]
-    fn no_power_stops_the_way_up_but_not_the_way_down() {
-        let top = one_way(Anchor::Plain.segments());
-        let mut s = anchored();
-        let mut yard = Yard {
-            pods: 1,
-            delivered: 0,
-        };
-        let at = BlockPos::new(0, 0, 0);
-        s.run(at, 1_000, &mut yard);
-        s.powered = false;
-        s.run(at, top, &mut yard);
-        assert_eq!(yard.delivered, 0);
-        s.powered = true;
-        s.run(at, top, &mut yard);
-        s.powered = false;
-        s.run(at, top, &mut yard);
-        assert_eq!(yard.delivered, 1);
-        assert!(s.haul.is_none());
-    }
-}
+mod tests;

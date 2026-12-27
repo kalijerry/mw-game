@@ -34,6 +34,17 @@ impl Machine {
         self.motor_pct
     }
 
+    /// 调节回路给的（速度千分比，耗电千分比），(1000, 1000) 是不调节。速度 0 是联锁停机：
+    /// 整台停住，在制批次保留进度。由宿主按调节器设定，不入档。
+    pub fn set_regulation(&mut self, speed: u32, power: u32) {
+        self.regulation = (speed, power);
+    }
+
+    /// 当前的调节系数。
+    pub fn regulation(&self) -> (u32, u32) {
+        self.regulation
+    }
+
     /// 分到的冷量占需求的千分比，不要冷量的机器是 1000。只影响之后开工的批次；0 时整台停住，
     /// 在制批次保留进度。由宿主按冷量网络设定，不入档。
     pub fn set_cold(&mut self, permille: u16) {
@@ -66,6 +77,15 @@ impl Machine {
         if self.saved_permille > 0 {
             let kept = u128::from(1000 - self.saved_permille);
             mode.power = (u128::from(mode.power) * kept).div_ceil(1000) as u64;
+        }
+        let (speed, power) = self.regulation;
+        if power != 1000 {
+            mode.power = (u128::from(mode.power) * u128::from(power)).div_ceil(1000) as u64;
+        }
+        // 联锁停机的机器开不了工，同样按原速算。
+        if speed != 0 && speed != 1000 {
+            let time = u128::from(mode.duration_ms) * 1000;
+            mode.duration_ms = u64::try_from(time.div_ceil(u128::from(speed))).unwrap_or(u64::MAX);
         }
         // 冷量为 0 的机器开不了工，这里按满冷算，免得除零。
         let cold = match self.cold_permille {

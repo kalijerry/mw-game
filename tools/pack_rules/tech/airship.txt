@@ -1,0 +1,2 @@
+air_gasbag_t4 | hull machine press teal
+air_mooring_t4 | hull machine crane teal

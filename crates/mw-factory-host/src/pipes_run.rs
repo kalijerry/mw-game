@@ -50,6 +50,7 @@ impl Industry {
         );
         back.extend(self.run_controllers(world, containers, events));
         let now = self.now_ms();
+        self.run_regulators(world, events);
         self.stock.run(world, events, now, &mut |at| {
             if let Some((_, store)) = containers.chest_endpoint(world, at) {
                 return of_store(&store);
@@ -97,6 +98,7 @@ impl Industry {
         ));
         back.extend(self.run_controllers(world, chests, events));
         let now = self.now_ms();
+        self.run_regulators(world, events);
         self.stock.run(world, events, now, &mut |at| {
             if let Some((_, store)) = chests.chest_endpoint(world, at) {
                 return of_store(&store);

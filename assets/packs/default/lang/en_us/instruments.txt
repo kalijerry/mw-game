@@ -1,0 +1,16 @@
+ui.regulator.no_machine = Regulator: no adjustable machine next to it
+ui.regulator.untuned = Regulator ({process}): not tuned
+ui.regulator.title = Regulator ({process}): ripple {ripple}, {effect}
+ui.regulator.gain = Gain
+ui.regulator.integral = Integral
+ui.regulator.damping = Damping
+ui.regulator.process.cooling = cooling
+ui.regulator.process.distilling = distilling
+ui.regulator.process.electrolysis = electrolysis
+ui.regulator.process.kiln = kiln
+ui.regulator.effect.steady = steady
+ui.regulator.effect.plain = normal
+ui.regulator.effect.degraded = unstable
+ui.regulator.effect.tripped = tripped
+play.factory.panel.run = Control room: starting up
+play.factory.panel.stop = Control room: shutting down

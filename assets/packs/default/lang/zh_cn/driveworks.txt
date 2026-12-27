@@ -1,0 +1,3 @@
+play.fluid.quench_oil = 淬火油
+play.fluid.spent_quench_oil = 废淬火油
+ui.source.case_inspection = 箱体焊接机档位不够时探伤不过的箱体

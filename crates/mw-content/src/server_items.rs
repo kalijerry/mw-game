@@ -47,9 +47,12 @@ const MACHINES: [Entry; 5] = [
 ];
 
 /// 厂内流转的料：编号、名字、颜色。
-const GOODS: [Good; 8] = [
+const GOODS: [Good; 11] = [
     ("mlb_4", "四层线路板", 0x2f_8f_5a),
     ("mlb_8", "八层线路板", 0x1f_6f_4a),
+    ("mlb_12", "十二层线路板", 0x12_52_36),
+    ("accel_mainboard", "加速型主板", 0x3a_2a_52),
+    ("heatsink_fin", "风冷鳍片", 0xb8_bc_c4),
     ("memory_stick", "内存条", 0x3c_7a_50),
     ("psu_module", "冗余电源模块", 0x8a_8f_96),
     ("cold_plate", "水冷板", 0xc0_7a_48),

@@ -1198,6 +1198,14 @@ link	base:harmony_wood_log	c00003ff
 link	base:harmony_wood_planks	c00003ff
 link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
+link	base:haul_buoy	3ff
+link	base:haul_crane	3ff
+link	base:haul_crane_heavy	3ff
+link	base:haul_deck	3ff
+link	base:haul_jig	3ff
+link	base:haul_pad	3ff
+link	base:haul_road	3ff
+link	base:haul_yard	3ff
 link	base:hazard_plate	3ff
 link	base:heat_recovery_t2	c00003ff
 link	base:heavy_target_station	3ff

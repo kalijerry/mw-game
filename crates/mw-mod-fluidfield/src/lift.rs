@@ -4,7 +4,7 @@
 
 use crate::Wells;
 use mw_fluidfield::reservoir::{lift_percent, recovery_percent, Method, Reservoir};
-use mw_fluidfield::Field;
+use mw_fluidfield::{gathering, Field};
 use mw_machine::FluidId;
 use mw_world::BlockPos;
 
@@ -42,7 +42,13 @@ impl Wells {
             return None;
         }
         let current = res.pressure_at(self.ledger.reserve(field), field.reserve);
-        let percent = lift_percent(&res, current, method, self.lifted_cycles(pos, method));
+        let base = lift_percent(&res, current, method, self.lifted_cycles(pos, method));
+        let water = method == Method::Water;
+        let spot = (pos.x, pos.z);
+        let percent = match self.free {
+            true => base,
+            false => gathering::percent(base, spot, water, &self.layout()),
+        };
         (percent > 0).then_some((percent, Some(method)))
     }
 
@@ -55,6 +61,11 @@ impl Wells {
 
     /// 新开了一个周期：记下井龄，并按田上的井数扣掉密井损失。
     pub(crate) fn note_lift(&mut self, pos: BlockPos, field: &Field, method: Method, out: u32) {
+        if method == Method::Water {
+            self.watering.insert(pos);
+        } else {
+            self.watering.remove(&pos);
+        }
         if let Some(i) = slot_of(method) {
             let age = &mut self.ages.entry(pos).or_default()[i];
             *age = age.saturating_add(1);

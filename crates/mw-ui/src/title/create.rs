@@ -5,7 +5,7 @@
 use crate::draw::Rect;
 use crate::input::{Button, Key, UiEvent};
 use crate::theme::PAD;
-use crate::title::{PackSelection, TitleAction, WorldProfileKind};
+use crate::title::{EditionChoice, PackSelection, TitleAction, WorldProfileKind};
 use crate::ui_audio::UiSound;
 use crate::widgets::segment_rects;
 mod event;
@@ -28,7 +28,7 @@ pub(super) struct CreatePage {
     pub(super) profile: WorldProfileKind,
     pub(super) creative: bool,
     pub(super) flat: bool,
-    pub(super) light: bool,
+    pub(super) edition: EditionChoice,
     pub(super) available: PackSelection,
     pub(super) packs: PackSelection,
     pub(super) size: (f32, f32),
@@ -45,7 +45,7 @@ impl CreatePage {
             profile: WorldProfileKind::Stable,
             creative: false,
             flat: false,
-            light: false,
+            edition: EditionChoice::Full,
             available: PackSelection::default(),
             packs: PackSelection::default(),
             size,
@@ -71,7 +71,7 @@ impl CreatePage {
         self.profile = WorldProfileKind::Stable;
         self.creative = false;
         self.flat = false;
-        self.light = false;
+        self.edition = EditionChoice::Full;
         self.packs = self.available;
         self.focus = None;
         self.scroll_px = 0.0;
@@ -142,25 +142,28 @@ impl CreatePage {
         self.choice_half(false)
     }
 
-    /// 轻量版要靠工厂内容，本端没编进工厂时只能选完整版；选上时连同工厂一起打开。
+    /// 轻量版和空岛版要靠工厂内容，本端没编进工厂时只能选完整版；选上时连同工厂一起打开。
     fn click_edition_index(&mut self, idx: usize) {
-        let light = idx > 0;
-        if light == self.light {
+        let edition = EditionChoice::ALL[idx.min(EditionChoice::ALL.len() - 1)];
+        if edition == self.edition {
             return;
         }
-        if light && !self.available.factory {
+        let needs_factory = edition != EditionChoice::Full;
+        if needs_factory && !self.available.factory {
             self.sounds.push(UiSound::Denied);
             return;
         }
-        self.light = light;
-        self.packs.factory |= light;
+        self.edition = edition;
+        self.packs.factory |= needs_factory;
         self.sounds.push(UiSound::Tab);
     }
 
     /// 开关一个玩法包；关掉工厂时版本退回完整版。
     fn toggle_pack(&mut self, index: usize) {
         self.packs.toggle(index);
-        self.light &= self.packs.factory;
+        if !self.packs.factory {
+            self.edition = EditionChoice::Full;
+        }
         self.sounds.push(UiSound::Toggle(self.packs.get(index)));
     }
 
@@ -227,7 +230,7 @@ impl CreatePage {
             creative: self.creative,
             flat: self.flat && self.can_pick_terrain(),
             packs: self.packs,
-            light: self.light,
+            edition: self.edition,
         }]
     }
 

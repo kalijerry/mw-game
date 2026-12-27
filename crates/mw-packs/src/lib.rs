@@ -80,6 +80,7 @@ mod usable;
 mod vault;
 #[cfg(feature = "blocks")]
 pub mod vehicle;
+#[cfg(feature = "machine")]
 pub use usable::mark_windows;
 #[cfg(feature = "worldext")]
 mod worldext;
@@ -208,14 +209,18 @@ pub use site_page::{
     contract_site_page,
     dock_page,
     gap_cell,
+    haul_page,
     launch_page,
     lone_page,
+    park_page,
     piece_page,
     plant_page,
     rail_page,
     tether_page,
     with_ride,
 };
+#[cfg(feature = "machine")]
+pub use site_page::{dense_works_page, endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
 #[rustfmt::skip] // 一行一个、按名排序：几条线同时加页面才不会撞在同一行。
@@ -230,8 +235,6 @@ pub use site_page::{
     parse_take,
     site_action,
 };
-#[cfg(feature = "machine")]
-pub use site_page::{endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "powerplant")]
 #[rustfmt::skip] // 一行一个、按名排序：几条线同时加页面才不会撞在同一行。
 pub use site_page::{

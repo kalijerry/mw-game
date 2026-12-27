@@ -2,6 +2,7 @@
 //!
 //! 单机直接读，联机由服务端算好随 `MWG1` 回给客户端；高度只在这里算，两边画得一样。
 
+use mw_mod_tether::MAX_CLIMBERS;
 use mw_world::{coord, BlockPos, Coord};
 
 use crate::FactoryState;
@@ -18,13 +19,19 @@ pub struct TetherMark {
     pub segments: u8,
     /// 已经从轨道放下几段。
     pub lowered: u8,
-    /// 装了爬升器。
-    pub climber: bool,
+    /// 装上的爬升器台数。
+    pub climbers: u8,
+    /// 装上的会车站数。
+    pub stations: u8,
+    /// 缆里穿了导电芯。
+    pub core: bool,
     /// 单程毫秒。
     pub total_ms: u32,
-    /// 这一班走了多少毫秒，前一半上行后一半下行；没有班次为零。
-    pub gone_ms: u32,
-    /// 是不是在走。
+    /// 每台爬升器这一班走了多少毫秒，前一半上行后一半下行；在地面为 `None`。
+    pub cars: [Option<u32>; MAX_CLIMBERS],
+    /// 下行带着货的车，按位记。
+    pub down: u8,
+    /// 线上的车是不是在走。
     pub moving: bool,
 }
 
@@ -33,7 +40,9 @@ impl TetherMark {
     pub fn after(mut self, ms: u32) -> Self {
         if self.moving {
             let end = self.total_ms.saturating_mul(2);
-            self.gone_ms = self.gone_ms.saturating_add(ms).min(end);
+            for car in self.cars.iter_mut().flatten() {
+                *car = car.saturating_add(ms).min(end);
+            }
         }
         self
     }
@@ -45,15 +54,22 @@ impl TetherMark {
         [top - f64::from(self.lowered) * tall, top]
     }
 
-    /// 上行装着货舱。
-    pub fn loaded(&self) -> bool {
-        self.gone_ms > 0 && self.gone_ms < self.total_ms
+    /// 各座会车站离 `base` 多高，格：把缆等分。
+    pub fn station_heights(&self) -> impl Iterator<Item = f64> + '_ {
+        let lanes = u32::from(self.stations) + 1;
+        let segments = u32::from(self.segments);
+        (1..lanes).map(move |k| f64::from(segments * k / lanes * u32::from(SEGMENT_TALL)))
     }
 
-    /// 爬升器离 `base` 多高，格。
-    pub fn height(&self) -> f64 {
+    /// 走了 `gone` 毫秒的第 `car` 台车挂没挂货舱：上行装着，下行看带没带货。
+    pub fn loaded(&self, car: usize, gone: u32) -> bool {
+        (gone > 0 && gone < self.total_ms) || (gone >= self.total_ms && self.down >> car & 1 == 1)
+    }
+
+    /// 走了 `gone` 毫秒的那台车离 `base` 多高，格。
+    pub fn height(&self, gone: u32) -> f64 {
         let total = self.total_ms.max(1);
-        let gone = self.gone_ms.min(total.saturating_mul(2));
+        let gone = gone.min(total.saturating_mul(2));
         let share = if gone <= total {
             gone
         } else {
@@ -78,10 +94,15 @@ impl FactoryState {
                 base: [p.x, p.y + 1, p.z],
                 segments: v.segments.min(255) as u8,
                 lowered: v.lowered.min(255) as u8,
-                climber: v.climber,
+                climbers: v.climbers,
+                stations: v.stations,
+                core: v.core,
                 total_ms: ms(v.one_way_ms),
-                gone_ms: ms(v.ride_ms),
-                moving: v.haul.is_some() && v.stall.is_none(),
+                cars: v.cars.map(|c| c.map(|r| ms(r.ms))),
+                down: v.cars.iter().enumerate().fold(0, |bits, (n, c)| {
+                    bits | u8::from(c.is_some_and(|r| r.back.is_some())) << n
+                }),
+                moving: v.stall.is_none(),
             })
             .collect()
     }
@@ -92,21 +113,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_cable_comes_down_from_above_and_the_car_goes_up_and_back() {
+    fn the_cable_comes_down_from_above_and_the_cars_go_up_and_back() {
         let mark = TetherMark {
             base: [0, 65, 0],
             segments: 38,
             lowered: 2,
-            climber: true,
+            climbers: 2,
+            stations: 1,
+            core: false,
             total_ms: 1_000,
-            gone_ms: 0,
+            cars: [Some(0), Some(1_000), None],
+            down: 0b10,
             moving: true,
         };
         assert_eq!(mark.cable(), [576., 608.]);
-        assert_eq!(mark.height(), 0.);
-        assert_eq!(mark.after(500).height(), 304.);
-        assert_eq!(mark.after(1_500).height(), 304.);
-        assert!(mark.after(500).loaded() && !mark.after(1_500).loaded());
-        assert_eq!(mark.after(9_000).height(), 0.);
+        assert_eq!(mark.station_heights().collect::<Vec<_>>(), [304.]);
+        let later = mark.after(500).cars;
+        assert_eq!(later, [Some(500), Some(1_500), None]);
+        assert_eq!((mark.height(500), mark.height(1_500)), (304., 304.));
+        assert!(mark.loaded(0, 500) && !mark.loaded(0, 1_500));
+        assert!(mark.loaded(1, 1_500));
+        assert_eq!(mark.height(mark.after(9_000).cars[0].unwrap_or(0)), 0.);
     }
 }

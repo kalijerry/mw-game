@@ -87,6 +87,13 @@ const DEVICES: &[Spec] = &[
 /// Conveyor belt, mechanical arm and quarry, four ways each, with their height in
 /// half sixteenths. Registered after everything else in this list.
 const CONVEYORS: &[(&str, u8)] = &[("conveyor", 14), ("robot_arm", 32), ("quarry", 32)];
+/// 矿井井口旁的设备：扇风机、水泵、提升机，整格、不分朝向，登记在最后。
+const MINE_GEAR: &[Spec] = &[
+    spec("mine_fan", Look::Faced, true, true, false),
+    spec("mine_pump", Look::Faced, true, true, false),
+    spec("mine_hoist", Look::Faced, true, true, false),
+    spec("mine_crusher", Look::Faced, true, true, false),
+];
 const WAYS: [&str; 4] = ["", ":east", ":south", ":west"];
 
 /// Blocks that glow: name, light level and colour. Matches the `light` entries of
@@ -126,6 +133,7 @@ pub fn machine_block_names() -> impl Iterator<Item = String> {
                 .iter()
                 .flat_map(|&(name, _)| WAYS.map(|way| format!("base:{name}{way}"))),
         )
+        .chain(MINE_GEAR.iter().map(|s| format!("base:{}", s.name)))
 }
 
 /// `(name, level, colour)` of every glowing block, names with the `base:` prefix.
@@ -148,6 +156,7 @@ pub fn register_machine_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, Strin
     ids.extend(FURNITURE.register(reg)?);
     register_group(reg, DEVICES, &mut ids)?;
     register_conveyors(reg, &mut ids)?;
+    register_group(reg, MINE_GEAR, &mut ids)?;
     Ok(ids)
 }
 

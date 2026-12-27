@@ -22,9 +22,15 @@ pub struct Rules {
     pub chain_mining: bool,
     /// 交流母线不按长度降容，见 `mw_power::convert::AcRule`。
     pub flat_busbars: bool,
+    /// 油井不接集油站、不配注水站也不减产，见 `mw_fluidfield::gathering`。
+    pub free_gathering: bool,
+    /// 矿井不分层限产、不用房柱法，深部只在垫了充填料时挖。
+    pub simple_mining: bool,
 }
 
 pub(super) const LIGHT_JSON: &str = include_str!("../../data/editions/light/edition.json");
+
+pub(super) const SKY_JSON: &str = include_str!("../../data/editions/sky/edition.json");
 
 pub(super) fn parse(json: &str) -> Result<Settings, serde_json::Error> {
     serde_json::from_str(json)
@@ -39,4 +45,9 @@ pub(super) fn light() -> &'static Settings {
     static LIGHT: OnceLock<Settings> = OnceLock::new();
     // 写错的文件由本包测试拦下，这里不会走到默认值。
     LIGHT.get_or_init(|| parse(LIGHT_JSON).unwrap_or_default())
+}
+
+pub(super) fn sky() -> &'static Settings {
+    static SKY: OnceLock<Settings> = OnceLock::new();
+    SKY.get_or_init(|| parse(SKY_JSON).unwrap_or_default())
 }

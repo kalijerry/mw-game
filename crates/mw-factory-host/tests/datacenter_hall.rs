@@ -124,6 +124,37 @@ fn a_room_without_climate_control_stays_dark() {
     assert!(!view.missing.is_empty(), "{view:?}");
 }
 
+/// 按用途分型的两种机柜照样上得了架：加速型接水，风冷不接水。
+#[test]
+fn accelerator_and_air_cooled_racks_supply_compute() {
+    let mut hall = Hall::open(None);
+    build_with(
+        &mut hall,
+        &[
+            "dc_switch_t6+dc_rack_accel+plant_control+plant_power+plant_pump",
+            "dc_rack_air+plant_control+plant_power",
+        ],
+        true,
+    );
+    fill_water(&mut hall, 8_000);
+    for key in ["server_node_accel", "server_node_air"] {
+        let id = hall.item(key);
+        let put = |m: &mut Machine| m.input.insert(id, 1);
+        assert_eq!(hall.state.industry.with_machine(IN, put), Some(1));
+    }
+    hall.run(60_000);
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    let sources = hall.state.hall_compute();
+    let (&switch, _) = sources.iter().next().unwrap();
+    let tally = hall.state.switch_view(switch).unwrap();
+    assert_eq!(
+        (tally.running, tally.accel, tally.air),
+        (2, 1, 1),
+        "{view:?}"
+    );
+    assert_eq!(tally.units, 6, "{view:?}");
+}
+
 /// 图纸搭出来的机房：条件齐、每个工位的配套都够。
 #[test]
 fn the_printed_rooms_have_every_station_served() {

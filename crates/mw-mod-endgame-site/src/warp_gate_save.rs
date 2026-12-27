@@ -3,13 +3,15 @@
 use crate::warp_gate::WarpGateSite;
 use mw_endgame::endgame_cls_reward::Medals;
 use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::ring::{Berth, Ring};
+use mw_endgame::warp_gate::sector::{Grade, SECTOR_COUNT};
 use mw_endgame::warp_gate::voyage::Voyage;
-use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WarpSegment};
+use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
 /// 存档格式版本号。
-const SAVE_VERSION: u8 = 3;
+const SAVE_VERSION: u8 = 4;
 
 impl WarpGateSite {
     /// 编码跃迁门状态、通关记录与终局勋章簿。
@@ -34,15 +36,13 @@ impl WarpGateSite {
         w.u32(all.len() as u32);
         for (pos, s) in all {
             let c = s.commission;
-            w.pos(pos).u8(s.segments_mask).u64(s.fuel);
+            w.pos(pos).u64(s.fuel);
+            write_ring(&mut w, &s.ring);
             let v = s.voyage;
-            w.u8(u8::from(s.light)).u8(s.rework);
+            w.u8(s.rework[0]).u8(s.rework[1]).u8(s.rework[2]);
             w.u8(v.level).u8(u8::from(v.running)).u64(v.at_ms);
             w.u32(v.done).u32(v.particles).u32(v.ore);
-            w.u8(c.hoisted).u8(c.sector);
-            w.u8(c.checked)
-                .u8(c.testing.map_or(0, WarpSegment::bit))
-                .u8(u8::from(c.trial))
+            w.u8(u8::from(c.trial))
                 .u8(c.stage)
                 .u64(c.at_ms)
                 .u64(c.lapse_ms);
@@ -79,10 +79,12 @@ impl WarpGateSite {
         let mut pending = BTreeMap::new();
         for _ in 0..count {
             let pos = r.pos().map_err(cut)?;
-            let segments_mask = r.u8().map_err(cut)?;
             let fuel = r.u64().map_err(cut)?;
-            let light = r.u8().map_err(cut)? != 0;
-            let rework = r.u8().map_err(cut)?;
+            let ring = read_ring(&mut r)?;
+            let mut rework = [0; 3];
+            for n in &mut rework {
+                *n = r.u8().map_err(cut)?;
+            }
             let voyage = Voyage {
                 level: r.u8().map_err(cut)?,
                 running: r.u8().map_err(cut)? != 0,
@@ -91,23 +93,7 @@ impl WarpGateSite {
                 particles: r.u32().map_err(cut)?,
                 ore: r.u32().map_err(cut)?,
             };
-            let hoisted = r.u8().map_err(cut)?;
-            let sector = r.u8().map_err(cut)?;
-            let checked = r.u8().map_err(cut)?;
-            let testing = match r.u8().map_err(cut)? {
-                0 => None,
-                bit => Some(
-                    WarpSegment::ALL
-                        .into_iter()
-                        .find(|s| s.bit() == bit)
-                        .ok_or("跃迁门验收分段非法")?,
-                ),
-            };
             let commission = Commission {
-                hoisted,
-                sector,
-                checked,
-                testing,
                 trial: r.u8().map_err(cut)? != 0,
                 stage: r.u8().map_err(cut)?,
                 at_ms: r.u64().map_err(cut)?,
@@ -119,8 +105,7 @@ impl WarpGateSite {
                 _ => return Err("跃迁门激活标志非法".into()),
             };
             let saved = WarpGateSaved {
-                segments_mask,
-                light,
+                ring,
                 rework,
                 voyage,
                 fuel,
@@ -152,4 +137,50 @@ impl WarpGateSite {
         st.emitted = emitted;
         Ok(())
     }
+}
+
+/// 环位按档位记一字节（0 为空），工位有无各记一字节。
+fn write_ring(w: &mut Writer, ring: &Ring) {
+    for grade in ring.grades {
+        w.u8(grade.map_or(0, |g| g as u8 + 1));
+    }
+    w.u32(u32::from(ring.passed));
+    for berth in ring.berths {
+        match berth {
+            Some(b) => {
+                w.u8(1).u8(b.pos).u8(u8::from(b.testing));
+                w.u64(b.at_ms).u64(b.lapse_ms);
+            }
+            None => {
+                w.u8(0);
+            }
+        }
+    }
+}
+
+fn read_ring(r: &mut Reader) -> Result<Ring, String> {
+    let cut = |_| "跃迁门存档被截断".to_string();
+    let mut ring = Ring::default();
+    for pos in 0..usize::from(SECTOR_COUNT) {
+        ring.grades[pos] = match r.u8().map_err(cut)? {
+            0 => None,
+            n => Some(
+                *Grade::ALL
+                    .get(usize::from(n - 1))
+                    .ok_or("跃迁门扇区档位非法")?,
+            ),
+        };
+    }
+    ring.passed = u16::try_from(r.u32().map_err(cut)?).map_err(|_| "跃迁门扇区掩码越界")?;
+    for berth in &mut ring.berths {
+        if r.u8().map_err(cut)? != 0 {
+            *berth = Some(Berth {
+                pos: r.u8().map_err(cut)?,
+                testing: r.u8().map_err(cut)? != 0,
+                at_ms: r.u64().map_err(cut)?,
+                lapse_ms: r.u64().map_err(cut)?,
+            });
+        }
+    }
+    Ok(ring)
 }

@@ -2,3 +2,5 @@ porcelain_body|porcelain_green | lump slate
 porcelain_dry|porcelain_glazed|porcelain_fired | plaque slate
 porcelain_scrap | dust slate
 insulator_hv|bushing_hv | rod copper
+transformer_tank|transformer_filled|transformer_unit | plaque slate
+transformer_active_wet|transformer_active | plate tin

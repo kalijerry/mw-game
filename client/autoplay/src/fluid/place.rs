@@ -12,6 +12,7 @@ const REACH: i32 = 12;
 const NORTH_FACE: u8 = 5;
 const SOUTH_FACE: u8 = 4;
 const SECOND_TANK: u8 = 2;
+const UP_FACE: u8 = 2;
 
 impl Bot {
     /// 找地方把整条线摆下，返回西头机器的位置。
@@ -60,6 +61,8 @@ impl Bot {
                     out.and_then(|()| self.place_firmly(item, at))
                 }
                 true => self.place_facing_north(item, at),
+                // 立管和火炬悬在机器顶上，贴着下面那件点上去。
+                false if d[1] > 0 => self.vent_piece(plan, item, at, *d),
                 false if item == SHORE_PUMP => self.place_on_water(item, at),
                 false if plan.boosted => self.place_firmly(item, at),
                 false => self.place_from_south(item, at),
@@ -74,6 +77,40 @@ impl Bot {
             }
         }
         Ok(origin)
+    }
+
+    /// 摆机器顶上的立管和贴着它的火炬，都要蹲着：对着机器右键是开窗口。
+    /// 火炬先摆，立管那格临时垫一块当支撑；管要抽的不是第一个罐时，先在机器顶面贴泵件。
+    fn vent_piece(
+        &mut self,
+        plan: &Layout,
+        item: &str,
+        at: BlockPos,
+        d: [i32; 3],
+    ) -> Result<(), Stuck> {
+        self.sneaking = true;
+        let done = if item == super::vent::FLARE {
+            // 立管在朝机器这一排的那一侧。
+            let filler = self.filler();
+            let pipe = plan.vents.iter().find(|v| v.0[0] == d[0] && v.0[1] == d[1]);
+            let pipe = pipe.filter(|v| (v.0[2] - d[2]).abs() == 1);
+            filler.and_then(|f| {
+                let z = pipe.ok_or("火炬旁边没有立管")?.0[2] - d[2];
+                let under = at.offset([0, 0, z]);
+                self.place_firmly(f, under)?;
+                let done = self.place_firmly(item, at);
+                self.sneaking = false;
+                self.break_cell(under)?;
+                done
+            })
+        } else {
+            let under = at.offset([0, -1, 0]);
+            let outlet = plan.vents.iter().find(|v| v.0 == d && v.1 > 1);
+            let cover = outlet.map_or(Ok(()), |v| self.pump_cover(under, UP_FACE, false, v.1));
+            cover.and_then(|()| self.place_firmly(item, at))
+        };
+        self.sneaking = false;
+        done
     }
 
     /// 流体管默认走第一个罐：在接管面贴泵件，把这根管指到第 `outlet` 个进料罐或输出罐。
@@ -184,21 +221,21 @@ impl Bot {
     pub(super) fn tear_down(&mut self, origin: BlockPos, pieces: &[Piece]) -> Result<(), Stuck> {
         let small = pieces.iter().rev().filter(|p| !is_big(&p.0));
         let big = pieces.iter().rev().filter(|p| is_big(&p.0));
-        for (item, d) in small.chain(big) {
-            let at = origin.offset(*d);
-            let done = if is_big(item) {
-                self.uproot_body(at, item, [0, 0, d[2].signum()])
-            } else if self.footprint(item).len() > 1 {
-                // 整机从北面拆：正面朝着这边，别的格挡不着。
-                self.go_north(at).and_then(|()| self.uproot(at, item))
-            } else {
-                // 南面那列电从南面拆：整件机器挡着北边看过来的视线。走不到就原地试。
-                if d[2] > 0 {
-                    let _ = self.go_south(at);
+        // 火炬先拆：它压着的那节细管才瞄得到。
+        let flares = pieces.iter().filter(|p| p.0 == super::vent::FLARE);
+        let small = small.filter(|p| p.0 != super::vent::FLARE);
+        // 被大件围住够不着的小件，等大件拆完再拆一次。
+        let mut left = Vec::new();
+        for piece in flares.chain(small).chain(big) {
+            if let Err(e) = self.take_down(origin, piece) {
+                match is_big(&piece.0) {
+                    true => return Err(e),
+                    false => left.push(piece),
                 }
-                self.uproot(at, item)
-            };
-            done.map_err(|e| format!("拆 {item}：{e}"))?;
+            }
+        }
+        for piece in left {
+            self.take_down(origin, piece)?;
         }
         // 坑里的水舀回桶里，下一条线接着用。
         for (_, d) in pieces.iter().filter(|p| p.0 == SHORE_PUMP) {
@@ -206,6 +243,31 @@ impl Bot {
             done.map_err(|e| format!("舀回坑里的水：{e}"))?;
         }
         Ok(())
+    }
+
+    fn take_down(&mut self, origin: BlockPos, (item, d): &Piece) -> Result<(), Stuck> {
+        let at = origin.offset(*d);
+        // 拆邻居时顺手带掉的小件，这里已经空了。
+        if !is_big(item) && self.name(at).ends_with(":air") {
+            self.mine.remove(&[at.x, at.y, at.z]);
+            self.placed_as.remove(&[at.x, at.y, at.z]);
+            return Ok(());
+        }
+        let done = if is_big(item) {
+            self.uproot_body(at, item, [0, 0, d[2].signum()])
+        } else if self.footprint(item).len() > 1 {
+            // 整机从北面拆：正面朝着这边，别的格挡不着。
+            // 主格瞄不到时，整件哪一格拆掉都算数。
+            let done = self.go_north(at).and_then(|()| self.uproot(at, item));
+            done.or_else(|_| self.uproot_body(at, item, [0, 0, -1]))
+        } else {
+            // 南面那列电从南面拆：整件机器挡着北边看过来的视线。走不到就原地试。
+            if d[2] > 0 {
+                let _ = self.go_south(at);
+            }
+            self.uproot(at, item)
+        };
+        done.map_err(|e| format!("拆 {item} {d:?}：{e}"))
     }
 
     /// 变压器拆哪一格都行：主格那格不一定瞄得到，挨个试到整台没了为止。

@@ -294,6 +294,791 @@
    "requires": [
     "machine:grid_string"
    ]
+  },
+  {
+   "id": "machine:grid_oil",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "精制变压器油",
+    "en": "Refine transformer oil"
+   },
+   "desc": {
+    "zh": "润滑基础油过一遍白土，出绝缘用的变压器油。",
+    "en": "Run lube base stock through clay to get insulating oil."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_oil_purifier_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_tank",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "焊油箱",
+    "en": "Weld tanks"
+   },
+   "desc": {
+    "zh": "钢板和管子焊成油箱，散热管一起上。",
+    "en": "Weld plate and pipe into a tank with its radiator tubes."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_tank_welder_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_tank",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:grid_stack",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "叠器身",
+    "en": "Stack the active part"
+   },
+   "desc": {
+    "zh": "铁芯套上绕组就是器身，纸绝缘这时还含着潮气。",
+    "en": "Fit windings onto the core. The paper insulation still holds moisture."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_stacker_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_active_wet",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "winding_copper",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:grid_tank"
+   ]
+  },
+  {
+   "id": "machine:grid_vacdry",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "真空干燥",
+    "en": "Vacuum dry"
+   },
+   "desc": {
+    "zh": "受潮的器身进真空罐烘透，不干燥不能注油。",
+    "en": "Bake the damp active part in a vacuum vessel before any oil goes in."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_dryer_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_active",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "transformer_core",
+     "count": 2
+    }
+   ],
+   "requires": [
+    "machine:grid_stack"
+   ]
+  },
+  {
+   "id": "machine:grid_fill",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "真空注油",
+    "en": "Fill under vacuum"
+   },
+   "desc": {
+    "zh": "器身装箱、装上瓷套管，再灌变压器油。冲洗下来的脏油要接走。",
+    "en": "Tank the part, fit the bushings and fill with oil. Pipe away the dirty flushing oil."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_filler_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_filled",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bushing_hv",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:grid_vacdry",
+    "machine:grid_oil",
+    "machine:grid_bushing"
+   ]
+  },
+  {
+   "id": "machine:grid_refilter",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "脏油回炼",
+    "en": "Refilter dirty oil"
+   },
+   "desc": {
+    "zh": "脏油过滤后回到注油机，能省下大部分新油。不接滤油机就烧掉。",
+    "en": "Filtered oil goes back to the filler and saves most of the fresh oil. Without a filter it is flared."
+   },
+   "pos": [
+    10,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_oil_filter_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_fill"
+   ]
+  },
+  {
+   "id": "machine:grid_xtest",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "试验芯体",
+    "en": "Test the cores"
+   },
+   "desc": {
+    "zh": "注好油的芯体过试验台，合格才能进变压器。",
+    "en": "Filled cores pass the test bench before they go into a transformer."
+   },
+   "pos": [
+    12,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "xfmr_test_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "transformer_unit",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_fill"
+   ]
+  },
+  {
+   "id": "machine:grid_t4",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装四档变压器",
+    "en": "Build a tier 4 transformer"
+   },
+   "desc": {
+    "zh": "用试验合格的芯体装一台四档变压器。",
+    "en": "Build a tier 4 transformer around a tested core."
+   },
+   "pos": [
+    14,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "transformer_t4",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:grid_xtest"
+   ]
+  },
+  {
+   "id": "machine:sw_works",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "开开关与铁塔车间",
+    "en": "Open the switchgear works"
+   },
+   "desc": {
+    "zh": "铁塔角钢和开关柜在另一座厂里做，也不用芯片。",
+    "en": "Tower angle and switch cabinets come from a second hall, again with no chips."
+   },
+   "pos": [
+    0,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_switchyard"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:grid_works"
+   ]
+  },
+  {
+   "id": "machine:sw_mill",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "轧角钢",
+    "en": "Roll angle stock"
+   },
+   "desc": {
+    "zh": "铁塔靠角钢拼起来。先把钢板轧成角钢料，下一步冲螺栓孔。",
+    "en": "Towers are bolted from angle. Roll plate into stock, then punch it."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "angle_mill_t4"
+    },
+    {
+     "type": "submit",
+     "item": "angle_blank",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_works"
+   ]
+  },
+  {
+   "id": "machine:sw_punch",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "冲孔",
+    "en": "Punch bolt holes"
+   },
+   "desc": {
+    "zh": "冲出螺栓孔。冲下的角料攒起来能回炉。",
+    "en": "Punch the bolt holes. Save the offcuts for remelting."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "angle_punch_t4"
+    },
+    {
+     "type": "submit",
+     "item": "angle_punched",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_mill"
+   ]
+  },
+  {
+   "id": "machine:sw_pickle",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "酸洗",
+    "en": "Pickle the steel"
+   },
+   "desc": {
+    "zh": "锌挂不住带锈的钢，先过硫酸槽。废酸要接走。",
+    "en": "Zinc will not hold on rust, so pickle in acid first. Pipe the spent acid away."
+   },
+   "pos": [
+    6,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "angle_pickler_t4"
+    },
+    {
+     "type": "submit",
+     "item": "angle_pickled",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_punch"
+   ]
+  },
+  {
+   "id": "machine:sw_zinc",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "热镀锌",
+    "en": "Hot-dip galvanize"
+   },
+   "desc": {
+    "zh": "浸锌锅里过一遍，露天的铁塔才不生锈。",
+    "en": "A dip in molten zinc keeps outdoor towers from rusting."
+   },
+   "pos": [
+    8,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "galvanize_bath_t4"
+    },
+    {
+     "type": "submit",
+     "item": "steel_galvanized",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_zinc",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_pickle"
+   ]
+  },
+  {
+   "id": "machine:sw_offcut",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "角料回炉",
+    "en": "Remelt offcuts"
+   },
+   "desc": {
+    "zh": "四份冲孔角料在装配机里并回一块钢板。",
+    "en": "Four lots of offcut go back into one plate at an assembler."
+   },
+   "pos": [
+    6,
+    7
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "punch_offcut",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_punch"
+   ]
+  },
+  {
+   "id": "machine:sw_breaker",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装断路器",
+    "en": "Build breakers"
+   },
+   "desc": {
+    "zh": "瓷件托着触头，故障时靠它切开线路。",
+    "en": "Porcelain carries the contacts that open the line on a fault."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "breaker_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "circuit_breaker",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "insulator",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_works",
+    "machine:grid_hipot"
+   ]
+  },
+  {
+   "id": "machine:sw_instr",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "绕互感器",
+    "en": "Wind instrument transformers"
+   },
+   "desc": {
+    "zh": "把高压大电流按比例缩小给继电器看。",
+    "en": "Scale line voltage and current down to what a relay can read."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "instr_winder_t4"
+    },
+    {
+     "type": "submit",
+     "item": "instrument_xfmr",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "winding_copper",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_breaker"
+   ]
+  },
+  {
+   "id": "machine:sw_relay",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "装保护继电器",
+    "en": "Build protective relays"
+   },
+   "desc": {
+    "zh": "电磁继电器，不用芯片。",
+    "en": "Electromechanical relays, no chips needed."
+   },
+   "pos": [
+    6,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "relay_bench_t4"
+    },
+    {
+     "type": "submit",
+     "item": "protect_relay",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:sw_breaker"
+   ]
+  },
+  {
+   "id": "machine:sw_cabinet",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "合装与合闸试验",
+    "en": "Assemble and test cabinets"
+   },
+   "desc": {
+    "zh": "断路器、互感器、母线和继电器装进一个柜子。8 台里总有 1 台二次线接错。",
+    "en": "Breaker, instrument transformers, busbar and relay go into one cabinet. One in eight is miswired."
+   },
+   "pos": [
+    8,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "cabinet_bench_t4"
+    },
+    {
+     "type": "place",
+     "block": "cabinet_test_t4"
+    },
+    {
+     "type": "submit",
+     "item": "switch_cabinet",
+     "count": 7
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_busbar",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_instr",
+    "machine:sw_relay"
+   ]
+  },
+  {
+   "id": "machine:sw_rewire",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "返工接错的柜子",
+    "en": "Rewire the faulty one"
+   },
+   "desc": {
+    "zh": "接错线只是合不上闸，拿去装配机重接就行。",
+    "en": "A miswired cabinet just will not close. Rewire it at an assembler."
+   },
+   "pos": [
+    10,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "switch_cabinet_miswired",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_cabinet"
+   ]
+  },
+  {
+   "id": "machine:sw_straight",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "拼直线塔件",
+    "en": "Kit a straight tower"
+   },
+   "desc": {
+    "zh": "镀锌角钢、锻造节点和绝缘子串配成一套。",
+    "en": "Galvanized angle, forged nodes and insulator strings make one kit."
+   },
+   "pos": [
+    10,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tower_kit_straight",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_zinc",
+    "machine:grid_string"
+   ]
+  },
+  {
+   "id": "machine:sw_corner",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "拼转角塔件",
+    "en": "Kit a corner tower"
+   },
+   "desc": {
+    "zh": "线路拐弯处受力大，角钢和节点都要多。",
+    "en": "Where the line turns the tower takes more load and needs more steel."
+   },
+   "pos": [
+    12,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tower_kit_corner",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "forging_steel",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_straight"
+   ]
+  },
+  {
+   "id": "machine:sw_terminal",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "拼终端塔件",
+    "en": "Kit a terminal tower"
+   },
+   "desc": {
+    "zh": "线路两头的塔还要挂套管引下线。变电站合同的母线架可以用它交。",
+    "en": "The end towers also carry bushings for the downlead. The substation contract takes it as a busbar gantry."
+   },
+   "pos": [
+    14,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tower_kit_terminal",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "forging_steel",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_corner",
+    "machine:grid_bushing"
+   ]
   }
  ]
 }

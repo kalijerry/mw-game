@@ -35,11 +35,23 @@ const KINDS: [(&str, bool, bool); 3] = [
     ("base:quarry", true, true),
 ];
 
+/// 矿井设备，下标即 [`mw_mine::Services`] 里的顺序。
+const GEAR: [&str; 4] = [
+    "base:mine_fan",
+    "base:mine_pump",
+    "base:mine_hoist",
+    "base:mine_crusher",
+];
+
 /// 世界里所有传送带、机械臂与采石机。
 pub struct Conveyor {
     blocks: BTreeMap<BlockId, (bool, bool, u8)>,
     /// 采石机挖得动的方块和挖出的物品键。
     ground: dig::Ground,
+    /// 矿井设备方块和它在 [`GEAR`] 里的下标。
+    gear: BTreeMap<BlockId, usize>,
+    /// 版本规则：不分层限产、不用房柱法，深部只在垫了充填料时挖。
+    simple_mining: bool,
     shared: Shared<run::RunSet>,
     item_count: u32,
     dirty: bool,
@@ -55,6 +67,8 @@ impl Conveyor {
         Self {
             blocks: BTreeMap::new(),
             ground: dig::Ground::default(),
+            gear: BTreeMap::new(),
+            simple_mining: false,
             shared,
             item_count: item_count as u32,
             dirty: false,
@@ -64,6 +78,10 @@ impl Conveyor {
     /// 从方块表认出传送带和机械臂的各个朝向。
     pub fn bind_blocks(&mut self, registry: &dyn BlockRegistry) {
         self.ground = dig::Ground::bind(registry);
+        let gear = GEAR.iter().enumerate();
+        self.gear = gear
+            .filter_map(|(i, name)| Some((registry.lookup(name)?, i)))
+            .collect();
         for (name, arm, digs) in KINDS {
             let Some(first) = registry.lookup(name) else {
                 continue;
@@ -74,6 +92,11 @@ impl Conveyor {
                 }
             }
         }
+    }
+
+    /// 按版本规则关掉矿井的分层限产和房柱法。
+    pub fn set_simple_mining(&mut self, simple: bool) {
+        self.simple_mining = simple;
     }
 
     /// 一格传送带或机械臂现在的样子。
@@ -93,7 +116,7 @@ impl Conveyor {
 
     /// 这个方块是不是传送带或机械臂。
     pub fn is_block(&self, block: BlockId) -> bool {
-        self.blocks.contains_key(&block)
+        self.blocks.contains_key(&block) || self.gear.contains_key(&block)
     }
 
     /// 世界事件：记下放置和朝向，拆掉的格子把带上的货交还。
@@ -119,6 +142,10 @@ impl Conveyor {
     /// 让一格的记录与方块一致。
     fn place(&mut self, pos: BlockPos, block: BlockId) -> Option<Dropped> {
         let mut set = self.write();
+        match self.gear.get(&block) {
+            Some(&kind) => set.gear.insert(pos, kind),
+            None => set.gear.remove(&pos),
+        };
         let (changed, back) = match self.blocks.get(&block) {
             Some(&(arm, digs, i)) => {
                 let dir = DIRS[usize::from(i)];
@@ -142,11 +169,12 @@ impl Conveyor {
         let Some(chunk) = world.chunk(c) else {
             return Vec::new();
         };
-        let has = chunk.palette().iter().any(|b| self.blocks.contains_key(b));
+        let has = chunk.palette().iter().any(|&b| self.is_block(b));
         let stale: Vec<BlockPos> = {
             let set = self.read();
             set.cells
                 .keys()
+                .chain(set.gear.keys())
                 .copied()
                 .filter(|p| p.chunk() == c)
                 .collect()
@@ -155,7 +183,7 @@ impl Conveyor {
             return Vec::new();
         }
         let origin = c.origin();
-        let found = chunk.iter().filter(|(_, b)| self.blocks.contains_key(b));
+        let found = chunk.iter().filter(|&(_, b)| self.is_block(b));
         let cells: Vec<(BlockPos, BlockId)> = found
             .map(|(l, b)| (origin.offset([l.x.into(), l.y.into(), l.z.into()]), b))
             .chain(stale.into_iter().filter_map(|p| Some((p, world.block(p)?))))

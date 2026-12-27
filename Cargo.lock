@@ -813,6 +813,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-enchant",
+ "mw-gear",
  "mw-items",
  "mw-mod-containers",
  "mw-mod-diet",
@@ -1201,9 +1202,11 @@ dependencies = [
  "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-endgame-site",
  "mw-mod-factory",
  "mw-mod-fluidfield",
+ "mw-mod-haul",
  "mw-mod-highbay",
  "mw-mod-launch",
  "mw-mod-logistics",
@@ -1218,6 +1221,7 @@ dependencies = [
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
@@ -1376,6 +1380,9 @@ dependencies = [
 [[package]]
 name = "mw-heavyhaul"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-high-bay"
@@ -1578,6 +1585,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mine"
+version = "0.2.0"
+
+[[package]]
 name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
@@ -1736,6 +1747,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-dense"
+version = "0.2.0"
+dependencies = [
+ "mw-endgame",
+ "mw-machine",
+ "mw-power",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-diet"
 version = "0.2.0"
 dependencies = [
@@ -1855,6 +1877,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-haul"
+version = "0.2.0"
+dependencies = [
+ "mw-heavyhaul",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-highbay"
 version = "0.2.0"
 dependencies = [
@@ -1893,6 +1924,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-mine",
  "mw-pathfind",
  "mw-power",
  "mw-runtime",
@@ -2089,6 +2121,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-utility"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-runtime",
+ "mw-utility-net",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -2208,6 +2250,7 @@ dependencies = [
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-decay",
+ "mw-mod-dense",
  "mw-mod-diet",
  "mw-mod-drops",
  "mw-mod-economy",
@@ -2219,6 +2262,7 @@ dependencies = [
  "mw-mod-gates",
  "mw-mod-gear",
  "mw-mod-gridstore",
+ "mw-mod-haul",
  "mw-mod-highbay",
  "mw-mod-husbandry",
  "mw-mod-launch",
@@ -2238,6 +2282,7 @@ dependencies = [
  "mw-mod-survey",
  "mw-mod-tether",
  "mw-mod-thermal",
+ "mw-mod-utility",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-mod-worldext",
@@ -2782,6 +2827,13 @@ dependencies = [
  "mw-sandbox",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "mw-utility-net"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

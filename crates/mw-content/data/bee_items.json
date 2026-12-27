@@ -84,7 +84,7 @@
     ["comb_ore_bauxite", "fines_aluminum", 4],
     ["comb_ore_chromium", "fines_chromium", 4],
     ["comb_ore_titanium", "fines_titanium", 4],
-    ["comb_ore_tungsten", "fines_tungsten", 4],
+    ["comb_ore_tungsten", "tungsten_oxide", 4],
     ["comb_ore_uranium", "fines_uranium", 4],
     ["comb_ore_platinum", "fines_platinum", 4],
     ["comb_flax", "fiber", 3],

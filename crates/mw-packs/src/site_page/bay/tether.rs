@@ -1,7 +1,8 @@
-//! 缆绳锚点的页面：建在哪种地方、缆放到第几段、通缆后能吊多少、爬升器在哪；停着时先说缺什么。
+//! 缆绳锚点的页面：建在哪种地方、缆放到第几段、通缆后能吊多少、几台爬升器在哪；停着时先说缺什么。
+//! 按钮从背包往进货格里放料。
 
-use super::super::{SitePage, SiteValue};
-use mw_mod_tether::{Anchor, AnchorView, Pod, Stall};
+use super::super::{SiteAction, SitePage, SiteValue};
+use mw_mod_tether::{Anchor, AnchorView, Down, Pod, Ride, Stall, MAX_CLIMBERS, MAX_STATIONS};
 
 /// 锚点的方块名。
 const ANCHOR: &str = "base:tether_anchor_t6";
@@ -38,17 +39,78 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
         let tonnes = view.capacity_kg / 1_000;
         rows.push(("tether_capacity".into(), text(format!("{tonnes} t"))));
     }
-    if let Some((pod, height)) = view.haul {
-        let cargo = match pod {
-            Pod::Power => "tether_pod_power",
-            Pod::Water => "tether_pod_water",
+    if view.capacity_kg > 0 {
+        let climbers = format!("{} / {}", view.climbers, view.stations + 1);
+        let stations = format!("{} / {MAX_STATIONS}", view.stations);
+        rows.push(("tether_climbers".into(), text(climbers)));
+        rows.push(("tether_stations".into(), text(stations)));
+        let supply = if view.core {
+            "tether_core_supply"
+        } else {
+            "tether_laser"
         };
-        rows.push(("tether_cargo".into(), key(cargo)));
-        rows.push(("tether_height".into(), text(format!("{}%", height / 10))));
+        rows.push(("tether_supply".into(), key(supply)));
+    }
+    for ride in view.cars.iter().flatten() {
+        let top = view.one_way_ms.max(1);
+        let (way, gone) = if ride.ms < top {
+            ("↑", ride.ms)
+        } else {
+            ("↓", top * 2 - ride.ms)
+        };
+        rows.push(("tether_cargo".into(), key(cargo(ride, ride.ms >= top))));
+        let height = format!("{way} {}%", gone * 100 / top);
+        rows.push(("tether_height".into(), text(height)));
     }
     SitePage {
         kind: "tether".into(),
         rows,
-        actions: Vec::new(),
+        actions: puts(view),
     }
+}
+
+/// 这班车上挂着什么。
+fn cargo(ride: &Ride, coming_down: bool) -> &'static str {
+    let goods = ride.back == Some(Down::Goods);
+    if coming_down && ride.back.is_none() {
+        return "tether_empty";
+    }
+    match ride.pod {
+        Pod::Power => "tether_pod_power",
+        Pod::Water => "tether_pod_water",
+        Pod::Crystal if goods => "tether_down_crystal",
+        Pod::Crystal => "tether_pod_crystal",
+        Pod::Fiber if goods => "tether_down_fiber",
+        Pod::Fiber => "tether_pod_fiber",
+        Pod::Alloy if goods => "tether_down_alloy",
+        Pod::Alloy => "tether_pod_alloy",
+    }
+}
+
+/// 现在装得上的东西各给一个投料按钮。
+fn puts(view: &AnchorView) -> Vec<SiteAction> {
+    let put = |item: &str, n: u32| SiteAction {
+        key: format!("put:{item}:{n}").into(),
+        target: "".into(),
+        op: "".into(),
+        args: String::new().into(),
+    };
+    if view.lowered < view.segments {
+        let left = view.segments - view.lowered;
+        return vec![put("tether_segment", 1), put("tether_segment", left)];
+    }
+    let mut out = Vec::new();
+    if usize::from(view.climbers) < MAX_CLIMBERS && view.climbers <= view.stations {
+        out.push(put("tether_climber", 1));
+    }
+    if view.stations < MAX_STATIONS {
+        out.push(put("tether_station", 1));
+    }
+    if !view.core {
+        out.push(put("tether_core", 1));
+    }
+    for pod in ["power", "water", "crystal", "fiber", "alloy"] {
+        out.push(put(&format!("tether_pod_{pod}"), 1));
+    }
+    out
 }

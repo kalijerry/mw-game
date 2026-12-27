@@ -20,6 +20,8 @@ const NO_PIPES: u8 = 2;
 const NO_BENCHES: u8 = 3;
 pub(crate) const NO_CHEST: u8 = 4;
 const NONE: u8 = 254;
+/// 管段表首字节的最高位记“这是谐镜”，其余位是白名单条数。
+const MIRROR_BIT: u8 = 0x80;
 
 fn put_pos(out: &mut Vec<u8>, p: BlockPos) {
     mw_runtime::put3(out, [p.x, p.y, p.z]);
@@ -132,6 +134,12 @@ fn get_block(r: &mut Reader<'_>) -> Result<Vec<u8>, String> {
 fn put_tank(out: &mut Vec<u8>, t: &Tank) {
     out.push(TankKind::ALL.iter().position(|k| *k == t.kind).unwrap_or(0) as u8);
     put_amounts(out, &t.held);
+    if t.kind == TankKind::Linked {
+        out.push(u8::from(t.share.is_some()));
+        if let Some(p) = t.share {
+            put_pos(out, p);
+        }
+    }
 }
 
 fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
@@ -140,6 +148,9 @@ fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
         .ok_or("未知谐罐档位")?;
     let mut t = Tank::new(kind);
     t.held = r.amounts()?;
+    if kind == TankKind::Linked && r.u8()? == 1 {
+        t.share = Some(get_pos(r)?);
+    }
     if t.held.len() > 1 || t.held.values().sum::<u32>() > kind.capacity() {
         return Err("谐罐存量不合法".into());
     }
@@ -147,8 +158,12 @@ fn get_tank(r: &mut Reader<'_>) -> Result<Tank, String> {
 }
 
 fn get_pipe(r: &mut Reader<'_>) -> Result<Pipe, String> {
-    let mut pipe = Pipe::default();
-    for _ in 0..r.u8()? {
+    let head = r.u8()?;
+    let mut pipe = Pipe {
+        mirror: head & MIRROR_BIT != 0,
+        ..Pipe::default()
+    };
+    for _ in 0..head & !MIRROR_BIT {
         let k: Kind = byte_kind(r.u8()?).ok_or("未知谐质编号")?;
         if pipe.allow.contains(&k) {
             return Err("白名单重复".into());
@@ -177,7 +192,7 @@ impl EssenceNet {
         out.extend((self.pipes.len() as u32).to_le_bytes());
         for (p, s) in &self.pipes {
             put_pos(&mut out, *p);
-            out.push(s.allow.len() as u8);
+            out.push(s.allow.len() as u8 | if s.mirror { MIRROR_BIT } else { 0 });
             out.extend(s.allow.iter().map(|k| kind_byte(*k)));
         }
         out.extend((self.pumps.len() as u32).to_le_bytes());

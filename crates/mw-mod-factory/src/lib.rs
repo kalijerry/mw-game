@@ -18,6 +18,7 @@ mod inline_spec;
 mod launch_op;
 mod notice;
 mod op;
+mod regulate_spec;
 mod route_op;
 mod route_program;
 mod route_remote;
@@ -30,19 +31,21 @@ pub use inline_spec::{inline_item, parse_inline, InlineWant, INLINE_PREFIX};
 pub use launch_op::{launch_item, parse_launch, LaunchOrder, LAUNCH_PREFIX};
 pub use notice::{
     use_notice_code, use_notice_key, BAND_NOTICES, CREATIVE_NOTICES, DIODE_DEFAULT, DIODE_FLIPPED,
-    KIT_NOTICES, LEVEL_NOTICES, LIMIT_NOTICES, LIMIT_STEPS, PRIORITY_NOTICES, REMOTE_CANCELLED,
-    REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED, SWITCH_CLOSED, SWITCH_OPEN,
-    USE_NOTICES,
+    KIT_NOTICES, LEVEL_NOTICES, LIMIT_NOTICES, LIMIT_STEPS, PANEL_NOTICES, PRIORITY_NOTICES,
+    REMOTE_CANCELLED, REMOTE_FAILED, REMOTE_PAIRED, REMOTE_SELECTED, REMOTE_UNPAIRED,
+    SWITCH_CLOSED, SWITCH_OPEN, USE_NOTICES,
 };
 pub use op::{bay_item, parse_bay, BAY_PREFIX};
 pub use op::{charge_item, parse_charge, CHARGE_PREFIX};
 pub use op::{
     faces_item, filter_item, lane_item, limit_item, list_item, machine_tier, node_item,
-    parse_faces, parse_filter, parse_lane, parse_limit, parse_list, parse_node, parse_rail,
-    parse_recipe, parse_rule, parse_switch, parse_valve, recipe_item, rule_item, switch_item,
-    tier_name, valve_item, FactoryOp, Intent, Kind, RailSetting, FILTER_PREFIX, LIMIT_PREFIX,
-    LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG, SPECIMEN_REQUEST, USE_ITEM, VALVE_PREFIX,
+    parse_faces, parse_filter, parse_haul, parse_lane, parse_limit, parse_list, parse_node,
+    parse_rail, parse_recipe, parse_rule, parse_switch, parse_valve, recipe_item, rule_item,
+    switch_item, tier_name, valve_item, FactoryOp, HaulSetting, Intent, Kind, RailSetting,
+    FILTER_PREFIX, LIMIT_PREFIX, LIST_PREFIX, NODE_PREFIX, RULE_PREFIX, SPECIMEN_LOG,
+    SPECIMEN_REQUEST, USE_ITEM, VALVE_PREFIX,
 };
+pub use regulate_spec::{parse_regulate, regulate_item, REGULATE_MAX, REGULATE_PREFIX};
 pub use route_op::{parse_route, route_keys, RouteAdd, RouteOp, ROUTE_PREFIX};
 pub use route_program::{
     decode_program, encode_program, PROGRAM_BYTES_MAX, PROGRAM_KEY, PROGRAM_LINES_MAX,

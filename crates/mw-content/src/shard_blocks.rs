@@ -11,7 +11,7 @@ use mw_items::DataError;
 use mw_world::{BlockId, BlockRegistry, Registry, TextureLayout};
 
 use crate::shard::load_shard;
-use crate::shard_items::{item_key, INDUSTRY_GROUPS};
+use crate::shard_items::{item_key, retired::is_unbuilt, INDUSTRY_GROUPS};
 
 /// 占位外观的四种机器壳，对应资源包已有的贴图组。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -69,7 +69,10 @@ fn all_shells() -> Result<Vec<ShellBlock>, DataError> {
         }
         let shard = load_shard(g.json).map_err(|e| DataError(format!("{}: {e}", g.name)))?;
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
-            if e.fields.contains_key("placement") || !seen.insert(e.id.clone()) {
+            if e.fields.contains_key("placement")
+                || is_unbuilt(item_key(&e.id))
+                || !seen.insert(e.id.clone())
+            {
                 continue;
             }
             out.push(ShellBlock {

@@ -1,4 +1,9 @@
 tether_segment
 tether_climber
+tether_station
+tether_core
+tether_pod_crystal
+tether_pod_fiber
+tether_pod_alloy
 tether_pod_power
 tether_pod_water

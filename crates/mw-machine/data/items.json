@@ -557,6 +557,34 @@
    "category": "block",
    "max_stack": 64,
    "color": 11897930
+  },
+  {
+   "key": "mine_fan",
+   "name": "扇风机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 8947848
+  },
+  {
+   "key": "mine_pump",
+   "name": "矿井水泵",
+   "category": "block",
+   "max_stack": 64,
+   "color": 5143210
+  },
+  {
+   "key": "mine_hoist",
+   "name": "提升机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9268835
+  },
+  {
+   "key": "mine_crusher",
+   "name": "井下破碎机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7171437
   }
  ]
 }

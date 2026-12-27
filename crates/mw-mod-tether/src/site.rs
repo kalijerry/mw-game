@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::climb::{Haul, Pod};
-use mw_tether::{Anchor, Cable, Segment};
+use crate::climb::{Down, Haul, Pod, MAX_CLIMBERS};
+use mw_tether::{Anchor, Cable, Direction, Segment, Supply};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
 /// 缆的设计载重，公斤（暂定）。
@@ -25,10 +25,22 @@ pub trait AnchorIo {
     fn take_segment(&mut self, anchor: BlockPos) -> bool;
     /// 从进货格取走爬升器。
     fn take_climber(&mut self, anchor: BlockPos) -> bool;
+    /// 进货格里有没有爬升器。
+    fn has_climber(&mut self, anchor: BlockPos) -> bool;
+    /// 从进货格取走一座会车站。
+    fn take_station(&mut self, anchor: BlockPos) -> bool;
+    /// 进货格里有没有会车站。
+    fn has_station(&mut self, anchor: BlockPos) -> bool;
+    /// 从进货格取走一卷导电芯。
+    fn take_core(&mut self, anchor: BlockPos) -> bool;
+    /// 进货格里有没有导电芯。
+    fn has_core(&mut self, anchor: BlockPos) -> bool;
     /// 从进货格取走一个货舱。
     fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod>;
-    /// 货舱到了轨道站。
-    fn deliver(&mut self, pod: Pod);
+    /// 货舱到了轨道站；站上收不下返回假，原舱带回。
+    fn deliver(&mut self, pod: Pod) -> bool;
+    /// 下行车落地，把带回的东西放进锚点出货格；放不下返回假。
+    fn unload(&mut self, anchor: BlockPos, pod: Pod, back: Down) -> bool;
 }
 
 /// 停着的原因。
@@ -59,14 +71,27 @@ pub struct AnchorView {
     pub capacity_kg: u32,
     /// 停着的原因；正在放或已经通缆为 `None`。
     pub stall: Option<Stall>,
-    /// 装了爬升器。
-    pub climber: bool,
-    /// 在途的货舱和离地高度（千分之一）；下行时高度递减。
-    pub haul: Option<(Pod, u32)>,
-    /// 在途这一班从发车起走了多少毫秒；没有班次为零。
-    pub ride_ms: u64,
+    /// 装上的爬升器台数。
+    pub climbers: u8,
+    /// 装上的会车站数。
+    pub stations: u8,
+    /// 缆里穿了导电芯。
+    pub core: bool,
+    /// 每台爬升器这一班；在地面为 `None`。
+    pub cars: [Option<Ride>; MAX_CLIMBERS],
     /// 这根缆上爬升器单程要多少毫秒。
     pub one_way_ms: u64,
+}
+
+/// 在途的一班车。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ride {
+    /// 带的货舱。
+    pub pod: Pod,
+    /// 从发车起走了多少毫秒：前一半上行，后一半下行。
+    pub ms: u64,
+    /// 下行带着的东西。
+    pub back: Option<Down>,
 }
 
 /// 拆掉的锚点名下还能退回的东西。
@@ -76,10 +101,16 @@ pub struct Scrapped {
     pub pos: BlockPos,
     /// 放下的和手上的缆段数。
     pub segments: u32,
-    /// 爬升器。
-    pub climber: bool,
-    /// 还没送到的货舱。
-    pub pod: Option<Pod>,
+    /// 爬升器台数。
+    pub climbers: u8,
+    /// 会车站数。
+    pub stations: u8,
+    /// 导电芯。
+    pub core: bool,
+    /// 还没送到和原样带回的货舱。
+    pub pods: [Option<Pod>; MAX_CLIMBERS],
+    /// 加工好还没卸下的成品，按做它的舱记。
+    pub goods: [Option<Pod>; MAX_CLIMBERS],
 }
 
 #[derive(Clone, Debug)]
@@ -88,8 +119,12 @@ pub(crate) struct State {
     /// 手上这一段已经放了多久；`None` 表示还没取到缆段。
     pub(crate) running: Option<u64>,
     pub(crate) powered: bool,
-    pub(crate) climber: bool,
-    pub(crate) haul: Option<Haul>,
+    pub(crate) climbers: u8,
+    pub(crate) stations: u8,
+    pub(crate) core: bool,
+    pub(crate) cars: [Option<Haul>; MAX_CLIMBERS],
+    /// 班表的钟，一个来回一圈。
+    pub(crate) clock: u64,
 }
 
 impl State {
@@ -98,9 +133,29 @@ impl State {
             cable: Cable::new(anchor, DESIGN_KG),
             running: None,
             powered: true,
-            climber: false,
-            haul: None,
+            climbers: 0,
+            stations: 0,
+            core: false,
+            cars: [None; MAX_CLIMBERS],
+            clock: 0,
         }
+    }
+
+    /// 通缆后要从电网取多少电：放缆算一份；之后按在途的车算，导电芯省一些，下行车还能回送。
+    pub(crate) fn demand(&self) -> u64 {
+        if !self.cable.anchored() {
+            return ANCHOR_POWER;
+        }
+        let up = self.hauling_up();
+        if !self.core {
+            return ANCHOR_POWER * up;
+        }
+        let segments = self.cable.anchor().segments();
+        let laser = Supply::Laser.permille(Direction::Up, segments).0;
+        let (drawn, _) = Supply::Core.permille(Direction::Up, segments);
+        let (_, back) = Supply::Core.permille(Direction::Down, segments);
+        let down = self.hauling_down();
+        (ANCHOR_POWER * drawn / laser * up).saturating_sub(ANCHOR_POWER * back / laser * down)
     }
 
     pub(crate) fn lower_one(&mut self) {
@@ -144,10 +199,8 @@ impl TetherSite {
 
     /// 放缆和爬升器上行时每秒要多少电。
     pub fn demands(&self) -> Vec<(BlockPos, u64)> {
-        let busy = |s: &State| !s.cable.anchored() || s.hauling_up();
-        let need = |s: &State| if busy(s) { ANCHOR_POWER } else { 0 };
         let all = self.anchors.iter();
-        all.map(|(p, s)| (at(*p), need(s)))
+        all.map(|(p, s)| (at(*p), s.demand()))
             .filter(|d| d.1 > 0)
             .collect()
     }

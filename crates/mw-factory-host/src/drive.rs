@@ -54,6 +54,8 @@ impl FactoryState {
         out.extend(self.seaport.apply(world, events));
         out.extend(self.highbay.apply(world, events));
         out.extend(self.rail.apply(world, events));
+        let items = self.industry.items();
+        out.extend(self.haul.apply(items, world, events));
         out.extend(self.contracts.apply(&self.industry, world, events));
         out.extend(self.tether.apply(world, events));
         out.extend(self.works.apply(world, events));
@@ -62,6 +64,7 @@ impl FactoryState {
         self.beams.apply(events);
         self.apply_hot_line(world, events);
         self.apply_quantum(world, events);
+        self.apply_dense_works(world, events);
         self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
@@ -109,6 +112,7 @@ impl FactoryState {
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.park.apply(world, events);
         self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
         self.heat_links.apply(factory, world, events);
@@ -161,7 +165,8 @@ impl FactoryState {
     ) -> Result<(), String> {
         self.sliced(dt_ms, |state, mut ms| loop {
             state.hold_extraction();
-            let part = ms.min(state.apply_haste()).min(state.apply_cold());
+            let held = ms.min(state.apply_haste()).min(state.apply_cold());
+            let part = held.min(state.apply_park());
             state.step(part, pool, &mut phase)?;
             ms -= part;
             if ms == 0 {
@@ -184,6 +189,7 @@ impl FactoryState {
         self.gravity.relink(&self.industry.shop.factory);
         self.hot_line.relink(&self.industry.shop.factory);
         self.quantum.relink(&self.industry.shop.factory);
+        self.dense_works.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();
@@ -209,6 +215,7 @@ impl FactoryState {
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);
+        self.haul.advance(&mut self.industry, dt_ms);
         self.contracts.advance(&mut self.industry, dt_ms);
         self.tether
             .advance(&mut self.industry, &mut self.launch, dt_ms);

@@ -1464,6 +1464,79 @@
     "item": "quarry",
     "count": 1
    }
+  },
+  {
+   "id": "mine_fan",
+   "station": "workbench",
+   "shape": [
+    "IPI",
+    "PSP",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "iron_plate",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_fan",
+    "count": 1
+   }
+  },
+  {
+   "id": "mine_pump",
+   "station": "workbench",
+   "shape": [
+    "ILI",
+    "PSP",
+    "IPI"
+   ],
+   "key": {
+    "I": "iron_ingot",
+    "P": "pipe",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_pump",
+    "count": 1
+   }
+  },
+  {
+   "id": "mine_hoist",
+   "station": "workbench",
+   "shape": [
+    "ILI",
+    "ISI",
+    "I I"
+   ],
+   "key": {
+    "I": "iron_plate",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_hoist",
+    "count": 1
+   }
+  },
+  {
+   "id": "mine_crusher",
+   "station": "workbench",
+   "shape": [
+    "I I",
+    "LSL",
+    "III"
+   ],
+   "key": {
+    "I": "iron_plate",
+    "L": "linkage",
+    "S": "drive_shaft"
+   },
+   "output": {
+    "item": "mine_crusher",
+    "count": 1
+   }
   }
  ]
 }

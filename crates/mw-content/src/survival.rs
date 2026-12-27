@@ -26,6 +26,17 @@ pub const SITE_RAW: &str = "stellar_particle";
 /// 六、七档控制板另有不用芯片的配方，当外部供料反而会绕开钨和铂。
 pub const PLANT_CHIPS: &str = "ic_g2";
 
+/// 只有厂房工序做得出、机器壳又要用的非芯片部件，核对可达性时同样当外部供料；
+/// 做法走得通由 `mw-factory-host` 的厂房测试核对。
+pub const PLANT_PARTS: &str = "transformer_unit";
+
+/// 时代大工程结给的工艺图纸。本包看不到合同，可达性核对把它们当外部供料；工程要的货不靠自己
+/// 那张图纸做出来，由客户端的 `era_parts` 核对。
+pub const ERA_PLANS: &str = "era_plan_info era_plan_smart era_plan_beyond";
+
+/// 时代入口设备的工位名。
+const ERA_STATIONS: [&str; 1] = ["tungsten_reducer"];
+
 /// 发电设备出的流体不在配方表里：`(要摆的方块, 要的流体, 出的流体)`。
 /// 点着一代聚变环、接上等离子涡轮，热等离子进涡轮，冷却等离子从涡轮出口接走。
 pub const PLASMA_STEP: (&[&str], &[&str], &[&str]) = (
@@ -83,14 +94,20 @@ pub fn reachable_with_fluids<'a>(
     for k in raw {
         have.insert(items.id(k).ok_or_else(|| format!("没有原料 {k}"))?);
     }
+    have.extend(ERA_PLANS.split_whitespace().filter_map(|k| items.id(k)));
     let mut fluids: BTreeSet<&str> = BTreeSet::from(["water"]);
     loop {
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
             // 多方块控制器的工位名不带档位，任何一档造得出来就行；分馏塔的工位名和方块名不同，查工位表。
-            let station = has(&r.station)
-                || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)))
+            let tiers = || (1..=7).map(|t| format!("{}_t{t}", r.station));
+            // 时代入口设备是整件放下的大型设备，物品表里没装这类设备时当外部供料。
+            let outside = ERA_STATIONS.contains(&r.station.as_str())
+                && tiers().all(|k| items.id(&k).is_none());
+            let station = outside
+                || has(&r.station)
+                || tiers().any(|k| has(&k))
                 || book.worker(r).is_some_and(&has);
             if allowed(&r.station)
                 && station
@@ -106,6 +123,7 @@ pub fn reachable_with_fluids<'a>(
                 || (allowed(&r.station) && items.id(&r.station).is_some_and(|s| have.contains(&s)));
             if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
                 have.insert(r.output.item);
+                have.extend(recipes.extras(&r.id).iter().map(|s| s.item));
             }
         }
         let built = |k: &&str| items.id(k).is_some_and(|i| have.contains(&i));

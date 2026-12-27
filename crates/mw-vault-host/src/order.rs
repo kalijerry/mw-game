@@ -10,18 +10,15 @@ mod save;
 mod view;
 pub use api::{OrderState, OrderView, PlanRow, PlanView};
 
-use crate::{ItemNames, VaultNet, VaultOp};
-use mw_factory_host::FactoryState;
-use mw_items::{ItemId, ItemRegistry};
+use crate::{ItemNames, VaultNet};
+use mw_items::ItemRegistry;
 use mw_vault::card::{CardBook, CardId, CardKind};
 use mw_vault::codec::decode_card;
 use mw_vault::dispatch::Dispatch;
 use mw_vault::engine::Engine;
-use mw_vault::media::Medium;
 use mw_vault::processor::Processor;
 use mw_vault::Key;
 use mw_world::BlockPos;
-use std::collections::BTreeSet;
 
 /// 一张订单同时在做的批数。能同时做几张订单由网络的算力决定，见 `mw_mod_vault::Compute`。
 const PARALLEL: u32 = 4;
@@ -72,42 +69,11 @@ pub(crate) struct Orders {
 /// 没人取走时只留最近这么多张。
 pub(crate) const FINISHED_KEPT: usize = 256;
 
-impl VaultNet {
-    /// 暂停从装配卡制作这种物品。已制物、原卡和已下的订单都保留。
-    pub fn suspend_assembly(&mut self, item: ItemId) {
-        self.paused_assemblies.insert(item.0);
-    }
-
-    /// 仅重放已获准、按现行配方无法恢复的旧下单日志。订单可能把停用配方用作中间步骤。
-    pub fn replay_suspended_order(
-        &mut self,
-        term: BlockPos,
-        op: &VaultOp,
-        items: &ItemRegistry,
-        factory: Option<&FactoryState>,
-    ) -> bool {
-        let VaultOp::OrderStart { item, qty } = op else {
-            return false;
-        };
-        if self.paused_assemblies.is_empty() || !self.op_target(term, op) {
-            return false;
-        }
-        let Some(id) = items.id(item) else {
-            return false;
-        };
-        let cards = book(self, items, term, &BTreeSet::new(), &|at| {
-            machines::neighbor(factory, at).is_some()
-        });
-        self.submit_order(term, id.0, *qty, cards)
-    }
-}
-
 /// 终端所在网络里全部能用的卡。`has_machine` 回答供料口旁边有没有能送料的机器。
 pub(crate) fn book(
     net: &VaultNet,
     items: &ItemRegistry,
     term: BlockPos,
-    paused: &BTreeSet<Key>,
     has_machine: &dyn Fn(BlockPos) -> bool,
 ) -> CardBook {
     let mut book = CardBook::new();
@@ -120,14 +86,6 @@ pub(crate) fn book(
             let Ok(mut card) = decode_card(bytes, &ItemNames(items)) else {
                 continue;
             };
-            if card.kind == CardKind::Assembly
-                && card
-                    .outputs
-                    .iter()
-                    .any(|o| o.medium == Medium::Item && paused.contains(&o.key))
-            {
-                continue;
-            }
             card.id = next;
             next += 1;
             let process = card.kind == CardKind::Process;

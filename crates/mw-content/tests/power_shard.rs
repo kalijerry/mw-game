@@ -103,6 +103,7 @@ fn the_table_lists_the_fluid_burning_generators() {
     assert_eq!(
         blocks,
         [
+            "base:back_pressure_turbine",
             "base:gas_generator_t1",
             "base:gas_generator_t2",
             "base:steam_engine_t0",

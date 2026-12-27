@@ -1,18 +1,17 @@
-//! 门和机器缓冲之间的搬运：收分段和燃料，发远航合同，退走样分段和远航回货。
+//! 门和机器缓冲之间的搬运：收扇区件和燃料，发远航合同，退走样件和远航回货。
 
+use mw_endgame::warp_gate::sector::{Sector, SectorKind};
 use mw_endgame::warp_gate::voyage::contract;
-use mw_endgame::warp_gate::{WarpGateState, WarpSegment};
+use mw_endgame::warp_gate::WarpGateState;
 use mw_machine::Machine;
 
 /// 跃迁门用到的宿主物品编号。
 #[derive(Clone, Debug, Default)]
 pub struct WarpGateIds {
-    /// 与 [`WarpSegment::ALL`] 同序的 4 个分段物品编号。
-    pub segments: [Option<u32>; 4],
-    /// 走样退回的分段，顺序同上。
-    pub rework: [Option<u32>; 4],
-    /// 复合陶瓷轻结构段。
-    pub light: Option<u32>,
+    /// 九种扇区件和它们的物品编号。
+    pub sectors: Vec<(Sector, u32)>,
+    /// 走样退回的件，与 [`SectorKind::ALL`] 同序。
+    pub rework: [Option<u32>; 3],
     /// 星核燃料物品编号。
     pub fuel: Option<u32>,
     /// 回货里的星际微粒。
@@ -29,9 +28,10 @@ impl WarpGateIds {
         let levels = 0..mw_endgame::warp_gate::voyage::VOYAGE_LEVELS;
         let goods = levels.flat_map(contract);
         Self {
-            segments: WarpSegment::ALL.map(|s| item(s.item_key())),
-            rework: WarpSegment::ALL.map(|s| item(&format!("{}_rework", s.item_key()))),
-            light: item("warp_seg_structure_light"),
+            sectors: Sector::all()
+                .filter_map(|s| Some((s, item(s.item_key())?)))
+                .collect(),
+            rework: SectorKind::ALL.map(|k| item(k.rework_key())),
             fuel: item("star_core_fuel"),
             particle: item("stellar_particle"),
             ore: item("ore_platinum"),
@@ -63,23 +63,21 @@ impl WarpGateIds {
 
     /// 搬一轮。
     pub(crate) fn exchange(&self, state: &mut WarpGateState, m: &mut Machine) {
-        for (idx, seg) in WarpSegment::ALL.into_iter().enumerate() {
-            if state.rework().contains(&seg) {
-                if let Some(id) = self.rework[idx] {
-                    if m.output.insert(id, 1) == 1 {
-                        state.take_rework(seg);
-                    }
+        for (kind, id) in SectorKind::ALL.into_iter().zip(self.rework) {
+            if let Some(id) = id {
+                while state.rework(kind) > 0 && m.output.insert(id, 1) == 1 {
+                    state.take_rework(kind);
                 }
             }
-            if state.is_activated() || state.has_segment(seg) {
-                continue;
-            }
-            if self.segments[idx].is_some_and(|id| m.input.extract(id, 1) == 1) {
-                state.install_segment(seg);
-            } else if seg == WarpSegment::Structure
-                && self.light.is_some_and(|id| m.input.extract(id, 1) == 1)
+        }
+        // 上不了环的件留在输入缓冲里，等工位空出来或承力段试完。
+        for &(sector, id) in &self.sectors {
+            while !state.is_activated()
+                && m.input.count(id) > 0
+                && state.ring().target(sector, state.aids().cranes).is_ok()
+                && m.input.extract(id, 1) == 1
             {
-                state.install_light_structure();
+                let _ = state.place(sector);
             }
         }
         if let Some(fuel) = self.fuel {

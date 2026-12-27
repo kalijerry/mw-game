@@ -36,6 +36,7 @@ impl FactoryState {
         load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
         self.load_hot_line(store);
         self.load_quantum(store);
+        self.load_dense_works(store);
         load_domain(store, ANTIMATTER, "反物质状态", |b| {
             self.antimatter.load(b)
         });
@@ -48,8 +49,15 @@ impl FactoryState {
         load_domain(store, STOCK, "库存传感器状态", |b| {
             self.industry.stock.load(b)
         });
+        load_domain(store, REGULATORS, "过程调节器设置", |b| {
+            self.industry.regulators.load(b)
+        });
+        load_domain(store, CONTROL_ROOM, "控制室状态", |b| {
+            self.industry.panels.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
+        load_domain(store, HAUL, "大件运输状态", |b| self.haul.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
             self.contracts.load(b)
         });
@@ -61,6 +69,7 @@ impl FactoryState {
         self.load_endgame(store);
         self.load_optics(store);
         self.load_cold(store);
+        self.load_park(store);
         self.load_outage(store);
         self.load_meters(store);
         self.load_pumped(store);
@@ -82,6 +91,12 @@ impl FactoryState {
         let mut failed = self.industry.save_state(store);
         if let Err(e) = store.write_state(STOCK, &self.industry.stock.save()) {
             failed.push(format!("{STOCK}：{e}"));
+        }
+        if let Err(e) = store.write_state(REGULATORS, &self.industry.regulators.save()) {
+            failed.push(format!("{REGULATORS}：{e}"));
+        }
+        if let Err(e) = store.write_state(CONTROL_ROOM, &self.industry.panels.save()) {
+            failed.push(format!("{CONTROL_ROOM}：{e}"));
         }
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);
@@ -132,6 +147,9 @@ impl FactoryState {
         if let Err(e) = store.write_state(RAIL, &self.rail.save()) {
             failed.push(format!("{RAIL}：{e}"));
         }
+        if let Err(e) = store.write_state(HAUL, &self.haul.save()) {
+            failed.push(format!("{HAUL}：{e}"));
+        }
         if let Err(e) = store.write_state(CONTRACT, &self.contracts.save()) {
             failed.push(format!("{CONTRACT}：{e}"));
         }
@@ -146,6 +164,7 @@ impl FactoryState {
         self.save_endgame(store, &mut failed);
         self.save_optics(store, &mut failed);
         self.save_cold(store, &mut failed);
+        self.save_park(store, &mut failed);
         self.save_outage(store, &mut failed);
         self.save_meters(store, &mut failed);
         self.save_pumped(store, &mut failed);

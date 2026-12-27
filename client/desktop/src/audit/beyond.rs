@@ -1,4 +1,4 @@
-//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器、重核热线和量子机。
+//! 超越时代的几台机器：引力压机连锚桩、跃迁门、统筹台、跨维度的打包器、重核热线、量子机和致密核。
 //!
 //! 照玩家的摆法接上五档电，右键喂料、开窗，压机要真的开始加压，跃迁门要真的开始验收。
 
@@ -22,9 +22,11 @@ pub(super) fn scene(a: &mut Audit) -> Result<(), String> {
     gate(a, &at)?;
     works(a, &at)?;
     hot_line::scene(a, &at)?;
-    quantum::scene(a, &at)
+    quantum::scene(a, &at)?;
+    dense::scene(a, &at)
 }
 
+mod dense;
 mod hot_line;
 mod quantum;
 
@@ -132,23 +134,26 @@ fn gate(a: &mut Audit, at: At) -> Result<(), String> {
     let centre = at(16, 0, 0);
     put(a, centre, "warp_gate_core")?;
     put(a, centre.offset([0, 0, 1]), "cable_t5")?;
-    // 门四个方位外两格留给吊机，电源斜着接。
+    // 门四个方位外两格留给吊机、斜角留给冷源车，电源斜着接。
     put(a, centre.offset([1, 0, 1]), "creative_source")?;
     power(a, at(17, 0, 4), centre.offset([1, 0, 1]))?;
     face(a, at(16, 0, -2), centre)?;
     window(a, "空的跃迁门", "34-gate-empty")?;
-    // 四个方位的吊机：没有它们分段吊不上去。
+    // 四个方位的吊机和冷源车：没有它们扇区件吊不上去、试不了。
     for off in [[0, 0, -2], [2, 0, 0], [0, 0, 2], [-2, 0, 0]] {
         put(a, centre.offset(off), "gate_crane")?;
     }
-    let parts = ["structure", "power", "control", "assembly"].map(|p| format!("warp_seg_{p}"));
-    let parts: Vec<_> = parts.iter().map(|p| (p.as_str(), 1)).collect();
+    for off in [[2, 0, -2], [2, 0, 2], [-2, 0, 2], [-2, 0, -2]] {
+        put(a, centre.offset(off), "gate_chiller")?;
+    }
+    let parts = ["bearing", "power", "control"].map(|p| format!("warp_sector_{p}_a"));
+    let parts: Vec<_> = parts.iter().map(|p| (p.as_str(), 4)).collect();
     feed(a, &parts)?;
     feed(a, &[("star_core_fuel", 10)])?;
     a.wait_secs(5.);
     window(a, "吊装中的跃迁门", "35-gate-hoisting")?;
     a.wait_secs(30.);
-    window(a, "验收中的跃迁门", "36-gate-checking")?;
+    window(a, "单独试的跃迁门", "36-gate-checking")?;
     face(a, at(19, 2, -4), centre)?;
     a.shot("37-gate-around")?;
     gate_gear(a, at)

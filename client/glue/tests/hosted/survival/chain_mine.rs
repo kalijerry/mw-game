@@ -113,3 +113,22 @@ fn a_light_world_has_it_on_without_being_told() {
     dig_first(&mut b);
     assert!(left(&mut b, 4).is_empty());
 }
+
+/// 蚀钢工具自带连锁：版本没开也能按键带出，最多 9 格，每格（含点中的）多扣 1 点耐久。
+#[test]
+fn a_decay_steel_tool_chains_nine_cells_on_its_own() {
+    let mut w = world(2026);
+    let b = &mut w.bench;
+    b.command("/give decay_steel_shovel_t4 1".into(), |b| {
+        b.inv.held().is_some()
+    })
+    .unwrap();
+    b.game.set_chain_held(true);
+    lay(b, 12, "base:dirt");
+    let shown = dig_first(b);
+    assert_eq!(shown, Some(9));
+    assert_eq!(left(b, 12), vec![10, 11, 12]);
+    let held = b.inv.held().unwrap();
+    let (rest, max) = b.items.tool_durability(held).unwrap();
+    assert_eq!(max - rest, 18);
+}

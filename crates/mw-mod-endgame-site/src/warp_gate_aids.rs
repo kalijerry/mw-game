@@ -1,7 +1,8 @@
-//! 门周围的工装：吊机和冷源车摆在门核心四个方位外两格处，蓄能组摆在门顶，场缓冲器垫在门下。
+//! 门周围的工装：吊机摆在门核心四个方位外两格处，冷源车摆在顺时针一侧的斜角上，蓄能组摆在
+//! 门顶，场缓冲器垫在门下。
 
 use crate::gravity::FIELD_BUFFER;
-use mw_endgame::warp_gate::{Aids, WarpSegment};
+use mw_endgame::warp_gate::{Aids, Side};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry};
 
 /// 吊机方块。
@@ -11,13 +12,23 @@ pub const GATE_CHILLER: &str = "base:gate_chiller";
 /// 蓄能组方块。
 pub const GATE_SURGE_BANK: &str = "base:gate_surge_bank";
 
-/// 某个分段的吊机（校准时是冷源车）相对门核心的位置：北、东、南、西各一个，隔一格好走线缆。
-pub fn aid_offset(side: WarpSegment) -> [i32; 3] {
+/// 某个方位的吊机相对门核心的位置：北、东、南、西各一个，隔一格好走线缆。
+pub fn aid_offset(side: Side) -> [i32; 3] {
     match side {
-        WarpSegment::Structure => [0, 0, -2],
-        WarpSegment::Power => [2, 0, 0],
-        WarpSegment::Control => [0, 0, 2],
-        WarpSegment::Assembly => [-2, 0, 0],
+        Side::North => [0, 0, -2],
+        Side::East => [2, 0, 0],
+        Side::South => [0, 0, 2],
+        Side::West => [-2, 0, 0],
+    }
+}
+
+/// 某个方位的冷源车相对门核心的位置：和吊机分开，吊完接着试，不用来回换。
+pub fn chiller_offset(side: Side) -> [i32; 3] {
+    match side {
+        Side::North => [2, 0, -2],
+        Side::East => [2, 0, 2],
+        Side::South => [-2, 0, 2],
+        Side::West => [-2, 0, -2],
     }
 }
 
@@ -70,14 +81,14 @@ impl AidBlocks {
         if let Some(found) = see([0, 1, 0], &self.surge) {
             aids.surge = found;
         }
-        for side in WarpSegment::ALL {
+        for side in Side::ALL {
             let set = |mask: &mut u8, found: bool| {
                 *mask = (*mask & !side.bit()) | (u8::from(found) * side.bit());
             };
             if let Some(found) = see(aid_offset(side), &self.crane) {
                 set(&mut aids.cranes, found);
             }
-            if let Some(found) = see(aid_offset(side), &self.chiller) {
+            if let Some(found) = see(chiller_offset(side), &self.chiller) {
                 set(&mut aids.chillers, found);
             }
         }

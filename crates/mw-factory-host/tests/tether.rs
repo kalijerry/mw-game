@@ -1,4 +1,4 @@
-//! 缆绳锚点走工厂宿主：缆段从进货格取，放缆按游戏时间，通缆后爬升器取货舱，存档读回进度。
+//! 缆绳锚点走工厂宿主：缆段从进货格取，放缆按游戏时间，通缆后爬升器取货舱，会车站多放一台车，存档读回进度。
 
 mod hall_kit;
 
@@ -75,8 +75,36 @@ fn a_finished_cable_takes_a_climber_and_then_pods() {
     give(&mut hall, "tether_pod_water", 1);
     hall.run(10_000);
     let view = hall.state.tether_view(AT).unwrap();
-    assert!(view.climber && view.haul.is_some() && view.stall.is_none());
+    assert!(view.climbers == 1 && view.cars[0].is_some() && view.stall.is_none());
+    // 车在路上时送来会车站和第二台车：车回到地面才装。
+    give(&mut hall, "tether_station", 1);
+    give(&mut hall, "tether_climber", 1);
     hall.run(2 * 38 * 60_000);
     let view = hall.state.tether_view(AT).unwrap();
-    assert_eq!((view.haul, view.stall), (None, Some(TetherStall::NoPod)));
+    assert_eq!((view.stations, view.climbers), (1, 2));
+    assert_eq!(view.stall, Some(TetherStall::NoPod));
+
+    // 轨道站还没对接：加工舱上去收不下，原舱带回出货格。
+    give(&mut hall, "tether_pod_crystal", 1);
+    hall.run(3 * 38 * 60_000);
+    let id = hall.item("tether_pod_crystal");
+    let kept = hall
+        .state
+        .industry
+        .read_machine(AT, |unit| unit.output.count(id));
+    assert_eq!(kept, Some(1));
+
+    let dir = std::env::temp_dir().join(format!("mw-tether2-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut store = DirStore::create(&dir, &hall.reg, Default::default()).unwrap();
+    assert!(hall.state.save_domains(&mut store).is_empty());
+    let now = hall.state.industry.now_ms();
+    let mut again = Hall::open(Some(&mut store));
+    again.state.align(now, &mut store).unwrap();
+    let read = again
+        .state
+        .tether_view(AT)
+        .map(|v| (v.stations, v.climbers));
+    assert_eq!(read, Some((1, 2)));
+    let _ = std::fs::remove_dir_all(&dir);
 }
