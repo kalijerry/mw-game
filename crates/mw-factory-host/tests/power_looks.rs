@@ -166,7 +166,7 @@ fn a_steam_engine_turns_while_something_uses_its_power() {
     let mut yard = Yard::new();
     let (engine, mill) = (HOME, HOME.offset([2, 0, 0]));
     yard.put(engine, "base:steam_engine_t1", 1);
-    yard.put(HOME.offset([1, 0, 0]), "base:cable_t1", 0);
+    yard.put(HOME.offset([1, 0, 0]), "base:drive_shaft", 0);
     yard.put(mill, "base:crusher", 0);
     let industry = &mut yard.state.industry;
     let steam = industry.shop.fluid_id("steam").unwrap();
@@ -186,4 +186,46 @@ fn a_steam_engine_turns_while_something_uses_its_power() {
     }
     assert_eq!(yard.state.motion(mill), Motion::Run);
     assert_eq!(yard.state.motion(engine), Motion::Run);
+}
+
+#[test]
+fn a_steam_engine_feeds_shafts_and_never_a_cable() {
+    let far = HOME.offset([3, 0, 0]);
+    let side = HOME.offset([1, 0, 1]);
+    // 线缆带不动；传动轴能带到尽头；中间换成齿轮箱，旁边那台也带得动。
+    for (link, fed, runs) in [
+        ("base:cable_t1", far, false),
+        ("base:drive_shaft", far, true),
+        ("base:drive_shaft", side, true),
+    ] {
+        let mut yard = Yard::new();
+        let engine = HOME;
+        yard.put(engine, "base:steam_engine_t1", 1);
+        for x in 1..=2 {
+            yard.put(HOME.offset([x, 0, 0]), link, 0);
+        }
+        if runs {
+            yard.put(HOME.offset([1, 0, 0]), "base:gearbox", 0);
+        }
+        for at in [far, side] {
+            yard.put(at, "base:crusher", 0);
+        }
+        // 最后才补上的那段轴也要当场接通。
+        yard.put(HOME.offset([2, 0, 0]), "base:air", 0);
+        yard.put(HOME.offset([2, 0, 0]), link, 0);
+        let industry = &mut yard.state.industry;
+        let steam = industry.shop.fluid_id("steam").unwrap();
+        let ore = industry.items().id("copper_ore").unwrap().0;
+        let fill = |m: &mut mw_machine::Machine| {
+            m.tanks_in[0].write().unwrap().fill(steam, 2_000).unwrap();
+        };
+        industry.with_machine(engine, fill).unwrap();
+        let feed = |m: &mut mw_machine::Machine| m.input.insert(ore, 8);
+        assert_eq!(industry.with_machine(fed, feed), Some(8));
+        for _ in 0..20 {
+            yard.state.advance(50).unwrap();
+        }
+        let want = if runs { Motion::Run } else { Motion::Idle };
+        assert_eq!(yard.state.motion(fed), want, "{link} {fed:?}");
+    }
 }
