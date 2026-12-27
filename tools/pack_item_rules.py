@@ -4,9 +4,9 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
+from pack_iron_rules import IRON_RULES
 from pack_item_rules_wide import WIDE_RULES
-
-RULES = """
+RULES = IRON_RULES + """
 shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass

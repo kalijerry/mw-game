@@ -157,6 +157,18 @@ fn wheel(key: &str) -> Option<Value> {
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
+        "bloomery" => (
+            ["BCB", "B F", "BBB"],
+            json!({"B":"brick","C":"clay","F":"hand_bellows"}),
+        ),
+        "wheel_blast" => (
+            ["BFB", "GLG", "BSB"],
+            json!({"B":"brick","F":"hand_bellows","G":"gear","L":"linkage","S":"drive_shaft"}),
+        ),
+        "shaft_workshop" => (
+            ["PGP", "SLI", "PPP"],
+            json!({"P":"plank","G":"gear","S":"drive_shaft","L":"linkage","I":"iron_ingot"}),
+        ),
         "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
         "grain_mill" => (
             ["SSS", "CCC", "PLP"],

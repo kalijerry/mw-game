@@ -1107,6 +1107,18 @@
   {"id": "base:tanning_vat", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "tanning_vat", "role": "station"}},
   {"id": "base:bone_bench", "kind": "block", "tier": 0, "fields": {"class": "machine", "station": "bone_bench", "role": "station"}},
   {"id": "base:tanned_leather", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:bloomery", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "bloomery", "class": "machine"}},
+  {"id": "base:wheel_blast", "kind": "block", "tier": 1, "fields": {"role": "station", "station": "wheel_blast", "class": "machine"}},
+  {"id": "base:shaft_workshop", "kind": "block", "tier": 1, "fields": {"role": "station", "station": "shaft_workshop", "class": "machine"}},
+  {"id": "base:hand_bellows", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:iron_bloom", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:wrought_iron", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:case_iron", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:pig_iron", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:glass_melt", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:blown_flask", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:ash_glaze", "kind": "item", "fields": {"role": "component"}},
+  {"id": "base:seed_oil", "kind": "item", "fields": {"role": "component"}},
   {"id": "base:anvil", "kind": "block", "tier": 0, "fields": {"role": "station", "station": "anvil"}}
  ]
 }

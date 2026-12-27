@@ -126,6 +126,9 @@ fn recipe_split_follows_machine_families() {
         "grain_mill",
         "tanning_vat",
         "bone_bench",
+        "bloomery",
+        "wheel_blast",
+        "shaft_workshop",
         "anvil",
     ] {
         want.insert(k.to_string());
@@ -160,10 +163,6 @@ fn recipe_split_follows_machine_families() {
         "charge_pad_t1",
         "charge_pad_t3",
         "centrifuge_t2",
-        "earth_kiln",
-        "grain_mill",
-        "tanning_vat",
-        "bone_bench",
     ] {
         want_mapped.insert(k.to_string());
     }
@@ -223,7 +222,7 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
-        let plain = "wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench";
+        let plain = "wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench bloomery wheel_blast shaft_workshop";
         if key.starts_with("waterwheel") || plain.split(' ').any(|p| p == key) {
             continue;
         }
