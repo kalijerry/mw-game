@@ -1011,6 +1011,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:brew_dregs",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:brew_mod_amplify",
       "texture": "item/parcel"
     },
@@ -3931,6 +3935,22 @@
       "texture": "item/dye_yellow"
     },
     {
+      "key": "base:echo_chestplate",
+      "texture": "item/echo_chestplate"
+    },
+    {
+      "key": "base:echo_pick",
+      "texture": "item/echo_pick"
+    },
+    {
+      "key": "base:echo_plate",
+      "texture": "item/echo_plate"
+    },
+    {
+      "key": "base:echo_shard",
+      "texture": "item/echo_shard"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
@@ -4877,6 +4897,10 @@
     {
       "key": "base:handle_wood",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:hard_iron_ingot",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:harmony_alloy_ingot",
@@ -7335,6 +7359,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_breath_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_breath_splash",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_carry",
       "texture": "item/parcel"
     },
@@ -7347,11 +7379,43 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_forage_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_hardy",
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_hardy_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_heat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_splash",
       "texture": "item/parcel"
     },
     {
@@ -7363,7 +7427,31 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_light_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_swift",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_strong",
       "texture": "item/parcel"
     },
     {
@@ -8040,6 +8128,10 @@
     },
     {
       "key": "base:refractory_brick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:refrigerant_cylinder",
       "texture": "item/parcel"
     },
     {

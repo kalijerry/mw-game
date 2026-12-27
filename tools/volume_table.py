@@ -64,6 +64,11 @@ def fits(blocks):
     return sum(b["room"]["fits"] for b in blocks if b["room"])
 
 
+def room(row):
+    """这一行现有能撑的任务数。已经写出来的合格任务自然撑得起，估数偏低时以它为准。"""
+    return max(fits(row["blocks"]), row["sound"])
+
+
 def inspect(row):
     """返回这一行写错的地方。"""
     bad = []
@@ -107,7 +112,7 @@ def render(rows):
     for row in rows:
         done = sum(b["state"] == "补齐" for b in row["blocks"])
         out.append(
-            f"| {row['kind']} | {row['name']} | {sum(map(quests, row['blocks']))} | {fits(row['blocks'])} "
+            f"| {row['kind']} | {row['name']} | {sum(map(quests, row['blocks']))} | {room(row)} "
             f"| {row['written']} | {row['sound']} "
             f"| {sum(map(hours, row['blocks'])):.0f} | {done}/{len(row['blocks'])} "
             f"| {row['measured']} | {'；'.join(row['gaps'])} |"
@@ -117,8 +122,8 @@ def render(rows):
     size = sum(len(row["blocks"]) for row in rows)
     ready = sum(row["written"] for row in rows)
     sound = sum(row["sound"] for row in rows)
-    room = sum(fits(row["blocks"]) for row in rows)
-    out += [f"| 合计 | | {count} | {room} | {ready} | {sound} | {time:.0f} | {done}/{size} | | |", ""]
+    able = sum(room(row) for row in rows)
+    out += [f"| 合计 | | {count} | {able} | {ready} | {sound} | {time:.0f} | {done}/{size} | | |", ""]
     for row in rows:
         out += [
             f"## {row['name']}",
@@ -133,9 +138,9 @@ def render(rows):
             )
         out += ["", "| 内容块 | 目标 | 现有能撑 | 依据 | 要补的玩法 |", "| --- | ---: | ---: | --- | --- |"]
         for b in row["blocks"]:
-            room = b["room"] or {"fits": "—", "basis": "未核", "need": ""}
-            need = room["need"] or "—"
-            out.append(f"| {b['name']} | {quests(b)} | {room['fits']} | {room['basis']} | {need} |")
+            cell = b["room"] or {"fits": "—", "basis": "未核", "need": ""}
+            need = cell["need"] or "—"
+            out.append(f"| {b['name']} | {quests(b)} | {cell['fits']} | {cell['basis']} | {need} |")
         out.append("")
     return "\n".join(out)
 
