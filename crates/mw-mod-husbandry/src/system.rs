@@ -46,6 +46,15 @@ impl HusbandrySystem {
     ) {
         self.herds.populate(chunks, host);
     }
+    /// 给打光了的区块列补群。
+    pub(crate) fn restock_herds(
+        &self,
+        pass: u64,
+        loaded: impl Iterator<Item = mw_world::ChunkPos>,
+        host: &mut dyn crate::PastureHost,
+    ) {
+        self.herds.restock(pass, loaded, host);
+    }
     pub(super) fn wake(&self) -> Wake {
         let hive = (self.house.life_left() != 0 && !self.hive_stalled)
             .then(|| {
