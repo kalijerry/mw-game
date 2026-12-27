@@ -1834,6 +1834,7 @@ link	base:tank_t2	c00003ff
 link	base:tanning_vat	c00003ff
 link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
+link	base:tether_anchor_t6	3ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
 link	base:tidal_turbine_t2	c00003ff
