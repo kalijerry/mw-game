@@ -2493,6 +2493,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-tether"
+version = "0.2.0"
+
+[[package]]
 name = "mw-thermal"
 version = "0.2.0"
 dependencies = [
