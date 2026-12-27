@@ -101,10 +101,13 @@ fn a_second_fluid_gets_its_own_branch() {
     let plan = book
         .plan("plate", &inputs(&[("molten", 800), ("argon", 100)]), &[])
         .unwrap();
-    let side: Vec<_> = plan.side.iter().map(|s| s.machine.as_str()).collect();
+    let [beside] = plan.sides.as_slice() else {
+        panic!("应当只有一条支线");
+    };
+    let side: Vec<_> = beside.stages.iter().map(|s| s.machine.as_str()).collect();
     assert_eq!((plan.main.len(), side), (2, vec!["separator"]));
     // 三次浇铸要 300 毫升氩，分离机每次出 250，要跑两次。
-    assert_eq!(side_lots(&plan.side, plan.side_ml, 3), 2);
+    assert_eq!(side_lots(&beside.stages, beside.ml, 3), 2);
 }
 
 #[test]
@@ -171,6 +174,46 @@ fn a_middle_stage_takes_a_branch_from_a_second_tank() {
     let plan = book.plan("ingot", &inputs(&[("steel", 500)]), &[]).unwrap();
     let names = |l: &[Stage]| l.iter().map(|s| s.machine.clone()).collect::<Vec<_>>();
     assert_eq!(names(&plan.main), ["furnace", "converter", "mould"]);
-    assert_eq!(names(&plan.side), ["separator"]);
-    assert_eq!((plan.join, plan.side_outlet, plan.side_ml), (1, 2, 200));
+    let [side] = plan.sides.as_slice() else {
+        panic!("应当只有一条支线");
+    };
+    assert_eq!(names(&side.stages), ["separator"]);
+    assert_eq!((side.join, side.outlet, side.ml), (1, 2, 200));
+}
+
+/// 过氧化异丙苯的样子：连着两级各进两种流体，各接各的支线。
+#[test]
+fn two_stages_in_a_row_each_take_a_branch() {
+    let liquid = |name: &str| recipe(name, &[], &[], &[(name, 1000)], &[]);
+    let fluids = vec![
+        liquid("benzene"),
+        liquid("propylene"),
+        liquid("oxygen"),
+        recipe(
+            "first",
+            &[("benzene", 500), ("propylene", 500)],
+            &[],
+            &[("cumene", 1000)],
+            &[],
+        ),
+        recipe(
+            "second",
+            &[("cumene", 1000), ("oxygen", 500)],
+            &[],
+            &[("peroxide", 1000)],
+            &[],
+        ),
+    ];
+    let machine = |r: &FluidRecipe| r.station.clone();
+    let cost = |_: &str| 1.0;
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let inputs = inputs(&[("cumene", 1000), ("oxygen", 500)]);
+    let plan = book.plan("peroxide", &inputs, &[]).unwrap();
+    assert_eq!(plan.main.len(), 3);
+    let joins: Vec<_> = plan.sides.iter().map(|s| (s.join, s.ml)).collect();
+    assert_eq!(joins, [(1, 500), (2, 500)]);
 }

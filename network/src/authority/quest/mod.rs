@@ -13,6 +13,7 @@ mod hot_line;
 mod journal;
 pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;
+mod quantum;
 pub(in crate::authority) mod realm;
 mod step;
 pub(in crate::authority) mod sync;

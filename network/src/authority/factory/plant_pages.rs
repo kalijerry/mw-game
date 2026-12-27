@@ -2,7 +2,9 @@
 
 use super::FactoryHost;
 use mw_coord::Coord;
-use mw_factory_host::{CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TrainMark};
+use mw_factory_host::{
+    CartMark, FactoryState, MachineWindow, RocketMark, ShipMark, TetherMark, TrainMark,
+};
 use mw_packs::SitePage;
 use mw_world::{BlockAccess, BlockPos};
 
@@ -88,7 +90,9 @@ impl FactoryHost {
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
         let hot = self.state.hot_line_view(at);
         let hot = hot.map(|view| mw_packs::hot_line_page(&view));
-        hot.or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?)))
+        let quantum = || Some(mw_packs::quantum_page(&self.state.quantum_view(at)?));
+        let endgame = || Some(mw_packs::endgame_page(&self.state.endgame_view(at)?));
+        hot.or_else(quantum).or_else(endgame)
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，
@@ -155,5 +159,14 @@ impl FactoryHost {
         radius: i32,
     ) -> Vec<RocketMark> {
         self.state.rocket_marks(center, radius)
+    }
+
+    /// `center` 附近的缆绳和爬升器。
+    pub(in crate::authority) fn tether_marks(
+        &self,
+        center: [Coord; 3],
+        radius: i32,
+    ) -> Vec<TetherMark> {
+        self.state.tether_marks(center, radius)
     }
 }

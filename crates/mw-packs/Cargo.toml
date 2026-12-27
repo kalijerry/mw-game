@@ -20,6 +20,7 @@ machine = [
     "dep:mw-mod-decay",
     "dep:mw-mod-endgame-site",
     "dep:mw-mod-machine",
+    "dep:mw-mod-quantum",
     "dep:mw-radio",
     "dep:mw-works",
 ]
@@ -140,6 +141,7 @@ mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
 mw-decay = { workspace = true, optional = true }
 mw-mod-decay = { workspace = true, optional = true }
+mw-mod-quantum = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }
 mw-mod-tether = { path = "../mw-mod-tether", optional = true }

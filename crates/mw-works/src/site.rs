@@ -60,6 +60,8 @@ pub struct Net {
     pub desk: BlockPos,
     /// 同一张库网里、装了厂务口的厂房。
     pub floors: Vec<Floor>,
+    /// 算好了排产：重新拆单更勤、送料更足、备货翻倍。
+    pub scheduled: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

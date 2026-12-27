@@ -1209,6 +1209,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -1972,6 +1973,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-quantum"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-power",
+ "mw-quantum",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-rail"
 version = "0.2.0"
 dependencies = [
@@ -2209,6 +2221,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-quantum",
  "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
@@ -2377,6 +2390,10 @@ version = "0.2.0"
 dependencies = [
  "mw-filter",
 ]
+
+[[package]]
+name = "mw-quantum"
+version = "0.2.0"
 
 [[package]]
 name = "mw-quest"
