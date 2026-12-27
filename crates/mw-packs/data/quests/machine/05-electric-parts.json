@@ -1,0 +1,345 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_parts",
+      "title": {
+        "zh": "电气时代：绝缘与控制",
+        "en": "Electric era: insulation and control"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "vacuum_tube",
+      "order": 51
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:rubber",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "第一批橡胶",
+        "en": "First rubber"
+      },
+      "desc": {
+        "zh": "四档电缆和驱动件要橡胶。起步用树脂慢做就够，别急着上油线。",
+        "en": "Tier 4 cables and drives need rubber. Resin is enough to start; the oil route can wait."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:vulcanize",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "石脑油硫化",
+        "en": "Naphtha vulcanizing"
+      },
+      "desc": {
+        "zh": "用量上来后改用石脑油加硫在二档混合机里硫化。石脑油从炼化来，先把那一头接通。",
+        "en": "When demand grows, vulcanize naphtha with sulfur in a tier 2 mixer. Connect the refining side first."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_rubber",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:insulated_cable",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "绝缘电缆",
+        "en": "Insulated cable"
+      },
+      "desc": {
+        "zh": "四档电缆要在三档电缆外包一层橡胶。先算要拉多远，再决定做多少。",
+        "en": "Tier 4 cable wraps tier 3 cable in rubber. Measure the run before deciding how much to make."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cable_t4",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:drive",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "带密封的驱动件",
+        "en": "Sealed drives"
+      },
+      "desc": {
+        "zh": "压铸出的四档驱动件要一块橡胶。动力件和电缆抢同一批胶，留好份额。",
+        "en": "Die cast tier 4 drives take rubber. They compete with cable for the same batch."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:insulated_cable"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "drive_t4",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:vacuum_tube",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "真空管",
+        "en": "Vacuum tubes"
+      },
+      "desc": {
+        "zh": "玻璃、铜线和铜板在装配机里做成真空管。传感原件和四档控制板都要它。",
+        "en": "The assembler makes tubes from glass, wire and copper plate. Sensor stock and tier 4 boards need them."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vacuum_tube",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_logic",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "管子做的逻辑",
+        "en": "Tube logic"
+      },
+      "desc": {
+        "zh": "传感原件或阈值开关任选一样。有了它们，产线能自己看料开停。",
+        "en": "Make either sensor stock or a threshold switch so a line can start and stop on its own readings."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:vacuum_tube"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": [
+            "sensor_stock",
+            "threshold_switch"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vacuum_tube",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_boards",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "四档控制板",
+        "en": "Tier 4 control boards"
+      },
+      "desc": {
+        "zh": "一块四档控制板要两支真空管。先备足管子，板子产线才不会停。",
+        "en": "Each tier 4 board takes two tubes. Stock tubes so the board line does not stall."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:vacuum_tube"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "control_board_t4",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vacuum_tube",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:tube_stock",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "备用管",
+        "en": "Spare tubes"
+      },
+      "desc": {
+        "zh": "交一批真空管作库存。控制件扩产时最先缺的就是它。",
+        "en": "Deliver a stock of tubes. They run short first when control parts scale up."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:tube_boards"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "vacuum_tube",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:console",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "一处看全厂",
+        "en": "One place to watch"
+      },
+      "desc": {
+        "zh": "放一台控制台。范围内停着的加工机器按原因列出来，不用挨个去看。",
+        "en": "Place a console. Stopped machines in range are listed by cause, so you need not visit each one."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "control_console",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vacuum_tube",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:console_alarm",
+      "chapter": "machine:electric_parts",
+      "title": {
+        "zh": "停工要出声",
+        "en": "Alarm on stall"
+      },
+      "desc": {
+        "zh": "控制台在有要处理的停工时出信号。接一个报警灯或蜂鸣器，离开车间也能知道。",
+        "en": "The console emits a signal when a stall needs you. Wire a lamp or horn and you will know from outside."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "requires": [
+        "machine:console"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "alarm_horn",
+            "alarm_siren"
+          ],
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    }
+  ]
+}
