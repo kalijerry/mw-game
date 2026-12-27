@@ -1,6 +1,6 @@
 //! 塑料、树脂的物品和它们的去处（待平衡）。流体工序在 `data/polymer_chem.json` 与 `data/air_chem.json`。
 //!
-//! 三种塑料各有去处：聚乙烯做绝缘包覆（电缆一次出两根），聚丙烯耐腐蚀（代替铜板、铁板升级流体管），
+//! 三种塑料各有去处：聚乙烯做绝缘包覆（电缆一次出两根，四档起橡胶照样要），聚丙烯耐腐蚀（代替铜板、铁板升级流体管），
 //! 聚碳酸酯透明（代替玻璃做观察窗）。环氧加玻璃纤维压成玻纤板，压覆铜板比树脂板省一半铜。
 //! 耐热膜进终局线圈的配方。编号带 `shardm_` 前缀。
 
@@ -58,7 +58,12 @@ const ROWS: [Row; 12] = [
         "cable_insulated_t4",
         "assembler",
         ("cable_t4", 2),
-        &[("circuit", 4), ("cable_t3", 3), ("sheet_polyethylene", 2)],
+        &[
+            ("circuit", 4),
+            ("cable_t3", 3),
+            ("plate_rubber", 1),
+            ("sheet_polyethylene", 2),
+        ],
     ),
     (
         "cable_insulated_t5",

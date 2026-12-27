@@ -7,7 +7,6 @@ gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to
 RULES = """
 sheet_polyethylene | plaque snow
 tube_polypropylene | rod water
-pane_polycarbonate | plate glass
 epoxy_resin | sack amber
 glass_fiber | coil glass
 glass_fiber_sheet | plate teal grid
@@ -105,7 +104,7 @@ glass_batch | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
-glass_blank | plate glass
+pane_polycarbonate|glass_blank | plate glass
 substrate_glass | plate teal
 hull_plate | plate steel
 hull_block | plaque steel
