@@ -38,7 +38,7 @@ survey = ["dep:mw-mod-survey"]
 waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
-plant = ["dep:mw-mod-plant", "dep:mw-mod-launch", "dep:mw-mod-seaport", "dep:mw-mod-highbay", "dep:mw-mod-rail", "dep:mw-beam", "dep:mw-mod-beam", "dep:mw-mod-contract", "dep:mw-mod-utility", "dep:mw-mod-datacenter"]
+plant = ["dep:mw-mod-plant", "dep:mw-mod-launch", "dep:mw-mod-seaport", "dep:mw-mod-highbay", "dep:mw-mod-rail", "dep:mw-beam", "dep:mw-mod-antimatter", "dep:mw-mod-beam", "dep:mw-mod-contract", "dep:mw-mod-utility", "dep:mw-mod-datacenter"]
 powerplant = ["dep:mw-mod-powerplant"]
 factory = ["fluidfield", "logistics", "machine", "plant", "power", "powerplant", "structure"]
 extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
@@ -67,6 +67,7 @@ mw-mod-seaport = { path = "../mw-mod-seaport", optional = true }
 mw-mod-rail = { path = "../mw-mod-rail", optional = true }
 mw-mod-datacenter = { path = "../mw-mod-datacenter", optional = true }
 mw-beam = { path = "../mw-beam", optional = true }
+mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-utility = { path = "../mw-mod-utility", optional = true }

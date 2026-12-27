@@ -1018,6 +1018,39 @@
       },
       "model": "faces"
     },
+    "base:antimatter_target": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_split_crystal",
+        "side": "tech_hull_port_split_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_target"
+    },
+    "base:antimatter_trap_large": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_large"
+    },
+    "base:antimatter_trap_small": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_beam_crystal",
+        "side": "tech_hull_control_beam_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "antimatter_trap_small"
+    },
     "base:anvil": {
       "faces": {
         "down": "iron_block",
@@ -9735,21 +9768,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 4.0,
+          "bar": 5.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_light",
-          "hi": 13,
-          "hit": 12.0,
-          "lo": 3,
-          "lot": 4.0,
+          "hi": 12,
+          "hit": 11.0,
+          "lo": 4,
+          "lot": 5.0,
           "rail": "rig_steel",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 5
+      "radius_px": 4
     },
     "base:cold_main_lagged": {
       "arm": "rig_cyan",
@@ -9758,21 +9791,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 3.0,
+          "bar": 4.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_white",
-          "hi": 14,
-          "hit": 13.0,
-          "lo": 2,
-          "lot": 3.0,
+          "hi": 13,
+          "hit": 12.0,
+          "lo": 3,
+          "lot": 4.0,
           "rail": "rig_white",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 6
+      "radius_px": 5
     },
     "base:cold_pipe": {
       "arm": "rig_cyan",
@@ -9804,21 +9837,21 @@
       "model": "connector",
       "parts": {
         "params": {
-          "bar": 5.0,
+          "bar": 6.0,
           "c0": 7.0,
           "c1": 9.0,
           "core": "rig_cyan",
           "glow": "rig_white",
-          "hi": 12,
-          "hit": 11.0,
-          "lo": 4,
-          "lot": 5.0,
+          "hi": 11,
+          "hit": 10.0,
+          "lo": 5,
+          "lot": 6.0,
           "rail": "rig_white",
           "ring": "tube_ring_t1"
         },
         "template": "conduit_1"
       },
-      "radius_px": 4
+      "radius_px": 3
     },
     "base:cold_station": {
       "emission": 0.35,

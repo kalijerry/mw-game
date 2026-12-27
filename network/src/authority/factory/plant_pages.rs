@@ -26,6 +26,9 @@ impl FactoryHost {
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
         }
+        if let Some(view) = state.antimatter_trap(at) {
+            return Some(mw_packs::antimatter_page(&view));
+        }
         if let Some(all) = state.beam_view(at) {
             return Some(mw_packs::beam_page(&all));
         }

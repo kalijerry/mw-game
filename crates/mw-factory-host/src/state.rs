@@ -53,6 +53,7 @@ pub struct FactoryState {
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
     pub(crate) beams: crate::beam::BeamLines,
+    pub(crate) antimatter: mw_mod_antimatter::AntimatterSite,
     pub(crate) neural_racks: crate::bioprocess::NeuralRacks,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
@@ -233,6 +234,7 @@ impl FactoryState {
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
                 beams: crate::beam::BeamLines::new(registry),
+                antimatter: crate::antimatter::site(registry),
                 neural_racks: crate::bioprocess::NeuralRacks::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
