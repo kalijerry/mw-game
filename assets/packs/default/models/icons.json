@@ -1339,6 +1339,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:ceramic_green",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:ceramic_substrate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:chair",
       "texture": "item/chair"
     },
@@ -7887,6 +7895,14 @@
       "texture": "item/rope_ladder"
     },
     {
+      "key": "base:rotor_blank",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:rotor_ground",
+      "texture": "item/gear"
+    },
+    {
       "key": "base:rotor_puller",
       "texture": "item/parcel"
     },
@@ -9433,6 +9449,22 @@
     {
       "key": "base:tungsten_oxide",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tungsten_platinum_billet",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tungsten_platinum_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:tungsten_platinum_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tungsten_platinum_shell",
+      "texture": "item/parcel"
     },
     {
       "key": "base:turbine_rotor_iron",

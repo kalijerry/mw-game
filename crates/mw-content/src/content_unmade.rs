@@ -31,7 +31,8 @@ mod tests {
     /// 全部内容都装上时，化工表里不该有缺物品的配方。
     #[test]
     fn every_shell_chem_recipe_has_its_items_with_all_content() {
-        let (items, _) = crate::default_items().unwrap();
+        // 跃迁门的组件只在超越时代的物品表里。
+        let (items, _) = crate::endgame_items().unwrap();
         let d: Tier1 = serde_json::from_str(SHELL_CHEM_JSON).unwrap();
         let mut unmade = Vec::new();
         for r in &d.fluid_recipes {

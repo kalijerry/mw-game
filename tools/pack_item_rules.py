@@ -128,6 +128,13 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
+tungsten_platinum_green | lump slate
+tungsten_platinum_billet | lump amber
+tungsten_platinum_shell | plaque steel
+ceramic_green | plate pearl
+ceramic_substrate | plate glass grid
+rotor_blank | rod slate
+rotor_ground | gear slate
 warp_truss | plaque steel gear
 warp_footing | lump slate
 warp_ring_rail | gear ~steel

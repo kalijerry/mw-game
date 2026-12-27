@@ -42,6 +42,13 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         power: 1,
         default_ms: 2500,
     },
+    // 成型控制器自己的配方：只有整座多方块能做的精锻。
+    StationBalance {
+        station: "forming_controller_t2",
+        tier: 2,
+        power: 4,
+        default_ms: 8000,
+    },
     StationBalance {
         station: "former_t1",
         tier: 1,

@@ -3048,6 +3048,10 @@
      1
     ],
     [
+     "tungsten_platinum_shell",
+     1
+    ],
+    [
      "stellar_particle",
      4
     ]
@@ -3055,7 +3059,7 @@
    "inputs": [
     [
      "molten_platinum",
-     800
+     400
     ]
    ],
    "outputs": [],
@@ -3180,6 +3184,10 @@
      1
     ],
     [
+     "ceramic_substrate",
+     1
+    ],
+    [
      "wire_platinum",
      8
     ]
@@ -3187,7 +3195,7 @@
    "inputs": [
     [
      "molten_platinum",
-     200
+     100
     ]
    ],
    "outputs": [],
@@ -3341,12 +3349,12 @@
      1
     ],
     [
-     "gear_platinum",
-     2
+     "rotor_ground",
+     1
     ],
     [
-     "rod_platinum",
-     1
+     "gear_platinum",
+     2
     ]
    ],
    "inputs": [
@@ -6354,6 +6362,144 @@
    ],
    "time_ms": 20000,
    "energy": 3200
+  },
+  {
+   "key": "coat_tungsten_platinum",
+   "station": "caster_t2",
+   "min_tier": 5,
+   "items": [
+    [
+     "powder_tungsten",
+     8
+    ]
+   ],
+   "inputs": [
+    [
+     "molten_platinum",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "tungsten_platinum_powder",
+     8
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
+  },
+  {
+   "key": "sinter_tungsten_platinum",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "tungsten_platinum_green",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "hydrogen",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "tungsten_platinum_billet",
+     1
+    ]
+   ],
+   "time_ms": 12000,
+   "energy": 1920
+  },
+  {
+   "key": "cast_ceramic_green",
+   "station": "mixer_t2",
+   "min_tier": 4,
+   "items": [
+    [
+     "alumina",
+     4
+    ],
+    [
+     "powder_quartz",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ceramic_green",
+     2
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "fire_ceramic_substrate",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "ceramic_green",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "oxygen",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ceramic_substrate",
+     1
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  },
+  {
+   "key": "cast_rotor_blank",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "rod_platinum",
+     1
+    ],
+    [
+     "powder_tungsten",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "rotor_blank",
+     1
+    ]
+   ],
+   "time_ms": 12000,
+   "energy": 1920
   }
  ]
 }
