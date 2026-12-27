@@ -152,6 +152,8 @@ mod state;
 mod state_save;
 mod station_view;
 mod stock_watch;
+pub use control_room::{ControlRoomView, LoopReading};
+pub use mw_instrument::{Effect, Process};
 pub use regulate::RegulationView;
 mod structure_shapes;
 mod switch_use;
