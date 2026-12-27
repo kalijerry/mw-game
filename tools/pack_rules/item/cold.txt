@@ -1,0 +1,3 @@
+# 冷却水与制冷的两样物品。
+refrigerant_cylinder | flask ~steel
+hard_iron_ingot | ingot iron

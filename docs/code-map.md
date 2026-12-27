@@ -187,6 +187,7 @@
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
+| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) |  |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |

@@ -40,10 +40,18 @@ pub(super) fn run_life_cmd(
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
+    let splash = match *cmd {
+        AuthorityCommand::Eat { slot } => st.splash_in(player, slot),
+        _ => None,
+    };
     let done = st
         .plan_life(ticket, (player, op), cmd)
         .and_then(|p| commit(st, (player, op, now, digest), cmd, p));
-    settle(st, who, now, done)
+    let receipt = settle(st, who, now, done)?;
+    if let Some(key) = splash {
+        st.splash_share(player, &key, now)?;
+    }
+    Ok(receipt)
 }
 
 /// 命令有了结论：成功就把回执写进会话，失败就封存为未执行。两种情况都释放会话占用。

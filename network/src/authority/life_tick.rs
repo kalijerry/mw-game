@@ -19,6 +19,7 @@ use std::collections::BTreeSet;
 
 mod nourish;
 mod pack;
+mod splash;
 
 /// 推进的格长，游戏毫秒。小于体征域的单次上限，且是它 50 ms 步长的整数倍，所以不留残余。
 pub(super) const QUANTUM_MS: u64 = 1_000;
