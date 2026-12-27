@@ -144,6 +144,7 @@
   },
   {
    "id": "base:hunt",
+   "optional": true,
    "chapter": "base:farm",
    "title": {
     "zh": "夜里守营",
@@ -163,7 +164,7 @@
    "tasks": [
     {
      "type": "kill",
-     "mob": "wanderer",
+     "mob": "mob_wanderer",
      "count": 5
     }
    ],
@@ -191,7 +192,7 @@
     0
    ],
    "requires": [
-    "base:hunt"
+    "base:berries"
    ],
    "tasks": [
     {

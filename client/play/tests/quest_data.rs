@@ -9,7 +9,6 @@ use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
 const MOBS: &[&str] = &[
-    "wanderer",
     "mob_wanderer",
     "mob_wanderer_ranged",
     "mob_shocker",
@@ -44,7 +43,20 @@ const SIGNALS: &[&str] = &[
     "magic:rite_harvest",
     "magic:rite_wet",
     "magic:rite_echo",
+    "village:traded",
+    "village:settled",
+    "voyage:cargo_landed",
+    "combat:elite_killed",
+    "combat:hound_tamed",
+    "expedition:order_done",
 ];
+
+/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
+fn trade_signal(key: &str) -> bool {
+    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
+    key.strip_prefix("village:traded/")
+        .is_some_and(|id| book.get(id).is_some())
+}
 
 struct Game {
     items: BTreeSet<String>,
@@ -102,7 +114,7 @@ impl Known for Game {
         DIMENSIONS.contains(&k)
     }
     fn signal(&self, k: &str) -> bool {
-        SIGNALS.contains(&k)
+        SIGNALS.contains(&k) || trade_signal(k)
     }
 }
 

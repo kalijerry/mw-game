@@ -114,6 +114,7 @@ fn wait_for(session: &NetSession, timeout: Duration, mut pred: impl FnMut(&Sessi
                 }
                 SessionEvent::VaultContents { pos, .. } => format!("VaultContents({pos:?})"),
                 SessionEvent::VaultQueryFailed { pos, .. } => format!("VaultQueryFailed({pos:?})"),
+                SessionEvent::Quests(_) | SessionEvent::QuestFailed(_) => "Quest".into(),
                 SessionEvent::CommandAck { op, .. } => format!("CommandAck({op:?})"),
                 SessionEvent::CommandErr { op, error, .. } => {
                     format!("CommandErr({op:?}, {error})")
