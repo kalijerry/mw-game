@@ -14,7 +14,7 @@
 
 ## 按主题分文件的登记
 
-新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
+新的中文名、停用键、废料处理条目、流体和流体配方写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`fluids.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`；要让生成器画图标的物品名写进 `tools/pack_more_items/<主题>.txt`（一行一个名字），不要在 `gen_default_pack.py` 里加。每个主题只改自己的文件，几条线并行时不会撞在一起。
 
 ## 自选物品与配方
 
@@ -102,3 +102,10 @@ let (items, recipes) = catalog.build()?;
 - [旧物品与配方](../../crates/mw-content/tests/legacy_catalog.rs)按提交 `3653bfa` 的四张表直接拼接，逐项核对编号、字段、材料反查与存档重读。
 - [谐振矿](../../crates/mw-mod-worldext/tests/vault_ores.rs)核对两种矿的生成参数和跨区块矿团，方块编号按名字查。正式版前不保旧存档，测试里不写死编号。
 - 这些基线用于核对变更前的表序。修改内容时应单独说明兼容策略与新预期，避免以当前实现覆盖旧基线。
+
+## 连接清单不随内容 PR 提交
+
+内容 PR **不要带** `network/src/authority/block_table/walk_links.txt`（几乎每张都改它，合一张撞一片）。本机跑 `walk_shapes` 测试时可照常设 `MW_WRITE_SHAPES=1`，提交前用 `git checkout origin/main -- network/src/authority/block_table/walk_links.txt` 还原；同目录的 `walk_shapes.txt` 照旧提交。清单由守主干集成测试的那条线每天单独开一张只含它的 PR 重新生成，打滚动版和发版前必做。
+
+清单过期期间，新方块旁的栅栏、玻璃板和管线臂在权威端还不算数：客户端照样画出来并挡人，权威端只会更宽松，不会把玩家拉回。
+

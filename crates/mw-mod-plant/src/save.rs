@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::{digest, Formed, Interior, Run};
 use mw_plant_hall::Air;
 use mw_plant_line::Res;
+use mw_process_window::Library;
 use mw_world::{put_coord, put_pos, take_coord, take_pos, BlockAccess, BlockPos, Coord};
 
 use crate::aisle::MAX_STOPS;
@@ -13,9 +14,11 @@ use crate::hall::Hall;
 use crate::haul::{Haul, Trip};
 use crate::site::PlantSite;
 
-const VERSION: u8 = 6;
+const VERSION: u8 = 7;
 /// 还没记出料口轮次的旧版本，读得回来，轮次从零算。
 const NO_TURNS: u8 = 5;
+/// 还没有工艺卡的旧版本。
+const NO_CARDS: u8 = 6;
 
 /// 读回、等终端出现的厂房。
 #[derive(Clone)]
@@ -26,7 +29,10 @@ pub(crate) struct Saved {
     haul: Haul,
     crew: Crew,
     off: BTreeSet<BlockPos>,
+    cards: Library,
 }
+
+mod cards;
 
 struct Reader<'a>(&'a [u8]);
 
@@ -88,6 +94,11 @@ impl Reader<'_> {
             off: (0..self.u32()?)
                 .map(|_| self.pos())
                 .collect::<Option<_>>()?,
+            cards: if version > NO_CARDS {
+                cards::take(&mut self.0)?
+            } else {
+                Library::default()
+            },
         })
     }
 
@@ -184,6 +195,7 @@ fn put(out: &mut Vec<u8>, pos: BlockPos, saved: &Saved) {
     for &p in &saved.off {
         put_pos(out, p);
     }
+    cards::put(out, &saved.cards);
 }
 
 impl Hall {
@@ -199,6 +211,7 @@ impl Hall {
             haul: self.haul.clone(),
             crew: self.crew,
             off: self.off.clone(),
+            cards: self.cards.clone(),
         }
     }
 }
@@ -222,7 +235,7 @@ impl PlantSite {
         let read = || {
             let mut r = Reader(bytes);
             let [version] = r.take()?;
-            if version != VERSION && version != NO_TURNS {
+            if !(NO_TURNS..=VERSION).contains(&version) {
                 return None;
             }
             let mut pending = BTreeMap::new();
@@ -264,6 +277,7 @@ impl PlantSite {
         hall.haul = saved.haul;
         hall.crew = saved.crew;
         hall.off = saved.off;
+        hall.cards = saved.cards;
         hall.formed = formed;
         hall.stale = hall.formed.is_some();
         hall

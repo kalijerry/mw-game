@@ -18,6 +18,6 @@
 | machine:motor_unit_rows | 给整排配电机 | machine:motor_unit | 放置 motor_unit ×8 | cable_t3 ×8 |
 | machine:motor_heat | 热车间电机 | machine:motor_unit、machine:winding_heat | 放置 motor_unit_heat ×1 | plate_brass ×4 |
 | machine:drive_speed | 调速驱动件 | machine:motor_speed、machine:drive_motor | 机器产出 drive_t5 ×4 | gear_titanium ×2 |
-| machine:mag_slag | 磁选炉渣 | machine:mag_separator | 机器产出 waste_water 4000 毫升 | slag ×16 |
+| machine:mag_slag | 磁选炉渣 | machine:mag_separator | 机器产出 iron_dust ×16，用slag | slag ×16 |
 | machine:motor_supply | 电机供货（可选） | machine:motor_unit_rows | 交付 motor_constant ×16 | plate_brass ×16 |
 | machine:motor_furnace | 炉旁电机 | machine:motor_heat、machine:winding_silicone | 放置 motor_unit_furnace ×1 | firebrick ×8 |
