@@ -60,6 +60,17 @@ pub(super) fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
     }
 }
 
+/// 轻蒙皮：质量和耐撞（数量暂定）。钛最耐撞，复合材料最轻，铝最便宜。
+fn hull(name: &str) -> Option<Cell> {
+    let (mass, toughness) = match name {
+        "base:vehicle_hull_aluminum" => (0.9, 70.0),
+        "base:vehicle_hull_titanium" => (1.5, 150.0),
+        "base:vehicle_hull_composite" => (0.5, 100.0),
+        _ => return None,
+    };
+    Some(Cell::block(mass, toughness).lightweight())
+}
+
 pub(super) fn cell(
     registry: &dyn BlockRegistry,
     id: BlockId,
@@ -69,6 +80,9 @@ pub(super) fn cell(
     let name = family(registry, d);
     if let Some((_, c)) = PARTS.iter().find(|(part, _)| *part == name) {
         return Some(*c);
+    }
+    if let Some(c) = hull(name) {
+        return Some(c);
     }
     // 流动的和挖不动的都留在原地。
     if d.liquid || d.fluid.is_some() || d.break_ms == UNBREAKABLE {

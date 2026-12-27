@@ -64,6 +64,12 @@ impl Grid {
         Self::default()
     }
 
+    /// 轻蒙皮一共比钢板省下的质量。
+    #[must_use]
+    pub fn saved(&self) -> f32 {
+        self.cells.values().map(|c| c.saved).sum()
+    }
+
     /// 放一格，返回原来那一格（`O(1)` 增量更新质量缓存，到达阈值自动重校）。
     pub fn set(&mut self, at: Cell3, cell: Cell) -> Option<Cell> {
         let old = self.cells.insert(at, cell);

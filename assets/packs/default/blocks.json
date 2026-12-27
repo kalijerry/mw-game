@@ -55052,6 +55052,27 @@
         ]
       }
     },
+    "base:vehicle_hull_aluminum": {
+      "faces": {
+        "all": "vehicle_hull_aluminum"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_composite": {
+      "faces": {
+        "all": "vehicle_hull_composite"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_titanium": {
+      "faces": {
+        "all": "vehicle_hull_titanium"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:vehicle_motor": {
       "faces": {
         "down": "vehicle_motor_side",

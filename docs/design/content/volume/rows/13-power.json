@@ -117,7 +117,7 @@
       "name": "轻量化载具",
       "chain": "换蒙皮和骨架 → 称重 → 重算油耗、载重和航程",
       "quests": {"step": 1, "process": 5, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5372
     }
   ]
