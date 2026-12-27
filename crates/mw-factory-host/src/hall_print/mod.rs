@@ -35,6 +35,7 @@ mod refinery;
 mod steel;
 mod textile;
 mod warehouse;
+mod welding;
 mod works;
 
 pub use list::HALL_PRINTS;
