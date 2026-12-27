@@ -1355,6 +1355,9 @@ dependencies = [
 [[package]]
 name = "mw-heavyhaul"
 version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
 
 [[package]]
 name = "mw-high-bay"
