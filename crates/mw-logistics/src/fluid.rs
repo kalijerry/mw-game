@@ -31,6 +31,7 @@ impl FluidSegment {
 
 #[derive(Clone, Debug)]
 pub struct FluidLine {
+    check_receiver: bool,
     permits: [Option<crate::logistics_x_later::Permit>; 2],
     segs: Vec<FluidSegment>,
     volume: Vec<u32>,
@@ -51,6 +52,7 @@ impl FluidLine {
     pub fn new(segs: Vec<FluidSegment>) -> Self {
         let n = segs.len();
         Self {
+            check_receiver: false,
             permits: [None, None],
             segs,
             volume: vec![0; n],
@@ -63,6 +65,12 @@ impl FluidLine {
             source_heat: Heat::Ambient,
             blocked: None,
         }
+    }
+
+    /// 泵件选罐的管线只抽接收方能装下的量，管内在途的也要扣除。
+    /// 普通管线仍可暂存液体，读档后接线时重新设置。
+    pub fn require_receiver_space(&mut self) {
+        self.check_receiver = true;
     }
 
     pub fn in_transit(&self) -> u32 {
@@ -252,11 +260,20 @@ impl FluidLine {
         ));
         let mut pulled = 0;
         if let Some((f, avail)) = src.contents() {
+            let space = if self.check_receiver {
+                dst.space().saturating_sub(self.in_transit())
+            } else {
+                room
+            };
             if self.source_heat > self.rating {
                 self.blocked = Some(Blocked::TooHot);
-            } else if self.fluid.is_some_and(|c| c != f) && self.in_transit() > 0 {
+            } else if (self.fluid.is_some_and(|c| c != f) && self.in_transit() > 0)
+                || (self.check_receiver && dst.contents().is_some_and(|(other, _)| other != f))
+            {
                 self.blocked = Some(Blocked::FluidMismatch);
-            } else if let Some((_, k)) = src.drain(want.min(avail)) {
+            } else if self.check_receiver && space == 0 {
+                self.blocked = Some(Blocked::ReceiverFull);
+            } else if let Some((_, k)) = src.drain(want.min(avail).min(space)) {
                 self.fluid = Some(f);
                 self.volume[0] += k;
                 pulled = k;

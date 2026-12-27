@@ -28,13 +28,13 @@ jobs:
         workspace: [root, client, network]
         step: [lint, test]
     # 哪些任务上自建机器只在这里定。平时网络工作区的单元测试放在标签 mw-game 的机器上（那台缺软件渲染库，客户端的显卡测试会崩）；仓库变量 CI_TEMP_RUNNER
-    # 填了临时机器的标签（如 wsl-tmp）就六项都派过去，删掉即撤；填 off 全部用托管机器。
+    # 填了临时机器的标签（如 wsl-tmp）就派过去（客户端测试除外：在临时机器上时常段错误），删掉即撤；填 off 全部用托管机器。
     # 重跑一次（run_attempt 大于 1）回到托管机器，掉线或排满时由 runner-fallback.yml 自动重跑。
     # 复刻仓库来的 PR 不上自建机器。任务名不随机器变，必过项不受影响。
     runs-on: >-
       ${{ github.event_name != 'push' && github.run_attempt == 1 && vars.CI_TEMP_RUNNER != 'off'
       && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-      && (vars.CI_TEMP_RUNNER || (matrix.step == 'test' && matrix.workspace == 'network' && 'mw-game')) || 'ubuntu-24.04' }}
+      && (!(matrix.workspace == 'client' && matrix.step == 'test') && vars.CI_TEMP_RUNNER || (matrix.step == 'test' && matrix.workspace == 'network' && 'mw-game')) || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

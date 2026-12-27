@@ -189,7 +189,6 @@ boule_silicon
 bounce_pad
 bran
 brew_base_breath
-brew_base_carry
 brew_base_deft
 brew_base_forage
 brew_base_hardy
@@ -1512,9 +1511,7 @@ mixer_t3
 mixer_t4
 mod_bench
 module_blank
-module_cushion
 module_fell
-module_gill
 module_mend
 module_pace
 module_precise
@@ -1523,7 +1520,6 @@ module_save
 module_smelt
 module_speed
 module_spring
-module_step
 module_survey
 module_tread
 module_yield
@@ -1755,7 +1751,6 @@ port_supply
 port_void
 potion_bottle
 potion_breath
-potion_carry
 potion_deft
 potion_forage
 potion_hardy

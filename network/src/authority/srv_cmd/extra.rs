@@ -97,6 +97,10 @@ pub(in crate::authority) fn run_difficulty(
                 .context("difficulty revision exhausted")?;
             st.srv_world.difficulty = next;
             st.srv_world.difficulty_revision = rev;
+            // 同一模拟刻内切回其他难度，也不补扣切入和平前的伤害。
+            if st.srv_world.peaceful() {
+                drop(st.take_all_mob_hits());
+            }
             (rev, format!("difficulty set to {}", next.word()))
         }
     };

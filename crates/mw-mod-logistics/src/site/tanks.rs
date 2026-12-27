@@ -10,7 +10,7 @@ use mw_logistics::store::Tank;
 use mw_logistics::FluidId;
 use mw_machine::Dropped;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLock};
 mod on_events;
 
@@ -74,6 +74,9 @@ pub struct Tanks {
     pub ports: mw_logistics::logistics_x_later::Ports,
     kinds: Vec<(BlockId, u32)>,
     tanks: BTreeMap<BlockPos, Shared<Tank>>,
+    /// 推出泵选择的机器输出罐，按来源格和紧邻的管格索引。由面件重建，不入档。
+    outlets: BTreeMap<(BlockPos, BlockPos), u8>,
+    pub(super) outlet_changes: BTreeSet<BlockPos>,
     /// 储罐域的页账本。
     pub(super) pages: mw_runtime::PageLedger,
 }
@@ -84,12 +87,30 @@ impl Tanks {
         Self {
             pages: Default::default(),
             ports: Default::default(),
+            outlets: Default::default(),
+            outlet_changes: Default::default(),
             kinds: TANK_KINDS
                 .iter()
                 .filter_map(|&(name, cap)| registry.lookup(name).map(|b| (b, cap)))
                 .collect(),
             tanks: BTreeMap::new(),
         }
+    }
+
+    pub(super) fn outlet(&self, source: BlockPos, next: BlockPos) -> Option<u8> {
+        self.outlets.get(&(source, next)).copied()
+    }
+
+    pub(super) fn set_outlet(&mut self, source: BlockPos, next: BlockPos, outlet: Option<u8>) {
+        if self.outlet(source, next) == outlet {
+            return;
+        }
+        if let Some(number) = outlet {
+            self.outlets.insert((source, next), number);
+        } else {
+            self.outlets.remove(&(source, next));
+        }
+        self.outlet_changes.insert(next);
     }
 
     /// 这个方块是不是储罐型号。

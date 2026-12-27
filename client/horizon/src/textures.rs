@@ -1,5 +1,5 @@
 //! 把远景数据放进显卡贴图。
-use crate::field::{halve, Field, LEVELS, SIZE};
+use crate::field::{Field, LEVELS, SIZE};
 use wgpu::*;
 
 pub struct Textures {
@@ -7,10 +7,14 @@ pub struct Textures {
     colors: Texture,
     beds: Texture,
     waters: Texture,
+    ground: Texture,
+    trees: Texture,
     pub height_view: TextureView,
     pub color_view: TextureView,
     pub bed_view: TextureView,
     pub water_view: TextureView,
+    pub ground_view: TextureView,
+    pub tree_view: TextureView,
     /// 当前数据的原点和最高处；还没有数据时是 `None`。
     pub loaded: Option<([i64; 2], f32)>,
     /// 当前数据里的水面有多大。
@@ -45,7 +49,7 @@ fn write(queue: &Queue, texture: &Texture, level: u32, side: usize, bytes: &[u8]
         bytes,
         TexelCopyBufferLayout {
             offset: 0,
-            bytes_per_row: Some(side as u32 * 4),
+            bytes_per_row: Some((bytes.len() / side) as u32),
             rows_per_image: None,
         },
         Extent3d {
@@ -58,16 +62,22 @@ fn write(queue: &Queue, texture: &Texture, level: u32, side: usize, bytes: &[u8]
 
 impl Textures {
     pub fn new(device: &Device) -> Self {
-        let heights = texture(device, TextureFormat::R32Float, LEVELS);
+        let heights = texture(device, TextureFormat::R16Uint, LEVELS);
         let colors = texture(device, TextureFormat::Rgba8Unorm, 1);
         let beds = texture(device, TextureFormat::Rgba8Unorm, 1);
         let waters = texture(device, TextureFormat::Rgba8Unorm, 1);
+        let ground = texture(device, TextureFormat::Rg16Uint, 1);
+        let trees = texture(device, TextureFormat::R32Uint, 1);
         let view = |t: &Texture| t.create_view(&TextureViewDescriptor::default());
         Self {
             height_view: view(&heights),
             color_view: view(&colors),
             bed_view: view(&beds),
             water_view: view(&waters),
+            ground_view: view(&ground),
+            tree_view: view(&trees),
+            ground,
+            trees,
             beds,
             waters,
             heights,
@@ -85,22 +95,21 @@ impl Textures {
         ] {
             write(queue, to, 0, SIZE, bytemuck::cast_slice(from));
         }
-        let mut level = field.heights.clone();
-        let mut side = SIZE;
-        for mip in 0..LEVELS {
-            write(
-                queue,
-                &self.heights,
-                mip,
-                side,
-                bytemuck::cast_slice(&level),
-            );
-            if side > 1 {
-                level = halve(&level, side);
-                side /= 2;
-            }
+        let ground = bytemuck::cast_slice(&field.ground);
+        write(queue, &self.ground, 0, SIZE, ground);
+        write(
+            queue,
+            &self.trees,
+            0,
+            SIZE,
+            bytemuck::cast_slice(&field.trees),
+        );
+        for (mip, level) in (0..).zip(&field.bounds) {
+            let bytes = bytemuck::cast_slice(level);
+            write(queue, &self.heights, mip, SIZE >> mip, bytes);
         }
-        let top = field.heights.iter().copied().fold(f32::MIN, f32::max);
+        let last = field.bounds.last().map_or(0, |l| l[0]);
+        let top = f32::from(last) / 32. - 512.;
         self.loaded = Some((field.origin, top));
         self.wet = field.wet;
     }
