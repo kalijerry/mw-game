@@ -95,6 +95,9 @@ fn planned_drops(
                 out.push((ResKey::plain(item), 1));
             } else if let Some(sapling) = grafted {
                 out.push((ResKey::plain(sapling), 1));
+                if let Some(native) = mw_sandbox::mapping::graft_native(reg, pos) {
+                    out.push((ResKey::plain(native), 1));
+                }
             } else {
                 if let Some(base) = mw_sandbox::mapping::clear_drop(reg, &spec.name) {
                     out.push((ResKey::plain(base), 1));
