@@ -20,6 +20,7 @@ use mw_autoplay::bot::Bot;
 use mw_autoplay::goals::GOALS;
 use mw_autoplay::goals_factory::{needs_far_voyage, FACTORY_ENDGAME_GOAL, FACTORY_GOALS};
 use mw_autoplay::goals_light::{LIGHT_GOALS, LIGHT_ORDER_GOAL};
+use mw_autoplay::goals_side::SIDE_GOALS;
 use mw_stream::StreamConfig;
 use std::path::Path;
 use std::time::Instant;
@@ -130,6 +131,7 @@ fn run_attempt(
         return Ok((outcome, report));
     }
     let goals = match (opts.factory, opts.light) {
+        _ if opts.side => SIDE_GOALS,
         (true, _) => FACTORY_GOALS,
         (_, true) => LIGHT_GOALS,
         _ => GOALS,

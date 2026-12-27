@@ -86,6 +86,7 @@ mod remote_use;
 mod residency;
 mod rigs;
 mod river_store;
+mod river_use;
 mod rules;
 pub use card::{LineCard, SideTank, StorageCard};
 pub use docks::DockSpot;
