@@ -200,6 +200,8 @@ const USES: [Use; 7] = [
         "stepper_t6_objective",
         ("wafer_stepper_t6", 1),
         &[
+            // 时代入口：和整做的那条一样要图纸，见 `shard_items` 的 `ERA_GATES`。
+            ("era_plan_info", 1),
             ("litho_objective", 1),
             ("circuit", 1),
             ("cable_t6", 1),

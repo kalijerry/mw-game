@@ -2285,6 +2285,7 @@ dependencies = [
  "mw-decay",
  "mw-endgame",
  "mw-filter",
+ "mw-fluidfield",
  "mw-gridstore",
  "mw-instrument",
  "mw-isotope",

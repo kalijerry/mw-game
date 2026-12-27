@@ -81,7 +81,7 @@ class HandChains(unittest.TestCase):
 
 class SourceLists(unittest.TestCase):
     def test_side_prefixes_match_the_reachability_test(self):
-        text = (ROOT / "client/play/tests/era_parts.rs").read_text(encoding="utf-8")
+        text = (ROOT / "client/play/tests/era_parts/main.rs").read_text(encoding="utf-8")
         block = re.search(r"const SIDE: &\[&str\] = &\[(.*?)\];", text, re.S).group(1)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', block)), model.SIDE)
 

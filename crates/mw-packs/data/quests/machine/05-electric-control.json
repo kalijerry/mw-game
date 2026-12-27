@@ -402,6 +402,39 @@
           "count": 16
         }
       ]
+    },
+    {
+      "id": "machine:process_regulator",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "整定一台机器",
+        "en": "Tune a process"
+      },
+      "desc": {
+        "zh": "过程调节器贴着电解槽、分馏塔控制器、冷水机组或窑炉放下，右键拧比例、积分、阻尼三个旋钮。波动压到很稳，机器快一成五、省电一成；拧过头会变慢，甚至联锁停机。各类工艺的合适位置不一样。",
+        "en": "Put a process regulator against an electrolyzer, tower controller, chiller or kiln and right click to set gain, integral and damping. A steady loop runs 15% faster on 10% less power; a bad one slows down or trips. Each process wants different settings."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "machine:stock_sensor"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "process_regulator",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 16
+        }
+      ]
     }
   ]
 }

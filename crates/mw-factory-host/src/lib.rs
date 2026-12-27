@@ -68,6 +68,7 @@ mod modules;
 mod monitor;
 mod motion;
 mod mover;
+mod oilfield;
 mod optics_host;
 mod outage;
 mod output_tally;
@@ -87,6 +88,7 @@ mod pump_drive;
 mod pumped_store;
 mod radio_host;
 mod recipe_api;
+mod regulate;
 mod remote_use;
 mod residency;
 mod rigs;
@@ -103,6 +105,7 @@ pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
 };
+pub use oilfield::OIL_SHORT;
 pub use rules::select_rule;
 mod contract;
 mod datacenter;
@@ -138,6 +141,7 @@ mod state;
 mod state_save;
 mod station_view;
 mod stock_watch;
+pub use regulate::RegulationView;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
@@ -192,7 +196,8 @@ pub use mw_mod_factory::{
     RULE_PREFIX,
 };
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+    cover_item, inline_item, parse_cover, parse_inline, parse_regulate, regulate_item, CoverWant,
+    InlineWant, COVER_PREFIX, REGULATE_MAX,
 };
 pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
@@ -211,6 +216,7 @@ pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_flows, plant_makes, plant_names, plant_steps, PlantStep};
 mod demand_work;
 pub use demand_work::{all_work, Work};
+pub use mw_mod_tether::MAX_CLIMBERS;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};

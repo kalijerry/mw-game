@@ -28,6 +28,7 @@ impl Machine {
             || self.haste_pct != 0
             || self.saved_permille != 0
             || self.cold_permille != 1000
+            || self.regulation != (1000, 1000)
             || self.gate.is_some()
             || self.warmup_ms > 0
             || self.warm_half_ms > 0

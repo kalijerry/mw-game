@@ -13,7 +13,7 @@ use crate::rules::select_rule;
 use mw_filter::SCRIPT_PREFIX;
 use mw_mod_factory::{
     parse_cover, parse_faces, parse_filter, parse_inline, parse_limit, parse_list, parse_node,
-    parse_rule,
+    parse_regulate, parse_rule,
 };
 use mw_mod_logistics::site::{CoverCfg, Covers, ENTRY_SLOT};
 use mw_world::BlockPos;
@@ -40,6 +40,8 @@ pub(crate) enum Parsed {
     Control(Control),
     /// 机器六个面的进出打包值。
     Faces(u16),
+    /// 过程调节器的三个旋钮。
+    Regulate([u8; 3]),
 }
 
 impl Industry {
@@ -92,6 +94,9 @@ impl Industry {
         if let Some(want) = parse_inline(spec) {
             return Ok(Parsed::Inline(self.inline_edit(want)?));
         }
+        if let Some(knobs) = parse_regulate(spec) {
+            return Ok(Parsed::Regulate(knobs));
+        }
         Err(format!("不认识的设置 {spec}"))
     }
 
@@ -125,6 +130,7 @@ impl Industry {
             },
             Ok(Parsed::Inline(edit)) => self.inline_fits(cell, &edit),
             Ok(Parsed::Control(_)) => self.controllers.has(cell),
+            Ok(Parsed::Regulate(_)) => self.regulators.has(cell),
             Ok(Parsed::Faces(_)) => self.read_machine(cell, |_| ()).is_some(),
             Err(_) => false,
         }
@@ -149,6 +155,13 @@ impl Industry {
             Parsed::Route(op) => return self.configure_route(cell, op),
             Parsed::Inline(edit) => return self.configure_inline(cell, edit),
             Parsed::Control(control) => return self.configure_control(cell, control),
+            Parsed::Regulate(knobs) => {
+                if !self.regulators.has(cell) {
+                    return Err(format!("{cell:?} 处没有调节器"));
+                }
+                self.regulators.set(cell, knobs);
+                return Ok(());
+            }
             Parsed::Faces(faces) => {
                 return self
                     .with_machine(cell, |m| m.set_faces(faces))
@@ -197,6 +210,13 @@ impl Industry {
         };
         if self.controllers.has(cell) {
             return self.control_config_of(cell);
+        }
+        if self.regulators.has(cell) {
+            let knobs = self.regulators.knobs(cell);
+            return knobs
+                .map(mw_mod_factory::regulate_item)
+                .into_iter()
+                .collect();
         }
         if self.inline.has(cell) {
             return self.inline_config_of(cell);
