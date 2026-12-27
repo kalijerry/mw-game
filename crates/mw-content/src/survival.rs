@@ -6,7 +6,7 @@ use mw_items::{ItemRegistry, RecipeRegistry};
 
 /// 本土世界直接采掘或采集到的基础原料（不含库网、远外域与终局站点产物）。
 pub const HOME_RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                            nickel_ore quartz ore_sulfur clay grass \
+                            nickel_ore quartz ore_sulfur clay grass ore_bauxite limestone \
                             flower_red flower_blue bloom_gold bloom_white";
 
 /// 库网稀有矿：需启用库网包并在本土地下开采（见 `network/src/authority/service/loader/rare.rs`）。
@@ -21,7 +21,7 @@ pub const SITE_RAW: &str = "stellar_particle";
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \
-                       nickel_ore quartz ore_sulfur ore_tungsten clay grass \
+                       nickel_ore quartz ore_sulfur ore_tungsten clay grass ore_bauxite limestone \
                        vault_ore_resonite vault_ore_resonite_charged \
                        flower_red flower_blue bloom_gold bloom_white stellar_particle";
 

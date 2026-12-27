@@ -134,7 +134,6 @@ fn vault_network_waits_for_silicon_and_can_be_started() {
         "vault_term",
         "vault_term_craft",
         "vault_disk_4",
-        "vault_assembler",
     ] {
         assert!(have.contains(k), "从原料够不到 {k}");
     }

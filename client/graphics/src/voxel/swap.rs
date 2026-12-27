@@ -31,9 +31,9 @@ impl VoxelRenderer {
         self.creatures.clear();
         self.wide = None; // 时域超分那套还是旧包的，等重新编译。
         self.geometry = None;
-        self.water.live = None;
-        self.water.drop_waves();
+        self.release_water();
         self.water.failed = false;
+        self.warm_effects(device);
         self.clear = None;
         self.clear_failed = false;
         // 新的阴影图是空的，下一帧重画。
