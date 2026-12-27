@@ -8,6 +8,7 @@ use mw_world::BlockPos;
 /// 工厂命令编码：选配方、从输入口取回。
 const INSERT: u8 = 0;
 const USE: u8 = 5;
+const CONFIGURE: u8 = 6;
 const CHOOSE: u8 = 3;
 const WITHDRAW: u8 = 4;
 
@@ -51,6 +52,11 @@ impl Bot {
     }
 
     /// 使用不开窗口的方块（创造电源换档之类）。桌面端右键查不到窗口时发的就是它。
+    /// 发一条设置命令（贴面件之类），文本见 `mw_mod_factory` 的面件设置。
+    pub(crate) fn configure(&mut self, at: BlockPos, spec: &str) -> Result<(), Stuck> {
+        self.order(at, CONFIGURE, spec, 1)
+    }
+
     pub(crate) fn use_block(&mut self, at: BlockPos) -> Result<(), Stuck> {
         self.order(at, USE, "use", 1)
     }

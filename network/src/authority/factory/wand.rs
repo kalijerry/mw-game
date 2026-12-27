@@ -16,7 +16,10 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::wand::{self, Edit, Focus};
 use mw_session::PlayerId;
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+
+mod light;
+mod spread;
 
 /// 把一格的改动翻成玩家意图。改动只会换掉原物品、改数量或拿走一件。
 fn op(views: &BaseViews<'_>, main: &Inventory, edit: Edit) -> Result<Op> {
@@ -103,6 +106,20 @@ pub(in crate::authority) fn plan_use(
     let gathered = (!at_charger)
         .then(|| gather(st, views, main, active.selected, pos))
         .flatten();
+    if let Some(lit) = (!at_charger)
+        .then(|| light::light(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(lit));
+    }
+    if let Some(done) = (!at_charger)
+        .then(|| spread::spread(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(done));
+    }
     let edits: Vec<Edit> = if let Some(edit) = gathered {
         vec![edit]
     } else if !at_charger {
@@ -241,16 +258,16 @@ impl FactoryHost {
         self.state.industry.installed_modules(at)
     }
 
-    /// 站点上可记任务的累计数：按按钮时看仪式次数，放材料时（`button` 为空）看工程单。
+    /// 站点上可记任务的累计数。`what` 是按下的按钮，或放进去的物品。
     pub(in crate::authority) fn quest_tally(
         &self,
         pos: [Coord; 3],
-        button: Option<&str>,
+        what: Result<&str, &str>,
     ) -> Option<(String, u64)> {
         let sim = self.state.sites.as_ref()?.sim();
-        match button {
-            Some(button) => mw_packs::quests::press_tally(sim, pos, button),
-            None => mw_packs::quests::order_tally(sim, pos),
+        match what {
+            Ok(button) => mw_packs::quests::press_tally(sim, pos, button),
+            Err(item) => mw_packs::quests::hand_tally(sim, pos, item),
         }
     }
 
