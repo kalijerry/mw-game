@@ -223,20 +223,17 @@ def generate(out, size=16, repaint=None):
     icon_tiles = {**{n: upscale(i, size // i.width) for n, i in legacy.items()}, **machines,
                   **tubes}  # isometric icons sample tiles at the target size
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
-    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
-    drawn.update(hand_icons())
+    drawn.update({name: icon_tiles[name] for name in FLAT_ICONS} | hand_icons())
     drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))
-    native.update(vehicle_kit_icons(size))
-    native.update(pack_ruin_icons.icons(size))
+    native.update(vehicle_kit_icons(size) | pack_ruin_icons.icons(size))
     native.update(food_icons(size, shard_item_keys()))  # foods: outlined, saturated, any size
     for name in native:
         drawn.pop(name, None)
     hand_drawn = set(drawn) | set(native) | set(ICON_SOURCES)
     # Hand-drawn icons win; registered items still without one get a category fallback.
-    # 遗迹分片物品移入底座后仍在下方按原造型表绘制。
     drawn.update(fallback_icons(registered_items(), hand_drawn | pack_ruin_icons.theme_keys().intersection(shard_item_keys()), size))
     skins = [mob_tiles, creature_tiles, player_tiles, villager_tiles, gear_tiles]  # they ride the icon table, so the client finds them by key
     worn = {name: img for tiles in skins for name, img in tiles(size).items()}
