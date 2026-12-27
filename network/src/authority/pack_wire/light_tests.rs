@@ -41,6 +41,7 @@ fn first_chapter_reaches_auto_ordering() {
         "vault_rack",
         "vault_disk_1",
         "vault_term_craft",
+        "vault_term_card",
         "vault_assembler",
         "vault_port_feed",
         "vault_proc_core_t1",
@@ -61,5 +62,20 @@ fn first_power_needs_no_brass() {
             let used = &items.get(stack.item).key;
             assert!(!used.contains("brass"), "{key} 用了 {used}");
         }
+    }
+}
+
+/// 第一次自动下单不等芯片：编样板终端、装配机和供料口只用库网自己的料。
+#[test]
+fn first_order_needs_no_chip() {
+    let (items, recipes) = light_build();
+    let chip = items.id("ic_g2").unwrap();
+    for key in ["vault_term_card", "vault_assembler", "vault_port_feed"] {
+        let makers = recipes.makers(items.id(key).unwrap());
+        assert!(!makers.is_empty(), "{key} 没有配方");
+        let waits = makers
+            .iter()
+            .all(|r| r.ingredients().iter().any(|stack| stack.item == chip));
+        assert!(!waits, "{key} 还要成品芯片");
     }
 }

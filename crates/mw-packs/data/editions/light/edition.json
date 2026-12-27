@@ -1,4 +1,4 @@
 {
-  "goal": null,
+  "goal": "light:omni",
   "rules": {"chain_mining": true}
 }

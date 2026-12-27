@@ -1,0 +1,160 @@
+{
+ "chapters": [
+  {
+   "id": "light:omni_road",
+   "title": {
+    "zh": "第三章：万象仪",
+    "en": "Chapter 3: The Omni Instrument"
+   },
+   "group": {
+    "zh": "主线",
+    "en": "Main line"
+   },
+   "icon": "omni_instrument",
+   "order": 2
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:omni",
+   "chapter": "light:omni_road",
+   "title": {
+    "zh": "万象仪",
+    "en": "Omni instrument"
+   },
+   "desc": {
+    "zh": "任意五件核心在工作台上合成。带在身上能飞、不掉饱食、不摔伤。",
+    "en": "Combine any five cores at a workbench. Carry it to fly, stay fed and never take fall damage."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "light:core_factory",
+    "light:core_magic",
+    "light:core_kitchen",
+    "light:core_apiary",
+    "light:core_expedition",
+    "light:core_voyage",
+    "light:core_village"
+   ],
+   "need": 5,
+   "tasks": [
+    {
+     "type": "have",
+     "item": "omni_instrument"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 500
+    }
+   ]
+  },
+  {
+   "id": "light:cores_auto",
+   "chapter": "light:omni_road",
+   "title": {
+    "zh": "核心供货",
+    "en": "Core supply"
+   },
+   "desc": {
+    "zh": "让库网成批做核心，每次交三件，换一份稀有料。",
+    "en": "Let the vault turn out cores. Hand in three at a time for a share of rare materials."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "light:omni"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "omni_core_factory",
+      "omni_core_magic",
+      "omni_core_kitchen",
+      "omni_core_apiary",
+      "omni_core_expedition",
+      "omni_core_voyage",
+      "omni_core_village"
+     ],
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "choice",
+     "options": [
+      {
+       "item": "ingot_tungsten",
+       "count": 16
+      },
+      {
+       "item": "ingot_titanium",
+       "count": 32
+      },
+      {
+       "item": "resonance_crystal",
+       "count": 16
+      }
+     ]
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 1200000
+  },
+  {
+   "id": "light:seven",
+   "chapter": "light:omni_road",
+   "title": {
+    "zh": "七条都走完",
+    "en": "All seven"
+   },
+   "desc": {
+    "zh": "剩下的两条支线也走到头。",
+    "en": "Finish the two branches you left."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:omni",
+    "light:core_factory",
+    "light:core_magic",
+    "light:core_kitchen",
+    "light:core_apiary",
+    "light:core_expedition",
+    "light:core_voyage",
+    "light:core_village"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "omni_core_factory",
+      "omni_core_magic",
+      "omni_core_kitchen",
+      "omni_core_apiary",
+      "omni_core_expedition",
+      "omni_core_voyage",
+      "omni_core_village"
+     ],
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 500
+    }
+   ],
+   "optional": true
+  }
+ ]
+}
