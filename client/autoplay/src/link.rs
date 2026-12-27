@@ -17,6 +17,17 @@ const BOX_EVERY: u32 = 20;
 /// 离开着的容器超过这么远就当窗口关了。
 const BOX_REACH: f32 = 8.0;
 
+/// 新世界按哪种内容开。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Start {
+    /// 默认玩法包的完整版。
+    Full,
+    /// 轻量版。
+    Light,
+    /// 纯底座，不带任何可选玩法包。
+    Base,
+}
+
 /// 接着的服务。
 pub(crate) struct Link {
     pub(crate) net: Headless,
@@ -44,27 +55,29 @@ impl Link {
         seed: i64,
         cfg: StreamConfig,
     ) -> Result<(Self, VoxelGame), String> {
-        Self::open_mode(dir, seed, cfg, false)
+        Self::open_mode(dir, seed, cfg, Start::Full)
     }
 
-    /// 按指定模式建好新世界并交给进程内服务开；`pure_base = true` 时传入 `packs: Some(vec![])`。
+    /// 按指定开局建好新世界并交给进程内服务开。
     pub(crate) fn open_mode(
         dir: &Path,
         seed: i64,
         cfg: StreamConfig,
-        pure_base: bool,
+        start: Start,
     ) -> Result<(Self, VoxelGame), String> {
         // 目录里已有世界就接着玩，没有才建。
         if !dir.join("world.txt").exists() {
             let mut spec = NewWorldSpec::new(seed);
-            if pure_base {
-                spec.packs = Some(Vec::new());
+            match start {
+                Start::Full => {}
+                Start::Light => spec.edition = mw_packs::Edition::Light,
+                Start::Base => spec.packs = Some(Vec::new()),
             }
             mw_local_host::create(dir, &spec)?;
         }
         let (mut net, game) = Headless::open(dir, cfg, false)?;
         net.enable_virtual_clock();
-        if pure_base {
+        if start == Start::Base {
             net.request_mainline();
         }
         let link = Self {
