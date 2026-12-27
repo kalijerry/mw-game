@@ -150,3 +150,4 @@ pub use {
 pub use crate::sources::{source_book, with_sources, GIVEN_SOURCES};
 pub use mw_packs::lamps::Fixture as ControlledFixture;
 pub use mw_packs::quests;
+pub use mw_packs::Edition;
