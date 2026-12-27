@@ -79,19 +79,19 @@ pub(super) const PLANT: Plant = Plant {
         Step {
             block: "copper_cell_t4",
             modules: &[Module::Control, Module::Power],
-            // 一批四块，槽底攒出一份阳极泥（铂族的来源）。
-            inputs: &[("copper_anode", 4)],
-            fluids_in: &[("sulfuric_acid", 100)],
-            outputs: &[("copper_cathode", 4), ("anode_slime", 1)],
-            ms: 32_000,
+            // 一批八块，出七块阴极铜；少的那块进了阳极泥（铂族的来源），回炉不会越炼越多。
+            inputs: &[("copper_anode", 8)],
+            fluids_in: &[("sulfuric_acid", 200)],
+            outputs: &[("copper_cathode", 7), ("anode_slime", 2)],
+            ms: 64_000,
             power: 60,
             ..STEP
         },
         Step {
             block: "copper_rod_caster_t4",
             modules: &[Module::Control, Module::Power, Module::Loader],
-            inputs: &[("copper_cathode", 12)],
-            outputs: &[("copper_ingot", 12)],
+            inputs: &[("copper_cathode", 7)],
+            outputs: &[("copper_ingot", 7)],
             ms: 8_000,
             power: 80,
             ..STEP

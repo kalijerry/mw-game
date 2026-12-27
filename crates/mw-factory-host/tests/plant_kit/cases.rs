@@ -76,14 +76,14 @@ pub const ALUM: Case = Case {
     ms: 120_000,
 };
 
-/// 8 矿配 2 沙、氧 400 得 12 冰铜；吹炼用氧 300；精炼用 1 煤、浇铸用水 600 得 12 阳极；
-/// 电解 6 批、铸 12 锭，拉 6 批线，每批 5 根。
+/// 两份料：16 矿配 4 沙、氧 800 得 24 冰铜；吹炼用氧 600；精炼用 2 煤、浇铸用水 1200 得 24 阳极；
+/// 电解 3 批（每批 8 块出 7 块）得 21 阴极铜，铸 21 锭，拉 10 批线，每批 5 根。
 pub const COPPER: Case = Case {
     print: "copper_shop",
-    goods: &[("copper_ore", 8), ("sand", 2), ("coal", 1)],
-    fluids: &[("oxygen", 700), ("water", 600), ("sulfuric_acid", 400)],
-    made: ("wire", 30),
-    ms: 240_000,
+    goods: &[("copper_ore", 16), ("sand", 4), ("coal", 2)],
+    fluids: &[("oxygen", 1_400), ("water", 1_200), ("sulfuric_acid", 600)],
+    made: ("wire", 50),
+    ms: 360_000,
 };
 
 /// 2 石灰石、1 煤烧 4 纯碱；4 锅各用 6 沙、1 纯碱、1 煤，出 8 块玻璃。
