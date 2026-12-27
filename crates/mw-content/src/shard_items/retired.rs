@@ -223,6 +223,8 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 夜视头饰：画面亮度没有接进渲染。
+    "trinket_night_visor",
     // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
     "relief_table",
     "safe",
