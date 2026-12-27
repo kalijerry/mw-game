@@ -22,6 +22,8 @@ pub struct Rules {
     pub chain_mining: bool,
     /// 交流母线不按长度降容，见 `mw_power::convert::AcRule`。
     pub flat_busbars: bool,
+    /// 油井不接集油站、不配注水站也不减产，见 `mw_fluidfield::gathering`。
+    pub free_gathering: bool,
     /// 矿井不分层限产、不用房柱法，深部只在垫了充填料时挖。
     pub simple_mining: bool,
 }

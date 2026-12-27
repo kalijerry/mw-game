@@ -170,14 +170,14 @@
       "name": "提纯与分级压制",
       "chain": "超细粉分级 → 去氧 → 预压 → 装粉套 → 分级压制",
       "quests": {"step": 0, "process": 6, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5438
     },
     {
       "name": "取向与约束烧结",
       "chain": "场中取向 → 约束烧结 → 缺陷检查 → 回压",
       "quests": {"step": 0, "process": 4, "line": 3, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5438
     },
     {

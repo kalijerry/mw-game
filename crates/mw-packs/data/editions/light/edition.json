@@ -1,4 +1,4 @@
 {
   "goal": "light:omni",
-  "rules": {"chain_mining": true, "flat_busbars": true, "simple_mining": true}
+  "rules": {"chain_mining": true, "flat_busbars": true, "free_gathering": true, "simple_mining": true}
 }

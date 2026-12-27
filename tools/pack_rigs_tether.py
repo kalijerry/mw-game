@@ -38,7 +38,19 @@ def tether_climber_pod():
     return rig((3, 3, 3), group(pod + [box(22, 18, 34, 26, 20, 38, "cast")]))
 
 
-LOOSE = ("tether_cable", "tether_climber_car", "tether_climber_pod")
+def tether_waystation():
+    """A passing station: a railed deck around the ribbon with a siding where the descending car steps aside."""
+    deck = [box(0, 8, z, 112, 11, z + 8, "steel_rivet") for z in (0, 104)]
+    deck += [box(x, 8, 8, x + 8, 11, 104, "steel_rivet") for x in (0, 104)]
+    rails = [box(0, 11, z, 112, 12, z + 1, "hazard") for z in (0, 111)]
+    posts = [box(x, 0, z, x + 3, 32, z + 3, "cast_rivet") for x in (0, 109) for z in (0, 109)]
+    siding = [box(103, 0, z, 106, 32, z + 3, "bright") for z in (48, 61)]
+    ties = [box(64, 8, z, 104, 10, z + 2, "cast") for z in (24, 86)]
+    return rig((7, 2, 7), group(deck + rails + posts + siding + ties), *lamp(4, 34, 4), *lamp(108, 34, 108))
+
+
+LOOSE = ("tether_cable", "tether_climber_car", "tether_climber_pod", "tether_waystation")
 RIGS = {"tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable,
-        "tether_climber_car": tether_climber_car, "tether_climber_pod": tether_climber_pod}
+        "tether_climber_car": tether_climber_car, "tether_climber_pod": tether_climber_pod,
+        "tether_waystation": tether_waystation}
 BLOCKS = {"tether_anchor_t6": "tether_anchor_t6"}

@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::climb::{Haul, Pod};
+use crate::climb::{Haul, Pod, MAX_CLIMBERS};
 use mw_tether::{Anchor, Cable, Segment};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
@@ -25,6 +25,12 @@ pub trait AnchorIo {
     fn take_segment(&mut self, anchor: BlockPos) -> bool;
     /// 从进货格取走爬升器。
     fn take_climber(&mut self, anchor: BlockPos) -> bool;
+    /// 进货格里有没有爬升器。
+    fn has_climber(&mut self, anchor: BlockPos) -> bool;
+    /// 从进货格取走一座会车站。
+    fn take_station(&mut self, anchor: BlockPos) -> bool;
+    /// 进货格里有没有会车站。
+    fn has_station(&mut self, anchor: BlockPos) -> bool;
     /// 从进货格取走一个货舱。
     fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod>;
     /// 货舱到了轨道站。
@@ -59,14 +65,23 @@ pub struct AnchorView {
     pub capacity_kg: u32,
     /// 停着的原因；正在放或已经通缆为 `None`。
     pub stall: Option<Stall>,
-    /// 装了爬升器。
-    pub climber: bool,
-    /// 在途的货舱和离地高度（千分之一）；下行时高度递减。
-    pub haul: Option<(Pod, u32)>,
-    /// 在途这一班从发车起走了多少毫秒；没有班次为零。
-    pub ride_ms: u64,
+    /// 装上的爬升器台数。
+    pub climbers: u8,
+    /// 装上的会车站数。
+    pub stations: u8,
+    /// 每台爬升器这一班；在地面为 `None`。
+    pub cars: [Option<Ride>; MAX_CLIMBERS],
     /// 这根缆上爬升器单程要多少毫秒。
     pub one_way_ms: u64,
+}
+
+/// 在途的一班车。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ride {
+    /// 带的货舱。
+    pub pod: Pod,
+    /// 从发车起走了多少毫秒：前一半上行，后一半下行。
+    pub ms: u64,
 }
 
 /// 拆掉的锚点名下还能退回的东西。
@@ -76,10 +91,12 @@ pub struct Scrapped {
     pub pos: BlockPos,
     /// 放下的和手上的缆段数。
     pub segments: u32,
-    /// 爬升器。
-    pub climber: bool,
+    /// 爬升器台数。
+    pub climbers: u8,
+    /// 会车站数。
+    pub stations: u8,
     /// 还没送到的货舱。
-    pub pod: Option<Pod>,
+    pub pods: [Option<Pod>; MAX_CLIMBERS],
 }
 
 #[derive(Clone, Debug)]
@@ -88,8 +105,11 @@ pub(crate) struct State {
     /// 手上这一段已经放了多久；`None` 表示还没取到缆段。
     pub(crate) running: Option<u64>,
     pub(crate) powered: bool,
-    pub(crate) climber: bool,
-    pub(crate) haul: Option<Haul>,
+    pub(crate) climbers: u8,
+    pub(crate) stations: u8,
+    pub(crate) cars: [Option<Haul>; MAX_CLIMBERS],
+    /// 班表的钟，一个来回一圈。
+    pub(crate) clock: u64,
 }
 
 impl State {
@@ -98,8 +118,10 @@ impl State {
             cable: Cable::new(anchor, DESIGN_KG),
             running: None,
             powered: true,
-            climber: false,
-            haul: None,
+            climbers: 0,
+            stations: 0,
+            cars: [None; MAX_CLIMBERS],
+            clock: 0,
         }
     }
 
@@ -144,8 +166,15 @@ impl TetherSite {
 
     /// 放缆和爬升器上行时每秒要多少电。
     pub fn demands(&self) -> Vec<(BlockPos, u64)> {
-        let busy = |s: &State| !s.cable.anchored() || s.hauling_up();
-        let need = |s: &State| if busy(s) { ANCHOR_POWER } else { 0 };
+        // 放缆算一份电，每台上行的爬升器再各算一份。
+        let need = |s: &State| {
+            let busy = if s.cable.anchored() {
+                s.hauling_up()
+            } else {
+                1
+            };
+            ANCHOR_POWER * busy
+        };
         let all = self.anchors.iter();
         all.map(|(p, s)| (at(*p), need(s)))
             .filter(|d| d.1 > 0)

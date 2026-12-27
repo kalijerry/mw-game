@@ -1,0 +1,2 @@
+ui.site.row.tether_climbers = 爬升器：{v}
+ui.site.row.tether_stations = 会车站：{v}

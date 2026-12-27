@@ -54,16 +54,21 @@ pub const PORT_BLOCKS: [(&str, &str); 4] = [
 /// 缓转台方块。
 pub const TRANSMUTER_BLOCK: &str = "base:slow_transmuter";
 
-/// 普通、加固、高密度谐罐方块，放置参数依次为 `tank`、`tank_reinforced`、`tank_dense`。
-pub const TANK_BLOCKS: [(&str, &str); 3] = [
+/// 普通、加固、高密度、同频谐罐方块，放置参数依次为 `tank`、`tank_reinforced`、`tank_dense`、
+/// `tank_linked`。
+pub const TANK_BLOCKS: [(&str, &str); 4] = [
     ("base:essence_tank", "tank"),
     ("base:essence_tank_reinforced", "tank_reinforced"),
     ("base:essence_tank_dense", "tank_dense"),
+    ("base:essence_tank_linked", "tank_linked"),
 ];
 
-/// 谐质管与谐质泵方块，放置参数依次为 `pipe`、`pump`。
-pub const PIPE_BLOCKS: [(&str, &str); 2] =
-    [("base:essence_pipe", "pipe"), ("base:essence_pump", "pump")];
+/// 谐质管、谐质泵与谐镜方块，放置参数依次为 `pipe`、`pump`、`mirror`。
+pub const PIPE_BLOCKS: [(&str, &str); 3] = [
+    ("base:essence_pipe", "pipe"),
+    ("base:essence_pump", "pump"),
+    ("base:essence_mirror", "mirror"),
+];
 
 /// 自动谐工作台方块，放置参数 `bench`。
 pub const BENCH_BLOCK: &str = "base:essence_auto_workbench";
