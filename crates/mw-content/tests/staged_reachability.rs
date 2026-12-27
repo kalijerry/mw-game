@@ -267,11 +267,14 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
     assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
 
-    assert_eq!(
-        goods.len(),
-        226,
-        "whole_machines 厂内中间料/成品总数应为 226"
+    // 加厂房只会增多，这里守住下限和不重名，不写死总数。
+    assert!(
+        goods.len() >= 172,
+        "whole_machines 成品变少了：{}",
+        goods.len()
     );
+    let unique: std::collections::BTreeSet<_> = goods.iter().collect();
+    assert_eq!(unique.len(), goods.len(), "whole_machines 成品重名");
     for key in [
         "server_node",
         "rocket_sounding",

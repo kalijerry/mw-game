@@ -3,7 +3,7 @@
 //! gearboxes, which carry rotation rather than power, are registered here too.
 
 use crate::content::ContentError;
-use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef};
+use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef, ToolDef};
 use mw_machine::Part;
 use mw_machine::{ConverterBlock, Factory};
 use mw_power::convert::{Converter, LoadClass};
@@ -21,6 +21,7 @@ pub(crate) struct LineParts {
     motors: Vec<(BlockId, u32, u8)>,
     baths: Vec<(BlockId, bool)>,
     bath_parts: Vec<(BlockId, Part)>,
+    tools: Vec<(BlockId, u8)>,
     hot: Vec<(BlockId, u8)>,
 }
 
@@ -127,7 +128,32 @@ impl LineParts {
         Ok(())
     }
 
+    /// Note the machine tools.
+    pub(crate) fn tooling(
+        &mut self,
+        tools: &[ToolDef],
+        block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
+    ) -> Result<(), ContentError> {
+        for t in tools {
+            let kind = match t.kind.as_str() {
+                "lathe" => 0,
+                "mill" => 1,
+                "drill" => 2,
+                "grinder" => 3,
+                _ => return Err(ContentError(format!("未知的机床种类 {}", t.kind))),
+            };
+            // 只装了旧方块的宿主没有这些机床，跳过。
+            if let Ok(id) = block(&t.block) {
+                self.tools.push((id, kind));
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn install(&self, factory: &mut Factory) {
+        for &(b, kind) in &self.tools {
+            factory.cables.register_machine_tool(b, kind, kind != 0);
+        }
         for &(b, seal) in &self.baths {
             factory.cables.register_bath(b, seal);
         }

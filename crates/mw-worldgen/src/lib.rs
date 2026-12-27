@@ -40,6 +40,7 @@ pub mod generator;
 pub mod guarantee;
 mod harvest;
 pub mod hash;
+pub mod home_ores;
 pub mod land;
 pub mod landforms;
 pub mod late_caves;

@@ -39,6 +39,7 @@ mod groups;
 mod hand_recipes;
 mod iron_age_recipes;
 mod lab_recipes;
+mod mine_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
@@ -57,8 +58,10 @@ mod shell_era;
 mod shell_recipes;
 mod solar_recipes;
 mod source_recipes;
+mod special_steel_recipes;
 mod station_recipes;
 mod suit_recipes;
+mod superheavy_recipes;
 mod textile_recipes;
 mod tool_recipes;
 mod waterwork_recipes;
@@ -266,6 +269,8 @@ pub fn append_shard_items(
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
+    mine_recipes::apply(&mut recipes, &all_known);
+    recipes.extend(superheavy_recipes::superheavy_recipes(&all_known));
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

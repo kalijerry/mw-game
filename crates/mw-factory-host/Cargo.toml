@@ -19,6 +19,7 @@ mw-logistics.workspace = true
 mw-machine.workspace = true
 mw-camera = { path = "../mw-camera" }
 mw-mod-camera.workspace = true
+mw-endgame.workspace = true
 mw-mod-endgame-site.workspace = true
 mw-vehicle-plan.workspace = true
 mw-works.workspace = true
@@ -37,6 +38,8 @@ mw-beam = { path = "../mw-beam" }
 mw-antimatter.workspace = true
 mw-mod-antimatter.workspace = true
 mw-mod-beam.workspace = true
+mw-decay.workspace = true
+mw-mod-decay.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }

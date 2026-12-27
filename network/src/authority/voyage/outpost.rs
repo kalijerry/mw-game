@@ -138,7 +138,8 @@ pub(super) fn use_console(
     let mut site = old.unwrap_or_else(outpost::fresh);
     let status = site.status(u32::from(room.is_some()));
     let (coal, dried) = outpost::harvest(&mut site);
-    let gives = [("coal", coal), ("dried_berry", dried)];
+    let food = outpost::crop(st.cur_dim.as_str());
+    let gives = [("coal", coal), (food, dried)];
     let ops: Vec<Op> = gives
         .into_iter()
         .filter(|g| g.1 > 0)
@@ -183,11 +184,16 @@ pub(super) fn use_console(
         "舱室没有围严，站里没有庇护"
     };
     let text = format!(
-        "{sealed}；{}。氧 {}，水 {}，电 {}。取出煤 {coal}、浆果干 {dried}。",
+        "{sealed}；{}。氧 {}，水 {}，电 {}。取出煤 {coal}、{} {dried}。",
         line(status),
         site.oxygen,
         site.water,
         tally.step(st.cur_dim.as_str(), 0).power,
+        if food == "dried_berry" {
+            "浆果干"
+        } else {
+            "菇干"
+        },
     );
     st.chat.tell(player, text)?;
     Ok(())

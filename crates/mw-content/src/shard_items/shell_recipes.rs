@@ -8,6 +8,7 @@
 //! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
 mod information_shells;
+mod machining;
 mod motor;
 mod plating;
 
@@ -222,6 +223,7 @@ pub fn shell_recipes(
         if let Some(r) = listed
             .or_else(|| motor::shell(key))
             .or_else(|| plating::shell(key))
+            .or_else(|| machining::shell(key))
         {
             count.assembler += 1;
             out.push(r);
