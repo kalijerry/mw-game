@@ -3691,8 +3691,16 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dried_berry",
+      "texture": "item/dried_berry"
+    },
+    {
       "key": "base:dried_grape",
       "texture": "item/dried_grape"
+    },
+    {
+      "key": "base:dried_mushroom",
+      "texture": "item/dried_mushroom"
     },
     {
       "key": "base:drill_bit",
@@ -8215,6 +8223,14 @@
       "texture": "item/salt"
     },
     {
+      "key": "base:salted_fish",
+      "texture": "item/salted_fish"
+    },
+    {
+      "key": "base:salted_meat",
+      "texture": "item/salted_meat"
+    },
+    {
       "key": "base:sample_case",
       "texture": "item/parcel"
     },
@@ -8721,6 +8737,14 @@
     {
       "key": "base:smelting_furnace_t1",
       "texture": "item/smelting_furnace_t1"
+    },
+    {
+      "key": "base:smoked_fish",
+      "texture": "item/smoked_fish"
+    },
+    {
+      "key": "base:smoked_meat",
+      "texture": "item/smoked_meat"
     },
     {
       "key": "base:smoker",
