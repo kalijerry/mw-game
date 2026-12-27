@@ -54,10 +54,10 @@ jobs:
           echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           # 每个 runner 用户同时只跑一个任务，开跑时自己名下的编译临时目录都是上次留下的。
           find /tmp -maxdepth 1 -user "$(id -un)" -name 'rustc*' -exec rm -rf {} + 2>/dev/null || true
-          # 磁盘和别的项目共用：单个编译目录超过 15 GB，或工作盘剩余不到 20 GB，就清掉自己的重来。
+          # 磁盘和别的项目共用：单个编译目录超过 15 GB，或工作盘剩余不到 10 GB，就清掉自己的重来。
           free_mb() { df -Pm . | awk 'NR==2 {print $4}'; }
           for dir in target client/target network/target; do
-            if [ -d "$dir" ] && { [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ] || [ "$(free_mb)" -lt 20480 ]; }; then rm -rf "$dir"; fi
+            if [ -d "$dir" ] && { [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ] || [ "$(free_mb)" -lt 10240 ]; }; then rm -rf "$dir"; fi
           done
           df -h . /tmp
           if [ "$(free_mb)" -lt 5120 ]; then echo "::warning::$RUNNER_NAME 清掉编译目录后工作盘仍不到 5 GB"; fi
