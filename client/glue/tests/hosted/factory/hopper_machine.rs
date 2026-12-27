@@ -10,7 +10,7 @@ struct Tower {
     output: BlockPos,
 }
 
-fn build(power: bool) -> (World, Tower) {
+fn build(machine: &str, material: &str, power: bool) -> (World, Tower) {
     let mut w = world(7);
     let b = &mut w.bench;
     let tower = Tower {
@@ -21,10 +21,10 @@ fn build(power: bool) -> (World, Tower) {
     };
     // 先放原料箱装料，再往下搭：视线被挡住的箱子服务端不让碰。
     b.set([2, 5, 0], "base:chest").unwrap();
-    fill(b, tower.input, "iron_ore", 8);
+    fill(b, tower.input, material, 8);
     b.set([2, 1, 0], "base:chest").unwrap();
     b.set([2, 2, 0], "base:hopper_floor").unwrap();
-    b.set([2, 3, 0], "base:crusher").unwrap();
+    b.set([2, 3, 0], machine).unwrap();
     b.set([2, 4, 0], "base:hopper_floor").unwrap();
     if power {
         b.set([3, 3, 0], "base:wind_hub").unwrap();
@@ -34,7 +34,7 @@ fn build(power: bool) -> (World, Tower) {
 
 #[test]
 fn hoppers_feed_and_empty_a_driven_crusher() {
-    let (mut w, t) = build(true);
+    let (mut w, t) = build("base:crusher", "iron_ore", true);
     let b = &mut w.bench;
     run_ms(b, 120_000);
     assert_eq!(held(b, t.input, "iron_ore"), 0);
@@ -45,7 +45,7 @@ fn hoppers_feed_and_empty_a_driven_crusher() {
 
 #[test]
 fn an_undriven_crusher_takes_ore_but_makes_nothing() {
-    let (mut w, t) = build(false);
+    let (mut w, t) = build("base:crusher", "iron_ore", false);
     let b = &mut w.bench;
     run_ms(b, 20_000);
     assert_eq!(held(b, t.input, "iron_ore"), 0, "矿进了机器");
@@ -55,11 +55,24 @@ fn an_undriven_crusher_takes_ore_but_makes_nothing() {
 
 #[test]
 fn a_hopper_fed_line_shows_as_running() {
-    let (mut w, _) = build(true);
+    let (mut w, _) = build("base:crusher", "iron_ore", true);
     let b = &mut w.bench;
     assert!(!b.game.line_running(), "还没出货");
     b.beats_until("产线动起来", 2_000, |b| b.game.line_running())
         .unwrap();
     run_ms(b, 112_000);
     assert!(!b.game.line_running(), "料用完就停了");
+}
+
+#[test]
+fn hoppers_feed_and_empty_an_unpowered_composter() {
+    let (mut w, t) = build("base:composter", "fiber", false);
+    let b = &mut w.bench;
+    run_ms(b, 6_000);
+    assert_eq!(held(b, t.output, "fertilizer"), 0, "尚未腐熟");
+    run_ms(b, 30_000);
+    assert_eq!(held(b, t.input, "fiber"), 0);
+    assert_eq!(held(b, t.feed, "fiber"), 0);
+    assert_eq!(held(b, t.drain, "fertilizer"), 0);
+    assert_eq!(held(b, t.output, "fertilizer"), 2, "八份纤维应出两份肥料");
 }

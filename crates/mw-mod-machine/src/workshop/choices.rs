@@ -85,7 +85,7 @@ impl Choices {
 
     pub(crate) fn order(&self, m: &Machine, open: &BTreeSet<u32>) -> Option<(Recipe, u64)> {
         let (recipe, n) = self.0.get(&m.recipe_block()?)?.select(m, open)?;
-        Some((self.1.apply(recipe, m.tier()), n))
+        Some((self.1.lit(self.1.apply(recipe, m.tier()), m.beam()), n))
     }
 
     /// 诊断时可考虑的配方：指定的那条可以是任意一条，自动时不含被默认配方盖住的。

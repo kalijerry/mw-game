@@ -13,7 +13,7 @@ const STEP: usize = 4;
 
 impl Bot {
     /// 走到一个地方，使 `wells`（相对站位的水平偏移）都落在水脉上。
-    pub(super) fn go_to_wells(&mut self, wells: &[[i32; 2]], seed: i64) -> Result<(), Stuck> {
+    pub(crate) fn go_to_wells(&mut self, wells: &[[i32; 2]], seed: i64) -> Result<(), Stuck> {
         let fields = LatticeFields::new(seed);
         let here = self.cell();
         let wet = |x: i64, z: i64| {

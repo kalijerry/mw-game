@@ -25,6 +25,18 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
         items,
         out: SourceBook::default(),
     };
+    b.add(
+        "vault_pedestal",
+        Way::Interact,
+        &[
+            "vault_board_circuit",
+            "vault_board_border",
+            "vault_source",
+            "vault_wire_straight",
+            "vault_lamp",
+        ],
+        "vault_circuit",
+    );
     drops::add(&mut b);
     loot::add(&mut b);
     kitchen::add(&mut b);
@@ -92,6 +104,7 @@ fn themes(b: &mut Book<'_>) {
     for (item, how) in mw_content::survival::theme_sources() {
         let item = item.as_str();
         match how.as_str() {
+            _ if item == "echo_shard" => {} // 由 GIVEN_SOURCES 提供双语掉落说明。
             "世界里开采或采集" => b.add(item, Way::World, &[], "world"),
             "在远外域开采" => b.add(item, Way::World, &[], "outer"),
             "用空桶舀起" => b.add(item, Way::Interact, &["bucket"], "scoop"),

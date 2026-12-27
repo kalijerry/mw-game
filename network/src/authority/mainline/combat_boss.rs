@@ -82,6 +82,13 @@ pub(in crate::authority) fn on_block_broken(
     Ok(())
 }
 
+fn give(item: &str, count: u32) -> Op {
+    Op::Give {
+        key: ResKey::plain(item.to_owned()),
+        count,
+    }
+}
+
 fn attack_sentinel(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
@@ -95,8 +102,7 @@ fn attack_sentinel(
         .sentinel_hp
         .entry(actor_id)
         .or_insert(RIFT_SENTINEL_MAX_HP);
-    *hp = hp.saturating_sub(raw);
-    let remaining = *hp;
+    let remaining = hp.saturating_sub(raw);
     let chunk = crate::coords::chunk_of_mm(pose.pos_mm);
     let receipt = CommandReceipt {
         chunk,
@@ -104,25 +110,18 @@ fn attack_sentinel(
         placements: 0,
     };
     if remaining > 0 {
+        *hp = remaining;
         st.wildlife.mark_hurt(actor_id);
         return Ok(receipt);
     }
-    st.mainline.sentinel_hp.remove(&actor_id);
-    st.mainline.sentinel_next_ms.remove(&actor_id);
     let mut next_ledger = st.mainline.ledger.clone();
     next_ledger
         .mark_milestone(MS_RIFT_SENTINEL_DEFEATED)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
-    let drops = vec![
-        Op::Give {
-            key: ResKey::plain(ITEM_CINDER_SHARD.to_owned()),
-            count: 2,
-        },
-        Op::Give {
-            key: ResKey::plain(ITEM_RIFT_DUST.to_owned()),
-            count: 2,
-        },
-    ];
+    let mut drops = vec![give(ITEM_CINDER_SHARD, 2), give(ITEM_RIFT_DUST, 2)];
+    if next_ledger.warden_defeated {
+        drops.push(give("echo_shard", 1));
+    }
     let stage = st.players.plan_all(player, drops)?;
     let mut parts = vec![st.mainline.part(&next_ledger)?];
     parts.extend(st.player_part(player, &stage));
@@ -135,6 +134,8 @@ fn attack_sentinel(
     )?;
     st.players.commit_player(player, stage, st.world.now_ms());
     ledger::apply(&mut st.mainline, next_ledger);
+    st.mainline.sentinel_hp.remove(&actor_id);
+    st.mainline.sentinel_next_ms.remove(&actor_id);
     st.wildlife.kill(actor_id);
     Ok(receipt)
 }
@@ -160,13 +161,9 @@ fn attack_warden(
     if hit.defeated {
         let out = next_ledger.record_warden_defeat();
         if out.grant_trophy {
-            trophy_stage = Some(st.players.plan(
+            trophy_stage = Some(st.players.plan_all(
                 player,
-                Op::Give {
-                    key: ResKey::plain(ITEM_SANCTUM_TROPHY.to_owned()),
-                    count: 1,
-                },
-                None,
+                vec![give(ITEM_SANCTUM_TROPHY, 1), give("echo_shard", 2)],
             )?);
         }
         if out.open_return_portal {
@@ -235,7 +232,7 @@ fn attack_warden(
         st.wildlife.kill(actor_id);
         let _ = st
             .chat
-            .tell(player, "界核守卫已被击败，归途星门已在中央开启！".into());
+            .tell(player, "归途星门已开启！再战炽隙守卫可取得界鸣片。".into());
     } else {
         st.wildlife.mark_hurt(actor_id);
     }
