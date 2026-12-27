@@ -12,6 +12,7 @@ training-capture = []
 trace = ["mw-trace/record"]
 
 [dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }
 mw-trace = { path = "../../crates/mw-trace" }
 mw-scene.workspace = true
 # naga-ir 导出校验器给 `shader_check` 用，不另加依赖。

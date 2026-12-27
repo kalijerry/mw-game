@@ -2011,6 +2011,7 @@ dependencies = [
  "mw-omni",
  "mw-optrace",
  "mw-pack-host",
+ "mw-pack-index",
  "mw-packs",
  "mw-passengers",
  "mw-physics",
@@ -2086,6 +2087,13 @@ name = "mw-pack-host"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-pack-index"
+version = "0.2.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

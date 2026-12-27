@@ -36,18 +36,19 @@ impl Assets {
     pub fn load() -> Result<Self, String> {
         let dir = crate::voxel_pack::pack_dir().ok_or("找不到材质包目录")?;
         let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}：{e}"));
-        let json =
-            |f: &str| serde_json::from_str::<Value>(&read(f)?).map_err(|e| format!("{f}：{e}"));
-        let table = json("models/icons.json").unwrap_or_default();
+        let table = mw_pack_index::icons_json(&dir).ok();
+        let table = table.and_then(|t| serde_json::from_str::<Value>(&t).ok());
+        let table = table.unwrap_or_default();
         let icons = table["icons"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(|i| Some((i["key"].as_str()?.into(), i["texture"].as_str()?.into())));
+        let blocks = mw_pack_index::blocks_json(&dir).map_err(|e| format!("blocks.json：{e}"))?;
         Ok(Self {
             stack: crate::voxel_pack::load_stack()?,
             templates: Templates::parse(&read("models/templates.json")?)?,
-            blocks: json("blocks.json")?,
+            blocks: serde_json::from_str(&blocks).map_err(|e| format!("blocks.json：{e}"))?,
             icons: icons.collect(),
         })
     }

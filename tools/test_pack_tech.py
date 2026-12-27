@@ -13,13 +13,14 @@ from pack_glyphs import SIGNS
 from pack_palette import RAMPS
 from pack_tech_blocks import PENDING, RULES, SHELL_FRONTS, SHELLS, look_of, tech_entries
 from pack_tech_looks import FORMS, PLATES
+from pack_tables import read_blocks
 
 PACK = Path(__file__).resolve().parent.parent / "assets/packs/default"
 
 
 class TechLooks(unittest.TestCase):
     def test_no_placeable_block_borrows_another_machines_shell(self):
-        blocks = json.loads((PACK / "blocks.json").read_text(encoding="utf-8"))["blocks"]
+        blocks = read_blocks(PACK)
         borrowed = [k for k, v in blocks.items() if v.get("faces", {}).get("front") in SHELL_FRONTS
                     and k.split(":")[1] not in SHELLS and not PENDING.match(k.split(":")[1])]
         self.assertEqual(borrowed, [])

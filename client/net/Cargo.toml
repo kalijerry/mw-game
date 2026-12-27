@@ -18,6 +18,7 @@ mw-world = { path = "../../crates/mw-world" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 
 [dev-dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }
 glam.workspace = true
 mw-items = { path = "../../crates/mw-items" }
 mw-mod-drops = { path = "../../crates/mw-mod-drops" }

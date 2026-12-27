@@ -5,11 +5,8 @@ use mw_world::{BlockDef, BlockRegistry, Registry};
 
 #[test]
 fn every_name_is_a_pack_block() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    );
-    let pack = std::fs::read_to_string(path).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default");
+    let pack = mw_pack_index::blocks_json(std::path::Path::new(path)).unwrap();
     let missing: Vec<_> = machine_block_names()
         .filter(|n| !pack.contains(&format!("\"{n}\"")))
         .collect();
@@ -63,11 +60,8 @@ fn machines_are_usable_and_slots_never_collide_with_terrain() {
 
 #[test]
 fn glowing_blocks_match_the_pack_light_entries() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    );
-    let pack = std::fs::read_to_string(path).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default");
+    let pack = mw_pack_index::blocks_json(std::path::Path::new(path)).unwrap();
     let mut reg = Registry::new();
     register_machine_blocks(&mut reg).unwrap();
     for (name, level, [r, g, b]) in mw_machine::machine_block_glow() {

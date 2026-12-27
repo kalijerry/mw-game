@@ -179,4 +179,5 @@ mw-mod-thermal = { workspace = true, optional = true }
 mw-mod-worldext = { workspace = true, optional = true }
 
 [dev-dependencies]
+mw-pack-index = { path = "../mw-pack-index" }
 mw-vehicle-plan.workspace = true

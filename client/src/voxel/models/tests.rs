@@ -85,7 +85,12 @@ fn the_default_pack_builds_within_the_box_limits() {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../assets/packs/default/");
     let read = |f: &str| std::fs::read_to_string(format!("{dir}{f}")).unwrap();
     let templates = Templates::parse(&read("models/templates.json")).unwrap();
-    let m = Models::from_pack(&templates, &read("blocks.json"), &|_| 0).unwrap();
+    let m = Models::from_pack(
+        &templates,
+        &mw_pack_index::blocks_json(std::path::Path::new(dir)).unwrap(),
+        &|_| 0,
+    )
+    .unwrap();
     assert!(m.shapes.len() >= 30, "{}", m.shapes.len());
     let cable = m.shapes.iter().find(|s| s.0 == "base:cable_t3").unwrap();
     assert!(cable.1.arms().is_some());

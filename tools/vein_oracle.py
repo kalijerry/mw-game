@@ -15,6 +15,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from pack_tables import read_blocks
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "crates/mw-worldgen/src"
@@ -99,7 +100,7 @@ def scan_banned_apis(src_dir=SRC):
 
 def scan_grade_block_variants(blocks_path=BLOCKS_JSON):
     """Return any forbidden `base:ore_*_poor` / `base:ore_*_rich` block IDs."""
-    blocks = json.loads(Path(blocks_path).read_text("utf-8"))["blocks"]
+    blocks = read_blocks(Path(blocks_path).parent)
     return sorted(
         k
         for k in blocks
