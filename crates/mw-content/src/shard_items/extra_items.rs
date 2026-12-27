@@ -8,11 +8,11 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+mod catalytic_items;
 mod electric_items;
 mod photonic;
 mod superalloy;
 mod well_items;
-mod catalytic_items;
 
 use super::chem::item_rows as chem_item_rows;
 use super::{
