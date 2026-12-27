@@ -2207,6 +2207,7 @@ ui.source.warp_gate = Warp gate ignition
 ui.source.discharge = Left after discharging a cell
 ui.source.reactor = Spent in a reactor
 ui.source.cooling_pool = Cooled in a cooling pool
+ui.source.booster = Recover the booster at the transport dock after launching a reusable rocket
 ui.source.orbit = Returned by orbital survey and mining
 ui.source.solar = Solar plant
 ui.source.collector = Particle collector output

@@ -18,7 +18,7 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver geothermal_vent \
+    ore_uranium ore_bauxite ore_chromium ore_gold ore_lead ore_silver geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -45,7 +45,7 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "polysilicon",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
-        // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
+        // 工业满桶走化工控制器的流体配方，另测装卸守恒。
         "bucket_hydrogen",
         "bucket_oxygen",
         "bucket_crude_oil",

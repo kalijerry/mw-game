@@ -119,8 +119,9 @@ def summary(items, steps, sources):
 
 
 def missing(items, steps, sources):
+    """只核对生存物品，创造存储盘不计入缺失，也不作为原料。"""
     have, _ = eras(items, steps, sources)
-    return [(key, *items[key]) for key in items if key not in have]
+    return [(key, *items[key]) for key in items if key not in have and key != "vault_disk_creative"]
 
 
 def blockers(items, steps, sources, least=5):

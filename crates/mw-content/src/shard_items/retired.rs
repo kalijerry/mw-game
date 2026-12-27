@@ -49,7 +49,7 @@ const CROPS: &[&str] = &[
     "ore_gold",
 ];
 
-/// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
+/// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、蓝图纸。
 const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
@@ -189,6 +189,45 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
+/// 机壳和驱动件用 casing、drive 系列，控制板从一档开始。结构搭建直接读模板，
+/// 锉刀和探测器只有设计参数，世界黏土用 clay。保留分片供规则库查询。
+const INDUSTRY: &[&str] = &[
+    "file",
+    "prospector_t1",
+    "prospector_t2",
+    "prospector_t3",
+    "control_board_t0",
+    "ore_clay",
+    "blueprint_blank",
+    "blueprint_smelter",
+    "blueprint_forming",
+    "blueprint_foundry",
+    "blueprint_ore_complex",
+    "blueprint_chem",
+    "blueprint_tower",
+    "blueprint_assembly_line",
+    "blueprint_server_room",
+    "blueprint_culture",
+    "blueprint_compartment_tank",
+    "blueprint_beam",
+    "machine_hull_t0",
+    "machine_hull_t1",
+    "machine_hull_t2",
+    "machine_hull_t3",
+    "machine_hull_t4",
+    "machine_hull_t5",
+    "machine_hull_t6",
+    "machine_hull_t7",
+    "drive_unit_t0",
+    "drive_unit_t1",
+    "drive_unit_t2",
+    "drive_unit_t3",
+    "drive_unit_t4",
+    "drive_unit_t5",
+    "drive_unit_t6",
+    "drive_unit_t7",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -200,6 +239,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(POWER)
             .chain(DUPLICATES)
             .chain(UNBUILT)
+            .chain(INDUSTRY)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -217,7 +257,23 @@ pub(super) fn is_retired(key: &str) -> bool {
         || POWER.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
+        || INDUSTRY.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))
+}
+
+/// 旧物品键只在有同档替代件时解析，不把零档升为一档。
+pub(super) fn legacy_aliases(catalog: &mut mw_items::Catalog, known: &impl Fn(&str) -> bool) {
+    for tier in 1..=7 {
+        for (old, new) in [("machine_hull", "casing"), ("drive_unit", "drive")] {
+            let target = format!("{new}_t{tier}");
+            if known(&target) {
+                catalog.alias(&format!("{old}_t{tier}"), &target);
+            }
+        }
+    }
+    if known("clay") {
+        catalog.alias("ore_clay", "clay");
+    }
 }
