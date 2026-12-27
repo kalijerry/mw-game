@@ -2,6 +2,8 @@
 
 use mw_items::{Catalog, DataError};
 
+mod cable;
+mod core_fuel;
 mod generator;
 mod hauling;
 mod insulation;
@@ -15,7 +17,9 @@ pub(super) fn apply(
 ) -> Result<(), DataError> {
     vault_silicon::press_from_boules(catalog, exists)?;
     vault_ordering::wait_for_chips(catalog, exists)?;
+    core_fuel::fill_with_uranium(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
+    cable::wait_for_brass(catalog, exists)?;
     insulation::wait_for_rubber(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

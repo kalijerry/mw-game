@@ -19,6 +19,11 @@ pub enum SessionCmd {
         /// 世界方块坐标 `[x, y, z]`。
         pos: [Coord; 3],
     },
+    /// 按住连锁键挖掉的方块；带出哪些格子由服务端决定。
+    BreakChain {
+        /// 点中方块的世界坐标。
+        pos: [Coord; 3],
+    },
     /// 拾取地面掉落堆。
     Pickup {
         /// 场景里的掉落编号。

@@ -1,0 +1,136 @@
+{
+ "items": [
+  {
+   "key": "pack_up_pickup",
+   "name": "拾取筛选升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 7317615
+  },
+  {
+   "key": "pack_up_magnet",
+   "name": "磁吸升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 12737362
+  },
+  {
+   "key": "pack_up_feed",
+   "name": "自动喂食升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 13734207
+  },
+  {
+   "key": "pack_up_refill",
+   "name": "快捷栏补货升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 5998274
+  },
+  {
+   "key": "pack_up_deposit",
+   "name": "一键存入升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 9072568
+  },
+  {
+   "key": "pack_up_compact",
+   "name": "自动压缩升级",
+   "category": "tool",
+   "max_stack": 64,
+   "color": 9342614
+  }
+ ],
+ "recipes": [
+  {
+   "id": "pack_up_pickup",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "fiber",
+    "fiber",
+    "copper_ingot"
+   ],
+   "output": {
+    "item": "pack_up_pickup",
+    "count": 1
+   }
+  },
+  {
+   "id": "pack_up_magnet",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "iron_ingot",
+    "iron_ingot",
+    "copper_ingot",
+    "copper_ingot"
+   ],
+   "output": {
+    "item": "pack_up_magnet",
+    "count": 1
+   }
+  },
+  {
+   "id": "pack_up_feed",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "copper_ingot",
+    "copper_ingot",
+    "chest"
+   ],
+   "output": {
+    "item": "pack_up_feed",
+    "count": 1
+   }
+  },
+  {
+   "id": "pack_up_refill",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "copper_ingot",
+    "stick",
+    "stick"
+   ],
+   "output": {
+    "item": "pack_up_refill",
+    "count": 1
+   }
+  },
+  {
+   "id": "pack_up_deposit",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "iron_ingot",
+    "chest"
+   ],
+   "output": {
+    "item": "pack_up_deposit",
+    "count": 1
+   }
+  },
+  {
+   "id": "pack_up_compact",
+   "station": "workbench",
+   "shapeless": [
+    "strap",
+    "iron_ingot",
+    "iron_ingot",
+    "stone",
+    "stone",
+    "stone",
+    "stone"
+   ],
+   "output": {
+    "item": "pack_up_compact",
+    "count": 1
+   }
+  }
+ ],
+ "sources": {}
+}

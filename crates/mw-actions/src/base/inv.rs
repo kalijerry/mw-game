@@ -1,8 +1,9 @@
 //! 背包点选与箱包互转。箱包互转的 `kind`：0 取出整份、1 放入手持、
 //! 2 左键点选箱格、3 右键点选箱格、4 从光标放下 `count` 件（与光标交互用同一套规则）、
-//! 5 整格移进箱子（见 `quick`）。
+//! 5 整格移进箱子（见 `quick`）、6 背包升级的一键存入（见 `deposit`）。
 
 use crate::base::cursor::{click, Button, Click};
+use crate::base::deposit;
 use crate::base::player_ops::{player_part, Book};
 use crate::base::quick;
 use crate::base::{BasePlans, BaseViews};
@@ -13,15 +14,15 @@ use mw_runtime::action::{Domain, Reject, ResKey};
 use mw_world::Coord;
 
 /// 载具和大环上的容器允许的最大搬运操作编号；再往后是锁和弃置。
-pub const LAST_POCKET_MOVE: u8 = 5;
+pub const LAST_POCKET_MOVE: u8 = 6;
 /// 背包操作种类编号：清空合成格并退回背包（[`InvKind::GridClear`]）。
 pub const GRID_CLEAR_KIND: u8 = 7;
 
-/// 背包操作种类编号（0..=9）转 [`InvKind`]，供单机与服务端共用。
+/// 背包操作种类编号（0..=10）转 [`InvKind`]，供单机与服务端共用。
 ///
 /// 编号：0 点选、1 拖放、2 快速移动、3 选中格、4 副手/收纳包/升级槽/背部槽/合成格点选、
 /// 5 整理、6 切换锁定、7 合成格退回背包、8 从光标向一格放下若干件、
-/// 9 主副手互换。
+/// 9 主副手互换、10 改背包升级设置。
 pub fn inv_kind(code: u8) -> Option<InvKind> {
     match code {
         0 => Some(InvKind::Click),
@@ -34,6 +35,7 @@ pub fn inv_kind(code: u8) -> Option<InvKind> {
         7 => Some(InvKind::GridClear),
         8 => Some(InvKind::Place),
         9 => Some(InvKind::SwapHands),
+        10 => Some(InvKind::PackConfig),
         _ => None,
     }
 }
@@ -176,6 +178,9 @@ pub(crate) fn check_boxes(
     if op.kind == quick::QUICK_IN {
         return quick::check_boxes(views, player, pos, op, plans);
     }
+    if op.kind == deposit::DEPOSIT {
+        return deposit::check_boxes(views, player, pos, plans);
+    }
     if op.kind >= 2 {
         let (slot, c) = cursor_click(views, player, pos, op)?;
         let intent = BoxIntent::Swap {
@@ -212,6 +217,9 @@ pub(crate) fn check_transfer(
 ) -> Result<Part, Reject> {
     if op.kind == quick::QUICK_IN {
         return quick::check_transfer(views, player, pos, op, plans);
+    }
+    if op.kind == deposit::DEPOSIT {
+        return deposit::check_transfer(views, player, pos, plans);
     }
     if op.kind >= 2 {
         let (_, c) = cursor_click(views, player, pos, op)?;

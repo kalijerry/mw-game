@@ -1,0 +1,13 @@
+# 可再生能源（machine:power_renewable）
+
+共 7 个任务。本文件由任务数据生成，不要手改。
+
+| 任务 | 标题 | 前置 | 完成条件 | 奖励 |
+| --- | --- | --- | --- | --- |
+| machine:hand_crank | 手摇应急 |  | 合成 hand_crank_t0 ×1 | 经验 5 |
+| machine:waterwheel | 水车 | machine:hand_crank | 放置 waterwheel_t0 ×1 | 经验 10 |
+| machine:water_pump | 取水机 | machine:hand_crank | 放置 water_pump_t0 ×1 | 经验 10 |
+| machine:metal_waterwheel | 金属水车 | machine:waterwheel | 放置 waterwheel_t1 ×1 | 经验 15 |
+| machine:wind | 风机 | machine:waterwheel | 放置 wind_hub ×1 | 经验 15 |
+| machine:solar_still | 日照蒸馏器 | machine:water_pump | 放置 solar_still_t0 ×1 | 经验 10 |
+| machine:solar | 光伏 | machine:wind | 放置 solar_panel_t2 ×1 | 经验 20 |

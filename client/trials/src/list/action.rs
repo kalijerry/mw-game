@@ -1,6 +1,6 @@
 //! “生物与爆炸”类的试玩场景。
 
-use crate::{archery, creatures, hosted::Hosted, simple, Scene, Trial};
+use crate::{archery, chain, creatures, hosted::Hosted, simple, Scene, Trial};
 
 pub(super) const TRIALS: &[Trial] = &[
     Trial {
@@ -26,6 +26,15 @@ pub(super) const TRIALS: &[Trial] = &[
         ],
         look: (0., 0.),
         scene: Scene::Hosted(Hosted::standing(archery::build, 0, 0)),
+    },
+    Trial {
+        id: "chain_mine",
+        creative: false,
+        flying: false,
+        top_tier: false,
+        items: &[("iron_pick", 1), ("iron_axe", 1)],
+        look: (0., 0.),
+        scene: Scene::Hosted(Hosted::standing(chain::build, 0, 0)),
     },
     Trial {
         id: "blast",

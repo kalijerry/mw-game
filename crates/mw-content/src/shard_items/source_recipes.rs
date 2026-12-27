@@ -30,6 +30,8 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("separator_t3", "slag", 4, "ingot_chromium", 5000),
     ("separator_t3", "ingot_lead", 4, "ingot_silver", 5000),
     ("centrifuge_t2", "ingot_nickel", 8, "ingot_platinum", 8000),
+    // 浸矿菌剩下的渣焙成炉渣，接着走炉渣那条回收。
+    ("furnace_t2", "leach_residue", 2, "slag", 4000),
     ("crusher", "coal", 1, "powder_coal", 2000),
     ("crusher", "charcoal", 1, "powder_carbon", 2000),
     // 六档机壳要把钨锭打成粉再烧结。

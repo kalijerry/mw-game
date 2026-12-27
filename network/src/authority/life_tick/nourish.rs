@@ -16,23 +16,30 @@ impl AuthorityState {
             return Ok(());
         };
         for slot in slots {
-            let action = LifeAction::Eat { slot };
-            let Ok(done) = self.run_views(player, OpId(0), action, &[], &[])? else {
-                continue;
-            };
-            let (items, diet) = (done.stages.base.player, done.stages.diet);
-            let mut parts = Vec::new();
-            parts.extend(self.player_part(player, &items));
-            parts.extend(self.diets.part(player.0, &diet));
-            let who = (player, OpId(0), now, Digest(0));
-            self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
-            let at = self.world.now_ms();
-            self.players.commit_stage(items, at);
-            self.diets.commit(diet, at);
-            self.diets.mark_ate(player.0, at);
-            break;
+            if self.eat_slot(player, slot, now)? {
+                break;
+            }
         }
         Ok(())
+    }
+
+    /// 服务端替玩家吃第 `slot` 格的一份（超出主背包往后数收纳包）；吃不下返回假。
+    pub(super) fn eat_slot(&mut self, player: PlayerId, slot: u16, now: u64) -> Result<bool> {
+        let action = LifeAction::Eat { slot };
+        let Ok(done) = self.run_views(player, OpId(0), action, &[], &[])? else {
+            return Ok(false);
+        };
+        let (items, diet) = (done.stages.base.player, done.stages.diet);
+        let mut parts = Vec::new();
+        parts.extend(self.player_part(player, &items));
+        parts.extend(self.diets.part(player.0, &diet));
+        let who = (player, OpId(0), now, Digest(0));
+        self.log_parts(Ledger::Server, who, Handoff::None, parts, &[])?;
+        let at = self.world.now_ms();
+        self.players.commit_stage(items, at);
+        self.diets.commit(diet, at);
+        self.diets.mark_ate(player.0, at);
+        Ok(true)
     }
 
     /// 护符到点时背包里能顶饱的格子。

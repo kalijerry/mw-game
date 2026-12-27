@@ -1182,6 +1182,7 @@ link	base:mutagen_maker_t3	c00003ff
 link	base:node_core	c00003ff
 link	base:notice_board	3ff
 link	base:nursery_t2	c00003ff
+link	base:omni_instrument	c0000000
 link	base:order_terminal_t1	c00003ff
 link	base:ore_bauxite	c00003ff
 link	base:ore_chromium	c00003ff
