@@ -17,7 +17,11 @@ impl FactoryHost {
         let state = &self.state;
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
+            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            if let Some(bench) = state.process_bench(at) {
+                mw_packs::add_bench(&mut page, &bench);
+            }
+            return Some(page);
         }
         if let Some(view) = state.contract_view(at) {
             let rides = state.contract_ride(at).is_some();
@@ -84,7 +88,9 @@ impl FactoryHost {
     pub(super) fn endgame_page(&self, at: BlockPos) -> Option<SitePage> {
         let hot = self.state.hot_line_view(at);
         let hot = hot.map(|view| mw_packs::hot_line_page(&view));
-        hot.or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?)))
+        let quantum = || Some(mw_packs::quantum_page(&self.state.quantum_view(at)?));
+        let endgame = || Some(mw_packs::endgame_page(&self.state.endgame_view(at)?));
+        hot.or_else(quantum).or_else(endgame)
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，

@@ -7,3 +7,4 @@ drive_belt
 bleached_cloth
 carded_sliver
 ply_yarn
+twill_cloth

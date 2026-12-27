@@ -91,9 +91,9 @@ pub(super) const PLANT: Plant = Plant {
         },
         Step {
             block: "nano_etch_t6",
-            inputs: &[("graphene_foil", 8)],
+            inputs: &[("graphene_foil", 10)],
             fluids_in: &[("hydrochloric_acid", 400)],
-            outputs: &[("graphene_sheet", 8), ("copper_dust", 1)],
+            outputs: &[("graphene_sheet", 10), ("copper_dust", 1)],
             fluids_out: &[("spent_acid", 400)],
             ms: 16_000,
             power: 80,

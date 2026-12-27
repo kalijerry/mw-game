@@ -1,6 +1,6 @@
 # 外域前哨（endgame:outpost）
 
-共 21 个任务。本文件由任务数据生成，不要手改。
+共 22 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -19,6 +19,7 @@
 | endgame:op_expand | 就地扩种 | endgame:op_soil、endgame:op_loop | 合成 玻璃 ×16；放置 种植舱 ×4 | plate_aluminum ×8 |
 | endgame:op_far_food | 远外域另立一站 | endgame:op_near_food | 交付 菇干 ×16 | suit_recharge_pack ×2 |
 | endgame:op_loop | 闭环住下 | endgame:op_grow、endgame:op_brine、endgame:op_thermal | 放置 日照板 ×16；放置 种植舱 ×3 | plate_aluminum ×16 |
+| endgame:op_pair | 两站互供 | endgame:op_expand | 放置 前哨控制台 ×2；放置 化冰机 ×2 | plate_aluminum ×12 |
 | endgame:op_trade | 两站互供 | endgame:op_far_food、endgame:op_near_food | 交付 浆果干 ×32；交付 菇干 ×32 | fuel_cell ×4；经验 30 |
 | endgame:op_port | 回程带货 | endgame:op_loop | 放置 voyage_cargo_console ×1；放置 voyage_drill ×2 | coke ×32 |
 | endgame:op_windows | 按班备燃料 | endgame:op_port | 合成 fuel_cell ×8 | oxidizer ×16 |

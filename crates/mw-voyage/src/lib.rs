@@ -17,6 +17,7 @@ pub mod blocks;
 pub mod capsule;
 pub mod far;
 pub mod freight;
+pub mod link;
 pub mod manifest;
 pub mod outpost;
 pub mod protect;

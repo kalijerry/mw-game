@@ -116,6 +116,7 @@ impl FactoryState {
         }
         self.save_gravity(store, failed);
         self.save_hot_line(store, failed);
+        self.save_quantum(store, failed);
         self.save_warp_gate(store, failed);
         self.save_radio(store, failed);
     }
@@ -134,6 +135,7 @@ impl FactoryState {
         node(key).is_some_and(|n| self.catalyst_forges.toggle_node(p, n))
             || self.press_gravity(p, key)
             || self.press_hot_line(p, key)
+            || self.press_quantum(p, key)
             || self.press_works(p, key)
             || self.press_radio(p, key)
             || self.press_contract(p, key)
@@ -147,8 +149,12 @@ impl FactoryState {
                 .reading(p)
                 .is_some_and(|r| r.can_toggle(n));
         }
+        if let Some(op) = crate::process::bench_op(key) {
+            return self.plant.site.can_operate(p, op);
+        }
         self.gravity_pressable(p, key)
             || self.hot_line_pressable(p, key)
+            || self.quantum_pressable(p, key)
             || self.works_pressable(p, key)
             || self.radio_pressable(p, key)
             || self.contract_pressable(p, key)
@@ -157,6 +163,10 @@ impl FactoryState {
 
     /// 按下 `p` 处页面上的按钮。窗口和进程内布景都走这里。
     pub fn press_site(&mut self, p: BlockPos, key: &str) -> Result<(), String> {
+        if let Some(op) = crate::process::bench_op(key) {
+            let done = self.plant.site.operate(p, op);
+            return done.then_some(()).ok_or_else(|| "现在做不了这一步".into());
+        }
         if self.press_endgame(p, key) {
             return Ok(());
         }

@@ -85,6 +85,17 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "long_heavy_nuclide",
         "nuclide_shards",
         "superheavy_alloy_ingot",
+        // 量子线：芯片工序都带流体，配比卡由控制柜产出，整条链由 mw-factory-host 的 quantum 核对。
+        "quantum_substrate",
+        "film_wafer",
+        "junction_wafer",
+        "qubit_die",
+        "qubit_pair",
+        "qubit_odd",
+        "quantum_sensor",
+        "control_harness_mux",
+        "helium3_charge",
+        "ratio_card",
         // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
         "silica_brick",
         "magnesia",

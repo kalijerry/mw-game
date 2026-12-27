@@ -63,6 +63,14 @@ pub const PRIORITY_NOTICES: [&str; 4] = [
     "play.factory.priority.s3",
 ];
 
+/// 右键阈值开关换到的档位，顺序同 `mw_instrument::stock::BANDS`。
+pub const BAND_NOTICES: [&str; 4] = [
+    "play.factory.stock.band0",
+    "play.factory.stock.band1",
+    "play.factory.stock.band2",
+    "play.factory.stock.band3",
+];
+
 /// 右键河坝水位计：库水位按可用库容的四分之一一档，从低到高。
 pub const LEVEL_NOTICES: [&str; 4] = [
     "play.factory.river.level0",
@@ -72,7 +80,7 @@ pub const LEVEL_NOTICES: [&str; 4] = [
 ];
 
 /// 全部使用提示语键，顺序即编码。
-pub const USE_NOTICES: [&str; 36] = [
+pub const USE_NOTICES: [&str; 40] = [
     REMOTE_SELECTED,
     REMOTE_CANCELLED,
     REMOTE_PAIRED,
@@ -109,6 +117,10 @@ pub const USE_NOTICES: [&str; 36] = [
     LEVEL_NOTICES[1],
     LEVEL_NOTICES[2],
     LEVEL_NOTICES[3],
+    BAND_NOTICES[0],
+    BAND_NOTICES[1],
+    BAND_NOTICES[2],
+    BAND_NOTICES[3],
 ];
 
 /// 提示语键对应的回执编码；不在表里为 0。

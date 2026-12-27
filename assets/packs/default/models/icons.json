@@ -1227,6 +1227,10 @@
       "texture": "item/brine_freezer_t4"
     },
     {
+      "key": "base:bromine_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
@@ -1797,6 +1801,10 @@
     {
       "key": "base:chiller_water_t4",
       "texture": "item/chiller_water_t4"
+    },
+    {
+      "key": "base:chip_carrier",
+      "texture": "item/circuit"
     },
     {
       "key": "base:chip_g2",
@@ -2456,6 +2464,14 @@
     },
     {
       "key": "base:control_board_t7",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:control_harness",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:control_harness_mux",
       "texture": "item/circuit"
     },
     {
@@ -4283,6 +4299,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_ice",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:dry_lumber",
       "texture": "item/plate"
     },
@@ -4600,6 +4620,10 @@
     },
     {
       "key": "base:film_split_gas",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_wafer",
       "texture": "item/parcel"
     },
     {
@@ -5755,6 +5779,10 @@
       "texture": "item/held_wrap"
     },
     {
+      "key": "base:helium3_charge",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:herb_bundle",
       "texture": "item/parcel"
     },
@@ -6215,6 +6243,10 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:junction_wafer",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:key",
       "texture": "item/parcel"
     },
@@ -6353,6 +6385,22 @@
     {
       "key": "base:lever",
       "texture": "item/lever"
+    },
+    {
+      "key": "base:li_sorbent",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_fouled",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_loaded",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_spent",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:life_orb_t1",
@@ -6548,6 +6596,10 @@
     },
     {
       "key": "base:magnesium_chloride",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesium_hydroxide",
       "texture": "item/iron_dust"
     },
     {
@@ -8863,6 +8915,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:problem_tape",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:processor_predict",
       "texture": "item/circuit"
     },
@@ -9047,6 +9103,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:quantum_sensor",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:quantum_substrate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:quarry",
       "texture": "item/quarry"
     },
@@ -9057,6 +9121,18 @@
     {
       "key": "base:quartz_crucible",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:qubit_die",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:qubit_odd",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:qubit_pair",
+      "texture": "item/circuit"
     },
     {
       "key": "base:quench_tank_t4",
@@ -9205,6 +9281,10 @@
     {
       "key": "base:rare_earth_concentrate",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ratio_card",
+      "texture": "item/circuit"
     },
     {
       "key": "base:raw_fish",
@@ -9529,6 +9609,10 @@
     {
       "key": "base:river_intake_t4",
       "texture": "item/river_intake_t4"
+    },
+    {
+      "key": "base:ro_cartridge",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:roast_meat",
@@ -11816,6 +11900,10 @@
     },
     {
       "key": "base:turret_upgrade_rate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:twill_cloth",
       "texture": "item/parcel"
     },
     {

@@ -141,6 +141,7 @@ impl Yard for Hands<'_> {
                 packer: d.packer,
                 channel: d.channel,
                 net: d.net,
+                routed: d.routed,
                 wants: d.wants,
             }));
         }

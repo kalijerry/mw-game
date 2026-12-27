@@ -8,12 +8,14 @@ mw-decay
 mw-endgame
 mw-filter
 mw-gridstore
+mw-instrument
 mw-items
 mw-logistics
 mw-machine
 mw-plant-hall
 mw-plant-line
 mw-power
+mw-process-window
 mw-program
 mw-radio
 mw-runtime

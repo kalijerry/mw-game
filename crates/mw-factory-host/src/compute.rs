@@ -163,6 +163,7 @@ impl FactoryState {
                 })
             })
             .sum();
+        let points = points + self.quantum.take_points();
         if points == 0 {
             return;
         }
