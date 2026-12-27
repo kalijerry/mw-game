@@ -172,6 +172,7 @@ ALLOWED = {
     },
     "gen_default_pack": {
         "pack_flora_specialty",
+        "pack_rule_files",
         "pack_fine",
         "pack_fine_detail",
         "pack_handdrawn", "pack_icons32",
