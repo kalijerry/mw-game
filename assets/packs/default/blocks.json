@@ -8894,6 +8894,28 @@
       "model": "faces",
       "rig": "cer_press_iso"
     },
+    "base:cer_remill_sic": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_sic"
+    },
+    "base:cer_remill_zr": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_coil_amber",
+        "side": "tech_hull_control_coil_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_remill_zr"
+    },
     "base:cer_sinter_gas": {
       "emission": 0.35,
       "faces": {
@@ -8926,6 +8948,17 @@
       },
       "model": "faces",
       "rig": "cer_sinter_ring"
+    },
+    "base:cer_sinter_ring_gas": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_flame_steel",
+        "side": "tech_hull_control_flame_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "cer_sinter_ring_gas"
     },
     "base:cer_sinter_sheet": {
       "emission": 0.35,
