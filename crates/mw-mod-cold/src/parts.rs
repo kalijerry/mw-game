@@ -9,6 +9,19 @@ pub enum Line {
     Water,
     /// 冷水和冷冻盐水管路。
     Cold,
+    /// 液氮和液氦的低温管路。
+    Cryo,
+}
+
+impl Line {
+    /// 这一档冷量走哪套管子。
+    pub fn of(grade: Grade) -> Self {
+        match grade {
+            Grade::CoolingWater => Line::Water,
+            Grade::Chilled | Grade::Brine => Line::Cold,
+            Grade::Nitrogen | Grade::Helium => Line::Cryo,
+        }
+    }
 }
 
 /// 一种方块做什么。
@@ -51,7 +64,7 @@ const fn user(grade: Grade, demand: u64, priority: u8) -> ColdKind {
 }
 
 /// 全部方块（不带 `base:`）和用途。
-pub const CATALOG: [(&str, ColdKind); 15] = [
+pub const CATALOG: [(&str, ColdKind); 19] = [
     (
         "cooling_water_pipe",
         pipe(Line::Water, Bore::Small, Wrap::Bare),
@@ -94,4 +107,18 @@ pub const CATALOG: [(&str, ColdKind); 15] = [
     ("cold_exchanger_t4", user(Grade::Chilled, 400, 1)),
     ("quench_tank_t4", user(Grade::CoolingWater, 250, 1)),
     ("brine_freezer_t4", user(Grade::Brine, 300, 1)),
+    ("cryo_pipe", pipe(Line::Cryo, Bore::Small, Wrap::Insulated)),
+    (
+        "cryo_pipe_vacuum",
+        pipe(Line::Cryo, Bore::Small, Wrap::Vacuum),
+    ),
+    (
+        "helium_refrigerator_t6",
+        ColdKind::Chiller {
+            grade: Grade::Helium,
+            capacity: 600,
+            water: 1_500,
+        },
+    ),
+    ("sc_magnet", user(Grade::Helium, 100, 0)),
 ];
