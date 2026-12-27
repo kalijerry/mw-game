@@ -18,6 +18,7 @@
 pub mod base_play;
 pub mod batch;
 pub mod bot;
+mod collector;
 pub mod diary;
 pub mod endgame;
 pub mod fight;
