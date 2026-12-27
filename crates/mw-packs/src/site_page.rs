@@ -13,6 +13,8 @@ mod bay;
 mod beam;
 #[cfg(feature = "plant")]
 mod beamline;
+#[cfg(feature = "plant")]
+mod bench;
 mod blocks;
 mod buttons;
 #[cfg(feature = "magic")]
@@ -63,7 +65,6 @@ mod overview;
 mod part;
 #[cfg(feature = "plant")]
 mod piece;
-#[cfg(feature = "plant")]
 mod plant;
 #[cfg(feature = "magic")]
 mod planter;
@@ -87,6 +88,8 @@ mod works;
 pub use bay::bay_page;
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
+#[cfg(feature = "plant")]
+pub use bench::add_bench;
 pub use blocks::has_site_page;
 pub use buttons::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
@@ -105,7 +108,6 @@ pub use overview::add_machine_rows;
 pub use part::part_page;
 #[cfg(feature = "plant")]
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
-#[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "plant")]
 pub use rail::rail_page;

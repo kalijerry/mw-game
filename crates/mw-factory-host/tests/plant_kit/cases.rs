@@ -31,7 +31,7 @@ pub const CHIP: Case = Case {
         ("distilled_water", 1_200),
         ("oxygen", 200),
     ],
-    made: ("chip_g2", 64),
+    made: ("chip_g2", 56),
     ms: 240_000,
 };
 

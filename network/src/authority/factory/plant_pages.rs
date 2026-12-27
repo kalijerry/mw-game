@@ -12,7 +12,11 @@ impl FactoryHost {
         let state = &self.state;
         if let Some(view) = state.plant_view(at) {
             let short = state.plant_short(&view);
-            return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
+            let mut page = mw_packs::plant_page(&view, short, &state.plant_prints(at));
+            if let Some(bench) = state.process_bench(at) {
+                mw_packs::add_bench(&mut page, &bench);
+            }
+            return Some(page);
         }
         if let Some(view) = state.contract_view(at) {
             return Some(mw_packs::contract_page(&view));

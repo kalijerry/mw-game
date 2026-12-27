@@ -104,6 +104,7 @@ impl Hall {
             self.line.ledger.ready.remove(res);
             self.line.ledger.delivered.remove(res);
         }
+        self.run_trial(catalog);
         let mut conditions = self.conditions(catalog, checking, power, &drained);
         let delivered = self.line.ledger.delivered.iter();
         let stuck = delivered.filter(|(r, &n)| n >= outlets * PORT_RATE * r.per_piece());
