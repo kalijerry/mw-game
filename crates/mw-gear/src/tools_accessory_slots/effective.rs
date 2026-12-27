@@ -29,6 +29,16 @@ impl Loadout {
         base_milli * (100 + self.effective(CLASS_SPEED).unwrap_or(0) - self.cost(CLASS_SPEED)) / 100
     }
 
+    /// 起跳速度（千分之一倍率），没有弹跳件为 1000。
+    pub fn jump_scale(&self) -> u32 {
+        1000 + self.effective(CLASS_JUMP).unwrap_or(0) * 10
+    }
+
+    /// 是否踩得稳：不打滑、不陷脚。
+    pub fn sure_footed(&self) -> bool {
+        self.effective(CLASS_TREAD).is_some()
+    }
+
     /// 挖掘效率：基础值加上挖掘加成，向下取整。
     pub fn dig_efficiency(&self, base: u32) -> u32 {
         base * (100 + self.effective(CLASS_DIG).unwrap_or(0) - self.cost(CLASS_DIG)) / 100
