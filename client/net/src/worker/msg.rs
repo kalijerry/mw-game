@@ -43,6 +43,15 @@ impl Worker {
                 }
             }
             WorkerMsg::RefreshChunks(chunks) => self.vehicles.refresh(chunks),
+            WorkerMsg::RepairGround(serial, mut chunks) => {
+                if self.connected && serial == self.presence.spawn_serial {
+                    chunks.retain(|p| self.loaded.contains(p) && self.views.contains_key(p));
+                    if !chunks.is_empty() {
+                        self.vehicles.poke();
+                        self.refetch_batch(&chunks);
+                    }
+                }
+            }
             WorkerMsg::QueryChest(pos) => self.enqueue_chest_query(pos),
             WorkerMsg::QueryMachine(pos) => self.enqueue_machine_query(pos),
             WorkerMsg::QueryVault(pos, plan) => self.queued_vault = Some((pos, plan)),
