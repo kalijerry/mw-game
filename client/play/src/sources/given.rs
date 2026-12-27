@@ -51,10 +51,13 @@ given! {
     "pressed_web" Plant "paper"; "lime_mud" Plant "paper"; "green_smelt" Plant "paper"; "filter_paper" Plant "paper";
     "insulation_paper" Plant "paper"; "kraft_board" Plant "paper"; "drawing_paper" Plant "paper"; "printed_label" Plant "paper";
     "turbine_rotor_superalloy_worn" Plant "turbine"; "turbine_rotor_blisk_worn" Plant "turbine";
+    "welded_member" Plant "welding"; "sound_plate" Plant "welding"; "pressure_weld" Plant "welding";
+    "sound_pipe" Plant "welding";
     "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "ion_spent" Plant "plant";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
+    "power_scrap" Plant "power_burn_in";
     "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";

@@ -529,7 +529,16 @@
   "base:water_flow6",
   "base:water_flow7"
  ],
- "bus": [
+ "converters": [
+    {"block": "base:rectifier_si", "kind": "rectifier_silicon"},
+    {"block": "base:rectifier_sic", "kind": "rectifier_carbide"},
+    {"block": "base:frequency_drive", "kind": "drive"},
+    {"block": "base:harmonic_filter", "kind": "filter"}
+  ],
+  "bus": [
+    {"block": "base:dc_line", "kind": "direct", "capacity": 30000},
+    {"block": "base:converter_station_t3", "kind": "station", "tier": 3},
+    {"block": "base:converter_station_t5", "kind": "station", "tier": 5},
   {
    "block": "base:busbar_t4",
    "kind": "line",

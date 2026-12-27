@@ -49,10 +49,20 @@ pub struct Tier1 {
     pub gearboxes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
+    /// Converter cabinets and harmonic filters.
+    #[serde(default)]
+    pub converters: Vec<ConverterDef>,
     #[serde(default)]
     pub storages: Vec<StorageDef>,
     #[serde(default)]
     pub machines: Vec<MachineDef>,
+}
+
+#[derive(Deserialize)]
+pub struct ConverterDef {
+    pub block: String,
+    /// `rectifier_silicon`, `rectifier_carbide`, `drive` or `filter`.
+    pub kind: String,
 }
 
 #[derive(Deserialize)]

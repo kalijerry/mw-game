@@ -83,3 +83,18 @@ async fn the_other_capsules_fly_there_and_back() -> Result<()> {
     }
     Ok(())
 }
+
+/// 外域里右键前哨控制台，服务端认得它。
+#[tokio::test]
+async fn the_outpost_console_answers_on_the_server() -> Result<()> {
+    let home = tempfile::tempdir()?;
+    make_outpost_save(&home.path().join("save"))?;
+    let Rig { c, home: _home, .. } = serve(home).await?;
+    join(&c).await?;
+    c.submit_server_command(Mode::Tcp, OpId(1), "/give coke 128")
+        .await?;
+    assert!(right_click(&c, 2, AT).await, "起航");
+    join(&c).await?;
+    assert!(right_click(&c, 3, OUTPOST).await, "控制台有回应");
+    Ok(())
+}

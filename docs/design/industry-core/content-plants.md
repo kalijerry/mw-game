@@ -495,3 +495,37 @@
 - 右键离子源能看每个终端收没收到束和原因。
 - 还没做：靶件活化和衰减池，预制图纸。
 
+## 40 焊接厂
+
+电气时代的厂。备坡口、做焊条焊丝焊剂和保护气、预热、施焊、焊后热处理、探伤、刨开补焊。走哪条路决定焊缝放行到哪一级：冷焊只能抽检当普通构件；厚板预热、热处理、超声全检出一级承压焊缝件；薄板用气保焊和着色探伤；管道用氩弧焊和射线探伤。抽检快，全检慢且会退回次品。次品数是固定比例，不掷骰子。焊缝没热处理时超声台不收。
+
+布局规则：铣边机、埋弧焊机和超声扫查轨是长件工位，要排成一条直线；射线探伤室和别的工位之间至少空 4 格，否则停着并报原因。规则在 `crates/mw-mod-plant`。
+
+用处：高压锅炉、减温减压阀组、蒸汽烘房和火箭贮箱各多一条省料做法，原做法保留。设备和料登记在 `crates/mw-content/src/welding_items.rs`。数值都是暂定。
+
+- 焊接厂终端（`plant_terminal_welding`）：围合厂房的终端。
+- 坡口铣边机（`weld_bevel_mill_t4`）：长件工位，给厚板铣坡口。
+- 下料剪板机（`weld_shear_t4`）：剪薄板料。
+- 管口坡口机（`weld_pipe_beveler_t4`）：给不锈钢板和管车对口坡口。
+- 焊条压涂机（`weld_coater_t4`）：钢条外压药皮。
+- 焊条烘干箱（`weld_oven_t4`）：烘干焊条。
+- 焊丝拉拔机（`weld_wire_drawer_t4`）：拉焊丝。
+- 焊剂配料机（`weld_flux_mixer_t4`）：炉渣配石灰石和砂做焊剂。
+- 二氧化碳发生器（`weld_co2_t4`）：烧焦炭出二氧化碳。
+- 焊条头回收炉（`weld_stub_t4`）：焊条头回炉。
+- 预热炉（`weld_preheat_t4`）：厚板焊前预热。
+- 手工电弧焊台（`weld_arc_t4`）：手工电弧焊预热过的厚板。
+- 冷焊工位（`weld_arc_cold_t4`）：不预热直接焊。
+- 埋弧焊机（`weld_saw_t4`）：长件工位，埋弧焊长直缝。
+- 气保焊台（`weld_mig_t4`）：气保焊薄板。
+- 氩弧管焊机（`weld_tig_t4`）：氩弧焊管道。
+- 焊后热处理炉（`weld_anneal_t4`）：焊后热处理。
+- 焊缝抽检台（`weld_sample_t4`）：冷焊件抽检放行。
+- 着色探伤台（`weld_dye_t4`）：着色查薄板表面。
+- 超声扫查轨（`weld_ut_t4`）：长件工位，超声查厚焊缝。
+- 射线探伤室（`weld_rt_t4`）：射线查环焊缝，要隔开。
+- 厚焊缝刨补台（`weld_repair_thick_t4`）：厚焊缝刨开补焊。
+- 薄板补焊台（`weld_repair_thin_t4`）：薄焊缝打磨补焊。
+- 管口返修机（`weld_repair_pipe_t4`）：管口返修。
+
+厂内流转的料：湿药皮焊条（`electrode_wet`）、药皮焊条（`stick_electrode`）、焊条头（`electrode_stub`）、焊丝（`welding_wire`）、埋弧焊剂（`saw_flux`）、薄板坡口件（`prep_plate`）、厚板坡口件（`prep_thick`）、管口坡口件（`prep_pipe`）、预热坡口件（`prep_hot`）、待检薄板焊缝（`weld_plate`）、冷焊焊缝（`weld_rough`）、待热处理厚焊缝（`weld_thick_hot`）、待检厚焊缝（`weld_thick`）、待检环焊缝（`weld_pipe`）、带缺陷薄焊缝（`flawed_plate_weld`）、带缺陷厚焊缝（`flawed_thick_weld`）、带缺陷环焊缝（`flawed_pipe_weld`）、普通焊接构件（`welded_member`）、合格薄板焊件（`sound_plate`）、一级承压焊缝件（`pressure_weld`）、合格环焊管段（`sound_pipe`）。

@@ -3,7 +3,7 @@
 use crate::game::VoxelGame;
 use crate::look_extra::LookLine;
 use crate::look_remote::Content;
-use mw_factory_host::StorageCard;
+use mw_factory_host::{LineCard, StorageCard};
 use mw_world::BlockPos;
 
 /// 毫单位换成整单位。
@@ -16,6 +16,9 @@ impl VoxelGame {
     pub(crate) fn factory_power_lines(&self, pos: BlockPos) -> Vec<LookLine> {
         if let Some(Content::Storage(s)) = self.looked_content(pos) {
             return storage_lines(*s);
+        }
+        if let Some(Content::Line(l)) = self.looked_content(pos) {
+            return line_lines(*l);
         }
         let Some(factory) = self.dim.simulation.state().factory.as_ref() else {
             return Vec::new();
@@ -34,6 +37,9 @@ impl VoxelGame {
                 )));
             }
             return rows;
+        }
+        if let Some(l) = factory.line_card(pos) {
+            return line_lines(l);
         }
         factory
             .storage_card(pos)
@@ -59,4 +65,13 @@ fn storage_lines(s: StorageCard) -> Vec<LookLine> {
             &[("in", &into), ("out", &out)],
         )),
     ]
+}
+
+/// 长母线降容的说明。
+fn line_lines(l: LineCard) -> Vec<LookLine> {
+    let [length, now, rated] = [l.length, l.capacity, l.rated].map(|n| n.to_string());
+    vec![LookLine::brief(crate::i18n::tr_args(
+        "play.power.long_line",
+        &[("length", &length), ("now", &now), ("rated", &rated)],
+    ))]
 }
