@@ -10,12 +10,15 @@
 
 from pathlib import Path
 import math
+import re
 import sys
 
 import gate_demand_model as model
 import gate_demand_report as report
 
-DOC = Path(__file__).resolve().parent.parent / "docs/design/content/volume/demand.md"
+ROOT = Path(__file__).resolve().parent.parent
+DOC = ROOT / "docs/design/content/volume/demand.md"
+LANG = ROOT / "assets/packs/default/lang/zh_cn.txt"
 
 # 点火：门体四段、核心、燃料，以及吊装和校准缺了就停的吊机与冷源（四个方位各一）。
 GATE = {
@@ -34,9 +37,16 @@ VOYAGE = {"plate_steel": 64, "profile_aluminum": 32}
 SCALES = (("每种一台", None), ("按 4 台配平", 4), ("整厂（按 16 台配平）", 16))
 
 
+def fluid_names():
+    text = LANG.read_text(encoding="utf-8")
+    found = re.findall(r"^play\.fluid\.(\w+) = (.+)$", text, re.M)
+    return {f"fluid:{key}": value.strip() for key, value in found}
+
+
 def load(text):
     data = model.parse(text)
     data = model.mainline(data)
+    data.names.update(fluid_names())
     return data, model.natural(data)
 
 
@@ -90,6 +100,16 @@ def scale(data, raws, pick, targets, peak):
     return plan, sum(counts.values()), longest
 
 
+def without_compression(data, raws, targets):
+    """把致密核的压缩倍数当成 1 再算一遍，看总量有多少是靠倍数堆出来的。"""
+    plain = [
+        w._replace(inputs={k: 1 for k in w.inputs}) if w.station == "dense_compressor" else w
+        for w in data.ways
+    ]
+    flat = data._replace(ways=plain)
+    return flat, model.solve(flat, raws, model.choose(flat, raws, "material"), targets)
+
+
 def study(text):
     data, raws = load(text)
     targets = dict(GATE)
@@ -101,7 +121,7 @@ def study(text):
         plan = model.solve(data, raws, pick, targets)
         sizes = [(name, *scale(data, raws, pick, targets, peak)) for name, peak in SCALES]
         routes[mode] = report.Route(pick, plan, sizes)
-    return report.Study(data, raws, targets, routes)
+    return report.Study(data, raws, targets, routes, without_compression(data, raws, targets))
 
 
 def main(argv):

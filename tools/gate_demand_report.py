@@ -6,7 +6,7 @@ import gate_demand_model as model
 import volume_stats
 
 Route = namedtuple("Route", "pick plan sizes")
-Study = namedtuple("Study", "data raws targets routes")
+Study = namedtuple("Study", "data raws targets routes flat")
 
 MODES = (("material", "原料最省"), ("time", "机时最省"))
 # 一样必经料的总量一台机器几分钟就做完，算偏薄。
@@ -36,7 +36,7 @@ def eras(data):
 
 def name(data, key):
     if key.startswith("fluid:"):
-        return key[6:] + "（升）"
+        return data.names.get(key, key[6:]) + "（升）"
     return data.names.get(key, key)
 
 
@@ -90,6 +90,11 @@ def advice(study, key, way, count):
     return "路线够但批量小：提高下游用量，让它值得单独建线"
 
 
+def totals(data, plan):
+    busy = sum(n * data.ways[i].ms for i, n in plan.batches.items() if data.ways[i].station)
+    return num(sum(plan.raw.values())), num(busy / 3.6e6)
+
+
 def render(study):
     data = study.data
     out = [
@@ -117,6 +122,12 @@ def render(study):
         energy = sum(n * data.ways[i].energy for i, n in route.plan.batches.items())
         rows.append([title, num(sum(route.plan.raw.values())), num(busy / 3.6e6), num(energy)])
     out.append(table(["路线", "原料（件＋升）", "机时（小时）", "耗电"], rows))
+    out += ["## 总量有多少来自致密核的压缩倍数", ""]
+    rows = [
+        ["现状", *totals(data, study.routes["material"].plan)],
+        ["致密核按一份料压一枚", *totals(*study.flat)],
+    ]
+    out.append(table(["算法（原料最省路线）", "原料（件＋升）", "机时（小时）"], rows))
     out += ["## 三种规模", ""]
     rows = []
     for mode, title in MODES:
@@ -148,7 +159,7 @@ def render(study):
             continue
         out += [f"偏薄 {len(thin)} 样，最薄十样：", ""]
         rows = [
-            [name(data, k), f"`{k}`", num(c), num(ms / 1000), advice(study, k, w, c)]
+            [name(data, k), f"`{k}`", num(c), num(ms / 1000) if w.station else "手工", advice(study, k, w, c)]
             for ms, k, c, w in thin[:10]
         ]
         out.append(table(["料", "键", "总量", "单机秒", "加深方向"], rows))
