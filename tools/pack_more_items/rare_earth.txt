@@ -13,5 +13,7 @@ hard_iron_ingot
 oxide_praseodymium
 oxide_samarium
 oriented_compact
+magnet_flake
+magnet_powder
 magnet_samarium
 magnetic_bearing

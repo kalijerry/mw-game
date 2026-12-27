@@ -1,0 +1,4 @@
+porcelain_body|porcelain_green | lump slate
+porcelain_dry|porcelain_glazed|porcelain_fired | plaque slate
+porcelain_scrap | dust slate
+insulator_hv|bushing_hv | rod copper

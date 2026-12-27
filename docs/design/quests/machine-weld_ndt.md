@@ -1,6 +1,6 @@
 # 电气时代：探伤与返修（machine:weld_ndt）
 
-共 16 个任务。本文件由任务数据生成，不要手改。
+共 17 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -20,3 +20,4 @@
 | machine:weld_film | 用胶片照管口 | machine:weld_rt | 放置 weld_film_t4 ×1 | prep_pipe ×8 |
 | machine:weld_supply | 承压件常供 | machine:weld_boiler | 交付 pressure_weld ×56 | stick_electrode ×32 |
 | machine:weld_pipe_out | 合格环焊管段 | machine:weld_pipe_fix | 交付 sound_pipe ×12 | pipe ×8 |
+| machine:weld_film_run | 片子里的银 | machine:weld_film | 交付 powder_silver ×2 | powder_sulfur ×8 |

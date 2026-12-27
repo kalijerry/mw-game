@@ -20,6 +20,11 @@ pub const CABLE_REACH: u64 = 24;
 /// 水平四面里挨着几台机柜就算没有过道：热风排不出去，只给一半算力（暂定）。
 pub const CROWDED_SIDES: usize = 3;
 
+/// 调度机柜给的算力份数（暂定），只有普通机柜的一半。
+pub const UNITS_PER_SCHED: u32 = 1;
+/// 一台调度机柜在订单调度上顶几台普通机柜（暂定）。
+pub const SCHED_WEIGHT: u32 = 4;
+
 /// 宿主对厂房的查询。
 pub trait Halls {
     /// `pos` 这个方块所在的机房终端。
@@ -39,6 +44,8 @@ pub struct Tally {
     pub racks: u32,
     /// 光互连机柜总数。
     pub optical: u32,
+    /// 调度机柜总数。
+    pub sched: u32,
     /// 接上了光纤的光互连机柜数。
     pub linked: u32,
     /// 在跑但摆得不好（挤在一起或网线太长）而只给一半算力的机柜数。
@@ -65,10 +72,13 @@ pub struct Source {
 pub struct DataSite {
     switch_ids: BTreeSet<BlockId>,
     rack_ids: BTreeSet<BlockId>,
+    sched_ids: BTreeSet<BlockId>,
     optical_ids: BTreeSet<BlockId>,
     pub(crate) optical: BTreeSet<BlockPos>,
     pub(crate) switches: BTreeSet<BlockPos>,
     pub(crate) racks: BTreeSet<BlockPos>,
+    /// 调度机柜：同时记在 `racks` 里，这里只区分分型。由方块事件和存档认出。
+    pub(crate) sched: BTreeSet<BlockPos>,
 }
 
 impl DataSite {
@@ -99,6 +109,17 @@ impl DataSite {
         self
     }
 
+    /// 认一种调度机柜：算力少、订单调度路数多。
+    pub fn also_sched(mut self, blocks: &dyn BlockRegistry, rack: &str) -> Self {
+        if let Some(first) = blocks.lookup(&format!("base:{rack}")) {
+            let n = blocks.state(first).map_or(1, |s| s.kind.variants());
+            let ids: Vec<_> = (0..n).map(|i| BlockId(first.0 + u32::from(i))).collect();
+            self.sched_ids.extend(ids.iter().copied());
+            self.rack_ids.extend(ids);
+        }
+        self
+    }
+
     /// 跟着世界事件记下放置和拆除。
     pub fn apply(&mut self, events: &[WorldEvent]) {
         for event in events {
@@ -109,6 +130,7 @@ impl DataSite {
                 (&self.switch_ids, &mut self.switches),
                 (&self.rack_ids, &mut self.racks),
                 (&self.optical_ids, &mut self.optical),
+                (&self.sched_ids, &mut self.sched),
             ];
             for (ids, placed) in known {
                 if ids.contains(&new) {
@@ -136,11 +158,17 @@ impl DataSite {
             tally.linked += fast;
             tally.running += running;
             let slow = u32::from(running == 1 && self.badly_placed(rack, hall, halls));
-            let full = UNITS_PER_RACK + fast * (UNITS_PER_LINKED - UNITS_PER_RACK);
+            let sched = self.sched.contains(&rack);
+            let full = match sched {
+                true => UNITS_PER_SCHED,
+                false => UNITS_PER_RACK + fast * (UNITS_PER_LINKED - UNITS_PER_RACK),
+            };
+            tally.sched += u32::from(sched);
             tally.throttled += slow;
             tally.units += running * (full >> slow);
-            // 接上光纤的一台在订单调度上顶两台。
-            tally.slots += running * (1 + fast);
+            // 接上光纤的一台在订单调度上顶两台，调度机柜顶四台。
+            let lanes = if sched { SCHED_WEIGHT } else { 1 + fast };
+            tally.slots += running * lanes;
         }
         for (&hall, t) in &mut out {
             // 缺电时整间机房一起降速，算力减半。

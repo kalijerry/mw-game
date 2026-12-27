@@ -112,7 +112,8 @@ impl Room {
     }
 
     fn stock(&mut self) {
-        let items = [("control_board_t5", 32), ("ic_g3", 64), ("plate_steel", 64)];
+        // 直接给老化合格的整机：这里只看算力，装配和老化在 mw-factory-host 的 datacenter_hall 里测。
+        let items = [("server_node", 32)];
         let inlet = self.at([0, 1, 4]);
         let water_port = self.at([0, 1, 12]);
         let industry = &mut self.host.state.industry;

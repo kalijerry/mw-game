@@ -99,6 +99,8 @@ pub struct HallView {
 /// 厂内一个组件的只读状态，连同它所在的那一组。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PieceView {
+    /// 是带工艺窗口的工位、却没接到工艺库：按没卡的良率跑。
+    pub unlinked: bool,
     /// 所在厂房的终端。
     pub terminal: BlockPos,
     /// 哪种配套；是工位时为 `None`。

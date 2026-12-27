@@ -1,7 +1,7 @@
 //! 机柜排位：留过道、网线不过长的摆法拿满算力，挤成一坨或放太远的减半。
 
 use mw_mod_datacenter::{DataSite, Halls, Tally, CABLE_REACH};
-use mw_world::{BlockDef, BlockPos, Registry, WorldEvent, AIR};
+use mw_world::{BlockDef, BlockId, BlockPos, Registry, WorldEvent, AIR};
 
 struct One;
 
@@ -50,4 +50,28 @@ fn a_rack_past_the_cable_reach_runs_at_half() {
     assert_eq!(room(&[(reach, 0)]).units, 2);
     let far = room(&[(reach + 1, 0)]);
     assert_eq!((far.throttled, far.units), (1, 1));
+}
+
+#[test]
+fn a_scheduling_rack_trades_compute_for_order_lanes() {
+    let mut reg = Registry::new();
+    let mut id = |name: &str| reg.register(BlockDef::solid(name, 0)).unwrap();
+    let ids = [id("base:switch"), id("base:rack"), id("base:sched")];
+    let room = |kind: BlockId| {
+        let mut site = DataSite::new(&reg, "switch", "rack", "optical").also_sched(&reg, "sched");
+        let put = |x, new| WorldEvent::BlockChanged {
+            pos: BlockPos::new(x, 0, 0),
+            old: AIR,
+            new,
+        };
+        let mut events = vec![put(0, ids[0])];
+        events.extend([2, 4, 6, 8].map(|x| put(x, kind)));
+        site.apply(&events);
+        let mut back = DataSite::new(&reg, "switch", "rack", "optical").also_sched(&reg, "sched");
+        back.load(&site.save()).unwrap();
+        back.tallies(&One)[&BlockPos::new(0, 0, 0)]
+    };
+    let (plain, sched) = (room(ids[1]), room(ids[2]));
+    assert_eq!((plain.units, plain.slots, plain.sched), (8, 1, 0));
+    assert_eq!((sched.units, sched.slots, sched.sched), (4, 4, 4));
 }
