@@ -151,3 +151,19 @@ fn a_timed_out_batch_spreads_sky_from_the_hole_while_light_is_in_flight() {
     assert_eq!(rx.recv().unwrap(), 14);
     assert_eq!(s.world.light(HOME.origin().offset([9, 14, 8])).sky, 0);
 }
+
+#[test]
+fn a_held_interaction_does_not_keep_the_whole_scan_running() {
+    let mut s = stream();
+    settled(&mut s, HOME);
+    s.swap_together();
+    let other = HOME.offset([8, 0, 0]);
+    s.interactive_dirty.extend([HOME, other]);
+    s.wanting_mesh.extend([HOME, other]);
+    assert!(s.groups.holds(&HOME));
+    assert_eq!(s.queued_interactions(), 1);
+    s.wanting_mesh.remove(&other);
+    assert_eq!(s.queued_interactions(), 0);
+    assert!(s.interactive_dirty.contains(&HOME));
+    assert!(!s.interactive_dirty.contains(&other));
+}

@@ -98,11 +98,9 @@ impl ChunkStreamer {
         self.wanting_mesh.ensure_center(self.focus());
         self.queue_visible_ticketed();
         self.wanting_mesh.extend(self.world.take_dirty());
-        self.interactive_dirty
-            .retain(|p| self.wanting_mesh.contains(p));
+        let mut ahead = self.queued_interactions();
         let now = Instant::now();
-        self.wanting_mesh
-            .begin_scan(now, !self.interactive_dirty.is_empty());
+        self.wanting_mesh.begin_scan(now, ahead > 0);
         let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
         let mut budget = snapshots;
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
@@ -121,6 +119,8 @@ impl ChunkStreamer {
                 self.wanting_mesh.hold(pos);
                 continue;
             }
+            let interactive = self.interactive_dirty.contains(&pos);
+            ahead -= usize::from(interactive);
             let Some(chunk) = self.world.chunk(pos) else {
                 self.interactive_dirty.remove(&pos);
                 continue;
@@ -151,14 +151,13 @@ impl ChunkStreamer {
                 }
                 continue;
             }
-            let interactive = self.interactive_dirty.contains(&pos);
             if budget == 0 || (budget < snapshots && time.spent()) {
                 deferred.push(pos);
                 break;
             }
             if !interactive && self.meshing >= max_meshing {
                 deferred.push(pos);
-                if self.interactive_dirty.is_empty() {
+                if ahead == 0 {
                     break;
                 }
                 continue;
@@ -170,8 +169,7 @@ impl ChunkStreamer {
                     continue;
                 }
                 unready.push(pos);
-                if unready.len() >= MIN_MISSES && self.interactive_dirty.is_empty() && scan.spent()
-                {
+                if unready.len() >= MIN_MISSES && ahead == 0 && scan.spent() {
                     resume = true;
                     break;
                 }
@@ -218,17 +216,18 @@ impl ChunkStreamer {
         if !self.draws(pos) {
             self.diag.mark(pos, StreamChunkStage::WaitMesh);
         }
-        let mut shared = self.world.share_around(pos, 1);
         let step = self.step_at(pos);
-        let (edited, coarse) = if let Some(cache) = batch {
-            cache.prepare(self, pos, step, &mut shared)
+        let (mut shared, edited, coarse) = if let Some(cache) = batch {
+            cache.prepare(self, pos, step)
         } else {
             let coarse = if step == 1 {
                 self.coarse_around(pos)
             } else {
                 HashSet::new()
             };
-            (self.estimate_stale(&mut shared, interactive), coarse)
+            let mut shared = self.world.share_around(pos, 1);
+            let edited = self.estimate_stale(&mut shared, interactive);
+            (shared, edited, coarse)
         };
         if shared.iter().any(|p| p.lit.is_none()) {
             self.estimated_mesh.insert(pos);

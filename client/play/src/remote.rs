@@ -190,9 +190,7 @@ impl VoxelGame {
         // 不能只看修订号。相同的方块无需重建光照、邻块网格和驾驶碰撞。
         let changes = self.remote_changes(pos, &chunk);
         if changes == Some(0) {
-            if self.dim.streamer.draws(pos) {
-                self.dim.streamer.mark_diag_shown(pos);
-            }
+            self.dim.streamer.confirm_remote(pos);
             return;
         }
         self.dim.streamer.insert_remote(pos, chunk);

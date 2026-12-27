@@ -108,6 +108,22 @@ impl ChunkStreamer {
         }
     }
 
+    /// 内容与本地一致的权威快照无需重建，也不会再收到网格任务的完成事件。
+    pub fn confirm_remote(&mut self, pos: ChunkPos) {
+        if !self.diag.enabled() || self.diag.repeat_installed(pos) {
+            return;
+        }
+        // 计时记录被淘汰或中途开启诊断。全遮挡的区块也可能已经建完，但没有可画的面。
+        let stage = if self.draws(pos) || self.is_chunk_meshed(pos) {
+            StreamChunkStage::Shown
+        } else if self.waiting_light.contains(&pos) || self.lighting.contains_key(&pos) {
+            StreamChunkStage::WaitLight
+        } else {
+            StreamChunkStage::WaitMesh
+        };
+        self.diag.mark(pos, stage);
+    }
+
     /// 明确标记一个已上屏或无需重绘的区块为 `Shown`。
     pub fn mark_diag_shown(&mut self, pos: ChunkPos) {
         self.diag.mark(pos, StreamChunkStage::Shown);

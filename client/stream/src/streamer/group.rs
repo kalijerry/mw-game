@@ -81,6 +81,19 @@ impl ChunkStreamer {
         }
     }
 
+    /// 等整批换上的交互仍保留优先级，但本次扫描无法取到，不应令扫描越过预算。
+    pub(super) fn queued_interactions(&mut self) -> usize {
+        let mut count = 0;
+        self.interactive_dirty.retain(|p| {
+            let pending = self.wanting_mesh.contains(p);
+            if pending && !self.groups.holds(p) {
+                count += 1;
+            }
+            pending
+        });
+        count
+    }
+
     /// 刚做完一次跨区块的成批改动时调用：此刻待重建的区块归为一批，建齐了一起换上。
     pub fn swap_together(&mut self) {
         let dirty = self.world.take_dirty();

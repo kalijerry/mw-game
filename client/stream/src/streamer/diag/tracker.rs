@@ -152,6 +152,19 @@ impl ChunkTracker {
         }
     }
 
+    /// 强制重取会清掉上层记录。重复地形仍要回报当前阶段，保留原来的进入时间。
+    pub(super) fn repeat_installed(&mut self, pos: ChunkPos) -> bool {
+        let Some(stage) = self.entries.get(&pos).map(|e| e.stage) else {
+            return false;
+        };
+        use StreamChunkStage::*;
+        if matches!(stage, WaitLight | WaitMesh | WaitUpload | Shown) {
+            self.push_event(StreamDiagEvent::Stage(pos, stage));
+            return true;
+        }
+        false
+    }
+
     #[inline]
     pub(in crate::streamer) fn remove(&mut self, pos: ChunkPos) {
         if !self.enabled {
