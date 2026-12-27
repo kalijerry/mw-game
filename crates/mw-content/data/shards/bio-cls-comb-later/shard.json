@@ -743,7 +743,7 @@
     },
     "conds": [
      {
-      "near": "base:bloom_gold",
+      "near": "base:flower_yellow",
       "radius": 4
      }
     ],

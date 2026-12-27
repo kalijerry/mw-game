@@ -10,7 +10,7 @@ pub const NEAR_BLOCKS: [&str; 30] = [
     "base:composter",
     "base:log_resin",
     "base:flower_red",
-    "base:bloom_gold",
+    "base:flower_yellow",
     "base:flower_blue",
     "base:ore_coal",
     "base:ore_iron",

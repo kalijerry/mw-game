@@ -1554,7 +1554,7 @@
         "conds": [
           {
             "near_block": {
-              "block": "base:bloom_gold",
+              "block": "base:flower_yellow",
               "radius": 4
             }
           }
