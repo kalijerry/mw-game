@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 pub struct FluidRecipe {
     /// 配方站标识。
     pub station: String,
+    /// 这条配方要求的最低设备等级；0 表示能跑该配方站的设备都行。
+    pub min_tier: u8,
     /// 流体输入：（流体标识，毫升）。
     pub fluids_in: Vec<(String, u32)>,
     /// 流体输出：（流体标识，毫升）。
@@ -26,6 +28,8 @@ pub struct FluidRecipe {
 #[derive(Clone, Debug, Default)]
 pub struct StationBook {
     tiers: BTreeMap<String, u8>,
+    /// 配方站 → 能跑它的设备（等级，物品标识）。
+    workers: BTreeMap<String, Vec<(u8, String)>>,
     fluids: Vec<FluidRecipe>,
     /// 配方表之外的来源与用途，跟配方站资料一起交给界面。
     pub sources: crate::source::SourceBook,
@@ -36,6 +40,19 @@ impl StationBook {
     pub fn add_station(&mut self, station: &str, tier: u8) {
         let t = self.tiers.entry(station.to_owned()).or_insert(tier);
         *t = (*t).min(tier);
+    }
+
+    /// 登记能跑 `station` 的一台设备的物品标识。
+    pub fn add_worker(&mut self, station: &str, tier: u8, item: &str) {
+        let list = self.workers.entry(station.to_owned()).or_default();
+        list.push((tier, item.to_owned()));
+    }
+
+    /// 能跑这条流体配方的最低一档设备的物品标识。
+    pub fn worker(&self, recipe: &FluidRecipe) -> Option<&str> {
+        let list = self.workers.get(&recipe.station)?;
+        let fit = list.iter().filter(|(tier, _)| *tier >= recipe.min_tier);
+        fit.min().map(|(_, item)| item.as_str())
     }
 
     /// 登记一条流体配方。

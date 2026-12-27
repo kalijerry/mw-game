@@ -2,7 +2,6 @@
 
 use super::ground::ServerGround;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
-use crate::authority::death_scatter::table_index;
 use crate::authority::handoff::Ledger;
 use crate::authority::presence::motion;
 use crate::authority::state::AuthorityState;
@@ -12,7 +11,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use mw_journal::Handoff;
 use mw_mod_combat::host::{
     launcher_of, shot_target, Flight, Ground, ShotEnd, ShotTarget, Strike, ARROW_ITEMS, ARROW_KIND,
-    BONE_ITEM, HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC, SHOCK_POWDER_ITEM,
+    HOUND_KIND, HOUND_SPEC, MOB_KINDS, MOB_SPEC,
 };
 use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerRead, PlayerStage};
 use mw_runtime::action::{Domain, ResKey, Stage};
@@ -259,15 +258,10 @@ impl AuthorityState {
         };
         combat.host.player_struck(now, flight.arrow.owner);
         match combat.host.arrow_strike(now, id, &rec.pose, &flight.arrow) {
-            (Strike::Killed { loot, powder, .. }, _) => {
+            (Strike::Killed { loot, .. }, _) => {
+                let spoils = super::suffocate::spoils_of(&self.wildlife, id, loot);
                 self.wildlife.kill(id);
-                let at = rec.pose.pos_mm.map(|v| v.div_euclid(1_000));
-                for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
-                    let item = table_index(self, &ResKey::plain(key.to_owned()));
-                    if let Some(item) = item.filter(|_| count > 0) {
-                        self.land_spoil(at, item, count)?;
-                    }
-                }
+                self.land_mob_spoils(vec![(rec.pose.pos_mm, spoils)])?;
             }
             (Strike::Hit, pushed) => {
                 self.wildlife.mark_hurt(id);

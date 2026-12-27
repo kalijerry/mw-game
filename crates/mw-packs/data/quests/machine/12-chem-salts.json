@@ -299,7 +299,7 @@
    ],
    "tasks": [
     {
-     "type": "craft",
+     "type": "have",
      "item": "catalyst",
      "count": 16
     }

@@ -71,6 +71,8 @@ impl Bot {
             // 跑步耗饱食度，自动玩家不会找吃的：只在还很饱时跑。
             input.sprint_pressed = run && on > 0.95 && self.game.hunger_view().bar > 16;
             input.movement.sprint = input.sprint_pressed;
+            // 崖边蹲着走，走不出边。
+            input.movement.sneak = !drop && !wet && self.by_cliff();
             self.tick(input);
         }
         Err(format!("四秒走不到下一格（挡路的是 {}）", self.name(to)))

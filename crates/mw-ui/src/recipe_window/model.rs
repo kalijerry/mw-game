@@ -39,6 +39,8 @@ pub struct Card {
     pub process: Option<(u32, u32)>,
     /// 材料是否齐；流体配方不判断。
     pub craftable: Option<bool>,
+    /// 比页签写的更高的设备等级要求；没有时为 `None`。
+    pub min_tier: Option<u8>,
     /// 配方表之外的来历说明；有它的卡片不是配方。
     pub note: Option<String>,
 }
@@ -139,10 +141,10 @@ fn entries<'a>(
     }
 }
 
-fn card(entry: &Entry, data: &Data, inv: &Inventory) -> Card {
+fn card(entry: &Entry, data: &Data, inv: &Inventory, book: &StationBook) -> Card {
     match entry {
         Entry::Items(r) => item_card(r, inv),
-        Entry::Fluid(f) => fluid_card(f, data),
+        Entry::Fluid(f) => fluid_card(f, data, book),
         Entry::Origin(o) => sources::card(o, data.items),
     }
 }
@@ -190,11 +192,12 @@ fn item_card(r: &Recipe, inv: &Inventory) -> Card {
         shapeless,
         process,
         craftable: Some(avail.craftable),
+        min_tier: None,
         note: None,
     }
 }
 
-fn fluid_card(f: &FluidRecipe, data: &Data) -> Card {
+fn fluid_card(f: &FluidRecipe, data: &Data, book: &StationBook) -> Card {
     let side = |items: &[(String, u32)], fluids: &[(String, u32)]| {
         let items = items.iter().filter_map(|(k, n)| {
             data.items.id(k).map(|id| Cell::Item {
@@ -215,6 +218,7 @@ fn fluid_card(f: &FluidRecipe, data: &Data) -> Card {
         shapeless: false,
         process: Some((f.time_ms, f.energy)),
         craftable: None,
+        min_tier: Some(f.min_tier).filter(|&t| t > book.tier(&f.station).unwrap_or(0)),
         note: None,
     }
 }
@@ -243,7 +247,7 @@ impl RecipeWindow {
             .iter()
             .skip(page * PER_PAGE)
             .take(PER_PAGE)
-            .map(|e| card(e, data, inv))
+            .map(|e| card(e, data, inv, book))
             .collect();
         Some(Page {
             no_source: all.is_empty() && matches!(v.target, Target::Item { uses: false, .. }),
