@@ -207,8 +207,8 @@ fn a_station_tray_can_be_taken_from_and_seeds_put_in() {
     }
     host.step(&snap, &BTreeMap::from([([0, 0, 0], 1)]), 180_000)
         .unwrap();
-    assert!(keys(&host).iter().any(|k| k == "take:sapling:1"));
-    run(&mut host, Kind::Take, "sapling");
+    assert!(keys(&host).iter().any(|k| k == "take:sapling_oak:1"));
+    run(&mut host, Kind::Take, "sapling_oak");
     assert!(!keys(&host).iter().any(|k| k.starts_with("take:")));
 
     let (mut host, _) = host_with_block("base:greenhouse_t3");

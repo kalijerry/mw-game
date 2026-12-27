@@ -1078,6 +1078,79 @@
     3,
     9
    ]
+  },
+  {
+   "id": "light:m_pump",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "谐质泵",
+    "en": "Essence pump"
+   },
+   "desc": {
+    "zh": "罐区和机器隔得远时接谐质泵，把谐质顺着管道推过去。",
+    "en": "When tanks sit far from machines, a pump pushes essence along the pipes."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "requires": [
+    "light:m_line"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "essence_pump",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "essence_pipe",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:m_inf_tool",
+   "chapter": "light:magic_essence",
+   "title": {
+    "zh": "灌质钢工具",
+    "en": "Infused steel tools"
+   },
+   "desc": {
+    "zh": "注谐台出灌质钢锭，打成二级镐，挖矿更耐用。",
+    "en": "Infuse steel at the table and forge a tier two pickaxe that lasts longer."
+   },
+   "pos": [
+    1,
+    10
+   ],
+   "requires": [
+    "light:m_inf_steel"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "infused_pickaxe_t2",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rod_bronze",
+     "count": 4
+    }
+   ],
+   "optional": true
   }
  ]
 }

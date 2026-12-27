@@ -25,6 +25,7 @@ mw-core = { path = "../crates/mw-core" }
 mw-mainline = { path = "../crates/mw-mainline" }
 mw-factory-host = { path = "../crates/mw-factory-host" }
 mw-vault-host = { path = "../crates/mw-vault-host" }
+mw-works = { path = "../crates/mw-works" }
 mw-rehearsal = { path = "../crates/mw-rehearsal" }
 mw-mod-factory = { path = "../crates/mw-mod-factory" }
 mw-mod-logistics = { path = "../crates/mw-mod-logistics" }

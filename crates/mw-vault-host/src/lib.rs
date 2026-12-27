@@ -33,9 +33,13 @@ mod remote_plan;
 mod sides;
 mod signal_port;
 mod stock;
+mod supply;
 mod suspects;
 pub mod tools;
 mod web_view;
+mod works;
+
+pub use supply::{Depot, SupplyOp};
 pub use web_view::WebTerminal;
 
 pub use bulk::BulkView;
