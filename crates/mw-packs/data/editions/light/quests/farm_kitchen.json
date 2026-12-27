@@ -2171,6 +2171,143 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:k_fry",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "煎菜",
+    "en": "Fried dishes"
+   },
+   "desc": {
+    "zh": "煎锅摆在灶台旁做煎菜，几样任意合计，换着配料吃。",
+    "en": "Put the pan by the stove and fry; any mix of fried dishes counts."
+   },
+   "pos": [
+    3,
+    13
+   ],
+   "requires": [
+    "light:k_pan_food"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_fry_bean_egg",
+      "dish_fry_bean_meat",
+      "dish_fry_chili_egg",
+      "dish_fry_chili_meat",
+      "dish_fry_egg",
+      "dish_fry_fish",
+      "dish_fry_fish_tomato",
+      "dish_fry_meat",
+      "dish_fry_potato_egg",
+      "dish_fry_potato_meat",
+      "dish_fry_tofu",
+      "dish_fry_tofu_chili",
+      "dish_fry_tomato_egg",
+      "dish_fry_tomato_meat"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_chili",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:k_juice",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "鲜榨果饮",
+    "en": "Fresh drinks"
+   },
+   "desc": {
+    "zh": "榨汁机做的果饮任意合计，浆果、胡萝卜和奶饮都算。",
+    "en": "Any juices from the juicer count, milk drinks included."
+   },
+   "pos": [
+    2,
+    14
+   ],
+   "requires": [
+    "light:k_juicer"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_drink_berry",
+      "dish_drink_berry_milk",
+      "dish_drink_carrot",
+      "dish_drink_carrot_milk",
+      "dish_drink_melon",
+      "dish_drink_melon_milk",
+      "dish_drink_pumpkin",
+      "dish_drink_pumpkin_milk",
+      "dish_drink_tomato",
+      "dish_drink_tomato_milk"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sugar",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:k_paste",
+   "chapter": "light:farm_kitchen",
+   "title": {
+    "zh": "熬几罐酱",
+    "en": "Pastes"
+   },
+   "desc": {
+    "zh": "做酱要刀板切、再发酵，任意几种合计，存起来慢慢用。",
+    "en": "Pastes are chopped then fermented; any mix counts, keep them for later."
+   },
+   "pos": [
+    2,
+    16
+   ],
+   "requires": [
+    "light:k_jar"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "dish_paste_bean",
+      "dish_paste_berry",
+      "dish_paste_cabbage",
+      "dish_paste_carrot",
+      "dish_paste_chili",
+      "dish_paste_melon",
+      "dish_paste_pumpkin",
+      "dish_paste_tomato"
+     ],
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_garlic",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

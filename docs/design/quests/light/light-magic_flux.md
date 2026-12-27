@@ -1,6 +1,6 @@
 # 能量与祭坛（light:magic_flux）
 
-共 32 个任务。本文件由任务数据生成，不要手改。
+共 33 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -27,6 +27,7 @@
 | light:f_optics | 光路改造 | light:f_beam | 放置 beam_splitter 或 beam_detector 或 beam_turntable ×2；合成 beam_lens_long ×2 | 石英 ×8 |
 | light:a_plant | 区域种植 | light:f_bank、light:f_beam | 放置 area_planter ×1 | 小麦种子 ×4 |
 | light:a_place | 区域放置 | light:f_bank、light:f_beam | 放置 area_placer ×1 | iron_plate ×16 |
+| light:f_g_blaze2 | 二级谐能发电机（可选） | light:f_g_blaze | 放置 essence_generator_t2 ×1 | 石英 ×16 |
 | light:a_level_use | 区域整地开工 | light:a_level、light:f_bank | 持有 泥土 或 碎石 ×256 | organic_waste ×8 |
 | light:a_grow_use | 区域催长开工 | light:a_grow、light:p_cash | 持有 produce_coffee 或 produce_tea 或 produce_cocoa 或 produce_grape ×128 | seed_grape ×4 |
 | light:f_core2 | 二级核心 | light:f_rune_speed、light:f_rune_cap | 放置 life_altar_core_t2 ×1 | cloth ×16 |

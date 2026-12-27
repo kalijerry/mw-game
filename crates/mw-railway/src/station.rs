@@ -130,6 +130,12 @@ pub struct StationView {
     pub line: u16,
     /// 发车间隔，秒。
     pub slot: u16,
+    /// 装满才发车。
+    pub full: bool,
+    /// 这条线优先。
+    pub priority: bool,
+    /// 起点站连续正点的班数。
+    pub streak: u64,
     /// 同线的另一座车站。
     pub partner: Option<Pos>,
     /// 机车和各节车；列车归这条线的起点站，两头都能看到。
@@ -142,16 +148,4 @@ pub struct StationView {
     pub equipment: [u32; 6],
     /// 停工原因。
     pub stall: Option<Stall>,
-}
-
-/// 记交货时两座车站水平至少要隔多远：挨着的两站来回倒货不算运输。
-pub const HAUL_DISTANCE: i32 = 128;
-
-/// 上次取走之后，跨过 [`HAUL_DISTANCE`] 卸下的货和跑成的趟数。只给任务计数，不入档。
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Delivered {
-    /// 各种货卸下多少：件数或毫升。
-    pub cargo: std::collections::BTreeMap<Cargo, u64>,
-    /// 各种机车卸空了几趟，顺序同 [`crate::Loco::ALL`]。
-    pub trips: [u32; 3],
 }

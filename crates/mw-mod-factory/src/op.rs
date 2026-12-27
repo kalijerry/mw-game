@@ -192,20 +192,31 @@ pub fn parse_lane(item: &str) -> Option<u16> {
     item.strip_prefix(LANE_PREFIX)?.parse().ok()
 }
 
-/// 货运车站线路号的前缀：`rline:<号>`，0 是停用。
-pub const RAIL_LINE_PREFIX: &str = "rline:";
-
-/// 货运车站发车间隔的前缀：`rslot:<秒>`，0 是装满就走。
-pub const RAIL_SLOT_PREFIX: &str = "rslot:";
-
-/// 线路号设置文本的读法。
-pub fn parse_rail_line(item: &str) -> Option<u16> {
-    item.strip_prefix(RAIL_LINE_PREFIX)?.parse().ok()
+/// 货运车站的一项设置。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RailSetting {
+    /// `rline:<号>`：线路号，0 是停用。
+    Line(u16),
+    /// `rslot:<秒>`：发车间隔，0 是不按班次。
+    Slot(u16),
+    /// `rwait:<0|1>`：装满才发车。
+    WaitFull(bool),
+    /// `rpri:<0|1>`：优先线路。
+    Priority(bool),
 }
 
-/// 发车间隔设置文本的读法。
-pub fn parse_rail_slot(item: &str) -> Option<u16> {
-    item.strip_prefix(RAIL_SLOT_PREFIX)?.parse().ok()
+/// 车站设置文本的读法。
+pub fn parse_rail(item: &str) -> Option<RailSetting> {
+    let (head, value) = item.split_once(':')?;
+    let n: u16 = value.parse().ok()?;
+    let flag = (n <= 1).then_some(n == 1);
+    match head {
+        "rline" => Some(RailSetting::Line(n)),
+        "rslot" => Some(RailSetting::Slot(n)),
+        "rwait" => flag.map(RailSetting::WaitFull),
+        "rpri" => flag.map(RailSetting::Priority),
+        _ => None,
+    }
 }
 
 /// 立体仓库发货单的前缀：`bay:<物品键>`，空键是停发，作用在仓库操作台上。
