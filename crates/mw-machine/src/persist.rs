@@ -141,6 +141,10 @@ fn encode_machine(s: &MachineState, names: &dyn ItemNames) -> Vec<u8> {
     if s.valve_open {
         w.u8(7);
     }
+    // 反应釜残料，标记 8。
+    if let Some(residue) = s.residue {
+        w.u8(8).u32(residue);
+    }
     w.finish()
 }
 

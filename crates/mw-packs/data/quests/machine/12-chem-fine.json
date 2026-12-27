@@ -350,6 +350,10 @@
      "count": 8
     }
    ]
-  }
+  },
+  {"id": "machine:fine_paint_base", "chapter": "machine:chem_fine", "title": {"zh": "涂料基料", "en": "Paint base"}, "desc": {"zh": "树脂化进溶剂做成基料，各色涂料都从这一缸分出去。", "en": "Grind resin into solvent; every paint colour starts from this base."}, "pos": [0, 3], "requires": ["machine:fine_dye_stock"], "tasks": [{"type": "signal", "key": "made_fluid:paint_base", "count": 4000}], "rewards": [{"type": "item", "item": "resin", "count": 32}]},
+  {"id": "machine:fine_paint_white", "chapter": "machine:chem_fine", "title": {"zh": "整批白漆", "en": "White paint by the batch"}, "desc": {"zh": "基料配白染料调成白漆，一批的份数比手工多得多。", "en": "Tint the base white; one batch gives far more than the bench."}, "pos": [1, 3], "requires": ["machine:fine_paint_base"], "tasks": [{"type": "signal", "key": "made:paint_white", "count": 64}], "rewards": [{"type": "item", "item": "dye_white", "count": 16}]},
+  {"id": "machine:fine_paint_switch", "chapter": "machine:chem_fine", "title": {"zh": "换色要洗缸", "en": "Washing between colours"}, "desc": {"zh": "同一个釜换颜色要先清洗，这批会慢很多。常用色各占一个釜，或者把同色的单子排在一起做完。", "en": "A kettle washes before changing colour, which slows that batch. Give common colours their own kettle, or run one colour to the end."}, "pos": [2, 3], "requires": ["machine:fine_paint_white"], "tasks": [{"type": "signal", "key": "made:paint_red", "count": 64}, {"type": "signal", "key": "made:paint_blue", "count": 64}], "rewards": [{"type": "item", "item": "resin", "count": 32}]},
+  {"id": "machine:fine_paint_stock", "chapter": "machine:chem_fine", "title": {"zh": "涂料备货", "en": "Paint on the shelf"}, "desc": {"zh": "黑黄两色各备一批交仓，画标线和车身涂装都用得上。", "en": "Store a batch of black and yellow for floor markings and body work."}, "pos": [3, 3], "requires": ["machine:fine_paint_switch"], "tasks": [{"type": "submit", "item": "paint_black", "count": 64}, {"type": "submit", "item": "paint_yellow", "count": 64}], "rewards": [{"type": "item", "item": "dye_yellow", "count": 16}]}
  ]
 }

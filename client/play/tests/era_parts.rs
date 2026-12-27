@@ -13,7 +13,7 @@ const ERAS: &[(&str, &[&str])] = &[
     ("蒸汽", &["ingot_steel", "ingot_brass"]),
     ("电气", &["ingot_aluminum", "vacuum_tube", "circuit"]),
     ("信息", &["ingot_titanium", "boule_silicon", "ic_g2"]),
-    ("智能", &["ingot_tungsten", "ic_g3"]),
+    ("智能", &["ingot_tungsten", "ic_g3", "orb_reference"]),
     (
         "超越",
         &["ingot_platinum", "stellar_alloy_ingot", "warp_gate_core"],
@@ -150,4 +150,28 @@ fn lost(steps: &[Step]) -> Vec<String> {
         .flat_map(|p| (1..=7).map(move |t| format!("{p}_t{t}")));
     lost.extend(parts.filter(|k| !have.contains(k.as_str())));
     lost
+}
+
+#[test]
+fn the_phase_reference_needs_all_modules_supplies_and_experiments() {
+    let all = steps(false);
+    for missing in [
+        "orb_hub_ship",
+        "orb_grid_ship",
+        "orb_air_ship",
+        "orb_lab_ship",
+        "orb_power_ship",
+        "orb_ice_ship",
+        "orb_crystal_ship",
+        "orb_fiber_ship",
+        "orb_alloy_ship",
+    ] {
+        let mut without = all.clone();
+        without.retain(|(_, _, out, _)| !out.iter().any(|k| k == missing));
+        let unreachable = lost(&without);
+        assert!(
+            unreachable.iter().any(|k| k.ends_with("orb_reference")),
+            "{missing}"
+        );
+    }
 }

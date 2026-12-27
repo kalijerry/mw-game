@@ -185,6 +185,27 @@
  "gearboxes": [
   "base:gearbox"
  ],
+ "motors": [
+  {"block": "base:motor_unit", "pct": 15, "class": 1},
+  {"block": "base:motor_unit_low_loss", "pct": 30, "class": 1},
+  {"block": "base:motor_unit_heat", "pct": 15, "class": 2},
+  {"block": "base:motor_unit_furnace", "pct": 15, "class": 3}
+ ],
+ "hot_machines": [
+  {"block": "base:melter_t2", "class": 2},
+  {"block": "base:caster_t2", "class": 2},
+  {"block": "base:furnace_t2", "class": 2},
+  {"block": "base:tunnel_kiln", "class": 2},
+  {"block": "base:gas_boiler", "class": 2},
+  {"block": "base:annealing_furnace", "class": 2},
+  {"block": "base:roaster_t3", "class": 2},
+  {"block": "base:hot_stove", "class": 3},
+  {"block": "base:iron_blast_furnace", "class": 3},
+  {"block": "base:desulfur_ladle", "class": 3},
+  {"block": "base:steel_converter", "class": 3},
+  {"block": "base:acid_converter", "class": 3},
+  {"block": "base:foundry_controller_t3", "class": 3}
+ ],
  "transformers": [
   {
    "block": "base:transformer_t1",

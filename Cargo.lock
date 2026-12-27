@@ -1543,6 +1543,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-antimatter"
+version = "0.2.0"
+dependencies = [
+ "mw-antimatter",
+ "mw-runtime",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-automation"
 version = "0.2.0"
 dependencies = [

@@ -5,14 +5,6 @@ on:
   # 合并队列的必过检查，PR 上不按路径过滤。
   pull_request:
   merge_group:
-  push:
-    branches: [main]
-    paths:
-      - '**/Cargo.toml'
-      - '**/Cargo.lock'
-      - '**/rust-toolchain.toml'
-      - 'tools/ci/rust.sh'
-      - '**/workflows/lockfiles.yml'
 permissions:
   contents: read
 concurrency:

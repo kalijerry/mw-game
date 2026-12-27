@@ -27,6 +27,12 @@ pub struct Tier1 {
     pub fluid_generators: Vec<FluidGeneratorDef>,
     #[serde(default)]
     pub transformers: Vec<TransformerDef>,
+    /// Single-machine motor blocks.
+    #[serde(default)]
+    pub motors: Vec<MotorDef>,
+    /// Machines that need a motor of at least this insulation class beside them.
+    #[serde(default)]
+    pub hot_machines: Vec<HotMachineDef>,
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
@@ -91,6 +97,21 @@ pub struct ReagentDef {
     /// A product only: drop what the tank cannot take instead of stopping.
     #[serde(default)]
     pub vent: bool,
+}
+
+/// A motor that speeds up the one machine it touches by `pct` percent.
+#[derive(Deserialize)]
+pub struct MotorDef {
+    pub block: String,
+    pub pct: u32,
+    pub class: u8,
+}
+
+/// The lowest motor insulation class that works beside `block`.
+#[derive(Deserialize)]
+pub struct HotMachineDef {
+    pub block: String,
+    pub class: u8,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.
@@ -203,4 +224,7 @@ pub struct FluidRecipeDef {
     /// Outputs come out of the ground; the world's source gate limits them.
     #[serde(default)]
     pub source: bool,
+    /// 换产清洗毫秒数；非零表示这条配方会在设备里留残料，换别的同类配方后开它要多洗这么久。
+    #[serde(default)]
+    pub flush_ms: u32,
 }
