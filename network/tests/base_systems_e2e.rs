@@ -97,7 +97,10 @@ fn base_tool_sets_and_shield_craft_without_packs() -> Result<()> {
         let stack = ItemStack::new(items.id(key).context(key)?, 1);
         grid.cells.set(slot, Some(stack));
     }
-    assert_eq!(grid.craft_once(&recipes), Some(ItemStack::new(shield, 1)));
+    assert_eq!(
+        grid.craft_once(&items, &recipes),
+        Some(ItemStack::new(shield, 1))
+    );
     Ok(())
 }
 
