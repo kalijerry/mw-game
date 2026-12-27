@@ -158,6 +158,7 @@ mod tests {
         ring.berths[1] = Some(Berth {
             pos: 3,
             testing: true,
+            prebuilt: false,
             at_ms: 5_000,
             lapse_ms: 1_200,
         });
