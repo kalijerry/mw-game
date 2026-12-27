@@ -17337,7 +17337,8 @@
             ]
           }
         ]
-      }
+      },
+      "rig": "essence_workbench"
     },
     "base:exchange_machine": {
       "emission": 0.35,
