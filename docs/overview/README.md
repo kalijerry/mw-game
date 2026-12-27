@@ -112,8 +112,8 @@ flowchart TB
 
 | 指标 | 数值 | 说明 |
 | --- | --- | --- |
-| Cargo 工作区 | 3 | 根工作区 197 个；network/ 1 个；client/ 28 个 |
-| 本地 Cargo 包总数 | 226 | `crates/` 187（含 48 个 `mw-mod-*` 接线包）、`apps/` 10、`client/` 28、`network/` 1 |
+| Cargo 工作区 | 3 | 根工作区 199 个；network/ 1 个；client/ 28 个 |
+| 本地 Cargo 包总数 | 228 | `crates/` 189（含 48 个 `mw-mod-*` 接线包）、`apps/` 10、`client/` 28、`network/` 1 |
 | 内部直接依赖边 | 965 | 运行期 `[dependencies]` 886 条，`dev`/`build` 79 条（含目标条件依赖） |
 <!-- arch-overview:end -->
 

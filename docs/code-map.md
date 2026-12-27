@@ -52,6 +52,7 @@
 | `mw-chronicle` | 基地变更年表 | [src/lib.rs](../crates/mw-chronicle/src/lib.rs) | kalijerry |
 | `mw-coord` | 世界格子坐标的统一类型、水平上限和读写格式 | [src/lib.rs](../crates/mw-coord/src/lib.rs) | kalijerry |
 | `mw-expedition` | 废城探险的规则库与第一张固定地图（#1879 第一块与 Wave 3 规则扩展） | [src/lib.rs](../crates/mw-expedition/src/lib.rs) | kalijerry |
+| `mw-extraction` | 多级逆流萃取的纯规则：级数、相比、酸度决定各元素进哪一股出料，附溶剂存量和损耗 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
 | `mw-fluidfield` | 地下流体田：每块田的种类、初始储量和基础产率，产率随储量衰减，停抽后缓慢恢复 | [src/lib.rs](../crates/mw-fluidfield/src/lib.rs) | kalijerry |
 | `mw-hamlet` | 自然生成的小村：三间小屋围着一口井，立在一小块整平的草地上 | [src/lib.rs](../crates/mw-hamlet/src/lib.rs) |  |
 | `mw-mainline` | 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本 | [src/lib.rs](../crates/mw-mainline/src/lib.rs) | kalijerry |

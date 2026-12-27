@@ -1136,6 +1136,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-extraction"
+version = "0.2.0"
+
+[[package]]
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
