@@ -58,9 +58,29 @@ fn trade_signal(key: &str) -> bool {
         .is_some_and(|id| book.get(id).is_some())
 }
 
+/// 往工具胚、护甲胚里装部件：`gear:install/<类别或部件名>`。
+const GEAR_PARTS: [&str; 11] = [
+    "mattock_blade",
+    "cleaver_blade",
+    "plate",
+    "lining",
+    "fastener",
+    "mod",
+    "lining_wire_mesh",
+    "armor_mod_step",
+    "armor_mod_fireproof",
+    "armor_mod_featherfall",
+    "armor_mod_breath",
+];
+
+fn gear_signal(key: &str) -> bool {
+    key.strip_prefix("gear:install/")
+        .is_some_and(|name| GEAR_PARTS.contains(&name))
+}
+
 /// `key` 是宿主会上报、默认任务可以用的计数。
 pub(super) fn reported(key: &str) -> bool {
-    SIGNALS.contains(&key) || trade_signal(key) || module_signal(key)
+    SIGNALS.contains(&key) || trade_signal(key) || module_signal(key) || gear_signal(key)
 }
 
 /// 只在固定地图里触发得了的计数不在默认可用名单里。

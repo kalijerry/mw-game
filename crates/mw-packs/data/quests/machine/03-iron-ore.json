@@ -1,0 +1,349 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_rough",
+   "title": {
+    "zh": "粗选矿",
+    "en": "Rough dressing"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "sieve_t2",
+   "order": 118
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:rough_washer",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "第一台洗选机",
+    "en": "A first ore washer"
+   },
+   "desc": {
+    "zh": "原矿先过水：两份原矿洗出三份洗矿和一份尾砂。水车或风车经传动轴就带得动。",
+    "en": "Wash raw ore first: two ore make three washed ore and one tailings. A wheel and drive shaft can turn it."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "washer_t1"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drive_shaft",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_washed",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "洗出来的矿",
+    "en": "Washed ore"
+   },
+   "desc": {
+    "zh": "洗矿只能从原矿来。它是后面各条精选路线的进料。",
+    "en": "Washed ore only comes from raw ore and feeds every concentrating route later."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:rough_washer"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "washed_iron",
+      "washed_copper",
+      "washed_tin"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_tailings",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "尾砂攒起来",
+    "en": "Save the tailings"
+   },
+   "desc": {
+    "zh": "尾砂是洗选的剩料，装满了机器就停。后面能拌混凝土、烧砖、淘重砂。",
+    "en": "Tailings pile up and a full slot stops the machine. They make concrete, bricks or heavy sand later."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:rough_washer"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tailings",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_sieve",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "架起筛分机",
+    "en": "Raise a sieve"
+   },
+   "desc": {
+    "zh": "四份原矿筛出七份筛分矿，比直接洗多出金属，代价是多占一台机器。",
+    "en": "Four ore sieve into seven sized ore, more metal than washing directly, for one more machine."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:rough_washed"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sieve_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_sized",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "筛分矿",
+    "en": "Sized ore"
+   },
+   "desc": {
+    "zh": "筛分矿要么洗净走重选和精选，要么进跳汰机直接出精矿。",
+    "en": "Sized ore is either washed for the table and the finer routes, or jigged straight to concentrate."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:rough_sieve"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sized_iron",
+      "sized_copper",
+      "sized_tin"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_table",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "重选台",
+    "en": "Shaking table"
+   },
+   "desc": {
+    "zh": "按比重分离，八种洗矿都收。不用药剂，也不挑矿。",
+    "en": "It separates by weight and takes all eight washed ores, with no reagent."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:rough_sized"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "shaking_table_t2"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_heavy",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "台面上的重砂",
+    "en": "Heavy sand off the table"
+   },
+   "desc": {
+    "zh": "重选每八份洗矿顺带淘出一份重砂，别让它堵住出料。",
+    "en": "Every eight washed ore also give one heavy sand; keep it from clogging the output."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:rough_table"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "heavy_sand",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_tin",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "重砂里有锡",
+    "en": "Tin in the heavy sand"
+   },
+   "desc": {
+    "zh": "尾砂分离机把重砂拆成铁粉和锡粉。",
+    "en": "The tailings separator splits heavy sand into iron dust and tin powder."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:rough_heavy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "powder_tin",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_quartz",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "尾砂再淘一遍",
+    "en": "Wash the tailings again"
+   },
+   "desc": {
+    "zh": "洗选机能从尾砂里再淘出重砂和石英粉。",
+    "en": "The washer can pull heavy sand and quartz powder back out of tailings."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:rough_tailings"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "powder_quartz",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "id": "machine:rough_tail_supply",
+   "chapter": "machine:ore_rough",
+   "title": {
+    "zh": "尾砂交给工地",
+    "en": "Tailings for the builders"
+   },
+   "desc": {
+    "zh": "尾砂拌圆石出混凝土，和黏土能烧砖。多出来的按批交走。",
+    "en": "Tailings make concrete with cobble or bricks with clay. Hand the surplus in by the batch."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:rough_tailings"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "tailings",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clay",
+     "count": 16
+    }
+   ],
+   "repeat_ms": 1200000
+  }
+ ]
+}
