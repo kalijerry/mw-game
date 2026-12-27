@@ -26,6 +26,18 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
         items,
         out: SourceBook::default(),
     };
+    b.add(
+        "vault_pedestal",
+        Way::Interact,
+        &[
+            "vault_board_circuit",
+            "vault_board_border",
+            "vault_source",
+            "vault_wire_straight",
+            "vault_lamp",
+        ],
+        "vault_circuit",
+    );
     drops::add(&mut b);
     loot::add(&mut b);
     kitchen::add(&mut b);

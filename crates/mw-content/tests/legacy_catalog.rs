@@ -65,7 +65,13 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
             old.key.as_str(),
             "wooden_pick" | "copper_pick" | "iron_pick"
         );
-        if is_pick {
+        if old.key.starts_with("realm_ground_") || old.key.starts_with("specialty_realm_") {
+            // 六厅用正式名替换占位名，其余存档字段保持不变。
+            let mut renamed = old.clone();
+            renamed.name.clone_from(&cur.name);
+            assert_ne!(cur.name, old.name);
+            assert_eq!(cur, &renamed);
+        } else if is_pick {
             assert!(old.tool.is_none());
             assert!(cur.tool.is_some(), "{}", old.key);
             let mut stripped = cur.clone();
