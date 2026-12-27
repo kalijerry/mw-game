@@ -1216,7 +1216,6 @@ home_anchor
 honey
 hopper
 hot_copper_ingot
-hot_ingot
 hot_iron_ingot
 hot_medium_cooler
 hot_medium_generator

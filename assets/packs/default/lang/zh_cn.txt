@@ -2257,6 +2257,7 @@ ui.source.fruit = 从果树树叶里掉出
 ui.source.sap_tap = 贴着糖枫树干接树液熬成
 ui.source.apiary = 蜂场产出再离心
 ui.source.livestock = 养殖牲畜
+ui.source.smelter = 小冶炼炉产出
 ui.source.steelworks = 钢铁厂工序
 ui.source.drill_rig = 采掘平台产出
 ui.source.sampling = 拿采样针对活物按攻击键
