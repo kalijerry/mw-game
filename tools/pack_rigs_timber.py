@@ -16,14 +16,14 @@ def wood_retort():
 def lumber_kiln():
     """A brick shed with stickered boards showing through its open front."""
     walls = [box(0, 0, 26, 48, 28, 32, "brick"), box(0, 0, 2, 4, 28, 26, "brick"), box(44, 0, 2, 48, 28, 26, "brick"), box(0, 28, 2, 48, 32, 32, "brick", up="stone")]
-    stack = [box(8, y, 6, 40, y + 3, 22, "plank") for y in (2, 8, 14, 20)]
+    stack = [box(8, y, 6, 40, y + 3, 22, "timber") for y in (2, 8, 14, 20)]
     return rig((3, 2, 2), group([*walls, *stack]), *puffs((24, 32, 16), 8, 3, 2, 3, tex="puff"))
 
 
 def veneer_lathe():
     """A log turning against a long blade, the thin sheet running off the back."""
     still = [box(2, 0, 4, 7, 16, 28, "cast_rivet"), box(25, 0, 4, 30, 16, 28, "cast_rivet"), box(7, 8, 18, 25, 10, 21, "bright")]
-    log = [drum("x", (0, 16, 12), 5, (7, 25), "plank", "brass", sides=12)]
+    log = [drum("x", (0, 16, 12), 5, (7, 25), "timber", "brass", sides=12)]
     return rig((2, 2, 2), group(still), group(log))
 
 
