@@ -1434,6 +1434,128 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:w_base_env",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "潜水与耐热基料",
+    "en": "Dive and heat bases"
+   },
+   "desc": {
+    "zh": "熬成水息药剂下水不掉气，耐热药剂不怕火和熔岩，下深处前备好。",
+    "en": "The breath brew keeps your air under water; the heat brew shrugs off fire and lava."
+   },
+   "pos": [
+    2,
+    13
+   ],
+   "requires": [
+    "light:w_bases"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "brew_base_breath",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "brew_base_heat",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "herb_extract",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:w_base_forage",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "采集基料",
+    "en": "Forage base"
+   },
+   "desc": {
+    "zh": "熬成采集药剂挖掘更快，长时间下矿前带几瓶。",
+    "en": "The forage brew speeds up digging; take a few on long mining trips."
+   },
+   "pos": [
+    2,
+    14
+   ],
+   "requires": [
+    "light:w_bases"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "brew_base_forage",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "potion_bottle",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:w_armor",
+   "chapter": "light:magic_craft",
+   "title": {
+    "zh": "谐织护甲",
+    "en": "Harmony armor"
+   },
+   "desc": {
+    "zh": "合金布缝成头盔、胸甲、护腿和靴子，下探险前整套穿上。",
+    "en": "Sew alloy cloth into a full set before heading out on expeditions."
+   },
+   "pos": [
+    1,
+    20
+   ],
+   "requires": [
+    "light:w_sew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "harmony_helmet_t1",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "harmony_chest_t1",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "harmony_legs_t1",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "harmony_boots_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

@@ -3007,6 +3007,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:depleted_uranium",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:descaling_brush",
       "texture": "item/parcel"
     },
@@ -8551,6 +8555,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:server_node_optical",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:servo_motor",
       "texture": "item/wire"
     },
@@ -9847,6 +9855,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:uranium_pellet",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:vacuum_dust",
       "texture": "item/vacuum_dust"
     },
@@ -11105,6 +11117,10 @@
     {
       "key": "base:yarn",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:yellowcake",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:zinc_ore",
