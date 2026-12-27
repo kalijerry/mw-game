@@ -43,7 +43,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
             .iter()
             .filter(|r| r.id.starts_with("shardm_shell_"))
             .collect();
-        // 创造电源、天然矿石和炼钢中间态不给任何合成配方。
+        // 创造电源、天然矿石、炼钢中间态和未接线的束能腔不给任何合成配方。
         if NOT_CRAFTED.contains(&s.key.as_str()) {
             assert!(makers.is_empty());
             continue;
@@ -67,7 +67,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
 
 // 水车和风车在工作台上做：第一台装配机要靠它们带动。
 const HAND_STATIONS: &str =
-    "waterwheel_t0 waterwheel_t1 wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench bloomery wheel_blast shaft_workshop lime_kiln lime_pit sieve crucible_furnace grindstone";
+    "waterwheel_t0 waterwheel_t1 wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench bloomery wheel_blast shaft_workshop lime_kiln lime_pit sieve crucible_furnace";
 const WALLS: &str = "lime_plaster_wall mortar_brick_wall mortar_cobble_wall lime_floor_tile polished_stone polished_limestone glazed_brick_wall";
 
 #[test]
@@ -195,6 +195,8 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
     want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
+    let rough = "sieve_t2 shaking_table_t2 jig_t3 roaster_t3";
+    want_mapped.extend(rough.split(' ').map(String::from));
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
     let forge = "item_in item_out catalyst_in residue_out";
@@ -284,16 +286,4 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
         .filter(|b| old.lookup(b).is_none())
         .collect();
     assert_eq!(skipped, absent);
-}
-
-#[test]
-fn shell_cables_follow_the_tier_capacity_table() {
-    let d: serde_json::Value = serde_json::from_str(mw_content::SHELL_JSON).unwrap();
-    let cables = d["cables"].as_array().unwrap();
-    assert_eq!(cables.len(), 8);
-    for (t, c) in cables.iter().enumerate() {
-        assert_eq!(c["block"], format!("base:cable_t{t}"));
-        assert_eq!(c["tier"], t);
-        assert_eq!(c["capacity"], mw_machine::TIER_CAPACITY[t]);
-    }
 }

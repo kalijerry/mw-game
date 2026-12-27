@@ -12,29 +12,29 @@ use mw_runtime::sites::{parse, Site};
 use std::collections::BTreeMap;
 use std::num::NonZeroU64;
 
-use crate::life_view::CoreView;
-
+use crate::life_area::{orb, orb_name, Setup};
 use crate::life_reactor::LIFE_KIND;
+use crate::life_view::CoreView;
 
 /// 站点系统与存档域标识。
 pub const CORE_ID: &str = "base:life_core_site";
 
 /// 灌注配方：产物、原料（都不带 `base:`）与所需毫升。
-pub const LIFE_RECIPES: [(&str, &str, u32); 5] = [
+pub const LIFE_RECIPES: [(&str, &str, u32); 7] = [
     ("rune_blank", "stone", 500),
     ("life_altar_rune_capacity", "rune_blank", 2_000),
     ("life_altar_rune_speed", "quartz", 2_000),
     ("life_altar_core_t2", "life_altar_core_t1", 4_000),
     ("life_altar_core_t3", "life_altar_core_t2", 9_000),
+    ("life_altar_base", "cobble", 750),
+    ("life_orb_t1", "life_altar_rune_orb", 1_000),
 ];
 
-const CAPACITY_RUNE: &str = "base:life_altar_rune_capacity";
-const SPEED_RUNE: &str = "base:life_altar_rune_speed";
 /// 二级核心重看一遍符文的间隔。
 const SCAN_MS: u64 = 3_000;
 /// 同层周围 8 格。
 /// 二级认前 8 格（同层周围一圈），三级再加四个方向隔一格的 4 格。
-const AROUND: [[i32; 3]; 12] = [
+pub(crate) const AROUND: [[i32; 3]; 12] = [
     [-1, 0, -1],
     [0, 0, -1],
     [1, 0, -1],
@@ -58,6 +58,7 @@ pub(crate) fn slots(tier: u8) -> u8 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Job {
     pub(crate) recipe: usize,
+    pub(crate) need: u32,
     pub(crate) milli: u64,
 }
 
@@ -65,6 +66,7 @@ pub(crate) struct Job {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LifeCore {
     pub(crate) tier: u8,
+    pub(crate) setup: Setup,
     pub(crate) runes: (u8, u8),
     pub(crate) stored_milli: u64,
     pub(crate) input: Option<(String, u32)>,
@@ -86,11 +88,11 @@ impl LifeCore {
     }
 
     pub(crate) fn cap_milli(&self) -> u64 {
-        u64::from(self.rules().cap_ml()) * 1_000
+        u64::from(self.capacity()) * 1_000
     }
 
     fn remaining(job: Job) -> u64 {
-        u64::from(LIFE_RECIPES[job.recipe].2) * 1_000 - job.milli
+        u64::from(job.need) * 1_000 - job.milli
     }
 
     fn infusing(&self) -> bool {
@@ -111,6 +113,7 @@ impl Site for LifeCore {
         };
         Ok(Self {
             tier,
+            setup: Setup::default(),
             runes: (0, 0),
             stored_milli: 0,
             input: None,
@@ -128,12 +131,24 @@ impl Site for LifeCore {
                 if n == 0 || u64::from(n) > self.view().accepts(item) {
                     return Err("台上放不下，或没有配方用得上它".into());
                 }
+                if let Some(tier) = orb(item) {
+                    if let Some(old) = orb_name(self.setup.orb) {
+                        *self.out.entry(old.into()).or_default() += 1;
+                    }
+                    self.setup.orb = tier;
+                    return Ok(Vec::new());
+                }
+                if *item == "torch" {
+                    self.setup.torches += n as u8;
+                    return Ok(Vec::new());
+                }
                 let held = self.input.get_or_insert_with(|| ((*item).to_owned(), 0));
                 held.1 += n;
             }
             ("fill", [kind, n]) if *kind == LIFE_KIND => {
                 let add = u64::from(parse::<u32>(n)?) * 1_000;
-                self.stored_milli = (self.stored_milli + add).min(self.cap_milli());
+                self.stored_milli =
+                    (self.stored_milli + add).min(self.cap_milli().saturating_sub(self.reserved()));
             }
             ("infuse", [product]) => {
                 if self.job.is_some() {
@@ -151,7 +166,14 @@ impl Site for LifeCore {
                 if *n == 0 {
                     self.input = None;
                 }
-                self.job = Some(Job { recipe, milli: 0 });
+                self.job = Some(Job {
+                    recipe,
+                    need: mw_rites::magic_life_essence_altar::infusion_cost_ml(
+                        LIFE_RECIPES[recipe].2,
+                        self.setup.efficiency.into(),
+                    ),
+                    milli: 0,
+                });
             }
             ("unload", [item, n]) => {
                 let n: u32 = parse(n)?;
@@ -161,18 +183,9 @@ impl Site for LifeCore {
                     self.out.remove(*item);
                 }
             }
-            ("world", words) => {
-                let (_, names) = self.outbox.take_read(words)?;
-                // 有读不到的格子时保留上一次的结果。
-                if self.tier > 1 && !names.iter().any(|n| n == "?") {
-                    let count = |name: &str| names.iter().filter(|n| *n == name).count() as u8;
-                    let cap = count(CAPACITY_RUNE);
-                    let slots = slots(self.tier);
-                    let cap = cap.min(slots);
-                    self.runes = (cap, count(SPEED_RUNE).min(slots - cap));
-                    self.stored_milli = self.stored_milli.min(self.cap_milli());
-                }
-            }
+            ("gather", []) => self.collect_once()?,
+            ("world", words) => self.scan(words)?,
+            ("done", words) => self.finish(words)?,
             _ => return Err("不认识的操作或参数".into()),
         }
         Ok(Vec::new())
@@ -187,13 +200,19 @@ impl Site for LifeCore {
         if let Some(job) = self.job {
             *items.entry(LIFE_RECIPES[job.recipe].1).or_default() += 1;
         }
+        if let Some(name) = orb_name(self.setup.orb) {
+            *items.entry(name).or_default() += 1;
+        }
+        if self.setup.torches > 0 {
+            *items.entry("torch").or_default() += u32::from(self.setup.torches);
+        }
         let list: Vec<String> = items.iter().map(|(i, n)| format!("{i}*{n}")).collect();
         let ml = self.stored_milli / 1_000;
         Ok(format!("items:{};ml={ml}", list.join(",")).into_bytes())
     }
 
     fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
-        let speed = u64::from(self.rules().speed_per_s());
+        let speed = u64::from(self.speed());
         // 速度是每秒毫升，也就是每毫秒微升。
         let work = self.job.filter(|_| self.infusing()).map(|j| {
             Self::remaining(j)
@@ -203,23 +222,29 @@ impl Site for LifeCore {
         });
         let scan = (self.tier > 1 && self.outbox.pending().is_empty())
             .then(|| self.wait_ms.clamp(1, SCAN_MS));
-        work.into_iter().chain(scan).min().and_then(NonZeroU64::new)
+        work.into_iter()
+            .chain(scan)
+            .chain((self.leak() > 0).then_some(1000))
+            .min()
+            .and_then(NonZeroU64::new)
     }
 
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
         let dt = to - from;
-        let mut changed = false;
+        let loss = self.leak().min(dt);
+        self.stored_milli -= loss;
+        let mut changed = loss > 0;
         if self.tier > 1 {
             self.wait_ms = self.wait_ms.saturating_sub(dt);
             if self.wait_ms == 0 && self.outbox.pending().is_empty() {
                 self.wait_ms = SCAN_MS;
-                changed = self
+                changed |= self
                     .outbox
                     .read(AROUND[..usize::from(slots(self.tier))].to_vec())
                     .is_ok();
             }
         }
-        let speed = u64::from(self.rules().speed_per_s());
+        let speed = u64::from(self.speed());
         if let Some(job) = self.job.as_mut().filter(|_| self.stored_milli > 0) {
             let used = (dt * speed)
                 .min(self.stored_milli)
@@ -239,16 +264,23 @@ impl Site for LifeCore {
     }
 
     fn view(&self) -> CoreView {
-        let rules = self.rules();
         CoreView {
             tier: self.tier,
             ml: (self.stored_milli / 1_000) as u32,
-            cap_ml: rules.cap_ml(),
-            speed: rules.speed_per_s(),
+            cap_ml: self.capacity(),
+            room: ((self
+                .cap_milli()
+                .saturating_sub(self.stored_milli + self.reserved()))
+                / 1000) as u32,
+            orb: self.setup.orb,
+            irrigating: self.setup.irrigating,
+            collector: self.collector(),
+            torches: self.setup.torches,
+            speed: self.speed(),
             input: self.input.clone(),
             job: self.job.map(|j| {
-                let (product, _, need) = LIFE_RECIPES[j.recipe];
-                (product, (j.milli / 1_000) as u32, need)
+                let (product, _, _) = LIFE_RECIPES[j.recipe];
+                (product, (j.milli / 1_000) as u32, j.need)
             }),
             out: self.out.clone(),
             requests: self.outbox.pending().to_vec(),

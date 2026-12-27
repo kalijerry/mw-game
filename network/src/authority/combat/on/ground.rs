@@ -20,6 +20,7 @@ pub(super) struct Flags {
     solid: bool,
     liquid: bool,
     opaque: bool,
+    rock: bool,
     emission: u8,
 }
 
@@ -34,6 +35,14 @@ pub(super) fn flag_table(names: &[String]) -> Result<Vec<Flags>> {
                 solid: i != AIR.0 as usize && reference.is_solid(id),
                 liquid: reference.is_liquid(id),
                 opaque: reference.is_opaque(id),
+                rock: matches!(
+                    name.as_str(),
+                    "base:stone"
+                        | "base:deep_stone"
+                        | "base:limestone"
+                        | "base:sandstone"
+                        | "base:moss_stone"
+                ),
                 emission: reference.emission(id),
             },
             None => Flags {
@@ -95,6 +104,22 @@ impl Ground for ServerGround<'_> {
         let view = TerrainView(&self.terrain.chunks);
         let top = self.hulls.hull_top(&view, BlockPos::new(p[0], p[1], p[2]));
         Some(top.map_or(Cell::whole(f.solid, f.liquid), Cell::up_to))
+    }
+
+    fn cavern(&self, p: [Coord; 3]) -> bool {
+        // 与地形岩石种类对齐。第一层顶板必须是岩石，不能穿过屋顶或未加载区块。
+        if !self.flags_at(shift(p, [0, -1, 0])).is_some_and(|f| f.rock) {
+            return false;
+        }
+        for dy in 0..=SKY_SCAN {
+            let Some(f) = self.flags_at(shift(p, [0, dy, 0])) else {
+                return false;
+            };
+            if f.solid || f.liquid {
+                return dy >= 2 && f.rock;
+            }
+        }
+        false
     }
 
     fn light(&self, p: [Coord; 3]) -> u8 {

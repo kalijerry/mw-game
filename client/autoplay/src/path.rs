@@ -91,7 +91,7 @@ impl Map<'_> {
         if self.bot.mine.contains(&[p.x, p.y, p.z]) {
             return Cell::Never;
         }
-        *self.cost.borrow_mut().entry(id).or_insert_with(|| {
+        let cell = *self.cost.borrow_mut().entry(id).or_insert_with(|| {
             let reg = self.bot.game.registry();
             let Some(def) = reg.def(id) else {
                 return Cell::Never;
@@ -114,7 +114,11 @@ impl Map<'_> {
                 };
             }
             self.bot.break_secs(id).map_or(Cell::Never, Cell::Rock)
-        })
+        });
+        match cell {
+            Cell::Rock(_) if self.bot.in_built(p) => Cell::Never,
+            cell => cell,
+        }
     }
 
     /// 站得住：脚下是实心，或人泡在水里。

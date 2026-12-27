@@ -1,0 +1,84 @@
+//! 任务书里 `signal` 条件能用的计数名。
+
+const SIGNALS: &[&str] = &[
+    "vault:order_done",
+    "magic:rite_grow",
+    "magic:rite_calm",
+    "magic:rite_refill",
+    "magic:rite_tempo",
+    "magic:rite_harvest",
+    "magic:rite_wet",
+    "magic:rite_echo",
+    "village:traded",
+    "village:settled",
+    "voyage:cargo_landed",
+    "combat:elite_killed",
+    "combat:hound_tamed",
+    "route:module",
+    "farm:breed",
+    "farm:synth",
+    "farm:seed_bank",
+    "farm:gh_module",
+    "bee:specimen_take",
+    "bee:specimen_put",
+];
+
+/// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。
+/// 地图作者的自定义层不受这里限制。
+const MAP_ONLY: &[&str] = &["expedition:order_done"];
+
+/// 按模块分开记的插件：`route:module/<模块名>`。
+const ROUTE_MODULES: [&str; 10] = [
+    "receive",
+    "supply",
+    "maintain",
+    "desk",
+    "extract",
+    "extract_t0",
+    "extract_t1",
+    "extract_t2",
+    "sweep",
+    "terminus",
+];
+
+fn module_signal(key: &str) -> bool {
+    key.strip_prefix("route:module/")
+        .is_some_and(|name| ROUTE_MODULES.contains(&name))
+}
+
+/// 按货单分开记的村庄成交：`village:traded/<货单标识>`，标识须在货单表里。
+fn trade_signal(key: &str) -> bool {
+    let book = mw_village::OfferBook::from_json(mw_village::OFFERS_JSON).expect("货单表");
+    key.strip_prefix("village:traded/")
+        .is_some_and(|id| book.get(id).is_some())
+}
+
+/// 往工具胚、护甲胚里装部件：`gear:install/<类别或部件名>`。
+const GEAR_PARTS: [&str; 11] = [
+    "mattock_blade",
+    "cleaver_blade",
+    "plate",
+    "lining",
+    "fastener",
+    "mod",
+    "lining_wire_mesh",
+    "armor_mod_step",
+    "armor_mod_fireproof",
+    "armor_mod_featherfall",
+    "armor_mod_breath",
+];
+
+fn gear_signal(key: &str) -> bool {
+    key.strip_prefix("gear:install/")
+        .is_some_and(|name| GEAR_PARTS.contains(&name))
+}
+
+/// `key` 是宿主会上报、默认任务可以用的计数。
+pub(super) fn reported(key: &str) -> bool {
+    SIGNALS.contains(&key) || trade_signal(key) || module_signal(key) || gear_signal(key)
+}
+
+/// 只在固定地图里触发得了的计数不在默认可用名单里。
+pub(super) fn map_only_stays_out() -> bool {
+    MAP_ONLY.iter().all(|k| !reported(k))
+}

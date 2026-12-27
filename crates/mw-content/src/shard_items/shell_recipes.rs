@@ -1,5 +1,4 @@
 //! 机器壳放置物品的暂定合成配方（待平衡、待设计）。
-//!
 //! 有行为映射且有上一档同类机器的壳（高档加工机、储能、光伏）给工作台升级配方：
 //! 中心放上一档机器，外圈放本档电缆、铁板、齿轮与联动件（四档起为继电器），数量取自 [`super::balance`]。
 //! 二至五档加工机另用一个同档机壳顶掉一块铁板。
@@ -175,10 +174,6 @@ fn wheel(key: &str) -> Option<Value> {
             json!({"C": "cobble", "F": "furnace"}),
         ),
         "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
-        "grindstone" => (
-            [" C ", "CSC", "P P"],
-            json!({"C": "cobble", "S": "stick", "P": "plank"}),
-        ),
         "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
         "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
         "grain_mill" => (
@@ -194,7 +189,14 @@ fn wheel(key: &str) -> Option<Value> {
 }
 
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
-const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
+const SHAFT_DRIVEN: &[&str] = &[
+    "washer_t1",
+    "alloyer_t1",
+    "sieve_t2",
+    "shaking_table_t2",
+    "jig_t3",
+    "roaster_t3",
+];
 
 /// 只有这些是电气设备。其余蒸汽时代及以前的机器一律经传动轴，配方里不要电缆。
 const ELECTRIC: &[&str] = &[

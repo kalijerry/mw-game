@@ -1727,6 +1727,8 @@ link	base:tower_controller_t5	c00003ff
 link	base:tower_layer	c00003ff
 link	base:training_dummy	3ff
 link	base:transfer_node	c00003ff
+link	base:transfer_node_even	c00003ff
+link	base:transfer_node_near	c00003ff
 link	base:transfer_retriever	c00003ff
 link	base:transformer_t1	3ff
 link	base:transformer_t2	3ff

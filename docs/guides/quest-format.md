@@ -118,13 +118,19 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 - `made:<物品键>`、`made_fluid:<流体键>`：机器产出，见下一节。
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
+- `route:module`：往调度节点插进一块模块记一次。只算某一种时用 `route:module/<模块名>`：`receive`、`supply`、`maintain`、`desk`、`extract_t0` 至 `extract_t2`（任一档另记 `extract`）、`sweep`、`terminus`。扩位件不算。
 - `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
+- `gear:install/<名>`：把部件装进重劈刀胚、鹤嘴锄胚或穿着的护甲胚记一次。名是类别 `mattock_blade`、`cleaver_blade`、`plate`、`lining`、`fastener`、`mod`，或部件物品名（如 `armor_mod_step`）。拿回早先装好的不算。
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。
 - `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
 - `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
+- `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
+- `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
+- `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
+- `bee:specimen_take`、`bee:specimen_put`：从蜂箱或实验室取出、放入一只蜂记一次。
 
 击败类条件（`kill`）近战和弓弩都算。
 
