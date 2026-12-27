@@ -25,8 +25,16 @@ fn task_text(task: &Task, name: &dyn Fn(&str) -> String) -> String {
         Task::Kill { mob, .. } => format!("击败 {} ×{n}", any(mob)),
         Task::Visit { dimension, .. } => format!("抵达 {}", name(dimension)),
         Task::Signal { key, .. } => match key.split_once(':') {
-            Some(("made", item)) => format!("机器产出 {} ×{n}", name(item)),
-            Some(("made_fluid", fluid)) => format!("机器产出 {fluid} {n} 毫升"),
+            Some((kind @ ("made" | "made_fluid"), rest)) => {
+                let (out, with) = match rest.split_once('/') {
+                    Some((out, used)) => (out, format!("，用{}", name(used))),
+                    None => (rest, String::new()),
+                };
+                match kind {
+                    "made" => format!("机器产出 {} ×{n}{with}", name(out)),
+                    _ => format!("机器产出 {out} {n} 毫升{with}"),
+                }
+            }
             _ => format!("{} ×{n}", name(key)),
         },
         Task::Check {} => "确认".into(),

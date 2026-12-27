@@ -46,6 +46,7 @@ pub struct FactoryState {
     pub(crate) highbay: crate::highbay::HighBay,
     /// 园区管廊。
     pub(crate) park: mw_mod_utility::UtilitySite,
+    pub(crate) rail: crate::railway::Rail,
     /// 工程合同。
     pub(crate) contracts: crate::contract::Contracts,
     /// 全厂统筹。
@@ -205,6 +206,7 @@ impl FactoryState {
         let catalyst_forges =
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
+        let rail = crate::railway::Rail::new(registry, &industry);
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
@@ -223,6 +225,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                rail,
                 contracts: crate::contract::Contracts::new(registry)?,
                 park: mw_mod_utility::UtilitySite::new(registry),
                 works: crate::works::WorksSite::new(registry),

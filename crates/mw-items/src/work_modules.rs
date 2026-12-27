@@ -28,13 +28,20 @@ impl PlayerInv {
         let (Some(held), Some(worn)) = (self.cursor.0, self.armor.get(slot)) else {
             return false;
         };
-        if !short(&reg.get(worn.item).key).starts_with("work_") {
+        let key = short(&reg.get(worn.item).key);
+        let suit = key == mw_gear::field_gear::SUIT;
+        if !suit && !key.starts_with("work_") {
             return false;
         }
         let module = short(&reg.get(held.item).key).to_owned();
         let mut installed = reg.work_modules(worn);
         let names: Vec<&str> = installed.iter().map(String::as_str).collect();
-        if !can_install(&names, &module) {
+        let fits = if suit {
+            mw_gear::field_gear::accepts(&names, &module)
+        } else {
+            can_install(&names, &module)
+        };
+        if !fits {
             return false;
         }
         installed.push(module);

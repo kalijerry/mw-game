@@ -24,6 +24,26 @@ impl Machine {
         self
     }
 
+    /// 给机器设换产清洗表：开一批表里的配方时，若釜里残料是另一条配方的，这批要多花清洗时间。
+    pub fn with_flush(
+        mut self,
+        flush: std::sync::Arc<std::collections::BTreeMap<u32, u64>>,
+    ) -> Self {
+        self.flush = flush;
+        self
+    }
+
+    /// 这批开工要多洗多久，并记下它留下的残料。
+    pub(crate) fn take_flush(&mut self, recipe: u32) -> u64 {
+        let Some(&ms) = self.flush.get(&recipe) else {
+            return 0;
+        };
+        match self.residue.replace(recipe) {
+            Some(last) if last != recipe => ms,
+            _ => 0,
+        }
+    }
+
     /// Connect source recipes to the world's gate, for the block at `pos`.
     pub fn set_gate(&mut self, gate: Gate, pos: BlockPos) {
         self.gate = Some(GateRef { gate, pos });

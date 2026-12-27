@@ -71,6 +71,8 @@ mod plant;
 mod planter;
 #[cfg(feature = "blocks")]
 mod puzzle;
+#[cfg(feature = "plant")]
+mod rail;
 #[cfg(feature = "magic")]
 mod research;
 #[cfg(feature = "powerplant")]
@@ -109,6 +111,8 @@ pub use part::part_page;
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
+#[cfg(feature = "plant")]
+pub use rail::rail_page;
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "machine")]
