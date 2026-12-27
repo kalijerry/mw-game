@@ -1,6 +1,6 @@
 # 谐织与灌质装备（magic:gear）
 
-共 22 个任务。本文件由任务数据生成，不要手改。
+共 24 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -26,3 +26,5 @@
 | magic:gear_focus_stock | 铺地石料 | magic:gear_focus_fill | 交付 岩石 ×64 | 煤块 ×8 |
 | magic:gear_module_range | 范围模块 | magic:gear_module_blank | 持有 module_range ×1 | resonance_crystal ×1 |
 | magic:gear_harmony_5 | 蚀钢谐织甲（可选） | magic:gear_harmony_1、magic:gear_decay_steel | 持有 harmony_helmet_t5 ×1；持有 harmony_chest_t5 ×1；持有 harmony_legs_t5 ×1；持有 harmony_boots_t5 ×1 | 经验 100 |
+| magic:gear_module_spring | 弹跳模块 | magic:gear_module_blank | 持有 module_spring ×1 | 铜锭 ×2 |
+| magic:gear_module_tread | 稳行模块 | magic:gear_module_blank | 持有 module_tread ×1 | 岩石 ×8 |
