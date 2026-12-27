@@ -12,6 +12,7 @@ mod catalytic_items;
 mod electric_items;
 mod motor;
 mod photonic;
+mod plating;
 mod superalloy;
 mod well_items;
 

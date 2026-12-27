@@ -199,6 +199,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:anodize_electrolyte",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:anodized_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:antler",
       "texture": "item/parcel"
     },
@@ -1641,6 +1649,18 @@
     {
       "key": "base:chopped_fiber",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:chrome_roll",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:chrome_salt",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:chrome_sludge",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:cinder_shard",
@@ -4047,6 +4067,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_lumber",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:dye_black",
       "texture": "item/dye_black"
     },
@@ -4297,6 +4321,10 @@
     {
       "key": "base:fiber_preform",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:fiberboard",
+      "texture": "item/plate"
     },
     {
       "key": "base:field_bedroll",
@@ -4717,6 +4745,10 @@
     {
       "key": "base:fusion_forge",
       "texture": "item/fusion_forge"
+    },
+    {
+      "key": "base:galvanized_plate",
+      "texture": "item/plate"
     },
     {
       "key": "base:gas_canister",
@@ -5735,6 +5767,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:iron_salt",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:iron_shovel",
       "texture": "item/iron_shovel"
     },
@@ -6607,6 +6643,18 @@
       "texture": "item/nickel_ore"
     },
     {
+      "key": "base:nickel_plated_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:nickel_salt",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:nickel_sludge",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:nitro_compound",
       "texture": "item/iron_dust"
     },
@@ -7395,6 +7443,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pickle_bath",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:pig_iron",
       "texture": "item/plate"
     },
@@ -7809,6 +7861,10 @@
     {
       "key": "base:plot_door_relink",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:plywood",
+      "texture": "item/plate"
     },
     {
       "key": "base:polish_slurry",
@@ -10011,6 +10067,10 @@
       "texture": "item/specialty_wax_berry"
     },
     {
+      "key": "base:spent_pickle",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:spice_chili",
       "texture": "item/spice_chili"
     },
@@ -10608,6 +10668,10 @@
     },
     {
       "key": "base:transformer_core",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:treated_timber",
       "texture": "item/plate"
     },
     {
@@ -11731,6 +11795,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:veneer",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:village_invite",
       "texture": "item/village_invite"
     },
@@ -12385,6 +12453,10 @@
     {
       "key": "base:zinc_ore",
       "texture": "item/zinc_ore"
+    },
+    {
+      "key": "base:zinc_salt",
+      "texture": "item/iron_ore"
     }
   ]
 }

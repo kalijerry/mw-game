@@ -33,6 +33,12 @@ pub struct Tier1 {
     /// Machines that need a motor of at least this insulation class beside them.
     #[serde(default)]
     pub hot_machines: Vec<HotMachineDef>,
+    /// Plating and anodising baths.
+    #[serde(default)]
+    pub baths: Vec<BathDef>,
+    /// Tanks and hoists that make up the line around a bath.
+    #[serde(default)]
+    pub bath_parts: Vec<BathPartDef>,
     /// One-way valve blocks.
     #[serde(default)]
     pub diodes: Vec<String>,
@@ -112,6 +118,20 @@ pub struct MotorDef {
 pub struct HotMachineDef {
     pub block: String,
     pub class: u8,
+}
+
+/// A bath at the middle of a plating line; `seal` if its parts are sealed afterwards.
+#[derive(Deserialize)]
+pub struct BathDef {
+    pub block: String,
+    pub seal: bool,
+}
+
+/// One station of a plating line: `degrease`, `pickle`, `rinse`, `seal` or `hoist`.
+#[derive(Deserialize)]
+pub struct BathPartDef {
+    pub block: String,
+    pub part: String,
 }
 
 /// A block that joins cables of `high_tier` and the tier below.

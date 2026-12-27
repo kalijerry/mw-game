@@ -174,6 +174,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     // 探险遗物（#4869）：追加在末尾，前面的编号不变。
     group!("tools-accessory-slots"),
     group!("industry-electric-motor"),
+    group!("industry-electric-plating"),
 ];
 
 /// 终局包（`endgame`）接入的分组：只含带 `item` 或 `block` 条目的分组，按目录名升序。

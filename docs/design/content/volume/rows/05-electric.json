@@ -83,21 +83,21 @@
       "name": "前处理",
       "chain": "脱脂 → 酸洗 → 水洗 → 活化",
       "quests": {"step": 4, "process": 6, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5206
     },
     {
       "name": "镀层与氧化",
       "chain": "镀锌、镀镍、镀铬、铝阳极氧化 → 封孔 → 检测厚度",
       "quests": {"step": 6, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5206
     },
     {
       "name": "漂洗与含铬废水",
       "chain": "逆流漂洗 → 离子回收 → 还原 → 沉淀 → 压滤",
       "quests": {"step": 3, "process": 7, "line": 3, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5206
     },
     {
