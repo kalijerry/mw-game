@@ -168,6 +168,9 @@ fn wheel(key: &str) -> Option<Value> {
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
 const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
 
+/// 电气时代的传感和开关器件用真空管做逻辑件，不用继电器。
+const TUBE_LOGIC: &[&str] = &["sensor_stock", "threshold_switch"];
+
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
@@ -175,6 +178,8 @@ fn assembled(key: &str) -> Value {
     let cable = format!("cable_t{tier}");
     let (logic, link) = if SHAFT_DRIVEN.contains(&key) {
         ("linkage", "drive_shaft")
+    } else if TUBE_LOGIC.iter().any(|k| key.starts_with(k)) {
+        ("vacuum_tube", cable.as_str())
     } else {
         ("circuit", cable.as_str())
     };

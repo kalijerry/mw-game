@@ -68,7 +68,12 @@ fn take(reg: &ItemRegistry, core: &mut PlayerCore, key: &ResKey, count: u32) -> 
     if have < u64::from(count) {
         return Err(Reject::Missing);
     }
-    let left = take_kind(&mut p.inv, &kind, count);
+    // 先扣手上那一堆，不够的再从后面的格子扣起。
+    let mut left = count;
+    if p.inv.get(p.selected).is_some_and(|s| s.same_kind(&kind)) {
+        left -= p.inv.take_from(p.selected, left).map_or(0, |s| s.count);
+    }
+    let left = take_kind(&mut p.inv, &kind, left);
     take_kind(&mut p.pack, &kind, left);
     Ok(())
 }

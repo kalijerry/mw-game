@@ -23,3 +23,22 @@ pub fn default_layers(enabled: impl Fn(&str) -> bool) -> Result<Vec<Layer>, Stri
     }
     Ok(layers.into_iter().map(|(_, layer)| layer).collect())
 }
+
+/// 站点按钮对应的任务信号，以及页面上现有的成功次数。按钮按下前后各取一次，次数变多才算成功。
+///
+/// 目前只有环境祭台的仪式按钮；其他按钮和其他位置返回 `None`。
+pub fn press_tally(
+    world: &mw_runtime::World,
+    pos: [mw_runtime::Coord; 3],
+    button: &str,
+) -> Option<(String, u64)> {
+    let ritual = button.strip_prefix("rite_")?;
+    let page = crate::describe_site(world, pos)?;
+    let done = page.rows.iter().find(|(row, _)| row == "altar_done")?;
+    let crate::SiteValue::Text(count) = &done.1 else {
+        return None;
+    };
+    // 引水仪式的按钮键是 irrigate，任务里按它的效果叫 wet。
+    let ritual = if ritual == "irrigate" { "wet" } else { ritual };
+    Some((format!("magic:rite_{ritual}"), count.parse().ok()?))
+}

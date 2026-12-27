@@ -11,12 +11,37 @@ base:armor
 base:armor_f_bronze
 # 智能：钨处理线
 machine:smart
-# 轻量版主线第一章
-light:workbench
-light:copper_pick
-light:silicon
 # 电力：奖励全是经验
 machine:power_renewable
 machine:power_heat
 machine:power_grid
 machine:power_nuclear
+# 物流与库网
+logistics:pipes
+logistics:storage
+vault:network
+logistics:pipes_pump_core
+logistics:storage_chest
+logistics:storage_slide
+vault:network_bulk_cell
+vault:network_bulk_fluid
+vault:network_fluid_disk
+vault:network_path
+vault:network_proc8
+vault:network_silicon
+# 轻量版工厂支线
+light:fac_factory
+light:fac_vault
+light:fac_tools
+light:fac_assembler
+light:fac_casing34
+light:fac_casing_top
+light:fac_circuit
+light:fac_furnace_bank
+light:fac_press
+light:pow_cable_top
+light:vlt_auto_casing
+light:vlt_auto_stock
+light:vlt_core
+light:vlt_core_up
+light:log_pipe_top

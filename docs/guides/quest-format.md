@@ -114,4 +114,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 
 还没接的：工分奖励（领取时不发）、弓箭击败。
 
-服务端现在上报的信号只有 `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
+服务端现在上报的信号（其他键名还不会被记上）：
+
+- `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
+- `magic:rite_grow`、`magic:rite_calm`、`magic:rite_wet`、`magic:rite_refill`、`magic:rite_harvest`、`magic:rite_tempo`、`magic:rite_echo`：环境祭台成功施一次对应仪式记一次，记给按按钮的人的队伍。`rite_wet` 是引水仪式。
