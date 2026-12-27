@@ -7,8 +7,8 @@ use mw_world::{BlockDef, BlockPos, Chunk, ChunkPos, Registry, World, AIR};
 
 const MINUTE: u64 = 60_000;
 
-/// 一排四块板接到一座电池，一分钟内存下的电。`extra` 是另外放下的逆变器。
-fn stored(extra: &[(Inverter, BlockPos)], step: u64) -> u64 {
+/// 一排四块板接到一座电池；`extra` 是另外放下的逆变器。
+fn built(extra: &[(Inverter, BlockPos)]) -> (World, Factory) {
     let mut reg = Registry::new();
     let mut id = |name: &str, i| reg.register(BlockDef::solid(name, i)).unwrap();
     let panel = id("base:solar_panel_t1", 1);
@@ -70,6 +70,12 @@ fn stored(extra: &[(Inverter, BlockPos)], step: u64) -> u64 {
     }
     let events = world.drain_events();
     f.on_events(&world, &events);
+    (world, f)
+}
+
+/// 一分钟内存下的电。
+fn stored(extra: &[(Inverter, BlockPos)], step: u64) -> u64 {
+    let (_, mut f) = built(extra);
     for now in (step..=MINUTE).step_by(step as usize) {
         f.tick_to(now).unwrap();
     }
@@ -92,4 +98,19 @@ fn a_central_inverter_beats_one_string_inverter_and_slicing_time_changes_nothing
     let loose = [(Inverter::Central, BlockPos::new(9, 5, 9))];
     assert_eq!(stored(&loose, 1000), direct);
     assert_eq!(stored(&central, 100), station);
+}
+
+#[test]
+fn the_readout_counts_wired_panels_and_follows_a_cut_cable() {
+    let (mut world, mut f) = built(&[(Inverter::Central, BlockPos::new(3, 2, 2))]);
+    let station = BlockPos::new(3, 2, 2);
+    let read = |f: &Factory| {
+        let c = f.cables.cooling_at(station).unwrap();
+        (c.station, c.load, c.capacity)
+    };
+    assert_eq!(read(&f), (true, 4, 16));
+    world.set_block(BlockPos::new(1, 1, 2), AIR);
+    let events = world.drain_events();
+    f.on_events(&world, &events);
+    assert_eq!(read(&f), (true, 2, 16));
 }

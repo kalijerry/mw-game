@@ -27,11 +27,7 @@ fn every_block_with_its_own_page_opens_it() {
     let dir = tempfile::tempdir().unwrap();
     let mut blocked = Vec::new();
     let mut untranslated = BTreeSet::new();
-    let langs = [
-        include_str!("../../../../assets/packs/default/lang/zh_cn.txt"),
-        include_str!("../../../../assets/packs/default/lang/en_us.txt"),
-    ]
-    .map(|text| {
+    let langs = [mw_core::i18n::BUILTIN_ZH_CN, mw_core::i18n::BUILTIN_EN_US].map(|text| {
         let keys = text.lines().filter_map(|l| l.split_once(" = "));
         keys.map(|(k, _)| k).collect::<BTreeSet<_>>()
     });
