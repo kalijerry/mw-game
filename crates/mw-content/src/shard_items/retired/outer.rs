@@ -3,7 +3,6 @@
 /// 外域内容里和现有物品重复、或要用的东西并不存在的条目（#4900）：矿石已有矿块方块和锭，
 /// 舱级由控制台决定，载具和探测另有做法。
 pub(super) const OUTER: &[&str] = &[
-    "fuel_cell",
     "medium_focus_a",
     "medium_focus_b",
     "medium_focus_c",

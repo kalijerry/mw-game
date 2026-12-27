@@ -10,7 +10,7 @@ mod electric_items;
 mod photonic;
 mod superalloy;
 
-use super::polymer_recipes::polymer_item_rows;
+use super::chem::item_rows as chem_item_rows;
 use super::{
     cooler::hot_item_rows, mix_recipes::mix_item_rows, platinum_recipes,
     refine_items::push_refine_items, ShardReport,
@@ -26,7 +26,7 @@ pub(super) fn push_extra_items(
     for (rows, hot) in [
         (hot_item_rows(), true),
         (mix_item_rows(), false),
-        (polymer_item_rows(), false),
+        (chem_item_rows(), false),
     ] {
         for row in rows {
             let key = row["key"].as_str().unwrap_or_default().to_owned();

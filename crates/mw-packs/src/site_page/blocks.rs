@@ -14,7 +14,7 @@ pub fn has_site_page(block: &str) -> bool {
         #[cfg(feature = "blocks")]
         b if super::puzzle::is_block(b) => true,
         #[cfg(feature = "magic")]
-        mw_mod_magic::RESEARCH_BLOCK => true,
+        mw_mod_magic::RESEARCH_BLOCK | mw_mod_magic::garden::GARDEN_BLOCK => true,
         #[cfg(feature = "magic")]
         mw_mod_magic::BREW_BLOCK | mw_mod_magic::DISTILL_BLOCK | mw_mod_magic::FURNACE_BLOCK => {
             true

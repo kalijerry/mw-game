@@ -263,6 +263,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:asphalt",
+      "texture": "item/asphalt"
+    },
+    {
       "key": "base:assembler",
       "texture": "item/assembler"
     },
@@ -903,6 +907,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:board_composite",
+      "texture": "item/board_composite"
+    },
+    {
+      "key": "base:board_composite_heat",
+      "texture": "item/board_composite_heat"
+    },
+    {
       "key": "base:boat",
       "texture": "item/boat"
     },
@@ -996,6 +1008,10 @@
     },
     {
       "key": "base:brew_base_swift",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:brew_dregs",
       "texture": "item/parcel"
     },
     {
@@ -3883,6 +3899,22 @@
       "texture": "item/dye_yellow"
     },
     {
+      "key": "base:echo_chestplate",
+      "texture": "item/echo_chestplate"
+    },
+    {
+      "key": "base:echo_pick",
+      "texture": "item/echo_pick"
+    },
+    {
+      "key": "base:echo_plate",
+      "texture": "item/echo_plate"
+    },
+    {
+      "key": "base:echo_shard",
+      "texture": "item/echo_shard"
+    },
+    {
       "key": "base:egg",
       "texture": "item/egg"
     },
@@ -3929,6 +3961,10 @@
     {
       "key": "base:env_scanner",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:epoxy_heat_resin",
+      "texture": "item/epoxy_heat_resin"
     },
     {
       "key": "base:epoxy_resin",
@@ -4077,6 +4113,10 @@
     {
       "key": "base:file",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_polyethylene",
+      "texture": "item/film_polyethylene"
     },
     {
       "key": "base:filter_card",
@@ -4809,6 +4849,10 @@
     {
       "key": "base:handle_wood",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:hard_iron_ingot",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:harmony_alloy_ingot",
@@ -6159,6 +6203,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:naphthalene",
+      "texture": "item/naphthalene"
+    },
+    {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
     },
@@ -6831,6 +6879,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:pipe_polyethylene",
+      "texture": "item/pipe_polyethylene"
+    },
+    {
       "key": "base:pipe_sight",
       "texture": "item/iron_tube"
     },
@@ -7243,6 +7295,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_breath_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_breath_splash",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_carry",
       "texture": "item/parcel"
     },
@@ -7255,11 +7315,43 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_forage_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_hardy",
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_hardy_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_heat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_splash",
       "texture": "item/parcel"
     },
     {
@@ -7271,7 +7363,31 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_light_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_swift",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_strong",
       "texture": "item/parcel"
     },
     {
@@ -7449,6 +7565,10 @@
     {
       "key": "base:precision_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:prepreg_glass",
+      "texture": "item/prepreg_glass"
     },
     {
       "key": "base:press",
@@ -7948,6 +8068,10 @@
     },
     {
       "key": "base:refractory_brick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:refrigerant_cylinder",
       "texture": "item/parcel"
     },
     {
@@ -8833,6 +8957,10 @@
     {
       "key": "base:sheet_polyethylene",
       "texture": "item/sheet_polyethylene"
+    },
+    {
+      "key": "base:shell_copolymer",
+      "texture": "item/shell_copolymer"
     },
     {
       "key": "base:shield_bronze",
@@ -11189,6 +11317,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:waterproof_felt",
+      "texture": "item/waterproof_felt"
     },
     {
       "key": "base:waveguide_blank",

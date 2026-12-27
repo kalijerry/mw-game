@@ -107,6 +107,7 @@ link	base:acclimator_t3	c00003ff
 link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
+link	base:air_cooler_bank_t4	c00003ff
 link	base:air_final_t4	3ff
 link	base:air_gyro_bench_t4	3ff
 link	base:air_joiner_t4	3ff
@@ -194,13 +195,25 @@ link	base:battery_slitter_t5	3ff
 link	base:battery_t2	3ff
 link	base:battery_t3	3ff
 link	base:battery_winder_t5	3ff
+link	base:beam_bend_t1	3ff
+link	base:beam_bend_t2	3ff
+link	base:beam_cavity	3ff
 link	base:beam_controller_t4	c00003ff
 link	base:beam_controller_t5	c00003ff
 link	base:beam_controller_t6	c00003ff
 link	base:beam_controller_t7	c00003ff
 link	base:beam_detector	c00003ff
+link	base:beam_implanter	3ff
+link	base:beam_isotope	3ff
+link	base:beam_junction	3ff
+link	base:beam_lithography	3ff
+link	base:beam_pipe	3ff
+link	base:beam_quad	3ff
+link	base:beam_radiography	3ff
 link	base:beam_relay	c00003ff
 link	base:beam_sink	c00003ff
+link	base:beam_source_electron	3ff
+link	base:beam_source_proton	3ff
 link	base:beam_splitter	c00003ff
 link	base:beam_turntable	c00003ff
 link	base:bedrock	c0000000
@@ -427,6 +440,7 @@ link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
+link	base:brine_freezer_t4	c00003ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -548,6 +562,8 @@ link	base:chest_t1	3ff
 link	base:chest_t2	3ff
 link	base:chest_t3	3ff
 link	base:chest_vacuum	c00003ff
+link	base:chiller_brine_t4	c00003ff
+link	base:chiller_water_t4	c00003ff
 link	base:chimney	c00003ff
 link	base:claim_boundary	c00003ff
 link	base:clay	c0000000
@@ -578,6 +594,11 @@ link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:coke_oven	3ff
 link	base:cold_cabinet_t1	c00003ff
+link	base:cold_exchanger_t4	c00003ff
+link	base:cold_main	c00003ff
+link	base:cold_main_lagged	c00003ff
+link	base:cold_pipe	c00003ff
+link	base:cold_pipe_lagged	c00003ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
@@ -611,6 +632,9 @@ link	base:cooler_t4	3ff
 link	base:cooling_rack	3ff
 link	base:cooling_steel	c00003ff
 link	base:cooling_tower	c00003ff
+link	base:cooling_tower_wet_t4	c00003ff
+link	base:cooling_water_main	c00003ff
+link	base:cooling_water_pipe	c00003ff
 link	base:copper_anode_furnace_t4	3ff
 link	base:copper_anode_wheel_t4	3ff
 link	base:copper_block	c00003ff
@@ -972,7 +996,7 @@ link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
 link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
-link	base:geothermal_vent	c00003ff
+link	base:geothermal_vent	c0000000
 link	base:geothermal_well_t1	c00003ff
 link	base:glass	800003ff
 link	base:glass_batcher_t4	3ff
@@ -1028,6 +1052,7 @@ link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
+link	base:heat_recovery_t2	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1040,6 +1065,7 @@ link	base:hot_medium_cooler	3ff
 link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:hot_stove	3ff
+link	base:hp_boiler	3ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
 link	base:incinerator_large_controller_t3	c00003ff
@@ -1076,6 +1102,7 @@ link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:jacket_reactor_t4	c00003ff
 link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
@@ -1089,7 +1116,6 @@ link	base:lathe_t2	3ff
 link	base:lathe_t3	3ff
 link	base:lathe_t4	3ff
 link	base:lathe_t5	3ff
-link	base:lathe_wand	3ff
 link	base:lattice_cell	c00003ff
 link	base:lattice_core	c00003ff
 link	base:launch_desk_t6	3ff
@@ -1158,7 +1184,6 @@ link	base:melter_t2	3ff
 link	base:melter_t3	3ff
 link	base:melter_t4	3ff
 link	base:melter_t5	3ff
-link	base:merge_table	3ff
 link	base:metal_block	c00003ff
 link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
@@ -1288,6 +1313,7 @@ link	base:plant_siding	c00003ff
 link	base:plant_terminal_air	c00003ff
 link	base:plant_terminal_alum	c00003ff
 link	base:plant_terminal_battery	c00003ff
+link	base:plant_terminal_beam	c00003ff
 link	base:plant_terminal_car	c00003ff
 link	base:plant_terminal_cement	c00003ff
 link	base:plant_terminal_copper	c00003ff
@@ -1386,6 +1412,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tank_t4	c00003ff
 link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
@@ -1420,6 +1447,7 @@ link	base:recycler_t3	3ff
 link	base:recycler_t4	3ff
 link	base:recycler_t5	3ff
 link	base:red_sand	c0000000
+link	base:reducing_station	3ff
 link	base:reef_bridge_plank	c0000000
 link	base:reef_crystal_rock	c0000000
 link	base:reef_slag_rock	c0000000
@@ -1494,6 +1522,7 @@ link	base:ritual_circle_r3	3ff
 link	base:ritual_circle_r5	3ff
 link	base:ritual_circle_r7	3ff
 link	base:ritual_offering_stand	3ff
+link	base:river_intake_t4	c00003ff
 link	base:rk_booster_line_t7	3ff
 link	base:rk_engine_bench_t6	3ff
 link	base:rk_propellant_rack_t6	3ff
@@ -1693,6 +1722,7 @@ link	base:star_fuel_depot	c00003ff
 link	base:star_fuel_synthesizer	3ff
 link	base:stasis_crate	c00003ff
 link	base:status_lamp	3ff
+link	base:steam_dryer	3ff
 link	base:steam_engine_t0	3ff
 link	base:steam_engine_t1	3ff
 link	base:steam_engine_t2	3ff
@@ -1738,6 +1768,7 @@ link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
+link	base:tidal_turbine_t2	c00003ff
 link	base:tier_plaque	c00003ff
 link	base:tile_ceramic	c00003ff
 link	base:timed_arm	c00003ff
@@ -1987,6 +2018,7 @@ link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff
+link	base:water_mill	c00003ff
 link	base:water_press_t4	3ff
 link	base:water_pump_t0	3ff
 link	base:water_pump_t1	3ff
@@ -1994,6 +2026,7 @@ link	base:water_pump_t2	c00003ff
 link	base:water_pump_t3	c00003ff
 link	base:water_pump_t4	c00003ff
 link	base:water_settler_t4	3ff
+link	base:water_softener	3ff
 link	base:waterwheel_t0	3ff
 link	base:waterwheel_t1	3ff
 link	base:weather_sensor	c00003ff
