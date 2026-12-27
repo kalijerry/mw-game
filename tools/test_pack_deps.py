@@ -51,6 +51,7 @@ ALLOWED = {
     "pack_petals": {"pack_palette", "pack_plants", "pack_wild_plants"},
     "pack_fluids": {"pack_palette"}, "pack_grass": {"pack_palette", "pack_biomes"}, "pack_foliage": {"pack_palette", "pack_biomes", "pack_groves"},
     "pack_ruins": {"pack_palette"},
+    "pack_ruin_icons": {"pack_palette", "pack_canvas"},
     "pack_frontier": {"pack_palette"},
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso", "pack_icon_kit"},
     "pack_block_icons": {"pack_palette", "pack_iso", "pack_iso_parts"},
@@ -169,6 +170,7 @@ ALLOWED = {
         "pack_signal_blocks",
     },
     "gen_default_pack": {
+        "pack_ruin_icons",
         "pack_fine",
         "pack_fine_detail",
         "pack_handdrawn", "pack_icons32",
