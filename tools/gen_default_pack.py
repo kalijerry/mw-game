@@ -136,6 +136,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
 # 铂族分离与稀土磁钢（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
                "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot")
+# 纺织与工业用布。
+MORE_ITEMS += ("retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt")
 
 
 def shard_item_keys():
