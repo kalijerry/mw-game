@@ -97,3 +97,17 @@ fn the_absorption_tower_saves_ammonia_and_spends_oxygen() {
     assert!(ml(tower, "oxygen") >= ml(plain, "oxygen"));
     assert_eq!(tower.fluids_out, plain.fluids_out);
 }
+
+/// 硫化精矿在化工控制器里焙烧，焙砂和烟气一起出，烟气就是制酸要的二氧化硫。
+#[test]
+fn roasting_concentrate_in_the_reactor_captures_the_flue_gas() {
+    let book = mw_content::station_book().unwrap();
+    let flue: Vec<_> = (book.fluids().iter())
+        .filter(|r| r.items_out.iter().any(|(k, _)| k.starts_with("roasted_")))
+        .collect();
+    assert_eq!(flue.len(), 4);
+    for r in flue {
+        assert_eq!(r.station, "chem_controller");
+        assert_eq!(r.fluids_out, [("sulfur_dioxide".to_owned(), 1000)]);
+    }
+}

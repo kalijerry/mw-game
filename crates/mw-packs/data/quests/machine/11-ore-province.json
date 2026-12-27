@@ -1,0 +1,123 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_province",
+   "title": {
+    "zh": "富矿与矿区",
+    "en": "Rich ore and provinces"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "heavy_sand",
+   "order": 123
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:rich_dig",
+   "chapter": "machine:ore_province",
+   "title": {
+    "zh": "往深处挖",
+    "en": "Dig deep"
+   },
+   "desc": {
+    "zh": "铅、银、金矿多在深处。高度 32 以下的金属矿是富矿，挖一块另带一份本区的伴生。出生点一带是硫化矿区，带硫。",
+    "en": "Metal ore below height 32 is rich and drops the province by-product too. Around spawn that is sulfur."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "break",
+     "block": [
+      "ore_lead",
+      "ore_silver",
+      "ore_gold"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rich_quartz_supply",
+   "chapter": "machine:ore_province",
+   "title": {
+    "zh": "脉区石英",
+    "en": "Vein quartz"
+   },
+   "desc": {
+    "zh": "矿区每 256 格换一种。出生点往东一格是石英脉区，深处的金属矿带石英，攒一批交货。",
+    "en": "Provinces change every 256 blocks. One east of spawn, deep metal ore brings quartz."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:rich_dig"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_quartz",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 3600000
+  },
+  {
+   "id": "machine:rich_sand_supply",
+   "chapter": "machine:ore_province",
+   "title": {
+    "zh": "整批重砂",
+    "en": "Heavy sand haul"
+   },
+   "desc": {
+    "zh": "再往东一格是重砂矿区，深矿直接带重砂，省掉淘尾砂这一道。",
+    "en": "Deep ore there brings heavy sand straight out, no tailings washing needed."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:rich_dig"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "heavy_sand",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 16
+    }
+   ],
+   "optional": true,
+   "repeat_ms": 3600000
+  }
+ ]
+}

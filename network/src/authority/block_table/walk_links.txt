@@ -104,6 +104,7 @@ part	base:vault_line_trunk_red	4	9
 part	base:vault_line_trunk_yellow	6	9
 part	base:wire	0	0
 link	base:acclimator_t3	c00003ff
+link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
 link	base:air_final_t4	3ff
@@ -574,6 +575,7 @@ link	base:clump_rock	c0000000
 link	base:coal_block	c00003ff
 link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
+link	base:coke_oven	3ff
 link	base:cold_cabinet_t1	c00003ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
@@ -718,6 +720,7 @@ link	base:dense_core_unsealer	c00003ff
 link	base:dense_overflow_tap	c00003ff
 link	base:dense_progress_board	c00003ff
 link	base:desk_bell	3ff
+link	base:desulfur_ladle	3ff
 link	base:die_bonder_t5	3ff
 link	base:digger_final_t4	3ff
 link	base:dining_table	3ff
@@ -953,6 +956,7 @@ link	base:fusion_ring_segment_t6_ready	c00003ff
 link	base:fusion_ring_segment_t7	c00003ff
 link	base:fusion_ring_segment_t7_lit	c00003ff
 link	base:fusion_ring_segment_t7_ready	c00003ff
+link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
@@ -1024,6 +1028,7 @@ link	base:hopper_west	f000000
 link	base:hot_medium_cooler	3ff
 link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
+link	base:hot_stove	3ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
 link	base:incinerator_large_controller_t3	c00003ff
@@ -1048,6 +1053,7 @@ link	base:infusion_frame_t3	c00003ff
 link	base:infusion_table_t1	3ff
 link	base:infusion_table_t2	3ff
 link	base:infusion_table_t3	3ff
+link	base:ingot_mould	3ff
 link	base:injector_array_t3	c00003ff
 link	base:injector_t2	c00003ff
 link	base:inline_filter	c00003ff
@@ -1057,7 +1063,9 @@ link	base:inline_splitter	c00003ff
 link	base:inscription_table	c0000000
 link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
+link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
 link	base:kiln_ctrl_ready	3ff
@@ -1481,6 +1489,7 @@ link	base:rk_stage_line_t6	3ff
 link	base:rk_tank_printer_t7	3ff
 link	base:rk_tank_welder_t6	3ff
 link	base:rk_test_stand_t6	3ff
+link	base:roaster_t3	c00003ff
 link	base:robot_arm	3ff
 link	base:rod_payoff	3ff
 link	base:rod_spooler	3ff
@@ -1523,6 +1532,7 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
+link	base:shaking_table_t2	c00003ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1548,6 +1558,7 @@ link	base:ship_screw_t4	3ff
 link	base:ship_sprayer_t4	3ff
 link	base:ship_welder_t4	3ff
 link	base:sieve	c00003ff
+link	base:sieve_t2	c00003ff
 link	base:signal_cable	c00003ff
 link	base:signal_chip	f000000
 link	base:signal_chip_on	f000000
@@ -1665,12 +1676,14 @@ link	base:status_lamp	3ff
 link	base:steam_engine_t0	3ff
 link	base:steam_engine_t1	3ff
 link	base:steam_engine_t2	3ff
+link	base:steam_hammer_t3	c00003ff
 link	base:steam_relief_valve_t0	3ff
 link	base:steam_superheater_t3	c00003ff
 link	base:steam_tank_t0	3ff
 link	base:steam_valve_t3	c00003ff
 link	base:steel_blast_furnace_t3	3ff
 link	base:steel_coke_oven_t3	3ff
+link	base:steel_converter	3ff
 link	base:steel_converter_t3	3ff
 link	base:steel_rolling_mill_t3	3ff
 link	base:steel_strand_caster_t3	3ff
@@ -1740,6 +1753,7 @@ link	base:trim_tester_t5	3ff
 link	base:trophy_plaque	3ff
 link	base:trophy_plinth	3ff
 link	base:truck_final_t4	3ff
+link	base:tunnel_kiln	3ff
 link	base:turbine_condensate_outlet_t3	c00003ff
 link	base:turbine_controller_t3	c00003ff
 link	base:turbine_controller_t3_lit	c00003ff
