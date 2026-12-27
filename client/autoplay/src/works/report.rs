@@ -15,7 +15,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 6] = [
+const WORKS: [(&str, &str, &str, &str); 7] = [
+    (
+        "steam_line",
+        "蒸汽",
+        "蒸汽传动炼焦、熄焦、炼铁（作弊发机器和料）",
+        "",
+    ),
     (
         "tungsten_plate",
         "智能",
@@ -55,6 +61,7 @@ impl Bot {
             "particle_collector" => self.run_collector(),
             "tungsten_plate" => self.run_tungsten(),
             "two_fluids" => self.run_two_fluids(),
+            "steam_line" => self.run_steam(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
         let total = &self.diary.all;

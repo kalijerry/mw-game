@@ -45,38 +45,6 @@
    ]
   },
   {
-   "id": "machine:sea_salt",
-   "chapter": "machine:chem_salts",
-   "title": {
-    "zh": "蒸水取盐",
-    "en": "Salt from water"
-   },
-   "desc": {
-    "zh": "电解槽蒸干水得到盐，顺带出氯化镁。盐溶回水里就是盐水。",
-    "en": "Evaporating water gives salt and some magnesium chloride. Dissolved again, the salt becomes brine."
-   },
-   "pos": [
-    1,
-    0
-   ],
-   "requires": [
-    "machine:salt_cell"
-   ],
-   "tasks": [
-    {
-     "type": "have",
-     "item": "salt",
-     "count": 16
-    }
-   ],
-   "rewards": [
-    {
-     "type": "xp",
-     "amount": 20
-    }
-   ]
-  },
-  {
    "id": "machine:first_lye",
    "chapter": "machine:chem_salts",
    "title": {
@@ -84,15 +52,15 @@
     "en": "Lye from brine"
    },
    "desc": {
-    "zh": "电解盐水一次得氯、氢和碱块。氯和氢合成氯化氢，再溶水就是盐酸。",
-    "en": "Electrolyzing brine yields chlorine, hydrogen and lye. The two gases make hydrogen chloride, then acid."
+    "zh": "先蒸干水得盐，再溶成盐水去电解，一次得氯、氢和碱块。氯和氢合成氯化氢，再溶水就是盐酸。",
+    "en": "Evaporate water for salt, dissolve it and electrolyse the brine for chlorine, hydrogen and lye. Chlorine and hydrogen make hydrogen chloride, which in water is hydrochloric acid."
    },
    "pos": [
     2,
     0
    ],
    "requires": [
-    "machine:sea_salt"
+    "machine:salt_cell"
    ],
    "tasks": [
     {
@@ -125,7 +93,7 @@
     1
    ],
    "requires": [
-    "machine:sea_salt"
+    "machine:salt_cell"
    ],
    "tasks": [
     {
@@ -394,7 +362,7 @@
     -1
    ],
    "requires": [
-    "machine:sea_salt"
+    "machine:salt_cell"
    ],
    "tasks": [
     {

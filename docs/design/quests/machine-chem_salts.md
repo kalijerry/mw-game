@@ -1,6 +1,6 @@
 # 酸碱盐（machine:chem_salts）
 
-共 34 个任务。本文件由任务数据生成，不要手改。
+共 33 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -10,8 +10,7 @@
 | machine:dichloroethane | 氯气接乙烯 | machine:make_chlorine、machine:reactor | 机器产出 dichloroethane 2000 毫升 | catalyst ×4 |
 | machine:two_pass | 两转两吸：转化 | machine:make_sulfuric | 放置 chem_controller_t4 或 chem_controller_t5 或 chem_controller_t6 ×1；机器产出 converter_gas 4000 毫升 | powder_sulfur ×32 |
 | machine:persulfate | 电解过硫酸 | machine:sulfuric_supply | 放置 electrolyzer_t4 ×1；机器产出 persulfate_liquor 2000 毫升 | powder_sulfur ×32 |
-| machine:make_brine | 第一槽盐水 | machine:sea_salt | 机器产出 brine 2000 毫升 | salt ×8 |
-| machine:sea_salt | 蒸水取盐 | machine:salt_cell | 持有 salt ×16 | 经验 20 |
+| machine:make_brine | 第一槽盐水 | machine:salt_cell | 机器产出 brine 2000 毫升 | salt ×8 |
 | machine:sulfur_feed | 备硫 | machine:reactor | 持有 powder_sulfur 或 硫磺 或 硫矿石 ×32 | 经验 20 |
 | machine:contact_catalyst | 催化剂 | machine:reactor | 持有 catalyst ×16 | plate_aluminum ×8 |
 | machine:lime_milk | 化石灰乳 | machine:ammonia_soda | 机器产出 lime_milk 4000 毫升 | 熟石灰 ×16 |
@@ -20,8 +19,8 @@
 | machine:double_absorption | 两转两吸：吸收 | machine:two_pass | 放置 tower_controller_t3 ×1；机器产出 converter_gas 16000 毫升 | pipe ×16 |
 | machine:peroxide | 水解出双氧水 | machine:persulfate | 放置 tower_controller_t3 ×1；机器产出 hydrogen_peroxide 800 毫升 | pipe ×16 |
 | machine:make_chlorine | 收住氯气 | machine:make_brine | 机器产出 chlorine 4000 毫升 | wire ×8 |
-| machine:first_lye | 盐水出碱 | machine:sea_salt | 机器产出 lye ×8 | salt ×16 |
-| machine:magnesium_salt | 别扔氯化镁 | machine:sea_salt | 持有 magnesium_chloride ×8 | 经验 20 |
+| machine:first_lye | 盐水出碱 | machine:salt_cell | 机器产出 lye ×8 | salt ×16 |
+| machine:magnesium_salt | 别扔氯化镁 | machine:salt_cell | 持有 magnesium_chloride ×8 | 经验 20 |
 | machine:acid_etching | 硫酸蚀刻线 | machine:sulfur_feed、machine:contact_catalyst | 放置 pcb_etcher_t4 ×1 | catalyst ×4 |
 | machine:magnesium_recovery | 电解回收镁 | machine:magnesium_salt | 机器产出 magnesium ×12 | 经验 40 |
 | machine:acid_copper | 硫酸铜电解 | machine:sulfur_feed、machine:contact_catalyst | 放置 copper_cell_t4 ×1 | catalyst ×4 |

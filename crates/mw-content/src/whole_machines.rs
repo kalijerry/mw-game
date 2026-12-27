@@ -11,10 +11,13 @@ use serde_json::{json, Value};
 
 /// 全部主题，按模块名排序，一行一个；先后就是登记顺序。
 const TOPICS: &[Topic] = &[
+    crate::additive_items::TOPIC,
     crate::aircraft_items::TOPIC,
+    crate::bio_items::TOPIC,
     crate::cement_items::TOPIC,
     crate::coke_items::TOPIC,
     crate::cold_items::TOPIC,
+    crate::contract_items::TOPIC,
     crate::composite_items::TOPIC,
     crate::steam_water_items::TOPIC,
     crate::copperworks_items::TOPIC,
@@ -22,9 +25,11 @@ const TOPICS: &[Topic] = &[
     crate::beam_items::TOPIC,
     crate::display_items::TOPIC,
     crate::disposal_items::TOPIC,
+    crate::gate_items::TOPIC,
     crate::giant_items::TOPIC,
     crate::nanocarbon_items::TOPIC,
     crate::optics_items::TOPIC,
+    crate::orbit_station_items::TOPIC,
     crate::orbital_items::TOPIC,
     crate::photovoltaic_items::TOPIC,
     crate::press_line_items::TOPIC,

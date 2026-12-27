@@ -5,21 +5,25 @@
 use serde::Deserialize;
 
 use crate::content_shell::SHELL_CHEM_JSON;
-use crate::data::{FluidRecipeDef, Tier1};
+use crate::data::{FluidRecipeDef, MachineDef, Tier1};
 
 /// 追加配方的数据文件，顺序即编号顺序。
 const FILES: &[&str] = &[
     include_str!("../data/air_chem.json"),
+    include_str!("../data/gate_chem.json"),
     include_str!("../data/polymer_chem.json"),
     include_str!("../data/residue_chem.json"),
     include_str!("../data/plastic_grade_chem.json"),
     include_str!("../data/rare_gas_chem.json"),
     include_str!("../data/roast_chem.json"),
     include_str!("../data/fluorine_chem.json"),
+    include_str!("../data/motor_chem.json"),
 ];
 
 #[derive(Deserialize)]
 struct Extra {
+    #[serde(default)]
+    machines: Vec<MachineDef>,
     fluid_recipes: Vec<FluidRecipeDef>,
 }
 
@@ -36,9 +40,19 @@ pub(crate) fn extra_recipes() -> Result<Vec<FluidRecipeDef>, serde_json::Error> 
     Ok(out)
 }
 
+/// 追加文件里自带的设备。
+pub(crate) fn extra_machines() -> Result<Vec<MachineDef>, serde_json::Error> {
+    let mut out = Vec::new();
+    for text in FILES {
+        out.extend(serde_json::from_str::<Extra>(text)?.machines);
+    }
+    Ok(out)
+}
+
 /// 化工表连同追加配方。
 pub(crate) fn shell_chem_def() -> Result<Tier1, serde_json::Error> {
     let mut d: Tier1 = serde_json::from_str(SHELL_CHEM_JSON)?;
+    d.machines.extend(extra_machines()?);
     d.fluid_recipes.extend(extra_recipes()?);
     Ok(d)
 }

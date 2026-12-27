@@ -83,10 +83,8 @@ assembly_line_controller_t4
 assembly_line_controller_t5
 assembly_line_controller_t6
 assembly_line_controller_t7
-atlas
 augment_pod
 bag_pouch
-bag_single
 barricade
 battery
 battery_pack_t1
@@ -325,13 +323,11 @@ chamber_oxidizer_port_t3
 charcoal
 fuel_cell
 tnt
-charge_dock
 charge_pad_t1
 charge_pad_t3
 charge_priority_controller
 charm_magnet
 charm_nourish
-charm_pouch
 charm_reach
 charm_shield
 cheese
@@ -514,7 +510,6 @@ dam_wall_block
 data_card
 data_press
 daylight_sensor
-death_compass
 decay_generator_t1
 decay_pellet
 decay_pellet_spent
@@ -796,7 +791,6 @@ drive_t4
 drive_t5
 drive_t6
 drive_t7
-drop_collector
 dry_bush
 drying_rack
 dye_azure
@@ -1018,7 +1012,6 @@ fractionator_t2
 fractionator_t3
 frame_pack
 frame_stamper_t5
-frame_tool
 free_essence_vent
 freq_pouch
 freq_vault_harmony
@@ -1100,7 +1093,6 @@ growth_vat_t5
 guard_turret_t1
 guard_turret_t2
 guard_turret_t3
-guide_book
 hammer
 hand_crank
 hand_crank_t0
@@ -1138,7 +1130,6 @@ harmony_wood_sapling
 hatch_steel
 hatch_wood
 hazard_plate
-heal_pad
 herb_bundle
 herb_distillery
 herb_extract
@@ -1369,7 +1360,6 @@ log_redwood
 log_resin
 log_steam
 loom
-machete
 machine_mover
 map_frame
 marble
@@ -1419,7 +1409,6 @@ mix_sulfur_coal
 mixer_t2
 mixer_t3
 mixer_t4
-mod_bench
 module_blank
 module_pace
 module_range
@@ -1467,7 +1456,6 @@ outage_recorder
 pack_expedition
 pack_hose
 pack_linked
-pack_workbench
 paint_black
 paint_blue
 paint_green
@@ -1477,9 +1465,6 @@ paint_red
 paint_white
 paint_yellow
 paper
-parcel
-parcel_packer
-parcel_unpacker
 part_big_cell_core
 part_blast_plate
 part_convert_core
@@ -1503,7 +1488,6 @@ particle_array_output
 particle_array_shell
 particle_collector
 peat
-pedometer
 permafrost
 picture_frame
 pine_sprout
@@ -2155,11 +2139,9 @@ substrate
 sugar
 suit_battery_t2
 suit_battery_t3
-suit_battery_t4
 suit_core
 suit_drill_t2
 suit_drill_t3
-suit_drill_t4
 suit_gauge
 suit_helmet
 suit_insulation
@@ -2178,7 +2160,6 @@ superconductor_coil_t7
 superconductor_core
 survey_map_item
 survey_scroll
-surveyor_stake
 syrup_maple
 table
 tailings
@@ -2193,7 +2174,6 @@ tank_t2
 tar_residue
 target_block
 tea_dried
-temp_platform
 template_writer_t4
 thermal_pile
 thorn_shrub
@@ -2219,7 +2199,6 @@ tool_rock_saw_t3
 tool_sampling_needle
 tool_scraper
 tool_soil_probe
-tool_spear
 tool_transplant_spade
 tool_watering_can
 topsoil_loam
@@ -2229,7 +2208,6 @@ tower_controller_t3
 tower_controller_t4
 tower_controller_t5
 tower_layer
-training_dummy
 transfer_boost_kit
 transfer_node
 transfer_node_even
@@ -2243,7 +2221,6 @@ transformer_t5
 transformer_t6
 transformer_t7
 trim_tester_t5
-trinket_antidote_ring
 trophy_plaque
 trophy_plinth
 tube_aluminum
@@ -2283,7 +2260,6 @@ turbine_unit_t2
 turret_power_expander
 turret_upgrade_efficiency
 turret_upgrade_range
-turret_upgrade_rate
 turret_wall
 uv_lamp
 vacuum_dust
@@ -2527,7 +2503,6 @@ wafer_stepper_t7
 wand_cap_t1
 wand_cap_t2
 wand_cap_t3
-wand_copper
 wand_focus_blank
 wand_focus_fill
 wand_focus_gather
@@ -2540,14 +2515,12 @@ wand_shaft_copper
 wand_shaft_gold
 wand_shaft_iron
 wand_shaft_steel
-wand_steel
 wand_t1
 wand_t2
 wand_t3
 wand_wood
 warehouse
 warning_sign
-warp_shard
 washer_t1
 washer_t2
 washer_t3

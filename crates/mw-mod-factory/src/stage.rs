@@ -23,6 +23,20 @@ impl FactoryStage {
         &self.ops
     }
 
+    /// 只含一步整体搬迁的差量：把 `from` 处机器的内容挪到 `to` 停放。
+    pub fn haul(from: [Coord; 3], to: [Coord; 3]) -> Self {
+        let [x, y, z] = to;
+        let op = FactoryOp {
+            kind: Kind::Haul,
+            pos: from,
+            item: format!("{x} {y} {z}"),
+            n: 1,
+        };
+        Self {
+            ops: vec![Applied { op }],
+        }
+    }
+
     /// 本差量里对同一机器、同一物品、同一种类已暂存的件数合计。
     pub fn staged(&self, kind: Kind, pos: [Coord; 3], item: &str) -> u32 {
         self.ops

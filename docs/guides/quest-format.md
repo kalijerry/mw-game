@@ -120,7 +120,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `plant:output/<厂名>`：一座整厂从出料口运出货，按件记，流体每 100 毫升算一件。厂名是终端方块 `plant_terminal_<…>` 对应的类型名（`steel`、`glass`、`cement`、`water`、`alum`、`copper` 等，见 `crates/mw-factory-host/src/plants/`）。加上 `/<货>`（物品或流体键，如 `plant:output/steel/ingot_steel`）只算这一种。任务用带货名的写法：不带的会把煤气、废水这类副产也算进去。
 - `structure:formed/<蓝图编号>`：自家多方块每次成形记一次，重启不重复记；任务解锁前搭好的，拆一块装回去即可。编号是 `smelter`、`steam_turbine`、`brick_boiler`、`fusion_ring`、`vault_tower`、`storage_array` 等，全表见 `client/play/tests/quest_signals/`。
 - 上面两项的归属和机器产出相同，按最后放置或操作终端、控制器的人认。
-- `gate:segment_checked`、`gate:trial`：跃迁门每验收过一段、每次试点火成功记一次。
+- `gate:segment_hoisted`、`gate:segment_checked`、`gate:trial`、`gate:calibrated`、`gate:ignited`、`gate:voyage`：跃迁门每吊上一段、每验收过一段、每次试点火成功、十二扇区校准完、点亮、每趟远航回港各记一次。
 - `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
 - `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
 - `supply:landed`：一颗物料胶囊送到拆包器记一次。以上几样归全服，在线的每支队伍各记一份。
@@ -129,6 +129,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。
 - `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
+- `contract:signed`、`contract:sample`、`contract:batch`、`contract:swap`、`contract:crates`：工程合同签下一张、一套样品过检、一批过检、换购一个分项、一套成套箱封好时记一次。区域项目每期记 `contract:phase:<合同编号>:<期数>`，整张办完记 `contract:done:<合同编号>`；全表见 `crates/mw-mod-contract/src/lib.rs` 的 `SIGNALS`。合同归全服，在线的每支队伍各记一份。
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
 - `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
@@ -137,6 +138,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
+- `kitchen:ware/cookware_icebox`、`kitchen:ware/cookware_steamer`：把冰盒、蒸笼装进灶台记一次。炊具不是方块，不能用 place。
 - `bee:specimen_take`、`bee:specimen_put`：从蜂箱或实验室取出、放入一只蜂记一次。
 - `farm:shift_temp`、`farm:shift_humid`：温室调一档温度、湿度记一次。
 - `farm:fertilize`、`farm:water`：在温室、农场管理器或苗圃的页面上施肥、浇水成功记一次。
@@ -153,7 +155,10 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 ```json
 {"type": "signal", "key": "made_fluid:sulfur_dioxide", "count": 16000}
 {"type": "signal", "key": "made:steel_ingot", "count": 64}
+{"type": "signal", "key": "made_fluid:methane/waste_water", "count": 4000}
 ```
+
+- 只认某一种做法时，在产物后面加 `/<用料>`：`made:<产物>/<用料>`、`made_fluid:<产物>/<用料>`。用料写这条配方吃的任一样物品或流体，挑别的做法不用的那样。数量仍按产物算。`quest_data` 会核对确有一条机器配方同时含这两样。
 
 - 只算解锁之后做出来的。手工、工作台合成和不接工厂的炉子不算（合成用 `craft`）。
 - 记给最后放置或操作那台机器的人所在的队伍；没记到人时记给所在地块的队伍，再不然全服只有一队在线就记给它。

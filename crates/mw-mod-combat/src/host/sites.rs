@@ -156,6 +156,13 @@ impl CombatHost {
                 };
                 let cap = tier.stats().2.saturating_mul(super::rigs::RIG_CAP_SHOTS);
                 self.send(now_ms, &format!("rig {x} {y} {z} {tier_num} {cap}"));
+                // 三级塔在工作台装好射程、节能两个插槽和供电扩展。
+                if kind == SiteKind::GuardTurretT3 {
+                    for part in ["range", "efficiency"] {
+                        self.send(now_ms, &format!("rig_up {x} {y} {z} {part}"));
+                    }
+                    self.send(now_ms, &format!("rig_expander {x} {y} {z}"));
+                }
             } else {
                 self.send(now_ms, &format!("{} {x} {y} {z}", kind.verb()));
             }

@@ -4,7 +4,10 @@
 //! 配方怎么连成一行见 [`chain`]，这里只管在世界里照着做。
 
 mod chain;
+mod drive;
+mod layout;
 mod run;
+mod water;
 
 use crate::bot::{Bot, Stuck};
 use crate::know::{How, Way};
@@ -14,7 +17,7 @@ use std::collections::BTreeMap;
 
 /// 一批最多做几次：再多，副产物会把没接管的罐装满。
 pub(crate) const MOST_RUNS: u32 = 4;
-/// 不用的取水机。
+/// 不用电、贴着水面抽水的取水机。
 const SHORE_PUMP: &str = "water_pump_t0";
 
 /// 这条配方要摆哪台机器：配方要的档位可能比工位名高。
@@ -43,9 +46,10 @@ impl Bot {
         let book = mw_play::station_book()?;
         let plan = {
             let machine = |r: &FluidRecipe| machine_of(&book, r);
-            // 零档取水机要紧挨着天然水面，代玩不会找；改用抽地下水脉的。
+            // 零档取水机要先有两桶天然水：有创造电源的场地直接用抽地下水脉的。
+            let cheat = self.free(layout::FREE_SOURCE) > 0;
             let cost = |k: &str| match k {
-                SHORE_PUMP => f64::INFINITY,
+                SHORE_PUMP if cheat => f64::INFINITY,
                 _ => self.book.cost(k),
             };
             let catalog = Catalog {

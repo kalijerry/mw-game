@@ -284,6 +284,10 @@
 - 服务器（`server_node`）：装配台的产物，在架上用一段时间就报废。
 - 光模块装配台（`dc_bench_optical`）：服务器插两只光模块，成为光互连服务器（`server_node_optical`）。
 - 光互连机柜（`dc_rack_optical`）：吃光互连服务器，耗电是普通机柜三倍、冷却水两倍。用光纤接到交换机柜（两端相距不超过 4 格，可经已接上的光互连机柜接力，一台交换机柜最多带 8 台）的每台给 6 份算力、订单调度上顶两台；没接上的和普通机柜一样。
+- 神经机架（`dc_rack_neural`）：吃排产神经处理器和营养液，排出废培养液。要接电（机架）、数据（`mw-bioprocess` 的环网接到交换机柜）、营养和废液四路。
+- 预测机架（`dc_rack_predictive`）：普通服务器机柜换上预测维护处理器，同样的服务器和电跑两倍时间，另外要一路营养液。
+
+神经机架的规则在 `crates/mw-bioprocess`：面挨面的机架是一个供养环，共用管路更省，环里有一台没在跑就整环停；分成几个环互不牵连。认方块和存档归 `mw-mod-bioprocess`。数值都是暂定。
 
 ## 33 火箭厂和发射场
 
@@ -365,6 +369,17 @@
 | base:mask_blank | 掩模基板 | — | 镀了铬、等着写图形的玻璃板 | circuits |
 | base:photomask | 掩模版 | — | 光刻机曝光用的图形底版，用几批就报废 | circuits |
 
+## 37 生物制造和神经处理器
+
+智能时代。菌种由通用培养基起步，不用养蜂和种地。分批发酵在化工控制器上做，换产品快；连续线在生物厂房里做，产量高但一套只出一种。缺蒸汽、压缩空气或营养液只停在当前这一步，补上接着做，料不会坏。厂房要洁净度 90 和排风。培养出的神经组织接上电极后按用途训练成排产、图像检测或预测维护处理器，改用途要重新训练。副产各有去处：废培养液进沼气，死细胞做肥料或饲料，层析废液回收盐。生物塑料和酶给化工省能耗，都是支线做法，不是任何主线材料的唯一来源。数值都是暂定。
+
+设备和材料登记在 `crates/mw-content/src/bio_items.rs`，流体和流体配方在 `data/topics/bio.json`：
+
+- 生物厂房终端（`plant_terminal_bio`）：围合厂房的终端。
+- `bio_sterilizer`、`bio_seed_tank`、`bio_fermenter`、`bio_centrifuge`、`bio_chromatograph`：灭菌、接种、连续发酵、离心、层析。
+- `bio_seeder`、`bio_perfusion`、`bio_inspector`、`bio_bonder`：支架接种、灌流培养、成熟检测、电极接合。
+- 神经检测台（`pcb_tester_neural`）：电路板厂的检测工位换上图像检测处理器，更省电。
+- 中间料：菌种（`industrial_strain`）、粗酶（`crude_enzyme`）、酶制剂（`enzyme_prep`）、生物塑料（`bioplastic_resin`）、凝胶支架（`gel_scaffold`）、接种支架、生组织和成熟组织、电极阵列（`electrode_array`）、神经组织（`neural_tissue`）、三种处理器（`processor_schedule` `processor_vision` `processor_predict`）。
 ## 37 纳米碳厂
 
 智能时代的厂。进料是镍或铁催化剂（装配机用氧化铝和金属粉做）、轻气、乙烯、铜箔、盐酸和塑料板。催化剂决定长出来的是什么：镍床快，出短管，只能做导电填料；铁床慢，出长管阵列，能纺长丝；铜箔上长石墨烯。尾气里的氢和洗出来的废酸从流体出口出去，催化金属洗回成金属粉。厂房要排风。设备和料登记在 `crates/mw-content/src/nanocarbon_items.rs`，工序在 `crates/mw-factory-host/src/plants/nano.rs`。数值都是暂定。
@@ -411,6 +426,44 @@
 - 贮箱胶接工装（`comp_tank_bond_t6`）：厂房内设备，板、梁和铝板胶接成火箭贮箱。
 
 厂内流转的料：碳纤维预浸料（`prepreg`）、装袋梁坯（`bagged_beam`）、装袋板坯（`bagged_panel`）、固化梁坯（`cured_beam`）、固化板坯（`cured_panel`）、待检梁（`trimmed_beam`）、待检板（`trimmed_panel`）、复合材料承力梁（`composite_beam`）、复合材料蒙皮板（`composite_panel`）、带缺陷层压件（`flawed_laminate`）、复合材料边角料（`composite_offcut`）、磨碎短纤（`chopped_fiber`）。
+
+## 39 增材车间
+
+智能时代的车间。进料是海绵钛、高温合金锭、铝锭、氩气和氮气。金属先雾化成粉，筛成细粉和粗粉：细粉打内部流道，粗粉打得快。打印坯经热等静压闭合孔洞，再做断层扫描，扫描良率看开工时的洁净度，废件回炉。打印用保守参数，还没接工艺窗口。设备和料登记在 `crates/mw-content/src/additive_items.rs`，工序在 `crates/mw-factory-host/src/plants/additive.rs`。数值都是暂定。
+
+布局规则：筛分机、回收筛和掺混机是粉尘工位，雾化塔和热等静压炉是热源。粉尘工位主格离任何热源主格的水平距离（两个方向取大的）不到 10 格就停机，终端报“粉末工位离熔炼和热压设备太近”。规则在 `crates/mw-mod-plant`。
+
+用处：扫描台出的叶片就是涂层燃机叶片；喷注器让火箭发动机省一半钛板和铜板；换热芯做裂变堆热均衡块；一体关节壳让关节模组不再要减速器；补件打印机直接出钛齿轮。原来的做法都不变。一体件没有单独的损坏和维修规则。
+
+- 增材车间终端（`plant_terminal_additive`）：围合厂房的终端，洁净达标就开工。
+- 钛气雾化塔（`am_atomizer_ti`）：厂房内热源设备，海绵钛在氩气里雾化成粉。
+- 镍合金气雾化塔（`am_atomizer_ni`）：厂房内热源设备，高温合金锭用氩氮混合气雾化。
+- 铝气雾化塔（`am_atomizer_al`）：厂房内热源设备，铝锭在氮气里雾化。
+- 钛粉筛分机（`am_sieve_ti`）：粉尘工位，钛粉分细粗，超差的回炉。
+- 镍粉筛分机（`am_sieve_ni`）：粉尘工位，镍合金粉分细粗。
+- 铝粉筛分机（`am_sieve_al`）：粉尘工位，铝粉分细粗。
+- 镍旧粉回收筛（`am_recover_ni`）：粉尘工位，镍旧粉回筛成细粉，有损耗。
+- 钛旧粉回收筛（`am_recover_ti`）：粉尘工位，钛旧粉回筛成细粗两份。
+- 新旧粉掺混机（`am_blender_ni`）：粉尘工位，旧粉掺粗粉接着用。
+- 叶片打印机（`am_print_blade`）：厂房内设备，细粉打带冷却流道的叶片坯。
+- 掺旧粉叶片打印机（`am_print_blade_aged`）：厂房内设备，掺旧粉打叶片坯，出坯少一件。
+- 喷注器打印机（`am_print_injector`）：厂房内设备，打整体喷注器坯。
+- 换热器细粉打印机（`am_print_exchanger`）：厂房内设备，细粉打换热芯，慢而省粉。
+- 换热器粗粉打印机（`am_print_exchanger_fast`）：厂房内设备，粗粉打换热芯，快而费粉。
+- 关节壳细粉打印机（`am_print_shell`）：厂房内设备，细粉打关节壳。
+- 关节壳粗粉打印机（`am_print_shell_fast`）：厂房内设备，粗粉打关节壳。
+- 补件打印机（`am_print_gear`）：厂房内设备，粗粉直接打钛齿轮补件。
+- 叶片热等静压炉（`am_hip_blade`）：厂房内热源设备，叶片坯热等静压。
+- 喷注器热等静压炉（`am_hip_injector`）：厂房内热源设备，喷注器坯热等静压。
+- 换热器热等静压炉（`am_hip_exchanger`）：厂房内热源设备，换热器坯热等静压。
+- 关节壳热等静压炉（`am_hip_shell`）：厂房内热源设备，关节壳坯热等静压。
+- 叶片断层扫描台（`am_scan_blade`）：厂房内设备，断层扫描出燃机叶片。
+- 喷注器断层扫描台（`am_scan_injector`）：厂房内设备，断层扫描出喷注器。
+- 换热器断层扫描台（`am_scan_exchanger`）：厂房内设备，断层扫描出换热芯。
+- 关节壳断层扫描台（`am_scan_shell`）：厂房内设备，断层扫描出关节壳。
+- 惰性气体手套箱（`am_inert_station`）：筛分机和掺混机旁的手套箱模块。
+
+厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）。
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。

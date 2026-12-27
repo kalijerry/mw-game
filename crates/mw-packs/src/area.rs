@@ -68,9 +68,10 @@ pub struct AreaTool {
     ready_ms: u64,
 }
 
-/// 物品键是不是区域建造器，返回型号 1 到 3。
+/// 物品键是不是区域建造器，返回型号 1 到 3；木延展杖用 0，只填一条直线。
 pub fn builder_tier(key: &str) -> Option<u8> {
     match key {
+        "wand_wood" => Some(0),
         "area_builder_l1" => Some(1),
         "area_builder_l2" => Some(2),
         "area_builder_l3" => Some(3),
@@ -119,7 +120,7 @@ impl AreaTool {
         if let Some(edge) = known(&self.gear) {
             return Ok((id, edge));
         }
-        let cmd = format!("area_build {id} l{tier}");
+        let cmd = format!("area_build {id} l{}", tier.max(1));
         self.gear.command(now_ms, cmd.as_bytes())?;
         Ok((id, known(&self.gear).ok_or("建造器未登记")?))
     }
@@ -142,8 +143,17 @@ impl AreaTool {
         if now_ms < self.ready_ms {
             return Err(AreaError::Busy(self.ready_ms - now_ms));
         }
-        let (id, edge) = self.ensure(tier, now_ms).map_err(AreaError::Rule)?;
         let [a, b] = corners;
+        let wand = tier == 0;
+        if wand
+            && (!matches!(job, AreaJob::Fill(_)) || (0..3).filter(|&i| a[i] != b[i]).count() > 1)
+        {
+            return Err(AreaError::BadBlock);
+        }
+        let (id, mut edge) = self.ensure(tier, now_ms).map_err(AreaError::Rule)?;
+        if wand {
+            edge = 9;
+        }
         if (0..3).any(|i| delta(a[i], b[i]).unsigned_abs() >= edge) {
             return Err(AreaError::TooBig(edge));
         }
@@ -185,11 +195,25 @@ impl AreaTool {
             block: block.0,
             budget_ms: volume * 1000,
         };
+        // 随身改装件各生效一次，不写进共用建造器账本，取出即还原。
+        let has = |key| !wand && items.id(key).is_some_and(|item| inv.inv.count(item) > 0);
+        let fast = has("area_upgrade_rate");
+        let saving = has("area_upgrade_saving");
         let mut host = Host::new(world, inv, items, &mut self.charge, free);
-        let report = self
+        host.manual = wand;
+        host.saving = saving;
+        let mut report = self
             .gear
             .area_run(&req, &mut host)
             .map_err(AreaError::Rule)?;
+        if wand {
+            report.energy_used = 0;
+        } else if saving {
+            report.energy_used = report.energy_used.div_ceil(2);
+        }
+        if fast {
+            report.elapsed_ms = report.elapsed_ms.div_ceil(2);
+        }
         if !free {
             self.ready_ms = now_ms + report.elapsed_ms;
         }

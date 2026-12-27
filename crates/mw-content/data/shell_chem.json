@@ -215,6 +215,28 @@
    "tanks_out": []
   },
   {
+   "block": "base:contract_desk",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:contract_site",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
    "block": "base:launch_pad_t6",
    "station": "plant_port",
    "tier": 6,
@@ -3610,12 +3632,8 @@
      1
     ],
     [
-     "gear_aluminum",
-     2
-    ],
-    [
-     "wire",
-     4
+     "motor_constant",
+     1
     ],
     [
      "rubber_gasket",
@@ -3648,6 +3666,10 @@
    "items": [
     [
      "drive_t4",
+     1
+    ],
+    [
+     "motor_speed",
      1
     ],
     [
@@ -6671,190 +6693,6 @@
   {"key": "recover_solvent_t4", "station": "tower_t4", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 800]], "time_ms": 8000, "energy": 160},
   {"key": "recover_solvent_t5", "station": "tower_t5", "inputs": [["waste_solvent", 1000]], "outputs": [["solvent", 900]], "time_ms": 8000, "energy": 160},
   {
-   "key": "warp_truss",
-   "station": "foundry_controller_t3",
-   "min_tier": 5,
-   "items": [
-    [
-     "plate_steel",
-     32
-    ],
-    [
-     "rod_steel",
-     16
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_titanium",
-     800
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_truss",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 3200
-  },
-  {
-   "key": "warp_footing",
-   "station": "mixer_t2",
-   "min_tier": 4,
-   "items": [
-    [
-     "concrete",
-     48
-    ],
-    [
-     "plate_rubber",
-     8
-    ]
-   ],
-   "inputs": [
-    [
-     "bitumen",
-     400
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_footing",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 1600
-  },
-  {
-   "key": "warp_window",
-   "station": "caster_t2",
-   "min_tier": 5,
-   "items": [
-    [
-     "substrate_glass",
-     16
-    ],
-    [
-     "profile_aluminum",
-     4
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_silver",
-     400
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_window",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 3200
-  },
-  {
-   "key": "warp_bus",
-   "station": "chem_controller",
-   "min_tier": 5,
-   "items": [
-    [
-     "copper_busbar",
-     32
-    ],
-    [
-     "wire_silver",
-     8
-    ]
-   ],
-   "inputs": [
-    [
-     "sulfuric_acid",
-     500
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_bus",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 3200
-  },
-  {
-   "key": "warp_field_board",
-   "station": "caster_t2",
-   "min_tier": 5,
-   "items": [
-    [
-     "control_board_t5",
-     8
-    ],
-    [
-     "copper_plate",
-     8
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_solder",
-     400
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_field_board",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 3200
-  },
-  {
-   "key": "warp_solver",
-   "station": "chem_controller",
-   "min_tier": 5,
-   "items": [
-    [
-     "server_node",
-     2
-    ],
-    [
-     "plate_steel",
-     8
-    ]
-   ],
-   "inputs": [
-    [
-     "distilled_water",
-     2000
-    ],
-    [
-     "light_oil",
-     500
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "warp_solver",
-     1
-    ]
-   ],
-   "time_ms": 20000,
-   "energy": 3200
-  },
-  {
    "key": "coat_tungsten_platinum",
    "station": "caster_t2",
    "min_tier": 5,
@@ -7099,6 +6937,66 @@
    ],
    "time_ms": 10000,
    "energy": 1600
+  },
+  {
+   "key": "bore_soft_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_soft", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_soft_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_soft_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_soft", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_soft_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_medium_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_medium", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_medium_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_medium_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_medium", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_medium_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_hard_light",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_hard", 1], ["well_mud_light", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_hard_light", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
+  },
+  {
+   "key": "bore_hard_heavy",
+   "station": "pump_rig_t3",
+   "items": [["well_bit_hard", 1], ["well_mud_heavy", 1], ["well_casing", 1]],
+   "inputs": [["water", 500]],
+   "outputs": [["bore_hard_heavy", 1000]],
+   "time_ms": 2000,
+   "energy": 200,
+   "source": true
   }
  ]
 }
