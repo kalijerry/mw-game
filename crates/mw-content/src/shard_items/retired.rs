@@ -174,6 +174,12 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    "surveyor_stake",
+    "drop_collector",
+    "mod_bench",
+    "charge_dock",
+    "training_dummy",
+    "heal_pad",
     // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
     "relief_table",
     "safe",

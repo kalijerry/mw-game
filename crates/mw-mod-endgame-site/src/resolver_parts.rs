@@ -54,6 +54,7 @@ pub struct ResolverIds {
     /// 样本物品到样本等级。
     pub(crate) samples: BTreeMap<u32, u8>,
     pub(crate) yields: Vec<(u32, u32)>,
+    pub(crate) mark: Option<u32>,
     pub(crate) gas: Option<u32>,
     pub(crate) hot: Option<u32>,
 }
@@ -73,6 +74,7 @@ impl ResolverIds {
                 .iter()
                 .filter_map(|&(k, n)| Some((item(k)?, n)))
                 .collect(),
+            mark: item("star_mark_crystal"),
             gas: fluid(MEDIUM_GAS),
             hot: fluid(MEDIUM_HOT),
         }
