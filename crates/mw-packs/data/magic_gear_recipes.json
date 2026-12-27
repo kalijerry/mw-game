@@ -34,5 +34,8 @@
 {"id": "magic_decay_steel_shovel_t4", "station": "workbench", "shapeless": ["infused_shovel_t3", "decay_steel_ingot", "decay_steel_ingot", "decay_steel_ingot"], "output": {"item": "decay_steel_shovel_t4", "count": 1}},
 {"id": "magic_decay_steel_shovel_t5", "station": "workbench", "shapeless": ["decay_steel_shovel_t4", "decay_steel_ingot", "decay_steel_ingot", "ingot_titanium", "ingot_titanium"], "output": {"item": "decay_steel_shovel_t5", "count": 1}},
 {"id": "magic_work_hood_t2", "station": "workbench", "shapeless": ["work_hood_t1", "cloth", "cloth", "plate_bronze", "plate_bronze"], "output": {"item": "work_hood_t2", "count": 1}},
-{"id": "magic_work_hood_t3", "station": "workbench", "shapeless": ["work_hood_t2", "cloth", "cloth", "plate_steel", "plate_steel"], "output": {"item": "work_hood_t3", "count": 1}}
+{"id": "magic_work_hood_t3", "station": "workbench", "shapeless": ["work_hood_t2", "cloth", "cloth", "plate_steel", "plate_steel"], "output": {"item": "work_hood_t3", "count": 1}},
+{"id": "magic_potion_bottle", "station": "workbench", "shapeless": ["glass", "glass", "glass"], "output": {"item": "potion_bottle", "count": 3}},
+{"id": "magic_brew_base_breath", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "cloth"], "output": {"item": "brew_base_breath", "count": 1}},
+{"id": "magic_brew_base_heat", "station": "workbench", "shapeless": ["herb_extract", "potion_bottle", "coke"], "output": {"item": "brew_base_heat", "count": 1}}
 ]}

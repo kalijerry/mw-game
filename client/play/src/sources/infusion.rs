@@ -15,7 +15,9 @@ const GARMENTS: &[(&str, Option<&str>)] = &[
     ("work_hood_t1", None),
 ];
 /// 熬釜收的基料，与 `mw-mod-magic` 的站点一致。
-const POTIONS: [&str; 5] = ["swift", "light", "hardy", "keen", "deft"];
+const POTIONS: [&str; 7] = [
+    "swift", "light", "hardy", "keen", "deft", "breath", "heat",
+];
 
 pub(super) fn add(b: &mut Book<'_>) {
     for r in INFUSION_RECIPES {
