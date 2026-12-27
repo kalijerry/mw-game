@@ -17050,6 +17050,16 @@
         "template": "tag_plate"
       }
     },
+    "base:flywheel_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_battery_amber_t2",
+        "side": "tech_pearl_machine_battery_amber_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
+    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -29666,6 +29676,16 @@
         "down": "ruin_floor",
         "side": "ruin_stair",
         "up": "ruin_floor"
+      },
+      "model": "faces"
+    },
+    "base:salt_heat_store_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_battery_amber_t3",
+        "side": "tech_pearl_machine_battery_amber_t3",
+        "up": "tech_pearl_top_t3"
       },
       "model": "faces"
     },
@@ -53638,6 +53658,39 @@
         "all": "tech_pearl_shell_frost"
       },
       "model": "faces"
+    },
+    "base:wind_turbine_composite": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_metal": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
+    },
+    "base:wind_turbine_wood": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces",
+      "rig": "windmill"
     },
     "base:wire": {
       "arm": "cable_t0_arm",

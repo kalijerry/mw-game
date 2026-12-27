@@ -67,7 +67,7 @@ fn every_shell_item_has_exactly_one_provisional_recipe() {
 
 // 水车和风车在工作台上做：第一台装配机要靠它们带动。
 const HAND_STATIONS: &str =
-    "waterwheel_t0 waterwheel_t1 wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench lime_kiln lime_pit sieve crucible_furnace";
+    "waterwheel_t0 waterwheel_t1 wind_hub wind_turbine_wood wind_turbine_metal wind_turbine_composite earth_kiln grain_mill anvil tanning_vat bone_bench lime_kiln lime_pit sieve crucible_furnace";
 const WALLS: &str = "lime_plaster_wall mortar_brick_wall mortar_cobble_wall lime_floor_tile polished_stone polished_limestone glazed_brick_wall";
 
 #[test]
@@ -144,8 +144,9 @@ fn recipe_split_follows_machine_families() {
         .all(|r| r.station == "assembler"));
     // 行为映射：上面的升级机器，加各系列的起始档与没有升级关系的设备。
     let mut want_mapped = want;
-    want_mapped
-        .retain(|k| !k.starts_with("waterwheel") && k != "wind_hub" && !WALLS.contains(k.as_str()));
+    want_mapped.retain(|k| {
+        !k.starts_with("waterwheel") && !k.starts_with("wind_") && !WALLS.contains(k.as_str())
+    });
     want_mapped.insert("press_t5".to_string());
     for k in [
         "washer_t1",

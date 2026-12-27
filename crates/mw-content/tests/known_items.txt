@@ -1058,6 +1058,7 @@ fluid_pipe_t4
 fluid_pipe_t5
 fluid_pipe_t6
 fluid_pipe_t7
+flywheel_t2
 former_t1
 former_t2
 former_t3
@@ -2040,6 +2041,7 @@ ruin_stair
 rune_blank
 saddle
 salt
+salt_heat_store_t3
 sample_case
 sample_supplement
 sampler_t2
@@ -2740,6 +2742,9 @@ wild_hive_frost
 wild_hive_marsh
 wind_hub
 wind_tower_segment
+wind_turbine_composite
+wind_turbine_metal
+wind_turbine_wood
 wire
 wire_aluminum
 wire_bonder_t5
