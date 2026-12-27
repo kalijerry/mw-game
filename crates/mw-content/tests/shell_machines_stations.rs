@@ -25,7 +25,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
     // 每个工位的配方条数由 ore_recipes 与 ore_grade_recipes 独立数出：
     // 洗选 = 铁/铜粉 2 + 铁/铜矿块 2 + 锡/锌/铅/银/铬/铀 6 = 10；
-    // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7 = 11；
+    // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7 + 铱矿 1 = 12；
     // 熔炼 = 铁/铜/铅(炉渣) 3 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 + 铝土精矿 1 = 13。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 10),
@@ -36,7 +36,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
                 "separator_t5",
                 "separator_t6",
             ],
-            11,
+            12,
         ),
         (vec!["furnace_t2", "furnace_t3"], 13),
     ] {
