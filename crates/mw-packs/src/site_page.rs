@@ -26,7 +26,7 @@ mod expedition;
 mod farm;
 #[cfg(feature = "magic")]
 mod generator;
-#[cfg(feature = "farm")]
+#[cfg(feature = "machine")]
 mod gravity;
 #[cfg(feature = "farm")]
 mod greenhouse;
@@ -68,6 +68,7 @@ mod research;
 mod station;
 #[cfg(feature = "magic")]
 mod textile;
+#[cfg(feature = "machine")]
 mod warp_gate;
 mod wire;
 
