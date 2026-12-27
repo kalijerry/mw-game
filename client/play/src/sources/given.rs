@@ -61,5 +61,7 @@ given! {
     "ore_chunk_clump_a" Plant "orbit"; "ore_chunk_clump_b" Plant "orbit";
     "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
     "vehicle_drone_used" Plant "orbit";
+    "propellant_can" Plant "rocket"; "rocket_sounding" Plant "rocket"; "rocket_carrier" Plant "rocket";
+    "pv_cell_fine" Plant "solar";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst";
 }
