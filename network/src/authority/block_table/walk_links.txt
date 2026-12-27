@@ -555,11 +555,6 @@ link	base:cleanroom_door	3ff
 link	base:cleanroom_door_open	3ff
 link	base:cleanroom_panel	c00003ff
 link	base:cleanroom_wall	c00003ff
-link	base:climate_hood_humid_down_t2	c00003ff
-link	base:climate_hood_humid_up_t2	c00003ff
-link	base:climate_hood_temp_down_t2	c00003ff
-link	base:climate_hood_temp_up_t2	c00003ff
-link	base:climate_probe	c00003ff
 link	base:clock_block	cf000000
 link	base:clock_block_10	cf000000
 link	base:clock_block_2	cf000000
@@ -860,8 +855,6 @@ link	base:exp_pump	c00003ff
 link	base:exp_sluice	3ff
 link	base:farm_frame	c00003ff
 link	base:farm_manager_t2	c00003ff
-link	base:farm_port_fluid_t2	c00003ff
-link	base:farm_port_item_t2	c00003ff
 link	base:farmland	c0000000
 link	base:farmland_rich	c00003ff
 link	base:feast_table	3ff
@@ -996,18 +989,12 @@ link	base:glass_temperer_t4	3ff
 link	base:glass_white	80000000
 link	base:glass_yellow	80000000
 link	base:glassy_rock	c0000000
-link	base:grain_bin	c00003ff
 link	base:grain_mill	c00003ff
 link	base:grand_turbine_controller_t6	c00003ff
 link	base:grand_turbine_controller_t6_lit	c00003ff
 link	base:grand_turbine_controller_t6_ready	c00003ff
 link	base:grass	c0000000
 link	base:gravel	c0000000
-link	base:greenhouse_port_fluid	c00003ff
-link	base:greenhouse_port_item	c00003ff
-link	base:greenhouse_port_power	c00003ff
-link	base:greenhouse_shell	c00003ff
-link	base:greenhouse_slot	c00003ff
 link	base:greenhouse_t3	c00003ff
 link	base:greenhouse_t4	c00003ff
 link	base:grid_diode	c00003ff
@@ -1018,7 +1005,6 @@ link	base:grind_cyclone	3ff
 link	base:grind_feeder	3ff
 link	base:grindstone	c00003ff
 link	base:grow_lamp	3ff
-link	base:grow_lamp_t1	c00003ff
 link	base:growth_vat_t5	c00003ff
 link	base:guard_turret_t1	c00003ff
 link	base:guard_turret_t2	c00003ff
@@ -1031,7 +1017,6 @@ link	base:harmony_wood_log	c00003ff
 link	base:harmony_wood_planks	c00003ff
 link	base:hatch_steel	3ff
 link	base:hatch_steel_open	3ff
-link	base:hay_bale	c00003ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:herb_distillery	c00003ff
@@ -1240,7 +1225,6 @@ link	base:pipe_rack	c00003ff
 link	base:pipe_sink	c00003ff
 link	base:plank_slab:double	c0000000
 link	base:planks	c00003ff
-link	base:planks_resin	c00003ff
 link	base:plant_column	c00003ff
 link	base:plant_control	3ff
 link	base:plant_cooler	3ff
@@ -1532,7 +1516,6 @@ link	base:server_room_controller_t3	c00003ff
 link	base:server_room_controller_t4	c00003ff
 link	base:server_room_controller_t5	c00003ff
 link	base:sewing_table	3ff
-link	base:shade_hood	c00003ff
 link	base:sheet_glass	80000000
 link	base:sheet_glass_black	80000000
 link	base:sheet_glass_blue	80000000
@@ -1711,7 +1694,6 @@ link	base:tank_t1	c00003ff
 link	base:tank_t2	c00003ff
 link	base:target_block	f000000
 link	base:template_writer_t4	c00003ff
-link	base:tender_t1	c00003ff
 link	base:thermal_pile	c00003ff
 link	base:threshold_switch	c00003ff
 link	base:tier_plaque	c00003ff
@@ -1975,17 +1957,12 @@ link	base:wet_sponge	c00003ff
 link	base:wild_bamboo_grove	3ff
 link	base:wild_cactus	3ff
 link	base:wild_cane_patch	3ff
-link	base:wild_citrus_tree	3ff
 link	base:wild_fruit	3ff
-link	base:wild_fruit_tree	3ff
 link	base:wild_garden	3ff
-link	base:wild_giant_tree	3ff
 link	base:wild_grape_vine	3ff
 link	base:wild_herb_patch	3ff
 link	base:wild_hive	3ff
-link	base:wild_maple	3ff
 link	base:wild_mushroom_patch	3ff
-link	base:wild_nut_tree	3ff
 link	base:wind_hub	3ff
 link	base:wind_tower_segment	c00003ff
 link	base:wire_bonder_t5	3ff
