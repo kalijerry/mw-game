@@ -43,6 +43,7 @@ const TOPICS: &[Topic] = &[
     crate::steelworks_items::TOPIC,
     crate::timber_items::TOPIC,
     crate::waterworks_items::TOPIC,
+    crate::welding_items::TOPIC,
 ];
 
 /// 一个主题登记的东西。

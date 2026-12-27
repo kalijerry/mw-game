@@ -43,6 +43,8 @@ pub(super) struct Step {
     pub(super) modules: &'static [Module],
     /// 做长件的工位：同一厂房里这些工位要排在一条直线上。
     pub(super) long: bool,
+    /// 要和别的工位隔开的工位（放射线）。
+    pub(super) isolated: bool,
     /// 在粉尘分区规则里算哪一类。
     pub(super) zone: Zone,
 }
@@ -79,6 +81,7 @@ impl Step {
         scrap: "",
         modules: &[],
         long: false,
+        isolated: false,
         zone: Zone::Plain,
     };
 
