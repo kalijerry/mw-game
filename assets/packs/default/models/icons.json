@@ -4759,6 +4759,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:gypsum",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:hammer",
       "texture": "item/parcel"
     },

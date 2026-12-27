@@ -1036,6 +1036,151 @@
      "count": 16
     }
    ]
+  },
+  {
+   "id": "machine:persulfate",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "电解过硫酸",
+    "en": "Persulfate cell"
+   },
+   "desc": {
+    "zh": "四档电解槽把硫酸电解成过硫酸液，另一个口出氢。两个口都要有去处。",
+    "en": "A tier 4 cell turns sulfuric acid into persulfate liquor and hydrogen. Both outlets need somewhere to go."
+   },
+   "pos": [
+    0,
+    9
+   ],
+   "requires": [
+    "machine:sulfuric_supply"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "electrolyzer_t4"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:persulfate_liquor",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sulfur",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:peroxide",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "水解出双氧水",
+    "en": "Hydrogen peroxide"
+   },
+   "desc": {
+    "zh": "精馏塔把过硫酸液拆成双氧水和硫酸。硫酸接回电解槽，差的那两成用接触法补。",
+    "en": "A tower splits the liquor into peroxide and acid. Pipe the acid back and top up the missing fifth."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "machine:persulfate"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tower_controller_t3"
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 800
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:tailings_leach",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "尾砂浸铜",
+    "en": "Leach the tailings"
+   },
+   "desc": {
+    "zh": "洗矿堆下的尾砂加硫酸和双氧水还能浸出铜粉，废酸另外处理。",
+    "en": "Washer tailings give up more copper to acid and peroxide. Deal with the spent acid."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "machine:peroxide"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 4000
+    },
+    {
+     "type": "signal",
+     "key": "made:powder_copper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:peroxide_scale",
+   "chapter": "machine:chem_salts",
+   "title": {
+    "zh": "双氧水扩产",
+    "en": "Peroxide at scale"
+   },
+   "desc": {
+    "zh": "浸矿和氧化剂都要双氧水，多开几组电解槽和塔的循环。",
+    "en": "Leaching and oxidizer both want peroxide; run more cell and tower loops."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "machine:peroxide"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen_peroxide",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
   }
  ]
 }
