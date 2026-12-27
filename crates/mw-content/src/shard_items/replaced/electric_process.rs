@@ -106,3 +106,10 @@ pub(super) fn split_steps(
         &json!({ "recipes": recipes }).to_string(),
     )
 }
+
+/// 老化筛掉的那一支拆回一个玻壳：`(配方编号, 物品键, 数量)`。
+pub fn electric_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
+    let recipe = format!("{PROVISIONAL_PREFIX}age_tubes");
+    let found = exists("tube_bulb").then(|| (recipe, "tube_bulb".to_string(), 1));
+    found.into_iter().collect()
+}

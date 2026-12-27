@@ -23,8 +23,8 @@
         "en": "Vacuum tubes"
       },
       "desc": {
-        "zh": "未老化管进二档熔炉老化，八支里筛掉一支。合格的才是真空管。",
-        "en": "Age the raw tubes in a tier 2 furnace; one in eight is screened out. The rest are vacuum tubes."
+        "zh": "未老化管进二档熔炉老化，八支里筛掉一支，拆回一个玻壳。合格的才是真空管。",
+        "en": "Age the raw tubes in a tier 2 furnace; one in eight is screened out and its bulb recovered. The rest are vacuum tubes."
       },
       "pos": [
         2,

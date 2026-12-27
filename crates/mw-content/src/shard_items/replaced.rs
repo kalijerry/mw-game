@@ -5,6 +5,7 @@ use mw_items::{Catalog, DataError};
 mod cable;
 mod core_fuel;
 mod electric_process;
+pub(crate) use electric_process::electric_byproducts;
 mod generator;
 mod hauling;
 mod insulation;
