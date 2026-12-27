@@ -25,11 +25,13 @@ SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens"
 SERVER_FACTORY = ("mw-content", "mw-factory-host", "mw-mod-machine", "mw-packs")
 SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", "authority::factory::clock_tests"]
 
-# 配方改动会让别处的料断了来源，只有客户端的两个集成测试看得出来（#3057 曾让魔法可达性在主干变红）。
-# 两个都是秒级的，改到配方时在 PR 上跑。
+# 内容改动会让别处的料断了来源、配方装不上、行走表或任务质量对不上，只有下面这些集成测试看得出来，
+# 主干上反复因此变红。都是秒级的，改到内容时在 PR 上跑。
 RECIPE_PATHS = ("crates/mw-content/", "crates/mw-packs/data/")
-RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play",
-                "--test", "ingredient_sources", "--test", "magic_recipes"]
+RECIPE_SMOKE = ["cargo", "test", "--locked", "-p", "mw-play", "--test", "ingredient_sources",
+                "--test", "magic_recipes", "--test", "walk_shapes", "--test", "quest_data"]
+CONTENT_SMOKE = [("mw-content", ["reachability", "era_materials"]),
+                 ("mw-mod-machine", ["part_recast", "shell_parallel"])]
 
 # 单元测试的时间主要花在生成地形上。只给这两个包开优化：全部开优化时 CI 编译慢好几分钟，得不偿失。
 HOT = [arg for name in ("mw-world", "mw-worldgen")
@@ -107,8 +109,14 @@ def extra_checks(changed, known, names, workspace, step):
         return []
     if workspace == "network" and server_smoke(changed, known, names):
         return [("mw-network", [*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]])]
-    if workspace == "client" and any(f.startswith(RECIPE_PATHS) for f in changed):
+    if not any(f.startswith(RECIPE_PATHS) for f in changed):
+        return []
+    if workspace == "client":
         return [("mw-play", [*RECIPE_SMOKE[:3], *HOT, *RECIPE_SMOKE[3:]])]
+    if workspace == "root":
+        return [(name, ["cargo", "test", "--locked", *HOT, "-p", name,
+                        *[arg for test in tests for arg in ("--test", test)]])
+                for name, tests in CONTENT_SMOKE]
     return []
 
 

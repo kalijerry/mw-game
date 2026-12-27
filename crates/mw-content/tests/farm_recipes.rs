@@ -7,8 +7,8 @@ fn farm_recipes_cover_the_registered_items() {
     let (items, _) = mw_content::default_items().unwrap();
     let known = |k: &str| items.id(k).is_some();
     let recipes = farm_recipes(&known);
-    // 表里 13 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
-    assert_eq!(recipes.len(), 12);
+    // 表里 14 条；晾晒架的草料出饲料，饲料归畜牧包、内容层不登记，跳过一条。
+    assert_eq!(recipes.len(), 13);
     let of = |s: &str| recipes.iter().filter(|r| r["station"] == s).count();
     assert_eq!(
         (
@@ -17,7 +17,7 @@ fn farm_recipes_cover_the_registered_items() {
             of("spinner"),
             of("loom")
         ),
-        (4, 2, 3, 1)
+        (4, 3, 3, 1)
     );
     assert_eq!(of("composter"), 2);
     for (item, count) in [("fiber", 4), ("biomass", 1)] {

@@ -58,8 +58,9 @@ impl VoxelGame {
             self.player.cfg.gear_scale *=
                 (1_000 + armor_ench.move_speed_permille).max(100) as f32 / 1_000.0;
         }
+        let spring = s.inv.loadout(s.items).jump_scale() as f32 / 1_000.0;
         self.player.cfg.jump_speed =
-            base_jump * (1_000 + armor_ench.jump_permille).max(200) as f32 / 1_000.0;
+            base_jump * spring * (1_000 + armor_ench.jump_permille).max(200) as f32 / 1_000.0;
         self.player.cfg.sink_speed = if armor_ench.heavy_active {
             base_sink * 1.5
         } else {

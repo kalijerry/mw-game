@@ -68,6 +68,7 @@ pub(super) fn install(state: &mut FactoryState, registry: &Registry) {
         sites.watch_stock::<mw_packs::BeamView>(mw_packs::BEAM_ID);
         sites.watch_generation::<mw_packs::LatticeView>(mw_packs::LATTICE_ID);
         sites.watch_power::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
+        sites.watch_stock::<mw_packs::Garden>(mw_packs::GARDEN_ID);
         sites.watch_stock::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_fed_by_chest::<mw_packs::PlanterView>(mw_packs::PLANTER_ID);
         sites.watch_stock::<mw_packs::BrewView>(mw_packs::BREW_ID);
