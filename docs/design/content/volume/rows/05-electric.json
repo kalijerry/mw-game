@@ -167,7 +167,7 @@
       "name": "催化炼制",
       "chain": "催化裂化 → 重整 → 烷基化 → 调和，催化剂烧焦再生",
       "quests": {"step": 4, "process": 7, "line": 5, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {

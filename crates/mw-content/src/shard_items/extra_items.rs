@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+mod catalytic_items;
 mod electric_items;
 mod motor;
 mod photonic;
@@ -65,6 +66,7 @@ pub(super) fn push_extra_items(
     push_refine_items(items, shell_keys, is_known);
     electric_items::push_electric_items(items, shell_keys, is_known);
     well_items::push_well_items(items, shell_keys, is_known);
+    catalytic_items::push_catalytic_items(items, shell_keys, is_known);
     // 钨处理线和总装线。
     for (key, name, color, icon) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

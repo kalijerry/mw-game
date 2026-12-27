@@ -29,6 +29,12 @@ pub(super) fn unregistered_sight(name: &str) -> Aabb {
     let conduit = [
         "wire",
         "cable",
+        "cold_main",
+        "cold_main_lagged",
+        "cooling_water_main",
+        "cold_pipe",
+        "cold_pipe_lagged",
+        "cooling_water_pipe",
         "control_cable",
         "cold_main",
         "cold_main_lagged",
