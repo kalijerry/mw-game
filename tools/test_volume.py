@@ -92,6 +92,11 @@ class StatsTest(unittest.TestCase):
         steam = stats.summary(*data)[3]
         self.assertEqual(steam, [3, 3, 2])
 
+    def test_numbers_past_the_last_era_stay_in_it(self):
+        lines = ["item\tlog\t木\tBlock", "item\tlayer_t8\t层\tDevice", "source\tlog\tWorld\t"]
+        rows = stats.summary(*stats.read("\n".join(lines + ["step\thand\tlog\t\tlayer_t8\t"])))
+        self.assertEqual(rows[7], [1, 1, 1])
+
     def test_missing_station_blocks_the_chain(self):
         have, _ = stats.eras(*stats.read(self.TEXT))
         self.assertNotIn("iron_ingot", have)

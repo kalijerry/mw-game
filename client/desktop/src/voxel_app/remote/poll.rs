@@ -4,7 +4,7 @@ use super::{Play, LOADED_SYNC_INTERVAL};
 use crate::voxel_app::wire::Handled;
 use mw_net::{SessionEvent, SessionState};
 use mw_net_glue::{apply_world, Applied};
-use mw_ui::i18n::tr_args;
+use mw_ui::i18n::{tr, tr_args};
 use std::time::Instant;
 
 impl Play {
@@ -73,6 +73,8 @@ impl Play {
             }
             SessionEvent::StateChanged(state) => self.apply_net_state(state),
             SessionEvent::Waypoints(book) => self.overlay.adopt_points(&book),
+            SessionEvent::Quests(snapshot) => self.adopt_quests(&snapshot),
+            SessionEvent::QuestFailed(_) => self.push_notice(tr("ui.quest.failed")),
             SessionEvent::Held(list) => self.peers.hold(list),
             SessionEvent::Armor(list) => self.peers.wear(list),
             SessionEvent::Dig(list) => self.peers.set_digs(list),
@@ -97,6 +99,7 @@ impl Play {
 
     fn drain_remote(&mut self) {
         self.tend_host();
+        self.tick_quests();
         let Some(session) = self.net.as_ref() else {
             return;
         };
@@ -171,6 +174,8 @@ fn event_tag(ev: &SessionEvent) -> &'static str {
         SessionEvent::MachineQueryFailed { .. } => "machine_err",
         SessionEvent::VaultContents { .. } => "vault",
         SessionEvent::VaultQueryFailed { .. } => "vault_err",
+        SessionEvent::Quests(_) => "quests",
+        SessionEvent::QuestFailed(_) => "quest_err",
         SessionEvent::CommandAck { .. } => "cmd_ack",
         SessionEvent::CommandErr { .. } => "cmd_err",
     }

@@ -2,7 +2,7 @@
 //! 期望值由分片说明与暂定平衡独立推导，不取自实现：
 //! - 压缩机五档、功率 4（每 50 毫秒耗 4 份）：铁 10000 锭、100 秒，耗能 100000 / 50 × 4 = 8000；
 //!   金 2000 锭、20 秒，耗能 1600；石英 5000 粉、50 秒，耗能 4000。
-//!   玄武岩 5000 粉、50 秒，耗能同石英 4000；13 种致密核全部接入。
+//!   玄武岩 5000 粉、50 秒，耗能同石英 4000；13 种矿料的致密核都能在这里做出。
 //! - 玄武岩粉是新登记的物品：压碎机（一档、功率 1）粉碎 1 块冷却玄武岩出 2 份，暂定 4 秒，
 //!   耗能 4000 / 50 × 1 = 80。
 //! - 合成器六档、功率 6：100 份原料 + 1 份微粒得 50 份燃料，暂定 20 秒，耗能 20000 / 50 × 6 = 2400。
@@ -36,17 +36,37 @@ fn recipe_of(g: &(ItemRegistry, RecipeRegistry), id: &str) -> Row {
 }
 
 #[test]
-fn dense_compressor_makes_thirteen_cores_and_pressed_ash() {
+fn dense_compressor_makes_every_dense_core() {
     let g = catalog();
-    let all = g.1.all().iter().filter(|r| r.station == "dense_compressor");
-    let made: Vec<_> = all.map(|r| g.0.get(r.output.item).key.as_str()).collect();
-    let cores = made.iter().filter(|k| k.starts_with("dense_core_"));
-    assert_eq!(cores.count(), 13);
-    // 另一条是熔星炉灰压实。
-    assert!(
-        made.len() == 14 && made.contains(&"compressed_ash"),
-        "{made:?}"
-    );
+    let (items, recipes) = &g;
+    let key = |i| items.get(i).key.clone();
+    let made: Vec<String> = recipes
+        .all()
+        .iter()
+        .filter(|r| r.station == "dense_compressor")
+        .map(|r| key(r.output.item))
+        .collect();
+    // 每种产物恰好一条配方；以后加配方不用改这里，下面这些核一种都不能少。
+    let unique: std::collections::BTreeSet<_> = made.iter().map(String::as_str).collect();
+    assert_eq!(made.len(), unique.len(), "致密压缩机配方产物重复：{made:?}");
+    for ore in [
+        "iron",
+        "gold",
+        "quartz",
+        "basalt",
+        "coal",
+        "copper",
+        "lead",
+        "nickel",
+        "red_crystal",
+        "resin",
+        "sulfur",
+        "tin",
+        "zinc",
+    ] {
+        let core = format!("dense_core_{ore}");
+        assert!(unique.contains(core.as_str()), "缺少 {core}");
+    }
     let (ins, ms, energy, out) = recipe_of(&g, "shardm_endgame_dense_dense_core_iron");
     assert_eq!(ins, [("iron_ingot".to_owned(), 10_000)]);
     assert_eq!((ms, energy), (100_000, 8_000));

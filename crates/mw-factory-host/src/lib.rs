@@ -25,6 +25,7 @@ mod configure;
 mod configure_route;
 mod console_alarm;
 mod controllers;
+pub use controllers::Restock;
 mod conveyor_run;
 mod core_sample;
 mod cover_text;

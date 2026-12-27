@@ -10,9 +10,11 @@ use mw_controller::{Controller, Store};
 use mw_machine::{Dropped, Factory};
 use mw_mod_logistics::site::{open_device, open_store, ChestAccess, Containers};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, ChunkPos, World, WorldEvent};
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+mod dispatch;
 mod settings;
+pub use dispatch::Restock;
 pub(crate) use settings::Control;
 
 /// 一个控制器最多沿多少格线缆找设备。
@@ -26,6 +28,10 @@ struct Unit {
     reach: BTreeMap<BlockPos, BlockPos>,
     /// 需要重新沿线缆找设备。
     stale: bool,
+    /// 挨着控制器和线缆的其余格子，库网终端从这里认。
+    around: Vec<BlockPos>,
+    /// 信号电路在各面给的强度。
+    heard: [u8; 6],
 }
 
 impl Unit {
@@ -34,6 +40,8 @@ impl Unit {
             controller,
             reach: BTreeMap::new(),
             stale: true,
+            around: Vec::new(),
+            heard: [0; 6],
         }
     }
 }
@@ -42,39 +50,63 @@ impl Unit {
 pub(crate) struct Controllers {
     units: BTreeMap<BlockPos, Unit>,
     block: Option<BlockId>,
+    /// 调度控制器方块。
+    dispatcher: Option<BlockId>,
     cable: Option<BlockId>,
     /// 上次执行时的工厂时刻；读档后第一帧为 `None`，不补算进世界之前的时间。
     last_ms: Option<u64>,
     /// 宿主自己挑时机执行（见 [`FactoryState::defer_controllers`]）。
     manual: bool,
+    /// 眼下被调度控制器停着的机器。
+    held: BTreeSet<BlockPos>,
+    /// 还没被库网取走的补单。
+    restocks: BTreeMap<(BlockPos, u32), u64>,
 }
 
 impl Controllers {
     pub(crate) fn bind_blocks(&mut self, registry: &dyn BlockRegistry) {
         self.block = registry.lookup("base:controller");
+        self.dispatcher = registry.lookup("base:dispatch_controller");
         self.cable = registry.lookup("base:control_cable");
     }
 
     /// 是不是控制器或控制线缆。
     pub(crate) fn owns(&self, id: BlockId) -> bool {
-        Some(id) == self.block || Some(id) == self.cable
+        Some(id) == self.block || Some(id) == self.dispatcher || Some(id) == self.cable
+    }
+
+    /// 这种方块该配的空控制器。
+    fn fresh(&self, id: Option<BlockId>) -> Option<Controller> {
+        if id.is_none() {
+            None
+        } else if id == self.block {
+            Some(Controller::default())
+        } else if id == self.dispatcher {
+            Some(Controller::dispatcher())
+        } else {
+            None
+        }
     }
 
     /// 区块载入时补登记里面没有状态的控制器（服务端首次镜像到的区块只有载入事件）。
     fn adopt(&mut self, world: &World, pos: ChunkPos) {
-        let (Some(block), Some(chunk)) = (self.block, world.chunk(pos)) else {
+        let Some(chunk) = world.chunk(pos) else {
             return;
         };
-        if !chunk.palette().contains(&block) {
+        let palette = chunk.palette();
+        if !palette.iter().any(|&id| self.fresh(Some(id)).is_some()) {
             return;
         }
-        for (local, _) in chunk.iter().filter(|&(_, id)| id == block) {
+        for (local, id) in chunk.iter() {
+            let Some(controller) = self.fresh(Some(id)) else {
+                continue;
+            };
             let at = pos
                 .origin()
                 .offset([local.x, local.y, local.z].map(i32::from));
             self.units
                 .entry(at)
-                .or_insert_with(|| Unit::new(Controller::default()));
+                .or_insert_with(|| Unit::new(controller));
         }
     }
 
@@ -104,7 +136,6 @@ impl Industry {
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
         let mut drops = Vec::new();
-        let block = self.controllers.block;
         let mut changed = false;
         for event in events {
             if let WorldEvent::ChunkLoaded(chunk) = *event {
@@ -115,12 +146,12 @@ impl Industry {
                 continue;
             };
             changed = true;
-            if Some(new) == block {
+            if let Some(controller) = self.controllers.fresh(Some(new)) {
                 self.controllers
                     .units
                     .entry(pos)
-                    .or_insert_with(|| Unit::new(Controller::default()));
-            } else if Some(old) == block {
+                    .or_insert_with(|| Unit::new(controller));
+            } else if self.controllers.fresh(Some(old)).is_some() {
                 if let Some(unit) = self.controllers.units.remove(&pos) {
                     let items = unit.controller.held().iter();
                     let items: Vec<_> = items.map(|s| (s.item, s.count)).collect();
@@ -135,18 +166,21 @@ impl Industry {
             }
         }
         let cable = self.controllers.cable;
+        let (block, dispatcher) = (self.controllers.block, self.controllers.dispatcher);
         for (&at, unit) in &mut self.controllers.units {
             unit.stale |= changed;
-            if world.block(at) != block {
+            if !dispatch::matches(world.block(at), &unit.controller, block, dispatcher) {
                 continue;
             }
             let factory = &self.shop.factory;
             if std::mem::take(&mut unit.stale) {
-                unit.reach = discover(world, at, cable, |p| {
+                let found = discover(world, at, cable, |p| {
                     factory.machines.machine_at(p).is_some()
                         || chests.is_chest_block(world, p)
                         || chests.is_device_block(world, p)
                 });
+                unit.reach = found.devices;
+                unit.around = found.others;
                 // 先把箱子句柄开出来，推迟执行的宿主才能在执行前填上内容。
                 for (&target, &peer) in &unit.reach {
                     open(factory, chests, world, target, peer, None);
@@ -165,20 +199,25 @@ impl Industry {
         let last = self.controllers.last_ms.replace(now).unwrap_or(now);
         let ms = u32::try_from(now.saturating_sub(last)).unwrap_or(u32::MAX);
         let count = self.items().len() as u32;
-        let block = self.controllers.block;
+        let (block, dispatcher) = (self.controllers.block, self.controllers.dispatcher);
         let mut budget = BUDGET;
         for (&at, unit) in &mut self.controllers.units {
-            if world.block(at) != block {
+            if !dispatch::matches(world.block(at), &unit.controller, block, dispatcher) {
                 continue;
             }
-            let factory = &self.shop.factory;
-            let reach = &unit.reach;
-            let mut resolve = |target: BlockPos| -> Option<Store> {
-                let peer = *reach.get(&target)?;
-                open(factory, chests, world, target, peer, Some(count))
+            let mut site = dispatch::Host {
+                shop: &self.shop,
+                chests: &mut *chests,
+                world,
+                reach: &unit.reach,
+                at,
+                items: count,
+                heard: unit.heard,
+                restocks: &mut self.controllers.restocks,
             };
-            unit.controller.advance(ms, &mut resolve, &mut budget);
+            unit.controller.advance_on(ms, &mut site, &mut budget);
         }
+        self.apply_holds();
     }
 }
 
@@ -210,15 +249,23 @@ fn open<C: ChestAccess>(
     open_store(factory, chests, world, target, peer, source)
 }
 
-/// 从控制器出发沿线缆广搜，返回挨着线缆或控制器的设备。
+struct Found {
+    /// 设备和它挨着的那一格线缆（或控制器本身）。
+    devices: BTreeMap<BlockPos, BlockPos>,
+    /// 挨着线缆或控制器的别的格子。
+    others: Vec<BlockPos>,
+}
+
+/// 从控制器出发沿线缆广搜。
 fn discover(
     world: &World,
     start: BlockPos,
     cable: Option<BlockId>,
     mut device: impl FnMut(BlockPos) -> bool,
-) -> BTreeMap<BlockPos, BlockPos> {
+) -> Found {
     let mut found = BTreeMap::new();
-    let mut seen = std::collections::BTreeSet::from([start]);
+    let mut others = Vec::new();
+    let mut seen = BTreeSet::from([start]);
     let mut queue = VecDeque::from([start]);
     let mut cables = 0;
     while let Some(from) = queue.pop_front() {
@@ -234,8 +281,13 @@ fn discover(
                 }
             } else if device(p) {
                 found.insert(p, from);
+            } else if here.is_some() {
+                others.push(p);
             }
         }
     }
-    found
+    Found {
+        devices: found,
+        others,
+    }
 }
