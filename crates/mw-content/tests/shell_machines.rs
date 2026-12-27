@@ -277,9 +277,15 @@ fn shell_behaviors_install_on_the_full_registry_and_skip_on_old_ones() {
             ids(id("crusher"), &t1)
         );
     }
+    // 高档装配机在一档的物品配方之外，多出智能时代的多产出工序（走流体配方号段）。
+    let smart: serde_json::Value =
+        serde_json::from_str(include_str!("../data/smart.json")).unwrap();
+    let extra = smart["fluid_recipes"].as_array().unwrap().iter();
+    let extra = extra.filter(|r| r["station"] == "assembler").count();
+    assert_eq!(extra, 37);
     assert_eq!(
         c.recipes_for(id("assembler_t7")).len(),
-        t1.recipes_for(id("assembler")).len()
+        t1.recipes_for(id("assembler")).len() + extra
     );
     let old = registry(false);
     let c = Content::load_shell(&items, &recipes, &old).unwrap();
