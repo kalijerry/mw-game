@@ -1079,6 +1079,187 @@
     "machine:sw_corner",
     "machine:grid_bushing"
    ]
+  },
+  {
+   "id": "machine:line_bay",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "摆一个出线间隔",
+    "en": "Lay out a line bay"
+   },
+   "desc": {
+    "zh": "间隔、开关柜、主变排成一条直线，背对线路；前三格两侧留出检修通道。准星对着间隔能看到还差什么。",
+    "en": "Put bay, switchgear and main transformer in a straight row facing away from the line, with a clear aisle on both sides. Look at the bay to see what is missing."
+   },
+   "pos": [
+    16,
+    10
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "line_bay_t4"
+    },
+    {
+     "type": "place",
+     "block": "bay_switch_t4"
+    },
+    {
+     "type": "place",
+     "block": "bay_transformer_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_cabinet",
+    "machine:grid_t4"
+   ]
+  },
+  {
+   "id": "machine:line_towers",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "立第一回线",
+    "en": "Raise the first circuit"
+   },
+   "desc": {
+    "zh": "间隔正前方 4 格内立终端塔，沿直线往外立直线塔，档距 16 格，两层高塔 32 格；拐弯要用转角塔。",
+    "en": "Stand a terminal tower within 4 blocks of the bay and run straight towers out: span 16, or 32 with two-high towers. Turns need corner towers."
+   },
+   "pos": [
+    18,
+    10
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "line_tower_terminal_t4"
+    },
+    {
+     "type": "place",
+     "block": "line_tower_straight_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:line_bay",
+    "machine:sw_terminal"
+   ]
+  },
+  {
+   "id": "machine:line_live",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "对面间隔投运",
+    "en": "Energize the far end"
+   },
+   "desc": {
+    "zh": "线走到对面的终端塔，再摆一个间隔。走通后放线试送电一阵，电缆接在两端间隔顶上，电就过去了。",
+    "en": "End on another terminal tower and a second bay. After stringing and testing, power crosses between cables on top of the two bays."
+   },
+   "pos": [
+    20,
+    10
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "line_bay_t4",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "insulator",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:line_towers"
+   ]
+  },
+  {
+   "id": "machine:line_corner",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "绕开地形",
+    "en": "Turn a corner"
+   },
+   "desc": {
+    "zh": "线路要拐直角时换转角塔。直线塔上拐弯，准星会指出断在哪基塔。",
+    "en": "Use a corner tower for a right-angle turn. A turn on a straight tower is reported at the bay."
+   },
+   "pos": [
+    18,
+    12
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "line_tower_corner_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:line_towers"
+   ]
+  },
+  {
+   "id": "machine:line_ring",
+   "chapter": "machine:electric_gridworks",
+   "title": {
+    "zh": "建第二回",
+    "en": "Close the ring"
+   },
+   "desc": {
+    "zh": "单回线断一基塔对面就停。再建一回不共用塔的线，两端间隔各在同一座站里，就成了双回。",
+    "en": "One lost tower cuts a single circuit. Build a second with its own towers between the same two stations."
+   },
+   "pos": [
+    22,
+    10
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "line_bay_t4",
+     "count": 4
+    },
+    {
+     "type": "place",
+     "block": "line_tower_terminal_t4",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cable_t4",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:line_live"
+   ]
   }
  ]
 }

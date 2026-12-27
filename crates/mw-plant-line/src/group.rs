@@ -29,6 +29,8 @@ pub struct Cohort {
     pub count: u64,
     /// 开工时锁定的单批产出。
     pub outputs: Vec<(Res, u64)>,
+    /// 这一批多花的换型时间。
+    pub setup_ms: u64,
 }
 
 /// 一批投料：先固体后流体。
@@ -47,6 +49,8 @@ pub struct Group {
     pub(crate) mode: Mode,
     pub(crate) devices: BTreeSet<DeviceKey>,
     pub(crate) running: Vec<Cohort>,
+    /// 换型时间；0 表示这组设备只做这一份配方。
+    pub(crate) setup_ms: u64,
 }
 
 impl Group {
@@ -87,7 +91,11 @@ impl Group {
 
     /// 撤销超出台数的批次：进度最少、开工最晚的先撤，料退回库存。
     pub(crate) fn trim(&mut self, stock: &mut Stock, reserved: &mut Stock) {
-        let mut excess = self.busy().saturating_sub(self.devices());
+        self.cut(self.busy().saturating_sub(self.devices()), stock, reserved);
+    }
+
+    /// 撤销 `excess` 批，不多于在制批数。
+    pub(crate) fn cut(&mut self, mut excess: u64, stock: &mut Stock, reserved: &mut Stock) {
         while excess > 0 {
             let youngest = self
                 .running

@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::climb::{Haul, Pod, MAX_CLIMBERS};
+use crate::climb::{Down, Haul, Pod, MAX_CLIMBERS};
 use mw_tether::{Anchor, Cable, Direction, Segment, Supply};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord};
 
@@ -37,8 +37,10 @@ pub trait AnchorIo {
     fn has_core(&mut self, anchor: BlockPos) -> bool;
     /// 从进货格取走一个货舱。
     fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod>;
-    /// 货舱到了轨道站。
-    fn deliver(&mut self, pod: Pod);
+    /// 货舱到了轨道站；站上收不下返回假，原舱带回。
+    fn deliver(&mut self, pod: Pod) -> bool;
+    /// 下行车落地，把带回的东西放进锚点出货格；放不下返回假。
+    fn unload(&mut self, anchor: BlockPos, pod: Pod, back: Down) -> bool;
 }
 
 /// 停着的原因。
@@ -88,6 +90,8 @@ pub struct Ride {
     pub pod: Pod,
     /// 从发车起走了多少毫秒：前一半上行，后一半下行。
     pub ms: u64,
+    /// 下行带着的东西。
+    pub back: Option<Down>,
 }
 
 /// 拆掉的锚点名下还能退回的东西。
@@ -103,8 +107,10 @@ pub struct Scrapped {
     pub stations: u8,
     /// 导电芯。
     pub core: bool,
-    /// 还没送到的货舱。
+    /// 还没送到和原样带回的货舱。
     pub pods: [Option<Pod>; MAX_CLIMBERS],
+    /// 加工好还没卸下的成品，按做它的舱记。
+    pub goods: [Option<Pod>; MAX_CLIMBERS],
 }
 
 #[derive(Clone, Debug)]
@@ -148,7 +154,7 @@ impl State {
         let laser = Supply::Laser.permille(Direction::Up, segments).0;
         let (drawn, _) = Supply::Core.permille(Direction::Up, segments);
         let (_, back) = Supply::Core.permille(Direction::Down, segments);
-        let down = self.cars.iter().flatten().count() as u64 - up;
+        let down = self.hauling_down();
         (ANCHOR_POWER * drawn / laser * up).saturating_sub(ANCHOR_POWER * back / laser * down)
     }
 

@@ -61,7 +61,8 @@ impl PlantSite {
                     *units.entry(index).or_default() += 1;
                 }
                 let process = |(index, units): (usize, u64)| {
-                    let recipe = &self.catalog.devices.get(index)?.recipe;
+                    let spec = self.catalog.devices.get(index)?;
+                    let recipe = &spec.recipe;
                     Some(Process {
                         inputs: recipe.inputs.clone(),
                         outputs: recipe.outputs.clone(),
