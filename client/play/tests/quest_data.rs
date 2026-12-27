@@ -8,7 +8,7 @@ use mw_packs::quests::{default_layers, Book, Known, Layer};
 use mw_play::{source_book, Edition};
 
 /// 和生物、维度、上报计数有关的默认任务出现时，在这里登记键名。
-const MOBS: &[&str] = &["wanderer", "rift_sentinel", "sanctum_warden"];
+const MOBS: &[&str] = &["mob_wanderer", "rift_sentinel", "sanctum_warden"];
 const DIMENSIONS: &[&str] = &["base:far", "base:cinder_rift", "base:void_sanctum"];
 const SIGNALS: &[&str] = &[
     "vault:order_done",

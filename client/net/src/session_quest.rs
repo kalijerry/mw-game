@@ -8,6 +8,6 @@ impl NetSession {
     /// 只带版本的查询只留最新一次；操作按发出顺序逐个执行。失败的操作以
     /// [`crate::SessionEvent::QuestFailed`] 回来。
     pub fn sync_quests(&self, have: u64, command: Option<QuestCommand>) {
-        let _ = self.cmd_tx.send(WorkerMsg::Quest { have, command });
+        let _ = self.cmd_tx.send(WorkerMsg::Quest(have, command));
     }
 }

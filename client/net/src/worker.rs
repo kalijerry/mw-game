@@ -70,10 +70,7 @@ pub(crate) enum WorkerMsg {
     /// 末项是主线程发出时的时刻（毫秒）。
     SendCmd(PredictionId, SessionCmd, u64),
     /// 取任务书状态，可顺带执行一个操作。
-    Quest {
-        have: u64,
-        command: Option<crate::QuestCommand>,
-    },
+    Quest(u64, Option<crate::QuestCommand>),
     SendChat {
         serial: u64,
         kind: ChatKind,
