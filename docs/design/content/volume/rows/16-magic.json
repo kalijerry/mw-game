@@ -50,7 +50,7 @@
       "name": "魔法与工业互通",
       "chain": "谐质转电、注谐催化、魔法增矿，各换一道工业工序",
       "quests": {"step": 18, "process": 20, "line": 11, "plant": 2},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4870
     }
   ]

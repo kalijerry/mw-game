@@ -41,28 +41,28 @@
       "name": "畜力与石磨",
       "chain": "牲口或水流 → 转轴 → 石磨 → 筛分粮食和矿",
       "quests": {"step": 18, "process": 7, "line": 2, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4875
     },
     {
       "name": "水渠与蓄水",
       "chain": "引水口 → 灰浆衬砌水渠 → 蓄水池 → 闸门",
       "quests": {"step": 6, "process": 6, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5272
     },
     {
       "name": "水轮作坊",
       "chain": "下射、上射两种水轮 → 分动 → 锻锤、磨、锯、鼓风",
       "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5272
     },
     {
       "name": "畜力与提水",
       "chain": "绞盘 → 提水、碾磨、打谷 → 换班",
       "quests": {"step": 5, "process": 5, "line": 2, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5272
     }
   ]

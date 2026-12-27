@@ -52,42 +52,42 @@
       "name": "开拓与支护",
       "chain": "探孔 → 竖井 → 平巷 → 支护 → 采区划分",
       "quests": {"step": 6, "process": 7, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5276
     },
     {
       "name": "提升、通风与排水",
       "chain": "罐笼和箕斗 → 主扇 → 分风 → 水泵 → 水仓",
       "quests": {"step": 5, "process": 6, "line": 5, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5276
     },
     {
       "name": "采矿方法与充填",
       "chain": "房柱、分段、充填三种采法 → 矿石溜井 → 井下破碎 → 尾砂回填",
       "quests": {"step": 5, "process": 6, "line": 8, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5276
     },
     {
       "name": "多级逆流萃取",
       "chain": "料液 → 萃取 → 洗涤 → 反萃 → 溶剂再生，级数可配",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5279
     },
     {
       "name": "二次资源回收",
       "chain": "废催化剂、废电路板、废磁钢 → 富集 → 溶解 → 分离",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "部分",
       "issue": 5279
     },
     {
       "name": "磁钢与磁悬浮部件",
       "chain": "速凝 → 氢碎 → 取向压型 → 烧结 → 充磁 → 磁轴承、直线电机",
       "quests": {"step": 4, "process": 7, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5279
     }
   ]

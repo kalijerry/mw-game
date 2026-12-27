@@ -14,6 +14,7 @@ mod bio;
 mod car_hall;
 mod car_shop;
 mod cement_shop;
+mod ceramic;
 mod chip;
 mod chip_shop;
 mod composite;
@@ -32,6 +33,7 @@ mod pcb_hall;
 mod pcb_shop;
 mod refinery;
 mod steel;
+mod textile;
 mod warehouse;
 mod works;
 
