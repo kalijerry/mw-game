@@ -125,6 +125,8 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
 - `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
+- `vehicle:travel_land`、`vehicle:travel_water`、`vehicle:travel_air`：开着载具走过的格数，每 32 格记一次，记给驾驶员。踩着油门或升降、进了最近没到过的地方才算。
+- `vehicle:hauled`：在地面站台装车、开出 128 格以外卸到另一个站台的件数。送到过某处的货再从那一带装走不算。
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。
