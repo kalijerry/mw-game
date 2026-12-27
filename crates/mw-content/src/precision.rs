@@ -24,4 +24,10 @@ pub const GRADED: &[Graded] = &[
         full_tier: 6,
         scrap: "gating_scrap",
     },
+    // 光电共封装：对准精度不够就漏光，废件回收铂和石英。
+    Graded {
+        product: "optical_module",
+        full_tier: 6,
+        scrap: "optical_scrap",
+    },
 ];
