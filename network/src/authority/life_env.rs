@@ -9,6 +9,7 @@ use super::act_terrain::LocalTerrain;
 use super::block_table::reference;
 use super::state::AuthorityState;
 use mw_coord::Coord;
+use mw_mod_diet::Ward;
 use mw_mod_player::Mode;
 use mw_mod_terrain::TerrainRead;
 use mw_mod_vitals::{StatusEffects, StatusKind, Surroundings};
@@ -68,6 +69,12 @@ impl AuthorityState {
                 .status_effects(player)
                 .is_some_and(|fx| !should_drown(0, fx))
         {
+            env.head_in_water = false;
+        }
+        if self.warded(player, Ward::Heat) {
+            env.fire_resist = 100;
+        }
+        if self.warded(player, Ward::Breath) {
             env.head_in_water = false;
         }
         env.regen_percent = self.diet_buffs(player).regen_percent();

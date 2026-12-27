@@ -61,7 +61,7 @@ catalyst_tank|tank_cell | hull port tank teal
 catalyst_.* | hull machine crystal teal
 centrifuge | pearl machine fan teal
 washer | pearl machine wash water
-mixer|resolver_medium_mixer | pearl machine mix teal
+mixer|flotation|resolver_medium_mixer | pearl machine mix teal
 melter|liquefier|cookware_slot|stove_.* | pearl machine pot amber
 chamber_oxidizer_port|cooling_tower | hull port wind frost
 charge_pad | hull pad bolt amber
