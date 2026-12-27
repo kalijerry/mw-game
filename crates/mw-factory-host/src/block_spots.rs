@@ -56,6 +56,11 @@ impl BlockSpots {
         gone
     }
 
+    /// 这种方块归不归这里记。
+    pub(crate) fn is_kind(&self, id: BlockId) -> bool {
+        self.kinds.contains(&id)
+    }
+
     /// 记着的位置。
     pub(crate) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
         self.at.iter().copied()
