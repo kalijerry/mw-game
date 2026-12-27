@@ -60,6 +60,7 @@ impl FactoryState {
         self.datacenters.apply(events);
         self.beams.apply(events);
         self.apply_hot_line(world, events);
+        self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
             self.industry
@@ -105,6 +106,7 @@ impl FactoryState {
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.standoff.apply(factory, world, events);
     }
 
     /// 对照测试与排查用：下一次处理时面件全部重接、报警器全部重查。结果应当与增量处理一致。
@@ -194,6 +196,7 @@ impl FactoryState {
         }
         self.apply_site_generation(self.industry.now_ms() - before)?;
         self.plant.advance(dt_ms);
+        self.advance_antimatter(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);

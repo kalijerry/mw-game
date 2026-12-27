@@ -51,18 +51,14 @@ fn non_solid_visible_blocks_are_selectable_while_air_and_water_are_not() {
 fn conduit_rule_matches_the_default_pack() {
     let text = include_str!("../../../../assets/packs/default/blocks.json");
     let pack: serde_json::Value = serde_json::from_str(text).unwrap();
-    // 普通管线和细冷水管各一种芯子。
-    let cores =
-        [(11, 21), (13, 19)].map(|(lo, hi)| (Aabb::new([lo; 3], [hi; 3]), lo as u64, hi as u64));
+    let core = Aabb::new([11; 3], [21; 3]);
     for (name, block) in pack["blocks"].as_object().unwrap() {
         let connector = block["model"] == "connector";
-        let sight = unregistered_sight(name);
-        let core = cores.iter().find(|(core, ..)| *core == sight);
-        assert_eq!(core.is_some(), connector, "{name}");
-        if let Some((_, lo, hi)) = core {
+        assert_eq!(unregistered_sight(name) == core, connector, "{name}");
+        if connector {
             let p = &block["parts"]["params"];
-            assert!(p["lo"].as_u64().unwrap() * 2 < *lo, "{name}");
-            assert!(p["hi"].as_u64().unwrap() * 2 > *hi, "{name}");
+            assert!(p["lo"].as_u64().unwrap() * 2 < 11, "{name}");
+            assert!(p["hi"].as_u64().unwrap() * 2 > 21, "{name}");
         }
     }
 }

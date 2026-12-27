@@ -1,0 +1,49 @@
+//! 反物质在工厂运行态里的接线：打靶点吃束流，磁阱吃配电柜和深冷，读数和存档。
+
+use mw_antimatter::TrapSize;
+use mw_mod_antimatter::{AntimatterSite, Cell, TrapView, Utilities};
+use mw_world::{BlockPos, BlockRegistry};
+
+use crate::FactoryState;
+
+/// 反物质用的方块，不带 `base:`。
+const BLOCKS: [(&str, Cell); 4] = [
+    ("antimatter_target", Cell::Target),
+    ("antimatter_trap_small", Cell::Trap(TrapSize::Small)),
+    ("antimatter_trap_large", Cell::Trap(TrapSize::Large)),
+    ("plant_power", Cell::Power),
+];
+
+pub(crate) fn site(blocks: &dyn BlockRegistry) -> AntimatterSite {
+    AntimatterSite::new(blocks, &BLOCKS)
+}
+
+struct Wired<'a> {
+    beams: &'a crate::beam::BeamLines,
+    cold: &'a mw_mod_cold::ColdSite,
+}
+
+impl Utilities for Wired<'_> {
+    fn beam(&self, target: BlockPos) -> Option<u32> {
+        self.beams.rate(target)
+    }
+
+    fn cold(&self, trap: BlockPos) -> bool {
+        self.cold.cryo(&[trap]) == [true]
+    }
+}
+
+impl FactoryState {
+    pub(crate) fn advance_antimatter(&mut self, millis: u64) {
+        let world = Wired {
+            beams: &self.beams,
+            cold: &self.cold,
+        };
+        self.antimatter.advance(millis, &world);
+    }
+
+    /// `pos` 是磁阱时它的存量和后备电；否则为 `None`。
+    pub fn antimatter_trap(&self, pos: BlockPos) -> Option<TrapView> {
+        self.antimatter.trap(pos)
+    }
+}

@@ -1868,6 +1868,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-antimatter"
+version = "0.2.0"
+
+[[package]]
 name = "mw-armor"
 version = "0.2.0"
 dependencies = [
@@ -2264,6 +2268,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-antimatter",
  "mw-beam",
  "mw-camera",
  "mw-circuit",
@@ -2275,6 +2280,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-bioprocess",
  "mw-mod-camera",
@@ -2683,6 +2689,15 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-antimatter"
+version = "0.2.0"
+dependencies = [
+ "mw-antimatter",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -3331,6 +3346,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-blocks",
  "mw-mod-camera",

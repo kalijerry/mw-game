@@ -1173,6 +1173,7 @@ version = "0.2.0"
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-antimatter",
  "mw-beam",
  "mw-camera",
  "mw-circuit",
@@ -1186,6 +1187,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-bioprocess",
  "mw-mod-camera",
@@ -1360,6 +1362,10 @@ dependencies = [
  "rayon",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-heavyhaul"
+version = "0.2.0"
 
 [[package]]
 name = "mw-high-bay"
@@ -2132,6 +2138,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-antimatter",
  "mw-mod-automation",
  "mw-mod-beam",
  "mw-mod-blocks",

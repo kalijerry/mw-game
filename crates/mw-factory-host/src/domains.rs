@@ -27,6 +27,8 @@ pub const WORKS: &str = "workshop_works";
 pub const DATACENTER: &str = "workshop_datacenter";
 /// 束线。
 pub const BEAM: &str = "workshop_beam";
+/// 打靶点和磁阱。
+pub const ANTIMATTER: &str = "workshop_antimatter";
 /// 神经机架算力出口。
 pub const BIOPROCESS: &str = "workshop_bioprocess";
 /// 储能阵列的存量域；旧存档没有它，按没有阵列读入。

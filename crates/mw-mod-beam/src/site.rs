@@ -32,7 +32,7 @@ pub enum Cell {
     Power,
 }
 
-const CELLS: [Cell; 15] = [
+const CELLS: [Cell; 16] = [
     Cell::ProtonSource,
     Cell::ElectronSource,
     Cell::Pipe,
@@ -48,6 +48,7 @@ const CELLS: [Cell; 15] = [
     Cell::Pump,
     Cell::Power,
     Cell::End(Terminal::Heavy),
+    Cell::End(Terminal::Antimatter),
 ];
 
 /// 见过的束线。
