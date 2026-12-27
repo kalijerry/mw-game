@@ -116,7 +116,7 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"id": "dock_out", "station": "workbench", "shape": ["III", "HCG", "III"],
          "key": {"I": "iron_ingot", "H": "hopper", "C": "chest", "G": "gear"},
          "output": {"item": "dock_out", "count": 1}},
-        {"id": "dock_in", "station": "workbench", "shape": ["III", "GCH", "III"],
+        {"id": "dock_in", "station": "workbench", "shape": ["IHI", "ICI", "IGI"],
          "key": {"I": "iron_ingot", "H": "hopper", "C": "chest", "G": "gear"},
          "output": {"item": "dock_in", "count": 1}},
         {"id": "vehicle_motor", "station": "workbench", "shape": ["ICI", "CGC", "ICI"],
@@ -128,7 +128,7 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
         {"id": "dock_fluid_out", "station": "workbench", "shape": ["III", "BLG", "III"],
          "key": {"I": "iron_ingot", "B": "bucket", "L": "glass", "G": "gear"},
          "output": {"item": "dock_fluid_out", "count": 1}},
-        {"id": "dock_fluid_in", "station": "workbench", "shape": ["III", "GLB", "III"],
+        {"id": "dock_fluid_in", "station": "workbench", "shape": ["ILI", "IBI", "IGI"],
          "key": {"I": "iron_ingot", "B": "bucket", "L": "glass", "G": "gear"},
          "output": {"item": "dock_fluid_in", "count": 1}}]}"#;
     catalog.append(items, recipes)?;
