@@ -27,6 +27,7 @@ impl FactoryState {
         self.meter_log.apply(&self.industry.shop.factory, events);
         self.structures.apply(world, events);
         self.alarms.apply(world, events);
+        self.console_alarm.apply(world, events);
         self.gauges.apply(world, events);
         if let Some(sites) = &mut self.sites {
             sites.apply(world, events);
@@ -114,6 +115,7 @@ impl FactoryState {
         );
         edits.extend(self.camera_block_edits(world));
         edits.extend(self.industry.dig_quarries(world));
+        self.console_alarm.refresh(&self.industry.shop, now);
         let changed = self.industry.covers.take_signal_changes();
         self.alarms.signals_changed(changed);
         edits.extend(self.alarms.edits(world, &self.industry));

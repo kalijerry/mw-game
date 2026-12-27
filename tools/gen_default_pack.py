@@ -104,7 +104,7 @@ def registered_items():
 
 # Items that the content crates register in code or under another kind.
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
-              "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit",
+              "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound",
               "titanium_sand", "titanium_sponge", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
@@ -206,6 +206,7 @@ def generate(out, size=16, repaint=None):
     drawn = {**item_icons(icon_tiles), **mainline_icons(icon_tiles), **vault_icons(icon_tiles, size), **rack_icons(icon_tiles, size)}
     drawn.update({name: icon_tiles[name] for name in FLAT_ICONS})
     drawn.update(hand_icons())
+    drawn.update(table_icons(["omni_instrument", *("omni_core_" + k for k in "factory magic kitchen apiary expedition voyage village".split())], TILE))  # theme items with their own look
     native = {**kit_icons(size), **native_icons(size, FLUID_COLORS)}  # drawn at the target size; they replace the 16-native versions
     if size > TILE:  # a turned arm texture is only clean with room to rotate
         native.update(conduit_icons(icon_tiles))

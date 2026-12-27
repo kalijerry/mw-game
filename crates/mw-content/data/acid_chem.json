@@ -1,0 +1,16 @@
+{
+ "fluid_recipes": [
+  {"key": "burn_sulfur_dust", "station": "chem_controller", "items": [["powder_sulfur", 2]], "inputs": [["oxygen", 1000]], "outputs": [["sulfur_dioxide", 1000]], "time_ms": 6000, "energy": 240},
+  {"key": "burn_sulfur", "station": "chem_controller", "items": [["sulfur", 2]], "inputs": [["oxygen", 1000]], "outputs": [["sulfur_dioxide", 1000]], "time_ms": 6000, "energy": 240},
+  {"key": "roast_sulfur_ore", "station": "chem_controller", "items": [["ore_sulfur", 4]], "inputs": [["oxygen", 1500]], "outputs": [["sulfur_dioxide", 1000]], "time_ms": 8000, "energy": 480},
+  {"key": "contact_sulfuric_acid", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["sulfur_dioxide", 4000], ["water", 2000]], "outputs": [["sulfuric_acid", 4000]], "time_ms": 24000, "energy": 960},
+  {"key": "dissolve_hydrogen_chloride", "station": "chem_controller", "inputs": [["hydrogen_chloride", 500], ["water", 500]], "outputs": [["hydrochloric_acid", 1000]], "time_ms": 4000, "energy": 80},
+  {"key": "reform_hydrogen", "station": "chem_controller", "inputs": [["light_gas", 1000], ["water", 2000]], "outputs": [["hydrogen", 4000]], "time_ms": 6000, "energy": 480},
+  {"key": "synthesize_ammonia", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["hydrogen", 3000], ["nitrogen", 1000]], "outputs": [["ammonia", 2000]], "time_ms": 24000, "energy": 1920},
+  {"key": "oxidize_ammonia", "station": "chem_controller", "items": [["catalyst", 1]], "inputs": [["ammonia", 2000], ["oxygen", 2000]], "outputs": [["nitric_acid", 2000]], "time_ms": 24000, "energy": 960},
+  {"key": "fertilizer_nitrate", "station": "chem_controller", "inputs": [["ammonia", 500], ["nitric_acid", 500]], "outputs": [], "item_outputs": [["fertilizer", 8]], "time_ms": 6000, "energy": 240},
+  {"key": "fertilizer_sulfate", "station": "chem_controller", "inputs": [["ammonia", 500], ["sulfuric_acid", 500]], "outputs": [], "item_outputs": [["fertilizer", 6]], "time_ms": 6000, "energy": 240},
+  {"key": "nitrate_coal", "station": "chem_controller", "items": [["powder_coal", 2]], "inputs": [["nitric_acid", 500], ["sulfuric_acid", 500]], "outputs": [["spent_acid", 500]], "item_outputs": [["nitro_compound", 2]], "time_ms": 10000, "energy": 400},
+  {"key": "neutralize_spent_acid", "station": "chem_controller", "items": [["limestone", 1]], "inputs": [["spent_acid", 1000]], "outputs": [["waste_water", 1000]], "time_ms": 4000, "energy": 80}
+ ]
+}

@@ -31,6 +31,9 @@ pub(crate) struct MiniState {
     reset: Cell<bool>,
 }
 
+/// 小地图下面几行信息大约要的高度（点）。
+const INFO_ROOM: f32 = 70.;
+
 impl MiniState {
     /// 放大（负）或缩小几档。
     pub fn zoom(&mut self, steps: i32) {
@@ -125,6 +128,16 @@ impl Gfx {
 }
 
 impl Overlay {
+    /// 右上角小地图连同下面的坐标、连接状态占的地方（点），给别的常驻界面避让。
+    pub(crate) fn corner_rect(&self, screen: Rect) -> Option<Rect> {
+        if !self.minimap || self.mini.enlarged || self.limits.no_minimap {
+            return None;
+        }
+        let mut rect = self.mini.layout(screen).0.expand(3.);
+        rect.max.y += INFO_ROOM;
+        Some(rect)
+    }
+
     /// 画小地图，返回右上角其余文字从哪个高度往下排。
     pub(super) fn draw_minimap(
         &self,

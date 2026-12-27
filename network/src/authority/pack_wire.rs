@@ -213,4 +213,6 @@ mod light_quests_tests;
 #[cfg(test)]
 mod light_tests;
 #[cfg(test)]
+mod omni_tests;
+#[cfg(test)]
 mod tests;

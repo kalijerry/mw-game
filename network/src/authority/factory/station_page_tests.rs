@@ -142,3 +142,33 @@ fn a_remote_player_sees_only_allowed_small_cores_on_the_console() {
         )]
     );
 }
+
+#[test]
+fn a_remote_player_reads_stopped_machines_off_the_console() {
+    let plan = plan();
+    let reg = registry_of(&plan);
+    let items = Arc::new(pack_wire::build(&plan).unwrap().0);
+    let dir = tempfile::tempdir().unwrap();
+    let mut store = DirStore::create(dir.path(), &reg, Default::default()).unwrap();
+    let mut host = FactoryHost::for_plan(&plan, &reg, (1, 0), &mut store)
+        .unwrap()
+        .unwrap();
+    let mut chests = ChestHost::new(items);
+    let mut chunk = Chunk::filled(AIR);
+    chunk.set(DESK.local(), reg.lookup("base:control_console").unwrap());
+    let beside = DESK.offset([2, 0, 0]);
+    chunk.set(beside.local(), reg.lookup("base:crusher").unwrap());
+    let snap = TerrainSnapshot {
+        log: Default::default(),
+        placements: 1,
+        chunks: BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]),
+    };
+    let revs = BTreeMap::from([([0, 0, 0], 1)]);
+    host.step_chests(&snap, &revs, 0, &mut chests.containers)
+        .unwrap();
+    let page = SitePage::decode(&host.window_for([8, 8, 8], |_| true).unwrap()).unwrap();
+    let keys: Vec<_> = page.rows.iter().map(|(k, _)| &**k).collect();
+    assert_eq!(keys, ["station.machine", "station_idle.machine.1"]);
+    let idle = SiteValue::Key("machine_empty".into());
+    assert_eq!(page.rows[1].1, idle);
+}
