@@ -38,6 +38,8 @@ pub struct VaultNet {
     pub(crate) ports: crate::ports::Ports,
     /// 库存信号口指定的物品与强度。
     pub(crate) signals: crate::signal_port::Signals,
+    /// 替调度控制器下的订单号，做完就清掉。不进存档。
+    pub(crate) topped: std::collections::BTreeSet<u64>,
     /// 随身终端的绑定与电量。
     pub(crate) pockets: crate::pocket::Pockets,
     /// 成批机器搬运的节拍与两种接口的方块编号。
@@ -86,6 +88,7 @@ impl VaultNet {
             keeps: Default::default(),
             ports: Default::default(),
             signals: Default::default(),
+            topped: Default::default(),
             pockets: Default::default(),
             machine_ports_ms: 0,
             port_blocks: Self::port_block_ids(blocks),

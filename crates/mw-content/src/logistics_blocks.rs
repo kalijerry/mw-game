@@ -98,6 +98,7 @@ pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     // 工厂控制器与控制线缆排在最后。线缆与管子同形，但不运货。
     out.push(block("controller".into(), LogisticsLook::Part));
     out.push(block("control_cable".into(), LogisticsLook::Pipe));
+    out.push(block("dispatch_controller".into(), LogisticsLook::Part));
     out
 }
 
