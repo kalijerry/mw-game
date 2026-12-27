@@ -3,6 +3,7 @@
 use super::domain_tests::{plan, registry_of, whole_plan};
 use super::FactoryHost;
 use crate::authority::{chests::ChestHost, pack_wire, terrain::TerrainSnapshot};
+use mw_factory_host::MachineWindow;
 use mw_packs::{SitePage, SiteValue};
 use mw_runtime::PackPlan;
 use mw_save::DirStore;
@@ -62,6 +63,33 @@ fn a_remote_player_opens_the_console_and_only_the_console() {
     assert_eq!(page.rows, [("station_state".into(), none)]);
     assert!(host.window_for([8, 9, 8], |_| true).is_none());
     assert!(mw_packs::has_site_page("base:control_console"));
+}
+
+/// 压机和跃迁门自己也是机器：窗口里要附着专用页面，否则玩家只看得到“没有配方”。
+#[test]
+fn a_remote_player_opens_the_press_and_the_gate_on_their_own_pages() {
+    for (block, kind, put) in [
+        (
+            "base:gravity_press",
+            "gravity_press",
+            "put:compressed_ash:4",
+        ),
+        (
+            "base:warp_gate_core",
+            "warp_gate",
+            "put:warp_seg_structure:1",
+        ),
+    ] {
+        let host = host_in(&whole_plan(), block);
+        let bytes = host.window_for([8, 8, 8], |_| true).unwrap();
+        let window = MachineWindow::decode(&bytes).unwrap();
+        let page = SitePage::decode(&window.page).unwrap();
+        assert_eq!(page.kind, kind);
+        assert!(
+            page.actions.iter().any(|a| a.key == put),
+            "{block} 缺 {put}"
+        );
+    }
 }
 
 #[test]

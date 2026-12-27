@@ -130,11 +130,11 @@ fn the_cutter_runs_only_under_a_beam_and_loses_precision_to_vibration() {
     assert_eq!(site.batch(), (8, 0));
     // 镜子拆了光就直着过去。
     site.cut(MIRROR);
-    assert_eq!(site.reason(), 31);
+    assert_eq!(site.reason(), 32);
     assert_eq!(site.batch(), (0, 0));
     // 别的波段的镜子把光挡住。
     site.put(MIRROR, "mirror_diode:south");
-    assert_eq!(site.reason(), 31);
+    assert_eq!(site.reason(), 32);
     site.put(MIRROR, "mirror_gas:south");
     // 装回来，没开工的那批接着做。
     site.state.advance(60_000).unwrap();
@@ -151,7 +151,7 @@ fn a_wall_in_the_beam_stops_the_station_and_the_save_remembers() {
     let mut site = Site::lay_out();
     let wall = MIRROR.offset([0, 0, 2]);
     site.put(wall, "iron_block");
-    assert_eq!(site.reason(), 31);
+    assert_eq!(site.reason(), 32);
     site.cut(wall);
     assert_eq!(site.state.beam_quality(CUTTER), Some(100));
     let mut store = Mem::default();

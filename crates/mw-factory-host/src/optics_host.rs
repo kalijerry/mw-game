@@ -21,12 +21,12 @@ impl FactoryState {
         }
     }
 
-    /// 激光工位停着的编码：31 没有光，32 光太弱，33 精度太差；不是这类停工为 `None`。
+    /// 激光工位停着的编码：32 没有光，33 光太弱，34 精度太差；不是这类停工为 `None`。
     pub(crate) fn beam_reason(&self, pos: BlockPos) -> Option<u8> {
         match self.optics.station(pos)? {
-            BeamState::Dark => Some(31),
-            BeamState::Weak => Some(32),
-            BeamState::Scattered => Some(33),
+            BeamState::Dark => Some(32),
+            BeamState::Weak => Some(33),
+            BeamState::Scattered => Some(34),
             BeamState::Lit(_) => None,
         }
     }
