@@ -1,0 +1,5 @@
+# 总装前的四台设备
+stw_fairing_jig | hull machine pipe snow
+stw_avionics_bench | hull machine tank violet
+stw_pump_rig | hull machine pipe steel
+stw_window_desk | hull machine tank gold

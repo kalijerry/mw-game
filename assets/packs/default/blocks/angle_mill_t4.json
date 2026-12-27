@@ -1,0 +1,13 @@
+{
+  "base:angle_mill_t4": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_lines_crystal",
+      "side": "tech_hull_machine_lines_crystal",
+      "up": "tech_hull_top"
+    },
+    "model": "faces",
+    "rig": "angle_mill_t4"
+  }
+}

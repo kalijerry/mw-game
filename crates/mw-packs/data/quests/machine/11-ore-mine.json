@@ -23,8 +23,8 @@
     "en": "Blast mining"
    },
    "desc": {
-    "zh": "采石机身后接一条传送带送爆破药包：快一倍，每挖一块用一包，每四格有一格被炸碎。赶工用。",
-    "en": "Belt charges into the back of a quarry: twice as fast, one charge a block, every fourth cell is lost."
+    "zh": "采石机身后接一条传送带送爆破药包：快一倍，每挖一块用一包，明采段每四格丢一格；32 层以下是分段采法，连矿柱一起炸，每三格丢一格，不用充填料。赶工用。",
+    "en": "Belt charges into the back of a quarry: twice as fast, one charge a block. The open pit loses every fourth cell; below layer 32 it is sublevel mining, which blasts the pillars too and loses every third cell, with no backfill."
    },
    "pos": [
     0,
@@ -53,8 +53,8 @@
     "en": "Backfill the stopes"
    },
    "desc": {
-    "zh": "尾矿配钢渣渣粒做充填料。传送带送进采石机，它才往 32 层以下挖，只取金属矿，挖掉的地方填成石头。",
-    "en": "Tailings and slag granules make backfill. Fed by belt, a quarry goes below 32 layers, takes only metal ore and fills the gap with stone."
+    "zh": "尾矿配钢渣渣粒做充填料。32 层以下默认留矿柱、只取金属矿；传送带送充填料进采石机，连矿柱一起采，挖掉处填成石头。",
+    "en": "Tailings and slag granules make backfill. Below 32 layers a quarry leaves pillars; belt backfill in and it takes them too, filling the gap."
    },
    "pos": [
     1,
@@ -111,6 +111,99 @@
    ],
    "requires": [
     "machine:mine_backfill"
+   ]
+  },
+  {
+   "id": "machine:mine_fan",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "井口通风",
+    "en": "Ventilate the shaft"
+   },
+   "desc": {
+    "zh": "扇风机放在采石机两格内并接上传动轴。32 层以下没有它，每挖一格要三倍时间。",
+    "en": "Put a driven fan within two cells of the quarry. Below 32 layers each cell takes three times as long without it."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mine_fan"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drive_shaft",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:mine_pump",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "井底排水",
+    "en": "Drain the sump"
+   },
+   "desc": {
+    "zh": "48 层以下渗水，通风之外还要一台在转的水泵，否则照样限产。",
+    "en": "Below 48 layers water seeps in: without a driven pump as well as the fan, output stays throttled."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mine_pump"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:mine_fan"
+   ]
+  },
+  {
+   "id": "machine:mine_hoist",
+   "chapter": "machine:ore_mine",
+   "title": {
+    "zh": "提升机",
+    "en": "Winding gear"
+   },
+   "desc": {
+    "zh": "越深往上提越慢。装一台在转的提升机，深部就按地表的速度挖；浅矿场用不着它。",
+    "en": "The deeper the cell, the slower the lift. A driven hoist restores surface speed; a shallow pit does not need one."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "mine_hoist"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "conveyor",
+     "count": 12
+    }
+   ],
+   "requires": [
+    "machine:mine_pump"
    ]
   }
  ]

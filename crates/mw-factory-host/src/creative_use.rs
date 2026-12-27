@@ -28,4 +28,14 @@ impl Industry {
     pub fn register_creative_use(&mut self) {
         self.register_use(UseHandler { usable, act });
     }
+
+    /// 登记开厂就有的全部“使用”。
+    pub(crate) fn register_uses(&mut self, registry: &mw_world::Registry) {
+        self.register_remote_use();
+        self.register_switch_use();
+        self.register_diode_use();
+        self.register_river_use();
+        self.register_priority_use(registry);
+        self.register_creative_use();
+    }
 }

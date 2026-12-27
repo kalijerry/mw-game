@@ -114,6 +114,30 @@ pub(super) const PLANT: Plant = Plant {
             7,
             &[("wafer_g4", 4), ("photomask_dirty", 1)],
         ),
+        // 量过的片子按实测线宽修刻蚀时间，一片多出两枚；偏了的趁没刻去胶重曝。
+        Step {
+            block: "wafer_gauge_t5",
+            inputs: &[("wafer_g2", 8)],
+            outputs: &[("wafer_g2_checked", 7), ("wafer_rework", 1)],
+            ms: 16_000,
+            power: 100,
+            ..STEP
+        },
+        Step {
+            block: "resist_stripper_t5",
+            inputs: &[("wafer_rework", 4)],
+            fluids_in: &[("oxygen", 100)],
+            outputs: &[("wafer_filmed", 4)],
+            ms: 16_000,
+            power: 50,
+            ..STEP
+        },
+        etcher(
+            "trim_etcher_t5",
+            5,
+            &[("wafer_g2_checked", 1)],
+            &[("chip_g2", 10)],
+        ),
         etcher("wafer_etcher_t5", 5, &[("wafer_g2", 1)], &[("chip_g2", 8)]),
         etcher("wafer_etcher_t6", 6, &[("wafer_g3", 1)], &[("chip_g3", 8)]),
         etcher("wafer_etcher_t7", 7, &[("wafer_g4", 1)], &[("chip_g4", 8)]),

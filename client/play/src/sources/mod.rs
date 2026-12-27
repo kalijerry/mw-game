@@ -1,5 +1,6 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
+mod dense;
 mod drops;
 mod garden;
 mod given;
@@ -39,6 +40,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
         ],
         "vault_circuit",
     );
+    dense::add(&mut b);
     drops::add(&mut b);
     loot::add(&mut b);
     kitchen::add(&mut b);
@@ -215,6 +217,18 @@ fn byproducts(b: &mut Book<'_>, recipes: &RecipeRegistry) {
             .collect();
         let needs: Vec<&str> = needs.iter().map(String::as_str).collect();
         b.add(&key, Way::Plant, &needs, "byproduct");
+    }
+    for r in recipes.all() {
+        for out in recipes.extras(&r.id) {
+            let needs: Vec<String> = r
+                .ingredients()
+                .iter()
+                .map(|s: &ItemStack| b.items.get(s.item).key.clone())
+                .collect();
+            let needs: Vec<&str> = needs.iter().map(String::as_str).collect();
+            let key = b.items.get(out.item).key.clone();
+            b.add(&key, Way::Plant, &needs, "byproduct");
+        }
     }
     for &(ore, cluster) in mw_mod_magic::ENRICH_ORES.iter() {
         b.add(cluster, Way::Plant, &[ore], "enrich");

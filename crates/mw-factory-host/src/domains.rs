@@ -15,6 +15,8 @@ pub const PLANT_HALLS: &str = "workshop_plant_halls";
 pub const SEAPORT: &str = "workshop_seaport";
 /// 发射场：发射台、配套和天上的飞行。
 pub const LAUNCH: &str = "workshop_launch";
+/// 园区管廊：管子、站和用能账。
+pub const UTILITY: &str = "workshop_utility";
 /// 工程合同：合同进度、台子和待建方块。
 pub const CONTRACT: &str = "workshop_contract";
 /// 立体仓库。
@@ -56,6 +58,8 @@ pub const WARP_GATE: &str = "workshop_warp_gate";
 pub const GRAVITY_PRESS: &str = "workshop_gravity_press";
 /// 重核热线的状态域；旧存档没有它，按没有设备读入。
 pub const HOT_LINE: &str = "workshop_hot_line";
+/// 分级压机和约束烧结炉的状态域；旧存档没有它，按没有设备读入。
+pub const DENSE_WORKS: &str = "workshop_dense_works";
 /// 量子机的状态域；旧存档没有它，按没有设备读入。
 pub const QUANTUM: &str = "workshop_quantum";
 /// 压板线的状态域；旧存档没有它，按没有线读入。
@@ -76,6 +80,10 @@ pub const COLD: &str = "workshop_cold";
 pub const RADIO: &str = "workshop_radio";
 /// 库存传感器和阈值开关的读数与档位。
 pub const STOCK: &str = "workshop_stock";
+/// 过程调节器的旋钮位置。
+pub const REGULATORS: &str = "workshop_regulators";
+/// 停着车的控制室面板。
+pub const CONTROL_ROOM: &str = "workshop_control_room";
 
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(

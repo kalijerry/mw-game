@@ -1,5 +1,6 @@
 //! 终局设备的页面：状态放第一行，缺什么直接写出来。
 
+mod dense_works;
 mod hot_line;
 mod quantum;
 
@@ -9,6 +10,8 @@ use mw_mod_endgame_site::{
     TowerStatus, BATCH_STEPS, FED_STEPS, FULL_STEPS, GRAVITY_PRESS, WARP_GATE_CORE,
 };
 
+pub use dense_works::dense_works_page;
+pub(super) use dense_works::is_block as is_dense_works;
 pub use hot_line::hot_line_page;
 pub(super) use hot_line::is_block as is_hot_line;
 pub(super) use quantum::is_block as is_quantum;

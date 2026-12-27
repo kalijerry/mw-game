@@ -15,6 +15,8 @@ use super::{Plant, Step};
 const CELLS_PER_FAN: u64 = 8000;
 /// 下线的飞机。
 const PLANE: &str = "plane";
+/// 下线的飞艇。
+const AIRSHIP: &str = "airship";
 /// 送去合拢的机身段。
 const SECTION: &str = "fuselage_painted";
 
@@ -128,6 +130,25 @@ pub(super) const PLANT: Plant = Plant {
             power: 100,
             ..STEP
         },
+        // 飞艇：气囊布成批缝制涂胶，吊舱用同样的机身段，全部件在系留吊架上一次装齐。
+        // 不用机翼和试车，慢在气囊上；同一条机身线，做飞机还是做飞艇由摆哪种工位决定。
+        Step {
+            block: "air_gasbag_t4",
+            inputs: &[("cloth_white", 8), ("resin", 1)],
+            outputs: &[("vehicle_envelope", 40)],
+            ms: 8_000,
+            power: 30,
+            ..STEP
+        },
+        Step {
+            block: "air_mooring_t4",
+            vehicle: (AIRSHIP, Uses::Whole(SECTION)),
+            outputs: &[("vehicle_kit_airship", 1)],
+            ms: 120_000,
+            power: 60,
+            modules: FED,
+            ..STEP
+        },
         // 五档：碳纤维筒身，用料换成塑料和树脂。
         Step {
             block: "air_carbonizer_t5",
@@ -165,19 +186,27 @@ mod tests {
     use super::PLANT;
     use std::collections::BTreeSet;
 
-    /// 下线的就是飞机图纸对应的整机；图纸要的部件里，只有这几样要从外面运来。
+    /// 下线的就是图纸对应的整机；图纸要的部件里，只有这几样要从外面运来。
     #[test]
-    fn the_plant_makes_all_but_engine_core_wheels_and_glass() {
+    fn the_plant_makes_all_but_engine_core_wheels_glass_and_burner() {
         let made = PLANT.steps.iter().flat_map(|s| s.outputs).map(|o| o.0);
         let made: BTreeSet<_> = made.collect();
-        assert!(made.contains(mw_vehicle_plan::item_of("plane").as_str()));
+        for kit in ["plane", "airship"] {
+            assert!(made.contains(mw_vehicle_plan::item_of(kit).as_str()));
+        }
         let lines = PLANT.steps.iter().filter(|s| !s.vehicle.0.is_empty());
         let wanted: BTreeSet<_> = lines
             .flat_map(|s| s.vehicle.1.goods(s.vehicle.0).unwrap())
             .map(|g| g.0)
             .filter(|key| !made.contains(key))
             .collect();
-        let bought = ["glass", "vehicle_core", "vehicle_engine", "vehicle_wheel"];
+        let bought = [
+            "glass",
+            "vehicle_burner",
+            "vehicle_core",
+            "vehicle_engine",
+            "vehicle_wheel",
+        ];
         assert_eq!(wanted, BTreeSet::from(bought));
     }
 }

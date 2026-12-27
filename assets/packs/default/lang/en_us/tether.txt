@@ -1,0 +1,5 @@
+ui.site.row.tether_climbers = Climbers: {v}
+ui.site.row.tether_stations = Passing stations: {v}
+ui.site.row.tether_supply = Power feed: {v}
+ui.site.value.tether_core_supply = Conductive core
+ui.site.value.tether_laser = Laser

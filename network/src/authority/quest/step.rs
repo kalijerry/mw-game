@@ -24,7 +24,9 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
     super::works::progress(st)?;
     super::hot_line::progress(st)?;
     super::quantum::progress(st)?;
+    super::dense_works::progress(st)?;
     super::contract::progress(st)?;
+    super::park::progress(st)?;
     let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
     for player in online {
         let team = team_key(st, player);

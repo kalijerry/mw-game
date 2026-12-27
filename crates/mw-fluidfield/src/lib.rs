@@ -7,6 +7,7 @@
 //!   拿到这一周期的产量；游戏每帧用 [`Ledger::advance`] 推进时间，停抽的田按规则恢复。
 //! - [`LedgerSave`]：把储量存进 `mw-save` 的状态存档。
 //! - [`reservoir`]：藏深与压力、钻井泥浆和钻头、增产办法和井距的纯规则。
+//! - [`gathering`]：集油站、注水站和泵站的布局规则。
 //!
 //! 全部整数运算，结果只由调用顺序决定。流体用名称（如 `crude_oil`）标识，
 //! 由抽取设备一侧换成自己的流体编号。
@@ -18,6 +19,7 @@
 #![allow(missing_docs)] // 待补文档，补完改为 warn，见 Issue 556
 
 mod field;
+pub mod gathering;
 mod ledger;
 mod persist;
 pub mod reservoir;

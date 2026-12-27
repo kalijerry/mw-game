@@ -6,6 +6,15 @@ pub const MAX_CELLS: usize = 8;
 /// 端口与终端连线的最远距离（格，暂定，待平衡）。
 pub const LINK_RANGE: i32 = 64;
 
+/// 谐镜配对、同频谐罐成组的最远距离（格，每轴）。
+pub const PAIR_RANGE: i32 = 32;
+/// 每面谐镜每整秒最多过的谐质。
+pub const MIRROR_PER_S: u32 = 10;
+/// 一组同频谐罐最多几个。
+pub const LINKED_GROUP: usize = 4;
+/// 一组同频谐罐共用的总容量（谐）。
+pub const LINKED_CAP: u32 = 256;
+
 /// 转换口、导入口、导出口、供给口各自的罐侧缓冲总容量（谐，暂定，待平衡）。
 pub const PORT_BUFFER: u32 = 1_000;
 

@@ -8,7 +8,8 @@ use super::{catalog, PLANTS};
 pub(super) fn vehicle_items() -> String {
     let steps = PLANTS.iter().flat_map(|p| p.all_steps());
     let made = steps.flat_map(|s| s.outputs).map(|o| o.0);
-    let keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
+    let mut keys: BTreeSet<_> = made.filter(|k| k.starts_with("vehicle_")).collect();
+    keys.insert("vehicle_burner"); // 飞艇要、厂里不做的部件
     let one = |k| format!(r#"{{"key": "{k}", "name": "{k}", "category": "device"}}"#);
     let items: Vec<_> = keys.into_iter().map(one).collect();
     format!(r#"{{"items": [{}]}}"#, items.join(","))

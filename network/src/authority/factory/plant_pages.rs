@@ -25,6 +25,9 @@ impl FactoryHost {
             }
             return Some(page);
         }
+        if let Some(view) = state.park_view(at) {
+            return Some(mw_packs::park_page(&view));
+        }
         if let Some(view) = state.contract_view(at) {
             let rides = state.contract_ride(at).is_some();
             return Some(mw_packs::with_ride(mw_packs::contract_page(&view), rides));
@@ -74,6 +77,10 @@ impl FactoryHost {
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))
     }
 
+    pub(in crate::authority) fn take_park_milestones(&mut self) -> Vec<&'static str> {
+        self.state.take_park_milestones()
+    }
+
     /// 合同验收后还没长出来的方块。
     pub(in crate::authority) fn contract_builds(
         &self,
@@ -94,8 +101,13 @@ impl FactoryHost {
         let hot = self.state.hot_line_view(at);
         let hot = hot.map(|view| mw_packs::hot_line_page(&view));
         let quantum = || Some(mw_packs::quantum_page(&self.state.quantum_view(at)?));
+        let dense = || {
+            Some(mw_packs::dense_works_page(
+                &self.state.dense_works.reading(at)?,
+            ))
+        };
         let endgame = || Some(mw_packs::endgame_page(&self.state.endgame_view(at)?));
-        hot.or_else(quantum).or_else(endgame)
+        hot.or_else(quantum).or_else(dense).or_else(endgame)
     }
 
     /// `at` 处机器的窗口。引力压机、跃迁门这类自己也是机器的终局设备附上专用页面，

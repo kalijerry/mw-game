@@ -172,24 +172,79 @@ fn a_charged_quarry_is_faster_and_loses_every_fourth_cell() {
     );
 }
 
-/// 明采段只有 32 层；垫上充填料才往下挖，挖掉的矿换成石头。
+/// 采石机下面接上三层空区块。
+fn deep_world() -> Fx {
+    let mut fx = Fx::new(true);
+    for y in [0, -1, -2] {
+        fx.world
+            .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
+    }
+    fx.world.drain_events();
+    fx
+}
+
+/// 第 39 层的两格铁矿：一格在矿柱位置上，一格不在。
+const PILLAR: BlockPos = BlockPos::new(8, -20, 8);
+const STOPE: BlockPos = BlockPos::new(7, -20, 8);
+
+/// 深部默认按房柱法采，矿柱留着；垫上充填料才连矿柱一起采，挖掉的换成石头。
 #[test]
-fn backfill_takes_the_quarry_below_the_open_pit() {
-    for (fed, want) in [(false, 0), (true, 1)] {
-        let mut fx = Fx::new(true);
-        for y in [0, -1, -2] {
-            fx.world
-                .insert_chunk(ChunkPos::new(0, y, 0), Chunk::filled(AIR));
-        }
-        fx.world.drain_events();
-        let deep = BlockPos::new(8, -20, 8);
-        fx.put(deep, "base:ore_iron");
+fn deep_ore_keeps_its_pillars_unless_backfilled() {
+    for (fed, ore, left) in [(false, 1, "base:ore_iron"), (true, 2, "base:stone")] {
+        let mut fx = deep_world();
+        fx.put(PILLAR, "base:ore_iron");
+        fx.put(STOPE, "base:ore_iron");
         if fed {
             feed(&mut fx, "backfill", 4);
         }
-        fx.run(1500);
-        assert_eq!(fx.count("iron_ore"), want);
-        let left = if fed { "base:stone" } else { "base:ore_iron" };
-        assert!(fx.is(deep, left));
+        fx.run(2000);
+        assert_eq!(fx.count("iron_ore"), ore);
+        assert!(fx.is(PILLAR, left));
+        assert!(!fx.is(STOPE, "base:ore_iron"));
     }
+}
+
+/// 深部用药包是分段采法：矿柱上的矿也炸下来，但每三格采丢一格。
+#[test]
+fn sublevel_mining_takes_the_pillar_and_loses_some_ore() {
+    let mut fx = deep_world();
+    fx.put(PILLAR, "base:ore_iron");
+    fx.put(STOPE, "base:ore_iron");
+    feed(&mut fx, "mining_charge", 40);
+    fx.run(2000);
+    assert_eq!(fx.count("iron_ore"), 1);
+    assert!(fx.world.block(PILLAR) == Some(AIR));
+    assert!(fx.world.block(STOPE) == Some(AIR));
+}
+
+/// 井口旁装一台有水车带着的扇风机，同样的时间里挖得到更深处。
+#[test]
+fn a_driven_fan_keeps_the_deep_layers_at_full_speed() {
+    for (fan, want) in [(false, 0), (true, 1)] {
+        let mut fx = deep_world();
+        fx.put(STOPE, "base:ore_iron");
+        if fan {
+            fx.put(BlockPos::new(8, 20, 7), "base:mine_fan");
+            fx.put(BlockPos::new(8, 20, 6), "base:waterwheel_t1");
+            for (x, y, z) in [(8, 21, 6), (7, 20, 6), (9, 20, 6), (8, 20, 5)] {
+                fx.put(BlockPos::new(x, y, z), "base:water");
+            }
+            fx.settle();
+        }
+        fx.run(1400);
+        assert_eq!(fx.count("iron_ore"), want);
+        let lack = fx.ind.conveyor.mine_lack(AT);
+        assert_eq!(lack.is_some_and(|(no_fan, _)| no_fan), !fan);
+    }
+}
+
+/// 轻量版不分层：深部只在垫了充填料时挖，也不报缺设备。
+#[test]
+fn simple_mining_stops_at_the_deep_layers_without_backfill() {
+    let mut fx = deep_world();
+    fx.ind.conveyor.set_simple_mining(true);
+    fx.put(STOPE, "base:ore_iron");
+    fx.run(2000);
+    assert!(fx.is(STOPE, "base:ore_iron"));
+    assert_eq!(fx.ind.conveyor.mine_lack(AT), None);
 }

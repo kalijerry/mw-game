@@ -227,7 +227,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
         ("casing_t6", "foundry_controller_t3"),
         ("casing_t7", "foundry_controller_t3"),
         ("control_board_t7", "foundry_controller_t3"),
-        ("drive_t5", "electrolyzer_t3"),
+        ("drive_t5_prime", "run_in_bench"),
         ("drive_t7", "foundry_controller_t3"),
     ] {
         assert!(

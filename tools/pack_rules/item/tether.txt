@@ -1,5 +1,7 @@
 # 轨道升降机的缆段、爬升器和货舱。
 tether_segment | plate slate
 tether_climber | emblem amber gear
+tether_station | emblem slate gear
+tether_core | emblem copper gear
 tether_pod_power | plaque bronze battery
 tether_pod_water | plaque teal snow

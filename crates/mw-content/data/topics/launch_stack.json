@@ -1,0 +1,17 @@
+{
+ "machines": [
+  {"block": "base:stw_fairing_jig", "station": "stw_fairing_jig", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_avionics_bench", "station": "stw_avionics_bench", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_pump_rig", "station": "stw_pump_rig", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:stw_window_desk", "station": "stw_window_desk", "tier": 6, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "form_fairing", "station": "stw_fairing_jig", "items": [["composite_panel", 4], ["plate_rubber", 4]], "inputs": [["argon", 500]], "outputs": [], "item_outputs": [["payload_fairing", 1]], "time_ms": 40000, "energy": 1200},
+  {"key": "build_avionics", "station": "stw_avionics_bench", "items": [["psu_module", 1], ["ic_g2_prime", 2], ["control_board_t6", 1]], "inputs": [], "outputs": [], "item_outputs": [["avionics_raw", 1]], "time_ms": 24000, "energy": 720},
+  {"key": "test_avionics", "station": "stw_system_bench", "items": [["avionics_raw", 4]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["avionics_bay", 3], ["avionics_fault", 1]], "time_ms": 32000, "energy": 960},
+  {"key": "rework_avionics", "station": "stw_avionics_bench", "items": [["avionics_fault", 1], ["ic_g2_prime", 1]], "inputs": [], "outputs": [], "item_outputs": [["avionics_raw", 1]], "time_ms": 12000, "energy": 360},
+  {"key": "assemble_turbopump", "station": "stw_pump_rig", "items": [["turbine_blade", 4], ["gear_ground", 2], ["shaft_tempered", 1]], "inputs": [["oxygen", 1000]], "outputs": [], "item_outputs": [["upper_turbopump", 1]], "time_ms": 40000, "energy": 1200},
+  {"key": "book_single_slot", "station": "stw_window_desk", "items": [["rod_titanium", 2]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["launch_slot", 1]], "time_ms": 24000, "energy": 480},
+  {"key": "book_batch_slots", "station": "stw_window_desk", "items": [["rod_titanium", 4]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["launch_slot", 4]], "time_ms": 80000, "energy": 1600}
+ ]
+}

@@ -18,6 +18,8 @@ fn vehicle_items() -> String {
         "fin",
         "wing",
         "gyro",
+        "envelope",
+        "burner",
     ]
     .map(|p| format!("vehicle_{p}"));
     let kits = mw_vehicle_plan::PLANS.map(mw_vehicle_plan::item_of);

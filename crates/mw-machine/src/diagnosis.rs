@@ -56,16 +56,6 @@ pub enum Diagnosis {
 }
 
 impl Machine {
-    /// 在制或下一批要的功率超过本机接口上限时，返回（要多少、最多收多少、几档起带得动）。
-    /// 这样的批次永远等在 [`Wait::PortLimit`]，加发电机也没用。
-    pub fn port_shortfall(&self) -> Option<(u64, u64, u8)> {
-        let cap = self.port.capacity();
-        let running = self.batches.iter().map(|b| b.mode.power).max();
-        let need = running.or_else(|| self.candidate().map(|(mode, _)| mode.power))?;
-        let tier = (self.tier..=mw_power::MAX_TIER).find(|&t| mw_power::rated_power(t) >= need)?;
-        (need > cap).then_some((need, cap, tier))
-    }
-
     /// 诊断当前状态。`candidates` 是没有订单时可考虑的配方，按优先顺序排列。
     pub fn diagnose<'a>(&self, candidates: impl IntoIterator<Item = &'a Recipe>) -> Diagnosis {
         let powered = |wait| match wait {

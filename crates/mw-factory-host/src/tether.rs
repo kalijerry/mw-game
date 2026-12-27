@@ -16,6 +16,8 @@ use crate::{FactoryState, Industry};
 const ANCHOR: &str = "tether_anchor_t6";
 const SEGMENT: &str = "tether_segment";
 const CLIMBER: &str = "tether_climber";
+const STATION: &str = "tether_station";
+const CORE: &str = "tether_core";
 const PODS: [(&str, Pod); 2] = [
     ("tether_pod_power", Pod::Power),
     ("tether_pod_water", Pod::Water),
@@ -34,6 +36,8 @@ pub(crate) struct Tether {
 struct Items {
     segment: Option<u32>,
     climber: Option<u32>,
+    station: Option<u32>,
+    core: Option<u32>,
     pods: [Option<u32>; 2],
 }
 
@@ -53,6 +57,14 @@ impl Slots<'_> {
             .with_machine(anchor, |m| m.input.extract(item, 1));
         got.unwrap_or(0) == 1
     }
+
+    fn holds(&mut self, anchor: BlockPos, item: Option<u32>) -> bool {
+        let Some(item) = item else {
+            return false;
+        };
+        let count = self.industry.read_machine(anchor, |m| m.input.count(item));
+        count.unwrap_or(0) > 0
+    }
 }
 
 impl AnchorIo for Slots<'_> {
@@ -62,6 +74,26 @@ impl AnchorIo for Slots<'_> {
 
     fn take_climber(&mut self, anchor: BlockPos) -> bool {
         self.take_one(anchor, self.items.climber)
+    }
+
+    fn has_climber(&mut self, anchor: BlockPos) -> bool {
+        self.holds(anchor, self.items.climber)
+    }
+
+    fn take_station(&mut self, anchor: BlockPos) -> bool {
+        self.take_one(anchor, self.items.station)
+    }
+
+    fn has_station(&mut self, anchor: BlockPos) -> bool {
+        self.holds(anchor, self.items.station)
+    }
+
+    fn take_core(&mut self, anchor: BlockPos) -> bool {
+        self.take_one(anchor, self.items.core)
+    }
+
+    fn has_core(&mut self, anchor: BlockPos) -> bool {
+        self.holds(anchor, self.items.core)
     }
 
     fn take_pod(&mut self, anchor: BlockPos) -> Option<Pod> {
@@ -92,6 +124,8 @@ impl Tether {
                 Items {
                     segment: id(SEGMENT),
                     climber: id(CLIMBER),
+                    station: id(STATION),
+                    core: id(CORE),
                     pods: PODS.map(|(key, _)| id(key)),
                 }
             },
@@ -108,9 +142,12 @@ impl Tether {
                 items.extend(id.filter(|_| n > 0).map(|id| (id, n)));
             };
             add(ids.segment, g.segments);
-            add(ids.climber, u32::from(g.climber));
+            add(ids.climber, u32::from(g.climbers));
+            add(ids.station, u32::from(g.stations));
+            add(ids.core, u32::from(g.core));
             for (&(_, pod), id) in PODS.iter().zip(ids.pods) {
-                add(id, u32::from(g.pod == Some(pod)));
+                let lost = g.pods.iter().filter(|p| **p == Some(pod)).count();
+                add(id, lost as u32);
             }
             (!items.is_empty()).then(|| Dropped {
                 pos: g.pos,

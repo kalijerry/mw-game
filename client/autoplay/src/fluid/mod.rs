@@ -8,6 +8,7 @@ mod drive;
 mod layout;
 mod place;
 mod run;
+mod vent;
 mod water;
 
 use crate::bot::{Bot, Stuck};
@@ -15,6 +16,7 @@ use crate::know::{How, Way};
 pub(crate) use chain::{runs, side_lots, Catalog, Plan, Stage};
 use mw_items::{FluidRecipe, StationBook};
 use std::collections::BTreeMap;
+use vent::FLARE;
 
 /// 一批最多做几次：再多，副产物会把没接管的罐装满。
 pub(crate) const MOST_RUNS: u32 = 4;
@@ -45,7 +47,7 @@ impl Bot {
     pub(crate) fn run_fluid(&mut self, w: &Way, lots: u32, depth: u32) -> Result<(), Stuck> {
         let product = self.book.product(w).ok_or("不知道这条做法出什么")?;
         let book = mw_play::station_book()?;
-        let plan = {
+        let mut plan = {
             let machine = |r: &FluidRecipe| machine_of(&book, r);
             // 零档取水机要先有两桶天然水：有创造电源的场地直接用抽地下水脉的。
             let cheat = self.free(layout::FREE_SOURCE) > 0;
@@ -70,6 +72,7 @@ impl Bot {
             .iter()
             .flat_map(|s| runs(&s.stages, side_lots(&s.stages, s.ml, counts[s.join])))
             .collect();
+        vent::open(&mut plan, &counts, &side);
         let mut upstream: BTreeMap<String, u32> = BTreeMap::new();
         let above = plan.main.iter().zip(&counts).take(plan.main.len() - 1);
         let beside = plan.sides.iter().flat_map(|s| &s.stages).zip(&side);

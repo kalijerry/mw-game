@@ -7,6 +7,8 @@ mod extend;
 
 pub use extend::{eligible, extend, Extended, Request};
 
+use mw_gear::magic_corruption_tier_gear::{is_chain_tool, CHAIN_EXTRA_WEAR, CHAIN_LIMIT};
+
 use mw_world::Coord;
 use std::collections::{BTreeSet, VecDeque};
 
@@ -37,6 +39,19 @@ impl ChainRules {
         match on {
             true => Self::ON,
             false => Self::default(),
+        }
+    }
+
+    /// 手上拿着 `item` 时实际生效的规则。自带连锁的工具按它自己的格数上限算，
+    /// 版本没开连锁也能用；其余照版本规则。
+    pub fn holding(self, item: Option<&str>) -> Self {
+        match item.is_some_and(chain_tool) {
+            true => Self {
+                enabled: true,
+                limit: CHAIN_LIMIT as u16,
+                ..self
+            },
+            false => self,
         }
     }
 
@@ -71,6 +86,20 @@ impl Default for ChainRules {
             limit,
             hunger_micro,
         }
+    }
+}
+
+/// `key` 是物品标识，带不带 `base:` 都认。
+fn chain_tool(key: &str) -> bool {
+    let bare = key.strip_prefix("base:").unwrap_or(key);
+    is_chain_tool(&format!("base:{bare}"))
+}
+
+/// 连锁时手上这件工具每格多耗的耐久，含点中的那格。
+pub fn extra_wear(item: Option<&str>) -> u32 {
+    match item.is_some_and(chain_tool) {
+        true => CHAIN_EXTRA_WEAR,
+        false => 0,
     }
 }
 

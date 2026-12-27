@@ -9,9 +9,13 @@ fn tier_six_boards_and_drives_only_come_off_the_line() {
         let makers: Vec<_> = (recipes.all().iter())
             .filter(|r| items.get(r.output.item).key == piece)
             .collect();
-        assert_eq!(makers.len(), 1, "{piece} 只该有一条做法");
-        assert_eq!(makers[0].station, "component_line_controller_t6");
-        assert_eq!(makers[0].ingredients().len(), 5);
+        // 驱动件另有一条用优级五档件的总装，省电，仍在同一条线上。
+        let ways = if piece == "drive_t6" { 2 } else { 1 };
+        assert_eq!(makers.len(), ways, "{piece} 的做法数");
+        for maker in makers {
+            assert_eq!(maker.station, "component_line_controller_t6");
+            assert_eq!(maker.ingredients().len(), 5);
+        }
     }
     let book = mw_content::station_book().unwrap();
     let poured = (book.fluids().iter()).flat_map(|r| r.items_out.iter());

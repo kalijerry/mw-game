@@ -1,15 +1,17 @@
-//! `MWG1` 回复里的缆绳段：`数量 u32 · 每个 [根部 3×坐标 · 总段数 u8 · 已放 u8 · 有车 u8 ·
-//! 单程毫秒 u32 · 已走毫秒 u32 · 在走 u8]`，小端。
+//! `MWG1` 回复里的缆绳段：`数量 u32 · 每个 [根部 3×坐标 · 总段数 u8 · 已放 u8 · 车数 u8 ·
+//! 会车站数 u8 · 导电芯 u8 · 单程毫秒 u32 · 在走 u8 · 每台车 [在途 u8 · 已走毫秒 u32]]`，小端。
 
 use anyhow::{ensure, Context, Result};
-use mw_factory_host::TetherMark;
+use mw_factory_host::{TetherMark, MAX_CLIMBERS};
 
 use crate::cells;
 
 /// 回复里最多带多少根缆。
 pub const MAX_TETHERS: usize = 16;
 const POS: usize = cells::BYTES;
-const ENTRY: usize = POS + 3 + 4 + 4 + 1;
+const CAR: usize = 1 + 4;
+const HEAD: usize = 5 + 4 + 1;
+const ENTRY: usize = POS + HEAD + MAX_CLIMBERS * CAR;
 pub(crate) const MAX_TETHER_BYTES: usize = 4 + MAX_TETHERS * ENTRY;
 
 /// 编码为规范小端字节，超出上限的部分丢掉。
@@ -19,10 +21,14 @@ pub fn encode_tethers(marks: &[TetherMark]) -> Vec<u8> {
     out.extend((marks.len() as u32).to_le_bytes());
     for m in marks {
         out.extend(cells::bytes(m.base));
-        out.extend([m.segments, m.lowered, u8::from(m.climber)]);
+        out.extend([m.segments, m.lowered, m.climbers, m.stations]);
+        out.push(u8::from(m.core));
         out.extend(m.total_ms.to_le_bytes());
-        out.extend(m.gone_ms.to_le_bytes());
         out.push(u8::from(m.moving));
+        for car in m.cars {
+            out.push(u8::from(car.is_some()));
+            out.extend(car.unwrap_or(0).to_le_bytes());
+        }
     }
     out
 }
@@ -37,23 +43,35 @@ pub fn decode_tethers(bytes: &[u8]) -> Result<(Vec<TetherMark>, &[u8])> {
         .context("truncated tethers")?;
     let marks = body.chunks_exact(ENTRY).map(|raw| {
         let tail = &raw[POS..];
-        let total_ms = u32::from_le_bytes(tail[3..7].try_into()?);
-        let gone_ms = u32::from_le_bytes(tail[7..11].try_into()?);
+        let total_ms = u32::from_le_bytes(tail[5..9].try_into()?);
+        let (climbers, stations) = (tail[2], tail[3]);
         ensure!(
             tail[1] <= tail[0]
-                && tail[2] < 2
-                && tail[11] < 2
-                && gone_ms <= total_ms.saturating_mul(2),
+                && usize::from(climbers) <= MAX_CLIMBERS
+                && usize::from(stations) < MAX_CLIMBERS
+                && tail[4] < 2
+                && tail[9] < 2,
             "invalid tether"
         );
+        let mut cars = [None; MAX_CLIMBERS];
+        for (n, raw) in tail[HEAD..].chunks_exact(CAR).enumerate() {
+            let gone = u32::from_le_bytes(raw[1..].try_into()?);
+            ensure!(
+                raw[0] < 2 && gone <= total_ms.saturating_mul(2),
+                "invalid tether car"
+            );
+            cars[n] = (raw[0] == 1).then_some(gone);
+        }
         Ok(TetherMark {
             base: cells::only(&raw[..POS])?,
             segments: tail[0],
             lowered: tail[1],
-            climber: tail[2] == 1,
+            climbers,
+            stations,
+            core: tail[4] == 1,
             total_ms,
-            gone_ms,
-            moving: tail[11] == 1,
+            cars,
+            moving: tail[9] == 1,
         })
     });
     Ok((marks.collect::<Result<_>>()?, rest))
@@ -69,9 +87,11 @@ mod tests {
             base: [-700, 65, 9],
             segments: 38,
             lowered: 38,
-            climber: true,
+            climbers: 2,
+            stations: 1,
+            core: true,
             total_ms: 2_280_000,
-            gone_ms: 3_000_000,
+            cars: [Some(3_000_000), Some(0), None],
             moving: true,
         };
         let mut bytes = encode_tethers(&[mark]);

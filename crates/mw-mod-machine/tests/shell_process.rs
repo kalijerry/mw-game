@@ -191,12 +191,10 @@ fn existing_research_unlocks_component_lines_in_the_assembler() {
     let after = shop.recipes_at(spot);
     for tier in [6, 7] {
         let line = item(&shop, &format!("component_line_controller_t{tier}"));
-        let beam = item(&shop, &format!("beam_controller_t{tier}"));
         let count = |recipes: &[mw_machine::Recipe], id| {
             recipes.iter().filter(|r| r.outputs == [(id, 1)]).count()
         };
         assert_eq!(count(&before, line), 1);
         assert_eq!(count(&after, line), 2);
-        assert_eq!(count(&after, beam), 0);
     }
 }

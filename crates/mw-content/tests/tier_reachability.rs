@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use mw_content::survival::{reachable_from, PLANT_CHIPS, RAW};
+use mw_content::survival::{reachable_from, PLANT_CHIPS, PLANT_PARTS, RAW};
 
 use mw_content::shard_items::NOT_CRAFTED;
 
@@ -17,8 +17,13 @@ fn reachable() -> BTreeSet<String> {
 fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     let (items, recipes) = mw_content::default_items().unwrap();
     // 成品芯片出自封装厂工序，尾砂是洗矿副产物（铀从它里头离心出来），不锈钢板出自
-    // 化工控制柜里的酸洗（流体配方，这里不推），都当外部供料。
-    let raw = [RAW, PLANT_CHIPS, "tailings plate_stainless"];
+    // 化工控制柜里的酸洗（流体配方，这里不推），都当外部供料；工艺图纸由时代工程结给，工程做不做得到由 mw-play 的 era_parts 核对。
+    let raw = [
+        RAW,
+        PLANT_CHIPS,
+        PLANT_PARTS,
+        "tailings plate_stainless era_plan_info",
+    ];
     let raw: Vec<String> = (raw.iter().flat_map(|g| g.split_whitespace()))
         .map(String::from)
         .collect();
