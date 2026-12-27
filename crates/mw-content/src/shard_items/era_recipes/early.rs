@@ -87,6 +87,7 @@ fn station_rows() -> Vec<Made> {
     }
     rows.extend(super::lime::station_rows());
     rows.extend(super::bronze::station_rows());
+    rows.extend(super::water_mill::station_rows());
     rows
 }
 

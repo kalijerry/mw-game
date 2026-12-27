@@ -22,6 +22,18 @@ const POTIONS: [&str; 8] = [
     "swift", "light", "hardy", "keen", "deft", "breath", "heat", "forage",
 ];
 
+const DRINKABLE: [&str; 6] = ["light", "swift", "hardy", "breath", "heat", "forage"];
+/// 瓶型后缀、要加的修饰、能出这种瓶的基料。
+const BOTTLES: [(&str, &str, &[&str]); 3] = [
+    ("long", "brew_mod_extend", &DRINKABLE),
+    ("splash", "brew_mod_spread", &DRINKABLE),
+    (
+        "strong",
+        "brew_mod_amplify",
+        &["light", "swift", "hardy", "forage"],
+    ),
+];
+
 pub(super) fn add(b: &mut Book<'_>) {
     for r in INFUSION_RECIPES {
         let mut needs = vec![r.main];
@@ -36,6 +48,22 @@ pub(super) fn add(b: &mut Book<'_>) {
         let base = format!("brew_base_{name}");
         b.add(&potion, Way::Interact, &[&base, CAULDRON], "cauldron");
     }
+    for (form, modifier, names) in BOTTLES {
+        for name in names.iter() {
+            let potion = format!("potion_{name}_{form}");
+            let base = format!("brew_base_{name}");
+            let needs = [base.as_str(), modifier, CAULDRON];
+            b.add(&potion, Way::Interact, &needs, "cauldron");
+        }
+    }
+    // 修饰投错的锅出浊液。
+    let spoiled = [
+        "brew_base_light",
+        "brew_mod_extend",
+        "brew_mod_spread",
+        CAULDRON,
+    ];
+    b.add("brew_dregs", Way::Interact, &spoiled, "cauldron");
     for &(garment, plate) in GARMENTS {
         let mut needs = vec!["cloth", SEWING];
         needs.extend(plate);

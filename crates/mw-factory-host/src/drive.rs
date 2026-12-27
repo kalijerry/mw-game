@@ -54,6 +54,7 @@ impl FactoryState {
         out.extend(self.works.apply(world, events));
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
+        self.beams.apply(events);
         out.extend(
             self.industry
                 .run_pipes(world, &mut self.conduits, containers, events),

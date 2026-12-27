@@ -68,6 +68,12 @@ pub struct PowerBlocks {
     /// Blocks that count as flowing liquid.
     liquids: BTreeSet<BlockId>,
     heat: BTreeSet<BlockId>,
+    /// Natural steam vents, read by geothermal wells.
+    vents: BTreeSet<BlockId>,
+    /// Peak output of each tidal turbine, from the water around it.
+    tides: BTreeMap<BlockPos, Power>,
+    /// Waste-heat recovery units.
+    recovery: BTreeSet<BlockPos>,
     /// Generators the player turns by hand, with the energy of one turn.
     manual: BTreeMap<BlockId, Energy>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,

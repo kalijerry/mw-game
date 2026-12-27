@@ -6,6 +6,7 @@
 CRATES = {
     "mw-accounts": ("crates/mw-accounts", {"aws-lc-rs"}),
     "mw-armor": ("crates/mw-armor", {"mw-physics"}),
+    "mw-beam": ("crates/mw-beam", set()),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),

@@ -1,0 +1,573 @@
+{
+ "chapters": [
+  {
+   "id": "machine:chem_air",
+   "title": {
+    "zh": "空分与低温",
+    "en": "Air separation and cryogenics"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "air_separator_t3",
+   "order": 115
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:ar_plant",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "大空分机",
+    "en": "Bigger separator"
+   },
+   "desc": {
+    "zh": "三档空分机压缩量翻倍，整套低温流程从它起步。",
+    "en": "A tier three separator compresses twice the air. The cold chain starts here."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "air_separator_t3",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:ar_compress",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "压缩空气",
+    "en": "Compressed air"
+   },
+   "desc": {
+    "zh": "空分机改选压缩配方，先把空气压起来。",
+    "en": "Switch the separator to compression."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:compressed_air",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_plant"
+   ]
+  },
+  {
+   "id": "machine:ar_precool",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "预冷",
+    "en": "Precooling"
+   },
+   "desc": {
+    "zh": "压缩空气过水冷却，塔前必经。",
+    "en": "Water precools the air before the tower."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:chilled_air",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fluid_pipe_t2",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_compress"
+   ]
+  },
+  {
+   "id": "machine:ar_liquid_n",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "液氮",
+    "en": "Liquid nitrogen"
+   },
+   "desc": {
+    "zh": "精馏塔分出液氮，裂解冷箱和深冷粉碎都要它。",
+    "en": "The tower yields liquid nitrogen for the cold box and cryogenic milling."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:liquid_nitrogen",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_precool"
+   ]
+  },
+  {
+   "id": "machine:ar_argon",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氩气",
+    "en": "Argon"
+   },
+   "desc": {
+    "zh": "塔顶还出少量氩，攒着浇钛板。",
+    "en": "A little argon comes off too. Save it for titanium."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:argon",
+     "count": 800
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_precool"
+   ]
+  },
+  {
+   "id": "machine:ar_grind",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "深冷磨胶",
+    "en": "Cryogenic milling"
+   },
+   "desc": {
+    "zh": "液氮把橡胶冻脆了磨成粉。",
+    "en": "Freeze rubber brittle with liquid nitrogen and mill it."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:powder_rubber",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_rubber",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_liquid_n"
+   ]
+  },
+  {
+   "id": "machine:ar_recover",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "冷量回收",
+    "en": "Cold recovery"
+   },
+   "desc": {
+    "zh": "用一部分液氮反过来预冷进气，不耗水，快一倍。勾选记下你接上了这条回路。",
+    "en": "Feed some liquid nitrogen back to precool: no water, twice as fast. Tick once the loop runs."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "check"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fluid_pipe_t3",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:ar_liquid_n"
+   ]
+  },
+  {
+   "id": "machine:ar_lox",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "液氧",
+    "en": "Liquid oxygen"
+   },
+   "desc": {
+    "zh": "液氮把氧液化，好存好运。",
+    "en": "Liquid nitrogen condenses oxygen for storage and transport."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:liquid_oxygen",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tank_t1",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ar_liquid_n"
+   ]
+  },
+  {
+   "id": "machine:ar_lox_cumene",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "液氧氧化",
+    "en": "Oxidise with liquid oxygen"
+   },
+   "desc": {
+    "zh": "异丙苯改用液氧，反应快一倍。勾选记下你换了这道工序。",
+    "en": "Cumene oxidises twice as fast on liquid oxygen. Tick once switched."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "check"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:ar_lox"
+   ]
+  },
+  {
+   "id": "machine:ar_neon",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氖和氦",
+    "en": "Neon and helium"
+   },
+   "desc": {
+    "zh": "氮气再精馏一遍，挤出氖和氦。",
+    "en": "Distil nitrogen again for neon and helium."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:neon",
+     "count": 200
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_liquid_n"
+   ]
+  },
+  {
+   "id": "machine:ar_helium",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "攒氦气",
+    "en": "Collect helium"
+   },
+   "desc": {
+    "zh": "氦最少，检漏要靠它。",
+    "en": "Helium is the scarcest and is what finds leaks."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:helium",
+     "count": 200
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_neon"
+   ]
+  },
+  {
+   "id": "machine:ar_leak",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氦检漏",
+    "en": "Helium leak test"
+   },
+   "desc": {
+    "zh": "充氦检漏后的物品管直接做成密封管，一次八根。",
+    "en": "Pipes that pass a helium test become sealed pipes, eight at a time."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:pipe_sealed_t3",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe_t3",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_helium"
+   ]
+  },
+  {
+   "id": "machine:ar_heavy",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氪和氙",
+    "en": "Krypton and xenon"
+   },
+   "desc": {
+    "zh": "氧气再精馏，得到更重的氪和氙。",
+    "en": "Distil oxygen again for the heavy gases."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:krypton",
+     "count": 200
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_argon"
+   ]
+  },
+  {
+   "id": "machine:ar_xenon",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "攒氙气",
+    "en": "Collect xenon"
+   },
+   "desc": {
+    "zh": "氙比氪少得多，要多跑几炉。",
+    "en": "Xenon is far scarcer than krypton and takes more runs."
+   },
+   "pos": [
+    6,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:xenon",
+     "count": 100
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:ar_heavy"
+   ]
+  },
+  {
+   "id": "machine:ar_krypton_lamp",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "充氪顶灯",
+    "en": "Krypton ceiling lamps"
+   },
+   "desc": {
+    "zh": "充氪的灯一次出四盏，给厂房挂上。",
+    "en": "Krypton filling makes four lamps a time. Hang them in the hall."
+   },
+   "pos": [
+    7,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ceiling_lamp",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_heavy"
+   ]
+  },
+  {
+   "id": "machine:ar_neon_lamp",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氖灯标线",
+    "en": "Neon markers"
+   },
+   "desc": {
+    "zh": "充氖做星灯，拿来给通道和危险区做标记。",
+    "en": "Fill star lamps with neon to mark walkways."
+   },
+   "pos": [
+    7,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "deco_star_lamp",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:ar_neon"
+   ]
+  },
+  {
+   "id": "machine:ar_xenon_lamp",
+   "chapter": "machine:chem_air",
+   "title": {
+    "zh": "氙气大灯",
+    "en": "Xenon lamps"
+   },
+   "desc": {
+    "zh": "氙气配共鸣晶体做成亮灯。",
+    "en": "Xenon and a resonance crystal make a bright lamp."
+   },
+   "pos": [
+    7,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "deco_lamp",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 1
+    }
+   ],
+   "requires": [
+    "machine:ar_xenon"
+   ]
+  }
+ ]
+}
