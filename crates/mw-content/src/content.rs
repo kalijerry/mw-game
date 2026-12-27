@@ -50,6 +50,8 @@ pub struct Content {
     pub(crate) liquids: Vec<BlockId>,
     pub(crate) manual: Vec<(BlockId, u64)>,
     pub(crate) fluid_generators: Vec<(BlockId, GeneratorKind, FluidFuel)>,
+    /// Fluid generators that drive shafts instead of feeding cables.
+    pub(crate) shaft_engines: Vec<BlockId>,
     storages: Vec<(BlockId, StorageKind)>,
     pub(crate) machines: Vec<(BlockId, MachineKind)>,
     pub(crate) warmups: Vec<(BlockId, u64)>,

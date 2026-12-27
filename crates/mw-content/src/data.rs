@@ -72,6 +72,9 @@ pub struct FluidGeneratorDef {
     /// Size of the output tank in millilitres; needed with `product`.
     #[serde(default)]
     pub out_ml: u32,
+    /// Turns drive shafts and never feeds a cable (steam engines).
+    #[serde(default)]
+    pub shaft: bool,
 }
 
 /// A fluid taken or made per millilitre of fuel, in thousandths of a millilitre.

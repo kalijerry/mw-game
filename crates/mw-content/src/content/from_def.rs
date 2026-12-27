@@ -30,6 +30,7 @@ impl Content {
             liquids: vec![],
             manual: vec![],
             fluid_generators: vec![],
+            shaft_engines: vec![],
             storages: vec![],
             machines: vec![],
             warmups: vec![],
