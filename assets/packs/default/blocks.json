@@ -11786,6 +11786,26 @@
       "model": "faces",
       "rig": "drum_mill"
     },
+    "base:cryo_pipe": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:cryo_pipe_vacuum": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:crystal_laser": {
       "emission": 0.35,
       "faces": {
@@ -20159,6 +20179,16 @@
       },
       "model": "faces",
       "rig": "heavy_target_station"
+    },
+    "base:helium_refrigerator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:herb_distillery": {
       "emission": 0.35,
@@ -30672,6 +30702,16 @@
       },
       "model": "faces",
       "rig": "saw_table"
+    },
+    "base:sc_magnet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:scaffold": {
       "faces": {

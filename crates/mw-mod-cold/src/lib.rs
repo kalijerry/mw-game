@@ -3,6 +3,8 @@
 //! 冷却水管和冷管是两套方块，互不相通：冷却塔一类把热排掉，经冷却水管送给制冷机组和要冷却水的
 //! 机器；制冷机组经冷管出冷水或冷冻盐水。出冷的机器只有自己在干活时才算冷源。
 //!
+//! 液氦走第三套低温管。别的玩法要知道自己的设备冷不冷，用 [`ColdSite::cryo`]。
+//!
 //! 冷量在世界变化时和每隔 [`SLICE_MS`] 游戏毫秒的整刻重算一次，宿主推进时要按
 //! [`ColdSite::slice_left`] 切步，结果才与步长无关。
 #![warn(missing_docs)]
@@ -14,6 +16,7 @@ mod solve;
 pub use parts::{ColdKind, Line, CATALOG};
 pub use solve::ColdReading;
 
+use mw_cold::Grade;
 use mw_world::{BlockId, BlockPos, BlockRegistry};
 use std::collections::BTreeMap;
 
@@ -65,6 +68,30 @@ impl ColdSite {
     /// `pos` 这台机器上次分到的冷量；不要冷量的为 `None`。
     pub fn reading(&self, pos: BlockPos) -> Option<ColdReading> {
         self.readings.get(&pos).copied()
+    }
+
+    /// 查一批设备此刻有没有深冷，次序和 `devices` 一致，`true` 为冷。
+    ///
+    /// 设备自己那格或六个相邻格里有一块超导磁体、并且这块磁体上次重算时分足了液氦，就算冷。
+    /// 结果只随游戏时间的整刻和布局变化而变；失冷以后怎么办由调用方决定。
+    pub fn cryo(&self, devices: &[BlockPos]) -> Vec<bool> {
+        let cold = |pos| {
+            let reading = self.readings.get(&pos);
+            reading.is_some_and(|r| r.grade == Grade::Helium && r.permille >= 1000)
+        };
+        let touching = |&p: &BlockPos| {
+            const STEPS: [[i32; 3]; 7] = [
+                [0, 0, 0],
+                [1, 0, 0],
+                [-1, 0, 0],
+                [0, 1, 0],
+                [0, -1, 0],
+                [0, 0, 1],
+                [0, 0, -1],
+            ];
+            STEPS.iter().any(|&d| cold(p.offset(d)))
+        };
+        devices.iter().map(touching).collect()
     }
 
     /// 离下一个重算整刻还有多少游戏毫秒；世界里没有用冷的东西时为 [`u64::MAX`]。

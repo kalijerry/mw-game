@@ -682,6 +682,8 @@ link	base:crusher_t2	3ff
 link	base:crusher_t3	3ff
 link	base:crusher_t4	3ff
 link	base:crusher_t5	3ff
+link	base:cryo_pipe	c00003ff
+link	base:cryo_pipe_vacuum	c00003ff
 link	base:crystal_laser	3ff
 link	base:crystal_puller_t5	3ff
 link	base:culture_controller_t2	c00003ff
@@ -1077,6 +1079,7 @@ link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:heat_recovery_t2	c00003ff
 link	base:heavy_target_station	3ff
+link	base:helium_refrigerator_t6	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
 link	base:home_anchor	c00003ff
@@ -1610,6 +1613,7 @@ link	base:sand	c0000000
 link	base:sandstone	c0000000
 link	base:sap_tap	c00003ff
 link	base:sawmill_t1	3ff
+link	base:sc_magnet	c00003ff
 link	base:scaffold	3ff
 link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff
