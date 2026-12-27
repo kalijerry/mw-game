@@ -15,7 +15,7 @@ const fn parts_t4(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32);
 }
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 25] = [
+const MACHINES: [Entry; 28] = [
     (
         "plant_terminal_ceramic",
         "陶瓷车间终端",
@@ -44,11 +44,14 @@ const MACHINES: [Entry; 25] = [
     ("cer_grind_ring", "密封环端面磨床", &parts_t4(32, 16, 4)),
     ("cer_grind_insert", "刀片磨床", &parts_t4(32, 16, 4)),
     ("cer_crusher", "废件破碎机", &parts_t4(16, 12, 2)),
+    ("cer_remill_sic", "崩边料回磨机", &parts_t4(24, 12, 2)),
+    ("cer_remill_zr", "边角料回浆机", &parts_t4(24, 12, 2)),
+    ("cer_sinter_ring_gas", "废气烧环炉", &parts_t4(48, 8, 2)),
     ("cer_dust_hood", "粉体除尘罩", &parts_t4(16, 2, 2)),
 ];
 
 /// 厂内流转的料和成品。
-const GOODS: [Good; 20] = [
+const GOODS: [Good; 22] = [
     ("cer_sin_powder", "氮化硅粉", 0xb0_b0_b8),
     ("cer_sic_powder", "碳化硅粉", 0x50_5a_60),
     ("cer_zr_powder", "稳定氧化锆粉", 0xe8_e4_d8),
@@ -68,6 +71,8 @@ const GOODS: [Good; 20] = [
     ("cer_seal_ring", "碳化硅密封环", 0x2c_34_3a),
     ("cer_insert", "陶瓷切削刀片", 0xc8_c0_a8),
     ("diamond_grit", "金刚石磨料", 0xd0_e8_f0),
+    ("cer_ring_chip", "环坯崩边料", 0x60_66_6a),
+    ("cer_sheet_offcut", "流延边角料", 0xbc_b8_a8),
     ("cer_scrap", "陶瓷废件", 0x78_74_70),
 ];
 

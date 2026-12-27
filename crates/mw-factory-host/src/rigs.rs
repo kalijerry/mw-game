@@ -183,6 +183,9 @@ impl FactoryState {
     /// 机器窗口里“缺配套”的编码和要写进去的物品：
     /// 23 控制柜，24 配电柜，25 上下料台，26 控制柜关着，28 工序段。
     pub(crate) fn unserved_reason(&self, pos: BlockPos) -> (u8, Option<String>) {
+        if let Some(note) = self.extraction_note(pos) {
+            return note;
+        }
         let rig = self.rigs.rig(pos);
         let first = rig.and_then(|r| r.lacking.get(&pos)?.first());
         let code = match first {

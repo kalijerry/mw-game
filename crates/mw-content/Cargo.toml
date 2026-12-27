@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 mw-diet = { path = "../mw-diet" }
+mw-extraction = { path = "../mw-extraction" }
 mw-sandbox.workspace = true
 mw-saltworks = { path = "../mw-saltworks" }
 mw-vault.workspace = true

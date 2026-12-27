@@ -491,7 +491,7 @@
 
 布局规则：球磨机和破碎机是粉尘工位，离任何窑炉或磨床主格的水平距离不到 10 格就停机。排胶炉和烧结炉是长件工位，主格要排在一条直线上。
 
-取舍：快速排胶换时间、损两成半；热压不出废件但产量低、费电；小余量磨削省磨料、少出一套。排胶废气要接出料口送火炬，只能烧掉，不回收热量。细粉粒度没有单独做成参数。
+取舍：快速排胶换时间、损两成半；热压不出废件但产量低、费电；小余量磨削省磨料、少出一套。干压崩下的边和流延冲片剩下的边角是生坯废料，回磨后接着用。排胶废气可以当废气烧环炉的燃料（用电是常压炉的三分之一），用不完的接出料口送火炬。细粉粒度没有单独做成参数。
 
 用处：装配机里陶瓷轴承让伺服电机多出两台，密封环让循环泵组省大半钢件，刀片让钛齿轮省四分之一钛板。原来的做法都不变。窑具、装甲和喷嘴没有做。
 
@@ -517,10 +517,13 @@
 - 小余量研磨机（`cer_grind_ball_lean`）：精加工，省一份磨料和时间，只出三套。
 - 密封环端面磨床（`cer_grind_ring`）：精加工。
 - 刀片磨床（`cer_grind_insert`）：精加工。
+- 崩边料回磨机（`cer_remill_sic`）：粉尘工位，环坯崩边料回磨成碳化硅造粒料。
+- 边角料回浆机（`cer_remill_zr`）：粉尘工位，流延边角料加水回浆。
+- 废气烧环炉（`cer_sinter_ring_gas`）：长件热源工位，烧排胶废气，省电。
 - 废件破碎机（`cer_crusher`）：粉尘工位，废件破碎成碳化硅粗料。
 - 粉体除尘罩（`cer_dust_hood`）：球磨机和破碎机旁的除尘模块。
 
-厂内流转的料：氮化硅粉（`cer_sin_powder`）、碳化硅粉（`cer_sic_powder`）、稳定氧化锆粉（`cer_zr_powder`）、氮化硅造粒料（`cer_sin_granule`）、碳化硅造粒料（`cer_sic_granule`）、氧化锆流延浆（`cer_zr_slurry`）、轴承球生坯（`cer_ball_green`）、密封环生坯（`cer_ring_green`）、刀片流延生坯（`cer_sheet_green`）、排胶球坯（`cer_ball_brown`）、排胶环坯（`cer_ring_brown`）、排胶片坯（`cer_sheet_brown`）、烧结球毛坯（`cer_ball_blank`）、烧结环毛坯（`cer_ring_blank`）、烧结片毛坯（`cer_sheet_blank`）、陶瓷轴承（`cer_bearing`）、碳化硅密封环（`cer_seal_ring`）、陶瓷切削刀片（`cer_insert`）、金刚石磨料（`diamond_grit`）、陶瓷废件（`cer_scrap`）。
+厂内流转的料：氮化硅粉（`cer_sin_powder`）、碳化硅粉（`cer_sic_powder`）、稳定氧化锆粉（`cer_zr_powder`）、氮化硅造粒料（`cer_sin_granule`）、碳化硅造粒料（`cer_sic_granule`）、氧化锆流延浆（`cer_zr_slurry`）、轴承球生坯（`cer_ball_green`）、密封环生坯（`cer_ring_green`）、刀片流延生坯（`cer_sheet_green`）、排胶球坯（`cer_ball_brown`）、排胶环坯（`cer_ring_brown`）、排胶片坯（`cer_sheet_brown`）、烧结球毛坯（`cer_ball_blank`）、烧结环毛坯（`cer_ring_blank`）、烧结片毛坯（`cer_sheet_blank`）、陶瓷轴承（`cer_bearing`）、碳化硅密封环（`cer_seal_ring`）、陶瓷切削刀片（`cer_insert`）、金刚石磨料（`diamond_grit`）、环坯崩边料（`cer_ring_chip`）、流延边角料（`cer_sheet_offcut`）、陶瓷废件（`cer_scrap`）。
 
 ## 束流大厅
 

@@ -1655,6 +1655,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cer_ring_chip",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:cer_ring_green",
       "texture": "item/parcel"
     },
@@ -1677,6 +1681,10 @@
     {
       "key": "base:cer_sheet_green",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_offcut",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:cer_sic_granule",
