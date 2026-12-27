@@ -1,7 +1,7 @@
 //! 工厂运行态读写各状态域的总入口；每个域的字节格式归各自的模块。
 
 use crate::domains::{
-    load_domain, BIOPROCESS, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS, POWERPLANTS, SEAPORT,
+    load_domain, BEAM, BIOPROCESS, DATACENTER, HIGHBAY, LAUNCH, PLANT_HALLS, POWERPLANTS, SEAPORT,
     SMELTER_IO, STORAGE, THERMAL,
 };
 use crate::{residency, structure_shapes, FactoryState};
@@ -36,6 +36,7 @@ impl FactoryState {
         });
         load_domain(store, SEAPORT, "港口状态", |b| self.seaport.load(b));
         load_domain(store, LAUNCH, "发射场状态", |b| self.launch.load(b));
+        load_domain(store, BEAM, "束线状态", |b| self.beams.load(b));
         load_domain(store, DATACENTER, "机房状态", |b| {
             self.datacenters.load(b)
         });
@@ -93,6 +94,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(SEAPORT, &self.seaport.save()) {
             failed.push(format!("{SEAPORT}：{e}"));
+        }
+        if let Err(e) = store.write_state(BEAM, &self.beams.save()) {
+            failed.push(format!("{BEAM}：{e}"));
         }
         if let Err(e) = store.write_state(DATACENTER, &self.datacenters.save()) {
             failed.push(format!("{DATACENTER}：{e}"));

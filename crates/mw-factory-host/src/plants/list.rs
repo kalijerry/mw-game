@@ -24,4 +24,5 @@ pub(super) const PLANTS: &[&Plant] = &[
     &air::PLANT,
     &datacenter::PLANT,
     &bio::PLANT,
+    &beam::PLANT,
 ];

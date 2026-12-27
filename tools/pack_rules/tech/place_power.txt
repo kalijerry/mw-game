@@ -1,0 +1,3 @@
+# 看地方发电：潮汐机和余热回收机。
+tidal_turbine | hull port turbine teal
+heat_recovery | brass port heat amber

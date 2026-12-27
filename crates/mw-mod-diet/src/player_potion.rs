@@ -3,16 +3,21 @@
 
 use crate::PlayerDiet;
 use mw_diet::{
-    potion_index, preserved_index, timed_effect, Buffs, Ward, POTION_MS, PRESERVED_MS, WARDS,
+    potion_family, potion_index, potion_ms, preserved_index, timed_effect, Buffs, Ward,
+    PRESERVED_MS, WARDS,
 };
 
 impl PlayerDiet {
-    /// 是药剂就开始计时并返回真。药剂不算一餐；同一种再喝一瓶重新计时。
+    /// 是药剂就开始计时并返回真。药剂不算一餐；同一基料的药（不分瓶型）再喝一瓶换成新的、重新计时。
     pub(super) fn drink(&mut self, key: &str) -> bool {
         let Some(i) = potion_index(key) else {
             return false;
         };
-        self.start(i, POTION_MS);
+        let family = potion_family(key);
+        self.potions.retain(|p| {
+            timed_effect(usize::from(p.0)).is_none_or(|e| potion_family(e.0) != family)
+        });
+        self.start(i, potion_ms(key));
         true
     }
 
@@ -81,6 +86,7 @@ impl PlayerDiet {
 mod potion_tests {
     use super::*;
     use mw_diet::DietRules;
+    use mw_diet::POTION_MS;
 
     #[test]
     fn preserved_food_fills_and_buffs_longer_than_a_potion() {

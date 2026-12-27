@@ -9,6 +9,8 @@ rust-version = "1.85"
 publish = false
 
 [workspace.dependencies]
+mw-beam = { path = "crates/mw-beam" }
+mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }

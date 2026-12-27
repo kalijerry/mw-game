@@ -380,3 +380,14 @@
 - `bio_seeder`、`bio_perfusion`、`bio_inspector`、`bio_bonder`：支架接种、灌流培养、成熟检测、电极接合。
 - 神经检测台（`pcb_tester_neural`）：电路板厂的检测工位换上图像检测处理器，更省电。
 - 中间料：菌种（`industrial_strain`）、粗酶（`crude_enzyme`）、酶制剂（`enzyme_prep`）、生物塑料（`bioplastic_resin`）、凝胶支架（`gel_scaffold`）、接种支架、生组织和成熟组织、电极阵列（`electrode_array`）、神经组织（`neural_tissue`）、三种处理器（`processor_schedule` `processor_vision` `processor_predict`）。
+## 束流大厅
+
+粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。
+
+- 束线从质子源或电子枪开始直着走，只有弯转磁铁能拐弯。加速腔两格内要有泵组和配电柜，磁铁两格内要有配电柜，否则只当空管道。
+- 聚焦磁铁管 4 段，之后每段丢 8%；两块紧挨着丢 5%。
+- 岔口上直走能绕回岔口就是储存环（至少四块弯转磁铁），能量上限是最弱磁铁乘最短直边。其余出口各通一个终端，平分强度，低于 30% 开不了工。
+- 离子注入（质子 10–60 兆电子伏）：清洗片 8 进 8 出。同步光曝光（环里电子 100 以上）：六档做第四代图形。同位素靶站（质子 80–200）：失效芯块重新活化。中子照相（质子 300 以上）：叶片涂层不出废件。
+- 右键离子源能看每个终端收没收到束和原因。
+- 还没做：靶件活化和衰减池，预制图纸。
+

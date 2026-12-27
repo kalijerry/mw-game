@@ -98,6 +98,7 @@ pub mod vein_pocket;
 pub mod vein_shapes;
 pub mod vein_stage;
 pub mod vein_types;
+pub mod vents;
 pub mod versioning;
 pub mod vista;
 pub mod water_tone;

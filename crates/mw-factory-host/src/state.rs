@@ -47,6 +47,7 @@ pub struct FactoryState {
     /// 全厂统筹。
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
+    pub(crate) beams: crate::beam::BeamLines,
     pub(crate) neural_racks: crate::bioprocess::NeuralRacks,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
@@ -214,6 +215,7 @@ impl FactoryState {
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
+                beams: crate::beam::BeamLines::new(registry),
                 neural_racks: crate::bioprocess::NeuralRacks::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
