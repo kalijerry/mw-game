@@ -78,6 +78,14 @@ impl LightWait {
         *self = Self::default();
     }
 
+    /// 全部区块都已卸载，没有要算光的了。开关和累计工作量保留。
+    pub(super) fn forget_all(&mut self) {
+        self.ready.clear();
+        self.parked.clear();
+        self.by_need.clear();
+        self.cursor = None;
+    }
+
     /// 新块、替换和编辑都会标脏。撤销自己的旧等待，唤醒等此处地形的任务。
     pub(super) fn insert(&mut self, p: ChunkPos) {
         self.ready.insert(p, false);

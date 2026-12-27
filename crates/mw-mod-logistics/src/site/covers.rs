@@ -83,6 +83,7 @@ impl Covers {
                 keys, rule: None, ..
             } if keys.len() > WHITELIST_MAX => Err(CoverError::TooMany),
             CoverCfg::Meter { mode, .. } if !mode.valid() => Err(CoverError::BadMeter),
+            CoverCfg::Pump { outlet: 0, .. } => Err(CoverError::BadOutlet),
             CoverCfg::Switch(threshold) if *threshold > SIGNAL_MAX => Err(CoverError::BadThreshold),
             _ => Ok(()),
         }

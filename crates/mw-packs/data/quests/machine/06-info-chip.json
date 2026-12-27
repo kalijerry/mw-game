@@ -218,6 +218,71 @@
       ]
     },
     {
+      "id": "machine:mask_writer",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "掩模直写机",
+        "en": "Mask writer"
+      },
+      "desc": {
+        "zh": "光刻机要照着掩模版曝光。直写机把图形写到基板上，它和别的工位一样要挨着控制柜和电力柜。",
+        "en": "The stepper exposes through a mask. The writer draws the pattern on a blank and, like every station, needs control and power cabinets beside it."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "machine:coater"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mask_writer_t5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "mask_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:photomask",
+      "chapter": "machine:info_chips",
+      "title": {
+        "zh": "第一块掩模版",
+        "en": "First photomasks"
+      },
+      "desc": {
+        "zh": "基板用玻璃镀铬做成。一块掩模版曝一批四片晶圆，供不上版，光刻机就停。",
+        "en": "Blanks are chromium on glass. One mask exposes a batch of four wafers; without masks the stepper stops."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "machine:mask_writer"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "photomask",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_chromium",
+          "count": 8
+        }
+      ]
+    },
+    {
       "id": "machine:stepper",
       "chapter": "machine:info_chips",
       "title": {
@@ -233,7 +298,8 @@
         0
       ],
       "requires": [
-        "machine:coater"
+        "machine:coater",
+        "machine:photomask"
       ],
       "tasks": [
         {

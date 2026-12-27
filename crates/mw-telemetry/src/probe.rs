@@ -50,6 +50,7 @@ pub fn handle_with(hub: &Telemetry, req: &Value, ext: Option<&dyn Extension>) ->
         "frames" => {
             let rows: Vec<Value> = hub.recent_frames(last.min(2000)).iter().map(|f| json!({
                 "frame": f.index, "t_ms": f.t_ms, "dt_ms": f.dt_us as f64 / 1000.0,
+                "idle_ms": f.idle_us as f64 / 1000.0,
                 "spans_ms": f.spans.iter().map(|(n, u)| json!([n, *u as f64 / 1000.0])).collect::<Vec<_>>(),
             })).collect();
             json!({"ok": true, "frames": rows})

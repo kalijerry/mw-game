@@ -18,7 +18,8 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver geothermal_vent \
+    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
+    ore_iridium geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -37,14 +38,34 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 远行燃料的氧化剂：化工控制器按流体配方产出。
+        "oxidizer",
+        // 纯碱：化工控制器脱碳的副产（玻璃厂另有整套做法）。
+        "soda_ash",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
         "titanium_sponge",
         "magnesium",
         "magnesium_chloride",
         "raw_silicon",
         "polysilicon",
+        // 赤泥：混合机溶出铝土矿时按流体配方产出。
+        "red_mud",
+        // 残极：电解机按流体配方换下。
+        "anode_butt",
+        // 生胶：混合机按流体配方凝出。
+        "raw_rubber",
+        "refining_slag",
+        "chloride_residue",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
+        "nickel_master_alloy",
+        "superalloy_ingot",
+        "wax_pattern",
+        "ceramic_shell",
+        "cast_blade",
+        "gating_scrap",
+        "turbine_blade",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
@@ -84,6 +105,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .map(|h| h.0.to_owned()),
         )
         .collect();
+    // 浇铸等流体配方产出的物品不在单产物配方表里。
+    let book = mw_content::station_book().unwrap();
+    let poured: std::collections::BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     let mut sourceless = 0;
     for id in items.ids() {
         let d = items.get(id);
@@ -92,7 +120,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             continue;
         }
         assert!(
-            raw.contains(&d.key.as_str())
+            poured.contains(d.key.as_str())
+                || raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()

@@ -1,0 +1,13 @@
+{
+  "chapters": [
+    {"id": "machine:stone_craft", "title": {"zh": "石器手艺", "en": "Stone crafts"}, "group": {"zh": "主线", "en": "Main line"}, "icon": "earth_kiln", "order": 1}
+  ],
+  "quests": [
+    {"id": "machine:sc_kiln", "chapter": "machine:stone_craft", "title": {"zh": "垒一座土窑", "en": "Earth kiln"}, "desc": {"zh": "熔炉烧炭一次一块还搭燃料；土窑不吃燃料，原木成批闷，漏斗能接手。", "en": "A furnace burns fuel for each log; the kiln needs none and takes hoppers."}, "pos": [0, 0], "requires": ["base:furnace"], "tasks": [{"type": "place", "block": "earth_kiln"}], "rewards": [{"type": "item", "item": "log", "count": 16}]},
+    {"id": "machine:sc_charcoal", "chapter": "machine:stone_craft", "title": {"zh": "备一窑炭", "en": "Charcoal stock"}, "desc": {"zh": "只放原木是敞烧，快而出灰；掺一份泥土是闷烧，慢而出炭多。", "en": "Logs alone burn fast and leave ash; adding dirt is slower but yields more."}, "pos": [1, 0], "requires": ["machine:sc_kiln"], "tasks": [{"type": "submit", "item": "charcoal", "count": 32}], "rewards": [{"type": "item", "item": "dirt", "count": 8}], "repeat_ms": 1200000, "optional": true},
+    {"id": "machine:sc_leather", "chapter": "machine:stone_craft", "title": {"zh": "鞣一张皮", "en": "Tan a hide"}, "desc": {"zh": "猎来的生皮配草木灰鞣成熟皮，草木灰是敞烧剩下的；皮甲和衬里都要它。", "en": "Tan a raw hide with the ash from an open burn; leather armour needs it."}, "pos": [1, 1], "requires": ["machine:sc_kiln"], "tasks": [{"type": "craft", "item": "tanned_leather"}], "rewards": [{"type": "item", "item": "ash_plant", "count": 4}], "optional": true},
+    {"id": "machine:sc_vat", "chapter": "machine:stone_craft", "title": {"zh": "架起鞣皮缸", "en": "Tanning vat"}, "desc": {"zh": "两张生皮出三张熟皮，比徒手省料，漏斗喂料自己鞣。", "en": "Two hides give three leathers, and a hopper can feed it."}, "pos": [2, 1], "requires": ["machine:sc_leather"], "tasks": [{"type": "place", "block": "tanning_vat"}], "rewards": [{"type": "item", "item": "ash_plant", "count": 8}], "optional": true},
+    {"id": "machine:sc_bone", "chapter": "machine:stone_craft", "title": {"zh": "劈出骨片", "en": "Bone shards"}, "desc": {"zh": "骨头配圆石劈成骨片，骨刃、皮衬里和简易捕兽夹都用得上。", "en": "Split bone with cobble for blades, linings and simple snares."}, "pos": [1, 2], "requires": ["base:furnace"], "tasks": [{"type": "craft", "item": "bone_shard"}], "rewards": [{"type": "item", "item": "bone", "count": 4}], "optional": true},
+    {"id": "machine:sc_bench", "chapter": "machine:stone_craft", "title": {"zh": "摆上骨作台", "en": "Bone bench"}, "desc": {"zh": "一根骨头劈三片，鹿角劈四片，不用再一片片手劈。", "en": "One bone gives three shards and antler four, with no hand work."}, "pos": [2, 2], "requires": ["machine:sc_bone"], "tasks": [{"type": "place", "block": "bone_bench"}], "rewards": [{"type": "item", "item": "cobble", "count": 16}], "optional": true}
+  ]
+}

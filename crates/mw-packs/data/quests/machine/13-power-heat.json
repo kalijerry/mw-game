@@ -120,8 +120,8 @@
         "en": "Relief valve"
       },
       "desc": {
-        "zh": "把多余的蒸汽排掉，接信号后可以决定什么时候排。排掉的就是烧掉的燃料。",
-        "en": "Vents surplus steam, on signal if you wish. Whatever it vents is fuel you paid for."
+        "zh": "泄压阀默认关闭，接入多余的蒸汽或氧气后，手动开阀或用信号控制。每批排掉 1,000 毫升，无法回收。",
+        "en": "The relief valve starts closed. Connect surplus steam or oxygen, then open the valve manually or by signal. Each batch permanently vents 1,000 ml."
       },
       "pos": [
         3,

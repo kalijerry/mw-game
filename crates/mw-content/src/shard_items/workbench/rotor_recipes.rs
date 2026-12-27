@@ -1,6 +1,6 @@
 //! 汽轮机叶轮、风机叶片和木柴的工作台配方（数量暂定）。
 //!
-//! 叶轮按能级走铁、钢、钛、钨，每升一级拿上一级做轮芯。
+//! 叶轮按能级走铁、钢、钛、钨、高温合金，每升一级拿上一级做轮芯。
 
 use serde_json::Value;
 
@@ -39,6 +39,12 @@ const ROWS: &[Row] = &[
         1,
         WHEEL,
         wheel!("turbine_rotor_titanium", "plate_tungsten"),
+    ),
+    (
+        "turbine_rotor_superalloy",
+        1,
+        WHEEL,
+        wheel!("turbine_rotor_refractory", "turbine_blade"),
     ),
     // 风机叶片：木的用木板和木棍，金属的用铁板，复合的用木板夹铝板。
     (

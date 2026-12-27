@@ -160,6 +160,7 @@ refinery_paint_mixer | hull control flame amber
 crystal_puller | hull machine crystal teal
 wafer_cleaner | hull port drop water
 wafer_implanter | hull control beam crystal
+mask_writer | hull control beam violet
 film_coater | hull port filter violet
 wafer_etcher | hull control orbit glow
 plant_terminal_pack | hull machine chip violet

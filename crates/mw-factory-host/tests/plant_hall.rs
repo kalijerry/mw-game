@@ -58,8 +58,11 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     hall.run(100);
     let rod = hall.item("boule_silicon");
     let wafer = hall.item("wafer_filmed");
-    let put = |m: &mut mw_machine::Machine| m.input.insert(rod, 2) + m.input.insert(wafer, 2);
-    assert_eq!(hall.state.industry.with_machine(IN, put), Some(4));
+    let mask = hall.item("photomask");
+    let put = |m: &mut mw_machine::Machine| {
+        m.input.insert(rod, 2) + m.input.insert(wafer, 4) + m.input.insert(mask, 1)
+    };
+    assert_eq!(hall.state.industry.with_machine(IN, put), Some(7));
     for (at, key, ml) in [(WATER, "distilled_water", 400), (GAS, "hydrogen", 200)] {
         let fluid = hall.state.industry.shop.fluid_id(key).unwrap();
         let fill = |m: &mut mw_machine::Machine| m.tanks_in[0].write().unwrap().fill(fluid, ml);
@@ -76,34 +79,39 @@ fn hall_purifies_then_makes_chips_and_survives_reload() {
     // 进料口在厂房的第 8 刻发车，前面已走过 2 刻，所以是 0.3 秒时，到现在走了 14 刻、0.7 秒。
     // 口贴着地面，由地面机器人沿过道送。从口前 (2,3) 出发绕开排头的刻蚀机，停在设备旁边：
     // 晶锭去切片机走 11 步，加装卸两格共 13 格、3.25 秒，走到 700/3250；
-    // 镀膜片去光刻机走 18 步，共 20 格、5 秒，走到 700/5000。
+    // 镀膜片和掩模版各一车去光刻机，都走 18 步，共 20 格、5 秒，走到 700/5000。
     let carts = hall.state.cart_marks([13, 3, 4], 32);
     let seen: Vec<_> = carts
         .iter()
         .map(|c| (c.from, c.to, c.count, c.permille))
         .collect();
     let from = [1, 2, 3];
-    let want = [(from, [12, 2, 3], 2, 215), (from, [19, 2, 3], 2, 140)];
+    let want = [
+        (from, [12, 2, 3], 2, 215),
+        (from, [19, 2, 3], 4, 140),
+        (from, [19, 2, 3], 1, 140),
+    ];
     assert_eq!(seen, want, "{carts:?}");
     let steps = |c: &mw_factory_host::CartMark| -> i32 {
         let far = |a, b| delta3(a, b).map(i32::abs).iter().sum::<i32>();
         c.route.windows(2).map(|w| far(w[0], w[1])).sum()
     };
-    assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [11, 18]);
+    assert_eq!(carts.iter().map(steps).collect::<Vec<_>>(), [11, 18, 18]);
     assert!(hall.state.cart_marks([200, 3, 4], 16).is_empty());
 
     // 风量 4000、1380 格：每秒 2.9 点，约 35 秒到 100。
-    hall.run(80_000);
+    // 一批曝光 32 秒，后面四批刻蚀一台排队做。
+    hall.run(140_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(view.cleanliness, 100, "{view:?}");
-    // 两根晶锭各切四片，厂里没有清洗台，直接出厂；两片镀膜片曝光后留在厂内，刻成各 6 到 8 枚裸片。
+    // 两根晶锭各切四片，厂里没有清洗台，直接出厂；四片镀膜片耗一张版曝光后留在厂内，刻成各 6 到 8 枚裸片。
     assert_eq!(hall.output(OUT, "wafer_blank"), 8, "{view:?}");
     let chips = hall.output(OUT, "chip_g2");
-    assert!((12..=16).contains(&chips), "{chips} {view:?}");
+    assert!((24..=32).contains(&chips), "{chips} {view:?}");
     assert_eq!(hall.output(OUT, "wafer_g2"), 0, "{view:?}");
-    // 晶锭和镀膜片都用完了，页面要说清缺哪样：按设备顺序先报切片机的晶锭。
+    // 料都用完了，页面要说清缺哪样：四批刻蚀正好用光氢气，按设备顺序先报它。
     let short = hall.state.plant_short(&view);
-    assert_eq!(short[0], ("boule_silicon".to_owned(), false), "{view:?}");
+    assert_eq!(short[0], ("hydrogen".to_owned(), true), "{view:?}");
 
     let view = reopened(hall, "near");
     assert!(view.formed && !view.checking, "{view:?}");

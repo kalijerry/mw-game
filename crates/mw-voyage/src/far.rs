@@ -1,38 +1,89 @@
-//! 远外域地形：本土的起伏与洞穴，风化层地表，远外域矿表的矿床与零散矿点。
+//! 三个外域的地形：本土的起伏与洞穴，各自的风化层地表、特产植物和区域矿表。
 
-use mw_oredist::{builtin_tables, RegionDeposits, RegionTable, ScatterStage};
-use mw_world::AIR;
-use mw_worldgen::hash::{below, hash2};
-use mw_worldgen::palette::BlockId;
-use mw_worldgen::{ChunkAccess, GenCtx, Palette, Stage, WorldGen};
+use crate::skin::{block, region_table, Flora, Regolith};
+use mw_oredist::{RegionDeposits, ScatterStage};
+use mw_worldgen::{Palette, WorldGen};
 
 /// 远外域在生成器目录里的预设名。
 pub const FAR_PRESET: &str = "far";
 /// 远外域的维度标识。
 pub const FAR_DIMENSION: &str = "base:far";
+/// 近外域的预设名。
+pub const NEAR_PRESET: &str = "near";
+/// 近外域的维度标识。
+pub const NEAR_DIMENSION: &str = "base:near";
+/// 深外域的预设名。
+pub const DEEP_PRESET: &str = "deep";
+/// 深外域的维度标识。
+pub const DEEP_DIMENSION: &str = "base:deep";
+
+/// 一个外域的地表：用哪张矿表、表面和表层下是什么、长什么特产。
+pub(crate) struct Land {
+    pub(crate) region: &'static str,
+    pub(crate) top: &'static str,
+    pub(crate) under: &'static str,
+    pub(crate) plants: &'static [&'static str],
+}
+
+const NEAR: Land = Land {
+    region: "near",
+    top: "regolith_t1",
+    under: "regolith_t1",
+    plants: &["specialty_near_spore_bloom", "specialty_near_rime_flower"],
+};
+const FAR: Land = Land {
+    region: "far",
+    top: "regolith_t2",
+    under: "regolith_t1",
+    plants: &["specialty_far_ash_cap", "specialty_far_slag_bloom"],
+};
+const DEEP: Land = Land {
+    region: "deep",
+    top: "vacuum_dust",
+    under: "regolith_t3",
+    plants: &["specialty_deep_glow_lichen"],
+};
 
 /// 保留自标准生成器的阶段；树木、花草和本土特产在外域没有。
 const KEPT: [&str; 5] = ["terrain", "caves", "lava", "ores", "support"];
 
+/// 按种子造近外域生成器。
+pub fn near_world(seed: i64, palette: Palette) -> Result<WorldGen, String> {
+    outer_world(&NEAR, seed, palette)
+}
+
 /// 按种子造远外域生成器。
 pub fn far_world(seed: i64, palette: Palette) -> Result<WorldGen, String> {
-    let table = far_table(&palette)?;
+    outer_world(&FAR, seed, palette)
+}
+
+/// 按种子造深外域生成器。
+pub fn deep_world(seed: i64, palette: Palette) -> Result<WorldGen, String> {
+    outer_world(&DEEP, seed, palette)
+}
+
+fn outer_world(land: &Land, seed: i64, palette: Palette) -> Result<WorldGen, String> {
+    let table = region_table(land.region, &palette)?;
     let resolve = |name: &str| block(&palette, name);
     let deposits = RegionDeposits::standard(&table, &resolve).map_err(|e| e.to_string())?;
-    let trace = block(&palette, "ore_nickel").ok_or("方块表里没有镍矿")?;
+    let trace = table.scatter.as_ref().map(|s| s.trace.as_str());
+    let trace = trace.and_then(|n| block(&palette, n));
+    let trace = trace.ok_or("矿表缺少零散矿点的方块")?;
     let scatter = ScatterStage::from_table(&table, trace).map_err(|e| e.to_string())?;
-    let skin = Regolith::new(&palette)?;
+    let skin = Regolith::new(land, &palette)?;
+    let flora = Flora::new(land, &palette)?;
     let mut gen = WorldGen::standard(seed, palette);
     gen.deposits = Box::new(deposits);
     gen.stages.retain(|s| KEPT.contains(&s.name()));
     gen.insert_after("ores", Box::new(scatter));
+    gen.insert_after("region-scatter", Box::new(flora));
     gen.insert_after("lava", Box::new(skin));
     Ok(gen)
 }
 
-/// `(x, z)` 四周 `reach` 格内最近的钨矿床中心；没有返回 `None`。`gen` 须是 [`far_world`] 造的。
-pub fn nearest_tungsten(gen: &WorldGen, x: i64, z: i64, reach: i64) -> Option<(i64, i64)> {
-    let ore = gen.palette.outer.block("ore_tungsten")?;
+/// `(x, z)` 四周 `reach` 格内最近的 `ore` 矿床中心；没有返回 `None`。`gen` 须是本模块造的外域。
+pub fn nearest_ore(gen: &WorldGen, ore: &str, x: i64, z: i64, reach: i64) -> Option<(i64, i64)> {
+    let ore = block(&gen.palette, ore)?;
     let ctx = gen.ctx();
     let kinds = ctx.deposits.kinds();
     ctx.deposits
@@ -48,123 +99,6 @@ pub fn nearest_tungsten(gen: &WorldGen, x: i64, z: i64, reach: i64) -> Option<(i
         .filter(|d| kinds[d.kind].main.0 == ore)
         .map(|d| (d.x, d.z))
         .min_by_key(|&(dx, dz)| ((dx - x).pow(2) + (dz - z).pow(2), dx, dz))
-}
-
-/// 生效的远外域矿表。主矿/伴生/痕量方块均在调色板里时保留（未挂扩展矿表的 `v1` 调色板自动跳过 `far_uranium`）。
-fn far_table(p: &Palette) -> Result<RegionTable, String> {
-    let mut table = builtin_tables()
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .find(|t| t.region == "far")
-        .ok_or("缺少远外域矿表")?;
-    table.kinds.retain_mut(|k| {
-        let ready = block(p, &k.main.0).is_some()
-            && k.companions.iter().all(|(b, _)| block(p, b).is_some())
-            && k.trace.as_ref().is_none_or(|(b, _)| block(p, b).is_some());
-        if !ready {
-            return false;
-        }
-        // `far_uranium` 在矿表里没有显式露头字段；有 `outcrop_uranium` 时显式绑定，否则留空由 `outcrop_generic` 回退到矿石本身。
-        if k.outcrop.is_none() && k.main.0 == "ore_uranium" && block(p, "outcrop_uranium").is_some()
-        {
-            k.outcrop = Some("outcrop_uranium".to_owned());
-        }
-        true
-    });
-    Ok(table)
-}
-
-/// 矿表里的名称对应到方块表。先查外域表与扩展矿表，再回退基础矿表；没有专用露头方块的矿床，露头用其矿石。
-fn block(p: &Palette, name: &str) -> Option<BlockId> {
-    const PLAIN: [&str; 8] = mw_worldgen::palette::ORE_NAMES;
-    let ore = |kind: &str| PLAIN.iter().position(|n| *n == kind).map(|i| p.ore[i]);
-    if let Some(found) = p.outer.block(name).or_else(|| p.extended_ores.get(name)) {
-        return Some(found);
-    }
-    if name == "outcrop_generic" {
-        return p.extended_ores.get("ore_uranium");
-    }
-    name.strip_prefix("ore_")
-        .or_else(|| name.strip_prefix("outcrop_"))
-        .and_then(ore)
-}
-
-/// 把地表几层土石换成风化层。放在矿体之前，矿脉仍只长在岩石里。
-struct Regolith {
-    top: BlockId,
-    under: BlockId,
-    ground: Vec<BlockId>,
-    water: Vec<BlockId>,
-}
-
-/// 风化层的厚度，格。
-const SKIN: i64 = 4;
-
-impl Regolith {
-    fn new(p: &Palette) -> Result<Self, String> {
-        let outer = |n: &str| p.outer.block(n).ok_or_else(|| format!("方块表里没有 {n}"));
-        let mut ground = vec![
-            p.stone,
-            p.dirt,
-            p.grass,
-            p.sand,
-            p.red_sand,
-            p.gravel,
-            p.snow,
-            p.decor.clay,
-            p.decor.silt,
-            p.decor.permafrost,
-            p.decor.limestone,
-            p.decor.sandstone,
-            p.decor.moss_stone,
-            p.land.topsoil_loam,
-        ];
-        ground.extend((0..mw_worldgen::land::SURFACE_NAMES.len()).map(|i| p.land.surface_at(i)));
-        Ok(Self {
-            water: vec![p.water, p.decor.ice],
-            top: outer("regolith_t2")?,
-            under: outer("regolith_t1")?,
-            ground,
-        })
-    }
-}
-
-impl Stage for Regolith {
-    fn name(&self) -> &'static str {
-        "regolith"
-    }
-
-    fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
-        let (ox, oy, oz) = chunk.origin();
-        let size = mw_worldgen::access::SIZE;
-        // 外域是干的：本土地形灌进来的水全部抽走。
-        for z in oz..oz + size {
-            for x in ox..ox + size {
-                for y in oy..oy + size {
-                    if chunk.get(x, y, z).is_some_and(|b| self.water.contains(&b)) {
-                        chunk.set(x, y, z, AIR);
-                    }
-                }
-            }
-        }
-        for z in oz..oz + size {
-            for x in ox..ox + size {
-                let h = ctx.height.surface(ctx.seed, x, z);
-                for y in (h - SKIN).max(oy)..=h.min(oy + size - 1) {
-                    if !chunk.get(x, y, z).is_some_and(|b| self.ground.contains(&b)) {
-                        continue;
-                    }
-                    let patchy = below(hash2(ctx.seed, 0xFA4, x, z), 100) < 12;
-                    let skin = if y == h && !patchy {
-                        self.top
-                    } else {
-                        self.under
-                    };
-                    chunk.set(x, y, z, skin);
-                }
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -190,6 +124,7 @@ mod tests {
                 "regolith",
                 "ores",
                 "region-scatter",
+                "outer-flora",
                 "support"
             ]
         );
@@ -201,7 +136,7 @@ mod tests {
         let (gen, p) = world(7);
         let tungsten = p.outer.block("ore_tungsten").unwrap();
         let top = p.outer.block("regolith_t2").unwrap();
-        let (x, z) = nearest_tungsten(&gen, 0, 0, 512).expect("512 格内有钨矿床");
+        let (x, z) = nearest_ore(&gen, "ore_tungsten", 0, 0, 512).expect("512 格内有钨矿床");
         let (mut ore, mut skin, mut grass, mut wet) = (0, 0, 0, 0);
         for cx in -1..=1 {
             for cz in -1..=1 {

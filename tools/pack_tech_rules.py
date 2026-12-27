@@ -23,7 +23,7 @@ component_line_controller | hull control chip glow
 line_(casing|segment)|particle_array_shell | hull shell bricks glow
 assembler | pearl machine gear glow
 augment_pod | pearl machine person violet
-battery|flywheel|salt_heat_store | pearl machine battery amber
+battery | pearl machine battery amber
 beam_controller | hull control beam crystal
 beam_splitter | hull port split crystal
 beam_turntable | hull port swap crystal
@@ -140,8 +140,8 @@ drawer_(hub.*|convert) | timber carved link gold
 drawer_slim_2 | timber carved press gold
 drawer_slim_4 | timber carved grid gold
 drawer_trim | timber shell bricks gold
-dye_vat | timber carved bucket violet
-earth_kiln | brass machine flame amber
+dye_vat|tanning_vat|sieve | timber carved bucket violet
+earth_kiln|crucible_furnace | brass machine flame amber
 endgame_overview_screen | hull machine screen gold
 energy_port|(star_forge|resolver|particle_array)_energy_port | hull port bolt amber
 enrich_table | stone table crystal violet
@@ -184,7 +184,7 @@ fusion_magnet | hull port magnet glow
 (gas|semifluid|hot_medium)_generator|generator | pearl machine bolt amber
 geothermal_.* | brass port heat crystal
 grain_bin | timber carved seed gold
-grain_mill | stone carved ring steel
+grain_mill|bone_bench|lime_kiln|lime_pit|lime_floor_tile|mortar_(cobble|brick)_wall|lime_plaster_wall|glazed_brick_wall|polished_(stone|limestone) | stone carved ring steel
 grid_diode | hull port diode amber
 grid_label|tier_plaque | hull machine tag amber
 grid_meter|readout_plate|reservoir_gauge|fluid_gauge | hull machine gauge amber
@@ -295,6 +295,6 @@ vault_panel | hull machine screen violet
 vault_shell | hull shell bricks violet
 vault_signal_port | hull port switch violet
 vault_stabilizer | hull machine spiral violet
-wind_(hub|turbine_.*) | pearl machine fan frost
+wind_hub | pearl machine fan frost
 wind_tower_segment | pearl shell tower frost
 """

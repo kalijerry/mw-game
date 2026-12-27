@@ -18,6 +18,12 @@ pub fn sync(gpu: &mut Renderer, game: &VoxelGame) {
     blast_view::sync(gpu);
 }
 
+/// 加载页用：先按玩家的设置决定要不要全局光照，免得白装一遍。
+pub fn preload(gpu: &mut Renderer, game: &VoxelGame, global: bool) {
+    global_light::set(global && !crate::fast_raster::enabled());
+    sync(gpu, game);
+}
+
 /// 离屏截图和测速用：装好，并等远景算出来。
 pub fn ready(gpu: &mut Renderer, game: &VoxelGame) {
     far_view::ready(gpu, game);

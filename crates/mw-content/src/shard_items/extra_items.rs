@@ -6,6 +6,10 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
+mod electric_items;
+mod superalloy;
+
+use super::polymer_recipes::polymer_item_rows;
 use super::{
     cooler::hot_item_rows, mix_recipes::mix_item_rows, refine_items::push_refine_items, ShardReport,
 };
@@ -17,7 +21,11 @@ pub(super) fn push_extra_items(
     is_known: &impl Fn(&str) -> bool,
     report: &mut ShardReport,
 ) {
-    for (rows, hot) in [(hot_item_rows(), true), (mix_item_rows(), false)] {
+    for (rows, hot) in [
+        (hot_item_rows(), true),
+        (mix_item_rows(), false),
+        (polymer_item_rows(), false),
+    ] {
         for row in rows {
             let key = row["key"].as_str().unwrap_or_default().to_owned();
             if is_known(&key) || !shell_keys.insert(key) {
@@ -35,6 +43,7 @@ pub(super) fn push_extra_items(
         .into_iter()
         .chain(super::bee_combs::comb_item_rows())
         .chain(super::lab_recipes::sample_item_rows())
+        .chain(superalloy::superalloy_item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {
@@ -42,6 +51,7 @@ pub(super) fn push_extra_items(
         }
     }
     push_refine_items(items, shell_keys, is_known);
+    electric_items::push_electric_items(items, shell_keys, is_known);
     // 钨处理线的两种中间料。
     for (key, name, color) in [
         ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),

@@ -94,7 +94,7 @@ def blocks():
     }
     for ore in ("coal", "copper", "tin", "iron", "lead", "gold", "zinc", "nickel", "sulfur", "quartz"):
         b["ore_" + ore] = cube("ore_" + ore)
-    for i in (*range(5), 7, 8):
+    for i in range(11):
         b[f"ore_root_{i}"] = {**cube(f"ore_root_{i}"), "light": {"level": 3, "color": "#ffb25a"}}
     # S02 registry closure: reuse existing tiles so no binary PNGs are added.
     b["ore_silver"] = cube("ore_tin")

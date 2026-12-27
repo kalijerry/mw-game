@@ -32,12 +32,16 @@ pub struct VaultNet {
     pub(crate) pending: Vec<crate::disks::Pending>,
     /// 装配台和供料口里的工艺卡。
     pub(crate) providers: Providers,
+    /// 当前内容包暂停装配的成品。只约束新计划，不改存档里的卡和订单。
+    pub(crate) paused_assemblies: std::collections::BTreeSet<Key>,
     pub(crate) orders: order::Orders,
     pub(crate) keeps: crate::keep::Keeps,
     /// 导入口和导出口的设置与节拍。
     pub(crate) ports: crate::ports::Ports,
     /// 库存信号口指定的物品与强度。
     pub(crate) signals: crate::signal_port::Signals,
+    /// 替调度控制器下的订单号，做完就清掉。不进存档。
+    pub(crate) topped: std::collections::BTreeSet<u64>,
     /// 随身终端的绑定与电量。
     pub(crate) pockets: crate::pocket::Pockets,
     /// 成批机器搬运的节拍与两种接口的方块编号。
@@ -82,10 +86,12 @@ impl VaultNet {
             network: Network::new(blocks),
             pending: Vec::new(),
             providers: Providers::default(),
+            paused_assemblies: Default::default(),
             orders: Default::default(),
             keeps: Default::default(),
             ports: Default::default(),
             signals: Default::default(),
+            topped: Default::default(),
             pockets: Default::default(),
             machine_ports_ms: 0,
             port_blocks: Self::port_block_ids(blocks),

@@ -1,6 +1,6 @@
 # 远行与运输（light:side_voyage）
 
-共 28 个任务。本文件由任务数据生成，不要手改。
+共 30 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -32,3 +32,5 @@
 | light:v_launcher | 货运发射台 | light:v_drill | 放置 voyage_rail ×1；放置 voyage_pod ×1 | control_board_t5 ×1 |
 | light:v_stock | 矿石入库 | light:v_launcher | 持有 钨矿 ×400 | chest_iron ×4；经验 30 |
 | light:v_mixed | 钨钢储备 | light:v_stock、light:v_drill_field | 持有 ingot_tungsten ×128；持有 plate_titanium ×128 | casing_t5 ×4；经验 50 |
+| light:s_cargo | 第一舱到家 | light:v_launcher | voyage:cargo_landed ×400 | coke ×32；经验 30 |
+| light:s_cargo_line | 稳定货运线 | light:s_cargo、light:v_drill_field | voyage:cargo_landed ×3200 | casing_t5 ×2；经验 60 |

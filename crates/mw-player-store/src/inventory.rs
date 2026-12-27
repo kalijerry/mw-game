@@ -2,6 +2,7 @@
 
 use mw_items::expand::{STRAP_SLOTS, UPGRADE_SLOTS};
 use mw_items::player::{GRID_SLOTS, HOTBAR, PLAYER_SLOTS};
+use mw_items::save::legacy_expedition;
 use mw_items::{Cursor, Expand, Inventory, ItemData, ItemRegistry, ItemStack, PlayerInv};
 use mw_save::{Reader, Writer};
 use std::collections::BTreeSet;
@@ -33,15 +34,7 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
     {
         return Err("锁定格越界或重复".into());
     }
-    let stacks = || {
-        inventories(p)
-            .into_iter()
-            .flat_map(|inv| inv.slots().iter().flatten().copied())
-            .chain(p.grid.slots().iter().flatten().copied())
-            .chain(p.armor.slots().iter().flatten().copied())
-            .chain(p.cursor.held())
-    };
-    if stacks().any(|s| s.item.0 as usize >= reg.len()) {
+    if p.saved_stacks().any(|s| s.item.0 as usize >= reg.len()) {
         return Err("未登记的物品编号".into());
     }
 
@@ -58,27 +51,21 @@ pub(crate) fn validate(reg: &ItemRegistry, p: &PlayerInv) -> Result<(), String> 
             _ => return Err("升级槽与部件不符".into()),
         }
     }
-    if p.back.get(0).is_some_and(|s| !p.back_allows(reg, s.item))
+    if p.back
+        .get(0)
+        .is_some_and(|s| s.count != 1 || !p.back_allows(reg, s.item))
         || p.pack
             .slots()
             .iter()
             .flatten()
-            .any(|s| !p.pack_allows(reg, s.item))
+            .any(|s| !p.pack_allows(reg, s.item) && !legacy_expedition(reg, *s, factor))
         || p.inv.len() != capacity
         || p.pack.len() != p.pack_slots(reg)
     {
         return Err("扩容部件与背包不符".into());
     }
-    for stack in stacks() {
-        let base = reg.get(stack.item).max_stack;
-        let max = if base == 1 {
-            1
-        } else {
-            base.checked_mul(factor).ok_or("堆叠上限溢出")?
-        };
-        if stack.count == 0 || stack.count > max {
-            return Err("物品数量无效".into());
-        }
+    if !p.counts_fit(reg, factor) {
+        return Err("物品数量无效".into());
     }
     Ok(())
 }

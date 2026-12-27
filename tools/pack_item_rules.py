@@ -11,13 +11,18 @@ shock_powder | sack ~leaf
 lithium_salt | dust water
 separator_film | plaque glass
 electrode_slurry | dust violet
+carbon_black | dust ~coal
+rubber_gasket | ring ~coal
+tube_bulb|potion_bottle | flask glass
+tube_filament | coil ~copper
+tube_unaged | flask ~steel
 wet_coil | coil water
 electrode_coil | coil violet
 pressed_coil | coil slate
 electrode_strip | plate violet
-cell_core | coil amber
+heating_element|cell_core | coil amber
 green_cell | cell slate
-body_panel | plate slate
+stainless_strip|annealed_strip|body_panel | plate slate
 pcb_laminate | plate amber
 pcb_drilled | plate copper
 pcb_etched | plate teal
@@ -29,7 +34,7 @@ furnace_burden | dust amber
 hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
-body_painted | plaque amber
+raw_rubber|body_painted | plaque amber
 lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
@@ -43,7 +48,7 @@ clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
 copper_charge | sack bronze
-copper_matte | lump slate
+ferronickel|copper_matte | lump slate
 blister_copper | lump copper
 copper_anode | plate copper
 copper_cathode | plate amber
@@ -51,11 +56,11 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
-titanium_sand | dust slate
+refining_slag|titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
-magnesium_chloride | dust pearl
-raw_silicon | lump slate
+magnesium_chloride|chloride_residue | dust pearl
+ferrochrome|anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
@@ -128,9 +133,9 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
-(ingot|boule)_.*|.*_ingot | ingot ~steel
-slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
+gating_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
+ceramic_shell|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
+wax_pattern|cast_blade|turbine_blade|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
 wire_.*|.*_wire|superconductor_.*|filament | coil ~copper
 tube_.*|.*_tube|pack_hose|pipe_sight|pipe_plug | tube ~steel
@@ -172,7 +177,6 @@ cookware_(clay_pot|ferment_jar) | pot copper
 cookware_board | plate wood
 cookware_pan | dial iron flame
 cookware_.*|mortar_pestle | pot slate
-potion_bottle | flask glass
 (potion|brew_base|brew)_heat | flask crystal
 (potion|brew_base)_(breath|swift) | flask water
 (potion|brew_base)_(carry|hardy) | flask copper
@@ -193,7 +197,7 @@ cloth.*|.*cloth|lining_.*|mantle|work_jacket_cloth|insulation_layer|adapter_insu
 rope|yarn|silk_thread|thread_.* | coil ~snow
 paper|letter|survey_scroll|label_paper | paper copper lines
 firewood|part_barrel_stave|handle_.*|wand_shaft_.* | rod ~wood
-coke|plastic_scrap|stable_core|tool_shard | lump ~coal
+anode_block|coke|plastic_scrap|stable_core|tool_shard | lump ~coal
 .*brick|liner|stabilizer_brick | bricks ~copper
 blueprint_book|blueprint_scanner | book water crane
 blueprint.* | sheet water ~home
@@ -233,6 +237,8 @@ wafer_blank | dial slate wafer
 wafer_clean | dial water wafer
 wafer_doped | dial crystal wafer
 wafer_filmed | dial teal wafer
+mask_blank | dial slate wafer
+photomask | dial violet wafer
 lead_frame | plaque copper grid
 ic | card gold chip
 ic_mounted | card copper chip

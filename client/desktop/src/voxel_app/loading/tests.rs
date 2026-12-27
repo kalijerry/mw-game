@@ -30,6 +30,7 @@ pub(super) fn memory_prepared() -> PreparedWorld {
         game,
         icons: None,
         grid: None,
+        rigs: Default::default(),
         hosted: None,
         notes: Vec::new(),
         created_guard: None,

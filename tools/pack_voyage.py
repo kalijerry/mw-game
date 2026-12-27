@@ -85,7 +85,13 @@ def voyage_tiles():
             d = abs(x - 7.5) + abs(y - 7.5)
             if d < 7:
                 beacon.putpixel((x, y), GLOW[4] if d < 3 else GLOW[2 + int(d) % 2])
-    return {"voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
+    near, deep = console.copy(), console.copy()
+    for x in range(3, 13):  # a coloured band tells the three consoles apart
+        near.putpixel((x, 2), GLOW[4])
+        deep.putpixel((x, 2), AMBER[4])
+        deep.putpixel((x, 10), AMBER[4])
+    return {"voyage_console_near": near, "voyage_console_deep": deep,
+            "voyage_pad": pad, "voyage_console": console, "voyage_tank": tank, "voyage_hull": hull,
             "voyage_nose": nose, "voyage_beacon": beacon, **freight_tiles()}
 
 

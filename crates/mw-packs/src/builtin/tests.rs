@@ -83,7 +83,9 @@ fn actor_kinds_keep_the_persisted_registration_order() {
             "base:mob_shocker",
             "base:mob_blinker",
             "base:fauna_work_hound",
-            "base:shot_arrow"
+            "base:shot_arrow",
+            "base:mob_crawler",
+            "base:mob_glider"
         ]
     );
     let none = mw_runtime::resolve_packs(mw_runtime::ENGINE_VERSION, &[]).unwrap();
