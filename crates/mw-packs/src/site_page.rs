@@ -92,7 +92,7 @@ pub use compute::compute_page;
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
-pub use keys::{parse_draw, parse_put, parse_take, DRAW_PREFIX, TAKE_PREFIX};
+pub use keys::{parse_draw, parse_put, parse_take};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
