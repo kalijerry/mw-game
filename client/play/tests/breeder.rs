@@ -1,0 +1,47 @@
+//! 核对接续章节和电站产物在玩家来源表里的可见性。
+#![cfg(feature = "factory")]
+use mw_packs::quests::{Book, Layer};
+
+#[test]
+fn cycle_continues_the_existing_chapter() {
+    let mut layer = Layer::from_json(include_str!(
+        "../../../crates/mw-packs/data/quests/machine/13-power-nuclear.json"
+    ))
+    .unwrap();
+    layer.absorb(
+        Layer::from_json(include_str!(
+            "../../../crates/mw-packs/data/quests/machine/13-power-breeder.json"
+        ))
+        .unwrap(),
+    );
+    let (book, mut problems) = Book::build([&layer]);
+    problems.extend(book.quality());
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(book.chapters().len(), 1);
+    assert_eq!(book.quests().count(), 30);
+}
+
+#[test]
+fn equipment_and_returns_have_sources() {
+    let (items, recipes) = mw_play::default_items().unwrap();
+    let book = mw_play::source_book(&items, &recipes);
+    for key in [
+        "source_rod_t1",
+        "source_rod_t2",
+        "source_rod_t3",
+        "accelerator_t1",
+        "accelerator_t2",
+        "accelerator_t3",
+        "rod_tongs",
+        "regulator",
+        "fission_rod_spent",
+        "source_rod_depleted",
+        "decay_pellet",
+        "decay_pellet_spent",
+        "fuel_salt_processor_t4",
+        "decay_generator_t1",
+    ] {
+        assert!(items.id(key).is_some(), "{key}");
+        assert!(!book.of(key).is_empty(), "{key}");
+    }
+}

@@ -1065,6 +1065,11 @@
      "type": "place",
      "block": "chest",
      "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "made:flour_rye",
+     "count": 128
     }
    ],
    "rewards": [
@@ -1209,6 +1214,118 @@
     7,
     10
    ]
+  },
+  {
+   "id": "light:p_dry_line",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "晾架连做",
+    "en": "Racks on a line"
+   },
+   "desc": {
+    "zh": "漏斗给晾晒架送香草、从下面收香料，厨房的调味不再断档。",
+    "en": "Hoppers feed the drying rack and collect below, so the kitchen never runs out of spice."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "light:p_dry"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:spice_herb",
+     "count": 64
+    },
+    {
+     "type": "place",
+     "block": "hopper",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_herb",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:p_compost_bees",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "蜂场回田",
+    "en": "Comb back to the field"
+   },
+   "desc": {
+    "zh": "把腐熟和骨质蜂巢过离心机，肥料和骨粉直接回大田与温室。",
+    "en": "Spin compost and bone combs, then send the fertilizer and bone meal back to the fields."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "light:p_auto"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:fertilizer",
+     "count": 64
+    },
+    {
+     "type": "signal",
+     "key": "made:bone_meal",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:p_probe",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "土壤探针",
+    "en": "Soil probe"
+   },
+   "desc": {
+    "zh": "手持探针点作物，看养分、湿润、光照和停工原因，再决定浇水还是施肥。",
+    "en": "Probe a crop to read nutrients, moisture, light and why it stalled, then water or feed it."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:p_water"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_soil_probe",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fertilizer",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

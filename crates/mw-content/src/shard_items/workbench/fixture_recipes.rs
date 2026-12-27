@@ -64,10 +64,10 @@ const ROWS: &[Row] = &[
     (
         "floodlight",
         1,
-        &["AGA", "AWA", " R "],
+        &["ALA", "AWA", " R "],
         &[
             ("A", "plate_aluminum"),
-            ("G", "glass"),
+            ("L", "lens"),
             ("W", "wire"),
             ("R", "iron_rod"),
         ],
@@ -123,6 +123,37 @@ const ROWS: &[Row] = &[
         1,
         &["CCC", "SCS", "S S"],
         &[("C", "cloth"), ("S", "stick")],
+    ),
+    ("scaffold", 8, &["SSS", " S ", "S S"], &[("S", "stick")]),
+    (
+        "rope_ladder",
+        4,
+        &["C C", "CSC", "C C"],
+        &[("C", "cloth"), ("S", "stick")],
+    ),
+    (
+        "rope_bridge",
+        4,
+        &["C C", "PPP"],
+        &[("C", "cloth"), ("P", "plank")],
+    ),
+    (
+        "boardwalk_plank",
+        4,
+        &["PPP", " I "],
+        &[("P", "plank"), ("I", "iron_ingot")],
+    ),
+    (
+        "marble",
+        8,
+        &["CGC", "GCG", "CGC"],
+        &[("C", "cobble"), ("G", "glass")],
+    ),
+    (
+        "metal_block",
+        4,
+        &["III", "I I", "III"],
+        &[("I", "iron_plate")],
     ),
 ];
 

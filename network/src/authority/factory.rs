@@ -57,6 +57,23 @@ impl FactoryHost {
         &mut self.state
     }
 
+    /// 产量读数，见 [`FactoryState::machine_outputs`]。
+    pub(super) fn machine_outputs(
+        &self,
+        after: Option<BlockPos>,
+        limit: usize,
+    ) -> Vec<mw_factory_host::MachineOutput> {
+        self.state.machine_outputs(after, limit)
+    }
+
+    pub(super) fn plant_shipments(&self) -> Vec<mw_factory_host::PlantShipment> {
+        self.state.plant_shipments()
+    }
+
+    pub(super) fn structure_tally(&self) -> Vec<(BlockPos, Option<String>)> {
+        self.state.structure_tally()
+    }
+
     /// 同步地形、喂事件，退回的货物排队；不推进游戏时间。重放工厂记录前用它，
     /// 让机器先按当前世界登记，也不会在重放中途提交掉落。
     pub(super) fn sync_world(&mut self, snap: &TerrainSnapshot, revs: &BTreeMap<[Coord; 3], u64>) {
@@ -125,6 +142,7 @@ mod docks;
 mod domain;
 mod furnaces;
 pub(super) mod layout_card;
+mod life_collector;
 pub(super) mod link;
 mod open;
 mod plant_pages;
@@ -205,3 +223,5 @@ mod vacuum_tests;
 mod vacuum_use_tests;
 #[cfg(test)]
 mod valve_tests;
+#[cfg(test)]
+mod wand_tests;

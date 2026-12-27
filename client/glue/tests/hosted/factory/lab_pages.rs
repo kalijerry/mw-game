@@ -57,11 +57,23 @@ fn farm_machines_have_pages_and_buttons_work() {
     let b = &mut w.bench;
     let p = site(b);
     put(b, "base:farm_manager_t2");
-    for button in ["add_crop", "zone0"] {
-        press(b, p, button);
-        run_ms(b, 150);
-    }
+    give(b, "farm_module_crop_t2", 1);
+    act(b, p, INSERT, "farm_module_crop_t2", 1);
+    b.until("模块离开背包", |b| {
+        b.count("farm_module_crop_t2") == 0
+    })
+    .unwrap();
+    press(b, p, "zone0");
+    run_ms(b, 150);
     assert_eq!(value(b, p, "farm_zone0"), key("crop_wheat"));
+    // 拆下的模块经出货盘回到背包。
+    press(b, p, "remove_module");
+    run_ms(b, 1250);
+    act(b, p, TAKE, "farm_module_crop_t2", 1);
+    b.until("模块回到背包", |b| {
+        b.count("farm_module_crop_t2") == 1
+    })
+    .unwrap();
     put(b, "base:air");
     put(b, "base:nursery_t2");
     press(b, p, "water");
@@ -76,7 +88,11 @@ fn research_board_page_names_the_sample_it_wants() {
     let p = site(b);
     put(b, "base:compute_rack");
     assert_eq!(page(b, p).unwrap().kind, "industry_research");
-    assert_eq!(value(b, p, "ir_next"), text("冲压工艺（控制板 T1）"));
+    // 还没做任何研究时列出各分支的头一项和它要的样品。
+    assert_eq!(
+        value(b, p, "ir_next"),
+        text("铬粉挤杆（铬杆），琥珀金直拉丝（琥珀金线），不锈钢粉压板（不锈钢板），钛粉压板（钛板）")
+    );
     assert_eq!(value(b, p, "ir_job"), key("empty"));
 }
 

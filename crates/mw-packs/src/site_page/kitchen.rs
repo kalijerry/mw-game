@@ -2,7 +2,8 @@
 
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_diet::{
-    cookware, is_later_dish, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS,
+    cookware, is_later_dish, parts, prep_inputs, preserved_index, KitchenSnapshot, KitchenView,
+    KITCHEN_SITES_ID, PREPS,
 };
 use mw_runtime::{BlockPos, Coord, World};
 use std::borrow::Cow;
@@ -97,13 +98,17 @@ fn page(v: &KitchenView) -> SitePage {
         .flat_map(|d| parts(d.1).map(|p| p.0))
         .collect();
     // 备料可能连着两步（鲜奶、奶油、黄油），倒着找一遍原料。
-    for (made, raw, ..) in PREPS.iter().rev() {
-        if wanted.contains(made) {
-            wanted.insert(raw);
+    for &(made, raw, n, _) in PREPS.iter().rev() {
+        // 熏晒腌是成品，不是哪道菜的料，也要列出来。
+        if wanted.contains(made) || preserved_index(made).is_some() {
+            wanted.extend(prep_inputs(made, raw, n).into_iter().map(|p| p.0));
         }
     }
     for &(made, raw, n, _) in v.preps() {
-        if wanted.contains(made) && v.pantry.get(raw).is_some_and(|h| *h >= n) {
+        let stocked = prep_inputs(made, raw, n)
+            .iter()
+            .all(|(item, n)| v.pantry.get(*item).is_some_and(|h| h >= n));
+        if (wanted.contains(made) || preserved_index(made).is_some()) && stocked {
             actions.push(act(format!("prep:{made}"), "prep", made));
         }
     }

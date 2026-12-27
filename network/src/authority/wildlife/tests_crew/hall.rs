@@ -110,3 +110,23 @@ fn only_survival_needs_a_depot() {
     assert!(send(&mut st, P, 1, order).is_err());
     assert!(told(&st, P).contains("没有工程仓"), "{}", told(&st, P));
 }
+
+/// 生存里整座照图搭要仓里有施工机器人。
+#[test]
+fn a_survival_hall_needs_a_builder_in_the_depot() {
+    let order = Order::Raise {
+        print: PRINT,
+        turn: 0,
+    };
+    let mut st = site();
+    super::robots::know_factory_goods(&mut st);
+    let mut core = st.players.core(P).unwrap().clone();
+    core.mode = Mode::Survival;
+    st.players.state.insert(P.0, core, 0);
+    assert!(send(&mut st, P, 1, order.clone()).is_err());
+    assert!(told(&st, P).contains("施工机器人"), "{}", told(&st, P));
+    put_stock(&mut st, mw_crew::BUILDER_ITEM, 1);
+    // 这张测试物品表放不了整座厂房的方块，走到那一步说明机器人这关过了。
+    assert!(send(&mut st, P, 2, order).is_err());
+    assert!(told(&st, P).contains("不能放置"), "{}", told(&st, P));
+}

@@ -62,7 +62,14 @@ impl Covers {
                     };
                     format!("meter {} {name} {n} {key}", dir(*pull))
                 }
-                CoverCfg::Pump { tier, pull } => format!("pump {tier} {}", dir(*pull)),
+                CoverCfg::Pump {
+                    tier,
+                    pull,
+                    outlet: 1,
+                } => format!("pump {tier} {}", dir(*pull)),
+                CoverCfg::Pump { tier, pull, outlet } => {
+                    format!("pump_at {tier} {} {outlet}", dir(*pull))
+                }
                 CoverCfg::Signal(what) => {
                     let what = match what {
                         SignalSource::Stock => "stock",
@@ -185,7 +192,13 @@ fn parse_line(line: &str, id_of: &impl Fn(&str) -> Option<u32>) -> Option<Line> 
                 mode,
             }
         }
+        "pump_at" => CoverCfg::Pump {
+            tier: next()?.parse().ok()?,
+            pull: parse_dir(next()?)?,
+            outlet: next()?.parse().ok()?,
+        },
         "pump" => CoverCfg::Pump {
+            outlet: 1,
             tier: next()?.parse().ok()?,
             pull: parse_dir(next()?)?,
         },

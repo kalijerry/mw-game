@@ -27,6 +27,12 @@ fn tilt() -> f32 {
     set.unwrap_or(0.)
 }
 
+/// `MW_FOV` 是竖直视角，度，与设置里的视野一致；不设用默认的。
+fn fov() -> f32 {
+    let set = std::env::var("MW_FOV").ok().and_then(|v| v.parse().ok());
+    set.unwrap_or(0.)
+}
+
 /// 在文件名和扩展名之间插一段。
 pub fn tagged(path: &Path, tag: &str) -> PathBuf {
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
@@ -104,7 +110,7 @@ pub fn camera<'a>(at: &VistaView, cubes: &'a [Cube], (left, ahead): (f32, f32)) 
         structures: cubes,
         revision: 1,
         moving: &[],
-        fov: 0.,
+        fov: fov(),
         // 远裁剪面放到视距四角之外，远山才画得出来。
         far: at.chunks.0 as f32 * 16. * 1.5,
     }

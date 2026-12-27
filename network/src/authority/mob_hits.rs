@@ -16,13 +16,22 @@ use mw_session::PlayerId;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 impl AuthorityState {
+    /// 同时排空各维度的战斗包队列和底座主线队列。
+    pub(super) fn take_all_mob_hits(&mut self) -> Vec<MobHit> {
+        let mut hits = self.take_mob_hits();
+        hits.extend(super::mainline::take_hits(self));
+        hits
+    }
+
     /// 取走全部待处理的命中，只留在线玩家的，按玩家分组、组内按 `at_ms` 升序（同刻保持发生顺序）。
     pub(super) fn collect_mob_hits(
         &mut self,
         online: &BTreeSet<u64>,
     ) -> BTreeMap<u64, VecDeque<MobHit>> {
-        let mut hits = self.take_mob_hits();
-        hits.extend(super::mainline::take_hits(self));
+        let mut hits = self.take_all_mob_hits();
+        if self.srv_world.peaceful() {
+            return BTreeMap::new();
+        }
         hits.sort_by_key(|h| h.at_ms);
         let mut by_player: BTreeMap<u64, VecDeque<MobHit>> = BTreeMap::new();
         for hit in hits.into_iter().filter(|h| online.contains(&h.player.0)) {

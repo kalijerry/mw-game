@@ -18,7 +18,8 @@ const WILD: &str = "\
     specialty_deep_glow_lichen specialty_reef_crystal specialty_reef_slag \
     specialty_reef_tundra specialty_realm_1 specialty_realm_2 specialty_realm_3 \
     specialty_realm_4 specialty_realm_5 specialty_realm_6 \
-    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver geothermal_vent \
+    ore_uranium ore_bauxite ore_chromium ore_clay ore_gold ore_lead ore_silver ore_titanium \
+    ore_iridium ore_reef_crystal ore_reef_slag geothermal_vent \
     hot_steel cooling_steel \
 ";
 
@@ -37,14 +38,59 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "compute_unit",
         // 硝化中间体：化工控制器按流体配方产出。
         "nitro_compound",
+        // 远行燃料的氧化剂：化工控制器按流体配方产出。
+        "oxidizer",
+        // 纯碱：化工控制器脱碳的副产（玻璃厂另有整套做法）。
+        "soda_ash",
         // 钛、硅提纯链的中间料：只由流体配方产出，整条链另见 refining_chain。
         "titanium_sponge",
         "magnesium",
         "magnesium_chloride",
         "raw_silicon",
         "polysilicon",
+        // 赤泥：混合机溶出铝土矿时按流体配方产出。
+        "red_mud",
+        // 残极：电解机按流体配方换下。
+        "anode_butt",
+        // 生胶：混合机按流体配方凝出。
+        "raw_rubber",
+        "refining_slag",
+        "chloride_residue",
+        // 铀富集线：化工控制器、离心机和铸造控制器按流体配方产出。
+        "yellowcake",
+        "depleted_uranium",
+        "uranium_pellet",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
+        // 七档部件的半成品：包铂、烧结和浇注都在化工表里，整条链由 staged_reachability 核对。
+        "tungsten_platinum_powder",
+        "tungsten_platinum_billet",
+        "ceramic_green",
+        "ceramic_substrate",
+        "rotor_blank",
+        // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
+        "silica_brick",
+        "magnesia",
+        "magnesia_brick",
+        // 熄焦、烧结也是流体配方，见同一个测试。
+        "hot_coke",
+        "sinter",
+        // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
+        "nickel_master_alloy",
+        "superalloy_ingot",
+        "wax_pattern",
+        "ceramic_shell",
+        "cast_blade",
+        "gating_scrap",
+        "turbine_blade",
+        // 光模块线的中间料。
+        "fiber_preform",
+        "optical_fiber",
+        "waveguide_blank",
+        "waveguide_chip",
+        "laser_source",
+        "optical_module",
+        "optical_scrap",
         // 满桶：从机器流体槽灌装，或用空桶在世界里舀起，不走配方。
         "bucket_hydrogen",
         "bucket_oxygen",
@@ -75,6 +121,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         )
         // 生物档案由采样针从活物身上取。
         .chain(["bird", "hoofed", "predator", "shore", "beast"].map(|g| format!("archive_{g}")))
+        // #5119：束能腔还没有工场工序，#5171 撤下了配方，物品和编号保留。
+        .chain((4..=7).map(|t| format!("beam_controller_t{t}")))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
@@ -84,6 +132,13 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
                 .map(|h| h.0.to_owned()),
         )
         .collect();
+    // 浇铸等流体配方产出的物品不在单产物配方表里。
+    let book = mw_content::station_book().unwrap();
+    let poured: std::collections::BTreeSet<&str> = book
+        .fluids()
+        .iter()
+        .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+        .collect();
     let mut sourceless = 0;
     for id in items.ids() {
         let d = items.get(id);
@@ -92,7 +147,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
             continue;
         }
         assert!(
-            raw.contains(&d.key.as_str())
+            poured.contains(d.key.as_str())
+                || raw.contains(&d.key.as_str())
                 || base.contains(&d.key)
                 || WILD.split_whitespace().any(|k| k == d.key)
                 || !recipes.makers(id).is_empty()

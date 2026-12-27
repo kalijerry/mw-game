@@ -1,0 +1,374 @@
+{
+ "chapters": [
+  {
+   "id": "machine:datacenter",
+   "title": {
+    "zh": "数据中心",
+    "en": "Data centre"
+   },
+   "group": {
+    "zh": "时代",
+    "en": "Eras"
+   },
+   "icon": "server_node",
+   "order": 74
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:dc_terminal",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "围一间机房",
+    "en": "Close up a server room"
+   },
+   "desc": {
+    "zh": "库网订单多了会排队，机房能添算力。先把终端立起来，按图纸围厂房、配精密空调和防静电地板。",
+    "en": "Orders queue up as the storage network grows. Place the terminal, then close the room with climate control and antistatic floor."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "plant_terminal_data"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_bench",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "服务器装配台",
+    "en": "Server bench"
+   },
+   "desc": {
+    "zh": "主板、芯片和钢板在这里装成服务器，台边要挨着控制柜、配电柜和上料机。",
+    "en": "Boards, chips and steel become servers here. Keep the control, power and loader cabinets against it."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:dc_terminal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_bench_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_server",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "第一批服务器",
+    "en": "First servers"
+   },
+   "desc": {
+    "zh": "服务器是机架上的耗材，服役一段时间就报废，装配台要一直供着。",
+    "en": "Servers wear out on the rack, so the bench has to keep feeding it."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:dc_bench"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "server_node",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_rack",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "上架通电",
+    "en": "Rack them"
+   },
+   "desc": {
+    "zh": "机柜液冷，进蒸馏水、出温水，泵组和电都要跟上。",
+    "en": "The rack is liquid cooled: distilled water in, warm water out, with a pump and power beside it."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "machine:dc_server"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_rack_t6",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_tower",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "冷却塔闭环",
+    "en": "Close the coolant loop"
+   },
+   "desc": {
+    "zh": "温水进冷却塔凉回来再用，蒸发掉的一成从外面补。机柜越多塔越多。",
+    "en": "The tower returns warm water as distilled water and loses a tenth. More racks need more towers."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:dc_rack"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_tower_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_switch",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "算力进库网",
+    "en": "Feed the storage network"
+   },
+   "desc": {
+    "zh": "汇聚交换机柜把在跑的机柜换成库网算力和订单调度路数，接上库网线缆才算数。",
+    "en": "The switch cabinet turns running racks into compute and order slots for the storage network."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "machine:dc_tower"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_switch_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "control_board_t5",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_spares",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "备一箱服务器",
+    "en": "Stock spare servers"
+   },
+   "desc": {
+    "zh": "换代前先攒一批现货：光互连服务器是拿普通服务器插光模块改的。",
+    "en": "Bank spares before upgrading: optical servers are ordinary ones fitted with optical modules."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "machine:dc_switch"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "server_node",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_module",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_optical_bench",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "光模块装配台",
+    "en": "Optical bench"
+   },
+   "desc": {
+    "zh": "给服务器插上两只光模块，才能上光互连机柜。光模块由光子线供应。",
+    "en": "Fit two optical modules into a server so it can run on an optical rack."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "machine:dc_spares"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_bench_optical"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_module",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_optical_server",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "光互连服务器",
+    "en": "Optical servers"
+   },
+   "desc": {
+    "zh": "换代机柜只吃这种服务器，装配台和光子线要一起供得上。",
+    "en": "The new rack takes only these, so the bench and the photonic line must both keep up."
+   },
+   "pos": [
+    14,
+    2
+   ],
+   "requires": [
+    "machine:dc_optical_bench"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "server_node_optical",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_fiber",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_optical_rack",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "接光纤布机柜",
+    "en": "Run the fiber"
+   },
+   "desc": {
+    "zh": "光互连机柜离交换机柜或已接上的光互连机柜不超过四格才接得上，一台交换机柜带八台；没接上的只顶一台普通机柜。",
+    "en": "An optical rack links only within four blocks of a switch or a linked rack, eight per switch. Unlinked ones count as ordinary."
+   },
+   "pos": [
+    16,
+    2
+   ],
+   "requires": [
+    "machine:dc_optical_server"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dc_rack_optical",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:dc_optical_stock",
+   "chapter": "machine:datacenter",
+   "title": {
+    "zh": "长期供货",
+    "en": "Keep them coming"
+   },
+   "desc": {
+    "zh": "一组光互连机柜耗电是普通机柜三倍、冷却水两倍，扩之前先看电网和冷却塔扛不扛得住。",
+    "en": "Optical racks draw triple power and double coolant. Check the grid and towers before adding more."
+   },
+   "pos": [
+    18,
+    2
+   ],
+   "requires": [
+    "machine:dc_optical_rack"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "server_node_optical",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "optical_module",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

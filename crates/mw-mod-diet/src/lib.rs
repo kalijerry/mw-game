@@ -20,8 +20,10 @@ mod kitchen_site;
 mod kitchen_station;
 pub use kitchen_site::{KitchenSite, KitchenSitesModule};
 pub use kitchen_station::{
-    cookware, kind_of, parts, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS, STOVE_BLOCK,
+    cookware, kind_of, parts, prep_inputs, KitchenSnapshot, KitchenView, KITCHEN_SITES_ID, PREPS,
+    STOVE_BLOCK,
 };
+pub use mw_diet::preserved_index;
 mod player;
 mod player_potion;
 pub use player::{category, level_key, level_of, Nutrition, PlayerDiet};

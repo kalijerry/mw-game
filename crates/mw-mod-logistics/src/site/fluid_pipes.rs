@@ -2,8 +2,8 @@
 //!
 //! 和物品管（`pipes.rs`）同一套做法：记着世界里有哪些流体管格子，格子、端点、标签
 //! 或箭头变了就重新扫描受影响的管网、换线（`rebuild.rs`），没变的线原样沿用。重建时管里的液体先退回源端，
-//! 放不下的交还调用方，不会消失。端点是储罐方块和机器；机器取第一个输出罐当源、
-//! 第一个输入罐当目标。
+//! 放不下的交还调用方，不会消失。端点是储罐方块和机器；机器默认取第一个输出罐当源，
+//! 连接管线的面贴上推出泵可以改选其他输出罐。接收方仍使用第一个输入罐。
 
 use super::conduits::Conduits;
 use super::containers::Containers;
@@ -26,7 +26,7 @@ use std::sync::{Arc, RwLock};
 /// 线的一端接的是什么。储罐带上存储的身份，拆了重放的新储罐不会被当成旧的。
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum End {
-    Machine(usize),
+    Machine(usize, Option<u8>),
     Tank(BlockPos, usize),
 }
 
@@ -155,4 +155,4 @@ mod fluid_transit;
 mod ends;
 mod haul;
 mod rebuild;
-use ends::{end_alive, link_for, open_end, open_parked_end};
+use ends::{end_alive, link_for, open_end};

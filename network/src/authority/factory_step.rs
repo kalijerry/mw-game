@@ -25,6 +25,7 @@ impl AuthorityState {
         self.land_factory_drop()?;
         self.land_torn_machines();
         self.land_factory_looks();
+        super::quest::made::sample(self);
         Ok(())
     }
 
@@ -82,6 +83,33 @@ impl AuthorityState {
         self.advance_factory_quiet(ms)?;
         for dim in self.extra_dims() {
             self.in_dim(&dim, |st| st.advance_factory_quiet(ms))??;
+        }
+        Ok(())
+    }
+
+    /// 仅在日志已跨过接口补算窗口时调用。没有接口的工厂仍一次推进至下条操作。
+    pub(super) fn replay_port_beat(&mut self, beat: u64) -> Result<()> {
+        self.advance_ports_quiet(beat)?;
+        for dim in self.extra_dims() {
+            self.in_dim(&dim, |st| st.advance_ports_quiet(beat))??;
+        }
+        Ok(())
+    }
+
+    fn advance_ports_quiet(&mut self, beat: u64) -> Result<()> {
+        let Some(f) = self.factory.as_ref().filter(|f| f.clock_ms() < beat) else {
+            return Ok(());
+        };
+        let snap = self
+            .world
+            .snapshot_of::<TerrainSnapshot>(TERRAIN_ID)
+            .context("missing terrain snapshot")?
+            .1;
+        if f.port_mirror_stale(snap.log.end()) {
+            self.sync_factory()?;
+        }
+        if self.factory.as_mut().is_some_and(|f| f.has_vault_ports()) {
+            self.advance_factory_quiet(beat)?;
         }
         Ok(())
     }

@@ -1,0 +1,545 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_stainless",
+      "title": {
+        "zh": "电气时代：不锈钢与电热",
+        "en": "Electric era: stainless and heating"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "plate_stainless",
+      "order": 55
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:chromite",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "挖铬矿",
+        "en": "Chromium ore"
+      },
+      "desc": {
+        "zh": "不锈钢耐蚀全靠铬。铬矿要高档镐才挖得动，先备够一炉的量。",
+        "en": "Chromium makes steel stainless. The ore needs a high tier pickaxe; gather a furnace load."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ore_chromium",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ferrochrome",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "铬铁",
+        "en": "Ferrochrome"
+      },
+      "desc": {
+        "zh": "合金炉用焦炭把铬矿还原成铬铁，省掉单独炼铬。",
+        "en": "The alloy furnace reduces chromium ore with coke into ferrochrome."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:chromite"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ferrochrome",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:ferronickel",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "镍铁",
+        "en": "Ferronickel"
+      },
+      "desc": {
+        "zh": "镍矿同样走合金炉出镍铁。两种铁合金共用焦炭，别让一边把料抢光。",
+        "en": "Nickel ore goes through the same furnace. Both ferroalloys share the coke supply."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ferronickel",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:crude_stainless",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "熔粗钢水",
+        "en": "Crude heat"
+      },
+      "desc": {
+        "zh": "熔铸控制器把铬铁、镍铁和钢锭熔成粗钢水。三路料按一比一比三进。",
+        "en": "The foundry melts ferrochrome, ferronickel and steel ingots 1:1:3 into crude melt."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:ferrochrome",
+        "machine:ferronickel"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:molten_crude_stainless",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:decarb",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "吹氧脱碳",
+        "en": "Oxygen refining"
+      },
+      "desc": {
+        "zh": "化工控制柜往粗钢水里吹氧脱碳。氧气断了整炉停住。",
+        "en": "The chemical controller blows oxygen through the melt. Without oxygen the heat stops."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:crude_stainless"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:molten_stainless",
+          "count": 4000
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ferrochrome",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:refining_slag",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "精炼渣回铬",
+        "en": "Recover slag chromium"
+      },
+      "desc": {
+        "zh": "脱碳出的精炼渣攒满会停机。粉碎机把它打回铬粉。",
+        "en": "Refining slag stalls the controller when full. Crush it back into chromium powder."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:decarb"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "refining_slag",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:stainless_ingot",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "不锈钢锭",
+        "en": "Stainless ingots"
+      },
+      "desc": {
+        "zh": "铸造机把精炼好的钢水铸成锭。",
+        "en": "The caster turns refined melt into ingots."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:decarb"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_stainless",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:hot_strip",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "热轧",
+        "en": "Hot rolling"
+      },
+      "desc": {
+        "zh": "压板机把钢锭轧成热带。热带还硬，不能直接当板用。",
+        "en": "The press rolls ingots into hot strip, still too hard to use as plate."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "machine:stainless_ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stainless_strip",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:anneal",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "退火",
+        "en": "Annealing"
+      },
+      "desc": {
+        "zh": "二档熔炉给热带退火，两条一批。",
+        "en": "A tier 2 furnace anneals the strip two at a time."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "machine:hot_strip"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "annealed_strip",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:pickle",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "酸洗成板",
+        "en": "Pickling"
+      },
+      "desc": {
+        "zh": "退火带进化工控制柜酸洗掉氧化皮，才是不锈钢板。酸要单独供。",
+        "en": "Pickle annealed strip in the chemical controller to get stainless plate. Supply the acid separately."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "machine:anneal"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:plate_stainless",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_stainless",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:nichrome_wire",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "镍铬丝",
+        "en": "Nichrome wire"
+      },
+      "desc": {
+        "zh": "镍铬锭车成棒再拉丝，是电热元件的发热体。",
+        "en": "Lathe nichrome into rod and draw it into wire for heating elements."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wire_nichrome",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "brick",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:heating_element",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "电热元件",
+        "en": "Heating element"
+      },
+      "desc": {
+        "zh": "镍铬丝绕在耐火砖上，垫一块铁板。高档炉塔靠它分温。",
+        "en": "Wind nichrome wire on brick with an iron plate. Tier 4 towers use it to hold temperature zones."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:nichrome_wire"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "heating_element",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_nichrome",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:steel_towers",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "耐蚀塔壁",
+        "en": "Corrosion resistant towers"
+      },
+      "desc": {
+        "zh": "四档分馏塔控制器要不锈钢板和电热元件。先放下一座。",
+        "en": "The tier 4 distillation controller needs stainless plate and heating elements. Place one."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "machine:pickle",
+        "machine:heating_element"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "tower_controller_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_stainless",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:ferro_stock",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "铁合金备料",
+        "en": "Ferroalloy stock"
+      },
+      "desc": {
+        "zh": "熔炼前备一批铬铁，免得一炉缺料。",
+        "en": "Keep a batch of ferrochrome ahead of the furnace."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:ferrochrome"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ferrochrome",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 32
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
+    },
+    {
+      "id": "machine:plate_stock",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "板材库存",
+        "en": "Plate stock"
+      },
+      "desc": {
+        "zh": "化工设备吃板量大，整条线常开。",
+        "en": "Chemical equipment eats plate; keep the whole line running."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "machine:pickle"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_stainless",
+          "count": 128
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ferronickel",
+          "count": 16
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
+    },
+    {
+      "id": "machine:element_spares",
+      "chapter": "machine:electric_stainless",
+      "title": {
+        "zh": "元件备件",
+        "en": "Spare elements"
+      },
+      "desc": {
+        "zh": "扩塔之前先存一批电热元件。",
+        "en": "Stock heating elements before adding towers."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "machine:heating_element"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "heating_element",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_nichrome",
+          "count": 16
+        }
+      ],
+      "optional": true
+    }
+  ]
+}

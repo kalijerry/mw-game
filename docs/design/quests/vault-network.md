@@ -1,6 +1,6 @@
 # 库网（vault:network）
 
-共 38 个任务。本文件由任务数据生成，不要手改。
+共 40 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -25,11 +25,13 @@
 | vault:network_fluid_disk | 流体盘 | vault:network_path | 合成 vault_disk_fluid_1 ×1 | 经验 10；玻璃 ×4 |
 | vault:network_rack | 盘架 | vault:network_disk1、vault:network_hub | 放置 vault_rack ×1 | 经验 10；玻璃 ×4 |
 | vault:network_painter | 染色器 | vault:network_path | 合成 vault_tool_painter ×1 | 经验 10 |
+| vault:network_partition | 专用盘 | vault:network_disk1 | 确认 | 经验 10；vault_disk_1 ×1 |
 | vault:network_fluid_term | 流体终端 | vault:network_fluid_disk、vault:network_term | 放置 vault_term_fluid ×1 | 经验 10 |
 | vault:network_proc1 | 处理核 | vault:network_path、vault:network_hub | 放置 vault_proc_core_t1 ×1 | 经验 10；铁锭 ×8 |
 | vault:network_term | 终端 | vault:network_rack、vault:network_light | 放置 vault_term ×1 | 经验 10；vault_line_light ×8 |
 | vault:network_port_in | 导入口 | vault:network_rack | 放置 vault_port_in ×1 | 经验 10；vault_line_light ×8 |
 | vault:network_fluid_ports | 流体导入口 | vault:network_fluid_disk、vault:network_port_in | 放置 vault_port_in_fluid ×1 | 经验 10 |
+| vault:network_priority | 溢出盘 | vault:network_partition | 确认 | 经验 10；vault_disk_1 ×1 |
 | vault:network_proc8 | 八路处理核 | vault:network_proc1、vault:network_orch | 合成 vault_proc_core_t4 ×1 | 经验 10 |
 | vault:network_craft_term | 合成终端 | vault:network_term、vault:network_count | 放置 vault_term_craft ×1 | 经验 10；vault_line_light ×8 |
 | vault:network_port_out | 导出口 | vault:network_rack | 放置 vault_port_out ×1 | 经验 10；vault_line_light ×8 |
