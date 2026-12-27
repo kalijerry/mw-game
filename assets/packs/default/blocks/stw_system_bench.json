@@ -1,0 +1,13 @@
+{
+  "base:stw_system_bench": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_hull_top",
+      "front": "tech_hull_machine_tank_slate",
+      "side": "tech_hull_machine_tank_slate",
+      "up": "tech_hull_top"
+    },
+    "model": "faces",
+    "rig": "stw_system_bench"
+  }
+}

@@ -35,6 +35,7 @@ pub use bench::{BenchOp, BenchView};
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use crew::Crew;
 pub use factory::PlantFactory;
+pub use hall::{DATA_LINE, LIBRARY};
 pub use haul::Trip;
 pub use mw_plant_hall::{Capability, Missing};
 pub use mw_plant_line::Res;

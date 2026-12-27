@@ -6,3 +6,4 @@ cold_plate
 server_mainboard
 server_bare
 server_reject
+server_node_sched
