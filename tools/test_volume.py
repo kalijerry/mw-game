@@ -1,6 +1,9 @@
 """完整版内容总表和体量统计的测试。"""
 
 import copy
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import volume_stats as stats
@@ -23,6 +26,29 @@ class TableTest(unittest.TestCase):
         block = {"quests": {"step": 3, "process": 4, "line": 1, "plant": 1}}
         self.assertEqual(table.quests(block), 9)
         self.assertEqual(table.hours(block), 1 + 5 + 4 + 10)
+
+    def test_a_stale_table_does_not_fail_the_check(self):
+        before = table.TABLE
+        with tempfile.TemporaryDirectory() as root:
+            table.TABLE = Path(root) / "table.md"
+            table.TABLE.write_text("旧总表", encoding="utf-8")
+            try:
+                self.assertEqual(table.main(["--check"]), 0)
+                self.assertEqual(table.TABLE.read_text(encoding="utf-8"), "旧总表")
+            finally:
+                table.TABLE = before
+
+    def test_written_quests_are_counted_by_file_name(self):
+        with tempfile.TemporaryDirectory() as root:
+            pack = Path(root) / "machine"
+            pack.mkdir()
+            debt = Path(root) / "debt.txt"
+            debt.write_text("# 说明\nal:sheet\nal:late\n", encoding="utf-8")
+            quests = [("al:ingot", "al:first"), ("al:sheet", "al:first"), ("al:wire", "al:late")]
+            text = json.dumps({"quests": [{"id": i, "chapter": c} for i, c in quests]})
+            (pack / "05-electric-aluminum.json").write_text(text, encoding="utf-8")
+            (pack / "06-info.json").write_text(text, encoding="utf-8")
+            self.assertEqual(table.written("05-electric", Path(root), debt), (3, 1))
 
 
 class StatsTest(unittest.TestCase):
@@ -59,6 +85,19 @@ class StatsTest(unittest.TestCase):
     def test_missing_station_blocks_the_chain(self):
         have, _ = stats.eras(*stats.read(self.TEXT))
         self.assertNotIn("iron_ingot", have)
+
+    def test_unlisted_source_is_reported(self):
+        lines = [f"item\tpart_{i}\t件\tMaterial" for i in range(6)] + ["item\tore_new\t新矿\tMaterial"]
+        lines += [f"step\thand\tore_new\t\tpart_{i}\t" for i in range(6)]
+        data = stats.read("\n".join(lines))
+        self.assertEqual(stats.blockers(*data), [("ore_new", 6)])
+        fixed = stats.read("\n".join(lines + ["source\tore_new\tWorld\t"]))
+        self.assertEqual(stats.blockers(*fixed), [])
+
+    def test_a_station_nobody_registered_is_reported(self):
+        lines = ["item\tkiln_t2\t窑\tDevice", "step\tkiln_t2\t\t\t\t", "step\tkiln\t\t\t\t", "step\thand\t\t\t\t"]
+        items, steps, _ = stats.read("\n".join(lines))
+        self.assertEqual(stats.unknown_stations(items, steps), ["kiln"])
 
 
 if __name__ == "__main__":

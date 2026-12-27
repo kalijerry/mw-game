@@ -9,6 +9,8 @@ pub trait Known {
     fn item(&self, key: &str) -> bool;
     /// 生存里拿得到：挖、种、掉落或做得出。
     fn obtainable(&self, key: &str) -> bool;
+    /// 能手工合成（随身或工作台）；宿主只对这种合成上报 `craft`。
+    fn handmade(&self, key: &str) -> bool;
     /// 生物种类存在。
     fn mob(&self, key: &str) -> bool;
     /// 维度存在。
@@ -83,6 +85,26 @@ impl Book {
             }
         }
         problems
+    }
+
+    /// 要手工合成、但东西只能用机器做的任务：宿主不会上报，玩家永远完不成。
+    pub fn craft_misses(&self, known: &dyn Known) -> Vec<Problem> {
+        let mut misses = Vec::new();
+        for q in self.quests() {
+            for task in &q.tasks {
+                let Task::Craft { item, .. } = task else {
+                    continue;
+                };
+                if !item.all().iter().any(|k| known.handmade(k)) {
+                    let keys = item.all().join("、");
+                    misses.push(Problem {
+                        id: q.id.clone(),
+                        what: format!("{keys} 只能用机器做，craft 记不到，改用 place 或 have"),
+                    });
+                }
+            }
+        }
+        misses
     }
 
     /// 按章节顺序数任务。

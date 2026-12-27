@@ -186,11 +186,13 @@ impl QuestScreen {
     pub(crate) fn new_chapter(&mut self) -> Vec<UiAction> {
         let order = self.model.chapters.iter().map(|c| c.order).max();
         let id = new_id('c');
+        // 和正在看的章节归一组，章节栏里就挨在一起。
+        let group = self.shown_chapter().map(|c| c.group.clone());
         let out = self.submit(Edit::SetChapter {
             chapter: Chapter {
                 id: id.clone(),
                 title: Text::One(crate::i18n::tr("ui.quest.edit.new_chapter_name")),
-                group: Text::default(),
+                group: group.unwrap_or_default(),
                 icon: String::new(),
                 order: order.unwrap_or(0).saturating_add(10),
             },
