@@ -6,7 +6,7 @@
 //! 数据写法见 `docs/guides/editions.md`。
 
 use mw_items::{Catalog, DataError};
-use mw_runtime::{PackManifest, ENGINE_VERSION};
+use mw_runtime::{PackDep, PackManifest, ENGINE_VERSION};
 
 mod settings;
 pub use settings::{Rules, Settings};
@@ -25,7 +25,11 @@ const LIGHT_MANIFEST: PackManifest = PackManifest {
     id: "edition_light",
     version: ENGINE_VERSION,
     engine_min: ENGINE_VERSION,
-    deps: &[],
+    // 差异会引用工业配方，也要靠工厂线把内容串起来，所以没开工业时不能选轻量版。
+    deps: &[PackDep {
+        id: "machine",
+        min_version: ENGINE_VERSION,
+    }],
     conflicts: &[],
     namespaces: &[],
     domains: &[],

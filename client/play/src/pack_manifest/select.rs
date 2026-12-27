@@ -113,6 +113,9 @@ fn select_required_packs(required: &[mw_runtime::RequiredPack]) -> Result<PackCo
             "claims" => cfg.enable_claims = true,
             "diet" => cfg.enable_diet = true,
             "survey" => cfg.enable_survey = true,
+            id if mw_packs::Edition::of_packs([id]) != mw_packs::Edition::Full => {
+                cfg.edition = mw_packs::Edition::of_packs([id]);
+            }
             other => {
                 return Err(format!(
                     "本地未包含服务端必需的玩法包：{other}@{}",
@@ -159,6 +162,7 @@ pub fn pack_config_from_saved(saved: &SavedPacks) -> PackConfig {
     ))]
     {
         let mut cfg = PackConfig::sandbox_only();
+        cfg.edition = mw_packs::Edition::of_packs(saved.iter().map(|(id, _)| id));
         for (id, _) in saved.iter() {
             match id {
                 #[cfg(feature = "factory")]

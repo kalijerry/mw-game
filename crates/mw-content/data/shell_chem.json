@@ -1392,25 +1392,6 @@
    "energy": 80
   },
   {
-   "key": "melt_tungsten",
-   "station": "melter_t2",
-   "items": [
-    [
-     "ingot_tungsten",
-     1
-    ]
-   ],
-   "inputs": [],
-   "outputs": [
-    [
-     "molten_tungsten",
-     100
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
    "key": "melt_platinum",
    "station": "melter_t2",
    "items": [
@@ -2392,82 +2373,6 @@
    "item_outputs": [
     [
      "gear_titanium",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
-   "key": "cast_ingot_tungsten",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_tungsten",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "ingot_tungsten",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
-   "key": "cast_plate_tungsten",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_tungsten",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "plate_tungsten",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
-   "key": "cast_rod_tungsten",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_tungsten",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "rod_tungsten",
-     2
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
-   "key": "cast_gear_tungsten",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_tungsten",
-     300
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "gear_tungsten",
      1
     ]
    ],
@@ -3977,6 +3882,7 @@
   {
    "key": "foundry_melt_tungsten",
    "station": "foundry_controller_t3",
+   "min_tier": 5,
    "items": [
     [
      "ingot_tungsten",
@@ -4984,6 +4890,7 @@
   {
    "key": "foundry_cast_ingot_tungsten",
    "station": "foundry_controller_t3",
+   "min_tier": 5,
    "inputs": [
     [
      "molten_tungsten",
@@ -5003,6 +4910,7 @@
   {
    "key": "foundry_cast_plate_tungsten",
    "station": "foundry_controller_t3",
+   "min_tier": 5,
    "inputs": [
     [
      "molten_tungsten",
@@ -5022,6 +4930,7 @@
   {
    "key": "foundry_cast_rod_tungsten",
    "station": "foundry_controller_t3",
+   "min_tier": 5,
    "inputs": [
     [
      "molten_tungsten",
@@ -5041,6 +4950,7 @@
   {
    "key": "foundry_cast_gear_tungsten",
    "station": "foundry_controller_t3",
+   "min_tier": 5,
    "inputs": [
     [
      "molten_tungsten",
@@ -5915,6 +5825,94 @@
    "time_ms": 2000,
    "energy": 160,
    "source": true
+  },
+  {
+   "key": "leach_tungsten",
+   "station": "chem_controller",
+   "min_tier": 5,
+   "items": [
+    [
+     "tungsten_concentrate",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "sulfur_solution",
+     500
+    ]
+   ],
+   "outputs": [
+    [
+     "waste_water",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "tungsten_oxide",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
+   "key": "reduce_tungsten",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "tungsten_oxide",
+     2
+    ]
+   ],
+   "inputs": [
+    [
+     "hydrogen",
+     1500
+    ]
+   ],
+   "outputs": [
+    [
+     "water",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "powder_tungsten",
+     2
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 1280
+  },
+  {
+   "key": "sinter_tungsten",
+   "station": "foundry_controller_t3",
+   "min_tier": 5,
+   "items": [
+    [
+     "powder_tungsten",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "nitrogen",
+     500
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "ingot_tungsten",
+     1
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 960
   },
   {"key": "refine_copper_slime", "station": "electrolyzer_t3", "items": [["copper_ingot", 8]], "inputs": [["water", 1000]], "outputs": [], "item_outputs": [["copper_cathode", 8], ["anode_slime", 1]], "time_ms": 8000, "energy": 160},
   {"key": "melt_copper_cathode", "station": "melter_t2", "items": [["copper_cathode", 1]], "inputs": [], "outputs": [["molten_copper", 100]], "time_ms": 2000, "energy": 80},

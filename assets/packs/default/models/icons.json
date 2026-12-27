@@ -9023,6 +9023,14 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:tungsten_concentrate",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:tungsten_oxide",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },

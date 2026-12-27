@@ -35,6 +35,18 @@ pub(super) fn push_extra_items(
             items.push(row);
         }
     }
+    // 钨处理线的两种中间料。
+    for (key, name, color) in [
+        ("tungsten_concentrate", "钨精矿", 0x5A_5F_55),
+        ("tungsten_oxide", "钨氧粉", 0xC9_B4_3C),
+    ] {
+        if !is_known(key) && shell_keys.insert(key.to_owned()) {
+            items.push(
+                serde_json::json!({"key": key, "name": name, "category": "material",
+                "max_stack": super::DEFAULT_STACK, "color": color}),
+            );
+        }
+    }
     // 机房控制器的产出记号；宿主每次推进后取走交给研究台，玩家手里一般见不到。
     let key = "compute_unit".to_owned();
     if !is_known(&key) && shell_keys.insert(key.clone()) {
