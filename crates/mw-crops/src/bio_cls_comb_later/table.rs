@@ -172,7 +172,7 @@ pub const COMB_TABLE: [CombSpecies; 17] = [
         comb_milli: 250,
         propolis_milli: 0,
         origin: mu("base:comb_fruit", "base:comb_seed", 500),
-        conds: &[Cond::Near("base:flower_yellow")],
+        conds: &[Cond::Near("base:bloom_gold")],
         spin: &[("base:dye_yellow", 4)],
     },
     CombSpecies {
