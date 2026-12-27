@@ -158,7 +158,6 @@ link	base:area_leveler	c00003ff
 link	base:area_lighter	c00003ff
 link	base:area_placer	c00003ff
 link	base:area_planter	c00003ff
-link	base:armor_stand	3ff
 link	base:array_cell_blank	c00003ff
 link	base:array_cell_t3	c00003ff
 link	base:array_cell_t4	c00003ff
@@ -426,7 +425,6 @@ link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
-link	base:bridge_arm	c00003ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -739,8 +737,6 @@ link	base:dock_power	3ff
 link	base:door_airlock	3ff
 link	base:door_bars	3ff
 link	base:door_bars_open	3ff
-link	base:door_gate_controller	c00003ff
-link	base:door_lock	3ff
 link	base:door_saloon	3ff
 link	base:door_shutter	3ff
 link	base:door_shutter_open	3ff
@@ -882,6 +878,7 @@ link	base:fission_plating	c00003ff
 link	base:fission_rod_port	c00003ff
 link	base:fission_signal_port_t3	c00003ff
 link	base:fission_steam_port_t3	c00003ff
+link	base:flare_t3	c00003ff
 link	base:flip_bonder_t6	3ff
 link	base:floodlight	3ff
 link	base:floor_grate	c00003ff
@@ -914,12 +911,6 @@ link	base:foundry_controller_t6	c00003ff
 link	base:fractionator_t2	3ff
 link	base:fractionator_t3	3ff
 link	base:frame_bench	3ff
-link	base:frame_inner_corner	c00003ff
-link	base:frame_layer	c00003ff
-link	base:frame_outer_corner	c00003ff
-link	base:frame_slab	c00003ff
-link	base:frame_slope	c00003ff
-link	base:frame_stair	c00003ff
 link	base:frame_stamper_t5	3ff
 link	base:free_essence_vent	c00003ff
 link	base:freq_chest	3ff
@@ -962,7 +953,6 @@ link	base:fusion_ring_segment_t7_ready	c00003ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
-link	base:gate_segment	c00003ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
@@ -1035,7 +1025,6 @@ link	base:hot_medium_generator	c00003ff
 link	base:hot_steel	c00003ff
 link	base:ice	80000000
 link	base:identify_bench	3ff
-link	base:ignition_port	c00003ff
 link	base:incinerator_large_controller_t3	c00003ff
 link	base:incinerator_large_controller_t3_lit	c00003ff
 link	base:incinerator_large_controller_t3_ready	c00003ff
@@ -1129,7 +1118,6 @@ link	base:longhaul_pipe_item	c00003ff
 link	base:longhaul_port_fluid	c00003ff
 link	base:longhaul_port_item	c00003ff
 link	base:loom	3ff
-link	base:mailbox	3ff
 link	base:map_frame	3ff
 link	base:marble	c00003ff
 link	base:mask_writer_t5	3ff
@@ -1180,22 +1168,31 @@ link	base:ore_complex_controller_t5	c00003ff
 link	base:ore_complex_controller_t6	c00003ff
 link	base:ore_copper	c0000000
 link	base:ore_deep_crystal	c0000000
+link	base:ore_iridium	c0000000
 link	base:ore_iron	c0000000
 link	base:ore_nickel	c0000000
 link	base:ore_quartz	c0000000
 link	base:ore_root_0	c0000000
 link	base:ore_root_1	c0000000
+link	base:ore_root_10	c0000000
 link	base:ore_root_2	c0000000
 link	base:ore_root_3	c0000000
 link	base:ore_root_4	c0000000
+link	base:ore_root_5	c0000000
+link	base:ore_root_6	c0000000
 link	base:ore_root_7	c0000000
 link	base:ore_root_8	c0000000
+link	base:ore_root_9	c0000000
+link	base:ore_silver	c0000000
 link	base:ore_sulfur	c0000000
 link	base:ore_tin	c0000000
+link	base:ore_titanium	c0000000
 link	base:ore_tungsten	c0000000
 link	base:ore_uranium	c00003ff
 link	base:ore_zinc	c0000000
 link	base:outage_recorder	c00003ff
+link	base:outcrop_iridium	c0000000
+link	base:outcrop_titanium	c0000000
 link	base:outcrop_tungsten	c0000000
 link	base:pack_ice	80000000
 link	base:panel	c00003ff
@@ -1219,7 +1216,6 @@ link	base:pcb_reflow_t4	3ff
 link	base:pcb_tester_t4	3ff
 link	base:pcb_tester_t5	3ff
 link	base:permafrost	c0000000
-link	base:phase_frame	c00003ff
 link	base:picture_frame	3ff
 link	base:pipe_check	3ff
 link	base:pipe_direct	c00003ff
@@ -1412,7 +1408,6 @@ link	base:reinforced_glass_t3	800003ff
 link	base:reinforced_glass_t4	800003ff
 link	base:relay_port	c00003ff
 link	base:relay_reader	c00003ff
-link	base:relief_table	3ff
 link	base:remote_station	c00003ff
 link	base:replicator	c00003ff
 link	base:research_bench_t3	3ff
@@ -1494,7 +1489,6 @@ link	base:ruin_floor	c0000000
 link	base:ruin_pillar	c0000000
 link	base:ruin_sealed_archive	c0000000
 link	base:ruin_stair	c0000000
-link	base:safe	3ff
 link	base:sampler_t2	c00003ff
 link	base:sanctum_brick	c0000000
 link	base:sanctum_pedestal	c0000000
@@ -1912,6 +1906,8 @@ link	base:volcanic_glass	c0000000
 link	base:voyage_beacon	c0000000
 link	base:voyage_cargo_console	c0000000
 link	base:voyage_console	c0000000
+link	base:voyage_console_deep	c0000000
+link	base:voyage_console_near	c0000000
 link	base:voyage_drill	c0000000
 link	base:voyage_hull	c0000000
 link	base:voyage_mast	c0000000
@@ -1940,6 +1936,7 @@ link	base:washer_t1	3ff
 link	base:washer_t2	3ff
 link	base:washer_t3	3ff
 link	base:washer_t4	3ff
+link	base:waste_disposer_t3	c00003ff
 link	base:water_aerator_t4	3ff
 link	base:water_evaporator_t4	3ff
 link	base:water_filter_t4	3ff

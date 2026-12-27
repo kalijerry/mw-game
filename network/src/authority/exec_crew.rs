@@ -22,7 +22,7 @@ use mw_session::{Digest, OpId, PlayerId};
 use mw_world::{BlockId, BlockPos, BlockRegistry, Chunk, ChunkPos, Registry, AIR};
 use std::collections::BTreeSet;
 
-use gate::{at_post, creative, near, own_depot};
+use gate::{at_post, creative, has_builder, near, own_depot};
 
 /// 一条命令最多圈多少列，免得一次找地面拖慢整个服务器。
 const MAX_COLUMNS: i32 = 16_384;
@@ -101,6 +101,9 @@ fn apply(
             Order::Raise { print, turn } => hall(st, *post, print, turn)?,
             _ => structure(st, *post, *order == Order::BuildHall)?,
         };
+        if let Some(depot) = depot {
+            has_builder(st, depot)?;
+        }
         may_build(st, player, &plan)?;
         let Some(depot) = depot else {
             let text = format!("创造模式直接搭建，共 {} 格", plan.cells().len());

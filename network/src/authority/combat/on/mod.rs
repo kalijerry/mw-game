@@ -80,7 +80,7 @@ pub(in crate::authority) struct CombatServer {
     flags: Vec<ground::Flags>,
     hulls: WalkDefs,
     weather: WeatherRegistry,
-    /// 创造模式玩家：敌怪不索敌、不追击，但仍可在其附近刷怪。
+    /// 免于索敌和追击的玩家。和平时涵盖所有人，其他难度仅包含创造玩家。
     passive: BTreeSet<PlayerId>,
     /// 地面设施的扫描状态与待落地的路障损毁。
     sites: sites::SiteScan,

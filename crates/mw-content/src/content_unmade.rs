@@ -31,12 +31,15 @@ mod tests {
     /// 全部内容都装上时，化工表里不该有缺物品的配方。
     #[test]
     fn every_shell_chem_recipe_has_its_items_with_all_content() {
-        // 跃迁门的组件只在超越时代的物品表里。
-        let (items, _) = crate::endgame_items().unwrap();
-        let d: Tier1 = serde_json::from_str(SHELL_CHEM_JSON).unwrap();
-        let mut unmade = Vec::new();
+        // 跃迁门的组件只在超越时代的物品表里，农牧的料只在底座的表里：有一张认得就算有。
+        let (late, _) = crate::endgame_items().unwrap();
+        let (base, _) = crate::default_items().unwrap();
+        let d = crate::chem_extra::shell_chem_def().unwrap();
+        let (mut unmade, mut none) = (Vec::new(), Vec::new());
         for r in &d.fluid_recipes {
-            known(r, &items, &mut unmade);
+            if !known(r, &late, &mut none) {
+                known(r, &base, &mut unmade);
+            }
         }
         assert!(unmade.is_empty(), "缺物品的配方：{unmade:?}");
     }
