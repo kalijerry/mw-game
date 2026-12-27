@@ -64,6 +64,10 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "ceramic_green",
         "ceramic_substrate",
         "rotor_blank",
+        // 耐火窑按流体配方产出，整条链另见 mw-mod-machine 的 steam_steel。
+        "silica_brick",
+        "magnesia",
+        "magnesia_brick",
         // 单晶叶片线的中间料：铸造厂与化工控制器按流体配方产出。
         "nickel_master_alloy",
         "superalloy_ingot",

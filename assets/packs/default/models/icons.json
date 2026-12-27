@@ -4207,6 +4207,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:fireclay",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:firewood",
       "texture": "item/iron_rod"
     },
@@ -4671,6 +4675,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:green_fireclay_brick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:green_silica_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:greenhouse_climate_module_t3",
       "texture": "item/parcel"
     },
@@ -4697,6 +4709,10 @@
     {
       "key": "base:grinding_ball",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:grog",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:guide_book",
@@ -5572,6 +5588,14 @@
     },
     {
       "key": "base:machine_mover",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:magnesia",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesia_brick",
       "texture": "item/parcel"
     },
     {
@@ -8739,6 +8763,10 @@
       "texture": "item/signal_wire_yellow"
     },
     {
+      "key": "base:silica_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:silicon_brick",
       "texture": "item/copper_ingot"
     },
@@ -10897,6 +10925,10 @@
     {
       "key": "base:warp_window",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:washed_coal",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:washed_copper",

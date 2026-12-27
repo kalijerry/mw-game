@@ -10,6 +10,17 @@
       },
       "model": "faces"
     },
+    "base:acid_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "acid_converter"
+    },
     "base:air_autoclave_t5": {
       "emission": 0.35,
       "faces": {
@@ -9036,6 +9047,17 @@
       },
       "model": "faces"
     },
+    "base:coke_oven": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_coke_oven"
+    },
     "base:cold_cabinet_t1": {
       "emission": 0.35,
       "faces": {
@@ -12817,6 +12839,17 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:desulfur_ladle": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "desulfur_ladle"
     },
     "base:die_bonder_t5": {
       "emission": 0.35,
@@ -17918,6 +17951,17 @@
       },
       "model": "faces"
     },
+    "base:gas_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_boiler"
+    },
     "base:gas_breakers": {
       "emission": 0.35,
       "faces": {
@@ -19841,6 +19885,17 @@
       },
       "model": "faces"
     },
+    "base:hot_stove": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hot_stove"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -20245,6 +20300,17 @@
         ]
       }
     },
+    "base:ingot_mould": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ingot_mould"
+    },
     "base:injector_array_t3": {
       "emission": 0.35,
       "faces": {
@@ -20330,6 +20396,17 @@
         "all": "tech_hull_shell_frost"
       },
       "model": "faces"
+    },
+    "base:iron_blast_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "iron_blast_furnace"
     },
     "base:iron_block": {
       "faces": {
@@ -47410,6 +47487,17 @@
       "model": "faces",
       "rig": "coke_oven"
     },
+    "base:steel_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_ore_copper",
+        "side": "tech_hull_control_ore_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steel_converter"
+    },
     "base:steel_converter_t3": {
       "emission": 0.35,
       "faces": {
@@ -49446,6 +49534,17 @@
       },
       "model": "faces",
       "rig": "truck_final"
+    },
+    "base:tunnel_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tunnel_kiln"
     },
     "base:turbine_condensate_outlet_t3": {
       "emission": 0.35,
