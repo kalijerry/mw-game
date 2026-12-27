@@ -99,6 +99,7 @@ mod steelworks_items;
 pub mod survival;
 mod topics;
 pub use topics::topic_given;
+mod chip_sort_items;
 mod waterworks_items;
 mod welding_items;
 pub mod whole_machines;
