@@ -35,8 +35,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -72,8 +73,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -109,8 +111,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -146,8 +149,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -178,8 +182,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -210,8 +215,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -243,8 +249,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -276,8 +283,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -308,8 +316,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -340,8 +349,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -372,8 +382,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -405,8 +416,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -438,8 +450,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -471,8 +484,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -504,8 +518,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -537,8 +552,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -570,8 +586,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -603,8 +620,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -636,8 +654,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -669,8 +688,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -702,8 +722,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -735,8 +756,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -768,8 +790,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -785,14 +808,14 @@
     "en": "Tinter Bees"
    },
    "desc": {
-    "zh": "驯养蜂配赤彩蜂，每代 6% 出调色蜂。喜温度 2、湿度 1。产调色蜂巢。离心得红色染料。",
-    "en": "Cross tended bees with dye red bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb tinter. Spins into red dye."
+    "zh": "驯养蜂配赤彩蜂，每代 6% 出调色蜂。喜温度 2、湿度 1。产调色蜂巢。离心得红色染料。离心后交 16 个红色染料。",
+    "en": "Cross tended bees with dye red bees: 6% per generation. Prefers temperature 2, humidity 1. Makes comb tinter. Spins into red dye. Spin and hand in 16 red dye."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_tinter",
-     "count": 4
+     "type": "submit",
+     "item": "dye_red",
+     "count": 16
     }
    ],
    "requires": [
@@ -801,8 +824,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -834,8 +858,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -867,8 +892,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -884,14 +910,14 @@
     "en": "Fleecy Bees"
    },
    "desc": {
-    "zh": "绒羽蜂配乳白蜂，每代 6% 出绵绒蜂。喜温度 1、湿度 1。产绵绒蜂巢。离心得绒毛。",
-    "en": "Cross downy bees with milk bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb fleecy. Spins into fleece."
+    "zh": "绒羽蜂配乳白蜂，每代 6% 出绵绒蜂。喜温度 1、湿度 1。产绵绒蜂巢。离心得绒毛。离心后交 8 个绒毛。",
+    "en": "Cross downy bees with milk bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb fleecy. Spins into fleece. Spin and hand in 8 fleece."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_fleecy",
-     "count": 4
+     "type": "submit",
+     "item": "fleece",
+     "count": 8
     }
    ],
    "requires": [
@@ -900,8 +926,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -917,14 +944,14 @@
     "en": "Cottonboll Bees"
    },
    "desc": {
-    "zh": "纤丝蜂配谷籽蜂，每代 6% 出棉铃蜂。喜温度 3、湿度 1。产棉铃蜂巢。离心得棉絮。",
-    "en": "Cross flaxen bees with seed bees: 6% per generation. Prefers temperature 3, humidity 1. Makes comb bolls. Spins into produce cotton."
+    "zh": "纤丝蜂配谷籽蜂，每代 6% 出棉铃蜂。喜温度 3、湿度 1。产棉铃蜂巢。离心得棉絮。离心后交 16 个棉絮。",
+    "en": "Cross flaxen bees with seed bees: 6% per generation. Prefers temperature 3, humidity 1. Makes comb bolls. Spins into produce cotton. Spin and hand in 16 produce cotton."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_bolls",
-     "count": 4
+     "type": "submit",
+     "item": "produce_cotton",
+     "count": 16
     }
    ],
    "requires": [
@@ -933,8 +960,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -950,14 +978,14 @@
     "en": "Pulpwing Bees"
    },
    "desc": {
-    "zh": "纤丝蜂配琥珀蜂，每代 6% 出纸浆蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产纸浆蜂巢。离心得纸。",
-    "en": "Cross flaxen bees with amber bees: 6% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb pulp. Spins into paper."
+    "zh": "纤丝蜂配琥珀蜂，每代 6% 出纸浆蜂，前提是蜂箱四格内摆树脂原木。喜温度 2、湿度 1。产纸浆蜂巢。离心得纸。离心后交 16 个纸。",
+    "en": "Cross flaxen bees with amber bees: 6% per generation, needs resin logs within four blocks. Prefers temperature 2, humidity 1. Makes comb pulp. Spins into paper. Spin and hand in 16 paper."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_pulp",
-     "count": 4
+     "type": "submit",
+     "item": "paper",
+     "count": 16
     }
    ],
    "requires": [
@@ -966,8 +994,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -999,8 +1028,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -1032,8 +1062,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -1049,14 +1080,14 @@
     "en": "Herbwing Bees"
    },
    "desc": {
-    "zh": "沃土蜂配花蜜蜂，每代 7% 出药草蜂，前提是蜂箱四格内摆黄色花。喜温度 2、湿度 2。产药草蜂巢。离心得香草叶。",
-    "en": "Cross loamkin bees with nectar bees: 7% per generation, needs yellow flowers within four blocks. Prefers temperature 2, humidity 2. Makes comb herbal. Spins into produce herb."
+    "zh": "沃土蜂配花蜜蜂，每代 7% 出药草蜂，前提是蜂箱四格内摆黄色花。喜温度 2、湿度 2。产药草蜂巢。离心得香草叶。离心后交 16 个香草叶。",
+    "en": "Cross loamkin bees with nectar bees: 7% per generation, needs yellow flowers within four blocks. Prefers temperature 2, humidity 2. Makes comb herbal. Spins into produce herb. Spin and hand in 16 produce herb."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_herbal",
-     "count": 4
+     "type": "submit",
+     "item": "produce_herb",
+     "count": 16
     }
    ],
    "requires": [
@@ -1065,8 +1096,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -1082,14 +1114,14 @@
     "en": "Berrywing Bees"
    },
    "desc": {
-    "zh": "沃土蜂配果香蜂，每代 7% 出浆果蜂，前提是蜂箱四格内摆果树叶。喜温度 2、湿度 1。产浆果蜂巢。离心得浆果。",
-    "en": "Cross loamkin bees with fruit bees: 7% per generation, needs fruit leaves within four blocks. Prefers temperature 2, humidity 1. Makes comb berried. Spins into berry."
+    "zh": "沃土蜂配果香蜂，每代 7% 出浆果蜂，前提是蜂箱四格内摆果树叶。喜温度 2、湿度 1。产浆果蜂巢。离心得浆果。离心后交 24 个浆果。",
+    "en": "Cross loamkin bees with fruit bees: 7% per generation, needs fruit leaves within four blocks. Prefers temperature 2, humidity 1. Makes comb berried. Spins into berry. Spin and hand in 24 berry."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_berried",
-     "count": 4
+     "type": "submit",
+     "item": "berry",
+     "count": 24
     }
    ],
    "requires": [
@@ -1098,8 +1130,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -1115,14 +1148,14 @@
     "en": "Sporewing Bees"
    },
    "desc": {
-    "zh": "沃土蜂配洞穴蜂，每代 7% 出菌丝蜂。喜温度 1、湿度 2。产菌丝蜂巢。离心得菇。",
-    "en": "Cross loamkin bees with deep bees: 7% per generation. Prefers temperature 1, humidity 2. Makes comb sporing. Spins into produce shroom."
+    "zh": "沃土蜂配洞穴蜂，每代 7% 出菌丝蜂。喜温度 1、湿度 2。产菌丝蜂巢。离心得菇。离心后交 24 个菇。",
+    "en": "Cross loamkin bees with deep bees: 7% per generation. Prefers temperature 1, humidity 2. Makes comb sporing. Spins into produce shroom. Spin and hand in 24 produce shroom."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_sporing",
-     "count": 4
+     "type": "submit",
+     "item": "produce_shroom",
+     "count": 24
     }
    ],
    "requires": [
@@ -1131,8 +1164,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -1164,8 +1198,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -1197,8 +1232,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -1230,8 +1266,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -1263,8 +1300,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -1280,14 +1318,14 @@
     "en": "Snowdrift Bees"
    },
    "desc": {
-    "zh": "霜晶蜂配驯养蜂，每代 8% 出积雪蜂。喜温度 1、湿度 1。产积雪蜂巢。离心得雪块。",
-    "en": "Cross frost bees with tended bees: 8% per generation. Prefers temperature 1, humidity 1. Makes comb snowy. Spins into snow block."
+    "zh": "霜晶蜂配驯养蜂，每代 8% 出积雪蜂。喜温度 1、湿度 1。产积雪蜂巢。离心得雪块。离心后交 24 个雪块。",
+    "en": "Cross frost bees with tended bees: 8% per generation. Prefers temperature 1, humidity 1. Makes comb snowy. Spins into snow block. Spin and hand in 24 snow block."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_snowy",
-     "count": 4
+     "type": "submit",
+     "item": "snow",
+     "count": 24
     }
    ],
    "requires": [
@@ -1296,8 +1334,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -1313,14 +1352,14 @@
     "en": "Glacial Bees"
    },
    "desc": {
-    "zh": "积雪蜂配晶石蜂，每代 6% 出冰晶蜂。喜温度 1、湿度 1。产冰晶蜂巢。离心得冰屑。",
-    "en": "Cross snowdrift bees with crystalline bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb glacier. Spins into ice shard."
+    "zh": "积雪蜂配晶石蜂，每代 6% 出冰晶蜂。喜温度 1、湿度 1。产冰晶蜂巢。离心得冰屑。离心后交 32 个冰屑。",
+    "en": "Cross snowdrift bees with crystalline bees: 6% per generation. Prefers temperature 1, humidity 1. Makes comb glacier. Spins into ice shard. Spin and hand in 32 ice shard."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_glacier",
-     "count": 4
+     "type": "submit",
+     "item": "ice_shard",
+     "count": 32
     }
    ],
    "requires": [
@@ -1329,8 +1368,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [
@@ -1346,14 +1386,14 @@
     "en": "Peatwing Bees"
    },
    "desc": {
-    "zh": "沼泽蜂配沃土蜂，每代 8% 出泥炭蜂。喜温度 2、湿度 2。产泥炭蜂巢。离心得泥炭。",
-    "en": "Cross marsh bees with loamkin bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb boggy. Spins into peat."
+    "zh": "沼泽蜂配沃土蜂，每代 8% 出泥炭蜂。喜温度 2、湿度 2。产泥炭蜂巢。离心得泥炭。离心后交 24 个泥炭。",
+    "en": "Cross marsh bees with loamkin bees: 8% per generation. Prefers temperature 2, humidity 2. Makes comb boggy. Spins into peat. Spin and hand in 24 peat."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_boggy",
-     "count": 4
+     "type": "submit",
+     "item": "peat",
+     "count": 24
     }
    ],
    "requires": [
@@ -1362,8 +1402,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_mutate",
+     "count": 1
     }
    ],
    "pos": [
@@ -1379,14 +1420,14 @@
     "en": "Broodmedium Bees"
    },
    "desc": {
-    "zh": "沃土蜂配菌丝蜂，每代 6% 出养基蜂。喜温度 2、湿度 2。产养基蜂巢。离心得培养基。",
-    "en": "Cross loamkin bees with sporewing bees: 6% per generation. Prefers temperature 2, humidity 2. Makes comb nutrient. Spins into culture medium."
+    "zh": "沃土蜂配菌丝蜂，每代 6% 出养基蜂。喜温度 2、湿度 2。产养基蜂巢。离心得培养基。离心后交 16 个培养基。",
+    "en": "Cross loamkin bees with sporewing bees: 6% per generation. Prefers temperature 2, humidity 2. Makes comb nutrient. Spins into culture medium. Spin and hand in 16 culture medium."
    },
    "tasks": [
     {
-     "type": "have",
-     "item": "comb_nutrient",
-     "count": 4
+     "type": "submit",
+     "item": "culture_medium",
+     "count": 16
     }
    ],
    "requires": [
@@ -1395,8 +1436,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "charcoal",
+     "count": 8
     }
    ],
    "pos": [
@@ -1428,8 +1470,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "hive_frame_yield",
+     "count": 1
     }
    ],
    "pos": [
@@ -1485,8 +1528,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 10
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
     }
    ],
    "pos": [
@@ -1582,8 +1626,9 @@
    ],
    "rewards": [
     {
-     "type": "xp",
-     "amount": 60
+     "type": "item",
+     "item": "hive_frame_stable",
+     "count": 1
     }
    ],
    "pos": [

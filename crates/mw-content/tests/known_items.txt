@@ -2834,7 +2834,6 @@ wild_hive_deep
 wild_hive_frost
 wild_hive_marsh
 wild_maple
-wild_mushroom_patch
 wild_nut_tree
 wind_hub
 wind_tower_segment

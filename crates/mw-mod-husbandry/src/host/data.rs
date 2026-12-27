@@ -49,6 +49,25 @@ pub fn hunt_yield(species: &str) -> Option<u32> {
     }
 }
 
+/// 采样针从该物种身上取到哪份档案；敌怪统一是游荡怪那一份，取不到的返回 `None`。
+pub fn sample_archive(species: &str) -> Option<&'static str> {
+    if species.starts_with("base:mob_") {
+        return Some("creature_archive");
+    }
+    let group = match species {
+        ANIMAL_FOWL_KIND => "ground_birds",
+        ANIMAL_DAIRY_KIND | ANIMAL_FLEECE_KIND => "hoofed",
+        _ => mw_fauna::animal(species)?.group,
+    };
+    Some(match group {
+        "ground_birds" => "archive_bird",
+        "hoofed" => "archive_hoofed",
+        "predators" => "archive_predator",
+        "shore_small" => "archive_shore",
+        _ => "archive_beast",
+    })
+}
+
 /// 地面方块名称能不能站野生动物。
 pub fn is_natural_ground(block: &str) -> bool {
     mw_fauna::is_natural_ground(block)
