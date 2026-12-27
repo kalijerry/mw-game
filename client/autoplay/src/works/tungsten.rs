@@ -4,7 +4,7 @@ use crate::bot::{Bot, Stuck};
 use crate::know::Way;
 
 /// 发下去的东西：线上的机器、管子、电缆电源和两样矿料。
-const KIT: [(&str, u32); 14] = [
+const KIT: [(&str, u32); 17] = [
     ("water_pump_t1", 1),
     ("mixer_t2", 1),
     ("chem_controller_t5", 1),
@@ -17,6 +17,9 @@ const KIT: [(&str, u32); 14] = [
     ("cable_t5", 4),
     ("creative_source", 4),
     ("tungsten_concentrate", 8),
+    ("annealing_furnace", 1),
+    ("w_forged", 4),
+    ("cable_t3", 4),
     ("powder_sulfur", 8),
     ("iron_pick", 1),
 ];

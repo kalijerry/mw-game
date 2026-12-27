@@ -1,5 +1,5 @@
 //! 炼钢线：高炉出铁水，空分机从第二个罐出氧气，转炉两样都进，钢水铸成钢锭。
-//! 机器、电源、管子和料开作弊发下。
+//! 机器、电源、管子和料开作弊发下。蒸汽版不给电源和空分机：氧气用一档电解机从水里出。
 
 use crate::bot::{Bot, Stuck};
 
@@ -22,13 +22,39 @@ const KIT: [(&str, u32); 15] = [
     ("dirt", 32),
 ];
 
+/// 蒸汽版发下去的东西。
+const STEAM_KIT: [(&str, u32); 15] = [
+    ("iron_blast_furnace", 1),
+    ("steel_converter", 1),
+    ("ingot_mould", 1),
+    ("electrolyzer_t1", 1),
+    ("boiler_small_t0", 1),
+    ("steam_engine_t1", 1),
+    ("water_pump_t0", 2),
+    ("gearbox", 40),
+    ("fluid_pipe", 24),
+    ("cover_pump_t0", 2),
+    ("coal", 48),
+    ("iron_ore", 12),
+    ("coke", 8),
+    ("limestone", 4),
+    ("iron_pick", 1),
+];
+
 impl Bot {
     /// 发料，炼一炉钢，返回拿到的钢锭数。
-    pub(super) fn run_steel(&mut self) -> Result<u32, Stuck> {
+    pub(super) fn run_steel(&mut self, steam: bool) -> Result<u32, Stuck> {
         // 这里验的是配方和接线：怪物和过夜都先不管。
         self.peaceful()?;
         self.skip_night_wait = true;
-        for (item, n) in KIT {
+        if steam {
+            // 超平坦世界里没有水：水装在桶里发下来。
+            self.give("bucket_water", 3)?;
+            self.give("bucket", 1)?;
+            self.give("dirt", 32)?;
+        }
+        let kit = if steam { &STEAM_KIT } else { &KIT };
+        for &(item, n) in kit {
             self.give(item, n)?;
             self.book.mark_stocked(&self.items, item);
         }
