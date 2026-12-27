@@ -197,11 +197,13 @@ impl LoadingScene {
                     let session = p.hosted.as_ref().map(|h| &h.session);
                     sync_chunk_diag(&mut p.game, session, &update.meshes);
                     self.coord.on_chunk_progress(r.done, r.total);
-                    if enter {
+                    if enter && p.rigs.done() {
                         if let (Some(prepared), Some(gpu)) =
                             (p.grid.take(), self.shell.gpu.as_wgpu_mut())
                         {
                             crate::probe::timed("load.grid.install", || {
+                                let traced = p.settings.global_light;
+                                crate::top_effects::preload(gpu, &p.game, traced);
                                 crate::voxel_grid::warm(gpu, &p.game, prepared);
                             });
                         }

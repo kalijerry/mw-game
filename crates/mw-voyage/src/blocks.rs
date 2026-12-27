@@ -1,6 +1,6 @@
 //! 远行的方块、物品和配方登记。
 
-use crate::capsule::{BEACON, CONSOLE, HULL, NOSE, PAD, TANK};
+use crate::capsule::{BEACON, CONSOLE, CONSOLE_DEEP, CONSOLE_NEAR, HULL, NOSE, PAD, TANK};
 use crate::structures::{CARGO_CONSOLE, DRILL, MAST, POD, RAIL, STRUT};
 use mw_items::{Catalog, DataError};
 use mw_world::{BlockDef, BlockId, Registry, TextureLayout, UNBREAKABLE};
@@ -13,11 +13,13 @@ pub fn register_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
     blocks
         .into_iter()
         .chain(freight)
+        .chain([CONSOLE_NEAR, CONSOLE_DEEP])
         .map(|name| {
             let textures = slots.solid(name, TextureLayout::Cube)?.textures;
             let mut def = BlockDef::solid(name, textures[0]);
             def.textures = textures;
-            def.usable = [CONSOLE, BEACON, CARGO_CONSOLE].contains(&name);
+            def.usable =
+                [CONSOLE, CONSOLE_NEAR, CONSOLE_DEEP, BEACON, CARGO_CONSOLE].contains(&name);
             def.break_ms = if name == BEACON { UNBREAKABLE } else { 1500 };
             if name == BEACON {
                 (def.emission, def.emission_color) = (10, [126, 234, 240]);

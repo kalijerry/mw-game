@@ -84,6 +84,42 @@
    }
   },
   {
+   "id": "voyage_console_near",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "BCB",
+    "TBT"
+   ],
+   "key": {
+    "T": "plate_titanium",
+    "B": "control_board_t4",
+    "C": "casing_t4"
+   },
+   "output": {
+    "item": "voyage_console_near",
+    "count": 1
+   }
+  },
+  {
+   "id": "voyage_console_deep",
+   "station": "workbench",
+   "shape": [
+    "TBT",
+    "BCB",
+    "TBT"
+   ],
+   "key": {
+    "T": "plate_tungsten",
+    "B": "control_board_t6",
+    "C": "casing_t6"
+   },
+   "output": {
+    "item": "voyage_console_deep",
+    "count": 1
+   }
+  },
+  {
    "id": "voyage_drill",
    "station": "workbench",
    "shape": [

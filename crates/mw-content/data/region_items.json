@@ -308,6 +308,20 @@
    "color": 7238530
   },
   {
+   "key": "ore_titanium",
+   "name": "钛矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 9277600
+  },
+  {
+   "key": "ore_iridium",
+   "name": "铱矿石",
+   "category": "block",
+   "max_stack": 64,
+   "color": 12630232
+  },
+  {
    "key": "ore_silver",
    "name": "银矿石",
    "category": "block",

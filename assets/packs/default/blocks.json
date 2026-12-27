@@ -23231,6 +23231,16 @@
       },
       "model": "faces"
     },
+    "base:ore_root_10": {
+      "faces": {
+        "all": "ore_root_10"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_11": {
       "faces": {
         "all": "ore_root_8"
@@ -23271,6 +23281,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_5": {
+      "faces": {
+        "all": "ore_root_5"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_6": {
+      "faces": {
+        "all": "ore_root_6"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_7": {
       "faces": {
         "all": "ore_root_7"
@@ -23284,6 +23314,16 @@
     "base:ore_root_8": {
       "faces": {
         "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_9": {
+      "faces": {
+        "all": "ore_root_9"
       },
       "light": {
         "color": "#ffb25a",
@@ -52808,6 +52848,20 @@
     "base:voyage_console": {
       "faces": {
         "all": "voyage_console"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_deep": {
+      "faces": {
+        "all": "voyage_console_deep"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_near": {
+      "faces": {
+        "all": "voyage_console_near"
       },
       "model": "faces",
       "rig": "voyage_console"
