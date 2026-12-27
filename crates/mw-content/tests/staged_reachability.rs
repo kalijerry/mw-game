@@ -263,11 +263,14 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
 fn whole_machine_goods_and_key_late_lines_are_registered() {
     let (items, _) = mw_content::default_items().unwrap();
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
-    assert_eq!(
-        goods.len(),
-        123,
-        "whole_machines 厂内中间料/成品总数应为 123"
+    // 加厂房只会增多，这里守住下限和不重名，不写死总数。
+    assert!(
+        goods.len() >= 123,
+        "whole_machines 成品变少了：{}",
+        goods.len()
     );
+    let unique: std::collections::BTreeSet<_> = goods.iter().collect();
+    assert_eq!(unique.len(), goods.len(), "whole_machines 成品重名");
     for key in [
         "server_node",
         "rocket_sounding",
