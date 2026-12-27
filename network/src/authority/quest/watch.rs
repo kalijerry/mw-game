@@ -14,6 +14,8 @@ pub(in crate::authority) enum Watch {
     None,
     Broke(String),
     Placed(String),
+    /// 拿着这件东西点了一下：点中的格和它外面那格原来是什么。
+    Used(String, [([Coord; 3], String); 2]),
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
     Station([Coord; 3], Result<String, String>, (String, u64)),
@@ -47,6 +49,10 @@ pub(in crate::authority) fn before(
             block_name_at(st, *pos).map_or(Watch::None, Watch::Broke)
         }
         AuthorityCommand::PlaceBlock { block, .. } => Watch::Placed(block.clone()),
+        // 客户端从手里放方块走这条命令，放没放成要看前后的格子。
+        AuthorityCommand::Use {
+            pos, face, hand, ..
+        } => used(st, player, (*pos, *face, *hand)).unwrap_or(Watch::None),
         AuthorityCommand::Craft { .. } | AuthorityCommand::ChainCraft { .. } => {
             Watch::Crafted(inventory(st, player))
         }
@@ -65,6 +71,27 @@ pub(in crate::authority) fn before(
         AuthorityCommand::Inv { .. } => Watch::Gear(gear::snapshot(st, player)),
         _ => Watch::None,
     }
+}
+
+fn used(st: &AuthorityState, player: PlayerId, click: ([Coord; 3], u8, u8)) -> Option<Watch> {
+    let (pos, face, hand) = click;
+    let inv = st.players.core(player)?.active();
+    let held = match hand {
+        0 => inv.held(),
+        _ => inv.off_held(),
+    }?;
+    let key = bare(&st.players.registry().get(held.item).key).to_owned();
+    let cell = |at| Some((at, block_name_at(st, at)?));
+    let cells = [cell(pos)?, cell(mw_actions::face_neighbor(pos, face)?)?];
+    Some(Watch::Used(key, cells))
+}
+
+/// 哪一格新出现了手里这件东西的方块；朝向、上下半扇这些变体的名字以物品键开头。
+fn appeared(st: &AuthorityState, key: &str, cells: &[([Coord; 3], String)]) -> bool {
+    cells.iter().any(|(at, old)| {
+        !bare(old).starts_with(key)
+            && block_name_at(st, *at).is_some_and(|new| bare(&new).starts_with(key))
+    })
 }
 
 fn borrowed(what: &Result<String, String>) -> Result<&str, &str> {
@@ -120,6 +147,11 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
         Watch::None => {}
         Watch::Broke(block) => record(st, player, Event::Broke(bare(&block))),
         Watch::Placed(block) => record(st, player, Event::Placed(bare(&block))),
+        Watch::Used(key, cells) => {
+            if appeared(st, &key, &cells) {
+                record(st, player, Event::Placed(&key));
+            }
+        }
         Watch::Crafted(had) => {
             for (key, now) in inventory(st, player) {
                 let made = now.saturating_sub(had.get(&key).copied().unwrap_or(0));

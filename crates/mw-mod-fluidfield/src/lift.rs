@@ -6,6 +6,7 @@ use crate::Wells;
 use mw_fluidfield::reservoir::{lift_percent, Method, Reservoir};
 use mw_fluidfield::Field;
 use mw_machine::FluidId;
+use mw_world::BlockPos;
 
 /// 井口液的流体名与开采办法。
 const LIFTS: [(&str, Method); 4] = [
@@ -15,9 +16,14 @@ const LIFTS: [(&str, Method); 4] = [
     ("fractured_fluid", Method::Fracture),
 ];
 
+pub(crate) fn names() -> impl Iterator<Item = &'static str> {
+    LIFTS.iter().map(|&(name, _)| name)
+}
+
 impl Wells {
-    /// 这台设备取 `fluid` 时的产量百分数；`None` 表示和这块田对不上或出不了液。
-    pub(crate) fn percent_for(&self, field: &Field, fluid: FluidId) -> Option<u32> {
+    /// `pos` 这台设备取 `fluid` 时的产量百分数；`None` 表示和这块田对不上或出不了液。
+    /// 井口液要先在原位打完井。
+    pub(crate) fn percent_for(&self, pos: BlockPos, field: &Field, fluid: FluidId) -> Option<u32> {
         let name = self.names.get(&fluid)?;
         if *name == field.fluid {
             return Some(100);
@@ -27,6 +33,9 @@ impl Wells {
         }
         let &(_, method) = LIFTS.iter().find(|(lift, _)| lift == name)?;
         let res = Reservoir::of(field);
+        if self.drilled(pos) < res.depth {
+            return None;
+        }
         let current = res.pressure_at(self.ledger.reserve(field), field.reserve);
         Some(lift_percent(&res, current, method)).filter(|&p| p > 0)
     }

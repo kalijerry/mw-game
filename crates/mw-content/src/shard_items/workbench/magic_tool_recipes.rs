@@ -125,18 +125,6 @@ const ROWS: &[Row] = &[
         &[("R", "rope"), ("C", "cloth")],
     ),
     (
-        "parcel_packer",
-        1,
-        &["PCP", "PHP", "PPP"],
-        &[("P", "plank"), ("C", "cloth"), ("H", "chest")],
-    ),
-    (
-        "parcel_unpacker",
-        1,
-        &["PPP", "PHP", "PCP"],
-        &[("P", "plank"), ("C", "cloth"), ("H", "chest")],
-    ),
-    (
         "crafting_crate",
         1,
         &["IGI", "PHP", "IPI"],

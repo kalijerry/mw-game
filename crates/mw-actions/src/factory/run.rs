@@ -175,6 +175,7 @@ fn check_player(
         // 选配方、使用与设置不改背包，载入时仍要核对读到的手持物。
         // 换档走 `upgrade`，不会到这里。
         Kind::Upgrade => return Err(Reject::Invalid("换档不走窗口路径")),
+        Kind::Haul => return Err(Reject::Invalid("整体搬迁只能用搬迁器")),
         Kind::Choose | Kind::Use | Kind::Configure => {
             let mut part = player_part(&v.base, req.player, Vec::new(), &mut plans.base)?;
             part.reads.push(mw_runtime::Pin {
