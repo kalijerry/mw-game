@@ -128,6 +128,7 @@ WIRING = {
     "mw-mod-highbay": ("crates/mw-mod-highbay", {"mw-runtime", "mw-high-bay", "mw-world"}),
     "mw-mod-antimatter": ("crates/mw-mod-antimatter", {"mw-antimatter", "mw-runtime", "mw-world"}),
     "mw-mod-tether": ("crates/mw-mod-tether", {"mw-runtime", "mw-tether", "mw-world"}),
+    "mw-mod-utility": ("crates/mw-mod-utility", {"mw-utility-net", "mw-machine", "mw-runtime", "mw-world"}),
     "mw-mod-beam": ("crates/mw-mod-beam", {"mw-beam", "mw-runtime", "mw-world"}),
     "mw-mod-decay": ("crates/mw-mod-decay", {"mw-decay", "mw-machine", "mw-power", "mw-runtime", "mw-world"}),
     "mw-mod-bioprocess": ("crates/mw-mod-bioprocess", {"mw-bioprocess", "mw-runtime", "mw-world"}),
