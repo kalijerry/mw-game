@@ -11,7 +11,7 @@ impl Overlay {
     /// 每帧一次：按当前权限同步飞行许可和聊天补全范围。
     pub fn sync_permissions(&mut self, game: &mut mw_play::VoxelGame, creative: bool) {
         let ok = self.may_cheat(creative);
-        game.allow_flight(ok || self.remote_fly);
+        game.allow_flight(ok || self.remote_fly || game.omni_flight());
         game.set_sculpt_allowed(ok);
         // 联机时能不能用由服务端判，补全不藏。
         self.chat.restrict_privileged = !ok && self.net.is_none();

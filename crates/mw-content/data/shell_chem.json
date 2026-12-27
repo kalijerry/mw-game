@@ -1002,6 +1002,31 @@
    "energy": 480
   },
   {
+   "key": "vulcanize_naphtha",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "powder_sulfur",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "naphtha",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_rubber",
+     3
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
    "key": "reduce_alumina",
    "station": "electrolyzer_t3",
    "items": [
@@ -3306,6 +3331,10 @@
     [
      "wire",
      4
+    ],
+    [
+     "plate_rubber",
+     1
     ]
    ],
    "inputs": [
