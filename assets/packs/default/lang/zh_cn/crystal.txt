@@ -1,0 +1,2 @@
+play.fluid.mineral_liquor = 矿化液
+play.fluid.spent_mineral_liquor = 水热母液
