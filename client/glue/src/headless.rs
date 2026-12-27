@@ -268,6 +268,7 @@ impl Headless {
         self.auth.tick().map_err(|e| format!("{e:#}"))?;
         if self.session.virtual_clock_enabled() {
             self.session.advance_virtual_clock(self.virtual_tick_ms);
+            self.sync_views();
         }
         Ok(())
     }
