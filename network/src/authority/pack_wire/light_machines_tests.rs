@@ -93,3 +93,24 @@ fn upgraded_machines_use_at_most_two_layers() {
         }
     }
 }
+
+/// 熔炉按放进去的料认配方，同样种数时认表里靠前的那条：硅板的料不能和烧玻璃撞在一起。
+#[test]
+fn the_furnace_makes_both_glass_and_vault_silicon() {
+    use mw_items::ItemStack;
+    use mw_mod_containers::{step_furnace, Burn, FURNACE_FUEL_SLOT, FURNACE_OUTPUT_SLOT};
+    let (items, recipes) = light();
+    let stack = |key: &str, n| Some(ItemStack::new(items.id(key).unwrap(), n));
+    let smelted = |second: Option<&str>| {
+        let mut slots = vec![None; 4];
+        slots[0] = stack("sand", 2);
+        slots[1] = second.and_then(|k| stack(k, 1));
+        slots[FURNACE_FUEL_SLOT as usize] = stack("coal", 1);
+        step_furnace(&mut slots, &mut Burn::default(), &items, &recipes, 4_000);
+        let out = slots[FURNACE_OUTPUT_SLOT as usize].expect("烧出东西");
+        items.get(out.item).key.clone()
+    };
+    assert_eq!(smelted(None), "glass");
+    assert_eq!(smelted(Some("coal")), "vault_silicon");
+    assert_eq!(smelted(Some("charcoal")), "vault_silicon");
+}
