@@ -1359,6 +1359,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:carded_sliver",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cargo_liner",
       "texture": "item/cargo_liner"
     },
@@ -7977,6 +7981,10 @@
     {
       "key": "base:plot_door_relink",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:ply_yarn",
+      "texture": "item/wire"
     },
     {
       "key": "base:plywood",
