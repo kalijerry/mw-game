@@ -127,9 +127,28 @@ impl Bot {
             }
         }
         match before - self.have(key) {
-            0 => Err(format!("{} 不收 {key}", self.name(at))),
+            0 => Err(self.refused(at, key)),
             put => Ok(put),
         }
+    }
+
+    /// 放不进去时把手上和机器里的东西一起报出来，好分清是没拿到料还是机器不收。
+    fn refused(&mut self, at: BlockPos, key: &str) -> Stuck {
+        let (held, name) = (self.have(key), self.name(at).to_owned());
+        let state = self.window(at).map_or_else(
+            || "开不出窗口".to_owned(),
+            |w| {
+                let choice = w
+                    .choice
+                    .and_then(|id| w.recipes.iter().find(|r| r.id == id));
+                let product = choice.and_then(|r| r.outputs.first());
+                format!(
+                    "原料格 {:?}，成品格 {:?}，选着 {product:?}，停工码 {}",
+                    w.inputs, w.outputs, w.reason
+                )
+            },
+        );
+        format!("{name} 不收 {key}（手上 {held}；{state}）")
     }
 
     /// 手上恰好拿 `n` 件：整叠比这多就先分出一叠来，没有空格就拿整叠。

@@ -19,8 +19,36 @@ fn reachable_with(allowed: impl Fn(&str) -> bool) -> BTreeSet<String> {
     // 成品芯片出自封装厂工序，尾砂是洗矿副产物（铀从它里头离心出来），不锈钢板出自
     // 化工控制柜里的酸洗（流体配方，这里不推），都当外部供料。
     let raw = [RAW, PLANT_CHIPS, "tailings plate_stainless"];
-    let raw = raw.iter().flat_map(|g| g.split_whitespace());
-    reachable_from(&items, &recipes, raw, allowed).unwrap()
+    let raw: Vec<String> = (raw.iter().flat_map(|g| g.split_whitespace()))
+        .map(String::from)
+        .collect();
+    let mut raw: BTreeSet<String> = raw.into_iter().collect();
+    loop {
+        let have = reachable_from(&items, &recipes, raw.iter().map(String::as_str), &allowed);
+        let have = have.unwrap();
+        let before = raw.len();
+        raw.extend(machined(&have));
+        if raw.len() == before {
+            return have;
+        }
+    }
+}
+
+/// 机床工序是带切削液的流体配方：台上的机床和投料都够得到，产物就算够得到。
+fn machined(have: &BTreeSet<String>) -> Vec<String> {
+    let data: serde_json::Value =
+        serde_json::from_str(include_str!("../data/machining_chem.json")).unwrap();
+    let text = |v: &serde_json::Value| v.as_str().unwrap().to_string();
+    let stations: BTreeSet<String> = (data["machines"].as_array().unwrap().iter())
+        .filter(|m| have.contains(text(&m["block"]).trim_start_matches("base:")))
+        .map(|m| text(&m["station"]))
+        .collect();
+    (data["fluid_recipes"].as_array().unwrap().iter())
+        .filter(|r| stations.contains(&text(&r["station"])))
+        .filter(|r| (r["items"].as_array().unwrap().iter()).all(|i| have.contains(&text(&i[0]))))
+        .flat_map(|r| r["item_outputs"].as_array().unwrap().clone())
+        .map(|o| text(&o[0]))
+        .collect()
 }
 
 #[test]

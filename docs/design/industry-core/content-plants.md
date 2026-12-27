@@ -446,7 +446,7 @@
 
 智能时代的车间。进料是海绵钛、高温合金锭、铝锭、氩气和氮气。金属先雾化成粉，筛成细粉和粗粉：细粉打内部流道，粗粉打得快。打印坯经热等静压闭合孔洞，再做断层扫描，扫描良率看开工时的洁净度，废件回炉。打印用保守参数，还没接工艺窗口。车间有整座厂房图纸（`additive_shop`）。设备和料登记在 `crates/mw-content/src/additive_items.rs`，工序在 `crates/mw-factory-host/src/plants/additive.rs`。数值都是暂定。
 
-布局规则：筛分机、回收筛和掺混机是粉尘工位，雾化塔和热等静压炉是热源。粉尘工位主格离任何热源主格的水平距离（两个方向取大的）不到 10 格就停机，终端报“粉末工位离熔炼和热压设备太近”。规则在 `crates/mw-mod-plant`。
+布局规则：筛分机、回收筛和掺混机是粉尘工位，雾化塔和热等静压炉是热源。粉尘工位主格离任何热源主格的水平距离（两个方向取大的）不到 10 格就停机，终端报“粉料工位离炉子或精加工太近”。规则在 `crates/mw-mod-plant`。
 
 用处：扫描台出的叶片就是涂层燃机叶片；喷注器让火箭发动机省一半钛板和铜板；换热芯做裂变堆热均衡块；一体关节壳让关节模组不再要减速器；补件打印机直接出钛齿轮。原来的做法都不变。
 
@@ -484,6 +484,44 @@
 - 叶轮断层扫描台（`am_scan_blisk`）：厂房内设备，断层扫描出整体叶轮。
 
 厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）、叶轮打印坯（`am_green_blisk`）、致密叶轮坯（`am_dense_blisk`）、整体高温合金叶轮（`turbine_rotor_blisk`）、磨损的高温合金叶轮（`turbine_rotor_superalloy_worn`）、磨损的整体叶轮（`turbine_rotor_blisk_worn`）。
+厂内流转的料：钛雾化粉（`am_raw_ti`）、镍合金雾化粉（`am_raw_ni`）、铝雾化粉（`am_raw_al`）、钛细粉（`am_fine_ti`）、镍合金细粉（`am_fine_ni`）、铝细粉（`am_fine_al`）、钛粗粉（`am_coarse_ti`）、镍合金粗粉（`am_coarse_ni`）、铝粗粉（`am_coarse_al`）、用过的钛粉（`am_used_ti`）、用过的镍合金粉（`am_used_ni`）、掺旧镍合金粉（`am_aged_ni`）、叶片打印坯（`am_green_blade`）、喷注器打印坯（`am_green_injector`）、换热器打印坯（`am_green_exchanger`）、关节壳打印坯（`am_green_shell`）、致密叶片坯（`am_dense_blade`）、致密喷注器坯（`am_dense_injector`）、致密换热器坯（`am_dense_exchanger`）、致密关节壳坯（`am_dense_shell`）、打印喷注器（`am_injector`）、微通道换热芯（`am_exchanger`）、一体化关节壳（`am_joint_shell`）。
+## 40 陶瓷车间
+
+信息时代的车间，做氮化硅轴承、碳化硅密封环和氧化锆刀片。粉体合成之后球磨造粒，球坯冷等静压、环坯干压、刀片坯流延，各自排胶和烧结，再用金刚石磨到尺寸；磨削按开工时的洁净度判废。设备和料登记在 `crates/mw-content/src/ceramic_items.rs`，工序在 `crates/mw-factory-host/src/plants/ceramic.rs`。数值都是暂定。
+
+布局规则：球磨机和破碎机是粉尘工位，离任何窑炉或磨床主格的水平距离不到 10 格就停机。排胶炉和烧结炉是长件工位，主格要排在一条直线上。
+
+取舍：快速排胶换时间、损两成半；热压不出废件但产量低、费电；小余量磨削省磨料、少出一套。排胶废气要接出料口送火炬，只能烧掉，不回收热量。细粉粒度没有单独做成参数。
+
+用处：装配机里陶瓷轴承让伺服电机多出两台，密封环让循环泵组省大半钢件，刀片让钛齿轮省四分之一钛板。原来的做法都不变。窑具、装甲和喷嘴没有做。
+
+- 硅粉氮化炉（`cer_nitrider`）：热源设备，硅粉在氮气里烧成氮化硅。
+- 碳化硅电炉（`cer_carbide_furnace`）：热源设备，石英粉和焦炭炼碳化硅。
+- 氧化锆提纯釜（`cer_zirconia_reactor`）：锆砂浸出加镁稳定。
+- 氮化硅球磨造粒机（`cer_mill_sin`）：粉尘工位。
+- 碳化硅球磨造粒机（`cer_mill_sic`）：粉尘工位。
+- 氧化锆球磨制浆机（`cer_mill_zr`）：粉尘工位，加水出浆。
+- 冷等静压机（`cer_press_iso`）：慢而均匀，压轴承球坯。
+- 干压机（`cer_press_dry`）：快，只压环坯。
+- 流延机（`cer_caster`）：流延刀片坯。
+- 轴承球排胶炉（`cer_debind_ball`）：长件热源工位。
+- 快速排胶炉（`cer_debind_ball_fast`）：时间不到一半，八个坯出六个。
+- 密封环排胶炉（`cer_debind_ring`）：长件热源工位。
+- 刀片排胶炉（`cer_debind_sheet`）：长件热源工位。
+- 气氛烧结炉（`cer_sinter_gas`）：氮气气氛，八坯出七个。
+- 热压烧结炉（`cer_sinter_hot`）：热压，一炉两个，无废件，耗电大。
+- 常压烧结炉（`cer_sinter_ring`）：常压烧结碳化硅环。
+- 刀片烧结炉（`cer_sinter_sheet`）：常压烧结氧化锆片。
+- 金刚石合成压机（`cer_diamond_press`）：石墨在铁熔剂里合成磨料。
+- 轴承球研磨机（`cer_grind_ball`）：精加工，八坯两份磨料出四套轴承。
+- 小余量研磨机（`cer_grind_ball_lean`）：精加工，省一份磨料和时间，只出三套。
+- 密封环端面磨床（`cer_grind_ring`）：精加工。
+- 刀片磨床（`cer_grind_insert`）：精加工。
+- 废件破碎机（`cer_crusher`）：粉尘工位，废件破碎成碳化硅粗料。
+- 粉体除尘罩（`cer_dust_hood`）：球磨机和破碎机旁的除尘模块。
+
+厂内流转的料：氮化硅粉（`cer_sin_powder`）、碳化硅粉（`cer_sic_powder`）、稳定氧化锆粉（`cer_zr_powder`）、氮化硅造粒料（`cer_sin_granule`）、碳化硅造粒料（`cer_sic_granule`）、氧化锆流延浆（`cer_zr_slurry`）、轴承球生坯（`cer_ball_green`）、密封环生坯（`cer_ring_green`）、刀片流延生坯（`cer_sheet_green`）、排胶球坯（`cer_ball_brown`）、排胶环坯（`cer_ring_brown`）、排胶片坯（`cer_sheet_brown`）、烧结球毛坯（`cer_ball_blank`）、烧结环毛坯（`cer_ring_blank`）、烧结片毛坯（`cer_sheet_blank`）、陶瓷轴承（`cer_bearing`）、碳化硅密封环（`cer_seal_ring`）、陶瓷切削刀片（`cer_insert`）、金刚石磨料（`diamond_grit`）、陶瓷废件（`cer_scrap`）。
+
 ## 束流大厅
 
 粒子束给几样现有用途各开一条更好的路。设备登记在 `crates/mw-content/src/beam_items.rs`，规则在 `mw-beam`（束流怎么算）和 `mw-mod-beam`（沿方块追线），四种终端的工序在 `crates/mw-factory-host/src/plants/beam.rs`。数值都是暂定。

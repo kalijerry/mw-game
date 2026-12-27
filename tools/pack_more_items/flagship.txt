@@ -1,0 +1,4 @@
+# 旗舰工程的成套箱。
+offshore_platform_crate
+maglev_trunk_crate
+sky_array_crate

@@ -203,6 +203,9 @@ impl Content {
         for &(b, ms) in &self.warmups {
             factory.machines.set_warmup(b, ms);
         }
+        for (b, recipes) in &self.heat_links {
+            factory.machines.set_heat_links(*b, recipes.clone());
+        }
         for (b, recipes) in &self.standoffs {
             factory.machines.set_standoff(*b, recipes.clone());
         }

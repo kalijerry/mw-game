@@ -1,6 +1,6 @@
 # 纺织与工业用布（machine:textile）
 
-共 16 个任务。本文件由任务数据生成，不要手改。
+共 20 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -18,5 +18,9 @@
 | machine:tx_wing | 帆布蒙皮 | machine:tx_canvas | 合成 vehicle_wing ×24 | 帆布 ×4 |
 | machine:tx_cable | 省铜板的电缆 | machine:tx_tape | 机器产出 cable ×32 | 绝缘带 ×8 |
 | machine:tx_dye | 浸染色布 | machine:tx_bleach | 机器产出 蓝色布块 ×16 | 漂白布 ×4 |
+| machine:tx_mill | 天轴车间 | machine:tx_card | 放置 plant_terminal_textile ×1；放置 textile_card_t3 ×1；放置 textile_frame_t3 ×1 | 植物纤维 ×64 |
 | machine:tx_conveyor | 带面传送带 | machine:tx_belt | 合成 传送带 ×24 | 传动带 ×4 |
 | machine:tx_supply | 工业用布交货（可选） | machine:tx_canvas、machine:tx_filter | 交付 帆布 ×32；交付 滤布 ×16 | 植物纤维 ×32 |
+| machine:tx_mill_canvas | 整厂帆布 | machine:tx_mill | 放置 textile_doubler_t3 ×1；放置 textile_loom_t3 ×1；持有 帆布 ×30 | 沤制纤维 ×32 |
+| machine:tx_wide | 宽幅断头 | machine:tx_mill | 放置 textile_wide_loom_t3 ×1；持有 cloth ×28 | yarn ×24 |
+| machine:tx_mill_bleach | 另起染整间 | machine:tx_wide | 放置 textile_bleach_vat_t3 ×1；持有 漂白布 ×24 | ash_plant ×6 |

@@ -14,7 +14,7 @@
       "name": "七档部件与外壳",
       "chain": "铂系合金 → 精锻 → 涂层 → 七档机壳和执行件",
       "quests": {"step": 6, "process": 10, "line": 12, "plant": 4},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4812
     },
     {
@@ -37,70 +37,70 @@
       "name": "解析炉与样本",
       "chain": "各区域样本 → 解析 → 重构稀缺料，产量换算力和电",
       "quests": {"step": 7, "process": 10, "line": 16, "plant": 7},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4880
     },
     {
       "name": "简并料与引力加工",
       "chain": "熔星炉灰 → 压实 → 引力压机三级加压（锚桩约束、失稳退料）→ 三级简并料 → 线圈、致密晶块、场缓冲器",
       "quests": {"step": 6, "process": 9, "line": 15, "plant": 7},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4880
     },
     {
       "name": "全厂统筹",
       "chain": "厂务口接库网 → 一张总单拆到各厂 → 瓶颈自动补产和备货 → 物料胶囊跨维度供料",
       "quests": {"step": 7, "process": 8, "line": 14, "plant": 6},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5028
     },
     {
       "name": "跃迁门",
       "chain": "各大厂专用线各交组件 → 四段总装 → 吊装和验收 → 试点火 → 校准 → 充能",
       "quests": {"step": 12, "process": 14, "line": 24, "plant": 15},
-      "state": "部分",
+      "state": "能做出",
       "issue": 4798
     },
     {
       "name": "缆绳与锚点",
       "chain": "长丝 → 编缆 → 分段拉力试验 → 地面锚点 → 配重",
       "quests": {"step": 5, "process": 7, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5219
     },
     {
       "name": "爬升器与供能",
       "chain": "爬升器 → 沿线供能 → 上下行会车 → 检修班次",
       "quests": {"step": 4, "process": 5, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5219
     },
     {
       "name": "轨道船坞",
       "chain": "转运仓 → 失重装配 → 大件下行 → 深空出港",
       "quests": {"step": 6, "process": 6, "line": 9, "plant": 2},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5219
     },
     {
       "name": "产生与捕获",
       "chain": "打靶 → 分离 → 减速 → 捕获 → 合并批次",
       "quests": {"step": 5, "process": 7, "line": 5, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5220
     },
     {
       "name": "储存与转运",
       "chain": "磁阱 → 后备供电 → 转运瓶 → 分装",
       "quests": {"step": 5, "process": 5, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5220
     },
     {
       "name": "用途",
       "chain": "催化聚变、深空推进、极硬材料加工",
       "quests": {"step": 5, "process": 5, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5220
     },
     {
@@ -149,21 +149,21 @@
       "name": "七档部件专用工序",
       "chain": "渗氮柔轮、星熔轴承、星熔磁芯三条专用工艺",
       "quests": {"step": 4, "process": 8, "line": 5, "plant": 0},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5282
     },
     {
       "name": "分段制造与验收",
       "chain": "十九座厂各建专用线出组件 → 装配机预拼 → 吊装（断供返工）→ 验收",
       "quests": {"step": 4, "process": 6, "line": 10, "plant": 2},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5282
     },
     {
       "name": "联调与点火",
       "chain": "试点火 → 十二扇区场形校准 → 分级充能 → 远航合同",
       "quests": {"step": 4, "process": 4, "line": 7, "plant": 2},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5282
     },
     {
