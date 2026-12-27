@@ -37,6 +37,7 @@ pub(super) struct Walk {
     /// 当前校正号是走路被拦下加出来的时，拦下的原因。
     pub(super) why: Option<mw_wire::Pull>,
     pub(super) fall: super::fall::Fall,
+    pub(super) cushion: mw_omni::Cushion,
 }
 
 impl Walk {

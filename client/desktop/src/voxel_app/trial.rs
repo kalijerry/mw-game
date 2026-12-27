@@ -7,6 +7,11 @@ use super::shell::{fresh_seed, App, Launch, Scene, Shell};
 use super::Play;
 use winit::event_loop::ActiveEventLoop;
 
+#[cfg(feature = "trials")]
+mod tour;
+#[cfg(feature = "trials")]
+pub(super) use tour::TourState;
+
 /// 标题菜单里按类别列出的场景。
 pub(super) fn groups() -> Vec<mw_ui::TrialGroup> {
     #[cfg(feature = "trials")]
@@ -86,13 +91,10 @@ fn failed(error: &str) -> String {
 #[cfg(feature = "trials")]
 impl Play {
     pub(super) fn enter_trial(&mut self, trial: &'static mw_trials::Trial) {
-        use crate::survival::Mode;
-        let mode = if trial.creative {
-            Mode::Creative
-        } else {
-            Mode::Survival
-        };
-        self.vui.ui.set_mode(mode);
+        if trial.id == mw_trials::MAP_ID {
+            self.tour = Some(tour::TourState::new(self.game.vertical_view()));
+        }
+        self.apply_trial_look(trial);
         // 本地服务器上的世界归服务端管：攒下指令，进了场再发。
         if self.host.is_some() {
             self.entry_commands = trial.commands();
@@ -103,6 +105,20 @@ impl Play {
                 }
             }
         }
+        self.finish_trial_entry(trial);
+    }
+
+    pub(super) fn apply_trial_look(&mut self, trial: &'static mw_trials::Trial) {
+        use crate::survival::Mode;
+        let mode = if trial.creative {
+            Mode::Creative
+        } else {
+            Mode::Survival
+        };
+        self.vui.ui.set_mode(mode);
+    }
+
+    pub(super) fn finish_trial_entry(&mut self, trial: &'static mw_trials::Trial) {
         if let Some(chunks) = trial.vertical_view() {
             self.game.set_vertical_view(chunks);
             self.sync_host_range(self.game.view_distance());
