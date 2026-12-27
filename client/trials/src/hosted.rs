@@ -6,6 +6,7 @@ use mw_network::authority::Scene;
 use mw_showcase::running_hall::Sample;
 use mw_world::{coord, Coord};
 use mw_worldgen::FLAT_SURFACE;
+use std::cell::Cell;
 use std::ops::RangeInclusive;
 use std::path::Path;
 
@@ -40,7 +41,25 @@ impl Hosted {
 
 /// 场景坐标：以出生点为原点，y 相对地面。
 pub(crate) fn at(x: i32, y: i32, z: i32) -> [Coord; 3] {
-    [coord(x), coord(GROUND + y), coord(z)]
+    let [dx, dz] = origin();
+    [coord(x + dx), coord(GROUND + y), coord(z + dz)]
+}
+
+thread_local! {
+    static ORIGIN: Cell<[i32; 2]> = const { Cell::new([0, 0]) };
+}
+
+/// 当前布景的原点（`x`、`z`）。单独试一个场景时就是出生点；大地图里是它那一区。
+pub(crate) fn origin() -> [i32; 2] {
+    ORIGIN.get()
+}
+
+/// 在原点挪到 `by` 的情况下做 `work`。布景全在服务端模拟线程上，所以按线程记就够。
+pub(crate) fn with_origin<R>(by: [i32; 2], work: impl FnOnce() -> R) -> R {
+    let before = ORIGIN.replace(by);
+    let out = work();
+    ORIGIN.set(before);
+    out
 }
 
 pub(crate) fn fill(
@@ -83,7 +102,7 @@ pub(crate) fn build(hosted: Hosted, dir: &Path) -> Result<(), String> {
 }
 
 /// 在 `dir` 建超平坦新世界，做完 `work` 后存档。
-fn create(
+pub(crate) fn create(
     dir: &Path,
     work: impl FnOnce(&mut Scene<'_>) -> anyhow::Result<()> + Send + 'static,
 ) -> Result<(), String> {

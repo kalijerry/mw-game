@@ -989,6 +989,31 @@
    "energy": 480
   },
   {
+   "key": "vulcanize_naphtha",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "powder_sulfur",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "naphtha",
+     300
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "plate_rubber",
+     3
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
    "key": "reduce_alumina",
    "station": "electrolyzer_t3",
    "items": [
@@ -2824,35 +2849,6 @@
    "energy": 400
   },
   {
-   "key": "nickel_board_t5",
-   "station": "foundry_controller_t3",
-   "items": [
-    [
-     "control_board_t4",
-     1
-    ],
-    [
-     "plate_titanium",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "molten_nickel",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "control_board_t5",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 1600
-  },
-  {
    "key": "plug_board_t6",
    "station": "foundry_controller_t3",
    "items": [
@@ -2991,6 +2987,10 @@
     [
      "wire",
      4
+    ],
+    [
+     "plate_rubber",
+     1
     ]
    ],
    "inputs": [
