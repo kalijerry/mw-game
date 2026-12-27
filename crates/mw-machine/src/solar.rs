@@ -37,6 +37,9 @@ pub enum FreeModel {
     Tide { sea: i32, num: u32, den: u32 },
     /// Waste heat: a quarter of the power drawn by the running machines on its six faces.
     Recover,
+    /// A wheel on a water race: output from the water and fall reaching it, see
+    /// [`mw_millrace::solve`]. Drives its line shaft like an engine.
+    Race,
     /// Full output while a draught animal stands close by, nothing otherwise. The
     /// host says where the animals are, see [`crate::PowerBlocks::refresh_harness`].
     Harness,
@@ -66,6 +69,7 @@ impl FreeModel {
             | FreeModel::Heat { .. }
             | FreeModel::Tide { .. }
             | FreeModel::Recover
+            | FreeModel::Race
             | FreeModel::Harness
             | FreeModel::Constant => 0,
         }
