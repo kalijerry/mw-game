@@ -33,7 +33,7 @@
 | machine:ir_l_fuel | 燃料组件线 | machine:ir_l_melt | 交付 fission_fuel_rod ×16 | 经验 200 |
 | machine:ir_p_fuel | 冷却棒高回收 | machine:ir_p_gold、machine:ir_bench6 | 合成 rod_uranium ×14 | 经验 50 |
 | machine:ir_l_bus6 | 母线与中继省钨 | machine:ir_l_w | 交付 busbar_relay_t6 ×4 | 经验 200 |
-| machine:ir_l_cable6 | 钨芯电缆与控制板 | machine:ir_l_w、machine:ir_l_cable | 交付 cable_t6 ×16 | 经验 200 |
+| machine:ir_l_cable6 | 钨芯电缆线 | machine:ir_l_w、machine:ir_l_cable | 交付 cable_t6 ×16 | 经验 200 |
 | machine:ir_l_ctrl6 | 厂房控制器省钨 | machine:ir_l_w | 交付 chem_controller_t6 ×2 | 经验 200 |
 | machine:ir_sample7 | 铂层样品 | machine:ir_bench7 | 持有 plate_platinum ×1 | 经验 50 |
 | machine:ir_l_station | 母线端站线 | machine:ir_l_cell | 交付 busbar_terminal_t5 ×4 | 经验 200 |

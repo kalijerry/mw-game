@@ -1076,12 +1076,12 @@
       "id": "machine:ir_l_cable6",
       "chapter": "machine:industry_research",
       "title": {
-        "zh": "钨芯电缆与控制板",
-        "en": "Tungsten cables and boards"
+        "zh": "钨芯电缆线",
+        "en": "Tungsten-core cable line"
       },
       "desc": {
-        "zh": "两条线共用钨丝和电路，合着排。",
-        "en": "Both share wire and circuits, so lay them out together."
+        "zh": "钨丝和电路两路供料先排稳。",
+        "en": "Keep tungsten wire and circuit feeds steady."
       },
       "pos": [
         14,
