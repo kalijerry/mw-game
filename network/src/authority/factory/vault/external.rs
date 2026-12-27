@@ -15,6 +15,13 @@ impl FactoryHost {
         vault.is_some_and(|v| v.net.pocket_accepts(who, at))
     }
 
+    /// 玩家亲自绑定过、且和 `pos` 是同一张网。
+    pub(in crate::authority) fn vault_bound(&self, who: u64, pos: [Coord; 3]) -> bool {
+        let at = BlockPos::new(pos[0], pos[1], pos[2]);
+        let vault = self.vault.as_ref();
+        vault.is_some_and(|v| v.net.pocket_bound(who, at))
+    }
+
     pub(in crate::authority) fn vault_dock(&mut self, who: u64, pos: [Coord; 3]) {
         if let Some(v) = self.vault.as_mut() {
             v.net

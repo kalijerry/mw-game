@@ -3,7 +3,7 @@
 //! 规则取自 `mw-rites::magic_ritual_circles_1` 的 `Brew`（基料占 2 点，延时 1 点，增强与扩散各 2 点，
 //! 容量 6 点）。规则对象没有只读访问器，站点自己记“基料加修饰清单”，读档时重放，不改规则库。
 //! 站点命令（宿主发 `<操作> x y z <参数>`）：
-//! - `base swift|light|hardy|keen|deft`：放入基料，一锅一个；
+//! - `base swift|light|hardy|keen|deft|breath|heat`：放入基料，一锅一个；
 //! - `add delay|boost|spread`：加修饰，超容量拒绝且不改釜内状态；
 //! - `finish`：出药并清釜，输出 `药剂标识 时长倍数 强度加值 范围(0/1) 瓶数`；药瓶随后进出货盘
 //!   （时长、强度与范围暂不随物品保存）。上一锅的药没出完且基料不同时拒绝；
@@ -21,12 +21,14 @@ use std::num::NonZeroU64;
 /// 站点系统与存档域标识。
 pub const BREW_ID: &str = "base:brew_cauldron_site";
 
-const BASES: [(&str, Base); 5] = [
+const BASES: [(&str, Base); 7] = [
     ("swift", Base::Swift),
     ("light", Base::Light),
     ("hardy", Base::Hardy),
     ("keen", Base::Keen),
     ("deft", Base::Deft),
+    ("breath", Base::Breath),
+    ("heat", Base::Heat),
 ];
 const MODS: [(&str, Mod, &str); 3] = [
     ("delay", Mod::Delay, "base:brew_mod_extend"),
