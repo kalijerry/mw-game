@@ -19988,6 +19988,17 @@
       "model": "faces",
       "rig": "hot_stove"
     },
+    "base:hp_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hp_boiler"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -27434,6 +27445,17 @@
       },
       "model": "faces",
       "soaks": "sand"
+    },
+    "base:reducing_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "reducing_station"
     },
     "base:reed": {
       "model": "cross",
@@ -47451,6 +47473,17 @@
       },
       "render": "cutout"
     },
+    "base:steam_dryer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_turbine_frost",
+        "side": "tech_hull_port_turbine_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_dryer"
+    },
     "base:steam_engine_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -53423,6 +53456,17 @@
       },
       "model": "faces",
       "rig": "water_settler"
+    },
+    "base:water_softener": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "water_softener"
     },
     "base:waterwheel_t0": {
       "faces": {
