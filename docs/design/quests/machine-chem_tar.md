@@ -7,7 +7,7 @@
 | machine:tar_vat | 发酵罐 | machine:reactor | 放置 culture_controller_t2 ×1 | sawdust ×8 |
 | machine:tar_melter | 化开焦油渣 | machine:reactor | 放置 melter_t2 ×1 | tar_residue ×4 |
 | machine:tar_ethanol | 第一罐酒精 | machine:tar_vat | 机器产出 ethanol 4000 毫升 | bran ×8 |
-| machine:tar_biogas | 沼气点火 | machine:tar_vat | 机器产出 biogas 8000 毫升 | sawdust ×16 |
+| machine:tar_biogas | 沼气点火 | machine:tar_vat | 机器产出 biogas 8000 毫升，用waste_water | sawdust ×16 |
 | machine:tar_oil_first | 焦油出锅 | machine:tar_melter | 机器产出 tar_oil 4000 毫升 | tar_residue ×4 |
 | machine:tar_xylene_back | 洗涤液回塔 | machine:tar_solvent_wash | 机器产出 xylene 3200 毫升，用waste_solvent | naphthalene ×4 |
 | machine:tar_bran | 攒麸皮 | machine:tar_vat | 持有 bran ×16 | bran ×4 |
@@ -29,4 +29,4 @@
 | machine:tar_wood_oil | 木焦油 | machine:tar_sawdust | 机器产出 tar_oil 2000 毫升，用sawdust | sawdust ×16 |
 | machine:tar_naphthalene_supply | 萘的长线 | machine:tar_naphthalene | 交付 naphthalene ×32 | naphthalene ×8 |
 | machine:tar_wood_gas | 锯末沼气 | machine:tar_sawdust | 机器产出 biogas 16000 毫升，用sawdust | sawdust ×16 |
-| machine:tar_solvent_wash | 溶剂洗萘 | machine:tar_naphthalene | 机器产出 waste_solvent 4000 毫升 | naphthalene ×4 |
+| machine:tar_solvent_wash | 溶剂洗萘 | machine:tar_naphthalene | 机器产出 naphthalene ×48，用xylene | naphthalene ×4 |

@@ -1181,6 +1181,403 @@
      "count": 128
     }
    ]
+  },
+  {
+   "id": "machine:rail_timetable",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "第一班正点",
+    "en": "On time"
+   },
+   "desc": {
+    "zh": "给车站设发车间隔，车按整班次走。起点站接连两班都发出去，记一次正点；赶不上就加长间隔。",
+    "en": "Give a station a departure interval. Two slots in a row from the home station count as on time; lengthen it if you miss."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:rail_siding"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:on_time",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_timetable_many",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "准点运行",
+    "en": "Keep to time"
+   },
+   "desc": {
+    "zh": "把装卸设备配够、路上少停，让班次一直接得上。",
+    "en": "Add enough loading gear and avoid stops so the slots keep lining up."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:rail_timetable"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:on_time",
+     "count": 30
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_streak",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "连续五班",
+    "en": "Five in a row"
+   },
+   "desc": {
+    "zh": "连续五班正点说明装卸、路程和让车都算进了间隔里。",
+    "en": "Five in a row means loading, travel and passing all fit inside the interval."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:rail_timetable_many"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:streak",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_fast",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "高频班次",
+    "en": "Frequent service"
+   },
+   "desc": {
+    "zh": "间隔压到 120 秒以内还能正点，要快车头、短线路和多装卸台。",
+    "en": "Keeping time at 120 seconds or less takes a fast engine, a short route and many loaders."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:rail_streak"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:fast",
+     "count": 10
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_full_load",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "装满才走",
+    "en": "Full loads only"
+   },
+   "desc": {
+    "zh": "车站设成装满才走，不再因为等久了发半车。",
+    "en": "Set a station to wait until full so it no longer sends half-empty trains."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:rail_first"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:full",
+     "count": 5
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_heavy",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "重载列车",
+    "en": "Heavy haul"
+   },
+   "desc": {
+    "zh": "挂八节以上全部装满，需要内燃或电力机车和平直的线路。",
+    "en": "Eight or more full wagons need a diesel or electric engine on easy track."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "machine:rail_full_load"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:heavy",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_meet",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "会让",
+    "en": "Passing"
+   },
+   "desc": {
+    "zh": "单线上两车对开，先到的在会让轨等对面过去再走。",
+    "en": "On single track one train waits at the loop until the other has passed."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:rail_siding"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:meet",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gravel",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_meet_many",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "繁忙单线",
+    "en": "Busy single line"
+   },
+   "desc": {
+    "zh": "一条单线反复让车还能走得通，说明会让站放对了地方。",
+    "en": "A single line that keeps passing cleanly has its loops in the right places."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "machine:rail_meet"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:meet",
+     "count": 40
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rail_siding",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_busy",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "三车同线网",
+    "en": "Three on the move"
+   },
+   "desc": {
+    "zh": "发车时另外还有两列车在路上，信号要分得清。",
+    "en": "Dispatch while two other trains are out; your signalling has to keep them apart."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "machine:rail_network"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:busy",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rail_signal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_express",
+   "chapter": "machine:rail_signal",
+   "title": {
+    "zh": "优先线路",
+    "en": "Express line"
+   },
+   "desc": {
+    "zh": "把赶时间的线路设成优先，抢分区时它先走。",
+    "en": "Mark an urgent line as priority so it claims track first."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:rail_network"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:express",
+     "count": 5
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_mixed",
+   "chapter": "machine:rail_load",
+   "title": {
+    "zh": "混编出发",
+    "en": "Mixed consist"
+   },
+   "desc": {
+    "zh": "散货、液体和杂货挂在一列里，车站附近要铺够三股长直轨做编组场。",
+    "en": "Bulk, fluid and goods in one train need a yard of three long straight tracks by the station."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:rail_cement",
+    "machine:rail_tank_wagon"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:mixed",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "rail_track",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:rail_mixed_many",
+   "chapter": "machine:rail_load",
+   "title": {
+    "zh": "编组调度",
+    "en": "Marshalling service"
+   },
+   "desc": {
+    "zh": "混编省车次，但编组要时间；货种多量少时才划算。",
+    "en": "Mixing saves trips but marshalling takes time; it pays when you move many goods in small lots."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "requires": [
+    "machine:rail_mixed"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "rail:mixed",
+     "count": 20
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 8
+    }
+   ]
   }
  ]
 }

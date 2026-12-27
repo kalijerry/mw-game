@@ -1,0 +1,7 @@
+retted_fiber
+fine_yarn
+canvas
+filter_cloth
+insulating_tape
+drive_belt
+bleached_cloth
