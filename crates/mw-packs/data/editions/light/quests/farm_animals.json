@@ -589,6 +589,74 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:l_needle",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "采样针",
+    "en": "Sampling needle"
+   },
+   "desc": {
+    "zh": "用采样针对着动物取样得到档案，模拟舱靠档案决定出什么。",
+    "en": "Sample an animal with the needle; the archive decides what a simulation pod makes."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:l_rod"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_sampling_needle",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "light:l_pod_bone",
+   "chapter": "light:farm_animals",
+   "title": {
+    "zh": "模拟舱出料",
+    "en": "Pod harvest"
+   },
+   "desc": {
+    "zh": "生物模拟舱放生物档案和培养基，开机出骨片，可以磨成骨粉。",
+    "en": "Load the pod with a creature archive and medium to make bone shards for bone meal."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:l_sim_pod"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:bone_shard",
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "culture_medium",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }
