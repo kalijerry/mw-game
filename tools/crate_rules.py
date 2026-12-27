@@ -74,7 +74,7 @@ CRATES = {
     "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
-        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save",
+        "mw-core", "mw-items", "mw-logistics", "mw-millrace", "mw-payload", "mw-plating", "mw-power", "mw-sandbox", "mw-save", "mw-thermal",
         "mw-world", "serde", "serde_json",
     }),
     "mw-machine-ui": ("crates/mw-machine-ui", {"mw-items", "mw-logistics", "mw-machine", "mw-ui"}),

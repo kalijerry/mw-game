@@ -39,6 +39,12 @@
 
 要知道设备冷不冷的玩法不用碰冷量网络，也不依赖 `mw-mod-cold`：在宿主里调 `FactoryState::cryo(设备方块坐标)`，按次序拿回每个是否为冷，再传给自己的接线模块。设备那格或相邻格有一块分足液氦的超导磁体就算冷；结果按游戏秒更新。配方里要磁体的直接用物品键 `sc_magnet`。
 
+## 超导电缆
+
+`sc_cable_ln2_t6`（液氮，54,000）和 `sc_cable_lhe_t6`（液氦，108,000）每一格都是一个冷量用户（`ColdKind::Cable`），要从相邻低温管分足 20 份冷量；分不足就退回 3,000。`ColdSite::cables()` 每次重算给出各格此刻的载流，宿主交给 `Factory::set_cable_capacity`，值有变化时电网才重接。冷量排在磁体之后。
+
+液氮机组 `nitrogen_liquefier_t6` 出液氮冷量；氦制冷机每轮只收回九成氦气，回收管（废气罐）满了停机，`helium_purifier_t6` 纯化回用，或按废料处理烧掉。带材的工序在 `mw-content/data/cold_chem.json`。
+
 ## 和现有冷却的关系
 
 锭冷却器仍用冷却液换暖水（`mw-machine` 的 `Cooler`），发电设备的冷却塔、冷凝器和五档低温制冷站行为不变。它们以后要吃冷量时报 `Load`，要出冷量时报 `Source`。
