@@ -1436,6 +1436,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-megaproject"
+version = "0.2.0"
+dependencies = [
+ "mw-contract",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-migrate"
 version = "0.2.0"
 dependencies = [
@@ -1552,6 +1561,7 @@ version = "0.2.0"
 dependencies = [
  "mw-content",
  "mw-contract",
+ "mw-megaproject",
  "mw-runtime",
  "mw-world",
  "serde",

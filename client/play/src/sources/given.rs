@@ -35,6 +35,8 @@ given! {
     "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
+    "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";
+    "sky_array_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
     "leach_residue" Plant "culture_vat";
@@ -74,6 +76,7 @@ given! {
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
     "ore_fluorite" World "world";
+    "ore_apatite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";

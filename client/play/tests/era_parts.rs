@@ -232,6 +232,36 @@ fn lost(steps: &[Step]) -> Vec<String> {
 }
 
 #[test]
+fn every_contract_item_is_made_on_the_main_line() {
+    let main_line = steps(false);
+    let have = reached(&main_line);
+    // 货格里报的是正式物品键；清单里写别名，这项货就永远交不齐。
+    let items = mw_play::default_items().unwrap().0;
+    let mut missing = BTreeSet::new();
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        for lot in contract.phases.iter().flat_map(|p| &p.lots) {
+            let wanted = lot.specs.iter().flat_map(|s| s.items.keys());
+            missing.extend(
+                wanted
+                    .chain(lot.swap.keys())
+                    .filter(|k| {
+                        let real = items.id(k).map(|id| items.get(id).key.as_str());
+                        real != Some(k.as_str())
+                            || (!have.contains(k.as_str()) && !lot.swap.contains_key(*k))
+                    })
+                    .cloned(),
+            );
+        }
+    }
+    // 货款写错键名会一直欠着发不出来。
+    for contract in mw_factory_host::builtin_book().unwrap().contracts() {
+        let paid = contract.phases.iter().flat_map(|p| p.reward.keys());
+        missing.extend(paid.filter(|k| items.id(k).is_none()).cloned());
+    }
+    assert!(missing.is_empty(), "合同要的货主线做不出来：{missing:?}");
+}
+
+#[test]
 fn the_phase_reference_needs_all_modules_supplies_and_experiments() {
     let all = steps(false);
     for missing in [
