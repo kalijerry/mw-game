@@ -10,7 +10,6 @@ use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX, STEP_MS};
 
 /// 本专题新增的物品：键、中文名、颜色。
 const ITEMS: &[(&str, &str, u32)] = &[
-    ("heavy_sand", "TEMP", 0),
     ("anode_slime", "阳极泥", 0x4a_3f_4f),
     ("slime_residue", "脱铜阳极泥", 0x5c_50_58),
     ("pgm_insoluble", "难溶铂族渣", 0x55_55_60),
