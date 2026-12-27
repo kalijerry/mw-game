@@ -374,6 +374,72 @@
    ],
    "repeat_ms": 3600000,
    "optional": true
+  },
+  {
+   "id": "machine:pgm_catalyst",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "铂催化剂",
+    "en": "Platinum catalyst"
+   },
+   "desc": {
+    "zh": "装配机把铂粉载到催化剂上，一份铂做四份。",
+    "en": "The assembler loads platinum powder onto catalyst, four per powder."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:pgm_ingot"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:pt_catalyst",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_reform",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "石脑油重整",
+    "en": "Naphtha reforming"
+   },
+   "desc": {
+    "zh": "化工控制器用铂催化剂从石脑油里出氢气。用过的催化剂会失活，攒八份加盐酸能收回一份铂粉。",
+    "en": "The chemical controller reforms naphtha into hydrogen. Eight spent catalysts and hydrochloric acid give back one platinum powder."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "machine:pgm_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:spent_pt_catalyst",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
   }
  ]
 }

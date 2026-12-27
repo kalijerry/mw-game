@@ -94,6 +94,19 @@ impl ColdSite {
         devices.iter().map(touching).collect()
     }
 
+    /// 每一格超导电缆此刻每秒能过多少电：分足冷量为保冷值，否则为失冷值。
+    ///
+    /// 宿主每次重算后把它交给电网。
+    pub fn cables(&self) -> impl Iterator<Item = (BlockPos, u64)> + '_ {
+        self.pieces.iter().filter_map(|(&pos, &part)| {
+            let ColdKind::Cable { cold, warm, .. } = CATALOG[part].1 else {
+                return None;
+            };
+            let fed = self.readings.get(&pos).is_some_and(|r| r.permille >= 1000);
+            Some((pos, if fed { cold } else { warm }))
+        })
+    }
+
     /// 离下一个重算整刻还有多少游戏毫秒；世界里没有用冷的东西时为 [`u64::MAX`]。
     pub fn slice_left(&self, now_ms: u64) -> u64 {
         match self.pieces.is_empty() {
