@@ -88,6 +88,8 @@ pub const FACTORY_GOALS: &[Goal] = &[
     goal("电气", "电解机", &[("electrolyzer_t3", 1)], 180),
     goal("电气", "铝板", &[("plate_aluminum", 4)], 180),
     goal("电气", "电池", &[("battery", 1)], 180),
+    goal("电气", "橡胶板", &[("plate_rubber", 4)], 180),
+    goal("电气", "真空管", &[("vacuum_tube", 2)], 120),
     // 时代 6：信息（四档库网与控制）
     goal("信息", "四档机壳", &[("casing_t4", 2)], 240),
     goal("信息", "四档控制板", &[("control_board_t4", 2)], 240),
