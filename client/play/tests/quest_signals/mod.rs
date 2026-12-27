@@ -171,6 +171,12 @@ pub(super) fn reported(key: &str) -> bool {
         || gear_signal(key)
 }
 
+/// 同 [`reported`]，另认按货物分的铁路运量：货得是游戏里有的物品或流体。
+pub(super) fn known(key: &str, goods: [&std::collections::BTreeSet<String>; 2]) -> bool {
+    let hauled = key.strip_prefix("rail:hauled/");
+    hauled.map_or_else(|| reported(key), |g| goods.iter().any(|s| s.contains(g)))
+}
+
 /// 只在固定地图里触发得了的计数不在默认可用名单里。
 pub(super) fn map_only_stays_out() -> bool {
     MAP_ONLY.iter().all(|k| !reported(k))
