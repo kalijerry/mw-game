@@ -18,7 +18,7 @@ pub(crate) const QUEST_REQUEST: &[u8; 4] = b"MWQK";
 /// 快照字节上限，按几千个任务的整本书留余量。
 pub const MAX_QUEST_BYTES: usize = 16 * 1024 * 1024;
 /// 命令字节上限。
-const MAX_COMMAND_BYTES: usize = 4096;
+const MAX_COMMAND_BYTES: usize = 64 * 1024;
 
 impl AuthorityService {
     pub(crate) async fn respond_quest(
@@ -70,12 +70,14 @@ pub(in crate::authority) fn answer(
         super::command::run(st, player, &command)?;
     }
     let team = super::team_key(st, player);
+    let can_edit = super::can_edit(st, player);
     let host = &st.quest;
     Ok(Snapshot {
         revision: host.revision,
         player: player.0,
         book: (have != host.revision).then(|| host.book.to_layer()),
         progress: host.ledger.team(team),
+        can_edit,
     })
 }
 

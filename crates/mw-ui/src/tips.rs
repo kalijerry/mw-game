@@ -187,7 +187,15 @@ pub fn stack_lines(reg: &ItemRegistry, stack: ItemStack) -> Vec<String> {
             &[("defense", &spec.defense.to_string())],
         ));
     }
-    for module in parts.into_iter().chain(reg.work_modules(stack)) {
+    let tool = reg.modular_tool(stack);
+    if tool.is_some_and(|t| t.blade.is_none()) {
+        lines.push(crate::i18n::tr("ui.tips.tool_assemble"));
+    }
+    let tool_parts = tool.map(|t| t.parts()).unwrap_or_default();
+    for module in (parts.into_iter())
+        .chain(tool_parts)
+        .chain(reg.work_modules(stack))
+    {
         if let Some(id) = reg.id(&module) {
             lines.push(crate::i18n::tr_args(
                 "ui.tips.module",

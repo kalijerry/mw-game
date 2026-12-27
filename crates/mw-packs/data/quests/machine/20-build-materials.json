@@ -21,18 +21,19 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": [
+          "type": "place",
+          "count": 48,
+          "block": [
             "ceramic_tile",
             "tile_ceramic"
-          ],
-          "count": 64
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "clay",
+          "count": 16
         }
       ]
     },
@@ -105,8 +106,9 @@
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "dye_white",
+          "count": 4
         }
       ]
     }

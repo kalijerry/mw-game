@@ -196,6 +196,7 @@ pub fn weapon_damage(key: Option<&str>) -> u32 {
         Some(COPPER_SWORD | BRONZE_SWORD) => COPPER_SWORD_DAMAGE,
         Some(STONE_SWORD) => STONE_SWORD_DAMAGE,
         Some(WOODEN_SWORD) => WOODEN_SWORD_DAMAGE,
+        Some(k) => mw_gear::tools_modular_tools_later::cleaver_damage(k).unwrap_or(FIST_DAMAGE),
         _ => FIST_DAMAGE,
     }
 }
