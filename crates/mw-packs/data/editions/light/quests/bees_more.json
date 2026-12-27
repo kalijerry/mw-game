@@ -134,8 +134,8 @@
     "en": "Arid bees"
    },
    "desc": {
-    "zh": "驯养配骨质。沙子不用下河挖。",
-    "en": "Cultivated with bone. Sand without dredging."
+    "zh": "驯养配骨质。沙子烧成玻璃铺十六块。",
+    "en": "Cultivated with bone. Smelt the sand and place sixteen glass."
    },
    "pos": [
     1,
@@ -152,9 +152,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "sand",
-     "count": 32
+     "type": "place",
+     "block": "glass",
+     "count": 16
     }
    ],
    "rewards": [
@@ -254,8 +254,8 @@
     "en": "Clay bees"
    },
    "desc": {
-    "zh": "岩心配沼泽。黏土做调湿模块。",
-    "en": "Stone with marsh. Clay goes into the humidity module."
+    "zh": "岩心配沼泽。黏土烧成砖砌十六块，也是调湿模块的料。",
+    "en": "Stone with marsh. Fire the clay into sixteen bricks; clay also makes the humidity module."
    },
    "pos": [
     2,
@@ -272,9 +272,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "clay",
-     "count": 32
+     "type": "place",
+     "block": "brick",
+     "count": 16
     }
    ],
    "rewards": [
@@ -414,8 +414,8 @@
     "en": "Sulfur bees"
    },
    "desc": {
-    "zh": "矿脉配旱地，摆在硫矿旁。铀蜂的亲本之一。",
-    "en": "Mineral with arid beside sulfur. A parent of the uranium line."
+    "zh": "矿脉配旱地，摆在硫矿旁。硫磺做成炸药摆四个，开矿用。",
+    "en": "Mineral with arid beside sulfur. Turn the sulfur into four TNT for mining."
    },
    "pos": [
     3,
@@ -432,9 +432,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "sulfur",
-     "count": 32
+     "type": "place",
+     "block": "tnt",
+     "count": 4
     }
    ],
    "rewards": [
@@ -901,8 +901,8 @@
     "en": "Flax bees"
    },
    "desc": {
-    "zh": "驯养配蚕丝。纤维做布袋、背带和鱼竿，也是毛茸、棉铃两系的亲本。",
-    "en": "Cultivated with silk. Fibre for pouches and rods; parent of the fleece and boll lines."
+    "zh": "驯养配蚕丝。纤维做信号线接十六段，也是毛茸、棉铃两系的亲本。",
+    "en": "Cultivated with silk. Lay sixteen signal wires from the fibre; also parent of the fleece and boll lines."
    },
    "pos": [
     1,
@@ -919,9 +919,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "fiber",
-     "count": 32
+     "type": "place",
+     "block": "signal_wire_green",
+     "count": 16
     }
    ],
    "rewards": [
@@ -941,8 +941,8 @@
     "en": "Fleece bees"
    },
    "desc": {
-    "zh": "亚麻配原野先出绒羽蜂，绒羽再配乳白。绒毛直接上纺车，不养牲畜也有布。",
-    "en": "Flax with meadow gives down bees, then cross with milk. Fleece for the spinner without livestock."
+    "zh": "亚麻配原野先出绒羽蜂，绒羽再配乳白。绒毛纺成纤维做白布铺十六块。",
+    "en": "Flax with meadow gives down bees, then cross with milk. Spin the fleece into fibre and lay sixteen white cloth."
    },
    "pos": [
     2,
@@ -959,9 +959,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "fleece",
-     "count": 32
+     "type": "place",
+     "block": "cloth_white",
+     "count": 16
     }
    ],
    "rewards": [
@@ -1497,8 +1497,8 @@
     "en": "White dye bees"
    },
    "desc": {
-    "zh": "调色配霜晶。白染料做白玻璃和涂料。",
-    "en": "Tinter with frost. White dye for glass and paint."
+    "zh": "调色配霜晶。白染料做白玻璃装上十六块。",
+    "en": "Tinter with frost. Dye glass white and place sixteen."
    },
    "pos": [
     2,
@@ -1515,9 +1515,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "dye_white",
-     "count": 32
+     "type": "place",
+     "block": "glass_white",
+     "count": 16
     }
    ],
    "rewards": [
@@ -1537,8 +1537,8 @@
     "en": "Black dye bees"
    },
    "desc": {
-    "zh": "调色配煤脉。黑染料做黑玻璃和黑布。",
-    "en": "Tinter with coal. Black dye for glass and cloth."
+    "zh": "调色配煤脉。黑染料做黑玻璃装上十六块。",
+    "en": "Tinter with coal. Dye glass black and place sixteen."
    },
    "pos": [
     4,
@@ -1555,9 +1555,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "dye_black",
-     "count": 32
+     "type": "place",
+     "block": "glass_black",
+     "count": 16
     }
    ],
    "rewards": [
@@ -1577,8 +1577,8 @@
     "en": "Violet dye bees"
    },
    "desc": {
-    "zh": "赤彩配蓝彩，不用种花。紫染料做玻璃和布，营建核心那一路也要。",
-    "en": "Red with blue, no flowers. The village core path wants violet dye."
+    "zh": "赤彩配蓝彩，不用种花。紫染料做紫玻璃装上十六块。",
+    "en": "Red with blue, no flowers. Dye glass purple and place sixteen."
    },
    "pos": [
     0,
@@ -1595,9 +1595,9 @@
      "count": 8
     },
     {
-     "type": "have",
-     "item": "dye_violet",
-     "count": 32
+     "type": "place",
+     "block": "glass_purple",
+     "count": 16
     }
    ],
    "rewards": [

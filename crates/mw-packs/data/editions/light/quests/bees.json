@@ -570,8 +570,8 @@
     "en": "Pollination module"
    },
    "desc": {
-    "zh": "给旁边农田授粉。",
-    "en": "Pollinates nearby fields."
+    "zh": "授粉模块让蜂箱给旁边农田授粉，蜂场可以挨着大田建。",
+    "en": "Lets an apiary pollinate the fields beside it, so put bees next to crops."
    },
    "pos": [
     4,
@@ -733,6 +733,11 @@
      "type": "have",
      "item": "fertilizer",
      "count": 48
+    },
+    {
+     "type": "place",
+     "block": "composter",
+     "count": 1
     }
    ],
    "rewards": [
@@ -848,6 +853,11 @@
      "type": "have",
      "item": "dye_red",
      "count": 48
+    },
+    {
+     "type": "place",
+     "block": "flower_red",
+     "count": 1
     }
    ],
    "rewards": [
@@ -887,6 +897,11 @@
      "type": "have",
      "item": "dye_blue",
      "count": 48
+    },
+    {
+     "type": "place",
+     "block": "flower_blue",
+     "count": 1
     }
    ],
    "rewards": [
@@ -1201,6 +1216,11 @@
      "type": "have",
      "item": "comb_amber",
      "count": 16
+    },
+    {
+     "type": "place",
+     "block": "log_resin",
+     "count": 1
     }
    ],
    "rewards": [
@@ -1489,8 +1509,8 @@
     "en": "Wax output"
    },
    "desc": {
-    "zh": "蜡质蜂巢供的蜡，模块随便做。",
-    "en": "Plenty of wax for frames and modules."
+    "zh": "交四十八份蜂蜡，说明蜡质蜂能稳定出料。",
+    "en": "Hand in 48 beeswax to show your wax bees keep producing."
    },
    "pos": [
     7,
@@ -1501,7 +1521,7 @@
    ],
    "tasks": [
     {
-     "type": "have",
+     "type": "submit",
      "item": "beeswax",
      "count": 48
     }
