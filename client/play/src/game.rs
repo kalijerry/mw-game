@@ -119,6 +119,10 @@ impl VoxelGame {
             .streamer
             .world_mut()
             .set_block_with(p, id, &*self.registry)?;
+        // 确认预测的快照可能和本地完全一样。预测和撤销时就刷新驾驶碰撞。
+        if old != id {
+            self.ground_edited(p);
+        }
         Some(old)
     }
 
