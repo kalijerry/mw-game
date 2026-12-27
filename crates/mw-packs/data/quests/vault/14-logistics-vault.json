@@ -1304,6 +1304,8 @@
           "amount": 10
         }
       ]
-    }
+    },
+    {"id": "vault:network_partition", "chapter": "vault:network", "title": {"zh": "专用盘", "en": "Dedicated disk"}, "desc": {"zh": "盘架窗口里中键点一张装着货的盘，它从此只收现在这几种。大宗货单独一张盘，零碎物品就占不掉它的种类位。", "en": "Middle click a filled disk in the rack window and it takes only those kinds from then on, so odds and ends never use up its kind slots."}, "pos": [4, 0], "requires": ["vault:network_disk1"], "tasks": [{"type": "check"}], "rewards": [{"type": "xp", "amount": 10}, {"type": "item", "item": "vault_disk_1", "count": 1}]},
+    {"id": "vault:network_priority", "chapter": "vault:network", "title": {"zh": "溢出盘", "en": "Overflow disk"}, "desc": {"zh": "盘架窗口里右键换盘的优先级。存入先进高的，取出先取低的，把一张调低当溢出盘，主盘满了才用到它。", "en": "Right click a disk in the rack window to change its priority. Deposits fill high first and withdrawals drain low first, so a low disk only catches the overflow."}, "pos": [5, 0], "requires": ["vault:network_partition"], "tasks": [{"type": "check"}], "rewards": [{"type": "xp", "amount": 10}, {"type": "item", "item": "vault_disk_1", "count": 1}]}
   ]
 }
