@@ -551,6 +551,72 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "farm:pulp",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "锯末成浆",
+    "en": "Sawdust pulp"
+   },
+   "desc": {
+    "zh": "锯末兑水在离心机里打成木浆，锯木台的下脚料有了去处。",
+    "en": "A centrifuge turns sawdust and water into pulp."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "farm:sawmill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "wood_pulp",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "farm:paper",
+   "chapter": "farm:orchard",
+   "title": {
+    "zh": "晾出纸张",
+    "en": "Dry paper"
+   },
+   "desc": {
+    "zh": "木浆摊在晾晒架上就成纸，不用只靠水柳。",
+    "en": "Pulp dries into paper, so willow is not the only source."
+   },
+   "pos": [
+    8,
+    0
+   ],
+   "requires": [
+    "farm:pulp"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "paper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "log",
+     "count": 16
+    }
+   ]
   }
  ]
 }
