@@ -58,7 +58,6 @@ pub(super) struct AuthorityState {
     pub(super) armor_ench: super::command_enchant::armor::ArmorHost,
     pub(super) campfires: super::hand_use::campfire::Campfires,
     pub(super) casting: super::hand_use::casting::CastingHost,
-    pub(super) omni: super::hand_use::omni::OmniHost,
     pub(super) area: super::area::AreaLog,
     pub(super) sculpt: super::sculpt::SculptHost,
     pub(super) srv_world: ServerWorldState,

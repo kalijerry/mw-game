@@ -201,8 +201,6 @@ fn redo(
             super::life_env::redo_environment(st, &d.stage, d.post_rev)?;
         } else if d.name == super::hand_use::casting::DOMAIN {
             super::hand_use::casting::redo(st, &d.stage, d.post_rev)?;
-        } else if d.name == super::hand_use::omni::DOMAIN {
-            super::hand_use::omni::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::voyage_ledger::DOMAIN {
             super::voyage_ledger::redo(st, &d.stage, d.post_rev)?;
         } else if d.name == super::quest::DOMAIN {

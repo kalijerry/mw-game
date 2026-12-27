@@ -57,7 +57,6 @@ impl Scene<'_> {
         st.decks.save(store, &reg)?;
         st.voyage.save(store)?;
         st.casting.save(store)?;
-        st.omni.save(store)?;
         st.angling.save(store)?;
         if let Some(farm) = &st.farm {
             farm.save(store)?;

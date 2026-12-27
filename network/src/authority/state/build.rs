@@ -108,9 +108,10 @@ pub(in crate::authority) fn build_state(
             recipes: Arc::clone(&recipes),
         },
     });
+    // 容器域损坏则拒绝开服；旧存档没有该域则为空。
     let chests = crate::authority::chests::ChestHost::load(&mut store, item_reg.clone())?
-        .with_sim(recipes.clone(), world.now_ms()); // 容器域损坏即拒绝开服。
-                                                    // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
+        .with_sim(recipes.clone(), world.now_ms());
+    // 体征与饮食分片：损坏拒绝开服，缺失按新玩家默认（饮食用配置强度）。
     let vitals = crate::authority::vitals::VitalsHost::load(&mut store)?;
     let diets = crate::authority::diet::DietHost::load(&mut store, &item_reg, cfg.diet_level)?;
     let (hosts, mut block_table) = crate::authority::pack_wire::open(
@@ -248,7 +249,6 @@ pub(in crate::authority) fn build_state(
         campfires: Default::default(),
         armor_ench: Default::default(),
         casting: crate::authority::hand_use::casting::CastingHost::open(&mut store)?,
-        omni: crate::authority::hand_use::omni::OmniHost::open(&mut store)?,
         area: crate::authority::area::AreaLog::open(&mut store)?,
         sculpt: Default::default(),
         news: Default::default(),

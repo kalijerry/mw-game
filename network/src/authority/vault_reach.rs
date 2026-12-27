@@ -1,5 +1,4 @@
-//! 库网操作够不够得着：站在跟前，拿着随身终端站在无线接入点的覆盖内，
-//! 或带着插满核心的万象仪访问绑定过的网。
+//! 库网操作够不够得着：站在跟前，或拿着随身终端站在无线接入点的覆盖内。
 
 use super::state::AuthorityState;
 use mw_coord::Coord;
@@ -9,22 +8,17 @@ use mw_vault_host::{in_reach_of_point, POCKET_ITEM};
 use mw_world::BlockPos;
 
 pub(super) fn reaches(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
-    super::factory_query::in_reach(st, player, pos)
-        || through_omni(st, player, pos)
-        || through_pocket(st, player, pos)
+    super::factory_query::in_reach(st, player, pos) || through_pocket(st, player, pos)
 }
 
 /// 够得着但不是站在跟前：靠的是随身终端。
 pub(super) fn only_by_pocket(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
-    !super::factory_query::in_reach(st, player, pos)
-        && !through_omni(st, player, pos)
-        && through_pocket(st, player, pos)
+    !super::factory_query::in_reach(st, player, pos) && through_pocket(st, player, pos)
 }
 
 /// 站在终端跟前查看时，带着随身终端就绑定这张网并充满。
 pub(super) fn dock(st: &mut AuthorityState, player: PlayerId, pos: [Coord; 3]) {
-    let omni = st.omni.can_vault(player) && has(st, player, mw_omni::ITEM);
-    if !super::factory_query::in_reach(st, player, pos) || !(carried(st, player) || omni) {
+    if !super::factory_query::in_reach(st, player, pos) || !carried(st, player) {
         return;
     }
     if let Some(f) = st.factory.as_mut() {
@@ -33,27 +27,13 @@ pub(super) fn dock(st: &mut AuthorityState, player: PlayerId, pos: [Coord; 3]) {
 }
 
 fn carried(st: &AuthorityState, player: PlayerId) -> bool {
-    has(st, player, POCKET_ITEM)
-}
-
-fn has(st: &AuthorityState, player: PlayerId, key: &str) -> bool {
     let Some(core) = st.players.core(player) else {
         return false;
     };
-    st.players.registry().id(key).is_some_and(|id| {
+    st.players.registry().id(POCKET_ITEM).is_some_and(|id| {
         let modes = [Mode::Survival, Mode::Creative];
         modes.iter().any(|&m| core.inv(m).inv.count(id) > 0)
     })
-}
-
-/// 带着插满核心的万象仪：亲自绑定过的那张网在哪儿都打得开，不耗电。
-fn through_omni(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
-    st.omni.can_vault(player)
-        && has(st, player, mw_omni::ITEM)
-        && st
-            .factory
-            .as_ref()
-            .is_some_and(|f| f.vault_bound(player.0, pos))
 }
 
 fn through_pocket(st: &AuthorityState, player: PlayerId, pos: [Coord; 3]) -> bool {
