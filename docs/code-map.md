@@ -176,6 +176,7 @@
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
 | `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) |  |
+| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) |  |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
@@ -205,6 +206,7 @@
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
+| `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) |  |
 | `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
 ## 电力

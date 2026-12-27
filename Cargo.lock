@@ -924,6 +924,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-cold"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+]
+
+[[package]]
 name = "mw-combat"
 version = "0.2.0"
 dependencies = [
@@ -1174,6 +1181,7 @@ dependencies = [
  "mw-save",
  "mw-script",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
  "serde_json",
@@ -2039,6 +2047,7 @@ dependencies = [
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "serde",
  "serde_json",
@@ -2557,6 +2566,7 @@ dependencies = [
  "mw-save",
  "mw-vault",
  "mw-vault-site",
+ "mw-works",
  "mw-world",
  "mw-worldgen",
  "serde_json",
@@ -2607,6 +2617,7 @@ dependencies = [
  "mw-gates",
  "mw-items",
  "mw-oredist",
+ "mw-ruins",
  "mw-world",
  "mw-worldgen",
 ]
@@ -2641,6 +2652,14 @@ dependencies = [
 name = "mw-wire"
 version = "0.2.0"
 dependencies = [
+ "mw-world",
+]
+
+[[package]]
+name = "mw-works"
+version = "0.2.0"
+dependencies = [
+ "mw-save",
  "mw-world",
 ]
 

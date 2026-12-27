@@ -1,6 +1,6 @@
 # 青铜手艺（machine:bronze_craft）
 
-共 22 个任务。本文件由任务数据生成，不要手改。
+共 23 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -18,6 +18,7 @@
 | machine:bc_arsenic | 配砷铜（可选） | machine:bc_realgar | 持有 砷铜锭 ×4 | 铜锭 ×4 |
 | machine:bc_leaded | 配铅青铜（可选） | machine:bc_lead | 持有 铅青铜锭 ×4 | ore_lead ×8 |
 | machine:bc_polished_lime | 磨光石灰岩（可选） | machine:bc_mill | 合成 磨光石灰岩 ×1 | 石灰岩 ×8 |
+| machine:bc_mill_ore | 石磨磨矿（可选） | machine:bc_mill | 交付 iron_dust ×20 | 铁矿 ×8 |
 | machine:bc_mortar | 拌出灰浆（可选） | machine:bc_pit | 合成 石灰灰浆 ×1 | 细沙 ×16 |
 | machine:bc_limed_leather | 石灰脱毛鞣皮（可选） | machine:bc_pit | 交付 熟皮 ×24 | hide ×4 |
 | machine:bc_glaze | 烧一窑釉面砖（可选） | machine:bc_pit | 持有 釉面砖 ×4 | brick ×8 |

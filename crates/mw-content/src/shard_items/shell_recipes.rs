@@ -154,6 +154,10 @@ fn wheel(key: &str) -> Option<Value> {
             ["PSP", "SGS", "PLP"],
             json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
         ),
+        k if k.starts_with("wind_turbine_") => (
+            [" B ", " H ", "B B"],
+            json!({"B": k.replace("wind_turbine", "blade"), "H": "wind_hub"}),
+        ),
         "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
         "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
         "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
@@ -169,7 +173,10 @@ fn wheel(key: &str) -> Option<Value> {
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return super::era_recipes::wall(key),
+        _ => match super::iron_age_recipes::station(key) {
+            Some(parts) => parts,
+            None => return super::era_recipes::wall(key),
+        },
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",

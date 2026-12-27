@@ -1,0 +1,5 @@
+{
+  "flare": ["biogas"],
+  "dump_fluids": ["spent_broth", "chrom_waste"],
+  "dump_items": ["dead_cells"]
+}

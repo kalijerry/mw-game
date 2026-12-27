@@ -57,6 +57,7 @@ impl FactoryState {
         self.warp_gates
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.warp_gates.relink(&self.industry.shop.factory);
+        self.apply_gravity(world, device_events);
         self.hold_drills();
         self.compute.apply(world, device_events);
         self.drain_compute();
@@ -64,6 +65,7 @@ impl FactoryState {
         out.extend(self.plant_events(world, device_events));
         out.extend(self.seaport.apply(world, device_events));
         out.extend(self.highbay.apply(world, device_events));
+        out.extend(self.works.apply(world, device_events));
         self.datacenters.apply(device_events);
         self.neural_racks.apply(device_events);
         out.extend(self.launch.apply(world, device_events));

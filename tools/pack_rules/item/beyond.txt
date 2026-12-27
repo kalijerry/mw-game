@@ -1,0 +1,34 @@
+# 超越时代：七档部件半成品、跃迁门组件、全厂统筹、各级简并料。
+tungsten_platinum_green | lump slate
+tungsten_platinum_billet | lump amber
+tungsten_platinum_shell | plaque steel
+ceramic_green | plate pearl
+ceramic_substrate | plate glass grid
+rotor_blank | rod slate
+rotor_ground | gear slate
+works_link_card | card teal chip
+works_solver | card violet chip
+capsule_shell | capsule steel
+capsule_beacon | device amber
+launch_rail | rod violet
+catch_ring | gear ~teal
+warp_truss | plaque steel gear
+warp_footing | lump slate
+warp_ring_rail | gear ~steel
+warp_window | plate water
+warp_bus | plaque copper
+warp_reserve | device leaf
+warp_trickle | plate violet
+warp_fuel_gland | device amber
+warp_logic | card slate chip
+warp_field_board | card leaf chip
+warp_console | device teal
+warp_solver | device water
+warp_aligner | emblem teal target
+warp_rigger | emblem amber gear
+warp_hauler | cart amber
+warp_pusher | emblem copper fan
+confinement_ring_t2 | ring violet
+confinement_ring_t3 | ring gold
+degenerate_matter_t2 | orb ~water
+degenerate_matter_t3 | orb ~gold
