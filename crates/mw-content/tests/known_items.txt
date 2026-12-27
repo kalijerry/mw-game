@@ -156,7 +156,6 @@ bloom_pink
 flower_red
 flower_violet
 bloom_white
-blowtorch
 blueprint_assembly_line
 blueprint_beam
 blueprint_blank
@@ -259,7 +258,6 @@ cactus
 cactus_flower
 campfire
 candle
-canister_copper
 capsule_homing
 capsule_t2
 capsule_t3
@@ -380,7 +378,6 @@ chimney
 chip_g2
 chip_g3
 chip_g4
-chisel
 chitin
 chocolate
 circuit
@@ -1084,8 +1081,6 @@ fluid_pipe_t4
 fluid_pipe_t5
 fluid_pipe_t6
 fluid_pipe_t7
-fluorescent_panel
-fluorescent_tube
 former_t1
 former_t2
 former_t3
@@ -1454,7 +1449,6 @@ leaves_resin
 leaves_steam
 leaves_violet
 lens
-letter
 lever
 life_altar_base
 life_altar_core_t1
