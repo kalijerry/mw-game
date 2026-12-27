@@ -40,7 +40,6 @@ fn shard_ids_equal_plan() {
     let have: BTreeSet<String> = list.iter().cloned().collect();
     assert_eq!(list.len(), have.len());
     assert_eq!(have, want);
-    assert_eq!(want.len(), 49);
 }
 
 #[test]

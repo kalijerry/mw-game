@@ -12,6 +12,8 @@ use anyhow::{ensure, Context, Result};
 use mw_session::PlayerId;
 use mw_wire::{MotionMode, MotionState, MoveMeta, PathStep};
 
+mod transfer;
+
 /// 客户端有挖放还没结果时，走不过去的一步最多等多久才判为走错，毫秒。
 const SETTLE_MS: u64 = 3000;
 
@@ -178,10 +180,18 @@ impl AuthorityState {
             };
             p.walk.settled = step.sequence;
             p.walk.waiting = None;
-            let from = self.presence.0[&id].pose.feet;
+            let from = p.pose.feet;
+            let corrected = accepted.pose.aboard.is_none() && accepted.pose.feet != step.pose.feet;
+            if corrected {
+                // 从服务端的离环点重走余下的路，丢弃仍以旧环角为起点的在途步子。
+                p.walk.turn_away();
+            }
             self.adopt(id, accepted, at);
             self.note_fall(id, ticket, from, step.pose.lift);
             moved = true;
+            if corrected {
+                break;
+            }
         }
         moved
     }
@@ -226,8 +236,7 @@ impl AuthorityState {
         }
     }
 
-    /// 从已采纳的位置走到 `proposed` 行不行。`mode` 是上一步的运动模式，`(ms, creative)` 是走到的
-    /// 时刻和是不是创造身份，`claimed` 是客户端自报的运动状态。
+    /// 从已采纳的位置和运动模式出发，按本步到达时刻及权威身份核对目标与运动声明。
     pub(super) fn judge(
         &self,
         id: PlayerId,
@@ -241,16 +250,7 @@ impl AuthorityState {
             return Err(RejectReason::Other);
         }
         if p.pose.aboard.is_some() || proposed.aboard.is_some() {
-            let from = (&p.pose, &p.budget, p.rel_vel, mode, p.last_time_ms);
-            let (pose, budget, rel_vel, mode) =
-                aboard::step(self, ticket, from, proposed, (ms, creative), claimed)
-                    .ok_or(RejectReason::Collision)?;
-            return Ok(Accepted {
-                pose,
-                budget,
-                rel_vel,
-                mode,
-            });
+            return self.judge_aboard(ticket, (p, mode), proposed, (ms, creative), claimed);
         }
         let (from, to) = (p.pose.feet, proposed.feet);
         // 换姿态的这一段按两头里矮的核对，落点另按新姿态查：起身不能起在放不下的地方。
@@ -281,7 +281,7 @@ impl AuthorityState {
             return try_lift().ok_or(RejectReason::Speed);
         };
         if !(clear_with_height(self, ticket, from, to, height)
-            || stuck::climbs_out(self, ticket, from, to, height)
+            || stuck::gets_out(self, ticket, from, to, height)
             // 被埋住的人原地不动什么也没要，不算撞墙。
             || (from == to && tall <= height))
             || (tall > height && !clear_with_height(self, ticket, to, to, tall))

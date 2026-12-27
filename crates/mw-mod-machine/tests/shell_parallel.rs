@@ -80,3 +80,20 @@ fn a_picked_press_recipe_runs_in_the_forming_controller() {
         out_n
     );
 }
+
+#[test]
+fn ore_complex_crushes_two_ores_into_three_dust() {
+    let mut shop = place("base:ore_complex_controller_t2");
+    let ore = shop.items().id("iron_ore").unwrap().0;
+    let dust = shop.items().id("iron_dust").unwrap().0;
+    let recipe = shop
+        .recipes_at(SPOT)
+        .into_iter()
+        .find(|r| r.inputs == [(ore, 2)] && r.outputs == [(dust, 3)])
+        .expect("选矿族应包含铁矿破碎");
+    shop.set_recipe_choice(SPOT, Some(recipe.id)).unwrap();
+    shop.with_machine(SPOT, |m| ItemIo::insert(m, ore, 2))
+        .unwrap();
+    shop.advance(30_000).unwrap();
+    assert_eq!(shop.read_machine(SPOT, |m| m.output.count(dust)), Some(3));
+}

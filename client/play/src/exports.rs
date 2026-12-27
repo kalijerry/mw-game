@@ -99,6 +99,7 @@ pub use mw_world::{
     DEFAULT_SPAWN_LOAD_RADIUS, DEFAULT_TICKET_VERTICAL_RADIUS, DEFAULT_WORLD_TICKET_LIMIT,
 };
 pub use mw_worldgen::seed_from_text;
+pub use mw_worldgen::trees::Canopy;
 pub use mw_worldgen::vista::{View as VistaView, Vista};
 pub use mw_worldgen::FLAT_PRESET;
 #[cfg(feature = "factory")]

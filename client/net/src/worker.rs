@@ -86,6 +86,7 @@ pub(crate) enum WorkerMsg {
         ack_seq: u64,
     },
     RefreshChunks(Vec<ChunkPos>),
+    RepairGround(u64, Vec<ChunkPos>),
     QueryChest([Coord; 3]),
     QueryMachine([Coord; 3]),
     QueryVault([Coord; 3], Option<PlanAsk>),

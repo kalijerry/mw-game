@@ -52,7 +52,7 @@ fn block(key: String, look: LogisticsLook) -> LogisticsBlock {
 /// 全部已接线的物流方块，按登记顺序排列。
 pub fn logistics_blocks() -> Vec<LogisticsBlock> {
     let mut blocks = registered_blocks();
-    blocks.retain(|b| !crate::shard_items::retired::VAULT_LEGACY.contains(&b.key.as_str()));
+    blocks.retain(|b| !crate::shard_items::retired::vault::VAULT_LEGACY.contains(&b.key.as_str()));
     blocks
 }
 
@@ -84,6 +84,8 @@ fn registered_blocks() -> Vec<LogisticsBlock> {
         "small_driver",
         "transfer_node",
         "transfer_retriever",
+        "transfer_node_near",
+        "transfer_node_even",
     ] {
         out.push(block(key.to_owned(), LogisticsLook::Part));
     }
@@ -106,6 +108,7 @@ fn registered_blocks() -> Vec<LogisticsBlock> {
     // 工厂控制器与控制线缆排在最后。线缆与管子同形，但不运货。
     out.push(block("controller".into(), LogisticsLook::Part));
     out.push(block("control_cable".into(), LogisticsLook::Pipe));
+    out.push(block("dispatch_controller".into(), LogisticsLook::Part));
     out
 }
 
@@ -125,9 +128,11 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
         let shard = load_shard(g.json).expect("内置分片应能解析");
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
             let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
+            use crate::shard_items::retired::{is_retired_logistics, is_unbuilt, FARM};
             if is_pack_owned(key)
-                || crate::shard_items::retired::is_retired_logistics(key)
-                || crate::shard_items::retired::is_unbuilt(key)
+                || is_retired_logistics(key)
+                || is_unbuilt(key)
+                || FARM.contains(&key)
             {
                 continue;
             }

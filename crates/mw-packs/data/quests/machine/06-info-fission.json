@@ -112,6 +112,138 @@
       ]
     },
     {
+      "id": "machine:u_leach",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "硝酸浸出",
+        "en": "Leach with acid"
+      },
+      "desc": {
+        "zh": "堆芯不烧天然铀。先用硝酸把铀粉溶出来，杂质留在外面。",
+        "en": "The big core will not burn natural uranium. Dissolve the powder in nitric acid first."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:u_ore"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:uranyl_solution",
+          "count": 1600
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:u_cake",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "沉出黄饼",
+        "en": "Precipitate yellowcake"
+      },
+      "desc": {
+        "zh": "浸出液通氨，铀沉成黄饼，好运好存。",
+        "en": "Ammonia drops the uranium out of solution as yellowcake, easy to move and store."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:u_leach"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "yellowcake",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:u_enrich",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "离心富集",
+        "en": "Spin it up"
+      },
+      "desc": {
+        "zh": "黄饼通氯变成气体，离心机分出浓的那一份，剩下的是贫铀，可以直接处置。",
+        "en": "Chlorine turns the cake into gas; the centrifuge keeps the rich cut and leaves depleted uranium to dispose of."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:u_cake"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made_fluid:enriched_uranium_chloride",
+          "count": 400
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:u_pellet",
+      "chapter": "machine:info_fission",
+      "title": {
+        "zh": "烧结芯块",
+        "en": "Sinter pellets"
+      },
+      "desc": {
+        "zh": "浓缩气用氢还原烧成芯块，放出的氯化氢回收再用。两块装一根堆芯燃料棒。",
+        "en": "Hydrogen reduces the gas into pellets and gives back hydrogen chloride. Two pellets fill one core rod."
+      },
+      "pos": [
+        5,
+        2
+      ],
+      "requires": [
+        "machine:u_enrich"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "uranium_pellet",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_uranium",
+          "count": 4
+        }
+      ]
+    },
+    {
       "id": "machine:fuel_core",
       "chapter": "machine:info_fission",
       "title": {
@@ -127,7 +259,7 @@
         0
       ],
       "requires": [
-        "machine:u_rod"
+        "machine:u_pellet"
       ],
       "tasks": [
         {

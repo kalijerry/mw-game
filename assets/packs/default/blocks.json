@@ -10,6 +10,17 @@
       },
       "model": "faces"
     },
+    "base:acid_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "acid_converter"
+    },
     "base:air_autoclave_t5": {
       "emission": 0.35,
       "faces": {
@@ -875,93 +886,6 @@
         "up": "tech_pearl_top"
       },
       "model": "faces"
-    },
-    "base:armor_stand": {
-      "faces": {
-        "all": "dark_wood"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              3,
-              0,
-              3
-            ],
-            "to": [
-              13,
-              1,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              7,
-              1,
-              7
-            ],
-            "to": [
-              9,
-              6,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              5,
-              5,
-              6
-            ],
-            "to": [
-              11,
-              11,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              1,
-              8.5,
-              7
-            ],
-            "to": [
-              15,
-              10.5,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "dark_wood"
-            },
-            "from": [
-              5.5,
-              11,
-              5.5
-            ],
-            "to": [
-              10.5,
-              16,
-              10.5
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
     },
     "base:array_cell_blank": {
       "emission": 0.35,
@@ -3401,6 +3325,16 @@
       },
       "model": "faces"
     },
+    "base:bone_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:bonsai": {
       "emission": 0.35,
       "faces": {
@@ -3477,16 +3411,6 @@
     "base:brick": {
       "faces": {
         "all": "brick"
-      },
-      "model": "faces"
-    },
-    "base:bridge_arm": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_crane_violet",
-        "side": "tech_pearl_machine_crane_violet",
-        "up": "tech_pearl_top"
       },
       "model": "faces"
     },
@@ -9123,6 +9047,17 @@
       },
       "model": "faces"
     },
+    "base:coke_oven": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_coke_oven"
+    },
     "base:cold_cabinet_t1": {
       "emission": 0.35,
       "faces": {
@@ -11293,6 +11228,16 @@
       "sway": true,
       "texture": "crop_wheat_s4"
     },
+    "base:crucible_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top",
+        "front": "tech_brass_machine_flame_amber",
+        "side": "tech_brass_machine_flame_amber",
+        "up": "tech_brass_top"
+      },
+      "model": "faces"
+    },
     "base:crusher": {
       "faces": {
         "down": "crusher_top",
@@ -11604,6 +11549,17 @@
         ]
       }
     },
+    "base:dc_bench_optical": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_bench"
+    },
     "base:dc_bench_t6": {
       "emission": 0.35,
       "faces": {
@@ -11614,6 +11570,17 @@
       },
       "model": "faces",
       "rig": "dc_bench"
+    },
+    "base:dc_rack_optical": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dc_rack"
     },
     "base:dc_rack_t6": {
       "emission": 0.35,
@@ -12925,6 +12892,17 @@
       },
       "render": "cutout"
     },
+    "base:desulfur_ladle": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "desulfur_ladle"
+    },
     "base:die_bonder_t5": {
       "emission": 0.35,
       "faces": {
@@ -13045,7 +13023,7 @@
       "faces": {
         "down": "deco_stone_brick",
         "side": "deco_stone_brick",
-        "up": "tech_timber_table_level_down_teal"
+        "up": "tech_timber_table_link_violet"
       },
       "model": "faces"
     },
@@ -13055,6 +13033,16 @@
         "down": "tech_hull_top",
         "front": "tech_hull_machine_branch_violet",
         "side": "tech_hull_machine_branch_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:dispatch_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_radar_amber",
+        "side": "tech_hull_control_radar_amber",
         "up": "tech_hull_top"
       },
       "model": "faces"
@@ -13911,45 +13899,6 @@
               4,
               16,
               9
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
-    "base:door_gate_controller": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_pearl_top",
-        "front": "tech_pearl_machine_door_frost",
-        "side": "tech_pearl_machine_door_frost",
-        "up": "tech_pearl_top"
-      },
-      "model": "faces"
-    },
-    "base:door_lock": {
-      "faces": {
-        "all": "metal_block"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "metal_block",
-              "front": "door_lock",
-              "up": "metal_block"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
             ]
           }
         ]
@@ -16509,6 +16458,16 @@
       },
       "model": "faces"
     },
+    "base:flare_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:flip_bonder_t6": {
       "emission": 0.35,
       "faces": {
@@ -17359,42 +17318,6 @@
         ]
       }
     },
-    "base:frame_inner_corner": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_layer": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_outer_corner": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_slab": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_slope": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
-    "base:frame_stair": {
-      "faces": {
-        "all": "tech_timber_shell_steel"
-      },
-      "model": "faces"
-    },
     "base:frame_stamper_t5": {
       "emission": 0.35,
       "faces": {
@@ -18070,6 +17993,17 @@
       },
       "model": "faces"
     },
+    "base:gas_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "gas_boiler"
+    },
     "base:gas_breakers": {
       "emission": 0.35,
       "faces": {
@@ -18107,12 +18041,6 @@
       "model": "cross",
       "render": "cutout",
       "texture": "gas_vent"
-    },
-    "base:gate_segment": {
-      "faces": {
-        "all": "tech_hull_shell_gold"
-      },
-      "model": "faces"
     },
     "base:gearbox": {
       "faces": {
@@ -18983,6 +18911,16 @@
     "base:glassy_rock": {
       "faces": {
         "all": "glassy_rock"
+      },
+      "model": "faces"
+    },
+    "base:glazed_brick_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -19967,6 +19905,17 @@
       },
       "model": "faces"
     },
+    "base:hot_stove": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hot_stove"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -20029,16 +19978,6 @@
           }
         ]
       }
-    },
-    "base:ignition_port": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_port_flame_crystal",
-        "side": "tech_hull_port_flame_crystal",
-        "up": "tech_hull_top"
-      },
-      "model": "faces"
     },
     "base:incinerator_large_controller_t3": {
       "emission": 0.35,
@@ -20381,6 +20320,17 @@
         ]
       }
     },
+    "base:ingot_mould": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ingot_mould"
+    },
     "base:injector_array_t3": {
       "emission": 0.35,
       "faces": {
@@ -20467,9 +20417,30 @@
       },
       "model": "faces"
     },
+    "base:iron_blast_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "iron_blast_furnace"
+    },
     "base:iron_block": {
       "faces": {
         "all": "iron_block"
+      },
+      "model": "faces"
+    },
+    "base:jig_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_wash_water_t3",
+        "side": "tech_pearl_machine_wash_water_t3",
+        "up": "tech_pearl_top_t3"
       },
       "model": "faces"
     },
@@ -22183,6 +22154,46 @@
       },
       "render": "cutout"
     },
+    "base:lime_floor_tile": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_pit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:lime_plaster_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:limestone": {
       "faces": {
         "all": "limestone"
@@ -22442,93 +22453,6 @@
       },
       "rig": "frame_loom"
     },
-    "base:mailbox": {
-      "faces": {
-        "all": "planks"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "workbench_leg"
-            },
-            "from": [
-              7,
-              0,
-              7
-            ],
-            "to": [
-              9,
-              8,
-              9
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              4,
-              8,
-              2
-            ],
-            "to": [
-              12,
-              14,
-              14
-            ]
-          },
-          {
-            "faces": {
-              "all": "bar_iron"
-            },
-            "from": [
-              5,
-              14,
-              3
-            ],
-            "to": [
-              11,
-              15,
-              13
-            ]
-          },
-          {
-            "faces": {
-              "all": "gold_bar"
-            },
-            "from": [
-              12,
-              10,
-              9
-            ],
-            "to": [
-              13,
-              15,
-              10
-            ]
-          },
-          {
-            "faces": {
-              "all": "soot"
-            },
-            "from": [
-              5.5,
-              11.5,
-              1.5
-            ],
-            "to": [
-              10.5,
-              12.5,
-              2
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
     "base:map_frame": {
       "faces": {
         "all": "map_chart"
@@ -22561,6 +22485,17 @@
         "all": "marble"
       },
       "model": "faces"
+    },
+    "base:mask_writer_t5": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t5",
+        "front": "tech_hull_control_beam_violet_t5",
+        "side": "tech_hull_control_beam_violet_t5",
+        "up": "tech_hull_top_t5"
+      },
+      "model": "faces",
+      "rig": "etch_cluster"
     },
     "base:mass_tank_t0": {
       "faces": {
@@ -22932,6 +22867,26 @@
         ]
       }
     },
+    "base:mortar_brick_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:mortar_cobble_wall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:moss_stone": {
       "faces": {
         "all": "moss_stone"
@@ -23200,6 +23155,16 @@
       },
       "model": "faces"
     },
+    "base:ore_root_10": {
+      "faces": {
+        "all": "ore_root_10"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_11": {
       "faces": {
         "all": "ore_root_8"
@@ -23240,6 +23205,26 @@
       },
       "model": "faces"
     },
+    "base:ore_root_5": {
+      "faces": {
+        "all": "ore_root_5"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_6": {
+      "faces": {
+        "all": "ore_root_6"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
     "base:ore_root_7": {
       "faces": {
         "all": "ore_root_7"
@@ -23253,6 +23238,16 @@
     "base:ore_root_8": {
       "faces": {
         "all": "ore_root_8"
+      },
+      "light": {
+        "color": "#ffb25a",
+        "level": 3
+      },
+      "model": "faces"
+    },
+    "base:ore_root_9": {
+      "faces": {
+        "all": "ore_root_9"
       },
       "light": {
         "color": "#ffb25a",
@@ -23652,12 +23647,6 @@
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
-      },
-      "model": "faces"
-    },
-    "base:phase_frame": {
-      "faces": {
-        "all": "tech_hull_shell_violet"
       },
       "model": "faces"
     },
@@ -25610,6 +25599,26 @@
         "front": "tech_hull_machine_person_crystal",
         "side": "tech_hull_machine_person_crystal",
         "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:polished_limestone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
+    "base:polished_stone": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
       },
       "model": "faces"
     },
@@ -27632,53 +27641,6 @@
       },
       "model": "faces"
     },
-    "base:relief_table": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_timber_top",
-        "front": "tech_timber_side",
-        "side": "tech_timber_side",
-        "up": "tech_timber_table_level_down_teal"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "tech_timber_side",
-              "down": "tech_timber_top",
-              "up": "tech_timber_table_level_down_teal"
-            },
-            "from": [
-              0,
-              12,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          },
-          {
-            "faces": {
-              "all": "tech_timber_side"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              12,
-              15
-            ]
-          }
-        ]
-      }
-    },
     "base:remote_station": {
       "emission": 0.35,
       "faces": {
@@ -28734,6 +28696,16 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:roaster_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
+    },
     "base:robot_arm": {
       "faces": {
         "all": "iron_block"
@@ -29695,35 +29667,6 @@
       },
       "model": "faces"
     },
-    "base:safe": {
-      "faces": {
-        "all": "metal_block"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "metal_block",
-              "front": "safe_front",
-              "up": "metal_block"
-            },
-            "from": [
-              0,
-              0,
-              0
-            ],
-            "to": [
-              16,
-              16,
-              16
-            ]
-          }
-        ]
-      },
-      "render": "cutout"
-    },
     "base:sampler_t2": {
       "emission": 0.35,
       "faces": {
@@ -30316,6 +30259,16 @@
         "front": "tech_timber_carved_shade_tubegreen",
         "side": "tech_timber_carved_shade_tubegreen",
         "up": "tech_timber_top"
+      },
+      "model": "faces"
+    },
+    "base:shaking_table_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces"
     },
@@ -31114,6 +31067,26 @@
       "model": "cross",
       "render": "cutout",
       "texture": "shrub"
+    },
+    "base:sieve": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_wash_water",
+        "side": "tech_pearl_machine_wash_water",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:sieve_t2": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
+      },
+      "model": "faces"
     },
     "base:signal_cable": {
       "emission": 0.35,
@@ -46660,6 +46633,16 @@
       },
       "model": "faces"
     },
+    "base:specialty_birch_curl": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_birch_curl"
+    },
+    "base:specialty_blue_flax": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_blue_flax"
+    },
     "base:specialty_deep_glow_lichen": {
       "light": {
         "color": "#7eeaf0",
@@ -46688,6 +46671,26 @@
       "render": "cutout",
       "texture": "specialty_frost_moss"
     },
+    "base:specialty_gilt_fungus": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_gilt_fungus"
+    },
+    "base:specialty_heather": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_heather"
+    },
+    "base:specialty_latex_gourd": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_latex_gourd"
+    },
+    "base:specialty_magnet_weed": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_magnet_weed"
+    },
     "base:specialty_near_rime_flower": {
       "model": "cross",
       "render": "cutout",
@@ -46697,6 +46700,21 @@
       "model": "cross",
       "render": "cutout",
       "texture": "specialty_near_spore_bloom"
+    },
+    "base:specialty_nectar_cup": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_nectar_cup"
+    },
+    "base:specialty_oil_spike": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_oil_spike"
+    },
+    "base:specialty_peat_clod": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_peat_clod"
     },
     "base:specialty_realm_1": {
       "model": "cross",
@@ -46756,10 +46774,40 @@
       "render": "cutout",
       "texture": "specialty_reef_tundra"
     },
+    "base:specialty_resin_knot": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_resin_knot"
+    },
     "base:specialty_resin_vine": {
       "model": "cross",
       "render": "cutout",
       "texture": "specialty_resin_vine"
+    },
+    "base:specialty_saltbush": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_saltbush"
+    },
+    "base:specialty_snow_salt": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_snow_salt"
+    },
+    "base:specialty_tannin_bark": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_tannin_bark"
+    },
+    "base:specialty_water_willow": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_water_willow"
+    },
+    "base:specialty_wax_berry": {
+      "model": "cross",
+      "render": "cutout",
+      "texture": "specialty_wax_berry"
     },
     "base:spent_rod_cask": {
       "emission": 0.35,
@@ -47499,6 +47547,17 @@
       "model": "faces",
       "rig": "coke_oven"
     },
+    "base:steel_converter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_ore_copper",
+        "side": "tech_hull_control_ore_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steel_converter"
+    },
     "base:steel_converter_t3": {
       "emission": 0.35,
       "faces": {
@@ -48052,6 +48111,16 @@
         "down": "tank_top",
         "side": "tank_side",
         "up": "tank_top"
+      },
+      "model": "faces"
+    },
+    "base:tanning_vat": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_timber_top",
+        "front": "tech_timber_carved_bucket_violet",
+        "side": "tech_timber_carved_bucket_violet",
+        "up": "tech_timber_top"
       },
       "model": "faces"
     },
@@ -49048,6 +49117,26 @@
       },
       "model": "faces"
     },
+    "base:transfer_node_even": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_swap_amber",
+        "side": "tech_hull_port_swap_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:transfer_node_near": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_arrow_out_teal",
+        "side": "tech_hull_port_arrow_out_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:transfer_retriever": {
       "emission": 0.35,
       "faces": {
@@ -49505,6 +49594,17 @@
       },
       "model": "faces",
       "rig": "truck_final"
+    },
+    "base:tunnel_kiln": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tunnel_kiln"
     },
     "base:turbine_condensate_outlet_t3": {
       "emission": 0.35,
@@ -52771,6 +52871,20 @@
       "model": "faces",
       "rig": "voyage_console"
     },
+    "base:voyage_console_deep": {
+      "faces": {
+        "all": "voyage_console_deep"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
+    "base:voyage_console_near": {
+      "faces": {
+        "all": "voyage_console_near"
+      },
+      "model": "faces",
+      "rig": "voyage_console"
+    },
     "base:voyage_drill": {
       "faces": {
         "all": "voyage_drill"
@@ -53100,6 +53214,16 @@
       },
       "model": "faces",
       "rig": "flotation_bank"
+    },
+    "base:waste_disposer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:water": {
       "animation": "water",

@@ -141,6 +141,7 @@ const STATIONS: &[&str] = &[
     "wafer_saw_t7",
     "wafer_cleaner_t5",
     "wafer_implanter_t5",
+    "mask_writer_t5",
     "film_coater_t5",
     "wafer_stepper_t5",
     "wafer_stepper_t6",

@@ -6,8 +6,8 @@ use serde_json::Value;
 /// 主世界矿脉里能挖到、但通用原料表没列的矿。
 const VEIN_ORES: [&str; 3] = ["ore_gold", "ore_lead", "ore_silver"];
 
-/// 配方之外、靠探索、养殖和采集得到的料，通用原料表没列。
-const GATHERED: [&str; 10] = [
+/// 配方之外、靠探索、养殖和采集得到的料，通用原料表没列。末尾两样是乏燃料水池和干式贮存场的产物。
+const GATHERED: [&str; 12] = [
     "ore_chromium",
     "ore_uranium",
     "deep_crystal",
@@ -18,6 +18,8 @@ const GATHERED: [&str; 10] = [
     "comb_compost",
     "cell_t2_empty",
     "cell_t3_empty",
+    "fission_rod_cooled",
+    "fission_rod_aged",
 ];
 
 /// 工厂支线各章里每条完成条件点名的物品或方块；任选项只要有一个做得出来。

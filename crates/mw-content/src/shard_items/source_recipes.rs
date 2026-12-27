@@ -13,6 +13,7 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 mod orbital;
+mod specialty;
 
 /// 基础熔炉的工位名。
 const HEARTH: &str = "furnace";
@@ -24,6 +25,7 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "nickel_ore", 1, "ingot_nickel", 4000),
     // 钨不直接出锭：先碎成精矿，再经化工浸出、氢还原和烧结（`shell_chem.json`）。
     ("crusher", "ore_tungsten", 1, "tungsten_concentrate", 4000),
+    ("separator_t3", "ore_iridium", 1, "mat_iridium", 8000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。
     ("furnace_t2", "alum_liquor", 2, "alumina", 4000),
@@ -101,5 +103,8 @@ pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             let id = format!("{PROVISIONAL_PREFIX}source_{input}_to_{output}");
             build_row(id, station, input, count, output, time_ms)
         });
-    base.chain(ores).chain(orbital::recipes(exists)).collect()
+    base.chain(ores)
+        .chain(orbital::recipes(exists))
+        .chain(specialty::recipes(exists))
+        .collect()
 }

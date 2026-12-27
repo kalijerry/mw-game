@@ -12,7 +12,7 @@ use mw_runtime::{shift, Coord};
 use std::collections::BTreeMap;
 
 mod staged;
-pub use staged::{craft_stage, hopper_stage};
+pub use staged::{craft_stage, hopper_stage, hopper_stage_with_output};
 
 /// 漏斗的格数。
 pub const HOPPER_SLOTS: usize = 5;
@@ -87,6 +87,10 @@ pub trait HopperWorld {
     }
 }
 
+/// 从普通容器以外的出货盘预留一件通过空位检查的成品，不能反向投料。
+pub type TakeOutput<'a> =
+    dyn FnMut([Coord; 3], &dyn Fn(ItemStack) -> bool) -> Option<ItemStack> + 'a;
+
 type Fresh = BTreeMap<([Coord; 3], usize), u32>;
 
 /// 让 `hoppers`（按给出的顺序）各搬运一个周期，返回是否搬动过东西。
@@ -94,6 +98,15 @@ pub fn step_hoppers(
     world: &mut dyn HopperWorld,
     hoppers: &[[Coord; 3]],
     items: &ItemRegistry,
+) -> bool {
+    step_with_output(world, hoppers, items, &mut |_, _| None)
+}
+
+fn step_with_output(
+    world: &mut dyn HopperWorld,
+    hoppers: &[[Coord; 3]],
+    items: &ItemRegistry,
+    take: &mut TakeOutput<'_>,
 ) -> bool {
     let mut fresh = Fresh::new();
     let mut moved = false;
@@ -107,7 +120,24 @@ pub fn step_hoppers(
         let front = shift(pos, out);
         let above = [pos[0], pos[1] + 1, pos[2]];
         moved |= transfer(world, pos, (pos, front), out[1] < 0, items, &mut fresh);
-        moved |= transfer(world, pos, (above, pos), true, items, &mut fresh);
+        let Some(name) = world.block_name(above) else {
+            continue;
+        };
+        if port(name).is_some() {
+            moved |= transfer(world, pos, (above, pos), true, items, &mut fresh);
+        } else if name != "base:air" && world.allows(pos, above) && world.allows(pos, pos) {
+            let Some(mut slots) = world.slots(pos) else {
+                continue;
+            };
+            let space = |one| room(&slots, Port::Store, true, &one, items);
+            if let Some(one) = take(above, &|one| space(one).is_some()) {
+                let j = space(one).expect("出货盘只预留放得下的一件");
+                slots[j] = Some(one.with_count(slots[j].map_or(1, |s| s.count + 1)));
+                *fresh.entry((pos, j)).or_default() += 1;
+                world.set_slots(pos, slots);
+                moved = true;
+            }
+        }
     }
     moved
 }

@@ -41,6 +41,7 @@
 | `pack_items` | 物品图标总表 | palette、iso、icons_survival |
 | `pack_item_rules` | 成族物品的规则表：名字对应外形、颜色、符号 | `pack_item_rules_wide` |
 | `pack_item_rules_wide` | 规则表末尾按整族匹配的宽规则 | 无 |
+| `pack_rule_files` | 读 `tools/pack_rules/` 里按主题分文件的规则 | 无 |
 | `pack_item_forms`、`pack_item_forms_soft` | 成族物品的外形（硬质零件、容器与软质物品） | palette |
 | `pack_item_looks` | 按规则表画出图标 | item_rules、item_forms、icon_kit、glyphs、food |
 | `pack_extra` | 其余方块贴图与管线贴图总表 | palette、terrain、machines、tubes |

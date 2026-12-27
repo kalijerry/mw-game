@@ -46,9 +46,12 @@ impl VoxelUi {
                         keys: listed,
                     }
                 } else if item.starts_with("cover_pump") {
-                    CoverWant::Pump {
-                        pull,
-                        tier: tier(item),
+                    let tier = tier(item);
+                    let outlet = num(form.values.get(1)).clamp(1, u32::from(u8::MAX)) as u8;
+                    if outlet == 1 {
+                        CoverWant::Pump { pull, tier }
+                    } else {
+                        CoverWant::PumpAt { pull, tier, outlet }
                     }
                 } else if item == "cover_meter" {
                     let Some(&key) = listed.first() else {

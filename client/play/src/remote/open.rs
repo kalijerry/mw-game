@@ -45,6 +45,11 @@ impl VoxelGame {
         let Some(id) = self.block(at) else {
             return ask;
         };
+        // 快速投料也会单独询问这里。砂轮只接收手摇指令，没有机器窗口。
+        #[cfg(feature = "factory")]
+        if self.registry.lookup(mw_packs::GRINDSTONE) == Some(id) {
+            return ask;
+        }
         if self
             .dim
             .simulation

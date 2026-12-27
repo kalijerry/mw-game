@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -50,7 +53,14 @@ const CROPS: &[&str] = &[
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
-const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
+const OTHERS: &[&str] = &[
+    "tool_wrench",
+    "tool_sword",
+    "tool_sickle",
+    "blueprint",
+    // 没有对应机制的通用热锭：小冶炼炉按矿种出热铁锭、热铜锭（#4876）。
+    "hot_ingot",
+];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
 /// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
@@ -156,6 +166,37 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
+/// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
+pub(crate) const FARM: &[&str] = &[
+    "wild_nut_tree",
+    "wild_citrus_tree",
+    "wild_fruit_tree",
+    "wild_maple",
+    "wild_giant_tree",
+    "greenhouse_shell",
+    "greenhouse_slot",
+    "greenhouse_port_item",
+    "greenhouse_port_fluid",
+    "greenhouse_port_power",
+    "farm_port_item_t2",
+    "farm_port_fluid_t2",
+    "greenhouse_climate_module_t3",
+    "greenhouse_climate_module_t4",
+    "greenhouse_module_fert_t3",
+    "climate_hood_temp_up_t2",
+    "climate_hood_temp_down_t2",
+    "climate_hood_humid_up_t2",
+    "climate_hood_humid_down_t2",
+    "climate_probe",
+    "shade_hood",
+    "grow_lamp_t1",
+    "tender_t1",
+    "grain_bin",
+    "hay_bale",
+    "planks_resin",
+];
+
 /// 涂色、蓝图、灯具里和现有功能重复的：染料与涂料、蓝图、接电的灯已经做了这些事。
 const DUPLICATES: &[&str] = &[
     "brush_paint",
@@ -182,6 +223,33 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
+    "relief_table",
+    "safe",
+    "mailbox",
+    "door_lock",
+    "armor_stand",
+    "bridge_arm",
+    "ignition_port",
+    "gate_segment",
+    "door_gate_controller",
+    "phase_frame",
+    "frame_slope",
+    "frame_inner_corner",
+    "frame_outer_corner",
+    "frame_slab",
+    "frame_stair",
+    "frame_layer",
+];
+
+/// 魔法线里重复或没有规则可接的（#4894 #4890）：缓冲、水行、踏阶和缝纫台的改装件做的是同一件事；
+/// 游戏没有负重上限，负重基料和药剂无处生效。
+const MAGIC: &[&str] = &[
+    "module_cushion",
+    "module_gill",
+    "module_step",
+    "brew_base_carry",
+    "potion_carry",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
@@ -189,40 +257,7 @@ pub(crate) fn is_unbuilt(key: &str) -> bool {
     UNBUILT.contains(&key)
 }
 
-// 实际奖励袋、成就走经济系统的玩家记录。任务书已有提交与观察入口。
-// 没有交互的房间标记和设备只保留旧世界的方块编号。
-pub(crate) const VAULT_LEGACY: &[&str] = &[
-    "exchange_machine",
-    "notice_board",
-    "pattern_chest",
-    "quest_observe_station",
-    "quest_submit_station",
-    "reward_bag_boost",
-    "reward_bag_t1",
-    "reward_bag_t2",
-    "reward_bag_t3",
-    "reward_bag_t4",
-    "trophy_challenge_low_energy",
-    "trophy_challenge_no_area_builder",
-    "trophy_drill_max",
-    "trophy_first_blueprint",
-    "trophy_first_elite",
-    "trophy_first_hover",
-    "trophy_first_structure",
-    "trophy_first_vault",
-    "trophy_output_record",
-    "trophy_shield_block",
-    "trophy_tier_t1",
-    "trophy_tier_t2",
-    "trophy_tier_t3",
-    "trophy_tier_t4",
-    "trophy_tier_t5",
-    "trophy_tier_t6",
-    "vault_room_circuit",
-    "vault_room_sequence",
-    "vault_room_sweep",
-];
-
+pub(crate) mod vault;
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -232,9 +267,12 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(BIOME)
+            .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
-            .chain(VAULT_LEGACY)
+            .chain(vault::VAULT_LEGACY)
+            .chain(MAGIC)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -250,9 +288,12 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || BIOME.contains(&key)
+        || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)
-        || VAULT_LEGACY.contains(&key)
+        || vault::VAULT_LEGACY.contains(&key)
+        || MAGIC.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

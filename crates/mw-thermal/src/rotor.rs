@@ -5,7 +5,7 @@ pub struct Rotor {
     pub peak_permille: u64,
     pub life_s: u64,
 }
-pub const ROTORS: [Rotor; 4] = [
+pub const ROTORS: [Rotor; 5] = [
     Rotor {
         id: "iron",
         best_ml_s: 200,
@@ -29,6 +29,12 @@ pub const ROTORS: [Rotor; 4] = [
         best_ml_s: 1600,
         peak_permille: 900,
         life_s: 160 * 3600,
+    },
+    Rotor {
+        id: "superalloy",
+        best_ml_s: 3200,
+        peak_permille: 920,
+        life_s: 320 * 3600,
     },
 ];
 

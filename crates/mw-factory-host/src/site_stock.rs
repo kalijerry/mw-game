@@ -3,6 +3,7 @@
 //! 站点只需在视图上实现 [`Stocked`] 并认 `unload 物品 件数` 命令；盘由本宿主持有、随档。
 //! 盘只出不进；方块拆除时盘里的东西掉落。
 
+mod ports;
 mod tray;
 
 use crate::SiteHost;
@@ -31,6 +32,7 @@ pub(crate) struct StockWatch {
     accepts: fn(&SiteHost, BlockPos, &str) -> u64,
     pub(crate) held: fn(&SiteHost, BlockPos) -> Vec<(String, u64)>,
     target: &'static str,
+    ports: bool,
 }
 
 fn stock<V: Stocked + Send + Sync + 'static>(host: &SiteHost) -> Stocks {
@@ -64,7 +66,21 @@ pub(crate) fn lock(shelf: &Shelf) -> std::sync::RwLockWriteGuard<'_, Tray> {
 impl SiteHost {
     /// 登记 `target` 站点（视图类型 `V`）出货：之后它做出的东西进出货盘。
     pub fn watch_stock<V: Stocked + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.register_stock::<V>(target, false);
+    }
+
+    /// 和普通出货盘一样，另允许漏斗和库网导入口从相邻方块取成品。
+    pub fn watch_port_stock<V: Stocked + Send + Sync + 'static>(&mut self, target: &'static str) {
+        self.register_stock::<V>(target, true);
+    }
+
+    fn register_stock<V: Stocked + Send + Sync + 'static>(
+        &mut self,
+        target: &'static str,
+        ports: bool,
+    ) {
         self.stocks.push(StockWatch {
+            ports,
             stock: stock::<V>,
             accepts: accepts::<V>,
             held: held::<V>,

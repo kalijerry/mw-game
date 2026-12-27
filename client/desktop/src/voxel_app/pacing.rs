@@ -13,6 +13,8 @@ impl Play {
         self.pacer
             .stay_awake(!self.window.has_focus() && crate::debugger::running());
         crate::probe::session(self.net.as_ref(), self.host.is_some());
+        // 等待时间单独记，不当成干活的分段。
+        let _zone = mw_telemetry::trace::Span::named("pace");
         let start = std::time::Instant::now();
         self.pacer.wait(cap);
         crate::trace::waited(start.elapsed());
