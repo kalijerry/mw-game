@@ -29,13 +29,7 @@ pub(in crate::authority) fn redo(
             .factory
             .as_mut()
             .ok_or_else(|| anyhow!("no factory line"))?;
-        let at = BlockPos::new(pos[0], pos[1], pos[2]);
-        if !host.vault_apply(pos, &op)
-            && !host.vault.as_mut().is_some_and(|v| {
-                v.net
-                    .replay_suspended_order(at, &op, &v.items, Some(&host.state))
-            })
-        {
+        if !host.vault_apply(pos, &op) {
             eprintln!("mw-network: 重放库网操作没有成功，已略过：{op:?}");
         }
         if let Some(v) = host.vault.as_mut() {
