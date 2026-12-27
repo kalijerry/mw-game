@@ -27,7 +27,7 @@ impl VaultNet {
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
     ) -> CardBook {
-        book(self, items, term, &self.paused_assemblies, &|at| {
+        book(self, items, term, &|at| {
             machines::neighbor(factory, at).is_some()
         })
     }
@@ -120,22 +120,12 @@ impl VaultNet {
         items: &ItemRegistry,
         factory: Option<&FactoryState>,
     ) -> bool {
-        let book = self.cards_of(term, items, factory);
-        self.submit_order(term, item, qty, book)
-    }
-
-    pub(super) fn submit_order(
-        &mut self,
-        term: BlockPos,
-        item: Key,
-        qty: u64,
-        book: CardBook,
-    ) -> bool {
         let request = [Request {
             medium: Medium::Item,
             key: item,
             qty,
         }];
+        let book = self.cards_of(term, items, factory);
         if self.orders.list.len() >= MAX_ORDERS {
             return false;
         }

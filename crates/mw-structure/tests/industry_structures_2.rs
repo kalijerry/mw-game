@@ -47,7 +47,6 @@ fn eleven_blueprints_map_to_their_controller_ranges() {
             "base:smelter_controller_t4"
         ]
     );
-    assert_eq!(controllers_of("base:blueprint_beam").len(), 4);
     assert_eq!(controllers_of("base:blueprint_forming").len(), 5);
     assert!(controllers_of("base:blueprint_unknown").is_empty());
     for e in bps {

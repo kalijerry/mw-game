@@ -4,7 +4,7 @@ use super::shell_recipes::shell_tier;
 
 /// 不给合成配方的壳：创造电源只在创造物品栏里；矿石和地热热源是世界里长出来的，
 /// 用铁板造不出铀矿；红热和降温的钢坯是炼钢时才有的样子。
-pub const NOT_CRAFTED: [&str; 11] = [
+pub const NOT_CRAFTED: [&str; 7] = [
     "creative_source",
     "ore_uranium",
     "ore_bauxite",
@@ -12,11 +12,6 @@ pub const NOT_CRAFTED: [&str; 11] = [
     "geothermal_vent",
     "hot_steel",
     "cooling_steel",
-    // 束能窗口尚未接入工厂，保留旧存档的物品与方块。
-    "beam_controller_t4",
-    "beam_controller_t5",
-    "beam_controller_t6",
-    "beam_controller_t7",
 ];
 
 /// 键里没写档位、或写的档位比时代早的机器，最早从哪个时代起：`(键的开头, 档位)`。

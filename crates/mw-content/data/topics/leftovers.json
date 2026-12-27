@@ -1,0 +1,18 @@
+{
+  "retired": [
+    "hammer",
+    "pack_linked",
+    "part_disk_blank",
+    "part_freq_crystal",
+    "part_lock_cylinder"
+  ],
+  "unbuilt": [
+    "beam_controller_t4",
+    "beam_controller_t5",
+    "beam_controller_t6",
+    "beam_controller_t7",
+    "skep",
+    "wild_hive",
+    "wild_mushroom_patch"
+  ]
+}

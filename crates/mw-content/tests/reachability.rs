@@ -150,8 +150,6 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         )
         // 生物档案由采样针从活物身上取。
         .chain(["bird", "hoofed", "predator", "shore", "beast"].map(|g| format!("archive_{g}")))
-        // #5119：束能腔还没有工场工序，#5171 撤下了配方，物品和编号保留。
-        .chain((4..=7).map(|t| format!("beam_controller_t{t}")))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。

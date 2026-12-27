@@ -795,6 +795,44 @@
       ]
     },
     {
+      "id": "machine:vehicle_air_airship",
+      "chapter": "machine:vehicle_air",
+      "title": {
+        "zh": "飞艇出库",
+        "en": "Airship off the mast"
+      },
+      "desc": {
+        "zh": "飞机厂加气囊缝制台和系留吊架，不用机翼就能出整架飞艇。飞得慢，但能悬停装货。",
+        "en": "Add an envelope table and a mooring frame to the aircraft plant to build airships without wings. Slow, but they hover while loading."
+      },
+      "pos": [
+        6,
+        3
+      ],
+      "requires": [
+        "machine:vehicle_air_balloon"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vehicle_kit_airship",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vehicle_burner",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "item": "vehicle_envelope",
+          "count": 64
+        }
+      ]
+    },
+    {
       "id": "machine:vehicle_land_road_first",
       "chapter": "machine:vehicle_land",
       "title": {

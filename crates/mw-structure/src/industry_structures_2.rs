@@ -13,7 +13,7 @@ pub const ROOM_COOLANT_ML_PER_S: u64 = 10;
 pub const COOLER_COOLANT_ML_PER_INGOT: u64 = 30;
 
 /// 12 种结构蓝图：蓝图 id、控制器 id 前缀、控制器最低与最高档位。
-pub const BLUEPRINTS: [(&str, &str, u8, u8); 11] = [
+pub const BLUEPRINTS: [(&str, &str, u8, u8); 10] = [
     ("base:blueprint_smelter", "base:smelter_controller", 1, 4),
     ("base:blueprint_forming", "base:forming_controller", 2, 6),
     ("base:blueprint_foundry", "base:foundry_controller", 3, 6),
@@ -44,7 +44,6 @@ pub const BLUEPRINTS: [(&str, &str, u8, u8); 11] = [
         1,
         4,
     ),
-    ("base:blueprint_beam", "base:beam_controller", 4, 7),
 ];
 
 /// 蓝图 `blueprint_id` 对应的全部控制器 id，按档位升序；不是蓝图返回空。
