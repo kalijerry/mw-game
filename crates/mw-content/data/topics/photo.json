@@ -1,0 +1,11 @@
+{
+  "names": { "xray_film": "射线胶片" },
+  "dump_fluids": ["silver_emulsion", "fixer", "spent_fixer"],
+  "fluids": ["silver_emulsion", "fixer", "spent_fixer"],
+  "fluid_recipes": [
+    {"key": "make_silver_emulsion", "station": "chem_controller", "items": [["powder_silver", 1]], "inputs": [["nitric_acid", 500]], "outputs": [["silver_emulsion", 500]], "time_ms": 8000, "energy": 320},
+    {"key": "coat_xray_film", "station": "chem_controller", "items": [["film_polyethylene", 2]], "inputs": [["silver_emulsion", 125]], "outputs": [], "item_outputs": [["xray_film", 4]], "time_ms": 8000, "energy": 320},
+    {"key": "mix_fixer", "station": "chem_controller", "items": [["powder_sulfur", 1]], "inputs": [["water", 1000]], "outputs": [["fixer", 1000]], "time_ms": 4000, "energy": 160},
+    {"key": "recover_fixer_silver", "station": "chem_controller", "inputs": [["spent_fixer", 4000]], "outputs": [], "item_outputs": [["powder_silver", 1]], "time_ms": 8000, "energy": 320}
+  ]
+}

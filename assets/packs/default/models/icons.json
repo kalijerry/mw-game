@@ -12895,6 +12895,10 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:xray_film",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:yarn",
       "texture": "item/wire"
     },
