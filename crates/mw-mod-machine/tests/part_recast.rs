@@ -91,13 +91,7 @@ fn each_board_tier_has_its_own_process() {
         &[("plate_aluminum", 1), ("wire", 4)],
         ("molten_aluminum", 200),
     );
-    make(
-        "control_board",
-        5,
-        foundry,
-        &[("plate_titanium", 1)],
-        ("molten_nickel", 100),
-    );
+    // 五档控制板只能用成品芯片在装配机上装，没有自己的浇铸工艺。
     make(
         "control_board",
         6,

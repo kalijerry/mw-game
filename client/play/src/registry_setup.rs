@@ -206,6 +206,7 @@ pub(crate) fn build_noting(
     mw_sandbox::enchant::register_enchant_blocks(&mut registry)?;
     mw_sandbox::mainline_blocks::register_mainline_blocks(&mut registry)?;
     mw_sandbox::utility_blocks::register_utility_blocks(&mut registry)?;
+    mw_sandbox::omni::register_omni_block(&mut registry)?;
     for name in crate::models::apply(&mut registry, models, registered_factory, registered_vault)? {
         eprintln!("资源包有模型但方块表没有：{name}");
     }

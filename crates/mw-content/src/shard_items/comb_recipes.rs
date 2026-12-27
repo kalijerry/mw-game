@@ -3,7 +3,7 @@
 //! 分片 `bio-cls-comb-later` 给每种蜂巢一条离心配方：一个蜂巢出一种主产物和（多数）一份蜂蜡，
 //! 数量按四分之一份单位给出，工时与功率分片没有声明，用 [`STATION_BALANCE`] 的暂定值。
 //! 配方直接从分片读取，不在这里抄一遍。物品配方只有一个产出，第二产出由 [`comb_byproducts`] 并入机器配方；
-//! 产出里有流体（如蜜酒基液）的配方，现有物品配方出不了流体，暂跳过。编号带 `shardm_comb_` 前缀。
+//! 产出里有流体（如蜜酒基液）的配方，现有物品配方出不了流体，暂跳过。扩充蜂种的去处见 `bee_combs`。编号带 `shardm_comb_` 前缀。
 
 use serde_json::{json, Value};
 
@@ -64,6 +64,19 @@ fn read(exists: &impl Fn(&str) -> bool) -> Vec<Comb> {
                 comb,
                 main: outs[0].clone(),
                 side: outs.get(1).cloned(),
+            });
+        }
+    }
+    for (comb, item, n) in super::bee_combs::spins() {
+        if exists(&comb) && exists(&item) {
+            out.push(Comb {
+                id: format!(
+                    "{PROVISIONAL_PREFIX}comb_{}",
+                    comb.trim_start_matches("comb_")
+                ),
+                comb,
+                main: (item, n),
+                side: None,
             });
         }
     }

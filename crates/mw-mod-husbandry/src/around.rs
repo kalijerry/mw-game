@@ -4,7 +4,7 @@ use mw_runtime::sites::world_link::{Outbox, WorldRequest, MAX_READ};
 use std::collections::BTreeSet;
 
 /// 突变条件会找的近旁方块；宿主只认这些名字（与 `data/bees.json` 由测试对照）。
-pub const NEAR_BLOCKS: [&str; 7] = [
+pub const NEAR_BLOCKS: [&str; 30] = [
     "base:leaves_fruit",
     "base:crop_stick",
     "base:composter",
@@ -12,6 +12,29 @@ pub const NEAR_BLOCKS: [&str; 7] = [
     "base:flower_red",
     "base:flower_yellow",
     "base:flower_blue",
+    "base:ore_coal",
+    "base:ore_iron",
+    "base:ore_sulfur",
+    "base:ore_quartz",
+    "base:ore_copper",
+    "base:ore_tin",
+    "base:ore_lead",
+    "base:ore_zinc",
+    "base:ore_nickel",
+    "base:ore_silver",
+    "base:ore_gold",
+    "base:ore_bauxite",
+    "base:ore_chromium",
+    "base:ore_tungsten",
+    "base:ore_uranium",
+    "base:flower_orange",
+    "base:flower_green",
+    "base:flower_cyan",
+    "base:flower_lime",
+    "base:flower_teal",
+    "base:flower_azure",
+    "base:flower_rose",
+    "base:flower_magenta",
 ];
 
 /// 查看半径，与突变条件一致。

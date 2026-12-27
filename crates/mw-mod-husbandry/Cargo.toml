@@ -14,3 +14,6 @@ mw-husbandry.workspace = true
 mw-individual.workspace = true
 mw-items.workspace = true
 mw-world.workspace = true
+
+[dev-dependencies]
+mw-content.workspace = true
