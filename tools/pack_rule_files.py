@@ -28,3 +28,10 @@ def topic_rules(kind, folder=FOLDER):
                 owner[key] = path.name
             lines.append(line)
     return lines
+
+
+def topic_keys(kind, topic, folder=FOLDER):
+    """Every key one topic file has a rule for, in file order."""
+    lines = (folder / kind / f"{topic}.txt").read_text(encoding="utf-8").splitlines()
+    rules = [line for line in map(str.strip, lines) if line and not line.startswith("#")]
+    return tuple(key for line in rules for key in line.partition(" | ")[0].split("|"))

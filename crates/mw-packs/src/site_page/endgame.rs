@@ -1,10 +1,15 @@
 //! 终局设备的页面：状态放第一行，缺什么直接写出来。
 
+mod hot_line;
+
 use super::{SiteAction, SitePage, SiteValue};
 use mw_mod_endgame_site::{
     Blocked, CatalystReading, CatalystWait, EndgameView, Node, ResolverReading, TowerReading,
     TowerStatus, BATCH_STEPS, FED_STEPS, FULL_STEPS, GRAVITY_PRESS, WARP_GATE_CORE,
 };
+
+pub use hot_line::hot_line_page;
+pub(super) use hot_line::is_block as is_hot_line;
 
 const TOWER_CORE: &str = "base:vault_core";
 const CATALYST_CONTROLLER: &str = "base:catalyst_forge_controller";

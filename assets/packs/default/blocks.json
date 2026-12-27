@@ -21035,6 +21035,17 @@
       },
       "model": "faces"
     },
+    "base:heavy_target_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "heavy_target_station"
+    },
     "base:helium_purifier_t6": {
       "emission": 0.35,
       "faces": {
@@ -24957,6 +24968,39 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:nuclide_fixer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "nuclide_fixer"
+    },
+    "base:nuclide_latch": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "nuclide_latch"
+    },
+    "base:nuclide_splitter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "nuclide_splitter"
     },
     "base:nursery_t2": {
       "emission": 0.35,
@@ -50681,6 +50725,17 @@
       },
       "render": "cutout"
     },
+    "base:target_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "target_cooler"
+    },
     "base:template_writer_t4": {
       "emission": 0.35,
       "faces": {
@@ -51598,6 +51653,28 @@
         "up": "tech_hull_top"
       },
       "model": "faces"
+    },
+    "base:transfer_tube": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "transfer_tube"
+    },
+    "base:transfer_tube_t7": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "transfer_tube_t7"
     },
     "base:transformer_t1": {
       "emission": 0.35,
