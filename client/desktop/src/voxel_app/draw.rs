@@ -39,7 +39,7 @@ impl Play {
         });
         self.sync_chunk_diag(&out.meshes);
         self.on_life(&out, dt);
-        self.show_fx(&out, dt);
+        timed("fx", || self.show_fx(&out, dt));
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         let seconds = (now - self.start).as_secs_f32();
@@ -49,15 +49,17 @@ impl Play {
         });
         self.gpu.set_time_of_day(self.overlay.clock.fraction());
         self.hold_weather();
-        self.gpu
-            .update_weather(&mut self.weather, &self.game, out.camera.eye, dt);
+        timed("weather", || {
+            self.gpu
+                .update_weather(&mut self.weather, &self.game, out.camera.eye, dt)
+        });
         let stats = self.game.stats();
         self.sync_overlay();
-        self.sync_map();
-        self.update_goal();
+        timed("map", || self.sync_map());
+        timed("goal", || self.update_goal());
         let notice = self.notice_line(now);
-        self.update_look(&out, input.movement.sneak);
-        let cargo = self.cargo_marks();
+        timed("look", || self.update_look(&out, input.movement.sneak));
+        let cargo = timed("cargo", || self.cargo_marks());
         let (mut raw, camera) = (self.egui_input(), self.camera_view(&out));
         let k = self.window.scale_factor() as f32;
         let logical_size = (size.width as f32 / k, size.height as f32 / k);
@@ -99,7 +101,7 @@ impl Play {
             }
             raw.events.clear();
         }
-        self.update_hand(&out, &input, camera, dt);
+        timed("hand", || self.update_hand(&out, &input, camera, dt));
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -145,8 +147,10 @@ impl Play {
         people.seen.extend(others);
         self.moving.people = people;
         self.moving.debris = self.blasts.meshes(&self.game);
-        self.gpu
-            .draw_moving(&mut self.moving, &mut self.game, &out.actors, &frame);
+        timed("moving", || {
+            self.gpu
+                .draw_moving(&mut self.moving, &mut self.game, &out.actors, &frame)
+        });
         self.gpu.draw_cracks(&self.game, &out, cmd, &digs);
         #[cfg(feature = "factory")]
         self.gpu.set_breach(self.vui.site_gaps());

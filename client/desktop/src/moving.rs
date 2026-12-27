@@ -46,6 +46,7 @@ impl Cast {
     pub(crate) fn preview() -> Self {
         let mut cast = Self::default();
         cast.choice.preview = true;
+        cast.outline.wait();
         cast
     }
 

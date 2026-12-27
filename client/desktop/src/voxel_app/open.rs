@@ -30,6 +30,7 @@ impl Play {
         let focused = window.has_focus();
         window.request_redraw();
         let now = Instant::now();
+        crate::trace::entered();
         let mut play = Self {
             window,
             gui,

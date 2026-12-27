@@ -101,11 +101,12 @@ impl ChunkStreamer {
         let now = Instant::now();
         self.wanting_mesh
             .begin_scan(now, !self.interactive_dirty.is_empty());
-        let snapshots = self.depth.per_frame(self.cfg.max_snapshots);
+        let max_meshing = self.max_meshing();
+        let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
+        let snapshots = (self.depth).batch(base, threads, max_meshing, self.meshing);
         let mut budget = snapshots;
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
         let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));
-        let max_meshing = self.max_meshing();
         let mut deferred = Vec::new();
         let mut unready = Vec::new();
         let mut interactive_jobs = Vec::new();
