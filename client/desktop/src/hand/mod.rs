@@ -5,14 +5,18 @@
 pub(crate) mod assets;
 mod fixtures;
 mod floodlight;
+pub(crate) mod shelf;
 
-use assets::{Assets, Thing};
+#[cfg(test)]
+use assets::Assets;
+use assets::Thing;
 use glam::{DVec3, Mat3, Mat4, Vec3};
 use mw_graphics::viewmodel::{HandFrame, HandLight, HandVertex, FLAME_IMAGE};
 use mw_graphics::Renderer;
 use mw_items::{ItemRegistry, ItemStack};
 use mw_play::VoxelGame;
 use mw_scene::voxel::held::{self, HandMotion, Quad};
+use shelf::Shelf;
 
 /// 手臂在手里的朝向：从握点向右下方伸回身边。
 fn arm_turn(empty: bool) -> Mat4 {
@@ -44,8 +48,8 @@ pub struct View<'a> {
 pub struct Hand {
     motion: HandMotion,
     lights: Vec<mw_graphics::voxel::lighting::LocalLight>,
-    /// 读不出材质包时只提示一次，不画手。
-    assets: Option<Option<Assets>>,
+    /// 后台读的材质包；没读完或读不出来时不画手。
+    assets: Option<Shelf>,
     /// 正在显示的东西：键和它的网格、贴图。
     thing: Option<(u64, Option<Thing>)>,
     /// 手里是弓弩时：物品键和网格现在对应的拉弓进度。
@@ -71,6 +75,21 @@ pub(crate) struct HandStep<'a> {
 }
 
 impl Hand {
+    /// 用加载页上已经开始读的那一份。
+    pub(crate) fn with_shelf(shelf: Shelf) -> Self {
+        Self {
+            assets: Some(shelf),
+            ..Self::default()
+        }
+    }
+
+    /// 材质包已读好的手，离屏截图用。
+    pub(crate) fn loaded() -> Self {
+        let shelf = Shelf::open();
+        shelf.wait();
+        Self::with_shelf(shelf)
+    }
+
     /// 步进手部动画并拼装本帧网格与手持光源 `[x, y, z, emission]`（不碰具体图形后端）。
     pub(crate) fn step_hand(
         &mut self,
@@ -172,12 +191,8 @@ impl Hand {
     }
 
     fn load(&mut self, game: &VoxelGame, view: &View<'_>, key: u64) {
-        let assets = self.assets.get_or_insert_with(|| {
-            Assets::load()
-                .map_err(|e| eprintln!("手持模型不可用：{e}"))
-                .ok()
-        });
-        let Some(assets) = assets else { return };
+        let shelf = self.assets.get_or_insert_with(Shelf::open);
+        let Some(assets) = shelf.get() else { return };
         self.launcher = None;
         let thing = view.held.and_then(|stack| {
             let def = view.items.get(stack.item);

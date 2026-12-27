@@ -150,6 +150,8 @@ impl LoadingScene {
                     let s = building.finish(self.shell.gpu.as_mut(), &p.game)?;
                     self.shell.gpu.fit_fog(p.radius_h);
                     self.shaders = Some(s);
+                    // 排在装贴图后面：文件刚读过，不和它抢硬盘。
+                    self.hand = Some(crate::hand::shelf::Shelf::open());
                     self.coord
                         .advance_step(LoadStep::PrepareChunks, LoadingPhase::PrepareChunks);
                 }
