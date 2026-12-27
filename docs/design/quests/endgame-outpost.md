@@ -1,6 +1,6 @@
 # 外域前哨（endgame:outpost）
 
-共 17 个任务。本文件由任务数据生成，不要手改。
+共 19 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -21,3 +21,5 @@
 | endgame:op_port | 回程带货 | endgame:op_loop | 放置 voyage_cargo_console ×1；放置 voyage_drill ×2 | coke ×32 |
 | endgame:op_windows | 按班备燃料 | endgame:op_port | 合成 fuel_cell ×8 | oxidizer ×16 |
 | endgame:op_payload | 一舱多装 | endgame:op_windows | 交付 cargo_liner ×8 | fuel_cell ×8 |
+| endgame:op_backhaul | 空舱不空回 | endgame:op_payload | voyage:ice_supplied ×32 | coke ×24 |
+| endgame:op_openloop | 开环补给线 | endgame:op_backhaul | voyage:ice_supplied ×320 | cargo_liner ×4 |

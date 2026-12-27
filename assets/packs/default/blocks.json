@@ -25344,6 +25344,12 @@
       },
       "model": "faces"
     },
+    "base:ore_apatite": {
+      "faces": {
+        "all": "ore_apatite"
+      },
+      "model": "faces"
+    },
     "base:ore_bauxite": {
       "faces": {
         "all": "ore_bauxite"
@@ -26292,6 +26298,16 @@
     "base:permafrost": {
       "faces": {
         "all": "permafrost"
+      },
+      "model": "faces"
+    },
+    "base:phosphorus_furnace": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
