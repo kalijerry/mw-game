@@ -334,6 +334,70 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:era_reducer",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "钨还原炉",
+    "en": "Tungsten reducer"
+   },
+   "desc": {
+    "zh": "氧化钨只能在这台炉子里用氢气还原成钨粉。装配它要智能图纸，智能时代的钨件都从这里开始。",
+    "en": "Only this furnace reduces tungsten oxide with hydrogen. Building it takes the smart-era plan."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:era_fab_done"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "tungsten_reducer_t5"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tungsten_oxide",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:era_platinum",
+   "chapter": "machine:era",
+   "title": {
+    "zh": "铂熔炼炉",
+    "en": "Platinum furnace"
+   },
+   "desc": {
+    "zh": "铂粉在氮气里熔成铂锭，超越时代的七档件都要它。装配要超越图纸。",
+    "en": "Platinum powder melts into ingots under nitrogen here; tier-seven parts need it. It takes the beyond-era plan."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "machine:era_station_done"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "platinum_furnace_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_platinum",
+     "count": 8
+    }
+   ]
   }
  ]
 }
