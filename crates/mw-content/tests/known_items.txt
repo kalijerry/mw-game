@@ -160,7 +160,6 @@ blowtorch
 blueprint_assembly_line
 blueprint_beam
 blueprint_blank
-blueprint_book
 blueprint_catalyst_forge
 blueprint_chem
 blueprint_compartment_tank
@@ -170,9 +169,7 @@ blueprint_foundry
 blueprint_ore_complex
 blueprint_particle_array
 blueprint_resolver
-blueprint_scanner
 blueprint_server_room
-blueprint_sheet
 blueprint_smelter
 blueprint_star_forge
 blueprint_tower
@@ -214,7 +211,6 @@ bronze_axe
 bronze_bell
 bronze_pick
 bronze_shovel
-brush_paint
 bucket
 bucket_crude_oil
 bucket_hydrogen
@@ -352,7 +348,6 @@ centrifuge_t4
 ceramic_tile
 chaff_burner
 chair
-chalk
 chamber_oxidizer_port_t3
 charcoal
 tnt
@@ -995,7 +990,6 @@ fertilizer_rich
 fiber
 field_bedroll
 field_surveyor
-filament
 file
 film_coater_t5
 filter_card
@@ -1065,7 +1059,6 @@ fission_steam_port_t3
 fleece
 flip_bonder_t6
 floodlight
-floodlight_fuel
 floor_grate
 flour_barley
 flour_maize
@@ -1183,7 +1176,6 @@ glass
 glass_pigmented
 glassy_rock
 glider
-glow_brush
 glow_fern
 glue
 grain_bin
@@ -1429,7 +1421,6 @@ kitchen_floor
 label_plate
 labeler
 ladder_wood
-lamp_bulb
 lamp_post
 lantern
 lathe_t1
@@ -1528,7 +1519,6 @@ machine_hull_t6
 machine_hull_t7
 machine_mover
 mailbox
-mantle
 map_frame
 marble
 mass_tank_t0
@@ -1655,7 +1645,6 @@ paint_green
 paint_orange
 paint_purple
 paint_red
-paint_uv
 paint_white
 paint_yellow
 paper
@@ -2144,7 +2133,6 @@ sawdust
 sawmill_t1
 scaffold
 scarecrow
-scraper
 scrubber
 sea_grass
 seed_bag_wild
@@ -2290,7 +2278,6 @@ spike_stake
 spinner
 sponge
 spore_bulb
-spray_can
 stability_press
 stabilizer_brick
 stable_core
