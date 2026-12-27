@@ -10,12 +10,13 @@ pub const SMELT_TEMP: u32 = 7_000;
 pub const BATCH_ML: u32 = 100;
 
 /// 熔炼舱收的料与做出的锭。基础矿石做热锭，催化合金锭重熔为星熔合金锭，
-/// 铁锭直炼钢锭，远外域钨/钛矿块直炼对应金属锭。
-pub const STAR_FORGE_SMELT: [(&str, &str); 6] = [
+/// 铁锭直炼钢锭，煤致密核烧成熔星炉灰，远外域钨/钛矿块直炼对应金属锭。
+pub const STAR_FORGE_SMELT: [(&str, &str); 7] = [
     ("iron_ore", "hot_iron_ingot"),
     ("copper_ore", "hot_copper_ingot"),
     ("catalyst_alloy_ingot", "stellar_alloy_ingot"),
     ("iron_ingot", "ingot_steel"),
+    ("dense_core_coal", "star_forge_ash"),
     ("ore_chunk_tungsten", "ingot_tungsten"),
     ("ore_chunk_titanium", "ingot_titanium"),
 ];

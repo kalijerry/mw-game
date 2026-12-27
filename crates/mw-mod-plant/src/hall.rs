@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mw_enclosure::{Formed, RoomId};
-use mw_plant_hall::{chips_per_batch, Air, Assessment, Capability};
+use mw_plant_hall::{Air, Assessment, Capability};
 use mw_plant_line::{inputs, Conditions, Line, Port, Res, Stock, TICK_MS};
 use mw_world::{BlockId, BlockPos, Coord};
 

@@ -118,6 +118,7 @@ const BIO: &[&str] = &[
     "seed_ore_nickel",
     "seed_ore_gold",
     "bee_princess",
+    "wild_mushroom_patch",
     "skep",
     "wild_hive",
     "strain_template",

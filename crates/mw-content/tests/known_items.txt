@@ -2809,7 +2809,6 @@ wild_herb_patch
 wild_hive_deep
 wild_hive_frost
 wild_hive_marsh
-wild_mushroom_patch
 wind_hub
 wind_tower_segment
 wire
