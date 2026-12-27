@@ -93,7 +93,6 @@ fn smelted(with_boiler: bool) -> u32 {
         tend(&mut s, with_boiler);
         s.run(&[100], 1000);
     }
-    let coke = s.id("coke");
     let apatite = s.id("dry_apatite");
     let left = s
         .state
