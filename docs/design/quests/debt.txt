@@ -34,3 +34,6 @@ machine:salt_cell
 machine:hydrogen_supply
 # 魔法
 magic:route_stainless
+endgame:control_t7
+endgame:drive_t7
+machine:ir_l_cable6
