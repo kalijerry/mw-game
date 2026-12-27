@@ -135,8 +135,28 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:archive_beast",
+      "texture": "item/archive_beast"
+    },
+    {
+      "key": "base:archive_bird",
+      "texture": "item/archive_bird"
+    },
+    {
+      "key": "base:archive_hoofed",
+      "texture": "item/archive_hoofed"
+    },
+    {
+      "key": "base:archive_predator",
+      "texture": "item/archive_predator"
+    },
+    {
       "key": "base:archive_shelf",
       "texture": "item/archive_shelf"
+    },
+    {
+      "key": "base:archive_shore",
+      "texture": "item/archive_shore"
     },
     {
       "key": "base:area_link",

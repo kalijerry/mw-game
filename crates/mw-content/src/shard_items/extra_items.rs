@@ -39,6 +39,7 @@ pub(super) fn push_extra_items(
     for row in super::workbench::acid_recipes::acid_item_rows()
         .into_iter()
         .chain(super::bee_combs::comb_item_rows())
+        .chain(super::lab_recipes::sample_item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {

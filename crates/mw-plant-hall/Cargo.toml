@@ -8,3 +8,6 @@ publish.workspace = true
 [dependencies]
 mw-enclosure.workspace = true
 mw-world.workspace = true
+
+[dev-dependencies]
+mw-yield = { path = "../mw-yield" }

@@ -16,6 +16,7 @@ mod graze;
 mod hive;
 pub(in crate::authority) mod hunt;
 pub(in crate::authority) mod plan;
+pub(in crate::authority) mod sample;
 mod specs;
 mod step;
 pub(in crate::authority) mod tend;
