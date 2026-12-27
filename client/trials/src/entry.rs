@@ -8,7 +8,7 @@ const EYE: f32 = 1.62;
 
 impl Trial {
     /// 服务端布景的场景进场时脚的位置。
-    fn feet(&self) -> Option<[f32; 3]> {
+    pub(crate) fn feet(&self) -> Option<[f32; 3]> {
         match self.scene {
             Scene::Hosted(hosted) => Some(hosted.feet),
             Scene::Hall(id, spot) => {
@@ -21,6 +21,11 @@ impl Trial {
 
     /// 进场后按顺序发给服务端的指令。要求房主开着作弊。
     pub fn commands(&self) -> Vec<String> {
+        self.commands_at([0, 0], true)
+    }
+
+    /// 同 [`Self::commands`]，场景挪到了 `offset`（大地图里的一区）；`give` 为假时不再发物品。
+    pub(crate) fn commands_at(&self, offset: [i32; 2], give: bool) -> Vec<String> {
         let mode = if self.creative {
             "creative"
         } else {
@@ -30,12 +35,10 @@ impl Trial {
         if self.creative || self.flying {
             out.push("/fly on".into());
         }
-        out.extend(
-            self.items
-                .iter()
-                .map(|(item, count)| format!("/give {item} {count}")),
-        );
+        let items = self.items.iter().filter(|_| give);
+        out.extend(items.map(|(item, count)| format!("/give {item} {count}")));
         if let Some([x, y, z]) = self.feet() {
+            let [x, z] = [x + offset[0] as f32, z + offset[1] as f32];
             out.push(format!("/tp {x} {y} {z}"));
             out.push("/time set 10".into());
         }

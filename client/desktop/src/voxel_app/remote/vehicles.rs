@@ -3,7 +3,7 @@ use super::Play;
 
 impl Play {
     /// 进场指令只发一次。服务端认了本机位置之后才能调用。
-    pub(super) fn send_entry_commands(&mut self) {
+    pub(in crate::voxel_app) fn send_entry_commands(&mut self) {
         let Some(session) = self.net.as_ref() else {
             return;
         };
