@@ -42,6 +42,7 @@ mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
 mod recycle_recipes;
+mod refine_items;
 mod refinery_recipes;
 mod replaced;
 mod report;

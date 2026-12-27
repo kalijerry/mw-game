@@ -41,6 +41,11 @@ impl DigTuning {
         self.burns
     }
 
+    /// 这一格工具要扣的耐久。
+    pub fn wear(&self) -> u32 {
+        self.wear
+    }
+
     /// 贪婪诅咒每次动作多耗的饱食。
     pub fn exhaustion(&self) -> u32 {
         match self.tool.greed_xp_bonus_permille {

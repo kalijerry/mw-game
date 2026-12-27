@@ -1,7 +1,7 @@
 //! 进食：饮食（核对能吃）→ 玩家（扣 1 件，`Burn(Consume)`）。任一步拒绝都不扣料。
 //!
 //! 玩家域按物品键从背包后部往前扣同种一件，不一定是 `slot` 那一格；
-//! `slot` 只决定吃的是什么。
+//! `slot` 只决定吃的是什么；超出主背包的格号往后数收纳包（背包的自动喂食用）。
 
 use super::{LifePlans, LifeViews};
 use crate::base::keys::res_key;
@@ -13,11 +13,13 @@ use mw_runtime::action::{Domain, Reject, ResKey};
 
 fn food(v: &LifeViews<'_>, player: u64, slot: u16) -> Result<ResKey, Reject> {
     let core = v.base.player.core(player).ok_or(Reject::Missing)?;
-    let stack = core
-        .active()
-        .inv
-        .get(usize::from(slot))
-        .ok_or(Reject::Missing)?;
+    let inv = core.active();
+    let at = usize::from(slot);
+    let stack = match at.checked_sub(inv.inv.len()) {
+        None => inv.inv.get(at),
+        Some(packed) => inv.pack.get(packed),
+    };
+    let stack = stack.ok_or(Reject::Missing)?;
     Ok(res_key(v.base.player.registry(), stack))
 }
 

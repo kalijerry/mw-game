@@ -12,7 +12,9 @@ const SHIPPED: [&str; 2] = ["cheese", "vinegar"];
 /// 页面按钮每次放入的件数。
 pub const SUPPLY_BATCH: u32 = 4;
 /// 可以放进仓库的固体耗材。
-pub const SUPPLY_ITEMS: [&str; 7] = [
+pub const SUPPLY_ITEMS: [&str; 9] = [
+    "mutagen",
+    "data_card",
     "honey",
     "fruit_puree",
     "biomass",

@@ -31,7 +31,7 @@ pub(super) fn run_act(
     st: &mut AuthorityState,
     ticket: &[u8; 32],
     who: (PlayerId, OpId, Digest),
-    cmd: &AuthorityCommand,
+    (cmd, chain): (&AuthorityCommand, bool),
     now: u64,
 ) -> Result<CommandReceipt> {
     let (player, op, digest) = who;
@@ -41,7 +41,13 @@ pub(super) fn run_act(
     let pen_broken = super::husbandry::plan::peek_break(st, cmd);
     let xp_before = super::exec_xp::capture(st, player, cmd);
     let mut dug = None;
-    let done = check_and_commit(st, ticket, (player, op, now, digest), cmd, &mut dug);
+    let done = check_and_commit(
+        st,
+        ticket,
+        (player, op, now, digest),
+        (cmd, chain),
+        &mut dug,
+    );
     match done {
         Ok(receipt) => {
             if matches!(cmd, AuthorityCommand::Break { .. }) {
