@@ -1,5 +1,7 @@
 """代码地图：从各包清单和入口文件顶部的 `//!` 生成 docs/code-map.md。
 
+这份总表不进仓库，要看时现做，查一个词不用先生成。
+
     python3 -B tools/code_map.py                 重新生成
     python3 -B tools/code_map.py 电网            按包名、说明或领域查
     python3 -B tools/code_map.py crates/x/a.rs   查一个文件归哪个包
@@ -88,12 +90,6 @@ def packages(root):
     return sorted(found)
 
 
-def rows(text):
-    """总表里的包名到 (负责人, 整行)。"""
-    return {m[1]: (m[2].strip(), m[0])
-            for m in re.finditer(r"^\| `([\w-]+)` \|.*\| ([^|]*)\|$", text, re.M)}
-
-
 def owners(root, found):
     def git(*args):
         return subprocess.check_output(["git", "-c", "core.quotepath=off", *args], cwd=root, text=True)
@@ -137,20 +133,13 @@ def render(found, owner):
 
 
 def errors(root):
-    """结构检查用：只核对有没有登记，不比对整份内容，避免并行改动互相卡住。"""
-    found = packages(root)
-    path = root / MAP
-    listed = rows(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    for name, folder, entry, text in found:
+    """结构检查用：每个包认得出领域、入口顶部有说明。"""
+    for name, folder, entry, text in packages(root):
         if not domain(name):
             yield (f"{name} 认不出领域，请在它的 Cargo.toml 里写 [package.metadata.code-map] "
                    f"domain = \"领域名\"，可选：{'、'.join(DOMAINS)}")
         if not text:
             yield f"{entry or folder} 顶部缺少 //! 说明"
-        if name not in listed:
-            yield f"{MAP} 缺少 {name}，请运行 python3 -B tools/code_map.py"
-    for name in sorted(set(listed) - {p[0] for p in found}):
-        yield f"{MAP} 里的 {name} 已不存在，请运行 python3 -B tools/code_map.py"
 
 
 def search(found, query):

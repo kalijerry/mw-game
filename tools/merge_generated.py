@@ -7,18 +7,31 @@
 
 默认材质包的方块表和图标表由 gen_default_pack.py、gen_modern_pack.py 写出（要 Pillow 和 numpy），
 走格表由客户端测试 walk_shapes 写出（要编译客户端）。生成完把这些文件记为已解决，提交由你来做。
+
+宿主依赖名单和玩法包特性清单改成了一行一个。分支上按旧写法改过的、撞了的，这里一并挪过去。
+
+代码地图、内容总表和总览里的模块数字已经不进仓库。分支上改过它们、和主干撞了的，这里直接处理掉。
 """
 
 import io
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+import merge_registries as registries
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCK_TABLE = "network/src/authority/block_table/"
 WALK = (BLOCK_TABLE + "walk_links.txt", BLOCK_TABLE + "walk_shapes.txt")
 PACKS = ("assets/packs/default/blocks.json", "assets/packs/default/models/icons.json")
+# 主干已经删掉、改为现做的文件。
+DROPPED = ("docs/code-map.md", "docs/design/content/volume/table.md")
+OVERVIEW = "docs/overview/README.md"
+# 总览里原来那段带标记的模块数字。
+NUMBERS = re.compile(r"<!-- arch-overview:start -->.*?<!-- arch-overview:end -->", re.S)
 
 
 def git(*args, binary=False):
@@ -35,6 +48,70 @@ def plan(unmerged):
     return pack + walk, rest, bool(walk) or PACKS[0] in pack
 
 
+def merge_overview(base, ours, theirs):
+    """主干删掉了数字段：两边旧版本里的那段换成主干现在的那一行再三方合并。合不干净返回 None。"""
+    marker = "包数、依赖边数随时在变"
+    line = next((x for x in theirs.splitlines() if x.startswith(marker)), None)
+    if line is None:
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
+            path = Path(tmp) / name
+            path.write_text(NUMBERS.sub(lambda _: line, text), encoding="utf-8", newline="\n")
+            paths.append(str(path))
+        done = subprocess.run(["git", "merge-file", "-p", *paths], capture_output=True)
+    return done.stdout.decode("utf-8") if done.returncode == 0 else None
+
+
+def settle_docs(unmerged):
+    """处理不再进仓库的文档冲突，返回剩下的冲突文件。"""
+    left = []
+    for path in unmerged:
+        if path in DROPPED:
+            git("rm", "-q", "--cached", "--", path)
+            print(f"{path} 已不进仓库，按删除处理")
+            continue
+        if path == OVERVIEW:
+            merged = merge_overview(*(git("show", f":{stage}:{path}") for stage in (1, 2, 3)))
+            if merged is not None:
+                (ROOT / path).write_text(merged, encoding="utf-8", newline="\n")
+                git("add", "--", path)
+                print(f"{path} 已合好")
+                continue
+        left.append(path)
+    return left
+
+
+def put(path, text):
+    (ROOT / path).write_text(text, encoding="utf-8", newline="\n")
+    git("add", "--", path)
+    print(f"{path} 已合好")
+
+
+def settle_registries(unmerged):
+    """解登记表冲突，返回剩下的冲突文件。"""
+    left = []
+    for path in unmerged:
+        solved = None
+        if path.startswith(registries.HOST_DIR) or path in (registries.WIRING_RULES, registries.PACKS_MANIFEST):
+            sides = [git("show", f":{stage}:{path}") for stage in (1, 2, 3)]
+            if path.startswith(registries.HOST_DIR):
+                solved = {path: registries.merge_names(*sides)}
+            else:
+                solved = registries.resolve(path, *sides)
+        if solved is None:
+            left.append(path)
+            continue
+        for name, value in solved.items():
+            if isinstance(value, tuple):
+                added, removed = value
+                names = set((ROOT / name).read_text(encoding="utf-8").split()) | added
+                value = "".join(f"{x}\n" for x in sorted(names - removed))
+            put(name, value)
+    return left
+
+
 def same_picture(path):
     """和暂存区里的图像素相同，只是压缩写法不同。"""
     from PIL import Image
@@ -46,7 +123,7 @@ def same_picture(path):
 
 def main():
     unmerged = git("diff", "--name-only", "--diff-filter=U").splitlines()
-    generated, rest, walk = plan(unmerged)
+    generated, rest, walk = plan(settle_registries(settle_docs(unmerged)))
     if rest:
         print("先手工解完这些文件并 git add，再运行本工具：\n  " + "\n  ".join(rest))
         return 1
