@@ -51,3 +51,24 @@ fn transfers_become_cells_and_nothing_is_dropped() {
     assert_eq!(v.readouts, [("耗电".to_owned(), "1800".to_owned())]);
     assert_eq!(v.extras, [3]);
 }
+
+/// 没有状态行的页面：件数从页面行进格子，两种存入件数都在，缝制按钮按衣物分行。
+#[test]
+fn sewing_shows_stored_counts_and_one_row_per_garment() {
+    let (items, _) = default_items().unwrap();
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "sewing".into(),
+        rows: vec![("cloth".into(), words("6"))],
+        actions: Vec::new(),
+    };
+    let actions = [act("put:cloth:4"), act("put:cloth:8"), act("sew_hood_t2")];
+    let rows = ["布：6".to_owned()];
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 9);
+    assert_eq!(v.status, (String::new(), String::new()));
+    assert_eq!((v.cells.len(), v.cells[0].count), (1, 6));
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(0), Some(1)));
+    assert_eq!(v.choices.len(), 3);
+    assert_eq!(v.choices[1].options[1].action, Some(2));
+    assert!(v.readouts.is_empty() && v.extras.is_empty());
+}
