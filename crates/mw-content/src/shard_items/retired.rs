@@ -115,6 +115,21 @@ const BIO: &[&str] = &[
     "tool_genome_scanner",
 ];
 
+/// 电力线里没有对应规则、功能已在别处的件（#4867）：读数和改设置都在设备窗口与电网计量表里，
+/// 叶轮装上即用、不结垢，储能柜和一次性电池没有要接的东西。
+const POWER: &[&str] = &[
+    "battery_charge_slot",
+    "capacitor_pack_t3",
+    "cooling_jacket",
+    "grid_scanner",
+    "cell_disposable_t0",
+    "rotor_puller",
+    "gauge_probe",
+    "power_goggles",
+    "config_card",
+    "descaling_brush",
+];
+
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
     CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
@@ -122,6 +137,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .iter()
             .chain(LOGISTICS)
             .chain(BIO)
+            .chain(POWER)
             .map(|key| (*key).to_owned()),
     )
 }
@@ -130,6 +146,7 @@ pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
         || BIO.contains(&key)
+        || POWER.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))
