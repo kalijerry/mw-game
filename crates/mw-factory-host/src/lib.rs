@@ -99,6 +99,7 @@ mod contract;
 mod datacenter;
 mod highbay;
 mod launch;
+mod railway;
 mod rocket_mark;
 mod save;
 mod seaport;
@@ -178,9 +179,13 @@ pub use mw_mod_factory::{
 pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
+pub use mw_mod_factory::{parse_rail_line, parse_rail_slot};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_rail::{
+    Loco, Stall as RailStall, StationView, TrainMark, Wagon, MAX_LINE, MAX_SLOT,
+};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
 pub use output_tally::{MachineOutput, PlantShipment};
