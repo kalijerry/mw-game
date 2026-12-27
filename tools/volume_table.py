@@ -7,6 +7,7 @@
 
 import json
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -115,6 +116,11 @@ def render(rows):
     return "\n".join(out)
 
 
+def stable(text):
+    """去掉已写任务一栏再比对：写任务的提交不必顺带重写总表，免得各线互相撞。"""
+    return re.sub(r"^(\| (?:时代|支线|合计) \|[^|]*\|[^|]*\|) \d+ \|", r"\1", text, flags=re.M)
+
+
 def main(argv):
     rows = load()
     text = render(rows)
@@ -126,7 +132,7 @@ def main(argv):
     if count < MIN_QUESTS or time < MIN_HOURS:
         print(f"总量不够：{count} 个任务、{time:.0f} 小时，至少要 {MIN_QUESTS} 个、{MIN_HOURS} 小时")
         return 1
-    if not TABLE.is_file() or TABLE.read_text(encoding="utf-8") != text:
+    if not TABLE.is_file() or stable(TABLE.read_text(encoding="utf-8")) != stable(text):
         print("总表过期，请运行 python3 -B tools/volume_table.py")
         return 1
     return 0

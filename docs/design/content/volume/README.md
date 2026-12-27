@@ -64,7 +64,7 @@ python3 -B tools/volume_stats.py /tmp/volume.tsv --missing
 
 每条线只改 `rows/` 里自己那个文件，再运行 `python3 -B tools/volume_table.py` 重写总表，两个文件一起提交。总表冲突时取主干那份，重新生成。
 
-- 已写任务自动数：任务书章节的文件名以这一行的文件名开头，例如 `machine/05-electric-aluminum.json` 算进电气。写完任务也要重写总表。
+- 已写任务自动数：任务书章节的文件名以这一行的文件名开头，例如 `machine/05-electric-aluminum.json` 算进电气。只写任务时不必重写总表，统筹会定期更新这一栏。
 - `measured`：几个种子、做到哪、游戏内用时。
 - `gaps`：还差什么，两三条。
 - `blocks`：每块的工序链、四类任务数、现状和单子。要加减任务数就改这里，全表不得低于目标。
