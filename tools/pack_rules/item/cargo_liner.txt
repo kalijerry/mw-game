@@ -1,0 +1,2 @@
+# 货舱内衬
+cargo_liner | plate amber

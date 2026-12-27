@@ -8,6 +8,7 @@
 
 use mw_items::{Catalog, DataError, ItemRegistry, RecipeRegistry};
 
+mod additive_items;
 mod aircraft_items;
 mod beam_items;
 mod bio_items;
@@ -59,6 +60,7 @@ mod photovoltaic_items;
 mod power_shard;
 pub mod precision;
 mod press_line_items;
+mod railway_items;
 mod rare_earth_items;
 mod rig_stage_items;
 mod robot_items;
