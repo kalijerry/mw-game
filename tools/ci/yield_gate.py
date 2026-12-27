@@ -1,13 +1,15 @@
 """让路：一个被反复撞的 PR 挂上 ci:next，改到同一批文件的内容 PR 先等它合入。
 
-挂标签起 30 分钟自动失效。同时挂了几个时只认最早挂的那个。急修、提速、修复类不拦，
+让路对象要没有冲突且检查全绿才挡别人；挂 ci:urgent 的（修主干红）不看这两条。
+挂标签起 30 分钟自动失效。同时挂了几个时只认最早挂的、够条件的那个。急修、提速、修复类不拦，
 让路对象标题里写着“等 #N”的那个 N 也不拦（不然两边互相等）。由 tools/premerge.py 调用。
 """
 
 import re
 from datetime import datetime, timedelta, timezone
 
-from ci_front import CONTENT, tier
+from ci_front import CONTENT, URGENT, tier
+from quick_merge import not_green
 
 LABEL = "ci:next"
 LASTS = timedelta(minutes=30)
@@ -41,6 +43,17 @@ def labeled_at(api, repo, number):
     return datetime.fromisoformat(max(times).replace("Z", "+00:00")) if times else None
 
 
+def ready(api, repo, item):
+    """现在就能合，或者是修主干红的。"""
+    if tier(item["title"], [label["name"] for label in item.get("labels", [])]) == URGENT:
+        return True
+    pull = api(repo, f"pulls/{item['number']}")
+    if pull.get("mergeable") is False:
+        return False
+    runs = api(repo, f"commits/{pull['head']['sha']}/check-runs?per_page=100")["check_runs"]
+    return not not_green(runs)
+
+
 def holder(api, repo, now):
     """现在该让谁：(挂上时间, PR 号, 标题)；没有则 None。"""
     live = []
@@ -48,7 +61,7 @@ def holder(api, repo, now):
         if "pull_request" not in item:
             continue
         since = labeled_at(api, repo, item["number"])
-        if since and now - since < LASTS:
+        if since and now - since < LASTS and ready(api, repo, item):
             live.append((since, item["number"], item["title"]))
     return min(live, default=None)
 

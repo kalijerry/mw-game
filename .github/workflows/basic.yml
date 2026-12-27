@@ -50,10 +50,17 @@ jobs:
           git clean -ffdxq -e target
           # 常驻机器每个 runner 限 6 核、5 GB，编译并行数照核数限制，免得按整机核数开。
           case "$RUNNER_NAME" in 7735u*) echo "CARGO_BUILD_JOBS=6" >> "$GITHUB_ENV" ;; esac
-          # 磁盘和别的项目共用：单个编译目录超过 15 GB 就清掉重来。
+          # 临时文件放到工作盘上每个任务清一次的目录：系统的 /tmp 可能是很小的内存盘，两个 runner 一起编译会写满。
+          echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          # 每个 runner 用户同时只跑一个任务，开跑时自己名下的编译临时目录都是上次留下的。
+          find /tmp -maxdepth 1 -user "$(id -un)" -name 'rustc*' -exec rm -rf {} + 2>/dev/null || true
+          # 磁盘和别的项目共用：单个编译目录超过 15 GB，或工作盘剩余不到 10 GB，就清掉自己的重来。
+          free_mb() { df -Pm . | awk 'NR==2 {print $4}'; }
           for dir in target client/target network/target; do
-            if [ -d "$dir" ] && [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ]; then rm -rf "$dir"; fi
+            if [ -d "$dir" ] && { [ "$(du -sm "$dir" | cut -f1)" -gt 15360 ] || [ "$(free_mb)" -lt 10240 ]; }; then rm -rf "$dir"; fi
           done
+          df -h . /tmp
+          if [ "$(free_mb)" -lt 5120 ]; then echo "::warning::$RUNNER_NAME 清掉编译目录后工作盘仍不到 5 GB"; fi
       - name: 看要查哪些包
         id: plan
         env:

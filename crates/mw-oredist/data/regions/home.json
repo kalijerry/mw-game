@@ -180,6 +180,10 @@
         [
           "ore_copper",
           2
+        ],
+        [
+          "ore_fluorite",
+          2
         ]
       ],
       "trace": [

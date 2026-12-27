@@ -10,11 +10,19 @@ macro_rules! given {
 }
 
 given! {
+    "realm_ground_1" World "realm_halls"; "specialty_realm_1" World "realm_halls";
+    "realm_ground_2" World "realm_halls"; "specialty_realm_2" World "realm_halls";
+    "realm_ground_3" World "realm_halls"; "specialty_realm_3" World "realm_halls";
+    "realm_ground_4" World "realm_halls"; "specialty_realm_4" World "realm_halls";
+    "realm_ground_5" World "realm_halls"; "specialty_realm_5" World "realm_halls";
+    "realm_ground_6" World "realm_halls"; "specialty_realm_6" World "realm_halls";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
     "wet_sponge" Interact "sponge";
+    "vault_pedestal" Interact "vault_circuit";
     "ingot_steel" Plant "steelworks";
+    "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
     "soot" Plant "smelter";
@@ -25,6 +33,7 @@ given! {
     "rocket_carrier" Plant "rocket";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
+    "lens_scrap" Plant "lens_inspection";
     "bloom_pink" World "world"; "lavender" World "world"; "flower_violet" World "world";
     "log_birch" World "world"; "log_pine" World "world"; "log_redwood" World "world";
     "log_steam" World "world"; "limestone" World "world";
@@ -39,6 +48,7 @@ given! {
     "ore_reef_crystal" World "world"; "ore_reef_slag" World "world";
     "specialty_reef_crystal" World "world"; "specialty_reef_slag" World "world";
     "specialty_reef_tundra" World "world";
+    "ore_fluorite" World "world";
     "ore_chunk_iron" Plant "drill_rig"; "ore_chunk_copper" Plant "drill_rig";
     "ore_chunk_tin" Plant "drill_rig"; "ore_chunk_zinc" Plant "drill_rig";
     "cooled_basalt" World "world";

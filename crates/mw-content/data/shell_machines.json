@@ -1558,6 +1558,15 @@
    "output_cap": 64
   },
   {
+   "block": "base:composter",
+   "station": "composter",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:grain_mill",
    "station": "grain_mill",
    "tier": 0,
@@ -1711,6 +1720,30 @@
    ],
    "time_ms": 4000,
    "energy": 160
+  },
+  {
+     "key": "enrich_uranium",
+     "station": "centrifuge_t2",
+     "inputs": [
+        [
+           "uranium_hexafluoride",
+           400
+        ]
+     ],
+     "outputs": [
+        [
+           "enriched_uranium_hexafluoride",
+           100
+        ]
+     ],
+     "item_outputs": [
+        [
+           "depleted_uranium",
+           3
+        ]
+     ],
+     "time_ms": 16000,
+     "energy": 1600
   },
   {
    "key": "mix_clay_slurry",

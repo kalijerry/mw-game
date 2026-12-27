@@ -203,6 +203,7 @@ pub const STATION_BALANCE: &[StationBalance] = &[
     powered("charge_pad_t1", 1, 1, 100_000),
     powered("charge_pad_t3", 3, 14, 7_000),
     manual("loom", 4_000),
+    manual("composter", 8_000),
     // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
     manual("earth_kiln", 4_000),
     manual("tanning_vat", 12_000),
