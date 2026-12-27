@@ -254,8 +254,8 @@
         "en": "Gate core"
       },
       "desc": {
-        "zh": "核心用七档部件。放在五档电网上，先接好电再放扇区。",
-        "en": "The core takes tier 7 parts. Put it on a tier 5 grid and power it before loading."
+        "zh": "核心用七档部件，值守舱装两个供氧舱和两个对接核心舱。放在五档电网上，先接好电再放扇区。",
+        "en": "The core takes tier 7 parts, plus two air modules and two docking hubs for the duty cabin. Put it on a tier 5 grid and power it before loading."
       },
       "pos": [
         4,
