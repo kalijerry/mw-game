@@ -66,7 +66,7 @@ impl FactoryHost {
         self.state.machine_outputs(after, limit)
     }
 
-    pub(super) fn plant_shipments(&self) -> Vec<(BlockPos, &'static str, u64)> {
+    pub(super) fn plant_shipments(&self) -> Vec<mw_factory_host::PlantShipment> {
         self.state.plant_shipments()
     }
 

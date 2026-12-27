@@ -1,4 +1,4 @@
-//! 整厂出货记 `plant:output/<厂名>`（件数），多方块每次成形记 `structure:formed/<蓝图>`。
+//! 整厂出货记 `plant:output/<厂名>`（件数）和 `plant:output/<厂名>/<货>`，多方块每次成形记 `structure:formed/<蓝图>`。
 //! 归属与机器产出相同，按终端或控制器的位置认人。
 
 use super::made::{owner_team, Spot};
@@ -15,8 +15,8 @@ const FORMED: &str = "quest_formed";
 pub(super) struct Built {
     /// 记过、眼下还成形的（位置，蓝图）。
     formed: BTreeSet<(Spot, String)>,
-    /// 各终端上次读到的出厂件数。
-    shipped: BTreeMap<Spot, u64>,
+    /// 各终端每种货上次读到的出厂件数。
+    shipped: BTreeMap<(Spot, String), u64>,
 }
 
 impl Built {
@@ -46,14 +46,25 @@ pub(super) fn sample(st: &mut AuthorityState, dim: &str, now: u64) {
         return;
     };
     let (halls, structures) = (factory.plant_shipments(), factory.structure_tally());
-    for (at, name, total) in halls {
+    for (at, name, goods) in halls {
         let spot = (dim.to_owned(), [at.x, at.y, at.z]);
         st.quest.made.claim(&spot);
-        let had = st.quest.made.built().shipped.insert(spot.clone(), total);
-        // 读数从载入时的零起算；变小说明换了一座，只记底数。
-        let new = total.checked_sub(had.unwrap_or(0)).unwrap_or(0);
-        if new > 0 {
-            let n = u32::try_from(new).unwrap_or(u32::MAX);
+        let mut all = 0;
+        for (key, total) in goods {
+            let seen = &mut st.quest.made.built().shipped;
+            let had = seen.insert((spot.clone(), key.clone()), total);
+            // 读数从载入时的零起算；变小说明换了一座，只记底数。
+            let new = total.checked_sub(had.unwrap_or(0)).unwrap_or(0);
+            if new > 0 {
+                let n = u32::try_from(new).unwrap_or(u32::MAX);
+                let key = key.strip_prefix("base:").unwrap_or(&key);
+                let signal = format!("plant:output/{name}/{key}");
+                record(st, &spot, at, &signal, n, now);
+                all += new;
+            }
+        }
+        if all > 0 {
+            let n = u32::try_from(all).unwrap_or(u32::MAX);
             record(st, &spot, at, &format!("plant:output/{name}"), n, now);
         }
     }

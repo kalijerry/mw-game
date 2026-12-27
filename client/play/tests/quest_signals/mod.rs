@@ -53,11 +53,19 @@ const STRUCTURES: &str = "kiln smelter large_incinerator steam_turbine fission_c
     brick_boiler fuel_cell storage_array vault_tower resolver_t3 resolver_t4 resolver_t5 \
     resolver_t6 resolver_t7 catalyst_forge_small";
 
+/// `<厂名>` 或 `<厂名>/<货>`，货须是这座厂某道工序的产物。
+fn plant_output(rest: &str) -> bool {
+    match rest.split_once('/') {
+        Some((name, key)) => mw_factory_host::plant_makes(name, key),
+        None => mw_factory_host::plant_names().any(|p| p == rest),
+    }
+}
+
 /// 整厂出货按厂名记，多方块成形按蓝图记。
 fn built_signal(key: &str) -> bool {
     let plant = key.strip_prefix("plant:output/");
     let formed = key.strip_prefix("structure:formed/");
-    plant.is_some_and(|name| mw_factory_host::plant_names().any(|p| p == name))
+    plant.is_some_and(plant_output)
         || formed.is_some_and(|id| STRUCTURES.split_whitespace().any(|s| s == id))
 }
 

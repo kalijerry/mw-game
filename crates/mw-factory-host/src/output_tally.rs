@@ -5,6 +5,9 @@ use crate::FactoryState;
 use mw_items::ItemId;
 use mw_world::BlockPos;
 
+/// 一座厂房的出货读数：（终端位置，厂房类型名，各登记键出厂件数）。
+pub type PlantShipment = (BlockPos, &'static str, Vec<(String, u64)>);
+
 /// 一台机器的产量读数。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MachineOutput {
@@ -19,11 +22,15 @@ pub struct MachineOutput {
 }
 
 impl FactoryState {
-    /// 每个厂房终端：（位置，厂房类型名，载入以来出厂的件数）。
-    pub fn plant_shipments(&self) -> Vec<(BlockPos, &'static str, u64)> {
+    /// 每个厂房终端：（位置，厂房类型名，载入以来各种货出厂的件数）。
+    pub fn plant_shipments(&self) -> Vec<PlantShipment> {
         let halls = self.plant.site.shipments();
         halls
-            .filter_map(|(at, kind, n)| Some((at, plant_name(kind)?, n)))
+            .filter_map(|(at, kind, goods)| {
+                let goods = goods.into_iter();
+                let goods = goods.filter_map(|(res, n)| Some((self.res_key(res)?.0, n)));
+                Some((at, plant_name(kind)?, goods.collect()))
+            })
             .collect()
     }
 

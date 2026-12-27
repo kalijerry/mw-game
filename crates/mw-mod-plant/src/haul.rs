@@ -62,8 +62,8 @@ pub(crate) struct Haul {
     pub sent: u64,
     /// 每种货已经轮过几次出料口。
     pub turns: BTreeMap<u32, u64>,
-    /// 载入以来出厂的量，单位百分之一件；不进存档。
-    pub shipped: u64,
+    /// 载入以来各种货出厂的量，单位百分之一件；不进存档。
+    pub shipped: BTreeMap<Res, u64>,
 }
 
 /// 厂里的口与设备。
