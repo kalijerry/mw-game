@@ -1,0 +1,2 @@
+# 感光材料
+xray_film | plate slate

@@ -39,7 +39,7 @@ const KINDS: [(&str, bool, bool); 3] = [
 pub struct Conveyor {
     blocks: BTreeMap<BlockId, (bool, bool, u8)>,
     /// 采石机挖得动的方块和挖出的物品键。
-    ground: BTreeMap<BlockId, &'static str>,
+    ground: dig::Ground,
     shared: Shared<run::RunSet>,
     item_count: u32,
     dirty: bool,
@@ -54,7 +54,7 @@ impl Conveyor {
             .add_client(Box::new(run::SharedRuns(shared.clone())));
         Self {
             blocks: BTreeMap::new(),
-            ground: BTreeMap::new(),
+            ground: dig::Ground::default(),
             shared,
             item_count: item_count as u32,
             dirty: false,
@@ -63,7 +63,7 @@ impl Conveyor {
 
     /// 从方块表认出传送带和机械臂的各个朝向。
     pub fn bind_blocks(&mut self, registry: &dyn BlockRegistry) {
-        self.ground = dig::ground(registry);
+        self.ground = dig::Ground::bind(registry);
         for (name, arm, digs) in KINDS {
             let Some(first) = registry.lookup(name) else {
                 continue;

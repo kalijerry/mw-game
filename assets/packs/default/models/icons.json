@@ -447,6 +447,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:bearing_billet",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:bearing_steel",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:bed",
       "texture": "item/bed"
     },
@@ -6467,6 +6475,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:mining_charge",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:mix_glass_batch",
       "texture": "item/iron_dust"
     },
@@ -7737,6 +7749,14 @@
     {
       "key": "base:pipe_t7",
       "texture": "item/pipe_t7"
+    },
+    {
+      "key": "base:pipeline_plate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:pipeline_slab",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:plane_untested",
@@ -12872,6 +12892,10 @@
     },
     {
       "key": "base:wrought_iron",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:xray_film",
       "texture": "item/plate"
     },
     {
