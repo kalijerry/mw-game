@@ -37,6 +37,7 @@ mod forging_recipes;
 mod fuel_recipes;
 mod groups;
 mod hand_recipes;
+mod information_shells;
 mod lab_recipes;
 mod mix_recipes;
 mod ore_grade_recipes;
