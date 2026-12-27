@@ -655,6 +655,80 @@
      "count": 8
     }
    ]
+  },
+  {
+   "id": "machine:absorption_tower",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝酸吸收塔",
+    "en": "Absorption tower"
+   },
+   "desc": {
+    "zh": "四档控制器手动选吸收塔做法，同样的硝酸少用四分之一的氨，但要备足氧。",
+    "en": "A tier 4 controller can be set to tower absorption: a quarter less ammonia per batch, oxygen kept full."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "chem_controller_t4",
+      "chem_controller_t5",
+      "chem_controller_t6"
+     ]
+    },
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rocket_oxidizer",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "远行氧化剂",
+    "en": "Voyage oxidizer"
+   },
+   "desc": {
+    "zh": "浓硝酸加氧配成远行燃料用的氧化剂，出远门前备好。",
+    "en": "Nitric acid and oxygen make the oxidizer that voyage fuel needs; stock it before leaving."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxidizer",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
   }
  ]
 }

@@ -196,7 +196,7 @@ impl Kind {
             (Self::Turbine, Role::Controller) => (&ROTOR_KEYS, 1),
             (Self::Pool, Role::ItemIn) => (&["fission_rod_fresh"], POOL_ROD_CAP),
             (Self::Basin, Role::ItemIn) => (&["fission_rod_spent"], BASIN_ROD_CAP),
-            (Self::DryStore, Role::ItemIn) => (&["fission_rod_cooled"], STORE_ROD_CAP),
+            (Self::DryStore, Role::ItemIn) => (crate::breeder::INPUTS, STORE_ROD_CAP),
             (Self::BrickBoiler, Role::ItemIn) => (&BOILER_FUELS, PORT_ITEM_CAP),
             _ => return,
         };

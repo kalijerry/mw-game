@@ -355,6 +355,42 @@
    "output_cap": 64
   },
   {
+   "block": "base:sieve_t2",
+   "station": "sieve_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:shaking_table_t2",
+   "station": "shaking_table_t2",
+   "tier": 2,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:jig_t3",
+   "station": "jig_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:roaster_t3",
+   "station": "roaster_t3",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
    "block": "base:flotation_t3",
    "station": "flotation_t3",
    "tier": 3,
@@ -1533,15 +1569,6 @@
   {
    "block": "base:crucible_furnace",
    "station": "crucible_furnace",
-   "tier": 0,
-   "slots": 1,
-   "width": 1,
-   "input_cap": 64,
-   "output_cap": 64
-  },
-  {
-   "block": "base:grindstone",
-   "station": "grindstone",
    "tier": 0,
    "slots": 1,
    "width": 1,

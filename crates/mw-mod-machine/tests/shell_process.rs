@@ -171,3 +171,32 @@ fn assembly_line_survives_save_and_load_mid_batch() {
         1_500,
     );
 }
+
+#[test]
+fn chemical_tower_and_assembly_controllers_have_recipes_at_every_tier() {
+    for (family, tiers) in [("chem", 2..=6), ("tower", 2..=5), ("assembly_line", 3..=7)] {
+        for tier in tiers {
+            let block = format!("base:{family}_controller_t{tier}");
+            let (shop, spot) = place(&block);
+            assert!(!shop.recipes_at(spot).is_empty(), "{block}");
+        }
+    }
+}
+
+#[test]
+fn existing_research_unlocks_component_lines_in_the_assembler() {
+    let (mut shop, spot) = place("base:assembler_t7");
+    let before = shop.recipes_at(spot);
+    shop.set_researched(["shardm_lab_beam6", "shardm_lab_beam7"]);
+    let after = shop.recipes_at(spot);
+    for tier in [6, 7] {
+        let line = item(&shop, &format!("component_line_controller_t{tier}"));
+        let beam = item(&shop, &format!("beam_controller_t{tier}"));
+        let count = |recipes: &[mw_machine::Recipe], id| {
+            recipes.iter().filter(|r| r.outputs == [(id, 1)]).count()
+        };
+        assert_eq!(count(&before, line), 1);
+        assert_eq!(count(&after, line), 2);
+        assert_eq!(count(&after, beam), 0);
+    }
+}
