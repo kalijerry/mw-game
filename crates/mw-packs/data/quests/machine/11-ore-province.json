@@ -23,8 +23,8 @@
     "en": "Dig deep"
    },
    "desc": {
-    "zh": "铅、银、金矿多在深处。高度 32 以下的金属矿是富矿，挖一块另带一份本区的伴生。出生点一带是硫化矿区，带硫。",
-    "en": "Metal ore below height 32 is rich and drops the province by-product too. Around spawn that is sulfur."
+    "zh": "铅、银、金矿多在深处。高度 32 以下的金属矿是富矿，挖一块另带一份本区的伴生。出生点一带是硫化矿区，带硫；条痕板敲地会报矿区和贫富。",
+    "en": "Metal ore below height 32 is rich and drops the province by-product too. Around spawn that is sulfur; a streak plate names the province and grade."
    },
    "pos": [
     0,
