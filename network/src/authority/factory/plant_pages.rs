@@ -14,6 +14,12 @@ impl FactoryHost {
             let short = state.plant_short(&view);
             return Some(mw_packs::plant_page(&view, short, &state.plant_prints(at)));
         }
+        if let Some(view) = state.contract_view(at) {
+            return Some(mw_packs::contract_page(&view));
+        }
+        if let Some(view) = state.contract_site_view(at) {
+            return Some(mw_packs::contract_site_page(&view));
+        }
         if let Some(view) = state.bay_view(at) {
             return Some(mw_packs::bay_page(&view, |id| state.item_key(id)));
         }
@@ -40,6 +46,21 @@ impl FactoryHost {
         }
         let view = state.plant_piece(at)?;
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))
+    }
+
+    /// 合同验收后还没长出来的方块。
+    pub(in crate::authority) fn contract_builds(
+        &self,
+    ) -> impl Iterator<Item = (BlockPos, &str)> + '_ {
+        self.state.contract_builds()
+    }
+
+    pub(in crate::authority) fn contract_built(&mut self, cells: &[BlockPos]) {
+        self.state.contract_built(cells);
+    }
+
+    pub(in crate::authority) fn take_contract_milestones(&mut self) -> Vec<String> {
+        self.state.take_contract_milestones()
     }
 
     /// `at` 处终局设备的页面。

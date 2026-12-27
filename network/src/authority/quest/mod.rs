@@ -5,6 +5,7 @@
 
 mod built;
 mod command;
+mod contract;
 mod custom;
 mod gate;
 mod gear;

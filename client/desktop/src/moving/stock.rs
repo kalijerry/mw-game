@@ -65,8 +65,9 @@ mod tests {
             matches!(early, Stock::Building(_)),
             "建的活不在当前线程上做"
         );
-        while !early.done() {
-            assert!(early.get(&game).is_none(), "没建好就不给，也不等");
+        // 线程可能刚好在两次查看之间建完，所以拿到了就停，不能断言拿不到。
+        while early.get(&game).is_none() {
+            assert!(matches!(early, Stock::Building(_)), "没建好就不给，也不等");
             std::thread::yield_now();
         }
         let count = |stock: &mut Stock| {

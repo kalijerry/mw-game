@@ -133,6 +133,7 @@ impl FactoryState {
             || self.press_gravity(p, key)
             || self.press_hot_line(p, key)
             || self.press_works(p, key)
+            || self.press_contract(p, key)
     }
 
     /// 那里有没有这个按钮：终局设备或站点。
@@ -146,6 +147,7 @@ impl FactoryState {
         self.gravity_pressable(p, key)
             || self.hot_line_pressable(p, key)
             || self.works_pressable(p, key)
+            || self.contract_pressable(p, key)
             || self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
     }
 

@@ -191,8 +191,8 @@ pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 pub use site_page::add_machine_rows;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page,
-    plant_page, SWITCH_OFF, SWITCH_ON,
+    bay_page, beam_page, compute_page, contract_page, contract_site_page, dock_page, gap_cell,
+    launch_page, lone_page, piece_page, plant_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};

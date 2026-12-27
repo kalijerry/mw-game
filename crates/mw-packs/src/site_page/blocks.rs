@@ -43,7 +43,11 @@ pub fn has_site_page(block: &str) -> bool {
             true
         }
         #[cfg(feature = "plant")]
-        b if super::plant::is_block(b) || super::dock::is_block(b) || super::bay::is_block(b) => {
+        b if super::plant::is_block(b)
+            || super::dock::is_block(b)
+            || super::bay::is_block(b)
+            || super::contract::is_block(b) =>
+        {
             true
         }
         #[cfg(feature = "plant")]

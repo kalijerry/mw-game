@@ -61,6 +61,7 @@ mod suit_recipes;
 mod superheavy_recipes;
 mod textile_recipes;
 mod tool_recipes;
+mod waterwork_recipes;
 mod workbench;
 pub use alloy_recipes::{alloy_recipes, ALLOYER_STATION};
 pub use balance::{

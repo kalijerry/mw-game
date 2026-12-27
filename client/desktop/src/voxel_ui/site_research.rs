@@ -41,6 +41,13 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
         let name = tr(&format!("ui.site.research.{id}"));
         Some(tr_args(line, &[("name", &name), ("v", &value)]))
     };
+    if let Some(lot) = key.strip_prefix("contract_lot.") {
+        let name = tr(&format!("ui.site.contract.{lot}"));
+        return tr_args(
+            "ui.site.row.contract_lot",
+            &[("name", &name), ("v", &value)],
+        );
+    }
     named("research.", "ui.site.row.research")
         .or_else(|| named("research_state.", "ui.site.row.research_state"))
         .unwrap_or_else(|| tr_args(&format!("ui.site.row.{key}"), &[("v", &value)]))
@@ -49,6 +56,10 @@ pub(super) fn row(key: &str, value: &SiteValue) -> String {
 /// 按钮的文字。
 pub(super) fn button(key: &str) -> String {
     if let Some((verb, node)) = key.split_once(':') {
+        if verb.starts_with("contract_") {
+            let name = tr(&format!("ui.site.contract.{node}"));
+            return tr_args(&format!("ui.site.act.{verb}"), &[("name", &name)]);
+        }
         if verb.starts_with("catalyst_node_") {
             let name = tr(&format!("ui.site.node.{node}"));
             return tr_args(&format!("ui.site.act.{verb}"), &[("name", &name)]);
