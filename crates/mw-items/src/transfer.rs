@@ -16,6 +16,9 @@ impl Cursor {
 
 /// 左键：空手拿起整堆；有物品则放下、合并，种类不同则交换。
 pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut Cursor) {
+    if place_legacy_pack(reg, slot, cursor) {
+        return;
+    }
     // 旧箱子可能有超上限的栈，每次最多取出一格合法数量。
     if let Some(s) = *slot {
         let cap = reg.max_stack(s.item);
@@ -53,6 +56,9 @@ pub fn click_left(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut
 
 /// 右键：空手拿起一半（向上取整）；有物品则放下一件，种类不同则交换。
 pub fn click_right(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mut Cursor) {
+    if place_legacy_pack(reg, slot, cursor) {
+        return;
+    }
     match (cursor.0, *slot) {
         (None, Some(s)) => {
             let take = s.count.div_ceil(2).min(reg.max_stack(s.item));
@@ -73,6 +79,24 @@ pub fn click_right(reg: &ItemRegistry, slot: &mut Option<ItemStack>, cursor: &mu
             cursor.0 = Some(s);
         }
     }
+}
+
+// 旧档的光标也可能握着一摞。只能逐件放入空格，不能与装备槽整摞交换。
+fn place_legacy_pack(
+    reg: &ItemRegistry,
+    slot: &mut Option<ItemStack>,
+    cursor: &mut Cursor,
+) -> bool {
+    let Some(c) = cursor
+        .0
+        .filter(|s| s.count > 1 && crate::save::legacy_expedition(reg, *s, reg.stack_factor()))
+    else {
+        return false;
+    };
+    if slot.is_none() {
+        put_one(slot, cursor, c);
+    }
+    true
 }
 
 fn put_one(slot: &mut Option<ItemStack>, cursor: &mut Cursor, c: ItemStack) {

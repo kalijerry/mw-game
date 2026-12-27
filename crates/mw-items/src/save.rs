@@ -11,6 +11,17 @@ pub use file::{
 
 const VERSION: u32 = 1;
 
+/// 早期远行背囊作为材料堆放，每格至多 64 件乘增容倍数。只认不带附加数据的旧物品，
+/// 上限只用于保留存量，实际放入与装备仍按一件计算。
+pub fn legacy_expedition(reg: &ItemRegistry, s: ItemStack, factor: u32) -> bool {
+    let def = reg.get(s.item);
+    s.data.is_none()
+        && def.key == "pack_expedition"
+        && matches!(def.expand, Some(crate::Expand::Pack { .. }))
+        && s.count > 0
+        && factor.checked_mul(64).is_some_and(|cap| s.count <= cap)
+}
+
 #[derive(Serialize, Deserialize)]
 struct SlotData {
     item: String,
@@ -83,9 +94,6 @@ pub fn from_json(reg: &ItemRegistry, text: &str) -> Result<Inventory, DataError>
         let id = reg
             .id(&s.item)
             .ok_or_else(|| DataError(format!("存档含未知物品 {}", s.item)))?;
-        if s.count == 0 || s.count > reg.max_stack(id) {
-            return Err(DataError(format!("格 {i} 的数量 {} 不合法", s.count)));
-        }
         let mut stack = ItemStack::new(id, s.count);
         if let Some(map) = s.data {
             let mut data = crate::data::ItemData::new();
@@ -95,6 +103,11 @@ pub fn from_json(reg: &ItemRegistry, text: &str) -> Result<Inventory, DataError>
                 data.insert(k, bytes);
             }
             stack.data = reg.intern_data(data);
+        }
+        if (stack.count == 0 || stack.count > reg.max_stack(id))
+            && !legacy_expedition(reg, stack, reg.stack_factor())
+        {
+            return Err(DataError(format!("格 {i} 的数量 {} 不合法", s.count)));
         }
         inv.set(i, Some(stack));
     }
@@ -178,7 +191,10 @@ pub fn player_from_json(reg: &ItemRegistry, text: &str) -> Result<crate::PlayerI
     let mut p = crate::PlayerInv::new();
     p.upgrades = inv_of(reg, &data.upgrades)?;
     p.back = inv_of(reg, &data.back)?;
-    if p.upgrades.len() != crate::expand::UPGRADE_SLOTS || p.back.len() != 1 {
+    if p.upgrades.len() != crate::expand::UPGRADE_SLOTS
+        || p.back.len() != 1
+        || p.back.get(0).is_some_and(|s| s.count != 1)
+    {
         return Err(DataError("升级槽或背部槽数量不对".into()));
     }
     p.sync(reg);
