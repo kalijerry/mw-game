@@ -1231,6 +1231,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cargo_liner",
+      "texture": "item/cargo_liner"
+    },
+    {
       "key": "base:cargo_pod",
       "texture": "item/parcel"
     },
