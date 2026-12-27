@@ -22,7 +22,6 @@ const FILES: &[&str] = &[
     include_str!("../data/plating_chem.json"),
     include_str!("../data/hydromet_chem.json"),
     include_str!("../data/machining_chem.json"),
-    include_str!("../data/orbital_works_chem.json"),
 ];
 
 #[derive(Deserialize)]
@@ -56,6 +55,9 @@ pub(crate) fn extra_machines() -> Result<Vec<MachineDef>, serde_json::Error> {
     let mut out = Vec::new();
     for text in FILES {
         out.extend(serde_json::from_str::<Extra>(text)?.machines);
+    }
+    for machine in &crate::topics::all().machines {
+        out.push(serde_json::from_value(machine.clone())?);
     }
     Ok(out)
 }
