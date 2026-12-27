@@ -6319,6 +6319,14 @@
       "texture": "item/ore_lead"
     },
     {
+      "key": "base:ore_reef_crystal",
+      "texture": "item/ore_reef_crystal"
+    },
+    {
+      "key": "base:ore_reef_slag",
+      "texture": "item/ore_reef_slag"
+    },
+    {
       "key": "base:ore_silver",
       "texture": "item/ore_silver"
     },
@@ -10757,6 +10765,10 @@
     {
       "key": "base:voyage_console_near",
       "texture": "item/voyage_console_near"
+    },
+    {
+      "key": "base:voyage_console_reef",
+      "texture": "item/voyage_console_reef"
     },
     {
       "key": "base:voyage_drill",

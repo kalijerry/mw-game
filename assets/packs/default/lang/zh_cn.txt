@@ -3748,6 +3748,7 @@ ui.site.act.hive_remove_module_loop = 卸下循环模块
 item.voyage_pad = 发射坪
 item.voyage_console = 远行舱控制台
 item.voyage_console_near = 近外域控制台
+item.voyage_console_reef = 浮礁控制台
 item.voyage_console_deep = 深外域控制台
 item.voyage_tank = 燃料罐
 item.voyage_hull = 舱体
