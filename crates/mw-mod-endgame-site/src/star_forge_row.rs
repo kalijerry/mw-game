@@ -48,6 +48,10 @@ pub(crate) struct Row {
     /// 下一轮从哪个舱开始下料：轮着来，料少时各舱都吃得到。
     pub(crate) turn: u64,
     last_ms: u64,
+    /// 这一步旁边备着外部引燃能量，点火时优先用它。宿主每步重给，不进存档。
+    pub(crate) primed: bool,
+    /// 这一步点火用掉了引燃能量，等宿主来扣。
+    pub(crate) sparked: bool,
 }
 
 impl Row {
@@ -61,6 +65,8 @@ impl Row {
             ports: Default::default(),
             turn: 0,
             last_ms: now,
+            primed: false,
+            sparked: false,
         }
     }
 
@@ -213,7 +219,7 @@ impl Row {
         if demand.is_none() {
             return;
         }
-        if !self.forge.core.lit() && self.forge.core.ignite(level, &self.forge.perks).is_err() {
+        if !self.forge.core.lit() && !self.light(level) {
             return;
         }
         let count = self.forge.chambers.len();
@@ -234,6 +240,15 @@ impl Row {
         if loaded {
             self.turn = self.turn.wrapping_add(1);
         }
+    }
+
+    /// 点火：备着引燃能量就用它，否则烧燃料。
+    fn light(&mut self, level: u8) -> bool {
+        if std::mem::take(&mut self.primed) && self.forge.core.ignite_free(level).is_ok() {
+            self.sparked = true;
+            return true;
+        }
+        self.forge.core.ignite(level, &self.forge.perks).is_ok()
     }
 
     /// 从进料口取最多 `cap` 批，返回批数和产物编号。
