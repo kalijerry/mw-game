@@ -30,6 +30,8 @@ pub struct Industry {
     pub conveyor: mw_mod_logistics::site::Conveyor,
     /// 给机器喂料、接成品的漏斗。
     pub(crate) feeders: mw_mod_logistics::site::Feeders,
+    /// 库存传感器和阈值开关。
+    pub(crate) stock: crate::stock_watch::StockWatch,
     /// 工厂控制器。
     pub(crate) controllers: crate::controllers::Controllers,
     /// 使用方块的处理者，见 [`crate::UseHandler`]。
@@ -56,6 +58,7 @@ impl Industry {
         self.conveyor.bind_blocks(blocks);
         self.feeders.bind_blocks(blocks);
         self.controllers.bind_blocks(blocks);
+        self.stock.bind(blocks);
     }
 
     /// 从调用方构造好的 [`Workshop`] 建立工业运行态。
@@ -79,11 +82,13 @@ impl Industry {
             inline,
             conveyor,
             feeders,
+            stock: Default::default(),
             controllers: Default::default(),
             uses: vec![
                 crate::crank::HANDLER,
                 crate::pump_drive::HANDLER,
                 crate::pipe_cycle::HANDLER,
+                crate::stock_watch::HANDLER,
             ],
             pending_remote: None,
             notice: None,

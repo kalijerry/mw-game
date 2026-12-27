@@ -139,6 +139,7 @@ const fn etcher(block: &'static str, tier: u8, inputs: Goods, outputs: Goods) ->
         ms: 12_000,
         power: POWER_PER_TIER * tier as u64 / 2,
         graded: true,
+        window: true,
         scrap: "fines_silicon",
         ..at(block, tier)
     }

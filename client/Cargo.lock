@@ -2064,6 +2064,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-power",
+ "mw-saltworks",
  "mw-sandbox",
  "mw-vault",
  "mw-world",
@@ -2278,6 +2279,7 @@ dependencies = [
  "mw-endgame",
  "mw-filter",
  "mw-gridstore",
+ "mw-instrument",
  "mw-isotope",
  "mw-items",
  "mw-logistics",
@@ -2309,6 +2311,7 @@ dependencies = [
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
+ "mw-process-window",
  "mw-program",
  "mw-radio",
  "mw-runtime",
@@ -2483,6 +2486,10 @@ dependencies = [
  "serde_json",
  "winit",
 ]
+
+[[package]]
+name = "mw-instrument"
+version = "0.2.0"
 
 [[package]]
 name = "mw-isotope"
@@ -3420,6 +3427,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
+ "mw-process-window",
  "mw-quest",
  "mw-radio",
  "mw-runtime",
@@ -3744,6 +3752,10 @@ dependencies = [
  "mw-telemetry",
  "rayon",
 ]
+
+[[package]]
+name = "mw-saltworks"
+version = "0.2.0"
 
 [[package]]
 name = "mw-sampler"

@@ -14,6 +14,7 @@ mw-program.workspace = true
 mw-filter.workspace = true
 mw-mod-research.workspace = true
 mw-gridstore.workspace = true
+mw-instrument = { path = "../mw-instrument" }
 mw-isotope.workspace = true
 mw-items.workspace = true
 mw-logistics.workspace = true
@@ -29,6 +30,7 @@ mw-mod-factory.workspace = true
 mw-mod-fluidfield.workspace = true
 mw-mod-logistics.workspace = true
 mw-mod-machine.workspace = true
+mw-process-window = { path = "../mw-process-window" }
 mw-mod-plant = { path = "../mw-mod-plant" }
 mw-mod-launch = { path = "../mw-mod-launch" }
 mw-mod-seaport = { path = "../mw-mod-seaport" }

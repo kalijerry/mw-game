@@ -116,5 +116,6 @@ pub(super) fn append_rows(catalog: &mut Catalog, rows: &[Row]) -> Result<(), Dat
 pub fn electric_byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
     let recipe = format!("{PROVISIONAL_PREFIX}age_tubes");
     let found = exists("tube_bulb").then(|| (recipe, "tube_bulb".to_string(), 1));
-    found.into_iter().collect()
+    let turned = super::machining::byproducts(exists);
+    found.into_iter().chain(turned).collect()
 }

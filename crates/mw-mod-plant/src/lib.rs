@@ -9,6 +9,7 @@
 #![forbid(unsafe_code)]
 
 mod aisle;
+mod bench;
 mod catalog;
 mod crew;
 pub mod exclusion;
@@ -30,6 +31,7 @@ mod turn;
 mod view;
 mod zone;
 
+pub use bench::{BenchOp, BenchView};
 pub use catalog::{Catalog, DeviceSpec, Part};
 pub use crew::Crew;
 pub use factory::PlantFactory;

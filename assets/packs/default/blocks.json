@@ -109,6 +109,16 @@
       "model": "faces",
       "rig": "air_prop_mill"
     },
+    "base:air_radiator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_fan_frost",
+        "side": "tech_pearl_machine_fan_frost",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:air_riveter_t4": {
       "emission": 0.35,
       "faces": {
@@ -4122,6 +4132,28 @@
       },
       "model": "faces",
       "rig": "brine_freezer_t4"
+    },
+    "base:brine_reactor": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "brine_reactor"
+    },
+    "base:bromine_stripper": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "bromine_stripper"
     },
     "base:bronze_bell": {
       "faces": {
@@ -8599,6 +8631,16 @@
       "model": "faces",
       "rig": "cement_slag_mill"
     },
+    "base:central_inverter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_link_violet",
+        "side": "tech_pearl_machine_link_violet",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:centrifuge_t1": {
       "emission": 0.35,
       "faces": {
@@ -12736,6 +12778,17 @@
       },
       "model": "faces",
       "rig": "crystal_laser"
+    },
+    "base:crystal_pan": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "crystal_pan"
     },
     "base:crystal_puller_t5": {
       "emission": 0.35,
@@ -24478,6 +24531,17 @@
       },
       "model": "faces"
     },
+    "base:lithium_column": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "lithium_column"
+    },
     "base:log": {
       "faces": {
         "down": "log_top",
@@ -32017,6 +32081,17 @@
       "model": "faces",
       "rig": "rk_test_stand"
     },
+    "base:ro_unit": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "ro_unit"
+    },
     "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
@@ -32999,6 +33074,17 @@
       },
       "model": "faces"
     },
+    "base:salt_pan": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "salt_pan"
+    },
     "base:sampler_t2": {
       "emission": 0.35,
       "faces": {
@@ -33436,11 +33522,55 @@
       "model": "faces",
       "rig": "scrap_sorter"
     },
+    "base:sea_distiller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_distiller"
+    },
+    "base:sea_evaporator": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_evaporator"
+    },
     "base:sea_grass": {
       "model": "cross",
       "render": "cutout",
       "sway": true,
       "texture": "sea_grass"
+    },
+    "base:sea_intake": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_intake"
+    },
+    "base:sea_outfall": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "sea_outfall"
     },
     "base:seal_tank": {
       "emission": 0.35,
@@ -49880,6 +50010,16 @@
         "template": "steam_boiler"
       }
     },
+    "base:solar_inverter": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_battery_teal",
+        "side": "tech_pearl_machine_battery_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:solar_mount": {
       "emission": 0.35,
       "faces": {
@@ -55986,6 +56126,27 @@
         ]
       }
     },
+    "base:vehicle_hull_aluminum": {
+      "faces": {
+        "all": "vehicle_hull_aluminum"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_composite": {
+      "faces": {
+        "all": "vehicle_hull_composite"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
+    "base:vehicle_hull_titanium": {
+      "faces": {
+        "all": "vehicle_hull_titanium"
+      },
+      "feature": "factory",
+      "model": "faces"
+    },
     "base:vehicle_motor": {
       "faces": {
         "down": "vehicle_motor_side",
@@ -56811,6 +56972,16 @@
       },
       "model": "faces",
       "rig": "water_aerator"
+    },
+    "base:water_cooler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_tank_teal",
+        "side": "tech_pearl_machine_tank_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:water_evaporator_t4": {
       "emission": 0.35,
