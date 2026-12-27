@@ -13,13 +13,15 @@ mod style;
 pub mod wardrobe;
 
 pub use armor::ArmorTiles;
-pub use drape::Dresser;
+pub use drape::{DrapeBudget, DrapeStats, Dresser};
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
 pub(in crate::voxel) use mesh::{push_box, Skin};
 pub use pack::{FigureBook, FigureModel, FigurePart};
 pub use style::{Bone, BoneSpec, Style, TILE_NAMES};
 pub use wardrobe::Outfit;
+
+pub use gait::{Gesture, GestureLayer};
 
 #[cfg(test)]
 mod pack_tests;

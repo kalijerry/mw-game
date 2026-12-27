@@ -265,3 +265,5 @@ fn a_deck_that_breaks_away_lets_its_rider_go() -> Result<()> {
     assert!(rig.leave(below)?, "往下掉不会被拉回来");
     Ok(())
 }
+
+mod ring_exit;

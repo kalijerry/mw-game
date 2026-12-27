@@ -1,6 +1,6 @@
 //! 底座主线实体播种、晶柱破盾实时同步与确定性 AI/回血步进。
 
-use super::{block_name_at, is_creative, ledger};
+use super::{block_name_at, ledger};
 use crate::authority::combat::{base_combat as bc, MobHit};
 use crate::authority::{handoff::Ledger, state::AuthorityState, writers::MAINLINE};
 use anyhow::{bail, Result};
@@ -142,13 +142,6 @@ pub(super) fn sync_crystals(st: &mut AuthorityState) -> Result<()> {
     Ok(())
 }
 
-fn hostile_targets(st: &AuthorityState) -> Vec<(PlayerId, [f64; 3])> {
-    st.online_feet()
-        .into_iter()
-        .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
-        .collect()
-}
-
 fn nearest_and_chase(
     st: &mut AuthorityState,
     players: &[(PlayerId, [f64; 3])],
@@ -174,7 +167,7 @@ fn nearest_and_chase(
 }
 
 fn step_sentinels(st: &mut AuthorityState, now_ms: u64) -> Result<()> {
-    let players = hostile_targets(st);
+    let players = ai::hostile_targets(st);
     for (id, pose) in st.wildlife.active_of(ENTITY_RIFT_SENTINEL) {
         let rng = (
             SENTINEL_AGGRO_RANGE,
@@ -205,7 +198,7 @@ fn step_warden(st: &mut AuthorityState, now_ms: u64) {
     let Some(mut warden) = st.mainline.ledger.warden.filter(WardenState::is_active) else {
         return;
     };
-    let players = hostile_targets(st);
+    let players = ai::hostile_targets(st);
     let active = st.wildlife.active_of(ENTITY_SANCTUM_WARDEN);
     let fb = mw_runtime::ActorPose {
         pos_mm: [500, 65_000, 500],

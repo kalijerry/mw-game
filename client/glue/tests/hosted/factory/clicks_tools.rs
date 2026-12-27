@@ -181,3 +181,70 @@ fn clicks_vacuum_card_sets_filter_then_clears_it() {
     assert_eq!(server_stored(b, at, "iron_ore"), 2);
     assert_eq!(ground_count(b, "iron_ore"), 0);
 }
+
+#[test]
+fn grindstone_clicks_grind_one_piece_with_fines_and_reject_plates() {
+    let mut w = world(5057);
+    let b = &mut w.bench;
+    place(b, [1, 0, -1], "base:grindstone");
+    b.hold("copper_ore", 2).unwrap();
+    b.aim([1.5, 0.99, -0.5]);
+    click_use(b);
+    b.until("一块矿磨出铜粉与碎粉", |b| {
+        b.count("copper_ore") == 1 && b.count("copper_dust") == 1 && b.count("fines_copper") == 1
+    })
+    .unwrap();
+
+    b.hold("ingot_tin", 2).unwrap();
+    click_use(b);
+    b.until("锭磨成一份粉", |b| {
+        b.count("ingot_tin") == 1 && b.count("powder_tin") == 1
+    })
+    .unwrap();
+    assert_eq!(b.count("fines_tin"), 0);
+
+    b.hold("copper_plate", 1).unwrap();
+    click_use(b);
+    assert_eq!(b.count("copper_plate"), 1);
+    assert_eq!(b.count("copper_dust"), 1);
+    assert_eq!(b.count("fines_copper"), 1);
+}
+
+#[test]
+fn grindstone_full_bag_reuses_the_hand_but_never_loses_fines() {
+    let mut w = world(5058);
+    let b = &mut w.bench;
+    place(b, [1, 0, -1], "base:grindstone");
+    b.hold("iron_ingot", 1).unwrap();
+    let ingot = b.inv.selected;
+    b.hold("ore_chunk_copper", 1).unwrap();
+    let empty = b
+        .inv
+        .inv
+        .slots()
+        .iter()
+        .chain(b.inv.pack.slots())
+        .filter(|s| s.is_none())
+        .count() as u32;
+    b.command(format!("/give iron_pick {empty}"), |b| {
+        b.count("iron_pick") == empty
+    })
+    .unwrap();
+    b.aim([1.5, 0.99, -0.5]);
+    // 扣原料只空出一格，整粉放得下、碎粉放不下，整次研磨取消。
+    click_use(b);
+    assert_eq!(b.count("ore_chunk_copper"), 1);
+    assert_eq!(b.count("copper_dust"), 0);
+    assert_eq!(b.count("fines_copper"), 0);
+    // 同样是满包，锭只产出一种物品，能复用手里空出的格子。
+    b.frame(FrameInput {
+        slot_key: Some(ingot),
+        ..Default::default()
+    });
+    b.settle().unwrap();
+    click_use(b);
+    b.until("满包时复用锭所在的格子", |b| {
+        b.count("iron_ingot") == 0 && b.count("iron_dust") == 1
+    })
+    .unwrap();
+}

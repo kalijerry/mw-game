@@ -1,6 +1,6 @@
 //! 底座主线敌怪与首领追击移动、边界安全判定与击退向量计算的纯函数。
 
-use crate::authority::mainline::block_name_at;
+use crate::authority::mainline::{block_name_at, is_creative};
 use crate::authority::state::AuthorityState;
 use mw_coord::Coord;
 use mw_mainline::VOID_ARENA_CENTER;
@@ -13,6 +13,17 @@ pub(super) const VOID_SAFE_CHASE_RADIUS: i64 = 23;
 pub(super) const CHASE_STEP_MS: i64 = 50;
 /// 单次追击推进时长上限（毫秒）。
 const MAX_CHASE_STEP_MS: i64 = 250;
+
+/// 和平难度下的守卫不追击玩家，也不触发攻击冷却。
+pub(super) fn hostile_targets(st: &AuthorityState) -> Vec<(PlayerId, [f64; 3])> {
+    if st.srv_world.peaceful() {
+        return Vec::new();
+    }
+    st.online_feet()
+        .into_iter()
+        .filter(|(id, _)| st.dims.current(*id).dim == st.cur_dim && !is_creative(st, *id))
+        .collect()
+}
 
 /// 向当前维度的所有在线玩家发送一条主线战斗提示。
 pub(in crate::authority::mainline) fn broadcast_dim_notice(st: &mut AuthorityState, msg: &str) {

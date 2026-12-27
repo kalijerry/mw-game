@@ -3,7 +3,7 @@ use crate::VoxelGame;
 use mw_world::{BlockId, BlockRegistry, Registry};
 use mw_worldgen::envelope::{column_bed, column_envelope, ColumnEnvelope};
 use mw_worldgen::terrain::SEA_LEVEL;
-use mw_worldgen::trees::canopy_in;
+use mw_worldgen::trees::{canopy_in, Canopy};
 use mw_worldgen::versioning::DEFAULT_PRESET;
 use mw_worldgen::water_tone::water_tone;
 use mw_worldgen::{Palette, WorldGen, FLAT_PRESET, FLAT_SURFACE};
@@ -110,8 +110,20 @@ impl FarTerrain {
     }
 
     /// 以 `(x, z)` 为西北角、边长 `size` 的一小块上的树冠：`(顶面 y, 树叶名)`。
-    /// 是按掷点估的，用来画远处树林的廓形，不保证和走近后逐棵一致。
     pub fn canopy(&self, x: i64, z: i64, size: i64) -> Option<(i64, &str)> {
+        let (ground, tree) = self.tree(x, z, size)?;
+        Some((ground + tree.rise, self.name(tree.leaves)))
+    }
+
+    /// 同一小块上那棵树的廓形和树叶名。
+    /// 是按掷点估的，用来画远处的树林，不保证和走近后逐棵一致。
+    pub fn far_tree(&self, x: i64, z: i64, size: i64) -> Option<(Canopy, &str)> {
+        let (_, tree) = self.tree(x, z, size)?;
+        Some((tree, self.name(tree.leaves)))
+    }
+
+    /// 这一小块正中的地面高度和上面的树。
+    fn tree(&self, x: i64, z: i64, size: i64) -> Option<(i64, Canopy)> {
         if self.flat {
             return None;
         }
@@ -122,7 +134,7 @@ impl FarTerrain {
             return None;
         }
         let biome = ctx.climate.biome(ctx.seed, cx, cz);
-        let (rise, leaves) = canopy_in(&ctx, biome, x, z, size)?;
+        let tree = canopy_in(&ctx, biome, x, z, size)?;
         // 陡坡上不长树，和生成时一样。
         let steep = [(x, z), (x + size, z + size)]
             .into_iter()
@@ -130,7 +142,7 @@ impl FarTerrain {
         if steep {
             return None;
         }
-        Some((ground + rise, self.name(leaves)))
+        Some((ground, tree))
     }
 
     fn name(&self, id: BlockId) -> &str {

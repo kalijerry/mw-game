@@ -82,6 +82,12 @@ pub trait Allocator: Send + Sync {
         false
     }
 
+    /// 允许逐连通块复用完整残量求解的决策。包括供给优先级、充电、停电原因
+    /// 在内的行为须与 FlowAllocator 一致，且分配调用本身没有副作用。
+    fn supports_component_windows(&self) -> bool {
+        false
+    }
+
     /// Opt in to summing unsigned shortest-path reservations when no
     /// request on a simple cable ring or path needs a detour.
     fn supports_greedy_line(&self) -> bool {
@@ -140,6 +146,10 @@ impl Allocator for FlowAllocator {
     }
 
     fn supports_ranked_trees(&self) -> bool {
+        true
+    }
+
+    fn supports_component_windows(&self) -> bool {
         true
     }
 
