@@ -19,6 +19,10 @@ pub struct MachineOutput {
     pub items: Vec<(String, u32)>,
     /// 一批的流体产出：（登记键，毫升）。
     pub fluids: Vec<(String, u32)>,
+    /// 一批用掉的物品和流体的登记键。
+    pub used: Vec<String>,
+    /// 读数时有批次在做，产出和用料就是这一批的。
+    pub running: bool,
 }
 
 impl FactoryState {
@@ -46,15 +50,19 @@ impl FactoryState {
         (factory.machines.after(after).take(limit))
             .map(|(pos, id)| {
                 let made = factory.plant.machine(id).produced();
+                let item = |i| industry.items().get(ItemId(i)).key.clone();
+                let fluid = |f| industry.fluid_key(f).map(str::to_owned);
+                let used_items = made.used_items.iter().map(|&(i, _)| item(i));
+                let used_fluids = made.used_fluids.iter().filter_map(|&(f, _)| fluid(f));
                 MachineOutput {
                     pos,
                     done: made.done,
-                    items: (made.items.iter())
-                        .map(|&(i, n)| (industry.items().get(ItemId(i)).key.clone(), n))
-                        .collect(),
+                    items: (made.items.iter()).map(|&(i, n)| (item(i), n)).collect(),
                     fluids: (made.fluids.iter())
-                        .filter_map(|&(f, n)| Some((industry.fluid_key(f)?.to_owned(), n)))
+                        .filter_map(|&(f, n)| Some((fluid(f)?, n)))
                         .collect(),
+                    used: used_items.chain(used_fluids).collect(),
+                    running: made.running,
                 }
             })
             .collect()
