@@ -56,6 +56,10 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "raw_rubber",
         "refining_slag",
         "chloride_residue",
+        // 铀富集线：化工控制器、离心机和铸造控制器按流体配方产出。
+        "yellowcake",
+        "depleted_uranium",
+        "uranium_pellet",
         // 钨处理线的中间料：化工控制器按流体配方产出。
         "tungsten_oxide",
         // 七档部件的半成品：包铂、烧结和浇注都在化工表里，整条链由 staged_reachability 核对。

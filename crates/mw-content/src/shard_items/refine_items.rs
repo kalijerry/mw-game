@@ -1,4 +1,4 @@
-//! 钛、硅提纯链和盐氯线的中间物品，以及七档机壳、控制板和驱动件的半成品。配方在壳化工表 `shell_chem.json`，选矿那一步在 `ore_recipes`。
+//! 钛、硅提纯链、盐氯线和铀富集线的中间物品，以及七档机壳、控制板和驱动件的半成品。配方在壳化工表 `shell_chem.json`，选矿那一步在 `ore_recipes`。
 
 use std::collections::BTreeSet;
 
@@ -24,6 +24,9 @@ const ITEMS: &[(&str, &str, u32)] = &[
     // 七档驱动件的转子。
     ("rotor_blank", "定向转子坯", 0x8A_8C_9C),
     ("rotor_ground", "精磨转子", 0xBC_C4_D4),
+    ("yellowcake", "铀黄饼", 0xD8_C0_30),
+    ("depleted_uranium", "贫铀", 0x55_5E_52),
+    ("uranium_pellet", "铀燃料芯块", 0x3E_52_3A),
 ];
 
 /// 追加物品表里还没有的中间物品。

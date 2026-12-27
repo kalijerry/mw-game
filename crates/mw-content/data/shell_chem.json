@@ -6689,6 +6689,129 @@
   {"key": "etch_waveguide", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_blank", 8]], "inputs": [["sulfur_solution", 1000]], "outputs": [], "item_outputs": [["waveguide_chip", 8]], "time_ms": 16000, "energy": 960},
   {"key": "grow_laser_source", "station": "foundry_controller_t3", "min_tier": 5, "items": [["slice_quartz", 2], ["ingot_platinum", 1], ["ingot_silver", 2]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["laser_source", 8]], "time_ms": 16000, "energy": 1280},
   {"key": "package_optical_module", "station": "chem_controller", "min_tier": 5, "items": [["waveguide_chip", 8], ["laser_source", 8], ["control_board_t5", 2], ["optical_fiber", 16]], "inputs": [["nitrogen", 1000]], "outputs": [], "item_outputs": [["optical_module", 8]], "time_ms": 32000, "energy": 1920},
-  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["ingot_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480}
+  {"key": "recover_optical_scrap", "station": "chem_controller", "min_tier": 5, "items": [["optical_scrap", 4]], "inputs": [["sulfur_solution", 500]], "outputs": [], "item_outputs": [["ingot_platinum", 1], ["powder_quartz", 2]], "time_ms": 8000, "energy": 480},
+  {
+   "key": "leach_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "powder_uranium",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "nitric_acid",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "uranyl_solution",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "precipitate_yellowcake",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "uranyl_solution",
+     400
+    ],
+    [
+     "ammonia",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "chloride_uranium",
+   "station": "chem_controller",
+   "items": [
+    [
+     "yellowcake",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "chlorine",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "enrich_uranium",
+   "station": "centrifuge_t2",
+   "inputs": [
+    [
+     "uranium_chloride",
+     400
+    ]
+   ],
+   "outputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ]
+   ],
+   "item_outputs": [
+    [
+     "depleted_uranium",
+     3
+    ]
+   ],
+   "time_ms": 16000,
+   "energy": 1600
+  },
+  {
+   "key": "sinter_uranium_pellet",
+   "station": "foundry_controller_t3",
+   "inputs": [
+    [
+     "enriched_uranium_chloride",
+     100
+    ],
+    [
+     "hydrogen",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "hydrogen_chloride",
+     300
+    ]
+   ],
+   "item_outputs": [
+    [
+     "uranium_pellet",
+     2
+    ]
+   ],
+   "time_ms": 10000,
+   "energy": 1600
+  }
  ]
 }
