@@ -1376,6 +1376,15 @@ link	base:outage_recorder	c00003ff
 link	base:outcrop_iridium	c0000000
 link	base:outcrop_titanium	c0000000
 link	base:outcrop_tungsten	c0000000
+link	base:outpost_brine_dryer	c0000000
+link	base:outpost_console	c0000000
+link	base:outpost_electrolyzer	c0000000
+link	base:outpost_grow_bay	c0000000
+link	base:outpost_ice_melter	c0000000
+link	base:outpost_recycler	c0000000
+link	base:outpost_scrubber	c0000000
+link	base:outpost_solar	c0000000
+link	base:outpost_thermal	c0000000
 link	base:overshot_wheel	c00003ff
 link	base:pack_ice	80000000
 link	base:panel	c00003ff

@@ -16,11 +16,12 @@ pub fn register_blocks(reg: &mut Registry) -> Result<Vec<BlockId>, String> {
         .into_iter()
         .chain(freight)
         .chain([CONSOLE_NEAR, CONSOLE_DEEP, CONSOLE_REEF])
+        .chain(crate::outpost::blocks())
         .map(|name| {
             let textures = slots.solid(name, TextureLayout::Cube)?.textures;
             let mut def = BlockDef::solid(name, textures[0]);
             def.textures = textures;
-            def.usable = [BEACON, CARGO_CONSOLE].contains(&name)
+            def.usable = [BEACON, CARGO_CONSOLE, crate::outpost::CONSOLE].contains(&name)
                 || crate::capsule::Ship::of_console(name).is_some();
             def.break_ms = if name == BEACON { UNBREAKABLE } else { 1500 };
             if name == BEACON {

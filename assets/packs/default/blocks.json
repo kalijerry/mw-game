@@ -25248,6 +25248,60 @@
       },
       "model": "faces"
     },
+    "base:outpost_brine_dryer": {
+      "faces": {
+        "all": "outpost_brine_dryer"
+      },
+      "model": "faces"
+    },
+    "base:outpost_console": {
+      "faces": {
+        "all": "outpost_console"
+      },
+      "model": "faces"
+    },
+    "base:outpost_electrolyzer": {
+      "faces": {
+        "all": "outpost_electrolyzer"
+      },
+      "model": "faces"
+    },
+    "base:outpost_grow_bay": {
+      "faces": {
+        "all": "outpost_grow_bay"
+      },
+      "model": "faces"
+    },
+    "base:outpost_ice_melter": {
+      "faces": {
+        "all": "outpost_ice_melter"
+      },
+      "model": "faces"
+    },
+    "base:outpost_recycler": {
+      "faces": {
+        "all": "outpost_recycler"
+      },
+      "model": "faces"
+    },
+    "base:outpost_scrubber": {
+      "faces": {
+        "all": "outpost_scrubber"
+      },
+      "model": "faces"
+    },
+    "base:outpost_solar": {
+      "faces": {
+        "all": "outpost_solar"
+      },
+      "model": "faces"
+    },
+    "base:outpost_thermal": {
+      "faces": {
+        "all": "outpost_thermal"
+      },
+      "model": "faces"
+    },
     "base:overshot_wheel": {
       "emission": 0.35,
       "faces": {
