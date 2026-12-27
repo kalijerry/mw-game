@@ -6,3 +6,6 @@ antimatter_trap_small 1 1 1
 
 antimatter_trap_large 1 1 1
 #
+
+antimatter_dock 1 1 1
+#

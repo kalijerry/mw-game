@@ -12,7 +12,7 @@ mod make;
 mod store;
 
 pub use make::{Maker, Output, Target, ENERGY_PER_UNIT};
-pub use store::{Bottle, Supply, Trap, TrapSize};
+pub use store::{Bottle, Supply, Trap, TrapSize, BOTTLE_LIMIT_MILLIS};
 
 /// 一份反物质湮灭放出的能量。远小于造它花掉的 [`ENERGY_PER_UNIT`]。
 pub const RELEASE_PER_UNIT: u64 = 40_000;
