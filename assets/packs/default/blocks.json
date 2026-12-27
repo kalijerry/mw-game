@@ -21889,6 +21889,46 @@
       "model": "faces",
       "rig": "interferometer"
     },
+    "base:ion_exchange": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_violet",
+        "side": "tech_hull_machine_lines_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:ion_membrane": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_bars_crystal",
+        "side": "tech_hull_machine_bars_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:ion_polish": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_crystal_teal",
+        "side": "tech_hull_machine_crystal_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:ion_softener": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_bars_crystal",
+        "side": "tech_hull_machine_bars_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:iron_blast_furnace": {
       "emission": 0.35,
       "faces": {
@@ -30417,6 +30457,36 @@
       },
       "model": "faces",
       "rig": "ring_injector"
+    },
+    "base:rinse_ion": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_wafer_glow",
+        "side": "tech_hull_machine_wafer_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:rinse_pure": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_wafer_glow",
+        "side": "tech_hull_machine_wafer_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:rinse_surface": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_wafer_glow",
+        "side": "tech_hull_machine_wafer_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:rinse_tank": {
       "emission": 0.35,
@@ -48148,6 +48218,46 @@
       },
       "model": "faces"
     },
+    "base:smd_cool": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:smd_feeder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_violet",
+        "side": "tech_hull_machine_chip_violet",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:smd_peak": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_glow",
+        "side": "tech_hull_machine_lines_glow",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:smd_preheat": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_gold",
+        "side": "tech_hull_machine_lines_gold",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:smelter_chamber": {
       "faces": {
         "down": "plant_core_top",
@@ -55012,6 +55122,36 @@
       },
       "model": "faces",
       "rig": "veneer_lathe"
+    },
+    "base:via_bath": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_copper",
+        "side": "tech_hull_machine_chip_copper",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:via_etch_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_flask_tubegreen_t4",
+        "side": "tech_hull_machine_flask_tubegreen_t4",
+        "up": "tech_hull_top_t4"
+      },
+      "model": "faces"
+    },
+    "base:via_plater": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_chip_steel",
+        "side": "tech_hull_machine_chip_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:volcanic_glass": {
       "faces": {
