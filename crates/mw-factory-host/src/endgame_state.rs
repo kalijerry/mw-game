@@ -77,7 +77,7 @@ const OUTER_ROOT_VEINS: [(&str, &[(&str, u32)]); 6] = [
     ),
     (
         "base:ore_root_7",
-        &[("ore_copper", 7), ("ore_iron", 2), ("ore_nickel", 1)],
+        &[("ore_copper", 7), ("ore_iron", 2), ("ore_gold", 1)],
     ),
     (
         "base:ore_root_8",
