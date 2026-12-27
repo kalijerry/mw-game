@@ -16,6 +16,8 @@ pub enum Terminal {
     Isotope,
     /// 中子照相：高能质子打靶出中子。
     Radiography,
+    /// 反物质打靶：和中子照相要一样的束。
+    Antimatter,
 }
 
 /// 终端用不上这束的原因。
@@ -46,7 +48,7 @@ impl Terminal {
             Terminal::Implant => (Particle::Proton, 10, 60),
             Terminal::Lithography => (Particle::Electron, 100, u32::MAX),
             Terminal::Isotope => (Particle::Proton, 80, 200),
-            Terminal::Radiography => (Particle::Proton, 300, u32::MAX),
+            Terminal::Radiography | Terminal::Antimatter => (Particle::Proton, 300, u32::MAX),
         }
     }
 

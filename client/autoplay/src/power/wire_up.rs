@@ -6,9 +6,15 @@ impl Bot {
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
     pub(crate) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
         let line = wire_line_for(station);
-        for (i, item) in line.iter().enumerate() {
+        let mut need = line.clone();
+        for item in &line {
+            if is_transformer_name(item) {
+                need.extend(crate::rigs::required_module_keys(item));
+            }
+        }
+        for (i, item) in need.iter().enumerate() {
             if let Err(e) = self.obtain(item, 1, depth + 1) {
-                for prev in &line[..i] {
+                for prev in &need[..i] {
                     self.release(prev, 1);
                 }
                 return Err(e);
@@ -17,20 +23,53 @@ impl Bot {
         }
         self.face(at)?;
         for d in FLAT {
-            let cells: Vec<BlockPos> = (1..=line.len())
-                .map(|step| at.offset([d[0] * step as i32, 0, d[2] * step as i32]))
-                .collect();
-            if !cells.iter().all(|p| self.stands(*p)) {
+            let links = self.wire_plan(station, d);
+            let spot = |step: i32| at.offset([d[0] * step, 0, d[2] * step]);
+            let mut parts: Vec<(&str, BlockPos)> =
+                links.iter().map(|l| (l.item, spot(l.step))).collect();
+            // 远的先摆：整机要从正后方放，它和机器之间还不能有东西。
+            // 紧挨机器的那节电缆留到机器放回去以后，不然它挡着放机器的视线。
+            parts.reverse();
+            let near = parts.pop().ok_or("接线是空的")?;
+            for l in &links {
+                parts.extend(self.companion_spots(l.item, spot(l.step), d));
+            }
+            let mut cells = parts.iter().chain([&near]).flat_map(|&(item, base)| {
+                self.link_cells(item, d)
+                    .into_iter()
+                    .filter(|c| c[1] == 0)
+                    .map(move |c| base.offset(c))
+            });
+            if !cells.all(|p| p == at || self.stands(p)) {
                 continue;
             }
-            for (item, p) in line.iter().zip(cells) {
-                self.release(item, 1);
-                self.reach_to_place(p)?;
-                self.place_at(item, p)?;
+            let big = links.iter().any(|l| l.item.starts_with("transformer"));
+            if big {
+                // 机器挡着视线：先挪开，接线摆完再放回来。
+                self.uproot(at, station)?;
             }
+            for &(item, p) in &parts {
+                self.release(item, 1);
+                if self.link_cells(item, d).len() == 1 {
+                    self.reach_to_place(p)?;
+                }
+                self.place_link(item, p, d)?;
+                // 整机别的格也算自己的：走路清理时不许挖，挖掉一格整件就没了。
+                for c in self.link_cells(item, d).into_iter().skip(1) {
+                    let q = p.offset(c);
+                    self.mine.insert([q.x, q.y, q.z]);
+                }
+            }
+            if big {
+                self.place_firmly(station, at)?;
+            }
+            let (item, p) = near;
+            self.release(item, 1);
+            self.reach_to_place(p)?;
+            self.place_firmly(item, p)?;
             return Ok(());
         }
-        for item in &line {
+        for item in &need {
             self.release(item, 1);
         }
         Err(format!("{} 旁边没地方接电", self.name(at)))
@@ -66,10 +105,14 @@ impl Bot {
     /// 发电机快没燃料就添一把。
     pub(crate) fn stoke(&mut self, machine: BlockPos, depth: u32) -> Result<(), Stuck> {
         self.face(machine)?;
-        match self.grid(machine).1.first().copied() {
-            Some(at) => self.refuel(at, depth),
-            None => Ok(()),
+        for at in self.grid(machine).1 {
+            // 并排的发电机隔着别的方块瞄不准，先挨过去。
+            if self.beside(at).is_err() {
+                self.face(at)?;
+            }
+            self.refuel(at, depth)?;
         }
+        Ok(())
     }
 
     /// 给这台发电机添燃料。

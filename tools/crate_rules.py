@@ -52,6 +52,7 @@ CRATES = {
     "mw-endgame-grid": ("crates/mw-endgame-grid", {"mw-coord", "mw-endgame", "mw-power"}),
     "mw-expedition": ("crates/mw-expedition", {"mw-world", "mw-worldgen"}),
     "mw-extraction": ("crates/mw-extraction", set()),
+    "mw-heavyhaul": ("crates/mw-heavyhaul", set()),
     "mw-filter": ("crates/mw-filter", set()),
     "mw-fluidfield": ("crates/mw-fluidfield", {"mw-save"}),
     "mw-fauna": ("crates/mw-fauna", {"mw-worldgen", "serde", "serde_json"}),

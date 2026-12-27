@@ -1,6 +1,6 @@
 //! 束流装置在工厂运行态里的接线：认方块、存档，把收不到束的终端停着，给页面读数。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mw_beam::Terminal;
 use mw_mod_beam::{BeamSite, Cell, Status};
@@ -9,7 +9,7 @@ use mw_world::{BlockPos, BlockRegistry, WorldEvent};
 use crate::FactoryState;
 
 /// 束线方块，不带 `base:`。
-const BLOCKS: [(&str, Cell); 14] = [
+const BLOCKS: [(&str, Cell); 15] = [
     ("beam_source_proton", Cell::ProtonSource),
     ("beam_source_electron", Cell::ElectronSource),
     ("beam_pipe", Cell::Pipe),
@@ -22,6 +22,7 @@ const BLOCKS: [(&str, Cell); 14] = [
     ("beam_lithography", Cell::End(Terminal::Lithography)),
     ("beam_isotope", Cell::End(Terminal::Isotope)),
     ("beam_radiography", Cell::End(Terminal::Radiography)),
+    ("antimatter_target", Cell::End(Terminal::Antimatter)),
     ("plant_pump", Cell::Pump),
     ("plant_power", Cell::Power),
 ];
@@ -31,6 +32,8 @@ pub(crate) struct BeamLines {
     site: BeamSite,
     /// 收不到束的终端；束线方块变了才重算。
     held: BTreeSet<BlockPos>,
+    /// 收得到束的终端各分到几成。
+    rates: BTreeMap<BlockPos, u32>,
 }
 
 impl BeamLines {
@@ -38,14 +41,27 @@ impl BeamLines {
         Self {
             site: BeamSite::new(blocks, &BLOCKS),
             held: BTreeSet::new(),
+            rates: BTreeMap::new(),
         }
     }
 
     fn retrace(&mut self) {
-        let status = self.site.status().into_iter();
-        self.held = status
-            .filter_map(|(p, s)| s.is_err().then_some(p))
-            .collect();
+        self.held.clear();
+        self.rates.clear();
+        for (pos, status) in self.site.status() {
+            match status {
+                Ok(rate) => {
+                    self.rates.insert(pos, rate);
+                }
+                Err(_) => {
+                    self.held.insert(pos);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn rate(&self, terminal: BlockPos) -> Option<u32> {
+        self.rates.get(&terminal).copied()
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {
