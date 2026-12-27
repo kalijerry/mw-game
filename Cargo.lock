@@ -2023,6 +2023,7 @@ dependencies = [
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",
+ "mw-works",
  "mw-world",
  "serde",
  "serde_json",

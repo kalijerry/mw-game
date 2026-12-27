@@ -1944,6 +1944,7 @@ dependencies = [
  "mw-quest",
  "mw-runtime",
  "mw-vault",
+ "mw-works",
  "mw-world",
  "serde",
  "serde_json",

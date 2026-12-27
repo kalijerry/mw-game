@@ -19,19 +19,24 @@ pub(super) fn progress(st: &mut AuthorityState) -> Result<()> {
         checked += c;
         trials += t;
     }
+    everyone(st, &[(CHECKED, checked), (TRIAL, trials)]);
+    Ok(())
+}
+
+/// 给在线的每支队伍各记一遍；次数为 0 的不记。
+pub(super) fn everyone(st: &mut AuthorityState, signals: &[(&'static str, u32)]) {
     // 一支队伍有几个人在线也只记一次。
     let online: Vec<_> = st.active_players.keys().copied().collect();
     let teams: BTreeMap<_, _> = (online.into_iter())
         .map(|player| (team_key(st, player), player))
         .collect();
-    for (signal, count) in [(CHECKED, checked), (TRIAL, trials)] {
+    for &(signal, count) in signals {
         if count > 0 {
             for &player in teams.values() {
                 record(st, player, Event::Signal(signal, count));
             }
         }
     }
-    Ok(())
 }
 
 fn take(st: &mut AuthorityState) -> (u32, u32) {

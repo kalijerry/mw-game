@@ -53726,6 +53726,16 @@
       "model": "faces",
       "rig": "works_converter"
     },
+    "base:works_desk": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_screen_teal",
+        "side": "tech_pearl_machine_screen_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
     "base:works_dust_catcher": {
       "emission": 0.35,
       "faces": {
@@ -53736,6 +53746,16 @@
       },
       "model": "faces",
       "rig": "works_dust_catcher"
+    },
+    "base:works_gate": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_teal",
+        "side": "tech_pearl_machine_box_in_teal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
     },
     "base:works_hot_stove": {
       "emission": 0.35,

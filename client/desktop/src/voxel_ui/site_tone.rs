@@ -46,7 +46,9 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "gravity_field_lost"
         | "gravity_power_lost"
         | "gravity_output_full"
-        | "gravity_field_weak" => Tone::Blocked,
+        | "gravity_field_weak"
+        | "works_no_power"
+        | "works_spare" => Tone::Blocked,
         "launch_roll" | "launch_fuel" | "launch_count" | "launch_climb" | "launch_landing"
         | "warp_checking" | "warp_trial" | "warp_charging" | "busy" | "running" | "placed_ok"
         | "research_ready" => Tone::Running,
@@ -70,6 +72,9 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "gravity_items"
         | "gravity_power"
         | "gravity_venting"
+        | "works_no_floor"
+        | "works_no_maker"
+        | "works_short"
         | "warp_missing_segments"
         | "warp_missing_fuel"
         | "warp_power_tier"

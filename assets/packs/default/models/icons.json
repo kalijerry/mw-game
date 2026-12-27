@@ -1151,7 +1151,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:capsule_beacon",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:capsule_homing",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:capsule_shell",
       "texture": "item/parcel"
     },
     {
@@ -1309,6 +1317,10 @@
     {
       "key": "base:catalyst_regen_agent",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:catch_ring",
+      "texture": "item/gear"
     },
     {
       "key": "base:cell_core",
@@ -5245,6 +5257,10 @@
     {
       "key": "base:lathe_t1",
       "texture": "item/lathe_t1"
+    },
+    {
+      "key": "base:launch_rail",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:lavender",
@@ -10877,6 +10893,14 @@
     {
       "key": "base:workbench",
       "texture": "item/workbench"
+    },
+    {
+      "key": "base:works_link_card",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:works_solver",
+      "texture": "item/circuit"
     },
     {
       "key": "base:wrench",

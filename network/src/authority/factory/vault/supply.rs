@@ -10,6 +10,11 @@ impl FactoryHost {
         v.map_or_else(Vec::new, |v| v.net.depots(&mut self.state, &v.items))
     }
 
+    /// 取走统筹台新做完的总单数和补产次数。
+    pub(in crate::authority) fn take_works_milestones(&mut self) -> (u32, u32) {
+        self.state.works_mut().take_milestones()
+    }
+
     /// 打包器 `at` 能往外给几件 `item`。
     pub(in crate::authority) fn supply_spare(&mut self, at: BlockPos, item: &str) -> u64 {
         let v = self.vault.as_mut();

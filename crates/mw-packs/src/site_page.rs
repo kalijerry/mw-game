@@ -71,6 +71,8 @@ mod textile;
 #[cfg(feature = "machine")]
 mod warp_gate;
 mod wire;
+#[cfg(feature = "machine")]
+mod works;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
@@ -93,6 +95,8 @@ pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 pub use plant::{gap_cell, plant_page};
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
+#[cfg(feature = "machine")]
+pub use works::{depot_page, works_page};
 
 use mw_runtime::{Coord, World};
 use std::borrow::Cow;
