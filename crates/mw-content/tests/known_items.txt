@@ -2714,3 +2714,10 @@ workbench
 wrench
 yarn
 zinc_ore
+film_polyethylene
+pipe_polyethylene
+shell_copolymer
+prepreg_glass
+epoxy_heat_resin
+board_composite
+board_composite_heat

@@ -5,7 +5,7 @@
   {"key": "separate_olefins", "station": "tower_t3", "inputs": [["cold_cracked_gas", 1000]], "outputs": [["ethylene", 450], ["propylene", 300], ["light_gas", 150], ["hydrogen", 100]], "time_ms": 8000, "energy": 640},
   {"key": "polymerize_ethylene", "station": "chem_controller", "inputs": [["ethylene", 1000], ["hydrogen", 50]], "outputs": [["polyethylene_melt", 1000]], "time_ms": 8000, "energy": 320},
   {"key": "polymerize_propylene", "station": "chem_controller", "inputs": [["propylene", 1000], ["hydrogen", 50]], "outputs": [["polypropylene_melt", 1000]], "time_ms": 8000, "energy": 320},
-  {"key": "cast_sheet_polyethylene", "station": "caster_t2", "inputs": [["polyethylene_melt", 250]], "outputs": [], "time_ms": 2000, "energy": 80, "item_outputs": [["sheet_polyethylene", 1]]},
+  {"key": "cast_sheet_polyethylene", "station": "caster_t2", "inputs": [["polyethylene_melt", 250]], "outputs": [], "time_ms": 2000, "energy": 80, "item_outputs": [["sheet_polyethylene", 1], ["plastic_scrap", 1]]},
   {"key": "cast_tube_polypropylene", "station": "caster_t2", "inputs": [["polypropylene_melt", 250]], "outputs": [], "time_ms": 2000, "energy": 80, "item_outputs": [["tube_polypropylene", 1]]},
   {"key": "reform_aromatics", "station": "chem_controller", "inputs": [["naphtha", 1000], ["hydrogen", 100]], "outputs": [["reformate", 800]], "time_ms": 8000, "energy": 320},
   {"key": "split_reformate", "station": "tower_t3", "inputs": [["reformate", 800]], "outputs": [["benzene", 400], ["xylene", 300], ["hydrogen", 100]], "time_ms": 8000, "energy": 640},

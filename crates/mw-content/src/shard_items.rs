@@ -20,6 +20,7 @@ mod building_recipes;
 mod car_recipes;
 mod cell_recipes;
 mod charge_recipes;
+mod chem;
 mod chip_board_recipes;
 mod comb_recipes;
 mod component_recipes;
@@ -43,7 +44,6 @@ mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
 mod platinum_recipes;
-mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
@@ -256,6 +256,7 @@ pub fn append_shard_items(
     report.culture_recipes = append(&mut recipes, culture_supply_recipes(&all_known));
     let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
     recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
+    recipes.extend(chem::recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
