@@ -1,16 +1,20 @@
 //! 找东西和挖：先用看见过的，没有就去地面上转，矿就下到合适的深度打巷道。
 
+mod pickup;
+
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::same_kind;
 use crate::path::mid;
 use glam::Vec3;
-use mw_items::ItemId;
 use mw_player::FrameInput;
 use mw_world::{BlockId, BlockPos, BlockRegistry, Coord, MiningTool, ToolKind};
 
 /// 准星够得着的距离，留一点余地。
 const REACH: f32 = 4.6;
+
+/// 挖一种东西多久（游戏时间，秒）没有进账就放弃这条做法。
+const DRY: f64 = 1200.0;
 
 /// 挖够以后，身边的矿最多再多带几个。
 const SPARE: u32 = 16;
@@ -164,9 +168,17 @@ impl Bot {
         }
         let mut fails = 0;
         let mut deaths = self.diary.all.deaths;
+        // 上一次多拿到一件是什么时候：太久没进展就让上层换一条做法。
+        let mut gained = (self.free(item), self.diary.all.total());
         while self.free(item) < want {
             if self.late() {
                 return Err(format!("超过时限还差 {} 个 {item}", want - self.free(item)));
+            }
+            let now = (self.free(item), self.diary.all.total());
+            if now.0 > gained.0 {
+                gained = now;
+            } else if now.1 - gained.1 > DRY {
+                return Err(format!("挖了很久没再拿到 {item}"));
             }
             self.fetch_grave();
             if self.diary.all.deaths > deaths {
@@ -245,41 +257,6 @@ impl Bot {
             }
             self.pick_up(item, had);
         }
-    }
-
-    /// 走过去捡刚掉的东西。
-    pub fn pick_up(&mut self, item: &str, had: u32) {
-        let Ok(id) = self.id(item) else { return };
-        for _ in 0..3 {
-            if self.have(item) > had {
-                return;
-            }
-            self.settle();
-            let Some(at) = self.loose(id) else { return };
-            let cell = BlockPos::new(
-                at.x.floor() as Coord,
-                at.y.floor() as Coord,
-                at.z.floor() as Coord,
-            );
-            if cell.y > self.cell().y + 1 && self.filler().is_err() {
-                return;
-            }
-            let near = move |_: &Bot, p: BlockPos| (mid(p) - at).length() < 1.5;
-            if self.go(mid(cell), &near).is_err() {
-                self.diary.note(format!("掉落的 {item} 捡不回来"));
-                return;
-            }
-        }
-    }
-
-    fn loose(&self, id: ItemId) -> Option<Vec3> {
-        let me = self.feet();
-        self.game
-            .loose_items()
-            .filter(|d| d.item == id.0)
-            .map(|d| Vec3::from(d.pos.map(|v| v as f32)))
-            .filter(|p| p.distance(me) < 16.0)
-            .min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)))
     }
 }
 
