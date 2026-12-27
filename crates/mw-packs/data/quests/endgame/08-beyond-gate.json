@@ -128,11 +128,11 @@
         "en": "Structure segment"
       },
       "desc": {
-        "zh": "桁段、门座、环轨、观察窗，加七档机壳和星熔合金。",
-        "en": "Truss, footing, rail and viewport around tier 7 casings and stellar alloy."
+        "zh": "五件组件加七档机壳和星熔轴承，在装配机里预拼成一段。",
+        "en": "Five pieces, tier 7 casings and stellar bearings, pre-assembled into one segment."
       },
       "pos": [
-        10,
+        12,
         2
       ],
       "requires": [
@@ -141,7 +141,8 @@
         "endgame:warp_ring_rail",
         "endgame:warp_window",
         "endgame:casing_t7",
-        "endgame:stellar"
+        "endgame:bearing",
+        "endgame:warp_hull"
       ],
       "tasks": [
         {
@@ -216,7 +217,7 @@
         "en": "Busbar, batteries, solar wing and fuel bay, run by tier 7 drives."
       },
       "pos": [
-        10,
+        12,
         4
       ],
       "requires": [
@@ -225,7 +226,8 @@
         "endgame:warp_trickle",
         "endgame:warp_fuel_gland",
         "endgame:drive_t7",
-        "endgame:stellar"
+        "endgame:magnet",
+        "endgame:warp_cold"
       ],
       "tasks": [
         {
@@ -293,7 +295,7 @@
         "en": "The deepest electronics chain of the four."
       },
       "pos": [
-        10,
+        12,
         6
       ],
       "requires": [
@@ -302,7 +304,8 @@
         "endgame:warp_console",
         "endgame:warp_solver",
         "endgame:control_t7",
-        "endgame:stellar"
+        "endgame:magnet",
+        "endgame:warp_grating"
       ],
       "tasks": [
         {
@@ -358,7 +361,7 @@
         "en": "The crew that puts the gate together."
       },
       "pos": [
-        10,
+        12,
         8
       ],
       "requires": [
@@ -367,7 +370,8 @@
         "endgame:warp_hauler",
         "endgame:warp_pusher",
         "endgame:actuator_t7",
-        "endgame:stellar"
+        "endgame:bearing",
+        "endgame:warp_lifter"
       ],
       "tasks": [
         {
@@ -411,8 +415,8 @@
         "en": "Gate truss"
       },
       "desc": {
-        "zh": "钢板和钢棒在五档铸造厂里用钛液焊成一根，撑住整座门。",
-        "en": "Steel plate and rod welded with molten titanium in a tier 5 foundry. It holds the gate up."
+        "zh": "钢板和钢棒在钢铁厂的专用线上用钛液焊成一根，撑住整座门。",
+        "en": "The steel plant welds plate and rod into one truss with molten titanium."
       },
       "pos": [
         2,
@@ -423,13 +427,8 @@
       ],
       "tasks": [
         {
-          "type": "place",
-          "block": "foundry_controller_t5",
-          "count": 1
-        },
-        {
-          "type": "have",
-          "item": "warp_truss",
+          "type": "signal",
+          "key": "plant:output/steel/warp_truss",
           "count": 1
         }
       ],
@@ -449,8 +448,8 @@
         "en": "Gate footing"
       },
       "desc": {
-        "zh": "混凝土拌沥青，垫上橡胶，充能时的震动传不到厂房。",
-        "en": "Concrete mixed with bitumen over rubber keeps the shaking out of your halls."
+        "zh": "水泥厂把混凝土拌沥青、垫上橡胶，充能时的震动传不到厂房。",
+        "en": "The cement plant casts concrete, bitumen and rubber into a damped footing."
       },
       "pos": [
         4,
@@ -461,13 +460,8 @@
       ],
       "tasks": [
         {
-          "type": "place",
-          "block": "mixer_t4",
-          "count": 1
-        },
-        {
-          "type": "have",
-          "item": "warp_footing",
+          "type": "signal",
+          "key": "plant:output/cement/warp_footing",
           "count": 1
         }
       ],
@@ -487,8 +481,8 @@
         "en": "Guide ring rail"
       },
       "desc": {
-        "zh": "铝型材包一层钨，门环沿着它对位。",
-        "en": "Aluminium profile faced with tungsten. The ring lines up along it."
+        "zh": "铝厂给型材包一层钨，门环沿着它对位。",
+        "en": "The aluminium plant clads profiles in tungsten. The ring aligns along it."
       },
       "pos": [
         6,
@@ -499,8 +493,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_ring_rail",
+          "type": "signal",
+          "key": "plant:output/alum/warp_ring_rail",
           "count": 1
         }
       ],
@@ -520,8 +514,8 @@
         "en": "Silvered viewport"
       },
       "desc": {
-        "zh": "基板玻璃在五档浇铸机里镀银，挡住点火时的强光。",
-        "en": "Substrate glass silvered in a tier 5 caster, to block the glare of ignition."
+        "zh": "玻璃厂给基板玻璃镀银，挡住点火时的强光。",
+        "en": "The glass plant silvers substrate glass against the ignition glare."
       },
       "pos": [
         8,
@@ -532,8 +526,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_window",
+          "type": "signal",
+          "key": "plant:output/glass/warp_window",
           "count": 1
         }
       ]
@@ -546,8 +540,8 @@
         "en": "Plated main busbar"
       },
       "desc": {
-        "zh": "铜排过一道硫酸镀上银。末级充能要两千的电，普通电缆撑不住。",
-        "en": "Busbars plated with silver in sulfuric acid. The last charge stage draws two thousand."
+        "zh": "铜厂的母排过一道硫酸镀上银，末级充能才撑得住。",
+        "en": "The copper plant silver-plates its busbars for the last charge stage."
       },
       "pos": [
         2,
@@ -558,13 +552,8 @@
       ],
       "tasks": [
         {
-          "type": "place",
-          "block": "chem_controller_t5",
-          "count": 1
-        },
-        {
-          "type": "have",
-          "item": "warp_bus",
+          "type": "signal",
+          "key": "plant:output/copper/warp_bus",
           "count": 1
         }
       ],
@@ -584,8 +573,8 @@
         "en": "Starting battery bank"
       },
       "desc": {
-        "zh": "四组电池并成一柜，给控制系统垫底。",
-        "en": "Four battery packs in one cabinet keep the controls alive."
+        "zh": "电池厂把四组电池并成一柜，给控制系统垫底。",
+        "en": "The battery plant joins four packs into a reserve cabinet."
       },
       "pos": [
         4,
@@ -596,8 +585,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_reserve",
+          "type": "signal",
+          "key": "plant:output/battery/warp_reserve",
           "count": 1
         }
       ],
@@ -617,8 +606,8 @@
         "en": "Standby solar wing"
       },
       "desc": {
-        "zh": "四块三级光伏板拼成一翼，停机时也有电。",
-        "en": "Four tier 3 panels in one wing, so the gate has power when idle."
+        "zh": "光伏厂拿四块三级板拼成一翼，停机时也有电。",
+        "en": "The solar plant joins four tier 3 panels into a standby wing."
       },
       "pos": [
         6,
@@ -629,8 +618,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_trickle",
+          "type": "signal",
+          "key": "plant:output/solar/warp_trickle",
           "count": 1
         }
       ]
@@ -643,8 +632,8 @@
         "en": "Sealed fuel bay"
       },
       "desc": {
-        "zh": "橡胶层层垫住两份星核燃料，漏一点都点不着。",
-        "en": "Layers of rubber around two charges of star core fuel."
+        "zh": "炼化厂用橡胶层层垫住两份星核燃料，漏一点都点不着。",
+        "en": "The refinery seals two charges of fuel behind layers of rubber."
       },
       "pos": [
         8,
@@ -656,8 +645,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_fuel_gland",
+          "type": "signal",
+          "key": "plant:output/refinery/warp_fuel_gland",
           "count": 1
         }
       ],
@@ -677,8 +666,8 @@
         "en": "Main logic cabinet"
       },
       "desc": {
-        "zh": "八颗四代芯片，封装厂最好的货都在这里。",
-        "en": "Eight fourth-generation chips, the best your packaging plant makes."
+        "zh": "封装厂把八颗四代芯片装进一柜。",
+        "en": "The packaging plant fits eight fourth-generation chips into one cabinet."
       },
       "pos": [
         2,
@@ -689,8 +678,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_logic",
+          "type": "signal",
+          "key": "plant:output/pack/warp_logic",
           "count": 1
         }
       ],
@@ -710,8 +699,8 @@
         "en": "Field control boards"
       },
       "desc": {
-        "zh": "八块五档控制板背上铜板，用熔锡焊成一组。",
-        "en": "Eight tier 5 boards on copper backing, joined with molten solder."
+        "zh": "电路板厂把八块五档控制板背上铜板，用熔锡焊成一组。",
+        "en": "The board plant solders eight tier 5 boards onto copper."
       },
       "pos": [
         4,
@@ -722,8 +711,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_field_board",
+          "type": "signal",
+          "key": "plant:output/pcb/warp_field_board",
           "count": 1
         }
       ]
@@ -736,8 +725,8 @@
         "en": "Operator console"
       },
       "desc": {
-        "zh": "精细面板拼成的台面，验收和充能都在这里看。",
-        "en": "Fine display panels, for watching the checks and the charge."
+        "zh": "面板厂用精细面板拼成台面，验收和充能都在这里看。",
+        "en": "The panel plant builds the console that checks and charging are read from."
       },
       "pos": [
         6,
@@ -748,8 +737,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_console",
+          "type": "signal",
+          "key": "plant:output/display/warp_console",
           "count": 1
         }
       ],
@@ -769,8 +758,8 @@
         "en": "Immersed solver rack"
       },
       "desc": {
-        "zh": "两台服务器节点泡进轻油，外圈走蒸馏水把热带走。",
-        "en": "Two server nodes sunk in light oil, with a distilled water loop to carry the heat off."
+        "zh": "数据中心把两台服务器节点泡进轻油，外圈走蒸馏水带走热。",
+        "en": "The data centre dunks two server nodes in light oil, cooled by distilled water."
       },
       "pos": [
         8,
@@ -781,8 +770,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_solver",
+          "type": "signal",
+          "key": "plant:output/data/warp_solver",
           "count": 1
         }
       ]
@@ -795,8 +784,8 @@
         "en": "Alignment sensor ring"
       },
       "desc": {
-        "zh": "四只传感头围成一圈，盯着门环的偏差。",
-        "en": "Four sensor heads in a ring watch the gate for drift."
+        "zh": "机器人厂的专用线一次出传感环和臂组，先看传感环。",
+        "en": "The robot plant's line turns out the sensor ring and the arm set together."
       },
       "pos": [
         2,
@@ -807,8 +796,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_aligner",
+          "type": "signal",
+          "key": "plant:output/robot/warp_aligner",
           "count": 1
         }
       ],
@@ -828,8 +817,8 @@
         "en": "Rigging arm set"
       },
       "desc": {
-        "zh": "一台施工机器人加八个关节，够得着门顶。",
-        "en": "A builder robot with eight more joints reaches the top of the gate."
+        "zh": "同一条线出的装校臂组够得着门顶。",
+        "en": "The arm set from the same line reaches the top of the gate."
       },
       "pos": [
         4,
@@ -840,8 +829,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_rigger",
+          "type": "signal",
+          "key": "plant:output/robot/warp_rigger",
           "count": 1
         }
       ]
@@ -854,8 +843,8 @@
         "en": "Segment carrier"
       },
       "desc": {
-        "zh": "搬运机器人换上重载底盘，专门运分段。",
-        "en": "A carrier robot on a heavy deck, just for the segments."
+        "zh": "汽车厂拿发动机和车轮装出专运分段的重载车组。",
+        "en": "The car plant builds the heavy haulers that move segments."
       },
       "pos": [
         6,
@@ -866,8 +855,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_hauler",
+          "type": "signal",
+          "key": "plant:output/car/warp_hauler",
           "count": 1
         }
       ],
@@ -887,8 +876,8 @@
         "en": "Docking thruster set"
       },
       "desc": {
-        "zh": "运载火箭拆成推进组，把门环推到位。",
-        "en": "A carrier rocket turned into thrusters that push the ring home."
+        "zh": "火箭厂把运载火箭拆成推进组，把门环推到位。",
+        "en": "The rocket plant strips a carrier rocket into pushers that seat the ring."
       },
       "pos": [
         8,
@@ -899,8 +888,8 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "warp_pusher",
+          "type": "signal",
+          "key": "plant:output/rocket/warp_pusher",
           "count": 1
         }
       ],
@@ -924,15 +913,11 @@
         "en": "Each segment is checked once fitted. The power segment draws 1,500, so a weak grid shows here. A long outage restarts the check."
       },
       "pos": [
-        12,
+        18,
         4
       ],
       "requires": [
-        "endgame:seg_structure",
-        "endgame:seg_power",
-        "endgame:seg_control",
-        "endgame:seg_assembly",
-        "endgame:gate_core"
+        "endgame:hoist"
       ],
       "tasks": [
         {
@@ -957,11 +942,11 @@
         "en": "Trial ignition"
       },
       "desc": {
-        "zh": "装够十份燃料先低功率点一次，不耗燃料。过了就开始五级充能，功率一级比一级高。",
-        "en": "With ten charges of fuel loaded, light it once at low power. It burns nothing. Then five charge stages follow, each hungrier."
+        "zh": "装够十份燃料先低功率点一次，不耗燃料。过了就轮到十二扇区的场形校准。",
+        "en": "With ten charges aboard, fire once at low power. Field calibration comes next."
       },
       "pos": [
-        12,
+        18,
         6
       ],
       "requires": [
@@ -991,21 +976,418 @@
         "en": "Ignition"
       },
       "desc": {
-        "zh": "五级充能一分钟，末级要两千的电。断供就一级级往回掉，来电再接着充。",
-        "en": "Five charge stages in a minute, the last at 2,000. Lose power and it slips back a stage at a time."
+        "zh": "五级充能功率一级比一级高，末级要两千的电。断供就一级级往回掉，来电再接着充。",
+        "en": "Five charge stages, each hungrier than the last. A brownout drops stages until power returns."
       },
       "pos": [
-        12,
+        18,
         8
       ],
       "requires": [
-        "endgame:gate_trial"
+        "endgame:calibrate"
       ],
       "tasks": [
         {
           "type": "have",
           "item": "medal_warp_gate",
           "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_hull",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "耐压舱段",
+        "en": "Pressure hull"
+      },
+      "desc": {
+        "zh": "造船厂把合拢好的船体换成钛板蒙皮，远航时货装在里面。",
+        "en": "The shipyard skins a joined hull in titanium to carry voyage cargo."
+      },
+      "pos": [
+        10,
+        2
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "plant:output/ship/warp_hull",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_cold",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "超纯冷源橇",
+        "en": "Ultrapure cold skid"
+      },
+      "desc": {
+        "zh": "水厂的蒸馏水灌进钛制冷路，整橇拖到门边给能源段降温。",
+        "en": "The water works fills a titanium loop with distilled water to cool the power segment."
+      },
+      "pos": [
+        10,
+        4
+      ],
+      "requires": [
+        "endgame:goods_power"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "plant:output/water/warp_cold",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_grating",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "基准光栅",
+        "en": "Reference grating"
+      },
+      "desc": {
+        "zh": "硅片厂用光掩模刻出基准光栅，控制段靠它认位置。",
+        "en": "The wafer plant etches a reference grating the control segment measures against."
+      },
+      "pos": [
+        10,
+        6
+      ],
+      "requires": [
+        "endgame:goods_control"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "plant:output/wafer/warp_grating",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:warp_lifter",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "高空吊装机组",
+        "en": "High lift unit"
+      },
+      "desc": {
+        "zh": "飞机厂把陀螺和机翼装成吊装机组，门顶的件靠它送上去。",
+        "en": "The aircraft plant builds gyros and wings into a lifter for the top of the gate."
+      },
+      "pos": [
+        10,
+        8
+      ],
+      "requires": [
+        "endgame:goods_assembly"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "plant:output/air/warp_lifter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:gate_crane",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "跃迁门吊机",
+        "en": "Gate crane"
+      },
+      "desc": {
+        "zh": "吊机摆在门核心四面外两格。一台挪着用省料，四台摆齐不用拆。",
+        "en": "Place it two blocks off a side of the core. Move one around, or build four."
+      },
+      "pos": [
+        14,
+        2
+      ],
+      "requires": [
+        "endgame:gate_core"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gate_crane",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:hoist",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "第一段上门架",
+        "en": "First hoist"
+      },
+      "desc": {
+        "zh": "段件放进门核心，那一面的吊机吊三十秒。中途断电超过三秒会走样，退下来返工。",
+        "en": "Feed a segment to the core and keep that side's crane powered, or it drops out of true and needs rework."
+      },
+      "pos": [
+        16,
+        4
+      ],
+      "requires": [
+        "endgame:seg_structure",
+        "endgame:gate_crane"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:segment_hoisted",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:light_segment",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "轻结构段",
+        "en": "Light structure segment"
+      },
+      "desc": {
+        "zh": "用陶瓷基板代替钨铂机壳，吊装快一倍，代价是每级充能多要四百的电。",
+        "en": "Ceramic instead of tungsten-platinum hoists twice as fast, but every charge stage needs 400 more power."
+      },
+      "pos": [
+        14,
+        0
+      ],
+      "requires": [
+        "endgame:goods_structure"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "warp_seg_structure_light",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_alloy_ingot",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:gate_chiller",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "冷源车",
+        "en": "Field chiller"
+      },
+      "desc": {
+        "zh": "校准时摆在北、东、南、西面外两格，每三个扇区挪一次位置。",
+        "en": "During calibration it sits two blocks north, east, south then west, moving every three sectors."
+      },
+      "pos": [
+        20,
+        6
+      ],
+      "requires": [
+        "endgame:gate_trial"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gate_chiller",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:calibrate",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "场形校准",
+        "en": "Field calibration"
+      },
+      "desc": {
+        "zh": "十二个扇区逐个校准，断供只丢当前这一格，拖久了往回退。",
+        "en": "Calibrate twelve sectors one at a time. A brownout costs the current one, then walks back."
+      },
+      "pos": [
+        20,
+        8
+      ],
+      "requires": [
+        "endgame:gate_chiller"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:calibrated",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sulfur",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:surge_bank",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "蓄能快充",
+        "en": "Surge bank"
+      },
+      "desc": {
+        "zh": "摆在门顶，每级充能时间减半、功率翻倍。电网撑得住再放。",
+        "en": "On top of the core it halves each charge stage and doubles the power. Only if the grid can take it."
+      },
+      "pos": [
+        18,
+        10
+      ],
+      "requires": [
+        "endgame:calibrate"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "gate_surge_bank",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:voyage",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "首航",
+        "en": "First voyage"
+      },
+      "desc": {
+        "zh": "点亮后往门里放合同货和一份燃料，一分钟后带回星际微粒和铂矿。",
+        "en": "Once lit, load the contract goods and one charge of fuel. A minute later it returns with particles and platinum ore."
+      },
+      "pos": [
+        20,
+        10
+      ],
+      "requires": [
+        "endgame:ignite"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:voyage",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "star_fuel_feedstock",
+          "count": 100
+        }
+      ]
+    },
+    {
+      "id": "endgame:voyage_top",
+      "chapter": "endgame:beyond_gate",
+      "title": {
+        "zh": "远航合同",
+        "en": "Voyage contracts"
+      },
+      "desc": {
+        "zh": "合同一级级加码，最高一级要服务器节点和星熔轴承，回货也最多。",
+        "en": "Contracts grow each trip. The top one wants server nodes and stellar bearings and pays the most."
+      },
+      "pos": [
+        22,
+        10
+      ],
+      "requires": [
+        "endgame:voyage"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "gate:voyage",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 2
         }
       ]
     }

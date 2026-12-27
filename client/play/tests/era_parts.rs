@@ -16,7 +16,15 @@ const ERAS: &[(&str, &[&str])] = &[
     ("智能", &["ingot_tungsten", "ic_g3", "orb_reference"]),
     (
         "超越",
-        &["ingot_platinum", "stellar_alloy_ingot", "warp_gate_core"],
+        &[
+            "ingot_platinum",
+            "stellar_alloy_ingot",
+            "warp_gate_core",
+            "warp_seg_structure",
+            "warp_seg_power",
+            "warp_seg_control",
+            "warp_seg_assembly",
+        ],
     ),
 ];
 /// 支线（魔法、养蜂、农牧、探险）的物品和设备前缀。支线不是通关必做，去掉它们主线仍要做得出。

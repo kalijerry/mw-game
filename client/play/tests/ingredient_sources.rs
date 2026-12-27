@@ -87,7 +87,38 @@ fn poured(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
         let Some(inputs) = inputs else { continue };
         for (j, out) in r.items_out.iter().filter_map(stack).enumerate() {
             let id = format!("poured_{i}_{j}");
-            add(recipes, id, &r.station, inputs.clone(), out);
+            // “chem_controller”这类是一族设备的总称，落到干得了的那一档上。
+            let station = book.worker(r).unwrap_or(&r.station);
+            add(recipes, id, station, inputs.clone(), out);
+        }
+    }
+}
+
+/// 跃迁门的组件出自各厂专用线，不在配方表里：从这些组件往上，把做出它们和它们投料的
+/// 工厂工序按投料和设备补成配方。
+fn plant_made(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
+    let steps: Vec<_> = mw_factory_host::plant_steps().collect();
+    let mut wanted: BTreeSet<&str> = mw_content::GATE_PIECES.iter().map(|p| p.0).collect();
+    let mut used = BTreeSet::new();
+    loop {
+        let before = used.len();
+        for (n, step) in steps.iter().enumerate() {
+            if step.outputs.iter().any(|o| wanted.contains(o.0)) && used.insert(n) {
+                wanted.extend(step.inputs.iter().map(|i| i.0));
+            }
+        }
+        if used.len() == before {
+            break;
+        }
+    }
+    let id = |k: &str| items.id(k).unwrap_or_else(|| panic!("没有物品 {k}"));
+    for n in used {
+        let step = &steps[n];
+        for (j, &(out, count)) in step.outputs.iter().enumerate() {
+            let inputs = step.inputs.iter();
+            let inputs = inputs.map(|&(k, n)| ItemStack::new(id(k), n)).collect();
+            let out = ItemStack::new(id(out), count);
+            add(recipes, format!("plant_{n}_{j}"), step.block, inputs, out);
         }
     }
 }
@@ -147,6 +178,7 @@ fn every_ingredient_has_a_source() {
     enriched(&items, &mut recipes);
     given(&items, &mut recipes);
     poured(&items, &mut recipes);
+    plant_made(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
     let new: Vec<_> = found.difference(&listed).collect();
