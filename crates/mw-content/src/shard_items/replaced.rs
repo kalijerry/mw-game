@@ -4,6 +4,7 @@ use mw_items::{Catalog, DataError};
 
 mod generator;
 mod hauling;
+mod insulation;
 mod vault_ordering;
 mod vault_silicon;
 
@@ -15,5 +16,6 @@ pub(super) fn apply(
     vault_silicon::press_from_boules(catalog, exists)?;
     vault_ordering::wait_for_chips(catalog, exists)?;
     generator::wait_for_brass(catalog, exists)?;
+    insulation::wait_for_rubber(catalog, exists)?;
     hauling::wait_for_brass(catalog, exists)
 }

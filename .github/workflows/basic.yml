@@ -18,6 +18,8 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # 分支规则直接认矩阵展开的六个名字，改名或增减时仓库的必过检查要一起改。
+  # 不另加汇总任务：有依赖的任务要重新排一次队，并发占满时每个 PR 多等几分钟。
   basic:
     name: 基本检查
     strategy:
@@ -97,13 +99,3 @@ jobs:
             client/target/debug
             network/target/debug
           key: ${{ steps.deps.outputs.cache-primary-key }}
-
-  # 分支规则只认这一个名字，矩阵增减不用改仓库设置。
-  passed:
-    name: 基本检查通过
-    needs: basic
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - run: test "${{ needs.basic.result }}" = success

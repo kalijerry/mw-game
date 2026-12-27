@@ -141,3 +141,15 @@ fn one_player_can_fill_the_whole_default_view() -> Result<()> {
     assert_eq!(st.resident_limit_for_test(&centers), 4096);
     Ok(())
 }
+
+#[test]
+fn staging_lifts_the_resident_limit() -> Result<()> {
+    let mut st = make_state_with_regional_players(&[(1, [1; 32])])?;
+    let centers = st.grants.active_centers();
+    let usual = st.resident_limit_for_test(&centers);
+    st.srv_world.staging = true;
+    assert_eq!(st.resident_limit_for_test(&centers), usize::MAX);
+    st.srv_world.staging = false;
+    assert_eq!(st.resident_limit_for_test(&centers), usual);
+    Ok(())
+}
