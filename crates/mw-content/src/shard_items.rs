@@ -45,6 +45,7 @@ mod ore_recipes;
 mod pack_owned;
 mod plain_recipes;
 mod platinum_recipes;
+mod quantum_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
@@ -268,6 +269,7 @@ pub fn append_shard_items(
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
     recipes.extend(superheavy_recipes::superheavy_recipes(&all_known));
+    recipes.extend(quantum_recipes::quantum_recipes(&all_known));
     catalog.append(
         &json!({ "items": items }).to_string(),
         &json!({ "recipes": recipes }).to_string(),

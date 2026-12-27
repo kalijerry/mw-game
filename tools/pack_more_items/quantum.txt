@@ -1,0 +1,13 @@
+quantum_substrate
+film_wafer
+junction_wafer
+qubit_die
+qubit_pair
+qubit_odd
+quantum_sensor
+helium3_charge
+control_harness
+control_harness_mux
+problem_tape
+ratio_card
+chip_carrier

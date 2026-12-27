@@ -9369,6 +9369,17 @@
       },
       "model": "faces"
     },
+    "base:chip_mount": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "chip_mount"
+    },
     "base:chrome_bath": {
       "emission": 0.35,
       "faces": {
@@ -14057,6 +14068,17 @@
       },
       "model": "faces",
       "rig": "digger_final"
+    },
+    "base:dilution_stage": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "dilution_stage"
     },
     "base:dining_table": {
       "faces": {
@@ -24764,6 +24786,17 @@
         ]
       }
     },
+    "base:mu_panel": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "mu_panel"
+    },
     "base:mud": {
       "faces": {
         "all": "silt"
@@ -28505,6 +28538,28 @@
       },
       "model": "faces",
       "rig": "pv_saw"
+    },
+    "base:quantum_annealer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "quantum_annealer"
+    },
+    "base:quantum_cabinet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "quantum_cabinet"
     },
     "base:quarry": {
       "faces": {

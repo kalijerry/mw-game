@@ -46,6 +46,7 @@ mod endgame_drain;
 mod endgame_drills;
 mod endgame_gravity;
 mod endgame_hot_line;
+mod endgame_quantum;
 mod endgame_state;
 mod endgame_victory;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
@@ -186,6 +187,7 @@ pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
+pub use mw_mod_quantum::QuantumDone;
 pub use mw_mod_rail::{
     Loco, Stall as RailStall, StationView, TrainMark, Wagon, MAX_LINE, MAX_SLOT,
 };

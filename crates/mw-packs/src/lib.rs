@@ -202,7 +202,7 @@ pub use site_page::{
     SitePage, SiteValue,
 };
 #[cfg(feature = "machine")]
-pub use site_page::{endgame_page, hot_line_page};
+pub use site_page::{endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
