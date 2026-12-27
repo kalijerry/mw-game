@@ -47,6 +47,8 @@ pub(in crate::authority) struct HusbandryServer {
     host: HusbandryHost,
     /// 交互核对通过后待提交的新状态，只在同一次命令内有效。
     pending: Option<HusbandryHost>,
+    /// 这次饲槽操作提交后要给任务书记的计数。
+    signal: Option<&'static str>,
     /// 饲槽在存档方块表里的编号。
     trough: u32,
     last_ms: u64,
@@ -131,6 +133,7 @@ impl HusbandryServer {
         Ok(Some(Self {
             host,
             pending: None,
+            signal: None,
             trough,
             last_ms: now,
             terrain_cursor: None,
