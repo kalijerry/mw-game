@@ -638,39 +638,6 @@
       ]
     },
     {
-      "id": "logistics:pipes_hopper",
-      "chapter": "logistics:pipes",
-      "title": {
-        "zh": "漏斗",
-        "en": "Hopper"
-      },
-      "desc": {
-        "zh": "最便宜的自动上下料，短距离不值得铺管时用它。",
-        "en": "The cheapest auto-feed, for hops too short to pipe."
-      },
-      "pos": [
-        0,
-        1
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "hopper"
-        }
-      ],
-      "rewards": [
-        {
-          "type": "xp",
-          "amount": 10
-        },
-        {
-          "type": "item",
-          "item": "iron_ingot",
-          "count": 4
-        }
-      ]
-    },
-    {
       "id": "logistics:pipes_conveyor",
       "chapter": "logistics:pipes",
       "title": {

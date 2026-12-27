@@ -43,6 +43,9 @@ fn armor(key: &str) -> Option<Value> {
 }
 
 fn tool(key: &str) -> Option<Value> {
+    if key == "multi_tool_t3" {
+        return Some(json!({"kind": "multi", "tier": 4, "speed_pct": 800, "max_durability": 1500}));
+    }
     let (head, tier) = key.rsplit_once("_t")?;
     let tier: u8 = tier.parse().ok()?;
     let (&(_, _, level, speed, durability), kind) = TOOLS.iter().find_map(|t| {

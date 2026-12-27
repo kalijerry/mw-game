@@ -26,8 +26,6 @@ pub const UNLOCKS: &[(&str, &[&str])] = &[
         &[
             "base:essence_auto_workbench",
             "base:crafting_crate",
-            "base:parcel_packer",
-            "base:parcel_unpacker",
             "base:essence_extract_pattern",
         ],
     ),

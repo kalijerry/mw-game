@@ -34,3 +34,34 @@ fn core_fuel_rod_is_reachable_from_raw_resources() {
         assert!(have.contains(key), "够不到 {key}");
     }
 }
+
+/// 泡凉的乏燃料要能溶开、分出铀回到黄饼那一步，残渣固化后才能处置。
+#[test]
+fn spent_fuel_goes_back_into_the_uranium_line() {
+    let book = mw_content::station_book().unwrap();
+    let makes = |out: &str| {
+        book.fluids()
+            .iter()
+            .find(|r| {
+                r.fluids_out
+                    .iter()
+                    .chain(&r.items_out)
+                    .any(|(k, _)| k == out)
+            })
+            .unwrap()
+    };
+    let dissolve = makes("spent_fuel_liquor");
+    assert_eq!(dissolve.items_in, [("fission_rod_cooled".to_owned(), 1)]);
+    let split = makes("high_level_waste");
+    assert_eq!(split.fluids_in[0].0, "spent_fuel_liquor");
+    assert_eq!(split.fluids_out[0].0, "uranyl_solution");
+    let glass = makes("vitrified_waste");
+    assert_eq!(glass.items_in[0].0, "high_level_waste");
+    let dumped = |key: &str| {
+        book.fluids()
+            .iter()
+            .any(|r| r.station == "waste_disposer_t3" && r.items_in.iter().any(|(k, _)| k == key))
+    };
+    assert!(dumped("vitrified_waste"));
+    assert!(!dumped("high_level_waste"), "高放残渣不能绕过固化直接处置");
+}

@@ -14,6 +14,7 @@ struct Batch {
     dark: HashSet<ChunkPos>,
     waited: u32,
     sent: bool,
+    loaded: mw_world::world::LoadedStamp,
     asked: HashMap<ChunkPos, u64>,
     done: Vec<(ChunkPos, Option<ChunkMesh>)>,
 }
@@ -80,6 +81,19 @@ impl ChunkStreamer {
         }
     }
 
+    /// 等整批换上的交互仍保留优先级，但本次扫描无法取到，不应令扫描越过预算。
+    pub(super) fn queued_interactions(&mut self) -> usize {
+        let mut count = 0;
+        self.interactive_dirty.retain(|p| {
+            let pending = self.wanting_mesh.contains(p);
+            if pending && !self.groups.holds(p) {
+                count += 1;
+            }
+            pending
+        });
+        count
+    }
+
     /// 刚做完一次跨区块的成批改动时调用：此刻待重建的区块归为一批，建齐了一起换上。
     pub fn swap_together(&mut self) {
         let dirty = self.world.take_dirty();
@@ -107,9 +121,13 @@ impl ChunkStreamer {
             }
         }
         // 卸载掉的区块不会再有结果。
-        batch.asked.retain(|p, _| self.world.is_loaded(*p));
+        if !batch.asked.is_empty() && !batch.loaded.matches(&self.world) {
+            batch.asked.retain(|p, _| self.world.is_loaded(*p));
+            batch.loaded = self.world.loaded_stamp();
+        }
         if batch.sent && batch.asked.is_empty() {
             self.groups.held.clear();
+            self.wanting_mesh.release();
             for (pos, mesh) in batch.done {
                 if self.world.is_loaded(pos) {
                     self.show(pos, mesh, out);
@@ -137,6 +155,7 @@ impl ChunkStreamer {
             dark,
             waited: 0,
             sent: false,
+            loaded: self.world.loaded_stamp(),
             asked: HashMap::new(),
             done: Vec::new(),
         });
@@ -145,6 +164,7 @@ impl ChunkStreamer {
     fn send_batch(&mut self, batch: &mut Batch) {
         batch.sent = true;
         let mut jobs = Vec::new();
+        let mut neighbors = mesh_jobs::BatchNeighbors::default();
         for &pos in &batch.chunks {
             let Some(empty) = self.world.chunk(pos).map(|c| c.is_empty()) else {
                 continue;
@@ -162,7 +182,7 @@ impl ChunkStreamer {
                 self.metrics.on_meshed(pos);
                 batch.done.push((pos, None));
             } else {
-                let (serial, job) = self.prepare_mesh_job(pos, true);
+                let (serial, job) = self.prepare_with_neighbors(pos, true, Some(&mut neighbors));
                 batch.asked.insert(pos, serial);
                 jobs.push(job);
             }

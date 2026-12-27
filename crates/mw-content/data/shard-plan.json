@@ -1230,7 +1230,8 @@
 "base:realgar",
 "base:glazed_brick_wall",
 "base:anvil",
-"base:water_mill"
+"base:water_mill",
+"base:animal_capstan"
 ],
 "industry-cls-machine-later": [
 "base:alloyer_t1",

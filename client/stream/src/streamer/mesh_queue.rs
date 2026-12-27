@@ -17,6 +17,8 @@ pub(super) struct MeshQueue {
     parked: Vec<ChunkPos>,
     /// 上一轮未就绪、短暂等候的区块。与 `set` 不重叠，重新标脏时立即回堆。
     waiting: HashSet<ChunkPos>,
+    /// 等整批换上的区块仍算排队，但无需每帧重新出堆、入堆。
+    held: HashSet<ChunkPos>,
     retry_at: Instant,
 }
 
@@ -28,20 +30,21 @@ impl MeshQueue {
             heap_center: center,
             parked: Vec::new(),
             waiting: HashSet::new(),
+            held: HashSet::new(),
             retry_at: Instant::now(),
         }
     }
 
     pub(super) fn len(&self) -> usize {
-        self.set.len() + self.waiting.len()
+        self.set.len() + self.waiting.len() + self.held.len()
     }
 
     pub(super) fn is_empty(&self) -> bool {
-        self.set.is_empty() && self.waiting.is_empty()
+        self.set.is_empty() && self.waiting.is_empty() && self.held.is_empty()
     }
 
     pub(super) fn contains(&self, pos: &ChunkPos) -> bool {
-        self.set.contains(pos) || self.waiting.contains(pos)
+        self.set.contains(pos) || self.waiting.contains(pos) || self.held.contains(pos)
     }
 
     /// 跨区块时按新中心重建堆，并顺带清掉懒删除的旧项。
@@ -60,6 +63,9 @@ impl MeshQueue {
     }
 
     pub(super) fn insert(&mut self, pos: ChunkPos) {
+        if self.held.contains(&pos) {
+            return;
+        }
         self.waiting.remove(&pos);
         if self.set.insert(pos) {
             self.heap
@@ -130,6 +136,20 @@ impl MeshQueue {
     pub(super) fn remove(&mut self, pos: &ChunkPos) {
         self.set.remove(pos);
         self.waiting.remove(pos);
+        self.held.remove(pos);
+    }
+
+    /// 从堆里取出来后发现还在等整批换上。新变更与旧请求合并。
+    pub(super) fn hold(&mut self, pos: ChunkPos) {
+        self.held.insert(pos);
+    }
+
+    pub(super) fn release(&mut self) {
+        for pos in self.held.drain() {
+            self.set.insert(pos);
+            self.heap
+                .push(Reverse((pos.dist_sq(self.heap_center), pos)));
+        }
     }
 
     /// 弹出距 `heap_center` 最近的待网格化区块。
@@ -249,6 +269,23 @@ mod tests {
         q.end_scan(t + RETRY_GAP, vec![at(9)], false);
         q.begin_scan(t + RETRY_GAP, true);
         assert_eq!([q.pop(), q.pop()], [Some(at(1)), Some(at(9))]);
+        assert!(q.is_empty());
+    }
+
+    #[test]
+    fn a_held_chunk_only_requeues_on_release() {
+        let [a, b] = [1, 2].map(|x| ChunkPos::new(x, 0, 0));
+        let mut q = MeshQueue::new(a);
+        q.hold(a);
+        q.hold(b);
+        q.insert(b);
+        q.ensure_center(b);
+        q.begin_scan(Instant::now(), true);
+        assert_eq!(q.pop(), None);
+        assert_eq!(q.len(), 2);
+        q.remove(&a);
+        q.release();
+        assert_eq!(q.pop(), Some(b));
         assert!(q.is_empty());
     }
 }

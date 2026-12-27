@@ -63,6 +63,7 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:incinerator_t1",
             "base:waterwheel_t0",
             "base:waterwheel_t1",
+            "base:animal_capstan",
             "base:wind_hub",
             "base:generator_rare_earth_t3",
             "base:wind_turbine_wood",

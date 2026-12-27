@@ -1,6 +1,6 @@
 # 裂变与核燃料（machine:info_fission）
 
-共 14 个任务。本文件由任务数据生成，不要手改。
+共 17 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -18,3 +18,6 @@
 | machine:steam_port | 蒸汽回路 | machine:core_shell | 放置 fission_steam_port_t3 ×1 | pipe ×16 |
 | machine:reactor_hall | 反应堆厂房（可选） | machine:core_shell | 放置 plant_terminal_reactor ×1 | plate_titanium ×8 |
 | machine:u_pellet | 烧结芯块 | machine:u_enrich | 持有 uranium_pellet ×16 | rod_uranium ×4 |
+| machine:u_dissolve | 溶开乏燃料 | machine:spent | 机器产出 spent_fuel_liquor 1600 毫升 | 玻璃 ×8 |
+| machine:u_partition | 分出铀来 | machine:u_dissolve | 持有 high_level_waste ×8 | powder_uranium ×16 |
+| machine:u_vitrify | 把残渣封进玻璃 | machine:u_partition | 持有 vitrified_waste ×4 | 玻璃 ×16 |

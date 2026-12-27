@@ -1,6 +1,6 @@
 # 蒸汽时代（machine:steam）
 
-共 32 个任务。本文件由任务数据生成，不要手改。
+共 31 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,6 @@
 | machine:m_drawer | 拉丝机 | machine:m_lathe | 合成 wire_drawer_t1 ×1 |  |
 | machine:m_washer | 洗选机 | machine:m_crusher | 持有 washer_t1 ×1 |  |
 | machine:m_assembler | 装配机 | machine:m_crusher、machine:m_press | 合成 assembler ×1 | wire ×16 |
-| machine:a_bronze | 青铜成批 | machine:a_alloyer、base:tin | 持有 ingot_bronze ×8 |  |
 | machine:a_brass | 黄铜锭 | machine:a_alloyer、machine:a_zinc | 持有 ingot_brass ×8 | 锌矿 ×4 |
 | machine:a_solder | 焊料（可选） | machine:a_alloyer | 持有 ingot_solder ×4 |  |
 | machine:v_brick | 砖砌锅炉 | machine:v_boiler | 持有 boiler_brick_controller_t2 ×1；持有 boiler_firebox_t2 ×1；持有 boiler_water_tank_t2 ×1 |  |

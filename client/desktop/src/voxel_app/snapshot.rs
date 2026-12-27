@@ -16,9 +16,11 @@ impl Play {
                 session.send_server_command(line);
             }
         }
+        let stream = probe::stream_start(&self.game);
         let start = Instant::now();
         let out = probe::timed("update", || self.vui.frame(&mut self.game, input, dt));
         probe::step_times(self.game.step_times(), start.elapsed());
+        probe::stream_end(&self.game, stream);
         out
     }
 }

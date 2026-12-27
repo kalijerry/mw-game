@@ -16,6 +16,13 @@ given! {
     "realm_ground_4" World "realm_halls"; "specialty_realm_4" World "realm_halls";
     "realm_ground_5" World "realm_halls"; "specialty_realm_5" World "realm_halls";
     "realm_ground_6" World "realm_halls"; "specialty_realm_6" World "realm_halls";
+    "ruin_trace" Structure "ruin_chest";
+    "ruin_scrap_gear" Structure "ruin_chest";
+    "ruin_scrap_motor" Structure "ruin_chest";
+    "ruin_scrap_board" Structure "ruin_chest";
+    "ruin_scrap_coil" Structure "ruin_chest";
+    "ruin_scrap_valve" Structure "ruin_chest";
+    "ruin_scrap_casing" Structure "ruin_chest";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
@@ -29,8 +36,12 @@ given! {
     "leach_residue" Plant "culture_vat";
     "copper_busbar" Plant "copperworks"; "profile_aluminum" Plant "alumworks";
     "substrate_glass" Plant "glassworks"; "server_node" Plant "datacenter"; "server_node_optical" Plant "datacenter";
+    "industrial_strain" Plant "bio"; "crude_enzyme" Plant "bio"; "enzyme_prep" Plant "bio"; "dead_cells" Plant "bio";
+    "seeded_scaffold" Plant "bio"; "raw_tissue" Plant "bio"; "mature_tissue" Plant "bio"; "neural_tissue" Plant "bio";
     "robot_builder" Plant "robot"; "robot_carrier" Plant "robot";
     "rocket_carrier" Plant "rocket";
+    "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
+    "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "power_scrap" Plant "power_burn_in";
@@ -135,6 +146,7 @@ given! {
     "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
+    "bench_pass" Plant "plant";
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";

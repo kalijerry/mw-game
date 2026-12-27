@@ -327,39 +327,6 @@
           "count": 8
         }
       ]
-    },
-    {
-      "id": "machine:cable5",
-      "chapter": "machine:info_fusion",
-      "title": {
-        "zh": "五档电缆",
-        "en": "Tier five cable"
-      },
-      "desc": {
-        "zh": "聚变区用电大，电缆按全长备料。",
-        "en": "The fusion site is power hungry; stock cable for the whole run."
-      },
-      "pos": [
-        0,
-        2
-      ],
-      "requires": [
-        "machine:ti_plate"
-      ],
-      "tasks": [
-        {
-          "type": "have",
-          "item": "cable_t5",
-          "count": 64
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "plate_titanium",
-          "count": 8
-        }
-      ]
     }
   ]
 }

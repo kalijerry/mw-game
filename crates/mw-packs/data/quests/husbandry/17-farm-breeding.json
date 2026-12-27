@@ -1,0 +1,558 @@
+{
+  "chapters": [
+    {
+      "id": "husbandry:breeding",
+      "title": {
+        "zh": "作物杂交",
+        "en": "Crop breeding"
+      },
+      "group": {
+        "zh": "农牧与厨房",
+        "en": "Farming and cooking"
+      },
+      "icon": "crop_stick",
+      "order": 55
+    }
+  ],
+  "quests": [
+    {
+      "id": "husbandry:breed_wild",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "从野草取种",
+        "en": "Wild seed"
+      },
+      "desc": {
+        "zh": "右键采集野生纤维草，四次里平均有一次带草籽。想一次取到，就用移栽铲挖走整株。",
+        "en": "Gather wild fiber grass for a one in four seed chance. Dig up a plant with a transplant spade for a guaranteed seed."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "seed_fiber",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_bed",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "给亲本留水",
+        "en": "Water for parents"
+      },
+      "desc": {
+        "zh": "在水边用锄头开出三格田，用土壤探针检查中间一格的水和光。",
+        "en": "Till three cells beside water. Check moisture and light in the middle with a soil probe."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "wooden_hoe",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "tool_soil_probe",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_rack",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "空架等亲本",
+        "en": "Room to cross"
+      },
+      "desc": {
+        "zh": "两端各种一株纤维草，中间的耕地立空架。等两株都成熟再留在原位，架上才有机会发芽。",
+        "en": "Plant fiber at both ends and put a crop stick in the middle. Leave both parents ripe until the stick sprouts."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "husbandry:breed_wild",
+        "husbandry:breed_bed"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "crop_stick",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "seed_fiber",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_basket",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "分开留种",
+        "en": "Keep seed lots apart"
+      },
+      "desc": {
+        "zh": "用五份纤维和三根木棍编篮。不同性状的种子分格收好，方便回田配对。",
+        "en": "Weave five fibers and three sticks into a basket. Keep seeds with different traits in separate slots for pairing."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "husbandry:breed_wild"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tool_basket",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_sample",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "挑选子代",
+        "en": "Choose offspring"
+      },
+      "desc": {
+        "zh": "查看架上后代的生长、产量和抗性，成熟后采种。换到新田播种仍保留这三项数值。",
+        "en": "Inspect growth, yield and resistance on the offspring. Seed from a ripe plant keeps all three when replanted."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "husbandry:breed_basket",
+        "husbandry:breed_rack"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "seed_fiber",
+          "count": 4
+        },
+        {
+          "type": "have",
+          "item": "tool_basket",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_row",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "多亲本育种畦",
+        "en": "A breeding bed"
+      },
+      "desc": {
+        "zh": "空架周围最多留四株成熟亲本。亲本越多，越容易发芽，但双亲会从中随机选取。用玻璃分隔不同试验区。",
+        "en": "Up to four ripe neighbors raise sprouting odds but the pair is chosen at random. Mark separate trials with glass."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "husbandry:breed_rack"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "glass",
+          "count": 4
+        },
+        {
+          "type": "have",
+          "item": "crop_stick",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "flower_red",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_fix",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "固定高值性状",
+        "en": "Stabilize a trait"
+      },
+      "desc": {
+        "zh": "两株亲本的同一性状相等且至少为八，后代就会保留该值。用彩绘玻璃标记配对成功的地块。",
+        "en": "When parents share a trait value of eight or more, offspring keep it. Mark matching pairs with stained glass."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "husbandry:breed_sample",
+        "husbandry:breed_row"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "glass_pigmented",
+          "count": 2
+        },
+        {
+          "type": "have",
+          "item": "crop_stick",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_soil",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "连作与病害",
+        "en": "Disease pressure"
+      },
+      "desc": {
+        "zh": "同地连续采收同一种作物，从第三茬起抗性低于五会少收一件，至少留一件。准备另一种种子轮换。",
+        "en": "From the third consecutive harvest, resistance below five costs one item down to a minimum of one. Keep a different crop ready."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "husbandry:breed_bed"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "seed_wheat",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "seed_bean",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_rotate",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "换茬增收",
+        "en": "Rotate the field"
+      },
+      "desc": {
+        "zh": "采完小麦后移除植株，保留耕地，换种豆子。换种的首茬多收一件，再换回小麦也有效。交一份两季样品。",
+        "en": "After harvesting wheat, remove the plant and keep the tilled soil. Switch to beans for one extra item on the first harvest. Deliver both crops."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "husbandry:breed_soil"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "produce_wheat",
+          "count": 2
+        },
+        {
+          "type": "submit",
+          "item": "produce_bean",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fiber",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_resist",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "留抗病种",
+        "en": "Select for resistance"
+      },
+      "desc": {
+        "zh": "不方便轮作时挑抗性至少五的亲本。留一块连续采收的田，用另一块轮作田对照，交出试收的纤维。",
+        "en": "Select resistance of at least five where rotation is impractical. Compare repeated harvests with a rotated field and deliver the trial fiber."
+      },
+      "pos": [
+        3,
+        3
+      ],
+      "requires": [
+        "husbandry:breed_sample",
+        "husbandry:breed_rotate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "fiber",
+          "count": 12
+        },
+        {
+          "type": "have",
+          "item": "tool_soil_probe",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_ore",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "矿层上的纤维草",
+        "en": "Mineral fiber"
+      },
+      "desc": {
+        "zh": "挑产量至少八、抗性至少五的纤维草，耕地下紧贴铁矿或铜矿。右键采熟株，每茬多得一份对应金属粉。",
+        "en": "Select fiber with yield at least eight and resistance at least five. Place iron or copper ore directly beneath the farmland. Gather ripe plants for one matching dust."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "husbandry:breed_fix",
+        "husbandry:breed_resist"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "seed_fiber",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "iron_dust",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "copper_dust",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_spin",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "把纤维纺成线",
+        "en": "Spin fiber"
+      },
+      "desc": {
+        "zh": "架旁留下一批普通纤维草供料。放好纺车，把纤维逐份纺成线，别把育种亲本也收掉。",
+        "en": "Keep ordinary fiber plants for supplies. Place a spinner and feed it fiber one piece at a time, leaving breeding parents ripe."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "husbandry:breed_sample"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "spinner",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "fiber",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_cloth",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "试织一批布",
+        "en": "Test the loom"
+      },
+      "desc": {
+        "zh": "把纺车出的线送进织机。先织一批布，核对收获量能不能跟上织机的消耗。",
+        "en": "Feed spun yarn into a loom. Check whether harvests keep up with a first run of cloth."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "husbandry:breed_spin"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "loom",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "yarn",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stick",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "husbandry:breed_supply",
+      "chapter": "husbandry:breeding",
+      "title": {
+        "zh": "留种再交货",
+        "en": "Reserve seed before delivery"
+      },
+      "desc": {
+        "zh": "把矿层育种区和纺织供料区分开，先给下一轮留种，再交出布和两种金属粉。",
+        "en": "Separate the mineral plots from the textile beds. Keep seed for another cycle before delivering cloth and both dusts."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "husbandry:breed_cloth",
+        "husbandry:breed_ore"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "cloth",
+          "count": 4
+        },
+        {
+          "type": "submit",
+          "item": "iron_dust",
+          "count": 2
+        },
+        {
+          "type": "submit",
+          "item": "copper_dust",
+          "count": 2
+        },
+        {
+          "type": "have",
+          "item": "seed_fiber",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 2
+        }
+      ]
+    }
+  ]
+}
