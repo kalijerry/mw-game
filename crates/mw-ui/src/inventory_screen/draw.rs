@@ -60,6 +60,9 @@ impl InventoryScreen {
             &crate::i18n::tr(self.title),
             "panel_workbench",
         );
+        if let Some(r) = l.up_box.filter(|_| !l.compact_diet) {
+            draw_wing_surface(out, r, &crate::i18n::tr("ui.inv.pack_upgrades"));
+        }
         if let Some(r) = l.pack_box {
             if !l.compact_diet {
                 draw_wing_surface(out, r, &crate::i18n::tr("ui.inv.back"));
@@ -140,12 +143,14 @@ impl InventoryScreen {
             Region::Pack => player.pack.get(t.index),
             Region::Trinket => player.trinkets.get(t.index),
             Region::Armor => player.armor.get(t.index),
+            Region::PackUpgrade | Region::PackFilter => super::bag::stack(reg, player, t),
             Region::Machine => None,
         };
         draw_slots(out, reg, &view, &stack_at, &|t| {
             t.region == Region::Player && t.index == player.selected
         });
         self.draw_ghost(reg, &view, &player.grid, out);
+        self.draw_settings(reg, player, &view, &l, out);
         draw_locks(out, &view, &player.locked);
         figure::draw_marks(out, &view, &stack_at);
         if let Some((rect, _)) = self.focus.and_then(|i| view.slots.get(i)) {

@@ -18,6 +18,7 @@ use mw_session::{Digest, OpId, PlayerId};
 use std::collections::BTreeSet;
 
 mod nourish;
+mod pack;
 
 /// 推进的格长，游戏毫秒。小于体征域的单次上限，且是它 50 ms 步长的整数倍，所以不留残余。
 pub(super) const QUANTUM_MS: u64 = 1_000;
@@ -61,7 +62,9 @@ impl AuthorityState {
             for done in seen + 1..=seen + slot.saturating_sub(seen).min(MAX_CATCH_UP) {
                 // 第 `done` 格结束于 `done * QUANTUM_MS`：此前发生的命中先扣，再推进这一格。
                 self.apply_mob_hits(player, &mut queue, Some(done * QUANTUM_MS));
-                let fed = self.tick_nourish(PlayerId(player), QUANTUM_MS, now);
+                let fed = self
+                    .tick_nourish(PlayerId(player), QUANTUM_MS, now)
+                    .and_then(|()| self.tick_pack(PlayerId(player), now));
                 if let Err(e) = fed.and_then(|()| self.advance_life(PlayerId(player), now)) {
                     // 单个玩家这一格推不动（例如死亡处的区块未加载）不拖垮整个模拟刻。
                     eprintln!("mw-network: life tick for player {player} skipped: {e:#}");

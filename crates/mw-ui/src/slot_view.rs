@@ -50,6 +50,8 @@ fn slot_region_name(t: Target) -> String {
         Region::Pack => {
             crate::i18n::tr_args("ui.inv.slot.pack", &[("n", &(t.index + 1).to_string())])
         }
+        Region::PackUpgrade => crate::i18n::tr("ui.inv.pack_upgrade_slot"),
+        Region::PackFilter => crate::i18n::tr("ui.inv.pack_filter_slot"),
         Region::Machine => {
             crate::i18n::tr_args("ui.inv.slot.machine", &[("n", &(t.index + 1).to_string())])
         }

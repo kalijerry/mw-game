@@ -30,6 +30,7 @@ pub mod inventory;
 pub mod item;
 /// 配方查询：缺料计算、制作与用途列表、物品搜索。
 pub mod lookup;
+pub mod pack_upgrades;
 pub mod payload;
 /// 零依赖中文名称拼音匹配（全拼、首字母、前缀与多音字词组读音）。
 pub mod pinyin;

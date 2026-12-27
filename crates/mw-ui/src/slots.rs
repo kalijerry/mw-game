@@ -31,9 +31,21 @@ pub enum Region {
     Trinket,
     /// 护甲槽，一格一件（头盔、胸甲、护腿、靴子）。
     Armor,
+    /// 背包上的升级格。
+    PackUpgrade,
+    /// 升级的设置格：号为 `第几件升级 * FILTER_STRIDE + 格`，格 0 至 8 是名单，
+    /// [`FILTER_MODE`] 与 [`FILTER_SWITCH`] 是两个按钮。
+    PackFilter,
     /// 合成成品格，只能取。
     Result,
 }
+
+/// [`Region::PackFilter`] 格号里每件升级占的跨度。
+pub const FILTER_STRIDE: usize = 16;
+/// 切换名单含义的按钮格。
+pub const FILTER_MODE: usize = 9;
+/// 切换启用的按钮格。
+pub const FILTER_SWITCH: usize = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Target {
