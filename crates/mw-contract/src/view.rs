@@ -13,6 +13,8 @@ pub enum OfficeState {
     Idle,
     /// 有货要检，旁边没有检测台。
     NoBench,
+    /// 货齐了，但成套件太大运不出去。
+    NoExit,
     /// 正在收货、检测。
     Gathering,
     /// 成套箱封好了，等工地收齐。
@@ -150,10 +152,13 @@ impl Board {
             });
         }
         let waiting = lots.iter().any(|l| l.items.iter().any(|i| i.3 > 0));
+        let ready = !lots.is_empty() && lots.iter().all(|l| l.items.iter().all(|i| i.2 >= i.1));
+        let oversize = shown.is_some_and(|c| c.site.as_ref().is_some_and(|s| s.oversize));
         let state = match (office.powered, signed.is_some(), p.stage) {
             (false, ..) => OfficeState::NoPower,
             (_, false, _) => OfficeState::Idle,
             (_, _, Stage::Shipping) => OfficeState::Shipping,
+            _ if ready && oversize && !office.exit => OfficeState::NoExit,
             _ if office.benches == 0 && waiting => OfficeState::NoBench,
             _ => OfficeState::Gathering,
         };

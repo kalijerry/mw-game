@@ -239,6 +239,14 @@
       "texture": "item/anvil"
     },
     {
+      "key": "base:apatite_concentrate",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:apatite_powder",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:apiary_module_humid",
       "texture": "item/parcel"
     },
@@ -1608,6 +1616,82 @@
     },
     {
       "key": "base:cement_feed",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_ball_blank",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_brown",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_ball_green",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_bearing",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cer_insert",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_ring_blank",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_brown",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_ring_green",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_scrap",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_seal_ring",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:cer_sheet_blank",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_brown",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sheet_green",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:cer_sic_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sic_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_granule",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_sin_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_powder",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:cer_zr_slurry",
       "texture": "item/iron_dust"
     },
     {
@@ -3407,6 +3491,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:diamond_grit",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:diode_chip",
       "texture": "item/parcel"
     },
@@ -4175,6 +4263,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:dry_apatite",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:dry_bush",
       "texture": "item/dry_bush"
     },
@@ -4409,6 +4501,10 @@
     {
       "key": "base:ferronickel",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ferrophosphorus",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:ferrosilicon",
@@ -4701,6 +4797,10 @@
     {
       "key": "base:fission_rod_spent",
       "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:flame_retardant",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:flat_coil",
@@ -6355,6 +6455,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:maglev_trunk_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:magnesia",
       "texture": "item/iron_dust"
     },
@@ -6999,6 +7103,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:offshore_platform_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:omni_core_apiary",
       "texture": "item/omni_core_apiary"
     },
@@ -7193,6 +7301,10 @@
     {
       "key": "base:orb_voltage",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:ore_apatite",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:ore_chunk_clump_a",
@@ -10363,6 +10475,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:sky_array_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:slag",
       "texture": "item/iron_dust"
     },
@@ -10428,6 +10544,10 @@
     },
     {
       "key": "base:soda_ash",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:sodium_phosphate",
       "texture": "item/iron_dust"
     },
     {

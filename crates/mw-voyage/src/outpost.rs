@@ -5,7 +5,7 @@
 
 use mw_coord::Coord;
 use mw_enclosure::{check, Limits, Shell, Verdict};
-use mw_life_support::{Device, Fitting};
+use mw_life_support::{Device, Fitting, CAPACITY};
 use mw_world::{BlockAccess, BlockId, BlockPos};
 
 pub use mw_enclosure::Interior;
@@ -39,6 +39,10 @@ pub const REACH: i64 = 6;
 pub const CARBON_PER_COAL: u64 = 32;
 /// 多少口粮装成一份干货（[`crop`]）。
 pub const FOOD_PER_DRIED: u64 = 64;
+/// 返程补给：一舱货到家后空舱飞回去，最多捎这么多块冰。
+pub const ICE_PAYLOAD: u32 = 64;
+/// 一块冰化成的净水，够一个人喝这么多秒。
+pub const WATER_PER_ICE: u64 = 60;
 
 /// 全部前哨方块名。
 pub fn blocks() -> impl Iterator<Item = &'static str> {
@@ -139,6 +143,21 @@ fn icy_ground(name: &str) -> bool {
     name.starts_with("regolith") || name == "vacuum_dust" || name == "reef_tundra_soil"
 }
 
+/// 把最多 `ice` 块冰分给各站，返回用掉几块。每块给当时水最少、又装得下的那站；
+/// 一样少时给排在前面的。装不下的留在本土。
+pub fn resupply(sites: &mut [&mut Outpost], ice: u32) -> u32 {
+    let mut used = 0;
+    while used < ice {
+        let room = |s: &Outpost| s.water + WATER_PER_ICE <= CAPACITY;
+        let Some(site) = sites.iter_mut().filter(|s| room(s)).min_by_key(|s| s.water) else {
+            break;
+        };
+        site.water += WATER_PER_ICE;
+        used += 1;
+    }
+    used
+}
+
 /// 从账里取走成品，返回 (煤, 干货) 件数；不够一件的留着。
 pub fn harvest(site: &mut Outpost) -> (u32, u32) {
     let coal = site.carbon / CARBON_PER_COAL;
@@ -214,6 +233,17 @@ mod tests {
         assert_eq!(crop("base:near"), crop("base:deep"));
         assert_ne!(crop("base:near"), crop("base:far"));
         assert_eq!(crop("base:far"), crop("base:reef"));
+    }
+
+    #[test]
+    fn supplies_go_to_the_driest_station_and_the_rest_stays_home() {
+        let (mut wet, mut dry) = (fresh(), fresh());
+        (wet.water, dry.water) = (CAPACITY - WATER_PER_ICE, 0);
+        assert_eq!(resupply(&mut [&mut wet, &mut dry], 3), 3);
+        assert_eq!((wet.water, dry.water), (CAPACITY - WATER_PER_ICE, 180));
+        dry.water = CAPACITY - WATER_PER_ICE;
+        assert_eq!(resupply(&mut [&mut wet, &mut dry], ICE_PAYLOAD), 2);
+        assert_eq!((wet.water, dry.water), (CAPACITY, CAPACITY));
     }
 
     #[test]

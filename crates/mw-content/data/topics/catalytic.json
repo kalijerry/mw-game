@@ -4,8 +4,8 @@
  "fluids": ["cat_vapor", "severe_cat_vapor", "cat_gasoline", "butylene", "slurry_oil", "alkylate", "gasoline"],
  "fluid_recipes": [
   {"key": "preheat_cracking_catalyst", "station": "foundry_controller_t3", "items": [["cracking_catalyst", 1]], "inputs": [], "outputs": [], "time_ms": 8000, "energy": 640, "item_outputs": [["hot_cracking_catalyst", 1]]},
-  {"key": "catalytic_crack", "station": "chem_controller", "items": [["hot_cracking_catalyst", 1]], "inputs": [["wax_oil", 1000]], "outputs": [["cat_vapor", 1000]], "time_ms": 8000, "energy": 320, "item_outputs": [["coked_cracking_catalyst", 1]]},
-  {"key": "catalytic_crack_severe", "station": "chem_controller", "items": [["hot_cracking_catalyst", 2]], "inputs": [["wax_oil", 1000]], "outputs": [["severe_cat_vapor", 1000]], "time_ms": 8000, "energy": 640, "item_outputs": [["coked_cracking_catalyst", 2]]},
+  {"key": "catalytic_crack", "station": "chem_controller", "items": [["hot_cracking_catalyst", 1]], "inputs": [["wax_oil", 1000]], "outputs": [["cat_vapor", 1000]], "heat_linked": true, "time_ms": 8000, "energy": 320, "item_outputs": [["coked_cracking_catalyst", 1]]},
+  {"key": "catalytic_crack_severe", "station": "chem_controller", "items": [["hot_cracking_catalyst", 2]], "inputs": [["wax_oil", 1000]], "outputs": [["severe_cat_vapor", 1000]], "heat_linked": true, "time_ms": 8000, "energy": 640, "item_outputs": [["coked_cracking_catalyst", 2]]},
   {"key": "split_cat_vapor", "station": "tower_t3", "inputs": [["cat_vapor", 1000]], "outputs": [["cat_gasoline", 500], ["butylene", 150], ["propylene", 150], ["slurry_oil", 150]], "time_ms": 8000, "energy": 640},
   {"key": "split_severe_cat_vapor", "station": "tower_t3", "inputs": [["severe_cat_vapor", 1000]], "outputs": [["cat_gasoline", 300], ["butylene", 250], ["propylene", 300], ["slurry_oil", 100]], "time_ms": 8000, "energy": 640},
   {"key": "regenerate_cracking_catalyst", "station": "foundry_controller_t3", "items": [["coked_cracking_catalyst", 8]], "inputs": [["oxygen", 2000]], "outputs": [["exhaust_gas", 2000]], "time_ms": 12000, "energy": 240, "item_outputs": [["hot_cracking_catalyst", 7]]},
