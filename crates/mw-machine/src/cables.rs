@@ -14,8 +14,10 @@ mod drive;
 mod extra;
 mod health;
 mod local;
+mod marks;
 mod meter;
 mod motor;
+mod plating;
 mod skeleton;
 mod switch;
 mod transformer;
@@ -51,6 +53,7 @@ pub struct CableMap {
     switches: switch::Switches,
     drives: drive::Drives,
     motors: motor::Motors,
+    plating: plating::Plating,
     diodes: diode::Diodes,
     meters: meter::Meters,
     bus: bus::Bus,
@@ -231,6 +234,7 @@ impl CableMap {
                     changed |= self.switches.set(pos, new);
                     changed |= self.drives.set(pos, new);
                     changed |= self.motors.set(pos, new);
+                    changed |= self.plating.set(pos, new);
                     changed |= self.diodes.set(pos, new);
                     changed |= self.bus.set(pos, new);
                     self.meters.set(pos, new);
@@ -242,6 +246,7 @@ impl CableMap {
                         changed |= self.switches.reconcile(c, chunk);
                         changed |= self.drives.reconcile(c, chunk);
                         changed |= self.motors.reconcile(c, chunk);
+                        changed |= self.plating.reconcile(c, chunk);
                         changed |= self.diodes.reconcile(c, chunk);
                         changed |= self.bus.reconcile(c, chunk);
                         self.meters.reconcile(c, chunk);
