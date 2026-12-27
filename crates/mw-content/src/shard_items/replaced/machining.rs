@@ -3,9 +3,30 @@
 
 use mw_items::{Catalog, DataError};
 
+use super::super::balance::PROVISIONAL_PREFIX;
 use super::electric_process::{append_rows, Row};
 
 const ROWS: &[Row] = &[
+    // 车床只做单机配方，车下来的屑记在副产物里。
+    (
+        "turn_screw",
+        "lathe_t1",
+        ("turned_screw", 1),
+        &[("rod_steel", 2)],
+    ),
+    (
+        "turn_sleeve",
+        "lathe_t1",
+        ("sleeve_blank", 4),
+        &[("plate_copper", 2)],
+    ),
+    ("turn_ring", "lathe_t1", ("bearing_ring", 8), &[("pipe", 2)]),
+    (
+        "turn_piston",
+        "lathe_t1",
+        ("piston_blank", 4),
+        &[("rod_iron", 4)],
+    ),
     (
         "remelt_steel_chips",
         "furnace_t2",
@@ -87,6 +108,20 @@ const ROWS: &[Row] = &[
         ],
     ),
 ];
+
+/// 车削的屑：`(配方编号, 物品键, 数量)`。
+pub(super) fn byproducts(exists: &impl Fn(&str) -> bool) -> Vec<(String, String, u32)> {
+    [
+        ("turn_screw", "steel_chips"),
+        ("turn_sleeve", "copper_chips"),
+        ("turn_ring", "steel_chips"),
+        ("turn_piston", "steel_chips"),
+    ]
+    .iter()
+    .filter(|(_, chips)| exists(chips))
+    .map(|&(id, chips)| (format!("{PROVISIONAL_PREFIX}{id}"), chips.to_string(), 1))
+    .collect()
+}
 
 pub(super) fn add_machining(
     catalog: &mut Catalog,

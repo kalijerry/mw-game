@@ -100,3 +100,22 @@ fn a_finer_grinder_loses_no_bearings() {
     assert_eq!(balls("base:grinder_g1"), (7, 1));
     assert_eq!(balls("base:grinder_g2"), (8, 0));
 }
+
+/// 车床上的工序得真的开得了工。
+#[test]
+fn the_lathe_turns_its_blanks() {
+    for (input, n, out) in [
+        ("rod_steel", 2, "turned_screw"),
+        ("plate_copper", 2, "sleeve_blank"),
+        ("pipe", 2, "bearing_ring"),
+        ("rod_iron", 4, "piston_blank"),
+    ] {
+        let mut lathe = shop("base:lathe_t2", None);
+        let item = lathe.items().id(input).unwrap().0;
+        lathe
+            .with_machine(HOME, |m| ItemIo::insert(m, item, n))
+            .unwrap();
+        lathe.advance(30_000).unwrap();
+        assert!(count(&mut lathe, out) > 0, "{out}");
+    }
+}
