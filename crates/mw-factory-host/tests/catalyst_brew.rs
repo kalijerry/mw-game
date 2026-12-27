@@ -107,8 +107,8 @@ impl Site {
 }
 
 #[test]
-fn a_brewer_turns_each_precursor_into_the_same_tier_of_catalyst() {
-    for tier in [6, 7] {
+fn a_brewer_activates_early_precursors_at_reduced_yield() {
+    for (tier, count, ml) in [(4, 2, 500), (5, 1, 750), (6, 1, 1000), (7, 1, 1000)] {
         let mut s = Site::open(None);
         s.source();
         s.put([0, 0, 0], "catalyst_brewer");
@@ -117,9 +117,9 @@ fn a_brewer_turns_each_precursor_into_the_same_tier_of_catalyst() {
         s.power(2430);
         let item = s.item(&format!("catalyst_precursor_t{tier}"));
         let water = s.fluid("water");
-        let made = s.fluid(&format!("catalyst_fluid_t{tier}"));
+        let made = s.fluid(&format!("catalyst_fluid_t{}", tier.max(6)));
         s.with(|m| {
-            assert_eq!(m.input.insert(item, 1), 1);
+            assert_eq!(m.input.insert(item, count), count);
             assert_eq!(
                 m.tanks_in[0].write().unwrap().fill(water, 1000).unwrap(),
                 1000
@@ -129,7 +129,41 @@ fn a_brewer_turns_each_precursor_into_the_same_tier_of_catalyst() {
             s.state.advance(1000).unwrap();
         }
         let out = s.with(|m| m.tanks_out[0].read().unwrap().contents());
-        assert_eq!(out.map(|c| (c.0, c.1)), Some((made, 1000)), "{tier} 档");
+        assert_eq!(out.map(|c| (c.0, c.1)), Some((made, ml)), "{tier} 档");
         assert_eq!(s.with(|m| m.input.count(item)), 0);
+    }
+}
+
+#[test]
+fn residue_and_plasma_follow_their_own_pipes() {
+    let spent = "catalyst_residue_t7";
+    let fresh = "catalyst_fluid_t7";
+    let poison = "poisoned_catalyst_t7";
+    let routes = [
+        ("catalyst_drain_valve", poison, spent, 80),
+        ("star_forge_final_bay", spent, fresh, 100),
+        ("catalyst_tank", fresh, fresh, 100),
+        ("plasma_condenser", "hot_plasma", "cooled_plasma", 100),
+        ("plasma_tank", "cooled_plasma", "cooled_plasma", 100),
+        ("plasma_vaporizer", "cooled_plasma", "hot_plasma", 100),
+    ];
+    for (station, input, output, ml) in routes {
+        let mut s = Site::open(None);
+        s.source();
+        s.put([0, 0, 0], station);
+        s.put(CABLE, "cable_t5");
+        s.flush();
+        s.power(2430);
+        let fluid = s.fluid(input);
+        let made = s.fluid(output);
+        s.with(|m| {
+            let mut t = m.tanks_in[0].write().unwrap();
+            assert_eq!(t.fill(fluid, 100).unwrap(), 100);
+        });
+        for _ in 0..3 {
+            s.state.advance(1000).unwrap();
+        }
+        let out = s.with(|m| m.tanks_out[0].read().unwrap().contents());
+        assert_eq!(out, Some((made, ml)), "{station}");
     }
 }

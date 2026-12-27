@@ -119,3 +119,11 @@ fn sawdust_carbonizes_into_charcoal_and_wood_tar() {
     run(&mut s, FOUNDRY, 3, &[("sawdust", 8)], "tar_oil", 1);
     assert_eq!(s.has("charcoal"), 2);
 }
+
+#[test]
+fn coke_oven_tar_dries_into_tower_feed() {
+    let mut s = Stock::default();
+    s.add("coal_tar", 1000);
+    run(&mut s, TOWER2, 2, &[("coal_tar", 1000)], "tar_oil", 1);
+    assert_eq!(s.has("tar_oil"), 800);
+}
