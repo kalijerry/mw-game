@@ -3,7 +3,7 @@
     {
       "id": "endgame:beyond_degenerate",
       "title": {
-        "zh": "简并料与超导缆",
+        "zh": "简并料与超导线圈",
         "en": "Degenerate matter"
       },
       "group": {
@@ -23,7 +23,7 @@
         "en": "Star forge ash"
       },
       "desc": {
-        "zh": "熔炼舱喂煤致密核烧出炉灰，它是超导缆的起点。",
+        "zh": "熔炼舱喂煤致密核烧出炉灰，它是超导线圈的起点。",
         "en": "Feed coal dense cores to the smelt bay. The ash starts the superconductor line."
       },
       "pos": [
@@ -116,7 +116,7 @@
         "en": "Degenerate matter"
       },
       "desc": {
-        "zh": "压实炉灰装进约束环出简并料，下一步绕成超导缆。",
+        "zh": "压实炉灰装进约束环出简并料，下一步绕成超导线圈。",
         "en": "Ash in a ring yields degenerate matter, next wound into cable."
       },
       "pos": [
@@ -146,12 +146,12 @@
       "id": "endgame:superconductor",
       "chapter": "endgame:beyond_degenerate",
       "title": {
-        "zh": "超导缆",
-        "en": "Superconductor"
+        "zh": "超导线圈",
+        "en": "Superconductor coil"
       },
       "desc": {
-        "zh": "超导缆用来做储能塔的稳定器和七档能量口。",
-        "en": "Superconductor builds the vault tower stabilizers and its tier 7 port."
+        "zh": "超导线圈用来做储能塔的稳定器和七档能量口。",
+        "en": "The coils build the vault tower stabilizers and its tier 7 port."
       },
       "pos": [
         6,
@@ -163,7 +163,7 @@
       "tasks": [
         {
           "type": "submit",
-          "item": "superconductor_t7",
+          "item": "superconductor_coil_t7",
           "count": 4
         }
       ],

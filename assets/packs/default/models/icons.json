@@ -8775,10 +8775,6 @@
       "texture": "item/wire"
     },
     {
-      "key": "base:superconductor_t7",
-      "texture": "item/parcel"
-    },
-    {
       "key": "base:survey_crude_oil",
       "texture": "item/survey_crude_oil"
     },
