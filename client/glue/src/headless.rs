@@ -59,6 +59,8 @@ pub struct Headless {
     pub inventories: u64,
     /// 收到过几次砂床内容。
     pub beds: u64,
+    /// 位置被服务端拉回过几次（走得太快、穿过方块等）。
+    pub corrections: u64,
     /// 最近一次收到的本人路标。
     pub waypoints: Option<Vec<u8>>,
     /// 最近一次库网终端查询的回话，取走为止。
@@ -81,6 +83,13 @@ impl Headless {
     /// 收下服务端发来的东西，装进游戏和背包。一帧之前调用。
     pub fn receive(&mut self, game: &mut VoxelGame, items: &ItemRegistry, inv: &mut PlayerInv) {
         for event in self.session.poll_events() {
+            if let SessionEvent::Presence {
+                correction: Some(_),
+                ..
+            } = &event
+            {
+                self.corrections += 1;
+            }
             // 只改世界的事件走桌面端同一份处理。
             let Applied::Left(event) = apply_world(game, &self.session, event, None) else {
                 continue;

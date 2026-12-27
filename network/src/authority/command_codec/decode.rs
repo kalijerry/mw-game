@@ -36,6 +36,15 @@ impl AuthorityCommand {
                     expect_chunk_rev: u64::from_le_bytes(input[1..9].try_into()?),
                 })
             }
+            CHAIN_TAG => {
+                let (pos, input) = cells::split(input)?;
+                ensure!(input.len() == 9, "bad chain break command length");
+                Ok(Self::BreakChain {
+                    pos,
+                    face: input[0],
+                    expect_chunk_rev: u64::from_le_bytes(input[1..9].try_into()?),
+                })
+            }
             3 => {
                 let (pos, input) = cells::split(input)?;
                 ensure!(matches!(input.len(), 10 | 11), "bad use command length");

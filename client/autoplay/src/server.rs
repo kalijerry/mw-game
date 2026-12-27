@@ -47,6 +47,11 @@ impl Bot {
         Err("进程内服务一直没放人进场".into())
     }
 
+    /// 限定最多按几倍速跑；`None` 能多快就多快。
+    pub fn set_rate(&mut self, rate: Option<f64>) {
+        self.link.rate = rate;
+    }
+
     /// 触发后台拉取一轮 `MWM2` 只读主线进度快照。
     pub fn request_mainline(&self) {
         self.link.net.request_mainline();

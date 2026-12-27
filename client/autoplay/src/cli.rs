@@ -26,6 +26,8 @@ pub(crate) struct Opts {
     pub(crate) resume: bool,
     /// 成品开局：前面里程碑的东西直接发下来，从这个里程碑做起。
     pub(crate) from: Option<String>,
+    /// 最多按几倍速跑；不给就能多快就多快。
+    pub(crate) rate: Option<f64>,
 }
 
 fn flag_val<'a>(args: &'a [String], name: &str) -> Result<Option<&'a str>, String> {
@@ -49,6 +51,16 @@ fn parse_rate(args: &[String], name: &str, default: f64) -> Result<f64, String> 
         return Err(format!("{name} 须在 0.0..=1.0 范围内：{raw}"));
     }
     Ok(v)
+}
+
+fn parse_speed(args: &[String]) -> Result<Option<f64>, String> {
+    let Some(raw) = flag_val(args, "--rate")? else {
+        return Ok(None);
+    };
+    match raw.parse::<f64>() {
+        Ok(v) if v.is_finite() && v >= 0.1 => Ok(Some(v)),
+        _ => Err(format!("--rate 要是不小于 0.1 的倍数：{raw}")),
+    }
 }
 
 pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
@@ -90,6 +102,7 @@ pub(crate) fn parse_opts(args: &[String]) -> Result<Opts, String> {
         base,
         resume,
         from: flag_val(args, "--from")?.map(str::to_owned),
+        rate: parse_speed(args)?,
         seed,
         seeds,
         retries,

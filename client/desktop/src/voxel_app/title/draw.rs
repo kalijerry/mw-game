@@ -63,13 +63,17 @@ impl TitleScene {
                             creative,
                             flat,
                             packs,
-                        } => match create::launch(&seed_text, profile, creative, flat, packs) {
-                            Some(new) => launch = Some(new),
-                            None => self.push_toast(
-                                mw_ui::i18n::tr("desk.title.seed_out_of_range"),
-                                NoticeLevel::Error,
-                            ),
-                        },
+                            light,
+                        } => {
+                            match create::launch(&seed_text, profile, creative, flat, packs, light)
+                            {
+                                Some(new) => launch = Some(new),
+                                None => self.push_toast(
+                                    mw_ui::i18n::tr("desk.title.seed_out_of_range"),
+                                    NoticeLevel::Error,
+                                ),
+                            }
+                        }
                         TitleAction::Continue => launch = Some(Launch::Continue),
                         TitleAction::OpenWorld { slug } => launch = self.open_world(&slug),
                         join @ TitleAction::ConnectServer { .. } => launch = self.join(join),

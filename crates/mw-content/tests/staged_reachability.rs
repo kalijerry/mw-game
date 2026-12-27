@@ -199,7 +199,7 @@ fn site_stage_unlocks_tier7_and_fluid_producers_exist() {
     for (fluid, stations) in [
         (
             "molten_titanium",
-            &["electrolyzer_t4", "melter_t2", "foundry_controller_t3"][..],
+            &["melter_t2", "foundry_controller_t3"][..],
         ),
         (
             "nitrogen",

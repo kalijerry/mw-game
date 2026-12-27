@@ -55,9 +55,11 @@ impl CreatePage {
             body.contains(self.pointer.0, self.pointer.1)
                 && r.contains(self.pointer.0, self.pointer.1)
         };
-        let create_idx = 3 + self.available.indices().count();
+        let create_idx = 4 + self.available.indices().count();
 
         out.with_clip(body, |out| {
+            self.draw_edition(out, reduced, hover);
+
             // 基本设置：种子输入 + 游戏模式 + 预设模式分段器。
             let field = self.field();
             out.styled_text(
@@ -81,12 +83,12 @@ impl CreatePage {
 
             let mode = self.mode_segmented();
             out.styled_text(
-                body.x,
+                mode.x,
                 mode.y - 16.0,
                 crate::i18n::tr("ui.title.mode_label"),
                 FONT_CAPTION,
                 FontStyle::Semibold,
-                Some(body.w - 8.0),
+                Some(mode.w),
                 tokens.text_secondary,
                 Align::Left,
             );
@@ -96,7 +98,7 @@ impl CreatePage {
             ];
             let mode_refs: Vec<&str> = mode_labels.iter().map(String::as_str).collect();
             let mut mode_st = SegmentedState::new(usize::from(self.creative));
-            mode_st.focused = self.focus == Some(0);
+            mode_st.focused = self.focus == Some(1);
             if hover(mode) {
                 mode_st.hover = segment_rects(mode, 2)
                     .iter()
@@ -127,7 +129,7 @@ impl CreatePage {
                 WorldProfileKind::Expedition => 2,
             };
             let mut seg_st = SegmentedState::new(sel);
-            seg_st.focused = self.focus == Some(1);
+            seg_st.focused = self.focus == Some(2);
             if hover(seg) {
                 seg_st.hover = segment_rects(seg, 3)
                     .iter()
@@ -175,7 +177,7 @@ impl CreatePage {
             );
             let mut tog_st = ToggleState::new(self.flat && can_pick);
             tog_st.enabled = can_pick;
-            tog_st.focused = self.focus == Some(2);
+            tog_st.focused = self.focus == Some(3);
             tog_st.hover = hover(terrain_r);
             draw_toggle(out, tog_r, &tog_st, reduced);
             crate::draw::label_last_hint(out, UiRole::Toggle, || crate::i18n::tr(terrain_key));
