@@ -16,6 +16,13 @@ given! {
     "realm_ground_4" World "realm_halls"; "specialty_realm_4" World "realm_halls";
     "realm_ground_5" World "realm_halls"; "specialty_realm_5" World "realm_halls";
     "realm_ground_6" World "realm_halls"; "specialty_realm_6" World "realm_halls";
+    "ruin_trace" Structure "ruin_chest";
+    "ruin_scrap_gear" Structure "ruin_chest";
+    "ruin_scrap_motor" Structure "ruin_chest";
+    "ruin_scrap_board" Structure "ruin_chest";
+    "ruin_scrap_coil" Structure "ruin_chest";
+    "ruin_scrap_valve" Structure "ruin_chest";
+    "ruin_scrap_casing" Structure "ruin_chest";
     "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
@@ -138,6 +145,7 @@ given! {
     "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
+    "bench_pass" Plant "plant";
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";

@@ -97,6 +97,8 @@ struct Step {
     power: u64,
     /// 首个产物的件数是否按洁净度定。
     graded: bool,
+    /// 量具的精度档位。
+    precision: Option<u8>,
     /// 分级设备少出的件数返还成这种废料；空着表示不返还。
     scrap: &'static str,
     /// 要挨着哪些配套组件才开工；空着表示这种方块就是整台。
@@ -124,6 +126,7 @@ impl Step {
         ms: 0,
         power: 0,
         graded: false,
+        precision: None,
         scrap: "",
         modules: &[],
         long: false,
@@ -228,6 +231,7 @@ pub(crate) fn catalog(blocks: &dyn BlockRegistry, industry: &Industry) -> Catalo
                 model: step.block.into(),
                 recipe,
                 graded: step.graded,
+                precision: step.precision,
                 scrap: industry.items().id(step.scrap).map(|i| i.0),
                 modules: step.modules.to_vec(),
             });

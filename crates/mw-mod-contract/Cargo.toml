@@ -12,3 +12,6 @@ mw-runtime.workspace = true
 mw-content.workspace = true
 mw-contract = { path = "../mw-contract" }
 mw-world.workspace = true
+
+[package.metadata.code-map]
+domain = "工业与机器"

@@ -103,6 +103,8 @@ pub fn append_items(catalog: &mut Catalog) -> Result<(), DataError> {
          "key": {"C": "cloth_white", "S": "stick"}, "output": {"item": "vehicle_wing", "count": 6}},
         {"id": "vehicle_fin", "station": "workbench", "shape": ["CS", "CS", "CS"],
          "key": {"C": "cloth_white", "S": "stick"}, "output": {"item": "vehicle_fin", "count": 6}},
+        {"id": "vehicle_wing_canvas", "station": "workbench", "shape": ["CCC", "SSS"],
+         "key": {"C": "canvas", "S": "stick"}, "output": {"item": "vehicle_wing", "count": 12}},
         {"id": "vehicle_envelope", "station": "workbench", "shape": ["FCF", "CFC", "FCF"],
          "key": {"C": "cloth_white", "F": "fiber"}, "output": {"item": "vehicle_envelope", "count": 16}},
         {"id": "vehicle_burner", "station": "workbench", "shape": ["C C", "CFC", " I "],

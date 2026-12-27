@@ -29,6 +29,8 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("yellowcake", "铀黄饼", 0xD8_C0_30),
     ("depleted_uranium", "贫铀", 0x55_5E_52),
     ("uranium_pellet", "铀燃料芯块", 0x3E_52_3A),
+    ("high_level_waste", "高放残渣", 0x6A_3A_2E),
+    ("vitrified_waste", "玻璃固化块", 0x2E_5A_50),
 ];
 
 /// 追加物品表里还没有的中间物品。
