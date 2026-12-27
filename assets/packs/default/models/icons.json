@@ -11647,6 +11647,34 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:well_bit_hard",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_medium",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_bit_soft",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:well_casing",
+      "texture": "item/iron_tube"
+    },
+    {
+      "key": "base:well_gauge",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_heavy",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:well_mud_light",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:wet_coil",
       "texture": "item/wire"
     },

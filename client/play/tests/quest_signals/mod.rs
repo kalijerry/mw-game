@@ -32,6 +32,8 @@ const SIGNALS: &[&str] = &[
     "farm:synth",
     "farm:seed_bank",
     "farm:gh_module",
+    "kitchen:ware/cookware_icebox",
+    "kitchen:ware/cookware_steamer",
     "farm:shift_temp",
     "farm:shift_humid",
     "farm:fertilize",

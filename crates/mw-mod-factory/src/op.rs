@@ -35,10 +35,13 @@ pub enum Kind {
     Configure,
     /// 原地换档：物品名是背包里更高档的同种机器，件数固定为 1；旧机器退回背包，库存与设置留着。
     Upgrade,
+    /// 整体搬迁：`pos` 是原位置，物品名是目的坐标（[`FactoryStage::haul`]），件数固定为 1。
+    /// 只由服务端自己记账和重放，客户端发来的一律拒绝。
+    Haul,
 }
 
 impl Kind {
-    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块、6 设置管件、7 原地换档。
+    /// 线上与日志里的一字节编码：0 放入、1 加燃料、2 取走、3 选配方、4 从输入口取回、5 使用方块、6 设置管件、7 原地换档、8 整体搬迁。
     pub fn code(self) -> u8 {
         match self {
             Self::Insert => 0,
@@ -49,6 +52,7 @@ impl Kind {
             Self::Use => 5,
             Self::Configure => 6,
             Self::Upgrade => 7,
+            Self::Haul => 8,
         }
     }
 
@@ -63,6 +67,7 @@ impl Kind {
             5 => Self::Use,
             6 => Self::Configure,
             7 => Self::Upgrade,
+            8 => Self::Haul,
             _ => return None,
         })
     }

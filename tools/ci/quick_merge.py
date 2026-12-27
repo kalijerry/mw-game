@@ -14,7 +14,8 @@ from check_structure import MAX_BYTES, MAX_LINES, SOURCE
 PUSH_HINT = "提示：等这次检查跑完；没有冲突不要合主干，改动攒齐一次推。"
 
 CONFLICT = ("和最新主干有冲突，先同步主干。names-zh.json 冲突：git merge origin/main 后运行 "
-            "python3 -B tools/merge_names.py")
+            "python3 -B tools/merge_names.py。blocks.json、icons.json、walk_links.txt 冲突："
+            "解完其他文件后运行 python3 -B tools/merge_generated.py")
 
 
 class MergeTreeError(RuntimeError):

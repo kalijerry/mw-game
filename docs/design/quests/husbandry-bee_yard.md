@@ -1,6 +1,6 @@
 # 工业蜂场（husbandry:bee_yard）
 
-共 24 个任务。本文件由任务数据生成，不要手改。
+共 23 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,6 @@
 | husbandry:yard_stock_honey | 蜜的大宗供应 | husbandry:bee_nectarine、husbandry:yard_industrial | 交付 honey ×256 | 玻璃 ×8 |
 | husbandry:yard_stock_fiber | 蜂场出纤维 | husbandry:bee_flax、husbandry:yard_industrial | 交付 植物纤维 ×128 | hive_frame_yield ×2 |
 | husbandry:yard_stock_glue | 蜂场出胶 | husbandry:bee_gluey、husbandry:yard_industrial | 交付 glue ×64 | 铁锭 ×4 |
-| husbandry:yard_stock_paper | 蜂场出纸 | husbandry:bee_pulp、husbandry:yard_industrial | 交付 paper ×128 | beeswax ×8 |
 | husbandry:yard_stock_lye | 蜂场出碱 | husbandry:bee_caustic、husbandry:yard_industrial | 交付 lye ×32 | 玻璃 ×8 |
 | husbandry:yard_mutagen | 诱变剂 | husbandry:yard_module_mutate | 持有 mutagen ×4 | 玻璃 ×8 |
 | husbandry:yard_row | 八箱成排 | husbandry:yard_two | 放置 apiary_industrial_t3 ×8；放置 centrifuge_t1 ×4 | beeswax ×8 |

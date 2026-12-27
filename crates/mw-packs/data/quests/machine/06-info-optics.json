@@ -638,39 +638,6 @@
    ]
   },
   {
-   "id": "machine:laser_cut_steel",
-   "chapter": "machine:laser_work",
-   "title": {
-    "zh": "切一批钢齿轮",
-    "en": "Cut steel gears"
-   },
-   "desc": {
-    "zh": "一张板顶一个半锭的料，比成型机省三分之一的钢。",
-    "en": "Cutting spends two ingots a gear instead of three, a third less steel than forming."
-   },
-   "pos": [
-    1,
-    0
-   ],
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "gear_steel",
-     "count": 32
-    }
-   ],
-   "requires": [
-    "machine:laser_cutter"
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "plate_steel",
-     "count": 16
-    }
-   ]
-  },
-  {
    "id": "machine:laser_cut_ti",
    "chapter": "machine:laser_work",
    "title": {
@@ -693,7 +660,7 @@
     }
    ],
    "requires": [
-    "machine:laser_cut_steel"
+    "machine:laser_cutter"
    ],
    "rewards": [
     {
