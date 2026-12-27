@@ -4,7 +4,11 @@ use serde_json::Value;
 
 use super::*;
 
-pub(super) fn plain_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
+/// `harvest` 还认装入前就有的收获物，磨坊配方用。
+pub(super) fn plain_recipes(
+    exists: &impl Fn(&str) -> bool,
+    harvest: &impl Fn(&str) -> bool,
+) -> Vec<Value> {
     [
         drawer_recipes::drawer_recipes(exists),
         lab_recipes::lab_recipes(exists),
@@ -17,8 +21,7 @@ pub(super) fn plain_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         station_recipes::station_recipes(exists),
         car_recipes::car_recipes(exists),
         alum_recipes::alum_recipes(exists),
-        polymer_recipes::polymer_recipes(exists),
-        era_recipes::era_recipes(exists),
+        era_recipes::era_recipes(harvest),
         forging_recipes::forging_recipes(exists),
         suit_recipes::suit_recipes(exists),
         gear_parts::recipes(exists),

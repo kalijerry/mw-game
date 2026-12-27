@@ -9,6 +9,9 @@
 
 mod information_shells;
 
+mod wheel;
+use wheel::wheel;
+
 use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
@@ -139,48 +142,6 @@ fn upgrade(key: &str, pred: &str, exists: &impl Fn(&str) -> bool) -> Option<Valu
         "key": parts, "output": {"item": key, "count": 1}}))
 }
 
-/// 水车、风车和石器时代的工位在工作台上用早期材料做，不经装配机。
-fn wheel(key: &str) -> Option<Value> {
-    let (shape, parts) = match key {
-        "waterwheel_t0" => (
-            ["PSP", "SLS", "PSP"],
-            json!({"P": "plank", "S": "stick", "L": "linkage"}),
-        ),
-        "waterwheel_t1" => (
-            ["BGB", "GWG", "BGB"],
-            json!({"B": "plate_bronze", "G": "gear", "W": "waterwheel_t0"}),
-        ),
-        "wind_hub" => (
-            ["PSP", "SGS", "PLP"],
-            json!({"P": "plank", "S": "stick", "G": "gear", "L": "linkage"}),
-        ),
-        k if k.starts_with("wind_turbine_") => (
-            [" B ", " H ", "B B"],
-            json!({"B": k.replace("wind_turbine", "blade"), "H": "wind_hub"}),
-        ),
-        "anvil" => (["III", " I ", "III"], json!({"I": "iron_ingot"})),
-        "earth_kiln" => (["CCC", "C C", "KKK"], json!({"C": "clay", "K": "cobble"})),
-        "tanning_vat" => (["P P", "P P", "CPC"], json!({"P": "plank", "C": "cobble"})),
-        "bone_bench" => (["CCC", "L L", "L L"], json!({"C": "cobble", "L": "log"})),
-        "lime_kiln" => (
-            ["CCC", "C C", "CFC"],
-            json!({"C": "cobble", "F": "furnace"}),
-        ),
-        "crucible_furnace" => (["K K", "KFK", "KKK"], json!({"K": "clay", "F": "furnace"})),
-        "lime_pit" => (["C C", "C C", "CCC"], json!({"C": "cobble"})),
-        "sieve" => (["S S", "FFF", "S S"], json!({"S": "stick", "F": "fiber"})),
-        "grain_mill" => (
-            ["SSS", "CCC", "PLP"],
-            json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
-        ),
-        _ => return super::era_recipes::wall(key),
-    };
-    Some(
-        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",
-        "shape": shape, "key": parts, "output": {"item": key, "count": 1}}),
-    )
-}
-
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
 const SHAFT_DRIVEN: &[&str] = &[
     "washer_t1",
@@ -188,6 +149,7 @@ const SHAFT_DRIVEN: &[&str] = &[
     "sieve_t2",
     "shaking_table_t2",
     "jig_t3",
+    "steam_hammer_t3",
     "roaster_t3",
 ];
 

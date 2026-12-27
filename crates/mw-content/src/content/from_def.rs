@@ -30,6 +30,7 @@ impl Content {
             bus: vec![],
             liquids: vec![],
             heat_sources: vec![],
+            vents: vec![],
             manual: vec![],
             fluid_generators: vec![],
             shaft_engines: vec![],

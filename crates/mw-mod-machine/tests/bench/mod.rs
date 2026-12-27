@@ -1,5 +1,8 @@
 //! 整链测试共用的台架：通电的单台机器，和按进出料认配方。
 
+#[allow(dead_code)] // 只有部分整链测试记账
+pub mod stock;
+
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, Recipe};
 use mw_mod_machine::Workshop;

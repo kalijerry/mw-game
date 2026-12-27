@@ -1,0 +1,379 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_platinum",
+   "title": {
+    "zh": "铂族分离",
+    "en": "Platinum group"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "powder_platinum",
+   "order": 123
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:pgm_slime",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "电解槽底的黑泥",
+    "en": "Black mud under the cells"
+   },
+   "desc": {
+    "zh": "用电解槽把铜锭电解成阴极铜，会顺带沉下阳极泥。六种铂族金属都藏在里面。",
+    "en": "Electrolysing copper ingots into cathodes drops anode slime, which holds all six platinum metals."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:anode_slime",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_strip",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "硫酸脱铜",
+    "en": "Strip with sulfuric acid"
+   },
+   "desc": {
+    "zh": "化工控制器用硫酸泡阳极泥，脱掉贱金属，顺便收回银粉。",
+    "en": "The chemical controller strips base metals from the slime with sulfuric acid and recovers silver."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:pgm_slime"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:slime_residue",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_silver",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "泥里的银",
+    "en": "Silver from the mud"
+   },
+   "desc": {
+    "zh": "脱铜时分出的银粉是实打实的副产，交一批上来。",
+    "en": "The silver from stripping is a real by-product. Hand some in."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "machine:pgm_strip"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_silver",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "lye",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_palladium",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "盐酸沉钯铂",
+    "en": "Palladium and platinum"
+   },
+   "desc": {
+    "zh": "用盐酸浸脱铜阳极泥，得到铂粉和钯粉，剩下难溶渣。钯粉要装进五档电路板贴片机。",
+    "en": "Hydrochloric acid leaching gives platinum and palladium. The tier 5 board mounter needs the palladium."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:pgm_strip"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:powder_palladium",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_ingot",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "第一批铂锭",
+    "en": "First platinum ingots"
+   },
+   "desc": {
+    "zh": "铂粉进二档高炉熔成锭。后面的铂制件都从这里开始。",
+    "en": "Smelt platinum powder in a tier 2 furnace. Every platinum part starts here."
+   },
+   "pos": [
+    3,
+    -1
+   ],
+   "requires": [
+    "machine:pgm_palladium"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:ingot_platinum",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_distil",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "硝酸蒸锇钌",
+    "en": "Osmium and ruthenium"
+   },
+   "desc": {
+    "zh": "难溶渣再用硝酸处理，蒸出锇和钌，剩下铑铱渣。钌粉是五档光刻步进机的料。",
+    "en": "Nitric acid drives off osmium and ruthenium, leaving a rhodium-iridium residue. The tier 5 stepper needs ruthenium."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:pgm_palladium"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:powder_ruthenium",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_part",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "分开铑和铱",
+    "en": "Part rhodium from iridium"
+   },
+   "desc": {
+    "zh": "最后一步再用盐酸把铑铱渣分开。铱粉用于五档拉晶炉，铑粉用于整车发动机线。",
+    "en": "A last hydrochloric step splits the residue. Iridium goes into the tier 5 puller, rhodium into the engine line."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:pgm_distil"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:powder_rhodium",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_engine_line",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "铑进发动机线",
+    "en": "Rhodium in the engine line"
+   },
+   "desc": {
+    "zh": "四档整车发动机线的配方要铑粉。造出来放下。",
+    "en": "The tier 4 car engine line needs rhodium. Build and place one."
+   },
+   "pos": [
+    5,
+    -1
+   ],
+   "requires": [
+    "machine:pgm_part"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "car_engine_line_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "casing_t4",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_wafer_saw",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "锇进晶圆切割机",
+    "en": "Osmium in the wafer saw"
+   },
+   "desc": {
+    "zh": "六档晶圆切割机的配方要锇粉。造出来放下。",
+    "en": "The tier 6 wafer saw needs osmium. Build and place one."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:pgm_part"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "wafer_saw_t6"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_bulk_slime",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "阳极泥要攒量",
+    "en": "Slime in bulk"
+   },
+   "desc": {
+    "zh": "要喂饱整条铂族线，电解得一直开着。累计产出阳极泥六十四份。",
+    "en": "Feeding the whole line means keeping the cells running. Produce 64 anode slime."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "requires": [
+    "machine:pgm_slime"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:anode_slime",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:pgm_supply",
+   "chapter": "machine:ore_platinum",
+   "title": {
+    "zh": "铂粉长期供货",
+    "en": "Platinum supply"
+   },
+   "desc": {
+    "zh": "铂是超越时代的常用料，这张供货单可以反复交。",
+    "en": "Platinum keeps being needed. This order repeats."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "requires": [
+    "machine:pgm_ingot",
+    "machine:pgm_part"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_platinum",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "repeat_ms": 3600000,
+   "optional": true
+  }
+ ]
+}

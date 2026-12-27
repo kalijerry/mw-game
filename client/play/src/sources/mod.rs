@@ -1,6 +1,7 @@
 //! 装配配方表之外的物品来源：全部取自游戏实际用的掉落、生成、种植和箱子数据。
 
 mod drops;
+mod garden;
 mod given;
 mod infusion;
 mod kitchen;
@@ -41,6 +42,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     kitchen::add(&mut b);
     plants(&mut b);
     infusion::add(&mut b);
+    garden::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);
     // 上面已经给出具体来历的，不再重复登记笼统的那条。
@@ -49,6 +51,19 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
             b.add(item, way, &[], suffix);
         }
     }
+    b.add(
+        "rocket_booster_used",
+        Way::Plant,
+        &[
+            "launch_pad_t6",
+            "launch_tower_t6",
+            "launch_desk_t6",
+            "crawler_dock_t6",
+            "rocket_reusable",
+            "propellant_can",
+        ],
+        "booster",
+    );
     raw(&mut b);
     for id in items.ids() {
         let key = &items.get(id).key;

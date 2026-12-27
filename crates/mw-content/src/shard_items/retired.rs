@@ -10,9 +10,15 @@ use {biome::BIOME, outer::OUTER};
 
 mod crops;
 use crops::CROPS;
+mod covers;
+pub(crate) use covers::LEGACY;
 pub(crate) mod vault;
 
-/// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
+mod industry;
+pub(super) use industry::legacy_aliases;
+use industry::INDUSTRY;
+
+/// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、蓝图纸。
 const OTHERS: &[&str] = &[
     "tool_wrench",
     "tool_sword",
@@ -242,6 +248,8 @@ const TABLES: &[&[&str]] = &[
     DUPLICATES,
     UNBUILT,
     MAGIC,
+    LEGACY,
+    INDUSTRY,
     vault::VAULT_LEGACY,
 ];
 

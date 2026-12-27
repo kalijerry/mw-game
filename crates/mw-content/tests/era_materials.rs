@@ -227,7 +227,11 @@ fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
     }
     let known = |k: &str| items.id(k).is_some();
     let sides = mw_content::shard_items::era_byproducts(&known);
-    let bran: Vec<_> = sides.iter().filter(|(_, k, _)| k == "bran").collect();
+    // 只数手动磨坊的；水力作坊等后续工位按自己的批量出麸皮。
+    let bran: Vec<_> = sides
+        .iter()
+        .filter(|(id, k, _)| k == "bran" && id.contains("era_mill_"))
+        .collect();
     assert_eq!(bran.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
     assert!(bran.iter().all(|(.., n)| *n == 1));
 }

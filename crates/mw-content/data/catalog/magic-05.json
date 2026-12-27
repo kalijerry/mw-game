@@ -1,0 +1,315 @@
+{
+  "catalog": "magic",
+  "batch": 5,
+  "sources": [
+    "docs/design/magic/content-knowledge.md"
+  ],
+  "entries": [
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_light_long",
+      "ids": [
+        "base:potion_light_long"
+      ],
+      "name": "长效轻足药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_light_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_swift_long",
+      "ids": [
+        "base:potion_swift_long"
+      ],
+      "name": "长效速作药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_swift_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_hardy_long",
+      "ids": [
+        "base:potion_hardy_long"
+      ],
+      "name": "长效坚韧药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_hardy_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_breath_long",
+      "ids": [
+        "base:potion_breath_long"
+      ],
+      "name": "长效水息药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_breath_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_heat_long",
+      "ids": [
+        "base:potion_heat_long"
+      ],
+      "name": "长效耐热药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_heat_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_forage_long",
+      "ids": [
+        "base:potion_forage_long"
+      ],
+      "name": "长效采集药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "延时修饰熬出，时长加倍",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_forage_long"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_light_splash",
+      "ids": [
+        "base:potion_light_splash"
+      ],
+      "name": "喷洒轻足药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_light_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_swift_splash",
+      "ids": [
+        "base:potion_swift_splash"
+      ],
+      "name": "喷洒速作药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_swift_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_hardy_splash",
+      "ids": [
+        "base:potion_hardy_splash"
+      ],
+      "name": "喷洒坚韧药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_hardy_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_breath_splash",
+      "ids": [
+        "base:potion_breath_splash"
+      ],
+      "name": "喷洒水息药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_breath_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_heat_splash",
+      "ids": [
+        "base:potion_heat_splash"
+      ],
+      "name": "喷洒耐热药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_heat_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_forage_splash",
+      "ids": [
+        "base:potion_forage_splash"
+      ],
+      "name": "喷洒采集药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "扩散修饰熬出，身边队友一起受益",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_forage_splash"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_light_strong",
+      "ids": [
+        "base:potion_light_strong"
+      ],
+      "name": "强效轻足药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "增强修饰熬出，增益加五成",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_light_strong"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_swift_strong",
+      "ids": [
+        "base:potion_swift_strong"
+      ],
+      "name": "强效速作药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "增强修饰熬出，增益加五成",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_swift_strong"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_hardy_strong",
+      "ids": [
+        "base:potion_hardy_strong"
+      ],
+      "name": "强效坚韧药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "增强修饰熬出，增益加五成",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_hardy_strong"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:potion_forage_strong",
+      "ids": [
+        "base:potion_forage_strong"
+      ],
+      "name": "强效采集药剂",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "增强修饰熬出，增益加五成",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:potion_forage_strong"
+      ]
+    },
+    {
+      "file": "content-knowledge",
+      "section": "12",
+      "listed_as": "base:brew_dregs",
+      "ids": [
+        "base:brew_dregs"
+      ],
+      "name": "浊液",
+      "kind": "item",
+      "class": "supply",
+      "tier": "t2",
+      "role": "熬釜投错修饰的废液，可回收",
+      "origin": "ritual-circles",
+      "phase": "first",
+      "existing": [
+        "base:brew_dregs"
+      ]
+    }
+  ]
+}

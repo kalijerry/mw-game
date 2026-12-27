@@ -16,6 +16,7 @@ pub use book::{
     EXTRA_COOKWARE, MIN_FEAST_DISHES,
 };
 use mw_diet::menu::menu;
+pub use mw_diet::{is_splash, SPLASH_RADIUS};
 mod kitchen_site;
 mod kitchen_station;
 pub use kitchen_site::{KitchenSite, KitchenSitesModule};
