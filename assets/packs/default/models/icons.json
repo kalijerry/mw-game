@@ -4131,6 +4131,14 @@
       "texture": "item/plate"
     },
     {
+      "key": "base:electrode_stub",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:electrode_wet",
+      "texture": "item/iron_rod"
+    },
+    {
       "key": "base:electrolyzer_t1",
       "texture": "item/electrolyzer_t1"
     },
@@ -4572,6 +4580,18 @@
     },
     {
       "key": "base:flawed_laminate",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:flawed_pipe_weld",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:flawed_plate_weld",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:flawed_thick_weld",
       "texture": "item/parcel"
     },
     {
@@ -8159,6 +8179,22 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:prep_hot",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:prep_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:prep_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:prep_thick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:prepreg",
       "texture": "item/plate"
     },
@@ -8177,6 +8213,10 @@
     {
       "key": "base:pressure_plate_wood",
       "texture": "item/pressure_plate_wood"
+    },
+    {
+      "key": "base:pressure_weld",
+      "texture": "item/parcel"
     },
     {
       "key": "base:primal_alloy_dust",
@@ -9347,6 +9387,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:saw_flux",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:sawdust",
       "texture": "item/iron_dust"
     },
@@ -9911,6 +9955,14 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:sound_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:sound_plate",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:source_rod_depleted",
       "texture": "item/iron_rod"
     },
@@ -10185,6 +10237,10 @@
     {
       "key": "base:stick",
       "texture": "item/stick"
+    },
+    {
+      "key": "base:stick_electrode",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:still_t1",
@@ -12165,6 +12221,34 @@
     {
       "key": "base:wax_pattern",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:weld_pipe",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:weld_plate",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:weld_rough",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:weld_thick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:weld_thick_hot",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:welded_member",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:welding_wire",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:well_bit_hard",

@@ -35,7 +35,7 @@ def pipe_beveler():
 def coater():
     """A press pushing wire through flux paste onto a tray. 4 x 3 x 3."""
     solids = [box(6, 4, 10, 30, 30, 38, "gray"), drum("y", (18, 0, 24), 8, (30, 40), "lamp_amber", sides=12), box(30, 14, 18, 40, 22, 30, "steel"), box(40, 4, 12, 58, 14, 36, "belt"), *console(44, 28, 40)]
-    rods = [box(42, 14, z, 54, 16, z + 2, "rust") for z in (15, 20, 25, 30)]
+    rods = [box(42, 14, z, 54, 16, z + 2, "copper") for z in (15, 20, 25, 30)]
     return made((4, 3, 3), solids, *moving(rods, (1, 0, 0), 4, 4))
 
 
@@ -131,6 +131,8 @@ BLOCKS_AT = {"weld_bevel_mill_t4": mill, "weld_shear_t4": shear, "weld_pipe_beve
              "weld_dye_t4": bench("red"), "weld_ut_t4": scanner, "weld_rt_t4": xray_room, "weld_lead_screen": screen,
              "weld_repair_thick_t4": welder(4, 3, 2, None, 26), "weld_repair_thin_t4": welder(3, 3, 1, "green", 14),
              "weld_repair_pipe_t4": welder(3, 2, 1, "cyan", 14)}
-RIGS = {name.removesuffix("_t4"): make for name, make in BLOCKS_AT.items()}
-BLOCKS = {name: name.removesuffix("_t4") for name in BLOCKS_AT}
+# 别的主题已经用了 weld_saw，埋弧焊机的造型另起名字。
+NAMES = {name: name.removesuffix("_t4").replace("weld_saw", "weld_submerged") for name in BLOCKS_AT}
+RIGS = {NAMES[name]: make for name, make in BLOCKS_AT.items()}
+BLOCKS = dict(NAMES)
 CELLS = "shape"

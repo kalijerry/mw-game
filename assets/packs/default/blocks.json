@@ -55708,7 +55708,7 @@
         "up": "tech_hull_top"
       },
       "model": "faces",
-      "rig": "weld_saw"
+      "rig": "weld_submerged"
     },
     "base:weld_shear_t4": {
       "emission": 0.35,
