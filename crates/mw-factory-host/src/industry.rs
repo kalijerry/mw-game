@@ -16,6 +16,8 @@ pub struct Industry {
     carry: f64,
     /// 流体田井口；未启用时为空。
     pub wells: Option<WellSite>,
+    /// 油田集输设备的方块编号。
+    pub(crate) station_blocks: Vec<(mw_world::BlockId, mw_fluidfield::gathering::Station)>,
     /// 物品管线。
     pub pipes: Pipes,
     /// 流体管线。
@@ -75,6 +77,7 @@ impl Industry {
             shop,
             carry: 0.,
             wells: None,
+            station_blocks: Vec::new(),
             pipes,
             fluid_pipes,
             buffers,
@@ -140,6 +143,7 @@ impl Industry {
 
     /// 把世界事件交给工厂，返回退回的物品与流体。
     pub fn apply(&mut self, world: &World, events: &[WorldEvent]) -> Vec<Dropped> {
+        self.track_stations(events);
         // 部件只是换了外观（待机、运转）不是机器变化，别让机器当成拆了又放。
         let factory = &mut self.shop.factory;
         let events: Vec<WorldEvent> = events

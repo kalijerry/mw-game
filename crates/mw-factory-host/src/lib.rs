@@ -66,6 +66,7 @@ mod modules;
 mod monitor;
 mod motion;
 mod mover;
+mod oilfield;
 mod optics_host;
 mod outage;
 mod output_tally;

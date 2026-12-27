@@ -25695,6 +25695,26 @@
       },
       "model": "faces"
     },
+    "base:oil_gathering_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_ring_amber",
+        "side": "tech_hull_port_ring_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:oil_pump_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_press_amber",
+        "side": "tech_hull_control_press_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:order_terminal_t1": {
       "emission": 0.35,
       "faces": {
@@ -57115,6 +57135,16 @@
       },
       "model": "faces",
       "render": "translucent"
+    },
+    "base:water_injection_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_drop_frost",
+        "side": "tech_hull_machine_drop_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:water_mill": {
       "emission": 0.35,

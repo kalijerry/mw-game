@@ -276,6 +276,105 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:oil_gathering",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "建集油站",
+        "en": "Build a gathering station"
+      },
+      "desc": {
+        "zh": "打好的井要接到集油站才拿足产量，否则靠零散拉油只剩六成。井到集油站 32 格以内直接接上，放下后右键可看说明。",
+        "en": "A drilled well only gives full output when it reaches a gathering station; loose wells give 60%. Within 32 blocks they connect directly."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "machine:well_casing"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:oil_gathering_station",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fluid_pipe_t3",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:oil_injector",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "给油井注水",
+        "en": "Water the reservoir"
+      },
+      "desc": {
+        "zh": "注水开采要在离井 16 到 64 格处放注水站。太近水会直接窜进油井，太远压不过去，都只剩一半。",
+        "en": "Water flooding needs an injection station 16 to 64 blocks from the well. Too close breaks through, too far gives no pressure."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:oil_gathering"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:water_injection_station",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fluid_pipe_t3",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:oil_pump_line",
+      "chapter": "machine:electric_field",
+      "title": {
+        "zh": "接长集输管线",
+        "en": "Extend the pipeline"
+      },
+      "desc": {
+        "zh": "远处的井在路上每隔不超过 32 格放一座管线泵站，一段一段接到集油站。右键泵站能看它通没通。",
+        "en": "For distant wells, place pump stations no more than 32 blocks apart until the line reaches a gathering station."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:oil_gathering"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "made:oil_pump_station",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "fluid_pipe_t3",
+          "count": 8
+        }
+      ]
     }
   ]
 }

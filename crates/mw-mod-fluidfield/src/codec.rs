@@ -5,7 +5,7 @@ use mw_fluidfield::reservoir::Reservoir;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
-const FORMAT: u8 = 4;
+const FORMAT: u8 = 5;
 
 impl Wells {
     /// 同一份编码用于工厂存档和底座域。名称映射由工厂重建。
@@ -43,6 +43,7 @@ impl Wells {
         for (p, [water, fracture]) in &self.ages {
             w.pos(*p).u32(*water).u32(*fracture);
         }
+        self.write_stations(&mut w);
         w.finish()
     }
 
@@ -145,6 +146,7 @@ impl Wells {
                 return Err("井龄无效".into());
             }
         }
+        next.read_stations(&mut r)?;
         if !r.is_empty() {
             return Err("井口存档有多余数据".into());
         }

@@ -55,6 +55,7 @@ pub mod endgame_warp_recipes;
 mod endgame_works;
 mod fluids;
 mod gate_items;
+mod gather_items;
 mod giant_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;

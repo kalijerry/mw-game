@@ -13,6 +13,7 @@ mod lift;
 mod registered;
 mod shard;
 mod site;
+mod stations;
 mod system;
 mod system_view;
 pub use shard::{field_region, merge_ledgers, partition_ledger, FieldShard};
@@ -27,6 +28,7 @@ use mw_world::BlockPos;
 use mw_worldgen::LatticeFields;
 use std::collections::BTreeMap;
 
+pub use mw_fluidfield::gathering::Station;
 pub use mw_fluidfield::{FieldId, CYCLE_MS, DOMAIN, FLOOR_PERCENT, RECOVER_MS};
 pub use registered::{FieldDiag, FluidDrawn, FluidFieldSnapshot};
 pub use system::{FieldRecovered, PumpReading};
@@ -130,6 +132,8 @@ pub struct Wells {
     taps: BTreeMap<BlockPos, Tap>,
     now: u64,
     bores: BTreeMap<BlockPos, u32>,
+    /// 地面集输设备的位置。
+    stations: BTreeMap<BlockPos, Station>,
     /// 每口井注水、压裂各自采过的周期数。
     ages: BTreeMap<BlockPos, [u32; 2]>,
     fields: BTreeMap<FieldId, Field>,
@@ -159,6 +163,7 @@ impl Wells {
             taps: BTreeMap::new(),
             now: 0,
             bores: BTreeMap::new(),
+            stations: BTreeMap::new(),
             ages: BTreeMap::new(),
             fields: BTreeMap::new(),
             total_drawn_ml: 0,

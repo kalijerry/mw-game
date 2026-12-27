@@ -4,7 +4,7 @@
 
 use crate::Wells;
 use mw_fluidfield::reservoir::{lift_percent, recovery_percent, Method, Reservoir};
-use mw_fluidfield::Field;
+use mw_fluidfield::{gathering, Field};
 use mw_machine::FluidId;
 use mw_world::BlockPos;
 
@@ -42,7 +42,9 @@ impl Wells {
             return None;
         }
         let current = res.pressure_at(self.ledger.reserve(field), field.reserve);
-        let percent = lift_percent(&res, current, method, self.lifted_cycles(pos, method));
+        let base = lift_percent(&res, current, method, self.lifted_cycles(pos, method));
+        let water = method == Method::Water;
+        let percent = gathering::percent(base, (pos.x, pos.z), water, &self.layout());
         (percent > 0).then_some((percent, Some(method)))
     }
 
