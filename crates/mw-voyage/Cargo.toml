@@ -10,5 +10,6 @@ mw-coord = { path = "../mw-coord" }
 mw-gates = { path = "../mw-gates" }
 mw-items = { path = "../mw-items" }
 mw-world = { path = "../mw-world" }
+mw-ruins = { path = "../mw-ruins" }
 mw-oredist = { path = "../mw-oredist" }
 mw-worldgen = { path = "../mw-worldgen" }

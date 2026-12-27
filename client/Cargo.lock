@@ -3893,6 +3893,7 @@ dependencies = [
  "mw-gates",
  "mw-items",
  "mw-oredist",
+ "mw-ruins",
  "mw-world",
  "mw-worldgen",
 ]

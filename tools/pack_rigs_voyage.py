@@ -125,5 +125,6 @@ RIGS = {f"voyage_{make.__name__}": make for make in (
     console, hull, nose, tank, pad, drill, mast, strut, cargo_console, rail, pod, beacon)}
 BLOCKS = {name: name for name in RIGS}
 # The other two consoles share the capsule base.
-BLOCKS |= {"voyage_console_near": "voyage_console", "voyage_console_deep": "voyage_console"}
+BLOCKS |= {"voyage_console_near": "voyage_console", "voyage_console_deep": "voyage_console",
+           "voyage_console_reef": "voyage_console"}
 CELLS = None  # the voyage module says which cells its parts take

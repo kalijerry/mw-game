@@ -50,7 +50,7 @@ fn frontier_and_standard_stages_and_parity() {
     let d_std = digest(&std_loader.load(probe).unwrap());
     let d_fr = digest(&fr_loader.load(probe).unwrap());
     assert_eq!(d_std, 0x6531_38a4_410f_85e0);
-    assert_eq!(d_fr, 0x8017_8ce3_a849_404c);
+    assert_eq!(d_fr, 0x4788_c1a8_1a12_b33d);
     assert_ne!(d_std, d_fr);
 }
 

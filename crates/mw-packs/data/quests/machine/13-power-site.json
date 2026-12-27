@@ -154,8 +154,8 @@
     "en": "Find the vents"
    },
    "desc": {
-    "zh": "蒸林地表有成对的喷气孔，挖不走，电站要建到那里去。",
-    "en": "Steam forests hide paired vents; build where they are."
+    "zh": "蒸林地表有成对的地热热源区，也就是喷气孔，挖不走，电站要建过去。",
+    "en": "Steam forests hide paired geothermal vents; build where they are."
    },
    "pos": [
     0,

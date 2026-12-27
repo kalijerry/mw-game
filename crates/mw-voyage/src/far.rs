@@ -206,4 +206,14 @@ mod tests {
         }
         assert!(hit > 50, "仅登记铀矿时未生成 {hit}");
     }
+
+    /// 不开玩法包的服务端只有底座方块，三个外域都要能造出来。
+    #[test]
+    fn outer_worlds_build_with_base_blocks_only() {
+        let mut reg = Registry::new();
+        let p = Palette::register(&mut reg).unwrap();
+        for make in [near_world, far_world, deep_world] {
+            make(7, p.clone()).unwrap();
+        }
+    }
 }
