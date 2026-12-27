@@ -1,0 +1,27 @@
+{
+ "names": {
+  "well_bit_soft": "软地层钻头",
+  "well_bit_medium": "中硬地层钻头",
+  "well_bit_hard": "硬地层钻头",
+  "well_mud_light": "轻钻井泥浆",
+  "well_mud_heavy": "重钻井泥浆",
+  "well_casing": "油井套管",
+  "well_gauge": "井位勘测表"
+ },
+ "fluids": [
+  "bore_soft_light",
+  "bore_soft_heavy",
+  "bore_medium_light",
+  "bore_medium_heavy",
+  "bore_hard_light",
+  "bore_hard_heavy"
+ ],
+ "dump_fluids": [
+  "bore_soft_light",
+  "bore_soft_heavy",
+  "bore_medium_light",
+  "bore_medium_heavy",
+  "bore_hard_light",
+  "bore_hard_heavy"
+ ]
+}
