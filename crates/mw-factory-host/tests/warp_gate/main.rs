@@ -12,7 +12,8 @@ mod outages;
 use mw_factory_host::{FactoryState, Medal};
 use mw_machine::{Machine, SiteKind, SiteSpec};
 use mw_mod_endgame_site::{
-    EndgameView, WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
+    aid_offset, EndgameView, WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED,
+    WARP_POWER_TIER,
 };
 use mw_mod_logistics::site::Containers;
 use mw_power::SourceKind;
@@ -22,7 +23,8 @@ use mw_world::{
 };
 
 const O: BlockPos = BlockPos::new(8, 4, 8);
-const SOURCE: BlockPos = BlockPos::new(10, 4, 8);
+// 东面两格外要摆吊机和冷源车，电源从线缆上方接。
+const SOURCE: BlockPos = BlockPos::new(9, 5, 8);
 const CABLE: BlockPos = BlockPos::new(9, 4, 8);
 
 struct Rig {
@@ -39,6 +41,7 @@ impl Rig {
         mw_machine::register_machine_blocks(&mut reg).unwrap();
         mw_content::shard_blocks::register_shell_blocks(&mut reg).unwrap();
         mw_content::logistics_blocks::register_logistics_blocks(&mut reg).unwrap();
+        mw_content::whole_machines::register_blocks(&mut reg).unwrap();
         for name in mw_mod_structure::KILN_BLOCKS {
             reg.register(mw_world::BlockDef::solid(name, 0)).unwrap();
         }
@@ -91,6 +94,13 @@ impl Rig {
         f.set_site_terminals_for("test", &[(SOURCE, spec)]);
         if let Some(i) = f.power.site_source(SOURCE) {
             f.plant.grid_mut().set_free_output(i, output);
+        }
+    }
+
+    /// 四个方位都摆上同一种工装。
+    fn ring(&mut self, name: &str) {
+        for side in WarpSegment::ALL {
+            self.put(O.offset(aid_offset(side)), name);
         }
     }
 
@@ -153,6 +163,7 @@ fn warp_gate_activates_on_tier_five_grid_and_is_idempotent_across_save_load() {
         r.put(O, "warp_gate_core");
         r.put(CABLE, "cable_t4");
         r.source(4, 2_000);
+        r.ring("gate_crane");
         r.flush(single);
         assert!(
             r.state.warp_gates.reading(O).is_some(),
@@ -177,14 +188,21 @@ fn warp_gate_activates_on_tier_five_grid_and_is_idempotent_across_save_load() {
         );
         assert!(r.state.factory_victory().is_none());
 
-        // 升至五档电网：四段验收 80 秒、试点火 15 秒、五级充能 60 秒，一共 155 秒。
+        // 升至五档电网：吊装 120 秒、验收 80 秒、试点火 15 秒，走到校准时吊机换成冷源车。
         r.put(CABLE, "cable_t5");
         r.source(5, 2_000);
         r.flush(single);
-        r.run(154_000);
+        r.run(216_000);
+        let cold = r.state.warp_gates.reading(O).unwrap();
+        let need = Some(WarpGateBlocked::NoChiller(WarpSegment::Structure));
+        assert_eq!(cold.blocked, need, "{cold:?}");
+        r.ring("gate_chiller");
+        r.flush(single);
+        // 校准 60 秒、充能 60 秒。
+        r.run(118_000);
         let last = r.state.warp_gates.reading(O).unwrap();
         assert_eq!(last.step, Some(WarpStep::Charge(4)), "{last:?}");
-        r.run(3_000);
+        r.run(5_000);
         let done = r.state.warp_gates.reading(O).unwrap();
         assert!(done.activated_at_ms.is_some(), "{done:?}");
         assert_eq!(r.state.endgame_view(O), Some(EndgameView::WarpGate(done)));
@@ -252,7 +270,7 @@ fn far_coord_warp_gate_round_trips_without_truncation() {
 }
 
 #[test]
-fn every_warp_segment_needs_tier_seven_parts_or_stellar_alloy() {
+fn every_warp_segment_needs_tier_seven_parts_or_stellar_parts() {
     let (items, recipes) = mw_content::endgame_items().unwrap();
     for key in [
         "warp_seg_structure",
@@ -267,8 +285,14 @@ fn every_warp_segment_needs_tier_seven_parts_or_stellar_alloy() {
                 .iter()
                 .map(|s| items.get(s.item).key.as_str())
                 .collect();
-            assert!(used.iter().any(|k| k.ends_with("_t7")), "{key}: {used:?}");
-            assert!(used.contains(&"stellar_alloy_ingot"), "{key}: {used:?}");
+            // 返工料本身就是一段，只换一件星熔件。
+            let rework = used.iter().any(|k| k.ends_with("_rework"));
+            assert!(
+                rework || used.iter().any(|k| k.ends_with("_t7")),
+                "{key}: {used:?}"
+            );
+            let stellar = used.iter().any(|k| k.starts_with("stellar_"));
+            assert!(stellar, "{key}: {used:?}");
         }
     }
 }

@@ -31,6 +31,8 @@ given! {
     "ingot_steel" Plant "steelworks";
     "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
+    "warp_seg_structure_rework" Interact "gate_rework"; "warp_seg_power_rework" Interact "gate_rework";
+    "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";
@@ -44,6 +46,7 @@ given! {
     "rocket_carrier" Plant "rocket";
     "conductive_filler" Plant "nano"; "graphene_sheet" Plant "nano"; "nanotube_filament" Plant "nano";
     "chopped_fiber" Plant "composite"; "flawed_laminate" Plant "composite";
+    "am_injector" Plant "additive"; "am_exchanger" Plant "additive"; "am_joint_shell" Plant "additive";
     "fines_silicon" Plant "wafer_fab";
     "optical_scrap" Plant "optical_packaging";
     "lens_scrap" Plant "lens_inspection";

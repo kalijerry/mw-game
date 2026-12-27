@@ -268,7 +268,7 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
     // 加厂房只会增多，这里守住下限和不重名，不写死总数。
     assert!(
-        goods.len() >= 123,
+        goods.len() >= 160,
         "whole_machines 成品变少了：{}",
         goods.len()
     );

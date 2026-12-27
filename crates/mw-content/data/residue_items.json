@@ -3,5 +3,6 @@
   {"key": "asphalt", "name": "沥青料", "category": "material", "max_stack": 64, "color": 2828844},
   {"key": "waterproof_felt", "name": "防水卷材", "category": "material", "max_stack": 64, "color": 3815476},
   {"key": "ion_cell_krypton", "name": "氪离子燃料罐", "category": "material", "max_stack": 64, "color": 10930400},
-  {"key": "ion_cell_xenon", "name": "氙离子燃料罐", "category": "material", "max_stack": 64, "color": 8423616}
+  {"key": "ion_cell_xenon", "name": "氙离子燃料罐", "category": "material", "max_stack": 64, "color": 8423616},
+  {"key": "cargo_liner", "name": "轻质货舱内衬", "category": "material", "max_stack": 64, "color": 13142576}
 ]}

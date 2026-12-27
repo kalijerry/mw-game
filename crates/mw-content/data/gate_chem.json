@@ -1,0 +1,6 @@
+{"fluid_recipes": [
+  {"key": "nitride_flexspline", "station": "foundry_controller_t3", "items": [["flexspline_blank", 1]], "inputs": [["nitrogen", 2000]], "outputs": [], "item_outputs": [["flexspline", 1]], "time_ms": 10000, "energy": 1600},
+  {"key": "cryo_stellar_ring", "station": "chem_controller", "items": [["stellar_ring_blank", 1]], "inputs": [["liquid_nitrogen", 500]], "outputs": [], "item_outputs": [["stellar_ring_cryo", 1]], "time_ms": 10000, "energy": 800},
+  {"key": "quench_stellar_ribbon", "station": "caster_t2", "items": [["stellar_alloy_ingot", 1]], "inputs": [["argon", 200]], "outputs": [], "item_outputs": [["stellar_ribbon", 4]], "time_ms": 10000, "energy": 1600},
+  {"key": "anneal_stellar_core", "station": "electrolyzer_t3", "items": [["stellar_ribbon", 4], ["wire_platinum", 4]], "inputs": [["argon", 100]], "outputs": [], "item_outputs": [["stellar_core", 1]], "time_ms": 10000, "energy": 1600}
+]}
