@@ -232,7 +232,7 @@ fn moving_lights_follow_their_sources_and_stop_at_walls() {
     // 同位置同亮度的第九盏灯触发细分，每处仍应恰好取八盏。
     let tied: Vec<_> = (0..9)
         .map(|id| LocalLight {
-            intensity: 0.25,
+            intensity: 2.5,
             ..lamp(id, Beam::Point)
         })
         .collect();
