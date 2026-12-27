@@ -26,13 +26,14 @@ pub(super) fn wait_for_brass(
         catalog.drop_recipe(id);
     }
     let by_hand = json!({"id": format!("{PROVISIONAL_PREFIX}generator"), "station": "workbench",
-        "shape": ["BBB", "IFI", "WWW"],
-        "key": {"B": "plate_brass", "I": "iron_ingot", "F": "furnace", "W": "wire"},
+        "shape": ["BBB", "IFI", "WCW"],
+        "key": {"B": "plate_brass", "I": "iron_ingot", "F": "furnace", "W": "wire", "C": "cable"},
         "output": {"item": "generator", "count": 1}});
     let assembled = json!({"id": format!("{PROVISIONAL_PREFIX}asm_generator"),
         "station": "assembler", "output": {"item": "generator", "count": 1},
         "inputs": [{"item": "plate_brass", "count": 3}, {"item": "furnace", "count": 1},
-            {"item": "wire", "count": 4}, {"item": "circuit", "count": 1}],
+            {"item": "wire", "count": 4}, {"item": "circuit", "count": 1},
+            {"item": "cable", "count": 1}],
         "time_ms": TIME_MS, "energy": ENERGY});
     catalog.append(
         r#"{"items":[]}"#,

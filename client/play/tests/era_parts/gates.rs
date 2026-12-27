@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 
 use super::{lost, reached, steps, Step};
 
-/// 按时代先后的三项工程和各自结给的图纸。
-const PROJECTS: [(&str, &str); 3] = [
+/// 按时代先后的四项工程和各自结给的图纸。
+const PROJECTS: [(&str, &str); 4] = [
+    ("era_steam", "era_plan_electric"),
     ("era_electric", "era_plan_info"),
     ("era_info", "era_plan_smart"),
     ("era_smart", "era_plan_beyond"),
@@ -60,6 +61,19 @@ const SMART: [&str; 5] = [
     "control_board_t6",
 ];
 
+/// 去掉电气图纸，电缆和要电缆的发电设备一样都做不出；放回来就都做得出。
+#[test]
+fn without_the_electric_plan_there_is_no_cable_and_no_generator() {
+    const POWER: [&str; 4] = ["cable", "generator", "hand_crank_t0", "essence_generator"];
+    let mut all = steps(true);
+    let have = reached(&all);
+    assert!(POWER.iter().all(|k| have.contains(k)));
+    all.retain(|(_, _, out, _)| !out.iter().any(|k| k == "era_plan_electric"));
+    let have = reached(&all);
+    let got: Vec<_> = POWER.iter().filter(|k| have.contains(**k)).collect();
+    assert!(got.is_empty(), "绕过了电气图纸：{got:?}");
+}
+
 #[test]
 fn a_project_needs_nothing_from_behind_its_own_plan() {
     for (i, (id, _)) in PROJECTS.into_iter().enumerate() {
@@ -97,4 +111,28 @@ fn the_light_edition_builds_the_same_machines_without_a_plan() {
         assert_eq!(parts.remove("era_plan_info"), Some(1), "{id} 不要图纸");
     }
     assert_eq!(full, inputs(Edition::Light));
+}
+
+/// 轻量版不装绕缆机：电缆仍是原来的三条配方，发电设备也不多要电缆。
+#[test]
+fn the_light_edition_keeps_the_old_cable_and_generators() {
+    let (items, recipes) = mw_play::edition_items(Edition::Light).unwrap();
+    let id = |key: &str| items.id(key).unwrap();
+    assert!(recipes.makers(id("cable_winder")).is_empty());
+    let stations: Vec<&str> = (recipes.makers(id("cable")).into_iter())
+        .map(|r| r.station.as_str())
+        .collect();
+    assert_eq!(stations, ["hand", "assembler", "assembler"]);
+    for (key, part) in [
+        ("hand_crank_t0", "cable_t0"),
+        ("essence_generator", "cable"),
+    ] {
+        for made in recipes.makers(id(key)) {
+            let parts = made.ingredients();
+            assert!(
+                parts.iter().all(|s| s.item != id(part)),
+                "{key} 多要了 {part}"
+            );
+        }
+    }
 }

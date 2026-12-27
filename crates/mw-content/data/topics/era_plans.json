@@ -1,10 +1,13 @@
 {
   "names": {
+    "era_plan_electric": "电气时代工艺图纸",
     "era_plan_info": "信息时代工艺图纸",
     "era_plan_smart": "智能时代工艺图纸",
     "era_plan_beyond": "超越时代工艺图纸"
   },
   "given": [
+    ["era_power_crate", "Plant", "contract"],
+    ["era_plan_electric", "Plant", "contract"],
     ["era_grid_crate", "Plant", "contract"],
     ["era_fab_crate", "Plant", "contract"],
     ["era_station_crate", "Plant", "contract"],
