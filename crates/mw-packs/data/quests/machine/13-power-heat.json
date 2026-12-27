@@ -189,8 +189,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "combustion_chamber_controller_t3"
+          "type": "place",
+          "block": "combustion_chamber_controller_t3"
         }
       ],
       "rewards": [
@@ -345,8 +345,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "incinerator_large_controller_t3"
+          "type": "place",
+          "block": "incinerator_large_controller_t3"
         }
       ],
       "rewards": [
@@ -376,8 +376,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "turbine_controller_t3"
+          "type": "place",
+          "block": "turbine_controller_t3"
         },
         {
           "type": "have",
