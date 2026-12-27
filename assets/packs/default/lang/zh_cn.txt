@@ -2178,6 +2178,7 @@ ui.source.drill_rig = 采掘平台产出
 ui.source.wild_hive = 从野蜂巢里收，或在蜂场页面取出
 ui.source.culture_vat = 培养罐浸矿的副产
 ui.source.still = 蒸馏台
+ui.source.cauldron = 熬釜
 ui.source.infusion = 注谐台
 ui.source.copperworks = 铜厂工序
 ui.source.refinery = 炼化厂工序
