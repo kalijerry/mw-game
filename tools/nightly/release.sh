@@ -17,10 +17,8 @@ licenses="$(cd "$(dirname "$0")/../.." && pwd)/THIRD_PARTY_LICENSES.txt"
 required=(
     mw-nightly-windows-x64.zip
     mw-nightly-linux-x64.tar.gz
-    mw-nightly-macos-arm64.zip
     mw-server-windows-x64.zip
     mw-server-linux-x64.tar.gz
-    mw-server-macos-arm64.zip
     mw-wiki.zip
 )
 

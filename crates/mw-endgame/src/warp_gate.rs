@@ -1,17 +1,18 @@
-//! 跃迁门（工业终局终点，见设计决议）：4 个模块化分段、星核燃料与高档电网激活判定。
+//! 跃迁门（工业终局终点，见设计决议）：4 个分段、逐段验收、试点火和分级充能。
 //!
 //! 本模块为纯规则：只使用整数毫秒游戏时间，不读取墙钟或线程；与巨构分档提量
 //! （`endgame_scale`）解耦，使单人生存与自动代玩均可可达地完成跃迁门激活并触发通关。
+//!
+//! 每一步要多少电、断电怎么退见 [`commission`]。
+
+pub mod commission;
+use commission::Commission;
+pub use commission::WarpStep;
 
 /// 激活一次跃迁门所需的星核燃料份数（单人生存与代玩可达）。
 pub const WARP_FUEL_REQUIRED: u64 = 10;
 /// 激活跃迁门所需的最低电网档位（五档为常规生存最高可发电档位，兼容六七档）。
 pub const WARP_POWER_TIER: u8 = 5;
-/// 激活充能阶段的电网功率需求，单位每秒。
-pub const WARP_POWER_PER_S: u64 = 1_000;
-/// 满额供电下从就绪到完成跃迁激活的充能时长，毫秒。
-pub const WARP_CHARGE_MS: u64 = 10_000;
-
 /// 跃迁门的 4 个模块化分段，分别对应不同工厂群的终局产出。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum WarpSegment {
@@ -66,25 +67,6 @@ impl WarpSegment {
     }
 }
 
-/// 跃迁门当前所处的生命周期阶段。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WarpGatePhase {
-    /// 正在装配分段或装填燃料。
-    Assembling,
-    /// 分段与燃料齐全，等待高档供电启动充能。
-    Ready,
-    /// 正在充能，值为已充能毫秒数（`0 < progress_ms < WARP_CHARGE_MS`）。
-    Charging {
-        /// 当前已累计的充能毫秒数。
-        progress_ms: u64,
-    },
-    /// 已激活通关，记录首次激活时刻（游戏毫秒）。
-    Activated {
-        /// 首次完成激活的游戏毫秒时刻。
-        at_ms: u64,
-    },
-}
-
 /// 跃迁门当前未能推进充能或激活的原因。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WarpGateBlocked {
@@ -115,8 +97,8 @@ pub struct WarpGateSaved {
     pub segments_mask: u8,
     /// 已装入的星核燃料份数。
     pub fuel: u64,
-    /// 已累计的充能毫秒数。
-    pub charge_ms: u64,
+    /// 验收、试点火与充能走到哪一步。
+    pub commission: Commission,
     /// 首次激活完成的游戏毫秒时刻。
     pub activated_at_ms: Option<u64>,
 }
@@ -126,7 +108,7 @@ pub struct WarpGateSaved {
 pub struct WarpGateState {
     segments_mask: u8,
     fuel: u64,
-    charge_ms: u64,
+    commission: Commission,
     activated_at_ms: Option<u64>,
 }
 
@@ -186,9 +168,9 @@ impl WarpGateState {
         self.fuel
     }
 
-    /// 当前已累计的充能毫秒数。
-    pub fn charge_ms(&self) -> u64 {
-        self.charge_ms
+    /// 验收、试点火与充能的进度。
+    pub fn commission(&self) -> &Commission {
+        &self.commission
     }
 
     /// 是否已完成激活。
@@ -201,33 +183,31 @@ impl WarpGateState {
         self.activated_at_ms
     }
 
-    /// 当前阶段。
-    pub fn phase(&self) -> WarpGatePhase {
-        if let Some(at_ms) = self.activated_at_ms {
-            WarpGatePhase::Activated { at_ms }
-        } else if self.charge_ms > 0 {
-            WarpGatePhase::Charging {
-                progress_ms: self.charge_ms,
-            }
-        } else if self.all_segments_installed() && self.fuel >= WARP_FUEL_REQUIRED {
-            WarpGatePhase::Ready
-        } else {
-            WarpGatePhase::Assembling
+    /// 眼下该走的一步。装上一段就能先验收这一段；试点火和充能要等四段验收完、燃料装够。
+    pub fn step(&self) -> Option<WarpStep> {
+        if self.activated_at_ms.is_some() {
+            return None;
         }
+        let step = self.commission.step(self.segments_mask());
+        step.filter(|s| {
+            matches!(s, WarpStep::Check(_))
+                || self.all_segments_installed() && self.fuel >= WARP_FUEL_REQUIRED
+        })
     }
 
-    /// 检查当前无法充能的原因；返回 `None` 表示条件齐全且可充能。
+    /// 眼下走不动的原因；返回 `None` 表示正在推进。
     pub fn blocked(&self, grid_tier: u8, powered: bool) -> Option<WarpGateBlocked> {
         if self.activated_at_ms.is_some() {
             return Some(WarpGateBlocked::AlreadyActivated);
         }
-        let missing_mask = ALL_SEGMENTS_MASK & !self.segments_mask;
-        if missing_mask != 0 {
-            return Some(WarpGateBlocked::MissingSegments(missing_mask));
-        }
-        if self.fuel < WARP_FUEL_REQUIRED {
-            return Some(WarpGateBlocked::Fuel {
-                missing: WARP_FUEL_REQUIRED - self.fuel,
+        if self.step().is_none() {
+            let missing = ALL_SEGMENTS_MASK & !self.segments_mask;
+            return Some(if missing != 0 {
+                WarpGateBlocked::MissingSegments(missing)
+            } else {
+                WarpGateBlocked::Fuel {
+                    missing: WARP_FUEL_REQUIRED.saturating_sub(self.fuel),
+                }
             });
         }
         if grid_tier < WARP_POWER_TIER {
@@ -236,40 +216,34 @@ impl WarpGateState {
                 have: grid_tier,
             });
         }
-        if !powered {
-            return Some(WarpGateBlocked::Unpowered);
-        }
-        None
+        (!powered).then_some(WarpGateBlocked::Unpowered)
     }
 
     /// 在给定电网档位下当前需要申请的功率（每秒单位数）。
     pub fn power_demand(&self, grid_tier: u8) -> u64 {
-        let ready = self.activated_at_ms.is_none()
-            && self.all_segments_installed()
-            && self.fuel >= WARP_FUEL_REQUIRED
-            && grid_tier >= WARP_POWER_TIER;
-        if ready {
-            WARP_POWER_PER_S
-        } else {
-            0
-        }
+        let step = self.step().filter(|_| grid_tier >= WARP_POWER_TIER);
+        step.map_or(0, WarpStep::power)
     }
 
-    /// 按游戏时间推进充能状态。仅在本次调用恰好跨过激活阈值时返回 `true`（幂等）。
+    /// 照现在的条件，多少毫秒后要换步、退步或激活。
+    pub fn next_change_ms(&self, held: bool, buffered: bool) -> Option<u64> {
+        self.commission.next_change_ms(self.step()?, held, buffered)
+    }
+
+    /// 从 `from_ms` 起推进至多 `dt_ms` 毫秒，走到换步或退步就停下，返回没走完的毫秒数。
     ///
-    /// 断电或档位不足时进度保留不退回；激活瞬间消耗 [`WARP_FUEL_REQUIRED`] 份燃料并锁定 `now_ms`。
-    pub fn advance(&mut self, now_ms: u64, dt_ms: u64, grid_tier: u8, powered: bool) -> bool {
-        if dt_ms == 0 || self.blocked(grid_tier, powered).is_some() {
-            return false;
+    /// `held` 是这段时间有没有拿足 [`Self::power_demand`] 的电。燃料到激活那一刻才扣。
+    pub fn advance(&mut self, from_ms: u64, dt_ms: u64, held: bool, buffered: bool) -> u64 {
+        let Some(step) = self.step() else { return 0 };
+        let Some(change) = self.next_change_ms(held, buffered) else {
+            return 0;
+        };
+        let used = dt_ms.min(change);
+        if self.commission.pass(step, used, held, used == change) {
+            self.fuel -= WARP_FUEL_REQUIRED;
+            self.activated_at_ms = Some(from_ms + used);
         }
-        let next = self.charge_ms.saturating_add(dt_ms).min(WARP_CHARGE_MS);
-        self.charge_ms = next;
-        if next >= WARP_CHARGE_MS {
-            self.fuel = self.fuel.saturating_sub(WARP_FUEL_REQUIRED);
-            self.activated_at_ms = Some(now_ms);
-            return true;
-        }
-        false
+        dt_ms - used
     }
 
     /// 导出可存档快照。
@@ -277,22 +251,20 @@ impl WarpGateState {
         WarpGateSaved {
             segments_mask: self.segments_mask(),
             fuel: self.fuel,
-            charge_ms: self.charge_ms,
+            commission: self.commission,
             activated_at_ms: self.activated_at_ms,
         }
     }
 
-    /// 从存档快照恢复；非法掩码或超限充能值会被拒绝并返回 `Err`。
+    /// 从存档快照恢复；非法掩码或越界进度会被拒绝并返回 `Err`。
     pub fn load(&mut self, saved: WarpGateSaved) -> Result<(), String> {
         if saved.segments_mask & !ALL_SEGMENTS_MASK != 0 {
             return Err("跃迁门分段掩码含未知位".into());
         }
-        if saved.charge_ms > WARP_CHARGE_MS {
-            return Err("跃迁门充能进度超过上限".into());
-        }
+        saved.commission.check(saved.segments_mask)?;
         self.segments_mask = saved.segments_mask;
         self.fuel = saved.fuel;
-        self.charge_ms = saved.charge_ms;
+        self.commission = saved.commission;
         self.activated_at_ms = saved.activated_at_ms;
         Ok(())
     }

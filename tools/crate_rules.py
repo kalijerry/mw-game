@@ -140,7 +140,7 @@ CRATES = {
     "mw-vault-host": ("crates/mw-vault-host", {
         "serde_json",
         "mw-factory-host", "mw-items", "mw-machine", "mw-mod-containers", "mw-mod-vault", "mw-power",
-        "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-world",
+        "mw-rack", "mw-rack-site", "mw-save", "mw-vault", "mw-vault-site", "mw-works", "mw-world",
     }),
     "mw-vault-site": ("crates/mw-vault-site", {"mw-coord", "mw-vault", "mw-world"}),
     "mw-voyage": ("crates/mw-voyage", {"mw-coord", "mw-gates", "mw-items", "mw-oredist", "mw-world", "mw-worldgen"}),
@@ -149,6 +149,7 @@ CRATES = {
     "mw-weapon-training": ("crates/mw-weapon-training", {"mw-coord"}),
     "mw-wear": ("crates/mw-wear", {"serde", "serde_json"}),
     "mw-wire": ("crates/mw-wire", {"mw-world"}),
+    "mw-works": ("crates/mw-works", {"mw-save", "mw-world"}),
     "mw-world": ("crates/mw-world", {"mw-coord"}),
     "mw-worldgen": ("crates/mw-worldgen", {"mw-fluidfield", "mw-world"}),
     "mw-yield": ("crates/mw-yield", set()),

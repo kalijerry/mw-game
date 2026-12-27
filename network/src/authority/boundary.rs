@@ -113,6 +113,7 @@ fn stage_all(st: &mut AuthorityState, dir: &Path) -> Result<(Batch, Marks)> {
     st.area.save(&mut store)?;
     st.decks.save(&mut store, &reg)?;
     st.voyage.save(&mut store)?;
+    st.supply.save(&mut store)?;
     st.mainline.save(&mut store)?;
     st.quest.save(&mut store)?;
     st.casting.save(&mut store)?;

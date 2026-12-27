@@ -1,0 +1,2 @@
+# 石油主线的物品。
+lubricating_grease | plaque amber
