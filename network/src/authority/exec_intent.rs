@@ -1,6 +1,7 @@
 //! 意图命令：按发起者的权威状态把意图翻译成系统命令再执行。客户端不提供任何规则数值。
 //!
-//! 系统状态随工厂存档域落盘，不走交接日志；这里的动作都不搬动物品，崩溃丢失后重做即可。
+//! 系统状态随工厂存档域落盘，不走交接日志；这里的动作大多不搬动物品，崩溃丢失后重做即可；
+//! 搬动物品的砂床和万象仪自己走交接日志。
 //! 结论用聊天栏告知（系统广播）。被拒时把“未执行”封存在原操作号下。
 
 use super::command::{AuthorityCommand, CommandReceipt};
@@ -61,6 +62,9 @@ fn apply(
     st.ensure_player(player, ticket, now)?;
     if system == super::hand_use::casting::SYSTEM {
         return super::hand_use::casting::apply(st, player, verb, arg, now);
+    }
+    if system == super::hand_use::omni::SYSTEM {
+        return super::hand_use::omni::apply(st, player, verb, arg, now);
     }
     let core = st
         .players
