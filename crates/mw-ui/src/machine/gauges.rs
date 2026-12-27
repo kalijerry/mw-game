@@ -114,6 +114,10 @@ impl MachineScreen {
                         show_label: false,
                     };
                     draw_fluid_bar(out, r, &spec);
+                    // 够宽的液槽在下面写名字和现量。
+                    if r.w >= 24.0 {
+                        draw_tank_caption(out, r, &g.label, v);
+                    }
                 }
             }
             if r.contains(px, py) {
@@ -222,6 +226,29 @@ impl MachineScreen {
                 Align::Left,
             );
         }
+    }
+}
+
+/// 液槽下的两行字：液体名与现量（毫升）。
+fn draw_tank_caption(out: &mut DrawList, r: Rect, name: &str, amount: u64) {
+    let tokens = out.look.tokens();
+    let x = r.x + r.w * 0.5;
+    let lines = [
+        (name.to_owned(), FontStyle::Regular, tokens.text_secondary),
+        (grouped(amount), FontStyle::MonoNumeric, tokens.text_primary),
+    ];
+    for (i, (text, style, color)) in lines.into_iter().enumerate() {
+        let y = r.bottom() + 2.0 + i as f32 * 12.0;
+        out.styled_text(
+            x,
+            y,
+            text,
+            FONT_MICRO,
+            style,
+            Some(46.0),
+            color,
+            Align::Center,
+        );
     }
 }
 
