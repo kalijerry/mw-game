@@ -173,7 +173,10 @@ fn wheel(key: &str) -> Option<Value> {
             ["SSS", "CCC", "PLP"],
             json!({"S": "stick", "C": "cobble", "P": "plank", "L": "log"}),
         ),
-        _ => return super::era_recipes::wall(key),
+        _ => match super::iron_age_recipes::station(key) {
+            Some(parts) => parts,
+            None => return super::era_recipes::wall(key),
+        },
     };
     Some(
         json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "workbench",
