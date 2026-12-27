@@ -1,6 +1,7 @@
 //! 法阵与仪式组（一）：法阵半径与阶、仪式声明与启动、供奉台、谐场回涌冷却、熬釜配药。
 //! 仪式的储量成本、供奉物清单登记册没有给出，由调用方传入。纯整数，时间由宿主传入。
 
+pub use crate::brew_base::Base;
 use crate::magic_ritual_circles_2::bottles;
 use crate::{add_mod, check_circle, EnvAltar, Mod, RiteError, RiteState};
 use serde::{Deserialize, Serialize};
@@ -173,55 +174,6 @@ impl FieldEcho {
         self.last_ms = Some(now_ms);
         let gain = (u64::from(cap) * u64::from(ECHO_PCT) / 100) as u32;
         Ok(cur.saturating_add(gain).min(cap))
-    }
-}
-
-/// 熬釜基料。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Base {
-    /// 速作。
-    Swift,
-    /// 轻足。
-    Light,
-    /// 坚韧。
-    Hardy,
-    /// 明视。
-    Keen,
-    /// 巧手。
-    Deft,
-    /// 水息。
-    Breath,
-    /// 耐热。
-    Heat,
-    /// 采集。
-    Forage,
-}
-impl Base {
-    /// 基料物品标识。
-    pub fn id(self) -> &'static str {
-        match self {
-            Self::Swift => "base:brew_base_swift",
-            Self::Light => "base:brew_base_light",
-            Self::Hardy => "base:brew_base_hardy",
-            Self::Keen => "base:brew_base_keen",
-            Self::Deft => "base:brew_base_deft",
-            Self::Breath => "base:brew_base_breath",
-            Self::Heat => "base:brew_base_heat",
-            Self::Forage => "base:brew_base_forage",
-        }
-    }
-    /// 产出药剂标识。
-    pub fn potion_id(self) -> &'static str {
-        match self {
-            Self::Swift => "base:potion_swift",
-            Self::Light => "base:potion_light",
-            Self::Hardy => "base:potion_hardy",
-            Self::Keen => "base:potion_keen",
-            Self::Deft => "base:potion_deft",
-            Self::Breath => "base:potion_breath",
-            Self::Heat => "base:potion_heat",
-            Self::Forage => "base:potion_forage",
-        }
     }
 }
 
