@@ -147,6 +147,17 @@ fn no_key_collides_with_industry_shards_or_each_other() {
 }
 
 const CUBES: &[&str] = &[
+    "park_pipe",
+    "park_pipe_lagged",
+    "park_main",
+    "park_main_lagged",
+    "park_inlet",
+    "park_outlet",
+    "gas_holder",
+    "back_pressure_turbine",
+    "heat_station",
+    "air_compressor_station",
+    "heated_digester",
     "contract_desk",
     "contract_bench",
     "contract_site",

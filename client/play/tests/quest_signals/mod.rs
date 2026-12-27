@@ -2,6 +2,16 @@
 
 const SIGNALS: &[&str] = &[
     "vault:order_done",
+    "park:high_steam",
+    "park:steam",
+    "park:hot_water",
+    "park:gas",
+    "park:air",
+    "park:holder_half",
+    "park:vented",
+    "park:priority",
+    "park:coal_64",
+    "park:coal_512",
     "contract:signed",
     "contract:sample",
     "contract:batch",

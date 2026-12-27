@@ -1,0 +1,17 @@
+{
+ "machines": [
+  {"block": "base:park_inlet", "station": "park_header", "tier": 3, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [8000], "tanks_out": []},
+  {"block": "base:park_outlet", "station": "park_header", "tier": 3, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [], "tanks_out": [8000]},
+  {"block": "base:gas_holder", "station": "park_header", "tier": 3, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [64000], "tanks_out": [8000]},
+  {"block": "base:heat_station", "station": "heat_station", "tier": 4, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [4000, 8000], "tanks_out": [8000, 4000]},
+  {"block": "base:air_compressor_station", "station": "air_compressor", "tier": 4, "slots": 1, "width": 1, "input_cap": 0, "output_cap": 0, "tanks_in": [], "tanks_out": [32000]},
+  {"block": "base:heated_digester", "station": "heated_digester", "tier": 4, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [8000]}
+ ],
+ "fluid_recipes": [
+  {"key": "exchange_hot_water", "station": "heat_station", "inputs": [["steam", 1000], ["water", 2000]], "outputs": [["hot_water", 2000], ["soft_water", 800]], "time_ms": 4000, "energy": 40},
+  {"key": "compress_central", "station": "air_compressor", "inputs": [], "outputs": [["compressed_air", 8000]], "time_ms": 4000, "energy": 400},
+  {"key": "digest_heated", "station": "heated_digester", "items": [["straw", 8]], "inputs": [["waste_water", 1000], ["hot_water", 1000]], "outputs": [["biogas", 2000]], "time_ms": 12000, "energy": 120},
+  {"key": "warm_cure_concrete", "station": "steam_dryer", "items": [["cement", 2], ["sand", 2], ["cobble", 2]], "inputs": [["hot_water", 2000]], "outputs": [["soft_water", 1600]], "item_outputs": [["concrete", 24]], "time_ms": 20000, "energy": 240},
+  {"key": "cool_hot_water", "station": "cooling_tower", "inputs": [["hot_water", 1000]], "outputs": [["water", 800]], "time_ms": 4000, "energy": 80}
+ ]
+}

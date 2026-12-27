@@ -35,6 +35,7 @@ mw-beam = { path = "../mw-beam" }
 mw-mod-beam.workspace = true
 mw-mod-bioprocess = { path = "../mw-mod-bioprocess" }
 mw-mod-contract = { path = "../mw-mod-contract" }
+mw-mod-utility = { path = "../mw-mod-utility" }
 mw-mod-highbay = { path = "../mw-mod-highbay" }
 mw-plant-hall = { path = "../mw-plant-hall" }
 mw-plant-line = { path = "../mw-plant-line" }

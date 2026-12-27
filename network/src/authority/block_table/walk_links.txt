@@ -107,6 +107,7 @@ link	base:acclimator_t3	c00003ff
 link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
+link	base:air_compressor_station	c00003ff
 link	base:air_cooler_bank_t4	c00003ff
 link	base:air_final_t4	3ff
 link	base:air_gyro_bench_t4	3ff
@@ -182,6 +183,7 @@ link	base:assembly_line_controller_t5	c00003ff
 link	base:assembly_line_controller_t6	c00003ff
 link	base:assembly_line_controller_t7	c00003ff
 link	base:augment_pod	c00003ff
+link	base:back_pressure_turbine	c00003ff
 link	base:barricade	3ff
 link	base:basin_cooling_pump_t6	c00003ff
 link	base:basin_hoist_t6	c00003ff
@@ -1029,6 +1031,7 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_holder	c00003ff
 link	base:gas_laser	3ff
 link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
@@ -1093,6 +1096,8 @@ link	base:hatch_steel_open	3ff
 link	base:hazard_plate	3ff
 link	base:heal_pad	3ff
 link	base:heat_recovery_t2	c00003ff
+link	base:heat_station	c00003ff
+link	base:heated_digester	c00003ff
 link	base:helium_refrigerator_t6	c00003ff
 link	base:herb_distillery	c00003ff
 link	base:high_rack_t4	3ff
@@ -1314,6 +1319,12 @@ link	base:outcrop_tungsten	c0000000
 link	base:overshot_wheel	c00003ff
 link	base:pack_ice	80000000
 link	base:panel	c00003ff
+link	base:park_inlet	c00003ff
+link	base:park_main	c00003ff
+link	base:park_main_lagged	c00003ff
+link	base:park_outlet	c00003ff
+link	base:park_pipe	c00003ff
+link	base:park_pipe_lagged	c00003ff
 link	base:particle_array_cell	c00003ff
 link	base:particle_array_controller	c00003ff
 link	base:particle_array_energy_port	c00003ff

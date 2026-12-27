@@ -156,7 +156,7 @@
 | `mw-economy` | 观察式引导与奖励账本 | [src/lib.rs](../crates/mw-economy/src/lib.rs) | kalijerry |
 | `mw-enclosure` | 封闭空间成形检测：玩家自由围合，没有固定蓝图 | [src/lib.rs](../crates/mw-enclosure/src/lib.rs) | kalijerry |
 | `mw-items` | 物品、背包与合成的数据模型 | [src/lib.rs](../crates/mw-items/src/lib.rs) | kalijerry |
-| `mw-life-support` | 外域前哨的生保账：氧、二氧化碳、水、热，全部整数，只按游戏秒推进 | [src/lib.rs](../crates/mw-life-support/src/lib.rs) |  |
+| `mw-life-support` | 外域前哨的生保账：氧、二氧化碳、水、热，全部整数，只按游戏秒推进 | [src/lib.rs](../crates/mw-life-support/src/lib.rs) | kalijerry |
 | `mw-mod-containers` | 箱子与遗物箱领域：槽位、转移、清空与 `chests` v4 存档编码 | [src/lib.rs](../crates/mw-mod-containers/src/lib.rs) | kalijerry |
 | `mw-mod-drops` | 世界掉落物物理、合并与拾取接线模块 | [src/lib.rs](../crates/mw-mod-drops/src/lib.rs) |  |
 | `mw-mod-economy` | 工分兑换、奖励袋发放、奖杯里程碑与任务引导接线模块 | [src/lib.rs](../crates/mw-mod-economy/src/lib.rs) | kalijerry |
@@ -178,9 +178,9 @@
 | --- | --- | --- | --- |
 | `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) | kalijerry |
 | `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) | kalijerry |
-| `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) |  |
+| `mw-bioprocess` | 神经机架的布局规则：数据链路、供养回路，以及一组机架合起来给库网多少算力和订单调度路数 | [src/lib.rs](../crates/mw-bioprocess/src/lib.rs) | kalijerry |
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
-| `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) |  |
+| `mw-contract` | 工程合同的规则：区域办事处的一张订单，要几座厂的成品按规格、按批次凑齐 | [src/lib.rs](../crates/mw-contract/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
@@ -191,11 +191,11 @@
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
-| `mw-millrace` | 水渠送水：给一张水渠格子表，算每架轮子分到多少水、落多深 | [src/lib.rs](../crates/mw-millrace/src/lib.rs) |  |
+| `mw-millrace` | 水渠送水：给一张水渠格子表，算每架轮子分到多少水、落多深 | [src/lib.rs](../crates/mw-millrace/src/lib.rs) | kalijerry |
 | `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
-| `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) |  |
+| `mw-mod-bioprocess` | 神经机架的算力出口：认出世界里的汇聚交换机柜和神经机架，按布局规则给库网算力 | [src/lib.rs](../crates/mw-mod-bioprocess/src/lib.rs) | kalijerry |
 | `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
-| `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) |  |
+| `mw-mod-contract` | 工程合同的接线模块：在世界里认出合同台、检测台和工地台 | [src/lib.rs](../crates/mw-mod-contract/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -208,6 +208,7 @@
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
+| `mw-mod-utility` | 园区管廊接进工厂：认出管子、进出口站和气柜，每个游戏秒按 `mw_utility_net` 搬一次流体，记一本用能账 | [src/lib.rs](../crates/mw-mod-utility/src/lib.rs) |  |
 | `mw-optics` | 激光光路：从激光器沿直线追到工位，算每个工位拿到的光强和精度 | [src/lib.rs](../crates/mw-optics/src/lib.rs) | kalijerry |
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
@@ -217,6 +218,7 @@
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |
 | `mw-thermal` | 发电、流体预算和日照的整数计算 | [src/lib.rs](../crates/mw-thermal/src/lib.rs) | kalijerry |
+| `mw-utility-net` | 园区管廊的纯规则：进口站把蒸汽、副产气或压缩空气送进管廊，出口站取出，气柜稳压 | [src/lib.rs](../crates/mw-utility-net/src/lib.rs) |  |
 | `mw-works` | 全厂统筹的规则：统筹台把一张总单拆到同一张库网里的各座厂房，再盯着最慢的一环补产 | [src/lib.rs](../crates/mw-works/src/lib.rs) | kalijerry |
 | `mw-yield` | 精密产品的良率：一批里出多少合格品，只由开工时的加工条件决定，不掷随机数 | [src/lib.rs](../crates/mw-yield/src/lib.rs) | kalijerry |
 
@@ -230,7 +232,7 @@
 | `mw-mod-storage` | 储能结构的接线模块：成形的储能阵列在电网里登记成一个储能，存量随存档保留 | [src/lib.rs](../crates/mw-mod-storage/src/lib.rs) | kalijerry |
 | `mw-power` | 确定性电网：拓扑、分配和结算 | [src/lib.rs](../crates/mw-power/src/lib.rs) | kalijerry |
 | `mw-power-opt` | 电网整数调度，支持分组和电量均衡 | [src/lib.rs](../crates/mw-power-opt/src/lib.rs) | kalijerry |
-| `mw-river` | 梯级水库的纯规则：来水、蓄水、发电、生态流量、泄洪和泥沙 | [src/lib.rs](../crates/mw-river/src/lib.rs) |  |
+| `mw-river` | 梯级水库的纯规则：来水、蓄水、发电、生态流量、泄洪和泥沙 | [src/lib.rs](../crates/mw-river/src/lib.rs) | kalijerry |
 
 ## 物流、库网与自动化
 

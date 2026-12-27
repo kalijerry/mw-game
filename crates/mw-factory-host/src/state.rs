@@ -44,6 +44,8 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    /// 园区管廊。
+    pub(crate) park: mw_mod_utility::UtilitySite,
     /// 工程合同。
     pub(crate) contracts: crate::contract::Contracts,
     /// 全厂统筹。
@@ -222,6 +224,7 @@ impl FactoryState {
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
                 contracts: crate::contract::Contracts::new(registry)?,
+                park: mw_mod_utility::UtilitySite::new(registry),
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),

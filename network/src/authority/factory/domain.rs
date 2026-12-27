@@ -104,7 +104,8 @@ impl FactoryHost {
         // 仓库操作台、合同台和工地台本身也是机器（管道靠这个进出货），玩家打开要看的是各自的页面。
         let desk = self.state.bay_view(at).is_some()
             || self.state.contract_view(at).is_some()
-            || self.state.contract_site_view(at).is_some();
+            || self.state.contract_site_view(at).is_some()
+            || self.state.park_view(at).is_some();
         let desk = desk.then(|| self.plant_page(at)).flatten();
         desk.map(|page| page.encode())
             .or_else(|| self.machine_page(at).map(|w| w.encode()))

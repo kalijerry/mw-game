@@ -43,6 +43,16 @@
       "model": "faces",
       "rig": "air_carbonizer"
     },
+    "base:air_compressor_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_fan_slate",
+        "side": "tech_hull_machine_fan_slate",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:air_cooler_bank_t4": {
       "emission": 0.35,
       "faces": {
@@ -1134,6 +1144,16 @@
         "front": "tech_pearl_machine_person_violet",
         "side": "tech_pearl_machine_person_violet",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:back_pressure_turbine": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_fan_amber",
+        "side": "tech_hull_machine_fan_amber",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -18740,6 +18760,16 @@
       "model": "faces",
       "rig": "gas_triple"
     },
+    "base:gas_holder": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_glass",
+        "side": "tech_hull_machine_lines_glass",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:gas_laser": {
       "emission": 0.35,
       "faces": {
@@ -20327,6 +20357,26 @@
         "front": "tech_brass_port_heat_amber_t2",
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:heat_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_lines_amber",
+        "side": "tech_pearl_machine_lines_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:heated_digester": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_box_in_bronze",
+        "side": "tech_hull_machine_box_in_bronze",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -24309,6 +24359,66 @@
     "base:panel": {
       "faces": {
         "all": "plate"
+      },
+      "model": "faces"
+    },
+    "base:park_inlet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_crystal",
+        "side": "tech_pearl_machine_box_in_crystal",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:park_main": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_bronze",
+        "side": "tech_hull_machine_lines_bronze",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:park_main_lagged": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_slate",
+        "side": "tech_hull_machine_lines_slate",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:park_outlet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_slate",
+        "side": "tech_pearl_machine_box_in_slate",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:park_pipe": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_iron",
+        "side": "tech_hull_machine_lines_iron",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:park_pipe_lagged": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_amber",
+        "side": "tech_hull_machine_lines_amber",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
