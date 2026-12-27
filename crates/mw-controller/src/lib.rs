@@ -20,8 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 /// 一个容器的共享句柄。
 pub type Store = Shared<dyn ItemStore>;
 
-/// 每个控制器最多连的方块数。
-pub const MAX_LABELLED: usize = 128;
+pub use mw_program::MAX_LABELLED;
+
 /// 一条搬运语句一次最多处理的物品种数。
 pub const MOVE_KINDS: usize = 32;
 
