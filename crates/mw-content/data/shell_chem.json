@@ -1033,6 +1033,86 @@
    "energy": 480
   },
   {
+   "key": "melt_crude_stainless",
+   "station": "foundry_controller_t3",
+   "items": [
+    [
+     "ferrochrome",
+     1
+    ],
+    [
+     "ferronickel",
+     1
+    ],
+    [
+     "ingot_steel",
+     3
+    ]
+   ],
+   "inputs": [],
+   "outputs": [
+    [
+     "molten_crude_stainless",
+     500
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 640
+  },
+  {
+   "key": "decarb_stainless",
+   "station": "chem_controller",
+   "inputs": [
+    [
+     "molten_crude_stainless",
+     500
+    ],
+    [
+     "oxygen",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "molten_stainless",
+     500
+    ]
+   ],
+   "item_outputs": [
+    [
+     "refining_slag",
+     1
+    ]
+   ],
+   "time_ms": 8000,
+   "energy": 320
+  },
+  {
+   "key": "pickle_stainless",
+   "station": "chem_controller",
+   "items": [
+    [
+     "annealed_strip",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "sulfuric_acid",
+     200
+    ]
+   ],
+   "item_outputs": [
+    [
+     "plate_stainless",
+     4
+    ]
+   ],
+   "outputs": [],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
    "key": "wash_red_mud",
    "station": "mixer_t2",
    "items": [
@@ -3961,25 +4041,6 @@
    "energy": 80
   },
   {
-   "key": "cast_plate_stainless",
-   "station": "caster_t2",
-   "inputs": [
-    [
-     "molten_stainless",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "plate_stainless",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
    "key": "cast_rod_stainless",
    "station": "caster_t2",
    "inputs": [
@@ -5917,25 +5978,6 @@
    "energy": 80
   },
   {
-   "key": "foundry_cast_plate_stainless",
-   "station": "foundry_controller_t3",
-   "inputs": [
-    [
-     "molten_stainless",
-     100
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "plate_stainless",
-     1
-    ]
-   ],
-   "time_ms": 2000,
-   "energy": 80
-  },
-  {
    "key": "foundry_cast_rod_stainless",
    "station": "foundry_controller_t3",
    "inputs": [
@@ -6633,6 +6675,13 @@
    ],
    "time_ms": 12000,
    "energy": 1920
-  }
+  },
+  {"key": "alloy_nickel_master", "station": "foundry_controller_t3", "min_tier": 6, "items": [["ingot_nickel", 7], ["ingot_tungsten", 1], ["ingot_titanium", 1]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["nickel_master_alloy", 9]], "time_ms": 12000, "energy": 1920},
+  {"key": "remelt_superalloy", "station": "foundry_controller_t3", "min_tier": 6, "items": [["nickel_master_alloy", 2]], "inputs": [["nitrogen", 1500]], "outputs": [], "item_outputs": [["superalloy_ingot", 2]], "time_ms": 8000, "energy": 1920},
+  {"key": "form_wax_pattern", "station": "chem_controller", "min_tier": 5, "items": [["resin", 2]], "inputs": [["water", 250]], "outputs": [], "item_outputs": [["wax_pattern", 1]], "time_ms": 4000, "energy": 240},
+  {"key": "build_ceramic_shell", "station": "chem_controller", "min_tier": 5, "items": [["wax_pattern", 1], ["alumina", 4]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["ceramic_shell", 1]], "time_ms": 10000, "energy": 480},
+  {"key": "solidify_blade", "station": "foundry_controller_t3", "min_tier": 6, "items": [["superalloy_ingot", 3], ["ceramic_shell", 1]], "inputs": [["water", 2000]], "outputs": [], "item_outputs": [["cast_blade", 1], ["gating_scrap", 1]], "time_ms": 20000, "energy": 3840},
+  {"key": "remelt_gating_scrap", "station": "foundry_controller_t3", "min_tier": 6, "items": [["gating_scrap", 3]], "inputs": [["nitrogen", 500]], "outputs": [], "item_outputs": [["superalloy_ingot", 2]], "time_ms": 8000, "energy": 1280},
+  {"key": "coat_blade", "station": "foundry_controller_t3", "min_tier": 5, "items": [["cast_blade", 8], ["alumina", 16]], "inputs": [["nitrogen", 4000]], "outputs": [], "item_outputs": [["turbine_blade", 8]], "time_ms": 32000, "energy": 1920}
  ]
 }
