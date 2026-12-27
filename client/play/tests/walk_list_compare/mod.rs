@@ -1,4 +1,5 @@
-//! 连接清单的宽松核对：已有条目写错判红，清单落后（缺新方块、留着旧方块）只提示。
+//! 连接清单只在发版前严格核对（设 `MW_CHECK_WALK_LINKS`），平时过期只提示：
+//! 它不随内容 PR 提交，重画造型或增减方块后本来就会过期。
 
 use std::collections::BTreeMap;
 
@@ -47,14 +48,18 @@ pub fn check(path: &str, fresh: &str) {
     }
     let saved = std::fs::read_to_string(path).unwrap().replace('\r', "");
     let (wrong, stale) = compare(fresh, &saved);
-    if !stale.is_empty() {
-        eprintln!("{path} 落后于默认资源包，等每天重新生成：{stale:?}");
+    let strict = std::env::var_os("MW_CHECK_WALK_LINKS").is_some();
+    if !strict && !(wrong.is_empty() && stale.is_empty()) {
+        eprintln!("{path} 过期，发版前重新生成：写错 {wrong:?}，落后 {stale:?}");
     }
-    assert!(wrong.is_empty(), "{path} 条目写错：{wrong:?}");
+    assert!(
+        !strict || (wrong.is_empty() && stale.is_empty()),
+        "{path} 过期：写错 {wrong:?}，落后 {stale:?}"
+    );
 }
 
 #[test]
-fn stale_links_pass_but_wrong_entries_fail() {
+fn compare_tells_wrong_entries_from_stale_ones() {
     let saved = "arm\t0\ta\npart\tx:old\t1\t0\nlink\tx:fence\t1\n";
     let fresh = "arm\t0\tb\narm\t1\ta\npart\tx:new\t1\t0\npart\tx:old\t1\t1\nlink\tx:fence\t1\n";
     let (wrong, stale) = compare(fresh, saved);
