@@ -1,0 +1,1056 @@
+{
+ "chapters": [
+  {
+   "id": "machine:saltworks",
+   "title": {
+    "zh": "盐田与淡化",
+    "en": "Salt ponds and desalination"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "salt_pan",
+   "order": 131
+  },
+  {
+   "id": "machine:bittern",
+   "title": {
+    "zh": "苦卤与提取",
+    "en": "Bittern and extraction"
+   },
+   "group": {
+    "zh": "化工",
+    "en": "Chemistry"
+   },
+   "icon": "lithium_column",
+   "order": 132
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:sw_intake",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "取海水",
+    "en": "Draw the sea"
+   },
+   "desc": {
+    "zh": "取水口要贴着海平面上的水面，河和高处的水塘抽不出海水。",
+    "en": "The intake must touch water at sea level. Rivers and high ponds do not count."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sea_intake",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:sw_pan",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "第一口蒸发池",
+    "en": "First pond"
+   },
+   "desc": {
+    "zh": "蒸发池不耗电，只在白天干活，海水浓到四分之一时析出石膏。",
+    "en": "The open pond needs no power and works by day. At four times strength it drops gypsum."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "salt_pan",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "brick",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_intake"
+   ]
+  },
+  {
+   "id": "machine:sw_gypsum",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "石膏沉底",
+    "en": "Gypsum first"
+   },
+   "desc": {
+    "zh": "最先沉下来的是石膏，剩下的浓卤接着送去下一级。",
+    "en": "Gypsum settles first. The strong brine left behind goes on to the next pond."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "gypsum",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sand",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_pan"
+   ]
+  },
+  {
+   "id": "machine:sw_cement",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "石膏进水泥",
+    "en": "Gypsum in cement"
+   },
+   "desc": {
+    "zh": "装配机里四份水泥掺一份石膏能出五份。",
+    "en": "In the assembler, four cement and one gypsum make five cement."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "gypsum",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cement",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_gypsum"
+   ]
+  },
+  {
+   "id": "machine:sw_crystal",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "结晶池",
+    "en": "Crystal pond"
+   },
+   "desc": {
+    "zh": "浓卤单独进结晶池，和第一级分开排，各收各的东西。",
+    "en": "Feed the brine to a second pond. Each stage collects its own solid."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "crystal_pan",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plank",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_pan"
+   ]
+  },
+  {
+   "id": "machine:sw_salt",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "晒出食盐",
+    "en": "Sun salt"
+   },
+   "desc": {
+    "zh": "浓到十倍以上析出食盐，最后剩下的是苦卤。",
+    "en": "Past ten times strength the salt crystallises and bittern is left."
+   },
+   "pos": [
+    4,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "salt",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_crystal"
+   ]
+  },
+  {
+   "id": "machine:sw_field",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "一片盐田",
+    "en": "A field of ponds"
+   },
+   "desc": {
+    "zh": "露天盐田占地大但不耗能，多开几口才供得上化工线。",
+    "en": "Open ponds take room instead of power. Build several to keep the chemical line fed."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "salt_pan",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "brick",
+     "count": 32
+    }
+   ],
+   "requires": [
+    "machine:sw_salt"
+   ]
+  },
+  {
+   "id": "machine:sw_chlorine",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "盐供化工",
+    "en": "Salt for the works"
+   },
+   "desc": {
+    "zh": "晒出的盐供氯碱、纯碱和软水器，可以反复交。",
+    "en": "Sun salt feeds chlor-alkali, soda ash and softeners. Hand it in again and again."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "salt",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_salt"
+   ],
+   "repeat_ms": 600000
+  },
+  {
+   "id": "machine:sw_evaporator",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "蒸汽蒸发器",
+    "en": "Steam evaporator"
+   },
+   "desc": {
+    "zh": "用蒸汽换地皮：比盐田快三倍多，夜里也照样出盐。",
+    "en": "Trade steam for land: over three times faster, and it works at night."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sea_evaporator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_brass",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_crystal"
+   ]
+  },
+  {
+   "id": "machine:sw_still",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "蒸馏淡化",
+    "en": "Distil the sea"
+   },
+   "desc": {
+    "zh": "蒸馏塔吃余热蒸汽，出蒸馏水和两倍浓度的浓水。",
+    "en": "The still runs on spare steam and gives distilled water plus double-strength reject."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sea_distiller",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_intake"
+   ]
+  },
+  {
+   "id": "machine:sw_distilled",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "超纯水的原料",
+    "en": "Feed for pure water"
+   },
+   "desc": {
+    "zh": "干旱地区靠海就有了水源，蒸馏水供硅片和机房冷却。",
+    "en": "A dry coast now has water. Distillate supplies wafer and server lines."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:distilled_water",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_still"
+   ]
+  },
+  {
+   "id": "machine:sw_cartridge",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "反渗透滤芯",
+    "en": "Membrane cartridges"
+   },
+   "desc": {
+    "zh": "装配机用聚丙烯管和玻璃纤维卷滤芯，每批海水吃一支。",
+    "en": "Wind cartridges from polypropylene tube and glass fibre. Each batch uses one."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "ro_cartridge",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_intake"
+   ]
+  },
+  {
+   "id": "machine:sw_ro",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "反渗透",
+    "en": "Reverse osmosis"
+   },
+   "desc": {
+    "zh": "不烧蒸汽，改吃电和滤芯，出软水直接供锅炉。",
+    "en": "No steam, only power and cartridges. The soft water goes straight to boilers."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "ro_unit",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_stainless",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:sw_cartridge"
+   ]
+  },
+  {
+   "id": "machine:sw_outfall",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "排水口离远点",
+    "en": "Keep the outfall away"
+   },
+   "desc": {
+    "zh": "反洗废水从排水口走。排水口离取水口八格以内，取水就停。",
+    "en": "Backwash leaves by the outfall. Within eight blocks of the intake, the intake stops."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sea_outfall",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 6
+    }
+   ],
+   "requires": [
+    "machine:sw_ro"
+   ]
+  },
+  {
+   "id": "machine:sw_reject",
+   "chapter": "machine:saltworks",
+   "title": {
+    "zh": "浓水回盐田",
+    "en": "Reject to the ponds"
+   },
+   "desc": {
+    "zh": "淡化浓水不能倒掉，送进蒸发池只要一半时间就到结晶浓度。",
+    "en": "Do not dump the reject. In the pond it reaches strength in half the time."
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sea_concentrate",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:sw_ro",
+    "machine:sw_salt"
+   ]
+  },
+  {
+   "id": "machine:bt_bittern",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "攒苦卤",
+    "en": "Collect bittern"
+   },
+   "desc": {
+    "zh": "结晶池剩下的苦卤里还有镁、溴和锂。",
+    "en": "The bittern left in the crystal pond still holds magnesium, bromine and lithium."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:bittern",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:sw_crystal"
+   ]
+  },
+  {
+   "id": "machine:bt_reactor",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "卤水反应槽",
+    "en": "Reaction tank"
+   },
+   "desc": {
+    "zh": "苦卤兑石灰乳，镁就沉下来了。",
+    "en": "Add lime milk to bittern and the magnesium drops out."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "brine_reactor",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "gear_brass",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:bt_bittern"
+   ]
+  },
+  {
+   "id": "machine:bt_hydroxide",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "沉出氢氧化镁",
+    "en": "Magnesium hydroxide"
+   },
+   "desc": {
+    "zh": "每一升苦卤沉出四份氢氧化镁。",
+    "en": "Each litre of bittern gives four lots of magnesium hydroxide."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "magnesium_hydroxide",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:bt_reactor"
+   ]
+  },
+  {
+   "id": "machine:bt_chloride",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "接上现有的镁",
+    "en": "Back to magnesium"
+   },
+   "desc": {
+    "zh": "化工控制器用盐酸把它化成氯化镁，电解出镁、还原钛都走老路。",
+    "en": "Dissolve it in hydrochloric acid to get magnesium chloride for metal and titanium."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "magnesium_chloride",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_hydroxide"
+   ]
+  },
+  {
+   "id": "machine:bt_supply",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "给钛线供镁",
+    "en": "Magnesium for titanium"
+   },
+   "desc": {
+    "zh": "钛还原一直要镁，这条供货可以反复交。",
+    "en": "Titanium keeps asking for magnesium. This delivery repeats."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "magnesium_chloride",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_chloride"
+   ],
+   "repeat_ms": 600000
+  },
+  {
+   "id": "machine:bt_stripper",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "吹溴塔",
+    "en": "Stripping tower"
+   },
+   "desc": {
+    "zh": "脱镁后的卤水通氯气，把溴赶出来。",
+    "en": "Blow chlorine through the demagnesed brine to drive off bromine."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bromine_stripper",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_stainless",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:bt_reactor"
+   ]
+  },
+  {
+   "id": "machine:bt_bromine",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "第一批溴",
+    "en": "First bromine"
+   },
+   "desc": {
+    "zh": "每升卤水只有一百毫升溴，攒够了才好用。",
+    "en": "A litre of brine holds a tenth of a litre of bromine, so save it up."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:bromine",
+     "count": 2000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_stripper"
+   ]
+  },
+  {
+   "id": "machine:bt_retardant",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "阻燃剂",
+    "en": "Flame retardant"
+   },
+   "desc": {
+    "zh": "溴加氧化铝做阻燃剂。",
+    "en": "Bromine and alumina make a flame retardant."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "flame_retardant",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_bromine"
+   ]
+  },
+  {
+   "id": "machine:bt_laminate",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "阻燃覆铜板",
+    "en": "Retardant laminate"
+   },
+   "desc": {
+    "zh": "装配机里加阻燃剂，同样的铜和玻纤布多出一倍覆铜板。",
+    "en": "With retardant, the same copper and glass cloth make twice the laminate."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "pcb_laminate",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "glass_fiber",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_retardant"
+   ]
+  },
+  {
+   "id": "machine:bt_sorbent",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "锂吸附剂",
+    "en": "Lithium sorbent"
+   },
+   "desc": {
+    "zh": "装配机用氧化铝和少量锂盐做吸附剂，洗脱后能接着用。",
+    "en": "Make sorbent from alumina and a little lithium salt. It can be washed and reused."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "li_sorbent",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "alumina",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_bittern"
+   ]
+  },
+  {
+   "id": "machine:bt_column",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "吸附柱",
+    "en": "Adsorption column"
+   },
+   "desc": {
+    "zh": "先沉镁再过柱，吸附剂水洗就能用；直接过原苦卤，锂多一倍但要酸洗。",
+    "en": "After magnesium, a water wash is enough. Raw bittern gives double the lithium but needs acid."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "lithium_column",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "circuit",
+     "count": 4
+    }
+   ],
+   "requires": [
+    "machine:bt_sorbent"
+   ]
+  },
+  {
+   "id": "machine:bt_eluate",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "洗出锂卤水",
+    "en": "Wash out the lithium"
+   },
+   "desc": {
+    "zh": "用蒸馏水把锂从吸附剂上洗下来。",
+    "en": "Distilled water washes the lithium off the sorbent."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:lithium_brine",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "soda_ash",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_column"
+   ]
+  },
+  {
+   "id": "machine:bt_regenerate",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "抢锂的代价",
+    "en": "The price of lithium first"
+   },
+   "desc": {
+    "zh": "原苦卤过柱得到带镁吸附剂，洗脱后要回化工控制器用盐酸再生。",
+    "en": "Raw bittern fouls the sorbent. After washing it needs hydrochloric acid to recover."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "li_sorbent_fouled",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pipe",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_column"
+   ]
+  },
+  {
+   "id": "machine:bt_salt",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "沉出锂盐",
+    "en": "Lithium salt"
+   },
+   "desc": {
+    "zh": "锂卤水加纯碱沉出锂盐，现有电芯直接用。",
+    "en": "Soda ash settles lithium salt from the brine, ready for the existing cells."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "lithium_salt",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_eluate"
+   ]
+  },
+  {
+   "id": "machine:bt_cells",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "海里的电芯料",
+    "en": "Cell feed from the sea"
+   },
+   "desc": {
+    "zh": "锂盐供电芯线，反复交货。",
+    "en": "Keep the cell line supplied with lithium salt."
+   },
+   "pos": [
+    5,
+    6
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "lithium_salt",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_aluminum",
+     "count": 8
+    }
+   ],
+   "requires": [
+    "machine:bt_salt"
+   ],
+   "repeat_ms": 600000
+  },
+  {
+   "id": "machine:bt_tail",
+   "chapter": "machine:bittern",
+   "title": {
+    "zh": "尾卤回海",
+    "en": "Tail back to the sea"
+   },
+   "desc": {
+    "zh": "提完的尾卤从排水口走。不处理它，吹溴塔装满就停。",
+    "en": "Send the spent brine out. If it backs up, the tower stops."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:tail_brine",
+     "count": 8000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "salt",
+     "count": 16
+    }
+   ],
+   "requires": [
+    "machine:bt_stripper"
+   ]
+  }
+ ]
+}

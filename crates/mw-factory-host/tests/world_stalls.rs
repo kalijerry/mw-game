@@ -2,7 +2,7 @@
 
 mod kit;
 use kit::registry;
-use mw_factory_host::{FactoryState, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE};
+use mw_factory_host::{FactoryState, NO_SEA_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE};
 use mw_mod_logistics::site::Containers;
 use mw_world::{BlockPos, BlockRegistry, Chunk, ChunkPos, World, AIR};
 
@@ -18,6 +18,7 @@ fn a_part_on_dry_land_names_what_it_lacks() {
     let cases = [
         ("river_intake_t4", NO_SURFACE_IDLE),
         ("tidal_turbine_t2", NO_TIDE_IDLE),
+        ("sea_intake", NO_SEA_IDLE),
         ("heat_recovery_t2", NO_WASTE_IDLE),
     ];
     let at = |i: usize| BlockPos::new(1 + 4 * i as i64, 1, 1);

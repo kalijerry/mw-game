@@ -84,14 +84,14 @@
       "name": "盐田与淡化",
       "chain": "引海水 → 逐级浓缩 → 分段析出 → 淡化供水",
       "quests": {"step": 4, "process": 6, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5313
     },
     {
       "name": "苦卤与盐湖提取",
       "chain": "苦卤 → 沉镁、吹溴、吸附提锂 → 尾卤回湖",
       "quests": {"step": 4, "process": 9, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "补齐",
       "issue": 5313
     },
     {

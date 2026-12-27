@@ -52,6 +52,7 @@ pub(crate) mod replaced;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;
+pub(crate) mod seawater_recipes;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;

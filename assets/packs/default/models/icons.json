@@ -4639,6 +4639,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:flame_retardant",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:flat_coil",
       "texture": "item/plate"
     },
@@ -6039,6 +6043,22 @@
       "texture": "item/lever"
     },
     {
+      "key": "base:li_sorbent",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_fouled",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_loaded",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:li_sorbent_spent",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:life_orb_t1",
       "texture": "item/parcel"
     },
@@ -6212,6 +6232,10 @@
     },
     {
       "key": "base:magnesium_chloride",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesium_hydroxide",
       "texture": "item/iron_dust"
     },
     {
@@ -9121,6 +9145,10 @@
     {
       "key": "base:river_intake_t4",
       "texture": "item/river_intake_t4"
+    },
+    {
+      "key": "base:ro_cartridge",
+      "texture": "item/iron_rod"
     },
     {
       "key": "base:roast_meat",

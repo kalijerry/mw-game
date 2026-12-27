@@ -161,7 +161,7 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
     }))
 }
 
-/// Parse a machine's optional `world_input` field (`water_surface` or `daylight`).
+/// Parse a machine's optional `world_input` field (`water_surface`, `daylight` or `sea`).
 pub(crate) fn parse_world_input(
     text: Option<&str>,
 ) -> Result<Option<mw_machine::WorldInput>, ContentError> {
@@ -192,6 +192,9 @@ impl Content {
         if m.controlled {
             self.controlled.push(id);
         }
+        if m.outfall {
+            self.outfalls.push(id);
+        }
         Ok(())
     }
 
@@ -214,6 +217,9 @@ impl Content {
         }
         for &b in &self.controlled {
             factory.machines.set_controlled(b, true);
+        }
+        for &b in &self.outfalls {
+            factory.machines.set_outfall(b);
         }
     }
 }

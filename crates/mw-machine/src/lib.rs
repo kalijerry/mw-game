@@ -94,6 +94,7 @@ mod produced;
 mod recipe;
 mod recovery;
 mod remote;
+mod sea_intake;
 pub mod solar;
 mod state;
 pub mod tide;

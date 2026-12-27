@@ -1,0 +1,8 @@
+# 海水与苦卤的中间料图标。
+ro_cartridge | rod slate
+magnesium_hydroxide | dust pearl
+li_sorbent | dust teal
+li_sorbent_loaded | dust water
+li_sorbent_fouled | dust copper
+li_sorbent_spent | dust slate
+flame_retardant | dust bronze

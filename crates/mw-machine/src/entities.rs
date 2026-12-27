@@ -72,6 +72,8 @@ pub struct BlockEntities {
     pub(crate) world_inputs: BTreeMap<BlockId, crate::WorldInput>,
     /// 需要手动/信号控制的阀门方块。
     pub(crate) controlled: std::collections::BTreeSet<BlockId>,
+    /// 排水口方块和已放下的排水口位置。
+    pub(crate) outfalls: crate::sea_intake::Outfalls,
     /// 已放置且依赖水面的机器位置。
     pub(crate) water_machines: std::collections::BTreeSet<BlockPos>,
     /// 已放置且依赖白天的机器位置。
@@ -281,6 +283,7 @@ impl BlockEntities {
                     plant.machine_mut(id).restore(state);
                 }
                 self.track_world_machine(pos, world_input);
+                self.track_outfall(pos, base);
                 self.at.insert(pos, id);
                 self.observed.insert(pos, new);
             }
