@@ -3,17 +3,14 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, edited]
   merge_group:
-  push:
-    branches: [main]
-  # PR 和推送只查改到的文件，全仓库那遍每天一次。
+  # 主干不再每次合入都查（队列里查过同一个结果）。PR 和队列只查改到的文件，全仓库那遍每天一次。
   schedule:
     - cron: '45 4 * * *'
 permissions:
   contents: read
-# PR 的旧运行直接取消；主干连着合入时只留最新一次排队（查的大多是全仓库结构，改到的文件合入前 PR 已查过）。
-# 每天的全仓库检查单独成组，不被合入顶掉。
+# PR 的旧运行直接取消。
 concurrency:
-  group: ${{ github.event_name == 'schedule' && github.run_id || github.ref }}-${{ github.workflow }}
+  group: ${{ github.ref }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   names:

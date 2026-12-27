@@ -58,6 +58,7 @@ impl Factory {
         grid.set_network(net.nodes, std::mem::take(&mut net.links));
         self.power.bind(grid, &net, &tiers);
         grid.finish_topology();
+        self.bind_motors(&nodes);
         self.cables.layout = Some(Layout {
             nodes,
             joints,
@@ -133,6 +134,7 @@ impl Factory {
                 || self.power.terminal(p).is_some()
                 || self.power.is_site_terminal(p)
                 || self.cables.extra.contains_key(&p)
+                || self.cables.motors.is_motor_at(p)
                 || self.machines.bodies.home(p).is_some()
                 || self.cables.transformers.stands_at(p)
         };

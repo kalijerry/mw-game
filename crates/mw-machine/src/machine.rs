@@ -105,10 +105,16 @@ pub struct Machine {
     pub(crate) held: bool,
     /// 一批最多并成几份配方，见 [`Machine::set_bulk`]；不入档，宿主按自己的状态设定。
     pub(crate) bulk: u32,
+    /// 换产清洗表：配方号到清洗毫秒数，只收会在釜里留残料的配方。由方块种类给定。
+    pub(crate) flush: std::sync::Arc<std::collections::BTreeMap<u32, u64>>,
+    /// 釜里上一批留下的残料是哪条配方的，入档保存。
+    pub(crate) residue: Option<u32>,
     /// 见 [`Machine::set_haste`]。
     pub(crate) haste_pct: u32,
     /// 变流柜省下的耗电千分比。
     pub(crate) saved_permille: u32,
+    /// 单机电机的提速百分比。
+    pub(crate) motor_pct: u32,
     /// 见 [`Machine::set_cold`]。
     pub(crate) cold_permille: u16,
 }
@@ -144,6 +150,8 @@ impl Machine {
             turn: Default::default(),
             warmup_ms: 0,
             warm_half_ms: 0,
+            flush: Default::default(),
+            residue: None,
             world_input: None,
             world_blocked: false,
             controlled: false,
@@ -156,6 +164,7 @@ impl Machine {
             bulk: 1,
             haste_pct: 0,
             saved_permille: 0,
+            motor_pct: 0,
             cold_permille: 1000,
         }
     }

@@ -173,6 +173,7 @@ pub const INDUSTRY_GROUPS: &[ShardGroup] = &[
     group!("bio-wild-flora"),
     // 探险遗物（#4869）：追加在末尾，前面的编号不变。
     group!("tools-accessory-slots"),
+    group!("industry-electric-motor"),
     // 变流与直流输电：追加在末尾。
     group!("power-conversion"),
 ];
