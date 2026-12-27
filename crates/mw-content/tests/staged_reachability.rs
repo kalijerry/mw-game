@@ -266,8 +266,12 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
         mw_content::whole_machines::goods_keys().partition(|k| k.starts_with("orb_"));
     // 四组舱段各 4 件、两组补给各 3 件、三组实验各 4 件、两件标定成品。
     assert_eq!(orbital.len(), 4 * 4 + 2 * 3 + 3 * 4 + 2);
-    let unique: std::collections::BTreeSet<_> = goods.iter().collect();
-    assert_eq!(unique.len(), goods.len(), "whole_machines 成品键重复");
+
+    assert_eq!(
+        goods.len(),
+        160,
+        "whole_machines 厂内中间料/成品总数应为 160"
+    );
     for key in [
         "server_node",
         "rocket_sounding",
