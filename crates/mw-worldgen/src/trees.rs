@@ -15,6 +15,25 @@ use mw_world::{BlockId, Coord};
 /// 各生态 `tree_permille` 的上限：掷点超过它的列不用再查气候。
 const MAX_PERMILLE: u64 = 130;
 
+// 与候选和逐树相交检查共用边界，不能从默认高度源推测地表。
+const MIN_BASE: Coord = SEA_LEVEL + 2;
+const MAX_BASE: Coord = 149;
+const BELOW_BASE: Coord = 6;
+const ABOVE_TRUNK: Coord = 3;
+const MAX_TRUNK: Coord = {
+    let mut tallest = 0;
+    let mut i = 0;
+    while i < Shape::ALL.len() {
+        let (min, count) = Shape::ALL[i].trunk();
+        let height = min + count as Coord - 1;
+        if height > tallest {
+            tallest = height;
+        }
+        i += 1;
+    }
+    tallest
+};
+
 /// 一棵树。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Tree {
@@ -52,7 +71,7 @@ fn candidate(ctx: &GenCtx, x: i64, z: i64) -> Option<Tree> {
         .iter()
         .all(|(dx, dz)| (ctx.height.surface(ctx.seed, x + dx, z + dz) - y).abs() <= 2);
     let (min, count) = shape.trunk();
-    (y > SEA_LEVEL + 1 && y < 150 && gentle).then(|| Tree {
+    ((MIN_BASE..=MAX_BASE).contains(&y) && gentle).then(|| Tree {
         x,
         z,
         base_y: y,
@@ -98,6 +117,10 @@ impl Stage for TreeStage {
 
     fn apply(&self, ctx: &GenCtx, chunk: &mut dyn ChunkAccess) {
         let (ox, oy, oz) = chunk.origin();
+        // 按旧筛选的闭区间取并集，保留宽树干、跨缝树冠和藤蔓的余量。
+        if oy <= MIN_BASE - BELOW_BASE - SIZE || oy > MAX_BASE + MAX_TRUNK + ABOVE_TRUNK {
+            return;
+        }
         let mut grown = Vec::new();
         for z in oz - REACH..oz + SIZE + REACH {
             for x in ox - REACH..ox + SIZE + REACH {
@@ -105,7 +128,7 @@ impl Stage for TreeStage {
                     continue;
                 };
                 // 最低的叶层在树干顶下 9 格，最高在顶上 3 格。
-                if t.base_y + t.trunk + 3 < oy || t.base_y - 6 >= oy + SIZE {
+                if t.base_y + t.trunk + ABOVE_TRUNK < oy || t.base_y - BELOW_BASE >= oy + SIZE {
                     continue;
                 }
                 grow(ctx, chunk, &t);
