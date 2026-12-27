@@ -39,8 +39,8 @@
 | light:w_extend | 延时修饰 | light:w_cauldron | 持有 brew_mod_extend ×4 | herb_extract ×4 |
 | light:w_amplify | 增强修饰 | light:w_cauldron | 持有 brew_mod_amplify ×4 | 石英 ×8 |
 | light:w_spread | 扩散修饰 | light:w_cauldron | 持有 brew_mod_spread ×4 | herb_extract ×4 |
-| light:w_armor | 谐织护甲（可选） | light:w_sew | 持有 harmony_helmet_t1 ×1；持有 harmony_chest_t1 ×1；持有 harmony_legs_t1 ×1；持有 harmony_boots_t1 ×1 | cloth ×8 |
-| light:w_drink | 出锅的药剂（可选） | light:w_cauldron | 持有 potion_bottle ×4；持有 potion_hardy 或 potion_breath 或 potion_heat 或 potion_forage 或 potion_swift 或 potion_light ×6 | herb_extract ×8 |
+| light:w_armor | 谐织护甲（可选） | light:w_cloth | 持有 harmony_helmet_t1 ×1；持有 harmony_chest_t1 ×1；持有 harmony_legs_t1 ×1；持有 harmony_boots_t1 ×1 | cloth ×8 |
+| light:w_drink | 出锅的药剂（可选） | light:w_cauldron | 持有 potion_hardy 或 potion_breath 或 potion_heat 或 potion_forage 或 potion_swift 或 potion_light ×6 | herb_extract ×8 |
 | light:w_cloth | 谐金布（可选） | light:w_sew | 持有 thread_alloy ×8；持有 cloth_alloy ×8 | 植物纤维 ×16 |
 | light:w_jacket | 工装外套（可选） | light:w_sew | 持有 work_jacket_t1 ×1 | cloth ×8 |
 | light:w_fc_gather | 搬运棒头 | light:w_charge | 持有 wand_focus_gather ×1 | 铜锭 ×8 |

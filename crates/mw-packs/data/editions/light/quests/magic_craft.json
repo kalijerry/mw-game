@@ -1524,7 +1524,7 @@
     20
    ],
    "requires": [
-    "light:w_sew"
+    "light:w_cloth"
    ],
    "tasks": [
     {
@@ -1565,8 +1565,8 @@
     "en": "Potions from the cauldron"
    },
    "desc": {
-    "zh": "熬釜里下基料、装进药瓶就是药剂，喝了见效；几种任意合计。",
-    "en": "Put a base in the cauldron and bottle it; drink for the effect. Any mix counts."
+    "zh": "熬釜里下基料，出锅直接就是药剂，喝了见效；几种任意合计。",
+    "en": "Put a base in the cauldron and the potion comes out ready to drink; any mix counts."
    },
    "pos": [
     1,
@@ -1576,11 +1576,6 @@
     "light:w_cauldron"
    ],
    "tasks": [
-    {
-     "type": "have",
-     "item": "potion_bottle",
-     "count": 4
-    },
     {
      "type": "have",
      "item": [

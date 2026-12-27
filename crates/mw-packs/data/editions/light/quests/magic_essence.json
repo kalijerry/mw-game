@@ -1173,11 +1173,6 @@
    "tasks": [
     {
      "type": "have",
-     "item": "decay_steel_ingot",
-     "count": 3
-    },
-    {
-     "type": "have",
      "item": "decay_steel_pickaxe_t4",
      "count": 1
     }
