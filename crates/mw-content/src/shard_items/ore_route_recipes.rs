@@ -2,7 +2,7 @@
 //!
 //! 原矿在洗选机出洗矿与尾砂，洗矿在浮选机、磁选（尾砂分离机）、热离心（离心机）里三选一得精矿，
 //! 三条路的伴生各不相同，按缺什么选。洗矿只能从原矿来，锭和粉回不去，免得伴生无限回收。
-//! 另有冶炼渣回收（钒、钴、镓、烟尘里的锌）、细沙淘重砂、尾砂与赤泥制建材。
+//! 另有冶炼渣回收（钒、钴、镓、烟尘里的锌）、尾砂淘重砂、尾砂与赤泥制建材。
 //! 第二产出由 [`ore_route_byproducts`] 给出；编号带 `shardm_route_` 前缀。
 
 use serde_json::{json, Value};
@@ -139,7 +139,7 @@ fn other_rows() -> Vec<Row> {
         row("cobalt", SEPARATOR_STATION, &[("nickel_matte", 4)], ("ingot_nickel", 4), Some(("powder_cobalt", 1)), 6000),
         row("gallium", ASSEMBLER, &[("red_mud", 8), ("lye", 1)], ("powder_gallium", 1), None, 6000),
         row("soot_zinc", SEPARATOR_STATION, &[("soot", 8)], ("powder_zinc", 2), None, 5000),
-        row("sand", WASHER_STATION, &[("sand", 8)], ("heavy_sand", 1), Some(("powder_quartz", 2)), 4000),
+        row("tailings_wash", WASHER_STATION, &[("tailings", 8)], ("heavy_sand", 1), Some(("powder_quartz", 2)), 4000),
         row("heavy_sand", SEPARATOR_STATION, &[("heavy_sand", 4)], ("iron_dust", 2), Some(("powder_tin", 1)), 5000),
         a("vanadium_gear", &[("ingot_steel", 4), ("powder_vanadium", 1)], ("gear_steel", 2)),
         row("cobalt_alloy", ASSEMBLER, &[("ingot_nickel", 4), ("ingot_chromium", 1), ("powder_cobalt", 1)], ("ingot_nichrome", 8), None, 5000),

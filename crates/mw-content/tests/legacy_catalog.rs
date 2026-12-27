@@ -34,6 +34,8 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let (core_items, core_recipes) = core_catalog();
     let is_new_item = |k: &str| core_items.id(k).is_some() && original.id(k).is_none();
     let is_new_recipe = |id: &str| core_recipes.get(id).is_some() && old_recipes.get(id).is_none();
+    // 有意撤下的旧配方：电缆改成要黄铜板（电气时代才做得出）。
+    let retired = |id: &str| matches!(id, "cable" | "asm_cable");
     let door_id = items.id("wooden_door").unwrap();
     assert_eq!(items.get(door_id).name, "木门");
     assert_eq!(items.get(door_id).max_stack, 16);
@@ -84,7 +86,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let old_makers: Vec<_> = old_recipes
             .makers(id)
             .into_iter()
-            .filter(|r| !gated(r))
+            .filter(|r| !gated(r) && !retired(&r.id))
             .map(|r| recipe_signature(&original, r))
             .collect();
         assert_eq!(makers, old_makers, "产出 {}", old.key);
@@ -103,7 +105,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
         let old_uses: Vec<_> = old_recipes
             .uses(id)
             .into_iter()
-            .filter(|r| !gated(r))
+            .filter(|r| !gated(r) && !retired(&r.id))
             .map(|r| recipe_signature(&original, r))
             .collect();
         assert_eq!(uses, old_uses, "使用 {}", old.key);
@@ -155,7 +157,7 @@ fn default_pack_retains_every_item_recipe_and_reverse_index() {
     let old_sigs: Vec<_> = old_recipes
         .all()
         .iter()
-        .filter(|r| !gated(r))
+        .filter(|r| !gated(r) && !retired(&r.id))
         .map(|r| recipe_signature(&original, r))
         .collect();
     assert_eq!(cur_without_added, old_sigs);

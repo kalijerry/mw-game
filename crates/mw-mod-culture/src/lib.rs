@@ -5,23 +5,31 @@
 #![warn(missing_docs)]
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
+mod gene;
 mod io;
+mod parts;
 mod persist;
 mod query;
 mod rules;
+mod run;
 mod specimen;
 mod supply;
+mod view;
+use gene::Templates;
 use io::Inventory;
-use mw_culture::{Done, Lab, StallReason, Vat, VatStall};
+use mw_culture::{Lab, StallReason, Vat, VatStall};
 use mw_genome::{GeneBank, Genome};
 use mw_runtime::{
     sites::{parse, Site, SiteViews, Sites},
     BuildError, Builder, Module,
 };
+use parts::Parts;
+pub use parts::{Part, PART_BLOCKS, PART_SCAN_MS};
 pub use query::*;
 use rules::Rules;
-use std::{collections::BTreeMap, num::NonZeroU64};
+use std::num::NonZeroU64;
 pub use supply::{SUPPLY_BATCH, SUPPLY_ITEMS};
+pub use view::CultureView;
 /// 培养站点系统及存档域。
 pub const CULTURE_ID: &str = "base:culture";
 /// 按坐标访问独立培养站点。
@@ -48,36 +56,6 @@ impl Module for CultureModule {
         b.system(Sites::<Station>::new(b.seed()))
     }
 }
-/// 一次原子结算后的可见账目。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CultureView {
-    /// 活菌数量。
-    pub colony: u32,
-    /// 罐的停机原因。
-    pub vat_stall: Option<VatStall>,
-    /// 实验室停机原因。
-    pub lab_stall: Option<StallReason>,
-    /// 是否有尚未交付的实验。
-    pub busy: bool,
-    /// 已登记等位基因数与总数。
-    pub bank: (u32, u32),
-    /// 至少登记了 1 个等位基因的关键位点数。
-    pub bank_loci_covered: u32,
-    /// 基因表关键位点总数。
-    pub bank_loci_total: u32,
-    /// 培养—取样—注入—驯化—入库里程碑状态。
-    pub milestones: CultureMilestones,
-    /// 产出的个体，按交付顺序排列。
-    pub genomes: Vec<Genome>,
-    /// 与 `genomes` 一一对应的性别，蜂王为真。
-    pub female: Vec<bool>,
-    /// 当前选中的注入目标（位点，性状）。
-    pub target: Option<(String, String)>,
-    /// 可取库存，不含已开工投入。
-    pub stock: BTreeMap<String, u32>,
-    /// 累计耗电，瓦毫秒。
-    pub energy: u64,
-}
 #[derive(Clone)]
 struct Station {
     r: &'static Rules,
@@ -97,68 +75,8 @@ struct Station {
     lab_stall: Option<StallReason>,
     last_job: JobKind,
     milestones: CultureMilestones,
-}
-impl Station {
-    fn settle(&mut self) {
-        let v = self.vat.advance_to(self.at, &self.r.vat, &mut self.io);
-        self.energy = self.energy.saturating_add(v.power_ms);
-        self.vat_stall = v.stall;
-        let l = self
-            .lab
-            .advance_to(self.at, &self.r.lab, &self.r.ctx(&self.bank), &mut self.io);
-        self.energy = self.energy.saturating_add(l.power_ms);
-        self.lab_stall = l.stall;
-        for (_, key, n) in l.byproducts {
-            self.io.credit(key, n);
-        }
-        for (_, out) in l.done {
-            match out {
-                Done::Sample { locus, allele } => {
-                    self.bank.register(self.r.schema, locus, allele);
-                    self.milestones.sampled = true;
-                    self.milestones.archived = true;
-                }
-                Done::Genome(g) => {
-                    self.genomes.push(g);
-                    self.female.push(self.pending_female);
-                    self.mark_genome_done();
-                }
-                Done::Strain(id) => self.io.credit(id, 1),
-            }
-        }
-        // 罐产物在当前时刻才可用于下一笔实验，不能补算上个时间段。
-        if !v.produced.is_empty() {
-            self.milestones.cultured = true;
-            for (key, n) in v.produced {
-                self.io.credit(key, n);
-            }
-            if matches!(self.lab_stall, Some(StallReason::Supply { .. })) {
-                self.lab_stall = self
-                    .lab
-                    .advance_to(self.at, &self.r.lab, &self.r.ctx(&self.bank), &mut self.io)
-                    .stall;
-            }
-        }
-    }
-}
-impl Station {
-    /// 开一批实验；实验台忙或条件不符时不改变任何东西。
-    fn submit(&mut self, op: &str, args: &[&str]) -> Result<(), String> {
-        if self.lab.queued() != 0 || self.genomes.len() >= 256 {
-            return Err("实验台忙或个体槽满".into());
-        }
-        let (kind, order) = self.r.order(op, args)?;
-        // 培育命令末位是性别；其余实验默认产出蜂王。
-        self.pending_female = op != "grow" || args.last() != Some(&"false");
-        self.serial = self.serial.checked_add(1).ok_or("实验序号耗尽")?;
-        self.last_job = kind;
-        self.lab = Lab::new(kind, self.serial, 0, 1);
-        let ctx = self.r.ctx(&self.bank);
-        self.lab
-            .advance_to(self.at, &self.r.lab, &ctx, &mut self.io);
-        self.lab.submit(order, &ctx).map_err(|e| format!("{e:?}"))?;
-        Ok(())
-    }
+    parts: Parts,
+    templates: Templates,
 }
 impl Site for Station {
     const ID: &'static str = CULTURE_ID;
@@ -184,9 +102,19 @@ impl Site for Station {
             lab_stall: None,
             last_job: JobKind::Sample,
             milestones: CultureMilestones::default(),
+            parts: Parts::default(),
+            templates: Templates::default(),
         })
     }
     fn edit(&mut self, op: &str, args: &[&str]) -> Result<Vec<u8>, String> {
+        if op == "world" {
+            self.parts.answer(self.at, args)?;
+            return Ok(vec![]);
+        }
+        if self.gene_edit(op, args)? {
+            self.settle();
+            return Ok(vec![]);
+        }
         match (op, args) {
             ("inoculate", [key]) => self.vat.inoculate(self.r.strain(key)?, self.at)?,
             ("store", [id, n]) => match id.strip_prefix(supply::STRAIN_PREFIX) {
@@ -242,10 +170,15 @@ impl Site for Station {
     fn advance(&mut self, from: u64, to: u64, _: u64) -> bool {
         self.at += to - from;
         self.settle();
+        self.parts.look(self.at);
         true
     }
     fn delay_ms(&self, _: u64) -> Option<NonZeroU64> {
-        self.next_cycle().and_then(NonZeroU64::new)
+        self.next_cycle()
+            .into_iter()
+            .chain(self.parts.due_in(self.at))
+            .min()
+            .and_then(NonZeroU64::new)
     }
     fn view(&self) -> CultureView {
         let (bank_loci_covered, bank_loci_total) =
@@ -264,6 +197,13 @@ impl Site for Station {
             target: self.target(),
             stock: self.io.stock.clone(),
             energy: self.energy,
+            parts: [Part::Chamber, Part::Writer, Part::Vat]
+                .into_iter()
+                .filter(|&p| self.parts.has(p))
+                .collect(),
+            draft: self.draft_names(),
+            template: self.templates.written.is_some(),
+            requests: self.parts.requests(),
         }
     }
     fn encode(&self) -> Vec<u8> {

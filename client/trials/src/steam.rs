@@ -1,4 +1,4 @@
-//! 蒸汽供电：取水机给砖砌锅炉进水，锅炉的蒸汽带蒸汽机，经线缆供一台粉碎机，余电进蓄电池。进场时炉子已经烧热。
+//! 蒸汽动力：取水机给砖砌锅炉进水，锅炉的蒸汽带蒸汽机，经传动轴带一台粉碎机。进场时炉子已经烧热。
 
 use crate::hosted::{at, settle};
 use anyhow::Result;
@@ -8,10 +8,10 @@ use mw_network::authority::Scene;
 const Z: i32 = -12;
 /// 控制器的横坐标。
 const X: i32 = -6;
-/// 粉碎机的横坐标；旁边的蓄电池收余电。
+/// 粉碎机的横坐标，在传动轴尽头。
 const MILL: i32 = 0;
 
-/// 冷炉 100 秒升到满温，多走一会儿让蒸汽机和蓄电池进入状态。
+/// 冷炉 100 秒升到满温，多走一会儿让蒸汽机进入状态。
 const WARM_UP_FRAMES: usize = 130 * 60;
 
 pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
@@ -50,14 +50,13 @@ pub(crate) fn build(scene: &mut Scene<'_>) -> Result<()> {
         scene.put(at(x, 2, Z + 3), "fluid_pipe_t3")?;
     }
     scene.put(at(X + 3, 1, Z + 3), "steam_engine_t1")?;
-    for x in X + 4..=MILL + 1 {
-        scene.put(at(x, 1, Z + 3), "cable_t1")?;
+    for x in X + 4..MILL {
+        scene.put(at(x, 1, Z + 3), "drive_shaft")?;
     }
-    scene.put(at(MILL, 1, Z + 4), "crusher")?;
-    scene.put(at(MILL + 1, 1, Z + 4), "battery")?;
+    scene.put(at(MILL, 1, Z + 3), "crusher")?;
     settle(scene, 20)?;
     settle(scene, WARM_UP_FRAMES)?;
     // 烧热了再下料，进场时粉碎机才刚开工。
-    scene.feed(at(MILL, 1, Z + 4), "copper_ore", 64)?;
+    scene.feed(at(MILL, 1, Z + 3), "copper_ore", 64)?;
     Ok(())
 }

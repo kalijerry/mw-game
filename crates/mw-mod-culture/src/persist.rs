@@ -1,7 +1,7 @@
 //! 以规则库的 v1 编码保存已付款的批次和实验。读取同一记录的剩余时间来预约精确唤醒。
-use super::{query, CultureMilestones, Inventory, Rules, Station};
+use super::{query, CultureMilestones, Inventory, Parts, Rules, Station, Templates};
 use mw_culture::{JobKind, Lab, Vat};
-use mw_genome::{read_genome, write_genome, Dec, Enc, Fallbacks, GeneBank, RewriteLog};
+use mw_genome::{read_genome, write_genome, Dec, Enc, Fallbacks, GeneBank, RewriteLog, Template};
 
 const MILESTONE_TAG: u32 = 0x3130_4D43; // "CM01"
 impl Station {
@@ -25,6 +25,24 @@ impl Station {
         e.u8(u8::from(self.pending_female)).u32(self.pick);
         self.vat.encode(&mut e);
         self.lab.encode(&mut e);
+        e.u32(self.templates.draft.len() as u32);
+        for pick in &self.templates.draft {
+            e.u32(pick.map_or(0, |a| u32::from(a) + 1));
+        }
+        match &self.templates.written {
+            Some(t) => {
+                e.u8(1);
+                for &a in &t.picks {
+                    e.u32(a.into());
+                }
+            }
+            None => {
+                e.u8(0);
+            }
+        }
+        let mut parts = Vec::new();
+        self.parts.encode_into(&mut parts);
+        e.bytes(&parts);
         if !self.milestones.is_empty() || self.last_job != JobKind::Sample {
             e.u32(MILESTONE_TAG)
                 .u8(self.milestones.to_bits())
@@ -73,6 +91,35 @@ impl Station {
         let pick = d.u32()?;
         let vat = Vat::decode(&mut d)?;
         let lab = Lab::decode(&mut d)?;
+        let loci = &r.schema.loci;
+        let allele = |i: usize, v: u32| {
+            u16::try_from(v)
+                .ok()
+                .filter(|&a| usize::from(a) < loci[i].alleles.len())
+                .ok_or_else(|| "模板性状错误".to_owned())
+        };
+        let mut templates = Templates::default();
+        let picks = d.u32()? as usize;
+        if picks != 0 && picks != loci.len() {
+            return Err("模板草稿长度错误".into());
+        }
+        for i in 0..picks {
+            templates.draft.push(match d.u32()? {
+                0 => None,
+                v => Some(allele(i, v - 1)?),
+            });
+        }
+        if d.u8()? != 0 {
+            let picks = (0..loci.len())
+                .map(|i| allele(i, d.u32()?))
+                .collect::<Result<_, _>>()?;
+            templates.written = Some(Template {
+                kind: r.schema.kind.clone(),
+                picks,
+            });
+        }
+        let mut bytes_left = d.bytes()?;
+        let parts = Parts::decode_from(&mut bytes_left)?;
         let (milestones, last_job) = if d.is_empty() {
             (CultureMilestones::default(), JobKind::Sample)
         } else {
@@ -102,6 +149,8 @@ impl Station {
             lab_stall: None,
             last_job,
             milestones,
+            parts,
+            templates,
         };
         s.settle();
         if s.save() != bytes {

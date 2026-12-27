@@ -25,7 +25,9 @@ on:
       - 'tools/test_modern_pack.py'
       - 'tools/test_rigs.py'
       - 'tools/test_camera_atlas.py'
-      - 'crates/*/data/*.json'
+      # 贴图脚本和测试只读这几类数据；改脚本让它读别的数据时在这里和下面的判断里一起加。
+      - 'crates/*/data/*items*.json'
+      - 'crates/mw-fauna/data/*.json'
       - 'crates/*/data/themes/**'
       - 'crates/*/data/shards/**'
 permissions:
@@ -34,17 +36,19 @@ concurrency:
   group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  changes:
+  passed:
+    name: 材质包检查通过
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
-    outputs:
-      packs: ${{ steps.diff.outputs.packs }}
+    timeout-minutes: 25
     steps:
+      # 判断和测试放在同一个任务里：拆开的话每一步都要重新排队。
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        if: ${{ github.event_name != 'merge_group' }}
         with:
           persist-credentials: false
           fetch-depth: 2
       - id: diff
+        if: ${{ github.event_name != 'merge_group' }}
         env:
           KIND: ${{ github.event_name }}
         # 下面的路径要和上面 push 的一致。
@@ -68,32 +72,16 @@ jobs:
                 ':(glob)tools/test_modern_pack.py' \
                 ':(glob)tools/test_rigs.py' \
                 ':(glob)tools/test_camera_atlas.py' \
-                ':(glob)crates/*/data/*.json' \
+                ':(glob)crates/*/data/*items*.json' \
+                ':(glob)crates/mw-fauna/data/*.json' \
                 ':(glob)crates/*/data/themes/**' \
                 ':(glob)crates/*/data/shards/**')
               if [ -n "$files" ]; then echo "packs=1" >> "$GITHUB_OUTPUT"; fi ;;
           esac
-  packs:
-    needs: changes
-    if: ${{ needs.changes.outputs.packs == '1' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
       # 固定 Pillow 版本以保持矢量栅格化像素一致；PNG 对比解码像素以兼容不同 zlib 实现。
-      - run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
-      - run: |
+      - if: ${{ steps.diff.outputs.packs == '1' }}
+        run: python3 -m venv /tmp/pics && /tmp/pics/bin/pip install -q pillow==13.0.0 numpy==2.5.3
+      - if: ${{ steps.diff.outputs.packs == '1' }}
+        run: |
           /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
           PYTHONPATH=tools /tmp/pics/bin/python -W ignore -B -m unittest test_rigs test_camera_atlas
-  passed:
-    name: 材质包检查通过
-    needs: [changes, packs]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - run: |
-          test "${{ needs.changes.result }}" = success
-          test "${{ needs.packs.result }}" = success -o "${{ needs.packs.result }}" = skipped

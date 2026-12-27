@@ -50,6 +50,12 @@ copper_foil | plaque copper
 water_sludge | dust bronze
 sludge_cake | plaque bronze
 silicon_brick | ingot slate
+titanium_sand | dust slate
+titanium_sponge | lump steel
+magnesium | ingot pearl
+magnesium_chloride | dust pearl
+raw_silicon | lump slate
+polysilicon | lump glass
 aero_skin | plaque steel
 fuselage_section | plaque steel grid
 fuselage_painted | plaque slate grid
@@ -94,7 +100,7 @@ rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-glass_batch | sack slate
+glass_batch|flotation_reagent | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
@@ -115,10 +121,7 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-washed_.* | lump ~slate
-concentrate_.*|heavy_sand | dust ~steel
-flotation_reagent | sack amber
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|concentrate_.*|heavy_sand | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
@@ -132,7 +135,7 @@ ruin_scrap_valve|part_valve | plaque iron valve
 ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.* | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
 red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet
@@ -269,6 +272,7 @@ sigil_compress | plaque violet rune_b
 sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
+omni_instrument | plaque violet ~star
 vehicle_drone|glider | emblem teal fan
 vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
 rover_part_wheel | ring coal

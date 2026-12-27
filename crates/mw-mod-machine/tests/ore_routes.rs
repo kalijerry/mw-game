@@ -117,7 +117,7 @@ fn nickel_concentrate_gives_cobalt_through_matte() {
 }
 
 #[test]
-fn slag_red_mud_soot_and_sand_are_recovered() {
+fn slag_red_mud_soot_and_tailings_are_recovered() {
     let vanadium = batch(
         "base:assembler_t3",
         &[("slag", 8), ("lye", 1)],
@@ -132,10 +132,10 @@ fn slag_red_mud_soot_and_sand_are_recovered() {
     assert_eq!(gallium, [1]);
     let zinc = batch("base:separator_t3", &[("soot", 8)], &["powder_zinc"]);
     assert_eq!(zinc, [2]);
-    let sand = batch(
+    let heavy = batch(
         "base:washer_t3",
-        &[("sand", 8)],
+        &[("tailings", 8)],
         &["heavy_sand", "powder_quartz"],
     );
-    assert_eq!(sand, [1, 2]);
+    assert_eq!(heavy, [1, 2]);
 }

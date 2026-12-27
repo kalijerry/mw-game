@@ -5,6 +5,9 @@ pub use super::factory_query::MachineSnapshot;
 pub use super::handoff::{JournalMetricsSnapshot, JournalRetentionConfig};
 pub(crate) use super::mainline::MAINLINE_REQUEST;
 pub use super::mainline::MAX_MAINLINE_BYTES;
+pub use super::news::{News, Seen};
+pub use super::quest::sync::MAX_QUEST_BYTES;
+pub(crate) use super::quest::sync::QUEST_REQUEST;
 pub(crate) use super::service::inspect::INSPECT_REQUEST;
 pub use super::service::inspect::MAX_INSPECT_HISTORY;
 pub use super::service::optrace::MAX_OP_RECORDS;
@@ -12,7 +15,9 @@ pub(crate) use super::service::optrace::OPTRACE_REQUEST;
 pub use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS};
 pub use super::vault_query::VaultSnapshot;
 
+pub use mw_actions::chain::ChainRules;
 pub use mw_mainline::{MainlineHudSnapshot, MainlineVictorySummary};
+pub use mw_packs::quests::{Command as QuestCommand, Snapshot as QuestSnapshot};
 pub use mw_packs::server::{
     Handled, PackActor, PackTx, PackWorld, PendingTx, ServerPack, ServerPacks,
 };

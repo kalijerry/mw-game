@@ -106,10 +106,41 @@ impl Shape {
 /// 暖湿林里约八棵有一棵树脂树。
 const RESIN_ONE_IN: u64 = 8;
 
+/// 果树与特种树：（地貌，树种，每多少棵里出一棵）。排在前面的先掷。
+const RARE: [(Biome, Species, u64); 16] = [
+    (Biome::Meadow, Species::Fruit, 6),
+    (Biome::Meadow, Species::Nut, 8),
+    (Biome::Grove, Species::Nut, 6),
+    (Biome::Grove, Species::Fruit, 8),
+    (Biome::Highland, Species::Nut, 10),
+    (Biome::Highland, Species::Maple, 8),
+    (Biome::BirchForest, Species::Maple, 8),
+    (Biome::GoldenWood, Species::Maple, 6),
+    (Biome::Redwood, Species::Giant, 16),
+    (Biome::Rainforest, Species::Citrus, 8),
+    (Biome::FlowerPlain, Species::Citrus, 8),
+    (Biome::FlowerPlain, Species::Fruit, 6),
+    (Biome::Riverbank, Species::Palm, 6),
+    (Biome::Wetland, Species::Fruit, 8),
+    (Biome::Taiga, Species::Frost, 8),
+    (Biome::SnowRidge, Species::Frost, 6),
+];
+
+/// 这棵树是不是果树或特种树。各条用哈希的不同位段掷，互不挤占。
+fn rare(biome: Biome, h: u64) -> Option<Species> {
+    RARE.iter()
+        .enumerate()
+        .find(|(i, (at, _, one_in))| *at == biome && h.rotate_left(7 + *i as u32 * 3) % one_in == 0)
+        .map(|(_, r)| r.1)
+}
+
 /// 树种。
 pub fn species(biome: Biome, h: u64) -> Species {
     use Biome::*;
     let odd = h.rotate_left(20) & 1 == 0;
+    if let Some(found) = rare(biome, h) {
+        return found;
+    }
     match biome {
         SteamForest | Rainforest if h.rotate_left(44) % RESIN_ONE_IN == 0 => Species::Resin,
         Tundra | Taiga | SnowRidge => Species::Pine,
@@ -142,6 +173,16 @@ mod tests {
                 s.crown().iter().any(|(dy, _)| *dy >= 1),
                 "{s:?}：树顶要有叶"
             );
+        }
+    }
+
+    #[test]
+    fn every_rare_species_shows_up_in_its_biome() {
+        for (biome, wanted, _) in RARE {
+            let found = (0..4096u64)
+                .map(|n| crate::hash::hash2(7, 0x501, n as i64, -(n as i64)))
+                .any(|h| species(biome, h) == wanted);
+            assert!(found, "{biome:?} 长不出 {wanted:?}");
         }
     }
 }

@@ -6,6 +6,7 @@ mod build_area;
 mod build_flat;
 mod build_sculpt;
 mod build_village;
+mod chain_mine;
 mod clicks_bow;
 mod clicks_bow_cross;
 mod clicks_flight;

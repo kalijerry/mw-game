@@ -11,6 +11,7 @@ pub(super) fn launch(
     creative: bool,
     flat: bool,
     packs: PackSelection,
+    light: bool,
 ) -> Option<Launch> {
     let seed = seed_from_input(seed_text)?;
     let preset = preset(profile, flat);
@@ -24,6 +25,11 @@ pub(super) fn launch(
         profile,
         creative,
         packs: Some(packs),
+        edition: if light {
+            mw_play::Edition::Light
+        } else {
+            mw_play::Edition::Full
+        },
         is_new: true,
         preset,
     })

@@ -3,7 +3,8 @@
 use super::Book;
 use mw_items::source::Way;
 use mw_sandbox::mapping::{
-    item_for_block, DROP_OVERRIDES, LEAF_SAPLINGS, RENAMED, SEED_GRASS, SHEARS_HARVEST, WILD_SEEDS,
+    item_for_block, DROP_OVERRIDES, LEAF_FRUIT, LEAF_SAPLINGS, RENAMED, SEED_GRASS, SHEARS_HARVEST,
+    WILD_SEEDS,
 };
 
 const SHEARS: &str = "shears";
@@ -46,6 +47,11 @@ pub(super) fn add(b: &mut Book<'_>) {
     for (leaves, sapling) in LEAF_SAPLINGS {
         if let Some(from) = item_for_block(b.items, leaves) {
             b.add(sapling, Way::Mine, &[&from], "sapling");
+        }
+    }
+    for (leaves, fruit) in LEAF_FRUIT {
+        if let Some(from) = item_for_block(b.items, leaves) {
+            b.add(fruit, Way::Mine, &[&from], "fruit");
         }
     }
     #[cfg(feature = "farm")]
