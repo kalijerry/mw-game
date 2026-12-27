@@ -2,6 +2,7 @@
 
 use super::node::NodeCfg;
 use super::node_flight::{travel_ms, Flight};
+use super::node_pick::Pick;
 use super::*;
 use mw_logistics::belt::PACKET;
 use mw_logistics::logistics_transfer_nodes::{interval_ms, BOOST_MAX};
@@ -19,8 +20,24 @@ pub(super) struct Dest {
 }
 
 impl Dest {
+    /// 一包从节点出发送到这里的在途货。
+    pub(super) fn flight(&self, stack: Stack, at_ms: u64, kits: u8) -> Flight {
+        Flight {
+            dest: self.pos,
+            stack,
+            depart_ms: at_ms,
+            arrive_ms: at_ms + travel_ms(&self.path, kits),
+            path: self.path.iter().map(|&(p, _)| p).collect(),
+        }
+    }
+
+    /// 目的地的收货顺序。
+    pub(super) fn rank(&self) -> i8 {
+        self.store.read().unwrap_or_else(|e| e.into_inner()).rank()
+    }
+
     /// 这件物品还能送几件：不在名单里是 0，限量管按已有数量加上路上的算剩余。
-    fn room(&self, item: u32, on_the_way: u32) -> u32 {
+    pub(super) fn room(&self, item: u32, on_the_way: u32) -> u32 {
         if self.allow.iter().any(|l| !l.contains(&item)) {
             return 0;
         }
@@ -39,6 +56,8 @@ pub(super) struct NodeRun {
     pub(super) pos: BlockPos,
     /// 取回节点贴着的容器：有值时 `dests` 是供货方，货从它们抽出送到这里。
     pub(super) home: Option<BlockPos>,
+    /// 一包货送给哪个目的地。
+    pub(super) pick: Pick,
     pub(super) source: Shared<dyn ItemStore>,
     pub(super) dests: Vec<Dest>,
     pub(super) cfg: NodeCfg,
@@ -49,7 +68,7 @@ pub(super) struct NodeRun {
 }
 
 impl NodeRun {
-    fn on_the_way(&self, pos: BlockPos, item: u32) -> u32 {
+    pub(super) fn on_the_way(&self, pos: BlockPos, item: u32) -> u32 {
         self.flights
             .iter()
             .filter(|f| f.dest == pos && f.stack.item == item)
@@ -108,6 +127,9 @@ impl NodeRun {
         if let Some(home) = self.home {
             return self.fetch(at_ms, home);
         }
+        if self.sorted() {
+            return self.pull_picked(at_ms);
+        }
         let n = self.dests.len();
         if n == 0 {
             self.waiting = Some(Blocked::ReceiverFull);
@@ -134,14 +156,8 @@ impl NodeRun {
                 });
             }
             if send.count > 0 {
-                let ms = travel_ms(&d.path, self.cfg.kits);
-                self.flights.push(Flight {
-                    dest: d.pos,
-                    stack: send,
-                    depart_ms: at_ms,
-                    arrive_ms: at_ms + ms,
-                    path: d.path.iter().map(|&(p, _)| p).collect(),
-                });
+                let flight = d.flight(send, at_ms, self.cfg.kits);
+                self.flights.push(flight);
                 self.cfg.ptr = ((at + 1) % n) as u32;
                 self.waiting = None;
                 return;
@@ -201,6 +217,7 @@ impl NodeRun {
                 }),
             _ => 0,
         };
+        self.note_landing(f.dest, took, send);
         self.refused = took < f.stack.count;
         if self.refused {
             let rest = Stack {

@@ -202,6 +202,7 @@ mod craft;
 mod crew;
 mod cursor;
 mod datacenter;
+mod disk_setting;
 mod dispatch;
 mod external;
 mod farm_outputs;

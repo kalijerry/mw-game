@@ -4,6 +4,9 @@
 //! （项目主人 2026-12-24 同意删除重复项，物流件按 #4868 删）。
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
+mod biome;
+use biome::BIOME;
+
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
     "wheat",
@@ -256,6 +259,7 @@ pub fn retired_keys() -> impl Iterator<Item = String> {
             .chain(TOOLING)
             .chain(BIO)
             .chain(POWER)
+            .chain(BIOME)
             .chain(FARM)
             .chain(DUPLICATES)
             .chain(UNBUILT)
@@ -275,6 +279,7 @@ pub(super) fn is_retired(key: &str) -> bool {
         || TOOLING.contains(&key)
         || BIO.contains(&key)
         || POWER.contains(&key)
+        || BIOME.contains(&key)
         || FARM.contains(&key)
         || DUPLICATES.contains(&key)
         || UNBUILT.contains(&key)

@@ -19,6 +19,12 @@ const SIGNALS: &[&str] = &[
     "vehicle:travel_water",
     "vehicle:travel_air",
     "vehicle:hauled",
+    "farm:breed",
+    "farm:synth",
+    "farm:seed_bank",
+    "farm:gh_module",
+    "bee:specimen_take",
+    "bee:specimen_put",
 ];
 
 /// 宿主会上报、但只在固定地图里触发得了的计数。默认任务给普通世界用，写了就永远完不成。

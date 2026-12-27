@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use mw_diet::{menu::menu, PROVIDES};
 use mw_items::source::Way;
-use mw_mod_diet::{PREPS, STOVE_BLOCK};
+use mw_mod_diet::{prep_inputs, PREPS, STOVE_BLOCK};
 
 use super::Book;
 
@@ -41,7 +41,10 @@ pub(super) fn add(b: &mut Book<'_>) {
         let Some(ware) = cookware(b, process) else {
             continue;
         };
-        let mut needs = vec![raw; n as usize];
+        let mut needs: Vec<&str> = prep_inputs(made, raw, n)
+            .into_iter()
+            .flat_map(|(item, n)| (0..n).map(move |_| item))
+            .collect();
         needs.extend([stove, ware]);
         b.add(made, Way::Plant, &needs, "prep");
     }

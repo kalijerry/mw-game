@@ -19,7 +19,13 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }
-    for k in ["fertilizer", "nitro_compound", "tnt", "soda_ash"] {
+    for k in [
+        "fertilizer",
+        "nitro_compound",
+        "tnt",
+        "soda_ash",
+        "oxidizer",
+    ] {
         assert!(have.contains(k), "做不出 {k}");
     }
 }
@@ -68,4 +74,26 @@ fn the_pressure_loop_trades_catalyst_for_tier_and_power() {
     assert!(!plain.items_in.is_empty() && looped.items_in.is_empty());
     assert_eq!(looped.min_tier, 4);
     assert!(looped.energy > plain.energy);
+}
+
+/// 吸收塔用更少的氨出同样多的硝酸，代价是多耗氧，且要四档控制器。
+#[test]
+fn the_absorption_tower_saves_ammonia_and_spends_oxygen() {
+    let book = mw_content::station_book().unwrap();
+    let nitric: Vec<_> = (book.fluids().iter())
+        .filter(|r| r.fluids_out.iter().any(|(f, _)| f == "nitric_acid"))
+        .collect();
+    let [plain, tower] = nitric[..] else {
+        panic!("硝酸应有直接氧化与吸收塔两种做法");
+    };
+    let ml = |r: &mw_items::FluidRecipe, key: &str| {
+        r.fluids_in
+            .iter()
+            .find(|(f, _)| f == key)
+            .map_or(0, |i| i.1)
+    };
+    assert_eq!(tower.min_tier, 4);
+    assert!(ml(tower, "ammonia") < ml(plain, "ammonia"));
+    assert!(ml(tower, "oxygen") >= ml(plain, "oxygen"));
+    assert_eq!(tower.fluids_out, plain.fluids_out);
 }
