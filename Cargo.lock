@@ -2009,6 +2009,7 @@ dependencies = [
  "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-physics",
+ "mw-quest",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",

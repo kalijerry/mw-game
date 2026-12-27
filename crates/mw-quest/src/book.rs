@@ -1,5 +1,7 @@
 //! 把各层叠成一本书。自定义内容写错时记下问题并绕开，不让世界打不开。
 
+use crate::graph::stuck;
+use crate::index::Index;
 use crate::{Chapter, Layer, Quest, Reward, Task};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,6 +19,7 @@ pub struct Problem {
 pub struct Book {
     chapters: Vec<Chapter>,
     quests: BTreeMap<String, Quest>,
+    pub(crate) index: Index,
 }
 
 fn valid_id(id: &str) -> bool {
@@ -126,7 +129,13 @@ impl Book {
         }
         let mut chapters: Vec<_> = chapters.into_values().collect();
         chapters.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
-        (Book { chapters, quests }, problems)
+        let index = Index::new(quests.values());
+        let book = Book {
+            chapters,
+            quests,
+            index,
+        };
+        (book, problems)
     }
 
     /// 章节，按章节栏里的顺序。
@@ -142,48 +151,5 @@ impl Book {
     /// 按标识找任务。
     pub fn quest(&self, id: &str) -> Option<&Quest> {
         self.quests.get(id)
-    }
-}
-
-/// 把能解开的任务一批批解开，剩下解不开的每次挑一个在环上的。
-fn stuck(quests: &BTreeMap<String, Quest>) -> Vec<String> {
-    let mut open: BTreeSet<&str> = BTreeSet::new();
-    let mut cut = Vec::new();
-    loop {
-        let before = open.len();
-        for (id, q) in quests {
-            let met = q
-                .requires
-                .iter()
-                .filter(|r| open.contains(r.as_str()))
-                .count();
-            let want = q
-                .need
-                .map_or(q.requires.len(), |n| (n as usize).min(q.requires.len()));
-            if met >= want {
-                open.insert(id);
-            }
-        }
-        if open.len() == quests.len() {
-            return cut;
-        }
-        if open.len() > before {
-            continue;
-        }
-        // 沿着没解开的前置往回走，第一个重复到的任务一定在环上。
-        let Some(mut at) = quests.keys().find(|id| !open.contains(id.as_str())) else {
-            return cut;
-        };
-        let mut walked = BTreeSet::new();
-        while walked.insert(at) {
-            let next = quests[at]
-                .requires
-                .iter()
-                .find(|r| !open.contains(r.as_str()));
-            let Some(next) = next else { break };
-            at = next;
-        }
-        open.insert(at);
-        cut.push(at.clone());
     }
 }
