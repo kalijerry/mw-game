@@ -7,14 +7,13 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use mw_world::BlockPos;
 
+use crate::feed::Held;
 use crate::order::{Io, Kind, Order, MAX_ORDERS, QTYS};
 use crate::site::Net;
 use crate::{split, Item};
 
 /// 多久重新拆一次单，毫秒。
 pub(crate) const REPLAN_MS: u64 = 10_000;
-/// 一次给一座厂送够做多久的料，毫秒；最慢的一环送双份。
-const LOT_MS: u64 = 20_000;
 /// 厂房闲着这么久还没交货，就当那批料做不出来了，毫秒。
 const QUIET_MS: u64 = 30_000;
 /// 最多给几种货留备货。
@@ -37,7 +36,7 @@ pub(crate) struct Line {
     pub waiting: bool,
 }
 
-type LineKey = (BlockPos, Item);
+pub(crate) type LineKey = (BlockPos, Item);
 
 /// 一张统筹台的全部状态。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -104,8 +103,22 @@ impl Desk {
         }
     }
 
+    /// 别处送来了 `goods`：缺的那几种少缺一些，不等下次拆单。
+    pub fn landed(&mut self, goods: &BTreeMap<Item, u64>) {
+        self.short.retain(|item, n| {
+            *n = n.saturating_sub(goods.get(item).copied().unwrap_or(0));
+            *n > 0
+        });
+    }
+
     /// 走一秒。`asks` 是别的维度要这张网供的货。
-    pub fn tick(&mut self, net: &Net, asks: &BTreeMap<Item, u64>, io: &mut dyn Io) {
+    pub fn tick(
+        &mut self,
+        net: &Net,
+        asks: &BTreeMap<Item, u64>,
+        held: &mut Held,
+        io: &mut dyn Io,
+    ) {
         self.collect(net, io);
         self.settle(net);
         if self.orders.front().is_some_and(|o| o.made >= o.qty) {
@@ -120,7 +133,7 @@ impl Desk {
             self.volunteer(net, asks, io);
             self.replan(net, io);
         }
-        self.feed(net, io);
+        self.feed(net, held, io);
         self.lines.retain(|_, l| l.left > 0 || l.in_work > 0);
     }
 
@@ -209,10 +222,12 @@ impl Desk {
             let line = self.lines.entry(key).or_default();
             (line.left, line.ms) = (task.qty, task.ms);
         }
-        for &item in plan.short.keys() {
-            let all = plan.uses.get(&item).copied().unwrap_or(0);
-            io.restock(net.desk, item, all);
-        }
+        // 工艺卡接得下的不算缺。
+        self.short = plan.short;
+        self.short.retain(|item, _| {
+            let all = plan.uses.get(item).copied().unwrap_or(0);
+            !io.restock(net.desk, *item, all)
+        });
         // 一样慢时先管上游的。
         let slowest = plan
             .tasks
@@ -221,7 +236,6 @@ impl Desk {
             .max_by_key(|t| t.ms)
             .map(|t| (net.floors[t.floor].terminal, t.item));
         self.slowest = slowest;
-        self.short = plan.short;
         // 最慢的一环断了货，下游就得干等：这种货记下来，以后闲时备着。
         if let Some((_, item)) = slowest.filter(|s| s.1 != order.item) {
             if order.kind == Kind::Own && io.stock(net.desk, item) == 0 {
@@ -244,42 +258,4 @@ impl Desk {
             }
         }
     }
-
-    /// 最慢的一环先挑料，其余按还要做多久排。
-    fn feed(&mut self, net: &Net, io: &mut dyn Io) {
-        let mut turn: Vec<LineKey> = self.lines.keys().copied().collect();
-        let slowest = self.slowest;
-        turn.sort_by_key(|k| (Some(*k) != slowest, std::cmp::Reverse(self.lines[k].ms), *k));
-        for key in turn {
-            let Some(line) = self.lines.get_mut(&key).filter(|l| l.left > 0) else {
-                continue;
-            };
-            let Some(floor) = net.floors.iter().find(|f| f.terminal == key.0) else {
-                line.waiting = true;
-                continue;
-            };
-            let lots = if Some(key) == slowest { 2 } else { 1 };
-            let lot = lot(line.left, line.ms);
-            if line.in_work >= lot * lots {
-                line.waiting = false;
-                continue;
-            }
-            let Some(load) = floor.load(key.1, lot) else {
-                continue;
-            };
-            line.waiting = !io.feed(&floor.feeds, &load.inputs);
-            if !line.waiting {
-                line.ms -= line.ms * lot / line.left;
-                line.left -= lot;
-                line.in_work += lot;
-                line.quiet_ms = 0;
-            }
-        }
-    }
-}
-
-/// 一次送几件的料：够做 [`LOT_MS`]，至少一件。
-fn lot(left: u64, ms: u64) -> u64 {
-    let n = u128::from(left) * u128::from(LOT_MS) / u128::from(ms.max(1));
-    (n as u64).clamp(1, left)
 }

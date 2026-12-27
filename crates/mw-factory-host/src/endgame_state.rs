@@ -130,6 +130,7 @@ impl FactoryState {
     pub fn press_endgame(&mut self, p: BlockPos, key: &str) -> bool {
         node(key).is_some_and(|n| self.catalyst_forges.toggle_node(p, n))
             || self.press_gravity(p, key)
+            || self.press_works(p, key)
     }
 
     /// 那里有没有这个按钮：终局设备或站点。
@@ -140,7 +141,9 @@ impl FactoryState {
                 .reading(p)
                 .is_some_and(|r| r.can_toggle(n));
         }
-        self.gravity_pressable(p, key) || self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
+        self.gravity_pressable(p, key)
+            || self.works_pressable(p, key)
+            || self.sites.as_ref().is_some_and(|s| s.pressable(p, key))
     }
 
     /// 按下 `p` 处页面上的按钮。窗口和进程内布景都走这里。

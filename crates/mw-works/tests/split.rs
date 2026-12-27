@@ -12,6 +12,8 @@ fn step(input: &[(u32, u64)], output: (u32, u64), ms: u64, units: u64) -> Step {
     Step {
         inputs: input.to_vec(),
         outputs: vec![output],
+        fluids_in: Vec::new(),
+        fluids_out: Vec::new(),
         ms,
         units,
     }
@@ -89,4 +91,19 @@ fn finished_goods_in_stock_do_not_shrink_an_order() {
     let plan = split(PLATE, 5, &floors, &mut |_| 100).unwrap();
     assert_eq!(plan.tasks[0].qty, 5);
     assert!(split(GEAR, 5, &floors, &mut |_| 100).is_none());
+}
+
+#[test]
+fn fluids_carry_the_need_back_to_the_ore() {
+    const IRON: u32 = 1;
+    const OXYGEN: u32 = 2;
+    // 3 矿 → 200 毫升铁水；100 毫升铁水加外接的氧气 → 2 板。流体和固体的编号可以相同。
+    let mut melt = step(&[(ORE, 3)], (GEAR, 1), 6_000, 1);
+    melt.fluids_out = vec![(IRON, 200)];
+    let mut cast = step(&[], (PLATE, 2), 1_000, 1);
+    cast.fluids_in = vec![(IRON, 100), (OXYGEN, 50)];
+    // 10 板要 5 批，500 毫升铁水，3 炉，9 份矿；炼铁 18 秒，浇铸 5 秒。
+    let load = floor(0, vec![melt, cast]).load(PLATE, 10).unwrap();
+    assert_eq!(load.inputs.into_iter().collect::<Vec<_>>(), [(ORE, 9)]);
+    assert_eq!(load.ms, 18_000);
 }

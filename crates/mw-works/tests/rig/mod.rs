@@ -8,6 +8,8 @@ use mw_world::{BlockDef, BlockPos, Chunk, World};
 pub const ORE: u32 = 1;
 pub const PLATE: u32 = 2;
 pub const MOTOR: u32 = 3;
+/// 比一台电机要的板还少，一份料得分几次塞。
+const PORT: u64 = 3;
 
 pub const DESK: BlockPos = BlockPos::new(0, 64, 0);
 
@@ -16,6 +18,8 @@ pub fn plate_step() -> Step {
     Step {
         inputs: vec![(ORE, 1)],
         outputs: vec![(PLATE, 1)],
+        fluids_in: Vec::new(),
+        fluids_out: Vec::new(),
         ms: 1_000,
         units: 1,
     }
@@ -26,6 +30,8 @@ fn motor_step() -> Step {
     Step {
         inputs: vec![(PLATE, 4)],
         outputs: vec![(MOTOR, 1)],
+        fluids_in: Vec::new(),
+        fluids_out: Vec::new(),
         ms: 2_000,
         units: 1,
     }
@@ -59,10 +65,7 @@ impl Io for Hands<'_> {
         self.stock.get(&item).copied().unwrap_or(0)
     }
 
-    fn feed(&mut self, gates: &[BlockPos], goods: &BTreeMap<u32, u64>) -> bool {
-        let Some(plant) = (self.plants.iter_mut()).find(|p| p.floor.feeds == gates) else {
-            return false;
-        };
+    fn take(&mut self, _: BlockPos, goods: &BTreeMap<u32, u64>) -> bool {
         if goods
             .iter()
             .any(|(i, n)| self.stock.get(i).unwrap_or(&0) < n)
@@ -71,9 +74,21 @@ impl Io for Hands<'_> {
         }
         for (item, n) in goods {
             *self.stock.get_mut(item).unwrap() -= n;
-            *plant.inside.entry(*item).or_default() += n;
         }
         true
+    }
+
+    fn give(&mut self, _: BlockPos, item: u32, n: u64) -> u64 {
+        *self.stock.entry(item).or_default() += n;
+        n
+    }
+
+    /// 进料口一秒最多过 [`PORT`] 件。
+    fn fill(&mut self, gate: BlockPos, item: u32, n: u64) -> u64 {
+        let plant = self.plants.iter_mut().find(|p| p.floor.feeds == [gate]);
+        let n = n.min(PORT);
+        *plant.unwrap().inside.entry(item).or_default() += n;
+        n
     }
 
     fn collect(&mut self, gate: BlockPos) -> Vec<(u32, u64)> {
@@ -87,9 +102,10 @@ impl Io for Hands<'_> {
         vec![(item, n)]
     }
 
-    fn restock(&mut self, _: BlockPos, item: u32, target: u64) {
+    fn restock(&mut self, _: BlockPos, item: u32, target: u64) -> bool {
         let asked = self.restocks.entry(item).or_default();
         *asked = target.max(*asked);
+        false
     }
 }
 
@@ -146,6 +162,13 @@ impl Rig {
         self.plants.retain(|p| p.floor.terminal != terminal);
     }
 
+    /// 第 `x` 座厂已经收下、还没用掉的料。
+    pub fn inside(&self, x: i32) -> u64 {
+        let at = BlockPos::new(x.into(), 64, 0);
+        let plant = self.plants.iter().find(|p| p.floor.terminal == at);
+        plant.map_or(0, |p| p.inside.values().sum())
+    }
+
     pub fn stocked(&self, item: u32) -> u64 {
         self.stock.get(&item).copied().unwrap_or(0)
     }
@@ -161,7 +184,7 @@ impl Rig {
     pub fn run(&mut self, seconds: u32) {
         for _ in 0..seconds {
             self.plants.iter_mut().for_each(Plant::second);
-            if !self.works.due(1_000) {
+            if self.works.due(1_000) == 0 {
                 continue;
             }
             let floors = self.plants.iter().map(|p| p.floor.clone()).collect();

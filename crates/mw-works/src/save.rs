@@ -1,4 +1,5 @@
 //! 存档：物品按名字存，方块表和物品表换了编号也读得回来。
+//! 别的维度要什么（[`Works::set_asks`]）由宿主每次推进前重给，不存。
 
 use std::collections::BTreeMap;
 
@@ -30,10 +31,10 @@ impl Works {
             w.pos(pos);
             write_desk(&mut w, desk, name);
         }
-        w.u32(self.asks.len() as u32);
-        for (&pos, asks) in &self.asks {
+        w.u32(self.held.len() as u32);
+        for (&pos, goods) in &self.held {
             w.pos(pos);
-            write_goods(&mut w, asks, name);
+            write_goods(&mut w, goods, name);
         }
         w.finish()
     }
@@ -65,10 +66,10 @@ impl Works {
             let pos = r.pos()?;
             desks.insert(pos, read_desk(&mut r, id)?);
         }
-        let mut asks: BTreeMap<BlockPos, _> = BTreeMap::new();
+        let mut held: BTreeMap<BlockPos, _> = BTreeMap::new();
         for _ in 0..rows(&mut r)? {
             let pos = r.pos()?;
-            asks.insert(pos, read_goods(&mut r, id)?);
+            held.insert(pos, read_goods(&mut r, id)?);
         }
         if !r.is_empty() {
             return Err("统筹存档末尾有多余数据".into());
@@ -78,7 +79,7 @@ impl Works {
             return Err("统筹台和方块对不上".into());
         }
         (self.carry_ms, self.placed) = (carry_ms, placed);
-        (self.desks, self.asks) = (desks, asks);
+        (self.desks, self.held) = (desks, held);
         Ok(())
     }
 }

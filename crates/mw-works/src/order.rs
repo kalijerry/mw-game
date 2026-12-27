@@ -15,12 +15,16 @@ pub const QTYS: [u64; 7] = [1, 8, 64, 256, 1_024, 4_096, 16_384];
 pub trait Io {
     /// `at` 所在库网里某种货有几件。
     fn stock(&mut self, at: BlockPos, item: Item) -> u64;
-    /// 从库网取齐这些料送进进料口：要么全送进去，要么什么都不动，返回 `false`。
-    fn feed(&mut self, gates: &[BlockPos], goods: &BTreeMap<Item, u64>) -> bool;
+    /// 从 `at` 所在库网取齐这些料：要么全取出来，要么什么都不动，返回 `false`。
+    fn take(&mut self, at: BlockPos, goods: &BTreeMap<Item, u64>) -> bool;
+    /// 把货放回 `at` 所在库网，返回放下几件。
+    fn give(&mut self, at: BlockPos, item: Item, n: u64) -> u64;
+    /// 把料塞进厂务口旁边的进料口，返回塞下几件。
+    fn fill(&mut self, gate: BlockPos, item: Item, n: u64) -> u64;
     /// 把出料口里的货收进库网，返回收下的。
     fn collect(&mut self, gate: BlockPos) -> Vec<(Item, u64)>;
-    /// 请库网用工艺卡把某种料补到 `target` 件；没有卡或做不了就什么也不做。
-    fn restock(&mut self, at: BlockPos, item: Item, target: u64);
+    /// 请库网用工艺卡把某种料补到 `target` 件；没有卡或做不了返回 `false`。
+    fn restock(&mut self, at: BlockPos, item: Item, target: u64) -> bool;
 }
 
 /// 总单从哪来。

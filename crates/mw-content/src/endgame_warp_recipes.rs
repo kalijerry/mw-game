@@ -106,16 +106,6 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
 const GAP_RECIPES: &[(&str, &str, u64, Inputs)] = &[
     (
         "assembler",
-        "bulk_packer",
-        1,
-        &[
-            ("casing_t5", 4),
-            ("control_board_t5", 2),
-            ("actuator_t5", 2),
-        ],
-    ),
-    (
-        "assembler",
         "dense_core_unsealer",
         1,
         &[
@@ -124,24 +114,6 @@ const GAP_RECIPES: &[(&str, &str, u64, Inputs)] = &[
             ("actuator_t5", 2),
             ("drive_t5", 1),
         ],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t5",
-        4,
-        &[("plate_steel", 4), ("plate_aluminum", 2)],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t6",
-        2,
-        &[("bulk_capsule_t5", 2), ("plate_tungsten", 2)],
-    ),
-    (
-        "assembler",
-        "bulk_capsule_t7",
-        2,
-        &[("bulk_capsule_t6", 2), ("catalyst_alloy_plate", 2)],
     ),
     (
         "assembler",

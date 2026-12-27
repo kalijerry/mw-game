@@ -34,6 +34,7 @@ mod endgame_scale;
 mod endgame_vault_parts;
 mod endgame_warp_parts;
 pub mod endgame_warp_recipes;
+mod endgame_works;
 mod fluids;
 mod giant_items;
 pub mod logistics_blocks;

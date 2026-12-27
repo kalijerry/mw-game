@@ -158,3 +158,17 @@ fn saving_midway_changes_nothing() {
     assert!(twin.works.load(&bytes[..bytes.len() - 1], &id).is_err());
     assert_eq!(Block::ALL.len(), 4);
 }
+
+/// 拆厂房不丢料：厂务口手上的放回库网。
+#[test]
+fn goods_in_a_gate_come_back_when_its_floor_is_gone() {
+    let mut rig = Rig::new();
+    rig.stock.insert(PLATE, 40);
+    rig.order(MOTOR, 8);
+    rig.run(2);
+    assert!(rig.stocked(PLATE) < 40);
+    let inside = rig.inside(2);
+    rig.remove_floor(BlockPos::new(2, 64, 0));
+    rig.run(2);
+    assert_eq!(rig.stocked(PLATE) + inside, 40);
+}

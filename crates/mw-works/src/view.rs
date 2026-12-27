@@ -13,7 +13,7 @@ use crate::{Item, Order, Works};
 pub enum DeskState {
     /// 没接电或电不够。
     NoPower,
-    /// 同一张库网里已经有别的统筹台在管。
+    /// 没连上有盘的库网，或同一张库网里已经有别的统筹台在管。
     Spare,
     /// 库网里没有装了厂务口的厂房。
     NoFloor,

@@ -97,7 +97,7 @@ pub fn register_extra_blocks(
         }
         ids.push(mw_machine::machine_bodies::register_machine(reg, def)?);
     }
-    // 批量钻机、并行熔炉、跃迁门核心和引力加工设备不在分片里，跟着终局分组接在占位方块之后。
+    // 批量钻机、并行熔炉、跃迁门核心、引力加工设备和统筹台不在分片里，跟着终局分组接在占位方块之后。
     if groups.iter().any(|g| g.name == DRILL_GROUP) {
         use crate::endgame_recipes::{BULK_FURNACE_KEYS, DRILL_KEYS};
         use crate::endgame_warp_recipes::WARP_GATE_CORE_KEY;
@@ -106,6 +106,7 @@ pub fn register_extra_blocks(
             .chain(BULK_FURNACE_KEYS)
             .chain([WARP_GATE_CORE_KEY])
             .chain(crate::endgame_degenerate::GRAVITY_KEYS)
+            .chain(crate::endgame_works::WORKS_KEYS)
         {
             let id = format!("base:{key}");
             if reg.lookup(&id).is_none() {

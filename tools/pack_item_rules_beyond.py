@@ -15,6 +15,12 @@ ceramic_green | plate pearl
 ceramic_substrate | plate glass grid
 rotor_blank | rod slate
 rotor_ground | gear slate
+works_link_card | card teal chip
+works_solver | card violet chip
+capsule_shell | capsule steel
+capsule_beacon | device amber
+launch_rail | rod violet
+catch_ring | gear ~teal
 warp_truss | plaque steel gear
 warp_footing | lump slate
 warp_ring_rail | gear ~steel

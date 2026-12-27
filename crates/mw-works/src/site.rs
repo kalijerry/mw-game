@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, WorldEvent};
 
 use crate::desk::Desk;
-use crate::order::{Io, QTYS};
+use crate::feed::Held;
+use crate::order::{Kind, MAX_ORDERS, QTYS};
 use crate::{Floor, Item};
 
 /// 频道号从 0 到这里减一。
@@ -77,6 +78,10 @@ pub struct Works {
     pub(crate) desks: BTreeMap<BlockPos, Desk>,
     /// 别的维度要各张网供的货，按打包器记。
     pub(crate) asks: BTreeMap<BlockPos, BTreeMap<Item, u64>>,
+    /// 厂务口手上的料。
+    pub(crate) held: Held,
+    /// 拆掉的厂务口手上的料，等宿主取走。
+    pub(crate) spilled: Vec<(BlockPos, BTreeMap<Item, u64>)>,
     pub(crate) carry_ms: u64,
     /// 同一张网里已经有别的统筹台在管的那些。
     pub(crate) spare: BTreeSet<BlockPos>,
@@ -139,6 +144,8 @@ impl Works {
         self.placed.remove(&pos);
         self.desks.remove(&pos);
         self.asks.remove(&pos);
+        self.spilled
+            .extend(self.held.remove(&pos).map(|h| (pos, h)));
         let Some(block) = block else {
             return;
         };
@@ -194,58 +201,34 @@ impl Works {
         self.asks = asks;
     }
 
-    /// `desk` 正在做的总单还缺哪些没厂会做的料。
+    /// 告诉统筹台：别处送来的货进了它的库网。
+    pub fn landed(&mut self, desk: BlockPos, goods: &BTreeMap<Item, u64>) {
+        if let Some(desk) = self.desks.get_mut(&desk) {
+            desk.landed(goods);
+        }
+    }
+
+    /// `desk` 正在做的总单还缺哪些没厂会做、工艺卡也补不了的料。
     pub fn shorts(&self, desk: BlockPos) -> impl Iterator<Item = (Item, u64)> + '_ {
         let desk = self.desks.get(&desk).into_iter();
         desk.flat_map(|d| d.short.iter().map(|(&i, &n)| (i, n)))
     }
 
-    /// 过 `ms` 毫秒；凑满一秒返回真，宿主接着用 [`Works::tick`] 走这一秒。
-    pub fn due(&mut self, ms: u64) -> bool {
-        self.carry_ms += ms;
-        if self.carry_ms < 1_000 {
-            return false;
-        }
-        self.carry_ms %= 1_000;
-        !self.desks.is_empty()
-    }
-
-    /// 走一秒。`nets` 里每张库网只列一张管事的统筹台；`feeds` 说每台打包器归哪张统筹台。
-    /// 没通电的台子停下，份额留着。
-    pub fn tick(&mut self, nets: &[Net], feeds: &BTreeMap<BlockPos, BlockPos>, io: &mut dyn Io) {
-        let lead: BTreeSet<BlockPos> = nets.iter().map(|n| n.desk).collect();
-        self.spare = self.desks.keys().copied().collect();
-        self.spare.retain(|d| !lead.contains(d));
-        for net in nets {
-            if !self.placed.get(&net.desk).is_some_and(|p| p.powered) {
-                continue;
-            }
-            let mut asks: BTreeMap<Item, u64> = BTreeMap::new();
-            let mine = feeds.iter().filter(|(_, d)| **d == net.desk);
-            for wants in mine.filter_map(|(packer, _)| self.asks.get(packer)) {
-                for (&item, &n) in wants {
-                    *asks.entry(item).or_default() += n;
-                }
-            }
-            if let Some(desk) = self.desks.get_mut(&net.desk) {
-                desk.tick(net, &asks, io);
-            }
-        }
-    }
-
-    /// 取走上次以来做完的玩家总单数和补产次数，给任务书记账。
-    pub fn take_milestones(&mut self) -> (u32, u32) {
-        let mut out = (0, 0);
-        for desk in self.desks.values_mut() {
-            out.0 += std::mem::take(&mut desk.finished);
-            out.1 += std::mem::take(&mut desk.boosts);
-        }
-        out
-    }
-
     /// 下一张总单要 `item`；排满了、或那里不是统筹台时返回 `false`。
     pub fn place(&mut self, desk: BlockPos, item: Item) -> bool {
         self.desks.get_mut(&desk).is_some_and(|d| d.place(item))
+    }
+
+    /// `desk` 处还能不能再排一张玩家的总单。
+    pub fn can_place(&self, desk: BlockPos) -> bool {
+        let own = |d: &Desk| d.orders.iter().filter(|o| o.kind == Kind::Own).count();
+        self.desks.get(&desk).is_some_and(|d| own(d) < MAX_ORDERS)
+    }
+
+    /// `desk` 处有没有总单可撤。
+    pub fn can_cancel(&self, desk: BlockPos) -> bool {
+        let desk = self.desks.get(&desk);
+        desk.is_some_and(|d| !d.orders.is_empty())
     }
 
     /// 撤掉正在做的总单。

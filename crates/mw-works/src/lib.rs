@@ -12,14 +12,16 @@
 
 pub mod capsule;
 mod desk;
+mod feed;
 mod floor;
 mod order;
+mod run;
 mod save;
 mod site;
 mod split;
 mod view;
 
-pub use floor::{Floor, Load, Step};
+pub use floor::{Floor, Fluid, Load, Step};
 pub use order::{Io, Kind, Order, MAX_ORDERS, QTYS};
 pub use site::{Block, Net, Works, CHANNELS, DESK_POWER, PACKER_POWER, UNPACKER_POWER};
 pub use split::{split, Split, Task};

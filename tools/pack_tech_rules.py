@@ -53,6 +53,8 @@ catalyst_forge_energy_port|culture_vat_port_power|greenhouse_port_power | hull p
 catalyst_forge_coil | hull port coil copper
 catalyst_forge_shell|tower_layer | hull shell bricks teal
 catalyst_forge_controller | hull control flame teal
+works_desk | pearl machine screen teal
+works_gate | pearl machine box_in teal
 gravity_press | hull machine crystal violet
 gravity_anchor.* | hull shell tower violet
 field_buffer | hull machine tank teal
