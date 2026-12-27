@@ -150,6 +150,7 @@ mod motor;
 mod node;
 mod node_flight;
 mod node_net;
+mod node_pick;
 mod node_run;
 mod node_save;
 mod rebuild;
