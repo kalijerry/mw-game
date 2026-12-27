@@ -69,6 +69,17 @@ impl Bot {
         })
     }
 
+    /// 整机占的全部格子，含主格。
+    pub(super) fn body_cells(&self, home: BlockPos) -> Vec<BlockPos> {
+        let registry = self.game.registry();
+        let block = self.game.block(home);
+        let mut out = vec![home];
+        if let Some(Body::Home(cells)) = block.and_then(|b| registry.body(b)) {
+            out.extend(cells.iter().map(|c| home.offset(c.at)));
+        }
+        out
+    }
+
     /// 摆接线里的一件。整机的朝向随放的人，所以先站到它背着 `dir` 的那一侧、同一线上。
     /// 那一线上不能先摆别的，否则挡住视线。
     pub(crate) fn place_link(&mut self, item: &str, at: BlockPos, dir: Dir) -> Result<(), Stuck> {

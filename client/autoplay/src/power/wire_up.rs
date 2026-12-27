@@ -48,6 +48,11 @@ impl Bot {
                     self.reach_to_place(p)?;
                 }
                 self.place_link(l.item, p, d)?;
+                // 整机别的格也算自己的：走路清理时不许挖，挖掉一格整件就没了。
+                for c in self.link_cells(l.item, d).into_iter().skip(1) {
+                    let q = p.offset(c);
+                    self.mine.insert([q.x, q.y, q.z]);
+                }
             }
             return Ok(());
         }

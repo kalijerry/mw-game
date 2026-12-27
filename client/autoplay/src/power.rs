@@ -170,9 +170,8 @@ impl Bot {
         let mut next = vec![at];
         let mut seen = Vec::new();
         while let Some(p) = next.pop() {
-            // 变压器只靠电缆连别的东西：从它身上只走向电缆和它自己别的格。
-            let home = self.game.machine_home(p);
-            let through = is_transformer_name(self.name(home));
+            // 变压器只靠电缆连别的东西：从它身上只走向电缆。
+            let through = is_transformer_name(self.name(self.game.machine_home(p)));
             for q in FLAT.iter().map(|d| p.offset(*d)) {
                 // 整机的占位格按主格认。
                 let other = self.game.machine_home(q);
@@ -180,13 +179,11 @@ impl Bot {
                 if is_cable_name(name) && !cables.contains(&q) {
                     cables.push(q);
                     next.push(q);
-                } else if is_transformer_name(name) && !seen.contains(&q) {
-                    if through && other != home {
-                        continue;
-                    }
+                } else if is_transformer_name(name) && !through && !seen.contains(&other) {
                     // 变压器把两档电缆连起来，穿过去才找得到低压侧的发电机。
-                    seen.push(q);
-                    next.push(q);
+                    // 整机中间可能有空格，不能靠相邻摸过去，占的格子一次全收。
+                    seen.push(other);
+                    next.extend(self.body_cells(other));
                 } else if p != at && !through && is_generator_name(name) && !engines.contains(&q) {
                     engines.push(q);
                 }
