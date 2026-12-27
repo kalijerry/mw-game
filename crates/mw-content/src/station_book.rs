@@ -17,6 +17,7 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         ACID_CHEM_JSON,
         COKE_CHEM_JSON,
         STEAM_WATER_JSON,
+        crate::content_shell::BUCKET_CHEM_JSON,
         POWER_SHARD_JSON,
     ] {
         let d: Tier1 = serde_json::from_str(text)?;

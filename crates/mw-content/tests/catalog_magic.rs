@@ -27,7 +27,7 @@ fn magic_catalog_is_complete() {
     let batches = files("magic");
     assert_eq!(
         batches.iter().map(|b| b.entries.len()).collect::<Vec<_>>(),
-        [100, 98, 92, 96]
+        [100, 98, 92, 96, 17]
     );
 }
 

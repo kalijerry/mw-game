@@ -1003,6 +1003,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:brew_dregs",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:brew_mod_amplify",
       "texture": "item/parcel"
     },
@@ -7259,6 +7263,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_breath_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_breath_splash",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_carry",
       "texture": "item/parcel"
     },
@@ -7271,11 +7283,43 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_forage_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_forage_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_hardy",
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_hardy_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_hardy_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_heat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_heat_splash",
       "texture": "item/parcel"
     },
     {
@@ -7287,7 +7331,31 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:potion_light_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_light_strong",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:potion_swift",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_long",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_splash",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:potion_swift_strong",
       "texture": "item/parcel"
     },
     {

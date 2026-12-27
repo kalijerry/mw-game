@@ -109,6 +109,9 @@ pub use mw_mod_farm::{
     FarmDeviceView, FarmManagerView, GreenhouseView, DEVICE_PROBES, FARM_DEVICES_ID,
     FARM_MANAGER_ID, FRAME_BLOCK, GREENHOUSE_STATION_ID,
 };
+/// 谐木苗床。
+#[cfg(feature = "magic")]
+pub use mw_mod_magic::garden::{Garden, GARDEN_ID};
 #[cfg(feature = "magic")]
 pub use mw_mod_magic::{
     AltarView, BeamView, BrewView, DistillView, FurnaceView, GeneratorView, TableView, ALTAR_ID,
@@ -190,8 +193,8 @@ pub use site_page::add_machine_rows;
 pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
-    bay_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
-    SWITCH_OFF, SWITCH_ON,
+    bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page,
+    plant_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};
