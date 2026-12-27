@@ -106,3 +106,36 @@ fn a_second_fluid_gets_its_own_branch() {
     // 三次浇铸要 300 毫升氩，分离机每次出 250，要跑两次。
     assert_eq!(side_lots(&plan.side, plan.side_ml, 3), 2);
 }
+
+#[test]
+fn a_direct_source_beats_a_cheap_last_machine_with_a_long_tail() {
+    let mut fluids = table();
+    fluids.push(recipe("separator", &[], &[], &[("gas", 100)], &[]));
+    fluids.push(recipe("compressor", &[], &[], &[("air", 100)], &[]));
+    fluids.push(recipe(
+        "cooler",
+        &[("air", 100)],
+        &[],
+        &[("cold", 100)],
+        &[],
+    ));
+    fluids.push(recipe("tower", &[("cold", 100)], &[], &[("gas", 100)], &[]));
+    fluids.push(recipe("oven", &[("gas", 100)], &[], &[], &[("chip", 1)]));
+    let machine = |r: &FluidRecipe| r.station.clone();
+    // 末级的塔最便宜，但它前面还挂着两台。
+    let cost = |k: &str| match k {
+        "separator" | "compressor" => 3.0,
+        _ => 1.0,
+    };
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let line = book
+        .plan("chip", &inputs(&[("gas", 100)]), &[])
+        .unwrap()
+        .main;
+    let names: Vec<_> = line.iter().map(|s| s.machine.as_str()).collect();
+    assert_eq!(names, ["separator", "oven"]);
+}

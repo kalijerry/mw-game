@@ -97,31 +97,45 @@ impl Catalog<'_> {
         })
     }
 
-    /// 出 `fluid` 的最省的一条线。
+    /// 整条线的机器和投料加起来有多贵。
+    fn total(&self, line: &[Stage]) -> f64 {
+        line.iter()
+            .map(|s| {
+                let items = s.items.iter();
+                let items: f64 = items.map(|(k, n)| (self.cost)(k) * f64::from(*n)).sum();
+                items + (self.cost)(&s.machine)
+            })
+            .sum()
+    }
+
+    /// 出 `fluid` 的最省的一条线，按整条线的价钱比：只看末级会挑中后面挂着一长串
+    /// 前级的做法。倒桶不算来源，桶里的东西还是这种流体做出来的。
     fn source(&self, fluid: &str, used: &mut BTreeSet<String>) -> Result<Vec<Stage>, String> {
         if !used.insert(fluid.to_owned()) {
             return Err(format!("{fluid} 的做法绕成了圈"));
         }
-        let mut makers: Vec<&FluidRecipe> = self
+        let bucket = format!("bucket_{fluid}");
+        let makers = self
             .fluids
             .iter()
             .filter(|m| m.fluids_out.first().is_some_and(|(k, _)| k == fluid))
-            .filter(|m| self.price(m).is_finite())
-            .collect();
-        makers.sort_by(|a, b| self.price(a).total_cmp(&self.price(b)));
+            .filter(|m| m.items_in.iter().all(|(k, _)| *k != bucket))
+            .filter(|m| self.price(m).is_finite());
         let mut why = format!("{fluid} 没有拿得到的来源");
-        let mut found = None;
+        let mut found: Option<(Vec<Stage>, f64)> = None;
         for m in makers {
             match self.up(m, fluid, used) {
                 Ok(line) => {
-                    found = Some(line);
-                    break;
+                    let price = self.total(&line);
+                    if found.as_ref().is_none_or(|(_, was)| price < *was) {
+                        found = Some((line, price));
+                    }
                 }
                 Err(e) => why = e,
             }
         }
         used.remove(fluid);
-        found.ok_or(why)
+        found.map(|(line, _)| line).ok_or(why)
     }
 
     /// 以 `r` 收尾的直线，源头在前。
