@@ -276,39 +276,6 @@
       "optional": true
     },
     {
-      "id": "machine:potroom",
-      "chapter": "machine:electric_aluminum",
-      "title": {
-        "zh": "并排电解",
-        "en": "A row of cells"
-      },
-      "desc": {
-        "zh": "一台电解机喂不饱铸造机时就并排加。加之前看氧化铝和电跟不跟得上。",
-        "en": "Add cells when one cannot feed the casters, after checking alumina and power can keep up."
-      },
-      "pos": [
-        4,
-        2
-      ],
-      "requires": [
-        "machine:potline"
-      ],
-      "tasks": [
-        {
-          "type": "place",
-          "block": "electrolyzer_t3",
-          "count": 3
-        }
-      ],
-      "rewards": [
-        {
-          "type": "item",
-          "item": "alumina",
-          "count": 16
-        }
-      ]
-    },
-    {
       "id": "machine:shipment",
       "chapter": "machine:electric_aluminum",
       "title": {

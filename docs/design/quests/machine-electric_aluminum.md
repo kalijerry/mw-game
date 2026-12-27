@@ -1,6 +1,6 @@
 # 电气时代：铝（machine:electric_aluminum）
 
-共 24 个任务。本文件由任务数据生成，不要手改。
+共 23 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,6 @@
 | machine:alum_precipitator | 铝厂：分解槽 | machine:alum_digester | 放置 alum_precipitator_t4 ×1 | lye ×8 |
 | machine:ingot | 第一批铝锭 | machine:potline | 持有 ingot_aluminum ×16 | coke ×8 |
 | machine:rod | 铝杆 | machine:ingot | 持有 rod_aluminum ×16 | ingot_aluminum ×4 |
-| machine:potroom | 并排电解 | machine:potline | 放置 electrolyzer_t3 ×3 | alumina ×16 |
 | machine:alum_calciner | 铝厂：焙烧窑 | machine:alum_precipitator | 放置 alum_calciner_t4 ×1 | alumina ×16 |
 | machine:tube | 铝管（可选） | machine:ingot | 持有 tube_aluminum ×8 | 经验 30 |
 | machine:plate | 铝板 | machine:ingot | 持有 plate_aluminum ×32 | 经验 30 |
