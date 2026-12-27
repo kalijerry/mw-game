@@ -12,23 +12,31 @@ pub const MOB_ARCHER_KIND: &str = "base:mob_wanderer_ranged";
 pub const MOB_SHOCKER_KIND: &str = crate::later::SHOCKER_KIND;
 /// 瞬移幼体：中立，不攻击玩家；只把附近的震荡者推开，受袭后瞬移躲开，不造成伤害。
 pub const MOB_BLINKER_KIND: &str = crate::later::BLINKER_KIND;
-/// 所有敌怪种类：近战僵尸类、远程骷髅类、震荡者、瞬移幼体；只能在末尾追加，顺序决定生物编号。
-pub const MOB_KINDS: [&str; 4] = [
+/// 洞穴近战爬行者。
+pub const MOB_CRAWLER_KIND: &str = "base:mob_crawler";
+/// 洞穴翼行者，沿地面追击。
+pub const MOB_GLIDER_KIND: &str = "base:mob_glider";
+/// 所有敌怪种类；只能在末尾追加，顺序决定生物编号。
+pub const MOB_KINDS: [&str; 6] = [
     MOB_WANDERER_KIND,
     MOB_ARCHER_KIND,
     MOB_SHOCKER_KIND,
     MOB_BLINKER_KIND,
+    MOB_CRAWLER_KIND,
+    MOB_GLIDER_KIND,
 ];
 /// 工作犬：可驯服、不攻击、不会死亡，只吠叫提示敌人方位；不在敌怪种类表里，由 [`ACTOR_KINDS`] 一并登记。
 pub const HOUND_KIND: &str = crate::later::HOUND_KIND;
-/// 战斗包登记的全部生物种类：敌怪在前（顺序即编号），工作犬追加在末尾。
-pub const ACTOR_KINDS: [&str; 6] = [
+/// 战斗包登记的全部生物种类：新种类追加在末尾，保留原有编号。
+pub const ACTOR_KINDS: [&str; 8] = [
     MOB_WANDERER_KIND,
     MOB_ARCHER_KIND,
     MOB_SHOCKER_KIND,
     MOB_BLINKER_KIND,
     HOUND_KIND,
     super::arrows::ARROW_KIND,
+    MOB_CRAWLER_KIND,
+    MOB_GLIDER_KIND,
 ];
 /// 驯服工作犬喂的物品键名（物品表里的 `base:fat`）。
 pub const HOUND_TAME_ITEM: &str = "fat";
@@ -151,7 +159,9 @@ pub const COMBAT_ITEMS_JSON: &str = r#"{
     {"key": "stone_sword", "name": "石剑", "category": "tool", "max_stack": 1, "color": 9539988, "durability": 100},
     {"key": "copper_sword", "name": "铜剑", "category": "tool", "max_stack": 1, "color": 14850658, "durability": 140},
     {"key": "iron_sword", "name": "铁剑", "category": "tool", "max_stack": 1, "color": 12895428, "durability": 250},
-    {"key": "bone", "name": "骨头", "category": "material", "max_stack": 64, "color": 15263960}
+    {"key": "bone", "name": "骨头", "category": "material", "max_stack": 64, "color": 15263960},
+    {"key": "chitin", "name": "甲壳", "category": "material", "max_stack": 64, "color": 4554880},
+    {"key": "membrane", "name": "翼膜", "category": "material", "max_stack": 64, "color": 11766997}
   ]
 }"#;
 
