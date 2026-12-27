@@ -72,6 +72,7 @@ fn drones_haul_materials_from_the_depot_in_batches() {
     b.set([0, UP, -5], mw_crew::DEPOT_BLOCK).unwrap();
     b.beats(10).unwrap();
     let depot = b.at(0, UP, -5);
+    fill(b, depot, mw_crew::BUILDER_ITEM, 1);
     let count = missing(b, at);
     let need = need(b, at);
     for (key, n) in &need {
@@ -107,6 +108,8 @@ fn drones_take_from_the_vault_and_report_what_is_missing() {
     b.set([-1, UP, -5], "base:vault_term").unwrap();
     b.beats(20).unwrap();
     let (rack, term) = (b.at(-3, UP, -5), b.at(-1, UP, -5));
+    let depot = b.at(0, UP, -5);
+    fill(b, depot, mw_crew::BUILDER_ITEM, 1);
     b.hold("vault_disk_2", 1).unwrap();
     let insert = GearOp::RackInsert {
         slot: slot_of(b, "vault_disk_2"),

@@ -1,0 +1,11 @@
+{"fluid_recipes": [
+  {"key": "distill_rare_light", "station": "tower_t3", "inputs": [["nitrogen", 1000]], "outputs": [["nitrogen", 940], ["neon", 40], ["helium", 20]], "time_ms": 12000, "energy": 960},
+  {"key": "distill_rare_heavy", "station": "tower_t3", "inputs": [["oxygen", 1000]], "outputs": [["oxygen", 950], ["krypton", 40], ["xenon", 10]], "time_ms": 12000, "energy": 960},
+  {"key": "precool_air_recovered", "station": "chem_controller", "inputs": [["compressed_air", 1000], ["liquid_nitrogen", 200]], "outputs": [["chilled_air", 1000]], "time_ms": 2000, "energy": 80},
+  {"key": "liquefy_oxygen", "station": "chem_controller", "inputs": [["oxygen", 1000], ["liquid_nitrogen", 300]], "outputs": [["liquid_oxygen", 1000]], "time_ms": 6000, "energy": 240},
+  {"key": "oxidize_cumene_liquid", "station": "chem_controller", "inputs": [["cumene", 1000], ["liquid_oxygen", 500]], "outputs": [["cumene_peroxide", 1000]], "time_ms": 3000, "energy": 120},
+  {"key": "fill_krypton_lamp", "station": "chem_controller", "inputs": [["krypton", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["wire", 2], ["glass", 2], ["iron_plate", 1]], "item_outputs": [["ceiling_lamp", 4]]},
+  {"key": "fill_neon_lamp", "station": "chem_controller", "inputs": [["neon", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["glass", 2], ["wire", 2]], "item_outputs": [["deco_star_lamp", 4]]},
+  {"key": "fill_xenon_lamp", "station": "chem_controller", "inputs": [["xenon", 20]], "outputs": [], "time_ms": 6000, "energy": 240, "items": [["glass", 2], ["resonance_crystal", 1]], "item_outputs": [["deco_lamp", 4]]},
+  {"key": "helium_leak_test", "station": "chem_controller", "inputs": [["helium", 40]], "outputs": [], "time_ms": 4000, "energy": 160, "items": [["pipe_t3", 8], ["part_seal_ring", 4]], "item_outputs": [["pipe_sealed_t3", 8]]}
+]}
