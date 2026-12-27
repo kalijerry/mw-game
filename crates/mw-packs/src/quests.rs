@@ -42,3 +42,24 @@ pub fn press_tally(
     let ritual = if ritual == "irrigate" { "wet" } else { ritual };
     Some((format!("magic:rite_{ritual}"), count.parse().ok()?))
 }
+
+/// 废城工程单的任务信号和 `pos` 处站点的现状：单子交齐为 1，没交齐为 0。放入材料前后各取一次。
+pub fn order_tally(
+    world: &mw_runtime::World,
+    pos: [mw_runtime::Coord; 3],
+) -> Option<(String, u64)> {
+    let page = crate::describe_site(world, pos)?;
+    if !matches!(&*page.kind, "exp_depot" | "exp_pump") {
+        return None;
+    }
+    let lines = page
+        .rows
+        .iter()
+        .filter(|(row, _)| row.starts_with("exp_need_"));
+    let done = lines.clone().count() > 0
+        && lines.into_iter().all(|(_, value)| match value {
+            crate::SiteValue::Text(text) => text.split_once(" / ").is_some_and(|(a, b)| a == b),
+            _ => false,
+        });
+    Some(("expedition:order_done".to_owned(), u64::from(done)))
+}

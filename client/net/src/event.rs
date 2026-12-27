@@ -236,6 +236,10 @@ pub enum SessionEvent {
         /// 错误说明。
         error: String,
     },
+    /// 任务书的最新状态。
+    Quests(Box<mw_network::authority::QuestSnapshot>),
+    /// 任务书上的一个操作没做成。
+    QuestFailed(String),
     /// 权威命令已确认生效。
     CommandAck {
         /// 这次发出的预测。

@@ -4,6 +4,7 @@ use super::ground::ServerGround;
 use crate::authority::command::{AuthorityCommand, CommandReceipt};
 use crate::authority::handoff::Ledger;
 use crate::authority::presence::motion;
+use crate::authority::quest::watch as quest;
 use crate::authority::state::AuthorityState;
 use crate::authority::terrain::{TerrainSnapshot, TERRAIN_ID};
 use crate::authority::{Refusal, RefuseRule};
@@ -251,16 +252,24 @@ impl AuthorityState {
             return Ok(());
         }
         if !MOB_KINDS.iter().any(|k| self.wildlife.is_kind(id, k)) {
-            return self.arrow_hunt(id, rec.pose.pos_mm);
+            let kind = self.wildlife.kind_name(id);
+            self.arrow_hunt(id, rec.pose.pos_mm)?;
+            quest::shot(self, PlayerId(flight.arrow.owner), id, kind);
+            return Ok(());
         }
         let Some(combat) = self.combat.as_mut() else {
             return Ok(());
         };
         combat.host.player_struck(now, flight.arrow.owner);
         match combat.host.arrow_strike(now, id, &rec.pose, &flight.arrow) {
-            (Strike::Killed { loot, .. }, _) => {
+            (Strike::Killed { loot, affixes, .. }, _) => {
                 let spoils = super::suffocate::spoils_of(&self.wildlife, id, loot);
+                let (owner, kind) = (PlayerId(flight.arrow.owner), self.wildlife.kind_name(id));
                 self.wildlife.kill(id);
+                quest::shot(self, owner, id, kind);
+                if affixes > 0 {
+                    quest::signal(self, owner, "combat:elite_killed", 1);
+                }
                 self.land_mob_spoils(vec![(rec.pose.pos_mm, spoils)])?;
             }
             (Strike::Hit, pushed) => {
