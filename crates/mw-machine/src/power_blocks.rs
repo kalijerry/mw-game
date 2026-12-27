@@ -75,6 +75,8 @@ pub struct PowerBlocks {
     tides: BTreeMap<BlockPos, Power>,
     /// Waste-heat recovery units.
     recovery: BTreeSet<BlockPos>,
+    /// Heat-recovery boilers.
+    boilers: BTreeSet<BlockPos>,
     /// Generators the player turns by hand, with the energy of one turn.
     manual: BTreeMap<BlockId, Energy>,
     pub(crate) feeds: BTreeMap<BlockPos, (usize, usize)>,
@@ -152,7 +154,7 @@ impl PowerBlocks {
                 Terminal::Source(i, block) => self
                     .generators
                     .get(&block)
-                    .and_then(|g| g.fuel.as_ref())
+                    .filter(|g| g.fuel.is_some() || matches!(g.free, Some(FreeModel::Hrsg { .. })))
                     .map(|_| (*pos, grid.fuel(i))),
                 Terminal::Store(i, _) => Some((*pos, grid.stored(i))),
             })

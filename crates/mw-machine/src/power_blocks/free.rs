@@ -104,7 +104,10 @@ impl PowerBlocks {
 
     /// Whether any source changes with game time, so the factory steps by seconds.
     pub fn has_sun(&self) -> bool {
-        !self.sky.is_empty() || !self.tides.is_empty() || !self.recovery.is_empty()
+        !self.sky.is_empty()
+            || !self.tides.is_empty()
+            || !self.recovery.is_empty()
+            || !self.boilers.is_empty()
     }
 
     /// Recovery units with their grid source and ceiling.
@@ -115,6 +118,28 @@ impl PowerBlocks {
             };
             Some((pos, i, self.generators.get(&block)?.max_output))
         })
+    }
+
+    /// Heat-recovery boilers: position, grid source, ceiling and stages.
+    pub(crate) fn hrsg_units(&self) -> impl Iterator<Item = (BlockPos, usize, Power, u8)> + '_ {
+        self.boilers.iter().filter_map(|&pos| {
+            let &Terminal::Source(i, block) = self.at.get(&pos)? else {
+                return None;
+            };
+            let g = self.generators.get(&block)?;
+            let Some(FreeModel::Hrsg { stages }) = g.free else {
+                return None;
+            };
+            Some((pos, i, g.max_output, stages))
+        })
+    }
+
+    /// Grid source of the fuel-burning generator at `pos`, whose exhaust can be reused.
+    pub(crate) fn burner_source(&self, pos: BlockPos) -> Option<usize> {
+        let &Terminal::Source(i, block) = self.at.get(&pos)? else {
+            return None;
+        };
+        self.generators.get(&block)?.free.is_none().then_some(i)
     }
 
     /// Whether `pos` holds a creative source.

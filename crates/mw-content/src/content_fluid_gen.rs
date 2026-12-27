@@ -127,7 +127,7 @@ fn per_cell(text: &str, rest: &str) -> Result<(u32, u32), ContentError> {
 }
 
 /// A generator's `free` field: none, `sun`, `wind`, `constant`, `recover`, `flow:N/D`,
-/// `heat:N/D` or `tide:N/D@sea_level`.
+/// `heat:N/D`, `tide:N/D@sea_level` or `hrsg:stages`.
 pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
     let Some(text) = text else {
         return Ok(None);
@@ -139,6 +139,11 @@ pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, Conten
         None if text == "race" => FreeModel::Race,
         None if text == "constant" => FreeModel::Constant,
         None if text == "recover" => FreeModel::Recover,
+        Some(("hrsg", n)) => FreeModel::Hrsg {
+            stages: n
+                .parse()
+                .map_err(|_| ContentError(format!("bad free model {text}")))?,
+        },
         Some(("tide", rest)) => {
             let (share, sea) = rest
                 .split_once('@')

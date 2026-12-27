@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """PR 的基本检查：只对改到的包和直接依赖它们的包做格式检查、clippy 和单元测试。
+网络工作区例外：PR 上只在网络代码或它的工具链改动时查，共享包连带弄坏它由合入后的主干编译和每天的全测发现。
 
 用法：python3 -B tools/ci/basic.py 工作区 lint|test [--base 提交] [--queue] [--list | --all]
 工作区是 root、client 或 network。--list 只打印要查的包；--all 编译整个工作区（给主干写缓存用）。
@@ -23,7 +24,7 @@ SLOW = ["players::deck_live::", "campus::tests::every_campus_builds_and_reopens"
         "running_hall::tests::every_sample_runs",
         "vista::tests::every_vista_builds_and_reopens"]
 # 内容和装配经由中间包传到服务端，“改到的包和直接依赖者”盖不住它：改到这些包时，让服务端真的装配几次
-# 工厂线（#3040 曾因一张配方缺物品让联机服务端装不起整条线，PR 检查全绿）。
+# 工厂线（#3040 曾因一张配方缺物品让联机服务端装不起整条线）。只在合并队列里跑，PR 上不为内容改动编网络工作区。
 SERVER_FACTORY = ("mw-content", "mw-factory-host", "mw-mod-machine", "mw-packs")
 SERVER_SMOKE = ["cargo", "test", "--locked", "-p", "mw-network", "--lib", "--", "authority::factory::clock_tests"]
 
@@ -74,8 +75,8 @@ def toolchain_covers(path, workspace):
     return owner == workspace or (owner == "root" and workspace == "network")
 
 
-def affected(changed, known, workspace):
-    """这个工作区里要查的包：改到的，加上直接依赖它们的。"""
+def affected(changed, known, workspace, dependents=True):
+    """这个工作区里要查的包：改到的，加上直接依赖它们的（dependents=False 时只要改到的）。"""
     code = [f for f in changed if f.endswith((".rs", ".wgsl")) or f.rsplit("/", 1)[-1] == "Cargo.toml"]
     if any(toolchain_covers(f, workspace) for f in changed):
         return sorted(n for n, (d, _) in known.items() if workspace_of(d) == workspace)
@@ -84,7 +85,7 @@ def affected(changed, known, workspace):
         owners = [(len(d), n) for n, (d, _) in known.items() if path.startswith(d + "/")]
         if owners:
             touched.add(max(owners)[1])
-    wanted = touched | {n for n, (_, deps) in known.items() if deps & touched}
+    wanted = touched | {n for n, (_, deps) in known.items() if dependents and deps & touched}
     return sorted(n for n in wanted if workspace_of(known[n][0]) == workspace)
 
 
@@ -109,8 +110,6 @@ def extra_checks(changed, known, names, workspace, step):
     """改到的包之外还要跑的测试。返回 [(包名, 命令)]；只改数据文件时“要查的包”是空的，靠它让 CI 仍然装工具链。"""
     if step != "test":
         return []
-    if workspace == "network" and server_smoke(changed, known, names):
-        return [("mw-network", [*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]])]
     if not any(f.startswith(RECIPE_PATHS) for f in changed):
         return []
     if workspace == "client":
@@ -129,6 +128,8 @@ def queue_commands(changed, known, workspace, step):
     if step == "lint":
         return [["cargo", "check", "--locked", "--workspace", "--all-targets"]]
     names = affected(changed, known, workspace)
+    if workspace == "network" and server_smoke(changed, known, names):
+        return [[*SERVER_SMOKE[:3], *HOT, *SERVER_SMOKE[3:]]]
     return [command for _, command in extra_checks(changed, known, names, workspace, step)]
 
 
@@ -175,7 +176,7 @@ def main(argv=None):
                 print("queue" if todo else "")
                 return 0
             return run(todo, folder)
-        names = affected(diff, known, args.workspace)
+        names = affected(diff, known, args.workspace, dependents=args.workspace != "network")
         extra = extra_checks(diff, known, names, args.workspace, args.step)
         if args.list:
             print(" ".join(names or [name for name, _ in extra]))
