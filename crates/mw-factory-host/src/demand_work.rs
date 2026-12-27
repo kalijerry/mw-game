@@ -2,7 +2,10 @@
 //! 只读现有数值，不参与模拟。名字都不带 `base:`。
 
 use mw_endgame::archive::{star_marks, PARTICLE_MS};
+use mw_endgame::dense_works::{Aim, Material, Pace, Press, PressRig, SinterRig, Verdict};
+use mw_endgame::dense_works::{MATERIALS, REPRESS_SECS};
 use mw_endgame::resolver::BASE_BATCH_MS;
+use mw_mod_dense::{DenseIds, FURNACE_POWER, HOT_SLEEVE, PRESS_POWER, SLEEVE};
 use mw_mod_endgame_site::{sample_yields_for_level, CATALYST_SMELTS};
 
 /// 一种做法一批的账。
@@ -89,6 +92,54 @@ fn smelts() -> impl Iterator<Item = Work> {
     })
 }
 
+/// 致密核的压制和烧结。按最朴素的摆法算：一座去应力炉、三级慢压；铜线圈，水给足，旁边没有磁敏设备。
+fn dense() -> impl Iterator<Item = Work> {
+    let rig = PressRig {
+        ovens: 1,
+        ..PressRig::default()
+    };
+    let field = SinterRig {
+        cold: 1_000,
+        ..SinterRig::default()
+    };
+    let again = match field.verdict() {
+        Verdict::Pass => 0,
+        _ => REPRESS_SECS,
+    };
+    let press = move |m: &'static Material, pure: bool| {
+        let one = Press::new(0, pure, Pace::Slow, true);
+        let plan = one.plan(&rig).filter(|p| p.cracks.is_none())?;
+        Some(Work {
+            inputs: vec![
+                (name(DenseIds::powder(m, pure)), m.powder(pure)),
+                (SLEEVE, 1),
+            ],
+            outputs: vec![(name(DenseIds::blank(m)), 1)],
+            ..special("dense_press", u64::from(plan.secs) * 1_000, PRESS_POWER)
+        })
+    };
+    let bake = move |m: &'static Material, aim: Aim| {
+        let ms = u64::from(field.secs() + again) * 1_000;
+        Work {
+            inputs: vec![(name(DenseIds::blank(m)), 1)],
+            outputs: vec![(name(DenseIds::core(m, aim)), 1), (HOT_SLEEVE, 1)],
+            ..special("constraint_furnace", ms, FURNACE_POWER[0])
+        }
+    };
+    MATERIALS.iter().flat_map(move |m| {
+        let aims = Aim::ALL.into_iter().filter(|&a| m.takes(a));
+        let blanks = [true, false]
+            .into_iter()
+            .filter_map(move |pure| press(m, pure));
+        blanks.chain(aims.map(move |a| bake(m, a)))
+    })
+}
+
+/// 拼出来的物品键留到进程结束；推算工具一次只读一遍。
+fn name(key: String) -> &'static str {
+    key.leak()
+}
+
 /// 全部不走配方表的做法。
 pub fn all_work() -> impl Iterator<Item = Work> {
     let special = [collector(), resolver()];
@@ -97,4 +148,5 @@ pub fn all_work() -> impl Iterator<Item = Work> {
         .chain(smelts())
         .chain(special)
         .chain(plasma())
+        .chain(dense())
 }

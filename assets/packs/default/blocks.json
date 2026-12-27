@@ -13039,6 +13039,16 @@
       },
       "model": "faces"
     },
+    "base:data_line": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_coil_steel",
+        "side": "tech_hull_port_coil_steel",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:data_press": {
       "emission": 0.35,
       "faces": {
@@ -14506,6 +14516,16 @@
       },
       "model": "faces",
       "rig": "die_bonder"
+    },
+    "base:die_press_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
     },
     "base:digger_final_t4": {
       "emission": 0.35,
@@ -16186,7 +16206,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pillar_drill_g1"
     },
     "base:drill_g2": {
       "emission": 0.35,
@@ -16196,7 +16217,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pillar_drill_g2"
     },
     "base:drill_power": {
       "emission": 0.35,
@@ -18880,6 +18902,16 @@
       },
       "model": "faces"
     },
+    "base:forge_furnace_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
+      },
+      "model": "faces"
+    },
     "base:former_t1": {
       "faces": {
         "down": "former_t1_top",
@@ -21299,7 +21331,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "surface_grinder_g1"
     },
     "base:grinder_g2": {
       "emission": 0.35,
@@ -21309,7 +21342,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "surface_grinder_g2"
     },
     "base:grindstone": {
       "emission": 0.35,
@@ -21702,6 +21736,16 @@
         "front": "tech_brass_port_heat_amber_t2",
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:heat_treat_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top_t3",
+        "front": "tech_hull_machine_press_steel_t3",
+        "side": "tech_hull_machine_press_steel_t3",
+        "up": "tech_hull_top_t3"
       },
       "model": "faces"
     },
@@ -25107,7 +25151,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "knee_mill_g1"
     },
     "base:mill_g2": {
       "emission": 0.35,
@@ -25117,7 +25162,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "knee_mill_g2"
     },
     "base:mill_stand": {
       "emission": 0.35,
@@ -29434,6 +29480,16 @@
         ]
       },
       "render": "cutout"
+    },
+    "base:process_library": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_chip_teal",
+        "side": "tech_hull_control_chip_teal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:psu_bench": {
       "emission": 0.35,

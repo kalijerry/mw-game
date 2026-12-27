@@ -81,6 +81,7 @@ impl FactoryState {
         self.beams.apply(device_events);
         self.apply_hot_line(world, device_events);
         self.apply_quantum(world, device_events);
+        self.apply_dense_works(world, device_events);
         self.antimatter.apply(device_events);
         self.neural_racks.apply(device_events);
         out.extend(self.launch.apply(world, device_events));

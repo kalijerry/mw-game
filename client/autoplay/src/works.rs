@@ -7,6 +7,7 @@
 use crate::bot::{Bot, Stuck};
 use mw_play::{HallPrint, HALL_PRINTS};
 use mw_world::BlockPos;
+mod aluminum;
 mod forge;
 mod light_omni;
 mod light_real;

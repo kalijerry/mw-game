@@ -123,6 +123,25 @@ fn plant_made(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     }
 }
 
+/// 压坯和三种取向的致密核由分级压机、约束烧结炉给出，不在配方表里。
+fn dense_made(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
+    use mw_factory_host::dense_works::{Aim, DenseIds, HOT_SLEEVE, MATERIALS, SLEEVE};
+    let one = |k: &str| ItemStack::new(items.id(k).unwrap_or_else(|| panic!("没有物品 {k}")), 1);
+    let mut step = |station: &str, from: &[&str], to: &str| {
+        let inputs = from.iter().map(|k| one(k)).collect();
+        let id = format!("dense_{}_{to}", from[0]);
+        add(recipes, id, station, inputs, one(to));
+    };
+    for m in &MATERIALS {
+        let (powder, blank) = (DenseIds::powder(m, true), DenseIds::blank(m));
+        step("dense_press", &[&powder, SLEEVE], &blank);
+        step("constraint_furnace", &[&blank], HOT_SLEEVE);
+        for aim in Aim::ALL.into_iter().filter(|&a| m.takes(a)) {
+            step("constraint_furnace", &[&blank], &DenseIds::core(m, aim));
+        }
+    }
+}
+
 fn given(items: &ItemRegistry, recipes: &mut RecipeRegistry) {
     for (i, &(key, ..)) in given_sources().iter().enumerate() {
         let id = items.id(key).unwrap_or_else(|| panic!("没有物品 {key}"));
@@ -179,6 +198,7 @@ fn every_ingredient_has_a_source() {
     given(&items, &mut recipes);
     poured(&items, &mut recipes);
     plant_made(&items, &mut recipes);
+    dense_made(&items, &mut recipes);
     let found = blocking(&items, &mut recipes);
     let listed: BTreeSet<String> = MISSING.iter().map(|m| m.0.to_owned()).collect();
     let new: Vec<_> = found.difference(&listed).collect();

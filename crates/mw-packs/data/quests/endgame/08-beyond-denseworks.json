@@ -1,0 +1,1043 @@
+{
+ "chapters": [
+  {
+   "id": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "致密核多步链",
+    "en": "Dense core works"
+   },
+   "group": {
+    "zh": "超越",
+    "en": "Beyond"
+   },
+   "icon": "dense_press",
+   "order": 81
+  }
+ ],
+ "quests": [
+  {
+   "id": "endgame:dw_classify",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "超细粉",
+    "en": "Superfine powder"
+   },
+   "desc": {
+    "zh": "四档离心机通氮气，把铁粉里的粗粒甩出来。粗粒是铁碎粉，回普通冶炼。",
+    "en": "A tier four centrifuge under nitrogen throws out the coarse grains. Those fines go back to ordinary smelting."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:superfine_iron",
+     "count": 280
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_deoxidize",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "去氧",
+    "en": "Deoxidize"
+   },
+   "desc": {
+    "zh": "超细粉表面都是氧化皮，压不实。退火炉通氢气烧一遍，出来才算净粉。",
+    "en": "Superfine powder is all oxide skin and will not pack. Anneal it under hydrogen to get clean powder."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "endgame:dw_classify"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:clean_iron",
+     "count": 1000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_dust",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_sleeve",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "粉套",
+    "en": "Powder sleeve"
+   },
+   "desc": {
+    "zh": "一个坯装一只套，烧完带着热出来。备几只轮着用，压机才不等。",
+    "en": "Each blank wears one sleeve, and it comes out of the furnace hot. Keep several in rotation so the press never waits."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "endgame:dw_classify"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "powder_sleeve",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_press",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "分级压机",
+    "en": "Staged press"
+   },
+   "desc": {
+    "zh": "旁边贴一座去应力炉。粉分三级压，每压一级退一次火，不退就越攒越紧。",
+    "en": "Set a relief oven against it. Powder is pressed in three stages with a relief between each, or stress keeps building."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "endgame:dw_deoxidize",
+    "endgame:dw_sleeve"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dense_press",
+     "count": 1
+    },
+    {
+     "type": "place",
+     "block": "relief_oven",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_slow",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "三级慢压",
+    "en": "Three slow stages"
+   },
+   "desc": {
+    "zh": "一千份净铁粉压成一个坯，应力留在上限以内。从前同样一枚核要一万锭。",
+    "en": "A thousand clean iron powder make one blank with stress inside the limit. The same core used to eat ten thousand ingots."
+   },
+   "pos": [
+    6,
+    0
+   ],
+   "requires": [
+    "endgame:dw_press"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:slow",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_iron",
+     "count": 200
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_furnace",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "约束烧结炉",
+    "en": "Constraint furnace"
+   },
+   "desc": {
+    "zh": "把坯放在磁场里烧，边烧边定取向。冷却水总管要接到炉边，水不够一半不开烧。",
+    "en": "Blanks are sintered inside a field that sets their grain. Run a cooling main to the furnace; below half flow it will not start."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "endgame:dw_press"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "constraint_furnace",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooling_water_main",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_storage",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "第一枚储能核",
+    "en": "First storage core"
+   },
+   "desc": {
+    "zh": "储能向就是图鉴、催化炉和熔星炉认的致密核，十三种料都能这么烧。",
+    "en": "The storage grain is the dense core that the atlas, catalyst forge and star forge accept. All thirteen materials take it."
+   },
+   "pos": [
+    8,
+    1
+   ],
+   "requires": [
+    "endgame:dw_slow",
+    "endgame:dw_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:storage",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_quench",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "热套回水",
+    "en": "Quench the sleeve"
+   },
+   "desc": {
+    "zh": "热套进干熄炉过水就能再用，顺手出一份蒸汽。接到供热管上，别白白放掉。",
+    "en": "Water in the dry quencher makes a hot sleeve reusable and gives off steam. Pipe it into the heat network."
+   },
+   "pos": [
+    8,
+    3
+   ],
+   "requires": [
+    "endgame:dw_storage"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:powder_sleeve/powder_sleeve_hot",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_ordinary",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "不提纯也能压",
+    "en": "Press it dirty"
+   },
+   "desc": {
+    "zh": "普通粉要两倍半，每级多攒五点应力，慢压退火刚好压得住。提纯线没搭好时先这样顶着。",
+    "en": "Ordinary powder takes two and a half times as much and adds five stress a stage. Slow pressing with relief just holds. Use it until the clean line is up."
+   },
+   "pos": [
+    6,
+    -2
+   ],
+   "requires": [
+    "endgame:dw_press"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:ordinary",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_dust",
+     "count": 64
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:dw_crystal",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "晶体酸洗",
+    "en": "Leach the crystal"
+   },
+   "desc": {
+    "zh": "石英不怕氧，怕杂质。化工控制器用盐酸洗，废酸另走一路。",
+    "en": "Quartz minds impurities, not oxygen. Wash it with hydrochloric acid in the chemical controller and send the spent acid elsewhere."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "endgame:dw_classify"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:clean_quartz",
+     "count": 504
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_quartz",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_acid",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "废酸有去处",
+    "en": "Spent acid has a use"
+   },
+   "desc": {
+    "zh": "酸洗槽的废酸满了就停机。再生成硫酸，或者用石灰石中和后排掉。",
+    "en": "The leach stops when spent acid backs up. Regenerate it into sulfuric acid, or neutralize it with limestone."
+   },
+   "pos": [
+    4,
+    4
+   ],
+   "requires": [
+    "endgame:dw_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:sulfuric_acid/spent_acid",
+     "count": 3000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_mineral",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "水里淘矿粉",
+    "en": "Elutriate the mineral"
+   },
+   "desc": {
+    "zh": "玄武岩粉在磁选机里过水，轻的石碎粉漂走，留下的才压得密。",
+    "en": "Run basalt dust through the magnetic separator in water. Light stone fines float off and the rest packs tight."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "endgame:dw_classify"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:clean_basalt",
+     "count": 520
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "basalt_dust",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_polymer",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "液氮冷磨",
+    "en": "Cryomill"
+   },
+   "desc": {
+    "zh": "树脂一磨就发粘。夹套反应釜灌液氮冻脆了再磨，氮气收回去接着用。",
+    "en": "Resin gums up when milled. Freeze it brittle with liquid nitrogen in a jacketed reactor, and recover the nitrogen."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "endgame:dw_classify"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:clean_resin",
+     "count": 510
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_resin",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_energy",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "煤脱灰",
+    "en": "Deash the coal"
+   },
+   "desc": {
+    "zh": "灰分烧结时会鼓泡。和石英共用一条盐酸线就行，一千份净煤粉压一个坯。",
+    "en": "Ash blisters in the furnace. Share the acid line with quartz; a thousand clean coal powder make a blank."
+   },
+   "pos": [
+    4,
+    6
+   ],
+   "requires": [
+    "endgame:dw_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:clean_coal",
+     "count": 1008
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_coal",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_families",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "五族汇流",
+    "en": "Five families meet"
+   },
+   "desc": {
+    "zh": "金属、晶体、矿物、聚合物、能源物质各走各的前处理，在压机前合到一起。五条线可以五个人各管一条。",
+    "en": "Metal, crystal, mineral, polymer and energy stock each have their own preparation and meet at the press. Five players can run one line each."
+   },
+   "pos": [
+    8,
+    6
+   ],
+   "requires": [
+    "endgame:dw_storage",
+    "endgame:dw_acid",
+    "endgame:dw_mineral",
+    "endgame:dw_polymer",
+    "endgame:dw_energy"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "dense_core_iron",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "dense_core_quartz",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "dense_core_basalt",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "dense_core_resin",
+     "count": 1
+    },
+    {
+     "type": "have",
+     "item": "dense_core_coal",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_oven",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "再贴一座退火炉",
+    "en": "A second relief oven"
+   },
+   "desc": {
+    "zh": "退火时间减半，每个坯都快。压机是整条线最慢的一段，先从这里下手。",
+    "en": "Relief takes half as long on every blank. The press is the slowest stretch of the line, so start here."
+   },
+   "pos": [
+    8,
+    -2
+   ],
+   "requires": [
+    "endgame:dw_slow"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "relief_oven",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_steel",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_magnet",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "压机用上强磁场",
+    "en": "A field for the press"
+   },
+   "desc": {
+    "zh": "超导磁体贴着压机并且够冷，坯多扛四十点应力，两级快压才不裂。",
+    "en": "A cold superconducting magnet against the press lets a blank carry forty more stress, enough for two fast stages."
+   },
+   "pos": [
+    10,
+    -1
+   ],
+   "requires": [
+    "endgame:dw_slow"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:fast",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_copper",
+     "count": 200
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_skip_relief",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "有场就省退火",
+    "en": "Skip the relief"
+   },
+   "desc": {
+    "zh": "磁场够强时三级慢压一口气压完也不裂。省下退火时间，换来的是一直要供液氦。",
+    "en": "With the field on, three slow stages run straight through without cracking. You save the relief time and pay in helium."
+   },
+   "pos": [
+    12,
+    -2
+   ],
+   "requires": [
+    "endgame:dw_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:unrelieved",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_iron",
+     "count": 200
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:dw_bearing",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "承重向",
+    "en": "Bearing grain"
+   },
+   "desc": {
+    "zh": "铁、铜、石英、煤能烧成承重向，批量钻机只认这种。换取向要重新调场两分钟。",
+    "en": "Iron, copper, quartz and coal can take the bearing grain, the only one bulk drills accept. Changing grain costs two minutes of realignment."
+   },
+   "pos": [
+    10,
+    2
+   ],
+   "requires": [
+    "endgame:dw_storage"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:bearing",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_drill",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "批量钻机",
+    "en": "Bulk drill"
+   },
+   "desc": {
+    "zh": "一枚铁和一枚铜的承重核装一台。它挖出来的料再喂回前处理线。",
+    "en": "One iron and one copper bearing core build it. What it digs feeds straight back into the powder lines."
+   },
+   "pos": [
+    12,
+    2
+   ],
+   "requires": [
+    "endgame:dw_bearing"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bulk_drill_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_coal",
+     "count": 200
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_thermal",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "导热向",
+    "en": "Thermal grain"
+   },
+   "desc": {
+    "zh": "锡、锌、镍、金能烧成导热向，专供并行熔炉。",
+    "en": "Tin, zinc, nickel and gold can take the thermal grain, made for bulk furnaces."
+   },
+   "pos": [
+    10,
+    4
+   ],
+   "requires": [
+    "endgame:dw_storage"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:thermal",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_bulk_furnace",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "并行熔炉",
+    "en": "Bulk furnace"
+   },
+   "desc": {
+    "zh": "镍和锌的导热核各一枚。炉体散热快，一次能铺开烧。",
+    "en": "One nickel and one zinc thermal core. The body sheds heat fast enough to smelt in bulk."
+   },
+   "pos": [
+    12,
+    4
+   ],
+   "requires": [
+    "endgame:dw_thermal"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "bulk_furnace_t1",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_tin",
+     "count": 200
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_swap",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "一条线换着烧",
+    "en": "One line, many grains"
+   },
+   "desc": {
+    "zh": "一台炉轮流烧三种取向，每换一次调场两分钟。订单零碎时比多搭一台划算。",
+    "en": "One furnace can rotate through the grains at two minutes a change. For scattered orders that beats a second furnace."
+   },
+   "pos": [
+    12,
+    6
+   ],
+   "requires": [
+    "endgame:dw_bearing",
+    "endgame:dw_thermal"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:realigned",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 2
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:dw_dedicated",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "各走各的专线",
+    "en": "Dedicated lines"
+   },
+   "desc": {
+    "zh": "量大了就给每种取向一台炉，场定好不再动。",
+    "en": "Once volume grows, give each grain its own furnace and leave the field alone."
+   },
+   "pos": [
+    14,
+    3
+   ],
+   "requires": [
+    "endgame:dw_drill",
+    "endgame:dw_bulk_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "constraint_furnace",
+     "count": 2
+    },
+    {
+     "type": "signal",
+     "key": "dense:bearing",
+     "count": 12
+    },
+    {
+     "type": "signal",
+     "key": "dense:thermal",
+     "count": 12
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cooling_water_main",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_repress",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "回压救回来",
+    "en": "Saved by a repress"
+   },
+   "desc": {
+    "zh": "场歪了一点，坯里就有缺陷。炉子会多花九十秒回压一次，再歪就整坯散回粉。",
+    "en": "A slightly bent field leaves defects. The furnace spends ninety seconds on a repress, and any worse the blank falls back to powder."
+   },
+   "pos": [
+    10,
+    0
+   ],
+   "requires": [
+    "endgame:dw_storage"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:repressed",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_copper",
+     "count": 100
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "endgame:dw_clean",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "离磁敏设备远点",
+    "en": "Keep clear of sensitive machines"
+   },
+   "desc": {
+    "zh": "附近的磁敏设备会把场带歪。挪开它们，或者在炉边立电磁屏蔽板，出炉就不用回压。",
+    "en": "Sensitive machines nearby bend the field. Move them, or stand shield panels by the furnace, and cores pass first time."
+   },
+   "pos": [
+    14,
+    0
+   ],
+   "requires": [
+    "endgame:dw_storage",
+    "endgame:dw_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:clean",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mu_panel",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_volume",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "压机连着压",
+    "en": "The press at speed"
+   },
+   "desc": {
+    "zh": "两级快压连出三十二个坯。这时候卡人的往往是净粉和粉套，不是压机。",
+    "en": "Thirty-two fast blanks in all. By now clean powder and sleeves hold you back, not the press."
+   },
+   "pos": [
+    16,
+    -1
+   ],
+   "requires": [
+    "endgame:dw_magnet",
+    "endgame:dw_oven",
+    "endgame:dw_quench"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "dense:fast",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "clean_nickel",
+     "count": 200
+    }
+   ]
+  },
+  {
+   "id": "endgame:dw_reserve",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "致密核常供",
+    "en": "Standing core supply"
+   },
+   "desc": {
+    "zh": "图鉴、催化线和熔星炉都要储能核。隔一阵交一批，看看五条前处理线有没有哪条断了。",
+    "en": "The atlas, catalyst line and star forge all draw storage cores. Hand in a batch now and then to see which powder line has stalled."
+   },
+   "pos": [
+    16,
+    6
+   ],
+   "requires": [
+    "endgame:dw_families",
+    "endgame:dw_clean"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "dense_core_iron",
+     "count": 2
+    },
+    {
+     "type": "submit",
+     "item": "dense_core_gold",
+     "count": 2
+    },
+    {
+     "type": "submit",
+     "item": "dense_core_sulfur",
+     "count": 2
+    },
+    {
+     "type": "submit",
+     "item": "dense_core_coal",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 4
+    }
+   ],
+   "repeat_ms": 1800000,
+   "optional": true
+  },
+  {
+   "id": "endgame:dw_unseal",
+   "chapter": "endgame:beyond_denseworks",
+   "title": {
+    "zh": "拆开致密核",
+    "en": "Unseal a core"
+   },
+   "desc": {
+    "zh": "压多了的核能拆回一半，铁核拆出五百份普通铁粉。裂坯收回的粉更多，不必为了收粉来拆。",
+    "en": "A spare core breaks back into half, five hundred ordinary iron powder for iron. A cracked blank returns more, so never unseal just for powder."
+   },
+   "pos": [
+    10,
+    8
+   ],
+   "requires": [
+    "endgame:dw_storage"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "dense_core_unsealer",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "powder_sleeve",
+     "count": 1
+    }
+   ],
+   "optional": true
+  }
+ ]
+}

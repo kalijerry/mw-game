@@ -1,0 +1,3 @@
+w_forged | ingot amber
+die_forged | plate amber
+die_tungsten | ring steel

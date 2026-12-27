@@ -149,14 +149,14 @@
       "name": "试产与工艺窗口",
       "chain": "首件 → 量测 → 调参 → 定窗口 → 固化成数字工艺卡",
       "quests": {"step": 6, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5212
     },
     {
       "name": "数据采集与下发",
       "chain": "传感器 → 数据线 → 工艺库 → 下发到机台",
       "quests": {"step": 5, "process": 6, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5212
     },
     {
@@ -164,7 +164,7 @@
       "chain": "换型准备 → 批次记录 → 找出瓶颈工位 → 调整窗口",
       "quests": {"step": 4, "process": 5, "line": 7, "plant": 1},
       "state": "没有",
-      "issue": 5212
+      "issue": 5434
     },
     {
       "name": "锆与铪",

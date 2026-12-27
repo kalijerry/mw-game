@@ -18,6 +18,7 @@ machine = [
     "dep:mw-decay",
     "dep:mw-machine",
     "dep:mw-mod-decay",
+    "dep:mw-mod-dense",
     "dep:mw-mod-endgame-site",
     "dep:mw-mod-machine",
     "dep:mw-mod-quantum",
@@ -143,6 +144,7 @@ mw-mod-antimatter = { workspace = true, optional = true }
 mw-mod-beam = { workspace = true, optional = true }
 mw-decay = { workspace = true, optional = true }
 mw-mod-decay = { workspace = true, optional = true }
+mw-mod-dense = { workspace = true, optional = true }
 mw-mod-quantum = { workspace = true, optional = true }
 mw-mod-contract = { path = "../mw-mod-contract", optional = true }
 mw-mod-highbay = { path = "../mw-mod-highbay", optional = true }

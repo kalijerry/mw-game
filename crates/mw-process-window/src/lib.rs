@@ -8,8 +8,13 @@
 //!
 //! 换产品时按有没有备好卡决定换型时间，见 [`Library::changeover_ms`]。
 //! 本包不认识配方表、机器和物品。
+//!
+//! 卡经数据线下发：[`connected`] 算出从工艺库接通到哪些格。
 
 use std::collections::BTreeMap;
+
+mod link;
+pub use link::connected;
 
 use mw_yield::{Factor, Reading, Scale};
 

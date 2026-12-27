@@ -42,6 +42,7 @@ mod docks;
 mod domains;
 mod drive;
 mod drive_chests;
+mod endgame_dense_works;
 mod endgame_drain;
 mod endgame_drills;
 mod endgame_gravity;
@@ -184,6 +185,7 @@ pub use mw_machine::{press_line, Dropped, GridHealth, Haul, PowerClass};
 pub use mw_mod_camera::CameraView;
 pub use mw_mod_datacenter::Tally as HallTally;
 pub use mw_mod_decay::Milestones as HotMilestones;
+pub use mw_mod_dense::{self as dense_works, DenseDone};
 pub use mw_mod_factory::{
     bay_item, faces_item, filter_item, lane_item, launch_item, list_item, parse_bay, parse_lane,
     parse_launch, parse_recipe, parse_rule, recipe_item, rule_item, switch_item, use_notice_code,
