@@ -189,6 +189,9 @@ fn link_part(key: &str, tier: u8) -> String {
     }
 }
 
+/// 电气时代的传感和开关器件用真空管做逻辑件，不用继电器。
+const TUBE_LOGIC: &[&str] = &["sensor_stock", "threshold_switch"];
+
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
@@ -196,6 +199,8 @@ fn assembled(key: &str) -> Value {
     let part = link_part(key, tier);
     let (logic, link) = if SHAFT_DRIVEN.contains(&key) {
         ("linkage", "drive_shaft")
+    } else if TUBE_LOGIC.iter().any(|k| key.starts_with(k)) {
+        ("vacuum_tube", part.as_str())
     } else {
         ("circuit", part.as_str())
     };

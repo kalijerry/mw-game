@@ -24,9 +24,16 @@ impl Catalog {
     ///
     /// `replace` 保留原配方在表里的位置；`add` 接在末尾。删除或替换不存在的标识、
     /// 追加已有的标识、同一标识在一份差异里出现两次都报错，原表改名后差异不会悄悄失效。
+    /// `add` 里的无序配方可带 `"choose": k`，从配料里任选 k 种都能合成，
+    /// 展开成 `标识.序号` 的若干条。
     /// 出错时目录保持原样。配料和成品能否解析在 [`Catalog::build`] 时检查。
     pub fn apply_overrides(&mut self, json: &str) -> Result<(), DataError> {
-        let o: Overrides = serde_json::from_str(json)?;
+        let mut o: Overrides = serde_json::from_str(json)?;
+        let mut add = Vec::new();
+        for entry in std::mem::take(&mut o.add) {
+            add.extend(super::choose::expand(entry)?);
+        }
+        o.add = add;
         let mut seen = HashSet::new();
         let old = o.remove.iter().map(|id| (id, true));
         let old = old.chain(o.replace.iter().map(|e| (&e.id, true)));

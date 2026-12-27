@@ -22,7 +22,7 @@
 | `base:ore_complex_controller_t2`..`_t6` | `modes`：破碎、洗选、尾砂分离 |
 | `base:server_room_controller_t2`..`_t5` | 产出算力，冷却不足只停产不损坏 |
 | `base:compute_rack` | `compute_per_s` 100，`room_level` 1 |
-| `base:research_bench_t3` | 放样品扫描，耗算力，完成按存档永久解锁配方 |
+| `base:research_bench_t3`、`_t5`..`_t7` | 放样品扫描，耗算力，完成按存档永久解锁配方；高档研究要高档台 |
 | `base:compartment_tank_controller_t1`..`_t4` | 每格一种流体，预留时绑定格子 |
 | `base:tank_cell_t1`..`_t4` | `capacity_ml`：t1 为 100000，其余 `null` |
 

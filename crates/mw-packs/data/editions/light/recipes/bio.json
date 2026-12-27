@@ -1,0 +1,19 @@
+{
+ "remove": [],
+ "replace": [
+  {"id": "shardm_station_centrifuge_t1", "station": "workbench", "output": {"item": "centrifuge_t1", "count": 1}, "shapeless": ["iron_plate", "iron_plate", "iron_plate", "iron_plate", "copper_plate", "copper_plate", "glass"]},
+  {"id": "shardm_station_sawmill_t1", "station": "workbench", "output": {"item": "sawmill_t1", "count": 1}, "shapeless": ["iron_plate", "iron_plate", "iron_plate", "plank", "plank", "plank", "plank"]},
+  {"id": "shardm_station_drying_rack", "station": "workbench", "output": {"item": "drying_rack", "count": 1}, "shapeless": ["log", "log", "stick", "stick", "stick", "stick"]},
+  {"id": "shardm_station_spinner", "station": "workbench", "output": {"item": "spinner", "count": 1}, "shapeless": ["log", "log", "log", "stick", "stick", "iron_ingot"]},
+  {"id": "shardm_station_loom", "station": "workbench", "output": {"item": "loom", "count": 1}, "shapeless": ["log", "log", "log", "log", "stick", "stick", "stick", "iron_ingot", "iron_ingot"]},
+  {"id": "shardm_greenhouse_t3", "station": "workbench", "output": {"item": "greenhouse_t3", "count": 1}, "shapeless": ["glass", "glass", "glass", "glass", "glass", "iron_plate", "iron_plate", "iron_plate", "copper_ingot"]},
+  {"id": "shardm_greenhouse_t4", "station": "workbench", "output": {"item": "greenhouse_t4", "count": 1}, "shapeless": ["greenhouse_t3", "glass", "glass", "glass", "glass", "copper_plate", "copper_plate", "copper_plate"]},
+  {"id": "shardm_fish_pond_t3", "station": "workbench", "output": {"item": "fish_pond_t3", "count": 1}, "shapeless": ["fish_pond_t1", "iron_plate", "iron_plate", "iron_plate", "iron_plate", "glass", "glass"]},
+  {"id": "shardm_gene_bank_t2", "station": "workbench", "output": {"item": "gene_bank_t2", "count": 1}, "shapeless": ["chest", "glass", "iron_plate", "iron_plate", "iron_plate", "iron_plate", "copper_plate", "copper_plate"]},
+  {"id": "shardm_sampler_t2", "station": "workbench", "output": {"item": "sampler_t2", "count": 1}, "shapeless": ["glass", "iron_rod", "iron_plate", "iron_plate", "iron_plate", "iron_plate", "copper_ingot"]},
+  {"id": "shardm_injector_t2", "station": "workbench", "output": {"item": "injector_t2", "count": 1}, "shapeless": ["glass", "glass", "copper_rod", "iron_plate", "iron_plate", "iron_plate", "iron_plate"]},
+  {"id": "shardm_incubator_t2", "station": "workbench", "output": {"item": "incubator_t2", "count": 1}, "shapeless": ["glass", "bucket", "copper_plate", "copper_plate", "copper_plate", "copper_plate"]},
+  {"id": "shardm_acclimator_t3", "station": "workbench", "output": {"item": "acclimator_t3", "count": 1}, "shapeless": ["glass", "glass", "glass", "copper_plate", "copper_plate", "copper_plate", "iron_plate", "iron_plate", "iron_plate"]}
+ ],
+ "add": []
+}

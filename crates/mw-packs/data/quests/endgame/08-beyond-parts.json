@@ -1,0 +1,276 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档部件",
+        "en": "Tier 7 parts"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "ingot_platinum",
+      "order": 80
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:platinum",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "铂",
+        "en": "Platinum"
+      },
+      "desc": {
+        "zh": "七档金属全靠铂。它是别的精炼线的副产，先把量铺够。",
+        "en": "Tier 7 metal is platinum, a by-product of another refining line. Scale that line first."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ingot_platinum",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:platinum_forms",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "铂的成型",
+        "en": "Shaping platinum"
+      },
+      "desc": {
+        "zh": "板、齿轮、杆分别走不同机器，按七档部件的配比排产。",
+        "en": "Plates, gears and rods come off different machines. Balance them for tier 7 parts."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:platinum"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_platinum",
+          "count": 32
+        },
+        {
+          "type": "have",
+          "item": "gear_platinum",
+          "count": 16
+        },
+        {
+          "type": "have",
+          "item": "rod_platinum",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:particles",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "星际微粒",
+        "en": "Stellar particles"
+      },
+      "desc": {
+        "zh": "七档机壳要用微粒浸渗。收集器越早架起来越好。",
+        "en": "Tier 7 casings are infiltrated with particles. Set the collector up early."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "particle_collector",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "stellar_particle",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:casing_t7",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档机壳",
+        "en": "Tier 7 casing"
+      },
+      "desc": {
+        "zh": "机壳是七档一切设备的底座。",
+        "en": "The casing under every tier 7 device."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "endgame:platinum_forms",
+        "endgame:particles"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "casing_t7",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:control_t7",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档控制板",
+        "en": "Tier 7 control board"
+      },
+      "desc": {
+        "zh": "铂线键合，控制段也要它。",
+        "en": "Platinum wire bonding. The gate's control segment needs these too."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "endgame:platinum_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "control_board_t7",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "rod_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:drive_t7",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档驱动件",
+        "en": "Tier 7 drive"
+      },
+      "desc": {
+        "zh": "渗铂驱动件，能源段和解析炉都要。",
+        "en": "Infiltrated drives for the power segment and the resolver."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "endgame:platinum_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "drive_t7",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:actuator_t7",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档执行件",
+        "en": "Tier 7 actuator"
+      },
+      "desc": {
+        "zh": "只能在组件线上总装，四件一批。",
+        "en": "Assembled only on the component line, four at a time."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "endgame:platinum_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "actuator_t7",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:line_t7",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "七档组件线",
+        "en": "Tier 7 component line"
+      },
+      "desc": {
+        "zh": "一批四件还省料。熔星炉之后的用量靠手动装配顶不住。",
+        "en": "Four per batch and cheaper. Hand assembly cannot feed what comes next."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:casing_t7",
+        "endgame:control_t7",
+        "endgame:drive_t7"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "component_line_controller_t7",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

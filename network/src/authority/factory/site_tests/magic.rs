@@ -2,6 +2,7 @@
 
 use super::{host_with_block, FactoryHost, TERMINAL};
 use mw_mod_factory::{apply_in, check_in, FactoryOp, FactoryStage, Intent, Kind};
+use mw_world::BlockPos;
 use std::collections::BTreeMap;
 
 fn page(host: &FactoryHost) -> mw_packs::SitePage {
@@ -60,4 +61,44 @@ fn essence_network_devices_show_their_state() {
         assert_eq!(page.kind, kind);
         assert!(!page.rows.is_empty(), "{block}");
     }
+}
+
+/// 给祭台看的假世界：半径 3 的一圈是法阵标记，别处是成熟麦子（给祭台供谐能）。
+struct Circle;
+
+impl mw_factory_host::WorldAccess for Circle {
+    fn block_name(&self, pos: BlockPos) -> Option<String> {
+        let (x, z) = (pos.x - TERMINAL.x, pos.z - TERMINAL.z);
+        let ring = pos.y == TERMINAL.y && (25..49).contains(&(4 * (x * x + z * z)));
+        let name = match ring {
+            true => "base:ritual_circle_mark",
+            false => "base:crop_wheat_s4",
+        };
+        Some(name.into())
+    }
+    fn set_block(&mut self, _: BlockPos, _: &str) -> bool {
+        false
+    }
+}
+
+#[test]
+fn only_a_rite_that_goes_through_raises_the_quest_tally() {
+    let (mut host, _) = host_with_block("base:ritual_altar");
+    let at = [TERMINAL.x, TERMINAL.y, TERMINAL.z];
+    let tally = |host: &FactoryHost| host.press_tally(at, "rite_calm").expect("祭台有次数");
+    assert_eq!(tally(&host), ("magic:rite_calm".to_owned(), 0));
+    // 没有法阵也没有供奉物：按钮按得下去，仪式不成。
+    run(&mut host, Kind::Configure, "site:rite_calm", 1);
+    assert_eq!(tally(&host).1, 0);
+    run(&mut host, Kind::Insert, "herb_bundle", 16);
+    let sites = host.state_mut().sites.as_mut().expect("站点已装配");
+    for _ in 0..600 {
+        sites.advance(1_000).unwrap();
+        sites.pump_world::<mw_packs::AltarView>(mw_packs::ALTAR_ID, &mut Circle);
+    }
+    run(&mut host, Kind::Configure, "site:rite_calm", 1);
+    assert_eq!(tally(&host).1, 1);
+    let wet = host.press_tally(at, "rite_irrigate").map(|t| t.0);
+    assert_eq!(wet.as_deref(), Some("magic:rite_wet"));
+    assert_eq!(host.press_tally(at, "power_on"), None);
 }

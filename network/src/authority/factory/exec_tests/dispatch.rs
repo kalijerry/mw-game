@@ -20,6 +20,19 @@ fn setup(item: &str, n: u32) -> AuthorityState {
     st.players = Players::new(Arc::new(items), Arc::new(recipes));
     st.players.admit(ME, None, [1.5, 1.0, 1.5], 0);
     st.players.give(ME, item, n, 0).unwrap();
+    // 要装的模块放到靠后的格子，不占下面断言的前两格。
+    for (slot, module, n) in [(30, "route_mod_desk", 2), (31, "route_mod_sweep", 1)] {
+        st.players.give(ME, module, n, 0).unwrap();
+        let mut core = st.players.core(ME).unwrap().clone();
+        let inv = &mut core.active_mut().inv;
+        let id = st.players.registry().id(module).unwrap();
+        let from = (0..30)
+            .find(|&i| inv.get(i).is_some_and(|s| s.item == id))
+            .unwrap();
+        let stack = inv.slot_mut(from).take();
+        inv.set(slot, stack);
+        st.players.state.insert(ME.0, core, 0);
+    }
     st.sync_factory().unwrap();
     st
 }

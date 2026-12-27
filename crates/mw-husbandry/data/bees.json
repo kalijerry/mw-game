@@ -92,6 +92,238 @@
           {
             "id": "dye_blue",
             "dominant": false
+          },
+          {
+            "id": "cultured",
+            "dominant": true
+          },
+          {
+            "id": "stone",
+            "dominant": true
+          },
+          {
+            "id": "mineral",
+            "dominant": true
+          },
+          {
+            "id": "arid",
+            "dominant": false
+          },
+          {
+            "id": "humus",
+            "dominant": true
+          },
+          {
+            "id": "tinter",
+            "dominant": true
+          },
+          {
+            "id": "coalseam",
+            "dominant": true
+          },
+          {
+            "id": "brimstone",
+            "dominant": false
+          },
+          {
+            "id": "brine",
+            "dominant": true
+          },
+          {
+            "id": "crystal",
+            "dominant": false
+          },
+          {
+            "id": "kaolin",
+            "dominant": true
+          },
+          {
+            "id": "chalk",
+            "dominant": true
+          },
+          {
+            "id": "cinder",
+            "dominant": true
+          },
+          {
+            "id": "kiln",
+            "dominant": false
+          },
+          {
+            "id": "briny",
+            "dominant": false
+          },
+          {
+            "id": "ore_copper",
+            "dominant": true
+          },
+          {
+            "id": "ore_tin",
+            "dominant": true
+          },
+          {
+            "id": "ore_lead",
+            "dominant": true
+          },
+          {
+            "id": "ore_zinc",
+            "dominant": true
+          },
+          {
+            "id": "ore_nickel",
+            "dominant": true
+          },
+          {
+            "id": "ore_silver",
+            "dominant": false
+          },
+          {
+            "id": "ore_gold",
+            "dominant": false
+          },
+          {
+            "id": "ore_bauxite",
+            "dominant": true
+          },
+          {
+            "id": "ore_chromium",
+            "dominant": false
+          },
+          {
+            "id": "ore_titanium",
+            "dominant": false
+          },
+          {
+            "id": "ore_tungsten",
+            "dominant": false
+          },
+          {
+            "id": "ore_uranium",
+            "dominant": false
+          },
+          {
+            "id": "ore_platinum",
+            "dominant": false
+          },
+          {
+            "id": "flax",
+            "dominant": true
+          },
+          {
+            "id": "downy",
+            "dominant": true
+          },
+          {
+            "id": "fleecy",
+            "dominant": false
+          },
+          {
+            "id": "bolls",
+            "dominant": true
+          },
+          {
+            "id": "pulp",
+            "dominant": true
+          },
+          {
+            "id": "gluey",
+            "dominant": true
+          },
+          {
+            "id": "caustic",
+            "dominant": false
+          },
+          {
+            "id": "herbal",
+            "dominant": true
+          },
+          {
+            "id": "berried",
+            "dominant": true
+          },
+          {
+            "id": "sporing",
+            "dominant": true
+          },
+          {
+            "id": "nectarine",
+            "dominant": true
+          },
+          {
+            "id": "pollener",
+            "dominant": true
+          },
+          {
+            "id": "resinous",
+            "dominant": true
+          },
+          {
+            "id": "sovereign",
+            "dominant": false
+          },
+          {
+            "id": "dye_orange",
+            "dominant": false
+          },
+          {
+            "id": "dye_green",
+            "dominant": false
+          },
+          {
+            "id": "dye_violet",
+            "dominant": false
+          },
+          {
+            "id": "dye_white",
+            "dominant": false
+          },
+          {
+            "id": "dye_black",
+            "dominant": false
+          },
+          {
+            "id": "dye_cyan",
+            "dominant": false
+          },
+          {
+            "id": "dye_lime",
+            "dominant": false
+          },
+          {
+            "id": "dye_teal",
+            "dominant": false
+          },
+          {
+            "id": "dye_azure",
+            "dominant": false
+          },
+          {
+            "id": "dye_rose",
+            "dominant": false
+          },
+          {
+            "id": "dye_magenta",
+            "dominant": false
+          },
+          {
+            "id": "snowy",
+            "dominant": true
+          },
+          {
+            "id": "glacier",
+            "dominant": false
+          },
+          {
+            "id": "boggy",
+            "dominant": true
+          },
+          {
+            "id": "nutrient",
+            "dominant": true
+          },
+          {
+            "id": "mutant",
+            "dominant": false
           }
         ]
       },
@@ -472,6 +704,670 @@
           "rate_milli": 250
         }
       ]
+    },
+    {
+      "allele": "cultured",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_cultured",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "stone",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_stone",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "mineral",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_mineral",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "arid",
+      "temp": 3,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_arid",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "humus",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_humus",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "tinter",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_tinter",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "coalseam",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_coalseam",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "brimstone",
+      "temp": 3,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_brimstone",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "brine",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_brine",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "crystal",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_crystal",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "kaolin",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_kaolin",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "chalk",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_chalk",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "cinder",
+      "temp": 3,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_cinder",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "kiln",
+      "temp": 3,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_kiln",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "briny",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_briny",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "ore_copper",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_copper",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "copper"
+        }
+      ]
+    },
+    {
+      "allele": "ore_tin",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_tin",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "tin"
+        }
+      ]
+    },
+    {
+      "allele": "ore_lead",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_lead",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "lead"
+        }
+      ]
+    },
+    {
+      "allele": "ore_zinc",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_zinc",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "zinc"
+        }
+      ]
+    },
+    {
+      "allele": "ore_nickel",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_nickel",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "nickel"
+        }
+      ]
+    },
+    {
+      "allele": "ore_silver",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_silver",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "silver"
+        }
+      ]
+    },
+    {
+      "allele": "ore_gold",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_gold",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "gold"
+        }
+      ]
+    },
+    {
+      "allele": "ore_bauxite",
+      "temp": 3,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_bauxite",
+          "rate_milli": 500,
+          "cap_items": 1,
+          "metal": "bauxite"
+        }
+      ]
+    },
+    {
+      "allele": "ore_chromium",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_chromium",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "chromium"
+        }
+      ]
+    },
+    {
+      "allele": "ore_titanium",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_titanium",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "titanium"
+        }
+      ]
+    },
+    {
+      "allele": "ore_tungsten",
+      "temp": 3,
+      "humid": 0,
+      "products": [
+        {
+          "item": "base:comb_ore_tungsten",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "tungsten"
+        }
+      ]
+    },
+    {
+      "allele": "ore_uranium",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_uranium",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "uranium"
+        }
+      ]
+    },
+    {
+      "allele": "ore_platinum",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_ore_platinum",
+          "rate_milli": 250,
+          "cap_items": 1,
+          "metal": "platinum"
+        }
+      ]
+    },
+    {
+      "allele": "flax",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_flax",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "downy",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_downy",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "fleecy",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_fleecy",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "bolls",
+      "temp": 3,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_bolls",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "pulp",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_pulp",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "gluey",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_gluey",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "caustic",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_caustic",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "herbal",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_herbal",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "berried",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_berried",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "sporing",
+      "temp": 1,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_sporing",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "nectarine",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_nectarine",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "pollener",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_pollener",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "resinous",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_resinous",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "sovereign",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_sovereign",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_orange",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_orange",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_green",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_green",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_violet",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_violet",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_white",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_white",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_black",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_black",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_cyan",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_cyan",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_lime",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_lime",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_teal",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_teal",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_azure",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_azure",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_rose",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_rose",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "dye_magenta",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_dye_magenta",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "snowy",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_snowy",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "glacier",
+      "temp": 1,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_glacier",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "boggy",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_boggy",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "nutrient",
+      "temp": 2,
+      "humid": 2,
+      "products": [
+        {
+          "item": "base:comb_nutrient",
+          "rate_milli": 300
+        }
+      ]
+    },
+    {
+      "allele": "mutant",
+      "temp": 2,
+      "humid": 1,
+      "products": [
+        {
+          "item": "base:comb_mutant",
+          "rate_milli": 300
+        }
+      ]
     }
   ],
   "mutations": {
@@ -679,6 +1575,770 @@
             }
           }
         ]
+      },
+      {
+        "parents": [
+          "field",
+          "seed"
+        ],
+        "result": "cultured",
+        "chance": 900,
+        "conds": []
+      },
+      {
+        "parents": [
+          "cultured",
+          "deep"
+        ],
+        "result": "stone",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "stone",
+          "bone"
+        ],
+        "result": "mineral",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_coal",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "cultured",
+          "bone"
+        ],
+        "result": "arid",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "cultured",
+          "compost"
+        ],
+        "result": "humus",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "cultured",
+          "dye_red"
+        ],
+        "result": "tinter",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "mineral",
+          "amber"
+        ],
+        "result": "coalseam",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_coal",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "mineral",
+          "arid"
+        ],
+        "result": "brimstone",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_sulfur",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "stone",
+          "frost"
+        ],
+        "result": "brine",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "mineral",
+          "frost"
+        ],
+        "result": "crystal",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_quartz",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "stone",
+          "marsh"
+        ],
+        "result": "kaolin",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "stone",
+          "shade"
+        ],
+        "result": "chalk",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "coalseam",
+          "arid"
+        ],
+        "result": "cinder",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "cinder",
+          "amber"
+        ],
+        "result": "kiln",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "brine",
+          "crystal"
+        ],
+        "result": "briny",
+        "chance": 400,
+        "conds": []
+      },
+      {
+        "parents": [
+          "ore_iron",
+          "cultured"
+        ],
+        "result": "ore_copper",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_copper",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_iron",
+          "chalk"
+        ],
+        "result": "ore_tin",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_tin",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_tin",
+          "shade"
+        ],
+        "result": "ore_lead",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_lead",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_copper",
+          "frost"
+        ],
+        "result": "ore_zinc",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_zinc",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_iron",
+          "deep"
+        ],
+        "result": "ore_nickel",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_nickel",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_lead",
+          "crystal"
+        ],
+        "result": "ore_silver",
+        "chance": 400,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_silver",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_copper",
+          "amber"
+        ],
+        "result": "ore_gold",
+        "chance": 400,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_gold",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "kaolin",
+          "ore_iron"
+        ],
+        "result": "ore_bauxite",
+        "chance": 500,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_bauxite",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_nickel",
+          "dye_blue"
+        ],
+        "result": "ore_chromium",
+        "chance": 300,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_chromium",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_bauxite",
+          "ore_chromium"
+        ],
+        "result": "ore_titanium",
+        "chance": 300,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_bauxite",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_titanium",
+          "kiln"
+        ],
+        "result": "ore_tungsten",
+        "chance": 250,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_tungsten",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_lead",
+          "brimstone"
+        ],
+        "result": "ore_uranium",
+        "chance": 250,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_uranium",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "ore_tungsten",
+          "ore_silver"
+        ],
+        "result": "ore_platinum",
+        "chance": 200,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_tungsten",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "cultured",
+          "silk"
+        ],
+        "result": "flax",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "flax",
+          "field"
+        ],
+        "result": "downy",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "downy",
+          "milk"
+        ],
+        "result": "fleecy",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "flax",
+          "seed"
+        ],
+        "result": "bolls",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "flax",
+          "amber"
+        ],
+        "result": "pulp",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:log_resin",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "amber",
+          "bone"
+        ],
+        "result": "gluey",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "cinder",
+          "humus"
+        ],
+        "result": "caustic",
+        "chance": 500,
+        "conds": []
+      },
+      {
+        "parents": [
+          "humus",
+          "nectar"
+        ],
+        "result": "herbal",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_yellow",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "humus",
+          "fruit"
+        ],
+        "result": "berried",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:leaves_fruit",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "humus",
+          "deep"
+        ],
+        "result": "sporing",
+        "chance": 700,
+        "conds": []
+      },
+      {
+        "parents": [
+          "nectar",
+          "cultured"
+        ],
+        "result": "nectarine",
+        "chance": 900,
+        "conds": []
+      },
+      {
+        "parents": [
+          "nectarine",
+          "seed"
+        ],
+        "result": "pollener",
+        "chance": 800,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_red",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "nectarine",
+          "amber"
+        ],
+        "result": "resinous",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:log_resin",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "nectarine",
+          "dew"
+        ],
+        "result": "sovereign",
+        "chance": 400,
+        "conds": []
+      },
+      {
+        "parents": [
+          "dye_red",
+          "dye_yellow"
+        ],
+        "result": "dye_orange",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_orange",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_blue",
+          "dye_yellow"
+        ],
+        "result": "dye_green",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_green",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_red",
+          "dye_blue"
+        ],
+        "result": "dye_violet",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "tinter",
+          "frost"
+        ],
+        "result": "dye_white",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "tinter",
+          "coalseam"
+        ],
+        "result": "dye_black",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "dye_blue",
+          "dye_green"
+        ],
+        "result": "dye_cyan",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_cyan",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_green",
+          "dye_white"
+        ],
+        "result": "dye_lime",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_lime",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_cyan",
+          "dye_green"
+        ],
+        "result": "dye_teal",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_teal",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_blue",
+          "dye_white"
+        ],
+        "result": "dye_azure",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_azure",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_red",
+          "dye_white"
+        ],
+        "result": "dye_rose",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_rose",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "dye_violet",
+          "dye_rose"
+        ],
+        "result": "dye_magenta",
+        "chance": 600,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:flower_magenta",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "frost",
+          "cultured"
+        ],
+        "result": "snowy",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "snowy",
+          "crystal"
+        ],
+        "result": "glacier",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "marsh",
+          "humus"
+        ],
+        "result": "boggy",
+        "chance": 800,
+        "conds": []
+      },
+      {
+        "parents": [
+          "humus",
+          "sporing"
+        ],
+        "result": "nutrient",
+        "chance": 600,
+        "conds": []
+      },
+      {
+        "parents": [
+          "nutrient",
+          "ore_uranium"
+        ],
+        "result": "mutant",
+        "chance": 300,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_uranium",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "mineral",
+          "cultured"
+        ],
+        "result": "ore_iron",
+        "chance": 700,
+        "conds": [
+          {
+            "near_block": {
+              "block": "base:ore_iron",
+              "radius": 4
+            }
+          }
+        ]
+      },
+      {
+        "parents": [
+          "shade",
+          "frost"
+        ],
+        "result": "dew",
+        "chance": 900,
+        "conds": []
       }
     ]
   }

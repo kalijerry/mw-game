@@ -72,7 +72,7 @@ pub fn run_factory(
     if req.action.kind == Kind::Configure && super::cover::is_cover_spec(&req.action.item) {
         return super::cover::run(views, req);
     }
-    run_checked(views, req)
+    super::modules::run(views, req)
 }
 
 pub(super) fn run_checked(

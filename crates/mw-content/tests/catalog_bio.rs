@@ -205,6 +205,11 @@ fn expected_existing() -> BTreeSet<&'static str> {
         // 方块由牧场包登记，外观在默认材质包里。
         "base:trough",
         "base:pen_fence",
+        // 后加的四种菌种由 `data/bee_items.json` 登记。
+        "base:strain_fixer",
+        "base:strain_cellulose",
+        "base:strain_lactic",
+        "base:strain_acetic",
     ]);
     for g in mw_content::shard_items::INDUSTRY_GROUPS
         .iter()
