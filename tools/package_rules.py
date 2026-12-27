@@ -198,6 +198,7 @@ TEST_ONLY = {
     "mw-magic": {"mw-content", "serde_json"},
     "mw-migrate": {"mw-world"},
     "mw-horizon": {"egui", "mw-scene", "png"},
+    "mw-mod-cold": {"mw-power"},
     "mw-mod-husbandry": {"mw-content"},
     "mw-mod-worldext": {"serde_json"},
     "mw-voyage": {"mw-world"},
