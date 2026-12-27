@@ -59,6 +59,7 @@ impl FactoryState {
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
         self.beams.apply(events);
+        self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
             self.industry
@@ -194,6 +195,7 @@ impl FactoryState {
         }
         self.apply_site_generation(self.industry.now_ms() - before)?;
         self.plant.advance(dt_ms);
+        self.advance_antimatter(dt_ms);
         self.seaport.advance(&mut self.industry, dt_ms);
         self.highbay.advance(&mut self.industry, dt_ms);
         self.rail.advance(&mut self.industry, dt_ms);

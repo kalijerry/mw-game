@@ -3,6 +3,8 @@
 
 #[cfg(feature = "magic")]
 mod altar;
+#[cfg(feature = "plant")]
+mod antimatter;
 #[cfg(feature = "husbandry")]
 mod apiary;
 #[cfg(feature = "plant")]
@@ -83,6 +85,8 @@ mod wire;
 #[cfg(feature = "machine")]
 mod works;
 
+#[cfg(feature = "plant")]
+pub use antimatter::antimatter_page;
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
 #[cfg(feature = "plant")]
