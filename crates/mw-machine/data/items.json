@@ -578,6 +578,13 @@
    "category": "block",
    "max_stack": 64,
    "color": 9268835
+  },
+  {
+   "key": "mine_crusher",
+   "name": "井下破碎机",
+   "category": "block",
+   "max_stack": 64,
+   "color": 7171437
   }
  ]
 }
