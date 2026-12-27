@@ -5731,6 +5731,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:lithium_target",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:litho_objective",
       "texture": "item/parcel"
     },
