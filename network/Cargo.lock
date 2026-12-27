@@ -1177,6 +1177,7 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-storage",
  "mw-mod-structure",
+ "mw-mod-tether",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
@@ -1773,6 +1774,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-tether"
+version = "0.2.0"
+dependencies = [
+ "mw-runtime",
+ "mw-tether",
+ "mw-world",
+]
+
+[[package]]
 name = "mw-mod-vault"
 version = "0.2.0"
 dependencies = [
@@ -1982,6 +1992,7 @@ dependencies = [
  "mw-mod-seaport",
  "mw-mod-structure",
  "mw-mod-survey",
+ "mw-mod-tether",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
@@ -2316,6 +2327,10 @@ dependencies = [
  "mw-trace",
  "serde_json",
 ]
+
+[[package]]
+name = "mw-tether"
+version = "0.2.0"
 
 [[package]]
 name = "mw-thermal"

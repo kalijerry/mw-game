@@ -194,7 +194,7 @@ pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
     bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page,
-    plant_page, SWITCH_OFF, SWITCH_ON,
+    plant_page, tether_page, SWITCH_OFF, SWITCH_ON,
 };
 #[cfg(feature = "machine")]
 pub use site_page::{depot_page, works_page};

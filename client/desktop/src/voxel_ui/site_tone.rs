@@ -43,6 +43,7 @@ pub(super) fn tone(value: &SiteValue) -> Tone {
         | "bay_no_crane"
         | "bay_no_rack"
         | "bay_full"
+        | "tether_no_segment"
         | "gravity_halted"
         | "gravity_field_lost"
         | "gravity_power_lost"

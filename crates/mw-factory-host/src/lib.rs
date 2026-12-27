@@ -89,6 +89,7 @@ pub use mw_logistics::tag_look::TagLook;
 pub use rules::select_rule;
 mod datacenter;
 mod highbay;
+mod tether;
 mod launch;
 mod rocket_mark;
 mod save;
@@ -168,6 +169,7 @@ pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
 };
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
+pub use mw_mod_tether::{Anchor, AnchorView, Stall as TetherStall};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{HallView, PortKind as PlantPort};
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};

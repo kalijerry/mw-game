@@ -44,6 +44,7 @@ pub struct FactoryState {
     /// 发射场。
     pub(crate) launch: crate::launch::Launch,
     pub(crate) highbay: crate::highbay::HighBay,
+    pub(crate) tether: crate::tether::Tether,
     /// 全厂统筹。
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
@@ -197,6 +198,7 @@ impl FactoryState {
         let catalyst_forges =
             crate::endgame_state::install_catalyst_forges(&mut industry, registry);
         let launch = crate::launch::Launch::new(registry, industry.items());
+        let tether = crate::tether::Tether::new(registry, industry.items());
         let drills = crate::endgame_drills::install_drills(&mut industry, registry);
         let star_forges = crate::endgame_state::install_star_forges(&mut industry, registry);
         let gravity = crate::endgame_gravity::install(&mut industry, registry);
@@ -215,6 +217,7 @@ impl FactoryState {
                 plant,
                 seaport: crate::seaport::Seaport::new(registry),
                 highbay: crate::highbay::HighBay::new(registry),
+                tether,
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),

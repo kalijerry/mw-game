@@ -1,0 +1,8 @@
+{
+ "chapters": [{"id":"endgame:beyond_tether","title":{"zh":"轨道缆绳","en":"Orbital tether"},"group":{"zh":"超越","en":"Beyond"},"icon":"tether_anchor_t6","order":87}],
+ "quests": [
+  {"id":"endgame:tether_segment","chapter":"endgame:beyond_tether","title":{"zh":"第一段缆","en":"First segment"},"desc":{"zh":"两根纳米管长丝浸环氧树脂，装配机并成一段缆。","en":"Bond two nanotube filaments with epoxy into one cable segment."},"tasks":[{"type":"have","item":"tether_segment","count":1}],"rewards":[{"type":"item","item":"epoxy_resin","count":2}],"pos":[0,0]},
+  {"id":"endgame:tether_anchor","chapter":"endgame:beyond_tether","title":{"zh":"选锚点","en":"Choose the anchor"},"desc":{"zh":"挨着水是海上平台，缆要四十段；高山只要三十二段。接上电，缆段从进货格取。","en":"By water the cable needs forty segments, on a peak thirty two. Power it and feed segments into its input."},"requires":["endgame:tether_segment"],"tasks":[{"type":"place","block":"tether_anchor_t6","count":1}],"rewards":[{"type":"xp","amount":30}],"pos":[0,1]},
+  {"id":"endgame:tether_reel","chapter":"endgame:beyond_tether","title":{"zh":"备足一根缆","en":"A full run"},"desc":{"zh":"平原锚点要三十八段才接到地面。每分钟放一段，先备好料。","en":"A plain anchor needs thirty eight segments. One goes down each minute, so stock them first."},"requires":["endgame:tether_anchor"],"tasks":[{"type":"have","item":"tether_segment","count":38}],"rewards":[{"type":"item","item":"epoxy_resin","count":16}],"pos":[0,2]}
+ ]
+}

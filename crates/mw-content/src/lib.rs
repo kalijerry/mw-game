@@ -47,6 +47,7 @@ mod fluids;
 mod giant_items;
 pub mod logistics_blocks;
 mod nanocarbon_items;
+mod tether_items;
 mod optics_items;
 mod orbital_items;
 mod photovoltaic_items;

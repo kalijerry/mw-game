@@ -79,7 +79,7 @@ mod wire;
 mod works;
 
 #[cfg(feature = "plant")]
-pub use bay::bay_page;
+pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
 pub use beamline::beam_page;
 pub use blocks::has_site_page;

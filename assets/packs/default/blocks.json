@@ -49058,6 +49058,17 @@
       },
       "model": "faces"
     },
+    "base:tether_anchor_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "tether_anchor_t6"
+    },
     "base:thermal_pile": {
       "emission": 0.35,
       "faces": {
