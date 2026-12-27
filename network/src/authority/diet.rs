@@ -185,6 +185,11 @@ impl super::state::AuthorityState {
             .get(player.0)
             .map_or_else(Default::default, |d| d.nutrition(&rules).buffs)
     }
+
+    /// `player` 喝下的药剂此刻是否挡着这类伤害。
+    pub(super) fn warded(&self, player: mw_session::PlayerId, ward: mw_mod_diet::Ward) -> bool {
+        self.diets.get(player.0).is_some_and(|d| d.warded(ward))
+    }
 }
 
 /// `/diet` 回执用的几个数：饱食、上限、饱和（千分）、四类营养与多样性。

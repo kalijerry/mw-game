@@ -8,7 +8,7 @@
 | husbandry:bee_caustic | 碱露蜂 | husbandry:bee_cinder、husbandry:bee_humus | 持有 comb_caustic ×4 | 经验 10 |
 | husbandry:bee_first_queen | 蜂王到手 | husbandry:bee_first_hive | 持有 bee_queen ×1；持有 bee_drone ×1 | 经验 10 |
 | husbandry:bee_hive_frame | 挑一副蜂框 | husbandry:bee_first_hive | 合成 hive_frame_yield 或 hive_frame_life 或 hive_frame_mutate 或 hive_frame_stable ×1 | 经验 10 |
-| husbandry:bee_first_spin | 离心第一批蜂巢 | husbandry:bee_first_queen | 合成 centrifuge_t1 ×1；持有 honey ×8 | 经验 10 |
+| husbandry:bee_first_spin | 离心第一批蜂巢 | husbandry:bee_first_queen | 放置 centrifuge_t1 ×1；持有 honey ×8 | 经验 10 |
 | husbandry:bee_field | 原野蜂 | husbandry:bee_first_queen | 持有 comb_field ×4 | 经验 10 |
 | husbandry:bee_shade | 林荫蜂 | husbandry:bee_first_queen | 持有 comb_shade ×4 | 经验 10 |
 | husbandry:bee_frost | 霜晶蜂 | husbandry:bee_first_queen | 持有 comb_frost ×4 | 经验 10 |

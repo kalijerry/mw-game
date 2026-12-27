@@ -1,6 +1,6 @@
 # 第一章：到自动下单（light:first_order_road）
 
-共 41 个任务。本文件由任务数据生成，不要手改。
+共 42 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | light:strap | 扩一扩背包（可选） | light:furnace | 持有 扩容背带 或 布袋 或 皮背包 或 加固背包 ×1 | 经验 10 |
 | light:copper_armor | 铜甲（可选） | light:copper | 持有 铜胸甲 或 铜头盔 或 铜护腿 或 铜靴子 ×1 | 烤鱼 ×4 |
 | light:copper_pick | 铜镐 | light:copper | 持有 铜镐 或 青铜镐 ×1 | 经验 5 |
+| light:hammer | 矿锤（可选） | light:copper | 持有 铜矿锤 或 铁矿锤 ×1；合成 copper_dust 或 iron_dust ×16 | 铜矿 ×8 |
 | light:iron | 铁 | light:copper_pick | 持有 铁锭 ×32 | 铁矿 ×8 |
 | light:more_metals | 锡、锌、镍（可选） | light:iron_pick | 持有 ingot_tin 或 ingot_zinc 或 ingot_nickel ×8 | 经验 10 |
 | light:iron_pick | 铁镐 | light:iron | 持有 铁镐 ×1 | 经验 10 |
