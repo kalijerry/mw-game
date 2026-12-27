@@ -111,21 +111,21 @@
       "name": "无菌发酵与提取",
       "chain": "灭菌 → 接种 → 分批或连续发酵 → 离心 → 层析",
       "quests": {"step": 5, "process": 8, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {
       "name": "细胞支架与组织",
       "chain": "凝胶支架 → 接种 → 灌流培养 → 成熟检测",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {
       "name": "神经处理器",
       "chain": "电极阵列 → 接合 → 训练 → 装进机架 → 供养循环",
       "quests": {"step": 6, "process": 6, "line": 7, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5216
     },
     {
