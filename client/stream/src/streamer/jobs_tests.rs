@@ -4,6 +4,7 @@ use super::*;
 use mw_world::{BlockDef, FaceCullMesher, Registry};
 use std::sync::atomic::Ordering;
 
+mod offsets;
 mod waiting;
 
 struct EmptySrc;
