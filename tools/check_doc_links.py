@@ -15,6 +15,8 @@ LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REF_DEF = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)")
 DOC_PATH = re.compile(r"(?<![\w./-])(docs/[\w./-]+\.md)\b")
 FENCE = re.compile(r"^\s*(```|~~~)")
+# 现做的总表，不进仓库（见 .gitignore）：正文可以提它的路径，Markdown 链接仍不许指过去。
+GENERATED = {"docs/code-map.md"}
 SKIP_SCHEMES = ("http://", "https://", "mailto:", "data:", "tel:")
 TEXT_SUFFIXES = {".rs", ".py", ".yml", ".yaml", ".toml", ".sh", ".json", ".html", ".js"}
 
@@ -62,7 +64,7 @@ def check_plain_paths(rel, errors):
         return
     for no, line in enumerate(text.splitlines(), 1):
         for m in DOC_PATH.finditer(line):
-            if "<" in m.group(1) or "*" in m.group(1):
+            if "<" in m.group(1) or "*" in m.group(1) or m.group(1) in GENERATED:
                 continue
             if not (ROOT / m.group(1)).exists():
                 errors.append(f"{rel}:{no} → {m.group(1)}")
