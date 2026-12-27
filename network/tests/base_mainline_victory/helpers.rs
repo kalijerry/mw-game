@@ -28,9 +28,7 @@ pub fn read_ledger_at(dir: &std::path::Path) -> Result<mw_mainline::MainlineLedg
 }
 
 pub fn base_items() -> Result<mw_items::ItemRegistry> {
-    let mut catalog = mw_items::Catalog::default();
-    mw_sandbox::append_items(&mut catalog)?;
-    Ok(catalog.build()?.0)
+    Ok(mw_sandbox::builtin()?.0)
 }
 
 pub fn chunks_around(pos: [Coord; 3], r: Coord) -> Vec<ChunkPos> {
