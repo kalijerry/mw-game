@@ -62,7 +62,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:waterwheel_t1",
             "base:wind_hub",
             "base:hand_crank_t0",
-            "base:creative_source"
+            "base:creative_source",
+            "base:omni_instrument"
         ]
     );
 }

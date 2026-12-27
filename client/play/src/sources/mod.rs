@@ -90,6 +90,12 @@ fn themes(b: &mut Book<'_>) {
             "在终境圣所击败界核守卫获得" => {
                 b.add(item, Way::Mob, &[], "sanctum_warden")
             }
+            "轻量版：组装机合成终极核心" => {
+                b.add(item, Way::Interact, &[], "omni_core")
+            }
+            "轻量版：工作台上任意五件终极核心合成" => {
+                b.add(item, Way::Interact, &[], "omni_instrument")
+            }
             h if h.starts_with("铭刻台") => b.add(item, Way::Interact, &[], "inscribe"),
             // 剪刀采集和钓鱼在掉落表里登记过；作物类由种植表给出。
             "" | "世界里用剪刀采集" | "钓鱼" => {}
