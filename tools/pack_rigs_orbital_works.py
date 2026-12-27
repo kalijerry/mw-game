@@ -26,5 +26,32 @@ def leak_chamber():
     return made((5, 4, 4), solids, group(lamp, when=RUN))
 
 
-RIGS = {"stw_ring_welder": ring_welder, "stw_leak_chamber": leak_chamber}
+def heat_chamber():
+    """An upright insulated oven with coolant loops and a viewing port. 4 x 4 x 4."""
+    solids = [box(8, 4, 12, 56, 8, 56, "gray"), drum("y", (32, 0, 34), 20, (8, 54), "white", "steel_rivet", sides=18),
+              drum("y", (32, 0, 34), 16, (54, 60), "cast_rivet", sides=16),
+              *[drum("y", (x, 0, 10), 3, (4, 48), "copper", sides=8) for x in (10, 18)], *console(44, 40, 58)]
+    port = [box(26, 28, 13, 38, 40, 14, "lamp_amber", glow=True)]
+    return made((4, 4, 4), solids, group(port, when=RUN))
+
+
+def fit_bay():
+    """A cradle holding an open hull section, with a sliding rail that feeds racks in. 5 x 3 x 3."""
+    solids = [box(4, 4, 8, 76, 10, 40, "gray"), drum("x", (0, 24, 24), 14, (20, 52), "white", "steel_rivet", sides=16),
+              box(52, 20, 18, 74, 23, 30, "steel"), box(62, 23, 18, 72, 38, 30, "green"), *console(4, 26, 40)]
+    arm = [box(54, 38, 22, 58, 44, 26, "brass"), box(34, 42, 22, 58, 44, 26, "brass")]
+    return made((5, 3, 3), solids, group(arm, when=RUN), group(arm, when=STILL))
+
+
+def system_bench():
+    """A test stand: a module under a frame of cables, with a board of indicator lamps. 5 x 4 x 4."""
+    solids = [box(4, 4, 8, 76, 10, 56, "gray"), drum("x", (0, 28, 32), 16, (12, 52), "white", "steel_rivet", sides=18),
+              *[box(x, 10, z, x + 4, 60, z + 4, "steel") for x in (8, 56) for z in (12, 48)],
+              box(8, 56, 30, 60, 60, 34, "steel"), box(62, 20, 14, 74, 52, 20, "board"), *console(62, 30, 40)]
+    lamps = [box(65, y, 13.4, 71, y + 4, 14, "lamp_amber", glow=True) for y in (26, 36, 46)]
+    return made((5, 4, 4), solids, group(lamps, when=RUN))
+
+
+RIGS = {"stw_ring_welder": ring_welder, "stw_leak_chamber": leak_chamber,
+        "stw_heat_chamber": heat_chamber, "stw_fit_bay": fit_bay, "stw_system_bench": system_bench}
 BLOCKS = {name: name for name in RIGS}

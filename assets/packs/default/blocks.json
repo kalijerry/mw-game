@@ -16166,7 +16166,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pillar_drill_g1"
     },
     "base:drill_g2": {
       "emission": 0.35,
@@ -16176,7 +16177,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "pillar_drill_g2"
     },
     "base:drill_power": {
       "emission": 0.35,
@@ -21289,7 +21291,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "surface_grinder_g1"
     },
     "base:grinder_g2": {
       "emission": 0.35,
@@ -21299,7 +21302,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "surface_grinder_g2"
     },
     "base:grindstone": {
       "emission": 0.35,
@@ -25107,7 +25111,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "knee_mill_g1"
     },
     "base:mill_g2": {
       "emission": 0.35,
@@ -25117,7 +25122,8 @@
         "side": "tech_hull_machine_press_steel",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "knee_mill_g2"
     },
     "base:mill_stand": {
       "emission": 0.35,

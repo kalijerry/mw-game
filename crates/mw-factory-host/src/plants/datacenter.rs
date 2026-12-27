@@ -85,6 +85,27 @@ pub(super) const PLANT: Plant = Plant {
             modules: &[Module::Control, Module::Power, Module::Pump],
             ..STEP
         },
+        // 调度型整机：多插一组内存，上调度机柜，算力少一半、订单调度路数多。
+        Step {
+            block: "dc_bench_sched",
+            tier: 5,
+            inputs: &[("server_node", 1), ("memory_stick", 4)],
+            outputs: &[("server_node_sched", 1)],
+            ms: 10_000,
+            power: 60,
+            ..STEP
+        },
+        Step {
+            block: "dc_rack_sched",
+            tier: 5,
+            inputs: &[("server_node_sched", 1)],
+            fluids_in: &[("distilled_water", 4_000)],
+            fluids_out: &[("warm_water", 4_000)],
+            ms: 240_000,
+            power: 160,
+            modules: &[Module::Control, Module::Power, Module::Pump],
+            ..STEP
+        },
         // 液冷泵用现成的泵组。
         Step {
             block: "dc_rack_t6",
