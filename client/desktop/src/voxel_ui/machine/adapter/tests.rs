@@ -76,12 +76,13 @@ fn taking_from_slots_becomes_withdraw_and_take_and_placing_becomes_put() {
     let mut w = window(WindowState::Idle);
     w.inputs = vec![("iron_ingot".into(), 3)];
     w.outputs = vec![("gear".into(), 2)];
+    w.recipes[0].inputs.push(("coal".into(), 1));
     let mut a = Adapter::new(&items, &w, "装配机");
     let none = a.deltas();
     assert!(none.put.is_empty() && none.took.is_empty() && none.withdrawn.is_empty());
     // 输入格 0 取走 2 个铁锭，输出格全取走，输入格 1 放进 5 个煤。
     a.slots.set(0, Some(mw_items::ItemStack::new(ingot, 1)));
-    a.slots.set(IN_SLOTS, None);
+    a.slots.set(a.cells.inputs, None);
     a.slots.set(1, Some(mw_items::ItemStack::new(coal, 5)));
     let d = a.deltas();
     assert_eq!(d.withdrawn, [(ingot.0, 2)]);
@@ -97,4 +98,42 @@ fn cover_hall_flag_is_forwarded_to_the_machine_model() {
     assert!(Adapter::new(&items, &w, "设备")
         .with_hall(true)
         .can_cover_hall());
+}
+
+/// 只走流体的机器没有物品格，每个罐一根液槽。
+#[test]
+fn a_fluid_machine_shows_tanks_and_no_item_slots() {
+    let (items, _) = default_items().unwrap();
+    let mut w = window(WindowState::Idle);
+    w.recipes = vec![RecipeRow {
+        id: 1,
+        inputs: vec![],
+        outputs: vec![],
+    }];
+    let tank = |output, fluid: &str, amount| mw_play::SideTank {
+        output,
+        fluid: fluid.into(),
+        amount,
+        capacity: 4000,
+    };
+    w.tanks = vec![tank(false, "water", 2800), tank(true, "", 0)];
+    let a = Adapter::new(&items, &w, "电解槽");
+    assert!(a.spec().slots.is_empty());
+    assert_eq!(a.spec().gauges.len(), 4);
+    assert_eq!(a.gauge(2), (2800, 4000));
+    assert_eq!(a.gauge(3), (0, 4000));
+}
+
+/// 一进一出的机器只摆两格；两种料的配方占着一种时，另一种一定放得进去。
+#[test]
+fn slots_follow_the_recipes_and_leave_room_for_what_is_missing() {
+    let (items, _) = default_items().unwrap();
+    let mut w = window(WindowState::Idle);
+    w.recipes.truncate(1);
+    assert_eq!(Adapter::new(&items, &w, "装配机").spec().slots.len(), 2);
+    let ingot = items.id("iron_ingot").unwrap();
+    w.recipes[0].inputs.push(("coal".into(), 1));
+    w.inputs = vec![("iron_ingot".into(), items.max_stack(ingot) + 1)];
+    let a = Adapter::new(&items, &w, "装配机");
+    assert_eq!((a.cells.inputs, a.cells.outputs), (3, 1));
 }

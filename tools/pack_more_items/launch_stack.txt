@@ -1,0 +1,7 @@
+# 站段发射总装的各件
+payload_fairing
+avionics_raw
+avionics_bay
+avionics_fault
+upper_turbopump
+launch_slot

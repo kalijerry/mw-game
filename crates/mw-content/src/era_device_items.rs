@@ -1,4 +1,4 @@
-//! 时代入口设备：装配配方里要上一时代大工程结给的工艺图纸。工序见 `data/era_device_chem.json`。
+//! 时代入口设备：装配配方里要上一时代大工程结给的工艺图纸。工序见 `data/topics/era_devices.json`。
 //! 轻量版不建大工程，同样的产物另有物品配方（`editions/light/recipes/eras.json`）。
 
 use crate::whole_machines::{Entry, Topic};

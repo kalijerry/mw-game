@@ -70,6 +70,7 @@ impl State {
         if self.cars.iter().any(Option::is_some) {
             return;
         }
+        self.core = self.core || io.take_core(at);
         while self.stations < MAX_STATIONS && io.take_station(at) {
             self.stations += 1;
         }
@@ -81,7 +82,8 @@ impl State {
     /// 进货格里有装得上的东西：先停发，等车都回到地面。
     fn refit_waiting(&self, at: BlockPos, io: &mut dyn AnchorIo) -> bool {
         let station = self.stations < MAX_STATIONS && io.has_station(at);
-        station || (self.climbers <= self.stations && io.has_climber(at))
+        let core = !self.core && io.has_core(at);
+        station || core || (self.climbers <= self.stations && io.has_climber(at))
     }
 
     /// 通缆后按游戏时间跑车；分几步推进结果一致。上行缺电时全线停住，班表不错位。
@@ -98,7 +100,7 @@ impl State {
                     self.cars[car] = io.take_pod(at).map(|pod| Haul { pod, ms: 0 });
                 }
             }
-            if left == 0 || (self.hauling_up() > 0 && !self.powered) {
+            if left == 0 || (self.demand() > 0 && !self.powered) {
                 return;
             }
             // 走到下一件事：某车到顶、某车落地，或某台空车的发车时刻。

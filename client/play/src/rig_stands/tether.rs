@@ -7,6 +7,8 @@ use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 
 /// 一段缆的造型，和段同高。
 const CABLE: &str = "tether_cable";
+/// 穿了导电芯的缆。
+const CORE_CABLE: &str = "tether_cable_core";
 /// 爬升器车架，和挂在下面的货舱。
 const CLIMBER: &str = "tether_climber_car";
 const POD: &str = "tether_climber_pod";
@@ -49,7 +51,8 @@ fn stands(
     let [low, _] = mark.cable();
     for n in 0..mark.lowered {
         let height = low + f64::from(SEGMENT_TALL) * f64::from(n);
-        stand(8 + u64::from(n), CABLE, height, 0.);
+        let name = if mark.core { CORE_CABLE } else { CABLE };
+        stand(8 + u64::from(n), name, height, 0.);
     }
     for (n, height) in mark.station_heights().enumerate() {
         // 缆还没放到这个高度时会车站挂不上。

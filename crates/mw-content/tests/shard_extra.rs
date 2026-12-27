@@ -8,7 +8,7 @@ use mw_content::shard_extra::{
 use mw_content::shard_items::{item_key, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS};
 use mw_content::shard_names::zh_name;
 use mw_items::Catalog;
-use mw_world::{BlockRegistry, Registry};
+use mw_world::{BlockId, BlockRegistry, Registry};
 
 /// 各分组的 (目录名, item 数, block 数)，按分组表顺序。
 const ENDGAME: [(&str, usize, usize); 10] = [
@@ -157,15 +157,24 @@ fn blocks_register_after_existing_ones_and_skip_known() {
     // 156 个终局方块（含跃迁门核心、四种引力加工设备、统筹台和厂务口），加整件放下的大型设备；后者的数量从总表数，加设备不用改这里。
     let whole: Vec<_> = mw_content::whole_machines::machine_keys().collect();
     assert_eq!((first.len(), second.len()), (156 + whole.len(), 122));
-    // 能转向的各多三个朝向：大型设备里有造型的才转向，整格方块不转；终局方块里有致密压缩机、
-    // 燃料合成机、冷却机、三档钻机和三型熔炉炉膛。头一次登记时带上共用的占位格（7×7×4 去掉主格自己）。
+    // 能转向的各多三个朝向，个数从登记出来的“朝东”那一份数，加机器不用改这里；头一次登记时带上
+    // 共用的占位格（7×7×4 去掉主格自己）。
+    let names: Vec<_> = (base..reg.len())
+        .map(|i| reg.def(BlockId(i as u32)).unwrap().name.to_string())
+        .collect();
+    let turning: Vec<_> = names
+        .iter()
+        .filter_map(|n| n.strip_suffix(":east"))
+        .collect();
     let hulls = mw_machine::machine_bodies::hulls();
-    let turning = { whole.iter() }
-        .filter(|k| hulls.iter().any(|h| h.block == **k))
-        .count();
+    for key in &whole {
+        let turns = turning.contains(&format!("base:{key}").as_str());
+        let shaped = hulls.iter().any(|h| h.block == *key);
+        assert_eq!(turns, shaped, "{key} 有造型才转向");
+    }
     assert_eq!(
         reg.len(),
-        base + 156 + whole.len() + 122 + (turning + 9) * 3 + (7 * 7 * 4 - 1)
+        base + first.len() + second.len() + turning.len() * 3 + (7 * 7 * 4 - 1)
     );
     let blocks = extra_blocks(ENDGAME_GROUPS).unwrap();
     assert_eq!(reg.lookup(&blocks[0].id).unwrap().0 as usize, base);

@@ -23,8 +23,8 @@
     "en": "Grid phase 1: insulators and towers"
    },
    "desc": {
-    "zh": "区域电网是电气时代末尾必做的工程。第一期要成批绝缘子和铁塔件，铁塔可以用钢也可以用铝。",
-    "en": "The regional grid closes the electric era. Phase one takes insulators and tower parts, in steel or aluminium."
+    "zh": "区域电网是电气时代末尾必做的工程。第一期要高压绝缘子、铁塔的焊接构件和铝型材，再加隔振基座。",
+    "en": "The regional grid closes the electric era. Phase one takes high-voltage insulators, welded tower members, aluminium profiles and isolation pads."
    },
    "pos": [
     0,
@@ -55,8 +55,8 @@
     "en": "Grid phase 2: transformers"
    },
    "desc": {
-    "zh": "变压器要铜线、硅钢和绝缘件几条线汇到一处，一期一期建，工地上会长出实物。",
-    "en": "Transformers bring the copper, electrical steel and insulation lines together. The site grows as phases finish."
+    "zh": "四档变压器、检漏合格的油管和三档控制板分别出自几座厂，一期一期建，工地上会长出实物。",
+    "en": "Tier-four transformers, leak-tested piping and tier-three control boards come from different plants. The site grows as phases finish."
    },
    "pos": [
     1,
@@ -87,8 +87,8 @@
     "en": "The regional grid is closed"
    },
    "desc": {
-    "zh": "交完开关柜，电网建成，领到信息图纸。造第一台光刻机要把图纸装进去。",
-    "en": "Deliver the switchgear to finish the grid and receive the information-era plan. The first wafer stepper needs it."
+    "zh": "交发电机组、抢修车辆和供电电缆，电网建成，领到信息图纸。造第一台光刻机要把图纸装进去。",
+    "en": "Deliver a generating set, repair vehicles and feed cable to finish the grid and receive the information-era plan. The first wafer stepper needs it."
    },
    "pos": [
     2,
@@ -147,12 +147,12 @@
    "id": "machine:era_fab_chips",
    "chapter": "machine:era",
    "title": {
-    "zh": "晶圆厂第一期：合格芯片",
-    "en": "Fab phase 1: qualified chips"
+    "zh": "晶圆厂第一期：水和真空",
+    "en": "Fab phase 1: water and vacuum"
    },
    "desc": {
-    "zh": "信息时代末尾的晶圆厂投产。先交一大批二代芯片，良率低就多开几条线。",
-    "en": "The fab commissioning closes the information era. Start with a large batch of second-generation chips."
+    "zh": "信息时代末尾的晶圆厂投产。第一期先把超纯水、真空泵、陶瓷轴承和滤纸备齐。",
+    "en": "The fab commissioning closes the information era. Phase one readies ultrapure water, vacuum pumps, ceramic bearings and filter paper."
    },
    "pos": [
     3,
@@ -179,12 +179,12 @@
    "id": "machine:era_fab_masks",
    "chapter": "machine:era",
    "title": {
-    "zh": "晶圆厂第二期：掩模组",
-    "en": "Fab phase 2: mask sets"
+    "zh": "晶圆厂第二期：光学和芯片",
+    "en": "Fab phase 2: optics and chips"
    },
    "desc": {
-    "zh": "掩模组走光学线，和芯片线抢同一批石英和铬，先排好谁先开。",
-    "en": "Mask sets come off the optics line and compete with chips for quartz and chromium."
+    "zh": "掩模、光刻物镜和二代芯片一起交。优选芯片交得少，普通芯片要多交，按自己的良率挑。",
+    "en": "Masks, lithography objectives and second-generation chips. Selected chips need far fewer than ordinary ones, so pick by your yield."
    },
    "pos": [
     4,
@@ -215,8 +215,8 @@
     "en": "The fab goes live"
    },
    "desc": {
-    "zh": "板卡连同变压器和绝缘子一起交齐，领到智能图纸，给下一时代的入口设备用。",
-    "en": "Hand in the boards with their transformers and insulators to receive the smart-era plan."
+    "zh": "服务器、供电设备、屏幕和光模块交齐，领到智能图纸，给下一时代的入口设备用。",
+    "en": "Hand in servers, power gear, screens and optical modules to receive the smart-era plan."
    },
    "pos": [
     5,
@@ -243,12 +243,12 @@
    "id": "machine:era_station_cabins",
    "chapter": "machine:era",
    "title": {
-    "zh": "轨道站一期：舱段",
-    "en": "Station phase 1: cabins"
+    "zh": "轨道站一期：枢纽和供电舱",
+    "en": "Station phase 1: hub and power cabins"
    },
    "desc": {
-    "zh": "智能时代末尾扩建轨道站，分四期。第一期的舱段和供电舱要几座厂一起出。",
-    "en": "The station expansion closes the smart era in four phases. Cabins and power modules come from several plants."
+    "zh": "智能时代末尾扩建轨道站，分四期。第一期的枢纽舱和供电舱要几座厂一起出。",
+    "en": "The station expansion closes the smart era in four phases. Hub and power cabins come from several plants."
    },
    "pos": [
     6,
@@ -279,8 +279,8 @@
     "en": "Station phase 2: robot crews"
    },
    "desc": {
-    "zh": "搬运机器人和建造机器人成班交付，装箱和货场要排得开。",
-    "en": "Carrier and builder robots ship as crews; make room to pack and stage them."
+    "zh": "施工或搬运机器人任选一种成班交付，再配上进料台，装箱和货场要排得开。",
+    "en": "Ship a crew of builder or carrier robots with bench feeds; make room to pack and stage them."
    },
    "pos": [
     7,
@@ -311,8 +311,8 @@
     "en": "The station expansion is done"
    },
    "desc": {
-    "zh": "火箭和扩展舱交齐，轨道站建成，领到超越图纸。",
-    "en": "Deliver rockets and expansion modules to finish the station and receive the beyond-era plan."
+    "zh": "电网舱和超导带交完，再交实验舱和光量子服务器，轨道站建成，领到超越图纸。",
+    "en": "Deliver the grid cabin and superconducting tape, then the lab cabin and optical servers, to finish the station and receive the beyond-era plan."
    },
    "pos": [
     8,

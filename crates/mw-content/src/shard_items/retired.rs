@@ -99,8 +99,8 @@ const TOOLING: &[&str] = &[
     "tool_shard",
 ];
 
-/// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
-/// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
+/// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂
+/// 有蜂后顶替；品系模板和性状读取器的功能在实验室终端页面里。
 const BIO: &[&str] = &[
     "seed_ore_iron",
     "seed_ore_copper",
@@ -110,9 +110,6 @@ const BIO: &[&str] = &[
     "seed_ore_nickel",
     "seed_ore_gold",
     "bee_princess",
-    "wild_mushroom_patch",
-    "skep",
-    "wild_hive",
     "strain_template",
     "tool_genome_scanner",
 ];

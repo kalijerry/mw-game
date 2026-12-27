@@ -19,7 +19,7 @@ impl State {
         } else if self.cars.iter().all(Option::is_none) {
             Some(Stall::NoPod)
         } else {
-            (!self.powered && self.hauling_up() > 0).then_some(Stall::Power)
+            (!self.powered && self.demand() > 0).then_some(Stall::Power)
         };
         AnchorView {
             anchor,
@@ -30,6 +30,7 @@ impl State {
             stall,
             climbers: self.climbers,
             stations: self.stations,
+            core: self.core,
             cars: self.cars.map(|c| {
                 c.map(|h| Ride {
                     pod: h.pod,

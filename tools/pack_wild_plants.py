@@ -15,8 +15,8 @@ BAMBOO = ramp("#3e5a1e", "#5c7e28", "#7ea236", "#a2c24e", "#cade7c")
 MARSH = ramp("#2c3a20", "#43552c", "#5c723a", "#7a9250", "#a0b474")
 HEATH = ramp("#4a2a4e", "#6e3e70", "#965a94", "#bc80b6", "#dea8d4")
 STEAMY = ramp("#2a4a4a", "#3c6664", "#548480", "#74a69e", "#a2ccc0")
-COMB = {"wild_hive": (STRAW, "#5a3a1a"), "wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
-        "wild_hive_frost": (RAMPS["snow"], "#3a6a94"), "skep": (STRAW, "#3a2614")}
+COMB = {"wild_hive_marsh": (MARSH, "#20281a"), "wild_hive_deep": (RAMPS["basalt"], "#e08a2e"),
+        "wild_hive_frost": (RAMPS["snow"], "#3a6a94")}
 
 DYED_BLOOMS = {"flower_" + name: (shades(color), RAMPS["gold"][3], 1221 + i) for i, (name, color) in enumerate(DYES.items())
                 if name not in ("red", "blue", "violet")}  # 这三色用野花贴图（pack_plants.py）
@@ -99,14 +99,6 @@ def mixed(size, leaf, dots, seed):
     return c.image()
 
 
-def mushrooms(size):
-    c = Cutout(size)
-    for x, top, w, cap in ((5, 7, 3, RAMPS["crystal"]), (10.5, 5, 3.6, RAMPS["copper"]), (13, 11, 2, RAMPS["sand"])):
-        c.poly([(x - 0.7, 16), (x - 0.5, top + 1), (x + 0.5, top + 1), (x + 0.7, 16)], RAMPS["snow"][2])
-        ellipse(c, x, top + 1, w, 1.9, cap[2])
-        ellipse(c, x - w * 0.3, top + 0.4, w * 0.5, 0.9, cap[4])
-    return c.image()
-
 
 def cactus_clump(size):
     c = Cutout(size)
@@ -140,7 +132,7 @@ def _crosses(size):
         "wild_bamboo_grove": stalks(size, BAMBOO, 1243, 4), "wild_cane_patch": stalks(size, LEAF, 1245, 3),
         "wild_berry_bush": bush(size, LEAF, ramp("#8c1f3c", "#ec5a68"), 1247), "wild_fiber_grass": grass_tuft(size, STRAW, 1249),
         "wild_garden": mixed(size, VINE, (RAMPS["amber"][3], RAMPS["crystal"][2], LEAF[4]), 1251),
-        "wild_herb_patch": mixed(size, VINE, (RAMPS["violet"][3], white[4]), 1253), "wild_mushroom_patch": mushrooms(size),
+        "wild_herb_patch": mixed(size, VINE, (RAMPS["violet"][3], white[4]), 1253),
         "wild_grape_vine": vine(size, LEAF, (RAMPS["violet"][1], RAMPS["violet"][2])), "wild_cactus": cactus_clump(size),
         "wild_fruit": bush(size, leaf["fruit"], fruit["fruit"], 1255),
         "wild_fruit_tree": bush(size, leaf["fruit"], fruit["fruit"], 1257, 5), "wild_citrus_tree": bush(size, leaf["citrus"], fruit["citrus"], 1259, 5),
