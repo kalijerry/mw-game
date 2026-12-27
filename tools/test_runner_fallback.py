@@ -29,6 +29,12 @@ class RunnerFallbackTest(unittest.TestCase):
         jobs = [job(status="in_progress"), job(label="wsl-tmp")]
         self.assertEqual(runner_fallback.offline(jobs, ("mw-game", "wsl-tmp")), {"wsl-tmp"})
 
+    def test_an_online_label_is_only_moved_after_the_longest_wait(self):
+        waiting = [job(created="2026-01-01T11:40:00Z")]
+        self.assertFalse(runner_fallback.overdue(waiting, NOW, 10, set(), ("mw-game",)))
+        self.assertTrue(runner_fallback.overdue(waiting, NOW, 10, {"mw-game"}, ("mw-game",)))
+        self.assertTrue(runner_fallback.overdue([job(created="2026-01-01T11:20:00Z")], NOW, 10, set(), ("mw-game",)))
+
     def test_workflow_uses_the_same_label(self):
         workflow = next(ROOT.glob(f".*/workflows/{runner_fallback.WORKFLOW}")).read_text(encoding="utf-8")
         self.assertIn(f"'{runner_fallback.LABEL}')) || 'ubuntu-24.04'", workflow)
