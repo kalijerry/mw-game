@@ -4279,6 +4279,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_ice",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:dry_lumber",
       "texture": "item/plate"
     },
