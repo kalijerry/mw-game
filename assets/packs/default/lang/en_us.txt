@@ -175,6 +175,7 @@ ui.script.bytes = {used} / {limit} bytes (UTF-8)
 ui.script.remaining = {usage} · {left} bytes left
 ui.script.over_limit = Cannot save. Shorten the script by at least {over} bytes.
 ui.script.command_failed = Configuration check failed. The draft is still editable.
+ui.script.draft_limit = Input rejected. Shorten it to keep the draft within {limit} bytes.
 ui.script.passes = {n} items pass
 ui.script.preview_label = Matched preview
 ui.script.save = Save

@@ -53,15 +53,7 @@ impl Panel {
             egui::ScrollArea::vertical()
                 .id_salt("filter_script")
                 .max_height(240.0)
-                .show(ui, |ui| {
-                    ui.add(
-                        egui::TextEdit::multiline(&mut self.text)
-                            .code_editor()
-                            .id(egui::Id::new("filter_script_source"))
-                            .desired_rows(13)
-                            .desired_width(f32::INFINITY),
-                    );
-                });
+                .show(ui, |ui| self.editor(ui));
         });
         let used = self.text.len();
         let limit = self.source_limit();

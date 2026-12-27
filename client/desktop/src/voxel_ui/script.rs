@@ -4,6 +4,7 @@
 //! 彻底移除裸 `egui::Window`）。
 
 mod budget;
+mod editor;
 mod view;
 
 use super::machine::{MachineCmd, KIND_CONFIGURE};
@@ -26,6 +27,7 @@ pub(super) struct Panel {
     pub(super) target: Option<(BlockPos, Option<u8>)>,
     pub(super) text: String,
     limit: std::sync::OnceLock<usize>,
+    history_peak: Option<usize>,
     /// 上次检查过的文本和结果，没改动就不重跑。
     checked: Option<(String, Result<usize, String>)>,
     /// 与 `checked` 同步缓存的首批匹配物品（供预览行渲染）。
