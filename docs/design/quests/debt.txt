@@ -1,0 +1,17 @@
+# 已合入但还不合任务质量标准的章节和任务，一行一个标识。
+# 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，不许新增；总表的“合格任务”不计这些。
+# 底座起步：#4827 会整章换掉
+base:start
+base:wooden_pick
+base:furnace
+base:copper_pick
+# 营造、护甲
+base:build
+base:armor
+base:armor_f_bronze
+# 智能：钨处理线
+machine:smart
+# 轻量版主线第一章
+light:workbench
+light:copper_pick
+light:silicon

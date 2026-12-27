@@ -1,6 +1,7 @@
 """完整版内容总表和体量统计的测试。"""
 
 import copy
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -39,9 +40,13 @@ class TableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             pack = Path(root) / "machine"
             pack.mkdir()
-            (pack / "05-electric-aluminum.json").write_text('{"quests": [{}, {}]}', encoding="utf-8")
-            (pack / "06-info.json").write_text('{"quests": [{}]}', encoding="utf-8")
-            self.assertEqual(table.written("05-electric", Path(root)), 2)
+            debt = Path(root) / "debt.txt"
+            debt.write_text("# 说明\nal:sheet\nal:late\n", encoding="utf-8")
+            quests = [("al:ingot", "al:first"), ("al:sheet", "al:first"), ("al:wire", "al:late")]
+            text = json.dumps({"quests": [{"id": i, "chapter": c} for i, c in quests]})
+            (pack / "05-electric-aluminum.json").write_text(text, encoding="utf-8")
+            (pack / "06-info.json").write_text(text, encoding="utf-8")
+            self.assertEqual(table.written("05-electric", Path(root), debt), (3, 1))
 
 
 class StatsTest(unittest.TestCase):

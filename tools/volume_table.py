@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 HOME = ROOT / "docs/design/content/volume"
 TABLE = HOME / "table.md"
 QUESTS = ROOT / "crates/mw-packs/data/quests"
+# 已合入但不合质量标准的章节和任务，不计入合格任务。
+DEBT = ROOT / "docs/design/quests/debt.txt"
 # 四类任务各估多少分钟：见识一步、接一道工序、搭一条产线、建一座工厂。等实测后校准。
 MINUTES = {"step": 20, "process": 75, "line": 240, "plant": 600}
 STATES = ("没有", "部分", "能做出", "补齐")
@@ -37,15 +39,18 @@ def load(folder=HOME / "rows"):
         problems = inspect(row)
         if problems:
             raise ValueError(f"{path.name}：" + "；".join(problems))
-        row["written"] = written(path.stem)
+        row["written"], row["sound"] = written(path.stem)
         rows.append(row)
     return rows
 
 
-def written(name, folder=QUESTS):
-    """任务书里文件名以这一行的文件名开头的章节，一共写了多少个任务。"""
+def written(name, folder=QUESTS, debt=DEBT):
+    """文件名以这一行的文件名开头的章节里（写了多少个任务，其中多少个合格）。"""
+    lines = debt.read_text(encoding="utf-8").splitlines() if debt.is_file() else []
+    owed = {line.strip() for line in lines}
     files = folder.glob(f"*/{name}*.json")
-    return sum(len(json.loads(f.read_text(encoding="utf-8")).get("quests", [])) for f in files)
+    found = [q for f in files for q in json.loads(f.read_text(encoding="utf-8")).get("quests", [])]
+    return len(found), sum(q["id"] not in owed and q["chapter"] not in owed for q in found)
 
 
 def inspect(row):
@@ -85,13 +90,13 @@ def render(rows):
         "",
         "## 总览",
         "",
-        "| 类别 | 名称 | 目标任务 | 已写任务 | 预计小时 | 补齐的块 | 代玩实测 | 主要缺口 |",
-        "| --- | --- | ---: | ---: | ---: | ---: | --- | --- |",
+        "| 类别 | 名称 | 目标任务 | 已写任务 | 合格任务 | 预计小时 | 补齐的块 | 代玩实测 | 主要缺口 |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |",
     ]
     for row in rows:
         done = sum(b["state"] == "补齐" for b in row["blocks"])
         out.append(
-            f"| {row['kind']} | {row['name']} | {sum(map(quests, row['blocks']))} | {row['written']} "
+            f"| {row['kind']} | {row['name']} | {sum(map(quests, row['blocks']))} | {row['written']} | {row['sound']} "
             f"| {sum(map(hours, row['blocks'])):.0f} | {done}/{len(row['blocks'])} "
             f"| {row['measured']} | {'；'.join(row['gaps'])} |"
         )
@@ -99,7 +104,8 @@ def render(rows):
     done = sum(b["state"] == "补齐" for row in rows for b in row["blocks"])
     size = sum(len(row["blocks"]) for row in rows)
     ready = sum(row["written"] for row in rows)
-    out += [f"| 合计 | | {count} | {ready} | {time:.0f} | {done}/{size} | | |", ""]
+    sound = sum(row["sound"] for row in rows)
+    out += [f"| 合计 | | {count} | {ready} | {sound} | {time:.0f} | {done}/{size} | | |", ""]
     for row in rows:
         out += [
             f"## {row['name']}",
@@ -117,8 +123,8 @@ def render(rows):
 
 
 def stable(text):
-    """去掉已写任务一栏再比对：写任务的提交不必顺带重写总表，免得各线互相撞。"""
-    return re.sub(r"^(\| (?:时代|支线|合计) \|[^|]*\|[^|]*\|) \d+ \|", r"\1", text, flags=re.M)
+    """去掉已写、合格任务两栏再比对：写任务的提交不必顺带重写总表，免得各线互相撞。"""
+    return re.sub(r"^(\| (?:时代|支线|合计) \|[^|]*\|[^|]*\|) \d+ \| \d+ \|", r"\1", text, flags=re.M)
 
 
 def main(argv):
