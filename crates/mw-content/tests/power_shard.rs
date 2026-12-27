@@ -74,6 +74,8 @@ fn table_holds_fuel_generators_and_transformers() {
             "base:geothermal_well_t1",
             "base:tidal_turbine_t2",
             "base:heat_recovery_t2",
+            "base:hrsg_double_t3",
+            "base:hrsg_triple_t4",
             "base:hand_crank_t0",
             "base:creative_source",
             "base:omni_instrument"

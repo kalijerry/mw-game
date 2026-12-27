@@ -40,6 +40,8 @@ pub enum FreeModel {
     /// A wheel on a water race: output from the water and fall reaching it, see
     /// [`mw_millrace::solve`]. Drives its line shaft like an engine.
     Race,
+    /// Heat-recovery boiler with this many pressure stages.
+    Hrsg { stages: u8 },
     /// Full output while a draught animal stands close by, nothing otherwise. The
     /// host says where the animals are, see [`crate::PowerBlocks::refresh_harness`].
     Harness,
@@ -70,6 +72,7 @@ impl FreeModel {
             | FreeModel::Tide { .. }
             | FreeModel::Recover
             | FreeModel::Race
+            | FreeModel::Hrsg { .. }
             | FreeModel::Harness
             | FreeModel::Constant => 0,
         }

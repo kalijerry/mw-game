@@ -262,6 +262,8 @@ impl Factory {
                 let mut changed = self.power.free_changes(self.plant.grid(), second);
                 if t == second {
                     changed.extend(self.recovery_changes());
+                    let boilers = self.combined_cycle_changes(t / 1000);
+                    self.apply_combined_cycle(boilers);
                 }
                 if !changed.is_empty() {
                     let grid = self.plant.grid_mut();

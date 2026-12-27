@@ -20704,6 +20704,26 @@
       "model": "faces",
       "rig": "hp_boiler"
     },
+    "base:hrsg_double_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t3",
+        "front": "tech_brass_port_heat_teal_t3",
+        "side": "tech_brass_port_heat_teal_t3",
+        "up": "tech_brass_top_t3"
+      },
+      "model": "faces"
+    },
+    "base:hrsg_triple_t4": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_brass_top_t4",
+        "front": "tech_brass_port_heat_violet_t4",
+        "side": "tech_brass_port_heat_violet_t4",
+        "up": "tech_brass_top_t4"
+      },
+      "model": "faces"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
