@@ -1,0 +1,315 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_rubber",
+      "title": {
+        "zh": "电气时代：橡胶与绝缘",
+        "en": "Electric era: rubber and insulation"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "plate_rubber",
+      "order": 51
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:resin",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "割胶",
+        "en": "Tapping resin"
+      },
+      "desc": {
+        "zh": "刮树取树脂。起步的橡胶和密封件都靠它。",
+        "en": "Scrape trees for resin. Early rubber and seals both depend on it."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "resin",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:rubber",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "第一批橡胶",
+        "en": "First rubber"
+      },
+      "desc": {
+        "zh": "树脂配煤粉在装配机里做橡胶板。产量小，够起步。",
+        "en": "The assembler makes rubber from resin and coal powder. Slow, but enough to start."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:resin"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:seal",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "密封圈",
+        "en": "Seal rings"
+      },
+      "desc": {
+        "zh": "树脂在工作台上做密封圈。它和橡胶板抢同一份树脂。",
+        "en": "Seal rings are crafted from resin and compete with rubber for it."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:resin"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "part_seal_ring",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:vulcanize",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "石脑油硫化",
+        "en": "Naphtha vulcanizing"
+      },
+      "desc": {
+        "zh": "用量上来后改用石脑油加硫在二档混合机里硫化。石脑油从炼化来，先把那一头接通。",
+        "en": "When demand grows, vulcanize naphtha with sulfur in a tier 2 mixer. Connect the refining side first."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_rubber",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 16
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:rubber_plant",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "橡胶反应器",
+        "en": "Rubber reactor"
+      },
+      "desc": {
+        "zh": "整座炼化厂里的橡胶反应器连续出胶，适合电缆铺得多的时候。",
+        "en": "The refinery's rubber reactor runs continuously, for when cable demand is high."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:vulcanize"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "refinery_rubber_reactor_t4",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_sulfur",
+          "count": 32
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "machine:insulated_cable",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "绝缘电缆",
+        "en": "Insulated cable"
+      },
+      "desc": {
+        "zh": "四档电缆要在三档电缆外包一层橡胶。先算要拉多远，再决定做多少。",
+        "en": "Tier 4 cable wraps tier 3 cable in rubber. Measure the run before deciding how much to make."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cable_t4",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:cable_supply",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "电缆整批",
+        "en": "Cable batch"
+      },
+      "desc": {
+        "zh": "交一整批四档电缆。本时代的机器几乎都要它。",
+        "en": "Deliver a batch of tier 4 cable. Nearly every machine of the era takes it."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:insulated_cable"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "cable_t4",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:drive",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "带密封的驱动件",
+        "en": "Sealed drives"
+      },
+      "desc": {
+        "zh": "压铸出的四档驱动件要一块橡胶。它和电缆抢同一批胶，留好份额。",
+        "en": "Die cast tier 4 drives take rubber and compete with cable for it."
+      },
+      "pos": [
+        3,
+        -1
+      ],
+      "requires": [
+        "machine:insulated_cable"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "drive_t4",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:wheel",
+      "chapter": "machine:electric_rubber",
+      "title": {
+        "zh": "橡胶车轮",
+        "en": "Rubber wheels"
+      },
+      "desc": {
+        "zh": "车轮要橡胶。厂区大了以后用载具运料，省掉长线。",
+        "en": "Wheels need rubber. On a large site, vehicles can replace long runs."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:rubber"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vehicle_wheel",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ],
+      "optional": true
+    }
+  ]
+}
