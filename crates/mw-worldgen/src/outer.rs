@@ -64,7 +64,7 @@ const PLANTS: [(&str, Glow); 14] = [
 ];
 
 /// 后加的方块：远外域矿床（见 `mw-voyage`）与遗迹档案柜。单独排在方块表末尾登记，不挪动已有地形编号。
-const FAR: [(&str, u32); 14] = [
+const FAR: [(&str, u32); 19] = [
     ("ore_tungsten", 3000),
     // 露头是远域钻塔的井口，挖不掉，避免玩家把自己的矿点铲没。
     ("outcrop_tungsten", mw_world::UNBREAKABLE),
@@ -82,6 +82,12 @@ const FAR: [(&str, u32); 14] = [
     ("outcrop_titanium", mw_world::UNBREAKABLE),
     ("ore_iridium", 3000),
     ("outcrop_iridium", mw_world::UNBREAKABLE),
+    // 浮礁带的矿和能量簇；簇只能汲取，挖不掉。
+    ("ore_reef_crystal", 3000),
+    ("ore_reef_slag", 3000),
+    ("energy_cluster_crystal", mw_world::UNBREAKABLE),
+    ("energy_cluster_slag", mw_world::UNBREAKABLE),
+    ("energy_cluster_tundra", mw_world::UNBREAKABLE),
 ];
 
 /// 挖掘时间（毫秒）：封印石与入口结构件不可破坏，其余按质地给一个默认值。

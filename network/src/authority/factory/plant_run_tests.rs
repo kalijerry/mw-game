@@ -170,6 +170,11 @@ fn same(
     let item = alone.industry.items().id(made.0).unwrap().0;
     let total = last.iter().flatten().filter(|o| o.0 == item).map(|o| o.1);
     assert_eq!(total.sum::<u32>(), made.1, "{id}");
+    // 运出厂的件数记在终端名下，任务书的整厂出货条件读它。
+    let shipped = host.state.plant_shipments();
+    let (at, _, goods) = shipped.first().unwrap();
+    let out = |(k, n): &(String, u64)| k.ends_with(made.0) && *n >= u64::from(made.1);
+    assert!(*at == AT && goods.iter().any(out), "{id} {shipped:?}");
 }
 
 /// 要洁净的厂：8 枚裸片封成 8 枚芯片。
@@ -198,4 +203,34 @@ fn the_server_makes_steel_exactly_like_a_lone_world() {
         5_000,
         120_000,
     );
+}
+
+/// 只投煤时焦炉的副产照样出厂，任务书要的钢锭和钢板一件都不记。
+#[test]
+fn byproducts_do_not_count_as_the_main_product() {
+    let plan = whole_plan();
+    let reg = registry_of(&plan);
+    let site = raise("steel_hall", &reg, AT);
+    let (items, recipes) = pack_wire::build(&plan).unwrap();
+    let (mut state, _) = FactoryState::open(&reg, items, &recipes, 1, None).unwrap();
+    let mut boxes = Containers::new(&reg, 64);
+    let mut world = World::new();
+    for (pos, chunk) in site.world.shared_chunks() {
+        world.insert_chunk(pos, (*chunk).clone());
+    }
+    let loaded = world.drain_events();
+    state.on_events(&world, &loaded, &mut boxes);
+    let mut run = |state: &mut FactoryState, ms: u64| {
+        for _ in 0..ms / TICK {
+            state.on_events(&world, &[], &mut boxes);
+            state.advance(TICK).unwrap();
+        }
+    };
+    run(&mut state, 5_000);
+    feed(&mut state, &site, &[("coal", 8)], &[]);
+    run(&mut state, 60_000);
+    let shipped = state.plant_shipments();
+    let goods = &shipped[0].2;
+    assert!(goods.iter().any(|(_, n)| *n > 0), "{goods:?}");
+    assert!(!goods.iter().any(|(k, _)| k.contains("steel")), "{goods:?}");
 }
