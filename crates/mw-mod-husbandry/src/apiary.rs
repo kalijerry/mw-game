@@ -2,6 +2,7 @@
 //! 增变、稳定模块改突变概率，授粉模块只给出读数，筛粉模块抬高花粉团产出。
 //! 命令：`apiary queen 甲 乙`、`apiary breed`、`apiary module add|remove 名`、`apiary power 功率`、`apiary mutagen 份数`。
 //! 模块规则取自 `mw-crops`，数值均为其提议值；诱变剂暂以份数命令补给。
+use crate::apiary_mods::{self, Fitted};
 use crate::io::{num, Ports};
 use crate::HusbandrySystem;
 use mw_crops::bio_cls_module_later as rules;
@@ -36,6 +37,7 @@ pub struct ApiaryReadout {
 pub struct Apiary {
     pub(crate) hive: Hive,
     pub(crate) modules: Vec<ApiaryModule>,
+    pub(crate) fitted: Fitted,
     pub(crate) pollen: Accum,
     pub(crate) mutagen: u32,
     pub(crate) births: u64,
@@ -56,6 +58,7 @@ impl Apiary {
         Self {
             hive: Hive::industrial(2, seed, Mods::default()).expect("默认模块合法"),
             modules: vec![],
+            fitted: Fitted::default(),
             pollen: Accum::default(),
             mutagen: 0,
             births: 0,
@@ -64,7 +67,7 @@ impl Apiary {
         }
     }
     fn need_w(&self) -> u32 {
-        Mods::default().power_w() + rules::apiary_extra_power_w(&self.modules)
+        self.fitted.power_w() + rules::apiary_extra_power_w(&self.modules)
     }
     /// 增变需要有诱变剂才生效。
     fn effective(&self) -> Vec<ApiaryModule> {
@@ -89,7 +92,12 @@ impl Apiary {
     pub(crate) fn readout(&self) -> ApiaryReadout {
         let (radius, bp) = rules::pollination(&self.modules);
         ApiaryReadout {
-            modules: self.modules.iter().map(|m| m.id().into()).collect(),
+            modules: self
+                .modules
+                .iter()
+                .map(|m| m.id().into())
+                .chain(self.fitted.ids())
+                .collect(),
             life: self.hive.life_left(),
             mutagen: self.mutagen,
             offspring: self.offspring.len(),
@@ -109,6 +117,7 @@ impl Apiary {
             .u32(self.mutagen)
             .u64(self.births)
             .u32(self.power);
+        self.fitted.encode(e);
     }
     pub(crate) fn decode_tail(&mut self, d: &mut Dec<'_>, r: &BeeRules) -> Result<(), String> {
         let fb = r.fallbacks();
@@ -124,6 +133,7 @@ impl Apiary {
         self.mutagen = d.u32()?;
         self.births = d.u64()?;
         self.power = d.u32()?;
+        self.fitted = Fitted::decode(d)?;
         Ok(())
     }
 }
@@ -152,6 +162,16 @@ impl HusbandrySystem {
         let rules_now = a.derive(&self.rules.bees);
         // 追加功率先从接入功率里扣，剩下的才够不够蜂箱基础功率。
         let extra = rules::apiary_extra_power_w(&a.modules);
+        let toward = a.hive.queen().map_or((0, 0), |q| {
+            let want = rules_now.stats(&q.genome).window;
+            let have = ports.climate();
+            (
+                want.temp as i8 - have.temp as i8,
+                want.humid as i8 - have.humid as i8,
+            )
+        });
+        // 装件时已校验过槽位。
+        let _ = a.hive.set_mods(a.fitted.mods(toward));
         let io = Io {
             ports,
             power: a.power.saturating_sub(extra),
@@ -226,6 +246,12 @@ impl HusbandrySystem {
                     .hive
                     .insert_queen(Queen { genome, mate }, &self.rules.bees)?;
                 self.free += 2;
+            }
+            ["module", "add", name] if apiary_mods::NAMES.contains(name) => {
+                self.apiary.fitted.add(name)?;
+            }
+            ["module", "remove", name] if apiary_mods::NAMES.contains(name) => {
+                self.apiary.fitted.remove(name)?;
             }
             ["module", "add", name] => {
                 let m = module(name)?;

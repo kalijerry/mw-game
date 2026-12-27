@@ -11,13 +11,30 @@ use super::HAND_STATION;
 /// 产出、件数、材料。
 type Row = (&'static str, u64, &'static [(&'static str, u64)]);
 
-const ROWS: [Row; 9] = [
+const ROWS: [Row; 14] = [
     ("honey", 2, &[("comb_field", 1)]),
     ("fruit_puree", 2, &[("berry", 2)]),
     ("bone_meal", 2, &[("bone", 1)]),
     ("strain_yeast", 1, &[("fruit_puree", 2), ("sawdust", 1)]),
     ("strain_enzyme", 1, &[("honey", 2), ("bone_meal", 1)]),
     ("strain_culture", 1, &[("bone_meal", 2), ("sawdust", 2)]),
+    ("strain_leach", 1, &[("strain_culture", 1), ("tailings", 4)]),
+    ("strain_fixer", 1, &[("strain_culture", 1), ("biomass", 2)]),
+    (
+        "strain_cellulose",
+        1,
+        &[("strain_yeast", 1), ("sawdust", 4)],
+    ),
+    (
+        "strain_lactic",
+        1,
+        &[("strain_yeast", 1), ("honey", 1), ("bone_meal", 1)],
+    ),
+    (
+        "strain_acetic",
+        1,
+        &[("strain_yeast", 1), ("fruit_puree", 2)],
+    ),
     ("biomass", 2, &[("sawdust", 2), ("bone_meal", 1)]),
     ("acclimation_temp", 4, &[("honey", 2), ("sawdust", 2)]),
     ("acclimation_humid", 4, &[("honey", 2), ("fruit_puree", 2)]),
