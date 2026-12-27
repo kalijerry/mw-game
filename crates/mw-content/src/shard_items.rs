@@ -37,6 +37,7 @@ mod groups;
 mod hand_recipes;
 mod lab_recipes;
 mod mix_recipes;
+mod orbital_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
@@ -79,6 +80,7 @@ pub use forging_recipes::{
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
+pub use orbital_recipes::orbital_recipes;
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,
     GRADE_MULTIPLIERS_Q10, ORE_BASE_MICRO, ORE_BLAST_CAP_MICRO,
@@ -235,6 +237,7 @@ pub fn append_shard_items(
     report.ore_recipes = append(&mut recipes, ore_recipes(&all_known));
     recipes.extend(ore_grade_recipes(&all_known));
     recipes.extend([source_recipes(&all_known), fuel_recipes(&all_known)].concat());
+    recipes.extend(orbital_recipes(&all_known));
     recipes.extend([solar_recipes(&all_known), battery_recipes(&all_known)].concat());
     report.alloy_recipes = append(&mut recipes, alloy_recipes(&all_known));
     report.recycle_recipes = append(&mut recipes, recycle_recipes(&all_known));

@@ -2149,6 +2149,7 @@ ui.source.battery = Battery plant process
 ui.source.discharge = Left after discharging a cell
 ui.source.reactor = Spent in a reactor
 ui.source.cooling_pool = Cooled in a cooling pool
+ui.source.orbit = Returned by orbital survey and mining
 ui.source.collector = Particle collector output
 ui.source.catalyst = Catalyst furnace output
 ui.source.byproduct = Processing byproduct

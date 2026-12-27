@@ -89,6 +89,22 @@ rocket_booster_used | ingot bronze
 collector_satellite | plaque violet grid
 propellant_can | sack water
 rocket_sounding | plaque amber
+clump_chart_a | plaque bronze grid
+clump_chart_b | plaque pearl grid
+clump_chart_c | plaque slate grid
+clump_chart_d | plaque water grid
+survey_probe | plaque teal
+drill_bit_heavy | ingot bronze
+vehicle_drone_used | emblem slate fan
+rocket_survey | plaque amber
+rocket_miner_a | plaque bronze
+rocket_miner_b | plaque pearl
+rocket_miner_c | plaque slate
+rocket_miner_d | plaque water
+rocket_miner_a_heavy | plaque bronze
+rocket_miner_b_heavy | plaque pearl
+rocket_miner_c_heavy | plaque slate
+rocket_miner_d_heavy | plaque water
 rocket_carrier | plaque pearl
 rocket_reusable | plaque slate
 server_node | plaque slate grid

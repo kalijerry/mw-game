@@ -26,7 +26,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
     // 每个工位的配方条数由 ore_recipes 与 ore_grade_recipes 独立数出：
     // 洗选 = 铁/铜粉 2 + 铁/铜矿块 2 + 锡/锌/铅/银/铬/铀 6 = 10；
     // 分离 = 铁尾砂/铬/银/银矿块 4 + 铜/锡/锌/铅/银/铬/铀尾砂 7 = 11；
-    // 熔炼 = 铁/铜/铅(炉渣)/钨 4 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 = 13。
+    // 熔炼 = 铁/铜/铅(炉渣)/钨 4 + 锡/锌/铅/银/铬/铀精粉 6 + 金/铅/银原矿直熔 3 + 硅质矿团长晶 1 = 14。
     for (blocks, want) in [
         (vec!["washer_t1", "washer_t2", "washer_t3", "washer_t4"], 10),
         (
@@ -38,7 +38,7 @@ fn smelting_line_machines_share_one_recipe_list_per_station() {
             ],
             11,
         ),
-        (vec!["furnace_t2", "furnace_t3"], 13),
+        (vec!["furnace_t2", "furnace_t3"], 14),
     ] {
         for b in blocks {
             assert_eq!(c.recipes_for(id(b)).len(), want, "{b}");
@@ -136,9 +136,9 @@ fn alloyers_share_one_alloy_list_and_conserve_mass() {
     let c = Content::load_shell(&items, &recipes, &full).unwrap();
     let id = |n: &str| full.lookup(&format!("base:{n}")).unwrap();
     let key = |item: u32| items.get(mw_items::ItemId(item)).key.clone();
-    // 合金配方 6 条：青铜、黄铜、琥珀金、镍铬、不锈钢、焊料；一至五档共用。
+    // 合金配方 8 条：青铜、黄铜、琥珀金、镍铬、不锈钢、焊料，推进合金两条（铬配钛、金属质矿团配钛）；一至五档共用。
     for t in 1..=5 {
-        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 6, "t{t}");
+        assert_eq!(c.recipes_for(id(&format!("alloyer_t{t}"))).len(), 8, "t{t}");
     }
     // 质量守恒：投入锭数等于产出锭数，不损耗。
     for r in c.recipes_for(id("alloyer_t3")) {

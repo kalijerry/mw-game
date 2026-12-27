@@ -56,5 +56,10 @@ given! {
     "fission_rod_aged" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
+    "clump_chart_a" Plant "orbit"; "clump_chart_b" Plant "orbit";
+    "clump_chart_c" Plant "orbit"; "clump_chart_d" Plant "orbit";
+    "ore_chunk_clump_a" Plant "orbit"; "ore_chunk_clump_b" Plant "orbit";
+    "ore_chunk_clump_c" Plant "orbit"; "ore_chunk_clump_d" Plant "orbit";
+    "vehicle_drone_used" Plant "orbit";
     "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst";
 }

@@ -16,6 +16,8 @@ fn models() -> Vec<Model> {
         rocket,
         cans: 8,
         mission_ms: 120_000,
+        batches: 1,
+        batch_gap_ms: 0,
         gains: vec![(DUST, 6)],
         booster,
     };
@@ -59,6 +61,25 @@ fn a_rocket_rolls_out_fuels_counts_down_and_pays_once() {
     l.advance(1_000_000);
     assert_eq!(bay(&l, DUST), 6, "只交一次");
     assert_eq!((l.collect(PAD, DUST, 4), l.collect(PAD, DUST, 4)), (4, 2));
+}
+
+#[test]
+fn a_two_batch_mission_lands_twice_and_keeps_the_later_batch_across_a_save() {
+    let mut m = models();
+    (m[0].batches, m[0].batch_gap_ms) = (2, 30_000);
+    let mut l = Launches::new(m.clone());
+    l.add_pad(PAD);
+    l.set_site(PAD, Some(ROAD), true);
+    l.refill(PAD, TANK);
+    assert!(l.roll_out(PAD, ONCE));
+    l.advance(to_ignition() + 120_000);
+    assert_eq!(bay(&l, DUST), 6);
+    let mut l = Launches::load(m, &l.save()).unwrap();
+    l.advance(30_000 - TICK_MS);
+    assert_eq!(bay(&l, DUST), 6);
+    l.advance(TICK_MS);
+    assert_eq!(bay(&l, DUST), 12);
+    assert!(l.view(PAD).unwrap().flights.is_empty());
 }
 
 #[test]
