@@ -273,7 +273,7 @@ fn a_drill_on_outer_roots_yields_tungsten_and_extended_ores() {
     for (root, want) in [
         ("ore_root_5", ["ore_titanium", "nickel_ore", "quartz"]),
         ("ore_root_6", ["iron_ore", "copper_ore", "quartz"]),
-        ("ore_root_7", ["copper_ore", "iron_ore", "nickel_ore"]),
+        ("ore_root_7", ["copper_ore", "iron_ore", "ore_gold"]),
         ("ore_root_9", ["iron_ore", "nickel_ore", "ore_sulfur"]),
         ("ore_root_10", ["ore_iridium", "ore_silver", "quartz"]),
     ] {
