@@ -58,6 +58,7 @@ mod nanocarbon_items;
 mod optics_items;
 mod orbit_station_items;
 mod orbital_items;
+mod paper_items;
 mod photovoltaic_items;
 mod power_shard;
 pub mod precision;
