@@ -26,7 +26,7 @@ type Row = (
     &'static [(&'static str, u32)],
 );
 
-const ROWS: [Row; 7] = [
+const ROWS: [Row; 8] = [
     ("straw_barley", ("straw", 8), &[("produce_barley", 4)]),
     ("straw_rye", ("straw", 8), &[("produce_rye", 4)]),
     (
@@ -53,6 +53,15 @@ const ROWS: [Row; 7] = [
         "modified_road",
         ("modified_road", 16),
         &[("asphalt", 2), ("plastic_scrap", 4), ("gravel", 6)],
+    ),
+    (
+        "cargo_liner",
+        ("cargo_liner", 2),
+        &[
+            ("polyimide_film", 1),
+            ("prepreg_glass", 1),
+            ("sheet_polyethylene", 2),
+        ],
     ),
 ];
 

@@ -35,10 +35,19 @@ pub(crate) const SMART_JSON: &str = include_str!("../data/smart.json");
 /// 机器壳的行为映射：高档加工机、储能与光伏，以及 0 至 7 档电缆。数值为暂定值。
 pub const SHELL_JSON: &str = include_str!("../data/shell_machines.json");
 
+/// 库网的加工机。方块由库网登记，没装库网的宿主里没有它们，所以不算进跳过名单。
+pub(crate) const VAULT_MACHINES_JSON: &str = include_str!("../data/vault_machines.json");
+
 /// 行为映射里有自己窗口的方块名：加工机、储能与发电机，不含电缆。
 pub fn shell_window_blocks() -> Result<Vec<String>, ContentError> {
     let d: Tier1 = serde_json::from_str(SHELL_JSON).map_err(|e| ContentError(e.to_string()))?;
-    let machines = d.machines.into_iter().map(|m| m.block);
+    let vault: Tier1 =
+        serde_json::from_str(VAULT_MACHINES_JSON).map_err(|e| ContentError(e.to_string()))?;
+    let machines = d
+        .machines
+        .into_iter()
+        .chain(vault.machines)
+        .map(|m| m.block);
     let storages = d.storages.into_iter().map(|s| s.block);
     let generators = d.generators.into_iter().map(|g| g.block);
     Ok(machines.chain(storages).chain(generators).collect())
@@ -74,6 +83,10 @@ impl Content {
         d.generators.retain(|c| keep(&c.block));
         d.storages.retain(|c| keep(&c.block));
         d.machines.retain(|c| keep(&c.block));
+        let vault: Tier1 =
+            serde_json::from_str(VAULT_MACHINES_JSON).map_err(|e| ContentError(e.to_string()))?;
+        let known = |m: &crate::data::MachineDef| blocks.lookup(&m.block).is_some();
+        d.machines.extend(vault.machines.into_iter().filter(known));
         let coolers: Vec<_> = d
             .machines
             .iter()

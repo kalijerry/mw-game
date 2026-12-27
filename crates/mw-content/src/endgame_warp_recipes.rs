@@ -39,18 +39,19 @@ const ITEMS: [(&str, &str, &str, u32, u32); 6] = [
     ("medal_warp_gate", "跃迁门勋章", "material", 1, 0xF5_D0_61),
 ];
 
-/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件、星熔合金和四件组件，见 `endgame_warp_parts`）。
+/// 跃迁门核心与 4 个模块化分段配方（分段吃七档部件、星熔合金件和五件组件，见 `endgame_warp_parts`）。
 pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
     (
         "warp_seg_structure",
         1,
         &[
             ("casing_t7", 2),
-            ("stellar_alloy_ingot", 4),
+            ("stellar_bearing", 4),
             ("warp_truss", 1),
             ("warp_footing", 1),
             ("warp_ring_rail", 1),
             ("warp_window", 1),
+            ("warp_hull", 1),
         ],
     ),
     (
@@ -58,11 +59,12 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         1,
         &[
             ("drive_t7", 2),
-            ("stellar_alloy_ingot", 2),
+            ("stellar_core", 2),
             ("warp_bus", 1),
             ("warp_reserve", 1),
             ("warp_trickle", 1),
             ("warp_fuel_gland", 1),
+            ("warp_cold", 1),
         ],
     ),
     (
@@ -71,11 +73,12 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[
             ("orb_reference", 1),
             ("control_board_t7", 2),
-            ("stellar_alloy_ingot", 2),
+            ("stellar_core", 2),
             ("warp_logic", 1),
             ("warp_field_board", 1),
             ("warp_console", 1),
             ("warp_solver", 1),
+            ("warp_grating", 1),
         ],
     ),
     (
@@ -84,11 +87,12 @@ pub const WARP_GATE_RECIPES: &[(&str, u64, Inputs)] = &[
         &[
             ("actuator_t7", 2),
             ("casing_t7", 1),
-            ("stellar_alloy_ingot", 2),
+            ("stellar_bearing", 2),
             ("warp_aligner", 1),
             ("warp_rigger", 1),
             ("warp_hauler", 1),
             ("warp_pusher", 1),
+            ("warp_lifter", 1),
         ],
     ),
     (
@@ -186,6 +190,7 @@ pub(crate) fn item_rows() -> Vec<Value> {
             })
         })
         .chain(crate::endgame_warp_parts::item_rows())
+        .chain(crate::endgame_gate::item_rows())
         .collect()
 }
 
@@ -209,7 +214,7 @@ pub(crate) fn recipes() -> Vec<Value> {
             })
         })
         .collect();
-    out.extend(crate::endgame_warp_parts::recipes());
+    out.extend(crate::endgame_gate::recipes());
     let gap_ms = assembled_cost(6).time_ms;
     out.extend(GAP_RECIPES.iter().map(|&(station, made, count, inputs)| {
         let inputs: Vec<Value> = inputs
