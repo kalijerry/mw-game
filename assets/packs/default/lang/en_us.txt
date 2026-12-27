@@ -2269,6 +2269,7 @@ ui.source.fishing = Fish with a rod
 ui.source.crawler = Defeat a Crawler in a cave
 ui.source.glider = Defeat a Glider in a cave
 ui.source.mob = Defeat hostile creatures
+ui.source.vault_circuit = Place a border east of the board. Connect the source and lamps in the 6×6 area southeast on the same level. Rotate wires to light all lamps and turn the border into a pedestal.
 ui.source.scoop = Scoop with an empty bucket
 ui.source.casting = Sand-bed casting
 ui.source.light_craft = Crafted in light edition worlds

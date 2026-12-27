@@ -14,6 +14,7 @@ given! {
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "chitin" Mob "mob"; "membrane" Mob "mob"; "shock_powder" Mob "mob";
     "wet_sponge" Interact "sponge";
+    "vault_pedestal" Interact "vault_circuit";
     "ingot_steel" Plant "steelworks";
     "medal_warp_gate" Interact "warp_gate";
     "hot_iron_ingot" Plant "smelter"; "hot_copper_ingot" Plant "smelter";

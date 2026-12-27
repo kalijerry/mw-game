@@ -2269,6 +2269,7 @@ ui.source.fishing = 拿钓鱼竿钓
 ui.source.crawler = 在洞穴中击败爬行者
 ui.source.glider = 在洞穴中击败翼行者
 ui.source.mob = 击败敌对生物
+ui.source.vault_circuit = 板角正东放边框，在东南同层 6×6 内用导线连接电源和灯。右键转线点亮全部灯，边框变成奖励台
 ui.source.scoop = 用空桶舀起
 ui.source.casting = 砂床浇铸
 ui.source.light_craft = 轻量版世界里合成
