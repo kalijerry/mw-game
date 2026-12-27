@@ -19,6 +19,11 @@ impl Machine {
         self.saved_permille = 1000 - permille.min(1000);
     }
 
+    /// 当前耗电千分比。
+    pub fn demand_permille(&self) -> u32 {
+        1000 - self.saved_permille
+    }
+
     /// 按加速和变流换算新批次的工时与功率，都向上取整。
     pub(crate) fn hastened(&self, mut mode: Mode) -> Mode {
         if self.saved_permille > 0 {

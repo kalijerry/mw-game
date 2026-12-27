@@ -1,0 +1,99 @@
+//! 摆放决定电网：谐波降容、换流站要滤波组、长交流母线降容而直流线不降。
+
+use super::super::BusBlock;
+use super::*;
+use mw_world::{Chunk, World, AIR};
+
+const CABLE: BlockId = BlockId(1);
+const CABINET: BlockId = BlockId(2);
+const FILTER: BlockId = BlockId(3);
+const AC: BlockId = BlockId(4);
+const DC: BlockId = BlockId(5);
+const STATION: BlockId = BlockId(6);
+const TERMINAL: BlockId = BlockId(7);
+
+fn map(blocks: &[(BlockPos, BlockId)]) -> CableMap {
+    let mut map = CableMap::default();
+    let kind = crate::cables::CableKind {
+        rated_tier: 3,
+        capacity: 900,
+    };
+    map.register(CABLE, kind);
+    map.register_converter(
+        CABINET,
+        ConverterBlock::Cabinet(Converter::RectifierSilicon),
+    );
+    map.register_converter(FILTER, ConverterBlock::Filter);
+    let line = BusBlock::Line {
+        capacity: 3000,
+        relay: true,
+    };
+    map.register_bus(AC, line);
+    map.register_bus(DC, BusBlock::Direct { capacity: 30_000 });
+    map.register_bus(STATION, BusBlock::Station { tier: 3 });
+    map.register_bus(TERMINAL, BusBlock::Terminal { tier: 3 });
+    let mut world = World::new();
+    for &(pos, _) in blocks {
+        if world.chunk(pos.chunk()).is_none() {
+            world.insert_chunk(pos.chunk(), Chunk::filled(AIR));
+        }
+    }
+    world.drain_events();
+    for &(pos, block) in blocks {
+        world.set_block(pos, block);
+    }
+    let events = world.drain_events();
+    map.apply(&world, &events);
+    map
+}
+
+fn capacities(map: &CableMap, wanted: impl Fn(LinkKind) -> bool) -> Vec<u64> {
+    let net = map.network(&[]);
+    net.links
+        .iter()
+        .filter(|l| wanted(l.kind))
+        .map(|l| l.capacity)
+        .collect()
+}
+
+fn at(x: i16, y: i16, z: i16) -> BlockPos {
+    BlockPos::new(x.into(), y.into(), z.into())
+}
+
+#[test]
+fn an_unfiltered_cabinet_derates_the_whole_cable_net_until_a_filter_is_added() {
+    let mut blocks: Vec<_> = (0..4).map(|x| (at(x, 1, 0), CABLE)).collect();
+    blocks.push((at(0, 1, 1), CABINET));
+    let cable = |k| matches!(k, LinkKind::Cable { .. });
+    assert_eq!(capacities(&map(&blocks), cable), [810, 810, 810]);
+    blocks.push((at(0, 1, 2), FILTER));
+    assert_eq!(capacities(&map(&blocks), cable), [900, 900, 900]);
+}
+
+#[test]
+fn a_station_needs_a_filter_to_reach_the_direct_current_line() {
+    let mut blocks = vec![
+        (at(0, 1, 0), CABLE),
+        (at(1, 1, 0), STATION),
+        (at(2, 1, 0), DC),
+        (at(3, 1, 0), DC),
+    ];
+    let station = |k| matches!(k, LinkKind::Terminal { .. });
+    assert!(capacities(&map(&blocks), station).is_empty());
+    blocks.push((at(1, 1, 1), FILTER));
+    assert_eq!(capacities(&map(&blocks), station), [2160]);
+}
+
+#[test]
+fn a_long_alternating_run_loses_capacity_and_a_direct_one_does_not() {
+    let run = |block| {
+        let blocks: Vec<_> = (0..1024).map(|x| (at(x, 1, 0), block)).collect();
+        let cable = |k| matches!(k, LinkKind::Cable { .. });
+        capacities(&map(&blocks), cable)[0]
+    };
+    assert_eq!(run(AC), 750);
+    assert_eq!(run(DC), 30_000);
+    let short: Vec<_> = (0..16).map(|x| (at(x, 1, 0), AC)).collect();
+    let cable = |k| matches!(k, LinkKind::Cable { .. });
+    assert_eq!(capacities(&map(&short), cable)[0], 3000);
+}

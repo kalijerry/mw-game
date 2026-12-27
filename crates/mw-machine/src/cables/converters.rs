@@ -11,6 +11,9 @@ use mw_power::{Link, LinkKind};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(test)]
+mod tests;
+
 /// 这里登记的方块是什么。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConverterBlock {
@@ -162,6 +165,10 @@ impl CableMap {
     pub fn register_converter(&mut self, block: BlockId, kind: ConverterBlock) {
         self.layout = None;
         self.converters.kinds.insert(block, kind);
+    }
+
+    pub(crate) fn is_converter(&self, block: BlockId) -> bool {
+        self.converters.kinds.contains_key(&block)
     }
 }
 

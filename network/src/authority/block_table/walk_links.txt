@@ -601,6 +601,8 @@ link	base:conduit_panel	c00003ff
 link	base:constant_water_tank	c00003ff
 link	base:control_console	c00003ff
 link	base:controller	c00003ff
+link	base:converter_station_t3	c00003ff
+link	base:converter_station_t5	c00003ff
 link	base:conveyor	3ff
 link	base:cookware_slot	c00003ff
 link	base:coolant_pump	3ff
@@ -653,6 +655,7 @@ link	base:daylight_sensor	f000000
 link	base:daylight_sensor_inverted	f000000
 link	base:dc_bench_optical	3ff
 link	base:dc_bench_t6	3ff
+link	base:dc_line	c00003ff
 link	base:dc_rack_optical	3ff
 link	base:dc_rack_t6	3ff
 link	base:dc_switch_t6	3ff
@@ -774,6 +777,7 @@ link	base:drill_power	3ff
 link	base:drill_shaker	3ff
 link	base:drive_shaft	3ff
 link	base:drop_collector	c00003ff
+link	base:dry_quencher	3ff
 link	base:dry_store_controller_t6	c00003ff
 link	base:dry_store_controller_t6_lit	c00003ff
 link	base:dry_store_controller_t6_ready	c00003ff
@@ -926,6 +930,7 @@ link	base:frame_stamper_t5	3ff
 link	base:free_essence_vent	c00003ff
 link	base:freq_chest	3ff
 link	base:freq_vault_harmony	c00003ff
+link	base:frequency_drive	c00003ff
 link	base:fuel_basin_controller_t6	c00003ff
 link	base:fuel_basin_controller_t6_lit	c00003ff
 link	base:fuel_basin_controller_t6_ready	c00003ff
@@ -965,9 +970,11 @@ link	base:gas_boiler	3ff
 link	base:gas_breakers	3ff
 link	base:gas_generator_t1	3ff
 link	base:gas_generator_t2	3ff
+link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
+link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
 link	base:geothermal_vent	c00003ff
 link	base:geothermal_well_t1	c00003ff
@@ -1018,6 +1025,7 @@ link	base:guard_turret_t3	c00003ff
 link	base:gyro_forge_controller	c00003ff
 link	base:hand_crank	c00003ff
 link	base:hand_crank_t0	3ff
+link	base:harmonic_filter	c00003ff
 link	base:harmony_alloy_block	c00003ff
 link	base:harmony_wood_log	c00003ff
 link	base:harmony_wood_planks	c00003ff
@@ -1086,7 +1094,6 @@ link	base:lathe_t2	3ff
 link	base:lathe_t3	3ff
 link	base:lathe_t4	3ff
 link	base:lathe_t5	3ff
-link	base:lathe_wand	3ff
 link	base:lattice_cell	c00003ff
 link	base:lattice_core	c00003ff
 link	base:launch_desk_t6	3ff
@@ -1155,7 +1162,6 @@ link	base:melter_t2	3ff
 link	base:melter_t3	3ff
 link	base:melter_t4	3ff
 link	base:melter_t5	3ff
-link	base:merge_table	3ff
 link	base:metal_block	c00003ff
 link	base:mill_coiler	3ff
 link	base:mill_cooling	3ff
@@ -1380,6 +1386,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
@@ -1408,6 +1415,8 @@ link	base:realm_ground_4	c0000000
 link	base:realm_ground_5	c0000000
 link	base:realm_ground_6	c0000000
 link	base:realm_seal_stone	c0000000
+link	base:rectifier_si	c00003ff
+link	base:rectifier_sic	c00003ff
 link	base:recycler_t2	3ff
 link	base:recycler_t3	3ff
 link	base:recycler_t4	3ff
@@ -1614,6 +1623,7 @@ link	base:signal_switch	c00003ff
 link	base:silt	c0000000
 link	base:sim_pod_t4	c00003ff
 link	base:sink	3ff
+link	base:sinter_machine	3ff
 link	base:skep	3ff
 link	base:slag_rock	c0000000
 link	base:slag_stack	c00003ff
