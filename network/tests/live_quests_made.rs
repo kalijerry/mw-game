@@ -129,7 +129,11 @@ fn rounds(snap: &QuestSnapshot, quest: &str) -> u64 {
 const BOOK: &str = r#"{
   "chapters": [{"id": "test:made", "title": "产出"}],
   "quests": [{"id": "test:powder", "chapter": "test:made", "title": "煤粉", "pos": [0, 0],
-    "tasks": [{"type": "signal", "key": "made:powder_coal", "count": 4}]}]
+    "tasks": [{"type": "signal", "key": "made:powder_coal", "count": 4}]},
+    {"id": "test:from_coal", "chapter": "test:made", "title": "用煤", "pos": [1, 0],
+    "tasks": [{"type": "signal", "key": "made:powder_coal/coal", "count": 4}]},
+    {"id": "test:from_iron", "chapter": "test:made", "title": "别的做法", "pos": [2, 0],
+    "tasks": [{"type": "signal", "key": "made:powder_coal/ingot_iron", "count": 4}]}]
 }"#;
 
 #[tokio::test]
@@ -158,6 +162,8 @@ async fn what_my_machine_makes_advances_the_quest() -> Result<()> {
         "{:?}",
         serde_json::to_value(&snap.progress)
     );
+    assert_eq!(rounds(&snap, "test:from_coal"), 1);
+    assert_eq!(rounds(&snap, "test:from_iron"), 0);
 
     up.handle.abort();
     Ok(())

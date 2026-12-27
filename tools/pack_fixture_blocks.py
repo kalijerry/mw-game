@@ -143,7 +143,7 @@ def fixture_blocks():
         "boardwalk_plank": deck((0, 14, 0, 16, 16, 5), (0, 14, 5.5, 16, 16, 10.5), (0, 14, 11, 16, 16, 16)),
         "rope_bridge": entry("planks", *[box(1, 1, z, 15, 2, z + 3, "planks") for z in (0.5, 4.5, 8.5, 12.5)],
                              box(0.5, 0, 0, 1.5, 1, 16, "rope"), box(14.5, 0, 0, 15.5, 1, 16, "rope")),
-        "scarecrow": stand("burlap", "hay_bale_side"), "training_dummy": stand("burlap", "target"),
+        "scarecrow": stand("burlap", "hay_bale_side"),
         "candle": candle(0), "deco_float_candle": candle(5), "deco_chandelier": chandelier(),
         "status_lamp": housed("lamp_green", (5, 0, 5, 11, 2, 11), (6, 2, 6, 10, 7, 10)),
         "alarm_lamp": housed("lamp_off", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),

@@ -66,8 +66,8 @@ impl FactoryState {
         self.warp_gates.take_victory_event()
     }
 
-    /// 取走跃迁门上次以来新验收过的分段数和试点火成功次数，给任务书记账。
-    pub fn take_warp_gate_milestones(&mut self) -> (u32, u32) {
+    /// 取走跃迁门上次以来的工程进展，给任务书记账。
+    pub fn take_warp_gate_milestones(&mut self) -> mw_mod_endgame_site::WarpMilestones {
         self.warp_gates.take_milestones()
     }
 }

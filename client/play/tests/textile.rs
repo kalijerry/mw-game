@@ -22,6 +22,8 @@ fn industrial_cloth_is_reachable_from_wild_fiber_and_feeds_existing_products() {
         ("insulating_tape", "cable"),
         ("drive_belt", "conveyor"),
         ("canvas", "vehicle_wing"),
+        ("cloth", "bleached_cloth"),
+        ("bleached_cloth", "glider"),
     ] {
         assert!(uses(input, output), "缺 {input} → {output}");
     }
@@ -33,9 +35,27 @@ fn industrial_cloth_is_reachable_from_wild_fiber_and_feeds_existing_products() {
         "filter_cloth",
         "insulating_tape",
         "drive_belt",
+        "bleached_cloth",
     ]
     .into_iter()
     .filter(|k| !have.contains(*k))
     .collect();
     assert!(missing.is_empty(), "从原料做不出来: {missing:?}");
+}
+
+#[test]
+fn chlorine_bleaching_leaves_wastewater_that_can_be_treated() {
+    let book = mw_content::station_book().expect("流体配方应能读取");
+    let bleach = book
+        .fluids()
+        .iter()
+        .find(|f| f.items_out.iter().any(|(k, _)| k == "bleached_cloth"))
+        .expect("应有氯漂配方");
+    let waste = &bleach.fluids_out[0].0;
+    assert!(
+        book.fluids()
+            .iter()
+            .any(|f| f.fluids_in.iter().any(|(k, _)| k == waste)),
+        "漂白废水没有去处"
+    );
 }

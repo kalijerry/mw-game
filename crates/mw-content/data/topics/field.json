@@ -1,0 +1,19 @@
+{
+  "retired": [
+    "turret_upgrade_rate",
+    "guide_book",
+    "warp_shard",
+    "atlas",
+    "death_compass",
+    "trinket_antidote_ring",
+    "pack_workbench",
+    "wand_copper",
+    "wand_steel",
+    "frame_tool",
+    "pedometer",
+    "machete",
+    "suit_battery_t4",
+    "suit_drill_t4",
+    "tool_spear"
+  ]
+}

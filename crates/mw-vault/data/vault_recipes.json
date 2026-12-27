@@ -74,7 +74,7 @@
     }
    ],
    "time_ms": 1500,
-   "energy": 20,
+   "energy": 21,
    "output": {
     "item": "vault_resonite_dust",
     "count": 1
@@ -90,7 +90,7 @@
     }
    ],
    "time_ms": 4000,
-   "energy": 400,
+   "energy": 80,
    "output": {
     "item": "vault_resonite_charged",
     "count": 1
@@ -288,7 +288,7 @@
     }
    ],
    "time_ms": 1800,
-   "energy": 50,
+   "energy": 36,
    "output": {
     "item": "vault_circuit_path",
     "count": 1
@@ -312,7 +312,7 @@
     }
    ],
    "time_ms": 2400,
-   "energy": 80,
+   "energy": 48,
    "output": {
     "item": "vault_proc_path",
     "count": 1
@@ -328,7 +328,7 @@
     }
    ],
    "time_ms": 1800,
-   "energy": 50,
+   "energy": 36,
    "output": {
     "item": "vault_circuit_count",
     "count": 1
@@ -352,7 +352,7 @@
     }
    ],
    "time_ms": 2400,
-   "energy": 80,
+   "energy": 48,
    "output": {
     "item": "vault_proc_count",
     "count": 1
@@ -368,7 +368,7 @@
     }
    ],
    "time_ms": 1800,
-   "energy": 50,
+   "energy": 36,
    "output": {
     "item": "vault_circuit_orch",
     "count": 1
@@ -392,7 +392,7 @@
     }
    ],
    "time_ms": 2400,
-   "energy": 80,
+   "energy": 48,
    "output": {
     "item": "vault_proc_orch",
     "count": 1

@@ -46,7 +46,7 @@ mod endgame_drills;
 mod endgame_gravity;
 mod endgame_state;
 mod endgame_victory;
-pub use mw_mod_endgame_site::{FactoryVictory, Medal};
+pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
 mod face_mark;
 pub mod frequency;
 mod fuel;
@@ -156,8 +156,8 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NO_HEAT_IDLE,
-    NO_RECIPE_IDLE, SINK_EMPTY_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NIGHT_IDLE,
+    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
