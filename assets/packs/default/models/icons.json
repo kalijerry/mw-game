@@ -3931,6 +3931,10 @@
       "texture": "item/dry_bush"
     },
     {
+      "key": "base:dry_lumber",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:dye_black",
       "texture": "item/dye_black"
     },
@@ -4169,6 +4173,10 @@
     {
       "key": "base:fiber_preform",
       "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:fiberboard",
+      "texture": "item/plate"
     },
     {
       "key": "base:field_bedroll",
@@ -7471,6 +7479,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:plywood",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:polish_slurry",
       "texture": "item/iron_ore"
     },
@@ -10167,6 +10179,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:treated_timber",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:trimmed_beam",
       "texture": "item/iron_rod"
     },
@@ -11285,6 +11301,10 @@
     {
       "key": "base:vehicle_shuttle",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:veneer",
+      "texture": "item/plate"
     },
     {
       "key": "base:village_invite",

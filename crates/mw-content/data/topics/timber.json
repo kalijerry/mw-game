@@ -1,0 +1,19 @@
+{
+  "names": {
+    "wood_tar": "木焦油",
+    "wood_vinegar": "木醋液",
+    "wood_gas": "木煤气"
+  },
+  "fluids": [
+    "wood_tar",
+    "wood_vinegar",
+    "wood_gas"
+  ],
+  "flare": [
+    "wood_gas"
+  ],
+  "dump_fluids": [
+    "wood_tar",
+    "wood_vinegar"
+  ]
+}
