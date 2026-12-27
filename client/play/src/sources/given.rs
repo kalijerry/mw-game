@@ -49,6 +49,7 @@ given! {
     "sulfur" Plant "copperworks";
     "plate_plastic" Plant "refinery";
     "cement" Plant "cement";
+    "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
     "battery_pack_t2" Plant "battery";

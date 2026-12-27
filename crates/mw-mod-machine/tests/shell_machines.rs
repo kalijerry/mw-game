@@ -185,5 +185,7 @@ fn every_mapped_shell_becomes_a_machine_or_a_power_terminal() {
             + 3
             // 跃迁门核心
             + 1
+            // 矿石精选的浮选机
+            + 1
     );
 }
