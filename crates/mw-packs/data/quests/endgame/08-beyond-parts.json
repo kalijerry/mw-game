@@ -126,6 +126,271 @@
       ]
     },
     {
+      "id": "endgame:wpt_powder",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "铂包钨粉",
+        "en": "Platinum-coated tungsten"
+      },
+      "desc": {
+        "zh": "钨硬但脆，铂能粘住它。在五档浇铸机里给钨粉裹上一层铂液。",
+        "en": "Tungsten is hard but brittle. A tier 5 caster coats the powder in platinum, which binds it."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "endgame:platinum"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "caster_t5",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "tungsten_platinum_powder",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "powder_tungsten",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:wpt_green",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "压生坯",
+        "en": "Pressing the green"
+      },
+      "desc": {
+        "zh": "八份粉压一块坯。生坯一碰就碎，趁早送去烧。",
+        "en": "Eight measures of powder make one green. It crumbles easily, so fire it soon."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:wpt_powder"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tungsten_platinum_green",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:wpt_billet",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "氢气烧结",
+        "en": "Sintering in hydrogen"
+      },
+      "desc": {
+        "zh": "五档铸造厂里通氢气烧，粉粒长到一起，也不会氧化。",
+        "en": "Fired under hydrogen in a tier 5 foundry, the grains join without oxidising."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "endgame:wpt_green"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "tungsten_platinum_billet",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:wpt_shell",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "精锻外壳",
+        "en": "Forged shell"
+      },
+      "desc": {
+        "zh": "烧好的坯只有成型控制器锻得动，压板机不行。",
+        "en": "Only a forming controller can forge the billet. A plain press cannot."
+      },
+      "pos": [
+        6,
+        2
+      ],
+      "requires": [
+        "endgame:wpt_billet"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "forming_controller_t5",
+          "count": 1
+        },
+        {
+          "type": "have",
+          "item": "tungsten_platinum_shell",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:ceramic_green",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "陶瓷生片",
+        "en": "Ceramic green sheet"
+      },
+      "desc": {
+        "zh": "氧化铝掺石英粉，加水拌匀摊成片，给七档控制板垫底。",
+        "en": "Alumina and quartz powder, wetted and spread thin, for the base of a tier 7 board."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ceramic_green",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "quartz",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:ceramic_fired",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "陶瓷基板",
+        "en": "Ceramic substrate"
+      },
+      "desc": {
+        "zh": "通氧烧透。原来的板子扛不住铂线键合的热，换成陶瓷就行。",
+        "en": "Fired through in oxygen. Older boards cannot take the heat of platinum bonding, but ceramic can."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "endgame:ceramic_green"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "ceramic_substrate",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "wire_platinum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:rotor_cast",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "定向转子坯",
+        "en": "Directional rotor blank"
+      },
+      "desc": {
+        "zh": "铂杆做芯，钨粉在氮气里顺着一个方向凝固，转起来不容易裂。",
+        "en": "Tungsten set in one direction around a platinum rod under nitrogen, so it resists cracking at speed."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "requires": [
+        "endgame:platinum_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rotor_blank",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:rotor_ground",
+      "chapter": "endgame:beyond_parts",
+      "title": {
+        "zh": "磨圆转子",
+        "en": "Grinding the rotor"
+      },
+      "desc": {
+        "zh": "上车床磨圆，偏一点高速下就会震。",
+        "en": "Ground round on a lathe. Any wobble shows at full speed."
+      },
+      "pos": [
+        2,
+        6
+      ],
+      "requires": [
+        "endgame:rotor_cast"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "rotor_ground",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "gear_platinum",
+          "count": 4
+        }
+      ]
+    },
+    {
       "id": "endgame:casing_t7",
       "chapter": "endgame:beyond_parts",
       "title": {
@@ -133,15 +398,15 @@
         "en": "Tier 7 casing"
       },
       "desc": {
-        "zh": "机壳是七档一切设备的底座。",
-        "en": "The casing under every tier 7 device."
+        "zh": "六档机壳套上钨铂外壳，再用铂液把微粒浸进去。它是七档一切设备的底座。",
+        "en": "A tier 6 casing in a tungsten-platinum shell, infused with particles. Every tier 7 device sits on one."
       },
       "pos": [
-        6,
-        0
+        8,
+        2
       ],
       "requires": [
-        "endgame:platinum_forms",
+        "endgame:wpt_shell",
         "endgame:particles"
       ],
       "tasks": [
@@ -167,14 +432,15 @@
         "en": "Tier 7 control board"
       },
       "desc": {
-        "zh": "铂线键合，控制段也要它。",
-        "en": "Platinum wire bonding. The gate's control segment needs these too."
+        "zh": "陶瓷基板上用铂线键合，一块板要八根线。跃迁门控制段也要它。",
+        "en": "Platinum wires bonded onto ceramic, eight to a board. The gate's control segment needs these too."
       },
       "pos": [
-        8,
-        0
+        4,
+        4
       ],
       "requires": [
+        "endgame:ceramic_fired",
         "endgame:platinum_forms"
       ],
       "tasks": [
@@ -182,6 +448,11 @@
           "type": "have",
           "item": "control_board_t7",
           "count": 8
+        },
+        {
+          "type": "have",
+          "item": "wire_platinum",
+          "count": 32
         }
       ],
       "rewards": [
@@ -200,20 +471,25 @@
         "en": "Tier 7 drive"
       },
       "desc": {
-        "zh": "渗铂驱动件，能源段和解析炉都要。",
-        "en": "Infiltrated drives for the power segment and the resolver."
+        "zh": "换上磨好的转子再渗铂。跃迁门能源段和解析炉都要。",
+        "en": "Fitted with the ground rotor, then infiltrated with platinum. For the power segment and the resolver."
       },
       "pos": [
-        10,
-        0
+        4,
+        6
       ],
       "requires": [
-        "endgame:platinum_forms"
+        "endgame:rotor_ground"
       ],
       "tasks": [
         {
           "type": "have",
           "item": "drive_t7",
+          "count": 8
+        },
+        {
+          "type": "have",
+          "item": "gear_platinum",
           "count": 8
         }
       ]
@@ -230,8 +506,8 @@
         "en": "Assembled only on the component line, four at a time."
       },
       "pos": [
-        0,
-        2
+        6,
+        6
       ],
       "requires": [
         "endgame:platinum_forms"
@@ -256,8 +532,8 @@
         "en": "Four per batch and cheaper. Hand assembly cannot feed what comes next."
       },
       "pos": [
-        2,
-        2
+        10,
+        4
       ],
       "requires": [
         "endgame:casing_t7",

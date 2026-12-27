@@ -11,6 +11,7 @@ use crate::FactoryState;
 /// 交换机柜和服务器机柜方块，不带 `base:`。
 const SWITCH: &str = "dc_switch_t6";
 const RACK: &str = "dc_rack_t6";
+const OPTICAL: &str = "dc_rack_optical";
 
 /// 一台交换机柜给库网的算力：组键、每刻份数、订单调度路数。
 pub type HallCompute = BTreeMap<BlockPos, (BlockPos, u32, u32)>;
@@ -20,7 +21,7 @@ pub(crate) struct DataCenters(DataSite);
 
 impl DataCenters {
     pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
-        Self(DataSite::new(blocks, SWITCH, RACK))
+        Self(DataSite::new(blocks, SWITCH, RACK, OPTICAL))
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {

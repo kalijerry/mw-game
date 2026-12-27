@@ -78,6 +78,7 @@ impl AuthorityState {
             let Some(part) = self.chest_part(&stage) else {
                 continue;
             };
+            let held = crafter.is_none().then(|| self.dock_held(&docks));
             let op = self.chests.rev() + 1;
             let who = (PlayerId(HOPPER_WRITER), OpId(op), at, Digest(0));
             let mut parts = vec![part];
@@ -91,6 +92,9 @@ impl AuthorityState {
                 }
             }
             self.chests.commit(stage, at);
+            if let Some(held) = held {
+                self.count_haul(&docks, &held);
+            }
         }
         Ok(())
     }
