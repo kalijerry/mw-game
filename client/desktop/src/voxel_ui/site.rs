@@ -3,7 +3,7 @@
 //! 单机内容来自 `VoxelGame::site_page_at`，联机来自服务端的窗口查询；这里只做本地化与摆页。
 //! 联机按按钮发 `Configure` 命令，设置文本是 `site:<按钮键>`。
 
-use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE};
+use super::machine::{KIND_CONFIGURE, KIND_INSERT, KIND_TAKE, KIND_WITHDRAW};
 use super::site_gaps::{self, gaps};
 use super::site_rig::{self, cell_face};
 use super::site_tone::tone;
@@ -19,6 +19,7 @@ fn transfer(key: &str) -> Option<(&'static str, &str, u32)> {
     mw_play::parse_take(key)
         .map(|(item, n)| ("ui.site.act.take", item, n))
         .or_else(|| mw_play::parse_put(key).map(|(item, n)| ("ui.site.act.put", item, n)))
+        .or_else(|| mw_play::parse_draw(key).map(|(item, n)| ("ui.site.act.draw", item, n)))
 }
 
 /// 开着的站点页。

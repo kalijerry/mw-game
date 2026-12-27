@@ -198,3 +198,29 @@ fn hatch_windows_point_at_the_controller() {
         assert_eq!(window.reason, 29, "{d:?}");
     }
 }
+
+#[test]
+fn sulfur_rich_powder_poisons_the_residue() {
+    for single in [true, false] {
+        let mut s = Site::open(None);
+        s.build(single);
+        s.put([0, 1, 0], "catalyst_forge_coil_t7");
+        s.flush();
+        for &(key, n) in mw_mod_endgame_site::CATALYST_SMELTS[4].inputs {
+            let id = s.item(key);
+            s.with(ITEM_IN, |m| assert_eq!(m.input.insert(id, n), n));
+        }
+        let fluid = |k| s.state.industry.shop.fluid_id(k).unwrap();
+        let fresh = fluid("catalyst_fluid_t7");
+        let poison = fluid("poisoned_catalyst_t7");
+        s.with(FLUID_IN, |m| {
+            let mut tank = m.tanks_in[0].write().unwrap();
+            assert_eq!(tank.fill(fresh, 1000).unwrap(), 1000);
+        });
+        s.run(60_000);
+        let ingot = s.item("primal_alloy_ingot");
+        assert_eq!(s.with(ITEM_OUT, |m| m.output.count(ingot)), 1);
+        let out = s.with(RESIDUE, |m| m.tanks_out[0].read().unwrap().contents());
+        assert_eq!(out, Some((poison, 900)));
+    }
+}

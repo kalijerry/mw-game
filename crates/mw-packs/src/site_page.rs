@@ -27,6 +27,8 @@ mod expedition;
 #[cfg(feature = "farm")]
 mod farm;
 #[cfg(feature = "magic")]
+mod garden;
+#[cfg(feature = "magic")]
 mod generator;
 #[cfg(feature = "machine")]
 mod gravity;
@@ -36,6 +38,7 @@ mod greenhouse;
 mod industry_research;
 #[cfg(feature = "magic")]
 mod infusion;
+mod keys;
 #[cfg(feature = "diet")]
 mod kitchen;
 #[cfg(feature = "culture")]
@@ -89,6 +92,7 @@ pub use compute::compute_page;
 pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::endgame_page;
+pub use keys::{parse_draw, parse_put, parse_take, DRAW_PREFIX, TAKE_PREFIX};
 #[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
@@ -146,35 +150,6 @@ pub struct SitePage {
     pub actions: Vec<SiteAction>,
 }
 
-/// 取出按钮的键前缀，后接 `物品名:件数`。客户端据此发工厂的取出命令，不走站点命令。
-pub const TAKE_PREFIX: &str = "take:";
-
-impl SitePage {
-    /// 把出货盘的内容列到页面上，每种一个取出按钮。
-    pub fn add_stock(&mut self, stock: &[(String, u32)]) {
-        for (item, n) in stock {
-            self.actions.push(SiteAction {
-                key: format!("{TAKE_PREFIX}{item}:{n}").into(),
-                target: "".into(),
-                op: "".into(),
-                args: "".into(),
-            });
-        }
-    }
-}
-
-/// 解开放入按钮的键（`put:物品名:件数`），客户端据此发工厂的放入命令。
-pub fn parse_put(key: &str) -> Option<(&str, u32)> {
-    let (item, n) = key.strip_prefix("put:")?.rsplit_once(':')?;
-    Some((item, n.parse().ok()?))
-}
-
-/// 解开取出按钮的键。
-pub fn parse_take(key: &str) -> Option<(&str, u32)> {
-    let (item, n) = key.strip_prefix(TAKE_PREFIX)?.rsplit_once(':')?;
-    Some((item, n.parse().ok()?))
-}
-
 /// 描述 `pos` 处的站点；没有站点或该种类还没有页面时返回 `None`。
 pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     #[cfg(feature = "culture")]
@@ -203,6 +178,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = generator::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = garden::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

@@ -107,6 +107,7 @@ link	base:acclimator_t3	c00003ff
 link	base:acid_converter	3ff
 link	base:air_autoclave_t5	3ff
 link	base:air_carbonizer_t5	3ff
+link	base:air_cooler_bank_t4	c00003ff
 link	base:air_final_t4	3ff
 link	base:air_gyro_bench_t4	3ff
 link	base:air_joiner_t4	3ff
@@ -439,6 +440,7 @@ link	base:bounce_pad	3ff
 link	base:breaker_bay	3ff
 link	base:brew_cauldron	c00003ff
 link	base:brick	c00003ff
+link	base:brine_freezer_t4	c00003ff
 link	base:buffer_chest_t0	c00003ff
 link	base:buffer_chest_t1	c00003ff
 link	base:buffer_chest_t2	c00003ff
@@ -560,6 +562,8 @@ link	base:chest_t1	3ff
 link	base:chest_t2	3ff
 link	base:chest_t3	3ff
 link	base:chest_vacuum	c00003ff
+link	base:chiller_brine_t4	c00003ff
+link	base:chiller_water_t4	c00003ff
 link	base:chimney	c00003ff
 link	base:claim_boundary	c00003ff
 link	base:clay	c0000000
@@ -590,6 +594,11 @@ link	base:cobble	c00003ff
 link	base:cobble_slab:double	c0000000
 link	base:coke_oven	3ff
 link	base:cold_cabinet_t1	c00003ff
+link	base:cold_exchanger_t4	c00003ff
+link	base:cold_main	c00003ff
+link	base:cold_main_lagged	c00003ff
+link	base:cold_pipe	c00003ff
+link	base:cold_pipe_lagged	c00003ff
 link	base:cold_station	3ff
 link	base:collector_t1	c00003ff
 link	base:combustion_chamber_controller_t3	c00003ff
@@ -623,6 +632,9 @@ link	base:cooler_t4	3ff
 link	base:cooling_rack	3ff
 link	base:cooling_steel	c00003ff
 link	base:cooling_tower	c00003ff
+link	base:cooling_tower_wet_t4	c00003ff
+link	base:cooling_water_main	c00003ff
+link	base:cooling_water_pipe	c00003ff
 link	base:copper_anode_furnace_t4	3ff
 link	base:copper_anode_wheel_t4	3ff
 link	base:copper_block	c00003ff
@@ -1090,6 +1102,7 @@ link	base:instability_indicator	c00003ff
 link	base:insulator	c00003ff
 link	base:iron_blast_furnace	3ff
 link	base:iron_block	c00003ff
+link	base:jacket_reactor_t4	c00003ff
 link	base:jig_t3	c00003ff
 link	base:kiln_brick	c0000000
 link	base:kiln_ctrl_lit	3ff
@@ -1399,6 +1412,7 @@ link	base:pv_printer_t6	3ff
 link	base:pv_saw_t5	3ff
 link	base:quarry	3ff
 link	base:quay_crane_t4	3ff
+link	base:quench_tank_t4	c00003ff
 link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
@@ -1520,6 +1534,7 @@ link	base:ritual_circle_r3	3ff
 link	base:ritual_circle_r5	3ff
 link	base:ritual_circle_r7	3ff
 link	base:ritual_offering_stand	3ff
+link	base:river_intake_t4	c00003ff
 link	base:rk_booster_line_t7	3ff
 link	base:rk_engine_bench_t6	3ff
 link	base:rk_propellant_rack_t6	3ff

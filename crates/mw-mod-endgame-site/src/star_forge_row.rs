@@ -1,6 +1,6 @@
 //! 一台成形恒星熔炉的运转：烧燃料、收产物、给空舱下料。
 //!
-//! 燃烧档自动定：等离子舱有活时是 3（它的最低要求），否则是 1。
+//! 燃烧档自动定：按在制和待投料的舱选择最高温区。
 
 use crate::star_forge::StarForgeReading;
 use crate::star_forge_ids::{StarForgeIds, BATCH_ML, BATCH_MS, SMELT_TEMP};
@@ -13,17 +13,25 @@ use std::collections::BTreeMap;
 /// 核心里备到这么多份就不再从燃料口取。
 const FUEL_BUFFER: u64 = 200;
 const IDLE_LEVEL: u8 = 1;
-const PLASMA_LEVEL: u8 = 3;
+fn level(bay: Bay) -> u8 {
+    match bay {
+        Bay::Smelt => 1,
+        Bay::Melt => 2,
+        Bay::Plasma => 3,
+    }
+}
 
 pub(crate) fn idle(o: &Option<Order>) -> bool {
     o.as_ref()
         .is_none_or(|o| o.waiting == 0 && o.running.is_empty())
 }
 
-pub(crate) const RECIPE: Recipe = Recipe {
-    temp: SMELT_TEMP,
-    time_ms: BATCH_MS,
-};
+pub(crate) fn recipe(bay: Bay) -> Recipe {
+    Recipe {
+        temp: SMELT_TEMP + 2_000 * u32::from(level(bay) - 1),
+        time_ms: BATCH_MS,
+    }
+}
 
 /// 一台成形熔炉。
 pub(crate) struct Row {
@@ -150,13 +158,14 @@ impl Row {
     }
 
     fn refuel_core(&mut self, ids: &StarForgeIds) {
-        let stock = self.forge.core.stock();
-        let Some(fuel) = ids.fuel.filter(|_| stock < FUEL_BUFFER) else {
-            return;
-        };
-        let want = (FUEL_BUFFER - stock) as u32;
-        if let Some(got) = self.ports[port::FUEL].with(|m| m.input.extract(fuel, want)) {
-            self.forge.core.feed(u64::from(got));
+        for (fuel, value) in [(ids.depot, 50), (ids.fuel, 1)] {
+            let Some(fuel) = fuel else { continue };
+            let room = FUEL_BUFFER.saturating_sub(self.forge.core.stock());
+            let want = (room / value) as u32;
+            if want > 0 {
+                let got = self.ports[port::FUEL].with(|m| m.input.extract(fuel, want));
+                self.forge.core.feed(u64::from(got.unwrap_or(0)) * value);
+            }
         }
     }
 
@@ -191,19 +200,17 @@ impl Row {
     fn start(&mut self, ids: &StarForgeIds) {
         let chambers = &self.forge.chambers;
         // 熄火时停在舱里的批次也算活：补上燃料要能接着走。
-        let busy = chambers.iter().any(|c| !idle(&c.order));
-        let feed = chambers
+        let demand = chambers
             .iter()
-            .any(|c| idle(&c.order) && self.has_feed(c.bay, ids));
-        let plasma = chambers
-            .iter()
-            .any(|c| c.bay == Bay::Plasma && (!idle(&c.order) || self.has_feed(c.bay, ids)));
-        let level = if plasma { PLASMA_LEVEL } else { IDLE_LEVEL };
+            .filter(|c| !idle(&c.order) || self.has_feed(c.bay, ids))
+            .map(|c| level(c.bay))
+            .max();
+        let level = demand.unwrap_or(IDLE_LEVEL);
         // 活做完了也要降回去，高档费燃料。
         if self.forge.core.lit() {
             self.forge.core.set_level(level);
         }
-        if !busy && !feed {
+        if demand.is_none() {
             return;
         }
         if !self.forge.core.lit() && self.forge.core.ignite(level, &self.forge.perks).is_err() {
@@ -220,7 +227,7 @@ impl Row {
             let cap = bay.parallel(self.forge.core.level(), &self.forge.perks);
             if let Some((n, made)) = self.take_input(bay, cap, ids) {
                 self.slots[i].1 = made;
-                self.forge.order(i, n, RECIPE);
+                self.forge.order(i, n, recipe(bay));
                 loaded = true;
             }
         }
