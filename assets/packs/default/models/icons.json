@@ -4191,6 +4191,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:fireclay",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:firewood",
       "texture": "item/iron_rod"
     },
@@ -4655,6 +4659,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:green_fireclay_brick",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:green_silica_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:greenhouse_climate_module_t3",
       "texture": "item/parcel"
     },
@@ -4681,6 +4693,10 @@
     {
       "key": "base:grinding_ball",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:grog",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:guide_book",
@@ -5552,6 +5568,14 @@
     },
     {
       "key": "base:machine_mover",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:magnesia",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:magnesia_brick",
       "texture": "item/parcel"
     },
     {
@@ -8727,6 +8751,10 @@
       "texture": "item/signal_wire_yellow"
     },
     {
+      "key": "base:silica_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:silicon_brick",
       "texture": "item/copper_ingot"
     },
@@ -8823,6 +8851,14 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:specialty_birch_curl",
+      "texture": "item/specialty_birch_curl"
+    },
+    {
+      "key": "base:specialty_blue_flax",
+      "texture": "item/specialty_blue_flax"
+    },
+    {
       "key": "base:specialty_deep_glow_lichen",
       "texture": "item/specialty_deep_glow_lichen"
     },
@@ -8839,12 +8875,40 @@
       "texture": "item/specialty_frost_moss"
     },
     {
+      "key": "base:specialty_gilt_fungus",
+      "texture": "item/specialty_gilt_fungus"
+    },
+    {
+      "key": "base:specialty_heather",
+      "texture": "item/specialty_heather"
+    },
+    {
+      "key": "base:specialty_latex_gourd",
+      "texture": "item/specialty_latex_gourd"
+    },
+    {
+      "key": "base:specialty_magnet_weed",
+      "texture": "item/specialty_magnet_weed"
+    },
+    {
       "key": "base:specialty_near_rime_flower",
       "texture": "item/specialty_near_rime_flower"
     },
     {
       "key": "base:specialty_near_spore_bloom",
       "texture": "item/specialty_near_spore_bloom"
+    },
+    {
+      "key": "base:specialty_nectar_cup",
+      "texture": "item/specialty_nectar_cup"
+    },
+    {
+      "key": "base:specialty_oil_spike",
+      "texture": "item/specialty_oil_spike"
+    },
+    {
+      "key": "base:specialty_peat_clod",
+      "texture": "item/specialty_peat_clod"
     },
     {
       "key": "base:specialty_realm_1",
@@ -8887,8 +8951,32 @@
       "texture": "item/specialty_reef_tundra"
     },
     {
+      "key": "base:specialty_resin_knot",
+      "texture": "item/specialty_resin_knot"
+    },
+    {
       "key": "base:specialty_resin_vine",
       "texture": "item/specialty_resin_vine"
+    },
+    {
+      "key": "base:specialty_saltbush",
+      "texture": "item/specialty_saltbush"
+    },
+    {
+      "key": "base:specialty_snow_salt",
+      "texture": "item/specialty_snow_salt"
+    },
+    {
+      "key": "base:specialty_tannin_bark",
+      "texture": "item/specialty_tannin_bark"
+    },
+    {
+      "key": "base:specialty_water_willow",
+      "texture": "item/specialty_water_willow"
+    },
+    {
+      "key": "base:specialty_wax_berry",
+      "texture": "item/specialty_wax_berry"
     },
     {
       "key": "base:spice_chili",
@@ -10745,6 +10833,10 @@
     {
       "key": "base:warp_shard",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:washed_coal",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:washed_copper",

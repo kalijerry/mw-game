@@ -1,0 +1,34 @@
+{
+ "machines": [
+  {"block": "base:coke_oven", "station": "coke_oven", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [2000], "tanks_out": [8000, 8000]},
+  {"block": "base:gas_boiler", "station": "gas_boiler", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [4000]},
+  {"block": "base:tunnel_kiln", "station": "tunnel_kiln", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []},
+  {"block": "base:hot_stove", "station": "hot_stove", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:iron_blast_furnace", "station": "iron_blast_furnace", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000, 8000]},
+  {"block": "base:desulfur_ladle", "station": "desulfur_ladle", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+  {"block": "base:steel_converter", "station": "steel_converter", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000, 4000], "tanks_out": [4000]},
+  {"block": "base:acid_converter", "station": "acid_converter", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 0, "tanks_in": [4000, 4000], "tanks_out": [4000]},
+  {"block": "base:ingot_mould", "station": "ingot_mould", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": []}
+ ],
+ "fluid_recipes": [
+  {"key": "carbonize_washed", "station": "coke_oven", "items": [["washed_coal", 4]], "inputs": [], "outputs": [["coal_tar", 100], ["coal_gas", 600]], "item_outputs": [["coke", 4]], "time_ms": 12000, "energy": 240},
+  {"key": "carbonize_raw", "station": "coke_oven", "items": [["coal", 4]], "inputs": [], "outputs": [["coal_tar", 200], ["coal_gas", 600]], "item_outputs": [["coke", 3]], "time_ms": 12000, "energy": 240},
+  {"key": "carbonize_heated", "station": "coke_oven", "items": [["washed_coal", 4]], "inputs": [["coal_gas", 200]], "outputs": [["coal_tar", 100], ["coal_gas", 600]], "item_outputs": [["coke", 4]], "time_ms": 8000, "energy": 160},
+  {"key": "boil_coal_gas", "station": "gas_boiler", "inputs": [["coal_gas", 200], ["water", 1000]], "outputs": [["steam", 1000]], "time_ms": 4000, "energy": 0},
+  {"key": "fire_brick_coal", "station": "tunnel_kiln", "items": [["green_fireclay_brick", 4], ["coal", 1]], "inputs": [], "outputs": [], "item_outputs": [["firebrick", 4]], "time_ms": 16000, "energy": 320},
+  {"key": "fire_brick_gas", "station": "tunnel_kiln", "items": [["green_fireclay_brick", 4]], "inputs": [["coal_gas", 400]], "outputs": [], "item_outputs": [["firebrick", 4]], "time_ms": 10000, "energy": 200},
+  {"key": "fire_silica_brick", "station": "tunnel_kiln", "items": [["green_silica_brick", 4]], "inputs": [["coal_gas", 800]], "outputs": [], "item_outputs": [["silica_brick", 4]], "time_ms": 16000, "energy": 320},
+  {"key": "calcine_magnesia", "station": "tunnel_kiln", "items": [["salt", 2], ["limestone", 1]], "inputs": [["water", 1000]], "outputs": [], "item_outputs": [["magnesia", 2]], "time_ms": 12000, "energy": 240},
+  {"key": "fire_magnesia_brick", "station": "tunnel_kiln", "items": [["magnesia", 4]], "inputs": [["coal_tar", 400]], "outputs": [], "item_outputs": [["magnesia_brick", 4]], "time_ms": 16000, "energy": 320},
+  {"key": "blow_hot_blast", "station": "hot_stove", "inputs": [["coal_gas", 400]], "outputs": [["hot_blast", 1200]], "time_ms": 8000, "energy": 160},
+  {"key": "smelt_cold_blast", "station": "iron_blast_furnace", "items": [["iron_ore", 6], ["coke", 4], ["limestone", 1]], "inputs": [], "outputs": [["molten_iron", 500], ["coal_gas", 400]], "item_outputs": [["slag", 2]], "time_ms": 16000, "energy": 320},
+  {"key": "smelt_hot_blast", "station": "iron_blast_furnace", "items": [["iron_ore", 6], ["coke", 2], ["limestone", 1]], "inputs": [["hot_blast", 1200]], "outputs": [["molten_iron", 500], ["coal_gas", 400]], "item_outputs": [["slag", 2]], "time_ms": 12000, "energy": 240},
+  {"key": "desulfurize", "station": "desulfur_ladle", "items": [["limestone", 1]], "inputs": [["molten_iron", 500]], "outputs": [["desulfurized_iron", 500]], "item_outputs": [["slag", 1]], "time_ms": 6000, "energy": 120},
+  {"key": "decarburize_air", "station": "acid_converter", "inputs": [["desulfurized_iron", 500], ["hot_blast", 1200]], "outputs": [["molten_steel", 500]], "time_ms": 10000, "energy": 200},
+  {"key": "decarburize_oxygen", "station": "acid_converter", "inputs": [["desulfurized_iron", 500], ["oxygen", 200]], "outputs": [["molten_steel", 500]], "time_ms": 6000, "energy": 120},
+  {"key": "basic_blow_air", "station": "steel_converter", "items": [["limestone", 2]], "inputs": [["molten_iron", 500], ["hot_blast", 1200]], "outputs": [["molten_steel", 500]], "item_outputs": [["slag", 2]], "time_ms": 10000, "energy": 200},
+  {"key": "basic_blow_oxygen", "station": "steel_converter", "items": [["limestone", 2]], "inputs": [["molten_iron", 500], ["oxygen", 200]], "outputs": [["molten_steel", 500]], "item_outputs": [["slag", 2]], "time_ms": 6000, "energy": 120},
+  {"key": "mould_steel", "station": "ingot_mould", "inputs": [["molten_steel", 500]], "outputs": [], "item_outputs": [["ingot_steel", 5]], "time_ms": 8000, "energy": 160},
+  {"key": "mould_iron", "station": "ingot_mould", "inputs": [["molten_iron", 500]], "outputs": [], "item_outputs": [["iron_ingot", 4]], "time_ms": 8000, "energy": 160}
+ ]
+}

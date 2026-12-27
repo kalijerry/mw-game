@@ -294,6 +294,7 @@
    "out_ml": 4000,
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
     "fuel_oil": 3600,
     "light_oil": 3000,
@@ -311,6 +312,7 @@
    "out_ml": 16000,
    "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
+    "coal_gas": 1800,
     "light_gas": 1800,
     "fuel_oil": 3600,
     "light_oil": 3000,

@@ -1,0 +1,894 @@
+{
+ "chapters": [
+  {
+   "id": "machine:orbit",
+   "title": {
+    "zh": "轨道采矿",
+    "en": "Orbital mining"
+   },
+   "group": {
+    "zh": "探险",
+    "en": "Exploration"
+   },
+   "icon": "rocket_survey",
+   "order": 190
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:orbit_probe",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "勘测探头",
+    "en": "Survey probe"
+   },
+   "desc": {
+    "zh": "不带货上天，只看碎石带里有什么。",
+    "en": "Goes up empty-handed to see what the belt holds."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "survey_probe",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_survey_rocket",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "勘测火箭",
+    "en": "Survey rocket"
+   },
+   "desc": {
+    "zh": "探空火箭换个头。勘测便宜，采矿才贵。",
+    "en": "A sounding rocket with a new nose. Surveying is cheap; mining is not."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:orbit_probe"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "rocket_survey",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "propellant_can",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_chart_a",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "金属质矿团",
+    "en": "Metallic clumps"
+   },
+   "desc": {
+    "zh": "这张图通向铂和推进合金。",
+    "en": "This chart leads to platinum and thruster alloy."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "machine:orbit_survey_rocket"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "clump_chart_a",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_chart_b",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "硅质矿团",
+    "en": "Silicate clumps"
+   },
+   "desc": {
+    "zh": "想少熬晶锭就走这条。",
+    "en": "The shortcut past growing silicon boules."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:orbit_survey_rocket"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "clump_chart_b",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_chart_c",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "碳质矿团",
+    "en": "Carbon clumps"
+   },
+   "desc": {
+    "zh": "碳粉的大宗来源，整体贮箱和助推级翻修都吃它。",
+    "en": "Bulk carbon powder, which printed tanks and booster refits consume."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "machine:orbit_survey_rocket"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "clump_chart_c",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_chart_d",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "冰质矿团",
+    "en": "Ice clumps"
+   },
+   "desc": {
+    "zh": "燃料在天上现成，往返梭从此不必用地面推进剂。",
+    "en": "Fuel already up there, so shuttles can stop drawing on ground propellant."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:orbit_survey_rocket"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "clump_chart_d",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 20
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_drill",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "钻头",
+    "en": "Drill bit"
+   },
+   "desc": {
+    "zh": "钨钻头，一枚采矿火箭耗一个。",
+    "en": "A tungsten bit. Each mining rocket uses one up."
+   },
+   "pos": [
+    0,
+    2
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "drill_bit",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ingot_tungsten",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_drone",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "采集无人机",
+    "en": "Mining drones"
+   },
+   "desc": {
+    "zh": "无人机会回来，检修比新做省得多。",
+    "en": "Drones come home. Refitting costs far less than building."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "vehicle_drone",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_shuttle_shell",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "地表往返梭",
+    "en": "Surface shuttle"
+   },
+   "desc": {
+    "zh": "货靠它下来，一次做够两艘就能一直转。",
+    "en": "Ore comes down in these. Build two and keep them cycling."
+   },
+   "pos": [
+    0,
+    4
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "station_shuttle",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "plate_titanium",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_fuel",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "轨道站燃料",
+    "en": "Station fuel"
+   },
+   "desc": {
+    "zh": "先用推进剂压出来，以后可换成冰质矿团。",
+    "en": "Pressed from propellant at first; ice clumps replace it later."
+   },
+   "pos": [
+    0,
+    5
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "station_fuel",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "propellant_can",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_shuttle",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "加好燃料",
+    "en": "Fuelled shuttle"
+   },
+   "desc": {
+    "zh": "空梭灌满燃料才能装上火箭。",
+    "en": "An empty shell needs fuel before it can ride."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "machine:orbit_shuttle_shell",
+    "machine:orbit_fuel"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "vehicle_shuttle",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "station_fuel",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_miner",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "第一枚采矿火箭",
+    "en": "First mining rocket"
+   },
+   "desc": {
+    "zh": "四种图任选一张，决定这趟挖什么。",
+    "en": "Pick any chart; it decides what this trip brings back."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:orbit_chart_a",
+    "machine:orbit_chart_b",
+    "machine:orbit_chart_c",
+    "machine:orbit_chart_d"
+   ],
+   "need": 1,
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "rocket_miner_a",
+      "rocket_miner_b",
+      "rocket_miner_c",
+      "rocket_miner_d"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drill_bit",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_first_batch",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "第一批矿",
+    "en": "First batch"
+   },
+   "desc": {
+    "zh": "第一批落地后两分钟还有一批。",
+    "en": "A second batch lands two minutes after the first."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:orbit_miner"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "ore_chunk_clump_a",
+      "ore_chunk_clump_b",
+      "ore_chunk_clump_c",
+      "ore_chunk_clump_d"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "vehicle_drone",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_refit",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "检修无人机",
+    "en": "Refit drones"
+   },
+   "desc": {
+    "zh": "待检修的机子别堆着，四架一起修。",
+    "en": "Do not let used drones pile up; refit them four at a time."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:orbit_first_batch"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "vehicle_drone_used",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "ic_g3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_mat_a",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "金属质材料",
+    "en": "Metallic material"
+   },
+   "desc": {
+    "zh": "矿块先压碎，四块出一份。",
+    "en": "Crush the chunks, four to one."
+   },
+   "pos": [
+    5,
+    1
+   ],
+   "requires": [
+    "machine:orbit_first_batch",
+    "machine:orbit_chart_a"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mat_clump_a",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 30
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_platinum",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "天上的铂",
+    "en": "Platinum from orbit"
+   },
+   "desc": {
+    "zh": "交一批铂粉给公库，不必再从镍锭里抠。",
+    "en": "Deliver platinum powder without squeezing it out of nickel."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:orbit_mat_a"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_platinum",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_thruster_alloy",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_alloy",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "推进合金",
+    "en": "Thruster alloy"
+   },
+   "desc": {
+    "zh": "矿团材料配钛，钛用得少。重型钻头靠它。",
+    "en": "Clump metal saves titanium. The heavy drill needs it."
+   },
+   "pos": [
+    6,
+    2
+   ],
+   "requires": [
+    "machine:orbit_mat_a"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "mat_thruster_alloy",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drill_bit",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_silicon",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "硅晶锭",
+    "en": "Silicon boules"
+   },
+   "desc": {
+    "zh": "硅质材料直接长成晶锭，交给芯片线。",
+    "en": "Silicate grows straight into boules for the chip lines."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:orbit_first_batch",
+    "machine:orbit_chart_b"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "boule_silicon",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "vehicle_drone",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_carbon",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "碳粉",
+    "en": "Carbon powder"
+   },
+   "desc": {
+    "zh": "一份矿团材料出八份碳粉，成批交付。",
+    "en": "One unit of material makes eight of carbon; deliver in bulk."
+   },
+   "pos": [
+    5,
+    3
+   ],
+   "requires": [
+    "machine:orbit_first_batch",
+    "machine:orbit_chart_c"
+   ],
+   "repeat_ms": 1800000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "powder_carbon",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drill_bit",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_ice_fuel",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "冰里的燃料",
+    "en": "Fuel from ice"
+   },
+   "desc": {
+    "zh": "冰质材料做燃料，比推进剂省得多。",
+    "en": "Ice makes fuel far more cheaply than propellant."
+   },
+   "pos": [
+    5,
+    4
+   ],
+   "requires": [
+    "machine:orbit_first_batch",
+    "machine:orbit_chart_d"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "station_fuel",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "vehicle_shuttle",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_heavy_drill",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "重型钻头",
+    "en": "Heavy drill"
+   },
+   "desc": {
+    "zh": "多花推进合金，每批多挖一半。",
+    "en": "Costs alloy, brings half again as much per batch."
+   },
+   "pos": [
+    6,
+    3
+   ],
+   "requires": [
+    "machine:orbit_alloy",
+    "machine:orbit_drill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "drill_bit_heavy",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mat_thruster_alloy",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_heavy_miner",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "重钻采矿火箭",
+    "en": "Heavy mining rocket"
+   },
+   "desc": {
+    "zh": "火箭一样贵，钻头好就多回本。",
+    "en": "The rocket costs the same, so the better bit pays off."
+   },
+   "pos": [
+    7,
+    3
+   ],
+   "requires": [
+    "machine:orbit_heavy_drill"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "rocket_miner_a_heavy",
+      "rocket_miner_b_heavy",
+      "rocket_miner_c_heavy",
+      "rocket_miner_d_heavy"
+     ],
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drill_bit_heavy",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_loop",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "回收闭环",
+    "en": "Closed loop"
+   },
+   "desc": {
+    "zh": "空梭和旧无人机回厂再上天，只补钻头、图和火箭。",
+    "en": "Shells and drones go round again; only bits, charts and rockets are new."
+   },
+   "pos": [
+    7,
+    0
+   ],
+   "requires": [
+    "machine:orbit_refit",
+    "machine:orbit_miner"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "vehicle_shuttle",
+     "count": 8
+    },
+    {
+     "type": "submit",
+     "item": "vehicle_drone",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "station_shuttle",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_processing",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "矿团加工线",
+    "en": "Clump processing line"
+   },
+   "desc": {
+    "zh": "四类矿块各走各的下游，分拣好别串料。",
+    "en": "Four chunk types, four destinations. Sort them."
+   },
+   "pos": [
+    7,
+    1
+   ],
+   "requires": [
+    "machine:orbit_platinum",
+    "machine:orbit_silicon",
+    "machine:orbit_carbon",
+    "machine:orbit_ice_fuel"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "mat_clump_a",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "mat_clump_b",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "mat_clump_c",
+     "count": 64
+    },
+    {
+     "type": "submit",
+     "item": "mat_clump_d",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "vehicle_drone",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:orbit_fleet",
+   "chapter": "machine:orbit",
+   "title": {
+    "zh": "轨道矿场",
+    "en": "Orbital mine"
+   },
+   "desc": {
+    "zh": "几座发射场轮着放，矿团持续落地。",
+    "en": "Several pads in rotation keep ore coming down."
+   },
+   "pos": [
+    8,
+    2
+   ],
+   "requires": [
+    "machine:orbit_loop",
+    "machine:orbit_processing",
+    "machine:orbit_heavy_miner"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "ore_chunk_clump_a",
+     "count": 512
+    },
+    {
+     "type": "submit",
+     "item": "ore_chunk_clump_b",
+     "count": 512
+    },
+    {
+     "type": "submit",
+     "item": "ore_chunk_clump_c",
+     "count": 512
+    },
+    {
+     "type": "submit",
+     "item": "ore_chunk_clump_d",
+     "count": 512
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "drill_bit_heavy",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}
