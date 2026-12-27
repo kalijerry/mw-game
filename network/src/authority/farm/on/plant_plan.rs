@@ -252,6 +252,19 @@ fn harvest_crop(ctx: PlantCtx<'_, '_>) -> Result<bool> {
             count: drops.produce,
         });
     }
+    if let Some(t) = traits {
+        let substrate = below[1]
+            .checked_sub(1)
+            .and_then(|y| ctx.views.terrain.block([below[0], y, below[2]]))
+            .and_then(|id| ctx.block_names.get(id.0 as usize));
+        let ground = substrate.map(String::as_str);
+        if let Some(dust) = mw_mod_farm::host::mineral_fiber(crop.id, t, ground) {
+            ops.push(Op::Give {
+                key: ResKey::plain(dust.to_owned()),
+                count: 1,
+            });
+        }
+    }
     if drops.seeds > 0 {
         ops.push(Op::Give {
             key: ResKey::new(

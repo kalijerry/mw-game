@@ -58,6 +58,7 @@ mod solar_recipes;
 mod source_recipes;
 mod station_recipes;
 mod suit_recipes;
+mod textile_recipes;
 mod tool_recipes;
 mod waterwork_recipes;
 mod workbench;
@@ -102,6 +103,7 @@ pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
 pub use source_recipes::source_recipes;
+pub use textile_recipes::{textile_byproducts, textile_recipes};
 pub use tool_recipes::tool_recipes;
 pub use workbench::late_magic_recipes;
 
@@ -259,6 +261,7 @@ pub fn append_shard_items(
     let harvest = |k: &str| all_known(k) || known.id(k).is_some(); // 小麦由农耕包登记
     recipes.extend(plain_recipes::plain_recipes(&all_known, &harvest));
     recipes.extend(chem::recipes(&all_known));
+    recipes.extend(textile_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     platinum_recipes::apply(&mut recipes, &all_known);
