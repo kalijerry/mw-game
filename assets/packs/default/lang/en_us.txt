@@ -1465,6 +1465,7 @@ item.glass = Glass
 item.furnace = Furnace
 item.earth_kiln = Earth Kiln
 item.grain_mill = Grain Mill
+item.water_mill = Water mill
 item.lime_kiln = Lime Kiln
 item.lime_pit = Lime Pit
 item.sieve = Sieve

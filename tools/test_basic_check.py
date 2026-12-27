@@ -49,6 +49,14 @@ class BasicCheckTest(unittest.TestCase):
         extra = basic.extra_checks(data, KNOWN, [], "client", "test")
         self.assertEqual([name for name, _ in extra], ["mw-play"])
         self.assertIn("magic_recipes", extra[0][1])
+        root = basic.extra_checks(data, KNOWN, [], "root", "test")
+        self.assertEqual([name for name, _ in root], ["mw-content", "mw-mod-machine"])
+        for name, command in [*root, *extra]:
+            folder = {"mw-play": "client/play"}.get(name, "crates/" + name)
+            for flag, test in zip(command, command[1:]):
+                if flag == "--test":
+                    self.assertTrue((basic.ROOT / folder / "tests" / f"{test}.rs").is_file()
+                                    or (basic.ROOT / folder / "tests" / test / "main.rs").is_file(), test)
         self.assertEqual(basic.extra_checks(data, KNOWN, [], "client", "lint"), [])
         self.assertEqual(basic.extra_checks(["crates/core/src/lib.rs"], KNOWN, [], "client", "test"), [])
 
