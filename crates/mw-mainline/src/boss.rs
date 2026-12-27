@@ -176,6 +176,12 @@ impl WardenState {
         if index < CRYSTAL_COUNT && (before & (1u8 << index)) != 0 {
             self.crystals_mask &= !(1u8 << index);
             let shield_broken = self.crystals_mask == 0;
+            // 破盾打断正在蓄力的一击，原定命中时刻起留出一次反击窗口。
+            if let (true, AttackStage::WindingUp { ends_ms, .. }) = (shield_broken, self.attack) {
+                self.attack = AttackStage::Cooldown {
+                    ends_ms: ends_ms.saturating_add(WARDEN_P2_COOLDOWN_MS),
+                };
+            }
             let mut entered_phase2 = false;
             if shield_broken && self.phase == WardenPhase::Phase1 {
                 self.phase = WardenPhase::Phase2;

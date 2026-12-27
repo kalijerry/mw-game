@@ -83,6 +83,8 @@ pub struct FactoryState {
     pub press_lines: mw_mod_machine::PressLineSite,
     /// 不进厂房、要挨着柜子才开工的大机器。
     pub rigs: mw_mod_machine::RigSite,
+    /// 冷量网络：冷管、冷站和用冷的机器。
+    pub cold: mw_mod_cold::ColdSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -233,6 +235,7 @@ impl FactoryState {
                 gravity,
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
+                cold: mw_mod_cold::ColdSite::new(registry),
                 star_forges,
                 outage: OutageSite::new(registry),
                 meter_log: MeterLog::default(),
