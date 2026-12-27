@@ -6,5 +6,5 @@
   {"key": "cast_sheet_ptfe", "station": "caster_t2", "inputs": [["ptfe_melt", 250]], "outputs": [], "item_outputs": [["sheet_ptfe", 1]], "time_ms": 4000, "energy": 160},
   {"key": "wet_etch_g2", "station": "chem_controller", "min_tier": 5, "items": [["wafer_g2", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g2", 8]], "time_ms": 16000, "energy": 640},
   {"key": "wet_etch_g3", "station": "chem_controller", "min_tier": 6, "items": [["wafer_g3", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g3", 8]], "time_ms": 16000, "energy": 640},
-  {"key": "wet_etch_g4", "station": "chem_controller", "min_tier": 7, "items": [["wafer_g4", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g4", 8]], "time_ms": 16000, "energy": 640}
+  {"key": "wet_etch_g4", "station": "chem_controller", "min_tier": 6, "items": [["wafer_g4", 1]], "inputs": [["hydrofluoric_acid", 100]], "outputs": [], "item_outputs": [["chip_g4", 8]], "time_ms": 16000, "energy": 640}
 ]}
