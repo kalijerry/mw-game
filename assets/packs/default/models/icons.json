@@ -91,6 +91,98 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:am_aged_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_coarse_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_dense_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_dense_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_dense_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_dense_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_fine_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_fine_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_green_blade",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:am_green_exchanger",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:am_green_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_green_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_injector",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_joint_shell",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:am_raw_al",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_raw_ti",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ni",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:am_used_ti",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:annealed_strip",
       "texture": "item/plate"
     },
@@ -799,6 +891,10 @@
       "texture": "item/blast_furnace"
     },
     {
+      "key": "base:bleached_cloth",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:bleached_pulp",
       "texture": "item/parcel"
     },
@@ -1241,6 +1337,10 @@
     {
       "key": "base:carbon_tow",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:cargo_liner",
+      "texture": "item/cargo_liner"
     },
     {
       "key": "base:cargo_pod",
@@ -4469,6 +4569,14 @@
     {
       "key": "base:fleece",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:flexspline",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:flexspline_blank",
+      "texture": "item/gear"
     },
     {
       "key": "base:flint",
@@ -10011,8 +10119,28 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:stellar_bearing",
+      "texture": "item/gear"
+    },
+    {
+      "key": "base:stellar_core",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:stellar_particle",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:stellar_ribbon",
+      "texture": "item/iron_rod"
+    },
+    {
+      "key": "base:stellar_ring_blank",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:stellar_ring_cryo",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:stick",
@@ -11819,6 +11947,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_cold",
+      "texture": "item/circuit"
+    },
+    {
       "key": "base:warp_console",
       "texture": "item/parcel"
     },
@@ -11835,8 +11967,20 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_grating",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:warp_hauler",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_hull",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_lifter",
+      "texture": "item/gear"
     },
     {
       "key": "base:warp_logic",
@@ -11863,7 +12007,15 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:warp_seg_assembly_rework",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:warp_seg_control",
+      "texture": "item/circuit"
+    },
+    {
+      "key": "base:warp_seg_control_rework",
       "texture": "item/circuit"
     },
     {
@@ -11871,7 +12023,19 @@
       "texture": "item/wire"
     },
     {
+      "key": "base:warp_seg_power_rework",
+      "texture": "item/wire"
+    },
+    {
       "key": "base:warp_seg_structure",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_seg_structure_light",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:warp_seg_structure_rework",
       "texture": "item/parcel"
     },
     {

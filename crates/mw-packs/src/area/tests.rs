@@ -35,7 +35,14 @@ fn setup() -> (ItemRegistry, Grid, PlayerInv) {
     let row = |k: &str| {
         format!(r#"{{"key":"{k}","name":"{k}","category":"material","max_stack":64,"color":0}}"#)
     };
-    let rows = [row("stone"), row("cell_t1"), row("cell_t1_empty")].join(",");
+    let rows = [
+        row("stone"),
+        row("cell_t1"),
+        row("cell_t1_empty"),
+        row("area_upgrade_rate"),
+        row("area_upgrade_saving"),
+    ]
+    .join(",");
     c.append(&format!(r#"{{"items":[{rows}]}}"#), r#"{"recipes":[]}"#)
         .unwrap();
     let (items, _) = c.build().unwrap();
@@ -185,4 +192,32 @@ fn journal_deltas_rebuild_the_same_ledger() {
     assert_eq!(replayed.encode(), live.encode());
     assert_eq!(replayed.charge(), 1840);
     assert!(replayed.redo(&ran[..30], 0).is_err());
+}
+
+#[test]
+fn wand_uses_stock_without_cells_and_modules_do_not_stack() {
+    let (items, mut world, mut inv) = setup();
+    let mut tool = AreaTool::default();
+    give(&mut inv, &items, "stone", 30);
+    let job = AreaJob::Fill(world.stone);
+    let line = [[0, 2, 0], [8, 2, 0]];
+    let r = tool
+        .run(0, job, line, 0, false, &mut world, &mut inv, &items)
+        .unwrap();
+    assert_eq!(
+        (r.changed, r.energy_used, count(&inv, &items, "stone")),
+        (9, 0, 21)
+    );
+    assert_eq!(
+        tool.run(0, job, BOX, 2000, false, &mut world, &mut inv, &items),
+        Err(AreaError::BadBlock)
+    );
+    give(&mut inv, &items, "cell_t1", 1);
+    give(&mut inv, &items, "area_upgrade_rate", 2);
+    give(&mut inv, &items, "area_upgrade_saving", 2);
+    let r = tool
+        .run(1, job, BOX, 2000, false, &mut world, &mut inv, &items)
+        .unwrap();
+    assert_eq!((r.changed, r.energy_used, r.elapsed_ms), (16, 80, 400));
+    assert_eq!(tool.charge(), 1920);
 }

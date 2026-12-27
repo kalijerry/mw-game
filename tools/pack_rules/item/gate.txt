@@ -1,0 +1,17 @@
+# 跃迁门工程：新组件、专用件、轻结构段和走样返工的分段。
+warp_hull | plaque slate grid
+warp_cold | card teal chip
+warp_grating | plate glass grid
+warp_lifter | gear amber
+flexspline_blank | gear slate
+flexspline | gear steel
+stellar_ring_blank | lump amber
+stellar_ring_cryo | lump glass
+stellar_bearing | gear gold
+stellar_ribbon | rod amber
+stellar_core | coil amber
+warp_seg_structure_light | plaque pearl grid
+warp_seg_structure_rework | plaque slate
+warp_seg_power_rework | coil slate
+warp_seg_control_rework | card slate
+warp_seg_assembly_rework | plaque slate gear
