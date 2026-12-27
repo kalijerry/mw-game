@@ -21,3 +21,8 @@ am_dense_shell
 am_injector
 am_exchanger
 am_joint_shell
+am_green_blisk
+am_dense_blisk
+turbine_rotor_blisk
+turbine_rotor_superalloy_worn
+turbine_rotor_blisk_worn
