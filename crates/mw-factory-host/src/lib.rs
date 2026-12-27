@@ -140,6 +140,7 @@ mod structure_shapes;
 mod switch_use;
 mod tank_window;
 mod tether;
+mod tether_mark;
 mod tool_use;
 mod use_block;
 mod vacuum;
@@ -215,6 +216,7 @@ pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;
 pub use tank_window::{TankCell, TankWindow};
+pub use tether_mark::{TetherMark, SEGMENT_TALL};
 pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};
 pub use use_block::UseHandler;
 pub use vacuum::{

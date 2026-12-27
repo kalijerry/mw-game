@@ -1,0 +1,8 @@
+plant_terminal_isotope | hull machine chip violet
+iso_target_press|iso_dispenser | hull control press amber
+iso_core_channel | hull port ring teal
+iso_beam_target | hull port link violet
+iso_pool | hull port drop frost
+iso_hot_cell|iso_hot_cell_heavy | hull machine drop amber
+iso_manipulator | hull control gear violet
+weld_rt_source_t4 | hull port ring amber

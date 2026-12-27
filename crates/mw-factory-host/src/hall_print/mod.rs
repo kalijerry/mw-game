@@ -24,6 +24,7 @@ mod data;
 mod drawing;
 mod glass;
 mod glass_shop;
+mod isotope;
 mod list;
 mod nano;
 mod nuclear_aux;

@@ -76,7 +76,8 @@ fn build_blueprint(
     let mut notes = Vec::new();
     for (i, ((key, val), text)) in page.rows.iter().zip(rows).enumerate() {
         let tone = tones.get(i).copied().unwrap_or(Tone::Quiet);
-        if let SiteValue::Item(k) = val {
+        // 调参台选中的设备只是一行说明，不是缺的料。
+        if let (SiteValue::Item(k), false) = (val, key == "proc_machine") {
             let (id, color) = find_item(items, k);
             bp_items.push(BlueprintItem {
                 item: id,

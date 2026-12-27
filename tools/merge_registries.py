@@ -4,6 +4,7 @@
 `crates/mw-packs/Cargo.toml` 的特性清单。做法：把分支和它的旧基线都改成新写法，再三方合并。
 """
 
+import json
 import re
 import subprocess
 import tempfile
@@ -183,11 +184,44 @@ def glob_domains(text):
     return re.sub(r"^use crate::domains::\{[^}]*\};\n", "use crate::domains::*;\n", text, flags=re.M)
 
 
-HANDLED = (WIRING_RULES, PACKS_MANIFEST, PACKS_LIB, STATE_SAVE, *ADD_ONLY)
+BLOCK_TABLE = "assets/packs/default/blocks.json"
+ICON_TABLE = "assets/packs/default/models/icons.json"
+HANDLED = (WIRING_RULES, PACKS_MANIFEST, PACKS_LIB, STATE_SAVE, BLOCK_TABLE, ICON_TABLE, *ADD_ONLY)
+
+
+def merge_entries(base, ours, theirs):
+    """按键三方合并一张 {键: 条目}；两边把同一个键改得不一样时返回 None。结果按键排序。"""
+    out = {}
+    for key in sorted({*base, *ours, *theirs}):
+        b, o, t = base.get(key), ours.get(key), theirs.get(key)
+        if o != b and t != b and o != t:
+            return None
+        value = t if o == b else o
+        if value is not None:
+            out[key] = value
+    return out
+
+
+def merge_table(path, base, ours, theirs):
+    """默认材质包的方块表和图标表：两边的新条目排序后挨在一起时，git 合不了，按键合就行。"""
+    name = "blocks" if path == BLOCK_TABLE else "icons"
+    docs = [json.loads(text) for text in (base, ours, theirs)]
+    tables = [d[name] if name == "blocks" else {i["key"]: i for i in d[name]} for d in docs]
+    rest = [{k: v for k, v in d.items() if k != name} for d in docs]
+    merged, other = merge_entries(*tables), merge_entries(*rest)
+    if merged is None or other is None:
+        return None
+    result = {k: merged if k == name else other[k] for k in docs[2]}
+    if name == "icons":
+        result[name] = list(merged.values())
+    return json.dumps(result, indent=2) + "\n"
 
 
 def resolve(path, base, ours, theirs):
     """解一个登记表冲突。返回 {文件: 新内容或 (要加的名字, 要删的名字)}，解不了返回 None。"""
+    if path in (BLOCK_TABLE, ICON_TABLE):
+        merged = merge_table(path, base, ours, theirs)
+        return None if merged is None else {path: merged}
     if path in ADD_ONLY:
         merged = add_both(base, ours, theirs)
         return None if merged is None else {path: merged}

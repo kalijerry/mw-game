@@ -2281,6 +2281,7 @@ dependencies = [
  "mw-filter",
  "mw-gridstore",
  "mw-instrument",
+ "mw-isotope",
  "mw-items",
  "mw-logistics",
  "mw-machine",
@@ -2491,6 +2492,10 @@ dependencies = [
 
 [[package]]
 name = "mw-instrument"
+version = "0.2.0"
+
+[[package]]
+name = "mw-isotope"
 version = "0.2.0"
 
 [[package]]
