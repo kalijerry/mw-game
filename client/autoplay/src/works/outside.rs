@@ -21,7 +21,9 @@ pub(super) struct Spec {
 pub(super) fn pumps(id: &str) -> impl Iterator<Item = [i32; 3]> + '_ {
     let spec = SPECS.iter().filter(move |s| s.print == id);
     let parts = spec.flat_map(|s| s.parts);
-    parts.filter(|(_, n)| n.starts_with("water_pump")).map(|&(c, _)| c)
+    parts
+        .filter(|(_, n)| n.starts_with("water_pump"))
+        .map(|&(c, _)| c)
 }
 
 /// 会接的厂房。
@@ -103,7 +105,9 @@ impl Bot {
             }
             if spent >= RUN_LIMIT {
                 let why = self.hall_state(hall, spec);
-                return Err(format!("{id} 等了 {spent:.0} 秒只出 {made} 件 {item}。{why}"));
+                return Err(format!(
+                    "{id} 等了 {spent:.0} 秒只出 {made} 件 {item}。{why}"
+                ));
             }
             if self.diary.loud && (spent as u32).is_multiple_of(120) {
                 eprintln!("    投产 {spent:.0} 秒：{}", self.hall_state(hall, spec));
@@ -148,7 +152,11 @@ impl Bot {
                 out += &format!("{name}{cell:?} 没有窗口；");
                 continue;
             };
-            let tanks: Vec<_> = w.tanks.iter().map(|t| (t.fluid.clone(), t.amount)).collect();
+            let tanks: Vec<_> = w
+                .tanks
+                .iter()
+                .map(|t| (t.fluid.clone(), t.amount))
+                .collect();
             out += &format!(
                 "{name}{cell:?} 进{:?} 出{:?} 罐{tanks:?} {}；",
                 w.inputs,
