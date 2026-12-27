@@ -23,6 +23,7 @@ pub mod mainline_blocks;
 pub mod mapping;
 pub mod mapping_ores;
 mod mapping_trees;
+pub mod mover;
 pub mod omni;
 pub mod opening;
 pub mod rail;
@@ -54,6 +55,15 @@ pub fn append_tool_tail(catalog: &mut Catalog) -> Result<(), DataError> {
         if !keys.iter().all(|key| catalog.has_item(key)) {
             catalog.append(data, data)?;
         }
+    }
+    Ok(())
+}
+
+/// 地区包在装配分片前需要遗迹材料，纯底座则在工具之后追加，保留旧编号。
+pub fn append_ruins(catalog: &mut Catalog) -> Result<(), DataError> {
+    if !catalog.has_item("ruin_trace") {
+        let data = include_str!("../data/themes/ruins.json");
+        catalog.append(data, data)?;
     }
     Ok(())
 }

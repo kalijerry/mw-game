@@ -1,0 +1,9 @@
+{
+  "dump_items": ["vitrified_waste"],
+  "fluids": ["spent_fuel_liquor"],
+  "fluid_recipes": [
+    {"key": "dissolve_spent_fuel", "station": "chem_controller", "items": [["fission_rod_cooled", 1]], "inputs": [["nitric_acid", 200]], "outputs": [["spent_fuel_liquor", 400]], "time_ms": 8000, "energy": 640},
+    {"key": "partition_spent_fuel", "station": "centrifuge_t2", "inputs": [["spent_fuel_liquor", 400]], "outputs": [["uranyl_solution", 200]], "item_outputs": [["high_level_waste", 1]], "time_ms": 16000, "energy": 1600},
+    {"key": "vitrify_waste", "station": "foundry_controller_t3", "items": [["high_level_waste", 4], ["glass", 2]], "inputs": [], "outputs": [], "item_outputs": [["vitrified_waste", 1]], "time_ms": 12000, "energy": 1920}
+  ]
+}

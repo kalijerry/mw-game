@@ -764,40 +764,6 @@
    ]
   },
   {
-   "id": "husbandry:yard_stock_paper",
-   "chapter": "husbandry:bee_yard",
-   "title": {
-    "zh": "蜂场出纸",
-    "en": "Paper from bees"
-   },
-   "desc": {
-    "zh": "纸浆蜂给蓝图和包装供纸。",
-    "en": "Pulp bees supply paper."
-   },
-   "tasks": [
-    {
-     "type": "submit",
-     "item": "paper",
-     "count": 128
-    }
-   ],
-   "requires": [
-    "husbandry:bee_pulp",
-    "husbandry:yard_industrial"
-   ],
-   "rewards": [
-    {
-     "type": "item",
-     "item": "beeswax",
-     "count": 8
-    }
-   ],
-   "pos": [
-    1,
-    17
-   ]
-  },
-  {
    "id": "husbandry:yard_stock_lye",
    "chapter": "husbandry:bee_yard",
    "title": {

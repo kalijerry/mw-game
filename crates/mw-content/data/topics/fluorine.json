@@ -1,0 +1,9 @@
+{
+  "names": {
+    "uranium_tetrafluoride": "四氟化铀",
+    "ore_fluorite": "萤石矿石",
+    "sheet_ptfe": "聚四氟乙烯衬板"
+  },
+  "flare": ["fluorine", "tetrafluoroethylene"],
+  "dump_fluids": ["hydrofluoric_acid"]
+}
