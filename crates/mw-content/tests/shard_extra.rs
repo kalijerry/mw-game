@@ -145,7 +145,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
             }
         }
     }
-    assert_eq!(all.len(), 98 + 143 + 164 + 127);
+    assert_eq!(all.len(), 81 + 143 + 164 + 127);
 }
 
 const CUBES: [&str; 5] = [
