@@ -1,0 +1,627 @@
+{
+ "chapters": [
+  {
+   "id": "base:metal",
+   "title": {
+    "zh": "铜铁冶炼",
+    "en": "Copper and iron"
+   },
+   "group": {
+    "zh": "底座",
+    "en": "Base"
+   },
+   "icon": "furnace",
+   "order": 10
+  }
+ ],
+ "quests": [
+  {
+   "id": "base:copper_ingot",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "第一炉铜",
+    "en": "First copper"
+   },
+   "desc": {
+    "zh": "出生点附近有浅层铜矿，烧出锭就能换铜镐。",
+    "en": "A shallow copper outcrop near spawn feeds your first copper pick."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "requires": [
+    "base:furnace"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "copper_ingot",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:copper_pick",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "铜镐",
+    "en": "Copper pick"
+   },
+   "desc": {
+    "zh": "石镐啃不动铁矿，换上铜镐才能往下走。",
+    "en": "Stone cannot take iron ore; a copper pick opens the next step."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "base:copper_ingot"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "copper_pick"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:iron",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "铁锭",
+    "en": "Iron"
+   },
+   "desc": {
+    "zh": "漏斗、齿轮和铁甲都从这里分出去。",
+    "en": "Hoppers, gears and iron armor all branch from here."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "base:copper_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "iron_ingot",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:iron_pick",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "铁镐",
+    "en": "Iron pick"
+   },
+   "desc": {
+    "zh": "深层和特种矿石要铁镐，深晶主线也从这把开始。",
+    "en": "Deep and special ores need it; the crystal storyline starts here."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "iron_pick"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "torch",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "base:bucket",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "铁桶",
+    "en": "Bucket"
+   },
+   "desc": {
+    "zh": "打一桶水回来，决定以后水轮和农田放在哪里。",
+    "en": "Fetch water; it decides where wheels and fields will go."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "bucket"
+    },
+    {
+     "type": "have",
+     "item": "bucket_water"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sand",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:shears",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "剪刀",
+    "en": "Shears"
+   },
+   "desc": {
+    "zh": "树叶和草丛能整块收下，布置园林和绿篱时要用。",
+    "en": "Takes leaves and grass whole for hedges and gardens."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "shears"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "fiber",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:tin",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "认出锡矿",
+    "en": "Find tin"
+   },
+   "desc": {
+    "zh": "锡矿火焰是蓝白色，直接当浇铸料配青铜。",
+    "en": "Tin burns blue-white and goes straight into the bronze melt."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "base:copper_pick"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tin_ore",
+     "count": 6
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "base:casting_bed",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "架起砂床",
+    "en": "Casting bed"
+   },
+   "desc": {
+    "zh": "摆下砂床挖槽引铜水，槽短分流匀一锅多出件。",
+    "en": "Place it and cut channels; short even runs get more parts per pot."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "base:copper_ingot"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "casting_bed"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "sand",
+     "count": 12
+    }
+   ]
+  },
+  {
+   "id": "base:bronze",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "青铜件",
+    "en": "Bronze castings"
+   },
+   "desc": {
+    "zh": "铜锡配比决定成色，没铸成不扣料，放心试槽型。",
+    "en": "The tin ratio sets quality; a failed pour costs nothing, so experiment."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "base:casting_bed",
+    "base:tin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "bronze_pick",
+      "bronze_axe",
+      "bronze_shovel",
+      "bronze_sword",
+      "bronze_hoe"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tin_ore",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:bronze_bell",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "青铜钟",
+    "en": "Bronze bell"
+   },
+   "desc": {
+    "zh": "同一张砂床换大模具，料多，槽要更讲究。",
+    "en": "A larger mold on the same bed: more metal, tighter channels."
+   },
+   "pos": [
+    4,
+    3
+   ],
+   "requires": [
+    "base:bronze"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "bronze_bell"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ingot",
+     "count": 4
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:other_ores",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "交一批合金料",
+    "en": "Alloy stock"
+   },
+   "desc": {
+    "zh": "锌和镍现在用不上，先入公库，工业阶段配合金。",
+    "en": "No use yet; bank zinc and nickel for alloys later."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "base:iron_pick"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "zinc_ore",
+     "count": 8
+    },
+    {
+     "type": "submit",
+     "item": "nickel_ore",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:iron_gear",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "铁齿轮",
+    "en": "Iron gear"
+   },
+   "desc": {
+    "zh": "传动件和加固背包都要它，一次多做几个。",
+    "en": "Drives and the frame pack need it, so make several."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "gear",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:blast_furnace",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "炼矿炉",
+    "en": "Ore furnace"
+   },
+   "desc": {
+    "zh": "只收矿石和废料但快一倍，熔炉腾出来烧别的。",
+    "en": "Twice as fast on ore and scrap, freeing the plain furnace."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "blast_furnace"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 16
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:smoker",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "烤食炉",
+    "en": "Food smoker"
+   },
+   "desc": {
+    "zh": "专烤生食快一倍，不再和矿石抢同一台炉子。",
+    "en": "Raw food at double speed, no longer queued behind ore."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "requires": [
+    "base:furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "smoker"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:anvil",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "锻砧",
+    "en": "Anvil"
+   },
+   "desc": {
+    "zh": "不耗电的锻打位，工业玩法里能手工打板和杆。",
+    "en": "A powerless forge; industry packs beat plates and rods on it."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "anvil"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  },
+  {
+   "id": "base:hopper",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "装上漏斗",
+    "en": "Hopper"
+   },
+   "desc": {
+    "zh": "让箱子自己往炉里送料，只送不挑，上游别混料。",
+    "en": "Feeds machines from chests without filtering, so keep sources clean."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "base:iron",
+    "base:chest"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "hopper",
+     "count": 2
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "chest",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "base:crafter",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "自动合成器",
+    "en": "Auto crafter"
+   },
+   "desc": {
+    "zh": "漏斗喂料让它代做，反复手搓的件交出去。",
+    "en": "Feed it by hopper and stop hand-making repeat parts."
+   },
+   "pos": [
+    4,
+    7
+   ],
+   "requires": [
+    "base:hopper"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "crafter"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "base:metal_blocks",
+   "chapter": "base:metal",
+   "title": {
+    "zh": "金属块",
+    "en": "Metal blocks"
+   },
+   "desc": {
+    "zh": "九锭压一块省格子，重铸融合台也要铁块。",
+    "en": "Nine ingots a block saves space; the fusion forge wants iron blocks."
+   },
+   "pos": [
+    3,
+    8
+   ],
+   "requires": [
+    "base:iron"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "iron_block"
+    },
+    {
+     "type": "craft",
+     "item": "copper_block"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 10
+    }
+   ],
+   "optional": true
+  }
+ ]
+}
