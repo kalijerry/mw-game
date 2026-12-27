@@ -6,8 +6,7 @@
 
 use super::FactoryHost;
 use crate::authority::state::AuthorityState;
-use mw_factory_host::FactoryVictory;
-use mw_factory_host::WarpMilestones;
+use mw_factory_host::{FactoryVictory, HotMilestones, WarpMilestones};
 
 /// 系统消息前缀，客户端可据此弹出 `VictoryOverlay`（`VictoryTrack::FactoryWarpGate`）。
 pub(in crate::authority) const FACTORY_VICTORY_PREFIX: &str = "factory_victory:";
@@ -21,6 +20,11 @@ impl FactoryHost {
     /// 取走跃迁门新验收过的分段数和试点火成功次数。
     pub(in super::super) fn take_warp_gate_milestones(&mut self) -> WarpMilestones {
         self.state.take_warp_gate_milestones()
+    }
+
+    /// 取走重核热线的进展。
+    pub(in super::super) fn take_hot_line_milestones(&mut self) -> HotMilestones {
+        self.state.hot_line.take_milestones()
     }
 }
 

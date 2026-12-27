@@ -5,6 +5,7 @@
 //! 外域里的货运控制台转给 `voyage_freight`。
 
 mod landing;
+mod outpost;
 mod protect;
 mod tap;
 use landing::place_beacon;
@@ -75,7 +76,8 @@ pub(super) fn use_block(
     };
     let ship = Ship::of_console(&name);
     let cluster = mw_voyage::reef::is_cluster(&name);
-    if ship.is_none() && name != BEACON && name != CARGO_CONSOLE && !cluster {
+    let station = name == mw_voyage::outpost::CONSOLE;
+    if ship.is_none() && name != BEACON && name != CARGO_CONSOLE && !cluster && !station {
         return Ok(None);
     }
     let (player, _, now, _) = who;
@@ -93,6 +95,14 @@ pub(super) fn use_block(
     }
     if cluster {
         tap::draw(st, who, pos)?;
+        return Ok(Some(CommandReceipt {
+            chunk,
+            revision: 0,
+            placements: 0,
+        }));
+    }
+    if station {
+        outpost::use_console(st, who, pos)?;
         return Ok(Some(CommandReceipt {
             chunk,
             revision: 0,
@@ -210,7 +220,7 @@ fn launch(
     let mut next = st.voyage.stations.clone();
     let home = next.entry(st.cur_dim.as_str().to_owned()).or_default();
     home.site = Some(console);
-    let home = st.voyage.part(&next);
+    let home = st.voyage.part(&next)?;
     let game = (player, op, st.world.now_ms(), who.3);
     let mut parts = vec![home];
     let mut spent = None;

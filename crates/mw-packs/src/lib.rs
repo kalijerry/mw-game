@@ -189,8 +189,6 @@ pub use quiet::{bounty_zones, quiet_zones, wet_zones};
 pub use registry::{ActorKind, BlockStage, PackContent, PackEntry, PackRegistry};
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use site_page::add_machine_rows;
-#[cfg(feature = "machine")]
-pub use site_page::endgame_page;
 #[cfg(feature = "plant")]
 pub use site_page::{
     antimatter_page, bay_page, beam_page, compute_page, contract_page, contract_site_page,
@@ -203,6 +201,8 @@ pub use site_page::{
     describe_site, has_site_page, parse_draw, parse_put, parse_take, site_action, SiteAction,
     SitePage, SiteValue,
 };
+#[cfg(feature = "machine")]
+pub use site_page::{endgame_page, hot_line_page};
 #[cfg(feature = "powerplant")]
 pub use site_page::{parse_station_core, parse_station_valve, part_page, station_page, SCRAM_ALL};
 #[cfg(feature = "culture")]
