@@ -52,6 +52,7 @@ pub(super) fn push_extra_items(
         .chain(super::bee_combs::comb_item_rows())
         .chain(super::workbench::coke_recipes::item_rows())
         .chain(super::lab_recipes::sample_item_rows())
+        .chain(super::ore_recipes::selective_item_rows())
         .chain(superalloy::superalloy_item_rows())
         .chain(photonic::photonic_item_rows())
         .chain(super::superheavy_recipes::item_rows())

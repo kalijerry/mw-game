@@ -21,7 +21,9 @@ impl FactoryState {
     /// 到点就重算冷量，返回这一步最多能走多久而冷量不变。
     pub(crate) fn apply_cold(&mut self) -> u64 {
         let now = self.industry.now_ms();
-        self.cold.tick(&mut self.industry.shop.factory, now);
+        let factory = &mut self.industry.shop.factory;
+        self.cold.tick(factory, now);
+        factory.set_cable_capacity(self.cold.cables());
         self.cold.slice_left(now)
     }
 

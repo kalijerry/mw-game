@@ -7,3 +7,5 @@ powder_rhodium
 powder_iridium
 powder_osmium
 powder_ruthenium
+pt_catalyst
+spent_pt_catalyst

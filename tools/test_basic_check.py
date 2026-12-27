@@ -23,6 +23,13 @@ class BasicCheckTest(unittest.TestCase):
         self.assertEqual(basic.affected(changed, KNOWN, "client"), ["app"])
         self.assertEqual(basic.affected(changed, KNOWN, "network"), [])
 
+    def test_pr_checks_network_only_for_its_own_code(self):
+        known = {"core": ("crates/core", set()), "server": ("network", {"core"})}
+        shared = ["crates/core/src/lib.rs"]
+        self.assertEqual(basic.affected(shared, known, "network", dependents=False), [])
+        self.assertEqual(basic.affected(["network/src/lib.rs"], known, "network", dependents=False), ["server"])
+        self.assertEqual(basic.affected(["rust-toolchain.toml"], known, "network", dependents=False), ["server"])
+
     def test_documents_and_data_compile_nothing(self):
         changed = ["crates/core/README.md", "crates/core/data/items.json", "docs/guides/collaboration.md"]
         self.assertEqual(basic.affected(changed, KNOWN, "root"), [])

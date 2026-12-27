@@ -203,6 +203,14 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:anode_lead",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:anode_nickel",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:anode_slime",
       "texture": "item/iron_dust"
     },
@@ -5535,6 +5543,34 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:hts_annealed",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_annealed_high",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_buffered",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_film",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_substrate",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_tape",
+      "texture": "item/copper_ingot"
+    },
+    {
+      "key": "base:hts_tape_high",
+      "texture": "item/copper_ingot"
+    },
+    {
       "key": "base:hull_block",
       "texture": "item/parcel"
     },
@@ -5919,6 +5955,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lead_slime",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:leaf_vine",
       "texture": "item/leaf_vine"
     },
@@ -6173,6 +6213,14 @@
     {
       "key": "base:magnet_rare_earth",
       "texture": "item/plate"
+    },
+    {
+      "key": "base:magnet_samarium",
+      "texture": "item/plate"
+    },
+    {
+      "key": "base:magnetic_bearing",
+      "texture": "item/wire"
     },
     {
       "key": "base:mantle",
@@ -7139,6 +7187,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:oriented_compact",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:overflow_void_kit",
       "texture": "item/parcel"
     },
@@ -7152,6 +7204,14 @@
     },
     {
       "key": "base:oxide_neodymium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_praseodymium",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:oxide_samarium",
       "texture": "item/iron_dust"
     },
     {
@@ -8499,6 +8559,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:pt_catalyst",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:pv_cell",
       "texture": "item/parcel"
     },
@@ -8697,6 +8761,14 @@
     {
       "key": "base:raw_tissue",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:reagent_activator",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:reagent_depressant",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:realgar",
@@ -10191,6 +10263,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:spent_pt_catalyst",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:spice_chili",
       "texture": "item/spice_chili"
     },
@@ -10597,6 +10673,10 @@
     {
       "key": "base:tanning_vat",
       "texture": "item/tanning_vat"
+    },
+    {
+      "key": "base:tape_scrap",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:tar_residue",
