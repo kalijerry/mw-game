@@ -96,3 +96,13 @@ python3 -B tools/volume_stats.py /tmp/volume.tsv --missing
 - `measured`：几个种子、做到哪、游戏内用时。
 - `gaps`：还差什么，两三条。
 - `blocks`：每块的工序链、四类任务数、现状和单子。要加减任务数就改这里，全表不得低于目标。
+
+## 主线需求推算
+
+[demand.md](demand.md) 从跃迁门点火和首航反推主线要做多少东西、跑多少台时，列出各时代偏薄的料。它是生成文件，改了配方想看变化时重新生成：
+
+```sh
+cd client && cargo run --locked -p mw-play --features factory --example gate_demand > /tmp/demand.tsv
+cd .. && python3 -B tools/gate_demand.py /tmp/demand.tsv --write
+python3 -B tools/gate_demand.py /tmp/demand.tsv --item plate_steel   # 查一样料的展开，手算核对用
+```

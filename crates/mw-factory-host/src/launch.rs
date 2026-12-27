@@ -13,6 +13,7 @@ use crate::{FactoryState, Industry};
 
 mod rockets;
 mod station;
+pub(crate) use rockets::launch_work;
 use rockets::models;
 
 /// 发射场的四种方块。

@@ -2275,6 +2275,7 @@ dependencies = [
  "mw-cold",
  "mw-controller",
  "mw-decay",
+ "mw-endgame",
  "mw-filter",
  "mw-gridstore",
  "mw-items",
