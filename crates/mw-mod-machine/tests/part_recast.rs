@@ -1,4 +1,5 @@
 //! 二到七档组件各走自己的工序，都以低一档同类组件作底坯。
+//! 五档控制板只能用成品芯片装；六档控制板和驱动件是组件线上的多料总装，见 `mw-content` 的 `assembly_t6` 测试。
 
 use mw_content::shard_blocks::register_shell_blocks;
 use mw_machine::{register_machine_blocks, ItemIo};
@@ -93,20 +94,6 @@ fn each_board_tier_has_its_own_process() {
     );
     make(
         "control_board",
-        5,
-        foundry,
-        &[("plate_titanium", 1)],
-        ("molten_nickel", 100),
-    );
-    make(
-        "control_board",
-        6,
-        foundry,
-        &[("plate_tungsten", 1), ("powder_tungsten", 2)],
-        ("nitrogen", 1000),
-    );
-    make(
-        "control_board",
         7,
         foundry,
         &[("wire_platinum", 8)],
@@ -129,7 +116,7 @@ fn each_drive_tier_has_its_own_process() {
     drive(
         4,
         "base:caster_t2",
-        &[("gear_aluminum", 2), ("wire", 4)],
+        &[("gear_aluminum", 2), ("wire", 4), ("plate_rubber", 1)],
         ("molten_aluminum", 200),
     );
     drive(
@@ -137,12 +124,6 @@ fn each_drive_tier_has_its_own_process() {
         "base:electrolyzer_t3",
         &[("gear_titanium", 2), ("rod_titanium", 1)],
         ("water", 1000),
-    );
-    drive(
-        6,
-        foundry,
-        &[("gear_tungsten", 2), ("rod_tungsten", 1)],
-        ("molten_brass", 200),
     );
     drive(
         7,
