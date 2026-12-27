@@ -45,6 +45,8 @@ pub const FISSION_WATER_CELL: [i32; 3] = [0, 0, 6];
 /// 两个蒸汽口相对控制器的位置，设备朝北。
 pub const FISSION_STEAM_CELLS: [[i32; 3]; 2] = [[-2, 0, 6], [2, 0, 6]];
 
+/// 成形前必须都已登记的方块。堆芯井里选放的材料方块不在内：只登记在带整机内容的包清单里，
+/// 缺了它们堆芯照样能用。
 pub(super) fn block_names() -> Vec<String> {
     let mut out = vec![CONTROLLER.to_owned(), CASING.to_owned()];
     out.extend(
@@ -54,11 +56,6 @@ pub(super) fn block_names() -> Vec<String> {
             SINK_BLOCK,
             PLATING_BLOCK,
             COOLANT_CELL_BLOCK,
-            ZIRC_ROD_BLOCK,
-            GRAPHITE_BLOCK,
-            BORON_CONTROL_BLOCK,
-            HAFNIUM_CONTROL_BLOCK,
-            SHIELD_BLOCK,
             STEAM_PORT_BLOCK,
             FLUID_IN_BLOCK,
         ]
