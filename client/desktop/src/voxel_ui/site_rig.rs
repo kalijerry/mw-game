@@ -37,15 +37,23 @@ fn ship_label(key: &str, items: &ItemRegistry) -> Option<String> {
     })
 }
 
-/// 灶台按钮与料仓行的前缀，对应的文案键。
-const KITCHEN: [(&str, &str); 4] = [
+/// 灶台和统筹台上带物品名的按钮与行：键前缀，对应的文案键。
+const KITCHEN: [(&str, &str); 12] = [
     ("cook:", "ui.site.act.cook"),
     ("prep:", "ui.site.act.prep"),
     ("pantry:", "ui.site.row.pantry"),
     ("recipe:", "ui.site.row.recipe"),
+    ("works:", "ui.site.act.works"),
+    ("works_order:", "ui.site.row.works_order"),
+    ("works_line:", "ui.site.row.works_line"),
+    ("works_line_slow:", "ui.site.row.works_line_slow"),
+    ("works_line_wait:", "ui.site.row.works_line_wait"),
+    ("works_lack:", "ui.site.row.works_lack"),
+    ("works_kept:", "ui.site.row.works_kept"),
+    ("works_ask:", "ui.site.row.works_ask"),
 ];
 
-/// 灶台上带物品名的按钮和行；`n` 只有料仓行用得到。
+/// 灶台和统筹台上带物品名的按钮和行；`n` 只有行用得到。
 fn kitchen(key: &str, n: &str, items: &ItemRegistry) -> Option<String> {
     let (item, text) = KITCHEN
         .iter()

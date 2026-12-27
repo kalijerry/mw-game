@@ -32,7 +32,7 @@ fn shard_covers_plan_exactly() {
 fn shard_numbers_match_rules() {
     for (id, rated, radius) in [
         ("base:blade_wood", 8.0, 4.0),
-        ("base:blade_metal", 24.0, 6.0),
+        ("base:blade_metal", 30.0, 6.0),
         ("base:blade_composite", 72.0, 8.0),
     ] {
         assert_eq!(num(id, "rated_units_s"), rated);
@@ -79,7 +79,7 @@ fn blade_rated_output_at_reference_site() {
     // 海拔 30 格、无遮挡、常风：额定出力原样输出（单位 × 100）。
     for (id, rated) in [
         ("base:blade_wood", 8),
-        ("base:blade_metal", 24),
+        ("base:blade_metal", 30),
         ("base:blade_composite", 72),
     ] {
         assert_eq!(
@@ -97,15 +97,15 @@ fn blade_rated_output_at_reference_site() {
 #[test]
 fn wind_height_obstruction_and_weather_scale_output() {
     let id = "base:blade_metal";
-    // 微风为常风的 60%：2400 × 0.6。
-    assert_eq!(wind_hub_output_cu(id, 30, 0, Wind::Calm), Some(1_440));
+    // 微风为常风的 60%：3000 × 0.6。
+    assert_eq!(wind_hub_output_cu(id, 30, 0, Wind::Calm), Some(1_800));
     // 海平面高度系数 0.4，海拔 30 格 1.0；遮挡一半减半。
-    assert_eq!(wind_hub_output_cu(id, 0, 0, Wind::Normal), Some(960));
-    assert_eq!(wind_hub_output_cu(id, 30, 50, Wind::Normal), Some(1_200));
+    assert_eq!(wind_hub_output_cu(id, 0, 0, Wind::Normal), Some(1_200));
+    assert_eq!(wind_hub_output_cu(id, 30, 50, Wind::Normal), Some(1_500));
     // 全被遮挡则无出力。
     assert_eq!(wind_hub_output_cu(id, 30, 100, Wind::Normal), Some(0));
     // 大风最多到额定的 125%。
-    assert_eq!(wind_hub_output_cu(id, 30, 0, Wind::Gale), Some(3_000));
+    assert_eq!(wind_hub_output_cu(id, 30, 0, Wind::Gale), Some(3_750));
     // 更高叶片同条件下出力更大，风机能级随叶片。
     assert!(
         wind_hub_output_cu("base:blade_composite", 30, 0, Wind::Normal)

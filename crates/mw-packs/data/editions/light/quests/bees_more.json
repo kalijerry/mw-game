@@ -882,6 +882,11 @@
       "fines_nickel"
      ],
      "count": 128
+    },
+    {
+     "type": "signal",
+     "key": "made:fines_iron",
+     "count": 128
     }
    ],
    "rewards": [
@@ -1920,6 +1925,11 @@
      "type": "place",
      "block": "centrifuge_t1",
      "count": 4
+    },
+    {
+     "type": "signal",
+     "key": "made:fines_copper",
+     "count": 256
     }
    ],
    "rewards": [
@@ -1970,6 +1980,11 @@
      "type": "have",
      "item": "comb_amber",
      "count": 32
+    },
+    {
+     "type": "signal",
+     "key": "made:honey",
+     "count": 128
     }
    ],
    "rewards": [

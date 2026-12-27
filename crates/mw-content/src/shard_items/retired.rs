@@ -5,12 +5,13 @@
 //! 分片数据和作物代号（`base:crop_*`）照旧给规则库读。
 
 mod biome;
-mod covers;
-use biome::BIOME;
-pub(crate) use covers::LEGACY;
+mod outer;
+use {biome::BIOME, outer::OUTER};
 
 mod crops;
 use crops::CROPS;
+mod covers;
+pub(crate) use covers::LEGACY;
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
 const OTHERS: &[&str] = &[
@@ -126,6 +127,17 @@ const POWER: &[&str] = &[
     "descaling_brush",
 ];
 
+/// 超越时代没有对应规则、功能已在别处的方块（#4880）：收支和进度在储能塔与压缩机的窗口里看，
+/// 分流和限流由电网优先级管，充电有充电坞，致密核放普通箱子就行。
+const ENDGAME: &[&str] = &[
+    "vault_panel",
+    "vault_flow_gate",
+    "vault_charge_dock",
+    "dense_overflow_tap",
+    "dense_progress_board",
+    "dense_core_shelf",
+];
+
 /// 农场线里没有对应玩法的占位件（#4871）：野树就是世界里那几种树，温室和农区是单个控制器方块、
 /// 没有外壳和进出口，气候在温室页面上直接调，补光、遮光、自动照料和囤粮都没有要接的规则。
 pub(crate) const FARM: &[&str] = &[
@@ -214,26 +226,23 @@ const MAGIC: &[&str] = &[
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
 pub(crate) fn is_unbuilt(key: &str) -> bool {
-    UNBUILT.contains(&key)
+    UNBUILT.contains(&key) || crate::topics::all().unbuilt.iter().any(|k| k == key)
 }
+
+/// 主表里的停用名单；新停用的键写 `data/topics/` 的主题文件。
+const TABLES: &[&[&str]] = &[
+    OTHERS, LOGISTICS, OUTER, TOOLING, BIO, POWER, ENDGAME, BIOME, FARM, DUPLICATES, UNBUILT,
+    MAGIC, LEGACY,
+];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
-        OTHERS
-            .iter()
-            .chain(LOGISTICS)
-            .chain(LEGACY)
-            .chain(TOOLING)
-            .chain(BIO)
-            .chain(POWER)
-            .chain(BIOME)
-            .chain(FARM)
-            .chain(DUPLICATES)
-            .chain(UNBUILT)
-            .chain(MAGIC)
-            .map(|key| (*key).to_owned()),
-    )
+    let crops = CROPS.iter().map(|crop| format!("crop_{crop}"));
+    let topics = crate::topics::all();
+    let tables = TABLES.iter().copied().flatten();
+    crops
+        .chain(tables.map(|key| (*key).to_owned()))
+        .chain(topics.retired.iter().chain(&topics.unbuilt).cloned())
 }
 
 /// 删掉的物流件里原本带方块的，方块也不再登记。
@@ -241,18 +250,11 @@ pub(crate) fn is_retired_logistics(key: &str) -> bool {
     LOGISTICS.contains(&key)
 }
 
-pub(super) fn is_retired(key: &str) -> bool {
-    OTHERS.contains(&key)
-        || LOGISTICS.contains(&key)
-        || LEGACY.contains(&key)
-        || TOOLING.contains(&key)
-        || BIO.contains(&key)
-        || POWER.contains(&key)
-        || BIOME.contains(&key)
-        || FARM.contains(&key)
-        || DUPLICATES.contains(&key)
-        || UNBUILT.contains(&key)
-        || MAGIC.contains(&key)
+/// 这个键停用了没有。
+pub fn is_retired(key: &str) -> bool {
+    let topics = crate::topics::all();
+    TABLES.iter().any(|table| table.contains(&key))
+        || (topics.retired.iter().chain(&topics.unbuilt)).any(|k| k == key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))
