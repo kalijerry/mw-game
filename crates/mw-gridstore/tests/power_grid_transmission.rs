@@ -42,7 +42,7 @@ fn plan_ids() -> BTreeSet<String> {
 #[test]
 fn shard_covers_plan_exactly() {
     assert_eq!(shard_ids(), plan_ids());
-    assert_eq!(shard_ids().len(), 11);
+    assert_eq!(shard_ids().len(), 12);
 }
 
 #[test]

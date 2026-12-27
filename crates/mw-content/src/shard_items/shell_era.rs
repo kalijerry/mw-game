@@ -26,6 +26,7 @@ const ERA_FLOOR: &[(&str, u8)] = &[
     ("grid_switch", 4),
     ("grid_meter", 4),
     ("grid_diode", 4),
+    ("zone_breaker", 4),
     ("charge_", 4),
     ("storage_array_", 4),
     ("array_cell_", 4),

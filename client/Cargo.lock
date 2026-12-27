@@ -2579,6 +2579,7 @@ dependencies = [
  "mw-power",
  "mw-sandbox",
  "mw-save",
+ "mw-thermal",
  "mw-world",
  "serde",
  "serde_json",
