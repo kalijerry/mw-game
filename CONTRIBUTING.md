@@ -34,6 +34,10 @@
    - 子单 PR 正文单独一行写 `Closes #<子 Issue 号>`；提及父单只写 `Refs #<父 Issue 号>`，避免单个子 PR 提前关闭父单。
    - 所有 Sub-issue 合并且完成父单整体验收后，再关闭父 Issue。
 
+### 加内容时写自己主题的文件
+
+新的中文名、停用键和废料处理条目写 `crates/mw-content/data/topics/<主题>.json`（格式见同目录 README），不要往 `names-zh.json`、`disposal.json`、`retired.rs` 里加行；新图标规则写 `tools/pack_rules/item/<主题>.txt` 或 `tools/pack_rules/tech/<主题>.txt`。每个主题只改自己的文件，几条线并行时不会撞在一起。
+
 ## 2. 提交与评审
 
 从最新 `main` 建立 `<类型>/<Issue 号>-<简短主题>` 分支，例如 `feat/12-order-replay`。类型可用 `feat`、`fix`、`test`、`docs`、`refactor`、`chore`。标题描述可观察的变化。共享分支追加提交，不强推，不提交凭据、本机配置或构建产物。
