@@ -1,6 +1,6 @@
 # 能量与祭坛（light:magic_flux）
 
-共 30 个任务。本文件由任务数据生成，不要手改。
+共 31 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -12,6 +12,7 @@
 | light:f_g_compost | 腐料炉 | light:m_furnace | 放置 compost_burner ×1 | 石英 ×8 |
 | light:f_g_slag | 熔渣堆 | light:m_furnace | 放置 slag_stack ×1 | 石英 ×8 |
 | light:f_g_thermal | 温差桩 | light:m_furnace | 放置 thermal_pile ×1 | 石英 ×8 |
+| light:a_beam_signal | 光束接信号（可选） | light:more_power | 放置 beam_detector ×1；放置 beam_turntable ×1；放置 信号线 ×8 | 石英 ×16 |
 | light:f_altar | 祭坛立起 | light:f_reactor | 放置 life_reactor ×1；放置 life_altar_core_t1 ×1 | 石英 ×12 |
 | light:f_bank | 发生区成形 | light:f_g_chaff、light:f_g_leaf、light:f_g_compost、light:f_g_ash、light:f_g_slag、light:f_g_decay、light:f_g_thermal | 放置 chaff_burner 或 leaf_burner 或 compost_burner 或 ash_burner 或 slag_stack 或 decay_stack 或 thermal_pile ×8 | 石英 ×4 |
 | light:f_beam | 隔空送能 | light:f_g_chaff、light:f_g_leaf、light:f_g_compost、light:f_g_ash、light:f_g_slag、light:f_g_decay、light:f_g_thermal | 放置 beam_relay ×4 | 石英 ×4 |

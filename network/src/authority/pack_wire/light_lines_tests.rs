@@ -24,8 +24,8 @@ const LINES: [&str; 9] = [
     "base:beam_",
 ];
 
-/// 站点在用、两个版本都还没有合成配方的方块，由各线的内容单补。
-const NO_RECIPE: [&str; 2] = ["farm_manager_t2", "apiary_industrial_t3"];
+/// 站点在用、本测试不核对的方块：完整版没有合成配方，由各线的内容单补。
+const NO_RECIPE: [&str; 1] = ["apiary_industrial_t3"];
 
 /// 只当加工设备用、没有站点的农牧和基因设备。
 const BENCHES: [&str; 9] = [

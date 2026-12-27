@@ -107,6 +107,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound",
               "titanium_sand", "titanium_sponge", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
+              "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
               "water_sludge", "sludge_cake",
               "cement_feed", "raw_meal", "hot_meal", "calcined_meal", "clinker_hot", "clinker", "cement",
