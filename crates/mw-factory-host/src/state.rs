@@ -95,6 +95,8 @@ pub struct FactoryState {
     pub(crate) standoff: mw_mod_machine::StandoffSite,
     /// 冷量网络：冷管、冷站和用冷的机器。
     pub cold: mw_mod_cold::ColdSite,
+    /// 天线、控制台和远端终端。
+    pub radio: mw_mod_machine::RadioSite,
     /// 断电记录仪。
     pub(crate) outage: OutageSite,
     /// 电网计量表的时段累计。
@@ -254,6 +256,7 @@ impl FactoryState {
                 press_lines: mw_mod_machine::PressLineSite::new(registry),
                 rigs: crate::rigs::site(registry),
                 cold: mw_mod_cold::ColdSite::new(registry),
+                radio: mw_mod_machine::RadioSite::new(registry),
                 star_forges,
                 optics: mw_mod_machine::OpticsSite::new(registry),
                 standoff: mw_mod_machine::StandoffSite::new(registry),

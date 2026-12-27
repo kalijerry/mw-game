@@ -106,6 +106,7 @@ impl FactoryState {
         self.rigs.apply(factory, world, events);
         self.optics.apply(factory, world, events);
         self.cold.apply(factory, world, events);
+        self.radio.apply(factory, world, events);
         self.standoff.apply(factory, world, events);
     }
 

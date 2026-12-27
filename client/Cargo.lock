@@ -2299,6 +2299,7 @@ dependencies = [
  "mw-plant-line",
  "mw-power",
  "mw-program",
+ "mw-radio",
  "mw-runtime",
  "mw-save",
  "mw-script",
@@ -2969,6 +2970,7 @@ dependencies = [
  "mw-plant-parts",
  "mw-power",
  "mw-power-opt",
+ "mw-radio",
  "mw-runtime",
  "mw-structure",
  "mw-world",
@@ -3263,6 +3265,7 @@ dependencies = [
  "mw-player",
  "mw-player-store",
  "mw-portmap",
+ "mw-radio",
  "mw-rehearsal",
  "mw-ring",
  "mw-ruins",
@@ -3379,6 +3382,7 @@ dependencies = [
  "mw-mod-waypoints",
  "mw-physics",
  "mw-quest",
+ "mw-radio",
  "mw-runtime",
  "mw-vault",
  "mw-works",
@@ -3620,6 +3624,13 @@ dependencies = [
  "mw-graphics",
  "mw-scene",
  "wgpu",
+]
+
+[[package]]
+name = "mw-radio"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

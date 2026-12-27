@@ -1,0 +1,13 @@
+[package]
+name = "mw-radio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-coord = { path = "../mw-coord" }
+
+
+[package.metadata.code-map]
+domain = "工业与机器"

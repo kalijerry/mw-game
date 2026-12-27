@@ -185,7 +185,7 @@
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-extraction` | 多级逆流萃取：料液里的几种元素按“级数、相比、酸度”分进有机相和水相 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
-| `mw-heavyhaul` | 大件运输的规则：超限件有尺寸和重量，走哪条路、用什么车、怎么吊、拆不拆，都在这里算 | [src/lib.rs](../crates/mw-heavyhaul/src/lib.rs) |  |
+| `mw-heavyhaul` | 大件运输的规则：超限件有尺寸和重量，走哪条路、用什么车、怎么吊、拆不拆，都在这里算 | [src/lib.rs](../crates/mw-heavyhaul/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
 | `mw-instrument` | 仪表和自动调节的规则：测点读数、三旋钮调节器、联锁 | [src/lib.rs](../crates/mw-instrument/src/lib.rs) | kalijerry |
@@ -222,6 +222,7 @@
 | `mw-process-window` | 工艺窗口和数字工艺卡：重点配方有三个可调参数，试产找到窗口后固化成卡 | [src/lib.rs](../crates/mw-process-window/src/lib.rs) | kalijerry |
 | `mw-rack` | 通用机柜：把插在机柜里的设备换算成一组汇总数字 | [src/lib.rs](../crates/mw-rack/src/lib.rs) | kalijerry |
 | `mw-rack-site` | 通用机柜在世界里的落点：哪些位置是机柜方块、每格插槽里装了什么、哪几格叠成一柜 | [src/lib.rs](../crates/mw-rack-site/src/lib.rs) | kalijerry |
+| `mw-radio` | 无线链路规则：塔和塔之间通不通、能传什么、谁干扰谁 | [src/lib.rs](../crates/mw-radio/src/lib.rs) |  |
 | `mw-railway` | 铁路货运：铁轨拓扑、闭塞分区、列车编组、装卸和燃料，按坐标和游戏时间推进 | [src/lib.rs](../crates/mw-railway/src/lib.rs) | kalijerry |
 | `mw-reactor` | 棋盘式反应堆的发电规则 | [src/lib.rs](../crates/mw-reactor/src/lib.rs) | kalijerry |
 | `mw-sea-lane` | 港口航线：两座码头结成一条航线，一艘货船来回跑，岸桥一箱一箱装卸 | [src/lib.rs](../crates/mw-sea-lane/src/lib.rs) | kalijerry |

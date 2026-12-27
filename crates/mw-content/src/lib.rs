@@ -67,6 +67,7 @@ mod railway_items;
 mod rare_earth_items;
 mod reactor_material_items;
 mod resolver_atlas;
+mod rf_items;
 mod rig_stage_items;
 mod robot_items;
 mod rocket_items;

@@ -363,6 +363,14 @@
       "texture": "item/arrow_steel"
     },
     {
+      "key": "base:arsenic_cake",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:arsenic_oxide",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:ash",
       "texture": "item/iron_dust"
     },
@@ -4355,6 +4363,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:feed_line",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:feed_mix",
       "texture": "item/parcel"
     },
@@ -4853,6 +4865,22 @@
     {
       "key": "base:fusion_forge",
       "texture": "item/fusion_forge"
+    },
+    {
+      "key": "base:gaas_epi",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:gaas_ingot",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:gaas_offcut",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:gaas_wafer",
+      "texture": "item/parcel"
     },
     {
       "key": "base:galvanized_plate",
@@ -9031,6 +9059,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:reflector_panel",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:refractory_brick",
       "texture": "item/parcel"
     },
@@ -9164,6 +9196,14 @@
     },
     {
       "key": "base:reward_bag_t4",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rf_die",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:rf_module",
       "texture": "item/parcel"
     },
     {
@@ -12597,6 +12637,10 @@
     {
       "key": "base:waterproof_felt",
       "texture": "item/waterproof_felt"
+    },
+    {
+      "key": "base:waveguide",
+      "texture": "item/parcel"
     },
     {
       "key": "base:waveguide_blank",

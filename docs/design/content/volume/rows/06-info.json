@@ -93,21 +93,21 @@
       "name": "砷化镓与射频器件",
       "chain": "提镓提砷 → 长晶 → 切片 → 外延 → 射频管芯 → 封装",
       "quests": {"step": 4, "process": 8, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5210
     },
     {
       "name": "天线与波导",
       "chain": "波导件 → 天线阵 → 馈线 → 调谐",
       "quests": {"step": 4, "process": 5, "line": 3, "plant": 0},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5210
     },
     {
       "name": "通信与雷达",
       "chain": "视距链路 → 中继塔 → 频道规划 → 遥测、遥控、地形雷达",
       "quests": {"step": 8, "process": 6, "line": 6, "plant": 1},
-      "state": "没有",
+      "state": "能做出",
       "issue": 5210
     },
     {
