@@ -14,6 +14,7 @@
 mod cover;
 mod frequency;
 mod held;
+mod modules;
 mod request;
 mod run;
 mod specimen;

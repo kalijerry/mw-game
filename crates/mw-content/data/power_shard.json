@@ -97,6 +97,14 @@
    "max_output": 810,
    "priority": 1,
    "free": "constant"
+  },
+  {
+   "block": "base:omni_instrument",
+   "tier": 7,
+   "width": 1,
+   "max_output": 21870,
+   "priority": 1,
+   "free": "constant"
   }
  ],
  "diodes": [
@@ -516,6 +524,22 @@
    "world_input": "daylight"
   },
   {
+   "block": "base:solar_boiler_t0",
+   "station": "solar_boiler",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    2000
+   ],
+   "tanks_out": [
+    2000
+   ],
+   "world_input": "daylight"
+  },
+  {
    "block": "base:boiler_firebox_liquid_t2",
    "station": "boiler_liquid",
    "tier": 2,
@@ -792,6 +816,24 @@
    ],
    "outputs": [],
    "time_ms": 2000,
+   "energy": 0
+  },
+  {
+   "key": "solar_boil",
+   "station": "solar_boiler",
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     200
+    ]
+   ],
+   "time_ms": 10000,
    "energy": 0
   }
  ]

@@ -206,7 +206,17 @@ impl ApiarySite {
 
 /// 页面放得进的蜂框与模块。
 const FRAMES: [&str; 6] = ["life", "yield", "mutate", "stable", "humid", "climate"];
-const MODULES: [&str; 4] = ["mutate", "stable", "pollinate", "sieve"];
+const MODULES: [&str; 9] = [
+    "mutate",
+    "stable",
+    "pollinate",
+    "sieve",
+    "yield",
+    "life",
+    "temp",
+    "humid",
+    "loop",
+];
 
 impl Stocked for HusbandrySnapshot {
     fn accepts(&self, item: &str) -> u64 {
@@ -219,6 +229,12 @@ impl Stocked for HusbandrySnapshot {
                 return 64;
             }
             item.strip_prefix("apiary_module_").map_or(0, |m| {
+                // 增产模块可以叠三件。
+                if m == "yield" {
+                    let id = "base:apiary_module_yield";
+                    let fitted = self.apiary.modules.iter().filter(|x| *x == id).count();
+                    return 3u64.saturating_sub(fitted as u64);
+                }
                 free_slot("apiary_module_", &MODULES, &self.apiary.modules, m)
             })
         } else {

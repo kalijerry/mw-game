@@ -23,6 +23,7 @@ impl Industry {
         containers: &mut Containers,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
+        let risk = self.modules_at_risk(events);
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
         if let Some(scope) = conduits.take_changes() {
@@ -47,6 +48,7 @@ impl Industry {
                 .rebuild(world, conduits, &self.shop.factory, containers),
         );
         back.extend(self.run_controllers(world, containers, events));
+        back.extend(self.drop_modules(risk));
         back
     }
 
@@ -59,6 +61,7 @@ impl Industry {
         tanks: &mut Tanks,
         events: &[WorldEvent],
     ) -> Vec<Dropped> {
+        let risk = self.modules_at_risk(events);
         self.pipes.note(world, conduits, events);
         self.fluid_pipes.note(world, conduits, events);
         if let Some(scope) = conduits.take_changes() {
@@ -84,6 +87,7 @@ impl Industry {
             tanks,
         ));
         back.extend(self.run_controllers(world, chests, events));
+        back.extend(self.drop_modules(risk));
         back
     }
 

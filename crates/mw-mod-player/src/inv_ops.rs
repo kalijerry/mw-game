@@ -25,6 +25,10 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
     if op.kind == InvKind::Section {
         return crate::section_ops::run(reg, p, op);
     }
+    if op.kind == InvKind::PackConfig {
+        let done = p.config_upgrade(reg, slot, usize::from(op.slot2), op.button);
+        return done.then_some(()).ok_or(Reject::Invalid("升级设置改不了"));
+    }
     if op.kind == InvKind::GridClear {
         for i in 0..p.grid.len() {
             if let Some(s) = p.grid.get(i) {
@@ -41,7 +45,7 @@ pub(crate) fn run_inv(reg: &ItemRegistry, p: &mut PlayerInv, op: &InvOp) -> Resu
         return Err(Reject::Invalid("格号越界"));
     }
     match op.kind {
-        InvKind::Section | InvKind::GridClear | InvKind::Place => {
+        InvKind::Section | InvKind::GridClear | InvKind::Place | InvKind::PackConfig => {
             unreachable!("选区与清格已在上面处理")
         }
         InvKind::Sort => {

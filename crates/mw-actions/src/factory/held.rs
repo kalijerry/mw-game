@@ -108,7 +108,7 @@ pub(super) fn disk(
             .filter(|s| s.starts_with(mw_mod_factory::PROGRAM_MAGIC))
             .ok_or(Reject::Invalid("程序盘格式错误"))?
             .to_owned();
-        return run_checked(v, &load);
+        return super::modules::run(v, &load);
     }
     let target = spec
         .strip_prefix("disk:copy:")

@@ -1,0 +1,238 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_nuclear",
+      "title": {
+        "zh": "裂变与后处理",
+        "en": "Fission"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "fission_core_controller_t3",
+      "order": 134
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:fission_core",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "裂变堆芯",
+        "en": "Fission core"
+      },
+      "desc": {
+        "zh": "燃料棒按时间烧，不管电网要不要。堆芯布局同时决定出力和发热，散热跟不上就别加棒。",
+        "en": "Rods burn on the clock whether or not the grid wants power. Layout sets both output and heat; do not add rods you cannot cool."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fission_core_controller_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "id": "machine:steam_loop",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "堆热产汽",
+        "en": "Heat to steam"
+      },
+      "desc": {
+        "zh": "装蒸汽口后，散热片带不走的热先拿去烧蒸汽，再送汽轮机，多榨一份电。",
+        "en": "With a steam port, heat the sinks cannot shed raises steam for a turbine and a second helping of power."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:fission_core"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fission_heat_sink",
+          "count": 4
+        },
+        {
+          "type": "craft",
+          "item": "turbine_controller_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "id": "machine:pool_core",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "池式大堆芯",
+        "en": "Pool core"
+      },
+      "desc": {
+        "zh": "跟着汽轮机的用汽量自动升降功率。烧完的燃料棒会退出来，要先想好去处。",
+        "en": "Follows the turbine's steam demand up and down. Spent rods come back out, so plan where they go."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:steam_loop"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "pool_core_controller_t6"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 80
+        }
+      ]
+    },
+    {
+      "id": "machine:grand_turbine",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "整机汽轮机组",
+        "en": "Grand turbine"
+      },
+      "desc": {
+        "zh": "一座满装大堆芯的汽正好喂一台。接冷水口还能顺带回收余热成温水。",
+        "en": "One full pool core feeds exactly one. Plumb cold water through it to recover waste heat as warm water."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:pool_core"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "grand_turbine_controller_t6"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 80
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_basin",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "乏燃料水池",
+        "en": "Cooling pool"
+      },
+      "desc": {
+        "zh": "乏燃料棒在水里泡够时间才能搬走，期间一直耗水。",
+        "en": "Spent rods soak until cool before they can move on, drinking water the whole time."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:pool_core"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fuel_basin_controller_t6"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "id": "machine:dry_store",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "干式贮存",
+        "en": "Dry store"
+      },
+      "desc": {
+        "zh": "冷却后的棒放这里，靠余热还能发一点常开电，最后交出陈化燃料棒。",
+        "en": "Cooled rods sit here, trickling decay power, and leave as aged rods."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:fuel_basin"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "dry_store_controller_t6"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 40
+        }
+      ]
+    },
+    {
+      "id": "machine:enriched",
+      "chapter": "machine:power_nuclear",
+      "title": {
+        "zh": "富集燃料堆",
+        "en": "Enriched reactor"
+      },
+      "desc": {
+        "zh": "烧富集液，按需发电。冷却液、增益液和废液各走各的口，富集档位越高单位燃料能量越大。",
+        "en": "Burns enriched fluid on demand, with separate ports for coolant, booster and waste. Higher grades pack more energy per unit."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "machine:fission_core"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "enriched_reactor_controller_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 80
+        }
+      ]
+    }
+  ]
+}

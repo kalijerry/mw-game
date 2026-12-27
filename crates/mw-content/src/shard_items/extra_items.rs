@@ -1,4 +1,4 @@
-//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元。
+//! 由代码直接给出的额外物品：冷却器的热锭、混合机的混合粉、机房的算力单元、扩充的蜂巢、钨处理线的中间料。
 //!
 //! 它们没有对应的分片条目，所以不从分片读，而是在这里追加到物品表尾部；物品表里已有同名物品则不重复追加。
 
@@ -29,6 +29,12 @@ pub(super) fn push_extra_items(
             } else {
                 report.mix_items_added += 1;
             }
+        }
+    }
+    for row in super::bee_combs::comb_item_rows() {
+        let key = row["key"].as_str().unwrap_or_default().to_owned();
+        if !is_known(&key) && shell_keys.insert(key) {
+            items.push(row);
         }
     }
     push_refine_items(items, shell_keys, is_known);
