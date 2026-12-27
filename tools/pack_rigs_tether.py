@@ -23,6 +23,12 @@ def tether_cable():
     return rig((1, 16, 1), group(ribbon + [box(6.4, 0, 6.8, 9.6, 2, 9.2, "bright")]))
 
 
+def tether_cable_core():
+    """The same segment with a copper core showing along the middle of the ribbon."""
+    ribbon = [box(7, 0, 7.6, 9, 256, 8.4, "graphite"), box(7.8, 0, 7.4, 8.2, 256, 8.6, "coil")]
+    return rig((1, 16, 1), group(ribbon + [box(6.4, 0, 6.8, 9.6, 2, 9.2, "hazard")]))
+
+
 def tether_climber_car():
     """The climber: two clamping frames around the ribbon, drive wheels and a lamp on each side."""
     frames = [box(x, y, z, x + 14, y + 3, z + 4, "hazard") for y in (20, 40) for z in (10, 34) for x in (17,)]
@@ -49,8 +55,8 @@ def tether_waystation():
     return rig((7, 2, 7), group(deck + rails + posts + siding + ties), *lamp(4, 34, 4), *lamp(108, 34, 108))
 
 
-LOOSE = ("tether_cable", "tether_climber_car", "tether_climber_pod", "tether_waystation")
-RIGS = {"tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable,
+LOOSE = ("tether_cable", "tether_cable_core", "tether_climber_car", "tether_climber_pod", "tether_waystation")
+RIGS = {"tether_anchor_t6": tether_anchor_t6, "tether_cable": tether_cable, "tether_cable_core": tether_cable_core,
         "tether_climber_car": tether_climber_car, "tether_climber_pod": tether_climber_pod,
         "tether_waystation": tether_waystation}
 BLOCKS = {"tether_anchor_t6": "tether_anchor_t6"}

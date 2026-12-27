@@ -44,6 +44,12 @@ pub fn tether_page(view: &AnchorView) -> SitePage {
         let stations = format!("{} / {MAX_STATIONS}", view.stations);
         rows.push(("tether_climbers".into(), text(climbers)));
         rows.push(("tether_stations".into(), text(stations)));
+        let supply = if view.core {
+            "tether_core_supply"
+        } else {
+            "tether_laser"
+        };
+        rows.push(("tether_supply".into(), key(supply)));
     }
     for ride in view.cars.iter().flatten() {
         let cargo = match ride.pod {
@@ -85,6 +91,9 @@ fn puts(view: &AnchorView) -> Vec<SiteAction> {
     }
     if view.stations < MAX_STATIONS {
         out.push(put("tether_station", 1));
+    }
+    if !view.core {
+        out.push(put("tether_core", 1));
     }
     out.push(put("tether_pod_power", 1));
     out.push(put("tether_pod_water", 1));

@@ -11495,6 +11495,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:tether_core",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:tether_pod_power",
       "texture": "item/parcel"
     },
