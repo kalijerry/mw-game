@@ -198,7 +198,7 @@
   {"block": "base:tunnel_kiln", "class": 2},
   {"block": "base:gas_boiler", "class": 2},
   {"block": "base:annealing_furnace", "class": 2},
-  {"block": "base:roaster_t3", "class": 2},
+  {"block": "base:roaster_t2", "class": 2},
   {"block": "base:hot_stove", "class": 3},
   {"block": "base:iron_blast_furnace", "class": 3},
   {"block": "base:desulfur_ladle", "class": 3},

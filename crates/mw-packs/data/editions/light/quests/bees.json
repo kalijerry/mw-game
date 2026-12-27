@@ -1694,6 +1694,40 @@
     }
    ],
    "optional": true
+  },
+  {
+   "id": "light:b_locator",
+   "chapter": "light:bees",
+   "title": {
+    "zh": "蜂巢定位器",
+    "en": "Hive locator"
+   },
+   "desc": {
+    "zh": "手持蜂巢定位器对空右键，读出最近各种野蜂巢的方位和距离。",
+    "en": "Right click the air with the locator to read the direction and distance of nearby wild hives."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:b_yard"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "tool_hive_locator",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "comb_field",
+     "count": 8
+    }
+   ],
+   "optional": true
   }
  ]
 }

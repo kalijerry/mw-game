@@ -9,5 +9,5 @@
 | machine:bw_stick_lined | 备足衬砌渠（可选） | machine:bw_lined | 交付 衬砌水渠 ×16 | 石灰灰浆 ×8 |
 | machine:bw_wheel | 架上射水轮 | machine:bw_earth | 放置 上射水轮 ×1 | 木板 ×16 |
 | machine:bw_hammer | 装水力锻锤（可选） | machine:bw_wheel | 放置 水力锻锤 ×1 | 海绵铁 ×8 |
-| machine:bw_shaft | 一根轴分两家（可选） | machine:bw_wheel | 持有 传动轴 ×8 |  |
+| machine:bw_shaft | 一根轴分两家（可选） | machine:bw_wheel | 放置 传动轴 ×6 |  |
 | machine:bw_gear | 转向齿轮箱（可选） | machine:bw_shaft | 放置 齿轮箱 ×1 | 木棒 ×32 |

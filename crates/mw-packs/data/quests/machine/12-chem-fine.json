@@ -326,8 +326,8 @@
     "en": "Industrial charges"
    },
    "desc": {
-    "zh": "硝化中间体配溶剂做成炸药，同样的料比工作台出得多，开山采矿用。",
-    "en": "Charges from nitro compound and solvent yield more than the workbench, for quarrying."
+    "zh": "硝化中间体配溶剂做成炸药，比工作台出得多。做这一步的控制器周围 4 格内不能挤着别的机器，要么拉开，要么中间垒土堤。",
+    "en": "Charges yield more than the workbench. Keep 4 blocks clear around this kettle, or raise a dirt bank between it and other machines."
    },
    "pos": [
     0,
