@@ -76,3 +76,15 @@ fn only_a_holder_may_move_at_flight_speed() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn the_item_places_its_block_and_breaking_gives_it_back() -> Result<()> {
+    let rig = rig([0.5, 1.0, 0.5])?;
+    let blocks = crate::authority::new_world::full_registry().map_err(anyhow::Error::msg)?;
+    let items = rig.st.players.registry();
+    let block = mw_sandbox::mapping::block_for_item(&blocks, mw_omni::ITEM);
+    assert_eq!(block.as_deref(), Some(mw_sandbox::omni::OMNI_BLOCK));
+    let back = mw_sandbox::mapping::drop_for_block(items, mw_sandbox::omni::OMNI_BLOCK);
+    assert_eq!(back.as_deref(), Some(mw_omni::ITEM));
+    Ok(())
+}
