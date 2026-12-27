@@ -34,7 +34,7 @@ furnace_burden | dust amber
 hot_slab | plaque amber ~heat
 body_frame | plaque slate
 body_wet | plaque water
-lubricating_grease|raw_rubber|body_painted | plaque amber
+raw_rubber|body_painted | plaque amber
 lye | dust snow
 alum_liquor | dust bronze
 alum_hydroxide | dust pearl
