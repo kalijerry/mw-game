@@ -2555,6 +2555,7 @@ dependencies = [
  "mw-core",
  "mw-items",
  "mw-logistics",
+ "mw-millrace",
  "mw-payload",
  "mw-power",
  "mw-sandbox",
@@ -2640,6 +2641,13 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
  "mw-save",
+]
+
+[[package]]
+name = "mw-millrace"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]
