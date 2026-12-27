@@ -4,10 +4,10 @@ use super::{LangTable, Locale, Localizer, TextMsg, DEFAULT_LOCALE};
 use std::cell::RefCell;
 use std::sync::{LazyLock, RwLock};
 
-/// 内置简体中文词条。
-pub const BUILTIN_ZH_CN: &str = include_str!("../../../../assets/packs/default/lang/zh_cn.txt");
+/// 内置简体中文词条：资源包里的主表加各主题文件，编译时拼好。
+pub const BUILTIN_ZH_CN: &str = include_str!(concat!(env!("OUT_DIR"), "/zh_cn.txt"));
 /// 内置英文词条。
-pub const BUILTIN_EN_US: &str = include_str!("../../../../assets/packs/default/lang/en_us.txt");
+pub const BUILTIN_EN_US: &str = include_str!(concat!(env!("OUT_DIR"), "/en_us.txt"));
 
 static GLOBAL: LazyLock<RwLock<Localizer>> = LazyLock::new(|| RwLock::new(default_localizer()));
 

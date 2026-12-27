@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 impl Converters {
     /// 每块光伏板因逆变器多出的千分比。`panels` 是板的位置，没有增益的不列。
     pub(in crate::cables) fn inverter_bonus(
-        &self,
+        &mut self,
         net: &Network,
         cables: &CableIndex,
         panels: &[BlockPos],
@@ -37,16 +37,18 @@ impl Converters {
             })
             .map(|&p| (p, STRING_BONUS))
             .collect();
+        let mut counted = BTreeMap::new();
         for (&pos, &kind) in &self.at {
             if kind != ConverterBlock::Inverter(Inverter::Central) {
                 continue;
             }
-            // 逆变站和滤波组一样，认贴着它的电缆。
-            let Some(served) = Face::ALL
+            // 逆变站和滤波组一样，认贴着它的电缆。没接线也记一笔，读数显示 0 块。
+            let wired_here = Face::ALL
                 .iter()
                 .filter_map(|&f| cables.get(pos.neighbor(f)))
-                .find_map(|n| wired.get(&root(&mut parent, n)))
-            else {
+                .find_map(|n| wired.get(&root(&mut parent, n)));
+            counted.insert(pos, wired_here.map_or(0, Vec::len));
+            let Some(served) = wired_here else {
                 continue;
             };
             let bonus = central_bonus(served.len(), self.heat_at(pos));
@@ -55,6 +57,7 @@ impl Converters {
                 *best = bonus.max(*best);
             }
         }
+        self.served = counted;
         out
     }
 }

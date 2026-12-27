@@ -72,8 +72,8 @@ const USES: [Use; 4] = [
     ),
     (
         "cement_with_gypsum",
-        ("cement", 5),
-        &[("cement", 4), ("gypsum", 1)],
+        ("cement", 6),
+        &[("clinker", 4), ("gypsum", 1)],
     ),
     (
         "laminate_retardant",

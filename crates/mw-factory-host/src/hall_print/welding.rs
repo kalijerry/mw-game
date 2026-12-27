@@ -1,4 +1,4 @@
-//! 焊接车间：备料和长缝焊排在北排，预热、施焊、探伤和返修排在南排，射线室单独在东南角。
+//! 焊接车间：备料和长缝焊排在北排，预热、施焊、探伤和返修排在南排，三间射线室各自隔开：射线探伤室在东端，胶片和放射源两间在南头。
 
 use super::{HallPrint, PrintCell};
 
@@ -7,7 +7,7 @@ pub(super) const WELDING_SHOP: HallPrint = HallPrint {
     id: "welding_shop",
     terminal_block: "plant_terminal_welding",
     terminal: [1, 1, 1],
-    last: [97, 8, 20],
+    last: [97, 8, 28],
     shell,
     rooms: None,
     fixtures: &[
@@ -63,20 +63,28 @@ pub(super) const WELDING_SHOP: HallPrint = HallPrint {
         ([87, 1, 11], "weld_lead_screen"),
         ([90, 1, 11], "weld_rt_t4"),
         ([94, 1, 11], "plant_control"),
-        ([4, 1, 20], "port_item_in"),
-        ([6, 1, 20], "port_item_in"),
-        ([8, 1, 20], "port_item_in"),
-        ([10, 1, 20], "port_item_in"),
-        ([12, 1, 20], "port_fluid_in_t4"),
-        ([14, 1, 20], "port_fluid_in_t4"),
-        ([16, 1, 20], "port_item_out"),
-        ([18, 1, 20], "port_item_out"),
+        ([3, 1, 21], "plant_power"),
+        ([5, 1, 21], "weld_lead_screen"),
+        ([8, 1, 21], "weld_film_t4"),
+        ([12, 1, 21], "plant_control"),
+        ([20, 1, 21], "plant_power"),
+        ([22, 1, 21], "weld_lead_screen"),
+        ([23, 1, 21], "weld_rt_source_t4"),
+        ([25, 1, 21], "plant_control"),
+        ([4, 1, 28], "port_item_in"),
+        ([6, 1, 28], "port_item_in"),
+        ([8, 1, 28], "port_item_in"),
+        ([10, 1, 28], "port_item_in"),
+        ([12, 1, 28], "port_fluid_in_t4"),
+        ([14, 1, 28], "port_fluid_in_t4"),
+        ([16, 1, 28], "port_item_out"),
+        ([18, 1, 28], "port_item_out"),
         ([97, 1, 3], "port_energy_t4"),
         ([97, 1, 7], "port_energy_t4"),
         ([97, 1, 11], "port_energy_t4"),
         ([97, 1, 15], "port_energy_t4"),
-        ([93, 1, 20], "door_steel"),
-        ([93, 2, 20], "door_steel"),
+        ([93, 1, 28], "door_steel"),
+        ([93, 2, 28], "door_steel"),
     ],
 };
 

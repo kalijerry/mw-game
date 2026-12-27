@@ -81,7 +81,19 @@ impl Bot {
             }
         }
         let why = self.why(at);
-        Err(format!("{} 等了 {most:.0} 秒没做完：{why}", self.name(at)))
+        let (cables, engines) = self.grid(at);
+        let mut wires: Vec<&str> = cables
+            .iter()
+            .chain(&engines)
+            .map(|p| self.name(*p))
+            .collect();
+        wires.sort_unstable();
+        wires.dedup();
+        let what = product.unwrap_or_default();
+        Err(format!(
+            "{} 做 {what} 等了 {most:.0} 秒没做完：{why}（接着 {wires:?}）",
+            self.name(at)
+        ))
     }
 
     /// 把要做的配方点上。默认配方就对的不用点。

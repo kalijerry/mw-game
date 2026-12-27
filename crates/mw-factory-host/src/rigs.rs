@@ -68,7 +68,8 @@ const STATIONS: [(&str, &[Module]); 26] = [
 ];
 
 /// 可加可不加的工序段：没有它也开工，压板线多一台机架一批多压几份。
-pub(crate) const EXTRAS: [&str; 1] = ["mill_stand"];
+/// 工艺库和数据线也在这里：厂房认得它们，没有机台离了它们就停工。
+pub(crate) const EXTRAS: [&str; 3] = ["mill_stand", mw_mod_plant::LIBRARY, mw_mod_plant::DATA_LINE];
 
 /// `name`（不带 `base:`）是不是某种大机器的工序段，或没有机器窗口的工位（变压器）。
 pub(crate) fn has_page(name: &str) -> bool {
@@ -140,6 +141,7 @@ impl FactoryState {
             shop.read_machine(*p, |m| m.batches().iter().map(|b| b.power).sum::<u64>())
         };
         Some(PieceView {
+            unlinked: false,
             terminal: pos,
             module,
             running: module.map_or_else(|| self.works(pos), |_| busy > 0),

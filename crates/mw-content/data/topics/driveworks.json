@@ -1,0 +1,39 @@
+{
+  "names": {
+    "forge_furnace_t3": "锻造加热炉",
+    "die_press_t3": "模锻压力机",
+    "heat_treat_t3": "热处理炉"
+  },
+  "fluids": [
+    "quench_oil",
+    "spent_quench_oil"
+  ],
+  "dump_fluids": [
+    "spent_quench_oil"
+  ],
+  "machines": [
+    {"block": "base:forge_furnace_t3", "station": "forge_furnace", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+    {"block": "base:die_press_t3", "station": "die_press", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]},
+    {"block": "base:heat_treat_t3", "station": "heat_treat", "tier": 3, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64, "tanks_in": [4000], "tanks_out": [4000]}
+  ],
+  "tools": [
+    {"block": "base:forge_furnace_t3", "kind": "furnace"},
+    {"block": "base:die_press_t3", "kind": "press"},
+    {"block": "base:heat_treat_t3", "kind": "heat"}
+  ],
+  "fluid_recipes": [
+    {"key": "heat_billet", "station": "forge_furnace", "items": [["ingot_steel", 4]], "inputs": [], "outputs": [], "item_outputs": [["hot_billet", 4]], "time_ms": 8000, "energy": 80},
+    {"key": "die_forge", "station": "die_press", "items": [["hot_billet", 16], ["forging_die", 1]], "inputs": [], "outputs": [], "item_outputs": [["forging_steel", 16], ["forging_flash", 2]], "time_ms": 8000, "energy": 80},
+    {"key": "temper_shaft", "station": "heat_treat", "items": [["forging_steel", 2]], "inputs": [["quench_oil", 250]], "outputs": [["spent_quench_oil", 250]], "item_outputs": [["shaft_tempered", 2]], "time_ms": 8000, "energy": 80},
+    {"key": "carburize_gear", "station": "heat_treat", "items": [["gear_blank", 4], ["coke", 2]], "inputs": [["quench_oil", 500]], "outputs": [["spent_quench_oil", 500]], "item_outputs": [["gear_carburized", 4]], "time_ms": 24000, "energy": 240},
+    {"key": "grind_gear", "station": "surface_grinder", "items": [["gear_carburized", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["gear_ground", 4], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
+    {"key": "temper_gear", "station": "heat_treat", "items": [["gear_blank", 4]], "inputs": [["quench_oil", 250]], "outputs": [["spent_quench_oil", 250]], "item_outputs": [["gear_tempered", 4]], "time_ms": 8000, "energy": 80},
+    {"key": "hob_gear", "station": "mill_tool", "items": [["gear_tempered", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["gear_hobbed", 4], ["steel_chips", 1]], "time_ms": 6000, "energy": 60},
+    {"key": "cast_housing", "station": "caster_t2", "items": [], "inputs": [["molten_aluminum", 400]], "outputs": [], "item_outputs": [["housing_cast", 1]], "time_ms": 8000, "energy": 80},
+    {"key": "mill_housing", "station": "mill_tool", "items": [["housing_cast", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["housing_faced", 1], ["mixed_chips", 1]], "time_ms": 6000, "energy": 60},
+    {"key": "drill_housing", "station": "drill_tool", "items": [["housing_faced", 1]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["housing_machined", 1]], "time_ms": 4000, "energy": 40},
+    {"key": "grind_rail", "station": "surface_grinder", "items": [["forging_steel", 4]], "inputs": [["cutting_coolant", 250]], "outputs": [["dirty_coolant", 250]], "item_outputs": [["guide_rail", 4], ["mixed_chips", 1]], "time_ms": 8000, "energy": 80},
+    {"key": "make_quench_oil", "station": "chem_controller", "items": [], "inputs": [["heavy_oil", 2000]], "outputs": [["quench_oil", 2000]], "item_outputs": [], "time_ms": 4000, "energy": 40},
+    {"key": "filter_quench_oil", "station": "chem_controller", "items": [["filter_cloth", 1]], "inputs": [["spent_quench_oil", 4000]], "outputs": [["quench_oil", 3600]], "item_outputs": [], "time_ms": 6000, "energy": 60}
+  ]
+}
