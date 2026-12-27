@@ -102,7 +102,8 @@ impl ChunkStreamer {
         self.wanting_mesh
             .begin_scan(now, !self.interactive_dirty.is_empty());
         let max_meshing = self.max_meshing();
-        let snapshots = (self.depth).batch(self.cfg.max_snapshots, max_meshing, self.meshing);
+        let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
+        let snapshots = (self.depth).batch(base, threads, max_meshing, self.meshing);
         let mut budget = snapshots;
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
         let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));

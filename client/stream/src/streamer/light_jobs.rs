@@ -193,8 +193,8 @@ impl ChunkStreamer {
         let order = LightOrder::new(ready, cursor, |p| self.light_order(p));
         let mut parked = 0;
         let max_lighting = self.max_lighting();
-        let mut budget =
-            (self.depth).batch(self.cfg.max_snapshots, max_lighting, self.lighting.len());
+        let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
+        let mut budget = (self.depth).batch(base, threads, max_lighting, self.lighting.len());
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
         let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));

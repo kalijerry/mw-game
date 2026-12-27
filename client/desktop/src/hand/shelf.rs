@@ -4,12 +4,16 @@
 //! 下次进世界重新读，换过的材质包才会生效。
 
 use super::assets::Assets;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
 /// 读完才有值；里面是 `None` 表示材质包读不出来。
 type Slot = OnceLock<Option<Assets>>;
 
-static CURRENT: Mutex<Weak<Slot>> = Mutex::new(Weak::new());
+/// 读的是哪几个包、哪一档精度。换过就不能共用。
+type Choice = (Vec<PathBuf>, Option<u32>);
+
+static CURRENT: Mutex<Option<(Choice, Weak<Slot>)>> = Mutex::new(None);
 
 /// 正在读或读好的那一份。
 #[derive(Clone)]
@@ -18,20 +22,29 @@ pub(crate) struct Shelf(Arc<Slot>);
 impl Shelf {
     /// 有人在用就共用那一份，没有就开始读。不等它读完。
     pub(crate) fn open() -> Self {
+        let choice = (
+            crate::voxel_pack::stack_dirs(),
+            crate::voxel_pack::chosen_size(),
+        );
         let mut current = CURRENT.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(slot) = current.upgrade() {
+        let same = current.as_ref().filter(|(made, _)| *made == choice);
+        if let Some(slot) = same.and_then(|(_, slot)| slot.upgrade()) {
             return Self(slot);
         }
         let slot = Arc::new(Slot::new());
-        *current = Arc::downgrade(&slot);
+        *current = Some((choice, Arc::downgrade(&slot)));
+        drop(current);
         let shelf = Self(slot);
         let reader = shelf.clone();
-        // 开不了线程就留到第一次等它的人来读，画面上没有手，别的不受影响。
-        let _ = std::thread::Builder::new()
+        let started = std::thread::Builder::new()
             .name("load-hand".into())
             .spawn(move || {
                 reader.wait();
             });
+        // 开不了线程就当场读：停一下，总比整局看不到手好。
+        if started.is_err() {
+            shelf.wait();
+        }
         shelf
     }
 
