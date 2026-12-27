@@ -11,7 +11,7 @@ smd_preheat | hull machine lines gold
 smd_peak | hull machine lines glow
 smd_cool | hull machine lines crystal
 ion_softener | hull machine bars crystal
-ion_membrane | hull machine bars violet
+ion_membrane | hull machine bars crystal
 ion_exchange | hull machine lines violet
 ion_polish | hull machine crystal teal
 rinse_surface | hull machine wafer glow
