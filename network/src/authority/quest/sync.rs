@@ -52,6 +52,22 @@ impl AuthorityService {
     }
 }
 
+impl AuthorityService {
+    /// 进程内宿主读 `ticket` 名下的任务书快照，不经网络。模拟线程处理到时回话，
+    /// 暂停或手动推进的宿主要先走一拍。
+    pub fn quest_snapshot(&self, ticket: [u8; 32]) -> Result<oneshot::Receiver<Result<Snapshot>>> {
+        self.check_player_access(&ticket)?;
+        let (reply, rx) = oneshot::channel();
+        self.queue.request(SimRequest::Quest {
+            ticket,
+            have: 0,
+            command: None,
+            reply,
+        })?;
+        Ok(rx)
+    }
+}
+
 /// 在模拟线程上鉴权、执行操作并取快照。
 pub(in crate::authority) fn answer(
     st: &mut AuthorityState,

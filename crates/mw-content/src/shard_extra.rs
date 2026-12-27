@@ -51,10 +51,11 @@ pub struct ExtraBlock {
 fn entries(groups: &[ShardGroup], kind: &str) -> Result<Vec<(String, String)>, DataError> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
+    let retired: BTreeSet<String> = crate::retired_keys().collect();
     for g in groups {
         let shard = load_shard(g.json).map_err(|e| DataError(format!("{}: {e}", g.name)))?;
         for e in shard.entries.iter().filter(|e| e.kind == kind) {
-            if seen.insert(e.id.clone()) {
+            if !retired.contains(item_key(&e.id)) && seen.insert(e.id.clone()) {
                 let name = e.fields.get("name").and_then(Value::as_str);
                 out.push((e.id.clone(), name.unwrap_or_default().to_owned()));
             }

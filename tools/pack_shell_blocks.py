@@ -112,6 +112,7 @@ def shell_blocks():
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
+    unbuilt = retired("UNBUILT")
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
         later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
@@ -124,7 +125,7 @@ def shell_blocks():
             if not placeable or "placement" in e.get("fields", {}):
                 continue
             key = e["id"].split(":", 1)[1]
-            if key in retired("LOGISTICS"):
+            if key in unbuilt or key in retired("LOGISTICS"):
                 continue
             if key in PACK_OWNED:  # registered by the husbandry pack, never a shard block here
                 continue

@@ -59,6 +59,16 @@ impl Headless {
     pub fn mainline_view<'a>(&self, game: &'a mw_play::VoxelGame) -> &'a mw_play::MainlineHudState {
         game.mainline_hud()
     }
+
+    /// 本机玩家（所在队）各任务完成过几轮，按 `ids` 的顺序给。会让服务端世界走一拍。
+    pub fn quest_rounds(&self, ids: &[&str]) -> Result<Vec<u32>, String> {
+        let rx = self.auth.quest_snapshot(super::TICKET);
+        let rx = rx.map_err(|e| format!("{e:#}"))?;
+        self.tick()?;
+        let snapshot = rx.blocking_recv().map_err(|e| e.to_string())?;
+        let progress = snapshot.map_err(|e| format!("{e:#}"))?.progress;
+        Ok(ids.iter().map(|id| progress.rounds(id)).collect())
+    }
 }
 
 /// 虚拟时钟下隔多少游戏毫秒取一次画面，和会话在一倍速下的同步间隔相同。

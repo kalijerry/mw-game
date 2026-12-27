@@ -145,8 +145,6 @@ def fixture_blocks():
                              box(0.5, 0, 0, 1.5, 1, 16, "rope"), box(14.5, 0, 0, 15.5, 1, 16, "rope")),
         "scarecrow": stand("burlap", "hay_bale_side"), "training_dummy": stand("burlap", "target"), "armor_stand": stand("dark_wood", "dark_wood"),
         "candle": candle(0), "deco_float_candle": candle(5), "deco_chandelier": chandelier(),
-        "fluorescent_tube": housed("lamp_white", (1, 14.5, 6, 15, 16, 10), (0.5, 12.5, 6.5, 2, 14.5, 9.5), (14, 12.5, 6.5, 15.5, 14.5, 9.5), (2, 12.5, 7, 14, 14, 9)),
-        "fluorescent_panel": housed("lamp_white", (0, 15, 0, 16, 16, 16), (1, 14, 1, 15, 15, 15)),
         "status_lamp": housed("lamp_green", (5, 0, 5, 11, 2, 11), (6, 2, 6, 10, 7, 10)),
         "alarm_lamp": housed("lamp_off", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
         "alarm_lamp_ready": housed("lamp_glow", (4, 0, 4, 12, 3, 12), (5.5, 9, 5.5, 10.5, 10, 10.5), (5, 3, 5, 11, 9, 11)),
