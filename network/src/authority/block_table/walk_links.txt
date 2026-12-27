@@ -2158,3 +2158,12 @@ link	base:yellowroom_ceiling	c00003ff
 link	base:yellowroom_floor	c00003ff
 link	base:yellowroom_wall	c00003ff
 link	base:yellowroom_window	800003ff
+link	outpost_brine_dryer	c0000000
+link	outpost_console	c0000000
+link	outpost_electrolyzer	c0000000
+link	outpost_grow_bay	c0000000
+link	outpost_ice_melter	c0000000
+link	outpost_recycler	c0000000
+link	outpost_scrubber	c0000000
+link	outpost_solar	c0000000
+link	outpost_thermal	c0000000

@@ -21,6 +21,9 @@ use mw_world::{BlockRegistry, Chunk, ChunkPos, LocalPos, Registry};
 use std::path::Path;
 use std::sync::Arc;
 
+mod outpost;
+pub use outpost::OUTPOST;
+
 pub const TICKET: [u8; 32] = [67; 32];
 pub const AT: [Coord; 3] = [3, 1, 3];
 /// 一个没搭舱的控制台。
@@ -96,6 +99,9 @@ pub fn voyage_record(site: [Coord; 3], clock: u64) -> Vec<u8> {
         out.extend((bytes.len() as u32).to_le_bytes());
         out.extend(bytes);
     }
+    // 前哨账：一座也没有。
+    out.extend(2u32.to_le_bytes());
+    out.extend(b"[]");
     out
 }
 
@@ -126,6 +132,15 @@ pub fn make_save(dir: &Path, freight: bool) -> Result<()> {
 
 /// 同 [`make_save`]，起航控制台换成 `console`。
 pub fn make_save_with(dir: &Path, console: &str, freight: bool) -> Result<()> {
+    build_save(dir, console, freight, false)
+}
+
+/// 远外域出生处旁摆好一座前哨控制台（[`OUTPOST`]）的存档。
+pub fn make_outpost_save(dir: &Path) -> Result<()> {
+    build_save(dir, CONSOLE, false, true)
+}
+
+fn build_save(dir: &Path, console: &str, freight: bool, outpost: bool) -> Result<()> {
     let mut blocks = Registry::new();
     mw_worldgen::Palette::register(&mut blocks).map_err(anyhow::Error::msg)?;
     let plan = mw_runtime::PackPlan {
@@ -175,6 +190,9 @@ pub fn make_save_with(dir: &Path, console: &str, freight: bool) -> Result<()> {
                 s.put(pos, &chunk);
             }
         });
+    }
+    if outpost {
+        outpost::write(&mut store, &blocks)?;
     }
     store.flush()?;
     Ok(())

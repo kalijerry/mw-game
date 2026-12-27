@@ -6875,6 +6875,42 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:outpost_brine_dryer",
+      "texture": "item/outpost_brine_dryer"
+    },
+    {
+      "key": "base:outpost_console",
+      "texture": "item/outpost_console"
+    },
+    {
+      "key": "base:outpost_electrolyzer",
+      "texture": "item/outpost_electrolyzer"
+    },
+    {
+      "key": "base:outpost_grow_bay",
+      "texture": "item/outpost_grow_bay"
+    },
+    {
+      "key": "base:outpost_ice_melter",
+      "texture": "item/outpost_ice_melter"
+    },
+    {
+      "key": "base:outpost_recycler",
+      "texture": "item/outpost_recycler"
+    },
+    {
+      "key": "base:outpost_scrubber",
+      "texture": "item/outpost_scrubber"
+    },
+    {
+      "key": "base:outpost_solar",
+      "texture": "item/outpost_solar"
+    },
+    {
+      "key": "base:outpost_thermal",
+      "texture": "item/outpost_thermal"
+    },
+    {
       "key": "base:overflow_void_kit",
       "texture": "item/parcel"
     },

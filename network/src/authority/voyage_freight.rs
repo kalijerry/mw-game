@@ -67,7 +67,7 @@ pub(super) fn open_port(
         f.in_transit(),
         f.next_ms.saturating_sub(now) / 1000
     );
-    let part = st.voyage.part(&next);
+    let part = st.voyage.part(&next)?;
     let game = (who.0, who.1, st.voyage.world_ms, who.3);
     st.log_parts(
         Ledger::Command,
@@ -119,6 +119,7 @@ impl AuthorityState {
         if std::mem::replace(&mut self.voyage.last_step, second) == second {
             return Ok(());
         }
+        self.step_outposts()?;
         if self.voyage.stations.values().all(|s| s.port.is_none()) {
             return Ok(());
         }
@@ -174,7 +175,7 @@ impl AuthorityState {
             return Ok(());
         }
         let mut parts: Vec<Part> = chest_part.into_iter().collect();
-        parts.push(self.voyage.part(&next));
+        parts.push(self.voyage.part(&next)?);
         let writer = PlayerId(super::writers::VOYAGE);
         let who = (writer, OpId(self.voyage.rev + 1), world_ms, Digest(0));
         self.log_parts(Ledger::Server, who, mw_journal::Handoff::None, parts, &[])?;

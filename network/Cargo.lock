@@ -1338,6 +1338,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-life-support"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "mw-logistics"
 version = "0.2.0"
 dependencies = [
@@ -2469,8 +2476,10 @@ name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-enclosure",
  "mw-gates",
  "mw-items",
+ "mw-life-support",
  "mw-oredist",
  "mw-ruins",
  "mw-world",
