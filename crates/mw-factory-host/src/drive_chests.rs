@@ -50,6 +50,12 @@ impl FactoryState {
             device_events,
             machine_events,
         );
+        self.river.apply(
+            &mut self.industry.shop.factory,
+            world,
+            device_events,
+            machine_events,
+        );
         self.endgame
             .apply(&mut self.industry.shop.factory, world, device_events);
         self.drills
@@ -65,6 +71,7 @@ impl FactoryState {
         out.extend(self.plant_events(world, device_events));
         out.extend(self.seaport.apply(world, device_events));
         out.extend(self.highbay.apply(world, device_events));
+        out.extend(self.contracts.apply(&self.industry, world, device_events));
         out.extend(self.works.apply(world, device_events));
         self.datacenters.apply(device_events);
         self.beams.apply(device_events);

@@ -8,6 +8,7 @@
 //! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
 mod information_shells;
+mod motor;
 
 mod wheel;
 use wheel::wheel;
@@ -16,13 +17,12 @@ use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
 
-use super::balance::press_line::{press_line_part, STAND_PERCENT};
 use super::balance::{assembled_cost, energy_for_time, PROVISIONAL_PREFIX, UPGRADE_PARTS};
 use super::building_recipes::building_shell;
 use super::shell_era::{era_metal, shell_era, NOT_CRAFTED};
 use crate::content_shell::SHELL_JSON;
 use crate::data::Tier1;
-use information_shells::information_machine;
+use information_shells::{information_machine, line_stand};
 
 /// 有升级链的同类机器：`(键中的类名, 一档机器的物品键)`。二档的前一档就是一档机器。
 const FAMILIES: &[(&str, &str)] = &[
@@ -194,23 +194,14 @@ fn assembled(key: &str) -> Value {
         (gear, c.gears),
         (logic, c.circuits),
         (link, 1),
-    ]
-    .map(|(item, count)| json!({"item": item, "count": count}));
+    ];
+    let inputs: Vec<_> = (inputs.into_iter())
+        .chain(motor::transformer_parts(key, tier > STEAM_ERA))
+        .map(|(item, count)| json!({"item": item, "count": count}))
+        .collect();
     json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
         "output": {"item": key, "count": 1}, "inputs": inputs,
         "time_ms": c.time_ms, "energy": energy_for_time(c.time_ms)})
-}
-
-/// 五档压板机是压板线的主机架，造价同一台加装机架，不从四档压板机升级。
-fn line_stand(key: &str) -> Option<Value> {
-    let inputs = (key == "press_t5").then(|| press_line_part(STAND_PERCENT))?;
-    let time_ms = assembled_cost(5).time_ms;
-    Some(
-        json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
-        "output": {"item": key, "count": 1},
-        "inputs": inputs.map(|(item, count)| json!({"item": item, "count": count})),
-        "time_ms": time_ms, "energy": energy_for_time(time_ms)}),
-    )
 }
 
 /// 为 `shells` 里的每个机器壳放置物品生成一条配方。`exists` 判断物品键是否已登记。
@@ -225,7 +216,8 @@ pub fn shell_recipes(
         if NOT_CRAFTED.contains(&key.as_str()) {
             continue;
         }
-        if let Some(r) = line_stand(key).or_else(|| building_shell(key)) {
+        let listed = line_stand(key).or_else(|| building_shell(key));
+        if let Some(r) = listed.or_else(|| motor::shell(key)) {
             count.assembler += 1;
             out.push(r);
             continue;

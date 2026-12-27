@@ -1,6 +1,10 @@
 {
  "names": {
   "water_mill": "水力石磨",
-  "animal_capstan": "畜力转盘"
+  "animal_capstan": "畜力转盘",
+  "earth_race": "土水渠",
+  "lined_race": "衬砌水渠",
+  "overshot_wheel": "上射水轮",
+  "trip_hammer": "水力锻锤"
  }
 }

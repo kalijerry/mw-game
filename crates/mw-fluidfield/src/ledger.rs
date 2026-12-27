@@ -84,6 +84,16 @@ impl Ledger {
         out
     }
 
+    /// 井打得太密时的损失：采出 `out` 而总采收只有 `recovery` 成时，多扣掉的那部分储量。
+    pub fn squander(&mut self, f: &Field, out: u32, recovery: u32) {
+        let lost = u64::from(out) * u64::from(100 - recovery.min(100)) / u64::from(recovery.max(1));
+        if let Some(s) = self.fields.get_mut(&f.id) {
+            if out > f.rate / 5 {
+                s.reserve = s.reserve.saturating_sub(lost as u32);
+            }
+        }
+    }
+
     /// 下一次抽取会结算成什么，不改动储量。界面用来显示当前产率和是否已进入维持产量。
     pub fn peek(&self, f: &Field) -> Cycle {
         cycle(f, self.reserve(f))

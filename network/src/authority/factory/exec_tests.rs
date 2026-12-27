@@ -14,6 +14,11 @@ use mw_runtime::{ModuleSet, WorldConfig};
 use mw_session::{Admit, Digest, OpId, Phase, PlayerId};
 use mw_world::{BlockRegistry, Chunk, NameTable, AIR};
 use std::sync::Arc;
+
+use crate::sync::Publication;
+
+pub(super) type Published =
+    Arc<std::sync::RwLock<std::collections::BTreeMap<ChunkPos, Arc<Publication>>>>;
 mod choosing_a_recipe_goes_through_the_journal_path_and_shows_in_the_window_ops;
 
 pub(super) const ME: PlayerId = PlayerId(7);
@@ -36,6 +41,15 @@ pub(super) fn state(ore: u32) -> AuthorityState {
 
 /// 同上，机器所在格放指定编号的方块。
 pub(super) fn state_on(ore: u32, block: mw_world::BlockId) -> AuthorityState {
+    state_published(ore, block, Default::default())
+}
+
+/// 同上，另给已发布（驻留）的区块；重放地形改动要它。
+pub(super) fn state_published(
+    ore: u32,
+    block: mw_world::BlockId,
+    published: Published,
+) -> AuthorityState {
     let reg = registry();
     // 名字表要和工厂注册表同编号，否则重放时认不出机器方块。
     let names = Arc::new(NameTable::from_names(
@@ -60,7 +74,7 @@ pub(super) fn state_on(ore: u32, block: mw_world::BlockId) -> AuthorityState {
         world,
         names,
         Arc::new(NameTable::from_names(vec!["base:copper_ore".to_owned()])),
-        Default::default(),
+        published,
         Default::default(),
     );
     st.factory = Some(host_with_crusher(&reg, None));

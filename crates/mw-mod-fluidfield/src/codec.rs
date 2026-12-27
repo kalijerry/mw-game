@@ -1,10 +1,11 @@
 //! 读入旧储量域，新增井口余量和冷却截止时间。完整检查后才替换旧状态。
 
 use crate::{Field, FieldId, FluidDrawn, Ledger, Tap, Wells, CYCLE_MS};
+use mw_fluidfield::reservoir::Reservoir;
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
-const FORMAT: u8 = 2;
+const FORMAT: u8 = 4;
 
 impl Wells {
     /// 同一份编码用于工厂存档和底座域。名称映射由工厂重建。
@@ -33,6 +34,14 @@ impl Wells {
             .u32(self.taps.len() as u32);
         for (p, t) in &self.taps {
             w.pos(*p).u32(t.owed).u64(t.ready_at);
+        }
+        w.u32(self.bores.len() as u32);
+        for (p, metres) in &self.bores {
+            w.pos(*p).u32(*metres);
+        }
+        w.u32(self.ages.len() as u32);
+        for (p, [water, fracture]) in &self.ages {
+            w.pos(*p).u32(*water).u32(*fracture);
         }
         w.finish()
     }
@@ -118,6 +127,22 @@ impl Wells {
                 || next.taps.insert(pos, tap).is_some()
             {
                 return Err("井口位置、余量或冷却时间无效".into());
+            }
+        }
+        for _ in 0..r.u32()? {
+            let pos = r.pos()?;
+            let field = next.field_at(pos).ok_or("井口下没有流体田")?;
+            let metres = r.u32()?;
+            let depth = Reservoir::of(&field).depth;
+            if metres == 0 || metres > depth || next.bores.insert(pos, metres).is_some() {
+                return Err("钻井进尺无效".into());
+            }
+        }
+        for _ in 0..r.u32()? {
+            let pos = r.pos()?;
+            let ages = [r.u32()?, r.u32()?];
+            if !next.bores.contains_key(&pos) || next.ages.insert(pos, ages).is_some() {
+                return Err("井龄无效".into());
             }
         }
         if !r.is_empty() {

@@ -1,15 +1,14 @@
 # 温室与自动农场（farm:greenhouse）
 
-共 26 个任务。本文件由任务数据生成，不要手改。
+共 25 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | farm:gh_shell | 立起温室 |  | 放置 greenhouse_t3 ×1 | 堆肥 ×8 |
-| farm:gh_compost | 堆肥桶 |  | 放置 composter ×1 | 植物纤维 ×8 |
 | farm:frame | 农区边框 |  | 放置 farm_frame ×8 | 堆肥 ×4 |
 | farm:pond | 养鱼塘 |  | 放置 fish_pond_t1 ×1 | 堆肥 ×4 |
 | farm:trap | 下鱼篓 |  | 放置 fish_trap ×1 | 植物纤维 ×8 |
-| farm:gh_fert | 备肥 | farm:gh_compost | 持有 堆肥 ×16 | 小麦种子 ×4 |
+| farm:gh_fert | 备肥 |  | 持有 堆肥 ×16 | 小麦种子 ×4 |
 | farm:gh_water | 接雨水 | farm:gh_shell | 放置 rain_catcher ×1 | 堆肥 ×4 |
 | farm:gh_bank | 存进种子库 | farm:gh_shell | farm:seed_bank ×4 | 堆肥 ×8 |
 | farm:gh_growth | 催长模块 | farm:gh_shell | farm:gh_module ×1；持有 greenhouse_module_growth_t3 ×1 | 堆肥 ×8 |
