@@ -7,9 +7,15 @@ use mw_world::{BlockPos, Coord};
 
 /// 搭好一座样板厂区，带生产的顺便开工、走到出成品。返回产出多少件，只是造型的返回 `None`。
 pub fn stage(scene: &mut Scene<'_>, slug: &str) -> Result<Option<u32>> {
+    stage_at(scene, slug, [0, 0])
+}
+
+/// 同 [`stage`]，整座厂区沿 `x`、`z` 挪 `by` 格；两个数都要是区块边长的整数倍。
+pub fn stage_at(scene: &mut Scene<'_>, slug: &str, by: [i32; 2]) -> Result<Option<u32>> {
     let found = ALL.iter().find(|c| c.0 == slug);
     let (_, text) = found.with_context(|| format!("没有厂区 {slug}"))?;
-    let plan = parse(text).map_err(|e| anyhow!(e))?;
+    let mut plan = parse(text).map_err(|e| anyhow!(e))?;
+    plan.shift(by)?;
     lay(scene, &plan)?;
     plan.flow.stage(scene)
 }

@@ -1,0 +1,325 @@
+{
+ "remove": [],
+ "replace": [
+  {
+   "id": "crush_iron_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "iron_ore",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "iron_dust",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "crush_copper_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "copper_ore",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "copper_dust",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "shardm_generator",
+   "station": "workbench",
+   "shapeless": [
+    "furnace",
+    "iron_ingot",
+    "iron_ingot",
+    "iron_ingot",
+    "iron_ingot",
+    "wire",
+    "wire",
+    "wire"
+   ],
+   "output": {
+    "item": "generator",
+    "count": 1
+   }
+  },
+  {
+   "id": "shardm_asm_generator",
+   "station": "assembler",
+   "inputs": [
+    {
+     "item": "furnace",
+     "count": 1
+    },
+    {
+     "item": "iron_plate",
+     "count": 3
+    },
+    {
+     "item": "wire",
+     "count": 4
+    },
+    {
+     "item": "circuit",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "generator",
+    "count": 1
+   },
+   "time_ms": 6000,
+   "energy": 120
+  }
+ ],
+ "add": [
+  {
+   "id": "light_crush_tin_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "tin_ore",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_tin",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_tin",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_tin",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_tin",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_crush_zinc_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "zinc_ore",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_zinc",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_zinc",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_zinc",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_zinc",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_crush_nickel_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "nickel_ore",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_nickel",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_nickel",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_nickel",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_nickel",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_crush_gold_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "ore_gold",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_gold",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_gold",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_gold",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_gold",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_crush_lead_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "ore_lead",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_lead",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_lead",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_lead",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_lead",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_crush_silver_ore",
+   "station": "crusher",
+   "inputs": [
+    {
+     "item": "ore_silver",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "powder_silver",
+    "count": 2
+   },
+   "time_ms": 4000,
+   "energy": 80
+  },
+  {
+   "id": "light_smelt_powder_silver",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "powder_silver",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_silver",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_smelt_gold_ore",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "ore_gold",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_gold",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_smelt_lead_ore",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "ore_lead",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_lead",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  },
+  {
+   "id": "light_smelt_silver_ore",
+   "station": "furnace",
+   "inputs": [
+    {
+     "item": "ore_silver",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "ingot_silver",
+    "count": 1
+   },
+   "time_ms": 4000,
+   "energy": 0
+  }
+ ]
+}

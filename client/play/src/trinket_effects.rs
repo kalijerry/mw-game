@@ -25,9 +25,15 @@ impl VoxelGame {
             .map_or(1.0, |s| s.inv.loadout(s.items).speed(1000) as f32 / 1000.0)
             * eat_scale
             * meals.speed_factor();
+        let stock = mw_player::PlayerConfig::default().step_height;
+        self.player.cfg.step_height = match survival {
+            Some(s) if s.inv.armor_steps_up(s.items) => 1.05,
+            _ => stock,
+        };
         self.player.cfg.glide = survival
             .and_then(|s| s.inv.held().map(|h| s.items.get(h.item).key == "glider"))
             .and_then(|held| held.then_some(GLIDE));
+        self.omni_effects(survival);
         #[cfg(feature = "factory")]
         if survival.is_some_and(|s| s.inv.loadout(s.items).shielded()) {
             self.life.shield.get_or_insert_with(Default::default);
