@@ -21,6 +21,11 @@ pub const OUTER_RAW: &str = "ore_silver ore_titanium ore_iridium";
 /// 终局站点产物：由微粒收集器产出，不走常规配方表。
 pub const SITE_RAW: &str = "stellar_particle";
 
+/// 只有厂房工序做得出、且不建厂就过不去的成品芯片。本包看不到厂房工序，可达性核对把它当
+/// 外部供料；芯片链本身走得通由 `mw-factory-host` 的可达性测试核对。三、四代芯片不在此列：
+/// 六、七档控制板另有不用芯片的配方，当外部供料反而会绕开钨和铂。
+pub const PLANT_CHIPS: &str = "ic_g2";
+
 /// 世界里直接挖得到、砍得到的全部原料；另有 `stellar_particle`，由微粒收集器产出、不走配方表。
 /// 分阶段门禁测试请改用 [`HOME_RAW`] / [`VAULT_RAW`] / [`FAR_RAW`] / [`SITE_RAW`] 配合 [`reachable_from`]。
 pub const RAW: &str = "log cobble sand coal stone glass copper_ore iron_ore tin_ore zinc_ore \

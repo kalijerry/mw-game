@@ -74,6 +74,7 @@ impl AuthorityState {
             return;
         };
         // 乘升降台换层不是掉下去的，落差从新的一层重新算。
+        let carried = self.omni_carried(id);
         let under = if lift_hop(self, from, pose.feet, lift) {
             Under::Soft
         } else {
@@ -82,6 +83,9 @@ impl AuthorityState {
         let Some(p) = self.presence.0.get_mut(&id) else {
             return;
         };
+        // 带着万象仪，或空中刚丢下它还没落地，都当作接住了。
+        let soft = p.walk.cushion.step(carried, under == Under::Air);
+        let under = if soft { Under::Soft } else { under };
         let fell = p.walk.fall.step(from, pose.feet, under);
         let mut amount = fall_damage(self.vitals.state.config(), fell as f32);
         if let Some(core) = self.players.state.core(id.0) {

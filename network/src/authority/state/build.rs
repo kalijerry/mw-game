@@ -226,6 +226,7 @@ pub(in crate::authority) fn build_state(
         economy: hosts.economy,
         waypoints: hosts.waypoints,
         claims: hosts.claims,
+        quest: hosts.quest,
         custom,
         custom_swings: Default::default(),
         spawn: save.meta.spawn,
