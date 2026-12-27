@@ -11,6 +11,7 @@ pub mod casting_bed;
 pub mod charge;
 pub mod construction;
 pub mod crafter;
+pub mod deposit;
 pub mod doors;
 pub mod enchant;
 pub mod fishing;
