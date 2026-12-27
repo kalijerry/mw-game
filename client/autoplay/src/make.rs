@@ -37,7 +37,10 @@ impl Bot {
             return Err(format!("超过时限，还没拿到 {item}"));
         }
         if depth > DEEPEST || self.chasing.iter().any(|k| k == item) {
-            return Err(format!("{item} 的做法绕成了圈"));
+            return Err(format!(
+                "{item} 的做法绕成了圈（{}）",
+                self.chasing.join(" → ")
+            ));
         }
         self.chasing.push(item.to_owned());
         let out = self.best_way(item, n, depth);
@@ -54,7 +57,10 @@ impl Bot {
         // 正在凑的东西又当料或当工位用，这条做法走不通。
         ways.retain(|w| !self.chasing.iter().any(|k| w.needs(k)));
         if ways.is_empty() {
-            return Err(format!("{item} 的做法全都绕成了圈"));
+            return Err(format!(
+                "{item} 的做法全都绕成了圈（{}）",
+                self.chasing.join(" → ")
+            ));
         }
         let price = |w: &Way| {
             // 手里有现成料的做法先用。
@@ -81,13 +87,22 @@ impl Bot {
         let weighed = |w: &Way| price(w) * if is_fluid_way(w) { FLUID_WEIGHT } else { 1.0 };
         ways.sort_by(|a, b| weighed(a).total_cmp(&weighed(b)));
         let mut why = String::new();
-        for w in ways.iter().take(3) {
+        // 只试三条真做过的；撞上“绕成了圈”的不占名额，后面可能就有手工的做法。
+        let mut tried = 0;
+        for w in &ways {
+            if tried == 3 {
+                break;
+            }
             match self.follow(item, w, n, depth) {
                 Ok(()) => return Ok(()),
                 Err(e) if self.late() => return Err(e),
-                // 最省的做法为什么不成最要紧；“绕成了圈”不说明问题，有别的原因就换掉。
-                Err(e) if why.is_empty() || why.contains("绕成了圈") => why = e,
-                Err(_) => {}
+                Err(e) => {
+                    tried += u32::from(!e.contains("绕成了圈"));
+                    // 最省的做法为什么不成最要紧；“绕成了圈”不说明问题，有别的原因就换掉。
+                    if why.is_empty() || why.contains("绕成了圈") {
+                        why = e;
+                    }
+                }
             }
         }
         Err(why)

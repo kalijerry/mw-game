@@ -111,13 +111,21 @@ fn wanted(key: &str) -> Option<Order> {
 
 /// 车站按钮对应的文案键和数字。
 fn rail_order(key: &str) -> Option<(&'static str, u16)> {
-    let line = mw_play::parse_rail_line(key).map(|n| {
-        let text = ["ui.site.act.rail_off", "ui.site.act.rail_line"];
-        (text[usize::from(n > 0)], n)
-    });
-    line.or_else(|| {
-        let text = ["ui.site.act.rail_full", "ui.site.act.rail_slot"];
-        mw_play::parse_rail_slot(key).map(|n| (text[usize::from(n > 0)], n))
+    use mw_play::RailSetting as R;
+    let pick = |off, on, n: u16| (if n > 0 { on } else { off }, n);
+    Some(match mw_play::parse_rail(key)? {
+        R::Line(n) => pick("ui.site.act.rail_off", "ui.site.act.rail_line", n),
+        R::Slot(n) => pick("ui.site.act.rail_full", "ui.site.act.rail_slot", n),
+        R::WaitFull(on) => pick(
+            "ui.site.act.rail_wait_off",
+            "ui.site.act.rail_wait_on",
+            on.into(),
+        ),
+        R::Priority(on) => pick(
+            "ui.site.act.rail_pri_off",
+            "ui.site.act.rail_pri_on",
+            on.into(),
+        ),
     })
 }
 
