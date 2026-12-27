@@ -172,6 +172,16 @@ impl StructureSite {
         self.0.recall(shapes, read)
     }
 
+    /// 在跟踪的全部控制器；成形的带蓝图编号。
+    pub fn followed(&self) -> Vec<(BlockPos, Option<String>)> {
+        let id = |at| {
+            let formed = self.formed(at);
+            formed.then(|| self.0.blueprint_of(at).map(|b| b.id.clone()))
+        };
+        let all = self.0.controllers();
+        all.map(|at| (at, id(at).flatten())).collect()
+    }
+
     /// 指定控制器上次增量检查的结果。
     pub fn formed(&self, pos: BlockPos) -> bool {
         matches!(self.0.state(pos), Some(Check::Formed(_)))

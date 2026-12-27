@@ -117,6 +117,9 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `made:<物品键>`、`made_fluid:<流体键>`：机器产出，见下一节。
 - `vault:order_done`：玩家在终端下的库网订单做完时记一次。服务重启前下的单不记。
 - `route:module`：往调度节点插进一块模块记一次。只算某一种时用 `route:module/<模块名>`：`receive`、`supply`、`maintain`、`desk`、`extract_t0` 至 `extract_t2`（任一档另记 `extract`）、`sweep`、`terminus`。扩位件不算。
+- `plant:output/<厂名>`：一座整厂从出料口运出货，按件记，流体每 100 毫升算一件。厂名是终端方块 `plant_terminal_<…>` 对应的类型名（`steel`、`glass`、`cement`、`water`、`alum`、`copper` 等，见 `crates/mw-factory-host/src/plants/`）。加上 `/<货>`（物品或流体键，如 `plant:output/steel/ingot_steel`）只算这一种。任务用带货名的写法：不带的会把煤气、废水这类副产也算进去。
+- `structure:formed/<蓝图编号>`：自家多方块每次成形记一次，重启不重复记；任务解锁前搭好的，拆一块装回去即可。编号是 `smelter`、`steam_turbine`、`brick_boiler`、`fusion_ring`、`vault_tower`、`storage_array` 等，全表见 `client/play/tests/quest_signals/`。
+- 上面两项的归属和机器产出相同，按最后放置或操作终端、控制器的人认。
 - `gate:segment_checked`、`gate:trial`：跃迁门每验收过一段、每次试点火成功记一次。
 - `works:order_done`：统筹台做完一张玩家下的总单记一次；自动补的备货和供料单不算。
 - `works:bottleneck`：一张总单里最慢的半成品断货、统筹台开始替它备货时记一次，每张单至多一次。
