@@ -142,7 +142,43 @@ fn body(t: &mut Tokens, depth: usize) -> Result<Vec<Stmt>, Error> {
 
 /// 读固定写法的 Luau。
 pub fn from_luau(source: &str) -> Result<Parsed, Error> {
-    let tokens = lex(source, "--")?;
+    parse(lex(source, "--")?)
+}
+
+// 第一版存档用两个字节记录规范文本长度。换行、缩进和转义可能使它超过源码上限。
+fn parse_saved(source: &str) -> Result<Program, Error> {
+    let tokens = crate::token::lex_limited(source, "--", usize::from(u16::MAX))?;
+    Ok(parse(tokens)?.program)
+}
+
+/// 只用于控制器读档。超过源码上限时只接受写入器生成的规范形式。
+pub fn from_saved_luau(source: &str) -> Result<Program, Error> {
+    let program = parse_saved(source)?;
+    let canonical = crate::to_luau(&program);
+    if canonical != source {
+        if source.len() > crate::MAX_TEXT {
+            return Err(Error::new(0, "超长存档程序不是规范写法"));
+        }
+        // 保留原先能读的短写法，同时确认下次按规范写出仍能读回。
+        check_encoding(&program, &canonical)?;
+    }
+    Ok(program)
+}
+
+/// 安装前检查结构和存档往返。卡片可直接构造程序，不能假定它来自限长源码。
+pub fn validate_for_save(program: &Program) -> Result<(), Error> {
+    validate(program)?;
+    check_encoding(program, &crate::to_luau(program))
+}
+
+fn check_encoding(program: &Program, source: &str) -> Result<(), Error> {
+    if parse_saved(source)? != *program {
+        return Err(Error::new(0, "存档写法不能保留原程序"));
+    }
+    Ok(())
+}
+
+fn parse(tokens: Tokens) -> Result<Parsed, Error> {
     let comments = tokens.comments;
     let mut t = tokens.without_lines();
     let mut triggers = Vec::new();
