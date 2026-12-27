@@ -22,7 +22,9 @@ pub fn conduit_group(name: &str) -> u8 {
     if let Some((_, color)) = mw_vault::channels::line_color(name) {
         return VAULT_GROUP + color;
     }
-    if name.contains("fluid_pipe") {
+    // 冷却水管和冷管按流体管接臂。
+    let coolant = name.starts_with("base:cooling_water_") || name.starts_with("base:cold_");
+    if name.contains("fluid_pipe") || coolant {
         2
     } else {
         u8::from(name.contains("pipe"))

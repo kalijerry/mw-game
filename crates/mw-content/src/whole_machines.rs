@@ -40,6 +40,7 @@ const TOPICS: &[Topic] = &[
     crate::reactor_material_items::TOPIC,
     crate::rocket_items::TOPIC,
     crate::steelworks_items::TOPIC,
+    crate::timber_items::TOPIC,
     crate::waterworks_items::TOPIC,
 ];
 

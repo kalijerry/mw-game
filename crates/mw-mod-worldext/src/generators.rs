@@ -98,7 +98,8 @@ impl Generators {
             if blocks.lookup(&id).is_none() {
                 blocks.register(crate::late_defs::build_def(name, &id))?;
             }
-            if !OWNED_ELSEWHERE.contains(name) {
+            // 区域表已经带上的露头不再重复进名单，否则运行时装配会报重名。
+            if !OWNED_ELSEWHERE.contains(name) && !extra.contains(&id) {
                 extra.push(id);
             }
         }

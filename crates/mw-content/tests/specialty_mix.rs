@@ -15,10 +15,12 @@ fn a_mix_beats_the_usual_route_and_is_never_the_only_one() {
         mixes.iter().map(|r| r.id.clone()).collect::<Vec<_>>()
     );
     for mix in mixes {
+        // 遗迹旧工艺每次要烧掉一张限量图纸，不算常规做法。
         let others: Vec<_> = recipes
             .all()
             .iter()
             .filter(|r| r.output.item == mix.output.item && !r.id.contains("shardm_blend_"))
+            .filter(|r| !r.id.starts_with("ruins_"))
             .collect();
         assert!(!others.is_empty(), "{} 的产物只有这一条来路", mix.id);
         // 主料：组合里不是特产、也被常规做法用到的那一样。每份主料的产出要更高。

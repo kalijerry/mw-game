@@ -42,6 +42,11 @@ fn every_breakable_block_drops_an_item() {
         {
             continue;
         }
+        // 停用的旧方块只保留编号：没有放置物品，世界里也不生成。
+        let key = def.name.strip_prefix("base:").unwrap_or(&def.name);
+        if mw_content::shard_items::is_retired(key) {
+            continue;
+        }
         // 整机的占位格：拆它就是拆整台，掉落记在主格上。
         if matches!(def.body, Some(mw_world::Body::Fill(_))) {
             continue;
