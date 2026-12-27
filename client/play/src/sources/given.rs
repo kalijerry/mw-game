@@ -90,5 +90,5 @@ given! {
     "fission_rod_aged" Plant "reactor";
     "fission_rod_cooled" Plant "cooling_pool";
     "stellar_particle" Plant "collector";
-    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst";
+    "catalyst_alloy_ingot" Plant "catalyst"; "primal_alloy_ingot" Plant "catalyst"; "stellar_alloy_ingot" Plant "catalyst"; "star_forge_ash" Plant "star_forge";
 }

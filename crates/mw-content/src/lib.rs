@@ -26,6 +26,7 @@ mod datacenter_items;
 mod defaults;
 mod display_items;
 mod endgame_catalyst_recipes;
+mod endgame_degenerate;
 pub mod endgame_forge_recipes;
 pub mod endgame_recipes;
 mod endgame_resolver_recipes;

@@ -2194,6 +2194,7 @@ ui.source.reactor = 反应堆里用过
 ui.source.cooling_pool = 冷却池冷却后
 ui.source.collector = 微粒收集器产出
 ui.source.catalyst = 催化熔炉产出
+ui.source.star_forge = 熔星炉产出
 ui.source.byproduct = 加工时的副产
 ui.source.enrich = 富集台处理矿石
 ui.source.fuel = 可作熔炉燃料

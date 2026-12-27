@@ -1,0 +1,179 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "简并料与超导缆",
+        "en": "Degenerate matter"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "degenerate_matter",
+      "order": 83
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "熔星炉灰",
+        "en": "Star forge ash"
+      },
+      "desc": {
+        "zh": "熔炼舱喂煤致密核烧出炉灰，它是超导缆的起点。",
+        "en": "Feed coal dense cores to the smelt bay. The ash starts the superconductor line."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "star_forge_ash",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:pressed_ash",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "压实炉灰",
+        "en": "Compressed ash"
+      },
+      "desc": {
+        "zh": "压缩机把四份炉灰压成一份，再进约束环。",
+        "en": "The compressor presses four ash into one, ready for the ring."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:ash"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "compressed_ash",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:ring",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "约束环",
+        "en": "Confinement ring"
+      },
+      "desc": {
+        "zh": "一个约束环定住一份简并料，每份都要消耗一个。",
+        "en": "One ring holds one unit of degenerate matter and is used up."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:casing_t7",
+        "endgame:catalyst_forms"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "confinement_ring",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "endgame:degenerate",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "简并料",
+        "en": "Degenerate matter"
+      },
+      "desc": {
+        "zh": "压实炉灰装进约束环出简并料，下一步绕成超导缆。",
+        "en": "Ash in a ring yields degenerate matter, next wound into cable."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:pressed_ash",
+        "endgame:ring"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "degenerate_matter",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "stellar_particle",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:superconductor",
+      "chapter": "endgame:beyond_degenerate",
+      "title": {
+        "zh": "超导缆",
+        "en": "Superconductor"
+      },
+      "desc": {
+        "zh": "能源段要八根超导缆，两份简并料正好绕出来。",
+        "en": "The power segment takes eight, exactly two units of degenerate matter."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:degenerate"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "superconductor_t7",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 64
+        }
+      ]
+    }
+  ]
+}
