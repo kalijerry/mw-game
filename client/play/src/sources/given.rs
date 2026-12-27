@@ -92,6 +92,7 @@ given! {
     "red_mud" Plant "alum";
     "display_panel" Plant "display"; "display_panel_fine" Plant "display";
     "ic_g2" Plant "packaging"; "ic_g3" Plant "packaging"; "ic_g4" Plant "packaging";
+    "bench_pass" Plant "plant";
     "battery_pack_t2" Plant "battery";
     "cell_t2_empty" Plant "discharge"; "cell_t3_empty" Plant "discharge";
     "fission_rod_aged" Plant "reactor";
