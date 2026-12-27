@@ -6,9 +6,15 @@ impl Bot {
     /// 在机器旁边按工位档位接上电缆（必要时加变压器）和发电机。
     pub(crate) fn wire_up(&mut self, station: &str, at: BlockPos, depth: u32) -> Result<(), Stuck> {
         let line = wire_line_for(station);
-        for (i, item) in line.iter().enumerate() {
+        let mut need = line.clone();
+        for item in &line {
+            if is_transformer_name(item) {
+                need.extend(crate::rigs::required_module_keys(item));
+            }
+        }
+        for (i, item) in need.iter().enumerate() {
             if let Err(e) = self.obtain(item, 1, depth + 1) {
-                for prev in &line[..i] {
+                for prev in &need[..i] {
                     self.release(prev, 1);
                 }
                 return Err(e);
@@ -19,44 +25,51 @@ impl Bot {
         for d in FLAT {
             let links = self.wire_plan(station, d);
             let spot = |step: i32| at.offset([d[0] * step, 0, d[2] * step]);
-            let mut cells = links.iter().flat_map(|l| {
-                let base = spot(l.step);
-                self.link_cells(l.item, d)
+            let mut parts: Vec<(&str, BlockPos)> =
+                links.iter().map(|l| (l.item, spot(l.step))).collect();
+            // 远的先摆：整机要从正后方放，它和机器之间还不能有东西。
+            // 紧挨机器的那节电缆留到机器放回去以后，不然它挡着放机器的视线。
+            parts.reverse();
+            let near = parts.pop().ok_or("接线是空的")?;
+            for l in &links {
+                parts.extend(self.companion_spots(l.item, spot(l.step), d));
+            }
+            let mut cells = parts.iter().chain([&near]).flat_map(|&(item, base)| {
+                self.link_cells(item, d)
                     .into_iter()
                     .filter(|c| c[1] == 0)
                     .map(move |c| base.offset(c))
             });
-            if !cells.all(|p| self.stands(p)) {
+            if !cells.all(|p| p == at || self.stands(p)) {
                 continue;
             }
             let big = links.iter().any(|l| l.item.starts_with("transformer"));
             if big {
-                // 大件要从正后方放，机器挡着视线：先挪开，大件摆完、远的在前，再放回来。
+                // 机器挡着视线：先挪开，接线摆完再放回来。
                 self.uproot(at, station)?;
             }
-            let mut order = links.clone();
-            order.sort_by_key(|l| (!l.item.starts_with("transformer"), -l.step));
-            let mut down = !big;
-            for l in order {
-                if !down && !l.item.starts_with("transformer") {
-                    self.place_firmly(station, at)?;
-                    down = true;
-                }
-                self.release(l.item, 1);
-                let p = spot(l.step);
-                if !l.item.starts_with("transformer") {
+            for &(item, p) in &parts {
+                self.release(item, 1);
+                if self.link_cells(item, d).len() == 1 {
                     self.reach_to_place(p)?;
                 }
-                self.place_link(l.item, p, d)?;
+                self.place_link(item, p, d)?;
                 // 整机别的格也算自己的：走路清理时不许挖，挖掉一格整件就没了。
-                for c in self.link_cells(l.item, d).into_iter().skip(1) {
+                for c in self.link_cells(item, d).into_iter().skip(1) {
                     let q = p.offset(c);
                     self.mine.insert([q.x, q.y, q.z]);
                 }
             }
+            if big {
+                self.place_firmly(station, at)?;
+            }
+            let (item, p) = near;
+            self.release(item, 1);
+            self.reach_to_place(p)?;
+            self.place_firmly(item, p)?;
             return Ok(());
         }
-        for item in &line {
+        for item in &need {
             self.release(item, 1);
         }
         Err(format!("{} 旁边没地方接电", self.name(at)))

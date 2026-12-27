@@ -68,7 +68,39 @@ const STEP_UP: [(&str, u32); 8] = [
     ("coal", 64),
 ];
 
+/// 五档升压要的东西：三级变压器，五档那台的控制柜和断路器间，一台元件线。
+const STEP_UP_FIVE: [(&str, u32); 12] = [
+    ("component_line_controller_t5", 1),
+    ("cable_t5", 1),
+    ("cable_t4", 1),
+    ("cable_t3", 1),
+    ("cable_t2", 1),
+    ("transformer_t5", 1),
+    ("transformer_t4", 1),
+    ("transformer_t3", 1),
+    ("plant_control", 1),
+    ("breaker_bay", 1),
+    ("generator_t2", 1),
+    ("coal", 64),
+];
+
 impl Bot {
+    /// 发料，经三级变压器给五档元件线供电，做一件元件。
+    pub(super) fn run_step_up_five(&mut self) -> Result<u32, Stuck> {
+        self.stock(&STEP_UP_FIVE)?;
+        let ways = self.book.ways("actuator_t5").to_vec();
+        let station = "component_line_controller_t5";
+        let way = ways
+            .iter()
+            .find(|w| w.station() == Some(station))
+            .ok_or("五档执行器没有元件线的做法")?;
+        for (item, n) in &way.inputs {
+            self.give(item, *n)?;
+        }
+        self.process(station, way, 1, 0)?;
+        Ok(self.have("actuator_t5"))
+    }
+
     /// 发料，经两级变压器给四档粉碎机供电，磨出铁粉。
     pub(super) fn run_step_up(&mut self) -> Result<u32, Stuck> {
         self.stock(&STEP_UP)?;

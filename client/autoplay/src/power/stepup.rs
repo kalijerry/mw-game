@@ -50,9 +50,6 @@ impl Bot {
     /// `item` 朝 `dir` 摆下后占的格子，相对主格，含主格。
     pub(crate) fn link_cells(&self, item: &str, dir: Dir) -> Vec<[i32; 3]> {
         let mut out = vec![[0, 0, 0]];
-        if !is_transformer_name(item) {
-            return out;
-        }
         let registry = self.game.registry();
         let north = registry.lookup(&format!("base:{}", crate::rigs::strip_ns(item)));
         if let Some(Body::Home(cells)) = north.and_then(|b: BlockId| registry.body(b)) {
@@ -69,6 +66,39 @@ impl Bot {
         })
     }
 
+    /// 五档起的变压器要控制柜和配套大件才通电。配套挨着它摆在两侧：
+    /// 控制柜在一侧，大件在另一侧，返回各自的主格位置。
+    pub(crate) fn companion_spots(
+        &self,
+        item: &str,
+        at: BlockPos,
+        dir: Dir,
+    ) -> Vec<(&'static str, BlockPos)> {
+        if !is_transformer_name(item) {
+            return Vec::new();
+        }
+        let side = [dir[2], 0, -dir[0]];
+        let span = |cells: Vec<[i32; 3]>| {
+            let across = cells.iter().map(|c| c[0] * side[0] + c[2] * side[2]);
+            let (low, high) = across.fold((0, 0), |(l, h), v| (l.min(v), h.max(v)));
+            (low, high)
+        };
+        let (low, high) = span(self.link_cells(item, dir));
+        let keys = crate::rigs::required_module_keys(item);
+        keys.into_iter()
+            .enumerate()
+            .map(|(i, key)| {
+                let (near, far) = span(self.link_cells(key, dir));
+                let over = if i == 0 {
+                    low - 1 - far
+                } else {
+                    high + 1 - near
+                };
+                (key, at.offset([side[0] * over, 0, side[2] * over]))
+            })
+            .collect()
+    }
+
     /// 整机占的全部格子，含主格。
     pub(super) fn body_cells(&self, home: BlockPos) -> Vec<BlockPos> {
         let registry = self.game.registry();
@@ -83,7 +113,7 @@ impl Bot {
     /// 摆接线里的一件。整机的朝向随放的人，所以先站到它背着 `dir` 的那一侧、同一线上。
     /// 那一线上不能先摆别的，否则挡住视线。
     pub(crate) fn place_link(&mut self, item: &str, at: BlockPos, dir: Dir) -> Result<(), Stuck> {
-        if !is_transformer_name(item) {
+        if self.link_cells(item, dir).len() == 1 {
             return self.place_firmly(item, at);
         }
         let behind = move |_: &Bot, p: BlockPos| {
@@ -96,7 +126,7 @@ impl Bot {
         self.place_at(item, at)?;
         // 占的格子里有东西时服务端会撤回这次摆放，等回话到了再认。
         self.wait(1.0);
-        match is_transformer_name(self.name(at)) {
+        match crate::rigs::strip_ns(self.name(at)) == item {
             true => Ok(()),
             false => Err(format!("{item} 摆下又没了，占的地方不够")),
         }
