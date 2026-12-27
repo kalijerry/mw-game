@@ -69,7 +69,7 @@ fn infusion_products_are_listed() {
         assert!(items.id(r.id).is_some(), "{} 没登记", r.id);
         let listed = book
             .of(r.id)
-            .into_iter()
+            .iter()
             .any(|s| s.way == Way::Interact && s.needs.iter().any(|n| n == "infusion_table_t1"));
         assert!(listed, "{} 查不到注谐来源（缺料会让它不登记）", r.id);
     }
