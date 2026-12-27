@@ -265,8 +265,8 @@ fn whole_machine_goods_and_key_late_lines_are_registered() {
     let goods: Vec<&str> = mw_content::whole_machines::goods_keys().collect();
     assert_eq!(
         goods.len(),
-        131,
-        "whole_machines 厂内中间料/成品总数应为 131"
+        145,
+        "whole_machines 厂内中间料/成品总数应为 145"
     );
     for key in [
         "server_node",
