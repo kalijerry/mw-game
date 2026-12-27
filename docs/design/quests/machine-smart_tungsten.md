@@ -23,6 +23,6 @@
 | machine:w_bar | 垂熔钨条 | machine:w_sinter | 持有 w_bar ×2 | 经验 30 |
 | machine:w_reclaim | 再生钨氧粉 | machine:w_scrub | 持有 w_reclaim ×3 | 经验 30 |
 | machine:w_swage | 旋锻线坯 | machine:w_bar | 交付 w_swage ×4 | wire ×2 |
-| machine:w_loop | 旧刀回炉（可选） | machine:w_reclaim、machine:tungsten_reduction | 交付 w_reclaim ×6；交付 powder_tungsten ×4 | 经验 30 |
+| machine:w_carbide_loop | 旧刀回炉（可选） | machine:w_reclaim、machine:tungsten_reduction | 交付 w_reclaim ×6；交付 powder_tungsten ×4 | 经验 30 |
 | machine:w_filament | 精拉钨丝 | machine:w_swage | 持有 w_filament ×16 | wire ×2 |
 | machine:w_coils | 绕组供丝（可选） | machine:w_filament | 交付 w_filament ×32；交付 wire_tungsten ×16 | 经验 30 |
