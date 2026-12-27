@@ -60,6 +60,15 @@ impl Span {
         cells_of(blocks, BlockPos::new(0, 0, 0), block).fold(Self::default(), grow)
     }
 
+    /// 底座在 `home` 时占住的每一格。
+    pub fn covered(self, home: BlockPos) -> impl Iterator<Item = BlockPos> {
+        let Self { min, max } = self.at(home);
+        (min[0]..=max[0]).flat_map(move |x| {
+            (min[1]..=max[1])
+                .flat_map(move |y| (min[2]..=max[2]).map(move |z| BlockPos::new(x, y, z)))
+        })
+    }
+
     fn at(self, p: BlockPos) -> Self {
         let home = [p.x, p.y, p.z];
         Self {

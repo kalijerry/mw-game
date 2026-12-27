@@ -36,6 +36,7 @@ const ITEMS: &[(&str, &str, u32)] = &[
     ("oriented_compact", "取向磁坯", 0x68_68_74),
     ("magnet_samarium", "钐铁磁钢", 0x78_70_60),
     ("magnetic_bearing", "磁悬浮轴承", 0x90_a8_c0),
+    ("linear_motor", "直线电机", 0xc8_8a_58),
 ];
 
 /// `(编号后缀, 工位, 产出与件数, 配料, 工时毫秒)`。
@@ -105,6 +106,14 @@ const RECIPES: &[Row] = &[
         ("magnetic_bearing", 1),
         &[("magnet_samarium", 2), ("rod_iron", 2)],
         4000,
+    ),
+    // 直线电机：把转子摊平铺在导轨上，磁浮干线和投送导轨靠它推。
+    (
+        "assemble_linear_motor",
+        "assembler",
+        ("linear_motor", 1),
+        &[("magnet_rare_earth", 2), ("guide_rail", 1), ("wire", 8)],
+        8000,
     ),
     // 铈与钇的去处：废气催化剂和耐火砖各多一条做法。
     (

@@ -1,0 +1,2 @@
+magnet_scrap
+board_ash

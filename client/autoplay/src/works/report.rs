@@ -15,7 +15,13 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 11] = [
+const WORKS: [(&str, &str, &str, &str); 12] = [
+    (
+        "aluminum_line",
+        "电气",
+        "铝土矿到铝板，阳极块用二档装配机（作弊发机器、电源、发电机和原料）",
+        "",
+    ),
     (
         "steel_line",
         "电气",
@@ -95,6 +101,7 @@ impl Bot {
             "step_up_five" => self.run_step_up_five(),
             "steam_line" => self.run_steam(),
             "steel_line" => self.run_steel(),
+            "aluminum_line" => self.run_aluminum(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
         let total = &self.diary.all;

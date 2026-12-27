@@ -1,0 +1,46 @@
+{
+  "chapters": [
+    {"id": "machine:process_window", "title": {"zh": "试产与工艺卡", "en": "Trial runs and process cards"}, "group": {"zh": "时代", "en": "Eras"}, "icon": "process_library", "order": 196}
+  ],
+  "quests": [
+    {
+      "id": "machine:proc_library",
+      "chapter": "machine:process_window",
+      "title": {"zh": "立一台工艺库", "en": "Set up a process library"},
+      "desc": {"zh": "刻蚀机没有工艺卡时每批少出一枚。卡存进工艺库才用得上，先在晶圆厂房里放一台。", "en": "Without a card an etcher loses one chip a batch. Cards live in a process library, so place one in the wafer hall."},
+      "pos": [0, 0],
+      "tasks": [{"type": "place", "block": "process_library"}],
+      "rewards": [{"type": "item", "item": "plate_titanium", "count": 8}]
+    },
+    {
+      "id": "machine:proc_lines",
+      "chapter": "machine:process_window",
+      "title": {"zh": "拉数据线到机台", "en": "Run data lines to the tools"},
+      "desc": {"zh": "数据线一格挨一格从工艺库接到每一台刻蚀机，漏掉的那台按没卡算，点开它会写明没接工艺库。", "en": "Data lines run cell by cell from the library to every etcher. A tool you miss runs without the card, and its page says it is not connected."},
+      "pos": [1, 0],
+      "requires": ["machine:proc_library"],
+      "tasks": [{"type": "place", "block": "data_line", "count": 8}],
+      "rewards": [{"type": "item", "item": "wafer_blank", "count": 8}]
+    },
+    {
+      "id": "machine:proc_tune",
+      "chapter": "machine:process_window",
+      "title": {"zh": "调到窗口里", "en": "Find the process window"},
+      "desc": {"zh": "在厂房终端调温度、节拍和配比，试产一批看量测偏高偏低。得分到五十就能固化，九十以上满产。", "en": "At the hall terminal adjust temperature, takt and feed, then run a trial. Fix a card from 50 points, full yield from 90."},
+      "pos": [2, 0],
+      "requires": ["machine:proc_lines"],
+      "tasks": [{"type": "check"}],
+      "rewards": [{"type": "item", "item": "polysilicon", "count": 8}]
+    },
+    {
+      "id": "machine:proc_chips",
+      "chapter": "machine:process_window",
+      "title": {"zh": "按卡量产", "en": "Produce from the card"},
+      "desc": {"zh": "固化时在求快、省料、省电里选一个方向。带着卡做出一批二代裸片，和没卡时比一比。", "en": "A card leans towards speed, material or power. Make a run of second generation dies with it and compare."},
+      "pos": [3, 0],
+      "requires": ["machine:proc_tune"],
+      "tasks": [{"type": "signal", "key": "made:chip_g2", "count": 64}],
+      "rewards": [{"type": "item", "item": "quartz_crucible", "count": 4}]
+    }
+  ]
+}
