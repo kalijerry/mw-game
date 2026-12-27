@@ -56,6 +56,7 @@ mod tests {
     #[test]
     fn overlapping_snapshots_match_independent_lookups() {
         let mut s = stream();
+        s.cfg.lod = vec![crate::LodRing { from: 1, step: 2 }];
         let middle = HOME.offset([1, 0, 0]);
         let end = HOME.offset([2, 0, 0]);
         for p in [HOME, middle, end] {
@@ -69,6 +70,7 @@ mod tests {
             let mut expected = parts.clone();
             let edited = s.estimate_stale(&mut expected, true);
             let coarse = s.coarse_around(p);
+            assert!(coarse.contains(&middle));
             assert_eq!(batch.prepare(&mut s, p, 1, &mut parts), (edited, coarse));
             for (a, b) in parts.iter().zip(expected) {
                 assert_eq!(a.lit, b.lit);

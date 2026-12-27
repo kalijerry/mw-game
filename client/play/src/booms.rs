@@ -9,6 +9,8 @@ use std::collections::VecDeque;
 
 /// 最多留几条。
 const KEEP: usize = 64;
+/// 一批拆掉的普通方块超过此数就不逐格播放碎屑。
+const MAX_BREAK_PARTICLES: usize = 16;
 /// 一处爆炸最多给几个分开的位置。
 pub const SAMPLES: usize = 24;
 
@@ -79,19 +81,26 @@ impl VoxelGame {
         }
         let id = |name| self.registry.lookup(name);
         let (plain, lit) = (id(CHARGE_BLOCK), id(CHARGE_LIT_BLOCK));
-        // 整块清空且没有炸药时，超过碎屑上限只需读调色板计数。
-        if new.is_empty()
-            && old.non_air() > 16
-            && !old.present().any(|id| Some(id) == plain || Some(id) == lit)
-        {
-            return Some(old.non_air());
-        }
         let origin = pos.origin();
-        let at = |i| {
-            let local = LocalPos::from_index(i);
+        let at = |local: LocalPos| {
             let p = origin.offset([local.x, local.y, local.z].map(i32::from));
             [p.x, p.y, p.z]
         };
+        // 清空时调色板已经知道改动格数。不触发爆炸最多只会少一个未点燃的炸药，
+        // 故超过碎屑上限加一时，即使扣掉它也不会有零星碎屑，只需定位两种炸药。
+        let blasted = |lit, plain| lit != 0 || plain > 1;
+        let removed = new.is_empty().then(|| old.non_air());
+        if let Some(removed) = removed.filter(|&n| n > MAX_BREAK_PARTICLES + 1) {
+            let charges = |id: Option<_>| id.map(|b| old.locations_of(b)).unwrap_or_default();
+            let mut fired = charges(lit);
+            let unlit = charges(plain);
+            if blasted(fired.len(), unlit.len()) {
+                fired.extend(unlit);
+                let cells: Vec<_> = fired.into_iter().map(at).collect();
+                self.dim.physics.blast.booms.record(&cells);
+            }
+            return Some(removed);
+        }
         let (mut fired, mut unlit, mut broken) = (Vec::new(), Vec::new(), Vec::new());
         let mut count = 0;
         old.differences(new, |i, before, after| {
@@ -100,19 +109,18 @@ impl VoxelGame {
                 return;
             }
             if Some(before) == lit {
-                fired.push(at(i));
+                fired.push(at(LocalPos::from_index(i)));
             } else if Some(before) == plain {
-                unlit.push(at(i));
-            } else if broken.len() <= 16 {
-                // 第 17 格只用来判断整批都不播碎屑。
-                broken.push((at(i), before));
+                unlit.push(at(LocalPos::from_index(i)));
+            } else if broken.len() <= MAX_BREAK_PARTICLES {
+                // 超过上限的第一格只用来判断整批都不播碎屑。
+                broken.push((at(LocalPos::from_index(i)), before));
             }
         });
-        let blasted = !fired.is_empty() || unlit.len() > 1;
-        if blasted {
+        if blasted(fired.len(), unlit.len()) {
             fired.append(&mut unlit);
             self.dim.physics.blast.booms.record(&fired);
-        } else if broken.len() <= 16 {
+        } else if broken.len() <= MAX_BREAK_PARTICLES {
             for (at, block) in broken {
                 self.fx.note_remote_break(at, block);
             }
