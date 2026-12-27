@@ -136,8 +136,8 @@
     "en": "Factory core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "四档执行件、大型抽水机组、五档控制板和电池组，都能写成样板下单。样板留着，要再做一件时直接下单。",
+    "en": "Tier 4 actuators, large pumps, tier 5 boards and battery packs, all fit for templates. Keep the templates and the next one is a single order."
    },
    "pos": [
     3,
@@ -267,8 +267,8 @@
     "en": "Magic core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "谐合金和共鸣水晶之外，还要铁矿晶、药草精和四枚速度符文。符文也能装进生质祭坛加快灌注，可以多做几枚。",
+    "en": "Beyond alloy and crystals it takes iron clusters, herb extract and four speed runes. Runes also fit a life altar and speed up infusing, so make a few spare."
    },
    "pos": [
     3,
@@ -405,8 +405,8 @@
     "en": "Kitchen core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "五样菜各来几份：蛋糕、夹饼、葡萄酒、南瓜汤、坚果糖。田、畜栏和果树都要有。",
+    "en": "A few servings each of cake, burgers, grape wine, pumpkin soup and candied nuts. You need fields, pens and fruit trees."
    },
    "pos": [
     3,
@@ -538,8 +538,8 @@
     "en": "Apiary core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "蜡质、蚕丝、琥珀三种蜂巢和一批蜂蜜。三种蜂各养一箱，比轮流换快得多。",
+    "en": "Wax, silk and amber comb plus a batch of honey. One hive per breed beats swapping them around."
    },
    "pos": [
     3,
@@ -671,8 +671,8 @@
     "en": "Expedition core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "两把圣所钥匙、一件深晶胸甲，加上守卫掉的碎片和裂隙尘。要多打几轮守卫。",
+    "en": "Two sanctum keys, a crystal chestplate, and shards and dust from the guardians. Expect several rounds."
    },
    "pos": [
     3,
@@ -797,8 +797,8 @@
     "en": "Voyage core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "货运控制台、钨锭和两样野外特产。钨让货舱往家送，红晶簇和树脂藤在野外采。",
+    "en": "A cargo console, tungsten and two wild specialties. Let the pods haul the tungsten and gather the specialties in the wild."
    },
    "pos": [
     3,
@@ -931,8 +931,8 @@
     "en": "Village core"
    },
    "desc": {
-    "zh": "七件里任选五件，这是其中一件。",
-    "en": "One of seven. You need any five."
+    "zh": "四张邀请函、面包、石楼梯、灯笼和紫染料。都不难，量大，适合挂着让库网做。",
+    "en": "Four invites, bread, stone stairs, lanterns and violet dye. Nothing hard, just plenty of it, so let the vault do it."
    },
    "pos": [
     3,
