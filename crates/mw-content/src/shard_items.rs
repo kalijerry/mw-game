@@ -41,10 +41,11 @@ mod mix_recipes;
 mod ore_grade_recipes;
 mod ore_recipes;
 mod pack_owned;
+mod polymer_recipes;
 mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
-mod replaced;
+pub(crate) mod replaced;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;
@@ -92,7 +93,7 @@ pub use pack_owned::{is_pack_owned, PACK_OWNED}; // 玩法包已有同名物品�
 pub use recycle_recipes::{recycle_byproducts, recycle_recipes, RECYCLER_STATION};
 pub use report::ShardReport;
 pub use research_recipes::research_recipe_ids;
-pub use retired::retired_keys;
+pub use retired::{is_retired, retired_keys};
 pub use shell_era::NOT_CRAFTED;
 pub use shell_recipes::{mapped_shell_keys, shell_recipes, shell_tier, ShellRecipeCount};
 pub use solar_recipes::solar_recipes;
@@ -143,7 +144,7 @@ pub fn append_shard_items(
                     report.aliased += 1;
                     rows.push((item_key(&e.id).to_owned(), e));
                 }
-                "item" if retired::is_retired(item_key(&e.id)) => {}
+                "item" if is_retired(item_key(&e.id)) => {}
                 "item" => rows.push((item_key(&e.id).to_owned(), e)),
                 "material" => report.materials_skipped += 1,
                 "block" => report.blocks_skipped += 1,
@@ -159,7 +160,6 @@ pub fn append_shard_items(
     for (alias, target) in SHARD_ALIASES {
         catalog.alias(alias, target);
     }
-
     let items: Vec<Value> = rows
         .iter()
         .filter(|(key, _)| !is_alias(key) && known.id(key).is_none() && !is_pack_owned(key))
@@ -203,7 +203,6 @@ pub fn append_shard_items(
                           "max_stack": DEFAULT_STACK, "color": DEFAULT_COLOR}));
         report.logistics_items_added += 1;
     }
-
     // 热锭物品（冷却器的输入）与混合粉物品（混合机的产出），同样不重复追加。
     extra_items::push_extra_items(&mut items, &mut shell_keys, &is_known, &mut report);
 
@@ -266,6 +265,7 @@ pub fn append_shard_items(
     recipes.extend(station_recipes::station_recipes(&all_known));
     recipes.extend(car_recipes::car_recipes(&all_known));
     recipes.extend(alum_recipes::alum_recipes(&all_known));
+    recipes.extend(polymer_recipes::polymer_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
     recipes.extend(gear_parts::recipes(&all_known));

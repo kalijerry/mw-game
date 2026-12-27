@@ -47,6 +47,19 @@ fn golden() -> f32 {
     return (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w * (1. - day.cloud.w) * smoothstep(0.5, 0.95, day.blush.g);
 }
 
+// 金色的傍晚，晒在东西上的日光几乎不剩蓝光，直接照上去沙地和手都是一片橙。眼睛适应了满天的暖光，
+// 看着没那么艳：往暖白拉回这么多，再压暗到这么亮，不和天边抢。与 viewmodel/shader.wgsl 的同名函数一致。
+const DUSK_WHITE = vec3(1.30, 0.94, 0.66);
+const DUSK_RED = vec3(0.30, 0.225, 0.20);
+const DUSK_CALM = 0.48;
+const DUSK_DIM = 0.42;
+fn dusk_beam(light: vec3<f32>) -> vec3<f32> {
+    let grey = dot(light, vec3(0.2126, 0.7152, 0.0722)) * DUSK_WHITE;
+    // 天边开始烧红时本来就该是橙红的，只在干净的金色傍晚拉回来。
+    let clean = golden() * golden();
+    return mix(light * mix(vec3(1.), DUSK_RED, golden()), mix(light, grey, DUSK_CALM) * DUSK_DIM, clean);
+}
+
 // 金色傍晚薄云的亮度，偏黄：不压蓝就会和背后的天混成粉紫。
 const SHEET_GOLD = vec3(0.58, 0.60, 0.20);
 // 金色傍晚的天空乘上它，压住霞光混出来的紫，蓝天显得灰一点、冷一点。

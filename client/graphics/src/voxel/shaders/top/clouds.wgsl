@@ -1,5 +1,5 @@
 // 最高档的云，写线性亮度。低处是有厚度的团块，沿用 ../clouds.wgsl 的雕刻办法，
-// 哪里有云另算；高处的薄云在 clouds_high.wgsl。光照用多次散射的近似。
+// 哪里有云另算；高处的薄云和照到云上的日光颜色在 clouds_high.wgsl。光照用多次散射的近似。
 
 // 低云的团块最高长到这里。
 const MASS_TOP = 520.;
@@ -82,7 +82,7 @@ fn heap(p: vec3<f32>, cover: f32, stride: f32) -> f32 {
     let solid = body - (1. - shape) * 0.9;
     if solid <= 0. { return 0.; }
     // 小团只会往里啃。啃得最狠也还是实心，或者先啃的一层已经啃光，剩下的就不用取。
-    let hunger = mix(0.55, 1., clamp(h * 2., 0., 1.));
+    let hunger = mix(0.8, 1., clamp(h * 2., 0., 1.));
     let small = mix(0.38, 0.16, day.cloud.w) * hunger;
     let bite = mix(0.46, 0.34, day.cloud.w) * hunger;
     let firm = 1. / mix(11., 6., day.cloud.w);
@@ -138,18 +138,6 @@ fn overcast_tint() -> vec3<f32> {
 fn through_grey(light: vec3<f32>) -> vec3<f32> {
     let grey = dot(light, vec3(0.2126, 0.7152, 0.0722)) * overcast_tint();
     return mix(light, grey, 0.85 * day.cloud.w);
-}
-
-fn cloud_sun() -> vec3<f32> {
-    // 太阳低时云边烧成金色：色调曲线会冲淡很亮的颜色，再补浓一次。
-    let low = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0.6, 1., day.blush.g) * (1. - day.cloud.w);
-    let pale = vec3(dot(day.cloud.rgb, vec3(0.2126, 0.7152, 0.0722)));
-    // 天边已经发红时也往金色带一点，不然云是粉的。
-    let warm = (1. - smoothstep(0.12, 0.40, g.sun.y)) * smoothstep(0., 0.05, g.sun.y) * day.sun_light.w;
-    let gold = max(mix(pale, day.cloud.rgb, 1. + 0.55 * low), vec3(0.)) * mix(vec3(1.), mix(vec3(1., 1.19, 0.48), vec3(0.97, 1.22, 0.32), low), warm);
-    // 雨天高太阳时，云洞里直接晒着的云边仍是暖白的，青灰的是云腹。
-    let creamy = mix(vec3(1.), vec3(1.17, 1., 0.82), day.cloud.w * (1. - under_clouds()));
-    return through_grey(gold) * creamy * (1. - 0.35 * day.cloud.w) * (1. - 0.75 * day.weather.x);
 }
 
 // 镜头在云底以下多少格起，按“看得见云的侧面和顶面”来画；再低就是站在地上的画法。

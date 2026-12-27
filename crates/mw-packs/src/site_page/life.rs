@@ -76,6 +76,12 @@ fn core(view: &CoreView) -> SitePage {
                 }),
         );
     }
+    for tier in view.orb + 1..=3 {
+        actions.push(put(&format!("life_orb_t{tier}"), 1));
+    }
+    if view.tier > 1 && view.torches < 64 {
+        actions.push(put("torch", 1));
+    }
     SitePage {
         kind: "life_core".into(),
         rows,

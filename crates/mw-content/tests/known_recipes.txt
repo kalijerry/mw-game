@@ -22,10 +22,6 @@ assembler assembly_line_controller_t5 1
 assembler assembly_line_controller_t6 1
 assembler assembly_line_controller_t7 1
 assembler battery 1
-assembler beam_controller_t4 1
-assembler beam_controller_t5 1
-assembler beam_controller_t6 1
-assembler beam_controller_t7 1
 assembler boiler_brick_controller_t2 1
 assembler boiler_firebox_liquid_t2 1
 assembler boiler_firebox_t2 1

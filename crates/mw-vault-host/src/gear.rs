@@ -18,6 +18,7 @@ use mw_vault::card::CardKind;
 use mw_vault::media::Medium;
 use mw_vault_site::{CARD_SLOTS, SLOTS};
 use mw_world::{BlockAccess, BlockId, BlockPos, ChunkPos, Coord};
+mod disk_setting;
 mod gear_bag;
 
 const BLANK: &str = "vault_rcard_blank";
@@ -38,6 +39,16 @@ pub enum GearOp {
     },
     /// 从盘架的一个盘位取出盘。
     RackEject {
+        /// 盘位序号。
+        bay: u8,
+    },
+    /// 盘位里那张盘的优先级换下一档。
+    DiskPriority {
+        /// 盘位序号。
+        bay: u8,
+    },
+    /// 让盘位里那张盘只收现在装着的种类，已经指定过的就解除。
+    DiskPartition {
         /// 盘位序号。
         bay: u8,
     },
@@ -146,6 +157,7 @@ impl VaultNet {
     pub fn gear_target(&mut self, pos: BlockPos, op: &GearOp) -> bool {
         match op {
             GearOp::RackInsert { .. } | GearOp::RackEject { .. } => self.is_rack(pos),
+            GearOp::DiskPriority { .. } | GearOp::DiskPartition { .. } => self.is_rack(pos),
             GearOp::BulkLock { .. } | GearOp::BulkVoid => self.is_item_bulk(pos),
             GearOp::CabinetClick { .. } => self.cabinet(pos).is_some(),
             GearOp::PortFluid => self.is_port(pos),

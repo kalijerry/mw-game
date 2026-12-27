@@ -26,7 +26,7 @@ fn run_greenhouse(step_ms: Option<u64>, total_ms: u64) -> (u64, FarmSnapshot) {
         "choose 0 0 0 base:crop_wheat",
         "supply 0 0 0 100 10000",
         "shift 0 0 0 1 0",
-        "gh_module 0 0 0 add growth",
+        "store 0 0 0 greenhouse_module_growth_t3 1",
         "plant 0 0 0",
     ];
     for (i, text) in cmds.iter().enumerate() {

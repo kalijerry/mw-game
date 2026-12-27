@@ -227,8 +227,9 @@ fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
     }
     let known = |k: &str| items.id(k).is_some();
     let sides = mw_content::shard_items::era_byproducts(&known);
-    assert_eq!(sides.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
-    assert!(sides.iter().all(|(_, k, n)| k == "bran" && *n == 1));
+    let bran: Vec<_> = sides.iter().filter(|(_, k, _)| k == "bran").collect();
+    assert_eq!(bran.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
+    assert!(bran.iter().all(|(.., n)| *n == 1));
 }
 
 /// 整件放下的六、七档厂房设备用本时代的料：没有钨就一台也造不出来。

@@ -113,6 +113,11 @@ pub(crate) struct Trail {
 }
 
 impl Trail {
+    /// 改写轨迹前取服务端未采纳的第一步。
+    pub(crate) fn after(&self, settled: u64) -> Option<&Step> {
+        self.steps.iter().find(|s| s.sequence > settled)
+    }
+
     /// 绑定可选虚拟时钟句柄。
     pub(crate) fn set_clock(&mut self, clock: Option<Arc<VirtualClock>>) {
         self.clock = clock;

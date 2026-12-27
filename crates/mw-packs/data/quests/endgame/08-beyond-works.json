@@ -1,0 +1,843 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_works",
+      "title": {
+        "zh": "全厂统筹",
+        "en": "Plant planning"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "works_desk",
+      "order": 86
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:works_card",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "厂务联络卡",
+        "en": "Works link card"
+      },
+      "desc": {
+        "zh": "厂务口和统筹台都靠它跟库网对话，先做四张。",
+        "en": "Gates and desks talk to the vault network through it. Make four."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "works_link_card",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_gate",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "厂务口",
+        "en": "Works gate"
+      },
+      "desc": {
+        "zh": "贴着厂房的进料口、出料口各放一个，再接上库网线。料从库里来，货回库里去。",
+        "en": "Put one against a hall's inlet and one against its outlet, then wire both to the vault network."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:works_card"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "works_gate",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_solver",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "排程核",
+        "en": "Scheduling core"
+      },
+      "desc": {
+        "zh": "把一张总单往回拆到每座厂，靠的就是它。",
+        "en": "It works an order backwards into a share for every hall."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:works_card"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "works_solver",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_desk",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "统筹台",
+        "en": "Planning desk"
+      },
+      "desc": {
+        "zh": "接电、接库网，一张网只要一台。多出来的会停着，不会抢活。",
+        "en": "Give it power and a vault line. One per network; spares simply wait."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "endgame:works_gate",
+        "endgame:works_solver"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "works_desk",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_first",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "第一张总单",
+        "en": "First master order"
+      },
+      "desc": {
+        "zh": "在统筹台上选货、选件数。料自动送进厂，成品自动收回库里。",
+        "en": "Pick goods and a size at the desk. Materials go out and products come back by themselves."
+      },
+      "pos": [
+        6,
+        1
+      ],
+      "requires": [
+        "endgame:works_desk"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "works:order_done",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_split",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "几座厂分一张单",
+        "en": "One order, many halls"
+      },
+      "desc": {
+        "zh": "同样的货有几座厂会做，就按快慢分。缺了哪座，十秒内改派给别家。",
+        "en": "Halls making the same goods share an order by speed. Lose one and its share moves within ten seconds."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "endgame:works_first"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "works:order_done",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_bottleneck",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "最慢的一环",
+        "en": "The slowest link"
+      },
+      "desc": {
+        "zh": "总单里最慢的半成品断了货，统筹台会先喂那座厂，闲下来再备上一份存货。",
+        "en": "When the slowest part runs dry, the desk feeds that hall first and keeps a reserve afterwards."
+      },
+      "pos": [
+        10,
+        1
+      ],
+      "requires": [
+        "endgame:works_split"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "works:bottleneck",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 48
+        }
+      ]
+    },
+    {
+      "id": "endgame:capsule_shell",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "胶囊壳坯",
+        "en": "Capsule shell"
+      },
+      "desc": {
+        "zh": "钢板打底，铝板减重，八只够第一批用。",
+        "en": "Steel for strength, aluminium for weight. Eight cover the first batch."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "capsule_shell",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:capsule_beacon",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "胶囊信标",
+        "en": "Capsule beacon"
+      },
+      "desc": {
+        "zh": "拆包器认信标，不认壳。每颗胶囊装一只。",
+        "en": "The unpacker looks for the beacon, not the shell. One per capsule."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "capsule_beacon",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:capsule_small",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "一号物料胶囊",
+        "en": "Small bulk capsule"
+      },
+      "desc": {
+        "zh": "一颗装 4,096 件。送完货空壳会自己飞回来，不消耗。",
+        "en": "Holds 4,096 items. The empty shell flies home and is never used up."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "requires": [
+        "endgame:capsule_shell",
+        "endgame:capsule_beacon"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "bulk_capsule_t5",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:launch_rail",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "投送导轨",
+        "en": "Launch rail"
+      },
+      "desc": {
+        "zh": "打包器靠它把胶囊送出去，每五秒一颗。",
+        "en": "The packer throws capsules along it, one every five seconds."
+      },
+      "pos": [
+        2,
+        7
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "launch_rail",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:packer",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "物料打包器",
+        "en": "Bulk packer"
+      },
+      "desc": {
+        "zh": "接在有货的库网上，胶囊也放进同一张网。它只发别处缺的，不动这边的常备。",
+        "en": "Wire it to the network that has stock and store capsules there too. It ships only what others lack."
+      },
+      "pos": [
+        4,
+        5
+      ],
+      "requires": [
+        "endgame:capsule_small",
+        "endgame:launch_rail"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "bulk_packer",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:catch_ring",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "接舱环",
+        "en": "Catch ring"
+      },
+      "desc": {
+        "zh": "拆包器用它接住胶囊，每秒卸 4,096 件。",
+        "en": "It catches capsules for the unpacker, which unloads 4,096 items a second."
+      },
+      "pos": [
+        4,
+        7
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "catch_ring",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:unpacker",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "物料拆包器",
+        "en": "Bulk unpacker"
+      },
+      "desc": {
+        "zh": "接在缺货的库网上，和打包器调到同一个频道。",
+        "en": "Wire it to the network that runs short and set the packer's channel."
+      },
+      "pos": [
+        6,
+        6
+      ],
+      "requires": [
+        "endgame:packer",
+        "endgame:catch_ring"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "bulk_unpacker",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cable_t5",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "endgame:supply_first",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "第一颗胶囊到站",
+        "en": "First capsule home"
+      },
+      "desc": {
+        "zh": "给常备物品设个目标，或下一张缺料的总单。同维度飞十秒，跨维度飞一分钟。",
+        "en": "Set a stock target or place an order that runs short. Ten seconds within a dimension, a minute across."
+      },
+      "pos": [
+        8,
+        6
+      ],
+      "requires": [
+        "endgame:unpacker"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "supply:landed",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:supply_line",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "外域供料线",
+        "en": "Outer supply line"
+      },
+      "desc": {
+        "zh": "矿在外域，厂在家里。让胶囊自己跑，别再背着矿来回走。",
+        "en": "Ore out there, halls at home. Let the capsules do the walking."
+      },
+      "pos": [
+        10,
+        6
+      ],
+      "requires": [
+        "endgame:supply_first"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "supply:landed",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:capsule_mid",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "二号物料胶囊",
+        "en": "Medium bulk capsule"
+      },
+      "desc": {
+        "zh": "外壳包钨，一颗装 16,384 件。缺口超过一颗小胶囊时才值得换。",
+        "en": "Tungsten clad, 16,384 items. Worth it once a gap outgrows a small capsule."
+      },
+      "pos": [
+        8,
+        8
+      ],
+      "requires": [
+        "endgame:supply_first"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "bulk_capsule_t6",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:capsule_large",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "三号物料胶囊",
+        "en": "Large bulk capsule"
+      },
+      "desc": {
+        "zh": "包一层催化合金，一颗装 65,536 件，喂熔星炉用它。",
+        "en": "Catalyst alloy clad, 65,536 items. Use it to feed the star forge."
+      },
+      "pos": [
+        10,
+        8
+      ],
+      "requires": [
+        "endgame:capsule_mid"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "bulk_capsule_t7",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "bulk_capsule_t6",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "endgame:package_structure",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "结构总包",
+        "en": "Structure contract"
+      },
+      "desc": {
+        "zh": "三座厂的货一起交。先把三张单排进队，统筹台一张接一张做。",
+        "en": "Goods from three plants at once. Queue the orders and let the desk run them in turn."
+      },
+      "pos": [
+        12,
+        0
+      ],
+      "requires": [
+        "endgame:works_split"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "plate_steel",
+          "count": 256
+        },
+        {
+          "type": "submit",
+          "item": "profile_aluminum",
+          "count": 64
+        },
+        {
+          "type": "submit",
+          "item": "substrate_glass",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:package_power",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "电力总包",
+        "en": "Power contract"
+      },
+      "desc": {
+        "zh": "母排、电池、光伏三条线都要出货，最慢的往往是电池。",
+        "en": "Busbars, batteries and solar cells together. Batteries are usually the slow one."
+      },
+      "pos": [
+        12,
+        2
+      ],
+      "requires": [
+        "endgame:works_bottleneck"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "copper_busbar",
+          "count": 128
+        },
+        {
+          "type": "submit",
+          "item": "battery_pack_t2",
+          "count": 16
+        },
+        {
+          "type": "submit",
+          "item": "pv_cell",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_titanium",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "endgame:package_control",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "控制总包",
+        "en": "Control contract"
+      },
+      "desc": {
+        "zh": "封装、面板、电路板三座厂一起供。半成品也由装了厂务口的厂来做时，会一并排进单里。",
+        "en": "Chips, panels and boards from three plants. Any part another connected hall makes is scheduled too."
+      },
+      "pos": [
+        12,
+        4
+      ],
+      "requires": [
+        "endgame:works_bottleneck"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ic_g3",
+          "count": 16
+        },
+        {
+          "type": "submit",
+          "item": "display_panel",
+          "count": 16
+        },
+        {
+          "type": "submit",
+          "item": "control_board_t5",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ic_g2",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:package_robot",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "装备总包",
+        "en": "Machinery contract"
+      },
+      "desc": {
+        "zh": "关节模组和执行件走的工序最长，正好试试跨维度供料撑不撑得住。",
+        "en": "Joint modules and actuators have the longest chains. A fair test for the supply line."
+      },
+      "pos": [
+        12,
+        6
+      ],
+      "requires": [
+        "endgame:supply_line",
+        "endgame:works_bottleneck"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "joint_module",
+          "count": 16
+        },
+        {
+          "type": "submit",
+          "item": "actuator_t5",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_titanium",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:works_daily",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "日常排产",
+        "en": "Daily production"
+      },
+      "desc": {
+        "zh": "保持几张总单在做，每二十分钟结一次账。",
+        "en": "Keep a few orders running. Settled every twenty minutes."
+      },
+      "pos": [
+        14,
+        1
+      ],
+      "requires": [
+        "endgame:package_structure"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "works:order_done",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ],
+      "repeat_ms": 1200000
+    },
+    {
+      "id": "endgame:supply_daily",
+      "chapter": "endgame:beyond_works",
+      "title": {
+        "zh": "日常供料",
+        "en": "Daily supply"
+      },
+      "desc": {
+        "zh": "让外域的料一直来，每二十分钟结一次账。",
+        "en": "Keep the outer goods coming. Settled every twenty minutes."
+      },
+      "pos": [
+        14,
+        6
+      ],
+      "requires": [
+        "endgame:supply_line"
+      ],
+      "tasks": [
+        {
+          "type": "signal",
+          "key": "supply:landed",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 32
+        }
+      ],
+      "repeat_ms": 1200000
+    }
+  ]
+}

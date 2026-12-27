@@ -1,6 +1,6 @@
 # 远行与运输（light:side_voyage）
 
-共 28 个任务。本文件由任务数据生成，不要手改。
+共 32 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
@@ -15,9 +15,11 @@
 | light:v_longline | 长途线（可选） | light:v_booster | 放置 铁轨 或 加速铁轨 ×200 | 铁锭 ×24 |
 | light:v_dock | 装卸站 | light:v_booster、light:hopper | 放置 dock_in ×1；放置 dock_out ×1 | 齿轮 ×8 |
 | light:vk_truck | 卡车运货 | light:vk_car、light:v_dock | 持有 vehicle_kit_truck ×1 | 煤块 ×32 |
+| light:vp_rotor | 旋翼飞行器 | light:vp_wheels、light:vk_plane | 放置 vehicle_rotor ×2；放置 vehicle_engine ×1 | 铁锭 ×16；经验 30 |
 | light:v_dock_more | 液体和电也能运（可选） | light:v_dock | 放置 dock_fluid_in 或 dock_fluid_out 或 dock_power ×2 | iron_plate ×12 |
 | light:v_pad | 发射坪 | light:v_plate、light:fac_casing_top | 放置 发射坪 ×9 | plate_titanium ×8 |
 | light:vk_digger | 开挖掘车 | light:vk_car | 持有 vehicle_kit_digger ×1 | 铁锭 ×12 |
+| light:vp_wing | 固定翼飞机 | light:vk_plane | 放置 vehicle_wing ×2；放置 vehicle_propeller ×1；放置 vehicle_engine ×1 | 铁锭 ×16；经验 30 |
 | light:v_tanks | 燃料罐 | light:v_pad | 放置 燃料罐 ×8 | 煤块 ×32 |
 | light:v_shell | 舱体与舱鼻 | light:v_pad、light:fac_board5 | 放置 舱体 ×1；放置 舱鼻 ×1 | casing_t5 ×1 |
 | light:vk_plane | 开飞机 | light:vk_truck | 持有 vehicle_kit_plane ×1 | coke ×32 |
@@ -32,3 +34,5 @@
 | light:v_launcher | 货运发射台 | light:v_drill | 放置 voyage_rail ×1；放置 voyage_pod ×1 | control_board_t5 ×1 |
 | light:v_stock | 矿石入库 | light:v_launcher | 持有 钨矿 ×400 | chest_iron ×4；经验 30 |
 | light:v_mixed | 钨钢储备 | light:v_stock、light:v_drill_field | 持有 ingot_tungsten ×128；持有 plate_titanium ×128 | casing_t5 ×4；经验 50 |
+| light:s_cargo | 第一舱到家 | light:v_launcher | voyage:cargo_landed ×400 | coke ×32；经验 30 |
+| light:s_cargo_line | 稳定货运线 | light:s_cargo、light:v_drill_field | voyage:cargo_landed ×3200 | casing_t5 ×2；经验 60 |

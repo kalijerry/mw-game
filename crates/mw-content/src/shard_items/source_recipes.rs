@@ -13,6 +13,8 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 mod orbital;
+mod specialty;
+mod specialty_mix;
 
 /// 基础熔炉的工位名。
 const HEARTH: &str = "furnace";
@@ -24,6 +26,7 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("furnace", "nickel_ore", 1, "ingot_nickel", 4000),
     // 钨不直接出锭：先碎成精矿，再经化工浸出、氢还原和烧结（`shell_chem.json`）。
     ("crusher", "ore_tungsten", 1, "tungsten_concentrate", 4000),
+    ("separator_t3", "ore_iridium", 1, "mat_iridium", 8000),
     ("furnace_t2", "slag", 1, "ingot_lead", 4000),
     // 单机铝线的焙烧：铝酸钠浆烧成氧化铝（前接溶出，后接电解）。
     ("furnace_t2", "alum_liquor", 2, "alumina", 4000),
@@ -37,6 +40,22 @@ const RECIPES: &[(&str, &str, u32, &str, u64)] = &[
     ("crusher", "charcoal", 1, "powder_carbon", 2000),
     // 六档机壳要把钨锭打成粉再烧结。
     ("crusher", "ingot_tungsten", 1, "powder_tungsten", 4000),
+    // 七档部件的半成品：钨铂粉压坯、烧结坯精锻，转子坯上车床磨圆。烧结和浇注在化工表里。
+    (
+        "press",
+        "tungsten_platinum_powder",
+        8,
+        "tungsten_platinum_green",
+        6000,
+    ),
+    (
+        "forming_controller_t2",
+        "tungsten_platinum_billet",
+        1,
+        "tungsten_platinum_shell",
+        8000,
+    ),
+    ("lathe_t1", "rotor_blank", 1, "rotor_ground", 8000),
     ("crusher", "ore_sulfur", 1, "powder_sulfur", 2000),
     ("crusher", "quartz", 1, "powder_quartz", 2000),
     ("crusher", "specialty_resin_vine", 1, "powder_resin", 2000),
@@ -101,5 +120,9 @@ pub fn source_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
             let id = format!("{PROVISIONAL_PREFIX}source_{input}_to_{output}");
             build_row(id, station, input, count, output, time_ms)
         });
-    base.chain(ores).chain(orbital::recipes(exists)).collect()
+    base.chain(ores)
+        .chain(orbital::recipes(exists))
+        .chain(specialty::recipes(exists))
+        .chain(specialty_mix::recipes(exists))
+        .collect()
 }

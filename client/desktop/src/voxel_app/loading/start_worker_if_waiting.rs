@@ -2,9 +2,9 @@
 
 use super::*;
 
-/// 低档和标准档不追踪倒影。按实际请求档位决定，运行中换档仍走网格的重建入口。
+/// 标准档以上要体素网格：高档起追踪倒影，标准档的爆炸画面也用它。运行中换档仍走网格的重建入口。
 fn needs_grid(tier: Tier) -> bool {
-    tier.layered() && tier.detail().tracing.steps > 0
+    crate::blast_view::shown_at(tier)
 }
 
 impl LoadingScene {
@@ -101,7 +101,7 @@ impl LoadingScene {
 }
 
 #[test]
-fn only_traced_tiers_preload_materials() {
+fn tiers_that_use_the_grid_preload_materials() {
     let tiers = [
         Tier::Baseline,
         Tier::Low,
@@ -109,5 +109,5 @@ fn only_traced_tiers_preload_materials() {
         Tier::High,
         Tier::Top,
     ];
-    assert_eq!(tiers.map(needs_grid), [false, false, false, true, true]);
+    assert_eq!(tiers.map(needs_grid), [false, false, true, true, true]);
 }
