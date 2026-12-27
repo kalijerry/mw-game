@@ -1,0 +1,6 @@
+# 木材深加工的中间料图标。
+dry_lumber | plate amber
+veneer | plate copper
+plywood | plate bronze
+fiberboard | plate teal
+treated_timber | plate slate

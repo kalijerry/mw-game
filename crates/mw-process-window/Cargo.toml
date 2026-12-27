@@ -1,0 +1,12 @@
+[package]
+name = "mw-process-window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+mw-yield = { path = "../mw-yield" }
+
+[package.metadata.code-map]
+domain = "工业与机器"

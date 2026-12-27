@@ -1,7 +1,8 @@
 //! 照版面搭线、投料、等成品、拆线。版面见 [`super::layout`]。
 
+use super::layout::INLET_COVER;
 use super::layout::{Layout, FREE_SOURCE};
-use super::{drive, Stage, SHORE_PUMP};
+use super::{drive, Plan, Stage, SHORE_PUMP};
 use crate::bot::{Bot, Stuck};
 use crate::diary::Doing;
 use crate::know::Way;
@@ -15,8 +16,8 @@ const PATIENCE: f64 = 6.0;
 impl Bot {
     pub(super) fn lay_and_run(
         &mut self,
-        line: &[Stage],
-        counts: &[u32],
+        line: &Plan,
+        (counts, side): (&[u32], &[u32]),
         w: &Way,
         depth: u32,
     ) -> Result<(), Stuck> {
@@ -26,9 +27,15 @@ impl Bot {
         for (k, _) in &plan.pieces {
             *need.entry(k.as_str()).or_default() += 1;
         }
+        if plan.linked {
+            *need.entry(INLET_COVER).or_default() += 1;
+        }
         let need: Vec<(String, u32)> = need.into_iter().map(|(k, n)| (k.to_owned(), n)).collect();
         self.supply(&need, 1, depth)?;
-        let wet = line.first().is_some_and(|s| is_vein_pump(&s.machine));
+        // 支线在前：源头先投料。顺序和版面里的主格一致。
+        let stages: Vec<&Stage> = line.side.iter().chain(&line.main).collect();
+        let counts: Vec<u32> = side.iter().chain(counts).copied().collect();
+        let wet = stages.iter().any(|s| is_vein_pump(&s.machine));
         let pumps = plan.pieces.iter().filter(|p| p.0 == SHORE_PUMP).count() as u32;
         let laid = self.fill_buckets(pumps).and_then(|()| {
             if steam {
@@ -45,7 +52,7 @@ impl Bot {
             Some(at) => self.fire(origin.offset(at)),
             None => Ok(()),
         };
-        let made = fired.and_then(|()| self.work_line(origin, &plan, line, counts, w, depth));
+        let made = fired.and_then(|()| self.work_line(origin, &plan, &stages, &counts, w, depth));
         self.claim(origin, &plan, false);
         let cleared = self.tear_down(origin, &plan.pieces);
         made.and(cleared)
@@ -55,7 +62,7 @@ impl Bot {
         &mut self,
         origin: BlockPos,
         plan: &Layout,
-        line: &[Stage],
+        line: &[&Stage],
         counts: &[u32],
         w: &Way,
         depth: u32,
@@ -132,8 +139,9 @@ impl Bot {
         key: &str,
         depth: u32,
     ) -> Result<(), Stuck> {
-        let column = self.column_placed(origin, machine);
-        for p in column {
+        // 支线的电往北接，主线往南。
+        let south = if machine.z < origin.z { -1 } else { 1 };
+        for p in (1..=4).map(|step| machine.offset([0, 0, south * step])) {
             if crate::rigs::strip_ns(self.name(p)) == FREE_SOURCE {
                 // 默认四档，右键一下升一档，八档一圈。
                 let clicks = (station_tier(key) + 4) % 8;
@@ -145,12 +153,6 @@ impl Bot {
             }
         }
         self.stoke(machine, depth)
-    }
-
-    fn column_placed(&self, origin: BlockPos, machine: BlockPos) -> Vec<BlockPos> {
-        (1..=4)
-            .map(|z| BlockPos::new(machine.x, origin.y, origin.z + z))
-            .collect()
     }
 
     /// 右键放料，放不进去的走窗口。

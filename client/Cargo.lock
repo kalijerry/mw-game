@@ -2283,6 +2283,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
@@ -2574,6 +2575,7 @@ dependencies = [
  "mw-logistics",
  "mw-millrace",
  "mw-payload",
+ "mw-plating",
  "mw-power",
  "mw-sandbox",
  "mw-save",
@@ -2969,6 +2971,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",
@@ -3006,6 +3009,15 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-thermal",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-rail"
+version = "0.2.0"
+dependencies = [
+ "mw-railway",
+ "mw-runtime",
  "mw-world",
 ]
 
@@ -3135,6 +3147,7 @@ version = "0.2.0"
 dependencies = [
  "glam 0.29.3",
  "mw-command",
+ "mw-content",
  "mw-crew",
  "mw-factory-host",
  "mw-items",
@@ -3322,6 +3335,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-structure",
@@ -3398,6 +3412,10 @@ version = "0.2.0"
 dependencies = [
  "mw-world",
 ]
+
+[[package]]
+name = "mw-plating"
+version = "0.2.0"
 
 [[package]]
 name = "mw-play"
@@ -3523,6 +3541,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
+]
+
+[[package]]
 name = "mw-program"
 version = "0.2.0"
 dependencies = [
@@ -3560,6 +3585,13 @@ dependencies = [
  "mw-graphics",
  "mw-scene",
  "wgpu",
+]
+
+[[package]]
+name = "mw-railway"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

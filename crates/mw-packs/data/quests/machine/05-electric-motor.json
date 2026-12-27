@@ -852,8 +852,8 @@
       "tasks": [
         {
           "type": "signal",
-          "key": "made_fluid:waste_solvent",
-          "count": 2000
+          "key": "made:insulating_varnish/waste_solvent",
+          "count": 2
         }
       ],
       "rewards": [
@@ -1585,8 +1585,8 @@
       "tasks": [
         {
           "type": "signal",
-          "key": "made_fluid:waste_water",
-          "count": 4000
+          "key": "made:iron_dust/slag",
+          "count": 16
         }
       ],
       "rewards": [

@@ -1194,6 +1194,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-research",
  "mw-mod-seaport",
  "mw-mod-storage",
@@ -1445,6 +1446,7 @@ dependencies = [
  "mw-logistics",
  "mw-millrace",
  "mw-payload",
+ "mw-plating",
  "mw-player",
  "mw-power",
  "mw-sandbox",
@@ -1881,6 +1883,7 @@ dependencies = [
  "mw-plant-line",
  "mw-plant-parts",
  "mw-power",
+ "mw-process-window",
  "mw-runtime",
  "mw-world",
  "mw-yield",
@@ -1918,6 +1921,15 @@ dependencies = [
  "mw-runtime",
  "mw-structure",
  "mw-thermal",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-rail"
+version = "0.2.0"
+dependencies = [
+ "mw-railway",
+ "mw-runtime",
  "mw-world",
 ]
 
@@ -2129,6 +2141,7 @@ dependencies = [
  "mw-mod-plant",
  "mw-mod-power",
  "mw-mod-powerplant",
+ "mw-mod-rail",
  "mw-mod-reactor",
  "mw-mod-research",
  "mw-mod-seaport",
@@ -2214,6 +2227,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-plating"
+version = "0.2.0"
+
+[[package]]
 name = "mw-player"
 version = "0.2.0"
 dependencies = [
@@ -2276,6 +2293,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-process-window"
+version = "0.2.0"
+dependencies = [
+ "mw-yield",
+]
+
+[[package]]
 name = "mw-program"
 version = "0.2.0"
 dependencies = [
@@ -2301,6 +2325,13 @@ version = "0.2.0"
 dependencies = [
  "mw-rack",
  "mw-world",
+]
+
+[[package]]
+name = "mw-railway"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

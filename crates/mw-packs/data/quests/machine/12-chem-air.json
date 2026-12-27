@@ -107,7 +107,9 @@
      "count": 8
     }
    ],
-   "requires": ["machine:ar_compress"]
+   "requires": [
+    "machine:ar_compress"
+   ]
   },
   {
    "id": "machine:ar_argon",
@@ -138,7 +140,9 @@
      "count": 8
     }
    ],
-   "requires": ["machine:ar_compress"]
+   "requires": [
+    "machine:ar_compress"
+   ]
   },
   {
    "id": "machine:ar_recover",
@@ -148,8 +152,8 @@
     "en": "Cold recovery"
    },
    "desc": {
-    "zh": "用一部分液氮反过来预冷进气，不耗水，快一倍。勾选记下你接上了这条回路。",
-    "en": "Feed some liquid nitrogen back to precool: no water, twice as fast. Tick once the loop runs."
+    "zh": "用一部分液氮反过来预冷进气，不耗水，快一倍。",
+    "en": "Pre-cool the intake with some of the liquid nitrogen: no water, twice as fast."
    },
    "pos": [
     4,
@@ -157,7 +161,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:chilled_air/liquid_nitrogen",
+     "count": 8000
     }
    ],
    "rewards": [
@@ -212,8 +218,8 @@
     "en": "Oxidise with liquid oxygen"
    },
    "desc": {
-    "zh": "异丙苯改用液氧，反应快一倍。勾选记下你换了这道工序。",
-    "en": "Cumene oxidises twice as fast on liquid oxygen. Tick once switched."
+    "zh": "异丙苯改用液氧，反应快一倍。",
+    "en": "Oxidise cumene with liquid oxygen to double the rate."
    },
    "pos": [
     5,
@@ -221,7 +227,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "made_fluid:cumene_peroxide/liquid_oxygen",
+     "count": 4000
     }
    ],
    "rewards": [

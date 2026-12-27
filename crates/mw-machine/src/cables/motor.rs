@@ -4,14 +4,15 @@
 //!
 //! 结果只由方块摆法决定，不入档：每次重新接线后按当时的世界重算。
 
-use super::skeleton::{chunk_span, CableIndex};
+use super::marks::Marks;
+use super::skeleton::CableIndex;
 use super::CableMap;
 use crate::Factory;
-use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
+use mw_world::{BlockId, BlockPos, Face};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     Motor {
         pct: u32,
         class: u8,
@@ -20,59 +21,11 @@ enum Kind {
     Hot(u8),
 }
 
-#[derive(Default)]
-pub(super) struct Motors {
-    kinds: BTreeMap<BlockId, Kind>,
-    at: BTreeMap<BlockPos, Kind>,
-}
+pub(super) type Motors = Marks<Kind>;
 
 impl Motors {
-    pub(super) fn is_part(&self, block: BlockId) -> bool {
-        self.kinds.contains_key(&block)
-    }
-
     pub(super) fn is_motor_at(&self, pos: BlockPos) -> bool {
         matches!(self.at.get(&pos), Some(Kind::Motor { .. }))
-    }
-
-    pub(super) fn set(&mut self, pos: BlockPos, block: BlockId) -> bool {
-        match self.kinds.get(&block) {
-            Some(&kind) => self.at.insert(pos, kind) != Some(kind),
-            None => self.at.remove(&pos).is_some(),
-        }
-    }
-
-    pub(super) fn reconcile(&mut self, c: ChunkPos, chunk: &Chunk) -> bool {
-        if self.kinds.is_empty() {
-            return false;
-        }
-        let stale: Vec<BlockPos> = self
-            .at
-            .range(chunk_span(c))
-            .map(|(&p, _)| p)
-            .filter(|p| p.chunk() == c)
-            .collect();
-        let has = chunk.palette().iter().any(|b| self.kinds.contains_key(b));
-        if !has && stale.is_empty() {
-            return false;
-        }
-        let origin = c.origin();
-        let found: BTreeMap<BlockPos, Kind> = chunk
-            .iter()
-            .filter(|_| has)
-            .filter_map(|(l, b)| {
-                let pos = origin.offset([l.x.into(), l.y.into(), l.z.into()]);
-                self.kinds.get(&b).map(|&kind| (pos, kind))
-            })
-            .collect();
-        let mut changed = false;
-        for p in stale.into_iter().filter(|p| !found.contains_key(p)) {
-            changed |= self.at.remove(&p).is_some();
-        }
-        for (p, kind) in found {
-            changed |= self.at.insert(p, kind) != Some(kind);
-        }
-        changed
     }
 }
 
@@ -89,10 +42,10 @@ impl CableMap {
         self.motors.kinds.insert(block, Kind::Hot(class));
     }
 
+    /// 发光变体和原方块按同一种电机、热机器或电镀件算。
     pub(crate) fn alias_motor(&mut self, base: BlockId, variant: BlockId) {
-        if let Some(&kind) = self.motors.kinds.get(&base) {
+        if self.motors.alias(base, variant) | self.plating.alias(base, variant) {
             self.layout = None;
-            self.motors.kinds.insert(variant, kind);
         }
     }
 }

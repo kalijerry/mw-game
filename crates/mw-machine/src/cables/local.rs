@@ -58,6 +58,7 @@ impl Factory {
         self.power.bind(grid, &net, &tiers);
         grid.finish_topology();
         self.bind_motors(&nodes);
+        self.bind_plating();
         self.cables.layout = Some(Layout {
             nodes,
             joints,

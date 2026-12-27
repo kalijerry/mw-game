@@ -38,6 +38,7 @@ pub struct ResolverReading {
 #[derive(Clone, Default)]
 pub(crate) struct Kept {
     pub unit: Vec<u8>,
+    pub sequence: [u8; 2],
     pub owed: BTreeMap<u32, u64>,
 }
 
@@ -181,6 +182,7 @@ impl ResolverSite {
             keep.insert(pos);
             let row = rows.entry(pos).or_insert_with(|| {
                 let mut row = Row {
+                    sequence: [0; 2],
                     unit: new_unit(level, assembled.rings, &ids),
                     level,
                     ports: Vec::new(),
@@ -191,6 +193,7 @@ impl ResolverSite {
                     if let Err(e) = row.unit.restore(&kept.unit) {
                         eprintln!("存档里 {pos:?} 的解析炉读不出，按新建处理：{e}");
                     }
+                    row.sequence = kept.sequence;
                     row.owed = kept.owed;
                 }
                 row
@@ -214,13 +217,12 @@ impl ResolverSite {
         for pos in gone {
             if let Some(mut row) = rows.remove(&pos) {
                 mw_power::PowerClient::step(&mut row.unit, now, &[]);
-                for (item, n) in row.unit.take_products() {
-                    *row.owed.entry(item).or_default() += n;
-                }
+                row.collect(&ids);
                 self.pending.insert(
                     pos,
                     Kept {
                         unit: row.unit.snapshot(),
+                        sequence: row.sequence,
                         owed: row.owed,
                     },
                 );
