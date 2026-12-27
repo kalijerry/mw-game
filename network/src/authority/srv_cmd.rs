@@ -15,6 +15,7 @@ use mw_session::PlayerId;
 use mw_world::ChunkPos;
 pub(super) mod extra;
 pub(super) mod hold;
+pub(super) mod quests;
 mod receipt;
 pub(super) mod summon;
 pub(super) mod target;
@@ -132,6 +133,8 @@ pub enum ServerCommand {
     Summon(summon::SummonCmd),
     /// 停住、继续或单步推进整个世界。
     Tick(hold::TickOp),
+    /// 重读或导出任务书。
+    Quests(quests::QuestsOp),
     /// 按世界种子确定性定位结构（终境圣所或自然小村）。
     Locate(mw_cheats::LocateTarget),
     /// 查询或设置服务端世界难度。
@@ -187,6 +190,7 @@ impl ServerCommand {
             }),
             "forceload" => super::srv_cmd_forceload::parse_forceload(&parts[1..]),
             "tick" => hold::parse(&parts[1..]),
+            "quests" => quests::parse(&parts[1..]),
             "summon" => summon::parse(&parts[1..]),
             "locate" => parse_locate(&parts[1..]),
             "difficulty" => parse_difficulty(&parts[1..]),
@@ -202,7 +206,8 @@ impl ServerCommand {
             Self::Tp { .. } | Self::TpTo { .. } => CommandPerm::Tp,
             Self::For { cmd, .. } => cmd.required_perm(),
             Self::Cheat(c) if c.privileged() => CommandPerm::Creative,
-            Self::Cheat(_) | Self::Tick(_) | Self::Locate(_) | Self::Difficulty(None) => {
+            Self::Cheat(_) | Self::Tick(_) | Self::Quests(_) => CommandPerm::Player,
+            Self::Locate(_) | Self::Difficulty(None) => {
                 CommandPerm::Player
             }
             Self::Summon(_) | Self::Difficulty(Some(_)) => CommandPerm::Creative,
