@@ -31,13 +31,14 @@ cargo run --release --locked -p mw-autoplay -- --seed 2026 --out /tmp/autoplay.m
 
 `--works chip_shop` 走玩家的入口建一座厂房：把料放进工程仓和箱子，在终端上照图纸开工，飞行机搭完后在墙外摆水泵、蒸馏釜、电解机、发电机和管线，往进料口投料，等出料口出成品。代码在 `client/autoplay/src/works/`，每座厂墙外怎么接写在 `outside.rs` 的 `SPECS` 里。
 
-`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有三项：
+`--works` 可以用逗号连着跑几项，每项开一个超平坦世界。现在有四项：
 
 | 项 | 做到哪一步 |
 | --- | --- |
 | `chip_shop` | 照图纸建成芯片车间，送进蒸馏水、氢气、氧气、多晶硅和掩模基板，取到二档裸片 |
 | `particle_collector` | 摆收集器、接电，取到星际微粒 |
 | `catalyst_forge` | 搭小型催化熔炉、酿催化液、投料，炼出星熔合金 |
+| `light_omni` | 轻量版：下第一张自动合成订单、组装机合七件核心、工作台合万象仪，任务书记下终局 |
 
 出明细表（写进 `docs/design/content/volume/autoplay/`）：
 
@@ -112,6 +113,8 @@ python3 -B tools/playtest/autoplay_table.py /tmp/era --name 06-info --title 信�
 cargo run --release --manifest-path client/Cargo.toml -p mw-autoplay -- \
   --edition light --seed 2026 --out light.md
 ```
+
+`--works light_omni` 补上订单之后到终局的一段（超平坦世界，任务要“持有”的东西和核心直接用料开作弊发）。
 
 里程碑的件数照轻量版第一章主线的持有条件给，`goals_light/tests.rs` 核对订单任务的全部前置都有里程碑覆盖。最后一步摆一排库网、写一张木棍的工艺卡、下单，只认任务书记下的 `light:first_order`，手里拿到东西不算。`--from 里程碑` 在这张表上不能用来直接测最后一步：成品一次发完时背包放不下，有些持有条件记不上。
 

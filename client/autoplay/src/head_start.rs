@@ -70,6 +70,12 @@ impl Bot {
         Err(format!("/give {item} {n} 没收到"))
     }
 
+    /// 发一行房主指令。
+    pub(crate) fn cheat(&mut self, line: String) -> Result<(), Stuck> {
+        self.run_line("/cheats on".into())?;
+        self.run_line(line)
+    }
+
     /// 发一行指令，等它的回执。
     fn run_line(&mut self, line: String) -> Result<(), Stuck> {
         let seen = self.link.net.replies.len();
