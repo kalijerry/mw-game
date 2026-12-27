@@ -1,7 +1,7 @@
 //! 从 `bus` 拆出：`links`。
 
 use super::*;
-use mw_power::convert::ac_capacity;
+use mw_power::convert::AcRule;
 use std::collections::BTreeSet;
 
 impl Bus {
@@ -14,6 +14,7 @@ impl Bus {
         bus: &BTreeMap<BlockPos, usize>,
         attach: &BTreeMap<BlockPos, usize>,
         filtered: &impl Fn(BlockPos) -> bool,
+        ac: Option<AcRule>,
     ) -> (Vec<Link>, BTreeMap<BlockPos, usize>) {
         let lines = self.lines();
         let mut links = Vec::new();
@@ -38,9 +39,9 @@ impl Bus {
                     kind: LinkKind::Cable {
                         rated_tier: MAX_TIER,
                     },
-                    capacity: match lengths.get(&pos) {
-                        Some(&n) => ac_capacity(capacity, n),
-                        None => capacity,
+                    capacity: match (ac, lengths.get(&pos)) {
+                        (Some(rule), Some(&n)) => rule.capacity(capacity, n),
+                        _ => capacity,
                     },
                 });
             }
@@ -152,4 +153,38 @@ fn run_lengths(
         out.extend(run.into_iter().map(|p| (p, length)));
     }
     out
+}
+
+/// A busbar run that is too long to carry its rating.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BusRun {
+    /// Connected blocks in the run.
+    pub length: usize,
+    /// What the block at the asked position can still carry.
+    pub capacity: Power,
+    pub rated: Power,
+}
+
+impl Bus {
+    /// The derated run at `pos`, or beside it for a terminal. `None` when nothing is lost.
+    pub(in super::super) fn long_run(&self, pos: BlockPos, rule: AcRule) -> Option<BusRun> {
+        let lines = self.lines();
+        let at = match self.at.get(&pos)? {
+            BusBlock::Line { .. } => pos,
+            BusBlock::Terminal { .. } => Face::ALL
+                .iter()
+                .map(|&f| pos.neighbor(f))
+                .find(|q| lines.contains_key(q) && !self.is_direct(*q))?,
+            _ => return None,
+        };
+        let broken = broken_runs(&lines);
+        let lengths = run_lengths(&lines, &broken, |p| self.is_direct(p));
+        let (length, rated) = (*lengths.get(&at)?, lines.get(&at)?.0);
+        let capacity = rule.capacity(rated, length);
+        (capacity < rated).then_some(BusRun {
+            length,
+            capacity,
+            rated,
+        })
+    }
 }

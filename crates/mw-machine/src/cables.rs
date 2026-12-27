@@ -37,7 +37,7 @@ pub struct Network {
     pub driven: std::collections::BTreeSet<BlockPos>,
 }
 
-pub use bus::{BusBlock, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
+pub use bus::{BusBlock, BusRun, DOCK_CAPACITY, MAX_SPAN, REMOTE_CAPACITY};
 pub use bus_rules::REMOTE_UPKEEP;
 pub use converters::ConverterBlock;
 pub use health::GridHealth;
@@ -55,6 +55,8 @@ pub struct CableMap {
     meters: meter::Meters,
     bus: bus::Bus,
     converters: converters::Converters,
+    /// 这一局是否关掉交流母线的长度降容。
+    flat_busbars: bool,
     /// Grid nodes of paired remote stations, shared with the upkeep client.
     pub(crate) upkeep: bus_rules::Upkeep,
     layout: Option<local::Layout>,
@@ -161,6 +163,21 @@ impl CableMap {
 
     pub fn is_cable(&self, block: BlockId) -> bool {
         self.kinds.contains_key(&block)
+    }
+
+    /// Turn the length derating of alternating busbars off or back on.
+    pub fn set_flat_busbars(&mut self, flat: bool) {
+        self.layout = None;
+        self.flat_busbars = flat;
+    }
+
+    fn ac_rule(&self) -> Option<mw_power::convert::AcRule> {
+        (!self.flat_busbars).then(Default::default)
+    }
+
+    /// The derated busbar run at `pos`, if that run is too long for its rating.
+    pub fn long_bus_run(&self, pos: BlockPos) -> Option<BusRun> {
+        self.bus.long_run(pos, self.ac_rule()?)
     }
 
     /// Register a transformer block joining `high_tier` to the tier below it.

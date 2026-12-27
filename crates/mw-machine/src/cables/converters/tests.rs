@@ -91,9 +91,21 @@ fn a_long_alternating_run_loses_capacity_and_a_direct_one_does_not() {
         let cable = |k| matches!(k, LinkKind::Cable { .. });
         capacities(&map(&blocks), cable)[0]
     };
-    assert_eq!(run(AC), 750);
+    assert_eq!(run(AC), 1500);
     assert_eq!(run(DC), 30_000);
     let short: Vec<_> = (0..16).map(|x| (at(x, 1, 0), AC)).collect();
     let cable = |k| matches!(k, LinkKind::Cable { .. });
     assert_eq!(capacities(&map(&short), cable)[0], 3000);
+}
+
+#[test]
+fn a_long_run_says_how_much_it_still_carries_unless_the_rule_is_off() {
+    let blocks: Vec<_> = (0..1024).map(|x| (at(x, 1, 0), AC)).collect();
+    let mut long = map(&blocks);
+    let run = long.long_bus_run(at(5, 1, 0)).unwrap();
+    assert_eq!((run.length, run.capacity, run.rated), (1024, 1500, 3000));
+    long.set_flat_busbars(true);
+    assert!(long.long_bus_run(at(5, 1, 0)).is_none());
+    let cable = |k| matches!(k, LinkKind::Cable { .. });
+    assert_eq!(capacities(&long, cable)[0], 3000);
 }

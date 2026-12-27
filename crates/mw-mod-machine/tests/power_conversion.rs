@@ -77,11 +77,7 @@ fn silicon_slices_become_modules_and_a_low_tier_foundry_spoils_one() {
     let nitrogen = shop.fluid_id("nitrogen").unwrap();
     shop.set_recipe_choice(spot, Some(want.id)).unwrap();
     shop.with_machine(spot, |m| {
-        m.tanks_in[0]
-            .write()
-            .unwrap()
-            .fill(nitrogen, 500)
-            .unwrap();
+        m.tanks_in[0].write().unwrap().fill(nitrogen, 500).unwrap();
         for &(item, n) in &inputs {
             ItemIo::insert(m, item, n);
         }

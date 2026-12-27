@@ -52,17 +52,35 @@ pub fn harmonic_capacity(capacity: Power, unfiltered: usize) -> Power {
     capacity - capacity / 1000 * lost - capacity % 1000 * lost / 1000
 }
 
-/// 交流母线不降容的最长节数。
-pub const AC_FREE_LENGTH: usize = 256;
+/// 交流母线长度降容的参数，调手感只改这里的默认值。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AcRule {
+    /// 不降容的最长连通节数。
+    pub free_length: usize,
+    /// 再长也保得住的容量，占额定的千分比。
+    pub floor_permille: u64,
+}
 
-/// 一段连通的交流母线共 `length` 节时的可用容量：超过 [`AC_FREE_LENGTH`] 后按长度反比下降，
-/// 最低剩八分之一。
-pub fn ac_capacity(capacity: Power, length: usize) -> Power {
-    if length <= AC_FREE_LENGTH {
-        return capacity;
+impl Default for AcRule {
+    fn default() -> Self {
+        Self {
+            free_length: 512,
+            floor_permille: 125,
+        }
     }
-    let scaled = u128::from(capacity) * AC_FREE_LENGTH as u128 / length as u128;
-    (scaled as Power).max(capacity / 8)
+}
+
+impl AcRule {
+    /// 一段连通的交流母线共 `length` 节时的可用容量：超过 `free_length` 后按长度反比
+    /// 平缓下降，到 `floor_permille` 为止。
+    pub fn capacity(&self, rated: Power, length: usize) -> Power {
+        if length <= self.free_length {
+            return rated;
+        }
+        let scaled = u128::from(rated) * self.free_length as u128 / length as u128;
+        let floor = u128::from(rated) * u128::from(self.floor_permille) / 1000;
+        scaled.max(floor) as Power
+    }
 }
 
 #[cfg(test)]
@@ -89,8 +107,10 @@ mod tests {
 
     #[test]
     fn a_long_ac_run_loses_capacity() {
-        assert_eq!(ac_capacity(3000, 256), 3000);
-        assert_eq!(ac_capacity(3000, 1024), 750);
-        assert_eq!(ac_capacity(3000, 100_000), 375);
+        let rule = AcRule::default();
+        assert_eq!(rule.capacity(3000, 512), 3000);
+        assert_eq!(rule.capacity(3000, 513), 2994);
+        assert_eq!(rule.capacity(3000, 1024), 1500);
+        assert_eq!(rule.capacity(3000, 100_000), 375);
     }
 }

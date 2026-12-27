@@ -61,6 +61,9 @@ impl FactoryHost {
         )?;
         if let Some(h) = host.as_mut() {
             h.origin.plan = plan.clone();
+            let edition = mw_packs::Edition::of_packs(plan.ordered.iter().map(|m| m.id));
+            h.state
+                .set_flat_busbars(edition.settings().rules.flat_busbars);
             h.open_vault(plan, registry, tables, store);
             h.rev = rev;
             h.resume = match saved_chunks {

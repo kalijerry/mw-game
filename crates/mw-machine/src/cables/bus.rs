@@ -9,6 +9,7 @@ use mw_power::{rated_power, Link, LinkKind, Power, MAX_TIER};
 use mw_world::{BlockId, BlockPos, Chunk, ChunkPos, Face};
 use std::collections::BTreeMap;
 mod links;
+pub use links::BusRun;
 
 /// The longest straight run of plain bus blocks between two relays.
 pub const MAX_SPAN: usize = 64;

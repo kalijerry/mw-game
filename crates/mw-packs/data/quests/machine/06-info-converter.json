@@ -584,8 +584,8 @@
     "en": "Direct-current line"
    },
    "desc": {
-    "zh": "直流线不怕长，不用中继；线两头各要一座同档电网上的换流站。交流母线超过二百五十六节就开始掉容量，近距离直接铺电缆更划算。",
-    "en": "The direct line keeps full capacity at any length with no relays and needs a station at each end. Alternating busbars lose capacity past 256 blocks; over short distances cable is cheaper."
+    "zh": "直流线不怕长，不用中继；线两头各要一座同档电网上的换流站。交流母线超过五百一十二节就开始掉容量，近距离直接铺电缆更划算。",
+    "en": "The direct line keeps full capacity at any length with no relays and needs a station at each end. Alternating busbars lose capacity past 512 blocks; over short distances cable is cheaper."
    },
    "pos": [
     11,
