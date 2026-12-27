@@ -1,8 +1,7 @@
 {
-  "flare": ["biogas"],
   "dump_fluids": ["spent_broth", "chrom_waste"],
   "dump_items": ["dead_cells"],
-  "fluids": ["sterile_medium", "enzyme_broth", "lactic_broth", "spent_broth", "chrom_waste", "biogas"],
+  "fluids": ["sterile_medium", "enzyme_broth", "lactic_broth", "spent_broth", "chrom_waste"],
   "fluid_recipes": [
   {"key": "brew_nutrient_plain", "station": "chem_controller", "min_tier": 6, "items": [["log", 2]], "inputs": [["distilled_water", 1000], ["ammonia", 250]], "outputs": [["nutrient", 1000]], "time_ms": 8000, "energy": 160},
   {"key": "culture_strain", "station": "chem_controller", "min_tier": 6, "inputs": [["nutrient", 500], ["compressed_air", 500]], "outputs": [], "item_outputs": [["industrial_strain", 2]], "time_ms": 40000, "energy": 400},
