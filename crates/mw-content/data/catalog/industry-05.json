@@ -544,6 +544,60 @@
    "existing": [
     "base:plant_gauge"
    ]
-  }
- ]
+  },
+    {
+      "file": "content-plants",
+      "section": "36",
+      "listed_as": "base:mask_writer_t5",
+      "ids": [
+        "base:mask_writer_t5"
+      ],
+      "name": "掩模直写机",
+      "kind": "block",
+      "class": "structure",
+      "tier": "t5",
+      "role": "厂房内设备，把图形写到掩模基板上",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:mask_writer_t5"
+      ]
+    },
+    {
+      "file": "content-plants",
+      "section": "36",
+      "listed_as": "base:mask_blank",
+      "ids": [
+        "base:mask_blank"
+      ],
+      "name": "掩模基板",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "镀了铬、等着写图形的玻璃板",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:mask_blank"
+      ]
+    },
+    {
+      "file": "content-plants",
+      "section": "36",
+      "listed_as": "base:photomask",
+      "ids": [
+        "base:photomask"
+      ],
+      "name": "掩模版",
+      "kind": "item",
+      "class": "component",
+      "tier": null,
+      "role": "光刻机曝光用的图形底版，用几批就报废",
+      "origin": "circuits",
+      "phase": "first",
+      "existing": [
+        "base:photomask"
+      ]
+    }
+  ]
 }

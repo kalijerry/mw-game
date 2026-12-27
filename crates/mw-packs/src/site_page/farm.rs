@@ -139,8 +139,9 @@ fn manager(view: &FarmManagerView) -> SitePage {
         ),
     ];
     let mut actions = vec![
-        at("add_crop".into(), "module", "add crop".into()),
-        at("add_tree".into(), "module", "add tree".into()),
+        // 装模块走工厂的放入命令（扣背包），装满后不再给按钮。
+        act("put:farm_module_crop_t2:1", "", "", String::new()),
+        act("put:farm_module_tree_t2:1", "", "", String::new()),
         at("remove_module".into(), "module", "remove".into()),
         at("fertilize".into(), "supply", "4 0".into()),
         at("irrigate".into(), "supply", "0 1000".into()),

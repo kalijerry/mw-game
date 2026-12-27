@@ -50,6 +50,34 @@ impl ChunkStreamer {
         self.revoked.extend(out.removed);
     }
 
+    /// 撤销全部已加载的区块，用于重生、传送和换维度。效果和逐个 [`Self::revoke`] 一样，还没到的区块的旧标记也一并清掉，
+    /// 但各张表整张清空，也不给马上要撤的邻块排队。视距 32 有四万多块，逐个撤会让画面停 0.1 秒。
+    pub fn revoke_all(&mut self) {
+        let all: Vec<ChunkPos> = self.world.loaded().collect();
+        let gone = self.world.remove_chunks(&all);
+        for &pos in &all {
+            self.clean_cache.remove(pos);
+            self.metrics.on_unloaded(pos);
+            self.diag.remove(pos);
+        }
+        // 没有已加载的区块，就没有要算光、要建网格的，在途结果回来也不再认。
+        self.latest.clear();
+        self.lighting.clear();
+        self.mesh_step.clear();
+        self.estimated_mesh.clear();
+        self.finishes.forget_all();
+        self.wanting_mesh = mesh_queue::MeshQueue::new(ChunkPos::new(0, 0, 0));
+        self.deferred_mesh.clear();
+        self.boundary_light.clear();
+        self.interactive_dirty.clear();
+        self.waiting_light.forget_all();
+        let live = self.live.drain().map(|p| [p.x, p.y, p.z]);
+        self.revoked.extend(live);
+        // 释放几万块的内存也要几毫秒，不占主线程。
+        self.pool
+            .submit_with(crate::pool::Priority::Normal, move || drop(gone));
+    }
+
     /// 整个场景正在撤销，停止加载旧视野时也要逐帧交还已撤掉的网格。
     pub fn take_revoked(&mut self) -> Vec<[Coord; 3]> {
         std::mem::take(&mut self.revoked)

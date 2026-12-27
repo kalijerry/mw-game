@@ -24,7 +24,8 @@ UNTIERED = {  # parts of the pipe network that the shard tables do not list
     "small_driver": ("pearl", "machine", "gear", "amber"), "transfer_node": ("hull", "port", "swap", "violet"),
     "transfer_node_near": ("hull", "port", "arrow_out", "teal"), "transfer_node_even": ("hull", "port", "swap", "amber"),
     "route_node": ("hull", "port", "radar", "violet"),
-    "controller": ("hull", "control", "chip", "violet")}
+    "controller": ("hull", "control", "chip", "violet"),
+    "dispatch_controller": ("hull", "control", "radar", "amber")}
 PENDING = re.compile(r"sapling_|flora_|ruin_|survey_filter_panel")  # not placeable yet: they keep the old shell
 
 

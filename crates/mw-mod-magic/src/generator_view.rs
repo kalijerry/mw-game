@@ -63,11 +63,12 @@ impl FedByChest for GeneratorView {
 
 impl Needs for GeneratorView {
     fn need(&self) -> Option<(String, u32)> {
-        if self.kind != GeneratorKind::Decay {
+        if !self.kind.eats_essence() {
             return None;
         }
         let held = self.fuel.as_ref().map_or(0, |f| f.1);
-        let kind = Essence::ALL[self.turn as usize % Essence::ALL.len()];
+        let any = Essence::ALL[self.turn as usize % Essence::ALL.len()];
+        let kind = self.kind.only_essence().unwrap_or(any);
         (held < DECAY_CAP).then(|| (kind.key().to_owned(), DECAY_CAP - held))
     }
 }

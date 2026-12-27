@@ -194,6 +194,7 @@ impl LoadingScene {
             p.radius_h,
             p.settings.thread_auto,
         );
+        play.moving = crate::moving::Moving::stocked(p.rigs);
         if let Some(shelf) = self.hand {
             play.hand = crate::hand::Hand::with_shelf(shelf);
         }
