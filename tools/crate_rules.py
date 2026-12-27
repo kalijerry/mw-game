@@ -60,11 +60,13 @@ CRATES = {
     "mw-husbandry": ("crates/mw-husbandry", {"mw-genome", "serde", "serde_json"}),
     "mw-individual": ("crates/mw-individual", {"mw-genome", "mw-items"}),
     "mw-industry": ("crates/mw-industry", {"mw-core"}),
+    "mw-instrument": ("crates/mw-instrument", set()),
     "mw-items": ("crates/mw-items", {"mw-coord", "mw-enchant", "mw-gear", "mw-payload", "serde", "serde_json"}),
     "mw-journal": ("crates/mw-journal", set()),
     "mw-keymap": ("crates/mw-keymap", set()),
     "mw-lab": ("crates/mw-lab", set()),
     "mw-launch": ("crates/mw-launch", {"mw-coord"}),
+    "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
         "mw-core", "mw-items", "mw-logistics", "mw-payload", "mw-power", "mw-sandbox", "mw-save", "mw-world",

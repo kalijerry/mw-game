@@ -11830,6 +11830,26 @@
       "model": "faces",
       "rig": "drum_mill"
     },
+    "base:cryo_pipe": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
+    "base:cryo_pipe_vacuum": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:crystal_laser": {
       "emission": 0.35,
       "faces": {
@@ -20256,6 +20276,16 @@
         "front": "tech_brass_port_heat_amber_t2",
         "side": "tech_brass_port_heat_amber_t2",
         "up": "tech_brass_top_t2"
+      },
+      "model": "faces"
+    },
+    "base:helium_refrigerator_t6": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -30771,6 +30801,16 @@
       },
       "model": "faces",
       "rig": "saw_table"
+    },
+    "base:sc_magnet": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
     },
     "base:scaffold": {
       "faces": {
