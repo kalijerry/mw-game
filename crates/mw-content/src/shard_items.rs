@@ -49,6 +49,7 @@ mod recycle_recipes;
 mod refine_items;
 mod refinery_recipes;
 pub(crate) mod replaced;
+pub use replaced::electric_byproducts;
 mod report;
 mod research_recipes;
 pub(crate) mod retired;
