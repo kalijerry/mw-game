@@ -175,6 +175,7 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
+| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) |  |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
