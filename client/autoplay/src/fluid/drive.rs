@@ -1,6 +1,6 @@
 //! 蒸汽传动：取水机、小锅炉、蒸汽机摆一行，蒸汽机经变速箱带动流体线上的每台机器。
 //!
-//! 只管版面里传动和供汽那部分怎么排、锅炉怎么添煤。
+//! 只管版面里传动和供汽那部分怎么排、锅炉怎么添煤。支线排在主线北面，传动从西头绕过去。
 
 use super::layout::Layout;
 use super::{Stage, SHORE_PUMP};
@@ -90,6 +90,38 @@ pub(super) fn layout(line: &[Stage], shapes: &[Vec<[i32; 3]>]) -> Layout {
     plan
 }
 
+/// 给蒸汽线加一条支线：支线机器排在主线北面 z=-2（只接单格机器），末级对着第 `join_x` 格。
+/// 传动从主线背后那排绕过西头，到支线北面再排一行变速箱。末级接主线的那节管由调用方放。
+pub(super) fn branch(plan: &mut Layout, stages: &[Stage], join_x: i32) {
+    let xs: Vec<i32> = (0..stages.len() as i32)
+        .map(|i| join_x - 2 * (stages.len() as i32 - 1 - i))
+        .collect();
+    let back = plan.boiler.map_or(2, |b| b[2]) - 1;
+    let main = plan.cells().filter(|c| c[2] < back).map(|c| c[0]);
+    let west = main.chain(xs.iter().copied()).min().unwrap_or(0) - 1;
+    let gear = |x, z| ("gearbox".to_owned(), [x, 0, z]);
+    let mut pieces = Vec::new();
+    for (i, (stage, &x)) in stages.iter().zip(&xs).enumerate() {
+        if i > 0 {
+            pieces.push(("fluid_pipe".to_owned(), [x - 1, 0, -2]));
+        }
+        pieces.push((stage.machine.clone(), [x, 0, -2]));
+    }
+    let powered = stages.iter().zip(&xs).filter(|s| s.0.machine != SHORE_PUMP);
+    let east = powered.map(|s| *s.1).max().unwrap_or(west);
+    pieces.extend((west..=east).map(|x| gear(x, -3)));
+    pieces.extend((-2..back).map(|z| gear(west, z)));
+    let old: Vec<[i32; 3]> = plan.cells().collect();
+    pieces.extend(
+        (west..=0)
+            .map(|x| gear(x, back))
+            .filter(|g| !old.contains(&g.1)),
+    );
+    plan.pieces.extend(pieces);
+    // 支线在前：源头先投料。
+    plan.homes.splice(0..0, xs.iter().map(|&x| [x, 0, -2]));
+}
+
 /// 蒸汽线上等成品的时限：加上升温，再按供汽不足放宽。
 pub(super) fn patience(base: f64, machines: usize) -> f64 {
     WARM_UP + base * SLOW * machines as f64
@@ -101,5 +133,37 @@ impl Bot {
         self.face(at)?;
         // 从窗口放：右键投料要先在背包里分出一叠，刚摆完一串东西时容易和服务端对不上。
         self.insert(at, FUEL, FUEL_LOT)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stage(machine: &str) -> Stage {
+        Stage {
+            machine: machine.to_owned(),
+            product: String::new(),
+            items: Vec::new(),
+            inputs: Vec::new(),
+            ml_in: 0,
+            out: 1,
+        }
+    }
+
+    #[test]
+    fn a_side_branch_gets_its_own_gears_without_overlapping_the_main_line() {
+        let cell = vec![[0, 0, 0]];
+        let main = [stage("a"), stage("b")];
+        let mut plan = layout(&main, &[cell.clone(), cell]);
+        branch(&mut plan, &[stage(SHORE_PUMP), stage("c")], 2);
+        let mut cells: Vec<_> = plan.cells().collect();
+        let total = cells.len();
+        cells.sort_unstable();
+        cells.dedup();
+        assert_eq!(cells.len(), total);
+        // 支线在前，电解那级的北面要有变速箱。
+        assert_eq!(plan.homes[..2], [[0, 0, -2], [2, 0, -2]]);
+        assert!(plan.pieces.contains(&("gearbox".to_owned(), [2, 0, -3])));
     }
 }

@@ -75,12 +75,8 @@ impl Bot {
     }
 
     pub(super) fn layout(&self, line: &Plan) -> Layout {
-        if line.sides.is_empty() && self.free(FREE_SOURCE) == 0 && drive::fits(&line.main) {
-            let shapes = line.main.iter().map(|s| self.footprint(&s.machine));
-            let shapes: Vec<_> = shapes.collect();
-            let mut plan = drive::layout(&line.main, &shapes);
-            plan.pumps_last();
-            return plan;
+        if self.free(FREE_SOURCE) == 0 && self.steam_fits(line) {
+            return self.steam_layout(line);
         }
         let mut pieces = Vec::new();
         let mut homes = Vec::new();
@@ -136,6 +132,35 @@ impl Bot {
         for side in &line.sides {
             let pipe = ("fluid_pipe".to_owned(), [xs[side.join], 0, -1]);
             plan.pieces.push(pipe);
+        }
+        plan
+    }
+
+    /// 蒸汽带得动：档位够低；支线至多一条，而且都是单格机器。
+    fn steam_fits(&self, line: &Plan) -> bool {
+        let single = |s: &Stage| self.footprint(&s.machine).len() == 1;
+        line.sides.len() <= 1
+            && drive::fits(&line.main)
+            && line
+                .sides
+                .iter()
+                .all(|s| drive::fits(&s.stages) && s.stages.iter().all(single))
+    }
+
+    fn steam_layout(&self, line: &Plan) -> Layout {
+        let shapes = line.main.iter().map(|s| self.footprint(&s.machine));
+        let shapes: Vec<_> = shapes.collect();
+        let mut plan = drive::layout(&line.main, &shapes);
+        let joins: Vec<i32> = line.sides.iter().map(|s| plan.homes[s.join][0]).collect();
+        for (side, &x) in line.sides.iter().zip(&joins) {
+            drive::branch(&mut plan, &side.stages, x);
+        }
+        plan.pumps_last();
+        for (side, &x) in line.sides.iter().zip(&joins) {
+            plan.links.push(Link {
+                outlet: side.outlet,
+            });
+            plan.pieces.push(("fluid_pipe".to_owned(), [x, 0, -1]));
         }
         plan
     }

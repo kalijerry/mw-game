@@ -190,7 +190,9 @@ impl Bot {
                 self.uproot_body(at, item, [0, 0, d[2].signum()])
             } else if self.footprint(item).len() > 1 {
                 // 整机从北面拆：正面朝着这边，别的格挡不着。
-                self.go_north(at).and_then(|()| self.uproot(at, item))
+                // 主格瞄不到时，整件哪一格拆掉都算数。
+                let done = self.go_north(at).and_then(|()| self.uproot(at, item));
+                done.or_else(|_| self.uproot_body(at, item, [0, 0, -1]))
             } else {
                 // 南面那列电从南面拆：整件机器挡着北边看过来的视线。走不到就原地试。
                 if d[2] > 0 {
