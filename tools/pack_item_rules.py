@@ -129,10 +129,6 @@ death_compass | emblem violet ~heart
 overflow_void_kit | plaque violet target
 endgame_trophy_.* | trophy gold
 medal_warp_gate | emblem gold target
-warp_seg_structure | plaque slate grid
-warp_seg_power | coil amber
-warp_seg_control | card teal chip
-warp_seg_assembly | plaque violet gear
 gating_scrap|optical_scrap|.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
 ceramic_shell|fiber_preform|optical_fiber|(ingot|boule)_.*|.*_ingot|nickel_master_alloy | ingot ~steel
 wax_pattern|cast_blade|turbine_blade|waveguide_.*|laser_source|optical_module|slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel

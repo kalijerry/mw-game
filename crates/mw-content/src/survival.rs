@@ -110,6 +110,7 @@ pub fn reachable_with_fluids<'a>(
                 || (allowed(&r.station) && items.id(&r.station).is_some_and(|s| have.contains(&s)));
             if station_ok && r.ingredients().iter().all(|s| have.contains(&s.item)) {
                 have.insert(r.output.item);
+                have.extend(recipes.extras(&r.id).iter().map(|s| s.item));
             }
         }
         let built = |k: &&str| items.id(k).is_some_and(|i| have.contains(&i));

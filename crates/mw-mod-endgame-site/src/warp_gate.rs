@@ -4,7 +4,8 @@ use crate::warp_gate_aids::AidBlocks;
 use crate::warp_gate_cargo::WarpGateIds;
 use crate::warp_gate_client::{Client, Row, Shared, WarpMilestones};
 use mw_endgame::endgame_cls_reward::Medal;
-use mw_endgame::warp_gate::WarpSegment;
+use mw_endgame::warp_gate::sector::Sector;
+use mw_endgame::warp_gate::Refusal;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
@@ -165,8 +166,8 @@ impl WarpGateSite {
         let st = self.client.shared.read().unwrap_or_else(|e| e.into_inner());
         let row = st.rows.get(&pos)?;
         Some(WarpGateReading {
-            segments_mask: row.state.segments_mask(),
-            light: row.state.is_light(),
+            ring: *row.state.ring(),
+            demand: row.state.power_demand(row.grid_tier),
             aids: row.state.aids(),
             voyage: *row.state.voyage(),
             fuel: row.state.fuel(),
@@ -181,16 +182,14 @@ impl WarpGateSite {
         })
     }
 
-    /// 直接安装一个分段（供互动接口或测试调用）；未找到核心时返回 `false`。
-    pub fn install_segment(&mut self, pos: BlockPos, seg: WarpSegment) -> bool {
+    /// 直接把一件扇区件放进工位（供互动接口或测试调用）；没有核心时是 `None`。
+    pub fn place_sector(&mut self, pos: BlockPos, sector: Sector) -> Option<Result<u8, Refusal>> {
         let mut st = self
             .client
             .shared
             .write()
             .unwrap_or_else(|e| e.into_inner());
-        st.rows
-            .get_mut(&pos)
-            .is_some_and(|r| r.state.install_segment(seg))
+        st.rows.get_mut(&pos).map(|r| r.state.place(sector))
     }
 
     /// 直接向核心加注星核燃料。

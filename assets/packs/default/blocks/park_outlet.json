@@ -1,0 +1,12 @@
+{
+  "base:park_outlet": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_pearl_top",
+      "front": "tech_pearl_machine_box_in_slate",
+      "side": "tech_pearl_machine_box_in_slate",
+      "up": "tech_pearl_top"
+    },
+    "model": "faces"
+  }
+}

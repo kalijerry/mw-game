@@ -17,6 +17,10 @@ pub(super) struct RunSet {
     pub(super) cells: Cells,
     pub(super) stores: Stores,
     pub(super) moving: BTreeSet<BlockPos>,
+    /// 矿井设备的位置和种类；不存档，跟着方块走。
+    pub(super) gear: BTreeMap<BlockPos, usize>,
+    /// 其中传动直接碰到、在转的那些。
+    pub(super) driven: BTreeSet<BlockPos>,
     /// 每台采石机下次下挖的时刻；不存档，读档后重新数一个间隔。
     pub(super) due: BTreeMap<BlockPos, u64>,
     /// 上次走到哪个时刻，同一时刻不走两次。
@@ -26,6 +30,8 @@ pub(super) struct RunSet {
 impl RunSet {
     pub(super) fn power(&mut self, direct: &BTreeSet<BlockPos>) {
         self.moving = turned(&self.cells, direct);
+        let gear = self.gear.keys().filter(|p| direct.contains(p));
+        self.driven = gear.copied().collect();
     }
 
     /// 有货可走，或有在转的机械臂要看看身后。

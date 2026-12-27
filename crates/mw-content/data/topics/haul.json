@@ -1,0 +1,6 @@
+{
+ "machines": [
+  {"block": "base:haul_yard", "station": "plant_port", "tier": 1, "slots": 1, "width": 1, "input_cap": 512, "output_cap": 64},
+  {"block": "base:haul_pad", "station": "plant_port", "tier": 1, "slots": 1, "width": 1, "input_cap": 16, "output_cap": 256}
+ ]
+}

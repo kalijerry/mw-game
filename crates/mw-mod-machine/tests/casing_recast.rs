@@ -126,6 +126,7 @@ fn a_fifth_tier_casing_is_clad_in_titanium_under_nitrogen() {
     let nitrogen = shop.fluid_id("nitrogen").unwrap();
     let base = shop.items().id("casing_t4").unwrap().0;
     let out = shop.items().id("casing_t5").unwrap().0;
+    let welded = shop.items().id("welded_case_t5").unwrap().0;
     let want = shop
         .recipes_at(spot)
         .into_iter()
@@ -136,7 +137,8 @@ fn a_fifth_tier_casing_is_clad_in_titanium_under_nitrogen() {
     shop.with_machine(spot, |m| {
         m.tanks_in[0].write().unwrap().fill(titanium, 1000).unwrap();
         m.tanks_in[1].write().unwrap().fill(nitrogen, 2000).unwrap();
-        ItemIo::insert(m, base, 1)
+        ItemIo::insert(m, base, 1);
+        ItemIo::insert(m, welded, 1)
     })
     .unwrap();
     shop.advance(30_000).unwrap();

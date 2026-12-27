@@ -197,7 +197,7 @@
       "name": "机器人编队与发射批次",
       "chain": "机器人分型 → 编组干活 → 火箭分级总装 → 按窗口排批次",
       "quests": {"step": 0, "process": 4, "line": 5, "plant": 1},
-      "state": "部分",
+      "state": "能做出",
       "issue": 5437
     }
   ]

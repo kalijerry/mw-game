@@ -98,10 +98,14 @@ pub use mw_endgame::catalyst_milestones::{
 pub use mw_endgame::endgame_cls_reward::{Medal, Medals};
 pub use mw_endgame::gravity::{Grade, Phase, Press, Ring, RING_LIFE, STAGES};
 pub use mw_endgame::resolver::Blocked;
-pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES, SECTORS};
+pub use mw_endgame::warp_gate::commission::{Commission, CHARGE_STAGES};
+pub use mw_endgame::warp_gate::ring::{Berth, Ring as GateRing, CHECK_MS, HOIST_MS, MAX_OPEN};
+pub use mw_endgame::warp_gate::sector::{
+    side_of, Grade as SectorGrade, Sector, SectorKind, SECTOR_COUNT,
+};
 pub use mw_endgame::warp_gate::voyage::{contract, Voyage, VOYAGE_LEVELS, VOYAGE_MS};
 pub use mw_endgame::warp_gate::{
-    Aids, WarpGateBlocked, WarpSegment, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
+    Aids, Refusal, Side, WarpGateBlocked, WarpStep, WARP_FUEL_REQUIRED, WARP_POWER_TIER,
 };
 pub use resolver::{ResolverReading, ResolverSite};
 pub use resolver_parts::{
@@ -117,7 +121,7 @@ pub use vault_parts::VaultParts;
 pub use vault_signal::{VaultSignals, VAULT_SIGNAL_PORT};
 pub use view::EndgameView;
 pub use warp_gate::{FactoryVictory, WarpGateReading, WarpGateSite, WARP_GATE_CORE};
-pub use warp_gate_aids::{aid_offset, GATE_CHILLER, GATE_CRANE, GATE_SURGE_BANK};
+pub use warp_gate_aids::{aid_offset, chiller_offset, GATE_CHILLER, GATE_CRANE, GATE_SURGE_BANK};
 pub use warp_gate_cargo::WarpGateIds;
 pub use warp_gate_client::WarpMilestones;
 

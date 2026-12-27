@@ -1,0 +1,2 @@
+process_regulator | hull port switch amber
+control_room_panel | hull port switch amber

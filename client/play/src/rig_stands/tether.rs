@@ -7,9 +7,16 @@ use mw_scene::voxel::rig::{crowd::Stand, Look, Placed};
 
 /// 一段缆的造型，和段同高。
 const CABLE: &str = "tether_cable";
+/// 穿了导电芯的缆。
+const CORE_CABLE: &str = "tether_cable_core";
 /// 爬升器车架，和挂在下面的货舱。
 const CLIMBER: &str = "tether_climber_car";
 const POD: &str = "tether_climber_pod";
+const STATION: &str = "tether_waystation";
+/// 会车站上下这么多格以内，下行车让到旁边的侧线上。
+const SIDING_REACH: f64 = 16.;
+/// 侧线离缆多远，格。
+const SIDING: f64 = 3.;
 
 /// 一根缆要摆的全部造型。`find` 按名字给造型编号和它的格数。
 fn stands(
@@ -22,7 +29,7 @@ fn stands(
     let id = super::key(mw_world::BlockPos::new(x, y, z)) ^ 5;
     let base = DVec3::new(x as f64 + 0.5, y as f64, z as f64 + 0.5);
     let mut out = Vec::new();
-    let mut stand = |n: u64, name: &str, height: f64| {
+    let mut stand = |n: u64, name: &str, height: f64, aside: f64| {
         let Some((rig, size)) = find(name) else {
             return;
         };
@@ -31,7 +38,7 @@ fn stands(
             id: id.wrapping_add(n),
             rig,
             placed: Placed {
-                at: (base + DVec3::Y * height - middle).to_array(),
+                at: (base + DVec3::new(aside, height, 0.) - middle).to_array(),
                 turns: 0,
                 tilt: Quat::IDENTITY,
                 look: Look::Run,
@@ -44,15 +51,48 @@ fn stands(
     let [low, _] = mark.cable();
     for n in 0..mark.lowered {
         let height = low + f64::from(SEGMENT_TALL) * f64::from(n);
-        stand(8 + u64::from(n), CABLE, height);
+        let name = if mark.core { CORE_CABLE } else { CABLE };
+        stand(8 + u64::from(n), name, height, 0.);
     }
-    if mark.climber {
-        stand(0, CLIMBER, mark.height());
-        if mark.loaded() {
-            stand(1, POD, mark.height());
+    for (n, height) in mark.station_heights().enumerate() {
+        // 缆还没放到这个高度时会车站挂不上。
+        if height >= low {
+            stand(1_000 + n as u64, STATION, height, 0.);
+        }
+    }
+    // 在地面的几台叠在一处，只画一台。
+    let mut parked = false;
+    for (n, car) in mark
+        .cars
+        .iter()
+        .take(usize::from(mark.climbers))
+        .enumerate()
+    {
+        let gone = car.unwrap_or(0);
+        let height = mark.height(gone);
+        if car.is_none() && std::mem::replace(&mut parked, true) {
+            continue;
+        }
+        let aside = if gone > mark.total_ms {
+            siding(mark, height)
+        } else {
+            0.
+        };
+        stand(2_000 + n as u64, CLIMBER, height, aside);
+        if mark.loaded(gone) {
+            stand(3_000 + n as u64, POD, height, aside);
         }
     }
     out
+}
+
+/// 下行车在高度 `height` 处离缆多远。
+fn siding(mark: &TetherMark, height: f64) -> f64 {
+    let near = mark
+        .station_heights()
+        .map(|at| (at - height).abs())
+        .fold(SIDING_REACH, f64::min);
+    SIDING * (1. - near / SIDING_REACH)
 }
 
 impl VoxelGame {

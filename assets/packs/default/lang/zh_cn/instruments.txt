@@ -1,0 +1,16 @@
+ui.regulator.no_machine = 过程调节器：旁边没有能调节的机器
+ui.regulator.untuned = 调节器（{process}）：还没整定
+ui.regulator.title = 调节器（{process}）：波动 {ripple}‰，{effect}
+ui.regulator.gain = 比例
+ui.regulator.integral = 积分
+ui.regulator.damping = 阻尼
+ui.regulator.process.cooling = 制冷
+ui.regulator.process.distilling = 蒸馏
+ui.regulator.process.electrolysis = 电解
+ui.regulator.process.kiln = 窑炉
+ui.regulator.effect.steady = 很稳，快而省电
+ui.regulator.effect.plain = 和不装一样
+ui.regulator.effect.degraded = 抖动大，变慢费电
+ui.regulator.effect.tripped = 联锁停机
+play.factory.panel.run = 控制室：开车
+play.factory.panel.stop = 控制室：停车

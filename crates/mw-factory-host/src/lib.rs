@@ -28,6 +28,7 @@ mod compute;
 mod configure;
 mod configure_route;
 mod console_alarm;
+mod control_room;
 mod controllers;
 pub use cold::COLD_SHORT;
 pub use controllers::Restock;
@@ -68,6 +69,7 @@ mod modules;
 mod monitor;
 mod motion;
 mod mover;
+mod oilfield;
 mod optics_host;
 mod outage;
 mod output_tally;
@@ -87,13 +89,14 @@ mod pump_drive;
 mod pumped_store;
 mod radio_host;
 mod recipe_api;
+mod regulate;
 mod remote_use;
 mod residency;
 mod rigs;
 mod river_store;
 mod river_use;
 mod rules;
-pub use card::{CoolingCard, LineCard, SideTank, StorageCard};
+pub use card::{CoolingCard, LineCard, QuarryCard, SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
@@ -103,9 +106,18 @@ pub use mw_mod_contract::{
     Kind as ContractKind, LotView, OfficeState, OfficeView as ContractView, Sample, SiteState,
     SiteView as ContractSiteView,
 };
+pub use oilfield::OIL_SHORT;
 pub use rules::select_rule;
 mod contract;
+mod park;
+pub use mw_mod_utility::ParkView;
+pub use mw_mod_utility::SIGNALS as PARK_SIGNALS;
+pub use mw_mod_utility::{
+    Account as ParkAccount, Class as ParkClass, Part as ParkPart, Short as ParkShort,
+};
+pub use park::park_class;
 mod datacenter;
+mod haul;
 mod highbay;
 mod launch;
 mod railway;
@@ -138,6 +150,7 @@ mod state;
 mod state_save;
 mod station_view;
 mod stock_watch;
+pub use regulate::RegulationView;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
@@ -192,9 +205,14 @@ pub use mw_mod_factory::{
     RULE_PREFIX,
 };
 pub use mw_mod_factory::{
-    cover_item, inline_item, parse_cover, parse_inline, CoverWant, InlineWant, COVER_PREFIX,
+    cover_item, inline_item, parse_cover, parse_inline, parse_regulate, regulate_item, CoverWant,
+    InlineWant, COVER_PREFIX, REGULATE_MAX,
 };
-pub use mw_mod_factory::{parse_rail, RailSetting};
+pub use mw_mod_factory::{parse_haul, parse_rail, HaulSetting, RailSetting};
+pub use mw_mod_haul::{
+    LiftRefusal, Limit as HaulLimit, Stall as HaulStall, YardView, CARRIERS as HAUL_CARRIERS, JOBS,
+    MAX_PARTS,
+};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{BenchView, HallView, PortKind as PlantPort};
@@ -211,6 +229,7 @@ pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_flows, plant_makes, plant_names, plant_steps, PlantStep};
 mod demand_work;
 pub use demand_work::{all_work, Work};
+pub use mw_mod_tether::MAX_CLIMBERS;
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
 pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};

@@ -2,6 +2,7 @@
 
 use mw_endgame::endgame_cls_reward::Medal;
 use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::ring::Ring;
 use mw_endgame::warp_gate::voyage::Voyage;
 use mw_endgame::warp_gate::{Aids, WarpGateBlocked, WarpStep};
 use mw_world::BlockPos;
@@ -9,10 +10,10 @@ use mw_world::BlockPos;
 /// 一座跃迁门核心的只读视图。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WarpGateReading {
-    /// 已安装分段位掩码（低 4 位）。
-    pub segments_mask: u8,
-    /// 结构段是不是轻段。
-    pub light: bool,
+    /// 环上各位置和四个工位。
+    pub ring: Ring,
+    /// 按眼下的工装和电网档位要申请的功率。
+    pub demand: u64,
     /// 门周围摆着的工装。
     pub aids: Aids,
     /// 远航合同进度。
@@ -21,7 +22,7 @@ pub struct WarpGateReading {
     pub fuel: u64,
     /// 眼下该走的一步；缺料或已激活时没有。
     pub step: Option<WarpStep>,
-    /// 各段验收、试点火与充能的进度。
+    /// 合环后的试点火与充能进度。
     pub commission: Commission,
     /// 门下有没有场缓冲器。
     pub buffered: bool,

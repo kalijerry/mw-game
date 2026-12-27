@@ -149,6 +149,10 @@ impl FactoryState {
         // 大堆芯不在合格的反应堆厂房里时限了功率，让玩家知道为什么。
         let (state, reason) = plant_reason(&self.powerplants, pos).unwrap_or((state, reason));
         let reason_item = missing_part(&self.powerplants, pos).or(reason_item);
+        let oil = ind.well_shortfall(pos);
+        let oil = oil.filter(|_| state == WindowState::Running);
+        let reason = oil.as_ref().map_or(reason, |_| crate::OIL_SHORT);
+        let reason_item = oil.or(reason_item);
         let (progress, energy, inputs, outputs) = machine.unwrap_or_default();
         Some(MachineWindow {
             rev,

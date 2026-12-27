@@ -21,11 +21,16 @@ impl MachineModel for Adapter {
         &mut self.slots
     }
     fn gauge(&self, index: usize) -> (u64, u64) {
-        self.gauges.get(index).copied().unwrap_or((0, 1))
+        let tank = || self.tank_levels.get(index.checked_sub(2)?).copied();
+        self.gauges
+            .get(index)
+            .copied()
+            .or_else(tank)
+            .unwrap_or((0, 1))
     }
     fn accepts(&self, slot: usize, item: ItemId) -> bool {
         match self.shape {
-            Shape::Machine => slot < IN_SLOTS,
+            Shape::Machine => slot < self.cells.inputs,
             Shape::Fuel => self.fuels.contains(&item),
             Shape::Free => false,
         }
@@ -86,9 +91,10 @@ impl Adapter {
         };
         let input = match self.shape {
             Shape::Fuel => totals(&self.slots, 0..1),
-            _ => totals(&self.slots, 0..IN_SLOTS),
+            _ => totals(&self.slots, 0..self.cells.inputs),
         };
-        let output = totals(&self.slots, IN_SLOTS..IN_SLOTS + OUT_SLOTS);
+        let Cells { inputs, outputs } = self.cells;
+        let output = totals(&self.slots, inputs..inputs + outputs);
         Deltas {
             put: diff(input.clone(), &self.shown_in, true),
             // 油箱格只是中转，没有“存货”可取回。

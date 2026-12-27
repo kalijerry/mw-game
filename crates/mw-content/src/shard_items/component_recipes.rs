@@ -121,9 +121,24 @@ pub fn component_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         if exists(piece) && need.iter().all(|(k, _)| exists(k)) {
             let id = format!("{PROVISIONAL_PREFIX}line_{piece}");
             out.push(row(id, &line_station(6), piece, 4, &need, ASSEMBLY_MS));
+            out.extend(prime_line(exists, piece, &need));
         }
     }
     out
+}
+
+/// 优级驱动件代替普通五档驱动件做六档驱动件，一批省四分之一的电。
+fn prime_line(exists: &impl Fn(&str) -> bool, piece: &str, need: &[(&str, u64)]) -> Option<Value> {
+    if piece != "drive_t6" || !exists("drive_t5_prime") {
+        return None;
+    }
+    let need: Vec<_> = (need.iter())
+        .map(|&(k, n)| (if k == "drive_t5" { "drive_t5_prime" } else { k }, n))
+        .collect();
+    let id = format!("{PROVISIONAL_PREFIX}line_{piece}_prime");
+    let mut recipe = row(id, &line_station(6), piece, 4, &need, ASSEMBLY_MS);
+    recipe["energy"] = json!(ASSEMBLY_MS / STEP_MS * 3 / 4);
+    Some(recipe)
 }
 
 /// 高档执行件的总装：四件低一档执行件换上本档的杆和齿轮。

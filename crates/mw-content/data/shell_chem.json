@@ -3335,12 +3335,16 @@
     [
      "casing_t4",
      1
+    ],
+    [
+     "welded_case_t5",
+     1
     ]
    ],
    "inputs": [
     [
      "molten_titanium",
-     1000
+     500
     ],
     [
      "nitrogen",
@@ -3620,43 +3624,6 @@
    ],
    "time_ms": 10000,
    "energy": 400
-  },
-  {
-   "key": "polish_drive_t5",
-   "station": "electrolyzer_t3",
-   "items": [
-    [
-     "drive_t4",
-     1
-    ],
-    [
-     "motor_speed",
-     1
-    ],
-    [
-     "gear_titanium",
-     2
-    ],
-    [
-     "rod_titanium",
-     1
-    ]
-   ],
-   "inputs": [
-    [
-     "water",
-     1000
-    ]
-   ],
-   "outputs": [],
-   "item_outputs": [
-    [
-     "drive_t5",
-     1
-    ]
-   ],
-   "time_ms": 10000,
-   "energy": 1600
   },
   {
    "key": "plate_drive_t7",

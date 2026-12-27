@@ -76,6 +76,9 @@ impl VoxelUi {
         if game.is_controller(pos) {
             return self.show_controller(game, pos, config);
         }
+        if game.is_regulator(pos) {
+            return self.show_regulator(pos, config);
+        }
         // 直插过滤器和入口过滤一样是一行名单加规则卡片，走同一张名单页。
         let device = game.inline_device(pos);
         let inline_filter = device == Some(INLINE_FILTER);

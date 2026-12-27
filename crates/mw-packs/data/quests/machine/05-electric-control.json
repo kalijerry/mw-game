@@ -402,6 +402,72 @@
           "count": 16
         }
       ]
+    },
+    {
+      "id": "machine:process_regulator",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "整定一台机器",
+        "en": "Tune a process"
+      },
+      "desc": {
+        "zh": "过程调节器贴着电解槽、分馏塔控制器、冷水机组或窑炉放下，右键拧比例、积分、阻尼三个旋钮。波动压到很稳，机器快一成五、省电一成；拧过头会变慢，甚至联锁停机。各类工艺的合适位置不一样。",
+        "en": "Put a process regulator against an electrolyzer, tower controller, chiller or kiln and right click to set gain, integral and damping. A steady loop runs 15% faster on 10% less power; a bad one slows down or trips. Each process wants different settings."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "machine:stock_sensor"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "process_regulator",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:control_room",
+      "chapter": "machine:electric_control",
+      "title": {
+        "zh": "一键开停车",
+        "en": "Start up in order"
+      },
+      "desc": {
+        "zh": "控制室面板管周围 32 格内装了调节器的机器。右键一次停车、再一次开车，每两秒动一台：开车从离面板近的开始，停车从远的开始，所以摆放位置就是顺序。",
+        "en": "A control room panel runs every machine with a regulator within 32 blocks. Right click to stop, again to start, one every two seconds: startup goes near to far and shutdown far to near, so placement sets the order."
+      },
+      "pos": [
+        6,
+        4
+      ],
+      "requires": [
+        "machine:process_regulator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "control_room_panel",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "signal_wire",
+          "count": 16
+        }
+      ]
     }
   ]
 }

@@ -1,11 +1,16 @@
 //! 采石机下挖：只挖天然地表和矿石，别人搭的东西原样留着。
 //!
-//! 身后传送带送来的两样东西改变挖法，采石机一次只拿一个：
-//! - 充填料：能往下挖进充填段，那里只取金属矿，每取一块用一份充填料把空位填成石头；
-//! - 爆破药包：明采段快一倍，每取一块用一包，每四格有一格的矿石被炸碎收不回来。
+//! 明采段下面是深部（分层和限产规则见 [`mw_mine`]），只取金属矿，井口旁在转的扇风机、
+//! 水泵和提升机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
+//! 采石机一次只拿一个：
+//! - 充填料：连矿柱一起采，每取一块用一份充填料把空位填成石头；
+//! - 爆破药包：快一倍，每取一块用一包。明采段每四格丢一格；深部是分段采法，连矿柱一起炸，
+//!   每三格丢一格。本版本不分层时深部不能爆破。
 
+use super::run::RunSet;
 use super::Conveyor;
 use mw_logistics::quarry::{is_deep, offset, DIG_MS};
+use mw_mine::{interval_ms, is_pillar, lacking, sublevel_loses, Services};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, AIR};
 use std::collections::BTreeMap;
 
@@ -37,6 +42,8 @@ const BACKFILL: &str = "backfill";
 const CHARGE: &str = "mining_charge";
 /// 一次最多跳过几格空气或挖不动的，免得空洞里一口气扫完整列。
 const SKIPS: u32 = 25;
+/// 设备离井口最远几格。
+const REACH: mw_world::Coord = 2;
 
 /// 采石机认得的方块：明采段挖什么、充填段挖什么、回填用什么方块。
 #[derive(Default)]
@@ -69,9 +76,9 @@ impl Conveyor {
             .map(|(&p, c)| (p, c.back(p), is_deep(c.dug)))
             .collect();
         for (pos, back, deep) in hungry {
-            // 充填段用不上药包，不拿。
+            // 不分层的版本里充填段用不上药包，不拿。
             let [backfill, charge] = wanted;
-            let wanted = [backfill, charge.filter(|_| !deep)];
+            let wanted = [backfill, charge.filter(|_| !(deep && self.simple_mining))];
             let Some(belt) = set.cells.get_mut(&back).filter(|c| !c.arm) else {
                 continue;
             };
@@ -100,12 +107,20 @@ impl Conveyor {
         let mut edits = Vec::new();
         let mut set = self.shared.write().unwrap_or_else(|e| e.into_inner());
         let set = &mut *set;
+        let services: BTreeMap<BlockPos, Services> = set
+            .cells
+            .iter()
+            .filter(|(_, c)| c.digs)
+            .map(|(&p, _)| (p, self.services(set, p)))
+            .collect();
         for (&pos, cell) in set.cells.iter_mut().filter(|(_, c)| c.digs) {
+            let services = services[&pos];
             if !set.moving.contains(&pos) || cell.slots[0].is_some() {
                 set.due.remove(&pos);
                 continue;
             }
-            let due = set.due.entry(pos).or_insert(now_ms + DIG_MS);
+            let first = now_ms + interval_ms(DIG_MS, cell.dug, services);
+            let due = set.due.entry(pos).or_insert(first);
             if now_ms < *due {
                 continue;
             }
@@ -113,12 +128,16 @@ impl Conveyor {
             for _ in 0..SKIPS {
                 let index = cell.dug;
                 let filled = backfill.is_some() && cell.slots[1] == backfill;
+                // 不分层时深部不能爆破：拿着药包就丢掉，好接着拿充填料。
+                if self.simple_mining
+                    && is_deep(index)
+                    && charge.is_some()
+                    && cell.slots[1] == charge
+                {
+                    cell.slots[1] = None;
+                }
                 let blasting = charge.is_some() && cell.slots[1] == charge;
-                if is_deep(index) && !filled {
-                    // 充填段不能爆破：拿着药包就丢掉，好接着拿充填料。
-                    if blasting {
-                        cell.slots[1] = None;
-                    }
+                if self.simple_mining && is_deep(index) && !filled {
                     break;
                 }
                 let Some(target) = offset(index).map(|o| pos.offset(o)) else {
@@ -128,6 +147,9 @@ impl Conveyor {
                     break;
                 };
                 cell.dug += 1;
+                if is_deep(index) && !filled && !blasting && is_pillar(index) {
+                    continue;
+                }
                 let table = if is_deep(index) {
                     &self.ground.deep
                 } else {
@@ -137,7 +159,7 @@ impl Conveyor {
                     continue;
                 };
                 let mut left = AIR;
-                if is_deep(index) {
+                if is_deep(index) && filled {
                     let Some(fill) = self.ground.fill else {
                         break;
                     };
@@ -147,15 +169,60 @@ impl Conveyor {
                     cell.slots[1] = None;
                     blasted = true;
                 }
-                // 爆破每四格炸碎一格。
-                if !(blasting && index % 4 == 3) {
+                let lost = if is_deep(index) {
+                    sublevel_loses(index)
+                } else {
+                    index % 4 == 3
+                };
+                if !(blasting && lost) {
                     cell.slots[0] = Some(found);
                 }
                 edits.push((target, left));
                 break;
             }
-            *due = now_ms + if blasted { DIG_MS / 2 } else { DIG_MS };
+            let base = if blasted { DIG_MS / 2 } else { DIG_MS };
+            *due = now_ms + interval_ms(base, cell.dug, services);
         }
         edits
     }
+}
+
+impl Conveyor {
+    /// `at` 处采石机现在缺的东西（扇风机、水泵）；不缺、不是采石机或本版本不分层时为 `None`。
+    pub fn mine_lack(&self, at: BlockPos) -> Option<(bool, bool)> {
+        let set = self.read();
+        let cell = set.cells.get(&at).filter(|c| c.digs)?;
+        let lack = lacking(cell.dug, self.services(&set, at));
+        (lack.0 || lack.1).then_some(lack)
+    }
+
+    /// 本版本不分层时当作设备齐全。
+    fn services(&self, set: &RunSet, at: BlockPos) -> Services {
+        if self.simple_mining {
+            return Services {
+                fan: true,
+                pump: true,
+                hoist: true,
+            };
+        }
+        driven_near(set, at)
+    }
+}
+
+/// 井口 `at` 周围两格内、同层或高一层的设备里在转的那些。
+fn driven_near(set: &RunSet, at: BlockPos) -> Services {
+    let mut found = Services::default();
+    for p in &set.driven {
+        let [dx, dy, dz] = [p.x - at.x, p.y - at.y, p.z - at.z];
+        if dx.abs() > REACH || dz.abs() > REACH || !(0..=1).contains(&dy) {
+            continue;
+        }
+        match set.gear.get(p) {
+            Some(0) => found.fan = true,
+            Some(1) => found.pump = true,
+            Some(2) => found.hoist = true,
+            _ => {}
+        }
+    }
+    found
 }

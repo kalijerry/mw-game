@@ -1,0 +1,12 @@
+{
+  "base:heat_station": {
+    "emission": 0.35,
+    "faces": {
+      "down": "tech_pearl_top",
+      "front": "tech_pearl_machine_lines_amber",
+      "side": "tech_pearl_machine_lines_amber",
+      "up": "tech_pearl_top"
+    },
+    "model": "faces"
+  }
+}

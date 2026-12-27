@@ -64,6 +64,7 @@ pub(super) fn push_extra_items(
         .chain(super::superheavy_recipes::item_rows())
         .chain(super::quantum_recipes::item_rows())
         .chain(super::textile_recipes::item_rows())
+        .chain(super::era_gates::item_rows())
     {
         let key = row["key"].as_str().unwrap_or_default().to_owned();
         if !is_known(&key) && shell_keys.insert(key) {

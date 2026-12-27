@@ -120,10 +120,14 @@ def summary(items, steps, sources):
     return rows
 
 
+# 生存里本来就不该拿到手的：创造专用的两件、地形里的地热热源、炼钢时才有的两种样子。
+NOT_HELD = frozenset("vault_disk_creative creative_source geothermal_vent hot_steel cooling_steel".split())
+
+
 def missing(items, steps, sources):
-    """只核对生存物品，创造存储盘不计入缺失，也不作为原料。"""
+    """只核对生存物品；[`NOT_HELD`] 里的不计入缺失，也不作为原料。"""
     have, _ = eras(items, steps, sources)
-    return [(key, *items[key]) for key in items if key not in have and key != "vault_disk_creative"]
+    return [(key, *items[key]) for key in items if key not in have and key not in NOT_HELD]
 
 
 def blockers(items, steps, sources, least=5):

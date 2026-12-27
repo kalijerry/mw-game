@@ -3,7 +3,7 @@
 //! 操作台是一台没有配方的普通机器，所以管道、分拣和漏斗按机器的规则进出它的货格。
 
 use mw_machine::{Dropped, Factory};
-use mw_mod_factory::{parse_bay, parse_lane, parse_launch, parse_rail};
+use mw_mod_factory::{parse_bay, parse_haul, parse_lane, parse_launch, parse_rail};
 use mw_mod_highbay::{CraneView, DeskIo, HighBaySite, WarehouseView};
 use mw_world::{body::turned, delta3, BlockPos, BlockRegistry, Coord, World, WorldEvent};
 
@@ -111,6 +111,9 @@ impl FactoryState {
 
     /// 航线号、发货单和发射令现在能不能用在 `pos` 上；不是这几种设置为 `None`。
     pub(crate) fn order_fits(&self, pos: BlockPos, spec: &str) -> Option<bool> {
+        if parse_haul(spec).is_some() {
+            return Some(self.haul_view(pos).is_some());
+        }
         if let Some(setting) = parse_rail(spec) {
             return Some(self.rail_fits(pos, setting));
         }
@@ -131,6 +134,11 @@ impl FactoryState {
 
     /// 联机的航线号、发射令和发货单；不是这几种设置为 `None`。
     pub(crate) fn apply_order(&mut self, pos: BlockPos, spec: &str) -> Option<Result<(), String>> {
+        if let Some(setting) = parse_haul(spec) {
+            let set = self.set_haul(pos, setting);
+            let why = format!("{pos:?} 处改不了发运：不是发运场、数不对，或件还在路上");
+            return Some(set.then_some(()).ok_or(why));
+        }
         let rail = parse_rail(spec).map(|setting| self.set_rail(pos, setting));
         if let Some(set) = rail {
             let why = format!("{pos:?} 处改不了线路：不是货运车站、号太大，或车还在外面");

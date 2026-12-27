@@ -120,7 +120,7 @@ def shell_blocks():
     source = (CONTENT / "src/shard_items/groups.rs").read_text(encoding="utf-8")
     groups = table(source, "INDUSTRY_GROUPS")
     out = {}
-    unbuilt = retired("UNBUILT")
+    unbuilt = retired("UNBUILT") | unbuilt_topics()
     for group in groups:
         later_logistics = group.startswith(("logistics-", "tools-")) and "-later" in group
         later_logistics = later_logistics or group == "logistics-drawers"  # drawer cabinets (`logistics_blocks`)
@@ -175,7 +175,7 @@ def mining_device_blocks():
     return {
         "extractor_casing_t6": {"model": "faces", "faces": {"all": "tech_hull_shell_glow_t6"}},
         "extractor_casing_t7": {"model": "faces", "faces": {"all": "tech_hull_shell_glow_t7"}},
-        "extractor_controller": unit("tech_hull_top_t6", "tech_hull_control_beam_crystal_t6"),
+        "extractor_controller": unit("tech_hull_top_t6", "tech_hull_control_beam_violet_t6"),
         "lift_collector": unit("tech_hull_top_t7", "tech_hull_control_crane_glow_t7"),
         "lift_core": unit("tech_hull_top_t7", "tech_hull_control_orbit_glow_t7"),
         "rig_controller": unit("tech_hull_top_t2", "tech_hull_control_lines_glow_t2"),

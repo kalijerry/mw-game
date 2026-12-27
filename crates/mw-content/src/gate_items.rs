@@ -5,6 +5,31 @@ use crate::whole_machines::{parts_t7, Entry, Topic};
 
 const LINE: [(&str, u32); 6] = parts_t7(16, 8, 4);
 
+/// 吊装车组：吊机要带上吊装机、装校臂和推进组。
+const CRANE: [(&str, u32); 9] = with_tools(
+    parts_t7(48, 32, 8),
+    [("warp_lifter", 1), ("warp_rigger", 1), ("warp_pusher", 1)],
+);
+/// 检测车组：冷源车要带上对准传感环和运输车。
+const CHILLER: [(&str, u32); 8] = with_tools(
+    parts_t7(32, 16, 8),
+    [("warp_aligner", 1), ("warp_hauler", 1)],
+);
+
+/// 部件清单后面接上工装件。
+const fn with_tools<const N: usize, const M: usize>(
+    parts: [(&'static str, u32); 6],
+    tools: [(&'static str, u32); N],
+) -> [(&'static str, u32); M] {
+    let mut out = [("", 0); M];
+    let mut i = 0;
+    while i < M {
+        out[i] = if i < 6 { parts[i] } else { tools[i - 6] };
+        i += 1;
+    }
+    out
+}
+
 /// 编号、名字和配料。
 const MACHINES: [Entry; 22] = [
     ("gate_line_steel", "钢铁厂桁段专用线", &LINE),
@@ -26,8 +51,8 @@ const MACHINES: [Entry; 22] = [
     ("gate_line_car", "汽车厂运输车专用线", &LINE),
     ("gate_line_rocket", "火箭厂推进组专用线", &LINE),
     ("gate_line_air", "飞机厂吊装机专用线", &LINE),
-    ("gate_crane", "跃迁门吊机", &parts_t7(48, 32, 8)),
-    ("gate_chiller", "跃迁门冷源车", &parts_t7(32, 16, 8)),
+    ("gate_crane", "跃迁门吊机", &CRANE),
+    ("gate_chiller", "跃迁门冷源车", &CHILLER),
     ("gate_surge_bank", "跃迁门蓄能组", &parts_t7(96, 16, 16)),
 ];
 

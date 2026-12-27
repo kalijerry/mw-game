@@ -146,7 +146,9 @@ impl VoxelUi {
         let tones: Vec<_> = page.rows.iter().map(|(_, v)| tone(v)).collect();
         self.ui.ui.mark_site_rows(tones.clone());
         let acts = &self.site_at.as_ref().unwrap().actions;
-        let view = super::site_view::build_view(page, &rows, &tones, acts, self.ui.items());
+        let items = self.ui.items();
+        let held = |id| self.ui.player().inv.count(id);
+        let view = super::site_view::build_view(page, &rows, &tones, acts, items, &held);
         self.ui.ui.set_site_view(view);
         self.ui.ui.set_site_grid(cells.count());
     }

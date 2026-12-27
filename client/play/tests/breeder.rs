@@ -18,7 +18,10 @@ fn cycle_continues_the_existing_chapter() {
     problems.extend(book.quality());
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(book.chapters().len(), 1);
-    assert_eq!(book.quests().count(), 30);
+    // 不写死任务数（去重会删任务），只看两层并进了同一章。
+    let has = |id: &str| book.quests().any(|q| q.id == id);
+    assert!(has("machine:dry_store"), "原有章节的任务还在");
+    assert!(has("machine:cycle_first"), "增殖续篇的任务在");
 }
 
 #[test]

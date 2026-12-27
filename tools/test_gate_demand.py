@@ -65,6 +65,18 @@ class HandChains(unittest.TestCase):
         way = model.parse("\n".join(lines)).ways[0]
         self.assertEqual((way.inputs["cat"], "cat" in way.outputs), (1, False))
 
+    def test_leftover_ash_counts_as_makeable_but_farm_fluid_does_not(self):
+        # 草木灰只登记成烧原木的附带产物；牛奶没有做法，也不能当成世界里现成的。
+        lines = [
+            "raw\tlog",
+            "source\tash_plant\tPlant\tlog",
+            recipe("kiln", "glaze", 1, "ash_plant*2"),
+            "fluid\tvat\t\tfresh_milk*1000\tcheese*1\t\t1000\t0",
+        ]
+        plan, _ = run(lines, {"glaze": 3})
+        self.assertAlmostEqual(plan.raw["log"], 6)
+        self.assertNotIn("fluid:fresh_milk", model.natural(model.parse("\n".join(lines))))
+
     def test_dupe_loop_is_reported_and_not_used(self):
         lines = [
             "raw\tore",
@@ -81,7 +93,7 @@ class HandChains(unittest.TestCase):
 
 class SourceLists(unittest.TestCase):
     def test_side_prefixes_match_the_reachability_test(self):
-        text = (ROOT / "client/play/tests/era_parts.rs").read_text(encoding="utf-8")
+        text = (ROOT / "client/play/tests/era_parts/main.rs").read_text(encoding="utf-8")
         block = re.search(r"const SIDE: &\[&str\] = &\[(.*?)\];", text, re.S).group(1)
         self.assertEqual(tuple(re.findall(r'"(\w+)"', block)), model.SIDE)
 

@@ -64,6 +64,10 @@ impl FactoryHost {
             let edition = mw_packs::Edition::of_packs(plan.ordered.iter().map(|m| m.id));
             h.state
                 .set_flat_busbars(edition.settings().rules.flat_busbars);
+            h.state
+                .set_free_gathering(edition.settings().rules.free_gathering);
+            h.state
+                .set_simple_mining(edition.settings().rules.simple_mining);
             h.open_vault(plan, registry, tables, store);
             h.rev = rev;
             h.resume = match saved_chunks {

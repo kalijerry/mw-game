@@ -3,6 +3,10 @@
  "entries": [
   {"id": "base:forge_furnace_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
   {"id": "base:die_press_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
-  {"id": "base:heat_treat_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}}
+  {"id": "base:heat_treat_t3", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:case_welder_t4", "kind": "block", "tier": 4, "fields": {"class": "machine"}},
+  {"id": "base:case_welder_t5", "kind": "block", "tier": 5, "fields": {"class": "machine"}},
+  {"id": "base:run_in_bench_t4", "kind": "block", "tier": 4, "fields": {"class": "machine"}},
+  {"id": "base:run_in_bench_t5", "kind": "block", "tier": 5, "fields": {"class": "machine"}}
  ]
 }

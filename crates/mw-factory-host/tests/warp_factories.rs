@@ -1,4 +1,4 @@
-//! 跃迁门四段要的厂房成品，生存里沿整厂工序都做得出来。
+//! 跃迁门扇区件要的厂房成品，生存里沿整厂工序都做得出来。
 
 use std::collections::BTreeSet;
 
@@ -23,25 +23,33 @@ const GOODS: [&str; 14] = [
 ];
 
 #[test]
-fn warp_segment_factory_goods_are_producible() {
+fn warp_sector_factory_goods_are_producible() {
     let (items, mut recipes) = mw_content::endgame_items().unwrap();
     // `made` 记整厂工序出过的料；有的中间料只在厂里流转，物品表里没有。
     // 石灰石和铝土矿是世界里直接挖的。
     let mut made: BTreeSet<String> = ["limestone", "ore_bauxite"].map(String::from).into();
+    let stations = mw_content::station_book().unwrap();
     loop {
         let have = reachable(&items, &recipes, |_| true).unwrap();
         let mut added = false;
-        for step in mw_factory_host::plant_steps() {
+        // 工位配方和厂房工序的产物一样登记：投料齐了就算做得出。
+        fn owned(list: &[(&str, u32)]) -> Vec<(String, u32)> {
+            list.iter().map(|&(k, n)| (k.to_owned(), n)).collect()
+        }
+        let steps = mw_factory_host::plant_steps().map(|s| (owned(s.inputs), owned(s.outputs)));
+        let benches = stations.fluids().iter();
+        let benches = benches.map(|f| (f.items_in.clone(), f.items_out.clone()));
+        for (inputs, outputs) in steps.chain(benches) {
             let ready = |k: &str| have.contains(k) || made.contains(k);
-            if !step.inputs.iter().all(|(k, _)| ready(k)) {
+            if !inputs.iter().all(|(k, _)| ready(k)) {
                 continue;
             }
-            for &(out, count) in step.outputs {
-                if !made.insert(out.to_owned()) {
+            for (out, count) in outputs {
+                if !made.insert(out.clone()) {
                     continue;
                 }
                 added = true;
-                let Some(id) = items.id(out) else {
+                let Some(id) = items.id(&out) else {
                     continue;
                 };
                 recipes

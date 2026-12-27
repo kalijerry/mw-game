@@ -53,12 +53,13 @@ pub fn has_site_page(block: &str) -> bool {
             || super::dock::is_block(b)
             || super::bay::is_block(b)
             || super::contract::is_block(b)
+            || super::park::is_block(b)
             || super::bay::tether::is_block(b) =>
         {
             true
         }
         #[cfg(feature = "plant")]
-        b if super::rail::is_block(b) => true,
+        b if super::rail::is_block(b) || super::haul::is_block(b) => true,
         #[cfg(feature = "plant")]
         b if super::launch::is_block(b) => true,
         #[cfg(feature = "powerplant")]

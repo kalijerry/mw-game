@@ -132,6 +132,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。
 - `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
+- `park:high_steam`、`park:steam`、`park:hot_water`、`park:gas`、`park:air`：园区管廊的出口站收到这类流体时记。气柜存过半记 `park:holder_half`，放空记 `park:vented`，改分配顺序记 `park:priority`，用能账折合满 64、512 块煤记 `park:coal_64`、`park:coal_512`。管廊归全服，在线的每支队伍各记一份。
 - `voyage:ice_supplied`：返程空舱捎给前哨的冰按块数记，同样发给到货时在线的队伍。
 - `contract:signed`、`contract:sample`、`contract:batch`、`contract:swap`、`contract:crates`：工程合同签下一张、一套样品过检、一批过检、换购一个分项、一套成套箱封好时记一次。区域项目每期记 `contract:phase:<合同编号>:<期数>`，整张办完记 `contract:done:<合同编号>`；全表见 `crates/mw-mod-contract/src/lib.rs` 的 `SIGNALS`。合同归全服，在线的每支队伍各记一份。
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
@@ -143,6 +144,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `rail:trip/steam`、`rail:trip/diesel`、`rail:trip/electric`：这种机车拉的列车在远站卸空记一趟。铁路的几样归全服，在线的每支队伍各记一份。
 - `rail:on_time`：设了发车间隔的线路，起点站相邻两次发车正好差一班。间隔不超过 120 秒另记 `rail:fast`，连续 5 班另记 `rail:streak`。
 - `rail:full`、`rail:mixed`、`rail:heavy`：起点站满载、混编、8 节以上满载发车。`rail:meet`：列车在路上被别的车挡过之后继续开。`rail:busy`：发车时另有两列车在跑。`rail:express`：优先线路在别的车在跑时发车。以上都只记两站相隔至少 128 格的线路。
+- `haul:delivered/<transformer|section>`：大件运到就位座交货记一批；另按走法记 `haul:road` 或 `haul:water`、`haul:whole` 或 `haul:split`，两台抬吊记 `haul:tandem`。
 - `farm:breed`、`farm:synth`：温室里杂交出、合成出一粒种子记一次。
 - `farm:seed_bank`：把种子存进温室种子库记一次（按放入次数，不按粒数）。
 - `farm:gh_module`：给温室装上一个模块记一次，拆了再装也算。

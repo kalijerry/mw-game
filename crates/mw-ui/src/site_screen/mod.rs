@@ -7,6 +7,9 @@ mod bio;
 mod blueprint;
 mod blueprint_layout;
 mod chrome;
+mod console;
+mod console_layout;
+mod console_model;
 mod draw;
 mod essence;
 mod events;
@@ -24,6 +27,7 @@ mod tests_fixtures;
 #[cfg(test)]
 mod tests_layouts;
 
+pub use console_model::{Cell, ChoiceOption, ChoiceRow, ConsoleView, Meter};
 pub use model::{
     essence_color, BioCard, BioFactor, BioView, BlueprintItem, BlueprintView, EssenceChip,
     EssenceView, GeneralView, PowerUnitView, PowerView, ResearchNode, ResearchNodeState,
@@ -77,6 +81,8 @@ pub struct SiteScreen {
     pub(super) bp_mode_seg: SegmentedState,
     /// 其余专题的辅助滚动偏移。
     pub(super) sub_scroll: usize,
+    /// 控制台版面当前页签。
+    pub(super) tab: usize,
 }
 
 impl SiteScreen {
@@ -105,6 +111,7 @@ impl SiteScreen {
             bp_tab: SegmentedState::new(0),
             bp_mode_seg: SegmentedState::new(0),
             sub_scroll: 0,
+            tab: 0,
         }
     }
 
@@ -188,6 +195,7 @@ impl SiteScreen {
             SiteView::Bio(v) => self.rect = bio::panel_rect(self.size, v, self.buttons.len()),
             SiteView::Essence(v) => self.rect = essence::panel_rect(self.size, v, &self.buttons),
             SiteView::Trade(v) => self.rect = trade::panel_rect(self.size, v),
+            SiteView::Console(v) => self.rect = console::panel_rect(self.size, v, self.tab),
             SiteView::General(_) => {
                 (self.rect, self.shown) =
                     general::layout(self.size, self.rows.len(), self.buttons.len(), self.grid);
@@ -206,6 +214,7 @@ impl SiteScreen {
             self.first = old.first.min(self.rows.len().saturating_sub(self.shown));
             self.focus = old.focus.filter(|&i| i <= self.buttons.len());
             self.sub_scroll = old.sub_scroll;
+            self.tab = old.tab;
             if self.layout_kind() == old.layout_kind()
                 && self.layout_kind() == SiteLayout::Blueprint
             {
@@ -232,6 +241,7 @@ impl SiteScreen {
             SiteView::Bio(v) => bio::button_rect(self, v, i),
             SiteView::Essence(v) => essence::button_rect(self, v, i),
             SiteView::Trade(v) => trade::button_rect(self, v, i),
+            SiteView::Console(v) => console::button_rect(self, v, i),
             SiteView::General(_) => general::button_rect(self, i),
         }
     }

@@ -1,0 +1,53 @@
+use super::*;
+use mw_play::default_items;
+
+fn act(key: &str) -> SiteAction {
+    SiteAction {
+        key: key.to_owned().into(),
+        target: "".into(),
+        op: "".into(),
+        args: "".into(),
+    }
+}
+
+/// 装取按钮归成格子，当前项高亮，没归类的按钮和行都不丢。
+#[test]
+fn transfers_become_cells_and_nothing_is_dropped() {
+    let (items, _) = default_items().unwrap();
+    let key = |k: &str| SiteValue::Key(k.to_owned().into());
+    let words = |v: &str| SiteValue::Text(v.into());
+    let page = SitePage {
+        kind: "quantum_cabinet".into(),
+        rows: vec![
+            ("endgame_state".into(), key("running")),
+            ("q_next".into(), key("q_ratio")),
+            ("q_heat".into(), words("500 / 400")),
+            ("q_demand".into(), words("1800")),
+        ],
+        actions: Vec::new(),
+    };
+    let rows: Vec<String> = [
+        "状态：运行",
+        "下一道：材料配比",
+        "热：500 / 400",
+        "耗电：1800",
+    ]
+    .map(str::to_owned)
+    .into();
+    let actions = [
+        act("quantum_task:1"),
+        act("put:problem_tape:1"),
+        act("draw:problem_tape:3"),
+        act("something_else"),
+    ];
+    let actions: Vec<_> = actions.into_iter().collect();
+    let v = build(&page, &rows, &[], &actions, &items, &|_| 2);
+    assert_eq!(v.cells.len(), 1);
+    assert_eq!((v.cells[0].count, v.cells[0].have), (3, 2));
+    assert_eq!((v.cells[0].put, v.cells[0].take), (Some(1), Some(2)));
+    let task = &v.choices[0].options;
+    assert!(task[0].selected && task[1].action == Some(0) && task[2].action.is_none());
+    assert_eq!(v.meters[0].tone, Tone::Blocked);
+    assert_eq!(v.readouts, [("耗电".to_owned(), "1800".to_owned())]);
+    assert_eq!(v.extras, [3]);
+}

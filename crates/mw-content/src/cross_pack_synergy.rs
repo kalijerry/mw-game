@@ -142,11 +142,11 @@ pub const CROSS_PACK_SYNERGIES: &[SynergyEntry] = &[
     syn_entry!(
         "exp_freq_ctrl_t6",
         Expedition,
-        "part_freq_crystal",
+        "specialty_realm_4",
         "control_board_t6",
         20,
         10,
-        "外域定频晶振加快六级控制板校准。"
+        "雷纹晶簇加快六级控制板校准。"
     ),
     syn_entry!(
         "hus_propolis_alloy",

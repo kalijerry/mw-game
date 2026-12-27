@@ -34,7 +34,7 @@ fn endgame_site_layout_and_power_line_are_consistent() {
 }
 
 #[test]
-fn endgame_state_machine_requires_tier_five_segments_fuel_and_ten_seconds() {
+fn endgame_state_machine_requires_tier_five_sectors_fuel_and_ten_seconds() {
     let gate = BlockPos::new(1_000_000_000, 64, -1_000_000_000);
     let mut plan = EndgamePlan::new(gate);
     assert_eq!(plan.phase, EndgamePhase::CollectParticles);
@@ -46,8 +46,8 @@ fn endgame_state_machine_requires_tier_five_segments_fuel_and_ten_seconds() {
     plan.record_fuel(9);
     assert_eq!(plan.phase, EndgamePhase::SynthesizeFuel);
     plan.record_fuel(1);
-    assert_eq!(plan.phase, EndgamePhase::CraftSegments);
-    plan.mark_segments_ready();
+    assert_eq!(plan.phase, EndgamePhase::CraftSectors);
+    plan.mark_sectors_ready();
     assert_eq!(plan.phase, EndgamePhase::PlaceWarpGate);
     plan.mark_gate_placed(gate);
     assert_eq!(plan.phase, EndgamePhase::WireTierFivePower);
@@ -57,12 +57,14 @@ fn endgame_state_machine_requires_tier_five_segments_fuel_and_ten_seconds() {
     assert_eq!(plan.phase, EndgamePhase::WireTierFivePower);
     plan.set_grid_tier(5);
     assert_eq!(plan.phase, EndgamePhase::LoadGate);
-    assert_eq!(plan.missing_gate_loads().len(), 5);
+    assert_eq!(plan.missing_gate_loads().len(), 4);
 
-    for seg in WARP_SEGMENTS {
-        assert!(plan.load_segment(seg));
+    for sector in WARP_SECTORS {
+        for _ in 0..SECTORS_EACH {
+            assert!(plan.load_sector(sector));
+        }
     }
-    assert!(!plan.load_segment("unknown_segment"));
+    assert!(!plan.load_sector("unknown_sector"));
     assert_eq!(plan.phase, EndgamePhase::LoadGate);
     plan.load_fuel(WARP_FUEL_REQUIRED);
     assert!(plan.missing_gate_loads().is_empty());
@@ -78,7 +80,7 @@ fn endgame_state_machine_requires_tier_five_segments_fuel_and_ten_seconds() {
 
     // 恢复五档供电后补满余下时间即触发通关。
     plan.set_grid_tier(5);
-    assert!(plan.advance_charge(151_000, 165_000));
+    assert!(plan.advance_charge(WARP_CHARGE_MS - 4_000, 165_000));
     assert!(plan.is_victory());
     assert_eq!(plan.victory_at_ms, Some(165_000));
 }

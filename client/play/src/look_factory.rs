@@ -23,6 +23,16 @@ pub(crate) fn item_name(items: &ItemRegistry, key: &str) -> String {
         .map_or_else(|| key.to_owned(), crate::i18n::item_def_name)
 }
 
+/// 限产中的采石机缺什么。
+fn quarry_text(q: mw_factory_host::QuarryCard) -> String {
+    let key = match (q.no_fan, q.no_pump) {
+        (true, true) => "play.quarry.no_fan_no_pump",
+        (true, false) => "play.quarry.no_fan",
+        _ => "play.quarry.no_pump",
+    };
+    crate::i18n::tr(key)
+}
+
 impl VoxelGame {
     /// 机器窗口的状态行，和准星信息、联机窗口用同一套原因；那里没有机器为 `None`。
     pub fn machine_status(&self, pos: BlockPos, items: &ItemRegistry) -> Option<String> {
@@ -57,8 +67,10 @@ impl VoxelGame {
         items: &ItemRegistry,
     ) -> Vec<LookLine> {
         // 服务端回的窗口内容优先：联机端没有本机的机器域，不能先按它判空。
-        if let Some(Content::Machine(w)) = self.looked_content(pos) {
-            return self.window_lines(w, items);
+        match self.looked_content(pos) {
+            Some(Content::Machine(w)) => return self.window_lines(w, items),
+            Some(Content::Quarry(q)) => return vec![LookLine::brief(quarry_text(*q))],
+            _ => {}
         }
         Vec::new()
     }

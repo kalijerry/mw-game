@@ -1,6 +1,6 @@
-//! 版本：完整版和轻量版共用一套机器、材料和代码，只在数据上不同。
+//! 版本：完整版、轻量版和空岛版共用一套机器、材料和代码，只在数据上不同。
 //!
-//! 完整版就是现有数据。轻量版在清单里多一个只带数据的包（[`Edition::manifest`]），
+//! 完整版就是现有数据。轻量版和空岛版在清单里多一个只带数据的包（[`Edition::manifest`]），
 //! 随存档记录、进服握手核对；没有这条记录的世界是完整版。
 //! 宿主在全部玩法包的物品和配方装完后调用 [`Edition::apply`]。
 //! 数据写法见 `docs/guides/editions.md`。
@@ -79,21 +79,46 @@ const LIGHT_RECIPES: &[Overrides] = &[
         "endgame",
         include_str!("../data/editions/light/recipes/station.json"),
     ),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/eras.json"),
+    ),
+];
+
+/// 空岛版在轻量版差异之后再打的差异，按顺序应用。
+const SKY_RECIPES: &[Overrides] = &[
+    (
+        "machine",
+        include_str!("../data/editions/sky/recipes/start.json"),
+    ),
+    (
+        "machine",
+        include_str!("../data/editions/sky/recipes/sieve.json"),
+    ),
 ];
 
 /// 轻量版的任务层：`data/editions/light/quests/` 下每个文件一层，按文件名排序，由构建脚本收集。
 /// `00_reset.json` 排在最前，丢掉完整版的默认任务。
 const LIGHT_QUESTS: &str = include_str!(concat!(env!("OUT_DIR"), "/light_quests.json"));
 
+const SKY_QUESTS: &str = include_str!(concat!(env!("OUT_DIR"), "/sky_quests.json"));
+
 /// 拆出每一层的文字。构建时只拼接不校验，内容写错由 [`Edition::quest_layers`] 的调用方读层时报出。
 fn light_quests() -> &'static [String] {
     static LAYERS: OnceLock<Vec<String>> = OnceLock::new();
-    LAYERS.get_or_init(|| {
-        serde_json::from_str::<Vec<serde_json::Value>>(LIGHT_QUESTS)
-            .map(|layers| layers.iter().map(ToString::to_string).collect())
-            // 整段读不出时原样交出去，读层时会报错，不会悄悄变成没有任务。
-            .unwrap_or_else(|_| vec![LIGHT_QUESTS.to_owned()])
-    })
+    LAYERS.get_or_init(|| split_layers(LIGHT_QUESTS))
+}
+
+fn sky_quests() -> &'static [String] {
+    static LAYERS: OnceLock<Vec<String>> = OnceLock::new();
+    LAYERS.get_or_init(|| split_layers(SKY_QUESTS))
+}
+
+fn split_layers(joined: &str) -> Vec<String> {
+    serde_json::from_str::<Vec<serde_json::Value>>(joined)
+        .map(|layers| layers.iter().map(ToString::to_string).collect())
+        // 整段读不出时原样交出去，读层时会报错，不会悄悄变成没有任务。
+        .unwrap_or_else(|_| vec![joined.to_owned()])
 }
 
 const LIGHT_MANIFEST: PackManifest = PackManifest {
@@ -110,6 +135,11 @@ const LIGHT_MANIFEST: PackManifest = PackManifest {
     domains: &[],
 };
 
+const SKY_MANIFEST: PackManifest = PackManifest {
+    id: "edition_sky",
+    ..LIGHT_MANIFEST
+};
+
 /// 建世界时选定、之后不变的版本。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Edition {
@@ -118,17 +148,20 @@ pub enum Edition {
     Full,
     /// 轻量版：配方短，自动化来得早。
     Light,
+    /// 空岛版：虚空起始岛，轻量版配方再加筛矿和起步配方。
+    Sky,
 }
 
 impl Edition {
     /// 全部版本，按界面上的排列顺序。
-    pub const ALL: [Self; 2] = [Self::Full, Self::Light];
+    pub const ALL: [Self; 3] = [Self::Full, Self::Light, Self::Sky];
 
     /// 固定的文字标识，用在命令行参数和界面词条里。
     pub const fn id(self) -> &'static str {
         match self {
             Self::Full => "full",
             Self::Light => "light",
+            Self::Sky => "sky",
         }
     }
 
@@ -142,17 +175,19 @@ impl Edition {
         match self {
             Self::Full => None,
             Self::Light => Some(LIGHT_MANIFEST),
+            Self::Sky => Some(SKY_MANIFEST),
         }
     }
 
     /// 从玩法包标识认版本：装配计划、存档记录和服务端下发的清单都用它。
     pub fn of_packs<'a>(ids: impl IntoIterator<Item = &'a str>) -> Self {
-        let light = ids.into_iter().any(|id| id == LIGHT_MANIFEST.id);
-        if light {
-            Self::Light
-        } else {
-            Self::Full
-        }
+        ids.into_iter()
+            .find_map(|id| {
+                Self::ALL
+                    .into_iter()
+                    .find(|e| e.manifest().is_some_and(|m| m.id == id))
+            })
+            .unwrap_or_default()
     }
 
     /// 本版本的任务层，叠在各玩法包的任务之后、世界自定义层之前。
@@ -160,6 +195,7 @@ impl Edition {
         match self {
             Self::Full => &[],
             Self::Light => light_quests(),
+            Self::Sky => sky_quests(),
         }
     }
 
@@ -168,6 +204,7 @@ impl Edition {
         match self {
             Self::Full => settings::full(),
             Self::Light => settings::light(),
+            Self::Sky => settings::sky(),
         }
     }
 
@@ -178,11 +215,13 @@ impl Edition {
         catalog: &mut Catalog,
         enabled: impl Fn(&str) -> bool,
     ) -> Result<(), DataError> {
-        let list = match self {
-            Self::Full => &[],
-            Self::Light => LIGHT_RECIPES,
+        let (first, then): (&[Overrides], &[Overrides]) = match self {
+            Self::Full => (&[], &[]),
+            Self::Light => (LIGHT_RECIPES, &[]),
+            Self::Sky => (LIGHT_RECIPES, SKY_RECIPES),
         };
-        apply_list(list, catalog, enabled)
+        apply_list(first, catalog, &enabled)?;
+        apply_list(then, catalog, &enabled)
     }
 }
 

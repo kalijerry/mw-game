@@ -39,6 +39,8 @@ mod generator;
 mod gravity;
 #[cfg(feature = "farm")]
 mod greenhouse;
+#[cfg(feature = "plant")]
+mod haul;
 #[cfg(feature = "research")]
 mod industry_research;
 #[cfg(feature = "magic")]
@@ -63,6 +65,8 @@ mod magic_net;
 mod net_lab;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 mod overview;
+#[cfg(feature = "plant")]
+mod park;
 #[cfg(feature = "powerplant")]
 mod part;
 #[cfg(feature = "plant")]
@@ -108,9 +112,13 @@ pub use dock::dock_page;
 #[cfg(feature = "machine")]
 pub use endgame::{dense_works_page, endgame_page, hot_line_page, quantum_page};
 #[cfg(feature = "plant")]
+pub use haul::haul_page;
+#[cfg(feature = "plant")]
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use overview::add_machine_rows;
+#[cfg(feature = "plant")]
+pub use park::park_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
