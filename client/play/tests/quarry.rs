@@ -204,6 +204,19 @@ fn deep_ore_keeps_its_pillars_unless_backfilled() {
     }
 }
 
+/// 深部用药包是分段采法：矿柱上的矿也炸下来，但每三格采丢一格。
+#[test]
+fn sublevel_mining_takes_the_pillar_and_loses_some_ore() {
+    let mut fx = deep_world();
+    fx.put(PILLAR, "base:ore_iron");
+    fx.put(STOPE, "base:ore_iron");
+    feed(&mut fx, "mining_charge", 40);
+    fx.run(2000);
+    assert_eq!(fx.count("iron_ore"), 1);
+    assert!(fx.world.block(PILLAR) == Some(AIR));
+    assert!(fx.world.block(STOPE) == Some(AIR));
+}
+
 /// 井口旁装一台有水车带着的扇风机，同样的时间里挖得到更深处。
 #[test]
 fn a_driven_fan_keeps_the_deep_layers_at_full_speed() {

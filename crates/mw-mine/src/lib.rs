@@ -3,6 +3,7 @@
 //! 采石机正下方每层 [`LAYER`] 格。第 [`VENT_FROM`] 层起是深部，要扇风机；
 //! 第 [`DRAIN_FROM`] 层起还要水泵。深部每往下八层提升要多花时间，装了提升机就没有这一项。
 //! 深部不回填时按房柱法开采，留下矿柱（见 [`is_pillar`]）；回填了才能全采。
+//! 用药包则是分段采法：不留矿柱、快一倍，但有一部分矿石采丢了（见 [`sublevel_loses`]）。
 //! 数值全部暂定。
 
 /// 一层几格。
@@ -58,6 +59,11 @@ pub fn is_pillar(index: u32) -> bool {
     x % 2 == 0 && z % 2 == 0
 }
 
+/// 分段采法里这一格是不是采丢了：每三格丢一格。
+pub fn sublevel_loses(index: u32) -> bool {
+    index % 3 == 2
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,5 +101,11 @@ mod tests {
     fn room_and_pillar_leaves_nine_of_twenty_five() {
         let left = (0..LAYER).filter(|&i| is_pillar(at(40) + i)).count();
         assert_eq!(left, 9);
+    }
+
+    #[test]
+    fn sublevel_mining_takes_more_than_pillars_leave_but_less_than_fill() {
+        let got = (0..LAYER).filter(|&i| !sublevel_loses(at(40) + i)).count();
+        assert!(got > 25 - 9 && got < 25, "{got}");
     }
 }
