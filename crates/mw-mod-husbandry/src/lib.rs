@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 mod apiary;
+mod apiary_mods;
 mod around;
 mod coords;
 mod frames;
@@ -28,7 +29,7 @@ mod yield_rules;
 pub use apiary::{Apiary, ApiaryReadout};
 pub use around::{NEAR_BLOCKS, NEAR_RADIUS, SCAN_MS};
 pub use frames::{Fitted, Frames};
-pub use herds::{herd_species, Herds, MAX_ACTIVE_WILD};
+pub use herds::{herd_species, Herds, MAX_ACTIVE_WILD, RESTOCK_EVERY_MS};
 pub use hosted::{
     ApiarySite, ApiarySitesModule, ApiarySnapshot, APIARY_SITES_ID, INDUSTRIAL_BLOCK, WOOD_BLOCK,
 };
@@ -168,13 +169,7 @@ impl Module for HusbandryModule {
         reg.ids("entity", s.rules.animals.iter().map(|a| a.id.clone()))?;
         reg.ids(
             "item",
-            [
-                "base:creature_archive",
-                "base:bee_princess",
-                "base:bee_drone",
-                "base:bee_queen",
-            ]
-            .map(String::from),
+            ["base:creature_archive", "base:bee_drone", "base:bee_queen"].map(String::from),
         )?;
         b.system(s)
     }

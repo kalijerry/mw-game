@@ -1,0 +1,130 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_storage",
+      "title": {
+        "zh": "储能",
+        "en": "Storage"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "storage_array_controller",
+      "order": 133
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:array",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "储能阵列",
+        "en": "Storage array"
+      },
+      "desc": {
+        "zh": "单元决定容量，能量口决定充放功率。默认只收富余的免费电，也可改成让燃料机组为它充电。",
+        "en": "Cells set capacity, ports set power. It takes only spare free power unless you let fuel plants charge it."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "storage_array_controller"
+        },
+        {
+          "type": "have",
+          "item": [
+            "array_cell_t3",
+            "array_cell_t4",
+            "array_cell_t5",
+            "array_cell_t6",
+            "array_cell_t7"
+          ],
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:pumped",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "抽水蓄能",
+        "en": "Pumped storage"
+      },
+      "desc": {
+        "zh": "容量靠上水库的水量和落差，单位容量很便宜，但要地形。适合扛整夜。",
+        "en": "Capacity comes from the water held overhead and its height. Cheap per unit but needs terrain; good for a whole night."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pumped_station_controller_t2"
+        },
+        {
+          "type": "place",
+          "block": "turbine_unit_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_cell",
+      "chapter": "machine:power_storage",
+      "title": {
+        "zh": "燃料电池",
+        "en": "Fuel cell"
+      },
+      "desc": {
+        "zh": "电解水存下氢和氧，缺电时发回来。往返损耗大，好处是气罐想加多少就加多少，适合长时间备用。",
+        "en": "Electrolyse when power is spare, burn the hydrogen and oxygen later. Lossy, but tanks scale freely, so it suits long reserves."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:array"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fuel_cell_controller_t3"
+        },
+        {
+          "type": "have",
+          "item": [
+            "fuel_cell_stack_t3",
+            "fuel_cell_stack_t4"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 50
+        }
+      ]
+    }
+  ]
+}

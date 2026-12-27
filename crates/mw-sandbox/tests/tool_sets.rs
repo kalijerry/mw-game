@@ -27,13 +27,13 @@ fn every_material_has_a_craftable_tool_set() {
 #[test]
 fn tools_follow_legacy_items_and_keep_existing_pack_positions() {
     let (plain, _) = mw_sandbox::builtin().unwrap();
-    // 前面的主题共 290 项，旧工具后紧接爆破主题，万象仪排在工具组之前。
+    // 前面的主题共 290 项，旧工具后紧接爆破主题，万象仪和七件核心排在工具组之前。
     for (key, index) in [
         ("tnt", 126),
         ("sanctum_trophy", 288),
-        ("wooden_sword", 290),
-        ("wooden_hoe", 294),
-        ("shield_wood", 298),
+        ("wooden_sword", 297),
+        ("wooden_hoe", 301),
+        ("shield_wood", 305),
     ] {
         assert_eq!(plain.id(key), Some(mw_items::ItemId(index)), "{key}");
     }
@@ -46,8 +46,8 @@ fn tools_follow_legacy_items_and_keep_existing_pack_positions() {
     mw_sandbox::append_tool_tail(&mut catalog).unwrap();
     mw_sandbox::append_tool_tail(&mut catalog).unwrap();
     let (mixed, recipes) = catalog.build().unwrap();
-    assert_eq!(mixed.id("wooden_hoe"), Some(mw_items::ItemId(290)));
-    assert_eq!(mixed.id("wooden_sword"), Some(mw_items::ItemId(294)));
+    assert_eq!(mixed.id("wooden_hoe"), Some(mw_items::ItemId(297)));
+    assert_eq!(mixed.id("wooden_sword"), Some(mw_items::ItemId(301)));
     assert_eq!(mixed.len(), plain.len());
     assert_eq!(recipes.makers(mixed.id("iron_hoe").unwrap()).len(), 1);
 }
@@ -62,6 +62,6 @@ fn wooden_shield_pattern_makes_one_shield() {
         grid.cells
             .set(slot, Some(ItemStack::new(items.id(key).unwrap(), 1)));
     }
-    let made = grid.craft_once(&recipes).unwrap();
+    let made = grid.craft_once(&items, &recipes).unwrap();
     assert_eq!(made, ItemStack::new(items.id("shield_wood").unwrap(), 1));
 }

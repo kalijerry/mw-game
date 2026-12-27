@@ -7,6 +7,8 @@
 //! 数量与工时按档位递增，板和齿轮用所属时代的金属。编号前缀与机器配方相同，为 `shardm_shell_`。
 //! 盖厂房的结构件、采光件、过滤单元和排风扇另按批做，见 `building_recipes`。
 
+mod information_shells;
+
 use std::collections::BTreeSet;
 
 use serde_json::{json, Value};
@@ -17,6 +19,7 @@ use super::building_recipes::building_shell;
 use super::shell_era::{era_metal, shell_era, NOT_CRAFTED};
 use crate::content_shell::SHELL_JSON;
 use crate::data::Tier1;
+use information_shells::information_machine;
 
 /// 有升级链的同类机器：`(键中的类名, 一档机器的物品键)`。二档的前一档就是一档机器。
 const FAMILIES: &[(&str, &str)] = &[
@@ -168,6 +171,9 @@ fn wheel(key: &str) -> Option<Value> {
 /// 由水车、风车带动的一档加工机：用联动件和传动轴，不用继电器和电缆。
 const SHAFT_DRIVEN: &[&str] = &["washer_t1", "alloyer_t1"];
 
+/// 电气时代的传感和开关器件用真空管做逻辑件，不用继电器。
+const TUBE_LOGIC: &[&str] = &["sensor_stock", "threshold_switch"];
+
 fn assembled(key: &str) -> Value {
     let tier = shell_tier(key);
     let c = assembled_cost(tier);
@@ -175,6 +181,8 @@ fn assembled(key: &str) -> Value {
     let cable = format!("cable_t{tier}");
     let (logic, link) = if SHAFT_DRIVEN.contains(&key) {
         ("linkage", "drive_shaft")
+    } else if TUBE_LOGIC.iter().any(|k| key.starts_with(k)) {
+        ("vacuum_tube", cable.as_str())
     } else {
         ("circuit", cable.as_str())
     };
@@ -233,7 +241,10 @@ pub fn shell_recipes(
             }
             None => {
                 count.assembler += 1;
-                out.push(assembled(key));
+                out.push(
+                    information_machine(key, shell_tier(key), &mapped, exists)
+                        .unwrap_or_else(|| assembled(key)),
+                );
             }
         }
     }

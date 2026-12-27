@@ -1,9 +1,11 @@
 //! 执行一个触发器：条件、搬运和暂存的归还。
 
-use crate::{Controller, Store, MOVE_KINDS};
+mod dispatch;
+
+use crate::{Controller, Site, Store, MOVE_KINDS};
 use mw_logistics::store::ItemStore;
 use mw_logistics::{ItemId, Stack};
-use mw_program::{Move, Stmt, Test};
+use mw_program::{Move, Stmt};
 use mw_world::BlockPos;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
@@ -19,7 +21,9 @@ fn write(store: &Store) -> RwLockWriteGuard<'_, dyn ItemStore + 'static> {
 struct Run<'a> {
     sets: &'a BTreeMap<String, BTreeSet<u32>>,
     labels: &'a BTreeMap<BlockPos, String>,
-    resolve: &'a mut dyn FnMut(BlockPos) -> Option<Store>,
+    site: &'a mut dyn Site,
+    stopped: &'a mut BTreeSet<BlockPos>,
+    output: &'a mut u8,
     budget: &'a mut u32,
     held: &'a mut Vec<Stack>,
 }
@@ -37,7 +41,7 @@ impl Run<'_> {
                 if label != name {
                     continue;
                 }
-                if let Some(store) = (self.resolve)(pos) {
+                if let Some(store) = self.site.store(pos) {
                     if !out.iter().any(|s| Arc::ptr_eq(s, &store)) {
                         out.push(store);
                     }
@@ -190,17 +194,13 @@ impl Run<'_> {
                     }
                 }
                 Stmt::If(i) => {
-                    let stores = self.stores(&i.labels);
-                    let sets = self.sets;
-                    let have = sets
-                        .get(&i.filter.encode())
-                        .map_or(0, |set| self.count(&stores, set));
-                    let yes = match i.test {
-                        Test::Less => have < u64::from(i.n),
-                        Test::AtLeast => have >= u64::from(i.n),
-                    };
+                    let yes = self.holds(&i.check);
                     self.body(if yes { &i.then } else { &i.other });
                 }
+                Stmt::Switch { labels, on } => self.switch(labels, *on),
+                Stmt::Restock { item, upto } => self.restock(item, *upto),
+                Stmt::Feed(labels) => self.feed(labels),
+                Stmt::Emit(level) => *self.output = *level,
             }
         }
     }
@@ -209,7 +209,7 @@ impl Run<'_> {
 pub(crate) fn run(
     controller: &mut Controller,
     index: usize,
-    resolve: &mut dyn FnMut(BlockPos) -> Option<Store>,
+    site: &mut dyn Site,
     budget: &mut u32,
 ) {
     let Controller {
@@ -217,12 +217,16 @@ pub(crate) fn run(
         sets,
         labels,
         held,
+        stopped,
+        output,
         ..
     } = controller;
     let mut run = Run {
         sets,
         labels,
-        resolve,
+        site,
+        stopped,
+        output,
         budget,
         held,
     };

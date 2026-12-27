@@ -1,8 +1,13 @@
-//! 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面。
+//! 万象仪的能力规则：带在身上能飞、不掉饱食、不摔伤，空中失去后缓降到地面；
+//! 插入核心解锁复制样本和随身打开库网（见 [`Record`]）。
 //!
 //! 只定规则，不认背包、世界和网络。服务端用它裁定，客户端用同一份决定手感。
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+
+mod cores;
+
+pub use cores::{is_core, Record, Refusal, COPY_COOLDOWN_MS, CORES, MAX_INSERTED};
 
 /// 万象仪的物品键。
 pub const ITEM: &str = "omni_instrument";

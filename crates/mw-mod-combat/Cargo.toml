@@ -9,3 +9,4 @@ publish.workspace = true
 mw-behavior.workspace = true
 mw-runtime.workspace = true
 mw-combat.workspace = true
+mw-gear.workspace = true

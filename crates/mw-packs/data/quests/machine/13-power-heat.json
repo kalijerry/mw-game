@@ -1,0 +1,408 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_heat",
+      "title": {
+        "zh": "锅炉与燃机",
+        "en": "Boilers and engines"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "boiler_small_t0",
+      "order": 131
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:small_boiler",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "小锅炉",
+        "en": "Small boiler"
+      },
+      "desc": {
+        "zh": "固体燃料把水烧成蒸汽。煤比原木耐烧得多，原木适合开局或有林场时用。",
+        "en": "Burns solid fuel to turn water into steam. Coal lasts far longer than logs; logs suit early or farmed supply."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "boiler_small_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "machine:steam_engine",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "蒸汽机",
+        "en": "Steam engine"
+      },
+      "desc": {
+        "zh": "蒸汽换电。高档蒸汽机吃汽更快、出力更大，锅炉要先跟上。",
+        "en": "Turns steam into power. Higher tiers draw more steam for more output, so grow the boilers first."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:small_boiler"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "steam_engine_t0",
+            "steam_engine_t1",
+            "steam_engine_t2"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:steam_buffer",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "缓汽罐",
+        "en": "Steam tank"
+      },
+      "desc": {
+        "zh": "锅炉升温慢，缓汽罐替用汽方垫住起停的波动。",
+        "en": "Boilers heat up slowly. A tank rides through the starts and stops of whatever draws the steam."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:small_boiler"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "steam_tank_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:relief",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "泄压阀",
+        "en": "Relief valve"
+      },
+      "desc": {
+        "zh": "把多余的蒸汽排掉，接信号后可以决定什么时候排。排掉的就是烧掉的燃料。",
+        "en": "Vents surplus steam, on signal if you wish. Whatever it vents is fuel you paid for."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:steam_buffer"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "type": "place",
+          "block": "steam_relief_valve_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "machine:fuel_generator",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "燃料发电机",
+        "en": "Fuel generator"
+      },
+      "desc": {
+        "zh": "一台机器直接吃固体燃料发电，省掉水和蒸汽管路。只在电网缺电时更值得烧。",
+        "en": "One block from solid fuel to power, with no water or steam piping. Best kept for demand the free sources cannot meet."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "generator_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "machine:combustion_chamber",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "燃烧室",
+        "en": "Combustion chamber"
+      },
+      "desc": {
+        "zh": "同一块煤比燃料发电机多出约三分之一的电，出力也是三倍。要多方块外壳。",
+        "en": "About a third more energy from the same coal and three times the output, at the cost of a multiblock shell."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:fuel_generator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "combustion_chamber_controller_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:gas_generator",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "燃气发电机",
+        "en": "Gas generator"
+      },
+      "desc": {
+        "zh": "烧轻质气或燃料油，把石油线的副产变成电。燃料油能量是轻质气的两倍；排出的废气可以接去再烧一次蒸汽。",
+        "en": "Burns light gas or fuel oil from the oil line. Fuel oil carries twice the energy, and the exhaust can raise steam again."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "machine:fuel_generator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "gas_generator_t1",
+            "gas_generator_t2"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "machine:solar_boiler",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "日照锅炉",
+        "en": "Solar boiler"
+      },
+      "desc": {
+        "zh": "白天不烧燃料出蒸汽，夜里停。配缓汽罐，或让燃料锅炉接夜班。",
+        "en": "Steam with no fuel by day, nothing at night. Buffer it, or let a fired boiler take the night shift."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:steam_engine",
+        "machine:steam_buffer"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "solar_boiler_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 20
+        }
+      ]
+    },
+    {
+      "id": "machine:liquid_boiler",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "燃油锅炉",
+        "en": "Oil-fired boiler"
+      },
+      "desc": {
+        "zh": "烧燃料油，也能拿燃气发电机的废气烧汽。废气接过来就是联合循环，同样的燃料多出一份电。",
+        "en": "Runs on fuel oil or on gas generator exhaust. Pipe the exhaust in for a combined cycle: more power from the same fuel."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:steam_engine",
+        "machine:gas_generator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "boiler_firebox_liquid_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 12
+        }
+      ]
+    },
+    {
+      "id": "machine:incinerator",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "焚烧发电",
+        "en": "Waste to power"
+      },
+      "desc": {
+        "zh": "木屑、秸秆、焦油渣和塑料边角都能换电。出力小，主要价值是让废料不堵线。",
+        "en": "Sawdust, straw, tar residue and plastic scrap become power. Output is small; the point is that waste never backs up a line."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "incinerator_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:large_incinerator",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "大型焚烧炉",
+        "en": "Large incinerator"
+      },
+      "desc": {
+        "zh": "还能烧废溶剂，出灰从出料口走。能量口越多放电越快。",
+        "en": "Also takes spent solvent and drops ash from its outlet. More energy ports release the heat faster."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "requires": [
+        "machine:incinerator"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "incinerator_large_controller_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 30
+        }
+      ]
+    },
+    {
+      "id": "machine:turbine",
+      "chapter": "machine:power_heat",
+      "title": {
+        "zh": "大型汽轮机",
+        "en": "Steam turbine"
+      },
+      "desc": {
+        "zh": "叶轮决定最佳进汽量，偏离它效率就掉，叶轮也会磨损。按实际锅炉汽量选叶轮，不是越高级越好。",
+        "en": "The rotor sets the best steam flow; straying from it costs efficiency, and rotors wear. Match the rotor to your boilers, not the highest tier."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:liquid_boiler"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "turbine_controller_t3"
+        },
+        {
+          "type": "have",
+          "item": [
+            "turbine_rotor_iron",
+            "turbine_rotor_steel",
+            "turbine_rotor_titanium",
+            "turbine_rotor_refractory"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ingot_steel",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

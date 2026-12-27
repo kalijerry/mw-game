@@ -16,6 +16,9 @@ mod open_vault;
 
 impl Ui {
     pub fn open_recipes(&mut self, data: &Data) {
+        if let Some(q) = &mut self.quests {
+            q.returning = false;
+        }
         let mut screen = RecipeScreen::new(self.size, data.items);
         screen.book = self.dock.book.clone();
         self.screen = Screen::Recipes(Box::new(screen));

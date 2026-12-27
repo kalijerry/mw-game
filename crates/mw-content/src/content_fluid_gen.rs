@@ -16,6 +16,9 @@ impl Content {
         self.liquids
             .iter()
             .for_each(|&b| factory.power.register_liquid(b));
+        for &b in &self.heat_sources {
+            factory.power.register_heat(b);
+        }
         for &(b, mu) in &self.manual {
             factory.power.register_manual(b, mu);
         }
@@ -70,6 +73,7 @@ impl Content {
                 buffer: g.max_output * BUFFER_SECONDS * MILLI,
                 oxidizer: reagent(&g.oxidizer)?,
                 product: reagent(&g.product)?,
+                vent: g.product.as_ref().is_some_and(|p| p.vent),
             };
             let mut tanks_in = vec![g.tank_ml];
             if g.oxidizer.is_some() {
@@ -99,25 +103,34 @@ impl Content {
     }
 }
 
-/// `flow:N/D` as units per liquid cell.
-fn flow_model(text: &str) -> Result<FreeModel, ContentError> {
-    let parsed = text.strip_prefix("flow:").and_then(|r| r.split_once('/'));
+/// `N/D` as units per neighbouring cell.
+fn per_cell(text: &str, rest: &str) -> Result<(u32, u32), ContentError> {
+    let parsed = rest.split_once('/');
     match parsed.map(|(n, d)| (n.parse::<u32>(), d.parse::<u32>())) {
-        Some((Ok(num), Ok(den))) if den > 0 => Ok(FreeModel::Flow { num, den }),
-        _ => Err(ContentError(format!("bad flow model {text}"))),
+        Some((Ok(num), Ok(den))) if den > 0 => Ok((num, den)),
+        _ => Err(ContentError(format!("bad free model {text}"))),
     }
 }
 
-/// A generator's `free` field: none, `sun`, `wind`, `constant`, or `flow:N/D`.
+/// A generator's `free` field: none, `sun`, `wind`, `constant`, `flow:N/D` or `heat:N/D`.
 pub(crate) fn free_model(text: Option<&str>) -> Result<Option<FreeModel>, ContentError> {
-    match text {
-        None => Ok(None),
-        Some("sun") => Ok(Some(FreeModel::Sun)),
-        Some("wind") => Ok(Some(FreeModel::Wind)),
-        Some("constant") => Ok(Some(FreeModel::Constant)),
-        Some(other) if other.starts_with("flow:") => flow_model(other).map(Some),
-        Some(other) => Err(ContentError(format!("unknown free model {other}"))),
-    }
+    let Some(text) = text else {
+        return Ok(None);
+    };
+    Ok(Some(match text.split_once(':') {
+        None if text == "sun" => FreeModel::Sun,
+        None if text == "wind" => FreeModel::Wind,
+        None if text == "constant" => FreeModel::Constant,
+        Some(("flow", rest)) => {
+            let (num, den) = per_cell(text, rest)?;
+            FreeModel::Flow { num, den }
+        }
+        Some(("heat", rest)) => {
+            let (num, den) = per_cell(text, rest)?;
+            FreeModel::Heat { num, den }
+        }
+        _ => return Err(ContentError(format!("unknown free model {text}"))),
+    }))
 }
 
 /// Parse a machine's optional `world_input` field (`water_surface` or `daylight`).

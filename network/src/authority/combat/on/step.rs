@@ -93,13 +93,11 @@ impl AuthorityState {
                 continue;
             }
             if let Some(pos_mm) = self.wildlife.actor_record(id).map(|r| r.pose.pos_mm) {
+                spoils.push((pos_mm, suffocate::spoils_of(&self.wildlife, id, loot)));
                 self.wildlife.kill(id);
-                if loot > 0 {
-                    spoils.push((pos_mm, loot, 0));
-                }
             }
         }
-        self.land_suffocation_spoils(spoils)?;
+        self.land_mob_spoils(spoils)?;
         self.land_block_edits(edits);
         self.step_arrows(dt)?;
         let told = self.combat.as_mut().map(|c| std::mem::take(&mut c.told));

@@ -1,7 +1,8 @@
 //! 发电站控制台：方块认出来，读数从发电设备站点取，单机与服务端共用。
 
 use crate::FactoryState;
-use mw_mod_powerplant::{PartView, StationView};
+use mw_mod_machine::MachineOverview;
+use mw_mod_powerplant::{PartView, StationView, STATION_RADIUS};
 use mw_world::{BlockAccess, BlockPos, Coord, World};
 
 impl FactoryState {
@@ -37,5 +38,20 @@ impl FactoryState {
         self.powerplants
             .is_console(block)
             .then(|| self.powerplants.station(pos, |p| allowed([p.x, p.y, p.z])))
+    }
+
+    /// `pos` 处是控制台时给出它管得到的加工机器；不是为 `None`。`allowed` 同 [`Self::station_view`]。
+    pub fn machine_overview(
+        &self,
+        world: &World,
+        pos: BlockPos,
+        allowed: impl Fn([Coord; 3]) -> bool,
+    ) -> Option<MachineOverview> {
+        let block = world.block(pos)?;
+        self.powerplants.is_console(block).then(|| {
+            self.industry
+                .shop
+                .overview(pos, STATION_RADIUS, |p| allowed([p.x, p.y, p.z]))
+        })
     }
 }

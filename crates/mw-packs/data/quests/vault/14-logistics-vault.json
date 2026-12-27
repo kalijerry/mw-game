@@ -1,0 +1,1309 @@
+{
+  "chapters": [
+    {
+      "id": "vault:network",
+      "title": {
+        "zh": "库网",
+        "en": "Storage network"
+      },
+      "group": {
+        "zh": "物流与库网",
+        "en": "Logistics"
+      },
+      "icon": "vault_hub_core",
+      "order": 42
+    }
+  ],
+  "quests": [
+    {
+      "id": "vault:network_grinder",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "晶磨机",
+        "en": "Crystal grinder"
+      },
+      "desc": {
+        "zh": "库网材料从磨晶开始。",
+        "en": "Network materials start at the grinder."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_grinder"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite_dust",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "vault:network_dust",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "共振晶粉",
+        "en": "Resonite dust"
+      },
+      "desc": {
+        "zh": "存储组件和晶种都要它，备一批。",
+        "en": "Cells and seeds both need it; make a batch."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "vault:network_grinder"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_resonite_dust"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_charger",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "充能器",
+        "en": "Charger"
+      },
+      "desc": {
+        "zh": "充能共振晶靠挖太慢，充能器能稳定供应。",
+        "en": "Mining charged crystal is slow; the charger supplies it steadily."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_charger"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_charged",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "充能共振晶",
+        "en": "Charged resonite"
+      },
+      "desc": {
+        "zh": "终端、核心和高级处理器的关键料。",
+        "en": "Key to terminals, cores and higher processors."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "vault:network_charger"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_resonite_charged"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_stamper",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "压印机",
+        "en": "Stamper"
+      },
+      "desc": {
+        "zh": "压硅板、电路板和处理器。产线化之前想好三种处理器的比例。",
+        "en": "Stamps plates, boards and processors. Think about the ratio of the three before automating."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_stamper"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_ingot",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_silicon",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "硅板",
+        "en": "Silicon plate"
+      },
+      "desc": {
+        "zh": "在压印机上把硅晶锭压成硅板。路径、计数、编排三种处理器都要它，先备够一批再开工。",
+        "en": "Press silicon boules into plates on the stamper. All three processors use them, so stock up before starting."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "vault:network_stamper"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_silicon"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "vault:network_path",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "路径处理器",
+        "en": "Path processor"
+      },
+      "desc": {
+        "zh": "压出路径电路板，再配硅板和导线做成路径处理器。存储组件、终端和端口都要它，是用量最大的一种。",
+        "en": "Stamp a path board, then combine it with silicon and wire. Storage cells, terminals and ports all need it; it is the one you use most."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "vault:network_silicon"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_proc_path"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "vault:network_count",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "计数处理器",
+        "en": "Count processor"
+      },
+      "desc": {
+        "zh": "合成终端和容量相关件用。",
+        "en": "For crafting terminals and capacity parts."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "vault:network_silicon",
+        "vault:network_charged"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_proc_count"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_orch",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "编排处理器",
+        "en": "Orchestration processor"
+      },
+      "desc": {
+        "zh": "高级设备用，最贵。",
+        "en": "For advanced devices; the dearest of the three."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "vault:network_silicon",
+        "vault:network_charged"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_proc_orch"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_resonite_charged",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "vault:network_booster",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "晶体催生器",
+        "en": "Crystal booster"
+      },
+      "desc": {
+        "zh": "晶种靠它长成晶体，晶体不用全靠挖。",
+        "en": "Grows seeds into crystals, so mining is not the only supply."
+      },
+      "pos": [
+        0,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_growth_booster"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "vault:network_prism",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "彩晶",
+        "en": "Prism crystal"
+      },
+      "desc": {
+        "zh": "用晶种在催生器里长出来，后期组件要大量。",
+        "en": "Grown from seeds in the booster; late parts eat a lot of it."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "vault:network_dust",
+        "vault:network_booster"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "vault_prism_crystal"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_hub",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "枢纽核",
+        "en": "Hub core"
+      },
+      "desc": {
+        "zh": "一张网的中心。先定机房位置，线从这里铺出去。",
+        "en": "The centre of a network. Pick the machine room before running lines."
+      },
+      "pos": [
+        0,
+        5
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_hub_core"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_light",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "轻线",
+        "en": "Light line"
+      },
+      "desc": {
+        "zh": "接单个设备。带的通道有限，设备多了要换干线。",
+        "en": "Connects single devices. Its channels are limited; busy runs need trunk line."
+      },
+      "pos": [
+        1,
+        5
+      ],
+      "requires": [
+        "vault:network_hub"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_line_light"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "fiber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_trunk",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "干线",
+        "en": "Trunk line"
+      },
+      "desc": {
+        "zh": "机房到各区的主干。",
+        "en": "The backbone from the machine room to each area."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "requires": [
+        "vault:network_light"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_line_trunk"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_disk1",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "第一张存储盘",
+        "en": "First storage disk"
+      },
+      "desc": {
+        "zh": "组件和外壳分开做，以后升级只换组件。",
+        "en": "Cell and shell are separate; later upgrades only replace the cell."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "vault:network_path",
+        "vault:network_dust"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_disk_1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_rack",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "盘架",
+        "en": "Disk rack"
+      },
+      "desc": {
+        "zh": "盘插进盘架才算进库存。",
+        "en": "Disks count once they sit in a rack."
+      },
+      "pos": [
+        3,
+        5
+      ],
+      "requires": [
+        "vault:network_disk1",
+        "vault:network_hub"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_rack"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_term",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "终端",
+        "en": "Terminal"
+      },
+      "desc": {
+        "zh": "在一处查和取全部库存。",
+        "en": "Search and take the whole stock from one place."
+      },
+      "pos": [
+        4,
+        5
+      ],
+      "requires": [
+        "vault:network_rack",
+        "vault:network_light"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_term"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_craft_term",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "合成终端",
+        "en": "Crafting terminal"
+      },
+      "desc": {
+        "zh": "材料直接从库里拿，手搓不用翻箱子。",
+        "en": "Crafts straight from stock."
+      },
+      "pos": [
+        5,
+        5
+      ],
+      "requires": [
+        "vault:network_term",
+        "vault:network_count"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_term_craft"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_port_in",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "导入口",
+        "en": "Import port"
+      },
+      "desc": {
+        "zh": "产线末端直接入库。",
+        "en": "The end of a production line feeds straight into storage."
+      },
+      "pos": [
+        4,
+        6
+      ],
+      "requires": [
+        "vault:network_rack"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_in"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_port_out",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "导出口",
+        "en": "Export port"
+      },
+      "desc": {
+        "zh": "从库里给机器定向供料。",
+        "en": "Feeds a chosen item from storage to a machine."
+      },
+      "pos": [
+        5,
+        6
+      ],
+      "requires": [
+        "vault:network_rack"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_out"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "vault_line_light",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_external",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "外部存储接口",
+        "en": "External storage"
+      },
+      "desc": {
+        "zh": "现成的箱子和抽屉墙直接算进库存，不用搬家。",
+        "en": "Counts existing chests and drawer walls as stock, with nothing to move."
+      },
+      "pos": [
+        5,
+        7
+      ],
+      "requires": [
+        "vault:network_port_in",
+        "vault:network_port_out"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_ext"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_disk4",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "扩盘",
+        "en": "Bigger disks"
+      },
+      "desc": {
+        "zh": "盘位有限，品种少量大时上高级盘。",
+        "en": "Rack slots are limited; step up when stock is deep."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "vault:network_disk1",
+        "vault:network_orch"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_disk_4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_proc1",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "处理核",
+        "en": "Processing core"
+      },
+      "desc": {
+        "zh": "贴着枢纽核，增加能同时做的单数。",
+        "en": "Placed against the hub to run more jobs at once."
+      },
+      "pos": [
+        4,
+        3
+      ],
+      "requires": [
+        "vault:network_path",
+        "vault:network_hub"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_proc_core_t1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "vault:network_proc8",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "八路处理核",
+        "en": "Eight-lane core"
+      },
+      "desc": {
+        "zh": "订单开始排队时做八路处理核，贴着枢纽核放，一块顶八块一路核，省下机房的面。",
+        "en": "When jobs start to queue, build the eight-lane core and place it against the hub. One does the work of eight single-lane cores and saves hub faces."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "vault:network_proc1",
+        "vault:network_orch"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_proc_core_t4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_fluid_disk",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "流体盘",
+        "en": "Fluid disk"
+      },
+      "desc": {
+        "zh": "用流体组件和存储外壳做流体盘，插进盘架后液体和气体也能记进库存，化工副产不用再堆储罐。",
+        "en": "Combine a fluid cell with a shell. In a rack it stocks liquids and gases, so chemical by-products no longer pile up in tanks."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "vault:network_path"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_disk_fluid_1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_fluid_term",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "流体终端",
+        "en": "Fluid terminal"
+      },
+      "desc": {
+        "zh": "查看库里的液体和气体。",
+        "en": "Shows the liquids and gases in stock."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "vault:network_fluid_disk",
+        "vault:network_term"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_term_fluid"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_fluid_ports",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "流体导入口",
+        "en": "Fluid import port"
+      },
+      "desc": {
+        "zh": "化工副产直接进库。",
+        "en": "Chemical by-products go straight to storage."
+      },
+      "pos": [
+        4,
+        7
+      ],
+      "requires": [
+        "vault:network_fluid_disk",
+        "vault:network_port_in"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_in_fluid"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_signal",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "库存信号口",
+        "en": "Stock signal port"
+      },
+      "desc": {
+        "zh": "库存低于数量时发信号，让产线按需开停。",
+        "en": "Signals on stock level so lines run on demand."
+      },
+      "pos": [
+        6,
+        6
+      ],
+      "requires": [
+        "vault:network_term"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_signal"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_gate",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "隔离口",
+        "en": "Isolation gate"
+      },
+      "desc": {
+        "zh": "把网分成几个区，各管各的货，仍能借邻区算力。",
+        "en": "Splits the network into zones with their own stock that can still borrow compute."
+      },
+      "pos": [
+        6,
+        7
+      ],
+      "requires": [
+        "vault:network_trunk",
+        "vault:network_orch"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_port_gate"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_wireless",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "无线接入点",
+        "en": "Wireless access point"
+      },
+      "desc": {
+        "zh": "让随身终端在覆盖范围内访问库存。",
+        "en": "Gives handheld terminals access within range."
+      },
+      "pos": [
+        6,
+        5
+      ],
+      "requires": [
+        "vault:network_term",
+        "vault:network_charged"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_wireless_point"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "vault:network_pocket",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "随身终端",
+        "en": "Pocket terminal"
+      },
+      "desc": {
+        "zh": "外出施工时直接从库里取料。",
+        "en": "Draw materials from stock while building away from base."
+      },
+      "pos": [
+        7,
+        5
+      ],
+      "requires": [
+        "vault:network_wireless",
+        "vault:network_count"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_tool_pocket"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_wrench",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "线路扳手",
+        "en": "Line wrench"
+      },
+      "desc": {
+        "zh": "断开不想相连的面。",
+        "en": "Disconnects faces that should not join."
+      },
+      "pos": [
+        1,
+        6
+      ],
+      "requires": [
+        "vault:network_light"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_tool_wrench"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_probe",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "网络检测仪",
+        "en": "Network probe"
+      },
+      "desc": {
+        "zh": "查哪一段通道满了。",
+        "en": "Finds which run is out of channels."
+      },
+      "pos": [
+        2,
+        6
+      ],
+      "requires": [
+        "vault:network_charged"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_tool_probe"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_painter",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "染色器",
+        "en": "Line painter"
+      },
+      "desc": {
+        "zh": "不同颜色的线互不连通，走线可以并排。",
+        "en": "Lines of different colours do not connect, so they can run side by side."
+      },
+      "pos": [
+        3,
+        6
+      ],
+      "requires": [
+        "vault:network_path"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_tool_painter"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_bulk_cell",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "高级存储组件",
+        "en": "Higher-tier cells"
+      },
+      "desc": {
+        "zh": "做五级存储组件。单品巨库的储量块要用它，打算给主原料建大库时从这里起步。",
+        "en": "Make a tier-five cell. The capacity blocks of the bulk store need it; start here when your main feedstock outgrows disks."
+      },
+      "pos": [
+        7,
+        0
+      ],
+      "requires": [
+        "vault:network_disk4"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_part_cell_5"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_bulk",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "单品巨库",
+        "en": "Bulk item store"
+      },
+      "desc": {
+        "zh": "一种物品极大量存放，给主原料用。上面叠储量块加容量。",
+        "en": "Huge depth for a single item, for your main feedstock. Stack capacity blocks above it."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "vault:network_bulk_cell",
+        "vault:network_orch"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_bulk_core"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_bulk_fluid",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "单液巨库",
+        "en": "Bulk fluid store"
+      },
+      "desc": {
+        "zh": "给一种主原料流体建单液巨库，上面叠储量块扩容。适合盐水、原油这类消耗大的料。",
+        "en": "Build a bulk store for one heavily used fluid and stack capacity blocks above it. Suits feedstock such as brine or crude oil."
+      },
+      "pos": [
+        8,
+        1
+      ],
+      "requires": [
+        "vault:network_bulk",
+        "vault:network_fluid_disk"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "type": "place",
+          "block": "vault_bulk_core_fluid"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "vault:network_region",
+      "chapter": "vault:network",
+      "title": {
+        "zh": "区域封存口",
+        "en": "Region seal port"
+      },
+      "desc": {
+        "zh": "把一整块区域连同机器封进盘里再放出来，用于搬家和备份布局。",
+        "en": "Seals a whole area, machines included, onto a disk and releases it elsewhere."
+      },
+      "pos": [
+        7,
+        2
+      ],
+      "requires": [
+        "vault:network_orch",
+        "vault:network_count",
+        "vault:network_prism"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "vault_spatial_io"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

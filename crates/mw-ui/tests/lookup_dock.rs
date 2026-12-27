@@ -213,6 +213,12 @@ fn machine_tier_power_and_fluid_recipes_show_in_window() {
         energy: 30,
         ..Default::default()
     });
+    book.add_fluid(FluidRecipe {
+        station: "electrolyzer".into(),
+        min_tier: 5,
+        fluids_in: vec![("water".into(), 100)],
+        ..Default::default()
+    });
     ui.set_station_book(book);
     ui.open_inventory(true);
     // 底部“流体配方”按钮打开全部流体配方。
@@ -230,6 +236,9 @@ fn machine_tier_power_and_fluid_recipes_show_in_window() {
         assert!(shown.iter().any(|t| t == want), "{want} {shown:?}");
     }
     assert!(shown.iter().any(|t| t.ends_with("（2 级起）")));
+    // 要求更高的那条在卡片上另写，跟着页签的那条不写。
+    assert_eq!(shown.iter().filter(|t| *t == "5 级起").count(), 1);
+    assert!(!shown.iter().any(|t| t == "2 级起"));
 }
 
 #[test]

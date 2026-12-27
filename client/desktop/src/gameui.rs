@@ -117,6 +117,7 @@ impl GameUi {
             Screen::Creative(c) => c.typing() || self.ui.dock_typing(),
             Screen::Route(r) => r.typing(),
             Screen::Menu(_) => self.ui.keys_typing(),
+            Screen::Quests => self.ui.quests().is_some_and(|q| q.typing()),
             Screen::Quick(q) => q.typing(),
             _ => self.ui.dock_typing(),
         }
@@ -181,6 +182,7 @@ impl GameUi {
 
 mod cmds;
 mod mode;
+mod quests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

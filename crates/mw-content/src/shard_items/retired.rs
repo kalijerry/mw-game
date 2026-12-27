@@ -6,17 +6,54 @@
 
 /// 作物条目：玩家拿到和种下的是种子与收获物。
 const CROPS: &[&str] = &[
-    "wheat", "rye", "rice", "maize", "carrot", "cabbage", "potato", "bean", "pumpkin", "tomato",
-    "chili", "melon", "berry", "fiber", "coffee", "tea", "hops", "grape", "cane", "flax", "bamboo",
-    "cactus", "glowcap", "cocoa", "peanut", "cucumber", "garlic", "leek", "beet", "barley",
-    "cotton", "sunseed", "herb", "shroom",
+    "wheat",
+    "rye",
+    "rice",
+    "maize",
+    "carrot",
+    "cabbage",
+    "potato",
+    "bean",
+    "pumpkin",
+    "tomato",
+    "chili",
+    "melon",
+    "berry",
+    "fiber",
+    "coffee",
+    "tea",
+    "hops",
+    "grape",
+    "cane",
+    "flax",
+    "bamboo",
+    "cactus",
+    "glowcap",
+    "cocoa",
+    "peanut",
+    "cucumber",
+    "garlic",
+    "leek",
+    "beet",
+    "barley",
+    "cotton",
+    "sunseed",
+    "herb",
+    "shroom",
+    "ore_iron",
+    "ore_copper",
+    "ore_tin",
+    "ore_lead",
+    "ore_zinc",
+    "ore_nickel",
+    "ore_gold",
 ];
 
 /// 已有同用途的物品：多用扳手、各材质的剑、分档镰刀、空白蓝图与蓝图纸。
 const OTHERS: &[&str] = &["tool_wrench", "tool_sword", "tool_sickle", "blueprint"];
 
 /// 物流里只换档位的主件（面件核心和泵核心只留一种，箱体框架和罐体衬层不再单做），
-/// 以及单品库升级件（单品库没有方块）。
+/// 单品库升级件（单品库没有方块）、只放大数字的箱罐升级件，和没有去处的半成品。
 const LOGISTICS: &[&str] = &[
     "part_cover_core_t1",
     "part_cover_core_t2",
@@ -38,19 +75,89 @@ const LOGISTICS: &[&str] = &[
     "vault_upgrade_t4",
     "vault_upgrade_t5",
     "vault_upgrade_t6",
+    "chest_upgrade_t0",
+    "chest_upgrade_t1",
+    "chest_upgrade_t2",
+    "tank_upgrade_t0",
+    "tank_upgrade_t1",
+    "mass_tank_upgrade_t0",
+    "mass_tank_upgrade_t1",
+    "mass_tank_upgrade_t2",
+    "mass_tank_upgrade_t3",
+    "mass_tank_upgrade_t4",
+    "mass_tank_upgrade_t5",
+    "mass_tank_upgrade_t6",
+    "barrel_expander",
+    "conduit_speed_kit",
+    "part_barrel_stave",
+    "part_link_tab",
+    "link_tab_item",
+    "link_tab_fluid",
+    "part_relay_antenna",
+    "part_signal_port",
+    "part_longhaul_core",
+];
+
+/// 模块工具里和铸造台重复的样板、铸模，以及没有来源和去处的碎片。
+const TOOLING: &[&str] = &[
+    "pattern_mattock",
+    "pattern_cleaver",
+    "mold_mattock",
+    "mold_cleaver",
+    "tool_shard",
+];
+
+/// 蜂和基因线清掉的空壳：含矿作物只在温室里按品种种下，种子物品没有用处；母蜂、
+/// 草编蜂窝和不分地形的野蜂巢各有实物顶替；品系模板和性状读取器的功能在实验室终端页面里。
+const BIO: &[&str] = &[
+    "seed_ore_iron",
+    "seed_ore_copper",
+    "seed_ore_tin",
+    "seed_ore_lead",
+    "seed_ore_zinc",
+    "seed_ore_nickel",
+    "seed_ore_gold",
+    "bee_princess",
+    "skep",
+    "wild_hive",
+    "strain_template",
+    "tool_genome_scanner",
+];
+
+/// 电力线里没有对应规则、功能已在别处的件（#4867）：读数和改设置都在设备窗口与电网计量表里，
+/// 叶轮装上即用、不结垢，储能柜和一次性电池没有要接的东西。
+const POWER: &[&str] = &[
+    "battery_charge_slot",
+    "capacitor_pack_t3",
+    "cooling_jacket",
+    "grid_scanner",
+    "cell_disposable_t0",
+    "rotor_puller",
+    "gauge_probe",
+    "power_goggles",
+    "config_card",
+    "descaling_brush",
 ];
 
 /// 全部停用键；设计清单的验收把它们仍算作登记过。
 pub fn retired_keys() -> impl Iterator<Item = String> {
-    CROPS
-        .iter()
-        .map(|crop| format!("crop_{crop}"))
-        .chain(OTHERS.iter().chain(LOGISTICS).map(|key| (*key).to_owned()))
+    CROPS.iter().map(|crop| format!("crop_{crop}")).chain(
+        OTHERS
+            .iter()
+            .chain(LOGISTICS)
+            .chain(TOOLING)
+            .chain(BIO)
+            .chain(POWER)
+            .map(|key| (*key).to_owned()),
+    )
 }
 
 pub(super) fn is_retired(key: &str) -> bool {
     OTHERS.contains(&key)
         || LOGISTICS.contains(&key)
+        || TOOLING.contains(&key)
+        || BIO.contains(&key)
+        || POWER.contains(&key)
         || key
             .strip_prefix("crop_")
             .is_some_and(|crop| CROPS.contains(&crop))

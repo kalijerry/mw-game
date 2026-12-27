@@ -1,0 +1,303 @@
+{
+  "chapters": [
+    {
+      "id": "endgame:beyond_forge",
+      "title": {
+        "zh": "熔星炉与星熔合金",
+        "en": "Star forge and stellar alloy"
+      },
+      "group": {
+        "zh": "超越",
+        "en": "Beyond"
+      },
+      "icon": "star_forge_core_shell",
+      "order": 82
+    }
+  ],
+  "quests": [
+    {
+      "id": "endgame:forge_shell",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "熔星炉外壳",
+        "en": "Forge shell"
+      },
+      "desc": {
+        "zh": "先备外壳，结构件数量远多于功能舱。",
+        "en": "Stock the shell first. Structure far outnumbers the bays."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "requires": [],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 64,
+          "block": "star_forge_core_shell"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:forge_ports",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "进出料口",
+        "en": "Forge ports"
+      },
+      "desc": {
+        "zh": "料口决定整座炉能接几条线。",
+        "en": "The ports decide how many lines the forge can join."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "endgame:forge_shell"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_item_in"
+        },
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_item_out"
+        },
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_fluid_in"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:smelt_bay",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "熔炼舱",
+        "en": "Smelt bay"
+      },
+      "desc": {
+        "zh": "铁锭直接出钢，催化合金重熔成星熔合金。",
+        "en": "Iron straight to steel, and catalyst alloy remelted to stellar alloy."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "endgame:forge_shell"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_smelt_bay"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 64
+        }
+      ]
+    },
+    {
+      "id": "endgame:molten_bay",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "熔融舱",
+        "en": "Molten bay"
+      },
+      "desc": {
+        "zh": "直接出熔融金属，接铸造和浸渗。",
+        "en": "Molten metal direct to casting and infiltration."
+      },
+      "pos": [
+        6,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_molten_bay"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:plasma_bay",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "等离子舱",
+        "en": "Plasma bay"
+      },
+      "desc": {
+        "zh": "七档舱室，发电侧的选择。",
+        "en": "A tier 7 bay, the power side of the forge."
+      },
+      "pos": [
+        8,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_plasma_bay"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:forge_controller",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "恒星核心控制器",
+        "en": "Star core controller"
+      },
+      "desc": {
+        "zh": "约一百亿原料。决定要不要造之前先算钻机台数。",
+        "en": "Around ten billion raw. Count your drills before you commit."
+      },
+      "pos": [
+        10,
+        0
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "count": 1,
+          "block": "star_forge_core_controller"
+        }
+      ],
+      "optional": true
+    },
+    {
+      "id": "endgame:stellar_forge",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "熔星炉供钢",
+        "en": "Steel from the forge"
+      },
+      "desc": {
+        "zh": "熔炼舱把铁锭直接出成钢。成批交钢，供队伍后续扩建。",
+        "en": "The smelt bay turns iron straight into steel. Deliver it in bulk for later builds."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "requires": [
+        "endgame:smelt_bay"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "ingot_steel",
+          "count": 64
+        }
+      ],
+      "repeat_ms": 600000,
+      "optional": true,
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "endgame:stellar_catalyst",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "催化熔炉走星熔",
+        "en": "The furnace route"
+      },
+      "desc": {
+        "zh": "不建熔星炉也能出星熔合金：给催化熔炉装上七档线圈和铂锭重铸。",
+        "en": "No star forge needed: fit tier 7 coils to the catalyst furnace and recast with platinum."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "endgame:coil_t7"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "catalyst_forge_coil_t7",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "red_crystal",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "endgame:stellar",
+      "chapter": "endgame:beyond_forge",
+      "title": {
+        "zh": "星熔合金备料",
+        "en": "Stellar alloy stock"
+      },
+      "desc": {
+        "zh": "跃迁门四段都要它，哪条路线出的都行。",
+        "en": "All four gate segments take it, from either route."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "endgame:smelt_bay",
+        "endgame:stellar_catalyst"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stellar_alloy_ingot",
+          "count": 10
+        }
+      ],
+      "need": 1
+    }
+  ]
+}

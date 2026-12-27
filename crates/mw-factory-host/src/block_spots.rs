@@ -56,6 +56,11 @@ impl BlockSpots {
         gone
     }
 
+    /// 记着的位置。
+    pub(crate) fn positions(&self) -> impl Iterator<Item = BlockPos> + '_ {
+        self.at.iter().copied()
+    }
+
     fn add(&mut self, pos: BlockPos) {
         self.at.insert(pos);
         self.stale.push(pos);

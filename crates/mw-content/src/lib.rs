@@ -45,6 +45,7 @@ pub mod shard;
 pub mod shard_alias;
 pub mod shard_blocks;
 pub mod shard_extra;
+mod shard_extra_gear;
 mod shard_extra_textile;
 pub mod shard_items;
 // 设计清单的验收用。

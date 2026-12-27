@@ -48,6 +48,8 @@ pub fn from_diary(diary: &Diary, target: &str, attempt: u32, wall_secs: f64) -> 
             done: l.stuck.is_none(),
             stuck: l.stuck.clone(),
             stuck_pos: l.stuck_pos,
+            deaths: l.tally.deaths,
+            pulled: l.tally.pulled,
         })
         .collect();
     let target_leg = diary.legs.iter().find(|l| l.name == target);

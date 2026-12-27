@@ -97,10 +97,17 @@
   "diamine",
   "dianhydride",
   "polyimide_solution",
+  "sulfur_dioxide",
+  "sulfuric_acid",
+  "ammonia",
+  "nitric_acid",
+  "spent_acid",
   "brine",
   "chlorine",
   "hydrogen_chloride",
   "titanium_tetrachloride",
   "trichlorosilane",
-  "silicon_tetrachloride"
+  "silicon_tetrachloride",
+  "hydrochloric_acid",
+  "exhaust_gas"
 ]

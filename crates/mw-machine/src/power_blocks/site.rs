@@ -1,5 +1,5 @@
 //! Generators whose output follows the terrain around them: water wheels read the
-//! liquid next to them. The output is set
+//! liquid next to them, geothermal wells the lava. The output is set
 //! when the block appears and whenever a block changes nearby or terrain loads, so
 //! it depends on the world and never on how often the caller updates.
 
@@ -17,6 +17,11 @@ impl PowerBlocks {
         self.liquids.insert(block);
     }
 
+    /// Count this block as a heat source for [`FreeModel::Heat`] sources.
+    pub fn register_heat(&mut self, block: BlockId) {
+        self.heat.insert(block);
+    }
+
     /// Blocks registered as flowing liquid.
     pub(crate) fn liquids(&self) -> &std::collections::BTreeSet<BlockId> {
         &self.liquids
@@ -25,9 +30,12 @@ impl PowerBlocks {
     /// Whether any terrain-driven generator kind exists, so callers can skip the
     /// grid when nothing could change.
     pub fn has_site_sources(&self) -> bool {
-        self.generators
-            .values()
-            .any(|g| matches!(g.free, Some(FreeModel::Flow { .. })))
+        self.generators.values().any(|g| {
+            matches!(
+                g.free,
+                Some(FreeModel::Flow { .. } | FreeModel::Heat { .. })
+            )
+        })
     }
 
     /// Recompute the terrain-driven sources the events touch. Call after sync.
@@ -65,13 +73,16 @@ impl PowerBlocks {
                 WorldEvent::BlockChanged { pos: p, .. } => near(p),
                 WorldEvent::ChunkUnloaded(_) => false,
             };
-            let out: Power = match g.free {
-                Some(FreeModel::Flow { num, den }) if events.iter().any(touched) => {
-                    let n = self.liquid_cells(world, pos);
-                    g.max_output.min(n * u64::from(num) / u64::from(den.max(1)))
-                }
+            let (cells, num, den) = match g.free {
+                Some(FreeModel::Flow { num, den }) => (&self.liquids, num, den),
+                Some(FreeModel::Heat { num, den }) => (&self.heat, num, den),
                 _ => continue,
             };
+            if !events.iter().any(touched) {
+                continue;
+            }
+            let n = cells_around(world, pos, cells);
+            let out: Power = g.max_output.min(n * u64::from(num) / u64::from(den.max(1)));
             changes.push((pos, i, out));
         }
         for (pos, i, out) in changes {
@@ -79,20 +90,25 @@ impl PowerBlocks {
             grid.set_free_output(i, out);
         }
     }
+}
 
-    fn liquid_cells(&self, world: &dyn BlockAccess, pos: BlockPos) -> u64 {
-        let mut n = 0;
-        for dx in -REACH..=REACH {
-            for dy in -REACH..=REACH {
-                for dz in -REACH..=REACH {
-                    if (dx, dy, dz) == (0, 0, 0) {
-                        continue;
-                    }
-                    let p = BlockPos::new(pos.x + coord(dx), pos.y + coord(dy), pos.z + coord(dz));
-                    n += u64::from(world.block(p).is_some_and(|b| self.liquids.contains(&b)));
+/// How many of the 26 cells around `pos` hold one of `blocks`.
+fn cells_around(
+    world: &dyn BlockAccess,
+    pos: BlockPos,
+    blocks: &std::collections::BTreeSet<BlockId>,
+) -> u64 {
+    let mut n = 0;
+    for dx in -REACH..=REACH {
+        for dy in -REACH..=REACH {
+            for dz in -REACH..=REACH {
+                if (dx, dy, dz) == (0, 0, 0) {
+                    continue;
                 }
+                let p = BlockPos::new(pos.x + coord(dx), pos.y + coord(dy), pos.z + coord(dz));
+                n += u64::from(world.block(p).is_some_and(|b| blocks.contains(&b)));
             }
         }
-        n
     }
+    n
 }

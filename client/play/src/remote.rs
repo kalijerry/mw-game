@@ -1,6 +1,7 @@
 //! 远程联机模式入口：跳过本地存档与地形生成，注入外部区块来源与远端权威更新。
 
 mod attack;
+mod bag;
 pub(crate) mod boat;
 mod bucket;
 #[cfg(feature = "factory")]
@@ -22,6 +23,7 @@ mod hive;
 mod inv;
 mod mainline;
 mod mine;
+mod omni;
 mod open;
 pub(crate) mod parked;
 mod wand;

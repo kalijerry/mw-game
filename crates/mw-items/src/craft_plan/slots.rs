@@ -3,10 +3,15 @@
 use std::collections::BTreeMap;
 
 use super::tool_sim::{damage_any_tool, stack_durability};
-use crate::fill_plan::{matches_plain, ContainerSnap, FillPull, FillSnapshot, FillSource};
+use crate::fill_plan::{ContainerSnap, FillPull, FillSnapshot, FillSource};
 use crate::item::{ItemId, ItemRegistry, ItemStack};
 use crate::player::HOTBAR;
 mod coalesce_pulls_ops;
+
+/// 会被吃掉的配料只认无附加数据的堆。
+fn matches_plain(stack: ItemStack, item: ItemId) -> bool {
+    stack.item == item && stack.data.is_none()
+}
 pub(crate) use coalesce_pulls_ops::coalesce_pulls;
 use coalesce_pulls_ops::count_empty;
 use coalesce_pulls_ops::fill_empty;

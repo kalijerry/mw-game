@@ -4,6 +4,8 @@ Read top down, the first full match wins, so names that a wide pattern would tak
 gives way to a material named in the key (`gear_tin` is tin), a sign with `~` to a word such as
 `speed`. Signs come from `pack_glyphs`."""
 
+from pack_item_rules_wide import WIDE_RULES
+
 RULES = """
 shock_powder | sack ~leaf
 lithium_salt | dust water
@@ -36,8 +38,7 @@ foil_aluminum | plaque ~steel
 profile_aluminum | rod ~steel
 cement_feed | dust bronze
 raw_meal | dust pearl
-hot_meal | dust bronze
-calcined_meal | dust bronze
+hot_meal|calcined_meal | dust bronze
 clinker_hot | dust bronze
 clinker | dust glass
 cement | dust pearl
@@ -88,7 +89,7 @@ display_panel_fine | plaque teal
 rocket_tank | ingot pearl
 rocket_tank_printed | ingot slate
 rocket_engine_raw | lump bronze
-rocket_engine | lump copper
+rocket_engine|nickel_matte|red_mud | lump copper
 rocket_stage | ingot glass
 rocket_booster | ingot snow
 rocket_booster_used | ingot bronze
@@ -100,7 +101,7 @@ rocket_reusable | plaque slate
 server_node | plaque slate grid
 copper_busbar | plaque copper grid
 soda_ash | dust slate
-glass_batch | sack slate
+glass_batch|flotation_reagent | sack slate
 glass_gob | lump amber
 glass_ribbon | plaque water
 glass_sheet | plate water
@@ -121,7 +122,7 @@ warp_seg_structure | plaque slate grid
 warp_seg_power | coil amber
 warp_seg_control | card teal chip
 warp_seg_assembly | plaque violet gear
-.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide | dust ~slate
+.*_tiny_dust|(powder|dust|fines|mix)_.*|.*_(dust|powder)|slag|tailings|ash|ash_plant|soot|sawdust|bran|peat|tungsten_concentrate|tungsten_oxide|nitro_compound|concentrate_.*|heavy_sand | dust ~slate
 (ingot|boule)_.*|.*_ingot | ingot ~steel
 slice_.*|plate_.*|.*_plate|label_plate|part_blast_plate | plate ~steel
 (rod|source_rod|fission_rod)_.*|.*_rod | rod ~tubegreen
@@ -135,7 +136,7 @@ ruin_scrap_valve|part_valve | plaque iron valve
 ruin_scrap_casing|casing|machine_hull | crate ~steel
 drive|drive_unit | plaque amber gear
 actuator | plaque teal press
-ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag | lump ~slate
+ore_chunk_.*|ore_cluster_.*|backfill|mat_clump_.*|mat_reef_slag|washed_.* | lump ~slate
 mat_backfill_binder|decay_pellet_spent | dust slate
 decay_pellet|grinding_ball|stellar_particle|catalyst|catalyst_precursor|mat_insulating_foam | pellets ~teal
 red_crystal|mat_red_crystal|star_mark_crystal|resonance_crystal|warp_shard|gate_.*crystal|mat_reef_crystal|harvest_reef_crystal|part_freq_crystal | crystal ~violet
@@ -273,28 +274,11 @@ sigil_light | plaque violet rune_c
 sigil_grow | plaque violet rune_d
 sigil_water|rune_blank | plaque violet rune_e
 omni_instrument | plaque violet ~star
-vehicle_drone|glider | emblem teal fan
-vehicle_.*|reef_hopper|station_shuttle|rover_part_chassis|rover_part_cargo_box | cart amber
-rover_part_wheel | ring coal
-repair_.*|.*_kit|.*kit_.* | crate amber
-apiary_module_.* | plaque gold ~bee
-(greenhouse|farm)_.* | plaque leaf ~leaf
-route_.* | plaque violet ~arrow_right
-cover_.*|part_cover_core | plaque teal ~swap
-chest_upgrade | plaque wood level_up
-.*(upgrade|expander).* | plaque ~amber ~level_up
-module_.*|mod_.*|armor_mod_.*|node_.* | plaque violet ~star
-link_tab_.*|part_link_tab|area_link|relay_binder|dispatch_tap | plaque teal ~link
-.*(shield).* | plaque ~steel shield
-.*(antenna|signal).* | plaque teal dish
-.*(gauge|gauge_window|meter).* | dial teal gauge
-.*(liner|frame|cover|slide|facade|camo|jacket).* | plaque ~steel bars
-part_.*|suit_.*|adapter_.* | plaque amber gear
-mat_.*|harvest_.*|refined_specialty.* | ingot ~violet
-trough | crate wood
-pen_fence | emblem wood bars
-temp_platform | plate violet
-ritual_trigger | plaque violet target
-drawer_convert | crate wood
-leather | cloth copper
-"""
+omni_core_factory | crystal bronze gear
+omni_core_magic | crystal violet star
+omni_core_kitchen | crystal coral pot
+omni_core_apiary | crystal amber bee
+omni_core_expedition | crystal teal eye
+omni_core_voyage | crystal water orbit
+omni_core_village | crystal leaf home
+""" + WIDE_RULES

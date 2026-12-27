@@ -1,6 +1,6 @@
 //! 物流件的主件和封闭、宽口管的工作台配方（数量暂定）。
 //!
-//! 主件是各类箱、管、面件配方里的中间料；封闭管在标准管外加密封圈，宽口管用三份管料。
+//! 主件是各类箱、管、面件配方里的中间料；模块、扩位件和提速件装到节点上才起作用；封闭管在标准管外加密封圈，宽口管用三份管料。
 
 use serde_json::Value;
 
@@ -68,6 +68,80 @@ const ROWS: &[Row] = &[
         1,
         &["QGQ"],
         &[("Q", "fluid_pipe"), ("G", "gear")],
+    ),
+    (
+        "transfer_boost_kit",
+        1,
+        &["W", "G", "W"],
+        &[("W", "wire"), ("G", "gear")],
+    ),
+    (
+        "route_slot_kit",
+        1,
+        &["RCR"],
+        &[("R", "iron_rod"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_receive",
+        1,
+        &["I", "C"],
+        &[("I", "iron_plate"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_supply",
+        1,
+        &["C", "I"],
+        &[("I", "iron_plate"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_maintain",
+        1,
+        &["ICI"],
+        &[("I", "iron_plate"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_desk",
+        1,
+        &["G", "C"],
+        &[("G", "glass"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_extract_t0",
+        1,
+        &["HC"],
+        &[("H", "part_extract_head"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_extract_t1",
+        1,
+        &[" H ", "PMP"],
+        &[
+            ("H", "part_extract_head"),
+            ("M", "route_mod_extract_t0"),
+            ("P", "plate_aluminum"),
+        ],
+    ),
+    (
+        "route_mod_extract_t2",
+        1,
+        &[" H ", "PMP"],
+        &[
+            ("H", "part_extract_head"),
+            ("M", "route_mod_extract_t1"),
+            ("P", "plate_titanium"),
+        ],
+    ),
+    (
+        "route_mod_sweep",
+        1,
+        &["FC"],
+        &[("F", "part_vacuum_fan"), ("C", "part_route_chip")],
+    ),
+    (
+        "route_mod_terminus",
+        1,
+        &["CB"],
+        &[("C", "part_route_chip"), ("B", "chest")],
     ),
     (
         "part_big_cell_core",

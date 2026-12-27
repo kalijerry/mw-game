@@ -181,7 +181,7 @@ fn recipe_split_follows_machine_families() {
     want_mapped.extend((3..=7).map(|t| format!("component_line_controller_t{t}")));
     // 终局包的两台配方机器、微粒收集器与三档批量钻机（不在机器壳分片里，方块由终局分片登记）。
     want_mapped.extend(
-        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3"
+        "dense_compressor star_fuel_synthesizer particle_collector warp_gate_core star_forge_fuel_port star_forge_item_in star_forge_hot_out star_forge_fluid_in star_forge_molten_out star_forge_plasma_out research_bench_t3 research_bench_t5 research_bench_t6 research_bench_t7"
             .split(' ')
             .map(String::from),
     );
@@ -191,6 +191,7 @@ fn recipe_split_follows_machine_families() {
     let resolver = "sample_port output_port medium_in medium_out medium_mixer";
     want_mapped.extend(resolver.split(' ').map(|k| format!("resolver_{k}")));
     want_mapped.insert("hot_medium_cooler".into()); // 以上是解析炉的口与配套
+    want_mapped.insert("flotation_t3".into()); // 矿石精选的浮选机
     want_mapped.insert("catalyst_brewer".into());
     want_mapped.insert("catalyst_regenerator".into());
     let forge = "item_in item_out catalyst_in residue_out";

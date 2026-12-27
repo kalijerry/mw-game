@@ -151,6 +151,9 @@ impl Worker {
             return;
         }
         self.polls.wildlife_waiters.push(reply);
+        // 背包、死讯和改动过的区块也别等墙钟间隔：虚拟时钟下游戏时间走得比墙钟快得多。
+        let past = std::time::Instant::now() - super::SYNC_INTERVAL.max(super::INV_INTERVAL);
+        (self.last_sync_at, self.last_inv_at, self.last_death_at) = (past, past, past);
         if self.polls.idle(super::polls::Kind::Wildlife) {
             let job = self.wildlife_job();
             self.polls.start(super::polls::Kind::Wildlife, job);

@@ -50,7 +50,7 @@ pub(super) fn toughness(registry: &dyn BlockRegistry, id: BlockId) -> f32 {
         _ if d.break_ms == UNBREAKABLE => f32::MAX,
         _ if d.translucent => 12.0,
         Some(ToolKind::Pickaxe) => 90.0,
-        Some(ToolKind::Axe) => 48.0,
+        Some(ToolKind::Axe | ToolKind::Mattock) => 48.0,
         Some(ToolKind::Shovel) => 30.0,
         // 布、树叶这类。
         Some(ToolKind::Shears) => 12.0,

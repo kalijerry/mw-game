@@ -1,0 +1,864 @@
+{
+  "chapters": [
+    {
+      "id": "logistics:pipes",
+      "title": {
+        "zh": "管道与面件",
+        "en": "Pipes and covers"
+      },
+      "group": {
+        "zh": "物流与库网",
+        "en": "Logistics"
+      },
+      "icon": "pipe",
+      "order": 40
+    }
+  ],
+  "quests": [
+    {
+      "id": "logistics:pipes_pipe",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "第一段运输管",
+        "en": "First item pipe"
+      },
+      "desc": {
+        "zh": "箱子之间自动走货的起点。先铺通一条源到目的地的直线，再谈分流。",
+        "en": "Where hauling by hand ends. Run one straight line from source to destination before splitting it."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "pipe"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_faster",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "提速换管",
+        "en": "Faster pipes"
+      },
+      "desc": {
+        "zh": "瓶颈在哪段就换哪段，整条线只和最慢的一段一样快。",
+        "en": "Upgrade the slow stretch; a line is only as fast as its slowest segment."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "pipe_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_check",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "单向管",
+        "en": "One-way pipe"
+      },
+      "desc": {
+        "zh": "回路里防止货倒流。",
+        "en": "Keeps goods from flowing back around a loop."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_check"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_seal_ring",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "密封圈",
+        "en": "Seal rings"
+      },
+      "desc": {
+        "zh": "封闭管的前置件，用树脂做。",
+        "en": "The part behind sealed pipes, made from resin."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_seal_ring"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "resin",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_sealed",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "封闭管",
+        "en": "Sealed pipe"
+      },
+      "desc": {
+        "zh": "不和旁边的容器自动接口，适合贴着别的机器走线。",
+        "en": "Does not tap into neighbouring containers, so it can run past machines."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "logistics:pipes_seal_ring"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_sealed_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "part_seal_ring",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_wide",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "宽口管",
+        "en": "Wide pipe"
+      },
+      "desc": {
+        "zh": "大批量干线用。想清楚哪段是干线，别全换。",
+        "en": "For bulk trunk lines. Decide which run is the trunk before converting everything."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "pipe_wide_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_wide_sealed",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "宽口封闭管",
+        "en": "Wide sealed pipe"
+      },
+      "desc": {
+        "zh": "干线穿过机器区又不想被接走货时用。",
+        "en": "A trunk that crosses a machine hall without feeding it."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "logistics:pipes_wide",
+        "logistics:pipes_seal_ring"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "pipe_wide_sealed_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_mesh",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "滤网片",
+        "en": "Filter mesh"
+      },
+      "desc": {
+        "zh": "过滤和限流件都要它。",
+        "en": "Filters and limiters both need it."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_mesh"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_filter",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "过滤管",
+        "en": "Filter pipe"
+      },
+      "desc": {
+        "zh": "按名单放行。分拣线的第一道闸，名单写错货就堵在源头。",
+        "en": "Passes by list. The first gate of a sorting line; a wrong list backs up the source."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "logistics:pipes_mesh"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_filter"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_limiter",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "限流管",
+        "en": "Limiter pipe"
+      },
+      "desc": {
+        "zh": "限制经过的量，给下游机器按节拍喂料。",
+        "en": "Caps throughput so downstream machines are fed at their pace."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "logistics:pipes_mesh"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_limiter"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_head",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "抽取头",
+        "en": "Extraction head"
+      },
+      "desc": {
+        "zh": "抽取管、传输节点和抽出模块的核心件。",
+        "en": "The core of extractors, transfer nodes and extraction modules."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_extract_head"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_extractor",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "抽取管",
+        "en": "Extractor pipe"
+      },
+      "desc": {
+        "zh": "从容器里主动取货，不再靠别的东西往外推。",
+        "en": "Pulls from a container instead of waiting for something to push."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_head"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_extractor"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_valve",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "分流阀芯",
+        "en": "Splitter valve"
+      },
+      "desc": {
+        "zh": "分叉管和分拣管的前置件。",
+        "en": "The part behind fork and sorter pipes."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_valve"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_fork",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "分叉管",
+        "en": "Fork pipe"
+      },
+      "desc": {
+        "zh": "把一路货分给几台并联机器。",
+        "en": "Splits one stream across machines in parallel."
+      },
+      "pos": [
+        3,
+        5
+      ],
+      "requires": [
+        "logistics:pipes_valve"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_fork"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_sorter",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "分拣管",
+        "en": "Sorter pipe"
+      },
+      "desc": {
+        "zh": "一个方块按名单往几个方向分货。比一串过滤管省地方，代价是设置集中在一处。",
+        "en": "One block routes by list in several directions: more compact than a chain of filters, with all settings in one place."
+      },
+      "pos": [
+        4,
+        5
+      ],
+      "requires": [
+        "logistics:pipes_valve",
+        "logistics:pipes_filter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "pipe_sorter"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_node",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "传输节点",
+        "en": "Transfer node"
+      },
+      "desc": {
+        "zh": "抽取、过滤和分配收在一个节点上，适合一源多去处。",
+        "en": "Extraction, filtering and distribution in one node, for one source and many sinks."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_extractor"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "transfer_node"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "wire",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_boost",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "节点提速件",
+        "en": "Node boost kits"
+      },
+      "desc": {
+        "zh": "手持装到节点上，装几个提几档；拆节点时掉出来。先算下游吃不吃得下。",
+        "en": "Install on a node, one step per kit; they drop when the node is broken. Check the sink can keep up first."
+      },
+      "pos": [
+        5,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_node"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "transfer_boost_kit"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_hopper",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "漏斗",
+        "en": "Hopper"
+      },
+      "desc": {
+        "zh": "最便宜的自动上下料，短距离不值得铺管时用它。",
+        "en": "The cheapest auto-feed, for hops too short to pipe."
+      },
+      "pos": [
+        0,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "hopper"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_conveyor",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "传送带",
+        "en": "Conveyor"
+      },
+      "desc": {
+        "zh": "看得见货的运输，适合流水线中段。",
+        "en": "Visible transport, for the middle of a production line."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "conveyor"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_fluid",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "流体管",
+        "en": "Fluid pipe"
+      },
+      "desc": {
+        "zh": "液体和气体另走一套管网。先分清哪些料是流体。",
+        "en": "Liquids and gases use their own network. Sort out which inputs are fluids first."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "fluid_pipe"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_fluid_fast",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "提速流体管",
+        "en": "Faster fluid pipe"
+      },
+      "desc": {
+        "zh": "化工线常卡在流量上，按最耗液的机器选档。",
+        "en": "Chemical lines often stall on flow; size the pipe to the thirstiest machine."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "requires": [
+        "logistics:pipes_fluid"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "fluid_pipe_t3"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_cover_core",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "面件核心",
+        "en": "Cover core"
+      },
+      "desc": {
+        "zh": "贴在机器某一面的小部件从这里开始。",
+        "en": "The start of the small parts that mount on one face of a machine."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "requires": [
+        "logistics:pipes_pipe"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_cover_core_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_push",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "推送件",
+        "en": "Push cover"
+      },
+      "desc": {
+        "zh": "让一个面自己把产物送出去，不用在旁边占一格放抽取设备。",
+        "en": "Lets one face send products out, without spending a block on an extractor."
+      },
+      "pos": [
+        1,
+        6
+      ],
+      "requires": [
+        "logistics:pipes_cover_core"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "cover_push_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_pump_core",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "泵核心",
+        "en": "Pump core"
+      },
+      "desc": {
+        "zh": "用齿轮和流体管做泵核心。面上输送液体靠它驱动，下一步装成液泵件，省掉一格抽水设备。",
+        "en": "Make the pump core from a gear and fluid pipe. It drives face-mounted fluid transfer; next, build it into a pump cover and save the block a separate pump would take."
+      },
+      "pos": [
+        0,
+        7
+      ],
+      "requires": [
+        "logistics:pipes_fluid"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_pump_core_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "gear",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "logistics:pipes_pump",
+      "chapter": "logistics:pipes",
+      "title": {
+        "zh": "液泵件",
+        "en": "Pump cover"
+      },
+      "desc": {
+        "zh": "流体版的面上输送。",
+        "en": "Face-mounted transfer for fluids."
+      },
+      "pos": [
+        1,
+        7
+      ],
+      "requires": [
+        "logistics:pipes_pump_core"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "cover_pump_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

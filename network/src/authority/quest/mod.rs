@@ -4,7 +4,9 @@
 //! 域；事件带来的计数随安全边界落盘，领奖和交付同背包改动写进同一条交接日志。
 
 mod command;
+mod custom;
 mod journal;
+pub(in crate::authority) mod orders;
 mod step;
 pub(in crate::authority) mod sync;
 pub(in crate::authority) mod watch;
@@ -20,16 +22,18 @@ use mw_runtime::{PackPlan, StateStore};
 use mw_session::PlayerId;
 use std::collections::BTreeMap;
 
-/// 世界目录里的自定义层文件。
-const CUSTOM_FILE: &str = "quests.json";
 /// 队伍键的最高位，避免和单人玩家编号撞上。
 const TEAM_BIT: u64 = 1 << 63;
 
 /// 权威服务端持有的任务书。
 pub(in crate::authority) struct QuestHost {
-    /// 合并好的默认层，等世界目录确定后接上自定义层。
+    /// 合并好的默认层；改自定义层时在它上面重新合书。
     defaults: Vec<Layer>,
+    /// 世界自定义层和它的文件。
+    custom: custom::Custom,
     book: Book,
+    /// 本版本的终局任务；完成它算通关。
+    goal: Option<String>,
     /// 书内容的版本号，界面据此决定要不要重取整本书。
     revision: u64,
     /// 交接日志的单调修订号。
@@ -43,12 +47,16 @@ pub(in crate::authority) struct QuestHost {
     next_step_ms: u64,
     /// 本进程内见过的玩家所在队，换队时才合并进度。
     teams: BTreeMap<PlayerId, u64>,
+    /// 本进程内下过、还没做完的库网订单：(维度, 订单号) 到下单人。
+    orders: BTreeMap<(String, u64), PlayerId>,
 }
 
 impl Default for QuestHost {
     fn default() -> Self {
         Self {
             defaults: Vec::new(),
+            goal: None,
+            custom: Default::default(),
             book: Book::build(&[]).0,
             revision: 0,
             rev: 0,
@@ -57,6 +65,7 @@ impl Default for QuestHost {
             world_ms: 0,
             next_step_ms: 0,
             teams: BTreeMap::new(),
+            orders: BTreeMap::new(),
         }
     }
 }
@@ -71,29 +80,11 @@ impl QuestHost {
         }
         let mut host = Self {
             defaults,
+            goal: edition.settings().goal.clone(),
             ..Self::default()
         };
         host.load(store)?;
         Ok(host)
-    }
-
-    /// 接上世界自定义层并合成整本书。文件写错时忽略它并说明，不挡开服。
-    pub(in crate::authority) fn build(&mut self, world_dir: &std::path::Path) {
-        let mut layers = std::mem::take(&mut self.defaults);
-        match std::fs::read_to_string(world_dir.join(CUSTOM_FILE)) {
-            Ok(text) => match Layer::from_json(&text) {
-                Ok(layer) => layers.push(layer),
-                Err(e) => eprintln!("mw-network: {CUSTOM_FILE} ignored: {e}"),
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => eprintln!("mw-network: {CUSTOM_FILE} unreadable: {e}"),
-        }
-        let (book, problems) = Book::build(&layers);
-        for problem in &problems {
-            eprintln!("mw-network: quest book: {}: {}", problem.id, problem.what);
-        }
-        self.revision = fingerprint(&book);
-        self.book = book;
     }
 
     /// 任务书时钟：跨重启单调，只随游戏时间走。
@@ -102,14 +93,9 @@ impl QuestHost {
     }
 }
 
-/// 书内容的指纹；零留给“界面手里还没有书”。
-fn fingerprint(book: &Book) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    serde_json::to_string(&book.to_layer())
-        .unwrap_or_default()
-        .hash(&mut hasher);
-    hasher.finish().max(1)
+/// 只有房主和管理员能改任务书。
+fn can_edit(st: &AuthorityState, player: PlayerId) -> bool {
+    st.grants.host().is_some_and(|(id, _)| id == player) || st.grants.is_admin(player)
 }
 
 /// 玩家现在记进度用的键；刚入队时把单独做过的并进队伍。

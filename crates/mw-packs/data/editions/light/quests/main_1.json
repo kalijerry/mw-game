@@ -23,8 +23,8 @@
     "en": "Workbench"
    },
    "desc": {
-    "zh": "一切从这里开始。",
-    "en": "Everything starts here."
+    "zh": "后面的工具和第一批机器都在它上面做。",
+    "en": "Your tools and first machines are all made on it."
    },
    "pos": [
     0,
@@ -177,6 +177,50 @@
    ]
   },
   {
+   "id": "light:hammer",
+   "chapter": "light:first_order_road",
+   "title": {
+    "zh": "矿锤",
+    "en": "Ore hammer"
+   },
+   "desc": {
+    "zh": "粉碎机之前就能一份矿敲出两份粉，早做早省。锤子耗耐久，不随合成消失。",
+    "en": "Two dust from one ore before you own a crusher. It wears down but is not used up by crafting."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:copper"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "copper_hammer",
+      "iron_hammer"
+     ]
+    },
+    {
+     "type": "craft",
+     "item": [
+      "copper_dust",
+      "iron_dust"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "copper_ore",
+     "count": 8
+    }
+   ],
+   "optional": true
+  },
+  {
    "id": "light:copper_pick",
    "chapter": "light:first_order_road",
    "title": {
@@ -184,8 +228,8 @@
     "en": "Copper pick"
    },
    "desc": {
-    "zh": "挖铁要用它。",
-    "en": "It takes this to mine iron."
+    "zh": "石镐挖不动铁矿，要靠它。",
+    "en": "Stone will not mine iron. This will."
    },
    "pos": [
     3,
@@ -914,8 +958,8 @@
     "en": "Silicon plates"
    },
    "desc": {
-    "zh": "沙子进熔炉就行。",
-    "en": "Just smelt the sand."
+    "zh": "沙子进熔炉就能烧，处理器每块都要垫一片。",
+    "en": "Smelt sand. Every processor takes one."
    },
    "pos": [
     10,
@@ -1389,8 +1433,8 @@
     "en": "First automatic order"
    },
    "desc": {
-    "zh": "在终端里点一件东西，等它自己做好送回库里。做到就勾上。七条支线从这里同时开放，先走哪条都行。",
-    "en": "Order something at the terminal and let it arrive on its own, then tick this off. Seven branches open from here, in any order."
+    "zh": "在终端里点一件东西，等它自己做好送回库里。七条支线从这里同时开放，先走哪条都行。",
+    "en": "Order something at the terminal and let it arrive on its own. Seven branches open from here, in any order."
    },
    "pos": [
     17,
@@ -1404,7 +1448,9 @@
    ],
    "tasks": [
     {
-     "type": "check"
+     "type": "signal",
+     "key": "vault:order_done",
+     "count": 1
     }
    ],
    "rewards": [

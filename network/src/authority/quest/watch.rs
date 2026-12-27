@@ -5,6 +5,7 @@ use crate::authority::command::AuthorityCommand;
 use crate::authority::mainline::block_name_at;
 use crate::authority::state::AuthorityState;
 use mw_packs::quests::Event;
+use mw_runtime::Coord;
 use mw_session::PlayerId;
 use std::collections::BTreeMap;
 
@@ -15,6 +16,7 @@ pub(in crate::authority) enum Watch {
     Placed(String),
     Crafted(BTreeMap<String, u32>),
     Attacked(u64, String),
+    Pressed([Coord; 3], String, (String, u64)),
 }
 
 fn bare(key: &str) -> &str {
@@ -42,12 +44,23 @@ pub(in crate::authority) fn before(
         AuthorityCommand::Craft { .. } | AuthorityCommand::ChainCraft { .. } => {
             Watch::Crafted(inventory(st, player))
         }
+        AuthorityCommand::Factory {
+            pos, kind, item, ..
+        } if *kind == mw_mod_factory::Kind::Configure.code() => pressed(st, *pos, item),
         AuthorityCommand::Attack { actor_id, .. } => st
             .wildlife
             .kind_name(*actor_id)
             .map_or(Watch::None, |kind| Watch::Attacked(*actor_id, kind)),
         _ => Watch::None,
     }
+}
+
+fn pressed(st: &AuthorityState, pos: [Coord; 3], setting: &str) -> Watch {
+    let Some(button) = setting.strip_prefix(mw_factory_host::SITE_SPEC) else {
+        return Watch::None;
+    };
+    let tally = st.factory.as_ref().and_then(|f| f.press_tally(pos, button));
+    tally.map_or(Watch::None, |t| Watch::Pressed(pos, button.to_owned(), t))
 }
 
 /// 命令成功后调用。
@@ -64,6 +77,16 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
                 }
             }
         }
+        Watch::Pressed(pos, button, (signal, had)) => {
+            // 站点拒绝时命令照样算成功，只能靠次数有没有变多来认。
+            let now = st
+                .factory
+                .as_ref()
+                .and_then(|f| f.press_tally(pos, &button));
+            if now.is_some_and(|(_, now)| now > had) {
+                record(st, player, Event::Signal(&signal, 1));
+            }
+        }
         Watch::Attacked(id, kind) => {
             if st.wildlife.actor_record(id).is_none() {
                 record(st, player, Event::Killed(bare(&kind)));
@@ -72,7 +95,7 @@ pub(in crate::authority) fn after(st: &mut AuthorityState, player: PlayerId, wat
     }
 }
 
-fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>) {
+pub(super) fn record(st: &mut AuthorityState, player: PlayerId, event: Event<'_>) {
     let team = team_key(st, player);
     let now = st.quest.clock();
     let host = &mut st.quest;

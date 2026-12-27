@@ -1,0 +1,285 @@
+{
+  "chapters": [
+    {
+      "id": "machine:power_grid",
+      "title": {
+        "zh": "电网与控制",
+        "en": "Grid control"
+      },
+      "group": {
+        "zh": "电力",
+        "en": "Power"
+      },
+      "icon": "grid_switch",
+      "order": 132
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:first_cable",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "铺网",
+        "en": "First cables"
+      },
+      "desc": {
+        "zh": "线缆有档位和线宽，档位决定单根能过多少。长干线先按以后的负载铺。",
+        "en": "Cables have a tier and a width that cap what they carry. Lay trunks for the load you expect later."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "energy_port_t1_w1",
+            "energy_port_t1_w2",
+            "energy_port_t1_w4"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:transformer",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "升档输电",
+        "en": "Transformers"
+      },
+      "desc": {
+        "zh": "每升一档单根容量是原来三倍。干线走高档，到机器旁再降下来。",
+        "en": "Each tier up carries three times as much. Run trunks high and step down beside the machines."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:first_cable"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "transformer_t1",
+            "transformer_t2",
+            "transformer_t3",
+            "transformer_t4",
+            "transformer_t5",
+            "transformer_t6",
+            "transformer_t7"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:meter",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "量一量",
+        "en": "Grid meter"
+      },
+      "desc": {
+        "zh": "扩建前先看清发了多少、用了多少。缺口在发电还是在线缆，解法完全不同。",
+        "en": "Measure before building. A shortage of generation and a choked cable need different fixes."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:first_cable"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grid_meter"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "machine:switch",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "分区开关",
+        "en": "Grid switch"
+      },
+      "desc": {
+        "zh": "把厂区切成能单独断开的几块。检修或缺电时先断次要的那块。",
+        "en": "Split the site into blocks you can drop one by one, and shed the least important first."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:transformer"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grid_switch"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:diode",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "单向阀",
+        "en": "One-way diode"
+      },
+      "desc": {
+        "zh": "让主网能供备用区，备用区的储能不会倒灌回主网。",
+        "en": "The main grid can feed a reserve island while the reserve's storage never drains back."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "machine:switch"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "grid_diode"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "machine:priority",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "出力次序",
+        "en": "Output priority"
+      },
+      "desc": {
+        "zh": "贴着电源、储能或机器放，给它们分三档先后。让免费电源和关键机器排在前面。",
+        "en": "Placed against a source, store or machine it sets one of three ranks. Put free power and critical machines first."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "machine:switch"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "charge_priority_controller"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "machine:outage",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "断电记录",
+        "en": "Outage recorder"
+      },
+      "desc": {
+        "zh": "记下连着的电网里哪台机器何时因何停摆，间歇性缺电靠它定位。",
+        "en": "Logs which machine on its grid stopped, when and why. The way to chase intermittent shortages."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:meter"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "outage_recorder"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:alarm",
+      "chapter": "machine:power_grid",
+      "title": {
+        "zh": "告警",
+        "en": "Alarms"
+      },
+      "desc": {
+        "zh": "报警灯和蜂鸣器跟信号走。和记录仪、泄压阀这类件一起用，不必守在机器旁。",
+        "en": "Lamps and horns follow a signal, so you do not have to stand watch."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:outage"
+      ],
+      "optional": true,
+      "tasks": [
+        {
+          "type": "place",
+          "block": [
+            "alarm_lamp",
+            "alarm_horn"
+          ]
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    }
+  ]
+}

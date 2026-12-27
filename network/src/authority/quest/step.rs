@@ -8,6 +8,8 @@ use mw_packs::quests::Event;
 use mw_session::PlayerId;
 
 const EVERY_MS: u64 = 1000;
+/// 版本终局任务完成的系统通知：`edition_victory:<完成时的游戏毫秒>`。
+const VICTORY_PREFIX: &str = "edition_victory:";
 
 /// 主维度每拍调用一次。
 pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
@@ -17,6 +19,7 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
         return Ok(());
     }
     st.quest.next_step_ms = now + EVERY_MS;
+    super::orders::finished(st)?;
     let online: Vec<PlayerId> = st.active_players.keys().copied().collect();
     for player in online {
         let team = team_key(st, player);
@@ -31,6 +34,10 @@ pub(in crate::authority) fn step(st: &mut AuthorityState) -> Result<()> {
         progress.observe_held(&host.book, |k| held.get(k).copied().unwrap_or(0), now);
         if let Some(at) = at {
             progress.record(&host.book, Event::At(dim.as_str(), at), now);
+        }
+        let done = host.goal.as_deref();
+        if let Some(at) = done.and_then(|goal| progress.announce(goal, player.0)) {
+            st.chat.tell(player, format!("{VICTORY_PREFIX}{at}"))?;
         }
     }
     Ok(())

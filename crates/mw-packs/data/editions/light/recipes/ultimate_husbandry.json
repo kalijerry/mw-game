@@ -1,0 +1,3 @@
+{"add": [
+  {"id": "light_omni_core_apiary", "station": "assembler", "inputs": [{"item": "comb_wax", "count": 16}, {"item": "comb_silk", "count": 8}, {"item": "comb_amber", "count": 8}, {"item": "honey", "count": 32}], "time_ms": 20000, "energy": 240, "output": {"item": "omni_core_apiary"}}
+]}

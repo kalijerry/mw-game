@@ -183,6 +183,10 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:pen_fence",
                 "base:cookware_icebox",
                 "base:cookware_steamer",
+                "base:strain_fixer",
+                "base:strain_cellulose",
+                "base:strain_lactic",
+                "base:strain_acetic",
                 "base:mob_sensor",
                 "base:indicator_lamp",
                 "base:rig_t2",
@@ -196,6 +200,37 @@ fn shard_plan_matches_all_catalog_non_skip_owned_ids() {
                 "base:lift_collector",
             ]
             .map(str::to_owned),
+        )
+        // 矿石精选路线的浮选机与中间料是目录之后加的。
+        .chain(
+            load_shard(
+                mw_content::shard_items::INDUSTRY_GROUPS
+                    .iter()
+                    .find(|g| g.name == "industry-ore")
+                    .unwrap()
+                    .json,
+            )
+            .unwrap()
+            .entries
+            .into_iter()
+            .map(|e| e.id)
+            .filter(|id| {
+                ["base:washed_", "base:concentrate_"]
+                    .iter()
+                    .any(|p| id.starts_with(p))
+                    || [
+                        "base:flotation_t3",
+                        "base:flotation_reagent",
+                        "base:nickel_matte",
+                        "base:red_mud",
+                        "base:heavy_sand",
+                        "base:powder_vanadium",
+                        "base:powder_cobalt",
+                        "base:powder_gallium",
+                        "base:powder_germanium",
+                    ]
+                    .contains(&id.as_str())
+            }),
         )
         .collect();
     assert!(wired.is_subset(&plan_ids));

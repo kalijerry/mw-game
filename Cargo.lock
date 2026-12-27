@@ -1168,6 +1168,7 @@ dependencies = [
  "mw-vehicle-plan",
  "mw-world",
  "mw-worldgen",
+ "serde_json",
 ]
 
 [[package]]
@@ -1426,6 +1427,7 @@ name = "mw-mainline"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-gear",
  "serde",
  "serde_json",
 ]
@@ -1536,6 +1538,7 @@ version = "0.2.0"
 dependencies = [
  "mw-behavior",
  "mw-combat",
+ "mw-gear",
  "mw-runtime",
 ]
 
@@ -1699,6 +1702,7 @@ dependencies = [
 name = "mw-mod-husbandry"
 version = "0.2.0"
 dependencies = [
+ "mw-content",
  "mw-crops",
  "mw-fauna",
  "mw-genome",
@@ -2222,6 +2226,9 @@ dependencies = [
 [[package]]
 name = "mw-research"
 version = "0.2.0"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "mw-ring"
@@ -2494,6 +2501,7 @@ dependencies = [
  "mw-filter",
  "mw-items",
  "mw-keymap",
+ "mw-quest",
  "mw-sandbox",
  "serde",
  "serde_json",

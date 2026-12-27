@@ -78,6 +78,81 @@
    },
    "time_ms": 6000,
    "energy": 120
+  },
+  {
+   "id": "shardm_cable",
+   "station": "hand",
+   "shape": [
+    "W",
+    "W"
+   ],
+   "key": {
+    "W": "wire"
+   },
+   "output": {
+    "item": "cable",
+    "count": 4
+   }
+  },
+  {
+   "id": "shardm_asm_cable",
+   "station": "assembler",
+   "inputs": [
+    {
+     "item": "wire",
+     "count": 3
+    },
+    {
+     "item": "iron_plate",
+     "count": 1
+    }
+   ],
+   "output": {
+    "item": "cable",
+    "count": 2
+   },
+   "time_ms": 2000,
+   "energy": 40
+  },
+  {
+   "id": "vault_term_card",
+   "station": "workbench",
+   "shapeless": [
+    "vault_term",
+    "vault_rcard_blank",
+    "vault_proc_orch"
+   ],
+   "output": {
+    "item": "vault_term_card",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_assembler",
+   "station": "workbench",
+   "shapeless": [
+    "assembler",
+    "vault_proc_count",
+    "vault_core_form",
+    "vault_silicon"
+   ],
+   "output": {
+    "item": "vault_assembler",
+    "count": 1
+   }
+  },
+  {
+   "id": "vault_port_feed",
+   "station": "workbench",
+   "shapeless": [
+    "vault_core_form",
+    "vault_proc_count",
+    "vault_line_light"
+   ],
+   "output": {
+    "item": "vault_port_feed",
+    "count": 1
+   }
   }
  ],
  "add": [

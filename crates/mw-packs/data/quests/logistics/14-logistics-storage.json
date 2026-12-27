@@ -1,0 +1,558 @@
+{
+  "chapters": [
+    {
+      "id": "logistics:storage",
+      "title": {
+        "zh": "箱罐与抽屉",
+        "en": "Chests, tanks and drawers"
+      },
+      "group": {
+        "zh": "物流与库网",
+        "en": "Logistics"
+      },
+      "icon": "chest",
+      "order": 41
+    }
+  ],
+  "quests": [
+    {
+      "id": "logistics:storage_metal",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "加固扩容",
+        "en": "Bigger chests"
+      },
+      "desc": {
+        "zh": "格子不够时先换大箱，少铺一圈管。",
+        "en": "Upgrade before building more: fewer chests means less piping."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "chest_iron"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_large",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "大容量箱",
+        "en": "Large chests"
+      },
+      "desc": {
+        "zh": "混装原料的缓冲仓用它。",
+        "en": "For mixed-input buffer stores."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "logistics:storage_metal"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "chest_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_display",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "展示箱",
+        "en": "Display chest"
+      },
+      "desc": {
+        "zh": "不用打开就看得到装的什么，放在常取的货上。",
+        "en": "Shows its contents without opening; use it for what you grab often."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "logistics:storage_metal"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chest_display"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_blast",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "防爆柜",
+        "en": "Blast chest"
+      },
+      "desc": {
+        "zh": "炉区和反应区旁边的贵重料放这里。",
+        "en": "Keeps valuables safe next to furnaces and reactors."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "logistics:storage_large"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "chest_blast"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_tank",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "储罐",
+        "en": "Tank"
+      },
+      "desc": {
+        "zh": "流体缓冲。没有它，一停机整条化工线跟着停。",
+        "en": "A fluid buffer; without one a single stall stops the whole chemical line."
+      },
+      "pos": [
+        0,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "tank"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_tank_big",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "扩容储罐",
+        "en": "Bigger tanks"
+      },
+      "desc": {
+        "zh": "按下游停机时间估容量。",
+        "en": "Size it by how long the consumer may be down."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "requires": [
+        "logistics:storage_tank"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tank_t2"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "copper_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_tank_blast",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "防爆罐",
+        "en": "Blast tank"
+      },
+      "desc": {
+        "zh": "危险区的流体缓冲。",
+        "en": "A fluid buffer for hazardous areas."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "logistics:storage_tank"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "tank_blast"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_cell_core",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "海量存储核",
+        "en": "Mass storage core"
+      },
+      "desc": {
+        "zh": "单一流体大宗存储的关键件。",
+        "en": "The key part for bulk storage of one fluid."
+      },
+      "pos": [
+        1,
+        3
+      ],
+      "requires": [
+        "logistics:storage_tank_big"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_big_cell_core"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_steel",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_mass_tank",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "海量储罐",
+        "en": "Mass tank"
+      },
+      "desc": {
+        "zh": "只装一种，装得极多。给主原料流体用。",
+        "en": "One fluid, a great deal of it. For your main feedstock."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "requires": [
+        "logistics:storage_cell_core"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "mass_tank_t0"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_slide",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "抽屉滑轨",
+        "en": "Drawer slides"
+      },
+      "desc": {
+        "zh": "用铁锭和铁杆做抽屉滑轨。所有抽屉柜都要它，打算做一面抽屉墙就一次多备几个。",
+        "en": "Make drawer slides from an iron ingot and iron rods. Every drawer cabinet needs one, so make a batch if you plan a wall of them."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "part_drawer_slide"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_rod",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_drawer1",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "单格柜",
+        "en": "One-slot drawer"
+      },
+      "desc": {
+        "zh": "一种货堆到很深，取放不开界面。",
+        "en": "One item, very deep, handled without opening a window."
+      },
+      "pos": [
+        1,
+        4
+      ],
+      "requires": [
+        "logistics:storage_slide"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drawer_1"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_drawer_multi",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "多格柜",
+        "en": "Multi-slot drawers"
+      },
+      "desc": {
+        "zh": "品种多、单种量小时用多格，反过来用单格。",
+        "en": "Many slots for many small stocks; one slot for one big one."
+      },
+      "pos": [
+        1,
+        5
+      ],
+      "requires": [
+        "logistics:storage_slide"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "drawer_4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plank",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_slim",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "薄型柜",
+        "en": "Slim drawers"
+      },
+      "desc": {
+        "zh": "贴墙排满，通道里也放得下。",
+        "en": "Lines a wall, even in a corridor."
+      },
+      "pos": [
+        2,
+        5
+      ],
+      "requires": [
+        "logistics:storage_drawer_multi"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "drawer_slim_4"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_hub",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "联柜器",
+        "en": "Drawer hub"
+      },
+      "desc": {
+        "zh": "把一片抽屉并成一个口，管道只接它。先想好抽屉墙的形状。",
+        "en": "Joins a wall of drawers into one port for pipes. Plan the wall shape first."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "requires": [
+        "logistics:storage_drawer1",
+        "logistics:storage_drawer_multi"
+      ],
+      "need": 1,
+      "tasks": [
+        {
+          "type": "place",
+          "block": "drawer_hub"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "plate_brass",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_deeper",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "加深件",
+        "en": "Depth kits"
+      },
+      "desc": {
+        "zh": "给装得快满的格子加深，比多摆一个柜省地方。",
+        "en": "Deepen the drawer that is filling up instead of adding another."
+      },
+      "pos": [
+        3,
+        4
+      ],
+      "requires": [
+        "logistics:storage_drawer1"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "drawer_depth_kit"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        },
+        {
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "logistics:storage_convert",
+      "chapter": "logistics:storage",
+      "title": {
+        "zh": "换算抽屉",
+        "en": "Compacting drawer"
+      },
+      "desc": {
+        "zh": "同一材料的锭、粒、块按换算存在一处。",
+        "en": "Holds nuggets, ingots and blocks of one material as one stock."
+      },
+      "pos": [
+        3,
+        5
+      ],
+      "requires": [
+        "logistics:storage_drawer1"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "drawer_convert"
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,889 @@
+{
+ "chapters": [
+  {
+   "id": "light:farm_fields",
+   "title": {
+    "zh": "农田与树场",
+    "en": "Fields and trees"
+   },
+   "group": {
+    "zh": "农牧厨房",
+    "en": "Farm and kitchen"
+   },
+   "icon": "iron_hoe",
+   "order": 30
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:p_start",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "开一片地",
+    "en": "Breaking ground"
+   },
+   "desc": {
+    "zh": "农牧厨房支线从锄头和种子开始：种子多半从草丛里来。往后分成大田、树场、牧场三路，最后汇到宴席。",
+    "en": "Start with a hoe and seeds, mostly from grass tufts. Fields, trees and pens all lead to the feast."
+   },
+   "pos": [
+    0,
+    3
+   ],
+   "requires": [
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "wooden_hoe",
+      "stone_hoe",
+      "copper_hoe",
+      "iron_hoe"
+     ]
+    },
+    {
+     "type": "have",
+     "item": "seed_wheat",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_rye",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_fields",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "四样口粮",
+    "en": "Staple fields"
+   },
+   "desc": {
+    "zh": "任意谷物合计。磨粉、做主食、喂发酵都从这里出。",
+    "en": "Any grain counts; it feeds milling, staples and brewing."
+   },
+   "pos": [
+    1,
+    3
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_veg",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "菜园",
+    "en": "Vegetable beds"
+   },
+   "desc": {
+    "zh": "任意蔬菜合计。炖菜、汤和小炒的底子。",
+    "en": "Any vegetables count; they fill stews, soups and stir-fries."
+   },
+   "pos": [
+    1,
+    4
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "produce_carrot",
+      "produce_cabbage",
+      "produce_potato",
+      "produce_bean",
+      "produce_pumpkin",
+      "produce_tomato",
+      "produce_chili",
+      "produce_cucumber",
+      "produce_garlic",
+      "produce_leek",
+      "produce_beet"
+     ],
+     "count": 96
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_herb",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_feed_soil",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "养地",
+    "en": "Feeding the soil"
+   },
+   "desc": {
+    "zh": "堆肥桶把废料变肥。施肥后长得快，经济作物更划算。",
+    "en": "The composter turns waste into feed for faster crops."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "composter"
+    },
+    {
+     "type": "have",
+     "item": [
+      "compost",
+      "fertilizer"
+     ],
+     "count": 24
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_coffee",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_water",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "引水",
+    "en": "Water supply"
+   },
+   "desc": {
+    "zh": "下雨时集雨桶攒水，供农田和温室。",
+    "en": "Catchers fill in the rain for fields and greenhouses."
+   },
+   "pos": [
+    1,
+    5
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "rain_catcher",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bucket",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_cash",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "经济作物",
+    "en": "Cash crops"
+   },
+   "desc": {
+    "zh": "咖啡、茶、啤酒花、葡萄、甘蔗、可可、花生任意合计，通向酒水和甜食。",
+    "en": "Coffee, tea, hops, grapes, cane, cocoa or peanuts lead to drinks and sweets."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:p_feed_soil"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "produce_coffee",
+      "produce_tea",
+      "produce_hops",
+      "produce_grape",
+      "produce_cane",
+      "produce_cocoa",
+      "produce_peanut"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_coffee",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_fibre",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "杂项作物",
+    "en": "Other crops"
+   },
+   "desc": {
+    "zh": "纤维、香草和菌类任意合计，供织布、调味和凉拌。",
+    "en": "Fibre, herb and fungus crops for cloth and seasoning."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:p_feed_soil"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "produce_flax",
+      "produce_cotton",
+      "produce_bamboo",
+      "produce_cactus",
+      "produce_glowcap",
+      "produce_herb",
+      "produce_shroom",
+      "produce_sunseed"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_chili",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_mill",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "成批磨粉",
+    "en": "Bulk milling"
+   },
+   "desc": {
+    "zh": "磨坊比在刀板上磨省手，蒸点和烤物都用面粉。",
+    "en": "The mill saves hand work; baking and steaming need flour."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:p_fields"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "grain_mill"
+    },
+    {
+     "type": "have",
+     "item": [
+      "flour_wheat",
+      "flour_rye",
+      "flour_rice",
+      "flour_maize",
+      "flour_barley"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "produce_rice",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_dry",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "调味料",
+    "en": "Seasonings"
+   },
+   "desc": {
+    "zh": "晾晒架把香草和辣椒做成香料。",
+    "en": "The rack turns herbs and chilies into spice."
+   },
+   "pos": [
+    3,
+    4
+   ],
+   "requires": [
+    "light:p_veg",
+    "light:p_fibre"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "drying_rack"
+    },
+    {
+     "type": "have",
+     "item": [
+      "spice_herb",
+      "spice_chili"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "tea_dried",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_cross",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "架起杂交架",
+    "en": "Crossing sticks"
+   },
+   "desc": {
+    "zh": "成熟亲本架上架子，水平相邻的两株能杂出性状更好的种子。",
+    "en": "Mature parents on sticks, side by side, can yield better seed."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:p_fields",
+    "light:p_veg"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "crop_stick",
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley",
+      "produce_carrot",
+      "produce_cabbage",
+      "produce_potato",
+      "produce_bean",
+      "produce_pumpkin",
+      "produce_tomato",
+      "produce_chili",
+      "produce_cucumber",
+      "produce_garlic",
+      "produce_leek",
+      "produce_beet"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_frame",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "划定农区",
+    "en": "Marking fields"
+   },
+   "desc": {
+    "zh": "用边框圈出成片农区，方便区域装置照管。",
+    "en": "Frames mark out blocks of farmland."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:p_water"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "farm_frame",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_wheat",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_green",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "温室投产",
+    "en": "Greenhouse running"
+   },
+   "desc": {
+    "zh": "温室带种子库：一级八槽、二级三十二槽，按性状高的种子先种。",
+    "en": "Greenhouses keep a seed bank, with eight or thirty-two slots, sowing the best seed first."
+   },
+   "pos": [
+    3,
+    5
+   ],
+   "requires": [
+    "light:p_cross",
+    "light:p_water",
+    "light:p_feed_soil"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": [
+      "greenhouse_t3",
+      "greenhouse_t4"
+     ]
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "quartz",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_green_crop",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "温室收成",
+    "en": "Greenhouse harvest"
+   },
+   "desc": {
+    "zh": "交一百二十八份经济作物，证明温室能稳定供货。",
+    "en": "Hand in 128 cash crops to show the greenhouse keeps supplying."
+   },
+   "pos": [
+    4,
+    5
+   ],
+   "requires": [
+    "light:p_green",
+    "light:p_cash"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_coffee",
+      "produce_tea",
+      "produce_hops",
+      "produce_grape",
+      "produce_cane",
+      "produce_cocoa",
+      "produce_peanut"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_grape",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_woods",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "树场",
+    "en": "Tree farm"
+   },
+   "desc": {
+    "zh": "起一片树场，蜂箱、厨具和村庄都吃木头。",
+    "en": "Hives, cookware and building all need wood."
+   },
+   "pos": [
+    1,
+    1
+   ],
+   "requires": [
+    "light:p_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "sapling_oak",
+      "sapling_birch",
+      "sapling_pine"
+     ],
+     "count": 16
+    },
+    {
+     "type": "have",
+     "item": "log",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:p_mill_wood",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "省料出板",
+    "en": "Sawing planks"
+   },
+   "desc": {
+    "zh": "锯木台让每根原木多出木板，盖温室和蜂场更省料。",
+    "en": "The sawmill gets more planks per log, saving wood for greenhouses and hives."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:p_woods"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sawmill_t1"
+    },
+    {
+     "type": "have",
+     "item": "plank",
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:p_nursery",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "育苗",
+    "en": "Raising saplings"
+   },
+   "desc": {
+    "zh": "苗圃装两种树苗出混合树苗；果、柑橘、坚果树供甜食。",
+    "en": "The nursery mixes saplings; fruit and nut trees supply sweets."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:p_woods"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "nursery_t2"
+    },
+    {
+     "type": "have",
+     "item": [
+      "sapling_fruit",
+      "sapling_citrus",
+      "sapling_nut",
+      "sapling_maple"
+     ],
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_syrup",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "接枫糖",
+    "en": "Tapping maple"
+   },
+   "desc": {
+    "zh": "汁嘴要水平贴着枫原木。枫糖浆能当糖用。",
+    "en": "Taps sit beside maple logs; syrup works as sugar."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:p_nursery"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "sap_tap",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "syrup_maple",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "flour_wheat",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_supply",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "常备：谷物供货",
+    "en": "Supply: grain"
+   },
+   "desc": {
+    "zh": "可重复。交谷物换骨粉，继续催田。",
+    "en": "Repeatable. Trade grain for bone meal."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:p_fields"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bone_meal",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_supply_veg",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "常备：蔬菜供货",
+    "en": "Supply: vegetables"
+   },
+   "desc": {
+    "zh": "可重复。交菜换堆肥。",
+    "en": "Repeatable. Trade vegetables for compost."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "light:p_veg"
+   ],
+   "optional": true,
+   "repeat_ms": 1200000,
+   "tasks": [
+    {
+     "type": "submit",
+     "item": [
+      "produce_carrot",
+      "produce_cabbage",
+      "produce_potato",
+      "produce_bean",
+      "produce_pumpkin",
+      "produce_tomato",
+      "produce_chili",
+      "produce_cucumber",
+      "produce_garlic",
+      "produce_leek",
+      "produce_beet"
+     ],
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "compost",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:p_auto",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "大田入网",
+    "en": "Harvest into storage"
+   },
+   "desc": {
+    "zh": "收成进箱子由导入口收走，厨房从终端取料。",
+    "en": "Harvests flow from chest to network for the kitchen."
+   },
+   "pos": [
+    3,
+    6
+   ],
+   "requires": [
+    "light:p_frame",
+    "light:p_fields"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": [
+      "produce_wheat",
+      "produce_rye",
+      "produce_rice",
+      "produce_maize",
+      "produce_barley"
+     ],
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "seed_rice",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:p_auto_wood",
+   "chapter": "light:farm_fields",
+   "title": {
+    "zh": "树场入网",
+    "en": "Timber into storage"
+   },
+   "desc": {
+    "zh": "板材常备在库网，建村盖厂直接下单。",
+    "en": "Planks on tap for building."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "light:p_mill_wood"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "sawmill_t1"
+    },
+    {
+     "type": "have",
+     "item": "plank",
+     "count": 256
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 16
+    }
+   ]
+  }
+ ]
+}

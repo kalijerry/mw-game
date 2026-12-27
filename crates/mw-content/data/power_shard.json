@@ -79,6 +79,14 @@
    "free": "wind"
   },
   {
+   "block": "base:geothermal_well_t1",
+   "tier": 1,
+   "width": 1,
+   "max_output": 30,
+   "priority": 1,
+   "free": "heat:10/1"
+  },
+  {
    "block": "base:hand_crank_t0",
    "tier": 0,
    "width": 1,
@@ -95,6 +103,14 @@
    "tier": 4,
    "width": 1,
    "max_output": 810,
+   "priority": 1,
+   "free": "constant"
+  },
+  {
+   "block": "base:omni_instrument",
+   "tier": 7,
+   "width": 1,
+   "max_output": 21870,
    "priority": 1,
    "free": "constant"
   }
@@ -275,6 +291,8 @@
    "max_output": 30,
    "priority": 3,
    "tank_ml": 4000,
+   "out_ml": 4000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
     "fuel_oil": 3600
@@ -287,6 +305,8 @@
    "max_output": 90,
    "priority": 3,
    "tank_ml": 16000,
+   "out_ml": 16000,
+   "product": {"fluid": "exhaust_gas", "permille": 3000, "vent": true},
    "fuels": {
     "light_gas": 1800,
     "fuel_oil": 3600
@@ -374,6 +394,7 @@
    }
   }
  ],
+ "heat_sources": ["base:lava", "base:lava_flow1", "base:lava_flow2", "base:lava_flow3", "base:lava_flow4", "base:lava_flow5", "base:lava_flow6", "base:lava_flow7"],
  "liquids": [
   "base:water",
   "base:water_flow1",
@@ -510,6 +531,22 @@
    "input_cap": 64,
    "output_cap": 0,
    "tanks_in": [],
+   "tanks_out": [
+    2000
+   ],
+   "world_input": "daylight"
+  },
+  {
+   "block": "base:solar_boiler_t0",
+   "station": "solar_boiler",
+   "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 0,
+   "tanks_in": [
+    2000
+   ],
    "tanks_out": [
     2000
    ],
@@ -781,6 +818,7 @@
    "time_ms": 20000,
    "energy": 0
   },
+  {"key": "recover_exhaust", "station": "boiler_liquid", "inputs": [["water", 600], ["exhaust_gas", 600]], "outputs": [["steam", 600]], "time_ms": 10000, "energy": 0},
   {
    "key": "vent_steam",
    "station": "steam_relief",
@@ -792,6 +830,24 @@
    ],
    "outputs": [],
    "time_ms": 2000,
+   "energy": 0
+  },
+  {
+   "key": "solar_boil",
+   "station": "solar_boiler",
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [
+    [
+     "steam",
+     200
+    ]
+   ],
+   "time_ms": 10000,
    "energy": 0
   }
  ]
