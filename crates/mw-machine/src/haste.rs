@@ -1,5 +1,5 @@
-//! 外来加速和冷量降负荷：开工时按比例缩短或拉长这一批的工时，功率不变。在制批次保持开工时的
-//! 工时，所以比例变化不用改进度，也不会让各台机器的完工时刻凑到一起。
+//! 外来加速、冷量降负荷和变流省电：开工时换算这一批的工时与功率。在制批次保持开工时的值，
+//! 所以比例变化不用改进度，也不会让各台机器的完工时刻凑到一起。
 
 use crate::{Machine, Mode};
 
@@ -12,6 +12,16 @@ impl Machine {
     /// 当前加速百分比。
     pub fn haste(&self) -> u32 {
         self.haste_pct
+    }
+
+    /// 耗电千分比，1000 是标称。由变流柜的摆放决定，不入档，只影响之后开工的批次。
+    pub fn set_demand_permille(&mut self, permille: u32) {
+        self.saved_permille = 1000 - permille.min(1000);
+    }
+
+    /// 当前耗电千分比。
+    pub fn demand_permille(&self) -> u32 {
+        1000 - self.saved_permille
     }
 
     /// 单机电机带来的提速百分比，由接线结果决定。
@@ -51,8 +61,12 @@ impl Machine {
         out
     }
 
-    /// 按加速、冷量和行车换算新批次的工时，向上取整。
-    pub(crate) fn hastened(&self, mode: Mode) -> Mode {
+    /// 按加速、冷量、行车和变流换算新批次的工时与功率，都向上取整。
+    pub(crate) fn hastened(&self, mut mode: Mode) -> Mode {
+        if self.saved_permille > 0 {
+            let kept = u128::from(1000 - self.saved_permille);
+            mode.power = (u128::from(mode.power) * kept).div_ceil(1000) as u64;
+        }
         // 冷量为 0 的机器开不了工，这里按满冷算，免得除零。
         let cold = match self.cold_permille {
             0 => 1000,

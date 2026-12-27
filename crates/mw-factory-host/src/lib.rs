@@ -8,6 +8,7 @@
 
 mod aboard;
 mod alarms;
+mod antimatter;
 mod arrow_spec;
 mod beam;
 mod bioprocess;
@@ -84,7 +85,7 @@ mod residency;
 mod rigs;
 mod river_store;
 mod rules;
-pub use card::{SideTank, StorageCard};
+pub use card::{LineCard, SideTank, StorageCard};
 pub use docks::DockSpot;
 pub use label_spec::{label_item, parse_label, LabelMarks, MAX_LABEL_CELLS, MAX_LABEL_LOOKS};
 pub use mw_filter::SCRIPT_PREFIX;
@@ -157,8 +158,9 @@ pub use hall_print::{hall_prints_of, hall_turn, HallPlan, HallPrint, PrintCell, 
 pub use industry::Industry;
 pub use launch::LaunchHudSummary;
 pub use machine_window::{
-    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, NIGHT_IDLE,
-    NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE, SINK_EMPTY_IDLE,
+    GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, CROWDED_IDLE,
+    NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
+    SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;

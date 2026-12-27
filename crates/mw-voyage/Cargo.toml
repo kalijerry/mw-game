@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 mw-coord = { path = "../mw-coord" }
+mw-enclosure = { path = "../mw-enclosure" }
+mw-life-support = { path = "../mw-life-support" }
 mw-gates = { path = "../mw-gates" }
 mw-items = { path = "../mw-items" }
 mw-world = { path = "../mw-world" }

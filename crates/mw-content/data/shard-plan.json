@@ -1618,9 +1618,9 @@
 "industry-ore": [
 "base:sieve_t2",
 "base:shaking_table_t2",
-"base:jig_t3",
-"base:steam_hammer_t3",
-"base:roaster_t3",
+"base:jig_t2",
+"base:steam_hammer_t2",
+"base:roaster_t2",
 "base:sized_iron",
 "base:sized_copper",
 "base:sized_tin",
@@ -2425,6 +2425,7 @@
 "base:superconductor_coil_t7"
 ],
 "power-grid-transmission": [
+"base:zone_breaker",
 "base:transformer_t1",
 "base:transformer_t2",
 "base:transformer_t3",
@@ -2455,6 +2456,8 @@
 "base:geothermal_well_t1",
 "base:tidal_turbine_t2",
 "base:heat_recovery_t2",
+"base:hrsg_double_t3",
+"base:hrsg_triple_t4",
 "base:blade_wood",
 "base:blade_metal",
 "base:blade_composite"
@@ -4434,5 +4437,26 @@
 "base:fluid_probe_t3",
 "base:fluid_canister",
 "base:trophy_world_first_pump"
+],
+"power-conversion": [
+"base:rectifier_si",
+"base:rectifier_sic",
+"base:frequency_drive",
+"base:harmonic_filter",
+"base:converter_station_t3",
+"base:converter_station_t5",
+"base:dc_line",
+"base:sic_powder",
+"base:sic_boule",
+"base:sic_wafer",
+"base:sic_kerf",
+"base:sic_epi_wafer",
+"base:sic_die",
+"base:sic_die_metal",
+"base:sic_module_blank",
+"base:power_module_sic",
+"base:power_module_si",
+"base:power_scrap",
+"base:inverter_cabinet"
 ]
 }

@@ -29,6 +29,7 @@ impl Content {
             "motors",
             "hot_machines",
             "bus",
+            "converters",
             "cables",
             "machines",
             "storages",

@@ -30,6 +30,13 @@ pub(super) const PLANT: Plant = Plant {
         per: Per::Cells(CELLS_PER_FAN),
     }],
     steps: &[
+        super::precision::BATH,
+        super::precision::PLATE,
+        super::precision::ETCH,
+        super::precision::FEED,
+        super::precision::HEAT,
+        super::precision::PEAK,
+        super::precision::COOL,
         // 替代来源，故意比铜厂慢得多。
         Step {
             block: "pcb_foil_mill_t4",

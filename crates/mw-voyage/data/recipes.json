@@ -242,6 +242,169 @@
     "item": "voyage_pod",
     "count": 1
    }
+  },
+  {
+   "id": "outpost_console",
+   "station": "workbench",
+   "shape": [
+    "AGA",
+    "ABA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "G": "glass",
+    "B": "control_board_t3"
+   },
+   "output": {
+    "item": "outpost_console",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_solar",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "CCC",
+    "AAA"
+   ],
+   "key": {
+    "G": "glass",
+    "C": "copper_ingot",
+    "A": "plate_aluminum"
+   },
+   "output": {
+    "item": "outpost_solar",
+    "count": 2
+   }
+  },
+  {
+   "id": "outpost_thermal",
+   "station": "workbench",
+   "shape": [
+    "ACA",
+    "CBC",
+    "ACA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "C": "copper_ingot",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_thermal",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_scrubber",
+   "station": "workbench",
+   "shape": [
+    "AAA",
+    "KBK",
+    "AAA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "K": "coke",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_scrubber",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_electrolyzer",
+   "station": "workbench",
+   "shape": [
+    "AGA",
+    "CBC",
+    "AGA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "G": "glass",
+    "C": "copper_ingot",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_electrolyzer",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_recycler",
+   "station": "workbench",
+   "shape": [
+    "AGA",
+    "ABA",
+    "AGA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "G": "glass",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_recycler",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_grow_bay",
+   "station": "workbench",
+   "shape": [
+    "GGG",
+    "DBD",
+    "AAA"
+   ],
+   "key": {
+    "G": "glass",
+    "D": "dirt",
+    "B": "control_board_t2",
+    "A": "plate_aluminum"
+   },
+   "output": {
+    "item": "outpost_grow_bay",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_brine_dryer",
+   "station": "workbench",
+   "shape": [
+    "ASA",
+    "SBS",
+    "ASA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "S": "stone",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_brine_dryer",
+    "count": 1
+   }
+  },
+  {
+   "id": "outpost_ice_melter",
+   "station": "workbench",
+   "shape": [
+    "ACA",
+    "ABA",
+    "AAA"
+   ],
+   "key": {
+    "A": "plate_aluminum",
+    "C": "copper_ingot",
+    "B": "control_board_t2"
+   },
+   "output": {
+    "item": "outpost_ice_melter",
+    "count": 1
+   }
   }
  ]
 }

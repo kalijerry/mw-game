@@ -100,7 +100,8 @@ jobs:
           key: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', 'tools/ci/rust.sh') }}
           restore-keys: basic-v3-${{ runner.os }}-${{ matrix.workspace }}-${{ matrix.step }}-
       - name: 格式与 clippy、单元测试，或队列里的编译与冒烟
-        if: ${{ steps.plan.outputs.names != '' }}
+        # 主干推送只为写缓存：同一个键已经有缓存时不用再编，省下的托管并发给 PR。
+        if: ${{ steps.plan.outputs.names != '' && !(github.event_name == 'push' && steps.deps.outputs.cache-hit == 'true') }}
         env:
           WORKSPACE: ${{ matrix.workspace }}
           STEP: ${{ matrix.step }}

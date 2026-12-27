@@ -4,17 +4,20 @@
 
 use crate::content::ContentError;
 use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef};
-use mw_machine::Factory;
 use mw_machine::Part;
+use mw_machine::{ConverterBlock, Factory};
+use mw_power::convert::{Converter, LoadClass};
 use mw_world::BlockId;
 
 #[derive(Default)]
 pub(crate) struct LineParts {
     switches: Vec<BlockId>,
     pub(crate) diodes: Vec<BlockId>,
+    breakers: Vec<BlockId>,
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
+    converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
     baths: Vec<(BlockId, bool)>,
     bath_parts: Vec<(BlockId, Part)>,
@@ -26,6 +29,9 @@ impl LineParts {
     pub(crate) fn cable(&mut self, def: &CableDef, block: BlockId) {
         if def.switch {
             self.switches.push(block);
+        }
+        if def.breaker {
+            self.breakers.push(block);
         }
         if def.meter {
             self.meters.push(block);
@@ -46,6 +52,39 @@ impl LineParts {
             self.gearboxes.push(block(name)?);
         }
         Ok(())
+    }
+
+    /// Note a converter cabinet or harmonic filter from the data file.
+    pub(crate) fn converter(&mut self, kind: &str, block: BlockId) -> Result<(), ContentError> {
+        let kind = match kind {
+            "rectifier_silicon" => ConverterBlock::Cabinet(Converter::RectifierSilicon),
+            "rectifier_carbide" => ConverterBlock::Cabinet(Converter::RectifierCarbide),
+            "drive" => ConverterBlock::Cabinet(Converter::Drive),
+            "filter" => ConverterBlock::Filter,
+            other => return Err(ContentError(format!("unknown converter kind {other}"))),
+        };
+        self.converters.push((block, kind));
+        Ok(())
+    }
+
+    /// Note a machine that converter cabinets help, judged by the station it works as.
+    pub(crate) fn load(&mut self, station: &str, block: BlockId) {
+        const MOTORS: [&str; 6] = [
+            "water_pump",
+            "pump_rig",
+            "mixer",
+            "centrifuge",
+            "air_separator",
+            "crusher",
+        ];
+        let class = if station.starts_with("electrolyzer") {
+            LoadClass::Electrolysis
+        } else if MOTORS.iter().any(|m| station.starts_with(m)) {
+            LoadClass::Motor
+        } else {
+            return;
+        };
+        self.converters.push((block, ConverterBlock::Load(class)));
     }
 
     /// Note the single-machine motors and the machines too hot for some of them.
@@ -98,6 +137,9 @@ impl LineParts {
         for &b in &self.switches {
             factory.cables.register_switch(b);
         }
+        for &b in &self.breakers {
+            factory.cables.register_breaker(b);
+        }
         for &b in &self.diodes {
             factory.cables.register_diode(b);
         }
@@ -109,6 +151,9 @@ impl LineParts {
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);
+        }
+        for &(b, kind) in &self.converters {
+            factory.cables.register_converter(b, kind);
         }
         for &(b, pct, class) in &self.motors {
             factory.cables.register_motor_unit(b, pct, class);

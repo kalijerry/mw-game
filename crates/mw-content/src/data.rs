@@ -49,10 +49,20 @@ pub struct Tier1 {
     pub gearboxes: Vec<String>,
     #[serde(default)]
     pub bus: Vec<BusDef>,
+    /// Converter cabinets and harmonic filters.
+    #[serde(default)]
+    pub converters: Vec<ConverterDef>,
     #[serde(default)]
     pub storages: Vec<StorageDef>,
     #[serde(default)]
     pub machines: Vec<MachineDef>,
+}
+
+#[derive(Deserialize)]
+pub struct ConverterDef {
+    pub block: String,
+    /// `rectifier_silicon`, `rectifier_carbide`, `drive` or `filter`.
+    pub kind: String,
 }
 
 #[derive(Deserialize)]
@@ -64,6 +74,9 @@ pub struct CableDef {
     /// A line switch: a cable that can be opened and closed by hand.
     #[serde(default)]
     pub switch: bool,
+    /// A line switch that also opens when its grid stays short.
+    #[serde(default)]
+    pub breaker: bool,
     /// An in-line grid meter: a cable whose window shows the power passing through.
     #[serde(default)]
     pub meter: bool,
@@ -247,4 +260,7 @@ pub struct FluidRecipeDef {
     /// 换产清洗毫秒数；非零表示这条配方会在设备里留残料，换别的同类配方后开它要多洗这么久。
     #[serde(default)]
     pub flush_ms: u32,
+    /// 要和别的机器拉开距离、中间隔土堤才能开工。
+    #[serde(default)]
+    pub standoff: bool,
 }

@@ -51,6 +51,8 @@ pub enum Diagnosis {
     Switched,
     /// 旁边缺控制柜、配电柜一类配套；缺哪样由宿主查。
     Unserved,
+    /// 这条配方要隔离区，旁边挤着别的机器。
+    Crowded,
 }
 
 impl Machine {
@@ -77,6 +79,7 @@ impl Machine {
             Err(Block::SlotsBusy) => Diagnosis::Running,
             Err(Block::Switched) => Diagnosis::Switched,
             Err(Block::Unserved) => Diagnosis::Unserved,
+            Err(Block::Crowded) => Diagnosis::Crowded,
             Err(Block::MissingInput(_) | Block::MissingFluid(_)) => match &self.order {
                 Some(order) => self.blocked_on(&order.recipe),
                 None => Diagnosis::NoRecipe,

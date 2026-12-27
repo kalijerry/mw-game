@@ -1,66 +1,19 @@
 //! 全网失电后的恢复和两张孤网的同期并网。规则只看传入的数，不认世界。
 //!
-//! 恢复次序：先用自启动机组给一个区送电，电厂要先吃到厂用电才能发电，
-//! 再逐区合闸。合闸时冲击负荷超过在运出力的余量，就整网再停一次，不损坏设备。
+//! 恢复靠分区开关：缺电持续几秒就整网跳开，不损坏设备；之后从电源一侧起
+//! 一个区一个区合闸，一次合得太多又会跳。
 
-/// 一个分区。
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Zone {
-    /// 区内负荷。合闸瞬间按一倍半冲击。
-    pub load: u64,
-    /// 区内要厂用电才能启动的电厂出力。
-    pub plant: u64,
-    /// 启动这些电厂要的厂用电。
-    pub service: u64,
-    /// 区内自启动机组出力，没电也能起。
-    pub black_start: u64,
-    /// 已送电。
-    pub live: bool,
-}
+/// 电网连续缺电这么多个游戏秒，上面合着的分区开关一起跳开。
+pub const TRIP_SECONDS: u8 = 5;
 
-/// 合闸结果。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Close {
-    /// 这个区带电了。
-    Live,
-    /// 既没有带电的网也没有自启动机组，合了没反应。
-    NoSource,
-    /// 冲击超过余量，整网重新停电。
-    Tripped,
-}
-
-/// 在运出力减去已带负荷。
-pub fn spare(zones: &[Zone]) -> u64 {
-    let (mut supply, mut load) = (0u64, 0u64);
-    for z in zones.iter().filter(|z| z.live) {
-        supply = supply.saturating_add(z.black_start).saturating_add(z.plant);
-        load = load.saturating_add(z.load);
+/// 一个合着的分区开关过了一秒：`short` 是它所在电网缺不缺电，`count` 是已连续缺了几秒。
+/// 返回新的计数；`None` 表示这一秒该跳闸。跳闸不损坏设备。
+pub fn trip_count(short: bool, count: u8) -> Option<u8> {
+    match (short, count.saturating_add(1)) {
+        (false, _) => Some(0),
+        (true, n) if n < TRIP_SECONDS => Some(n),
+        _ => None,
     }
-    supply.saturating_sub(load)
-}
-
-/// 合上第 `i` 区的开关。带电网余量要够厂用电和一倍半的冲击负荷。
-pub fn close(zones: &mut [Zone], i: usize) -> Close {
-    let Some(z) = zones.get(i).copied() else {
-        return Close::NoSource;
-    };
-    if z.live {
-        return Close::Live;
-    }
-    let started = zones.iter().any(|z| z.live);
-    if !started && z.black_start == 0 {
-        return Close::NoSource;
-    }
-    let available = spare(zones).saturating_add(z.black_start);
-    let surge = z.load.saturating_add(z.load / 2).saturating_add(z.service);
-    if surge > available {
-        for z in zones {
-            z.live = false;
-        }
-        return Close::Tripped;
-    }
-    zones[i].live = true;
-    Close::Live
 }
 
 /// 一圈相位。
@@ -89,33 +42,14 @@ pub fn next_sync(start: u64, slip_per_s: u64, second: u64) -> Option<u64> {
 mod tests {
     use super::*;
 
-    fn town() -> [Zone; 3] {
-        let z = |load, plant, service, black_start| Zone {
-            load,
-            plant,
-            service,
-            black_start,
-            live: false,
-        };
-        [z(10, 0, 0, 60), z(20, 200, 20, 0), z(100, 0, 0, 0)]
-    }
-
     #[test]
-    fn plant_first_then_loads() {
-        let mut g = town();
-        assert_eq!(close(&mut g, 1), Close::NoSource);
-        for i in 0..3 {
-            assert_eq!(close(&mut g, i), Close::Live, "第 {i} 区");
+    fn only_a_lasting_shortage_trips() {
+        let mut count = 0;
+        for _ in 1..TRIP_SECONDS {
+            count = trip_count(true, count).unwrap();
         }
-    }
-
-    #[test]
-    fn wrong_order_trips_everything_without_damage() {
-        let mut g = town();
-        close(&mut g, 0);
-        assert_eq!(close(&mut g, 2), Close::Tripped);
-        assert!(g.iter().all(|z| !z.live));
-        assert_eq!(close(&mut g, 0), Close::Live);
+        assert_eq!(trip_count(false, count), Some(0));
+        assert_eq!(trip_count(true, count), None);
     }
 
     #[test]

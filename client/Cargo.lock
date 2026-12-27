@@ -1868,6 +1868,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-antimatter"
+version = "0.2.0"
+
+[[package]]
 name = "mw-armor"
 version = "0.2.0"
 dependencies = [
@@ -2257,6 +2261,7 @@ dependencies = [
 name = "mw-factory-host"
 version = "0.2.0"
 dependencies = [
+ "mw-antimatter",
  "mw-beam",
  "mw-camera",
  "mw-circuit",
@@ -2267,6 +2272,7 @@ dependencies = [
  "mw-items",
  "mw-logistics",
  "mw-machine",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-bioprocess",
  "mw-mod-camera",
@@ -2539,6 +2545,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-life-support"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "mw-local-host"
 version = "0.2.0"
 dependencies = [
@@ -2579,6 +2592,7 @@ dependencies = [
  "mw-power",
  "mw-sandbox",
  "mw-save",
+ "mw-thermal",
  "mw-world",
  "serde",
  "serde_json",
@@ -2674,6 +2688,15 @@ name = "mw-mod-actors"
 version = "0.2.0"
 dependencies = [
  "mw-runtime",
+]
+
+[[package]]
+name = "mw-mod-antimatter"
+version = "0.2.0"
+dependencies = [
+ "mw-antimatter",
+ "mw-runtime",
+ "mw-world",
 ]
 
 [[package]]
@@ -3310,6 +3333,7 @@ dependencies = [
  "mw-items",
  "mw-machine",
  "mw-magic",
+ "mw-mod-antimatter",
  "mw-mod-beam",
  "mw-mod-blocks",
  "mw-mod-camera",
@@ -4018,8 +4042,10 @@ name = "mw-voyage"
 version = "0.2.0"
 dependencies = [
  "mw-coord",
+ "mw-enclosure",
  "mw-gates",
  "mw-items",
+ "mw-life-support",
  "mw-oredist",
  "mw-ruins",
  "mw-world",
