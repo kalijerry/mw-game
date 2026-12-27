@@ -18,7 +18,10 @@ const MAX_ENTRY: usize = 2 + MAX_CARS + 1 + cells::BYTES + 3 * (MAX_TRAIL - 1) +
 pub(crate) const MAX_TRAIN_BYTES: usize = 1 + MAX_TRAINS * MAX_ENTRY;
 
 /// 只留区块已授权的部分：车身有一格看不到就整列不给，前方线路在看不到处截断。
-pub(crate) fn visible(mut mark: TrainMark, seen: impl Fn(&[Coord; 3]) -> bool) -> Option<TrainMark> {
+pub(crate) fn visible(
+    mut mark: TrainMark,
+    seen: impl Fn(&[Coord; 3]) -> bool,
+) -> Option<TrainMark> {
     let body = (mark.head / 1000) as usize + 1;
     let open = mark.trail.iter().take_while(|c| seen(c)).count();
     if open < body {
@@ -43,7 +46,11 @@ fn entry(t: &TrainMark) -> Option<Vec<u8>> {
         return None;
     }
     let mut out = vec![t.loco as u8, t.cars.len() as u8];
-    out.extend(t.cars.iter().map(|&(w, full)| w as u8 | if full { LOADED } else { 0 }));
+    out.extend(
+        t.cars
+            .iter()
+            .map(|&(w, full)| w as u8 | if full { LOADED } else { 0 }),
+    );
     out.push(t.trail.len() as u8);
     cells::put(&mut out, first);
     for pair in t.trail.windows(2) {
@@ -72,7 +79,9 @@ pub fn decode_trains(mut bytes: &[u8]) -> Result<(Vec<TrainMark>, &[u8])> {
     let mut out = Vec::with_capacity(n);
     for _ in 0..n {
         let head = take(r, 2)?;
-        let loco = *Loco::ALL.get(usize::from(head[0])).context("invalid loco")?;
+        let loco = *Loco::ALL
+            .get(usize::from(head[0]))
+            .context("invalid loco")?;
         let count = usize::from(head[1]);
         ensure!(count <= MAX_CARS, "too many wagons");
         let cars = take(r, count)?.iter().map(|&b| {
@@ -92,11 +101,13 @@ pub fn decode_trains(mut bytes: &[u8]) -> Result<(Vec<TrainMark>, &[u8])> {
             }
             trail.push(at);
         }
-        let mut word = || -> Result<u64> {
-            Ok(u64::from(u32::from_le_bytes(take(r, 4)?.try_into()?)))
-        };
+        let mut word =
+            || -> Result<u64> { Ok(u64::from(u32::from_le_bytes(take(r, 4)?.try_into()?))) };
         let (head, stop, speed) = (word()?, word()?, word()?);
-        ensure!(head <= stop && stop <= len as u64 * 1000, "invalid position");
+        ensure!(
+            head <= stop && stop <= len as u64 * 1000,
+            "invalid position"
+        );
         out.push(TrainMark {
             loco,
             cars,
@@ -117,7 +128,9 @@ mod tests {
         TrainMark {
             loco: Loco::Diesel,
             cars: vec![(Wagon::Bulk, true), (Wagon::Long, false)],
-            trail: (0..6).map(|i| [i - 900, 62 + (i > 3) as Coord, 7]).collect(),
+            trail: (0..6)
+                .map(|i| [i - 900, 62 + (i > 3) as Coord, 7])
+                .collect(),
             head: 3500,
             stop: 5000,
             speed: 8000,

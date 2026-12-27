@@ -1,0 +1,8 @@
+# 塑料牌号、层压料（#5031）
+film_polyethylene | plate snow
+pipe_polyethylene | rod slate
+shell_copolymer | plate slate
+prepreg_glass | coil amber
+epoxy_heat_resin | sack copper
+board_composite | plate teal
+board_composite_heat | plate amber grid

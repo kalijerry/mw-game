@@ -133,7 +133,15 @@ mod tests {
         assert_eq!(keys(0, 0), ["rline:1", "rline:10"]);
         assert_eq!(
             keys(1, 60),
-            ["rline:2", "rline:11", "rline:0", "rslot:0", "rslot:30", "rslot:120", "rslot:300"]
+            [
+                "rline:2",
+                "rline:11",
+                "rline:0",
+                "rslot:0",
+                "rslot:30",
+                "rslot:120",
+                "rslot:300"
+            ]
         );
     }
 }

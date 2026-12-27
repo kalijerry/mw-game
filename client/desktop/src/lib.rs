@@ -13,8 +13,6 @@ mod block_colors;
 mod block_icons;
 #[cfg(feature = "factory")]
 mod cart_cubes;
-#[cfg(feature = "factory")]
-mod train_cubes;
 mod debug_marks;
 mod debugger;
 mod diag;
@@ -57,6 +55,8 @@ mod test_world;
 mod tool_world;
 mod top_effects;
 mod trace;
+#[cfg(feature = "factory")]
+mod train_cubes;
 mod voxel_app;
 #[cfg(all(feature = "vault", test))]
 mod voxel_craft_tests;

@@ -8,6 +8,7 @@
 //! 千分进度 u16 · 每秒千分 u16 · 件数 u16 · 颜色 u32]`，全部小端。
 
 mod rocket_codec;
+mod train_codec;
 
 use super::cart_codec::{decode_carts, encode_carts, MAX_CARTS, MAX_CART_BYTES};
 use super::cut_codec::{decode_cuts, encode_cuts, MAX_CUT_BYTES};
@@ -17,7 +18,6 @@ use super::label_codec::{decode_labels, encode_labels, MAX_LABEL_BYTES};
 use super::service::AuthorityService;
 use super::ship_codec::{decode_ships, encode_ships, MAX_SHIPS, MAX_SHIP_BYTES};
 use super::state::{AuthorityState, SimRequest};
-use super::train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
 use crate::cells;
 use anyhow::{bail, ensure, Context, Result};
 use mw_coord::{coord, Coord};
@@ -25,6 +25,7 @@ use mw_factory_host::{CargoMark, ShipMark, WorkshopMarks};
 use rocket_codec::{decode_rockets, encode_rockets, MAX_ROCKETS, MAX_ROCKET_BYTES};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::oneshot;
+use train_codec::{decode_trains, encode_trains, visible, MAX_TRAINS, MAX_TRAIN_BYTES};
 
 pub(crate) const CARGO_REQUEST: &[u8; 4] = b"MWG1";
 /// 回复里最多的货包数。

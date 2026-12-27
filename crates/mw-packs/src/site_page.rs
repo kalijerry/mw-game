@@ -11,6 +11,8 @@ mod apiary;
 mod bay;
 #[cfg(feature = "magic")]
 mod beam;
+#[cfg(feature = "plant")]
+mod beamline;
 mod blocks;
 #[cfg(feature = "magic")]
 mod charger;
@@ -78,6 +80,8 @@ mod works;
 
 #[cfg(feature = "plant")]
 pub use bay::bay_page;
+#[cfg(feature = "plant")]
+pub use beamline::beam_page;
 pub use blocks::has_site_page;
 #[cfg(feature = "plant")]
 pub use compute::compute_page;
@@ -89,14 +93,14 @@ pub use endgame::endgame_page;
 pub use launch::launch_page;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 pub use overview::add_machine_rows;
-#[cfg(feature = "plant")]
-pub use rail::rail_page;
 #[cfg(feature = "powerplant")]
 pub use part::part_page;
 #[cfg(feature = "plant")]
 pub use piece::{lone_page, piece_page, SWITCH_OFF, SWITCH_ON};
 #[cfg(feature = "plant")]
 pub use plant::{gap_cell, plant_page};
+#[cfg(feature = "plant")]
+pub use rail::rail_page;
 #[cfg(feature = "powerplant")]
 pub use station::{parse_station_core, parse_station_valve, station_page, SCRAM_ALL};
 #[cfg(feature = "machine")]

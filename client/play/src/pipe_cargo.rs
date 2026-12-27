@@ -4,8 +4,8 @@
 
 use crate::game::VoxelGame;
 pub use mw_factory_host::{
-    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark,
-    TrainMark, Wagon, WorkshopMarks,
+    item_color, CargoMark as PipeCargo, CartMark, FaceMark, Loco, RocketMark, ShipMark, TrainMark,
+    Wagon, WorkshopMarks,
 };
 pub use mw_machine::{FaceMode, FACE_STEPS};
 use mw_player::cell_at;

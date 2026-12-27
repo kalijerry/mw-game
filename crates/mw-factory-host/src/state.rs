@@ -48,6 +48,7 @@ pub struct FactoryState {
     /// 全厂统筹。
     pub(crate) works: crate::works::WorksSite,
     pub(crate) datacenters: crate::datacenter::DataCenters,
+    pub(crate) beams: crate::beam::BeamLines,
     /// 报警灯与蜂鸣器。
     pub alarms: crate::alarms::Alarms,
     /// 控制台的停工信号。
@@ -216,6 +217,7 @@ impl FactoryState {
                 works: crate::works::WorksSite::new(registry),
                 launch,
                 datacenters: crate::datacenter::DataCenters::new(registry),
+                beams: crate::beam::BeamLines::new(registry),
                 alarms: crate::alarms::Alarms::new(registry),
                 console_alarm: crate::console_alarm::ConsoleAlarm::new(registry),
                 gauges: crate::gauges::Gauges::new(registry),

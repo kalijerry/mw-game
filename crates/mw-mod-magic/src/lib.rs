@@ -17,6 +17,7 @@ mod base_spectra;
 mod beam;
 mod beam_view;
 mod brew;
+mod brew_product;
 mod burner;
 mod charger;
 mod charm;
