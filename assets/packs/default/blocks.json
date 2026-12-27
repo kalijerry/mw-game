@@ -21858,10 +21858,10 @@
     "base:jig_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_wash_water_t3",
-        "side": "tech_pearl_machine_wash_water_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_wash_water_t2",
+        "side": "tech_pearl_machine_wash_water_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces",
       "rig": "jig_t2"
@@ -30730,10 +30730,10 @@
     "base:roaster_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_pot_amber_t3",
-        "side": "tech_pearl_machine_pot_amber_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_pot_amber_t2",
+        "side": "tech_pearl_machine_pot_amber_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces",
       "rig": "roaster_t2"
@@ -49599,10 +49599,10 @@
     "base:steam_hammer_t2": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_pearl_top_t3",
-        "front": "tech_pearl_machine_pot_amber_t3",
-        "side": "tech_pearl_machine_pot_amber_t3",
-        "up": "tech_pearl_top_t3"
+        "down": "tech_pearl_top_t2",
+        "front": "tech_pearl_machine_pot_amber_t2",
+        "side": "tech_pearl_machine_pot_amber_t2",
+        "up": "tech_pearl_top_t2"
       },
       "model": "faces"
     },
