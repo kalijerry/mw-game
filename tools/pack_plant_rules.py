@@ -5,7 +5,7 @@ Rows reuse faces that other machines already have: every new face takes a layer 
 PLANT_RULES = """
 via_bath | hull machine chip copper
 via_plater | hull machine chip steel
-via_etch | hull machine chip teal
+via_etch | hull machine flask tubegreen
 smd_feeder | hull machine chip violet
 smd_preheat | hull machine lines gold
 smd_peak | hull machine lines glow

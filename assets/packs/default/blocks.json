@@ -52594,13 +52594,13 @@
       },
       "model": "faces"
     },
-    "base:via_etch": {
+    "base:via_etch_t4": {
       "emission": 0.35,
       "faces": {
-        "down": "tech_hull_top",
-        "front": "tech_hull_machine_chip_teal",
-        "side": "tech_hull_machine_chip_teal",
-        "up": "tech_hull_top"
+        "down": "tech_hull_top_t4",
+        "front": "tech_hull_machine_flask_tubegreen_t4",
+        "side": "tech_hull_machine_flask_tubegreen_t4",
+        "up": "tech_hull_top_t4"
       },
       "model": "faces"
     },

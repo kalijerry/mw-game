@@ -5,7 +5,7 @@ use crate::whole_machines::{parts, Entry, Topic};
 const MACHINES: [Entry; 14] = [
     ("via_bath", "沉铜槽", &parts(4, 1, 1)),
     ("via_plater", "孔壁电镀槽", &parts(4, 2, 1)),
-    ("via_etch", "通孔蚀刻槽", &parts(3, 1, 1)),
+    ("via_etch_t4", "通孔蚀刻槽", &parts(3, 1, 1)),
     ("smd_feeder", "料带贴片机", &parts(6, 3, 1)),
     ("smd_preheat", "预热段", &parts(3, 1, 1)),
     ("smd_peak", "峰温段", &parts(4, 1, 1)),

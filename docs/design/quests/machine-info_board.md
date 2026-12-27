@@ -34,7 +34,7 @@
 | machine:pcb_fork | 分箔比例 | machine:pcb_bath | 持有 copper_foil ×18；持有 pcb_drilled ×8 | plate_titanium ×2 |
 | machine:pcb_plater | 双槽电镀 | machine:pcb_bath | 放置 via_plater ×2 | plate_titanium ×2 |
 | machine:info_pcb_masked | 阻焊开窗 | machine:info_etched_board、machine:info_via_ink | 持有 pcb_masked ×4 | wire ×2 |
-| machine:pcb_acid | 酸液支路 | machine:pcb_plater | 放置 via_etch ×1；放置 port_fluid_in_t1 ×1 | plate_titanium ×2 |
+| machine:pcb_acid | 酸液支路 | machine:pcb_plater | 放置 via_etch_t4 ×1；放置 port_fluid_in_t1 ×1 | plate_titanium ×2 |
 | machine:info_smd_loaded | 贴装板 | machine:info_pcb_masked、machine:info_smd_part | 持有 smd_loaded ×4 | ingot_tin ×2 |
 | machine:pcb_trace | 通孔线路 | machine:pcb_acid | 持有 pcb_etched ×4 | powder_resin ×2 |
 | machine:pcb_handoff | 半成品协作（可选） | machine:info_pcb_masked、machine:info_smd_part | 交付 pcb_masked ×16；交付 smd_part ×16 | 经验 30 |

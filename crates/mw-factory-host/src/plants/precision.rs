@@ -27,7 +27,7 @@ pub(super) const PLATE: Step = Step {
 };
 
 pub(super) const ETCH: Step = Step {
-    block: "via_etch",
+    block: "via_etch_t4",
     inputs: &[("via_copper", 4)],
     fluids_in: &[("sulfuric_acid", 100)],
     outputs: &[("pcb_etched", 4)],

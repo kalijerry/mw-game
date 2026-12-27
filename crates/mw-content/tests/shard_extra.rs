@@ -145,7 +145,7 @@ const CUBES: [&str; 18] = [
     "waste_disposer_t3",
     "via_bath",
     "via_plater",
-    "via_etch",
+    "via_etch_t4",
     "smd_feeder",
     "smd_preheat",
     "smd_peak",

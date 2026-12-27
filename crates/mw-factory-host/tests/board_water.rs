@@ -75,7 +75,7 @@ fn standalone_boards_and_the_water_cycle_are_reachable() {
         "rinse_pure",
         "via_bath",
         "via_plater",
-        "via_etch",
+        "via_etch_t4",
         "smd_cool",
         "chip_g2",
     ] {
@@ -126,7 +126,7 @@ fn plated_panels_enter_the_existing_test_flow() {
     ];
     let liquids = ["sulfuric_acid", "molten_tin"];
     let port = out(build(&mut hall, "plant_terminal_pcb", &liquids, &rows));
-    let plating = ["via_bath", "via_plater", "via_etch"];
+    let plating = ["via_bath", "via_plater", "via_etch_t4"];
     let reflow = ["smd_feeder", "smd_preheat", "smd_peak", "smd_cool"];
     for (x, rig) in (3..).zip(plating).chain((9..).zip(reflow)) {
         hall.put(BlockPos::new(x, 2, 4), rig);
