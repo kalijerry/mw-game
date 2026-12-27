@@ -94,7 +94,7 @@ def settle_registries(unmerged):
     left = []
     for path in unmerged:
         solved = None
-        if path.startswith(registries.HOST_DIR) or path in (registries.WIRING_RULES, registries.PACKS_MANIFEST, *registries.ADD_ONLY):
+        if path.startswith(registries.HOST_DIR) or path in registries.HANDLED:
             sides = [git("show", f":{stage}:{path}") for stage in (1, 2, 3)]
             if path.startswith(registries.HOST_DIR):
                 solved = {path: registries.merge_names(*sides)}

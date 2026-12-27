@@ -135,10 +135,57 @@ def add_both(base, ours, theirs):
     return CONFLICT.sub(lambda m: m[3] + m[1], merged)
 
 
+PACKS_LIB = "crates/mw-packs/src/lib.rs"
+STATE_SAVE = "crates/mw-factory-host/src/state_save.rs"
+SITE_PAGES = re.compile(r"(?:^#\[rustfmt::skip\][^\n]*\n)?^pub use site_page::\{([^}]*)\};\n", re.M)
+SKIP = "#[rustfmt::skip] // 一行一个、按名排序：几条线同时加页面才不会撞在同一行。\n"
+
+
+def _page_key(text, match):
+    """一段再导出靠它上面那行 cfg 认。"""
+    return (text[: match.start()].rstrip("\n").rsplit("\n", 1) + [""])[-1]
+
+
+def _names(match):
+    return {x.strip() for x in match[1].split(",") if x.strip()}
+
+
+def unify_pages(base, ours, theirs):
+    """三份里同一个 cfg 下的页面再导出按集合合好，写成一行一个。"""
+    texts = (base, ours, theirs)
+    tables = [{_page_key(t, m): _names(m) for m in SITE_PAGES.finditer(t)} for t in texts]
+    merged = {}
+    for key in set(tables[0]) & set(tables[1]) & set(tables[2]):
+        b, o, t = (table[key] for table in tables)
+        merged[key] = sorted((t | (o - b)) - (b - o))
+
+    def rewrite(text):
+        def block(match):
+            names = merged.get(_page_key(text, match))
+            if names is None or len(names) < 3:
+                return match[0]
+            return SKIP + "pub use site_page::{\n" + "".join(f"    {n},\n" for n in names) + "};\n"
+
+        return SITE_PAGES.sub(block, text)
+
+    return [rewrite(t) for t in texts]
+
+
+def glob_domains(text):
+    return re.sub(r"^use crate::domains::\{[^}]*\};\n", "use crate::domains::*;\n", text, flags=re.M)
+
+
+HANDLED = (WIRING_RULES, PACKS_MANIFEST, PACKS_LIB, STATE_SAVE, *ADD_ONLY)
+
+
 def resolve(path, base, ours, theirs):
     """解一个登记表冲突。返回 {文件: 新内容或 (要加的名字, 要删的名字)}，解不了返回 None。"""
     if path in ADD_ONLY:
         merged = add_both(base, ours, theirs)
+        return None if merged is None else {path: merged}
+    if path in (PACKS_LIB, STATE_SAVE):
+        sides = unify_pages(base, ours, theirs) if path == PACKS_LIB else map(glob_domains, (base, ours, theirs))
+        merged = three_way(*sides)
         return None if merged is None else {path: merged}
     if path == PACKS_MANIFEST:
         merged = three_way(*unify_features(base, ours, theirs))
