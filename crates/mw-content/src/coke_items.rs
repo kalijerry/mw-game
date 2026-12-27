@@ -7,7 +7,7 @@
 use crate::whole_machines::{Entry, Topic};
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 13] = [
+const MACHINES: [Entry; 14] = [
     ("coke_oven", "焦炉", &[("firebrick", 24), ("iron_plate", 8)]),
     (
         "gas_boiler",
@@ -65,6 +65,11 @@ const MACHINES: [Entry; 13] = [
         &[("firebrick", 16), ("iron_plate", 16), ("gear_brass", 4)],
     ),
     ("ingot_mould", "铸锭台", &[("brick", 8), ("iron_plate", 8)]),
+    (
+        "phosphorus_furnace",
+        "黄磷电炉",
+        &[("firebrick", 32), ("plate_steel", 16), ("cable_t3", 8)],
+    ),
 ];
 
 /// 登记用的一份，列在 [`crate::whole_machines`] 的总表里。

@@ -4,7 +4,7 @@
 //! 及 `clump_ore_{a,b,c,d}` 稳定主键（参见决策 0014 D5）。
 
 /// `(方块名, 物品名, 能否反向放置)`：13 种扩展本土与外域矿石的稳定对应。
-pub const EXTENDED_ORES: [(&str, &str, bool); 13] = [
+pub const EXTENDED_ORES: [(&str, &str, bool); 14] = [
     ("base:ore_sulfur", "ore_sulfur", true),
     ("base:ore_gold", "ore_gold", true),
     ("base:ore_lead", "ore_lead", true),
@@ -18,6 +18,7 @@ pub const EXTENDED_ORES: [(&str, &str, bool); 13] = [
     ("base:ore_reef_crystal", "ore_reef_crystal", true),
     ("base:ore_reef_slag", "ore_reef_slag", true),
     ("base:ore_fluorite", "ore_fluorite", true),
+    ("base:ore_apatite", "ore_apatite", true),
 ];
 
 /// `(方块名, 物品名, 能否反向放置)`：碎石带四类矿团主键（以运行时命名为准）。
