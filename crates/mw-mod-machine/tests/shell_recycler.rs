@@ -41,10 +41,11 @@ fn run(part: &str, count: u32, outs: &[&str]) -> Vec<u32> {
 }
 
 #[test]
-fn a_gear_returns_two_powder_and_two_fines() {
+fn a_gear_returns_one_powder_and_three_fines() {
+    // 按四分之一份算：齿轮 12 份，损耗 5，剩 7 份 = 1 粉（4 份）+ 3 碎粉。
     assert_eq!(
         run("gear_bronze", 1, &["powder_bronze", "fines_bronze"]),
-        [2, 2]
+        [1, 3]
     );
 }
 
