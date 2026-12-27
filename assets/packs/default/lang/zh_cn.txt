@@ -1469,6 +1469,7 @@ item.water_mill = 水力石磨
 item.animal_capstan = 畜力转盘
 item.earth_race = 土水渠
 item.lined_race = 衬砌水渠
+item.reservoir = 蓄水池
 item.overshot_wheel = 上射水轮
 item.trip_hammer = 水力锻锤
 item.lime_kiln = 石灰窑
