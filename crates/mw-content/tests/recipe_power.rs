@@ -13,7 +13,10 @@ fn every_offered_recipe_fits_the_machine_port() {
     let mut bad = Vec::new();
     for id in (1..reg.len() as u32).map(BlockId) {
         let name = &reg.def(id).unwrap().name;
-        let Some(tier) = name.rsplit_once("_t").and_then(|(_, t)| t.parse::<u32>().ok()) else {
+        let Some(tier) = name
+            .rsplit_once("_t")
+            .and_then(|(_, t)| t.parse::<u32>().ok())
+        else {
             continue;
         };
         let port = 10 * 3_u64.pow(tier) * 1000;

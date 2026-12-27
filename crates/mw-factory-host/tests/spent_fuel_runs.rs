@@ -64,7 +64,12 @@ fn spent_rods_become_uranyl_and_glass() {
     run(&mut hall, &mut conduits, 200_000);
 
     assert_eq!(hall.output(SPINNER, "high_level_waste"), 4);
-    let uranyl = hall.state.industry.shop.fluid_id("uranyl_solution").unwrap();
+    let uranyl = hall
+        .state
+        .industry
+        .shop
+        .fluid_id("uranyl_solution")
+        .unwrap();
     let at = hall.at(SPINNER);
     let read = |m: &Machine| m.tanks_out[0].read().unwrap().contents();
     let got = hall.state.industry.read_machine(at, read).unwrap();
