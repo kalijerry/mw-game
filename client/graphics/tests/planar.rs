@@ -54,7 +54,7 @@ fn pool(top: f32) -> ChunkMesh {
 
 fn shot(r: &mut Renderer, structures: &[Cube], moving: &[Cube], revision: u64) -> Vec<u8> {
     let view = [Vec3::new(8., 4., -4.), Vec3::new(0., -0.8, 0.6)];
-    shot_from(r, view, structures, moving, revision)
+    shot_from(r, view, structures, moving, revision, 4)
 }
 
 fn shot_from(
@@ -63,6 +63,7 @@ fn shot_from(
     structures: &[Cube],
     moving: &[Cube],
     revision: u64,
+    frames: usize,
 ) -> Vec<u8> {
     // 几个测试同时跑，每张截图各用各的文件。
     static SHOTS: AtomicU32 = AtomicU32::new(0);
@@ -80,8 +81,8 @@ fn shot_from(
         fov: 80.,
         far: 0.,
     };
-    // 头几帧的倒影和曝光还没稳。
-    for _ in 0..4 {
+    // 除了专测首帧，其余场景等倒影和曝光稳定。
+    for _ in 0..frames {
         let ctx = egui::Context::default();
         let output = ctx.run_ui(Default::default(), |_| {});
         r.draw(&frame, &ctx, output, Some(&path)).expect("绘制");
@@ -129,15 +130,15 @@ fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
     r.time_of_day = 0.42;
     let (v, device) = r.voxels().expect("区块");
     v.upload(device, &[pool(6.)]);
-    let dry = shot_from(&mut r, UNDER, &[], &[], 1);
+    let dry = shot_from(&mut r, UNDER, &[], &[], 1, 4);
     let (v, _) = r.voxels().expect("区块");
     v.set_submerged(Some(OVER));
-    let empty = shot_from(&mut r, UNDER, &[], &[], 1);
+    let empty = shot_from(&mut r, UNDER, &[], &[], 1, 4);
     assert!(empty != dry, "水下没有水的颜色");
     let (v, _) = r.voxels().expect("区块");
     v.set_submerged(None);
     assert!(
-        dry == shot_from(&mut r, UNDER, &[], &[], 1),
+        dry == shot_from(&mut r, UNDER, &[], &[], 1, 4),
         "出水后画面没有还原"
     );
     let (v, _) = r.voxels().expect("区块");
@@ -150,7 +151,7 @@ fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
     };
     // 在画面下方之外，全反射把它带进画面。
     assert!(
-        empty != shot_from(&mut r, UNDER, &[], &[cube(2.)], 1),
+        empty != shot_from(&mut r, UNDER, &[], &[cube(2.)], 1, 4),
         "水底的东西没有映在水面上"
     );
     // 露出画面之外、又在水面以上的，水下看不到它的倒影。
@@ -159,7 +160,7 @@ fn under_water_the_surface_shows_the_bottom_outside_the_picture() {
         ..cube(0.)
     };
     assert!(
-        empty == shot_from(&mut r, UNDER, &[], &[far_up], 1),
+        empty == shot_from(&mut r, UNDER, &[], &[far_up], 1, 4),
         "水面以上的东西被当成水底映下来了"
     );
 }
@@ -209,7 +210,7 @@ fn no_sunlit_haze_shows_on_water_in_a_cave() {
         v.upload(device, &[cave]);
         // 贴着水面看过去，反光最多。
         let view = [Vec3::new(8., 2.6, 1.), Vec3::new(0., -0.12, 1.)];
-        let image = shot_from(&mut r, view, &[], &[], 1);
+        let image = shot_from(&mut r, view, &[], &[], 1, 4);
         // 画面中间偏下的一点水。
         let mut reader = png::Decoder::new(std::io::Cursor::new(image))
             .read_info()
@@ -260,4 +261,28 @@ fn a_pond_is_murkier_than_the_sea() {
     let sea = look(true);
     assert!(pond != sea, "水塘和大海一样清");
     assert!(pond == look(false), "看过大海以后，水塘变了");
+}
+
+#[test]
+fn first_pool_frame_is_identical_after_reusing_the_renderer() {
+    let Ok(mut r) = Renderer::offscreen([240, 160], false) else {
+        return;
+    };
+    let tiles = TileSet::placeholder(4);
+    let built = r.voxel_builder().build(&tiles, &ShaderPack::builtin_top());
+    r.install_voxels(built.unwrap().from_source(1)).unwrap();
+    r.time_of_day = 0.42;
+    let first = |r: &mut Renderer| {
+        let (v, device) = r.voxels().unwrap();
+        assert_eq!(v.tier(), Tier::Top);
+        v.upload(device, &[pool(6.)]);
+        let image = shot_from(r, UNDER, &[], &[], 1, 1);
+        assert!(r.voxel_stats().unwrap().shadow_redraws > 0);
+        image
+    };
+    let fresh = first(&mut r);
+    r.voxels().unwrap().0.set_submerged(Some(OVER));
+    assert!(first(&mut r) != fresh, "水下效果应当生效");
+    assert!(r.reuse_voxels(1));
+    assert!(first(&mut r) == fresh, "沿用波形资源后，首帧应逐像素相同");
 }

@@ -1,0 +1,39 @@
+{
+  "name": "物流与库网",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "约 140 件搬运件和升级件登记了但拿不到"
+  ],
+  "blocks": [
+    {
+      "name": "管道与路由",
+      "chain": "抽取 → 过滤 → 优先级 → 路由请求",
+      "quests": {"step": 16, "process": 15, "line": 6, "plant": 0},
+      "state": "能做出",
+      "issue": 4868
+    },
+    {
+      "name": "抽屉、桶与单品库",
+      "chain": "抽屉 → 控制器 → 升级件 → 接库网",
+      "quests": {"step": 14, "process": 12, "line": 4, "plant": 1},
+      "state": "部分",
+      "issue": 4868
+    },
+    {
+      "name": "机器面件",
+      "chain": "泵、传送、限流、检测四类面件，一面一件",
+      "quests": {"step": 14, "process": 12, "line": 4, "plant": 0},
+      "state": "部分",
+      "issue": 4868
+    },
+    {
+      "name": "库网扩展",
+      "chain": "扩盘 → 巨库 → 远程终端 → 流体和能量入网",
+      "quests": {"step": 16, "process": 16, "line": 8, "plant": 2},
+      "state": "能做出",
+      "issue": 4868
+    }
+  ]
+}

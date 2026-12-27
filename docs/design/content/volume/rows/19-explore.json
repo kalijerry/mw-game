@@ -1,0 +1,47 @@
+{
+  "name": "探险与维度",
+  "kind": "支线",
+  "written": 0,
+  "measured": "未测",
+  "gaps": [
+    "封印区、浮礁、轨道采矿约 180 件拿不到",
+    "特产没有工业用途"
+  ],
+  "blocks": [
+    {
+      "name": "地区特产",
+      "chain": "每个群系一样特产，各对应一道别处没有的工序",
+      "quests": {"step": 22, "process": 12, "line": 3, "plant": 0},
+      "state": "部分",
+      "issue": 4873
+    },
+    {
+      "name": "遗迹与谜题",
+      "chain": "线索 → 开封门 → 残件修复 → 旧工艺图",
+      "quests": {"step": 18, "process": 8, "line": 2, "plant": 0},
+      "state": "部分",
+      "issue": 4873
+    },
+    {
+      "name": "首领与阶段",
+      "chain": "侦察 → 备战 → 首战 → 可重复的材料来源",
+      "quests": {"step": 18, "process": 8, "line": 2, "plant": 1},
+      "state": "部分",
+      "issue": 4873
+    },
+    {
+      "name": "外域与封印区",
+      "chain": "远行舱分级 → 环境防护 → 前哨 → 特产精炼",
+      "quests": {"step": 18, "process": 9, "line": 3, "plant": 1},
+      "state": "部分",
+      "issue": 4873
+    },
+    {
+      "name": "轨道采矿",
+      "chain": "勘测矿团 → 选钻头和无人机 → 分批回收",
+      "quests": {"step": 14, "process": 8, "line": 2, "plant": 1},
+      "state": "没有",
+      "issue": 4873
+    }
+  ]
+}

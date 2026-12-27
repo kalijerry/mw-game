@@ -1060,23 +1060,56 @@
    "energy": 2560
   },
   {
-   "key": "reduce_clay_aluminum",
+   "key": "digest_bauxite",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "ore_bauxite",
+     8
+    ],
+    [
+     "lye",
+     1
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "alum_liquor",
+     8
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 480
+  },
+  {
+   "key": "reduce_alumina",
    "station": "electrolyzer_t3",
    "items": [
     [
-     "clay",
+     "alumina",
      4
+    ],
+    [
+     "coke",
+     2
     ]
    ],
    "inputs": [],
    "outputs": [
     [
      "molten_aluminum",
-     100
+     300
     ]
    ],
-   "time_ms": 6000,
-   "energy": 480
+   "time_ms": 18000,
+   "energy": 1440
   },
   {
    "key": "reduce_sand_titanium",
