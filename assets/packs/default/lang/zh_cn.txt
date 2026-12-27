@@ -100,7 +100,6 @@ ui.machine.gauge_progress = 进度
 ui.machine.gauge_power = 供电
 ui.machine.fluid_in = 进液槽 {n}
 ui.machine.fluid_out = 出液槽 {n}
-ui.machine.tank_empty = 空
 ui.machine.furnace_running = 熔炼中
 ui.machine.furnace_idle = 待机：等待原料或燃料
 ui.machine.furnace_fuel_left = 剩余燃料 {secs} 秒
