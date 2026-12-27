@@ -138,6 +138,10 @@ impl Content {
             serde_json::from_str(STEAM_WATER_JSON).map_err(|e| ContentError(e.to_string()))?;
         d.machines.extend(water.machines);
         d.fluid_recipes.extend(water.fluid_recipes);
+        let lent =
+            crate::content_lent::lent_machines(&d).map_err(|e| ContentError(e.to_string()))?;
+        let borrowed: Vec<_> = lent.iter().map(|m| m.block.clone()).collect();
+        d.machines.extend(lent);
         let mut skipped = Vec::new();
         d.machines.retain(|m| {
             let known = blocks.lookup(&m.block).is_some();
@@ -153,6 +157,12 @@ impl Content {
             blocks,
             crate::content::SHELL_FLUID_RECIPE_BASE,
         )?;
+        // 借来的设备在原表里已经有物品配方，这里只添流体配方。
+        for name in borrowed {
+            if let Some(list) = blocks.lookup(&name).and_then(|b| out.recipes.get_mut(&b)) {
+                list.retain(|r| r.id >= crate::content::SHELL_FLUID_RECIPE_BASE);
+            }
+        }
         out.skipped = skipped;
         Ok(out)
     }
