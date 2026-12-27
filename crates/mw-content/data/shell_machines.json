@@ -612,6 +612,7 @@
   {
    "block": "base:alloyer_t2",
    "station": "alloyer_t1",
+   "also": ["alloyer_t2"],
    "tier": 2,
    "slots": 1,
    "width": 1,
@@ -621,6 +622,7 @@
   {
    "block": "base:alloyer_t3",
    "station": "alloyer_t1",
+   "also": ["alloyer_t2", "alloyer_t3"],
    "tier": 3,
    "slots": 1,
    "width": 1,
@@ -630,6 +632,7 @@
   {
    "block": "base:alloyer_t4",
    "station": "alloyer_t1",
+   "also": ["alloyer_t2", "alloyer_t3"],
    "tier": 4,
    "slots": 1,
    "width": 1,
@@ -639,6 +642,7 @@
   {
    "block": "base:alloyer_t5",
    "station": "alloyer_t1",
+   "also": ["alloyer_t2", "alloyer_t3"],
    "tier": 5,
    "slots": 1,
    "width": 1,
@@ -757,6 +761,15 @@
    "block": "base:loom",
    "station": "loom",
    "tier": 0,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 64,
+   "output_cap": 64
+  },
+  {
+   "block": "base:trip_hammer",
+   "station": "trip_hammer",
+   "tier": 1,
    "slots": 1,
    "width": 1,
    "input_cap": 64,

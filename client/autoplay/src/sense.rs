@@ -54,6 +54,7 @@ impl Sense {
                 blocks.def(id).is_some_and(|d| {
                     let n = d.name.trim_start_matches("base:");
                     n.starts_with("ore_")
+                        || n.starts_with("vault_ore_")
                         || n == "log"
                         || n.starts_with("log_")
                         || matches!(
@@ -78,11 +79,7 @@ impl Sense {
             .collect();
         let ores = (0..blocks.len())
             .map(|i| BlockId(i as u32))
-            .filter(|&id| {
-                blocks
-                    .def(id)
-                    .is_some_and(|d| d.name.starts_with("base:ore_"))
-            })
+            .filter(|&id| blocks.def(id).is_some_and(|d| d.name.contains("ore_")))
             .collect();
         Self {
             wanted,

@@ -1,6 +1,6 @@
 //! 残油、焦油和沥青这一块的物品与单产物配方（待平衡）。流体工序在 `data/residue_chem.json`。
 //!
-//! 沥青做防水卷材（屋面板多出）和铺地坪（划线地板）；大麦、黑麦可以整株切成秸秆拿去发酵。编号带 `shardm_` 前缀。
+//! 沥青做防水卷材（屋面板多出）、铺地坪（划线地板）和路面；掺塑料边角的改性路面更快、出得更多；大麦、黑麦可以整株切成秸秆拿去发酵。编号带 `shardm_` 前缀。
 
 use serde_json::{json, Value};
 
@@ -26,7 +26,7 @@ type Row = (
     &'static [(&'static str, u32)],
 );
 
-const ROWS: [Row; 5] = [
+const ROWS: [Row; 7] = [
     ("straw_barley", ("straw", 8), &[("produce_barley", 4)]),
     ("straw_rye", ("straw", 8), &[("produce_rye", 4)]),
     (
@@ -43,6 +43,16 @@ const ROWS: [Row; 5] = [
         "stripe_floor_asphalt",
         ("stripe_floor", 16),
         &[("asphalt", 4), ("sand", 4)],
+    ),
+    (
+        "asphalt_road",
+        ("asphalt_road", 8),
+        &[("asphalt", 2), ("gravel", 6)],
+    ),
+    (
+        "modified_road",
+        ("modified_road", 16),
+        &[("asphalt", 2), ("plastic_scrap", 4), ("gravel", 6)],
     ),
 ];
 

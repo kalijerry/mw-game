@@ -3,7 +3,7 @@
 //! gearboxes, which carry rotation rather than power, are registered here too.
 
 use crate::content::ContentError;
-use crate::data::CableDef;
+use crate::data::{CableDef, HotMachineDef, MotorDef};
 use mw_machine::Factory;
 use mw_world::BlockId;
 
@@ -14,6 +14,8 @@ pub(crate) struct LineParts {
     meters: Vec<BlockId>,
     shafts: Vec<BlockId>,
     gearboxes: Vec<BlockId>,
+    motors: Vec<(BlockId, u32, u8)>,
+    hot: Vec<(BlockId, u8)>,
 }
 
 impl LineParts {
@@ -43,6 +45,22 @@ impl LineParts {
         Ok(())
     }
 
+    /// Note the single-machine motors and the machines too hot for some of them.
+    pub(crate) fn motors(
+        &mut self,
+        motors: &[MotorDef],
+        hot: &[HotMachineDef],
+        block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
+    ) -> Result<(), ContentError> {
+        for m in motors {
+            self.motors.push((block(&m.block)?, m.pct, m.class));
+        }
+        for h in hot {
+            self.hot.push((block(&h.block)?, h.class));
+        }
+        Ok(())
+    }
+
     pub(crate) fn install(&self, factory: &mut Factory) {
         for &b in &self.switches {
             factory.cables.register_switch(b);
@@ -58,6 +76,12 @@ impl LineParts {
         }
         for &b in &self.gearboxes {
             factory.cables.register_gearbox(b);
+        }
+        for &(b, pct, class) in &self.motors {
+            factory.cables.register_motor_unit(b, pct, class);
+        }
+        for &(b, class) in &self.hot {
+            factory.cables.register_hot_machine(b, class);
         }
     }
 }

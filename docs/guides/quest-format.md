@@ -129,6 +129,7 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 - `village:traded`：和村民成交一次记一次。只算某一张货单时用 `village:traded/<货单标识>`，标识见 `crates/mw-village/data/offers.json`。
 - `village:settled`：请来一位村民入住记一次。
 - `voyage:cargo_landed`：货运到家按份数记。发射台是全服共有的，到货时在线的每个队伍各记一份。
+- `contract:signed`、`contract:sample`、`contract:batch`、`contract:swap`、`contract:crates`：工程合同签下一张、一套样品过检、一批过检、换购一个分项、一套成套箱封好时记一次。区域项目每期记 `contract:phase:<合同编号>:<期数>`，整张办完记 `contract:done:<合同编号>`；全表见 `crates/mw-mod-contract/src/lib.rs` 的 `SIGNALS`。合同归全服，在线的每支队伍各记一份。
 - `expedition:order_done`：放入材料后废城的一张工程单（复明或排水）交齐，记给放入最后一批的人的队伍。**只在废城这张固定地图里有**，普通世界触发不了，默认任务不能用，`quest_data` 会报错。
 - `combat:elite_killed`：击败带词缀的精英怪（近战或弓弩）。
 - `combat:hound_tamed`：把一只没驯过的工作犬驯熟。
@@ -154,7 +155,10 @@ MW_WRITE_QUESTS=1 cargo test --manifest-path client/Cargo.toml -p mw-play --test
 ```json
 {"type": "signal", "key": "made_fluid:sulfur_dioxide", "count": 16000}
 {"type": "signal", "key": "made:steel_ingot", "count": 64}
+{"type": "signal", "key": "made_fluid:methane/waste_water", "count": 4000}
 ```
+
+- 只认某一种做法时，在产物后面加 `/<用料>`：`made:<产物>/<用料>`、`made_fluid:<产物>/<用料>`。用料写这条配方吃的任一样物品或流体，挑别的做法不用的那样。数量仍按产物算。`quest_data` 会核对确有一条机器配方同时含这两样。
 
 - 只算解锁之后做出来的。手工、工作台合成和不接工厂的炉子不算（合成用 `craft`）。
 - 记给最后放置或操作那台机器的人所在的队伍；没记到人时记给所在地块的队伍，再不然全服只有一队在线就记给它。

@@ -77,3 +77,26 @@ fn processors_are_printed_in_the_stamper_from_boards() {
         assert!(r.ingredients().iter().any(|s| s.item == board));
     }
 }
+
+/// 配方站没有对应的机器时，方块放得下却打不开，整条库网做不出来。
+#[test]
+fn every_vault_processing_station_is_a_machine() {
+    let book = mw_content::station_book().unwrap();
+    let (_, recipes) = default_items().unwrap();
+    for r in recipes.all() {
+        let station = r.station.as_str();
+        // 编卡终端是库网自己的页面，不是加工机。
+        if station.starts_with("vault_") && station != "vault_term_card" {
+            assert!(book.tier(station).is_some(), "{station} 没有机器");
+        }
+        // 这些都是一档机器，一档电缆每秒只送 20，再高就一直停在接口功率不足。
+        if let Kind::Process {
+            time_ms, energy, ..
+        } = &r.kind
+        {
+            if station.starts_with("vault_") {
+                assert!(energy * 1000 <= 20 * time_ms, "{} 一档电缆带不动", r.id);
+            }
+        }
+    }
+}

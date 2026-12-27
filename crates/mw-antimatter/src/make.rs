@@ -63,6 +63,21 @@ impl Maker {
         }
     }
 
+    /// 攒下的进度，存档用：（功，距离下一个废靶的份数）。
+    pub fn progress(&self) -> (u64, u64) {
+        (self.work, self.since_target)
+    }
+
+    /// 按存档恢复进度。
+    pub fn restore(target: Target, (work, since_target): (u64, u64)) -> Self {
+        let per_unit = WORK_PER_UNIT * target.slowness();
+        Self {
+            target,
+            work: work % per_unit,
+            since_target: since_target % UNITS_PER_TARGET,
+        }
+    }
+
     /// 用给定能量和强度的束打 `millis` 毫秒。能量不够时什么都没有。
     pub fn run(&mut self, energy_mev: u32, intensity: u32, millis: u64) -> Output {
         if energy_mev < THRESHOLD_MEV {

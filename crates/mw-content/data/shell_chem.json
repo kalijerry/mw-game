@@ -215,6 +215,28 @@
    "tanks_out": []
   },
   {
+   "block": "base:contract_desk",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
+   "block": "base:contract_site",
+   "station": "plant_port",
+   "tier": 3,
+   "slots": 1,
+   "width": 1,
+   "input_cap": 256,
+   "output_cap": 256,
+   "tanks_in": [],
+   "tanks_out": []
+  },
+  {
    "block": "base:launch_pad_t6",
    "station": "plant_port",
    "tier": 6,
@@ -3610,12 +3632,8 @@
      1
     ],
     [
-     "gear_aluminum",
-     2
-    ],
-    [
-     "wire",
-     4
+     "motor_constant",
+     1
     ],
     [
      "rubber_gasket",
@@ -3648,6 +3666,10 @@
    "items": [
     [
      "drive_t4",
+     1
+    ],
+    [
+     "motor_speed",
      1
     ],
     [

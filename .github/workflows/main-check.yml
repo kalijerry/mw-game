@@ -1,11 +1,8 @@
 name: 主干编译
-# 合并前暂时不做本机预检，改由这里在每次合入后把主干整体编一遍（含 64 位坐标）。
-# 连着合入时只留最新一次排队：中间提交记成已取消，编不过时 main_check.py 从上次编过的提交起对半查，不会漏。
-# 定时触发常常晚几个小时，所以仍按每次合入触发。
+# 合并队列在合入前已经把同一个结果整体编过，这里每天兜底一次（绕过队列的直接合入靠它发现）。
 on:
-  push:
-    branches: [main]
-    paths: ['**/*.rs', '**/*.wgsl', '**/*.toml', '**/Cargo.lock', 'crates/**', 'client/**', 'network/**', 'assets/**', 'tools/ci/**', '**/workflows/main-check.yml']
+  schedule:
+    - cron: '35 4 * * *'
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}

@@ -93,7 +93,6 @@ from pack_specialty import specialty_tiles
 from pack_flora_specialty import flora_specialty_tiles
 from pack_frontier_hd import frontier_tiles_hd
 
-
 def registered_items():
     """Items of the content crates; a data dependency only, nothing from their code."""
     items = []
@@ -111,7 +110,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
               "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "quartz_crucible", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "high_level_waste", "vitrified_waste", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
-              "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
+              "works_link_card", "works_solver", "mine_rail_crate", "harbor_crate", "remote_station_crate", "sea_bridge_crate", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
               "star_forge_ash", "compressed_ash", "confinement_ring", "degenerate_matter",
               "confinement_ring_t2", "confinement_ring_t3", "degenerate_matter_t2", "degenerate_matter_t3",
               "copper_charge", "copper_matte", "blister_copper", "copper_anode", "copper_cathode", "copper_foil", "copper_busbar",
@@ -123,6 +122,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "servo_motor", "joint_reducer", "flat_coil", "joint_module", "sensor_head", "carrier_untested", "builder_untested", "robot_carrier", "robot_builder",
               "rocket_tank", "rocket_tank_printed", "rocket_engine_raw", "rocket_engine", "rocket_stage", "rocket_booster", "rocket_booster_used",
               "collector_satellite", "propellant_can", "rocket_sounding", "rocket_carrier", "rocket_reusable",
+              *("orb_" + k for k in "ring hub hub_ship datum bus grid grid_ship voltage stack air air_ship pressure isolator lab lab_ship blank rack battery power_ship flask ice ice_ship seed crucible crystal_ship crystal preform spool fiber_ship fiber charge ampoule alloy_ship alloy gauge reference".split()),
               "clump_chart_a", "clump_chart_b", "clump_chart_c", "clump_chart_d", "survey_probe", "drill_bit_heavy", "vehicle_drone_used", "rocket_survey", "rocket_miner_a", "rocket_miner_b", "rocket_miner_c", "rocket_miner_d", "rocket_miner_a_heavy", "rocket_miner_b_heavy", "rocket_miner_c_heavy", "rocket_miner_d_heavy",
                "aero_skin", "fuselage_section", "fuselage_painted", "airframe_joined", "plane_untested", "carbon_tow", "composite_green",
               "server_node", "server_node_optical", "nano_catalyst_ni", "nano_catalyst_fe", "cnt_short_soot", "cnt_forest", "graphene_foil", "nanotube_short", "nanotube_long", "graphene_sheet", "conductive_filler", "nanotube_filament", "prepreg", "bagged_beam", "bagged_panel", "cured_beam", "cured_panel", "trimmed_beam", "trimmed_panel", "composite_beam", "composite_panel", "flawed_laminate", "composite_offcut", "chopped_fiber", "industrial_strain", "crude_enzyme", "enzyme_prep", "bioplastic_resin", "dead_cells", "gel_scaffold", "seeded_scaffold", "raw_tissue", "mature_tissue", "electrode_array", "neural_tissue", "processor_schedule", "processor_vision", "processor_predict",
@@ -136,7 +136,7 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
 # 铂族分离、稀土磁钢、纺织（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
-               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge")
+               "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth", "refrigerant_cylinder", "hard_iron_ingot", "retted_fiber", "fine_yarn", "canvas", "filter_cloth", "insulating_tape", "drive_belt", "well_bit_soft", "well_bit_medium", "well_bit_hard", "well_mud_light", "well_mud_heavy", "well_casing", "well_gauge", "ferrosilicon", "ingot_silicon_steel", "silicon_steel_hot", "silicon_sheet_thick", "silicon_sheet_thin", "silicon_sheet_motor", "silicon_sheet_motor_thin", "silicon_sheet_oriented", "stator_lamination", "rotor_lamination", "stator_lamination_thin", "rotor_lamination_thin", "silicon_scrap", "motor_core", "motor_core_thin", "transformer_core", "insulating_varnish", "heat_varnish", "silicone_varnish", "enameled_copper", "enameled_aluminum", "coil_copper", "coil_aluminum", "winding_untested_copper", "winding_untested_aluminum", "winding_copper", "winding_aluminum", "winding_heat", "winding_silicone", "motor_bearing", "motor_raw", "motor_constant", "motor_hoist", "motor_speed", "lifting_magnet")
 
 
 def shard_item_keys():

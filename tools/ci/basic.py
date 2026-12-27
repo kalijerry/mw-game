@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """PR 的基本检查：只对改到的包和直接依赖它们的包做格式检查、clippy 和单元测试。
 
-用法：python3 -B tools/ci/basic.py 工作区 lint|test [--base 提交] [--list | --all]
+用法：python3 -B tools/ci/basic.py 工作区 lint|test [--base 提交] [--queue] [--list | --all]
 工作区是 root、client 或 network。--list 只打印要查的包；--all 编译整个工作区（给主干写缓存用）。
+--queue 是合并队列里的跑法：PR 上已经跑过格式、clippy 和单元测试，这里只查合起来还编不编得过
+（lint 一格整体编译工作区），加上几项秒级的内容冒烟（test 一格）。
 集成测试、玩法、回放和联机整链不在这里，只在版本标签上跑。
 """
 
@@ -120,6 +122,16 @@ def extra_checks(changed, known, names, workspace, step):
     return []
 
 
+def queue_commands(changed, known, workspace, step):
+    """合并队列里一格要跑的命令；只改文档时什么都不跑。"""
+    if all(path.startswith("docs/") or path.endswith(".md") for path in changed):
+        return []
+    if step == "lint":
+        return [["cargo", "check", "--locked", "--workspace", "--all-targets"]]
+    names = affected(changed, known, workspace)
+    return [command for _, command in extra_checks(changed, known, names, workspace, step)]
+
+
 def commands(step, names, known, root=ROOT):
     """一步要执行的命令。没有对应目标时不能传 --lib 或 --bins。"""
     select = [arg for name in names for arg in ("-p", name)]
@@ -144,6 +156,7 @@ def main(argv=None):
     parser.add_argument("workspace", choices=FOLDERS)
     parser.add_argument("step", choices=("lint", "test"), help="格式与 clippy，或单元测试")
     parser.add_argument("--base", default="HEAD^1", help="和哪个提交比（PR 的合并提交里第一个父提交是主干）")
+    parser.add_argument("--queue", action="store_true", help="合并队列里的跑法")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--all", action="store_true")
@@ -156,6 +169,12 @@ def main(argv=None):
         diff = subprocess.run(["git", "diff", "--name-only", args.base, "HEAD"], cwd=ROOT,
                               capture_output=True, text=True, check=True).stdout.split()
         known = packages()
+        if args.queue:
+            todo = queue_commands(diff, known, args.workspace, args.step)
+            if args.list:
+                print("queue" if todo else "")
+                return 0
+            return run(todo, folder)
         names = affected(diff, known, args.workspace)
         extra = extra_checks(diff, known, names, args.workspace, args.step)
         if args.list:
@@ -169,6 +188,10 @@ def main(argv=None):
         todo += [command for _, command in extra]
         if args.step == "test" and args.workspace == "client" and any(f.endswith(".wgsl") for f in diff):
             todo.append(["cargo", "test", "--locked", "-p", "mw-graphics", "--test", "builtin_shaders"])
+    return run(todo, folder)
+
+
+def run(todo, folder):
     for command in todo:
         print("+ " + " ".join(command), flush=True)
         done = subprocess.run(command, cwd=folder)
