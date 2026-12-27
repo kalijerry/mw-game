@@ -20,8 +20,9 @@ pub(super) fn progress(st: &mut AuthorityState) -> Result<()> {
         trials += t;
     }
     // 一支队伍有几个人在线也只记一次。
-    let teams: BTreeMap<_, _> = (st.active_players.keys())
-        .map(|&player| (team_key(st, player), player))
+    let online: Vec<_> = st.active_players.keys().copied().collect();
+    let teams: BTreeMap<_, _> = (online.into_iter())
+        .map(|player| (team_key(st, player), player))
         .collect();
     for (signal, count) in [(CHECKED, checked), (TRIAL, trials)] {
         if count > 0 {
