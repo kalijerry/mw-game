@@ -14,6 +14,7 @@ mod particle;
 mod report;
 mod supply;
 mod survey;
+mod tungsten;
 
 /// 一次开工最多等多久，游戏秒。
 const RAISE_LIMIT: f32 = 2400.0;

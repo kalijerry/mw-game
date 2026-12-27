@@ -33,6 +33,7 @@ impl Bot {
     fn spawn_mode(dir: &Path, seed: i64, cfg: StreamConfig, start: Start) -> Result<Self, String> {
         let (link, game) = Link::open_mode(dir, seed, cfg, start)?;
         let mut bot = Self::start(game, Box::new(link));
+        bot.seed = seed;
         // 等服务端放人进场。
         for _ in 0..3000 {
             if bot.game.remote_ready() {
