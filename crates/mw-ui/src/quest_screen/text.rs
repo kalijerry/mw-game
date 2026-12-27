@@ -4,6 +4,7 @@ use mw_items::{ItemId, ItemRegistry};
 use mw_quest::{Keys, Task};
 
 use crate::i18n::{item_def_name, tr, tr_args};
+use crate::recipe_window::fluid_name;
 use crate::widgets::text_width;
 
 /// 章节文件里按 `zh`、`en` 写，界面语言写的是 `zh_cn`、`en_us`。
@@ -35,7 +36,11 @@ pub(crate) fn task_label(items: &ItemRegistry, task: &Task) -> String {
             Some([x, z]) => ("ui.quest.task.visit", format!("{dimension} ({x}, {z})")),
             None => ("ui.quest.task.visit", dimension.clone()),
         },
-        Task::Signal { key, .. } => ("ui.quest.task.signal", item_label(items, key)),
+        Task::Signal { key, .. } => match key.split_once(':') {
+            Some(("made", item)) => ("ui.quest.task.made", item_label(items, item)),
+            Some(("made_fluid", fluid)) => ("ui.quest.task.made_fluid", fluid_name(fluid)),
+            _ => ("ui.quest.task.signal", item_label(items, key)),
+        },
         Task::Check {} => return tr("ui.quest.task.check"),
     };
     tr_args(key, &[("what", &what)])

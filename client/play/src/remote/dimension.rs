@@ -17,9 +17,7 @@ impl VoxelGame {
         if dim != self.dims.active() {
             self.drop_selection();
         }
-        for pos in self.loaded_chunks() {
-            self.dim.streamer.revoke(pos);
-        }
+        self.dim.streamer.revoke_all();
         self.forget_remote_decks();
         self.clear_remote_fuses();
         let before = self.active_gravity();

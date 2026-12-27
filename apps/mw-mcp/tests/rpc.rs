@@ -36,7 +36,7 @@ fn tools_reach_probe_and_report_file() {
     assert_eq!(off["result"]["isError"], true);
     let hub = Telemetry::new(128, 16);
     for _ in 0..40 {
-        hub.frame();
+        hub.frame(0);
         hub.add_span("draw", 1000);
     }
     hub.log(mw_telemetry::Level::Warn, "gpu", "显存紧张");

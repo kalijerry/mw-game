@@ -32,7 +32,7 @@ mod tests {
     #[test]
     fn every_shell_chem_recipe_has_its_items_with_all_content() {
         let (items, _) = crate::default_items().unwrap();
-        let d: Tier1 = serde_json::from_str(SHELL_CHEM_JSON).unwrap();
+        let d = crate::chem_extra::shell_chem_def().unwrap();
         let mut unmade = Vec::new();
         for r in &d.fluid_recipes {
             known(r, &items, &mut unmade);

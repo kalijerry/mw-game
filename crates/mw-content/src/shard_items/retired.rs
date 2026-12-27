@@ -213,6 +213,23 @@ const UNBUILT: &[&str] = &[
     "canister_copper",
     "fluorescent_tube",
     "fluorescent_panel",
+    // 建材载具单（#4874）：这些只登记了名字，没有接进游戏的规则。
+    "relief_table",
+    "safe",
+    "mailbox",
+    "door_lock",
+    "armor_stand",
+    "bridge_arm",
+    "ignition_port",
+    "gate_segment",
+    "door_gate_controller",
+    "phase_frame",
+    "frame_slope",
+    "frame_inner_corner",
+    "frame_outer_corner",
+    "frame_slab",
+    "frame_stair",
+    "frame_layer",
 ];
 
 /// 键在 [`UNBUILT`] 里：连方块形态也不登记。
