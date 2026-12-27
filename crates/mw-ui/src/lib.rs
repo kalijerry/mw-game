@@ -57,6 +57,7 @@ pub mod perf_screen;
 pub mod pixel;
 pub mod privacy;
 mod provider_screen;
+mod quest_screen;
 pub mod quick;
 pub mod recipe_card;
 pub mod recipe_view;
@@ -106,6 +107,8 @@ pub mod widgets;
 
 pub use action::UiAction;
 pub use anim::{AlertPulse, AnimChannel, Tween};
+/// 任务书的书、进度和命令类型，转出给宿主用。
+pub use mw_quest as quests;
 /// 砂床窗口。
 pub mod casting {
     pub use crate::casting_screen::{
@@ -150,6 +153,7 @@ pub use pad_nav::{
 };
 pub use pattern_screen::{PatternCell, PatternCells, PatternScreen, PatternStatus};
 pub use provider_screen::{CardGroup, CardRow, ProviderScreen};
+pub use quest_screen::{QuestScreen, MAX_TRACKED};
 pub use quick::QuickEntry;
 pub use route_screen::RouteChoice;
 pub use scale::{content_min, effective_scale};
