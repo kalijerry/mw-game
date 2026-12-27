@@ -65,28 +65,29 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 16,
+          "block": [
             "plank_stairs",
             "cobble_stairs",
             "stone_stairs"
-          ],
-          "count": 16
+          ]
         },
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 16,
+          "block": [
             "plank_slab",
             "cobble_slab",
             "stone_slab"
-          ],
-          "count": 16
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 5
+          "type": "item",
+          "item": "plank",
+          "count": 16
         }
       ]
     },
@@ -107,9 +108,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "brick",
-          "count": 64
+          "type": "place",
+          "count": 64,
+          "block": "brick"
         }
       ],
       "rewards": [
@@ -137,9 +138,9 @@
       ],
       "tasks": [
         {
-          "type": "have",
-          "item": "glass",
-          "count": 32
+          "type": "place",
+          "count": 32,
+          "block": "glass"
         }
       ],
       "rewards": [
@@ -170,15 +171,16 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "sheet_glass",
-          "count": 32
+          "type": "place",
+          "count": 16,
+          "block": "sheet_glass"
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 5
+          "type": "item",
+          "item": "glass",
+          "count": 8
         }
       ]
     },
@@ -202,8 +204,9 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 16,
+          "block": [
             "glass_white",
             "glass_black",
             "glass_red",
@@ -212,14 +215,14 @@
             "glass_green",
             "glass_blue",
             "glass_purple"
-          ],
-          "count": 16
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "dye_white",
+          "count": 4
         }
       ]
     },
@@ -240,8 +243,9 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 16,
+          "block": [
             "carpet_white",
             "carpet_black",
             "carpet_red",
@@ -250,14 +254,14 @@
             "carpet_green",
             "carpet_blue",
             "carpet_purple"
-          ],
-          "count": 16
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 5
+          "type": "item",
+          "item": "fiber",
+          "count": 8
         }
       ]
     },
@@ -281,18 +285,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 2,
+          "block": [
             "wooden_door",
             "door_wood"
-          ],
-          "count": 2
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 5
+          "type": "item",
+          "item": "stick",
+          "count": 16
         }
       ]
     },
@@ -316,21 +321,22 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 24,
+          "block": [
             "catwalk_wood",
             "catwalk_iron",
             "catwalk_steel",
             "catwalk_titanium",
             "catwalk_glass"
-          ],
-          "count": 32
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -354,31 +360,32 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 16,
+          "block": [
             "catwalk_rail_iron",
             "catwalk_rail_steel",
             "catwalk_rail_titanium"
-          ],
-          "count": 16
+          ]
         },
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 8,
+          "block": [
             "catwalk_ladder_iron",
             "catwalk_ladder_steel",
             "catwalk_ladder_titanium",
             "catwalk_stair_iron",
             "catwalk_stair_steel",
             "catwalk_stair_titanium"
-          ],
-          "count": 8
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
         }
       ]
     },
@@ -402,9 +409,9 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "lantern",
-          "count": 8
+          "type": "place",
+          "count": 8,
+          "block": "lantern"
         }
       ],
       "rewards": [
@@ -435,18 +442,19 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 8,
+          "block": [
             "ceiling_lamp",
             "lamp_post"
-          ],
-          "count": 8
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 10
+          "type": "item",
+          "item": "wire_iron",
+          "count": 8
         }
       ]
     },
@@ -470,9 +478,9 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "floodlight",
-          "count": 4
+          "type": "place",
+          "count": 4,
+          "block": "floodlight"
         }
       ],
       "rewards": [
@@ -502,20 +510,21 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": [
+          "type": "place",
+          "count": 2,
+          "block": [
             "door_steel",
             "door_shutter",
             "door_airlock",
             "door_sliding"
-          ],
-          "count": 2
+          ]
         }
       ],
       "rewards": [
         {
-          "type": "xp",
-          "amount": 15
+          "type": "item",
+          "item": "iron_plate",
+          "count": 4
         }
       ]
     }

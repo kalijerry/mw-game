@@ -156,8 +156,10 @@ fn removing_the_requesting_node_sends_cargo_in_flight_back_home() {
     fx.give(at(0, 1), dust, 20);
     fx.run(2.5);
     assert_eq!(fx.ind.pipes().in_transit(), 8);
+    let module = fx.id("route_mod_maintain");
     fx.world.set_block(at(5, 1), mw_world::AIR);
-    assert!(fx.settle().is_empty());
+    let dropped: Vec<(u32, u32)> = fx.settle().into_iter().flat_map(|d| d.items).collect();
+    assert_eq!(dropped, [(module, 1)], "节点上装着的模块掉出来");
     fx.run(20.0);
     assert_eq!(fx.count(at(0, 1), dust), 20, "到站没人收，全部退回源箱");
     assert_eq!(fx.count(at(6, 1), dust), 0);
