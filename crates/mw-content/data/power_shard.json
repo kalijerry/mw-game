@@ -71,6 +71,14 @@
    "free": "flow:3/2"
   },
   {
+   "block": "base:animal_capstan",
+   "tier": 0,
+   "width": 1,
+   "max_output": 4,
+   "priority": 1,
+   "free": "harness"
+  },
+  {
    "block": "base:wind_hub",
    "tier": 1,
    "width": 1,
