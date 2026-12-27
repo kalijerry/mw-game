@@ -1,0 +1,428 @@
+{
+  "chapters": [
+    {
+      "id": "machine:gear_relics",
+      "title": {
+        "zh": "遗物与灯具",
+        "en": "Relics and lamps"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "trinket_magnet_ring_1",
+      "order": 24
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:gear_relic_elk",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "雪原的鹿角",
+        "en": "Antlers from the snows"
+      },
+      "desc": {
+        "zh": "疾行腰带的扣子是鹿角做的，雪原上的驼鹿给。",
+        "en": "The swift belt is buckled with antler from snow elk."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "kill",
+          "mob": "fauna_snow_elk",
+          "count": 3
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "hide",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_swift1",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "疾行腰带",
+        "en": "Swift belt"
+      },
+      "desc": {
+        "zh": "跑得快一成，代价是摔落多受一成伤。",
+        "en": "Ten percent faster, but falls hurt ten percent more."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "machine:gear_relic_elk"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_swift_belt_1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "antler",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_swift3",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "外域疾行带",
+        "en": "Far swift belt"
+      },
+      "desc": {
+        "zh": "末级快两成、摔得也重两成，要带外域的炉渣晶屑回来升两次。",
+        "en": "Twenty percent faster and falls hurt as much more; needs cinder shards from the far world."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "machine:gear_relic_swift1"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_swift_belt_3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "feather",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_magnet1",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "吸取戒指",
+        "en": "Magnet ring"
+      },
+      "desc": {
+        "zh": "掉落物自己飞过来，手上的活慢一点。磁铁草要到它长的群系去找。",
+        "en": "Drops fly to you while digging slows a little; magnet weed grows only in its own biome."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_magnet_ring_1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_magnet3",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "十二格吸取",
+        "en": "Twelve-block reach"
+      },
+      "desc": {
+        "zh": "末级吸十二格，挖掘慢百分之八。两枚戒指位，和掘进戒指怎么搭自己定。",
+        "en": "Pulls from twelve blocks at an eight percent digging cost; you have two ring slots to fill."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:gear_relic_magnet1"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_magnet_ring_3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "vault_resonite_charged",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_miner1",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "掘进戒指",
+        "en": "Miner ring"
+      },
+      "desc": {
+        "zh": "挖得快一成，走得慢百分之三。",
+        "en": "Dig ten percent faster and walk three percent slower."
+      },
+      "pos": [
+        2,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_miner_ring_1",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "chitin",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_shock",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "电击怪的粉末",
+        "en": "Shock powder"
+      },
+      "desc": {
+        "zh": "掘进戒指升级靠爆震粉，电击怪身上有。",
+        "en": "Upgrading the miner ring takes shock powder from shockers."
+      },
+      "pos": [
+        0,
+        4
+      ],
+      "tasks": [
+        {
+          "type": "kill",
+          "mob": "mob_shocker",
+          "count": 5
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "iron_ingot",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_miner3",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "深掘戒指",
+        "en": "Deep miner ring"
+      },
+      "desc": {
+        "zh": "快三成、慢百分之八，末级要外域两种料。",
+        "en": "Thirty percent faster digging, eight percent slower walking."
+      },
+      "pos": [
+        4,
+        4
+      ],
+      "requires": [
+        "machine:gear_relic_miner1",
+        "machine:gear_relic_shock"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_miner_ring_3",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "shock_powder",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_feather",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "缓降坠饰",
+        "en": "Featherfall charm"
+      },
+      "desc": {
+        "zh": "坠落伤害减半，占护符格：和护盾、滋养护符只能戴一个。",
+        "en": "Halves fall damage and takes the charm slot, so it competes with the other charms."
+      },
+      "pos": [
+        2,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "trinket_featherfall_charm",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "feather",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_membrane",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "翼膜入库",
+        "en": "Membrane stores"
+      },
+      "desc": {
+        "zh": "夜里打滑翔体攒翼膜，腰带和坠饰都要用。",
+        "en": "Hunt gliders at night for membrane; belts and charms both use it."
+      },
+      "pos": [
+        0,
+        6
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "membrane",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "cloth",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_strip",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "基地灯带",
+        "en": "Strip lights"
+      },
+      "desc": {
+        "zh": "走廊装灯带，一次合四节。",
+        "en": "Light your corridors with strip lights."
+      },
+      "pos": [
+        0,
+        8
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "strip_light",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_flood",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "一批探照灯",
+        "en": "Floodlight stock"
+      },
+      "desc": {
+        "zh": "镜片两片一盏，多备几盏给新扩的场地。",
+        "en": "Two lenses each; keep spares for the next yard."
+      },
+      "pos": [
+        2,
+        8
+      ],
+      "requires": [
+        "machine:gear_relic_strip"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "floodlight",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "lens",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:gear_relic_uv",
+      "chapter": "machine:gear_relics",
+      "title": {
+        "zh": "紫外灯",
+        "en": "Ultraviolet lamps"
+      },
+      "desc": {
+        "zh": "带电路的灯，给实验区和温室边上用。",
+        "en": "Circuit-driven lamps for the lab corner."
+      },
+      "pos": [
+        4,
+        8
+      ],
+      "requires": [
+        "machine:gear_relic_strip"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "uv_lamp",
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "circuit",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

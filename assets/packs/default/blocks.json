@@ -18186,6 +18186,16 @@
         "template": "machine"
       }
     },
+    "base:generator_rare_earth_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:generator_t2": {
       "emission": 0.35,
       "faces": {

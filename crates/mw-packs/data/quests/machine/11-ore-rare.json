@@ -1,0 +1,443 @@
+{
+ "chapters": [
+  {
+   "id": "machine:ore_rare",
+   "title": {
+    "zh": "稀土与强磁",
+    "en": "Rare earths and magnets"
+   },
+   "group": {
+    "zh": "矿物处理",
+    "en": "Ore processing"
+   },
+   "icon": "magnet_rare_earth",
+   "order": 124
+  }
+ ],
+ "quests": [
+  {
+   "id": "machine:rare_digest",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "硫酸分解重砂",
+    "en": "Digest the heavy sand"
+   },
+   "desc": {
+    "zh": "洗矿尾砂里出的重砂，用化工控制器加硫酸分解，得到稀土精矿。",
+    "en": "Heavy sand from washed tailings is digested with sulfuric acid into rare earth concentrate."
+   },
+   "pos": [
+    0,
+    0
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:rare_earth_concentrate",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_solvent",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "备好萃取溶剂",
+    "en": "Extraction solvent"
+   },
+   "desc": {
+    "zh": "分组要用溶剂，可以从石脑油制。用过的废溶剂能在蒸馏塔里收回，塔档位越高收回越多。",
+    "en": "Separation needs solvent made from naphtha. A distillation tower recovers the spent solvent, more at higher tiers."
+   },
+   "pos": [
+    0,
+    1
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:solvent",
+     "count": 16000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_groups",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "分出轻重两组",
+    "en": "Light and heavy groups"
+   },
+   "desc": {
+    "zh": "离心机用溶剂把精矿分成轻稀土和重稀土两股料。",
+    "en": "A centrifuge with solvent splits the concentrate into light and heavy mixes."
+   },
+   "pos": [
+    1,
+    0
+   ],
+   "requires": [
+    "machine:rare_digest",
+    "machine:rare_solvent"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:light_earth_mix",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_light",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "钕和铈",
+    "en": "Neodymium and cerium"
+   },
+   "desc": {
+    "zh": "轻稀土再萃一次，得到氧化钕和氧化铈。钕是磁钢的主料。",
+    "en": "Extracting the light mix gives neodymium and cerium oxides. Neodymium is the magnet's main feed."
+   },
+   "pos": [
+    2,
+    -1
+   ],
+   "requires": [
+    "machine:rare_groups"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxide_neodymium",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_heavy",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "镝和钇",
+    "en": "Dysprosium and yttrium"
+   },
+   "desc": {
+    "zh": "重稀土得到氧化镝和氧化钇。磁钢里要掺少量镝。",
+    "en": "The heavy mix gives dysprosium and yttrium oxides. Magnets need a little dysprosium."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:rare_groups"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:oxide_dysprosium",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_cerium",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "铈的去处",
+    "en": "A use for cerium"
+   },
+   "desc": {
+    "zh": "氧化铈可以配催化剂，也可以先交上来。",
+    "en": "Cerium oxide makes catalyst. Hand some in."
+   },
+   "pos": [
+    3,
+    -2
+   ],
+   "requires": [
+    "machine:rare_light"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "oxide_cerium",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_yttrium",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "钇砖",
+    "en": "Yttria bricks"
+   },
+   "desc": {
+    "zh": "氧化钇能把普通砖做成耐火砖，交一批给炉窑。",
+    "en": "Yttria turns plain bricks into refractory ones. Hand some in for the kilns."
+   },
+   "pos": [
+    3,
+    2
+   ],
+   "requires": [
+    "machine:rare_heavy"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "oxide_yttrium",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "refractory_brick",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_blank",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "烧结磁钢毛坯",
+    "en": "Sinter magnet blanks"
+   },
+   "desc": {
+    "zh": "钕、镝和铁锭一起进电解槽，烧出磁钢毛坯。",
+    "en": "Neodymium, dysprosium and iron go into the electrolyser and come out as magnet blanks."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "machine:rare_light",
+    "machine:rare_heavy"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnet_blank",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_magnet",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "装成稀土磁钢",
+    "en": "Rare earth magnets"
+   },
+   "desc": {
+    "zh": "装配机给毛坯绕上导线，做成稀土磁钢。",
+    "en": "The assembler winds wire onto a blank to finish the magnet."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "machine:rare_blank"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:magnet_rare_earth",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_rod",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_motor",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "稀土永磁电机",
+    "en": "Permanent magnet motors"
+   },
+   "desc": {
+    "zh": "两块磁钢配导线和铁棒装一台电机。",
+    "en": "Two magnets, wire and an iron rod make a motor."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "machine:rare_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:motor_rare_earth",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "casing_t3",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_generator",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "高效发电机",
+    "en": "A better generator"
+   },
+   "desc": {
+    "zh": "稀土永磁发电机用同样的燃料比三档燃烧室多出约三分之一的电。放下一台。",
+    "en": "The rare earth generator gets about a third more power from the same fuel than a tier 3 burner. Place one."
+   },
+   "pos": [
+    6,
+    -1
+   ],
+   "requires": [
+    "machine:rare_motor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "generator_rare_earth_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "coal",
+     "count": 64
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_crane",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "电机上堆垛机",
+    "en": "Motors for the stacker crane"
+   },
+   "desc": {
+    "zh": "四档堆垛机的配方要稀土电机。造出来放下。",
+    "en": "The tier 4 stacker crane needs these motors. Build and place one."
+   },
+   "pos": [
+    6,
+    1
+   ],
+   "requires": [
+    "machine:rare_motor"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "stacker_crane_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 32
+    }
+   ]
+  },
+  {
+   "id": "machine:rare_supply",
+   "chapter": "machine:ore_rare",
+   "title": {
+    "zh": "磁钢长期供货",
+    "en": "Magnet supply"
+   },
+   "desc": {
+    "zh": "电机一直要磁钢，这张供货单可以反复交。",
+    "en": "Motors keep using magnets. This order repeats."
+   },
+   "pos": [
+    5,
+    2
+   ],
+   "requires": [
+    "machine:rare_magnet"
+   ],
+   "tasks": [
+    {
+     "type": "submit",
+     "item": "magnet_rare_earth",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "xp",
+     "amount": 60
+    }
+   ],
+   "repeat_ms": 3600000,
+   "optional": true
+  }
+ ]
+}

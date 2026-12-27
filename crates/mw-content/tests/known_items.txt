@@ -444,9 +444,6 @@ composter
 compute_rack
 compute_unit
 concrete
-conduit_cover
-conduit_fluid_press
-conduit_panel
 constant_water_tank
 container_lock
 control_board_t0
@@ -492,9 +489,6 @@ core_drill_t4
 core_drill_t5
 core_drill_t6
 core_drill_t7
-cosmetic_frame
-cover_bench
-cover_fluid_meter
 cover_meter
 cover_pump_t0
 cover_pump_t1
@@ -507,7 +501,6 @@ cover_push_t3
 cover_readout
 cover_signal
 cover_switch
-cover_valve
 crafter
 crafting_crate
 cream
@@ -798,12 +791,7 @@ dish_sweet_grape
 dish_sweet_melon
 dish_sweet_nut
 dish_sweet_pumpkin
-dispatch_cluster
 dispatch_disk
-dispatch_relay
-dispatch_signal_in
-dispatch_signal_out
-dispatch_tap
 display_rack
 disposal_bin
 disposal_sink
@@ -928,7 +916,6 @@ essence_vial
 essence_workbench
 etched_board
 exchange_machine
-facade_plate
 farm_frame
 farm_manager_t2
 farm_module_crop_t2
@@ -1065,7 +1052,6 @@ foundry_controller_t5
 foundry_controller_t6
 fractionator_t2
 fractionator_t3
-frame_bench
 frame_pack
 frame_stamper_t5
 frame_tool
@@ -1411,7 +1397,6 @@ lining_leather
 lining_wire_mesh
 linkage
 liquefier_t2
-locator_chip
 log
 log_birch
 log_citrus
@@ -1425,10 +1410,6 @@ log_pine
 log_redwood
 log_resin
 log_steam
-longhaul_pipe_fluid
-longhaul_pipe_item
-longhaul_port_fluid
-longhaul_port_item
 loom
 lunch_box
 machete
@@ -1573,8 +1554,6 @@ part_extract_head
 part_freq_crystal
 part_lock_cylinder
 part_mesh
-part_pickup_mouth
-part_program_chip
 part_pump_core_t0
 part_route_chip
 part_seal_ring
@@ -1595,15 +1574,10 @@ picture_frame
 pine_sprout
 pipe
 pipe_check
-pipe_color_band
-pipe_direct
 pipe_extractor
-pipe_extractor_filtered
 pipe_filter
 pipe_fork
 pipe_limiter
-pipe_pickup
-pipe_plug
 pipe_rack
 pipe_sealed_t0
 pipe_sealed_t1
@@ -1613,8 +1587,6 @@ pipe_sealed_t4
 pipe_sealed_t5
 pipe_sealed_t6
 pipe_sealed_t7
-pipe_sight
-pipe_sink
 pipe_sorter
 pipe_t1
 pipe_t2
@@ -2214,7 +2186,6 @@ star_fuel_synthesizer
 star_mark_crystal
 stasis_crate
 station_shuttle
-status_lamp
 steam_engine_t0
 steam_engine_t1
 steam_engine_t2
@@ -2315,16 +2286,12 @@ timed_arm
 tin_ore
 tofu
 tool_basket
-tool_carry_hook
 tool_cleaver
-tool_config_copy
 tool_grafter
 tool_hive_locator
 tool_hive_scoop
-tool_locator
 tool_mattock
 tool_pick_survey
-tool_probe
 tool_probe_rod
 tool_rack
 tool_rock_saw_t1

@@ -16,11 +16,12 @@ use mw_machine::{Factory, MachineProbe};
 use mw_power::{Grid, LoadReq, Power, PowerClient};
 use mw_world::{BlockPos, Coord, PosMap, World};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+mod container;
 mod power_client_shared_signals;
 
 enum Source {
-    Store(Shared<dyn ItemStore>),
-    Tank(Shared<Tank>),
+    Store(Shared<dyn ItemStore>, SignalSource),
+    Tank(Shared<Tank>, SignalSource),
     Machine(MachineProbe, SignalSource),
 }
 
@@ -28,13 +29,13 @@ impl Source {
     fn read(&self) -> u8 {
         let scaled = |(value, max)| SignalReading::Scaled { value, max };
         match self {
-            Source::Store(s) => {
+            Source::Store(s, what) => {
                 let level = s.read().unwrap_or_else(|e| e.into_inner()).fill_level();
-                level.map_or(0, |l| scaled(l).strength())
+                level.map_or(0, |l| container::strength(*what, l))
             }
-            Source::Tank(t) => {
+            Source::Tank(t, what) => {
                 let t = t.read().unwrap_or_else(|e| e.into_inner());
-                scaled((t.amount(), t.capacity())).strength()
+                container::strength(*what, (t.amount(), t.capacity()))
             }
             Source::Machine(m, SignalSource::Stock) => scaled(m.stock()).strength(),
             Source::Machine(m, SignalSource::Progress) => scaled(m.progress()).strength(),
