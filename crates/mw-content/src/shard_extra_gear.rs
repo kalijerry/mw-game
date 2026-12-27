@@ -58,6 +58,15 @@ fn tool(key: &str) -> Option<Value> {
     Some(json!({"kind": kind, "tier": level, "speed_pct": speed, "max_durability": durability}))
 }
 
+/// 灌质钢锄的耐久；能开垦由农耕包按物品键认。
+fn hoe(key: &str) -> Option<u32> {
+    match key {
+        "infused_hoe_t2" => Some(1000),
+        "infused_hoe_t3" => Some(1200),
+        _ => None,
+    }
+}
+
 /// 给装备行补上属性，改成工具类、一格一件。
 pub(crate) fn dress(key: &str, row: &mut Value) {
     let found = armor(key)
@@ -67,5 +76,10 @@ pub(crate) fn dress(key: &str, row: &mut Value) {
         row["max_stack"] = json!(1);
         row["category"] = json!("tool");
         row[field] = spec;
+    }
+    if let Some(durability) = hoe(key) {
+        row["max_stack"] = json!(1);
+        row["category"] = json!("tool");
+        row["durability"] = json!(durability);
     }
 }

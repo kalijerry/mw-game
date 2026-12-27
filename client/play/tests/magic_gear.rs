@@ -41,6 +41,8 @@ fn magic_armor_and_tools_are_obtainable_and_usable() {
         "work_jacket_t1",
         "work_jacket_t3",
         "work_hood_t3",
+        "infused_hoe_t2",
+        "infused_hoe_t3",
     ] {
         assert!(made(key) || !book.of(key).is_empty(), "{key} 没有来历");
     }
