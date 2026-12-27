@@ -10,6 +10,7 @@ use mw_world::{ChunkPos, WorldEvent, CHUNK_SIZE};
 #[derive(Default)]
 struct Meadow {
     spawned: Vec<(String, [Coord; 3])>,
+    open: bool,
 }
 
 impl PastureHost for Meadow {
@@ -21,6 +22,9 @@ impl PastureHost for Meadow {
     }
     fn cell(&self, pos: PenPos) -> Option<Cell> {
         Some(if pos[1] == 4 { Cell::Grass } else { Cell::Open })
+    }
+    fn restock_spot(&self, _: PenPos) -> bool {
+        self.open
     }
     fn strays(&self) -> Vec<Stray> {
         let made = self.spawned.iter().enumerate();
@@ -118,4 +122,34 @@ fn wild_herds_stop_at_the_active_cap() {
         }
     }
     assert_eq!(world.spawned.len(), mw_mod_husbandry::MAX_ACTIVE_WILD);
+}
+
+#[test]
+fn a_hunted_out_herd_comes_back_on_the_next_period() {
+    let (x, z) = columns()
+        .find(|&(x, z)| herd_species(7, x, z).is_some())
+        .unwrap();
+    let chunk = ChunkPos::new(x, 0, z);
+    let (mut host, mut world) = (HusbandryHost::new(), Meadow::default());
+    load(&mut host, &mut world, chunk);
+    let pass = |host: &HusbandryHost, world: &mut Meadow, from: u64, to: u64| {
+        let time = Interval { from, to };
+        host.restock(time, [chunk].into_iter(), world);
+    };
+    let period = mw_mod_husbandry::RESTOCK_EVERY_MS;
+    world.open = true;
+    // 群还在：不补。
+    pass(&host, &mut world, period - 50, period);
+    assert_eq!(world.spawned.len(), 2);
+    world.spawned.clear();
+    // 没跨周期、或宿主不许（夜里、玩家在跟前）：不补。
+    pass(&host, &mut world, period, period + 50);
+    world.open = false;
+    pass(&host, &mut world, period * 2 - 50, period * 2);
+    assert!(world.spawned.is_empty());
+    // 跨了几个周期也只补一群。
+    world.open = true;
+    pass(&host, &mut world, period * 2, period * 9);
+    assert_eq!(world.spawned.len(), 2);
+    assert_eq!(Some(world.spawned[0].0.as_str()), herd_species(7, x, z));
 }

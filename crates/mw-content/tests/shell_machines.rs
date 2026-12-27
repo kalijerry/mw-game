@@ -223,17 +223,16 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
         );
         let key = r.id.trim_start_matches("shardm_shell_");
         // 水车、风车、土窑、磨坊和锻砧不是升级配方，不带电缆。
-        if key.starts_with("waterwheel")
-            || key.starts_with("wind_")
-            || key == "earth_kiln"
-            || key == "grain_mill"
-            || key == "anvil"
-        {
+        let plain = ["earth_kiln", "grain_mill", "anvil"];
+        if key.starts_with("waterwheel") || key.starts_with("wind_") || plain.contains(&key) {
             continue;
         }
         let tier = shell_tier(key);
         let cable = items.id(&format!("cable_t{tier}")).unwrap();
-        assert_eq!(cells.iter().flatten().filter(|&&c| c == cable).count(), 1);
+        let shaft = items.id("drive_shaft").unwrap();
+        let count = |part| cells.iter().flatten().filter(|&&c| c == part).count();
+        assert_eq!(count(cable) + count(shaft), 1, "{key}");
+        assert!(count(shaft) == 0 || tier < 4, "{key} 应当用电缆");
         if !key.starts_with("solar_panel") {
             // 二、三档加工机用联动件，电气时代起和储能用继电器。
             let early = tier < 4 && !key.starts_with("battery");
