@@ -1,0 +1,14 @@
+industrial_strain | plaque herb grid
+crude_enzyme | dust ~amber
+enzyme_prep | crystal amber
+bioplastic_resin | dust ~pearl
+dead_cells | dust ~slate
+gel_scaffold | plaque glass grid
+seeded_scaffold | plaque herb
+raw_tissue | plaque pearl
+mature_tissue | plaque amber
+electrode_array | plaque copper grid
+neural_tissue | plaque water grid
+processor_schedule | card water
+processor_vision | card vine
+processor_predict | card violet

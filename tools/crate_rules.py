@@ -10,6 +10,7 @@ CRATES = {
     "mw-beam": ("crates/mw-beam", set()),
     "mw-behavior": ("crates/mw-behavior", {"mw-coord", "mw-physics"}),
     "mw-bench": ("crates/mw-bench", {"mw-core", "serde_json"}),
+    "mw-bioprocess": ("crates/mw-bioprocess", {"mw-coord"}),
     "mw-board": ("crates/mw-board", {"serde", "serde_json"}),
     "mw-bridge": ("crates/mw-bridge", {"serde", "serde_json"}),
     "mw-camera": ("crates/mw-camera", {"mw-coord"}),
@@ -67,6 +68,7 @@ CRATES = {
     "mw-keymap": ("crates/mw-keymap", set()),
     "mw-lab": ("crates/mw-lab", set()),
     "mw-launch": ("crates/mw-launch", {"mw-coord"}),
+    "mw-life-support": ("crates/mw-life-support", {"serde"}),
     "mw-logistics": ("crates/mw-logistics", {"mw-coord", "mw-payload", "mw-power", "mw-world"}),
     "mw-machine": ("crates/mw-machine", {
         "mw-core", "mw-items", "mw-logistics", "mw-payload", "mw-power", "mw-sandbox", "mw-save", "mw-world",

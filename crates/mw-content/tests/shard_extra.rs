@@ -146,7 +146,7 @@ fn no_key_collides_with_industry_shards_or_each_other() {
     assert_eq!(all.len(), 98 + 143 + 181 + 127);
 }
 
-const CUBES: [&str; 27] = [
+const CUBES: &[&str] = &[
     "contract_desk",
     "contract_bench",
     "contract_site",

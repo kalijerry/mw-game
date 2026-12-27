@@ -145,3 +145,35 @@ fn the_printed_rooms_have_every_station_served() {
     }
     assert_eq!(seen, 2);
 }
+
+/// 训练成排产的处理器装进神经机架：四台并排走一条供养回路，调度路数比服务器机柜多得多。
+#[test]
+fn neural_racks_on_one_loop_give_order_slots() {
+    let mut hall = Hall::open(None);
+    build_with(
+        &mut hall,
+        &[
+            "dc_switch_t6+dc_rack_neural+dc_rack_neural+dc_rack_neural+dc_rack_neural\
+             +plant_control+plant_power+plant_pump",
+        ],
+        true,
+    );
+    let id = hall.item("processor_schedule");
+    let put = |m: &mut Machine| m.input.insert(id, 4);
+    assert_eq!(hall.state.industry.with_machine(IN, put), Some(4));
+    let nutrient = hall.state.industry.shop.fluid_id("nutrient").unwrap();
+    // 进液口一次装 8 升，四台要两次。
+    for _ in 0..2 {
+        let fill = |m: &mut Machine| m.tanks_in[0].write().unwrap().fill(nutrient, 8_000);
+        assert_eq!(
+            hall.state.industry.with_machine(WATER, fill),
+            Some(Ok(8_000))
+        );
+        hall.run(30_000);
+    }
+    let view = hall.state.plant_view(TERMINAL).unwrap();
+    let sources = hall.state.hall_compute();
+    let &(_, units, slots) = sources.values().next().expect("交换机柜应有来源");
+    // 一条四台的回路：每台 1+1 份算力、2 路调度。
+    assert_eq!((units, slots), (8, 8), "{view:?}");
+}

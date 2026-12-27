@@ -12,6 +12,8 @@ use crate::FactoryState;
 const SWITCH: &str = "dc_switch_t6";
 const RACK: &str = "dc_rack_t6";
 const OPTICAL: &str = "dc_rack_optical";
+/// 预测维护机柜算普通机柜，只是服务器在上面服役得更久（见数据中心的工序表）。
+const PREDICTIVE: &str = "dc_rack_predictive";
 
 /// 一台交换机柜给库网的算力：组键、每刻份数、订单调度路数。
 pub type HallCompute = BTreeMap<BlockPos, (BlockPos, u32, u32)>;
@@ -21,7 +23,7 @@ pub(crate) struct DataCenters(DataSite);
 
 impl DataCenters {
     pub(crate) fn new(blocks: &dyn BlockRegistry) -> Self {
-        Self(DataSite::new(blocks, SWITCH, RACK, OPTICAL))
+        Self(DataSite::new(blocks, SWITCH, RACK, OPTICAL).also_rack(blocks, PREDICTIVE))
     }
 
     pub(crate) fn apply(&mut self, events: &[WorldEvent]) {
@@ -60,8 +62,11 @@ impl FactoryState {
     /// 此刻各台交换机柜能给库网的算力。库网宿主每步取一次。
     pub fn hall_compute(&self) -> HallCompute {
         let all = self.datacenters.0.sources(self).into_iter();
-        all.map(|s| (s.at, (s.group, s.tally.units, s.tally.slots)))
-            .collect()
+        let mut out: HallCompute = all
+            .map(|s| (s.at, (s.group, s.tally.units, s.tally.slots)))
+            .collect();
+        self.add_neural_compute(&mut out);
+        out
     }
 
     /// `pos` 这台交换机柜所在机房的账；不是交换机柜或不在机房里为 `None`。
