@@ -13,7 +13,7 @@ mod style;
 pub mod wardrobe;
 
 pub use armor::ArmorTiles;
-pub use drape::Dresser;
+pub use drape::{DrapeBudget, DrapeStats, Dresser};
 pub use gait::{Pose, Walkers};
 pub use mesh::{figure_meshes, FigureDraw};
 pub(in crate::voxel) use mesh::{push_box, Skin};

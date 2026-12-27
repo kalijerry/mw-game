@@ -9,6 +9,7 @@ use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::ActorAnim;
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::daylight::Daylight;
+use mw_scene::voxel::figure::DrapeBudget;
 use mw_scene::voxel::monitor::{self, Feed, Monitor};
 use mw_scene::voxel::shadow::shadow_matrix;
 use mw_scene::voxel::sky::{DayCycle, SkyState};
@@ -95,6 +96,14 @@ pub struct Sight {
 }
 
 impl Sight {
+    /// 构造时主镜头始终排在首位。副画面复用姿态，不额外触发弹簧求解。
+    pub(super) fn drape_budget(&self) -> DrapeBudget {
+        DrapeBudget::Camera {
+            eye: self.eye,
+            frustum: self.looks[0].frustum,
+        }
+    }
+
     /// 本机渲染器画 `frame` 时的。天色、档位和潜水状态要先设好。
     pub fn of(gpu: &mut Renderer, game: &VoxelGame, frame: &Frame<'_>) -> Self {
         let size = gpu.render_size().0;

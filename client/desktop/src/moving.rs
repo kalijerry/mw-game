@@ -172,6 +172,7 @@ impl Moving {
         self.drops(Some(gpu), game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
+        self.cast.dresser.set_budget(sight.drape_budget());
         self.cast.show(gpu, game, &self.people, dt, meshes);
         self.machines(gpu, game, frame);
     }
@@ -195,6 +196,7 @@ impl Moving {
         self.drops(None, game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
+        self.cast.dresser.set_budget(sight.drape_budget());
         let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others, true);
         let machines = self.pose_machines(game, frame, frustum);
         (dynamic, unseen, machines)
