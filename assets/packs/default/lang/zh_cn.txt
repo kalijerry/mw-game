@@ -2471,6 +2471,7 @@ ui.site.act.print_pcb_hall = 图纸：电路板厂房（39×25）
 ui.site.act.print_pcb_shop = 图纸：电路板车间（33×17）
 ui.site.act.take = 取出 {item} ×{n}
 ui.site.act.put = 存入 {item} ×{n}
+ui.site.act.draw = 取回 {item} ×{n}
 ui.site.act.unbank = 取出一粒小麦种子
 ui.site.act.warmer = 调暖一档
 ui.site.act.cooler = 调凉一档

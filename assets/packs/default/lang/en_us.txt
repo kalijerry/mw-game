@@ -2471,6 +2471,7 @@ ui.site.act.print_pcb_hall = Plan: circuit board hall (39×25)
 ui.site.act.print_pcb_shop = Plan: circuit board workshop (33×17)
 ui.site.act.take = Take {item} x{n}
 ui.site.act.put = Store {item} x{n}
+ui.site.act.draw = Take back {item} x{n}
 ui.site.act.unbank = Take out a wheat seed
 ui.site.act.warmer = Warmer
 ui.site.act.cooler = Cooler
