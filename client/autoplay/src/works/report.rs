@@ -15,11 +15,17 @@ pub struct Outcome {
 }
 
 /// 会跑的几项：名字、时代、表里的叫法、已知做不成时的原因。
-const WORKS: [(&str, &str, &str, &str); 5] = [
+const WORKS: [(&str, &str, &str, &str); 6] = [
     (
         "tungsten_plate",
         "智能",
         "流体线出钨板（作弊发机器、电源和矿料）",
+        "",
+    ),
+    (
+        "two_fluids",
+        "智能",
+        "两路流体进一台铸造厂出五档机壳（作弊发机器、电源和料）",
         "",
     ),
     ("chip_shop", "信息", "芯片车间出裸片（作弊发料）", ""),
@@ -48,6 +54,7 @@ impl Bot {
             "light_omni" => self.run_light_omni(),
             "particle_collector" => self.run_collector(),
             "tungsten_plate" => self.run_tungsten(),
+            "two_fluids" => self.run_two_fluids(),
             _ => self.raise_hall(id, seed).and_then(|h| self.run_hall(&h)),
         };
         let total = &self.diary.all;

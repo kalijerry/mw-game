@@ -111,7 +111,13 @@ impl FluidPipes {
                 End::Machine(_, outlet) => outlet == selected,
                 End::Tank(..) => selected.unwrap_or(1) == 1,
             };
+            let last = *run.chain.cells.last().expect("非空流体管");
+            let same_target = match run.ends.1 {
+                End::Machine(_, inlet) => inlet == tanks_store.outlet(run.chain.target, last),
+                End::Tank(..) => true,
+            };
             if !same_source
+                || !same_target
                 || !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
                 || !end_alive(factory, tanks_store, run.ends.1, run.chain.target)
             {

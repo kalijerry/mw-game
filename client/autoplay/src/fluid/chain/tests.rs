@@ -55,8 +55,9 @@ fn a_recipe_grows_into_a_line_from_its_source() {
         cost: &cost,
     };
     let line = book
-        .line("oxide", &inputs(&[("concentrate", 2), ("acid", 500)]), &[])
-        .unwrap();
+        .plan("oxide", &inputs(&[("concentrate", 2), ("acid", 500)]), &[])
+        .unwrap()
+        .main;
     let names: Vec<_> = line.iter().map(|s| s.machine.as_str()).collect();
     assert_eq!(names, ["pump", "mixer", "chem"]);
     // 四次浸出要 2,000 毫升酸，混合机跑两次，水泵跑两次。
@@ -74,7 +75,34 @@ fn a_fluid_made_from_what_is_being_made_is_a_loop() {
         cost: &cost,
     };
     let why = book
-        .line("plate", &inputs(&[("molten", 100)]), &["ingot".into()])
+        .plan("plate", &inputs(&[("molten", 100)]), &["ingot".into()])
         .unwrap_err();
     assert!(why.contains("绕成了圈"), "{why}");
+}
+
+#[test]
+fn a_second_fluid_gets_its_own_branch() {
+    let mut fluids = table();
+    fluids.push(recipe(
+        "caster",
+        &[("molten", 800), ("argon", 100)],
+        &[],
+        &[],
+        &[("plate", 10)],
+    ));
+    fluids.push(recipe("separator", &[], &[], &[("argon", 250)], &[]));
+    let machine = |r: &FluidRecipe| r.station.clone();
+    let cost = |_: &str| 1.0;
+    let book = Catalog {
+        fluids: &fluids,
+        machine: &machine,
+        cost: &cost,
+    };
+    let plan = book
+        .plan("plate", &inputs(&[("molten", 800), ("argon", 100)]), &[])
+        .unwrap();
+    let side: Vec<_> = plan.side.iter().map(|s| s.machine.as_str()).collect();
+    assert_eq!((plan.main.len(), side), (2, vec!["separator"]));
+    // 三次浇铸要 300 毫升氩，分离机每次出 250，要跑两次。
+    assert_eq!(side_lots(&plan.side, plan.side_ml, 3), 2);
 }
