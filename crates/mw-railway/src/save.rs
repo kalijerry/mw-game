@@ -10,7 +10,7 @@ use crate::track::Rail;
 use crate::train::{Phase, Train, UNIT};
 use crate::Pos;
 
-const VERSION: u8 = 1;
+const VERSION: u8 = 2;
 
 /// 存档读不回来。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,6 +48,7 @@ impl Railway {
             mw_coord::put3(&mut out, *at);
             out.extend(s.line.to_le_bytes());
             out.extend(s.slot.to_le_bytes());
+            out.push(u8::from(s.full) | u8::from(s.priority) << 1);
         }
         word(&mut out, self.equipment.len() as u64);
         for (at, kind) in &self.equipment {
@@ -86,8 +87,18 @@ fn write_train(out: &mut Vec<u8>, t: &Train) {
         u8::from(t.phase == Phase::Running),
         u8::from(t.away),
         u8::from(t.unloading),
+        u8::from(t.halted),
     ]);
-    for n in [t.head, t.reserved as u64, t.limit, t.waited, t.ash] {
+    let counts = [
+        t.head,
+        t.reserved as u64,
+        t.limit,
+        t.waited,
+        t.ash,
+        t.last_departure,
+        t.streak,
+    ];
+    for n in counts {
         word(out, n);
     }
     mw_coord::put3(out, t.goal);
@@ -160,9 +171,12 @@ impl Reader<'_> {
             let at = self.pos()?;
             let line = u16::from_le_bytes(self.bytes()?);
             let slot = u16::from_le_bytes(self.bytes()?);
+            let flags = self.byte()?;
             let station = Station {
                 line,
                 slot,
+                full: flags & 1 != 0,
+                priority: flags & 2 != 0,
                 stall: None,
             };
             out.stations.insert(at, station);
@@ -195,9 +209,11 @@ impl Reader<'_> {
         };
         let away = self.byte()? != 0;
         let unloading = self.byte()? != 0;
+        let halted = self.byte()? != 0;
         let head = self.word()?;
         let reserved = usize::try_from(self.word()?).ok()?;
         let (limit, waited, ash) = (self.word()?, self.word()?, self.word()?);
+        let (last_departure, streak) = (self.word()?, self.word()?);
         let goal = self.pos()?;
         let mut path = Vec::new();
         for _ in 0..self.count()? {
@@ -224,6 +240,9 @@ impl Reader<'_> {
             waited,
             ash,
             unloading,
+            last_departure,
+            streak,
+            halted,
         })
     }
 

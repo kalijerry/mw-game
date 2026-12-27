@@ -41,6 +41,12 @@ pub(crate) struct Train {
     pub ash: u64,
     /// 刚到站，还没卸空。
     pub unloading: bool,
+    /// 有运行图时，起点站上一次发车是第几秒；0 是还没发过。
+    pub last_departure: u64,
+    /// 连续正点的班数。
+    pub streak: u64,
+    /// 在路上被别的车挡住了。
+    pub halted: bool,
 }
 
 impl Train {
