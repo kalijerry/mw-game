@@ -1,10 +1,11 @@
-//! 把 `data/quests/<包>/*.json` 和轻量版的 `data/editions/light/quests/*.json` 收进二进制。
+//! 把 `data/quests/<包>/*.json` 和各版本的 `data/editions/<版本>/quests/*.json` 收进二进制。
 //! 加章节只新增文件，不改任何清单。
 
 use std::{env, fs, path::PathBuf};
 
 fn main() {
-    light_quests();
+    edition_quests("light");
+    edition_quests("sky");
     let root =
         PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join("data/quests");
     println!("cargo:rerun-if-changed=data/quests");
@@ -40,11 +41,11 @@ fn main() {
     }
 }
 
-/// 轻量版任务层：按文件名排序，拼成一个 JSON 数组，一个文件一项。
-fn light_quests() {
-    const DIR: &str = "data/editions/light/quests";
-    println!("cargo:rerun-if-changed={DIR}");
-    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join(DIR);
+/// 某个版本的任务层：按文件名排序，拼成一个 JSON 数组，一个文件一项。
+fn edition_quests(edition: &str) {
+    let dir = format!("data/editions/{edition}/quests");
+    println!("cargo:rerun-if-changed={dir}");
+    let root = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join(&dir);
     let mut files: Vec<PathBuf> = fs::read_dir(&root)
         .into_iter()
         .flatten()
@@ -59,7 +60,8 @@ fn light_quests() {
             fs::read_to_string(path).unwrap_or_else(|e| panic!("读不了 {}：{e}", path.display()))
         })
         .collect();
-    let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default()).join("light_quests.json");
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap_or_default())
+        .join(format!("{edition}_quests.json"));
     if let Err(e) = fs::write(&out, format!("[{}]", texts.join(",\n"))) {
         panic!("写不出 {}：{e}", out.display());
     }
