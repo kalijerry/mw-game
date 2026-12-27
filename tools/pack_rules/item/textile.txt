@@ -2,6 +2,7 @@
 retted_fiber | brush sand
 fine_yarn | coil snow
 canvas | cloth sand
+bleached_cloth | cloth snow
 filter_cloth | sheet glass
 insulating_tape | ring coal
 drive_belt | ring bark

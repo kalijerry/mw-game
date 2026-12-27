@@ -26,6 +26,7 @@ pub fn station_book() -> Result<StationBook, serde_json::Error> {
         crate::content_shell::BUCKET_CHEM_JSON,
         crate::content_shell::SMART_JSON,
         POWER_SHARD_JSON,
+        crate::content_shell::VAULT_MACHINES_JSON,
     ] {
         let d: Tier1 = serde_json::from_str(text)?;
         for m in &d.machines {

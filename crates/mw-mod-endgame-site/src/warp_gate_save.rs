@@ -3,12 +3,13 @@
 use crate::warp_gate::WarpGateSite;
 use mw_endgame::endgame_cls_reward::Medals;
 use mw_endgame::warp_gate::commission::Commission;
+use mw_endgame::warp_gate::voyage::Voyage;
 use mw_endgame::warp_gate::{WarpGateSaved, WarpGateState, WarpSegment};
 use mw_runtime::{Reader, Writer};
 use std::collections::BTreeMap;
 
 /// 存档格式版本号。
-const SAVE_VERSION: u8 = 2;
+const SAVE_VERSION: u8 = 3;
 
 impl WarpGateSite {
     /// 编码跃迁门状态、通关记录与终局勋章簿。
@@ -34,6 +35,11 @@ impl WarpGateSite {
         for (pos, s) in all {
             let c = s.commission;
             w.pos(pos).u8(s.segments_mask).u64(s.fuel);
+            let v = s.voyage;
+            w.u8(u8::from(s.light)).u8(s.rework);
+            w.u8(v.level).u8(u8::from(v.running)).u64(v.at_ms);
+            w.u32(v.done).u32(v.particles).u32(v.ore);
+            w.u8(c.hoisted).u8(c.sector);
             w.u8(c.checked)
                 .u8(c.testing.map_or(0, WarpSegment::bit))
                 .u8(u8::from(c.trial))
@@ -75,6 +81,18 @@ impl WarpGateSite {
             let pos = r.pos().map_err(cut)?;
             let segments_mask = r.u8().map_err(cut)?;
             let fuel = r.u64().map_err(cut)?;
+            let light = r.u8().map_err(cut)? != 0;
+            let rework = r.u8().map_err(cut)?;
+            let voyage = Voyage {
+                level: r.u8().map_err(cut)?,
+                running: r.u8().map_err(cut)? != 0,
+                at_ms: r.u64().map_err(cut)?,
+                done: r.u32().map_err(cut)?,
+                particles: r.u32().map_err(cut)?,
+                ore: r.u32().map_err(cut)?,
+            };
+            let hoisted = r.u8().map_err(cut)?;
+            let sector = r.u8().map_err(cut)?;
             let checked = r.u8().map_err(cut)?;
             let testing = match r.u8().map_err(cut)? {
                 0 => None,
@@ -86,6 +104,8 @@ impl WarpGateSite {
                 ),
             };
             let commission = Commission {
+                hoisted,
+                sector,
                 checked,
                 testing,
                 trial: r.u8().map_err(cut)? != 0,
@@ -100,6 +120,9 @@ impl WarpGateSite {
             };
             let saved = WarpGateSaved {
                 segments_mask,
+                light,
+                rework,
+                voyage,
                 fuel,
                 commission,
                 activated_at_ms,

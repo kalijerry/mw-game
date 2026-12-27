@@ -1,15 +1,17 @@
 //! 跃迁门激活站点对外接口：追踪 `base:warp_gate_core` 方块、读写状态、管理勋章与幂等通关事件。
 
-use crate::gravity::FIELD_BUFFER;
-use crate::warp_gate_client::{Client, Row, Shared, WarpGateIds};
+use crate::warp_gate_aids::AidBlocks;
+use crate::warp_gate_cargo::WarpGateIds;
+use crate::warp_gate_client::{Client, Row, Shared, WarpMilestones};
 use mw_endgame::endgame_cls_reward::Medal;
-use mw_endgame::warp_gate::commission::Commission;
-use mw_endgame::warp_gate::{WarpGateBlocked, WarpSegment, WarpStep};
+use mw_endgame::warp_gate::WarpSegment;
 use mw_machine::{Factory, SiteKind, SiteSpec};
 use mw_power::ChargeMode;
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, WorldEvent, CHUNK_SIZE};
 use std::collections::BTreeSet;
 use std::sync::{Arc, RwLock};
+
+pub use crate::warp_gate_reading::{FactoryVictory, WarpGateReading};
 
 /// 跃迁门核心方块完整标识。
 pub const WARP_GATE_CORE: &str = "base:warp_gate_core";
@@ -18,46 +20,10 @@ const OWNER: &str = "warp_gate";
 /// 跃迁门网格锚点额定最高档位（接收 5..=7 档电网供电）。
 const ANCHOR_TIER: u8 = 7;
 
-/// 一座跃迁门核心的只读视图。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WarpGateReading {
-    /// 已安装分段位掩码（低 4 位）。
-    pub segments_mask: u8,
-    /// 已装填星核燃料份数。
-    pub fuel: u64,
-    /// 眼下该走的一步；缺料或已激活时没有。
-    pub step: Option<WarpStep>,
-    /// 各段验收、试点火与充能的进度。
-    pub commission: Commission,
-    /// 门下有没有场缓冲器。
-    pub buffered: bool,
-    /// 首次激活完成时刻（游戏毫秒）。
-    pub activated_at_ms: Option<u64>,
-    /// 未能继续充能的原因（若已激活为 `AlreadyActivated`）。
-    pub blocked: Option<WarpGateBlocked>,
-    /// 当前接入电网档位。
-    pub grid_tier: u8,
-    /// 当前是否拿到满额供电。
-    pub powered: bool,
-    /// 当前勋章簿位掩码。
-    pub medals_mask: u16,
-}
-
-/// 工业主线（跃迁门）权威通关事件载荷。
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct FactoryVictory {
-    /// 触发通关的跃迁门核心坐标（64 位 `Coord`）。
-    pub pos: BlockPos,
-    /// 首次激活的游戏毫秒时刻。
-    pub at_ms: u64,
-    /// 触发时刻已获得的勋章快照。
-    pub medals: Vec<Medal>,
-}
-
 /// 跃迁门激活站点，单机与独立服务端共用。
 pub struct WarpGateSite {
     block: Option<BlockId>,
-    buffer: Option<BlockId>,
+    aids: AidBlocks,
     tracked: BTreeSet<BlockPos>,
     pub(crate) client: Client,
 }
@@ -72,7 +38,7 @@ impl WarpGateSite {
         factory.plant.add_client(Box::new(client.clone()));
         Self {
             block: blocks.lookup(WARP_GATE_CORE),
-            buffer: blocks.lookup(FIELD_BUFFER),
+            aids: AidBlocks::resolve(blocks),
             tracked: BTreeSet::new(),
             client,
         }
@@ -97,15 +63,15 @@ impl WarpGateSite {
                     if new == core && self.tracked.insert(pos) {
                         changed = true;
                     }
-                    let buffer = |b| Some(b) == self.buffer;
-                    changed |= old != new && (buffer(old) || buffer(new));
+                    let aid = |b| self.aids.contains(b);
+                    changed |= old != new && (aid(old) || aid(new));
                 }
                 WorldEvent::ChunkLoaded(c)
                     if mw_world::chunk_may_have(world, c, |b| {
-                        b == core || Some(b) == self.buffer
+                        b == core || self.aids.contains(b)
                     }) =>
                 {
-                    // 门和缓冲器可能隔着区块边界，来一个就重看一遍。
+                    // 门和工装可能隔着区块边界，来一个就重看一遍。
                     changed = true;
                     for x in 0..CHUNK_SIZE {
                         for y in 0..CHUNK_SIZE {
@@ -144,13 +110,13 @@ impl WarpGateSite {
                 st.rows.insert(pos, row);
             }
         }
-        // 缓冲器变动之前的时间按原来的走完。
+        // 工装变动之前的时间按原来的走完。
         st.elapse(now);
         for (pos, row) in &mut st.rows {
             // 区块流出时读不到，保留原来记下的。
-            if let Some(below) = world.block(pos.offset([0, -1, 0])) {
-                row.buffered = Some(below) == self.buffer;
-            }
+            let mut aids = row.state.aids();
+            self.aids.read(world, *pos, &mut row.buffered, &mut aids);
+            row.state.set_aids(aids);
         }
         let want: Vec<(BlockPos, SiteSpec)> = st
             .rows
@@ -200,6 +166,9 @@ impl WarpGateSite {
         let row = st.rows.get(&pos)?;
         Some(WarpGateReading {
             segments_mask: row.state.segments_mask(),
+            light: row.state.is_light(),
+            aids: row.state.aids(),
+            voyage: *row.state.voyage(),
             fuel: row.state.fuel(),
             step: row.state.step(),
             commission: *row.state.commission(),
@@ -271,8 +240,8 @@ impl WarpGateSite {
         })
     }
 
-    /// 取走上次以来新验收过的分段数和试点火成功次数。
-    pub fn take_milestones(&mut self) -> (u32, u32) {
+    /// 取走上次以来的工程进展。
+    pub fn take_milestones(&mut self) -> WarpMilestones {
         let shared = &self.client.shared;
         let mut st = shared.write().unwrap_or_else(|e| e.into_inner());
         std::mem::take(&mut st.milestones)

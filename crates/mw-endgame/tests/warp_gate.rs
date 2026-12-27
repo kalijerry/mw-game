@@ -1,17 +1,26 @@
 //! 跃迁门纯规则验收：逐段验收、燃料与档位门槛、断供退步、推进步长无关、幂等激活与存读档。
 //!
-//! 手算：四段验收各 20 秒，试点火 15 秒，五级充能各 12 秒，合计 80 + 15 + 60 = 155 秒。
+//! 手算：四段吊装各 30 秒、验收各 20 秒，试点火 15 秒，十二扇区各 5 秒，五级充能各 12 秒，
+//! 合计 120 + 80 + 15 + 60 + 60 = 335 秒。
 
 use mw_endgame::endgame_cls_reward::{Medal, Medals};
 use mw_endgame::warp_gate::{
-    WarpGateBlocked, WarpGateSaved, WarpGateState, WarpSegment, WarpStep, WARP_FUEL_REQUIRED,
+    Aids, WarpGateBlocked, WarpGateSaved, WarpGateState, WarpSegment, WarpStep, WARP_FUEL_REQUIRED,
     WARP_POWER_TIER,
 };
 
-const WHOLE_MS: u64 = 155_000;
+const WHOLE_MS: u64 = 335_000;
+
+/// 四个方位都摆了吊机和冷源车。
+const FITTED: Aids = Aids {
+    cranes: 0b1111,
+    chillers: 0b1111,
+    surge: false,
+};
 
 fn loaded() -> WarpGateState {
     let mut gate = WarpGateState::new();
+    gate.set_aids(FITTED);
     for seg in WarpSegment::ALL {
         assert!(gate.install_segment(seg));
         assert!(!gate.install_segment(seg), "重复安装应幂等返回 false");
@@ -35,14 +44,21 @@ fn run(gate: &mut WarpGateState, now: u64, ms: u64, cut: u64, held: bool, buffer
 }
 
 #[test]
-fn a_segment_is_checked_as_soon_as_it_is_fitted() {
+fn a_segment_is_hoisted_then_checked_as_soon_as_it_is_fitted() {
     let mut gate = WarpGateState::new();
     let missing = Some(WarpGateBlocked::MissingSegments(0b1111));
     assert_eq!(gate.blocked(WARP_POWER_TIER, true), missing);
     assert_eq!(gate.power_demand(WARP_POWER_TIER), 0);
     gate.install_segment(WarpSegment::Control);
-    assert_eq!(gate.step(), Some(WarpStep::Check(WarpSegment::Control)));
-    assert_eq!(gate.power_demand(WARP_POWER_TIER), 600);
+    let no_crane = Some(WarpGateBlocked::NoCrane(WarpSegment::Control));
+    assert_eq!(gate.blocked(WARP_POWER_TIER, true), no_crane);
+    assert_eq!(gate.power_demand(WARP_POWER_TIER), 0);
+    gate.set_aids(Aids {
+        cranes: WarpSegment::Control.bit(),
+        ..Aids::default()
+    });
+    assert_eq!(gate.step(), Some(WarpStep::Hoist(WarpSegment::Control)));
+    assert_eq!(gate.power_demand(WARP_POWER_TIER), 500);
     assert_eq!(gate.power_demand(WARP_POWER_TIER - 1), 0);
     let low = WarpGateBlocked::PowerTier {
         need: WARP_POWER_TIER,
@@ -50,35 +66,89 @@ fn a_segment_is_checked_as_soon_as_it_is_fitted() {
     };
     assert_eq!(gate.blocked(WARP_POWER_TIER - 1, true), Some(low));
 
-    // 验到一半装上排在前面的结构段，仍先验完控制段。
+    // 吊到一半装上排在前面的结构段，仍先把控制段吊完、验完；吊机这时才挪过去。
     run(&mut gate, 0, 10_000, 1_000, true, false);
     gate.install_segment(WarpSegment::Structure);
+    run(&mut gate, 10_000, 20_000, 1_000, true, false);
     assert_eq!(gate.step(), Some(WarpStep::Check(WarpSegment::Control)));
-    run(&mut gate, 10_000, 10_000, 1_000, true, false);
-    assert_eq!(gate.step(), Some(WarpStep::Check(WarpSegment::Structure)));
-    run(&mut gate, 20_000, 20_000, 1_000, true, false);
-    let missing = Some(WarpGateBlocked::MissingSegments(0b1010));
-    assert_eq!(gate.blocked(WARP_POWER_TIER, true), missing);
+    assert_eq!(gate.power_demand(WARP_POWER_TIER), 600);
+    run(&mut gate, 30_000, 20_000, 1_000, true, false);
+    assert_eq!(gate.step(), Some(WarpStep::Hoist(WarpSegment::Structure)));
+    let no_crane = Some(WarpGateBlocked::NoCrane(WarpSegment::Structure));
+    assert_eq!(gate.blocked(WARP_POWER_TIER, true), no_crane);
+}
+
+#[test]
+fn a_dropped_hoist_sends_the_segment_back_for_rework() {
+    let mut gate = WarpGateState::new();
+    gate.set_aids(FITTED);
+    assert!(gate.install_light_structure());
+    run(&mut gate, 0, 10_000, 1_000, true, false);
+    // 轻结构段 15 秒吊完，走到一半撤掉吊机 3 秒就走样。
+    gate.set_aids(Aids::default());
+    run(&mut gate, 10_000, 3_000, 1_000, true, false);
+    assert!(!gate.has_segment(WarpSegment::Structure) && !gate.is_light());
+    assert_eq!(gate.rework(), [WarpSegment::Structure]);
+    gate.take_rework(WarpSegment::Structure);
+    assert!(gate.rework().is_empty());
+}
+
+#[test]
+fn light_structure_and_surge_banks_trade_power_for_time() {
+    let top = WarpStep::Charge(4);
+    assert_eq!(
+        (
+            top.power_with(false, false),
+            top.duration_with(false, false)
+        ),
+        (2_000, 12_000)
+    );
+    assert_eq!(
+        (top.power_with(true, false), top.duration_with(true, false)),
+        (2_400, 12_000)
+    );
+    assert_eq!(
+        (top.power_with(false, true), top.duration_with(false, true)),
+        (4_000, 6_000)
+    );
+    let lift = WarpStep::Hoist(WarpSegment::Structure);
+    assert_eq!(
+        lift.duration_with(true, false) * 2,
+        lift.duration_with(false, false)
+    );
 }
 
 #[test]
 fn trial_and_charge_wait_for_fuel_and_climb_in_power() {
     let mut gate = WarpGateState::new();
+    gate.set_aids(FITTED);
     for seg in WarpSegment::ALL {
         gate.install_segment(seg);
     }
-    run(&mut gate, 0, 80_000, 1_000, true, false);
+    run(&mut gate, 0, 200_000, 1_000, true, false);
     let short = Some(WarpGateBlocked::Fuel {
         missing: WARP_FUEL_REQUIRED,
     });
     assert_eq!(gate.blocked(WARP_POWER_TIER, true), short);
     gate.add_fuel(WARP_FUEL_REQUIRED);
     assert_eq!(gate.step(), Some(WarpStep::Trial));
-    run(&mut gate, 80_000, 15_000, 1_000, true, false);
+    run(&mut gate, 200_000, 15_000, 1_000, true, false);
+    for sector in 0..12 {
+        assert_eq!(gate.step(), Some(WarpStep::Calibrate(sector)));
+        assert_eq!(gate.power_demand(WARP_POWER_TIER), 900);
+        run(
+            &mut gate,
+            215_000 + u64::from(sector) * 5_000,
+            5_000,
+            1_000,
+            true,
+            false,
+        );
+    }
     let mut seen = Vec::new();
     for i in 0..5 {
         seen.push(gate.power_demand(WARP_POWER_TIER));
-        run(&mut gate, 95_000 + i * 12_000, 12_000, 1_000, true, false);
+        run(&mut gate, 275_000 + i * 12_000, 12_000, 1_000, true, false);
     }
     assert_eq!(seen, [800, 1_100, 1_400, 1_700, 2_000]);
     assert_eq!(gate.activated_at_ms(), Some(WHOLE_MS));
@@ -90,15 +160,15 @@ fn the_cut_of_time_does_not_matter_and_activation_happens_once() {
         let mut g = loaded();
         let mut now = run(&mut g, 0, 50_000, cut, true, false);
         now = run(&mut g, now, 2_000, cut, false, false);
-        now = run(&mut g, now, 70_000, cut, true, false);
+        now = run(&mut g, now, 250_000, cut, true, false);
         now = run(&mut g, now, 8_000, cut, false, false);
-        run(&mut g, now, 200_000, cut, true, false);
+        run(&mut g, now, 400_000, cut, true, false);
         g
     };
     let whole = at(1_000);
     assert!(whole.is_activated());
     assert_eq!(whole.fuel(), 3);
-    for cut in [70, 333, 200_000] {
+    for cut in [70, 333, 400_000] {
         assert_eq!(at(cut), whole, "每次 {cut} 毫秒");
     }
 
@@ -117,7 +187,8 @@ fn the_cut_of_time_does_not_matter_and_activation_happens_once() {
 #[test]
 fn an_outage_restarts_a_check_and_drops_charge_stage_by_stage() {
     let mut gate = loaded();
-    run(&mut gate, 0, 19_000, 1_000, true, false);
+    // 先吊完结构段（30 秒），再验到第 19 秒。
+    run(&mut gate, 0, 49_000, 1_000, true, false);
     run(&mut gate, 19_000, 2_000, 1_000, false, false);
     assert_eq!(gate.commission().at_ms, 19_000, "两秒内不退");
     run(&mut gate, 21_000, 1_000, 1_000, false, false);
@@ -127,7 +198,7 @@ fn an_outage_restarts_a_check_and_drops_charge_stage_by_stage() {
     run(
         &mut gate,
         22_000,
-        80_000 + 15_000 + 30_000,
+        275_000 - 30_000 + 30_000,
         1_000,
         true,
         false,
@@ -149,10 +220,11 @@ fn an_outage_restarts_a_check_and_drops_charge_stage_by_stage() {
 #[test]
 fn save_and_load_round_trips_and_rejects_nonsense() {
     let mut gate = loaded();
-    run(&mut gate, 0, 100_000, 1_000, true, false);
+    run(&mut gate, 0, 250_000, 1_000, true, false);
     let saved = gate.save();
     let mut back = WarpGateState::new();
     back.load(saved).unwrap();
+    back.set_aids(FITTED);
     assert_eq!(back, gate);
     let mut bad = saved;
     bad.segments_mask = 0b1_0000;
