@@ -127,9 +127,18 @@ pub(in crate::authority) fn plan_use(
                 return tell(st, player, pos, "这一面外面没有空位放机器。");
             }
             let hold = load.hold;
-            if !st.factory.as_ref().is_some_and(|h| h.state.holds_moved(hold)) {
+            if !st
+                .factory
+                .as_ref()
+                .is_some_and(|h| h.state.holds_moved(hold))
+            {
                 // 复制出来的搬迁器，或换了维度：里面没有可放的东西，什么都不动。
-                return tell(st, player, pos, "这里取不出这台机器：它已经放下，或是在别的世界拿起的。");
+                return tell(
+                    st,
+                    player,
+                    pos,
+                    "这里取不出这台机器：它已经放下，或是在别的世界拿起的。",
+                );
             }
             let stage = FactoryStage::haul([hold.x, hold.y, hold.z], cell);
             (cell, load.block.clone(), None, stage)

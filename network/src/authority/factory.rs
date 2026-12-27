@@ -145,8 +145,8 @@ mod domain;
 mod furnaces;
 pub(super) mod layout_card;
 mod life_collector;
-pub(super) mod mover;
 pub(super) mod link;
+pub(super) mod mover;
 mod open;
 mod plant_pages;
 mod power_pages;
@@ -185,9 +185,9 @@ mod locked_tank_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]
-mod parked_dim_tests;
-#[cfg(test)]
 mod mover_tests;
+#[cfg(test)]
+mod parked_dim_tests;
 #[cfg(test)]
 mod pipe_tests;
 #[cfg(test)]

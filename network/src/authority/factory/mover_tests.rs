@@ -138,7 +138,10 @@ fn a_machine_moves_with_its_contents_and_nothing_is_copied() {
     assert!(loaded(&st));
     assert!(!solid_at(&st, here()), "原地拆掉");
     assert_eq!(ore_at(&mut st, here()), 0, "原地清空");
-    assert!(st.factory.as_ref().unwrap().pending.is_empty(), "没有掉出来");
+    assert!(
+        st.factory.as_ref().unwrap().pending.is_empty(),
+        "没有掉出来"
+    );
     // 放到 +x 旁边的空格：点脚下那一格的侧面。
     let floor = [POS.x, POS.y, POS.z];
     assert!(use_on(&mut st, 3, floor, 0));
@@ -203,12 +206,13 @@ fn a_locked_or_multiblock_machine_stays_put() {
 
 /// 把第 0 个区块标成已驻留：测试宿主没有区块来源，重放地形要它。
 fn published() -> Published {
+    let reg = registry();
     let mut chunk = Chunk::filled(AIR);
-    let block = registry().lookup("base:crusher").unwrap();
+    let block = reg.lookup("base:crusher").unwrap();
     chunk.set(POS.local(), block);
     let chunks = BTreeMap::from([(ChunkPos::new(0, 0, 0), chunk)]);
     let names = (0..=block.0)
-        .map(|i| registry().def(mw_world::BlockId(i)).unwrap().name.to_string())
+        .map(|i| reg.def(mw_world::BlockId(i)).unwrap().name.to_string())
         .collect();
     let all = chunks.keys().copied().collect();
     let (published, _) = build_publications(
