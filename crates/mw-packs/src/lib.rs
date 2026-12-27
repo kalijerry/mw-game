@@ -193,6 +193,8 @@ pub use site_page::{
     bay_page, beam_page, compute_page, dock_page, gap_cell, launch_page, lone_page, piece_page, plant_page,
     SWITCH_OFF, SWITCH_ON,
 };
+#[cfg(feature = "machine")]
+pub use site_page::{depot_page, works_page};
 pub use site_page::{
     describe_site, has_site_page, parse_put, parse_take, site_action, SiteAction, SitePage,
     SiteValue,

@@ -42,6 +42,15 @@ impl FactoryHost {
         Some(mw_packs::piece_page(&view, |res| state.res_key(res)))
     }
 
+    /// `at` 处统筹台、打包器或拆包器的页面。
+    pub(super) fn works_page(&self, at: BlockPos) -> Option<SitePage> {
+        let state = &self.state;
+        let name = |id| state.item_key(id);
+        let desk = state.works_desk(at);
+        let desk = desk.map(|view| mw_packs::works_page(&view, name));
+        desk.or_else(|| Some(mw_packs::depot_page(&state.works_depot(at)?, name)))
+    }
+
     /// `center` 各轴 `radius` 格以内的搬运车。
     pub(in crate::authority) fn cart_marks(
         &self,
