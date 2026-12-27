@@ -10,16 +10,16 @@ use mw_world::BlockPos;
 use crate::feed::Held;
 use crate::order::{Io, Kind, Order, MAX_ORDERS, QTYS};
 use crate::site::Net;
-use crate::{split, Item};
+use crate::Item;
+
+mod plan;
 
 /// 多久重新拆一次单，毫秒。
 pub(crate) const REPLAN_MS: u64 = 10_000;
+/// 算好了排产时多久重新拆一次单，毫秒。
+const REPLAN_SCHEDULED_MS: u64 = 2_000;
 /// 厂房闲着这么久还没交货，就当那批料做不出来了，毫秒。
 const QUIET_MS: u64 = 30_000;
-/// 最多给几种货留备货。
-const MAX_RESERVES: usize = 4;
-/// 备货的下限和上限，件。
-const RESERVE: (u64, u64) = (16, 4_096);
 
 /// 一座厂做一种货的份额。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -54,6 +54,8 @@ pub(crate) struct Desk {
     pub since_ms: u64,
     pub short: BTreeMap<Item, u64>,
     pub slowest: Option<LineKey>,
+    /// 算好了排产时，下一张总单也在做；这里记它做什么。
+    pub second: Option<Item>,
     /// 这张总单补过产没有。
     pub boosted: bool,
     /// 还没上报的：做完的玩家总单、补产。
@@ -98,6 +100,7 @@ impl Desk {
 
     fn replan_now(&mut self) {
         self.since_ms = REPLAN_MS;
+        self.second = None;
         for line in self.lines.values_mut() {
             line.left = 0;
         }
@@ -128,7 +131,12 @@ impl Desk {
             self.replan_now();
         }
         self.since_ms += 1_000;
-        if self.since_ms >= REPLAN_MS {
+        let every = if net.scheduled {
+            REPLAN_SCHEDULED_MS
+        } else {
+            REPLAN_MS
+        };
+        if self.since_ms >= every {
             self.since_ms = 0;
             self.volunteer(net, asks, io);
             self.replan(net, io);
@@ -145,7 +153,9 @@ impl Desk {
                         line.in_work = line.in_work.saturating_sub(n);
                         line.quiet_ms = 0;
                     }
-                    if let Some(order) = self.orders.front_mut().filter(|o| o.item == item) {
+                    let ahead = usize::from(self.second == Some(item)) + 1;
+                    let mut live = self.orders.iter_mut().take(ahead);
+                    if let Some(order) = live.find(|o| o.item == item) {
                         order.made += n;
                     }
                 }
@@ -198,64 +208,5 @@ impl Desk {
         }
         self.choices = makes.into_iter().collect();
         self.floors = net.floors.len() as u32;
-    }
-
-    fn replan(&mut self, net: &Net, io: &mut dyn Io) {
-        for line in self.lines.values_mut() {
-            (line.left, line.ms) = (0, 0);
-        }
-        self.short.clear();
-        self.slowest = None;
-        let Some(order) = self.orders.front().cloned() else {
-            return;
-        };
-        let rest = order
-            .qty
-            .saturating_sub(order.made + self.in_work(order.item));
-        let mut have = |item| io.stock(net.desk, item) + self.in_work(item);
-        let Some(plan) = split(order.item, rest, &net.floors, &mut have) else {
-            // 会做它的厂都不在了：等厂回来，或玩家撤单。
-            return;
-        };
-        for task in &plan.tasks {
-            let key = (net.floors[task.floor].terminal, task.item);
-            let line = self.lines.entry(key).or_default();
-            (line.left, line.ms) = (task.qty, task.ms);
-        }
-        // 工艺卡接得下的不算缺。
-        self.short = plan.short;
-        self.short.retain(|item, _| {
-            let all = plan.uses.get(item).copied().unwrap_or(0);
-            !io.restock(net.desk, *item, all)
-        });
-        // 一样慢时先管上游的。
-        let slowest = plan
-            .tasks
-            .iter()
-            .rev()
-            .max_by_key(|t| t.ms)
-            .map(|t| (net.floors[t.floor].terminal, t.item));
-        self.slowest = slowest;
-        // 最慢的一环断了货，下游就得干等：这种货记下来，以后闲时备着。
-        if let Some((_, item)) = slowest.filter(|s| s.1 != order.item) {
-            if order.kind == Kind::Own && io.stock(net.desk, item) == 0 {
-                let used = plan.uses.get(&item).copied().unwrap_or(0);
-                self.remember(item, (used / 4).clamp(RESERVE.0, RESERVE.1));
-                self.boosts += u32::from(!self.boosted);
-                self.boosted = true;
-            }
-        }
-    }
-
-    fn remember(&mut self, item: Item, n: u64) {
-        let kept = self.reserves.entry(item).or_default();
-        *kept = (*kept).max(n);
-        if self.reserves.len() > MAX_RESERVES {
-            // 挤掉备得最少的老货，不挤刚记下的。
-            let others = self.reserves.iter().filter(|r| *r.0 != item);
-            if let Some(&least) = others.min_by_key(|r| (r.1, r.0)).map(|r| r.0) {
-                self.reserves.remove(&least);
-            }
-        }
     }
 }

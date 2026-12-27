@@ -65,6 +65,7 @@ mod photovoltaic_items;
 mod power_shard;
 pub mod precision;
 mod press_line_items;
+mod quantum_items;
 mod railway_items;
 mod rare_earth_items;
 mod reactor_material_items;
