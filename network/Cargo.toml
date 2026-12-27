@@ -38,7 +38,6 @@ mw-mod-claims = { path = "../crates/mw-mod-claims" }
 mw-mod-waypoints = { path = "../crates/mw-mod-waypoints" }
 mw-village = { path = "../crates/mw-village" }
 mw-voyage = { path = "../crates/mw-voyage" }
-mw-omni = { path = "../crates/mw-omni" }
 mw-casting = { path = "../crates/mw-casting" }
 anyhow = "1"
 miniz_oxide = "0.8"
@@ -112,5 +111,4 @@ mw-player = { path = "../crates/mw-player" }
 
 [dev-dependencies]
 glam = "0.29"
-mw-content = { path = "../crates/mw-content" }
 mw-trace-model = { path = "../crates/mw-trace-model" }

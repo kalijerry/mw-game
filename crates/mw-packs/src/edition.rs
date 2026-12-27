@@ -6,7 +6,7 @@
 //! 数据写法见 `docs/guides/editions.md`。
 
 use mw_items::{Catalog, DataError};
-use mw_runtime::{PackManifest, ENGINE_VERSION};
+use mw_runtime::{PackDep, PackManifest, ENGINE_VERSION};
 
 mod settings;
 pub use settings::{Rules, Settings};
@@ -17,6 +17,14 @@ type Overrides = (&'static str, &'static str);
 /// 轻量版的配方差异，按顺序应用。新增主题文件在这里加一行。
 const LIGHT_RECIPES: &[Overrides] = &[
     ("", include_str!("../data/editions/light/recipes/base.json")),
+    (
+        "machine",
+        include_str!("../data/editions/light/recipes/opening.json"),
+    ),
+    (
+        "vault",
+        include_str!("../data/editions/light/recipes/vault.json"),
+    ),
     (
         "machine",
         include_str!("../data/editions/light/recipes/ultimate.json"),
@@ -38,7 +46,11 @@ const LIGHT_MANIFEST: PackManifest = PackManifest {
     id: "edition_light",
     version: ENGINE_VERSION,
     engine_min: ENGINE_VERSION,
-    deps: &[],
+    // 差异会引用工业配方，也要靠工厂线把内容串起来，所以没开工业时不能选轻量版。
+    deps: &[PackDep {
+        id: "machine",
+        min_version: ENGINE_VERSION,
+    }],
     conflicts: &[],
     namespaces: &[],
     domains: &[],

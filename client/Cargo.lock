@@ -3226,6 +3226,7 @@ dependencies = [
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
+ "mw-quest",
  "mw-runtime",
  "mw-vault",
  "mw-world",
@@ -3422,6 +3423,15 @@ name = "mw-program"
 version = "0.2.0"
 dependencies = [
  "mw-filter",
+]
+
+[[package]]
+name = "mw-quest"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
