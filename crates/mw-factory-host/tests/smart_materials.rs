@@ -34,7 +34,7 @@ fn the_nano_hall_turns_gas_into_filler_filament_and_graphene() {
         ("plate_plastic", 4),
     ];
     let fluids = [
-        ("light_gas", 5_000),
+        ("light_gas", 5_500),
         ("ethylene", 4_000),
         ("hydrochloric_acid", 2_000),
     ];
