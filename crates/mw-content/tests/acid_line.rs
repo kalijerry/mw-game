@@ -16,6 +16,9 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
         "hydrochloric_acid",
         "syngas",
         "shifted_gas",
+        "ammonium_liquor",
+        "lime_milk",
+        "converter_gas",
     ] {
         assert!(fluids.contains(f), "做不出 {f}");
     }
@@ -25,6 +28,7 @@ fn every_acid_chain_product_is_reachable_from_world_materials() {
         "tnt",
         "soda_ash",
         "oxidizer",
+        "lye",
     ] {
         assert!(have.contains(k), "做不出 {k}");
     }
@@ -67,6 +71,8 @@ fn the_pressure_loop_trades_catalyst_for_tier_and_power() {
     let book = mw_content::station_book().unwrap();
     let ammonia: Vec<_> = (book.fluids().iter())
         .filter(|r| r.fluids_out.iter().any(|(f, _)| f == "ammonia"))
+        // 母液回收是把循环里的氨要回来，不算新合成。
+        .filter(|r| r.fluids_in.iter().all(|(f, _)| f != "ammonium_liquor"))
         .collect();
     let [plain, looped] = ammonia[..] else {
         panic!("氨应有催化与升压两种做法");
@@ -96,4 +102,57 @@ fn the_absorption_tower_saves_ammonia_and_spends_oxygen() {
     assert!(ml(tower, "ammonia") < ml(plain, "ammonia"));
     assert!(ml(tower, "oxygen") >= ml(plain, "oxygen"));
     assert_eq!(tower.fluids_out, plain.fluids_out);
+}
+
+/// 氨碱法出碱不带氯：母液回收要不回全部的氨，循环里得不断补一点。
+#[test]
+fn the_soda_route_makes_no_chlorine_and_loses_some_ammonia() {
+    let book = mw_content::station_book().unwrap();
+    let ml =
+        |list: &[(String, u32)], key: &str| list.iter().find(|(f, _)| f == key).map_or(0, |i| i.1);
+    let with_input = |key: &str| {
+        (book.fluids().iter())
+            .find(|r| r.station == "chem_controller" && ml(&r.fluids_in, key) > 0)
+            .unwrap()
+    };
+    let carbonate = with_input("brine");
+    let recover = with_input("ammonium_liquor");
+    assert_eq!(ml(&carbonate.fluids_out, "chlorine"), 0);
+    assert!(ml(&recover.fluids_out, "ammonia") < ml(&carbonate.fluids_in, "ammonia"));
+}
+
+/// 两转两吸：第一道少投二氧化硫，吸收塔把没转化的部分送回去，酸一样多。
+#[test]
+fn double_absorption_returns_sulfur_dioxide_from_the_tower() {
+    let book = mw_content::station_book().unwrap();
+    let find = |input: &str| {
+        (book.fluids().iter())
+            .find(|r| !r.fluids_out.is_empty() && r.fluids_in.iter().any(|(f, _)| f == input))
+            .unwrap()
+    };
+    let tower = find("converter_gas");
+    let outs: Vec<_> = tower
+        .fluids_out
+        .iter()
+        .map(|(f, a)| (f.as_str(), *a))
+        .collect();
+    assert_eq!(outs, [("sulfuric_acid", 4000), ("sulfur_dioxide", 400)]);
+}
+
+/// 氯乙烯路线的乙烯来自油井的原油，本包的可达性不算油井；从有原油起，一路要能到塑料板。
+#[test]
+fn chlorine_ends_up_in_plastic_and_half_comes_back_as_hydrogen_chloride() {
+    let book = mw_content::station_book().unwrap();
+    let takes = |key: &str| {
+        (book.fluids().iter())
+            .find(|r| r.fluids_in.iter().any(|(f, _)| f == key) && !r.station.contains("flare"))
+            .filter(|r| !r.fluids_out.is_empty() || !r.items_out.is_empty())
+    };
+    let crack = takes("dichloroethane").unwrap();
+    assert!(crack
+        .fluids_out
+        .iter()
+        .any(|(f, _)| f == "hydrogen_chloride"));
+    let cast = takes("vinyl_chloride").unwrap();
+    assert!(cast.items_out.iter().any(|(k, _)| k == "plate_plastic"));
 }

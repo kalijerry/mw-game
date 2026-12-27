@@ -114,5 +114,10 @@
   "crude_titanium_tetrachloride",
   "crude_trichlorosilane",
   "syngas",
-  "shifted_gas"
+  "shifted_gas",
+  "ammonium_liquor",
+  "lime_milk",
+  "dichloroethane",
+  "vinyl_chloride",
+  "converter_gas"
 ]
