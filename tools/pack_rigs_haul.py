@@ -42,21 +42,22 @@ def jig():
     return rig((1, 1, 1), group(solids))
 
 
-def mast(high, jib, tex):
+def mast(high, tex):
+    """A mast with its jib stowed upright alongside, so the still body keeps to its one cell."""
     h = 16 * high
     solids = [box(0, 0, 0, 16, 4, 16, "graphite"), box(6, 4, 6, 10, h - 2, 10, tex)]
     solids += [box(x, 4, 7.5, x + 1, 14, 8.5, "steel") for x in (1, 14)]
-    arm = [box(7, h - 5, -jib, 9, h - 2, 8, tex), box(7.5, h - 22, -jib + 1, 8.5, h - 5, -jib + 2, "graphite"),
-           box(6, h - 26, -jib - 1, 10, h - 22, -jib + 4, "bright")]
-    return rig((1, high, 1), group(solids + trim(arm)))
+    jib = [box(7, 14, 2, 9, h - 2, 4, tex), box(7, h - 4, 2, 9, h - 2, 8, "steel"),
+           box(7.5, h - 14, 0.5, 8.5, h - 4, 1.5, "graphite"), box(6, h - 18, 0, 10, h - 14, 2, "bright")]
+    return rig((1, high, 1), group(solids + trim(jib)))
 
 
 def crane():
-    return mast(4, 14, "lamp_amber")
+    return mast(4, "lamp_amber")
 
 
 def crane_heavy():
-    return mast(6, 30, "red")
+    return mast(6, "red")
 
 
 RIGS = {"haul_road": road, "haul_deck": deck, "haul_buoy": buoy, "haul_yard": yard, "haul_pad": pad,
