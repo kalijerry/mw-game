@@ -2135,6 +2135,7 @@ ui.lookup.crafting = 合成
 ui.lookup.sources = 获取方式
 ui.lookup.other_uses = 其他用途
 ui.source.inscribe = 铭刻台铭刻或拓印抽印
+ui.source.omni_instrument = 轻量版终极物品
 ui.source.world = 世界里开采或采集
 ui.source.outer = 在远外域开采
 ui.source.mine = 挖掉这种方块

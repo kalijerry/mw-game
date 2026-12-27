@@ -2135,6 +2135,7 @@ ui.lookup.crafting = Crafting
 ui.lookup.sources = Sources
 ui.lookup.other_uses = Other uses
 ui.source.inscribe = Inscribe or copy at the inscription bench
+ui.source.omni_instrument = The light edition ultimate item
 ui.source.world = Mined or gathered in the world
 ui.source.outer = Mined in the far outer region
 ui.source.mine = Break this block
