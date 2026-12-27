@@ -10,6 +10,8 @@ mod assembly;
 mod battery;
 mod car;
 mod cement;
+#[cfg(test)]
+mod chip_gate_tests;
 mod copper;
 mod datacenter;
 mod display;
