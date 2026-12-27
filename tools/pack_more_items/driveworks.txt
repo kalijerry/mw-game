@@ -15,3 +15,9 @@ guide_rail
 gearbox_t4
 coupling_t4
 brake_t4
+welded_case_t5
+flawed_case_t5
+gearset_matched
+gearbox_t5
+drive_blank_t5
+drive_t5_prime

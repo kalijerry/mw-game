@@ -1224,6 +1224,7 @@ dependencies = [
  "mw-mod-storage",
  "mw-mod-structure",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-plant-hall",
  "mw-plant-line",
  "mw-power",
@@ -1478,6 +1479,10 @@ version = "0.2.0"
 dependencies = [
  "mw-coord",
 ]
+
+[[package]]
+name = "mw-mine"
+version = "0.2.0"
 
 [[package]]
 name = "mw-mod-actors"
@@ -1770,6 +1775,7 @@ version = "0.2.0"
 dependencies = [
  "mw-logistics",
  "mw-machine",
+ "mw-mine",
  "mw-pathfind",
  "mw-power",
  "mw-runtime",
@@ -1938,6 +1944,16 @@ version = "0.2.0"
 dependencies = [
  "mw-runtime",
  "mw-tether",
+ "mw-world",
+]
+
+[[package]]
+name = "mw-mod-utility"
+version = "0.2.0"
+dependencies = [
+ "mw-machine",
+ "mw-runtime",
+ "mw-utility-net",
  "mw-world",
 ]
 
@@ -2168,6 +2184,7 @@ dependencies = [
  "mw-mod-structure",
  "mw-mod-survey",
  "mw-mod-tether",
+ "mw-mod-utility",
  "mw-mod-vault",
  "mw-mod-waypoints",
  "mw-physics",
@@ -2574,6 +2591,13 @@ dependencies = [
  "mw-coord",
  "mw-physics",
  "mw-player",
+]
+
+[[package]]
+name = "mw-utility-net"
+version = "0.2.0"
+dependencies = [
+ "mw-coord",
 ]
 
 [[package]]

@@ -1,5 +1,8 @@
 {
-  "remove": ["shardm_part_casing_t4", "shardm_part_drive_t4"],
+  "remove": [
+    "shardm_part_casing_t4",
+    "shardm_part_drive_t4"
+  ],
   "replace": [
     {
       "id": "shardm_line_actuator_t4",
@@ -24,7 +27,54 @@
       ],
       "time_ms": 6000,
       "energy": 150
+    },
+    {
+      "id": "shardm_part_actuator_t5",
+      "station": "component_line_controller_t5",
+      "output": {
+        "item": "actuator_t5",
+        "count": 4
+      },
+      "inputs": [
+        {
+          "item": "actuator_t4",
+          "count": 4
+        },
+        {
+          "item": "rod_titanium",
+          "count": 8
+        },
+        {
+          "item": "gear_titanium",
+          "count": 4
+        }
+      ],
+      "time_ms": 12000,
+      "energy": 240
+    },
+    {
+      "id": "shardm_lab_actuator5",
+      "station": "component_line_controller_t5",
+      "output": {
+        "item": "actuator_t5",
+        "count": 4
+      },
+      "inputs": [
+        {
+          "item": "actuator_t4",
+          "count": 4
+        },
+        {
+          "item": "rod_titanium",
+          "count": 6
+        },
+        {
+          "item": "gear_titanium",
+          "count": 3
+        }
+      ],
+      "time_ms": 8000,
+      "energy": 160
     }
-  ],
-  "add": []
+  ]
 }

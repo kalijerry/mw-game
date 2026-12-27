@@ -111,6 +111,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         "ceramic_shell",
         "cast_blade",
         "gating_scrap",
+        // 焊缝探伤挑出的箱体，重焊一次。
+        "flawed_case_t5",
         "turbine_blade",
         // 光模块线的中间料。
         "fiber_preform",
@@ -156,6 +158,8 @@ fn builtin_data_loads_and_every_item_is_reachable_or_raw() {
         .chain(["insulator", "transformer_unit"].map(str::to_owned))
         // 各厂的中间料和成品由厂房工序产出。
         .chain(mw_content::whole_machines::goods_keys().map(str::to_owned))
+        // 工艺图纸由时代工程结给，做不做得到由 mw-play 的 era_parts 核对。
+        .chain(["info", "smart", "beyond"].map(|e| format!("era_plan_{e}")))
         // 热锭是冷却器的输入，目前没有产出途径（待设计），同样只统计数量。
         .chain(
             mw_content::shard_items::HOT_INGOTS

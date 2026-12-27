@@ -58,6 +58,18 @@ pub const GRADED: &[Graded] = &[
         full_tier: 4,
         scrap: "power_scrap",
     },
+    // 焊缝探伤：四档焊机八出七，五档全过。
+    Graded {
+        product: "welded_case_t5",
+        full_tier: 5,
+        scrap: "flawed_case_t5",
+    },
+    // 跑合试验分级：合格里挑优级，挑不上的就是普通五档驱动件。
+    Graded {
+        product: "drive_t5_prime",
+        full_tier: 5,
+        scrap: "drive_t5",
+    },
     Graded {
         product: "rf_die",
         full_tier: 6,

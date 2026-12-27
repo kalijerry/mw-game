@@ -1,0 +1,12 @@
+# 园区管廊的管子、站和公用设备。
+park_pipe | hull machine lines iron
+park_pipe_lagged | hull machine lines amber
+park_main | hull machine lines bronze
+park_main_lagged | hull machine lines slate
+park_inlet | pearl machine box_in crystal
+park_outlet | pearl machine box_in slate
+gas_holder | hull machine lines glass
+back_pressure_turbine | hull machine fan amber
+heat_station | pearl machine lines amber
+air_compressor_station | hull machine fan slate
+heated_digester | hull machine box_in bronze
