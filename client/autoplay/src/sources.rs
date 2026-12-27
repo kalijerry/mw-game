@@ -137,12 +137,14 @@ pub(crate) fn fluid_ways(ways: &mut BTreeMap<String, Vec<Way>>) {
     let Ok(book) = mw_play::station_book() else {
         return;
     };
-    fluid_ways_from(book.fluids(), ways);
+    let machine = |r: &mw_items::FluidRecipe| crate::fluid::machine_of(&book, r);
+    fluid_ways_from(book.fluids(), &machine, ways);
 }
 
 /// 解析流体配方集合；无输入且产出流体的视作 source 采集配方，多流体输入/输出逐个登记产物。
 pub(crate) fn fluid_ways_from(
     fluids: &[mw_items::FluidRecipe],
+    machine: &dyn Fn(&mw_items::FluidRecipe) -> String,
     ways: &mut BTreeMap<String, Vec<Way>>,
 ) {
     for r in fluids {
@@ -162,7 +164,7 @@ pub(crate) fn fluid_ways_from(
             }
             let tag = if is_source { "fluid:src:" } else { "fluid:" };
             ways.entry(fluid.clone()).or_default().push(Way {
-                how: How::Machine(r.station.clone(), format!("{tag}{}:{fluid}", r.station)),
+                how: How::Machine(machine(r), format!("{tag}{}:{fluid}", r.station)),
                 inputs: inputs.clone(),
                 out: *ml,
                 secs,
@@ -173,7 +175,7 @@ pub(crate) fn fluid_ways_from(
                 continue;
             }
             ways.entry(item.clone()).or_default().push(Way {
-                how: How::Machine(r.station.clone(), format!("fluid:{}:{item}", r.station)),
+                how: How::Machine(machine(r), format!("fluid:{}:{item}", r.station)),
                 inputs: inputs.clone(),
                 out: *count,
                 secs,
@@ -274,7 +276,7 @@ mod tests {
             },
         ];
         let mut ways = BTreeMap::new();
-        fluid_ways_from(&fluids, &mut ways);
+        fluid_ways_from(&fluids, &|r| r.station.clone(), &mut ways);
         assert!(ways["crude_oil"][0].inputs.is_empty());
         assert_eq!(ways["crude_oil"][0].out, 1000);
         assert_eq!(
