@@ -13,7 +13,7 @@ use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_scene::voxel::figure::{Dresser, FigureDraw, Person, Walkers};
+use mw_scene::voxel::figure::{Dresser, FigureDraw, Gesture, GestureLayer, Person, Walkers};
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::Viewpoint;
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
@@ -35,6 +35,7 @@ pub struct People {
 #[derive(Default)]
 pub struct Cast {
     walkers: Walkers,
+    gestures: GestureLayer,
     choice: outfit::Choice,
     dresser: Dresser,
     revision: u64,
@@ -72,10 +73,18 @@ impl Cast {
         } else {
             people.seen.len()
         };
+        // 第一人称的自己也在步态名单里，只投影子和进倒影。隐藏时清空，切回来不补播。
+        let gesture = if people.seen.iter().any(|p| p.id == 0) {
+            Some((0, &mut self.gestures))
+        } else {
+            self.gestures.clear();
+            None
+        };
+        let poses = self.walkers.update_with_gesture(dt, &all, gesture);
         let book = game.figure_book();
         let mut draws: Vec<FigureDraw> = all
             .iter()
-            .zip(self.walkers.update(dt, &all))
+            .zip(poses)
             .take(count)
             .map(|(&person, pose)| {
                 let (style, outfit) = self.choice.worn(book, person.id);
@@ -267,5 +276,12 @@ impl Moving {
             }
             voxels.set_parts(device, &self.parts);
         }
+    }
+}
+
+impl Moving {
+    /// 只改变本机形象，不生成手持操作或联机动作。
+    pub(crate) fn gesture(&mut self, clip: Option<Gesture>) {
+        self.cast.gestures.select(clip);
     }
 }

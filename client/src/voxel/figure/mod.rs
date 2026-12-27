@@ -21,6 +21,8 @@ pub use pack::{FigureBook, FigureModel, FigurePart};
 pub use style::{Bone, BoneSpec, Style, TILE_NAMES};
 pub use wardrobe::Outfit;
 
+pub use gait::{Gesture, GestureLayer};
+
 #[cfg(test)]
 mod pack_tests;
 
