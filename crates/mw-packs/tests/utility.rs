@@ -38,11 +38,8 @@ fn utility_blocks_keep_ids_and_change_only_flags() {
 
 #[test]
 fn utility_shapes_are_in_the_default_pack() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../assets/packs/default/blocks.json"
-    );
-    let text = std::fs::read_to_string(path).unwrap();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/packs/default");
+    let text = mw_pack_index::blocks_json(std::path::Path::new(path)).unwrap();
     for key in ["lift_pad", "bounce_pad"] {
         let head = format!("\"base:{key}\": {{");
         let at = text.find(&head).unwrap_or_else(|| panic!("缺少 {key}"));

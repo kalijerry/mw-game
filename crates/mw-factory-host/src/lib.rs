@@ -46,6 +46,7 @@ mod endgame_drain;
 mod endgame_drills;
 mod endgame_gravity;
 mod endgame_hot_line;
+mod endgame_quantum;
 mod endgame_state;
 mod endgame_victory;
 pub use mw_mod_endgame_site::{FactoryVictory, Medal, WarpMilestones};
@@ -134,10 +135,12 @@ mod spectacle;
 mod state;
 mod state_save;
 mod station_view;
+mod stock_watch;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
 mod tether;
+mod tether_mark;
 mod tool_use;
 mod use_block;
 mod vacuum;
@@ -192,6 +195,7 @@ pub use mw_mod_factory::{parse_rail, RailSetting};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{BenchView, HallView, PortKind as PlantPort};
+pub use mw_mod_quantum::QuantumDone;
 pub use mw_mod_rail::{
     Loco, Stall as RailStall, StationView, TrainMark, Wagon, MAX_LINE, MAX_SLOT,
 };
@@ -212,6 +216,7 @@ pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};
 pub use site_press::{SiteCommand, SiteResolver, SITE_SPEC};
 pub use state::FactoryState;
 pub use tank_window::{TankCell, TankWindow};
+pub use tether_mark::{TetherMark, SEGMENT_TALL};
 pub use tool_use::{tool_use, ToolEffect, CABLE_CUTTER};
 pub use use_block::UseHandler;
 pub use vacuum::{

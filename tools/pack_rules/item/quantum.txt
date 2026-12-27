@@ -1,0 +1,14 @@
+# 量子线：衬底、薄膜、微结、配对芯片、控制线和量子机的产出。
+quantum_substrate | dial slate wafer
+film_wafer | dial teal wafer
+junction_wafer | dial violet wafer
+qubit_die | card slate chip
+qubit_pair | card teal chip
+qubit_odd | card amber chip
+quantum_sensor | device teal
+helium3_charge | capsule water
+control_harness | card copper link
+control_harness_mux | card gold link
+problem_tape | dial slate lines
+ratio_card | card violet ~tag
+chip_carrier | card gold chip

@@ -109,3 +109,4 @@ mw-mod-combat = { path = "../../crates/mw-mod-combat", optional = true }
 mw-mod-economy = { path = "../../crates/mw-mod-economy", optional = true }
 
 [dev-dependencies]
+mw-pack-index = { path = "../../crates/mw-pack-index" }

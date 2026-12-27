@@ -88,8 +88,10 @@ pub fn reachable_with_fluids<'a>(
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
-            // 多方块控制器的工位名不带档位，任何一档造得出来就行。
-            let station = has(&r.station) || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)));
+            // 多方块控制器的工位名不带档位，任何一档造得出来就行；分馏塔的工位名和方块名不同，查工位表。
+            let station = has(&r.station)
+                || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)))
+                || book.worker(r).is_some_and(&has);
             if allowed(&r.station)
                 && station
                 && r.items_in.iter().all(|(k, _)| has(k))
