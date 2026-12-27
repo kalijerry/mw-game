@@ -13,7 +13,9 @@ mod save;
 mod site;
 mod view;
 
-pub use mw_launch::{Flight, Model, PadView, Phase, Stock, CLIMB_MS, COUNT_MS, LAND_MS, TICK_MS};
+pub use mw_launch::{
+    Cargo, Flight, Model, PadView, Phase, Stock, CLIMB_MS, COUNT_MS, LAND_MS, TICK_MS,
+};
 pub use site::{
     Blocks, LaunchIo, LaunchSite, DESK_REACH, DOCK_REACH, IDLE_POWER, LAUNCH_POWER, TOWER_REACH,
 };

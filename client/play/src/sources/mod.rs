@@ -5,6 +5,7 @@ mod given;
 mod infusion;
 mod kitchen;
 mod loot;
+mod orbit;
 
 pub use given::GIVEN_SOURCES;
 
@@ -28,6 +29,7 @@ pub fn source_book(items: &ItemRegistry, recipes: &RecipeRegistry) -> SourceBook
     loot::add(&mut b);
     kitchen::add(&mut b);
     plants(&mut b);
+    orbit::add(&mut b);
     infusion::add(&mut b);
     themes(&mut b);
     byproducts(&mut b, recipes);

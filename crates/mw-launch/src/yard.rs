@@ -21,6 +21,8 @@ pub struct Flight {
 /// 一座发射台的只读状态。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PadView {
+    /// 全世界共享的轨道站。
+    pub orbit: crate::Orbit,
     /// 在做什么。
     pub phase: Phase,
     /// 转运车单程多少刻；没有转运坞为 `None`。
@@ -53,6 +55,7 @@ pub struct Scrapped {
 /// 一个世界里的全部发射台。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Launches {
+    pub(crate) orbit: crate::Orbit,
     pub(crate) models: Vec<Model>,
     /// 不满一刻的零头，毫秒。
     pub(crate) rest: u64,
@@ -179,6 +182,7 @@ impl Launches {
     pub fn view(&self, at: Pos) -> Option<PadView> {
         let pad = self.pads.get(&at)?;
         Some(PadView {
+            orbit: self.orbit,
             phase: pad.phase,
             road: pad.road,
             back: pad.back,
@@ -217,7 +221,12 @@ impl Launches {
             f.left = f.left.saturating_sub(1);
         }
         // 没有台可落的留着，等有了再交。
-        let done = self.flights.iter().any(|f| f.left == 0);
+        let done = self.flights.iter().any(|f| {
+            f.left == 0
+                && (f.booster
+                    || self.orbit.can_process()
+                    || self.models[usize::from(f.kind)].cargo != Some(crate::Cargo::Process))
+        });
         if done && !self.pads.is_empty() {
             let (down, up) = self.flights.drain(..).partition(|f| f.left == 0);
             self.flights = up;
@@ -270,6 +279,10 @@ impl Launches {
         let (Some(pad), Some(m)) = (pad, self.models.get(usize::from(f.kind))) else {
             return;
         };
+        if !f.booster && m.cargo.is_some_and(|c| !self.orbit.deliver(c)) {
+            self.flights.push(f);
+            return;
+        }
         let booster = m.booster.map(|item| (item, 1));
         let gains = m.gains.iter().copied().filter(|_| !f.booster);
         for (item, n) in gains.chain(booster.filter(|_| f.booster)) {
