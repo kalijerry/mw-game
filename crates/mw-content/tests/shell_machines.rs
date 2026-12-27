@@ -223,9 +223,8 @@ fn upgrade_recipes_match_their_own_layout_and_cost_rows() {
             Some(r.id.as_str())
         );
         let key = r.id.trim_start_matches("shardm_shell_");
-        let plain = ["wind_hub", "earth_kiln", "grain_mill", "anvil"];
-        let hand = ["tanning_vat", "bone_bench"];
-        if key.starts_with("waterwheel") || plain.contains(&key) || hand.contains(&key) {
+        let plain = "wind_hub earth_kiln grain_mill anvil tanning_vat bone_bench";
+        if key.starts_with("waterwheel") || plain.split(' ').any(|p| p == key) {
             continue;
         }
         let tier = shell_tier(key);
