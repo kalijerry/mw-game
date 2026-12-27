@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 
 mod alloy_recipes;
 mod alum_recipes;
+mod armor_part_recipes;
 mod balance;
 mod battery_recipes;
 mod building_recipes;
@@ -168,7 +169,7 @@ pub fn append_shard_items(
             if let Some(food) = dish_food(key) {
                 item["food"] = food;
             }
-            item
+            armor_part_recipes::frame_item(key, item)
         })
         .collect();
     report.items_added = items.len();
@@ -216,6 +217,10 @@ pub fn append_shard_items(
                     continue;
                 }
             };
+            // 钨件只能在五档铸造厂热成形（`shell_chem.json`），压板机和车床做不了。
+            if ["plate_tungsten", "gear_tungsten", "rod_tungsten"].contains(&out.0.as_str()) {
+                continue;
+            }
             let sig = (station.clone(), inputs.clone(), out.clone(), time, energy);
             if !seen.insert(sig) {
                 *report.recipes_skipped.entry("重复配方").or_default() += 1;
@@ -259,6 +264,7 @@ pub fn append_shard_items(
     recipes.extend(alum_recipes::alum_recipes(&all_known));
     recipes.extend(era_recipes::era_recipes(&all_known));
     recipes.extend(forging_recipes::forging_recipes(&all_known));
+    recipes.extend(armor_part_recipes::armor_part_recipes(&all_known));
     recipes.extend(shell);
     report.shell_recipes = count;
     catalog.append(

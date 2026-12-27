@@ -1794,6 +1794,7 @@ dependencies = [
 name = "mw-mod-powerplant"
 version = "0.2.0"
 dependencies = [
+ "mw-gridstore",
  "mw-machine",
  "mw-power",
  "mw-reactor",
@@ -2007,6 +2008,7 @@ dependencies = [
  "mw-mod-waypoints",
  "mw-mod-worldext",
  "mw-physics",
+ "mw-quest",
  "mw-runtime",
  "mw-vault",
  "mw-vehicle-plan",

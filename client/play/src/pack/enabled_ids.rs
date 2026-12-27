@@ -76,6 +76,7 @@ impl PackConfig {
             enable_claims: false,
             enable_diet: false,
             enable_survey: false,
+            edition: Default::default(),
             packs: Vec::new(),
         }
     }

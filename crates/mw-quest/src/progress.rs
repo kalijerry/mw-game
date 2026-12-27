@@ -111,8 +111,9 @@ impl Progress {
         have.copied().unwrap_or(0).min(task.target())
     }
 
-    fn open<'a>(&self, book: &'a Book) -> Vec<&'a Quest> {
-        book.quests()
+    fn open<'a>(&self, book: &'a Book, ids: &[String]) -> Vec<&'a Quest> {
+        ids.iter()
+            .filter_map(|id| book.quest(id))
             .filter(|q| self.state(q) == QuestState::Open)
             .collect()
     }
@@ -139,7 +140,8 @@ impl Progress {
     pub fn record(&mut self, book: &Book, event: Event<'_>, now_ms: u64) -> Vec<String> {
         let mut completed = Vec::new();
         // 先取进行中的名单：同一个事件不会接着算给刚解锁的后续任务。
-        for quest in self.open(book) {
+        let watching = book.index.watching(&event);
+        for quest in self.open(book, watching) {
             let mut touched = false;
             for task in &quest.tasks {
                 let add = event.add(task);
@@ -164,7 +166,7 @@ impl Progress {
         now_ms: u64,
     ) -> Vec<String> {
         let mut completed = Vec::new();
-        for quest in self.open(book) {
+        for quest in self.open(book, book.index.holding()) {
             let mut touched = false;
             for task in &quest.tasks {
                 if let Task::Have { item, .. } = task {
