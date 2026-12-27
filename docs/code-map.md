@@ -52,6 +52,7 @@
 | `mw-chronicle` | 基地变更年表 | [src/lib.rs](../crates/mw-chronicle/src/lib.rs) | kalijerry |
 | `mw-coord` | 世界格子坐标的统一类型、水平上限和读写格式 | [src/lib.rs](../crates/mw-coord/src/lib.rs) | kalijerry |
 | `mw-expedition` | 废城探险的规则库与第一张固定地图（#1879 第一块与 Wave 3 规则扩展） | [src/lib.rs](../crates/mw-expedition/src/lib.rs) | kalijerry |
+| `mw-extraction` | 多级逆流萃取的纯规则：级数、相比、酸度决定各元素进哪一股出料，附溶剂存量和损耗 | [src/lib.rs](../crates/mw-extraction/src/lib.rs) | kalijerry |
 | `mw-fluidfield` | 地下流体田：每块田的种类、初始储量和基础产率，产率随储量衰减，停抽后缓慢恢复 | [src/lib.rs](../crates/mw-fluidfield/src/lib.rs) | kalijerry |
 | `mw-hamlet` | 自然生成的小村：三间小屋围着一口井，立在一小块整平的草地上 | [src/lib.rs](../crates/mw-hamlet/src/lib.rs) |  |
 | `mw-mainline` | 底座四幕主线纯规则库：常量、4×5 裂隙门校验、圣所定位与门座、界核守卫首领战及通关账本 | [src/lib.rs](../crates/mw-mainline/src/lib.rs) | kalijerry |
@@ -175,7 +176,8 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) |  |
+| `mw-antimatter` | 反物质的规则：打靶慢慢攒、磁阱要不断电、转运瓶有时限 | [src/lib.rs](../crates/mw-antimatter/src/lib.rs) |  |
+| `mw-beam` | 束流：一条束线由直线注入段和可选的储存环组成，算出到终端还剩多少束、能量多高，以及哪种终端用得上 | [src/lib.rs](../crates/mw-beam/src/lib.rs) | kalijerry |
 | `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
@@ -185,8 +187,8 @@
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
 | `mw-machine-ui` | 机器界面与机器库之间的适配 | [src/lib.rs](../crates/mw-machine-ui/src/lib.rs) | kalijerry |
-| `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) |  |
-| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) |  |
+| `mw-mod-beam` | 世界里的束线：认出离子源、管道、磁铁和终端，沿着方块追一遍，告诉宿主哪些终端收得到束 | [src/lib.rs](../crates/mw-mod-beam/src/lib.rs) | kalijerry |
+| `mw-mod-cold` | 冷量网络接进工厂：认出冷管、冷站和用冷的机器，按 `mw_cold` 分冷量，让分不够的机器放慢 | [src/lib.rs](../crates/mw-mod-cold/src/lib.rs) | kalijerry |
 | `mw-mod-datacenter` | 数据中心的算力出口：认出汇聚交换机柜和服务器机柜，按正在跑的机柜数算出给库网多少算力 | [src/lib.rs](../crates/mw-mod-datacenter/src/lib.rs) | kalijerry |
 | `mw-mod-endgame` | 终局设备接线 | [src/lib.rs](../crates/mw-mod-endgame/src/lib.rs) | kalijerry |
 | `mw-mod-endgame-site` | 终局设备的站点接线模块：目前接微粒收集器、分层储能塔与天体解析炉 | [src/lib.rs](../crates/mw-mod-endgame-site/src/lib.rs) | kalijerry |
@@ -199,6 +201,7 @@
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
+| `mw-optics` | 激光光路：从激光器沿直线追到工位，算每个工位拿到的光强和精度 | [src/lib.rs](../crates/mw-optics/src/lib.rs) |  |
 | `mw-plant-hall` | 厂房条件与洁净度模型，见 `docs/design/industry-core/circuits.md` 第 2 节 | [src/lib.rs](../crates/mw-plant-hall/src/lib.rs) | kalijerry |
 | `mw-plant-line` | 整厂聚合运算：同一厂房里同型号同配方的设备合成工位组整体推进 | [src/lib.rs](../crates/mw-plant-line/src/lib.rs) | kalijerry |
 | `mw-plant-parts` | 组件拼成的设备：几种独立方块挨着放就算一组，没有哪一块代表整台 | [src/lib.rs](../crates/mw-plant-parts/src/lib.rs) | kalijerry |
