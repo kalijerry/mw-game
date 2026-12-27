@@ -13,14 +13,17 @@ stellar_core | coil amber
 warp_sector_bearing_a | plaque pearl grid
 warp_sector_bearing_m | plaque slate
 warp_sector_bearing_b | plaque slate
+warp_sector_bearing_pre | plaque pearl
 warp_sector_bearing_rework | plaque violet
 warp_sector_power_a | coil amber grid
 warp_sector_power_m | coil amber
 warp_sector_power_b | coil slate
+warp_sector_power_pre | coil pearl
 warp_sector_power_rework | coil violet
 warp_sector_control_a | card teal grid
 warp_sector_control_m | card teal
 warp_sector_control_b | card slate
+warp_sector_control_pre | card pearl
 warp_sector_control_rework | card violet
 warp_truss_b | plaque slate gear
 warp_footing_b | lump slate

@@ -14,7 +14,7 @@ pub struct Job {
 }
 
 /// 全部超限件，顺序就是设置里的编号。
-pub const JOBS: [Job; 2] = [
+pub const JOBS: [Job; 5] = [
     // 主变压器组：比一台台装省四分之一。
     Job {
         key: "transformer",
@@ -45,6 +45,67 @@ pub const JOBS: [Job; 2] = [
         },
         inputs: &[("hull_painted", 22)],
         output: ("hull_joined", 1),
+    },
+    // 承力扇区整段预装：用料同装配机的甲档件，运到门上省掉现场单独试。
+    Job {
+        key: "warp_bearing",
+        piece: Piece {
+            length: 8,
+            width: 5,
+            height: 5,
+            tonnes: 110,
+        },
+        inputs: &[
+            ("casing_t7", 2),
+            ("stellar_bearing", 2),
+            ("warp_truss", 1),
+            ("warp_footing", 1),
+            ("warp_ring_rail", 1),
+            ("warp_window", 1),
+            ("warp_hull", 1),
+        ],
+        output: ("warp_sector_bearing_pre", 1),
+    },
+    // 供能扇区整段预装：用料同装配机的甲档件，运到门上省掉现场单独试。
+    Job {
+        key: "warp_power",
+        piece: Piece {
+            length: 8,
+            width: 5,
+            height: 4,
+            tonnes: 96,
+        },
+        inputs: &[
+            ("drive_t7", 2),
+            ("stellar_core", 1),
+            ("warp_bus", 1),
+            ("warp_reserve", 1),
+            ("warp_trickle", 1),
+            ("warp_fuel_gland", 1),
+            ("warp_cold", 1),
+        ],
+        output: ("warp_sector_power_pre", 1),
+    },
+    // 控制扇区整段预装：用料同装配机的甲档件，运到门上省掉现场单独试。
+    Job {
+        key: "warp_control",
+        piece: Piece {
+            length: 7,
+            width: 4,
+            height: 4,
+            tonnes: 70,
+        },
+        inputs: &[
+            ("orb_reference", 1),
+            ("control_board_t7", 2),
+            ("stellar_core", 1),
+            ("warp_logic", 1),
+            ("warp_field_board", 1),
+            ("warp_console", 1),
+            ("warp_solver", 1),
+            ("warp_grating", 1),
+        ],
+        output: ("warp_sector_control_pre", 1),
     },
 ];
 
