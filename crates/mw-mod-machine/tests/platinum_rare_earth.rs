@@ -59,13 +59,21 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         "base:mixer_t2",
         &[("slime_residue", 4)],
         Some(("hydrochloric_acid", 500)),
-        &[("powder_platinum", 2), ("powder_palladium", 2), ("pgm_insoluble", 2)],
+        &[
+            ("powder_platinum", 2),
+            ("powder_palladium", 2),
+            ("pgm_insoluble", 2),
+        ],
     );
     step(
         "base:mixer_t2",
         &[("pgm_insoluble", 2)],
         Some(("nitric_acid", 500)),
-        &[("powder_osmium", 1), ("powder_ruthenium", 1), ("rhodium_iridium_residue", 2)],
+        &[
+            ("powder_osmium", 1),
+            ("powder_ruthenium", 1),
+            ("rhodium_iridium_residue", 2),
+        ],
     );
     step(
         "base:centrifuge_t2",
@@ -73,7 +81,12 @@ fn copper_refining_slime_ends_in_six_platinum_group_metals() {
         Some(("hydrochloric_acid", 500)),
         &[("powder_rhodium", 1), ("powder_iridium", 1)],
     );
-    step("base:furnace_t2", &[("powder_platinum", 1)], None, &[("ingot_platinum", 1)]);
+    step(
+        "base:furnace_t2",
+        &[("powder_platinum", 1)],
+        None,
+        &[("ingot_platinum", 1)],
+    );
 }
 
 #[test]
@@ -104,7 +117,11 @@ fn heavy_sand_ends_in_rare_earth_magnets() {
     );
     step(
         "base:electrolyzer_t3",
-        &[("oxide_neodymium", 4), ("oxide_dysprosium", 1), ("iron_ingot", 8)],
+        &[
+            ("oxide_neodymium", 4),
+            ("oxide_dysprosium", 1),
+            ("iron_ingot", 8),
+        ],
         None,
         &[("magnet_blank", 8)],
     );
