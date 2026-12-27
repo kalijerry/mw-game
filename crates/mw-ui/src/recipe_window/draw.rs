@@ -102,6 +102,18 @@ fn recipe_card(
             Align::Right,
         );
     }
+    if let Some(tier) = card.min_tier {
+        out.styled_text(
+            right,
+            place.rect.y + 8.0,
+            crate::i18n::tr_args("ui.lookup.card_tier", &[("tier", &tier.to_string())]),
+            FONT_MICRO,
+            FontStyle::Regular,
+            Some(76.0),
+            tokens.text_secondary,
+            Align::Right,
+        );
+    }
     if let Some(ok) = card.craftable {
         if card.process.is_some() {
             draw_avail_pill(out, right, place.rect.y + 6.0, ok);

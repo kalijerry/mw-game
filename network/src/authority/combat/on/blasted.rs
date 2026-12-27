@@ -1,10 +1,9 @@
 //! 敌怪挨炸：与单机同一条伤害与击退规则，倒下的从生物台账移除并把战利品留在原地。
 
-use crate::authority::death_scatter::table_index;
+use super::suffocate::spoils_of;
 use crate::authority::state::AuthorityState;
 use anyhow::Result;
-use mw_mod_combat::host::{Strike, BONE_ITEM, MOB_KINDS, SHOCK_POWDER_ITEM};
-use mw_runtime::action::ResKey;
+use mw_mod_combat::host::{Strike, MOB_KINDS};
 
 impl AuthorityState {
     /// `feet` 周围 `radius` 格内的敌怪：编号、从 `feet` 指向它的水平方向（毫米）、距离（格）。
@@ -43,7 +42,7 @@ impl AuthorityState {
                 };
                 let killed = if damage > 0 {
                     match combat.host.hurt(now, id, &rec.pose, damage) {
-                        Strike::Killed { loot, powder, .. } => Some((loot, powder)),
+                        Strike::Killed { loot, .. } => Some(loot),
                         _ => None,
                     }
                 } else {
@@ -58,15 +57,10 @@ impl AuthorityState {
                 };
                 (killed, pushed)
             };
-            if let Some((loot, powder)) = killed {
+            if let Some(loot) = killed {
+                let spoils = spoils_of(&self.wildlife, id, loot);
                 self.wildlife.kill(id);
-                let at = rec.pose.pos_mm.map(|v| v.div_euclid(1000));
-                for (key, count) in [(BONE_ITEM, loot), (SHOCK_POWDER_ITEM, powder)] {
-                    let item = table_index(self, &ResKey::plain(key.to_owned()));
-                    if let Some(item) = item.filter(|_| count > 0) {
-                        self.land_spoil(at, item, count)?;
-                    }
-                }
+                self.land_mob_spoils(vec![(rec.pose.pos_mm, spoils)])?;
             } else {
                 if damage > 0 {
                     self.wildlife.mark_hurt(id);

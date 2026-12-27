@@ -190,6 +190,6 @@ pub fn melee_damage(item_key: Option<&str>) -> u32 {
         "bronze_sword" | "copper_sword" => 6,
         "stone_sword" | ITEM_CRYSTAL_PICK => 5,
         "wooden_sword" => 4,
-        _ => FIST_MELEE_DAMAGE,
+        _ => mw_gear::tools_modular_tools_later::cleaver_damage(key).unwrap_or(FIST_MELEE_DAMAGE),
     }
 }
