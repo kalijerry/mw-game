@@ -1,0 +1,8 @@
+{
+  "replace": [
+    {"id": "shardm_line_orb_hub", "station": "assembler", "output": {"item": "orb_hub", "count": 1}, "inputs": [{"item": "orb_ring", "count": 4}, {"item": "actuator_t6", "count": 2}, {"item": "control_board_t6", "count": 1}], "time_ms": 4000, "energy": 80},
+    {"id": "shardm_line_orb_grid", "station": "assembler", "output": {"item": "orb_grid", "count": 1}, "inputs": [{"item": "orb_bus", "count": 2}, {"item": "battery_pack_t2", "count": 2}, {"item": "drive_t6", "count": 1}], "time_ms": 4000, "energy": 80},
+    {"id": "shardm_line_orb_air", "station": "assembler", "output": {"item": "orb_air", "count": 1}, "inputs": [{"item": "orb_stack", "count": 2}, {"item": "plate_titanium", "count": 8}, {"item": "ic_g3", "count": 1}], "time_ms": 4000, "energy": 80},
+    {"id": "shardm_line_orb_lab", "station": "assembler", "output": {"item": "orb_lab", "count": 1}, "inputs": [{"item": "orb_isolator", "count": 3}, {"item": "casing_t6", "count": 1}, {"item": "control_board_t6", "count": 1}], "time_ms": 4000, "energy": 80}
+  ]
+}

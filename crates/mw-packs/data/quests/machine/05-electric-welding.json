@@ -868,6 +868,38 @@
    ]
   },
   {
+   "id": "machine:weld_film",
+   "chapter": "machine:weld_ndt",
+   "title": {
+    "zh": "用胶片照管口",
+    "en": "Radiograph on film"
+   },
+   "desc": {
+    "zh": "胶片误判少，八段放行七段；每批耗两张胶片和半桶定影液，废液能回收银。",
+    "en": "Film misreads less: seven of eight joints pass. Each batch uses two films and half a bucket of fixer, and the spent fixer gives silver back."
+   },
+   "pos": [
+    5,
+    5
+   ],
+   "requires": [
+    "machine:weld_rt"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "weld_film_t4"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "prep_pipe",
+     "count": 8
+    }
+   ]
+  },
+  {
    "id": "machine:weld_pipe_fix",
    "chapter": "machine:weld_ndt",
    "title": {

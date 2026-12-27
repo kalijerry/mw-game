@@ -59,6 +59,8 @@ mod life;
 mod magic;
 #[cfg(feature = "magic")]
 mod magic_net;
+#[cfg(feature = "magic")]
+mod net_lab;
 #[cfg(all(feature = "machine", feature = "powerplant"))]
 mod overview;
 #[cfg(feature = "powerplant")]
@@ -88,7 +90,7 @@ mod wire;
 mod works;
 
 #[cfg(feature = "plant")]
-pub use antimatter::antimatter_page;
+pub use antimatter::{antimatter_dock_page, antimatter_page};
 #[cfg(feature = "plant")]
 pub use bay::{bay_page, tether_page};
 #[cfg(feature = "plant")]
@@ -228,6 +230,10 @@ pub fn describe_site(sim: &World, pos: [Coord; 3]) -> Option<SitePage> {
     }
     #[cfg(feature = "magic")]
     if let Some(page) = magic_net::describe(sim, pos) {
+        return Some(page);
+    }
+    #[cfg(feature = "magic")]
+    if let Some(page) = net_lab::describe(sim, pos) {
         return Some(page);
     }
     #[cfg(feature = "magic")]

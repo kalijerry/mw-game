@@ -1,0 +1,6 @@
+# 轨道舱段地面总装的壁板和舱壳
+station_panel
+welded_shell
+tight_shell
+leaky_shell
+marked_shell
