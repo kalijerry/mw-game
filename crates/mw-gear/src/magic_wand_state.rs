@@ -7,8 +7,8 @@ use crate::magic_wand_industrial_assembly::{decl, Focus, WANDS};
 /// 物品附加数据里存放谐导棒状态的键。
 pub const WAND_KEY: &str = "magic.wand";
 
-/// 三种棒头，下标加一即存档编号。
-pub const FOCUSES: [Focus; 3] = [Focus::Mend, Focus::Grow, Focus::Gather];
+/// 几种棒头，下标加一即存档编号，新的只加在末尾。
+pub const FOCUSES: [Focus; 4] = [Focus::Mend, Focus::Grow, Focus::Gather, Focus::Light];
 
 /// 谐导棒物品键的档位；不是谐导棒为 `None`。
 pub fn wand_tier(item: &str) -> Option<u8> {

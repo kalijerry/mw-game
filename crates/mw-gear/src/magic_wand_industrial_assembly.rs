@@ -7,6 +7,8 @@ pub const BASES: [&str; 4] = ["rigid", "flow", "heat", "decay"];
 pub const RIGID: usize = 0;
 /// 流的下标。
 pub const FLOW: usize = 1;
+/// 炽谐质在 [`BASES`] 里的下标。
+pub const HEAT: usize = 2;
 /// 充谐台从谐罐补谐的速度，每秒 10。
 pub const CHARGE_PER_S: u32 = 10;
 
@@ -104,6 +106,8 @@ pub enum Focus {
     Grow,
     /// 搬运：点击容器，耗流 1 把 4 格内同种掉落物吸入。
     Gather,
+    /// 照明：点方块顶面，耗炽 2 在上面立一支火把，挖掉能收回。
+    Light,
 }
 impl Focus {
     /// 棒头物品标识。
@@ -112,6 +116,7 @@ impl Focus {
             Self::Mend => "base:wand_focus_mend",
             Self::Grow => "base:wand_focus_grow",
             Self::Gather => "base:wand_focus_gather",
+            Self::Light => "base:wand_focus_light",
         }
     }
     /// 单次动作的消耗：基谐下标与数量。
@@ -120,6 +125,7 @@ impl Focus {
             Self::Mend => (RIGID, 2),
             Self::Grow => (FLOW, 4),
             Self::Gather => (FLOW, 1),
+            Self::Light => (HEAT, 2),
         }
     }
 }
@@ -133,6 +139,8 @@ pub enum Effect {
     Growth(u32),
     /// 吸附半径（格）。
     Gather(u32),
+    /// 立起的灯数。
+    Light(u32),
 }
 
 /// 一根谐导棒：档位、四种基谐存量、棒身、一个棒头位。
@@ -201,6 +209,7 @@ impl Wand {
             Focus::Mend => Effect::Repair(10),
             Focus::Grow => Effect::Growth(1),
             Focus::Gather => Effect::Gather(4),
+            Focus::Light => Effect::Light(1),
         })
     }
 }

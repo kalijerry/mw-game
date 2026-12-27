@@ -1,11 +1,12 @@
 # 谐织与灌质装备（magic:gear）
 
-共 10 个任务。本文件由任务数据生成，不要手改。
+共 11 个任务。本文件由任务数据生成，不要手改。
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
 | magic:gear_thread | 合金纱 |  | 持有 thread_alloy ×1 | 植物纤维 ×9 |
 | magic:gear_infused_steel | 灌质钢 |  | 持有 infused_steel_ingot ×1 | rod_bronze ×4 |
+| magic:gear_focus_light | 照明棒头 |  | 持有 wand_focus_light ×1 | 煤块 ×4 |
 | magic:gear_cloth | 合金布 | magic:gear_thread | 持有 cloth_alloy ×1 | harmony_alloy_ingot ×1 |
 | magic:gear_infused_pick | 灌质钢镐 | magic:gear_infused_steel | 交付 infused_pickaxe_t2 ×1 | resonance_crystal ×1 |
 | magic:gear_decay_steel | 蚀钢 | magic:gear_infused_steel | 持有 decay_steel_ingot ×1 | 硫磺 ×8 |

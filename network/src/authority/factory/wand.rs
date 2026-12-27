@@ -16,7 +16,9 @@ use mw_mod_player::{Intent, Mode, Op, PlayerDomain, PlayerStage};
 use mw_runtime::action::{Domain, Ledger, ResKey};
 use mw_sandbox::wand::{self, Edit, Focus};
 use mw_session::PlayerId;
-use mw_world::{ChunkPos, CHUNK_SIZE};
+use mw_world::{BlockId, ChunkPos, CHUNK_SIZE};
+
+mod light;
 
 /// 把一格的改动翻成玩家意图。改动只会换掉原物品、改数量或拿走一件。
 fn op(views: &BaseViews<'_>, main: &Inventory, edit: Edit) -> Result<Op> {
@@ -103,6 +105,13 @@ pub(in crate::authority) fn plan_use(
     let gathered = (!at_charger)
         .then(|| gather(st, views, main, active.selected, pos))
         .flatten();
+    if let Some(lit) = (!at_charger)
+        .then(|| light::light(st, views, player, main, active.selected, pos))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Some(lit));
+    }
     let edits: Vec<Edit> = if let Some(edit) = gathered {
         vec![edit]
     } else if !at_charger {
