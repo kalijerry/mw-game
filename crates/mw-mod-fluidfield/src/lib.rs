@@ -18,6 +18,7 @@ mod system_view;
 pub use shard::{field_region, merge_ledgers, partition_ledger, FieldShard};
 pub use site::WellSite;
 
+use mw_fluidfield::reservoir::Method;
 use mw_fluidfield::{Field, FieldMap, Ledger};
 use mw_machine::{FluidId, SourceGate};
 use mw_runtime::profile::WorldProfile;
@@ -129,6 +130,8 @@ pub struct Wells {
     taps: BTreeMap<BlockPos, Tap>,
     now: u64,
     bores: BTreeMap<BlockPos, u32>,
+    /// 每口井注水、压裂各自采过的周期数。
+    ages: BTreeMap<BlockPos, [u32; 2]>,
     fields: BTreeMap<FieldId, Field>,
     total_drawn_ml: u64,
     queued: Vec<FluidDrawn>,
@@ -156,6 +159,7 @@ impl Wells {
             taps: BTreeMap::new(),
             now: 0,
             bores: BTreeMap::new(),
+            ages: BTreeMap::new(),
             fields: BTreeMap::new(),
             total_drawn_ml: 0,
             queued: Vec::new(),
@@ -187,7 +191,13 @@ impl Wells {
         self.map.field_at(pos.x, pos.z)
     }
 
-    fn extract(&mut self, pos: BlockPos, field: &Field, wanted: u32, percent: u32) -> u32 {
+    fn extract(
+        &mut self,
+        pos: BlockPos,
+        field: &Field,
+        wanted: u32,
+        (percent, method): (u32, Option<Method>),
+    ) -> u32 {
         if wanted == 0 {
             return 0;
         }
@@ -199,9 +209,16 @@ impl Wells {
             let Some(ready_at) = self.now.checked_add(CYCLE_MS) else {
                 return 0;
             };
-            tap.owed = self.ledger.draw_scaled(field, percent);
+            let out = self.ledger.draw_scaled(field, percent);
+            tap.owed = out;
             tap.ready_at = ready_at;
+            if let Some(method) = method {
+                self.note_lift(pos, field, method, out);
+            }
         }
+        let Some(tap) = self.taps.get_mut(&pos) else {
+            return 0;
+        };
         let give = wanted.min(tap.owed);
         tap.owed -= give;
         give
@@ -223,10 +240,10 @@ impl SourceGate for Wells {
         if let Some(tool) = self.names.get(&fluid).and_then(|n| bore::bore_of(n)) {
             return self.bore(pos, &field, tool, wanted);
         }
-        let Some(percent) = self.percent_for(pos, &field, fluid) else {
+        let Some(lift) = self.percent_for(pos, &field, fluid) else {
             return 0;
         };
-        let amount = self.extract(pos, &field, wanted, percent);
+        let amount = self.extract(pos, &field, wanted, lift);
         self.total_drawn_ml = self.total_drawn_ml.saturating_add(u64::from(amount));
         amount
     }

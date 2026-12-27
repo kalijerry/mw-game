@@ -192,16 +192,22 @@ pub fn produce(res: &Reservoir, current: u32, base: u32, method: Method, age: u3
     }
 }
 
+/// 注水井含水每升高一档，可用产量的下限百分数。
+pub const WATER_FLOOR: u32 = 40;
+
 /// 抽油机按某种办法从这块田取液时，每周期产量的百分数；0 表示出不了液。
+/// `age` 是这口井用这种办法已经采过的周期数。
 ///
 /// 超出 100 的部分同样从储量里扣，所以增产也让田衰减得更快。
-pub fn lift_percent(res: &Reservoir, current: u32, method: Method) -> u32 {
+/// 注水井含水越来越高，每两个周期可用产量掉一个百分点；压裂过了增产期就低于原产量。
+pub fn lift_percent(res: &Reservoir, current: u32, method: Method, age: u32) -> u32 {
     match method {
         Method::Natural if !res.flows_naturally(current) => 0,
         Method::Natural => 100,
-        Method::Water => 130,
+        Method::Water => 130u32.saturating_sub(age / 2).max(WATER_FLOOR),
         Method::GasLift => 110,
-        Method::Fracture => 200,
+        Method::Fracture if age < FRACTURE_BOOST_CYCLES => 200,
+        Method::Fracture => 70,
     }
 }
 

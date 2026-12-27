@@ -988,6 +988,16 @@
       },
       "model": "faces"
     },
+    "base:asphalt_road": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:assembler": {
       "faces": {
         "down": "assembler_top",
@@ -9893,6 +9903,36 @@
         "front": "tech_pearl_machine_tank_water",
         "side": "tech_pearl_machine_tank_water",
         "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:contract_bench": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_box_in_amber",
+        "side": "tech_pearl_machine_box_in_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:contract_desk": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top",
+        "front": "tech_pearl_machine_screen_amber",
+        "side": "tech_pearl_machine_screen_amber",
+        "up": "tech_pearl_top"
+      },
+      "model": "faces"
+    },
+    "base:contract_site": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_screen_amber",
+        "side": "tech_hull_machine_screen_amber",
+        "up": "tech_hull_top"
       },
       "model": "faces"
     },
@@ -23607,6 +23647,16 @@
           }
         ]
       }
+    },
+    "base:modified_road": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_amber",
+        "side": "tech_stone_carved_ring_amber",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
     },
     "base:mold_press_t5": {
       "emission": 0.35,

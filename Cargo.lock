@@ -1032,6 +1032,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-contract"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-controller"
 version = "0.2.0"
 dependencies = [
@@ -1174,6 +1182,7 @@ dependencies = [
  "mw-mod-bioprocess",
  "mw-mod-camera",
  "mw-mod-cold",
+ "mw-mod-contract",
  "mw-mod-datacenter",
  "mw-mod-endgame-site",
  "mw-mod-factory",
@@ -1632,6 +1641,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "mw-mod-contract"
+version = "0.2.0"
+dependencies = [
+ "mw-content",
+ "mw-contract",
+ "mw-runtime",
+ "mw-world",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mw-mod-culture"
 version = "0.2.0"
 dependencies = [
@@ -2076,6 +2097,7 @@ dependencies = [
  "mw-mod-chronicle",
  "mw-mod-claims",
  "mw-mod-combat",
+ "mw-mod-contract",
  "mw-mod-culture",
  "mw-mod-datacenter",
  "mw-mod-diet",

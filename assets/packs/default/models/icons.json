@@ -4983,6 +4983,10 @@
       "texture": "item/iron_rod"
     },
     {
+      "key": "base:harbor_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:hard_iron_ingot",
       "texture": "item/copper_ingot"
     },
@@ -5509,6 +5513,14 @@
     {
       "key": "base:insulation_layer",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:ion_cell_krypton",
+      "texture": "item/ion_cell_krypton"
+    },
+    {
+      "key": "base:ion_cell_xenon",
+      "texture": "item/ion_cell_xenon"
     },
     {
       "key": "base:iron_axe",
@@ -6073,6 +6085,10 @@
     {
       "key": "base:milk",
       "texture": "item/milk"
+    },
+    {
+      "key": "base:mine_rail_crate",
+      "texture": "item/parcel"
     },
     {
       "key": "base:mix_glass_batch",
@@ -8343,6 +8359,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:remote_station_crate",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:repair_kit",
       "texture": "item/parcel"
     },
@@ -8920,6 +8940,10 @@
     },
     {
       "key": "base:scrubber",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:sea_bridge_crate",
       "texture": "item/parcel"
     },
     {
