@@ -10,7 +10,7 @@ macro_rules! given {
 }
 
 given! {
-    "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world";
+    "ice" World "world"; "pack_ice" World "world"; "blue_ice" World "world"; "dirt" World "world";
     "hide" Mob "mob"; "fat" Mob "mob"; "antler" Mob "mob"; "feather" Mob "mob";
     "wet_sponge" Interact "sponge";
     "ingot_steel" Plant "steelworks";

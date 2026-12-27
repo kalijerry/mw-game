@@ -6,6 +6,7 @@ mod crowd_bench;
 mod held_outline;
 mod keep;
 mod outfit;
+pub(crate) mod stock;
 
 use mw_graphics::Renderer;
 use mw_play::VoxelGame;
@@ -14,7 +15,7 @@ use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actors::ActorRenderInstance;
 use mw_scene::voxel::figure::{Dresser, FigureDraw, Person, Walkers};
 use mw_scene::voxel::parts::PartFrame;
-use mw_scene::voxel::rig::crowd::{Crowd, Viewpoint};
+use mw_scene::voxel::rig::crowd::Viewpoint;
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
 use std::collections::BTreeMap;
 use std::time::Instant;
@@ -122,9 +123,8 @@ pub(crate) type HostMovingStep<'a> = (
 /// 一局里会动的东西。
 #[derive(Default)]
 pub struct Moving {
-    /// 机器造型的形状库，头一帧建好；材质包没有造型时为空。
-    crowd: Option<Crowd>,
-    built: bool,
+    /// 机器造型的形状库。游戏里在后台建，见 [`Moving::stocked`]。
+    stock: stock::Stock,
     parts: PartFrame,
     revision: u64,
     /// 本帧的掉落物、生物和载具，等玩家拼好一起交。
@@ -147,6 +147,14 @@ pub struct Moving {
 }
 
 impl Moving {
+    /// 用已经在后台建的形状库。没建好之前机器先不画。
+    pub(crate) fn stocked(stock: stock::Stock) -> Self {
+        Self {
+            stock,
+            ..Self::default()
+        }
+    }
+
     /// 每帧调用一次，没有东西时清空上一帧的。
     pub fn draw(
         &mut self,
@@ -199,10 +207,7 @@ impl Moving {
         frame: &Frame<'_>,
         frustum: mw_scene::voxel::Frustum,
     ) -> Option<(&[mw_scene::voxel::MeshPart], &PartFrame)> {
-        if !self.built {
-            (self.crowd, self.built) = (game.rig_crowd(), true);
-        }
-        let crowd = self.crowd.as_mut()?;
+        let crowd = self.stock.get(game)?;
         let view = Viewpoint {
             eye: frame.eye,
             frustum,
@@ -246,10 +251,7 @@ impl Moving {
     }
 
     fn machines(&mut self, gpu: &mut Renderer, game: &mut VoxelGame, frame: &Frame<'_>) {
-        if !self.built {
-            (self.crowd, self.built) = (game.rig_crowd(), true);
-        }
-        let Some(crowd) = &mut self.crowd else {
+        let Some(crowd) = self.stock.get(game) else {
             return;
         };
         let view = Viewpoint {

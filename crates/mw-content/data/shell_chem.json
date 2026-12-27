@@ -996,6 +996,10 @@
     [
      "alum_liquor",
      8
+    ],
+    [
+     "red_mud",
+     2
     ]
    ],
    "time_ms": 6000,
@@ -1027,6 +1031,60 @@
    "energy": 480
   },
   {
+   "key": "wash_red_mud",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "red_mud",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     400
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "lye",
+     1
+    ],
+    [
+     "leach_residue",
+     2
+    ]
+   ],
+   "time_ms": 6000,
+   "energy": 240
+  },
+  {
+   "key": "coagulate_resin",
+   "station": "mixer_t2",
+   "items": [
+    [
+     "resin",
+     4
+    ]
+   ],
+   "inputs": [
+    [
+     "water",
+     200
+    ]
+   ],
+   "outputs": [],
+   "item_outputs": [
+    [
+     "raw_rubber",
+     3
+    ]
+   ],
+   "time_ms": 4000,
+   "energy": 160
+  },
+  {
    "key": "reduce_alumina",
    "station": "electrolyzer_t3",
    "items": [
@@ -1035,8 +1093,8 @@
      4
     ],
     [
-     "coke",
-     2
+     "anode_block",
+     1
     ]
    ],
    "inputs": [],
@@ -1047,7 +1105,13 @@
     ]
    ],
    "time_ms": 18000,
-   "energy": 1440
+   "energy": 1440,
+   "item_outputs": [
+    [
+     "anode_butt",
+     1
+    ]
+   ]
   },
   {
    "key": "evaporate_salt",
@@ -3279,8 +3343,8 @@
      4
     ],
     [
-     "plate_rubber",
-     1
+     "rubber_gasket",
+     2
     ]
    ],
    "inputs": [

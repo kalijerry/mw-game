@@ -119,15 +119,16 @@
         "en": "First ingots"
       },
       "desc": {
-        "zh": "三档电解机把氧化铝和焦炭电解成熔融铝，铸造机 100 毫升铸一锭。电解是全线最吃电的一步，先留够发电。",
-        "en": "A tier 3 electrolyzer turns alumina and coke into molten aluminum; the caster takes 100 mB per ingot. Secure power first."
+        "zh": "三档电解机吃氧化铝和阳极块出熔融铝，换下残极；铸造机 100 毫升铸一锭。电解最吃电，先留够发电。",
+        "en": "A tier 3 electrolyzer turns alumina and anode blocks into molten aluminum and leaves butts; the caster takes 100 mB per ingot. Secure power first."
       },
       "pos": [
         4,
         0
       ],
       "requires": [
-        "machine:alumina"
+        "machine:alumina",
+        "machine:anode"
       ],
       "tasks": [
         {
@@ -740,6 +741,175 @@
           "count": 8
         }
       ]
+    },
+    {
+      "id": "machine:anode",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "阳极块",
+        "en": "Anode blocks"
+      },
+      "desc": {
+        "zh": "焦炭和煤粉在装配机里压成阳极块。电解一批吃掉一块，要按电解机台数备。",
+        "en": "The assembler makes anode blocks from coke and coal powder. Each electrolysis batch consumes one, so stock by cell count."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:digester"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "anode_block",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:anode_butt",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "残极回炉",
+        "en": "Recycling butts"
+      },
+      "desc": {
+        "zh": "换下的残极堆着会把电解机堵停。粉碎机把四个残极打回一份焦炭。",
+        "en": "Spent butts fill the electrolyzer and stall it. A crusher turns four back into coke."
+      },
+      "pos": [
+        4,
+        2
+      ],
+      "requires": [
+        "machine:ingot"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "anode_butt",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "anode_block",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:red_mud",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "赤泥不能堆",
+        "en": "Red mud"
+      },
+      "desc": {
+        "zh": "溶出同时出赤泥，装满混合机就停。用水洗一遍能收回一块碱，剩下浸出渣。",
+        "en": "Digestion also makes red mud and the mixer stops when it is full. Washing recovers lye and leaves residue."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "machine:digester"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "leach_residue",
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "limestone",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:lye_loop",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "碱液回头用",
+        "en": "Closing the lye loop"
+      },
+      "desc": {
+        "zh": "把洗出的碱接回溶出的进料口，新配的碱就省下一截。交一批碱证明回路通了。",
+        "en": "Feed recovered lye back to the digester. Deliver a batch to show the loop works."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "machine:red_mud"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "lye",
+          "count": 48
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "ore_bauxite",
+          "count": 32
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
+    },
+    {
+      "id": "machine:anode_supply",
+      "chapter": "machine:electric_aluminum",
+      "title": {
+        "zh": "阳极常备",
+        "en": "Anode stock"
+      },
+      "desc": {
+        "zh": "阳极是消耗品，单开一条线常年供着。",
+        "en": "Anodes are consumed, so keep one line supplying them."
+      },
+      "pos": [
+        5,
+        3
+      ],
+      "requires": [
+        "machine:anode_butt"
+      ],
+      "tasks": [
+        {
+          "type": "submit",
+          "item": "anode_block",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coke",
+          "count": 16
+        }
+      ],
+      "optional": true,
+      "repeat_ms": 3600000
     }
   ]
 }

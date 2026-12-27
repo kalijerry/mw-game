@@ -87,3 +87,15 @@ fn decay_stack_asks_each_essence_in_turn() {
     assert_eq!(g.view().accepts("straw"), 0);
     assert_eq!(FlowerGenerator::decode(&g.encode()).unwrap(), g);
 }
+
+#[test]
+fn essence_generator_takes_only_heat_essence() {
+    let mut g = FlowerGenerator::place(&["blaze"]).unwrap();
+    assert!(g.edit("fill", &["decay", "4"]).is_err());
+    g.edit("fill", &["heat", "4"]).unwrap();
+    // 每份 4 能量、每秒 2 份；二级每秒 6 份。
+    assert_eq!(g.view().output, 8);
+    assert_eq!(FlowerGenerator::decode(&g.encode()).unwrap(), g);
+    let big = FlowerGenerator::place(&["blaze2"]).unwrap();
+    assert_eq!(big.view().output, 24);
+}

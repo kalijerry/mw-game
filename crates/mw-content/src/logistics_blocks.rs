@@ -119,9 +119,11 @@ pub fn later_blocks() -> Vec<LogisticsBlock> {
         let shard = load_shard(g.json).expect("内置分片应能解析");
         for e in shard.entries.iter().filter(|e| e.kind == "block") {
             let key = e.id.strip_prefix("base:").unwrap_or(&e.id);
+            use crate::shard_items::retired::{is_retired_logistics, is_unbuilt, FARM};
             if is_pack_owned(key)
-                || crate::shard_items::retired::is_retired_logistics(key)
-                || crate::shard_items::retired::is_unbuilt(key)
+                || is_retired_logistics(key)
+                || is_unbuilt(key)
+                || FARM.contains(&key)
             {
                 continue;
             }
