@@ -12,6 +12,7 @@ mod held;
 mod lift;
 mod logout;
 pub(super) mod motion;
+mod omni;
 mod path;
 mod persist;
 mod physics;
@@ -260,6 +261,8 @@ mod tests_frame_drift;
 mod tests_knockback;
 #[cfg(test)]
 mod tests_limit;
+#[cfg(test)]
+mod tests_omni;
 #[cfg(test)]
 mod tests_passive;
 #[cfg(test)]

@@ -196,6 +196,21 @@ fn server_activity_drains_saturation_and_food_and_clears_pending() {
 }
 
 #[test]
+fn a_carried_omni_instrument_keeps_activity_free() {
+    let mut st = host(Intensity::Standard, 20);
+    st.players.give(P, mw_omni::ITEM, 1, 0).unwrap();
+    run(&mut st, 1000, 1000);
+    let before = st.diets.get(P.0).unwrap().saturation();
+    let act = mw_mod_diet::Activity {
+        sprint_mm: 40_000,
+        ..Default::default()
+    };
+    st.diets.record_activity(P.0, act);
+    run(&mut st, 1000, 1000);
+    assert_eq!(st.diets.get(P.0).unwrap().saturation(), before);
+}
+
+#[test]
 fn low_food_blocks_sprint_flag() {
     let mut st = host(Intensity::Standard, 20);
     assert!(!st.diets.sprint_blocked(P.0));
