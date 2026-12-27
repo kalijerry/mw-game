@@ -191,7 +191,7 @@
 | `mw-mod-launch` | 发射场的接线模块：在世界里认出发射台、塔架、转运坞和发射控制台，配成一套 | [src/lib.rs](../crates/mw-mod-launch/src/lib.rs) | kalijerry |
 | `mw-mod-machine` | 加工机器、熔炉与冷却架接线模块 | [src/lib.rs](../crates/mw-mod-machine/src/lib.rs) | kalijerry |
 | `mw-mod-plant` | 巨型工厂厂房的接线模块：在世界里认出厂房终端，成形后按游戏时间运转整厂 | [src/lib.rs](../crates/mw-mod-plant/src/lib.rs) | kalijerry |
-| `mw-mod-powerplant` | 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环，以及厂房尺寸的池式大堆芯与整机汽轮机组 | [src/lib.rs](../crates/mw-mod-powerplant/src/lib.rs) | kalijerry |
+| `mw-mod-powerplant` | 大型多方块发电设备的接线模块：大型焚烧炉、大型汽轮机、裂变堆芯、富集燃料堆、等离子涡轮、聚变环、燃料电池，以及厂房尺寸的池式大堆芯与整机汽轮机组 | [src/lib.rs](../crates/mw-mod-powerplant/src/lib.rs) | kalijerry |
 | `mw-mod-reactor` | 游戏中的五行五列棋盘、富集燃料设备和环形机组 | [src/lib.rs](../crates/mw-mod-reactor/src/lib.rs) | kalijerry |
 | `mw-mod-seaport` | 港口的接线模块：在世界里认出码头调度台和岸桥，配成航线 | [src/lib.rs](../crates/mw-mod-seaport/src/lib.rs) | kalijerry |
 | `mw-mod-thermal` | 锅炉、汽轮机、燃料与可再生发电接线模块 | [src/lib.rs](../crates/mw-mod-thermal/src/lib.rs) | kalijerry |
