@@ -5,6 +5,7 @@
 
 mod command;
 mod custom;
+mod gear;
 mod journal;
 pub(in crate::authority) mod made;
 pub(in crate::authority) mod orders;
