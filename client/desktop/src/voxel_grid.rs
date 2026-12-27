@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 mod queue;
 use queue::Queue;
 use table::Table;
+pub(crate) use table::{build as prepare_materials, Prepared};
 
 /// 每帧读区块最多花这么久，至少读一个。
 const PER_FRAME: Duration = Duration::from_micros(300);
@@ -23,6 +24,15 @@ const PER_FRAME: Duration = Duration::from_micros(300);
 /// 网格只有 [`SPAN`] 个区块宽：只留中心周围这一圈，别的区块会和它们抢槽位。
 fn in_window(center: [Coord; 3], key: [Coord; 3]) -> bool {
     (0..3).all(|i| (-SPAN[i] / 2..SPAN[i] / 2).contains(&delta(key[i], center[i])))
+}
+
+/// 窗口里的全部区块。视距再大也只有这么多，不必去翻全部已加载的。
+fn window(center: [Coord; 3]) -> impl Iterator<Item = [Coord; 3]> {
+    let axis = move |i: usize| {
+        let half = Coord::from(SPAN[i] / 2);
+        (-half..half).map(move |d| center[i] + d)
+    };
+    axis(0).flat_map(move |x| axis(1).flat_map(move |y| axis(2).map(move |z| [x, y, z])))
 }
 
 struct State {
@@ -75,9 +85,9 @@ impl State {
 
     /// 已加载但还没进网格的都排上队，离相机近的先读。
     fn queue_loaded(&mut self, grid: &mut GridWriter<'_>, game: &VoxelGame) {
-        for c in game.loaded_chunks() {
-            let key = [c.x, c.y, c.z];
-            if !self.resident.contains(&key) {
+        for key in window(self.center) {
+            let [x, y, z] = key;
+            if !self.resident.contains(&key) && game.is_chunk_loaded(ChunkPos { x, y, z }) {
                 self.queue(grid, game, key);
             }
         }
@@ -97,9 +107,23 @@ fn chunk_of(game: &VoxelGame) -> [Coord; 3] {
         .map(|v| (v.floor() as Coord).div_euclid(16))
 }
 
-fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
-    let (table, materials, shapes) = table::build(game);
-    grid.set_shaped_materials(materials, shapes);
+/// 加载页最后一次跟随出生点后再装表。渲染器若已降档，不为用不到的网格分配显存。
+pub(crate) fn warm(gpu: &mut Renderer, game: &VoxelGame, prepared: Prepared) {
+    let state = gpu
+        .grid_writer()
+        .map(|mut grid| start(&mut grid, game, prepared));
+    STATE.set(state);
+}
+
+fn start(grid: &mut GridWriter<'_>, game: &VoxelGame, prepared: Prepared) -> State {
+    let Prepared {
+        table,
+        materials,
+        shapes,
+    } = prepared;
+    crate::probe::timed("grid.materials", || {
+        grid.set_shaped_materials(materials, shapes)
+    });
     let mut new = State {
         serial: grid.serial(),
         table,
@@ -107,7 +131,7 @@ fn start(grid: &mut GridWriter<'_>, game: &VoxelGame) -> State {
         center: chunk_of(game),
         resident: BTreeSet::new(),
     };
-    new.queue_loaded(grid, game);
+    crate::probe::timed("grid.queue", || new.queue_loaded(grid, game));
     new
 }
 
@@ -138,7 +162,11 @@ pub fn update(gpu: &mut Renderer, game: &VoxelGame, out: &FrameOutput) {
         if slot.as_ref().is_some_and(|s| s.serial != grid.serial()) {
             *slot = None;
         }
-        let state = slot.get_or_insert_with(|| start(&mut grid, game));
+        // 远程连接、运行中换档或重建网格没有加载页的交接，仍按当前世界即时重建。
+        let state = slot.get_or_insert_with(|| {
+            let prepared = crate::probe::timed("upload.table", || table::build(game));
+            start(&mut grid, game, prepared)
+        });
         for &key in &out.removed {
             state.drop_chunk(&mut grid, key);
         }
@@ -170,6 +198,15 @@ pub fn busy() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_window_lists_exactly_the_chunks_inside_it() {
+        for center in [[3, -1, 40], [6_250_000_000, 0, -6_250_000_000]] {
+            let listed: BTreeSet<_> = window(center).collect();
+            assert_eq!(listed.len(), 16 * 8 * 16);
+            assert!(listed.iter().all(|&key| in_window(center, key)));
+        }
+    }
 
     #[test]
     fn chunks_in_the_window_never_share_a_slot() {

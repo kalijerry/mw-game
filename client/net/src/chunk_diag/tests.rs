@@ -120,3 +120,92 @@ fn center_set_before_enabling_is_kept() {
     diag.set_enabled(true);
     assert_eq!(diag.center(), here);
 }
+
+#[test]
+fn current_snapshot_uses_live_counters_even_before_the_first_record() {
+    use mw_network::RequestError;
+    let flow = Arc::new(crate::flow::ChunkFlow::default());
+    let diag = ChunkDiag::for_session(flow.clone(), Arc::default());
+    diag.set_enabled(true);
+    flow.asked(16);
+    for error in [
+        None,
+        Some(Some(RequestError::TerrainUnreadable)),
+        Some(Some(RequestError::Busy)),
+        Some(Some(RequestError::Rejected)),
+        Some(None),
+    ] {
+        flow.answered(error);
+    }
+    flow.pending(4, 11, 3);
+    let cap = diag.snapshot_current();
+    assert!(cap.chunks.is_empty());
+    assert_eq!(
+        cap.traffic,
+        ChunkTraffic {
+            asked: 16,
+            received: 1,
+            unreadable: 1,
+            busy: 1,
+            rejected: 1,
+            failed: 1,
+            queued: 4,
+            flying: 11,
+            cooling: 3,
+            ..Default::default()
+        }
+    );
+    flow.entered();
+    flow.pending(0, 0, 0);
+    assert_eq!(diag.snapshot_current().traffic, ChunkTraffic::default());
+}
+
+#[test]
+fn disabled_marks_skip_formatting_and_all_storage() {
+    #[derive(Debug)]
+    struct Unprintable;
+    impl std::fmt::Display for Unprintable {
+        fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            panic!("关闭打点时不应生成原因文本")
+        }
+    }
+    let pos = ChunkPos::new(0, 0, 0);
+    let diag = ChunkDiag::new();
+    diag.set_enabled(true);
+    diag.mark(pos, ChunkStage::Requested);
+    diag.set_enabled(false);
+    diag.mark_error(pos, &anyhow::Error::msg(Unprintable));
+    diag.mark(pos, ChunkStage::Received);
+    diag.mark_batch(&[pos], ChunkStage::Requested);
+    diag.mark_failed(pos, "未开启");
+    diag.remove(pos);
+    diag.remove_batch(&[pos]);
+    diag.apply_updates(&[(pos, Some(ChunkStage::Shown))]);
+    let inner = diag.inner.lock().unwrap();
+    assert!(inner.entries.is_empty() && inner.pending.is_empty());
+}
+
+#[test]
+fn only_actual_downloads_start_a_request_and_retries_can_recover() {
+    let diag = ChunkDiag::new();
+    diag.set_enabled(true);
+    let pos = ChunkPos::new(1, 0, 0);
+    let deferred = [(pos, Some(ChunkStage::Requested))];
+    diag.apply_updates(&deferred);
+    assert!(diag.snapshot_current().chunks.is_empty());
+    diag.mark_failed(pos, "暂时读不出");
+    diag.apply_updates(&deferred);
+    let sample = || diag.snapshot_current().record_at([1, 0, 0]);
+    assert_eq!(sample().stage, ChunkStage::Failed);
+    diag.mark_batch(&[pos], ChunkStage::Requested);
+    assert_eq!(sample().stage, ChunkStage::Requested);
+    diag.mark(pos, ChunkStage::Received);
+    assert!(sample().reason.is_empty());
+    diag.apply_updates(&[(pos, Some(ChunkStage::Shown))]);
+    diag.mark_batch(&[pos], ChunkStage::Requested);
+    diag.mark(pos, ChunkStage::Received);
+    assert_eq!(sample().stage, ChunkStage::Shown);
+    diag.apply_updates(&[(pos, None)]);
+    diag.mark_batch(&[pos], ChunkStage::Requested);
+    assert_eq!(sample().stage, ChunkStage::Requested);
+}

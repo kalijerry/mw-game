@@ -45,6 +45,16 @@ pub fn reachable_from<'a>(
     raw: impl IntoIterator<Item = &'a str>,
     allowed: impl Fn(&str) -> bool,
 ) -> Result<BTreeSet<String>, String> {
+    reachable_with_fluids(items, recipes, raw, allowed).map(|(have, _)| have)
+}
+
+/// 同 [`reachable_from`]，另外返回拿得到的流体键。
+pub fn reachable_with_fluids<'a>(
+    items: &ItemRegistry,
+    recipes: &RecipeRegistry,
+    raw: impl IntoIterator<Item = &'a str>,
+    allowed: impl Fn(&str) -> bool,
+) -> Result<(BTreeSet<String>, BTreeSet<String>), String> {
     let book = crate::station_book().map_err(|e| e.to_string())?;
     let mut have = BTreeSet::new();
     for k in raw {
@@ -55,8 +65,10 @@ pub fn reachable_from<'a>(
         let before = (have.len(), fluids.len());
         for r in book.fluids() {
             let has = |k: &str| items.id(k).is_some_and(|i| have.contains(&i));
+            // 多方块控制器的工位名不带档位，任何一档造得出来就行。
+            let station = has(&r.station) || (1..=7).any(|t| has(&format!("{}_t{t}", r.station)));
             if allowed(&r.station)
-                && has(&r.station)
+                && station
                 && r.items_in.iter().all(|(k, _)| has(k))
                 && r.fluids_in.iter().all(|(f, _)| fluids.contains(f.as_str()))
             {
@@ -75,7 +87,8 @@ pub fn reachable_from<'a>(
             break;
         }
     }
-    Ok(have.into_iter().map(|i| items.get(i).key.clone()).collect())
+    let have = have.into_iter().map(|i| items.get(i).key.clone()).collect();
+    Ok((have, fluids.into_iter().map(str::to_owned).collect()))
 }
 
 /// 底座各主题 `sources` 段：`(物品, 从哪来)`，给物品来源查询用。

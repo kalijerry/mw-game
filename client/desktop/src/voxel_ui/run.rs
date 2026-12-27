@@ -38,13 +38,13 @@ impl VoxelUi {
         let ui = &mut self.ui;
         let full = ctx.run_ui(raw.take().unwrap_or_default(), |root| {
             let c = root.ctx();
-            ui.run(c);
+            crate::probe::timed("ui.inventory", || ui.run(c));
             self.lock.draw(c, game, ui, self.local.online, true);
             #[cfg(feature = "factory")]
             self.controller.draw(c, ui);
             #[cfg(feature = "factory")]
             self.script.draw(c, ui);
-            extra(c);
+            crate::probe::timed("ui.overlay", || extra(c));
         });
         #[cfg(feature = "factory")]
         self.apply_controller();

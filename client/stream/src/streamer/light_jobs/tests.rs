@@ -142,10 +142,10 @@ fn sky_hint_preserves_conflicts_plain_settlement_and_edit_priority() {
     assert!(s.world.light_settled(edit));
     assert!(!s.waiting_light.contains(&edit));
 
-    // 编辑沿用已结算的基线，不等上方。唯一的快照名额要先给它。
+    // 编辑沿用已结算的基线，不等上方，要最先派出去。
     s.world.set_block(edit.origin(), stone).unwrap();
     s.world.insert_chunk(s.center, mixed);
     s.request_light();
-    assert!(s.lighting.contains_key(&edit));
-    assert!(s.waiting_light.contains(&s.center));
+    let first = s.lighting.iter().min_by_key(|(_, &serial)| serial);
+    assert_eq!(first.map(|(&pos, _)| pos), Some(edit));
 }

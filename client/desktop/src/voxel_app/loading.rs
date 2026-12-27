@@ -68,6 +68,8 @@ pub struct LoadingScene {
     overlay: Option<crate::overlay::Overlay>,
     vui: Option<crate::voxel_ui::VoxelUi>,
     shaders: Option<shaders::Shaders>,
+    /// 后台读的手持模型，进游戏时交给第一人称的手。
+    hand: Option<crate::hand::shelf::Shelf>,
     /// 另一条线程上还没建完的渲染器。
     building: Option<shaders::Starting>,
     tier: Tier,
@@ -114,6 +116,7 @@ impl LoadingScene {
             overlay: None,
             vui: None,
             shaders: None,
+            hand: None,
             building: None,
             tier: req.tier,
             last_anim: Instant::now(),
@@ -191,6 +194,9 @@ impl LoadingScene {
             p.radius_h,
             p.settings.thread_auto,
         );
+        if let Some(shelf) = self.hand {
+            play.hand = crate::hand::Hand::with_shelf(shelf);
+        }
         if let Some(hosted) = p.hosted {
             play.attach(hosted);
             for held in self.warm.held {

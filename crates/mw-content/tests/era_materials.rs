@@ -197,3 +197,35 @@ fn stone_era_earth_kiln_and_grain_mill_work_without_power_or_metal() {
     assert_eq!(sides.len(), 4, "默认物品表里的四类谷物应各副产 1 份麸皮");
     assert!(sides.iter().all(|(_, k, n)| k == "bran" && *n == 1));
 }
+
+/// 整件放下的六、七档厂房设备用本时代的料：没有钨就一台也造不出来。
+#[test]
+fn late_plant_equipment_needs_the_metal_of_its_era() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    let late: Vec<&str> = mw_content::whole_machines::machine_keys()
+        .filter(|k| k.ends_with("_t6") || k.ends_with("_t7"))
+        .collect();
+    assert!(!late.is_empty());
+    let reach = |skip: &str| {
+        let raw = mw_content::survival::RAW.split_whitespace();
+        mw_content::survival::reachable_from(&items, &recipes, raw.filter(|k| *k != skip), |_| true)
+            .unwrap()
+    };
+    let (all, no_tungsten) = (reach(""), reach("ore_tungsten"));
+    for k in late {
+        assert!(all.contains(k), "{k} 从矿石做不出来");
+        assert!(!no_tungsten.contains(k), "{k} 不用钨就能造");
+    }
+}
+
+/// 装配机每种料最多收 64 件，超过的配方永远开不了工。
+#[test]
+fn assembler_recipes_fit_in_the_input_buffer() {
+    let (items, recipes) = mw_content::plant_items_with(r#"{"items": []}"#).unwrap();
+    for r in recipes.all().iter().filter(|r| r.station == "assembler") {
+        for s in r.ingredients() {
+            let key = &items.get(s.item).key;
+            assert!(s.count <= 64, "{} 要 {} 个 {key}", r.id, s.count);
+        }
+    }
+}

@@ -141,7 +141,7 @@ fn capture_chunks_redacted(redactor: &Redactor) -> Vec<u8> {
         return Vec::new();
     };
     let mut cap = net_chunks.snapshot_current();
-    if cap.chunks.is_empty() {
+    if cap.chunks.is_empty() && cap.traffic == op_chunks::ChunkTraffic::default() {
         return Vec::new();
     }
     for c in &mut cap.chunks {

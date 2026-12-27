@@ -12,14 +12,7 @@ impl Play {
         let now = Instant::now();
         crate::trace::begin(now, self.pacer.background());
         let dt = self.catch_up(now, self.pacer.background())?;
-        crate::probe::session(self.net.as_ref(), self.host.is_some());
-        let diag_on = self
-            .net
-            .as_ref()
-            .is_some_and(|n| n.chunk_diag().is_enabled());
-        if self.game.chunk_diag_enabled() != diag_on {
-            self.game.set_chunk_diag_enabled(diag_on);
-        }
+        begin_chunk_diag(&mut self.game, self.net.as_ref(), self.host.is_some());
         self.poll_remote();
         let input = self.sample(dt);
         self.sweep(&input, dt);
@@ -37,9 +30,9 @@ impl Play {
         timed("upload", || {
             self.gpu.upload_world_frame(&mut self.game, &mut out)
         });
-        self.sync_chunk_diag(&out.meshes);
+        sync_chunk_diag(&mut self.game, self.net.as_ref(), &out.meshes);
         self.on_life(&out, dt);
-        self.show_fx(&out, dt);
+        timed("fx", || self.show_fx(&out, dt));
         self.holding = out.holding.clone();
         self.notices.extend(out.notices.drain(..), now);
         let seconds = (now - self.start).as_secs_f32();
@@ -49,15 +42,17 @@ impl Play {
         });
         self.gpu.set_time_of_day(self.overlay.clock.fraction());
         self.hold_weather();
-        self.gpu
-            .update_weather(&mut self.weather, &self.game, out.camera.eye, dt);
+        timed("weather", || {
+            self.gpu
+                .update_weather(&mut self.weather, &self.game, out.camera.eye, dt)
+        });
         let stats = self.game.stats();
         self.sync_overlay();
-        self.sync_map();
-        self.update_goal();
+        timed("map", || self.sync_map());
+        timed("goal", || self.update_goal());
         let notice = self.notice_line(now);
-        self.update_look(&out, input.movement.sneak);
-        let cargo = self.cargo_marks();
+        timed("look", || self.update_look(&out, input.movement.sneak));
+        let cargo = timed("cargo", || self.cargo_marks());
         let (mut raw, camera) = (self.egui_input(), self.camera_view(&out));
         let k = self.window.scale_factor() as f32;
         let logical_size = (size.width as f32 / k, size.height as f32 / k);
@@ -99,7 +94,7 @@ impl Play {
             }
             raw.events.clear();
         }
-        self.update_hand(&out, &input, camera, dt);
+        timed("hand", || self.update_hand(&out, &input, camera, dt));
         let perf = (
             self.present.as_str(),
             self.display.frame_ms,
@@ -145,8 +140,10 @@ impl Play {
         people.seen.extend(others);
         self.moving.people = people;
         self.moving.debris = self.blasts.meshes(&self.game);
-        self.gpu
-            .draw_moving(&mut self.moving, &mut self.game, &out.actors, &frame);
+        timed("moving", || {
+            self.gpu
+                .draw_moving(&mut self.moving, &mut self.game, &out.actors, &frame)
+        });
         self.gpu.draw_cracks(&self.game, &out, cmd, &digs);
         #[cfg(feature = "factory")]
         self.gpu.set_breach(self.vui.site_gaps());
@@ -215,34 +212,50 @@ impl Play {
         self.window.request_redraw();
         Ok(())
     }
+}
 
-    fn sync_chunk_diag(&mut self, meshes: &[mw_scene::voxel::ChunkMesh]) {
-        let Some(diag) = self.net.as_ref().map(mw_net::NetSession::chunk_diag) else {
-            return;
-        };
-        if !diag.is_enabled() {
-            return;
-        }
-        diag.set_radii(
-            self.game.view_distance().max(0) as u32,
-            self.game.vertical_view().max(0) as u32,
-        );
-        if !meshes.is_empty() {
-            let keys: Vec<[mw_world::Coord; 3]> = meshes.iter().map(|m| m.key).collect();
-            self.game.mark_chunks_uploaded(&keys);
-        }
-        let events = self.game.drain_chunk_diag_events();
-        if !events.is_empty() {
-            let updates: Vec<_> = events
-                .into_iter()
-                .map(|ev| match ev {
-                    mw_stream::StreamDiagEvent::Stage(pos, st) => (pos, Some(map_stream_stage(st))),
-                    mw_stream::StreamDiagEvent::Removed(pos) => (pos, None),
-                })
-                .collect();
-            diag.apply_updates(&updates);
-        }
+/// 加载页在消费第一批区块前挂接，游戏里跟随开发者开关。
+pub(super) fn begin_chunk_diag(
+    game: &mut VoxelGame,
+    net: Option<&mw_net::NetSession>,
+    hosting: bool,
+) {
+    crate::probe::session(net, hosting);
+    let on = net.is_some_and(|n| n.chunk_diag().is_enabled());
+    if game.chunk_diag_enabled() != on {
+        game.set_chunk_diag_enabled(on);
     }
+}
+
+/// 在真正提交网格之后，把本帧的阶段变化和卸载一起交给现场记录。
+pub(super) fn sync_chunk_diag(
+    game: &mut VoxelGame,
+    net: Option<&mw_net::NetSession>,
+    meshes: &[mw_scene::voxel::ChunkMesh],
+) {
+    let Some(diag) = net.map(mw_net::NetSession::chunk_diag) else {
+        return;
+    };
+    if !game.chunk_diag_enabled() {
+        return;
+    }
+    diag.set_radii(
+        game.view_distance().max(0) as u32,
+        game.vertical_view().max(0) as u32,
+    );
+    if !meshes.is_empty() {
+        let keys: Vec<_> = meshes.iter().map(|m| m.key).collect();
+        game.mark_chunks_uploaded(&keys);
+    }
+    let updates: Vec<_> = game
+        .drain_chunk_diag_events()
+        .into_iter()
+        .map(|ev| match ev {
+            mw_stream::StreamDiagEvent::Stage(pos, st) => (pos, Some(map_stream_stage(st))),
+            mw_stream::StreamDiagEvent::Removed(pos) => (pos, None),
+        })
+        .collect();
+    diag.apply_updates(&updates);
 }
 
 const fn map_stream_stage(st: mw_stream::StreamChunkStage) -> mw_net::optrace::chunks::ChunkStage {

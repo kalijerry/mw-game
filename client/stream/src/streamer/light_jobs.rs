@@ -192,11 +192,12 @@ impl ChunkStreamer {
         let ready = self.waiting_light.ready.keys().copied();
         let order = LightOrder::new(ready, cursor, |p| self.light_order(p));
         let mut parked = 0;
-        let mut budget = self.depth.per_frame(self.cfg.max_snapshots);
+        let max_lighting = self.max_lighting();
+        let (base, threads) = (self.cfg.max_snapshots, self.cfg.threads);
+        let mut budget = (self.depth).batch(base, threads, max_lighting, self.lighting.len());
         let (mut handled, mut misses) = (0, 0);
         let time = Budget::new(self.depth.time_per_frame(SNAPSHOT_BUDGET));
         let scan = Budget::new(self.depth.time_per_frame(MISS_BUDGET));
-        let max_lighting = self.max_lighting();
         let (edited, resume) = (order.edited, order.resume);
         let mut batch: Vec<crate::pool::Job> = Vec::new();
         for (i, pos) in order.turn() {
