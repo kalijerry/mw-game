@@ -3813,6 +3813,7 @@ ui.site.act.print_data_shop = 图纸：数据机房（25×17）
 ui.site.act.print_bio_shop = 生物制造车间
 ui.site.act.print_additive_shop = 增材车间
 ui.site.act.print_nano_shop = 图纸：纳米碳车间
+ui.site.act.print_ceramic_shop = 图纸：陶瓷车间
 ui.site.act.print_composite_shop = 图纸：复合材料车间
 ui.site.act.print_beam_line_hall = 图纸：离子注入束线
 ui.site.act.print_beam_long_hall = 图纸：同位素长直线

@@ -3813,6 +3813,7 @@ ui.site.act.print_data_shop = Plan: server room (25×17)
 ui.site.act.print_bio_shop = Bio Shop
 ui.site.act.print_additive_shop = Additive Shop
 ui.site.act.print_nano_shop = Plan: nanocarbon shop
+ui.site.act.print_ceramic_shop = Print: ceramics hall
 ui.site.act.print_composite_shop = Plan: composite shop
 ui.site.act.print_beam_line_hall = Plan: implant line
 ui.site.act.print_beam_long_hall = Plan: isotope line

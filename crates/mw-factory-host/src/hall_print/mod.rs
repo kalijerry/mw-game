@@ -14,6 +14,7 @@ mod bio;
 mod car_hall;
 mod car_shop;
 mod cement_shop;
+mod ceramic;
 mod chip;
 mod chip_shop;
 mod composite;
