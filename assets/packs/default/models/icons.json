@@ -1451,6 +1451,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:checked_flat",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:cheese",
       "texture": "item/parcel"
     },
@@ -3099,6 +3103,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:diode_chip",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dirt",
       "texture": "item/dirt"
     },
@@ -4107,8 +4115,32 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:film_hr_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_hr_diode",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_hr_gas",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:film_polyethylene",
       "texture": "item/film_polyethylene"
+    },
+    {
+      "key": "base:film_split_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_split_diode",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_split_gas",
+      "texture": "item/parcel"
     },
     {
       "key": "base:filter_card",
@@ -4140,6 +4172,10 @@
     },
     {
       "key": "base:filter_t3",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:fine_blank",
       "texture": "item/parcel"
     },
     {
@@ -4467,6 +4503,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:gas_tube",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:gate_address_book",
       "texture": "item/parcel"
     },
@@ -4785,6 +4825,10 @@
     {
       "key": "base:grog",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ground_blank",
+      "texture": "item/parcel"
     },
     {
       "key": "base:guide_book",
@@ -5547,6 +5591,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:lens_ar",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:lens_scrap",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:letter",
       "texture": "item/parcel"
     },
@@ -5617,6 +5669,10 @@
     {
       "key": "base:lithium_salt",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:litho_objective",
+      "texture": "item/parcel"
     },
     {
       "key": "base:locator_chip",
@@ -6261,6 +6317,14 @@
     {
       "key": "base:omni_instrument",
       "texture": "item/omni_instrument"
+    },
+    {
+      "key": "base:optical_batch",
+      "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:optical_blank",
+      "texture": "item/parcel"
     },
     {
       "key": "base:optical_fiber",
@@ -7263,6 +7327,18 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:polish_slurry",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:polished_flat",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:polishing_powder",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:pollen_cluster",
       "texture": "item/parcel"
     },
@@ -7799,6 +7875,10 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:quartz_crucible",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:quest_book",
       "texture": "item/parcel"
     },
@@ -8136,6 +8216,18 @@
     },
     {
       "key": "base:resonance_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:resonator_crystal",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:resonator_diode",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:resonator_gas",
       "texture": "item/parcel"
     },
     {
@@ -9689,6 +9781,10 @@
     {
       "key": "base:thread_alloy",
       "texture": "item/wire"
+    },
+    {
+      "key": "base:ti_sapphire",
+      "texture": "item/iron_ore"
     },
     {
       "key": "base:tin_ore",

@@ -10,6 +10,7 @@
 mod altar_field;
 mod altar_later;
 mod altar_rites;
+mod altar_summon;
 mod altar_view;
 mod arm;
 mod arm_codec;

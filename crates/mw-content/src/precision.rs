@@ -16,6 +16,17 @@ pub struct Graded {
     pub scrap: &'static str,
 }
 
+/// 激光工位的产品和它的废件。只对照到激光的机器生效，合格数由光路精度定
+/// （分档见 `mw_yield::ALIGNMENT`）；同样的东西在别的机器上做不受影响。
+pub const BEAM_GRADED: &[(&str, &str)] = &[
+    ("checked_flat", "lens_scrap"),
+    ("gear_steel", "gating_scrap"),
+    ("gear_titanium", "gating_scrap"),
+    ("pipe", "gating_scrap"),
+    ("laser_source", "gating_scrap"),
+    ("data_card", "gating_scrap"),
+];
+
 /// 全部分级产品。
 pub const GRADED: &[Graded] = &[
     // 热障涂层：五档铸造厂喷坏八分之一，坏件回炉。

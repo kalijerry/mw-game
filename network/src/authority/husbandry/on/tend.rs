@@ -219,6 +219,11 @@ pub(in crate::authority) fn run(
         )?;
         st.players.commit_stage(stage, world_now);
     }
+    let signal = match outcome {
+        AnimalUse::Milked { .. } | AnimalUse::Sheared { .. } => Some("husbandry:collect"),
+        AnimalUse::Bred { .. } => Some("husbandry:bred"),
+        _ => None,
+    };
     let partner = pending_spawn
         .is_some()
         .then(|| find_partner(&draft, &actors, (actor_id, &species, pos_mm), world_now))
@@ -235,6 +240,9 @@ pub(in crate::authority) fn run(
                     .register_juvenile(baby_id, &baby_species, world_now);
             }
         }
+    }
+    if let Some(key) = signal {
+        crate::authority::quest::watch::signal(st, player, key, 1);
     }
     Ok(receipt)
 }

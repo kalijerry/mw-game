@@ -29,7 +29,12 @@ fn polysilicon_becomes_chips() {
     hall.run(120_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!((view.devices, view.cleanliness), (12, 100), "{view:?}");
-    load(&mut hall, &[("polysilicon", 4), ("mask_blank", 2)], &fluids);
+    let goods = [
+        ("polysilicon", 4),
+        ("quartz_crucible", 2),
+        ("mask_blank", 2),
+    ];
+    load(&mut hall, &goods, &fluids);
     hall.run(240_000);
     let view = hall.state.plant_view(TERMINAL).unwrap();
     assert_eq!(hall.output(out, "chip_g2"), 64, "{view:?}");

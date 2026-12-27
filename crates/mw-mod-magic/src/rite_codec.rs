@@ -6,7 +6,7 @@ use mw_rites::{EnvAltar, RiteState};
 use mw_runtime::sites::world_link::Outbox;
 use std::collections::BTreeMap;
 
-const VERSION: u8 = 7;
+const VERSION: u8 = 8;
 
 fn put_str(out: &mut Vec<u8>, s: &str) {
     out.extend((s.len() as u16).to_le_bytes());
@@ -42,6 +42,7 @@ pub(crate) fn encode_altar(a: &RiteAltar) -> Vec<u8> {
     out.extend(a.tempo_left_ms.to_le_bytes());
     out.extend(a.tempo_radius.to_le_bytes());
     encode_field(&mut out, &a.field);
+    out.extend(a.field.summon.bytes());
     out
 }
 
@@ -131,6 +132,7 @@ impl Reader<'_> {
         }
         let out = Outbox::decode_from(&mut self.0)?;
         Ok(Field {
+            summon: Default::default(),
             out,
             wait_ms,
             scan,
@@ -145,7 +147,8 @@ impl Reader<'_> {
 
 pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
     let mut r = Reader(bytes);
-    if r.u8()? != VERSION {
+    let version = r.u8()?;
+    if !matches!(version, 7 | VERSION) {
         return Err("存档版本不符".into());
     }
     let len = r.u32()? as usize;
@@ -174,7 +177,10 @@ pub(crate) fn decode_altar(bytes: &[u8]) -> Result<RiteAltar, String> {
     let bounty_radius = r.u32()?;
     let tempo_left_ms = u64::from_le_bytes(r.take(8)?.try_into().unwrap());
     let tempo_radius = r.u32()?;
-    let field = r.field()?;
+    let mut field = r.field()?;
+    if version == VERSION {
+        field.summon = crate::altar_summon::Summon::read(r.take(10)?)?;
+    }
     if !r.0.is_empty() {
         return Err("存档有多余字节".into());
     }
