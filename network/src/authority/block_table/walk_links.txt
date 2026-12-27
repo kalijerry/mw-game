@@ -148,6 +148,7 @@ link	base:alum_profile_press_t4	3ff
 link	base:animal_capstan	c00003ff
 link	base:annealing_furnace	c00003ff
 link	base:annealing_lehr	3ff
+link	base:anodize_bath	c00003ff
 link	base:anvil	3ff
 link	base:apiary_industrial_t3	c00003ff
 link	base:apiary_wood	c00003ff
@@ -578,6 +579,7 @@ link	base:chest_vacuum	c00003ff
 link	base:chiller_brine_t4	c00003ff
 link	base:chiller_water_t4	c00003ff
 link	base:chimney	c00003ff
+link	base:chrome_bath	c00003ff
 link	base:claim_boundary	c00003ff
 link	base:clay	c0000000
 link	base:cleanroom_ceiling	c00003ff
@@ -779,6 +781,7 @@ link	base:deco_vault_plinth	3ff
 link	base:deco_void_glass_block	800003ff
 link	base:deco_wall	c00003ff
 link	base:deep_stone	c0000000
+link	base:degrease_tank	c00003ff
 link	base:dense_atlas_terminal	c00003ff
 link	base:dense_compressor	3ff
 link	base:dense_core_unsealer	c00003ff
@@ -1274,6 +1277,7 @@ link	base:nano_etch_t6	3ff
 link	base:nano_spinner_t6	3ff
 link	base:nano_wash_long_t6	3ff
 link	base:nano_wash_short_t6	3ff
+link	base:nickel_bath	c00003ff
 link	base:node_core	c00003ff
 link	base:notice_board	3ff
 link	base:nursery_t2	c00003ff
@@ -1344,6 +1348,7 @@ link	base:pcb_tester_neural	3ff
 link	base:pcb_tester_t4	3ff
 link	base:pcb_tester_t5	3ff
 link	base:permafrost	c0000000
+link	base:pickle_tank	c00003ff
 link	base:picture_frame	3ff
 link	base:pipe_check	3ff
 link	base:pipe_direct	c00003ff
@@ -1492,6 +1497,7 @@ link	base:quench_tower	3ff
 link	base:quest_observe_station	c00003ff
 link	base:quest_submit_station	c00003ff
 link	base:rack_cabinet	c00003ff
+link	base:rack_hoist	c00003ff
 link	base:rain_catcher	c00003ff
 link	base:rb_builder_course_t6	3ff
 link	base:rb_builder_line_t6	3ff
@@ -1591,6 +1597,7 @@ link	base:resolver_stab_ring_t3	c00003ff
 link	base:resolver_status_panel	c00003ff
 link	base:rift_stone	c0000000
 link	base:ring_injector	3ff
+link	base:rinse_tank	c00003ff
 link	base:ritual_altar	3ff
 link	base:ritual_circle_mark	3ff
 link	base:ritual_circle_r3	3ff
@@ -1642,6 +1649,7 @@ link	base:scaffold	3ff
 link	base:scarecrow	3ff
 link	base:scrap_conveyor	3ff
 link	base:scrap_sorter	3ff
+link	base:seal_tank	c00003ff
 link	base:seed_extractor_t1	c00003ff
 link	base:seed_loader	3ff
 link	base:semifluid_generator_t1	c00003ff
@@ -2158,3 +2166,4 @@ link	base:yellowroom_ceiling	c00003ff
 link	base:yellowroom_floor	c00003ff
 link	base:yellowroom_wall	c00003ff
 link	base:yellowroom_window	800003ff
+link	base:zinc_bath	c00003ff

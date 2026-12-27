@@ -4,10 +4,10 @@
 
 use crate::whole_machines::{parts, Entry, Good, Topic};
 
-/// 电气时代的工位用铝和电路板，造得出飞机用的铝板就造得出设备。
+/// 电气时代的工位用氧化处理过的铝板和电路板。
 const fn early(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 3] {
     [
-        ("plate_aluminum", plates),
+        ("anodized_plate", plates / 2),
         ("gear_aluminum", gears),
         ("circuit", boards),
     ]
