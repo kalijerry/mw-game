@@ -73,7 +73,7 @@ impl FactoryState {
     /// 管子、管边的驱动件和储罐。
     fn pipes_ride(&self, block: BlockId) -> bool {
         let pipes = self.conduits.blocks();
-        let drive = |p: Part| !p.is_route() && p != Part::TransferNode;
+        let drive = |p: Part| !p.is_route() && !p.is_transfer();
         self.tanks.is_tank_block(block)
             || pipes.get(block).is_some_and(|(f, _)| f != Family::Cable)
             || pipes.part(block).is_some_and(drive)

@@ -1,7 +1,6 @@
 //! 分片装配：把工业类内容分片里的物品与配方追加到物品表尾部，不改变已有编号。
 //!
-//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。
-//! 配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
+//! 只接入 `kind = "item"` 条目；`material` 不是可持有物，方块与机器本体需要贴图和编号策略，均不在此装配。配方只在输入输出都已登记时接入，其余跳过并计入报告。机器配方的能耗与工时取自 [`balance`] 的暂定平衡表，编号带 `shardm_` 前缀。
 
 use std::collections::BTreeSet;
 
@@ -48,7 +47,7 @@ mod refinery_recipes;
 mod replaced;
 mod report;
 mod research_recipes;
-mod retired;
+pub(crate) mod retired;
 mod set_recipes;
 mod shell_era;
 mod shell_recipes;
@@ -82,6 +81,7 @@ pub use forging_recipes::{
 };
 pub use fuel_recipes::fuel_recipes;
 pub use groups::{ShardGroup, ENDGAME_GROUPS, INDUSTRY_GROUPS, MAGIC_GROUPS, WORLDEXT_GROUPS};
+pub use lab_recipes::sample_byproducts;
 pub use mix_recipes::{mix_byproducts, mix_recipes, CENTRIFUGE_STATION, MIXER_STATION};
 pub use ore_grade_recipes::{
     ore_grade_byproducts, ore_grade_recipes, CoreMetalPath, CORE_METAL_PATHS,

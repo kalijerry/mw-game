@@ -98,8 +98,9 @@ pub const CLASS_BREATH: &str = "breath";
 /// 效果类：熔岩与着火伤害减免（百分比）。
 pub const CLASS_FIRE: &str = "fire";
 /// 能戴进护符槽的魔法护符物品与效果。
-const MAGIC_CHARMS: [(&str, &str, u32); 4] = [
+const MAGIC_CHARMS: [(&str, &str, u32); 5] = [
     ("base:charm_shield", CLASS_SHIELD, 1),
+    ("base:charm_magnet", CLASS_PULL, 3),
     ("base:charm_reach", CLASS_REACH, 2),
     ("base:charm_nourish", CLASS_NOURISH, 1),
     ("base:potion_breath", CLASS_BREATH, 200),
