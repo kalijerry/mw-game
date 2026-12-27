@@ -14684,7 +14684,8 @@
         "side": "tech_hull_control_radar_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "dispatch_controller"
     },
     "base:dispatch_relay": {
       "emission": 0.35,
@@ -18011,7 +18012,8 @@
         "side": "tech_hull_machine_tank_teal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "field_buffer"
     },
     "base:film_coater_t5": {
       "emission": 0.35,
@@ -21141,13 +21143,15 @@
       "faces": {
         "all": "tech_hull_shell_violet"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gravity_anchor"
     },
     "base:gravity_anchor_t2": {
       "faces": {
         "all": "tech_hull_shell_violet_t2"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gravity_anchor_t2"
     },
     "base:gravity_press": {
       "emission": 0.35,
@@ -21157,7 +21161,8 @@
         "side": "tech_hull_machine_crystal_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "gravity_press"
     },
     "base:greenhouse_port_fluid": {
       "emission": 0.35,
@@ -21743,7 +21748,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "helium_refrigerator_t6"
     },
     "base:helium_separator_t6": {
       "emission": 0.35,
@@ -28864,7 +28870,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "plant_terminal_beam"
     },
     "base:plant_terminal_bio": {
       "emission": 0.35,
@@ -33944,7 +33951,8 @@
         "side": "tech_hull_machine_lines_crystal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "sc_magnet"
     },
     "base:scaffold": {
       "faces": {
@@ -58857,7 +58865,8 @@
         "side": "tech_pearl_machine_screen_teal",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "works_desk"
     },
     "base:works_dust_catcher": {
       "emission": 0.35,
@@ -58878,7 +58887,8 @@
         "side": "tech_pearl_machine_box_in_teal",
         "up": "tech_pearl_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "works_gate"
     },
     "base:works_hot_stove": {
       "emission": 0.35,
