@@ -18,7 +18,6 @@ fn priority_and_partition_change_over_the_wire_and_stay_on_the_disk() {
     let partition = VaultOp::Gear(GearOp::DiskPartition { bay: 0 });
     assert!(!host.vault_apply(RACK, &priority), "空盘位没有可改的");
 
-    let net = &mut host.vault.as_mut().unwrap().net;
     let items = st.players.registry();
     let blank = mw_items::ItemStack::new(items.id("vault_disk_1").unwrap(), 1);
     let mut disk = mw_vault_host::stack_disk(items, blank).unwrap();
