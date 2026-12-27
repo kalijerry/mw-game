@@ -59,6 +59,7 @@ impl FactoryState {
         out.extend(self.launch.apply(world, events));
         self.datacenters.apply(events);
         self.beams.apply(events);
+        self.apply_hot_line(world, events);
         self.antimatter.apply(events);
         self.neural_racks.apply(events);
         out.extend(
@@ -175,6 +176,7 @@ impl FactoryState {
         self.catalyst_forges.relink(&self.industry.shop.factory);
         self.warp_gates.relink(&self.industry.shop.factory);
         self.gravity.relink(&self.industry.shop.factory);
+        self.hot_line.relink(&self.industry.shop.factory);
         let target = self.industry.now_ms().saturating_add(dt_ms);
         self.sync_camera_loads();
         self.sync_site_loads();

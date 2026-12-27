@@ -174,7 +174,7 @@
       "name": "特种钢精炼",
       "chain": "氩氧脱碳 → 真空脱气 → 连铸 → 控轧 → 热处理",
       "quests": {"step": 4, "process": 7, "line": 4, "plant": 1},
-      "state": "没有",
+      "state": "部分",
       "issue": 5280
     },
     {
