@@ -1,7 +1,7 @@
 //! 工艺窗口接进厂房：按终端里的工艺卡改这条配方的良率、耗时和用电。
 //!
-//! 规则在 `mw_process_window`。没声明窗口的配方不受影响；声明了窗口而没有卡时，
-//! 耗时用电照旧、出八分之七。
+//! 规则在 `mw_process_window`。没声明窗口的配方不受影响；声明了窗口而没有卡、或机台没接到
+//! 工艺库时，耗时用电照旧、出八分之七。
 
 use mw_machine::Recipe;
 use mw_plant_line::{GroupId, TICK_MS};
@@ -14,7 +14,7 @@ use crate::catalog::{Catalog, DeviceSpec};
 use crate::site::PlantSite;
 
 /// 卡和窗口按“设备型号#配方号”记。
-fn key(spec: &DeviceSpec) -> String {
+pub(crate) fn key(spec: &DeviceSpec) -> String {
     format!("{}#{}", spec.model, spec.recipe.id)
 }
 
@@ -24,15 +24,22 @@ pub(crate) fn window_of(spec: &DeviceSpec) -> Window {
 }
 
 impl Hall {
+    /// 这种机台现在用得上的卡：存着卡，并且整组接到了工艺库。
+    fn applied(&self, spec: &DeviceSpec) -> Option<Card> {
+        let key = key(spec);
+        let linked = spec.window && self.linked.contains(&key);
+        self.cards.card(&key).copied().filter(|_| linked)
+    }
+
     pub(super) fn window_reading(&self, spec: &DeviceSpec) -> Reading {
-        let card = self.cards.card(&key(spec));
+        let card = self.applied(spec);
         card.map_or(UNTUNED, |c| c.effect().yield_reading)
     }
 
     /// 装进生产线的那份配方：有卡时按卡改耗时和每刻用电。
     pub(super) fn tuned(&self, spec: &DeviceSpec) -> Recipe {
         let mut recipe = spec.recipe.clone();
-        let Some(card) = self.cards.card(&key(spec)).filter(|_| spec.window) else {
+        let Some(card) = self.applied(spec) else {
             return recipe;
         };
         let effect = card.effect();
@@ -69,7 +76,7 @@ impl PlantSite {
         Some(Window::of(&key(spec)).trial(settings))
     }
 
-    /// 把参数固化进 `terminal` 这间厂房的工艺卡。没有这间厂房、设备没有窗口、
+    /// 把参数固化进 `terminal` 这间厂房的工艺卡。没有这间厂房或厂房里没有工艺库、设备没有窗口、
     /// 或分数不够时返回 `None`，什么都不改。
     pub fn fix_card(
         &mut self,
@@ -81,6 +88,9 @@ impl PlantSite {
         let spec = self.windowed(device)?.clone();
         let card = Card::fix(Window::of(&key(&spec)), settings, goal)?;
         let hall = self.halls.get_mut(&terminal)?;
+        if !hall.has_library(&self.catalog) {
+            return None;
+        }
         hall.cards.store(&key(&spec), card);
         hall.retune(&self.catalog, &spec);
         Some(card)

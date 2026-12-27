@@ -5,8 +5,8 @@ mod hall_kit;
 
 use clean_hall::{build, load, out, TERMINAL};
 use hall_kit::Hall;
-use mw_machine::Machine;
-use mw_world::BlockPos;
+use mw_machine::{machine_bodies::hulls, Machine};
+use mw_world::{BlockPos, BlockRegistry};
 
 /// 4 份多晶硅拉 2 根晶锭（氢 200）；切成 8 片；洗 2 批（水 400）；掺杂 4 批；镀膜 2 批（氧 200）；
 /// 写 2 张掩模版；曝光 2 批（每批 4 片、1 张版，水 800）；刻蚀 8 批（氢 400），刻蚀机有工艺窗口，没固化工艺卡时每批 8 枚出 7 枚，共 56 枚。
@@ -167,6 +167,50 @@ fn tungsten_and_assembly_close_their_loops() {
 /// 同样 8 片，试产吃掉 1 片，剩下 7 片每片出满 8 枚，共 56 枚（不固化时 7 片只出 49 枚）。
 #[test]
 fn a_fixed_card_brings_the_etchers_back_to_full_yield() {
+    assert_eq!(chips_with_a_fixed_card(false), 56);
+}
+
+/// 数据线少铺一台：这一种刻蚀机整组用不上卡，7 片各出 7 枚。
+#[test]
+fn a_card_is_unused_until_every_etcher_is_connected() {
+    assert_eq!(chips_with_a_fixed_card(true), 49);
+}
+
+/// 工艺库放在刻蚀机顶上，数据线沿顶面铺过去；`skip` 时最后一台顶上不铺。
+fn wire_up(hall: &mut Hall, skip: bool) {
+    let etcher = hall.reg.lookup("base:wafer_etcher_t5").unwrap();
+    let is_etcher = |hall: &Hall, p: BlockPos| {
+        let here = mw_world::BlockAccess::block(&hall.world, p);
+        here.is_some_and(|b| hall.reg.state(b).map(|s| s.first) == Some(etcher))
+    };
+    let mut cells = Vec::new();
+    for (x, y, z) in (1..80).flat_map(|x| (1..8).flat_map(move |y| (1..40).map(move |z| (x, y, z))))
+    {
+        let p = BlockPos::new(x, y, z);
+        if is_etcher(hall, p) {
+            cells.push(p);
+        }
+    }
+    assert_eq!(cells.len(), 2);
+    cells.sort_by_key(|p| p.x);
+    let hull = hulls()
+        .iter()
+        .find(|h| h.block == "wafer_etcher_t5")
+        .unwrap();
+    let [wide, high, _] = hull.size.map(mw_world::coord);
+    let (top, z) = (cells[0].y + high, cells[0].z);
+    // 从第一台的西沿铺到最后一台的东沿；漏接时只铺到第一台顶上。
+    let west = cells[0].x - mw_world::coord(hull.home()[0]);
+    let last = cells[usize::from(!skip)].x - mw_world::coord(hull.home()[0]);
+    let end = last + wide - 1;
+    hall.put(BlockPos::new(west, top, z), "process_library");
+    for x in west + 1..=end {
+        hall.put(BlockPos::new(x, top, z), "data_line");
+    }
+    hall.flush();
+}
+
+fn chips_with_a_fixed_card(skip: bool) -> u32 {
     let mut hall = Hall::open(None);
     let devices = [
         "crystal_puller_t5+wafer_saw_t5+wafer_cleaner_t5+wafer_cleaner_t5+plant_control+plant_power",
@@ -180,6 +224,7 @@ fn a_fixed_card_brings_the_etchers_back_to_full_yield() {
     ];
     let names = fluids.map(|f| f.0);
     let out = out(build(&mut hall, "plant_terminal_wafer", &names, &devices));
+    wire_up(&mut hall, skip);
     hall.run(120_000);
     let window = mw_process_window::Window::of("wafer_etcher_t5#2");
     let start = hall.state.process_bench(TERMINAL).unwrap().settings;
@@ -210,6 +255,5 @@ fn a_fixed_card_brings_the_etchers_back_to_full_yield() {
         .press_site(TERMINAL, "proc_fix_material")
         .unwrap();
     hall.run(240_000);
-    let view = hall.state.plant_view(TERMINAL).unwrap();
-    assert_eq!(hall.output(out, "chip_g2"), 56, "{view:?}");
+    hall.output(out, "chip_g2")
 }

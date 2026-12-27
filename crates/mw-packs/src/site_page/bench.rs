@@ -42,6 +42,12 @@ pub fn add_bench(page: &mut SitePage, view: &BenchView) {
             row("proc_hint", SiteValue::Key(hint(h).into()));
         }
     }
+    let link = match (view.library, view.linked) {
+        (false, _) => "proc_no_library",
+        (true, false) => "proc_unlinked",
+        (true, true) => "proc_linked",
+    };
+    row("proc_link", SiteValue::Key(link.into()));
     match view.card {
         Some(card) => {
             row("proc_card", SiteValue::Key(goal(card.goal).into()));

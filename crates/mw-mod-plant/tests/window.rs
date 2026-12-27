@@ -6,17 +6,24 @@ use mw_mod_plant::PlantSite;
 use mw_plant_line::Res;
 use mw_process_window::{Goal, Settings, Window};
 use mw_world::{BlockPos, WorldEvent, AIR};
-use plant_kit::{built_with, catalog, run, Grid, Io, TERM, TERMINAL};
+use plant_kit::{built_with, catalog, p, run, Grid, Io, LIBRARY, TERM, TERMINAL};
 
-/// 只看窗口，不看洁净度。
+/// 只看窗口，不看洁净度；工艺库放在两台设备中间。
 fn windowed() -> (Grid, PlantSite) {
+    windowed_with(Some(p(2, 0, 2)))
+}
+
+fn windowed_with(library: Option<BlockPos>) -> (Grid, PlantSite) {
     let mut kit = catalog();
     for device in &mut kit.devices {
         device.graded = false;
         device.window = true;
         device.scrap = Some(30);
     }
-    let (world, mut site) = built_with(kit);
+    let (mut world, mut site) = built_with(kit);
+    if let Some(at) = library {
+        world.set(&mut site, at, LIBRARY);
+    }
     run(&world, &mut site, &mut Io::default(), 120_000);
     (world, site)
 }
@@ -96,4 +103,18 @@ fn the_card_survives_a_save() {
     loaded.on_events(&world, &[event]);
     assert_eq!(loaded.card(TERM, 0), Some(card));
     assert_eq!(loaded.save(), bytes);
+}
+
+#[test]
+fn without_a_library_nothing_is_fixed() {
+    let (_, mut site) = windowed_with(None);
+    assert_eq!(site.fix_card(TERM, 0, centre(), Goal::Speed), None);
+}
+
+/// 工艺库只挨着一台：这一种设备整组用不上卡，仍出八分之七。
+#[test]
+fn one_unconnected_machine_leaves_the_whole_kind_without_the_card() {
+    let (world, mut site) = windowed_with(Some(p(2, 0, 0)));
+    assert!(site.fix_card(TERM, 0, centre(), Goal::Material).is_some());
+    assert_eq!(batch(&world, &mut site, 20_000), (7, 1));
 }

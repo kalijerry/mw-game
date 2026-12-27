@@ -44,6 +44,10 @@ pub enum BenchOp {
 /// 调参台上要显示的内容。
 #[derive(Clone, Debug)]
 pub struct BenchView {
+    /// 厂房里有没有工艺库；没有就固化不了卡。
+    pub library: bool,
+    /// 选中的这种机台是不是整组接到了工艺库。
+    pub linked: bool,
     /// 当前设备的型号。
     pub model: String,
     /// 这间厂房里有窗口的设备有几种。
@@ -113,13 +117,18 @@ impl PlantSite {
     /// `terminal` 这间厂房的调参台；里面没有带窗口的设备为 `None`。
     pub fn bench(&self, terminal: BlockPos) -> Option<BenchView> {
         let (bench, kinds) = self.benched(terminal)?;
+        let spec = self.catalog.devices.get(bench.device)?;
+        let hall = self.halls.get(&terminal)?;
+        let window_key = crate::hall::window_key(spec);
         Some(BenchView {
-            model: self.catalog.devices.get(bench.device)?.model.clone(),
+            model: spec.model.clone(),
             kinds: kinds.len(),
             settings: bench.settings,
             trial: bench.trial,
             card: self.card(terminal, bench.device),
             waiting: bench.waiting,
+            library: hall.has_library(&self.catalog),
+            linked: hall.linked.contains(&window_key),
         })
     }
 
@@ -135,7 +144,11 @@ impl PlantSite {
                 value.is_some_and(|&v| if up { v < DIAL_MAX } else { v > 0 })
             }
             BenchOp::Trial => !bench.waiting,
-            BenchOp::Fix(_) => bench.trial.is_some_and(|t| t.score >= CARD_SCORE),
+            BenchOp::Fix(_) => {
+                let good = bench.trial.is_some_and(|t| t.score >= CARD_SCORE);
+                let hall = self.halls.get(&terminal);
+                good && hall.is_some_and(|h| h.has_library(&self.catalog))
+            }
         }
     }
 

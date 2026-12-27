@@ -16,8 +16,10 @@ use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
 use mw_plant_parts::Rigs;
 mod conditions;
+mod library;
 mod window;
-pub(crate) use window::window_of;
+pub use library::{DATA_LINE, LIBRARY};
+pub(crate) use window::{key as window_key, window_of};
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
@@ -64,6 +66,8 @@ pub(crate) struct Hall {
     pub crew: Crew,
     /// 固化在这台终端里的工艺卡。
     pub cards: Library,
+    /// 整组接到工艺库的机台种类，只有它们用得上卡；清点时重算，不入档。
+    pub linked: BTreeSet<String>,
     /// 终端上调参台的状态，不入档。
     pub bench: Option<crate::bench::Bench>,
     /// 读档后等设备装好再接回的生产状态。
@@ -111,6 +115,7 @@ impl Hall {
             aisles: Aisles::default(),
             crew: Crew::default(),
             cards: Library::default(),
+            linked: BTreeSet::new(),
             bench: None,
             saved_line: None,
             power: None,
@@ -186,6 +191,8 @@ impl Hall {
         let idle = idle.iter().filter_map(|&i| catalog.devices.get(i));
         self.line
             .hold(idle.flat_map(|d| inputs(&d.recipe)).map(|i| i.0).collect());
+        let before = std::mem::take(&mut self.linked);
+        self.linked = self.linked_kinds(catalog, &devices);
         for (&pos, index) in &self.devices {
             if devices.get(&pos) != Some(index) {
                 self.line.remove_device(key(pos));
@@ -204,6 +211,7 @@ impl Hall {
             }
         }
         self.devices = devices;
+        self.relink(catalog, &before);
     }
 
     pub(crate) fn filter_draw(&self) -> u64 {
