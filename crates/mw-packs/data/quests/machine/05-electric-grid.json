@@ -1,0 +1,148 @@
+{
+  "chapters": [
+    {
+      "id": "machine:electric_grid",
+      "title": {
+        "zh": "电气时代：配电",
+        "en": "Electric era: distribution"
+      },
+      "group": {
+        "zh": "时代",
+        "en": "Eras"
+      },
+      "icon": "transformer_t4",
+      "order": 53
+    }
+  ],
+  "quests": [
+    {
+      "id": "machine:trunk",
+      "chapter": "machine:electric_grid",
+      "title": {
+        "zh": "拉主干",
+        "en": "Trunk line"
+      },
+      "desc": {
+        "zh": "用四档电缆把发电区和铝厂连起来。先量距离，主干拉一次到位。",
+        "en": "Run tier 4 cable from the generators to the plant. Measure first and lay the trunk once."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "cable_t4",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_rubber",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:cutter",
+      "chapter": "machine:electric_grid",
+      "title": {
+        "zh": "线缆钳",
+        "en": "Cable cutter"
+      },
+      "desc": {
+        "zh": "线缆钳拆掉一格电缆，两侧立刻分成两张网。检修和分区都靠它。",
+        "en": "The cutter removes one cable block and splits the grid in two, for maintenance and zoning."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "machine:trunk"
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "cable_cutter",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "machine:store",
+      "chapter": "machine:electric_grid",
+      "title": {
+        "zh": "削峰储能",
+        "en": "Buffer storage"
+      },
+      "desc": {
+        "zh": "二级储能柜放在大负载旁边，发电不够时顶一阵。",
+        "en": "A tier 2 cabinet next to heavy loads carries them through short shortfalls."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "requires": [
+        "machine:trunk"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "battery_t2",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "plate_aluminum",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "machine:screen",
+      "chapter": "machine:electric_grid",
+      "title": {
+        "zh": "挂信息屏",
+        "en": "Status screens"
+      },
+      "desc": {
+        "zh": "信息屏拼成一面墙，分给附近的发电设备。设备停了，屏会变色。",
+        "en": "Screens form a wall shared among nearby generators and change color when one stops."
+      },
+      "pos": [
+        2,
+        1
+      ],
+      "requires": [
+        "machine:store"
+      ],
+      "tasks": [
+        {
+          "type": "place",
+          "block": "info_screen",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "glass",
+          "count": 8
+        }
+      ]
+    }
+  ]
+}

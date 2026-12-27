@@ -13,7 +13,8 @@
      "base:turbine_rotor_iron",
      "base:turbine_rotor_steel",
      "base:turbine_rotor_titanium",
-     "base:turbine_rotor_refractory"
+     "base:turbine_rotor_refractory",
+     "base:turbine_rotor_superalloy"
     ]
    }
   },
@@ -103,6 +104,17 @@
     "best_flow_ml_s": 1600,
     "peak_efficiency_pct": 90,
     "life_hours": 160
+   }
+  },
+  {
+   "id": "base:turbine_rotor_superalloy",
+   "kind": "item",
+   "tier": 6,
+   "fields": {
+    "component": "rotor",
+    "best_flow_ml_s": 3200,
+    "peak_efficiency_pct": 92,
+    "life_hours": 320
    }
   },
   {

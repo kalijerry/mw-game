@@ -91,6 +91,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:annealed_strip",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:anode_block",
       "texture": "item/iron_ore"
     },
@@ -1251,6 +1255,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:cast_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:casting_bed",
       "texture": "item/casting_bed"
     },
@@ -1353,6 +1361,10 @@
     {
       "key": "base:cement_feed",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:ceramic_shell",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:chair",
@@ -3891,6 +3903,14 @@
       "texture": "item/fence_wood"
     },
     {
+      "key": "base:ferrochrome",
+      "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:ferronickel",
+      "texture": "item/iron_ore"
+    },
+    {
       "key": "base:fertilizer",
       "texture": "item/parcel"
     },
@@ -4305,6 +4325,10 @@
     {
       "key": "base:gate_dial_crystal",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:gating_scrap",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:gauge_probe",
@@ -4793,6 +4817,10 @@
     {
       "key": "base:hatch_wood",
       "texture": "item/hatch_wood"
+    },
+    {
+      "key": "base:heating_element",
+      "texture": "item/wire"
     },
     {
       "key": "base:heavy_earth_mix",
@@ -5945,6 +5973,10 @@
     {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
+    },
+    {
+      "key": "base:nickel_master_alloy",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:nickel_matte",
@@ -7691,6 +7723,10 @@
       "texture": "item/copper_ingot"
     },
     {
+      "key": "base:refining_slag",
+      "texture": "item/iron_dust"
+    },
+    {
       "key": "base:refractory_brick",
       "texture": "item/parcel"
     },
@@ -8827,6 +8863,10 @@
       "texture": "item/iron_ore"
     },
     {
+      "key": "base:stainless_strip",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:star_ceramic_dust",
       "texture": "item/iron_dust"
     },
@@ -9077,6 +9117,10 @@
     {
       "key": "base:sulfur",
       "texture": "item/sulfur"
+    },
+    {
+      "key": "base:superalloy_ingot",
+      "texture": "item/copper_ingot"
     },
     {
       "key": "base:superconductor_coil_t5",
@@ -9611,6 +9655,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:turbine_blade",
+      "texture": "item/plate"
+    },
+    {
       "key": "base:turbine_rotor_iron",
       "texture": "item/parcel"
     },
@@ -9620,6 +9668,10 @@
     },
     {
       "key": "base:turbine_rotor_steel",
+      "texture": "item/parcel"
+    },
+    {
+      "key": "base:turbine_rotor_superalloy",
       "texture": "item/parcel"
     },
     {
@@ -10681,6 +10733,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:wax_pattern",
+      "texture": "item/plate"
     },
     {
       "key": "base:wet_coil",
