@@ -33,11 +33,11 @@ fn trials_appear_only_when_the_host_offers_them() {
 
     let groups = vec![
         TrialGroup {
-            id: "travel",
+            id: "visuals",
             trials: vec!["vehicles"],
         },
         TrialGroup {
-            id: "action",
+            id: "map",
             trials: vec!["blast"],
         },
     ];
@@ -46,7 +46,7 @@ fn trials_appear_only_when_the_host_offers_them() {
     let mut list = DrawList::default();
     t.draw(&mut list);
     assert!(!list.texts().any(|x| x == "炸药"), "类别层不平铺场景");
-    assert!(click(&mut t, "生物与爆炸").is_empty());
+    assert!(click(&mut t, "试玩大地图").is_empty());
     assert_eq!(
         click(&mut t, "炸药"),
         vec![TitleAction::OpenTrial { id: "blast" }]
@@ -59,7 +59,7 @@ fn trials_appear_only_when_the_host_offers_them() {
     t.event(&UiEvent::Key(Key::Escape));
     let mut list = DrawList::default();
     t.draw(&mut list);
-    assert!(list.texts().any(|x| x == "载具与远行"));
+    assert!(list.texts().any(|x| x == "画面与光影"));
     assert!(t.event(&UiEvent::Key(Key::Enter)).is_empty());
     assert_eq!(
         t.event(&UiEvent::Key(Key::Enter)),
