@@ -89,7 +89,8 @@ fn merged(
         let part = parse(&file, &fs::read_to_string(&file)?)?;
         add(&mut root, part).map_err(|why| bad(&file, why))?;
     }
-    Ok(Value::Object(root).to_string())
+    // 带缩进输出，和主表一样：有些用例按文本找条目。
+    Ok(format!("{:#}", Value::Object(root)))
 }
 
 #[cfg(test)]

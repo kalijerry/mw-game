@@ -80,6 +80,16 @@ class BasicCheckTest(unittest.TestCase):
         self.assertEqual(basic.extra_checks(data, KNOWN, [], "client", "lint"), [])
         self.assertEqual(basic.extra_checks(["crates/core/src/lib.rs"], KNOWN, [], "client", "test"), [])
 
+    def test_pack_changes_compile_each_feature_alone(self):
+        known = basic.packages()
+        changed = ["crates/mw-packs/src/lib.rs"]
+        commands = [c for _, c in basic.extra_checks(changed, known, ["mw-packs"], "root", "lint")]
+        self.assertIn("", [c[-1] for c in commands])
+        self.assertIn("blocks", [c[-1] for c in commands])
+        self.assertTrue(all(c[1] == "check" and "--no-default-features" in c for c in commands))
+        self.assertEqual(basic.extra_checks(changed, known, ["mw-packs"], "client", "lint"), [])
+        self.assertEqual(basic.extra_checks(["crates/mw-packs/data/x.json"], known, [], "root", "lint"), [])
+
     def test_every_skipped_slow_test_still_exists(self):
         """测试改名后跳过名单会悄悄失效，PR 上就多跑几分钟（改了名要同步改 SLOW）。"""
         listed = basic.subprocess.run(["git", "ls-files", "*.rs"], cwd=basic.ROOT,
