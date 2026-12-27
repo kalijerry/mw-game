@@ -65,6 +65,7 @@ impl FactoryHost {
     }
 
     /// 某坐标机器的窗口内容，带当前工厂域修订；那里没有机器为 `None`。
+    #[cfg(test)]
     pub(in crate::authority) fn window(
         &self,
         pos: [Coord; 3],
@@ -103,7 +104,7 @@ impl FactoryHost {
         // 仓库操作台本身也是一台机器（管道靠这个进出货），玩家打开要看的是仓库页面。
         let bay = self.state.bay_view(at).and_then(|_| self.plant_page(at));
         bay.map(|page| page.encode())
-            .or_else(|| self.window(pos).map(|w| w.encode()))
+            .or_else(|| self.machine_page(at).map(|w| w.encode()))
             .or_else(|| self.state.pipe_window(at, self.rev).map(|w| w.encode()))
             .or_else(|| {
                 self.state
@@ -114,7 +115,7 @@ impl FactoryHost {
             .or_else(|| self.power_page(at, &allowed))
             .or_else(|| Some(self.state.storage_card(at)?.encode()))
             .or_else(|| Some(self.works_page(at)?.encode()))
-            .or_else(|| Some(mw_packs::endgame_page(&self.state.endgame_view(at)?).encode()))
+            .or_else(|| Some(self.endgame_page(at)?.encode()))
             .or_else(|| {
                 let sites = self.state.sites.as_ref()?;
                 let mut page = mw_packs::describe_site(sites.sim(), pos)?;

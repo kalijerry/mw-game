@@ -21,7 +21,6 @@ pub(crate) const BREEDING: &[&str] = &[
     "cold_cabinet_t1",
     "kitchen_floor",
     "farmland_rich",
-    "candle",
     "kitchen_counter",
     "trellis",
     "identify_bench",

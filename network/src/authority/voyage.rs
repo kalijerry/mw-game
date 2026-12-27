@@ -190,11 +190,11 @@ fn launch(
     let bill = if creative {
         None
     } else {
-        match capsule::pay(ship.fuel(), have("coke"), have("coal")) {
+        match capsule::pay(ship.fuel(), capsule::FUELS.map(have)) {
             Some(bill) => Some(bill),
             None => {
                 let need = ship.fuel();
-                let text = format!("燃料不够，要 {need} 份（焦炭 2 份、煤 1 份）");
+                let text = format!("燃料不够，要 {need} 份（航段燃料 40 份、焦炭 2 份、煤 1 份）");
                 return refuse(st, player, text);
             }
         }
@@ -212,9 +212,10 @@ fn launch(
     let game = (player, op, st.world.now_ms(), who.3);
     let mut parts = vec![home];
     let mut spent = None;
-    if let Some((coke, coal)) = bill {
-        let ops = [("coke", coke), ("coal", coal)]
+    if let Some(bill) = bill {
+        let ops = capsule::FUELS
             .into_iter()
+            .zip(bill)
             .filter(|(_, count)| *count > 0)
             .map(|(item, count)| Op::Take {
                 key: mw_runtime::ResKey {
