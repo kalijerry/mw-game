@@ -3044,6 +3044,7 @@ play.fluid.raw_steel = Raw Steel
 play.fluid.top_gas = Furnace Top Gas
 play.fluid.waste_water = Waste Water
 play.fluid.soft_water = Softened Water
+play.fluid.poisoned_catalyst_t7 = poisoned tier 7 catalyst
 play.fluid.settled_water = Settled Water
 play.fluid.treated_water = Treated Water
 play.fluid.residue_k1 = Residue K1

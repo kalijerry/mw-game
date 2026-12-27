@@ -3044,6 +3044,7 @@ play.fluid.raw_steel = 粗钢水
 play.fluid.top_gas = 高炉荒煤气
 play.fluid.waste_water = 废水
 play.fluid.soft_water = 软化水
+play.fluid.poisoned_catalyst_t7 = 失活七阶催化液
 play.fluid.settled_water = 上清水
 play.fluid.treated_water = 处理水
 play.fluid.residue_k1 = 残液 K1
