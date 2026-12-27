@@ -24,6 +24,7 @@ const SIGNALS: &[&str] = &[
 struct Game {
     items: BTreeSet<String>,
     obtainable: BTreeSet<String>,
+    handmade: BTreeSet<String>,
 }
 
 impl Game {
@@ -39,6 +40,10 @@ impl Game {
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
+            handmade: (recipes.all().iter())
+                .filter(|r| r.is_grid() || r.station == "hand")
+                .map(|r| items.get(r.output.item).key.clone())
+                .collect(),
         };
         for id in items.ids() {
             let key = items.get(id).key.clone();
@@ -61,6 +66,9 @@ impl Known for Game {
     }
     fn obtainable(&self, k: &str) -> bool {
         self.obtainable.contains(k)
+    }
+    fn handmade(&self, k: &str) -> bool {
+        self.handmade.contains(k)
     }
     fn mob(&self, k: &str) -> bool {
         MOBS.contains(&k)
@@ -125,6 +133,7 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
         mw_play::edition_items(edition).expect("物品表"),
     )));
     assert!(problems.is_empty(), "{problems:#?}");
+    check_quality(&book);
 
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let lang = std::fs::read_to_string(root.join("assets/packs/default/lang/zh_cn.txt"))
@@ -150,4 +159,28 @@ fn check(layers: &[Layer], edition: Edition, dir: &str) {
             "任务表过期，带 MW_WRITE_QUESTS=1 重跑本测试"
         );
     }
+}
+
+/// 质量校验。`debt.txt` 里是已合入但还不达标的章节和任务，只许变短；总表不计它们。
+fn check_quality(book: &Book) {
+    let debt = include_str!("../../../docs/design/quests/debt.txt");
+    let debt: BTreeSet<&str> = (debt.lines().map(str::trim))
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .collect();
+    for (wide, single) in book.look_alikes() {
+        println!("请看一眼是否重复：{wide} 和 {single}");
+    }
+    let flaws = book.quality();
+    let bad: BTreeSet<&str> = flaws.iter().map(|p| p.id.as_str()).collect();
+    let new: Vec<_> = flaws
+        .iter()
+        .filter(|p| !debt.contains(p.id.as_str()))
+        .collect();
+    assert!(new.is_empty(), "不合任务质量标准：{new:#?}");
+    let here = |id: &str| book.quest(id).is_some() || book.chapters().iter().any(|c| c.id == id);
+    let fixed: Vec<_> = debt
+        .iter()
+        .filter(|id| here(id) && !bad.contains(*id))
+        .collect();
+    assert!(fixed.is_empty(), "已经达标，请从 debt.txt 划掉：{fixed:?}");
 }

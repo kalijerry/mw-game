@@ -14,6 +14,7 @@ mod index;
 mod layer;
 mod model;
 mod progress;
+mod quality;
 mod rewards;
 mod table;
 mod team;

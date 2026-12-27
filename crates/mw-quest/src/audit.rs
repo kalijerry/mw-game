@@ -9,6 +9,8 @@ pub trait Known {
     fn item(&self, key: &str) -> bool;
     /// 生存里拿得到：挖、种、掉落或做得出。
     fn obtainable(&self, key: &str) -> bool;
+    /// 能手工合成（随身或工作台）；宿主只对这种合成上报 `craft`。
+    fn handmade(&self, key: &str) -> bool;
     /// 生物种类存在。
     fn mob(&self, key: &str) -> bool;
     /// 维度存在。
@@ -39,9 +41,12 @@ fn task_problem(task: &Task, known: &dyn Known) -> Option<String> {
         stuck.then(|| format!("{} 在生存里拿不到，任务完不成", keys.join("、")))
     };
     match task {
-        Task::Have { item, .. } | Task::Submit { item, .. } | Task::Craft { item, .. } => {
-            items(item.all(), true)
-        }
+        Task::Have { item, .. } | Task::Submit { item, .. } => items(item.all(), true),
+        Task::Craft { item, .. } => items(item.all(), true).or_else(|| {
+            let by_hand = item.all().iter().any(|k| known.handmade(k));
+            let keys = item.all().join("、");
+            (!by_hand).then(|| format!("{keys} 只能用机器做，craft 记不到，改用 place 或 have"))
+        }),
         Task::Place { block, .. } => items(block.all(), true),
         Task::Break { block, .. } => items(block.all(), false),
         Task::Kill { mob, .. } => (mob.all().iter())

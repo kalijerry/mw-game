@@ -1,0 +1,34 @@
+# 已合入但还不合任务质量标准的章节和任务，一行一个标识。
+# 标准见 docs/guides/quest-format.md 的“质量标准”。改好就划掉，不许新增；总表的“合格任务”不计这些。
+# 营造、护甲
+base:build
+base:armor
+base:armor_f_bronze
+# 和 base:hunt 都是打游荡者
+base:patrol
+# 物流：和底座的漏斗任务条件相同
+logistics:pipes_hopper
+# 轻量版工厂支线
+light:fac_factory
+light:fac_vault
+light:fac_tools
+light:fac_assembler
+light:fac_casing34
+light:fac_casing_top
+light:fac_circuit
+light:fac_furnace_bank
+light:fac_press
+light:pow_cable_top
+light:vlt_auto_casing
+light:vlt_auto_stock
+light:vlt_core
+light:vlt_core_up
+light:log_pipe_top
+# 蜜蜂与基因
+husbandry:yard_stock_glue
+culture:vat_row
+husbandry:bee_lines
+husbandry:bee_ores
+husbandry:bee_yard
+culture:gene_lab
+culture:strains
