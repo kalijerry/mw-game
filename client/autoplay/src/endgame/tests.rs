@@ -80,7 +80,7 @@ fn endgame_state_machine_requires_tier_five_sectors_fuel_and_ten_seconds() {
 
     // 恢复五档供电后补满余下时间即触发通关。
     plan.set_grid_tier(5);
-    assert!(plan.advance_charge(151_000, 165_000));
+    assert!(plan.advance_charge(WARP_CHARGE_MS - 4_000, 165_000));
     assert!(plan.is_victory());
     assert_eq!(plan.victory_at_ms, Some(165_000));
 }

@@ -168,7 +168,7 @@ impl EndgamePlan {
         true
     }
 
-    /// 装入星核燃料，全部四段与 10 份燃料齐备时转入充能阶段。
+    /// 装入星核燃料，全部扇区件与 10 份燃料齐备时转入充能阶段。
     pub fn load_fuel(&mut self, count: u32) {
         self.fuel_loaded = self.fuel_loaded.saturating_add(count);
         self.maybe_start_charging();
