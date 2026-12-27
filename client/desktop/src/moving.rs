@@ -12,7 +12,7 @@ use mw_play::VoxelGame;
 use mw_scene::scene::Frame;
 use mw_scene::voxel::actor_anim::{ActorAnim, Animator};
 use mw_scene::voxel::actors::ActorRenderInstance;
-use mw_scene::voxel::figure::{Dresser, FigureDraw, Person, Walkers};
+use mw_scene::voxel::figure::{DrapeBudget, Dresser, FigureDraw, Person, Walkers};
 use mw_scene::voxel::parts::PartFrame;
 use mw_scene::voxel::rig::crowd::{Crowd, Viewpoint};
 use mw_scene::voxel::{actor_mesh, drops, ChunkMesh};
@@ -164,6 +164,10 @@ impl Moving {
         self.drops(Some(gpu), game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let meshes = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
+        self.cast.dresser.set_budget(DrapeBudget::Camera {
+            eye: frame.eye,
+            frustum: gpu.frustum(frame),
+        });
         self.cast.show(gpu, game, &self.people, dt, meshes);
         self.machines(gpu, game, frame);
     }
@@ -187,6 +191,10 @@ impl Moving {
         self.drops(None, game, actors, dt, frame.eye.to_array(), &sight);
         let debris = std::mem::take(&mut self.debris);
         let others = actor_mesh::merge_dynamic(std::mem::take(&mut self.meshes), debris);
+        self.cast.dresser.set_budget(DrapeBudget::Camera {
+            eye: frame.eye,
+            frustum,
+        });
         let (dynamic, unseen) = self.cast.build(game, &self.people, dt, others, true);
         let machines = self.pose_machines(game, frame, frustum);
         (dynamic, unseen, machines)
