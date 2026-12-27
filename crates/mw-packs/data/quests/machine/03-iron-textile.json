@@ -426,6 +426,72 @@
    ],
    "repeat_ms": 1200000,
    "optional": true
+  },
+  {
+   "id": "machine:tx_bleach",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "草木灰漂布",
+    "en": "Ash bleaching"
+   },
+   "desc": {
+    "zh": "浸制槽里放布和草木灰，慢慢漂白。",
+    "en": "Cloth and plant ash bleach slowly in the vat."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "machine:tx_filter"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made:bleached_cloth",
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "cloth",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "machine:tx_glider",
+   "chapter": "machine:textile",
+   "title": {
+    "zh": "轻翼",
+    "en": "A lighter wing"
+   },
+   "desc": {
+    "zh": "两块漂白布就能做一副滑翔翼。",
+    "en": "Two bleached cloths make a glider."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "machine:tx_bleach"
+   ],
+   "tasks": [
+    {
+     "type": "craft",
+     "item": "glider",
+     "count": 1
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "bleached_cloth",
+     "count": 4
+    }
+   ]
   }
  ]
 }
