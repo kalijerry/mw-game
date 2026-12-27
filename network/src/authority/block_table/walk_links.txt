@@ -970,6 +970,7 @@ link	base:gas_scrubber	3ff
 link	base:gearbox	3ff
 link	base:gene_bank_t2	c00003ff
 link	base:generator	3ff
+link	base:generator_rare_earth_t3	c00003ff
 link	base:generator_t2	3ff
 link	base:geothermal_vent	c00003ff
 link	base:geothermal_well_t1	c00003ff
