@@ -24,10 +24,9 @@ const ERAS: &[(&str, &[&str])] = &[
             "ingot_platinum",
             "stellar_alloy_ingot",
             "warp_gate_core",
-            "warp_seg_structure",
-            "warp_seg_power",
-            "warp_seg_control",
-            "warp_seg_assembly",
+            "warp_sector_bearing_a",
+            "warp_sector_power_a",
+            "warp_sector_control_a",
         ],
     ),
 ];

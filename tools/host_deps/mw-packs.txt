@@ -6,6 +6,7 @@ mw-content
 mw-crew
 mw-decay
 mw-expedition
+mw-heavyhaul
 mw-items
 mw-machine
 mw-magic

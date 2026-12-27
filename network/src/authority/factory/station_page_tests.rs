@@ -77,7 +77,7 @@ fn a_remote_player_opens_the_press_and_the_gate_on_their_own_pages() {
         (
             "base:warp_gate_core",
             "warp_gate",
-            "put:warp_seg_structure:1",
+            "put:warp_sector_bearing_a:1",
         ),
     ] {
         let host = host_in(&whole_plan(), block);

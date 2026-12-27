@@ -25,6 +25,8 @@ pub const HIGHBAY: &str = "workshop_highbay";
 pub const GRIDLINE: &str = "workshop_gridline";
 /// 铁路：轨道、车站、装卸设备和列车。
 pub const RAIL: &str = "workshop_rail";
+/// 大件运输。
+pub const HAUL: &str = "workshop_haul";
 /// 缆绳锚点和放缆进度。
 pub const TETHER: &str = "workshop_tether";
 /// 统筹台、厂务口、打包器和拆包器。
@@ -84,6 +86,8 @@ pub const RADIO: &str = "workshop_radio";
 pub const STOCK: &str = "workshop_stock";
 /// 过程调节器的旋钮位置。
 pub const REGULATORS: &str = "workshop_regulators";
+/// 停着车的控制室面板。
+pub const CONTROL_ROOM: &str = "workshop_control_room";
 
 /// 读回一个状态域；读不出或内容无效时报告并跳过，其余域照常。
 pub(crate) fn load_domain(

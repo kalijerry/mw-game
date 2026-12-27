@@ -14,7 +14,7 @@ const fn early(plates: u32, gears: u32, boards: u32) -> [(&'static str, u32); 3]
 }
 
 /// 编号、名字和配料。
-const MACHINES: [Entry; 14] = [
+const MACHINES: [Entry; 16] = [
     ("plant_terminal_air", "飞机厂终端", &early(16, 4, 4)),
     ("air_stretcher_t4", "蒙皮拉伸机", &early(32, 8, 1)),
     ("air_riveter_t4", "自动铆接机", &early(32, 16, 2)),
@@ -26,6 +26,8 @@ const MACHINES: [Entry; 14] = [
     ("air_joiner_t4", "机身对接台", &early(48, 32, 2)),
     ("air_final_t4", "飞机总装机位", &early(64, 32, 2)),
     ("air_test_stand_t4", "试车台", &early(48, 16, 4)),
+    ("air_gasbag_t4", "气囊缝制台", &early(24, 12, 1)),
+    ("air_mooring_t4", "飞艇系留吊架", &early(64, 32, 2)),
     ("air_carbonizer_t5", "碳化炉", &parts(40, 8, 2)),
     ("air_layup_t5", "自动铺丝机", &parts(32, 16, 4)),
     ("air_autoclave_t5", "热压罐", &parts(64, 8, 2)),

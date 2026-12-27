@@ -1,0 +1,41 @@
+haul_road 1 1 1
+#
+
+haul_deck 1 1 1
+#
+
+haul_buoy 1 1 1
+#
+
+haul_yard 1 2 1
+#
+
+#
+
+haul_pad 1 1 1
+#
+
+haul_jig 1 1 1
+#
+
+haul_crane 1 4 1
+#
+
+#
+
+#
+
+#
+
+haul_crane_heavy 1 6 1
+#
+
+#
+
+#
+
+#
+
+#
+
+#

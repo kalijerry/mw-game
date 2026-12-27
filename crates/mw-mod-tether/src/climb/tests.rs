@@ -31,6 +31,12 @@ impl AnchorIo for Yard {
     fn has_station(&mut self, _: BlockPos) -> bool {
         self.stations > 0
     }
+    fn take_core(&mut self, _: BlockPos) -> bool {
+        false
+    }
+    fn has_core(&mut self, _: BlockPos) -> bool {
+        false
+    }
     fn take_pod(&mut self, _: BlockPos) -> Option<Pod> {
         pop(&mut self.pods).then_some(Pod::Water)
     }
@@ -133,4 +139,19 @@ fn no_power_stops_the_way_up_but_not_the_way_down() {
     s.run(AT(), top, &mut yard);
     assert_eq!(yard.delivered, 1);
     assert!(s.cars.iter().all(Option::is_none));
+}
+
+#[test]
+fn a_conductive_core_draws_less_and_gets_some_back_on_the_way_down() {
+    let top = one_way(Anchor::Plain.segments());
+    let mut s = anchored();
+    let mut yard = yard(2, 1, 2);
+    s.run(AT(), 1_000, &mut yard);
+    let laser = s.demand();
+    s.core = true;
+    // 平原缆 38 段：激光上行是理想能耗的 1.77 倍，导电芯 1.25 倍，下行回送 0.4 倍。
+    assert_eq!((laser, s.demand()), (200, 141));
+    // 一车下行一车上行时，回送的电抵掉一部分。
+    s.run(AT(), top, &mut yard);
+    assert_eq!(s.demand(), 141 - 45);
 }

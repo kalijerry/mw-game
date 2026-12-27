@@ -73,6 +73,8 @@ impl FactoryState {
         out.extend(self.highbay.apply(world, device_events));
         self.gridline.apply(world, device_events);
         out.extend(self.rail.apply(world, device_events));
+        let items = self.industry.items();
+        out.extend(self.haul.apply(items, world, device_events));
         out.extend(self.contracts.apply(&self.industry, world, device_events));
         out.extend(self.tether.apply(world, device_events));
         out.extend(self.works.apply(world, device_events));

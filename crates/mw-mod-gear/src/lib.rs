@@ -61,12 +61,11 @@ pub use system::GearSystem;
 /// 装备、背包与照明模块共用的稳定标识。
 pub const GEAR_ID: &str = "base:gear";
 
-const PACKS: [&str; 5] = [
+const PACKS: [&str; 4] = [
     "base:pack_cloth",
     "base:pack_leather",
     "base:pack_reinforced",
     "base:pack_expedition",
-    "base:pack_linked",
 ];
 
 /// 将组装工具、扩展背包与夜间照明数值接入世界底座的模块。

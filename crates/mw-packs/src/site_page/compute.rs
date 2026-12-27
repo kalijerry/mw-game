@@ -12,6 +12,8 @@ pub fn compute_page(t: &Tally) -> SitePage {
             row("compute_racks", format!("{} / {}", t.running, t.racks)),
             row("compute_optical", format!("{} / {}", t.linked, t.optical)),
             row("compute_sched", t.sched.to_string()),
+            row("compute_accel", t.accel.to_string()),
+            row("compute_air", t.air.to_string()),
             row("compute_throttled", t.throttled.to_string()),
             row("compute_units", t.units.to_string()),
             row("compute_slots", t.slots.to_string()),

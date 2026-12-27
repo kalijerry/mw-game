@@ -209,6 +209,7 @@ pub use site_page::{
     contract_site_page,
     dock_page,
     gap_cell,
+    haul_page,
     launch_page,
     lone_page,
     park_page,

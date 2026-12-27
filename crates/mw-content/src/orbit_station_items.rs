@@ -1,6 +1,7 @@
 //! 轨道站装配链。舱段和试样由发射场交接，只有地面装配在这里登记。
 //! 四型舱段装配要一只联试合格舱（`orbital_works_items.rs`），也可以在联试台上做专用舱；
-//! 轻量版保留一步装配。
+//! 轻量版保留一步装配。完整版装运载火箭还要整流罩、电子舱、涡轮泵和发射窗口号
+//! （`launch_stack_items.rs`），补给火箭要窗口号。
 
 use crate::whole_machines::{Entry, Topic};
 
@@ -62,7 +63,16 @@ pub(crate) const TOPIC: Topic = Topic {
             ("actuator_t6", 2),
             ("control_board_t6", 1)
         ),
-        make!("orb_hub_ship", 1, ("rocket_carrier", 1), ("orb_hub", 1)),
+        make!(
+            "orb_hub_ship",
+            1,
+            ("rocket_carrier", 1),
+            ("orb_hub", 1),
+            ("payload_fairing", 1),
+            ("avionics_bay", 1),
+            ("upper_turbopump", 1),
+            ("launch_slot", 1)
+        ),
         make!("orb_bus", 1, ("wire_gold", 8), ("plate_rubber", 4)),
         make!(
             "orb_grid",
@@ -72,7 +82,16 @@ pub(crate) const TOPIC: Topic = Topic {
             ("battery_pack_t2", 2),
             ("drive_t6", 1)
         ),
-        make!("orb_grid_ship", 1, ("rocket_carrier", 1), ("orb_grid", 1)),
+        make!(
+            "orb_grid_ship",
+            1,
+            ("rocket_carrier", 1),
+            ("orb_grid", 1),
+            ("payload_fairing", 1),
+            ("avionics_bay", 1),
+            ("upper_turbopump", 1),
+            ("launch_slot", 1)
+        ),
         make!("orb_stack", 1, ("tube_titanium", 6), ("wire_tungsten", 4)),
         make!(
             "orb_air",
@@ -81,7 +100,16 @@ pub(crate) const TOPIC: Topic = Topic {
             ("orb_stack", 2),
             ("ic_g3", 1)
         ),
-        make!("orb_air_ship", 1, ("rocket_carrier", 1), ("orb_air", 1)),
+        make!(
+            "orb_air_ship",
+            1,
+            ("rocket_carrier", 1),
+            ("orb_air", 1),
+            ("payload_fairing", 1),
+            ("avionics_bay", 1),
+            ("upper_turbopump", 1),
+            ("launch_slot", 1)
+        ),
         make!("orb_isolator", 1, ("gear_tungsten", 4), ("plate_rubber", 8)),
         make!(
             "orb_lab",
@@ -91,25 +119,42 @@ pub(crate) const TOPIC: Topic = Topic {
             ("casing_t6", 1),
             ("control_board_t6", 1)
         ),
-        make!("orb_lab_ship", 1, ("rocket_carrier", 1), ("orb_lab", 1)),
+        make!(
+            "orb_lab_ship",
+            1,
+            ("rocket_carrier", 1),
+            ("orb_lab", 1),
+            ("payload_fairing", 1),
+            ("avionics_bay", 1),
+            ("upper_turbopump", 1),
+            ("launch_slot", 1)
+        ),
         make!("orb_rack", 1, ("plate_aluminum", 6), ("wire_gold", 2)),
         make!("orb_battery", 1, ("orb_rack", 1), ("battery_pack_t2", 3)),
         make!(
             "orb_power_ship",
             1,
             ("rocket_sounding", 1),
-            ("orb_battery", 1)
+            ("orb_battery", 1),
+            ("launch_slot", 1)
         ),
         make!("orb_flask", 1, ("glass", 6), ("plate_rubber", 2)),
         make!("orb_ice", 1, ("orb_flask", 1), ("ice", 4)),
-        make!("orb_ice_ship", 1, ("rocket_sounding", 1), ("orb_ice", 1)),
+        make!(
+            "orb_ice_ship",
+            1,
+            ("rocket_sounding", 1),
+            ("orb_ice", 1),
+            ("launch_slot", 1)
+        ),
         make!("orb_seed", 1, ("boule_silicon", 1), ("powder_silicon", 4)),
         make!("orb_crucible", 1, ("orb_seed", 1), ("plate_tungsten", 4)),
         make!(
             "orb_crystal_ship",
             1,
             ("rocket_sounding", 1),
-            ("orb_crucible", 1)
+            ("orb_crucible", 1),
+            ("launch_slot", 1)
         ),
         make!("orb_preform", 1, ("glass", 8), ("powder_silicon", 2)),
         make!("orb_spool", 1, ("orb_preform", 1), ("gear_titanium", 2)),
@@ -117,7 +162,8 @@ pub(crate) const TOPIC: Topic = Topic {
             "orb_fiber_ship",
             1,
             ("rocket_sounding", 1),
-            ("orb_spool", 1)
+            ("orb_spool", 1),
+            ("launch_slot", 1)
         ),
         make!(
             "orb_charge",
@@ -130,7 +176,8 @@ pub(crate) const TOPIC: Topic = Topic {
             "orb_alloy_ship",
             1,
             ("rocket_sounding", 1),
-            ("orb_ampoule", 1)
+            ("orb_ampoule", 1),
+            ("launch_slot", 1)
         ),
         make!(
             "orb_gauge",

@@ -28,6 +28,7 @@ mod compute;
 mod configure;
 mod configure_route;
 mod console_alarm;
+mod control_room;
 mod controllers;
 pub use cold::COLD_SHORT;
 pub use controllers::Restock;
@@ -118,6 +119,7 @@ pub use mw_mod_utility::{
 pub use park::park_class;
 mod datacenter;
 mod gridline;
+mod haul;
 mod highbay;
 mod launch;
 mod railway;
@@ -208,7 +210,11 @@ pub use mw_mod_factory::{
     cover_item, inline_item, parse_cover, parse_inline, parse_regulate, regulate_item, CoverWant,
     InlineWant, COVER_PREFIX, REGULATE_MAX,
 };
-pub use mw_mod_factory::{parse_rail, RailSetting};
+pub use mw_mod_factory::{parse_haul, parse_rail, HaulSetting, RailSetting};
+pub use mw_mod_haul::{
+    LiftRefusal, Limit as HaulLimit, Stall as HaulStall, YardView, CARRIERS as HAUL_CARRIERS, JOBS,
+    MAX_PARTS,
+};
 pub use mw_mod_highbay::{Stall as BayStall, WarehouseView};
 pub use mw_mod_launch::{PadView, Phase as PadPhase, SiteStall, SiteView};
 pub use mw_mod_plant::{BenchView, HallView, PortKind as PlantPort};

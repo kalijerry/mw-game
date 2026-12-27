@@ -38,7 +38,10 @@ pub(crate) fn machine_recipes(
             id: index as u32,
             min_tier: tier,
             inputs: inputs.iter().map(|s| (s.item.0, s.count)).collect(),
-            outputs: vec![(r.output.item.0, r.output.count)],
+            outputs: std::iter::once(&r.output)
+                .chain(reg.extras(&r.id))
+                .map(|s| (s.item.0, s.count))
+                .collect(),
             fluids: Default::default(),
             modes: vec![Mode {
                 duration_ms: u64::from(*time_ms),
@@ -47,4 +50,30 @@ pub(crate) fn machine_recipes(
         });
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mw_items::{ItemId, ItemStack};
+
+    #[test]
+    fn extra_outputs_reach_the_machine() {
+        let stack = |id, n| ItemStack::new(ItemId(id), n);
+        let recipe = mw_items::Recipe {
+            id: "sift".to_owned(),
+            station: "sieve".to_owned(),
+            kind: Kind::Process {
+                inputs: vec![stack(1, 4)],
+                time_ms: 1000,
+                energy: 0,
+            },
+            output: stack(2, 1),
+        };
+        let mut reg = RecipeRegistry::default();
+        reg.add_with_extras(recipe, vec![stack(3, 2), stack(4, 1)])
+            .unwrap();
+        let made = machine_recipes(&reg, "sieve", 0).unwrap();
+        assert_eq!(made[0].outputs, [(2, 1), (3, 2), (4, 1)]);
+    }
 }

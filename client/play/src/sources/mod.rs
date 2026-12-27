@@ -218,6 +218,18 @@ fn byproducts(b: &mut Book<'_>, recipes: &RecipeRegistry) {
         let needs: Vec<&str> = needs.iter().map(String::as_str).collect();
         b.add(&key, Way::Plant, &needs, "byproduct");
     }
+    for r in recipes.all() {
+        for out in recipes.extras(&r.id) {
+            let needs: Vec<String> = r
+                .ingredients()
+                .iter()
+                .map(|s: &ItemStack| b.items.get(s.item).key.clone())
+                .collect();
+            let needs: Vec<&str> = needs.iter().map(String::as_str).collect();
+            let key = b.items.get(out.item).key.clone();
+            b.add(&key, Way::Plant, &needs, "byproduct");
+        }
+    }
     for &(ore, cluster) in mw_mod_magic::ENRICH_ORES.iter() {
         b.add(cluster, Way::Plant, &[ore], "enrich");
     }

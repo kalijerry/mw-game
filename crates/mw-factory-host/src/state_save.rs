@@ -52,9 +52,13 @@ impl FactoryState {
         load_domain(store, REGULATORS, "过程调节器设置", |b| {
             self.industry.regulators.load(b)
         });
+        load_domain(store, CONTROL_ROOM, "控制室状态", |b| {
+            self.industry.panels.load(b)
+        });
         load_domain(store, HIGHBAY, "仓库状态", |b| self.highbay.load(b));
         load_domain(store, GRIDLINE, "线路状态", |b| self.gridline.load(b));
         load_domain(store, RAIL, "铁路状态", |b| self.rail.load(b));
+        load_domain(store, HAUL, "大件运输状态", |b| self.haul.load(b));
         load_domain(store, CONTRACT, "工程合同状态", |b| {
             self.contracts.load(b)
         });
@@ -91,6 +95,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(REGULATORS, &self.industry.regulators.save()) {
             failed.push(format!("{REGULATORS}：{e}"));
+        }
+        if let Err(e) = store.write_state(CONTROL_ROOM, &self.industry.panels.save()) {
+            failed.push(format!("{CONTROL_ROOM}：{e}"));
         }
         if let Err(e) = self.vacuum.persist(store) {
             failed.push(e);
@@ -143,6 +150,9 @@ impl FactoryState {
         }
         if let Err(e) = store.write_state(RAIL, &self.rail.save()) {
             failed.push(format!("{RAIL}：{e}"));
+        }
+        if let Err(e) = store.write_state(HAUL, &self.haul.save()) {
+            failed.push(format!("{HAUL}：{e}"));
         }
         if let Err(e) = store.write_state(CONTRACT, &self.contracts.save()) {
             failed.push(format!("{CONTRACT}：{e}"));

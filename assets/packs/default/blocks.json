@@ -1888,46 +1888,6 @@
       "model": "faces",
       "rig": "beam_cavity"
     },
-    "base:beam_controller_t4": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t4",
-        "front": "tech_hull_control_beam_crystal_t4",
-        "side": "tech_hull_control_beam_crystal_t4",
-        "up": "tech_hull_top_t4"
-      },
-      "model": "faces"
-    },
-    "base:beam_controller_t5": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t5",
-        "front": "tech_hull_control_beam_crystal_t5",
-        "side": "tech_hull_control_beam_crystal_t5",
-        "up": "tech_hull_top_t5"
-      },
-      "model": "faces"
-    },
-    "base:beam_controller_t6": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t6",
-        "front": "tech_hull_control_beam_crystal_t6",
-        "side": "tech_hull_control_beam_crystal_t6",
-        "up": "tech_hull_top_t6"
-      },
-      "model": "faces"
-    },
-    "base:beam_controller_t7": {
-      "emission": 0.35,
-      "faces": {
-        "down": "tech_hull_top_t7",
-        "front": "tech_hull_control_beam_crystal_t7",
-        "side": "tech_hull_control_beam_crystal_t7",
-        "up": "tech_hull_top_t7"
-      },
-      "model": "faces"
-    },
     "base:beam_detector": {
       "emission": 0.35,
       "faces": {
@@ -17423,8 +17383,8 @@
       "emission": 0.35,
       "faces": {
         "down": "tech_hull_top_t6",
-        "front": "tech_hull_control_beam_crystal_t6",
-        "side": "tech_hull_control_beam_crystal_t6",
+        "front": "tech_hull_control_beam_violet_t6",
+        "side": "tech_hull_control_beam_violet_t6",
         "up": "tech_hull_top_t6"
       },
       "model": "faces"
@@ -22763,7 +22723,8 @@
         "side": "tech_hull_port_link_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_beam_target"
     },
     "base:iso_core_channel": {
       "emission": 0.35,
@@ -22773,7 +22734,8 @@
         "side": "tech_hull_port_ring_teal",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_core_channel"
     },
     "base:iso_dispenser": {
       "emission": 0.35,
@@ -22783,7 +22745,8 @@
         "side": "tech_hull_control_press_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_dispenser"
     },
     "base:iso_hot_cell": {
       "emission": 0.35,
@@ -22793,7 +22756,8 @@
         "side": "tech_hull_machine_drop_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_hot_cell"
     },
     "base:iso_hot_cell_heavy": {
       "emission": 0.35,
@@ -22803,7 +22767,8 @@
         "side": "tech_hull_machine_drop_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_hot_cell_heavy"
     },
     "base:iso_manipulator": {
       "emission": 0.35,
@@ -22813,7 +22778,8 @@
         "side": "tech_hull_control_gear_violet",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_manipulator"
     },
     "base:iso_pool": {
       "emission": 0.35,
@@ -22823,7 +22789,8 @@
         "side": "tech_hull_port_drop_frost",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_pool"
     },
     "base:iso_target_press": {
       "emission": 0.35,
@@ -22833,7 +22800,8 @@
         "side": "tech_hull_control_press_amber",
         "up": "tech_hull_top"
       },
-      "model": "faces"
+      "model": "faces",
+      "rig": "iso_target_press"
     },
     "base:isolation_pad": {
       "emission": 0.35,
@@ -50093,51 +50061,6 @@
       "model": "faces",
       "rig": "sinter_machine"
     },
-    "base:skep": {
-      "faces": {
-        "down": "skep_side",
-        "front": "skep_front",
-        "side": "skep_side",
-        "up": "skep_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "skep_side",
-              "front": "skep_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "skep_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
-    },
     "base:slag_rock": {
       "faces": {
         "all": "slag_rock"
@@ -58356,51 +58279,6 @@
       "render": "cutout",
       "texture": "wild_herb_patch"
     },
-    "base:wild_hive": {
-      "faces": {
-        "down": "wild_hive_side",
-        "front": "wild_hive_front",
-        "side": "wild_hive_side",
-        "up": "wild_hive_side"
-      },
-      "feature": "factory",
-      "model": "faces",
-      "parts": {
-        "boxes": [
-          {
-            "faces": {
-              "all": "wild_hive_side",
-              "front": "wild_hive_front"
-            },
-            "from": [
-              1,
-              0,
-              1
-            ],
-            "to": [
-              15,
-              13,
-              15
-            ]
-          },
-          {
-            "faces": {
-              "all": "wild_hive_side"
-            },
-            "from": [
-              3,
-              13,
-              3
-            ],
-            "to": [
-              13,
-              16,
-              13
-            ]
-          }
-        ]
-      }
-    },
     "base:wild_hive_deep": {
       "model": "cross",
       "render": "cutout",
@@ -58430,11 +58308,6 @@
       "model": "cross",
       "render": "cutout",
       "texture": "wild_maple"
-    },
-    "base:wild_mushroom_patch": {
-      "model": "cross",
-      "render": "cutout",
-      "texture": "wild_mushroom_patch"
     },
     "base:wild_nut_tree": {
       "model": "cross",

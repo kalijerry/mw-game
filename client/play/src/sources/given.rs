@@ -43,8 +43,6 @@ given! {
     "ingot_steel" Plant "steelworks";
     "wafer_g2" Plant "wafer_stepper_t5"; "wafer_g3" Plant "wafer_stepper_t6"; "wafer_g4" Plant "wafer_stepper_t7";
     "medal_warp_gate" Interact "warp_gate";
-    "warp_seg_structure_rework" Interact "gate_rework"; "warp_seg_power_rework" Interact "gate_rework";
-    "warp_seg_control_rework" Interact "gate_rework"; "warp_seg_assembly_rework" Interact "gate_rework";
     "mine_rail_crate" Plant "contract"; "harbor_crate" Plant "contract";
     "remote_station_crate" Plant "contract"; "sea_bridge_crate" Plant "contract";
     "offshore_platform_crate" Plant "contract"; "maglev_trunk_crate" Plant "contract";

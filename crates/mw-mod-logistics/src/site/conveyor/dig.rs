@@ -4,12 +4,13 @@
 //! 水泵和提升机决定挖多快。深部默认按房柱法采，留矿柱；身后传送带送来的两样东西改变挖法，
 //! 采石机一次只拿一个：
 //! - 充填料：连矿柱一起采，每取一块用一份充填料把空位填成石头；
-//! - 爆破药包：明采段快一倍，每取一块用一包，每四格有一格的矿石被炸碎收不回来。
+//! - 爆破药包：快一倍，每取一块用一包。明采段每四格丢一格；深部是分段采法，连矿柱一起炸，
+//!   每三格丢一格。本版本不分层时深部不能爆破。
 
 use super::run::RunSet;
 use super::Conveyor;
 use mw_logistics::quarry::{is_deep, offset, DIG_MS};
-use mw_mine::{interval_ms, is_pillar, lacking, Services};
+use mw_mine::{interval_ms, is_pillar, lacking, sublevel_loses, Services};
 use mw_world::{BlockAccess, BlockId, BlockPos, BlockRegistry, World, AIR};
 use std::collections::BTreeMap;
 
@@ -75,9 +76,9 @@ impl Conveyor {
             .map(|(&p, c)| (p, c.back(p), is_deep(c.dug)))
             .collect();
         for (pos, back, deep) in hungry {
-            // 充填段用不上药包，不拿。
+            // 不分层的版本里充填段用不上药包，不拿。
             let [backfill, charge] = wanted;
-            let wanted = [backfill, charge.filter(|_| !deep)];
+            let wanted = [backfill, charge.filter(|_| !(deep && self.simple_mining))];
             let Some(belt) = set.cells.get_mut(&back).filter(|c| !c.arm) else {
                 continue;
             };
@@ -127,8 +128,12 @@ impl Conveyor {
             for _ in 0..SKIPS {
                 let index = cell.dug;
                 let filled = backfill.is_some() && cell.slots[1] == backfill;
-                // 深部不能爆破：拿着药包就丢掉，好接着拿充填料。
-                if is_deep(index) && charge.is_some() && cell.slots[1] == charge {
+                // 不分层时深部不能爆破：拿着药包就丢掉，好接着拿充填料。
+                if self.simple_mining
+                    && is_deep(index)
+                    && charge.is_some()
+                    && cell.slots[1] == charge
+                {
                     cell.slots[1] = None;
                 }
                 let blasting = charge.is_some() && cell.slots[1] == charge;
@@ -142,7 +147,7 @@ impl Conveyor {
                     break;
                 };
                 cell.dug += 1;
-                if is_deep(index) && !filled && is_pillar(index) {
+                if is_deep(index) && !filled && !blasting && is_pillar(index) {
                     continue;
                 }
                 let table = if is_deep(index) {
@@ -164,8 +169,12 @@ impl Conveyor {
                     cell.slots[1] = None;
                     blasted = true;
                 }
-                // 爆破每四格炸碎一格。
-                if !(blasting && index % 4 == 3) {
+                let lost = if is_deep(index) {
+                    sublevel_loses(index)
+                } else {
+                    index % 4 == 3
+                };
+                if !(blasting && lost) {
                     cell.slots[0] = Some(found);
                 }
                 edits.push((target, left));
