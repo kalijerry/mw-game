@@ -179,9 +179,20 @@ impl Audit {
             .map(BlockId)
             .filter(|&id| self.game.registry().is_usable(id))
             .filter_map(|id| Some((id, self.game.registry().def(id)?.name.clone())))
+            .filter(|(_, name)| super::listed(name))
             .collect();
         for (id, name) in set.select(&ids) {
             let id = *id;
+            let short = name.trim_start_matches("base:");
+            let items = self.game.items();
+            let item = items.ids().map(|i| items.get(i));
+            let shown = { item }
+                .filter(|d| d.key == *name || d.key == short)
+                .map(mw_ui::i18n::item_def_name)
+                .next();
+            if shown.is_some_and(|t| t.is_ascii()) {
+                self.fail(&format!("{name} 没有中文名"));
+            }
             let at = self.place_clear(id)?;
             self.sync();
             let machine = self.is_machine(at)?;
