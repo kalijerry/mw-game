@@ -107,7 +107,7 @@ def registered_items():
 MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_egg", "wooden_sword", "iron_sword", "hot_iron_ingot",
               "hot_copper_ingot", "tungsten_concentrate", "tungsten_oxide",
               "nickel_master_alloy", "superalloy_ingot", "wax_pattern", "ceramic_shell", "cast_blade", "gating_scrap", "turbine_blade",
-              "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound",
+              "fiber_preform", "optical_fiber", "waveguide_blank", "waveguide_chip", "laser_source", "optical_module", "optical_scrap", "mix_glass_batch", "mix_silicon_charge", "mix_sulfur_coal", "compute_unit", "nitro_compound", "gypsum",
               "titanium_sand", "titanium_sponge", "titanium_cake", "magnesium", "magnesium_chloride", "raw_silicon", "polysilicon", "chloride_residue", "yellowcake", "depleted_uranium", "uranium_pellet", "basalt_dust",
               "dense_frame", "dense_block", "dense_matrix",
               "works_link_card", "works_solver", "capsule_shell", "capsule_beacon", "launch_rail", "catch_ring",
@@ -131,8 +131,8 @@ MORE_ITEMS = ("bread", "wooden_hoe", "trough", "pen_fence", "raw_meat", "cooked_
               "warp_truss", "warp_footing", "warp_ring_rail", "warp_window", "warp_bus", "warp_reserve", "warp_trickle", "warp_fuel_gland",
               "warp_logic", "warp_field_board", "warp_console", "warp_solver", "warp_aligner", "warp_rigger", "warp_hauler", "warp_pusher",
               "carbon_black", "anode_block", "anode_butt", "raw_rubber", "rubber_gasket", "tube_bulb", "tube_filament", "tube_unaged",
-              "optical_batch", "optical_blank", "ground_blank", "polishing_powder", "polish_slurry", "polished_flat", "fine_blank", "checked_flat", "lens_scrap", "film_hr_gas", "film_hr_crystal", "film_hr_diode", "film_split_gas", "film_split_crystal", "film_split_diode", "lens_ar", "litho_objective", "gas_tube", "ti_sapphire", "diode_chip", "resonator_gas", "resonator_crystal", "resonator_diode",
-              "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
+              "optical_batch", "optical_blank", "ground_blank", "polishing_powder", "polish_slurry", "polished_flat", "fine_blank", "checked_flat", "lens_scrap", "film_hr_gas", "film_hr_crystal", "film_hr_diode", "film_split_gas", "film_split_crystal", "film_split_diode", "lens_ar", "litho_objective", "gas_tube", "ti_sapphire", "diode_chip", "resonator_gas", "resonator_crystal", "resonator_diode", "washed_coal", "fireclay", "grog", "green_fireclay_brick", "green_silica_brick", "silica_brick", "magnesia", "magnesia_brick", "hot_coke", "sinter", "dried_fireclay_brick",
+              "ferrochrome", "ferronickel", "refining_slag", "stainless_strip", "annealed_strip", "heating_element", "lubricating_grease")
 # 铂族分离与稀土磁钢（单独追加，少和别的主题撞同一行）。
 MORE_ITEMS += ("anode_slime", "slime_residue", "pgm_insoluble", "rhodium_iridium_residue", "powder_palladium", "powder_rhodium", "powder_iridium", "powder_osmium", "powder_ruthenium",
                "rare_earth_concentrate", "light_earth_mix", "heavy_earth_mix", "oxide_neodymium", "oxide_cerium", "oxide_dysprosium", "oxide_yttrium", "magnet_blank", "magnet_rare_earth", "motor_rare_earth")

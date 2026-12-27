@@ -175,12 +175,11 @@
 
 | 包 | 做什么 | 入口 | 负责人 |
 | --- | --- | --- | --- |
-| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) |  |
+| `mw-cold` | 冷量网络的纯规则：冷站出冷，管线按长度和管径漏冷、限流，用户按分到的比例自动降负荷 | [src/lib.rs](../crates/mw-cold/src/lib.rs) | kalijerry |
 | `mw-core` | 工业链条两端共用的数据类型 | [src/lib.rs](../crates/mw-core/src/lib.rs) | kalijerry |
 | `mw-endgame` | 终局巨构的无图形规则核心：天体解析炉等终局设备的批次、进度、余量与缺口原因 | [src/lib.rs](../crates/mw-endgame/src/lib.rs) | kalijerry |
 | `mw-endgame-grid` | 终局设备与电网的接线：把 `mw-endgame` 的规则核心接成 `mw_power::PowerClient`，储能塔接成电网里的一个储能 | [src/lib.rs](../crates/mw-endgame-grid/src/lib.rs) | kalijerry |
 | `mw-high-bay` | 立体仓库：货架格、入库台、出库台，一台堆垛机在巷道里一趟一趟地存取 | [src/lib.rs](../crates/mw-high-bay/src/lib.rs) | kalijerry |
-| `mw-tether` | 轨道升降机规则：缆绳分段试验、爬升器班次和会车、沿线供能（还没接进游戏） | [src/lib.rs](../crates/mw-tether/src/lib.rs) | kalijerry |
 | `mw-industry` | 单压机、单装配机的确定性工业参考模型 | [src/lib.rs](../crates/mw-industry/src/lib.rs) | kalijerry |
 | `mw-launch` | 发射场的规则：火箭由转运车送上发射台，加注、倒计时、升空，返回舱和助推级按时回来 | [src/lib.rs](../crates/mw-launch/src/lib.rs) | kalijerry |
 | `mw-machine` | 加工机器：配方、批次、进度，以及按电网排产的工厂驱动 | [src/lib.rs](../crates/mw-machine/src/lib.rs) | kalijerry |
@@ -274,6 +273,7 @@
 | `mw-space-fall` | 附着空间（轨道大环、旋转居住舱、方块载具）重力方块真实物理下落纯规则库 | [src/lib.rs](../crates/mw-space-fall/src/lib.rs) | kalijerry |
 | `mw-space-store` | 附着空间里的方块：存放、成批搬运和存档 | [src/lib.rs](../crates/mw-space-store/src/lib.rs) | kalijerry |
 | `mw-space-walk` | 人在附着空间里：看到什么方块、跟着谁走、怎么上下、被撞到怎么让开 | [src/lib.rs](../crates/mw-space-walk/src/lib.rs) |  |
+| `mw-tether` | 轨道升降机的规则：缆绳分段试验和下放、爬升器班次、沿线供能 | [src/lib.rs](../crates/mw-tether/src/lib.rs) | kalijerry |
 | `mw-vehicle` | 方块拼成的载具：把一堆方块当成一个有重量、重心、浮力和升力的整体来推进 | [src/lib.rs](../crates/mw-vehicle/src/lib.rs) |  |
 | `mw-vehicle-plan` | 现成载具的图纸：每种车由哪些方块拼成，对应哪件“整车”物品 | [src/lib.rs](../crates/mw-vehicle-plan/src/lib.rs) |  |
 

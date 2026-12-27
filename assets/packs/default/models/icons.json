@@ -255,6 +255,10 @@
       "texture": "item/iron_dust"
     },
     {
+      "key": "base:asphalt",
+      "texture": "item/asphalt"
+    },
+    {
       "key": "base:assembler",
       "texture": "item/assembler"
     },
@@ -893,6 +897,14 @@
     {
       "key": "base:blueprint_vault",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:board_composite",
+      "texture": "item/board_composite"
+    },
+    {
+      "key": "base:board_composite_heat",
+      "texture": "item/board_composite_heat"
     },
     {
       "key": "base:boat",
@@ -3759,6 +3771,10 @@
       "texture": "item/dried_berry"
     },
     {
+      "key": "base:dried_fireclay_brick",
+      "texture": "item/parcel"
+    },
+    {
       "key": "base:dried_grape",
       "texture": "item/dried_grape"
     },
@@ -3927,6 +3943,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:epoxy_heat_resin",
+      "texture": "item/epoxy_heat_resin"
+    },
+    {
       "key": "base:epoxy_resin",
       "texture": "item/epoxy_resin"
     },
@@ -4085,6 +4105,10 @@
     {
       "key": "base:film_hr_gas",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:film_polyethylene",
+      "texture": "item/film_polyethylene"
     },
     {
       "key": "base:film_split_crystal",
@@ -4789,6 +4813,10 @@
     {
       "key": "base:guide_book",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:gypsum",
+      "texture": "item/iron_dust"
     },
     {
       "key": "base:hammer",
@@ -6195,6 +6223,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:naphthalene",
+      "texture": "item/naphthalene"
+    },
+    {
       "key": "base:needle_shrub",
       "texture": "item/needle_shrub"
     },
@@ -6875,6 +6907,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:pipe_polyethylene",
+      "texture": "item/pipe_polyethylene"
+    },
+    {
       "key": "base:pipe_sight",
       "texture": "item/iron_tube"
     },
@@ -7505,6 +7541,10 @@
     {
       "key": "base:precision_kit",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:prepreg_glass",
+      "texture": "item/prepreg_glass"
     },
     {
       "key": "base:press",
@@ -8893,6 +8933,10 @@
     {
       "key": "base:sheet_polyethylene",
       "texture": "item/sheet_polyethylene"
+    },
+    {
+      "key": "base:shell_copolymer",
+      "texture": "item/shell_copolymer"
     },
     {
       "key": "base:shield_bronze",
@@ -11253,6 +11297,10 @@
     {
       "key": "base:water_sludge",
       "texture": "item/iron_dust"
+    },
+    {
+      "key": "base:waterproof_felt",
+      "texture": "item/waterproof_felt"
     },
     {
       "key": "base:waveguide_blank",

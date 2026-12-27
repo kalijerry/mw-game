@@ -20043,6 +20043,17 @@
       "model": "faces",
       "rig": "hot_stove"
     },
+    "base:hp_boiler": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "hp_boiler"
+    },
     "base:ice": {
       "faces": {
         "all": "ice"
@@ -27599,6 +27610,17 @@
       },
       "model": "faces",
       "soaks": "sand"
+    },
+    "base:reducing_station": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "reducing_station"
     },
     "base:reed": {
       "model": "cross",
@@ -47649,6 +47671,17 @@
       },
       "render": "cutout"
     },
+    "base:steam_dryer": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_port_turbine_frost",
+        "side": "tech_hull_port_turbine_frost",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "steam_dryer"
+    },
     "base:steam_engine_t0": {
       "faces": {
         "down": "steam_engine_top",
@@ -47697,6 +47730,16 @@
       },
       "model": "faces",
       "rig": "steam_generator"
+    },
+    "base:steam_hammer_t3": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_pearl_top_t3",
+        "front": "tech_pearl_machine_pot_amber_t3",
+        "side": "tech_pearl_machine_pot_amber_t3",
+        "up": "tech_pearl_top_t3"
+      },
+      "model": "faces"
     },
     "base:steam_relief_valve_t0": {
       "faces": {
@@ -53529,6 +53572,16 @@
       "model": "faces",
       "render": "translucent"
     },
+    "base:water_mill": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_stone_top",
+        "front": "tech_stone_carved_ring_steel",
+        "side": "tech_stone_carved_ring_steel",
+        "up": "tech_stone_top"
+      },
+      "model": "faces"
+    },
     "base:water_press_t4": {
       "emission": 0.35,
       "faces": {
@@ -53621,6 +53674,17 @@
       },
       "model": "faces",
       "rig": "water_settler"
+    },
+    "base:water_softener": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_machine_lines_crystal",
+        "side": "tech_hull_machine_lines_crystal",
+        "up": "tech_hull_top"
+      },
+      "model": "faces",
+      "rig": "water_softener"
     },
     "base:waterwheel_t0": {
       "faces": {

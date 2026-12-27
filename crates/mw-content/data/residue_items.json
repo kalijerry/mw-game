@@ -1,0 +1,5 @@
+{"items": [
+  {"key": "naphthalene", "name": "萘", "category": "material", "max_stack": 64, "color": 15592416},
+  {"key": "asphalt", "name": "沥青料", "category": "material", "max_stack": 64, "color": 2828844},
+  {"key": "waterproof_felt", "name": "防水卷材", "category": "material", "max_stack": 64, "color": 3815476}
+]}

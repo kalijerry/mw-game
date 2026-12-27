@@ -31,6 +31,10 @@ pub(crate) struct Topic {
     pub dump_fluids: Vec<String>,
     /// 废料处理炉处理的固体。
     pub dump_items: Vec<String>,
+    /// 新流体键，编号接在 `fluids.json` 之后。
+    pub fluids: Vec<String>,
+    /// 新流体配方，写法同 `air_chem.json` 里的 `fluid_recipes`。
+    pub fluid_recipes: Vec<serde_json::Value>,
 }
 
 /// 全部主题文件合并后的总表。
@@ -39,7 +43,7 @@ pub(crate) fn all() -> &'static Topic {
     ALL.get_or_init(|| merge(&files()).unwrap_or_else(|error| panic!("{error}")))
 }
 
-/// 名称、停用、废料处理三类各自不许重复登记。
+/// 每一类键各自不许重复登记。
 fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
     let mut all = Topic::default();
     let mut seen = BTreeMap::new();
@@ -51,7 +55,10 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
             .chain(topic.unbuilt.iter().map(|key| ("停用", key)))
             .chain(topic.flare.iter().map(|key| ("废料处理", key)))
             .chain(topic.dump_fluids.iter().map(|key| ("废料处理", key)))
-            .chain(topic.dump_items.iter().map(|key| ("废料处理", key)));
+            .chain(topic.dump_items.iter().map(|key| ("废料处理", key)))
+            .map(|(kind, key)| (kind, key.clone()))
+            .chain(topic.fluids.iter().map(|key| ("流体", key.clone())))
+            .chain((topic.fluid_recipes.iter()).map(|r| ("流体配方", r["key"].to_string())));
         for (kind, key) in keys {
             if let Some(first) = seen.insert((kind, key.clone()), *file) {
                 return Err(format!("{kind}键 {key} 重复：{first} 与 {file}"));
@@ -63,6 +70,8 @@ fn merge(files: &[(&str, &str)]) -> Result<Topic, String> {
         all.flare.extend(topic.flare);
         all.dump_fluids.extend(topic.dump_fluids);
         all.dump_items.extend(topic.dump_items);
+        all.fluids.extend(topic.fluids);
+        all.fluid_recipes.extend(topic.fluid_recipes);
     }
     Ok(all)
 }
@@ -86,6 +95,15 @@ mod tests {
     fn topics_do_not_repeat_the_main_tables() {
         assert!(crate::shard_names::len() >= all().names.len());
         crate::disposal::recipes().expect("废料处理名单");
+        let fluids = crate::fluids::keys().expect("流体清单不重名");
+        for r in crate::chem_extra::extra_recipes().expect("流体配方写法") {
+            for (key, _) in r.inputs.iter().chain(&r.outputs) {
+                assert!(
+                    crate::fluids::id_in(fluids, key).is_ok(),
+                    "未登记的流体 {key}"
+                );
+            }
+        }
         let mut seen = std::collections::BTreeSet::new();
         for key in crate::shard_items::retired_keys() {
             assert!(seen.insert(key.clone()), "停用键 {key} 重复登记");

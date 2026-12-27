@@ -472,6 +472,14 @@
    }
   },
   {
+   "id": "base:steam_hammer_t3",
+   "kind": "block",
+   "tier": 3,
+   "fields": {
+    "machine": "steam_hammer"
+   }
+  },
+  {
    "id": "base:roaster_t3",
    "kind": "block",
    "tier": 3,
