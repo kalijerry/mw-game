@@ -1618,6 +1618,7 @@ item.cooked_fish = 烤鱼
 item.retted_fiber = 沤制纤维
 item.fine_yarn = 细纱
 item.canvas = 帆布
+item.bleached_cloth = 漂白布
 item.filter_cloth = 滤布
 item.insulating_tape = 绝缘带
 item.drive_belt = 传动带

@@ -1618,6 +1618,7 @@ item.cooked_fish = Cooked Fish
 item.retted_fiber = Retted fiber
 item.fine_yarn = Fine yarn
 item.canvas = Canvas
+item.bleached_cloth = Bleached cloth
 item.filter_cloth = Filter cloth
 item.insulating_tape = Insulating tape
 item.drive_belt = Drive belt
