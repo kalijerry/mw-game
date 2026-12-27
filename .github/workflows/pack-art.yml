@@ -2,8 +2,13 @@ name: 材质包一致性
 # 贴图脚本要用 Pillow 和 numpy，“命名与结构”没装，那里会跳过材质包测试。这里只在相关文件改动时跑。
 # 失败时在仓库根目录依次运行 tools/gen_default_pack.py 和 tools/gen_modern_pack.py，提交结果。
 on:
+  # “材质包检查通过”是合并队列的必过检查：PR 上总是触发，改到相关文件才跑测试；
+  # 队列里不重跑（约 9 分钟），进队前 PR 上已经过了。
   pull_request:
-    paths: &watched
+  merge_group:
+  push:
+    branches: [main]
+    paths:
       - '**/workflows/pack-art.yml'
       - 'assets/packs/**'
       - 'tools/gen_default_pack.py'
@@ -23,16 +28,54 @@ on:
       - 'crates/*/data/*.json'
       - 'crates/*/data/themes/**'
       - 'crates/*/data/shards/**'
-  push:
-    branches: [main]
-    paths: *watched
 permissions:
   contents: read
 concurrency:
   group: ${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.workflow }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      packs: ${{ steps.diff.outputs.packs }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        env:
+          KIND: ${{ github.event_name }}
+        # 下面的路径要和上面 push 的一致。
+        run: |
+          case "$KIND" in
+            push) echo "packs=1" >> "$GITHUB_OUTPUT" ;;
+            pull_request)
+              files=$(git diff --name-only HEAD^1 HEAD -- ':(glob)**/workflows/pack-art.yml' \
+                ':(glob)assets/packs/**' \
+                ':(glob)tools/gen_default_pack.py' \
+                ':(glob)tools/gen_modern_pack.py' \
+                ':(glob)tools/gen_rigs.py' \
+                ':(glob)tools/build_camera_atlas.py' \
+                ':(glob)tools/check_pack.py' \
+                ':(glob)tools/check_surfaces.py' \
+                ':(glob)tools/check_icons.py' \
+                ':(glob)tools/check_templates.py' \
+                ':(glob)tools/check_ui_env.py' \
+                ':(glob)tools/pack_*.py' \
+                ':(glob)tools/test_pack*.py' \
+                ':(glob)tools/test_modern_pack.py' \
+                ':(glob)tools/test_rigs.py' \
+                ':(glob)tools/test_camera_atlas.py' \
+                ':(glob)crates/*/data/*.json' \
+                ':(glob)crates/*/data/themes/**' \
+                ':(glob)crates/*/data/shards/**')
+              if [ -n "$files" ]; then echo "packs=1" >> "$GITHUB_OUTPUT"; fi ;;
+          esac
   packs:
+    needs: changes
+    if: ${{ needs.changes.outputs.packs == '1' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -44,3 +87,13 @@ jobs:
       - run: |
           /tmp/pics/bin/python -W ignore -B -m unittest discover -s tools -p 'test_*pack*.py'
           PYTHONPATH=tools /tmp/pics/bin/python -W ignore -B -m unittest test_rigs test_camera_atlas
+  passed:
+    name: 材质包检查通过
+    needs: [changes, packs]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: |
+          test "${{ needs.changes.result }}" = success
+          test "${{ needs.packs.result }}" = success -o "${{ needs.packs.result }}" = skipped

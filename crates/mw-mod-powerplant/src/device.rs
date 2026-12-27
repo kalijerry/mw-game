@@ -49,6 +49,8 @@ pub const FLUID_KEYS: &[&str] = &[
     "cooled_plasma",
     "fusion_feed_a",
     "fusion_feed_b",
+    "hydrogen",
+    "oxygen",
 ];
 
 impl Ids {
