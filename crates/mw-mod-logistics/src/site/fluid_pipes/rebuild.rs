@@ -22,6 +22,10 @@ impl FluidPipes {
         factory: &Factory,
         tanks_store: &mut crate::site::tanks::Tanks,
     ) -> Vec<Dropped> {
+        for cell in std::mem::take(&mut tanks_store.outlet_changes) {
+            self.scope.add(cell);
+            self.dirty = true;
+        }
         if !std::mem::take(&mut self.dirty) {
             return Vec::new();
         }
@@ -49,8 +53,8 @@ impl FluidPipes {
         }
         let mut found: Vec<Run> = Vec::new();
         for (head, chain) in chains {
-            let source = open_end(factory, tanks_store, world, chain.source, true);
-            let target = open_end(factory, tanks_store, world, chain.target, false);
+            let source = open_end(factory, tanks_store, world, &chain, true, false);
+            let target = open_end(factory, tanks_store, world, &chain, false, false);
             if let (Some((a, ta)), Some((b, tb))) = (source, target) {
                 found.push(Run {
                     head,
@@ -101,7 +105,14 @@ impl FluidPipes {
                 continue;
             }
             let run = &self.runs[i];
-            if !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
+            // 即使管边区块未载全，旧线也不能绕过本次选罐。储罐方块只有 1 号。
+            let selected = tanks_store.outlet(run.chain.source, run.chain.cells[0]);
+            let same_source = match run.ends.0 {
+                End::Machine(_, outlet) => outlet == selected,
+                End::Tank(..) => selected.unwrap_or(1) == 1,
+            };
+            if !same_source
+                || !end_alive(factory, tanks_store, run.ends.0, run.chain.source)
                 || !end_alive(factory, tanks_store, run.ends.1, run.chain.target)
             {
                 continue;
@@ -167,12 +178,10 @@ impl FluidPipes {
             else {
                 continue;
             };
-            let Some((a, ta)) = open_parked_end(factory, tanks_store, world, chain.source, true)
-            else {
+            let Some((a, ta)) = open_end(factory, tanks_store, world, &chain, true, true) else {
                 continue;
             };
-            let Some((b, tb)) = open_parked_end(factory, tanks_store, world, chain.target, false)
-            else {
+            let Some((b, tb)) = open_end(factory, tanks_store, world, &chain, false, true) else {
                 continue;
             };
             ready.push((route.clone(), head, chain, (a, b), (ta, tb), missing));
@@ -221,7 +230,7 @@ fn give_back(
             .all()
             .get(&pos)
             .is_some_and(|t| Arc::as_ptr(t) as *const () as usize == id),
-        End::Machine(id) => factory.machines.machine_at(run.chain.source) == Some(id),
+        End::Machine(id, _) => factory.machines.machine_at(run.chain.source) == Some(id),
     };
     let taken = if alive && link.line.source_open() {
         link.src

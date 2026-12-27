@@ -11,6 +11,8 @@ pub(crate) fn mark_windows(registry: &mut Registry) -> Result<(), String> {
         .map_err(|e| e.0)?
         .into_iter()
         .collect();
-    registry.mark_usable(|name| machines.contains(name) || crate::has_site_page(name));
+    registry.mark_usable(|name| {
+        name == crate::GRINDSTONE || machines.contains(name) || crate::has_site_page(name)
+    });
     Ok(())
 }

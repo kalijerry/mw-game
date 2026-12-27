@@ -24,7 +24,9 @@ fn takes(r: &FluidRecipe, key: &str) -> bool {
 #[test]
 fn each_step_needs_the_previous_one() {
     for (out, need) in [
-        ("titanium_tetrachloride", "titanium_sand"),
+        ("crude_titanium_tetrachloride", "titanium_sand"),
+        ("titanium_tetrachloride", "crude_titanium_tetrachloride"),
+        ("trichlorosilane", "crude_trichlorosilane"),
         ("titanium_sponge", "titanium_tetrachloride"),
         ("polysilicon", "trichlorosilane"),
         ("boule_silicon", "polysilicon"),
@@ -33,7 +35,7 @@ fn each_step_needs_the_previous_one() {
         assert!(!found.is_empty(), "{out} 没有来源");
         assert!(found.iter().all(|r| takes(r, need)), "{out} 绕过了 {need}");
     }
-    assert!(makers("trichlorosilane")
+    assert!(makers("crude_trichlorosilane")
         .iter()
         .all(|r| takes(r, "raw_silicon") || takes(r, "silicon_tetrachloride")));
     assert!(makers("molten_titanium")
@@ -49,6 +51,7 @@ fn chains_run_from_home_resources() {
     let want = ["ingot_titanium", "boule_silicon", "magnesium", "lye"];
     let missing: BTreeSet<_> = want.iter().filter(|k| !have.contains(**k)).collect();
     assert!(missing.is_empty(), "够不到 {missing:?}");
+    assert!(have.contains("chloride_residue"), "精馏没有残渣");
     for f in ["chlorine", "hydrogen_chloride", "silicon_tetrachloride"] {
         assert!(fluids.contains(f), "够不到 {f}");
     }

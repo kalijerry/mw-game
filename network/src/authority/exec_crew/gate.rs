@@ -5,7 +5,8 @@ use anyhow::{anyhow, bail, Result};
 use mw_actions::reach::block_reach;
 use mw_command::POST_BLOCK;
 use mw_coord::Coord;
-use mw_crew::{nearest_depot, DEPOT_BLOCK};
+use mw_crew::{nearest_depot, BUILDER_ITEM, DEPOT_BLOCK};
+use mw_mod_containers::supply_stock;
 use mw_mod_player::Mode;
 use mw_session::PlayerId;
 
@@ -26,6 +27,15 @@ pub(super) fn own_depot(
         bail!("你不能使用这个工程仓");
     }
     Ok(depot)
+}
+
+/// 整座照图搭要工程仓里有施工机器人；没有时工程单位只能挖和填。
+pub(super) fn has_builder(st: &AuthorityState, depot: [Coord; 3]) -> Result<()> {
+    let held = supply_stock(&st.chests.containers, &[depot]);
+    if held.get(BUILDER_ITEM).copied().unwrap_or(0) == 0 {
+        bail!("整座搭建要工程仓里放着施工机器人，没有时工程单位只能挖和填");
+    }
+    Ok(())
 }
 
 pub(super) fn creative(st: &AuthorityState, player: PlayerId) -> bool {

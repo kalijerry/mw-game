@@ -59,7 +59,7 @@ silicon_brick | ingot slate
 refining_slag|titanium_sand | dust slate
 titanium_sponge | lump steel
 magnesium | ingot pearl
-magnesium_chloride | dust pearl
+magnesium_chloride|chloride_residue | dust pearl
 ferrochrome|anode_butt|raw_silicon | lump slate
 polysilicon | lump glass
 aero_skin | plaque steel
