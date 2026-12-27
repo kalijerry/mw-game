@@ -95,8 +95,8 @@
    ],
    "tasks": [
     {
-     "type": "have",
-     "item": "fertilizer",
+     "type": "signal",
+     "key": "made:fertilizer/ammonia",
      "count": 32
     }
    ],
