@@ -1,0 +1,2142 @@
+{
+ "chapters": [
+  {
+   "id": "light:bees_more",
+   "title": {
+    "zh": "蜂种扩展与工业蜂场",
+    "en": "More strains and the industrial apiary"
+   },
+   "group": {
+    "zh": "蜂场",
+    "en": "Bees"
+   },
+   "icon": "apiary_industrial_t3",
+   "order": 41
+  }
+ ],
+ "quests": [
+  {
+   "id": "light:x_cultured",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "驯养品系",
+    "en": "Cultivated bees"
+   },
+   "desc": {
+    "zh": "原野蜂配谷籽蜂。往后的矿物、纤维和染料几路都从它分出。",
+    "en": "Meadow crossed with seed. Mineral, fibre and dye lines all branch from here."
+   },
+   "pos": [
+    0,
+    11
+   ],
+   "requires": [
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_cultured",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_stone",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "岩心品系",
+    "en": "Stone bees"
+   },
+   "desc": {
+    "zh": "驯养蜂配洞穴蜂。出砂砾，也是矿蜂的起点。",
+    "en": "Cultivated crossed with deep. Gives gravel and opens the ore lines."
+   },
+   "pos": [
+    1,
+    11
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_deep"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_stone",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "gravel",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_mineral",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "矿脉品系",
+    "en": "Mineral bees"
+   },
+   "desc": {
+    "zh": "岩心配骨质，蜂箱摆在煤矿脉旁。熔渣喂熔渣堆。",
+    "en": "Stone with bone beside a coal vein. Slag feeds the slag stack."
+   },
+   "pos": [
+    2,
+    11
+   ],
+   "requires": [
+    "light:x_stone",
+    "light:b_bone"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_mineral",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "slag",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_arid",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "旱地品系",
+    "en": "Arid bees"
+   },
+   "desc": {
+    "zh": "驯养配骨质。沙子不用下河挖。",
+    "en": "Cultivated with bone. Sand without dredging."
+   },
+   "pos": [
+    1,
+    12
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_bone"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_arid",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "sand",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_humus",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "沃土品系",
+    "en": "Humus bees"
+   },
+   "desc": {
+    "zh": "驯养配腐熟。出骨粉，是草本、浆果和菌类几系的亲本。",
+    "en": "Cultivated with compost. Parent of the herb, berry and fungus lines."
+   },
+   "pos": [
+    1,
+    10
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_compost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_humus",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "bone_meal",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_chalk",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "灰岩品系",
+    "en": "Chalk bees"
+   },
+   "desc": {
+    "zh": "岩心配林荫。石灰石能在注谐台做水泥，白锡蜂也要它。",
+    "en": "Stone with shade. Limestone makes cement at the infusion table."
+   },
+   "pos": [
+    2,
+    12
+   ],
+   "requires": [
+    "light:x_stone",
+    "light:b_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_chalk",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "limestone",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_kaolin",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "陶土品系",
+    "en": "Clay bees"
+   },
+   "desc": {
+    "zh": "岩心配沼泽。黏土做调湿模块。",
+    "en": "Stone with marsh. Clay goes into the humidity module."
+   },
+   "pos": [
+    2,
+    10
+   ],
+   "requires": [
+    "light:x_stone",
+    "light:b_marsh"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_kaolin",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "clay",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_brine",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "盐霜品系",
+    "en": "Salt bees"
+   },
+   "desc": {
+    "zh": "岩心配霜晶。出盐。",
+    "en": "Stone with frost. Gives salt."
+   },
+   "pos": [
+    2,
+    13
+   ],
+   "requires": [
+    "light:x_stone",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_brine",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "salt",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_crystal",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "晶石品系",
+    "en": "Crystal bees"
+   },
+   "desc": {
+    "zh": "矿脉配霜晶，摆在石英矿旁。石英供注谐和发生器。",
+    "en": "Mineral with frost beside quartz. Feeds infusion."
+   },
+   "pos": [
+    3,
+    11
+   ],
+   "requires": [
+    "light:x_mineral",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_crystal",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "quartz",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "resonance_crystal",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_coalseam",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "煤脉品系",
+    "en": "Coal bees"
+   },
+   "desc": {
+    "zh": "矿脉配琥珀，摆在煤矿脉旁。从此燃料不用挖。",
+    "en": "Mineral with amber beside coal. Fuel without mining."
+   },
+   "pos": [
+    3,
+    12
+   ],
+   "requires": [
+    "light:x_mineral",
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_coalseam",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "coal",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_brimstone",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "硫磺品系",
+    "en": "Sulfur bees"
+   },
+   "desc": {
+    "zh": "矿脉配旱地，摆在硫矿旁。铀蜂的亲本之一。",
+    "en": "Mineral with arid beside sulfur. A parent of the uranium line."
+   },
+   "pos": [
+    3,
+    10
+   ],
+   "requires": [
+    "light:x_mineral",
+    "light:x_arid"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_brimstone",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "sulfur",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_cinder",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "余烬品系",
+    "en": "Cinder bees"
+   },
+   "desc": {
+    "zh": "煤脉配旱地。灰喂灰渣炉。",
+    "en": "Coal with arid. Ash feeds the ash burner."
+   },
+   "pos": [
+    4,
+    12
+   ],
+   "requires": [
+    "light:x_coalseam",
+    "light:x_arid"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_cinder",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "ash",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_kiln",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "窑火品系",
+    "en": "Kiln bees"
+   },
+   "desc": {
+    "zh": "余烬配琥珀。出木炭，钨蜂的亲本。",
+    "en": "Cinder with amber. Charcoal, and a parent of tungsten bees."
+   },
+   "pos": [
+    5,
+    12
+   ],
+   "requires": [
+    "light:x_cinder",
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_kiln",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "charcoal",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_briny",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "卤盐品系",
+    "en": "Brine bees"
+   },
+   "desc": {
+    "zh": "盐霜配晶石。锂盐供工厂线做电池。",
+    "en": "Salt with crystal. Lithium salt goes to the factory batteries."
+   },
+   "pos": [
+    4,
+    13
+   ],
+   "requires": [
+    "light:x_brine",
+    "light:x_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_briny",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "lithium_salt",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_iron",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "赤铁蜂",
+    "en": "Iron bees"
+   },
+   "desc": {
+    "zh": "矿脉配驯养，摆在铁矿旁。第一种金属蜂，细矿送工厂冶炼。",
+    "en": "Mineral with cultivated beside iron ore. Fines go to the smelter."
+   },
+   "pos": [
+    3,
+    13
+   ],
+   "requires": [
+    "light:x_mineral",
+    "light:x_cultured"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_iron",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fines_iron",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_copper",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "赤铜蜂",
+    "en": "Copper bees"
+   },
+   "desc": {
+    "zh": "赤铁配驯养，摆在铜矿旁。",
+    "en": "Iron with cultivated beside copper ore."
+   },
+   "pos": [
+    4,
+    14
+   ],
+   "requires": [
+    "light:x_ore_iron"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_copper",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fines_copper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_common",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "锡铅锌镍蜂",
+    "en": "Base metal bees"
+   },
+   "desc": {
+    "zh": "四种各有亲本和对应矿脉：锡配灰岩，铅从锡蜂来，锌从铜蜂来，镍配洞穴蜂。任意三十二个。",
+    "en": "Each needs its own parent and ore vein. Any thirty-two combs."
+   },
+   "pos": [
+    4,
+    15
+   ],
+   "requires": [
+    "light:x_ore_iron",
+    "light:x_chalk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "comb_ore_tin",
+      "comb_ore_lead",
+      "comb_ore_zinc",
+      "comb_ore_nickel"
+     ],
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_precious",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "贵金属蜂",
+    "en": "Precious metal bees"
+   },
+   "desc": {
+    "zh": "银从铅蜂和晶石蜂来，金从铜蜂和琥珀蜂来，铂要钨蜂配银蜂。各自摆在对应矿脉旁。",
+    "en": "Silver, gold and platinum lines, each beside its own ore."
+   },
+   "pos": [
+    5,
+    15
+   ],
+   "requires": [
+    "light:x_ore_common",
+    "light:x_ore_copper",
+    "light:x_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "comb_ore_silver",
+      "comb_ore_gold",
+      "comb_ore_platinum"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_light",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "铝铬钛蜂",
+    "en": "Light and hard metal bees"
+   },
+   "desc": {
+    "zh": "铝土从陶土蜂和赤铁蜂来，铬要镍蜂配蓝彩蜂，钛由这两系合出。",
+    "en": "Bauxite, then chromium, then titanium from the two."
+   },
+   "pos": [
+    5,
+    16
+   ],
+   "requires": [
+    "light:x_ore_common",
+    "light:x_kaolin"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": [
+      "comb_ore_bauxite",
+      "comb_ore_chromium",
+      "comb_ore_titanium"
+     ],
+     "count": 16
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_tungsten",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "钨蜂",
+    "en": "Tungsten bees"
+   },
+   "desc": {
+    "zh": "钛蜂配窑火蜂，摆在钨矿旁。",
+    "en": "Titanium with kiln beside tungsten ore."
+   },
+   "pos": [
+    6,
+    16
+   ],
+   "requires": [
+    "light:x_ore_light",
+    "light:x_kiln"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_tungsten",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fines_tungsten",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_ore_uranium",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "铀蜂",
+    "en": "Uranium bees"
+   },
+   "desc": {
+    "zh": "铅蜂配硫磺蜂，摆在铀矿旁。变异蜂要用它。",
+    "en": "Lead with sulfur beside uranium ore."
+   },
+   "pos": [
+    5,
+    14
+   ],
+   "requires": [
+    "light:x_ore_common",
+    "light:x_brimstone"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_ore_uranium",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fines_uranium",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_metals_in",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "矿蜂入库",
+    "en": "Metal fines in storage"
+   },
+   "desc": {
+    "zh": "细矿收进库网，工厂线直接下单冶炼，不再专门下矿。",
+    "en": "Fines go into the network for the smelters."
+   },
+   "pos": [
+    5,
+    13
+   ],
+   "requires": [
+    "light:x_ore_copper",
+    "light:x_ore_common"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    },
+    {
+     "type": "place",
+     "block": "chest"
+    },
+    {
+     "type": "have",
+     "item": [
+      "fines_iron",
+      "fines_copper",
+      "fines_tin",
+      "fines_lead",
+      "fines_zinc",
+      "fines_nickel"
+     ],
+     "count": 128
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_flax",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "亚麻品系",
+    "en": "Flax bees"
+   },
+   "desc": {
+    "zh": "驯养配蚕丝。纤维做草束和绳，也是绒羽、棉铃、纸浆几系的亲本。",
+    "en": "Cultivated with silk. Parent of the down, boll and pulp lines."
+   },
+   "pos": [
+    1,
+    13
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_silk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_flax",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fiber",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_downy",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "绒羽品系",
+    "en": "Down bees"
+   },
+   "desc": {
+    "zh": "亚麻配原野。出羽毛。",
+    "en": "Flax with meadow. Gives feathers."
+   },
+   "pos": [
+    2,
+    14
+   ],
+   "requires": [
+    "light:x_flax"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_downy",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "feather",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_fleecy",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "毛茸品系",
+    "en": "Fleece bees"
+   },
+   "desc": {
+    "zh": "绒羽配乳白。绒毛直接上纺车，不养牲畜也有布。",
+    "en": "Down with milk. Fleece for the spinner without livestock."
+   },
+   "pos": [
+    3,
+    14
+   ],
+   "requires": [
+    "light:x_downy",
+    "light:b_milk"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_fleecy",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "fleece",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_bolls",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "棉铃品系",
+    "en": "Boll bees"
+   },
+   "desc": {
+    "zh": "亚麻配谷籽。棉絮供织机。",
+    "en": "Flax with seed. Cotton for the loom."
+   },
+   "pos": [
+    2,
+    15
+   ],
+   "requires": [
+    "light:x_flax",
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_bolls",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "produce_cotton",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_pulp",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "纸浆品系",
+    "en": "Pulp bees"
+   },
+   "desc": {
+    "zh": "亚麻配琥珀，旁边放树脂原木。出纸。",
+    "en": "Flax with amber beside resin logs. Gives paper."
+   },
+   "pos": [
+    2,
+    16
+   ],
+   "requires": [
+    "light:x_flax",
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_pulp",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "paper",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_gluey",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "胶质品系",
+    "en": "Glue bees"
+   },
+   "desc": {
+    "zh": "琥珀配骨质。出胶。",
+    "en": "Amber with bone. Gives glue."
+   },
+   "pos": [
+    0,
+    12
+   ],
+   "requires": [
+    "light:b_amber",
+    "light:b_bone"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_gluey",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "glue",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_caustic",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "碱水品系",
+    "en": "Lye bees"
+   },
+   "desc": {
+    "zh": "余烬配沃土。碱液供化工。",
+    "en": "Cinder with humus. Lye for chemistry."
+   },
+   "pos": [
+    5,
+    11
+   ],
+   "requires": [
+    "light:x_cinder",
+    "light:x_humus"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_caustic",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "lye",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_sporing",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "孢菌品系",
+    "en": "Fungus bees"
+   },
+   "desc": {
+    "zh": "沃土配洞穴。出菇，营养蜂的亲本。",
+    "en": "Humus with deep. Mushrooms, and a parent of nutrient bees."
+   },
+   "pos": [
+    2,
+    9
+   ],
+   "requires": [
+    "light:x_humus",
+    "light:b_deep"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_sporing",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "produce_shroom",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_berried",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "浆果品系",
+    "en": "Berry bees"
+   },
+   "desc": {
+    "zh": "沃土配果香，旁边放果树叶。浆果供厨房。",
+    "en": "Humus with fruit near fruit leaves. Berries for the kitchen."
+   },
+   "pos": [
+    2,
+    8
+   ],
+   "requires": [
+    "light:x_humus",
+    "light:b_fruit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_berried",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "berry",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_nectarine",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "蜜露品系",
+    "en": "Nectar bees"
+   },
+   "desc": {
+    "zh": "花蜜蜂配驯养。蜜量翻倍，传粉、树脂、蜂后几系从它分出。",
+    "en": "Nectar with cultivated. Double honey and parent of three lines."
+   },
+   "pos": [
+    1,
+    9
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_start"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_nectarine",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "honey",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_pollener",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "传粉品系",
+    "en": "Pollen bees"
+   },
+   "desc": {
+    "zh": "蜜露配谷籽，旁边种红花。花粉成批出，诱变剂不愁。",
+    "en": "Nectar line with seed beside red flowers. Plenty of pollen."
+   },
+   "pos": [
+    2,
+    7
+   ],
+   "requires": [
+    "light:x_nectarine",
+    "light:b_seed"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_pollener",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "pollen_cluster",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_resinous",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "蜂胶品系",
+    "en": "Propolis bees"
+   },
+   "desc": {
+    "zh": "蜜露配琥珀，旁边放树脂原木。出蜂胶。",
+    "en": "Nectar line with amber beside resin logs."
+   },
+   "pos": [
+    2,
+    6
+   ],
+   "requires": [
+    "light:x_nectarine",
+    "light:b_amber"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_resinous",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "propolis",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_dew",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "晨露品系",
+    "en": "Dew bees"
+   },
+   "desc": {
+    "zh": "林荫配霜晶。出蜂王浆，延寿模块要它。",
+    "en": "Shade with frost. Royal jelly for the life module."
+   },
+   "pos": [
+    0,
+    10
+   ],
+   "requires": [
+    "light:b_start",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dew",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "royal_jelly",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_sovereign",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "蜂后品系",
+    "en": "Sovereign bees"
+   },
+   "desc": {
+    "zh": "蜜露配晨露。王浆产量最高的一系。",
+    "en": "Nectar line with dew. The best royal jelly."
+   },
+   "pos": [
+    2,
+    5
+   ],
+   "requires": [
+    "light:x_nectarine",
+    "light:x_dew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_sovereign",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "royal_jelly",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_snowy",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "积雪品系",
+    "en": "Snow bees"
+   },
+   "desc": {
+    "zh": "霜晶配驯养。出雪。",
+    "en": "Frost with cultivated. Gives snow."
+   },
+   "pos": [
+    1,
+    14
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_snowy",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "snow",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_glacier",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "冰川品系",
+    "en": "Glacier bees"
+   },
+   "desc": {
+    "zh": "积雪配晶石。冰晶量大，冻品和调温模块都用。",
+    "en": "Snow with crystal. Ice for frozen treats and climate modules."
+   },
+   "pos": [
+    4,
+    16
+   ],
+   "requires": [
+    "light:x_snowy",
+    "light:x_crystal"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_glacier",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "ice_shard",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_boggy",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "泥沼品系",
+    "en": "Bog bees"
+   },
+   "desc": {
+    "zh": "沼泽配沃土。稳定出泥炭。",
+    "en": "Marsh with humus. Steady peat."
+   },
+   "pos": [
+    2,
+    4
+   ],
+   "requires": [
+    "light:x_humus",
+    "light:b_marsh"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_boggy",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "peat",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_nutrient",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "营养品系",
+    "en": "Nutrient bees"
+   },
+   "desc": {
+    "zh": "沃土配孢菌。培养基直接供菌种和基因线。",
+    "en": "Humus with fungus. Culture medium for the gene lab."
+   },
+   "pos": [
+    3,
+    9
+   ],
+   "requires": [
+    "light:x_humus",
+    "light:x_sporing"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_nutrient",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "culture_medium",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "strain_culture",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:x_mutant",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "变异品系",
+    "en": "Mutant bees"
+   },
+   "desc": {
+    "zh": "营养蜂配铀蜂，摆在铀矿旁。诱变剂自产，之后育种不缺料。",
+    "en": "Nutrient with uranium. Your own mutagen."
+   },
+   "pos": [
+    6,
+    9
+   ],
+   "requires": [
+    "light:x_nutrient",
+    "light:x_ore_uranium"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_mutant",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "mutagen",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_tinter",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "调色品系",
+    "en": "Tinter bees"
+   },
+   "desc": {
+    "zh": "驯养配赤彩。白彩和墨彩从它分出。",
+    "en": "Cultivated with red. White and black branch from it."
+   },
+   "pos": [
+    1,
+    8
+   ],
+   "requires": [
+    "light:x_cultured",
+    "light:b_red"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_tinter",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "id": "light:x_white",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "白彩品系",
+    "en": "White dye bees"
+   },
+   "desc": {
+    "zh": "调色配霜晶。白染料供村庄装饰。",
+    "en": "Tinter with frost. White dye for the village."
+   },
+   "pos": [
+    2,
+    3
+   ],
+   "requires": [
+    "light:x_tinter",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_white",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dye_white",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_black",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "墨彩品系",
+    "en": "Black dye bees"
+   },
+   "desc": {
+    "zh": "调色配煤脉。黑染料。",
+    "en": "Tinter with coal. Black dye."
+   },
+   "pos": [
+    4,
+    8
+   ],
+   "requires": [
+    "light:x_tinter",
+    "light:x_coalseam"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_black",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dye_black",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:x_violet",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "紫彩品系",
+    "en": "Violet dye bees"
+   },
+   "desc": {
+    "zh": "赤彩配蓝彩，不用种花。营建核心那一路要紫染料。",
+    "en": "Red with blue, no flowers. The village core path wants violet dye."
+   },
+   "pos": [
+    0,
+    13
+   ],
+   "requires": [
+    "light:b_red",
+    "light:b_blue"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "comb_dye_violet",
+     "count": 8
+    },
+    {
+     "type": "have",
+     "item": "dye_violet",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:i_build",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "工业蜂场成形",
+    "en": "Industrial apiary"
+   },
+   "desc": {
+    "zh": "木蜂箱加控制板和玻璃合成。要供电；能在里面直接育种，装环境模块。",
+    "en": "Built from a wooden apiary. Needs power; breeds in place and takes modules."
+   },
+   "pos": [
+    0,
+    9
+   ],
+   "requires": [
+    "light:b_yard",
+    "light:first_order"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_ingot",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:i_power",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "通电开工",
+    "en": "Powering up"
+   },
+   "desc": {
+    "zh": "接上任意电源，电不够就停工。先用原野蜂试产。",
+    "en": "Connect power; it stalls when short. Test with meadow bees."
+   },
+   "pos": [
+    1,
+    7
+   ],
+   "requires": [
+    "light:i_build",
+    "light:m_furnace"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3"
+    },
+    {
+     "type": "have",
+     "item": "comb_field",
+     "count": 64
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:i_mutagen",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "喂诱变剂育种",
+    "en": "Breeding with mutagen"
+   },
+   "desc": {
+    "zh": "工业蜂场育种时投诱变剂，提高突变机会。",
+    "en": "Feed mutagen when breeding to raise the odds."
+   },
+   "pos": [
+    1,
+    6
+   ],
+   "requires": [
+    "light:i_build",
+    "light:b_breed_kit"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "mutagen",
+     "count": 8
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "pollen_cluster",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:i_yield",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "增产模块",
+    "en": "Yield modules"
+   },
+   "desc": {
+    "zh": "最多装三件，每件提高产量，耗电也跟着涨。",
+    "en": "Up to three; each adds output and power draw."
+   },
+   "pos": [
+    2,
+    2
+   ],
+   "requires": [
+    "light:i_power"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_yield",
+     "count": 3
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "beeswax",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "light:i_life",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "延寿模块",
+    "en": "Life module"
+   },
+   "desc": {
+    "zh": "蜂王寿命翻倍。要蜂王浆。只对之后放入的蜂王生效。",
+    "en": "Doubles queen life for queens added afterwards. Needs royal jelly."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "light:i_power",
+    "light:x_dew"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_life"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:i_climate",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "调温调湿",
+    "en": "Climate control"
+   },
+   "desc": {
+    "zh": "自动把蜂场气候向蜂王适宜值挪一档，异地蜂在家也能养。",
+    "en": "Nudges the climate one step toward what the queen likes."
+   },
+   "pos": [
+    3,
+    7
+   ],
+   "requires": [
+    "light:i_power",
+    "light:x_kaolin",
+    "light:b_frost"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_temp"
+    },
+    {
+     "type": "have",
+     "item": "apiary_module_humid"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "honey",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "light:i_loop",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "循环模块",
+    "en": "Loop module"
+   },
+   "desc": {
+    "zh": "蜂王寿终时后代自动接班，不用人换王；代价是少一只雄蜂。",
+    "en": "A daughter takes over automatically, at the cost of one drone."
+   },
+   "pos": [
+    2,
+    0
+   ],
+   "requires": [
+    "light:i_power"
+   ],
+   "tasks": [
+    {
+     "type": "have",
+     "item": "apiary_module_loop"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:i_hands_off",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "工业蜂场无人看管",
+    "en": "Unattended apiary"
+   },
+   "desc": {
+    "zh": "循环模块加导入口收产物，换王和收巢都不用管。",
+    "en": "Loop modules plus an import port: no requeening, no hauling."
+   },
+   "pos": [
+    3,
+    0
+   ],
+   "requires": [
+    "light:i_loop",
+    "light:b_auto_comb"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3",
+     "count": 2
+    },
+    {
+     "type": "have",
+     "item": "apiary_module_loop",
+     "count": 2
+    },
+    {
+     "type": "place",
+     "block": "vault_port_in"
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 2
+    }
+   ]
+  },
+  {
+   "id": "light:i_bank",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "蜂场铺开",
+    "en": "Apiary block"
+   },
+   "desc": {
+    "zh": "四座工业蜂场配离心机，按金属、纤维、染料分工。",
+    "en": "Four units with centrifuges, split by product."
+   },
+   "pos": [
+    4,
+    0
+   ],
+   "requires": [
+    "light:i_hands_off",
+    "light:i_yield"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "apiary_industrial_t3",
+     "count": 4
+    },
+    {
+     "type": "place",
+     "block": "centrifuge_t1",
+     "count": 4
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "mutagen",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "id": "light:i_feed_core",
+   "chapter": "light:bees_more",
+   "title": {
+    "zh": "产线供核心",
+    "en": "Feeding the cores"
+   },
+   "desc": {
+    "zh": "蜂群核心和主线终点要的料长期备在库网。",
+    "en": "Keeps the core materials stocked in the network."
+   },
+   "pos": [
+    5,
+    0
+   ],
+   "requires": [
+    "light:i_bank",
+    "light:b_prep"
+   ],
+   "tasks": [
+    {
+     "type": "place",
+     "block": "vault_port_in",
+     "count": 4
+    },
+    {
+     "type": "have",
+     "item": "comb_wax",
+     "count": 64
+    },
+    {
+     "type": "have",
+     "item": "comb_silk",
+     "count": 32
+    },
+    {
+     "type": "have",
+     "item": "comb_amber",
+     "count": 32
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "royal_jelly",
+     "count": 4
+    }
+   ]
+  }
+ ]
+}
