@@ -92,12 +92,14 @@ impl Machine {
             || self.unserved
             || self.held
             || self.world_blocked
+            || self.cold_permille == 0
             || (self.controlled && !self.effective_open())
     }
 
     /// 停着的原因；玩家自己关的优先说。
     pub(crate) fn stopped(&self) -> Block {
-        match self.unserved && !self.paused && !self.held {
+        let starved = self.unserved || self.cold_permille == 0;
+        match starved && !self.paused && !self.held {
             true => Block::Unserved,
             false => Block::Switched,
         }

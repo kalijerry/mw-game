@@ -181,8 +181,11 @@ pub(super) fn build_view(
                 .iter()
                 .enumerate()
                 .filter_map(|(i, a)| {
-                    (mw_play::parse_put(&a.key).is_some() || mw_play::parse_take(&a.key).is_some())
-                        .then_some(i)
+                    let key = &a.key;
+                    let moves = mw_play::parse_put(key).is_some()
+                        || mw_play::parse_take(key).is_some()
+                        || mw_play::parse_draw(key).is_some();
+                    moves.then_some(i)
                 })
                 .collect();
             SiteView::General(GeneralView {
