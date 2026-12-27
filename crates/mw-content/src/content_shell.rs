@@ -5,7 +5,7 @@ use crate::content_cooler::COOLER_STATION;
 use crate::data::Tier1;
 use crate::shard_items::{
     comb_byproducts, era_byproducts, farm_byproducts, mix_byproducts, ore_byproducts,
-    ore_grade_byproducts, recycle_byproducts,
+    ore_grade_byproducts, ore_route_byproducts, recycle_byproducts,
 };
 use mw_items::{ItemRegistry, RecipeRegistry};
 use mw_world::BlockRegistry;
@@ -67,6 +67,7 @@ impl Content {
         out.skipped = skipped;
         out.add_byproducts(items, recipes, &ore_byproducts())?;
         out.add_byproducts(items, recipes, &ore_grade_byproducts())?;
+        out.add_byproducts(items, recipes, &ore_route_byproducts())?;
         out.add_byproducts(
             items,
             recipes,
