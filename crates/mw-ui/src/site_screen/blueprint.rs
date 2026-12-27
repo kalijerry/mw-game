@@ -1,11 +1,14 @@
 //! 专题二：多方块与厂房分层蓝图视窗绘制与交互（`Blueprint`）。
 
 use super::blueprint_layout::{button_rect, compute, MAT_ROW_H};
-use super::chrome::{draw_action_button, draw_chip, draw_item_badge, draw_panel_shell, radius};
-use super::model::{tr_key, BlueprintView};
+use super::chrome::{
+    draw_action_button, draw_chip, draw_item_badge, draw_panel_shell, radius, tone_colors,
+};
+use super::model::{tr_key, BlueprintItem, BlueprintView};
 use super::{SiteScreen, SiteView};
 use crate::draw::{Align, DrawList, FontStyle, Rect};
 use crate::input::UiEvent;
+use crate::machine::Tone;
 use crate::site_diagram;
 use crate::tokens::{Radius, FONT_CAPTION, FONT_MICRO};
 use crate::ui_audio::UiSound;
@@ -187,36 +190,18 @@ pub(super) fn draw(s: &SiteScreen, v: &BlueprintView, out: &mut DrawList) {
                 t.func_power.border,
             );
         }
-        let total = v.items.len();
+        // 说明行（状态、缺口、缺什么）排在前面，物料条目跟在后面，一起滚动。
+        let total = v.notes.len() + v.items.len();
         let has_scroll = total > l.mat_rows;
         let first = s.bp_scroll.min(total.saturating_sub(l.mat_rows));
         let list_w = l.mat_pane.w - if has_scroll { BAR_W + 10.0 } else { 8.0 };
-        for (line, entry) in v.items.iter().skip(first).take(l.mat_rows).enumerate() {
+        for (line, i) in (first..total).take(l.mat_rows).enumerate() {
             let ry = l.mat_pane.y + 24.0 + line as f32 * MAT_ROW_H;
             let row_r = Rect::new(l.mat_pane.x + 4.0, ry, list_w, MAT_ROW_H - 2.0);
-            out.fill_rounded(row_r, radius(out, Radius::R1), t.surface_elevated);
-            let icon_r = Rect::new(row_r.x + 3.0, row_r.y + 2.0, 18.0, 18.0);
-            draw_item_badge(out, icon_r, entry.item, entry.color);
-            out.styled_text(
-                icon_r.right() + 6.0,
-                row_r.y + 5.0,
-                &entry.name,
-                FONT_MICRO,
-                FontStyle::Regular,
-                Some((row_r.w - 72.0).max(24.0)),
-                t.text_primary,
-                Align::Left,
-            );
-            out.styled_text(
-                row_r.right() - 6.0,
-                row_r.y + 5.0,
-                format!("×{}", entry.needed),
-                FONT_MICRO,
-                FontStyle::MonoNumeric,
-                Some(42.0),
-                t.func_danger.fg,
-                Align::Right,
-            );
+            match v.notes.get(i) {
+                Some((note, tone)) => draw_note(out, row_r, note, *tone),
+                None => draw_entry(out, row_r, &v.items[i - v.notes.len()]),
+            }
         }
         if has_scroll {
             let track = Rect::new(
@@ -270,5 +255,46 @@ pub(super) fn draw(s: &SiteScreen, v: &BlueprintView, out: &mut DrawList) {
         true,
         s.focus == Some(close_idx),
         bp,
+    );
+}
+
+fn draw_note(out: &mut DrawList, row: Rect, note: &str, tone: Tone) {
+    let (fg, _, _) = tone_colors(out, tone);
+    out.styled_text(
+        row.x + 4.0,
+        row.y + 5.0,
+        note,
+        FONT_MICRO,
+        FontStyle::Regular,
+        Some(row.w - 8.0),
+        fg,
+        Align::Left,
+    );
+}
+
+fn draw_entry(out: &mut DrawList, row: Rect, entry: &BlueprintItem) {
+    let t = out.look.tokens();
+    out.fill_rounded(row, radius(out, Radius::R1), t.surface_elevated);
+    let icon = Rect::new(row.x + 3.0, row.y + 2.0, 18.0, 18.0);
+    draw_item_badge(out, icon, entry.item, entry.color);
+    out.styled_text(
+        icon.right() + 6.0,
+        row.y + 5.0,
+        &entry.name,
+        FONT_MICRO,
+        FontStyle::Regular,
+        Some((row.w - 72.0).max(24.0)),
+        t.text_primary,
+        Align::Left,
+    );
+    out.styled_text(
+        row.right() - 6.0,
+        row.y + 5.0,
+        format!("×{}", entry.needed),
+        FONT_MICRO,
+        FontStyle::MonoNumeric,
+        Some(42.0),
+        t.func_danger.fg,
+        Align::Right,
     );
 }
