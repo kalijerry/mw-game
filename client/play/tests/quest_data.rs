@@ -22,13 +22,22 @@ impl Game {
         let sources = source_book(&items, &recipes);
         let raw: BTreeSet<&str> = mw_content::survival::RAW.split_whitespace().collect();
         let made: BTreeSet<_> = recipes.all().iter().map(|r| r.output.item).collect();
+        // 化工、铸造一类的产物只登记在流体配方里。
+        let book = mw_content::station_book().expect("流体配方表");
+        let poured: BTreeSet<&str> = (book.fluids().iter())
+            .flat_map(|r| r.items_out.iter().map(|(k, _)| k.as_str()))
+            .collect();
         let mut game = Game {
             items: BTreeSet::new(),
             obtainable: BTreeSet::new(),
         };
         for id in items.ids() {
             let key = items.get(id).key.clone();
-            if made.contains(&id) || raw.contains(key.as_str()) || !sources.of(&key).is_empty() {
+            if made.contains(&id)
+                || poured.contains(key.as_str())
+                || raw.contains(key.as_str())
+                || !sources.of(&key).is_empty()
+            {
                 game.obtainable.insert(key.clone());
             }
             game.items.insert(key);

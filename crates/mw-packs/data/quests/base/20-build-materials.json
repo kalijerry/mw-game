@@ -1,0 +1,523 @@
+{
+  "chapters": [
+    {
+      "id": "base:build",
+      "title": {
+        "zh": "营造",
+        "en": "Building"
+      },
+      "group": {
+        "zh": "底座",
+        "en": "Base"
+      },
+      "icon": "brick",
+      "order": 20
+    }
+  ],
+  "quests": [
+    {
+      "id": "base:build_stone",
+      "chapter": "base:build",
+      "title": {
+        "zh": "石料",
+        "en": "Dressed stone"
+      },
+      "desc": {
+        "zh": "碎石回炉就是整块石料。要大面积铺装时先把熔炉排多几台。",
+        "en": "Smelting cobble gives clean stone. Line up furnaces before paving large areas."
+      },
+      "pos": [
+        0,
+        0
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "stone",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "coal",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "base:build_shapes",
+      "chapter": "base:build",
+      "title": {
+        "zh": "台阶与楼梯",
+        "en": "Stairs and slabs"
+      },
+      "desc": {
+        "zh": "做屋檐、坡道和半高台面。木、碎石、石任选一种风格。",
+        "en": "Eaves, ramps and half heights. Pick wood, cobble or stone."
+      },
+      "pos": [
+        1,
+        0
+      ],
+      "requires": [
+        "base:build_stone"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "plank_stairs",
+            "cobble_stairs",
+            "stone_stairs"
+          ],
+          "count": 16
+        },
+        {
+          "type": "craft",
+          "item": [
+            "plank_slab",
+            "cobble_slab",
+            "stone_slab"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:build_brick",
+      "chapter": "base:build",
+      "title": {
+        "zh": "烧砖",
+        "en": "Fired brick"
+      },
+      "desc": {
+        "zh": "熔炉开窑快，土窑一次烧得多。墙体用量大时土窑更省燃料。",
+        "en": "A furnace starts fast; an earth kiln suits big walls and saves fuel."
+      },
+      "pos": [
+        1,
+        1
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "brick",
+          "count": 64
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "clay",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "base:build_glass",
+      "chapter": "base:build",
+      "title": {
+        "zh": "平板玻璃",
+        "en": "Glass"
+      },
+      "desc": {
+        "zh": "采光墙和温室都靠它，也是彩色玻璃、灯具和气密门的料。",
+        "en": "Daylight walls and greenhouses; also feeds coloured glass, lamps and airlocks."
+      },
+      "pos": [
+        1,
+        2
+      ],
+      "tasks": [
+        {
+          "type": "have",
+          "item": "glass",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "sand",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "base:build_sheet_glass",
+      "chapter": "base:build",
+      "title": {
+        "zh": "无缝玻璃",
+        "en": "Sheet glass"
+      },
+      "desc": {
+        "zh": "大幅面不见拼缝，适合观景面；碎了要重做，别用在常拆的地方。",
+        "en": "No seams across large faces. Keep it off walls you often rework."
+      },
+      "pos": [
+        2,
+        2
+      ],
+      "requires": [
+        "base:build_glass"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "sheet_glass",
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:build_colour_glass",
+      "chapter": "base:build",
+      "title": {
+        "zh": "彩色玻璃",
+        "en": "Coloured glass"
+      },
+      "desc": {
+        "zh": "用颜色分区：管道间、仓库、居住区一眼可分。",
+        "en": "Colour code rooms: plant, storage and living space read at a glance."
+      },
+      "pos": [
+        3,
+        2
+      ],
+      "requires": [
+        "base:build_glass"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "glass_white",
+            "glass_black",
+            "glass_red",
+            "glass_orange",
+            "glass_yellow",
+            "glass_green",
+            "glass_blue",
+            "glass_purple"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:build_carpet",
+      "chapter": "base:build",
+      "title": {
+        "zh": "布面地毯",
+        "en": "Carpets"
+      },
+      "desc": {
+        "zh": "纤维织布再染色。地面分色比换地板省料。",
+        "en": "Fibre to cloth to dye. Zoning a floor with carpet is cheaper than relaying it."
+      },
+      "pos": [
+        2,
+        3
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "carpet_white",
+            "carpet_black",
+            "carpet_red",
+            "carpet_orange",
+            "carpet_yellow",
+            "carpet_green",
+            "carpet_blue",
+            "carpet_purple"
+          ],
+          "count": 16
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:build_door",
+      "chapter": "base:build",
+      "title": {
+        "zh": "门户",
+        "en": "Doors"
+      },
+      "desc": {
+        "zh": "基地入口先有门，挡住夜里的访客。",
+        "en": "A door on the entrance keeps night visitors out."
+      },
+      "pos": [
+        2,
+        0
+      ],
+      "requires": [
+        "base:build_shapes"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "wooden_door",
+            "door_wood"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "base:build_walkway",
+      "chapter": "base:build",
+      "title": {
+        "zh": "走道",
+        "en": "Walkways"
+      },
+      "desc": {
+        "zh": "高处和机器上方铺走道，不挡下面的管线。",
+        "en": "Walkways over machines keep the lines below clear."
+      },
+      "pos": [
+        3,
+        0
+      ],
+      "requires": [
+        "base:build_shapes"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "catwalk_wood",
+            "catwalk_iron",
+            "catwalk_steel",
+            "catwalk_titanium",
+            "catwalk_glass"
+          ],
+          "count": 32
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:build_guard",
+      "chapter": "base:build",
+      "title": {
+        "zh": "护栏与梯架",
+        "en": "Rails and ladders"
+      },
+      "desc": {
+        "zh": "走道配护栏和梯架，高处作业不怕失足。",
+        "en": "Rails and ladders make high walkways safe to work on."
+      },
+      "pos": [
+        4,
+        0
+      ],
+      "requires": [
+        "base:build_walkway"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "catwalk_rail_iron",
+            "catwalk_rail_steel",
+            "catwalk_rail_titanium"
+          ],
+          "count": 16
+        },
+        {
+          "type": "craft",
+          "item": [
+            "catwalk_ladder_iron",
+            "catwalk_ladder_steel",
+            "catwalk_ladder_titanium",
+            "catwalk_stair_iron",
+            "catwalk_stair_steel",
+            "catwalk_stair_titanium"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:build_lantern",
+      "chapter": "base:build",
+      "title": {
+        "zh": "灯笼",
+        "en": "Lanterns"
+      },
+      "desc": {
+        "zh": "比火把亮眼也耐看，先把主路照起来。",
+        "en": "Neater than torches. Light the main paths first."
+      },
+      "pos": [
+        3,
+        1
+      ],
+      "requires": [
+        "base:build_brick"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "lantern",
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "item",
+          "item": "torch",
+          "count": 16
+        }
+      ]
+    },
+    {
+      "id": "base:build_wired_light",
+      "chapter": "base:build",
+      "title": {
+        "zh": "电灯",
+        "en": "Electric lamps"
+      },
+      "desc": {
+        "zh": "吸顶灯管室内，路灯管道路。通了电再换，火把留给矿道。",
+        "en": "Ceiling lamps indoors, posts outdoors. Switch once you have power."
+      },
+      "pos": [
+        4,
+        1
+      ],
+      "requires": [
+        "base:build_lantern"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "ceiling_lamp",
+            "lamp_post"
+          ],
+          "count": 8
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "base:build_floodlight",
+      "chapter": "base:build",
+      "title": {
+        "zh": "探照灯",
+        "en": "Floodlights"
+      },
+      "desc": {
+        "zh": "铝件做灯罩，一盏顶一片。厂区和停机坪用得上。",
+        "en": "Aluminium housing, wide throw. For yards and pads."
+      },
+      "pos": [
+        5,
+        1
+      ],
+      "requires": [
+        "base:build_wired_light"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": "floodlight",
+          "count": 4
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    },
+    {
+      "id": "base:build_heavy_door",
+      "chapter": "base:build",
+      "title": {
+        "zh": "重型门",
+        "en": "Heavy doors"
+      },
+      "desc": {
+        "zh": "钢门耐打，卷帘门给车库，气密门给舱室。按用途挑一种。",
+        "en": "Steel holds, shutters fit garages, airlocks seal rooms. Pick by use."
+      },
+      "pos": [
+        5,
+        0
+      ],
+      "requires": [
+        "base:build_door"
+      ],
+      "tasks": [
+        {
+          "type": "craft",
+          "item": [
+            "door_steel",
+            "door_shutter",
+            "door_airlock",
+            "door_sliding"
+          ],
+          "count": 2
+        }
+      ],
+      "rewards": [
+        {
+          "type": "xp",
+          "amount": 15
+        }
+      ]
+    }
+  ]
+}
