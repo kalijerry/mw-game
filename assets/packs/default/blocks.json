@@ -13059,6 +13059,16 @@
       },
       "model": "faces"
     },
+    "base:dispatch_controller": {
+      "emission": 0.35,
+      "faces": {
+        "down": "tech_hull_top",
+        "front": "tech_hull_control_radar_amber",
+        "side": "tech_hull_control_radar_amber",
+        "up": "tech_hull_top"
+      },
+      "model": "faces"
+    },
     "base:dispatch_relay": {
       "emission": 0.35,
       "faces": {
