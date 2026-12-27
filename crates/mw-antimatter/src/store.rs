@@ -61,6 +61,20 @@ impl Trap {
         }
     }
 
+    /// 按存档恢复；超过容量和后备上限的部分截掉。
+    pub fn restore(size: TrapSize, stored: u64, reserve_millis: u64) -> Self {
+        Self {
+            size,
+            stored: stored.min(size.capacity()),
+            reserve: reserve_millis.min(RESERVE_MILLIS),
+        }
+    }
+
+    /// 大小。
+    pub fn size(&self) -> TrapSize {
+        self.size
+    }
+
     /// 现存份数。
     pub fn stored(&self) -> u64 {
         self.stored

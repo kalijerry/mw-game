@@ -96,7 +96,25 @@ pub fn launch_page(
         Phase::Climb { kind, .. } => on_pad(kind),
     }
     row("launch_tank", text(state.tank));
+    let orbit = state.orbit;
+    let attached = |bit: u8| {
+        if orbit.modules & bit != 0 {
+            "1"
+        } else {
+            "0"
+        }
+    };
+    let modules = [1, 2, 4, 8].map(attached).join(" / ");
+    row("launch_modules", SiteValue::Text(modules));
+    row("launch_power_batches", text(orbit.power));
+    row("launch_air_batches", text(orbit.oxygen));
     for f in state.flights.iter().take(LISTED) {
+        if f.left == 0 {
+            if let Some(key) = rocket(f.kind) {
+                row("launch_wait_orbit", SiteValue::Item(key));
+            }
+            continue;
+        }
         let what = if f.booster {
             "launch_booster"
         } else {

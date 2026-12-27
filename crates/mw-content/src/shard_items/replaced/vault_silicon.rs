@@ -15,7 +15,7 @@ const STAMPER: &str = "vault_stamper";
 const SLICES: u32 = 8;
 /// 压一根的工时（毫秒）与能耗。
 const TIME_MS: u64 = 4000;
-const ENERGY: u64 = 120;
+const ENERGY: u64 = 80;
 
 /// 把硅片的来源换成硅晶锭。缺硅晶锭或没装库网时什么也不做。
 pub(super) fn press_from_boules(

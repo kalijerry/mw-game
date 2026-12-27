@@ -14,6 +14,7 @@ mw-beam = { path = "crates/mw-beam" }
 mw-mod-beam = { path = "crates/mw-mod-beam" }
 mw-decay = { path = "crates/mw-decay" }
 mw-mod-decay = { path = "crates/mw-mod-decay" }
+mw-antimatter = { path = "crates/mw-antimatter" }
 mw-relay = { path = "crates/mw-relay" }
 mw-behavior = { path = "crates/mw-behavior" }
 mw-enclosure = { path = "crates/mw-enclosure" }

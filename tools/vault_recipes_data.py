@@ -37,8 +37,8 @@ def materials():
     proc("smelt_resonite_charged", "furnace", ["@ore_resonite_charged"], "resonite_charged", ms=4000)
     proc("smelt_silicon", "furnace", [("sand", 2)], "silicon", ms=3000)
     proc("grind_ore", "vault_grinder", ["@ore_resonite"], "resonite_dust", 2, 2500, 30)
-    proc("grind_resonite", "vault_grinder", ["@resonite"], "resonite_dust", 1, 1500, 20)
-    proc("charge_resonite", "vault_charger", ["@resonite"], "resonite_charged", 1, 4000, 400)
+    proc("grind_resonite", "vault_grinder", ["@resonite"], "resonite_dust", 1, 1500, 21)
+    proc("charge_resonite", "vault_charger", ["@resonite"], "resonite_charged", 1, 4000, 80)
     free("prism_dust", ["@resonite_charged", "wire", "sand"], 2)
     free("resonite_seed", ["@resonite_dust", "sand"])
     free("resonite_charged_seed", ["@resonite_dust", "@resonite_charged"])
@@ -50,9 +50,9 @@ def materials():
                          ("orch", "@resonite_charged"), ("label", "stick")):
         shaped("stamp_" + stem, ["PPP", "PXP", "PPP"], {"P": "plate", "X": centre})
     for kind, base in (("path", "copper_ingot"), ("count", "@resonite"), ("orch", "@resonite_charged")):
-        proc("print_" + kind, "vault_stamper", [base], "circuit_" + kind, 1, 1800, 50)
+        proc("print_" + kind, "vault_stamper", [base], "circuit_" + kind, 1, 1800, 36)
         proc("make_proc_" + kind, "vault_stamper", ["@circuit_" + kind, "@silicon", ("wire", 2)],
-             "proc_" + kind, 1, 2400, 80)
+             "proc_" + kind, 1, 2400, 48)
     free("core_form", ["@resonite_charged", "@proc_path", "@silicon"])
     free("core_break", ["@resonite_charged", "@proc_orch", "@silicon"])
     shaped("cell_shell", ["GWG", "W W", "III"], {"G": "glass", "W": "wire", "I": "iron_ingot"})

@@ -1,0 +1,8 @@
+{
+ "machines": [
+  {"block": "base:vault_stamper", "station": "vault_stamper", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64},
+  {"block": "base:vault_grinder", "station": "vault_grinder", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64},
+  {"block": "base:vault_charger", "station": "vault_charger", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64},
+  {"block": "base:vault_growth_booster", "station": "vault_growth_booster", "tier": 1, "slots": 1, "width": 1, "input_cap": 64, "output_cap": 64}
+ ]
+}
