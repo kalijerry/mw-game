@@ -6,7 +6,7 @@
 {"id": "magic_deco_stairs", "station": "workbench", "shapeless": ["stone", "stone", "stone", "stone", "quartz"], "output": {"item": "deco_stairs", "count": 4}},
 {"id": "magic_deco_wall", "station": "workbench", "shapeless": ["stone", "stone", "stone", "stone", "stone", "quartz"], "output": {"item": "deco_wall", "count": 6}},
 {"id": "magic_deco_pillar", "station": "workbench", "shapeless": ["stone", "stone", "quartz", "quartz", "quartz"], "output": {"item": "deco_pillar", "count": 4}},
-{"id": "magic_deco_glass", "station": "workbench", "shapeless": ["glass", "glass", "glass", "glass", "resonance_crystal"], "output": {"item": "deco_glass", "count": 4}},
+{"id": "magic_deco_glass", "station": "workbench", "shapeless": ["glass", "glass", "glass", "glass", "quartz"], "output": {"item": "deco_glass", "count": 4}},
 {"id": "magic_deco_lamp", "station": "workbench", "shapeless": ["glass", "glass", "resonance_crystal", "torch"], "output": {"item": "deco_lamp", "count": 2}},
 {"id": "magic_deco_chandelier", "station": "workbench", "shapeless": ["rod_bronze", "rod_bronze", "torch", "torch", "torch", "resonance_crystal"], "output": {"item": "deco_chandelier", "count": 1}},
 {"id": "magic_deco_banner", "station": "workbench", "shapeless": ["cloth", "cloth", "dye_violet", "plank"], "output": {"item": "deco_banner", "count": 2}},
