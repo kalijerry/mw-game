@@ -7,12 +7,7 @@ use mw_factory_host::{
 };
 
 /// 停摆原因的文字，`reason` 是 [`MachineWindow::reason`] 的编码。
-/// 接口限流时 `spec` 是“要多少:最多收多少:换几档”。
-fn paused_text(reason: u8, spec: &str) -> String {
-    if let (5, [need, cap, tier]) = (reason, &spec.split(':').collect::<Vec<_>>()[..]) {
-        let args = [("need", *need), ("cap", *cap), ("tier", *tier)];
-        return crate::i18n::tr_args("play.factory.wait.port_limit_upgrade", &args);
-    }
+fn paused_text(reason: u8) -> String {
     let key = match reason {
         1 => "play.factory.wait.overvoltage",
         2 => "play.factory.wait.tier",
@@ -153,7 +148,7 @@ pub fn status_text(w: &MachineWindow, item: &dyn Fn(&str) -> String) -> String {
         }
         WindowState::Running => crate::i18n::tr("play.factory.running"),
         WindowState::Paused => {
-            let reason = paused_text(w.reason, &w.reason_item);
+            let reason = paused_text(w.reason);
             crate::i18n::tr_args("play.factory.paused", &[("reason", &reason)])
         }
         WindowState::Idle => {

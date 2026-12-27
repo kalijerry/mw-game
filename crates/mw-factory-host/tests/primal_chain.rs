@@ -99,7 +99,36 @@ fn primal_alloy_is_reachable_from_raw_resources() {
             one(out, n),
         );
     }
+    // 致密核出自分级压机和约束烧结炉，从矿石推到核由客户端的 `era_parts` 测试核对。
+    for m in &mw_factory_host::dense_works::MATERIALS {
+        let core = one(&format!("dense_core_{}", m.key), 1);
+        add(&mut recipes, "hand", vec![], core);
+    }
     let have = reachable(&items, &recipes, |_| true).unwrap();
+    for k in [
+        "clean_coal",
+        "clean_iron",
+        "clean_quartz",
+        "powder_sleeve",
+        "dense_press",
+        "constraint_furnace",
+        "relief_oven",
+        "dense_core_coal",
+        "dense_core_iron",
+        "dense_core_gold",
+        "dense_core_sulfur",
+        "dense_core_resin",
+        "dense_core_quartz",
+        "chem_controller",
+        "annealing_furnace",
+        "superfine_iron",
+        "powder_quartz",
+        "powder_resin",
+        "powder_sulfur",
+        "powder_coal",
+    ] {
+        println!("{k} {}", have.contains(k));
+    }
     let mut wanted: Vec<String> = PARTS.iter().map(|&k| k.to_owned()).collect();
     wanted.push("primal_alloy_ingot".to_owned());
     // 熔星炉外形上每个必装格子的方块。
