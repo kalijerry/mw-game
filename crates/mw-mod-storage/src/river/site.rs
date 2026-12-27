@@ -28,6 +28,22 @@ pub struct RiverReadout {
     pub turbines: u32,
 }
 
+/// 水位读数的共享句柄：只读，给拿不到站点本身的使用处理者。
+#[derive(Clone, Default)]
+pub struct RiverGauges(Rows);
+
+impl RiverGauges {
+    /// 水位计位置上的读数。
+    pub fn readout(&self, gauge: BlockPos) -> Option<RiverReadout> {
+        let book = self.0 .0.read().unwrap_or_else(|e| e.into_inner());
+        book.rows.get(&gauge).map(|r| RiverReadout {
+            water: r.dam.water,
+            capacity: r.dam.capacity,
+            turbines: r.turbines.len() as u32,
+        })
+    }
+}
+
 /// 全部河坝水电站。
 pub struct RiverSite {
     pub(super) blocks: Blocks,
@@ -164,13 +180,13 @@ impl RiverSite {
         }
     }
 
+    /// 水位读数句柄。
+    pub fn gauges(&self) -> RiverGauges {
+        RiverGauges(self.rows.clone())
+    }
+
     /// 水位计位置上的读数。
     pub fn readout(&self, gauge: BlockPos) -> Option<RiverReadout> {
-        let book = self.rows.0.read().unwrap_or_else(|e| e.into_inner());
-        book.rows.get(&gauge).map(|r| RiverReadout {
-            water: r.dam.water,
-            capacity: r.dam.capacity,
-            turbines: r.turbines.len() as u32,
-        })
+        self.gauges().readout(gauge)
     }
 }

@@ -44,7 +44,10 @@ impl CableMap {
 
     /// 发光变体和原方块按同一种电机、热机器或电镀件算。
     pub(crate) fn alias_motor(&mut self, base: BlockId, variant: BlockId) {
-        if self.motors.alias(base, variant) | self.plating.alias(base, variant) {
+        if self.motors.alias(base, variant)
+            | self.plating.alias(base, variant)
+            | self.tooling.alias(base, variant)
+        {
             self.layout = None;
         }
     }

@@ -70,6 +70,7 @@ impl VoxelGame {
             || self.site_here(block)
             || self.tank_here(pos)
             || self.farm_here(block)
+            || self.fluid_pipe_here(block)
             // 母线不能右键，但过长时要在准星上说明。
             || self.registry().def(block).is_some_and(|d| d.name.contains("busbar"));
         if let Some(life) = self.remote_life.as_mut() {

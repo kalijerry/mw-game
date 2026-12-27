@@ -216,6 +216,11 @@ impl LaunchSite {
         pad.is_some_and(|p| self.launches.go(key(p)))
     }
 
+    /// 不经火箭直接往轨道站交一批货；条件不足返回假。
+    pub fn supply(&mut self, cargo: crate::Cargo) -> bool {
+        self.launches.supply(cargo)
+    }
+
     /// 按游戏时间推进：先收火箭和推进剂，再推进发射，最后把回来的东西放到转运坞。
     pub fn advance(&mut self, ms: u64, io: &mut dyn LaunchIo) {
         for (&pad, kit) in &self.kits {

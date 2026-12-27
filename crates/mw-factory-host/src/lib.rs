@@ -69,6 +69,7 @@ mod optics_host;
 mod outage;
 mod output_tally;
 mod pipe_cycle;
+mod pipe_fault;
 mod pipe_window;
 mod pipes_run;
 mod plan_sheet;
@@ -81,11 +82,13 @@ mod priority_use;
 mod process;
 mod pump_drive;
 mod pumped_store;
+mod radio_host;
 mod recipe_api;
 mod remote_use;
 mod residency;
 mod rigs;
 mod river_store;
+mod river_use;
 mod rules;
 pub use card::{LineCard, SideTank, StorageCard};
 pub use docks::DockSpot;
@@ -134,6 +137,7 @@ mod station_view;
 mod structure_shapes;
 mod switch_use;
 mod tank_window;
+mod tether;
 mod tool_use;
 mod use_block;
 mod vacuum;
@@ -162,7 +166,7 @@ pub use launch::LaunchHudSummary;
 pub use machine_window::{
     GeneratorWindow, MachineWindow, MissingRow, OutageRow, RecipeRow, WindowState, CROWDED_IDLE,
     NIGHT_IDLE, NO_HEAT_IDLE, NO_RECIPE_IDLE, NO_SURFACE_IDLE, NO_TIDE_IDLE, NO_WASTE_IDLE,
-    SINK_EMPTY_IDLE,
+    PIPE_BRANCH_IDLE, PIPE_CROWDED_IDLE, PIPE_LOOP_IDLE, PIPE_OPEN_IDLE, SINK_EMPTY_IDLE,
 };
 pub use meter_log::MeterReadout;
 pub use motion::Motion;
@@ -192,11 +196,15 @@ pub use mw_mod_rail::{
 };
 pub use mw_mod_seaport::{Berth, DockStall, DockView, Voyage, MAX_ROUTE};
 pub use mw_mod_storage::PumpedReadout;
+pub use mw_mod_tether::{Anchor, AnchorView, Stall as TetherStall};
 pub use output_tally::{MachineOutput, PlantShipment};
 pub use pipe_window::{PipeWindow, STOCK as COVER_STOCK};
 pub use plan_sheet::{CellState, PlanSheet, DIAGRAM_LIMIT};
 pub use plants::{is_plant_piece, plant_makes, plant_names, plant_steps, PlantStep};
+mod demand_work;
+pub use demand_work::{all_work, Work};
 pub use pour::{fluid_port, FluidPort, PourClock, DOCK_FLUID_IN, DOCK_FLUID_OUT, POUR_ML};
+pub use radio_host::{cavity_below, RADIO_BUTTONS};
 pub use rocket_mark::{RocketAct, RocketMark, ROCKET_BASE};
 pub use ship_mark::{ShipMark, ShipPose};
 pub use site_host::{Dismantled, SiteBinding, SiteHost, DOMAIN_PREFIX};

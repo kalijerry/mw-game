@@ -1,0 +1,32 @@
+{
+  "names": {
+    "fission_fuel_rod_zr": "锆包壳燃料棒",
+    "fission_graphite": "核级石墨慢化块",
+    "fission_control_boron": "碳化硼控制棒",
+    "fission_control_hafnium": "铪控制棒",
+    "fission_shield": "含硼屏蔽块",
+    "zircon_sand": "锆砂",
+    "sponge_zirconium": "海绵锆",
+    "zircaloy_tube": "锆合金包壳管",
+    "hafnium_ingot": "铪锭",
+    "nuclear_graphite": "核级石墨",
+    "borax": "硼砂",
+    "boron_carbide": "碳化硼",
+    "zirconium_feed": "锆铪料液",
+    "zirconium_liquor": "锆液",
+    "hafnium_liquor": "铪液"
+  },
+  "fluids": ["zirconium_feed", "zirconium_liquor", "hafnium_liquor"],
+  "fluid_recipes": [
+    {"key": "wash_zircon", "station": "chem_controller", "items": [["heavy_sand", 8]], "inputs": [["water", 500]], "outputs": [], "item_outputs": [["zircon_sand", 2]], "time_ms": 8000, "energy": 160},
+    {"key": "chlorinate_zircon", "station": "chem_controller", "items": [["zircon_sand", 2], ["coke", 2]], "inputs": [["chlorine", 1000]], "outputs": [["zirconium_feed", 1000]], "time_ms": 8000, "energy": 320},
+    {"key": "extract_zirconium_t2", "station": "tower_t2", "inputs": [["zirconium_feed", 1000]], "outputs": [["zirconium_liquor", 700], ["hafnium_liquor", 40]], "time_ms": 16000, "energy": 640},
+    {"key": "extract_zirconium_t3", "station": "tower_t3", "inputs": [["zirconium_feed", 1000]], "outputs": [["zirconium_liquor", 900], ["hafnium_liquor", 100]], "time_ms": 8000, "energy": 640},
+    {"key": "reduce_zirconium", "station": "foundry_controller_t3", "items": [["magnesium", 2]], "inputs": [["zirconium_liquor", 900]], "outputs": [], "item_outputs": [["sponge_zirconium", 2], ["magnesium_chloride", 2]], "time_ms": 12000, "energy": 960},
+    {"key": "reduce_hafnium", "station": "foundry_controller_t3", "items": [["magnesium", 1]], "inputs": [["hafnium_liquor", 200]], "outputs": [], "item_outputs": [["hafnium_ingot", 1], ["magnesium_chloride", 1]], "time_ms": 12000, "energy": 480},
+    {"key": "graphitize_coke", "station": "foundry_controller_t3", "items": [["coke", 16]], "inputs": [], "outputs": [], "item_outputs": [["nuclear_graphite", 2]], "time_ms": 120000, "energy": 19200},
+    {"key": "crystallize_borax", "station": "caster_t2", "inputs": [["brine", 4000]], "outputs": [], "item_outputs": [["borax", 1]], "time_ms": 16000, "energy": 320},
+    {"key": "carbide_boron", "station": "foundry_controller_t3", "items": [["borax", 4], ["coke", 2]], "inputs": [], "outputs": [], "item_outputs": [["boron_carbide", 2]], "time_ms": 16000, "energy": 1920},
+    {"key": "remelt_superalloy_hafnium", "station": "foundry_controller_t3", "min_tier": 6, "items": [["nickel_master_alloy", 2], ["hafnium_ingot", 1]], "inputs": [["nitrogen", 1500]], "outputs": [], "item_outputs": [["superalloy_ingot", 3]], "time_ms": 8000, "energy": 1920}
+  ]
+}

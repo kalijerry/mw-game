@@ -16,8 +16,14 @@ fn station_outputs_are_exclusive_and_the_gate_uses_a_reference() {
         assert!(recipes.makers(id(key)).is_empty(), "{key}");
     }
     let check = |out, need: &[(&str, u32)]| {
-        let makers = recipes.makers(id(out));
-        assert_eq!(makers.len(), 1);
+        // 返工走样件的配方要先有一次正式产出，不算另一条来路。
+        let rework = items.id(&format!("{out}_rework"));
+        let makers: Vec<_> = recipes
+            .makers(id(out))
+            .into_iter()
+            .filter(|r| !r.ingredients().iter().any(|s| Some(s.item) == rework))
+            .collect();
+        assert_eq!(makers.len(), 1, "{out}");
         let inputs = makers[0].ingredients();
         for &(key, count) in need {
             assert!(
