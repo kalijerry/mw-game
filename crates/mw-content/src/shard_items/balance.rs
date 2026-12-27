@@ -32,6 +32,15 @@ const fn manual(station: &'static str, default_ms: u64) -> StationBalance {
     }
 }
 
+const fn powered(station: &'static str, tier: u8, power: u32, default_ms: u64) -> StationBalance {
+    StationBalance {
+        station,
+        tier,
+        power,
+        default_ms,
+    }
+}
+
 /// 游戏步长，单位毫秒；能耗按步计。
 pub const STEP_MS: u64 = 50;
 /// 暂定配方的编号前缀，便于后续整体检索和替换。
@@ -189,63 +198,29 @@ pub const STATION_BALANCE: &[StationBalance] = &[
         default_ms: 12_000,
     },
     manual("drying_rack", 8_000),
-    StationBalance {
-        station: "spinner",
-        tier: 1,
-        power: 1,
-        default_ms: 3_000,
-    },
+    powered("spinner", 1, 1, 3_000),
     // 充电垫（分片给了额定 30 与 270 单位/秒，这里取每步份数 1 与 14，约 20 与 280 单位/秒，暂定）。
-    StationBalance {
-        station: "charge_pad_t1",
-        tier: 1,
-        power: 1,
-        default_ms: 100_000,
-    },
-    StationBalance {
-        station: "charge_pad_t3",
-        tier: 3,
-        power: 14,
-        default_ms: 7_000,
-    },
+    powered("charge_pad_t1", 1, 1, 100_000),
+    powered("charge_pad_t3", 3, 14, 7_000),
     manual("loom", 4_000),
     // 石器与青铜时代站点：手工或畜力/水力驱动，不耗电。
     manual("earth_kiln", 4_000),
     manual("tanning_vat", 12_000),
     manual("bloomery", 8_000),
-    StationBalance {
-        station: "wheel_blast",
-        tier: 1,
-        power: 1,
-        default_ms: 6_000,
-    },
-    StationBalance {
-        station: "shaft_workshop",
-        tier: 1,
-        power: 1,
-        default_ms: 6_000,
-    },
+    powered("wheel_blast", 1, 1, 6_000),
+    powered("shaft_workshop", 1, 1, 6_000),
     manual("bone_bench", 4_000),
     manual("lime_kiln", 10_000),
     manual("lime_pit", 6_000),
+    powered("water_mill", 1, 1, 1_500),
     manual("sieve", 4_000),
     manual("crucible_furnace", 10_000),
     manual("grain_mill", 3_000),
     // 锻砧：铁器时代手工锻打工位，不耗电，耗时暂定（待平衡）。
     manual("anvil", 3_000),
     // 终局机器（分片只给批量与工时，功率全部暂定）：致密压缩机五档、星核燃料合成器六档。
-    StationBalance {
-        station: "dense_compressor",
-        tier: 5,
-        power: 4,
-        default_ms: 100_000,
-    },
-    StationBalance {
-        station: "star_fuel_synthesizer",
-        tier: 6,
-        power: 6,
-        default_ms: 20_000,
-    },
+    powered("dense_compressor", 5, 4, 100_000),
+    powered("star_fuel_synthesizer", 6, 6, 20_000),
 ];
 
 /// 高档机器升级配方的零件表（待平衡，暂定值）：档位、铁板、齿轮、联动件或继电器。

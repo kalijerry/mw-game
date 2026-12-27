@@ -17,6 +17,10 @@ pub(crate) fn run_works(opts: &Opts, names: &str) -> Result<(), String> {
             // 建厂先不管地形：超平坦世界。
             let mut spec = mw_local_host::NewWorldSpec::new(opts.seed);
             spec.preset = "flat".into();
+            // 名字以 `light_` 打头的项开轻量版世界。
+            if name.starts_with("light_") {
+                spec.edition = mw_packs::Edition::Light;
+            }
             mw_local_host::create(dir, &spec)?;
             let mut bot = Bot::spawn(dir, opts.seed, cfg.clone())?;
             bot.diary.loud = opts.loud;

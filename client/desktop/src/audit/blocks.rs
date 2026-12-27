@@ -144,7 +144,7 @@ impl Audit {
             })
     }
 
-    fn window_open(&self) -> bool {
+    pub(super) fn window_open(&self) -> bool {
         !matches!(self.vui.ui.ui.screen, Screen::Hud) || self.vui.ui.ui.site_open()
     }
 
