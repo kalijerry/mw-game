@@ -3,7 +3,8 @@
 //! gearboxes, which carry rotation rather than power, are registered here too.
 
 use crate::content::ContentError;
-use crate::data::{CableDef, HotMachineDef, MotorDef};
+use crate::data::{BathDef, BathPartDef, CableDef, HotMachineDef, MotorDef};
+use mw_machine::Part;
 use mw_machine::{ConverterBlock, Factory};
 use mw_power::convert::{Converter, LoadClass};
 use mw_world::BlockId;
@@ -17,6 +18,8 @@ pub(crate) struct LineParts {
     gearboxes: Vec<BlockId>,
     converters: Vec<(BlockId, ConverterBlock)>,
     motors: Vec<(BlockId, u32, u8)>,
+    baths: Vec<(BlockId, bool)>,
+    bath_parts: Vec<(BlockId, Part)>,
     hot: Vec<(BlockId, u8)>,
 }
 
@@ -96,7 +99,37 @@ impl LineParts {
         Ok(())
     }
 
+    /// Note the plating baths and the tanks that line up with them.
+    pub(crate) fn plating(
+        &mut self,
+        baths: &[BathDef],
+        parts: &[BathPartDef],
+        block: &dyn Fn(&str) -> Result<BlockId, ContentError>,
+    ) -> Result<(), ContentError> {
+        for b in baths {
+            self.baths.push((block(&b.block)?, b.seal));
+        }
+        for p in parts {
+            let part = match p.part.as_str() {
+                "degrease" => Part::Degrease,
+                "pickle" => Part::Pickle,
+                "rinse" => Part::Rinse,
+                "seal" => Part::Seal,
+                "hoist" => Part::Hoist,
+                _ => return Err(ContentError(format!("未知的电镀线配套件 {}", p.part))),
+            };
+            self.bath_parts.push((block(&p.block)?, part));
+        }
+        Ok(())
+    }
+
     pub(crate) fn install(&self, factory: &mut Factory) {
+        for &(b, seal) in &self.baths {
+            factory.cables.register_bath(b, seal);
+        }
+        for &(b, part) in &self.bath_parts {
+            factory.cables.register_bath_part(b, part);
+        }
         for &b in &self.switches {
             factory.cables.register_switch(b);
         }

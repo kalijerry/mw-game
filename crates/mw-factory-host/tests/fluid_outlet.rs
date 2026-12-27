@@ -249,3 +249,28 @@ fn powered_electrolysis_keeps_running_past_ten_batches() {
     assert_eq!(source(&s), [0, 0]);
     assert_eq!(s.state.industry.fluid_pipes().in_transit(), 0);
 }
+
+/// 一台机器进两种流体：第二根管的接管面贴抽入泵选 2 号罐。
+#[test]
+fn a_pull_pump_on_the_receiving_face_selects_the_second_input() {
+    let mut s = Site::open();
+    let target = OXYGEN;
+    place(&mut s, SOURCE, "base:electrolyzer_t1");
+    place(&mut s, target, "base:foundry_controller_t3");
+    s.feed();
+    fill(&mut s, SOURCE, Some(1), "oxygen", 1000);
+    pump(&mut s, SOURCE, 0, false, 2);
+    pump(&mut s, target, 1, true, 2);
+    place(&mut s, PIPE, "base:fluid_pipe_t0");
+    s.feed();
+    s.run(&[50], 3000);
+    let tanks = s
+        .state
+        .industry
+        .read_machine(target, |m| {
+            [0, 1].map(|i| m.tanks_in[i].read().unwrap().contents())
+        })
+        .unwrap();
+    assert_eq!(tanks[0], None);
+    assert_eq!(tanks[1].map(|t| t.0), Some(fluid("oxygen")));
+}

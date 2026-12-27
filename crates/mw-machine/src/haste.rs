@@ -45,7 +45,23 @@ impl Machine {
         self.cold_permille
     }
 
-    /// 按加速、冷量和变流换算新批次的工时与功率，都向上取整。
+    /// 这台镀槽的行车排程；`None` 表示它不是挂具线上的机器。
+    pub fn rack(&self) -> Option<Result<mw_plating::Rack, mw_plating::Fault>> {
+        self.rack
+    }
+
+    /// 按漂洗级数换算新批次用的水和排的废水。
+    pub(crate) fn racked_fluids(&self, fluids: &crate::FluidIo) -> crate::FluidIo {
+        let mut out = fluids.clone();
+        if let Some(Ok(rack)) = self.rack {
+            for (_, amount) in out.inputs.iter_mut().chain(out.outputs.iter_mut()) {
+                *amount = rack.water(*amount);
+            }
+        }
+        out
+    }
+
+    /// 按加速、冷量、行车和变流换算新批次的工时与功率，都向上取整。
     pub(crate) fn hastened(&self, mut mode: Mode) -> Mode {
         if self.saved_permille > 0 {
             let kept = u128::from(1000 - self.saved_permille);
@@ -57,11 +73,17 @@ impl Machine {
             permille => u128::from(permille),
         };
         let pct = self.haste_pct + self.motor_pct;
-        if pct == 0 && cold == 1000 {
+        let travel = match self.rack {
+            Some(Ok(rack)) => rack.travel_ms,
+            _ => 0,
+        };
+        if pct == 0 && cold == 1000 && travel == 0 {
             return mode;
         }
         let duration_ms =
             (u128::from(mode.duration_ms) * 100 * 1000).div_ceil((100 + u128::from(pct)) * cold);
+        // 行车没走完，镀槽只能空等。
+        let duration_ms = duration_ms.max(u128::from(travel));
         Mode {
             duration_ms: u64::try_from(duration_ms).unwrap_or(u64::MAX),
             ..mode

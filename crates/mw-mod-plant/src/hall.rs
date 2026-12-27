@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mw_enclosure::{Formed, RoomId};
 use mw_plant_hall::{Air, Assessment, Capability};
 use mw_plant_line::{inputs, Conditions, Line, Port, Res, Stock, TICK_MS};
+use mw_process_window::Library;
 use mw_world::{BlockId, BlockPos, Coord};
 
 use crate::aisle::Aisles;
@@ -15,6 +16,7 @@ use crate::survey::Survey;
 use crate::view::{HallIo, PortKind};
 use mw_plant_parts::Rigs;
 mod conditions;
+mod window;
 
 /// 每个进料口或出料口每秒通过的件数，流体按每百毫升一件折算（暂定）。
 pub(crate) const PORT_RATE: u64 = LOAD;
@@ -57,6 +59,8 @@ pub(crate) struct Hall {
     pub aisles: Aisles,
     /// 岗位上有谁。
     pub crew: Crew,
+    /// 固化在这台终端里的工艺卡。
+    pub cards: Library,
     /// 读档后等设备装好再接回的生产状态。
     pub saved_line: Option<Vec<u8>>,
     /// 上一刻实得电力，只用来说明停工原因；还没推进过为 `None`。
@@ -100,6 +104,7 @@ impl Hall {
             haul: Haul::default(),
             aisles: Aisles::default(),
             crew: Crew::default(),
+            cards: Library::default(),
             saved_line: None,
             power: None,
             stale: false,
@@ -146,9 +151,8 @@ impl Hall {
         // 每种设备先临时放一台，让每一批都有工位组可回；撤掉时多出来的批次自动退料。
         let stand_in = |i: usize| [i as Coord, Coord::MIN, 0];
         for (i, spec) in catalog.devices.iter().enumerate() {
-            let _ = self
-                .line
-                .add_device(stand_in(i), &spec.model, &spec.recipe, 0);
+            let recipe = self.tuned(spec);
+            let _ = self.line.add_device(stand_in(i), &spec.model, &recipe, 0);
         }
         if let Err(e) = self.line.restore(&bytes) {
             eprintln!("厂房生产状态读不出，已跳过：{e}");
@@ -185,7 +189,8 @@ impl Hall {
             let Some(spec) = catalog.devices.get(index) else {
                 continue;
             };
-            if let Err(e) = self.line.add_device(key(pos), &spec.model, &spec.recipe, 0) {
+            let recipe = self.tuned(spec);
+            if let Err(e) = self.line.add_device(key(pos), &spec.model, &recipe, 0) {
                 eprintln!("厂内设备 {} 装不上：{e}", spec.model);
             }
         }

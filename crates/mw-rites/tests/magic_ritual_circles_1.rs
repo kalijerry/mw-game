@@ -55,7 +55,7 @@ fn shard_covers_plan_exactly() {
         .map(|e| e["id"].as_str().unwrap().to_owned())
         .collect();
     assert_eq!(have, want);
-    assert_eq!(want.len(), 30);
+    assert_eq!(want.len(), 47);
 }
 
 #[test]

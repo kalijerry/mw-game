@@ -1,0 +1,14 @@
+{
+ "group": "industry-electric-plating",
+ "entries": [
+  {"id": "base:zinc_bath", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:nickel_bath", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:chrome_bath", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:anodize_bath", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:degrease_tank", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:pickle_tank", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:rinse_tank", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:seal_tank", "kind": "block", "tier": 3, "fields": {"class": "machine"}},
+  {"id": "base:rack_hoist", "kind": "block", "tier": 3, "fields": {"class": "machine"}}
+ ]
+}

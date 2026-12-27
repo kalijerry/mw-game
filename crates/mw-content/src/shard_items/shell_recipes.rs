@@ -9,6 +9,7 @@
 
 mod information_shells;
 mod motor;
+mod plating;
 
 mod wheel;
 use wheel::wheel;
@@ -197,6 +198,7 @@ fn assembled(key: &str) -> Value {
     ];
     let inputs: Vec<_> = (inputs.into_iter())
         .chain(motor::transformer_parts(key, tier > STEAM_ERA))
+        .chain(plating::plated_parts(key))
         .map(|(item, count)| json!({"item": item, "count": count}))
         .collect();
     json!({"id": format!("{PROVISIONAL_PREFIX}shell_{key}"), "station": "assembler",
@@ -217,7 +219,10 @@ pub fn shell_recipes(
             continue;
         }
         let listed = line_stand(key).or_else(|| building_shell(key));
-        if let Some(r) = listed.or_else(|| motor::shell(key)) {
+        if let Some(r) = listed
+            .or_else(|| motor::shell(key))
+            .or_else(|| plating::shell(key))
+        {
             count.assembler += 1;
             out.push(r);
             continue;

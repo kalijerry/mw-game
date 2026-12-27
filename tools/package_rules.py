@@ -205,7 +205,7 @@ TEST_ONLY = {
     "mw-net": {"glam", "mw-items", "mw-mod-drops", "mw-net-glue", "mw-play", "mw-player", "mw-runtime", "mw-save", "mw-scene", "mw-stream", "mw-worldgen", "tempfile"},
     "mw-net-glue": {
         "mw-net",
-        "mw-command", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
+        "mw-command", "mw-content", "mw-crew", "mw-factory-host", "mw-local-host", "mw-mod-containers",
         "mw-net-glue", "mw-play", "mw-player", "mw-ruins", "mw-ui", "mw-vehicle-plan",
         "mw-vitals", "mw-worldgen", "tempfile",
     },

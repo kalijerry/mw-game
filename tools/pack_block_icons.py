@@ -10,6 +10,7 @@ from PIL import Image
 from pack_iso import iso_cube
 from pack_iso_parts import iso_parts
 from pack_palette import TILE
+from pack_rig_icons import rig_icons
 
 
 def _tile(root, name, size):
@@ -67,4 +68,5 @@ def block_icons(root, items, skip, size=TILE, props=()):
         top, left, right = (_tile(root, n, size) if isinstance(n, str) else None for n in _faces(entry["faces"]))
         if top and left and right:
             out[key] = iso_cube(top, left, right)
+    out.update(rig_icons(skip, size))
     return out

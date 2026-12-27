@@ -169,3 +169,21 @@ fn every_station_on_a_print_has_its_cabinets() {
         }
     }
 }
+
+/// 每种厂房终端放下去都得有图纸可照着搭，少一张玩家就不知道这座厂怎么建。
+#[test]
+fn every_hall_terminal_has_a_print() {
+    let reg = Hall::open(None).reg;
+    let mut terminals = 0;
+    for id in 0..u16::MAX {
+        let Some(def) = reg.def(mw_world::BlockId(id.into())) else {
+            break;
+        };
+        // 带朝向后缀的是同一种终端。
+        if def.name.starts_with("base:plant_terminal_") && !def.name[5..].contains(':') {
+            terminals += 1;
+            assert!(hall_prints_of(&def.name).next().is_some(), "{}", def.name);
+        }
+    }
+    assert!(terminals > 20, "只查到 {terminals} 种终端");
+}

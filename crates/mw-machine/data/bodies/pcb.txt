@@ -127,7 +127,7 @@ pcb_mounter_t5 5 3 3
 #####
 #####
 
-pcb_tester_t5 pcb_tester_neural 4 3 3
+pcb_tester_t5 4 3 3
 ####
 ####
 ####
@@ -138,4 +138,17 @@ pcb_tester_t5 pcb_tester_neural 4 3 3
 
 ####
 ....
+####
+
+pcb_tester_neural 4 3 3
+####
+####
+####
+
+#..#
+....
+####
+
+####
+.##.
 ####
