@@ -8,7 +8,9 @@ use serde_json::{json, Value};
 use super::balance::{energy_for, station_balance, PROVISIONAL_PREFIX};
 
 /// 本线新增的物品：键、中文名、颜色。
-const ITEMS: [(&str, &str, u32); 7] = [
+const ITEMS: [(&str, &str, u32); 9] = [
+    ("carded_sliver", "梳理条", 0xD8_CC_A8),
+    ("ply_yarn", "并捻线", 0xE6_DD_C4),
     ("bleached_cloth", "漂白布", 0xF8_F8_F4),
     ("retted_fiber", "沤制纤维", 0xB0_96_66),
     ("fine_yarn", "细纱", 0xF2_EF_DE),
@@ -38,7 +40,25 @@ type Single = (
     u64,
 );
 
-const SINGLE: [Single; 6] = [
+const SINGLE: [Single; 10] = [
+    // 晾干梳过的纤维条，纺车出纱翻倍。
+    (
+        "card",
+        "drying_rack",
+        ("retted_fiber", 2),
+        ("carded_sliver", 2),
+        6_000,
+    ),
+    (
+        "sliver_spin",
+        "spinner",
+        ("carded_sliver", 2),
+        ("fine_yarn", 2),
+        8_000,
+    ),
+    // 细纱两股并捻，织帆布省一半纱。
+    ("ply", "spinner", ("fine_yarn", 2), ("ply_yarn", 2), 4_000),
+    ("ply_canvas", "loom", ("ply_yarn", 2), ("canvas", 1), 8_000),
     (
         "tape",
         "tanning_vat",
@@ -77,6 +97,33 @@ const SINGLE: [Single; 6] = [
         4_000,
     ),
 ];
+
+/// 染色用的植物染料颜色：染料 `dye_X`、色布 `cloth_X`。
+const COLOURS: [&str; 8] = [
+    "white", "black", "red", "orange", "yellow", "green", "blue", "violet",
+];
+
+/// 浸制槽染色：漂过的布吃色匀，一份布一份染料出两块色布。
+fn dyeing<'a>(exists: &'a impl Fn(&str) -> bool) -> impl Iterator<Item = Value> + 'a {
+    COLOURS.iter().filter_map(move |colour| {
+        let dye = format!("dye_{colour}");
+        // 紫布块的键沿用 purple。
+        let cloth = format!(
+            "cloth_{}",
+            if *colour == "violet" {
+                "purple"
+            } else {
+                colour
+            }
+        );
+        if !(exists("bleached_cloth") && exists(&dye) && exists(&cloth)) {
+            return None;
+        }
+        let inputs = [("bleached_cloth", 1), (dye.as_str(), 1)];
+        let tag = format!("dye_{colour}");
+        machine(&tag, "tanning_vat", (&cloth, 2), &inputs, 8_000)
+    })
+}
 
 /// 装配机多料配方：标签、产出、投入。
 type Assembled = (&'static str, (&'static str, u32), [(&'static str, u32); 2]);
@@ -199,5 +246,6 @@ pub fn textile_recipes(exists: &impl Fn(&str) -> bool) -> Vec<Value> {
         .chain(single)
         .chain(assembled)
         .chain(shaped)
+        .chain(dyeing(exists))
         .collect()
 }

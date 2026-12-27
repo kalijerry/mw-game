@@ -10,3 +10,8 @@ magnet_rare_earth
 motor_rare_earth
 refrigerant_cylinder
 hard_iron_ingot
+oxide_praseodymium
+oxide_samarium
+oriented_compact
+magnet_samarium
+magnetic_bearing
