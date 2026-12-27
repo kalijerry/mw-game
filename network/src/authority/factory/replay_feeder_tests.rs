@@ -134,8 +134,7 @@ fn a_hopper_line_feeds_the_grain_mill_and_collects_flour() {
         ordered: mw_packs::builtin().manifests(),
     };
     let (items, recipes) = pack_wire::build(&plan).unwrap();
-    let mut live =
-        FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
+    let mut live = FactoryHost::open(&reg, items, &recipes, 1, None, 0).expect("factory");
     let items = Arc::new(pack_wire::build(&plan).unwrap().0);
     let (rye, flour) = (
         items.id("produce_rye").unwrap(),
