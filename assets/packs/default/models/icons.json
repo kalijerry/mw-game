@@ -75,6 +75,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:air_cooler_bank_t4",
+      "texture": "item/air_cooler_bank_t4"
+    },
+    {
       "key": "base:airframe_joined",
       "texture": "item/parcel"
     },
@@ -1031,6 +1035,10 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:brine_freezer_t4",
+      "texture": "item/brine_freezer_t4"
+    },
+    {
       "key": "base:bronze_axe",
       "texture": "item/bronze_axe"
     },
@@ -1499,6 +1507,14 @@
       "texture": "item/parcel"
     },
     {
+      "key": "base:chiller_brine_t4",
+      "texture": "item/chiller_brine_t4"
+    },
+    {
+      "key": "base:chiller_water_t4",
+      "texture": "item/chiller_water_t4"
+    },
+    {
       "key": "base:chip_g2",
       "texture": "item/circuit"
     },
@@ -1665,6 +1681,10 @@
     {
       "key": "base:coke",
       "texture": "item/iron_ore"
+    },
+    {
+      "key": "base:cold_exchanger_t4",
+      "texture": "item/cold_exchanger_t4"
     },
     {
       "key": "base:collector_satellite",
@@ -2169,6 +2189,10 @@
     {
       "key": "base:cooling_rack",
       "texture": "item/cooling_rack"
+    },
+    {
+      "key": "base:cooling_tower_wet_t4",
+      "texture": "item/cooling_tower_wet_t4"
     },
     {
       "key": "base:copper_anode",
@@ -5431,6 +5455,10 @@
       "texture": "item/iron_tube"
     },
     {
+      "key": "base:jacket_reactor_t4",
+      "texture": "item/jacket_reactor_t4"
+    },
+    {
       "key": "base:jig_t3",
       "texture": "item/jig_t3"
     },
@@ -7811,6 +7839,10 @@
       "texture": "item/quartz"
     },
     {
+      "key": "base:quench_tank_t4",
+      "texture": "item/quench_tank_t4"
+    },
+    {
       "key": "base:quest_book",
       "texture": "item/parcel"
     },
@@ -8197,6 +8229,10 @@
     {
       "key": "base:ritual_trigger",
       "texture": "item/parcel"
+    },
+    {
+      "key": "base:river_intake_t4",
+      "texture": "item/river_intake_t4"
     },
     {
       "key": "base:roast_meat",

@@ -55,6 +55,7 @@ ALLOWED = {
     "pack_fallback": {"pack_palette", "pack_compose", "pack_iso", "pack_icon_kit"},
     "pack_block_icons": {"pack_palette", "pack_iso", "pack_iso_parts", "pack_rig_icons"},
     "pack_rig_icons": {"pack_iso_parts", "pack_rig_tiles", "pack_rig_topics"},
+    "pack_cold_pipes": {"pack_parts"},
     "pack_chests": {"pack_palette", "pack_terrain"}, "pack_props": {"pack_palette", "pack_terrain", "pack_chests"}, "pack_charge": {"pack_palette"},
     "pack_iso_parts": {"pack_palette", "pack_iso"}, "pack_masonry": {"pack_palette", "pack_chests"},
     "pack_fittings": {"pack_palette", "pack_masonry", "pack_chests", "pack_terrain"}, "pack_fixture_blocks": set(),
@@ -135,6 +136,7 @@ ALLOWED = {
     "pack_manifest": {
         "pack_flora_specialty",
         "pack_solar",
+        "pack_cold_pipes",
         "pack_voyage",
         "pack_mainline",
         "pack_conveyor",
