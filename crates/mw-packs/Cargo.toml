@@ -66,8 +66,8 @@ plant = [
     "dep:mw-mod-rail",
     "dep:mw-mod-seaport",
     "dep:mw-mod-tether",
-    "dep:mw-process-window",
     "dep:mw-mod-utility",
+    "dep:mw-process-window",
 ]
 powerplant = ["dep:mw-mod-powerplant"]
 factory = [
