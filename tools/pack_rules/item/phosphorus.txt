@@ -1,0 +1,7 @@
+ore_apatite | lump teal
+apatite_powder | dust teal
+apatite_concentrate | dust glass
+dry_apatite | dust snow
+ferrophosphorus | ingot slate
+sodium_phosphate | dust pearl
+flame_retardant | dust copper

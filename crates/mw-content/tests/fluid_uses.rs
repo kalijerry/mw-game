@@ -14,6 +14,8 @@ const USED_BY_CODE: &[&str] = &[
     "resolver_medium_gas",
     // 生物厂的提纯工位：`mw-factory-host` 的 `plants/bio.rs`。
     "enzyme_broth",
+    // 造纸厂的蒸煮锅：`mw-factory-host` 的 `plants/paper.rs`。
+    "white_liquor",
 ];
 
 #[derive(Default)]

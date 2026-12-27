@@ -6,18 +6,34 @@ rust-version.workspace = true
 publish.workspace = true
 
 [features]
+# 清单一行一个、按名排序：新项插在自己的位置上，几条线同时加才不会撞在同一行。
 default = []
 farm = ["dep:mw-mod-farm"]
 husbandry = ["dep:mw-mod-husbandry"]
 combat = ["dep:mw-mod-combat"]
 fluidfield = ["dep:mw-mod-fluidfield"]
 logistics = ["dep:mw-mod-logistics", "dep:mw-content"]
-machine = ["dep:mw-works", "dep:mw-mod-endgame-site", "dep:mw-decay", "dep:mw-mod-decay", "dep:mw-mod-machine", "dep:mw-machine", "dep:mw-content", "dep:mw-radio"]
+machine = [
+    "dep:mw-content",
+    "dep:mw-decay",
+    "dep:mw-machine",
+    "dep:mw-mod-decay",
+    "dep:mw-mod-endgame-site",
+    "dep:mw-mod-machine",
+    "dep:mw-radio",
+    "dep:mw-works",
+]
 power = ["dep:mw-mod-power"]
 structure = ["dep:mw-mod-structure"]
 vault = ["dep:mw-mod-vault", "dep:mw-vault"]
 automation = ["dep:mw-mod-automation"]
-blocks = ["dep:mw-mod-blocks", "dep:mw-mod-camera", "dep:mw-command", "dep:mw-crew", "expedition"]
+blocks = [
+    "dep:mw-command",
+    "dep:mw-crew",
+    "dep:mw-mod-blocks",
+    "dep:mw-mod-camera",
+    "expedition",
+]
 expedition = ["dep:mw-expedition", "dep:mw-mod-expedition"]
 chronicle = ["dep:mw-mod-chronicle"]
 claims = ["dep:mw-mod-claims"]
@@ -38,11 +54,62 @@ survey = ["dep:mw-mod-survey"]
 waypoints = ["dep:mw-mod-waypoints"]
 thermal = ["dep:mw-mod-thermal"]
 worldext = ["dep:mw-mod-worldext", "dep:mw-content"]
-plant = ["dep:mw-mod-plant", "dep:mw-process-window", "dep:mw-mod-launch", "dep:mw-mod-seaport", "dep:mw-mod-highbay", "dep:mw-mod-tether", "dep:mw-mod-rail", "dep:mw-beam", "dep:mw-mod-antimatter", "dep:mw-mod-beam", "dep:mw-mod-contract", "dep:mw-mod-datacenter"]
+plant = [
+    "dep:mw-beam",
+    "dep:mw-mod-antimatter",
+    "dep:mw-mod-beam",
+    "dep:mw-mod-contract",
+    "dep:mw-mod-datacenter",
+    "dep:mw-mod-highbay",
+    "dep:mw-mod-launch",
+    "dep:mw-mod-plant",
+    "dep:mw-mod-rail",
+    "dep:mw-mod-seaport",
+    "dep:mw-mod-tether",
+    "dep:mw-process-window",
+]
 powerplant = ["dep:mw-mod-powerplant"]
-factory = ["fluidfield", "logistics", "machine", "plant", "power", "powerplant", "structure"]
-extras = ["automation", "chronicle", "claims", "culture", "diet", "drops", "economy", "endgame", "gates", "gear", "gridstore", "magic", "reactor", "research", "settle", "survey", "thermal", "waypoints", "worldext"]
-all = ["farm", "husbandry", "combat", "factory", "vault", "extras", "blocks", "expedition", "area"]
+factory = [
+    "fluidfield",
+    "logistics",
+    "machine",
+    "plant",
+    "power",
+    "powerplant",
+    "structure",
+]
+extras = [
+    "automation",
+    "chronicle",
+    "claims",
+    "culture",
+    "diet",
+    "drops",
+    "economy",
+    "endgame",
+    "gates",
+    "gear",
+    "gridstore",
+    "magic",
+    "reactor",
+    "research",
+    "settle",
+    "survey",
+    "thermal",
+    "waypoints",
+    "worldext",
+]
+all = [
+    "area",
+    "blocks",
+    "combat",
+    "expedition",
+    "extras",
+    "factory",
+    "farm",
+    "husbandry",
+    "vault",
+]
 
 [dependencies]
 mw-quest = { path = "../mw-quest" }
