@@ -268,7 +268,7 @@ ALLOWED = {
 }
 for user in ("pack_manifest", "gen_default_pack"):
     ALLOWED[user] |= {"pack_charge", "pack_farm_blocks", "pack_glass"}
-for user in ("pack_block_icons", "check_pack"):
+for user in ("pack_block_icons", "pack_manifest", "pack_icons_index", "gen_default_pack", "check_pack"):
     ALLOWED[user] |= {"pack_tables"}
 
 
