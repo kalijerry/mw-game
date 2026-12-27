@@ -4,7 +4,7 @@
 
 | 任务 | 标题 | 前置 | 完成条件 | 奖励 |
 | --- | --- | --- | --- | --- |
-| machine:hand_crank | 手摇应急 |  | 合成 hand_crank_t0 ×1 | 木板 ×8 |
+| machine:hand_crank | 手摇应急 |  | 放置 hand_crank_t0 ×1 | 木板 ×8 |
 | machine:waterwheel | 水车 | machine:hand_crank | 放置 waterwheel_t0 ×1 | 铁锭 ×4 |
 | machine:water_pump | 取水机 | machine:hand_crank | 放置 water_pump_t0 ×1 | 铜锭 ×4 |
 | machine:metal_waterwheel | 金属水车 | machine:waterwheel | 放置 waterwheel_t1 ×1 | copper_plate ×8 |

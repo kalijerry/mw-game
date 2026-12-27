@@ -32,8 +32,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "hand_crank_t0"
+          "type": "place",
+          "block": "hand_crank_t0"
         }
       ],
       "rewards": [

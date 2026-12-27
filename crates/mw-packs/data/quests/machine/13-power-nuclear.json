@@ -32,8 +32,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "fission_core_controller_t3"
+          "type": "place",
+          "block": "fission_core_controller_t3"
         }
       ],
       "rewards": [
@@ -69,8 +69,8 @@
           "count": 4
         },
         {
-          "type": "craft",
-          "item": "turbine_controller_t3"
+          "type": "place",
+          "block": "turbine_controller_t3"
         }
       ],
       "rewards": [
@@ -101,8 +101,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "pool_core_controller_t6"
+          "type": "place",
+          "block": "pool_core_controller_t6"
         }
       ],
       "rewards": [
@@ -133,8 +133,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "grand_turbine_controller_t6"
+          "type": "place",
+          "block": "grand_turbine_controller_t6"
         }
       ],
       "rewards": [
@@ -164,8 +164,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "fuel_basin_controller_t6"
+          "type": "place",
+          "block": "fuel_basin_controller_t6"
         }
       ],
       "rewards": [
@@ -196,8 +196,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "dry_store_controller_t6"
+          "type": "place",
+          "block": "dry_store_controller_t6"
         }
       ],
       "rewards": [
@@ -227,8 +227,8 @@
       ],
       "tasks": [
         {
-          "type": "craft",
-          "item": "enriched_reactor_controller_t4"
+          "type": "place",
+          "block": "enriched_reactor_controller_t4"
         }
       ],
       "rewards": [
