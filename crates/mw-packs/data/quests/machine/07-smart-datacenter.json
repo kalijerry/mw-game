@@ -52,8 +52,8 @@
     "en": "Server bench"
    },
    "desc": {
-    "zh": "主板、芯片和钢板在这里装成服务器，台边要挨着控制柜、配电柜和上料机。",
-    "en": "Boards, chips and steel become servers here. Keep the control, power and loader cabinets against it."
+    "zh": "主板、内存、电源和冷板在这里装成整机，再上老化架。台边要挨着控制柜、配电柜和上料机。",
+    "en": "Mainboards, memory, supplies and cold plates become servers here, then burn in. Keep the control, power and loader cabinets against it."
    },
    "pos": [
     2,
@@ -65,7 +65,10 @@
    "tasks": [
     {
      "type": "place",
-     "block": "dc_bench_t6"
+     "block": [
+      "dc_bench_t5",
+      "dc_bench_t6"
+     ]
     }
    ],
    "rewards": [
