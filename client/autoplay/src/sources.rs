@@ -225,14 +225,14 @@ mod tests {
             "log_birch",
             "bloom_gold",
             "clay",
+            "vault_ore_resonite",
+            "base:vault_ore_resonite_charged",
         ] {
             assert!(is_wild(name), "{name} should be wild");
         }
         for name in [
             "ore_tungsten",
             "base:ore_tungsten",
-            "vault_ore_resonite",
-            "base:vault_ore_resonite_charged",
             "far_uranium",
             "stellar_particle",
             "base:far_tungsten",

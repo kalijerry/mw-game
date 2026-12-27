@@ -16,7 +16,7 @@ APPS = {
     "mw-audio": ("client/audio", set()),
     "mw-audio-out": ("client/audio-out", {"mw-audio", "rodio"}),
     "mw-autoplay": ("client/autoplay", {
-        "glam", "mw-items", "mw-local-host", "mw-net-glue", "mw-play", "mw-player", "mw-stream", "mw-world",
+        "glam", "mw-items", "mw-local-host", "mw-net", "mw-net-glue", "mw-packs", "mw-play", "mw-player", "mw-stream", "mw-world",
     }),
     "mw-blastfx": ("client/blastfx", {"bytemuck", "glam", "mw-graphics", "wgpu"}),
     "mw-chat": ("client/chat", {"mw-cheats", "mw-core"}),
@@ -184,6 +184,7 @@ PACKAGES = CRATES | WIRING | APPS
 # 只允许出现在开发依赖里的边。
 TEST_ONLY = {
     "mw-android": {"tempfile"},
+    "mw-autoplay": {"serde_json"},
     "mw-blastfx": {"egui", "mw-scene", "png"},
     "mw-desktop": {"mw-network", "mw-space-store", "pollster", "tempfile", "tokio", "wgpu"},
     "mw-endgame": {"mw-content", "serde_json"},
