@@ -241,6 +241,210 @@
      "count": 32
     }
    ]
+  },
+  {
+   "id": "machine:make_hydrogen",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "攒氢",
+    "en": "Collect hydrogen"
+   },
+   "desc": {
+    "zh": "合成氨要大量的氢。电解水、盐水电解和轻气重整都算。",
+    "en": "Ammonia eats a lot of hydrogen. Water splitting, brine cells and light gas reforming all count."
+   },
+   "pos": [
+    1,
+    -1
+   ],
+   "requires": [
+    "machine:hydrogen_supply"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:hydrogen",
+     "count": 12000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "wire",
+     "count": 16
+    }
+   ]
+  },
+  {
+   "id": "machine:make_nitrogen",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "攒氮",
+    "en": "Collect nitrogen"
+   },
+   "desc": {
+    "zh": "空分机出的气里大部分是氮，氧的那一路也要接走，否则停机。",
+    "en": "Air separation yields mostly nitrogen. Drain the oxygen outlet too or the unit stops."
+   },
+   "pos": [
+    1,
+    2
+   ],
+   "requires": [
+    "machine:nitrogen_supply"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitrogen",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "iron_plate",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_ammonia",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "合成氨",
+    "en": "Synthesize ammonia"
+   },
+   "desc": {
+    "zh": "三份氢一份氮加催化剂出两份氨，去处是肥料和硝酸。",
+    "en": "Three hydrogen, one nitrogen and a catalyst give two ammonia, feeding fertilizer and nitric acid."
+   },
+   "pos": [
+    2,
+    1
+   ],
+   "requires": [
+    "machine:make_hydrogen",
+    "machine:make_nitrogen",
+    "machine:contact_catalyst"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonia",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:make_nitric",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨氧化",
+    "en": "Oxidize ammonia"
+   },
+   "desc": {
+    "zh": "氨和氧一比一加催化剂出硝酸，和硫酸混合后做硝化。",
+    "en": "Ammonia and oxygen over a catalyst make nitric acid; mixed with sulfuric acid it nitrates."
+   },
+   "pos": [
+    3,
+    1
+   ],
+   "requires": [
+    "machine:make_ammonia"
+   ],
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 4000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:ammonia_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "氨不断线",
+    "en": "Keep ammonia flowing"
+   },
+   "desc": {
+    "zh": "氨同时供肥料和硝酸。氢最容易不够，先扩制氢。",
+    "en": "Ammonia serves both fertilizer and nitric acid. Hydrogen usually runs short first."
+   },
+   "pos": [
+    3,
+    3
+   ],
+   "requires": [
+    "machine:make_ammonia"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:ammonia",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "catalyst",
+     "count": 8
+    }
+   ]
+  },
+  {
+   "id": "machine:nitric_supply",
+   "chapter": "machine:chem_ammonia",
+   "title": {
+    "zh": "硝酸备货",
+    "en": "Nitric acid stock"
+   },
+   "desc": {
+    "zh": "肥料和硝化都从硝酸罐取料，保持罐里有存量。",
+    "en": "Fertilizer and nitration both draw from the nitric acid tank; keep it stocked."
+   },
+   "pos": [
+    4,
+    1
+   ],
+   "requires": [
+    "machine:make_nitric"
+   ],
+   "repeat_ms": 3600000,
+   "optional": true,
+   "tasks": [
+    {
+     "type": "signal",
+     "key": "made_fluid:nitric_acid",
+     "count": 32000
+    }
+   ],
+   "rewards": [
+    {
+     "type": "item",
+     "item": "limestone",
+     "count": 32
+    }
+   ]
   }
  ]
 }

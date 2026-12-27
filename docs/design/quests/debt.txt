@@ -7,9 +7,6 @@ logistics:pipes_hopper
 # 轻量版工厂支线
 # 蜜蜂与基因
 # 化工
-machine:first_lye
-machine:salt_cell
-machine:hydrogen_supply
 # 魔法
 # 升档
 endgame:control_t7
